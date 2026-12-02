@@ -28,14 +28,14 @@ anti-invariant under complex conjugation — that is, `u * unitsComplexConj K u`
 The same conclusion holds when `u * complexConj K u` is an `n`-th power in `Kˣ`, since `𝓞 K` is
 integrally closed in `K`.
 
-When `n = p` is an odd prime, this identifies the `-1`-eigenspace of complex conjugation on
+When `n = p` is odd, this identifies the `-1`-eigenspace of complex conjugation on
 `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` (for any commutative ring `k`) with the
-image of the roots of unity of `K`. That image is trivial when `K` has no primitive `p`-th root
-of unity; when `K` has a primitive `p`-th root of unity, it is one-dimensional over a field `k` of
-characteristic `p`, and every ring automorphism `f` of `K` acts on it by the modulo-`p` cyclotomic
-character `modularCyclotomicCharacter`. Consequently every odd unit class outside the cyclotomic
-character vanishes. This supplies the unit-term vanishing and rank bound needed for Kummer
-reflection on CM and cyclotomic fields.
+image of the roots of unity of `K`. When `K` contains `p` `p`-th roots of unity and `k` is a
+`ZMod p`-algebra, every ring automorphism `f` of `K` acts on it by the modulo-`p` cyclotomic
+character `modularCyclotomicCharacter`, so every odd unit class outside the cyclotomic
+character vanishes. For prime `p`, the image is trivial when `K` has no primitive `p`-th root of
+unity, and one-dimensional over a field `k` of characteristic `p` when it has one. This supplies
+the unit-term vanishing and rank bound needed for Kummer reflection on CM and cyclotomic fields.
 
 The torsion inputs, which hold in every number field, are `torsion_le_range_powMonoidHom_iff` and
 `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion`, and the Galois action
@@ -311,12 +311,12 @@ theorem ker_id_add_unitPowerClassAction_complexConj_eq_bot_of_not_exists_isPrimi
   exact eq_bot_iff.2 (hspan ▸ ker_id_add_unitPowerClassAction_complexConj_le_span_torsion
     (hp.odd_of_ne_two (TauCeti.ne_two_of_not_exists_isPrimitiveRoot (by simp) hno)))
 
-/-- **The `-1`-eigenspace transforms by `modularCyclotomicCharacter`.** For an odd prime `p`,
-a `ZMod p`-algebra `k`, and a CM field `K` containing `p` `p`-th roots of unity, every `f : K ≃+* K`
+/-- **The `-1`-eigenspace transforms by `modularCyclotomicCharacter`.** For odd `p`, a
+`ZMod p`-algebra `k`, and a CM field `K` containing `p` `p`-th roots of unity, every `f : K ≃+* K`
 acts on the `-1`-eigenspace of `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` as scalar
 multiplication by `algebraMap (ZMod p) k (modularCyclotomicCharacter K hcard f)`. -/
-theorem unitPowerClassAction_apply_of_mem_ker_id_add {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) k]
-    (hodd : p ≠ 2) (hcard : Nat.card {x // x ∈ rootsOfUnity p K} = p) (f : K ≃+* K)
+theorem unitPowerClassAction_apply_of_mem_ker_id_add {p : ℕ} [NeZero p] [Algebra (ZMod p) k]
+    (hp : Odd p) (hcard : Nat.card {x // x ∈ rootsOfUnity p K} = p) (f : K ≃+* K)
     {x : k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)}
     (hx : x ∈ LinearMap.ker
       (LinearMap.id + unitPowerClassAction k K p (complexConj K).toRingEquiv)) :
@@ -346,21 +346,20 @@ theorem unitPowerClassAction_apply_of_mem_ker_id_add {p : ℕ} [Fact p.Prime] [A
       exact hdiff
     rw [unitPowerClassAction_tmul, hq, TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul k,
       ← map_natCast (algebraMap (ZMod p) k), ZMod.natCast_zmod_val]
-  have hxmem := ker_id_add_unitPowerClassAction_complexConj_le_span_torsion
-    ((Fact.out : p.Prime).odd_of_ne_two hodd) hx
+  have hxmem := ker_id_add_unitPowerClassAction_complexConj_le_span_torsion hp hx
   refine Submodule.span_induction (p := fun y _ ↦
     unitPowerClassAction k K p f y =
       algebraMap (ZMod p) k ((modularCyclotomicCharacter K hcard f : (ZMod p)ˣ) : ZMod p) • y)
     (by rintro _ ⟨ζ, rfl⟩; exact hgen ζ) (by simp) (fun _ _ _ _ h1 h2 ↦ by simp [h1, h2, smul_add])
     (fun r _ _ h1 ↦ by simp [h1, smul_comm r]) hxmem
 
-/-- **Vanishing of odd unit eigenvectors outside `modularCyclotomicCharacter`.** Over a field `k`
-of odd prime characteristic `p`, any vector in the `-1`-eigenspace of complex conjugation on
-`k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` on which some `f : K ≃+* K` acts by a
-scalar `a ≠ algebraMap (ZMod p) k (modularCyclotomicCharacter K hcard f)` is zero. -/
+/-- **Vanishing of odd unit eigenvectors outside `modularCyclotomicCharacter`.** For odd `p` and a
+field `k₀` that is a `ZMod p`-algebra, any vector in the `-1`-eigenspace of complex conjugation on
+`k₀ ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` on which some `f : K ≃+* K` acts by a
+scalar `a ≠ algebraMap (ZMod p) k₀ (modularCyclotomicCharacter K hcard f)` is zero. -/
 theorem eq_zero_of_mem_ker_id_add_of_unitPowerClassAction_eq_smul {k₀ K : Type*} [Field k₀]
-    [Field K] [NumberField K] [IsCMField K] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) k₀]
-    (hodd : p ≠ 2) (hcard : Nat.card {x // x ∈ rootsOfUnity p K} = p) {f : K ≃+* K} {a : k₀}
+    [Field K] [NumberField K] [IsCMField K] {p : ℕ} [NeZero p] [Algebra (ZMod p) k₀]
+    (hp : Odd p) (hcard : Nat.card {x // x ∈ rootsOfUnity p K} = p) {f : K ≃+* K} {a : k₀}
     {x : k₀ ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)}
     (hx : x ∈ LinearMap.ker
       (LinearMap.id + unitPowerClassAction k₀ K p (complexConj K).toRingEquiv))
@@ -370,7 +369,7 @@ theorem eq_zero_of_mem_ker_id_add_of_unitPowerClassAction_eq_smul {k₀ K : Type
     x = 0 := by
   have h1 : (a - algebraMap (ZMod p) k₀
       ((modularCyclotomicCharacter K hcard f : (ZMod p)ˣ) : ZMod p)) • x = 0 := by
-    rw [sub_smul, ← hact, ← unitPowerClassAction_apply_of_mem_ker_id_add hodd hcard f hx, sub_self]
+    rw [sub_smul, ← hact, ← unitPowerClassAction_apply_of_mem_ker_id_add hp hcard f hx, sub_self]
   exact (smul_eq_zero.1 h1).resolve_left (sub_ne_zero.2 hne)
 
 /-- **Dimension of the `-1`-eigenspace when `μ_p ⊆ K`.** Over a field `k` of odd prime
