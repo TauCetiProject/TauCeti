@@ -26,12 +26,11 @@ that makes `1 + p^f ℤ_p` (for `f ≥ 1`) a subgroup of `ℤ_pˣ`. The file als
 and norm lemmas for `ℤ_p`, local-global statements for the ideals of `ℤ` (through the extensions
 to every `ℤ_p`) and valuation lemmas for `ℚ_p`.
 
-The unit group `ℤ_pˣ` is an infinite profinite group: it is the closed unit sphere of the compact
+The unit group `ℤ_pˣ` is a profinite group: it is the closed unit sphere of the compact
 totally disconnected space `ℤ_p`, and the topology of the units is the subspace topology because
 `ℤ_p` is a complete normed ring. Compactness is Mathlib's instance for the units of a compact `T₁`
-topological monoid, recorded here as a shortcut instance; the instances
-`TotallyDisconnectedSpace ℤ_[p]ˣ` (`PadicInt.totallyDisconnectedSpace_units`) and
-`Infinite ℤ_[p]ˣ` (`PadicInt.infinite_units`) are proved here.
+topological monoid, recorded here as a shortcut instance; the instance
+`TotallyDisconnectedSpace ℤ_[p]ˣ` is proved here.
 
 Two consequences of the ultrametric divisibility in `ℤ_p` are recorded as well: an element
 divides every element of no larger norm, so that a nonempty family of `p`-adic integers is a common
@@ -308,15 +307,6 @@ instance compactSpace_units : CompactSpace ℤ_[p]ˣ := inferInstance
 instance totallyDisconnectedSpace_units : TotallyDisconnectedSpace ℤ_[p]ˣ :=
   ⟨Units.isOpenEmbedding_val.isEmbedding.isTotallyDisconnected
     (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
-
-/-- The `p`-adic unit group `ℤ_[p]ˣ` is infinite. -/
-instance infinite_units : Infinite ℤ_[p]ˣ :=
-  Infinite.of_injective (fun n : ℕ => (isUnit_one_add_of_dvd (dvd_mul_right (p : ℤ_[p]) n)).unit)
-    fun m n h => by
-      have h' : (1 : ℤ_[p]) + (p : ℤ_[p]) * m = 1 + (p : ℤ_[p]) * n := by
-        simpa only [IsUnit.unit_spec] using congrArg Units.val h
-      exact Nat.cast_injective (mul_left_cancel₀
-        (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) (add_left_cancel h'))
 
 variable (p) in
 /-- The power character `u ↦ u ^ k` of the unit group `ℤ_pˣ`, as a continuous homomorphism to

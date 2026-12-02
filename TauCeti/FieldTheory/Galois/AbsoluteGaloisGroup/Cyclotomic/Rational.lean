@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.GroupTheory.Index.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 
 /-!
 # Surjectivity of rational cyclotomic characters
@@ -72,24 +72,8 @@ theorem surjective_profiniteCyclotomicCharacter_rat :
   profiniteCyclotomicCharacter_surjective_of_irreducible fun n ↦
     Polynomial.cyclotomic.irreducible_rat n.pos
 
-/-- Every finite-index subgroup of `Field.absoluteGaloisGroup ℚ` has finite-index image under the
-`p`-adic cyclotomic character `localCyclotomicCharacter p ℚ`. -/
-instance finiteIndex_map_localCyclotomicCharacter_rat (p : ℕ) [Fact p.Prime]
-    (H : Subgroup (Field.absoluteGaloisGroup ℚ)) [H.FiniteIndex] :
-    (H.map (localCyclotomicCharacter p ℚ)).FiniteIndex :=
-  Subgroup.FiniteIndex.map_of_surjective H (surjective_localCyclotomicCharacter_rat p)
-
-/-- Every finite-index subgroup of `Field.absoluteGaloisGroup ℚ` has infinite image under the
-`p`-adic cyclotomic character `localCyclotomicCharacter p ℚ`. -/
-instance infinite_map_localCyclotomicCharacter_rat (p : ℕ) [Fact p.Prime]
-    (H : Subgroup (Field.absoluteGaloisGroup ℚ)) [H.FiniteIndex] :
-    Infinite (H.map (localCyclotomicCharacter p ℚ)) :=
-  Subgroup.infinite_of_finiteIndex _
-
--- `Field.absoluteGaloisGroup ℚ` is a plain `def` rather than an `abbrev` for
--- `Gal(AlgebraicClosure ℚ/ℚ)`, so the two instances below restate the ones above for subgroups of
--- `Gal(AlgebraicClosure ℚ/ℚ)` (such as `E.fixingSubgroup`), which typeclass search does not unify
--- with `Field.absoluteGaloisGroup ℚ`.
+-- Stated for `Gal(AlgebraicClosure ℚ/ℚ)` (rather than `Field.absoluteGaloisGroup ℚ`, which is
+-- a non-`abbrev` `def`) so typeclass search fires on subgroups such as `E.fixingSubgroup`.
 
 /-- Every finite-index subgroup of `Gal(AlgebraicClosure ℚ/ℚ)` has finite-index image under the
 `p`-adic cyclotomic character `localCyclotomicCharacter p ℚ`. -/
