@@ -13,6 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
 public import TauCeti.Analysis.InnerProductSpace.StrongStarTopology
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.VonNeumannAlgebra.NonUnital
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 
 /-!
 # The bicommutant theorem
@@ -49,6 +51,10 @@ from weak operator closedness. For the converse, the strong-star and strong topo
 normal operators, so the strong-star closures of the self-adjoint and skew-adjoint parts of the
 algebra are the corresponding parts of the double commutant; a general element of the double
 commutant is the sum of its self-adjoint and skew-adjoint parts.
+
+In finite dimension, `StarSubalgebra.doubleCentralizer_eq_of_finiteDimensional` identifies a
+unital star subalgebra with its double commutant by applying the algebraic double-centralizer
+theorem `Subalgebra.centralizer_centralizer_of_isSemisimpleModule`.
 
 ## References
 
@@ -231,6 +237,54 @@ theorem double_commutant_iff_isClosed_image_toPointwiseConvergenceCLM
   rw [← closure_eq_iff_isClosed, S.closure_image_toPointwiseConvergenceCLM]
   exact (Set.image_injective.mpr
     ContinuousLinearMap.toPointwiseConvergenceCLM_injective).eq_iff.symm
+
+/-- The operator action of a finite-dimensional Hilbert space star subalgebra is semisimple.
+The invariant orthogonal complement of each invariant subspace is invariant under the algebra. -/
+theorem isSemisimpleModule_of_finiteDimensional [FiniteDimensional 𝕜 H]
+    (S : StarSubalgebra 𝕜 (H →L[𝕜] H)) :
+    IsSemisimpleModule (S.toSubalgebra.map
+      (AlgEquiv.ofLinearEquiv LinearMap.toContinuousLinearMap.symm rfl
+        (fun _ _ ↦ rfl)).toAlgHom) H := by
+  let e : (H →L[𝕜] H) ≃ₐ[𝕜] Module.End 𝕜 H :=
+    AlgEquiv.ofLinearEquiv LinearMap.toContinuousLinearMap.symm rfl (fun _ _ ↦ rfl)
+  let A : Subalgebra 𝕜 (Module.End 𝕜 H) := S.toSubalgebra.map e.toAlgHom
+  have : IsSemisimpleModule A H := by
+    rw [isSemisimpleModule_iff, complementedLattice_iff]
+    intro U
+    let V : Submodule 𝕜 H := U.restrictScalars 𝕜
+    have hstable (b : A) (v : H) (hv : v ∈ Vᗮ) : b • v ∈ Vᗮ := by
+      obtain ⟨a, ha, hea⟩ := Subalgebra.mem_map.mp b.property
+      let aStar : A := ⟨e (star a), Subalgebra.mem_map.mpr ⟨star a, S.star_mem' ha, rfl⟩⟩
+      refine (V.mem_orthogonal (b • v)).mpr fun y hy ↦ ?_
+      have hyStar : aStar • y ∈ V := U.smul_mem aStar hy
+      have hb : b • v = a v := congrArg (fun T : Module.End 𝕜 H ↦ T v) hea.symm
+      rw [hb, ← ContinuousLinearMap.adjoint_inner_left]
+      exact V.inner_right_of_mem_orthogonal hyStar hv
+    let W : Submodule A H := { Vᗮ.toAddSubmonoid with smul_mem' := hstable }
+    have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+    have hcompl : IsCompl V (W.restrictScalars 𝕜) := V.isCompl_orthogonal
+    exact ⟨W, (Submodule.isCompl_restrictScalars_iff (S := 𝕜)).mp hcompl⟩
+  exact this
+
+/-- A unital star subalgebra of operators on a finite-dimensional Hilbert space equals its
+double commutant (formed using `Set.centralizer`). See Jones, *Von Neumann Algebras*,
+Theorem 3.2.1. -/
+theorem doubleCentralizer_eq_of_finiteDimensional [FiniteDimensional 𝕜 H]
+    (S : StarSubalgebra 𝕜 (H →L[𝕜] H)) : (S : Set (H →L[𝕜] H)).centralizer.centralizer = S := by
+  let e : (H →L[𝕜] H) ≃ₐ[𝕜] Module.End 𝕜 H :=
+    AlgEquiv.ofLinearEquiv LinearMap.toContinuousLinearMap.symm rfl (fun _ _ ↦ rfl)
+  let A : Subalgebra 𝕜 (Module.End 𝕜 H) := S.toSubalgebra.map e.toAlgHom
+  have : IsSemisimpleModule A H := S.isSemisimpleModule_of_finiteDimensional
+  have : Module.Finite (Module.End A H) H :=
+    Module.Finite.of_restrictScalars_finite 𝕜 (Module.End A H) H
+  let C := Subalgebra.centralizer 𝕜 (S : Set (H →L[𝕜] H))
+  have hImage : e '' (C : Set (H →L[𝕜] H)) =
+      (Subalgebra.centralizer 𝕜 (A : Set (Module.End 𝕜 H)) : Set (Module.End 𝕜 H)) :=
+    congrArg SetLike.coe (e.map_centralizer (S : Set (H →L[𝕜] H)))
+  have hS : Subalgebra.centralizer 𝕜 (C : Set (H →L[𝕜] H)) = S.toSubalgebra := by
+    apply Subalgebra.map_injective (f := e.toAlgHom) e.injective
+    rw [e.map_centralizer, hImage, A.centralizer_centralizer_of_isSemisimpleModule]
+  exact congrArg SetLike.coe hS
 
 section StrongStar
 
