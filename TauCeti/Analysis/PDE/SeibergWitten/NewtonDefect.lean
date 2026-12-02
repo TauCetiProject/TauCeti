@@ -280,19 +280,17 @@ private theorem continuous_defectBound (hα : ContDiff ℝ 1 α) (hb : ContDiff 
   have hz : Continuous fun w : ℂ ↦ ((z, w) : V × ℂ) := Continuous.prodMk_right z
   have hs : Continuous fun w ↦ normSq (α (z, w)) :=
     Complex.continuous_normSq.comp (hα.continuous.comp hz)
-  have hdb : Continuous fun w ↦ extDeriv b (z, w) :=
-    (contDiff_extDeriv (r := 0) hb (by norm_num)).continuous.comp hz
-  have hdbL : Continuous fun w ↦ (extDeriv b (z, w)).compContinuousLinearMap (L w) := by
-    have := (ContinuousAlternatingMap.continuous_compContinuousLinearMapCLM.comp hL).clm_apply hdb
-    simpa only [Function.comp_def, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-      using this
+  have hdb : Continuous fun w ↦
+      extDeriv b (z, w) - (extDeriv b (z, w)).compContinuousLinearMap (L w) :=
+    continuous_sub_compContinuousLinearMap (contDiff_extDeriv (r := 0) hb (by norm_num)).continuous
+      z hL
   have hD : Continuous fun w ↦ covariantDeriv b α (z, w) :=
     (continuous_covariantDeriv hα hb.continuous).comp hz
   have hχ' : Continuous (deriv χ) := hχ.continuous_deriv le_rfl
   have hG : Continuous fun w ↦ (covariantDeriv b α (z, w)).comp (L w) -
       I • covariantDeriv b α (z, w) :=
     (hD.clm_comp hL).sub (hD.const_smul I)
-  exact ((continuous_const.sub (hχ.continuous.comp hs)).abs.mul (hdb.sub hdbL).norm).add
+  exact ((continuous_const.sub (hχ.continuous.comp hs)).abs.mul hdb.norm).add
     ((continuous_const.mul (hχ'.comp hs).abs).mul
       (hG.norm.mul ((continuous_const.mul hD.norm).add hG.norm)))
 
@@ -339,12 +337,12 @@ theorem norm_sum_newtonCoeff_sliceMoment_cutoffCurrent_smul_le (hα : ContDiff �
     have hB0 : 0 ≤ B := (integral_nonneg fun _ ↦ abs_nonneg _).trans hB
     positivity
   have hLc : Continuous fun w ↦ L (z, w) :=
-    (lipschitzWith_of_apply_eq (L := fun w ↦ L (z, w)) hL₁ hL₂).continuous
+    (lipschitzWith_of_apply_inl_eq_of_apply_inr_eq (L := fun w ↦ L (z, w)) hL₁ hL₂).continuous
   have hg := continuous_defectBound (hα.of_le (by norm_num)) (hb.of_le (by norm_num))
     (hχ.of_le (by norm_num)) (z := z) hLc
   -- The integrand vanishes off `K`, where it is bounded by the pointwise bound.
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by
-    rw [hT z w hw, ← compContinuousLinearMapCLM_apply, _root_.map_zero, sub_zero, norm_zero]]
+    simp [hT z w hw, ContinuousAlternatingMap.ext_iff]]
   refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
     (hg.continuousOn.integrableOn_compact hK) (.of_forall fun w ↦ ?_)
   exact norm_cutoffCurrent_sub_compContinuousLinearMap_le (hα.contDiffAt.of_le (by norm_num))
