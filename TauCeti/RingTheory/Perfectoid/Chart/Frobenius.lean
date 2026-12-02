@@ -11,10 +11,9 @@ public import TauCeti.RingTheory.Perfectoid.Chart
 
 import Mathlib.RingTheory.WittVector.Frobenius
 import TauCeti.RingTheory.AdicCompletion.Perfection
-import TauCeti.RingTheory.AdicCompletion.Pi
-import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.PowerSeries.AdicHom
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
+import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # Frobenius on the ring of a chart
@@ -73,17 +72,13 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
   [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
 
 /-- `W(PreTilt A p)` is `(c.z)`-adically Hausdorff for any chart `c`. -/
-theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) where
-  haus' x hx := by
-    have := PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow
-      c.natCast_dvd_untilt_uniformizer_pow
-    refine teichmullerCoeff_injective <| funext fun k ↦ ?_
-    rw [zero_teichmullerCoeff]
-    refine IsHausdorff.eq_zero_of_forall_pow_dvd c.uniformizer fun n ↦ ?_
-    have hzn : teichmuller p (c.uniformizer ^ n) ∣ x := by
-      simpa [c.z_def, map_pow] using
-        (Ideal.mem_span_singleton_pow_smul_top_iff c.z x n).mp (SModEq.zero.mp (hx n))
-    exact teichmuller_dvd_iff.mp hzn k
+theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) := by
+  have := PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow
+    c.natCast_dvd_untilt_uniformizer_pow
+  have := WittVector.isHausdorff_span_p_teichmuller (p := p) c.uniformizer
+  exact IsHausdorff.of_le
+    (I := span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer})
+    (span_mono (by simp [c.z_def]))
 
 /-- The Witt-vector Frobenius `φ` acts on chart power series by applying Witt Frobenius to the
 coefficients and substituting `X ^ p` for `X`. -/

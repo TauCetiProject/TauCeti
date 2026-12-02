@@ -22,6 +22,13 @@ In particular, if the target is an `I`-adically Hausdorff commutative ring `S` a
 
 * `RingHom.powerSeries_sub_eq_pow_mul_shift`: truncation-tail factorization of `φ g - ψ g`.
 * `RingHom.ext_powerSeries_of_isHausdorff`: adic uniqueness of ring homomorphisms `R⟦X⟧ →+* S`.
+
+## References
+
+* Adapted from `New.Lift.Chart.powerSeries_ringHom_ext_of_isHausdorff` in
+  `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `W(O_C♭)` to any `I`-adically
+  Hausdorff commutative ring `S` and semiring `R`.
 -/
 
 public section
