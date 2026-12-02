@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
-import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix

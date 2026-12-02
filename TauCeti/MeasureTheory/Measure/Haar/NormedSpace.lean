@@ -152,8 +152,9 @@ gives a set of measure one.
   empty).
 * `MeasureTheory.Measure.rpow_neg_mul_toReal_eLpNorm_ball_le`: the same in scale-invariant form,
   `R^(-n/p₀) ‖f‖_{L^{p₀}(B(x₀, R))} ≤ |B(0, 1)|^(1/p₀ - 1/p) R^(-n/p) ‖f‖_{L^p(B(x₀, R))}`.
-* `MeasureTheory.Measure.rpow_neg_mul_toReal_eLpNorm_ball_le_of_ae_norm_le`: a function bounded by
-  `B` almost everywhere on `B(x₀, R)` has `R^(-n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) B`.
+* `MeasureTheory.Measure.rpow_sub_mul_toReal_eLpNorm_ball_le_of_ae_norm_le`: a function bounded by
+  `B` almost everywhere on `B(x₀, R)` has `R^(s - n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) R^s B`
+  for every exponent `s`; for `s = 0` this is the scale-invariant `L^p` norm.
 * `MeasureTheory.MemLp.setIntegral_ball_norm_sq_le_eLpNorm_sq_mul_rpow`: Hölder's inequality
   bounding the integral of `‖g‖²` over a ball `B(x, r) ⊆ t` by
   `‖g‖²_{L^q(t)} |B(0, 1)|^{1 - 2/q} r^{n (1 - 2/q)}` in dimension `n`, `2 ≤ q`.
@@ -410,17 +411,24 @@ theorem rpow_neg_mul_toReal_eLpNorm_ball_le
     _ = _ := by rw [mul_left_comm, hRpow]; ring
 
 /-- A function bounded by `B` almost everywhere on the ball `B(x₀, R)` of radius `R > 0`, in
-dimension `n`, has scale-invariant `L^p` norm there at most a constant times `B`:
-`R^(-n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) B`. For `p ≤ 0` the `L^p` norm vanishes. -/
-theorem rpow_neg_mul_toReal_eLpNorm_ball_le_of_ae_norm_le
+dimension `n`, has `L^p` norm there at most a constant times `R^(n/p) B`: for every exponent `s`,
+`R^(s - n/p) ‖f‖_{L^p(B(x₀, R))} ≤ |B(0, 1)|^(1/p) R^s B`. For `s = 0` the left side is the
+scale-invariant `L^p` norm; for `s = 2` and `p > n/2` it is the Morrey gain of a bounded
+right-hand side of a second-order equation. For `p ≤ 0` the `L^p` norm vanishes. -/
+theorem rpow_sub_mul_toReal_eLpNorm_ball_le_of_ae_norm_le
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
-    {F : Type*} [NormedAddCommGroup F] {f : E → F} {p R B : ℝ} {x₀ : E} (hR : 0 < R)
+    {F : Type*} [NormedAddCommGroup F] {f : E → F} {p R B : ℝ} {x₀ : E} (s : ℝ) (hR : 0 < R)
     (hf : AEStronglyMeasurable f (mu.restrict (ball x₀ R)))
     (hfB : ∀ᵐ x ∂mu.restrict (ball x₀ R), ‖f x‖ ≤ B) :
-    R ^ (-((finrank ℝ E : ℝ) / p)) *
+    R ^ (s - (finrank ℝ E : ℝ) / p) *
         (eLpNorm f (ENNReal.ofReal p) (mu.restrict (ball x₀ R))).toReal ≤
-      mu.real (ball (0 : E) 1) ^ (1 / p) * B := by
+      mu.real (ball (0 : E) 1) ^ (1 / p) * (R ^ s * B) := by
+  suffices h : R ^ (-((finrank ℝ E : ℝ) / p)) *
+      (eLpNorm f (ENNReal.ofReal p) (mu.restrict (ball x₀ R))).toReal ≤
+        mu.real (ball (0 : E) 1) ^ (1 / p) * B by
+    rw [sub_eq_add_neg, Real.rpow_add hR, mul_assoc, mul_left_comm _ (R ^ s)]
+    exact mul_le_mul_of_nonneg_left h (Real.rpow_nonneg hR.le s)
   have hne : mu.restrict (ball x₀ R) ≠ 0 := by
     rw [Ne, Measure.restrict_eq_zero]
     exact (measure_ball_pos mu x₀ hR).ne'
