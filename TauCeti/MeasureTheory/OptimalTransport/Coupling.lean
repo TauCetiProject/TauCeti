@@ -366,25 +366,32 @@ protected theorem add {σ : Measure (X × Y)} {μ' : Measure X} {ν' : Measure Y
   fst_eq := by rw [Measure.fst_add, hπ.fst_eq, hσ.fst_eq]
   snd_eq := by rw [Measure.snd_add, hπ.snd_eq, hσ.snd_eq]
 
-/-- A convex combination of two couplings of `μ` and `ν` is again a coupling of `μ` and `ν`. -/
+/-- A convex combination of two couplings of `μ` and `ν` is again a coupling of `μ` and `ν`.
+The weights may lie in any semiring acting on measures through `ℝ≥0∞`, such as `ℝ≥0` or
+`ℝ≥0∞`. -/
 protected theorem smul_add_smul {σ : Measure (X × Y)} (hπ : IsCoupling π μ ν)
-    (hσ : IsCoupling σ μ ν) {a b : NNReal} (hab : a + b = 1) :
+    (hσ : IsCoupling σ μ ν) {R : Type*} [Semiring R] [Module R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
     IsCoupling (a • π + b • σ) μ ν := by
   have h := (hπ.smul a).add (hσ.smul b)
   rwa [← add_smul, ← add_smul, hab, one_smul, one_smul] at h
 
 /-- A convex combination of couplings with a common target marginal couples the convex combination
-of their source marginals to that target. -/
+of their source marginals to that target. The weights may lie in any semiring acting on measures
+through `ℝ≥0∞`. -/
 protected theorem smul_add_smul_left {σ : Measure (X × Y)} {μ' : Measure X}
-    (hπ : IsCoupling π μ ν) (hσ : IsCoupling σ μ' ν) {a b : NNReal} (hab : a + b = 1) :
+    (hπ : IsCoupling π μ ν) (hσ : IsCoupling σ μ' ν) {R : Type*} [Semiring R]
+    [Module R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
     IsCoupling (a • π + b • σ) (a • μ + b • μ') ν := by
   have h := (hπ.smul a).add (hσ.smul b)
   rwa [← add_smul, hab, one_smul] at h
 
 /-- A convex combination of couplings with a common source marginal couples that source to the
-convex combination of their target marginals. -/
+convex combination of their target marginals. The weights may lie in any semiring acting on
+measures through `ℝ≥0∞`. -/
 protected theorem smul_add_smul_right {σ : Measure (X × Y)} {ν' : Measure Y}
-    (hπ : IsCoupling π μ ν) (hσ : IsCoupling σ μ ν') {a b : NNReal} (hab : a + b = 1) :
+    (hπ : IsCoupling π μ ν) (hσ : IsCoupling σ μ ν') {R : Type*} [Semiring R]
+    [Module R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
     IsCoupling (a • π + b • σ) μ (a • ν + b • ν') := by
   have h := (hπ.smul a).add (hσ.smul b)
   rwa [← add_smul, hab, one_smul] at h

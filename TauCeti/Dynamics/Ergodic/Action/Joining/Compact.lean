@@ -53,9 +53,7 @@ subset of `Measure (X × Y)` over `ℝ≥0∞`. -/]
 theorem convex_setOf_isJoiningSMul [SMul M X] [SMul M Y] :
     Convex ℝ≥0∞ {ξ : Measure (X × Y) | IsJoiningSMul M μ ν ξ} := by
   rintro ξ ⟨hξ, hξi⟩ ξ' ⟨hξ', hξ'i⟩ a b - - hab
-  refine ⟨?_, inferInstance⟩
-  have h := (hξ.smul a).add (hξ'.smul b)
-  rwa [← add_smul, ← add_smul, hab, one_smul, one_smul] at h
+  exact ⟨hξ.smul_add_smul hξ' hab, inferInstance⟩
 
 variable {M μ ν}
 
