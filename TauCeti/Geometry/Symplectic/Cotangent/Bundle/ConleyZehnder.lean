@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
+public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Cylinder
+public import TauCeti.Topology.FiberBundle.Separation
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Kernel
 import TauCeti.Geometry.Symplectic.Lagrangian.Stabilizer
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.LinearAlgebra.Prod.LowerTriangular
-import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Contractible
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.Frame.Periodic
@@ -74,6 +75,21 @@ cap (`TauCeti.CotangentBundle.frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfde
 contractible orbits, the canonical grading by vertical frames agrees with the grading by caps
 (`TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq_comp`).
 
+On loops that are not contractible, Floer theory grades a one-periodic orbit `γ` through a cylinder
+`u` from `γ` to a reference loop `γ₀` fixed in its free homotopy class, with a periodic reference
+frame `φ₀` along `γ₀` (`TauCeti.IsSmoothCylinder.conleyZehnderIndex`). If `φ₀` is vertical, a
+vertical frame along the whole cylinder corrects into a frame of the cylinder extending `φ₀` that
+is still vertical
+(`TauCeti.IsSmoothCylinder.exists_isCylinderFrame_of_isSymplecticFrame_of_map_eq`), and its
+restriction to `γ` is a periodic vertical frame. So `TM` has a periodic frame along `π ∘ γ`
+(`TauCeti.IsSmoothCylinder.exists_frame_proj_of_map_eq_ker_mfderiv_proj`), and the grading through
+the cylinder is the canonical grading
+(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`); in particular it
+does not depend on the cylinder. From any other periodic reference frame `φ₀'` the grading through
+cylinders is the canonical grading shifted by twice the Maslov index of the change of frame from
+`φ₀` to `φ₀'`, a constant on the free homotopy class
+(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_add`).
+
 Along a loop whose pulled-back tangent bundle is not orientable there is no periodic vertical frame,
 and vertical frames come back to themselves only up to a fixed **monodromy** `T`, `χ 1 = χ 0 ∘ T`.
 In the model `(F × F, ω_std)`, with vertical model the coordinate Lagrangian `0 × F`, the monodromy
@@ -120,6 +136,13 @@ every loop carries a periodic or a twisted vertical frame, according to its orie
 * `TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq`: the canonical grading is the index in
   every periodic vertical frame, and `TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq_comp`:
   on a capped loop it is the cap grading.
+* `TauCeti.IsSmoothCylinder.exists_frame_proj_of_map_eq_ker_mfderiv_proj`: a loop joined by a
+  cylinder to a loop with a periodic vertical frame carries the canonical grading.
+* `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`: the grading through
+  a cylinder from a vertical reference frame is the canonical grading, and
+  `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_add`: from any
+  periodic reference frame it is the canonical grading shifted by a Maslov index on the reference
+  loop.
 
 ## References
 
@@ -840,5 +863,169 @@ theorem verticalConleyZehnderIndex_eq_comp {Y : Type*} [TopologicalSpace Y] [R1S
   exact frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj β hφ hχ hχ₀₁ hL hΦ hΦσ
 
 end Grading
+
+
+/-! ### The canonical grading and the grading through cylinders -/
+
+section CylinderGrading
+
+omit [FiniteDimensional ℝ E] in
+/-- At equal points `p = q` of `T*M`, the vertical tangent spaces agree. Their ambient spaces are
+the same model space only definitionally, so the subspaces are compared as subspaces of it. -/
+private theorem ker_mfderiv_proj_congr {p q : CotangentBundle I M} (h : p = q) :
+    (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) p).ker =
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) q).ker := by
+  subst h
+  rfl
+
+variable [T2Space M] [SigmaCompactSpace M] {γ γ₀ : ℝ → CotangentBundle I M}
+  {u : ℝ × ℝ → CotangentBundle I M}
+  {φ₀ φ₀' : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)}
+
+/-- Over a smooth cylinder `u` from `γ` to `γ₀`, a periodic vertical reference frame along `γ₀`
+extends to a frame of the cylinder that carries the same model subspace onto the vertical tangent
+spaces at every point of the unit square. -/
+private theorem exists_isCylinderFrame_map_eq_ker_mfderiv_proj
+    (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u)
+    (hφ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
+      (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 0 v = φ₀ 1 v)
+    (hφ₀L : ∀ t : unitInterval,
+      L₀.map (φ₀ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ₀ t)).ker) :
+    ∃ χ : ∀ z : unitInterval × unitInterval,
+        W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u ((z.1 : ℝ), (z.2 : ℝ))),
+      SmoothTwoForm.IsCylinderFrame (symplecticForm I M) ω₀ u φ₀ χ ∧
+        ∀ z, L₀.map (χ z : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+          (u ((z.1 : ℝ), (z.2 : ℝ)))) =
+          (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+            (u ((z.1 : ℝ), (z.2 : ℝ)))).ker := by
+  -- The model subspace is Lagrangian, since `φ₀` carries it onto vertical tangent spaces, and the
+  -- model has the dimension of `T*M`, so vertical frames along the whole cylinder exist.
+  have hL₀ : ω₀.IsLagrangian L₀ :=
+    (hφ₀.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate 0).1
+      (hφ₀L 0 ▸ isLagrangian_ker_mfderiv_proj _)
+  have hW : finrank ℝ W = 2 * finrank ℝ E := by
+    have h : finrank ℝ W = finrank ℝ (E × (E →L[ℝ] ℝ)) := (φ₀ 0).toLinearEquiv.finrank_eq
+    rw [h, Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
+    ring
+  obtain ⟨Ψ, hΨ, hΨL⟩ := exists_isSymplecticFrame_map_eq_ker_mfderiv_proj
+    hu.contMDiff.continuous hL₀ hW
+  obtain ⟨χ, -, hχ, hχL⟩ := hu.exists_isCylinderFrame_of_isSymplecticFrame_of_map_eq hΨ hφ₀ hφ₀₁
+    (V := fun p ↦
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) p).ker)
+    hΨL hφ₀L
+  exact ⟨_, hχ, fun z ↦ hχL _⟩
+
+/-- **Loops joined by a cylinder to a loop with a periodic vertical frame carry the canonical
+grading.** If a smooth cylinder `u` runs from the loop `γ` to a loop `γ₀` along which `T(T*M)` has a
+periodic vertical frame, then `TM` has a periodic frame along the projected loop `π ∘ γ`: this is
+the hypothesis under which the canonical grading
+`TauCeti.CotangentBundle.verticalConleyZehnderIndex` is defined along `γ`. -/
+theorem _root_.TauCeti.IsSmoothCylinder.exists_frame_proj_of_map_eq_ker_mfderiv_proj
+    (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u)
+    (hφ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
+      (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 0 v = φ₀ 1 v)
+    (hφ₀L : ∀ t : unitInterval,
+      L₀.map (φ₀ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ₀ t)).ker) :
+    ∃ ψ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (γ t).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v := by
+  obtain ⟨χ, hχ, hχL⟩ := exists_isCylinderFrame_map_eq_ker_mfderiv_proj hu hφ₀ hφ₀₁ hφ₀L
+  have hL₀ : ω₀.IsLagrangian L₀ :=
+    (hφ₀.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate 0).1
+      (hφ₀L 0 ▸ isLagrangian_ker_mfderiv_proj _)
+  have hW : finrank ℝ W = 2 * finrank ℝ E := by
+    have h : finrank ℝ W = finrank ℝ (E × (E →L[ℝ] ℝ)) := (φ₀ 0).toLinearEquiv.finrank_eq
+    rw [h, Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
+    ring
+  -- The frame of the cylinder restricts to a periodic vertical frame along `γ`.
+  have hγ : Continuous fun t : unitInterval ↦ γ t :=
+    (hu.contMDiff.continuous.comp (continuous_const.prodMk continuous_subtypeVal)).congr
+      fun t ↦ hu.apply_zero t
+  have hγ₀₁ : γ 0 = γ 1 := by
+    rw [← hu.apply_zero, ← hu.apply_zero, (isSmoothSeamedCylinder_id_iff.2 hu).seam 0
+      (Set.left_mem_Icc.2 zero_le_one), id]
+  exact (exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj_iff hγ hγ₀₁ hL₀ hW).1
+    ⟨_, hχ.isSymplecticFrame_apply_zero hu, fun v ↦ (hχ.periodic 0 v).symm,
+      fun t ↦ (hχL (0, t)).trans (ker_mfderiv_proj_congr (hu.apply_zero t))⟩
+
+/-- **The canonical grading is the grading through cylinders from a vertical reference frame.**
+Let `u` be a smooth cylinder from a loop `γ` to a reference loop `γ₀` in `T*M`, and `φ₀` a periodic
+symplectic frame along `γ₀` carrying a subspace `L₀` of its model onto the vertical tangent spaces.
+For a continuous family `Φ` of linear maps along `γ` preserving the canonical symplectic form, such
+as the linearized flow along a one-periodic orbit, the Conley–Zehnder index of `Φ` through `u` from
+the reference frame `φ₀` is the canonical grading of `Φ` along `γ`. In particular it does not
+depend on the cylinder `u`. -/
+theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex
+    (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u)
+    (hφ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
+      (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 0 v = φ₀ 1 v)
+    (hφ₀L : ∀ t : unitInterval,
+      L₀.map (φ₀ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ₀ t)).ker)
+    (hγ : Continuous fun t : unitInterval ↦ γ t) (hγ₀₁ : γ 0 = γ 1)
+    (hT : ∃ ψ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (γ t).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v)
+    {Φ : ∀ t : unitInterval, TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ≃L[ℝ]
+      TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    (hΦσ : ∀ (t : unitInterval) v w, (symplecticForm I M).eval₂ (γ t) (Φ t v) (Φ t w) =
+      (symplecticForm I M).eval₂ (γ 0) v w) :
+    hu.conleyZehnderIndex isSymplectic_symplecticForm.isNondegenerate hφ₀ hφ₀₁ hΦ hΦσ =
+      verticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hγ hγ₀₁ hT hΦ hΦσ := by
+  -- A frame of the cylinder extending `φ₀` that is vertical everywhere reads both indices.
+  obtain ⟨χ, hχ, hχL⟩ := exists_isCylinderFrame_map_eq_ker_mfderiv_proj hu hφ₀ hφ₀₁ hφ₀L
+  rw [hu.conleyZehnderIndex_eq _ hφ₀ hφ₀₁ hχ hΦ hΦσ,
+    verticalConleyZehnderIndex_eq hγ hγ₀₁ hT (hχ.isSymplecticFrame_apply_zero hu)
+      (fun v ↦ (hχ.periodic 0 v).symm)
+      (fun t ↦ (hχL (0, t)).trans (ker_mfderiv_proj_congr (hu.apply_zero t))) hΦ hΦσ]
+
+/-- **The grading through cylinders from any reference frame.** Under the hypotheses of
+`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`, the
+Conley–Zehnder index of `Φ` through the cylinder `u` from any other periodic reference frame `φ₀'`
+along `γ₀` is the canonical grading of `Φ` along `γ`, shifted by twice the Maslov index of the
+change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` from the vertical reference frame. The shift depends on the
+reference loop and its frames only, not on `γ` or `u`. -/
+theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex_add
+    (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u)
+    (hφ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
+      (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 0 v = φ₀ 1 v)
+    (hφ₀L : ∀ t : unitInterval,
+      L₀.map (φ₀ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ₀ t)).ker)
+    (hφ₀' : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
+      (fun t : unitInterval ↦ γ₀ t) φ₀')
+    (hφ₀₁' : ∀ v, φ₀' 0 v = φ₀' 1 v)
+    (hγ : Continuous fun t : unitInterval ↦ γ t) (hγ₀₁ : γ 0 = γ 1)
+    (hT : ∃ ψ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (γ t).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v)
+    {Φ : ∀ t : unitInterval, TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ≃L[ℝ]
+      TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    (hΦσ : ∀ (t : unitInterval) v w, (symplecticForm I M).eval₂ (γ t) (Φ t v) (Φ t w) =
+      (symplecticForm I M).eval₂ (γ 0) v w) :
+    hu.conleyZehnderIndex isSymplectic_symplecticForm.isNondegenerate hφ₀' hφ₀₁' hΦ hΦσ =
+      verticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hγ hγ₀₁ hT hΦ hΦσ +
+        2 * ω₀.maslovIndex (SmoothTwoForm.transitionLoop hφ₀.continuous hφ₀'.continuous
+          (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one hφ₀₁ hφ₀₁'))
+          (SmoothTwoForm.apply_transitionLoop_apply hφ₀ hφ₀'
+            (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one hφ₀₁ hφ₀₁')) := by
+  rw [hu.conleyZehnderIndex_eq_add_maslovIndex _ hφ₀ hφ₀₁ hφ₀' hφ₀₁' hΦ hΦσ,
+    hu.conleyZehnderIndex_eq_verticalConleyZehnderIndex hφ₀ hφ₀₁ hφ₀L hγ hγ₀₁ hT hΦ hΦσ]
+
+end CylinderGrading
 
 end TauCeti.CotangentBundle
