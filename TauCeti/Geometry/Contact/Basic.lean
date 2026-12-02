@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Contact.NormalForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Contact forms
@@ -157,6 +158,23 @@ theorem isContactForm_iff {α : SmoothForm I M ℝ 1} :
   rw [Module.Dual.isContact_iff_of_isRefl (isAlt_bilinFormAt _ x).isRefl]
   simp only [degreeOneEquiv_coe_apply, ← mextDeriv_eq_bilinFormAt, ne_eq, LinearMap.ext_iff,
     LinearMap.zero_apply, not_forall]
+
+/-- On a one-dimensional manifold every nowhere vanishing one-form is a contact form: its kernel
+is zero at each point, so the nondegeneracy condition on the kernel holds vacuously. -/
+theorem isContactForm_of_finrank_eq_one (hdim : finrank ℝ E = 1) {α : SmoothForm I M ℝ 1}
+    (hα : ∀ x, α.val x ≠ 0) : α.IsContactForm := by
+  refine isContactForm_iff.2 fun x ↦ ?_
+  have : FiniteDimensional ℝ (TangentSpace I x) := .of_finrank_eq_succ hdim
+  have ha : (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) ≠ 0 :=
+    mt degreeOneEquiv_coe_eq_zero_iff.1 (hα x)
+  have hinj : Function.Injective (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      ((finrank_tangentSpace x).trans (hdim.trans (finrank_self ℝ).symm))).2
+      (surjective_of_ne_zero_of_finrank_eq_one (finrank_self ℝ) ha)
+  refine ⟨?_, fun v hv _ ↦ hinj ?_⟩
+  · obtain ⟨v, hv⟩ := not_forall.1 (mt LinearMap.ext ha)
+    exact ⟨v, by rwa [← degreeOneEquiv_coe_apply]⟩
+  · rw [map_zero, degreeOneEquiv_coe_apply, hv]
 
 /-- A contact form does not vanish. -/
 theorem IsContactForm.exists_ne_zero {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) (x : M) :

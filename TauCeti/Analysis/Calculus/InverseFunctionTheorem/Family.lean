@@ -293,8 +293,8 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm {Φ : ι → E → F
   obtain ⟨ρ, hρ, hρT⟩ := exists_ball_subset_toOpenPartialHomeomorph_target hr hc (Φ₀ x₀)
   have hgood : ∀ᶠ i in l, ContDiffOn 𝕜 n (Φ i) s ∧
       ApproximatesLinearOn (Φ i) (L : E →L[𝕜] F) (ball x₀ r) c ∧ dist (Φ i x₀) (Φ₀ x₀) < ρ := by
-    filter_upwards [hΦ, hΦa, ((hconv x₀ hx₀).tendsto.comp
-      (tendsto_id.prodMk tendsto_const_nhds)).eventually (ball_mem_nhds _ hρ)] with i h1 h2 h3
+    filter_upwards [hΦ, hΦa, (hconv x₀ hx₀).tendsto_apply.eventually (ball_mem_nhds _ hρ)]
+      with i h1 h2 h3
     exact ⟨h1, h2, h3⟩
   -- The good members of the family restrict to the wanted partial homeomorphisms.
   have hgood' : ∀ᶠ i in l, ContDiffOn 𝕜 n (Φ i) s ∧
