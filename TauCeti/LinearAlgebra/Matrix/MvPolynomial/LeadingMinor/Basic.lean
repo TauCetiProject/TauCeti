@@ -65,6 +65,12 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   bijectively; in particular `TauCeti.leadingMinorWeight_injective`.
 * `TauCeti.leadingMinorExponent_of_covBy` and `TauCeti.leadingMinorExponent_of_isMax`: for an
   antitone `c` the exponents are the differences `cᵢ - cᵢ₊₁`, and `c` itself at a maximal index.
+* `TauCeti.leadingMinorExponent_zero` and `TauCeti.leadingMinorExponent_add`: on partitions the
+  exponents are additive.
+* `TauCeti.leadingMinorProd_leadingMinorExponent_one`: for the partition with all parts `1`,
+  `Δ_λ` is the determinant of the generic matrix.
+* `TauCeti.map_leadingMinorProd` and `TauCeti.eval_leadingMinorProd_one`: `Δ_λ` has integer
+  coefficients, and it takes the value `1` at the identity matrix.
 * `TauCeti.mvPolynomialMatrixRep_leadingMinorProd`: `(g₁, g₂) • Δ_λ` is the multiple of `Δ_λ` by
   `∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ` for lower triangular `g₁` and upper triangular `g₂`;
   `TauCeti.mvPolynomialMatrixRep_leadingMinorProd_of_unitriangular` (both unipotent
@@ -157,6 +163,25 @@ theorem leadingMinorProd_add (m m' : ι → ℕ) :
     leadingMinorProd R (m + m') = leadingMinorProd R m * leadingMinorProd R m' := by
   simp only [leadingMinorProd, Pi.add_apply, pow_add, prod_mul_distrib]
 
+/-- The products of leading principal minors have integer coefficients: mapping coefficients
+along a ring homomorphism sends each to the product with the same exponents over the target. -/
+@[simp]
+theorem map_leadingMinorProd {S : Type*} [CommRing S] (f : R →+* S) (m : ι → ℕ) :
+    MvPolynomial.map f (leadingMinorProd R m) = leadingMinorProd S m := by
+  simp [leadingMinorProd, map_mvPolynomialMinor]
+
+/-- The products of leading principal minors take the value `1` at the identity matrix. -/
+@[simp]
+theorem eval_leadingMinorProd_one (m : ι → ℕ) :
+    eval (fun ij : ι × ι ↦ (1 : Matrix ι ι R) ij.1 ij.2) (leadingMinorProd R m) = 1 := by
+  rw [leadingMinorProd, map_prod]
+  refine prod_eq_one fun a _ ↦ ?_
+  have h := aeval_mvPolynomialMinor R (1 : Matrix ι ι R) (Subtype.val : {j // j ≤ a} → ι)
+    Subtype.val
+  rw [submatrix_one _ Subtype.val_injective, det_one] at h
+  rw [map_pow, ← coe_aeval_eq_eval]
+  exact (congrArg (· ^ m a) h).trans (one_pow _)
+
 /-- With all exponents zero, the weight is zero. -/
 @[simp]
 theorem leadingMinorWeight_zero : leadingMinorWeight (0 : ι → ℕ) = 0 := by
@@ -243,6 +268,37 @@ theorem leadingMinorExponent_leadingMinorWeight (m : ι → ℕ) :
 theorem leadingMinorWeight_injective :
     Function.Injective (leadingMinorWeight : (ι → ℕ) → ι → ℕ) :=
   Function.LeftInverse.injective leadingMinorExponent_leadingMinorWeight
+
+/-- The zero partition has zero exponents. -/
+@[simp]
+theorem leadingMinorExponent_zero : leadingMinorExponent (0 : ι → ℕ) = 0 := by
+  ext
+  simp [leadingMinorExponent_def]
+
+/-- On partitions the exponents are additive. -/
+theorem leadingMinorExponent_add {c c' : ι → ℕ} (hc : Antitone c) (hc' : Antitone c') :
+    leadingMinorExponent (c + c') = leadingMinorExponent c + leadingMinorExponent c' :=
+  leadingMinorWeight_injective <| by
+    rw [leadingMinorWeight_add, leadingMinorWeight_leadingMinorExponent hc,
+      leadingMinorWeight_leadingMinorExponent hc',
+      leadingMinorWeight_leadingMinorExponent (c := c + c') (hc.add hc')]
+
+/-- **The partition with all parts `1` gives the determinant**: its product of leading principal
+minors is the full minor, the determinant of the generic matrix. -/
+theorem leadingMinorProd_leadingMinorExponent_one :
+    leadingMinorProd R (leadingMinorExponent (1 : ι → ℕ)) = (mvPolynomialX ι ι R).det := by
+  cases isEmpty_or_nonempty ι with
+  | inl _ => simp [leadingMinorProd]
+  | inr _ =>
+    set t := (univ : Finset ι).max' univ_nonempty
+    have ht (j : ι) : j ≤ t := le_max' _ _ (mem_univ j)
+    rw [leadingMinorProd, prod_eq_single t (fun a _ hat ↦ ?_) (by simp),
+      leadingMinorExponent_of_isMax _ fun b _ ↦ ht b, Pi.one_apply, pow_one,
+      mvPolynomialMinor_eq_det_submatrix]
+    · exact det_submatrix_equiv_self (Equiv.subtypeUnivEquiv ht) _
+    · have hle : 1 ≤ (univ.filter fun b ↦ a < b).sup (1 : ι → ℕ) :=
+        le_sup (f := (1 : ι → ℕ)) (mem_filter.2 ⟨mem_univ t, (ht a).lt_of_ne hat⟩)
+      rw [leadingMinorExponent_def, Pi.one_apply, Nat.sub_eq_zero_of_le hle, pow_zero]
 
 /-- Collecting, for each `j`, the factors `x j` from the products over initial segments. -/
 @[to_additive /-- Collecting, for each `j`, the summands `x j` from the sums over initial

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.LinearAlgebra.SymmetricAlgebra.DegreeFiltration
 
 /-!
 # The enveloping algebra of an abelian Lie algebra is its symmetric algebra
@@ -73,6 +76,9 @@ in the Harish-Chandra projection from the center of `U(L)` to `S(H)`.
   the same in the forward direction.
 * `TauCeti.UniversalEnvelopingAlgebra.mvPolynomialEquiv`: for a basis of `L`, the identification of
   `U(L)` with a polynomial algebra.
+* `TauCeti.UniversalEnvelopingAlgebra.mvPolynomialEquiv_mem_pbwFiltration` and
+  `TauCeti.UniversalEnvelopingAlgebra.mvPolynomialEquiv_mem_pbwFiltrationPrevious_iff`: a nonzero
+  homogeneous polynomial of degree `k` has PBW filtration degree exactly `k`.
 * `TauCeti.UniversalEnvelopingAlgebra.ι_injective_of_isLieAbelian`: `ι` is injective, with no
   hypothesis on `L` as an `R`-module.
 * `TauCeti.UniversalEnvelopingAlgebra.basisMonomials`: the monomial basis of `U(L)`.
@@ -314,6 +320,32 @@ theorem mvPolynomialEquiv_symm_ι' (b : Basis κ R L) (i : κ) :
         (_root_.UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R (b i))) =
       MvPolynomial.X i := by
   simpa using mvPolynomialEquiv_symm_ι R L b i
+
+/-- **A homogeneous polynomial of degree `k` has PBW filtration degree at most `k`**: under the
+polynomial identification of `U(L)` defined by a basis of the abelian Lie algebra `L`, a
+polynomial homogeneous of degree `k` in the basis vectors lies in the `k`-th step of the PBW
+filtration. -/
+theorem mvPolynomialEquiv_mem_pbwFiltration (b : Basis κ R L) {k : ℕ} {p : MvPolynomial κ R}
+    (hp : p.IsHomogeneous k) : mvPolynomialEquiv R L b p ∈ pbwFiltration R L k := by
+  rw [mvPolynomialEquiv, AlgEquiv.trans_apply, symmetricAlgebraEquiv_mem_pbwFiltration_iff]
+  refine TauCeti.Algebra.range_pow_le_wordFiltration _ k ?_
+  rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R L b, AlgEquiv.apply_symm_apply]
+
+/-- **A homogeneous polynomial of degree `k` has PBW filtration degree exactly `k`, unless it
+is zero**: under the polynomial identification of `U(L)` defined by a basis of the abelian Lie
+algebra `L`, a polynomial homogeneous of degree `k` lies in the step of the PBW filtration
+preceding degree `k` only if it vanishes. -/
+theorem mvPolynomialEquiv_mem_pbwFiltrationPrevious_iff (b : Basis κ R L) {k : ℕ}
+    {p : MvPolynomial κ R} (hp : p.IsHomogeneous k) :
+    mvPolynomialEquiv R L b p ∈ pbwFiltrationPrevious R L k ↔ p = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]; exact zero_mem _⟩
+  rw [mvPolynomialEquiv, AlgEquiv.trans_apply,
+    symmetricAlgebraEquiv_mem_pbwFiltrationPrevious_iff] at h
+  have hk : (SymmetricAlgebra.equivMvPolynomial b).symm p ∈
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule R L k := by
+    rwa [← SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R L b, AlgEquiv.apply_symm_apply]
+  simpa using Submodule.disjoint_def.mp
+    (TauCeti.SymmetricAlgebra.disjoint_homogeneousSubmodule_wordFiltrationPrevious k) _ hk h
 
 /-- The polynomial identification is evaluation of a polynomial at the canonical generators. -/
 theorem mvPolynomialEquiv_toAlgHom (b : Basis κ R L) :
