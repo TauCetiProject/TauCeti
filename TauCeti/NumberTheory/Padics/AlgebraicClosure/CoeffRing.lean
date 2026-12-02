@@ -24,6 +24,7 @@ import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.NormedAlgebra
+import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -233,10 +234,7 @@ theorem norm_lt_one_of_not_isUnit {O : CoeffRing p} {x : O.val} (hx : ¬IsUnit x
 /-- Any natural number `m` not divisible by `p` is a unit in every coefficient ring `O`. -/
 theorem isUnit_natCast_of_not_dvd (O : CoeffRing p) {m : ℕ} (hm : ¬ p ∣ m) :
     IsUnit (m : O.val) := by
-  rw [isUnit_iff_norm_eq_one]
-  push_cast
-  rw [← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends]
-  exact Padic.norm_natCast_eq_one_iff.mpr ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hm)
+  simpa using (PadicInt.isUnit_natCast_iff.mpr hm).map (algebraMap ℤ_[p] O.val)
 
 /-- Every coefficient ring is a discrete valuation ring. -/
 instance instIsDiscreteValuationRing (O : CoeffRing p) : IsDiscreteValuationRing O.val :=
