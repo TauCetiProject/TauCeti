@@ -98,7 +98,10 @@ theorem toAddSubgroup_subringClosure_kostantGenerators_of_toral_lattice {d : ℕ
     _root_.UniversalEnvelopingAlgebra.lift ℚ LieHom.id
   have hφ (x : A) : φ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) = x :=
     _root_.UniversalEnvelopingAlgebra.lift_ι_apply ℚ LieHom.id x
-  have h := toAddSubgroup_kostantForm_of_toral_lattice (L := A) hdw hef hte htf
+  have h := toAddSubgroup_kostantForm_of_toral_lattice (L := A) hdw
+    (by simpa only [LieRing.of_associative_ring_bracket] using hef)
+    (by simpa only [LieRing.of_associative_ring_bracket] using hte)
+    (by simpa only [LieRing.of_associative_ring_bracket] using htf)
   rw [kostantForm_eq_subringClosure_kostantGenerators] at h
   apply le_antisymm
   · -- Lift to the enveloping algebra, collect there, and evaluate the ordered monomials.

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RankOne
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.OppositeRoot
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Rank-one Kostant bases for the full Chevalley lattice
@@ -140,23 +139,6 @@ theorem coe_rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
     RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv, RingEquiv.coe_subringCongr_apply,
     Module.Basis.coe_rankOneKostantFormBasis, Module.Basis.rankOneKostantRationalBasis_apply]
 
-private theorem rankOneForm_closure (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
-    (hs : s 0 = P.reflectionPerm (s 1) (s 1)) :
-    (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
-      (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))).toAddSubgroup =
-      AddSubgroup.closure (Set.range (rankOneLieBasis c bY s).rankOneKostantRationalBasis) := by
-  rw [← Submodule.span_int_eq_addSubgroupClosure]
-  have h := Module.Basis.span_range_coe
-    (U := (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
-      (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))).toAddSubgroup.toIntSubmodule)
-    (rankOneKostantBasis c bY s hs)
-  convert congrArg Submodule.toAddSubgroup h.symm using 3
-  · exact (AddSubgroup.toIntSubmodule_toAddSubgroup _).symm
-  · congr 1
-    funext p
-    rw [rankOneLieBasis_rankOneKostantRationalBasis_apply]
-    exact (coe_rankOneKostantBasis c bY s hs p).symm
-
 /-- Membership in the full-toral rank-one Kostant form is equivalent to a unique finite
 integer expansion in the ordered monomials. -/
 theorem mem_rankOneKostantForm_iff_existsUnique (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
@@ -168,7 +150,24 @@ theorem mem_rankOneKostantForm_iff_existsUnique (bY : Basis (Fin r) ℤ Y) (s : 
         a.sum (fun p z => z • rankOneKostantMonomial
           (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
           (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) = x := by
-  rw [← Subring.mem_toAddSubgroup, rankOneForm_closure c bY s hs,
+  have h := (rankOneLieBasis c bY s).rankOneKostantForm_closure
+    ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot (s 1)))
+    (fun j => P.toLinearMap (P.root (s 1)) (bY j))
+    (by simpa only [rankOneLieBasis_middle] using
+      fun i j => tmul_cartan_lie_tmul_cartan c (bY i) (bY j))
+    (by simpa only [rankOneLieBasis_middle] using
+      tmul_cartan_mem_span_tmul_cartan_basis c bY (P.coroot (s 1)))
+    (by simpa only [rankOneLieBasis_last, rankOneLieBasis_zero, hs] using
+      tmul_root_lie_tmul_root_reflectionPerm c (s 1))
+    (by simpa only [rankOneLieBasis_last] using tmul_cartan_coroot_lie_tmul_root c (s 1))
+    (by simpa only [rankOneLieBasis_zero, hs] using
+      tmul_cartan_coroot_lie_tmul_root_reflectionPerm c (s 1))
+    (by intro j; simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul])
+    (by intro j; simp [hs, LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_neg,
+      TensorProduct.tmul_smul])
+  simp only [rankOneLieBasis_last, rankOneLieBasis_zero, rankOneLieBasis_middle,
+    rankOneForm_eq c bY s] at h
+  rw [← Subring.mem_toAddSubgroup, h,
     ← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
   simpa only [rankOneLieBasis_rankOneKostantRationalBasis_apply] using
       LinearIndependent.mem_span_range_iff_existsUnique

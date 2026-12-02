@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Chevalley.BaseChange
 public import TauCeti.Algebra.Lie.Sl2.Straightening
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
 
 /-!
 # Opposite-root straightening over the full Chevalley lattice
@@ -31,9 +30,7 @@ public section
 
 namespace RootPairing.ChevalleyLieAlgebra
 
-open Module
 open scoped TensorProduct
-open TauCeti.UniversalEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 variable {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants)
@@ -59,17 +56,5 @@ theorem dividedPower_root_mul_dividedPower_opposite (i : ι) (m n : ℕ) :
   · exact tmul_root_lie_tmul_root_reflectionPerm c i
   · exact tmul_cartan_coroot_lie_tmul_root c i
   · exact tmul_cartan_coroot_lie_tmul_root_reflectionPerm c i
-
-/-- Every shifted coroot binomial occurring in opposite-root straightening belongs to
-the full toral binomial subring. In particular no denominator is introduced by expressing
-the coroot in the chosen basis of `Y`. This holds in every rank. -/
-theorem ringChoose_coroot_add_intCast_mem {J : Type*} (bY : Basis J ℤ Y)
-    (i : ι) (z : ℤ) (n : ℕ) :
-    Ring.choose (ιℚ ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i)) + z) n ∈
-      Subring.closure (kostantCartanGenerators
-        (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))) := by
-  apply ringChoose_add_intCast_mem_closure_kostantCartanGenerators_of_mem_span
-    _ (fun i j => tmul_cartan_lie_tmul_cartan c (bY i) (bY j))
-    (tmul_cartan_mem_span_tmul_cartan_basis c bY (P.coroot i))
 
 end RootPairing.ChevalleyLieAlgebra
