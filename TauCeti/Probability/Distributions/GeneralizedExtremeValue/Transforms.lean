@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.GeneralizedGamma.Relations
 public import TauCeti.Probability.Distributions.GeneralizedGamma.Transforms
 public import TauCeti.Probability.Distributions.Gumbel.Transforms
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Exponential integrability of generalized extreme-value laws
@@ -21,6 +22,8 @@ lower cutoff at shape `-1`, and exactly the nonnegative rates below shape `-1`.
 At nonzero shape the law is an affine image of a shape-one generalized gamma law.
 This identity transfers the sharp generalized gamma domains, with the negative affine
 slope reversing the allowed rates when the extreme-value shape is negative.
+The `ProbabilityTheory.HasLaw` corollary gives the same exact domain for any random variable
+with this law.
 
 ## References
 
@@ -108,3 +111,31 @@ theorem integrableExpSet_id_generalizedExtremeValueMeasure (hs : 0 < s) (m ξ : 
   · simp [integrableExpSet_id_generalizedExtremeValueMeasure_of_shape_pos hs hξ, hξ]
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The exact exponential-integrability domain of a positive-scale generalized extreme-value
+random variable, in all five shape regimes. -/
+theorem integrableExpSet_generalizedExtremeValueMeasure
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) :
+    integrableExpSet X P =
+      if 0 < ξ then Set.Iic 0 else if ξ = 0 then Set.Iio (1 / s)
+      else if -1 < ξ then Set.univ else if ξ = -1 then Set.Ioi (-1 / s) else Set.Ici 0 := by
+  exact hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_generalizedExtremeValueMeasure hs m ξ)
+
+/-- A positive-scale generalized extreme-value random variable has a finite exponential moment
+exactly when the rate belongs to the domain for its shape regime. -/
+theorem integrable_exp_mul_generalizedExtremeValueMeasure_iff
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔
+      t ∈ if 0 < ξ then Set.Iic 0 else if ξ = 0 then Set.Iio (1 / s)
+      else if -1 < ξ then Set.univ else if ξ = -1 then Set.Ioi (-1 / s) else Set.Ici 0 := by
+  rw [← hX.integrableExpSet_generalizedExtremeValueMeasure hs]
+  simp only [integrableExpSet, Set.mem_ofPred_eq]
+
+end ProbabilityTheory.HasLaw

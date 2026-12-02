@@ -41,6 +41,8 @@ class of `q` to these coordinates (`TauCeti.diagonalQuotientAddEquiv_coe`), and 
 `(t mod 1, v)` to the class of the configuration with `q_(i₀) = t` and `q_i = t + v_i`
 (`TauCeti.diagonalQuotientAddEquiv_symm_coe`).
 So the quotient is the product of a circle with a vector space of one dimension less than `ι → ℝ`.
+The diagonal integers are the kernel of these coordinates, so they are closed
+(`TauCeti.isClosed_zmultiples_one`) and the quotient is Hausdorff.
 
 **The cyclic action.** For generating functions `S_i`, `i ∈ ℤ/N`, invariant under the diagonal
 translation `(x, X) ↦ (x + 1, X + 1)`, the cyclic action `W(q) = Σ_i S_i(q_i, q_(i+1))`
@@ -129,6 +131,19 @@ theorem ker_diagonalCoordinates :
       simpa [this] using hk
   · rintro ⟨k, rfl⟩
     exact ⟨⟨k, by simp⟩, funext fun i ↦ by simp⟩
+
+omit i₀ in
+/-- The diagonal integers are closed in the position space, as the kernel of the continuous
+diagonal coordinates. So the diagonal quotient is Hausdorff, by `QuotientAddGroup.instT3Space`. -/
+instance isClosed_zmultiples_one : IsClosed (AddSubgroup.zmultiples (1 : ι → ℝ) : Set (ι → ℝ)) := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · exact Set.subsingleton_of_subsingleton.isClosed
+  rw [← ker_diagonalCoordinates i₀, AddMonoidHom.coe_ker]
+  refine isClosed_singleton.preimage ?_
+  rw [show ⇑(diagonalCoordinates i₀) = fun q : ι → ℝ ↦
+      ((q i₀ : AddCircle (1 : ℝ)), fun i : {i // i ≠ i₀} ↦ q i - q i₀) from
+    funext (diagonalCoordinates_apply i₀)]
+  fun_prop
 
 variable [DecidableEq ι]
 

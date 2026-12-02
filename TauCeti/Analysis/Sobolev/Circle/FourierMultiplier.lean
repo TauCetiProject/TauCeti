@@ -79,8 +79,9 @@ never compact at the critical order. For instance, the multiplier `(1 + n²) ^ (
   `m < t - s` are compact `H^t → H^s`, and
   `TauCeti.CircleSobolev.isCompactOperator_fourierMultiplier_one_add_sq_rpow`: in particular the
   multipliers `(1 + n²) ^ r`, of order `2 * r` by
-  `TauCeti.CircleSobolev.isTheta_one_add_sq_rpow`, are compact `H^t → H^s` for `s + 2 * r < t`,
-  and so on `H^s` for `r < 0`.
+  `TauCeti.CircleSobolev.isTheta_one_add_sq_rpow` (the case `c = 1` of the bound
+  `TauCeti.CircleSobolev.isTheta_one_add_mul_sq_rpow` for `(1 + (c n)²) ^ r`, `c ≠ 0`), are
+  compact `H^t → H^s` for `s + 2 * r < t`, and so on `H^s` for `r < 0`.
 * `TauCeti.CircleSobolev.not_isCompactOperator_fourierMultiplier`: elliptic multipliers are not
   compact at the critical order.
 
@@ -165,21 +166,35 @@ theorem isLittleO_weight_of_lt {r r' : ℝ} (h : r < r') : weight r =o[cofinite]
   rw [heq]
   simpa using ((isLittleO_one_iff ℝ).2 hlim).mul_isBigO (isBigO_refl (weight r') cofinite)
 
-/-- The symbol `(1 + n²) ^ r` is elliptic of order `2 * r`: on the integers
-`(1 + |n|) ^ 2 ≤ 2 * (1 + n²)` and `1 + n² ≤ (1 + |n|) ^ 2`. -/
-theorem isTheta_one_add_sq_rpow (r : ℝ) :
-    (fun n : ℤ ↦ (((1 + (n : ℝ) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+/-- For `c ≠ 0`, the symbol `(1 + (c n)²) ^ r` is elliptic of order `2 * r`: on the integers
+`1 + (c n)²` is comparable to `1 + n²`, and `(1 + |n|) ^ 2 ≤ 2 * (1 + n²)` and
+`1 + n² ≤ (1 + |n|) ^ 2`. -/
+theorem isTheta_one_add_mul_sq_rpow {c : ℝ} (hc : c ≠ 0) (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (c * n) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  have h1 : (fun n : ℤ ↦ 1 + (c * n) ^ 2) =Θ[cofinite] fun n : ℤ ↦ 1 + (n : ℝ) ^ 2 := by
+    refine ⟨IsBigO.of_bound (1 + c ^ 2) (Eventually.of_forall fun n ↦ ?_),
+      IsBigO.of_bound (1 + c⁻¹ ^ 2) (Eventually.of_forall fun n ↦ ?_)⟩ <;>
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+    · nlinarith [sq_nonneg c, sq_nonneg (c * n)]
+    · have hn : c⁻¹ ^ 2 * (c * n) ^ 2 = (n : ℝ) ^ 2 := by
+        rw [← mul_pow, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+      nlinarith [sq_nonneg c⁻¹, sq_nonneg (c * n)]
   have h2 : (fun n : ℤ ↦ 1 + (n : ℝ) ^ 2) =Θ[cofinite] fun n ↦ (1 + |(n : ℝ)|) ^ (2 : ℝ) := by
     refine ⟨IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ ?_),
       IsBigO.of_bound 2 (Eventually.of_forall fun n ↦ ?_)⟩ <;>
     rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), Real.rpow_two] <;>
     nlinarith [abs_nonneg (n : ℝ), sq_abs (n : ℝ), sq_nonneg (|(n : ℝ)| - 1)]
   refine (IsTheta.of_norm_eventuallyEq_norm (Eventually.of_forall fun n ↦ ?_)).trans
-    ((h2.rpow (r := r) (Eventually.of_forall fun n ↦ by positivity)
+    (((h1.trans h2).rpow (r := r) (Eventually.of_forall fun n ↦ by positivity)
       (Eventually.of_forall fun n ↦ by positivity)).trans_eventuallyEq
       (Eventually.of_forall fun n ↦ ?_))
   · exact (Complex.norm_real _).trans (Real.norm_eq_abs _)
   · rw [weight_def, Real.rpow_mul (by positivity)]
+
+/-- The symbol `(1 + n²) ^ r` is elliptic of order `2 * r`. -/
+theorem isTheta_one_add_sq_rpow (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (n : ℝ) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  simpa using isTheta_one_add_mul_sq_rpow one_ne_zero r
 
 /-! ### The multiplier -/
 
