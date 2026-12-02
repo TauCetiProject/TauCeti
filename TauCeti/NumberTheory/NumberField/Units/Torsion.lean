@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Algebra.Group.PowMonoidHom
 
 /-!
 # Torsion units of a number field
@@ -25,6 +28,14 @@ units is `{1, -1}` and the torsion order is `2`. This generalises Mathlib's
 `NumberField.Units.torsionOrder_eq_two_of_odd_finrank`, which obtains the real place from odd
 degree, to every field with a real place, in particular to the real quadratic fields.
 
+Modulo `p`-th powers, for a prime `p`, the torsion units vanish exactly when `p` does not divide
+the torsion order, that is, when `K` has no primitive `p`-th root of unity: `p`-th powering is onto
+the finite group `torsion K` exactly when `p` is prime to its order. When `K` contains `n` distinct
+`n`-th roots of unity, a ring automorphism `f` of `K` is a power map on the cyclic group
+`torsion K`, and its exponent agrees modulo `n` with the cyclotomic character of `f`, read on a
+primitive `n`-th root of unity. So `f` acts on torsion units modulo `n`-th powers through
+`modularCyclotomicCharacter`.
+
 ## Main results
 
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
@@ -38,6 +49,13 @@ degree, to every field with a real place, in particular to the real quadratic fi
   order is `2`.
 * `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two`: with torsion
   order `2`, every torsion unit is `1` or `-1`.
+* `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff_coprime`: every torsion unit is an
+  `n`-th power in `(𝓞 K)ˣ` iff `n` is coprime to `torsionOrder K`.
+* `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff`: for a prime `p`, every torsion
+  unit is a `p`-th power in `(𝓞 K)ˣ` iff `K` contains no primitive `p`-th root of unity.
+* `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion` (in the same
+  namespace): when `K` contains `n` distinct `n`-th roots of unity, a ring automorphism of `K` acts
+  on torsion units modulo `n`-th powers through `modularCyclotomicCharacter`.
 -/
 
 public section
@@ -114,5 +132,74 @@ theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2
   rcases mul_self_eq_one_iff.mp hx with hx | hx
   · exact .inl (Units.ext hx)
   · exact .inr (Units.ext hx)
+
+/-- Every torsion unit of `𝓞 K` is an `n`-th power in `(𝓞 K)ˣ` if and only if `n` is coprime to
+the torsion order of `K`. -/
+theorem torsion_le_range_powMonoidHom_iff_coprime {n : ℕ} :
+    torsion K ≤ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔ n.Coprime (torsionOrder K) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- Both sides fail: only `1` is a `0`-th power, while the torsion order is even.
+    have h1 : torsionOrder K ≠ 1 := fun h ↦ by simpa [h] using even_torsionOrder (K := K)
+    refine iff_of_false (fun h ↦ h1 ?_) (by rwa [Nat.coprime_zero_left])
+    rw [torsionOrder, Subgroup.card_eq_one]
+    refine eq_bot_iff.2 fun ζ hζ ↦ ?_
+    obtain ⟨w, rfl⟩ := h hζ
+    simp
+  have hle : torsion K ≤ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
+      (powMonoidHom n : torsion K →* torsion K).range = ⊤ := by
+    refine ⟨fun h ↦ MonoidHom.range_eq_top.2 fun ζ ↦ ?_, fun h ζ hζ ↦ ?_⟩
+    · obtain ⟨w, hw⟩ := h ζ.property
+      rw [powMonoidHom_apply] at hw
+      have hwt : w ∈ torsion K := (CommGroup.mem_torsion w).2 <|
+        ((CommGroup.mem_torsion _).1 (hw ▸ ζ.property)).of_pow hn
+      exact ⟨⟨w, hwt⟩, Subtype.ext hw⟩
+    · obtain ⟨w, hw⟩ := MonoidHom.range_eq_top.1 h ⟨ζ, hζ⟩
+      exact ⟨w, congrArg Subtype.val hw⟩
+  rw [hle, powMonoidHom_range_eq_top_iff_coprime, ← torsionOrder, Nat.coprime_comm]
+
+/-- For a prime `p`, every torsion unit of `𝓞 K` is a `p`-th power in `(𝓞 K)ˣ` if and only if
+`K` contains no primitive `p`-th root of unity. -/
+theorem torsion_le_range_powMonoidHom_iff {p : ℕ} (hp : p.Prime) :
+    torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
+      ¬ ∃ ζ : K, IsPrimitiveRoot ζ p := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [torsion_le_range_powMonoidHom_iff_coprime, hp.coprime_iff_not_dvd, not_iff_not]
+  refine ⟨fun h ↦ ?_, fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ⟩
+  obtain ⟨μ, hμ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
+  exact ⟨_, hμ.pow (torsionOrder_pos K) (Nat.div_mul_cancel h).symm⟩
+
+/-- When `K` contains `n` distinct `n`-th roots of unity, any ring automorphism `f : K ≃+* K` acts
+on every torsion unit `η` of `𝓞 K` modulo `n`-th powers by raising `η` to the modulo-`n`
+cyclotomic character `modularCyclotomicCharacter K hcard f`. -/
+theorem units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion {n : ℕ} [NeZero n]
+    (hcard : Nat.card {x // x ∈ rootsOfUnity n K} = n) (f : K ≃+* K) {η : (𝓞 K)ˣ}
+    (hη : η ∈ torsion K) :
+    Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom η *
+        (η ^ ((modularCyclotomicCharacter K hcard f : (ZMod n)ˣ) : ZMod n).val)⁻¹ ∈
+      (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
+  set uf := Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom
+  set c := ((modularCyclotomicCharacter K hcard f : (ZMod n)ˣ) : ZMod n).val
+  -- `uf` preserves the cyclic group `torsion K`, on which it is therefore a power map.
+  have huf (g : torsion K) : uf g ∈ torsion K :=
+    (CommGroup.mem_torsion _).2 (uf.isOfFinOrder ((CommGroup.mem_torsion _).1 g.property))
+  obtain ⟨a, ha⟩ := MonoidHom.map_cyclic ((uf.comp (torsion K).subtype).codRestrict _ huf)
+  have ha' {g : (𝓞 K)ˣ} (hg : g ∈ torsion K) : uf g = g ^ a := congrArg Subtype.val (ha ⟨g, hg⟩)
+  -- A primitive `n`-th root of unity `ζ₀` in `𝓞 K`, on which `uf` acts by the character.
+  obtain ⟨ζ, hζ⟩ := card_rootsOfUnity_eq_iff_exists_isPrimitiveRoot.1 hcard
+  have hζ₀ := hζ.toInteger_isPrimitiveRoot.isUnit_unit (NeZero.ne n)
+  set ζ₀ := (hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne n)).unit
+  have hfζ₀ : uf ζ₀ = ζ₀ ^ c := by
+    have := modularCyclotomicCharacter.spec K hcard f
+      (hζ.isUnit_unit (NeZero.ne n)).mem_rootsOfUnity
+    refine Units.ext <| RingOfIntegers.ext ?_
+    simpa [uf, ζ₀, c, ← RingOfIntegers.coe_eq_algebraMap, IsPrimitiveRoot.coe_toInteger] using this
+  have hζ₀t : ζ₀ ∈ torsion K :=
+    (CommGroup.mem_torsion _).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨n, NeZero.pos n, hζ₀.pow_eq_one⟩)
+  -- Comparing the two actions on `ζ₀`, of order `n`, gives `n ∣ a - c`.
+  obtain ⟨t, ht⟩ : (n : ℤ) ∣ a - c := by
+    rw [hζ₀.eq_orderOf, orderOf_dvd_sub_iff_zpow_eq_zpow, ← ha' hζ₀t, hfζ₀, zpow_natCast]
+  refine ⟨η ^ t, ?_⟩
+  rw [powMonoidHom_apply, ha' hη, ← zpow_natCast η c, ← zpow_sub, ht]
+  group
 
 end TauCeti.NumberField.Units

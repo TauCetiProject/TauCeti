@@ -69,6 +69,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   of groups `μ_{n i}` is nonzero as soon as each `n i` is.
 * `IsPrimitiveRoot.neg_one_of_two_ne_zero`: when `2 ≠ 0`, `-1` is a primitive square root of
   unity.
+* `TauCeti.ne_two_of_not_exists_isPrimitiveRoot`: when `2 ≠ 0`, a ring with no primitive `n`-th
+  root of unity has `n ≠ 2`.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
   order `n` is a primitive `2n`-th root of unity.
 * `IsPrimitiveRoot.sq_eq_neg_one`: a primitive fourth root of unity squares to `-1`.
@@ -161,6 +163,12 @@ theorem _root_.IsPrimitiveRoot.neg_one_of_two_ne_zero (h2 : (2 : R) ≠ 0) :
   have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
   IsPrimitiveRoot.neg_one (ringChar R) fun h ↦
     h2 (by simpa [h] using ringChar.Nat.cast_ringChar (R := R))
+
+/-- In a commutative ring in which `2 ≠ 0`, if there is no primitive `n`-th root of unity, then
+`n ≠ 2`. -/
+theorem ne_two_of_not_exists_isPrimitiveRoot (h2 : (2 : R) ≠ 0) {n : ℕ}
+    (hno : ¬ ∃ ζ : R, IsPrimitiveRoot ζ n) : n ≠ 2 :=
+  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one_of_two_ne_zero h2⟩
 
 /-- In a domain in which `2 ≠ 0`, the group `μ₂ = {±1}` of square roots of unity has two
 elements. -/
