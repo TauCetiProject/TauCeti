@@ -25,7 +25,7 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 
 ## Main results
 
-* `TauCeti.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
+* `Multiset.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
   homogeneous factors is symmetric and homogeneous of degree the sum of their degrees.
 
 * `MvPolynomial.isHomogeneous_esymm`: the elementary symmetric polynomial `eₖ` is homogeneous of
@@ -60,8 +60,9 @@ theorem mem_symmetricHomogeneousSubmodule {p : MvPolynomial σ R} :
 
 /-- A multiset product of symmetric polynomials, the factor indexed by `i` homogeneous of degree
 `d i`, is symmetric and homogeneous of degree the sum of the degrees. -/
-theorem prod_map_mem_symmetricHomogeneousSubmodule {ι : Type*} (s : Multiset ι) (d : ι → ℕ)
-    (f : ι → MvPolynomial σ R) (hf : ∀ i ∈ s, f i ∈ symmetricHomogeneousSubmodule σ R (d i)) :
+theorem _root_.Multiset.prod_map_mem_symmetricHomogeneousSubmodule {ι : Type*} (s : Multiset ι)
+    (d : ι → ℕ) (f : ι → MvPolynomial σ R)
+    (hf : ∀ i ∈ s, f i ∈ symmetricHomogeneousSubmodule σ R (d i)) :
     (s.map f).prod ∈ symmetricHomogeneousSubmodule σ R (s.map d).sum := by
   induction s using Multiset.induction_on with
   | empty => exact mem_symmetricHomogeneousSubmodule.mpr ⟨IsSymmetric.one, isHomogeneous_one σ R⟩

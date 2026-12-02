@@ -152,7 +152,7 @@ theorem hsymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] 
     MvPolynomial.hsymmPart σ R ν ∈ symmetricHomogeneousSubmodule σ R n := by
   rw [MvPolynomial.hsymmPart]
   simpa only [Multiset.map_id, ν.parts_sum] using
-    prod_map_mem_symmetricHomogeneousSubmodule ν.parts id (MvPolynomial.hsymm σ R)
+    ν.parts.prod_map_mem_symmetricHomogeneousSubmodule id (MvPolynomial.hsymm σ R)
       fun k _ => mem_symmetricHomogeneousSubmodule.mpr
         ⟨MvPolynomial.hsymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_hsymm k⟩
 

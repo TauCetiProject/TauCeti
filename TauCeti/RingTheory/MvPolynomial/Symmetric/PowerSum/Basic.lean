@@ -92,7 +92,7 @@ theorem isHomogeneous_psumPart [Fintype σ] {n : ℕ} (μ : n.Partition) :
     (psumPart σ R μ).IsHomogeneous n := by
   rw [psumPart]
   have h := (mem_symmetricHomogeneousSubmodule.mp
-    (prod_map_mem_symmetricHomogeneousSubmodule μ.parts id (psum σ R)
+    (μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (psum σ R)
       fun k _ => mem_symmetricHomogeneousSubmodule.mpr
         ⟨psum_isSymmetric σ R k, isHomogeneous_psum R k⟩)).2
   simpa only [Multiset.map_id, μ.parts_sum] using h
