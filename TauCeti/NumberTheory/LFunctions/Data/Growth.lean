@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Data.Comparison
 public import TauCeti.NumberTheory.LSeries.CoefficientGrowth
+import TauCeti.NumberTheory.LSeries.Continuity
 
 /-!
 # Average coefficient growth of analytic L-function cards
@@ -17,7 +18,9 @@ not cancellation of coefficient sums or a pointwise Ramanujan bound. It is
 independent of the coefficient at zero and is equivalent to the abscissa of
 absolute convergence being at most one. Thus it supplies absolute convergence
 on the half-plane used by `HasDirichletAgreement`, without imposing any
-continuation or functional equation.
+continuation or functional equation. The theorem
+`HasAverageCoefficientGrowth.lSeries_boundedOn_right` uses `LSeriesSummable.norm_LSeries_le`
+to bound the series uniformly on `Re s ≥ 1 + δ` for every `δ > 0`.
 
 Duality and `EqOffZero` preserve this predicate. Uniformly bounded positive-index
 coefficients provide a sufficient criterion, as for zeta and Dirichlet characters.
@@ -54,6 +57,19 @@ theorem HasAverageCoefficientGrowth.LSeriesSummable (h : d.HasAverageCoefficient
     {s : ℂ} (hs : 1 < s.re) : LSeriesSummable d.coeff s :=
   LSeriesSummable_of_abscissaOfAbsConv_lt_re
     ((hasAverageCoefficientGrowth_iff_abscissaOfAbsConv_le.mp h).trans_lt (by exact_mod_cast hs))
+
+/-- With average coefficient growth, the card’s `LSeries` is bounded on every closed
+half-plane `Re s ≥ 1 + δ` with `0 < δ`. -/
+theorem HasAverageCoefficientGrowth.lSeries_boundedOn_right (h : d.HasAverageCoefficientGrowth)
+    {δ : ℝ} (hδ : 0 < δ) :
+    Bornology.IsBounded (LSeries d.coeff '' {s : ℂ | 1 + δ ≤ s.re}) := by
+  let σ : ℂ := ((1 + δ : ℝ) : ℂ)
+  have hσre : σ.re = 1 + δ := Complex.ofReal_re _
+  have hσ : _root_.LSeriesSummable d.coeff σ :=
+    h.LSeriesSummable ((lt_add_of_pos_right 1 hδ).trans_eq hσre.symm)
+  refine isBounded_iff_forall_norm_le.mpr ⟨∑' n, ‖LSeries.term d.coeff σ n‖, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  exact hσ.norm_LSeries_le (hσre.trans_le hz)
 
 /-- Coefficient growth is unchanged by conjugating the card. -/
 theorem HasAverageCoefficientGrowth.dual (h : d.HasAverageCoefficientGrowth) :
