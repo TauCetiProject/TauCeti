@@ -15,8 +15,9 @@ A small diagram of scheme pseudofunctors whose objects are fppf stacks in groupo
 pseudo-limit which is again an fppf stack in groupoids (`StackInGroupoids.limit`). Its fibre
 over a scheme is the pseudo-limit of the fibre groupoids. The construction is the site-level
 `TauCeti.Stack.limit`. The projection cone `StackInGroupoids.limit.cone`, the morphism
-`StackInGroupoids.limit.lift`, its comparisons `StackInGroupoids.limit.liftCompπ`, and
-`StackInGroupoids.limit.isoLift` and `.hom_ext` expose its universal property at bundled endpoints.
+`StackInGroupoids.limit.lift`, its comparisons `StackInGroupoids.limit.liftCompπ` with their
+coherence `.lift_whiskerLeft_cone_iso_hom`, and `StackInGroupoids.limit.isoLift` and `.hom_ext`
+expose its universal property at bundled endpoints.
 
 Diagrams are expressed in the bicategory of scheme pseudofunctors, with the stack and groupoid
 conditions on their objects. This retains the unit and composition modifications of the
@@ -78,6 +79,15 @@ def liftCompπ {K : StackInGroupoids.{max u w}}
     lift c ≫ (cone D).π i ≅ c.π i := by
   unfold lift cone
   exact Stack.limit.liftCompπ.{w, max u w + 1, u} c i
+
+/-- Under the isomorphisms `liftCompπ`, the transition `2`-cells of `cone D` whiskered by
+`lift c` are those of the pseudo-cone `c`: the bundled lift is a map of pseudo-cones. -/
+lemma lift_whiskerLeft_cone_iso_hom {K : StackInGroupoids.{max u w}}
+    (c : Stack.limit.Cone.{w, max u w + 1, u} D K.toSchPseudofunctor) {i j : I} (g : i ⟶ j) :
+    lift c ◁ ((cone D).iso g).hom = (α_ _ _ _).inv ≫ (liftCompπ c i).hom ▷ D.map g.toLoc ≫
+      (c.iso g).hom ≫ (liftCompπ c j).inv := by
+  unfold lift liftCompπ cone
+  exact Stack.limit.lift_whiskerLeft_πCompMap_hom.{w, max u w + 1, u} c g
 
 /-- Modifications into the bundled limit are determined by all their projections. -/
 lemma hom_ext {K : StackInGroupoids.{max u w}}
