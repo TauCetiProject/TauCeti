@@ -174,14 +174,15 @@ theorem trilinearProduct_apply_eq_self_right_of_cyclic
       I a b c = ((-1 : ℤˣ) ^ (i * (j + k))) • I b c a)
     {u : M} (hu : u ∈ 𝒜 0) (hunit : ∀ a b, I a b u = p a b) (a : M) :
     p.trilinearProduct I a u = a := by
-  refine p.trilinearProduct_apply_eq_self_right I (congr_fun₂ (f := I.flip u) ?_) a
-  refine decompose_lhom_ext₂ 𝒜 𝒜 fun i k a ha c hc ↦ ?_
-  -- `I(a, u, c) = ± I(u, c, a) = ± I(c, a, u) = ± p(c, a)`, and `p(c, a) = I(c, a, u)` is
-  -- `(-1)^(k i) I(a, c, u) = (-1)^(k i) p(a, c)`: the two signs cancel.
-  have hsign : ∀ i k : ZMod 2, i * k + k * i = 0 := by decide
-  rw [flip_apply, hcyc i 0 k a ha u hu c hc, hcyc 0 k i u hu c hc a ha,
-    hswap k i 0 c hc a ha u hu, hunit]
-  simp only [smul_smul, zero_mul, uzpow_zero, one_mul, ← uzpow_add, zero_add, hsign, one_smul]
+  have h : I.flip u = p := decompose_lhom_ext₂ 𝒜 𝒜 fun i k a ha c hc ↦ by
+    -- `I(a, u, c) = ± I(u, c, a) = ± I(c, a, u) = ± p(c, a)`, and `p(c, a) = I(c, a, u)` is
+    -- `(-1)^(k i) I(a, c, u) = (-1)^(k i) p(a, c)`: the two signs cancel.
+    have hsign : ∀ i k : ZMod 2, i * k + k * i = 0 := by decide
+    rw [flip_apply, hcyc i 0 k a ha u hu c hc, hcyc 0 k i u hu c hc a ha,
+      hswap k i 0 c hc a ha u hu, hunit]
+    simp only [smul_smul, zero_mul, uzpow_zero, one_mul, ← uzpow_add, zero_add, hsign, one_smul]
+  exact p.trilinearProduct_apply_eq_self_right I
+    (fun a c ↦ by rw [← congr_fun₂ h a c, flip_apply]) a
 
 /-- **Associativity from the splitting axiom.** Let `p` and `I` be even, let the transposition of
 the first two arguments and the cyclic permutation of the arguments of `I` cost their Koszul signs
@@ -215,12 +216,13 @@ theorem trilinearProduct_assoc
       map_zsmul_unit, LinearMap.smul_apply, LinearMap.smul_apply]
     simp only [smul_smul, ← uzpow_add, hsign, uzpow_zero, one_smul]
   -- Both sides are bilinear in `(a, b)` and in `(c, d)`, so homogeneous elements suffice.
-  refine (p.trilinearProduct_assoc_iff I).mpr (fun a b ↦
-    congr_fun₂ (g := I a ∘ₗ p.trilinearProduct I b) ?_) a b c
-  refine congr_fun₂ (f := (p.trilinearProduct I).compr₂ I)
-    (g := (llcomp R M M (M →ₗ[R] R) ∘ₗ I).compl₂ (p.trilinearProduct I)) ?_ a b
-  exact decompose_lhom_ext₂ 𝒜 𝒜 fun i j a ha b hb ↦
-    decompose_lhom_ext₂ 𝒜 𝒜 fun k l c hc d hd ↦ hmem ha hb hc hd
+  have h : (p.trilinearProduct I).compr₂ I =
+      (llcomp R M M (M →ₗ[R] R) ∘ₗ I).compl₂ (p.trilinearProduct I) :=
+    decompose_lhom_ext₂ 𝒜 𝒜 fun i j a ha b hb ↦ decompose_lhom_ext₂ 𝒜 𝒜 fun k l c hc d hd ↦ by
+      rw [compr₂_apply, compl₂_apply, comp_apply, llcomp_apply]
+      exact hmem ha hb hc hd
+  refine (p.trilinearProduct_assoc_iff I).mpr (fun a b c d ↦ ?_) a b c
+  rw [← compr₂_apply (p.trilinearProduct I) I a b, h, compl₂_apply, comp_apply, llcomp_apply]
 
 end Super
 
