@@ -48,6 +48,22 @@ theorem measureReal_le_generalizedNormalMeasure
 
 /-! ### Moments -/
 
+/-- A random variable with a generalized normal law has every natural raw moment. -/
+theorem integrable_pow_generalizedNormalMeasure
+    (hX : HasLaw X (generalizedNormalMeasure m s p) P) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P :=
+  hX.integrable_fun_comp
+    (TauCeti.Probability.integrable_pow_generalizedNormalMeasure m s p n)
+
+/-- The raw moments of a random variable with a generalized normal law. -/
+theorem integral_pow_generalizedNormalMeasure
+    (hX : HasLaw X (generalizedNormalMeasure m s p) P) (hs : 0 < s) (hp : 0 < p) (n : ℕ) :
+    ∫ ω, X ω ^ n ∂P =
+      ∑ k ∈ Finset.range (n / 2 + 1), (n.choose (2 * k) : ℝ) * m ^ (n - 2 * k) *
+        s ^ (2 * k) * Real.Gamma (((2 * k : ℕ) + 1) / p) / Real.Gamma p⁻¹ := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_generalizedNormalMeasure hs hp]
+
 /-- A real absolute central moment of a generalized normal random variable is integrable exactly
 when its exponent is greater than `-1`. -/
 theorem integrable_rpow_abs_sub_generalizedNormalMeasure_iff
@@ -135,13 +151,8 @@ theorem integrable_exp_mul_generalizedNormalMeasure_iff
     (hX : HasLaw X (generalizedNormalMeasure m s p) P) (hs : 0 < s) (hp : 0 < p) (t : ℝ) :
     Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔
       1 < p ∨ p = 1 ∧ |t| < s⁻¹ ∨ p < 1 ∧ t = 0 := by
-  have hmem := Set.ext_iff.mp (hX.integrableExpSet_generalizedNormalMeasure hs hp) t
-  by_cases hp1 : 1 < p
-  · simpa [integrableExpSet, hp1] using hmem
-  by_cases hpone : p = 1
-  · subst p
-    simpa [integrableExpSet, abs_lt] using hmem
-  · have hplt : p < 1 := lt_of_le_of_ne (not_lt.mp hp1) hpone
-    simpa [integrableExpSet, hp1, hpone, hplt] using hmem
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_generalizedNormalMeasure_iff hs hp m t)
 
 end ProbabilityTheory.HasLaw
