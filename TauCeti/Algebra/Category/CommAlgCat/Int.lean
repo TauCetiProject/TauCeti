@@ -74,12 +74,14 @@ lemma intEquiv_inverse_map_hom_apply {A B : CommRingCat.{u}} (f : A ⟶ B) (x : 
 
 @[simp]
 lemma intEquiv_unitIso_hom_app_hom_apply (A : _root_.CommAlgCat.{u} (ULift.{u} ℤ)) (x : A) :
-    (intEquiv.unitIso.hom.app A).hom x = x :=
+    _root_.CommAlgCat.Hom.hom (A := A) (B := intEquiv.inverse.obj (CommRingCat.of A))
+      (intEquiv.unitIso.hom.app A) x = x :=
   rfl
 
 @[simp]
 lemma intEquiv_unitIso_inv_app_hom_apply (A : _root_.CommAlgCat.{u} (ULift.{u} ℤ)) (x : A) :
-    (intEquiv.unitIso.inv.app A).hom x = x :=
+    _root_.CommAlgCat.Hom.hom (A := intEquiv.inverse.obj (CommRingCat.of A)) (B := A)
+      (intEquiv.unitIso.inv.app A) x = x :=
   rfl
 
 @[simp]
