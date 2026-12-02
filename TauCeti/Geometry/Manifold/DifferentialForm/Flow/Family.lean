@@ -633,10 +633,8 @@ theorem mpullback_timeDependentFlowOf_mpullback_prodMk_apply_eq_exp_integral_smu
       ← mpullback_apply_eq_compContinuousLinearMapCLM]
     -- The remaining pullback is `P u`, by the definition of `P`.
     rfl
-  have hP0 : P s = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α x := by
-    have h : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
-    exact (congrArg (fun f ↦ mpullback I I f (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α) x)
-      h).trans (congrFun (mpullback_id _) x)
+  have hP0 : P s = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α x :=
+    congrFun (mpullback_timeDependentFlowOf_self X s _) x
   rw [← hP0]
   exact eq_exp_integral_smul_of_hasDerivWithinAt_smul (V := E [⋀^Fin k]→L[ℝ] F) ordConnected_uIcc
     hg hP left_mem_uIcc right_mem_uIcc
