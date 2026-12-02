@@ -21,9 +21,10 @@ Closedness and nondegeneracy are inherited from the factors, so a finite product
 manifolds is symplectic (`TauCeti.SmoothTwoForm.IsSymplectic.pi`).
 
 The product form is natural: pulling it back along a product map `Pi.map f` gives the product of
-the pullbacks (`TauCeti.SmoothTwoForm.mpullback_piMap_pi`), and pulling it back along a
-reindexing `x ↦ x ∘ e` by an equivalence `e` of the index types gives the product of the reindexed
-forms (`TauCeti.SmoothTwoForm.mpullback_precomp_pi`). In particular, when all factors are one
+the pullbacks (`TauCeti.SmoothTwoForm.mpullback_piMap_pi`), and pulling the product of the
+reindexed forms `σ (e j)` back along the reindexing `x ↦ x ∘ e` by an equivalence `e` of the
+index types gives the original product form `pi σ`
+(`TauCeti.SmoothTwoForm.mpullback_precomp_pi`). In particular, when all factors are one
 manifold `M` with one form `σ`, the product form on `Mⁿ = Fin n → M` is invariant under the
 permutations of the factors. This is the form `σ ⊕ ⋯ ⊕ σ` on `Σⁿ` that descends, away from the
 diagonals, to the symmetric power `Sym^n Σ` of a surface.
