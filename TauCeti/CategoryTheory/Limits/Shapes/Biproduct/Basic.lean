@@ -42,7 +42,9 @@ category the underlying decomposition of the identity is
 satisfying a predicate `p` is an isomorphism whenever all excluded summands are zero objects
 (`TauCeti.biproductSubtypeIsoOfIsZero`). Reindexing the family of a biproduct descent or lift along
 an equivalence preserves and reflects being an isomorphism
-(`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`). A
+(`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`), and so
+does changing the summands and the target along isomorphisms compatible with the family
+(`TauCeti.isIso_biproductDesc_iff_of_comp_eq`). A
 biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty`). The comparison
 isomorphism between the points of two limit bicones of one family carries inclusions to inclusions
 (`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`). The point of a bilimit
@@ -549,6 +551,24 @@ theorem isIso_biproductLift_iff_of_equiv {X : C} {ψ : ∀ b, X ⟶ M b} :
   exact ⟨fun h ↦ IsIso.of_isIso_comp_right _ wIso.inv, fun _ ↦ inferInstance⟩
 
 end Reindex
+
+section Comp
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {J : Type w} {X X' : J → C}
+  [HasBiproduct X] [HasBiproduct X'] {Y Y' : C}
+
+/-- If `a' j ≫ t = u j ≫ a j` for isomorphisms `t` and `u j`, then the biproduct descent of the
+`a' j` is an isomorphism exactly when that of the `a j` is. -/
+theorem isIso_biproductDesc_iff_of_comp_eq {a : ∀ j, X j ⟶ Y} {a' : ∀ j, X' j ⟶ Y'}
+    (u : ∀ j, X' j ⟶ X j) (t : Y' ⟶ Y) [IsIso t] [∀ j, IsIso (u j)]
+    (hau : ∀ j, a' j ≫ t = u j ≫ a j) :
+    IsIso (biproduct.desc a') ↔ IsIso (biproduct.desc a) := by
+  have : IsIso (biproduct.map u) := (biproduct.mapIso fun j ↦ asIso (u j)).isIso_hom
+  have hfac : biproduct.desc a' ≫ t = biproduct.map u ≫ biproduct.desc a :=
+    biproduct.hom_ext' _ _ fun j ↦ by simp [hau]
+  rw [← isIso_comp_right_iff _ t, hfac, isIso_comp_left_iff]
+
+end Comp
 
 end TauCeti
 
