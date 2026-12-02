@@ -669,6 +669,11 @@ theorem hasDerivAt_intervalBaseTimeCoordinate {t : ℝ} (ht : t ∈ Ioo 0 1) :
   field_simp [ht.1.ne', h1.ne']
   ring
 
+/-- The time coordinate is continuous on `(0, 1)`. -/
+theorem continuousOn_intervalBaseTimeCoordinate :
+    ContinuousOn intervalBaseTimeCoordinate (Ioo 0 1) := fun _ ht ↦
+  (hasDerivAt_intervalBaseTimeCoordinate ht).continuousAt.continuousWithinAt
+
 /-- **The time coordinate advances at rate `C`.** Along a solution of `x' = C x (1 - x²)` taking
 values in `(0, 1)`, the derivative of `U ∘ x` is `C`. -/
 theorem _root_.HasDerivAt.intervalBaseTimeCoordinate_comp {x : ℝ → ℝ} {s : ℝ}
@@ -756,6 +761,10 @@ theorem contDiff_intervalBaseOrbit (C : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (intervalBaseOrbit C) := by
   have h : ContDiff ℝ n fun s : ℝ ↦ 1 + Real.exp (-(2 * C * s)) := by fun_prop
   exact (h.sqrt fun s ↦ by positivity).inv fun s ↦ by positivity
+
+/-- The trajectory `q` is continuous. -/
+theorem continuous_intervalBaseOrbit (C : ℝ) : Continuous (intervalBaseOrbit C) :=
+  (contDiff_intervalBaseOrbit C (n := 0)).continuous
 
 /-- The time coordinate is strictly increasing on `(0, 1)`. -/
 theorem strictMonoOn_intervalBaseTimeCoordinate :
