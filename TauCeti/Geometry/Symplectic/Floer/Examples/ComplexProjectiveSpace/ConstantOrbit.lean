@@ -25,7 +25,7 @@ constant disc, has grading `j - n`
 these orbits by grading
 (`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`), `ε f` has
 exactly one constant capped orbit in each of the gradings `-n, -n + 2, …, n`, and none in the
-other gradings (`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`).
+other gradings `≥ -n` (`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`).
 
 Recapping the constant orbit at a critical point by a class `B` of the period group raises its
 grading by the even degree `2 c₁(B)` (`TauCeti.Floer.CappedOrbit.grading_vadd`), so these gradings
@@ -36,8 +36,8 @@ constant orbits capped by the constant disc have gradings `-1` and `1`
 ## Main results
 
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`: for small `ε > 0`, `ε f`
-  has one constant capped orbit of grading `j - n` for every even `j ≤ 2 n`, and none of any other
-  grading.
+  has one constant capped orbit of grading `j - n` for every even `j ≤ 2 n`, and none of grading
+  `j - n` for any other `j : ℕ`.
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction_one`: on `CP¹`, one
   constant capped orbit of grading `-1`, one of grading `1`, and none of grading `0`.
 
