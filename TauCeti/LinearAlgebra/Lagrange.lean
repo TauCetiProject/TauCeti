@@ -91,6 +91,10 @@ values that give the order of `GL_n` over a field with `Q` elements.
   and `New.DiscreteSeries.one_le_abs_derivative_nodal`, the factorisation
   `New.DiscreteSeries.eval_nodal_eq_mul_erase`, and the residue sum with a second family of nodes
   the computation of `New.DiscreteSeries.AreOppositeNodes.alternatingSignForm_polyVec_nodal_erase`.
+* The same repository (`commit 72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  `src/Lib/General/Combinatorics.lean`: `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and
+  `Lagrange.sum_aeval_basis_mul_algebraMap_pow` are adapted from
+  `New.Variety.sum_aeval_lagrange_basis_mul_C_pow`.
 -/
 
 public section
