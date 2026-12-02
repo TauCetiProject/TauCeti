@@ -164,8 +164,14 @@ variable (I) in
 /-- The reading `(c_α p.proj, p.snd ∘ D(c_α⁻¹)(c_α p.proj))` of the covectors `p` over the domain
 of the preferred chart `c_α`, with the covector of `E` identified with a vector through the inner
 product. -/
-@[expose] def chartReadingCovector (α : M) (p : CotangentBundle I M) : E × E :=
+def chartReadingCovector (α : M) (p : CotangentBundle I M) : E × E :=
   (scalarDensityChart I α p.proj, readCovector I α p.proj p.snd)
+
+omit [T2Space M] in
+@[simp]
+theorem chartReadingCovector_apply (α : M) (p : CotangentBundle I M) :
+    chartReadingCovector I α p = (scalarDensityChart I α p.proj, readCovector I α p.proj p.snd) :=
+  (rfl)
 
 omit [T2Space M] in
 /-- **The reading of covectors in a chart is continuous** on the covectors over the chart

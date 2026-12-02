@@ -216,14 +216,16 @@ theorem isOpen_diff_productCone
   have hmem (p : CotangentBundle I M) (hps : p.proj ∈ c.source) (hp : p.snd ≠ 0)
       (hpC : p ∉ productCone Γ₁ Γ₂) :
       chartReadingCovector I p₀.proj p ∈
-        (c.target ×ˢ {0}ᶜ) \ chartCone I (productCone Γ₁ Γ₂) p₀.proj :=
-    ⟨⟨c.map_source hps, mt (readCovector_eq_zero_iff hps).1 hp⟩, fun h ↦ hpC (by
+        (c.target ×ˢ {0}ᶜ) \ chartCone I (productCone Γ₁ Γ₂) p₀.proj := by
+    rw [chartReadingCovector_apply]
+    exact ⟨⟨c.map_source hps, mt (readCovector_eq_zero_iff hps).1 hp⟩, fun h ↦ hpC (by
       obtain ⟨ξ, hξ, hread⟩ := exists_of_mem_chartCone_of_mem_source hps h
       rwa [readCovector_injective hps hread] at hξ)⟩
   filter_upwards [hs.mem_nhds hp₀s, ((continuousOn_chartReadingCovector p₀.proj).continuousAt
     (hs.mem_nhds hp₀s)).preimage_mem_nhds
       (hO.mem_nhds (hmem p₀ hp₀s (mem_zeroSectionCompl.1 hp₀) hp₀C))]
     with p hps hp
+  rw [Set.mem_preimage, chartReadingCovector_apply] at hp
   exact ⟨mem_zeroSectionCompl.2 fun h0 ↦ hp.1.2 ((readCovector_eq_zero_iff hps).2 h0),
     fun hpC ↦ hp.2 (mem_chartCone_iff.2 ⟨p, hpC, hps, rfl⟩)⟩
 

@@ -294,6 +294,7 @@ theorem readCovector_def (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
 
 omit [T2Space Y] in
 /-- Reading covectors in a chart is additive. -/
+@[simp]
 theorem readCovector_add (α y : Y) (ξ η : TangentSpace J y →L[ℝ] ℝ) :
     readCovector J α y (ξ + η) = readCovector J α y ξ + readCovector J α y η := by
   simp only [readCovector_def, ← map_add]
@@ -303,12 +304,14 @@ theorem readCovector_add (α y : Y) (ξ η : TangentSpace J y →L[ℝ] ℝ) :
 
 omit [T2Space Y] in
 /-- Reading covectors in a chart commutes with negation. -/
+@[simp]
 theorem readCovector_neg (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
     readCovector J α y (-ξ) = -readCovector J α y ξ :=
   (AddMonoidHom.mk' (readCovector J α y) (readCovector_add α y)).map_neg ξ
 
 omit [T2Space Y] in
 /-- Reading covectors in a chart commutes with scalar multiplication. -/
+@[simp]
 theorem readCovector_smul (α y : Y) (t : ℝ) (ξ : TangentSpace J y →L[ℝ] ℝ) :
     readCovector J α y (t • ξ) = t • readCovector J α y ξ := by
   simp only [readCovector_def]
@@ -339,6 +342,7 @@ theorem chartCone_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') (α
 omit [T2Space Y] in
 /-- At a point of the chart domain, the reading of a covector vanishes only for the zero
 covector. -/
+@[simp]
 theorem readCovector_eq_zero_iff {α y : Y} (hy : y ∈ (scalarDensityChart J α).source)
     {ξ : TangentSpace J y →L[ℝ] ℝ} : readCovector J α y ξ = 0 ↔ ξ = 0 :=
   (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
