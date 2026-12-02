@@ -493,6 +493,26 @@ theorem invDedekindZetaCompletionFactor_zero : invDedekindZetaCompletionFactor K
     rw [zero_pow (by omega : nrComplexPlaces K ≠ 0), mul_zero]
   · rw [zero_pow h.ne', mul_zero, zero_mul]
 
+/-- **The reciprocal completion factor cancels a simple pole at `s = 0`.** It vanishes at `0`,
+where `Γ_ℝ` and `Γ_ℂ` have poles, so its product with a function having a simple pole at `0` has
+nonnegative order there. -/
+theorem meromorphicOrderAt_invDedekindZetaCompletionFactor_mul_zero_nonneg {g : ℂ → ℂ}
+    (hg : MeromorphicAt g 0) (h : meromorphicOrderAt g 0 = (-1 : ℤ)) :
+    0 ≤ meromorphicOrderAt (invDedekindZetaCompletionFactor K * g) 0 := by
+  have hpos : 0 < meromorphicOrderAt (invDedekindZetaCompletionFactor K) 0 := by
+    have h := (analyticAt_invDedekindZetaCompletionFactor K 0).continuousAt.tendsto.mono_left
+      (nhdsWithin_le_nhds (s := {0}ᶜ))
+    rw [invDedekindZetaCompletionFactor_zero] at h
+    exact (tendsto_zero_iff_meromorphicOrderAt_pos
+      (analyticAt_invDedekindZetaCompletionFactor K 0).meromorphicAt).mp h
+  rw [meromorphicOrderAt_mul (analyticAt_invDedekindZetaCompletionFactor K 0).meromorphicAt hg, h]
+  generalize meromorphicOrderAt (invDedekindZetaCompletionFactor K) 0 = n at hpos ⊢
+  induction n using WithTop.recTopCoe with
+  | top => simp
+  | coe n =>
+    norm_cast at hpos ⊢
+    omega
+
 /-- The reciprocal of the completion factor times `Λ_K` is meromorphic on `ℂ`. -/
 private theorem meromorphic_invDedekindZetaCompletionFactor_mul :
     Meromorphic (invDedekindZetaCompletionFactor K * completedDedekindZeta K) :=
@@ -553,20 +573,8 @@ theorem analyticAt_dedekindZetaC {s : ℂ} (hs : s ≠ 1) : AnalyticAt ℂ (dede
       (meromorphic_invDedekindZetaCompletionFactor_mul K).meromorphicOn (mem_univ s)]
   by_cases h0 : s = 0
   · subst h0
-    have hpos : 0 < meromorphicOrderAt (invDedekindZetaCompletionFactor K) 0 := by
-      have h := (analyticAt_invDedekindZetaCompletionFactor K 0).continuousAt.tendsto.mono_left
-        (nhdsWithin_le_nhds (s := {0}ᶜ))
-      rw [invDedekindZetaCompletionFactor_zero] at h
-      exact (tendsto_zero_iff_meromorphicOrderAt_pos
-        (analyticAt_invDedekindZetaCompletionFactor K 0).meromorphicAt).mp h
-    rw [meromorphicOrderAt_mul (analyticAt_invDedekindZetaCompletionFactor K 0).meromorphicAt
-      (meromorphic_completedDedekindZeta K 0), meromorphicOrderAt_completedDedekindZeta_zero]
-    generalize meromorphicOrderAt (invDedekindZetaCompletionFactor K) 0 = n at hpos ⊢
-    induction n using WithTop.recTopCoe with
-    | top => simp
-    | coe n =>
-      norm_cast at hpos ⊢
-      omega
+    exact meromorphicOrderAt_invDedekindZetaCompletionFactor_mul_zero_nonneg K
+      (meromorphic_completedDedekindZeta K 0) (meromorphicOrderAt_completedDedekindZeta_zero K)
   · exact ((analyticAt_invDedekindZetaCompletionFactor K s).mul
       (analyticAt_completedDedekindZeta K h0 hs)).meromorphicOrderAt_nonneg
 
