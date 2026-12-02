@@ -26,7 +26,9 @@ This file proves that:
 3. for a row-standard tableau `t` and a simple reflection `s_i`, `s_i * rowYoungConjugator t` is
    minimal in its left coset if and only if `i` and `i + 1` lie in distinct rows of `t`, and `i` is
    a left descent of `rowYoungConjugator t` if and only if `i + 1` lies in a strictly higher
-   (smaller-numbered) row of `t` than `i`.
+   (smaller-numbered) row of `t` than `i`;
+4. the inverse conjugator carrying `t` to the row-superstandard tableau is minimal in its right
+   coset (`TauCeti.YoungTableau.relabelPerm_minimalLength_rightCoset`).
 
 Together with `TauCeti.TypeAHeckeAlgebra.permutationModuleBasis`, these equivalences and descent
 criteria translate the parabolic Hecke basis and generator formulas directly into the combinatorial
@@ -275,5 +277,44 @@ theorem isLeftDescent_rowYoungConjugator_iff
     exact not_le_of_gt hlt (youngBlock_mono (shapePartition μ) (not_lt.mp hle))
 
 end RowStandardTableau
+
+namespace YoungTableau
+
+/-- The inverse of the permutation from a tableau to the row-superstandard tableau is its
+Young conjugator. -/
+theorem relabelPerm_rowSuperstandard_inv {μ : YoungDiagram} (t : YoungTableau μ) :
+    (relabelPerm t (StandardYoungTableau.rowSuperstandard μ).toTableau)⁻¹ =
+      rowYoungConjugator t := by
+  symm
+  apply eq_inv_of_mul_eq_one_left
+  refine Equiv.ext fun k => ?_
+  simp only [Equiv.Perm.mul_apply, relabelPerm_apply, Equiv.Perm.one_apply]
+  rw [← relabel_apply, relabel_rowYoungConjugator_rowSuperstandard, Equiv.apply_symm_apply]
+
+/-- For a tableau `t` with increasing rows, the permutation from `t` to the row-superstandard
+tableau has minimal Coxeter length in its right coset under the Young subgroup of
+`shapePartition μ`. This is the permutation in Murphy’s cellular basis (Mathas, Example 2.15). -/
+theorem relabelPerm_minimalLength_rightCoset {μ : YoungDiagram} (t : YoungTableau μ)
+    (hrow : ∀ {i j₁ j₂ : ℕ} (h : j₁ < j₂) (hc : (i, j₂) ∈ μ),
+      t ⟨(i, j₁), μ.up_left_mem le_rfl h.le hc⟩ < t ⟨(i, j₂), hc⟩) :
+    ∀ v ∈ youngSubgroup (shapePartition μ),
+      (permCoxeterSystem μ.card).length
+          (relabelPerm t (StandardYoungTableau.rowSuperstandard μ).toTableau) ≤
+        (permCoxeterSystem μ.card).length
+          (v * relabelPerm t (StandardYoungTableau.rowSuperstandard μ).toTableau) := by
+  let s := (StandardYoungTableau.rowSuperstandard μ).toTableau
+  let d := relabelPerm t s
+  have hinv : d⁻¹ = rowYoungConjugator t := by
+    simpa [d] using relabelPerm_rowSuperstandard_inv t
+  have hmin := RowStandardTableau.isMinimalCosetRep_rowYoungConjugator ⟨t, hrow⟩
+  rw [← hinv] at hmin
+  intro v hv
+  rw [← parabolic_youngParabolicSet_eq_youngSubgroup] at hv
+  have hlen := (permCoxeterSystem μ.card).length_mul_of_isMinimalCosetRep hmin
+    (Subgroup.inv_mem _ hv)
+  simp only [← mul_inv_rev, CoxeterSystem.length_inv] at hlen
+  exact (Nat.le_add_right _ _).trans hlen.ge
+
+end YoungTableau
 
 end TauCeti
