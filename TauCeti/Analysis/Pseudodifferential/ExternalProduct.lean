@@ -111,6 +111,8 @@ which passes through the uncut `A`.
   homogeneous symbol on one factor, cut off near the axis where it may be singular, as a homogeneous
   symbol on the product.
 * `TauCeti.HomogeneousSymbol.externalProduct`: the cut-off external product `A_χ`.
+* `TauCeti.HomogeneousSymbol.externalProductBlock_coefficient_smul`: the external product block of
+  the coefficients of two homogeneous symbols of degree `m` is homogeneous of degree `m`.
 * `TauCeti.HomogeneousSymbol.adjoint_comp_coefficient_externalProduct`,
   `TauCeti.HomogeneousSymbol.coefficient_externalProduct_comp_adjoint`: `A_χ* A_χ` and `A_χ A_χ*`
   are the scalar above, for normalized factors.
@@ -564,6 +566,18 @@ variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSp
 
 open ContinuousLinearMap
 
+/-- The external product block of the coefficients of two homogeneous symbols of the same degree
+`m` on a common base is positively homogeneous of degree `m` in the covector. The real scalar
+`r ^ m` acts on block operators through `ℂ`. -/
+theorem externalProductBlock_coefficient_smul {Z G : Type*} [NormedAddCommGroup Z]
+    [NormedSpace ℝ Z] [NormedAddCommGroup G] [NormedSpace ℝ G] (a : HomogeneousSymbol Z G V₀ V₁ m)
+    (b : HomogeneousSymbol Z G W₀ W₁ m) (z : Z) (ξ : G) {r : ℝ} (hr : 0 < r) :
+    externalProductBlock (a.coefficient (z, r • ξ)) (b.coefficient (z, r • ξ)) =
+      ((r ^ m : ℝ) : ℂ) • externalProductBlock (a.coefficient (z, ξ)) (b.coefficient (z, ξ)) := by
+  rw [homogeneous _ _ _ _ hr, homogeneous _ _ _ _ hr, ← Complex.coe_smul, ← Complex.coe_smul,
+    ← RCLike.ofReal_eq_complex_ofReal]
+  exact externalProductBlock_ofReal_smul _ _ _
+
 /-- The small-cone cut-off external product `A_ε` of homogeneous symbols `a` on `X` and `b` on
 `Y` of the same degree, for a conic cutoff `χ` and a real `ε`: the homogeneous symbol on `X × Y`
 whose coefficient at `((x, y), (ξ, η))` is the external product block of the factors
@@ -585,14 +599,10 @@ def smallConeExternalProduct (χ : ConicCutoff) (ε : ℝ) (a : HomogeneousSymbo
   contDiffOn_coefficient := contDiff_externalProductBlock.comp_contDiffOn
     ((a.smallConeCutoffFst χ ε).contDiffOn_coefficient.prodMk
       (b.smallConeCutoffSnd χ ε).contDiffOn_coefficient)
-  homogeneous x ξ t ht := by
-    rw [homogeneous _ _ _ _ ht, homogeneous _ _ _ _ ht, ← Complex.coe_smul, ← Complex.coe_smul,
-      ← RCLike.ofReal_eq_complex_ofReal]
-    -- The real action on block operators on the right side `t ^ m • _` is the restriction of the
-    -- complex one, so it is `((t ^ m : ℝ) : ℂ) • _` by definition. `Complex.coe_smul` cannot
-    -- rewrite it, because that action is reached through a different, definitionally equal
-    -- instance path.
-    exact externalProductBlock_ofReal_smul (t ^ m) _ _
+  -- The real action on block operators on the right side `t ^ m • _` is the restriction of the
+  -- complex one, reached through a different, definitionally equal instance path, so it is
+  -- `((t ^ m : ℝ) : ℂ) • _` by definition and `Complex.coe_smul` is not needed to match it.
+  homogeneous x ξ t ht := externalProductBlock_coefficient_smul _ _ x ξ ht
 
 @[simp]
 theorem coefficient_smallConeExternalProduct (χ : ConicCutoff) (ε : ℝ)
@@ -1146,11 +1156,8 @@ theorem smallConeExternalProductHomotopy_smul (χ : ConicCutoff) (ε : ℝ)
     (a : HomogeneousSymbol X E V₀ V₁ m) (b : HomogeneousSymbol Y F W₀ W₁ m) (t : ℝ) (x : X)
     (y : Y) (ξ : E) (η : F) {r : ℝ} (hr : 0 < r) :
     a.smallConeExternalProductHomotopy χ ε b t ((x, y), r • (ξ, η)) =
-      ((r ^ m : ℝ) : ℂ) • a.smallConeExternalProductHomotopy χ ε b t ((x, y), (ξ, η)) := by
-  simp only [smallConeExternalProductHomotopy]
-  rw [homogeneous _ _ _ _ hr, homogeneous _ _ _ _ hr, ← Complex.coe_smul, ← Complex.coe_smul,
-    ← RCLike.ofReal_eq_complex_ofReal]
-  exact externalProductBlock_ofReal_smul _ _ _
+      ((r ^ m : ℝ) : ℂ) • a.smallConeExternalProductHomotopy χ ε b t ((x, y), (ξ, η)) :=
+  externalProductBlock_coefficient_smul _ _ (x, y) (ξ, η) hr
 
 /-- The homotopy from the small-cone cut-off external product to the cut-off external product is
 jointly continuous in the time and the point at every nonzero covector `(ξ, η) ≠ 0`. -/

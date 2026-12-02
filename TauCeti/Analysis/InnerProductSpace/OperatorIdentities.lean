@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Tactic.Ring
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
 # Diagonal, polarization, and absorption identities for linear operators
@@ -26,8 +25,6 @@ This module collects operator identities independent of projection-valued measur
   conjugate value at `1`.
 * `ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul`: if `T† T = c` for a real scalar
   `c`, then `‖T x‖² = c ‖x‖²`.
-* `ContinuousLinearMap.isInvertible_of_norm_sub_lt_sqrt`: if `T† T = T T† = c` for a real scalar
-  `c > 0`, every operator within `√c` of `T` is invertible.
 * `ContinuousLinearMap.adjoint_smul_comp_smul`: multiplying `T` by a scalar `c` multiplies
   `T† T` by `‖c‖²`.
 * `ContinuousLinearMap.adjoint_ofReal_smul_comp_ofReal_smul` and
@@ -138,25 +135,6 @@ theorem norm_apply_sq_of_adjoint_comp_eq_smul {T : E →L[𝕜] F} {c : ℝ}
     (hT : T.adjoint ∘L T = (c : 𝕜) • 1) (x : E) : ‖T x‖ ^ 2 = c * ‖x‖ ^ 2 := by
   rw [apply_norm_sq_eq_inner_adjoint_left, hT]
   simp [inner_smul_left, inner_self_eq_norm_sq_to_K]
-
-/-- **Operators close to a scalar multiple of a unitary are invertible.** If `T† T = T T† = c` for
-a real scalar `c > 0`, then `T` multiplies norms by `√c` and is onto, so every operator within `√c`
-of `T` in operator norm is invertible. -/
-theorem isInvertible_of_norm_sub_lt_sqrt {T S : E →L[𝕜] F} {c : ℝ}
-    (hT : T.adjoint ∘L T = (c : 𝕜) • 1) (hT' : T ∘L T.adjoint = (c : 𝕜) • 1) (hc : 0 < c)
-    (hS : ‖S - T‖ < √c) : S.IsInvertible := by
-  have hρ : 0 < √c := Real.sqrt_pos.2 hc
-  refine isInvertible_of_mul_norm_sub_lt (L := T) (C := (√c)⁻¹) (fun y ↦ ?_) (fun x ↦ ?_) ?_
-  · -- `T` is onto, since `T T†` is the nonzero scalar `c`.
-    refine ⟨T.adjoint ((c : 𝕜)⁻¹ • y), ?_⟩
-    rw [← comp_apply, hT']
-    simp [smul_smul, RCLike.ofReal_ne_zero.2 hc.ne']
-  · -- `T` multiplies norms by `√c`.
-    have h := norm_apply_sq_of_adjoint_comp_eq_smul hT x
-    rw [← Real.sq_sqrt hc.le, ← mul_pow] at h
-    rw [(pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h,
-      inv_mul_cancel_left₀ hρ.ne']
-  · rwa [inv_mul_lt_iff₀ hρ, mul_one]
 
 /-- Multiplying an operator by a scalar `c` multiplies `T† T` by `‖c‖²`. -/
 theorem adjoint_smul_comp_smul (c : 𝕜) (T : E →L[𝕜] F) :
