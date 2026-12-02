@@ -23,16 +23,19 @@ does not prove that an arbitrary real number vanishes.
 
 ## Main definitions
 
-* `TauCeti.Computational.uniqueInteger I`: the unique integer in the interval `I`, if there is
-  exactly one.
+* `NonemptyInterval.uniqueInteger I`: the unique integer in the interval `I`, if there is exactly
+  one.
 
 ## Main results
 
-* `TauCeti.Computational.uniqueInteger_eq_some_iff`: `uniqueInteger I = some z` exactly when `z`
-  is the only integer in `I`.
-* `TauCeti.Computational.uniqueInteger_mem`: a returned integer lies in `I`.
-* `TauCeti.Computational.uniqueInteger_pure_intCast`: the singleton interval at an integer
-  returns that integer.
+* `NonemptyInterval.uniqueInteger_def`: the definition, restated.
+* `NonemptyInterval.uniqueInteger_eq_some_iff`: `I.uniqueInteger = some z` exactly when `z` is the
+  only integer in `I`.
+* `NonemptyInterval.uniqueInteger_eq_none_iff`: `I.uniqueInteger = none` exactly when `I` does not
+  contain exactly one integer.
+* `NonemptyInterval.uniqueInteger_mem`: a returned integer lies in `I`.
+* `NonemptyInterval.uniqueInteger_pure_intCast`: the singleton interval at an integer returns that
+  integer.
 * `TauCeti.RealEnclosure.eq_of_uniqueInteger_eq_some`: if an integer `z` has a real enclosure on
   which `uniqueInteger` returns `w`, then `z = w`.
 
@@ -47,7 +50,7 @@ return `none`.
 
 public section
 
-namespace TauCeti.Computational
+namespace NonemptyInterval
 
 variable {α : Type*} [Ring α] [LinearOrder α] [FloorRing α]
 
@@ -56,9 +59,13 @@ variable {α : Type*} [Ring α] [LinearOrder α] [FloorRing α]
 def uniqueInteger (I : NonemptyInterval α) : Option ℤ :=
   if ⌈I.fst⌉ = ⌊I.snd⌋ then some ⌈I.fst⌉ else none
 
-/-- `uniqueInteger I = some z` exactly when `z` is the only integer in `I`. -/
+/-- `I.uniqueInteger` is `⌈I.fst⌉` when `⌈I.fst⌉ = ⌊I.snd⌋`, and `none` otherwise. -/
+theorem uniqueInteger_def (I : NonemptyInterval α) :
+    I.uniqueInteger = if ⌈I.fst⌉ = ⌊I.snd⌋ then some ⌈I.fst⌉ else none := (rfl)
+
+/-- `I.uniqueInteger = some z` exactly when `z` is the only integer in `I`. -/
 theorem uniqueInteger_eq_some_iff {I : NonemptyInterval α} {z : ℤ} :
-    uniqueInteger I = some z ↔ (z : α) ∈ I ∧ ∀ w : ℤ, (w : α) ∈ I → w = z := by
+    I.uniqueInteger = some z ↔ (z : α) ∈ I ∧ ∀ w : ℤ, (w : α) ∈ I → w = z := by
   have hmem (w : ℤ) : (w : α) ∈ I ↔ ⌈I.fst⌉ ≤ w ∧ w ≤ ⌊I.snd⌋ := by
     rw [NonemptyInterval.mem_def, Int.ceil_le, Int.le_floor]
   simp only [hmem, uniqueInteger]
@@ -69,41 +76,43 @@ theorem uniqueInteger_eq_some_iff {I : NonemptyInterval α} {z : ℤ} :
   · refine ⟨nofun, fun ⟨hz, hu⟩ ↦ (h ?_).elim⟩
     exact (hu _ ⟨le_rfl, hz.1.trans hz.2⟩).trans (hu _ ⟨hz.1.trans hz.2, le_rfl⟩).symm
 
+/-- `I.uniqueInteger = none` exactly when `I` does not contain exactly one integer. -/
+theorem uniqueInteger_eq_none_iff {I : NonemptyInterval α} :
+    I.uniqueInteger = none ↔ ¬ ∃! z : ℤ, (z : α) ∈ I := by
+  rw [Option.eq_none_iff_forall_ne_some]
+  simp only [ne_eq, uniqueInteger_eq_some_iff]
+  exact ⟨fun h ⟨z, hz, hu⟩ ↦ h z ⟨hz, hu⟩, fun h z hz ↦ h ⟨z, hz.1, hz.2⟩⟩
+
 /-- An integer returned by `uniqueInteger` lies in the interval. -/
-theorem uniqueInteger_mem {I : NonemptyInterval α} {z : ℤ} (h : uniqueInteger I = some z) :
+theorem uniqueInteger_mem {I : NonemptyInterval α} {z : ℤ} (h : I.uniqueInteger = some z) :
     (z : α) ∈ I :=
   (uniqueInteger_eq_some_iff.1 h).1
 
 /-- The singleton interval at an integer `z` returns `z`. -/
+@[simp]
 theorem uniqueInteger_pure_intCast (z : ℤ) :
-    uniqueInteger (NonemptyInterval.pure (z : α)) = some z := by
+    (NonemptyInterval.pure (z : α)).uniqueInteger = some z := by
   simp [uniqueInteger]
 
-end TauCeti.Computational
+end NonemptyInterval
 
 namespace TauCeti.RealEnclosure
-
-open TauCeti.Computational
 
 /-- If an integer `z` has a real enclosure on whose interval `uniqueInteger` returns `w`, then
 `z = w`. -/
 theorem eq_of_uniqueInteger_eq_some {z w : ℤ} (E : RealEnclosure (z : ℝ))
-    (h : uniqueInteger E.interval = some w) : z = w :=
-  (uniqueInteger_eq_some_iff.1 h).2 z <| E.ratCast_mem_Icc_iff.1 <| by
+    (h : E.interval.uniqueInteger = some w) : z = w :=
+  (NonemptyInterval.uniqueInteger_eq_some_iff.1 h).2 z <| E.ratCast_mem_Icc_iff.1 <| by
     rw [Rat.cast_intCast]
     exact E.mem_Icc
 
 end TauCeti.RealEnclosure
 
-namespace TauCeti.Computational
+example : (⟨(3 / 4, 5 / 4), by norm_num⟩ : NonemptyInterval ℚ).uniqueInteger = some 1 := by
+  norm_num [NonemptyInterval.uniqueInteger_def]
 
-example : uniqueInteger (⟨(3 / 4, 5 / 4), by norm_num⟩ : NonemptyInterval ℚ) = some 1 := by
-  norm_num [uniqueInteger]
+example : (⟨(0, 1), by norm_num⟩ : NonemptyInterval ℚ).uniqueInteger = none := by
+  norm_num [NonemptyInterval.uniqueInteger_def]
 
-example : uniqueInteger (⟨(0, 1), by norm_num⟩ : NonemptyInterval ℚ) = none := by
-  norm_num [uniqueInteger]
-
-example : uniqueInteger (NonemptyInterval.pure (1 / 2 : ℚ)) = none := by
-  norm_num [uniqueInteger]
-
-end TauCeti.Computational
+example : (NonemptyInterval.pure (1 / 2 : ℚ)).uniqueInteger = none := by
+  norm_num [NonemptyInterval.uniqueInteger_def]
