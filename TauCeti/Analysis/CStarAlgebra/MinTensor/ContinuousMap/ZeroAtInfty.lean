@@ -269,10 +269,19 @@ def zeroAtInftyProdCoeffEquiv : MinTensorProduct C₀(X, ℂ) C₀(Y, B) ≃⋆�
 
 variable {X Y B}
 
+/-- On the algebraic tensor product, `TauCeti.MinTensorProduct.zeroAtInftyProdCoeffEquiv` is
+`TauCeti.zeroAtInftySMulTensorHom` followed by uncurrying. -/
+@[simp]
+theorem zeroAtInftyProdCoeffEquiv_of (y : C₀(X, ℂ) ⊗[ℂ] C₀(Y, B)) :
+    zeroAtInftyProdCoeffEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) y) =
+      ZeroAtInftyContinuousMap.uncurry (zeroAtInftySMulTensorHom X C₀(Y, B) y) := by
+  ext p
+  simp [zeroAtInftyProdCoeffEquiv]
+
 theorem zeroAtInftyProdCoeffEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, B)) (p : X × Y) :
     zeroAtInftyProdCoeffEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) (f ⊗ₜ g)) p =
       f p.1 • g p.2 := by
-  simp [zeroAtInftyProdCoeffEquiv]
+  simp
 
 end Prod
 

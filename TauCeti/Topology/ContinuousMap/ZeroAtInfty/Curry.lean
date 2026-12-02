@@ -111,7 +111,7 @@ theorem exists_isCompact_norm_lt (G : C₀(X × Y, B)) {ε : ℝ} (hε : 0 < ε)
 
 /-- The section `y ↦ G (x, y)` of `G : C₀(X × Y, B)`. It vanishes at infinity because `G` is small
 outside a product of compact sets (`exists_isCompact_norm_lt`). -/
-def curryAt (G : C₀(X × Y, B)) (x : X) : C₀(Y, B) where
+private def curryAt (G : C₀(X × Y, B)) (x : X) : C₀(Y, B) where
   toFun y := G (x, y)
   continuous_toFun := (map_continuous G).comp (Continuous.prodMk_right x)
   zero_at_infty' := by
@@ -120,10 +120,11 @@ def curryAt (G : C₀(X × Y, B)) (x : X) : C₀(Y, B) where
     filter_upwards [hK.compl_mem_cocompact] with y hy
     simpa using hKG x y (.inr hy)
 
-@[simp] theorem curryAt_apply (G : C₀(X × Y, B)) (x : X) (y : Y) : curryAt G x y = G (x, y) :=
+@[simp]
+private theorem curryAt_apply (G : C₀(X × Y, B)) (x : X) (y : Y) : curryAt G x y = G (x, y) :=
   (rfl)
 
-theorem continuous_curryAt (G : C₀(X × Y, B)) : Continuous (curryAt G) := by
+private theorem continuous_curryAt (G : C₀(X × Y, B)) : Continuous (curryAt G) := by
   refine continuous_iff_continuousAt.2 fun x₀ => Metric.tendsto_nhds.2 fun ε hε => ?_
   obtain ⟨_, K, -, hK, hKG⟩ := exists_isCompact_norm_lt G (show (0 : ℝ) < ε / 4 by positivity)
   obtain ⟨v, hv, hvK⟩ := hK.mem_uniformity_of_prod
@@ -140,7 +141,7 @@ theorem continuous_curryAt (G : C₀(X × Y, B)) : Continuous (curryAt G) := by
       _ ≤ ε / 4 + ε / 4 := add_le_add (hKG x y (.inr hy)).le (hKG x₀ y (.inr hy)).le
       _ = ε / 2 := by ring
 
-theorem tendsto_curryAt_cocompact (G : C₀(X × Y, B)) :
+private theorem tendsto_curryAt_cocompact (G : C₀(X × Y, B)) :
     Tendsto (curryAt G) (cocompact X) (𝓝 0) := by
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   obtain ⟨K, _, hK, -, hKG⟩ := exists_isCompact_norm_lt G (half_pos hε)

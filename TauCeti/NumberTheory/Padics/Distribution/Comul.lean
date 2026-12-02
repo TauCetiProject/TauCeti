@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.AnalyticStage
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear.Discrete
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Basic
 
 /-!
