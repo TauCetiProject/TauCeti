@@ -8,11 +8,8 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Complex.Runge.Basic
-import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Parameter
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
-import TauCeti.Analysis.Complex.Wirtinger.Potential
-import TauCeti.Analysis.Normed.Module.Exhaustion
 
 /-!
 # The Dolbeault lemma on open subsets of the plane
@@ -23,17 +20,9 @@ on all of `Ω`. Here `\bar∂ g` is the conjugate Wirtinger derivative
 `TauCeti.conjWirtingerDeriv g z 1 = (∂ₓ g + i ∂ᵧ g) / 2`. No connectedness, boundedness or
 topological condition on `Ω` is needed.
 
-Exhaust `Ω` by the compact sets `K k = TauCeti.filledExhaustion Ω k`, each filled in `Ω` and
-contained in the interior of the next. Cutting `f` off near `K (k + 1)` and applying the Cauchy
-transform gives a solution `h k` of `\bar∂ (h k) = f` on `K (k + 1)`
-(`IsCompact.exists_contDiff_conjWirtingerDeriv_apply_one_eq`). These local solutions do not
-converge, but consecutive ones differ by a function `h (k + 1) - h k` that is holomorphic on the
-interior of `K (k + 1)`, a neighbourhood of `K k`. Since `K k` is filled in `Ω`, Runge's theorem
-(`TauCeti.IsFilledIn.exists_differentiableOn_norm_sub_lt`) gives a function `P k`,
-holomorphic on all of `Ω`, within `2⁻ᵏ` of that difference on `K k`. The corrected solutions
-`h k - ∑_{j < k} P j` then converge on `Ω`: on the interior of `K m` the limit is `h m` plus a
-uniform limit of holomorphic functions (`IsOpen.exists_differentiableOn_eqOn_add_tsum`), so it is
-`Cⁿ` and has the same `\bar∂` as `h m`, namely `f`.
+This follows by specializing the global parametric `bar∂` solver
+(`TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_param`) to the parameter-free
+case `P = Fin 0 → ℝ`.
 
 In the language of Dolbeault cohomology, this says that `H^{0,1}(Ω) = 0` for every open `Ω ⊆ ℂ`:
 the structure sheaf of holomorphic functions has no first cohomology on open subsets of the plane.
@@ -62,7 +51,7 @@ the structure sheaf of holomorphic functions has no first cohomology on open sub
 
 public section
 
-open Complex Filter Metric Set Topology
+open Complex Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -74,51 +63,14 @@ set `Ω ⊆ ℂ`. Then there is a function `g`, `Cⁿ` on `Ω`, with `\bar∂ g 
 theorem _root_.IsOpen.exists_contDiffOn_conjWirtingerDeriv_apply_one_eq {f : ℂ → W}
     {Ω : Set ℂ} (hΩ : IsOpen Ω) (hn : 1 ≤ n) (hf : ContDiffOn ℝ n f Ω) :
     ∃ g : ℂ → W, ContDiffOn ℝ n g Ω ∧ ∀ z ∈ Ω, conjWirtingerDeriv g z 1 = f z := by
-  -- The filled exhaustion `K k` of `Ω`, each stage inside the interior of the next.
-  set K : ℕ → Set ℂ := filledExhaustion Ω
-  have hK_mono : Monotone K := filledExhaustion_monotone Ω
-  have hK_int (k : ℕ) : K k ⊆ interior (K (k + 1)) := filledExhaustion_subset_interior_succ Ω k
-  -- Local solutions `h k`, with `\bar∂ (h k) = f` on `K (k + 1)`.
-  have hloc (k : ℕ) : ∃ h : ℂ → W, ContDiff ℝ n h ∧
-      ∀ z ∈ K (k + 1), conjWirtingerDeriv h z 1 = f z :=
-    (isCompact_filledExhaustion Ω (k + 1)).exists_contDiff_conjWirtingerDeriv_apply_one_eq hn hΩ
-      (filledExhaustion_subset Ω (k + 1)) hf
-  choose h hh hh_eq using hloc
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
-  have hd (k : ℕ) : Differentiable ℝ (h k) := (hh k).differentiable hn0
-  -- Consecutive local solutions differ by a holomorphic function near `K k`.
-  have hdiff (k : ℕ) : DifferentiableOn ℂ (h (k + 1) - h k) (interior (K (k + 1))) := fun z hz ↦ by
-    refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-      ((hd (k + 1)).sub (hd k) z)).2 ?_).differentiableWithinAt
-    rw [conjWirtingerDeriv_sub (hd (k + 1) z) (hd k z), sub_apply,
-      hh_eq (k + 1) z (hK_mono (k + 1).le_succ (interior_subset hz)),
-      hh_eq k z (interior_subset hz), sub_self]
-  -- Runge corrections `P k`, holomorphic on `Ω` and within `2⁻ᵏ` of the differences on `K k`.
-  have happrox (k : ℕ) : ∃ P : ℂ → W, DifferentiableOn ℂ P Ω ∧
-      ∀ z ∈ K k, ‖(h (k + 1) - h k) z - P z‖ < (1 / 2 : ℝ) ^ k :=
-    (hΩ.isFilledIn_filledExhaustion k).exists_differentiableOn_norm_sub_lt
-      (isCompact_filledExhaustion Ω k) (filledExhaustion_subset Ω k) isOpen_interior
-      (hK_int k) (hdiff k) (by positivity)
-  choose P hP hP_lt using happrox
-  -- On the interior of `K m`, the limit is `h m` plus a holomorphic function.
-  set G : ℂ → W := fun z ↦ h 0 z + ∑' k, (h (k + 1) - h k - P k) z
-  have hkey (m : ℕ) : ∃ R : ℂ → W, DifferentiableOn ℂ R (interior (K m)) ∧
-      EqOn G (h m + R) (interior (K m)) :=
-    isOpen_interior.exists_differentiableOn_eqOn_add_tsum
-      (fun k ↦ (hP k).mono (interior_subset.trans (filledExhaustion_subset Ω m)))
-      (fun k hk ↦ (hdiff k).mono (interior_mono (hK_mono (hk.trans k.le_succ))))
-      fun k hk z hz ↦ (hP_lt k z (hK_mono hk (interior_subset hz))).le
-  -- Every point of `Ω` lies in some `K m`, inside the interior of `K (m + 1)`.
-  have hglue := contDiffOn_and_conjWirtingerDeriv_eq_of_locally_eq_add (G := G)
-    (n := n) (U := Ω) (v := fun _ : Unit ↦ (1 : ℂ)) (f := fun _ ↦ f) (by exact_mod_cast hn)
-    fun z hz ↦ by
-      obtain ⟨m, hm⟩ := mem_iUnion.mp (hΩ.iUnion_filledExhaustion.symm ▸ hz : z ∈ ⋃ k, K k)
-      obtain ⟨R, hR, hGR⟩ := hkey (m + 1)
-      exact ⟨interior (K (m + 1)), isOpen_interior, hK_int m hm, h (m + 1), R,
-        (hh (m + 1)).contDiffOn,
-        fun w hw _ ↦ hh_eq (m + 1) w (hK_mono (m + 1).le_succ (interior_subset hw)),
-        hR.contDiffOn isOpen_interior, hGR⟩
-  exact ⟨G, hglue.1, fun z hz ↦ hglue.2 z hz ()⟩
+  let f' : (Fin 0 → ℝ) → ℂ → W := fun _ z ↦ f z
+  have hf' : ContDiffOn ℝ n ↿f' ((univ : Set (Fin 0 → ℝ)) ×ˢ Ω) :=
+    hf.comp contDiffOn_snd fun _ hp ↦ hp.2
+  obtain ⟨u, hu_cd, hu_eq⟩ :=
+    exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_param hn isOpen_univ hΩ hf'
+  exact ⟨fun z ↦ u 0 z,
+    hu_cd.comp (contDiffOn_const.prodMk contDiffOn_id) fun _ hz ↦ ⟨mem_univ _, hz⟩,
+    fun z hz ↦ hu_eq 0 (mem_univ _) z hz⟩
 
 /-- **Affine solution space of `\bar∂ u = f`.** Given a particular `Cⁿ` solution `u₀` of
 `\bar∂ u₀ = f` on an open set `Ω ⊆ ℂ`, for `n ≥ 1`, another function `u` is a `Cⁿ` solution of
