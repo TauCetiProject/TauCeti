@@ -42,21 +42,22 @@ open TauCeti FundamentalGroup Multiplicative
 namespace TauCeti
 
 /-- **The matrix of an automorphism of `π₁` of the torus acts by it.** For an automorphism `φ` of
-`π₁(S¹ × S¹, (1, 1))`, transported to an automorphism `ψ` of `ℤ × ℤ` through
+`π₁(S¹ × S¹, (1, 1))`, transported to an automorphism `ψ` of `ℤ × ℤ` by `MulAut.congr` through
 `TauCeti.torusFundamentalGroupMulEquiv`, the linear homeomorphism of the matrix `prodIntAutGL ψ`
 acts by `φ` along every path from the base point to its image. -/
 theorem homeomorphMulAutOfPath_torusHomeomorph_prodIntAutGL
     (φ : MulAut (FundamentalGroup (Circle × Circle) (1, 1)))
     (δ : Path ((1 : Circle), (1 : Circle))
-      ((prodIntAutGL (((torusFundamentalGroupMulEquiv (1, 1)).symm.trans φ).trans
-        (torusFundamentalGroupMulEquiv (1, 1)))).torusHomeomorph (1, 1))) :
-    (prodIntAutGL (((torusFundamentalGroupMulEquiv (1, 1)).symm.trans φ).trans
-      (torusFundamentalGroupMulEquiv (1, 1)))).torusHomeomorph.homeomorphMulAutOfPath δ = φ := by
+      ((prodIntAutGL (MulAut.congr (torusFundamentalGroupMulEquiv (1, 1)) φ)).torusHomeomorph
+        (1, 1))) :
+    Homeomorph.homeomorphMulAutOfPath
+      (prodIntAutGL (MulAut.congr (torusFundamentalGroupMulEquiv (1, 1)) φ)).torusHomeomorph δ =
+        φ := by
   set e := torusFundamentalGroupMulEquiv ((1 : Circle), (1 : Circle))
-  set ψ : MulAut (Multiplicative ℤ × Multiplicative ℤ) := (e.symm.trans φ).trans e
   refine MulEquiv.ext fun g ↦ e.injective ?_
-  have h := apply_eq_prodIntEndMatrix_mul ψ.toMonoidHom (e g)
-  simp only [MulEquiv.coe_toMonoidHom, ψ, MulEquiv.trans_apply, MulEquiv.symm_apply_apply] at h
+  have h := apply_eq_prodIntEndMatrix_mul (MulAut.congr e φ).toMonoidHom (e g)
+  have hφ : MulAut.congr e φ (e g) = e (φ g) := by simp
+  rw [MulEquiv.coe_toMonoidHom, hφ] at h
   rw [torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath, h, coe_prodIntAutGL]
 
 /-- **Every automorphism of `π₁` of the torus is the action of a linear homeomorphism.** For an
@@ -82,6 +83,12 @@ theorem homeomorphOuterAction_torusHomeomorph_surjective :
   dsimp only
   rw [Homeomorph.homeomorphOuterAction_apply _ δ, hA δ, QuotientGroup.mk'_apply]
 
+private theorem coe_homeomorphOuterAction_comp_torusHomeomorphHom :
+    ⇑((homeomorphOuterAction ((1 : Circle), (1 : Circle))).comp
+      Matrix.GeneralLinearGroup.torusHomeomorphHom) =
+      fun A : GL (Fin 2) ℤ ↦ homeomorphOuterAction ((1 : Circle), (1 : Circle)) A.torusHomeomorph :=
+  funext fun A ↦ congrArg _ (Matrix.GeneralLinearGroup.torusHomeomorphHom_apply A)
+
 /-- **`Out(ℤ²) = GL₂(ℤ)`**: `A ↦ Ψ(torusHomeomorph A)` is an isomorphism
 `GL₂(ℤ) ≃* Out(π₁(S¹ × S¹, (1, 1)))`. -/
 def torusOuterAutMulEquiv :
@@ -89,24 +96,23 @@ def torusOuterAutMulEquiv :
   MulEquiv.ofBijective
     ((homeomorphOuterAction ((1 : Circle), (1 : Circle))).comp
       Matrix.GeneralLinearGroup.torusHomeomorphHom)
-    ⟨by simpa [Function.comp_def] using homeomorphOuterAction_torusHomeomorph_injective,
-      by simpa [Function.comp_def] using homeomorphOuterAction_torusHomeomorph_surjective⟩
+    (coe_homeomorphOuterAction_comp_torusHomeomorphHom ▸
+      ⟨homeomorphOuterAction_torusHomeomorph_injective,
+        homeomorphOuterAction_torusHomeomorph_surjective⟩)
 
 @[simp]
 theorem torusOuterAutMulEquiv_apply (A : GL (Fin 2) ℤ) :
     torusOuterAutMulEquiv A =
-      homeomorphOuterAction ((1 : Circle), (1 : Circle)) A.torusHomeomorph := by
-  rw [torusOuterAutMulEquiv]
-  exact (MulEquiv.ofBijective_apply _ _ A).trans
-    (congrArg _ (Matrix.GeneralLinearGroup.torusHomeomorphHom_apply A))
+      homeomorphOuterAction ((1 : Circle), (1 : Circle)) A.torusHomeomorph :=
+  (MulEquiv.ofBijective_apply _ _ A).trans
+    (congrFun coe_homeomorphOuterAction_comp_torusHomeomorphHom A)
 
 /-- The inverse of `torusOuterAutMulEquiv` sends the class of an automorphism `φ` of `π₁` to the
 matrix of `φ` transported to `ℤ × ℤ`. -/
 @[simp]
 theorem torusOuterAutMulEquiv_symm_mk (φ : MulAut (FundamentalGroup (Circle × Circle) (1, 1))) :
     torusOuterAutMulEquiv.symm (φ : OuterAut (FundamentalGroup (Circle × Circle) (1, 1))) =
-      prodIntAutGL (((torusFundamentalGroupMulEquiv (1, 1)).symm.trans φ).trans
-        (torusFundamentalGroupMulEquiv (1, 1))) := by
+      prodIntAutGL (MulAut.congr (torusFundamentalGroupMulEquiv (1, 1)) φ) := by
   rw [MulEquiv.symm_apply_eq, torusOuterAutMulEquiv_apply,
     Homeomorph.homeomorphOuterAction_apply _ (PathConnectedSpace.somePath _ _),
     homeomorphMulAutOfPath_torusHomeomorph_prodIntAutGL, QuotientGroup.mk'_apply]
