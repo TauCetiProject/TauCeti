@@ -23,6 +23,12 @@ actual coinvariant vectors, and the naturality formula makes the coordinates usa
 for induced intertwiners. No finiteness assumption on the coefficient module or on
 the group is needed.
 
+The same relabelling of Tau Ceti's right-coset model `TauCeti.Rep.coindSubtypeEquivPi` gives
+left-coset coordinates `Representation.coindVEquivPi : coindV S.subtype ρ ≃ₗ[k] (G ⧸ S → V)` for
+coinduction, with no finiteness assumption on `S`. In them `g` permutes the cosets by
+`q ↦ g⁻¹ • q` and acts blockwise by the right-coset factors
+(`Representation.coindVEquivPi_conj_coind`).
+
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, §7.1.
@@ -70,15 +76,8 @@ theorem indLeftCosetCoinvariantEquiv_ρ_apply (A : Rep.{max w u} k S) (g : G)
         (((QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm q).out * g))
         (indLeftCosetCoinvariantEquiv A x (g⁻¹ • q)) := by
   rw [indLeftCosetCoinvariantEquiv_apply, Representation.indVEquivPi_ind_apply,
-    indLeftCosetCoinvariantEquiv_apply]
-  let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel S
-  have hq : q = (((e.symm q).out⁻¹ : G) : G ⧸ S) := by
-    rw [← QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply, e.apply_symm_apply]
-  congr 2
-  apply congrArg (Representation.indVEquivPi A.ρ x)
-  conv_rhs => rw [hq]
-  rw [MulAction.Quotient.smul_coe, smul_eq_mul,
-    QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk, mul_inv_rev, inv_inv, inv_inv]
+    indLeftCosetCoinvariantEquiv_apply,
+    QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_smul]
 
 /-- Induced intertwiners act on the values of the free left-coset model. -/
 theorem indLeftCosetCoinvariantEquiv_indMap {A B : Rep.{max w u} k S} (f : A ⟶ B)
@@ -127,6 +126,61 @@ theorem indLeftCosetCoinvariantEquiv_symm_single (A : Rep.{max w u} k S)
   rw [LinearEquiv.apply_symm_apply]
   simp only [Representation.IndV.mk, LinearMap.comp_apply, TensorProduct.mk_apply,
     indLeftCosetCoinvariantEquiv_mk, rightCosetFactor_out, inv_one, map_one, one_apply_eq_self]
-  rw [← QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply, Equiv.apply_symm_apply]
+  rw [QuotientGroup.mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm]
 
 end Rep
+
+namespace Representation
+
+open QuotientGroup TauCeti.Rep
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+variable (S : Subgroup G) (ρ : Representation k S V)
+
+/-- **The coset coordinates of a coinduced vector.** The right-coset model
+`TauCeti.Rep.coindSubtypeEquivPi`, which evaluates `f` at the chosen representative of each right
+coset `S t`, relabelled by the left coset `t⁻¹ S` through
+`QuotientGroup.quotientRightRelEquivQuotientLeftRel`. -/
+noncomputable def coindVEquivPi : coindV S.subtype ρ ≃ₗ[k] (G ⧸ S → V) :=
+  (coindSubtypeEquivPi (Rep.of ρ)).trans
+    (LinearEquiv.funCongrLeft k V (quotientRightRelEquivQuotientLeftRel S).symm)
+
+/-- The coordinate of `f` at the left coset `q` is its coordinate at the matching right coset in
+the right-coset model, by definition of `Representation.coindVEquivPi`. -/
+private theorem coindVEquivPi_apply_eq (f : coindV S.subtype ρ) (q : G ⧸ S) :
+    coindVEquivPi S ρ f q =
+      coindSubtypeEquivPi (Rep.of ρ) f ((quotientRightRelEquivQuotientLeftRel S).symm q) :=
+  (rfl)
+
+/-- The coordinate of `f` at the left coset `q` is its value at the chosen representative of the
+right coset `S t` with `t⁻¹ S = q`. -/
+@[simp]
+theorem coindVEquivPi_apply (f : coindV S.subtype ρ) (q : G ⧸ S) :
+    coindVEquivPi S ρ f q = f.val ((quotientRightRelEquivQuotientLeftRel S).symm q).out :=
+  (coindVEquivPi_apply_eq S ρ f q).trans (coindSubtypeEquivPi_apply (Rep.of ρ) f _)
+
+/-- The coinduced vector with coordinates `u` takes at `x` the value at the left coset of `x⁻¹`,
+moved by the right-coset factor of `x`. -/
+@[simp]
+theorem coindVEquivPi_symm_apply (u : G ⧸ S → V) (x : G) :
+    ((coindVEquivPi S ρ).symm u).val x = ρ (rightCosetFactor x) (u ((x⁻¹ : G) : G ⧸ S)) :=
+  coindSubtypeEquivPi_symm_apply (Rep.of ρ) _ x
+
+/-- **Coinduction in coset coordinates.** In the coordinates `Representation.coindVEquivPi`, `g`
+permutes the cosets by `q ↦ g⁻¹ • q` and then acts on the coordinate at `q` by the right-coset
+factor of `t * g`, where `t` is the representative used for `q`. -/
+theorem coindVEquivPi_conj_coind (g : G) :
+    (coindVEquivPi S ρ).conj (coind S.subtype ρ g) =
+      (LinearMap.pi fun q : G ⧸ S => (ρ (rightCosetFactor
+        (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g))).comp (LinearMap.proj q)) ∘ₗ
+        LinearMap.funLeft k V (g⁻¹ • · : G ⧸ S → G ⧸ S) := by
+  ext u q
+  obtain ⟨f, rfl⟩ := (coindVEquivPi S ρ).surjective u
+  simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    Function.comp_apply, LinearEquiv.symm_apply_apply, LinearMap.funLeft_apply,
+    LinearMap.pi_apply, LinearMap.proj_apply]
+  rw [coindVEquivPi_apply_eq, coindVEquivPi_apply_eq,
+    quotientRightRelEquivQuotientLeftRel_symm_smul]
+  exact coindSubtypeEquivPi_ρ_apply (Rep.of ρ) g f _
+
+end Representation
