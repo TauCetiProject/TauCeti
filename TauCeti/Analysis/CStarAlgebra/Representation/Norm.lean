@@ -11,9 +11,10 @@ import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 /-!
 # Operator norms of C⋆-representations
 
-Using the contractive `CStarAlgebra.approximateUnit`, `NonUnitalStarAlgHom.opNorm_eq_one_of_ne_zero`
-shows that a nonzero nonunital star algebra homomorphism has norm one.
-`NonUnitalStarAlgHom.opNorm_eq_zero_of_eq_zero` gives the zero case.
+Using the contractive `CStarAlgebra.approximateUnit`,
+`NonUnitalStarAlgHom.norm_toContinuousLinearMap_of_ne_zero` shows that a nonzero nonunital star
+algebra homomorphism has norm one. The zero case follows by simp using
+`NonUnitalStarAlgHom.toContinuousLinearMap_zero` and `norm_zero`.
 Taking the codomain to be the `ContinuousLinearMap` endomorphisms of a complex Hilbert space
 gives the norm dichotomy for Hilbert space representations.
 -/
@@ -26,12 +27,11 @@ namespace NonUnitalStarAlgHom
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- A nonzero nonunital star algebra homomorphism `φ` has operator norm one. -/
-theorem opNorm_eq_one_of_ne_zero (φ : A →⋆ₙₐ[ℂ] B) (hφ : φ ≠ 0) :
+/-- A nonzero nonunital star algebra homomorphism `φ` between complex C⋆-algebras has
+operator norm one. -/
+theorem norm_toContinuousLinearMap_of_ne_zero {φ : A →⋆ₙₐ[ℂ] B} (hφ : φ ≠ 0) :
     ‖φ.toContinuousLinearMap‖ = 1 := by
-  obtain ⟨a, ha⟩ : ∃ a : A, φ a ≠ 0 := by
-    by_contra! h
-    exact hφ (NonUnitalStarAlgHom.ext (fun a ↦ (h a).trans (zero_apply a).symm))
+  obtain ⟨a, ha⟩ := DFunLike.ne_iff.mp hφ
   let _ := CStarAlgebra.spectralOrder A
   have := CStarAlgebra.spectralOrderedRing A
   have hl := CStarAlgebra.increasingApproximateUnit A
@@ -49,11 +49,5 @@ theorem opNorm_eq_one_of_ne_zero (φ : A →⋆ₙₐ[ℂ] B) (hφ : φ ≠ 0) :
   have hlower : 1 ≤ ‖φ.toContinuousLinearMap‖ :=
     le_of_mul_le_mul_right (by simpa only [one_mul] using hbound) (norm_pos_iff.mpr ha)
   exact le_antisymm (φ.norm_toContinuousLinearMap_le) hlower
-
-/-- The zero nonunital star algebra homomorphism has operator norm zero. -/
-@[simp] theorem opNorm_zero : ‖(0 : A →⋆ₙₐ[ℂ] B).toContinuousLinearMap‖ = 0 := by
-  apply norm_eq_zero.mpr
-  ext a
-  simp only [coe_toContinuousLinearMap, _root_.zero_apply, zero_apply]
 
 end NonUnitalStarAlgHom
