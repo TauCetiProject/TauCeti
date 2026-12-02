@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Strip.Glued
+public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
+import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
@@ -79,7 +79,7 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   coefficient fields have this index for long necks, and so does every operator within a fixed
   distance of them, independent of `R`
   (`exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le`, in
-  the namespace `TauCeti.CylinderSobolev`); `D_{w_R}` is eventually that close. Here `D_u` and
+  the namespace `TauCeti.StripSobolev`); `D_{w_R}` is eventually that close. Here `D_u` and
   `D_v` need not be onto, and `u` and `v` need not solve the Floer equation. When `D_u` and `D_v`
   are onto, as along regular trajectories, so is `D_{w_R}`, and its kernel, the space the
   solutions glued near `w_R` are modelled on, has dimension `dim ker D_u + dim ker D_v`.
@@ -457,7 +457,8 @@ section RightInverse
 
 open MeasureTheory CylinderSobolev
 open StripSobolev (stripMeasure memLp_uncurry_gluedCoeff
-  exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff)
+  exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
+  exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le)
 open scoped ENNReal
 
 /-- The coefficient field on jets of the linearized operator of the datum `K = H_t dt` along `w`,
@@ -828,8 +829,9 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : Sympl
   rw [floerSobolevOperator_def] at hDu hDv
   -- Every operator within `ε` of the glued operators has the sum of the indices, for long necks.
   obtain ⟨ε, hε, R₀, hR₀⟩ :=
-    exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le hMu
-      hMv (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
+    exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
+      ENNReal.ofNat_ne_top hMu hMv
+      (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
       (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hDu hDv
   filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
     (q := 2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv hε] with R hR hS
