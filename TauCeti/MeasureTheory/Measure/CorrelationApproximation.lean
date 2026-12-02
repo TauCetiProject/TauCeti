@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.SetSemiring
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.MeasureTheory.Measure.MeasuredSets
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.MeasureTheory.OuterMeasure.SymmDiff
 
 /-!
 # Limits of multiple correlations from a generating ring of sets
@@ -41,26 +42,12 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-/-- For a finite measure, two arbitrary sets differ in real measure by at most the real measure of
-their symmetric difference. -/
-private theorem abs_measureReal_sub_le_measureReal_symmDiff_of_isFiniteMeasure [IsFiniteMeasure μ]
-    (s t : Set X) : |μ.real s - μ.real t| ≤ μ.real (s ∆ t) := by
-  have key (s t : Set X) : μ.real s ≤ μ.real t + μ.real (s ∆ t) :=
-    (measureReal_mono fun x hx ↦ by
-      by_cases ht : x ∈ t
-      exacts [.inl ht, .inr (.inl ⟨hx, ht⟩)]).trans (measureReal_union_le t (s ∆ t))
-  rw [abs_sub_le_iff]
-  constructor
-  · linarith [key s t]
-  · have := key t s
-    rw [symmDiff_comm] at this
-    linarith
-
 /-- The intersections of two finite families of sets differ in measure by at most the sum of the
 measures of the pointwise symmetric differences. -/
 private theorem abs_measureReal_iInter_sub_le {ι : Type*} [Fintype ι] [IsFiniteMeasure μ]
     (s t : ι → Set X) : |μ.real (⋂ i, s i) - μ.real (⋂ i, t i)| ≤ ∑ i, μ.real (s i ∆ t i) := by
-  refine (abs_measureReal_sub_le_measureReal_symmDiff_of_isFiniteMeasure _ _).trans
+  refine (MeasureTheory.abs_toReal_sub_le_toReal_symmDiff (measure_ne_top μ _)
+    (measure_ne_top μ _)).trans
     ((measureReal_mono fun x hx ↦ ?_).trans (measureReal_iUnion_fintype_le _))
   simp only [mem_symmDiff, mem_iInter, not_forall] at hx
   simp only [mem_iUnion, mem_symmDiff]
@@ -122,7 +109,8 @@ theorem tendsto_measureReal_iInter_preimage_of_isSetRing [IsFiniteMeasure μ] {�
       (b := fun i ↦ μ.real (A i)) (fun i _ ↦ hle _) fun i _ ↦ hle _
     simp only [Real.norm_eq_abs, Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel] at this
     exact this.trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦
-      abs_measureReal_sub_le_measureReal_symmDiff_of_isFiniteMeasure _ _) (by positivity))
+      MeasureTheory.abs_toReal_sub_le_toReal_symmDiff (measure_ne_top μ _) (measure_ne_top μ _))
+      (by positivity))
   rw [Real.dist_eq] at ha ⊢
   calc |μ.real (⋂ i, f a i ⁻¹' A i) - ∏ i, μ.real (A i)|
       ≤ |μ.real (⋂ i, f a i ⁻¹' A i) - μ.real (⋂ i, f a i ⁻¹' B i)| +

@@ -9,6 +9,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.Ergodic.Action.Mixing.Order
 import TauCeti.Algebra.Group.Action.End
 import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Mixing
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.Tail.ProperAction
@@ -94,11 +95,9 @@ theorem isMixingOfOrderSMul_arrowAction_infinitePi_const
     letI := arrowAction (G := Γ) (A := ι) (B := S)
     IsMixingOfOrderSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) k := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
-  have : SMulInvariantMeasure Γ (ι → S) (Measure.infinitePi fun _ => ν) := ⟨fun g s hs ↦ by
-    have hg : (g • · : (ι → S) → ι → S) = fun ω i ↦ ω (g⁻¹ • i) :=
-      funext fun ω ↦ funext fun i ↦ arrowAction_smul_apply g ω i
-    rw [hg]
-    exact (measurePreserving_infinitePi_comp_inv_smul g).measure_preimage hs.nullMeasurableSet⟩
+  have : SMulInvariantMeasure Γ (ι → S) (Measure.infinitePi fun _ => ν) :=
+    (measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex
+      (σ := fun g i => g⁻¹ • i) (fun g => MulAction.injective g⁻¹) arrowAction_smul_eq_comp).2
   refine .of_isSetRing isSetRing_measurableCylinders
     ⟨{univ}, countable_singleton _, singleton_subset_iff.2 (univ_mem_measurableCylinders _),
       by simp⟩ generateFrom_measurableCylinders.symm fun A hA ↦ ?_

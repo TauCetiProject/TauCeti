@@ -99,7 +99,7 @@ private theorem measurePreserving_smul_infinitePi_const_of_reindex
   exact measurePreserving_infinitePi_comp_of_injective (fun _ => ν) (hσ m)
 
 /-- An action by injective reindexing acts measurably and leaves the product measure invariant. -/
-private theorem measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex
+theorem measurableConstSMul_and_smulInvariantMeasure_infinitePi_const_of_reindex
     (hσ : ∀ m, Function.Injective (σ m)) (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
     MeasurableConstSMul M (ι → S) ∧
       SMulInvariantMeasure M (ι → S) (Measure.infinitePi fun _ => ν) :=
