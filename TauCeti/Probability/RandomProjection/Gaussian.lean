@@ -10,8 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.ChiSquared.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Bounds
-import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.ChiSquared.Tail
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
@@ -33,7 +32,8 @@ the distributional Johnson–Lindenstrauss lemma for `R`: the squared length of 
 * With `g(ε) = ε² / 2 - ε³ / 3`, a chi-squared variable `Z` with `k` degrees of freedom satisfies
   `P(Z ≥ (1 + ε) k) ≤ exp (-k g(ε) / 2)` and `P(Z < (1 - ε) k) ≤ exp (-k g(ε) / 2)` for every
   `ε ≥ 0` (`TauCeti.Probability.chiSquared_tail_upper_jl` and
-  `TauCeti.Probability.chiSquared_tail_lower_jl`). These follow from the rate-function bounds
+  `TauCeti.Probability.chiSquared_tail_lower_jl`, in
+  `TauCeti.Probability.Distributions.ChiSquared.Tail`). These follow from the rate-function bounds
   `TauCeti.Probability.chiSquared_tail_upper_rate` and
   `TauCeti.Probability.chiSquared_tail_lower_rate` together with the estimates
   `ε - log (1 + ε) ≥ g(ε)` and `-ε - log (1 - ε) ≥ ε² / 2`.
@@ -62,49 +62,6 @@ open scoped NNReal Matrix
 
 namespace TauCeti.Probability
 
-/-- The upper chi-squared tail with the Johnson–Lindenstrauss exponent: for `Z` of law `χ²ₖ` and
-`ε ≥ 0`, `P(Z ≥ (1 + ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. The bound holds for every real `k`,
-trivially for `k < 0`. -/
-theorem chiSquared_tail_upper_jl {k ε : ℝ} (hε : 0 ≤ ε) :
-    (chiSquaredMeasure k).real {z | (1 + ε) * k ≤ z} ≤
-      exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-  rcases lt_or_ge k 0 with hk | hk
-  · simp only [chiSquaredMeasure_of_neg hk, measureReal_zero]
-    positivity
-  refine (chiSquared_tail_upper_rate (by linarith)).trans (exp_le_exp.2 ?_)
-  -- `ε - log (1 + ε) ≥ ε² / 2 - ε³ / 3`.
-  have := log_one_add_le_cubic hε
-  have : k * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k * ((1 + ε) - 1 - log (1 + ε)) :=
-    mul_le_mul_of_nonneg_left (by linarith) hk
-  linarith
-
-/-- The lower chi-squared tail with the Johnson–Lindenstrauss exponent: for `Z` of law `χ²ₖ` and
-`ε ≥ 0`, `P(Z < (1 - ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. The bound holds for every real `k`,
-trivially for `k < 0`; for `ε ≥ 1` the event is null, since `Z ≥ 0` almost surely. -/
-theorem chiSquared_tail_lower_jl {k ε : ℝ} (hε : 0 ≤ ε) :
-    (chiSquaredMeasure k).real {z | z < (1 - ε) * k} ≤
-      exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-  rcases lt_or_ge k 0 with hk | hk
-  · simp only [chiSquaredMeasure_of_neg hk, measureReal_zero]
-    positivity
-  have := isProbabilityMeasure_chiSquaredMeasure hk
-  rcases lt_or_ge ε 1 with hε1 | hε1
-  · refine (measureReal_mono fun z hz ↦ le_of_lt hz.out).trans
-      ((chiSquared_tail_lower_rate (β := 1 - ε) (by linarith)).trans (exp_le_exp.2 ?_))
-    -- `-ε - log (1 - ε) ≥ ε² / 2 ≥ ε² / 2 - ε³ / 3`.
-    have := Real.neg_log_one_sub_sub_sum_Icc_nonneg hε hε1 2
-    norm_num [Finset.sum_Icc_succ_top] at this
-    have : k * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k * ((1 - ε) - 1 - log (1 - ε)) :=
-      mul_le_mul_of_nonneg_left (by nlinarith [pow_nonneg hε 3]) hk
-    linarith
-  · -- The event lies in the null half-line `z < 0`.
-    have hnull : (chiSquaredMeasure k).real {z | z < (1 - ε) * k} = 0 := by
-      refine (measureReal_eq_zero_iff (measure_ne_top _ _)).2 <| measure_mono_null (fun z hz ↦ ?_)
-        (ae_iff.1 (ae_nonneg_chiSquaredMeasure k))
-      exact not_le.2 (hz.out.trans_le (mul_nonpos_of_nonpos_of_nonneg (by linarith) hk))
-    rw [hnull]
-    positivity
-
 variable {Ω m n : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   [Fintype m] [Fintype n] {R : Ω → Matrix m n ℝ}
 
@@ -123,7 +80,7 @@ theorem hasLaw_mulVec_pi_gaussianReal (x : n → ℝ)
     simp_rw [(hlaw _).map_eq]
   -- A row, a vector of independent standard Gaussians, is mapped by `y ↦ x ⬝ᵥ y` to
   -- `N(0, x ⬝ᵥ x)`, so the rows are mapped to the product of these laws.
-  have hx0 : 0 ≤ x ⬝ᵥ x := Fintype.sum_nonneg fun j ↦ mul_self_nonneg (x j)
+  have hx0 : 0 ≤ x ⬝ᵥ x := Matrix.dotProduct_self_nonneg x
   have hvar : (∑ j, ‖x j‖₊ ^ 2) = (x ⬝ᵥ x).toNNReal := by
     ext
     rw [Real.coe_toNNReal _ hx0]
@@ -157,7 +114,7 @@ theorem hasLaw_mulVec_dotProduct_self (x : n → ℝ)
     (hlaw : ∀ p : m × n, HasLaw (fun ω ↦ R ω p.1 p.2) (gaussianReal 0 1) μ) :
     HasLaw (fun ω ↦ (R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x))
       ((chiSquaredMeasure (Fintype.card m)).map ((x ⬝ᵥ x) * ·)) μ := by
-  have hx0 : 0 ≤ x ⬝ᵥ x := Fintype.sum_nonneg fun j ↦ mul_self_nonneg (x j)
+  have hx0 : 0 ≤ x ⬝ᵥ x := Matrix.dotProduct_self_nonneg x
   have hsq : (fun y : m → ℝ ↦ y ⬝ᵥ y) = fun y ↦ ∑ i, y i ^ 2 := by
     funext y
     simp [dotProduct, sq]
@@ -179,7 +136,7 @@ theorem gaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     μ.real {ω | ε * (x ⬝ᵥ x) <
         |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)) - x ⬝ᵥ x|} ≤
       2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-  have hv0 : 0 ≤ x ⬝ᵥ x := Fintype.sum_nonneg fun j ↦ mul_self_nonneg (x j)
+  have hv0 : 0 ≤ x ⬝ᵥ x := Matrix.dotProduct_self_nonneg x
   rcases hv0.eq_or_lt with hv | hv
   · -- For `x = 0` the event is empty.
     obtain rfl : x = 0 := dotProduct_self_eq_zero.1 hv.symm
