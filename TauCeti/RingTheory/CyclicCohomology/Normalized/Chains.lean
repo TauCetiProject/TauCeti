@@ -536,15 +536,22 @@ theorem exists_iCycles_eq_B (n : ℕ) (z : (chainComplex R A).cycles n) :
 
 /-- Connes' operator squares to zero on normalized Hochschild homology. -/
 @[simp]
-theorem homologyB_homologyB (n : ℕ) (x : (chainComplex R A).homology n) :
-    homologyB R A (n + 1) (homologyB R A n x) = 0 := by
+theorem homologyB_comp_homologyB (n : ℕ) : homologyB R A (n + 1) ∘ₗ homologyB R A n = 0 := by
+  ext x
   obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n x
   obtain ⟨w, hw⟩ := exists_iCycles_eq_B R A n z
   obtain ⟨w', hw'⟩ := exists_iCycles_eq_B R A (n + 1) w
-  rw [homologyB_homologyπ_of_chain R A hw, homologyB_homologyπ_of_chain R A hw']
+  rw [LinearMap.comp_apply, homologyB_homologyπ_of_chain R A hw,
+    homologyB_homologyπ_of_chain R A hw', LinearMap.zero_apply]
   have hw0 : w' = 0 := cycles_ext R A (by
     rw [hw', hw, ← LinearMap.comp_apply, B_B, LinearMap.zero_apply, map_zero, map_zero])
   rw [hw0, map_zero]
+
+/-- Connes' operator squares to zero on normalized Hochschild homology, on elements. -/
+@[simp]
+theorem homologyB_homologyB (n : ℕ) (x : (chainComplex R A).homology n) :
+    homologyB R A (n + 1) (homologyB R A n x) = 0 := by
+  rw [← LinearMap.comp_apply, homologyB_comp_homologyB, LinearMap.zero_apply]
 
 end Homology
 

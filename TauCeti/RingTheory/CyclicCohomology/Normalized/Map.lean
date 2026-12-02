@@ -188,14 +188,22 @@ theorem homologyMap_comp_apply (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : 
 
 /-- **Connes' operator is natural**: the map on normalized Hochschild homology induced by `f`
 commutes with `homologyB : HH_n → HH_{n+1}`. -/
-theorem homologyMap_homologyB (f : A →ₐ[R] A') (n : ℕ) (h : (chainComplex R A).homology n) :
-    homologyMap f (n + 1) (homologyB R A n h) = homologyB R A' n (homologyMap f n h) := by
+theorem homologyMap_comp_homologyB (f : A →ₐ[R] A') (n : ℕ) :
+    homologyMap f (n + 1) ∘ₗ homologyB R A n = homologyB R A' n ∘ₗ homologyMap f n := by
+  ext h
   obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n h
   obtain ⟨w, hw⟩ := exists_iCycles_eq_B R A n z
-  rw [homologyB_homologyπ_of_chain R A hw, homologyMap_homologyπ, homologyMap_homologyπ]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, homologyB_homologyπ_of_chain R A hw,
+    homologyMap_homologyπ, homologyMap_homologyπ]
   refine (homologyB_homologyπ_of_chain R A' ?_).symm
   rw [iCycles_cyclesMap_chainMap, iCycles_cyclesMap_chainMap, hw]
   exact (LinearMap.congr_fun (B_comp_map f n) _).symm
+
+/-- Connes' operator is natural, on elements. -/
+@[simp]
+theorem homologyMap_homologyB (f : A →ₐ[R] A') (n : ℕ) (h : (chainComplex R A).homology n) :
+    homologyMap f (n + 1) (homologyB R A n h) = homologyB R A' n (homologyMap f n h) :=
+  LinearMap.congr_fun (homologyMap_comp_homologyB f n) h
 
 end Complex
 
