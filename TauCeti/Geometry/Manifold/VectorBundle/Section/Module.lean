@@ -109,6 +109,10 @@ def ofLE {m : ℕ∞ω} (hmn : m ≤ n) : Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^
 theorem coe_ofLE {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) : ⇑(ofLE hmn s) = s :=
   (rfl)
 
+theorem ofLE_eq_mk {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) :
+    ofLE hmn s = ⟨s, s.contMDiff.of_le hmn⟩ :=
+  (rfl)
+
 /-- The points of `M` separate sections: a section lying in `ker (ev x) • Γ(V)` for every point
 `x` is zero. -/
 theorem eq_zero_of_forall_mem_ker_evalAlgHom_smul_top (s : Cₛ^n⟮I; F, V⟯)
