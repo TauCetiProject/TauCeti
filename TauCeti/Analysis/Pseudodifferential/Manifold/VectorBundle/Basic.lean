@@ -100,6 +100,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.smul_mem_sectionClassicalPseudodifferentialOperators` and
   `TauCeti.comp_smul_mem_sectionClassicalPseudodifferentialOperators`: multiplying an operator of
   order `m` by a smooth function on either side gives an operator of order `m`.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem`: membership is
+  local, decided by the operators `s ↦ g · P s` for smooth `g` equal to `1` on compact sets.
 * `toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators`:
   a scalar classical pseudodifferential operator tensored with a cut-off frame coefficient of `E`
   and a smooth section of `F` is a classical pseudodifferential operator between bundles.
@@ -318,6 +320,15 @@ theorem sectionEntry_toSpanSingleton_comp_comp_cutoffFrameCoeff
   ext f x
   simp [mul_comm, mul_assoc]
 
+/-- The matrix entries of `s ↦ g · P s` are the matrix entries of `P` multiplied by `g`. -/
+theorem sectionEntry_smul
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    sectionEntry t ψ hψ v t' χ hχ ℓ (g • P) =
+      LinearMap.mulLeft ℂ g ∘ₗ sectionEntry t ψ hψ v t' χ hχ ℓ P := by
+  ext f x
+  simp [mul_left_comm]
+
 /-- The matrix entry of `P` is `P` read along the cut-off frame section `ψ t⁻¹ v` and through the
 cut-off frame coefficient `χ ℓ(t' ·)`. -/
 theorem sectionEntry_eq_comp
@@ -526,11 +537,7 @@ theorem smul_mem_sectionClassicalPseudodifferentialOperators
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     g • P ∈ sectionClassicalPseudodifferentialOperators m := by
   refine ⟨hP.1.smul_left g, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (g • P) =
-      LinearMap.mulLeft ℂ g ∘ₗ sectionEntry t ψ hψ v t' χ hχ ℓ P := by
-    ext f x
-    simp [mul_left_comm]
-  rw [hentry]
+  rw [sectionEntry_smul]
   exact mulLeft_comp_mem_classicalPseudodifferentialOperators (hP.2 t ψ hψ v t' χ hχ ℓ) g
 
 /-- **Multiplication on the right.** If `P` is a classical pseudodifferential operator of order `m`
@@ -547,6 +554,25 @@ theorem comp_smul_mem_sectionClassicalPseudodifferentialOperators
     simp [mul_smul]
   rw [hentry]
   exact comp_mulLeft_mem_classicalPseudodifferentialOperators (hP.2 t ψ hψ v t' χ hχ ℓ) g
+
+/-- **Membership is local.** A properly supported operator `P` between bundles is a classical
+pseudodifferential operator of order `m` if for every compact set `K` there is a smooth function
+`g` equal to `1` on `K` such that `s ↦ g · P s` is a classical pseudodifferential operator of order
+`m`. Indeed each entry of `s ↦ g · P s` is the corresponding entry of `P` multiplied by `g`, so the
+scalar criterion `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem`
+applies entrywise. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem
+    (hP : IsSectionProperlySupported P)
+    (h : ∀ K : Set M, IsCompact K → ∃ g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      EqOn (⇑g) 1 K ∧ g • P ∈ sectionClassicalPseudodifferentialOperators m) :
+    P ∈ sectionClassicalPseudodifferentialOperators m := by
+  refine mem_sectionClassicalPseudodifferentialOperators_iff.2 ⟨hP, fun t _ ψ hψ v t' _ χ hχ ℓ ↦
+    mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem
+      (hP.sectionEntry t ψ hψ v t' χ hχ ℓ) fun K hK ↦ ?_⟩
+  obtain ⟨g, hg, hgP⟩ := h K hK
+  refine ⟨g, hg, ?_⟩
+  rw [← sectionEntry_smul]
+  exact (mem_sectionClassicalPseudodifferentialOperators_iff.1 hgP).2 t ψ hψ v t' χ hχ ℓ
 
 /-- **Scalar operators tensored with cut-off frames.** Let `A` be a classical pseudodifferential
 operator of order `m` on the complex-valued smooth functions on `M`, let `ρ ℓ(t s)` be a cut-off
