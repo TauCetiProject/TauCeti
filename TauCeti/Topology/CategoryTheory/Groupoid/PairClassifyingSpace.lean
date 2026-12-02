@@ -234,8 +234,9 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
       (f.continuous.comp
       (continuous_snd.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous))).congr
         (fun _ ↦ by
-          simp [Function.comp_def, TauCeti.PairGroupoid.arrowHomeomorph_apply,
-            Prefunctor.mapTotal, Codiscrete.functorOfFun, Codiscrete.functor]))
+          simp only [Function.comp_apply, TauCeti.PairGroupoid.arrowHomeomorph_apply,
+            Prefunctor.mapTotal_left, Prefunctor.mapTotal_right, Functor.toPrefunctor_obj,
+            Codiscrete.functorOfFun, Codiscrete.functor]))
 
 @[simp] theorem pairThinClassifyingSpaceMap_ι (f : C(M, N)) (n : ℕ)
     (F : ComposableArrows (Codiscrete M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :

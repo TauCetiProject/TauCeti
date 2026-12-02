@@ -48,8 +48,7 @@ def thinClassifyingSpaceMap (f : M →ₜ* N) : TauCeti.thinClassifyingSpace (Si
     apply (TauCeti.OneObjectGroupoid.arrowHomeomorph N).isInducing.continuous_iff.mpr
     exact (f.continuous.comp (TauCeti.OneObjectGroupoid.arrowHomeomorph M).continuous).congr
       (fun _ ↦ by
-        simp [TauCeti.OneObjectGroupoid.arrowHomeomorph_apply,
-          Prefunctor.mapTotal]))
+        simp [TauCeti.OneObjectGroupoid.arrowHomeomorph_apply, Prefunctor.mapTotal_hom]))
 
 @[simp] theorem thinClassifyingSpaceMap_ι (f : M →ₜ* N) (n : ℕ)
     (F : ComposableArrows (SingleObj M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
@@ -125,7 +124,11 @@ theorem continuous_mapTotal_projection : Continuous (projection G).toPrefunctor.
   apply (OneObjectGroupoid.arrowHomeomorph G).isInducing.continuous_iff.mpr
   exact ((continuous_fst.comp (PairGroupoid.arrowHomeomorph G).continuous).inv.mul
     (continuous_snd.comp (PairGroupoid.arrowHomeomorph G).continuous)).congr
-      (fun _ ↦ by simp [projection, Prefunctor.mapTotal])
+      (fun _ ↦ by
+        simp only [Pi.mul_apply, Pi.inv_apply, Function.comp_apply,
+          OneObjectGroupoid.arrowHomeomorph_apply,
+          PairGroupoid.arrowHomeomorph_apply, Prefunctor.mapTotal_hom, Functor.toPrefunctor_map,
+          projection_map])
 
 /-- The normalized homogeneous lift of a string of group arrows. Its first vertex is `1`. -/
 def normalizedLift (n : ℕ) : C(ComposableArrows (SingleObj G) n,
