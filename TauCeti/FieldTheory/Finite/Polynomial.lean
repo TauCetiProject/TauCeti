@@ -35,10 +35,11 @@ so `(X - a) ^ q` divides `A(X, X ^ q) - A(X, a)` for `A ∈ K[X][Y]`
 For multivariate polynomials over a field `K` (finite or infinite) in any universe-independent
 index type `σ`, evaluation `MvPolynomial.evalₗ K σ` is injective on
 `MvPolynomial.restrictDegree σ K (Nat.card K - 1)` (`TauCeti.ker_evalₗ_restrictDegree_eq_bot`),
-generalizing Mathlib's `MvPolynomial.ker_evalₗ` and `MvPolynomial.rank_R`. When both `K` and `κ`
-are finite, every subspace `W` of `MvPolynomial.restrictDegree κ K (Nat.card K - 1)` contains a
-polynomial vanishing outside a prescribed finset `S` whose support in `S` has size at least
-`Module.finrank K W - #Sᶜ` (`TauCeti.exists_eval_eq_zero_and_finrank_sub_le_card_filter`).
+generalizing Mathlib's `MvPolynomial.ker_evalₗ` and `MvPolynomial.eq_zero_of_eval_eq_zero`. When
+both `K` and `κ` are finite, every subspace `W` of
+`MvPolynomial.restrictDegree κ K (Nat.card K - 1)` contains a polynomial vanishing outside a
+prescribed finset `S` whose support in `S` has size at least `Module.finrank K W - #Sᶜ`
+(`TauCeti.exists_eval_eq_zero_and_finrank_sub_le_card_filter`).
 -/
 
 public section
@@ -141,9 +142,9 @@ open MvPolynomial
 
 /-- Evaluation `MvPolynomial.evalₗ K σ` is injective on `restrictDegree σ K (Nat.card K - 1)`
 for every field `K` and every index type `σ`, generalizing Mathlib's `MvPolynomial.ker_evalₗ` and
-`MvPolynomial.rank_R` (`Mathlib.FieldTheory.Finite.Polynomial`) without requiring `σ` and `K` to
-share a universe. Over an infinite field `Nat.card K = 0` and `restrictDegree σ K 0` consists
-only of constants. -/
+`MvPolynomial.eq_zero_of_eval_eq_zero` (`Mathlib.FieldTheory.Finite.Polynomial`) without requiring
+`σ` and `K` to share a universe. Over an infinite field `Nat.card K = 0` and `restrictDegree σ K 0`
+consists only of constants. -/
 @[simp]
 theorem ker_evalₗ_restrictDegree_eq_bot {σ : Type u₁} {K : Type u₂} [Field K] :
     LinearMap.ker ((evalₗ K σ).comp (restrictDegree σ K (Nat.card K - 1)).subtype) = ⊥ := by

@@ -189,15 +189,10 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
 
 /-- A polynomial of partial degree `0` in every variable is a constant `C (p.coeff 0)`. -/
 theorem eq_C_of_mem_restrictDegree_zero (p : MvPolynomial σ R)
-    (hp : p ∈ restrictDegree σ R 0) : p = C (p.coeff 0) := by
-  classical
-  have hsupp : ∀ μ ∈ p.support, μ = 0 := fun μ hμ ↦
-    Finsupp.ext fun i ↦ Nat.eq_zero_of_le_zero ((mem_restrictDegree σ p 0).mp hp μ hμ i)
-  ext μ
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · simp
-  · rw [notMem_support_iff.mp fun h ↦ hμ (hsupp μ h), coeff_C]
-    exact (ite_eq_right_iff.mpr fun h ↦ (hμ h.symm).elim).symm
+    (hp : p ∈ restrictDegree σ R 0) : p = C (p.coeff 0) :=
+  totalDegree_eq_zero_iff_eq_C.mp <| Nat.eq_zero_of_le_zero <| Finset.sup_le fun s hs ↦
+    Nat.le_zero.mpr <| Finset.sum_eq_zero fun i _ ↦
+      Nat.eq_zero_of_le_zero ((mem_restrictDegree σ p 0).mp hp s hs i)
 
 /-- Polynomials of degree at most `q` in each variable and total degree at most `d` are those
 supported on exponents `s` with `∀ i, s i ≤ q` and `s.sum (fun _ e ↦ e) ≤ d`. -/

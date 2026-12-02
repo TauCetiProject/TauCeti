@@ -217,7 +217,7 @@ theorem _root_.Finset.card_le_three_mul_monomialCount {F : Type*} [Field F] [Fin
       exact (hA b hb b hb a ha h0).2.symm
     have hA1 : #A ≤ 1 := Finset.card_le_one.mpr hsub
     have hm1 : 1 ≤ monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) :=
-      (monomialCount_zero_degree hq).symm.trans_le (monomialCount_mono (by positivity))
+      (monomialCount_eq_one hq le_rfl one_pos).symm.trans_le (monomialCount_mono (by positivity))
     omega
   · let D : ℝ := 2 * ((Nat.card F : ℝ) - 1) * n / 3
     let d : ℕ := Nat.floor D

@@ -109,10 +109,6 @@ theorem monomialCount_eq_one {q n : ℕ} {d : ℝ} (hq : 1 ≤ q) (hd0 : 0 ≤ d
       simpa [z] using hd0
   rw [heq, card_singleton]
 
-/-- For `1 ≤ q` and degree bound `0`, `monomialCount q n 0 = 1`. -/
-theorem monomialCount_zero_degree {q n : ℕ} (hq : 1 ≤ q) : monomialCount q n 0 = 1 :=
-  monomialCount_eq_one hq le_rfl one_pos
-
 private lemma sum_fin_val_le {q n : ℕ} (e : Fin n → Fin q) :
     ∑ i : Fin n, (e i : ℕ) ≤ (q - 1) * n := by
   calc ∑ i : Fin n, (e i : ℕ) ≤ ∑ _i : Fin n, (q - 1) := sum_le_sum fun i _ => by omega
@@ -181,22 +177,15 @@ theorem monomialCount_eq_sum_piAntidiag (q n : ℕ) (d : ℝ) :
   let c (e : Fin n → Fin q) : Fin q → ℕ := fun j => #{i : Fin n | e i = j}
   have hc_mem (e : Fin n → Fin q) : c e ∈ piAntidiag (univ : Finset (Fin q)) n := by
     rw [mem_piAntidiag]
-    refine ⟨?_, fun j _ => mem_univ j⟩
-    calc ∑ j : Fin q, #{i : Fin n | e i = j}
-        = ∑ j ∈ (univ : Finset (Fin q)), ∑ i ∈ univ, if e i = j then 1 else 0 := by
-          simp only [card_filter]
-      _ = ∑ i : Fin n, ∑ j : Fin q, if e i = j then 1 else 0 := sum_comm
-      _ = n := by simp
+    exact ⟨(card_eq_sum_card_fiberwise (f := e) fun _ _ => mem_univ _).symm.trans (by simp),
+      fun j _ => mem_univ j⟩
   have hdeg (e : Fin n → Fin q) :
       ∑ i : Fin n, (e i : ℕ) = ∑ j : Fin q, (j : ℕ) * c e j := by
-    calc ∑ i : Fin n, (e i : ℕ)
-        = ∑ i : Fin n, ∑ j : Fin q, if e i = j then (j : ℕ) else 0 :=
-          sum_congr rfl fun i _ => by simp
-      _ = ∑ j : Fin q, ∑ i : Fin n, if e i = j then (j : ℕ) else 0 := sum_comm
-      _ = ∑ j : Fin q, (j : ℕ) * c e j := sum_congr rfl fun j _ => by
-          rw [← sum_filter]
-          simp only [sum_const, smul_eq_mul, c]
-          rw [mul_comm]
+    rw [← sum_fiberwise_of_maps_to (g := e) (t := univ) fun _ _ => mem_univ _]
+    refine sum_congr rfl fun j _ => ?_
+    have hcongr : ∑ i ∈ univ with e i = j, (e i : ℕ) = ∑ _i ∈ univ with e _i = j, (j : ℕ) :=
+      sum_congr rfl fun i hi => congrArg Fin.val (mem_filter.mp hi).2
+    rw [hcongr, sum_const, smul_eq_mul, mul_comm]
   rw [monomialCount_def]
   have hmaps : ∀ e ∈ univ.filter (fun e : Fin n → Fin q => ((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ d),
       c e ∈ (piAntidiag (univ : Finset (Fin q)) n).filter
@@ -262,7 +251,7 @@ theorem monomialCount_mul_rpow_le (q n : ℕ) (D : ℝ) {x : ℝ} (hx : 0 ≤ x)
           · simp
           · intro b _ hb; simp [Fin.ext_iff.not.mp hb]
           · intro h; exact absurd (mem_univ _) h
-        simp [monomialCount_zero_degree hq, hsum]
+        simp [hq, hsum]
     · rw [Real.zero_rpow hD.ne', mul_zero]
       exact pow_nonneg (sum_nonneg fun _ _ => pow_nonneg le_rfl _) _
   · have hxpos : 0 < x := lt_of_le_of_ne hx (Ne.symm hx0)
