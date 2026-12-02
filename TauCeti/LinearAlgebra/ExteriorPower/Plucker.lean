@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+public import TauCeti.Order.Hom.PowersetCard
 
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Determinant.SumElim
@@ -54,6 +55,8 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 
 ## Main results
 
+* `TauCeti.plucker_fin_two_graph`: the six Plücker coordinates on the `p12 = 1` quotient graph
+  chart of the rank-two Grassmannian in rank four, indexed by `Set.powersetCard.ofLtPair`.
 * `TauCeti.plucker_eq_repr_ιMulti`: the Plücker coordinates are the coordinates of
   `exteriorPower.ιMulti R p x` in the exterior-power basis induced by `Pi.basisFun R ι`.
 * `TauCeti.plucker_sum_smul`: replacing the family by its product with a square matrix
@@ -110,6 +113,23 @@ def plucker (x : Fin p → ι → R) (s : powersetCard ι p) : R :=
 theorem plucker_apply (x : Fin p → ι → R) (s : powersetCard ι p) :
     plucker x s = (Matrix.of fun i j ↦ x i (ofFinEmbEquiv.symm s j)).det := (rfl)
 
+/-- On the `p12 = 1` quotient graph chart, the Plücker coordinates in order
+`p12, p13, p14, p23, p24, p34` are `1, c, d, -a, -b, a * d - b * c`.
+The column pairs in the formula are zero-indexed. For the quotient graph chart convention,
+see [Nitsure, Construction of Hilbert and Quot Schemes](https://arxiv.org/abs/math/0504590), §1. -/
+theorem plucker_fin_two_graph {R : Type*} [CommRing R] (a b c d : R) :
+    (fun i : Fin 6 ↦ plucker (Matrix.row !![1, 0, a, b; 0, 1, c, d])
+      ((ofLtPair (I := Fin 4))
+        (![⟨(0, 1), by decide⟩, ⟨(0, 2), by decide⟩, ⟨(0, 3), by decide⟩,
+           ⟨(1, 2), by decide⟩, ⟨(1, 3), by decide⟩, ⟨(2, 3), by decide⟩] i))) =
+      ![1, c, d, -a, -b, a * d - b * c] := by
+  funext i
+  simp only [plucker_apply, Matrix.det_fin_two, Matrix.of_apply,
+    coe_ofFinEmbEquiv_symm_ofLtPair, Matrix.row_apply]
+  fin_cases i <;>
+    simp only [Fin.reduceFinMk, Matrix.cons_val, one_mul, mul_one, mul_zero, zero_mul,
+      sub_zero, zero_sub]
+
 /-- A maximal minor on any enumeration of its columns is the Plücker coordinate on its sorted
 range, multiplied by a permutation sign. -/
 theorem _root_.Matrix.exists_det_submatrix_eq_sign_mul_plucker (A : Matrix (Fin p) ι R)
@@ -137,11 +157,7 @@ theorem plucker_fin_zero (x : Fin 0 → ι → R) (s : powersetCard ι 0) : pluc
 /-- The Plücker coordinate of a single vector at the singleton `{i}` is its `i`-th coordinate. -/
 @[simp]
 theorem plucker_ofSingleton (x : Fin 1 → ι → R) (i : ι) : plucker x (ofSingleton i) = x 0 i := by
-  -- The only element of the singleton `{i}`, listed in increasing order, is `i`.
-  have hi : ofFinEmbEquiv.symm (ofSingleton i) 0 = i :=
-    Finset.mem_singleton.1 <| mem_coe_iff.2 <|
-      (mem_range_ofFinEmbEquiv_symm_iff_mem (ofSingleton i) _).1 ⟨0, rfl⟩
-  simp [plucker_apply, Matrix.det_unique, hi]
+  simp only [plucker_apply, Matrix.det_fin_one, Matrix.of_apply, ofFinEmbEquiv_symm_ofSingleton]
 
 /-- Plücker coordinates commute with ring homomorphisms applied to all coordinates. -/
 theorem plucker_map (f : R →+* S) (x : Fin p → ι → R) (s : powersetCard ι p) :
