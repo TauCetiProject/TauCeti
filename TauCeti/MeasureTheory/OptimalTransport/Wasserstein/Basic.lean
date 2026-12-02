@@ -486,13 +486,10 @@ the finite-distance component of a Dirac law. -/
 theorem wassersteinEDist_dirac_left (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (p : ℝ≥0∞)
     (x : X) (ν : Measure X) [IsProbabilityMeasure ν] :
     wassersteinEDist p (Measure.dirac x) ν = eLpNorm (fun y ↦ edist x y) p ν := by
-  have hmap : eLpNorm (fun z : X × X ↦ edist z.1 z.2) p (ν.map (Prod.mk x))
-      = eLpNorm (fun y ↦ edist x y) p ν := by
-    rw [eLpNorm_map_measure hd.aestronglyMeasurable measurable_prodMk_left.aemeasurable]
-    rfl
-  refine le_antisymm ?_ (le_wassersteinEDist fun π hπ ↦ ?_)
-  · exact hmap ▸ wassersteinEDist_le (isCoupling_map_prodMk x ν) p
-  · rw [hπ.eq_map_prodMk, hmap]
+  have hπ := isCoupling_map_prodMk x ν
+  refine le_antisymm ((wassersteinEDist_le hπ p).trans_eq
+    (hπ.eLpNorm_dirac_left hd.aestronglyMeasurable p)) ?_
+  exact le_wassersteinEDist fun π hπ ↦ (hπ.eLpNorm_dirac_left hd.aestronglyMeasurable p).ge
 
 /-- The finite-moment condition about a specified basepoint is exactly finite Wasserstein distance
 from its Dirac measure. -/
