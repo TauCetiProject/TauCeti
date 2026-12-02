@@ -214,11 +214,12 @@ theorem _root_.Subgroup.eq_rootsOfUnity_natCard [IsDomain R] (H : Subgroup Rˣ) 
     have h := congrArg ((↑) : H → Rˣ) (pow_card_eq_one' (G := H) (x := ⟨x, hx⟩))
     rwa [SubgroupClass.coe_pow, OneMemClass.coe_one] at h) (card_rootsOfUnity R _)
 
-/-- The exponent of the product of the groups of `n i`-th roots of unity divides `∏ i, n i`. -/
-theorem exponent_pi_rootsOfUnity_dvd_prod {K ι : Type*} [CommMonoid K] [Fintype ι]
-    (n : ι → ℕ) : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ∣ ∏ i, n i := by
+/-- The exponent of the product of the groups of `n i`-th roots of unity divides the least common
+multiple of the `n i`. -/
+theorem exponent_pi_rootsOfUnity_dvd_lcm {K ι : Type*} [CommMonoid K] [Fintype ι]
+    (n : ι → ℕ) : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ∣ Finset.univ.lcm n := by
   rw [Monoid.exponent_pi]
-  refine Finset.lcm_dvd fun i _ ↦ dvd_trans ?_ (Finset.dvd_prod_of_mem n (Finset.mem_univ i))
+  refine Finset.lcm_dvd fun i hi ↦ dvd_trans ?_ (Finset.dvd_lcm hi)
   exact Monoid.exponent_dvd_of_forall_pow_eq_one fun g ↦ OneMemClass.coe_eq_one.mp g.prop
 
 /-- In a domain `K`, the exponent of the product of the groups of `n i`-th roots of unity is
@@ -227,7 +228,8 @@ theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDom
     (n : ι → ℕ) (hn : ∀ i, n i ≠ 0) :
     (Monoid.exponent (∀ i, rootsOfUnity (n i) K) : K) ≠ 0 := by
   have := Fintype.ofFinite ι
-  obtain ⟨d, hd⟩ := exponent_pi_rootsOfUnity_dvd_prod (K := K) n
+  obtain ⟨d, hd⟩ := (exponent_pi_rootsOfUnity_dvd_lcm (K := K) n).trans
+    (Finset.lcm_dvd fun i hi ↦ Finset.dvd_prod_of_mem n hi)
   have he : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ≠ 0 := fun h ↦
     Finset.prod_ne_zero_iff.2 (fun i _ ↦ hn i) (by rw [hd, h, zero_mul])
   intro hcast
