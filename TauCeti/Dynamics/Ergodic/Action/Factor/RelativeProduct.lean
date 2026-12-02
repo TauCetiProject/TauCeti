@@ -28,7 +28,7 @@ action (`TauCeti.IsFactorMapSMul.map_smul_relativeIndependentJoining`), so it is
 (`TauCeti.IsFactorMapSMul.isJoiningSMul_relativeIndependentJoining`); for the self-product this is
 `TauCeti.IsFactorMapSMul.relativeSelfJoining_measurePreserving`.
 
-Over a one-point factor the relative product is the ordinary product
+Over a one-point factor the relative product of probability measures is the ordinary product
 (`TauCeti.relativeIndependentJoining_const`), and over the identity factor the relative
 self-product is the diagonal coupling `μ.diagonalCoupling` (`TauCeti.relativeSelfJoining_id`).
 
@@ -136,7 +136,8 @@ theorem ae_relativeIndependentJoining [MeasurableEq Z] (hπ : MeasurePreserving 
   filter_upwards [hy] with y hy
   rw [hx, hy]
 
-/-- **Over a one-point factor the relative product is the product.** -/
+/-- **Over a one-point factor the relative product of probability measures is their product**
+`μ.prod ν`. -/
 @[simp]
 theorem relativeIndependentJoining_const [MeasurableSingletonClass Z] [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (c : Z) :
