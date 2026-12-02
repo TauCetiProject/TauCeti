@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Pi.Detection
 -- Proof-only: `QuotSMulTop` supplies the transport used to prove `length_quotient_lsmul_congr`;
 -- no statement in this file mentions it.
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
@@ -53,6 +54,8 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.finrank_eq_length_mul_finrank_residueField`: for a local `k`-algebra `B`,
   `dim_k M = ℓ_B(M) · [κ(B) : k]`.
 
+* `IsFiniteLength.prod`, `IsFiniteLength.pi`: finite products of modules of finite length have
+  finite length.
 * `TauCeti.length_quotient_anti`: `M ⧸ Q` is no longer than `M ⧸ P` when `P ≤ Q`.
 * `LinearMap.length_eq_length_ker_add_length_range`: rank-nullity for length.
 * `LinearMap.length_quotient_range_eq_length_ker`: an endomorphism of a module of finite length
@@ -185,6 +188,26 @@ theorem length_quotient_range_eq_length_ker (f : M →ₗ[A] M) (hM : Module.len
   exact ne_top_of_le_ne_top hM (Module.length_le_of_injective _ (range f).injective_subtype)
 
 end LinearMap
+
+namespace IsFiniteLength
+
+variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+
+/-- The product of two modules of finite length has finite length. -/
+theorem prod (hM : IsFiniteLength A M) (hN : IsFiniteLength A N) : IsFiniteLength A (M × N) := by
+  rw [← Module.length_ne_top_iff] at hM hN ⊢
+  rw [Module.length_prod]
+  exact WithTop.add_ne_top.2 ⟨hM, hN⟩
+
+/-- A finite product of modules of finite length has finite length. -/
+theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module A (M i)] (h : ∀ i, IsFiniteLength A (M i)) : IsFiniteLength A (∀ i, M i) := by
+  cases nonempty_fintype ι
+  simp_rw [← Module.length_ne_top_iff] at h ⊢
+  rw [Module.length_pi_of_fintype]
+  exact ENat.sum_ne_top.2 fun i _ ↦ h i
+
+end IsFiniteLength
 
 namespace TauCeti
 
