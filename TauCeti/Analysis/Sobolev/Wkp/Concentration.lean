@@ -366,24 +366,6 @@ private theorem eLpNorm_mul_comp_inv_smul_sub (φ : E → ℝ) {κ : ℝ} (hκ :
       ENNReal.ofReal (κ * ε ^ (a + finrank ℝ E / q.toReal)) * eLpNorm φ q mu := by
   simpa only [smul_eq_mul] using Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ hε a x₀ q
 
-/-- The derivative of the rescaled profile `y ↦ κ ε ^ a φ(ε⁻¹ (y - x₀))`, with `κ ≥ 0` and
-`ε > 0`, has `L^q` norm `κ ε ^ (a + n / q - 1)` times that of `Dφ`. -/
-private theorem eLpNorm_fderiv_mul_comp_inv_smul_sub {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) {κ : ℝ}
-    (hκ : 0 ≤ κ) {ε : ℝ} (hε : 0 < ε) (a : ℝ) (x₀ : E) (q : ℝ≥0∞) :
-    eLpNorm (fderiv ℝ fun y => κ * ε ^ a * φ (ε⁻¹ • (y - x₀))) q mu =
-      ENNReal.ofReal (κ * ε ^ (a + finrank ℝ E / q.toReal - 1)) * eLpNorm (fderiv ℝ φ) q mu := by
-  -- The chain rule turns the amplitude `κ ε ^ a` into `κ ε ^ (a - 1)`.
-  have hfun : (fderiv ℝ fun y => κ * ε ^ a * φ (ε⁻¹ • (y - x₀))) =
-      fun y => (κ * ε ^ (a - 1)) • fderiv ℝ φ (ε⁻¹ • (y - x₀)) := by
-    ext1 y
-    rw [fderiv_const_mul (a := fun y => φ (ε⁻¹ • (y - x₀)))
-      (((hφ.differentiable one_ne_zero).comp (differentiable_id.const_smul _)).comp
-        (differentiable_id.sub_const x₀)).differentiableAt,
-      fderiv_comp_sub (f := fun z => φ (ε⁻¹ • z)), fderiv_comp_smul, smul_smul,
-      Real.rpow_sub_one hε.ne']
-    ring_nf
-  rw [hfun, Measure.eLpNorm_smul_comp_inv_smul_sub mu (fderiv ℝ φ) hκ hε, sub_add_eq_add_sub]
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Where the rescaled profile `y ↦ c φ(ε⁻¹ (y - x₀))` of a function `φ` carried by the annulus
 `r / 4 ≤ ‖z‖ ≤ 3 r / 4` does not vanish, `y` lies in the rescaled annulus about `x₀`. -/
@@ -433,7 +415,7 @@ private theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {Omega : Opens E} {q :
 `0 < ε ≤ 1` and `a + n / p = 1`, has `W^{1,p}` norm at most `κ (‖φ‖_p + ‖Dφ‖_p)`: the amplitude
 `ε ^ a` exactly compensates the rescaling of `Dφ` in `Lᵖ`, and leaves the factor `ε ≤ 1` on `φ`. -/
 private theorem enorm_ofTestFunctionₗ_le_of_coe_eq {Omega : Opens E} {ψ : 𝓓(Omega, ℝ)}
-    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) {κ ε a : ℝ} (hκ : 0 ≤ κ) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    {φ : E → ℝ} {κ ε a : ℝ} (hκ : 0 ≤ κ) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (ha : a + finrank ℝ E / p.toReal = 1) {x₀ : E}
     (hψ : (ψ : E → ℝ) = fun y => κ * ε ^ a * φ (ε⁻¹ • (y - x₀))) :
     ‖W1p.ofTestFunctionₗ mu Omega p ψ‖ₑ ≤
@@ -441,8 +423,9 @@ private theorem enorm_ofTestFunctionₗ_le_of_coe_eq {Omega : Opens E} {ψ : �
   refine (W1p.enorm_le_enorm_value_add_enorm_gradient _).trans ?_
   rw [W1p.value_ofTestFunctionₗ, enorm_testFunctionLp_eq_eLpNorm, W1p.gradient_ofTestFunctionₗ,
     enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv, hψ,
-    eLpNorm_mul_comp_inv_smul_sub _ hκ hε0,
-    eLpNorm_fderiv_mul_comp_inv_smul_sub hφ hκ hε0]
+    eLpNorm_mul_comp_inv_smul_sub _ hκ hε0]
+  simp only [← smul_eq_mul (a := κ * ε ^ a)]
+  rw [Measure.eLpNorm_fderiv_smul_comp_inv_smul_sub mu φ hκ hε0]
   simp only [ha, sub_self, Real.rpow_one, Real.rpow_zero, mul_one, mul_add]
   gcongr
   exact mul_le_of_le_one_right hκ hε1
@@ -495,7 +478,7 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
       (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne').1 h)
   · -- The `W^{1,p}` norm is at most `κ (‖φ‖_p + ‖Dφ‖_p) = κ C ≤ 1`.
     have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hC)
-      (enorm_ofTestFunctionₗ_le_of_coe_eq hφ1 hκ0.le (hε0 j) (hε1 j) hval (hu j) :
+      (enorm_ofTestFunctionₗ_le_of_coe_eq hκ0.le (hε0 j) (hε1 j) hval (hu j) :
         _ ≤ ENNReal.ofReal κ * C)
     rw [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_ofReal hκ0.le] at h
     refine h.trans ?_
