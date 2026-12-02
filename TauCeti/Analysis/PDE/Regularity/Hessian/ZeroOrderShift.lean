@@ -23,7 +23,7 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
-import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
+import TauCeti.Analysis.InnerProductSpace.Euclidean.HyperplaneReflection
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 /-!
@@ -55,9 +55,10 @@ and on a half-space.
   (`TauCeti.PDE.exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt`).
   The estimate without the shift is
   `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt`, whose range `2 < p` this
-  inherits. The odd reflection that reduces the half-space to the whole space for continuous
-  coefficients does not preserve vanishing mean oscillation: it changes the sign of the mixed
-  entries `a₁ⱼ` below the hyperplane. So the argument is repeated on the half-space.
+  inherits. Odd reflection reduces the half-space case to the whole space for the Laplacian, but
+  for variable coefficients it changes the sign of the mixed entries `a₁ⱼ` below the hyperplane,
+  so the reflected coefficient need not have vanishing mean oscillation. So the argument is
+  repeated on the half-space.
 
 Solvability of the shifted equation is not treated here.
 
@@ -84,10 +85,11 @@ The estimate for the zero-order term is Agmon's device of an extra variable.
   norm of `ζ`; summing the two inequalities, the terms with `‖φ‖` on the right are absorbed for
   `μ ≥ λ₀`, and `μ ‖φ‖ ≤ 4 C ‖g‖`.
 * **Density.** Both sides are continuous on `W^{2,p}(ℝ^{n+1})`, in which the test functions are
-  dense, so the bound holds for every `u`. On a half-space, `T w = (w - w ∘ ρ)|_H` is continuous
-  from `W^{2,p}(ℝ^{n+1})` to `W^{2,p}(H)` and maps test functions to odd smooth functions, so the
-  bound holds for every `T w`. Every `u ∈ W^{2,p}(H)` vanishing on `∂H` is `T (w / 2)` for its odd
-  reflection `w` (`TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`).
+  dense, so the bound holds for every `u`. On a half-space, `T w = (w - w ∘ ρ)|_H`
+  (`TauCeti.Wkp.restrictSubCompHyperplaneReflectionL`) is continuous from `W^{2,p}(ℝ^{n+1})` to
+  `W^{2,p}(H)` and maps test functions to odd smooth functions, so the bound holds for every
+  `T w`. Every `u ∈ W^{2,p}(H)` vanishing on `∂H` is `T (w / 2)` for its odd reflection `w`
+  (`TauCeti.Wkp.exists_restrictSubCompHyperplaneReflectionL_eq`).
 * **Higher derivatives.** The estimate without shift for `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f + μ u` bounds `‖D²u‖`
   once `μ ≥ r₀⁻²`, and the interpolation inequality with step `1 / √μ` bounds `√μ ‖∇u‖`; on a
   half-space this is `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt`.
@@ -247,6 +249,12 @@ private abbrev consSndCLM (m : ℕ) : EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ]
 private abbrev consFstCLM (m : ℕ) : EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ :=
   ContinuousLinearMap.fst ℝ ℝ _ ∘L (consEquivL ℝ m).symm.toContinuousLinearMap
 
+/-- The tensor product `y ↦ φ(x) η(t)`, `y = (t, x)`, of two `C²` functions is `C²`. -/
+private theorem contDiff_tensor {φ : EuclideanSpace ℝ (Fin m) → ℝ} {η : ℝ → ℝ}
+    (hφ : ContDiff ℝ 2 φ) (hη : ContDiff ℝ 2 η) :
+    ContDiff ℝ 2 fun y => φ ((consEquivL ℝ m).symm y).2 * η ((consEquivL ℝ m).symm y).1 :=
+  (hφ.comp (consSndCLM m).contDiff).mul (hη.comp (consFstCLM m).contDiff)
+
 /-- The second derivative of `y ↦ φ(x) η(t)`, `y = (t, x)`, in the new direction is
 `φ(x) η''(t)`. -/
 private theorem fderiv_fderiv_tensor_single_zero {φ : EuclideanSpace ℝ (Fin m) → ℝ}
@@ -305,8 +313,7 @@ private theorem exists_wkp_tensor {φ : EuclideanSpace ℝ (Fin m) → ℝ} {η 
             η ((consEquivL ℝ m).symm y).1) y (EuclideanSpace.single i 1)
               (EuclideanSpace.single j 1) := by
   set v := fun y => φ ((consEquivL ℝ m).symm y).2 * η ((consEquivL ℝ m).symm y).1
-  have hv : ContDiff ℝ 2 v :=
-    (hφ.comp (consSndCLM m).contDiff).mul (hη.comp (consFstCLM m).contDiff)
+  have hv : ContDiff ℝ 2 v := contDiff_tensor hφ hη
   have hvc : HasCompactSupport v := hφc.smul_comp_consEquivL_symm hηc
   obtain ⟨V, hV, -⟩ := Wkp.exists_value_ae_eq_and_norm_le (p := p) (k := 2)
     (mu := (volume : Measure (EuclideanSpace ℝ (Fin (m + 1))))) hv fun i hi =>
@@ -364,13 +371,11 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le_norm_iteratedGradient
       fun y => φ ((consEquivL ℝ m).symm y).2 * η ((consEquivL ℝ m).symm y).1) :
     lpNorm (iteratedDeriv 2 η) p volume * lpNorm φ p (volume.restrict S) ≤
       ‖Wkp.iteratedGradient 1 V‖ := by
-  have hv : ContDiff ℝ 2 fun y => φ ((consEquivL ℝ m).symm y).2 * η ((consEquivL ℝ m).symm y).1 :=
-    (hφ.comp (consSndCLM m).contDiff).mul (hη.comp (consFstCLM m).contDiff)
   have hae : ∀ᵐ y ∂volume.restrict S',
       ‖φ ((consEquivL ℝ m).symm y).2 * iteratedDeriv 2 η ((consEquivL ℝ m).symm y).1‖ ≤
         1 * ‖Wkp.iteratedGradient 1 V y‖ := by
-    filter_upwards [Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn V hv.contDiffOn hV]
-      with y hHy
+    filter_upwards [Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn V
+      (contDiff_tensor hφ hη).contDiffOn hV] with y hHy
     rw [← fderiv_fderiv_tensor_single_zero hφ hη, ← hHy, one_mul]
     refine (PiLp.norm_apply_le _ _).trans ((ContinuousLinearMap.le_opNorm _ _).trans ?_)
     simp
@@ -397,7 +402,8 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ}
     {S : Set (EuclideanSpace ℝ (Fin m))} (hS : MeasurableSet S)
     {S' : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (m + 1)))}
-    (hS' : ∀ y, y ∈ S' ↔ ((consEquivL ℝ m).symm y).2 ∈ S)
+    (hS' : (S' : Set (EuclideanSpace ℝ (Fin (m + 1)))) =
+      (fun y => ((consEquivL ℝ m).symm y).2) ⁻¹' S)
     {φ : EuclideanSpace ℝ (Fin m) → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
     {η : ℝ → ℝ} (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
     {g : EuclideanSpace ℝ (Fin m) → ℝ} (hg : MemLp g p (volume.restrict S))
@@ -425,14 +431,12 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
           (volume.restrict S') ∧
         lpNorm (fun y => g' ((consEquivL ℝ m).symm y).2 * h' ((consEquivL ℝ m).symm y).1) p
           (volume.restrict S') = lpNorm h' p volume * lpNorm g' p (volume.restrict S) := by
-    rw [show (S' : Set (EuclideanSpace ℝ (Fin (m + 1)))) =
-      (fun y => ((consEquivL ℝ m).symm y).2) ⁻¹' S from Set.ext hS']
+    rw [hS']
     exact ⟨hg'.smul_comp_consEquivL_symm_restrict_preimage hS hh',
       lpNorm_smul_comp_consEquivL_symm_restrict_preimage hS hg'.aestronglyMeasurable
         hh'.aestronglyMeasurable⟩
-  have hv : ContDiff ℝ 2 fun y => φ ((consEquivL ℝ m).symm y).2 * η ((consEquivL ℝ m).symm y).1 :=
-    (hφ.comp (consSndCLM m).contDiff).mul (hη.comp (consFstCLM m).contDiff)
-  have hH := Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn V hv.contDiffOn hV
+  have hH := Wkp.iteratedGradient_one_single_apply_ae_eq_of_contDiffOn V
+    (contDiff_tensor hφ hη).contDiffOn hV
   have hφp : MemLp φ p (volume.restrict S) :=
     (hφ.continuous.memLp_of_hasCompactSupport hφc).restrict S
   have hηp : MemLp η p volume := hη.continuous.memLp_of_hasCompactSupport hηc
@@ -445,17 +449,17 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
   have heq : ∀ᵐ y ∂volume.restrict S', ∑ i, ∑ j, extCoeff a y i j * ⟪Wkp.iteratedGradient 1 V y
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = hF.toLp _ y := by
     filter_upwards [hF.coeFn_toLp, hH, ae_restrict_mem hS'm] with y hy hHy hyS
+    rw [hS'] at hyS
     simp only [hy, EuclideanSpace.inner_single_right, one_mul, conj_trivial, hHy]
     rw [sum_extCoeff_mul_fderiv_fderiv_tensor a hφ hη y]
-    simp only [Pi.add_apply, hgeq _ ((hS' y).1 hyS)]
+    simp only [Pi.add_apply, hgeq _ hyS]
     ring
   have hFn : ‖hF.toLp _‖ ≤ lpNorm η p volume * lpNorm g p (volume.restrict S) +
       lpNorm ρ p volume * lpNorm φ p (volume.restrict S) := by
     rw [Lp.norm_toLp, ← lpNorm, ← h1n, ← h2n]
     exact lpNorm_add_le h1 Fact.out
   calc _ ≤ ‖Wkp.iteratedGradient 1 V‖ :=
-        lpNorm_iteratedDeriv_two_mul_lpNorm_le_norm_iteratedGradient hS (Set.ext hS') hφ hφc hη
-          hηc V hV
+        lpNorm_iteratedDeriv_two_mul_lpNorm_le_norm_iteratedGradient hS hS' hφ hφc hη hηc V hV
     _ ≤ _ := hest _ heq
     _ ≤ _ := by rw [Lp.norm_eq_lpNorm_of_ae_eq hV, hVn]; gcongr
 
@@ -629,7 +633,7 @@ private theorem exists_mul_lpNorm_le_of_contDiff {C r₀ : ℝ} (hC : 0 ≤ C)
     lpNorm_nonneg fun η hη hηc => ?_⟩
   obtain ⟨V, hV, -⟩ := exists_wkp_tensor (p := p) hφ hφc hη hηc
   have h := lpNorm_iteratedDeriv_two_mul_lpNorm_le (S' := ⊤) hC MeasurableSet.univ
-    (fun _ => by simp) hφ hφc hη hηc (by rwa [Measure.restrict_univ]) (fun x _ => hgeq x) V
+    (by simp) hφ hφc hη hηc (by rwa [Measure.restrict_univ]) (fun x _ => hgeq x) V
     (hV.filter_mono (Measure.ae_restrict_coe_opens_top _).le)
     (fun F hF => hest V F (by rwa [Measure.ae_restrict_coe_opens_top] at hF))
   simpa only [Measure.restrict_univ] using h
@@ -725,8 +729,8 @@ private theorem mul_norm_value_le_of_forall_contDiff (hp_top : p ≠ ⊤)
       lpNorm ψ p volume := by
     rw [Lp.norm_eq_lpNorm_of_restrict_coe_opens_top]
     exact lpNorm_congr_ae hval
-  have hFm := (congrArg (fun ν => MemLp (F (Wkp.ofTestFunctionₗ 2 ψ)) p ν)
-    (Measure.restrict_coe_opens_top volume)).mp
+  have hFm : MemLp (F (Wkp.ofTestFunctionₗ 2 ψ)) p volume := by
+    simpa only [Measure.restrict_coe_opens_top] using
       (memLp_contraction_sub_mul_and_lpNorm_le (p := p) ha hΛ0 hΛ μ (Wkp.ofTestFunctionₗ 2 ψ)).1
   rw [hnorm, lpNorm_congr_ae hFg]
   exact hsmooth hψ ψ.hasCompactSupport (hFm.ae_eq hFg) fun x => rfl
@@ -876,25 +880,6 @@ section HalfSpace
 
 variable {m : ℕ}
 
-/-- The inner product with `(0, ν)` on `ℝ^{m+1} = ℝ × ℝ^m` only sees the old variables. -/
-private theorem inner_consEquivL_zero (y : EuclideanSpace ℝ (Fin (m + 1)))
-    (ν : EuclideanSpace ℝ (Fin m)) :
-    ⟪y, consEquivL ℝ m (0, ν)⟫_ℝ = ⟪((consEquivL ℝ m).symm y).2, ν⟫_ℝ := by
-  obtain ⟨z, rfl⟩ := (consEquivL ℝ m).surjective y
-  simp [inner_consEquivL]
-
-/-- The reflection in the hyperplane `{y | ⟪y, (0, ν)⟫ = c}` of `ℝ^{m+1} = ℝ × ℝ^m` is the
-reflection in `{x | ⟪x, ν⟫ = c}` in the old variables. -/
-private theorem hyperplaneReflection_consEquivL (ν : EuclideanSpace ℝ (Fin m)) (c : ℝ)
-    (z : ℝ × EuclideanSpace ℝ (Fin m)) :
-    hyperplaneReflection (consEquivL ℝ m (0, ν)) c (consEquivL ℝ m z) =
-      consEquivL ℝ m (z.1, hyperplaneReflection ν c z.2) := by
-  have hn : ‖consEquivL ℝ m (0, ν)‖ ^ 2 = ‖ν‖ ^ 2 := by simp [norm_consEquivL_sq]
-  rw [hyperplaneReflection_apply, hyperplaneReflection_apply, inner_consEquivL_zero, hn,
-    ContinuousLinearEquiv.symm_apply_apply, ← map_smul, ← map_sub]
-  congr 1
-  ext <;> simp
-
 /-- **Agmon's inequality on a half-space.** Suppose the Calderón–Zygmund estimate
 `‖D²V‖ ≤ C (‖∑ᵢⱼ ãᵢⱼ ∂ᵢ∂ⱼV‖ + r₀⁻² ‖V‖)` holds for the coefficient `ã = diag(1, a)` on every
 half-space of `ℝ^{m+1}`, for every `V` vanishing on the boundary hyperplane. Let
@@ -930,8 +915,9 @@ private theorem agmonBound_of_inner_lt {C r₀ μ : ℝ} (hC : 0 ≤ C) (hp_top 
   let H' : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (m + 1))) :=
     ⟨{y | c₀ < ⟪y, ν'⟫_ℝ}, isOpen_lt continuous_const (continuous_id.inner continuous_const)⟩
   have hH' : ∀ y, y ∈ H' ↔ c₀ < ⟪y, ν'⟫_ℝ := fun y => Iff.rfl
-  have hS' : ∀ y, y ∈ H' ↔ ((consEquivL ℝ m).symm y).2 ∈ H := fun y => by
-    rw [hH', inner_consEquivL_zero, hH]
+  have hS' : (H' : Set (EuclideanSpace ℝ (Fin (m + 1)))) =
+      (fun y => ((consEquivL ℝ m).symm y).2) ⁻¹' H := Set.ext fun y => by
+    rw [SetLike.mem_coe, hH', inner_consEquivL_zero, mem_preimage, SetLike.mem_coe, hH]
   obtain ⟨V₀, hV₀, -⟩ := exists_wkp_tensor (p := p) hφ hφc hη hηc
   set V := Wkp.restrictL (le_top : H' ≤ ⊤) 2 V₀
   have hV : (Wkp.value 2 V : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᵐ[volume.restrict H']
@@ -953,64 +939,6 @@ private theorem agmonBound_of_inner_lt {C r₀ μ : ℝ} (hC : 0 ≤ C) (hp_top 
     exact W1p.restrictL_mem_w1p0Submodule_of_odd hp_top hH' _ hodd'
   exact lpNorm_iteratedDeriv_two_mul_lpNorm_le hC H.isOpen.measurableSet hS' hφ hφc hη hηc hg
     hgeq V hV (hest hν' hH' V hV0)
-
-/-- The odd part `w ↦ (w - w ∘ ρ)|_H` of a whole-space `W^{2,p}` function, restricted to `H`,
-where `ρ` is the reflection in the hyperplane `{x | ⟪x, ν⟫ = c₀}`, as a bounded operator
-`W^{2,p}(ℝ^m) → W^{2,p}(H)`. -/
-private def reflectionOddPartL (ν : EuclideanSpace ℝ (Fin m)) (c₀ : ℝ)
-    (H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin m))) :
-    Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) ⊤ p 2 →L[ℝ]
-      Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) H p 2 :=
-  (Wkp.restrictL (le_top : H ≤ ⊤) 2).comp (ContinuousLinearMap.id ℝ _ - Wkp.compL
-    ((Wkp.IsChangeOfVariables.continuousLinearEquiv (k := 2) (U := ⊤) (V := ⊤)
-      (ContinuousLinearEquiv.refl ℝ _) fun _ _ => trivial).affineIsometryEquiv_comp (V' := ⊤)
-        (hyperplaneReflection ν c₀) fun _ _ => trivial))
-
-/-- The value of `reflectionOddPartL ν c₀ H w` is `w - w ∘ ρ` on `H`. -/
-private theorem value_reflectionOddPartL_ae (ν : EuclideanSpace ℝ (Fin m)) (c₀ : ℝ)
-    (H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin m)))
-    (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) ⊤ p 2) :
-    (Wkp.value 2 (reflectionOddPartL ν c₀ H w) : EuclideanSpace ℝ (Fin m) → ℝ)
-      =ᵐ[volume.restrict H]
-        fun x => Wkp.value 2 w x - Wkp.value 2 w (hyperplaneReflection ν c₀ x) := by
-  rw [reflectionOddPartL, ContinuousLinearMap.comp_apply, _root_.sub_apply,
-    ContinuousLinearMap.id_apply]
-  set w' := Wkp.compL ((Wkp.IsChangeOfVariables.continuousLinearEquiv (k := 2) (U := ⊤) (V := ⊤)
-      (ContinuousLinearEquiv.refl ℝ _) fun _ _ => trivial).affineIsometryEquiv_comp (V' := ⊤)
-        (hyperplaneReflection ν c₀) fun _ _ => trivial) w
-  have hs := Wkp.value_sub_ae 2 w w'
-  have hc := Wkp.value_compL_ae ((Wkp.IsChangeOfVariables.continuousLinearEquiv (k := 2)
-    (U := ⊤) (V := ⊤) (ContinuousLinearEquiv.refl ℝ _) fun _ _ => trivial).affineIsometryEquiv_comp
-      (V' := ⊤) (hyperplaneReflection ν c₀) fun _ _ => trivial) w
-  rw [Measure.ae_restrict_coe_opens_top] at hs hc
-  filter_upwards [Wkp.value_restrictL_ae (le_top : H ≤ ⊤) 2 (w - w'), ae_restrict_of_ae hs,
-    ae_restrict_of_ae hc] with x h1 h2 h3
-  rw [h1, h2, Pi.sub_apply, h3]
-  simp
-
-/-- Every `u ∈ W^{2,p}(H)` vanishing on the boundary of `H = {x | c₀ < ⟪x, ν⟫}` is the odd part
-`reflectionOddPartL ν c₀ H (w / 2)` of half its odd reflection `w`. -/
-private theorem exists_reflectionOddPartL_eq {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin m))}
-    {ν : EuclideanSpace ℝ (Fin m)} {c₀ : ℝ} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) H p 2)
-    (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) :
-    ∃ w, reflectionOddPartL ν c₀ H w = u := by
-  set ρ := hyperplaneReflection ν c₀
-  have hρm : MeasurePreserving ρ volume volume := measurePreserving_hyperplaneReflection volume ν c₀
-  obtain ⟨w, hwv, -⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH u hu
-  refine ⟨(1 / 2 : ℝ) • w, Wkp.ext 2 (Lp.ext ?_)⟩
-  have hm := Wkp.value_smul_ae 2 (1 / 2 : ℝ) w
-  rw [Measure.ae_restrict_coe_opens_top] at hm
-  filter_upwards [value_reflectionOddPartL_ae ν c₀ H ((1 / 2 : ℝ) • w), ae_restrict_of_ae hm,
-    ae_restrict_of_ae (hρm.quasiMeasurePreserving.ae_eq_comp hm), ae_restrict_of_ae hwv,
-    ae_restrict_of_ae (hρm.quasiMeasurePreserving.ae_eq_comp hwv),
-    ae_restrict_mem H.isOpen.measurableSet] with x h1 h2 h3 h4 h5 hx
-  have hρx : ρ x ∉ (H : Set (EuclideanSpace ℝ (Fin m))) := fun h =>
-    lt_asymm ((hH _).1 h) ((inner_hyperplaneReflection_lt_iff hν c₀).2 ((hH x).1 hx))
-  simp only [Function.comp_apply] at h3 h5
-  rw [h1, h2, h3, Pi.smul_apply, Pi.smul_apply, h4, h5, hyperplaneReflection_hyperplaneReflection,
-    indicator_of_mem hx, indicator_of_notMem hρx, smul_eq_mul, smul_eq_mul]
-  ring
 
 /-- **Density on a half-space.** Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, `p < ∞`. A bound
 `μ ‖φ‖ ≤ K ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ‖` on `H` for the `C²` functions `φ` with compact support that are
@@ -1034,10 +962,10 @@ private theorem mul_norm_value_le_of_forall_contDiff_of_inner_lt (hp_top : p ≠
     μ * ‖Wkp.value 2 u‖ ≤ K * lpNorm (fun x => Matrix.contraction (a x)
       (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) p (volume.restrict H) := by
   set ρ := hyperplaneReflection ν c₀
-  set T := reflectionOddPartL (p := p) ν c₀ H
+  set T := Wkp.restrictSubCompHyperplaneReflectionL (p := p) 2 ν c₀ H
   set F := fun (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) H p 2) x =>
     Matrix.contraction (a x) (Wkp.iteratedGradient 1 v x) - μ * Wkp.value 2 v x
-  obtain ⟨w, rfl⟩ := exists_reflectionOddPartL_eq (p := p) hν hH u hu
+  obtain ⟨w, rfl⟩ := Wkp.exists_restrictSubCompHyperplaneReflectionL_eq hν hH u hu
   refine (Wkp.denseRange_ofTestFunctionₗ_top hp_top 2).induction_on w (isClosed_le ?_
     (continuous_const.mul ((continuous_lpNorm_contraction_sub_mul ha hΛ0 hΛ μ).comp
       T.continuous))) fun ψ => ?_
@@ -1055,7 +983,8 @@ private theorem mul_norm_value_le_of_forall_contDiff_of_inner_lt (hp_top : p ≠
   have hψv := Wkp.value_ofTestFunctionₗ_top_ae (mu := volume) (p := p) 2 ψ
   have hval : (Wkp.value 2 (T (Wkp.ofTestFunctionₗ 2 ψ)) : EuclideanSpace ℝ (Fin m) → ℝ)
       =ᵐ[volume.restrict H] φ := by
-    filter_upwards [value_reflectionOddPartL_ae (p := p) ν c₀ H (Wkp.ofTestFunctionₗ 2 ψ),
+    filter_upwards [Wkp.value_restrictSubCompHyperplaneReflectionL_ae 2 ν c₀ H
+      (Wkp.ofTestFunctionₗ (p := p) 2 ψ),
       ae_restrict_of_ae hψv, ae_restrict_of_ae ((measurePreserving_hyperplaneReflection volume ν
         c₀).quasiMeasurePreserving.ae_eq_comp hψv)] with x h1 h2 h3
     simp only [Function.comp_apply] at h3

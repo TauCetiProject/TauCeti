@@ -404,9 +404,7 @@ theorem W1p.restrictL_mem_w1p0Submodule_of_odd (hp : p ≠ ⊤) (hH : ∀ x, x �
     (W1p.mem_w1p0Submodule_top hp w)
   rw [h2, map_smul] at key
   have key' : (2 : ℝ) • W1p.restrictL (le_top : H ≤ ⊤) w ∈ w1p0Submodule mu H p :=
-    (fun (H' : Opens E) (h : H' ≤ ⊤) (e : H' = H)
-      (hm : (2 : ℝ) • W1p.restrictL h w ∈ w1p0Submodule mu H' p) => by
-        subst e; exact hm) _ inf_le_left (top_inf_eq H) key
+    top_inf_eq H ▸ key
   have := (w1p0Submodule mu H p).toSubmodule.smul_mem (1 / 2 : ℝ) key'
   rwa [smul_smul, one_div, inv_mul_cancel₀ two_ne_zero, one_smul] at this
 
