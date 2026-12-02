@@ -70,7 +70,8 @@ theorem IsExponent.map_apply_of_mem_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ 
   have hd_eq (i : m) : (d i : 𝒪) = (g : Matrix m m 𝒪) i i :=
     Subtype.ext (by simpa [GeneralLinearGroup.map_apply] using hd i)
   have hu_mem : (TauCeti.diagGL d)⁻¹ * g ∈ TauCeti.iwahoriOne m 𝒪 :=
-    TauCeti.inv_diagGL_mul_mem_iwahoriOne hg hd_eq
+    (TauCeti.inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg).mpr fun i ↦ by
+      simp [hd_eq i]
   have hfac : GeneralLinearGroup.map (algebraMap 𝒪 K) g =
       (𝒪.unitDiag d : GL m K) *
         GeneralLinearGroup.map (algebraMap 𝒪 K) ((TauCeti.diagGL d)⁻¹ * g) := by
@@ -94,7 +95,9 @@ theorem IsExponent.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one (hℓ : ρ.I
     ℓ (ρ k v) = ℓ v := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   obtain ⟨g, hg, rfl⟩ := hk
-  let d : m → 𝒪ˣ := fun i ↦ (TauCeti.isUnit_diag_of_mem_iwahori hg i).unit
+  let d : m → 𝒪ˣ := fun i ↦
+    (TauCeti.isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+      (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪).ge hg i).unit
   rw [hℓ.map_apply_of_mem_map_iwahori ⟨g, hg, rfl⟩ (d := d)
     (fun i ↦ by simp [d, GeneralLinearGroup.map_apply]) v, hξ d, one_smul]
 
@@ -142,7 +145,7 @@ theorem IsExponent.smul_eq_self_of_mem_invariants_map_iwahori (hℓ : ρ.IsExpon
   have hmem : ((Valued.v (R := K)).valuationSubring.unitDiag d : GL m K) ∈
       (TauCeti.iwahori m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)) :=
-    ⟨TauCeti.diagGL d, TauCeti.diagGL_mem_iwahori d,
+    ⟨TauCeti.diagGL d, TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup d,
       by rw [ValuationSubring.unitDiag_coe, TauCeti.map_diagGL]⟩
   rw [← hℓ.map_apply_of_mem_map_iwahori hmem (fun i ↦ by simp) v]
   exact congrArg ℓ (hv ⟨_, hmem⟩)

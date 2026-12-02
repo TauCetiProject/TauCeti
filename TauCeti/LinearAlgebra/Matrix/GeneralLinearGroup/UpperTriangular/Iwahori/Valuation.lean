@@ -35,8 +35,6 @@ transvection membership properties:
 * `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne` and
   `TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
   (in particular each entry `t i` of `diagGL t ∈ I₁`) has valuation `1`.
-* `ValuationSubring.unitDiag`: embeds a family of integral units `d : m → Aˣ` into
-  `A.valuation.dominantDiagSubmonoid m`.
 * `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
   lies in `A.valuation.dominantDiagSubmonoid m`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne_iff`: a transvection `1 + c E_{ij}`
@@ -244,19 +242,6 @@ theorem valuation_eq_one_of_diagGL_mem_map_iwahoriOne {t : m → Kˣ}
     (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
     A.valuation (t i : K) = 1 := by
   simpa [diagGL_coe] using valuation_diag_eq_one_of_mem_map_iwahoriOne ht i
-
-/-- An integral unit diagonal matrix `diagGL d` (`d : m → Aˣ`), viewed in the dominant diagonal
-submonoid `A.valuation.dominantDiagSubmonoid m` of `GL_m(K)`. -/
-def _root_.ValuationSubring.unitDiag (A : ValuationSubring K) (d : m → Aˣ) :
-    A.valuation.dominantDiagSubmonoid m :=
-  ⟨diagGL fun i ↦ Units.map (algebraMap A K : A →* K) (d i),
-    (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun _ _ _ ↦ by simp⟩
-
-/-- The underlying element of `GL_m(K)` of `A.unitDiag d` is `diagGL` of the mapped units. -/
-@[simp]
-theorem _root_.ValuationSubring.unitDiag_coe (A : ValuationSubring K) (d : m → Aˣ) :
-    (A.unitDiag d : GL m K) = diagGL fun i ↦ Units.map (algebraMap A K : A →* K) (d i) := by
-  rfl
 
 /-- A diagonal matrix lying in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` is dominant, since all
 its diagonal entries have valuation `1`. -/
