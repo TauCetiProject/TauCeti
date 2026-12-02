@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs
 import TauCeti.Algebra.Order.BigOperators.Sum.Majorant
 import TauCeti.Algebra.Order.Field.GeomSum
-import TauCeti.Algebra.Order.Field.Power
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Geometry.Convex.ConvexSpace.WeightedSum
 
 /-!
@@ -843,9 +843,10 @@ private theorem finite_coefficient_bound {E W F α : Type*} [Field E] [Fintype W
 `TowerBounds D C₁ C₄ jmath`, let `V` assign a vector of a complex inner product space to each
 point of the top level `L + 1`, and let `c ρ` be coefficient families for which
 `fun p => c ρ p • V p` is summable. Assume that for every finite set `R` of indices the
-top-level kernel dominates `∑ ρ ∈ R, c ρ (c ρ)ᴴ` on every finite set of points, and that for small
-`ε > 0` the top-level Gram kernel of the empty string is `⟪V q, V p⟫` wherever the top-level
-kernel is nonzero. Then
+top-level kernel dominates `∑ ρ ∈ R, c ρ (c ρ)ᴴ` on every finite set of points, and that on every
+finite set of top-level points, for all small enough `ε > 0` (depending on the set), the top-level
+Gram kernel of the empty string agrees with `⟪V q, V p⟫` wherever the top-level kernel is
+nonzero. Then
 `∑ ρ ∈ R, ‖∑' p, c ρ p • V p‖ ^ 2` is at most
 `(1 + C * (L + 1) * (C / D.separation) ^ f) * ∏ i < L + 1, (1 + D.error (i + 1)) * jmath`,
 provided `1 ≤ f`, `C' ≤ D.separation` and `L * (C / D.separation) ^ f ≤ 1`. The constants `C`
@@ -880,7 +881,9 @@ theorem tower_inequality (C₁ C₄ : ℝ) (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C�
   obtain ⟨ha', hsmall, hscale⟩ := budget_scale hf hc₀ hθ hL
   have hpow : (1 + 6 * a) ^ (2 * (L + 1)) ≤
       1 + C * (L + 1 : ℕ) * (C / D.separation) ^ f :=
-    (one_add_pow_le_one_add_two_mul (by positivity) _ hsmall).trans (add_le_add_right hscale 1)
+    (pow_le_one_add_two_mul_of_log_le (L := 6 * a)
+      ((Real.log_le_sub_one_of_pos (by positivity)).trans_eq (by ring)) le_rfl (by positivity)
+      hsmall).trans (add_le_add_right hscale 1)
   have hP : 0 ≤ errorProduct D (L + 1) := by
     apply Finset.prod_nonneg
     intro i _
