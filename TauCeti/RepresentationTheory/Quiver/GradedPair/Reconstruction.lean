@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.GradedPair.PathRank
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
-# Path ranks of image pairs and reconstruction from the image
+# Path ranks of image pairs
 
 Let `P = (V, T)` be a raising or lowering pair in direction `d`, with path ranks
 `R(a, k) = dim T ^ k (Vₐ)`. The degree-`(a + j d.step)` piece of the actual range of `T ^ j` is
@@ -19,11 +19,11 @@ every iterated image, has path ranks `R(a, k + j)` read from degree `a + j d.ste
 
 Consequently the path ranks of a pair consist of its grade dimensions `R(a, 0)` together with the
 path ranks of its image (`TauCeti.GradedPair.forall_pathRank_eq_iff`). Two pairs with equal
-grade dimensions and graded-isomorphic image pairs therefore have the same path ranks, and since
-path ranks determine the interval type of a pair isomorphic to a standard pair, such pairs are
-graded-isomorphic as soon as each is isomorphic to some standard pair. Comparing grade
-dimensions is essential: the standard raising pairs of `[0, 2] + [1, 1]` and `[0, 2]` have the
-same image, of type `[1, 2]`.
+grade dimensions and graded-isomorphic image pairs therefore have the same path ranks; since path
+ranks determine a multisegment through its standard pair, a multisegment is determined by its
+degree dimensions and the image of its standard pair. Comparing grade dimensions is essential:
+the standard raising pairs of `[0, 2] + [1, 1]` and `[0, 2]` have the same image, of type
+`[1, 2]`.
 
 For the standard pair of a multisegment `m`, the image of an occurrence `[b, e]` is `[b + 1, e]`
 for a raising operator and `[b, e - 1]` for a lowering one. Accordingly the image of the standard
@@ -40,8 +40,8 @@ pair of the right truncation itself.
   `T ^ j`, in particular of image models.
 * `TauCeti.GradedPair.forall_pathRank_eq_iff`: two pairs have equal path ranks if and only if
   they have equal grade dimensions and their image pairs have equal path ranks.
-* `TauCeti.GradedPair.isomorphic_of_isomorphic_imageModel`: two pairs isomorphic to standard
-  pairs, with equal grade dimensions and graded-isomorphic image pairs, are graded-isomorphic.
+* `TauCeti.GradedPair.pathRank_eq_of_isomorphic_imageModel`: two pairs with equal grade
+  dimensions and graded-isomorphic image pairs have equal path ranks.
 * `TauCeti.Multisegment.eq_of_isomorphic_imageModel`: a multisegment is determined by its degree
   dimensions and the isomorphism class of the image of its standard pair.
 * `TauCeti.Multisegment.pathRank_imageModel_standardPair_up`,
@@ -139,19 +139,6 @@ theorem pathRank_eq_of_isomorphic_imageModel {P : GradedPair S d} {Q : GradedPai
     (hdim : ∀ a, finrank ℂ (S.grade a) = finrank ℂ (T.grade a)) (h : M.pair.Isomorphic N.pair)
     (a : ℤ) (k : ℕ) : P.pathRank a k = Q.pathRank a k :=
   (forall_pathRank_eq_iff M N).2 ⟨hdim, h.pathRank_eq⟩ a k
-
-/-- Reconstruction from the image for pairs of standard type: two pairs in the same direction,
-each graded-isomorphic to a standard pair, with equal grade dimensions and graded-isomorphic image
-pairs, are graded-isomorphic. -/
-theorem isomorphic_of_isomorphic_imageModel {m m' : Multisegment} {P : GradedPair S d}
-    {Q : GradedPair T d} (hP : P.Isomorphic (m.standardPair d))
-    (hQ : Q.Isomorphic (m'.standardPair d)) (M : P.ImageModel) (N : Q.ImageModel)
-    (hdim : ∀ a, finrank ℂ (S.grade a) = finrank ℂ (T.grade a)) (h : M.pair.Isomorphic N.pair) :
-    P.Isomorphic Q := by
-  have hm : m = m' := Multisegment.eq_of_pathRank_standardPair_eq fun a k ↦ by
-    rw [← hP.pathRank_eq, ← hQ.pathRank_eq, pathRank_eq_of_isomorphic_imageModel M N hdim h]
-  subst hm
-  exact hP.trans hQ.symm
 
 end GradedPair
 
