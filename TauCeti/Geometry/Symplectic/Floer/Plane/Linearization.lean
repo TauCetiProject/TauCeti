@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Plane.ExponentialDecay
@@ -394,43 +393,6 @@ private theorem setIntegral_norm_floerLinearization_comp_realChart_sq_le (ω : S
         (p.setIntegral_det_mul_comp_realChart_cylindricalEndLift_le_integral
           (fun _ ↦ sq_nonneg _) hDi a b) (by positivity)
 
-/-- **Structures cylindrical on the end are smooth there.** If from `ε s > r` on the structures
-of a PSS plane read in end coordinates are a `Cⁿ` family `J_e(t)`, then `J` is `Cⁿ` jointly in the
-domain point and the target point on the part `‖w‖ > exp (2π r)` of the plane. -/
-private theorem contDiffAt_of_comp_realChart_cylindricalEndLift_eq (p : PSSPlane)
-    {n : WithTop ℕ∞} {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ n fun q : ℝ × V ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap) {r : ℝ}
-    (hJeq : ∀ ζ : ℝ × ℝ, r < p.endSign * ζ.1 → J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
-    {z : ℝ × ℝ} (hz : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖) (y : V) :
-    ContDiffAt ℝ n (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
-      (z, y) := by
-  -- `J_e` has period one, as the end lift has.
-  have hJe1 : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one p (p.endSign * (r + 1)))
-      fun t ↦ hJeq _ (by simp [← mul_assoc])
-  have hper : Periodic (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) 1 := fun t ↦ by
-    simp only [hJe1 t]
-  have h := p.contMDiffAt_comp_im_endCoord hper
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hJe.contMDiff)
-    (norm_pos_iff.1 ((Real.exp_pos _).trans hz)) y
-  refine ((contMDiffAt_prod_modelWithCornersSelf_iff.1 h).contDiffAt.comp (z, y)
-    ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
-      contDiff_snd).contDiffAt).congr_of_eventuallyEq ?_
-  -- On the part `‖w‖ > exp (2π r)`, `J w` is `J_e` at the angular coordinate of `w`.
-  have hΩ : IsOpen {w : ℝ × ℝ | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm w‖} :=
-    isOpen_lt continuous_const (by fun_prop)
-  filter_upwards [(hΩ.preimage continuous_fst).mem_nhds hz] with q hq
-  rw [mem_preimage, mem_ofPred_eq] at hq
-  have hφ : realChart p.cylindricalEndLift
-      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm q.1))) = q.1 := by
-    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-      p.cylindricalEndLift_endCoord (norm_pos_iff.1 ((Real.exp_pos _).trans hq)),
-      ContinuousLinearEquiv.apply_symm_apply]
-  have hJq := hJeq _ (p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.1 (by rwa [hφ]))
-  rw [hφ] at hJq
-  simp [hJq]
-
 /-- **The end estimate on a PSS plane.** Let `u` be `C¹` on a part `‖w‖ > exp (2π r)` of the end
 of the PSS plane `p`, solving there the Floer equation for the perturbation of a jointly `C²`
 period-one Hamiltonian `H`. Suppose that, with `φ` the end lift and
@@ -568,23 +530,6 @@ private theorem tendstoUniformlyOn_sliceDefect_of_le_exp (ω : SymplecticForm V)
     _ = _ := by ring
 
 /-! ### The formal adjoint on the end -/
-
-/-- A function with compact support in the part `‖w‖ > exp (2π R)` of the positive PSS plane
-vanishes in end coordinates outside a band `(R, b) × ℝ`. -/
-private theorem exists_forall_notMem_Ioo_realChart_cylindricalEndLift_eq_zero {F : Type*} [Zero F]
-    {f : ℝ × ℝ → F} (hf : HasCompactSupport f) {R : ℝ}
-    (hfR : tsupport f ⊆ {z | Real.exp (2 * π * R) < ‖Complex.equivRealProdCLM.symm z‖}) :
-    ∃ b, ∀ s t, s ∉ Ioo R b → f (realChart positive.cylindricalEndLift (s, t)) = 0 := by
-  obtain ⟨_, b, -, -, -, hb, hout⟩ := positive.exists_band_of_tsupport_subset hf hfR
-  refine ⟨b, fun s t hs ↦ ?_⟩
-  rcases le_or_gt s R with h | h
-  · refine image_eq_zero_of_notMem_tsupport fun h' ↦ (not_lt.2 h) ?_
-    have h'' := hfR h'
-    rwa [mem_ofPred_eq, positive.exp_lt_norm_symm_realChart_cylindricalEndLift_iff,
-      endSign_positive, one_mul] at h''
-  · rcases (not_lt.1 fun h' ↦ hs ⟨h, h'⟩).eq_or_lt with rfl | hbs
-    · exact hb t
-    · exact (hout (s, t) fun h' ↦ hbs.not_ge h'.2).eq_of_nhds
 
 /-- On the positive PSS plane, where `J` is a `C¹` end structure `J_e(t)` beyond `s > r` in end
 coordinates and `u` is `C¹` on the part `‖w‖ > exp (2π r)`, the formal adjoint of the perturbation
