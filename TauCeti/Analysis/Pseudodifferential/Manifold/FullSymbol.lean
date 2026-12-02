@@ -259,6 +259,22 @@ variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (φ ψ : (i : ι) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (a : ι → ClassicalSymbol n ℂ ℂ m)
   (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
 
+/-- The outputs of `ρ (φᵢ Op_{eᵢ}(aᵢ) ψᵢ) τ - φᵢ C` are supported in `eᵢ⁻¹(supp φᵢ)`, for any
+operator `C`. -/
+private theorem tsupport_mulLeft_comp_chartQuantization_comp_mulLeft_sub_subset (i : ι)
+    (C : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (R T f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    tsupport ((LinearMap.mulLeft ℂ R ∘ₗ (e i).chartQuantization (he i) (φ i) (ψ i) (a i) ∘ₗ
+        LinearMap.mulLeft ℂ T - LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ
+          C) f) ⊆ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)) := by
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    ContMDiffMap.coe_sub, ContMDiffMap.coe_mul]
+  exact (tsupport_sub _ _).trans (union_subset
+    (tsupport_mul_subset_right.trans ((e i).tsupport_chartQuantization_subset (he i) _ _ _ _))
+    (tsupport_mul_subset_left.trans ((e i).tsupport_complexCutoffPullback_subset (he i) _ _))
+    |>.trans (image_mono subset_union_left))
+
 /-- At a point, `ρ Q τ - C` is the locally finite sum of the operators
 `ρ (φᵢ Op_{eᵢ}(aᵢ) ψᵢ) τ - φᵢ C`, for any operator `C`, since the `φᵢ` add up to `1`. -/
 private theorem mulLeft_comp_patchedQuantization_comp_mulLeft_sub_apply
@@ -311,10 +327,10 @@ theorem hasChartFullSymbol_patchedQuantization
   set T := e₀.complexCutoffPullback he₀ τ 1
   set Φ := fun i ↦ (e i).complexCutoffPullback (he i) (φ i) 1
   set Ψ := fun i ↦ (e i).complexCutoffPullback (he i) (ψ i) 1
-  set S := fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))
   have hC : C ∈ classicalPseudodifferentialOperators m' :=
     e₀.chartQuantization_mem_classicalPseudodifferentialOperators he₀ ρ τ b
-  -- The pieces `Dᵢ = R Opᵢ(aᵢ) T - Φᵢ C`, of order `-∞`, with outputs supported in `Sᵢ`.
+  -- The pieces `Dᵢ = R Opᵢ(aᵢ) T - Φᵢ C`, of order `-∞`, with outputs supported in
+  -- `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`.
   set D := fun i ↦ LinearMap.mulLeft ℂ R ∘ₗ (e i).chartQuantization (he i) (φ i) (ψ i) (a i) ∘ₗ
     LinearMap.mulLeft ℂ T - LinearMap.mulLeft ℂ (Φ i) ∘ₗ C
   have hD (i : ι) : D i ∈ smoothingPseudodifferentialOperators := by
@@ -330,15 +346,8 @@ theorem hasChartFullSymbol_patchedQuantization
     exact sub_mem (hb i (φ i) (ψ i) ρ τ)
       (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hC
         ((e i).disjoint_tsupport_complexCutoffPullback_one_sub (he i) (hψ i)))
-  have hΦS (i : ι) : tsupport (Φ i) ⊆ S i :=
-    ((e i).tsupport_complexCutoffPullback_subset (he i) _ _).trans (image_mono subset_union_left)
-  have hQS (i : ι) (f) : tsupport ((e i).chartQuantization (he i) (φ i) (ψ i) (a i) f) ⊆ S i :=
-    ((e i).tsupport_chartQuantization_subset (he i) _ _ _ f).trans (image_mono subset_union_left)
-  have hDS (i : ι) (f) : tsupport (D i f) ⊆ S i := by
-    simp only [D, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-      ContMDiffMap.coe_sub, ContMDiffMap.coe_mul]
-    exact (tsupport_sub _ _).trans (union_subset (tsupport_mul_subset_right.trans (hQS i _))
-      (tsupport_mul_subset_left.trans (hΦS i)))
+  have hDS (i : ι) (f) :=
+    tsupport_mulLeft_comp_chartQuantization_comp_mulLeft_sub_subset he φ ψ a i C R T f
   have hDf (f) : LocallyFinite fun i ↦ Function.support (D i f) :=
     hS.subset fun i ↦ (subset_tsupport _).trans (hDS i f)
   -- Since `∑ᵢ Φᵢ = 1`, the sum of the `Dᵢ` is `R Q T - C`.
