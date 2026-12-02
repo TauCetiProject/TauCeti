@@ -75,7 +75,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
   `TauCeti.IndexedSteinbergGroup.instIsPerfectOfInfinite`: perfectness in rank at least two
   (`|ι| ≥ 3` or `Infinite ι`).
 * `TauCeti.IndexedSteinbergGroup.range_toGL`: the image of `St_ι(R)` in `GL ι R` is
-  `TauCeti.elementarySubgroup ι R`.
+  `TauCeti.elementarySubgroup ι R`; over a commutative ring its elements have determinant one
+  (`TauCeti.IndexedSteinbergGroup.det_toGL`).
 * `TauCeti.IndexedSteinbergGroup.toGL_comp_mapIndex`, `TauCeti.IndexedSteinbergGroup.toGL_mapIndex`:
   along an embedding of finite index types, `toGL` intertwines `mapIndex` with extension by the
   identity, `Function.Embedding.extendGL`.
@@ -624,6 +625,13 @@ theorem range_toGL :
       rw [toGL_x]
       exact transvectionUnit_mem_elementarySubgroup hij a)
     (elementarySubgroup_le_iff.2 fun i j hij a ↦ ⟨x hij a, toGL_x hij a⟩)
+
+/-- Over a commutative ring, every element of the Steinberg group maps to a matrix of determinant
+one, since its image is elementary. -/
+@[simp]
+theorem det_toGL {R : Type*} [CommRing R] (z : IndexedSteinbergGroup ι R) :
+    Matrix.GeneralLinearGroup.det (toGL z) = 1 :=
+  elementarySubgroup_le_ker_det (range_toGL (ι := ι) (R := R) ▸ ⟨z, rfl⟩)
 
 /-- The canonical surjective homomorphism `St_ι(R) →* E_ι(R)` onto the elementary subgroup. -/
 def toElementarySubgroup :
