@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Data.Nat.Factorial.NatCast
 
@@ -239,28 +240,21 @@ theorem _root_.Polynomial.derivative_eval_one_of_reflect_eq [Semiring R] {p : R[
     (hp : p.natDegree ≤ 2 * g) (h : p.reflect (2 * g) = p) :
     p.derivative.eval 1 = g * p.eval 1 := by
   have hlt : p.natDegree < 2 * g + 1 := Nat.lt_succ_of_le hp
-  -- A sum over the degrees up to `2 g` splits into the pairs of degrees `i` and `2 g - i` with
-  -- `i < g`, and the middle degree `g`.
-  have hsplit (f : ℕ → R) : ∑ i ∈ Finset.range (2 * g + 1), f i =
-      ∑ i ∈ Finset.range g, (f i + f (2 * g - i)) + f g := by
-    have hr : ∑ i ∈ Finset.range g, f (2 * g - i) = ∑ i ∈ Finset.range g, f (g + (i + 1)) := by
-      rw [← Finset.sum_range_reflect]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have := Finset.mem_range.1 hi
-      rw [show 2 * g - (g - 1 - i) = g + (i + 1) by omega]
-    rw [show 2 * g + 1 = g + (g + 1) by omega, Finset.sum_range_add, Finset.sum_range_succ',
-      Finset.sum_add_distrib, hr, add_zero, add_assoc]
-  rw [derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hlt, eval_eq_sum_range' hlt,
-    Finset.mul_sum, hsplit, hsplit]
+  -- Both sides are sums over the degrees up to `2 g`; split them into the pairs of degrees `i`
+  -- and `2 g - i` with `i < g`, and the middle degree `g`.
+  rw [Nat.cast_comm, derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hlt,
+    eval_eq_sum_range' hlt, Finset.sum_mul, Finset.sum_range_two_mul_add_one_eq_sum_add_add,
+    Finset.sum_range_two_mul_add_one_eq_sum_add_add]
   simp only [one_pow, mul_one]
-  -- The coefficients in degrees `i` and `2 g - i` agree and their weights add up to `2 g`.
-  refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i hi ↦ ?_) (Nat.cast_comm _ _).symm
+  -- The coefficients in degrees `i` and `2 g - i` agree and their weights add up to `g + g`.
+  refine congrArg (· + _) (Finset.sum_congr rfl fun i hi ↦ ?_)
   have hi : i ≤ 2 * g := by have := Finset.mem_range.1 hi; omega
   have hc : p.coeff (2 * g - i) = p.coeff i := by
     conv_rhs => rw [← h]
     rw [coeff_reflect, revAt_le hi]
-  rw [hc, ← mul_add, ← add_mul, ← Nat.cast_add, ← Nat.cast_add, Nat.add_sub_cancel' hi, ← two_mul]
-  exact (Nat.cast_comm _ _).symm
+  have hw : (i : R) + (2 * g - i : ℕ) = g + g := by
+    exact_mod_cast congrArg (Nat.cast : ℕ → R) (by omega : i + (2 * g - i) = g + g)
+  rw [hc, ← mul_add, ← mul_add, hw]
 
 section AlgebraMap
 
