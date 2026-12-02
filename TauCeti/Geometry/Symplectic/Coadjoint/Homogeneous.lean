@@ -94,6 +94,14 @@ variable (hsmul : ContMDiff I I' ∞ fun g : G ↦ g • x₀)
 private def orbitQuotientMap : G ⧸ Gν → M :=
   MulAction.ofQuotientStabilizer G x₀ ∘ Subgroup.quotientEquivOfEq hstab
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] in
+/-- The map `[g] ↦ g • x₀` composed with the projection `G → G ⧸ G_ν` is the orbit map
+`g ↦ g • x₀`. -/
+private theorem orbitQuotientMap_comp_mk :
+    orbitQuotientMap hstab ∘ (QuotientGroup.mk : G → G ⧸ Gν) = fun g : G ↦ g • x₀ := by
+  funext g
+  simp [orbitQuotientMap, Subgroup.quotientEquivOfEq_mk, MulAction.ofQuotientStabilizer_mk]
+
 omit [IsManifold I' ∞ M] in
 include hsmul in
 private theorem contMDiff_orbitQuotientMap : ContMDiff 𝓘O I' ∞ (orbitQuotientMap hstab) :=
@@ -107,7 +115,7 @@ private theorem mpullback_orbitQuotientMap :
   rw [eq_coadjointOrbitForm_iff ν
       ν.isSubmersion_quotientMk_stabilizer_coadjointRepresentation.contMDiff,
     SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_congr (f := orbitQuotientMap hstab ∘ QuotientGroup.mk) _ hsmul rfl, hform]
+    SmoothForm.mpullback_congr _ hsmul (orbitQuotientMap_comp_mk hstab), hform]
 
 include hform in
 /-- The differentials of `[g] ↦ g • x₀` are injective: it pulls `σ` back to the nondegenerate KKS
@@ -134,8 +142,7 @@ theorem finrank_quotientModelSpace_eq_of_surjective_mfderiv {g : G}
   refine ⟨mfderiv I 𝓘O QuotientGroup.mk g w, ?_⟩
   rw [ContinuousLinearMap.coe_coe, ← mfderiv_comp_apply_of_eq g
     ((contMDiff_orbitQuotientMap hsmul hstab _).mdifferentiableAt (by simp))
-    ((hπ g).mdifferentiableAt (by simp)) rfl]
-  rfl
+    ((hπ g).mdifferentiableAt (by simp)) rfl, orbitQuotientMap_comp_mk hstab]
 
 variable [FiniteDimensional ℝ E'] (htrans : Function.Surjective fun g : G ↦ g • x₀)
   (hdim : finrank ℝ (Subgroup.QuotientModelSpace I
@@ -172,7 +179,7 @@ private theorem coe_coadjointOrbitDiffeomorph :
 theorem coadjointOrbitDiffeomorph_mk (g : G) :
     coadjointOrbitDiffeomorph hsmul hstab hform htrans hdim g = g • x₀ := by
   rw [coe_coadjointOrbitDiffeomorph]
-  rfl
+  exact congr_fun (orbitQuotientMap_comp_mk hstab) g
 
 /-- The inverse of the diffeomorphism sends `g • x₀` to the coset of `g`. -/
 @[simp]
