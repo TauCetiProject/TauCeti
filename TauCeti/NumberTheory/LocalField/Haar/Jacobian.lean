@@ -23,7 +23,10 @@ additive Haar measure `μ` on `E`,
 ```
 
 the nonarchimedean counterpart of Mathlib's
-`MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul`. The Jacobian is the normalized
+`MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul`. The statements, and the proof of
+the open-set form, are adapted from Mathlib's
+`MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul` family and
+`MeasureTheory.integral_target_eq_integral_abs_det_fderiv_smul`. The Jacobian is the normalized
 absolute value of the determinant, and the formula holds in every characteristic. This file
 specializes the change of variables over ultrametric spaces of
 `TauCeti.MeasureTheory.Function.Jacobian.Ultrametric` to that Jacobian, through the linear scaling
@@ -59,13 +62,6 @@ open scoped NNReal ENNReal
 
 namespace MeasureTheory
 
-/-- A finite-dimensional normed space over a nonarchimedean local field is proper. -/
-private theorem properSpace_of_isNonarchimedeanLocalField (K : Type*) {E : Type*}
-    [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchimedeanLocalField K]
-    [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E] : ProperSpace E :=
-  have : ProperSpace K := .of_locallyCompactSpace K
-  FiniteDimensional.proper K E
-
 /-- The real value of `|a|_K`, through `ℝ≥0` or directly. -/
 private theorem coe_nnreal_normalizedAbsoluteValue {K : Type*} [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] (a : K) :
@@ -92,7 +88,7 @@ theorem lintegral_normalizedAbsoluteValue_det_eq_addHaar_image (hs : MeasurableS
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[K] E) x) (hinj : InjOn f s) :
     ∫⁻ x in s, ((normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ≥0) : ℝ≥0∞)
       ∂μ = μ (f '' s) :=
-  have := properSpace_of_isNonarchimedeanLocalField K (E := E)
+  have := FiniteDimensional.proper K E
   lintegral_eq_addHaar_image_of_isUltrametricDist μ μ hs hf' hinj fun x _ ↦
     addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)
 
@@ -104,7 +100,7 @@ theorem map_withDensity_normalizedAbsoluteValue_det_eq_addHaar (hs : MeasurableS
     ((μ.restrict s).withDensity fun x ↦
         ((normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ≥0) : ℝ≥0∞)).map f =
       μ.restrict (f '' s) :=
-  have := properSpace_of_isNonarchimedeanLocalField K (E := E)
+  have := FiniteDimensional.proper K E
   map_withDensity_eq_addHaar_of_isUltrametricDist μ μ hs hf' hinj fun x _ ↦
     addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)
 
@@ -117,7 +113,7 @@ theorem lintegral_image_eq_lintegral_normalizedAbsoluteValue_det_mul (hs : Measu
     ∫⁻ y in f '' s, g y ∂μ = ∫⁻ x in s,
       ((normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ≥0) : ℝ≥0∞) * g (f x)
         ∂μ :=
-  have := properSpace_of_isNonarchimedeanLocalField K (E := E)
+  have := FiniteDimensional.proper K E
   lintegral_image_eq_lintegral_mul_of_isUltrametricDist μ μ hs hf' hinj
     (fun x _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)) g
 
@@ -132,7 +128,7 @@ theorem integrableOn_image_iff_integrableOn_normalizedAbsoluteValue_det_smul
     IntegrableOn g (f '' s) μ ↔ IntegrableOn
       (fun x ↦ (normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ) • g (f x))
         s μ := by
-  have := properSpace_of_isNonarchimedeanLocalField K (E := E)
+  have := FiniteDimensional.proper K E
   rw [integrableOn_image_iff_integrableOn_toReal_smul_of_isUltrametricDist μ μ hs hf' hinj
     (fun x _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)) g]
   simp [coe_nnreal_normalizedAbsoluteValue]
@@ -144,7 +140,7 @@ theorem integral_image_eq_integral_normalizedAbsoluteValue_det_smul (hs : Measur
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[K] E) x) (hinj : InjOn f s) (g : E → G) :
     ∫ y in f '' s, g y ∂μ = ∫ x in s,
       (normalizedAbsoluteValue K (LinearMap.det (f' x : E →ₗ[K] E)) : ℝ) • g (f x) ∂μ := by
-  have := properSpace_of_isNonarchimedeanLocalField K (E := E)
+  have := FiniteDimensional.proper K E
   rw [integral_image_eq_integral_toReal_smul_of_isUltrametricDist μ μ hs hf' hinj
     (fun x _ ↦ addHaar_image_eq_normalizedAbsoluteValue_det_mul μ (f' x)) g]
   simp [coe_nnreal_normalizedAbsoluteValue]

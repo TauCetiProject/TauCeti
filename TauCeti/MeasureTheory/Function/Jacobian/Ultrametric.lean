@@ -49,7 +49,14 @@ change of variables formulas for integrals,
 ∫ y in f '' s, g y ∂ν = ∫ x in s, (J x).toReal • g (f x) ∂μ,
 ```
 
-with no measurability assumption on `J` or `g`.
+with no measurability assumption on `J` or `g`. These statements and their proofs, through
+`MeasurableEmbedding` and `map_comap_subtypeVal`, are adapted from Mathlib's real
+`MeasureTheory.map_withDensity_abs_det_fderiv_eq_addHaar`,
+`MeasureTheory.restrict_map_withDensity_abs_det_fderiv_eq_addHaar`,
+`MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul`,
+`MeasureTheory.integrableOn_image_iff_integrableOn_abs_det_fderiv_smul` and
+`MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul`
+(`Mathlib.MeasureTheory.Function.Jacobian`).
 
 ## Main results
 
@@ -305,20 +312,22 @@ private theorem continuousOn_scale {s : Set E}
     with y hy hys
   exact scale_eq_of_isGoodBall μ ν (hJ x hx) (hJ y hys) (hf' y hys) hr hy
 
-include μ in
-/-- The pushforward of `μ` with density `J` on `s`, under the restriction of `f` to `s`. -/
-private theorem map_domRestrict_comap_withDensity {s : Set E} (hs : MeasurableSet s)
-    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F] [IsUltrametricDist E]
+  [ProperSpace E] in
+/-- A map with a strict derivative at every point of `s` is continuous on `s`. -/
+private theorem continuousOn_of_hasStrictFDerivAt {s : Set E}
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) : ContinuousOn f s :=
+  continuousOn_of_forall_continuousAt fun x hx ↦ (hf' x hx).continuousAt
+
+include μ ν in
+/-- On `s`, the scaling factor is a.e.-measurable and a.e. finite, the side conditions of
+Mathlib's change of density lemmas. -/
+private theorem aemeasurable_scale_and_ae_scale_lt_top {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x)
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
-    (comap ((↑) : s → E) (μ.withDensity J)).map (s.domRestrict f) = ν.restrict (f '' s) := by
-  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
-  ext t ht
-  have hm := hcont.measurableSet_preimage_inter hs ht
-  rw [(hcont.measurableEmbedding hs hinj).map_apply,
-    (MeasurableEmbedding.subtypeVal hs).comap_apply, domRestrict_eq, preimage_comp,
-    Subtype.image_preimage_coe, inter_comm, withDensity_apply _ hm, Measure.restrict_apply ht,
-    lintegral_eq_addHaar_image_of_isUltrametricDist μ ν hm (fun x hx ↦ hf' x hx.2)
-      (hinj.mono inter_subset_right) (fun x hx ↦ hJ x hx.2), image_preimage_inter]
+    AEMeasurable J (μ.restrict s) ∧ ∀ᵐ x ∂μ.restrict s, J x < ∞ :=
+  ⟨(continuousOn_scale μ ν hf' hJ).aemeasurable hs,
+    (ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx))⟩
 
 /-- **Change of variables for Haar measure over an ultrametric space, pushforward form.** Under
 the hypotheses of `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist`, the
@@ -327,7 +336,7 @@ theorem map_withDensity_eq_addHaar_of_isUltrametricDist {s : Set E} (hs : Measur
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
     ((μ.restrict s).withDensity J).map f = ν.restrict (f '' s) := by
-  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  have hcont := continuousOn_of_hasStrictFDerivAt hf'
   ext t ht
   have hm := hcont.measurableSet_preimage_inter hs ht
   have hf : AEMeasurable f ((μ.restrict s).withDensity J) :=
@@ -337,6 +346,19 @@ theorem map_withDensity_eq_addHaar_of_isUltrametricDist {s : Set E} (hs : Measur
     lintegral_eq_addHaar_image_of_isUltrametricDist μ ν hm (fun x hx ↦ hf' x hx.2)
       (hinj.mono inter_subset_right) (fun x hx ↦ hJ x hx.2), image_preimage_inter]
 
+/-- The pushforward of `μ` with density `J` on `s`, under the restriction of `f` to `s`. -/
+private theorem map_domRestrict_comap_withDensity {s : Set E} (hs : MeasurableSet s)
+    (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
+    (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) :
+    (comap ((↑) : s → E) (μ.withDensity J)).map (s.domRestrict f) = ν.restrict (f '' s) := by
+  have h := map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ
+  have hf : AEMeasurable f ((μ.restrict s).withDensity J) :=
+    ((continuousOn_of_hasStrictFDerivAt hf').aemeasurable hs).mono_ac
+      (withDensity_absolutelyContinuous _ _)
+  rw [← restrict_withDensity hs, ← map_comap_subtypeVal hs] at h hf
+  rw [← h, AEMeasurable.map_map_of_aemeasurable hf measurable_subtypeVal.aemeasurable,
+    domRestrict_eq]
+
 /-- **Change of variables for lower Lebesgue integrals over an ultrametric space.** Let `f` be
 injective on a measurable subset `s` of a proper ultrametric normed space `E`, with an invertible
 strict derivative `f' x` at every `x ∈ s` multiplying Haar measure by `J x`. Then for every
@@ -345,15 +367,14 @@ theorem lintegral_image_eq_lintegral_mul_of_isUltrametricDist {s : Set E} (hs : 
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) (g : F → ℝ≥0∞) :
     ∫⁻ y in f '' s, g y ∂ν = ∫⁻ x in s, J x * g (f x) ∂μ := by
-  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  have hcont := continuousOn_of_hasStrictFDerivAt hf'
+  obtain ⟨hJm, hJt⟩ := aemeasurable_scale_and_ae_scale_lt_top μ ν hs hf' hJ
   rw [← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
     (hcont.measurableEmbedding hs hinj).lintegral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
   rw [← (MeasurableEmbedding.subtypeVal hs).lintegral_map, map_comap_subtypeVal hs,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
-      ((continuousOn_scale μ ν hf' hJ).aemeasurable hs) _ hs
-      ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx)))]
-  rfl
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hJm _ hs hJt]
+  simp only [Pi.mul_apply, Function.comp_apply]
 
 /-- **Integrability in the change of variables over an ultrametric space.** Under the
 hypotheses of `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`, a function
@@ -363,15 +384,14 @@ theorem integrableOn_image_iff_integrableOn_toReal_smul_of_isUltrametricDist {G 
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) (g : F → G) :
     IntegrableOn g (f '' s) ν ↔ IntegrableOn (fun x ↦ (J x).toReal • g (f x)) s μ := by
-  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  have hcont := continuousOn_of_hasStrictFDerivAt hf'
+  obtain ⟨hJm, hJt⟩ := aemeasurable_scale_and_ae_scale_lt_top μ ν hs hf' hJ
   rw [IntegrableOn, ← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
     (hcont.measurableEmbedding hs hinj).integrable_map_iff, domRestrict_eq,
     ← Function.comp_assoc, ← (MeasurableEmbedding.subtypeVal hs).integrable_map_iff,
     map_comap_subtypeVal hs, restrict_withDensity hs,
-    integrable_withDensity_iff_integrable_smul₀'
-      ((continuousOn_scale μ ν hf' hJ).aemeasurable hs)
-      ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx)))]
-  rfl
+    integrable_withDensity_iff_integrable_smul₀' hJm hJt]
+  simp only [IntegrableOn, Function.comp_apply]
 
 /-- **Change of variables for Bochner integrals over an ultrametric space.** Under the
 hypotheses of `MeasureTheory.lintegral_image_eq_lintegral_mul_of_isUltrametricDist`, for every
@@ -381,14 +401,13 @@ theorem integral_image_eq_integral_toReal_smul_of_isUltrametricDist {G : Type*}
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) (g : F → G) :
     ∫ y in f '' s, g y ∂ν = ∫ x in s, (J x).toReal • g (f x) ∂μ := by
-  have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
+  have hcont := continuousOn_of_hasStrictFDerivAt hf'
+  obtain ⟨hJm, hJt⟩ := aemeasurable_scale_and_ae_scale_lt_top μ ν hs hf' hJ
   rw [← map_domRestrict_comap_withDensity μ ν hs hf' hinj hJ,
     (hcont.measurableEmbedding hs hinj).integral_map]
   simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
   rw [← (MeasurableEmbedding.subtypeVal hs).integral_map, map_comap_subtypeVal hs,
-    setIntegral_withDensity_eq_setIntegral_toReal_smul₀
-      ((continuousOn_scale μ ν hf' hJ).aemeasurable hs)
-      ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx ↦ scale_lt_top μ ν (hJ x hx))) _ hs]
+    setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hJm hJt _ hs]
 
 end ChangeOfVariables
 
