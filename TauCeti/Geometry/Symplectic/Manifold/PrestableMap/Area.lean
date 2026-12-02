@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FundamentalClass
 public import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Class
@@ -48,6 +49,11 @@ line class of complex projective space.
   with the same class have the same total area.
 * `TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq`: a genus-zero map with the class of a
   sphere `v` has total area the area of `v`.
+* `TauCeti.sum_sphereIntegral_comp_eq_of_normalizationClass_eq`: the same, with the spheres of the
+  components written `x ↦ u ⟨i, e i x⟩`.
+* `TauCeti.comp_sigmaMk_comp_toHomeomorph`: the sphere `u ∘ ι_i ∘ e i` is `x ↦ u ⟨i, e i x⟩`.
+* `TauCeti.contMDiff_comp_sigmaMk_comp`, `TauCeti.isPseudoholomorphic_comp_sigmaMk_comp`: that
+  sphere is smooth, respectively pseudoholomorphic, when the component of `u` is.
 
 ## References
 
@@ -58,7 +64,7 @@ line class of complex projective space.
 public section
 
 open CategoryTheory AlgebraicTopology HomotopyGroup
-open scoped Manifold ContDiff Topology Topology.Homotopy
+open scoped Manifold ContDiff Topology Topology.Homotopy TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -71,6 +77,46 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {ι' : Type} [Fintype ι'] {C' : ι' → Type} [∀ j, TopologicalSpace (C' j)] [∀ j, T2Space (C' j)]
   [∀ j, ChartedSpace ℂ (C' j)] [∀ j, IsManifold 𝓘(ℂ, ℂ) 1 (C' j)] [∀ j, CompactSpace (C' j)]
   {φ : RoughForm I M F 2} {k : ℕ∞ω} [NeZero k]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H M] [IsManifold I ∞ M]
+  [CompactSpace M] [T2Space M] [Fintype ι] [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)]
+  [∀ i, CompactSpace (C i)] [NeZero k] in
+/-- The sphere `u ∘ ι_i ∘ e i` of the component `i` of a map `u` out of the normalization, read on
+the Riemann sphere through `e i`, is the map `x ↦ u ⟨i, e i x⟩`. -/
+theorem comp_sigmaMk_comp_toHomeomorph (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i)
+    (u : C((Σ i, C i), M)) (i : ι) :
+    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
+      ⟨fun x ↦ u ⟨i, e i x⟩, u.continuous.comp (continuous_sigmaMk.comp (e i).continuous)⟩ :=
+  ContinuousMap.ext fun _ ↦ by
+    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
+  [Fintype ι] [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)] in
+/-- If the component `i` of a map `u` out of the normalization is smooth, so is the sphere
+`x ↦ u ⟨i, e i x⟩` read on the Riemann sphere through a biholomorphism `e i`. -/
+theorem contMDiff_comp_sigmaMk_comp [∀ i, IsManifold 𝓘(ℂ, ℂ) ∞ (C i)]
+    (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i) {u : C((Σ i, C i), M)} {i : ι}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ fun z : C i ↦ u ⟨i, z⟩) :
+    ContMDiff 𝓘(ℝ, ℂ) I ∞ fun x : OnePoint ℂ ↦ u ⟨i, e i x⟩ := by
+  have he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (e i) := by
+    simpa only [modelWithCornersSelf_restrictScalars] using
+      (MDifferentiable.contMDiff (n := ∞)
+        ((e i).contMDiff.mdifferentiable (NeZero.ne k))).restrictScalars ℝ
+  exact hu.comp he
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] [Fintype ι]
+  [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)] in
+/-- If the component `i` of a map `u` out of the normalization is pseudoholomorphic, so is the
+sphere `x ↦ u ⟨i, e i x⟩` read on the Riemann sphere through a biholomorphism `e i`. -/
+theorem isPseudoholomorphic_comp_sigmaMk_comp [∀ i, IsManifold 𝓘(ℂ, ℂ) ∞ (C i)]
+    {J : SmoothAlmostComplexStructure I M} (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i)
+    {u : C((Σ i, C i), M)} {i : ι}
+    (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (C i)) J
+      fun z : C i ↦ u ⟨i, z⟩) :
+    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
+      fun x : OnePoint ℂ ↦ u ⟨i, e i x⟩ :=
+  hhol.comp (isPseudoholomorphic_ofComplexManifold_iff.2
+    ((e i).contMDiff.mdifferentiable (NeZero.ne k)))
 
 /-- If a homomorphism `P` on `H₂(M; ℤ)` is `ε` times the area on the class `w_*[S²]` of every
 sphere `w`, then on the class of a genus-zero map `u` it is `ε` times the total area of `u`: the
@@ -153,5 +199,22 @@ theorem sum_sphereIntegral_eq_of_normalizationClass_eq (hφ : IsSmoothForm I 1 �
   -- `ε = ±1` is a unit, so the sign cancels.
   refine (Int.isUnit_iff.2 hε).smul_left_cancel.1 ?_
   rw [← map_normalizationClass_eq_smul_sum harea e, ← harea v, h]
+
+/-- **The total area of a genus-zero map, read on its components.** The form of
+`TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq` in which the sphere of the component `i`
+is written `x ↦ u ⟨i, e i x⟩` (`TauCeti.comp_sigmaMk_comp_toHomeomorph`): if the class of `u` is
+the class `v_*[S²]` of a sphere `v`, the integrals of `φ` over these spheres add up to the integral
+of `φ` over `v`. -/
+theorem sum_sphereIntegral_comp_eq_of_normalizationClass_eq (hφ : IsSmoothForm I 1 φ)
+    (hdφ : mextDeriv φ = 0) (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i)
+    {u : C((Σ i, C i), M)} {v : C(OnePoint ℂ, M)}
+    (h : normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+      Complex.finrank_real_complex v) :
+    ∑ i, sphereIntegral φ (u ⟨i, e i OnePoint.infty⟩)
+        (map ⟨fun x ↦ u ⟨i, e i x⟩, u.continuous.comp (continuous_sigmaMk.comp (e i).continuous)⟩
+          rfl ⟦riemannSphereSquare⟧) =
+      sphereIntegral φ (v OnePoint.infty) (map v rfl ⟦riemannSphereSquare⟧) := by
+  simpa only [comp_sigmaMk_comp_toHomeomorph e u] using
+    sum_sphereIntegral_eq_of_normalizationClass_eq hφ hdφ e h
 
 end TauCeti

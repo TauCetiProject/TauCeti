@@ -66,6 +66,9 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
 * `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
+* `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`,
+  an `Lᵖ` function vanishes almost everywhere on a set whose measurable subsets all have measure
+  `0` or `∞`.
 * `MeasureTheory.Lp.ofRealLI`, `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`: scalar inclusion
   and real/imaginary parts on `Lp 𝕜 p μ` for an `RCLike` field `𝕜`.
 -/
@@ -344,6 +347,27 @@ theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
 
 end TauCeti
+
+namespace MeasureTheory.MemLp
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
+
+/-- **Purely infinite sets carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`,
+`0 < p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
+have measure `0` or `∞`. -/
+theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top {f : α → E} (hf : MemLp f p μ)
+    (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
+    (h : ∀ t ⊆ s, MeasurableSet t → μ t = 0 ∨ μ t = ∞) : f =ᵐ[μ.restrict s] 0 := by
+  -- A nonzero `Lᵖ` function on `s` sees a measurable set of finite positive measure in `s`.
+  by_contra hne
+  obtain ⟨t, ht, ht0, htfin⟩ :=
+    ((hf.restrict s).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
+  rw [Measure.restrict_apply ht] at ht0 htfin
+  obtain ⟨u, hut, hu, hμu⟩ := (ht.nullMeasurableSet.inter hs).exists_measurable_subset_ae_eq
+  rw [← measure_congr hμu] at ht0 htfin
+  exact (h u (hut.trans Set.inter_subset_right) hu).elim ht0.ne' htfin.ne
+
+end MeasureTheory.MemLp
 
 namespace MeasureTheory.Lp
 
