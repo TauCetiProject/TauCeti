@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity
-public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Closed
 
 /-!
 # The limit of PSS planes in a closed manifold has an asymptotic orbit at its end
@@ -25,23 +25,31 @@ This file proves that the limit `v` breaks off a one-periodic orbit at its end: 
 one-periodic orbit `x` of the Hamiltonian vector field of `H` and radii `R_n → ∞` such that the
 loops `t ↦ v(φ(ε R_n + i t))` along the circles `‖w‖ = exp (2π R_n)`, where `φ` is the end lift
 of `p`, converge to `x`, pointwise in `M` and uniformly after applying an injective `C¹` immersion
-`e : M → F` into a finite-dimensional normed space, such as the Whitney embedding.
+`e : M → F` into a finite-dimensional normed space, such as the Whitney embedding. When the
+one-periodic orbits of `H` are nondegenerate and the data are smooth enough, the loops converge to
+`x` along the whole end, as `R → ∞`.
 
 * **Solutions off a bounded set.** The orbit exists for every map `v` that is `C¹` and solves the
   Floer equation off a bounded set `Z` of the plane, with finite energy off `Z`, for structures
   that are cylindrical on the end beyond a height `T₀`
   (`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_isBounded`, in
   `TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold`, with its finite-set form
-  `exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`).
+  `exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`). For a finite set
+  `Z`, nondegenerate orbits and data of class `C³` in the charts, the loops converge along the whole
+  end (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_finset`, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Closed`).
 * **The limit of PSS planes.** The limit of the energy theorem is such a map, off its finite set
   of bubbling points
   (`exists_pos_forall_exists_mem_periodicSolutions_subseq_off_finset_pssPlanePerturbation`). The
   statement keeps the whole conclusion of the energy theorem along the same subsequence, so
-  the orbit belongs to the limit configuration whose bubbling points and masses it describes.
+  the orbit belongs to the limit configuration whose bubbling points and masses it describes. For a
+  `C⁴` Hamiltonian all of whose one-periodic orbits are nondegenerate and structures of class `C³`
+  in the charts, the loops of the limit converge to that orbit along the whole end
+  (`exists_pos_forall_exists_mem_periodicSolutions_atTop_subseq_off_finset_pssPlanePerturbation`).
 
-The theorem is in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`. The Floer cylinders that
-break off between the solutions and the limit along the end, the convergence of the loops of `v`
-along the whole end, and the bubbles at the points of `Z` are not treated here.
+The theorems are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`. The Floer cylinders that
+break off between the solutions and the limit along the end, and the bubbles at the points of `Z`,
+are not treated here.
 
 ## Main results
 
@@ -49,6 +57,9 @@ along the whole end, and the bubbles at the points of `Z` are not treated here.
   a subsequence, PSS planes in a closed manifold converge in `C¹` off finitely many bubbling points
   to a PSS plane of finite energy, whose loops along a sequence of circles going to the end
   converge to a one-periodic orbit.
+* `exists_pos_forall_exists_mem_periodicSolutions_atTop_subseq_off_finset_pssPlanePerturbation`:
+  for nondegenerate orbits and smoother data, the loops of the limit converge to one orbit along
+  the whole end.
 
 ## References
 
@@ -166,5 +177,85 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
   exact ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδm, hm, hmE,
     exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset hω p hH
       (hHs.of_le (by norm_num)) he he_inj hde (fun α ↦ (hJ α).continuousOn) hJt hJe hv hvfl hint⟩
+
+/-- **The limit of PSS planes in a closed manifold converges to an orbit along its whole end.**
+Under the hypotheses of
+`exists_pos_forall_exists_mem_periodicSolutions_subseq_off_finset_pssPlanePerturbation`, with the
+Hamiltonian `H` of class `C⁴`, all of its one-periodic orbits `x` nondegenerate (`x 0` is a
+nondegenerate fixed point of the time-one map), and the structures `J(z, x)` of class `C³` read in
+the chart at every point of `M`, there is a threshold `δ > 0` such that every sequence `uₖ` of
+smooth PSS planes as there has a subsequence `φ`, a finite set `Z` of the plane, a map `v` and
+masses `m` with the properties of
+`…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`, and a
+one-periodic orbit `x` of the Hamiltonian vector field of `H` such that the loops
+`t ↦ v(φ_p(ε R + i t))` of the limit, where `φ_p` is the end lift `p.cylindricalEndLift`, converge
+to `x` as `R → ∞`, pointwise in `M` and uniformly after applying `e`. -/
+theorem
+exists_pos_forall_exists_mem_periodicSolutions_atTop_subseq_off_finset_pssPlanePerturbation
+    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H)) {B : ℝ}
+    (hB : ∀ t x, |H t x| ≤ B)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {T₀ : ℝ}
+    {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ q, Injective (mvfderiv I e q))
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
+        (x 0)) :
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃a : ℕ → ℝ⦄ ⦃A : ℝ⦄,
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+        (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u k)
+          z).toLinearMap) →
+      (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
+        (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
+          (𝓝 (a k))) →
+      (∀ k, p.endSign * a k ≤ A) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (↑Z)ᶜ ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (↑Z)ᶜ ∧
+        (∀ z ∈ (↑Z : Set (ℝ × ℝ))ᶜ, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop ((↑Z)ᶜ ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ (↑Z : Set (ℝ × ℝ))ᶜ,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+            (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v
+              y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v) (↑Z)ᶜ ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity
+            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
+        (∫ y in (↑Z)ᶜ, ω.floerEnergyDensity
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
+            ∑ z ∈ Z, m z ≤ A + B ∧
+        ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+          TendstoUniformly (fun R t ↦ e (v (equivRealProdCLM
+            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) (e ∘ x) atTop ∧
+          ∀ t, Tendsto (fun R ↦ v (equivRealProdCLM
+            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
+  -- The name of the energy theorem fills a whole line, so it starts at the first column.
+  obtain ⟨δ, hδ, h0⟩ :=
+exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation
+    hω p hH (hHs.of_le (by norm_num)) hB (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJe he he_inj
+  refine ⟨δ, hδ, fun u a A hu hfl ha hA ↦ ?_⟩
+  obtain ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδm, hm, hmE⟩ :=
+    h0 hu hfl ha hA
+  exact ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδm, hm, hmE,
+    exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_finset hω p hH hHs
+      hJ hJt hJe he he_inj hde hnd hv hvfl hint⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
