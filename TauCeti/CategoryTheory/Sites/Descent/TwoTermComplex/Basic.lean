@@ -26,7 +26,8 @@ abelian sheaves, the associated stack of `Pseudofunctor.quotientGroupoid K` is t
 commutative Picard stack `h¹/h⁰(E) = [E¹/E⁰]`. The stackification of a prestack is
 `TauCeti.Stack.stackification`, in
 `TauCeti.CategoryTheory.Sites.Descent.Stackification.Pseudofunctor`; this file supplies the
-prestack itself.
+prestack itself. The stack and its invariance under quasi-isomorphisms of complexes of sheaves are
+in `TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Stack`.
 
 * Morphisms of the prestack glue: `Pseudofunctor.isPrestack_quotientGroupoid` proves that it is a
   prestack for a Grothendieck topology `J` as soon as `E⁰` is a sheaf and `E¹` is separated. The
@@ -60,7 +61,8 @@ Mathlib's `LocallyDiscreteOpToCat.pullHom` on labels.
 * `CategoryTheory.Pseudofunctor.quotientGroupoidMap`: the strong transformation induced by a
   morphism of presheaves of two-term complexes.
 * `CategoryTheory.Pseudofunctor.isEquivalence_quotientGroupoidMap_app_iff`: it is an equivalence
-  over `U` exactly when it is a quasi-isomorphism over `U`.
+  over `U` exactly when it is a quasi-isomorphism over `U`; `faithful_quotientGroupoidMap_app_iff`
+  and `full_quotientGroupoidMap_app_iff` give the separate conditions.
 * `CategoryTheory.Pseudofunctor.quotientGroupoidMapIsoOfHomotopy`: the invertible modification
   induced by a chain homotopy.
 
@@ -76,6 +78,35 @@ public section
 universe w v u
 
 open CategoryTheory Opposite
+
+namespace TauCeti.TwoTermComplex
+
+variable {C : Type u} [Category.{v} C] {K K' : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}} {U V : Cᵒᵖ}
+
+/-- Restriction commutes with the differential. -/
+lemma map_right_apply_hom (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) (f : U ⟶ V)
+    (a : (K.obj U).left) :
+    (K.map f).right.hom ((K.obj U).hom.hom a) = (K.obj V).hom.hom ((K.map f).left.hom a) :=
+  congr($((K.map f).w).hom a).symm
+
+/-- `φ¹` commutes with the differentials. -/
+lemma app_right_apply_hom (φ : K ⟶ K') (U : Cᵒᵖ) (a : (K.obj U).left) :
+    (φ.app U).right.hom ((K.obj U).hom.hom a) = (K'.obj U).hom.hom ((φ.app U).left.hom a) :=
+  congr($((φ.app U).w).hom a).symm
+
+/-- `φ⁰` commutes with restriction. -/
+lemma app_left_map_left (φ : K ⟶ K') (f : U ⟶ V) (a : (K.obj U).left) :
+    (φ.app V).left.hom ((K.map f).left.hom a) = (K'.map f).left.hom ((φ.app U).left.hom a) :=
+  congr($(congrArg Arrow.Hom.left (φ.naturality f)).hom a)
+
+/-- `φ¹` commutes with restriction. -/
+lemma app_right_map_right (φ : K ⟶ K') (f : U ⟶ V) (x : (K.obj U).right) :
+    (φ.app V).right.hom ((K.map f).right.hom x) = (K'.map f).right.hom ((φ.app U).right.hom x) :=
+  congr($(congrArg Arrow.Hom.right (φ.naturality f)).hom x)
+
+end TauCeti.TwoTermComplex
+
+open TauCeti.TwoTermComplex
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -322,15 +353,12 @@ theorem isPrestack_quotientGroupoid (J : GrothendieckTopology C)
       have e₁ : (K.map h.op).left.hom t = label (x _ hh) := ht _ hh
       have e₂ := apply_label_add (x _ hh)
       rw [objEquiv_symm_map_obj, objEquiv_symm_map_obj] at e₂ ⊢
-      have hw : (K.map h.op).right.hom ((K.obj (op T.left)).hom.hom t) =
-          (K.obj (op W)).hom.hom ((K.map h.op).left.hom t) :=
-        congr($((K.map h.op).w).hom t).symm
       have hcomp (z : (K.obj (op S)).right) :
           (K.map h.op).right.hom ((K.map T.hom.op).right.hom z) =
             (K.map (h ≫ T.hom).op).right.hom z := by
         simp
       -- The restriction maps of `K ⋙ Arrow.rightFunc ⋙ forget AddCommGrpCat` are those of `E¹`.
-      exact (by rw [map_add, hw, e₁, hcomp, hcomp]; exact e₂ :
+      exact (by rw [map_add, map_right_apply_hom, e₁, hcomp, hcomp]; exact e₂ :
         (K.map h.op).right.hom ((K.obj (op T.left)).hom.hom t +
           (K.map T.hom.op).right.hom ((objEquiv _).symm M)) =
         (K.map h.op).right.hom ((K.map T.hom.op).right.hom ((objEquiv _).symm N)))
@@ -369,11 +397,11 @@ def quotientGroupoidMap (φ : K ⟶ K') : StrongTrans (quotientGroupoid K) (quot
     (fun M ↦ isoMk 0 (by
       simp only [Functor.toCatHom_toFunctor, Functor.comp_obj, map_zero,
         zero_add, objEquiv_symm_mapApp_obj, objEquiv_symm_map_obj]
-      exact congr($(congrArg Arrow.Hom.right (φ.naturality f.as)).hom _)))
+      exact app_right_map_right φ f.as _))
     (fun g ↦ hom_ext (by
       simp only [Functor.toCatHom_toFunctor, Functor.comp_map, label_comp,
         label_map_map, label_mapApp_map, isoMk_hom, label_homMk, add_zero, zero_add]
-      exact congr($(congrArg Arrow.Hom.left (φ.naturality f.as)).hom _)))
+      exact app_left_map_left φ f.as _))
   naturality_naturality {X Y f g} η := by
     obtain rfl := LocallyDiscrete.eq_of_hom η
     obtain rfl := Subsingleton.elim η (𝟙 f)
@@ -427,6 +455,22 @@ theorem isEquivalence_quotientGroupoidMap_app_iff (φ : K ⟶ K') (X : LocallyDi
           (AddMonoidHom.range_le_comap_range_of_comp_eq
             (congrArg AddCommGrpCat.Hom.hom (φ.app X.as).w).symm)) :=
   AddMonoidHom.QuotientGroupoid.isEquivalence_map_iff _ _ _
+
+/-- The functor between the fibres over `X` induced by `φ` is faithful exactly when `φ⁰` is
+injective on `H⁰ = ker d`. -/
+theorem faithful_quotientGroupoidMap_app_iff (φ : K ⟶ K') (X : LocallyDiscrete Cᵒᵖ) :
+    ((quotientGroupoidMap φ).app X).toFunctor.Faithful ↔
+      Set.InjOn (φ.app X.as).left.hom (K.obj X.as).hom.hom.ker :=
+  AddMonoidHom.QuotientGroupoid.faithful_map_iff _ _ _
+
+/-- The functor between the fibres over `X` induced by `φ` is full exactly when `φ⁰` maps
+`H⁰ = ker d` onto `ker d'` and `φ¹` induces an injection on `H¹`: an element of `E¹(X)` whose
+image under `φ¹` lies in `range d'` lies in `range d`. -/
+theorem full_quotientGroupoidMap_app_iff (φ : K ⟶ K') (X : LocallyDiscrete Cᵒᵖ) :
+    ((quotientGroupoidMap φ).app X).toFunctor.Full ↔
+      Set.SurjOn (φ.app X.as).left.hom (K.obj X.as).hom.hom.ker (K'.obj X.as).hom.hom.ker ∧
+        (K'.obj X.as).hom.hom.range.comap (φ.app X.as).right.hom ≤ (K.obj X.as).hom.hom.range :=
+  AddMonoidHom.QuotientGroupoid.full_map_iff _ _ _
 
 /-- The component at `x` over `X` of the isomorphism of functors between fibres induced by a
 chain homotopy `s` is labelled by `-s x`. -/
