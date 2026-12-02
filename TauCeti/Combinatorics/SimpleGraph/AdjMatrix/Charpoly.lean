@@ -31,7 +31,7 @@ at `v` vanishes, and the characteristic polynomial factors as `t` times that of 
 The statement over `ℤ` and a proof through Mathlib's `Matrix.twoBlockTriangular_det` are in
 lean-ASGT, `ASGT/GraphPolynomials/Characteristic.lean` (`charpoly_adjMatrix_of_degree_eq_zero`);
 the proof here goes through Tau Ceti's
-`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toSquareBlockProp`.
+`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`.
 -/
 
 public section
@@ -53,11 +53,11 @@ theorem charpoly_adjMatrix_of_degree_eq_zero (R : Type*) [CommRing R] {v : V}
   let e : {w // w ≠ v} ≃ ({v}ᶜ : Set V) :=
     Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff.symm
   -- The block of `A` off `v`, reindexed by `e`, is the adjacency matrix of the induced graph.
-  have hblock : reindex e e ((G.adjMatrix R).toSquareBlockProp (· ≠ v)) =
+  have hblock : reindex e e ((G.adjMatrix R).toBlock (· ≠ v) (· ≠ v)) =
       (G.induce ({v}ᶜ : Set V)).adjMatrix R := by
     ext i j
-    simp [e, reindex_apply, toSquareBlockProp_def, adjMatrix_apply]
-  rw [charpoly_eq_X_sub_C_mul_charpoly_toSquareBlockProp hcol, ← charpoly_reindex e, hblock]
+    simp [e, reindex_apply, adjMatrix_apply]
+  rw [charpoly_eq_X_sub_C_mul_charpoly_toBlock hcol, ← charpoly_reindex e, hblock]
   simp [adjMatrix_apply]
 
 end SimpleGraph

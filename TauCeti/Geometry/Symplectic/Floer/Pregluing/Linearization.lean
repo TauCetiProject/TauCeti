@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Basic
+public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
+import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
@@ -55,12 +55,14 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   (`eventually_memLp_floerJetCoeff_preglue`), and on the Sobolev completions
   `W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` (`TauCeti.SymplecticForm.floerSobolevOperator q`), for
   every exponent `1 ≤ q`, the operator `D_{w_R}` is within `ε` in operator norm of the operator of
-  the glued coefficient field (`eventually_norm_floerSobolevOperator_preglue_sub_le`).
+  the glued coefficient field (`eventually_norm_floerSobolevOperator_preglue_sub_le`). In
+  particular the operators `D_{w_R}` are bounded uniformly in `R`
+  (`eventually_norm_floerSobolevOperator_preglue_le`).
 * **Uniformly bounded right inverses.** On the ends, the coefficient fields of `D_u` and `D_v`
   converge uniformly to that of the linearized operator along the stationary cylinder over `x`.
   So if the realizations of `D_u` and `D_v` have bounded linear right inverses `Q_u` and `Q_v`,
   the linear gluing estimate
-  `TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff` gives the
+  `TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff` gives the
   operators of the glued coefficient fields right inverses of norm at most `4 (‖Q_u‖ + ‖Q_v‖)`,
   and since `D_{w_R}` is close to them in operator norm, a Neumann series turns these into right
   inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, for every large `R`
@@ -77,7 +79,7 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   coefficient fields have this index for long necks, and so does every operator within a fixed
   distance of them, independent of `R`
   (`exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le`, in
-  the namespace `TauCeti.CylinderSobolev`); `D_{w_R}` is eventually that close. Here `D_u` and
+  the namespace `TauCeti.StripSobolev`); `D_{w_R}` is eventually that close. Here `D_u` and
   `D_v` need not be onto, and `u` and `v` need not solve the Floer equation. When `D_u` and `D_v`
   are onto, as along regular trajectories, so is `D_{w_R}`, and its kernel, the space the
   solutions glued near `w_R` are modelled on, has dimension `dim ker D_u + dim ker D_v`.
@@ -454,7 +456,9 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearization_pre
 section RightInverse
 
 open MeasureTheory CylinderSobolev
-open StripSobolev (stripMeasure)
+open StripSobolev (stripMeasure memLp_uncurry_gluedCoeff
+  exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
+  exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le)
 open scoped ENNReal
 
 /-- The coefficient field on jets of the linearized operator of the datum `K = H_t dt` along `w`,
@@ -659,6 +663,46 @@ theorem eventually_norm_floerSobolevOperator_preglue_sub_le (ω : SymplecticForm
           (Submodule.norm_subtypeL_le _) (by positivity) hε.le
     _ = ε := mul_one ε
 
+/-- **The linearized operator along the pre-glued map is bounded uniformly in `R`.** Under the
+hypotheses of `TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le`, for
+every large `R` the realization `W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` of the linearized operator
+along the pre-glued map `w_R` has operator norm at most `‖C_u‖_∞ + ‖C_v‖_∞ + 1`, where `C_u` and
+`C_v` are the coefficient fields of the linearized operators along `u` and `v`. -/
+theorem eventually_norm_floerSobolevOperator_preglue_le (ω : SymplecticForm V)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    (hMu : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞
+      stripMeasure)
+    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+      stripMeasure) :
+    ∀ᶠ R in atTop,
+      ‖ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)‖ ≤
+        lpNorm (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞ stripMeasure +
+          lpNorm (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+            stripMeasure + 1 := by
+  filter_upwards [ω.eventually_norm_floerSobolevOperator_preglue_sub_le (q := q) hJ hH hJp hHp hx
+    hxp hu hv hux hdux hvx hdvx hMu hMv one_pos] with R hR
+  obtain ⟨hG, hGB⟩ := memLp_uncurry_gluedCoeff hMu hMv R
+  set Cu := ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
+  set Cv := ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v
+  set G := (jetOperator q stripMeasure (Function.uncurry (gluedCoeff (Function.curry Cu)
+    (Function.curry Cv) R))).comp (W1p V q).subtypeL
+  have hB : 0 ≤ lpNorm Cu ∞ stripMeasure + lpNorm Cv ∞ stripMeasure :=
+    add_nonneg lpNorm_nonneg lpNorm_nonneg
+  -- The operator of the glued coefficient field is bounded by the bound on its coefficients.
+  have hGn : ‖G‖ ≤ lpNorm Cu ∞ stripMeasure + lpNorm Cv ∞ stripMeasure :=
+    (opNorm_comp_le _ _).trans <| (mul_le_mul (opNorm_le_bound _ hB
+      (norm_jetOperator_apply_le hG hGB)) (Submodule.norm_subtypeL_le _) (by positivity)
+      hB).trans_eq (mul_one _)
+  exact (norm_le_norm_add_norm_sub' _ G).trans (add_le_add hGn hR)
+
 /-- **Uniformly bounded right inverses along the pre-glued map.** Let `J` be a `C¹` family of
 endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of
 `X_{H_t}` of period one. Let `u` and `v` be `C¹` maps converging to `x` in `C¹`, uniformly in `t`,
@@ -785,8 +829,9 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : Sympl
   rw [floerSobolevOperator_def] at hDu hDv
   -- Every operator within `ε` of the glued operators has the sum of the indices, for long necks.
   obtain ⟨ε, hε, R₀, hR₀⟩ :=
-    exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le hMu
-      hMv (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
+    exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
+      ENNReal.ofNat_ne_top hMu hMv
+      (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
       (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hDu hDv
   filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
     (q := 2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv hε] with R hR hS
