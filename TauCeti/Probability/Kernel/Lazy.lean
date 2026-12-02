@@ -96,6 +96,7 @@ variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 
 /-- The real transition matrix of the lazy version of a finite kernel is `(1 + P) / 2`, on every
 state space with measurable singletons. -/
+@[simp]
 theorem transitionMatrix_lazyKernel [DecidableEq S] (κ : Kernel S S) [IsFiniteKernel κ] :
     (lazyKernel κ).transitionMatrix = (2⁻¹ : ℝ) • (1 + κ.transitionMatrix) := by
   ext x y
