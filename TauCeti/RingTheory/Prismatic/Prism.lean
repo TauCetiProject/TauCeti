@@ -34,6 +34,7 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
 
 * `TauCeti.Prism p B`: a prism structure on the `δ`-ring `B`.
 * `TauCeti.Prism.IsBounded`: `B ⧸ J` has bounded `p`-power torsion.
+* `TauCeti.Prism.IsTransversal`: `p` acts injectively on `B ⧸ J`.
 * `TauCeti.Prism.IsOrientable`: `J` is principal.
 * `TauCeti.Prism.IsCrystalline`: `J = (p)`.
 
@@ -43,6 +44,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.IsTransversal.isLeftRegular_natCast`: if a prism is transversal, then `p`
+  acts injectively on `B`.
 * `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
 * `TauCeti.Prism.IsCrystalline.isOrientable`: crystalline prisms are orientable.
 
@@ -96,6 +99,24 @@ theorem isBounded_iff : P.IsBounded ↔ ∃ n : ℕ, ∀ x : B ⧸ P.ideal,
 theorem isBounded_of_isLeftRegular (h : IsLeftRegular (p : B ⧸ P.ideal)) : P.IsBounded :=
   ⟨0, fun x ⟨m, hm⟩ ↦ by
     simpa using (h.pow m) (hm.trans (mul_zero _).symm)⟩
+
+/-- A prism is transversal if multiplication by `p` on its quotient is injective
+(Bhatt and Lurie, Definition 2.1.3). -/
+def IsTransversal : Prop :=
+  IsLeftRegular (p : B ⧸ P.ideal)
+
+/-- Transversality is regularity of `p` on the quotient by the prism ideal. -/
+@[simp] theorem isTransversal_iff : P.IsTransversal ↔ IsLeftRegular (p : B ⧸ P.ideal) :=
+  Iff.rfl
+
+/-- A transversal prism is `p`-torsion-free (Bhatt and Lurie, Remark 2.1.7). -/
+theorem IsTransversal.isLeftRegular_natCast {P : Prism p B} (h : P.IsTransversal) :
+    IsLeftRegular (p : B) := by
+  have hc : IsDerivedComplete P.ideal B := P.isDerivedComplete.of_le le_sup_right
+  have hfg : P.ideal.FG := Module.Finite.iff_fg.mp inferInstance
+  exact hc.isLeftRegular_of_quotient hfg (by
+    rw [map_natCast]
+    exact P.isTransversal_iff.mp h)
 
 /-- A prism `(B, J)` in which some power of `p` vanishes in `B ⧸ J` is bounded. -/
 theorem isBounded_of_pow_eq_zero {n : ℕ} (h : (p : B ⧸ P.ideal) ^ n = 0) : P.IsBounded :=

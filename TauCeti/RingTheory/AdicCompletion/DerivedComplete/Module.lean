@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import TauCeti.RingTheory.AdicCompletion.Principal
 import Mathlib.Algebra.FiveLemma
@@ -15,6 +16,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # Derived completeness of modules
@@ -61,6 +63,8 @@ not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R
   a derived `I`-complete module with `K ≤ f • K` for some `f ∈ I` is zero.
 * `TauCeti.IsDerivedComplete.subsingleton_of_smul_top_eq_top`: a derived `I`-complete module
   with `I • M = M` is zero when `I` is finitely generated.
+* `TauCeti.IsDerivedComplete.isLeftRegular_of_quotient`: if `I` is flat and finitely generated
+  and `R` is derived `I`-complete, regularity modulo `I` lifts to `R`.
 * `TauCeti.IsDerivedComplete.of_comp_eq_smul`: derived completeness passes along maps
   `a : M → N`, `b : N → M` with `a ∘ b = c` whenever every element of `I` has a power divisible
   by `c`; in particular to retracts.
@@ -399,6 +403,27 @@ theorem subsingleton_of_smul_top_eq_top (hM : IsDerivedComplete I M) (hI : I.FG)
       hM hf g (S := Set.univ) ?_ (Set.mem_univ x)
     simpa only [Submodule.top_coe, Submodule.coe_sup, Submodule.coe_pointwise_smul]
       using SetLike.coe_subset_coe.mpr ht
+
+/-- If `I` is a finitely generated flat ideal and `R` is derived `I`-complete, an element
+that is regular in `R ⧸ I` is regular in `R`. -/
+theorem isLeftRegular_of_quotient [Module.Flat R I] (hc : IsDerivedComplete I R)
+    (hfg : I.FG) {a : R} (h : IsLeftRegular (Ideal.Quotient.mk I a)) : IsLeftRegular a := by
+  let K := LinearMap.ker (LinearMap.mulLeft R a)
+  have hKI : K ≤ I := by
+    intro x hx
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    apply h.mul_left_eq_zero_iff.mp
+    have hx₀ : a * x = 0 := LinearMap.mem_ker.mp hx
+    rw [← map_mul, hx₀, map_zero]
+  have hIK : I * K = K :=
+    (I.inf_ker_mulLeft_eq_mul_of_flat a).symm.trans (inf_eq_right.mpr hKI)
+  have htop : I • (⊤ : Submodule R K) = ⊤ := by
+    rw [Ideal.smul_top_eq_comap_mul K I, mul_comm K I, hIK]
+    exact Submodule.comap_subtype_self K
+  have hcK : IsDerivedComplete I K := hc.ker hc _
+  have hzero : Subsingleton K := hcK.subsingleton_of_smul_top_eq_top hfg htop
+  exact (injective_iff_map_eq_zero (LinearMap.mulLeft R a)).mpr fun x hx ↦
+    congrArg Subtype.val (hzero.elim (⟨x, hx⟩ : K) 0)
 
 /-- **Retracts up to a scalar.** Let `a : M → N` and `b : N → M` be linear maps with
 `a (b x) = c • x` for all `x`, where every element of `I` has a power divisible by `c`. If `M` is

@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Ring.QInteger
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.DeltaRing.Basic
 import Mathlib.Algebra.Order.Ring.GeomSum
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # The Frobenius ideals `I_r = ∏_{s < r} φ^s(I) A`
@@ -41,21 +37,12 @@ On the `q`-de Rham prism, where `φ(q) = q ^ p` and `I = ([p]_q)` with
 `I_r / I_r ^ 2` are compatible under the transition maps divided by `p`, which is how they define
 a generator of the Breuil–Kisin twist of the `q`-de Rham prism.
 
-A preprism is transversal when `p` is regular on `A ⧸ I`. For a finitely generated flat ideal
-in a derived `I`-complete ring, quotient regularity implies regularity on `A`. For a prism, the
-defining ideal is invertible, hence finitely generated and flat, and derived `(p, I)`-completeness
-implies derived `I`-completeness.
-
 ## Main definitions
 
 * `TauCeti.Prismatic.BKTwist.frobeniusIdeal`: the ideal `φ^r(I) A`.
 * `TauCeti.Prismatic.BKTwist.Ir`: the ideal `I_r = ∏_{s < r} φ^s(I) A`.
-* `TauCeti.Prismatic.BKTwist.IsTransversal`: `p` is regular on `A ⧸ I`.
 
 ## Main results
-
-* `TauCeti.Prismatic.BKTwist.IsTransversal.torsionFree`: ambient `p`-torsion-freeness by
-  `TauCeti.IsDerivedComplete.subsingleton_of_smul_top_eq_top`.
 
 * `TauCeti.Prismatic.BKTwist.Ir_add`: `I_(r + s) = I_r · (φ^r(I) A)_s`.
 * `TauCeti.Prismatic.BKTwist.Ir_succ'`: `I_(r + 1) = I · φ(I_r) A`.
@@ -302,33 +289,5 @@ theorem qInteger_pow_succ_sub_mem_Ir_sq {A : Type*} [CommRing A] {p : ℕ} {φ :
   rw [Ir_span_qInteger hq, span_singleton_pow, mem_span_singleton, pow_succ p r]
   simp only [qInteger_eq_sum]
   exact sq_geom_sum_dvd_geom_sum_range_mul_sub q _ p
-
-/-- Transversality of the pair `(A, I)` at `p` means that multiplication by `p` is injective
-on `A ⧸ I` (Bhatt and Lurie, Definition 2.1.3). -/
-abbrev IsTransversal {A : Type*} [CommRing A] (p : ℕ) (I : Ideal A) : Prop :=
-  IsLeftRegular (p : A ⧸ I)
-
-/-- For a transversal pair `(A, I)` at `p`, if `I` is finitely generated and flat and `A` is
-derived `I`-complete, then `A` is `p`-torsion-free (Bhatt and Lurie, Remark 2.1.7). -/
-theorem IsTransversal.torsionFree {A : Type*} [CommRing A] {I : Ideal A} {p : ℕ}
-    (h : IsTransversal p I) [Module.Flat A I] (hfg : I.FG) (hc : IsDerivedComplete I A) :
-    IsLeftRegular (p : A) := by
-  let K := LinearMap.ker (LinearMap.mulLeft A (p : A))
-  have hq : IsLeftRegular (p : A ⧸ I) := h
-  have hKI : K ≤ I := by
-    intro x hx
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    apply hq.mul_left_eq_zero_iff.mp
-    have hx₀ : (p : A) * x = 0 := LinearMap.mem_ker.mp hx
-    rw [← map_natCast (Ideal.Quotient.mk I), ← map_mul, hx₀, map_zero]
-  have hIK : I * K = K :=
-    (Order.Ideal.inf_ker_mulLeft_eq_mul_of_flat I (p : A)).symm.trans (inf_eq_right.mpr hKI)
-  have htop : I • (⊤ : Submodule A K) = ⊤ := by
-    rw [Ideal.smul_top_eq_comap_mul K I, mul_comm K I, hIK]
-    exact Submodule.comap_subtype_self K
-  have hcK : IsDerivedComplete I K := hc.ker hc _
-  have hzero : Subsingleton K := hcK.subsingleton_of_smul_top_eq_top hfg htop
-  exact (injective_iff_map_eq_zero (LinearMap.mulLeft A (p : A))).mpr fun x hx ↦
-    congrArg Subtype.val (hzero.elim (⟨x, hx⟩ : K) 0)
 
 end TauCeti.Prismatic.BKTwist

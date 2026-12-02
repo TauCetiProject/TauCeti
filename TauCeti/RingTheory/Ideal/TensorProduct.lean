@@ -51,7 +51,7 @@ which is flat over `R`, it follows that `I S ⊗[S] M → M` is injective, that 
 `S ⊗[R] (I ⊗[R] I) ≅ I S ⊗[S] I S` (`Ideal.baseChangeTensorSelfEquiv`), which is how basic
 setups of almost mathematics base change (Gabber–Ramero, *Almost ring theory*, Remark 2.1.4(ii)).
 For a flat ideal `I`, the elements of `I` killed by a scalar form the product of `I` with the
-annihilator of that scalar (`Order.Ideal.inf_ker_mulLeft_eq_mul_of_flat`).
+annihilator of that scalar (`Ideal.inf_ker_mulLeft_eq_mul_of_flat`).
 
 For an ideal `J` of `S` with `R → S ⧸ J` surjective, every element of `S ⊗[R] M` is `1 ⊗ m` modulo
 `J (S ⊗[R] M)` (`TensorProduct.exists_sub_one_tmul_mem_smul_top`). For an ideal `J` of `R`,
@@ -436,7 +436,7 @@ theorem invertible_map_iff [Module.Invertible R I] :
 
 /-- For a flat ideal `I`, the elements of `I` killed by `a` form the product of `I` with
 the kernel of multiplication by `a` on `R`. -/
-theorem _root_.Order.Ideal.inf_ker_mulLeft_eq_mul_of_flat (I : Ideal R) [Module.Flat R I] (a : R) :
+theorem inf_ker_mulLeft_eq_mul_of_flat (I : Ideal R) [Module.Flat R I] (a : R) :
     I ⊓ LinearMap.ker (LinearMap.mulLeft R a) = I * LinearMap.ker (LinearMap.mulLeft R a) := by
   let K := LinearMap.ker (LinearMap.mulLeft R a)
   refine le_antisymm ?_ Ideal.mul_le_inf
@@ -444,7 +444,9 @@ theorem _root_.Order.Ideal.inf_ker_mulLeft_eq_mul_of_flat (I : Ideal R) [Module.
   let y : I := ⟨x, hx.1⟩
   let e := TensorProduct.rid R I
   have hy : a • y = 0 := Subtype.ext (LinearMap.mem_ker.mp hx.2)
-  have ha : LinearMap.mulLeft R a = a • LinearMap.id := by ext; rfl
+  have ha : LinearMap.mulLeft R a = a • LinearMap.id := by
+    apply LinearMap.ext_ring
+    simp only [LinearMap.mulLeft_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul]
   have hscalar : a • e.symm y = 0 := by rw [← map_smul, hy, map_zero]
   have he : (LinearMap.mulLeft R a).lTensor I (e.symm y) = 0 := by
     simpa only [ha, LinearMap.lTensor_smul, LinearMap.lTensor_id, LinearMap.smul_apply,
