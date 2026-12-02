@@ -44,7 +44,10 @@ uses the lift fixing all of `K`. A topological group isomorphic to a closed tran
 a model of it, with `π` the isomorphism (`TauCeti.FiniteCartanMatrixModel.ofContinuousMulEquiv`);
 in particular `H` is its own model, with `π` the identity
 (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`), and its `K` is then `O(N) ∩ H`
-(`TauCeti.FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup`).
+(`TauCeti.FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup`). There, any
+factorization `g = k * exp Y` with `k` orthogonal and `Y ∈ 𝔭_H` gives the Cartan coordinates of `g`
+(`TauCeti.FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq`), and the Cartan
+automorphism is `h ↦ (hᵀ)⁻¹` itself (`TauCeti.FiniteCartanMatrixModel.ofSubgroup_cartanInvolution`).
 
 ## Main definitions
 
@@ -297,5 +300,33 @@ theorem FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup {N : ℕ}
   -- the matrix type depends on that field, so `ofSubgroup_π` cannot be rewritten here: the two
   -- sides agree by unfolding
   exact Iff.rfl
+
+/-- **The Cartan coordinates in the model `ofSubgroup H`.** If `g = k * exp Y` with `k ∈ H`
+orthogonal and `Y ∈ 𝔭_H`, then `(k, Y)` are the coordinates of `g` in the Cartan decomposition
+`K × 𝔭_H ≃ₜ H`. -/
+theorem FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq {N : ℕ}
+    {H : Subgroup (GL (Fin N) ℝ)} (hH : IsClosed (H : Set (GL (Fin N) ℝ)))
+    (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) {g : H}
+    {k : GL (Fin N) ℝ} (hkH : k ∈ H) (hk : k ∈ unitarySubgroup (GL (Fin N) ℝ))
+    {Y : Matrix (Fin N) (Fin N) ℝ} (hY : Y ∈ H.hermitianLieSubmodule)
+    (hg : ((g : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) = k * NormedSpace.exp Y) :
+    (ofSubgroup H hH hstar hfin).cartanHomeomorph.symm g =
+      (⟨⟨k, hkH⟩, (mem_compactSubgroup_iff _).2 hk⟩, ⟨Y, hY⟩) := by
+  -- the covering map is the identity, so the lifted exponential `exp~ Y` is the matrix `exp Y`
+  have hexp : ((((ofSubgroup H hH hstar hfin).coverExp ⟨Y, hY⟩ : H) : GL (Fin N) ℝ) :
+      Matrix (Fin N) (Fin N) ℝ) = NormedSpace.exp Y :=
+    (ofSubgroup H hH hstar hfin).val_map_coverExp ⟨Y, hY⟩
+  rw [Homeomorph.symm_apply_eq]
+  refine Subtype.ext (Units.ext ?_)
+  rw [hg, cartanHomeomorph_apply, Subgroup.coe_mul, Units.val_mul, hexp]
+
+/-- **The Cartan automorphism of the model `ofSubgroup H`** is `h ↦ (hᵀ)⁻¹` on `H` itself. -/
+@[simp]
+theorem FiniteCartanMatrixModel.ofSubgroup_cartanInvolution {N : ℕ}
+    {H : Subgroup (GL (Fin N) ℝ)} (hH : IsClosed (H : Set (GL (Fin N) ℝ)))
+    (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
+    (ofSubgroup H hH hstar hfin).cartanInvolution = H.restrictStarInv hstar :=
+  -- the covering map is the identity, so `map_cartanInvolution` is the claim
+  MulEquiv.ext fun g ↦ (ofSubgroup H hH hstar hfin).map_cartanInvolution g
 
 end TauCeti

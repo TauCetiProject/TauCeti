@@ -14,7 +14,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
-import TauCeti.Analysis.PDE.Regularity.Hessian.SmallMeanOscillation
+import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -197,7 +197,8 @@ private theorem ae_norm_iteratedGradient_le {s : ℝ≥0∞} [Fact (1 ≤ s)] {H
     (ha.le_matrixBilinearForm_of_norm_eq_one hxH hw) hτ (Wkp.iteratedGradient 1 u x) hxs
   rwa [Matrix.contraction_apply, hx, ← Real.norm_eq_abs] at key
 
-/-- The constant of the frozen right-hand side in `setAverage_norm_contraction_rpow_le`. -/
+/-- The constant of the frozen right-hand side in
+`setAverage_norm_contraction_rpow_le_of_columns`. -/
 private noncomputable def frozenConst (n : ℕ) (lam Lam γ : ℝ) : ℝ :=
   2 ^ (γ - 1) * ((1 + (n + 1) * (2 * Lam) / lam) ^ γ +
     ((n + 1) * ((2 + 2 * (n + 1) * Lam / lam) * (n + 1))) ^ γ)
@@ -271,8 +272,8 @@ with `a` uniformly elliptic, let `g` be its tangential columns on `H` and `G = f
 `⨍_S |∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu| ^ γ ≤ c (⨍_S |G| ^ γ + ((2Λ)^(γq' - 1) δ)^(1/q') (⨍_S ‖g‖^(γq))^(1/q))`
 
 with `c = frozenConst n λ Λ γ`. -/
-private theorem setAverage_norm_contraction_rpow_le {s : ℝ≥0∞} [Fact (1 ≤ s)] {H : Opens E}
-    (u : Wkp volume H s 2) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+private theorem setAverage_norm_contraction_rpow_le_of_columns {s : ℝ≥0∞} [Fact (1 ≤ s)]
+    {H : Opens E} (u : Wkp volume H s 2) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f G : E → ℝ} {g : E → V}
     {lam Lam γ q q' δ : ℝ} {w : E} {τ : Fin (n + 1) → E} {S T : Set E} (hγ : 1 ≤ γ)
     (ha : UniformlyEllipticOn H a lam Lam)
@@ -666,8 +667,8 @@ private theorem exists_interior_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
   have hcol := setAverage_norm_columns_sub_setAverage_rpow_le u hτ2 hγ.le hgH (hρt'.trans hball)
     measurableSet_ball measure_ball_lt_top.ne (hX.mono_measure (Measure.restrict_mono hρt' le_rfl))
   -- The frozen right-hand side.
-  have hFr := setAverage_norm_contraction_rpow_le u hγ.le ha heq hw hτ hgH hGH hball subset_rfl
-    measurableSet_ball measure_ball_lt_top.ne (ham.mono_set hball) hA hq
+  have hFr := setAverage_norm_contraction_rpow_le_of_columns u hγ.le ha heq hw hτ hgH hGH hball
+    subset_rfl measurableSet_ball measure_ball_lt_top.ne (ham.mono_set hball) hA hq
     ((hgp.restrict _).mono_exponent hqp) ((hGp.restrict _).mono_exponent hγp) hδ
   have hrγ : (ρ / t) ^ γ ≤ 1 :=
     Real.rpow_le_one (div_nonneg hρ.le ht.le) ((div_le_one ht).2 hρt) hγ0.le
@@ -802,8 +803,8 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
   have hXr := setAverage_norm_iteratedGradient_rpow_le u hγ.le ha heq hw hτ hgH hGH
     inter_subset_right (hSm r) (hSf r) ((hgp.restrict _).mono_exponent hγp)
     ((hGp.restrict _).mono_exponent hγp)
-  have hFr := setAverage_norm_contraction_rpow_le u hγ.le ha heq hw hτ hgH hGH inter_subset_right
-    inter_subset_left (hSm r) (hSf r) (ham.mono_set inter_subset_right) hA hq
+  have hFr := setAverage_norm_contraction_rpow_le_of_columns u hγ.le ha heq hw hτ hgH hGH
+    inter_subset_right inter_subset_left (hSm r) (hSf r) (ham.mono_set inter_subset_right) hA hq
     ((hgp.restrict _).mono_exponent hqp) ((hGp.restrict _).mono_exponent hγp) hδ
   have hrγ : (ρ / r) ^ γ ≤ 1 :=
     Real.rpow_le_one (div_nonneg hρ.le hr.le) ((div_le_one hr).2 hρr) hγ0.le
