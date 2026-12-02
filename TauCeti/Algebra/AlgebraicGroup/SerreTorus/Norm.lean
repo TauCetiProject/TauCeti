@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SerreTorus.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 
+import TauCeti.Algebra.MonoidAlgebra.ComapDomain
+
 /-!
 # The norm maps between Serre tori
 
@@ -30,9 +32,9 @@ system whose limit is the Serre protorus.
 
 ## Main definitions
 
-* `TauCeti.SerreTorus.characterMap i`: the equivariant map `X^*(S^L) → X^*(S^{L'})`,
+* `TauCeti.SerreTorus.characterMap L i`: the equivariant map `X^*(S^L) → X^*(S^{L'})`,
   `χ ↦ (ψ ↦ χ(ψ ∘ i))`.
-* `TauCeti.SerreTorus.normMap i`: the norm map `S^{L'} → S^L`, as a morphism
+* `TauCeti.SerreTorus.normMap L L' i`: the norm map `S^{L'} → S^L`, as a morphism
   `torus L ⟶ torus L'` of coordinate Hopf algebras.
 
 ## Main results
@@ -42,7 +44,7 @@ system whose limit is the Serre protorus.
 * `TauCeti.SerreTorus.universalCocharacter_comp_characterMap`: on character lattices, the norm
   map sends `μ^{L'}` at `ι` to `μ^L` at `ι ∘ i`.
 * `TauCeti.SerreTorus.homEquiv_comp_normMap`: composing a morphism `S^L → T` with the norm map
-  composes its equivariant map with `characterMap i`.
+  composes its equivariant map with `characterMap L i`.
 * `TauCeti.SerreTorus.universalCocharacter_comp_homEquiv_comp_normMap`: the norm map sends the
   universal cocharacter of `S^{L'}` to that of `S^L`.
 * `TauCeti.SerreTorus.eq_normMap_iff`: the norm map is the unique morphism `S^{L'} → S^L` sending
@@ -75,38 +77,6 @@ theorem conjEmbedding_comp (i : L →ₐ[ℚ] L') (ψ : L' →ₐ[ℚ] Algebraic
   simp only [AlgHom.comp_apply, conjEmbedding_apply]
   exact congrArg ψ (IsCMField.complexConj_algebraMap L L' x)
 
-/-- The map `ℤ[Hom(L, ℚ^al)] → ℤ[Hom(L', ℚ^al)]` dual to restriction of embeddings along `i`;
-see `coeff_characterMapAux`. -/
-private noncomputable def characterMapAux (i : L →ₐ[ℚ] L') :
-    ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ] →ₗ[ℤ] ℤ[L' →ₐ[ℚ] AlgebraicClosure ℚ] :=
-  (coeffLinearEquiv ℤ).symm.toLinearMap ∘ₗ
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.toLinearMap ∘ₗ
-      LinearMap.funLeft ℤ ℤ (fun ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ ↦ ψ.comp i) ∘ₗ
-        Finsupp.lcoeFun ∘ₗ (coeffLinearEquiv ℤ).toLinearMap
-
-omit [IsCMField L] [IsCMField L'] in
-private theorem coeff_characterMapAux (i : L →ₐ[ℚ] L') (χ : ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ])
-    (ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ) :
-    (characterMapAux i χ).coeff ψ = χ.coeff (ψ.comp i) := by
-  simp [characterMapAux, LinearMap.funLeft_apply]
-
-/-- The map `characterMapAux` carries characters of `S^L` to characters of `S^{L'}`. -/
-private theorem characterMapAux_mem (i : L →ₐ[ℚ] L') (χ : (characterSubrep L).toSubmodule) :
-    characterMapAux i χ.val ∈ characterSubrep L' :=
-  mem_characterSubrep_iff.2 ⟨weight L χ, fun ψ ↦ by
-    rw [coeff_characterMapAux, coeff_characterMapAux, conjEmbedding_comp,
-      coeff_add_coeff_conjEmbedding]⟩
-
-omit [IsCMField L] [IsCMField L'] in
-/-- The map `characterMapAux` is equivariant. -/
-private theorem characterMapAux_apply (i : L →ₐ[ℚ] L') (σ : Field.absoluteGaloisGroup ℚ)
-    (χ : ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ]) :
-    characterMapAux i (Representation.ofMulAction ℤ _ _ σ χ) =
-      Representation.ofMulAction ℤ _ _ σ (characterMapAux i χ) := by
-  ext ψ
-  simp only [coeff_characterMapAux, Representation.coeff_ofMulAction,
-    Field.absoluteGaloisGroup.smul_algHom_comp]
-
 variable (L) in
 /-- **The norm map on characters**: the equivariant map `X^*(S^L) → X^*(S^{L'})` sending `χ` to
 `ψ ↦ χ(ψ ∘ i)` (`coeff_characterMap`). On the permutation lattices this map sends `[φ]` to
@@ -115,15 +85,19 @@ noncomputable def characterMap (i : L →ₐ[ℚ] L') :
     (characterSubrep L).toRepresentation.IntertwiningMap (characterSubrep L').toRepresentation :=
   LinearMap.intertwiningMap_of_isIntertwiningMap _ _
     (LinearMap.codRestrict (characterSubrep L').toSubmodule
-      (characterMapAux i ∘ₗ (characterSubrep L).toSubmodule.subtype) (characterMapAux_mem i))
-    fun σ χ ↦ Subtype.ext (characterMapAux_apply i σ χ.val)
+      (comapDomainOfFinite ℤ (fun ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ ↦ ψ.comp i) ∘ₗ
+        (characterSubrep L).toSubmodule.subtype)
+      fun χ ↦ mem_characterSubrep_iff.2 ⟨weight L χ, fun ψ ↦ by
+        simp [conjEmbedding_comp, coeff_add_coeff_conjEmbedding]⟩)
+    fun σ χ ↦ Subtype.ext <| comapDomainOfFinite_ofMulAction _
+      (fun σ ψ ↦ (Field.absoluteGaloisGroup.smul_algHom_comp σ ψ i).symm) σ χ.val
 
-/-- The coefficient of `characterMap i χ` at `ψ` is the coefficient of `χ` at `ψ ∘ i`. -/
+/-- The coefficient of `characterMap L i χ` at `ψ` is the coefficient of `χ` at `ψ ∘ i`. -/
 @[simp]
 theorem coeff_characterMap (i : L →ₐ[ℚ] L') (χ : (characterSubrep L).toSubmodule)
     (ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ) :
     (characterMap L i χ).val.coeff ψ = χ.val.coeff (ψ.comp i) :=
-  coeff_characterMapAux i χ.val ψ
+  coeff_comapDomainOfFinite _ χ.val ψ
 
 /-- The norm map along the identity is the identity on characters. -/
 @[simp]
@@ -149,7 +123,7 @@ theorem weight_characterMap (i : L →ₐ[ℚ] L') (χ : (characterSubrep L).toS
     coeff_characterMap, coeff_characterMap, conjEmbedding_comp]
 
 /-- **The norm map sends the universal cocharacter to the universal cocharacter**, on character
-lattices: `μ^{L'}` at `ι` composed with `characterMap i` is `μ^L` at `ι ∘ i`. -/
+lattices: `μ^{L'}` at `ι` composed with `characterMap L i` is `μ^L` at `ι ∘ i`. -/
 @[simp]
 theorem universalCocharacter_comp_characterMap (i : L →ₐ[ℚ] L')
     (ι : L' →ₐ[ℚ] AlgebraicClosure ℚ) :
