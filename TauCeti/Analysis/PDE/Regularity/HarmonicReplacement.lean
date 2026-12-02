@@ -48,6 +48,8 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
 * `TauCeti.PDE.UniformlyEllipticOn.mul_norm_gradient_sub_le_add`: the energy estimate
   `λ ‖∇(u - w)‖ ≤ ‖G‖ + L` when `a(u, v) = ⟪G, ∇v⟫ + ℓ v` with `|ℓ v| ≤ L ‖∇v‖`, as for an
   equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` with a scalar datum `f`.
+* `TauCeti.PDE.UniformlyEllipticOn.norm_gradient_sub_le_of_sub_mem_w1p0Submodule`: stability of
+  the replacement, `‖∇(w₁ - w)‖ ≤ (Λ/λ + 1) ‖∇(f - f₁)‖` for the replacements `w₁, w` of `f₁, f`.
 * `UniformlyEllipticOn.lintegral_enorm_gradient_sq_le_of_forall_energyFormH1_eq_divergence`:
   the energy estimate `∫_Ω ‖∇u‖² ≤ ∫_Ω (‖F‖/λ)²` for the `H¹₀(Ω)` solution of
   `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`.
@@ -153,6 +155,46 @@ theorem UniformlyEllipticOn.mul_norm_gradient_sub_le [DecidableEq ι]
     lam * ‖W1p.gradient (u - w)‖ ≤ ‖G‖ := by
   simpa using h.mul_norm_gradient_sub_le_add ha huw hw le_rfl (ℓ := 0)
     (fun _ => by simp) fun v => by simpa using hG v
+
+/-- **Stability of the replacement.** Let `a` be measurable and uniformly elliptic on `Ω` with
+constants `0 < λ ≤ Λ`, and let `w₁, w ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼ·) = 0` weakly, with the
+boundary values of `f₁` and `f`: `f₁ - w₁, f - w ∈ H¹₀(Ω)`. Then
+`‖∇(w₁ - w)‖ ≤ (Λ/λ + 1) ‖∇(f - f₁)‖` in `L²(Ω)`: `w₁ + (f - f₁)` has the boundary values of `w`
+and solves the equation with the bounded functional `a(f - f₁, ·)`. -/
+theorem UniformlyEllipticOn.norm_gradient_sub_le_of_sub_mem_w1p0Submodule [DecidableEq ι]
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (hA : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ham : AEStronglyMeasurable a (mu.restrict Omega))
+    {f₁ f w₁ w : W1p mu Omega 2} (hw₁f : f₁ - w₁ ∈ w1p0Submodule mu Omega 2)
+    (hw₁ : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w₁ (v : W1p mu Omega 2) = 0)
+    (hwf : f - w ∈ w1p0Submodule mu Omega 2)
+    (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0) :
+    ‖W1p.gradient (w₁ - w)‖ ≤ (Lam / lam + 1) * ‖W1p.gradient (f - f₁)‖ := by
+  have hlam := hA.pos
+  have hLam := hA.upper_nonneg
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_norm_le hLam ham
+    fun x hx => hA.opNorm_matrixBilinearForm_le hx
+  have hmem : (w₁ + (f - f₁)) - w ∈ w1p0Submodule mu Omega 2 := by
+    rw [show (w₁ + (f - f₁)) - w = -(f₁ - w₁) + (f - w) by abel,
+      ← ClosedSubmodule.mem_toSubmodule_iff]
+    exact add_mem (neg_mem ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 hw₁f))
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 hwf)
+  have hest := hA.mul_norm_gradient_sub_le_add ham hmem hw (G := 0)
+    (ℓ := fun v => energyFormH1 a 0 0 (f - f₁) (v : W1p mu Omega 2))
+    (L := Lam * ‖W1p.gradient (f - f₁)‖) (by positivity)
+    (fun v => (abs_energyFormH1_zero_zero_le_of_bounds hLam
+      ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun x hx => hA.upper_bound hx) (f - f₁)
+      (v : W1p mu Omega 2)).trans_eq (mul_assoc _ _ _).symm)
+    (fun v => by rw [energyFormH1_add_left hcoeff, hw₁ v, inner_zero_left, zero_add])
+  rw [norm_zero, zero_add] at hest
+  have h1 : ‖W1p.gradient (w₁ - w)‖ ≤
+      ‖W1p.gradient ((w₁ + (f - f₁)) - w)‖ + ‖W1p.gradient (f - f₁)‖ := by
+    rw [show w₁ - w = ((w₁ + (f - f₁)) - w) - (f - f₁) by abel, W1p.gradient_sub]
+    exact norm_sub_le _ _
+  have h2 : ‖W1p.gradient ((w₁ + (f - f₁)) - w)‖ ≤ Lam / lam * ‖W1p.gradient (f - f₁)‖ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hlam, mul_comm]
+    exact hest
+  linarith
 
 /-- **The energy estimate for a divergence datum.** Let `a` be measurable and uniformly elliptic on
 `Ω` with constants `0 < λ ≤ Λ`, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹₀(Ω)` be a weak solution of

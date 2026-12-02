@@ -29,8 +29,10 @@ half-space `{x | ⟪x, ‖ν‖⁻¹ • ν⟫ < c / ‖ν‖}` of a unit vector
 (`TauCeti.setOf_inner_lt_eq_smul_inv_norm`), and likewise for the hyperplane
 `{x | ⟪x, ν⟫ = c}` (`TauCeti.setOf_inner_eq_eq_smul_inv_norm`). Moving by `c ν` along a unit
 normal `ν` raises the height `⟪·, ν⟫` by `c` (`TauCeti.real_inner_add_smul_self_of_norm_eq_one`),
-and translating `{x | ⟪x, ν⟫ < s}` by any `v` gives `{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}`
-(`TauCeti.vadd_setOf_inner_lt`).
+and moving by `-s ν` lowers the height `⟪· - x, ν⟫` by `s`
+(`TauCeti.real_inner_sub_smul_sub_eq_of_norm_eq_one`). The half-space `{z | ⟪z - x, ν⟫ < b}` is open
+(`TauCeti.isOpen_setOf_inner_sub_lt`), and translating `{x | ⟪x, ν⟫ < s}` by any `v` gives
+`{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}` (`TauCeti.vadd_setOf_inner_lt`).
 Being strictly closer to `p` than to `q` is the strict half-space
 `{x | ⟪x - c, q - p⟫ < (‖q - c‖² - ‖p - c‖²) / 2}` for any basepoint `c`
 (`TauCeti.norm_sub_lt_norm_sub_iff_inner_sub_lt`), with right-hand side `0` when `c` is
@@ -141,6 +143,19 @@ theorem real_inner_add_smul_self_of_norm_eq_one {E : Type*} [SeminormedAddCommGr
     ⟪y + c • ν, ν⟫_ℝ = ⟪y, ν⟫_ℝ + c := by
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
   ring
+
+/-- Moving `z` by `-s ν` along a unit vector `ν` lowers the height `⟪z - x, ν⟫` by `s`. -/
+theorem real_inner_sub_smul_sub_eq_of_norm_eq_one {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {ν : E} (hν : ‖ν‖ = 1) (z x : E) (s : ℝ) :
+    ⟪z - s • ν - x, ν⟫_ℝ = ⟪z - x, ν⟫_ℝ - s := by
+  rw [show z - s • ν - x = (z - x) - s • ν by abel, inner_sub_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, hν]
+  ring
+
+/-- The half-space `{z | ⟪z - x, ν⟫ < b}` below a level of `z ↦ ⟪z - x, ν⟫` is open. -/
+theorem isOpen_setOf_inner_sub_lt {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x ν : E) (b : ℝ) : IsOpen {z : E | ⟪z - x, ν⟫_ℝ < b} :=
+  isOpen_lt (by fun_prop) continuous_const
 
 /-- Translating the half-space `{x | ⟪x, ν⟫ < s}` by `v` gives
 `{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}`. -/

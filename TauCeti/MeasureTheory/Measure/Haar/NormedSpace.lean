@@ -74,6 +74,9 @@ gives a set of measure one.
   `MeasureTheory.Measure.rpow_setAverage_ball_le_div_pow_rpow_mul`: the average of a nonnegative
   function over a ball `B(x, r) ⊆ B(y, s)` is at most `(s / r)ⁿ` times its average over `B(y, s)`,
   and the same holds for nonnegative powers of both sides.
+* `MeasureTheory.Measure.setAverage_ball_div_le_pow_mul_setAverage_ball`: the average of a
+  nonnegative function over `B(x, R / k)`, `k ≥ 1`, is at most `kⁿ` times its average over
+  `B(x, R)`.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
   dimension `n`.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
@@ -255,6 +258,18 @@ theorem setAverage_ball_le_div_pow_mul_setAverage_ball
     _ = mu.real (ball y s) / mu.real (ball x r) *
           ((mu.real (ball y s))⁻¹ * ∫ z in ball y s, f z ∂mu) := by
         field_simp
+
+/-- **Doubling on concentric balls.** The average of a nonnegative function over `B(x, R / k)`,
+`R > 0`, `k ≥ 1`, is at most `kⁿ` times its average over `B(x, R)`, in dimension `n`. -/
+theorem setAverage_ball_div_le_pow_mul_setAverage_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    {f : E → ℝ} (hf0 : ∀ z, 0 ≤ f z) {x : E} {R k : ℝ} (hR : 0 < R) (hk : 1 ≤ k)
+    (hf : IntegrableOn f (ball x R) mu) :
+    ⨍ z in ball x (R / k), f z ∂mu ≤ k ^ finrank ℝ E * ⨍ z in ball x R, f z ∂mu := by
+  have h := mu.setAverage_ball_le_div_pow_mul_setAverage_ball hf0
+    (div_pos hR (by linarith)) (ball_subset_ball (div_le_self hR.le hk)) hf
+  rwa [div_div_cancel₀ hR.ne'] at h
 
 /-- A nonnegative power of the average of a nonnegative function over a ball `B(x, r)` contained
 in a ball `B(y, s)` is at most the same power of `(s / r)ⁿ` times that of its average over

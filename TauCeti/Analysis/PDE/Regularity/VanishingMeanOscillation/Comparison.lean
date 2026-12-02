@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 public import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
+import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -186,59 +187,6 @@ private theorem exists_memLp_and_setAverage_norm_gradient_rpow_le (K : ℝ) :
     laverage_zero, add_zero] at hbound
   exact setAverage_norm_rpow_le_of_setLAverage_le hε hmem (Lp.memLp _) hbound
 
-/-- The power of the coefficient bound left by Hölder's inequality in the comparison: if
-`0 ≤ L ≤ 2 K λ` with `2 K ≥ 1` and `s > 1`, then
-`(L^{2s - 1} Θ)^{1/s} ≤ (2K)² λ² (Θ / λ)^{1/s}`. -/
-private theorem rpow_mul_rpow_le_sq_mul_sq_mul {L Θ lam K s : ℝ} (hΘ : 0 ≤ Θ) (hlam : 0 < lam)
-    (hK : 1 ≤ 2 * K) (hL0 : 0 ≤ L) (hL : L ≤ 2 * K * lam) (hs : 1 < s) :
-    (L ^ (2 * s - 1) * Θ) ^ s⁻¹ ≤ (2 * K) ^ 2 * lam ^ 2 * (Θ / lam) ^ s⁻¹ := by
-  have hM : 0 < 2 * K * lam := by positivity
-  have hexp : 0 ≤ 2 * s - 1 := by linarith
-  calc (L ^ (2 * s - 1) * Θ) ^ s⁻¹ ≤ ((2 * K * lam) ^ (2 * s - 1) * Θ) ^ s⁻¹ := by gcongr
-    _ = (2 * K * lam) ^ (2 : ℝ) * (Θ / (2 * K * lam)) ^ s⁻¹ := by
-        have he : (2 * s - 1) * s⁻¹ = 2 - s⁻¹ := by field_simp
-        rw [Real.mul_rpow (by positivity) hΘ, ← Real.rpow_mul hM.le, he, Real.rpow_sub hM,
-          Real.div_rpow hΘ hM.le]
-        ring
-    _ ≤ (2 * K * lam) ^ (2 : ℝ) * (Θ / lam) ^ s⁻¹ := by
-        gcongr
-        nlinarith
-    _ = (2 * K) ^ 2 * lam ^ 2 * (Θ / lam) ^ s⁻¹ := by
-        rw [Real.rpow_two, mul_pow]
-
-/-- **Hölder's inequality with a Meyers-type bound.** Let `0 ≤ θ ≤ 2Λ` almost everywhere on `s`,
-with `0 < λ ≤ Λ ≤ K λ`, and let `g ∈ L^{2+ε}(s)` satisfy
-`⨍_s ‖g‖^{2+ε} ≤ C (⨍_t ‖g‖²)^{(2+ε)/2}`. With `q = (2 + ε)/2` and `q'` its conjugate exponent,
-`⨍_s θ² ‖g‖² ≤ (2K)² λ² ((⨍_s θ) / λ)^{1/q'} C^{1/q} ⨍_t ‖g‖²`. -/
-private theorem setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le {X F : Type*}
-    [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F] {s t : Set X} {θ : X → ℝ}
-    {g : X → F} {ε C lam Lam K : ℝ} (hε : 0 < ε) (hC : 0 ≤ C) (hlam : 0 < lam)
-    (hlL : lam ≤ Lam) (hK : Lam ≤ K * lam) (hθm : AEStronglyMeasurable θ (μ.restrict s))
-    (hθ : ∀ᵐ x ∂μ.restrict s, 0 ≤ θ x ∧ θ x ≤ 2 * Lam)
-    (hg : MemLp g (ENNReal.ofReal (2 + ε)) (μ.restrict s))
-    (hgt : ⨍ x in s, ‖g x‖ ^ (2 + ε) ∂μ ≤ C * (⨍ x in t, ‖g x‖ ^ 2 ∂μ) ^ ((2 + ε) / 2)) :
-    ⨍ x in s, θ x ^ 2 * ‖g x‖ ^ 2 ∂μ ≤
-      (2 * K) ^ 2 * lam ^ 2 * ((⨍ x in s, θ x ∂μ) / lam) ^ ((2 + ε) / 2).conjExponent⁻¹ *
-        (C ^ ((2 + ε) / 2)⁻¹ * ⨍ x in t, ‖g x‖ ^ 2 ∂μ) := by
-  set q : ℝ := (2 + ε) / 2 with hq_def
-  have hq : q.HolderConjugate q.conjExponent :=
-    Real.HolderConjugate.conjExponent (by rw [hq_def]; linarith)
-  have h2q : 2 * q = 2 + ε := by rw [hq_def]; ring
-  have hHol := setAverage_rpow_mul_norm_rpow_le_of_ae_le (γ := 2) one_le_two hq hθm hθ
-    (by rwa [h2q])
-  simp only [Real.rpow_two, h2q] at hHol
-  have hH0 : 0 ≤ ⨍ x in t, ‖g x‖ ^ 2 ∂μ := average_nonneg fun x => by positivity
-  have hΘ0 : 0 ≤ ⨍ x in s, θ x ∂μ := average_nonneg_of_ae (hθ.mono fun x hx => hx.1)
-  have hK1 : 1 ≤ K := (le_mul_iff_one_le_left hlam).1 (hlL.trans hK)
-  -- Meyers' bound, raised to the power `1/q`.
-  have hgq : (⨍ x in s, ‖g x‖ ^ (2 + ε) ∂μ) ^ q⁻¹ ≤ C ^ q⁻¹ * ⨍ x in t, ‖g x‖ ^ 2 ∂μ := by
-    refine (Real.rpow_le_rpow (average_nonneg fun x => by positivity) hgt
-      (inv_nonneg.2 hq.pos.le)).trans_eq ?_
-    rw [Real.mul_rpow hC (Real.rpow_nonneg hH0 _), Real.rpow_rpow_inv hH0 hq.pos.ne']
-  exact hHol.trans (mul_le_mul (rpow_mul_rpow_le_sq_mul_sq_mul hΘ0 hlam (by linarith)
-    (by linarith) (by linarith) hq.symm.lt) hgq (Real.rpow_nonneg (average_nonneg fun x => by
-      positivity) _) (mul_nonneg (by positivity) (Real.rpow_nonneg (div_nonneg hΘ0 hlam.le) _)))
-
 /-- The deviation `θ = ‖a - A‖` of `a` from a constant matrix `A`, on a measurable set `s` inside
 a set `U` where both are uniformly elliptic with constants `λ ≤ Λ`: it is at most `2Λ` on `s`,
 lies between `0` and `2Λ` almost everywhere on `s`, and is a.e.-strongly measurable there when `a`
@@ -265,7 +213,7 @@ private theorem norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable
 /-- The deviation `θ = ‖a - A‖` extended by zero off a measurable set `U` where `a` and the
 constant matrix `A` are uniformly elliptic with constants `λ ≤ Λ`: `1_U θ` lies between `0` and
 `2Λ` everywhere, and it is a.e.-strongly measurable when `a` is a.e.-strongly measurable on `U`. -/
-private theorem indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable
+theorem indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
     {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (ha : UniformlyEllipticOn U a lam Lam)
@@ -338,8 +286,9 @@ private theorem exists_setAverage_norm_gradient_sub_sq_le_of_forall_energyFormH1
     (by simp only [Pi.zero_apply, sub_zero]; exact MemLp.zero) hhw hw0
   simp only [Opens.coe_mk, Pi.zero_apply, sub_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, integral_zero, add_zero] at hcomp
-  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le hε hCM ha.pos ha.le hK hθm hθ
-    hmem hmey
+  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le (M := 2 * K) hε hCM
+    ha.pos (by nlinarith [ha.pos, ha.le, hK]) hθm
+    (hθ.mono fun x hx => ⟨hx.1, hx.2.trans (by linarith)⟩) hmem hmey
   calc ⨍ x in ball x₀ (R / 2), ‖W1p.gradient h x - W1p.gradient w x‖ ^ 2
       ≤ 2 / lam ^ 2 * ⨍ x in ball x₀ (R / 2),
           ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ^ 2 * ‖W1p.gradient h x‖ ^ 2 := by
@@ -353,7 +302,7 @@ private theorem exists_setAverage_norm_gradient_sub_sq_le_of_forall_energyFormH1
 /-- The factor `((⨍_{B(x₀, r)} θ) / λ)^γ` of the comparisons is at most `2K` when
 `0 ≤ θ ≤ 2Λ` almost everywhere on `B(x₀, r)`, `r > 0`, with `0 < λ ≤ Λ ≤ K λ` and `0 ≤ γ ≤ 1`:
 then `2Λ ≤ 2Kλ` and `2K ≥ 1`. -/
-private theorem rpow_setAverage_div_le_two_mul {θ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+theorem rpow_setAverage_div_le_two_mul {θ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {lam Lam K γ r : ℝ} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} (hlam : 0 < lam) (hlL : lam ≤ Lam)
     (hK : Lam ≤ K * lam) (hr : 0 < r) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (hθm : AEStronglyMeasurable θ (volume.restrict (ball x₀ r)))
@@ -415,17 +364,21 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_
   rw [sub_sub_cancel] at h1
   exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans add_sq_le
 
-/-- The bookkeeping of the constants in the comparison: if `C₁, T, U, G ≥ 0` and `T ≤ 2K`, then
-`2 (N G + C₁ T · 2 (U + G)) ≤ (2N + 4 C₁ (1 + 2K)) (T U + G)` for `N ≥ 0`. -/
-private theorem two_mul_add_le_mul_add {N C₁ T U G K : ℝ} (hN : 0 ≤ N) (hC₁ : 0 ≤ C₁)
-    (hT0 : 0 ≤ T) (hT : T ≤ 2 * K) (hU : 0 ≤ U) (hG : 0 ≤ G) :
-    2 * (N * G + C₁ * (T * (2 * (U + G)))) ≤ (2 * N + 4 * C₁ * (1 + 2 * K)) * (T * U + G) := by
-  have e : (2 * N + 4 * C₁ * (1 + 2 * K)) * (T * U + G) -
-      2 * (N * G + C₁ * (T * (2 * (U + G)))) =
-        (2 * N + 8 * K * C₁) * (T * U) + 4 * C₁ * (1 + 2 * K - T) * G := by
-    ring
-  refine sub_nonneg.1 (e ▸ add_nonneg (mul_nonneg (by nlinarith) (mul_nonneg hT0 hU))
-    (mul_nonneg (mul_nonneg (by positivity) (by linarith)) hG))
+/-- The bookkeeping of the constants in the comparisons with a frozen or a flat problem: if
+`Y ≤ 2 (N G + C S D)` and `D ≤ 2 (U + G)`, with `N, C, S, U, G ≥ 0` and `S ≤ 2K`, then
+`Y ≤ (2N + 4 C (1 + 2K)) (S U + G)`. Here `S` is the power of the mean deviation of the
+coefficients, `U` and `G` are the averages of the squared gradient and datum, and `D` is the
+average of the squared gradient of the solution with the datum split off. -/
+theorem le_mul_add_of_le_two_mul_add {Y N C S D U G K : ℝ} (hN : 0 ≤ N) (hC : 0 ≤ C)
+    (hS0 : 0 ≤ S) (hS : S ≤ 2 * K) (hU : 0 ≤ U) (hG : 0 ≤ G)
+    (hY : Y ≤ 2 * (N * G + C * (S * D))) (hD : D ≤ 2 * (U + G)) :
+    Y ≤ (2 * N + 4 * C * (1 + 2 * K)) * (S * U + G) :=
+  calc Y ≤ 2 * (N * G + C * (S * (2 * (U + G)))) := hY.trans (by gcongr)
+    _ ≤ _ := by
+      -- The difference is `2 N S U + 8 K C S U + 4 C (1 + 2K - S) G ≥ 0`.
+      nlinarith [mul_nonneg (mul_nonneg hN hS0) hU,
+        mul_nonneg (mul_nonneg (mul_nonneg (by linarith : 0 ≤ K) hC) hS0) hU,
+        mul_nonneg (mul_nonneg hC (by linarith : 0 ≤ 1 + 2 * K - S)) hG]
 
 /-- **Comparison with a frozen problem for coefficients of small mean oscillation.** For a bound
 `K` on the ellipticity ratio there are an exponent `γ > 0` and a constant `C`, depending only on
@@ -499,14 +452,12 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le (K
   calc _ ≤ 2 * (2 ^ (n + 1) * Gv + C₁ * (T * (2 * (U + Gv)))) := by
         refine hF1.trans ?_
         gcongr
-        · have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball
-            (fun x => by positivity) (half_pos hR) hsub2 huh
-          rw [show R / (R / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at h2
-          exact h2.trans (by gcongr)
+        · exact (volume.setAverage_ball_div_le_pow_mul_setAverage_ball (fun x => by positivity)
+            hR one_le_two huh).trans (by rw [finrank_euclideanSpace_fin]; gcongr)
         · exact hhw.trans (by gcongr)
-    _ ≤ _ := two_mul_add_le_mul_add (by positivity) hC₁ hT0 hT
+    _ ≤ _ := le_mul_add_of_le_two_mul_add (by positivity) hC₁ hT0 hT
         (average_nonneg fun x => by positivity)
-        (div_nonneg (average_nonneg fun x => by positivity) (by positivity))
+        (div_nonneg (average_nonneg fun x => by positivity) (by positivity)) le_rfl le_rfl
 
 /-! ### At the boundary -/
 
@@ -517,7 +468,7 @@ averages.** For a bound `K` on the ellipticity ratio and an exterior density `κ
 `λ ≤ Λ ≤ K λ`, let the complement of `Ω` have density at least `κ` at its points up to the scale
 `r₀ ≥ R`, and let `F` vanish on `B_R = B(x₀, R)`. Then `1_Ω ∇u ∈ L^{2+ε}(B_{R/2})` with
 `⨍_{B_{R/2}} ‖1_Ω ∇u‖^{2+ε} ≤ C (⨍_{B_R} ‖1_Ω ∇u‖²)^{(2+ε)/2}`. -/
-private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K : ℝ) {κ : ℝ}
+theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K : ℝ) {κ : ℝ}
     (hκ : 0 < κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ, 0 ≤ C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -561,8 +512,7 @@ private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K :
     refine Or.inl ((setLIntegral_congr_fun measurableSet_ball fun x hx => ?_).trans lintegral_zero)
     simp [hF0 x hx, hε2]
   rw [hzero, add_zero] at hbound
-  have hg2 : MemLp g 2 volume :=
-    (memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2 (Lp.memLp _)
+  have hg2 : MemLp g 2 volume := W1p.memLp_indicator_gradient (u : W1p volume Omega 2)
   have hint2 : IntegrableOn (fun x => ‖g x‖ ^ (2 : ℝ)) (ball x₀ R) := by
     have h' := (hg2.restrict (ball x₀ R)).integrable_norm_pow two_ne_zero
     simp only [← Real.rpow_two] at h'
@@ -658,21 +608,11 @@ private theorem setAverage_norm_indicator_sub_indicator_sq_le
     (hg.restrict s).integrable_norm_pow two_ne_zero
   have hGv : 0 ≤ Gv := (average_nonneg fun x => by positivity).trans hE₁
   -- `⨍_{B_R} ‖1_S f₂‖² ≤ 2 (U + G)`.
-  have hg₂ : ⨍ x in ball x₀ R, ‖S.indicator f₂ x‖ ^ 2 ≤
-      2 * ((⨍ x in ball x₀ R, ‖S.indicator f x‖ ^ 2) + Gv) := by
-    refine (setAverage_le_mul_add_of_ae_le (hint hf _) (hint hf₁ _)
-      (.of_forall fun x => by positivity) ?_).trans (by gcongr)
-    filter_upwards [ae_restrict_of_ae hf₂] with x hx
-    by_cases hxS : x ∈ S
-    · simp only [Set.indicator_of_mem hxS, hx hxS]
-      exact (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le _ _) 2).trans add_sq_le
-    · simp [hxS]
+  have hg₂ := setAverage_norm_indicator_sq_le_two_mul_add hf₂ hf hf₁ hE₁
   -- `⨍_{B_{R/2}} ‖1_S f₁‖² ≤ 2^{n+1} G`.
-  have hg₁ : ⨍ x in ball x₀ (R / 2), ‖S.indicator f₁ x‖ ^ 2 ≤ 2 ^ (n + 1) * Gv := by
-    have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x => by positivity)
-      (half_pos hR) (ball_subset_ball (by linarith)) (hint hf₁ (ball x₀ R))
-    rw [show R / (R / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at h2
-    exact h2.trans (by gcongr)
+  have hg₁ : ⨍ x in ball x₀ (R / 2), ‖S.indicator f₁ x‖ ^ 2 ≤ 2 ^ (n + 1) * Gv :=
+    (volume.setAverage_ball_div_le_pow_mul_setAverage_ball (fun x => by positivity) hR one_le_two
+      (hint hf₁ (ball x₀ R))).trans (by rw [finrank_euclideanSpace_fin]; gcongr)
   -- On `B_{R/2}`, `1_S f - 1_{S ∩ B_{R/2}} f_w = 1_S f₁ + 1_{S ∩ B_{R/2}} (f₂ - f_w)`.
   have hsplit := setAverage_le_mul_add_of_ae_le (k := 2) (hint hf₁ (ball x₀ (R / 2)))
     (hint hfw (ball x₀ (R / 2)))
@@ -688,8 +628,8 @@ private theorem setAverage_norm_indicator_sub_indicator_sq_le
         simp [hxS, hxD])
   calc _ ≤ 2 * (2 ^ (n + 1) * Gv + C₁ * (T * (2 * ((⨍ x in ball x₀ R, ‖S.indicator f x‖ ^ 2) +
         Gv)))) := hsplit.trans (by gcongr; exact hE₂.trans (by gcongr))
-    _ ≤ _ := two_mul_add_le_mul_add (by positivity) hC₁ hT0 hT
-        (average_nonneg fun x => by positivity) hGv
+    _ ≤ _ := le_mul_add_of_le_two_mul_add (by positivity) hC₁ hT0 hT
+        (average_nonneg fun x => by positivity) hGv le_rfl le_rfl
 
 /-- **Splitting off the datum near a ball.** Let `Ω` have finite measure, let `a` be measurable
 and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ`, and let `u ∈ H¹₀(Ω)` solve
@@ -697,7 +637,7 @@ and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ`, and let `u ∈ H�
 (in the proof, the solution for the datum `1_{B_R} G`) with
 `⨍_{B_R} ‖1_Ω ∇u₁‖² ≤ λ⁻² ⨍_{B_R} ‖1_Ω G‖²`, such that `u - u₁` solves
 `-∂ᵢ(aⁱʲ ∂ⱼ(u - u₁)) = ∂ᵢFⁱ` for `F = 1_{B_R} G - G`, a datum vanishing on `B_R`. -/
-private theorem exists_setAverage_le_and_forall_energyFormH1_sub_eq
+theorem exists_setAverage_le_and_forall_energyFormH1_sub_eq
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -741,14 +681,14 @@ private theorem exists_setAverage_le_and_forall_energyFormH1_sub_eq
     (hi _ hGB), ← integral_neg]
   exact integral_congr_ae (.of_forall fun x => by simp [inner_sub_left])
 
-/-- **The frozen comparison on `Ω ∩ B_{R/2}`.** Let `a` be measurable and uniformly elliptic on
-`Ω` with constants `0 < λ ≤ Λ`, let `A` be a constant matrix, uniformly elliptic on `Ω` with the
-same constants, and let `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` weakly in `Ω`, with `F` vanishing
-on `B_R = B(x₀, R)`, `R > 0`. Then there is a solution `w` of the frozen problem
-`-∂ᵢ(Aⁱʲ ∂ⱼw) = 0` on `D = Ω ∩ B_{R/2}` with the boundary values of `u` (in the proof, the
-replacement of `u` on `D`), and `∫_D ‖∇u - ∇w‖² ≤ (2 / λ²) ∫_D θ² ‖∇u‖²` for `θ = ‖a - A‖`. -/
-private theorem exists_forall_energyFormH1_eq_zero_setIntegral_inter_ball_norm_gradient_sub_sq_le
-    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+/-- **The frozen comparison where the datum vanishes.** Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `0 < λ ≤ Λ`, let `A` be a constant matrix, uniformly elliptic on `Ω`
+with the same constants, and let `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` weakly in `Ω`, with `F`
+vanishing on an open set `V ⊆ Ω` contained in a ball. Then there is a solution `w` of the frozen
+problem `-∂ᵢ(Aⁱʲ ∂ⱼw) = 0` on `V` with the boundary values of `u` (in the proof, the replacement of
+`u` on `V`), and `∫_V ‖∇u - ∇w‖² ≤ (2 / λ²) ∫_V θ² ‖∇u‖²` for `θ = ‖a - A‖`. -/
+theorem exists_forall_energyFormH1_eq_zero_setIntegral_norm_gradient_sub_sq_le_of_forall_eq_zero
+    {Omega V : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -760,41 +700,38 @@ private theorem exists_forall_energyFormH1_eq_zero_setIntegral_inter_ball_norm_g
     (hu : ∀ v : W1p0 volume Omega 2,
       energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
         -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ)
-    {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ} (hR : 0 < R) (hF0 : ∀ x ∈ ball x₀ R, F x = 0) :
-    ∃ w : W1p volume (Omega ⊓ ⟨ball x₀ (R / 2), isOpen_ball⟩) 2,
-      (∀ v : W1p0 volume (Omega ⊓ ⟨ball x₀ (R / 2), isOpen_ball⟩) 2,
-        energyFormH1 (fun _ => A) 0 0 w (v : W1p volume _ 2) = 0) ∧
-      W1p.restrictL inf_le_left (u : W1p volume Omega 2) - w ∈ w1p0Submodule volume _ 2 ∧
-      ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ ball x₀ (R / 2),
+    (hV : V ≤ Omega) {z : EuclideanSpace ℝ (Fin (n + 1))} {r : ℝ}
+    (hVb : (V : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball z r)
+    (hF0 : ∀ x ∈ (V : Set (EuclideanSpace ℝ (Fin (n + 1)))), F x = 0) :
+    ∃ w : W1p volume V 2,
+      (∀ v : W1p0 volume V 2, energyFormH1 (fun _ => A) 0 0 w (v : W1p volume V 2) = 0) ∧
+      W1p.restrictL hV (u : W1p volume Omega 2) - w ∈ w1p0Submodule volume V 2 ∧
+      ∫ x in (V : Set (EuclideanSpace ℝ (Fin (n + 1)))),
           ‖W1p.gradient (u : W1p volume Omega 2) x - W1p.gradient w x‖ ^ 2 ≤
-        2 / lam ^ 2 * ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ ball x₀ (R / 2),
+        2 / lam ^ 2 * ∫ x in (V : Set (EuclideanSpace ℝ (Fin (n + 1)))),
           ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ^ 2 *
             ‖W1p.gradient (u : W1p volume Omega 2) x‖ ^ 2 := by
-  set D : Opens (EuclideanSpace ℝ (Fin (n + 1))) := Omega ⊓ ⟨ball x₀ (R / 2), isOpen_ball⟩
-  have hDΩ : D ≤ Omega := inf_le_left
-  have hAD : UniformlyEllipticOn (D : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam :=
-    hA.mono_set Set.inter_subset_left
-  obtain ⟨w, hw_sub, hw0⟩ := hAD.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero
-    (Omega := D) aestronglyMeasurable_const Set.inter_subset_right
-    (W1p.restrictL hDΩ (u : W1p volume Omega 2))
+  have hVΩ : (V : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Omega := SetLike.coe_subset_coe.mpr hV
+  have hAV : UniformlyEllipticOn (V : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam :=
+    hA.mono_set hVΩ
+  obtain ⟨w, hw_sub, hw0⟩ := hAV.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero
+    aestronglyMeasurable_const hVb (W1p.restrictL hV (u : W1p volume Omega 2))
   refine ⟨w, hw0, hw_sub, ?_⟩
-  have hcomp := UniformlyEllipticOn.setIntegral_norm_gradient_sub_sq_le hAD hDΩ
-    (ham.mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl))
-    (fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul hx.1
-      (ha.opNorm_matrixBilinearForm_le hx.1)) (u := (u : W1p volume Omega 2)) (G := -F)
+  have hcomp := UniformlyEllipticOn.setIntegral_norm_gradient_sub_sq_le hAV hV
+    (ham.mono_measure (Measure.restrict_mono hVΩ le_rfl))
+    (fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul (hVΩ hx)
+      (ha.opNorm_matrixBilinearForm_le (hVΩ hx))) (u := (u : W1p volume Omega 2)) (G := -F)
     (fun φ => by
       rw [hu ⟨W1p.ofTestFunctionₗ volume Omega 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩,
         ← integral_neg]
       refine integral_congr_ae ?_
       filter_upwards [gradientTestFunctionLp_apply_ae 2 φ] with x hx
       simp only [W1p.gradient_ofTestFunctionₗ, hx, Pi.neg_apply, inner_neg_left]) (c := 0)
-    ((hF.neg.mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)).sub
-      MemLp.zero) hw_sub hw0
-  -- `F` vanishes on `D ⊆ B_R`, so the comparison has no datum term.
-  have hFD : ∫ x in D, ‖(-F) x - 0‖ ^ 2 = 0 :=
-    setIntegral_eq_zero_of_forall_eq_zero fun x hx => by
-      simp [hF0 x (ball_subset_ball (by linarith) hx.2)]
-  rwa [hFD, add_zero] at hcomp
+    ((hF.neg.mono_measure (Measure.restrict_mono hVΩ le_rfl)).sub MemLp.zero) hw_sub hw0
+  -- `F` vanishes on `V`, so the comparison has no datum term.
+  have hFV : ∫ x in (V : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖(-F) x - 0‖ ^ 2 = 0 :=
+    setIntegral_eq_zero_of_forall_eq_zero fun x hx => by simp [hF0 x hx]
+  rwa [hFV, add_zero] at hcomp
 
 /-- **Freezing the coefficients up to the boundary.** Let `a` be measurable and uniformly elliptic
 on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, let `A` be a constant matrix, uniformly elliptic on `Ω`
@@ -845,9 +782,11 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_sub
             (W1p.gradient (u : W1p volume Omega 2)) x‖ ^ 2) := by
   have hOm : MeasurableSet (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
     Omega.isOpen.measurableSet
+  -- The points of `Ω ⊓ ⟨B_{R/2}, _⟩` are those of `Ω ∩ B_{R/2}`, by `Opens.coe_inf`.
   obtain ⟨w, hw0, hw_sub, hcomp⟩ :=
-    exists_forall_energyFormH1_eq_zero_setIntegral_inter_ball_norm_gradient_sub_sq_le ha ham hA hF
-      hu hR hF0
+    exists_forall_energyFormH1_eq_zero_setIntegral_norm_gradient_sub_sq_le_of_forall_eq_zero ha
+      ham hA hF hu (V := Omega ⊓ ⟨ball x₀ (R / 2), isOpen_ball⟩) inf_le_left Set.inter_subset_right
+      fun x hx => hF0 x (ball_subset_ball (by linarith) hx.2)
   refine ⟨w, hw0, hw_sub, ?_⟩
   -- Hölder's inequality with Meyers' bound, for `1_Ω θ` and `1_Ω ∇u` on `B_{R/2}`.
   set θ' := (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
@@ -856,8 +795,9 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_sub
     (W1p.gradient (u : W1p volume Omega 2) : EuclideanSpace ℝ (Fin (n + 1)) → _)
   obtain ⟨hθ', hθm⟩ :=
     indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham hOm
-  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le hε hC ha.pos ha.le hK
-    hθm.restrict (.of_forall hθ') hmem hmey
+  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le (M := 2 * K) hε hC ha.pos
+    (by nlinarith [ha.pos, ha.le, hK]) hθm.restrict
+    (.of_forall fun x => ⟨(hθ' x).1, (hθ' x).2.trans (by linarith)⟩) hmem hmey
   -- The two sides of the comparison as integrals over `B_{R/2}`.
   have hid : ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ ball x₀ (R / 2),
       ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ^ 2 *
@@ -971,13 +911,9 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_su
     indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham hOm
   obtain ⟨hT0, hT⟩ := rpow_setAverage_div_le_two_mul ha.pos ha.le hK (half_pos hR0) hγ0.le hγ1
     hθm.restrict (.of_forall hθ)
-  have hmemΩ : ∀ v : W1p volume Omega 2, MemLp
-      ((Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-        (W1p.gradient v : EuclideanSpace ℝ (Fin (n + 1)) → _)) 2 volume := fun v =>
-    (memLp_indicator_iff_restrict hOm.nullMeasurableSet).2 (Lp.memLp _)
   exact setAverage_norm_indicator_sub_indicator_sq_le hR0 hT0 hT (by positivity)
     ((ae_restrict_iff' hOm).1 (W1p.gradient_sub_ae (u : W1p volume Omega 2) u₁))
-    (hmemΩ u) (hmemΩ u₁)
+    (W1p.memLp_indicator_gradient _) (W1p.memLp_indicator_gradient _)
     ((memLp_indicator_iff_restrict (hOm.inter measurableSet_ball).nullMeasurableSet).2
       (((Lp.memLp _).mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)).sub
         (Lp.memLp _))) hE₁ hh₂
