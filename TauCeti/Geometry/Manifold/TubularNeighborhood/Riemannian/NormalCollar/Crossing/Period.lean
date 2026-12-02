@@ -101,9 +101,7 @@ theorem exists_period_eq_one_of_joinedIn_compl
   have hzero : IsPrimitiveOn α 0 Cᶜ := by
     refine ⟨(isClosed_tsupport _).isOpen_compl, mdifferentiableOn_const, fun y hy ↦ ?_⟩
     rw [mextDeriv_ofFunction_zero, Pi.zero_apply]
-    symm
-    by_contra hne
-    exact hy (subset_tsupport _ (Function.mem_support.mpr hne))
+    exact (image_eq_zero_of_notMem_tsupport hy).symm
   obtain ⟨p, hp⟩ := exists_path_normalSegment hc hr.le hre x
   have hreturn : JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
     joinedIn_compl_band hc hc0 hr hre hsr x h

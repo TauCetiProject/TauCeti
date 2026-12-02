@@ -46,11 +46,9 @@ private theorem clampDepth_mem (hr : r < ε) (ht : t ∈ Ioo (-ε) ε) :
 private theorem clampDepth_eq_self (hr : 0 ≤ r) {t : ℝ}
     (ht : t ≤ -r ∨ r ≤ t) : clampDepth r t = t := by
   unfold clampDepth
-  split
-  · rename_i h
-    exact max_eq_right (ht.resolve_left (by linarith))
-  · rename_i h
-    apply min_eq_right
+  split_ifs with h
+  · exact max_eq_right (ht.resolve_left (by linarith))
+  · apply min_eq_right
     rcases ht with ht | ht
     · exact ht
     · have : t = 0 := le_antisymm (not_lt.mp h) (hr.trans ht)
@@ -59,7 +57,7 @@ private theorem clampDepth_eq_self (hr : 0 ≤ r) {t : ℝ}
 private theorem clampDepth_notMem_band (hs : s < r) {t : ℝ} :
     clampDepth r t ∉ Icc (-s) s := by
   unfold clampDepth
-  split
+  split_ifs
   · exact fun h ↦ (hs.trans_le (le_max_left r t)).not_ge h.2
   · exact fun h ↦ ((min_le_left (-r) t).trans_lt (neg_lt_neg hs)).not_ge h.1
 
