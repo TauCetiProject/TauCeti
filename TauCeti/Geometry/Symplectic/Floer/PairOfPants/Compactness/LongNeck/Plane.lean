@@ -336,8 +336,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_negat
     (fun z _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex Jq hJq _) x)
     hc hJc hLs hLt
 
-/-- **The translated solutions in a closed manifold converge on the PSS plane pieces, including
-their cylindrical ends, uniformly along the long necks.** Let `ω` be a nondegenerate two-form on a
+/-- **The translated solutions in a closed manifold converge on compact windows of the PSS plane
+pieces, including their cylindrical ends, with a threshold independent of the neck length.**
+Let `ω` be a nondegenerate two-form on a
 closed manifold `M`, let `H_q` be period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be
 `ω`-compatible, and let `J_q(t)` be `ω`-tame end structures. Fix an end `q`, whose end structures
 `J_q(t)` have period one and are `C²` on `ℝ × M`, a compact window `D ⊆ ℝ × ℝ` of end coordinates
