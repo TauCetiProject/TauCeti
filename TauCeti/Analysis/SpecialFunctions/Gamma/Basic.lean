@@ -638,9 +638,7 @@ cleared. -/
 theorem Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half :
     Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * Real.pi := by
   have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
-  have hs : (3 : ℂ) ^ (1 / 2 : ℂ) = Real.sqrt 3 := by
-    simpa using (ofReal_sqrt_eq_cpow (x := 3) (by norm_num)).symm
-  rw [Gamma_one_third_mul_Gamma_two_thirds, hs]
+  rw [Gamma_one_third_mul_Gamma_two_thirds, three_cpow_half]
   field_simp
 
 open Polynomial

@@ -388,7 +388,6 @@ private theorem airyAi_eq_scorerHi_rotations (z : ℂ) :
     airyAi z = I / 2 * (cexp (-(π * I / 3)) * scorerHi (z * cexp (2 * π * I / 3)) -
       cexp (π * I / 3) * scorerHi (z * cexp (-(2 * π * I / 3)))) := by
   have h3 := sq_ofReal_sqrt_three
-  have hs3 : (3 : ℂ) ^ (1 / 2 : ℂ) = √3 := by rw [ofReal_sqrt_eq_cpow (by norm_num), ofReal_ofNat]
   have h := eq_scorerHi_rotations differentiable_airyAi airyAi_ode (a₁ := 0) (ν₁ := 1)
     (a₂ := -I / 2) (ν₂ := cexp (2 * π * I / 3)) (a₃ := I / 2) (ν₃ := cexp (-(2 * π * I / 3)))
     (one_pow 3) exp_two_pi_mul_I_div_three_pow_three exp_neg_two_pi_mul_I_div_three_pow_three
@@ -396,12 +395,12 @@ private theorem airyAi_eq_scorerHi_rotations (z : ℂ) :
   · rw [h, ← neg_exp_two_pi_mul_I_div_three, ← neg_exp_neg_two_pi_mul_I_div_three,
       mul_comm z (cexp (2 * π * I / 3)), mul_comm z (cexp (-(2 * π * I / 3)))]
     ring
-  · rw [scorerHi_zero_eq_two_div_three_mul_airyBi_zero, airyBi_zero_eq_cpow_mul_airyAi_zero, hs3,
-      exp_two_pi_mul_I_div_three, exp_neg_two_pi_mul_I_div_three]
+  · rw [scorerHi_zero_eq_two_div_three_mul_airyBi_zero, airyBi_zero_eq_cpow_mul_airyAi_zero,
+      three_cpow_half, exp_two_pi_mul_I_div_three, exp_neg_two_pi_mul_I_div_three]
     grind [I_sq]
   · rw [deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero,
-      deriv_airyBi_zero_eq_neg_cpow_mul_deriv_airyAi_zero, hs3, exp_two_pi_mul_I_div_three,
-      exp_neg_two_pi_mul_I_div_three]
+      deriv_airyBi_zero_eq_neg_cpow_mul_deriv_airyAi_zero, three_cpow_half,
+      exp_two_pi_mul_I_div_three, exp_neg_two_pi_mul_I_div_three]
     grind [I_sq]
 
 /-- `Bi(z) = Hi(z) + ½ e^{−πi/3} Hi(z e^{2πi/3}) + ½ e^{πi/3} Hi(z e^{−2πi/3})`, which is

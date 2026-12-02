@@ -16,8 +16,9 @@ exactly on the slit plane. These facts control the branches in algebraic transfo
 involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
 `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
-half-power `x ^ (1 / 2)`, records that the real square root of a nonnegative real, cast to `ℂ`,
-squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
+half-power `x ^ (1 / 2)` (`Complex.three_cpow_half` at `x = 3`), records that the real square
+root of a nonnegative real, cast to `ℂ`, squares back to it, proves the negation law
+`Complex.sqrt_neg` and inversion product law
 `Complex.sqrt_inv_mul_sqrt`, and packages the principal square root of a nonzero complex number
 as a unit, `Complex.sqrtUnit`. On the open upper half-plane the principal square root lies in the
 open first quadrant (`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute
@@ -201,6 +202,10 @@ theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
 /-- `(√3)² = 3` in `ℂ`. -/
 theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
   rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
+
+/-- `3 ^ (1/2) = √3` in `ℂ`: the principal square root of `3` is the real one. -/
+theorem three_cpow_half : (3 : ℂ) ^ (1 / 2 : ℂ) = √3 := by
+  rw [ofReal_sqrt_eq_cpow (by norm_num), ofReal_ofNat]
 
 /-- The inverse of the real square root of a nonnegative real `x`, cast to `ℂ`, times itself is
 `x⁻¹`. -/
