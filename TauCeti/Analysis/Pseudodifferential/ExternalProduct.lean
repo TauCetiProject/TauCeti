@@ -107,6 +107,10 @@ which passes through the uncut `A`.
   `t ≥ 1/2`; `TauCeti.ConicCutoff.ofSmoothTransition` shows they exist.
 * `TauCeti.ConicCutoff.add_le_two_mul` and `TauCeti.ConicCutoff.sq_mul_add_sq_mul_le`: the
   scalar `χ(a / (a + b))² a + χ(b / (a + b))² b` lies between `(a + b) / 2` and `a + b`.
+* `TauCeti.ConicCutoff.le_abs_mul_sqrt_of_apply_ne_one` and
+  `TauCeti.ConicCutoff.norm_apply_sub_one_smul_le`: where a small-cone cutoff `χ(u² / (d ε²))` is
+  not `1`, `u ≤ |ε| √d`, so cutting off changes `A` with `‖A‖ ≤ C u ^ m` by at most
+  `C (|ε| √d) ^ m`.
 * `TauCeti.HomogeneousSymbol.conicCutoffFst`, `TauCeti.HomogeneousSymbol.conicCutoffSnd`: a
   homogeneous symbol on one factor, cut off near the axis where it may be singular, as a homogeneous
   symbol on the product.
@@ -218,6 +222,44 @@ theorem nonneg (t : ℝ) : 0 ≤ χ t :=
 
 theorem le_one (t : ℝ) : χ t ≤ 1 :=
   χ.le_one' t
+
+/-- **Off a small cone the numerator is small.** Where the small-cone cutoff `χ(u² / (d ε²))` is
+not `1`, the ratio `u² / (d ε²)` is below `1 / 2`, so `u ≤ |ε| √d`. The hypothesis `d = 0 → u = 0`
+covers the degenerate ratio `u² / 0 = 0`. -/
+theorem le_abs_mul_sqrt_of_apply_ne_one {u d ε : ℝ} (hε : ε ≠ 0) (hu : 0 ≤ u) (hd : 0 ≤ d)
+    (hud : d = 0 → u = 0) (h : χ (u ^ 2 / (d * ε ^ 2)) ≠ 1) : u ≤ |ε| * √d := by
+  rcases hd.eq_or_lt with rfl | hd
+  · rw [hud rfl]
+    positivity
+  have hpos : 0 < d * ε ^ 2 := by positivity
+  have hlt : u ^ 2 / (d * ε ^ 2) < 1 / 2 :=
+    not_le.1 fun h' ↦ h (χ.apply_eq_one_of_one_div_two_le h')
+  rw [div_lt_iff₀ hpos] at hlt
+  calc u = √(u ^ 2) := (Real.sqrt_sq hu).symm
+    _ ≤ √(ε ^ 2 * d) := Real.sqrt_le_sqrt (by nlinarith)
+    _ = |ε| * √d := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
+
+/-- **Cutting off near a small cone changes little.** If `‖A‖ ≤ C u ^ m` with `m ≥ 0`, then
+multiplying `A` by the small-cone cutoff `c = χ(u² / (d ε²))` changes it by at most
+`C (|ε| √d) ^ m`: the change `(c - 1) • A` vanishes where `c = 1`, and elsewhere `|c - 1| ≤ 1` and
+`u ≤ |ε| √d` (`TauCeti.ConicCutoff.le_abs_mul_sqrt_of_apply_ne_one`). -/
+theorem norm_apply_sub_one_smul_le {G : Type*} [SeminormedAddCommGroup G] [NormedSpace ℝ G]
+    {u d ε C m : ℝ} (hε : ε ≠ 0) (hm : 0 ≤ m) (hu : 0 ≤ u) (hd : 0 ≤ d) (hud : d = 0 → u = 0)
+    (hC : 0 ≤ C) {A : G} (hA : ‖A‖ ≤ C * u ^ m) :
+    ‖(χ (u ^ 2 / (d * ε ^ 2)) - 1) • A‖ ≤ C * (|ε| * √d) ^ m := by
+  set c := χ (u ^ 2 / (d * ε ^ 2))
+  by_cases h1 : c = 1
+  · rw [h1, sub_self, zero_smul, norm_zero]
+    positivity
+  have hc : ‖c - 1‖ ≤ 1 := by
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [χ.nonneg (u ^ 2 / (d * ε ^ 2)), χ.le_one (u ^ 2 / (d * ε ^ 2))]
+  calc ‖(c - 1) • A‖ = ‖c - 1‖ * ‖A‖ := norm_smul _ _
+    _ ≤ 1 * (C * u ^ m) := mul_le_mul hc hA (norm_nonneg _) zero_le_one
+    _ ≤ C * (|ε| * √d) ^ m := by
+        rw [one_mul]
+        gcongr
+        exact χ.le_abs_mul_sqrt_of_apply_ne_one hε hu hd hud h1
 
 /-- `t ↦ smoothTransition (4 t - 1)` is a conic cutoff. -/
 def ofSmoothTransition : ConicCutoff where
@@ -445,6 +487,7 @@ theorem coefficient_conicCutoffFst (χ : ConicCutoff) (a : HomogeneousSymbol X E
 theorem coefficient_conicCutoffFst_of_norm_le (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m)
     (x : X) (y : Y) {ξ : E} {η : F} (h : ‖η‖ ≤ ‖ξ‖) :
     (a.conicCutoffFst χ).coefficient ((x, y), (ξ, η)) = a.coefficient (x, ξ) := by
+  rw [← smallConeCutoffFst_one]
   have hle : ‖η‖ ^ 2 ≤ ‖ξ‖ ^ 2 := by gcongr
   exact coefficient_smallConeCutoffFst_of_le χ one_ne_zero a x y (by linarith)
 
@@ -522,6 +565,7 @@ theorem coefficient_conicCutoffSnd (χ : ConicCutoff) (b : HomogeneousSymbol Y F
 theorem coefficient_conicCutoffSnd_of_norm_le (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m)
     (x : X) (y : Y) {ξ : E} {η : F} (h : ‖ξ‖ ≤ ‖η‖) :
     (b.conicCutoffSnd χ).coefficient ((x, y), (ξ, η)) = b.coefficient (y, η) := by
+  rw [← smallConeCutoffSnd_one]
   have hle : ‖ξ‖ ^ 2 ≤ ‖η‖ ^ 2 := by gcongr
   exact coefficient_smallConeCutoffSnd_of_le χ one_ne_zero b x y (by linarith)
 
@@ -972,8 +1016,9 @@ theorem IsElliptic.smallConeExternalProduct (ha : a.IsElliptic) (hb : b.IsEllipt
 fibres and with no normalization of the factors. This is the case `ε = 1` of
 `HomogeneousSymbol.IsElliptic.smallConeExternalProduct`. -/
 theorem IsElliptic.externalProduct (ha : a.IsElliptic) (hb : b.IsElliptic) (χ : ConicCutoff) :
-    (a.externalProduct χ b).IsElliptic :=
-  ha.smallConeExternalProduct hb χ one_ne_zero (by simp)
+    (a.externalProduct χ b).IsElliptic := by
+  rw [← smallConeExternalProduct_one]
+  exact ha.smallConeExternalProduct hb χ one_ne_zero (by simp)
 
 /-- **The coefficient homotopy from the uncut to the cut-off external product is invertible** at
 every time `t` and every nonzero covector, for elliptic factors with finite-dimensional fibres and
@@ -1003,45 +1048,6 @@ end Elliptic
 /-! ### The small-cone cut-off external product -/
 
 section SmallCone
-
-/-- Away from the region where the small-cone cutoff `c = χ(u² / ((u² + v²) ε²))` is `1`, we have
-`u ≤ |ε| √(u² + v²)`, so an operator bounded by `C u ^ m` changes by at most
-`C |ε| ^ m (u² + v²) ^ (m / 2)` when multiplied by `c`. -/
-private theorem norm_smallConeCutoff_sub_one_smul_le (χ : ConicCutoff) {ε u v C : ℝ}
-    (hε : ε ≠ 0) (hm : 0 ≤ m) (hu : 0 ≤ u) (hC : 0 ≤ C) {A : V →L[ℂ] W}
-    (hA : ‖A‖ ≤ C * u ^ m) :
-    ‖(χ (u ^ 2 / ((u ^ 2 + v ^ 2) * ε ^ 2)) - 1) • A‖ ≤
-      C * |ε| ^ m * (u ^ 2 + v ^ 2) ^ (m / 2) := by
-  set c := χ (u ^ 2 / ((u ^ 2 + v ^ 2) * ε ^ 2))
-  by_cases h1 : c = 1
-  · rw [h1, sub_self, zero_smul, norm_zero]
-    positivity
-  -- Otherwise the ratio is below `1 / 2`, so that `u ≤ |ε| √(u² + v²)`.
-  have hlt : u ^ 2 / ((u ^ 2 + v ^ 2) * ε ^ 2) < 1 / 2 :=
-    not_le.1 fun h ↦ h1 (χ.apply_eq_one_of_one_div_two_le h)
-  have hu' : u ≤ |ε| * √(u ^ 2 + v ^ 2) := by
-    rcases (show 0 ≤ (u ^ 2 + v ^ 2) * ε ^ 2 by positivity).eq_or_lt with h0 | h0
-    · have huv : u ^ 2 + v ^ 2 = 0 :=
-        (mul_eq_zero.1 h0.symm).resolve_right (pow_ne_zero 2 hε)
-      have hu0 : u = 0 := pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith [sq_nonneg v])
-      rw [hu0]
-      positivity
-    · rw [div_lt_iff₀ h0] at hlt
-      calc u = √(u ^ 2) := (Real.sqrt_sq hu).symm
-        _ ≤ √(ε ^ 2 * (u ^ 2 + v ^ 2)) := Real.sqrt_le_sqrt (by nlinarith)
-        _ = |ε| * √(u ^ 2 + v ^ 2) := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
-  have hc : ‖c - 1‖ ≤ 1 := by
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [χ.nonneg (u ^ 2 / ((u ^ 2 + v ^ 2) * ε ^ 2)),
-      χ.le_one (u ^ 2 / ((u ^ 2 + v ^ 2) * ε ^ 2))]
-  calc ‖(c - 1) • A‖ = ‖c - 1‖ * ‖A‖ := norm_smul _ _
-    _ ≤ 1 * (C * u ^ m) := mul_le_mul hc hA (norm_nonneg _) zero_le_one
-    _ ≤ C * (|ε| * √(u ^ 2 + v ^ 2)) ^ m := by
-        rw [one_mul]
-        gcongr
-    _ = C * |ε| ^ m * (u ^ 2 + v ^ 2) ^ (m / 2) := by
-        rw [Real.mul_rpow (abs_nonneg _) (Real.sqrt_nonneg _), Real.sqrt_eq_rpow,
-          ← Real.rpow_mul (by positivity), mul_assoc, one_div_mul_eq_div]
 
 variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace ℂ V₀] [CompleteSpace V₀]
   [NormedAddCommGroup V₁] [InnerProductSpace ℂ V₁] [CompleteSpace V₁] [NormedAddCommGroup W₀]
@@ -1092,11 +1098,15 @@ theorem exists_norm_coefficient_smallConeExternalProduct_sub_le [ProperSpace E] 
       externalProductBlock ((c₁ - 1) • a.coefficient (x, ξ))
         ((c₂ - 1) • b.coefficient (y, η)) := by
     simp only [← externalProductBlock_sub, sub_smul, one_smul]
-  have h₁ := norm_smallConeCutoff_sub_one_smul_le (v := ‖η‖) χ hε hm (norm_nonneg ξ) hCa0
-    (hCa x hx ξ)
-  have h₂ := norm_smallConeCutoff_sub_one_smul_le (v := ‖ξ‖) χ hε hm (norm_nonneg η) hCb0
-    (hCb y hy η)
-  rw [add_comm (‖η‖ ^ 2)] at h₂
+  have hρ : 0 ≤ ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by positivity
+  have h₁ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg ξ) hρ
+    (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
+      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
+  have h₂ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg η) hρ
+    (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
+      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
+  rw [Real.mul_rpow (abs_nonneg _) (Real.sqrt_nonneg _), ← Real.rpow_div_two_eq_sqrt _ hρ,
+    ← mul_assoc] at h₁ h₂
   rw [coefficient_smallConeExternalProduct, hsplit]
   refine (norm_externalProductBlock_le _ _).trans ?_
   linarith
