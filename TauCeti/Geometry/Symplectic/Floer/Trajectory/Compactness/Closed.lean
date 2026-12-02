@@ -60,14 +60,14 @@ The three results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic`:
   compactness off finitely many bubbling points on the cylinder, for data invariant under integer
   translations, with the tameness and boundedness constants as hypotheses.
-* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`:
-  the case of Floer trajectories, `K = H_t dt` with `J_t` depending on `t` only, both of period
-  one; the constants then come from the compactness of `M`.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`:
   compactness off finitely many bubbling points on the cylinder, for `C³` perturbations `K` and
   structures `J` of period one in `t` and independent of `s` for `s ≤ a` and for `s ≥ b`; the
   constants come from the compactness of `M` and of the closed unit discs. Its case of continuation
   cylinders is in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Closed`.
+* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`:
+  the case of Floer trajectories, `K = H_t dt` with `J_t` depending on `t` only, both of period
+  one; it is the case `a = b = 0` of the previous result.
 
 The data `J_t` and `H_t dt` of a Floer cylinder are `C²` in the charts of `M`
 (`contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical`,
@@ -447,78 +447,6 @@ theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cy
   rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
   exact (hJ α).comp hp.contDiffOn fun p hp ↦ ⟨mem_univ _, hp.2⟩
 
-/-- **Floer trajectories in a closed manifold converge off finitely many bubbling points.** Let `ω`
-be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C³` Hamiltonian
-of period one in time, and let `J_t(x)` be almost complex structures on the tangent spaces of `M`,
-of period one in `t`, tamed by `ω` and `C²` in the charts of `M`. Let `e : M → F` be an injective
-`C¹` map into a normed space, such as the Whitney embedding. There is a threshold `δ > 0` with the
-following property. Let `uₖ : ℝ × ℝ → M` be `C³` solutions of the Floer equation
-`∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`, of period one in `t` (that is, Floer cylinders
-`ℝ × S¹ → M`), with integrable Floer energy density over the strip `ℝ × [0, 1)` and Floer energy
-over it at most `E₀`. Then there are a subsequence `φ`, a finite set `Z` in the strip with
-`#Z * δ ≤ E₀`, and a map `v` of period one in `t`, continuous off the translates `Z + (0, n)` of
-`Z`, such that along `φ` every disc about a point of `Z` eventually carries Floer energy at least
-`δ`, the energy densities are uniformly bounded on every compact set disjoint from the translates
-of `Z`, and the solutions converge to `v` off the translates of `Z`, locally uniformly after
-applying `e` and pointwise in `M`. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical
-    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
-    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
-      (univ ×ˢ (extChartAt I α).target))
-    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
-    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
-      (∀ k s t, u k (s, t + 1) = u k (s, t)) →
-      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z).toLinearMap) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k))
-        (univ ×ˢ Ico 0 1)) →
-      (∀ k, ∫ z in univ ×ˢ Ico 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀) →
-      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
-        (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ E₀ ∧
-        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤
-          ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y) ∧
-        (∀ C, IsCompact C → C ⊆ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} →
-          ∃ A, ∀ n, ∀ y ∈ C,
-            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y ≤ A) ∧
-        ContinuousOn v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
-        (∀ s t, v (s, t + 1) = v (s, t)) ∧
-        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
-          {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
-        ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
-          Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  -- The data `J_t`, `H_t dt` as functions of `(s, t)`, read in the charts of `M`.
-  have hJ' (α : M) :=
-    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α).1
-  have hX (α : M) :=
-    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α).2
-  -- One tameness constant serves the circle `{0} × [0, 1]`, hence every `t` by periodicity.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
-    (J := fun z : ℝ × ℝ ↦ J z.2) (isCompact_singleton.prod (isCompact_Icc (a := 0) (b := 1)))
-    isCompact_univ (fun α _ ↦ (hJ' α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-    (fun z _ x _ ↦ hJt z.2 x) he
-  have hJc' (z : ℝ × ℝ) (x : M) (v : TangentSpace I x) :
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z.2 x v) := by
-    obtain ⟨t, ht, heq⟩ := hJper.exists_mem_Ico₀ one_pos z.2
-    rw [heq]
-    exact hJc (0, t) ⟨rfl, Ico_subset_Icc_self ht⟩ x (mem_univ x) v
-  obtain ⟨B, hB⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
-    (hH.of_le (by norm_num)) hHper he
-  have hBs (x : M) : ‖mvfderiv I e x (ω.hamiltonianVectorField (fun _ ↦ 0) x)‖ ≤ max B 0 := by
-    rw [hamiltonianVectorField_const, Pi.zero_apply, map_zero, norm_zero]
-    exact le_max_right B 0
-  exact exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_periodic
-    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) hω
-    (he.mdifferentiable one_ne_zero) he_inj hJ'
-    (fun α ↦ by rw [hamiltonianVectorFieldInChartAt_zero]; exact contDiffOn_const) hX
-    (fun z ↦ hJt z.2) hc hJc' (B := max B 0) (fun _ ↦ hBs)
-    (fun z x ↦ (hB z.2 x).trans (le_max_left _ _)) (fun _ _ _ ↦ rfl)
-    (fun _ n z ↦ by simpa using hHper.int_mul n z.2)
-    (fun _ n z ↦ by simpa using hJper.int_mul n z.2)
-
 /-- The integer point of the real axis about which the data of a cylinder, independent of `s` for
 `s ≤ a` and for `s ≥ b`, are read on the unit disc about `(m, n)`: `m` itself, moved to the end
 `⌊a⌋ - 1` or `⌈b⌉ + 1` of the segment between them when it lies beyond that end. -/
@@ -633,6 +561,57 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
       fun z hz ↦ ⟨apply_add_eq_apply_add_endWindowIndex hKsper hKsa hKsb m hz,
         apply_add_eq_apply_add_endWindowIndex hKtper hKta hKtb m hz,
         apply_add_eq_apply_add_endWindowIndex hJper hJa hJb m hz⟩⟩
+
+/-- **Floer trajectories in a closed manifold converge off finitely many bubbling points.** Let `ω`
+be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C³` Hamiltonian
+of period one in time, and let `J_t(x)` be almost complex structures on the tangent spaces of `M`,
+of period one in `t`, tamed by `ω` and `C²` in the charts of `M`. Let `e : M → F` be an injective
+`C¹` map into a normed space, such as the Whitney embedding. There is a threshold `δ > 0` with the
+following property. Let `uₖ : ℝ × ℝ → M` be `C³` solutions of the Floer equation
+`∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`, of period one in `t` (that is, Floer cylinders
+`ℝ × S¹ → M`), with integrable Floer energy density over the strip `ℝ × [0, 1)` and Floer energy
+over it at most `E₀`. Then there are a subsequence `φ`, a finite set `Z` in the strip with
+`#Z * δ ≤ E₀`, and a map `v` of period one in `t`, continuous off the translates `Z + (0, n)` of
+`Z`, such that along `φ` every disc about a point of `Z` eventually carries Floer energy at least
+`δ`, the energy densities are uniformly bounded on every compact set disjoint from the translates
+of `Z`, and the solutions converge to `v` off the translates of `Z`, locally uniformly after
+applying `e` and pointwise in `M`. -/
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical
+    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) →
+      (∀ k s t, u k (s, t + 1) = u k (s, t)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k))
+        (univ ×ˢ Ico 0 1)) →
+      (∀ k, ∫ z in univ ×ˢ Ico 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
+        (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ E₀ ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤
+          ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y) ∧
+        (∀ C, IsCompact C → C ⊆ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} →
+          ∃ A, ∀ n, ∀ y ∈ C,
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u (φ n)) y ≤ A) ∧
+        ContinuousOn v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        (∀ s t, v (s, t + 1) = v (s, t)) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+          Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) :=
+  hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends
+    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) contMDiff_const
+    (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
+    (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+      hH hJ α).1) (fun z ↦ hJt z.2) (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) (fun _ t ↦ hJper t)
+    (a := 0) (b := 0) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) he he_inj
 
 end IsNondegenerate
 
