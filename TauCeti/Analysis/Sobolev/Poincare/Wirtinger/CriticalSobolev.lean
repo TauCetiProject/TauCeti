@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.W1p.Dilation
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.LayerCake
@@ -716,47 +717,25 @@ theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
   obtain ⟨w, hw⟩ := exists_eLpNorm_value_sub_ball_ne_zero (mu := mu) (p := p) hq
   set n : ℝ := (finrank ℝ E : ℝ) with hn_def
   set α : ℝ := n / q.toReal + 1 - n / p.toReal
-  set K := (C : ℝ≥0∞) * eLpNorm (W1p.gradient w) p (mu.restrict (ball 0 1))
-  have hK : K ≠ ⊤ := ENNReal.mul_ne_top ENNReal.coe_ne_top (ne_top_of_le_ne_top
-    (Lp.eLpNorm_ne_top _)
-    (eLpNorm_mono_measure _ (Measure.restrict_mono (fun _ _ => by simp) le_rfl)))
-  have hle (r : ℝ) (hr : 0 < r) : eLpNorm (fun x ↦ W1p.value w x - ⨍ y in ball 0 1,
-      W1p.value w y ∂mu) q (mu.restrict (ball 0 1)) ≤ K * ENNReal.ofReal (r ^ α) :=
-    (eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall hp hC w hr).trans_eq (by ring)
-  -- If `r ^ α → 0` along a filter of positive reals, the left side vanishes, which it does not.
-  have hlim (l : Filter ℝ) [l.NeBot] (hl : ∀ᶠ r in l, 0 < r)
-      (ht : Tendsto (fun r => r ^ α) l (𝓝 0)) : False := by
-    have hK0 : Tendsto (fun r => K * ENNReal.ofReal (r ^ α)) l (𝓝 (K * 0)) :=
-      ENNReal.Tendsto.const_mul (by simpa using ENNReal.tendsto_ofReal ht) (Or.inr hK)
-    have h0 := ge_of_tendsto hK0 (hl.mono hle)
-    rw [mul_zero, nonpos_iff_eq_zero] at h0
-    exact hw _ h0
-  -- So `α = 0`: take `r → ∞` if `α < 0` and `r → 0` if `α > 0`.
-  have hα : α = 0 := by
-    rcases lt_trichotomy α 0 with hneg | hzero | hpos
-    · refine (hlim atTop (eventually_gt_atTop 0) ?_).elim
-      simpa using tendsto_rpow_neg_atTop (neg_pos.2 hneg)
-    · exact hzero
-    · refine (hlim (𝓝[>] 0) self_mem_nhdsWithin ?_).elim
-      have := (Real.continuousAt_rpow_const 0 α (Or.inr hpos.le)).tendsto
-      rw [Real.zero_rpow hpos.ne'] at this
-      exact this.mono_left nhdsWithin_le_nhds
+  set A := eLpNorm (fun x ↦ W1p.value w x - ⨍ y in ball 0 1, W1p.value w y ∂mu) q
+    (mu.restrict (ball 0 1))
+  set D := eLpNorm (W1p.gradient w) p (mu.restrict (ball 0 1))
+  have hD : D ≠ ⊤ := ne_top_of_le_ne_top (Lp.eLpNorm_ne_top _)
+    (eLpNorm_mono_measure _ (Measure.restrict_mono (fun _ _ => by simp) le_rfl))
+  -- `r ^ (-α)` is bounded for `r > 0`, so `α = 0`.
+  have hα : 0 - α = 0 := Real.eq_zero_of_forall_rpow_le (K := C * D.toReal / A.toReal)
+    fun r hr => Real.rpow_sub_le_div_of_ofReal_rpow_mul_le hr (hw _) hD <| by
+      rw [Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+      exact (eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall hp hC w hr).trans_eq (by ring)
   -- Rewrite `n / q + 1 = n / p` as `1/q + 1/n = 1/p`.
   have hn : 0 < n := by rw [hn_def]; exact_mod_cast Module.finrank_pos
   have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hreal : q.toReal⁻¹ + n⁻¹ = p.toReal⁻¹ := by
-    have h' : n / q.toReal + 1 = n / p.toReal := by linarith [hα]
-    calc q.toReal⁻¹ + n⁻¹ = n⁻¹ * (n / q.toReal + 1) := by
-          rw [mul_add, div_eq_mul_inv, ← mul_assoc, inv_mul_cancel₀ hn.ne', one_mul, mul_one]
-      _ = p.toReal⁻¹ := by
-          rw [h', div_eq_mul_inv, ← mul_assoc, inv_mul_cancel₀ hn.ne', one_mul]
-  refine (ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.2 ⟨ENNReal.inv_ne_top.2 hq,
-    ENNReal.inv_ne_top.2 (by exact_mod_cast Module.finrank_pos.ne')⟩)
-    (ENNReal.inv_ne_top.2 hp0)).1 ?_
-  rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 hq)
-    (ENNReal.inv_ne_top.2 (by exact_mod_cast Module.finrank_pos.ne')), ENNReal.toReal_inv,
-    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-  exact hreal
+  refine inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hq hp0 Module.finrank_pos.ne' ?_
+  have h' : n * q.toReal⁻¹ + 1 = n * p.toReal⁻¹ := by simp only [← div_eq_mul_inv]; linarith
+  rw [← hn_def]
+  generalize q.toReal⁻¹ = a, p.toReal⁻¹ = b at h' ⊢
+  field_simp
+  linarith
 
 /-- **The Sobolev–Poincaré inequality is uniform over balls exactly at the critical exponent.**
 Let `1 ≤ p < n`, where `n` is the dimension, and `0 < q ≤ ∞`. Some constant `C` satisfies
