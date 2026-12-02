@@ -32,6 +32,11 @@ In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
 
+In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and
+`AddLeftReflectLE` (the assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows
+from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
+`a = b`.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -39,6 +44,7 @@ linear programme at `1` without losing feasibility.
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
+* `TauCeti.two_mul_eq_add_sq_iff`: `2 * a * b = a ^ 2 + b ^ 2` exactly when `a = b`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
@@ -82,6 +88,24 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ = (1 + s + t) ^ (i + j) := (pow_add _ _ _).symm
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
+
+/-- The equality case of the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2`: in a linearly ordered
+commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and `AddLeftReflectLE` (the
+assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows from the others),
+equality holds exactly when `a = b`. -/
+theorem two_mul_eq_add_sq_iff {R : Type*} [CommSemiring R] [LinearOrder R] [ExistsAddOfLE R]
+    [MulPosStrictMono R] [AddLeftReflectLE R] {a b : R} :
+    2 * a * b = a ^ 2 + b ^ 2 ↔ a = b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, sq, two_mul, add_mul]⟩
+  -- In a linear order `AddLeftReflectLE` gives strict monotonicity, hence monotonicity.
+  have : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
+  have h' : a * b + b * a = a * a + b * b := by
+    rw [mul_comm b a, ← two_mul, ← mul_assoc, h, sq, sq]
+  -- If `a ≠ b`, the rearrangement inequality makes `a * b + b * a < a * a + b * b` strict.
+  rcases lt_trichotomy a b with hab | hab | hab
+  · exact absurd h' (mul_add_mul_lt_mul_add_mul hab hab).ne
+  · exact hab
+  · exact absurd h' (mul_add_mul_lt_mul_add_mul' hab hab).ne
 
 /-- An upper bound of Bernoulli type: `(1 + a) ^ n + a ≤ 1 + 2 ^ n * a` for `0 ≤ a ≤ 1`, with
 equality at `a = 0` and at `a = 1`. Where subtraction is available this reads
