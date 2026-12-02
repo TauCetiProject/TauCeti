@@ -596,26 +596,6 @@ theorem exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul_of_continuous
       Omega.isOpen.measurableSet
   exact exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul hA hAΛ hb hbβ hc hcγ
 
-/-- If a bounded operator `T : W^{2,p}(Ω) → Lᵖ(Ω)` agrees almost everywhere with
-`u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, then the equation `L u = f` almost everywhere is the equation
-`T u = f` in `Lᵖ(Ω)`. -/
-theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    {Omega : Opens F} {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ}
-    {T : Wkp (volume : Measure F) Omega p 2 →L[ℝ] Lp ℝ p ((volume : Measure F).restrict Omega)}
-    (hT : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set F),
-      T u x = traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x)
-    (u : Wkp (volume : Measure F) Omega p 2) (f : Lp ℝ p ((volume : Measure F).restrict Omega)) :
-    T u = f ↔ ∀ᵐ x ∂volume.restrict (Omega : Set F),
-      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x := by
-  refine ⟨fun h => ?_, fun h => Lp.ext ?_⟩
-  · filter_upwards [hT u] with x hx
-    rw [← hx, h]
-  · filter_upwards [hT u, h] with x h₁ h₂
-    rw [h₁, h₂]
-
 /-- **The segment from the Laplacian.** If bounded operators `T₀` and `T₁` on `W^{2,p}(Ω)` agree
 almost everywhere with `u ↦ Δu` and with `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, then
 `(1 - t) T₀ + t T₁` agrees almost everywhere with the operator of the same form with coefficients

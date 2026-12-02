@@ -43,7 +43,9 @@ operator norm, so that `⟪D²u(x) eᵢ, eⱼ⟫` is the weak second derivative 
 
 On an open set `Ω ⊆ V`, a non-divergence-form operator `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` with
 bounded measurable coefficients is a bounded operator `W^{2,p}(Ω) → Lᵖ(Ω)`
-(`TauCeti.exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul`).
+(`TauCeti.exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul`), and the equation
+`L u = f` almost everywhere is then an equation in `Lᵖ(Ω)`
+(`TauCeti.eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq`).
 
 ## The argument
 
@@ -300,6 +302,25 @@ theorem exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul {μ : Measure
     Wkp.valueL_apply 2 u] at h1 h2 h3 h4 h5 ⊢
   simp only [h1, Pi.add_apply, h2, h3, h4, h5, h6, h7, ContinuousLinearMap.mul_apply']
   rw [innerSL_apply_apply]
+
+/-- If a bounded operator `T : W^{2,p}(Ω) → Lᵖ(Ω)` agrees almost everywhere with
+`u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, then the equation `L u = f` almost everywhere is the equation
+`T u = f` in `Lᵖ(Ω)`. -/
+theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq {μ : Measure V} [μ.IsAddHaarMeasure]
+    {Omega : Opens V} {A : V → V →L[ℝ] V} {b : V → V} {c : V → ℝ}
+    {T : Wkp μ Omega p 2 →L[ℝ] Lp ℝ p (μ.restrict Omega)}
+    (hT : ∀ u, ∀ᵐ x ∂μ.restrict Omega,
+      T u x = traceCLM ℝ V (A x ∘L Wkp.iteratedGradient 1 u x) +
+        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x)
+    (u : Wkp μ Omega p 2) (f : Lp ℝ p (μ.restrict Omega)) :
+    T u = f ↔ ∀ᵐ x ∂μ.restrict Omega,
+      traceCLM ℝ V (A x ∘L Wkp.iteratedGradient 1 u x) +
+        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x := by
+  refine ⟨fun h => ?_, fun h => Lp.ext ?_⟩
+  · filter_upwards [hT u] with x hx
+    rw [← hx, h]
+  · filter_upwards [hT u, h] with x h₁ h₂
+    rw [h₁, h₂]
 
 end InnerProductSpace
 
