@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # Compactness on the PSS plane pieces at the long-neck end in a closed manifold
@@ -64,10 +65,11 @@ infinity, but every point of a window must satisfy `s + Rₖ - 1 ≥ -2`; as `R�
 any fixed window after discarding finitely many terms. This is the closed-manifold counterpart of
 `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedPerturbation_plane` in the
 namespace `TauCeti.SymplecticForm`, for a vector space target. The pole of each plane is not a
-point of its end coordinates; it lies in the caps treated in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed`. The assembly of the
-windows into a limit on the whole of each plane, the bubbles at the bubbling points and the Floer
-cylinders breaking off along the necks are not treated here.
+point of its end coordinates. The poles of the planes at the input ends `0` and `1` lie in the caps
+treated in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed`. The pole
+`∞` of the output plane, the assembly of the windows into a limit on the whole of each plane, the
+bubbles at the bubbling points and the Floer cylinders breaking off along the necks are not treated
+here.
 
 ## References
 
@@ -226,8 +228,7 @@ theorem integral_floerEnergyDensity_image_positiveEndChart_add_cappedComparison
         (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
         (fun z ↦ u (positiveEndChart q (z + (R + 3, 0)))) z :=
   integral_image_eq_integral_of_eq_abs_det_smul hΩm
-    (fun a ha b hb hab ↦ add_right_cancel (injOn_positiveEndChart q t₀
-      ⟨mem_univ _, by simpa using (hΩb ha).2⟩ ⟨mem_univ _, by simpa using (hΩb hb).2⟩ hab))
+    ((injOn_positiveEndChart_add q (R + 3) t₀).mono hΩb)
     (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q _ z).differentiableAt)
     fun z hz ↦ by
       rw [(hasFDerivAt_positiveEndChart_add q _ z).fderiv,
@@ -247,6 +248,18 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {e : M → F}
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- The Hamiltonian vector fields of the components of the negative PSS plane datum of a period-one
+`C³` Hamiltonian `Hq`, in its end coordinates, are `C²` in the charts of `M` over the whole plane
+of end coordinates. -/
+private theorem contDiffOn_hamiltonianVectorFieldInChartAt_negative_endComponent
+    (hω : ω.IsNondegenerate) {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1)
+    (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hq)) (v : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (PSSPlane.negative.endComponent Hq v))
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt
+    (fun _ _ _ ↦ (PSSPlane.negative.contMDiff_uncurry_endComponent hHq hHqs v).contMDiffAt) α
 
 /-- **Compactness for the negative PSS plane in its end coordinates, in a closed manifold.** Let
 `ω` be a nondegenerate two-form on a closed manifold `M`, let `J₀` be `ω`-compatible, let `Hq` be a
@@ -300,11 +313,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_negat
         ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ w (φ n) z) atTop (𝓝 (v z)) := by
-  -- The plane datum and the plane structure are smooth on the whole plane of end coordinates.
-  have hP (v : ℂ) (z : ℝ × ℝ) (_ : z ∈ (univ : Set (ℝ × ℝ))) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-        (uncurry (PSSPlane.negative.endComponent Hq v)) (z, x) :=
-    (PSSPlane.negative.contMDiff_uncurry_endComponent hHq hHqs v).contMDiffAt
+  -- The plane structure is smooth on the whole plane of end coordinates.
   have hf : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℂ) 2
       (fun p : (ℝ × ℝ) × M ↦ inf.cylindricalEndLift (equivRealProdCLM.symm p.1)) :=
     ((((inf.contDiff_cylindricalEndLift 2).restrict_scalars ℝ).comp
@@ -322,8 +331,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_negat
     he he_inj isOpen_univ hD (subset_univ D)
     (contDiffOn_almostComplexInChartAt_almostComplexStructureAt fun z _ x ↦
       h₀.contMDiff_negativePlaneAlmostComplex Jq hJq hJqp hJqs hf contMDiff_snd (z, x))
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hP 1))
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hP Complex.I))
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negative_endComponent hHq hHqs 1)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negative_endComponent hHq hHqs Complex.I)
     (fun z _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex Jq hJq _) x)
     hc hJc hLs hLt
 
@@ -432,18 +441,16 @@ theorem
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
       (hfl k) (hint k) (hcurv k) (harea k) _
   -- The energy density of the translated map is continuous, so integrable on the compact `D`.
-  have hP (v : ℂ) (z : ℝ × ℝ) (_ : z ∈ (univ : Set (ℝ × ℝ))) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-        (uncurry (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) v)) (z, x) :=
-    (PSSPlane.negative.contMDiff_uncurry_endComponent hHq hHqs v).contMDiffAt
   have hint0 (k : ℕ) : IntegrableOn (ω.floerEnergyDensity
       (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
       (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
       (fun z ↦ u k (positiveEndChart q (z + (R k + 3, 0))))) Ω :=
     (((ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_univ
       ((hw k).of_le (by norm_num)).contMDiffOn
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hP 1) α).continuousOn)
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hP Complex.I) α).continuousOn)).mono
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negative_endComponent hHq hHqs 1
+        α).continuousOn)
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negative_endComponent hHq hHqs
+        Complex.I α).continuousOn)).mono
         (subset_univ D)).integrableOn_compact hD).mono_set hΩD
   exact hconv hΩ hΩD (fun k ↦ (hw k).contMDiffOn)
     (fun k z hz ↦

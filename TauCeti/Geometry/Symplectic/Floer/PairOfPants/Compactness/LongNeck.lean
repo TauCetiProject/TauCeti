@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -703,11 +704,7 @@ theorem lintegral_floerEnergyDensity_comp_positiveEndChart_add_eq_image_cappedPe
           (fun z x ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) x I) u y) := by
   set ψ : ℝ × ℝ → ℝ × ℝ := fun z ↦ positiveEndChart q (z + (L + 4, 0))
-  have hinj : InjOn ψ Ω := by
-    intro a ha b hb hab
-    have ha' : a + (L + 4, 0) ∈ univ ×ˢ Ico t₀ (t₀ + 1) := ⟨mem_univ _, by simpa using (hΩb ha).2⟩
-    have hb' : b + (L + 4, 0) ∈ univ ×ˢ Ico t₀ (t₀ + 1) := ⟨mem_univ _, by simpa using (hΩb hb).2⟩
-    exact add_right_cancel (injOn_positiveEndChart q t₀ ha' hb' hab)
+  have hinj : InjOn ψ Ω := (injOn_positiveEndChart_add q (L + 4) t₀).mono hΩb
   refine (lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hΩ hinj
     (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q (L + 4, 0) z).differentiableAt)
     fun z hz ↦ ?_).symm
