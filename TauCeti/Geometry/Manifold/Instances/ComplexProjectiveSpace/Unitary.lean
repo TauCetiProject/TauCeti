@@ -82,8 +82,7 @@ instance instContMDiffSMulUnitaryGroup {k : ℕ∞ω} [ENat.LEInfty k] :
       (n := k) (M := unitaryGroup (Fin (n + 1)) ℂ)).prodMap (isSubmersion_mk (n := n) k)
     refine (hq.contMDiff_comp_iff (Prod.map_surjective.2 ⟨Function.surjective_id, mk_surjective n⟩)
       le_rfl).1 (((contMDiff_mk k).comp contMDiff_smul).congr fun p ↦ ?_)
-    rw [Function.comp_apply, Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, smul_mk,
-      UnitaryGroup.smul_unitSphere_def]
+    simp [smul_mk, UnitaryGroup.smul_unitSphere_def]
 
 end LieGroup
 

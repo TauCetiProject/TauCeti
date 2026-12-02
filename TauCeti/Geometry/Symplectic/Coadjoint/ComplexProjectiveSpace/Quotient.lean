@@ -33,7 +33,7 @@ matrices by the trace pairing `⟨H, X⟩ = -i tr(H X)`. This file shows that `(
   the action of the Lie group `U(n + 1)` on `(CPⁿ, σ)`
   (`TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryMomentMap_comp`).
 * **The coadjoint orbit.** The moment map `x ↦ μ(x) ∘ e` is injective
-  (`TauCeti.ComplexProjectiveSpace.injective_unitaryMomentMap_comp`), `U(n + 1)` acts transitively,
+  (`TauCeti.ComplexProjectiveSpace.unitaryMomentMap_comp_injective`), `U(n + 1)` acts transitively,
   and the coadjoint orbit of `ν` has the real dimension `2 n` of `CPⁿ`
   (`TauCeti.ComplexProjectiveSpace.finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp`).
   So `CPⁿ` is a homogeneous Hamiltonian space to which the identification with a coadjoint orbit
@@ -41,9 +41,9 @@ matrices by the trace pairing `⟨H, X⟩ = -i tr(H X)`. This file shows that `(
   `[A] ↦ A • [e₀]` is a diffeomorphism `U(n + 1) ⧸ U(n + 1)_ν ≃ CPⁿ`
   (`TauCeti.ComplexProjectiveSpace.unitaryCoadjointOrbitDiffeomorph`) which pulls `σ` back to the
   KKS form `ω_ν`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph`) and
-  carries the orbit map `[A] ↦ Ad*_A ν` to `x ↦ μ(x) ∘ e`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_coadjointOrbitDiffeomorph`).
+  (`TauCeti.ComplexProjectiveSpace.mpullback_unitaryCoadjointOrbitDiffeomorph_smul_fubiniStudyForm`)
+  and carries the orbit map `[A] ↦ Ad*_A ν` to `x ↦ μ(x) ∘ e`
+  (`TauCeti.ComplexProjectiveSpace.unitaryMomentMap_unitaryCoadjointOrbitDiffeomorph`).
 
 So `σ = -2π ω_FS` is the KKS form of the orbit of rank-one projectors, the case `r = 1` of the
 comparison of the KKS forms of the orbits of rank-`r` projectors with the Fubini–Study forms of
@@ -60,9 +60,13 @@ Grassmannians.
   fields of the action of `U(n + 1)` are the generators of `unitaryAction`.
 * `TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryMomentMap_comp`: `μ ∘ e` is a
   group-level moment map for `-2π ω_FS`.
-* `TauCeti.ComplexProjectiveSpace.injective_unitaryMomentMap_comp`,
+* `TauCeti.ComplexProjectiveSpace.unitaryMomentMap_comp_injective`,
   `TauCeti.ComplexProjectiveSpace.finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp`: the
   moment map is injective, and the orbit has the dimension of `CPⁿ`.
+* `TauCeti.ComplexProjectiveSpace.mpullback_unitaryCoadjointOrbitDiffeomorph_smul_fubiniStudyForm`:
+  the diffeomorphism pulls `-2π ω_FS` back to the KKS form of the orbit.
+* `TauCeti.ComplexProjectiveSpace.unitaryMomentMap_unitaryCoadjointOrbitDiffeomorph`: it carries
+  the orbit map to the moment map.
 
 ## References
 
@@ -125,8 +129,7 @@ theorem fundamentalVectorField_unitaryGroup (ξ : GroupLieAlgebra I_U Uₙ)
       ((applyEuclideanCLM (WithLp.ofLp (y : EuclideanSpace ℂ (Fin (n + 1))))).restrictScalars ℝ :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ →L[ℝ] _) ∘ Subtype.val := by
     funext A
-    rw [Function.comp_apply, Function.comp_apply, UnitaryGroup.coe_smul_unitSphere,
-      ContinuousLinearMap.coe_restrictScalars', applyEuclideanCLM_apply]
+    simp [UnitaryGroup.coe_smul_unitSphere, applyEuclideanCLM_apply]
   rw [fundamentalVectorField_apply, ← mvfderiv_comp_apply_of_eq 1 (hcoe _) (hs 1) (one_smul _ y),
     hcomp, ContinuousLinearMap.mvfderiv_comp_apply _
       ((Unitary.contMDiff_val (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)).mdifferentiableAt
@@ -149,9 +152,7 @@ theorem isEquivariantMomentMap_unitaryMomentMap_comp :
         (unitaryAction n).comp (eU).toLieHom :=
       InfinitesimalAction.ext fun ξ ↦ funext fun x ↦ by
         rw [InfinitesimalAction.fundamental_apply, InfinitesimalAction.comp_apply,
-          fundamentalVectorField_unitaryGroup]
-        -- `(eU).toLieHom ξ` is `eU ξ` by definition of the coercion.
-        rfl
+          fundamentalVectorField_unitaryGroup, LieEquiv.coe_toLieHom]
     rw [hact]
     exact (isMomentMap_unitaryMomentMap (n := n)).comp (eU).toLieHom
   apply_smul A x := by
@@ -171,7 +172,7 @@ local notation "I_O" => 𝓘(ℝ, Subgroup.QuotientModelSpace I_U (Stab ν₀))
 
 /-- The moment map read on the Lie algebra of `U(n + 1)` is injective, since `μ` is and `e` is
 onto. -/
-theorem injective_unitaryMomentMap_comp :
+theorem unitaryMomentMap_comp_injective :
     Injective fun x : ComplexProjectiveSpace n ↦
       unitaryMomentMap n x ∘ₗ (eU).toLinearEquiv.toLinearMap :=
   fun _ _ h ↦ unitaryMomentMap_injective
@@ -192,17 +193,60 @@ variable (n) in
 `[A] ↦ A • [e₀]` is a diffeomorphism from the homogeneous coadjoint orbit `U(n + 1) ⧸ U(n + 1)_ν`
 of `ν = ⟨diag(1, 0, …, 0), ·⟩ ∘ e` onto `CPⁿ`: the instance at `[e₀]` of the identification of a
 homogeneous Hamiltonian space with injective moment map with a coadjoint orbit
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph`). It sends the coset of
-`A` to `A • [e₀]` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph_mk`),
-it pulls `-2π ω_FS` back to the Kirillov–Kostant–Souriau form of `ν`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph`), and the orbit
-map `[A] ↦ Ad*_A ν` becomes the moment map `x ↦ μ(x) ∘ e`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_coadjointOrbitDiffeomorph`). It is an
-abbreviation, so that these lemmas apply to it. -/
-abbrev unitaryCoadjointOrbitDiffeomorph :
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph`). It pulls `-2π ω_FS`
+back to the Kirillov–Kostant–Souriau form of `ν`
+(`TauCeti.ComplexProjectiveSpace.mpullback_unitaryCoadjointOrbitDiffeomorph_smul_fubiniStudyForm`),
+and the orbit map `[A] ↦ Ad*_A ν` becomes the moment map `x ↦ μ(x) ∘ e`
+(`TauCeti.ComplexProjectiveSpace.unitaryMomentMap_unitaryCoadjointOrbitDiffeomorph`). -/
+def unitaryCoadjointOrbitDiffeomorph :
     Diffeomorph I_O 𝓘(ℝ, Fin n → ℂ) (Uₙ ⧸ Stab ν₀) (ComplexProjectiveSpace n) ∞ :=
   isEquivariantMomentMap_unitaryMomentMap_comp.coadjointOrbitDiffeomorph
-    injective_unitaryMomentMap_comp (basePoint n)
+    unitaryMomentMap_comp_injective (basePoint n)
+    finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp
+
+/-- The diffeomorphism sends the coset of `A` to `A • [e₀]`. -/
+@[simp]
+theorem unitaryCoadjointOrbitDiffeomorph_mk (A : Uₙ) :
+    unitaryCoadjointOrbitDiffeomorph n A = A • basePoint n :=
+  isEquivariantMomentMap_unitaryMomentMap_comp.coadjointOrbitDiffeomorph_mk
+    unitaryMomentMap_comp_injective (basePoint n)
+    finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp A
+
+/-- The inverse of the diffeomorphism sends `A • [e₀]` to the coset of `A`. -/
+@[simp]
+theorem unitaryCoadjointOrbitDiffeomorph_symm_smul (A : Uₙ) :
+    (unitaryCoadjointOrbitDiffeomorph n).symm (A • basePoint n) = A :=
+  isEquivariantMomentMap_unitaryMomentMap_comp.coadjointOrbitDiffeomorph_symm_smul
+    unitaryMomentMap_comp_injective (basePoint n)
+    finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp A
+
+/-- The diffeomorphism is `U(n + 1)`-equivariant. -/
+@[simp]
+theorem unitaryCoadjointOrbitDiffeomorph_smul (A : Uₙ) (y : Uₙ ⧸ Stab ν₀) :
+    unitaryCoadjointOrbitDiffeomorph n (A • y) = A • unitaryCoadjointOrbitDiffeomorph n y :=
+  isEquivariantMomentMap_unitaryMomentMap_comp.coadjointOrbitDiffeomorph_smul
+    unitaryMomentMap_comp_injective (basePoint n)
+    finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp A y
+
+/-- **The diffeomorphism intertwines the orbit map with the moment map**: the point `y` of the
+coadjoint orbit of `ν` is the moment map `μ(x) ∘ e` at its image `x` in `CPⁿ`. -/
+theorem unitaryMomentMap_unitaryCoadjointOrbitDiffeomorph (y : Uₙ ⧸ Stab ν₀) :
+    unitaryMomentMap n (unitaryCoadjointOrbitDiffeomorph n y) ∘ₗ (eU).toLinearEquiv.toLinearMap =
+      (coadjointRepresentation ℝ I_U Uₙ).orbitMap ν₀ y :=
+  isEquivariantMomentMap_unitaryMomentMap_comp.apply_coadjointOrbitDiffeomorph
+    unitaryMomentMap_comp_injective (basePoint n)
+    finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp y
+
+/-- **`(CPⁿ, -2π ω_FS)` is the coadjoint orbit of `ν` with its KKS form.** The diffeomorphism
+`[A] ↦ A • [e₀]` pulls `-2π ω_FS` back to the Kirillov–Kostant–Souriau form of
+`ν = ⟨diag(1, 0, …, 0), ·⟩ ∘ e`: it is a symplectomorphism
+`(U(n + 1) ⧸ U(n + 1)_ν, ω_ν) ≃ (CPⁿ, -2π ω_FS)`. -/
+theorem mpullback_unitaryCoadjointOrbitDiffeomorph_smul_fubiniStudyForm :
+    SmoothForm.mpullback (unitaryCoadjointOrbitDiffeomorph n)
+        (unitaryCoadjointOrbitDiffeomorph n).contMDiff ((-(2 * Real.pi)) • fubiniStudyForm n) =
+      Module.Dual.coadjointOrbitForm ν₀ :=
+  isEquivariantMomentMap_unitaryMomentMap_comp.mpullback_coadjointOrbitDiffeomorph
+    unitaryMomentMap_comp_injective (basePoint n)
     finrank_quotientModelSpace_stabilizer_unitaryMomentMap_comp
 
 end TauCeti.ComplexProjectiveSpace
