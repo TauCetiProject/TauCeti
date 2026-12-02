@@ -376,17 +376,26 @@ theorem asIdeal_equivOfRingEquiv_symm (e : R ≃+* R') (w : HeightOneSpectrum R'
 
 /-- The identity ring isomorphism induces the identity on height one primes. -/
 @[simp]
-theorem equivOfRingEquiv_refl : equivOfRingEquiv (RingEquiv.refl R) = Equiv.refl _ := rfl
+theorem equivOfRingEquiv_refl : equivOfRingEquiv (RingEquiv.refl R) = Equiv.refl _ :=
+  Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
+    rw [asIdeal_equivOfRingEquiv, Equiv.refl_apply, ← Ideal.map_coe, RingEquiv.toRingHom_refl,
+      Ideal.map_id]
 
 /-- Inverting the ring isomorphism inverts the induced bijection of height one primes. -/
 @[simp]
 theorem equivOfRingEquiv_symm (e : R ≃+* R') :
-    (equivOfRingEquiv e).symm = equivOfRingEquiv e.symm := rfl
+    (equivOfRingEquiv e).symm = equivOfRingEquiv e.symm :=
+  Equiv.ext fun w ↦ HeightOneSpectrum.ext <| by
+    rw [asIdeal_equivOfRingEquiv_symm, asIdeal_equivOfRingEquiv, Ideal.map_symm]
 
 /-- Transporting height one primes along a composite of ring isomorphisms is the composite of the
 transports. -/
 theorem equivOfRingEquiv_trans {R'' : Type*} [CommRing R''] (e : R ≃+* R') (e' : R' ≃+* R'') :
-    equivOfRingEquiv (e.trans e') = (equivOfRingEquiv e).trans (equivOfRingEquiv e') := rfl
+    equivOfRingEquiv (e.trans e') = (equivOfRingEquiv e).trans (equivOfRingEquiv e') :=
+  Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
+    rw [Equiv.trans_apply, asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv,
+      asIdeal_equivOfRingEquiv, ← Ideal.map_coe, ← Ideal.map_coe e', ← Ideal.map_coe e,
+      Ideal.map_map, RingEquiv.toRingHom_trans]
 
 /-- If `equivOfRingEquiv e` carries a set `S` of height one primes onto `S'`, then
 `equivOfRingEquiv e.symm` carries `S'` back onto `S`. -/

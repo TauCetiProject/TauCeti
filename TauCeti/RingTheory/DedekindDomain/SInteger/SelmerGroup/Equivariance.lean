@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.NumberTheory.ClassGroup.Equiv
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Transport
 
 import TauCeti.RingTheory.Localization.Action
-import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Equivariance and isomorphism transport for Selmer groups of Dedekind domains
@@ -115,24 +113,6 @@ theorem congrRangePowMonoidHom_mem_iff (e : R ≃+* R')
   rw [← hS, (HeightOneSpectrum.equivOfRingEquiv e).injective.mem_set_image]
   exact hvS
 
-private lemma selmerGroup_map_congrRangePowMonoidHom (e : R ≃+* R')
-    {S : Set (HeightOneSpectrum R)} {S' : Set (HeightOneSpectrum R')}
-    (hS : HeightOneSpectrum.equivOfRingEquiv e '' S = S') (n : ℕ) :
-    (selmerGroup (R := R) (K := K) (S := S) (n := n)).map
-        (QuotientGroup.congrRangePowMonoidHom
-          (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv)
-          n).toMonoidHom =
-      selmerGroup (R := R') (K := K') (S := S') (n := n) := by
-  let Φ := QuotientGroup.congrRangePowMonoidHom
-    (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K') e).toMulEquiv) n
-  ext y
-  rw [Subgroup.mem_map]
-  refine ⟨?_, fun hy ↦ ⟨Φ.symm y, ?_, Φ.apply_symm_apply y⟩⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact congrRangePowMonoidHom_mem_of_subset e hS.subset hx
-  · exact (congrRangePowMonoidHom_mem_iff (K := K) (K' := K') e hS (Φ.symm y)).mp
-      (by rwa [Φ.apply_symm_apply])
-
 variable (K K') in
 /-- An isomorphism `e : R ≃+* R'` matching `S` with `S'` induces a group isomorphism between
 Selmer groups `K⟮S, n⟯ ≃* K'⟮S', n⟯`. -/
@@ -141,11 +121,13 @@ noncomputable def equivOfRingEquiv (e : R ≃+* R')
     (hS : HeightOneSpectrum.equivOfRingEquiv e '' S = S') (n : ℕ) :
     selmerGroup (R := R) (K := K) (S := S) (n := n) ≃*
       selmerGroup (R := R') (K := K') (S := S') (n := n) :=
-  let Φ := QuotientGroup.congrRangePowMonoidHom
-    (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K') e).toMulEquiv) n
-  ((selmerGroup (R := R) (K := K) (S := S) (n := n)).equivMapOfInjective
-    Φ.toMonoidHom Φ.injective).trans
-      (MulEquiv.subgroupCongr (selmerGroup_map_congrRangePowMonoidHom e hS n))
+  (MulEquiv.subgroupMap
+      (QuotientGroup.congrRangePowMonoidHom
+        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K') e).toMulEquiv) n)
+      (selmerGroup (R := R) (K := K) (S := S) (n := n))).trans <|
+    MulEquiv.subgroupCongr <| Subgroup.ext fun y ↦ by
+      rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
+        ← congrRangePowMonoidHom_mem_iff (K := K) (K' := K') e hS, MulEquiv.apply_symm_apply]
 
 /-- Underneath the subgroup coercion, `selmerGroup.equivOfRingEquiv` is
 `QuotientGroup.congrRangePowMonoidHom` along `IsFractionRing.ringEquivOfRingEquiv e`. -/
@@ -158,6 +140,7 @@ theorem coe_equivOfRingEquiv (e : R ≃+* R')
       QuotientGroup.congrRangePowMonoidHom
         (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv) n
         (x : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) :=
+  -- `MulEquiv.subgroupMap` and `MulEquiv.subgroupCongr` leave the underlying element unchanged
   (rfl)
 
 /-- `selmerGroup.equivOfRingEquiv` sends the class of an `n`-divisible unit to the class of its
@@ -180,12 +163,13 @@ theorem equivOfRingEquiv_refl (S : Set (HeightOneSpectrum R)) (n : ℕ) :
     equivOfRingEquiv K K (RingEquiv.refl R) (S' := S)
         (by rw [HeightOneSpectrum.equivOfRingEquiv_refl, Equiv.coe_refl, Set.image_id]) n =
       MulEquiv.refl _ := by
+  have hK : Units.mapEquiv (RingEquiv.refl K).toMulEquiv = MulEquiv.refl Kˣ :=
+    MulEquiv.ext fun u ↦ Units.ext <| by
+      rw [Units.coe_mapEquiv, MulEquiv.refl_apply, RingEquiv.toMulEquiv_eq_coe,
+        RingEquiv.coe_toMulEquiv, RingEquiv.refl_apply]
   ext x
-  obtain ⟨u, rfl⟩ := fromUnitsNDivisible_surjective K S n x
-  rw [coe_equivOfRingEquiv, coe_fromUnitsNDivisible, MulEquiv.refl_apply,
-    coe_fromUnitsNDivisible, QuotientGroup.congrRangePowMonoidHom_mk,
-    IsFractionRing.ringEquivOfRingEquiv_refl]
-  exact congrArg QuotientGroup.mk (Units.ext (by simp))
+  rw [coe_equivOfRingEquiv, IsFractionRing.ringEquivOfRingEquiv_refl, hK,
+    QuotientGroup.congrRangePowMonoidHom_refl, MulEquiv.refl_apply, MulEquiv.refl_apply]
 
 /-- The inverse of `equivOfRingEquiv e` is `equivOfRingEquiv e.symm`. -/
 @[simp]
@@ -197,9 +181,9 @@ theorem equivOfRingEquiv_symm (e : R ≃+* R')
   refine MulEquiv.ext fun y ↦ ?_
   rw [MulEquiv.symm_apply_eq]
   apply Subtype.ext
-  rw [coe_equivOfRingEquiv, coe_equivOfRingEquiv,
-    ← TauCeti.IsFractionRing.unitsMapEquiv_ringEquivOfRingEquiv_symm,
-    ← QuotientGroup.congrRangePowMonoidHom_symm, MulEquiv.apply_symm_apply]
+  rw [coe_equivOfRingEquiv, coe_equivOfRingEquiv, ← IsFractionRing.ringEquivOfRingEquiv_symm,
+    RingEquiv.toMulEquiv_eq_coe, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv_symm,
+    ← Units.mapEquiv_symm, ← QuotientGroup.congrRangePowMonoidHom_symm, MulEquiv.apply_symm_apply]
 
 /-- Composition of `selmerGroup.equivOfRingEquiv` along two ring isomorphisms. -/
 theorem equivOfRingEquiv_trans {R'' K'' : Type*} [CommRing R''] [IsDedekindDomain R'']
@@ -213,13 +197,19 @@ theorem equivOfRingEquiv_trans {R'' K'' : Type*} [CommRing R''] [IsDedekindDomai
       equivOfRingEquiv K K'' (e.trans e')
         (by rw [HeightOneSpectrum.equivOfRingEquiv_trans, Equiv.coe_trans, Set.image_comp, hS, hS'])
         n := by
+  have hU : (Units.mapEquiv
+        (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K') e).toMulEquiv).trans
+          (Units.mapEquiv
+            (IsFractionRing.ringEquivOfRingEquiv (K := K') (L := K'') e').toMulEquiv) =
+      Units.mapEquiv
+        (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K'') (e.trans e')).toMulEquiv := by
+    rw [IsFractionRing.ringEquivOfRingEquiv_comp K K' K'' e e']
+    exact MulEquiv.ext fun u ↦ Units.ext <| by
+      simp only [MulEquiv.trans_apply, Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe,
+        RingEquiv.coe_toMulEquiv, RingEquiv.trans_apply]
   ext x
-  obtain ⟨u, rfl⟩ := fromUnitsNDivisible_surjective K S n x
   rw [MulEquiv.trans_apply, coe_equivOfRingEquiv, coe_equivOfRingEquiv, coe_equivOfRingEquiv,
-    coe_fromUnitsNDivisible, QuotientGroup.congrRangePowMonoidHom_mk,
-    QuotientGroup.congrRangePowMonoidHom_mk, QuotientGroup.congrRangePowMonoidHom_mk,
-    IsFractionRing.ringEquivOfRingEquiv_comp K K' K'' e e']
-  exact congrArg QuotientGroup.mk (Units.ext (by simp))
+    ← MulEquiv.trans_apply, ← QuotientGroup.congrRangePowMonoidHom_trans, hU]
 
 /-- **Functoriality of `selmerGroup.toClassGroup`.** Passing to the `S`-integer class group via
 `toClassGroup` intertwines `selmerGroup.equivOfRingEquiv` with

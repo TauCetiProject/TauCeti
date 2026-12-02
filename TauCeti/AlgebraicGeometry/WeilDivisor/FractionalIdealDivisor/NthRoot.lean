@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.ClassGroup.Basic
 import Mathlib.Algebra.GroupWithZero.Torsion
 import TauCeti.NumberTheory.ClassGroup.Equiv
 import TauCeti.RingTheory.FractionalIdeal.Operations
-import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # `n`-th roots of invertible fractional ideals, and the `n`-th root class map
@@ -55,16 +54,19 @@ and the results remain true but say nothing: `1 ^ 0 = 1` is the only instance of
 * `nthRootClass_pow`: every value of the `n`-th root class map is `n`-torsion.
 * `nthRootClass_eq_one_iff`: the `n`-th root class of `u` is trivial exactly when `u` is a unit of
   `R` times an `n`-th power in `Kˣ`.
-* `unitsNDivisibleEquiv` and `nthRootClass_unitsNDivisibleEquiv`: an isomorphism `f : R ≃+* B` of
-  Dedekind domains carries `unitsNDivisible R K n` onto `unitsNDivisible B L n` along
+* `unitsMapEquiv_mem_unitsNDivisible_iff`, `unitsNDivisibleEquiv` and
+  `nthRootClass_unitsNDivisibleEquiv`: an isomorphism `f : R ≃+* B` of Dedekind domains carries
+  `unitsNDivisible R K n` onto `unitsNDivisible B L n` along
   `IsFractionRing.ringEquivOfRingEquiv f`, and the `n`-th root class map intertwines this with
-  `ClassGroup.mulEquiv f`.
+  `ClassGroup.mulEquiv f`. The induced isomorphism respects identities, inverses and composites
+  (`unitsNDivisibleEquiv_refl`, `unitsNDivisibleEquiv_symm`, `unitsNDivisibleEquiv_trans`).
 
-The last two are the torsion and kernel statements that will become exactness at the middle term of
-the fundamental sequence `1 → Rˣ/(Rˣ)ⁿ → K(∅, n) → Cl(R)[n] → 1` once the quotients are formed and
-the codomain is restricted along `nthRootClass_pow`. Neither step is taken here: this file supplies
-the `n`-th root map, the torsion bound and the kernel description, and states no exactness or
-finiteness result.
+`nthRootClass_pow` and `nthRootClass_eq_one_iff` are the torsion and kernel statements that will
+become exactness at the middle term of the fundamental sequence
+`1 → Rˣ/(Rˣ)ⁿ → K(∅, n) → Cl(R)[n] → 1` once the quotients are formed and the codomain is
+restricted along `nthRootClass_pow`. Neither step is taken here: this file supplies the `n`-th
+root map, the torsion bound, the kernel description and their transport along ring isomorphisms,
+and states no exactness or finiteness result.
 
 These are ingredients for the finiteness of the Selmer group `K(S, n)` of
 `Mathlib.RingTheory.DedekindDomain.SelmerGroup`, which the weak Mordell–Weil theorem needs and
@@ -325,7 +327,7 @@ variable {R K} {B : Type*} [CommRing B] [IsDedekindDomain B] (L : Type*) [Field 
 /-- The isomorphism `IsFractionRing.ringEquivOfRingEquiv f` of fraction fields carries a unit with
 `n`-divisible principal fractional ideal to another: the principal ideal of the image is the
 transport of `(u)`, hence of an `n`-th power. -/
-private lemma mapEquiv_mem_unitsNDivisible (f : R ≃+* B) {n : ℕ} {u : Kˣ}
+private lemma unitsMapEquiv_mem_unitsNDivisible (f : R ≃+* B) {n : ℕ} {u : Kˣ}
     (hu : u ∈ unitsNDivisible R K n) :
     Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := L) f).toMulEquiv u ∈
       unitsNDivisible B L n := by
@@ -336,29 +338,27 @@ private lemma mapEquiv_mem_unitsNDivisible (f : R ≃+* B) {n : ℕ} {u : Kˣ}
 
 /-- A unit of `K` has `n`-divisible principal fractional ideal exactly when its image under
 `IsFractionRing.ringEquivOfRingEquiv f` does. -/
-theorem mapEquiv_mem_unitsNDivisible_iff (f : R ≃+* B) (n : ℕ) (u : Kˣ) :
+theorem unitsMapEquiv_mem_unitsNDivisible_iff (f : R ≃+* B) (n : ℕ) (u : Kˣ) :
     Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := L) f).toMulEquiv u ∈
         unitsNDivisible B L n ↔ u ∈ unitsNDivisible R K n := by
-  refine ⟨fun h ↦ ?_, mapEquiv_mem_unitsNDivisible L f⟩
-  have hback := mapEquiv_mem_unitsNDivisible K f.symm h
-  rwa [← IsFractionRing.unitsMapEquiv_ringEquivOfRingEquiv_symm, MulEquiv.symm_apply_apply]
-    at hback
+  refine ⟨fun h ↦ ?_, unitsMapEquiv_mem_unitsNDivisible L f⟩
+  have hback := unitsMapEquiv_mem_unitsNDivisible K f.symm h
+  rwa [← IsFractionRing.ringEquivOfRingEquiv_symm, RingEquiv.toMulEquiv_eq_coe,
+    RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv_symm, ← Units.mapEquiv_symm,
+    MulEquiv.symm_apply_apply] at hback
 
 variable (K) in
 /-- An isomorphism `f : R ≃+* B` of Dedekind domains induces a group isomorphism between the
 subgroups of units with `n`-divisible principal fractional ideal of their fraction fields, given
 by `IsFractionRing.ringEquivOfRingEquiv f`. -/
 noncomputable def unitsNDivisibleEquiv (f : R ≃+* B) (n : ℕ) :
-    unitsNDivisible R K n ≃* unitsNDivisible B L n where
-  toFun u := ⟨Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := L) f).toMulEquiv (u : Kˣ),
-    (mapEquiv_mem_unitsNDivisible_iff L f n (u : Kˣ)).mpr u.property⟩
-  invFun v := ⟨(Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := L)
-      f).toMulEquiv).symm (v : Lˣ),
-    (mapEquiv_mem_unitsNDivisible_iff L f n _).mp
-      (by rw [MulEquiv.apply_symm_apply]; exact v.property)⟩
-  left_inv u := Subtype.ext (MulEquiv.symm_apply_apply _ (u : Kˣ))
-  right_inv v := Subtype.ext (MulEquiv.apply_symm_apply _ (v : Lˣ))
-  map_mul' u₁ u₂ := Subtype.ext (map_mul _ (u₁ : Kˣ) u₂)
+    unitsNDivisible R K n ≃* unitsNDivisible B L n :=
+  (MulEquiv.subgroupMap
+      (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (K := K) (L := L) f).toMulEquiv)
+      (unitsNDivisible R K n)).trans <|
+    MulEquiv.subgroupCongr <| Subgroup.ext fun y ↦ by
+      rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
+        ← unitsMapEquiv_mem_unitsNDivisible_iff L f n, MulEquiv.apply_symm_apply]
 
 /-- Underneath the subgroup coercion, `unitsNDivisibleEquiv` acts by
 `IsFractionRing.ringEquivOfRingEquiv f`. -/
@@ -366,7 +366,41 @@ noncomputable def unitsNDivisibleEquiv (f : R ≃+* B) (n : ℕ) :
 lemma coe_unitsNDivisibleEquiv (f : R ≃+* B) (n : ℕ) (u : unitsNDivisible R K n) :
     (unitsNDivisibleEquiv K L f n u : Lˣ) =
       Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := L) f).toMulEquiv (u : Kˣ) :=
+  -- `MulEquiv.subgroupMap` and `MulEquiv.subgroupCongr` leave the underlying element unchanged
   (rfl)
+
+/-- The identity isomorphism induces the identity on `unitsNDivisible R K n`. -/
+@[simp]
+theorem unitsNDivisibleEquiv_refl (n : ℕ) :
+    unitsNDivisibleEquiv K K (RingEquiv.refl R) n = MulEquiv.refl _ :=
+  MulEquiv.ext fun u ↦ Subtype.ext <| Units.ext <| by
+    rw [coe_unitsNDivisibleEquiv, IsFractionRing.ringEquivOfRingEquiv_refl, Units.coe_mapEquiv,
+      MulEquiv.refl_apply, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv,
+      RingEquiv.refl_apply]
+
+/-- The inverse of `unitsNDivisibleEquiv K L f n` is `unitsNDivisibleEquiv L K f.symm n`. -/
+@[simp]
+theorem unitsNDivisibleEquiv_symm (f : R ≃+* B) (n : ℕ) :
+    (unitsNDivisibleEquiv K L f n).symm = unitsNDivisibleEquiv L K f.symm n :=
+  MulEquiv.ext fun v ↦ by
+    rw [MulEquiv.symm_apply_eq]
+    refine Subtype.ext ?_
+    rw [coe_unitsNDivisibleEquiv, coe_unitsNDivisibleEquiv,
+      ← IsFractionRing.ringEquivOfRingEquiv_symm, RingEquiv.toMulEquiv_eq_coe,
+      RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv_symm, ← Units.mapEquiv_symm,
+      MulEquiv.apply_symm_apply]
+
+/-- `unitsNDivisibleEquiv` along a composite of isomorphisms is the composite of the induced
+isomorphisms. -/
+theorem unitsNDivisibleEquiv_trans {C : Type*} [CommRing C] [IsDedekindDomain C] (M : Type*)
+    [Field M] [Algebra C M] [IsFractionRing C M] (f : R ≃+* B) (g : B ≃+* C) (n : ℕ) :
+    (unitsNDivisibleEquiv K L f n).trans (unitsNDivisibleEquiv L M g n) =
+      unitsNDivisibleEquiv K M (f.trans g) n :=
+  MulEquiv.ext fun u ↦ Subtype.ext <| Units.ext <| by
+    rw [MulEquiv.trans_apply, coe_unitsNDivisibleEquiv, coe_unitsNDivisibleEquiv,
+      coe_unitsNDivisibleEquiv, IsFractionRing.ringEquivOfRingEquiv_comp K L M f g]
+    simp only [Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv,
+      RingEquiv.trans_apply]
 
 /-- **Functoriality of the `n`-th root class map** along an isomorphism `f : R ≃+* B` of Dedekind
 domains: `nthRootClass` intertwines `unitsNDivisibleEquiv K L f n` with `ClassGroup.mulEquiv f`.
@@ -376,15 +410,17 @@ instance), since the transport of the `n`-th root of `(u)` is an `n`-th root of 
 theorem nthRootClass_unitsNDivisibleEquiv (f : R ≃+* B) (n : ℕ) (u : unitsNDivisible R K n) :
     ClassGroup.mulEquiv f (nthRootClass R K n u) =
       nthRootClass B L n (unitsNDivisibleEquiv K L f n u) := by
-  rw [nthRootClass_apply, nthRootClass_apply, ClassGroup.mulEquiv_mk L f]
-  congr 1
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [nthRootHom_zero, nthRootHom_zero, MonoidHom.one_apply, MonoidHom.one_apply, map_one]
-  refine Units.ext (pow_left_injective hn ?_)
-  dsimp only
-  rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← map_pow, nthRootHom_pow,
-    nthRootHom_pow, coe_unitsNDivisibleToNDivisible, coe_unitsNDivisibleToNDivisible,
-    FractionalIdeal.ringEquivOfRingEquiv_toPrincipalIdeal, coe_unitsNDivisibleEquiv]
+  -- the transport of the `n`-th root of `(u)` is the `n`-th root of the transport of `(u)`
+  have key : Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L f).toMulEquiv
+        (nthRootHom R K n (unitsNDivisibleToNDivisible R K n u)) =
+      nthRootHom B L n (unitsNDivisibleToNDivisible B L n (unitsNDivisibleEquiv K L f n u)) := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [nthRootHom_zero, nthRootHom_zero, MonoidHom.one_apply, MonoidHom.one_apply, map_one]
+    refine Units.ext <| (pow_left_inj hn).mp ?_
+    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← map_pow, nthRootHom_pow,
+      nthRootHom_pow, coe_unitsNDivisibleToNDivisible, coe_unitsNDivisibleToNDivisible,
+      FractionalIdeal.ringEquivOfRingEquiv_toPrincipalIdeal, coe_unitsNDivisibleEquiv]
+  rw [nthRootClass_apply, nthRootClass_apply, ClassGroup.mulEquiv_mk L f, key]
 
 end RingEquiv
 

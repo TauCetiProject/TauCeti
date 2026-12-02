@@ -78,11 +78,15 @@ theorem asIdeal_smul_eq_comap (σ : G) (w : HeightOneSpectrum R) :
 acting on it by `σ`. -/
 theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
     equivOfRingEquiv (MulSemiringAction.toRingEquiv G R σ) w = σ • w := by
-  ext x
-  rw [asIdeal_smul_eq_comap, Ideal.mem_comap, MulSemiringAction.toRingHom_apply]
-  -- Mathlib's `equivOfRingEquiv e` is `comap` along `e.symm`, so membership in its ideal is
-  -- membership of `e.symm x = σ⁻¹ • x` by definition.
-  exact Iff.rfl
+  have hσ : (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R) : R →+* R) =
+      MulSemiringAction.toRingHom G R σ⁻¹ :=
+    RingHom.ext fun x ↦ by
+      rw [RingEquiv.coe_toRingHom, MulSemiringAction.toRingEquiv_apply_symm_apply,
+        MulSemiringAction.toRingHom_apply]
+  refine HeightOneSpectrum.ext ?_
+  -- `simp only`, not `rw`: Mathlib's `equivOfRingEquiv_apply` carries a surjectivity proof whose
+  -- type mentions the coercion being rewritten, so `rw` cannot abstract it
+  simp only [equivOfRingEquiv_apply, comap_asIdeal, asIdeal_smul_eq_comap, hσ]
 
 /-- Transporting a set of places along `MulSemiringAction.toRingEquiv G R σ` is the pointwise
 action of `σ` on the set. -/
