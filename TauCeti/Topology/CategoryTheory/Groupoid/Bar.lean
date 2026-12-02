@@ -45,10 +45,10 @@ variable {M N P : Type u} [Monoid M] [Monoid N] [Monoid P]
 def thinClassifyingSpaceMap (f : M →ₜ* N) : TauCeti.thinClassifyingSpace (SingleObj M) ⟶
     TauCeti.thinClassifyingSpace (SingleObj N) :=
   TauCeti.thinClassifyingSpaceMap f.toMonoidHom.toFunctor (by
-    apply (TauCeti.OneObjectGroupoid.arrowHomeomorph N).isInducing.continuous_iff.mpr
-    exact (f.continuous.comp (TauCeti.OneObjectGroupoid.arrowHomeomorph M).continuous).congr
-      (fun _ ↦ by
-        simp [TauCeti.OneObjectGroupoid.arrowHomeomorph_apply, Prefunctor.mapTotal_hom]))
+    apply (TauCeti.OneObjectGroupoid.continuous_mapTotal_iff N _).mpr
+    simpa only [Function.comp_def, TauCeti.OneObjectGroupoid.arrowHomeomorph_apply,
+      Functor.toPrefunctor_map, SingleObj.mapHom_apply_map] using!
+      f.continuous.comp (TauCeti.OneObjectGroupoid.arrowHomeomorph M).continuous)
 
 @[simp] theorem thinClassifyingSpaceMap_ι (f : M →ₜ* N) (n : ℕ)
     (F : ComposableArrows (SingleObj M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
@@ -121,14 +121,11 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 /-- The bar projection is continuous on total arrows, where it sends an arrow
 from `x` to `y` to `y⁻¹ * x`. -/
 theorem continuous_mapTotal_projection : Continuous (projection G).toPrefunctor.mapTotal := by
-  apply (OneObjectGroupoid.arrowHomeomorph G).isInducing.continuous_iff.mpr
-  exact ((continuous_fst.comp (PairGroupoid.arrowHomeomorph G).continuous).inv.mul
-    (continuous_snd.comp (PairGroupoid.arrowHomeomorph G).continuous)).congr
-      (fun _ ↦ by
-        simp only [Pi.mul_apply, Pi.inv_apply, Function.comp_apply,
-          OneObjectGroupoid.arrowHomeomorph_apply,
-          PairGroupoid.arrowHomeomorph_apply, Prefunctor.mapTotal_hom, Functor.toPrefunctor_map,
-          projection_map])
+  apply (OneObjectGroupoid.continuous_mapTotal_iff G _).mpr
+  simpa only [Pi.mul_def, Pi.inv_def, Function.comp_def, PairGroupoid.arrowHomeomorph_apply,
+    Functor.toPrefunctor_map, projection_map] using
+    (continuous_fst.comp (PairGroupoid.arrowHomeomorph G).continuous).inv.mul
+      (continuous_snd.comp (PairGroupoid.arrowHomeomorph G).continuous)
 
 /-- The normalized homogeneous lift of a string of group arrows. Its first vertex is `1`. -/
 def normalizedLift (n : ℕ) : C(ComposableArrows (SingleObj G) n,
@@ -217,9 +214,9 @@ variable [TopologicalSpace H] [IsTopologicalGroup H]
       f.toContinuousMap.pairThinClassifyingSpaceMap ≫ realizationProjection H := by
   apply thinClassifyingSpace.hom_ext
   intro n F t
-  refine (TopCat.comp_app (realizationProjection G) f.thinClassifyingSpaceMap _).trans
-    (Eq.trans ?_ (TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap
-      (realizationProjection H) _).symm)
+  -- The rewrite needs to unfold the nerve in the carrier of the simplex.
+  erw [TopCat.comp_app (realizationProjection G),
+    TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap]
   simp only [realizationProjection_ι, ContinuousMonoidHom.thinClassifyingSpaceMap_ι,
     ContinuousMap.pairThinClassifyingSpaceMap_ι]
   exact congrArg (fun Φ : Codiscrete G ⥤ SingleObj H ↦

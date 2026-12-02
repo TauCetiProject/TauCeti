@@ -228,15 +228,13 @@ variable {M N P : Type u} [TopologicalSpace M] [TopologicalSpace N] [Topological
 def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Codiscrete M) ⟶
     TauCeti.thinClassifyingSpace (Codiscrete N) :=
   TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f) (by
-    apply (TauCeti.PairGroupoid.arrowHomeomorph N).isInducing.continuous_iff.mpr
-    exact ((f.continuous.comp
-      (continuous_fst.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)).prodMk
+    apply (TauCeti.PairGroupoid.continuous_mapTotal_iff N _).mpr
+    simpa only [Function.comp_def, TauCeti.PairGroupoid.arrowHomeomorph_apply,
+      Functor.toPrefunctor_obj, Codiscrete.functorOfFun, Codiscrete.functor] using
       (f.continuous.comp
-      (continuous_snd.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous))).congr
-        (fun _ ↦ by
-          simp only [Function.comp_apply, TauCeti.PairGroupoid.arrowHomeomorph_apply,
-            Prefunctor.mapTotal_left, Prefunctor.mapTotal_right, Functor.toPrefunctor_obj,
-            Codiscrete.functorOfFun, Codiscrete.functor]))
+        (continuous_fst.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)).prodMk
+        (f.continuous.comp
+          (continuous_snd.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)))
 
 @[simp] theorem pairThinClassifyingSpaceMap_ι (f : C(M, N)) (n : ℕ)
     (F : ComposableArrows (Codiscrete M) n) (t : SimplexCategory.toTop.{u}.obj ⦋n⦌) :
