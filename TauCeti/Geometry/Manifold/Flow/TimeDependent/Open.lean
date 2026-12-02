@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 For an open set of times `J`, `suspendedTimeFieldOn` puts the clock and spatial velocities
 on the product manifold `J × M`. Its maximal autonomous flow defines
-`timeDependentFlowDomainOn` and `timeDependentFlowOn`, with initial time first.
+`timeDependentFlowDomainOn` and `timeDependentFlowOn`, with target time first.
 The full time axis recovers `timeDependentFlowOf`, and an autonomous field there recovers
 `flowOf`. See J. M. Lee, *Introduction to Smooth Manifolds*, Theorem 9.48.
 -/
@@ -47,34 +47,34 @@ theorem suspendedTimeFieldOn_fst (X : J → (x : M) → TangentSpace I x) (p : J
 theorem suspendedTimeFieldOn_snd (X : J → (x : M) → TangentSpace I x) (p : J × M) :
     (suspendedTimeFieldOn X p).2 = X p.1 p.2 := by rfl
 
-/-- The maximal two-time domain in initial-time, target-time, initial-point order.
-Membership of `(s, t, x)` means the suspension through `(s, x)` exists at elapsed time `t - s`. -/
+/-- The maximal two-time domain in target-time, initial-time, initial-point order.
+Membership of `(t, s, x)` means the suspension through `(s, x)` exists at elapsed time `t - s`. -/
 def timeDependentFlowDomainOn (X : J → (x : M) → TangentSpace I x) : Set (J × J × M) :=
-  {p | ((p.2.1 : ℝ) - (p.1 : ℝ), (p.1, p.2.2)) ∈ flowDomain (suspendedTimeFieldOn X)}
+  {p | ((p.1 : ℝ) - (p.2.1 : ℝ), (p.2.1, p.2.2)) ∈ flowDomain (suspendedTimeFieldOn X)}
 
 /-- The spatial component of the maximal suspended flow from `s` to `t`.
 Outside `timeDependentFlowDomainOn X` this returns the initial point `x`. -/
-def timeDependentFlowOn (X : J → (x : M) → TangentSpace I x) (s t : J) (x : M) : M :=
+def timeDependentFlowOn (X : J → (x : M) → TangentSpace I x) (t s : J) (x : M) : M :=
   (flowOf (suspendedTimeFieldOn X) ((t : ℝ) - (s : ℝ)) (s, x)).2
 
 /-- The two-time domain is the preimage of the suspended flow domain under the map sending
-`(s, t, x)` to `(t - s, s, x)`. -/
+`(t, s, x)` to `(t - s, s, x)`. -/
 @[simp]
 theorem mem_timeDependentFlowDomainOn_iff {X : J → (x : M) → TangentSpace I x}
-    {s t : J} {x : M} :
-    (s, t, x) ∈ timeDependentFlowDomainOn X ↔
+    {t s : J} {x : M} :
+    (t, s, x) ∈ timeDependentFlowDomainOn X ↔
       ((t : ℝ) - (s : ℝ), (s, x)) ∈ flowDomain (suspendedTimeFieldOn X) := Iff.rfl
 
 /-- The value of `timeDependentFlowOn` is the spatial component of the suspended flow.
 This is not `@[simp]` to keep the two-time flow in its own normal form. -/
-theorem timeDependentFlowOn_eq_snd_flowOf {X : J → (x : M) → TangentSpace I x} {s t : J} {x : M} :
-    timeDependentFlowOn X s t x =
+theorem timeDependentFlowOn_eq_snd_flowOf {X : J → (x : M) → TangentSpace I x} {t s : J} {x : M} :
+    timeDependentFlowOn X t s x =
       (flowOf (suspendedTimeFieldOn X) ((t : ℝ) - (s : ℝ)) (s, x)).2 := by rfl
 
 /-- Outside the two-time domain, `timeDependentFlowOn` returns the initial point. -/
 @[simp]
-theorem timeDependentFlowOn_of_notMem {X : J → (x : M) → TangentSpace I x} {s t : J} {x : M}
-    (h : (s, t, x) ∉ timeDependentFlowDomainOn X) : timeDependentFlowOn X s t x = x := by
+theorem timeDependentFlowOn_of_notMem {X : J → (x : M) → TangentSpace I x} {t s : J} {x : M}
+    (h : (t, s, x) ∉ timeDependentFlowDomainOn X) : timeDependentFlowOn X t s x = x := by
   rw [timeDependentFlowOn_eq_snd_flowOf,
     flowOf_of_notMem (mt mem_timeDependentFlowDomainOn_iff.mpr h)]
 
@@ -99,13 +99,13 @@ theorem mfderiv_ofTop_suspendedTimeFieldOn
   · rw [mfderiv_id, timeDependentSuspensionField_snd]
     exact suspendedTimeFieldOn_snd (fun u : (⊤ : Opens ℝ) ↦ X u) p
 
-variable {s t : (⊤ : Opens ℝ)} {x : M}
+variable {t s : (⊤ : Opens ℝ)} {x : M}
 
 /-- On the full time axis, the two-time domains agree without any regularity assumption on `X`. -/
 -- Prefer the full-axis comparison to expanding slab membership into the suspended flow domain.
 @[simp high]
 theorem timeDependentFlowDomainOn_top_iff {X : ℝ → (x : M) → TangentSpace I x} :
-    (s, t, x) ∈ timeDependentFlowDomainOn (fun u : (⊤ : Opens ℝ) ↦ X u) ↔
+    (t, s, x) ∈ timeDependentFlowDomainOn (fun u : (⊤ : Opens ℝ) ↦ X u) ↔
       (((s : ℝ), (t : ℝ)), x) ∈ timeDependentFlowDomain X := by
   let ψ := (Diffeomorph.ofTop (I := 𝓘(ℝ, ℝ)) (n := 1) (⊤ : Opens ℝ) rfl).prodCongr
     (Diffeomorph.refl I M 1)
@@ -121,7 +121,7 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 theorem timeDependentFlowOn_top {X : ℝ → (x : M) → TangentSpace I x}
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M))) :
-    timeDependentFlowOn (fun u : (⊤ : Opens ℝ) ↦ X u) s t x =
+    timeDependentFlowOn (fun u : (⊤ : Opens ℝ) ↦ X u) t s x =
       timeDependentFlowOf X s t x := by
   let ψ := (Diffeomorph.ofTop (I := 𝓘(ℝ, ℝ)) (n := 1) (⊤ : Opens ℝ) rfl).prodCongr
     (Diffeomorph.refl I M 1)
@@ -135,7 +135,7 @@ theorem timeDependentFlowOn_top {X : ℝ → (x : M) → TangentSpace I x}
 elapsed time `t - s`, including the initial-point value outside the domain. -/
 theorem timeDependentFlowOn_autonomous {v : (x : M) → TangentSpace I x}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
-    timeDependentFlowOn (fun _ : (⊤ : Opens ℝ) ↦ v) s t x =
+    timeDependentFlowOn (fun _ : (⊤ : Opens ℝ) ↦ v) t s x =
       flowOf v ((t : ℝ) - (s : ℝ)) x := by
   have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, v p.2⟩ : TangentBundle I M)) := hv.comp contMDiff_snd
@@ -151,7 +151,7 @@ theorem timeDependentFlowOn_autonomous {v : (x : M) → TangentSpace I x}
     intro ht
     exact h (mem_flowDomain.mpr (mdifferentiable_snd.maximalIntegralCurveInterval_subset
       hproj ((s : ℝ), x) (mem_flowDomain.mp (mem_timeDependentFlowDomain.mp ht))))
-  have hnOn : (s, t, x) ∉ timeDependentFlowDomainOn (fun _ : (⊤ : Opens ℝ) ↦ v) :=
+  have hnOn : (t, s, x) ∉ timeDependentFlowDomainOn (fun _ : (⊤ : Opens ℝ) ↦ v) :=
     fun ht ↦ hn ((timeDependentFlowDomainOn_top_iff (X := fun _ ↦ v)).mp ht)
   rw [timeDependentFlowOn_of_notMem hnOn, flowOf_of_notMem h]
 
