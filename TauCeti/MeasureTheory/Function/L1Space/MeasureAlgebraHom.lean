@@ -39,16 +39,17 @@ The transport depends only on the classes of the values of `θ` modulo null sets
 and for the preimage map of a measure-preserving map it is composition with that map
 (`TauCeti.IsMeasureAlgebraHom.transportL1_preimage`). It preserves integrals, and integrals over a
 set `s` of finite measure become integrals over `θ s`
-(`TauCeti.IsMeasureAlgebraHom.setIntegral_transportL1`). The essential supremum of `‖f‖` is at
-most that of its transport (`TauCeti.IsMeasureAlgebraHom.eLpNorm_top_le_eLpNorm_top_transportL1`),
-because the averages of `f` over sets `s` of finite measure are the averages of its transport over
-`θ s`.
+(`TauCeti.IsMeasureAlgebraHom.setIntegral_transportL1`). It preserves essential bounds
+(`TauCeti.IsMeasureAlgebraHom.eLpNorm_top_transportL1`). The essential supremum of `‖f‖` is at
+most that of its transport, because the averages of `f` over sets `s` of finite measure are the
+averages of its transport over `θ s`. Conversely, the transport preserves the integral of
+`max (‖f‖ - c) 0` for every `c`, as it does for simple functions; this integral vanishes exactly
+when `‖f‖ ≤ c` almost everywhere.
 
 If every measurable set of finite `ν`-measure agrees up to a null set with an image `θ s`, the
 transport is onto, and so a linear isometric equivalence
 `TauCeti.IsMeasureAlgebraHom.transportL1Equiv 𝕜 hθ hsurj : L¹(μ; X) ≃ₗᵢ[𝕜] L¹(ν; X)`. Its inverse
-is the transport along any map representing the inverse homomorphism, and it preserves essential
-bounds (`TauCeti.IsMeasureAlgebraHom.eLpNorm_top_transportL1`). In this way a measure algebra
+is the transport along any map representing the inverse homomorphism. In this way a measure algebra
 isomorphism, for instance one between a separable atomless probability measure algebra and that
 of the unit interval, transports `L¹` functions, their set integrals and their essential bounds,
 although it need not come from a map of points.
@@ -61,8 +62,7 @@ although it need not come from a map of points.
   homomorphism that is onto up to null sets.
 * `TauCeti.IsMeasureAlgebraHom.integral_transportL1` and
   `TauCeti.IsMeasureAlgebraHom.setIntegral_transportL1`: preservation of integrals.
-* `TauCeti.IsMeasureAlgebraHom.eLpNorm_top_transportL1`: preservation of essential bounds by
-  the equivalence.
+* `TauCeti.IsMeasureAlgebraHom.eLpNorm_top_transportL1`: preservation of essential bounds.
 
 ## References
 
@@ -150,11 +150,12 @@ private theorem transportL1CLM_indicatorConstLp (hθ : IsMeasureAlgebraHom θ μ
   rw [transportL1CLM, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp,
     hθ.indicatorL1_apply hs hμs]
 
-/-- The transport preserves the norm of simple functions: a simple function is a sum of
-indicator classes of disjoint fibres, whose images are almost disjoint sets of the same
-measures. -/
-private theorem norm_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraHom θ μ ν)
-    (f : Lp.simpleFunc X 1 μ) : ‖hθ.transportL1CLM 𝕜 (f : Lp X 1 μ)‖ = ‖(f : Lp X 1 μ)‖ := by
+/-- The transport preserves integrals of `φ ∘ f` for simple functions `f` and maps `φ` vanishing
+at `0`: a simple function is a sum of indicator classes of disjoint fibres, whose images are almost
+disjoint sets of the same measures. -/
+private theorem integral_comp_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraHom θ μ ν)
+    {φ : X → ℝ} (hφ : φ 0 = 0) (f : Lp.simpleFunc X 1 μ) :
+    ∫ t, φ (hθ.transportL1CLM 𝕜 (f : Lp X 1 μ) t) ∂ν = ∫ a, φ ((f : Lp X 1 μ) a) ∂μ := by
   classical
   set G := Lp.simpleFunc.toSimpleFunc f
   have hG : Integrable G μ := memLp_one_iff_integrable.1 (Lp.simpleFunc.memLp f)
@@ -185,10 +186,16 @@ private theorem norm_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraHom θ μ 
     exact Finset.sum_congr rfl fun w _ ↦ by
       rw [transportL1CLM_indicatorConstLp]
       exact indicatorConstLp_congr_ae _ _ _ _ (hD w).symm _
-  rw [himage, norm_sum_indicatorConstLp_one hDm hνD hnd, hdec,
-    norm_sum_indicatorConstLp_one hA hμA hd]
+  rw [himage, integral_comp_sum_indicatorConstLp_one hDm hνD hnd _ hφ, hdec,
+    integral_comp_sum_indicatorConstLp_one hA hμA hd _ hφ]
   exact Finset.sum_congr rfl fun w _ ↦ by
     rw [measureReal_congr (hD w), hθ.measureReal_eq (hA w) (hμA w)]
+
+/-- The transport preserves the norm of simple functions. -/
+private theorem norm_transportL1CLM_simpleFunc (hθ : IsMeasureAlgebraHom θ μ ν)
+    (f : Lp.simpleFunc X 1 μ) : ‖hθ.transportL1CLM 𝕜 (f : Lp X 1 μ)‖ = ‖(f : Lp X 1 μ)‖ := by
+  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm]
+  exact hθ.integral_comp_transportL1CLM_simpleFunc 𝕜 (φ := fun x ↦ ‖x‖) norm_zero f
 
 /-- The transport preserves norms, by density of simple functions. -/
 private theorem norm_transportL1CLM (hθ : IsMeasureAlgebraHom θ μ ν) (f : Lp X 1 μ) :
@@ -215,20 +222,11 @@ theorem transportL1_indicatorConstLp {s : Set S} (hs : MeasurableSet s) (hμs : 
       indicatorConstLp 1 (hθ.measurableSet hs hμs) (hθ.measure_ne_top hs hμs) x :=
   hθ.transportL1CLM_indicatorConstLp 𝕜 hs hμs x
 
-omit [NormedSpace ℝ X] [CompleteSpace X] in
-/-- Two linear isometries out of `L¹` agreeing on indicator classes are equal. -/
-private theorem ext_indicatorConstLp {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    {e e' : Lp X 1 μ →ₗᵢ[𝕜] V}
-    (h : ∀ s (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (x : X),
-      e (indicatorConstLp 1 hs hμs x) = e' (indicatorConstLp 1 hs hμs x)) : e = e' :=
-  LinearIsometry.toContinuousLinearMap_injective (ContinuousLinearMap.ext_indicatorConstLp
-    ENNReal.one_ne_top h)
-
 /-- The transport only depends on the classes of the values of `θ` modulo null sets. -/
 theorem transportL1_congr {θ' : Set S → Set T} (hθ' : IsMeasureAlgebraHom θ' μ ν)
     (h : ∀ s, MeasurableSet s → μ s ≠ ∞ → θ s =ᵐ[ν] θ' s) :
     hθ.transportL1 𝕜 = (hθ'.transportL1 𝕜 : Lp X 1 μ →ₗᵢ[𝕜] Lp X 1 ν) :=
-  ext_indicatorConstLp fun s hs hμs x ↦ by
+  LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
     simp only [transportL1_indicatorConstLp]
     exact indicatorConstLp_congr_ae _ _ _ _ (h s hs hμs) x
 
@@ -236,13 +234,14 @@ theorem transportL1_congr {θ' : Set S → Set T} (hθ' : IsMeasureAlgebraHom θ
 @[simp]
 theorem transportL1_id :
     (IsMeasureAlgebraHom.id μ).transportL1 𝕜 = LinearIsometry.id (E := Lp X 1 μ) :=
-  ext_indicatorConstLp fun s hs hμs x ↦ by simp
+  LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by simp
 
 /-- The transport along a composite is the composite of the transports. -/
 theorem transportL1_comp {θ' : Set T → Set U} (hθ' : IsMeasureAlgebraHom θ' ν ρ) :
     (hθ'.comp hθ).transportL1 𝕜 =
       (hθ'.transportL1 𝕜).comp (hθ.transportL1 𝕜 : Lp X 1 μ →ₗᵢ[𝕜] Lp X 1 ν) :=
-  ext_indicatorConstLp fun s hs hμs x ↦ by simp [Function.comp_def]
+  LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
+    simp [Function.comp_def]
 
 /-- If `η` represents a left inverse of the homomorphism represented by `θ`, the transport along
 `η` is a left inverse of the transport along `θ`. -/
@@ -257,7 +256,7 @@ theorem transportL1_transportL1 {η : Set T → Set S} (hη : IsMeasureAlgebraHo
 theorem transportL1_preimage {f : T → S} (hf : MeasurePreserving f ν μ) :
     hf.isMeasureAlgebraHom_preimage.transportL1 𝕜 =
       (Lp.compMeasurePreservingₗᵢ 𝕜 f hf : Lp X 1 μ →ₗᵢ[𝕜] Lp X 1 ν) :=
-  ext_indicatorConstLp fun s hs hμs x ↦ by
+  LinearIsometry.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs x ↦ by
     rw [transportL1_indicatorConstLp]
     exact (Lp.indicatorConstLp_compMeasurePreserving hs hμs x hf).symm
 
@@ -327,13 +326,63 @@ theorem eLpNorm_top_le_eLpNorm_top_transportL1 (f : Lp X 1 μ) :
   exact (ofReal_norm (f a)).symm.le.trans
     ((ENNReal.ofReal_le_ofReal ha).trans (ENNReal.ofReal_toReal hM.ne).le)
 
+/-- The transport preserves integrals of `φ ∘ f` for every `1`-Lipschitz map `φ : X → ℝ`
+vanishing at `0`, by density of simple functions. -/
+private theorem integral_comp_transportL1 {φ : X → ℝ} (hφ : LipschitzWith 1 φ) (hφ0 : φ 0 = 0)
+    (f : Lp X 1 μ) : ∫ t, φ (hθ.transportL1 𝕜 f t) ∂ν = ∫ a, φ (f a) ∂μ := by
+  have hT (g : Lp X 1 ν) : ∫ t, φ (g t) ∂ν = ∫ t, hφ.compLp hφ0 g t ∂ν :=
+    integral_congr_ae (hφ.coeFn_compLp hφ0 g).symm
+  have hS (g : Lp X 1 μ) : ∫ a, φ (g a) ∂μ = ∫ a, hφ.compLp hφ0 g a ∂μ :=
+    integral_congr_ae (hφ.coeFn_compLp hφ0 g).symm
+  rw [hT, hS]
+  refine (Lp.simpleFunc.denseRange (E := X) (μ := μ) ENNReal.one_ne_top).induction_on
+    (p := fun f ↦ ∫ t, hφ.compLp hφ0 (hθ.transportL1 𝕜 f) t ∂ν = ∫ a, hφ.compLp hφ0 f a ∂μ) f
+    (isClosed_eq (continuous_integral.comp
+      ((hφ.continuous_compLp hφ0).comp (hθ.transportL1 𝕜).continuous))
+      (continuous_integral.comp (hφ.continuous_compLp hφ0))) fun g ↦ ?_
+  rw [← hT, ← hS]
+  exact hθ.integral_comp_transportL1CLM_simpleFunc 𝕜 hφ0 g
+
+/-- The transport does not increase the essential supremum of `‖f‖`. -/
+theorem eLpNorm_top_transportL1_le (f : Lp X 1 μ) :
+    eLpNorm (hθ.transportL1 𝕜 f) ∞ ν ≤ eLpNorm f ∞ μ := by
+  set M := eLpNorm f ∞ μ
+  rcases eq_top_or_lt_top M with hM | hM
+  · rw [hM]
+    exact le_top
+  set c := M.toReal
+  have hfc : ∀ᵐ a ∂μ, ‖f a‖ ≤ c := by
+    filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with a ha
+    rw [← eLpNorm_exponent_top (Lp.aestronglyMeasurable _)] at ha
+    exact (ENNReal.toReal_le_toReal eNorm_ne_top hM.ne).2 ha |>.trans_eq' (by simp)
+  -- The excess of `‖f‖` over `c` has integral zero, and the transport preserves this integral.
+  have hφ : LipschitzWith 1 fun x : X ↦ max (‖x‖ - c) 0 := by
+    simpa using (lipschitzWith_one_norm.sub (LipschitzWith.const c)).max_const 0
+  have hφ0 : max (‖(0 : X)‖ - c) 0 = 0 := by simp [c]
+  have h0 : ∫ t, max (‖hθ.transportL1 𝕜 f t‖ - c) 0 ∂ν = 0 := by
+    rw [hθ.integral_comp_transportL1 hφ hφ0]
+    exact integral_eq_zero_of_ae (hfc.mono fun a ha ↦ by simpa using ha)
+  have hint : Integrable (fun t ↦ max (‖hθ.transportL1 𝕜 f t‖ - c) 0) ν :=
+    (L1.integrable_coeFn (hφ.compLp hφ0 (hθ.transportL1 𝕜 f))).congr (hφ.coeFn_compLp hφ0 _)
+  have hTc := (integral_eq_zero_iff_of_nonneg (fun _ ↦ le_max_right _ _) hint).1 h0
+  rw [eLpNorm_exponent_top (Lp.aestronglyMeasurable _)]
+  refine essSup_le_of_ae_le _ (hTc.mono fun t ht ↦ ?_)
+  have ht : ‖hθ.transportL1 𝕜 f t‖ ≤ c := by simpa using ht
+  exact (ofReal_norm _).symm.le.trans
+    ((ENNReal.ofReal_le_ofReal ht).trans (ENNReal.ofReal_toReal hM.ne).le)
+
+/-- The transport preserves essential bounds. -/
+theorem eLpNorm_top_transportL1 (f : Lp X 1 μ) :
+    eLpNorm (hθ.transportL1 𝕜 f) ∞ ν = eLpNorm f ∞ μ :=
+  le_antisymm (hθ.eLpNorm_top_transportL1_le f) (hθ.eLpNorm_top_le_eLpNorm_top_transportL1 f)
+
 end Integral
 
 section Equiv
 
 /-- If every measurable set of finite `ν`-measure is almost an image under `θ`, the transport is
 onto. -/
-theorem surjective_transportL1
+theorem transportL1_surjective
     (hsurj : ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t) :
     Function.Surjective (hθ.transportL1 𝕜 : Lp X 1 μ → Lp X 1 ν) := by
   have hrange : LinearMap.range (hθ.transportL1 𝕜 (X := X)).toLinearMap = ⊤ := by
@@ -354,7 +403,7 @@ finite `ν`-measure is almost an image under `θ`, the transport is a linear iso
 noncomputable def transportL1Equiv
     (hsurj : ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t) :
     Lp X 1 μ ≃ₗᵢ[𝕜] Lp X 1 ν :=
-  LinearIsometryEquiv.ofSurjective (hθ.transportL1 𝕜) (hθ.surjective_transportL1 hsurj)
+  LinearIsometryEquiv.ofSurjective (hθ.transportL1 𝕜) (hθ.transportL1_surjective hsurj)
 
 variable
   (hsurj : ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t)
@@ -372,17 +421,6 @@ theorem transportL1Equiv_symm_apply {η : Set T → Set S} (hη : IsMeasureAlgeb
   conv_rhs => rw [← (hθ.transportL1Equiv 𝕜 hsurj).apply_symm_apply g,
     transportL1Equiv_apply]
   exact (hθ.transportL1_transportL1 hη hηθ _).symm
-
-include hsurj in
-/-- The transport along a homomorphism onto up to null sets preserves essential bounds. -/
-theorem eLpNorm_top_transportL1 (f : Lp X 1 μ) :
-    eLpNorm (hθ.transportL1 𝕜 f) ∞ ν = eLpNorm f ∞ μ := by
-  refine le_antisymm ?_ (hθ.eLpNorm_top_le_eLpNorm_top_transportL1 f)
-  obtain ⟨η, hη, hηθ, -⟩ := hθ.exists_inverse hsurj
-  calc eLpNorm (hθ.transportL1 𝕜 f) ∞ ν
-      ≤ eLpNorm (hη.transportL1 𝕜 (hθ.transportL1 𝕜 f)) ∞ μ :=
-        hη.eLpNorm_top_le_eLpNorm_top_transportL1 _
-    _ = eLpNorm f ∞ μ := by rw [hθ.transportL1_transportL1 hη hηθ]
 
 end Equiv
 

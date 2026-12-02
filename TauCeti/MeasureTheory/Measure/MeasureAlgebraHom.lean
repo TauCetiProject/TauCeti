@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.AEDisjoint
+import TauCeti.MeasureTheory.Measure.AESubset
 
 /-!
 # Measure-preserving homomorphisms of measure algebras, on representatives
@@ -74,16 +75,6 @@ structure IsMeasureAlgebraHom (θ : Set S → Set T) (μ : Measure S) (ν : Meas
   measure_inter ⦃s t : Set S⦄ : MeasurableSet s → μ s ≠ ∞ → MeasurableSet t → μ t ≠ ∞ →
     ν (θ s ∩ θ t) = μ (s ∩ t)
 
-/-- A set `a` of finite measure is almost contained in a measurable set `b` exactly when `a ∩ b`
-has the measure of `a`. -/
-private theorem ae_subset_iff_measure_inter_eq {α : Type*} [MeasurableSpace α] {m : Measure α}
-    {a b : Set α} (hb : MeasurableSet b) (ha : m a ≠ ∞) : a ≤ᵐ[m] b ↔ m (a ∩ b) = m a := by
-  have h := measure_inter_add_sdiff a hb (μ := m)
-  rw [ae_subset]
-  refine ⟨fun h0 ↦ by rw [h0, add_zero] at h; exact h, fun h' ↦ ?_⟩
-  rw [h'] at h
-  exact (ENNReal.add_right_inj ha).1 (h.trans (add_zero _).symm)
-
 namespace IsMeasureAlgebraHom
 
 variable (hθ : IsMeasureAlgebraHom θ μ ν) {s t : Set S}
@@ -111,8 +102,10 @@ theorem aedisjoint (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : Measurable
 in `t`. -/
 theorem ae_subset_iff (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
     (hμt : μ t ≠ ∞) : θ s ≤ᵐ[ν] θ t ↔ s ≤ᵐ[μ] t := by
-  rw [ae_subset_iff_measure_inter_eq (hθ.measurableSet ht hμt) (hθ.measure_ne_top hs hμs),
-    ae_subset_iff_measure_inter_eq ht hμs, hθ.measure_inter hs hμs ht hμt, hθ.measure_eq hs hμs]
+  rw [ae_subset_iff_measure_inter_eq (hθ.measurableSet ht hμt).nullMeasurableSet
+      (hθ.measure_ne_top hs hμs),
+    ae_subset_iff_measure_inter_eq ht.nullMeasurableSet hμs, hθ.measure_inter hs hμs ht hμt,
+    hθ.measure_eq hs hμs]
 
 /-- The image of a set depends only on its class modulo null sets, and determines that class. -/
 theorem ae_eq_iff (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
