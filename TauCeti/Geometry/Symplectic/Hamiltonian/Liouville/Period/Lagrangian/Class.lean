@@ -164,6 +164,19 @@ theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J 
 variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {α : ι → SmoothForm J B ℝ 1}
   (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s hsm σ).val y)
 
+include hα in
+/-- The sections `Φ_s ∘ α i` moved by local primitives `α i` of `s^* σ` are Lagrangian over the
+`U i`. -/
+theorem eval₂_mfderiv_sectionMapGraph_eq_zero (i : ι) (b : B) (hb : b ∈ U i)
+    (v w : TangentSpace J b) :
+    SmoothBundleForm.eval₂ σ (h.sectionMapGraph hσc hs (α i) b)
+      (mfderiv J I (h.sectionMapGraph hσc hs (α i)) b v)
+      (mfderiv J I (h.sectionMapGraph hσc hs (α i)) b w) = 0 := by
+  rw [← SmoothForm.eval₂_mpullback (h.sectionMapGraph hσc hs (α i))
+      (h.contMDiff_sectionMapGraph hσc hs hsm (α i)) σ b v w,
+    h.mpullback_sectionMapGraph hσc hs hsm, SmoothBundleForm.eval₂_sub,
+    SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, hα i b hb, sub_self]
+
 include hs in
 /-- **The primitive cochains of two sections differ by a coboundary.** Let `s'` be a second smooth
 section of `π`, with smooth one-forms `α' i` such that `dα' i = s'^* σ` on `U i`. If

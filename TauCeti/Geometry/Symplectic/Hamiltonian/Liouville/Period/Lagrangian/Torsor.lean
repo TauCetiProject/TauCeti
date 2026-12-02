@@ -60,10 +60,11 @@ family of opens, the differences `t i j = s_j - s_i` on `U i ∩ U j`
   the local Lagrangian sections `Φ_s ∘ α i` have torsor cochain exactly the primitive cochain
   (`IsLagrangianTorusFibration.torsorCochain_sectionMapGraph`).
 
-Covers carrying local Lagrangian sections exist for every regular Lagrangian torus fibration
-(`IsLagrangianTorusFibration.exists_lagrangian_cover`), so every such fibration has a torsor class
-in the Čech cohomology of some cover carrying local Lagrangian sections. Independence of the cover,
-or compatibility under refinement, is not proved here.
+Covers carrying local Lagrangian sections exist for every regular Lagrangian torus fibration, since
+every point of the base has an open neighbourhood carrying one
+(`IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`). So every
+such fibration has a torsor class in the Čech cohomology of some cover carrying local Lagrangian
+sections. Independence of the cover, or compatibility under refinement, is not proved here.
 
 ## Main definitions
 
@@ -137,10 +138,10 @@ private theorem mpullback_restrictSection_eq_zero :
       (SmoothForm.mpullback (Subtype.val : (⟨W, hW⟩ : Opens B).comap
         ⟨π, h.contMDiff.continuous⟩ → M) contMDiff_subtypeVal σ) = 0 :=
   SmoothBundleForm.ext_eval₂ fun b v w ↦ by
-    have hcomp : Subtype.val ∘ h.restrictSection ⟨W, hW⟩ hs₁ = s₁ ∘ Subtype.val := rfl
+    have hcomp := h.subtype_val_comp_restrictSection ⟨W, hW⟩ hs₁
     rw [SmoothForm.eval₂_mpullback, SmoothTwoForm.eval₂_mpullback_subtype_val,
       Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp,
-      Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp]
+      Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp, coe_restrictSection]
     exact (hL₁ b b.property v w).trans (by simp)
 
 omit [BoundarylessManifold J B] in
@@ -150,9 +151,11 @@ private theorem coe_sectionMapGraph_restrictSection (γ : SmoothForm J (⟨W, hW
     ((h.restrictPreimage ⟨W, hW⟩).sectionMapGraph (hσc.mpullback _ contMDiff_subtypeVal)
         (h.proj_restrictSection ⟨W, hW⟩ hs₁) γ ⟨y, hy⟩ : M) =
       h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ ⟨y, hy⟩) ⟨s₁ y, hs₁ y hy⟩ :=
-  (congrArg Subtype.val (((h.restrictPreimage ⟨W, hW⟩).sectionMapGraph_apply _ _ γ _).trans
+  ((congrArg Subtype.val (((h.restrictPreimage ⟨W, hW⟩).sectionMapGraph_apply _ _ γ _).trans
     ((h.restrictPreimage ⟨W, hW⟩).sectionMap_mk _ _ _ _))).trans
-    (h.coe_fiberAction_restrictPreimage hσc ⟨W, hW⟩ ⟨y, hy⟩ _ _)
+    (h.coe_fiberAction_restrictPreimage hσc ⟨W, hW⟩ ⟨y, hy⟩ _ _)).trans
+    (congrArg (fun p ↦ (h.fiberAction hσc y _ p : M))
+      (Subtype.ext (h.coe_restrictSection ⟨W, hW⟩ hs₁ ⟨y, hy⟩)))
 
 include hW hs₁m hL₁ in
 /-- **Moving a local Lagrangian section by a closed one-form.** Let `s₁` be a smooth Lagrangian
@@ -175,7 +178,7 @@ theorem exists_contMDiffOn_eq_fiberAction {γ : SmoothForm J B ℝ 1} {b₀ : B}
   set s' := h'.sectionMapGraph hσc' (h.proj_restrictSection ⟨W, hW⟩ hs₁) γV
   have hs'm := h'.contMDiff_sectionMapGraph hσc' (h.proj_restrictSection ⟨W, hW⟩ hs₁) ht₁m γV
   -- The extension `g` of `s'` to `B` by `s₁`.
-  obtain ⟨g, hgb, -, hgm, hdg⟩ := h.exists_contMDiffOn_eq_restrictPreimage_extend V hs'm s₁
+  obtain ⟨g, hgb, -, hgm, hdg⟩ := Manifold.exists_contMDiffOn_eq_extend_subtype_val hs'm s₁
   refine ⟨g, fun y hy ↦ ?_, hgm, ?_⟩
   · rw [hgb y hy, h.coe_sectionMapGraph_restrictSection hσc hW hs₁ γV y hy,
       SmoothForm.degreeOneEquiv_mpullback_subtype_val_apply]
@@ -239,7 +242,7 @@ theorem exists_eventually_fiberDifference_eq {b₀ : B} (hb₀ : b₀ ∈ W) :
     refine (h.fiberDifference_eq_mk_iff hσc _ _ _).2 (Subtype.ext ?_)
     rw [hay]
     exact (h.coe_sectionMapGraph_restrictSection hσc hW hs₁ aV y hyW).symm.trans
-      (congrArg Subtype.val hmove)
+      ((congrArg Subtype.val hmove).trans (h.coe_restrictSection ⟨W, hW⟩ hs₂ ⟨y, hyW⟩))
 
 include hW hs₁m hL₁ hs₂m hL₂ in
 /-- **The differences of two local Lagrangian sections are a section of `Z¹/Λ`.** If `s₁` and `s₂`
@@ -379,10 +382,9 @@ theorem exists_d₀₁_eq_torsorCochain_of_isLagrangianMap {s' : B → M} (hs'm 
     (hs' : ∀ b, π (s' b) = b) (hL' : hσ.IsLagrangianMap J s') :
     ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLattice hσc)) U β =
       h.torsorCochain hσc hsm hs hL := by
-  have hL'' := h.eval₂_mfderiv_eq_zero_of_isLagrangianMap hs' hs'm hL'
   -- The differences `s_i - s'` on the `U i`.
   refine ⟨fun i ↦ h.sectionDifference hσc (U i) hs'm.contMDiffOn (fun b _ ↦ hs' b)
-      (fun b _ ↦ hL'' b) (hsm i) (hs i) (hL i),
+      (fun b _ ↦ isIsotropicMap_iff.1 hL'.isIsotropicMap b) (hsm i) (hs i) (hL i),
     funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_⟩
   rw [closedFormModPresheaf_d₀₁_apply (Λ := h.periodLattice hσc), sectionDifference_apply,
     sectionDifference_apply, torsorCochain_apply]
@@ -470,19 +472,6 @@ variable {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J
   {α : ι → SmoothForm J B ℝ 1}
   (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = (SmoothForm.mpullback s₀ hs₀m σ).val y)
 
-include hα in
-/-- The sections `Φ_s ∘ α i` moved by local primitives `α i` of `s^* σ` are Lagrangian over the
-`U i`. -/
-theorem eval₂_mfderiv_sectionMapGraph_eq_zero (i : ι) (b : B) (hb : b ∈ U i)
-    (v w : TangentSpace J b) :
-    SmoothBundleForm.eval₂ σ (h.sectionMapGraph hσc hs₀ (α i) b)
-      (mfderiv J I (h.sectionMapGraph hσc hs₀ (α i)) b v)
-      (mfderiv J I (h.sectionMapGraph hσc hs₀ (α i)) b w) = 0 := by
-  rw [← SmoothForm.eval₂_mpullback (h.sectionMapGraph hσc hs₀ (α i))
-      (h.contMDiff_sectionMapGraph hσc hs₀ hs₀m (α i)) σ b v w,
-    h.mpullback_sectionMapGraph hσc hs₀ hs₀m, SmoothBundleForm.eval₂_sub,
-    SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, hα i b hb, sub_self]
-
 /-- **The torsor cochain of the sections moved by local primitives is the primitive cochain.**
 For a smooth section `s` of `π` and local primitives `α i` of `s^* σ` on the `U i`, the torsor
 cochain of the local Lagrangian sections `Φ_s ∘ α i` is the primitive cochain `[α j - α i]`. -/
@@ -527,18 +516,6 @@ variable [BoundarylessManifold J B] {ι : Type u} {U : ι → Opens (TopCat.of B
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
   (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
     SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0)
-
-include h hσc in
-/-- **Covers with local Lagrangian sections exist.** Every regular Lagrangian torus fibration has
-smooth Lagrangian sections over the members of an open cover of its base, indexed by the points of
-the base. -/
-theorem exists_lagrangian_cover :
-    ∃ (U : B → Opens (TopCat.of B)) (s : B → B → M), (∀ b, b ∈ U b) ∧
-      (∀ b, ContMDiffOn J I ∞ (s b) (U b)) ∧ (∀ b, ∀ y ∈ U b, π (s b y) = y) ∧
-      ∀ b, ∀ y ∈ U b, ∀ v w : TangentSpace J y,
-        SmoothBundleForm.eval₂ σ (s b y) (mfderiv J I (s b) y v) (mfderiv J I (s b) y w) = 0 := by
-  choose W hW hbW s hsm hs hL using h.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
-  exact ⟨fun b ↦ ⟨W b, hW b⟩, s, hbW, hsm, hs, hL⟩
 
 /-- **The class of the torsor cocycle does not depend on the local Lagrangian sections.** Two
 families of smooth Lagrangian sections of `π` over the same open sets `U i` have torsor cocycles

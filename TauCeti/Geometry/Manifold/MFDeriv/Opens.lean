@@ -21,8 +21,10 @@ assumption. The same holds for the differential `mvfderiv` of a vector-valued fu
 (`TauCeti.Manifold.mvfderiv_comp_subtype_val`). Conversely, extending a map on an open subset to
 the whole manifold, by arbitrary values off the subset, changes neither its smoothness nor its
 differential at the points of the subset (`TauCeti.Manifold.contMDiffAt_extend_subtype_val_iff`,
-`TauCeti.Manifold.mvfderiv_extend_subtype_val`). The differential of a `C¹` map on an open
-subset of a normed space depends continuously on the point
+`TauCeti.Manifold.mvfderiv_extend_subtype_val`); in particular a smooth map from an open subset
+of `N` to an open subset of `M` extends to a map `N → M` smooth on the subset, with the same
+values and differentials there (`TauCeti.Manifold.exists_contMDiffOn_eq_extend_subtype_val`). The
+differential of a `C¹` map on an open subset of a normed space depends continuously on the point
 (`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). Likewise the restriction
 `f⁻¹(U) → U` of a map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mfderiv_restrictPreimage_apply`), and so the same tangent image
@@ -113,6 +115,24 @@ theorem contMDiffAt_extend_subtype_val_iff {n : WithTop ℕ∞} {U : Opens N} {f
   rw [← contMDiffAt_subtype_iff]
   exact iff_of_eq (congrArg (ContMDiffAt J I n · x)
     (funext (Subtype.val_injective.extend_apply f g)))
+
+/-- **Extending a map between open subsets.** A map `f` from an open subset `U` of `N` to an open
+subset `W` of `M`, extended to `N` by a map `g₀` off `U`, is a map `g : N → M` with the values of
+`f` on `U`, which is `C^n` on `U` when `f` is `C^n`, and whose differential at each point of `U` is
+that of `f`. -/
+theorem exists_contMDiffOn_eq_extend_subtype_val {n : WithTop ℕ∞} {U : Opens N} {W : Opens M}
+    {f : U → W} (hf : ContMDiff J I n f) (g₀ : N → M) :
+    ∃ g : N → M, (∀ y (hy : y ∈ U), g y = f ⟨y, hy⟩) ∧ (∀ y ∉ U, g y = g₀ y) ∧
+      ContMDiffOn J I n g U ∧
+      ∀ y (hy : y ∈ U) (u : TangentSpace J y), mfderiv J I g y u = mfderiv J I f ⟨y, hy⟩ u := by
+  set g : N → M := Function.extend Subtype.val (fun y : U ↦ (f y : M)) g₀
+  have hgf : Subtype.val ∘ f = g ∘ Subtype.val :=
+    funext fun y ↦ (Subtype.val_injective.extend_apply _ _ y).symm
+  refine ⟨g, fun y hy ↦ Subtype.val_injective.extend_apply _ _ (⟨y, hy⟩ : U),
+    fun y hy ↦ Function.extend_apply' _ _ _ fun ⟨x, hx⟩ ↦ hy (hx ▸ x.property),
+    fun y hy ↦ (contMDiffAt_extend_subtype_val_iff (x := (⟨y, hy⟩ : U)).2
+      (contMDiff_subtypeVal.contMDiffAt.comp _ (hf _))).contMDiffWithinAt,
+    fun y hy u ↦ (mfderiv_apply_of_subtype_val_comp_eq (x := (⟨y, hy⟩ : U)) hgf u).symm⟩
 
 /-- Extending a vector-valued function `f` on an open subset `U` to the whole manifold, by any
 values `g` off `U`, does not change its differential at the points of `U`. No differentiability is

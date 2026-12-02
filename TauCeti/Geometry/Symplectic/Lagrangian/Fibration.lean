@@ -36,9 +36,8 @@ back from the base generate the vertical motions:
 * so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
   Lagrangian map as soon as it is isotropic
   (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
-  soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`,
-  `IsLagrangianFibration.eval₂_mfderiv_eq_zero_of_isLagrangianMap`), and a section which near every
-  point agrees with such a section is one
+  soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`),
+  and a section which near every point agrees with such a section is one
   (`IsLagrangianFibration.contMDiff_and_isLagrangianMap_of_forall_eventuallyEq`);
 * the Hamiltonian vector field of a pulled-back function `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
@@ -159,16 +158,6 @@ theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManif
     hσ.IsLagrangianMap J s ↔ SmoothForm.mpullback s hsm σ = 0 := by
   rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
     isIsotropicMap_iff_mpullback_eq_zero hsm]
-
-/-- **A smooth Lagrangian section pulls `σ` back to zero pointwise**: at every point `b`, the
-two-form `σ` vanishes on the images under `ds_b` of any two tangent vectors at `b`. -/
-theorem eval₂_mfderiv_eq_zero_of_isLagrangianMap [FiniteDimensional ℝ E] [IsManifold J ∞ B]
-    {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s) (hL : hσ.IsLagrangianMap J s)
-    (b : B) (v w : TangentSpace J b) :
-    SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0 := by
-  rw [← SmoothForm.eval₂_mpullback s hsm σ b v w,
-    (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL]
-  simp
 
 /-- **Local-to-global criterion for Lagrangian sections.** A section `s` of `π` which near every
 point `b` agrees with a map smooth at `b` and pulling `σ` back to zero at `b` is a smooth

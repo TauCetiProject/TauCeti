@@ -47,7 +47,7 @@ global section, built in
 A section `s` of `π` over `V` is read as a global section of the restriction
 (`IsLagrangianTorusFibration.restrictSection`), and a smooth section of the restriction extends to
 a map `B → M` which is smooth on `V` with the same values and differentials there
-(`IsLagrangianTorusFibration.exists_contMDiffOn_eq_restrictPreimage_extend`).
+(`TauCeti.Manifold.exists_contMDiffOn_eq_extend_subtype_val`).
 
 ## Main results
 
@@ -56,9 +56,8 @@ a map `B → M` which is smooth on `V` with the same values and differentials th
 * `IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`,
   `IsLagrangianTorusFibration.periodLattice_restrictPreimage`: it has the fibre action and the
   period lattices of `π`.
-* `IsLagrangianTorusFibration.contMDiff_restrictSection`,
-  `IsLagrangianTorusFibration.exists_contMDiffOn_eq_restrictPreimage_extend`: smooth sections over
-  `V` are smooth sections of the restriction, and conversely after extension to `B`.
+* `IsLagrangianTorusFibration.contMDiff_restrictSection`: smooth sections over `V` are smooth
+  sections of the restriction.
 * `IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`: `π` has
   smooth Lagrangian sections over a neighbourhood of every point of the base.
 
@@ -138,12 +137,16 @@ variable (V : Opens B) {s : B → M} (hs : ∀ b ∈ V, π (s b) = b)
 
 /-- **A section over an open set is a global section of the restriction.** A section `s` of `π`
 over the open set `V`, as a global section of the restriction `π⁻¹(V) → V` (`restrictPreimage`). -/
-@[expose]
 def restrictSection (b : V) : V.comap ⟨π, h.contMDiff.continuous⟩ :=
   ⟨s b, show π (s b) ∈ V from (hs b b.property).symm ▸ b.property⟩
 
 @[simp]
 theorem coe_restrictSection (b : V) : (h.restrictSection V hs b : M) = s b :=
+  (rfl)
+
+/-- Read in `M`, the restricted section is the section `s` on the points of `V`. -/
+theorem subtype_val_comp_restrictSection :
+    Subtype.val ∘ h.restrictSection V hs = s ∘ Subtype.val :=
   (rfl)
 
 /-- The restricted section is a section of the restriction `π⁻¹(V) → V`. -/
@@ -156,23 +159,6 @@ theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) :
     ContMDiff J I ∞ (h.restrictSection V hs) :=
   fun b ↦ (ContMDiffAt.subtypeVal_comp_iff _ _ b).1 <| contMDiffAt_subtype_iff.2 <|
     hsm.contMDiffAt (V.isOpen.mem_nhds b.property)
-
-/-- **Extending a section of the restriction.** A smooth map `s'` from `V` to `π⁻¹(V)`, extended
-to `B` by a map `s₀` off `V`, is a map `g : B → M` with the values of `s'` on `V`, smooth on `V`,
-whose differential at each point of `V` is that of `s'`. -/
-theorem exists_contMDiffOn_eq_restrictPreimage_extend
-    {s' : V → V.comap ⟨π, h.contMDiff.continuous⟩} (hs'm : ContMDiff J I ∞ s') (s₀ : B → M) :
-    ∃ g : B → M, (∀ y (hy : y ∈ V), g y = s' ⟨y, hy⟩) ∧ (∀ y ∉ V, g y = s₀ y) ∧
-      ContMDiffOn J I ∞ g V ∧
-      ∀ y (hy : y ∈ V) (u : TangentSpace J y), mfderiv J I g y u = mfderiv J I s' ⟨y, hy⟩ u := by
-  set g : B → M := Subtype.val.extend (fun b : V ↦ (s' b : M)) s₀
-  have hgs' : Subtype.val ∘ s' = g ∘ Subtype.val :=
-    funext fun b ↦ (Subtype.val_injective.extend_apply _ _ b).symm
-  refine ⟨g, fun y hy ↦ Subtype.val_injective.extend_apply _ _ (⟨y, hy⟩ : V),
-    fun y hy ↦ extend_apply' _ _ _ fun ⟨b, hb⟩ ↦ hy (hb ▸ b.property),
-    fun y hy ↦ (Manifold.contMDiffAt_extend_subtype_val_iff (x := (⟨y, hy⟩ : V)).2
-      (contMDiff_subtypeVal.contMDiffAt.comp _ (hs'm _))).contMDiffWithinAt,
-    fun y hy u ↦ (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := (⟨y, hy⟩ : V)) hgs' u).symm⟩
 
 end RestrictSection
 
@@ -228,7 +214,7 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero [BoundarylessM
     (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) hsVm (⟨b₀, hb₀U⟩ : V)
   set s' := h'.sectionMapGraph (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) α
   -- Its extension to `B` by `s₀`.
-  obtain ⟨s, hsb, -, hsm, hds⟩ := h.exists_contMDiffOn_eq_restrictPreimage_extend V
+  obtain ⟨s, hsb, -, hsm, hds⟩ := Manifold.exists_contMDiffOn_eq_extend_subtype_val
     (h'.contMDiff_sectionMapGraph (hσc.mpullback _ _) (h.proj_restrictSection V hs₀) hsVm α) s₀
   rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hα
   obtain ⟨O, hO, hOo, hb₀O⟩ := eventually_nhds_iff.1
