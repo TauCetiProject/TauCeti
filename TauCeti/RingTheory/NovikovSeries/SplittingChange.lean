@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.RingTheory.NovikovSeries.PeriodKernel
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
+import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.MonoidAlgebra.Units
 import Mathlib.Topology.Algebra.Group.Neighborhood
 
@@ -186,8 +187,17 @@ theorem apply_symm_eq_splitBaseEquiv_splitShift_add_splitKernelEquiv (x : F) (t 
       (splitBaseEquiv hN hN' hinj hinj' x,
         splitShift e e' x + splitKernelEquiv hN hN' hinj hinj' t) := by
   have h : (x, t) = (x, (0 : T)) + (0, t) := by rw [Prod.mk_add_mk, add_zero, zero_add]
-  rw [h, map_add, map_add, Prod.mk_add_mk, fst_apply_symm_zero hN hN' hinj', add_zero,
-    splitBaseEquiv_apply, splitShift_apply, splitKernelEquiv_apply]
+  rw [h, map_add, map_add]
+  ext <;> simp [fst_apply_symm_zero hN hN' hinj', splitBaseEquiv_apply]
+
+/-- **The inverse change of splitting**: `e'⁻¹ (β x, t') = e⁻¹ (x, α⁻¹ (t' - φ x))`. -/
+private theorem symm_apply_splitBaseEquiv (x : F) (t' : T') :
+    e'.symm (splitBaseEquiv hN hN' hinj hinj' x, t') =
+      e.symm (x, (splitKernelEquiv hN hN' hinj hinj').symm (t' - splitShift e e' x)) := by
+  apply e'.injective
+  rw [AddEquiv.apply_symm_apply,
+    apply_symm_eq_splitBaseEquiv_splitShift_add_splitKernelEquiv hN hN' hinj hinj',
+    AddEquiv.apply_symm_apply, add_sub_cancel]
 
 end Splittings
 
@@ -208,16 +218,9 @@ theorem coeff_splitRingEquiv_splitBaseEquiv (a : NovikovSeries R H N) (x : F) :
           ((splitRingEquiv e hN a).coeff x) *
         AddMonoidAlgebra.single (splitShift e e' x) 1 := by
   refine AddMonoidAlgebra.ext <| Finsupp.ext fun t' => ?_
-  rw [coeff_coeff_splitRingEquiv, AddMonoidAlgebra.coeff_mul_single_apply,
-    AddMonoidAlgebra.coeff_mapDomainRingEquiv, Finsupp.equivMapDomain_apply,
-    coeff_coeff_splitRingEquiv, mul_one]
-  congr 1
-  apply e'.injective
-  rw [AddEquiv.apply_symm_apply,
-    apply_symm_eq_splitBaseEquiv_splitShift_add_splitKernelEquiv hN hN' hinj hinj']
-  refine Prod.ext rfl ?_
-  simp only [AddEquiv.coe_toEquiv_symm, AddEquiv.apply_symm_apply]
-  abel
+  simp only [coeff_coeff_splitRingEquiv, AddMonoidAlgebra.coeff_mul_single_apply,
+    AddMonoidAlgebra.coeff_mapDomainRingEquiv, Finsupp.equivMapDomain_apply, mul_one,
+    AddEquiv.coe_toEquiv_symm, symm_apply_splitBaseEquiv hN hN' hinj hinj', sub_eq_add_neg]
 
 /-- The ring isomorphism `R[T] ≃+* R[T']` induced by `α`. -/
 abbrev splitKernelRingEquiv :
@@ -229,7 +232,7 @@ abbrev splitKernelRingEquiv :
 `R[T]`. -/
 def splitMinimalPrimesEquiv :
     minimalPrimes (AddMonoidAlgebra R T') ≃ minimalPrimes (AddMonoidAlgebra R T) :=
-  minimalPrimes.equivOfRingEquiv (splitKernelRingEquiv hN hN' hinj hinj')
+  (minimalPrimes.equivOfRingEquiv (splitKernelRingEquiv hN hN' hinj hinj')).symm
 
 @[simp]
 theorem coe_splitMinimalPrimesEquiv (𝔭' : minimalPrimes (AddMonoidAlgebra R T')) :
@@ -371,9 +374,7 @@ theorem minimalPrimeReduction_splitRingEquiv (a : NovikovSeries R H N)
           (splitMinimalPrimesEquiv hN hN' hinj hinj' 𝔭')) := by
   ext x'
   obtain ⟨x, rfl⟩ := (splitBaseEquiv hN hN' hinj hinj').surjective x'
-  rw [coeff_minimalPrimeReduction, coeff_splitComparison, coeff_minimalPrimeReduction,
-    splitResidueEquiv_algebraMap_mk, coeff_splitRingEquiv_splitBaseEquiv hN hN' hinj hinj',
-    _root_.map_mul, _root_.map_mul, mul_comm]
+  simp [coeff_splitRingEquiv_splitBaseEquiv hN hN' hinj hinj', mul_comm]
 
 end Series
 

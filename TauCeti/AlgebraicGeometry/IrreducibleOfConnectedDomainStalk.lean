@@ -214,7 +214,7 @@ private lemma
   have eStalkX : X.presheaf.stalk x ≃+* U.presheaf.stalk y := by
     rw [← hy]
     exact eStalk
-  let hEq1 := (minimalPrimes.equivOfRingEquiv eStalkX).symm
+  let hEq1 := minimalPrimes.equivOfRingEquiv eStalkX
   let R := Γ(U, ⊤)
   let g := U.isoSpec
   let eHomeo := Scheme.homeoOfIso g
@@ -222,7 +222,7 @@ private lemma
   have eStalkSpecG := (asIso (g.hom.stalkMap y)).commRingCatIsoToRingEquiv.symm
   let eStalk2 := (Spec.stalkIso R y_spec).commRingCatIsoToRingEquiv
   let eStalkSpec := eStalkSpecG.trans eStalk2
-  let hEq2 := (minimalPrimes.equivOfRingEquiv eStalkSpec).symm
+  let hEq2 := minimalPrimes.equivOfRingEquiv eStalkSpec
   let hEq3 := stalkMinimalPrimesEquivIrreducibleComponentsContainingSpec R y_spec
   have hYspec : eHomeo.symm y_spec = y := by
     -- `y_spec = eHomeo y` by `Scheme.homeoOfIso_apply`.
@@ -337,7 +337,7 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
     haveI hU : Unique (minimalPrimes (Z.presheaf.stalk (f.toLRSHom'.base y))) := hStalks
         (f.toLRSHom'.base y)
     exact Equiv.unique (minimalPrimes.equivOfRingEquiv
-      (asIso <| f.stalkMap y).commRingCatIsoToRingEquiv)
+      (asIso <| f.stalkMap y).commRingCatIsoToRingEquiv.symm)
   by_cases hEmpty : (f.toLRSHom'.base ⁻¹' (c : Set Z.carrier)).Nonempty
   · have hNonempty : ((c : Set Z.carrier) ∩ Set.range f.toLRSHom'.base).Nonempty := by
       obtain ⟨x, hx⟩ := hEmpty
