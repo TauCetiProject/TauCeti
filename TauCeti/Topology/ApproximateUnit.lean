@@ -29,7 +29,10 @@ every `c`, then `x = y`). This nondegeneracy is what makes double centralizers o
 an approximate unit behave like multipliers.
 
 Taking adjoints along an eventually self-adjoint family turns a right approximate unit for `z`
-into a left approximate unit for `star z`, `TauCeti.tendsto_mul_star_of_tendsto_mul`.
+into a left approximate unit for `star z`, and conversely:
+`TauCeti.tendsto_mul_star_iff_tendsto_mul`.
+Pushing a filter forward along `MulOpposite.op` exchanges left and right approximate units:
+`TauCeti.tendsto_mul_right_map_op_iff` and `TauCeti.tendsto_mul_left_map_op_iff`.
 -/
 
 public section
@@ -67,7 +70,13 @@ end Filter.IsApproximateUnit
 
 namespace TauCeti
 
-variable {α : Type*} [TopologicalSpace α] [Mul α] [T2Space α] {l : Filter α} [l.NeBot]
+section Mul
+
+variable {α : Type*} [TopologicalSpace α] [Mul α] {l : Filter α}
+
+section Faithful
+
+variable [T2Space α] [l.NeBot]
 
 /-- If `a * e → a` along a proper filter for every `a`, in a Hausdorff space, an element is
 determined by its products on the right: the action of `α` on itself by left multiplication is
@@ -90,29 +99,34 @@ theorem faithfulSMul_mulOpposite_of_tendsto_mul_right (hl : ∀ a, Tendsto (· *
       simpa only [MulOpposite.smul_eq_mul_unop] using h c
     exact MulOpposite.unop_injective <| tendsto_nhds_unique (hl x.unop) (hxy ▸ hl y.unop)
 
-/-- For a family `e` that is eventually self-adjoint along a filter, `z * e i → z` implies
-`e i * star z → star z`. -/
-theorem tendsto_mul_star_of_tendsto_mul {ι R : Type*} [Mul R] [StarMul R] [TopologicalSpace R]
-    [ContinuousStar R] {l : Filter ι} {e : ι → R} {z : R} (he : ∀ᶠ i in l, IsSelfAdjoint (e i))
-    (hz : Tendsto (fun i ↦ z * e i) l (𝓝 z)) : Tendsto (fun i ↦ e i * star z) l (𝓝 (star z)) :=
-  hz.star.congr' (he.mono fun _ he ↦ by rw [star_mul, he.star_eq])
+end Faithful
 
-/-- A right approximate identity on `α` pushes forward along `MulOpposite.op` to a left
-approximate identity on `αᵐᵒᵖ`. -/
-theorem tendsto_mul_right_map_op {α : Type*} [TopologicalSpace α] [Mul α]
-    {l : Filter α} (hl : ∀ a, Tendsto (a * ·) l (𝓝 a)) (a : αᵐᵒᵖ) :
-    Tendsto (· * a) (l.map MulOpposite.op) (𝓝 a) := by
-  rw [tendsto_map'_iff]
-  simpa only [Function.comp_def, MulOpposite.op_mul, MulOpposite.op_unop] using
-    (MulOpposite.continuous_op.tendsto a.unop).comp (hl a.unop)
+/-- Along `l.map MulOpposite.op`, right multiplication by `a` tends to `a` if and only if left
+multiplication by `a.unop` tends to `a.unop` along `l`: a right approximate identity on `α`
+pushes forward along `MulOpposite.op` to a left approximate identity on `αᵐᵒᵖ`. -/
+theorem tendsto_mul_right_map_op_iff {a : αᵐᵒᵖ} :
+    Tendsto (· * a) (l.map MulOpposite.op) (𝓝 a) ↔ Tendsto (a.unop * ·) l (𝓝 a.unop) := by
+  rw [tendsto_map'_iff, MulOpposite.opHomeomorph.symm.isInducing.tendsto_nhds_iff]
+  simp [Function.comp_def]
 
-/-- A left approximate identity on `α` pushes forward along `MulOpposite.op` to a right
-approximate identity on `αᵐᵒᵖ`. -/
-theorem tendsto_mul_left_map_op {α : Type*} [TopologicalSpace α] [Mul α]
-    {l : Filter α} (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (a : αᵐᵒᵖ) :
-    Tendsto (a * ·) (l.map MulOpposite.op) (𝓝 a) := by
-  rw [tendsto_map'_iff]
-  simpa only [Function.comp_def, MulOpposite.op_mul, MulOpposite.op_unop] using
-    (MulOpposite.continuous_op.tendsto a.unop).comp (hl a.unop)
+/-- Along `l.map MulOpposite.op`, left multiplication by `a` tends to `a` if and only if right
+multiplication by `a.unop` tends to `a.unop` along `l`: a left approximate identity on `α`
+pushes forward along `MulOpposite.op` to a right approximate identity on `αᵐᵒᵖ`. -/
+theorem tendsto_mul_left_map_op_iff {a : αᵐᵒᵖ} :
+    Tendsto (a * ·) (l.map MulOpposite.op) (𝓝 a) ↔ Tendsto (· * a.unop) l (𝓝 a.unop) := by
+  rw [tendsto_map'_iff, MulOpposite.opHomeomorph.symm.isInducing.tendsto_nhds_iff]
+  simp [Function.comp_def]
+
+end Mul
+
+/-- For a family `e` that is eventually self-adjoint along a filter, `e i * star z → star w` if
+and only if `z * e i → w`. -/
+theorem tendsto_mul_star_iff_tendsto_mul {ι R : Type*} [Mul R] [StarMul R] [TopologicalSpace R]
+    [ContinuousStar R] {l : Filter ι} {e : ι → R} {z w : R}
+    (he : ∀ᶠ i in l, IsSelfAdjoint (e i)) :
+    Tendsto (fun i ↦ e i * star z) l (𝓝 (star w)) ↔ Tendsto (fun i ↦ z * e i) l (𝓝 w) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.star.congr' (he.mono fun _ he ↦ by rw [star_mul, he.star_eq])⟩
+  simpa only [star_star] using
+    h.star.congr' (he.mono fun _ he ↦ by rw [star_mul, star_star, he.star_eq])
 
 end TauCeti
