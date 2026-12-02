@@ -186,9 +186,7 @@ private theorem realToSpecialOrthogonalProdDetSmoothRange_comp_mk :
       Prod.map (realCliffordSpinToSpecialOrthogonalSmoothRange n ∘ realSpinDiffeomorphUnitsRange n)
         fun z : Circle ↦ z ^ 2 := by
   funext ⟨s, z⟩
-  rw [Function.comp_apply, realToSpecialOrthogonalProdDetSmoothRange_apply,
-    realToSpecialOrthogonalRange_mk, det_mk, Prod.map_apply, Function.comp_apply,
-    realSpinDiffeomorphUnitsRange_apply, realCliffordSpinToSpecialOrthogonalSmoothRange_apply]
+  simp
 
 /-- **`Spinᶜ(n) → SO(n) × U(1)` is a local diffeomorphism.** The smooth homomorphism
 `[s, z] ↦ (π(s), z²)` from compact `Spinᶜ(n)` to the Lie-group carrier of `SO(n)` times the circle
