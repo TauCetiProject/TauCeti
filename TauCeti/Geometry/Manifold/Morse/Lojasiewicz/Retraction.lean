@@ -113,7 +113,7 @@ flow. -/
 private theorem negGradientStableSet_eq_biUnion_stableSet :
     negGradientStableSet I f C = ⋃ p ∈ C, (negGradientFlow hf hcomp).stableSet p := by
   ext x
-  simp [Flow.mem_stableSet, negGradientFlow_apply]
+  simp [Flow.mem_stableSet, negGradientFlow_apply, hcomp.maximalIntegralCurveInterval_eq_univ x]
 
 /-- The negative gradient flow fixes the critical points. -/
 private theorem negGradientFlow_eq_self {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) :
