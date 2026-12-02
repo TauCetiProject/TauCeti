@@ -123,17 +123,6 @@ end Orbit
 
 section Metric
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
-/-- The distance of the truncated Riemannian metric
-`(EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace` is the Riemannian distance truncated
-at `1`. -/
-private theorem dist_truncatedRiemannian
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [T3Space M] (x y : M) :
-    letI : MetricSpace M := (EMetricSpace.ofRiemannianMetric I M).toTruncatedMetricSpace
-    dist x y = ENNReal.truncateToReal 1 (riemannianEDist I x y) :=
-  rfl
-
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
   (hc : 0 < c) (hθ : θ < 1)
 include hf hφ hc hθ
@@ -147,7 +136,9 @@ private theorem forall_dist_apply_le
       (∀ t ∈ Icc 0 T, φ t x ∈ {y | b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖}) →
         b ≤ f (φ T x) → dist (φ T x) x ≤ (f x - b) ^ (1 - θ) / (c * (1 - θ)) := by
   intro _ x T hT hU hb
-  rw [dist_truncatedRiemannian]
+  -- The extended distance of `EMetricSpace.ofRiemannianMetric I M` is `riemannianEDist I` by
+  -- definition, so the truncated distance is the Riemannian distance truncated at `1`.
+  rw [EMetricSpace.dist_toTruncatedMetricSpace]
   have hbx : b ≤ f x := by
     simpa using hb.trans (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ x hT)
   exact ENNReal.truncateToReal_le_of_le_ofReal
@@ -223,12 +214,12 @@ theorem eventually_riemannianEDist_limUnder_apply_lt_of_lojasiewicz {x : M}
       (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ) hC hCb (eventually_iff.1 hL)
       (tendsto_rpow_one_sub_div_nhdsGE_zero hθ) (forall_dist_apply_le hf hφ hc hθ))
     x hx
-  -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`.
-  have hε' : 0 < (min ε 1).toReal := ENNReal.toReal_pos (by simp [hε.ne']) (by simp)
-  filter_upwards [h _ (dist_mem_uniformity hε')] with q hq
-  rw [dist_truncatedRiemannian] at hq
-  exact ((ENNReal.truncateToReal_lt_toReal_min_iff ENNReal.one_ne_top ε).1 hq).trans_le
-    (min_le_left _ _)
+  -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`, the extended
+  -- distance of `EMetricSpace.ofRiemannianMetric I M` being `riemannianEDist I` by definition.
+  filter_upwards [h _ (dist_mem_uniformity (min_comm ε 1 ▸ ENNReal.toReal_min_one_pos hε.ne'))]
+    with q hq
+  rw [EMetricSpace.dist_toTruncatedMetricSpace] at hq
+  exact ENNReal.lt_of_truncateToReal_lt_toReal_min ENNReal.one_ne_top hq
 
 /-- **Orbits converge uniformly on compact subsets of the stable set of a Łojasiewicz critical
 set.** Under the hypotheses of `TauCeti.eventually_nhdsSet_forall_apply_mem_of_lojasiewicz`, on
@@ -246,13 +237,12 @@ theorem eventually_riemannianEDist_limUnder_apply_lt_of_isCompact_of_lojasiewicz
     (Flow.tendstoUniformlyOn_limUnder_of_subset_biUnion_stableSet hf.continuous
       (antitone_comp_apply_of_isMIntegralCurve_neg_mgradient hf hφ) hC hCb (eventually_iff.1 hL)
       (tendsto_rpow_one_sub_div_nhdsGE_zero hθ) (forall_dist_apply_le hf hφ hc hθ) hK hKS)
-  -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`.
-  filter_upwards [h _ (ENNReal.toReal_pos (by simp [hε.ne']) (by simp) : 0 < (min ε 1).toReal)]
-    with t ht y hy
+  -- A truncated distance less than `min ε 1` is a Riemannian distance less than `ε`, the extended
+  -- distance of `EMetricSpace.ofRiemannianMetric I M` being `riemannianEDist I` by definition.
+  filter_upwards [h _ (min_comm ε 1 ▸ ENNReal.toReal_min_one_pos hε.ne')] with t ht y hy
   have hty := ht y hy
-  rw [dist_truncatedRiemannian] at hty
-  exact ((ENNReal.truncateToReal_lt_toReal_min_iff ENNReal.one_ne_top ε).1 hty).trans_le
-    (min_le_left _ _)
+  rw [EMetricSpace.dist_toTruncatedMetricSpace] at hty
+  exact ENNReal.lt_of_truncateToReal_lt_toReal_min ENNReal.one_ne_top hty
 
 /-- **The limit map is continuous on the stable set of a Łojasiewicz critical set.** Under the
 hypotheses of `TauCeti.eventually_nhdsSet_forall_apply_mem_of_lojasiewicz`, the map sending a point
