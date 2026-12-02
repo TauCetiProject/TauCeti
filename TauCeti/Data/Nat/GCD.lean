@@ -28,6 +28,9 @@ take `a = gcd n (p ^ n)`.
 If a nonzero `m` does not divide some `b`, then `m ≠ 1`, so `2 ≤ m`. Conversely, if `b` is prime to
 `m ≥ 2`, then `m ∤ b`, since a divisor of `b` prime to `b` is `1`.
 
+For `c < m`, the quotient `m / gcd (m, c)`, the additive order of `c` modulo `m`, is two exactly
+when `2 * c = m`.
+
 A pair `p : Fin 2 → ℕ` of coprime naturals is not zero, since `0` and `0` are not coprime
 (`Nat.Coprime.ne_zero`, the analogue of `IsCoprime.ne_zero`).
 
@@ -50,6 +53,7 @@ coprime only to `1`.
   to `p`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
+* `Nat.div_gcd_eq_two_iff`: for `c < m`, `m / gcd (m, c) = 2` exactly when `2 * c = m`.
 -/
 
 public section
@@ -145,5 +149,28 @@ theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=
 /-- If `b` is prime to `m ≥ 2`, then `m ∤ b`. -/
 theorem Coprime.not_dvd_of_two_le {m b : ℕ} (hb : b.Coprime m) (hm : 2 ≤ m) : ¬m ∣ b :=
   fun h ↦ by have := (Nat.coprime_comm.mp hb).eq_one_of_dvd h; lia
+
+/-- For `c < m`, the quotient `m / gcd (m, c)` is two exactly when `2 * c = m`: in the cyclic
+group of order `m`, the element `c` has order two exactly when it is `m / 2`. -/
+theorem div_gcd_eq_two_iff {m c : ℕ} (hc : c < m) : m / m.gcd c = 2 ↔ 2 * c = m := by
+  constructor
+  · intro h
+    have hm : m = 2 * m.gcd c := by
+      have := Nat.div_mul_cancel (Nat.gcd_dvd_left m c)
+      rw [h] at this
+      omega
+    obtain ⟨k, hk⟩ := Nat.gcd_dvd_right m c
+    rcases k with _ | _ | k
+    · simp only [mul_zero] at hk
+      subst hk
+      rw [Nat.gcd_zero_right] at hm
+      omega
+    · rw [zero_add, mul_one] at hk
+      rw [← hk] at hm
+      omega
+    · have : m.gcd c * 2 ≤ m.gcd c * (k + 1 + 1) := Nat.mul_le_mul_left _ (by omega)
+      omega
+  · rintro rfl
+    rw [Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (by omega)]
 
 end Nat

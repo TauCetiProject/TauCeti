@@ -113,6 +113,19 @@ theorem inner_tangentSpace_sphere (x : sphere (0 : E) 1) (v w : TangentSpace (�
         (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x w) :=
   sphereRoundMetric_inner x v w
 
+/-- The differential of a map into the round sphere has the same inner products as
+its differential after inclusion into the ambient space. -/
+theorem inner_mfderiv_sphere
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ V H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {f : M → sphere (0 : E) 1} {x : M} (hf : MDifferentiableAt I (𝓡 n) f x)
+    (v w : TangentSpace I x) :
+    inner ℝ (mfderiv I (𝓡 n) f x v) (mfderiv I (𝓡 n) f x w) =
+      inner ℝ (mvfderiv I (Subtype.val ∘ f) x v) (mvfderiv I (Subtype.val ∘ f) x w) := by
+  simp only [inner_tangentSpace_sphere, mvfderiv_comp_apply x
+    (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero) hf]
+
 /-- The round norm of a tangent vector to the sphere is the norm in `E` of its image under the
 differential of the inclusion. -/
 @[simp]

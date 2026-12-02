@@ -83,9 +83,8 @@ variable (hX : IsAdaptedPseudoGradient f X)
 adapted pseudo-gradient. -/
 theorem isMorseSmale_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f) (hE : finrank ℝ E = 1) :
     hX.IsMorseSmale :=
-  IsMorseSmale.of_manifoldMorseIndex_eq_zero_or_eq_finrank hf fun x _ ↦ by
-    have : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ finrank ℝ E := manifoldMorseIndex_le_finrank
-    omega
+  IsMorseSmale.of_manifoldMorseIndex_eq_zero_or_eq_finrank hf fun x _ ↦
+    manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f x
 
 /-- The **other basins** of a pair of critical points `p` and `q`: the union of the unstable
 manifolds of the critical points of index `1` other than `p` and the stable manifolds of the
