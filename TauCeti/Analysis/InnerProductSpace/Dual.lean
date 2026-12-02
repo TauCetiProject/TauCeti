@@ -37,6 +37,8 @@ No inner product instance on the algebraic dual is installed.
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
+* `InnerProductSpace.toDual_self_symm_apply`: on the scalar field,
+  `(toDual 𝕜 𝕜).symm q = conj (q 1)`.
 * `InnerProductSpace.reRiesz`, `InnerProductSpace.re_inner_reRiesz`: for a complex isomorphism
   `e : W ≃L[ℂ] W'` onto a complex Hilbert space, the real-linear map sending a real functional `f`
   on `W` to the vector `w` of `W'` with `Re ⟪w', w⟫ = f (e⁻¹ w')` for every `w'`.
@@ -135,6 +137,13 @@ second slot, is the conjugate of `q`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q
 theorem inner_toDual_symm_right (x : E) (q : StrongDual 𝕜 E) :
     inner 𝕜 x ((toDual 𝕜 E).symm q) = starRingEnd 𝕜 (q x) := by
   rw [← inner_conj_symm, toDual_symm_apply]
+
+/-- On the scalar field itself, the vector `(toDual 𝕜 𝕜).symm q` representing a functional `q` is
+the conjugate `conj (q 1)` of its value at `1`. -/
+@[simp]
+theorem toDual_self_symm_apply (q : StrongDual 𝕜 𝕜) :
+    (toDual 𝕜 𝕜).symm q = starRingEnd 𝕜 (q 1) := by
+  simpa using inner_toDual_symm_right (1 : 𝕜) q
 
 /-- The Riesz operator `continuousLinearMapOfBilin B` depends continuously on the sesquilinear
 form `B`: it is the composite of `B` with the inverse Riesz isomorphism. -/
