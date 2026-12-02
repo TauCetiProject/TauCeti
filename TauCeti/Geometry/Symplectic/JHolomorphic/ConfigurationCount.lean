@@ -881,6 +881,34 @@ theorem configurationCount_eq_coeff_prod_ofPowerSeries (hs : s.Pairwise r)
       (T.finite_toSet.image _) (fun d hd ↦ hpos d (hsub hd)) (hw c c.property)
           (hf c c.property) ih A
 
+/-- With no candidates, the generating series of the counts is `1`, the series of the empty
+configuration. -/
+@[simp]
+theorem configurationCountSeries_empty (hpos : ∀ c ∈ (∅ : Set ι), 0 < N (cls c))
+    (hfin : ∀ C : ℝ, {c ∈ (∅ : Set ι) | N (cls c) ≤ C}.Finite) :
+    configurationCountSeries r cls w hpos hfin = 1 := by
+  classical
+  ext A
+  rw [coeff_configurationCountSeries, configurationCount_empty, NovikovSeries.coeff_one]
+
+/-- The generating series of the counts over a single candidate `c` of positive period, with
+weights `w c k = [t ^ k] f` given by a series `f` with constant term `1`, is its local series
+`f (e ^ cls c)`. -/
+theorem configurationCountSeries_singleton {c : ι} {f : PowerSeries R}
+    (hpos : ∀ d ∈ ({c} : Set ι), 0 < N (cls d))
+    (hfin : ∀ C : ℝ, {d ∈ ({c} : Set ι) | N (cls d) ≤ C}.Finite)
+    (hw : ∀ k, w c k = PowerSeries.coeff k f) (hf : PowerSeries.constantCoeff f = 1) :
+    configurationCountSeries r cls w hpos hfin = ofPowerSeries (cls c) (hpos c rfl) f := by
+  ext A
+  have h := configurationCount_eq_coeff_prod_ofPowerSeries (r := r) (cls := cls) (w := w)
+    (f := fun _ ↦ f) (Set.pairwise_singleton c r) hpos (fun d hd ↦ hd ▸ hw) (fun _ _ ↦ hf)
+    Finset.univ A
+  rw [Finset.coe_univ, Set.image_univ, Subtype.range_coe, Finset.univ_unique,
+    Finset.prod_singleton] at h
+  rw [coeff_configurationCountSeries, h]
+  simp only [Set.default_coe_singleton]
+
+
 end CommSemiring
 
 variable [CommRing R] {w : ι → ℕ → R} {f : ι → R⟦X⟧}

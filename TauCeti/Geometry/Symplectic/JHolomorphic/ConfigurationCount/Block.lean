@@ -117,19 +117,15 @@ theorem configurationCount_union_eq_finsum (hst : Disjoint s t)
   have hs : ∀ c ∈ s, 0 < ω (cls c) := fun c hc ↦ hpos c (Or.inl hc)
   have hT := finite_setOf_configurationCount_ne_zero_and_ne_zero (r := r) (w := w) hs
     (fun c hc ↦ (hpos c (Or.inr hc)).le) (hfin.subset fun c hc ↦ ⟨Or.inl hc.1, hc.2⟩)
-  have hsupp : ({B : H | B ≠ 0} ∩ Function.support fun B ↦
+  have hsupp : (Function.support fun B ↦
       configurationCount r cls w s B * configurationCount r cls w t (A - B)).Finite :=
-    hT.subset fun B hB ↦ ⟨left_ne_zero_of_mul hB.2, right_ne_zero_of_mul hB.2⟩
-  have huniv : (Set.univ : Set H) = insert 0 {B | B ≠ 0} := by
-    ext B
-    simp [em]
+    hT.subset fun B hB ↦ ⟨left_ne_zero_of_mul hB, right_ne_zero_of_mul hB⟩
   -- The cluster expansion with `K = s` and `U = t`, and the term `B = 0` split off the sum.
   rw [configurationCount_union hst subset_rfl
       (fun k hk d hd ↦ ⟨fun _ ↦ hd, fun _ ↦ hcomp k hk d hd⟩)
       (finite_compatibleConfigurations hpos hfin),
-    ← finsum_mem_univ fun B ↦ configurationCount r cls w s B * configurationCount r cls w t (A - B),
-    huniv, finsum_mem_insert' _ (show (0 : H) ∉ {B : H | B ≠ 0} from fun h ↦ h rfl) hsupp,
-    configurationCount_zero hs, sub_zero, one_mul]
+    ← add_finsum_cond_ne (0 : H) hsupp, configurationCount_zero hs, sub_zero, one_mul]
+  rfl
 
 end Count
 
@@ -171,33 +167,6 @@ theorem configurationCountSeries_union (hst : Disjoint s t)
     obtain rfl : v = A - u := eq_sub_of_add_eq' huv
     rw [coeff_configurationCountSeries] at hu hv
     exact Finset.mem_image_of_mem _ (hT.mem_toFinset.2 ⟨hu, hv⟩)
-
-/-- With no candidates, the generating series of the counts is `1`, the series of the empty
-configuration. -/
-@[simp]
-theorem configurationCountSeries_empty (hpos : ∀ c ∈ (∅ : Set ι), 0 < N (cls c))
-    (hfin : ∀ C : ℝ, {c ∈ (∅ : Set ι) | N (cls c) ≤ C}.Finite) :
-    configurationCountSeries r cls w hpos hfin = 1 := by
-  classical
-  ext A
-  rw [coeff_configurationCountSeries, configurationCount_empty, coeff_one]
-
-/-- The generating series of the counts over a single candidate `c` of positive period, with
-weights `w c k = [t ^ k] f` given by a series `f` with constant term `1`, is its local series
-`f (e ^ cls c)`. -/
-theorem configurationCountSeries_singleton {c : ι} {f : PowerSeries R}
-    (hpos : ∀ d ∈ ({c} : Set ι), 0 < N (cls d))
-    (hfin : ∀ C : ℝ, {d ∈ ({c} : Set ι) | N (cls d) ≤ C}.Finite)
-    (hw : ∀ k, w c k = PowerSeries.coeff k f) (hf : PowerSeries.constantCoeff f = 1) :
-    configurationCountSeries r cls w hpos hfin = ofPowerSeries (cls c) (hpos c rfl) f := by
-  ext A
-  have h := configurationCount_eq_coeff_prod_ofPowerSeries (r := r) (cls := cls) (w := w)
-    (f := fun _ ↦ f) (Set.pairwise_singleton c r) hpos (fun d hd ↦ hd ▸ hw) (fun _ _ ↦ hf)
-    Finset.univ A
-  rw [Finset.coe_univ, Set.image_univ, Subtype.range_coe, Finset.univ_unique,
-    Finset.prod_singleton] at h
-  rw [coeff_configurationCountSeries, h]
-  simp only [Set.default_coe_singleton]
 
 variable {β : Type*} {S : β → Set ι}
 
