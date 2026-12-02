@@ -103,7 +103,7 @@ theorem exists_exceptionalZero_split :
   refine ⟨e, he, ?_, ?_⟩
   · intro β hb
     have hβ := (he β).mp hb
-    obtain ⟨-, hsq, hm⟩ := (hreg q χ).1 _ (hmem hβ) (hord hβ.2)
+    obtain ⟨-, hsq, -, hm⟩ := (hreg q χ).1 _ (hmem hβ) (hord hβ.2)
     have hlog := Real.log_le_log (by norm_num : (0 : ℝ) < 3) hq
     have hhalf : c / Real.log q ≤ 1 / 2 := by rw [div_le_iff₀ hqlog]; linarith
     refine ⟨hsq, by linarith [hβ.1], lt_of_not_ge fun hre ↦ ?_, ?_⟩

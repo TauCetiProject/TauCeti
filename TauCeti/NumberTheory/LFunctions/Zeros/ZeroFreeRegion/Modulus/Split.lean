@@ -7,11 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refinement
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
+import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Dirichlet
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionalSplit
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.PairUniqueness
-import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.RiemannZeta
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # The ordinary zero-free gap at a common modulus
@@ -19,7 +17,7 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 In a prime progression explicit formula, a single simple real zero can contribute an exceptional
 main term. The pair of character and zero must be chosen before the truncation height, and the
 other zeros of every character at the modulus must satisfy the ordinary logarithmic gap. The
-principal character is included: its zeros near one are controlled by the zeta zero-free region,
+principal character is included: the classical zero-free region excludes its zeros near one,
 and its pole is not counted as a zero.
 
 See Gallagher, *A large sieve density estimate near σ = 1*, Invent. Math. 11 (1970),
@@ -32,39 +30,24 @@ open DirichletCharacter Real
 
 namespace TauCeti.LFunctions
 
--- Use the zeta region for the principal contribution, on the same height scale as the
--- per-character split used for the nonprincipal contributions.
-private theorem principal_gap {q : ℕ} [NeZero q] {a c T : ℝ} {ρ : ℂ}
-    (hζ : ρ ≠ 1 → 1 - a / log (|ρ.im| + 3) ≤ ρ.re → riemannZeta ρ ≠ 0)
-    (hca : 2 * c ≤ a) (hc₂ : c ≤ log 2 / 2) (hT : |ρ.im| ≤ T)
-    (hz : 0 < meromorphicOrderAt (LFunctionTrivChar q) ρ) :
+-- A point left of the classical width `d / log (q * (|ρ.im| + 3))` satisfies the height-`T`
+-- gap at half that width, since `q * (|ρ.im| + 3) ≤ (q * (T + 2)) ^ 2`.
+private theorem gap_of_lt_classical {q : ℕ} [NeZero q] {c d T : ℝ} {ρ : ℂ} (hc : 0 ≤ c)
+    (hcd : 2 * c ≤ d) (hT : |ρ.im| ≤ T) (hρ : ρ.re < 1 - d / log (q * (|ρ.im| + 3))) :
     c / log (q * (T + 2)) ≤ 1 - ρ.re := by
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
-  have hT₀ := (abs_nonneg _).trans hT
-  have hL : 2 ≤ (q : ℝ) * (T + 2) := by nlinarith
-  have hLlog := log_le_log (by norm_num : (0 : ℝ) < 2) hL
-  have hLpos : 0 < log ((q : ℝ) * (T + 2)) := (log_pos (by norm_num)).trans_le hLlog
-  have hhalf : c / log (q * (T + 2)) ≤ 1 / 2 := (div_le_iff₀ hLpos).mpr (by linarith)
-  by_contra! hgap
-  have hre : 0 < ρ.re := by linarith
-  rw [meromorphicOrderAt_LFunctionTrivChar_eq_meromorphicOrderAt_riemannZeta hre.ne',
-    meromorphicOrderAt_riemannZeta_pos_iff] at hz
-  have hc : 0 < c := (div_pos_iff_of_pos_right hLpos).mp
-    ((sub_pos.mpr (re_lt_one_of_riemannZeta_eq_zero hz)).trans hgap)
-  have hle : |ρ.im| + 3 ≤ ((q : ℝ) * (T + 2)) ^ 2 := by
+  have hT₀ := (abs_nonneg ρ.im).trans hT
+  have hLpos : 0 < log ((q : ℝ) * (T + 2)) := log_pos (by nlinarith)
+  have hle : (q : ℝ) * (|ρ.im| + 3) ≤ ((q : ℝ) * (T + 2)) ^ 2 := by
     calc
-      _ ≤ T + 3 := by linarith
-      _ ≤ (T + 2) ^ 2 := by nlinarith
-      _ ≤ _ := by gcongr; nlinarith
-  have hlog := log_le_log (by positivity : 0 < |ρ.im| + 3) hle
+      _ ≤ (q : ℝ) * (T + 2) ^ 2 := by gcongr; nlinarith
+      _ ≤ _ := by rw [mul_pow]; gcongr; nlinarith
+  have hlog := log_le_log (by positivity) hle
   rw [log_pow, Nat.cast_ofNat] at hlog
-  have hdiv : c / log (q * (T + 2)) ≤ a / log (|ρ.im| + 3) := by
-    rw [div_le_div_iff₀ hLpos (log_pos (by linarith [abs_nonneg ρ.im]))]
-    calc
-      _ ≤ c * (2 * log (q * (T + 2))) := mul_le_mul_of_nonneg_left hlog hc.le
-      _ = 2 * c * log (q * (T + 2)) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hca hLpos.le
-  exact hζ (fun h ↦ riemannZeta_one_ne_zero (h ▸ hz)) (by linarith) hz
+  have hdiv : c / log (q * (T + 2)) ≤ d / log (q * (|ρ.im| + 3)) := by
+    rw [div_le_div_iff₀ hLpos (log_pos (by nlinarith [abs_nonneg ρ.im]))]
+    nlinarith [mul_le_mul_of_nonneg_left hlog hc, mul_le_mul_of_nonneg_right hcd hLpos.le]
+  linarith
 
 /-- At each modulus, choose the possible exceptional pair at a fixed absolute width `c`,
 independently of height. The selected zero lies in `(1/2, 1)` and is simple. Every other zero
@@ -82,8 +65,8 @@ theorem exists_exceptionalPair_split :
           c / log (q * (T + 2)) ≤ 1 - ρ.re := by
   obtain ⟨a, ha, ha₃, hsplit⟩ := exists_exceptionalZero_split
   obtain ⟨b, hb, -, huniq⟩ := exists_isExceptionalPair_subsingleton
-  obtain ⟨d, hd, hζ⟩ := riemannZeta_zeroFreeRegion
-  let c := min (min a b) (min (d / 2) (log 2 / 2))
+  obtain ⟨d, hd, -, hD⟩ := dirichletLFunction_zeroFreeRegion
+  let c := min (min a b) (d / 2)
   have hc : 0 < c := by dsimp [c]; positivity
   have hca : c ≤ a := by simp [c]
   refine ⟨c, hc, hca.trans ha₃, fun q _ ↦ ?_⟩
@@ -106,9 +89,9 @@ theorem exists_exceptionalPair_split :
     exact ⟨⟨hl, hu⟩, hm⟩
   · intro χ ρ T hT hz hexcl
     by_cases hχ : χ = 1
-    · subst χ
-      have hd' : c ≤ d / 2 := by simp [c]
-      exact principal_gap (hζ ρ) (by linarith) (by simp [c]) hT hz
+    · have hcd : c ≤ d / 2 := by simp [c]
+      exact gap_of_lt_classical hc.le (by linarith) hT
+        (lt_of_not_ge fun h ↦ ((hD q χ).1 ρ h hz).2.2.1 hχ)
     obtain ⟨v, hv, hsimple, hgap⟩ := hsplit q χ hχ
     have hq₃ : (3 : ℝ) ≤ q := by exact_mod_cast χ.three_le_level_of_ne_one hχ
     have hqlog : 0 < log (q : ℝ) := log_pos (by linarith)
