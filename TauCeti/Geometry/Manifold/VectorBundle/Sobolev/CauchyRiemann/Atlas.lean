@@ -25,12 +25,20 @@ isomorphisms (`TauCeti.SobolevSection.transfersTo_of_contMDiffVectorBundle`), so
 realization does not depend on the atlas (McDuff–Salamon, proof of Theorem C.1.10, step 1, where
 the index is regarded as an invariant of the operator alone).
 
+The isomorphisms between the Sobolev spaces of the two atlases
+(`TauCeti.SobolevSection.atlasEquiv`, `TauCeti.zeroOneAtlasEquiv`) therefore conjugate the
+realizations (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_atlasEquiv_apply`), so invariants of
+the realization defined up to such conjugation, such as orientations of its determinant line
+transported from a complex-linear reference, can be compared across atlases.
+
 ## Main results
 
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneChangeAtlas_comp_sobolevL`: the changes of atlas
   intertwine the realizations.
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_of_atlas`: the realizations for any two
   finite bundle atlases have the same index.
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevL_atlasEquiv_apply`: the isomorphisms of the
+  changes of atlas conjugate the realizations.
 
 ## References
 
@@ -94,6 +102,20 @@ theorem zeroOneChangeAtlas_comp_sobolevL (h : SobolevSection.TransfersTo A A' μ
   rw [coe_zeroOneChangeAtlas_apply]
   exact SobolevSection.eq_of_ae_eq_coord (SobolevSection.chartValueL_changeAtlas_ae h₀ (hDA A))
     (hDA A')
+
+variable {A A' μ} in
+/-- The changes of atlas conjugate the realizations: for `1 ≤ p < ∞`, the realization on `A'` of
+the section with the chart data of `w` on `A` is the `(0,1)`-form with the chart data of the
+realization of `w` on `A`. -/
+theorem sobolevL_atlasEquiv_apply (h : SobolevSection.TransfersTo A A' μ p 1)
+    (h' : SobolevSection.TransfersTo A' A μ p 1)
+    (h₀ : SobolevSection.TransfersTo A.tangentHom A'.tangentHom μ p 0)
+    (h₀' : SobolevSection.TransfersTo A'.tangentHom A.tangentHom μ p 0) (hp : p ≠ ⊤)
+    (w : SobolevSection A μ p 1) :
+    hD.sobolevL A' hDs μ p (SobolevSection.atlasEquiv h h' w) =
+      zeroOneAtlasEquiv h₀ h₀' (hD.sobolevL A hDs μ p w) := by
+  rw [SobolevSection.atlasEquiv_apply, zeroOneAtlasEquiv_apply]
+  exact (DFunLike.congr_fun (zeroOneChangeAtlas_comp_sobolevL hD hDs h h₀ hp) w).symm
 
 /-- **The index does not depend on the atlas.** For `1 ≤ p < ∞`, the realizations
 `W^{1,p}(V) → L^p(Λ^{0,1} ⊗ V)` of a smooth real Cauchy–Riemann operator built on two finite bundle
