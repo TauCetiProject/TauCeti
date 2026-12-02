@@ -129,6 +129,24 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
 
+namespace AdmissibleData
+
+variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
+
+/-- The first auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₀_modEq_q₂ : D.p₀ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₀_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The second auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₁_modEq_q₂ : D.p₁ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₁_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The level prime is congruent to one modulo the host splitting modulus. -/
+theorem N_modEq_q₂ : D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+end AdmissibleData
+
 namespace Parameters
 
 /-- At the rounded cutoffs, the root discriminant of this host fits in the scale `b`.

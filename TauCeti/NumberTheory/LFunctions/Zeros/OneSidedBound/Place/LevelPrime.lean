@@ -63,25 +63,19 @@ theorem liesOver_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
 theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E)).ncard =
     finrank ℚ E := by
   let : Fact D.N.Prime := ⟨D.prime_N⟩
-  exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e)
-    (D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero))
+  exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e) D.N_modEq_q₂
 
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/
 def levelPrimeResidueEquiv (w : D.levelPrimePlaces) : ZMod D.N ≃+* (𝓞 E ⧸ w.val.asIdeal) := by
-  letI : Fact D.N.Prime := ⟨D.prime_N⟩
   haveI := D.liesOver_of_mem_levelPrimePlaces w.property
-  exact (Int.quotientSpanNatEquivZMod D.N).symm.trans
-    (RingEquiv.ofBijective (algebraMap _ _)
-      (Ideal.bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank w.val.asIdeal
-        D.ncard_primesOver_levelPrime))
+  exact w.val.asIdeal.zmodEquivQuotientOfNcardPrimesOverEqFinrank D.ncard_primesOver_levelPrime
 
 /-- Each place of the level factor has residue-field cardinality `N`. -/
 theorem absNorm_eq_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ D.levelPrimePlaces) : absNorm w.asIdeal = D.N := by
-  let : NeZero D.N := ⟨D.prime_N.ne_zero⟩
-  rw [Ideal.absNorm_eq_natCard, ← Nat.card_congr (D.levelPrimeResidueEquiv ⟨w, hw⟩).toEquiv,
-    Nat.card_eq_fintype_card, ZMod.card]
+  have := D.liesOver_of_mem_levelPrimePlaces hw
+  exact w.asIdeal.absNorm_eq_of_ncard_primesOver_eq_finrank D.ncard_primesOver_levelPrime
 
 /-- There is one place of the level factor for every infinite place of the host, in
 cardinality. In particular the number of scalar ramification tests is the number of
@@ -91,9 +85,9 @@ theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (Infinite
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   let p : Ideal ℤ := span {(D.N : ℤ)}
   have : Finite (p.primesOver (𝓞 E)) := (Algebra.QuasiFinite.finite_primesOver p).to_subtype
-  have he (w : p.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 := by
-    exact (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank p w.val
-      (by rw [NumberField.RingOfIntegers.rank]; exact D.ncard_primesOver_levelPrime)).1
+  have he (w : p.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 :=
+    w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank p
+      D.ncard_primesOver_levelPrime
   let e : D.levelPrimePlaces ≃ {w : p.primesOver (𝓞 E) // D.πN ∈ w.val} :=
     { toFun := fun w ↦
         ⟨⟨w.val.asIdeal, w.val.isPrime, D.liesOver_of_mem_levelPrimePlaces w.property⟩,

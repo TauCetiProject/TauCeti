@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The order of the auxiliary reduction group
@@ -33,7 +32,7 @@ The polynomial bound is that of `New.Data.log_chosenGroupOrder_le` in
 
 public noncomputable section
 
-open Ideal IsDedekindDomain Matrix Module NumberField NumberField.IsCMField Real
+open Ideal IsDedekindDomain Matrix Module NumberField Real
 open scoped NumberField
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -41,31 +40,6 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {C : NNReal} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
-local notation "πaux" => algebraMap (𝓞 P.baseField) (𝓞 E)
-  (ringOfIntegersComplexConj P.baseField D.πM)
-
-private theorem auxiliaryFactor_mul :
-    algebraMap (𝓞 P.baseField) (𝓞 E) D.πM * πaux = ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) := by
-  simpa only [map_mul, map_natCast, Nat.cast_mul] using
-    congrArg (algebraMap (𝓞 P.baseField) (𝓞 E)) D.πM_mul_conj
-
-/-- The chosen auxiliary places of the host: the primes dividing the conjugate of the stored
-quadratic norm witness. -/
-def auxiliaryPrimePlaces : Finset (HeightOneSpectrum (𝓞 E)) := by
-  classical
-  have hπ : πaux ≠ 0 := by
-    apply right_ne_zero_of_mul (a := algebraMap (𝓞 P.baseField) (𝓞 E) D.πM)
-    rw [D.auxiliaryFactor_mul, Nat.cast_ne_zero]
-    exact Nat.mul_ne_zero D.prime_p₀.ne_zero D.prime_p₁.ne_zero
-  have := Ideal.finite_heightOneSpectrum_le (span_singleton_eq_bot.not.mpr hπ)
-  exact Set.Finite.toFinset {w : HeightOneSpectrum (𝓞 E) | span {πaux} ≤ w.asIdeal}.toFinite
-
-/-- Membership in the auxiliary place set is equivalent to containing the chosen generator. -/
-@[simp] theorem mem_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
-    w ∈ D.auxiliaryPrimePlaces ↔ πaux ∈ w.asIdeal := by
-  classical
-  simp only [auxiliaryPrimePlaces, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
-    span_singleton_le_iff_mem]
 
 private theorem prod_natCard_auxiliaryResidue_le :
     (∏ w : D.auxiliaryPrimePlaces, Nat.card (𝓞 E ⧸ w.val.asIdeal)) ≤
@@ -83,8 +57,8 @@ private theorem prod_natCard_auxiliaryResidue_le :
   have hdvd : ∀ J ∈ S.map e, J ∣ I := by
     intro J hJ
     obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hJ
-    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem, ← D.auxiliaryFactor_mul]
-    exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem, Nat.cast_mul, ← D.auxiliaryLevelFactor_mul]
+    exact w.asIdeal.mul_mem_right _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
   calc
     _ = ∏ J ∈ S.map e, absNorm J := by
       simp only [Finset.prod_map, ← absNorm_eq_natCard, e, Function.Embedding.coeFn_mk]
