@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -37,7 +38,9 @@ essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`). Hence
 continuously along families of coefficient fields continuous in `L^∞`
 (`TauCeti.continuousOn_jetOperator`), and a bounded right inverse of the operator of `M` on a space
 of jets survives every change of `M` that is small in `L^∞` compared with its norm
-(`TauCeti.exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le`).
+(`TauCeti.exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le`), as does a bounded right
+inverse of the operator stabilized by a fixed map `ι`, `(ξ, σ) ↦ D_M ξ + ι σ`
+(`TauCeti.exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le`).
 
 The operators `∂s + A ∂t + C` with `A, C : V →L[ℝ] V`, such as the linearized Floer operators,
 have the coefficient field `(a, b, c) ↦ b + A c + C a` on jets (`TauCeti.firstOrderJetCoeff`),
@@ -288,25 +291,62 @@ theorem exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le [CompleteSp
     ∃ Q : Lp W p μ →L[ℝ] S, ((jetOperator p μ M).comp S.subtypeL).comp Q =
       ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ := by
   open ContinuousLinearMap in
-  -- The operator of `M` is that of `G` plus that of the field `M - G`, bounded by `max δ 0`.
-  have hbound : ∀ᵐ z ∂μ, ‖(M - G) z‖ ≤ max δ 0 := hMG.mono fun z hz ↦ le_max_of_le_left hz
-  have hD : MemLp (M - G) ∞ μ := memLp_top_of_bound (hM.sub hG.aestronglyMeasurable) _ hbound
-  have hsplit : (jetOperator p μ M).comp S.subtypeL =
-      (jetOperator p μ G).comp S.subtypeL + (jetOperator p μ (M - G)).comp S.subtypeL := by
-    rw [← add_comp, ← jetOperator_add hG hD, add_sub_cancel]
-  refine exists_rightInverse_of_norm_comp_sub_id_le_half _ Q₀ ?_
-  rw [hsplit, add_comp, hQ₀, add_sub_cancel_left]
-  refine opNorm_le_bound _ (by norm_num) fun η ↦ ?_
-  have hδ' : max δ 0 * ‖Q₀‖ ≤ 1 / 2 := by
-    rcases le_total δ 0 with h | h
-    · rw [max_eq_right h, zero_mul]
-      norm_num
-    · rwa [max_eq_left h]
-  calc ‖jetOperator p μ (M - G) (S.subtypeL (Q₀ η))‖
-      ≤ max δ 0 * ‖S.subtypeL (Q₀ η)‖ := norm_jetOperator_apply_le hD hbound _
-    _ = max δ 0 * ‖Q₀ η‖ := by rw [Submodule.subtypeL_apply, Submodule.norm_coe]
-    _ ≤ max δ 0 * (‖Q₀‖ * ‖η‖) := by gcongr; exact Q₀.le_opNorm η
-    _ ≤ 1 / 2 * ‖η‖ := by rw [← mul_assoc]; gcongr
+  -- The restricted operators of `M` and `G` differ by at most `max δ 0`.
+  have hle : ‖(jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL‖ ≤
+      max δ 0 :=
+    (norm_comp_subtypeL_sub_comp_subtypeL_le _ _ S).trans
+      (norm_jetOperator_sub_le_of_ae_norm_sub_le (hM.sub hG.aestronglyMeasurable)
+        (le_max_right _ _) (hMG.mono fun z hz ↦ le_max_of_le_left hz))
+  refine exists_rightInverse_of_norm_sub_mul_le_half hQ₀ _
+    ((mul_le_mul_of_nonneg_right hle (norm_nonneg _)).trans ?_)
+  rcases le_total δ 0 with h | h
+  · rw [max_eq_right h, zero_mul]
+    norm_num
+  · rwa [max_eq_left h]
+
+/-- **Right inverses of stabilized operators survive small changes of the coefficient field.** Let
+`S` be a subspace of the `Lᵖ` jets and `ι : X → Lᵖ` a bounded linear map, and suppose that the
+stabilized operator `(ξ, σ) ↦ D_G ξ + ι σ` on `S × X` of an essentially bounded coefficient field
+`G` has a bounded linear right inverse `Q₀`. If the coefficient field `M` is almost everywhere
+within `δ` of `G`, with `δ ‖Q₀‖ ≤ 1 / 2`, then the stabilized operator `(ξ, σ) ↦ D_M ξ + ι σ` has
+a bounded linear right inverse of norm at most `2 ‖Q₀‖`. -/
+theorem exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le [CompleteSpace W]
+    {μ : Measure (ℝ × ℝ)} {M G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ μ)
+    (hM : AEStronglyMeasurable M μ) {δ : ℝ} (hMG : ∀ᵐ z ∂μ, ‖M z - G z‖ ≤ δ)
+    {S : Submodule ℝ (Lp (V × V × V) p μ)} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {ι : X →L[ℝ] Lp W p μ} {Q₀ : Lp W p μ →L[ℝ] S × X}
+    (hQ₀ : (((jetOperator p μ G).comp S.subtypeL).coprod ι).comp Q₀ =
+      ContinuousLinearMap.id ℝ _)
+    (hδ : δ * ‖Q₀‖ ≤ 1 / 2) :
+    ∃ Q : Lp W p μ →L[ℝ] S × X, (((jetOperator p μ M).comp S.subtypeL).coprod ι).comp Q =
+      ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ := by
+  open ContinuousLinearMap in
+  -- The two stabilized operators differ by the operator of `M - G` on the first component.
+  have hle : ‖jetOperator p μ M - jetOperator p μ G‖ ≤ max δ 0 :=
+    norm_jetOperator_sub_le_of_ae_norm_sub_le (hM.sub hG.aestronglyMeasurable)
+      (le_max_right _ _) (hMG.mono fun z hz ↦ le_max_of_le_left hz)
+  have hdiff : ((jetOperator p μ M).comp S.subtypeL).coprod ι -
+      ((jetOperator p μ G).comp S.subtypeL).coprod ι =
+        ((jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL).comp
+          (fst ℝ S X) :=
+    ContinuousLinearMap.ext fun x ↦ by simp
+  refine exists_rightInverse_of_norm_sub_mul_le_half hQ₀ _ ?_
+  have hn : ‖((jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL).comp
+      (fst ℝ S X)‖ ≤ max δ 0 :=
+    calc _ ≤ ‖(jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL‖ *
+          ‖fst ℝ S X‖ := opNorm_comp_le _ _
+      _ ≤ max δ 0 * 1 := by
+          gcongr
+          · exact (norm_comp_subtypeL_sub_comp_subtypeL_le _ _ S).trans hle
+          · exact norm_fst_le ..
+      _ = max δ 0 := mul_one _
+  rw [hdiff]
+  rcases le_total δ 0 with h | h
+  · rw [max_eq_right h] at hn
+    nlinarith [norm_nonneg Q₀, norm_nonneg (((jetOperator p μ M).comp S.subtypeL -
+      (jetOperator p μ G).comp S.subtypeL).comp (fst ℝ S X))]
+  · rw [max_eq_left h] at hn
+    exact (mul_le_mul_of_nonneg_right hn (norm_nonneg _)).trans hδ
 
 /-- Coefficient fields depending continuously on a parameter in `L^∞` give first-order operators
 on `Lᵖ` jets depending continuously on the parameter in the operator norm. -/

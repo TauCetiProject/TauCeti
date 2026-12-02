@@ -72,6 +72,9 @@ estimates, paraproducts) specialize to `H^s`.
   `u ∈ H^{s,2}`.
 * `TauCeti.BesovSpace.besselPotentialSpaceEquiv`: the identity on tempered distributions as an
   isomorphism of normed spaces `B^s_{2,2} ≃L[ℂ] H^{s,2}`.
+* `TauCeti.BesovSpace.exists_besselPotential_toDistr_eq_and_norm_le` and
+  `TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_besselPotential_eq`: the same equivalence
+  of norms, stated for tempered distributions `u` and the `L²` functions `J^s u`.
 
 ## References
 
@@ -468,5 +471,32 @@ theorem toDistr_besselPotentialSpaceEquiv (u : BesovSpace H φ s 2 2) :
 theorem toDistr_besselPotentialSpaceEquiv_symm (v : BesselPotentialSpace E H s 2) :
     ((besselPotentialSpaceEquiv H φ s).symm v).toDistr = v.toDistr :=
   MemBesov.toDistr_toBesovSpace _
+
+variable (H φ s) in
+/-- The Bessel potential `J^s z` of an element `z` of `B^s_{2,2}` is an `L²` function, with norm at
+most a constant multiple of the Besov norm of `z`. -/
+theorem exists_besselPotential_toDistr_eq_and_norm_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : BesovSpace H φ s 2 2, ∃ w : Lp H 2 (volume : Measure E),
+      besselPotential E H s z.toDistr = w ∧ ‖w‖ ≤ C * ‖z‖ := by
+  let e := besselPotentialSpaceEquiv H φ s
+  refine ⟨‖(e : BesovSpace H φ s 2 2 →L[ℂ] BesselPotentialSpace E H s 2)‖, norm_nonneg _,
+    fun z ↦ ⟨(e z).toLp, ?_, ?_⟩⟩
+  · rw [← (e z).bessel_toDistr_eq_toLp, toDistr_besselPotentialSpaceEquiv]
+  · rw [BesselPotentialSpace.norm_toLp_eq]
+    exact (e : BesovSpace H φ s 2 2 →L[ℂ] BesselPotentialSpace E H s 2).le_opNorm z
+
+variable (H φ s) in
+/-- A tempered distribution `u` whose Bessel potential `J^s u` is an `L²` function lies in
+`B^s_{2,2}`, with Besov norm at most a constant multiple of the `L²` norm of `J^s u`. -/
+theorem exists_toDistr_eq_and_norm_le_of_besselPotential_eq :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : 𝓢'(E, H)) (w : Lp H 2 (volume : Measure E)),
+      besselPotential E H s u = w → ∃ z : BesovSpace H φ s 2 2, z.toDistr = u ∧
+        ‖z‖ ≤ C * ‖w‖ := by
+  let e := besselPotentialSpaceEquiv H φ s
+  refine ⟨‖(e.symm : BesselPotentialSpace E H s 2 →L[ℂ] BesovSpace H φ s 2 2)‖, norm_nonneg _,
+    fun u w hw ↦ ⟨e.symm ⟨u, w, hw⟩, toDistr_besselPotentialSpaceEquiv_symm _, ?_⟩⟩
+  refine ((e.symm : BesselPotentialSpace E H s 2 →L[ℂ] BesovSpace H φ s 2 2).le_opNorm
+    ⟨u, w, hw⟩).trans_eq ?_
+  rw [← BesselPotentialSpace.norm_toLp_eq]
 
 end TauCeti.BesovSpace

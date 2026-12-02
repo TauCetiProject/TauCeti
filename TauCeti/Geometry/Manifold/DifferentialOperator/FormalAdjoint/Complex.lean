@@ -80,8 +80,9 @@ theorem IsFormalAdjoint.integral_complexInnerSection_eq [MeasurableSpace M]
   have hl := ContMDiffSection.integrable_complexInnerSection (μ := μ) (s := P a) (Or.inr hb)
   have hr := ContMDiffSection.integrable_complexInnerSection (μ := μ) (r := Q b) (Or.inl ha)
   apply Complex.ext
-  · rw [← RCLike.re_to_complex, ← integral_re hl, ← RCLike.re_to_complex, ← integral_re hr]
-    simpa [TauCeti.extendRCLike_innerₗ_apply] using h₁
+  · rw [ContMDiffSection.re_integral_complexInnerSection (.inr hb),
+      ContMDiffSection.re_integral_complexInnerSection (.inl ha)]
+    simpa using h₁
   · rw [← RCLike.im_to_complex, ← integral_im hl, ← RCLike.im_to_complex, ← integral_im hr]
     simpa [TauCeti.extendRCLike_innerₗ_apply, integral_neg] using h₂
 
@@ -122,14 +123,12 @@ theorem isFormalAdjoint_iff_forall_integral_complexInnerSection_eq [MeasurableSp
     (ContMDiffSection.isClosed_tsupport a).isCompact
     (ContMDiffSection.isClosed_tsupport b).isCompact,
     fun h ↦ isFormalAdjoint_iff.2 fun a b _ ↦ ?_⟩
-  -- The real inner products are the real parts of the complex pairings, which are continuous,
-  -- hence integrable on the compact manifold.
-  have hint (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : Integrable f μ :=
-    f.contMDiff.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  -- The real inner products are the real parts of the complex pairings.
   have h' := congrArg Complex.re (h a b)
-  rw [← RCLike.re_to_complex, ← integral_re (hint _), ← RCLike.re_to_complex,
-    ← integral_re (hint _)] at h'
-  simpa [TauCeti.extendRCLike_innerₗ_apply] using h'
+  rwa [ContMDiffSection.re_integral_complexInnerSection
+      (.inl (ContMDiffSection.isClosed_tsupport _).isCompact),
+    ContMDiffSection.re_integral_complexInnerSection
+      (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)] at h'
 
 section Hermitian
 

@@ -89,7 +89,10 @@ theorem rightNormedBracket_mem_iInf_eigenspace_ad (i : B) (w : List B) :
       ⨅ k, (ad R L (H k)).eigenspace ((((i :: w).map CM.col).sum k : ℤ) : R) :=
   rightNormedBracket_mem_of_bracket_mem E
     (fun χ : B → ℤ => ⨅ k, (ad R L (H k)).eigenspace ((χ k : ℤ) : R))
-    (fun h₁ h₂ => by simpa only [Pi.add_apply, Int.cast_add] using lie_mem_iInf_eigenspace_ad h₁ h₂)
+    (fun h₁ h₂ => by
+      rw [ad_eq_toEnd] at h₂
+      simpa only [Pi.add_apply, Int.cast_add, ad_eq_toEnd] using
+        lie_mem_iInf_eigenspace_toEnd_add h₁ h₂)
     (fun j => by simp [h.lie_H_E, Int.cast_smul_eq_zsmul]) i w
 
 /-- The bracket words of a given weight span a subspace of the weight space of that weight. -/
@@ -143,14 +146,14 @@ theorem iInf_eigenspace_ad_eq_span_rightNormedBracket
   -- Everything but `c₁` lies in the weight spaces of weights other than `χ`.
   have hrest : a + b + c₂ ∈ ⨆ ψ ∈ T, ⨅ k, (ad R L (H k)).eigenspace (ψ k : R) := by
     refine add_mem (add_mem ?_ ?_) (h.span_rightNormedBracket_le_iInf_eigenspace_ad T hc₂)
-    · refine IsConcreteLE.le_iff.1 (biSup_mono fun ψ hψ => ?_)
+    · refine IsMemLE.le_iff_mem_imp_mem.1 (biSup_mono fun ψ hψ => ?_)
         (h.lieSpan_F_le_biSup_iInf_eigenspace_ad ha)
       rintro rfl
       -- `Serre/Triangular.lean` writes the columns of `CM` as `CMᵀ`; entrywise they are `CM.col`.
       have hcol : -CMᵀ = -CM.col := funext₂ fun j k => by simp
       exact hneg (hcol ▸ hψ)
     · have h0T : (0 : B → ℤ) ∈ T := Ne.symm h0
-      refine IsConcreteLE.le_iff.1
+      refine IsMemLE.le_iff_mem_imp_mem.1
         (le_biSup (fun ψ : B → ℤ => ⨅ k, (ad R L (H k)).eigenspace (ψ k : R)) h0T) ?_
       simpa using h.span_H_le_iInf_eigenspace_ad_zero hb
   -- That part also has weight `χ`, so it vanishes by the independence of the weight spaces.

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import TauCeti.GroupTheory.SemidirectProduct
+public import TauCeti.GroupTheory.SemidirectProduct.Action
 public import TauCeti.GroupTheory.TrivialIntersection
 
 /-!
@@ -28,7 +29,9 @@ elements are Frobenius groups; their Frobenius kernels are identified in
 
 * `TauCeti.affineAction`: multiplication by a unit on the additive group of a ring.
 * `TauCeti.AffineGroup`: the semidirect product `F ⋊ Fˣ` for this action, acting faithfully on
-  `F` by affine maps (`TauCeti.AffineGroup.smul_def`).
+  `F` by affine maps (`TauCeti.AffineGroup.smul_def`). This is the action of a semidirect product
+  on its normal factor, transported from `Multiplicative F` to `F`
+  (`TauCeti.AffineGroup.toAdd_smul`).
 * `TauCeti.AffineGroup.map`: the homomorphism of affine groups induced by a ring homomorphism;
   it sends the dilation by `a` to the dilation by `f a` (`TauCeti.AffineGroup.map_inr`).
 * `TauCeti.affineTranslationSubgroup` and `TauCeti.affineLinearSubgroup`: the two canonical
@@ -90,6 +93,15 @@ theorem AffineGroup.ext {F : Type*} [Ring F] {g g' : AffineGroup F}
 instance {F : Type*} [Ring F] : MulAction (AffineGroup F) F where
   one_smul x := by simp [AffineGroup.smul_def]
   mul_smul g h x := by simp [AffineGroup.smul_def, mul_add, mul_assoc, add_assoc]
+
+open scoped SemidirectProduct.AffineAction in
+/-- The action of the affine group on `F` is its action as a semidirect product on its normal
+factor `Multiplicative F` (the scoped instance of `SemidirectProduct.AffineAction`), read through
+`Multiplicative.toAdd`. -/
+@[simp]
+theorem AffineGroup.toAdd_smul {F : Type*} [Ring F] (g : AffineGroup F) (x : Multiplicative F) :
+    (g • x).toAdd = g • x.toAdd := by
+  simp [AffineGroup.smul_def, SemidirectProduct.smul_def]
 
 /-- The affine group acts faithfully on its ring: an affine map is determined by its values at
 `0` and `1`. -/

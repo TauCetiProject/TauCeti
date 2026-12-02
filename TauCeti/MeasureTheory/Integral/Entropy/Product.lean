@@ -226,12 +226,9 @@ theorem entropy_integral_le_integral_entropy_of_integrable_marginals_mul_log {α
       Real.log (∫ x, g (x, y) ∂μ)) ν) :
     entropy μ (fun x ↦ ∫ y, g (x, y) ∂ν) ≤
       ∫ y, entropy μ (fun x ↦ g (x, y)) ∂ν := by
-  have hweight : AEMeasurable (fun y ↦ Real.log (∫ x, g (x, y) ∂μ)) ν :=
-    Real.measurable_log.comp_aemeasurable
-      hg.integral_prod_right.aestronglyMeasurable.aemeasurable
   exact entropy_integral_le_integral_entropy_aux μ ν g hnonneg hg hlog hmargx
     hmargy (μ.integrable_mul_comp_snd_of_integrable_marginal_mul ν hnonneg
-      hg.aestronglyMeasurable hg.prod_left_ae hweight hmargy)
+      hg.aestronglyMeasurable hg.prod_left_ae hmargy)
     (ae_ae_of_ae_prod (μ.ae_eq_zero_of_marginal_right_eq_zero ν hnonneg
       hg.aestronglyMeasurable hg.prod_left_ae))
 

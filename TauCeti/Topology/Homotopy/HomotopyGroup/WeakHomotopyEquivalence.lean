@@ -433,8 +433,10 @@ theorem isWeakHomotopyEquivalence_of_forall_bijective_succ [PathConnectedSpace X
   refine (isWeakHomotopyEquivalence_iff_forall_bijective x).2 fun n ↦ ?_
   rcases n with _ | n
   · -- Degree zero: both homotopy sets are trivial.
-    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).1 inferInstance
-    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).1 inferInstance
+    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) x).1
+      inferInstance
+    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) (f x)).1
+      inferInstance
     exact Function.bijective_of_subsingleton' _
   · exact h n
 
@@ -504,7 +506,7 @@ end ContinuousMap
 /-- **A homeomorphism is a weak homotopy equivalence.** -/
 theorem Homeomorph.isWeakHomotopyEquivalence {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] (e : X ≃ₜ Y) :
-    (e : C(X, Y)).IsWeakHomotopyEquivalence := by
+    e.toContinuousMap.IsWeakHomotopyEquivalence := by
   convert e.toHomotopyEquiv.isWeakHomotopyEquivalence using 1
   ext : 1; rfl
 
@@ -513,6 +515,6 @@ homotopy equivalences. -/
 theorem Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff {X Y X' Y' : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace X'] [TopologicalSpace Y']
     (eX : X' ≃ₜ X) (eY : Y ≃ₜ Y') (f : C(X, Y)) :
-    ((eY : C(Y, Y')).comp (f.comp (eX : C(X', X)))).IsWeakHomotopyEquivalence ↔
+    (eY.toContinuousMap.comp (f.comp eX.toContinuousMap)).IsWeakHomotopyEquivalence ↔
       f.IsWeakHomotopyEquivalence :=
   eX.isWeakHomotopyEquivalence.comp_comp_iff eY.isWeakHomotopyEquivalence

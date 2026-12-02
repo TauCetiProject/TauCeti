@@ -181,7 +181,7 @@ theorem hopfLoopBoundaryHom_eq_one_iff (k : ℕ)
 theorem hopfLoopBoundaryHom_homotopyGroupMap_mooreLoopSpaceMap (k : ℕ)
     (b : π_ (k + 1) (MooreLoopSpace (sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1) v) 1) :
     hopfLoopBoundaryHom v k (HomotopyGroup.map
-      (MooreLoopSpace.map (x := v) ⟨mk n, continuous_mk n⟩ rfl : C(_, _))
+      (MooreLoopSpace.map (x := v) ⟨mk n, continuous_mk n⟩ rfl).toContinuousMap
       (map_one (MooreLoopSpace.map _ _)) b) = 1 :=
   (hopfLoopBoundaryHom_eq_one_iff v k _).2 ⟨b, rfl⟩
 

@@ -20,11 +20,11 @@ variable, the form in which it can be composed with group homomorphisms into
 
 Over a finite commutative ring `R`, a primitive additive character `ψ` parametrizes all
 characters with values in `ℂ` (or any `RCLike` field) in the same way: `a ↦ ψ.mulShift a` is an
-isomorphism of `R` onto its character group. It is injective by Mathlib's
-`AddChar.to_mulShift_inj_of_isPrimitive`, and bijective because there are at most `#R` characters
-(`AddChar.card_addChar_le`). The primitive characters are exactly the shifts by units. Over a
-finite field, where every nontrivial character is primitive, every additive character is thus a
-shift of any fixed nontrivial one.
+isomorphism of `R` onto its character group, since it is a bijection
+(`AddChar.IsPrimitive.bijective_mulShift`, for values in any domain). The primitive characters are
+exactly the shifts by units (`AddChar.IsPrimitive.existsUnique_units_mulShift_eq`). Over a finite
+field, where every nontrivial character is primitive, every additive character is thus a shift of
+any fixed nontrivial one.
 
 ## Main definitions
 
@@ -34,16 +34,14 @@ shift of any fixed nontrivial one.
 
 ## Main results
 
+* `AddChar.sum_sum_apply_eq_card_mul_card_filter`: character orthogonality summed over a finset,
+  `∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
   the pairing is nondegenerate.
-* `AddChar.IsPrimitive.bijective_mulShift`: the shifts of a primitive character of a finite ring
-  are all the characters, each exactly once.
 * `AddChar.IsPrimitive.existsUnique_mulShift_eq`: every character is the shift of a given
   primitive character by exactly one element.
-* `AddChar.IsPrimitive.existsUnique_units_mulShift_eq`: every primitive character is the shift of
-  a given primitive character by a unique unit.
 -/
 
 public section
@@ -86,15 +84,21 @@ end TauCeti
 
 namespace AddChar
 
-variable {R R' : Type*} [CommRing R] [Finite R] [RCLike R'] {ψ : AddChar R R'}
+open Finset in
+/-- Character orthogonality summed over a finset `s`:
+`∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`. -/
+theorem sum_sum_apply_eq_card_mul_card_filter {G ι : Type*} [AddCommGroup G] [Fintype G]
+    [DecidableEq G] (s : Finset ι) (f : ι → G) :
+    ∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = (Fintype.card G : ℂ) * #{t ∈ s | f t = 0} := by
+  rw [Finset.sum_comm]
+  simp_rw [AddChar.sum_apply_eq_ite]
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
 
-/-- The shifts of a primitive additive character of a finite ring are all its characters, each
-exactly once: `a ↦ ψ.mulShift a` is a bijection. -/
-theorem IsPrimitive.bijective_mulShift (hψ : ψ.IsPrimitive) : Function.Bijective ψ.mulShift := by
-  have := Fintype.ofFinite R
-  have hinj := to_mulShift_inj_of_isPrimitive hψ
-  exact (Fintype.bijective_iff_injective_and_card _).2
-    ⟨hinj, (Fintype.card_le_of_injective _ hinj).antisymm (card_addChar_le R R')⟩
+end AddChar
+
+namespace AddChar
+
+variable {R R' : Type*} [CommRing R] [Finite R] [RCLike R'] {ψ : AddChar R R'}
 
 /-- A primitive additive character `ψ` of a finite ring `R` identifies `R` with its group of
 characters, through `a ↦ ψ.mulShift a`. -/
@@ -127,13 +131,5 @@ exactly one element. -/
 theorem IsPrimitive.existsUnique_mulShift_eq (hψ : ψ.IsPrimitive) (φ : AddChar R R') :
     ∃! a : R, ψ.mulShift a = φ :=
   hψ.bijective_mulShift.existsUnique φ
-
-/-- Every primitive additive character of a finite ring is the shift of a given primitive
-character by a unique unit. -/
-theorem IsPrimitive.existsUnique_units_mulShift_eq (hψ : ψ.IsPrimitive) {φ : AddChar R R'}
-    (hφ : φ.IsPrimitive) : ∃! u : Rˣ, ψ.mulShift u = φ := by
-  obtain ⟨a, rfl⟩ := hψ.bijective_mulShift.2 φ
-  have ha : IsUnit a := hψ.isPrimitive_mulShift_iff.1 hφ
-  exact ⟨ha.unit, rfl, fun u hu ↦ Units.ext (hψ.bijective_mulShift.1 hu)⟩
 
 end AddChar

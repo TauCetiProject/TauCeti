@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.Localization
+public import TauCeti.Algebra.Module.LocalizedModule.Away.Cokernel
 public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -39,8 +41,15 @@ induced by the inclusion `CF⁻ → CF^∞` and the quotient map `CF^∞ → CF�
   and `U`-divisible: every element is killed by a power of `U` and is `U` times another element of
   the image (`TauCeti.HeegaardRegionSystem.exists_X_pow_smul_infinityToPlus_eq_zero` and
   `TauCeti.HeegaardRegionSystem.exists_X_smul_infinityToPlus_eq`). By exactness this image is
-  `HF^∞ ⧸ N` for the image `N` of `HF⁻`, and `HF^∞ = U⁻¹ N`. This file does not identify the
-  image with a sum of copies of the tower `𝒯⁺ = (ZMod 2)[U, U⁻¹] ⧸ U (ZMod 2)[U]`.
+  `HF^∞ ⧸ N` for the image `N` of `HF⁻`, and `HF^∞ = U⁻¹ N`.
+* **The towers.** So the image of `HF^∞` in `HF⁺` is the cokernel of the localization
+  `HF⁻ → U⁻¹ HF⁻`, which is a direct sum of `r` copies of the tower
+  `(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]`, where `r` is the rank of `HF⁻` over `(ZMod 2)[U]`
+  (`TauCeti.HeegaardRegionSystem.nonempty_range_infinityToPlus_linearEquiv_pi`). The tower has
+  basis the classes of `U⁻¹, U⁻², …`, and `U` sends the class of `U⁻ᵏ⁻¹` to that of `U⁻ᵏ` and
+  kills the class of `U⁻¹`; multiplication by `U` identifies it with the tower
+  `𝒯⁺ = (ZMod 2)[U, U⁻¹] ⧸ U (ZMod 2)[U]` of Ozsváth and Szabó. The `U`-torsion of `HF⁻` does not
+  contribute to this image.
 * **Finite generation.** `HF⁻` is a finitely generated `(ZMod 2)[X]`-module, since `CF⁻` is free
   of finite rank over the noetherian ring `(ZMod 2)[X]`; Mathlib's instances for submodules and
   quotients of finite modules over noetherian rings provide `Module.Finite` for it.
@@ -79,6 +88,8 @@ defines for a rational homology sphere, are not part of this file.
 * `TauCeti.HeegaardRegionSystem.exists_X_pow_smul_infinityToPlus_eq_zero` and
   `TauCeti.HeegaardRegionSystem.exists_X_smul_infinityToPlus_eq`: the image of `HF^∞` in `HF⁺`
   is `U`-power torsion and `U`-divisible.
+* `TauCeti.HeegaardRegionSystem.nonempty_range_infinityToPlus_linearEquiv_pi`: the image of
+  `HF^∞` in `HF⁺` is a direct sum of towers, one for each unit of rank of `HF⁻`.
 
 ## References
 
@@ -268,6 +279,21 @@ theorem exists_X_smul_infinityToPlus_eq (b : H.infinityHomology χ h) :
       (X : (ZMod 2)[X]) • H.infinityToPlus h b' = H.infinityToPlus h b := by
   obtain ⟨b', hb'⟩ := (X_smul_infinityHomology_bijective h).2 b
   exact ⟨b', by rw [← map_smul]; exact congrArg _ hb'⟩
+
+/-- **The image of `HF^∞` in `HF⁺` is a sum of towers.** It is isomorphic, as a
+`(ZMod 2)[U]`-module, to the direct sum of `r` copies of the tower
+`(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]`, where `r` is the rank of `HF⁻` over `(ZMod 2)[U]`. By exactness
+the image is the cokernel of the localization `HF⁻ → HF^∞` at the powers of `U`, in which the
+`U`-torsion of `HF⁻` dies and each free summand of `HF⁻` contributes a tower. -/
+theorem nonempty_range_infinityToPlus_linearEquiv_pi :
+    Nonempty (LinearMap.range (H.infinityToPlus h) ≃ₗ[(ZMod 2)[X]]
+      (Fin (Module.finrank (ZMod 2)[X] (H.minusHomology χ h)) →
+        (ZMod 2)[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]))) := by
+  have := isLocalizedModule_minusToInfinity h
+  obtain ⟨e⟩ := IsLocalizedModule.nonempty_quotient_range_linearEquiv_pi irreducible_X
+    (H.minusToInfinity h) (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
+  rw [← (exact_minusToInfinity_infinityToPlus h).linearMap_ker_eq] at e
+  exact ⟨(H.infinityToPlus h).quotKerEquivRange.symm.trans e⟩
 
 end Tower
 

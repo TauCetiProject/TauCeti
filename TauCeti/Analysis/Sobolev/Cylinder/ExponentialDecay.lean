@@ -37,7 +37,7 @@ nondegenerate orbit, which is invertible on `W^{1,2}` for every `C²` loop of co
 (`TauCeti.SymplecticForm.isInvertible_stationarySobolevOperator_of_compatible`).
 
 The argument conjugates `D` by the weight. Multiplication by `β = e^{-κ(s)}` preserves `W^{1,p}`
-(`TauCeti.CylinderSobolev.cutoffL`), and since `∂s (β ζ) = β (∂s ζ - κ' ζ)`, the operator `D`
+(`TauCeti.StripSobolev.cutoffL`), and since `∂s (β ζ) = β (∂s ζ - κ' ζ)`, the operator `D`
 applied to `β ζ` is `β` times the operator of the coefficient field `G - κ'(s) G ∘ sSlot`, which
 differs from `G` by at most `δ ‖G‖_∞` in essential supremum. For `δ` small this perturbed
 operator is invertible with inverse at most twice that of `D`, uniformly in `κ`

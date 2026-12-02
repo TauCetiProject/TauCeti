@@ -192,7 +192,7 @@ theorem blockAverage_of_dim_eq_zero_left (F : HallAlgebra k) {o : SimilarityClas
   have : IsEmpty (Fin o.dim) := by rw [h]; infer_instance
   -- Each block map is similar to the representative of `a`.
   have h_class (X : Matrix (Fin o.dim) (Fin a.dim) k) :
-      ofEnd (blockTriangular o.rep a.rep (Matrix.toLin' X)) = a := by
+      ofEnd (blockTriangular o.rep a.rep X.mulVecLin) = a := by
     conv_rhs => rw [← ofEnd_rep a]
     exact ofEnd_eq_of_apply_eq LinearEquiv.uniqueProd fun p ↦ by
       simp [Subsingleton.elim (o.rep p.1 + _) 0]
@@ -208,7 +208,7 @@ theorem blockAverage_of_dim_eq_zero_right (F : HallAlgebra k) {o : SimilarityCla
     (h : o.dim = 0) (a : SimilarityClass k) : blockAverage F a o = F a := by
   have : IsEmpty (Fin o.dim) := by rw [h]; infer_instance
   have h_class (X : Matrix (Fin a.dim) (Fin o.dim) k) :
-      ofEnd (blockTriangular a.rep o.rep (Matrix.toLin' X)) = a := by
+      ofEnd (blockTriangular a.rep o.rep X.mulVecLin) = a := by
     conv_rhs => rw [← ofEnd_rep a]
     exact ofEnd_eq_of_apply_eq (LinearEquiv.prodUnique) fun p ↦ by
       simp [Subsingleton.elim p.2 0]

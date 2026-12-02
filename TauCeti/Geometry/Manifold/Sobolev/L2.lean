@@ -190,10 +190,10 @@ every smooth `u` on `M` satisfies
 theorem exists_norm_chartReading_zero_le_norm_toLp
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) :
     ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ‖chartReading he ψ 0 u‖ ≤ C * ‖ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))‖ := by
+      ‖chartReading he ψ 0 u‖ ≤ C * ‖ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)‖ := by
   choose C hC using fun i ↦ exists_eLpNorm_cutoffPushforwardSchwartz_le hμ (he i) (ψ i) 2
   refine ⟨∑ i, (C i : ℝ), fun u ↦ ?_⟩
-  have hu := (ContinuousMap.memLp (p := 2) (μ := μ) ℂ (u : C(M, ℂ))).eLpNorm_ne_top
+  have hu := (ContinuousMap.memLp (p := 2) (μ := μ) ℂ (ContinuousMap.ofClass u)).eLpNorm_ne_top
   rw [ContinuousMap.norm_toLp, Finset.sum_mul]
   refine (PiLp.norm_le_sum_norm _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   rw [chartReading_apply, SchwartzMap.norm_toBesselPotentialSpaceCLM_zero, ← ENNReal.coe_toReal,
@@ -209,7 +209,7 @@ theorem exists_norm_toLp_le_norm_chartReading_zero
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) :
     ∃ C, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ‖ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))‖ ≤ C * ‖chartReading he ψ 0 u‖ := by
+      ‖ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)‖ ≤ C * ‖chartReading he ψ 0 u‖ := by
   choose C hC using fun i ↦ exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le hμ (he i) (ψ i) 2
   refine ⟨∑ i, (C i : ℝ), fun u ↦ ?_⟩
   -- `u = ∑ᵢ Ψᵢ u` with `Ψᵢ = ψᵢ ∘ eᵢ`.
@@ -267,7 +267,7 @@ theorem chartSobolevSpaceZeroEquivLp_toChartSobolevSpace
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ (toChartSobolevSpace he ψ 0 u) =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) := by
   rw [chartSobolevSpaceZeroEquivLp, LinearEquiv.extend_eq, LinearEquiv.refl_apply,
     ContMDiffMap.toL2_apply]
 
@@ -276,7 +276,8 @@ theorem chartSobolevSpaceZeroEquivLp_symm_toLp
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))) =
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (ContinuousMap.toLp 2 μ ℂ
+        (ContinuousMap.ofClass u)) =
       toChartSobolevSpace he ψ 0 u := by
   rw [← chartSobolevSpaceZeroEquivLp_toChartSobolevSpace he ψ hμ hψ u,
     ContinuousLinearEquiv.symm_apply_apply]
@@ -309,7 +310,7 @@ theorem chartSobolevToLp_apply {s : ℝ} (hs : 0 ≤ s) (x : chartSobolevSpace h
 theorem chartSobolevToLp_toChartSobolevSpace {s : ℝ} (hs : 0 ≤ s)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevToLp μ he ψ hμ hψ hs (toChartSobolevSpace he ψ s u) =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) := by
   simp [chartSobolevToLp]
 
 /-- On `H⁰(M)`, `TauCeti.chartSobolevToLp` is the isomorphism `H⁰(M) ≃ L²(M, μ)`. -/
@@ -355,7 +356,7 @@ theorem range_chartSobolevToLp_congr {s s' : ℝ} (h : s = s') (hs : 0 ≤ s) (h
 class of a smooth function exactly when it lies in the image of `H^s(M)` for every `s ≥ 0`. -/
 theorem exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp (f : Lp ℂ 2 μ) :
     (∃ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-        ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) = f) ↔
+        ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) = f) ↔
       ∀ s (hs : 0 ≤ s), f ∈ range (chartSobolevToLp μ he ψ hμ hψ hs) := by
   refine ⟨fun ⟨u, hu⟩ s hs ↦ ⟨toChartSobolevSpace he ψ s u, by
     rw [chartSobolevToLp_toChartSobolevSpace, hu]⟩, fun h ↦ ?_⟩

@@ -118,7 +118,10 @@ theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
     simpa using congrArg (w i + ·) ih
 
 /-- A product of powers of one fixed element `a`, with exponents given by `t`, is `a` raised to
-the degree of `t`. -/
+the degree of `t`. It is a simp lemma, so that `simp` turns Mathlib's `MvPowerSeries.coeff_rescale`
+for a constant family into the total-degree form
+`coeff t (rescale (fun _ ↦ c) f) = c ^ t.degree * coeff t f`. -/
+@[simp]
 theorem prod_pow_eq_pow_degree {σ M : Type*} [CommMonoid M] (t : σ →₀ ℕ) (a : M) :
     (t.prod fun _ n ↦ a ^ n) = a ^ t.degree := by
   rw [Finsupp.prod, Finset.prod_pow_eq_pow_sum, degree_apply]

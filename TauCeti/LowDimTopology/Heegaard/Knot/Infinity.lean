@@ -161,7 +161,7 @@ theorem knotInfinityLift_single_monomial (x : H.Generator) (m : Fin 2 →₀ ℕ
       a • (Finsupp.basis fun _ : H.Generator => basisMonomials (Fin 2) (ZMod 2)) ⟨x, m⟩ := by
     simp [Finsupp.smul_single, smul_monomial]
   rw [h, map_smul]
-  simp only [knotInfinityLift, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [knotInfinityLift, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.repr_self, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
     Finsupp.smul_single, smul_eq_mul, mul_one]
 
@@ -643,7 +643,8 @@ theorem knotInfinityAlexanderLift_single_C_mul_T (x : H.Generator) (k : ℤ) (a 
       Finsupp.single (x, -k, A x - k) a := by
   rw [← single_eq_C_mul_T]
   simp only [knotInfinityAlexanderLift, Finsupp.lsum_single, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
+        AddMonoidAlgebra.coeff_single,
     Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
 
 /-- The inverse of forgetting the second index sends `U ^ k x` to `[x, -k, A(x) - k]`. -/

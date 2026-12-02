@@ -211,7 +211,7 @@ theorem homologyOneLinearEquivOfNeg_homologyMap_fibreInclusionChainMap (y) :
       (homologyMap (fibreInclusionChainMap φ (ModuleCat.of ℤ ℤ)) 1 y) =
         (Submodule.Quotient.mk y, 0) := by
     have h := LinearMap.congr_fun (wangSplitting φ x₀ hx₀).property.1 (Submodule.Quotient.mk y)
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       wangCokernelShortComplex_f_mk] at h
     rw [h]
     exact LinearEquiv.apply_symm_apply _ _

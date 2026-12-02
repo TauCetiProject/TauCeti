@@ -11,7 +11,9 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -62,6 +64,8 @@ defined, it agrees with Mathlib's multipliers.
   tempered distribution, on every `f ∈ L²`.
 * `SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul`: for any bounded symbol `m`, a
   Schwartz function `g` with `𝓕 g = m • 𝓕 f` is `T_m f` in `L²`.
+* `MeasureTheory.Lp.coeFn_fourier_translateLp`: on the Fourier side, translation by `h` is
+  multiplication by `exp(2πi ⟪h, ξ⟫)`.
 * `SchwartzMap.coeFn_fourierMultiplierCLM_toLp`: for a Schwartz symbol `σ`, `T_σ` is
   convolution with the Schwartz kernel `𝓕⁻ σ`, that is `T_σ f x = ∫ 𝓕⁻ σ (x - y) • f y` for
   almost every `x`. On Schwartz functions this is `SchwartzMap.fourierMultiplierCLM_eq_convolution`.
@@ -335,6 +339,32 @@ theorem _root_.SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul {f g 
   filter_upwards [(𝓕 g).coeFn_toLp 2, coeFn_lpSMul (r := 2) m ((𝓕 f).toLp 2), hm,
     (𝓕 f).coeFn_toLp 2] with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, Pi.smul_apply', h₃, h₄, h]
+
+/-- **Translation is modulation on the Fourier side.** For `f ∈ L²`, the `L²` Fourier transform of
+the translate `f (· + h)` is almost everywhere `ξ ↦ exp(2πi ⟪h, ξ⟫) • 𝓕 f ξ`. -/
+theorem coeFn_fourier_translateLp (h : E) (f : Lp F 2 (volume : Measure E)) :
+    ⇑(𝓕 (volume.translateLp 2 h f) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (𝐞 (inner ℝ h ξ) : ℂ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
+  have hm : MemLp (fun ξ : E ↦ (𝐞 (inner ℝ h ξ) : ℂ)) ∞ volume :=
+    memLp_top_of_bound (by fun_prop) 1 (.of_forall fun ξ ↦ by simp)
+  suffices volume.translateLp 2 h f = fourierMultiplierCLM F (hm.toLp _) f by
+    rw [this]
+    exact coeFn_fourier_fourierMultiplierCLM_toLp f hm
+  -- Both operators are continuous, so it is enough to compare them on Schwartz functions.
+  refine DenseRange.induction_on
+    (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f ?_ fun f ↦ ?_
+  · exact isClosed_eq (volume.translateLp 2 h).continuous
+      (fourierMultiplierCLM F (hm.toLp _)).continuous
+  have hf := SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul _ (f := f)
+    (g := f.compSubConstCLM ℂ (-h)) hm.coeFn_toLp fun ξ ↦ by
+      rw [SchwartzMap.fourier_compSubConstCLM_apply, inner_neg_left, neg_neg, Circle.smul_def]
+  rw [SchwartzMap.toLpCLM_apply, ← hf]
+  apply Lp.ext
+  filter_upwards [Measure.coeFn_translateLp (mu := (volume : Measure E)) h (f.toLp 2),
+    (f.compSubConstCLM ℂ (-h)).coeFn_toLp 2,
+    (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (f.coeFn_toLp 2 volume)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₂, Function.comp_apply, h₃, SchwartzMap.compSubConstCLM_apply, sub_neg_eq_add]
 
 /-- For a bounded symbol `g` of temperate growth, the `L²` multiplier agrees with the multiplier
 `TemperedDistribution.fourierMultiplierCLM F g` on tempered distributions: for every `f ∈ L²`,

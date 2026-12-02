@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Quadratic.Galois
+import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 
 /-!
 # Dyadic host fields
@@ -18,6 +20,8 @@ A dyadic host adjoins a real dyadic cyclotomic layer and the imaginary quadratic
 auxiliary primes to a base subfield. The compositum description relates containment of fields
 to the Galois description by congruences on cyclotomic exponents. The ambient cyclotomic
 level can be any common multiple, so the same description applies after enlarging the level.
+For two auxiliary primes `q, d ≡ 3 mod 4` the auxiliary part is the compositum of two imaginary
+quadratic fields with discriminants of absolute values `q` and `d`.
 
 The host construction follows the cyclic-host setup of Levent Alpöge's `UpperTheory.Top.KerChi`
 in [the published formalization][source]; here the base field `M` is an arbitrary intermediate
@@ -114,5 +118,40 @@ theorem exists_dyadicHost_eq_sup_iSup_adjoin (hp : ∀ p : Q, (p : ℕ).Prime)
     exact ⟨r, by simpa [Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three (hp₄ p)] using hr⟩
   choose r hr using hex
   exact ⟨r, hr, dyadicHost_eq_sup_iSup_adjoin M Q h₂ hQ hp hp₄ r hr⟩
+
+/-- For two auxiliary primes `q, d ≡ 3 mod 4`, the dyadic host is the compositum of the base, the
+real dyadic layer and two quadratic fields whose discriminants have absolute values `q` and
+`d`. -/
+theorem exists_dyadicHost_pair_eq_sup_quadratic {q d : ℕ}
+    (hQ : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N)
+    (hq : q.Prime) (hd : d.Prime) (hq₄ : q % 4 = 3) (hd₄ : d % 4 = 3) :
+    ∃ Q D : IntermediateField ℚ L,
+      dyadicHost M {q, d} h₂ hQ =
+        (M ⊔ IsCyclotomicExtension.Rat.realCyclotomicSubfield h₂) ⊔ (Q ⊔ D) ∧
+      Module.finrank ℚ Q = 2 ∧ Module.finrank ℚ D = 2 ∧
+      (NumberField.discr Q).natAbs = q ∧ (NumberField.discr D).natAbs = d := by
+  have hp (p : ({q, d} : Finset ℕ)) : (p : ℕ) = q ∨ (p : ℕ) = d := by
+    simpa only [Finset.mem_insert, Finset.mem_singleton] using p.property
+  obtain ⟨r, hr, hE⟩ := exists_dyadicHost_eq_sup_iSup_adjoin M {q, d} h₂ hQ
+    (fun p ↦ (hp p).elim (fun h ↦ h.symm ▸ hq) (fun h ↦ h.symm ▸ hd))
+    (fun p ↦ (hp p).elim (fun h ↦ h.symm ▸ hq₄) (fun h ↦ h.symm ▸ hd₄))
+  let i : ({q, d} : Finset ℕ) := ⟨q, by simp⟩
+  let j : ({q, d} : Finset ℕ) := ⟨d, by simp⟩
+  have hsup : (⨆ p, ℚ⟮r p⟯) = ℚ⟮r i⟯ ⊔ ℚ⟮r j⟯ := by
+    apply le_antisymm (iSup_le fun p ↦ ?_) (sup_le (le_iSup _ i) (le_iSup _ j))
+    rcases hp p with hi | hj
+    · have hpi : p = i := Subtype.ext hi
+      exact hpi ▸ le_sup_left
+    · have hpj : p = j := Subtype.ext hj
+      exact hpj ▸ le_sup_right
+  have quadratic (p : ({q, d} : Finset ℕ)) (hprime : (p : ℕ).Prime) (hmod : (p : ℕ) % 4 = 3) :
+      Module.finrank ℚ ℚ⟮r p⟯ = 2 ∧ (NumberField.discr ℚ⟮r p⟯).natAbs = (p : ℕ) := by
+    obtain ⟨hdeg, hdisc⟩ :=
+      Multiquadratic.finrank_adjoin_singleton_eq_two_and_discr_eq_neg hprime hmod (hr p)
+    exact ⟨hdeg, by rw [hdisc, Int.natAbs_neg, Int.natAbs_natCast]⟩
+  obtain ⟨hi, hdisci⟩ := quadratic i hq hq₄
+  obtain ⟨hj, hdiscj⟩ := quadratic j hd hd₄
+  refine ⟨ℚ⟮r i⟯, ℚ⟮r j⟯, ?_, hi, hj, hdisci, hdiscj⟩
+  rw [hE, hsup]
 
 end TauCeti.FrobeniusRiesz

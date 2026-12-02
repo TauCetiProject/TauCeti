@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Order
+public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
@@ -40,6 +41,8 @@ series only; here the substituted series may have any number of variables.
   and `Matrix.pderiv_toMvPolynomial`.
 * `MvPowerSeries.le_order_pderiv`: if `n + 1 ≤ f.order` then `n ≤ (pderiv i f).order`.
 * `MvPowerSeries.pderiv_map`: partial differentiation commutes with a change of coefficients.
+* `MvPowerSeries.killCompl_pderiv`: setting the variables outside the range of an embedding `e` to
+  zero commutes with the partial derivative in a variable `e i` of that range.
 * `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
   submonoid, such as a subring.
 * `MvPowerSeries.succ_le_order_iff`: `n + 1 ≤ f.order` if and only if the constant coefficient of
@@ -96,6 +99,13 @@ theorem pderiv_map {S : Type*} [CommSemiring R] [CommSemiring S]
     pderiv i (f.map φ) = (pderiv i f).map φ := by
   ext n
   simp only [coeff_pderiv, coeff_map, map_mul, map_add, map_natCast, map_one]
+
+/-- Setting the variables outside the range of an embedding `e` to zero commutes with the partial
+derivative in a variable `e i` of that range. -/
+theorem killCompl_pderiv [CommSemiring R] {τ : Type*} (e : τ ↪ σ) (i : τ)
+    (f : MvPowerSeries σ R) : killCompl e (pderiv (e i) f) = pderiv i (killCompl e f) := by
+  ext n
+  simp [coeff_killCompl, coeff_pderiv, Finsupp.embDomain_add, Finsupp.embDomain_single]
 
 variable [CommSemiring R] [IsAddTorsionFree R]
 
