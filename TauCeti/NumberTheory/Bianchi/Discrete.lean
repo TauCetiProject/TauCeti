@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 /-!
 # Discreteness of Bianchi groups
 
-`isDiscrete_bianchi` proves discreteness of the integral projective image for a number field
+`discreteTopology_bianchi` proves discreteness of the integral projective image for a number field
 with one infinite place, in particular an imaginary quadratic field.
 `InfinitePlace.one_le_of_lt_one` gives a lower bound for the norm of every nonzero algebraic
 integer. The resulting discrete scalar range gives a discrete matrix range by
@@ -30,7 +30,7 @@ open scoped MatrixGroups
 namespace TauCeti
 
 /-- If `F` has only one infinite place, the subgroup `bianchi F ι` of `PSL(2, ℂ)` is discrete. -/
-theorem isDiscrete_bianchi {F : Type*} [Field F] [NumberField F]
+theorem discreteTopology_bianchi {F : Type*} [Field F] [NumberField F]
     (ι : F →+* ℂ) (hF : Fintype.card (InfinitePlace F) = 1) :
     DiscreteTopology (bianchi F ι) := by
   classical
