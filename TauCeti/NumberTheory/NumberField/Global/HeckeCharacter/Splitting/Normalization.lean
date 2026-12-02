@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 /-!
 # Infinity types of norm-corrected splitting characters
@@ -43,7 +43,7 @@ theorem IsSplitting.infinityType_eq (hυ : υ.IsSplitting Φ) :
         complexExponent := 0
         complexAngularFrequency := fun w ↦ if w.val.embedding ∈ Φ then 1 else -1 } := by
   refine infinityType_eq_iff.mpr ⟨fun w ↦ ?_, fun w ↦ ?_⟩
-  · exact (not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val) w.property).elim
+  · exact (not_isReal_of_isTotallyComplex w.val w.property).elim
   apply ContinuousMonoidHom.ext
   intro z
   apply Units.ext
@@ -72,12 +72,10 @@ theorem IsSplitting.infinityType_mul_zpow_mul_normPow (hυ : υ.IsSplitting Φ)
     {n : AlgebraicInfinityType E} (hχ : χ.infinityType = n.toContinuous) (j k : ℤ) :
     (χ * υ ^ (-k) * normPow E ((j : ℂ) - (k : ℂ) / 2)).infinityType =
       AlgebraicInfinityType.toContinuous (fun φ ↦ n φ + j - if φ ∈ Φ then k else 0) := by
-  have hp (m : ℤ) : (υ ^ m).infinityType = m • υ.infinityType := by
-    cases m <;> simp [zpow_negSucc]
-  rw [infinityType_mul, infinityType_mul, hχ, hp, hυ.infinityType_eq, infinityType_normPow]
+  rw [infinityType_mul, infinityType_mul, hχ, infinityType_zpow, hυ.infinityType_eq,
+    infinityType_normPow]
   ext w
-  · exact (not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val) w.property).elim
-  · exact (not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val) w.property).elim
+  all_goals try exact (not_isReal_of_isTotallyComplex w.val w.property).elim
   all_goals
     have hc := Φ.star_mem_iff w.val.embedding
     by_cases hw : w.val.embedding ∈ Φ <;>
@@ -88,23 +86,8 @@ conductor exponent at every finite place unchanged. -/
 theorem IsSplitting.conductorExponent_mul_zpow_mul_normPow (hυ : υ.IsSplitting Φ)
     (k : ℤ) (s : ℂ) (v : HeightOneSpectrum (𝓞 E)) :
     (χ * υ ^ k * normPow E s).conductorExponent v = χ.conductorExponent v := by
-  have hcomp (u : (v.adicCompletion E)ˣ) (hu : Valued.v (u : v.adicCompletion E) = 1) :
-      (χ * υ ^ k * normPow E s).finiteComponent v u = χ.finiteComponent v u := by
-    have hυk : (υ ^ k).finiteComponent v u = 1 := by
-      rw [finiteComponent_apply, ContinuousMonoidHom.zpow_apply, ← finiteComponent_apply,
-        hυ.finiteComponent_apply_eq_one v hu, one_zpow]
-    simp [ContinuousMonoidHom.mul_apply, hυk,
-      finiteComponent_normPow_of_valued_eq_one s v hu]
-  have hunit {n : ℕ} {u : (v.adicCompletion E)ˣ}
-      (hu : u ∈ TauCeti.unitFiltration (v.adicCompletion E) n) :
-      Valued.v (u : v.adicCompletion E) = 1 :=
-    (HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff v).mp
-      (TauCeti.unitFiltration_antitone (Nat.zero_le n) hu)
-  refine le_antisymm ((conductorExponent_le_iff _ v _).mpr fun u hu ↦ ?_)
-    ((conductorExponent_le_iff _ v _).mpr fun u hu ↦ ?_)
-  · rw [hcomp u (hunit hu)]
-    exact χ.finiteComponent_eq_one_of_mem_unitFiltration hu
-  · rw [← hcomp u (hunit hu)]
-    exact (χ * υ ^ k * normPow E s).finiteComponent_eq_one_of_mem_unitFiltration hu
+  rw [conductorExponent_mul_of_conductorExponent_eq_zero _ _ v (conductorExponent_normPow s v),
+    conductorExponent_mul_of_conductorExponent_eq_zero _ _ v
+      (conductorExponent_zpow_eq_zero υ k v (hυ.conductorExponent_eq_zero v))]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
