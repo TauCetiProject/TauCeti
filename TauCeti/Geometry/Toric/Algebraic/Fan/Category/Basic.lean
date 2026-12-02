@@ -128,9 +128,14 @@ theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := Hom.ext h
 
 /-- The functor taking a fan to its integral lattice and a fan morphism to its map of integral
 vectors. -/
+@[simps obj]
 def forgetLattice : FanCat.{u} ⥤ AddCommGrpCat.{u} where
   obj X := AddCommGrpCat.of X.N
   map f := AddCommGrpCat.ofHom f.hom.latticeMap
+
+/-- The lattice functor takes a fan morphism to its map of integral vectors. -/
+@[simp]
+theorem forgetLattice_map_hom (f : X ⟶ Y) : (forgetLattice.map f).hom = f.hom.latticeMap := (rfl)
 
 /-- A fan morphism is determined by its map of integral vectors, so `forgetLattice` is faithful. -/
 instance : forgetLattice.{u}.Faithful where
@@ -151,11 +156,9 @@ def toIso (e : FanEquiv Φ Ψ) : FanCat.of Φ ≅ FanCat.of Ψ where
   hom := FanCat.ofHom e.toFanHom
   inv := FanCat.ofHom e.symm.toFanHom
   hom_inv_id := by
-    rw [← FanCat.ofHom_comp, ← toFanHom_trans, self_trans_symm, toFanHom_refl]
-    rfl
+    rw [← FanCat.ofHom_comp, ← toFanHom_trans, self_trans_symm, toFanHom_refl, FanCat.ofHom_id]
   inv_hom_id := by
-    rw [← FanCat.ofHom_comp, ← toFanHom_trans, symm_trans_self, toFanHom_refl]
-    rfl
+    rw [← FanCat.ofHom_comp, ← toFanHom_trans, symm_trans_self, toFanHom_refl, FanCat.ofHom_id]
 
 /-- The forward morphism of the isomorphism of a fan equivalence is its fan morphism. -/
 @[simp]

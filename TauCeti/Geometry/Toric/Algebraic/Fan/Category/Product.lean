@@ -22,7 +22,8 @@ categorical product of two bundled fans is the bundled product fan.
 * `TauCeti.Toric.FanCat.prodFan`: the binary fan formed by the product fan and its projections.
 * `TauCeti.Toric.FanCat.isLimitProdFan`: this binary fan is a limit cone.
 * `TauCeti.Toric.FanCat.prodIso`: the categorical product of two bundled fans is the bundled
-  product fan, compatibly with the projections.
+  product fan, compatibly with the projections and with pairings
+  (`TauCeti.Toric.FanCat.lift_prodIso_hom`).
 
 ## References
 
@@ -30,7 +31,7 @@ The product fan is described in §1.4 of W. Fulton, *Introduction to Toric Varie
 D. Cox, J. Little and H. Schenck, *Toric Varieties*.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits
 
@@ -41,7 +42,7 @@ namespace TauCeti.Toric.FanCat
 variable (X Y : FanCat.{u})
 
 /-- The product fan of two bundled fans, with its two projections, as a binary fan. -/
-def prodFan : BinaryFan X Y :=
+@[expose] def prodFan : BinaryFan X Y :=
   BinaryFan.mk (P := of (X.fan.prod Y.fan)) (ofHom (FanHom.fst X.fan Y.fan))
     (ofHom (FanHom.snd X.fan Y.fan))
 
@@ -59,12 +60,14 @@ def isLimitProdFan : IsLimit (prodFan X Y) :=
   BinaryFan.isLimitMk (W := of (X.fan.prod Y.fan)) (fun s ↦ ofHom (s.fst.hom.prod s.snd.hom))
     (fun s ↦ hom_ext (FanHom.fst_comp_prod s.fst.hom s.snd.hom))
     (fun s ↦ hom_ext (FanHom.snd_comp_prod s.fst.hom s.snd.hom))
-    fun s m hf hg ↦ by
-      refine hom_ext <| FanHom.ext ?_
-      rw [hom_ofHom, FanHom.prod_latticeMap, ← hf, ← hg, hom_comp, hom_comp, hom_ofHom, hom_ofHom,
-        FanHom.comp_latticeMap, FanHom.comp_latticeMap, FanHom.fst_latticeMap,
-        FanHom.snd_latticeMap]
-      exact (AddMonoidHom.prod_unique m.hom.latticeMap).symm
+    fun s m hf hg ↦ hom_ext <| by
+      rw [hom_ofHom, ← hf, ← hg]
+      exact (FanHom.prod_unique m.hom).symm
+
+/-- The morphism into the product fan induced by a binary fan pairs its two projections. -/
+@[simp]
+theorem isLimitProdFan_lift_hom (s : BinaryFan X Y) :
+    ((isLimitProdFan X Y).lift s).hom = s.fst.hom.prod s.snd.hom := (rfl)
 
 instance : HasBinaryProducts FanCat.{u} :=
   have {X Y : FanCat.{u}} : HasLimit (pair X Y) := ⟨⟨⟨_, isLimitProdFan X Y⟩⟩⟩
@@ -98,5 +101,12 @@ projection. -/
 theorem prodIso_inv_snd :
     (prodIso X Y).inv ≫ Limits.prod.snd = ofHom (FanHom.snd X.fan Y.fan) :=
   limit.isoLimitCone_inv_π ⟨_, isLimitProdFan X Y⟩ ⟨.right⟩
+
+/-- Under `prodIso`, the categorical pairing of two morphisms is the pairing of fan morphisms. -/
+@[reassoc (attr := simp)]
+theorem lift_prodIso_hom {W : FanCat.{u}} (f : W ⟶ X) (g : W ⟶ Y) :
+    prod.lift f g ≫ (prodIso X Y).hom = ofHom (f.hom.prod g.hom) :=
+  BinaryFan.IsLimit.hom_ext (isLimitProdFan X Y)
+    (by simp [prodFan, ← ofHom_comp]) (by simp [prodFan, ← ofHom_comp])
 
 end TauCeti.Toric.FanCat
