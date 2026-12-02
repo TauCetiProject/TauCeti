@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Fourier.Decay
 
 /-!
@@ -24,12 +25,13 @@ the oscillatory integral
 cutoff. This file proves the calculus rules with which oscillatory integrals are manipulated.
 
 * **Integration by parts in the position.** If `b'` is the derivative of `b` in the position
-  along a direction `v`, then `I(b') = I(i ⟪v, ξ⟫ b)`
+  along a direction `v`, and both have integrable position slices, then `I(b') = I(i ⟪v, ξ⟫ b)`
   (`TauCeti.oscillatoryIntegral_eq_of_hasLineDerivAt_fst`): a derivative of the amplitude in the
   position is multiplication by the frequency; iterated, it trades position derivatives of the
   amplitude for powers of the frequency. The identity holds slice by slice in the frequency, by
-  integration by parts against the phase
-  (`TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`).
+  integration by parts against the phase, whose derivative along `v` is
+  `-i ⟪v, ξ⟫ exp(-i ⟪y, ξ⟫)` (`TauCeti.hasLineDerivAt_exp_neg_inner_mul_I`,
+  `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`).
 * **Integration by parts in the frequency.** If `b'` is the derivative of `b` in the frequency
   along `v`, then `I(b') = I(i ⟪y, v⟫ b)` (`TauCeti.oscillatoryIntegral_eq_of_hasLineDerivAt_snd`):
   a derivative of the amplitude in the frequency is multiplication by the position. Here neither
@@ -44,10 +46,12 @@ cutoff. This file proves the calculus rules with which oscillatory integrals are
   is the oscillatory integral of the paired amplitude `∫ φ(x) a x dx`: integrating in the
   parameter commutes with the oscillatory integral.
 * **Differentiation in a parameter.** If `b x` depends differentiably on a parameter `x` in a real
-  normed space, with derivative `b' x`, and the amplitude estimates hold for `b x₀`, and for
-  `b' x` uniformly for `x` near `x₀`, then `x ↦ I(b x)` is differentiable at `x₀` with derivative
-  `I(b' x₀)` (`TauCeti.hasFDerivAt_oscillatoryIntegral`): the oscillatory integral may be
-  differentiated under the integral sign.
+  normed space, with derivative `b' x`, the position slices of `b x` are integrable for `x` near
+  `x₀`, the amplitude estimates hold for `b x₀`, and for `b' x` uniformly for `x` near `x₀`, and
+  `b' x` is dominated in the position by an integrable function uniformly for `x` near `x₀`,
+  then `x ↦ I(b x)` is differentiable at `x₀` with derivative `I(b' x₀)`
+  (`TauCeti.hasFDerivAt_oscillatoryIntegral`): the oscillatory integral may be differentiated
+  under the integral sign.
 
 The amplitude estimates in the last three rules are those under which the oscillatory integral
 converges: position derivatives through some order `N > m + dim E`, integrable in the position,
@@ -85,7 +89,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The phase `y ↦ exp(-i ⟪y, ξ⟫)` has derivative `-i ⟪v, ξ⟫ exp(-i ⟪y, ξ⟫)` along `v`. -/
-private lemma hasLineDerivAt_exp_neg_inner_mul_I (y ξ v : E) :
+theorem hasLineDerivAt_exp_neg_inner_mul_I (y ξ v : E) :
     HasLineDerivAt ℝ (fun y : E ↦ Complex.exp (-(⟪y, ξ⟫ * Complex.I)))
       (-(⟪v, ξ⟫ * Complex.I) * Complex.exp (-(⟪y, ξ⟫ * Complex.I))) y v := by
   have h : HasDerivAt (fun t : ℝ ↦ -((⟪y, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪v, ξ⟫ * Complex.I))
@@ -136,49 +140,6 @@ theorem oscillatoryIntegral_eq_of_hasLineDerivAt_fst {b b' : E × E → W} {v : 
     ← integral_smul]
   simp only [smul_comm (⟪v, ξ⟫ * Complex.I : ℂ)]
 
-/-! ### Amplitude estimates -/
-
-section Estimates
-
-variable {m C : ℝ} {N : ℕ}
-
-/-- The order-zero hypothesis of the amplitude estimates makes the position slice integrable. -/
-private lemma integrable_of_integrable_iteratedFDeriv_zero {g : E → W}
-    (h : Integrable (iteratedFDeriv ℝ 0 g)) : Integrable g := by
-  rwa [iteratedFDeriv_zero_eq_comp, Function.comp_def,
-    LinearIsometryEquiv.integrable_comp_iff] at h
-
-/-- The frequency weight `⟨ξ⟩ ^ (m - N)` is integrable when `N > m + dim E`. -/
-private lemma integrable_one_add_norm_sq_rpow_sub' (hNm : m + finrank ℝ E < N) :
-    Integrable fun ξ : E ↦ (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
-  have hr : (finrank ℝ E : ℝ) < N - m := by linarith
-  simpa only [show -((N : ℝ) - m) / 2 = (m - N) / 2 by ring] using
-    integrable_rpow_neg_one_add_norm_sq (E := E) (μ := volume) hr
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The phase factor has norm `1`. -/
-private lemma norm_exp_neg_inner_mul_I' (y ξ : E) :
-    ‖Complex.exp (-(⟪y, ξ⟫ * Complex.I))‖ = 1 := by
-  rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The phase factor of the position integral is a continuous function of `(y, ξ)`. -/
-private lemma continuous_exp_neg_inner_mul_I :
-    Continuous fun p : E × E ↦ Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) := by
-  fun_prop
-
-/-- The position integral of an a.e. strongly measurable amplitude is a.e. strongly measurable in
-the frequency. -/
-private lemma aestronglyMeasurable_integral_exp_smul {a : E × E → W} (ha : AEStronglyMeasurable a) :
-    AEStronglyMeasurable fun ξ ↦ ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • a (y, ξ) := by
-  have h : AEStronglyMeasurable (fun p : E × E ↦ Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) • a p)
-      (volume.prod volume) := by
-    rw [← Measure.volume_eq_prod]
-    exact continuous_exp_neg_inner_mul_I.aestronglyMeasurable.smul ha
-  exact h.prod_swap.integral_prod_right'
-
-end Estimates
-
 /-! ### Pairing with a parameter -/
 
 section Pairing
@@ -204,11 +165,12 @@ theorem integral_oscillatoryIntegral (hb : StronglyMeasurable (Function.uncurry 
   swap
   · simp only [oscillatoryIntegral_def, integral_of_not_completeSpace hW]
   have hslice (x : X) (ξ : E) : Integrable fun y ↦ b x (y, ξ) :=
-    integrable_of_integrable_iteratedFDeriv_zero (hint x ξ 0 (Nat.zero_le _))
+    integrable_iteratedFDeriv_zero_iff.1 (hint x ξ 0 (Nat.zero_le _))
   -- The integrand `exp(-i ⟪y, ξ⟫) b x (y, ξ)`, as a function of `((x, ξ), y)` and of `(x, y)`.
   have hK : StronglyMeasurable fun q : (X × E) × E ↦
       Complex.exp (-(⟪q.2, q.1.2⟫ * Complex.I)) • b q.1.1 (q.2, q.1.2) :=
-    (continuous_exp_neg_inner_mul_I.stronglyMeasurable.comp_measurable
+    ((by fun_prop : Continuous fun p : E × E ↦ Complex.exp (-(⟪p.1, p.2⟫ * Complex.I))
+        ).stronglyMeasurable.comp_measurable
         (by fun_prop : Measurable fun q : (X × E) × E ↦ (q.2, q.1.2))).smul
       (hb.comp_measurable (by fun_prop : Measurable fun q : (X × E) × E ↦ (q.1.1, (q.2, q.1.2))))
   have hKξ (ξ : E) : StronglyMeasurable fun q : X × E ↦
@@ -218,7 +180,7 @@ theorem integral_oscillatoryIntegral (hb : StronglyMeasurable (Function.uncurry 
   have hG : Integrable (Function.uncurry fun x ξ ↦
       ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b x (y, ξ)) (μ.prod volume) := by
     refine (((hc.const_mul (2 ^ (N + 1))).mul_prod
-      (integrable_one_add_norm_sq_rpow_sub' hNm))).mono'
+      (integrable_one_add_norm_sq_rpow_sub hNm))).mono'
       (hK.integral_prod_right' (ν := volume)).aestronglyMeasurable (ae_of_all _ fun q ↦ ?_)
     simpa only [Function.uncurry, mul_assoc] using
       norm_integral_exp_smul_le (hdiff q.1) (hint q.1) (h₀ q.1) (hN q.1) q.2
@@ -230,7 +192,7 @@ theorem integral_oscillatoryIntegral (hb : StronglyMeasurable (Function.uncurry 
     refine (hc.mul_const ((1 + ‖ξ‖ ^ 2) ^ (m / 2))).mono'
       (hKξ ξ).norm.integral_prod_right'.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
     rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-    simpa only [Function.uncurry, norm_smul, norm_exp_neg_inner_mul_I', one_mul] using h₀ x ξ
+    simpa only [Function.uncurry, norm_smul, norm_exp_neg_inner_mul_I, one_mul] using h₀ x ξ
   simp only [oscillatoryIntegral_def]
   rw [integral_integral_swap hG]
   congr 1 with ξ
@@ -281,7 +243,7 @@ theorem hasFDerivAt_oscillatoryIntegral (hr : 0 < r)
     HasFDerivAt (fun x ↦ oscillatoryIntegral (b x)) (oscillatoryIntegral (b' x₀)) x₀ := by
   have hx₀ : x₀ ∈ ball x₀ r := mem_ball_self hr
   have hslice' (x : X) (hx : x ∈ ball x₀ r) (ξ : E) : Integrable fun y ↦ b' x (y, ξ) :=
-    integrable_of_integrable_iteratedFDeriv_zero (hint' x hx ξ 0 (Nat.zero_le _))
+    integrable_iteratedFDeriv_zero_iff.1 (hint' x hx ξ 0 (Nat.zero_le _))
   -- The position integrals are differentiable in the parameter, at every point of the ball.
   have hinner (ξ : E) (x : X) (hx : x ∈ ball x₀ r) :
       HasFDerivAt (fun x ↦ ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b x (y, ξ))
@@ -292,7 +254,7 @@ theorem hasFDerivAt_oscillatoryIntegral (hr : 0 < r)
       (integrable_exp_neg_inner_smul (hbi x hx ξ) ξ)
       (integrable_exp_neg_inner_smul (hslice' x hx ξ) ξ).aestronglyMeasurable
       (ae_of_all _ fun y x' hx' ↦ by
-        rw [norm_smul, norm_exp_neg_inner_mul_I', one_mul]
+        rw [norm_smul, norm_exp_neg_inner_mul_I, one_mul]
         exact hbg x' hx' y ξ)
       (hg ξ)
       (ae_of_all _ fun y x' hx' ↦ (hbd x' hx' (y, ξ)).const_smul _)
@@ -306,7 +268,7 @@ theorem hasFDerivAt_oscillatoryIntegral (hr : 0 < r)
     (aestronglyMeasurable_integral_exp_smul hb')
     (ae_of_all _ fun ξ x hx ↦ norm_integral_exp_smul_le (hdiff' x hx) (hint' x hx) (h₀' x hx)
       (hN' x hx) ξ)
-    ((integrable_one_add_norm_sq_rpow_sub' hNm).const_mul _)
+    ((integrable_one_add_norm_sq_rpow_sub hNm).const_mul _)
     (ae_of_all _ fun ξ x hx ↦ hinner ξ x hx)
 
 end Parameter
@@ -463,11 +425,9 @@ private lemma norm_integral_cutoff_smul_le {b : E × E → W} (hb : AEStronglyMe
     (hε : ε ≠ 0) :
     ‖∫ p : E × E, ψ (ε • p.2) • Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) • b p‖ ≤
       M * ∫ ξ, ‖∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b (y, ξ)‖ := by
-  have h := Measure.volume_eq_prod E E ▸ integrable_cutoff_smul hb hbi h₀ hψ hψs hε
-  rw [Measure.volume_eq_prod, integral_prod_symm _ h, ← integral_const_mul]
+  rw [integral_cutoff_smul_eq_integral_smul hb hbi h₀ hψ hψs hε, ← integral_const_mul]
   refine norm_integral_le_of_norm_le (hF.norm.const_mul M) (ae_of_all _ fun ξ ↦ ?_)
-  dsimp only
-  rw [integral_smul, norm_smul]
+  rw [norm_smul]
   exact mul_le_mul_of_nonneg_right (hM _) (norm_nonneg _)
 
 /-- **Integration by parts in the frequency for oscillatory integrals.** Let `b` and `b'` be
@@ -507,7 +467,7 @@ theorem oscillatoryIntegral_eq_of_hasLineDerivAt_snd {b b' : E × E → W} {v : 
   · simp only [oscillatoryIntegral_def, integral_of_not_completeSpace hW]
   have hslice {a : E × E → W} (ha : ∀ ξ, ∀ k ≤ N, Integrable (iteratedFDeriv ℝ k fun y ↦ a (y, ξ)))
       (ξ : E) : Integrable fun y ↦ a (y, ξ) :=
-    integrable_of_integrable_iteratedFDeriv_zero (ha ξ 0 (Nat.zero_le _))
+    integrable_iteratedFDeriv_zero_iff.1 (ha ξ 0 (Nat.zero_le _))
   obtain ⟨χ, χ', hχ, hχc, hχs, hχ0, hψc, hψs⟩ := exists_cutoff v
   obtain ⟨M, hM⟩ := hψc.bounded_above_of_compact_support hψs
   -- The regularizations of `b'` and of `i ⟪y, v⟫ b` converge to their oscillatory integrals, and
