@@ -55,9 +55,9 @@ theorem setIntegral_setOf_exists_condExp_lt_le [IsFiniteMeasure μ] {f : Ω → 
   set p : ℕ → Ω → ℝ := fun n ↦ μ[f | ℱ n]
   have hp (n : ℕ) : Measurable[ℱ n] (p n) := stronglyMeasurable_condExp.measurable
   -- `F n`: the conditional expectation first drops below `t` at time `n`.
-  set F : ℕ → Set Ω := disjointed fun n ↦ p n ⁻¹' Iio t
+  set F : ℕ → Set Ω := disjointed fun n ↦ p n ⁻¹' Iio t with hFdef
   have hF (n : ℕ) : MeasurableSet[ℱ n] (F n) := by
-    rw [show F n = _ from disjointed_eq_inter_compl _ n]
+    rw [hFdef, disjointed_eq_inter_compl]
     exact (hp n measurableSet_Iio).inter <| .iInter fun m ↦ .iInter fun hm ↦
       ((stronglyMeasurable_condExp.mono (ℱ.mono hm.le)).measurable measurableSet_Iio).compl
   have hFm (n : ℕ) : MeasurableSet (F n) := ℱ.le n _ (hF n)
