@@ -82,7 +82,10 @@ theorem map_mem_iwahoriLoopSubgroup {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     NatTrans.naturality_apply (positiveLoopToLoop k H) f b⟩
 
 /-- The presheaf of literal left Iwahori cosets on affine `k`-algebras. -/
-noncomputable abbrev iwahoriCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type u where
+-- Implicit transparency identifies sections with native cosets when matching API lemmas,
+-- without making the map implementation reducible to simp.
+@[expose, implicit_reducible]
+noncomputable def iwahoriCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type u where
   obj R := IwahoriCoset H J R.unop.unop
   map f := ↾Quotient.map' ((loopGroup k H).map f.unop.unop) (fun a b hab ↦ by
     apply QuotientGroup.leftRel_apply.mpr
@@ -98,7 +101,13 @@ noncomputable abbrev iwahoriCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤
       exact congrArg QuotientGroup.mk
         (congrArg (fun m ↦ m.hom a) ((loopGroup k H).map_comp f.unop.unop g.unop.unop))
 
+/-- The sections of the Iwahori-coset presheaf are literal left cosets. -/
+@[simp]
+theorem iwahoriCosetPresheaf_obj (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
+    (iwahoriCosetPresheaf H J).obj R = IwahoriCoset H J R.unop.unop := (rfl)
+
 /-- Coefficient extension maps a coset by mapping its loop representative. -/
+@[simp]
 theorem iwahoriCosetPresheaf_map_mk {R S : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : R ⟶ S)
     (a : (loopGroup k H).obj R.unop.unop) :
     (iwahoriCosetPresheaf H J).map f (QuotientGroup.mk a) =
@@ -427,11 +436,12 @@ theorem constantIwahoriCoset_iwahoriCosetFiberEquiv (R : CommAlgCat.{u} k)
   congrArg Subtype.val ((positiveIwahoriCosetEquiv H J R).apply_symm_apply _)
 
 /-- Coefficient maps commute with the left loop action on cosets. -/
+@[simp]
 theorem iwahoriCosetPresheaf_map_smul {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     (g : (loopGroup k H).obj R) (q : IwahoriCoset H J R) :
     (iwahoriCosetPresheaf H J).map f.op.op (g • q) =
-      ((loopGroup k H).map f).hom g •
-        ((iwahoriCosetPresheaf H J).map f.op.op q : IwahoriCoset H J S) := by
+      HSMul.hSMul (β := IwahoriCoset H J S) (γ := IwahoriCoset H J S)
+        (((loopGroup k H).map f).hom g) ((iwahoriCosetPresheaf H J).map f.op.op q) := by
   induction q using Quotient.inductionOn' with | _ a =>
     rw [MulAction.Quotient.smul_mk, iwahoriCosetPresheaf_map_mk,
       iwahoriCosetPresheaf_map_mk, MulAction.Quotient.smul_mk]
