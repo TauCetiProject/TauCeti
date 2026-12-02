@@ -25,7 +25,7 @@ rational elements `γ` of an algebraic group by their characteristic polynomial)
 
 ## Main results
 
-* `MeasureTheory.integral_tsum_preimage_coe_finset`: decomposition of the Bochner integral over a
+* `MeasureTheory.integral_tsum_preimage_fiberwise`: decomposition of the Bochner integral over a
   finite union of fibers `χ ⁻¹' F` (`F : Finset α`) into the finite sum of fiber integrals.
 * `MeasureTheory.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
@@ -60,14 +60,14 @@ variable [MeasurableSpace X] {μ : Measure X}
 /-- For a finite set `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ K i x` is a.e. summable and
 each fiber sum `x ↦ ∑' i : χ ⁻¹' {a}, K i x` is integrable for `a ∈ F`, the Bochner integral over
 `χ ⁻¹' F` equals the sum over `a ∈ F` of the fiber integrals. -/
-theorem integral_tsum_preimage_coe_finset {χ : ι → α} {K : ι → X → E} (F : Finset α)
+theorem integral_tsum_preimage_fiberwise {χ : ι → α} {K : ι → X → E} (F : Finset α)
     (hs : ∀ᵐ x ∂μ, ∀ a ∈ F, Summable fun i : χ ⁻¹' {a} ↦ K i x)
     (hint : ∀ a ∈ F, Integrable (fun x ↦ ∑' i : χ ⁻¹' {a}, K i x) μ) :
     ∫ x, ∑' i : χ ⁻¹' (F : Set α), K i x ∂μ = ∑ a ∈ F, ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ := by
   rw [← integral_finsetSum F hint]
   refine integral_congr_ae ?_
   filter_upwards [hs] with x hx
-  exact F.tsum_preimage (f := fun i ↦ K i x) hx
+  exact F.tsum_preimage_fiberwise (f := fun i ↦ K i x) hx
 
 /-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `α` is
 countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are

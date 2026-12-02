@@ -89,7 +89,7 @@ fiber products. -/
 @[to_additive /-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is
 summable for `a ∈ F`, the infinite sum over `χ ⁻¹' F` decomposes as the finite sum over `a ∈ F` of
 the fiber sums. -/]
-theorem tprod_preimage {ι α E : Type*} [CommMonoid E] [TopologicalSpace E]
+theorem tprod_preimage_fiberwise {ι α E : Type*} [CommMonoid E] [TopologicalSpace E]
     [ContinuousMul E] [T2Space E] {χ : ι → α} {f : ι → E} (F : Finset α)
     (hm : ∀ a ∈ F, Multipliable fun i : χ ⁻¹' {a} ↦ f i) :
     ∏' i : χ ⁻¹' (F : Set α), f i = ∏ a ∈ F, ∏' i : χ ⁻¹' {a}, f i := by
