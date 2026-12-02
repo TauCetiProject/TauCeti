@@ -44,7 +44,9 @@ satisfies `cfc f A * V = V * cfc f B`, since both functional calculi agree with 
 the two finite spectra. Compressing `cfc f A` to an `A`-invariant subspace thus gives the
 functional calculus of the compression of `A`. For the same reason the functional calculus
 commutes with transposition, and, being a continuous unital ⋆-algebra isomorphism, reindexing
-rows and columns along one equivalence commutes with it too.
+rows and columns along one equivalence commutes with it too. The inclusion of one block of a
+block-diagonal Hermitian matrix intertwines it with that block, so the functional calculus acts
+blockwise on block-diagonal matrices.
 
 *Traces.* The trace of `cfc f A` is `∑ᵢ f(aᵢ)` over the eigenvalues `aᵢ` of `A`. For a second
 Hermitian matrix `B` with eigenvalues `bⱼ`, the trace of `cfc f A * cfc g B` is
@@ -74,6 +76,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
+* `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
+  blockwise;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul` — `cfc f A` acts by `f μ` on an
   eigenvector of `A` with eigenvalue `μ`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc` — the Euclidean operator of `cfc f A` is the symmetric
@@ -186,6 +190,23 @@ theorem cfc_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m) (f : �
       exact (reindex e e).injective h
     rw [cfc_apply_of_not_predicate A hA, cfc_apply_of_not_predicate _ hA']
     simp
+
+/-- **The functional calculus acts blockwise on block-diagonal matrices**: for Hermitian blocks
+`M k`, `cfc f (blockDiagonal M) = blockDiagonal (fun k ↦ cfc f (M k))`. -/
+theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] [DecidableEq o]
+    {M : o → Matrix m m 𝕜} (hM : ∀ k, (M k).IsHermitian) (f : ℝ → ℝ) :
+    cfc f (blockDiagonal M) = blockDiagonal fun k ↦ cfc f (M k) := by
+  ext ⟨i, k'⟩ ⟨j, k⟩
+  -- The inclusion `V` of the `k`-th block intertwines `blockDiagonal M` with `M k`.
+  set V : Matrix (m × o) m 𝕜 := of fun p l ↦ if p = (l, k) then 1 else 0
+  have hV : blockDiagonal M * V = V * M k := by
+    ext ⟨i, k'⟩ j
+    rw [Matrix.mul_apply, Matrix.mul_apply]
+    by_cases hk : k' = k <;> simp [V, blockDiagonal_apply, hk]
+  have h := congr_fun₂ ((isHermitian_blockDiagonal_iff.2 hM).cfc_mul_eq_mul_cfc (hM k) hV f)
+    (i, k') j
+  rw [Matrix.mul_apply, Matrix.mul_apply] at h
+  by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/

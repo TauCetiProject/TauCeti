@@ -28,7 +28,8 @@ The file also records the standard way of certifying a rational matrix as positi
 it as `Bᴴ * B` for an explicit `B`, and check that it is invertible. One general fact about
 `Matrix.PosDef` over any ring is recorded alongside, since Mathlib does not state it: a matrix on
 an empty index type is positive definite, which is what the rank-zero members of the classical
-Cartan families need. So is the `1 × 1` criterion: such a matrix over a nontrivial star-ordered
+Cartan families need, and that a block-diagonal matrix is positive definite exactly when its
+blocks are. So is the `1 × 1` criterion: such a matrix over a nontrivial star-ordered
 ring without zero divisors is positive definite exactly when its single entry is positive. So is
 the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper star, such as `ℝ`.
 On at most two indices over a linearly ordered ring with trivial star, a symmetric
@@ -37,6 +38,8 @@ matrix is positive definite if its diagonal entries and order-two principal mino
 ## Main results
 
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
+* `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix is positive definite exactly when
+  its blocks are.
 * `Matrix.posDef_fin_one_iff`: a `1 × 1` matrix is positive definite exactly when its single
   entry is positive.
 * `Matrix.IsSymm.posDef_of_card_le_two`: positive diagonal entries and order-two principal
@@ -137,6 +140,34 @@ theorem _root_.Matrix.PosDef.of_isEmpty {R : Type*} [Ring R] [PartialOrder R] [S
     [IsEmpty n] (A : _root_.Matrix n n R) : A.PosDef :=
   ⟨_root_.Matrix.ext fun i _ ↦ isEmptyElim i,
     fun _ hx ↦ (hx (Finsupp.ext fun i ↦ isEmptyElim i)).elim⟩
+
+/-- **A block-diagonal matrix is positive definite exactly when its blocks are**: its quadratic
+form is the sum of the quadratic forms of the blocks at the corresponding pieces of the vector, and
+each block is a principal submatrix. -/
+theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [Finite m] [Finite o] [DecidableEq o]
+    {M : o → _root_.Matrix m m R} :
+    (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite o
+  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
+  · have hk : (_root_.Matrix.blockDiagonal M).submatrix (·, k) (·, k) = M k := by
+      ext
+      simp [_root_.Matrix.blockDiagonal_apply]
+    exact hk ▸ h.submatrix fun _ _ h ↦ (Prod.ext_iff.1 h).1
+  rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
+  refine ⟨_root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (hM k).isHermitian,
+    fun x hx ↦ ?_⟩
+  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal M *ᵥ x) =
+      ∑ k, star (fun i ↦ x (i, k)) ⬝ᵥ (M k *ᵥ fun i ↦ x (i, k)) := by
+    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec,
+      _root_.Matrix.blockDiagonal_apply, ite_mul, zero_mul, Fintype.sum_prod_type,
+      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
+    exact Finset.sum_comm
+  obtain ⟨⟨i, k⟩, hik⟩ := Function.ne_iff.1 hx
+  rw [hsum]
+  exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
 
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/
