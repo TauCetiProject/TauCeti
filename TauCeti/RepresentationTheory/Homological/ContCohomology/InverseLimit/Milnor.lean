@@ -311,9 +311,14 @@ theorem coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm (n : ℕ)
 continuous cohomology groups are finite. -/
 def cohomologyLimitEquivOfFinite (n : ℕ)
     [∀ i, Finite (continuousCohomology n (X.obj i))] :
-    continuousCohomology (n + 1) (limit X) ≃ₗ[R] (cohomologyTower X (n + 1)).lim :=
-  LinearEquiv.ofBijective (cohomologyToLim X (n + 1))
-    (cohomologyToLim_bijective_of_finite X hX hπ n)
+    continuousCohomology (n + 1) (limit X) ≃ₗ[R] (cohomologyTower X (n + 1)).lim := by
+  have (i : ℕᵒᵖ) : Finite ((cohomologyTower X n).obj i) := by
+    -- Expose the composite functor's object to select the given finiteness instance.
+    change Finite (continuousCohomology n (X.obj i))
+    infer_instance
+  have (i : ℕ) : IsArtinian R ((cohomologyTower X n).obj (op i)) := isArtinian_of_finite
+  exact cohomologyLimitEquivOfIsMittagLeffler X hX hπ n
+    (cohomologyTower X n).isMittagLeffler_of_isArtinian
 
 /-- The finite-cohomology equivalence has the projection of Tate's sequence as its
 underlying function. -/
@@ -328,7 +333,8 @@ theorem cohomologyLimitEquivOfFinite_apply (n i : ℕ)
     (x : continuousCohomology (n + 1) (limit X)) :
     (cohomologyLimitEquivOfFinite X hX hπ n x).val i =
       coeffMap (limit.π X (op i)) (n + 1) x := by
-  rw [coe_cohomologyLimitEquivOfFinite, cohomologyToLim_apply]
+  unfold cohomologyLimitEquivOfFinite
+  apply cohomologyLimitEquivOfIsMittagLeffler_apply
 
 /-- The inverse finite-cohomology comparison recovers a class with the prescribed
 coefficient projections. -/
@@ -338,7 +344,8 @@ theorem coeffMap_cohomologyLimitEquivOfFinite_symm (n i : ℕ)
     (x : (cohomologyTower X (n + 1)).lim) :
     coeffMap (limit.π X (op i)) (n + 1) ((cohomologyLimitEquivOfFinite X hX hπ n).symm x) =
       x.val i := by
-  rw [← cohomologyLimitEquivOfFinite_apply X hX hπ, LinearEquiv.apply_symm_apply]
+  unfold cohomologyLimitEquivOfFinite
+  apply coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm
 
 variable {X} {Y : ℕᵒᵖ ⥤ TopRep.{v} R G}
 

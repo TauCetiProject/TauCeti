@@ -8,6 +8,8 @@ module
 public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
 
 /-!
 # Continuous cohomology of the Kummer coefficient tower
@@ -66,10 +68,12 @@ abbrev kummerCoeffTower : ℕᵒᵖ ⥤ TopRep ℤ (AbsoluteGaloisGroup K) :=
     (kummerCoeffTransition p K)
 
 instance (i : ℕᵒᵖ) : DiscreteTopology ((kummerCoeffTower p K).obj i).V := by
+  -- The sequence object has the discrete Kummer module as its carrier; expose it
+  -- so typeclass search uses the coefficient topology instance.
   exact inferInstanceAs (DiscreteTopology (KummerCoeff K (p ^ i.unop)))
 
 /-- The action on every stage of the Kummer coefficient tower is jointly continuous. -/
-theorem kummerCoeffTower_continuous_action (i : ℕᵒᵖ) :
+theorem continuous_kummerCoeffTower_action (i : ℕᵒᵖ) :
     Continuous fun q : AbsoluteGaloisGroup K × ((kummerCoeffTower p K).obj i).V ↦
       ((kummerCoeffTower p K).obj i).ρ q.1 q.2 := by
   -- The sequence object is the discrete Kummer module, whose representation action
@@ -91,23 +95,23 @@ surjective when `p` is invertible in the field. -/
 theorem kummerCoeffTransition_surjective (hp : IsUnit (p : K)) (m : ℕ) :
     Function.Surjective (kummerCoeffTransition p K m).hom := by
   have : NeZero p := hp.neZero_natCast
+  have : NeZero (p : K) := ⟨hp.ne_zero⟩
+  -- The transition carriers are the discrete Kummer modules. Transport the existing
+  -- Tate-module transition along the finite-level roots-of-unity equivalences.
   intro (x : KummerCoeff K (p ^ m))
-  obtain ⟨y, hy⟩ := unitsCoeffPow_surjective K p hp
-    (Additive.ofMul (x.toMul : (SeparableClosure K)ˣ))
-  have hy' : y.toMul ^ p = (x.toMul : (SeparableClosure K)ˣ) := by
-    simpa only [toMul_unitsCoeffPow, toMul_ofMul] using congrArg Additive.toMul hy
-  have hroot : y.toMul ^ p ^ (m + 1) = 1 := by
-    rw [pow_succ, mul_comm (p ^ m) p, pow_mul, hy']
-    exact (mem_rootsOfUnity _ _).mp x.toMul.property
-  let z : KummerCoeff K (p ^ (m + 1)) :=
-    Additive.ofMul ⟨y.toMul, (mem_rootsOfUnity _ _).mpr hroot⟩
-  refine ⟨z, (kummerCoeffTransition_apply p K m z).trans ?_⟩
+  obtain ⟨y, hy⟩ := PadicTateTwist.tateModuleTransition_surjective
+    (K := SeparableClosure K) m ((PadicTateTwist.levelAddEquivRootsOfUnity m).symm x)
+  obtain ⟨z, rfl⟩ := (PadicTateTwist.levelAddEquivRootsOfUnity (m + 1)).symm.surjective y
+  refine ⟨z, ?_⟩
+  rw [kummerCoeffTransition_apply]
   apply Additive.toMul.injective
   apply Subtype.ext
-  refine (coe_toMul_kummerCoeffPow (K := K) (pow_dvd_pow p m.le_succ) z).trans ?_
-  have hz : (z.toMul : (SeparableClosure K)ˣ) = y.toMul := rfl
-  rw [hz, Nat.pow_succ, Nat.mul_div_cancel_left _ (pow_pos (NeZero.pos p) m)]
-  exact hy'
+  rw [coe_toMul_kummerCoeffPow, show p ^ (m + 1) / p ^ m = p by
+    rw [Nat.pow_succ, Nat.mul_div_cancel_left _ (pow_pos (NeZero.pos p) m)]]
+  simpa only [tateModuleTransition_apply, PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
+    toMul_nsmul, toMul_ofMul] using
+      congrArg (fun z : TateModuleLevel p (Additive (SeparableClosure K)ˣ) m ↦
+        (z : Additive (SeparableClosure K)ˣ).toMul) hy
 
 omit [NeZero p] in
 /-- Successive maps of the Kummer coefficient tower are surjective when `p` is invertible. -/
@@ -139,7 +143,7 @@ theorem coeffMap_kummerCoeffTransition_surjective (hp : IsUnit (p : K)) (m : ℕ
 omit [NeZero p] in
 /-- The degree-one cohomology tower of the full absolute Galois group is Mittag–Leffler:
 its transitions are surjective, including over fields with infinite power-class groups. -/
-theorem kummerH1Tower_isMittagLeffler (hp : IsUnit (p : K)) :
+theorem isMittagLeffler_cohomologyTower_kummerCoeffTower_one (hp : IsUnit (p : K)) :
     (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).IsMittagLeffler := by
   apply ModuleTower.isMittagLeffler_of_surjective
   intro m
@@ -154,10 +158,12 @@ def kummerH1CohomologyLimitEquiv (hp : IsUnit (p : K)) :
     continuousCohomology 1 (limit (kummerCoeffTower p K)) ≃+
       (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim := by
   have : NeZero p := hp.neZero_natCast
+  -- Match the limit's coordinatewise module used by the linear equivalence;
+  -- the default integer module on its additive group is not definitionally equal.
   letI : Module ℤ (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim :=
     (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim.module
   exact (ContinuousCohomology.cohomologyLimitEquivOfFinite (kummerCoeffTower p K)
-    (kummerCoeffTower_continuous_action p K)
+    (continuous_kummerCoeffTower_action p K)
     (kummerCoeffTower_map_surjective hp) 0).toAddEquiv
 
 omit [NeZero p] in
@@ -169,7 +175,7 @@ theorem kummerH1CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
       ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 1 x := by
   have : NeZero p := hp.neZero_natCast
   exact ContinuousCohomology.cohomologyLimitEquivOfFinite_apply _
-    (kummerCoeffTower_continuous_action p K)
+    (continuous_kummerCoeffTower_action p K)
     (kummerCoeffTower_map_surjective hp) 0 m x
 
 omit [NeZero p] in
@@ -181,7 +187,7 @@ theorem coeffMap_kummerH1CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : �
         ((kummerH1CohomologyLimitEquiv p K hp).symm x) = x.val m := by
   have : NeZero p := hp.neZero_natCast
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfFinite_symm _
-    (kummerCoeffTower_continuous_action p K) (kummerCoeffTower_map_surjective hp) 0 m x
+    (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 0 m x
 
 omit [NeZero p] in
 /-- Second continuous cohomology commutes with the Kummer coefficient limit. Here the
@@ -189,11 +195,14 @@ vanishing `lim¹ H¹` follows from surjective transitions, rather than finite co
 def kummerH2CohomologyLimitEquiv (hp : IsUnit (p : K)) :
     continuousCohomology 2 (limit (kummerCoeffTower p K)) ≃+
       (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 2).lim := by
+  -- Match the limit's coordinatewise module used by the linear equivalence;
+  -- the default integer module on its additive group is not definitionally equal.
   letI : Module ℤ (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 2).lim :=
     (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 2).lim.module
   exact (ContinuousCohomology.cohomologyLimitEquivOfIsMittagLeffler
-    (kummerCoeffTower p K) (kummerCoeffTower_continuous_action p K)
-    (kummerCoeffTower_map_surjective hp) 1 (kummerH1Tower_isMittagLeffler p K hp)).toAddEquiv
+    (kummerCoeffTower p K) (continuous_kummerCoeffTower_action p K)
+    (kummerCoeffTower_map_surjective hp) 1
+    (isMittagLeffler_cohomologyTower_kummerCoeffTower_one p K hp)).toAddEquiv
 
 omit [NeZero p] in
 /-- The degree-two limit comparison also sends a class to its coefficient projections. -/
@@ -203,8 +212,8 @@ theorem kummerH2CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
     (kummerH2CohomologyLimitEquiv p K hp x).val m =
       ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 2 x :=
   ContinuousCohomology.cohomologyLimitEquivOfIsMittagLeffler_apply _
-    (kummerCoeffTower_continuous_action p K) (kummerCoeffTower_map_surjective hp) 1
-    (kummerH1Tower_isMittagLeffler p K hp) m x
+    (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1
+    (isMittagLeffler_cohomologyTower_kummerCoeffTower_one p K hp) m x
 
 omit [NeZero p] in
 /-- The inverse degree-two comparison recovers the prescribed coefficient projections. -/
@@ -214,7 +223,7 @@ theorem coeffMap_kummerH2CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : �
     ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 2
         ((kummerH2CohomologyLimitEquiv p K hp).symm x) = x.val m := by
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm _
-    (kummerCoeffTower_continuous_action p K) (kummerCoeffTower_map_surjective hp) 1
-    (kummerH1Tower_isMittagLeffler p K hp) m x
+    (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1
+    (isMittagLeffler_cohomologyTower_kummerCoeffTower_one p K hp) m x
 
 end TauCeti
