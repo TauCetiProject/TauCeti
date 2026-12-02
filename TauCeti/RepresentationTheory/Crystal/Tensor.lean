@@ -58,6 +58,9 @@ and `φ i (x₁, x₂) = max (φ i x₂) (φ i x₁ + ⟨wt x₂, α_i^∨⟩)`;
 * `TauCeti.NormalCrystal.dualTensorInv_comp_dualTensor`,
   `TauCeti.NormalCrystal.dualTensor_comp_dualTensorInv`: `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨`.
 
+These laws make `TauCeti.NormalCrystalCat` a monoidal category
+(`TauCeti.RepresentationTheory.Crystal.Category.Monoidal`).
+
 ## References
 
 * M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.
