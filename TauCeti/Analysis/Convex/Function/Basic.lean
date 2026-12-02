@@ -110,22 +110,21 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
 
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/
-theorem ConvexOn.map_midpoint_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
-    [Module 𝕜 β] {s : Set E} {f : E → β} (hf : ConvexOn 𝕜 s f) {p q : E} (hp : p ∈ s)
-    (hq : q ∈ s) :
+theorem ConvexOn.map_midpoint_le {𝕜 E β : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [Invertible (2 : 𝕜)] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β]
+    [PartialOrder β] [Module 𝕜 β] {s : Set E} {f : E → β} (hf : ConvexOn 𝕜 s f) {p q : E}
+    (hp : p ∈ s) (hq : q ∈ s) :
     f (midpoint 𝕜 p q) ≤ midpoint 𝕜 (f p) (f q) := by
-  have h2 : (0 : 𝕜) ≤ ⅟2 := by rw [invOf_eq_inv]; positivity
-  simpa only [midpoint_eq_smul_add, smul_add] using
-    hf.2 hp hq h2 h2 (by rw [invOf_eq_inv]; norm_num)
+  have h2 : (0 : 𝕜) ≤ ⅟2 := invOf_nonneg.2 zero_le_two
+  simpa only [midpoint_eq_smul_add, smul_add] using hf.2 hp hq h2 h2 invOf_two_add_invOf_two
 
 /-- The values of a convex function at the two complementary points `lineMap p q t` and
 `lineMap q p t` of a segment of its domain add up to at most the sum of its values at the
 endpoints. -/
-theorem ConvexOn.map_lineMap_add_map_lineMap_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
-    [IsOrderedAddMonoid β] [Module 𝕜 β] {s : Set E} {f : E → β} (hf : ConvexOn 𝕜 s f)
-    {p q : E} (hp : p ∈ s) (hq : q ∈ s) {t : 𝕜} (ht : t ∈ Icc 0 1) :
+theorem ConvexOn.map_lineMap_add_map_lineMap_le {𝕜 E β : Type*} [CommRing 𝕜]
+    [PartialOrder 𝕜] [IsOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β]
+    [PartialOrder β] [IsOrderedAddMonoid β] [Module 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) {p q : E} (hp : p ∈ s) (hq : q ∈ s) {t : 𝕜} (ht : t ∈ Icc 0 1) :
     f (AffineMap.lineMap p q t) + f (AffineMap.lineMap q p t) ≤ f p + f q := by
   have h1 := sub_nonneg.2 ht.2
   rw [AffineMap.lineMap_apply_module, AffineMap.lineMap_apply_module]
@@ -139,8 +138,7 @@ theorem ConvexOn.two_mul_map_add_div_two_le {𝕜 : Type*} [Field 𝕜] [LinearO
     [IsStrictOrderedRing 𝕜] {a b x : 𝕜} {φ : 𝕜 → 𝕜} (hφ : ConvexOn 𝕜 (Icc a b) φ)
     (hx : x ∈ Icc a b) : 2 * φ ((a + b) / 2) ≤ φ x + φ (a + b - x) := by
   have h := hφ.map_midpoint_le hx (add_sub_mem_Icc hx)
-  rw [midpoint_eq_smul_add, midpoint_eq_smul_add, add_sub_cancel, smul_eq_mul, smul_eq_mul,
-    invOf_eq_inv, inv_mul_eq_div] at h
+  simp only [midpoint_eq_smul_add, add_sub_cancel, smul_eq_mul, invOf_eq_inv, inv_mul_eq_div] at h
   linarith
 
 /-- For `φ` convex on `[a, b]` and `x ∈ [a, b]`: `φ x + φ (a + b - x) ≤ φ a + φ b`. -/
