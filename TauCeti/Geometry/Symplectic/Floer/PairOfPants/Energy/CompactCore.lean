@@ -366,9 +366,11 @@ target.** Under the hypotheses of
 is a constant `C ≥ 0` such that, for every `p ∈ A`, every solution `u` of the Floer equation
 `(du - X_{K + δ_p})^{0,1} = 0` on `S` for almost complex structures tamed by the two-form, as in
 that theorem but with no integrability assumed of its energy density, has symplectic area plus
-Hamiltonian terms at its asymptotic orbits at least `-(B₀ + B₁ + B_∞ + C)`. Once the area is
-expressed through the actions of capped orbits and the class of `u`, this becomes a lower bound on
-the valuations of the output monomials, uniform over the family. -/
+Hamiltonian terms at its asymptotic orbits at least `-(B₀ + B₁ + B_∞ + C)`. Expressed through the
+asymptotic capped actions of the asymptotic orbits, this is the action bound of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CompactCore.CappedOrbit`; once these are
+the actions of cap classes and the class of `u`, it becomes a lower bound on the valuations of the
+output monomials, uniform over the family. -/
 theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_sum_of_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
