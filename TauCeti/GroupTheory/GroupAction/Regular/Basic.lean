@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Algebra.Group.Action.Basic
 
 /-!
 # Regular actions
@@ -40,8 +41,8 @@ The order of a group acting freely divides the degree by
   its inverse intertwine left multiplication with the action.
 * `MulAction.regularEquiv_smul_base`, `MulAction.regularEquiv_smul_base_symm_apply`: moving the
   base point by `m` multiplies coordinates on the right by `m⁻¹`.
-* `TauCeti.smul_smul_eq_mul_mul_inv_smul_smul`, `MulAction.smul_regularEquiv_of_mem_stabilizer`:
-  in any group action `g • n • a = (g * n * g⁻¹) • g • a`, so an element `g` fixing the base point
+* `MulAction.smul_regularEquiv_of_mem_stabilizer`,
+  `MulAction.regularEquiv_symm_apply_smul_of_mem_stabilizer`: an element `g` fixing the base point
   of a regular normal subgroup acts on coordinates by conjugation.
 * `MulAction.natCard_eq_of_regular`: the order of a group acting regularly on a nonempty set is the
   degree.
@@ -63,16 +64,6 @@ The order of a group acting freely divides the degree by
 -/
 
 public section
-
-namespace TauCeti
-
-/-- In any group action, acting by `g` carries the action of `n` to the action of the conjugate
-`g * n * g⁻¹`: the point `g • n • a` is `(g * n * g⁻¹) • g • a`. -/
-theorem smul_smul_eq_mul_mul_inv_smul_smul {G Ω : Type*} [Group G] [MulAction G Ω] (g n : G)
-    (a : Ω) : g • n • a = (g * n * g⁻¹) • g • a := by
-  rw [smul_smul, smul_smul, inv_mul_cancel_right]
-
-end TauCeti
 
 namespace MulAction
 
@@ -199,6 +190,14 @@ theorem smul_regularEquiv_of_mem_stabilizer {N : Subgroup G} [N.Normal] [IsPretr
   rw [regularEquiv_apply, regularEquiv_apply, Subgroup.smul_def, Subgroup.smul_def,
     MulAut.conjNormal_apply, TauCeti.smul_smul_eq_mul_mul_inv_smul_smul,
     mem_stabilizer_iff.mp hg]
+
+/-- For a normal subgroup `N` of `G` acting regularly on `Ω`, an element `g` of `G` fixing the
+base point `a` conjugates the coordinate of a point: the coordinate of `g • b` is `g * n * g⁻¹`,
+where `n` is the coordinate of `b`. -/
+theorem regularEquiv_symm_apply_smul_of_mem_stabilizer {N : Subgroup G} [N.Normal]
+    [IsPretransitive N Ω] [IsCancelSMul N Ω] {a : Ω} {g : G} (hg : g ∈ stabilizer G a) (b : Ω) :
+    (regularEquiv N a).symm (g • b) = MulAut.conjNormal g ((regularEquiv N a).symm b) := by
+  rw [Equiv.symm_apply_eq, ← smul_regularEquiv_of_mem_stabilizer hg, Equiv.apply_symm_apply]
 
 /-- A regular subgroup is complementary to any point stabilizer. -/
 theorem _root_.Subgroup.isComplement'_stabilizer_of_regular (N : Subgroup G)

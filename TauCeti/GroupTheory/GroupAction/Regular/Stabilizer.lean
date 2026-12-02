@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.MultiplePrimitivity
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.Complement.Overgroups
 public import TauCeti.GroupTheory.GroupAction.Regular.Basic
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
@@ -53,8 +54,6 @@ than `k` points is `k`-pretransitive, and an action on at most one point is prep
 
 ## Main results
 
-* `MonoidHom.subgroupMap_smul`: the image `f.subgroupMap H h` of an element of a subgroup acts as
-  `f h`.
 * `Subgroup.regularEquivOfStabilizer_smul`, `Subgroup.regularEquivOfStabilizer_symm_smul`: the
   bijection and its inverse carry conjugation by an element of the stabilizer of `a` to its action
   on the points other than `a`.
@@ -81,13 +80,6 @@ public section
 
 open MulAction
 open scoped Pointwise
-
-/-- The image `f.subgroupMap H h` in `H.map f` of an element `h` of a subgroup `H` acts as
-`f h`. -/
-@[simp]
-theorem MonoidHom.subgroupMap_smul {G G' X : Type*} [Group G] [Group G'] [SMul G' X]
-    (f : G →* G') (H : Subgroup G) (h : H) (x : X) : f.subgroupMap H h • x = f (h : G) • x :=
-  (rfl)
 
 namespace Subgroup
 
