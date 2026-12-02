@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Strict
-public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Naturality
+public import TauCeti.CategoryTheory.DoubleCategory.Extraction.Functor
 
 /-!
 # Extracting the double isomorphism of mates
