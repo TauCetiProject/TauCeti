@@ -200,9 +200,10 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
   -- The actions of the loops of `w_k` at the two edges of the neck converge.
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) = z + (-R k, 0) := by
     rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
-  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hu
+  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hu
     (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu) T
-  have hAwv := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hv hwv hdwv (-T)
+  have hAwv :=
+    ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv hwv hdwv (-T)
   have hwx : Tendsto (fun k ↦ w k ((T + ρ, 0) - (R k, 0))) l (𝓝 (u (T + ρ, 0))) :=
     (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
   refine ⟨T + ρ, ?_⟩
@@ -274,7 +275,7 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd 
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) = z + (-R k, 0) := by
     rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
   -- The action of the loop of `w_k` at `-(R_k + T)` converges to that of `u(-T, ·)`.
-  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hu
+  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hu
     (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu) (-T)
   have hwx : Tendsto (fun k ↦ w k ((-(T + ρ), 0) - (R k, 0))) l (𝓝 (u (-(T + ρ), 0))) :=
     (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
@@ -352,7 +353,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
         (Metric.ball_mem_nhds _ (half_pos hη)))).exists
   have hw1 (k : ι) : ContDiff ℝ 1 (w k) := (hw k).of_le (by norm_num)
   -- The action of the loop of `w_k` at `R_k + T` converges to that of `v(T, ·)`.
-  have hAwv := ω.tendsto_hamiltonianAction_comp_add hH.continuous hw1 hv hwv hdwv T
+  have hAwv :=
+    ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv hwv hdwv T
   have hwx : Tendsto (fun k ↦ w k ((T + ρ, 0) + (R k, 0))) l (𝓝 (v (T + ρ, 0))) :=
     (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
   refine ⟨T + ρ, ?_⟩

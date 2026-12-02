@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -734,10 +735,8 @@ theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
   have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
       (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
       TendstoUniformlyOn g g₀ l (Icc 0 1) :=
-    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ by
-      filter_upwards [hg, hf.eventually (Iio_mem_nhds hε)] with s hs hfs t ht
-      rw [dist_comm, dist_eq_norm]
-      exact (hs t ht).trans_lt hfs
+    TauCeti.tendstoUniformlyOn_of_dist_le hf (hg.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]; exact hs t ht)
   have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
     hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
   refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
@@ -783,12 +782,12 @@ theorem tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly (ω : Symplec
   exact hdunif.congr (hv.mono fun i hi t _ ↦ by simp [hd hi])
 
 /-- **Actions of loops of translates converge under locally uniform `C¹` convergence.** Let `H` be
-a continuous time-dependent Hamiltonian, and let `C¹` maps `w_i`, translated in `s` by `c_i`,
-converge locally uniformly to a `C¹` map `u` together with their derivatives. Then for every `s`
-the actions of the loops `w_i(s + c_i, ·)` converge to the action of the loop `u(s, ·)`. This is
+a continuous time-dependent Hamiltonian, and let maps `w_i`, eventually `C¹`, translated in `s` by
+`c_i`, converge locally uniformly to a `C¹` map `u` together with their derivatives. Then for every
+`s` the actions of the loops `w_i(s + c_i, ·)` converge to the action of the loop `u(s, ·)`. This is
 `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly` for the translates. -/
 theorem tendsto_hamiltonianAction_comp_add (ω : SymplecticForm V) (hH : Continuous (uncurry H))
-    {w : ι → ℝ × ℝ → V} {c : ι → ℝ} {u : ℝ × ℝ → V} (hw : ∀ i, ContDiff ℝ 1 (w i))
+    {w : ι → ℝ × ℝ → V} {c : ι → ℝ} {u : ℝ × ℝ → V} (hw : ∀ᶠ i in l, ContDiff ℝ 1 (w i))
     (hu : ContDiff ℝ 1 u) (hwu : TendstoLocallyUniformly (fun i z ↦ w i (z + (c i, 0))) u l)
     (hdwu : TendstoLocallyUniformly (fun i z ↦ fderiv ℝ (w i) (z + (c i, 0))) (fderiv ℝ u) l)
     (s : ℝ) :
@@ -799,7 +798,7 @@ theorem tendsto_hamiltonianAction_comp_add (ω : SymplecticForm V) (hH : Continu
     funext fun i ↦ funext fun z ↦ fderiv_comp_add_right _
   have h := ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH
     (v := fun i z ↦ w i (z + (c i, 0)))
-    (.of_forall fun i ↦ (hw i).comp (contDiff_id.add contDiff_const)) hu hwu (hd ▸ hdwu) s
+    (hw.mono fun i hi ↦ hi.comp (contDiff_id.add contDiff_const)) hu hwu (hd ▸ hdwu) s
   simpa only [Prod.mk_add_mk, add_zero] using h
 
 /-- **Loops of bounded speed with a common uniform limit have asymptotically equal actions.** Let
