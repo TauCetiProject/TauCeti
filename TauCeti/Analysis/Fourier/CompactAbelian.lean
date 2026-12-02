@@ -28,14 +28,14 @@ When `G` is a compact topological additive group and `χ : AddChar I (AddChar G 
 of continuous characters that separates points of `G` (which forces `G` to be Hausdorff and
 abelian), the characters form a `star`-closed submonoid of `C(G, ℂ)` separating points. By the
 complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
-(`TauCeti.dense_span_range_addCharContinuousMap`). Consequently:
+(`AddChar.dense_span_range_addCharContinuousMap`). Consequently:
 
 * For any nonzero finite right-invariant measure `μ` on `G`, a continuous Banach-space-valued
   function whose Fourier coefficients vanish at all characters respecting its quasi-periods must
-  vanish identically (`TauCeti.eq_zero_of_forall_integral_addChar_smul_eq_zero`).
+  vanish identically (`AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero`).
 * If `μ` is a right-invariant probability measure and `χ` is injective, any continuous function
   `f : C(G, ℂ)` with summable Fourier coefficients is the uniform (and pointwise) sum of its
-  Fourier series (`TauCeti.hasSum_addChar_smul_continuousMap`, `TauCeti.hasSum_addChar_mul`),
+  Fourier series (`AddChar.hasSum_addChar_smul_continuousMap`, `AddChar.hasSum_addChar_mul`),
   proved via term-by-term extraction (`AddChar.tsum_eq_integral_tsum_smul`).
 
 ## Main definitions and results
@@ -43,12 +43,12 @@ complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
 * `AddChar.toContinuousMapCircle`: the complex-valued continuous lift of a single character.
 * `AddChar.addCharContinuousMap`: the bundled `AddChar I C(G, ℂ)` of a continuous character family,
   with conjugation law `star_addCharContinuousMap`.
-* `TauCeti.dense_span_range_addCharContinuousMap`: Stone–Weierstrass density of the linear span of
+* `AddChar.dense_span_range_addCharContinuousMap`: Stone–Weierstrass density of the linear span of
   a point-separating family of continuous characters in `C(G, ℂ)`.
-* `TauCeti.eq_zero_of_forall_integral_addChar_smul_eq_zero`: a continuous function into a complex
+* `AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero`: a continuous function into a complex
   Banach space vanishes if its Fourier coefficients vanish at every character respecting its
   quasi-periods.
-* `TauCeti.hasSum_addChar_smul_continuousMap` and `TauCeti.hasSum_addChar_mul`: uniform and
+* `AddChar.hasSum_addChar_smul_continuousMap` and `AddChar.hasSum_addChar_mul`: uniform and
   pointwise Fourier inversion for continuous functions with summable Fourier coefficients.
 
 ## Provenance
@@ -69,10 +69,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory ContinuousMap Set Submodule Complex AddChar
+open MeasureTheory ContinuousMap Set Submodule Complex
 open scoped Pointwise
 
-namespace TauCeti
+namespace AddChar
 
 /-! ### Continuous character maps and Stone–Weierstrass density -/
 
@@ -118,7 +118,7 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
 
 /-! ### Quasi-period vanishing and Fourier inversion -/
 
-variable [MeasurableSpace G] (μ : Measure G)
+variable [MeasurableSpace G]
 
 /-- **Quasi-period vanishing criterion.** Let `f : G → E` be a continuous function from a compact
 topological additive group `G` (with a nonzero finite right-invariant measure `μ`) into a complex
@@ -127,8 +127,10 @@ characters. If `∫ y, (χ i y : ℂ) • f y ∂μ = 0` for every `i : I` that 
 of `f` (meaning `(χ i a : ℂ) = c` whenever `∀ x, c • f (x + a) = f x`), then `f = 0`. In
 particular, if all Fourier coefficients `∫ y, (χ i y : ℂ) • f y ∂μ` vanish, then `f = 0`. -/
 theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensMeasurableSpace G]
-    [MeasurableAdd G] [μ.IsAddRightInvariant] [IsFiniteMeasure μ] [NeZero μ] [AddGroup I]
-    (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
+    [MeasurableAdd G] [AddGroup I]
+    (χ : AddChar I (AddChar G Circle)) (μ : Measure G)
+    [μ.IsAddRightInvariant] [IsFiniteMeasure μ] [NeZero μ]
+    (hcont : ∀ i : I, Continuous (χ i))
     (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : G → E}
     (hf : Continuous f)
@@ -184,8 +186,10 @@ function on a compact topological additive group `G` with a right-invariant prob
 characters. If the Fourier coefficients `a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ` are summable, then
 `fun i ↦ a i • addCharContinuousMap χ hcont i` converges unconditionally to `f` in `C(G, ℂ)`. -/
 theorem hasSum_addChar_smul_continuousMap [CompactSpace G] [OpensMeasurableSpace G]
-    [MeasurableAdd G] [μ.IsAddRightInvariant] [IsProbabilityMeasure μ] [AddGroup I]
-    (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
+    [MeasurableAdd G] [AddGroup I]
+    (χ : AddChar I (AddChar G Circle)) (μ : Measure G)
+    [μ.IsAddRightInvariant] [IsProbabilityMeasure μ]
+    (hcont : ∀ i : I, Continuous (χ i))
     (hinj : Function.Injective χ) (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0)
     (f : C(G, ℂ)) {a : I → ℂ} (ha : Summable a)
     (hcoef : ∀ i : I, a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ) :
@@ -217,28 +221,30 @@ theorem hasSum_addChar_smul_continuousMap [CompactSpace G] [OpensMeasurableSpace
     simp_rw [mul_sub]
     rw [integral_sub (hint g) (hint f), ← hga, ← hcoef k, sub_self]
   have hgf : (fun y : G ↦ g y - f y) = 0 :=
-    eq_zero_of_forall_integral_addChar_smul_eq_zero μ χ hcont hsep (g.continuous.sub f.continuous)
+    χ.eq_zero_of_forall_integral_addChar_smul_eq_zero μ hcont hsep (g.continuous.sub f.continuous)
       fun k _ ↦ by simpa only [smul_eq_mul, neg_neg] using hcoeff_eq (-k)
   have heq : g = f := DFunLike.ext _ _ fun y ↦ sub_eq_zero.mp (congrFun hgf y)
   exact heq ▸ hsum_C.hasSum
 
 /-- **Pointwise Fourier inversion on a compact additive group.** Under the hypotheses of
-`TauCeti.hasSum_addChar_smul_continuousMap`, `fun i ↦ (χ i x : ℂ) * a i` has sum `f x` for
+`AddChar.hasSum_addChar_smul_continuousMap`, `fun i ↦ (χ i x : ℂ) * a i` has sum `f x` for
 every `x : G`. -/
 theorem hasSum_addChar_mul [CompactSpace G] [OpensMeasurableSpace G] [MeasurableAdd G]
-    [μ.IsAddRightInvariant] [IsProbabilityMeasure μ] [AddGroup I]
-    (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
+    [AddGroup I]
+    (χ : AddChar I (AddChar G Circle)) (μ : Measure G)
+    [μ.IsAddRightInvariant] [IsProbabilityMeasure μ]
+    (hcont : ∀ i : I, Continuous (χ i))
     (hinj : Function.Injective χ) (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0)
     {f : G → ℂ} (hf : Continuous f) {a : I → ℂ} (ha : Summable a)
     (hcoef : ∀ i : I, a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ) (x : G) :
     HasSum (fun i : I ↦ (χ i x : ℂ) * a i) (f x) := by
-  have h := hasSum_addChar_smul_continuousMap μ χ hcont hinj hsep ⟨f, hf⟩ ha hcoef
+  have h := χ.hasSum_addChar_smul_continuousMap μ hcont hinj hsep ⟨f, hf⟩ ha hcoef
   simpa only [ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply,
     AddChar.toContinuousMapCircle_apply, ContinuousMap.coe_mk, mul_comm] using
     ContinuousMap.hasSum_apply h x
 
 end CompactAbelian
 
-end TauCeti
+end AddChar
 
 end
