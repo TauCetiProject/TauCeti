@@ -168,7 +168,7 @@ theorem quantumWeight_eq_boundary_half (f : WebExpr ℕ s t) :
   have := two_mul_quantumWeight N f.flip
   omega
 
-/-- A closed expression has weight zero; its vertex-free circles contribute no interval edges. -/
+/-- A closed expression has weight zero, since both of its boundaries are empty. -/
 @[simp] theorem quantumWeight_closed (f : WebExpr ℕ [] []) : f.quantumWeight N = 0 := by
   have := two_mul_quantumWeight N f
   simp only [WebBoundary.quantumWeight_nil] at this
