@@ -300,7 +300,7 @@ private theorem markedVertexEquiv_marking (hp : ∀ i, g (pY i) = pX i) (i : ι)
   rw [← H.dualGraphIso_vertexEquiv_coe] at hcw
   have hb : (X.singularLocus K).blowupToBase
       ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H) c) = pX i := by
-    rw [← Hom.comp_apply, IdealSheafData.blowupMapOfEq_blowupToBase, Hom.comp_apply, hc, hp]
+    rw [IdealSheafData.blowupMapOfEq_blowupToBase_apply, hc, hp]
   simp only [markedVertexEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
   exact (X.dualGraphVertexEquiv_marking_eq_iff pX i hb _).2 hcw
 

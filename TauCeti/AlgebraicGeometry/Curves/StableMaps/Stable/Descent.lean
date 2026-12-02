@@ -101,18 +101,18 @@ private theorem pullback_fst_map_pullback_blowupToBase
         ((F.curve.total.singularLocus K).blowupMapOfEq (Scheme.singularLocus_eq_comap_of_isPullback
           (F.curve.isPullback_pullback_scalarMap L)) y) := by
   let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
-  have hcomm := (F.curve.total.singularLocus K).blowupMapOfEq_blowupToBase
-    (Scheme.singularLocus_eq_comap_of_isPullback (F.curve.isPullback_pullback_scalarMap L))
-  -- The source curve of the base change is `F.curve.pullback a` only up to unfolding, so the
-  -- composites are rearranged in term mode rather than with `rw`.
-  have hm : (((F.curve.pullback a).total.singularLocus L).blowupToBase ≫ (F.pullback a).map) ≫
-      Limits.pullback.fst q a = (F.curve.total.singularLocus K).blowupMapOfEq _ ≫
-        (F.curve.total.singularLocus K).blowupToBase ≫ F.map :=
-    (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) (F.pullback_map_fst a)).trans <|
-      (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ F.map) hcomm.symm).trans <|
-        Category.assoc _ _ _
-  exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
-    (congrArg (fun φ ↦ φ y) hm).trans (Scheme.Hom.comp_apply _ _ _)
+  -- The source curve of the base change is `F.curve.pullback a` only up to unfolding, so `rw`
+  -- fails its motive check and the pointwise identities are chained in term mode: split the
+  -- composites, commute the map past the projection (`pullback_map_fst`), and move the point
+  -- along the map of blowups (`blowupMapOfEq_blowupToBase_apply`).
+  exact (congrArg _ (Scheme.Hom.comp_apply _ _ _)).trans <|
+    (Scheme.Hom.comp_apply _ _ _).symm.trans <|
+      (congrArg (fun φ ↦ φ (((F.curve.pullback a).total.singularLocus L).blowupToBase y))
+        (F.pullback_map_fst a)).trans <|
+        (Scheme.Hom.comp_apply _ _ _).trans <|
+          (congrArg F.map
+            ((F.curve.total.singularLocus K).blowupMapOfEq_blowupToBase_apply _ y)).symm.trans
+            (Scheme.Hom.comp_apply _ _ _).symm
 
 /-- **Contraction of vertices is invariant under extension of an algebraically closed field.**
 Over an algebraically closed field `K`, with the target locally of finite type over `K`, a vertex
@@ -160,9 +160,7 @@ theorem isContractedVertex_pullback_iff
     refine h'.anti ?_
     rintro _ ⟨y, hy, rfl⟩
     refine ⟨νY y, ⟨b y, (hW.symm ▸ hy : y ∈ b ⁻¹' Z), ?_⟩, rfl⟩
-    exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
-      (congrArg (fun φ ↦ φ y) ((P.total.singularLocus K).blowupMapOfEq_blowupToBase _)).trans
-        (Scheme.Hom.comp_apply _ _ _)
+    exact (P.total.singularLocus K).blowupMapOfEq_blowupToBase_apply _ y
 
 /-- **Being a stable fibre is invariant under extension of an algebraically closed field.** Over
 an algebraically closed field `K`, with the target locally of finite type over `K`, the base change
