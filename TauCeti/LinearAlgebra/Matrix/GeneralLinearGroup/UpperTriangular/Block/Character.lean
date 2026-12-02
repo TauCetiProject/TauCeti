@@ -18,18 +18,27 @@ ring `R`, and a family `χ : α → R →* A` into a commutative monoid `A`, the
 `TauCeti.blockTriangularGroup R b` carries the determinant-product character
 `g ↦ ∏ a : α, χ a (diagBlock b a g).val.det` (`TauCeti.BlockTriangularGroup.detProdChar`).
 
-We prove membership of block-preserving permutation matrices in `leviSubgroup b R`, and evaluate
-`detProdChar b χ` on upper-triangular, upper-unitriangular, diagonal, and block-preserving
-permutation matrices.
+Evaluating `detProdChar b χ` on upper-triangular, upper-unitriangular, diagonal, and
+block-preserving permutation matrices provides the algebraic input for reducing parabolic-character
+vectors to pro-`p` Iwahori-fixed vectors with a prescribed torus weight via the residue map: a
+vector transforming by `detProdChar b χ` is fixed by the unipotent part, transforms by
+`∏ i, χ (b i) (t i)` on the torus, and picks up block permutation signs on Levi Weyl elements.
 
 ## Main declarations
 
-* `TauCeti.permutationGL_mem_leviSubgroup`.
-* `TauCeti.BlockTriangularGroup.detProdChar`,
-  `TauCeti.BlockTriangularGroup.detProdChar_of_mem_upperTriangularGroup`,
-  `TauCeti.BlockTriangularGroup.detProdChar_eq_one_of_mem_upperUnitriangularGroup`,
-  `TauCeti.BlockTriangularGroup.detProdChar_diagGL`,
-  `TauCeti.BlockTriangularGroup.detProdChar_permutationGL`.
+* `TauCeti.permutationGL_mem_leviSubgroup`: block-preserving permutation matrices lie in
+  `leviSubgroup b R`.
+* `TauCeti.BlockTriangularGroup.detProdChar`: the determinant-product character on
+  `blockTriangularGroup R b` attached to `χ : α → R →* A`.
+* `TauCeti.BlockTriangularGroup.detProdChar_of_mem_upperTriangularGroup`: for monotone `b`,
+  `detProdChar b χ` evaluates on `upperTriangularGroup m R` to `∏ i, χ (b i) (g.val i i)`.
+* `TauCeti.BlockTriangularGroup.detProdChar_eq_one_of_mem_upperUnitriangularGroup`: for monotone
+  `b`, `detProdChar b χ` is trivial on `upperUnitriangularGroup m R`.
+* `TauCeti.BlockTriangularGroup.detProdChar_diagGL`: on `diagGL t`, `detProdChar b χ` evaluates to
+  `∏ i, χ (b i) (t i : R)`.
+* `TauCeti.BlockTriangularGroup.detProdChar_permutationGL`: on a block-preserving permutation
+  matrix `permutationGL σ`, `detProdChar b χ` evaluates to the product of `χ a` at the signs of
+  the restricted permutations on the fibres `{i // b i = a}`.
 
 ## References
 
