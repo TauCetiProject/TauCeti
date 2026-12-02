@@ -454,14 +454,14 @@ end Monoidal
 
 section Dual
 
-variable (M : FrobeniusModuleCat σ) [Module.Finite S M.carrier] [Module.Projective S M.carrier]
-
 /-- The base change of a finite module is finite. -/
-instance : Module.Finite S' ((extendScalars f h).obj M).carrier :=
+instance (M : FrobeniusModuleCat σ) [Module.Finite S M.carrier] :
+    Module.Finite S' ((extendScalars f h).obj M).carrier :=
   ModuleCat.finite_extendScalars_obj f M.carrier
 
 /-- The base change of a projective module is projective. -/
-instance : Module.Projective S' ((extendScalars f h).obj M).carrier :=
+instance (M : FrobeniusModuleCat σ) [Module.Projective S M.carrier] :
+    Module.Projective S' ((extendScalars f h).obj M).carrier :=
   ModuleCat.projective_extendScalars_obj f M.carrier
 
 end Dual
