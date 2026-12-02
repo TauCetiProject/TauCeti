@@ -65,8 +65,7 @@ nor `∂ ∘ ∂ = 0` is formalized here. The results about homology carry `∂ 
 * `TauCeti.HeegaardRegionSystem.knotMinusCoefficient`: the knot coefficient at `U = X`, `V = 0`.
 * `TauCeti.HeegaardRegionSystem.knotMinusDifferential`: the differential of `CFK⁻`.
 * `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGrading`: the Alexander grading of `CFK⁻`, in
-  which `U ^ k x` has degree `A(x) - k`, an instance of
-  `TauCeti.HeegaardRegionSystem.monomialGrading`.
+  which `U ^ k x` has degree `A(x) - k`, an instance of `TauCeti.monomialGrading`.
 * `TauCeti.HeegaardRegionSystem.knotMinusHomology`: the homology `HFK⁻`.
 * `TauCeti.HeegaardRegionSystem.IsKnotGrading.knotMinusHomologyAlexanderGrading`: its Alexander
   grading.
@@ -126,13 +125,13 @@ variable (H) (A : H.Generator → ℤ)
 chains `U ^ k x` with `A(x) - k = a`. -/
 noncomputable def knotMinusAlexanderPiece (a : ℤ) :
     Submodule (ZMod 2) (H.Generator →₀ (ZMod 2)[X]) :=
-  H.monomialGradedPiece (fun x k => A x - k) a
+  monomialGradedPiece (ZMod 2) (fun x k => A x - k) a
 
 /-- The Alexander grading of `CFK⁻` by an Alexander grading `A` of the generators, in which
 `U ^ k x` has degree `A(x) - k`. -/
 noncomputable def knotMinusAlexanderGrading :
     InternalGrading (ZMod 2) (H.Generator →₀ (ZMod 2)[X]) ℤ :=
-  H.monomialGrading fun x k => A x - k
+  monomialGrading (ZMod 2) fun x k => A x - k
 
 variable {H A}
 
@@ -144,7 +143,7 @@ theorem knotMinusAlexanderGrading_piece :
 /-- The Alexander pieces of `CFK⁻` are the monomial pieces for the degree `A(x) - k` of
 `U ^ k x`. -/
 theorem knotMinusAlexanderPiece_eq_monomialGradedPiece :
-    H.knotMinusAlexanderPiece A = H.monomialGradedPiece fun x k => A x - k :=
+    H.knotMinusAlexanderPiece A = monomialGradedPiece (ZMod 2) fun x k => A x - k :=
   (rfl)
 
 /-- A chain of `CFK⁻` has Alexander degree `a` exactly when each of its terms `U ^ k x` has

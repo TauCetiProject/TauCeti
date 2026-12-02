@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Normed.Lp.WithLp
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -420,16 +421,10 @@ theorem inverse_withLpProdMap {f : α →L[𝕜] α'} {g : β →L[𝕜] β'} (h
 theorem _root_.IsCompactOperator.withLpProdMap {f : α →L[𝕜] α'} {g : β →L[𝕜] β'}
     (hf : IsCompactOperator f) (hg : IsCompactOperator g) :
     IsCompactOperator (f.withLpProdMap p g) := by
-  obtain ⟨K₁, hK₁, h₁⟩ := hf
-  obtain ⟨K₂, hK₂, h₂⟩ := hg
-  refine ⟨WithLp.toLp p '' K₁ ×ˢ K₂, (hK₁.prod hK₂).image (WithLp.prod_continuous_toLp p α' β'),
-    ?_⟩
-  have hfst : Filter.Tendsto (WithLp.fst (p := p) (α := α) (β := β)) (nhds 0) (nhds 0) := by
-    simpa using (WithLp.continuous_fst p α β).tendsto 0
-  have hsnd : Filter.Tendsto (WithLp.snd (p := p) (α := α) (β := β)) (nhds 0) (nhds 0) := by
-    simpa using (WithLp.continuous_snd p α β).tendsto 0
-  filter_upwards [hfst h₁, hsnd h₂] with x hx₁ hx₂
-  exact ⟨(f x.fst, g x.snd), ⟨hx₁, hx₂⟩, (withLpProdMap_apply f g x).symm⟩
+  rw [withLpProdMap_def]
+  exact ((hf.prodMap hg).clm_comp
+    (WithLp.prodContinuousLinearEquiv p 𝕜 α' β').symm.toContinuousLinearMap).comp_clm
+      (WithLp.prodContinuousLinearEquiv p 𝕜 α β).toContinuousLinearMap
 
 end Topological
 

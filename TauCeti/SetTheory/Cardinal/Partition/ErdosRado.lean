@@ -23,14 +23,16 @@ linear order of cardinality `ℶₙ(κ)⁺` by at most `κ` colours has a homoge
 
 Indexed by beth numbers, `ℶ_ (α + n) = ℶₙ(ℶ_ α)` (`Cardinal.iteratedTwoPow_beth`), the theorem
 reads `ℶ_ (α + n)⁺ → (ℶ_ α⁺)ⁿ⁺¹_ℶ_α`; since `ℶ_ (α + n)⁺ ≤ ℶ_ (α + n + 1)`, it then also holds from
-`ℶ_ (α + n + 1)` (`Cardinal.erdos_rado_beth_add_one`). This is the form in which Morley's proof
-of the Hanf number bound for `Lω₁ω` applies it at every level `α`.
+`ℶ_ (α + n + 1)` (`Cardinal.erdos_rado_beth_add_one`). Weakening the target to `ℶ_ α` gives
+`ℶ_ (α + n) → (ℶ_ α)ⁿ_ℶ_α` uniformly in `n ≥ 0` (`Cardinal.partitionRel_beth_add`), the form in
+which Morley's proof of the Hanf number bound for `Lω₁ω` applies it at every level `α`.
 
 ## Main results
 
 * `Cardinal.erdos_rado`: `ℶₙ(κ)⁺ → (κ⁺)ⁿ⁺¹_κ` for infinite `κ`.
 * `Cardinal.erdos_rado_beth`: `ℶ_ (α + n)⁺ → (ℶ_ α⁺)ⁿ⁺¹_ℶ_α`.
 * `Cardinal.erdos_rado_beth_add_one`: `ℶ_ (α + n + 1) → (ℶ_ α⁺)ⁿ⁺¹_ℶ_α`.
+* `Cardinal.partitionRel_beth_add`: `ℶ_ (α + n) → (ℶ_ α)ⁿ_ℶ_α` for every `n`, including `n = 0`.
 
 ## Implementation notes
 
@@ -131,5 +133,15 @@ theorem erdos_rado_beth (α : Ordinal.{u}) (n : ℕ) :
 theorem erdos_rado_beth_add_one (α : Ordinal.{u}) (n : ℕ) :
     PartitionRel (ℶ_ (α + n + 1)) (Order.succ (ℶ_ α)) (n + 1) (ℶ_ α) :=
   (erdos_rado_beth α n).mono (Order.succ_le_of_lt (beth_lt_beth.2 (lt_add_one _))) le_rfl le_rfl
+
+/-- **The Erdős–Rado theorem for beth numbers at every exponent**, `ℶ_ (α + n) → (ℶ_ α)ⁿ_ℶ_α`
+for every `n : ℕ`, including `n = 0`: every colouring of the increasing `n`-tuples of a linear
+order of cardinality `ℶ_ (α + n)` by at most `ℶ_ α` colours has a homogeneous set of cardinality
+at least `ℶ_ α`. -/
+theorem partitionRel_beth_add (α : Ordinal.{u}) :
+    ∀ n : ℕ, PartitionRel (ℶ_ (α + n)) (ℶ_ α) n (ℶ_ α)
+  | 0 => partitionRel_zero (by simp)
+  | n + 1 => (erdos_rado_beth_add_one α n).mono (by rw [Nat.cast_add_one, add_assoc])
+      (Order.le_succ _) le_rfl
 
 end Cardinal
