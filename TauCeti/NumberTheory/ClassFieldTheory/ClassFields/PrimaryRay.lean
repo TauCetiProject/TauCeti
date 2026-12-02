@@ -17,7 +17,8 @@ modulus of a prime ideal `q` not dividing `p`, and `K(1)` at the trivial modulus
 Using `primarySubfield`, `le_primaryRayClassField_iff` characterizes the contained
 subfields by their `p`-power degree and `primaryRayClassField_mono` gives inclusions
 for dividing moduli. Using `finrank_rayClassField`, `finrank_primaryRayClassField`
-computes the degree as the `ordProj` of the ray class number.
+computes the degree as the `ordProj` of the ray class number, and
+`primaryRayClassField_eq_bot_iff_not_dvd` detects triviality by divisibility.
 -/
 
 public section
@@ -100,5 +101,14 @@ is one. -/
 @[simp] theorem primaryRayClassField_eq_bot_iff {𝔪 : Modulus K} {p : ℕ} :
     primaryRayClassField 𝔪 p = ⊥ ↔ ordProj[p] (Nat.card (RayClassGroup 𝔪)) = 1 := by
   rw [← finrank_primaryRayClassField, IntermediateField.finrank_eq_one_iff]
+
+/-- For prime `p`, the primary ray class field is `⊥` exactly when `p` does not divide the
+order of `RayClassGroup 𝔪`. -/
+theorem primaryRayClassField_eq_bot_iff_not_dvd {𝔪 : Modulus K} {p : ℕ} (hp : p.Prime) :
+    primaryRayClassField 𝔪 p = ⊥ ↔ ¬ p ∣ Nat.card (RayClassGroup 𝔪) := by
+  have hcard : Nat.card (RayClassGroup 𝔪) ≠ 0 := Nat.card_pos.ne'
+  rw [primaryRayClassField_eq_bot_iff, pow_eq_one_iff_right hp.ne_one,
+    Nat.factorization_eq_zero_iff]
+  simp only [hp, hcard, not_true_eq_false, or_false, false_or]
 
 end TauCeti.ClassFieldTheory
