@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
 public import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Operators linear over smooth functions are bounded on compact sets
@@ -53,60 +54,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {k l : ℕ}
 
-/-- **Comparison of two quadratic forms with continuous coefficients.** Let `g x` and `h x` be
-homogeneous of degree two in `c`, jointly continuous in `(x, c)`, with `h ≥ 0` and `g x₀` positive
-away from `0`. Then near `x₀`, `g x` stays positive away from `0` and `h x ≤ C g x` for one
-constant `C`. -/
-private theorem eventually_pos_and_le_mul {X ι : Type*} [TopologicalSpace X] [Finite ι]
-    {g h : X → (ι → ℝ) → ℝ} (hg : Continuous (uncurry g)) (hh : Continuous (uncurry h))
-    (hgs : ∀ x (r : ℝ) c, g x (r • c) = r ^ 2 * g x c)
-    (hhs : ∀ x (r : ℝ) c, h x (r • c) = r ^ 2 * h x c) (hh0 : ∀ x c, 0 ≤ h x c) {x₀ : X}
-    (hpos : ∀ c, c ≠ 0 → 0 < g x₀ c) :
-    ∃ C, ∀ᶠ x in 𝓝 x₀, ∀ c, c ≠ 0 → 0 < g x c ∧ h x c ≤ C * g x c := by
-  have := Fintype.ofFinite ι
-  -- Bounds on the unit sphere of coefficients at `x₀`, which persist near `x₀` by compactness.
-  set S := Metric.sphere (0 : ι → ℝ) 1
-  have hS : IsCompact S := isCompact_sphere 0 1
-  obtain ⟨ε, hε, hεS⟩ : ∃ ε > 0, ∀ c ∈ S, ε < g x₀ c := by
-    rcases S.eq_empty_or_nonempty with hSe | hSn
-    · exact ⟨1, one_pos, by simp [hSe]⟩
-    obtain ⟨c₀, hc₀, hmin⟩ :=
-      hS.exists_isMinOn hSn (hg.comp (Continuous.prodMk_right x₀)).continuousOn
-    have hc₀0 : c₀ ≠ 0 := by rintro rfl; simp [S] at hc₀
-    refine ⟨g x₀ c₀ / 2, half_pos (hpos c₀ hc₀0), fun c hc ↦ ?_⟩
-    have h₁ : g x₀ c₀ ≤ g x₀ c := hmin hc
-    linarith [hpos c₀ hc₀0]
-  obtain ⟨B, hBS⟩ : ∃ B, ∀ c ∈ S, h x₀ c < B := by
-    obtain ⟨B, hB⟩ :=
-      hS.exists_bound_of_continuousOn (hh.comp (Continuous.prodMk_right x₀)).continuousOn
-    refine ⟨B + 1, fun c hc ↦ ?_⟩
-    have := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hB c hc)
-    simp only [comp_apply, uncurry_apply_pair] at this
-    linarith
-  have hev : ∀ᶠ x in 𝓝 x₀, ∀ c ∈ S, ε < g x c ∧ h x c < B :=
-    hS.eventually_forall_of_forall_eventually fun c hc ↦ by
-      have h₁ : ∀ᶠ z in 𝓝 (x₀, c), ε < uncurry g z :=
-        hg.continuousAt.eventually (lt_mem_nhds (hεS c hc))
-      have hB' : uncurry h (x₀, c) < B := hBS c hc
-      have h₂ : ∀ᶠ z in 𝓝 (x₀, c), uncurry h z < B :=
-        hh.continuousAt.eventually (gt_mem_nhds hB')
-      filter_upwards [h₁, h₂] with z hz₁ hz₂ using ⟨hz₁, hz₂⟩
-  refine ⟨B / ε, hev.mono fun x hx c hc ↦ ?_⟩
-  -- Rescale `c` to the unit sphere; both sides are homogeneous of degree two.
-  set r := ‖c‖
-  have hr : 0 < r := norm_pos_iff.2 hc
-  have hc' : r⁻¹ • c ∈ S := by simp [S, norm_smul, r, inv_mul_cancel₀ hr.ne']
-  have hcr : c = r • (r⁻¹ • c) := by rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
-  obtain ⟨hgε, hhB⟩ := hx _ hc'
-  rw [hcr, hgs, hhs]
-  have hB : 0 < B := (hh0 _ _).trans_lt hhB
-  refine ⟨mul_pos (pow_pos hr 2) (hε.trans hgε), ?_⟩
-  rw [mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  calc h x (r⁻¹ • c) ≤ B := hhB.le
-    _ = B / ε * ε := by field_simp
-    _ ≤ B / ε * g x (r⁻¹ • c) := mul_le_mul_of_nonneg_left hgε.le (by positivity)
-
 omit [T2Space M] in
 /-- The squared length of `∑ᵢ cᵢ αᵢ(x)` is jointly continuous in `x` and the coefficients `c`. -/
 private theorem continuous_alternatingFormInner_sum_smul {ι : Type*} [Fintype ι]
@@ -148,7 +95,7 @@ private theorem eventually_alternatingFormInner_fiberMap_le
   have hTsum (x : M) (c : Fin _ → ℝ) :
       fiberMap x T hT (∑ i, c i • (α i).val x) = ∑ i, c i • (T (α i)).val x := by
     simp only [map_sum, map_smul, apply_eq_fiberMap hT]
-  obtain ⟨C, hC⟩ := eventually_pos_and_le_mul
+  obtain ⟨C, hC⟩ := exists_eventually_forall_pos_and_le_mul
     (g := fun x c ↦ alternatingFormInner (TangentSpace I x) k
       (∑ i, c i • (α i).val x) (∑ i, c i • (α i).val x))
     (h := fun x c ↦ alternatingFormInner (TangentSpace I x) l
@@ -169,9 +116,15 @@ private theorem eventually_alternatingFormInner_fiberMap_le
     by_contra! hne
     have hpos := (hx c (fun h0 ↦ by obtain ⟨i, hi⟩ := hne; exact hi (congrFun h0 i))).1
     simp [hc] at hpos
+  -- `TangentSpace I x` is by definition `E`, so the fibre at `x` has the dimension of the model
+  -- fibre `E [⋀^Fin k]→L[ℝ] ℝ` in which the basis `b` was chosen.
+  have hdim : Fintype.card (Fin (Module.finrank ℝ (E [⋀^Fin k]→L[ℝ] ℝ))) =
+      Module.finrank ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) := by
+    rw [Fintype.card_fin]
+    rfl
   have ha (a : TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) :
       a ∈ Submodule.span ℝ (range fun i ↦ (α i).val x) := by
-    rw [hli.span_eq_top_of_card_eq_finrank' (by rw [Fintype.card_fin]; rfl)]
+    rw [hli.span_eq_top_of_card_eq_finrank' hdim]
     exact Submodule.mem_top
   intro a
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 (ha a)

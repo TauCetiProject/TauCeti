@@ -139,31 +139,22 @@ private theorem mul_integralTopForm_le_of_forall [NeZero m] (o : Manifold.Orient
     convert (hint α).smul a using 1
     funext x
     simp only [Pi.smul_apply, mul_smul]
-  -- Integrate `⟨Δ_t α, α⟩ - a |α|² - ⟨Δα, α⟩ ≥ 0`, and drop `∫ ⟨Δα, α⟩ vol ≥ 0`.
+  have hWD : IntegrableTopForm fun x ↦ (alternatingFormInner (TangentSpace I x) k
+      ((wittenLaplacian o f t hkl α).val x) (α.val x) - alternatingFormInner (TangentSpace I x) k
+        ((SmoothForm.hodgeLaplacian o hkl α).val x) (α.val x)) • riemannianVolumeForm o x := by
+    convert (hint (wittenLaplacian o f t hkl α)).add (hint (SmoothForm.hodgeLaplacian o hkl α)).neg
+      using 1
+    funext x
+    exact (sub_smul _ _ (riemannianVolumeForm o x)).trans (sub_eq_add_neg _ _)
+  -- Integrate `⟨Δ_t α, α⟩ - ⟨Δα, α⟩ - a |α|² ≥ 0`, and drop `∫ ⟨Δα, α⟩ vol ≥ 0`.
   have hR := integralTopForm_smul_riemannianVolumeForm_nonneg o (f := fun x ↦
     alternatingFormInner (TangentSpace I x) k ((wittenLaplacian o f t hkl α).val x) (α.val x) -
-      a * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) -
       alternatingFormInner (TangentSpace I x) k ((SmoothForm.hodgeLaplacian o hkl α).val x)
-        (α.val x)) fun x ↦ by linarith [hpt x]
-  rw [show (fun x ↦ (alternatingFormInner (TangentSpace I x) k
-      ((wittenLaplacian o f t hkl α).val x) (α.val x) -
-      a * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) -
-      alternatingFormInner (TangentSpace I x) k ((SmoothForm.hodgeLaplacian o hkl α).val x)
-        (α.val x)) • riemannianVolumeForm o x) = (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) -
-      (fun x ↦ (a * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x)) •
-        riemannianVolumeForm o x) -
-      (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((SmoothForm.hodgeLaplacian o hkl α).val x) (α.val x) • riemannianVolumeForm o x) from
-      funext fun x ↦ by
-        -- `sub_smul` is applied through `exact`, since `rw` does not see the scalar action on the
-        -- fibre `TangentSpace I x [⋀^Fin m]→L[ℝ] Trivial M ℝ x` as a module action.
-        have e (A B D : ℝ) (v : TangentSpace I x [⋀^Fin m]→L[ℝ] Trivial M ℝ x) :
-            (A - B - D) • v = A • v - B • v - D • v :=
-          (sub_smul _ _ _).trans (congrArg (· - D • v) (sub_smul _ _ _))
-        exact e _ _ _ _,
-    integralTopForm_sub_of_integrable o (by rw [sub_eq_add_neg]; exact (hint _).add hq.neg)
-      (hint _), integralTopForm_sub_of_integrable o (hint _) hq] at hR
+        (α.val x) -
+      a * alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x)) fun x ↦ by
+    linarith [hpt x]
+  rw [integralTopForm_sub_smul_riemannianVolumeForm o hWD hq,
+    integralTopForm_sub_smul_riemannianVolumeForm o (hint _) (hint _)] at hR
   have h0 := integralTopForm_inner_wittenLaplacian_self_nonneg o f 0 hkl hα
   rw [wittenLaplacian_zero] at h0
   rw [← integralTopForm_mul_smul_riemannianVolumeForm]
