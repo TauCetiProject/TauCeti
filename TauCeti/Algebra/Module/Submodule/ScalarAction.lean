@@ -53,6 +53,7 @@ submodule. -/
 theorem quotient_of_isArtinian {a : R} (h : IsSMulRegular M a) (hcentral : a ∈ Set.center R)
     (N : Submodule R M) [IsArtinian R N] : IsSMulRegular (M ⧸ N) a := by
   have hf : N ≤ N.comap (Module.End.smulLeft a hcentral) := fun x hx ↦ N.smul_mem a hx
+  -- `IsSMulRegular M a` unfolds to injectivity of `a • ·`, which is `⇑(smulLeft a hcentral)`.
   have hinj := N.injective_mapQ_of_injective _ hf h
   refine fun x y hxy ↦ hinj ?_
   induction x using Submodule.Quotient.induction_on
