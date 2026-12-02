@@ -54,9 +54,10 @@ the function `x ↦ s (Φ x) • f x` is integrable although `s ∘ Φ` need not
   mass at `c` weighted by the total mass `∫ f dμ`
   (`TauCeti.BundleTest.pushforward_const_ofFun`). Thus a smooth compactly supported density of
   total mass one, whose wave front set is empty, is pushed forward to `δ_c`: the critical points
-  of the map create singularities. On the other hand a nonzero constant density on a noncompact
-  manifold has no pushforward to a point, since the constant map is not proper on its support
-  (`TauCeti.BundleTest.not_isProperOnSupport_ofFun_const`).
+  of the map create singularities. On the other hand, for a measure charging every nonempty open
+  set, a nonzero constant density on a noncompact manifold has no pushforward to a point, since
+  the constant map is not proper on its support
+  (`TauCeti.BundleTest.not_isProperOnSupport_ofFun_const_const`).
 * **Integration over the fibres.** On a product `X × Y` with a product measure `μ × ν`, pushing
   the density `f (μ × ν)` forward along the first projection gives the density of its fibre
   integral `x ↦ ∫ y, f (x, y) ∂ν` (`TauCeti.BundleTest.pushforward_fst_ofFun`), whenever the
@@ -70,6 +71,10 @@ These are the manifold forms of `Distribution.pushforward_ofFun_apply`,
 
 * `TauCeti.BundleTest.ofFun`: the distribution density `f μ` of a locally integrable function.
 * `TauCeti.BundleTest.ofFun_apply`, `TauCeti.BundleTest.ofFun_eq_zero`: its values.
+* `TauCeti.BundleTest.ofFun_add`, `TauCeti.BundleTest.ofFun_neg`, `TauCeti.BundleTest.ofFun_smul`:
+  linearity in the function.
+* `TauCeti.BundleTest.ofFun_congr_ae`, `TauCeti.BundleTest.ofFun_injective`: the density determines
+  the function up to equality almost everywhere.
 * `TauCeti.BundleTest.dsupport_ofFun_subset_tsupport`,
   `TauCeti.BundleTest.ae_eq_zero_of_notMem_dsupport_ofFun`, `TauCeti.BundleTest.dsupport_ofFun`:
   its support.
@@ -172,8 +177,17 @@ theorem ofFun_apply (hf : LocallyIntegrable f μ) (s : BundleTest I ℝ (Trivial
 theorem ofFun_eq_zero (hf : ¬LocallyIntegrable f μ) : ofFun I f μ = 0 := by
   simp only [ofFun, hf, ↓reduceDIte]
 
+open scoped Classical in
+/-- The values of the distribution density, by cases on local integrability. -/
+@[grind =]
+theorem ofFun_apply_eq_ite (s : BundleTest I ℝ (Trivial X ℝ)) :
+    ofFun I f μ s = if LocallyIntegrable f μ then ∫ x, s x • f x ∂μ else 0 := by
+  split_ifs with hf
+  · exact ofFun_apply hf s
+  · simp [ofFun_eq_zero hf]
+
 /-- The distribution density of the zero function is zero. -/
-@[simp]
+@[simp, grind =]
 theorem ofFun_zero : ofFun I (0 : X → W) μ = 0 := by
   ext s
   rw [ofFun_apply (f := 0) locallyIntegrable_zero]
@@ -186,6 +200,34 @@ theorem ofFun_congr_ae {g : X → W} (h : f =ᵐ[μ] g) : ofFun I f μ = ofFun I
     rw [ofFun_apply hf, ofFun_apply (hf.congr h)]
     exact integral_congr_ae (h.mono fun x hx ↦ by simp [hx])
   · rw [ofFun_eq_zero hf, ofFun_eq_zero fun hg ↦ hf (hg.congr h.symm)]
+
+/-- The distribution density is additive in locally integrable functions. -/
+@[simp]
+theorem ofFun_add {g : X → W} (hf : LocallyIntegrable f μ) (hg : LocallyIntegrable g μ) :
+    ofFun I (f + g) μ = ofFun I f μ + ofFun I g μ := by
+  ext s
+  simp only [_root_.add_apply, ofFun_apply hf, ofFun_apply hg,
+    ofFun_apply (hf.add hg), Pi.add_apply, smul_add]
+  exact integral_add (integrable_smul s hf) (integrable_smul s hg)
+
+/-- The distribution density of `-f` is the negative of that of `f`. -/
+@[simp]
+theorem ofFun_neg : ofFun I (-f) μ = -ofFun I f μ := by
+  by_cases hf : LocallyIntegrable f μ
+  · ext s
+    simp [ofFun_apply hf, ofFun_apply hf.neg, integral_neg]
+  · rw [ofFun_eq_zero hf, ofFun_eq_zero (by simpa using hf), neg_zero]
+
+/-- The distribution density is homogeneous for real scalars. -/
+@[simp]
+theorem ofFun_smul (c : ℝ) : ofFun I (c • f) μ = c • ofFun I f μ := by
+  by_cases hf : LocallyIntegrable f μ
+  · ext s
+    simp only [_root_.smul_apply, ofFun_apply (hf.smul c), ofFun_apply hf,
+      ← integral_smul, Pi.smul_apply, smul_comm c]
+  · by_cases hc : c = 0
+    · simp [hc]
+    · rw [ofFun_eq_zero hf, ofFun_eq_zero (by simpa [hc] using hf), smul_zero]
 
 /-- **The support of a density** lies in the closed support of the function. -/
 theorem dsupport_ofFun_subset_tsupport : dsupport ⇑(ofFun I f μ) ⊆ tsupport f := by
@@ -224,6 +266,16 @@ theorem ae_eq_zero_of_notMem_dsupport_ofFun (hf : LocallyIntegrable f μ) :
     map_eq_zero_of_disjoint_dsupport _ (by rw [hsg]; exact subset_compl_iff_disjoint_right.1 hgU)
   rwa [ofFun_apply hf, funext hs] at h
 
+/-- **A density determines its function** almost everywhere: locally integrable functions with
+the same density agree almost everywhere. -/
+theorem ofFun_injective {g : X → W} (hf : LocallyIntegrable f μ) (hg : LocallyIntegrable g μ)
+    (h : ofFun I f μ = ofFun I g μ) : f =ᵐ[μ] g := by
+  have h0 : ofFun I (f - g) μ = 0 := by
+    rw [sub_eq_add_neg, ofFun_add hf hg.neg, ofFun_neg, h, add_neg_cancel]
+  refine (sub_ae_eq_zero _ _).1 ?_
+  filter_upwards [ae_eq_zero_of_notMem_dsupport_ofFun (I := I) (hf.sub hg)] with x hx
+  exact hx (by simp [h0, dsupport_zero])
+
 /-- **The support of the density of a continuous function** is the closed support of the function,
 when the measure charges every nonempty open set. -/
 theorem dsupport_ofFun [μ.IsOpenPosMeasure] [IsLocallyFiniteMeasure μ] (hf : Continuous f) :
@@ -241,10 +293,11 @@ theorem dsupport_ofFun [μ.IsOpenPosMeasure] [IsLocallyFiniteMeasure μ] (hf : C
   by_contra hxT
   exact hx (h hxT)
 
-/-- **A nonzero constant density on a noncompact manifold cannot be pushed to a point**: the
-constant map is not proper on its support, which is the whole manifold. For instance the
-pushforward of the constant density on `ℝ` to a point is not defined. -/
-theorem not_isProperOnSupport_ofFun_const [NoncompactSpace X] [μ.IsOpenPosMeasure]
+/-- **A nonzero constant density on a noncompact manifold cannot be pushed to a point**, for a
+measure charging every nonempty open set: the constant map is not proper on its support, which is
+the whole manifold. For instance the pushforward of the constant density on `ℝ` to a point is not
+defined. -/
+theorem not_isProperOnSupport_ofFun_const_const [NoncompactSpace X] [μ.IsOpenPosMeasure]
     [IsLocallyFiniteMeasure μ] {v : W} (hv : v ≠ 0) {Y : Type*} [TopologicalSpace Y] (c : Y) :
     ¬IsProperOnSupport ⇑(ofFun I (fun _ : X ↦ v) μ) fun _ : X ↦ c := by
   intro h
@@ -308,7 +361,8 @@ theorem pushforward_const_ofFun (hf : LocallyIntegrable f μ) (c : Y)
       delta (I := J) (F := ℝ) (V := Trivial Y ℝ) c
         (ContinuousLinearMap.toSpanSingleton ℝ (∫ x, f x ∂μ)) := by
   ext s
-  rw [pushforward_ofFun_apply hf hT, delta_apply, ContinuousLinearMap.toSpanSingleton_apply]
+  simp only [pushforward_ofFun_apply hf hT, ContMDiffMap.const_apply, delta_apply,
+    ContinuousLinearMap.toSpanSingleton_apply]
   exact integral_smul (s c) f
 
 end Pushforward
@@ -352,6 +406,7 @@ theorem pushforward_fst_ofFun (hf : LocallyIntegrable f (μ.prod ν))
   ext s
   rw [pushforward_ofFun_apply hf hT, ofFun_apply (locallyIntegrable_integral_fst hf hT),
     integral_prod _ (hT.integrable_comp_smul hf s)]
+  simp only [ContMDiffMap.fst_apply]
   exact integral_congr_ae (Eventually.of_forall fun x ↦ integral_smul (s x) fun y ↦ f (x, y))
 
 end Fibre

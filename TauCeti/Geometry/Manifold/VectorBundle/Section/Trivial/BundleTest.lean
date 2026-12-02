@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.Topology
 
 /-!
-# Smooth maps on a compact manifold as bundle tests
+# Smooth maps as bundle tests of the trivial bundle
 
 The bundle tests `TauCeti.BundleTest I F (Bundle.Trivial M F)` of the trivial bundle with fibre `F`
 are the compactly supported smooth maps `M → F`. On a compact manifold every smooth map has compact
@@ -25,8 +25,9 @@ For a locally compact model space, the identification is continuous in both dire
 weak Whitney topology on smooth maps (`TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
 `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`): both are checked on the fixed-support
 stages of the test topology, whose frame topology maps continuously to the weak Whitney topology
-of smooth maps and back. So for a boundaryless model, bundle tests are in particular continuous
-maps, continuously for the sup norm on `C(M, F)` (`TauCeti.BundleTest.toContinuousMapCLM`).
+of smooth maps and back. So on a compact manifold with a boundaryless model, reading bundle tests
+as continuous maps is continuous for the sup norm on `C(M, F)`
+(`TauCeti.BundleTest.toContinuousMapCLM`).
 Composed with `ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes the
 pairings `s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
 Postcomposition with a continuous linear map of the fibres acts continuously on bundle tests
