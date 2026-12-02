@@ -1340,13 +1340,13 @@ theorem exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder [Nonempty 
   -- `β |B|^(1/n) = β ρ |B(0, 1)|^(1/n)` and `|B|^e = ρ^(1 - n/q) |B(0, 1)|^e`.
   have hdrift : beta * mu.real (B : Set (EuclideanSpace ℝ ι)) ^ n⁻¹ ≤ ω ^ n⁻¹ / 2 * lam := by
     simp only [B, Opens.coe_mk]
-    rw [Measure.addHaar_real_ball_rpow _ _ hρ, finrank_euclideanSpace, mul_inv_cancel₀ hn.ne',
-      Real.rpow_one]
+    rw [Measure.addHaar_real_ball_rpow_of_finrank_mul_eq _ _ hρ (s := 1)
+      (by rw [finrank_euclideanSpace]; exact mul_inv_cancel₀ hn.ne'), Real.rpow_one]
     nlinarith [Real.rpow_pos_of_pos hω n⁻¹]
   have hmeas : mu.real (B : Set (EuclideanSpace ℝ ι)) ^ e = ρ ^ (1 - n / q) * ω ^ e := by
     simp only [B, Opens.coe_mk]
-    rw [Measure.addHaar_real_ball_rpow _ _ hρ, finrank_euclideanSpace]
-    congr 2
+    refine Measure.addHaar_real_ball_rpow_of_finrank_mul_eq _ _ hρ ?_
+    rw [finrank_euclideanSpace]
     simp only [e, n]
     field_simp
   have hzero : ∀ᵐ x ∂mu.restrict B, |W1p.value (0 : W1p mu B 2) x| ≤ 0 := by
