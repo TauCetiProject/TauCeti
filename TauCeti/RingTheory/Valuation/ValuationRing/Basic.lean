@@ -85,6 +85,8 @@ saturation of a subalgebra with totally ordered divisibility by its nonzerodivis
 * `TauCeti.PreValuationRing.of_isLocalization` and `TauCeti.ValuationRing.of_isLocalization`:
   localizations of (pre)valuation rings are (pre)valuation rings. There are instances for
   `Localization M` and for quotients `R ⧸ I`.
+* `Subalgebra.dvd_saturation_of_coe_dvd`: in a commutative semiring without zero divisors,
+  ambient divisibility descends to the saturation of a subalgebra by its nonzerodivisors.
 * `Subalgebra.preValuationRing_saturation` and `Subalgebra.valuationRing_saturation`: the
   saturation of a subalgebra with totally ordered divisibility in an ambient cancellative semiring
   (or integral domain) by its nonzerodivisors is a pre-valuation (resp. valuation) ring.
@@ -96,8 +98,9 @@ saturation of a subalgebra with totally ordered divisibility by its nonzerodivis
 
 ## Provenance
 
-`RingHom.ker_isPrime_of_dvd_total`, `Subalgebra.preValuationRing_saturation`, and
-`Subalgebra.valuationRing_saturation` are adapted from `grh-lean`
+`RingHom.ker_isPrime_of_dvd_total`, `Subalgebra.dvd_saturation_of_coe_dvd`,
+`Subalgebra.preValuationRing_saturation`, and `Subalgebra.valuationRing_saturation` are adapted
+from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`isPrime_ker_of_dvd_total`,
@@ -292,6 +295,24 @@ end ValuationRing
 
 end TauCeti
 
+/-- In a commutative semiring without zero divisors, divisibility in the ambient semiring descends
+to divisibility in the saturation of a subalgebra by its nonzerodivisors. -/
+theorem Subalgebra.dvd_saturation_of_coe_dvd {S A : Type*} [CommSemiring S] [CommSemiring A]
+    [NoZeroDivisors A] [Algebra S A] (T : Subalgebra S A)
+    {y z : T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left}
+    (hyz : (y : A) ∣ (z : A)) : y ∣ z := by
+  obtain ⟨w, hw⟩ := hyz
+  obtain rfl | hy := eq_or_ne y 0
+  · exact ⟨0, Subtype.ext (by simpa using hw)⟩
+  · obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
+    have hmem : v * (y : A) * w ∈ T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left := by
+      rw [mul_assoc, ← hw]
+      exact mul_mem (T.le_saturation hvT) z.property
+    have hwV : w ∈ T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left :=
+      T.mem_saturation_of_mul_mem_left hmem
+        ⟨hvy, mul_mem hvnzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
+    exact ⟨⟨w, hwV⟩, Subtype.ext hw⟩
+
 /-- The saturation of a subalgebra of a cancellative commutative semiring whose elements have
 totally ordered divisibility in the ambient semiring by its nonzerodivisors is a pre-valuation
 ring. -/
@@ -299,37 +320,18 @@ theorem Subalgebra.preValuationRing_saturation {S A : Type*} [CommSemiring S] [C
     [IsCancelMulZero A] [Algebra S A] (T : Subalgebra S A)
     (hT : ∀ x ∈ T, ∀ y ∈ T, x ∣ y ∨ y ∣ x) :
     PreValuationRing (T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) := by
-  set V := T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
-  have hdvd {y z : V} (hyz : (y : A) ∣ (z : A)) : y ∣ z := by
-    obtain ⟨w, hw⟩ := hyz
-    obtain rfl | hy := eq_or_ne y 0
-    · exact ⟨0, Subtype.ext (by simpa using hw)⟩
-    · obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
-      have hmem : v * (y : A) * w ∈ V := by
-        rw [mul_assoc, ← hw]
-        exact mul_mem (T.le_saturation hvT) z.property
-      have hwV : w ∈ V := T.mem_saturation_of_mul_mem_left hmem
-        ⟨hvy, mul_mem hvnzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
-      exact ⟨⟨w, hwV⟩, Subtype.ext hw⟩
-  have hcancel {u u' a b : A} (hnzd : u' * u ∈ nonZeroDivisors A)
-      (h : u' * (u * a) ∣ u * (u' * b)) : a ∣ b := by
-    obtain ⟨c, hc⟩ := h
-    refine ⟨c, ?_⟩
-    have hc' : (u' * u) * b = (u' * u) * (a * c) := by
-      calc (u' * u) * b = u * (u' * b) := by ring
-        _ = u' * (u * a) * c := hc
-        _ = (u' * u) * (a * c) := by ring
-    by_cases h0 : u' * u = 0
-    · have hb : b = 0 := mem_nonZeroDivisors_iff_left.mp hnzd b (by rw [h0, zero_mul])
-      have ha : a = 0 := mem_nonZeroDivisors_iff_left.mp hnzd a (by rw [h0, zero_mul])
-      rw [hb, ha, zero_mul]
-    · exact mul_left_cancel₀ h0 hc'
   refine PreValuationRing.iff_dvd_total.mpr ⟨fun y z ↦ ?_⟩
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact .inl ⟨1, Subsingleton.elim _ _⟩
   obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
   obtain ⟨v', ⟨hv'T, hv'nzd⟩, hv'z⟩ := z.property
   rcases hT _ (mul_mem hv'T hvy) _ (mul_mem hvT hv'z) with h | h
-  · exact .inl (hdvd (y := y) (z := z) (hcancel (mul_mem hv'nzd hvnzd) h))
-  · exact .inr (hdvd (y := z) (z := y) (hcancel (mul_mem hvnzd hv'nzd) h))
+  · rw [← mul_assoc, mul_left_comm v v', ← mul_assoc] at h
+    exact .inl <| T.dvd_saturation_of_coe_dvd <|
+      (mul_dvd_mul_iff_left (nonZeroDivisors.ne_zero (mul_mem hv'nzd hvnzd))).mp h
+  · rw [← mul_assoc, mul_left_comm v' v, ← mul_assoc] at h
+    exact .inr <| T.dvd_saturation_of_coe_dvd <|
+      (mul_dvd_mul_iff_left (nonZeroDivisors.ne_zero (mul_mem hvnzd hv'nzd))).mp h
 
 /-- The saturation of a subalgebra of an integral domain whose elements have totally ordered
 divisibility in the ambient domain by its nonzerodivisors is a valuation ring. -/
