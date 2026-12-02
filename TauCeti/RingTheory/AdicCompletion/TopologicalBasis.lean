@@ -10,9 +10,9 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Map
 import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Regular.Pair
@@ -202,17 +202,8 @@ theorem ext [IsHausdorff I S] {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c�
 /-- A finite `I`-adic topological basis of an `I`-adically separated module is an actual
 `Module.Basis`, with basis vectors `c.b` and coordinates `c.coord`. -/
 def toBasis [Finite ι] [IsHausdorff I A] : Module.Basis ι S A :=
-  letI : Fintype ι := Fintype.ofFinite ι
-  Module.Basis.mk c.linearIndependent fun y _ ↦ by
-    have hy : y = ∑ i : ι, c.coord i y • c.b i :=
-      c.eq_of_forall_coord_eq fun j ↦ by
-        rw [map_sum, Finset.sum_eq_single j]
-        · rw [map_smul, c.coord_b_self, smul_eq_mul, mul_one]
-        · intro i _ hij
-          rw [map_smul, c.coord_b_ne hij.symm, smul_zero]
-        · exact fun h ↦ absurd (Finset.mem_univ j) h
-    rw [hy]
-    exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
+  (Module.DualBases.mk c.coord_b_self (fun _ _ h ↦ c.coord_b_ne h)
+    fun h ↦ c.eq_of_forall_coord_eq h).basis
 
 /-- The `i`-th basis vector of `c.toBasis` is `c.b i`. -/
 @[simp]
@@ -224,10 +215,7 @@ theorem toBasis_apply [Finite ι] [IsHausdorff I A] (i : ι) :
 @[simp]
 theorem toBasis_repr_apply [Finite ι] [IsHausdorff I A] (x : A) (i : ι) :
     c.toBasis.repr x i = c.coord i x := by
-  have hb : (c.toBasis : ι → A) = c.b := funext c.toBasis_apply
-  have hx : linearCombination S c.b (c.toBasis.repr x) = x := by
-    simpa only [hb] using c.toBasis.linearCombination_repr x
-  exact (c.dual i (c.toBasis.repr x)).symm.trans (congrArg (c.coord i) hx)
+  simp [toBasis]
 
 end AdicBasis
 

@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 
-import TauCeti.RingTheory.AdicCompletion.Finite
-
 /-!
 # Adic completions of endomorphisms and of maps divisible by the ideal
 
