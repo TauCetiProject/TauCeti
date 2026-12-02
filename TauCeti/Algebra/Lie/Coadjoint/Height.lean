@@ -275,17 +275,20 @@ theorem apply_lie_sum_sum [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J
     Finset.sum_eq_single i (fun j _ hji ↦ hD.apply_eq_zero hji.symm (J i (u i)).property
       (v j).property) (by simp)]
 
-/-- **The torus pairs to zero with the root planes in the Kirillov form.** For an invariant form
-and nonzero roots, `B p ⁅H, Z⁆ = 0` for `p, H ∈ t` and `Z` in the sum of the root planes: `H`
-moves `Z` within the planes, which are orthogonal to `p`. -/
+/-- **The torus pairs to zero with the root planes in the Kirillov form.** For an invariant form,
+`B p ⁅H, Z⁆ = 0` for `p, H ∈ t` and `Z` in the sum of the root planes: `H` moves `Z` within the
+planes, which a nonzero root makes orthogonal to `p`, while a zero root kills `Z`. -/
 theorem apply_lie_eq_zero_of_mem_iSup [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) (p : t) {H : L} (hH : H ∈ t) {Z : L}
+    (hB : B.lieInvariant L) (p : t) {H : L} (hH : H ∈ t) {Z : L}
     (hZ : Z ∈ ⨆ i, E i) : B p ⁅H, Z⁆ = 0 := by
   refine Submodule.iSup_induction E (motive := fun Z ↦ B p ⁅H, Z⁆ = 0) hZ (fun i v hv ↦ ?_)
     (by rw [lie_zero, map_zero]) fun Z Z' hZ hZ' ↦ by rw [lie_add, map_add, hZ, hZ', add_zero]
   rw [show ⁅H, v⁆ = α i ⟨H, hH⟩ • (J i ⟨v, hv⟩ : L) from (hD.isRootPlane i).lie_apply ⟨H, hH⟩
-    ⟨v, hv⟩, map_smul, (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
-    (fun H' ↦ hD.lie_eq_zero H'.property p.property), smul_zero]
+    ⟨v, hv⟩, map_smul]
+  rcases eq_or_ne (α i) 0 with hα | hα
+  · rw [hα, LinearMap.zero_apply, zero_smul]
+  · rw [(hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB hα
+      (fun H' ↦ hD.lie_eq_zero H'.property p.property), smul_zero]
 
 /-- **A separating invariant form stays separating on `t`.** In a root-plane decomposition with
 nonzero roots for a separating invariant form `B`, every nonzero `v ∈ t` pairs nontrivially with

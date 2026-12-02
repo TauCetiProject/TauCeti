@@ -39,7 +39,7 @@ for a coadjoint-equivariant moment map.
   `dim M - dim 𝔪`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.finrank_orthogonal_map_iSup_eval_add_finrank`). By the
   moment map identity, `K` is the space of tangent vectors `v` whose image `dμ_x(v)` vanishes on
-  `𝔪` (`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_iSup_eval_iff`). The covectors
+  `𝔪` (`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`). The covectors
   `B q`, `q ∈ t`, vanish on `𝔪`, so `K` is the candidate tangent space of the cross-section, and
   `σ` restricts to a symplectic form on it.
 * **Transversality.** The map `v ↦ dμ_x(v)|_𝔪` from `T_x M` to `𝔪*` is surjective
@@ -49,8 +49,8 @@ for a coadjoint-equivariant moment map.
 * **The torus directions.** The orbit directions `t · x` lie in `K`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.map_eval_le_orthogonal_map_iSup_eval`), because `B p`
   pairs `t` with `𝔪` to zero
-  (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`); this needs only nonzero roots,
-  not regularity of `p`.
+  (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`); this does not need
+  regularity of `p`.
 
 The cocycle condition and nondegeneracy of `σ` are the only hypotheses on the action; neither
 closedness of `σ`, nor a group action, nor compactness enters. Positivity of `B` on the root planes
@@ -63,8 +63,6 @@ replaces the compactness of the group.
   orbit directions and their symplectic complement are symplectic.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.finrank_orthogonal_map_iSup_eval_add_finrank`: the
   complement has dimension `dim M - dim 𝔪`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_iSup_eval_iff`: the complement is the
-  space of tangent vectors along which `dμ` vanishes on `𝔪`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.surjective_dualRestrict_comp_differential`: transversality.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.map_eval_le_orthogonal_map_iSup_eval`: the torus
   directions are tangent to the cross-section.
@@ -133,11 +131,11 @@ theorem finrank_map_iSup_eval_of_momentCocycle_eq_zero [Finite ι] (hp : ∀ i, 
     (injective_domRestrict_eval_of_momentCocycle_eq_zero hD hB hc hμ hp)
 
 /-- **The torus orbit directions are orthogonal to the root-plane orbit directions.** Where the
-cocycle of `μ` vanishes and `μ(x) = B p` for `p ∈ t`, with nonzero roots, `σ(H_M x, Z_M x) = 0`
-for `H ∈ t` and `Z ∈ 𝔪`. -/
-theorem eval₂_eq_zero_of_momentCocycle_eq_zero (hα : ∀ i, α i ≠ 0) {H : 𝔤} (hH : H ∈ t)
+cocycle of `μ` vanishes and `μ(x) = B p` for `p ∈ t`, `σ(H_M x, Z_M x) = 0` for `H ∈ t` and
+`Z ∈ 𝔪`. -/
+theorem eval₂_eq_zero_of_momentCocycle_eq_zero {H : 𝔤} (hH : H ∈ t)
     {Z : 𝔤} (hZ : Z ∈ ⨆ i, F i) : SmoothBundleForm.eval₂ σ x (a H x) (a Z x) = 0 := by
-  rw [momentCocycle_eq_zero_iff.1 hc, hμ, hD.apply_lie_eq_zero_of_mem_iSup hB hα p hH hZ]
+  rw [momentCocycle_eq_zero_iff.1 hc, hμ, hD.apply_lie_eq_zero_of_mem_iSup hB p hH hZ]
 
 end Cocycle
 
@@ -149,17 +147,17 @@ variable (hσ : σ.IsNondegenerate) (hD : IsRootPlaneDecomposition B t α F J)
   (hB : B.lieInvariant 𝔤) (hc : σ.momentCocycle a μ x = 0) (hμ : μ x = B p)
 
 include hD hB hc hμ in
-/-- **The torus acts on the cross-section.** Where the cocycle of `μ` vanishes and `μ(x) = B p`
-for `p ∈ t`, with nonzero roots, the orbit directions `t · x` lie in the `σ_x`-orthogonal `K` of
-the root-plane orbit directions. -/
-theorem map_eval_le_orthogonal_map_iSup_eval (hα : ∀ i, α i ≠ 0) :
+/-- **The torus orbit directions lie in the cross-section tangent space.** Where the cocycle of
+`μ` vanishes and `μ(x) = B p` for `p ∈ t`, the orbit directions `t · x` lie in the
+`σ_x`-orthogonal `K` of the root-plane orbit directions. -/
+theorem map_eval_le_orthogonal_map_iSup_eval :
     t.map (a.eval x) ≤
       (hσ.symplecticFormAt x).orthogonal (Submodule.map (a.eval x) (⨆ i, F i)) := by
   rintro _ ⟨H, hH, rfl⟩
   rw [SymplecticForm.mem_orthogonal_iff']
   rintro _ ⟨Z, hZ, rfl⟩
   rw [symplecticFormAt_apply, InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply,
-    eval₂_eq_zero_of_momentCocycle_eq_zero hD hB hc hμ hα hH hZ]
+    eval₂_eq_zero_of_momentCocycle_eq_zero hD hB hc hμ hH hZ]
 
 section Regular
 
@@ -190,7 +188,6 @@ theorem isSymplectic_map_iSup_eval :
 theorem isSymplectic_orthogonal_map_iSup_eval [FiniteDimensional ℝ E] :
     (hσ.symplecticFormAt x).IsSymplectic
       ((hσ.symplecticFormAt x).orthogonal (Submodule.map (a.eval x) (⨆ i, F i))) :=
-  have : FiniteDimensional ℝ (TangentSpace I x) := ‹FiniteDimensional ℝ E›
   (isSymplectic_map_iSup_eval hσ hD hB hc hμ hp).orthogonal
 
 /-- Where the cocycle of `μ` vanishes and `μ(x) = B p` for a regular `p ∈ t`, the tangent space
@@ -199,7 +196,6 @@ theorem isSymplectic_orthogonal_map_iSup_eval [FiniteDimensional ℝ E] :
 theorem isCompl_map_iSup_eval [FiniteDimensional ℝ E] :
     IsCompl (Submodule.map (a.eval x) (⨆ i, F i))
       ((hσ.symplecticFormAt x).orthogonal (Submodule.map (a.eval x) (⨆ i, F i))) :=
-  have : FiniteDimensional ℝ (TangentSpace I x) := ‹FiniteDimensional ℝ E›
   (isSymplectic_map_iSup_eval hσ hD hB hc hμ hp).isCompl
 
 /-- **The dimension of the cross-section.** Where the cocycle of `μ` vanishes and `μ(x) = B p` for
@@ -208,7 +204,6 @@ a regular `p ∈ t`, the `σ_x`-orthogonal `K` of the root-plane orbit direction
 theorem finrank_orthogonal_map_iSup_eval_add_finrank [FiniteDimensional ℝ E] :
     finrank ℝ ((hσ.symplecticFormAt x).orthogonal (Submodule.map (a.eval x) (⨆ i, F i))) +
       finrank ℝ ↥(⨆ i, F i) = finrank ℝ E := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := ‹FiniteDimensional ℝ E›
   rw [← finrank_map_iSup_eval_of_momentCocycle_eq_zero hD hB hc hμ hp, add_comm,
     ← finrank_tangentSpace (I := I) x]
   exact (hσ.symplecticFormAt x).finrank_add_finrank_orthogonal _
@@ -223,16 +218,6 @@ namespace IsMomentMap
 
 variable (h : σ.IsMomentMap a μ)
 
-/-- **The cross-section tangent space as a level.** A tangent vector `v` lies in the
-`σ_x`-orthogonal of the root-plane orbit directions `𝔪 · x` exactly when `dμ_x(v)` vanishes on
-`𝔪`. -/
-theorem mem_orthogonal_map_iSup_eval_iff (hσ : σ.IsNondegenerate) {v : TangentSpace I x} :
-    v ∈ (hσ.symplecticFormAt x).orthogonal (Submodule.map (a.eval x) (⨆ i, F i)) ↔
-      ∀ Z ∈ ⨆ i, F i, h.differential x v Z = 0 := by
-  simp only [SymplecticForm.mem_orthogonal_iff, Submodule.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, IsNondegenerate.symplecticFormAt_apply,
-    InfinitesimalAction.eval_apply, h.differential_apply_eq_eval₂]
-
 /-- **Transversality of the moment map to the cross-section.** Where the cocycle of `μ` vanishes
 and `μ(x) = B p` for a regular `p ∈ t`, on a finite-dimensional manifold every linear form on `𝔪`
 is the restriction to `𝔪` of `dμ_x(v)` for some tangent vector `v`: `μ` is transverse at `x` to
@@ -242,7 +227,6 @@ theorem surjective_dualRestrict_comp_differential [Finite ι] [FiniteDimensional
     (hc : σ.momentCocycle a μ x = 0) (hμ : μ x = B p) (hp : ∀ i, α i p ≠ 0) :
     Function.Surjective (Submodule.dualRestrict (⨆ i, F i) ∘ₗ h.differential x) := by
   set W := Submodule.map (a.eval x) (⨆ i, F i)
-  have : FiniteDimensional ℝ (TangentSpace I x) := ‹FiniteDimensional ℝ E›
   -- The root planes embed into the finite-dimensional tangent space.
   have hinj := injective_domRestrict_eval_of_momentCocycle_eq_zero hD hB hc hμ hp
   have : FiniteDimensional ℝ ↥(⨆ i, F i) := Module.Finite.of_injective _ hinj
@@ -254,7 +238,7 @@ theorem surjective_dualRestrict_comp_differential [Finite ι] [FiniteDimensional
     intro w hw
     rw [LinearMap.mem_ker] at hw
     have hmem : (w : TangentSpace I x) ∈ (hσ.symplecticFormAt x).orthogonal W :=
-      (h.mem_orthogonal_map_iSup_eval_iff hσ).2 fun Z hZ ↦ by
+      (h.mem_orthogonal_map_eval_iff hσ).2 fun Z hZ ↦ by
         simpa [Φ] using congr($hw ⟨Z, hZ⟩)
     have h0 := Submodule.disjoint_def.1 (SymplecticForm.isSymplectic_iff_disjoint.1
       (hσ.isSymplectic_map_iSup_eval hD hB hc hμ hp)) _ w.property hmem
