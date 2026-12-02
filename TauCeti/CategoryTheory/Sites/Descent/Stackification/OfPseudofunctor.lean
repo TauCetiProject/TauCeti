@@ -88,6 +88,59 @@ lemma toStackificationOfPseudofunctor_app_toFunctor (a : LocallyDiscrete Cᵒᵖ
     ((toStackificationOfPseudofunctor.{w, v', u'} J F).app a).toFunctor =
       toFiber J F a.as.unop ⋙ toObjFunctor.{w} J (prestackification J F) a.as.unop := (rfl)
 
+/-- The naturality isomorphisms of the composite unit are those of the prestack stackification,
+evaluated on the images in the Hom-sheafification. -/
+@[simp]
+lemma toStackificationOfPseudofunctor_naturality_hom_toNatTrans_app
+    {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (M : F.obj a) :
+    ((toStackificationOfPseudofunctor.{w, v', u'} J F).naturality f).hom.toNatTrans.app M =
+      (toStackificationNatIso.{w} J (prestackification J F) f.as.unop).hom.app
+        ((toFiber J F a.as.unop).obj M) := by
+  have h := StrongTrans.comp_naturality_hom_app (toPrestackification J F)
+    (toStackification.{w, v', u'} J (prestackification J F)) f M
+  simp only [toPrestackification_naturality_hom_toNatTrans_app] at h
+  -- The identity is typed by a composite in `Cat`, so its object must be identified with
+  -- the corresponding fibre object before the functor identity law applies.
+  erw [CategoryTheory.Functor.map_id, Category.id_comp] at h
+  exact h.trans (toStackification_naturality_hom_toNatTrans_app.{w, v', u'} J
+    (prestackification J F) f _)
+
+/-- The inverse naturality isomorphisms of the composite unit are those of the prestack
+stackification, evaluated on the images in the Hom-sheafification. -/
+@[simp]
+lemma toStackificationOfPseudofunctor_naturality_inv_toNatTrans_app
+    {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (M : F.obj a) :
+    ((toStackificationOfPseudofunctor.{w, v', u'} J F).naturality f).inv.toNatTrans.app M =
+      (toStackificationNatIso.{w} J (prestackification J F) f.as.unop).inv.app
+        ((toFiber J F a.as.unop).obj M) := by
+  have h := StrongTrans.comp_naturality_inv_app (toPrestackification J F)
+    (toStackification.{w, v', u'} J (prestackification J F)) f M
+  simp only [toPrestackification_naturality_inv_toNatTrans_app] at h
+  -- As above, the identity is typed by a composite in `Cat`.
+  erw [CategoryTheory.Functor.map_id, Category.comp_id] at h
+  exact h.trans (toStackification_naturality_inv_toNatTrans_app.{w, v', u'} J
+    (prestackification J F) f _)
+
+/-- On morphisms between pullbacks, the composite unit first sheafifies the morphism and then
+applies the unit of the prestack stackification. -/
+@[simp]
+lemma toStackificationOfPseudofunctor_mapPullHom
+    ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄
+    ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
+    (toStackificationOfPseudofunctor.{w, v', u'} J F).mapPullHom φ =
+      (toStackification.{w, v', u'} J (prestackification J F)).mapPullHom
+        ((toFiber J F Y).map φ) := by
+  refine (StrongTrans.comp_mapPullHom (toPrestackification J F)
+    (toStackification.{w, v', u'} J (prestackification J F)) φ).trans ?_
+  congr 1
+  -- The identity naturality components are over objects that agree only definitionally
+  -- with the pullbacks in the Hom-sheafification.
+  simp only [StrongTrans.mapPullHom_def,
+    toPrestackification_naturality_inv_toNatTrans_app,
+    toPrestackification_naturality_hom_toNatTrans_app]
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
 /-- Every object of the associated stack is locally isomorphic to the image of an object of
 the original pseudofunctor. No small-cover hypothesis is needed for this assertion. -/
 instance isLocallyEssSurj_toStackificationOfPseudofunctor :
@@ -135,6 +188,35 @@ lemma stackificationOfPseudofunctorPresheafHomIso_hom_app_apply {U : C}
         (congrArg (fun φ ↦ (toStackification.{w, v', u'} J (prestackification J F)).mapPullHom φ)
           (prestackificationPresheafHomIso_hom_app_apply J F M N T s))
 
+/-- The inverse Hom comparison lifts a local morphism through the fully faithful embedding
+and then identifies it with a section of the sheafified Hom presheaf. -/
+@[simp]
+lemma stackificationOfPseudofunctorPresheafHomIso_inv_app_apply {U : C}
+    (M N : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
+    (ψ : ((stackificationOfPseudofunctor.{w} J F).presheafHom
+      (((toStackificationOfPseudofunctor.{w, v', u'} J F).app (.mk (op U))).toFunctor.obj M)
+      (((toStackificationOfPseudofunctor.{w, v', u'} J F).app (.mk (op U))).toFunctor.obj N)).obj
+        T) :
+    dsimp% (stackificationOfPseudofunctorPresheafHomIso.{w, v', u'} J F M N).inv.app T ψ =
+      (sheafifyPresheafHomEquiv J M N T.unop).symm
+        (((toStackification.{w, v', u'} J (prestackification J F)).mapPullHomEquiv
+          (Fiber.mk (J := J) (F := F) M) (Fiber.mk (J := J) (F := F) N)
+          T.unop.hom T.unop.hom
+          (fullyFaithfulToObjFunctor.{w} J (prestackification J F) T.unop.left)).symm ψ) := by
+  -- The intermediate objects of the composite unit agree definitionally with those of the
+  -- two comparison isomorphisms; specify the intermediate section before using their API.
+  calc
+    _ = (prestackificationPresheafHomIso J F M N).inv.app T
+        (((toStackification.{w, v', u'} J (prestackification J F)).presheafHomIsoOfFullyFaithful
+          (fun V ↦ fullyFaithfulToObjFunctor.{w} J (prestackification J F) V)
+          (Fiber.mk (J := J) (F := F) M) (Fiber.mk (J := J) (F := F) N)).inv.app T ψ) := (rfl)
+    _ = _ := (congrArg (fun φ ↦ (prestackificationPresheafHomIso J F M N).inv.app T φ)
+      (StrongTrans.presheafHomIsoOfFullyFaithful_inv_app_apply
+        (toStackification.{w, v', u'} J (prestackification J F))
+        (fun V ↦ fullyFaithfulToObjFunctor.{w} J (prestackification J F) V)
+        (Fiber.mk (J := J) (F := F) M) (Fiber.mk (J := J) (F := F) N) T ψ)).trans
+      (prestackificationPresheafHomIso_inv_app_apply J F M N T _)
+
 /-- The Hom comparison sends the sheafification of an original local morphism to its image
 under the composite unit. -/
 lemma stackificationOfPseudofunctorPresheafHomIso_toSheafify {U : C}
@@ -143,15 +225,7 @@ lemma stackificationOfPseudofunctorPresheafHomIso_toSheafify {U : C}
         ((toSheafify (J.over U) (F.presheafHom M N)).app T φ) =
       (toStackificationOfPseudofunctor.{w, v', u'} J F).mapPullHom φ := by
   rw [stackificationOfPseudofunctorPresheafHomIso_hom_app_apply,
-    sheafifyPresheafHomEquiv_toSheafify]
-  simp only [toStackificationOfPseudofunctor, StrongTrans.comp_mapPullHom]
-  congr 1
-  -- The naturality isomorphisms of `toPrestackification` are identities, and its component is
-  -- `toFiber`. The objects wrapped by these identities agree only definitionally.
-  simp only [StrongTrans.mapPullHom_def,
-    toPrestackification_naturality_inv_toNatTrans_app,
-    toPrestackification_naturality_hom_toNatTrans_app]
-  exact ((Category.id_comp ((toFiber J F T.unop.left).map φ ≫ 𝟙 _)).trans
-    (Category.comp_id ((toFiber J F T.unop.left).map φ))).symm
+    sheafifyPresheafHomEquiv_toSheafify, toStackificationOfPseudofunctor_mapPullHom]
+  rfl
 
 end TauCeti.Stack
