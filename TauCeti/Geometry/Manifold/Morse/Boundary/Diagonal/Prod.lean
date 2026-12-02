@@ -167,7 +167,7 @@ theorem morseCrossProduct_apply_single (a : (criticalPoints 𝓘(ℝ, E) f →�
         (Finsupp.single ((criticalPointsCompFstAddCompSndEquiv f g hf hg).symm (p, q)) 1) =
       a (Finsupp.single p 1) * b (Finsupp.single q 1) := by
   rw [morseCrossProduct, LinearMap.cupProduct_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, morseChainProdEquiv_single, TensorProduct.map_tmul,
+    LinearEquiv.coe_toLinearMap, morseChainProdEquiv_single, TensorProduct.map_tmul,
     LinearMap.mul'_apply]
 
 /-- **The cross product on a cross product of chains.** The value of `a × b` on the chain of the

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.HilbertIdeal
 import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Galois
+import Mathlib.RingTheory.Finiteness.Nakayama
 
 /-!
 # Polynomial functions are free over the invariants of a pseudoreflection group

@@ -164,7 +164,7 @@ noncomputable def MulAction.transversalEquivOrbitRelQuotient {s : Set X}
   Equiv.ofBijective (fun x ↦ Quotient.mk'' x.val)
     ⟨fun x y h ↦ (Quotient.exact h).elim fun g (hg : g • (y : X) = x) ↦
       Subtype.ext <| hg.symm.trans <| hfix _ y.property g <| hg ▸ x.property,
-    Quotient.ind' fun x ↦ (hex x).elim fun g hg ↦
+    Quotient.ind fun x ↦ (hex x).elim fun g hg ↦
       ⟨⟨g • x, hg⟩, MulAction.orbitRel.Quotient.quotient_smul_eq⟩⟩
 
 /-- `transversalEquivOrbitRelQuotient` sends a point of `s` to its orbit. -/
@@ -294,7 +294,7 @@ lemma MulAction.orbitRelQuotientMapOfLE_bot_eq (H : Subgroup G) :
       (fun x : X => (Quotient.mk'' x : MulAction.orbitRel.Quotient H X)) ∘
         MulAction.orbitRelQuotientBotEquiv (G := G) (X := X) := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   rfl
 
@@ -403,7 +403,7 @@ lemma MulAction.equivSubgroupOrbitsQuotientGroup_mapOfLE
         (MulAction.equivSubgroupOrbitsQuotientGroup x₀ H x) =
       MulAction.equivSubgroupOrbitsQuotientGroup x₀ K
         (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (G := G) (X := X) hHK) x) := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x'
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G x₀ x'
   rw [← hg]
@@ -441,7 +441,7 @@ lemma MulAction.normalizerOrbitRelQuotientMap_apply (H : Subgroup G)
 lemma MulAction.normalizerOrbitRelQuotientMap_one (H : Subgroup G) :
     MulAction.normalizerOrbitRelQuotientMap (X := X) H 1 = id := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   simp [MulAction.normalizerOrbitRelQuotientMap]
 
@@ -453,7 +453,7 @@ lemma MulAction.normalizerOrbitRelQuotientMap_mul (H : Subgroup G)
       MulAction.normalizerOrbitRelQuotientMap H g ∘
         MulAction.normalizerOrbitRelQuotientMap H k := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   simp [MulAction.normalizerOrbitRelQuotientMap, mul_smul]
 
@@ -465,12 +465,12 @@ def MulAction.normalizerOrbitRelQuotientEquiv
   invFun := MulAction.normalizerOrbitRelQuotientMap H g⁻¹
   left_inv := by
     intro x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp [MulAction.normalizerOrbitRelQuotientMap]
   right_inv := by
     intro x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp [MulAction.normalizerOrbitRelQuotientMap]
 
@@ -499,13 +499,13 @@ def MulAction.normalizerOrbitRelQuotientPermHom (H : Subgroup G) :
   toFun := MulAction.normalizerOrbitRelQuotientEquiv H
   map_one' := by
     ext x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp [MulAction.normalizerOrbitRelQuotientEquiv, MulAction.normalizerOrbitRelQuotientMap]
   map_mul' := by
     intro g k
     ext x
-    refine Quotient.inductionOn' x ?_
+    refine Quotient.inductionOn x ?_
     intro x
     simp only [MulAction.normalizerOrbitRelQuotientEquiv_apply, Equiv.Perm.coe_mul,
       Function.comp_apply]
@@ -529,7 +529,7 @@ lemma MulAction.normalizerOrbitRelQuotientPermHom_eq_one_of_mem
     (H : Subgroup G) (g : Subgroup.normalizer (H : Set G)) (hg : (g : G) ∈ H) :
     MulAction.normalizerOrbitRelQuotientPermHom (X := X) H g = 1 := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   rw [MulAction.normalizerOrbitRelQuotientPermHom_apply]
   exact Quotient.sound' ⟨⟨(g : G), hg⟩, rfl⟩
@@ -642,7 +642,7 @@ lemma MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal_map_smul_eq_mul_
       MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal H x₀ x * a⁻¹ := by
   let := MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro x
   obtain ⟨k, hk⟩ := MulAction.exists_smul_eq G x₀ x
   rw [← hk]
@@ -711,7 +711,7 @@ lemma MulAction.normalizerQuotientOrbitRelQuotient_smul_eq_smul_iff
   · intro h
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
     obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective c
-    refine Quotient.inductionOn' x ?_ h
+    refine Quotient.inductionOn x ?_ h
     intro x h
     rw [MulAction.normalizerQuotientOrbitRelQuotient_smul_mk,
       MulAction.normalizerQuotientOrbitRelQuotient_smul_mk] at h
@@ -839,7 +839,7 @@ def MulAction.orbitRelQuotientSumEquiv :
     (Quotient.map' Sum.inl fun _ _ ⟨g, hg⟩ ↦ ⟨g, congrArg Sum.inl hg⟩)
     (Quotient.map' Sum.inr fun _ _ ⟨g, hg⟩ ↦ ⟨g, congrArg Sum.inr hg⟩)
   left_inv := by rintro ⟨x | y⟩ <;> rfl
-  right_inv := by rintro (q | q) <;> induction q using Quotient.inductionOn' <;> rfl
+  right_inv := by rintro (q | q) <;> induction q using Quotient.inductionOn <;> rfl
 
 /-- `orbitRelQuotientSumEquiv` sends the orbit of `x : X ⊕ Y` to the orbit of its summand: the
 orbit of `Sum.inl a` goes to `Sum.inl` of the orbit of `a`, and that of `Sum.inr b` to `Sum.inr`
@@ -893,7 +893,7 @@ def MulAction.orbitRelQuotientSigmaEquiv :
   left_inv := by rintro ⟨i, y⟩; rfl
   right_inv := by
     rintro ⟨i, q⟩
-    induction q using Quotient.inductionOn'
+    induction q using Quotient.inductionOn
     rfl
 
 /-- The sigma orbit equivalence sends a point to its fibre index and its fibre orbit. -/
@@ -1067,12 +1067,12 @@ theorem mk_smul_mk (g : G) (p : P) :
 @[to_additive /-- The quotient group `G ⧸ H` acts on the space of `H`-orbits. -/]
 instance instMulActionQuotientGroup : MulAction (G ⧸ H) (orbitRel.Quotient H P) where
   one_smul x := by
-    induction x using Quotient.inductionOn' with
+    induction x using Quotient.inductionOn with
     | h p => rw [← QuotientGroup.mk_one, mk_smul_mk, one_smul]
   mul_smul g g' x := by
     induction g using QuotientGroup.induction_on with | H g =>
     induction g' using QuotientGroup.induction_on with | H g' =>
-    induction x using Quotient.inductionOn' with
+    induction x using Quotient.inductionOn with
     | h p => rw [← QuotientGroup.mk_mul, mk_smul_mk, mk_smul_mk, mk_smul_mk, mul_smul]
 
 end MulAction.orbitRel.Quotient
@@ -1094,8 +1094,8 @@ def orbitRelQuotientEquiv (N : Subgroup G) [N.Normal] :
     (Quotient.lift (fun x ↦ (Quotient.mk'' x : MulAction.orbitRel.Quotient G X))
       fun _ _ ⟨n, hn⟩ ↦ Quotient.sound' ⟨(n : G), hn⟩)
     fun ω₁ ω₂ h ↦ by
-      induction ω₁ using Quotient.inductionOn' with | h x =>
-      induction ω₂ using Quotient.inductionOn' with | h y =>
+      induction ω₁ using Quotient.inductionOn with | h x =>
+      induction ω₂ using Quotient.inductionOn with | h y =>
       obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
       induction g using QuotientGroup.induction_on with | H g =>
       rw [MulAction.orbitRel.Quotient.mk_smul_mk] at hg
@@ -1111,11 +1111,11 @@ def orbitRelQuotientEquiv (N : Subgroup G) [N.Normal] :
       exact Quotient.sound' (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr
         ⟨(g : G ⧸ N), by rw [MulAction.orbitRel.Quotient.mk_smul_mk, hg]⟩))
   left_inv q := by
-    induction q using Quotient.inductionOn' with | h ω =>
-    induction ω using Quotient.inductionOn' with | h x =>
+    induction q using Quotient.inductionOn with | h ω =>
+    induction ω using Quotient.inductionOn with | h x =>
     rfl
   right_inv q := by
-    induction q using Quotient.inductionOn' with | h x =>
+    induction q using Quotient.inductionOn with | h x =>
     rfl
 
 /-- `orbitRelQuotientEquiv` sends the `(G ⧸ N)`-orbit of the `N`-orbit of `x` to the `G`-orbit of

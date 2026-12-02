@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Linarith
 
@@ -55,6 +56,12 @@ heights.
 * For `g = id` and `h = exp` at the anchor `0` with budget two, the direct set and the projected
   shared set are `x ≤ 1` on the line and `[0, 1]` on the half-line `x ≥ 0`, where the height
   constraint `y ≥ 0` is retained.
+* The residual `u ^ 2 - 1` of the normalized mixed model
+  `TauCeti.ConvexLifting.mixedSquareNormalized 0` is a convex component with derivative `-2` at
+  the anchor `-1`. With the outer function `y ↦ y₀`, whose derivative `v ↦ v₀` is monotone, and
+  budget zero it satisfies the hypotheses of the comparison.
+  The original set is `[-1, 1]`, and the direct row `C u = -2 u - 2` gives the direct set and the
+  projected shared set `[-1, ∞)`.
 * For `g = id` and `h y = y ^ 2` at the anchor `-1` with budget one, the direct row is
   `C x = -2 x - 1`, whose budget constraint gives the direct set `[-1, ∞)`, while inequality
   heights project onto the whole line. So the first-coordinate projection of the shared set without
@@ -564,6 +571,82 @@ theorem originalSet_exp_two (D : Set ℝ) :
       D ∩ Iic (Real.log 2) := by
   ext x
   simp [← Real.le_log_iff_exp_le two_pos]
+
+/-! #### The normalized square residual -/
+
+/-- The derivative of `u ↦ (u ^ 2 - 1)` as a map `ℝ → ℝ¹` at `a` is `t ↦ (2 a t)`; at the anchor
+`-1` it is `t ↦ (-2 t)`. -/
+theorem hasFDerivAt_sq_sub_one_line (a : ℝ) :
+    HasFDerivAt (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (toSpanSingleton ℝ fun _ ↦ 2 * a) a :=
+  (hasFDerivAt_sq_line a).sub_const 1
+
+/-- For the residual `u ^ 2 - 1` at the anchor `-1`, the component row is `G u = (-2 u - 2)`. -/
+theorem componentRow_sq_sub_one_neg_one (u : ℝ) :
+    componentRow (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (-1) (toSpanSingleton ℝ fun _ ↦ 2 * -1) u =
+      fun _ ↦ -2 * u - 2 := by
+  ext
+  simp only [componentRow_def, Pi.add_apply, ContinuousLinearMap.toSpanSingleton_apply,
+    Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- For the residual `u ^ 2 - 1` with the outer function `y ↦ y₀` at the anchor `-1`, the outer
+row is `H y = y₀`. -/
+theorem outerRow_sq_sub_one_neg_one (y : Fin 1 → ℝ) :
+    outerRow (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) (-1) (proj 0) y = y 0 := by
+  simp [outerRow_def]
+
+/-- For the residual `u ^ 2 - 1` with the outer function `y ↦ y₀` at the anchor `-1`, the direct
+row is `C u = -2 u - 2`. -/
+theorem directRow_sq_sub_one_neg_one (u : ℝ) :
+    directRow (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) (-1)
+      (toSpanSingleton ℝ fun _ ↦ 2 * -1) (proj 0) u = -2 * u - 2 := by
+  rw [← outerRow_componentRow, outerRow_sq_sub_one_neg_one, componentRow_sq_sub_one_neg_one]
+
+/-- The original set of `u ^ 2 - 1 ≤ 0` on the line is `[-1, 1]`. -/
+theorem originalSet_sq_sub_one :
+    originalSet univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) 0 = Icc (-1) 1 := by
+  ext u
+  simp [mem_originalSet_iff, sq_le_one_iff_abs_le_one, abs_le]
+
+/-- **The normalized square residual satisfies the comparison hypotheses.** The component
+`u ^ 2 - 1` is convex on the line with derivative `-2` at the anchor `-1`, and the outer function
+`y ↦ y₀` is convex with derivative `v ↦ v₀`. So with budget zero every point of the original set
+lifts to the shared approximation with unrestricted heights. -/
+theorem originalSet_subset_fst_image_sharedOuterApprox_sq_sub_one_neg_one :
+    originalSet univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0) 0 ⊆
+      Prod.fst '' sharedOuterApprox univ univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1)
+        (fun y ↦ y 0) (fun _ : Fin 1 ↦ -1) (fun _ ↦ toSpanSingleton ℝ fun _ ↦ 2 * -1)
+        (fun _ ↦ proj 0) 0 :=
+  originalSet_subset_fst_image_sharedOuterApprox (mapsTo_univ _ _)
+    (fun _ ↦ by
+      simpa [sub_eq_add_neg, Pi.add_def] using
+        (Even.convexOn_pow (𝕜 := ℝ) even_two).add_const (-1))
+    ((LinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℝ) 0).convexOn convex_univ)
+    (fun _ ↦ mem_univ _) (fun _ ↦ (hasFDerivAt_sq_sub_one_line _).hasFDerivWithinAt)
+    fun _ ↦ (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ ↦ ℝ) 0 _).hasFDerivWithinAt
+
+/-- For `u ^ 2 - 1 ≤ 0` at the anchor `-1`, the direct row `C u = -2 u - 2` gives the direct set
+`[-1, ∞)`. -/
+theorem directOuterApprox_sq_sub_one_neg_one :
+    directOuterApprox univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1) (fun y ↦ y 0)
+      (fun _ : Fin 1 ↦ -1) (fun _ ↦ toSpanSingleton ℝ fun _ ↦ 2 * -1) (fun _ ↦ proj 0) 0 =
+      Ici (-1) := by
+  ext u
+  simp only [mem_directOuterApprox, directRow_sq_sub_one_neg_one, mem_univ, true_and,
+    forall_const, mem_Ici]
+  constructor <;> intro h <;> linarith
+
+/-- For `u ^ 2 - 1 ≤ 0` at the anchor `-1`, the projected shared set is `[-1, ∞)`. It equals the
+direct set because the outer derivative `v ↦ v₀` is monotone and the single anchor gives a common
+component row. By `originalSet_sq_sub_one` it contains the original set `[-1, 1]`, and also points
+such as `2` outside it. -/
+theorem fst_image_sharedOuterApprox_sq_sub_one_neg_one :
+    Prod.fst '' sharedOuterApprox univ univ (fun u : ℝ ↦ fun _ : Fin 1 ↦ u ^ 2 - 1)
+      (fun y ↦ y 0) (fun _ : Fin 1 ↦ -1) (fun _ ↦ toSpanSingleton ℝ fun _ ↦ 2 * -1)
+      (fun _ ↦ proj 0) 0 = Ici (-1) := by
+  rw [← directOuterApprox_sq_sub_one_neg_one]
+  exact fst_image_sharedOuterApprox_eq_directOuterApprox (fun _ _ _ h ↦ h 0) (mapsTo_univ _ _)
+    fun _ _ _ ↦ rfl
 
 /-! #### Exact rows for an affine coordinate -/
 

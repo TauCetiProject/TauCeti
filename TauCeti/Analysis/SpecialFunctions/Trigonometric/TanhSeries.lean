@@ -95,7 +95,7 @@ theorem hasSum_pi_div_two_mul_tanh (y : ℝ) :
     push_cast
     rw [hmul]
     field_simp
-    linear_combination -(y : ℂ) * I_sq
+    linear_combination -I_sq
   simp only [hterm] at h
   rw [← Complex.hasSum_ofReal]
   convert h using 1

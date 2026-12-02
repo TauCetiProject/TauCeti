@@ -131,9 +131,9 @@ theorem compactifiedQuotientConj_of_mem (hg : g ∈ Γ) (h : ConjAct.toConjAct g
   funext x
   cases x with
   | ofQuotient p =>
-      induction p using Quotient.inductionOn' with
+      induction p using Quotient.inductionOn with
       | h z =>
-        rw [compactifiedQuotientConj_ofQuotient, id, Quotient.mk''_eq_mk,
+        rw [compactifiedQuotientConj_ofQuotient, id,
           quotientConjHomeomorph_mk]
         exact congrArg _ (Quotient.sound (orbitRel_apply.mpr (mem_orbit z (⟨g, hg⟩ : Γ))))
   | ofCusp C =>
@@ -151,7 +151,7 @@ theorem compactifiedQuotientMap_compactifiedQuotientConj {Δ Δ' : Subgroup PSL(
       compactifiedQuotientConj hΓ (compactifiedQuotientMap hle x) := by
   cases x with
   | ofQuotient p =>
-      induction p using Quotient.inductionOn' with
+      induction p using Quotient.inductionOn with
       | h z => simp [TauCeti.Setoid.map_of_le_mk]
   | ofCusp C =>
       obtain ⟨c, rfl⟩ := cuspOrbitMk_surjective C

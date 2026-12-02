@@ -123,7 +123,7 @@ def mapScalars (l : O →ₗ[R] R) : D(X, O) →+ D(X, R) where
 /-- Evaluating `mapScalars l ν` on `g ∈ C(X, R)` applies `l` to `ν (algebraMap R O ∘ g)`. -/
 @[simp]
 theorem mapScalars_apply (l : O →ₗ[R] R) (ν : D(X, O)) (g : C(X, R)) :
-    mapScalars l ν g = l (ν ((algebraMapCLM R O : C(R, O)).comp g)) := by
+    mapScalars l ν g = l (ν ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g)) := by
   simp only [mapScalars, AddMonoidHom.coe_mk, ZeroHom.coe_mk, coe_symm_toCLMEquiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     LinearMap.coe_toContinuousLinearMapOfFiniteOfCompactSpace, coe_toCLMEquiv,
@@ -179,8 +179,9 @@ theorem mapScalars_mapScalars [CompactSpace O]
     (l₁ : O →ₗ[R] R) (l₂ : O' →ₗ[O] O) (ν : D(X, O')) :
     mapScalars l₁ (mapScalars l₂ ν) = mapScalars (l₁.comp (l₂.restrictScalars R)) ν := by
   ext g
-  have hcomp : (algebraMapCLM O O' : C(O, O')).comp ((algebraMapCLM R O : C(R, O)).comp g) =
-      (algebraMapCLM R O' : C(R, O')).comp g := by
+  have hcomp : (ContinuousMap.ofClass (algebraMapCLM O O')).comp
+      ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) =
+      (ContinuousMap.ofClass (algebraMapCLM R O')).comp g := by
     ext x
     simp [IsScalarTower.algebraMap_apply R O O']
   simp [hcomp]
@@ -190,8 +191,8 @@ theorem mapScalars_mapScalars [CompactSpace O]
 theorem mapScalars_map (l : O →ₗ[R] R) (φ : C(X, Y)) (ν : D(X, O)) :
     mapScalars l (map φ ν) = map φ (mapScalars l ν) := by
   ext g
-  have hcomp : ((algebraMapCLM R O : C(R, O)).comp g).comp φ =
-      (algebraMapCLM R O : C(R, O)).comp (g.comp φ) := by ext x; rfl
+  have hcomp : ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g).comp φ =
+      (ContinuousMap.ofClass (algebraMapCLM R O)).comp (g.comp φ) := by ext x; rfl
   simp [hcomp]
 
 /-- Scalar retraction applies `l` to all finite projections. -/
@@ -202,7 +203,7 @@ theorem finiteProjection_mapScalars {A : Type*} [TopologicalSpace A]
   classical
   ext a
   have hfib : q.fiberIndicator (R := O) a =
-      (algebraMapCLM R O : C(R, O)).comp (q.fiberIndicator (R := R) a) := by
+      (ContinuousMap.ofClass (algebraMapCLM R O)).comp (q.fiberIndicator (R := R) a) := by
     ext x
     by_cases hx : q x = a <;> simp [fiberIndicator_apply, hx]
   rw [finiteProjection_apply, Finsupp.mapRange_apply, finiteProjection_apply, hfib,
@@ -216,7 +217,7 @@ on `D(X, R)`. -/
 theorem mapScalars_id [T2Space R] (μ : D(X, R)) :
     mapScalars (LinearMap.id : R →ₗ[R] R) μ = μ := by
   ext g
-  have hg : (algebraMapCLM R R : C(R, R)).comp g = g := by ext x; simp
+  have hg : (ContinuousMap.ofClass (algebraMapCLM R R)).comp g = g := by ext x; simp
   simp [hg]
 
 section FiniteFree
@@ -231,7 +232,8 @@ topological `R`-algebra (`T2Space O`) over a compact ring `R` with continuous `R
 `algebraMap R O ∘ g` with `g ∈ C(X, R)`. -/
 theorem ext_of_apply_comp_algebraMap [Module.Free R O] [Module.Finite R O] {ν₁ ν₂ : D(X, O)}
     (h : ∀ g : C(X, R),
-      ν₁ ((algebraMapCLM R O : C(R, O)).comp g) = ν₂ ((algebraMapCLM R O : C(R, O)).comp g)) :
+      ν₁ ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) =
+        ν₂ ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g)) :
     ν₁ = ν₂ := by
   let b := Module.Free.chooseBasis R O
   ext f
@@ -288,12 +290,12 @@ private def extendScalarsWithBasis {ι : Type*} [Fintype ι] (b : Module.Basis �
 
 private theorem extendScalarsWithBasis_apply_comp_algebraMap {ι : Type*} [Fintype ι]
     (b : Module.Basis ι R O) (μ : D(X, R)) (g : C(X, R)) :
-    extendScalarsWithBasis O b μ ((algebraMapCLM R O : C(R, O)).comp g) =
+    extendScalarsWithBasis O b μ ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) =
       algebraMap R O (μ g) := by
   have : Module.Finite R O := Module.Finite.of_basis b
   have hcomp (i : ι) :
       (b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace.compLeftContinuous R X
-        ((algebraMapCLM R O : C(R, O)).comp g) = b.coord i 1 • g := by
+        ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) = b.coord i 1 • g := by
     ext x
     simp [Algebra.algebraMap_eq_smul_one, mul_comm]
   simp only [extendScalarsWithBasis, coe_symm_toCLMEquiv, ContinuousLinearMap.coe_mk',
@@ -327,7 +329,8 @@ variable {O}
 `algebraMap R O` to `μ g`. -/
 @[simp]
 theorem extendScalars_apply_comp_algebraMap (μ : D(X, R)) (g : C(X, R)) :
-    extendScalars O μ ((algebraMapCLM R O : C(R, O)).comp g) = algebraMap R O (μ g) := by
+    extendScalars O μ ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) =
+      algebraMap R O (μ g) := by
   rw [extendScalars]
   exact extendScalarsWithBasis_apply_comp_algebraMap O (Module.Free.chooseBasis R O) μ g
 
@@ -335,7 +338,8 @@ theorem extendScalars_apply_comp_algebraMap (μ : D(X, R)) (g : C(X, R)) :
 `algebraMap R O (μ g)` on `algebraMap R O ∘ g` for every `g ∈ C(X, R)`. -/
 theorem eq_extendScalars_iff {ν : D(X, O)} {μ : D(X, R)} :
     ν = extendScalars O μ ↔
-      ∀ g : C(X, R), ν ((algebraMapCLM R O : C(R, O)).comp g) = algebraMap R O (μ g) :=
+      ∀ g : C(X, R), ν ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) =
+        algebraMap R O (μ g) :=
   ⟨fun h g ↦ h ▸ extendScalars_apply_comp_algebraMap μ g,
     fun h ↦ ext_of_apply_comp_algebraMap R fun g ↦
       (h g).trans (extendScalars_apply_comp_algebraMap μ g).symm⟩
@@ -345,7 +349,8 @@ theorem extendScalars_apply_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis �
     (f : C(X, O)) :
     extendScalars O μ f =
       ∑ i : ι,
-        μ (((b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace : C(O, R)).comp f) • b i := by
+        μ ((ContinuousMap.ofClass (b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace).comp f)
+          • b i := by
   conv_lhs => rw [f.eq_sum_smul_algebraMapCLM_comp b]
   simp only [map_sum, map_smul, extendScalars_apply_comp_algebraMap, smul_eq_mul,
     mul_comm (b _), ← Algebra.smul_def]
@@ -355,7 +360,7 @@ theorem extendScalars_apply_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis �
 @[simp]
 theorem extendScalars_apply_one (μ : D(X, R)) :
     extendScalars O μ 1 = algebraMap R O (μ 1) := by
-  have h1 : (1 : C(X, O)) = (algebraMapCLM R O : C(R, O)).comp 1 := by ext x; simp
+  have h1 : (1 : C(X, O)) = (ContinuousMap.ofClass (algebraMapCLM R O)).comp 1 := by ext x; simp
   rw [h1, extendScalars_apply_comp_algebraMap]
 
 /-- When `algebraMap R O` is injective, `extendScalars O : D(X, R) → D(X, O)` is injective. -/
@@ -364,7 +369,7 @@ theorem extendScalars_injective (hinj : Function.Injective (algebraMap R O)) :
   ext g
   exact hinj <| by
     simpa only [extendScalars_apply_comp_algebraMap] using
-      congrArg (fun ν : D(X, O) ↦ ν ((algebraMapCLM R O : C(R, O)).comp g)) h
+      congrArg (fun ν : D(X, O) ↦ ν ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g)) h
 
 /-- Extending scalars in two steps along a scalar tower `R → O → O'` agrees with extending directly
 from `R` to `O'`. -/
@@ -377,8 +382,9 @@ theorem extendScalars_extendScalars [CompactSpace O]
     (μ : D(X, R)) :
     extendScalars O' (extendScalars O μ) = extendScalars O' μ := by
   refine eq_extendScalars_iff.mpr fun g ↦ ?_
-  have hcomp : (algebraMapCLM R O' : C(R, O')).comp g =
-      (algebraMapCLM O O' : C(O, O')).comp ((algebraMapCLM R O : C(R, O)).comp g) := by
+  have hcomp : (ContinuousMap.ofClass (algebraMapCLM R O')).comp g =
+      (ContinuousMap.ofClass (algebraMapCLM O O')).comp
+        ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) := by
     ext x
     simp [IsScalarTower.algebraMap_apply R O O']
   rw [hcomp, extendScalars_apply_comp_algebraMap, extendScalars_apply_comp_algebraMap,
@@ -395,8 +401,8 @@ theorem extendScalars_dirac (x : X) :
 theorem extendScalars_map (φ : C(X, Y)) (μ : D(X, R)) :
     extendScalars O (map φ μ) = map φ (extendScalars O μ) :=
   ext_of_apply_comp_algebraMap R fun g ↦ by
-    have hcomp : ((algebraMapCLM R O : C(R, O)).comp g).comp φ =
-        (algebraMapCLM R O : C(R, O)).comp (g.comp φ) := by ext x; rfl
+    have hcomp : ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g).comp φ =
+        (ContinuousMap.ofClass (algebraMapCLM R O)).comp (g.comp φ) := by ext x; rfl
     simp [hcomp]
 
 /-- Extending scalars applies `algebraMap R O` to all finite projections. -/
@@ -408,7 +414,7 @@ theorem finiteProjection_extendScalars {A : Type*} [TopologicalSpace A]
   classical
   ext a
   have hfib : q.fiberIndicator (R := O) a =
-      (algebraMapCLM R O : C(R, O)).comp (q.fiberIndicator (R := R) a) := by
+      (ContinuousMap.ofClass (algebraMapCLM R O)).comp (q.fiberIndicator (R := R) a) := by
     ext x
     by_cases hx : q x = a <;> simp [fiberIndicator_apply, hx]
   rw [finiteProjection_apply, Finsupp.mapRange_apply, finiteProjection_apply, hfib,
@@ -472,7 +478,7 @@ private theorem baseChangeLinearMap_comp_baseChangeInvAux {ι : Type*} [Fintype 
     baseChangeLinearMap_tmul, _root_.sum_apply, coe_toCLMEquiv, _root_.smul_apply,
     extendScalars_apply_comp_algebraMap, mapScalars_apply, smul_eq_mul, mul_comm (b _),
     ← Algebra.smul_def, Module.Basis.coord_apply]
-  exact b.sum_repr (ν ((algebraMapCLM R O : C(R, O)).comp g))
+  exact b.sum_repr (ν ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g))
 
 /-- **Finite free base change of abstract measures.** When `O` is a finite free Hausdorff
 topological `R`-algebra over a compact commutative ring `R` with continuous `R`-action,
@@ -521,7 +527,7 @@ on `D(X, R)`. -/
 theorem extendScalars_self [T2Space R] (μ : D(X, R)) :
     extendScalars R μ = μ :=
   ext_of_apply_comp_algebraMap R fun g ↦ by
-    have hg : (algebraMapCLM R R : C(R, R)).comp g = g := by ext x; simp
+    have hg : (ContinuousMap.ofClass (algebraMapCLM R R)).comp g = g := by ext x; simp
     rw [extendScalars_apply_comp_algebraMap, hg]
     simp
 
@@ -543,7 +549,8 @@ theorem continuous_mapScalars_weak [Module.Finite R O] (l : O →ₗ[R] R) :
   refine continuous_induced_rng.mpr (continuous_pi fun g : C(X, R) ↦ ?_)
   simp only [Function.comp_apply, mapScalars_apply]
   exact l.continuous_of_finite_of_compactSpace.comp
-    ((continuous_apply ((algebraMapCLM R O : C(R, O)).comp g)).comp continuous_induced_dom)
+    ((continuous_apply ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g)).comp
+      continuous_induced_dom)
 
 /-- Over a compact normed commutative ring `R`, `extendScalars O : D(X, R) → D(X, O)` is
 continuous for the weak topologies whenever `O` is finite and free over `R`. -/
@@ -557,7 +564,7 @@ theorem continuous_extendScalars_weak [Module.Free R O] [Module.Finite R O] :
   simp only [Function.comp_apply, extendScalars_apply_eq_sum b]
   refine continuous_finsetSum _ fun i _ ↦ ?_
   have heval : Continuous (fun μ : D(X, R) ↦
-      μ (((b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace : C(O, R)).comp f)) :=
+      μ ((ContinuousMap.ofClass (b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace).comp f)) :=
     (continuous_apply _).comp continuous_induced_dom
   exact heval.smul continuous_const
 
@@ -573,8 +580,8 @@ variable {G R O : Type*} [TopologicalSpace G] [Monoid G] [ContinuousMul G]
 /-- Right convolution of `extendScalars O ν` with `algebraMap R O ∘ g` is `algebraMap R O`
 postcomposed with `convolveFunRight ν g`. -/
 theorem convolveFunRight_extendScalars_comp_algebraMap (ν : D(G, R)) (g : C(G, R)) :
-    convolveFunRight (extendScalars O ν) ((algebraMapCLM R O : C(R, O)).comp g) =
-      (algebraMapCLM R O : C(R, O)).comp (convolveFunRight ν g) := by
+    convolveFunRight (extendScalars O ν) ((ContinuousMap.ofClass (algebraMapCLM R O)).comp g) =
+      (ContinuousMap.ofClass (algebraMapCLM R O)).comp (convolveFunRight ν g) := by
   ext x
   simp only [convolveFunRight_apply, comp_apply, ContinuousMap.coe_ofClass, algebraMapCLM_apply]
   exact extendScalars_apply_comp_algebraMap ν ⟨fun y ↦ g (x * y), by fun_prop⟩
