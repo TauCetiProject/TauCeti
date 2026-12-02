@@ -122,6 +122,60 @@ private theorem abs_sum_jacobiSym_le_of_correction_le {m s : ℕ} [NeZero s]
     linarith only [hehalf, hcorrection hJ hv₀]
   · linarith only [hehalf, hR]
 
+/-- The window-budget scale separation with constant at least `1` puts `U` above `Y`. -/
+private theorem le_of_mul_log_mul_add_log_le_log {C Y U : ℝ} {m : ℕ} (hC : 1 ≤ C)
+    (hY : 0 < Y) (hlogY : 1 ≤ log Y) (hU : 0 < U)
+    (hsize : C * log Y * (log m + log Y) ≤ log U) : Y ≤ U := by
+  have hm := log_natCast_nonneg m
+  refine (log_le_log_iff hY hU).mp <| calc
+    log Y ≤ log Y * (log m + log Y) := le_mul_of_one_le_right (by linarith) (by linarith)
+    _ ≤ C * (log Y * (log m + log Y)) :=
+      le_mul_of_one_le_left (mul_nonneg (by linarith) (by linarith)) hC
+    _ = C * log Y * (log m + log Y) := (mul_assoc ..).symm
+    _ ≤ log U := hsize
+
+/-- Under the window-budget scale separation with constant `1 / c`, the logarithm of any
+refined modulus `M ≤ m * Y ^ A` is at most `c * log U`, the size needed for non-depletion. -/
+private theorem log_div_le_log_of_mul_log_le_log {A c Y U M : ℝ} {m : ℕ} (hc : 0 < c)
+    (hY : 1 ≤ Y) (hlogY : 1 ≤ log Y) (hM : 1 < M) (hMY : M ≤ m * Y ^ A) (hU : 0 < U)
+    (hsize : 2 * max 1 A * (1 / c) * log Y * (log m + log Y) ≤ log U) :
+    log M / c ≤ log U := by
+  have hlogU : 0 ≤ log U := hsize.trans' <| by
+    have := log_natCast_nonneg m
+    positivity
+  have hsU : √U ≤ U := sqrt_le_self_iff.mpr (.inr ((log_nonneg_iff hU).mp hlogU))
+  have hb := mul_log_mul_max_log_le_log (A := A) (C := 1 / c) (V := U) (by positivity)
+    hY (zero_lt_one.trans hM) hMY hU hsU hsize
+  have hlogM : 0 ≤ log M := log_nonneg hM.le
+  calc
+    log M / c = (1 / c) * log M := by ring
+    _ ≤ (1 / c) * (log Y * max (log M) (log Y)) :=
+      mul_le_mul_of_nonneg_left ((le_max_left _ _).trans
+        (le_mul_of_one_le_left (hlogM.trans (le_max_left _ _)) hlogY)) (by positivity)
+    _ ≤ _ := by simpa only [mul_assoc] using hb
+
+/-- A relative error of at most `y / (16 * max D 1)`, scaled by `D`, is at most `y / 16`. -/
+private theorem mul_le_div_of_le_div_mul_max {D t y : ℝ} (ht : 0 ≤ t)
+    (hty : t ≤ 1 / (16 * max D 1) * y) : D * t ≤ y / 16 := by
+  have hD : 0 < max D 1 := zero_lt_one.trans_le (le_max_right ..)
+  calc
+    D * t ≤ max D 1 * t := mul_le_mul_of_nonneg_right (le_max_left ..) ht
+    _ ≤ max D 1 * (1 / (16 * max D 1) * y) := mul_le_mul_of_nonneg_left hty hD.le
+    _ = y / 16 := by field_simp
+
+/-- An error bound valid for every modulus in `(1, m * Y ^ A]` covers both the coarse modulus `m`
+and its refinement `m * s`. -/
+private theorem mul_error_le_of_modulus_le {m s : ℕ} [NeZero s] {A Y U D c e : ℝ}
+    (hm : (2 : ℝ) ≤ m) (hM : 1 < ((m * s : ℕ) : ℝ)) (hMY : ((m * s : ℕ) : ℝ) ≤ m * Y ^ A)
+    (hrel : ∀ {M x : ℝ}, 1 < M → M ≤ m * Y ^ A → √U ≤ x →
+      D * (exp (-(c * log x / log M)) + exp (-(c * √(log x)))) ≤ e) {x : ℝ} (hx : √U ≤ x)
+    {M : ℕ} (hMm : M = m ∨ M = m * s) :
+    D * (exp (-(c * log x / log M)) + exp (-(c * √(log x)))) ≤ e := by
+  rcases hMm with rfl | rfl
+  · exact hrel (by linarith)
+      ((Nat.cast_le.mpr (Nat.le_mul_of_pos_right M (NeZero.pos s))).trans hMY) hx
+  · exact hrel hM hMY hx
+
 open scoped Classical in
 /-- Relative prime-counting estimates at `√U` and `U` give the Jacobi sum on a reduced class
 modulo `m` a relative saving `Y ^ (-B)`, unless the exceptional character modulo `m * s` both
@@ -132,7 +186,7 @@ The coefficient `v` is zero when there is no fine correction. A positive coarse 
 `w` requires a coarse exceptional pair; a nonpositive correction does not deplete the count.
 The width `c` of the exceptional-pair convention can be any positive width below `c₀`, while
 `κ` is the separately chosen width of the common cutoff. -/
-theorem exists_eventually_abs_sum_jacobiSym_le_or_exceptional_pair
+theorem exists_eventually_abs_sum_primesLE_sdiff_filter_jacobiSym_le_or_isExceptionalPair
     {κ : ℝ} (hκ : 0 < κ) (A B D : ℝ) :
     ∃ c₀ > (0 : ℝ), ∀ {c : ℝ}, 0 < c → c ≤ c₀ → ∃ C ≥ (1 : ℝ), ∀ᶠ Y : ℝ in atTop,
       ∀ {m s : ℕ} [NeZero m] [NeZero s], 2 ≤ m → Odd s → s ≠ 1 → Squarefree s → s.Coprime m →
@@ -160,7 +214,6 @@ theorem exists_eventually_abs_sum_jacobiSym_le_or_exceptional_pair
   -- Choose uniform margins for the relative errors, the cutoff term, and non-depletion.
   let B' := max B 0
   let D' := max D 1
-  have hD' : 0 < D' := zero_lt_one.trans_le (le_max_right ..)
   obtain ⟨C₁, hC₁, herror⟩ :=
     exists_eventually_exp_neg_mul_log_div_add_exp_neg_mul_sqrt_log_le_mul_rpow
       hc (show 0 < 1 / (16 * D') by positivity) A B'
@@ -183,11 +236,7 @@ theorem exists_eventually_abs_sum_jacobiSym_le_or_exceptional_pair
   have hsizes {K : ℝ} (hK : K ≤ C) : K * log Y * (log m + log Y) ≤ log U :=
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hK (by positivity))
       (by positivity [log_natCast_nonneg m])).trans hscale
-  have hYU : Y ≤ U := (log_le_log_iff hY₀ hU).mp <| calc
-    log Y ≤ log Y * (log m + log Y) := by
-      exact le_mul_of_one_le_right (by positivity) (by linarith [log_natCast_nonneg m])
-    _ ≤ _ := by simpa only [one_mul] using hsizes hC
-  have hsU : √U ≤ U := sqrt_le_self_iff.mpr (.inr (hY₁.trans hYU))
+  have hYU : Y ≤ U := le_of_mul_log_mul_add_log_le_log hC hY₀ hlogY hU hscale
   let e := Y ^ (-B') / 16
   have he : 0 ≤ e := by positivity
   have he₁ : e ≤ 1 / 16 := by
@@ -196,31 +245,15 @@ theorem exists_eventually_abs_sum_jacobiSym_le_or_exceptional_pair
       (by norm_num : (0 : ℝ) ≤ 16)
   -- Use the same error tolerance for the coarse and refined main terms.
   have hrel {M x : ℝ} (hM : 1 < M) (hMY : M ≤ (m : ℝ) * Y ^ A) (hx : √U ≤ x) :
-      D * (exp (-(c * log x / log M)) + exp (-(c * √(log x)))) ≤ e := by
-    calc
-      _ ≤ D' * (exp (-(c * log x / log M)) + exp (-(c * √(log x)))) :=
-        mul_le_mul_of_nonneg_right (le_max_left ..) (by positivity)
-      _ ≤ D' * (1 / (16 * D') * Y ^ (-B')) := mul_le_mul_of_nonneg_left
-        (herr m M U x hM hMY hU hx (hsizes (le_max_left C₁ C₂ |>.trans (le_max_left ..)))) hD'.le
-      _ = e := by dsimp only [e]; field_simp
+      D * (exp (-(c * log x / log M)) + exp (-(c * √(log x)))) ≤ e :=
+    mul_le_div_of_le_div_mul_max (by positivity)
+      (herr m M U x hM hMY hU hx (hsizes (le_max_left C₁ C₂ |>.trans (le_max_left ..))))
   -- Non-depletion applies at the largest of the two moduli.
-  have hgap : log (m * s : ℕ) / c ≤ log U := by
-    have hb := mul_log_mul_max_log_le_log (A := A) (C := 1 / c) (V := U) (by positivity)
-      hY₁ (zero_lt_one.trans hM) hMY hU hsU (hsizes (le_max_right ..))
-    have hlogM : 0 ≤ log (m * s : ℕ) := log_natCast_nonneg _
-    calc
-      log (m * s : ℕ) / c = (1 / c) * log (m * s : ℕ) := by ring
-      _ ≤ (1 / c) * (log Y * max (log (m * s : ℕ)) (log Y)) :=
-        mul_le_mul_of_nonneg_left ((le_max_left _ _).trans
-          (le_mul_of_one_le_left (hlogM.trans (le_max_left _ _)) hlogY)) (by positivity)
-      _ ≤ _ := by simpa only [mul_assoc] using hb
+  have hgap : log (m * s : ℕ) / c ≤ log U :=
+    log_div_le_log_of_mul_log_le_log hc hY₁ hlogY hM hMY hU (hsizes (le_max_right ..))
   have hbound := hT U ((le_max_left T 16).trans (hY.trans hYU)) hs hs₁ hsq hsm χ a
     hβ hγ hv hw he (he₁.trans (by norm_num)) hfine hcoarse (huniq hwidth _) hgap
-    (fun {_} hx {M} h ↦ by
-      rcases h with h | h <;> subst M
-      · have hmMY := (Nat.cast_le.mpr (Nat.le_mul_of_pos_right m (NeZero.pos s))).trans hMY
-        exact hrel (by linarith) hmMY hx
-      · exact hrel hM hMY hx) hE hF
+    (mul_error_le_of_modulus_le hm₂ hM hMY hrel) hE hF
   -- If the exceptional alternative fails, each contribution costs at most half the budget.
   by_contra! hbad
   apply hbad.1.not_ge
