@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Quotient.Prod
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 
 import TauCeti.LinearAlgebra.Prod
@@ -40,6 +41,8 @@ elements of `M`, on which such structure is defined. The image is represented in
 * `LinearMap.homology`: for square-zero `d`, the kernel of `d` modulo its image.
 * `LinearMap.homologyπ`: the class of an element of the kernel.
 * `LinearMap.homologyEquivOfEqZero`: the homology of the zero endomorphism is the whole module.
+* `LinearMap.finrank_homology_add_two_mul_finrank_range`: over a division ring, the homology of a
+  square-zero endomorphism of a finite-dimensional space has dimension `dim V - 2 dim (im d)`.
 * `LinearMap.homologyIso`: for `d ∘ d = 0`, Mathlib's homology of the short complex with both maps
   `d` is `d.homology hd`.
 * `LinearMap.homologyMap`: the map on homology induced by a semilinear chain map
@@ -160,6 +163,20 @@ noncomputable def homologyEquivOfEqZero (hd : d ∘ₗ d = 0) (h : d = 0) : d.ho
 theorem homologyEquivOfEqZero_mk (hd : d ∘ₗ d = 0) (h : d = 0) (z : ker d) :
     d.homologyEquivOfEqZero hd h (Submodule.Quotient.mk z) = z := by
   simp [homologyEquivOfEqZero, Submodule.quotEquivOfEqBot_apply_mk, LinearEquiv.ofTop_apply]
+
+/-- **The rank of the homology of a square-zero endomorphism.** Over a division ring, a square-zero
+endomorphism `d` of a finite-dimensional space `V` has homology of dimension
+`dim V - 2 dim (im d)`: its kernel has dimension `dim V - dim (im d)` and contains its image. -/
+theorem finrank_homology_add_two_mul_finrank_range {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (d : V →ₗ[K] V) (hd : d ∘ₗ d = 0) :
+    Module.finrank K (d.homology hd) + 2 * Module.finrank K (range d) = Module.finrank K V := by
+  have h₁ : Module.finrank K (d.homology hd) + Module.finrank K d.boundariesInKer =
+      Module.finrank K (ker d) :=
+    Submodule.finrank_quotient_add_finrank _
+  have h₂ : Module.finrank K d.boundariesInKer = Module.finrank K (range d) :=
+    (Submodule.comapSubtypeEquivOfLe (range_le_ker_iff.mpr hd)).finrank_eq
+  have h₃ := d.finrank_range_add_finrank_ker
+  omega
 
 /-- The short complex `M ⟶ M ⟶ M` of `S`-modules whose two maps are a square-zero endomorphism
 `d`. -/

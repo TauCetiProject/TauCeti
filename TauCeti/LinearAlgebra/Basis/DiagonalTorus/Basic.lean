@@ -184,6 +184,11 @@ theorem torusCharacter_mul (s t : κ → Rˣ) (μ : κ → ℤ) :
     torusCharacter (s * t) μ = torusCharacter s μ * torusCharacter t μ := by
   simp [torusCharacter, mul_zpow, prod_mul_distrib]
 
+/-- A character takes inverse values at inverse points. -/
+theorem torusCharacter_inv (s : κ → Rˣ) (μ : κ → ℤ) :
+    torusCharacter s⁻¹ μ = (torusCharacter s μ)⁻¹ := by
+  simp [torusCharacter, prod_inv_distrib]
+
 /-- At a point supported on the single coordinate `c`, a character is the `μ c`-th power of the
 value there: the other coordinates contribute the factor `1`. -/
 @[simp] theorem torusCharacter_mulSingle [DecidableEq κ] (c : κ) (z : Rˣ) (μ : κ → ℤ) :
