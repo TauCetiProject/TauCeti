@@ -358,14 +358,15 @@ private theorem inner_two_smul_sub_eq (e y : sphere (0 : E) 1) :
 
 /-- **Check: a non-unit centre, gradient.** On the boundary `{⟪x, 2e⟫ = 1/2}` of the cap of
 `setOf_inner_two_smul_ge_eq_sphericalCap`, the defining function `ρ = ⟪x, 2e⟫ - 1/2` has
-`|dρ| = 2 sin (arccos (1/4)) = √15/2`, not the value `sin (π/3) = √3/2` that the formula
-`|dρ| = sin R` for a unit centre would give at `R = π/3`. -/
+`|dρ| = 2 sin (arccos (1/4)) = √15/2`, not the value `sin (π/3) = √3/2`
+(`Real.sin_pi_div_three`) that the formula `|dρ| = sin R` for a unit centre would give at
+`R = π/3`. -/
 theorem norm_mgradient_inner_two_smul_sub_of_eq (e : sphere (0 : E) 1) {x : sphere (0 : E) 1}
     (hx : ⟪(x : E), (2 : ℝ) • (e : E)⟫ = 1 / 2) :
     ‖Manifold.mgradient (𝓡 (n + 1))
         (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) x‖ = √15 / 2 ∧
-      2 * Real.sin (Real.arccos (1 / 4)) = √15 / 2 ∧ Real.sin (Real.pi / 3) = √3 / 2 := by
-  refine ⟨?_, ?_, Real.sin_pi_div_three⟩
+      2 * Real.sin (Real.arccos (1 / 4)) = √15 / 2 := by
+  constructor
   · have hh : sphereHeight e x = 1 / 4 := by
       rw [sphereHeight_apply]
       rw [real_inner_smul_right] at hx
