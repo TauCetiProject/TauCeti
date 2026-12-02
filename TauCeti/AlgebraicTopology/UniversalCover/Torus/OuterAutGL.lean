@@ -16,7 +16,8 @@ integral matrix `TauCeti.prodIntAutGL ψ` whose columns are the images of the ge
 Transporting through `π₁(S¹ × S¹, (1, 1)) ≃* ℤ × ℤ`
 (`TauCeti.torusFundamentalGroupMulEquiv`), every automorphism of `π₁` of the torus is the action of
 the linear homeomorphism `Matrix.GeneralLinearGroup.torusHomeomorph A` of some `A ∈ GL₂(ℤ)` along
-any path (`TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`). Hence
+any path (`TauCeti.exists_torusHomeomorph_homeomorphMulAutOfPath_eq`, from the action of a given
+matrix computed by `TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`). Hence
 `A ↦ Ψ(torusHomeomorph A)` is onto `Out(π₁(S¹ × S¹, (1, 1)))`
 (`TauCeti.homeomorphOuterAction_torusHomeomorph_surjective`), and with its injectivity
 (`TauCeti.homeomorphOuterAction_torusHomeomorph_injective`) it is an isomorphism
@@ -28,6 +29,8 @@ any path (`TauCeti.torusFundamentalGroupMulEquiv_homeomorphMulAutOfPath`). Hence
 
 ## Main results
 
+* `TauCeti.exists_torusHomeomorph_homeomorphMulAutOfPath_eq`: every automorphism of
+  `π₁(S¹ × S¹, (1, 1))` is the action of a linear homeomorphism along any path.
 * `TauCeti.homeomorphOuterAction_torusHomeomorph_surjective`: every outer automorphism of
   `π₁(S¹ × S¹, (1, 1))` is the outer action of a linear homeomorphism.
 * `TauCeti.torusOuterAutMulEquiv_symm_mk`: the matrix of the class of an automorphism of `π₁`.
