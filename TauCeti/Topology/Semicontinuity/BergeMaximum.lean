@@ -9,6 +9,7 @@ public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 public import TauCeti.Order.Filter.Extr
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The argmax correspondence and Berge's maximum theorem
@@ -33,6 +34,9 @@ compact value at `x₀`.
   `f x` attains the supremum `sSup (f x '' φ x)`.
 * `TauCeti.isCompact_argmaxCorr`, `TauCeti.isClosed_argmaxCorr`: pointwise compactness and
   closedness of `argmaxCorr φ f x`.
+* `UpperHemicontinuousAt.eventually_forall_mem_lt`: upper hemicontinuity of `φ` with compact
+  `φ x₀` and upper semicontinuity of `f` on the graph propagate a strict upper bound `f < c`
+  near `x₀`.
 * `LowerHemicontinuousAt.lowerSemicontinuousAt_sSup_image`: lower hemicontinuity of `φ` and
   lower semicontinuity of `f` on the graph make the value function lower semicontinuous.
 * `UpperHemicontinuousAt.upperSemicontinuousAt_sSup_image`: upper hemicontinuity of `φ` and
@@ -194,12 +198,6 @@ end Argmax
 
 /-! ### Berge's maximum theorem -/
 
-private lemma upperSemicontinuousOn_slice {α β γ : Type*} [TopologicalSpace α]
-    [TopologicalSpace β] [Preorder γ] {φ : α → Set β} {f : α → β → γ}
-    (hf : UpperSemicontinuousOn (Function.uncurry f) {p : α × β | p.2 ∈ φ p.1}) (x : α) :
-    UpperSemicontinuousOn (f x) (φ x) :=
-  hf.comp (Continuous.prodMk_right x).continuousOn fun _ hy ↦ hy
-
 /-- If `φ` is lower hemicontinuous at `x₀` and `φ x₀` is nonempty, then `φ x` is nonempty
 for `x` near `x₀`. -/
 theorem LowerHemicontinuousAt.eventually_nonempty {α β : Type*} [TopologicalSpace α]
@@ -210,31 +208,24 @@ theorem LowerHemicontinuousAt.eventually_nonempty {α β : Type*} [TopologicalSp
   exact (lowerHemicontinuousAt_iff.1 hl univ isOpen_univ ⟨y₀, hy₀, trivial⟩).mono
     fun _ ⟨y, hy, _⟩ ↦ ⟨y, hy⟩
 
-private lemma exists_isOpen_prod_subset_of_mem_nhdsWithin {α β : Type*}
-    [TopologicalSpace α] [TopologicalSpace β] {φ : α → Set β} {x₀ : α}
-    {K : Set β} {P : Set (α × β)} (hK : IsCompact K)
-    (hP : ∀ y ∈ K, P ∈ 𝓝[{p : α × β | p.2 ∈ φ p.1}] (x₀, y)) :
-    ∃ U H, IsOpen U ∧ IsOpen H ∧ x₀ ∈ U ∧ K ⊆ H ∧
-      ∀ p ∈ U ×ˢ H, p.2 ∈ φ p.1 → p ∈ P := by
-  have hP' : P ∈ 𝓝ˢ[{p : α × β | p.2 ∈ φ p.1}] ({x₀} ×ˢ K) :=
-    mem_nhdsSetWithin_iff_forall.2 <| by
-      rintro ⟨x, y⟩ ⟨rfl : x = x₀, hy⟩
-      exact hP y hy
-  obtain ⟨W, hWopen, hsub, hWP⟩ := mem_nhdsSetWithin.1 hP'
-  obtain ⟨U, H, hUopen, hHopen, hx₀U, hKH, hUH⟩ :=
-    generalized_tube_lemma isCompact_singleton hK hWopen hsub
-  exact ⟨U, H, hUopen, hHopen, hx₀U rfl, hKH, fun p hpU hpφ ↦ hWP ⟨hUH hpU, hpφ⟩⟩
-
-private lemma eventually_forall_mem_lt {α β γ : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    [Preorder γ] {φ : α → Set β} {f : α → β → γ} {x₀ : α} {c : γ}
+/-- If `φ` is upper hemicontinuous at `x₀` with `φ x₀` compact, `f` is upper semicontinuous on
+the graph of `φ`, and `f x₀ y < c` for all `y ∈ φ x₀`, then `f x y < c` for all `y ∈ φ x` and
+`x` near `x₀`. -/
+theorem UpperHemicontinuousAt.eventually_forall_mem_lt {α β γ : Type*} [TopologicalSpace α]
+    [TopologicalSpace β] [Preorder γ] {φ : α → Set β} {f : α → β → γ} {x₀ : α} {c : γ}
     (hu : UpperHemicontinuousAt φ x₀) (hcpt₀ : IsCompact (φ x₀))
     (hf : UpperSemicontinuousOn (Function.uncurry f) {p : α × β | p.2 ∈ φ p.1})
     (hlt : ∀ y ∈ φ x₀, f x₀ y < c) :
     ∀ᶠ x in 𝓝 x₀, ∀ y ∈ φ x, f x y < c := by
   obtain ⟨U, H, hUopen, hHopen, hx₀U, hφH, hUH⟩ :=
-    exists_isOpen_prod_subset_of_mem_nhdsWithin hcpt₀ fun y hy ↦ hf (x₀, y) hy c (hlt y hy)
-  filter_upwards [hUopen.mem_nhds hx₀U, hu.forall_isOpen H hHopen hφH] with x hxU hxH y hyφ
-  exact hUH (x, y) (mk_mem_prod hxU (hxH hyφ)) hyφ
+    (isCompact_singleton (x := x₀)).exists_isOpen_prod_subset_of_mem_nhdsWithin hcpt₀
+      (S := {p : α × β | p.2 ∈ φ p.1}) (P := {p : α × β | f p.1 p.2 < c}) <| by
+        rintro ⟨x, y⟩ ⟨hx, hy⟩
+        rw [show x = x₀ from hx]
+        exact hf (x₀, y) hy c (hlt y hy)
+  filter_upwards [hUopen.mem_nhds (hx₀U rfl), hu.forall_isOpen H hHopen hφH]
+    with x hxU hxH y hyφ
+  exact hUH ⟨mk_mem_prod hxU (hxH hyφ), hyφ⟩
 
 /-- If `φ` is upper hemicontinuous at `x₀` with `φ x₀` compact and `f` is upper semicontinuous
 on the graph of `φ`, then `f x '' φ x` is bounded above for `x` near `x₀`. -/
@@ -244,24 +235,15 @@ theorem UpperHemicontinuousAt.eventually_bddAbove_image {α β γ : Type*}
     (hu : UpperHemicontinuousAt φ x₀) (hcpt₀ : IsCompact (φ x₀))
     (hf : UpperSemicontinuousOn (Function.uncurry f) {p : α × β | p.2 ∈ φ p.1}) :
     ∀ᶠ x in 𝓝 x₀, BddAbove (f x '' φ x) := by
-  obtain ⟨b, hb⟩ := (upperSemicontinuousOn_slice hf x₀).bddAbove_of_isCompact hcpt₀
+  obtain ⟨b, hb⟩ :=
+    (hf.comp (Continuous.prodMk_right x₀).continuousOn fun _ hy ↦ hy).bddAbove_of_isCompact hcpt₀
   by_cases hgt : ∃ c : γ, b < c
   · obtain ⟨c, hc⟩ := hgt
     have hlt₀ : ∀ y ∈ φ x₀, f x₀ y < c := fun y hy ↦ (hb (mem_image_of_mem _ hy)).trans_lt hc
-    exact (eventually_forall_mem_lt hu hcpt₀ hf hlt₀).mono fun x hx ↦
+    exact (hu.eventually_forall_mem_lt hcpt₀ hf hlt₀).mono fun x hx ↦
       ⟨c, forall_mem_image.2 fun y hy ↦ (hx y hy).le⟩
   · refine .of_forall fun x ↦ ⟨b, fun z _ ↦ ?_⟩
     exact not_lt.1 fun hz ↦ hgt ⟨z, hz⟩
-
-private lemma exists_lt_eventually_le_of_forall_lt {ι γ : Type*} [LinearOrder γ]
-    {l : Filter ι} {a b : γ} {S : ι → Set γ}
-    (hab : a < b) (hS : ∀ c, a < c → ∀ᶠ i in l, ∀ z ∈ S i, z < c) :
-    ∃ c' < b, ∀ᶠ i in l, ∀ z ∈ S i, z ≤ c' := by
-  by_cases hbetween : ∃ c, a < c ∧ c < b
-  · obtain ⟨c, hac, hcb⟩ := hbetween
-    exact ⟨c, hcb, (hS c hac).mono fun _ hi z hz ↦ (hi z hz).le⟩
-  · refine ⟨a, hab, (hS b hab).mono fun _ hi z hz ↦ ?_⟩
-    exact not_lt.1 fun h ↦ hbetween ⟨z, h, hi z hz⟩
 
 section Berge
 
@@ -305,13 +287,22 @@ theorem UpperHemicontinuousAt.upperSemicontinuousAt_sSup_image
     UpperSemicontinuousAt (fun x ↦ sSup (f x '' φ x)) x₀ := by
   intro c hc
   have hlt₀ : ∀ y ∈ φ x₀, f x₀ y ≤ sSup (f x₀ '' φ x₀) := fun y hy ↦
-    le_csSup ((upperSemicontinuousOn_slice hf x₀).bddAbove_of_isCompact hcpt₀)
+    le_csSup
+      ((hf.comp (Continuous.prodMk_right x₀).continuousOn fun _ hy ↦ hy).bddAbove_of_isCompact
+        hcpt₀)
       (mem_image_of_mem _ hy)
-  obtain ⟨c', hc'c, hev⟩ := exists_lt_eventually_le_of_forall_lt (S := fun x ↦ f x '' φ x) hc
-    fun d hd ↦ (eventually_forall_mem_lt hu hcpt₀ hf fun y hy ↦ (hlt₀ y hy).trans_lt hd).mono
-      fun _ hx _ ⟨y, hy, hyz⟩ ↦ hyz ▸ hx y hy
-  filter_upwards [hev, hne] with x hx hne_x
-  exact (csSup_le (hne_x.image _) hx).trans_lt hc'c
+  by_cases h : sSup (f x₀ '' φ x₀) ⋖ c
+  · filter_upwards
+      [hu.eventually_forall_mem_lt hcpt₀ hf fun y hy ↦ (hlt₀ y hy).trans_lt hc, hne]
+      with x hx hne_x
+    exact (csSup_le (hne_x.image _)
+      (forall_mem_image.2 fun y hy ↦ h.le_of_lt (hx y hy))).trans_lt hc
+  · obtain ⟨d, hd₀, hdc⟩ := (not_covBy_iff hc).1 h
+    filter_upwards
+      [hu.eventually_forall_mem_lt hcpt₀ hf fun y hy ↦ (hlt₀ y hy).trans_lt hd₀, hne]
+      with x hx hne_x
+    exact (csSup_le (hne_x.image _)
+      (forall_mem_image.2 fun y hy ↦ (hx y hy).le)).trans_lt hdc
 
 /-- If `φ` is both upper and lower hemicontinuous at `x₀` with `φ x₀` nonempty and compact, and
 `f` is continuous on the graph of `φ`, then `x ↦ sSup (f x '' φ x)` is continuous at `x₀`. -/
@@ -336,28 +327,33 @@ theorem UpperHemicontinuousAt.argmaxCorr_of_lowerSemicontinuousAt_sSup
     UpperHemicontinuousAt (TauCeti.argmaxCorr φ f) x₀ := by
   refine upperHemicontinuousAt_iff_forall_isOpen.2 fun G hG hmaxG ↦ ?_
   have hbdd₀ : BddAbove (f x₀ '' φ x₀) :=
-    (upperSemicontinuousOn_slice hf x₀).bddAbove_of_isCompact hcpt₀
+    (hf.comp (Continuous.prodMk_right x₀).continuousOn fun _ hy ↦ hy).bddAbove_of_isCompact hcpt₀
   obtain ⟨U, H, hUopen, hHopen, hx₀U, hKH, hUH⟩ :=
-    exists_isOpen_prod_subset_of_mem_nhdsWithin (hcpt₀.diff hG)
-      (P := {p | f p.1 p.2 < sSup (f p.1 '' φ p.1)}) fun y ⟨hyφ, hyG⟩ ↦ by
-    have hlt : f x₀ y < sSup (f x₀ '' φ x₀) := by
-      refine lt_of_le_of_ne (le_csSup hbdd₀ (mem_image_of_mem _ hyφ)) fun heq ↦ hyG (hmaxG ?_)
-      rw [TauCeti.argmaxCorr_eq_sep_sSup_of_bddAbove hbdd₀]
-      exact ⟨hyφ, heq⟩
-    have hVf : ∀ c < sSup (f x₀ '' φ x₀),
-        ∀ᶠ p in 𝓝[{p : α × β | p.2 ∈ φ p.1}] (x₀, y), c < sSup (f p.1 '' φ p.1) :=
-      fun c hc ↦ ((continuous_fst.continuousAt (x := (x₀, y))).eventually (hV c hc)).filter_mono
-        nhdsWithin_le_nhds
-    obtain ⟨c, hcV, hfc⟩ := exists_lt_eventually_le_of_forall_lt (S := fun p ↦ {f p.1 p.2}) hlt
-      fun c hyc ↦ (hf (x₀, y) hyφ c hyc).mono fun _ h _ hz ↦ hz.symm ▸ h
-    filter_upwards [hfc, hVf c hcV] with p hfc' hcV'
-    exact lt_of_le_of_lt (hfc' _ rfl) hcV'
+    (isCompact_singleton (x := x₀)).exists_isOpen_prod_subset_of_mem_nhdsWithin (hcpt₀.diff hG)
+      (S := {p : α × β | p.2 ∈ φ p.1})
+      (P := {p : α × β | f p.1 p.2 < sSup (f p.1 '' φ p.1)}) <| by
+        rintro ⟨x, y⟩ ⟨hx, hyφ, hyG⟩
+        rw [show x = x₀ from hx]
+        have hlt : f x₀ y < sSup (f x₀ '' φ x₀) := by
+          refine lt_of_le_of_ne (le_csSup hbdd₀ (mem_image_of_mem _ hyφ)) fun heq ↦ hyG (hmaxG ?_)
+          rw [TauCeti.argmaxCorr_eq_sep_sSup_of_bddAbove hbdd₀]
+          exact ⟨hyφ, heq⟩
+        have hVf : ∀ c < sSup (f x₀ '' φ x₀),
+            ∀ᶠ p in 𝓝[{p : α × β | p.2 ∈ φ p.1}] (x₀, y), c < sSup (f p.1 '' φ p.1) :=
+          fun c hc ↦ ((continuous_fst.continuousAt (x := (x₀, y))).eventually (hV c hc)).filter_mono
+            nhdsWithin_le_nhds
+        by_cases h : f x₀ y ⋖ sSup (f x₀ '' φ x₀)
+        · filter_upwards [hf (x₀, y) hyφ _ hlt, hVf _ hlt] with p hfp hVp
+          exact (h.le_of_lt hfp).trans_lt hVp
+        · obtain ⟨c, hyc, hcV⟩ := (not_covBy_iff hlt).1 h
+          filter_upwards [hf (x₀, y) hyφ c hyc, hVf c hcV] with p hfp hVp
+          exact hfp.le.trans_lt hVp
   have hφGH : ∀ᶠ x in 𝓝 x₀, φ x \ G ⊆ H :=
     (hu.inter hG.isClosed_compl).forall_isOpen H hHopen hKH
-  filter_upwards [hUopen.mem_nhds hx₀U, hφGH] with x hxU hxH y hy_max
+  filter_upwards [hUopen.mem_nhds (hx₀U rfl), hφGH] with x hxU hxH y hy_max
   by_contra hyG
   have hmax : y ∈ φ x ∧ IsMaxOn (f x) (φ x) y := TauCeti.mem_argmaxCorr_iff_isMaxOn.1 hy_max
-  exact (hUH (x, y) (mk_mem_prod hxU (hxH ⟨hmax.1, hyG⟩)) hmax.1).not_ge
+  exact (hUH ⟨mk_mem_prod hxU (hxH ⟨hmax.1, hyG⟩), hmax.1⟩).not_ge
     (hmax.2.csSup_eq hmax.1).le
 
 namespace TauCeti
@@ -377,7 +373,7 @@ theorem berge_maximum_theorem [TopologicalSpace γ] [OrderTopology γ]
   have hV : ContinuousAt (fun x ↦ sSup (f x '' φ x)) x₀ :=
     hu.continuousAt_sSup_image hl hne₀ hcpt₀ hf
   have hfx₀ : UpperSemicontinuousOn (f x₀) (φ x₀) :=
-    upperSemicontinuousOn_slice hf.upperSemicontinuousOn x₀
+    hf.upperSemicontinuousOn.comp (Continuous.prodMk_right x₀).continuousOn fun _ hy ↦ hy
   obtain ⟨y, hy, hmax⟩ := hfx₀.exists_isMaxOn hne₀ hcpt₀
   exact ⟨hV, hu.argmaxCorr_of_lowerSemicontinuousAt_sSup hcpt₀ hf.upperSemicontinuousOn
       hV.lowerSemicontinuousAt,
