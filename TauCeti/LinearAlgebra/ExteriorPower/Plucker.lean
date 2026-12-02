@@ -115,8 +115,10 @@ theorem plucker_apply (x : Fin p → ι → R) (s : powersetCard ι p) :
 
 /-- On the `p12 = 1` quotient graph chart, the Plücker coordinates in order
 `p12, p13, p14, p23, p24, p34` are `1, c, d, -a, -b, a * d - b * c`.
-The column pairs in the formula are zero-indexed. For the quotient graph chart convention,
-see [Nitsure, Construction of Hilbert and Quot Schemes](https://arxiv.org/abs/math/0504590), §1. -/
+The label `pij` uses one-indexed columns `i, j`; the statement indexes it via
+`ofLtPair` at the zero-indexed pair `(i - 1, j - 1)`.
+For the chart convention, see [Nitsure, Construction of Hilbert and Quot Schemes]
+(https://arxiv.org/abs/math/0504590), §1. -/
 theorem plucker_fin_two_graph {R : Type*} [CommRing R] (a b c d : R) :
     (fun i : Fin 6 ↦ plucker (Matrix.row !![1, 0, a, b; 0, 1, c, d])
       ((ofLtPair (I := Fin 4))
