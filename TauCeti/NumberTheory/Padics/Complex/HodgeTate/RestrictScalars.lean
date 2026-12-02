@@ -242,9 +242,9 @@ theorem hodgeTateJump_restrictScalars (u : ℤ)
     hodgeTateJump j (ρ.restrictScalars R₀) γ₀ u =
       ∑ φ : R →ₐ[R₀] PadicAlgCl p,
         hodgeTateJump j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u := by
-  have (φ : R →ₐ[R₀] PadicAlgCl p) : Module.Free (PadicAlgCl p) _ := Module.Free.of_basis
-    (Basis.ofVectorSpace (PadicAlgCl p)
-      (hodgeTateMaps j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u))
+  have (φ : R →ₐ[R₀] PadicAlgCl p) : Module.Free (PadicAlgCl p) _ :=
+    Module.Free.of_divisionRing (PadicAlgCl p)
+      (hodgeTateMaps j ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp φ.toRingHom) u)
   simp only [hodgeTateJump_def]
   rw [(hodgeTateMaps.restrictScalarsEquiv (R₀ := R₀) u).finrank_eq, Module.finrank_pi_fintype]
 
