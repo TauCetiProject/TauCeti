@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 public import TauCeti.NumberTheory.BinaryQuartic.Action
+public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
 # The discriminant of a binary quartic as a polynomial discriminant
@@ -19,9 +20,15 @@ import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 The binary quartic `f = a x⁴ + b x³ y + c x² y² + d x y³ + e y⁴` dehomogenizes to the polynomial
 `f(X, 1) = a X⁴ + b X³ + c X² + d X + e` (`TauCeti.BinaryQuartic.dehomogenize`), the substitution
 `(x, y) ↦ (X, 1)` in `TauCeti.BinaryQuartic.toMvPolynomial`
-(`TauCeti.BinaryQuartic.aeval_toMvPolynomial`). This file
-compares the sixteen-term discriminant `Δ(f)` of `TauCeti.BinaryQuartic.disc` with Mathlib's
-discriminant `Polynomial.discr` of `f(X, 1)`:
+(`TauCeti.BinaryQuartic.aeval_toMvPolynomial`). Its homogenization in degree four is the form
+again (`TauCeti.BinaryQuartic.homogenize_dehomogenize`), and it carries the substitution action
+`TauCeti.BinaryQuartic.subst` to `Polynomial.homogSubst`
+(`TauCeti.BinaryQuartic.dehomogenize_subst`).
+
+The sixteen-term discriminant `Δ(f)` of `TauCeti.BinaryQuartic.disc` is the binary-form
+discriminant `Polynomial.formDiscr 4` of `f(X, 1)`
+(`TauCeti.BinaryQuartic.disc_eq_formDiscr_dehomogenize`). Through it this file compares `Δ(f)`
+with Mathlib's discriminant `Polynomial.discr` of `f(X, 1)`:
 
 * when `a ≠ 0`, so that `f(X, 1)` has degree four, `Δ(f) = disc(f(X, 1))`;
 * when `a = 0`, `Δ(f) = b² disc(f(X, 1))`, the fixed-degree discriminant of the binary cubic
@@ -45,6 +52,7 @@ polynomials.
 public section
 
 open Polynomial
+open scoped Matrix
 
 namespace TauCeti.BinaryQuartic
 
@@ -74,6 +82,21 @@ represented by the form. -/
 theorem aeval_toMvPolynomial (f : BinaryQuartic R) :
     MvPolynomial.aeval ![X, 1] f.toMvPolynomial = f.dehomogenize := by
   simp [toMvPolynomial_def, eval_def, dehomogenize_def]
+
+/-- Homogenizing `f(X, 1)` in degree four recovers the homogeneous polynomial of the form. -/
+theorem homogenize_dehomogenize (f : BinaryQuartic R) :
+    f.dehomogenize.homogenize 4 = f.toMvPolynomial :=
+  homogenize_eq_of_isHomogeneous f.toMvPolynomial_isHomogeneous f.aeval_toMvPolynomial
+
+/-- Dehomogenization turns the substitution `subst M f`, which substitutes the columns of `M`,
+into the homogeneous substitution `Polynomial.homogSubst` of degree four by the transpose,
+which substitutes rows. -/
+theorem dehomogenize_subst (M : Matrix (Fin 2) (Fin 2) R) (f : BinaryQuartic R) :
+    (subst M f).dehomogenize = f.dehomogenize.homogSubst 4 Mᵀ := by
+  simp only [homogSubst_eq_aeval_linearSubstRep, MvPolynomial.coe_linearSubstRep_apply,
+    MulOpposite.unop_op]
+  rw [homogenize_dehomogenize, ← aeval_toMvPolynomial, toMvPolynomial_subst,
+    polynomialAction_eq_linearSubst_transpose]
 
 /-- The coefficient of `X⁴` in `f(X, 1)` is the leading coefficient `a` of the form. -/
 @[simp] theorem coeff_dehomogenize_four (f : BinaryQuartic R) : f.dehomogenize.coeff 4 = f 0 := by
@@ -119,15 +142,20 @@ theorem leadingCoeff_dehomogenize {f : BinaryQuartic R} (h : f 0 ≠ 0) :
     f.dehomogenize.leadingCoeff = f 0 := by
   rw [leadingCoeff, natDegree_dehomogenize_eq_four h, coeff_dehomogenize_four]
 
-/-- If the form vanishes at `[1 : 0]` to order exactly one (`a = 0` and `b ≠ 0`), the
-dehomogenization is a cubic. -/
-theorem natDegree_dehomogenize_eq_three {f : BinaryQuartic R} (h₀ : f 0 = 0) (h₁ : f 1 ≠ 0) :
-    f.dehomogenize.natDegree = 3 := by
-  refine natDegree_eq_of_le_of_coeff_ne_zero ?_ (by simpa using h₁)
+/-- If the form vanishes at `[1 : 0]` (`a = 0`), the dehomogenization has degree at most
+three. -/
+theorem natDegree_dehomogenize_le_three {f : BinaryQuartic R} (h₀ : f 0 = 0) :
+    f.dehomogenize.natDegree ≤ 3 := by
   refine natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ ?_
   obtain rfl | hn := eq_or_lt_of_le (show 4 ≤ n by exact_mod_cast hn)
   · simpa using h₀
   · exact f.coeff_dehomogenize_eq_zero hn
+
+/-- If the form vanishes at `[1 : 0]` to order exactly one (`a = 0` and `b ≠ 0`), the
+dehomogenization is a cubic. -/
+theorem natDegree_dehomogenize_eq_three {f : BinaryQuartic R} (h₀ : f 0 = 0) (h₁ : f 1 ≠ 0) :
+    f.dehomogenize.natDegree = 3 :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_dehomogenize_le_three h₀) (by simpa using h₁)
 
 /-- If the form vanishes at `[1 : 0]` to order at least two (`a = b = 0`), the dehomogenization
 has degree at most two. -/
@@ -173,6 +201,11 @@ theorem dehomogenize_injective : Function.Injective (dehomogenize (R := R)) := b
   rw [dehomogenize_eq_ofFn, dehomogenize_eq_ofFn] at h
   exact Fin.rev_surjective.injective_comp_right (injective_ofFn 5 h)
 
+/-- Two binary quartics are equal exactly when their dehomogenizations are. -/
+@[simp] theorem dehomogenize_inj {f g : BinaryQuartic R} :
+    f.dehomogenize = g.dehomogenize ↔ f = g :=
+  dehomogenize_injective.eq_iff
+
 /-- The dehomogenizations of binary quartics are exactly the polynomials of degree at most
 four. -/
 theorem range_dehomogenize :
@@ -199,13 +232,18 @@ variable {R : Type*} [CommRing R]
   simp only [dehomogenize_def, Pi.sub_apply, C_sub]
   ring
 
+/-- The quartic discriminant `Δ(f)` is the binary-form discriminant of degree four of
+`f(X, 1)`, with no hypothesis on the leading coefficient. -/
+theorem disc_eq_formDiscr_dehomogenize (f : BinaryQuartic R) :
+    f.disc = f.dehomogenize.formDiscr 4 := by
+  rw [formDiscr_def, universalDiscr_def, discr_of_natDegree_eq_four (natDegree_universalPoly 4)]
+  simp [coeff_universalPoly_of_le, disc_def]
+
 /-- **The quartic discriminant is the polynomial discriminant.** If the leading coefficient
 `a` is nonzero, then `Δ(f)` is the discriminant of the quartic `f(X, 1)`. -/
 theorem disc_eq_discr_dehomogenize {f : BinaryQuartic R} (h : f 0 ≠ 0) :
     f.disc = f.dehomogenize.discr := by
-  rw [discr_of_natDegree_eq_four (natDegree_dehomogenize_eq_four h)]
-  simp only [coeff_dehomogenize_four, coeff_dehomogenize_three, coeff_dehomogenize_two,
-    coeff_dehomogenize_one, coeff_dehomogenize_zero, disc_def]
+  rw [disc_eq_formDiscr_dehomogenize, formDiscr_of_natDegree_eq (natDegree_dehomogenize_eq_four h)]
 
 /-- **The quartic discriminant as a product over the roots.** If `a ≠ 0` and `r` numbers the
 roots of `f(X, 1)` with multiplicity in a domain `L`, then
@@ -215,23 +253,18 @@ theorem algebraMap_disc_eq_pow_mul_prod_roots_sub_sq {L : Type*} [CommRing L] [I
     {r : Fin f.dehomogenize.natDegree → L} (hr : IsRootEnumeration f.dehomogenize r) :
     algebraMap R L f.disc =
       algebraMap R L (f 0) ^ 6 * ∏ i, ∏ j ∈ Finset.Ioi i, (r i - r j) ^ 2 := by
-  have hexp : 2 * f.dehomogenize.natDegree - 2 = 6 := by
-    rw [natDegree_dehomogenize_eq_four h]
-  rw [disc_eq_discr_dehomogenize h, discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr, hexp,
-    leadingCoeff_dehomogenize h]
+  rw [disc_eq_formDiscr_dehomogenize,
+    formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq
+      (natDegree_dehomogenize_eq_four h) hr, leadingCoeff_dehomogenize h]
 
 /-- If the leading coefficient `a` vanishes, then `Δ(f)` is `b²` times the discriminant of
 `f(X, 1) = b X³ + c X² + d X + e`, computed in the degree that `f(X, 1)` actually has. Both
 sides vanish when also `b = 0`. -/
 theorem disc_eq_sq_mul_discr_dehomogenize {f : BinaryQuartic R} (h : f 0 = 0) :
     f.disc = f 1 ^ 2 * f.dehomogenize.discr := by
-  by_cases h₁ : f 1 = 0
-  · simp [disc_def, h, h₁]
-  · rw [discr_of_degree_eq_three ((degree_eq_iff_natDegree_eq_of_pos (by norm_num)).mpr
-      (natDegree_dehomogenize_eq_three h h₁))]
-    simp only [coeff_dehomogenize_three, coeff_dehomogenize_two, coeff_dehomogenize_one,
-      coeff_dehomogenize_zero, disc_def, h]
-    ring
+  rw [disc_eq_formDiscr_dehomogenize,
+    formDiscr_succ_eq_coeff_sq_mul_discr (n := 3) (by norm_num) (natDegree_dehomogenize_le_three h),
+    coeff_dehomogenize_three]
 
 /-- Over a field, a binary quartic has nonzero discriminant exactly when its dehomogenization
 `f(X, 1)` is separable of degree at least three: either a separable quartic, or, when the form
