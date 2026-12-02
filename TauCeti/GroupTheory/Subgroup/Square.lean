@@ -87,7 +87,7 @@ theorem sq_mem_squareSubgroup {g : G} (hg : g ∈ H) : g ^ 2 ∈ H.squareSubgrou
 square of every element of `H`. -/
 theorem squareSubgroup_le_iff : H.squareSubgroup ≤ K ↔ ∀ g ∈ H, g ^ 2 ∈ K := by
   rw [squareSubgroup, closure_le, Set.image_subset_iff]
-  rfl
+  simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
 /-- The square subgroup of `H` is contained in `H`. -/
 theorem squareSubgroup_le (H : Subgroup G) : H.squareSubgroup ≤ H :=
@@ -130,8 +130,10 @@ theorem squareSubgroup_le_comap_squareSubgroup {f : G →* G'} {K : Subgroup G'}
 /-- The square subgroup commutes with pointwise actions by multiplicative endomorphisms; for
 `a = MulAut.conj g` this says `(g H g⁻¹)⁽²⁾ = g H⁽²⁾ g⁻¹`. -/
 theorem smul_squareSubgroup {α : Type*} [Monoid α] [MulDistribMulAction α G] (a : α)
-    (H : Subgroup G) : (a • H).squareSubgroup = a • H.squareSubgroup :=
-  (map_squareSubgroup _ H).symm
+    (H : Subgroup G) : (a • H).squareSubgroup = a • H.squareSubgroup := by
+  -- `Monoid.End G` is `G →* G` by definition, so `map_squareSubgroup` applies to the endomorphism
+  rw [pointwise_smul_def, pointwise_smul_def]
+  exact (map_squareSubgroup _ H).symm
 
 /-- Read inside `H`, the square subgroup of `H` is the square subgroup of `H` as a group. -/
 theorem squareSubgroup_subgroupOf (H : Subgroup G) :
@@ -142,15 +144,19 @@ theorem squareSubgroup_subgroupOf (H : Subgroup G) :
 
 /-- The square subgroup of a normal subgroup is normal. -/
 instance normal_squareSubgroup [hH : H.Normal] : H.squareSubgroup.Normal where
-  conj_mem _ hn g := squareSubgroup_le_comap_squareSubgroup (f := (MulAut.conj g).toMonoidHom)
-    (fun _ hh ↦ hH.conj_mem _ hh g) hn
+  conj_mem n hn g := by
+    have h := squareSubgroup_le_comap_squareSubgroup (f := (MulAut.conj g).toMonoidHom)
+      (fun h hh ↦ by
+        rw [mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+        exact hH.conj_mem h hh g) hn
+    rwa [mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
 
-/-- The square subgroup of the whole group is characteristic. -/
-instance characteristic_squareSubgroup_top :
-    (⊤ : Subgroup G).squareSubgroup.Characteristic := by
+/-- The square subgroup of a characteristic subgroup is characteristic. -/
+instance characteristic_squareSubgroup [hH : H.Characteristic] :
+    H.squareSubgroup.Characteristic := by
   rw [characteristic_iff_map_eq]
   intro ϕ
-  rw [map_squareSubgroup, map_top_of_surjective _ ϕ.surjective]
+  rw [map_squareSubgroup, characteristic_iff_map_eq.1 hH ϕ]
 
 /-- `H⁽²⁾` is a normal subgroup of `H`. -/
 theorem le_normalizer_squareSubgroup (H : Subgroup G) :
@@ -213,21 +219,9 @@ instance isFiniteRelIndex_squareSubgroup (H : Subgroup G) [Group.FG H] :
 /-- If a finite set `S` generates `H`, then `[H : H⁽²⁾] ≤ 2 ^ S.card`. -/
 theorem relIndex_squareSubgroup_le_of_closure_eq {S : Finset G} (hS : closure (S : Set G) = H) :
     H.squareSubgroup.relIndex H ≤ 2 ^ S.card := by
-  classical
   subst hS
-  -- the elements of `S`, read in the subgroup they generate, generate it
-  set T : Finset (closure (S : Set G)) := S.subtype (· ∈ closure (S : Set G))
-  have hT : closure (T : Set (closure (S : Set G))) = ⊤ := by
-    convert closure_closure_coe_preimage (k := (S : Set G))
-    ext x
-    simp [T]
-  have : Group.FG (closure (S : Set G)) := Group.fg_iff'.2 ⟨T.card, T, rfl, hT⟩
-  calc (closure (S : Set G)).squareSubgroup.relIndex (closure (S : Set G))
-      ≤ 2 ^ Group.rank (closure (S : Set G)) :=
-        Nat.le_of_dvd (pow_pos two_pos _) (relIndex_squareSubgroup_dvd _)
-    _ ≤ 2 ^ S.card :=
-        Nat.pow_le_pow_right two_pos ((Group.rank_le hT).trans
-          ((Finset.card_subtype _ _).trans_le (Finset.card_filter_le _ _)))
+  exact (Nat.le_of_dvd (pow_pos two_pos _) (relIndex_squareSubgroup_dvd _)).trans
+    (Nat.pow_le_pow_right two_pos (rank_closure_finset_le_card S))
 
 /-- A subgroup `K` containing a finitely generated subgroup with finite index contains its own
 square subgroup `K⁽²⁾` with finite index; `K` itself need not be given as finitely generated. -/
