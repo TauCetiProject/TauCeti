@@ -17,6 +17,7 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
@@ -57,7 +58,9 @@ holomorphic factor `z ^ m` and the harmonic amplitude `-m log |z|`
 its vortex defect is a smooth compactly supported field
 (`hasCompactSupport_equation_referenceField`). Every coordinate has bounded derivatives of each
 order on the whole plane (`exists_norm_iteratedFDeriv_referenceField_apply_le`), since the reference
-section and connection do; as complex functions they therefore have temperate growth
+section and connection do, and so does the whole field
+(`exists_norm_iteratedFDeriv_referenceField_le`); as complex functions the coordinates therefore
+have temperate growth
 (`hasTemperateGrowth_ofReal_referenceField_apply`). These are the properties of the reference
 that make multiplication by its coefficients, and its own defect, compatible with the Sobolev
 scale.
@@ -292,6 +295,17 @@ theorem exists_norm_iteratedFDeriv_referenceField_apply_le (f : ContDiffBump (0 
       ((1 / 2 : ℝ) • reCLM) (exists_norm_iteratedFDeriv_referenceSection_le f m n)
   · simpa [referenceField_apply, div_eq_inv_mul] using hcomp (contDiff_referenceSection f m)
       ((1 / 2 : ℝ) • imCLM) (exists_norm_iteratedFDeriv_referenceSection_le f m n)
+
+/-- **The reference field has bounded derivatives, as a field.** Each iterated derivative of the
+reference field is bounded on the whole plane, by the sum of the bounds for its coordinates
+(`exists_norm_iteratedFDeriv_referenceField_apply_le`). -/
+theorem exists_norm_iteratedFDeriv_referenceField_le (f : ContDiffBump (0 : ℝ)) (m n : ℕ) :
+    ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (referenceField f m) z‖ ≤ C := by
+  choose Cr hCr using fun i : Fin 4 ↦ exists_norm_iteratedFDeriv_referenceField_apply_le f m i n
+  refine ⟨∑ i, Cr i, fun z ↦ ((EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.norm_iteratedFDeriv_le_sum
+    ((contDiff_referenceField f m).contDiffAt.of_le (by exact_mod_cast le_top))).trans
+      (Finset.sum_le_sum fun i _ ↦ ?_)⟩
+  simpa using hCr i z
 
 /-- Each coordinate of the reference field, viewed as a complex function, is smooth. -/
 theorem contDiff_ofReal_referenceField_apply (f : ContDiffBump (0 : ℝ)) (m : ℕ) (i : Fin 4) :
