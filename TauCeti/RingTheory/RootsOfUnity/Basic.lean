@@ -90,7 +90,9 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.exists_rootsOfUnity_isPrimitiveRoot_of_dvd`: for `k ∣ m`, if `M` has enough `k`-th roots
   of unity, then some `m`-th root of unity is a primitive `k`-th root of unity.
 * `TauCeti.natCard_powMonoidHom_ker`: with enough `n`-th roots of unity, the kernel of the `n`-th
-  power map has `n` elements.
+  power map has `n` elements; in particular it is finite (`TauCeti.finite_powMonoidHom_ker`).
+* `TauCeti.forall_powMonoidHom_ker_zpow_eq_one_iff`: with enough `n`-th roots of unity, every
+  element of the kernel of the `n`-th power map has `k`-th power `1` exactly when `n ∣ k`.
 -/
 
 public section
@@ -432,6 +434,21 @@ theorem natCard_powMonoidHom_ker (G : Type*) [CommGroup G] (n : ℕ) [NeZero n]
     [HasEnoughRootsOfUnity G n] : Nat.card (powMonoidHom n : G →* G).ker = n :=
   (Nat.card_congr (powMonoidHomKerEquivRootsOfUnity n).toEquiv).trans
     (HasEnoughRootsOfUnity.natCard_rootsOfUnity G n)
+
+/-- In a commutative group with enough `n`-th roots of unity, the kernel of the `n`-th power map
+is finite. -/
+instance finite_powMonoidHom_ker (G : Type*) [CommGroup G] (n : ℕ) [NeZero n]
+    [HasEnoughRootsOfUnity G n] : Finite (powMonoidHom n : G →* G).ker :=
+  Nat.finite_of_card_ne_zero ((natCard_powMonoidHom_ker G n).trans_ne (NeZero.ne n))
+
+/-- In a commutative group with enough `n`-th roots of unity, every element of the kernel of the
+`n`-th power map has `k`-th power `1` exactly when `n` divides `k`. -/
+theorem forall_powMonoidHom_ker_zpow_eq_one_iff (G : Type*) [CommGroup G] (n : ℕ)
+    [HasEnoughRootsOfUnity G n] (k : ℤ) :
+    (∀ a : (powMonoidHom n : G →* G).ker, (a : G) ^ k = 1) ↔ (n : ℤ) ∣ k := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot G n
+  refine ⟨fun h ↦ (hζ.zpow_eq_one_iff_dvd k).1 (h ⟨ζ, hζ.pow_eq_one⟩), fun ⟨j, hj⟩ a ↦ ?_⟩
+  rw [hj, zpow_mul, zpow_natCast, ← powMonoidHom_apply, a.property, one_zpow]
 
 /-- For `n ∣ m`, raising to the power `m / n` maps the `m`-th roots of unity to the `n`-th roots of
 unity. -/
