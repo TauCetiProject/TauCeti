@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.Frobenius.Involution
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import TauCeti.RingTheory.RootsOfUnity.Seventh
@@ -44,6 +45,12 @@ by conjugation has cardinality `r ^ 2` with `r ≡ 3 (mod 4)`
   arithmetic Frobenius at every maximal ideal of `𝓞 K` that it fixes.
 * `NumberField.IsCMField.natCard_quotient_eq_sq`: if conjugation fixes `w` and acts nontrivially
   modulo `w`, then `#(𝓞 K ⧸ w) = #(𝓞 K⁺ ⧸ w ∩ 𝓞 K⁺) ^ 2`.
+* `NumberField.IsCMField.not_prime_natCard_quotient`: under the same hypotheses, `#(𝓞 K ⧸ w)` is
+  not prime.
+* `NumberField.IsCMField.finite_ringOfIntegersComplexConj_sub_mem`: for a non-real integer `y`,
+  only finitely many finite places contain `conj y - y`.
+* `NumberField.IsCMField.eventually_conjPlace_ne_of_prime_natCard_quotient`: cofinitely many finite
+  places with prime residue cardinality are split (`w.conjPlace ≠ w`).
 * `NumberField.IsCMField.two_notMem_of_add_eq_one_of_mul_eq_two`: if `α + conj α = 1` and
   `α * conj α = 2`, no prime fixed by conjugation contains `2`.
 * `NumberField.IsCMField.add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven`: for a primitive
@@ -174,6 +181,36 @@ theorem natCard_quotient_eq_sq (w : Ideal (𝓞 K)) [w.IsMaximal]
     Nat.card (𝓞 K ⧸ w) = Nat.card (𝓞 K⁺ ⧸ w.under (𝓞 K⁺)) ^ 2 :=
   (isArithFrobAt_ringOfIntegersComplexConj w hw).natCard_quotient_eq_sq
     (ringOfIntegersComplexConj_apply_apply K) hne
+
+/-- If complex conjugation fixes the maximal ideal `w` of `𝓞 K` and acts nontrivially on
+`𝓞 K ⧸ w`, then `#(𝓞 K ⧸ w)` is a square and hence not prime. -/
+theorem not_prime_natCard_quotient (w : Ideal (𝓞 K)) [w.IsMaximal]
+    (hw : w.map (ringOfIntegersComplexConj K) = w)
+    (hne : ∃ x, ringOfIntegersComplexConj K x - x ∉ w) :
+    ¬ (Nat.card (𝓞 K ⧸ w)).Prime := by
+  rw [natCard_quotient_eq_sq w hw hne, sq]
+  exact fun h ↦ (Nat.prime_mul_iff.mp h).elim
+    (fun h ↦ h.left.ne_one h.right) (fun h ↦ h.left.ne_one h.right)
+
+/-- Only finitely many finite places of a CM field contain `conj y - y` for a non-real integer
+`y`. -/
+theorem finite_ringOfIntegersComplexConj_sub_mem {y : 𝓞 K}
+    (hy : ringOfIntegersComplexConj K y ≠ y) :
+    {w : IsDedekindDomain.HeightOneSpectrum (𝓞 K) |
+      ringOfIntegersComplexConj K y - y ∈ w.asIdeal}.Finite := by
+  simpa only [← Ideal.dvd_span_singleton] using
+    Ideal.finite_factors
+      (by simpa [sub_eq_zero] using hy : Ideal.span {ringOfIntegersComplexConj K y - y} ≠ 0)
+
+/-- Cofinitely many finite places of a CM field with prime residue cardinality are split. -/
+theorem eventually_conjPlace_ne_of_prime_natCard_quotient :
+    ∀ᶠ w : IsDedekindDomain.HeightOneSpectrum (𝓞 K) in Filter.cofinite,
+      (Nat.card (𝓞 K ⧸ w.asIdeal)).Prime → w.conjPlace ≠ w := by
+  obtain ⟨y, hy⟩ := exists_ringOfIntegersComplexConj_ne (K := K)
+  filter_upwards [(finite_ringOfIntegersComplexConj_sub_mem hy).compl_mem_cofinite]
+    with w hw hq heq
+  exact not_prime_natCard_quotient w.asIdeal
+    (IsDedekindDomain.HeightOneSpectrum.map_asIdeal_of_conjPlace_eq heq) ⟨y, hw⟩ hq
 
 /-- **The residue field below a prime fixed by conjugation has `q ≡ 3 (mod 4)` elements** when
 `K` contains a square root `i` of `-1` and the prime does not lie over `2`: if `w` is a maximal

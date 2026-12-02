@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.ResidueDegree
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
@@ -408,32 +409,6 @@ theorem ncard_neighborResidues_sq_le {ϖ : w.adicCompletion E} (hϖ : Valued.v �
     exact Nat.one_le_iff_ne_zero.2 (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.2
       (mem_nonZeroDivisors_of_ne_zero w.ne_bot))
 
-/-- A place with `conj w = w` has residue degree at least two over `ℚ` if `y − conj y ∉ w` for some
-integer `y`: on a residue field with a prime number of elements every element is the class of
-an integer, so conjugation would act trivially on it. -/
-private theorem mem_higherDegreePrimes_of_conjPlace_eq (h : conjPlace w = w) {y : 𝓞 E}
-    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E := by
-  rw [TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm]
-  intro hp
-  have : NeZero (Ideal.absNorm w.asIdeal) := ⟨hp.ne_zero⟩
-  have hconj {x : 𝓞 E} (hx : x ∈ w.asIdeal) : ringOfIntegersComplexConj E x ∈ w.asIdeal := by
-    have e : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
-        ringOfIntegersComplexConj E x := RingOfIntegers.ext (by simp)
-    have := Ideal.mem_map_of_mem (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) hx
-    rwa [← asIdeal_conjPlace, h, e] at this
-  let := Fintype.ofFinite (𝓞 E ⧸ w.asIdeal)
-  have hcard : Fintype.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  obtain ⟨z, hz⟩ := (ZMod.ringEquivOfPrime _ hp hcard).surjective (Ideal.Quotient.mk _ y)
-  obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective z
-  rw [map_natCast, ← map_natCast (Ideal.Quotient.mk w.asIdeal), Ideal.Quotient.eq] at hz
-  have hn := hconj (neg_mem hz)
-  rw [neg_sub, map_sub, map_natCast] at hn
-  have := neg_mem (add_mem hn hz)
-  rw [show -(ringOfIntegersComplexConj E y - n + (n - y)) = y - ringOfIntegersComplexConj E y by
-    ring] at this
-  exact hy this
-
 end Residues
 
 /-! ### Bounds for the step weights -/
@@ -588,7 +563,12 @@ private theorem stepWeight_le_two_mul {M : ℕ} (hM : 2 * Nat.card ι < M)
       (by norm_num), one_div]
     norm_num
   by_cases hu : conjPlace u = u
-  · rw [Set.indicator_of_mem (mem_higherDegreePrimes_of_conjPlace_eq hu hy), Real.rpow_neg_one]
+  · have hu' : u ∈ TauCeti.higherDegreePrimes E := by
+      rw [TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm, Ideal.absNorm_apply,
+        Submodule.cardQuot_apply]
+      exact IsCMField.not_prime_natCard_quotient u.asIdeal (map_asIdeal_of_conjPlace_eq hu)
+        ⟨y, by rwa [← neg_sub, neg_mem_iff]⟩
+    rw [Set.indicator_of_mem hu', Real.rpow_neg_one]
     refine (stepWeight_le ι hM hϖ hy).trans ?_
     have : 1 / (q - 1) ≤ 2 * q⁻¹ := by
       rw [div_le_iff₀ (by linarith)]
@@ -615,9 +595,8 @@ theorem summable_stepWeight {M : ℕ} (hM : 2 * Nat.card ι < M)
   -- The nonzero integer `y − conj y` lies in only finitely many places.
   have hfin : {u : HeightOneSpectrum (𝓞 E) |
       y - ringOfIntegersComplexConj E y ∈ u.asIdeal}.Finite := by
-    have : Ideal.span {y - ringOfIntegersComplexConj E y} ≠ 0 := by
-      simpa [sub_eq_zero] using hy.symm
-    simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors this
+    simpa only [← neg_sub (ringOfIntegersComplexConj E y) y, neg_mem_iff] using
+      IsCMField.finite_ringOfIntegersComplexConj_sub_mem hy
   have h₁ : Summable fun u : HeightOneSpectrum (𝓞 E) ↦
       (Ideal.absNorm u.asIdeal : ℝ) ^ (-(3 / 2 : ℝ)) :=
     summable_of_sum_le (fun _ ↦ by positivity)
