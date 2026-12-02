@@ -34,7 +34,9 @@ form is `q_T(c e₁) = -c²/2` (`LinearMap.BilinForm.lerayGraphForm_smul_of_appl
 
 This is the transverse model of the Leray invariant of three Lagrangians. A general triple reduces
 to it on the symplectic quotient `I^⊥ / I` by the isotropic submodule
-`I = (L₀ ∩ L₁) + (L₁ ∩ L₂) + (L₂ ∩ L₀)`, which this file does not construct.
+`I = (L₀ ∩ L₁) + (L₁ ∩ L₂) + (L₂ ∩ L₀)`; this reduction and the resulting Leray form
+`LinearMap.BilinForm.lerayForm` are in
+`TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Leray.Reduction`.
 
 ## Main definitions
 
