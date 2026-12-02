@@ -39,7 +39,9 @@ the transvection replaces `t a` by `t a * t b ^ n`.
 ## Main results
 
 * `TauCeti.FreeGroup.permAut_mul_invertAut_mul_inv`,
-  `TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv`: conjugation by a permutation automorphism.
+  `TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv`,
+  `TauCeti.FreeGroup.permAut_mul_nielsenMulLeft_mul_inv`: conjugation by a permutation
+  automorphism.
 * `TauCeti.FreeGroup.nielsenMul_eq_zpow`: `nielsenMul a b hab n = (nielsenMul a b hab 1) ^ n`.
 * `TauCeti.FreeGroup.nielsenMulLeft_eq_zpow`: the same for left multiplications.
 * `TauCeti.FreeGroup.nielsenMulLeft_eq`: a left multiplication is the conjugate of a transvection by
@@ -228,16 +230,6 @@ theorem nielsenMulLeft_symm (a b : α) (hab : a ≠ b) (n : ℤ) :
   rw [nielsenMulLeft, nielsenMulLeft, ← nielsenMul_symm, ← MulAut.inv_def, ← MulAut.inv_def,
     _root_.map_inv]
 
-/-- The inverse of the left multiplication multiplies `x_a` on the left by `x_b ^ (-n)`. -/
-theorem nielsenMulLeft_symm_of_left (a b : α) (hab : a ≠ b) (n : ℤ) :
-    (nielsenMulLeft a b hab n).symm (of a) = of b ^ (-n) * of a := by
-  rw [nielsenMulLeft_symm, nielsenMulLeft_of_left]
-
-/-- The inverse of the left multiplication fixes the other basis elements. -/
-theorem nielsenMulLeft_symm_of_ne (a b c : α) (hab : a ≠ b) (n : ℤ) (hc : c ≠ a) :
-    (nielsenMulLeft a b hab n).symm (of c) = of c := by
-  rw [nielsenMulLeft_symm, nielsenMulLeft_of_ne _ _ _ _ _ hc]
-
 /-- The left multiplication with exponent zero is the identity. -/
 @[simp]
 theorem nielsenMulLeft_zero {a b : α} (hab : a ≠ b) : nielsenMulLeft a b hab 0 = 1 := by
@@ -253,6 +245,18 @@ exponent one. -/
 theorem nielsenMulLeft_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
     nielsenMulLeft a b hab n = nielsenMulLeft a b hab 1 ^ n := by
   rw [nielsenMulLeft, nielsenMulLeft, nielsenMul_eq_zpow, _root_.map_zpow]
+
+/-- Conjugating a left multiplication by a permutation automorphism permutes its two basis
+elements. -/
+theorem permAut_mul_nielsenMulLeft_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a ≠ b) (n : ℤ) :
+    permAut σ * nielsenMulLeft a b hab n * (permAut σ)⁻¹ =
+      nielsenMulLeft (σ a) (σ b) (σ.injective.ne hab) n := by
+  have hcomm : Commute (permAut σ) (generatorInversion : MulAut (FreeGroup α)) := by
+    ext c
+    simp [MulAut.mul_apply]
+  rw [nielsenMulLeft, nielsenMulLeft, ← permAut_mul_nielsenMul_mul_inv σ hab n,
+    ← MulAut.conj_apply, ← MulAut.conj_apply, ← MulAut.mul_apply, ← MulAut.mul_apply,
+    ← _root_.map_mul, ← _root_.map_mul, hcomm.eq]
 
 section Invert
 
@@ -367,35 +371,34 @@ theorem lift_comp_permAut (σ : Equiv.Perm α) :
   rw [permAut_apply, show (freeGroupCongr σ).toMonoidHom = map σ from
     MonoidHom.ext (freeGroupCongr_apply σ), lift_comp_map]
 
+/-- Precomposition with an automorphism that fixes every basis element except `x_a` replaces
+`t a` by the value of the tuple's lift on the image of `x_a`. -/
+private theorem lift_comp_eq_lift_update [DecidableEq α] (φ : MulAut (FreeGroup α)) {a : α}
+    {v : G} (ha : FreeGroup.lift t (φ (of a)) = v) (hc : ∀ c, c ≠ a → φ (of c) = of c) :
+    (FreeGroup.lift t).comp φ.toMonoidHom = FreeGroup.lift (Function.update t a v) :=
+  FreeGroup.ext_hom _ _ fun c ↦ by
+    by_cases h : c = a
+    · subst h
+      simpa using ha
+    · simp [h, hc c h]
+
 /-- Precomposition with an inversion inverts one entry of the tuple. -/
 theorem lift_comp_invertAut [DecidableEq α] (a : α) :
     (FreeGroup.lift t).comp (invertAut a).toMonoidHom =
       FreeGroup.lift (Function.update t a (t a)⁻¹) :=
-  FreeGroup.ext_hom _ _ fun c ↦ by
-    by_cases hc : c = a
-    · subst hc
-      simp
-    · simp [hc]
+  lift_comp_eq_lift_update t _ (by simp) fun _ hc ↦ invertAut_of_ne hc
 
 /-- Precomposition with a transvection replaces `t a` by `t a * t b ^ n`. -/
 theorem lift_comp_nielsenMul [DecidableEq α] {a b : α} (hab : a ≠ b) (n : ℤ) :
     (FreeGroup.lift t).comp (nielsenMul a b hab n).toMonoidHom =
       FreeGroup.lift (Function.update t a (t a * t b ^ n)) :=
-  FreeGroup.ext_hom _ _ fun c ↦ by
-    by_cases hc : c = a
-    · subst hc
-      simp
-    · simp [hc]
+  lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMul_of_ne a b c hab n hc
 
 /-- Precomposition with a left multiplication replaces `t a` by `t b ^ n * t a`. -/
 theorem lift_comp_nielsenMulLeft [DecidableEq α] {a b : α} (hab : a ≠ b) (n : ℤ) :
     (FreeGroup.lift t).comp (nielsenMulLeft a b hab n).toMonoidHom =
       FreeGroup.lift (Function.update t a (t b ^ n * t a)) :=
-  FreeGroup.ext_hom _ _ fun c ↦ by
-    by_cases hc : c = a
-    · subst hc
-      simp
-    · simp [hc]
+  lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMulLeft_of_ne a b c hab n hc
 
 end Tuples
 
