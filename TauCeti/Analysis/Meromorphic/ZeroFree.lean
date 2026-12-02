@@ -50,7 +50,7 @@ satisfying the generalized Riemann hypothesis is `1 / 2`.
 * `TauCeti.ZeroFreeRightOf.mul`, `TauCeti.zeroFreeRightOf_mul_iff`,
   `TauCeti.zeroFreeRightOf_mul_iff_of_meromorphicOrderAt_eq_zero`,
   `TauCeti.zeroFreeRightOf_mul_iff_of_ne_zero`: products of two functions.
-* `TauCeti.ZeroFreeRightOf.finset_prod`: closure under finite products of meromorphic factors,
+* `TauCeti.ZeroFreeRightOf.prod`: closure under finite products of meromorphic factors,
   using `meromorphicOrderAt_prod`.
 * `TauCeti.zeroFreeRightOf_conj_conj_iff`, `TauCeti.zeroFreeRightOf_comp_add_const`: reflection in
   the real axis and translation.
@@ -150,7 +150,7 @@ theorem ZeroFreeRightOf.mul (hf : ZeroFreeRightOf σ f) (hg : ZeroFreeRightOf σ
 
 /-- A finite product of functions meromorphic and zero-free right of `σ` is zero-free right of `σ`.
 This lifts `meromorphicOrderAt_prod`. -/
-theorem ZeroFreeRightOf.finset_prod {ι : Type*} {t : Finset ι} {F : ι → ℂ → ℂ}
+theorem ZeroFreeRightOf.prod {ι : Type*} {t : Finset ι} {F : ι → ℂ → ℂ}
     (hF : ∀ i ∈ t, ZeroFreeRightOf σ (F i))
     (hFm : ∀ i ∈ t, ∀ s : ℂ, σ < s.re → MeromorphicAt (F i) s) :
     ZeroFreeRightOf σ (∏ i ∈ t, F i) := by
