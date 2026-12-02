@@ -140,6 +140,14 @@ theorem frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVec
       (Functor.toIterateColimit_app (X.wittVectorSheaf p).obj (X.wittVectorSheafFrobenius p).hom 0
         (op U.toOpens) x)
   have h2 := eqToHom_mk (X.wittVectorSheafFrobenius_hom_app p U.toOpens) 0 x
+  -- Unfold `frobeniusInvertedWittVectorSheafAffineIso` into `iterateColimitAffineIso` followed by
+  -- `eqToHom`, and evaluate the composition (`Iso.trans_hom`, `eqToIso.hom`,
+  -- `CommRingCat.comp_apply`). As in `frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`,
+  -- `rw` and `simp` cannot do this: `rw` fails on `Iso.trans_hom` and `simp` makes no progress.
+  change eqToHom (congrArg (fun f ↦ CommRingCat.of (CommRingCat.Hom.hom f).IterateColimit)
+      (X.wittVectorSheafFrobenius_hom_app p U.toOpens))
+    (((X.wittVectorSheaf p).iterateColimitAffineIso (X.wittVectorSheafFrobenius p)).hom.app
+      (op U) _) = _
   -- After `mk_zero` the two sides are `of` along `((wittVectorFrobenius p).app _).hom` and along
   -- `WittVector.frobenius`, equal by `CommRingCat.wittVectorFrobenius_app` and
   -- `CommRingCat.hom_ofHom`; `rw` cannot rewrite the first, since `x` has the type of the sections

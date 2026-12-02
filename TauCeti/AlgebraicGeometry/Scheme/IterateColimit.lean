@@ -180,6 +180,17 @@ private def siteMap (n : ℕ) :
     (sheafEquiv (X := X)).inverse.obj F ⟶ iterateColimitSite F φ :=
   ObjectProperty.homMk ((siteFunctor F).toIterateColimit (siteEndo F φ) n)
 
+-- The stage map `Functor.toIterateColimit_app` is `mk` along `(siteEndo F φ).app (op U)`, which
+-- is `φ.hom.app (op U.toOpens)` by `Functor.whiskerLeft_app`; but the point `x` lies in the
+-- sections of `sheafEquiv.inverse.obj F`, which are only definitionally those of
+-- `siteFunctor F`, so `rw` cannot rewrite this occurrence and the last step is `rfl`.
+/-- Over an affine open `U`, the map `siteMap F φ n` sends `x` to its class `mk n x` in the iterate
+colimit of `F(U)` along `φ`. -/
+private theorem siteMap_app (n : ℕ) (U : X.AffineZariskiSite) :
+    ⇑((siteMap F φ n).hom.app (op U)) =
+      RingHom.IterateColimit.mk (φ.hom.app (op U.toOpens)).hom n :=
+  funext fun x ↦ (Functor.toIterateColimit_app _ _ n _ x).trans rfl
+
 private theorem inverse_map_comp_siteMap_succ (n : ℕ) :
     (sheafEquiv (X := X)).inverse.map φ ≫ siteMap F φ (n + 1) = siteMap F φ n := by
   ext1
@@ -250,9 +261,13 @@ theorem toIterateColimit_app_iterateColimitAffineIso (n : ℕ) (U : X.AffineZari
     (F.toIterateColimit φ n).hom.app (op U.toOpens) ≫ (F.iterateColimitAffineIso φ).hom.app (op U) =
       (Functor.toIterateColimit F.obj φ.hom n).app (op U.toOpens) := by
   have h := congr(($(inverse_map_toIterateColimit F φ n)).hom.app (op U))
+  -- `h.trans` uses that the left side is definitionally `h`'s left side
+  -- `(sheafEquiv.inverse.map _ ≫ unitIso.inv).hom.app (op U)`: `iterateColimitAffineIso` is the
+  -- image of `unitIso.symm` under `sheafToPresheaf`, and `sheafEquiv.inverse` acts on morphisms
+  -- by whiskering with `(toOpensFunctor X).op`, so the composite unfolds componentwise.
   refine h.trans ?_
   ext x
-  exact (Functor.toIterateColimit_app _ _ n _ x).trans
+  exact (congrFun (siteMap_app F φ n U) x).trans
     (Functor.toIterateColimit_app F.obj φ.hom n (op U.toOpens) x).symm
 
 /-- The stage maps are compatible with `φ`: `φ` followed by the `(n + 1)`-st stage map is the
@@ -299,15 +314,7 @@ def isColimitIterateColimitCocone : IsColimit (F.iterateColimitCocone φ) :=
 theorem isIso_toIterateColimit_zero [IsIso φ] : IsIso (F.toIterateColimit φ 0) := by
   have (U : X.AffineZariskiSite) : IsIso ((siteMap F φ 0).hom.app (op U)) := by
     have : IsIso φ.hom := (sheafToPresheaf _ _).map_isIso φ
-    -- After `mk_zero` the two sides differ only in `(siteEndo F φ).app (op U)` against
-    -- `φ.hom.app (op U.toOpens)`: these agree by `Functor.whiskerLeft_app`, but the point `x`
-    -- lies in the sections of `sheafEquiv.inverse.obj F`, which are only definitionally those of
-    -- `siteFunctor F`, so `rw` cannot rewrite this occurrence and the last step is `rfl`.
-    have hfun : ⇑((siteMap F φ 0).hom.app (op U)) =
-        RingHom.IterateColimit.of (φ.hom.app (op U.toOpens)).hom := funext fun x ↦
-      (Functor.toIterateColimit_app _ _ 0 _ x).trans
-        (by rw [RingHom.IterateColimit.mk_zero]; rfl)
-    rw [ConcreteCategory.isIso_iff_bijective, hfun]
+    rw [ConcreteCategory.isIso_iff_bijective, siteMap_app, RingHom.IterateColimit.mk_zero]
     exact RingHom.IterateColimit.of_bijective_iff.2
       ((ConcreteCategory.isIso_iff_bijective _).1 inferInstance)
   have : IsIso ((sheafToPresheaf _ _).map (siteMap F φ 0)) :=
