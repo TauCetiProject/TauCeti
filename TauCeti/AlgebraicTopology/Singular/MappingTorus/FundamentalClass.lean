@@ -15,7 +15,7 @@ Let `F` be a closed connected oriented `(n + 1)`-manifold with fundamental class
 closed orientable `(n + 2)`-manifold. Its fundamental class is taken here, as in
 `TauCeti.AlgebraicTopology.Singular.MappingTorus.IntersectionForm`, from a closed oriented
 `(n + 2)`-manifold `N` homeomorphic to it by `g : N ≃ₜ T_φ`, as `[T_φ] = g_*[N]_ℤ`; for a
-diffeomorphism `φ` of a smooth manifold, `N` can be the smooth mapping torus
+diffeomorphism `φ` of a smooth manifold, `N` can be the smooth mapping torus of `φ⁻¹`
 (`TauCeti.SmoothMappingTorus.homeomorphMappingTorus`).
 
 **The connecting morphism.** The Wang connecting morphism `δ : Hₙ₊₂(T_φ; ℤ) ⟶ Hₙ₊₁(F; ℤ)`
@@ -40,7 +40,7 @@ Hence there is a sign `ε = ±1` with
 `⟨v ⌣ [dt], [T_φ]⟩ = ε ⟨v, i_*[F]⟩`
 
 for every class `v ∈ Hⁿ⁺¹(T_φ; ℤ)`, where `i : F → T_φ` is the fibre inclusion
-(`TauCeti.MappingTorus.exists_forall_singularCupPairing_baseClass_eq_evalFundamentalClass`). Up to
+(`TauCeti.MappingTorus.exists_singularCupPairing_map_intFundamentalClass_baseClass_eq`). Up to
 sign, the cup product with `[dt]` followed by evaluation on the fundamental class of the mapping
 torus is evaluation on the fibre class: this is the sense in which the base class is Poincaré dual
 to the fibre class. The fundamental class `±[T_φ]` thus serves as the class `y` of
@@ -50,7 +50,7 @@ on the action of `φ` on `Hₙ(F; ℤ)` is needed.
 ## Main results
 
 * `TauCeti.MappingTorus.wangδ_map_intFundamentalClass_eq_or_eq_neg`: `δ [T_φ] = ±[F]`.
-* `TauCeti.MappingTorus.exists_forall_singularCupPairing_baseClass_eq_evalFundamentalClass`:
+* `TauCeti.MappingTorus.exists_singularCupPairing_map_intFundamentalClass_baseClass_eq`:
   `⟨v ⌣ [dt], [T_φ]⟩ = ε ⟨v, i_*[F]⟩` for a sign `ε = ±1` and every `v ∈ Hⁿ⁺¹(T_φ; ℤ)`.
 
 ## References
@@ -88,11 +88,11 @@ theorem wangδ_map_intFundamentalClass_eq_or_eq_neg
     (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom
         ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
           (TopCat.ofHom ⟨g, g.continuous⟩)).hom (o'.intFundamentalClass hn')) =
-        (uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn) ∨
+        o.intFundamentalClass hn ∨
       (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom
         ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
           (TopCat.ofHom ⟨g, g.continuous⟩)).hom (o'.intFundamentalClass hn')) =
-        -(uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn) := by
+        -o.intFundamentalClass hn := by
   -- `N` is connected, being homeomorphic to the mapping torus of a connected manifold.
   have := ChartedSpace.locallyPathConnectedSpace E F
   have : PathConnectedSpace F := pathConnectedSpace_iff_connectedSpace.2 inferInstance
@@ -103,8 +103,6 @@ theorem wangδ_map_intFundamentalClass_eq_or_eq_neg
   set δ := wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)
   set Gs := ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map G
   set y := Gs.hom (o'.intFundamentalClass hn')
-  -- Read `[F]` with chain coefficients `ℤ` as the integral fundamental class.
-  rw [HomologicalOrientation.uliftIntHomologyIso_hom_fundamentalClass]
   set f := o.intFundamentalClass hn
   -- With chain coefficients `ℤ`, `c ↦ c • [F]` and `c ↦ c • [N]` are isomorphisms from `ℤ`.
   let eF := o.intFundamentalClassEquiv hn
@@ -138,7 +136,7 @@ connected oriented `(n + 1)`-manifold `F` preserving its fundamental class, and 
 `⟨v ⌣ [dt], [T_φ]⟩ = ε ⟨v, i_*[F]⟩` for every `v ∈ Hⁿ⁺¹(T_φ; ℤ)`, where `[dt]` is the base class
 and the fibre class `i_*[F]` is read through the chains with coefficients in `ULift ℤ` on which it
 is built. -/
-theorem exists_forall_singularCupPairing_baseClass_eq_evalFundamentalClass
+theorem exists_singularCupPairing_map_intFundamentalClass_baseClass_eq
     (hφ : o.mapFundamentalClass hn ⟨φ, φ.continuous⟩ = o.fundamentalClass hn) :
     ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
       ∀ v : (TopCat.of (MappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ

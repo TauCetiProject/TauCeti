@@ -330,8 +330,7 @@ theorem exists_singularCupPairing_baseClass_eq_of_wangδ_eq_zsmul :
     ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
       ∀ (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj
           (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of (MappingTorus φ))) (d : ℤ),
-        (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom y =
-          d • (uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn) →
+        (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom y = d • o.intFundamentalClass hn →
         ∀ v : (TopCat.of (MappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
           (𝟙_ (ModuleCat.{0} ℤ)) (n + 1),
           (TopCat.of (MappingTorus φ)).singularCupPairing ℤ (p := n + 1) (q := 1) (n := n + 2) rfl
@@ -349,7 +348,7 @@ theorem exists_singularCupPairing_baseClass_eq_of_wangδ_eq_zsmul :
       d * o.evalFundamentalClass hn (𝟙_ (ModuleCat.{0} ℤ)) (incl φ)
         ((TopCat.of (MappingTorus φ)).singularCohomologyChainCoefficientMap ℤ
           (𝟙_ (ModuleCat.{0} ℤ)) uliftIntIso.hom (n + 1) v) := by
-    rw [hd]
+    rw [hd, ← HomologicalOrientation.uliftIntHomologyIso_hom_fundamentalClass]
     exact (map_zsmul _ d _).trans (congrArg (d • ·)
       (o.evalFundamentalClass_singularCohomologyChainCoefficientMap hn _ (incl φ) v).symm)
   refine (h φ (n + 1) y v).trans ?_
@@ -373,7 +372,7 @@ theorem exists_singularCupPairing_baseClass_eq_evalFundamentalClass
     ∃ y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
         (TopCat.of (MappingTorus φ)),
       (∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom y =
-        ε • (uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn)) ∧
+        ε • o.intFundamentalClass hn) ∧
       ∀ v : (TopCat.of (MappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
         (𝟙_ (ModuleCat.{0} ℤ)) (n + 1),
         (TopCat.of (MappingTorus φ)).singularCupPairing ℤ (p := n + 1) (q := 1) (n := n + 2) rfl
@@ -384,9 +383,8 @@ theorem exists_singularCupPairing_baseClass_eq_evalFundamentalClass
   obtain ⟨ε, hε, h⟩ := exists_singularCupPairing_baseClass_eq_of_wangδ_eq_zsmul o hn (φ := φ)
   -- the sign `ε` of the pairing is absorbed into `y`
   obtain ⟨y, hy⟩ := (ModuleCat.epi_iff_surjective _).1 (epi_wangδ_of_mapFundamentalClass_eq o hn hφ)
-    ((uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn))
-  have hδ : (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom (ε • y) =
-      ε • (uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn) :=
+    (o.intFundamentalClass hn)
+  have hδ : (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom (ε • y) = ε • o.intFundamentalClass hn :=
     (map_zsmul _ ε y).trans (congrArg (ε • ·) hy)
   refine ⟨ε • y, ⟨ε, hε, hδ⟩, fun v ↦ (h _ ε hδ v).trans ?_⟩
   rcases hε with rfl | rfl <;> ring

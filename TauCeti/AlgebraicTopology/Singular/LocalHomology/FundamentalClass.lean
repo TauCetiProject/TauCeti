@@ -850,6 +850,7 @@ theorem intFundamentalClass_neg : (-o).intFundamentalClass hn = -o.intFundamenta
 
 /-- The fundamental class, carried to chain coefficients `ℤ` by `TauCeti.uliftIntHomologyIso`, is
 the integral fundamental class. -/
+@[simp]
 theorem uliftIntHomologyIso_hom_fundamentalClass :
     (uliftIntHomologyIso (TopCat.of M) n).hom.hom (o.fundamentalClass hn) =
       o.intFundamentalClass hn :=
