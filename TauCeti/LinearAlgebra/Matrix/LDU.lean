@@ -59,6 +59,9 @@ how membership in the big cell is read off a Bruhat normal form.
   a block lower unitriangular matrix is unchanged once the product is block upper triangular.
 * `Matrix.det_toSquareBlockProp_blockLDU`: the leading block minors of `L * D * U` are those of
   `D`.
+* `Matrix.IsHermitian.exists_blockLDU`: a Hermitian matrix whose leading block minors are units
+  admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block diagonal
+  and `U` block upper unitriangular.
 * `Matrix.det_submatrix_castLE_mul_mul`: for `Fin n`-indexed matrices, the leading principal
   minors of `L * M * U` are those of `M` for lower unitriangular `L` and upper unitriangular `U`.
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
@@ -449,6 +452,26 @@ theorem exists_blockLDU_iff (M : Matrix m m R) :
     have hp : ∀ ⦃j k⦄, b k ≤ b j → b j ≤ b i → b k ≤ b i := fun _ _ h₁ h₂ => h₁.trans h₂
     rw [det_toSquareBlockProp_blockLDU hL hU hp]
     exact hD.isUnit_det_toSquareBlockProp hDdet hp
+
+/-- **Hermitian block `LDU` factorization.** A Hermitian matrix whose leading block minors are
+units admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block
+diagonal (with unit determinant) and `U` block upper unitriangular. -/
+theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHermitian)
+    (hminors : ∀ i, IsUnit (G.toSquareBlockProp fun j ↦ b j ≤ b i).det) :
+    ∃ D U : Matrix m m R, D.BlockTriangular b ∧ D.BlockTriangular (toDual ∘ b) ∧
+      D.IsHermitian ∧ IsUnit D.det ∧ U.BlockUnitriangular b ∧ G = Uᴴ * D * U := by
+  obtain ⟨L, D, U, hL, hD, hD', hU, hDdet, hG_eq⟩ := (exists_blockLDU_iff G).mp hminors
+  have hL_conj : Lᴴ.BlockUnitriangular b := hL.conjTranspose
+  have hU_conj : Uᴴ.BlockUnitriangular (toDual ∘ b) := hU.conjTranspose
+  have hD_conj : Dᴴ.BlockTriangular b := hD'.conjTranspose_of_toDual
+  have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := hD.conjTranspose
+  have hconj_eq : L * D * U = Uᴴ * Dᴴ * Lᴴ := by
+    calc L * D * U = G := hG_eq.symm
+      _ = Gᴴ := hG.eq.symm
+      _ = Uᴴ * Dᴴ * Lᴴ := by rw [hG_eq, conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc]
+  obtain ⟨hLU, hDD, _⟩ :=
+    eq_of_blockLDU_eq hL hD hD' hU hU_conj hD_conj hD'_conj hL_conj hDdet hconj_eq
+  exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
 
 end CommRing
 

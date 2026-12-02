@@ -36,10 +36,21 @@ forces vanishing everywhere (`Submodule.exists_finset_eq_zero_of_apply_eq_zero`)
 (hence Noetherian) left module while the evaluation maps `P ↦ P(tⁿ)` on the cyclic module `A₁(k)`
 have trivial common kernel with every finite subintersection nonzero.
 
+On a Noetherian `R`-submodule `F ⊆ D`, `ϖ`-torsion modulo an `A`-submodule `N ⊆ D` stabilizes at
+a uniform power: there exists `k : ℕ` such that `ϖ ^ (k + 1) • z ∈ N` implies `ϖ ^ k • z ∈ N` for
+every `z ∈ F` (`Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem`), used for idempotent lifting
+in `TauCeti/RingTheory/IntegralClosure/AbsolutelyIntegrallyClosed/LineCharts.lean`.
+
 ## References
 
 * K. Buzzard, *Eigenvarieties*, in *L-functions and Galois representations*, London Math. Soc.
   Lecture Note Ser. 320 (2007), Lemma 2.2.
+
+## Provenance
+
+`Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem` is adapted from
+`src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -122,3 +133,20 @@ theorem Submodule.exists_finset_eq_zero_of_apply_eq_zero {R M ι : Type*} [CommR
     (fun i : ι ↦ (LinearMap.proj i).comp P.subtype)
     (fun p hp ↦ Subtype.ext (funext hp))
   exact ⟨S, fun f hf hfS ↦ congrArg Subtype.val (hS ⟨f, hf⟩ hfS)⟩
+
+/-- Stabilization of `ϖ`-torsion modulo an `A`-submodule `N ⊆ D` on a Noetherian `R`-submodule
+`F ⊆ D`: there exists `k : ℕ` such that for every `z ∈ F`, `ϖ ^ (k + 1) • z ∈ N` implies
+`ϖ ^ k • z ∈ N`. -/
+theorem Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem {R A D : Type*} [CommRing R]
+    [CommRing A] [AddCommGroup D] [Algebra R A] [Module A D] [Module R D] [IsScalarTower R A D]
+    (F : Submodule R D) [IsNoetherian R F] (N : Submodule A D) (ϖ : A) :
+    ∃ k : ℕ, ∀ z : F, ϖ ^ (k + 1) • z.val ∈ N.restrictScalars R →
+      ϖ ^ k • z.val ∈ N.restrictScalars R := by
+  let chain (m : ℕ) : Submodule R F :=
+    (N.restrictScalars R).comap (ϖ ^ m • F.subtype)
+  obtain ⟨k, h_not_lt⟩ : ∃ k : ℕ, ¬chain (k + 1) > chain k := WellFounded.not_rel_apply_succ chain
+  have h_mono : chain k ≤ chain (k + 1) := fun z hz ↦ by
+    have h1 : ϖ • (ϖ ^ k • z.val) ∈ N := N.smul_mem ϖ hz
+    simpa only [chain, Submodule.mem_comap, LinearMap.smul_apply, Submodule.coe_subtype,
+      Submodule.restrictScalars_mem, pow_succ', mul_smul] using h1
+  exact ⟨k, not_lt_iff_le_imp_ge.mp h_not_lt h_mono⟩

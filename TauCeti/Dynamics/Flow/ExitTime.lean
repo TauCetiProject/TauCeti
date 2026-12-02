@@ -84,6 +84,7 @@ with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
 * `Flow.isClosed_setOf_le_exitTime`, `Flow.isClosed_setOf_exitTime_le`: the sets `N_t` and `E_t`
   are closed.
 * `Flow.exitTime_eq_zero_iff_frequently`: the exit time vanishes exactly at immediate exits.
+* `Flow.exitTime_preimage`: exit times are preserved by semiconjugacies of flows.
 * `Flow.upperSemicontinuous_exitTime`: the exit time from a closed set is upper semicontinuous.
 * `Flow.lowerSemicontinuousWithinAt_exitTime`, `Flow.continuousOn_exitTime`: lower
   semicontinuity at a point with an interior trajectory and a common initial interval in `P` for
@@ -249,6 +250,14 @@ theorem ofReal_le_exitTime {t : ℝ} (h : ∀ s ∈ Icc (0 : ℝ) t, ϕ s x ∈ 
   rcases lt_or_ge t 0 with ht | ht
   · simp [ENNReal.ofReal_of_nonpos ht.le]
   · exact le_exitTime fun s hs ↦ h s ⟨hs.1, hs.2.trans_eq (Real.coe_toNNReal t ht)⟩
+
+/-- **Exit times under a semiconjugacy.** If `f` carries the trajectories of a flow `ψ` to those
+of `ϕ`, the exit time of `y` from `f ⁻¹' P` under `ψ` is the exit time of `f y` from `P` under
+`ϕ`. -/
+theorem exitTime_preimage {β : Type*} [TopologicalSpace β] {ψ : Flow ℝ β} {f : β → α}
+    (hf : ∀ t y, f (ψ t y) = ϕ t (f y)) (y : β) :
+    ψ.exitTime (f ⁻¹' P) y = ϕ.exitTime P (f y) := by
+  simp only [exitTime, mem_preimage, hf]
 
 /-- A trajectory lying outside `P` at a time `s ≥ 0` leaves `P` by time `s`. -/
 theorem exitTime_le_of_apply_notMem {s : ℝ} (hs : 0 ≤ s) (h : ϕ s x ∉ P) :

@@ -8,10 +8,9 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import Mathlib.NumberTheory.RamificationInertia.Inertia
-import TauCeti.Data.ZMod.OrderOf
-import TauCeti.GroupTheory.OrderOfElement.Basic
-import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
-import TauCeti.NumberTheory.Multiquadratic.ResidueDegree
+import TauCeti.Data.ZMod.DyadicOrder
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
+import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
 import TauCeti.NumberTheory.NumberField.Cyclotomic.ResidueDegree.Compositum
 
 /-!
@@ -20,8 +19,6 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.ResidueDegree.Compositum
 For an inert prime `p` that is not `±1` modulo the length `2 ^ e` of the theta-lift
 chain, the signed label of `-p` at a sufficiently deep level has order divisible by `2 ^ e`.
 At a prime of the host above `p`, an even signed order is the exponent in the absolute norm.
-If the order of the base reduction is odd, traversing the signed orbit in steps of that order
-preserves divisibility of its length by `2 ^ e`.
 
 The signed order and norm are those in `New.Data.IsExceptional.m_dvd_orderOf` and
 `New.Data.IsExceptional.hasExceptionalOrbits` in `New/UpperBound/Divisibility/MarkedPrimes.lean`
@@ -50,9 +47,7 @@ private theorem prime_of_legendreSym_eq_neg_one (P : Parameters) {p : ℕ}
     [(Ideal.span {(p : ℤ)}).IsPrime] (hinert : legendreSym P.d p = -1) : p.Prime := by
   have hp : p ≠ 0 := by
     rintro rfl
-    have hz := (legendreSym.eq_zero_iff P.d 0).mpr (by simp)
-    rw [Nat.cast_zero, hz] at hinert
-    contradiction
+    simp at hinert
   exact Nat.prime_iff_prime_int.mpr ((Ideal.span_singleton_prime (by exact_mod_cast hp)).mp
     inferInstance)
 
@@ -64,24 +59,20 @@ theorem inertiaDeg_baseField_eq_two_of_legendreSym_eq_neg_one (P : Parameters) {
   let : (Ideal.span {(p : ℤ)}).IsPrime := Q.isPrime_of_liesOver _
   have hp := P.prime_of_legendreSym_eq_neg_one hinert
   let : Fact p.Prime := ⟨hp⟩
-  have hp₂ : p ≠ 2 := by
-    have := P.thirteen_le_of_legendreSym_ne_one hp (by rw [hinert]; decide)
-    omega
-  have hd₂ : P.d ≠ 2 := by have := P.d_mod_eight; omega
   have hd₄ : P.d % 4 = 3 := by have := P.d_mod_eight; omega
-  have hsym := Multiquadratic.legendreSym_oddPrimeDiscriminant_eq_legendreSym hd₂ hp₂
-  rw [Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three hd₄, hinert] at hsym
-  have hnd : ¬ (p : ℤ) ∣ -(P.d : ℤ) := by
-    intro h
-    rw [(legendreSym.eq_zero_iff p _).mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h)] at hsym
-    contradiction
-  let r : Unit → P.baseField := fun _ ↦ P.baseRoot
-  let d : Unit → ℤ := fun _ ↦ -(P.d : ℤ)
-  have hr (i : Unit) : r i ^ 2 = algebraMap ℤ P.baseField (d i) := by simp [r, d]
-  have htop : IntermediateField.adjoin ℚ (Set.range r) = ⊤ := by
-    simpa only [r, Set.range_const] using P.adjoin_baseRoot_eq_top
-  exact (Multiquadratic.inertiaDeg_eq_two_iff_exists_legendreSym_eq_neg_one hr htop hp₂
-    (fun _ ↦ hnd) Q).mpr ⟨(), hsym⟩
+  have hdisc :=
+    (Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant P.prime_d P.odd_d).isFundamentalDiscr
+  have hχ : Multiquadratic.fundamentalDiscriminantChar (NumberField.discr P.baseField)
+      (Multiquadratic.isFundamentalDiscr_discr P.finrank_baseField) p = -1 := by
+    rw [← Int.cast_natCast, Multiquadratic.fundamentalDiscriminantChar_intCast, P.discr_baseField,
+      ← Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three hd₄,
+      ← Multiquadratic.fundamentalDiscriminantChar_intCast hdisc,
+      Multiquadratic.fundamentalDiscriminantChar_oddPrimeDiscriminant P.odd_d, hinert]
+  apply pow_right_injective₀ hp.pos hp.ne_one
+  dsimp only
+  rw [Ideal.pow_inertiaDeg p Q,
+    Multiquadratic.absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one
+      P.finrank_baseField p Q hχ]
 
 /-- At an inert prime with even signed order, every prime of the host has absolute norm
 `p` to that order. The order bound `two_pow_sub_dvd_orderOf_placeOfInt` implies the required
@@ -104,20 +95,5 @@ theorem absNorm_eq_pow_orderOf_placeOfInt_neg (P : Parameters) {p s : ℕ}
       P.val_placeOfInt_of_isUnit s (a := -(p : ℤ)) hpunit
   rw [Q.absNorm_eq_pow_lcm_orderOf_neg_of_inertiaDeg_eq_two (F := P.baseField) hp hcop hdeg,
     ← hval, orderOf_units, Nat.lcm_eq_right (even_iff_two_dvd.mp heven)]
-
-/-- Traversing a label's orbit in steps of the order of its base reduction preserves every
-power of two dividing the original length, provided the base order is odd. -/
-theorem two_pow_dvd_orderOf_placeOfInt_pow_orderOf_unitsMap (P : Parameters) {a : ℤ} {s e : ℕ}
-    (hdiv : 2 ^ e ∣ orderOf (P.placeOfInt s a))
-    (hodd : Odd (orderOf (ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s a)))) :
-    2 ^ e ∣ orderOf ((P.placeOfInt s a) ^
-      orderOf (ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s a))) := by
-  refine ((isOfFinOrder_of_finite (P.placeOfInt s a)).dvd_orderOf_pow_iff hdiv _).mpr ?_
-  intro p hp h
-  have hp₂ : p = 2 := (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hp)
-    Nat.prime_two).mp ((Nat.prime_of_mem_primeFactors hp).dvd_of_dvd_pow
-      (Nat.dvd_of_mem_primeFactors hp))
-  subst p
-  exact hodd.not_two_dvd_nat ((dvd_pow_self _ (by omega)).trans h)
 
 end TauCeti.OneSidedBound.Parameters

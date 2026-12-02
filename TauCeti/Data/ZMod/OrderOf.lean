@@ -60,8 +60,6 @@ decides which `q ^ k + 1` are divisible by `p`.
   for `n > 0`, then `2 ^ s ≤ n * (a + 1)`.
 * `ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three`: for `q ≡ 3 mod 4` and `m ≥ 2`, the order
   of `q` modulo `2 ^ m` is `2 ^ max 1 (m - v₂(q + 1))`.
-* `ZMod.two_pow_sub_dvd_orderOf_intCast`: if `a` is neither `1` nor `-1` modulo `2 ^ e`, then
-  `2 ^ (n + 1 - e)` divides its order modulo `2 ^ n`.
 * `ZMod.two_dvd_exponent_units`: for `n ≠ 1, 2`, `2` divides the exponent of `(ℤ/n)ˣ`.
 * `ZMod.isUnit_of_orderOf_eq_totient`, `ZMod.zpowers_eq_top_of_orderOf_eq_totient`: a residue of
   order `φ(n)` is a unit, and generates `(ℤ/n)ˣ`.
@@ -261,60 +259,6 @@ theorem orderOf_natCast_two_pow_of_mod_four_eq_three {q m : ℕ} (hq : q % 4 = 3
   have hi := (hcriterion i).mp (by rw [hord, Nat.succ_eq_add_one])
   have heq : i + 1 = max 1 (m - v) := by dsimp [k] at hj; omega
   rw [hord, Nat.succ_eq_add_one, heq]
-
-/-- If `a` is neither sign of `1` modulo `2 ^ e`, its multiplicative order modulo `2 ^ n`
-is divisible by `2 ^ (n + 1 - e)`. For a nonunit residue the order is zero. -/
-theorem two_pow_sub_dvd_orderOf_intCast {a : ℤ} {e n : ℕ}
-    (hminus : ¬ (2 : ℤ) ^ e ∣ a - 1) (hplus : ¬ (2 : ℤ) ^ e ∣ a + 1) :
-    2 ^ (n + 1 - e) ∣ orderOf (a : ZMod (2 ^ n)) := by
-  by_cases hen : n < e
-  · simp [Nat.sub_eq_zero_of_le (by omega : n + 1 ≤ e)]
-  have he : e ≠ 0 := by rintro rfl; simp at hminus
-  have hn : 0 < n := by omega
-  set x := (a : ZMod (2 ^ n)) with hx
-  set r := orderOf x with hrdef
-  by_cases hu : IsUnit x
-  swap
-  · simp [show r = 0 from orderOf_eq_zero_iff.mpr fun h ↦ hu h.isUnit]
-  have hdiv : r ∣ 2 ^ (n - 1) := by
-    obtain ⟨u, hux⟩ := hu
-    rw [hrdef, ← hux, orderOf_units]
-    simpa [card_units_eq_totient, Nat.totient_prime_pow Nat.prime_two hn] using
-      orderOf_dvd_card (x := u)
-  have hne : r ≠ 1 := by
-    intro h
-    apply hminus
-    have h₁ : x = 1 := orderOf_eq_one_iff.mp h
-    have hz : ((a - 1 : ℤ) : ZMod (2 ^ n)) = 0 := by simp [← hx, h₁]
-    exact (pow_dvd_pow 2 (by omega : e ≤ n)).trans <| by
-      exact_mod_cast (intCast_zmod_eq_zero_iff_dvd _ _).mp hz
-  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdiv
-  have hj₀ : j ≠ 0 := fun h ↦ hne (by simpa only [h, pow_zero] using hj)
-  have hr : Even r := hj ▸ even_two.pow_of_ne_zero hj₀
-  have ha : Odd a := by
-    have hunit := hu.map (castHom (dvd_pow_self 2 hn.ne') (ZMod 2))
-    rw [hx, map_intCast] at hunit
-    exact Int.not_even_iff_odd.mp (mt intCast_eq_zero_iff_even.mpr hunit.ne_zero)
-  obtain ⟨b, hb, h4, hnot⟩ :
-      ∃ b : ℤ, (b = 1 ∨ b = -1) ∧ 4 ∣ a - b ∧ ¬ (2 : ℤ) ^ e ∣ a - b := by
-    by_cases h : 4 ∣ a - 1
-    · exact ⟨1, Or.inl rfl, h, hminus⟩
-    · exact ⟨-1, Or.inr rfl, by obtain ⟨k, hk⟩ := ha; omega, by simpa using hplus⟩
-  have hbpow : b ^ r = 1 := by rcases hb with rfl | rfl <;> simp [hr.neg_pow]
-  have hz : ((a ^ r - b ^ r : ℤ) : ZMod (2 ^ n)) = 0 := by
-    simp only [hbpow, Int.cast_sub, Int.cast_pow, Int.cast_one, ← hx,
-      show x ^ r = 1 from pow_orderOf_eq_one x, sub_self]
-  have hlow : (n : ℕ∞) ≤ emultiplicity (2 : ℤ) (a ^ r - b ^ r) :=
-    pow_dvd_iff_le_emultiplicity.mp (by exact_mod_cast (intCast_zmod_eq_zero_iff_dvd _ _).mp hz)
-  have ha₂ : ¬ (2 : ℤ) ∣ a := by rwa [← even_iff_two_dvd, Int.not_even_iff_odd]
-  have hval : emultiplicity (2 : ℤ) (r : ℤ) = (j : ℕ∞) := by
-    rw [hj, Nat.cast_pow, Nat.cast_ofNat, emultiplicity_pow_self_of_prime Int.prime_two]
-  rw [Int.two_pow_sub_pow' r h4 ha₂, hval] at hlow
-  have hhigh := emultiplicity_lt_iff_not_dvd.mpr hnot
-  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hhigh)
-  rw [← hk, ENat.natCast_lt_natCast] at hhigh
-  rw [← hk, ← Nat.cast_add, ENat.natCast_le_natCast] at hlow
-  exact hj ▸ pow_dvd_pow 2 (by omega)
 
 /-- For natural numbers `ℓ` and `a ≠ 1`, every power `ℓ ^ j` divides the multiplicative order of
 `a` modulo `ℓ ^ r` for all large `r`. For a prime `ℓ` not dividing `a`, this order is positive, so

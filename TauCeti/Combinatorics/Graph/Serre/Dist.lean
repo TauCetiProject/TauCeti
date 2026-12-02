@@ -24,11 +24,13 @@ positions.
 A path no longer than the distance between its endpoints is reduced. None of its darts ends at
 its start or starts at its end, so it leaves its start only through its first dart and enters its
 end only through its last dart. In an acyclic graph the unique reduced path between two vertices
-realizes their distance, since free reduction never lengthens a path. In a preconnected graph, a
-pair of vertices at minimal distance between two nonempty sets of vertices is joined by a reduced
-path meeting the first set only at its start and the second only at its end. The distance from a
-vertex attains a minimum on every nonempty set of vertices, and a shortest path from the vertex to
-a minimizer meets the set only at its end; in an acyclic graph this applies to the reduced path.
+realizes their distance, since free reduction never lengthens a path; so a dart leaving the end of
+a reduced path, other than the reverse of its last dart, leads one step farther from its start. In
+a preconnected graph, a pair of vertices at minimal distance between two nonempty sets of vertices
+is joined by a reduced path meeting the first set only at its start and the second only at its
+end. The distance from a vertex attains a minimum on every nonempty set of vertices, and a
+shortest path from the vertex to a minimizer meets the set only at its end; in an acyclic graph
+this applies to the reduced path.
 
 ## References
 
@@ -266,6 +268,16 @@ theorem IsAcyclic.dist_eq_length (h : Γ.IsAcyclic) {a b : Γ.V} {p : Γ.Path a 
   obtain ⟨q, hq⟩ := exists_length_eq_dist ⟨p⟩
   rw [← hq, h.eq_of_isReduced hp (Path.isReduced_reduce Γ q)]
   exact Path.length_reduce_le Γ q
+
+/-- In an acyclic graph, a dart `e` issuing from the end `w` of a reduced path `q.cons g` from `a`,
+other than the reverse of its last dart `g`, leads one step farther from `a`: it extends the path
+to a longer reduced path. -/
+theorem IsAcyclic.dist_tgt_eq_succ (h : Γ.IsAcyclic) {a v w : Γ.V} {q : Γ.Path a v}
+    {g : v ⟶ w} (hq : Path.IsReduced Γ (q.cons g)) {e : Γ.E} (hes : Γ.src e = w)
+    (her : e ≠ Γ.rev g.val) : Γ.dist a (Γ.tgt e) = Γ.dist a w + 1 := by
+  have hr : Path.IsReduced Γ ((q.cons g).cons ⟨e, hes, rfl⟩) :=
+    (Path.isReduced_cons_cons Γ _ _ _).2 ⟨hq, her⟩
+  rw [h.dist_eq_length hr, h.dist_eq_length hq, Quiver.Path.length_cons]
 
 /-! ### Shortest paths between sets of vertices -/
 
