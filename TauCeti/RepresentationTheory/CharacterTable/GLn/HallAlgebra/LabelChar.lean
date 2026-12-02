@@ -121,7 +121,7 @@ theorem rankPart_labelChar (c : k[X]) : rankPart c.natDegree (labelChar T c) = l
       simp only [Multiset.map_zero, Multiset.sum_zero, Multiset.prod_zero]
       rw [one_eq_rankPart, rankPart_rankPart_self]
     | cons a s ih =>
-      simpa [rankPart_greenTau, ih] using
+      simpa [rankPart_greenTau_self, ih] using
         rankPart_mul_rankPart a.natDegree (s.map natDegree).sum (greenTau T a)
           ((s.map (greenTau T)).prod)
   rw [labelChar_apply_of_ne_zero T hc, ← sum_natDegree_normalizedFactors c]
