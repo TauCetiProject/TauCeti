@@ -20,9 +20,9 @@ For a finite set `S` of finite places of a number field, the logarithmic embeddi
 together with its logarithms at the places in `S`. The product formula recovers the omitted
 infinite coordinate as minus the sum of these coordinates.
 
-The map `localLogEmbedding` records `log (normAbs v x)` at the places in `S` and at
-every infinite place, including the distinguished place. These degree-normalized logarithms
-are the coordinates used by the logarithmic-direction cover in `SUnits/Packing.lean`.
+The map `localLogEmbedding` uses `S ⊕ InfinitePlace K` to index the coordinates
+`log (normAbs v x)`. These degree-normalized logarithms include the distinguished infinite
+place and supply the coordinates for the logarithmic-direction cover in `SUnits/Packing.lean`.
 
 The product formula needs the `S`-unit hypothesis: `2` is an `S`-integer for `S = ∅`, but its
 weighted logarithms at the infinite places sum to `[K : ℚ] * log 2`, so it is not an `∅`-unit.
@@ -105,9 +105,8 @@ theorem log_normAbs_inl_eq_zero_of_notMem
 /-- The degree-normalized logarithms of an `S`-unit at the places in `S` and the infinite places,
 including the distinguished infinite place. -/
 def localLogEmbedding (S : Finset (HeightOneSpectrum (𝓞 K))) :
-    Additive ((S : Set (HeightOneSpectrum (𝓞 K))).unit K) →+
-      (↥(S.disjSum (Finset.univ : Finset (InfinitePlace K))) → ℝ) where
-  toFun x v := Real.log (GlobalNumberFields.normAbs v ((x.toMul : Kˣ) : K))
+    Additive ((S : Set (HeightOneSpectrum (𝓞 K))).unit K) →+ (S ⊕ InfinitePlace K → ℝ) where
+  toFun x v := Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x.toMul : Kˣ) : K))
   map_zero' := by
     ext v
     simp
@@ -119,9 +118,9 @@ def localLogEmbedding (S : Finset (HeightOneSpectrum (𝓞 K))) :
 @[simp]
 theorem localLogEmbedding_apply (S : Finset (HeightOneSpectrum (𝓞 K)))
     (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
-    (v : ↥(S.disjSum (Finset.univ : Finset (InfinitePlace K)))) :
+    (v : S ⊕ InfinitePlace K) :
     localLogEmbedding S (Additive.ofMul x) v =
-      Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)) := (rfl)
+      Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) := (rfl)
 
 /-- The product formula for an `S`-unit, with the finite contribution restricted to `S`. -/
 theorem sum_mult_mul_log_add_sum_log_finitePlace

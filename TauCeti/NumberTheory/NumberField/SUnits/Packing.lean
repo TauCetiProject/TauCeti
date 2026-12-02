@@ -211,7 +211,7 @@ omit [Fintype κ] in
 /-- The degree-normalized logarithms of the tuple as an ℓ¹ vector. -/
 private noncomputable def localLogMap
     (Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)) :
-    Additive Γ →+ PiLp 1 (fun _ : κ × ↥(S.disjSum (Finset.univ : Finset (InfinitePlace K))) ↦ ℝ) :=
+    Additive Γ →+ PiLp 1 (fun _ : κ × (S ⊕ InfinitePlace K) ↦ ℝ) :=
   (WithLp.linearEquiv 1 ℝ _).symm.toLinearMap.toAddMonoidHom.comp (AddMonoidHom.pi fun p ↦
     ((Pi.evalAddMonoidHom _ p.2).comp (localLogEmbedding S)).comp
       ((Pi.evalMonoidHom _ p.1).comp Γ.subtype).toAdditive)
@@ -219,9 +219,9 @@ private noncomputable def localLogMap
 omit [Fintype κ] in
 private theorem localLogMap_apply
     {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)}
-    (x : Γ) (i : κ) (v : ↥(S.disjSum (Finset.univ : Finset (InfinitePlace K)))) :
+    (x : Γ) (i : κ) (v : S ⊕ InfinitePlace K) :
     localLogMap S Γ (Additive.ofMul x) (i, v) =
-      Real.log (normAbs v ((x.val i : Kˣ) : K)) := by
+      Real.log (normAbs (v.map Subtype.val id) ((x.val i : Kˣ) : K)) := by
   simp only [localLogMap, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
     LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply, AddMonoidHom.pi_apply,
     Pi.evalAddMonoidHom_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul, MonoidHom.comp_apply,
@@ -230,17 +230,15 @@ private theorem localLogMap_apply
 /-- The ℓ¹ norm of a vector on the selected places is the sum over all places of the
 absolute values of its zero extension. -/
 private theorem norm_eq_sum_abs_of_eq
-    (z : PiLp 1 (fun _ : κ × ↥(S.disjSum (Finset.univ : Finset (InfinitePlace K))) ↦ ℝ))
+    (z : PiLp 1 (fun _ : κ × (S ⊕ InfinitePlace K) ↦ ℝ))
     (f : κ → Place K → ℝ) (hf : ∀ i v, v ∉ S → f i (.inl v) = 0)
-    (hz : ∀ i v, z (i, v) = f i v) :
+    (hz : ∀ i v, z (i, v) = f i (v.map Subtype.val id)) :
     ‖z‖ = ∑ i, ∑ᶠ v, |f i v| := by
   classical
   simp only [PiLp.norm_eq_of_L1, Fintype.sum_prod_type, Real.norm_eq_abs, hz]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [finsum_eq_sum_sum_infinitePlace S _ (fun v hv ↦ by simp [hf i v hv]),
-    Finset.sum_coe_sort _ (fun v : Place K ↦ |f i v|), Finset.sum_disjSum, Fintype.sum_sum_type]
-  simp only [Sum.map_inl, Sum.map_inr, id]
-  rw [S.sum_coe_sort (fun v ↦ |f i (.inl v)|)]
+  exact (finsum_eq_sum_sum_infinitePlace S (fun v ↦ |f i v|)
+    (fun v hv ↦ by rw [hf i v hv, abs_zero])).symm
 
 /-- The degree-normalized tuple logarithms have norm twice the scalar-sum height. -/
 private theorem norm_localLogMap
