@@ -58,9 +58,11 @@ for the Floer energy densities, whose integrals over the plane are at most
 `TauCeti.SmoothTwoForm`).
 
 The pole `∞` itself is not a point of the plane chart. Near it the compactness theorem in the chart
-at `∞` applies to the expressions `y ↦ uₖ(y⁻¹)` once these are `C³` at `y = 0`, which is the
-removal of the singularity of `uₖ` at `∞`, not proved here for manifold targets. The bubbles at the
-points of `Z` and the regularity of the limit are not treated here either.
+at `∞` applies to the expressions `y ↦ uₖ(y⁻¹)` filled at `y = 0` with the limits of the `uₖ` at
+`∞`, which are `C³` there by the removal of the singularity at infinity
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The bubbles at the points of `Z` and
+the regularity of the limit are not treated here.
 
 ## Main results
 
