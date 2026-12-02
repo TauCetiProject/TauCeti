@@ -1,0 +1,349 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Order.Northcott
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
+
+/-!
+# The spectrum of an elliptic operator on a vector bundle over a compact manifold
+
+Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
+density (`TauCeti.HasSmoothPositiveDensity`), and `E` a smooth complex vector bundle with
+finite-dimensional model fibre whose fibres carry Hermitian inner products with continuous norms.
+Let `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m > 0`, with realization
+`A` in `L²(E, μ)` of domain `H^m(M; E)` (`TauCeti.sectionChartSobolevRealization`). If the
+Hermitian metric of `E` is smooth and `P` is elliptic and formally self-adjoint, `A` is
+self-adjoint with compact resolvent
+(`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`). This
+file shows that `L²(E, μ)` then has a Hilbert basis of **smooth eigensections** of `P` with real
+eigenvalues, only finitely many of which lie in any bounded set. This is the eigensection expansion
+through which functions of such an operator, its powers and its Green operator among them, act on
+sections of `E`.
+
+* **Eigensections are smooth.** If `P` is elliptic of order `m > 0` and `x ∈ H^s(M; E)` satisfies
+  `P x = z x` in `H^r(M; E)` for some `z ∈ ℂ`, in any Sobolev orders with `r + m ≤ s`, then `x` is
+  a smooth section
+  (`exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`).
+  Elliptic regularity on the Sobolev scale
+  (`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`) turns
+  `x ∈ H^t(M; E)` into `P x = z x ∈ H^t(M; E)`, hence `x ∈ H^{t + m}(M; E)`; starting from `t = s`
+  this puts `x` in every `H^{s + k m}(M; E)`, and an element of every Sobolev space is smooth
+  (`TauCeti.mem_range_toSectionChartSobolevSpace_iff`). The operator `P - z` is not used: for a
+  non-integer `m` it is not a classical operator of order `m` in general. In particular the
+  eigenvectors of `A` are the classes of smooth eigensections
+  (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul`).
+* **The kernel is smooth.** For an elliptic `Q : Γ(E) → Γ(F)` of order `m ≥ 0` between two
+  bundles, the kernel of its realization lies in every `H^s(M; E)`
+  (`ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection`, in the
+  namespace `TauCeti.IsSectionClassicalElliptic`), so it consists of smooth sections
+  (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`).
+* **The eigenbasis.** A self-adjoint operator with compact resolvent has a Hilbert basis of
+  eigenvectors with real eigenvalues
+  (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). For a
+  formally self-adjoint elliptic `P` these eigenvectors are smooth eigensections of `P`
+  (`TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`). For any orthonormal family
+  of eigensections, the eigenvalues in a bounded set are finitely many
+  (`TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`), since the compact resolvent
+  at a point `ζ` multiplies the eigensection for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal
+  family to a relatively compact set. So each eigenvalue has finite multiplicity, and the
+  eigenvalues of `P` form a discrete subset of `ℂ`
+  (`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`).
+
+The statements about the eigenbasis and the eigenvalues involve no chart or frame data: such data
+exist on every compact manifold (`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`),
+and they are chosen inside the proofs. This is the bundle form of
+`TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum`, for operators on functions.
+
+## Main results
+
+* `exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul` in the namespace
+  `TauCeti.IsSectionClassicalElliptic`, and
+  `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul`:
+  eigensections of an elliptic operator of positive order in any Sobolev space, and in `L²`, are
+  smooth.
+* `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`:
+  the kernel of the realization of an elliptic operator between bundles consists of smooth
+  sections.
+* `TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`: the eigenvalues of an
+  orthonormal family of smooth eigensections lie in a bounded set only finitely often.
+* `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`: `L²(E, μ)` has a Hilbert
+  basis of smooth eigensections of a formally self-adjoint elliptic operator of positive order,
+  with real eigenvalues.
+* `TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`: a formally
+  self-adjoint elliptic operator of positive order has only finitely many eigenvalues in a bounded
+  set.
+
+## References
+
+* M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, 2nd ed., Springer, 2001,
+  Chapter I, §8 (the spectrum of an elliptic operator on a compact manifold, Theorem 8.3, and the
+  eigenbasis of a self-adjoint elliptic operator, Theorem 8.4).
+* H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
+  Chapter III, Theorem 5.8 (the spectral decomposition of a self-adjoint elliptic operator on a
+  vector bundle).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle MeasureTheory OpenPartialHomeomorph
+open scoped ContDiff Manifold Distributions InnerProductSpace
+
+namespace TauCeti
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  (b : Module.Basis κ ℂ V)
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
+
+/-! ### Smoothness of eigensections -/
+
+namespace IsSectionClassicalElliptic
+
+omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E] in
+include hψ hρψ in
+/-- **Eigensections of an elliptic operator are smooth.** On a compact manifold, let
+`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m > 0`, and let
+`r + m ≤ s`. If `x ∈ H^s(M; E)` satisfies `P x = z x` in `H^r(M; E)` for some `z ∈ ℂ`, then `x` is
+a smooth section `u` with `P u = z u`. -/
+theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 < m) {r s : ℝ} (hrs : r + m ≤ s) {z : ℂ}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (hx : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P s r x =
+      z • sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith) x) :
+    ∃ u, P u = z • u ∧ toSectionChartSobolevSpace he ψ t ρ hρ b s u = x := by
+  -- The equation `P x = z x` already holds in `H^{s - m}(M; E)`.
+  replace hx : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P s (s - m) x =
+      z • sectionChartSobolevInclusion he ψ t ρ hρ b (sub_le_self s hm.le) x := by
+    have hr : r ≤ s - m := by linarith
+    refine sectionChartSobolevInclusion_injective he ψ t ρ hρ b hr ?_
+    have h := DFunLike.congr_fun
+      (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he) (φ := ψ)
+        (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl hr hr le_rfl) x
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      sectionChartSobolevInclusion_self, one_apply_eq_self, hx] at h
+    rw [← h, map_smul, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
+  -- `x` lies in every `H^{s + k m}(M; E)`.
+  have hxk (k : ℕ) : ∃ y : sectionChartSobolevSpace he ψ t ρ hρ b (s + k * m),
+      sectionChartSobolevInclusion he ψ t ρ hρ b
+        (le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hm.le)) y = x := by
+    induction k with
+    | zero =>
+      refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b (by simp) x, ?_⟩
+      simp
+    | succ k ih =>
+      -- If `x ∈ H^{s + k m}(M; E)`, then `P x = z x ∈ H^{s + k m}(M; E)`, so
+      -- `x ∈ H^{s + (k + 1) m}(M; E)`.
+      obtain ⟨y, hy⟩ := ih
+      have hk : s + (k + 1 : ℕ) * m - m ≤ s + k * m := by push_cast; linarith
+      refine hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hψ hρψ _
+        (y := sectionChartSobolevInclusion he ψ t ρ hρ b hk (z • y)) ?_
+      rw [hx, ← hy]
+      simp
+  -- So `x` lies in every Sobolev space, hence is smooth.
+  obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a hsa ↦ by
+    obtain ⟨k, hk⟩ := exists_nat_ge ((a - s) / m)
+    have hka : a ≤ s + k * m := by rw [div_le_iff₀ hm] at hk; linarith
+    obtain ⟨y, rfl⟩ := hxk k
+    exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hka y,
+      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
+  refine ⟨u, toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ (s - m) ?_, rfl⟩
+  rw [← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t) (hρ := hρ) (b := b)
+    (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl, hx, map_smul]
+  simp
+
+end IsSectionClassicalElliptic
+
+/-- **Eigenvectors of the realization are smooth eigensections.** On a compact manifold, let
+`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m > 0`. If an
+element `f` of the domain of its realization in `L²(E, μ)` satisfies `P f = z f`, then `f` is the
+class of a smooth section `u` with `P u = z u`. -/
+theorem IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 < m) {z : ℂ}
+    {f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le).domain}
+    (hf : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le f =
+      z • (f : LpSection ℂ V E 2 μ)) :
+    ∃ u, P u = z • u ∧ ContMDiffSection.toLp 2 μ u = f := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+    hρ b hψ hρψ P hm.le).1 f.property
+  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le hx,
+    ← hx, sectionChartSobolevToLpSection_apply, ← map_smul] at hf
+  obtain ⟨u, hPu, rfl⟩ :=
+    hPe.exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul he ψ t ρ hρ b
+      hψ hρψ hP hm (zero_add m).le
+      ((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).injective hf)
+  exact ⟨u, hPu, by rw [← hx, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]⟩
+
+/-! ### Smoothness of the kernel -/
+
+section Kernel
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
+  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
+  (t' : ι' → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (t' j)]
+  (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet)
+  (b' : Module.Basis κ' ℂ W)
+  (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+
+/-- **The kernel of the realization consists of smooth sections.** On a compact manifold, let
+`Q : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Every
+element of the kernel of its realization from `L²(E, μ)` to `L²(F, μ)` is the class of a smooth
+section of `E`. -/
+theorem IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hm : 0 ≤ m) {f : LpSection ℂ V E 2 μ}
+    (hf : f ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q
+      hm).ker) :
+    ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f :=
+  (exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ
+    f).2 fun _ hs ↦
+      hQe.ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection hμ he ψ t
+        ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hQ hs hf
+
+end Kernel
+
+/-! ### The eigenbasis -/
+
+/-- **The eigenvalues of orthonormal eigensections are discrete.** If the realization in
+`L²(E, μ)` of a classical pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` has
+compact resolvent, for instance if the Hermitian metric of `E` is smooth and `P` is formally
+self-adjoint and elliptic of positive order
+(`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), then for
+any smooth sections `uₖ` orthonormal in `L²(E, μ)` with `P uₖ = λₖ uₖ`, only finitely many of the
+`λₖ` lie in any bounded set. -/
+theorem northcott_norm_of_orthonormal_contMDiffSection_toLp (hm : 0 ≤ m)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (h : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).HasCompactResolvent) {κ' : Type*}
+    {u : κ' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hu : Orthonormal ℂ fun k ↦ ContMDiffSection.toLp 2 μ (u k)) {lam : κ' → ℂ}
+    (hPu : ∀ k, P (u k) = lam k • u k) :
+    Northcott fun k ↦ ‖lam k‖ :=
+  h.northcott_norm_of_orthonormal hu fun k ↦
+    ⟨toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm (u k),
+      sectionChartSobolevRealization_toLp_of_eq_smul hμ he ψ t ρ hρ b hψ hρψ hm hP (hPu k)⟩
+
+include hμ in
+/-- Chart and frame data of `E` in which the realization of a formally self-adjoint elliptic
+operator of positive order is self-adjoint with compact resolvent. -/
+private theorem IsSectionClassicalElliptic.exists_sectionChartSobolevRealization
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 < m) (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ) :
+    ∃ (N : ℕ) (c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n))
+      (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
+      (t : Fin N → Trivialization V (π V E)) (_ : ∀ i, MemTrivializationAtlas (t i))
+      (ρ : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+      (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
+      (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((c i).symm y) = 1),
+      let b := Module.finBasis ℂ V
+      IsSelfAdjoint (sectionChartSobolevRealization hμ hc ψ t ρ hρ b hψ hρψ hc ψ t ρ hρ b hψ hρψ P
+          hm.le) ∧
+        (sectionChartSobolevRealization hμ hc ψ t ρ hρ b hψ hρψ hc ψ t ρ hρ b hψ hρψ P
+          hm.le).HasCompactResolvent := by
+  obtain ⟨N, x, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  have hc (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (x i)
+  exact ⟨N, _, hc, ψ, fun i ↦ trivializationAt V E (x i), fun _ ↦ inferInstance, ρ, hρ, hψ, hρψ,
+    hPe.isSelfAdjoint_sectionChartSobolevRealization hμ hc ψ _ ρ hρ _ hψ hρψ hm.le hE hP hPP,
+    hPe.hasCompactResolvent_sectionChartSobolevRealization hμ hc ψ _ ρ hρ _ hψ hρψ hE hP hm hPP⟩
+
+include hμ in
+/-- **The eigensection basis of a self-adjoint elliptic operator.** On a compact manifold modelled
+on `ℝⁿ`, with a finite measure `μ` that has a smooth positive density, let `E` be a bundle with a
+smooth Hermitian metric and `P : Γ(E) → Γ(E)` a formally self-adjoint elliptic classical
+pseudodifferential operator of order `m > 0`. Then `L²(E, μ)` has a Hilbert basis consisting of the
+classes of smooth sections `uₖ` with `P uₖ = λₖ uₖ` for real numbers `λₖ`, and only finitely many
+of the `λₖ` lie in any bounded set. -/
+theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 < m) (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ) :
+    ∃ (κ : Type) (B : HilbertBasis κ ℂ (LpSection ℂ V E 2 μ))
+      (u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (lam : κ → ℝ),
+      (∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = (lam k : ℂ) • u k) ∧
+        Northcott fun k ↦ |lam k| := by
+  -- Chart and frame data of `E`, defining the realization of `P` in `L²(E, μ)`.
+  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, hK⟩ :=
+    hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
+  -- Its eigenbasis consists of smooth eigensections.
+  obtain ⟨κ, B, lam, hB⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  choose hBk hBP using hB
+  choose u hPu hu using fun k ↦
+    hPe.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul hμ hc ψ t ρ hρ _ hψ hρψ hP hm
+      (f := ⟨B k, hBk k⟩) (hBP k)
+  have huB : (fun k ↦ ContMDiffSection.toLp 2 μ (u k)) = B := funext hu
+  refine ⟨κ, B, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
+  simpa only [Complex.norm_real, Real.norm_eq_abs] using
+    northcott_norm_of_orthonormal_contMDiffSection_toLp hμ hc ψ t ρ hρ _ hψ hρψ hm.le hP hK
+      (huB ▸ B.orthonormal) hPu
+
+include hμ in
+/-- **The eigenvalues of a self-adjoint elliptic operator are discrete.** On a compact manifold
+modelled on `ℝⁿ`, with a finite measure `μ` that has a smooth positive density, let `E` be a
+bundle with a smooth Hermitian metric and `P : Γ(E) → Γ(E)` a formally self-adjoint elliptic
+classical pseudodifferential operator of order `m > 0`. Then a bounded set `s ⊆ ℂ` contains only
+finitely many eigenvalues of `P`, the `z` with `P u = z u` for some nonzero smooth section `u`. -/
+theorem IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 < m) (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ) {s : Set ℂ}
+    (hs : Bornology.IsBounded s) :
+    (s ∩ {z | ∃ u, u ≠ 0 ∧ P u = z • u}).Finite := by
+  -- Chart and frame data of `E`, defining the realization of `P` in `L²(E, μ)`.
+  obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, -⟩ :=
+    hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  -- Its spectrum is discrete, and contains every eigenvalue of `P`.
+  refine (finite_inter_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ P hm
+    ⟨_, hA.I_mem_resolventSet⟩ hs).subset ?_
+  rintro z ⟨hzs, u, hu, hPu⟩
+  refine ⟨hzs, (LinearPMap.mem_spectrum_iff _ z).2 fun hz ↦
+    hu (ContMDiffSection.toLp_injective (p := 2) (μ := μ) ?_)⟩
+  have h := LinearPMap.eq_zero_of_apply_eq_smul hz
+    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ hc ψ t ρ hρ _ hψ hρψ
+      P hm.le u⟩
+    (sectionChartSobolevRealization_toLp_of_eq_smul hμ hc ψ t ρ hρ _ hψ hρψ hm.le hP hPu)
+  rw [map_zero]
+  simpa using congrArg Subtype.val h
+
+end TauCeti

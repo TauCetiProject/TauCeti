@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Spectrum.Mixed.Basic
 public import TauCeti.Analysis.PDE.Spectrum.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 
 /-!
 # The min–max principle for the mixed eigenvalues
@@ -66,10 +65,11 @@ no shift, `λ₀(Γ)` is the first mixed eigenvalue `TauCeti.PDE.firstMixedEigen
 isometric to a bounded Lipschitz domain, and `Γ` missing `Ω` and meeting the boundary in a set of
 positive surface measure, `λ₀(Γ) > 0` and `1 / √λ₀(Γ)` is the optimal Poincaré–Friedrichs
 constant. Under the Rellich property, on a nonempty preconnected `Ω` of finite measure and for
-every `Γ` missing `Ω`, `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`): the
-functions of zero energy are the constants, which span a single line. For `Γ = ∅` on a bounded
-`Ω` this gives `λ₀(∅) = 0 < λ₁(∅)`, so `0` occurs once in the min–max sequence; the
-identification of `λ₁(∅)` with the least Rayleigh quotient of mean zero is in
+every `Γ` missing `Ω`, `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`, in
+`TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`): the functions of zero energy are the
+constants, which span a single line. For `Γ = ∅` on a bounded `Ω` this gives
+`λ₀(∅) = 0 < λ₁(∅)`, so `0` occurs once in the min–max sequence; the identification of `λ₁(∅)`
+with the least Rayleigh quotient of mean zero is in
 `TauCeti.Analysis.PDE.Neumann.SecondEigenvalue`.
 
 On a nonempty bounded Lipschitz domain the Rellich property holds
@@ -103,7 +103,6 @@ with no further hypothesis
   `isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_mixedEigenvalue_zero_of_isLipschitzDomainWith`:
   for `Γ` of positive surface measure, `λ₀(Γ) > 0` is the reciprocal of the square of the optimal
   Poincaré–Friedrichs constant.
-* `TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`: `λ₁(Γ) > 0` on a preconnected domain.
 * `TauCeti.PDE.exists_hilbertBasis_mixedEigenvalue_laplacian_of_isLipschitzDomain`,
   `TauCeti.PDE.isLeast_mixedEigenvalue_laplacian_of_isLipschitzDomain` and
   `TauCeti.PDE.mixedEigenvalue_laplacian_spectrum_of_isLipschitzDomain`: the mixed Laplacian on a
@@ -521,7 +520,7 @@ section Laplacian
 variable [DecidableEq ι]
 
 /-- The mixed form of `-Δ` shifted by `1` is the inner product of `H¹(Ω)`, hence coercive. -/
-private theorem isCoercive_mixedForm_laplacian_one :
+theorem isCoercive_mixedForm_laplacian_one :
     IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ 1) :=
   isCoercive_mixedForm _ (lt_min one_pos one_pos)
@@ -613,37 +612,6 @@ theorem mixedEigenvalue_laplacian_le_dirichletEigenvalue [Nonempty ι]
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k ≤ dirichletEigenvalue mu Omega (fun _ ↦ 1) 0 0 k :=
   (mixedEigenvalue_laplacian_mono hΓ (disjoint_frontier_iff_isOpen.2 Omega.isOpen) hK hOmega
     k).trans_eq (mixedEigenvalue_frontier k)
-
-/-- **On a connected domain the second mixed eigenvalue of `-Δ` is positive.** On a nonempty
-preconnected open set of finite measure with the Rellich property, for every `Γ` missing `Ω`,
-`λ₁(Γ) > 0`. In particular, for `Γ = ∅` on a bounded `Ω`,
-`λ₀(∅) = 0 < λ₁(∅)` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`), so `0` occurs once in
-the min–max sequence. -/
-theorem mixedEigenvalue_laplacian_one_pos [Nonempty ι]
-    [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
-    (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
-    0 < mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 1 := by
-  refine (mixedEigenvalue_laplacian_nonneg 1).lt_of_ne' fun h ↦ ?_
-  obtain ⟨W, hW, hC⟩ := (isLeast_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ
-    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK hOmega 1).1
-  -- A subspace on which `∫_Ω |∇v|² ≤ 0` consists of functions with vanishing gradient, which are
-  -- constant on the preconnected `Ω`, so its values lie on the line of the constants.
-  have hle : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-      (Γ := Γ)).toLinearMap ≤ ℝ ∙ W1p.value (W1p.const 1 : W1p mu Omega 2) := by
-    rintro _ ⟨v, hv, rfl⟩
-    have hv' := hC v hv
-    rw [h, zero_mul, energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at hv'
-    obtain ⟨c, hc⟩ := W1p.exists_eq_const_of_gradient_eq_zero hconn
-      (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hv' (sq_nonneg _))))
-    -- `Lp.const` is linear, so the constant `c` is `c` times the constant `1`.
-    refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
-    simpa [hc] using ((Lp.constₗ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) ℝ).map_smul
-      c (1 : ℝ)).symm
-  have hrank := (Submodule.finrank_mono hle).trans (finrank_span_le_card _)
-  simp only [Set.toFinset_singleton, Finset.card_singleton] at hrank
-  omega
 
 section LipschitzDomainWith
 

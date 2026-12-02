@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Cap.Basic
 
 /-!
@@ -154,7 +155,7 @@ lemma capChainMap_naturality {A' B₁ B₁' E' : ChainComplex C ℕ} [A'.HasTens
     (ha : a' ≫ g' = ((tensorLeft M).mapHomologicalComplex _).map g ≫ a)
     (hφ : A.d (p + 1) p ≫ φ = 0) :
     e ≫ capChainMap k D a p φ hφ =
-      capChainMap k D' a' p (f.f p ≫ φ) (by rw [← f.comm_assoc, hφ, comp_zero]) ≫
+      capChainMap k D' a' p (f.f p ≫ φ) (d_comp_f_comp_eq_zero f hφ) ≫
         extendMap g' (embeddingDownNatAdd p) := by
   ext n : 1
   by_cases hn : p ≤ n

@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+-- Proof-only: product-measure factor cancellation.
+import TauCeti.MeasureTheory.Measure.Prod
 -- Proof-only: an open subgroup has finite index in a compact subgroup.
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -93,6 +95,14 @@ compact.
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
   `Measure.isMulRightInvariant_volume_prod`, `Measure.isAddRightInvariant_volume_prod`: the
   instances for the `volume` of a product of invariant measure spaces.
+* `Measure.isMulRightInvariant_prod_iff`, `Measure.isAddRightInvariant_prod_iff`,
+  `Measure.isMulLeftInvariant_prod_iff`, `Measure.isAddLeftInvariant_prod_iff`: a product measure
+  `μ.prod η` on `[MulOneClass]` (respectively `[AddZeroClass]`) is left- or right-invariant if and
+  only if both factors are, when `η` is `s`-finite, translations are a.e. measurable, and both
+  factors admit a set of finite positive measure (adapted from `New.isMulRightInvariant_of_prod` in
+  `grh/src/Lib/Weil/Periods/RealAndFinitePoints.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 * `IsOpen.measure_mul_sdiff_eq_zero_of_quasiMeasurePreserving`,
   `IsOpen.measure_add_sdiff_eq_zero_of_quasiMeasurePreserving`,
   `IsOpen.measure_mul_sdiff_eq_zero`, `IsOpen.measure_add_sdiff_eq_zero`: if an open set `U` has
@@ -311,6 +321,67 @@ instance isMulRightInvariant_volume_prod {G H : Type*} [Mul G] [MeasureSpace G] 
     [(volume : Measure H).IsMulRightInvariant] [SFinite (volume : Measure H)] :
     (volume : Measure (G × H)).IsMulRightInvariant :=
   prod.instIsMulRightInvariant
+
+section ProdInvariant
+
+variable {A B : Type*} [MulOneClass A] [MeasurableSpace A]
+  [MulOneClass B] [MeasurableSpace B] {μ : Measure A} {η : Measure B} [SFinite η]
+
+/-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and right
+translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is right-invariant
+if and only if both factors `μ` and `η` are right-invariant. -/
+@[to_additive isAddRightInvariant_prod_iff
+  /-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and right
+  translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is additively
+  right-invariant if and only if both factors `μ` and `η` are additively right-invariant. -/]
+theorem isMulRightInvariant_prod_iff (hA : ∀ a : A, AEMeasurable (· * a) μ)
+    (hB : ∀ b : B, AEMeasurable (· * b) η)
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤)
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) :
+    (μ.prod η).IsMulRightInvariant ↔ μ.IsMulRightInvariant ∧ η.IsMulRightInvariant :=
+  ⟨fun h ↦
+    ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) hη (by
+        have h_eq : Prod.map (· * a) (id : B → B) = (· * (a, 1)) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_right_eq_self (a, 1))⟩,
+     ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) hμ (by
+        have h_eq : Prod.map (id : A → A) (· * b) = (· * (1, b)) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_right_eq_self (1, b))⟩⟩,
+   fun ⟨hμ', hη'⟩ ↦ ⟨fun ⟨a, b⟩ ↦ by
+    have h_eq : (fun q : A × B ↦ q * (a, b)) = Prod.map (· * a) (· * b) :=
+      funext fun _ ↦ Prod.mul_def ..
+    rw [h_eq, ← map_prod_map_of_aemeasurable μ η (hA a) (hB b), hμ'.map_mul_right_eq_self,
+      hη'.map_mul_right_eq_self]⟩⟩
+
+/-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and left
+translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is left-invariant
+if and only if both factors `μ` and `η` are left-invariant. -/
+@[to_additive isAddLeftInvariant_prod_iff
+  /-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and left
+  translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is additively
+  left-invariant if and only if both factors `μ` and `η` are additively left-invariant. -/]
+theorem isMulLeftInvariant_prod_iff (hA : ∀ a : A, AEMeasurable (a * ·) μ)
+    (hB : ∀ b : B, AEMeasurable (b * ·) η)
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤)
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) :
+    (μ.prod η).IsMulLeftInvariant ↔ μ.IsMulLeftInvariant ∧ η.IsMulLeftInvariant :=
+  ⟨fun h ↦
+    ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) hη (by
+        have h_eq : Prod.map (a * ·) (id : B → B) = ((a, 1) * ·) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_left_eq_self (a, 1))⟩,
+     ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) hμ (by
+        have h_eq : Prod.map (id : A → A) (b * ·) = ((1, b) * ·) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_left_eq_self (1, b))⟩⟩,
+   fun ⟨hμ', hη'⟩ ↦ ⟨fun ⟨a, b⟩ ↦ by
+    have h_eq : (fun q : A × B ↦ (a, b) * q) = Prod.map (a * ·) (b * ·) :=
+      funext fun _ ↦ Prod.mul_def ..
+    rw [h_eq, ← map_prod_map_of_aemeasurable μ η (hA a) (hB b), hμ'.map_mul_left_eq_self,
+      hη'.map_mul_left_eq_self]⟩⟩
+
+end ProdInvariant
 
 /-- The inverse of a probability measure is a probability measure. -/
 @[to_additive /-- The negation of a probability measure is a probability measure. -/]

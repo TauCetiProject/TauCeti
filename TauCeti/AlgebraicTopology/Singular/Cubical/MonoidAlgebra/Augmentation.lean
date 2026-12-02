@@ -74,6 +74,8 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleDifferential_cone_cubicalChainModulePoint`: `d (K [y]) = [v] - [y]`.
 * `TauCeti.exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero`: for a contractible
   space, a cycle of augmentation zero is a boundary.
+* `TauCeti.bijective_cohomologyMap_cubicalChainAugmentation`: for a contractible topological
+  monoid `G`, the augmentation of the DG algebra `C^□_*(G; R)` is a quasi-isomorphism.
 
 ## References
 
@@ -375,5 +377,39 @@ theorem exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero [Contra
   rw [map_neg, key, neg_neg]
 
 end Cone
+
+section Monoid
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {R : Type*} [CommRing R]
+
+/-- On the chains of a topological monoid, the augmentation of the module of cubical chains is the
+augmentation of the DG algebra of cubical chains, read through the equivalence of the two. -/
+@[simp]
+theorem cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv
+    (a : normalizedCubicalChainAlgebra G R) :
+    cubicalChainModuleAugmentation G G R ((cubicalChainModuleEquiv G G R).symm a) =
+      cubicalChainAugmentation G R a := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n y =>
+    rw [← DirectSum.lof_eq_of R]
+    exact (congrArg _ (cubicalChainModuleEquiv_symm_lof y)).trans
+      ((cubicalChainModuleAugmentation_lof n y).trans (cubicalChainAugmentation_lof n y).symm)
+  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
+
+/-- **The chains of a contractible topological monoid are quasi-isomorphic to the ground ring**:
+the augmentation `C^□_*(G; R) → R` of the DG algebra of cubical chains induces a bijection on
+cohomology. -/
+theorem bijective_cohomologyMap_cubicalChainAugmentation [ContractibleSpace G] :
+    Function.Bijective (cubicalChainAugmentation G R).cohomologyMap := by
+  refine (cubicalChainAugmentation G R).bijective_cohomologyMap_iff_forall.2 fun a hda hea ↦ ?_
+  obtain ⟨m, hm⟩ := exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero
+    (m := (cubicalChainModuleEquiv G G R).symm a)
+    (by rw [← cubicalChainModuleEquiv_symm_differential, hda, map_zero])
+    (by rw [cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv, hea])
+  exact ⟨cubicalChainModuleEquiv G G R m, by
+    rw [← cubicalChainModuleEquiv_differential, hm, LinearEquiv.apply_symm_apply]⟩
+
+end Monoid
 
 end TauCeti
