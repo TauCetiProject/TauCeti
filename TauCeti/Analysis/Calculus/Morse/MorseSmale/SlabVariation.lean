@@ -202,10 +202,8 @@ theorem exists_slab_potentialVariations_range_trajectoryOperator_sup_span_eq_top
   obtain ⟨t, htG, hspan⟩ := Submodule.exists_finset_subset_sup_span_eq_top hG
   set g := fun i : Fin t.card ↦ (t.equivFin.symm i : Lp (WithLp 2 (E × ℝ)) 2
     (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)))
-  have hg : range g = t := by
-    ext x
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (t.equivFin.symm i).property,
-      fun hx ↦ ⟨t.equivFin ⟨x, hx⟩, by simp [g]⟩⟩
+  have hg : range g = t :=
+    (EquivLike.range_comp (Subtype.val : t → _) t.equivFin.symm).trans Subtype.range_coe
   choose h hh using fun i ↦ htG (t.equivFin.symm i).property
   -- The variations read on `E × ℝ` are compactly supported in the free slab.
   set e := WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ

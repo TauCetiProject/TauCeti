@@ -316,21 +316,26 @@ theorem exists_pos_forall_fderiv_add_sum_apply_lt [NormedSpace ℝ E] {f φ : E 
   set M' := (∑ i, max (M i) 0) * ‖v‖
   have hM' (i : Fin m) (w : E) : |fderiv ℝ (h i) w v| ≤ M' := by
     rw [← Real.norm_eq_abs]
-    exact ((fderiv ℝ (h i) w).le_opNorm _).trans (mul_le_mul_of_nonneg_right ((hM i w).trans
-      ((le_max_left _ _).trans (Finset.single_le_sum (f := fun i ↦ max (M i) 0)
-        (fun _ _ ↦ le_max_right _ _) (Finset.mem_univ i)))) (norm_nonneg _))
-  have hden : 0 < m * M' + 1 := add_pos_of_nonneg_of_pos (mul_nonneg m.cast_nonneg
-    (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ le_max_right _ _) (norm_nonneg _))) one_pos
-  have hD (i : Fin m) (z : E) : HasFDerivAt (h i) (fderiv ℝ (h i) z) z :=
-    ((hh i).differentiable one_ne_zero _).hasFDerivAt
-  refine ⟨ε₀ / (m * M' + 1), div_pos hε₀ hden, fun c hcε ↦ hA _ ?_ ?_ fun z ↦ ?_⟩
-  · exact fun z ↦ (HasFDerivAt.fun_sum fun i _ ↦ (hD i z).const_mul (c i)).differentiableAt
+    calc ‖fderiv ℝ (h i) w v‖ ≤ ‖fderiv ℝ (h i) w‖ * ‖v‖ := le_opNorm _ _
+      _ ≤ max (M i) 0 * ‖v‖ := by gcongr; exact (hM i w).trans (le_max_left _ _)
+      _ ≤ (∑ j, max (M j) 0) * ‖v‖ := by
+        gcongr
+        exact Finset.single_le_sum (f := fun j ↦ max (M j) 0) (fun _ _ ↦ le_max_right _ _)
+          (Finset.mem_univ i)
+  have hden : 0 < m * M' + 1 := by positivity
+  refine ⟨ε₀ / (m * M' + 1), div_pos hε₀ hden, fun c hcε ↦ ?_⟩
+  -- The derivative of the combination is `∑ cᵢ Dhᵢ`.
+  have hsum (z : E) : HasFDerivAt (fun z ↦ ∑ i, c i * h i z)
+      (∑ i, c i • fderiv ℝ (h i) z) z :=
+    HasFDerivAt.fun_sum fun i _ ↦
+      (((hh i).differentiable one_ne_zero z).hasFDerivAt).const_mul (c i)
+  refine hA _ (fun z ↦ (hsum z).differentiableAt) ?_ fun z ↦ ?_
   · refine closure_minimal (fun z hz ↦ ?_) hK.isClosed
     by_contra hzK
     refine hz (Finset.sum_eq_zero fun i _ ↦ ?_)
     rw [image_eq_zero_of_notMem_tsupport fun h' ↦ hzK (mem_iUnion.2 ⟨i, h'⟩), mul_zero]
   · -- The derivative of the combination in the direction `v` is `∑ cᵢ ∂ᵥ hᵢ`, bounded by `m ε M'`.
-    rw [(HasFDerivAt.fun_sum fun i _ ↦ (hD i z).const_mul (c i)).fderiv]
+    rw [(hsum z).fderiv]
     simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     have hterm (i : Fin m) : |c i * fderiv ℝ (h i) z v| ≤ ε₀ / (m * M' + 1) * M' := by
       rw [abs_mul]
