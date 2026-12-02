@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
@@ -20,7 +22,9 @@ has finite `Lᵖ` seminorm, then `eLpNorm (f i) p μ → 0`
 a family that eventually becomes uniformly small almost everywhere tends to `0` in every `Lᵖ`
 (`TauCeti.tendsto_eLpNorm_zero_of_eventually_ae_le`). This is how uniform convergence on a set of
 finite measure, or uniform convergence of a coefficient multiplying a fixed `Lᵖ` function, is
-turned into convergence in `Lᵖ`. No lower bound on `p` is needed.
+turned into convergence in `Lᵖ`. No lower bound on `p` is needed. For finite `p`, a family that
+tends to `0` almost everywhere and is dominated by a fixed function of finite `Lᵖ` norm tends to `0`
+in `Lᵖ` (`TauCeti.tendsto_eLpNorm_zero_of_dominated`), by Lebesgue's dominated convergence theorem.
 Conversely, a family tending to `0` in `L^∞` is eventually small almost everywhere
 (`TauCeti.eventually_ae_norm_le_of_tendsto_eLpNorm_top`).
 
@@ -77,6 +81,39 @@ theorem tendsto_eLpNorm_zero_of_eventually_ae_le [IsFiniteMeasure μ]
   filter_upwards [h δ hδ] with i hi
   filter_upwards [hi] with x hx
   simpa using hx
+
+/-- **Dominated convergence in `Lᵖ`.** For finite `p` and a filter with a countable basis, if
+`f i` is eventually dominated almost everywhere by a function `g` of finite `Lᵖ` norm, and
+`f i x → 0` for almost every `x`, then the `Lᵖ` norm of `f i` tends to `0`. -/
+theorem tendsto_eLpNorm_zero_of_dominated [l.IsCountablyGenerated] {g : α → ε'} (hp : p ≠ ∞)
+    (hg : eLpNorm g p μ ≠ ∞) (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hfg : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ₑ ≤ ‖g x‖ₑ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i => ‖f i x‖ₑ) l (𝓝 0)) :
+    Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hf] with i hi
+    rw [eLpNorm_exponent_zero hi]
+  set r := p.toReal
+  have hr : 0 < r := ENNReal.toReal_pos hp0 hp
+  have hrpow (y : ℝ) : Tendsto (fun a : ℝ≥0∞ => a ^ y) (𝓝 0) (𝓝 (0 ^ y)) :=
+    ENNReal.continuous_rpow_const.tendsto 0
+  -- the integrals `∫ ‖f i‖ₑ ^ r` tend to `0` by dominated convergence
+  have hint : Tendsto (fun i => ∫⁻ x, ‖f i x‖ₑ ^ r ∂μ) l (𝓝 0) := by
+    have h := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ)
+      (F := fun i x => ‖f i x‖ₑ ^ r) (f := fun _ => 0) (fun x => ‖g x‖ₑ ^ r)
+      (hf.mono fun i hi => hi.eNorm.pow_const r)
+      (hfg.mono fun i hi => hi.mono fun x hx => ENNReal.rpow_le_rpow hx hr.le)
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hg.lt_top).ne
+      (hlim.mono fun x hx => by
+        have h := (hrpow r).comp hx
+        rwa [ENNReal.zero_rpow_of_pos hr] at h)
+    rwa [lintegral_zero] at h
+  have h := (hrpow (1 / r)).comp hint
+  rw [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] at h
+  refine h.congr' ?_
+  filter_upwards [hf] with i hi
+  rw [Function.comp_apply, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hi]
 
 /-- **Convergence to zero in `L^∞` gives eventual smallness almost everywhere.** If
 `eLpNorm (f i) ∞ μ → 0`, then for every `δ > 0`, eventually `‖f i x‖ ≤ δ` for almost every `x`.
