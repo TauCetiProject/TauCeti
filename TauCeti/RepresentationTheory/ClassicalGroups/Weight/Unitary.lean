@@ -25,11 +25,21 @@ namespace TauCeti
 def unitaryLeviWeight (chosen conjugate : List ℤ) : List ℤ :=
   (conjugate.reverse.map fun x => -x) ++ chosen
 
+/-- The defining equation of `unitaryLeviWeight` as a concatenation of the two blocks. -/
+theorem unitaryLeviWeight_eq (chosen conjugate : List ℤ) :
+    unitaryLeviWeight chosen conjugate = (conjugate.reverse.map fun x => -x) ++ chosen := by
+  rw [unitaryLeviWeight]
+
+/-- Without a conjugate block, `unitaryLeviWeight` is the chosen row. -/
+@[simp]
+theorem unitaryLeviWeight_nil_right (chosen : List ℤ) : unitaryLeviWeight chosen [] = chosen := by
+  simp [unitaryLeviWeight_eq]
+
 /-- The length of `unitaryLeviWeight` is the sum of the two Levi row lengths. -/
 @[simp]
 theorem length_unitaryLeviWeight (chosen conjugate : List ℤ) :
     (unitaryLeviWeight chosen conjugate).length = conjugate.length + chosen.length := by
-  simp only [unitaryLeviWeight, List.length_append, List.length_map, List.length_reverse]
+  simp [unitaryLeviWeight_eq]
 
 /-- The zero-based entry in the first block of `unitaryLeviWeight` is the negated
 entry at the opposite end of the conjugate row. -/
@@ -38,10 +48,7 @@ theorem getElem_unitaryLeviWeight_left (chosen conjugate : List ℤ) {i : ℕ}
     (hi : i < conjugate.length) :
     (unitaryLeviWeight chosen conjugate)[i]'(by rw [length_unitaryLeviWeight]; lia) =
       -conjugate[conjugate.length - 1 - i]'(by lia) := by
-  have h : i < (conjugate.reverse.map (fun x => -x)).length := by
-    simpa only [List.length_map, List.length_reverse] using hi
-  simp only [unitaryLeviWeight, List.getElem_append_left h, List.getElem_map,
-    List.getElem_reverse]
+  simp [unitaryLeviWeight_eq, List.getElem_append_left, List.getElem_reverse, hi]
 
 /-- The entry at offset `i` in the second block of `unitaryLeviWeight` is entry `i`
 of the chosen row. -/
@@ -51,25 +58,29 @@ theorem getElem_unitaryLeviWeight_right (chosen conjugate : List ℤ) {i : ℕ}
     (unitaryLeviWeight chosen conjugate)[conjugate.length + i]'(by
       rw [length_unitaryLeviWeight]
       lia) = chosen[i] := by
-  have h : (conjugate.reverse.map (fun x => -x)).length ≤ conjugate.length + i := by
-    simpa only [List.length_map, List.length_reverse] using Nat.le_add_right conjugate.length i
-  simp only [unitaryLeviWeight, List.getElem_append_right h, List.length_map,
-    List.length_reverse, Nat.add_sub_cancel_left]
+  simp [unitaryLeviWeight_eq, List.getElem_append_right]
+
+/-- The first block of `unitaryLeviWeight` is the negated reverse of the conjugate row. -/
+@[simp]
+theorem take_unitaryLeviWeight (chosen conjugate : List ℤ) :
+    (unitaryLeviWeight chosen conjugate).take conjugate.length =
+      conjugate.reverse.map (fun x => -x) := by
+  rw [unitaryLeviWeight_eq]
+  exact List.take_left' (by simp)
 
 /-- Negating and reversing the first block of `unitaryLeviWeight` recovers the conjugate row. -/
 @[simp]
-theorem unitaryLeviWeight_recoverLeft (chosen conjugate : List ℤ) :
+theorem reverse_take_map_neg_unitaryLeviWeight (chosen conjugate : List ℤ) :
     (((unitaryLeviWeight chosen conjugate).map fun x => -x).take conjugate.length).reverse =
       conjugate := by
-  simp only [unitaryLeviWeight, List.map_append, List.map_map, Function.comp_def, Int.neg_neg,
-    List.map_id_fun', id_eq, List.take_left' List.length_reverse, List.reverse_reverse]
+  rw [← List.map_take, take_unitaryLeviWeight]
+  simp [Function.comp_def]
 
 /-- Dropping the first block of `unitaryLeviWeight` recovers the chosen row. -/
 @[simp]
-theorem unitaryLeviWeight_recoverRight (chosen conjugate : List ℤ) :
+theorem drop_unitaryLeviWeight (chosen conjugate : List ℤ) :
     (unitaryLeviWeight chosen conjugate).drop conjugate.length = chosen := by
-  have h : (conjugate.reverse.map (fun x => -x)).length = conjugate.length :=
-    (List.length_map ..).trans List.length_reverse
-  rw [unitaryLeviWeight, List.drop_left' h]
+  rw [unitaryLeviWeight_eq]
+  exact List.drop_left' (by simp)
 
 end TauCeti
