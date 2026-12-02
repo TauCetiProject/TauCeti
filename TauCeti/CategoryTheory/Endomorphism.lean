@@ -20,8 +20,8 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
 actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor.mapEnd X` is
-injective, respectively bijective, exactly when the functor is injective, respectively bijective,
-on `X ⟶ X` (`CategoryTheory.Functor.mapEnd_injective_iff`,
+injective, surjective or bijective exactly when the functor is so on `X ⟶ X`
+(`CategoryTheory.Functor.mapEnd_injective_iff`, `CategoryTheory.Functor.mapEnd_surjective_iff`,
 `CategoryTheory.Functor.mapEnd_bijective_iff`).
 
 An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`).
@@ -95,14 +95,22 @@ theorem mapEnd_injective_iff (F : C ⥤ D) (X : C) :
   (End.homEquiv.symm.comp_injective (F.map ∘ End.homEquiv)).trans
     (End.homEquiv.injective_comp F.map)
 
+/-- The induced monoid homomorphism on `End X` is surjective exactly when the functor is
+surjective on the endomorphisms of `X`, as it is for a full functor. -/
+@[simp]
+theorem mapEnd_surjective_iff (F : C ⥤ D) (X : C) :
+    Function.Surjective (F.mapEnd X) ↔
+      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
+  (End.homEquiv.symm.comp_surjective (F.map ∘ End.homEquiv)).trans
+    (End.homEquiv.surjective_comp F.map)
+
 /-- The induced monoid homomorphism on `End X` is bijective exactly when the functor is bijective
 on the endomorphisms of `X`. -/
 @[simp]
 theorem mapEnd_bijective_iff (F : C ⥤ D) (X : C) :
     Function.Bijective (F.mapEnd X) ↔
       Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
-  (End.homEquiv.symm.comp_bijective (F.map ∘ End.homEquiv)).trans
-    (End.homEquiv.bijective_comp F.map)
+  and_congr (F.mapEnd_injective_iff X) (F.mapEnd_surjective_iff X)
 
 /-- The fully faithful automorphism equivalence acts by the functor on automorphisms. -/
 @[simp]

@@ -37,9 +37,8 @@ An endomorphism with a scalar multiple equal to the identity is invertible
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
 `Functor.mapEndAlgHom`, which has the same underlying function as Mathlib's monoid homomorphism
-`Functor.mapEnd`; so, like it, it is injective, respectively bijective, exactly when the functor is
-injective, respectively bijective, on the object's endomorphisms (for instance, injective when the
-functor is faithful).
+`Functor.mapEnd`; so, like it, it is injective, surjective or bijective exactly when the functor is
+so on the object's endomorphisms (for instance, injective when the functor is faithful).
 -/
 
 public section
@@ -200,6 +199,14 @@ theorem mapEndAlgHom_injective_iff (X : C) :
     Function.Injective (F.mapEndAlgHom R X) ↔
       Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
   F.mapEnd_injective_iff X
+
+/-- The induced algebra homomorphism on `End X` is surjective exactly when the functor is
+surjective on the endomorphisms of `X`, as it is for a full functor. -/
+@[simp]
+theorem mapEndAlgHom_surjective_iff (X : C) :
+    Function.Surjective (F.mapEndAlgHom R X) ↔
+      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
+  F.mapEnd_surjective_iff X
 
 /-- The induced algebra homomorphism on `End X` is bijective exactly when the functor is bijective
 on the endomorphisms of `X`. -/
