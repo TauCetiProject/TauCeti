@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Smooth sections are dense in the `C^N` sections of a vector bundle
@@ -183,28 +184,22 @@ theorem smul_mem_closure_setOf_contMDiff (s : Cₛ^N⟮I; F, V⟯) {ψ : C^N⟮I
     { carrier := {s | ContMDiff I (I.prod 𝓘(ℝ, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)}
       add_mem' := fun {a b} ha hb ↦ (⟨_, ha⟩ + ⟨_, hb⟩ : Cₛ^∞⟮I; F, V⟯).contMDiff
       zero_mem' := (0 : Cₛ^∞⟮I; F, V⟯).contMDiff }
-  -- A partition of unity on the support of `ψ`, subordinate to the base sets of the
-  -- trivializations, of which only finitely many members meet that compact support.
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I (_root_.isClosed_tsupport ψ)
-    (fun x : M ↦ (trivializationAt F V x).baseSet) (fun x ↦ (trivializationAt F V x).open_baseSet)
-    fun x _ ↦ mem_iUnion.2 ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩
-  have hfin : {j | (support (ρ j) ∩ _root_.tsupport ψ).Nonempty}.Finite :=
-    ρ.locallyFinite.finite_nonempty_inter_compact hψc
+  -- Finitely many smooth functions, subordinate to the base sets of the trivializations, summing
+  -- to one on the compact support of `ψ`.
+  obtain ⟨J, ρ, hρ, -, -, -, hρ1⟩ := hψc.isCompact.exists_finset_contMDiff_sum_eq_one I
+    (n := (∞ : ℕ∞ω)) le_rfl (fun x : M ↦ (trivializationAt F V x).open_baseSet)
+    fun x _ ↦ ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩
   let φ (j : M) : C^N⟮I, M; ℝ⟯ :=
     ⟨fun y ↦ ρ j y * ψ y, ((ρ j).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)).mul ψ.contMDiff⟩
   have hφ (j : M) (y : M) : (φ j • s) y = (ρ j y * ψ y) • s y := by
     rw [smul_apply, ContMDiffMap.coeFn_mk]
-  have hs : ψ • s = ∑ j ∈ hfin.toFinset, φ j • s := by
+  have hs : ψ • s = ∑ j ∈ J, φ j • s := by
     ext y
     rw [coe_sum, Finset.sum_apply, smul_apply]
     by_cases hy : y ∈ _root_.tsupport ψ
-    · have hsupp : (support fun j ↦ ρ j y) ⊆ hfin.toFinset := fun j hj ↦
-        hfin.mem_toFinset.2 ⟨y, hj, hy⟩
-      calc ψ y • s y = (∑ᶠ j, ρ j y) • (ψ y • s y) := by rw [ρ.sum_eq_one hy, one_smul]
-        _ = ∑ j ∈ hfin.toFinset, ρ j y • (ψ y • s y) := by
-          rw [finsum_eq_sum_of_support_subset _ hsupp, Finset.sum_smul]
-        _ = ∑ j ∈ hfin.toFinset, (φ j • s) y :=
-          Finset.sum_congr rfl fun j _ ↦ by rw [hφ, mul_smul]
+    · calc ψ y • s y = (∑ j ∈ J, ρ j y) • (ψ y • s y) := by rw [hρ1 y hy, one_smul]
+        _ = ∑ j ∈ J, ρ j y • (ψ y • s y) := Finset.sum_smul ..
+        _ = ∑ j ∈ J, (φ j • s) y := Finset.sum_congr rfl fun j _ ↦ by rw [hφ, mul_smul]
     · simp [hφ, image_eq_zero_of_notMem_tsupport hy]
   have hmem : ψ • s ∈ S.topologicalClosure := by
     rw [hs]
@@ -229,21 +224,13 @@ theorem dense_setOf_contMDiff :
   -- Smooth compactly supported cutoffs `ψ n`, equal to one on the `n + 1`-st compact set `K`
   -- of an exhaustion of `M`.
   let K := CompactExhaustion.choice M
-  have hcut (n : ℕ) : ∃ ψ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ ψ ∧ HasCompactSupport ψ ∧
-      ∀ x ∈ K (n + 1), ψ x = 1 := by
-    obtain ⟨ψ, hψ, -, hψs, hψ1⟩ :=
-      (K.isCompact (n + 1)).isClosed.exists_contMDiff_tsupport_subset_eq_one_iff (I := I)
-        isOpen_interior (K.subset_interior_succ (n + 1))
-    exact ⟨ψ, hψ, (K.isCompact (n + 2)).of_isClosed_subset (_root_.isClosed_tsupport ψ)
-      (hψs.trans interior_subset), fun x hx ↦ (hψ1 x).1 hx⟩
-  choose ψ hψ hψc hψ1 using hcut
-  let ψ' (n : ℕ) : C^N⟮I, M; ℝ⟯ := ⟨ψ n, (hψ n).of_le (WithTop.coe_le_coe.2 le_top)⟩
+  choose ψ hψc hψ1 using fun n ↦
+    (K.isCompact (n + 1)).exists_contMDiffMap_one_nhds_hasCompactSupport I
+  let ψ' (n : ℕ) : C^N⟮I, M; ℝ⟯ := ⟨ψ n, (ψ n).contMDiff.of_le (WithTop.coe_le_coe.2 le_top)⟩
   have hψ' (n : ℕ) (y : M) : (ψ' n • s) y = ψ n y • s y := by
     rw [smul_apply, ContMDiffMap.coeFn_mk]
-  refine closure_closure (s := {s : Cₛ^N⟮I; F, V⟯ | ContMDiff I (I.prod 𝓘(ℝ, F)) ∞
-    fun x ↦ TotalSpace.mk' F x (s x)}) ▸ mem_closure_of_tendsto (f := fun n ↦ ψ' n • s)
-    (b := atTop) ?_ (Eventually.of_forall fun n ↦
-      smul_mem_closure_setOf_contMDiff e U hU s (ψ := ψ' n) (hψc n))
+  refine isClosed_closure.mem_of_tendsto (f := fun n ↦ ψ' n • s) (b := atTop) ?_
+    (Eventually.of_forall fun n ↦ smul_mem_closure_setOf_contMDiff e U hU s (ψ := ψ' n) (hψc n))
   -- The frame coefficients of `ψ n • s` agree with those of `s` near each compact set, for `n`
   -- large.
   rw [(isInducing_sectionFrameCoordinates e U hU).tendsto_nhds_iff, tendsto_pi_nhds]
@@ -256,6 +243,6 @@ theorem dense_setOf_contMDiff :
     K.subset_interior_succ n (K.subset hn (hm (mem_image_of_mem _ hx)))
   filter_upwards [(isOpen_interior.preimage continuous_subtypeVal).mem_nhdsSet.2 hsub]
     with x hx
-  simp [hψ', hψ1 n x (interior_subset hx)]
+  simp [hψ', (hψ1 n).self_of_nhdsSet _ (interior_subset hx)]
 
 end ContMDiffSection
