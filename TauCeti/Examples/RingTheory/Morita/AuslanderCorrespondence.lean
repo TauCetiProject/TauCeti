@@ -38,6 +38,8 @@ Morita-Tachikawa and Auslander correspondences on the dual numbers `B = k[ε]` o
   modules.
 * `B` and `B ⊕ k` are generator-cogenerators of `mod B`, while `k` is not a generator: every map
   `k ⟶ B` is killed by `ε`.
+* The Auslander correspondence sends the class of `B` to the class of `End_B(B ⊕ k)`, so the
+  converse construction recovers `B` up to Morita equivalence.
 * `B` is self-injective, so it has dominant dimension `⊤`, and so does `End_B(B) ≅ Bᵐᵒᵖ`. But `B`
   has infinite global dimension, so dominant dimension alone does not make an Auslander algebra.
 * Over a field `k`, the additive generators `k` and `k ⊕ k` of `mod k` have Morita equivalent
@@ -131,6 +133,22 @@ example : dominantDimension B = ⊤ ∧ dominantDimension (Module.End B B) = ⊤
   · have hreg : ¬ IsRegularLocalRing B := fun _ ↦ by
       exact DualNumber.eps_ne_zero (R := k) (mul_self_eq_zero.mp DualNumber.eps_mul_eps)
     exact not_lt_top_iff.mp (hreg ∘ isRegularLocalRing_iff_globalDimension_lt_top.mpr)
+
+open scoped ModuleCat.Algebra in
+/-- *auslanderCorrespondence_dualNumber*: the Auslander correspondence sends the Morita class of
+`B` to the Morita class of `End_B(B ⊕ k)`. Since it is a bijection, its inverse, the converse
+construction, recovers the class of `B` from that of `End_B(B ⊕ k)`. -/
+example (A : {A : AlgCat.{u} k // Module.Finite k A ∧ IsRepresentationFinite.{u} A})
+    (Γ : {Γ : AlgCat.{u} k // Module.Finite k Γ ∧ IsAuslanderAlgebra Γ})
+    (hA : A.val = AlgCat.of k B)
+    (hΓ : Γ.val = AlgCat.of k (Module.End B (FGModuleCat.of B B ⊞ residueFG B).obj)) :
+    (auslanderCorrespondence k).symm (Quotient.mk _ Γ) = Quotient.mk _ A := by
+  obtain ⟨A, hA'⟩ := A
+  obtain ⟨Γ, hΓ'⟩ := Γ
+  subst hA hΓ
+  rw [Equiv.symm_apply_eq, eq_comm]
+  exact (auslanderCorrespondence_apply_mk_eq_iff k _ _ _ (isAdditiveGenerator_dualNumber k)).2
+    (.of_algEquiv k AlgEquiv.refl)
 
 end DualNumber
 
