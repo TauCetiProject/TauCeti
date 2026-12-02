@@ -130,13 +130,31 @@ theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
       ring
     push_cast
     rw [he]
-  have hcount : q.count (· ≡ b [MOD q]) = 1 := by
-    rw [Nat.count_modEq_card q hq b, Nat.div_self hq, Nat.mod_self]
-    simp
-  have hp : Function.Periodic (fun k : ℕ ↦ k ≡ b [MOD q]) q :=
-    (Nat.periodic_mod q).comp (· = b % q)
-  simpa only [hcong, zero_add, Nat.Ico_zero_eq_range, hcount, Nat.cast_one, mul_one] using
-    hp.abs_card_filter_Ico_floor_sub_le_count hq 0 hY
+  have hcount : #{k ∈ range ⌊Y⌋₊ | k ≡ b [MOD q]} =
+      ⌊Y⌋₊ / q + if b % q < ⌊Y⌋₊ % q then 1 else 0 := by
+    rw [← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ hq]
+  have hquot := (Nat.floor_div_natCast Y q).symm
+  have hlo := Nat.floor_le (div_nonneg hY (Nat.cast_nonneg q))
+  have hhi := Nat.lt_floor_add_one (Y / (q : K))
+  by_cases hb_rem : b % q < ⌊Y⌋₊ % q
+  · -- With an extra hit, the count is above `Y / q`. Use the periodic estimate at the
+    -- integer cutoff, where the excess is at least as large.
+    have hperiod : q.count (· ≡ b [MOD q]) = 1 := by
+      rw [Nat.count_modEq_card q hq b, Nat.div_self hq, Nat.mod_self]
+      simp
+    have hp : Function.Periodic (fun k : ℕ ↦ k ≡ b [MOD q]) q :=
+      (Nat.periodic_mod q).comp (· = b % q)
+    have hN : |(#{k ∈ range ⌊Y⌋₊ | k ≡ b [MOD q]} : K) - (⌊Y⌋₊ : K) / q| ≤ 1 := by
+      simpa only [zero_add, Nat.floor_natCast, Nat.Ico_zero_eq_range, hperiod, Nat.cast_one,
+        mul_one] using hp.abs_card_filter_Ico_floor_sub_le_count hq 0
+          (Nat.cast_nonneg (α := K) ⌊Y⌋₊)
+    simp only [hcong, hcount, ite_eq_left hb_rem, hquot, Nat.cast_add, Nat.cast_one] at hN ⊢
+    rw [abs_of_nonneg (by linarith)]
+    exact (sub_le_sub_left (div_le_div_of_nonneg_right (Nat.floor_le hY) (Nat.cast_nonneg q))
+      _).trans ((le_abs_self _).trans hN)
+  · -- With no extra hit, the count is the floor of `Y / q`.
+    simp only [hcong, hcount, ite_eq_right hb_rem, Nat.add_zero, hquot, abs_sub_le_iff]
+    exact ⟨by linarith, by linarith⟩
 
 /-- Counting multiples of `u > 0` in `(0, X]` with residue `a` modulo `q` reduces to
 counting indices of the progression `u * (k + 1)` below the rescaled cutoff. -/
