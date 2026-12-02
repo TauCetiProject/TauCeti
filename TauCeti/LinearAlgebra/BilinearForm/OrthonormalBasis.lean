@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Normalization
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
 # Orthonormal bases of a bilinear form
@@ -26,9 +25,9 @@ without an inner-product-space structure:
   `J = J' = 1` of `isAdjointPair_toLinearMap₂`).
 
 Such bases exist for every positive definite symmetric bilinear form on a finite-dimensional real
-vector space (`LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one`): normalize an orthogonal basis
-(`LinearMap.BilinForm.exists_orthogonal_basis`) by the square roots of its positive self-pairings
-(`QuadraticForm.toMatrix_unitsSMul_inv`).
+vector space (`LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one`): this is the case of no
+negative squares of Sylvester's normal form
+(`LinearMap.BilinForm.exists_basis_toMatrix_eq_diagonal_ite_lt_sigNeg`).
 In such a basis, endomorphisms preserving `B` have orthogonal matrices, and a group of
 endomorphisms closed under `B`-adjoints becomes a transpose-stable group of matrices.
 -/
@@ -67,17 +66,12 @@ theorem exists_basis_toMatrix₂_eq_one {V : Type*} [AddCommGroup V] [Module ℝ
     [FiniteDimensional ℝ V] {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
     (hpos : B.toQuadraticMap.PosDef) :
     ∃ b : Basis (Fin (finrank ℝ V)) ℝ V, LinearMap.toMatrix₂ b b B = 1 := by
-  let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-  obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
-  have hassoc : QuadraticMap.associated B.toQuadraticMap = B :=
-    QuadraticMap.associated_left_inverse _ hB.eq
-  have hd (i) : 0 < B.toQuadraticMap (v i) := hpos (v i) (v.ne_zero i)
-  -- Divide each vector of the orthogonal basis by the square root of its square.
-  have h := QuadraticForm.toMatrix_unitsSMul_inv (by rwa [hassoc])
-    (c := fun i ↦ Units.mk0 √(B.toQuadraticMap (v i)) (Real.sqrt_pos.mpr (hd i)).ne')
-    fun i ↦ Real.mul_self_sqrt (hd i).le
-  rw [QuadraticForm.toMatrix, hassoc] at h
-  exact ⟨_, h⟩
+  -- This is Sylvester's normal form with no negative squares.
+  obtain ⟨e, he⟩ := exists_basis_toMatrix_eq_diagonal_ite_lt_sigNeg hB
+    (hB.isRefl.nondegenerate_iff_separatingLeft.2 (separatingLeft_of_anisotropic hpos.anisotropic))
+  simp only [QuadraticForm.sigNeg_eq_zero_of_posDef hpos, Nat.not_lt_zero, ite_false,
+    Matrix.diagonal_one] at he
+  exact ⟨e, he⟩
 
 end LinearMap.BilinForm
 
