@@ -19,9 +19,8 @@ Let `X` be a scheme, `p` a prime and `I` an ideal sheaf on `X` with closed subsc
 groups on the underlying space of `X`. On an affine open `U` the sections of `WₙO_{V(I)}` are
 `Wₙ(Γ(X, U) ⧸ I(U))`, so the sections of `WI` and `WₙI` over `U` are the Witt vectors all of whose
 Witt coordinates lie in `I(U)`, the affine Witt ideals `WittVector.ideal` and
-`TruncatedWittVector.ideal`. These sheaves are the coefficients of Witt vector cohomology with
-supports in Berthelot, Bloch and Esnault, and their higher direct images define Witt-rational
-singularities.
+`TruncatedWittVector.ideal`. Berthelot, Bloch and Esnault use `WI ⊗ ℚ`, for the ideal `I` of the
+boundary of a compactification, to define Witt vector cohomology with compact supports.
 
 Restricting Witt vectors to `V(I)` is surjective on sections over affine opens, since
 `Γ(X, U) → Γ(V(I), ι⁻¹ U)` is and Witt vectors of a surjection are surjective. The affine opens
@@ -61,8 +60,6 @@ sequences of sheaves of abelian groups.
 
 * P. Berthelot, S. Bloch and H. Esnault, *On Witt vector cohomology for singular varieties*,
   Compos. Math. 143 (2007), §2.
-* A. Chatzistamatiou and K. Rülling, *Hodge–Witt cohomology and Witt-rational singularities*,
-  Doc. Math. 17 (2012), §1.1.
 -/
 
 public section
