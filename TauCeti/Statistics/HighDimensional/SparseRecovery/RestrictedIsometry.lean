@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Nullspace
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
-import TauCeti.InformationTheory.Hamming
 
 /-!
 # From the restricted isometry property to the restricted nullspace property
@@ -84,11 +83,11 @@ theorem one_sub_mul_restrictedL1Norm_le (hA : A.HasRIP (2 * s) δ) (hs : 0 < s)
     (by simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard 0))
     (fun k _ ↦ by
       simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard (k + 1)))
-    (fun k _ j ↦ by
-      simp only [hu_def]
-      by_cases h : ℓ j = 0
-      · exact Or.inr (v.toLp_indicator_apply_of_notMem (by simp [h]))
-      · exact Or.inl (v.toLp_indicator_apply_of_notMem (by simpa using h)))
+    (fun k _ ↦ by
+      -- The leading block and block `k + 1` are disjoint, so the truncations are orthogonal.
+      simp only [hu_def, PiLp.inner_apply]
+      refine sum_eq_zero fun j _ ↦ ?_
+      by_cases h : ℓ j = 0 <;> simp [Set.indicator_apply, h])
     (hdecomp ▸ hv)
   rcases le_or_gt 1 δ with h1 | h1
   · nlinarith [v.restrictedL1Norm_nonneg S, v.restrictedL1Norm_nonneg univ, hA.nonneg (by omega)]

@@ -32,11 +32,11 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
   nonnegative when some nonzero vector is sparse of its order, in particular on a nonempty index
   type at positive order.
 * `Matrix.HasRIP.abs_inner_le`: restricted orthogonality, `|⟪A x, A y⟫| ≤ δ ‖x‖ ‖y‖` for
-  `s`-sparse `x` and `t`-sparse `y` with disjoint supports under the restricted isometry property
-  of order `s + t` (Foucart–Rauhut, Prop 6.3).
+  orthogonal `x` and `y`, `x` `s`-sparse and `y` `t`-sparse, under the restricted isometry
+  property of order `s + t` (Foucart–Rauhut, Prop 6.3, for disjoint supports).
 * `Matrix.HasRIP.one_sub_mul_norm_le`: under the restricted isometry property of order `s + t`,
-  if `u + ∑ₖ wₖ` is in the kernel, with `u` `s`-sparse, the `wₖ` `t`-sparse and `u` disjoint from
-  every `wₖ`, then `(1 - δ) ‖u‖ ≤ δ ∑ₖ ‖wₖ‖`.
+  if `u + ∑ₖ wₖ` is in the kernel, with `u` `s`-sparse, the `wₖ` `t`-sparse and `u` orthogonal
+  to every `wₖ`, then `(1 - δ) ‖u‖ ≤ δ ∑ₖ ‖wₖ‖`.
 
 ## References
 
@@ -135,16 +135,12 @@ theorem nonneg [Nonempty ι] (hA : A.HasRIP s δ) (hs : 1 ≤ s) : 0 ≤ δ := b
   exact (TauCeti.hammingNorm_single_le_one j (1 : ℝ)).trans hs
 
 /-- **Restricted orthogonality.** If `A` has the restricted isometry property of order `s + t`
-with constant `δ`, then `|⟪A x, A y⟫| ≤ δ ‖x‖ ‖y‖` for `s`-sparse `x` and `t`-sparse `y` with
-disjoint supports. -/
+with constant `δ`, then `|⟪A x, A y⟫| ≤ δ ‖x‖ ‖y‖` for orthogonal `x` and `y`, `x` `s`-sparse
+and `y` `t`-sparse; for instance `x` and `y` with disjoint supports. -/
 theorem abs_inner_le {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanSpace ℝ ι}
     (hx : hammingNorm (WithLp.ofLp x) ≤ s) (hy : hammingNorm (WithLp.ofLp y) ≤ t)
-    (hxy : ∀ j, x j = 0 ∨ y j = 0) :
+    (hxy : ⟪x, y⟫ = 0) :
     |⟪toEuclideanLin A x, toEuclideanLin A y⟫| ≤ δ * ‖x‖ * ‖y‖ := by
-  have hinner : ⟪x, y⟫ = 0 := by
-    rw [PiLp.inner_apply]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rcases hxy j with h | h <;> simp [h]
   have hsp (a b : ℝ) : hammingNorm (WithLp.ofLp (a • x + b • y)) ≤ s + t := by
     rw [WithLp.ofLp_add, WithLp.ofLp_smul, WithLp.ofLp_smul]
     exact (TauCeti.hammingNorm_add_le _ _).trans (add_le_add
@@ -160,8 +156,8 @@ theorem abs_inner_le {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanSpace 
   set v := ‖y‖⁻¹ • y with hv_def
   have hu : ‖u‖ = 1 := norm_smul_inv_norm hx0
   have hv : ‖v‖ = 1 := norm_smul_inv_norm hy0
-  have huv : ⟪u, v⟫ = 0 := by rw [hu_def, hv_def, real_inner_smul_left, real_inner_smul_right,
-    hinner, mul_zero, mul_zero]
+  have huv : ⟪u, v⟫ = 0 := by
+    simp only [hu_def, hv_def, real_inner_smul_left, real_inner_smul_right, hxy, mul_zero]
   have hadd : ‖u + v‖ ^ 2 = 2 := by rw [norm_add_sq_real, hu, hv, huv]; norm_num
   have hsub : ‖u - v‖ ^ 2 = 2 := by rw [norm_sub_sq_real, hu, hv, huv]; norm_num
   have hpol : ‖toEuclideanLin A (u + v)‖ ^ 2 - ‖toEuclideanLin A (u - v)‖ ^ 2 =
@@ -182,7 +178,7 @@ theorem abs_inner_le {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanSpace 
   -- Undo the normalization: `⟪A x, A y⟫ = ‖x‖ ‖y‖ ⟪A u, A v⟫`.
   have hxy' : ⟪toEuclideanLin A x, toEuclideanLin A y⟫ =
       ‖x‖ * ‖y‖ * ⟪toEuclideanLin A u, toEuclideanLin A v⟫ := by
-    rw [hu_def, hv_def, map_smul, map_smul, real_inner_smul_left, real_inner_smul_right]
+    simp only [hu_def, hv_def, map_smul, real_inner_smul_left, real_inner_smul_right]
     field_simp
   rw [hxy', abs_mul, abs_of_nonneg (mul_nonneg (norm_nonneg x) (norm_nonneg y)), mul_assoc δ,
     mul_comm δ]
@@ -190,12 +186,12 @@ theorem abs_inner_le {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanSpace 
 
 /-- **The restricted isometry step of the block argument.** Let `A` have the restricted isometry
 property of order `s + t` with constant `δ`, and let `u + ∑_{k ∈ K} w k` lie in the kernel of
-`A`, where `u` is `s`-sparse, every `w k` is `t`-sparse and `u` has support disjoint from every
-`w k`. Then `(1 - δ) ‖u‖ ≤ δ ∑_{k ∈ K} ‖w k‖`. -/
+`A`, where `u` is `s`-sparse, every `w k` is `t`-sparse and `u` is orthogonal to every `w k`
+(for instance, has support disjoint from every `w k`). Then `(1 - δ) ‖u‖ ≤ δ ∑_{k ∈ K} ‖w k‖`. -/
 theorem one_sub_mul_norm_le {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ)
     {u : EuclideanSpace ℝ ι} {w : κ → EuclideanSpace ℝ ι} {K : Finset κ}
     (hu : hammingNorm (WithLp.ofLp u) ≤ s) (hw : ∀ k ∈ K, hammingNorm (WithLp.ofLp (w k)) ≤ t)
-    (huw : ∀ k ∈ K, ∀ j, u j = 0 ∨ w k j = 0)
+    (huw : ∀ k ∈ K, ⟪u, w k⟫ = 0)
     (h0 : toEuclideanLin A (u + ∑ k ∈ K, w k) = 0) :
     (1 - δ) * ‖u‖ ≤ δ * ∑ k ∈ K, ‖w k‖ := by
   -- `δ ‖w k‖ ≥ 0`: a nonzero `w k`, which is `(s + t)`-sparse, forces `δ ≥ 0`.
@@ -207,9 +203,10 @@ theorem one_sub_mul_norm_le {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ)
     · exact mul_nonneg (hA.nonneg_of_ne_zero ((hw k hk).trans (by omega)) h0) (norm_nonneg _)
   -- `0 = ⟪A u, A (u + ∑ w k)⟫ ≥ ‖A u‖² - δ ‖u‖ ∑ ‖w k‖`.
   have hinner : 0 = ‖toEuclideanLin A u‖ ^ 2 +
-      ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ := by
-    rw [← real_inner_self_eq_norm_sq, ← inner_sum, ← inner_add_right, ← map_sum, ← map_add, h0,
-      inner_zero_right]
+      ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ :=
+    calc (0 : ℝ) = ⟪toEuclideanLin A u, toEuclideanLin A (u + ∑ k ∈ K, w k)⟫ := by simp [h0]
+      _ = _ := by
+        simp only [map_add, map_sum, inner_add_right, inner_sum, real_inner_self_eq_norm_sq]
   have hb : ∑ k ∈ K, -(δ * ‖u‖ * ‖w k‖) ≤
       ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ :=
     Finset.sum_le_sum fun k hk ↦ (abs_le.1 (hA.abs_inner_le hu (hw k hk) (huw k hk))).1

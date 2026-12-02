@@ -13,7 +13,8 @@ import Mathlib.Data.Fin.Tuple.Sort
 
 The truncation of `x : EuclideanSpace ℝ ι` to a finite set `B` of coordinates is
 `WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))`, which replaces the coordinates outside
-`B` by zero; its sparsity and norms are in `TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity`.
+`B` by zero; its sparsity and norms, and the decomposition of `x` into its truncations to the
+fibres of a map `ℓ : ι → ℕ`, are in `TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity`.
 
 The block argument of compressive sensing sorts the coordinates of `x` by decreasing absolute
 value and cuts them into consecutive blocks of at most `s` coordinates: the leading block carries
@@ -23,8 +24,6 @@ every coordinate of a block is at most the average of `|x|` over the preceding b
 
 ## Main results
 
-* `EuclideanSpace.sum_toLp_indicator_fiber`, `EuclideanSpace.sum_restrictedL1Norm_fiber`: `x`
-  and `‖x‖₁` are the sums over the fibres of a map `ℓ : ι → ℕ` with values below `N`.
 * `EuclideanSpace.exists_decreasing_blocks`: the decomposition into blocks of decreasing absolute
   value.
 * `EuclideanSpace.sum_norm_toLp_indicator_succ_le`,
@@ -55,27 +54,6 @@ namespace EuclideanSpace
 
 variable {ι : Type*}
 
-/-- A vector is the sum of its truncations to the fibres of a map `ℓ : ι → ℕ` with values
-below `N`. -/
-theorem sum_toLp_indicator_fiber (x : EuclideanSpace ℝ ι) [Fintype ι] {ℓ : ι → ℕ} {N : ℕ}
-    (hℓ : ∀ j, ℓ j < N) :
-    ∑ k ∈ range N, WithLp.toLp 2 (((({j | ℓ j = k} : Finset ι)) : Set ι).indicator
-      (WithLp.ofLp x)) = x := by
-  ext j
-  rw [WithLp.ofLp_sum, Finset.sum_apply, sum_eq_single (ℓ j)]
-  · simp
-  · intro k _ hk
-    rw [WithLp.ofLp_toLp, Set.indicator_of_notMem (by simpa using Ne.symm hk)]
-  · exact fun h ↦ absurd (mem_range.2 (hℓ j)) h
-
-/-- The `ℓ¹` norm of `x` is the sum of its restricted norms on the fibres of a map
-`ℓ : ι → ℕ` with values below `N`. -/
-theorem sum_restrictedL1Norm_fiber (x : EuclideanSpace ℝ ι) [Fintype ι] {ℓ : ι → ℕ} {N : ℕ}
-    (hℓ : ∀ j, ℓ j < N) :
-    ∑ k ∈ range N, x.restrictedL1Norm {j | ℓ j = k} = x.restrictedL1Norm univ := by
-  simp only [restrictedL1Norm_def]
-  exact sum_fiberwise_of_maps_to (fun j _ ↦ mem_range.2 (hℓ j)) _
-
 /-- **The later blocks.** Let `ℓ` cut the coordinates of `x` into blocks of at most `s`
 coordinates, decreasing in `|x|`, every block followed by a nonempty block being full. Then the
 truncations of `x` to the blocks `1, …, N` have norms summing to at most `‖x‖₁ / √s`: every
@@ -91,10 +69,10 @@ theorem sum_norm_toLp_indicator_succ_le (x : EuclideanSpace ℝ ι) [Fintype ι]
       ≤ ∑ k ∈ range N, x.restrictedL1Norm {j | ℓ j = k} / √(s : ℝ) := by
         refine sum_le_sum fun k _ ↦ x.norm_toLp_indicator_le_div_sqrt
           (x.restrictedL1Norm_nonneg _) (hcard (k + 1)) fun j hj ↦ ?_
-        have hj : ℓ j = k + 1 := by simpa using hj
+        have hj : ℓ j = k + 1 := (mem_filter_univ j).1 hj
         rw [← hfull k ⟨j, by omega⟩, ← nsmul_eq_mul, restrictedL1Norm_def]
         refine card_nsmul_le_sum {i | ℓ i = k} _ _ fun i hi ↦ hcmp j i ?_
-        rw [(mem_filter.1 hi).2, hj]
+        rw [(mem_filter_univ i).1 hi, hj]
         omega
     _ ≤ x.restrictedL1Norm univ / √(s : ℝ) := by
         -- The fibres over `range N` are disjoint, so their restricted norms add up to at most
@@ -119,7 +97,7 @@ theorem restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator (x : EuclideanSpace ℝ
   · -- The first block has `s` coordinates and dominates every other coordinate.
     refine (x.restrictedL1Norm_le_of_card_le (hfull h ▸ hS) fun i hi j hj ↦ hcmp j i ?_).trans
       ((x.restrictedL1Norm_le_sqrt_card_mul_norm _).trans (by rw [hfull h]))
-    simp only [mem_filter, mem_univ, true_and] at hi hj
+    rw [mem_filter_univ] at hi hj
     omega
   · -- The first block is everything, so `‖x_S‖₁ ≤ √#S ‖x_S‖ ≤ √s ‖x‖`.
     push Not at h
@@ -149,8 +127,8 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
     calc #{j | ℓ j = k} ≤ #(Ico (k * s) (k * s + s)) := by
           refine card_le_card_of_injOn (fun j ↦ (r j : ℕ)) (fun j hj ↦ ?_)
             fun i _ j _ hij ↦ hrinj (Fin.ext hij)
-          simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hj
-          simp only [coe_Ico, Set.mem_Ico]
+          rw [mem_coe, mem_filter_univ] at hj
+          rw [mem_coe, mem_Ico]
           exact ⟨hj ▸ Nat.div_mul_le_self _ _, hj ▸ Nat.lt_div_mul_add hs⟩
       _ = s := by simp
   refine ⟨ℓ, fun i j hij ↦ ?_, hcard, fun k ⟨i, hi⟩ ↦ ?_,
@@ -175,9 +153,9 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
     _ ≤ _ := by
         refine card_le_card_of_injOn (fun t : Fin s ↦ e.symm (σ ⟨k * s + t, hlt t t.isLt⟩))
           (fun t _ ↦ ?_) fun t _ t' _ h ↦ ?_
-        · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, ℓ, r,
-            Equiv.apply_symm_apply, Equiv.symm_apply_apply]
-          rw [show k * s + t = t + k * s by ring, Nat.add_mul_div_right _ _ hs,
+        · rw [mem_coe, mem_filter_univ]
+          simp only [ℓ, r, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+          rw [add_comm (k * s), Nat.add_mul_div_right _ _ hs,
             Nat.div_eq_of_lt t.isLt, zero_add]
         · simpa [Fin.ext_iff] using congrArg Fin.val (σ.injective (e.symm.injective h))
 
