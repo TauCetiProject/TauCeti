@@ -232,18 +232,8 @@ theorem IsCompact.preimage_val_of_pairwise_disjoint {X ι : Type*} [TopologicalS
     {U : ι → TopologicalSpace.Opens X} {A : Set X} (hA : IsCompact A)
     (hU : Pairwise fun i k ↦ Disjoint (A ∩ U i) (A ∩ U k)) (hAU : A ⊆ ⋃ i, (U i : Set X))
     (i : ι) : IsCompact ((Subtype.val : U i → X) ⁻¹' A) := by
-  -- `A` lies in `U i` together with the open union of the other `U k`, which misses `A ∩ U i`.
-  refine (U i).isOpenEmbedding'.isInducing.isCompact_preimage_of_subset_union
-    (V := ⋃ (k : ι) (_ : k ≠ i), (U k : Set X))
-    (isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ (U k).isOpen) hA (fun x hx ↦ ?_) ?_
-  · obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-    rw [Subtype.range_val]
-    by_cases hki : k = i
-    · exact .inl (hki ▸ hxk)
-    · exact .inr (mem_iUnion₂.2 ⟨k, hki, hxk⟩)
-  · rw [Subtype.range_val]
-    refine disjoint_left.2 fun x hx hxV ↦ ?_
-    obtain ⟨k, hki, hxk⟩ := mem_iUnion₂.1 hxV
-    exact disjoint_left.1 (hU hki) ⟨hx.1, hxk⟩ hx
+  rw [← preimage_inter_range, Subtype.range_val]
+  exact (U i).isOpenEmbedding'.isInducing.isCompact_preimage'
+    (hA.inter_of_subset_iUnion (fun k ↦ (U k).isOpen) hU hAU i) (by simp)
 
 end

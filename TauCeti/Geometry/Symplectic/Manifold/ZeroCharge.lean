@@ -50,12 +50,16 @@ When `σ⁻¹(Z)` is compact, the zero charge obeys the laws of a positive cohom
   (`ContinuousMap.zeroCharge_eq_of_homotopy`);
 * **degree**: it multiplies by the degree of a proper reparametrization `θ : 𝔻 → 𝔻`
   (`ContinuousMap.zeroCharge_comp`);
-* **additivity**: it is the sum of the zero charges of finitely many disjoint round subdiscs
-  containing `σ⁻¹(Z)` (`ContinuousMap.zeroCharge_eq_sum`).
+* **additivity**: it is the sum of the zero charges of finitely many disjoint subdiscs containing
+  `σ⁻¹(Z)`, parametrized by orientation-preserving open embeddings `𝔻 → 𝔻`
+  (`ContinuousMap.zeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
+  (`ContinuousMap.zeroCharge_eq_sum`).
 
 These are the local degree's naturality under proper maps, invariance under homotopies with
-compact fibre, and additivity over disjoint open sets. For additivity, the subdisc maps
-`z ↦ c + r z` with `r > 0` preserve the canonical orientation of `ℂ`, being holomorphic
+compact fibre, and additivity over disjoint open sets. For additivity, an embedding `e : 𝔻 → 𝔻`
+is a homeomorphism onto its open image, and it preserves the orientation when `e`, read in `ℂ`,
+pulls the canonical orientation of `ℂ` back to its restriction to `𝔻`. The round subdisc maps
+`z ↦ c + r z` with `r > 0` do, being holomorphic
 (`TauCeti.comap_coe_comp_subdisc_complexHomologicalOrientation`).
 
 The zero charge is additive under products: if the zeros of `f ∘ σ` and of `g ∘ σ` form compact
@@ -106,7 +110,8 @@ sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
 ## Main results
 
 * `ContinuousMap.zeroCharge_comp`, `ContinuousMap.zeroCharge_eq_of_homotopy`,
-  `ContinuousMap.zeroCharge_eq_sum`: the degree, homotopy and additivity laws.
+  `ContinuousMap.zeroCharge_eq_sum_of_isOpenEmbedding`: the degree, homotopy and additivity laws;
+  `ContinuousMap.zeroCharge_eq_sum` is additivity over round subdiscs.
 * `ContinuousMap.zeroCharge_congr`: discs agreeing near the zeros of both have the same zero
   charge.
 * `ContinuousMap.zeroCharge_mul_left`: gauge invariance under nonvanishing multipliers.
@@ -202,6 +207,40 @@ theorem zeroCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {f : C(Y, ℂ)} 
   exact O.localDegree_comp O _ Complex.finrank_real_complex Complex.finrank_real_complex
     Complex.finrank_real_complex h hθ
 
+/-- **Additivity over embedded subdiscs.** Let `eᵢ : 𝔻 → 𝔻` be finitely many open embeddings that
+preserve the orientation, in the sense that `eᵢ` read in `ℂ` pulls the canonical orientation of `ℂ`
+back to its restriction to `𝔻`, with pairwise disjoint images containing the compact preimage
+`σ⁻¹(f⁻¹(0))`. Then the zero charge of `σ` is the sum of the zero charges of its restrictions
+`σ ∘ eᵢ`. The family may be empty. -/
+theorem zeroCharge_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) (e : ι → C(𝔻, 𝔻)) (he : ∀ i, IsOpenEmbedding (e i))
+    (ho : ∀ i, (complexHomologicalOrientation ℂ).comap
+      (Complex.UnitDisc.isOpenEmbedding_coe.comp (he i)) =
+        (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe)
+    (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
+    (hcov : ∀ z, f (σ z) = 0 → ∃ i, z ∈ range (e i)) :
+    zeroCharge f σ = ∑ i, zeroCharge f (σ.comp (e i)) := by
+  set o := complexHomologicalOrientation ℂ
+  set O := o.comap Complex.UnitDisc.isOpenEmbedding_coe
+  -- The images of the embeddings, as open subsets of `𝔻`.
+  let U (i : ι) : TopologicalSpace.Opens 𝔻 := ⟨range (e i), (he i).isOpen_range⟩
+  rw [zeroCharge, O.localDegree_eq_sum o _ Complex.finrank_real_complex (f.comp σ) h (U := U)
+    (fun i j hij ↦ (hdisj hij).mono inter_subset_right inter_subset_right)
+    fun z hz ↦ mem_iUnion.2 (hcov z hz)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- The embedding `e i`, read as a map onto its image `U i`.
+  let e' : C(𝔻, U i) := ⟨fun z ↦ ⟨e i z, mem_range_self z⟩, (e i).continuous.subtype_mk _⟩
+  have he' : IsOpenEmbedding e' :=
+    (IsOpenEmbedding.of_comp_iff _ (U i).isOpenEmbedding').1 (he i)
+  have hsurj : Function.Surjective e' := fun ⟨_, z, hz⟩ ↦ ⟨z, Subtype.ext hz⟩
+  have hO : (O.comap (U i).isOpenEmbedding').comap he' = O := by
+    rw [HomologicalOrientation.comap_comap, HomologicalOrientation.comap_comap]
+    exact ho i
+  rw [← O.comap (U i).isOpenEmbedding' |>.localDegree_comap o _ Complex.finrank_real_complex he' _
+    fun z _ ↦ hsurj z, hO, zeroCharge]
+  -- `Subtype.val ∘ e'` is `e i` by the construction of `e'`.
+  congr 1
+
 /-- **Additivity.** If finitely many disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain the compact
 preimage `σ⁻¹(f⁻¹(0))`, the zero charge of `σ` is the sum of the zero charges of its restrictions
 `σ ∘ sᵢ` to them, where `sᵢ = TauCeti.Complex.UnitDisc.subdisc cᵢ rᵢ`. The family may be empty. -/
@@ -209,36 +248,11 @@ theorem zeroCharge_eq_sum {ι : Type} [Fintype ι] {f : C(Y, ℂ)} {σ : C(𝔻,
     (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) (c : ι → ℂ) (r : ι → ℝ) (hc : ∀ i, ‖c i‖ + r i ≤ 1)
     (hr : ∀ i, 0 < r i) (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
     (hcov : ∀ z, f (σ z) = 0 → ∃ i, (z : ℂ) ∈ ball (c i) (r i)) :
-    zeroCharge f σ = ∑ i, zeroCharge f (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) := by
-  set o := complexHomologicalOrientation ℂ
-  set O := o.comap Complex.UnitDisc.isOpenEmbedding_coe
-  -- The subdiscs, as open subsets of `𝔻`.
-  let U (i : ι) : TopologicalSpace.Opens 𝔻 :=
-    ⟨((↑) : 𝔻 → ℂ) ⁻¹' ball (c i) (r i), isOpen_ball.preimage Complex.UnitDisc.continuous_coe⟩
-  have hU : Pairwise fun i j ↦ Disjoint (U i : Set 𝔻) (U j) := fun i j hij ↦
-    (hdisj hij).preimage _
-  rw [zeroCharge, O.localDegree_eq_sum o _ Complex.finrank_real_complex (f.comp σ) h (U := U)
-    (fun i j hij ↦ (hU hij).mono inter_subset_right inter_subset_right)
-    fun z hz ↦ mem_iUnion.2 (hcov z hz)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- The subdisc map, read as a map onto the open subset `U i`.
-  set s := subdisc (c i) (r i) (hc i) (hr i)
-  let e : C(𝔻, U i) := ⟨fun z ↦ ⟨s z, mem_range_subdisc.1 ⟨z, rfl⟩⟩,
-    (s.continuous.subtype_mk _)⟩
-  -- `Subtype.val ∘ e` is `s` by the construction of `e`.
-  have he : IsOpenEmbedding e := (IsOpenEmbedding.of_comp_iff _
-    (Complex.UnitDisc.isOpenEmbedding_coe.comp (U i).isOpenEmbedding')).1
-    isOpenEmbedding_coe_comp_subdisc
-  have hsurj : Function.Surjective e := fun w ↦ by
-    obtain ⟨z, hz⟩ := (mem_range_subdisc (hc := hc i) (hr := hr i)).2 w.property
-    exact ⟨z, Subtype.ext hz⟩
-  have hO : (O.comap (U i).isOpenEmbedding').comap he = O := by
-    rw [HomologicalOrientation.comap_comap, HomologicalOrientation.comap_comap]
-    exact comap_coe_comp_subdisc_complexHomologicalOrientation
-  rw [← O.comap (U i).isOpenEmbedding' |>.localDegree_comap o _ Complex.finrank_real_complex he _
-    fun z _ ↦ hsurj z, hO, zeroCharge]
-  -- `Subtype.val ∘ e` is `s` by the construction of `e`.
-  congr 1
+    zeroCharge f σ = ∑ i, zeroCharge f (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) :=
+  zeroCharge_eq_sum_of_isOpenEmbedding h _ (fun _ ↦ isOpenEmbedding_subdisc)
+    (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
+    (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij)) fun z hz ↦
+      (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
 
 /-- **The zero charge only depends on the disc near its zeros.** If two discs `σ` and `σ'` agree
 on an open set `W ⊆ 𝔻` containing the zeros of both `f ∘ σ` and `f ∘ σ'`, they have the same
