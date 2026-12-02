@@ -142,16 +142,11 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
         fun ω ↦ (Real.exp (t * X i ω) - t * X i ω - 1) + (t * X i ω + 1) := by ext ω; ring
     rw [heq]
     exact (hphi_int i hi).add (((hXi_int i hi).const_mul t).add (integrable_const 1))
-  have hcent : iIndepFun (fun i ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ :=
-    h_indep.comp (fun i y ↦ y - ∫ ω', X i ω' ∂μ) fun _ ↦ measurable_id.sub_const _
-  have hmeas : ∀ i ∈ s, AEMeasurable (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ :=
-    fun i hi ↦ (hX i hi).sub_const _
-  refine ⟨hcent.integrable_exp_mul_sum_of_aemeasurable hmeas fun i hi ↦
-    integrable_exp_mul_sub_const_iff.2 (hexp_int i hi), ?_⟩
+  refine ⟨h_indep.integrable_exp_mul_sum_sub_integral hexp_int, ?_⟩
   have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
     TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hXi_int i hi)
-  refine (hcent.mgf_sum_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
+  refine (h_indep.mgf_sum_sub_integral_le_exp_sum hX hcoord).trans (Real.exp_le_exp.2 ?_)
   have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
       ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by
     rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ hnn i ω]

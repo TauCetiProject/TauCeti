@@ -87,15 +87,13 @@ theorem mgf_sum_sub_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measur
       Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hφ : 0 ≤ Real.exp (b * t) - b * t - 1 := by linarith [Real.add_one_le_exp (b * t)]
-  have hcent : iIndepFun (fun i ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ :=
-    h_indep.comp (fun i y ↦ y - ∫ ω', X i ω' ∂μ) fun _ ↦ measurable_id.sub_const _
-  have hmeas : ∀ i ∈ s, AEMeasurable (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ :=
-    fun i hi ↦ (hX i hi).aestronglyMeasurable.aemeasurable.sub_const _
+  have hmeas : ∀ i ∈ s, AEMeasurable (X i) μ :=
+    fun i hi ↦ (hX i hi).aestronglyMeasurable.aemeasurable
   have hcoord (i : ι) (hi : i ∈ s) :
       mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
         Real.exp ((∫ ω, X i ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
     mgf_sub_integral_le_bennett_single hb ht (hX i hi) (hle i hi)
-  refine (hcent.mgf_sum_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
+  refine (h_indep.mgf_sum_sub_integral_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
   rw [← Finset.sum_mul, ← Finset.sum_div]
   gcongr
 

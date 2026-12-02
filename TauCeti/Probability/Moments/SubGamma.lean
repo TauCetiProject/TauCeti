@@ -103,11 +103,11 @@ theorem mono {X : Ω → ℝ} {v₁ v₂ c₁ c₂ : ℝ≥0} (h : HasSubgammaMG
   have hc1t : (c₁ : ℝ) * t < 1 :=
     (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 hc) ht).trans_lt hct
   refine ⟨h.integrable_exp_mul ht hc1t, (h.mgf_le ht hc1t).trans (Real.exp_le_exp.2 ?_)⟩
-  have _h1 : 0 < 1 - (c₂ : ℝ) * t := sub_pos.2 hct
-  have : 1 - (c₂ : ℝ) * t ≤ 1 - (c₁ : ℝ) * t := by
+  have h1 : 1 - (c₂ : ℝ) * t ≤ 1 - (c₁ : ℝ) * t := by
     have : (c₁ : ℝ) * t ≤ (c₂ : ℝ) * t := by gcongr
     linarith
-  exact div_le_div₀ (by positivity) (by gcongr) (by positivity) (by gcongr)
+  exact div_le_div₀ (by positivity) (by gcongr) (mul_pos two_pos (sub_pos.2 hct))
+    (mul_le_mul_of_nonneg_left h1 two_pos.le)
 
 /-- A sub-gamma variable lives on a finite measure space (taking `t = 0`). -/
 theorem isFiniteMeasure {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
