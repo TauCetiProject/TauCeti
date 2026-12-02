@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
+public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 
@@ -24,6 +25,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   and `hasSum_sum_of_ne_finset_zero`. For distinct degrees,
   `TauCeti.hasSum_X_pow_mk_range` gives the range indicator as the coefficient function.
 
+* `PowerSeries.HasEval.X_add_C`: adding a topologically nilpotent constant to `X` gives an
+  admissible evaluation point in the coefficientwise topology.
 * `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
   maps of formal series.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
@@ -86,6 +89,17 @@ theorem hasSum_X_pow_mk_range (hd : Function.Injective d) :
     rw [ite_eq_right hn, hs, Finset.card_empty, Nat.cast_zero]
 
 end TauCeti
+
+namespace PowerSeries
+
+/-- A topologically nilpotent constant shift of `X` is an admissible evaluation point
+for the coefficientwise topology over a linearly topologized ring. -/
+theorem HasEval.X_add_C {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsLinearTopology R R] {c : R} (hc : HasEval c) : HasEval (X + C c : R⟦X⟧) := by
+  apply MvPowerSeries.LinearTopology.isTopologicallyNilpotent_of_constantCoeff
+  simpa only [← constantCoeff_eq, map_add, constantCoeff_X, constantCoeff_C, zero_add] using hc
+
+end PowerSeries
 
 namespace PowerSeries.WithPiTopology
 

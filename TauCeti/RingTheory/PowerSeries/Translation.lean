@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.PowerSeries.Taylor
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
-import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
@@ -30,23 +29,18 @@ namespace PowerSeries
 
 open scoped Polynomial PowerSeries.WithPiTopology
 
-private theorem hasEval_X_add_C {B : Type*} [CommRing B] [TopologicalSpace B]
-    [IsLinearTopology B B] {c : B} (hc : HasEval c) : HasEval (X + C c : B⟦X⟧) := by
-  apply MvPowerSeries.LinearTopology.isTopologicallyNilpotent_of_constantCoeff
-  simpa only [← constantCoeff_eq, map_add, constantCoeff_X, constantCoeff_C, zero_add] using hc
-
 variable {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [IsLinearTopology B B] [CompleteSpace B] [T2Space B]
 
 /-- Continuous translation by a topologically nilpotent constant, sending `X` to `X + C c`. -/
 noncomputable def taylorAlgHom {c : B} (hc : HasEval c) : B⟦X⟧ →ₐ[B] B⟦X⟧ :=
-  aeval (hasEval_X_add_C hc)
+  aeval hc.X_add_C
 
 /-- Translation is continuous in the coefficientwise topology. -/
 @[fun_prop]
 theorem continuous_taylorAlgHom {c : B} (hc : HasEval c) :
     Continuous (taylorAlgHom hc) :=
-  continuous_aeval (hasEval_X_add_C hc)
+  continuous_aeval hc.X_add_C
 
 /-- Translation fixes constant series. -/
 @[simp]
@@ -74,7 +68,7 @@ the original degrees `i + j`. -/
 theorem hasSum_coeff_taylorAlgHom {c : B} (hc : HasEval c) (f : B⟦X⟧) (j : ℕ) :
     HasSum (fun i : ℕ ↦ ((i + j).choose j : B) * coeff (i + j) f * c ^ i)
       (coeff j (taylorAlgHom hc f)) := by
-  have h := (hasSum_aeval (hasEval_X_add_C hc) f).map
+  have h := (hasSum_aeval hc.X_add_C f).map
     (coeff j) (WithPiTopology.continuous_coeff B j)
   have hbinom (i : ℕ) :
       coeff j ((X + C c : B⟦X⟧) ^ i) = c ^ (i - j) * (i.choose j : B) := by
