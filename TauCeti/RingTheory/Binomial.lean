@@ -85,6 +85,8 @@ span. This gives independence of integral toral constructions from a choice of l
   of a commuting set contain the coefficients of every element in its integer span.
 * `TauCeti.exists_forall_sum_mul_choose_eq`: prescribed integer values on an initial segment are
   attained by an integral combination of binomial coefficients.
+* `TauCeti.Ring.choose_two_right`: `Ring.choose x 2 = x (x - 1) / 2` over a field of
+  characteristic zero.
 * `TauCeti.Ring.multichoose_inv_two`: the multiset coefficients of one half are the normalized
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
 
@@ -593,6 +595,13 @@ theorem choose_eq_inv_factorial_mul_eval_descPochhammer {R : Type*} [Field R] [C
     _root_.Ring.choose x n = (n.factorial : R)⁻¹ * (descPochhammer R n).eval x := by
   rw [_root_.Ring.choose_eq_smul, smul_eq_mul, ← Polynomial.aeval_eq_smeval,
     ← descPochhammer_map (algebraMap ℤ R), Polynomial.aeval_def, Polynomial.eval_map]
+
+/-- Over a field of characteristic zero, `Ring.choose x 2 = x (x - 1) / 2`. -/
+theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
+    _root_.Ring.choose x 2 = x * (x - 1) / 2 := by
+  rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
+  simp [Finset.prod_range_succ]
+  ring
 
 /-- In a binomial ring, `n! (x choose n) (-1)ⁿ` is the rising factorial
 `(-x)ₙ = (ascPochhammer R n).eval (-x)`. -/
