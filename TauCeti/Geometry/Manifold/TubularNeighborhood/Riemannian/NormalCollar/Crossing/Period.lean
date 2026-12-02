@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.DeRham.Period
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.BandComplement
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Form
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -88,16 +88,10 @@ theorem exists_period_eq_one_of_joinedIn_compl
   let s := r / 2
   have hs : 0 < s := half_pos hr
   have hsr : s < r := half_lt_self hr
-  let χ (t : ℝ) := Real.smoothTransition ((t + s) / (2 * s))
-  have hχ : ContDiff ℝ ∞ χ :=
-    Real.smoothTransition.contDiff.comp ((contDiff_id.add contDiff_const).div_const _)
-  have hχa (t : ℝ) (ht : t < -s) : χ t = 0 :=
-    Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
-      (by linarith) (mul_pos (by norm_num) hs).le)
-  have hχb (t : ℝ) (ht : s < t) : χ t = 1 :=
-    Real.smoothTransition.one_of_one_le ((le_div_iff₀ (mul_pos (by norm_num) hs)).2 (by linarith))
+  obtain ⟨χ, hχ, -, hχa, hχb, -, -⟩ := exists_contDiff_step (show -s < s by linarith)
   obtain ⟨α, hα, hd, hband, hcut⟩ :=
-    exists_crossingForm hc (neg_lt_neg (hsr.trans hre)) (hsr.trans hre) hχ hχa hχb
+    exists_crossingForm hc (neg_lt_neg (hsr.trans hre)) (hsr.trans hre) hχ
+      (fun t ht ↦ hχa t ht.le) (fun t ht ↦ hχb t ht.le)
   have hα₁ := hα.of_le (show (1 : ℕ∞ω) ≤ ∞ by simp)
   let C := _root_.tsupport (α := V [⋀^Fin 1]→L[ℝ] ℝ) α
   have hzero : IsPrimitiveOn α 0 Cᶜ := by
@@ -110,7 +104,7 @@ theorem exists_period_eq_one_of_joinedIn_compl
       (by simpa only [c.toFun'_toOpenPartialHomeomorph] using h)
   obtain ⟨q, hq⟩ := hreturn
   have hpint := pathClassIntegral_normalSegment hα₁ hd hc hr hre x
-    (hχb r hsr) (hχa (-r) (neg_lt_neg hsr)) hcut p hp
+    (hχb r hsr.le) (hχa (-r) (neg_lt_neg hsr).le) hcut p hp
   have hqint : pathClassIntegral α (.mk q) = 0 := by
     rw [pathClassIntegral_mk_eq_sub_of_isPrimitiveOn hα₁ hd hzero q
       (fun t hc' ↦ hq t (hband hc'))]
