@@ -33,8 +33,8 @@ Euler parametrization bijects onto the generic locus where both first-row entrie
 Through the double cover `TauCeti.SU2.toSO3 : SU(2) →* SO(3)`, `torusExp (α / 2)` maps to
 `rotationZ (-α)` about the third axis and `eulerMiddle β` maps to `rotationY (-β)` about the second
 axis (`TauCeti/LinearAlgebra/Matrix/SpecialOrthogonalGroup/AxisRotation.lean`), giving
-`toSO3 (euler α β γ) = rotationZ (-α) * rotationY (-β) * rotationZ (-γ)`
-(`TauCeti.SU2.coe_toSO3_euler`). Since `toSO3` is surjective and `rotationZ` is `2π`-periodic,
+`pauliRotation (euler α β γ) = rotationZ (-α) * rotationY (-β) * rotationZ (-γ)`
+(`TauCeti.SU2.pauliRotation_euler`). Since `toSO3` is surjective and `rotationZ` is `2π`-periodic,
 every rotation in `SO(3)` has this form with `0 ≤ α < 2π`, `0 ≤ β ≤ π`, and `0 ≤ γ < 2π`
 (`TauCeti.SU2.exists_eq_rotationZ_mul_rotationY_mul_rotationZ`).
 
@@ -51,7 +51,7 @@ every rotation in `SO(3)` has this form with `0 ≤ α < 2π`, `0 ≤ β ≤ π`
 * `TauCeti.SU2.coe_euler`: explicit `2 × 2` complex matrix of `euler α β γ`.
 * `TauCeti.SU2.exists_euler_eq`: surjectivity of the Euler parametrization on `SU(2)`.
 * `TauCeti.SU2.bijOn_euler`: bijection between `eulerBox` and `{g : SU2 | g 0 0 * g 0 1 ≠ 0}`.
-* `TauCeti.SU2.coe_toSO3_euler`: image of `euler α β γ` under `SU(2) → SO(3)`.
+* `TauCeti.SU2.pauliRotation_euler`: image of `euler α β γ` under `pauliRotation`.
 * `TauCeti.SU2.exists_eq_rotationZ_mul_rotationY_mul_rotationZ`: Euler-angle coverage of `SO(3)`.
 
 ## References
@@ -386,12 +386,12 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
       Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
     ring
 
-/-- **Euler angles on `SO(3)`.** The double cover sends `euler α β γ` to
+/-- **Euler angles on `SO(3)`.** `pauliRotation` sends `euler α β γ` to
 `rotationZ (-α) * rotationY (-β) * rotationZ (-γ)`. -/
-theorem coe_toSO3_euler (α β γ : ℝ) :
-    (toSO3 (euler α β γ) : Matrix (Fin 3) (Fin 3) ℝ) =
-      rotationZ (-α) * rotationY (-β) * rotationZ (-γ) := by
-  rw [euler_def, map_mul, map_mul, Submonoid.coe_mul, Submonoid.coe_mul,
+theorem pauliRotation_euler (α β γ : ℝ) :
+    pauliRotation (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup
+      (euler α β γ)) = rotationZ (-α) * rotationY (-β) * rotationZ (-γ) := by
+  rw [← coe_toSO3, euler_def, map_mul, map_mul, Submonoid.coe_mul, Submonoid.coe_mul,
     coe_toSO3_torusExp, coe_toSO3_eulerMiddle, coe_toSO3_torusExp]
   simp [mul_div_cancel₀]
 
@@ -399,7 +399,7 @@ theorem coe_toSO3_euler (α β γ : ℝ) :
 theorem coe_toSO3_euler_mulVec_single_two (α β γ : ℝ) :
     (toSO3 (euler α β γ) : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1 =
       ![-Real.sin β * Real.cos α, Real.sin β * Real.sin α, Real.cos β] := by
-  rw [coe_toSO3_euler]
+  rw [coe_toSO3, pauliRotation_euler]
   ext i
   fin_cases i <;>
     simp [rotationZ_def, rotationY_def, Matrix.mul_apply, Matrix.mulVec, dotProduct,
@@ -417,8 +417,10 @@ theorem exists_eq_rotationZ_mul_rotationY_mul_rotationZ
   obtain ⟨g, rfl⟩ := toSO3_surjective R
   obtain ⟨α, β, γ, hα, hβ, hγ, rfl⟩ := exists_euler_eq g
   by_cases hγ0 : 0 ≤ γ
-  · exact ⟨α, β, γ, hα, hβ, ⟨hγ0, hγ.2⟩, coe_toSO3_euler α β γ⟩
+  · exact ⟨α, β, γ, hα, hβ, ⟨hγ0, hγ.2⟩,
+      by rw [coe_toSO3, pauliRotation_euler]⟩
   · refine ⟨α, β, γ + 2 * Real.pi, hα, hβ, ⟨by linarith [hγ.1], by linarith⟩, ?_⟩
-    rw [coe_toSO3_euler, show -(γ + 2 * Real.pi) = -γ - 2 * Real.pi by ring, rotationZ_sub_two_pi]
+    rw [coe_toSO3, pauliRotation_euler,
+      show -(γ + 2 * Real.pi) = -γ - 2 * Real.pi by ring, rotationZ_sub_two_pi]
 
 end TauCeti.SU2

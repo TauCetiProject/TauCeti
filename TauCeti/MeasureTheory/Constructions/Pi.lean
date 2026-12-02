@@ -95,8 +95,7 @@ product of a mixture of laws into products of its components.
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
   embedding is measure preserving;
-* `measurable_vecEmpty` and `Measurable.vecCons` — measurability of `Matrix.vecEmpty` and
-  `Matrix.vecCons`;
+* `Measurable.vecCons` — measurability of `Matrix.vecCons`;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -166,12 +165,6 @@ theorem _root_.Measurable.comp_finCons {β γ : Type*} [MeasurableSpace β] [Mea
   convert hF.comp (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => β) 0).symm.measurable
     using 1
   exact funext fun p => congrArg F (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons ..).symm
-
-/-- The constant empty vector `Matrix.vecEmpty` is measurable. -/
-@[fun_prop]
-theorem _root_.measurable_vecEmpty {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
-    Measurable fun _ : α ↦ (Matrix.vecEmpty : Fin 0 → β) :=
-  measurable_const
 
 /-- Prepending a measurable coordinate with `Matrix.vecCons` is measurable. -/
 @[fun_prop]

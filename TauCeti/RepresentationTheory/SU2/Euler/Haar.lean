@@ -59,8 +59,9 @@ Pushing `TauCeti.haarProb SU2` forward along the double cover `TauCeti.SU2.toSO3
   `TauCeti.haarProb SU2` in Euler coordinates.
 * `TauCeti.SU2.integral_haarProb_eq_setIntegral_eulerBox`: Bochner integration against
   `TauCeti.haarProb SU2` in Euler coordinates.
-* `TauCeti.SU2.map_toSO3_haarProb`, `TauCeti.SU2.map_coe_toSO3_haarProb`: pushing
-  `TauCeti.haarProb SU2` forward along `TauCeti.SU2.toSO3` gives `TauCeti.haarProb SO(3)`.
+* `TauCeti.SU2.map_toSO3_haarProb`, `TauCeti.SU2.map_pauliRotation_haarProb`: pushing
+  `TauCeti.haarProb SU2` forward along `TauCeti.SU2.toSO3` and `TauCeti.pauliRotation` gives
+  `TauCeti.haarProb SO(3)`.
 
 ## References
 
@@ -788,14 +789,16 @@ theorem map_toSO3_haarProb :
       toSO3_surjective
   exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
 
-/-- Pushing `haarProb SU2` forward to `3 × 3` matrices via `toSO3` agrees with the pushforward of
-`haarProb SO(3)`. -/
-theorem map_coe_toSO3_haarProb :
-    (haarProb SU2).map (fun g : SU2 ↦ (toSO3 g : Matrix (Fin 3) (Fin 3) ℝ)) =
+/-- Pushing `haarProb SU2` forward to `3 × 3` matrices via `pauliRotation` agrees with the
+pushforward of `haarProb SO(3)`. -/
+theorem map_pauliRotation_haarProb :
+    (haarProb SU2).map
+        (fun g : SU2 ↦
+          pauliRotation (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g)) =
       (haarProb (Matrix.specialOrthogonalGroup (Fin 3) ℝ)).map
         (fun R : Matrix.specialOrthogonalGroup (Fin 3) ℝ ↦ (R : Matrix (Fin 3) (Fin 3) ℝ)) := by
   rw [← map_toSO3_haarProb, Measure.map_map continuous_subtypeVal.measurable
     continuous_toSO3.measurable]
-  rfl
+  simp only [Function.comp_def, coe_toSO3]
 
 end TauCeti.SU2
