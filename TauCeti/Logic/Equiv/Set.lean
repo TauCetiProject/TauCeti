@@ -86,8 +86,8 @@ theorem ofPreimageEquiv_apply_of_eq {α β γ : Type*} {f : α → γ} {g : β �
     ofPreimageEquiv e a = e c ⟨a, h⟩ := by
   subst h
   rw [ofPreimageEquiv_apply]
-  -- Mathlib has no lemma evaluating `(Equiv.sigmaFiberEquiv f).symm a`; it is `⟨f a, a, rfl⟩`
-  -- by definition, so `Equiv.sigmaCongrRight` then applies `e (f a)` to `⟨a, rfl⟩`.
+  -- `(Equiv.sigmaFiberEquiv f).symm a` is `⟨f a, a, rfl⟩` by definition, so
+  -- `Equiv.sigmaCongrRight` then applies `e (f a)` to `⟨a, rfl⟩`.
   rfl
 
 end Equiv
