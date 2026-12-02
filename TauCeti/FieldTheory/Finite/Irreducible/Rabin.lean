@@ -64,8 +64,8 @@ theorem rabin_iff_irreducible {F : Type*} [Field F] [Finite F] (f : F[X]) (hf : 
     RabinCriterion f ↔ Irreducible f := by
   constructor
   · intro h
-    refine (irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime h.natDegree_pos).2
-      ⟨h.dvd_frobenius, fun m ⟨k, hk⟩ hmn ↦ ?_⟩
+    refine irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime.2
+      ⟨h.natDegree_pos, h.dvd_frobenius, fun m ⟨k, hk⟩ hmn ↦ ?_⟩
     -- The cofactor `k = n / m` is not `1`; a prime `s ∣ k` divides `n`, and `m ∣ n / s`.
     obtain ⟨s, hs, hsk⟩ := Nat.exists_prime_and_dvd (n := k) (by rintro rfl; simp [hk] at hmn)
     have hsn : s ∈ f.natDegree.primeFactors := Nat.mem_primeFactors.2
@@ -75,7 +75,7 @@ theorem rabin_iff_irreducible {F : Type*} [Field F] [Finite F] (f : F[X]) (hf : 
   · intro hi
     have hn := hi.natDegree_pos
     refine ⟨hf, hn, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.1 dvd_rfl, fun s hs ↦ ?_⟩
-    exact (((irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime hn).1 hi).2 _
+    exact ((irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime.1 hi).2.2 _
       (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hs))
       (Nat.div_lt_self hn (Nat.prime_of_mem_primeFactors hs).one_lt).ne).symm
 
