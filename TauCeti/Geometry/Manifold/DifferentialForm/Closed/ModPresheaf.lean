@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
-public import TauCeti.Topology.Sheaves.Cech.Cocycle
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
+import Mathlib.Topology.Sheaves.LocalPredicate
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Closed one-forms modulo a family of covector subgroups
@@ -20,7 +22,9 @@ over `B`. This file builds the presheaf `Z¹/Λ` of closed one-forms modulo `Λ`
 set `V`, its sections are the families `τ b ∈ T*_b B ⧸ Λ b`, `b ∈ V`, which near every point of `V`
 are the classes of a smooth one-form closed near that point (`TauCeti.closedFormModSections`).
 This concrete description of the quotient of the sheaf of closed one-forms by its subsheaf of
-`Λ`-valued ones needs no sheafification; the sheaf property itself is not used here.
+`Λ`-valued ones needs no sheafification, and `Z¹/Λ` is a sheaf
+(`TauCeti.closedFormModPresheaf.isSheaf`): being near every point the class of a closed one-form
+is a local condition.
 
 A closed two-form `η` on `B` determines a Čech one-cocycle with values in `Z¹/Λ`. Choose an open
 cover `(U i)` of `B` and smooth one-forms `α i` with `dα i = η` on `U i` (such a cover exists
@@ -72,10 +76,12 @@ the independence of the cover are not treated here.
 
 ## Main results
 
+* `TauCeti.closedFormModPresheaf.isSheaf`: `Z¹/Λ` is a sheaf.
 * `TauCeti.primitiveCochain_mem_cocycles₁`: the primitive cochain is a cocycle.
 * `TauCeti.exists_d₀₁_eq_primitiveCochain_sub`, `TauCeti.toHomology_primitiveCocycle_eq`: it does
   not depend on the choice of primitives up to coboundaries.
-* `TauCeti.exists_primitiveCover`: a closed two-form has local primitives near every point.
+* `TauCeti.exists_primitiveCover`, `TauCeti.exists_isOpenCover_primitive`: a closed two-form has
+  local primitives near every point, so on an open cover of `B`.
 * `TauCeti.homologyMap_toHomology_primitiveCocycle`: the class is natural in `Λ`.
 * `TauCeti.toHomology_primitiveCocycle_add`,
   `TauCeti.toHomology_primitiveCocycle_eq_of_sub_mem_exactForms`: the class is additive and only
@@ -267,6 +273,62 @@ theorem closedFormModPresheaf_d₀₁_apply {ι : Type w} (U : ι → Opens (Top
   rw [Topology.CechOne.d₀₁_apply, closedFormModPresheaf_sub_apply, closedFormModPresheaf_map_apply,
     closedFormModPresheaf_map_apply]
 
+/-! ### The sheaf property -/
+
+namespace closedFormModPresheaf
+
+variable {J}
+
+/-- Lying in `TauCeti.closedFormModSections`, as a local predicate on families of classes. -/
+private def localPredicate :
+    TopCat.LocalPredicate fun b : TopCat.of B ↦ (TangentSpace J (b : B) →L[ℝ] ℝ) ⧸ Λ b where
+  pred {V} τ := τ ∈ closedFormModSections J Λ (V : Set B)
+  res {W V} i τ hτ := mem_closedFormModSections_iff.2 fun b ↦ by
+    obtain ⟨α, hα, hτα⟩ := mem_closedFormModSections_iff.1 hτ ⟨b, i.le b.property⟩
+    exact ⟨α, hα, (continuous_inclusion i.le).continuousAt.eventually hτα⟩
+  locality {V} τ hτ := mem_closedFormModSections_iff.2 fun b ↦ by
+    -- near `b`, the family is the restriction of a section over a smaller open `W`
+    obtain ⟨W, hbW, i, hW⟩ := hτ b
+    obtain ⟨α, hα, hτα⟩ := mem_closedFormModSections_iff.1 hW ⟨b, hbW⟩
+    refine ⟨α, hα, ?_⟩
+    rw [← (Opens.isOpenEmbedding_of_le i.le).map_nhds_eq ⟨b, hbW⟩, eventually_map]
+    exact hτα
+
+/-- The sections of `Z¹/Λ` over `V` are the families of classes satisfying the local
+predicate. -/
+private def sectionsEquiv (V : (Opens (TopCat.of B))ᵒᵖ) :
+    (TopCat.subpresheafToTypes (localPredicate (J := J) Λ).toPrelocalPredicate).obj V ≃
+      (closedFormModPresheaf J Λ ⋙ forget (ModuleCat.{max u v} ℤ)).obj V where
+  toFun τ := mk τ.val τ.property
+  invFun τ := ⟨val τ, mem_closedFormModSections_iff.2 (exists_eventually_val_eq τ)⟩
+  left_inv _ := Subtype.ext (funext fun y ↦ val_mk _ _ y)
+  right_inv _ := ext fun y ↦ val_mk _ _ y
+
+private theorem val_sectionsEquiv {V : (Opens (TopCat.of B))ᵒᵖ}
+    (τ : (TopCat.subpresheafToTypes (localPredicate (J := J) Λ).toPrelocalPredicate).obj V)
+    (y : (V.unop : Set B)) : val (sectionsEquiv Λ V τ) y = τ.val y :=
+  val_mk _ _ y
+
+variable (J) in
+/-- **`Z¹/Λ` is a sheaf**: its sections are the families of classes which near every point are
+classes of a closed one-form, a local condition. -/
+theorem isSheaf : TopCat.Presheaf.IsSheaf (closedFormModPresheaf J Λ) := by
+  have : Limits.HasLimitsOfSize.{u, u} (ModuleCat.{max u v} ℤ) :=
+    ModuleCat.hasLimitsOfSize.{u, u, max u v}
+  have : Limits.ReflectsLimitsOfSize.{u, u} (forget (ModuleCat.{max u v} ℤ)) :=
+    Limits.reflectsLimits_of_reflectsIsomorphisms
+  refine Presheaf.isSheaf_of_isSheaf_comp _ _ (forget (ModuleCat.{max u v} ℤ)) ?_
+  -- the underlying presheaf of sets is the subsheaf cut out by the local predicate
+  refine TopCat.Presheaf.isSheaf_of_iso (NatIso.ofComponents (fun V ↦ (sectionsEquiv Λ V).toIso)
+    fun f ↦ ?_) (TopCat.subsheafToTypes (localPredicate Λ)).property
+  refine ConcreteCategory.hom_ext _ _ fun τ ↦ ?_
+  rw [types_comp_apply, types_comp_apply]
+  -- both sides are the class of `τ` at the point `y` of the smaller open
+  exact ext fun y ↦ (val_sectionsEquiv Λ _ y).trans ((val_sectionsEquiv Λ τ _).symm.trans
+    (closedFormModPresheaf_map_apply J Λ f _ y).symm)
+
+end closedFormModPresheaf
+
 /-! ### The primitive cocycle of a closed two-form -/
 
 section Primitive
@@ -402,6 +464,15 @@ theorem exists_primitiveCover [FiniteDimensional ℝ F] [T2Space B] {η : Smooth
     fun b ↦ mem_interior_iff_mem_nhds.2 (hV b), fun b y hy ↦ ?_⟩
   rw [mextDerivₗ_apply]
   exact hdψ b y (interior_subset hy)
+
+variable {J} in
+/-- A closed two-form has local primitives on an open cover of `B` indexed by its points. -/
+theorem exists_isOpenCover_primitive [FiniteDimensional ℝ F] [T2Space B]
+    {η : SmoothForm J B ℝ 2} (hη : η.IsClosed) :
+    ∃ (U : B → Opens (TopCat.of B)) (α : B → SmoothForm J B ℝ 1), IsOpenCover U ∧
+      ∀ b, ∀ y ∈ U b, (mextDerivₗ J 1 (α b)).val y = η.val y := by
+  obtain ⟨U, α, hU, hα⟩ := exists_primitiveCover hη
+  exact ⟨U, α, IsOpenCover.of_forall_exists_mem fun b ↦ ⟨b, hU b⟩, hα⟩
 
 /-! ### Changing the subgroups -/
 
