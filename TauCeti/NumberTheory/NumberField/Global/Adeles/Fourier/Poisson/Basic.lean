@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.Topology.Algebra.Support
 
@@ -140,7 +141,8 @@ private theorem summable_mixedFourier_mul_mixedDual_idealLattice (φ : 𝓢(mixe
     (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (v : mixedSpace K) :
     Summable fun m : mixedDual K (idealLattice K I) ↦
       mixedFourier K φ m * Complex.exp (2 * π * Complex.I * mixedInner K v m) := by
-  let e := (idealLatticeEquivMixedDual (coe_mk0_dual_one_mul_inv I)).trans (Equiv.neg _)
+  let e := (idealLatticeEquivMixedDual (FractionalIdeal.coe_mk0_dual_one_mul_inv ℤ ℚ I)).trans
+    (Equiv.neg _)
   refine e.summable_iff.1 (Summable.of_norm_bounded (ZLattice.summable_norm_poisson_left
     (idealLattice K (𝔇⁻¹ * I⁻¹)) (mixedSchwartzFourier K φ) 0) fun ℓ ↦ ?_)
   have hphase (m : mixedSpace K) :
@@ -201,7 +203,8 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
     simp only [adeleFourier_adeleTensor_indicator_algebraMap]
     rw [← hasSum_subtype_iff_indicator]
     let e := (coeIdealLatticeEquiv (𝔇⁻¹ * I⁻¹)).trans
-      ((idealLatticeEquivMixedDual (coe_mk0_dual_one_mul_inv I)).trans (Equiv.neg _))
+      ((idealLatticeEquivMixedDual (FractionalIdeal.coe_mk0_dual_one_mul_inv ℤ ℚ I)).trans
+        (Equiv.neg _))
     have h := ((summable_mixedFourier_mul_mixedDual_idealLattice φ I
       (mixedEmbedding K b)).hasSum.mul_left
         (((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℂ) * 2 ^ nrComplexPlaces K))

@@ -12,8 +12,10 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Pi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Basic
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # Poisson summation on `𝔸_K^ι`
@@ -197,7 +199,8 @@ private def dualEquiv (I : ι → (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     univ.pi (fun i ↦ (((𝔇⁻¹ * (I i)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       FractionalIdeal (𝓞 K)⁰ K) : Set K)) ≃ ((i : ι) → mixedDual K (idealLattice K (I i))) :=
   (Equiv.Set.univPi _).trans (Equiv.piCongrRight fun i ↦ (coeIdealLatticeEquiv _).trans
-    ((idealLatticeEquivMixedDual (coe_mk0_dual_one_mul_inv (I i))).trans (Equiv.neg _)))
+    ((idealLatticeEquivMixedDual (FractionalIdeal.coe_mk0_dual_one_mul_inv ℤ ℚ (I i))).trans
+      (Equiv.neg _)))
 
 omit [Fintype ι] in
 open scoped Classical in
@@ -309,20 +312,14 @@ private theorem isPoissonPair_of_mem {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ 
     IsPoissonPair K ι f := by
   induction hf using adelePiSchwartzBruhat_induction with
   | tensor φ g hg hgc =>
-    choose t s hs using fun i ↦ exists_eq_sum_indicator_finiteAdelicIdeal (hg i) (hgc i)
+    obtain ⟨t, s, hs⟩ := exists_eq_sum_prod_indicator_finiteAdelicIdeal
+      (g := fun x ↦ ∏ i, g i (x i))
+      (.finsetProd _ fun i _ ↦ (hg i).comp_continuous (continuous_apply i)) (.fintype_prod hgc)
     have heq : (adelePiTensor K φ fun x ↦ ∏ i, g i (x i)) =
-        ∑ y ∈ Fintype.piFinset s,
-          (∏ i, g i (y i)) • gen φ (fun i ↦ toFractionalIdeal (t i)) y := by
+        ∑ y ∈ s, (∏ i, g i (y i)) • gen φ (fun i ↦ toFractionalIdeal (t i)) y := by
       funext x
-      rw [adelePiTensor_apply, Finset.prod_congr rfl fun i _ ↦ hs i (x i).2, Finset.prod_univ_sum,
-        Finset.mul_sum, Finset.sum_apply]
+      rw [adelePiTensor_apply, hs, Finset.mul_sum, Finset.sum_apply]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
-      have hfac (i : ι) : (finiteAdelicIdeal (toFractionalIdeal (t i)) : Set 𝔸f).indicator
-          (fun _ ↦ g i (y i)) ((x i).2 - y i) = g i (y i) *
-            (finiteAdelicIdeal (toFractionalIdeal (t i)) : Set 𝔸f).indicator 1 ((x i).2 - y i) := by
-        simp only [indicator_apply, Pi.one_apply]
-        split_ifs <;> simp
-      rw [Finset.prod_congr rfl fun i _ ↦ hfac i, Finset.prod_mul_distrib]
       simp only [Pi.smul_apply, gen, adelePiTensor_apply, smul_eq_mul]
       ring
     rw [heq]
