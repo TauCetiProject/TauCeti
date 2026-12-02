@@ -53,6 +53,12 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.coe_ennreal_iInf` — the coercion from `ℝ≥0∞` to `EReal` commutes with infima;
 * `TauCeti.EReal.neg_coe_ennreal_biInf_le_iff` — a bound `-(⨅ x ∈ s, f x) ≤ b` holds exactly
   when `-(f x) ≤ b` for every `x ∈ s`, the form of a large deviation lower bound over an open set;
+* `TauCeti.EReal.add_neg_coe_ennreal_biInf_le_iff` — for an extended real `c`, a bound
+  `c + -(⨅ x ∈ s, f x) ≤ b` holds exactly when `c - f x ≤ b` for every `x ∈ s`;
+* `TauCeti.EReal.coe_sub_coe_ennreal_of_ne_top` and
+  `TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le` — for a real `a` and a finite
+  `x : ℝ≥0∞`, `a - x` is the real number `a - x.toReal`, and a bound on it reduces to a real
+  bound;
 * `TauCeti.EReal.coe_ennreal_le_coe_iff_le_ofReal` — a nonnegative real bound `(x : EReal) ≤ r` on
   `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`;
 * `TauCeti.EReal.le_neg_coe_ennreal_of_forall_ofReal_le` — a bound `a ≤ -d` by an extended
@@ -412,6 +418,42 @@ exactly when the negated value at every point of the set is. -/
 theorem neg_coe_ennreal_biInf_le_iff {α : Type*} {s : Set α} {f : α → ℝ≥0∞} {b : EReal} :
     -((⨅ x ∈ s, f x : ℝ≥0∞) : EReal) ≤ b ↔ ∀ x ∈ s, -(f x : EReal) ≤ b := by
   simp_rw [EReal.neg_le (b := b), EReal.coe_ennreal_iInf, le_iInf_iff]
+
+/-- A bound `c - ⨅ x ∈ s, f x ≤ b` in `EReal`, written `c + -(⨅ x ∈ s, f x)`, holds exactly when
+`c - f x ≤ b` for every `x ∈ s`, for every extended real `c` (with `⊤ + ⊥ = ⊥` on both sides). -/
+theorem add_neg_coe_ennreal_biInf_le_iff {α : Type*} {s : Set α} {f : α → ℝ≥0∞} {c b : EReal} :
+    c + -((⨅ x ∈ s, f x : ℝ≥0∞) : EReal) ≤ b ↔ ∀ x ∈ s, c - f x ≤ b := by
+  induction c with
+  | bot => simp
+  | coe c =>
+    rw [add_comm, ← EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot c))
+      (.inl (EReal.coe_ne_top c)), neg_coe_ennreal_biInf_le_iff]
+    simp_rw [EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot c)) (.inl (EReal.coe_ne_top c)),
+      add_comm _ (c : EReal), sub_eq_add_neg]
+  | top =>
+    rcases eq_or_ne b ⊤ with rfl | hb
+    · simp
+    -- below `b ≠ ⊤`, a sum `⊤ + y` fits exactly when `y = ⊥`
+    have key (y : EReal) : ⊤ + y ≤ b ↔ y = ⊥ := by
+      rcases eq_or_ne y ⊥ with rfl | hy
+      · simp
+      · simp [EReal.top_add_of_ne_bot hy, hb, hy]
+    simp_rw [sub_eq_add_neg, key, EReal.neg_eq_bot_iff, EReal.coe_ennreal_eq_top_iff,
+      iInf₂_eq_top]
+
+/-- For a real `a` and a finite `x : ℝ≥0∞`, the extended real `a - x` is the real number
+`a - x.toReal`. -/
+theorem coe_sub_coe_ennreal_of_ne_top {a : ℝ} {x : ℝ≥0∞} (hx : x ≠ ∞) :
+    (a : EReal) - x = ((a - x.toReal : ℝ) : EReal) := by
+  rw [EReal.coe_sub, EReal.coe_ennreal_toReal hx]
+
+/-- For a real `a` and `x : ℝ≥0∞`, a bound `a - x ≤ b` in `EReal` follows from the real bound
+`a - x.toReal ≤ b` when `x` is finite; for `x = ∞` the left side is `⊥` and nothing is needed. -/
+theorem coe_sub_coe_ennreal_le_of_coe_sub_toReal_le {a : ℝ} {x : ℝ≥0∞} {b : EReal}
+    (h : x ≠ ∞ → ((a - x.toReal : ℝ) : EReal) ≤ b) : (a : EReal) - x ≤ b := by
+  by_cases hx : x = ∞
+  · simp [hx]
+  · exact (coe_sub_coe_ennreal_of_ne_top hx).trans_le (h hx)
 
 /-- A nonnegative real bound on the `EReal` image of `x : ℝ≥0∞` is the bound `ENNReal.ofReal r`
 in `ℝ≥0∞`. -/
