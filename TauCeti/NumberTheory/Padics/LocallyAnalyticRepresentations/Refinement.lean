@@ -12,8 +12,15 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 
 For a refinement indexed by `Equiv.Perm (Fin (n + 1))`, `endFamily` and `startFamily` place
 the last parameter at the last and first positions, respectively.
-The theorem `exists_blockPermutation_mul_mem_endpointFamilies` uses `Equiv.swap` to move
-that parameter to the endpoint in its block, as in Ding (2025), proof of Theorem 3.21, pp. 48–49.
+The theorem `exists_mem_stabilizer_mul_mem_endFamily_union_startFamily` uses `Equiv.swap`
+to move that parameter to the endpoint in its block, as in Ding (2025), proof of Theorem 3.21,
+pp. 48–49.
+
+## References
+
+* Yiwen Ding, *p-adic Hodge parameters in the crystabelline representations of GL_n*,
+  Publ. Math. IHÉS 142 (2025), 1–74, [DOI: 10.1007/s10240-025-00156-2](
+  https://doi.org/10.1007/s10240-025-00156-2).
 -/
 
 public section
@@ -22,9 +29,9 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- The refinement permutations fixing the last position `Fin.last n`. -/
-def endFamily (n : ℕ) : Set (Equiv.Perm (Fin (n + 1))) :=
-  {w | w (Fin.last n) = Fin.last n}
+/-- The point stabilizer of `Fin.last n` in the group of refinement permutations. -/
+def endFamily (n : ℕ) : Subgroup (Equiv.Perm (Fin (n + 1))) :=
+  MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) (Fin.last n)
 
 /-- The refinement permutations sending the last position `Fin.last n` to the first. -/
 def startFamily (n : ℕ) : Set (Equiv.Perm (Fin (n + 1))) :=
@@ -33,7 +40,7 @@ def startFamily (n : ℕ) : Set (Equiv.Perm (Fin (n + 1))) :=
 /-- Membership in `endFamily` means that the last position is fixed. -/
 @[simp] theorem mem_endFamily_iff {n : ℕ} {w : Equiv.Perm (Fin (n + 1))} :
     w ∈ endFamily n ↔ w (Fin.last n) = Fin.last n :=
-  Iff.rfl
+  MulAction.mem_stabilizer_iff
 
 /-- Membership in `startFamily` means that the last position is sent to the first. -/
 @[simp] theorem mem_startFamily_iff {n : ℕ} {w : Equiv.Perm (Fin (n + 1))} :
@@ -42,7 +49,7 @@ def startFamily (n : ℕ) : Set (Equiv.Perm (Fin (n + 1))) :=
 
 /-- The families `endFamily` and `startFamily` are disjoint in rank at least two. -/
 theorem disjoint_endFamily_startFamily {n : ℕ} (hn : 0 < n) :
-    Disjoint (endFamily n) (startFamily n) := by
+    Disjoint (↑(endFamily n) : Set (Equiv.Perm (Fin (n + 1)))) (startFamily n) := by
   refine Set.disjoint_left.mpr ?_
   intro w hend hstart
   have heq : Fin.last n = 0 :=
@@ -51,34 +58,63 @@ theorem disjoint_endFamily_startFamily {n : ℕ} (hn : 0 < n) :
     simpa only [Fin.val_last, Fin.val_zero] using congrArg Fin.val heq
   exact (Nat.ne_of_gt hn) hnzero
 
-/-- The block-preserving swap moves the last image to the endpoint in its block,
-as in Ding (2025), proof of Theorem 3.21, p. 49. -/
-theorem blockPermutation_mul_mem_endpointFamilies {n : ℕ}
-    (j : ℕ) (w : Equiv.Perm (Fin (n + 1))) :
-    let i := w (Fin.last n)
-    let e := if i.val < j then 0 else Fin.last n
-    Equiv.swap i e ∈
+end TauCeti
+
+namespace Equiv.Perm
+
+open TauCeti
+
+/-- Swapping the last image of `w` with `e` in the same block preserves the block
+below the cut `j` and sends the last index to `e` after left multiplication. -/
+theorem swap_mem_stabilizer_and_mul_apply_last {n j : ℕ}
+    (w : Equiv.Perm (Fin (n + 1))) (e : Fin (n + 1))
+    (h : (w (Fin.last n)).val < j ↔ e.val < j) :
+    Equiv.swap (w (Fin.last n)) e ∈
         MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) {x : Fin (n + 1) | x.val < j} ∧
-      (Equiv.swap i e * w) ∈ if i.val < j then startFamily n else endFamily n := by
-  dsimp
-  let i := w (Fin.last n)
-  by_cases hi : i.val < j
-  · have hj : 0 < j := Nat.zero_lt_of_lt hi
-    have hblock : i.val < j ↔ (0 : Fin (n + 1)).val < j := by
-      simp only [Fin.val_zero, hi, hj]
-    have hswap : Equiv.swap i 0 ∈
-        MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) {x : Fin (n + 1) | x.val < j} :=
-      Equiv.swap_mem_stabilizer.mpr hblock
-    have hlast : (Equiv.swap i 0 * w) (Fin.last n) = 0 := by
-      rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left]
-    simpa [i, hi] using And.intro hswap hlast
-  · have hn : ¬ n < j := fun h ↦ hi (lt_of_le_of_lt (Nat.le_of_lt_succ i.isLt) h)
-    have hblock : i.val < j ↔ (Fin.last n).val < j := by
-      simp only [Fin.val_last, hi, hn]
-    have hswap : Equiv.swap i (Fin.last n) ∈
-        MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) {x : Fin (n + 1) | x.val < j} :=
-      Equiv.swap_mem_stabilizer.mpr hblock
-    have hlast : (Equiv.swap i (Fin.last n) * w) (Fin.last n) = Fin.last n := by
-      rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left]
-    simpa [i, hi] using And.intro hswap hlast
+      (Equiv.swap (w (Fin.last n)) e * w) (Fin.last n) = e := by
+  refine ⟨Equiv.swap_mem_stabilizer.mpr h, ?_⟩
+  rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left]
+
+/-- If the last image lies below the cut `j`, swapping it with `0` preserves the
+lower block and puts the refinement in `startFamily`. -/
+theorem swap_mem_stabilizer_and_mul_mem_startFamily {n j : ℕ}
+    (w : Equiv.Perm (Fin (n + 1))) (h : (w (Fin.last n)).val < j) :
+    Equiv.swap (w (Fin.last n)) 0 ∈
+        MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) {x : Fin (n + 1) | x.val < j} ∧
+      Equiv.swap (w (Fin.last n)) 0 * w ∈ startFamily n := by
+  have hblock : (w (Fin.last n)).val < j ↔ (0 : Fin (n + 1)).val < j := by
+    simp only [Fin.val_zero]
+    omega
+  obtain ⟨hswap, heq⟩ := w.swap_mem_stabilizer_and_mul_apply_last 0 hblock
+  exact ⟨hswap, mem_startFamily_iff.mpr heq⟩
+
+/-- If the last image lies at or above the cut `j`, swapping it with `Fin.last n`
+preserves the lower block and puts the refinement in `endFamily`. -/
+theorem swap_mem_stabilizer_and_mul_mem_endFamily {n j : ℕ}
+    (w : Equiv.Perm (Fin (n + 1))) (h : ¬ (w (Fin.last n)).val < j) :
+    Equiv.swap (w (Fin.last n)) (Fin.last n) ∈
+        MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) {x : Fin (n + 1) | x.val < j} ∧
+      Equiv.swap (w (Fin.last n)) (Fin.last n) * w ∈ endFamily n := by
+  have hblock : (w (Fin.last n)).val < j ↔ (Fin.last n).val < j := by
+    have := (w (Fin.last n)).isLt
+    simp only [Fin.val_last]
+    omega
+  obtain ⟨hswap, heq⟩ := w.swap_mem_stabilizer_and_mul_apply_last (Fin.last n) hblock
+  exact ⟨hswap, mem_endFamily_iff.mpr heq⟩
+
+end Equiv.Perm
+
+namespace TauCeti
+
+/-- A permutation preserving the block below `j` can move the last image of `w` to the
+endpoint in its block, as in Ding (2025), proof of Theorem 3.21, p. 49. -/
+theorem exists_mem_stabilizer_mul_mem_endFamily_union_startFamily {n : ℕ}
+    (j : ℕ) (w : Equiv.Perm (Fin (n + 1))) :
+    ∃ σ ∈ MulAction.stabilizer (Equiv.Perm (Fin (n + 1))) {x : Fin (n + 1) | x.val < j},
+      σ * w ∈ (endFamily n : Set (Equiv.Perm (Fin (n + 1)))) ∪ startFamily n := by
+  by_cases h : (w (Fin.last n)).val < j
+  · obtain ⟨hswap, hstart⟩ := w.swap_mem_stabilizer_and_mul_mem_startFamily h
+    exact ⟨_, hswap, Or.inr hstart⟩
+  · obtain ⟨hswap, hend⟩ := w.swap_mem_stabilizer_and_mul_mem_endFamily h
+    exact ⟨_, hswap, Or.inl hend⟩
 end TauCeti
