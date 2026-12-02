@@ -223,6 +223,20 @@ theorem adjoinBotAdjunction_unit_app_of (n : ℕ) :
   ext i : 2
   erw [adjoinBotAdjunction_unit_app]
 
+/-- Applying the bottom monad to the unit at the empty ordinal gives the final coface. -/
+theorem adjoinBot_forgetBot_map_unit_app_star :
+    (adjoinBot ⋙ forgetBot).map (adjoinBotAdjunction.unit.app .star) =
+      inclusion.map (SimplexCategory.δ (1 : Fin 2)) := by
+  apply _root_.AugmentedSimplexCategory.hom_ext
+  ext i : 2
+  fin_cases i
+  simp only [Functor.comp_map, forgetBot_map_toOrderHom]
+  -- The source is a singleton. Unfold its endpoint wrapper to use bottom preservation.
+  erw [BotPreserving.hom_toOrderHom_zero, toOrderHom_inclusion_map, toOrderHom_δ_apply]
+  -- Expose the concrete vertex types hidden by the endpoint-category objects.
+  change (0 : Fin 2) = (1 : Fin 2).succAbove (0 : Fin 1)
+  decide
+
 /-- The counit is the first degeneracy, identifying the first two vertices. -/
 @[simp]
 theorem adjoinBotAdjunction_counit_app_mk (n : ℕ) :

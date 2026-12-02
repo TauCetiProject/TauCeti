@@ -102,28 +102,33 @@ theorem plusOrdinal_obj_id : plusOrdinal.obj (𝟙 plus) = .star := by
   rfl
 
 /-- Each pair `f,g` acts by adjoining one bottom vertex, at any starting ordinal. -/
-theorem ordinalInterpretation_loopPow_obj (n : ℕ) (X : AugmentedSimplexCategory) :
+theorem ordinalInterpretation_map_loopPow_obj (n : ℕ) (X : AugmentedSimplexCategory) :
     (ordinalInterpretation.map ((f ≫ g).loopPow n)).toFunctor.obj X =
       ((adjoinBot ⋙ forgetBot).obj)^[n] X := by
+  -- Path.loopPow is defined on the generating quiver, whereas map_id/map_comp
+  -- use the category on WalkingAdjunction. The endpoint and category instances
+  -- agree after unfolding these wrappers; erw permits that matching.
   induction n with
   | zero =>
     erw [Quiver.Path.loopPow_zero, ordinalInterpretation.map_id]
+    -- The identity functor fixes X, and the zeroth iterate is the identity function.
     rfl
   | succ n ih =>
     rw [Quiver.Path.loopPow_succ]
     erw [ordinalInterpretation.map_comp, Cat.Hom.comp_obj, ih]
     erw [ordinalInterpretation.map_comp, ordinalInterpretation_map_f,
       ordinalInterpretation_map_g, Function.iterate_succ_apply']
+    -- The Cat composite is the functor composite, whose object map is function composition.
     rfl
 
 /-- An alternating endopath with `n` pairs becomes the ordinal with `n` elements. -/
 @[simp]
 theorem plusOrdinal_obj_loopPow (n : ℕ) :
     plusOrdinal.obj ((f ≫ g).loopPow n) = ofCard n := by
-  rw [plusOrdinal_obj, ordinalInterpretation_loopPow_obj,
+  rw [plusOrdinal_obj, ordinalInterpretation_map_loopPow_obj,
     iterate_adjoinBot_forgetBot_obj_star]
 
-/-- The two directions of the simplex comparison are inverse on objects. -/
+/-- Realizing an ordinal as a path and interpreting it back recovers the ordinal. -/
 @[simp]
 theorem plusOrdinal_obj_plusSimplex_obj (X : AugmentedSimplexCategory) :
     plusOrdinal.obj (plusSimplex.obj X) = X := by
@@ -142,48 +147,56 @@ theorem plusOrdinal_map_unit :
     plusOrdinal.map unit = WithInitial.starInitial.to (.of ⦋0⦌) :=
   WithInitial.starInitial.hom_ext _ _
 
+/-- Evaluating the interpreted unit gives the unit of the bottom-vertex adjunction. -/
+@[simp]
+theorem ordinalInterpretation_map₂_unit_app (X : AugmentedSimplexCategory) :
+    (ordinalInterpretation.map₂ unit).toNatTrans.app X = adjoinBotAdjunction.unit.app X := by
+  -- Fix the Cat endpoint instances before applying the universal-extension formula.
+  change (adjoinBotAdjunction.toCat.walkingExtension.map₂ unit).toNatTrans.app X = _
+  rw [Bicategory.Adjunction.walkingExtension_map₂_unit]
+  -- Cat evaluation needs the concrete endpoints unfolded to match its dependent
+  -- hom-category instances, so use erw rather than rw for these component formulas.
+  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app]
+  -- The identity path and f ≫ g evaluate to the identity and the bottom monad;
+  -- Adjunction.toCat retains the ordinary unit as its natural transformation.
+  change 𝟙 _ ≫ adjoinBotAdjunction.unit.app X ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
+
 /-- Inserting the unit after one pair is the coface taking the old vertex to `1`. -/
 -- Use explicitly: bicategory simp rules expand these pastings into coherence factors.
 theorem plusOrdinal_map_whiskerLeft_unit :
     plusOrdinal.map ((f ≫ g) ◁ unit) = inclusion.map (SimplexCategory.δ 0) := by
-  -- Normalize the Cat endpoint instances before rewriting the universal extension.
-  change (adjoinBotAdjunction.toCat.walkingExtension.map₂
-    ((f ≫ g) ◁ unit)).toNatTrans.app .star = _
+  rw [plusOrdinal_map]
   simp only [Pseudofunctor.map₂_whisker_left, StrictPseudofunctor.mapComp_eq_eqToIso,
-    Bicategory.Adjunction.walkingExtension_map₂_unit, eqToIso.hom, eqToIso.inv]
+    eqToIso.hom, eqToIso.inv]
+  -- Cat's component lemmas require unfolding the concrete endpoint/category
+  -- instances, so erw can match them where rw and simp cannot.
   erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app,
-    Cat.eqToHom_app, Cat.whiskerLeft_app]
-  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app]
-  -- The evaluated concrete paths have singleton and two-vertex ordinal boundaries;
-  -- their equality transports are identities in the augmented simplex category.
-  change (𝟙 _ ≫ (𝟙 _ ≫ adjoinBotAdjunction.unit.app (.of ⦋0⦌) ≫ 𝟙 _) ≫ 𝟙 _) = _
+    Cat.eqToHom_app, Cat.whiskerLeft_app, ordinalInterpretation_map₂_unit_app]
+  -- The pair acts on the empty ordinal as the singleton; the outer transports
+  -- are identities because these concrete path evaluations compute.
+  change 𝟙 _ ≫ adjoinBotAdjunction.unit.app (.of ⦋0⦌) ≫ 𝟙 _ = _
   simp only [Category.id_comp, Category.comp_id]
+  -- The coface is bundled via WithInitial.of in the imported formula; the
+  -- inclusion functor packages the same simplex morphism in the goal.
   convert adjoinBotAdjunction_unit_app_of 0 using 1
   rfl
 
 /-- Inserting the unit before one pair is the other coface, taking the old vertex to `0`. -/
 theorem plusOrdinal_map_unit_whiskerRight :
     plusOrdinal.map (unit ▷ (f ≫ g)) = inclusion.map (SimplexCategory.δ 1) := by
-  -- Normalize the Cat endpoint instances before rewriting the universal extension.
-  change (adjoinBotAdjunction.toCat.walkingExtension.map₂
-    (unit ▷ (f ≫ g))).toNatTrans.app .star = _
+  rw [plusOrdinal_map]
   simp only [Pseudofunctor.map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
-    Bicategory.Adjunction.walkingExtension_map₂_unit, eqToIso.hom, eqToIso.inv]
+    eqToIso.hom, eqToIso.inv]
+  -- Cat's component lemmas require unfolding the concrete endpoint/category
+  -- instances, so erw can match them where rw and simp cannot.
   erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app,
-    Cat.eqToHom_app, Cat.whiskerRight_app]
-  -- Evaluate the concrete path functor and its transports at the empty ordinal.
+    Cat.eqToHom_app, Cat.whiskerRight_app, ordinalInterpretation_map₂_unit_app]
+  -- The pair acts by the bottom monad; its concrete boundary transports compute.
   change (𝟙 _ ≫ (adjoinBot ⋙ forgetBot).map
-    (𝟙 _ ≫ adjoinBotAdjunction.unit.app .star ≫ 𝟙 _) ≫ 𝟙 _) = _
+    (adjoinBotAdjunction.unit.app .star) ≫ 𝟙 _) = _
   simp only [Category.id_comp, Category.comp_id]
-  apply _root_.AugmentedSimplexCategory.hom_ext
-  ext i : 2
-  fin_cases i
-  erw [Functor.comp_map, forgetBot_map_toOrderHom,
-    TauCeti.SimplexCategory.BotPreserving.hom_toOrderHom_zero,
-    toOrderHom_inclusion_map, TauCeti.SimplexCategory.toOrderHom_δ_apply]
-  -- Normalize the finite vertex types inherited from the interpreted boundaries.
-  change (0 : Fin 2) = (1 : Fin 2).succAbove (0 : Fin 1)
-  decide
+  exact adjoinBot_forgetBot_map_unit_app_star
 
 /-- Removing the middle `g,f` is the degeneracy identifying the two vertices. -/
 theorem plusOrdinal_map_counit :
@@ -198,7 +211,9 @@ theorem plusOrdinal_map_counit :
 theorem unit_whiskerRight_ne_whiskerLeft_unit :
     unit ▷ (f ≫ g) ≠ (f ≫ g) ◁ unit := by
   intro h
-  have h' := congrArg (fun α : f ≫ g ⟶ (f ≫ g) ≫ (f ≫ g) ↦ plusOrdinal.map α) h
+  have h' := congrArg plusOrdinal.map h
+  -- The two equal path boundaries use different parenthesizations; ordinary rw
+  -- cannot match the second coface through the dependent hom-category instances.
   erw [plusOrdinal_map_unit_whiskerRight, plusOrdinal_map_whiskerLeft_unit] at h'
   have hδ := inclusion.map_injective h'
   exact (by decide : (1 : Fin 2) ≠ 0) (SimplexCategory.δ_injective hδ)
