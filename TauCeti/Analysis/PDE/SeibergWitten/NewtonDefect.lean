@@ -61,8 +61,6 @@ the fibre integrals of the anti-invariant curvature and of `‖G‖ ‖∇_a α�
 
 * `TauCeti.SeibergWitten.norm_cutoffCurrent_sub_compContinuousLinearMap_le`: the pointwise bound on
   the anti-`L`-invariant part of the cutoff current.
-* `TauCeti.SeibergWitten.norm_covariantDeriv_comp_sub_I_smul_le`: the defect `G` for `L` near an
-  almost complex structure `J`, through `∂bar_a α`.
 * `TauCeti.SeibergWitten.norm_cutoffCurrent_sub_compContinuousLinearMap_le_of_norm_sub_le`: the
   pointwise bound through the anti-`J`-invariant curvature, `∂bar_a α` and `‖L - J‖`.
 * `TauCeti.SeibergWitten.norm_sum_newtonCoeff_sliceMoment_cutoffCurrent_smul_le`,
@@ -169,35 +167,6 @@ section AlmostComplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   (J : AlmostComplexStructure E)
-
-/-- For an almost complex structure `J`, the failure `∇_a α ∘ J - i ∇_a α` of `∇_a α` to intertwine
-`J` with `i` is `-2 i ∂bar_a α`. -/
-theorem covariantDeriv_comp_sub_I_smul_eq (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :
-    (covariantDeriv b α x).comp (LinearMap.toContinuousLinearMap J.toLinearMap) -
-        I • covariantDeriv b α x = (-2 * I) • covariantDBar J b α x := by
-  ext v
-  simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply,
-    LinearMap.coe_toContinuousLinearMap', _root_.smul_apply, smul_eq_mul, covariantDBar_apply]
-  linear_combination covariantDeriv b α x (J v) * I_sq
-
-/-- **The defect of `∇_a α` for a structure near `J`.** For a continuous real-linear map `L` and an
-almost complex structure `J`,
-
-`‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`. -/
-theorem norm_covariantDeriv_comp_sub_I_smul_le (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E)
-    (L : E →L[ℝ] E) :
-    ‖(covariantDeriv b α x).comp L - I • covariantDeriv b α x‖ ≤
-      2 * ‖covariantDBar J b α x‖ +
-        ‖covariantDeriv b α x‖ * ‖L - LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
-  set Jc := LinearMap.toContinuousLinearMap J.toLinearMap
-  have h : (covariantDeriv b α x).comp L - I • covariantDeriv b α x =
-      ((covariantDeriv b α x).comp Jc - I • covariantDeriv b α x) +
-        (covariantDeriv b α x).comp (L - Jc) := by
-    rw [ContinuousLinearMap.comp_sub]
-    abel
-  rw [h, covariantDeriv_comp_sub_I_smul_eq]
-  refine (norm_add_le _ _).trans (add_le_add ?_ (ContinuousLinearMap.opNorm_comp_le _ _))
-  rw [norm_smul, norm_mul, norm_neg, Complex.norm_two, norm_I, mul_one]
 
 /-- **The anti-`L`-invariant part of the cutoff current, through `J`.** For a cutoff `χ` vanishing
 near `0` and differentiable at `s = |α(x)|²`, an almost complex structure `J` and a continuous
