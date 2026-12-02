@@ -60,6 +60,17 @@ instance : Category (MatrixDifferenceSystem σ) where
   comp_id _ := Subtype.ext (Matrix.one_mul _)
   assoc _ _ _ := Subtype.ext (Matrix.mul_assoc _ _ _).symm
 
+/-- A horizontal matrix defines a morphism between the corresponding systems. -/
+def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size) R)
+    (h : H.map σ * A.matrix.val = B.matrix.val * H) : A ⟶ B := ⟨H, h⟩
+
+@[simp] theorem homMk_val {A B : MatrixDifferenceSystem σ}
+    (H : Matrix (Fin B.size) (Fin A.size) R) (h) : (homMk (A := A) (B := B) H h).val = H := (rfl)
+
+/-- Two horizontal morphisms agree if their matrices agree. -/
+@[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
+    (h : f.val = g.val) : f = g := Subtype.ext h
+
 @[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
 
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
@@ -80,7 +91,7 @@ theorem isIso_iff_exists_inverse {A B : MatrixDifferenceSystem σ} (f : A ⟶ B)
     have hG : G.map σ * B.matrix.val = A.matrix.val * G := calc
       _ = G.map σ * (B.matrix.val * f.val) * G := by simp [Matrix.mul_assoc, hAG]
       _ = A.matrix.val * G := by rw [← f.property, ← Matrix.mul_assoc, hσ, Matrix.one_mul]
-    exact ⟨⟨⟨G, hG⟩, Subtype.ext hGA, Subtype.ext hAG⟩⟩
+    exact ⟨⟨homMk G hG, hom_ext hGA, hom_ext hAG⟩⟩
 
 end Semiring
 
@@ -92,44 +103,42 @@ open FrobeniusModuleCat
 @[expose] def toFrobeniusModule (A : MatrixDifferenceSystem σ) : FrobeniusModuleCat σ :=
   ofSystemMatrix σ (P := ModuleCat.of R (Fin A.size → R)) (Pi.basisFun R _) A.matrix
 
-private def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
+/-- The standard basis recovers the original system matrix from its coordinate module. -/
+@[simp] theorem systemMatrix_toFrobeniusModule (A : MatrixDifferenceSystem σ) :
+    A.toFrobeniusModule.systemMatrix (Pi.basisFun R _) = A.matrix :=
+  systemMatrix_ofSystemMatrix σ _ _
+
+/-- Standard coordinates identify morphisms between realizations with horizontal matrices. -/
+def realizationHomEquiv (A B : MatrixDifferenceSystem σ) :
     (A.toFrobeniusModule ⟶ B.toFrobeniusModule) ≃ (A ⟶ B) :=
   (homEquivMatrix (Pi.basisFun R _) (Pi.basisFun R _)).trans
-    (Equiv.subtypeEquivRight fun _ ↦ by simp [toFrobeniusModule])
+    (Equiv.subtypeEquivRight fun _ ↦ by simp only [systemMatrix_toFrobeniusModule])
 
 /-- Realization sends a horizontal matrix to its linear map on columns. -/
-@[expose] def realization (σ : R →+* R) : MatrixDifferenceSystem σ ⥤ FrobeniusModuleCat σ := by
-  let basis (X : MatrixDifferenceSystem σ) :
-      Basis (Fin X.size) R X.toFrobeniusModule.carrier := Pi.basisFun R _
-  refine
-    { obj A := A.toFrobeniusModule
-      map {A B} f := (homEquivMatrix (basis A) (basis B)).symm
-        ⟨f.val, by simpa only [basis, toFrobeniusModule, systemMatrix_ofSystemMatrix]
-          using f.property⟩
-      map_id := ?_
-      map_comp := ?_ }
-  · intro A
+@[expose] def realization (σ : R →+* R) : MatrixDifferenceSystem σ ⥤ FrobeniusModuleCat σ where
+  obj A := A.toFrobeniusModule
+  map {A B} := (realizationHomEquiv A B).symm
+  map_id A := by
+    apply (realizationHomEquiv A A).symm_apply_eq.mpr
+    exact hom_ext (homEquivMatrix_id (M := A.toFrobeniusModule) (Pi.basisFun R _)).symm
+  map_comp {A B C} f g := by
+    apply (realizationHomEquiv A C).symm_apply_eq.mpr
     apply hom_ext
-    apply ModuleCat.hom_injective
-    simp only [homEquivMatrix_symm_apply, id_val, Matrix.toLin_one, id_hom_f, ModuleCat.hom_id]
-  · intro A B C f g
-    apply hom_ext
-    apply ModuleCat.hom_injective
-    simp only [homEquivMatrix_symm_apply, comp_val, comp_hom_f, ModuleCat.hom_comp]
-    exact Matrix.toLin_mul (basis A) (basis B) (basis C) _ _
+    let b (X : MatrixDifferenceSystem σ) :
+        Basis (Fin X.size) R X.toFrobeniusModule.carrier := Pi.basisFun R _
+    have hf := congrArg Subtype.val ((realizationHomEquiv A B).apply_symm_apply f)
+    have hg := congrArg Subtype.val ((realizationHomEquiv B C).apply_symm_apply g)
+    exact ((homEquivMatrix_comp (b A) (b B) (b C) _ _).trans (congrArg₂ (· * ·) hg hf)).symm
 
 @[simp] theorem realization_obj (A : MatrixDifferenceSystem σ) :
     (realization σ).obj A = A.toFrobeniusModule := (rfl)
 
 /-- The underlying linear map of a horizontal matrix acts by matrix-vector multiplication. -/
-@[simp] theorem realization_map_hom {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
+@[simp] theorem realization_map_hom_f_hom {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
     ((realization σ).map f).hom.f.hom = f.val.mulVecLin := by
-  let d (X : MatrixDifferenceSystem σ) :
-      Basis (Fin X.size) R X.toFrobeniusModule.carrier := Pi.basisFun R _
-  have h := homEquivMatrix_symm_apply (d A) (d B)
-    ⟨f.val, by simpa only [d, toFrobeniusModule, systemMatrix_ofSystemMatrix] using f.property⟩
-  exact h.trans ((congrArg (fun e ↦ e f.val) Matrix.toLin_eq_toLin').trans
-    (Matrix.toLin'_apply' f.val))
+  refine (homEquivMatrix_symm_apply_hom_f_hom (M := A.toFrobeniusModule)
+    (N := B.toFrobeniusModule) (Pi.basisFun R _) (Pi.basisFun R _) _).trans ?_
+  exact (congrArg (fun e ↦ e f.val) Matrix.toLin_eq_toLin').trans (Matrix.toLin'_apply' f.val)
 
 instance : (realization σ).Full where
   map_surjective := (realizationHomEquiv _ _).symm.surjective

@@ -128,10 +128,13 @@ theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
   have hmap : LinearMap.toMatrix bσ cσ
       ((ModuleCat.extendScalars σ).map f).hom = (LinearMap.toMatrix b c f.hom).map σ :=
     b.toMatrix_baseChange_baseChange c f.hom
-  rw [← hmap, coe_systemMatrix, coe_systemMatrix, ← LinearMap.toMatrix_comp b bσ cσ,
-    ← LinearMap.toMatrix_comp b c cσ, (LinearMap.toMatrix b cσ).injective.eq_iff,
-    ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, ModuleCat.hom_injective.eq_iff]
-  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  calc
+    _ ↔ M.linearization.inv ≫ (ModuleCat.extendScalars σ).map f = f ≫ N.linearization.inv := by
+      rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+    _ ↔ _ := by
+      rw [← ModuleCat.hom_injective.eq_iff, ← (LinearMap.toMatrix b cσ).injective.eq_iff]
+      simp only [ModuleCat.hom_comp, LinearMap.toMatrix_comp b bσ cσ,
+        LinearMap.toMatrix_comp b c cσ, hmap, coe_systemMatrix, bσ, cσ]
 
 /-- Coordinates identify all horizontal morphisms with rectangular matrices satisfying
 the horizontal equation. The source and target bases can have different cardinalities. -/
@@ -152,8 +155,11 @@ def homEquivMatrix : (M ⟶ N) ≃
 @[simp] theorem homEquivMatrix_apply (f : M ⟶ N) :
     (homEquivMatrix b c f).val = LinearMap.toMatrix b c f.hom.f.hom := (rfl)
 
-@[simp] theorem homEquivMatrix_symm_apply (H) :
+@[simp] theorem homEquivMatrix_symm_apply_hom_f_hom (H) :
     ((homEquivMatrix b c).symm H).hom.f.hom = H.val.toLin b c := by simp [homEquivMatrix]
+
+/-- The identity morphism has identity matrix in any finite basis. -/
+theorem homEquivMatrix_id : (homEquivMatrix b b (𝟙 M)).val = 1 := by simp
 
 /-- Composition of horizontal maps corresponds to multiplication in column-vector order. -/
 theorem homEquivMatrix_comp {P : FrobeniusModuleCat σ} {μ : Type*}
