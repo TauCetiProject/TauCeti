@@ -66,8 +66,8 @@ theorem homogeneousCochains.eq_zero_of_d_eq_zero_of_isPerfect [Group.IsPerfect G
     MonoidHom.mk' (fun g ↦ Multiplicative.ofAdd (a.val 1 g)) fun g h ↦ by
       rw [← ofAdd_add, homogeneousCochains.apply_eq_add_of_d_eq_zero ha 1 g (g * h),
         homogeneousCochains.apply_eq_ρ_apply_one a g (g * h), htriv, inv_mul_cancel_left]
-  have hf (g : G) : a.val 1 g = 0 :=
-    congrArg Multiplicative.toAdd (DFunLike.congr_fun (Subsingleton.elim f 1) g)
+  have hf (g : G) : a.val 1 g = 0 := by
+    simpa [f] using congrArg Multiplicative.toAdd (DFunLike.congr_fun (Subsingleton.elim f 1) g)
   refine Subtype.ext (ContinuousMap.ext fun g₀ ↦ ContinuousMap.ext fun g₁ ↦ ?_)
   rw [homogeneousCochains.apply_eq_ρ_apply_one a g₀ g₁, hf, map_zero, Submodule.coe_zero,
     ContinuousMap.zero_apply, ContinuousMap.zero_apply]
