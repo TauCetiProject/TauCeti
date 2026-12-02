@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
@@ -23,10 +22,8 @@ its determinant equals the principal minor `(A.toSquareBlockProp p).det` (`Matri
 When `n = Fin m` and `p i := i.val < j` (`j ≤ m`), this recovers the leading minor of order `j`
 (`Matrix.det_rowPad_lt`).
 
-Whenever this principal minor is a unit, `rowPad p A` is invertible (`Matrix.isUnit_rowPad_iff`,
-`Matrix.inv_rowPad_mul`), yielding both a vanishing criterion
-(`Matrix.eq_zero_of_isUnit_det_submatrix_of_rowPad_mulVec_eq_zero`) and a characterization of the
-columns of `(rowPad p A)⁻¹` at indices `b` with `¬ p b`
+Whenever this principal minor is a unit, `rowPad p A` is invertible (`Matrix.isUnit_rowPad_iff`),
+yielding a characterization of the columns of `(rowPad p A)⁻¹` at indices `b` with `¬ p b`
 (`Matrix.col_inv_rowPad_eq_of_mulVec_eq_zero`).
 
 ## Main definitions
@@ -41,12 +38,11 @@ columns of `(rowPad p A)⁻¹` at indices `b` with `¬ p b`
   `Matrix.submatrix_rowPad_sumCompl`: basic algebraic, functorial, and block identities.
 * `Matrix.rowPad_mulVec_of_pos`, `Matrix.rowPad_mulVec_of_neg`, `Matrix.rowPad_mulVec_eq_iff`:
   action of `rowPad p A` on vectors.
-* `Matrix.det_rowPad`, `Matrix.det_rowPad_lt`, `Matrix.isUnit_rowPad_iff`, `Matrix.inv_rowPad_mul`:
+* `Matrix.det_rowPad`, `Matrix.det_rowPad_lt`, `Matrix.isUnit_rowPad_iff`:
   determinant equals the principal minor on `{i // p i}` (and the leading minor of order `j` for
   `i.val < j`).
-* `Matrix.eq_zero_of_isUnit_det_submatrix_of_rowPad_mulVec_eq_zero`,
-  `Matrix.col_inv_rowPad_eq_of_mulVec_eq_zero`: vanishing and inverse-column characterization when
-  the principal minor is a unit.
+* `Matrix.col_inv_rowPad_eq_of_mulVec_eq_zero`: inverse-column characterization when the principal
+  minor is a unit.
 
 ## Provenance
 
@@ -205,22 +201,6 @@ theorem isUnit_rowPad_iff (p : n → Prop) [DecidablePred p] (A : Matrix n n R) 
     IsUnit (rowPad p A) ↔ IsUnit (A.toSquareBlockProp p).det := by
   rw [isUnit_iff_isUnit_det, det_rowPad]
 
-/-- If the principal minor `(A.toSquareBlockProp p).det` is a unit, then
-`(rowPad p A)⁻¹ * rowPad p A = 1`. -/
-theorem inv_rowPad_mul {p : n → Prop} [DecidablePred p] {A : Matrix n n R}
-    (hdet : IsUnit (A.toSquareBlockProp p).det) :
-    (rowPad p A)⁻¹ * rowPad p A = 1 :=
-  nonsing_inv_mul _ (by rwa [det_rowPad])
-
-/-- If the principal minor `(A.toSquareBlockProp p).det` is a unit, then any vector `v` in the
-kernel of `rowPad p A` must be `0`. -/
-theorem eq_zero_of_isUnit_det_submatrix_of_rowPad_mulVec_eq_zero {p : n → Prop} [DecidablePred p]
-    {A : Matrix n n R} (hdet : IsUnit (A.toSquareBlockProp p).det)
-    {v : n → R} (hv : rowPad p A *ᵥ v = 0) :
-    v = 0 :=
-  eq_zero_of_det_mem_nonZeroDivisors_of_mulVec_eq_zero
-    (by rw [det_rowPad]; exact hdet.mem_nonZeroDivisors) hv
-
 /-- If the principal minor `(A.toSquareBlockProp p).det` is a unit and `¬ p b`, then a vector `v`
 with `(A *ᵥ v) i = 0` for `p i` and `v i = (1 : Matrix n n R).col b i` for `¬ p i` equals column
 `b` of `(rowPad p A)⁻¹`. -/
@@ -235,7 +215,7 @@ theorem col_inv_rowPad_eq_of_mulVec_eq_zero {p : n → Prop} [DecidablePred p] {
     · rw [hneg i hi, col_apply, Matrix.one_apply, Pi.single_apply]
   calc (rowPad p A)⁻¹.col b = (rowPad p A)⁻¹ *ᵥ Pi.single b 1 := (mulVec_single_one _ b).symm
     _ = ((rowPad p A)⁻¹ * rowPad p A) *ᵥ v := by rw [← hmul, mulVec_mulVec]
-    _ = v := by rw [inv_rowPad_mul hdet, one_mulVec]
+    _ = v := by rw [nonsing_inv_mul _ (by rwa [det_rowPad]), one_mulVec]
 
 end Determinant
 
