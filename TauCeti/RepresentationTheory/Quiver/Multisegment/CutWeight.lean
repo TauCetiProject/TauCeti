@@ -81,6 +81,14 @@ theorem count_cutPart_of_mem {m : Multisegment} {a : ℤ} {s : IntInterval}
     (hs : a ∈ s ∨ a + 1 ∈ s) : (cutPart m a).count s = m.count s :=
   Multiset.count_filter_of_pos hs
 
+/-- An interval contains `a` or `a + 1`, the condition retaining it in `cutPart m a`, if and only
+if it starts at most at `a + 1` and ends at least at `a`. -/
+theorem mem_or_add_one_mem_iff {s : IntInterval} {a : ℤ} :
+    a ∈ s ∨ a + 1 ∈ s ↔ s.fst ≤ a + 1 ∧ a ≤ s.snd := by
+  have := s.fst_le_snd
+  simp only [NonemptyInterval.mem_def]
+  omega
+
 /-- `cutPart m a` is a submultiset of `m`. -/
 theorem cutPart_le (m : Multisegment) (a : ℤ) : cutPart m a ≤ m :=
   Multiset.filter_le _ m
