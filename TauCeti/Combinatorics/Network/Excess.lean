@@ -376,6 +376,20 @@ def excessHom : Assignment Q K →+ (V → K) where
 theorem excessHom_apply (f : Assignment Q K) (v : V) : excessHom Q K f v = excessAt f v :=
   (rfl)
 
+/-- Excess commutes with a finite sum of assignments. -/
+@[simp]
+theorem excessAt_sum {ι : Type*} (s : Finset ι) (f : ι → Assignment Q K) (v : V) :
+    excessAt (∑ i ∈ s, f i) v = ∑ i ∈ s, excessAt (f i) v := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih => simp [ha, ih, excessAt_add_apply]
+
+/-- Excess commutes with a sum indexed by a finite type. -/
+theorem excessAt_fintype_sum {ι : Type*} [Fintype ι] (f : ι → Assignment Q K) (v : V) :
+    excessAt (∑ i, f i) v = ∑ i, excessAt (f i) v :=
+  excessAt_sum Finset.univ f v
+
 /-- The excess function of the zero assignment is zero. -/
 @[simp]
 theorem excessAt_zero : excessAt (0 : Assignment Q K) = 0 :=

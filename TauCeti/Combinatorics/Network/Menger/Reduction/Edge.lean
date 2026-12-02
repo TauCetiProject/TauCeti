@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Pi
-public import TauCeti.Combinatorics.Network.AuxiliaryTerminals.Paths
-public import TauCeti.Combinatorics.Network.Bounds
 public import TauCeti.Combinatorics.Network.Menger.Edge
 
 /-!
 # The auxiliary-network reduction for edge Menger
 
-This file packages the standard reduction of edge-disjoint paths between two vertex sets to a
-single-source, single-sink network.  A fresh source is joined to every source
+This file packages the standard reduction of edge-disjoint paths between two disjoint vertex sets
+to a single-source, single-sink network.  A fresh source is joined to every source
 terminal and every sink terminal is joined to a fresh sink.  Original arrows have capacity one,
 while each new arrow has capacity one more than the total number of original arrows.
 
@@ -29,9 +27,6 @@ same cardinality.  Conversely, every finite arrow separator gives an admissible 
 hence an auxiliary cut, with capacity at most the size of the separator.  Together with the flow
 correspondence, these maps are the certificates used by the max-flow reduction of the set-to-set
 edge form of Menger's theorem.
-
-The auxiliary-terminal walk operations, including lifting, projection, and trimming, are in
-`TauCeti.Combinatorics.Network.AuxiliaryTerminals.Paths`.
 
 ## References
 
@@ -54,6 +49,11 @@ the total number of original arrows. -/
 def edgeMengerTerminalCapacity [Fintype V] [∀ x y, Fintype (Q x y)] : ℤ :=
   Fintype.card (Σ x y, Q x y) + 1
 
+/-- The terminal capacity is one more than the total number of original arrows. -/
+theorem edgeMengerTerminalCapacity_def [Fintype V] [∀ x y, Fintype (Q x y)] :
+    edgeMengerTerminalCapacity (Q := Q) = Fintype.card (Σ x y, Q x y) + 1 :=
+  (rfl)
+
 /-- The capacities in the edge-Menger auxiliary network: one on every original arrow and
 `edgeMengerTerminalCapacity` on every arrow incident to a fresh terminal. -/
 def edgeMengerCapacity [Fintype V] [∀ x y, Fintype (Q x y)] (A B : Finset V) :
@@ -61,10 +61,23 @@ def edgeMengerCapacity [Fintype V] [∀ x y, Fintype (Q x y)] (A B : Finset V) :
   auxTerminalCapacity (1 : Assignment Q ℤ) (fun _ ↦ edgeMengerTerminalCapacity (Q := Q))
     fun _ ↦ edgeMengerTerminalCapacity (Q := Q)
 
+/-- The edge-Menger capacity is the auxiliary-terminal extension of unit original capacities. -/
+theorem edgeMengerCapacity_def [Fintype V] [∀ x y, Fintype (Q x y)] (A B : Finset V) :
+    edgeMengerCapacity (Q := Q) A B =
+      auxTerminalCapacity (1 : Assignment Q ℤ) (fun _ ↦ edgeMengerTerminalCapacity (Q := Q))
+        fun _ ↦ edgeMengerTerminalCapacity (Q := Q) :=
+  (rfl)
+
+/-- Restricting the edge-Menger capacity to original arrows gives unit capacity. -/
+@[simp]
+theorem auxTerminalRestrict_edgeMengerCapacity [Fintype V] [∀ x y, Fintype (Q x y)]
+    (A B : Finset V) : auxTerminalRestrict (edgeMengerCapacity (Q := Q) A B) = 1 := by
+  rw [edgeMengerCapacity_def, auxTerminalRestrict_auxTerminalCapacity]
+
 /-- The large terminal capacity is positive. -/
 theorem edgeMengerTerminalCapacity_pos [Fintype V] [∀ x y, Fintype (Q x y)] :
     0 < edgeMengerTerminalCapacity (Q := Q) := by
-  rw [edgeMengerTerminalCapacity]
+  rw [edgeMengerTerminalCapacity_def]
   omega
 
 /-- Every capacity in the edge-Menger auxiliary network is nonnegative. -/
@@ -78,7 +91,7 @@ theorem edgeMengerCapacity_nonneg [Fintype V] [∀ x y, Fintype (Q x y)]
 theorem edgeMengerCapacity_original [Fintype V] [∀ x y, Fintype (Q x y)]
     {A B : Finset V} {x y : V} (e : Q x y) :
     edgeMengerCapacity A B (AuxTerminalHom.original e) = 1 := by
-  rw [edgeMengerCapacity, auxTerminalCapacity_original]
+  rw [edgeMengerCapacity_def, auxTerminalCapacity_original]
   simp
 
 @[simp]
@@ -86,14 +99,14 @@ theorem edgeMengerCapacity_source [Fintype V] [∀ x y, Fintype (Q x y)]
     {A B : Finset V} {a : V} (ha : a ∈ A) :
     edgeMengerCapacity (Q := Q) A B (AuxTerminalHom.source ha) =
       edgeMengerTerminalCapacity (Q := Q) := by
-  rw [edgeMengerCapacity, auxTerminalCapacity_source]
+  rw [edgeMengerCapacity_def, auxTerminalCapacity_source]
 
 @[simp]
 theorem edgeMengerCapacity_sink [Fintype V] [∀ x y, Fintype (Q x y)]
     {A B : Finset V} {b : V} (hb : b ∈ B) :
     edgeMengerCapacity (Q := Q) A B (AuxTerminalHom.sink hb) =
       edgeMengerTerminalCapacity (Q := Q) := by
-  rw [edgeMengerCapacity, auxTerminalCapacity_sink]
+  rw [edgeMengerCapacity_def, auxTerminalCapacity_sink]
 
 /-- The integer network used by the auxiliary-terminal reduction of edge Menger. -/
 @[expose] noncomputable def edgeMengerNetwork [Fintype V] [∀ x y, Fintype (Q x y)]
@@ -137,7 +150,7 @@ theorem setFlowCapacity_one_le_edgeMengerCapacity
           _ ≤ arrowSum (1 : Assignment Q ℤ) univ univ :=
             arrowSum_mono_left (fun _ _ _ ↦ by simp) (subset_univ _) _
           _ < edgeMengerTerminalCapacity (Q := Q) := by
-            rw [arrowSum_one, edgeMengerTerminalCapacity]
+            rw [arrowSum_one, edgeMengerTerminalCapacity_def]
             simp
       · rw [setFlowCapacity_sink, edgeMengerCapacity_sink]
         apply LT.lt.le
@@ -147,7 +160,7 @@ theorem setFlowCapacity_one_le_edgeMengerCapacity
           _ ≤ arrowSum (1 : Assignment Q ℤ) univ univ :=
             arrowSum_mono_right (fun _ _ _ ↦ by simp) _ (subset_univ _)
           _ < edgeMengerTerminalCapacity (Q := Q) := by
-            rw [arrowSum_one, edgeMengerTerminalCapacity]
+            rw [arrowSum_one, edgeMengerTerminalCapacity_def]
             simp
   exact fun _ _ e ↦ h e
 
@@ -173,91 +186,15 @@ theorem SetFlow.val_toEdgeMengerFlow
     (f : SetFlow (1 : Assignment Q ℤ) A B) : f.toEdgeMengerFlow.val = f.val := by
   rw [SetFlow.toEdgeMengerFlow, Flow.val_mono, SetFlow.val_toAuxFlow]
 
-/-- Restrict a flow of the edge-Menger auxiliary network to its original arrows.  For disjoint
-terminal sets this is a unit-capacity flow between those sets. -/
-def Flow.toEdgeMengerSetFlow [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)]
-    {A B : Finset V} (g : Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true))
-    (hAB : Disjoint A B) : SetFlow (1 : Assignment Q ℤ) A B where
-  toFun := auxTerminalRestrict g.toFun
-  mem_Icc := ⟨fun _ _ e ↦ by simpa using g.nonneg (AuxTerminalHom.original e),
-    fun _ _ e ↦ by simpa using g.le_upper (AuxTerminalHom.original e)⟩
-  conserve v hA hB := by
-    rw [g.excessAt_auxTerminalRestrict, AuxTerminalHom.sum_sink_of_notMem hB,
-      AuxTerminalHom.sum_source_of_notMem hA, sub_zero]
-  excessAt_nonpos a ha := by
-    rw [g.excessAt_auxTerminalRestrict,
-      AuxTerminalHom.sum_sink_of_notMem (disjoint_left.1 hAB ha), zero_sub, neg_nonpos]
-    exact sum_nonneg fun e _ ↦ g.nonneg e
-  excessAt_nonneg b hb := by
-    rw [g.excessAt_auxTerminalRestrict,
-      AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), sub_zero]
-    exact sum_nonneg fun e _ ↦ g.nonneg e
-
-@[simp]
-theorem Flow.toEdgeMengerSetFlow_toFun
-    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
-    (g : Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true))
-    (hAB : Disjoint A B) : (g.toEdgeMengerSetFlow hAB).toFun = auxTerminalRestrict g.toFun :=
-  (rfl)
-
-/-- Restricting a flow of the edge-Menger auxiliary network preserves its value. -/
-@[simp]
-theorem Flow.val_toEdgeMengerSetFlow
-    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
-    (g : Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true))
-    (hAB : Disjoint A B) : (g.toEdgeMengerSetFlow hAB).val = g.val := by
-  rw [SetFlow.val_def, BoundedFlow.val_def, AuxTerminalHom.excessAt_inr_true]
-  calc
-    ∑ b ∈ B, excessAt (g.toEdgeMengerSetFlow hAB).toFun b =
-        ∑ b ∈ B, ∑ e : AuxTerminalHom Q A B (inl b) (inr true), g.toFun e := by
-      apply sum_congr rfl
-      intro b hb
-      rw [Flow.toEdgeMengerSetFlow_toFun, g.excessAt_auxTerminalRestrict,
-        AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb), sub_zero]
-    _ = ∑ b, ∑ e : AuxTerminalHom Q A B (inl b) (inr true), g.toFun e := by
-      apply sum_subset (subset_univ B)
-      intro b _ hb
-      exact AuxTerminalHom.sum_sink_of_notMem hb _
-
 /-- Unit-capacity flows between disjoint vertex sets correspond to flows of the edge-Menger
 auxiliary network. -/
 noncomputable def edgeMengerFlowEquiv
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
     (hAB : Disjoint A B) :
     SetFlow (1 : Assignment Q ℤ) A B ≃
-      Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true) where
-  toFun := SetFlow.toEdgeMengerFlow
-  invFun g := g.toEdgeMengerSetFlow hAB
-  left_inv f := by
-    apply SetFlow.ext
-    rw [Flow.toEdgeMengerSetFlow_toFun, SetFlow.toEdgeMengerFlow_toFun,
-      auxTerminalRestrict_auxTerminalCapacity]
-  right_inv g := by
-    refine Flow.ext (funext₃ (AuxTerminalHom.forall_iff.2
-      ⟨fun _ _ e ↦ ?_, fun a ha ↦ ?_, fun b hb ↦ ?_⟩)) <;>
-      simp only [SetFlow.toEdgeMengerFlow_toFun, Flow.toEdgeMengerSetFlow_toFun]
-    · rw [auxTerminalCapacity_original, auxTerminalRestrict_apply]
-    · rw [auxTerminalCapacity_source, g.excessAt_auxTerminalRestrict,
-        AuxTerminalHom.sum_sink_of_notMem (disjoint_left.1 hAB ha),
-        AuxTerminalHom.sum_source ha, zero_sub, neg_neg]
-    · rw [auxTerminalCapacity_sink, g.excessAt_auxTerminalRestrict,
-        AuxTerminalHom.sum_source_of_notMem (disjoint_right.1 hAB hb),
-        AuxTerminalHom.sum_sink hb, sub_zero]
-
-@[simp]
-theorem edgeMengerFlowEquiv_apply
-    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
-    (hAB : Disjoint A B) (f : SetFlow (1 : Assignment Q ℤ) A B) :
-    edgeMengerFlowEquiv hAB f = f.toEdgeMengerFlow :=
-  (rfl)
-
-@[simp]
-theorem edgeMengerFlowEquiv_symm_apply
-    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
-    (hAB : Disjoint A B)
-    (g : Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true)) :
-    (edgeMengerFlowEquiv hAB).symm g = g.toEdgeMengerSetFlow hAB :=
-  (rfl)
+      Flow (edgeMengerCapacity (Q := Q) A B) (inr false) (inr true) :=
+  SetFlow.auxFlowEquiv hAB (setFlowCapacity_one_le_edgeMengerCapacity A B)
+    fun _ _ e ↦ (edgeMengerCapacity_original e).le
 
 /-- The unit set flow carried by a finite family of pairwise arrow-disjoint paths between
 disjoint terminal sets. -/
@@ -288,34 +225,42 @@ noncomputable def edgeMengerSetFlowOfPaths
         simp_rw [walkAssignment_eq_zero_of_notMem (P _) (1 : ℤ) (he _)]
         simp⟩
   conserve v hA hB := by
-    rw [← excessHom_apply, map_sum]
-    simp only [Fintype.sum_apply]
+    rw [excessAt_fintype_sum]
     apply sum_eq_zero
     intro i
-    rw [excessHom_apply, excessAt_walkAssignment]
+    rw [excessAt_walkAssignment]
     have hva : v ≠ a i := fun h ↦ hA (h ▸ ha i)
     have hvb : v ≠ b i := fun h ↦ hB (h ▸ hb i)
     simp [hva, hvb]
   excessAt_nonpos v hv := by
-    rw [← excessHom_apply, map_sum]
-    simp only [Fintype.sum_apply]
+    rw [excessAt_fintype_sum]
     apply sum_nonpos
     intro i _
-    rw [excessHom_apply, excessAt_walkAssignment]
+    rw [excessAt_walkAssignment]
     have hvb : v ≠ b i := fun h ↦
       disjoint_left.1 hAB hv (h ▸ hb i)
     simp only [hvb, ite_false, zero_sub, neg_nonpos]
     split_ifs <;> omega
   excessAt_nonneg v hv := by
-    rw [← excessHom_apply, map_sum]
-    simp only [Fintype.sum_apply]
+    rw [excessAt_fintype_sum]
     apply sum_nonneg
     intro i _
-    rw [excessHom_apply, excessAt_walkAssignment]
+    rw [excessAt_walkAssignment]
     have hva : v ≠ a i := fun h ↦
       disjoint_left.1 hAB (h ▸ ha i) hv
     simp only [hva, ite_false, sub_zero]
     split_ifs <;> omega
+
+/-- The assignment underlying the set flow from an arrow-disjoint path family. -/
+@[simp]
+theorem edgeMengerSetFlowOfPaths_toFun
+    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V} {k : ℕ}
+    {a b : Fin k → V} (P : ∀ i, ArrowWalk Q (a i) (b i)) (hAB : Disjoint A B)
+    (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
+    (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
+    (edgeMengerSetFlowOfPaths P hAB ha hb hpath hdisj).toFun =
+      ∑ i, walkAssignment (P i) (1 : ℤ) :=
+  (rfl)
 
 /-- The set flow carried by an arrow-disjoint family has value equal to the number of paths. -/
 @[simp]
@@ -325,17 +270,14 @@ theorem val_edgeMengerSetFlowOfPaths
     (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) (hpath : ∀ i, (P i).IsPath)
     (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) :
     (edgeMengerSetFlowOfPaths P hAB ha hb hpath hdisj).val = k := by
-  rw [SetFlow.val_def]
-  change ∑ v ∈ B, excessAt (∑ i, walkAssignment (P i) (1 : ℤ)) v = k
+  rw [SetFlow.val_def, edgeMengerSetFlowOfPaths_toFun]
   calc
     ∑ v ∈ B, excessAt (∑ i, walkAssignment (P i) (1 : ℤ)) v =
         ∑ i, ∑ v ∈ B, excessAt (walkAssignment (P i) (1 : ℤ)) v := by
       rw [sum_comm]
       apply sum_congr rfl
       intro v _
-      rw [← excessHom_apply, map_sum]
-      rw [Fintype.sum_apply]
-      simp only [excessHom_apply]
+      rw [excessAt_fintype_sum]
     _ = ∑ _i : Fin k, (1 : ℤ) := by
       apply sum_congr rfl
       intro i _
@@ -373,10 +315,14 @@ theorem Flow.exists_paths_card_eq_val_edgeMenger
       (∀ i, a i ∈ A) ∧ (∀ i, b i ∈ B) ∧ (∀ i, (P i).IsPath) ∧
       (∀ i, ∀ v ∈ (P i).vertices, v ≠ a i → v ≠ b i → v ∉ A ∧ v ∉ B) ∧
       Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows := by
+  let f := (edgeMengerFlowEquiv hAB).symm g
   obtain ⟨k, a, b, P, hk, ha, hb, hP, hint, -, hdisj⟩ :=
-    (g.toEdgeMengerSetFlow hAB).exists_paths_card_eq_val
-      fun _ _ e ↦ (g.toEdgeMengerSetFlow hAB).le_cap e
-  exact ⟨k, a, b, P, by simpa using hk, ha, hb, hP, hint, hdisj⟩
+    f.exists_paths_card_eq_val fun _ _ e ↦ f.le_cap e
+  have hval : f.val = g.val := by
+    simpa [f, edgeMengerFlowEquiv] using
+      g.val_toSetFlow_of_le hAB (setFlowCapacity_one_le_edgeMengerCapacity A B)
+        (fun _ _ e ↦ (edgeMengerCapacity_original e).le)
+  exact ⟨k, a, b, P, hk.trans hval, ha, hb, hP, hint, hdisj⟩
 
 /-- The original arrows crossing an auxiliary source side. -/
 def edgeMengerCutArrows [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)]
@@ -409,7 +355,7 @@ theorem isAdmissible_toLeft_of_arrowSum_edgeMengerCapacity_lt
     exact (not_lt_of_ge hle) hsmall
 
 /-- A small auxiliary cut has capacity equal to the number of original arrows crossing it. -/
-theorem arrowSum_edgeMengerCapacity_eq_card_cutArrows
+theorem arrowSum_edgeMengerCapacity_eq_card_edgeMengerCutArrows
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
     {S : Finset (V ⊕ Bool)} (hsource : inr false ∈ S) (hsink : inr true ∉ S)
     (hsmall : arrowSum (edgeMengerCapacity (Q := Q) A B) S Sᶜ <
@@ -417,7 +363,7 @@ theorem arrowSum_edgeMengerCapacity_eq_card_cutArrows
     arrowSum (edgeMengerCapacity (Q := Q) A B) S Sᶜ =
       #(edgeMengerCutArrows (Q := Q) S) := by
   have hS := isAdmissible_toLeft_of_arrowSum_edgeMengerCapacity_lt hsource hsink hsmall
-  rw [edgeMengerCapacity, arrowSum_auxTerminalCapacity _ _ _ hsource hsink,
+  rw [edgeMengerCapacity_def, arrowSum_auxTerminalCapacity _ _ _ hsource hsink,
     sdiff_eq_empty_iff_subset.mpr hS.subset,
     disjoint_iff_inter_eq_empty.mp hS.disjoint.symm]
   simp only [sum_empty, add_zero, zero_add, arrowSum_one, edgeMengerCutArrows,
@@ -435,34 +381,6 @@ theorem not_reachableWithout_edgeMengerCutArrows
   exact hS.not_reachableWithout_of_cut_subset
     (fun _ _ _ hv hw ↦ (mem_edgeMengerCutArrows (Q := Q)).2 ⟨hv, hw⟩) a ha b hb
 
-/-- Every finite arrow separator gives an admissible original source side whose unit cut capacity
-is at most the size of the separator. -/
-theorem exists_isAdmissible_arrowSum_one_le_card_of_separator
-    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
-    (F : Finset (Σ x y, Q x y))
-    (hF : ∀ a ∈ A, ∀ b ∈ B, ¬ReachableWithout (F : Set (Σ x y, Q x y)) a b) :
-    ∃ R : Finset V, TerminalCut.IsAdmissible A B R ∧
-      arrowSum (1 : Assignment Q ℤ) R Rᶜ ≤ (#F : ℤ) := by
-  classical
-  let R : Finset V := {v | ∃ a ∈ A, ReachableWithout (F : Set (Σ x y, Q x y)) a v}
-  have hR : TerminalCut.IsAdmissible A B R := TerminalCut.isAdmissible_iff.2 ⟨
-    fun a ha ↦ by
-      simp only [R, mem_filter, mem_univ, true_and]
-      exact ⟨a, ha, ReachableWithout.refl _ _⟩,
-    disjoint_left.2 fun b hb hbB ↦ by
-      obtain ⟨a, ha, hab⟩ := by simpa [R] using hb
-      exact hF a ha b hbB hab⟩
-  refine ⟨R, hR, ?_⟩
-  rw [arrowSum_one, Nat.cast_le]
-  apply card_le_card
-  intro e he
-  simp only [mem_filter, mem_univ, true_and, mem_compl] at he
-  obtain ⟨a, ha, hae⟩ := by simpa [R] using he.1
-  by_contra heF
-  apply he.2
-  simp only [R, mem_filter, mem_univ, true_and]
-  exact ⟨a, ha, hae.tail e.2.2 heF⟩
-
 /-- Every finite arrow separator gives an auxiliary source-to-sink cut whose capacity is at most
 the size of the separator. -/
 theorem exists_arrowSum_edgeMengerCapacity_le_card_of_separator
@@ -473,12 +391,12 @@ theorem exists_arrowSum_edgeMengerCapacity_le_card_of_separator
       arrowSum (edgeMengerCapacity (Q := Q) A B) S Sᶜ ≤ (#F : ℤ) := by
   obtain ⟨R, hR, hcap⟩ := exists_isAdmissible_arrowSum_one_le_card_of_separator F hF
   refine ⟨R.disjSum {false}, by simp, by simp, ?_⟩
-  rw [edgeMengerCapacity, hR.arrowSum_auxTerminalCapacity]
+  rw [edgeMengerCapacity_def, hR.arrowSum_auxTerminalCapacity]
   exact hcap
 
 /-- For disjoint terminal sets, some auxiliary cut is smaller than the large terminal capacity.
 Thus a minimum cut cannot use an auxiliary terminal arrow. -/
-theorem exists_arrowSum_edgeMengerCapacity_lt_terminalCapacity
+theorem exists_arrowSum_edgeMengerCapacity_lt_edgeMengerTerminalCapacity
     [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
     (hAB : Disjoint A B) :
     ∃ S : Finset (V ⊕ Bool), inr false ∈ S ∧ inr true ∉ S ∧
@@ -493,7 +411,7 @@ theorem exists_arrowSum_edgeMengerCapacity_lt_terminalCapacity
         obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ (p.arrows_ne_nil habne)
         exact hp e he (mem_univ e))
   refine ⟨S, hsource, hsink, hcap.trans_lt ?_⟩
-  rw [edgeMengerTerminalCapacity]
+  rw [edgeMengerTerminalCapacity_def]
   simp
 
 end TauCeti
