@@ -27,8 +27,8 @@ reduce to conditions on `P`
 
 The realization `A` of `1 + P' P` in `L²(E, μ)`, with domain `H^{2 m}(M; E)`, satisfies
 `Re ⟪A f, f⟫ = ‖f‖² + ‖P f‖²` (`TauCeti.re_inner_sectionChartSobolevRealization_id_add_comp`).
-Hence it is bounded below by `1` and injective, and, for `P` elliptic and smooth Hermitian metrics,
-self-adjoint with compact resolvent.
+Hence it is bounded below by `1` and injective. When moreover `2 m` is a positive integer, `P` is
+elliptic and the Hermitian metrics are smooth, it is self-adjoint with compact resolvent.
 
 ## Main results
 

@@ -25,12 +25,11 @@ gives Fredholm maps `P A^{-σ} : H^{τ d}(M; E) → H^{(σ + τ) d - m}(M; F)` a
 (`exists_index_sectionChartSobolevExtension_comp_negPow_eq`,
 `exists_index_sectionChartSobolevExtension_comp_negPow_symm_eq`). They shift the Sobolev degree by
 `m - σ d` and `m + σ d`; for `σ d = m - 1` or `σ d = 1 - m` the shift is `1`. Only these
-statements on the Sobolev scale are proved here: that the composites are classical
-pseudodifferential operators of order `m ∓ σ d` would need the powers `A^z` to be classical, which
-is not shown. Since the right factor is an isomorphism, the kernel and the cokernel of the
-composite are those of `P` transported through it, which is finer than the equality of indices for
-the composites with an arbitrary elliptic operator of positive scalar principal symbol
-(`exists_index_sectionChartSobolevExtension_eq`).
+statements on the Sobolev scale are proved here; this file does not show that the composites are
+classical pseudodifferential operators of order `m ∓ σ d`. Since the right factor is an
+isomorphism, the kernel and the cokernel of the composite are those of `P` transported through
+it, which is finer than the equality of indices for the composites with an arbitrary elliptic
+operator of positive scalar principal symbol (`exists_index_sectionChartSobolevExtension_eq`).
 
 The second part concerns a formal adjoint `P' : Γ(F) → Γ(E)` of `P` for `μ` and smooth Hermitian
 metrics, when `2 m` is a positive integer. The realization `A` of `1 + P' P` in `L²(E, μ)` is then

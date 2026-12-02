@@ -457,7 +457,7 @@ theorem sectionChartSobolevRealization_one :
   set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
   have hext : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b 1 0 0 = 1 := by
     rw [Module.End.one_eq_id]
-    exact LinearMap.rangeClosureExtension_id_self
+    exact sectionChartSobolevExtension_id_self
   have hJ₀ (f : LpSection ℂ V E 2 μ) :
       sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ le_rfl (J₀.symm f) = f := by
     simp [J₀]
@@ -470,6 +470,7 @@ theorem sectionChartSobolevRealization_one :
 
 /-- **The realization of the identity on `H^r`.** With domain `H^r(M; E)`, `r ≥ 0`, the realization
 in `L²(E, μ)` of the identity operator of `Γ(E)` maps every `f` in its domain to `f`. -/
+@[simp]
 theorem sectionChartSobolevRealization_id_apply {r : ℝ} (hr : 0 ≤ r)
     (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ LinearMap.id
       hr).domain) :
