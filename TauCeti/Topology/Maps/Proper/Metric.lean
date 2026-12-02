@@ -10,6 +10,7 @@ public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Topology.Order.Sublevel
 
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
@@ -28,12 +29,14 @@ map's inverse image of a compact thickening. Likewise, a family whose images und
 into a proper metric space frequently lie in a bounded set has a cluster point
 (`IsProperMap.exists_mapClusterPt_of_frequently_mem`).
 
-In a proper seminormed group the squared distance `v ↦ ‖v - a‖ ^ 2` from a point tends to
-infinity along the cocompact filter, so it is proper, and so is its composition with any proper
-map, such as a closed embedding. These are the squared-distance exhaustions of closed subsets of
-Euclidean space used in Morse theory. Conversely, along a continuous map into a proper normed group
-the squared distance is proper only if the map is proper, so along the inclusion of a subset only
-if the subset is closed
+In a proper seminormed group with continuous right translations, such as any proper seminormed
+commutative group, the squared distance `v ↦ ‖v - a‖ ^ 2` from a point tends to infinity along the
+cocompact filter, so it is proper (`TauCeti.isProperMap_norm_sq_sub`), and so is its composition
+with any proper map, such as a closed embedding (`IsProperMap.comp`). These are the
+squared-distance exhaustions of closed subsets of Euclidean space used in Morse theory.
+Conversely, along a continuous map into such a group that is moreover normed, the squared
+distance is proper only if the map is proper, so along the inclusion of a subset only if the
+subset is closed
 (`TauCeti.isProperMap_norm_sq_sub_comp_iff`, `TauCeti.isProperMap_norm_sq_sub_subtypeVal_iff`).
 For example, in a normed group punctured at a non-isolated point `y`, the bounded sublevel
 `{v | ‖v - a‖² ≤ r}` accumulates at the puncture and is not compact when `‖y - a‖² < r`
@@ -80,33 +83,31 @@ theorem _root_.IsProperMap.exists_mapClusterPt_of_frequently_mem {X Y ι : Type*
   (hf.isCompact_preimage hs.isCompact_closure).exists_mapClusterPt_of_frequently
     (hu.mono fun _ h ↦ subset_closure h)
 
-/-- In a proper seminormed group, the squared distance from a point is a proper map. -/
-theorem isProperMap_norm_sq_sub {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E] (a : E) :
-    IsProperMap fun v : E ↦ ‖v - a‖ ^ 2 := by
-  refine isProperMap_iff_tendsto_cocompact.2 ⟨by fun_prop, ?_⟩
-  simp_rw [← dist_eq_norm]
-  exact ((Filter.tendsto_pow_atTop two_ne_zero).comp
-    (tendsto_dist_right_cocompact_atTop a)).mono_right atTop_le_cocompact
+/-- In a proper seminormed group whose right translations are continuous, the squared distance
+`v ↦ ‖v - a‖ ^ 2` from a point is a proper map. The norm need not come from a commutative group:
+since `‖v‖ ≤ ‖a‖ + ‖v - a‖`, the squared distance tends to infinity with the norm. Along a proper
+map `i`, the squared distance `x ↦ ‖i x - a‖ ^ 2` is then proper by `IsProperMap.comp`. -/
+theorem isProperMap_norm_sq_sub {E : Type*} [SeminormedAddGroup E] [SeparatelyContinuousAdd E]
+    [ProperSpace E] (a : E) : IsProperMap fun v : E ↦ ‖v - a‖ ^ 2 := by
+  refine isProperMap_iff_tendsto_cocompact.2 ⟨?_, ?_⟩
+  · simpa only [sub_eq_add_neg] using (continuous_add_const (-a)).norm.fun_pow 2
+  · refine ((Filter.tendsto_pow_atTop two_ne_zero).comp (Filter.tendsto_atTop_mono (fun v ↦ ?_)
+      (Filter.tendsto_atTop_add_const_right _ (-‖a‖) tendsto_norm_cocompact_atTop))).mono_right
+      atTop_le_cocompact
+    linarith [norm_le_norm_add_norm_sub' v a]
 
-/-- The squared distance from a point along a proper map, such as a closed embedding, into a
-proper seminormed group is a proper map. -/
-theorem isProperMap_norm_sq_sub_comp {X E : Type*} [TopologicalSpace X]
-    [SeminormedAddCommGroup E] [ProperSpace E] {i : X → E} (hi : IsProperMap i) (a : E) :
-    IsProperMap fun x ↦ ‖i x - a‖ ^ 2 :=
-  (isProperMap_norm_sq_sub a).comp hi
-
-/-- Along a continuous map into a proper normed group, the squared distance from a point is a
-proper map exactly when the map itself is proper. -/
+/-- Along a continuous map into a proper normed group whose right translations are continuous,
+the squared distance from a point is a proper map exactly when the map itself is proper. -/
 theorem isProperMap_norm_sq_sub_comp_iff {X E : Type*} [TopologicalSpace X]
-    [NormedAddCommGroup E] [ProperSpace E] {i : X → E} (hi : Continuous i) (a : E) :
-    IsProperMap (fun x ↦ ‖i x - a‖ ^ 2) ↔ IsProperMap i :=
-  ⟨isProperMap_of_comp_of_t2 (g := fun v : E ↦ ‖v - a‖ ^ 2) hi (by fun_prop),
-    fun h ↦ isProperMap_norm_sq_sub_comp h a⟩
+    [NormedAddGroup E] [SeparatelyContinuousAdd E] [ProperSpace E] {i : X → E} (hi : Continuous i)
+    (a : E) : IsProperMap (fun x ↦ ‖i x - a‖ ^ 2) ↔ IsProperMap i :=
+  ⟨isProperMap_of_comp_of_t2 hi (isProperMap_norm_sq_sub a).continuous,
+    (isProperMap_norm_sq_sub a).comp⟩
 
-/-- The squared distance from a point, restricted to a subset of a proper normed group, is a
-proper map exactly when the subset is closed. -/
-theorem isProperMap_norm_sq_sub_subtypeVal_iff {E : Type*} [NormedAddCommGroup E]
-    [ProperSpace E] {S : Set E} (a : E) :
+/-- The squared distance from a point, restricted to a subset of a proper normed group whose right
+translations are continuous, is a proper map exactly when the subset is closed. -/
+theorem isProperMap_norm_sq_sub_subtypeVal_iff {E : Type*} [NormedAddGroup E]
+    [SeparatelyContinuousAdd E] [ProperSpace E] {S : Set E} (a : E) :
     IsProperMap (fun x : S ↦ ‖(x : E) - a‖ ^ 2) ↔ IsClosed S := by
   rw [isProperMap_norm_sq_sub_comp_iff continuous_subtypeVal]
   exact ⟨fun h ↦ Subtype.range_coe (s := S) ▸ h.isClosed_range,
@@ -114,19 +115,19 @@ theorem isProperMap_norm_sq_sub_subtypeVal_iff {E : Type*} [NormedAddCommGroup E
 
 section Punctured
 
-variable {F : Type*} [NormedAddCommGroup F]
+variable {F : Type*} [NormedAddGroup F] [SeparatelyContinuousAdd F]
 
-/-- In a normed group punctured at a non-isolated point `y`, the bounded sublevel `{ρ_a ≤ r}` of
-the squared distance from `a` is not compact when `‖y - a‖² < r`: it accumulates at the
-puncture. -/
+/-- In a normed group with continuous right translations, punctured at a non-isolated point `y`,
+the bounded sublevel `{ρ_a ≤ r}` of the squared distance from `a` is not compact when
+`‖y - a‖² < r`: it accumulates at the puncture. -/
 theorem not_isCompact_compl_singleton_inter_preimage_Iic {y a : F} [(𝓝[≠] y).NeBot] {r : ℝ}
     (hr : ‖y - a‖ ^ 2 < r) :
     ¬IsCompact (({y}ᶜ : Set F) ∩ (fun v ↦ ‖v - a‖ ^ 2) ⁻¹' Iic r) :=
-  not_isCompact_inter_preimage_Iic (by simp) (by simp)
-    (by fun_prop) hr
+  not_isCompact_inter_preimage_Iic (by simp) (by simp) (by
+    simpa only [sub_eq_add_neg] using ((continuous_add_const (-a)).norm.fun_pow 2).continuousAt) hr
 
-/-- On a normed group punctured at a non-isolated point `y`, the squared distance from any point
-is not a proper map. -/
+/-- On a normed group with continuous right translations, punctured at a non-isolated point `y`,
+the squared distance from any point is not a proper map. -/
 theorem not_isProperMap_norm_sq_sub_compl_singleton (y a : F) [(𝓝[≠] y).NeBot] :
     ¬IsProperMap fun x : ({y}ᶜ : Set F) ↦ ‖(x : F) - a‖ ^ 2 := by
   intro h

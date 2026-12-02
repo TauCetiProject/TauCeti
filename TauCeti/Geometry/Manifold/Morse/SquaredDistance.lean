@@ -22,11 +22,11 @@ for a `C²` immersion every critical point is nondegenerate
 immersion the squared distance is a Morse function (`TauCeti.ae_isMorse_norm_sq_sub_comp`).
 
 No closedness or properness of `i` is needed for genericity. When `i` is proper, for instance a
-closed embedding, the squared distance is moreover proper (`TauCeti.isProperMap_norm_sq_sub_comp`),
-and together these give a proper Morse exhaustion of `M` bounded below. For a holomorphic
-immersion of a complex manifold its critical points also have real Morse index at most the complex
-dimension (`TauCeti.manifoldMorseIndex_norm_sq_sub_comp_le`), which is Milnor's route to the
-homotopy type of affine varieties and Stein manifolds.
+closed embedding, the squared distance is moreover proper (`TauCeti.isProperMap_norm_sq_sub`
+with `IsProperMap.comp`), and together these give a proper Morse exhaustion of `M` bounded below.
+For a holomorphic immersion of a complex manifold its critical points also have real Morse index
+at most the complex dimension (`TauCeti.manifoldMorseIndex_norm_sq_sub_comp_le`), which is
+Milnor's route to the homotopy type of affine varieties and Stein manifolds.
 
 The proof reads `i` in countably many charts, where
 `TauCeti.ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp` applies, and transfers criticality
