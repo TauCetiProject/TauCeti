@@ -9,6 +9,7 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Data.Finset.Pi
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
@@ -28,7 +29,8 @@ basic move in Baire category constructions of perfect sets of independent points
 proof of Mycielski's theorem.
 
 In a Hausdorff space the injective tuples indexed by a finite type form an open subset of the
-product, such as the ordered triples of distinct points of the Riemann sphere.
+product, such as the ordered triples of distinct points of the Riemann sphere. The tuples
+`(z₁, …, zₙ)` of pairwise distinct points form the open set `TauCeti.injectiveTupleOpens X n`.
 
 Repeating the first entry of a finite tuple, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding.
 
@@ -43,6 +45,8 @@ approximation theorems at finitely many places give density in a product of comp
   injective tuples for finitely many dense open sets at once.
 * `TauCeti.isOpen_setOf_injective`: in a Hausdorff space, the injective finite tuples form an open
   set.
+* `TauCeti.injectiveTupleOpens`, `TauCeti.mem_injectiveTupleOpens`,
+  `TauCeti.coe_injectiveTupleOpens`: the open set of tuples of pairwise distinct points.
 * `TauCeti.continuous_extend_subtypeVal`: extending functions on a subset along `Subtype.val`,
   with a fixed fallback, is continuous.
 * `TauCeti.isEmbedding_cons_apply_zero`: repeating the first entry of a tuple is an embedding.
@@ -91,6 +95,23 @@ theorem isOpen_setOf_injective [T2Space X] {κ : Type*} [Finite κ] :
   rw [this]
   exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
     isOpen_iInter_of_finite fun _ ↦ isOpen_ne_fun (continuous_apply i) (continuous_apply j)
+
+/-- The open set of tuples `(z₁, …, zₙ)` of pairwise distinct points of a Hausdorff space `X`. -/
+def injectiveTupleOpens (X : Type*) [TopologicalSpace X] [T2Space X] (n : ℕ) :
+    TopologicalSpace.Opens (Fin n → X) :=
+  ⟨{p | Injective p}, isOpen_setOf_injective⟩
+
+/-- A tuple lies in `injectiveTupleOpens X n` exactly when its points are pairwise distinct. -/
+@[simp]
+theorem mem_injectiveTupleOpens [T2Space X] {n : ℕ} {p : Fin n → X} :
+    p ∈ injectiveTupleOpens X n ↔ Injective p :=
+  Iff.rfl
+
+/-- The underlying set of `injectiveTupleOpens X n` is the set of injective tuples. -/
+@[simp]
+theorem coe_injectiveTupleOpens [T2Space X] (n : ℕ) :
+    (injectiveTupleOpens X n : Set (Fin n → X)) = {p | Injective p} :=
+  (rfl)
 
 /-- Repeating the first entry, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding of tuples:
 forgetting the first entry is a continuous left inverse. -/

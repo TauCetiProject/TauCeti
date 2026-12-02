@@ -378,6 +378,18 @@ theorem eval₂_add (φ ψ : SmoothBundleForm I F V 2) (x : M)
     (φ + ψ).eval₂ x v w = φ.eval₂ x v w + ψ.eval₂ x v w :=
   (rfl)
 
+/-- Evaluation of the zero degree-two form vanishes. -/
+theorem eval₂_zero (x : M) (v w : TangentSpace I x) :
+    (0 : SmoothBundleForm I F V 2).eval₂ x v w = 0 :=
+  (rfl)
+
+/-- Evaluation of a finite sum of degree-two forms is the sum of the evaluations. -/
+theorem eval₂_sum {ι : Type*} (s : Finset ι) (φ : ι → SmoothBundleForm I F V 2) (x : M)
+    (v w : TangentSpace I x) :
+    (∑ i ∈ s, φ i).eval₂ x v w = ∑ i ∈ s, (φ i).eval₂ x v w :=
+  map_sum (AddMonoidHom.mk' (fun ψ : SmoothBundleForm I F V 2 ↦ ψ.eval₂ x v w)
+    fun ψ ψ' ↦ eval₂_add ψ ψ' x v w) φ s
+
 /-- Evaluation of the negative of a degree-two form is the negative of the evaluation. -/
 theorem eval₂_neg (φ : SmoothBundleForm I F V 2) (x : M) (v w : TangentSpace I x) :
     (-φ).eval₂ x v w = -φ.eval₂ x v w :=
