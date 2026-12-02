@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
@@ -20,6 +21,9 @@ at most `D`. No dominating function is needed, so integrability of the limit is 
 * `TauCeti.lintegral_ofReal_le_of_tendsto_of_integral_le`: the lower-integral bound.
 * `TauCeti.integrable_of_tendsto_of_integral_le`: integrability of the limit.
 * `TauCeti.integral_le_of_tendsto_of_integral_le`: the real-integral bound.
+* `TauCeti.integrableOn_and_setIntegral_le_of_tendsto`: Fatou's lemma along domains. For
+  nonnegative functions `fₙ` integrable on domains `Uₙ` that eventually contain every point of `s`,
+  with `∫_{Uₙ} fₙ ≤ C`, the pointwise limit on `s` is integrable on `s` with integral at most `C`.
 -/
 
 public section
@@ -83,5 +87,31 @@ theorem integral_le_of_tendsto_of_integral_le (hF : ∀ᶠ i in l, Integrable (F
     (integrable_of_tendsto_of_integral_le hF hF₀ hlim hD).aestronglyMeasurable]
   exact ENNReal.toReal_le_of_le_ofReal ((integral_nonneg_of_ae hi₀).trans hiD)
     (lintegral_ofReal_le_of_tendsto_of_integral_le hF hF₀ hlim hD)
+
+/-- **Fatou's lemma along domains.** Let `fₙ` be nonnegative and integrable on measurable sets `Uₙ`,
+with `∫_{Uₙ} fₙ ≤ C`, and let every point of a measurable set `s` eventually lie in `Uₙ`, with
+`fₙ` converging to `g` there. Then `g` is integrable on `s` and `∫_s g ≤ C`. Nothing is assumed of
+`fₙ` off `Uₙ`: this is Fatou's lemma on `s` for the `fₙ` extended by zero off `Uₙ`. -/
+theorem integrableOn_and_setIntegral_le_of_tendsto {f : ℕ → α → ℝ} {g : α → ℝ} {U : ℕ → Set α}
+    {s : Set α} {C : ℝ} (hU : ∀ n, MeasurableSet (U n)) (hf : ∀ n, IntegrableOn (f n) (U n) μ)
+    (hf0 : ∀ n, ∀ x ∈ U n, 0 ≤ f n x) (hC : ∀ n, ∫ x in U n, f n x ∂μ ≤ C)
+    (hs : MeasurableSet s) (hsU : ∀ x ∈ s, ∀ᶠ n in atTop, x ∈ U n)
+    (hfg : ∀ x ∈ s, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
+    IntegrableOn g s μ ∧ ∫ x in s, g x ∂μ ≤ C := by
+  -- The functions `fₙ`, extended by zero off `Uₙ`, are integrable, nonnegative, converge to `g`
+  -- on `s`, and have integrals at most `C`.
+  have hF : ∀ᶠ n in atTop, Integrable ((U n).indicator (f n)) (μ.restrict s) :=
+    .of_forall fun n ↦ ((hf n).integrable_indicator (hU n)).restrict
+  have hF₀ : ∀ᶠ n in atTop, 0 ≤ᵐ[μ.restrict s] (U n).indicator (f n) :=
+    .of_forall fun n ↦ .of_forall (Set.indicator_nonneg (hf0 n))
+  have hlim : ∀ᵐ x ∂μ.restrict s, Tendsto (fun n ↦ (U n).indicator (f n) x) atTop (𝓝 (g x)) :=
+    ae_restrict_of_forall_mem hs fun x hx ↦
+      (hfg x hx).congr' ((hsU x hx).mono fun _ hn ↦ (Set.indicator_of_mem hn _).symm)
+  have hD : ∃ᶠ n in atTop, ∫ x in s, (U n).indicator (f n) x ∂μ ≤ C :=
+    .of_forall fun n ↦ (setIntegral_le_integral ((hf n).integrable_indicator (hU n))
+      (.of_forall (Set.indicator_nonneg (hf0 n)))).trans
+        ((integral_indicator (hU n)).trans_le (hC n))
+  exact ⟨integrable_of_tendsto_of_integral_le hF hF₀ hlim hD,
+    integral_le_of_tendsto_of_integral_le hF hF₀ hlim hD⟩
 
 end TauCeti

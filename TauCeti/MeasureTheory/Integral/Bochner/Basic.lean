@@ -81,9 +81,6 @@ for set and probability integrals.
 * `integrable_and_integral_le_of_lintegral_ofReal_le`: an almost everywhere nonnegative and
   strongly measurable real-valued function whose lower integral is at most `E` is integrable, with
   integral at most `E`.
-* `integrableOn_and_setIntegral_le_of_tendsto`: Fatou's lemma along domains. For nonnegative
-  functions `fₙ` integrable on domains `Uₙ` that eventually contain every point of `s`, with
-  `∫_{Uₙ} fₙ ≤ C`, the pointwise limit on `s` is integrable on `s` with integral at most `C`.
 * `setIntegral_le_of_lintegral_ofReal_le` bounds every set integral of a real-valued function
   by a bound `E` on the integral of its pointwise positive part over the whole space.
 * `ofReal_le_withDensity_of_le_setIntegral` and `le_setIntegral_of_ofReal_le_withDensity` compare
@@ -800,47 +797,6 @@ theorem integrable_and_integral_le_of_lintegral_ofReal_le {Ω : Type*} [Measurab
   refine ⟨⟨hf, (hasFiniteIntegral_iff_ofReal hf0).2 (hE.trans_lt ENNReal.coe_lt_top)⟩, ?_⟩
   rw [integral_eq_lintegral_of_nonneg_ae hf0 hf]
   exact ENNReal.toReal_le_of_le_ofReal E.coe_nonneg (hE.trans_eq ENNReal.ofReal_coe_nnreal.symm)
-
-/-- **Fatou's lemma along domains.** Let `fₙ` be nonnegative and integrable on measurable sets `Uₙ`,
-with `∫_{Uₙ} fₙ ≤ C`, and let every point of a measurable set `s` eventually lie in `Uₙ`, with
-`fₙ` converging to `g` there. Then `g` is integrable on `s` and `∫_s g ≤ C`. Nothing is assumed of
-`fₙ` off `Uₙ`. -/
-theorem integrableOn_and_setIntegral_le_of_tendsto {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f : ℕ → α → ℝ} {g : α → ℝ} {U : ℕ → Set α} {s : Set α} {C : ℝ}
-    (hU : ∀ n, MeasurableSet (U n)) (hf : ∀ n, IntegrableOn (f n) (U n) μ)
-    (hf0 : ∀ n, ∀ x ∈ U n, 0 ≤ f n x) (hC : ∀ n, ∫ x in U n, f n x ∂μ ≤ C)
-    (hs : MeasurableSet s) (hsU : ∀ x ∈ s, ∀ᶠ n in atTop, x ∈ U n)
-    (hfg : ∀ x ∈ s, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
-    IntegrableOn g s μ ∧ ∫ x in s, g x ∂μ ≤ C := by
-  have hC0 : 0 ≤ C := (setIntegral_nonneg (hU 0) (hf0 0)).trans (hC 0)
-  -- The functions `fₙ`, extended by zero off `Uₙ`, converge to `g` on `s`.
-  have hfg' (x : α) (hx : x ∈ s) :
-      Tendsto (fun n ↦ (U n).indicator (f n) x) atTop (𝓝 (g x)) :=
-    (hfg x hx).congr' ((hsU x hx).mono fun n hn ↦ (Set.indicator_of_mem hn _).symm)
-  have hfm (n : ℕ) : AEStronglyMeasurable ((U n).indicator (f n)) (μ.restrict s) :=
-    ((aestronglyMeasurable_indicator_iff (hU n)).2 (hf n).aestronglyMeasurable).restrict
-  have hFC (n : ℕ) :
-      ∫⁻ x in s, ENNReal.ofReal ((U n).indicator (f n) x) ∂μ ≤ ENNReal.ofReal C := calc
-    _ ≤ ∫⁻ x, (U n).indicator (fun x ↦ ENNReal.ofReal (f n x)) x ∂μ :=
-      (setLIntegral_le_lintegral _ _).trans_eq
-        (lintegral_congr fun x ↦ congrFun ((U n).indicator_comp_of_zero ENNReal.ofReal_zero).symm x)
-    _ = ENNReal.ofReal (∫ x in U n, f n x ∂μ) := by
-      rw [lintegral_indicator (hU n), ofReal_integral_eq_lintegral_ofReal (hf n)
-        (ae_restrict_of_forall_mem (hU n) (hf0 n))]
-    _ ≤ ENNReal.ofReal C := ENNReal.ofReal_le_ofReal (hC n)
-  -- Fatou's lemma.
-  have hl : ∫⁻ x in s, ENNReal.ofReal (g x) ∂μ ≤ C.toNNReal := calc
-    _ = ∫⁻ x in s, liminf (fun n ↦ ENNReal.ofReal ((U n).indicator (f n) x)) atTop ∂μ :=
-      setLIntegral_congr_fun hs fun x hx ↦
-        (((ENNReal.continuous_ofReal.tendsto _).comp (hfg' x hx)).liminf_eq).symm
-    _ ≤ liminf (fun n ↦ ∫⁻ x in s, ENNReal.ofReal ((U n).indicator (f n) x) ∂μ) atTop :=
-      lintegral_liminf_le' fun n ↦ (hfm n).aemeasurable.ennreal_ofReal
-    _ ≤ C.toNNReal := liminf_le_of_frequently_le' (.of_forall hFC)
-  obtain ⟨hgi, hgC⟩ := integrable_and_integral_le_of_lintegral_ofReal_le
-    (aestronglyMeasurable_of_tendsto_ae _ hfm (ae_restrict_of_forall_mem hs hfg'))
-    (ae_restrict_of_forall_mem hs fun x hx ↦
-      ge_of_tendsto (hfg x hx) ((hsU x hx).mono fun n hn ↦ hf0 n x hn)) hl
-  exact ⟨hgi, hgC.trans_eq (Real.coe_toNNReal C hC0)⟩
 
 /-- A set integral of a real function is at most `E` once the integral of its positive part over
 the whole space is. No integrability or sign assumption on `f` is needed. -/

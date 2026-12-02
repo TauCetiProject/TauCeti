@@ -35,6 +35,9 @@ applies.
 
 ## Main results
 
+* In the namespace `TauCeti.SmoothTwoForm`,
+  `tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`: the energy
+  densities of maps on varying domains, extended by zero, converge with the maps.
 * In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`: the
   energy of the limit and of the bubbling points, for solutions on varying domains.
@@ -60,14 +63,18 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {e : M → F} {K : Set M}
 
 omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
-/-- **The energy densities of solutions on varying domains converge.** Under the hypotheses of
-the energy accounting on varying domains,
-`exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`, the
-energy densities of the `uₙ` for `K_{pₙ}`, extended by zero off the domains `Ωₙ`, converge to that
-of `v` for `K_{p₀}` locally uniformly on `S`: on a disc about each point of `S` contained in the
-domains of the tail of the sequence, this is
-`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric` for the tail. -/
-private theorem tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
+/-- **The energy densities of maps on varying domains converge.** Let the perturbations `K_{s,p}`,
+`K_{t,p}`, the compact set `K ⊆ M`, the map `e : M → F`, the parameters `pₙ → p₀` and the open
+set `S` be as in `tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric`. Let `uₙ` be
+differentiable maps on sets `Ωₙ` with values in `K`, such that every point of `S` has a
+neighbourhood which eventually lies in the `Ωₙ`, and let `v` be `C¹` on `S` with values in `K`. If
+the `uₙ` converge to `v` on `S` in `C¹`, locally uniformly through `e` and, in every chart at a
+point of `K`, with their derivatives, then the energy densities of the `uₙ` for `K_{pₙ}`, extended
+by zero off the domains `Ωₙ`, converge to that of `v` for `K_{p₀}` locally uniformly on `S`: on a
+disc about each point of `S` contained in the domains of the tail of the sequence, this is
+`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric` for the tail. No Floer equation
+is assumed. -/
+theorem tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
     {P : Type*} [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))}
     (hK : IsCompact K)
     (hXs : ∀ x ∈ K, ContinuousOn (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
