@@ -96,8 +96,8 @@ In the namespace `TauCeti.SmoothEmbedding`, for finitely many critical submanifo
 * `isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_le`: if the
   characteristic maps of size `ε` decompose the homology across the level, so do those of any
   smaller size across regular bands.
-* `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_ofInclusionMap`: the
-  twisted descriptions through the two sizes agree after the inclusions `j` and `k`.
+* The twisted descriptions through the two sizes agree after the inclusions `j` and `k`:
+`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion`.
 * `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_eq_comp`: across regular
   bands, the twisted description through size `ε` is the one through size `ε'` after cutting off
   the regular collars.
@@ -717,7 +717,8 @@ characteristic maps of the `Θ j` of both sizes decompose the homology across th
 identifications agree in `H_d({f ≤ c + ε}, {f ≤ c - ε'}; K)`: followed by the maps induced by the
 inclusions of `({f ≤ c + ε'}, {f ≤ c - ε'})` and of `({f ≤ c + ε}, {f ≤ c - ε})`, they are the same
 map. No orientation of the bundles `ν⁻ j` is assumed. -/
-theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_ofInclusionMap
+theorem
+    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion
     [Finite ι] (hf : ∀ j s, ContMDiffAt I 𝓘(ℝ) 2 f (i j s)) (d : ℕ)
     (hψ' : letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
           fun s ↦ (h j).negativeNormalSpace hn (g j) s) :=
@@ -755,11 +756,8 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_co
         (fun j ↦ (h j).negativeDiscCharacteristicMap hn (g j) (κ j → ℝ) hε'
           ((hΘc j).mono ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε'))
           fun x hx ↦ hΘf j x ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε' hx)) d).inv ≫
-      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-        (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε)))
-        fun _ hx ↦ hx) (ModuleCat.of K K) d =
+      TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε')
+        (by linarith : c - ε' ≤ c + ε) le_rfl (by linarith : c + ε' ≤ c + ε)) (ModuleCat.of K K) d =
     (singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs (B := S)
         (F := fun j ↦ κ j → ℝ) (E := fun j s ↦ (h j).negativeNormalSpace hn (g j) s)
         (fun j ↦ (Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm) K o
@@ -768,11 +766,9 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_co
         (fun _ ↦ finrank_fintype_fun_eq_card ℝ)
         (fun j ↦ (h j).negativeDiscCharacteristicMap hn (g j) (κ j → ℝ) (hε'.trans_le hεε')
           (hΘc j) (hΘf j)) d).inv ≫
-      TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-        (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-        (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-        fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) (ModuleCat.of K K) d := by
+      TopPair.singularHomologyMap (sublevelPairInclusion f (by linarith : c - ε ≤ c + ε)
+        (by linarith : c - ε' ≤ c + ε) (by linarith : c - ε ≤ c - ε') le_rfl) (ModuleCat.of K K)
+        d := by
   let _ (j : ι) := (i j).normalSpaceFiberBundle hn (hdim j)
   have _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
   let _ (j : ι) := subbundleTopology (P j) (F' := κ j → ℝ) ((h j).negativeNormalSpace hn (g j))
@@ -781,8 +777,8 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_co
   have := hψ'
   have := hψ
   -- Piece by piece, the Thom-pair readings of the characteristic maps of the two sizes agree.
-  exact singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq _ K o _ _ _
-    d _ _ _ _ fun j _ ↦
+  exact singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp _ K o
+    _ _ _ d _ _ _ _ fun j _ ↦
       (h j).inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap hk (hf j)
         (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) (ModuleCat.of K K) d
 
@@ -847,22 +843,25 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
   have _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
   let _ (j : ι) := subbundleTopology (P j) (F' := F'' j) ((h j).negativeNormalSpace hn (g j))
   have := hψ
+  -- The characteristic maps `χ_ε' j` of size `ε'`.
+  let χ' (j : ι) := (h j).negativeDiscCharacteristicMap hn (g j) (F'' j) hε'
+    ((hΘc j).mono ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε'))
+    fun x hx ↦ hΘf j x ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε' hx)
   -- The inclusions `j` of `({f ≤ c + ε'}, {f ≤ c - ε'})` and `k` of `({f ≤ c + ε}, {f ≤ c - ε})`
   -- into `({f ≤ c + ε}, {f ≤ c - ε'})` are isomorphisms on homology across the regular bands.
-  let jm := TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M)
-    (Y := TopCat.of M) (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-    (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-    (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε))) fun _ hx ↦ hx) R d
-  have : IsIso jm := isIso_singularHomologyMap_ofInclusionMap_sublevelPair_of_mfderiv_ne_zero hfs
-    (by linarith : c - ε' ≤ c + ε') (by linarith : c + ε' ≤ c + ε) hcompact₂ hreg₂ R d
-  have : IsIso (TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M)
-      (Y := TopCat.of M) (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-      (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-      (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-      fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) R d) :=
-    (singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_ofInclusionMap hfs
-      (by linarith : c - ε ≤ c - ε') (by linarith : c - ε' ≤ c + ε')
-      (by linarith : c + ε' ≤ c + ε) hcompact₁ hcompact₂ hreg₁ hreg₂ R d) ▸ inferInstance
+  let jm := sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε') (by linarith : c - ε' ≤ c + ε)
+    le_rfl (by linarith : c + ε' ≤ c + ε)
+  let km := sublevelPairInclusion f (by linarith : c - ε ≤ c + ε) (by linarith : c - ε' ≤ c + ε)
+    (by linarith : c - ε ≤ c - ε') le_rfl
+  have : IsIso (TopPair.singularHomologyMap jm R d) :=
+    isIso_singularHomologyMap_sublevelPairInclusion_of_mfderiv_ne_zero hfs
+      (by linarith : c - ε' ≤ c + ε') (by linarith : c + ε' ≤ c + ε) hcompact₂ hreg₂ R d
+  have : IsIso (TopPair.singularHomologyMap km R d) := by
+    rw [← show _ = TopPair.singularHomologyMap km R d from
+      singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_sublevelPairInclusion
+        hfs (by linarith : c - ε ≤ c - ε') (by linarith : c - ε' ≤ c + ε')
+        (by linarith : c + ε' ≤ c + ε) hcompact₁ hcompact₂ hreg₁ hreg₂ R d]
+    infer_instance
   -- The rescalings `φ j : (D_ε' j, S_ε' j) ⟶ (D_ε j, S_ε j)` are isomorphisms of pairs.
   let φ (j : ι) :=
     (h j).negativeNormalGaugeRescale hn (g j) (F'' j) (hdim j) hε' (hε'.trans_le hεε')
@@ -870,36 +869,29 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
   have : IsIso (biproduct.map fun j ↦ TopPair.singularHomologyMap (φ j) R d) :=
     (biproduct.mapIso fun j ↦ TopPair.singularHomologyMapIso R (asIso (φ j)) d).isIso_hom
   -- Piece by piece, `(χ_ε' j)_* ≫ j_* = (φ j)_* ≫ (χ_ε j)_* ≫ k_*`.
-  have hsq : (biproduct.desc fun j ↦ TopPair.singularHomologyMap
-        ((h j).negativeDiscCharacteristicMap hn (g j) (F'' j) hε'
-          ((hΘc j).mono ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε'))
-          fun x hx ↦ hΘf j x ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε' hx)) R d) ≫ jm =
+  have hsq : (biproduct.desc fun j ↦ TopPair.singularHomologyMap (χ' j) R d) ≫
+        TopPair.singularHomologyMap jm R d =
       biproduct.map (fun j ↦ TopPair.singularHomologyMap (φ j) R d) ≫
         (biproduct.desc fun j ↦ TopPair.singularHomologyMap
           ((h j).negativeDiscCharacteristicMap hn (g j) (F'' j) (hε'.trans_le hεε') (hΘc j)
-            (hΘf j)) R d) ≫ TopPair.singularHomologyMap (TopPair.ofInclusionMap
-          (X := TopCat.of M) (Y := TopCat.of M) (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-          (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-          (ContinuousMap.inclusion (sublevel_mono f le_rfl))
-          fun _ hx ↦ sublevel_mono f (by linarith : c - ε ≤ c - ε') hx) R d := by
+            (hΘf j)) R d) ≫ TopPair.singularHomologyMap km R d := by
     refine biproduct.hom_ext' _ _ fun j ↦ ?_
     rw [biproduct.ι_desc_assoc, biproduct.ι_map_assoc, biproduct.ι_desc_assoc]
     exact (h j).singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap (hdim j) hε'
       hεε' (hΘc j) (hΘf j) R d
-  have : IsIso ((biproduct.desc fun j ↦ TopPair.singularHomologyMap
-      ((h j).negativeDiscCharacteristicMap hn (g j) (F'' j) hε'
-        ((hΘc j).mono ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε'))
-        fun x hx ↦ hΘf j x ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε' hx)) R d) ≫ jm) :=
+  have : IsIso ((biproduct.desc fun j ↦ TopPair.singularHomologyMap (χ' j) R d) ≫
+      TopPair.singularHomologyMap jm R d) :=
     hsq ▸ inferInstance
-  exact IsIso.of_isIso_comp_right _ jm
+  exact IsIso.of_isIso_comp_right (biproduct.desc fun j ↦ TopPair.singularHomologyMap (χ' j) R d)
+    (TopPair.singularHomologyMap jm R d)
 
 include hV in
 /-- **The twisted homology across a level of several Morse–Bott submanifolds is compatible with
 the deformation across regular bands.** In the setting of
-`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_ofInclusionMap`, let `f`
-be smooth and let the bands `f⁻¹[c - ε, c - ε']` and `f⁻¹[c + ε', c + ε]` be compact and free of
-critical points. If the characteristic maps of size `ε` decompose the homology across the level
-in degree `d`, so do those of size `ε'`
+`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion`,
+let `f` be smooth and let the bands `f⁻¹[c - ε, c - ε']` and `f⁻¹[c + ε', c + ε]` be compact and
+free of critical points. If the characteristic maps of size `ε` decompose the homology across the
+level in degree `d`, so do those of size `ε'`
 (`isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_le`), and the
 identification
 `H_d({f ≤ c + ε}, {f ≤ c - ε}; K) ≅ ⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν⁻ j) ⊗ K)` through the
@@ -966,22 +958,19 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_eq
   -- Both identifications, followed by the inclusions into `({f ≤ c + ε}, {f ≤ c - ε'})`, agree,
   -- and the inclusion of `({f ≤ c + ε'}, {f ≤ c - ε'})` is an isomorphism on homology since the
   -- band `f⁻¹[c + ε', c + ε]` is regular.
-  have := isIso_singularHomologyMap_ofInclusionMap_sublevelPair_of_mfderiv_ne_zero hfs
+  have := isIso_singularHomologyMap_sublevelPairInclusion_of_mfderiv_ne_zero hfs
     (by linarith : c - ε' ≤ c + ε') (by linarith : c + ε' ≤ c + ε) hcompact₂ hreg₂
     (ModuleCat.of K K) d
   have key :=
-    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_ofInclusionMap hn h
-      hk hdim g hV hε' hεε' hΘc hΘf K o (fun _ _ ↦ hfs.contMDiffAt.of_le (by simp)) d hψ' hψ
+    singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_sublevelPairInclusion
+      hn h hk hdim g hV hε' hεε' hΘc hΘf K o (fun _ _ ↦ hfs.contMDiffAt.of_le (by simp)) d hψ' hψ
   have hΦ :=
-    singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_ofInclusionMap hfs
+    singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_sublevelPairInclusion hfs
       (by linarith : c - ε ≤ c - ε') (by linarith : c - ε' ≤ c + ε') (by linarith : c + ε' ≤ c + ε)
       hcompact₁ hcompact₂ hreg₁ hreg₂ (ModuleCat.of K K) d
   refine ((Iso.eq_comp_inv _).1 ((Iso.inv_comp_eq _).1 ((cancel_mono (TopPair.singularHomologyMap
-    (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-      (sublevel_mono f (by linarith : c - ε' ≤ c + ε'))
-      (sublevel_mono f (by linarith : c - ε' ≤ c + ε))
-      (ContinuousMap.inclusion (sublevel_mono f (by linarith : c + ε' ≤ c + ε))) fun _ hx ↦ hx)
-    (ModuleCat.of K K) d)).1 ?_))).symm
+    (sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε') (by linarith : c - ε' ≤ c + ε) le_rfl
+      (by linarith : c + ε' ≤ c + ε)) (ModuleCat.of K K) d)).1 ?_))).symm
   exact (Category.assoc _ _ _).trans ((_ ≫= hΦ).trans key.symm)
 
 end Collars

@@ -87,9 +87,10 @@ On the summand of `E j` this identification is the inverse of `ψ j` followed by
 the disc-sphere pair into the Thom pair `(E j, (E j)₀)` and the twisted Thom isomorphism, which does
 not see the gauge. So two attachments of the same bundles along different gauges give the same
 identification as soon as their readings on the Thom pairs agree, for instance after maps into a
-common pair (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq`). This
-is the form in which the description of the homology across a critical level of a Morse–Bott
-function is compared for negative disc bundles of different sizes.
+common pair
+(`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp`). This is
+the form in which the description of the homology across a critical level of a Morse–Bott function
+is compared for negative disc bundles of different sizes.
 
 ## Main definitions
 
@@ -110,9 +111,9 @@ function is compared for negative disc bundles of different sizes.
   `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality`, in the
   namespace `TauCeti.VectorBundleOrientationCover`: naturality of these identifications along
   bundle isomorphisms.
-* `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq`, in the namespace
-  `TauCeti.VectorBundleOrientationCover`: the identification for finitely many attachments depends
-  on the attaching maps only through their readings on the Thom pairs.
+* `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp`, in the
+  namespace `TauCeti.VectorBundleOrientationCover`: the identification for finitely many
+  attachments depends on the attaching maps only through their readings on the Thom pairs.
 
 ## References
 
@@ -424,8 +425,8 @@ pairs, which are isomorphisms on homology, suppose that
 `Hₙ(X', A'; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E j) ⊗ k)`
 (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs`), followed by `x` and `x'`,
 agree, over every commutative ring `k`. -/
-theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq (n : ℕ)
-    {ρ' : ∀ j, TotalSpace (F j) (E j) → ℝ} (hρ' : ∀ j, IsFiberGauge (ρ' j))
+theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp
+    (n : ℕ) {ρ' : ∀ j, TotalSpace (F j) (E j) → ℝ} (hρ' : ∀ j, IsFiberGauge (ρ' j))
     (ψ' : ∀ j, gaugeDiscSpherePair (ρ' j) ⟶ P')
     [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n)]
     [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ' j) (ModuleCat.of k k) n)]

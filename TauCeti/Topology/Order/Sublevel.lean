@@ -69,7 +69,8 @@ flow of a vector field `X` with `df(X) = -1` on the band. With its codomain rest
 points of `{f ≤ b}` at which `f ≤ a`, `TauCeti.sublevelInclusion` is
 `TauCeti.sublevelInclusionHomeomorph`, a homeomorphism. The sublevels form the topological pair
 `TauCeti.sublevelPair f : ({f ≤ b}, {f ≤ a})`, whose relative homology measures the change in
-topology across the band. The band itself, relative to its lower level, is the pair
+topology across the band; for `a ≤ a'` and `b ≤ b'` it includes into `({f ≤ b'}, {f ≤ a'})` by
+`TauCeti.sublevelPairInclusion`. The band itself, relative to its lower level, is the pair
 `TauCeti.bandPair f : (f⁻¹[a, b], f⁻¹(a))`, which includes into the sublevel pair by
 `TauCeti.bandPairInclusion`; when `f⁻¹[a, b]` is a cobordism between regular levels, this is the
 cobordism relative to its incoming boundary. Relative to its upper level, the band is the pair
@@ -409,6 +410,14 @@ theorem bandPairInclusion_fst {X : Type*} [TopologicalSpace X] {β : Type*} [Pre
       TopCat.ofHom (ContinuousMap.inclusion fun _ hx ↦ (hx : f _ ∈ Icc a b).2) := by
   ext x
   exact TopPair.ofInclusionMap_fst_apply _ _ x
+
+/-- The inclusion `({f ≤ b}, {f ≤ a}) ⟶ ({f ≤ b'}, {f ≤ a'})` of sublevel pairs of a function `f`,
+for `a ≤ a'` and `b ≤ b'`. -/
+abbrev sublevelPairInclusion {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+    (f : X → β) {a b a' b' : β} (hab : a ≤ b) (ha'b' : a' ≤ b') (haa' : a ≤ a') (hbb' : b ≤ b') :
+    sublevelPair f hab ⟶ sublevelPair f ha'b' :=
+  TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion (sublevel_mono f hbb'))
+    fun _ hx ↦ sublevel_mono f haa' hx
 
 section SublevelPairMap
 
