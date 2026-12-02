@@ -392,6 +392,15 @@ lemma isZero_singularCohomology_of_surjective_map (hP : Function.Surjective P.ma
   exact singularCohomologyMap_eq_zero_of_fac R k M (𝟙 P)
     (TopCat.ofHom (P.liftSnd (.id _) fun x ↦ hP x)) (by ext x; exact P.map_liftSnd _ _ x) n
 
+/-- **Excising nothing gives no relative cohomology.** If `T ⊆ X` is empty, `Hⁿ(X, X ∖ T)` vanishes
+in every degree. -/
+lemma isZero_singularCohomology_ofSubset_compl_of_eq_empty {X : TopCat.{w}} {T : Set X}
+    (hT : T = ∅) (n : ℕ) : IsZero ((ofSubset Tᶜ).singularCohomology R k M n) :=
+  isZero_singularCohomology_of_surjective_map (R := R) (k := k) (M := M) (P := ofSubset Tᶜ)
+    (fun x ↦ ⟨⟨x, fun hx ↦ by rw [hT] at hx; exact hx⟩,
+    -- The subspace map of `ofSubset` is `Subtype.val`, by definition.
+    by rw [ofSubset_map]; rfl⟩) n
+
 section LongExactSequence
 
 variable (P)
@@ -691,6 +700,14 @@ lemma singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict {S T
   rw [← TopPair.singularCohomologyMap_comp_apply,
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (mapsTo_id_compl (h.trans h'))
       (Category.id_comp _)]
+
+/-- Restricting from the complement of `S` to the complement of `S` is the identity. -/
+@[simp]
+lemma singularCohomologyComplRestrict_self_apply {S : Set X} (h : S ⊆ S) (n : ℕ)
+    (a : (TopPair.ofSubset Sᶜ).singularCohomology R k M n) :
+    singularCohomologyComplRestrict R k M h n a = a := by
+  dsimp only [singularCohomologyComplRestrict]
+  rw [TopPair.ofSubsetMap_id, TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
 
 /-- Restricting from the complement of `S` to the complement of `T` commutes with the maps to
 `Hⁿ(X)`. -/
