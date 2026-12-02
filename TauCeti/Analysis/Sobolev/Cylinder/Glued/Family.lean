@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
 import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Fredholm.UniversalLevelSet
+import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
@@ -22,10 +23,9 @@ hold uniformly when the pieces vary, first under small perturbations of the coef
 then along continuous families over a compact parameter space.
 
 **Perturbing the pieces.** Gluing is uniformly Lipschitz in the pieces: if `M₁'` and `M₂'` are
-almost everywhere within `δ` of `M₁` and `M₂`, then so are the glued fields, and the glued
-operators differ by at most `δ` in operator norm, for every neck length
-(`TauCeti.CylinderSobolev.ae_norm_uncurry_gluedCoeff_sub_le`,
-`TauCeti.CylinderSobolev.norm_jetOperator_uncurry_gluedCoeff_sub_le`). The perturbed fields need
+almost everywhere within `δ` of `M₁` and `M₂`, then the glued operators differ by at most `δ` in
+operator norm, for every neck length
+(`TauCeti.CylinderSobolev.norm_jetOperator_uncurry_gluedCoeff_sub_le`). The perturbed fields need
 not have matching ends. Hence the stabilizers and the neck length chosen for `(M₁, M₂)` serve every
 pair within `δ`, with `δ (‖Q₁‖ + ‖Q₂‖) ≤ 1 / 8` for right inverses `Qᵢ` of the stabilized pieces:
 the stabilized perturbed pieces and glued operators keep bounded right inverses, of norms at most
@@ -33,8 +33,8 @@ the stabilized perturbed pieces and glued operators keep bounded right inverses,
 (`exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_ae_norm_sub_le`).
 Similarly, there is `ε > 0` such that for every pair within `ε` of `(M₁, M₂)`, the perturbed pieces
 are Fredholm of the same indices, and for long necks every operator within `ε` of the perturbed
-glued operator is Fredholm of index `ind D₁ + ind D₂`
-(`exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_ae_norm_sub_le`).
+glued operator is Fredholm of index `ind D₁ + ind D₂`; see
+`exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_ae_norm_sub_le`.
 
 **Parameter families.** Let the coefficient fields `M₁ x` and `M₂ x` depend continuously in `L^∞` on
 a parameter `x`.
@@ -50,8 +50,8 @@ a parameter `x`.
 * Over a compact set `K` of parameters at which the pieces are Fredholm and the ends match, there
   are a single radius `ε > 0` and a single neck length `R₀` such that for every parameter in `K`
   and every `R ≥ R₀`, every operator within `ε` of the glued operator is Fredholm, of index
-  `ind D₁ + ind D₂` at that parameter
-  (`TauCeti.CylinderSobolev.exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_isCompact`).
+  `ind D₁ + ind D₂` at that parameter; see
+  `exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_isCompact`.
 
 These are the uniform family statements of linear gluing, in which constants and neck lengths do not
 depend on the parameter; they are the linear input for gluing parametrized families of Floer
@@ -59,16 +59,14 @@ trajectories.
 
 ## Main results
 
-* `TauCeti.CylinderSobolev.norm_jetOperator_uncurry_gluedCoeff_sub_le`: perturbing the pieces by
-  `δ` in `L^∞` moves every glued operator by at most `δ`.
 * `exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_ae_norm_sub_le`:
   stabilized gluing with one neck length and one bound for all nearby pieces.
-* `TauCeti.CylinderSobolev.exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_ae_norm_sub_le`:
+* `exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_ae_norm_sub_le`:
   index additivity with one neck length and one radius for all nearby pieces.
 * `exists_eventually_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`:
   locally fixed stabilizers for a family of pieces, with uniform bounds.
-* `TauCeti.CylinderSobolev.exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_isCompact`: index
-  additivity with one neck length over a compact family.
+* `exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_isCompact`:
+  index additivity with one neck length over a compact family.
 
 ## References
 
@@ -92,49 +90,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup S₂] [NormedSpace ℝ S₂] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### Perturbing the pieces -/
-
-/-- If the coefficient fields `M₁'` and `M₂'` are almost everywhere within `δ` of `M₁` and `M₂`,
-then for every neck length the glued field of `M₁'` and `M₂'` is almost everywhere within `δ` of
-the glued field of `M₁` and `M₂`. -/
-theorem ae_norm_uncurry_gluedCoeff_sub_le {M₁ M₂ M₁' M₂' : ℝ × ℝ → V × V × V →L[ℝ] W} {δ : ℝ}
-    (h₁ : ∀ᵐ z ∂stripMeasure, ‖M₁' z - M₁ z‖ ≤ δ) (h₂ : ∀ᵐ z ∂stripMeasure, ‖M₂' z - M₂ z‖ ≤ δ)
-    (R : ℝ) :
-    ∀ᵐ z ∂stripMeasure,
-      ‖Function.uncurry (gluedCoeff (Function.curry M₁') (Function.curry M₂') R) z -
-        Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z‖ ≤ δ := by
-  -- On each half of the cylinder both glued fields are translates of the same piece.
-  filter_upwards [(measurePreserving_add_strip R).quasiMeasurePreserving.ae h₁,
-    (measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae h₂] with z hz₁ hz₂
-  rcases lt_or_ge z.1 0 with h | h
-  · rwa [uncurry_gluedCoeff_of_neg _ _ _ h, uncurry_gluedCoeff_of_neg _ _ _ h]
-  · rwa [uncurry_gluedCoeff_of_nonneg _ _ _ h, uncurry_gluedCoeff_of_nonneg _ _ _ h]
-
-/-- **Gluing is uniformly Lipschitz in the pieces.** If the coefficient fields `M₁'` and `M₂'`
-differ from `M₁` and `M₂` by measurable fields bounded by `δ` almost everywhere, then for every
-neck length the first-order operators of the two glued fields differ by at most `δ` in operator
-norm. None of the fields needs to be essentially bounded. -/
-theorem norm_jetOperator_uncurry_gluedCoeff_sub_le {M₁ M₂ M₁' M₂' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hD₁ : AEStronglyMeasurable (M₁' - M₁) stripMeasure)
-    (hD₂ : AEStronglyMeasurable (M₂' - M₂) stripMeasure) {δ : ℝ} (hδ : 0 ≤ δ)
-    (h₁ : ∀ᵐ z ∂stripMeasure, ‖M₁' z - M₁ z‖ ≤ δ) (h₂ : ∀ᵐ z ∂stripMeasure, ‖M₂' z - M₂ z‖ ≤ δ)
-    (R : ℝ) :
-    ‖jetOperator p stripMeasure
-        (Function.uncurry (gluedCoeff (Function.curry M₁') (Function.curry M₂') R)) -
-      jetOperator p stripMeasure
-        (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))‖ ≤ δ := by
-  -- The difference of the glued fields is the glued field of the differences.
-  have heq : Function.uncurry (gluedCoeff (Function.curry M₁') (Function.curry M₂') R) -
-      Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
-        Function.uncurry
-          (gluedCoeff (Function.curry (M₁' - M₁)) (Function.curry (M₂' - M₂)) R) := by
-    funext z
-    rcases lt_or_ge z.1 0 with h | h
-    · simp only [Pi.sub_apply, uncurry_gluedCoeff_of_neg _ _ _ h]
-    · simp only [Pi.sub_apply, uncurry_gluedCoeff_of_nonneg _ _ _ h]
-  refine norm_jetOperator_sub_le_of_ae_norm_sub_le ?_ hδ (ae_norm_uncurry_gluedCoeff_sub_le h₁ h₂ R)
-  rw [heq]
-  exact (memLp_uncurry_gluedCoeff (memLp_top_of_bound hD₁ δ h₁) (memLp_top_of_bound hD₂ δ h₂)
-    R).1.aestronglyMeasurable
 
 variable [CompleteSpace W] in
 /-- **Stabilized gluing, uniformly for nearby pieces.** Under the hypotheses of
@@ -200,16 +155,6 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_ae
     (ae_norm_uncurry_gluedCoeff_sub_le hδ₁ hδ₂ R) hQ (hsmall _ (norm_nonneg Q) hQn)
   exact ⟨Q', hQ', hQ'n.trans (by linarith)⟩
 
-/-- The operators of two coefficient fields, restricted to `W^{1,2}`, are at most as far apart as
-the operators on all `L²` jets. -/
-private theorem norm_jetOperator_comp_subtypeL_sub_le (A B : ℝ × ℝ → V × V × V →L[ℝ] W) :
-    ‖(jetOperator 2 stripMeasure A).comp (H1 V).subtypeL -
-        (jetOperator 2 stripMeasure B).comp (H1 V).subtypeL‖ ≤
-      ‖jetOperator 2 stripMeasure A - jetOperator 2 stripMeasure B‖ := by
-  rw [← ContinuousLinearMap.sub_comp]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le _))
-
 variable [CompleteSpace V] [CompleteSpace W] in
 /-- **Index additivity under gluing, uniformly for nearby pieces.** Under the hypotheses of
 `TauCeti.CylinderSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`, there
@@ -219,7 +164,8 @@ coefficient fields `M₁'` and `M₂'` almost everywhere within `ε` of `M₁` a
 and `D₂`, and for every `R ≥ R₀`, every operator `P` within `ε` in operator norm of the operator
 `D_R'` of the glued field of `M₁'` and `M₂'` is Fredholm, of index `ind D₁ + ind D₂`. The perturbed
 fields need not have matching ends. -/
-theorem exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_ae_norm_sub_le
+theorem
+    exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_ae_norm_sub_le
     {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
     {M : ℝ → V × V × V →L[ℝ] W} (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
     (h₁ : TendstoUniformlyOn (Function.curry M₁) M atTop (Icc 0 1))
@@ -255,14 +201,14 @@ theorem exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_ae_norm_sub_le
   have hεr₁ : ε < r₁ := (min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (by linarith))
   have hεr₂ : ε < r₂ := (min_le_right _ _).trans_lt ((min_le_right _ _).trans_lt (by linarith))
   -- Each perturbed piece is within `ε` of the original one.
-  have hd₁ := (norm_jetOperator_comp_subtypeL_sub_le M₁' M₁).trans
+  have hd₁ := (ContinuousLinearMap.norm_comp_subtypeL_sub_comp_subtypeL_le _ _ (H1 V)).trans
     (norm_jetOperator_sub_le_of_ae_norm_sub_le (p := 2) (hM₁'.sub hM₁.aestronglyMeasurable) hε hδ₁)
-  have hd₂ := (norm_jetOperator_comp_subtypeL_sub_le M₂' M₂).trans
+  have hd₂ := (ContinuousLinearMap.norm_comp_subtypeL_sub_comp_subtypeL_le _ _ (H1 V)).trans
     (norm_jetOperator_sub_le_of_ae_norm_sub_le (p := 2) (hM₂'.sub hM₂.aestronglyMeasurable) hε hδ₂)
   refine ⟨(hF₁ _ (hd₁.trans_lt hεr₁)).1, (hF₁ _ (hd₁.trans_lt hεr₁)).2,
     (hF₂ _ (hd₂.trans_lt hεr₂)).1, (hF₂ _ (hd₂.trans_lt hεr₂)).2, fun R hR P hP ↦ hR₀ R hR P ?_⟩
   -- The glued operators of the perturbed and the original pieces are within `ε` too.
-  have hg := (norm_jetOperator_comp_subtypeL_sub_le _ _).trans
+  have hg := (ContinuousLinearMap.norm_comp_subtypeL_sub_comp_subtypeL_le _ _ (H1 V)).trans
     (norm_jetOperator_uncurry_gluedCoeff_sub_le (p := 2) (hM₁'.sub hM₁.aestronglyMeasurable)
       (hM₂'.sub hM₂.aestronglyMeasurable) hε hδ₁ hδ₂ R)
   calc _ ≤ ‖P - (jetOperator 2 stripMeasure
@@ -355,7 +301,8 @@ compact set `K`. Suppose that for every `x ∈ K` they are essentially bounded, 
 a single neck length `R₀` such that for every `x ∈ K` and every `R ≥ R₀`, every operator within
 `ε` in operator norm of the glued operator `D_R(x)` is Fredholm, of index
 `ind D₁(x) + ind D₂(x)`. -/
-theorem exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_isCompact
+theorem
+    exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_isCompact
     {X : Type*} [TopologicalSpace X] {K : Set X} {M₁ M₂ : X → ℝ × ℝ → V × V × V →L[ℝ] W}
     {M : X → ℝ → V × V × V →L[ℝ] W} (hM₁ : ∀ x ∈ K, MemLp (M₁ x) ∞ stripMeasure)
     (hM₂ : ∀ x ∈ K, MemLp (M₂ x) ∞ stripMeasure)
@@ -391,8 +338,9 @@ theorem exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_isCompact
     · exact ht x hx R (le_of_max_le_right hR) P (hP.trans (min_le_right _ _))
   · -- Near `x₀ ∈ K`, the pieces are within the radius of the uniform statement at `x₀`.
     intro x₀ hx₀
-    obtain ⟨ε, hε, R₀, h⟩ := exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_ae_norm_sub_le
-      (hM₁ x₀ hx₀) (hM₂ x₀ hx₀) (h₁ x₀ hx₀) (h₂ x₀ hx₀) (hD₁ x₀ hx₀) (hD₂ x₀ hx₀)
+    obtain ⟨ε, hε, R₀, h⟩ :=
+      exists_pos_exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq_of_ae_norm_sub_le
+        (hM₁ x₀ hx₀) (hM₂ x₀ hx₀) (h₁ x₀ hx₀) (h₂ x₀ hx₀) (hD₁ x₀ hx₀) (hD₂ x₀ hx₀)
     refine ⟨{x | x ∈ K ∧ (∀ᵐ z ∂stripMeasure, ‖M₁ x z - M₁ x₀ z‖ ≤ ε) ∧
       ∀ᵐ z ∂stripMeasure, ‖M₂ x z - M₂ x₀ z‖ ≤ ε},
       eventually_mem_nhdsWithin.and

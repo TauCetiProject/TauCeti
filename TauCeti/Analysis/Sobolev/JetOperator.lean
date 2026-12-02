@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -333,24 +334,24 @@ theorem exists_rightInverse_coprod_jetOperator_comp_subtypeL_of_norm_sub_le [Com
       (le_max_right _ _) (hMG.mono fun z hz ↦ le_max_of_le_left hz)
   have hdiff : ((jetOperator p μ M).comp S.subtypeL).coprod ι -
       ((jetOperator p μ G).comp S.subtypeL).coprod ι =
-        ((jetOperator p μ M - jetOperator p μ G).comp S.subtypeL).comp (fst ℝ S X) :=
+        ((jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL).comp
+          (fst ℝ S X) :=
     ContinuousLinearMap.ext fun x ↦ by simp
   refine exists_rightInverse_of_norm_sub_mul_le_half hQ₀ _ ?_
-  have hn : ‖((jetOperator p μ M - jetOperator p μ G).comp S.subtypeL).comp (fst ℝ S X)‖ ≤
-      max δ 0 :=
-    calc _ ≤ ‖jetOperator p μ M - jetOperator p μ G‖ * ‖S.subtypeL‖ * ‖fst ℝ S X‖ :=
-          (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right (opNorm_comp_le _ _)
-            (norm_nonneg _))
-      _ ≤ max δ 0 * 1 * 1 := by
+  have hn : ‖((jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL).comp
+      (fst ℝ S X)‖ ≤ max δ 0 :=
+    calc _ ≤ ‖(jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL‖ *
+          ‖fst ℝ S X‖ := opNorm_comp_le _ _
+      _ ≤ max δ 0 * 1 := by
           gcongr
-          · exact Submodule.norm_subtypeL_le S
+          · exact (norm_comp_subtypeL_sub_comp_subtypeL_le _ _ S).trans hle
           · exact norm_fst_le ..
-      _ = max δ 0 := by ring
+      _ = max δ 0 := mul_one _
   rw [hdiff]
   rcases le_total δ 0 with h | h
   · rw [max_eq_right h] at hn
-    nlinarith [norm_nonneg Q₀, norm_nonneg (((jetOperator p μ M - jetOperator p μ G).comp
-      S.subtypeL).comp (fst ℝ S X))]
+    nlinarith [norm_nonneg Q₀, norm_nonneg (((jetOperator p μ M).comp S.subtypeL -
+      (jetOperator p μ G).comp S.subtypeL).comp (fst ℝ S X))]
   · rw [max_eq_left h] at hn
     exact (mul_le_mul_of_nonneg_right hn (norm_nonneg _)).trans hδ
 
