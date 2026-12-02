@@ -112,6 +112,7 @@ theorem adelePiTensor_apply (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : (ι → �
 
 open scoped Classical in
 /-- Scalars on the Schwartz factor of a pure tensor pull out. -/
+@[simp]
 theorem adelePiTensor_smul (c : ℂ) (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : (ι → 𝔸f) → ℂ) :
     adelePiTensor K (c • φ) g = c • adelePiTensor K φ g := by
   ext x
@@ -220,7 +221,7 @@ theorem mem_adelePiSchwartzBruhat_iff {f : (ι → 𝔸[K]) → ℂ} :
       · simp [Fin.sum_univ_add]
     | smul c f _ hf =>
       obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
-      exact ⟨n, c • φ, g, hg, hgc, by simp [Finset.smul_sum, adelePiTensor_smul]⟩
+      exact ⟨n, c • φ, g, hg, hgc, by simp [Finset.smul_sum]⟩
   · rintro ⟨n, φ, g, hg, hgc, rfl⟩
     exact sum_mem fun j _ ↦ adelePiTensor_prod_mem_adelePiSchwartzBruhat (φ j) (hg j) (hgc j)
 
