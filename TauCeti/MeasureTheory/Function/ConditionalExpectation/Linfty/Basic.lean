@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
 # Conditional expectation on `L∞`
@@ -82,36 +83,29 @@ variable {α : Type*} (𝕜 : Type*) [RCLike 𝕜] {F : Type*} [NormedAddCommGro
 
 /-! ### The weight -/
 
-include hm in
-/-- σ-finiteness of `μ.trim hm` gives an everywhere positive `m`-measurable function with finite
-integral. -/
-private theorem exists_condExpWeight :
-    ∃ w : α → ℝ≥0, (∀ x, 0 < w x) ∧ Measurable[m] w ∧ ∫⁻ x, w x ∂μ < ∞ := by
-  obtain ⟨w, hpos, hmeas, hlt⟩ :=
-    @exists_pos_lintegral_lt_of_sigmaFinite α m (μ.trim hm) _ 1 one_ne_zero
-  refine ⟨w, hpos, hmeas, ?_⟩
-  rw [← lintegral_trim hm hmeas.coe_nnreal_ennreal]
-  exact hlt.trans ENNReal.one_lt_top
-
 /-- An everywhere positive, `m`-measurable, `μ`-integrable function. -/
 private def condExpWeight : α → ℝ :=
-  fun x ↦ ((exists_condExpWeight hm μ).choose x : ℝ)
+  fun x ↦ ((exists_pos_lintegral_lt_of_sigmaFinite_trim hm μ one_ne_zero).choose x : ℝ)
 
 private theorem condExpWeight_pos (x : α) : 0 < condExpWeight hm μ x :=
-  NNReal.coe_pos.2 ((exists_condExpWeight hm μ).choose_spec.1 x)
+  NNReal.coe_pos.2
+    ((exists_pos_lintegral_lt_of_sigmaFinite_trim hm μ one_ne_zero).choose_spec.1 x)
 
 private theorem stronglyMeasurable_condExpWeight :
     StronglyMeasurable[m] (condExpWeight hm μ) :=
-  (exists_condExpWeight hm μ).choose_spec.2.1.coe_nnreal_real.stronglyMeasurable
+  (exists_pos_lintegral_lt_of_sigmaFinite_trim hm μ one_ne_zero).choose_spec.2.1.coe_nnreal_real
+    |>.stronglyMeasurable
 
 private theorem stronglyMeasurable_inv_condExpWeight :
     StronglyMeasurable[m] (fun x ↦ (condExpWeight hm μ x)⁻¹) :=
-  (exists_condExpWeight hm μ).choose_spec.2.1.coe_nnreal_real.inv.stronglyMeasurable
+  (exists_pos_lintegral_lt_of_sigmaFinite_trim hm μ one_ne_zero).choose_spec.2.1.coe_nnreal_real.inv
+    |>.stronglyMeasurable
 
 private theorem integrable_condExpWeight : Integrable (condExpWeight hm μ) μ := by
   refine ⟨(stronglyMeasurable_condExpWeight hm μ).mono hm |>.aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_iff_eNorm]
-  convert (exists_condExpWeight hm μ).choose_spec.2.2 using 3 with x
+  convert (exists_pos_lintegral_lt_of_sigmaFinite_trim hm μ one_ne_zero).choose_spec.2.2.trans
+    ENNReal.one_lt_top using 3 with x
   simp [condExpWeight]
 
 variable {hm μ}
