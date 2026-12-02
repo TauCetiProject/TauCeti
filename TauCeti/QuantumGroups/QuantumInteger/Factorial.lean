@@ -144,6 +144,16 @@ theorem sub_inv_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n
   refine quantumFactorial_ne_zero_of_le (Nat.one_le_iff_ne_zero.mpr hn₀) hn ?_
   simp [quantumInteger_def, hd]
 
+/-- A nonzero quantum factorial `[n]_q!` with `n ≥ 1` forces `q ≠ 0`. -/
+theorem ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : quantumFactorial q n ≠ 0) : q ≠ 0 :=
+  ne_zero_of_sub_inv_ne_zero (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn)
+
+/-- A nonzero quantum factorial `[n + 1]_q!` forces its last factor `[n + 1]_q` to be nonzero. -/
+theorem quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ}
+    (hn : quantumFactorial q (n + 1) ≠ 0) : quantumInteger q ((n : ℤ) + 1) ≠ 0 := by
+  rw [quantumFactorial_succ] at hn; exact_mod_cast right_ne_zero_of_mul hn
+
 /-- Quantum factorials do not vanish at a generic quantum parameter. -/
 theorem quantumFactorial_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
     quantumFactorial q n ≠ 0 :=
@@ -323,6 +333,17 @@ theorem quantumFactorial_smul_quantumDividedPower {q : K} {n : ℕ}
     quantumFactorial q n • quantumDividedPower q x n = x ^ n := by
   rw [quantumDividedPower_def, smul_smul, mul_inv_cancel₀ hn, one_smul]
 
+/-- Divided powers of an element commuting with `y` commute with `y`. -/
+theorem _root_.Commute.quantumDividedPower_left {x y : A} (h : Commute x y) (q : K) (n : ℕ) :
+    Commute (quantumDividedPower q x n) y := by
+  rw [quantumDividedPower_def]; exact (h.pow_left n).smul_left _
+
+/-- At `q = 0` every divided power of positive order vanishes, since `[1]_0 = 0`. -/
+theorem quantumDividedPower_zero_left_of_ne_zero (x : A) {m : ℕ} (hm : m ≠ 0) :
+    quantumDividedPower (0 : K) x m = 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
+  simp [quantumDividedPower_def, quantumFactorial_succ, quantumInteger_def]
+
 /-- Commuting an element past a quantum divided power under `u x = c • (x u)`. -/
 theorem mul_quantumDividedPower_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
     (h : u * x = c • (x * u)) (n : ℕ) :
@@ -364,6 +385,25 @@ theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
     smul_mul_smul_comm, ← pow_add, smul_smul,
     quantumBinomial_eq_div hab (Nat.le_add_right a b), Nat.add_sub_cancel_left]
   congr 1; field_simp
+
+/-- `z z^(m) = [m + 1]_q z^(m + 1)` when `[m + 1]_q! ≠ 0`. -/
+theorem mul_quantumDividedPower_self {q : K} (z : A) {m : ℕ}
+    (hm : quantumFactorial q (m + 1) ≠ 0) :
+    z * quantumDividedPower q z m = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
+  have hq : q - q⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero m) hm
+  have h := quantumDividedPower_mul_quantumDividedPower (q := q) z (a := 1) (b := m)
+    (by rwa [add_comm])
+  rw [quantumDividedPower_one hq, add_comm 1 m] at h
+  rw [h, add_comm m 1, quantumBinomial_one_right hq]
+  push_cast; ring_nf
+
+
+/-- `z^(m) z = [m + 1]_q z^(m + 1)` when `[m + 1]_q! ≠ 0`. -/
+theorem quantumDividedPower_mul_self {q : K} (z : A) {m : ℕ}
+    (hm : quantumFactorial q (m + 1) ≠ 0) :
+    quantumDividedPower q z m * z = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
+  rw [quantumDividedPower_def, smul_mul_assoc, ← pow_succ, pow_succ', ← mul_smul_comm,
+    ← quantumDividedPower_def, mul_quantumDividedPower_self z hm]
 
 /-- **The divided-power `q`-binomial theorem**, in `quantumDividedPower` form: if `y x = q² x y`
 and `[n]_q! ≠ 0`, then `(x + y)^(n) = ∑_k q^(k(n-k)) • (x^(k) * y^(n-k))`. -/

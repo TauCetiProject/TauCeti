@@ -12,17 +12,17 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 For `z w` in an algebra `A` over a field `K`, `q : K` and `a : ℤ`, the string
 `qCommString q a z w r = ∑_{t ≤ r} (-1)^t q^(t(a + r - 1)) z^(r-t) w z^(t)` (in `q`-divided powers
-of `z`) is `[r]_q!⁻¹` times the `r`-fold twisted commutator of `z` with `w`, the `s`-th one taken
-with twist `q^(a + 2s)` (`mul_qCommString_sub`). In a quantized enveloping algebra, with `z = Eᵢ`,
-`w = Eⱼ` and `a = aᵢⱼ`, the string of length `1 - aᵢⱼ` is the quantum Serre element up to sign, and
-the string of length `-aᵢⱼ` is the value of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
+of `z`) satisfies `s₀ = w` and the raising identity `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`
+(`mul_qCommString_sub`, for `[r + 1]_q! ≠ 0`). So when `[r]_q! ≠ 0` it is `[r]_q!⁻¹` times the
+`r`-fold twisted commutator of `z` with `w`, the `s`-th one taken with twist `q^(a + 2s)`. In a
+quantized enveloping algebra, with `z = Eᵢ`, `w = Eⱼ` and `a = aᵢⱼ`, the string of length
+`1 - aᵢⱼ` is the quantum Serre element up to sign, and the string of length `-aᵢⱼ` is the value
+of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 
 ## Main definitions and results
 
 * `TauCeti.qCommString`: the string.
 * `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`.
-* `TauCeti.mul_quantumDividedPower_self`, `TauCeti.quantumDividedPower_mul_self`:
-  `z z^(m) = z^(m) z = [m + 1]_q z^(m + 1)`.
 -/
 
 public section
@@ -36,8 +36,8 @@ section QCommString
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
 /-- The string `∑_{t ≤ r} (-1)^t q^(t(a + r - 1)) z^(r - t) w z^(t)` in `q`-divided powers of `z`.
-It is `[r]_q!⁻¹` times the `r`-fold twisted commutator of `z` with `w`, where the `s`-th
-commutator is taken with twist `q^(a + 2s)`. -/
+When `[r]_q! ≠ 0` it is `[r]_q!⁻¹` times the `r`-fold twisted commutator of `z` with `w`, where
+the `s`-th commutator is taken with twist `q^(a + 2s)` (`mul_qCommString_sub`). -/
 noncomputable def qCommString (q : K) (a : ℤ) (z w : A) (r : ℕ) : A :=
   ∑ t ∈ range (r + 1), ((-1 : K) ^ t * q ^ ((t : ℤ) * (a + r - 1))) •
     (quantumDividedPower q z (r - t) * w * quantumDividedPower q z t)
@@ -48,23 +48,6 @@ theorem qCommString_def (q : K) (a : ℤ) (z w : A) (r : ℕ) :
 
 @[simp] theorem qCommString_zero (q : K) (a : ℤ) (z w : A) : qCommString q a z w 0 = w := by
   simp [qCommString_def]
-
-theorem mul_quantumDividedPower_self {q : K} (z : A) {m : ℕ}
-    (hm : quantumFactorial q (m + 1) ≠ 0) :
-    z * quantumDividedPower q z m = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
-  have hq : q - q⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero m) hm
-  have h := quantumDividedPower_mul_quantumDividedPower (q := q) z (a := 1) (b := m)
-    (by rwa [add_comm])
-  rw [quantumDividedPower_one hq, add_comm 1 m] at h
-  rw [h, add_comm m 1, quantumBinomial_one_right hq]
-  push_cast; ring_nf
-
-
-theorem quantumDividedPower_mul_self {q : K} (z : A) {m : ℕ}
-    (hm : quantumFactorial q (m + 1) ≠ 0) :
-    quantumDividedPower q z m * z = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
-  rw [quantumDividedPower_def, smul_mul_assoc, ← pow_succ, pow_succ', ← mul_smul_comm,
-    ← quantumDividedPower_def, mul_quantumDividedPower_self z hm]
 
 /-- The coefficient identity behind `mul_qCommString_sub`. -/
 private theorem qCommString_coeff {q : K} (hq : q ≠ 0) (a : ℤ) (r t : ℕ) (ht : t ≤ r) :
@@ -91,8 +74,7 @@ theorem mul_qCommString_sub {q : K} {a : ℤ} (z w : A) {r : ℕ}
     (hr : quantumFactorial q (r + 1) ≠ 0) :
     z * qCommString q a z w r - q ^ (a + 2 * r) • (qCommString q a z w r * z) =
       quantumInteger q ((r : ℤ) + 1) • qCommString q a z w (r + 1) := by
-  have hq : q ≠ 0 := ne_zero_of_sub_inv_ne_zero
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero r) hr)
+  have hq : q ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero r) hr
   let c : ℕ → ℕ → K := fun r t => (-1 : K) ^ t * q ^ ((t : ℤ) * (a + r - 1))
   let X : ℕ → ℕ → A := fun u t => quantumDividedPower q z u * w * quantumDividedPower q z t
   have hfac : ∀ m ≤ r + 1, quantumFactorial q m ≠ 0 := fun m hm =>

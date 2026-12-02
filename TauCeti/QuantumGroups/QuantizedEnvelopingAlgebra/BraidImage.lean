@@ -17,10 +17,10 @@ operator `Tᵢ` on the generators of `QuantizedEnvelopingAlgebra D q`: `Tᵢ(E�
     Tᵢ(Eⱼ) = ∑_(r=0)^n (-1)^r qᵢ^(-r) Eᵢ^(n-r) Eⱼ Eᵢ^(r)
     Tᵢ(Fⱼ) = ∑_(r=0)^n (-1)^r qᵢ^r Fᵢ^(r) Fⱼ Fᵢ^(n-r)
 
-(divided powers in `qᵢ = q^(dᵢ)`), and proves that they satisfy the defining relations of
-`QuantizedEnvelopingAlgebra D q` other than the quantum Serre relations between `Tᵢ(Eⱼ)` and
-`Tᵢ(Eₗ)` (and between the `Tᵢ(Fⱼ)`) for `j ≠ i`: the torus relations, the toral conjugation
-relations, both commutator relations, and the quantum Serre relations for the pairs `(i, j)`.
+(divided powers in `qᵢ = q^(dᵢ)`), and proves that they satisfy the torus relations, the toral
+conjugation relations, both commutator relations, and the quantum Serre relations for the pairs
+`(i, j)`. Not proved here are the quantum Serre relations for the pairs `(j, i)` and `(j, l)` with
+`j, l ≠ i`, among the `Tᵢ(Eₗ)` and among the `Tᵢ(Fₗ)`.
 These are the operators fixed among the variants of Lusztig1993 §37.1.3 by the values on `Eᵢ`,
 `Fᵢ` and the coefficient `qᵢ^(-r)` on the term with `Eᵢ^(r)` on the right
 (`braidImage_e_of_cartan_eq_neg_one`). The relations need `[1 - aᵢⱼ]ᵢ! ≠ 0`, that is, the
@@ -99,13 +99,8 @@ theorem braidImage_e_of_ne {i j : ι} (hij : i ≠ j) :
   rw [braidImage_def, braidImageFree, ite_eq_right (Ne.symm hij), adStringE_def, qCommString_def]
   simp only [map_sum, map_smul, map_mul, map_quantumDividedPower, mkAlgHom_ι, generator_e]
   refine sum_congr rfl fun r _ => ?_
-  rw [natCast_toNat_neg_cartan D hij]
+  rw [D.natCast_toNat_neg_cartan hij]
   congr 3; ring
-
-private theorem quantumDividedPower_zero_param {A : Type*} [Semiring A] [Algebra K A] {x : A}
-    {m : ℕ} (hm : m ≠ 0) : quantumDividedPower (0 : K) x m = 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
-  simp [quantumDividedPower_def, quantumFactorial_succ, quantumInteger_def]
 
 /-- For `j ≠ i`, `Tᵢ(Fⱼ)` is `(-qᵢ)^n` times the top lowering string `yₙ`, `n = -aᵢⱼ`. -/
 theorem braidImage_f_of_ne {i j : ι} (hij : i ≠ j) :
@@ -118,7 +113,7 @@ theorem braidImage_f_of_ne {i j : ι} (hij : i ≠ j) :
   have hr : r ≤ (-D.cartan i j).toNat := Nat.lt_succ_iff.mp (mem_range.mp hr)
   rw [Nat.add_sub_cancel, Nat.sub_sub_self hr, smul_smul]
   set n := (-D.cartan i j).toNat
-  have hn : (n : ℤ) = -D.cartan i j := natCast_toNat_neg_cartan D hij
+  have hn : (n : ℤ) = -D.cartan i j := D.natCast_toNat_neg_cartan hij
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hr
   rw [show n - r = d by omega]
   rcases eq_or_ne (q ^ D.symmetrizer i) 0 with hq | hq
@@ -126,19 +121,21 @@ theorem braidImage_f_of_ne {i j : ι} (hij : i ≠ j) :
     rcases Nat.eq_zero_or_pos r with rfl | hr0
     · rcases Nat.eq_zero_or_pos d with rfl | hd0
       · simp [hd]
-      · rw [quantumDividedPower_zero_param hd0.ne']; simp
-    · rw [quantumDividedPower_zero_param hr0.ne']; simp
+      · rw [quantumDividedPower_zero_left_of_ne_zero _ hd0.ne']; simp
+    · rw [quantumDividedPower_zero_left_of_ne_zero _ hr0.ne']; simp
   congr 1
   rw [show (r : ℤ) * (D.cartan i j + n - 1) = -r by rw [hn]; ring, hd, zpow_neg,
     zpow_natCast, zpow_natCast, neg_pow (q ^ D.symmetrizer i), pow_add, pow_add]
+  have h1 : (-1 : K) ^ r * (-1) ^ r = 1 := by rw [← mul_pow]; norm_num
   field_simp
-  ring_nf
-  rw [mul_comm, pow_mul, neg_one_sq, one_pow]
+  linear_combination -h1
 
 /-! ### The torus relations -/
 
+/-- `Tᵢ` respects the relation `K_0 = 1`. -/
 theorem braidImage_k_zero (i : ι) : braidImage D q i (.k 0) = 1 := by simp
 
+/-- `Tᵢ` respects the relation `K_y K_z = K_(y + z)`. -/
 theorem braidImage_k_mul_k (i : ι) (y z : Y) :
     braidImage D q i (.k y) * braidImage D q i (.k z) = braidImage D q i (.k (y + z)) := by
   simp
@@ -159,7 +156,7 @@ theorem braidImage_e_mem_gradedPiece (i j : ι) :
     rw [add_zero, two_smul]; abel
   · rw [braidImage_e_of_ne D q hji.symm]
     convert adStringE_mem_gradedPiece (D := D) (q := q) i j _ using 2
-    rw [sub_eq_add_neg, ← neg_smul, ← natCast_zsmul, natCast_toNat_neg_cartan D hji.symm]
+    rw [sub_eq_add_neg, ← neg_smul, ← natCast_zsmul, D.natCast_toNat_neg_cartan hji.symm]
 
 /-- `Tᵢ(Fⱼ)` has degree `-sᵢαⱼ`. -/
 theorem braidImage_f_mem_gradedPiece (i j : ι) :
@@ -174,7 +171,7 @@ theorem braidImage_f_mem_gradedPiece (i j : ι) :
   · rw [braidImage_f_of_ne D q hji.symm]
     refine Submodule.smul_mem _ _ ?_
     convert adStringF_mem_gradedPiece (D := D) (q := q) i j _ using 3
-    rw [sub_eq_add_neg, ← neg_smul, ← natCast_zsmul, natCast_toNat_neg_cartan D hji.symm]
+    rw [sub_eq_add_neg, ← neg_smul, ← natCast_zsmul, D.natCast_toNat_neg_cartan hji.symm]
 
 omit [DecidableEq ι] in
 private theorem pairing_linearCombination_braid (i j : ι) (y : Y) :
@@ -184,6 +181,7 @@ private theorem pairing_linearCombination_braid (i j : ι) (y : Y) :
   rw [map_sub, map_zsmul, Finsupp.linearCombination_single, Finsupp.linearCombination_single,
     one_smul, one_smul, ← D.reflection_root, D.pairing_reflection_coreflection]
 
+/-- `Tᵢ` respects the relation `K_y Eⱼ K_(-y) = q^⟨αⱼ, y⟩ Eⱼ`. -/
 theorem braidImage_conjugate_e (i : ι) (y : Y) (j : ι) :
     braidImage D q i (.k y) * braidImage D q i (.e j) * braidImage D q i (.k (-y)) =
       q ^ D.pairing (D.root j) y • braidImage D q i (.e j) := by
@@ -191,6 +189,7 @@ theorem braidImage_conjugate_e (i : ι) (y : Y) (j : ι) :
     k_mul_mul_k_neg_of_mem_gradedPiece _ (braidImage_e_mem_gradedPiece i j),
     pairing_linearCombination_braid]
 
+/-- `Tᵢ` respects the relation `K_y Fⱼ K_(-y) = q^(-⟨αⱼ, y⟩) Fⱼ`. -/
 theorem braidImage_conjugate_f (i : ι) (y : Y) (j : ι) :
     braidImage D q i (.k y) * braidImage D q i (.f j) * braidImage D q i (.k (-y)) =
       q ^ (-D.pairing (D.root j) y) • braidImage D q i (.f j) := by
@@ -199,11 +198,6 @@ theorem braidImage_conjugate_f (i : ι) (y : Y) (j : ι) :
     LinearMap.neg_apply, pairing_linearCombination_braid]
 
 /-! ### The commutator relations -/
-
-omit [DecidableEq ι] in
-private theorem serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
-    D.serreLength i j = (-D.cartan i j).toNat + 1 := by
-  have := D.natCast_serreLength hij; have := natCast_toNat_neg_cartan D hij; omega
 
 /-- `[Tᵢ(Eᵢ), Tᵢ(Fᵢ)] = (Tᵢ(Kᵢ) - Tᵢ(Kᵢ⁻¹)) / (qᵢ - qᵢ⁻¹)`. -/
 private theorem braidImage_commutator_self_self (i : ι) :
@@ -228,10 +222,10 @@ private theorem braidImage_commutator_self_of_ne {i j : ι} (hij : i ≠ j)
         braidImage D q i (.f j) * braidImage D q i (.e j) =
       (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹ •
         (braidImage D q i (.k (D.simpleTorus j)) - braidImage D q i (.k (-D.simpleTorus j))) := by
-  have hn := natCast_toNat_neg_cartan D hij
-  rw [serreLength_eq_toNat_add_one hij] at hfac
-  have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_sub_inv_ne_zero
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hfac)
+  have hn := D.natCast_toNat_neg_cartan hij
+  rw [D.serreLength_eq_toNat_add_one hij] at hfac
+  have hq : q ^ D.symmetrizer i ≠ 0 :=
+    ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hfac
   have hT : D.coreflection i (D.simpleTorus j) =
       D.simpleTorus j + ((-D.cartan i j).toNat : ℤ) • D.simpleTorus i := by
     rw [D.coreflection_simpleTorus, hn, neg_smul, sub_eq_add_neg]
@@ -239,9 +233,15 @@ private theorem braidImage_commutator_self_of_ne {i j : ι} (hij : i ≠ j)
     ← smul_sub, adStringE_mul_adStringF_sub hij hn hfac, smul_smul, braidImage_k, braidImage_k,
     map_neg, hT]
   congr 1
+  have h1 : (-1 : K) ^ (-D.cartan i j).toNat * (-1) ^ (-D.cartan i j).toNat = 1 := by
+    rw [← mul_pow]; norm_num
+  have h2 : (q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat *
+      ((q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat)⁻¹ = 1 := mul_inv_cancel₀ (pow_ne_zero _ hq)
   rw [neg_pow, zpow_neg, zpow_natCast]
-  field_simp
-  rw [← pow_mul, mul_comm _ 2, pow_mul, neg_one_sq, one_pow, one_mul]
+  linear_combination (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹ *
+    ((q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat *
+      ((q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat)⁻¹) * h1 +
+    (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹ * h2
 
 /-- `Tᵢ` respects the relation `[Eⱼ, Fⱼ] = (Kⱼ - Kⱼ⁻¹) / (qⱼ - qⱼ⁻¹)`. -/
 theorem braidImage_commutator_self (i j : ι)
@@ -262,11 +262,11 @@ private theorem e_mul_adStringE_top {i j : ι} (hij : i ≠ j)
     e D q i * adStringE D q i j (-D.cartan i j).toNat =
       (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) •
         (adStringE D q i j (-D.cartan i j).toNat * e D q i) := by
-  rw [serreLength_eq_toNat_add_one hij] at hfac
+  rw [D.serreLength_eq_toNat_add_one hij] at hfac
   have h := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j) hfac
-  rw [← adStringE_def, ← adStringE_def, ← serreLength_eq_toNat_add_one hij,
-    adStringE_serreLength hij, smul_zero, sub_eq_zero] at h
-  rw [h, natCast_toNat_neg_cartan D hij]; congr 2; ring
+  rw [← adStringE_def, ← adStringE_def, ← D.serreLength_eq_toNat_add_one hij,
+    adStringE_serreLength_eq_zero hij, smul_zero, sub_eq_zero] at h
+  rw [h, D.natCast_toNat_neg_cartan hij]; congr 2; ring
 
 omit [DecidableEq ι] in
 private theorem f_mul_adStringF_top {i j : ι} (hij : i ≠ j)
@@ -277,34 +277,26 @@ private theorem f_mul_adStringF_top {i j : ι} (hij : i ≠ j)
   simpa using congrArg (chevalleyInvolution D q) (e_mul_adStringE_top hij hfac)
 
 omit [DecidableEq ι] in
-private theorem simpleK_mul_adStringF (i j : ι) (r : ℕ) :
-    simpleK D q i * adStringF D q i j r =
-      (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * r)) •
-        (adStringF D q i j r * simpleK D q i) := by
-  have h := congrArg (chevalleyInvolution D q) (simpleKInv_mul_adStringE (D := D) (q := q) i j r)
-  simpa [simpleK_def, simpleKInv_def] using h
-
-omit [DecidableEq ι] in
 private theorem commute_fK_adStringF_top {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Commute (f D q i * simpleK D q i) (adStringF D q i j (-D.cartan i j).toNat) := by
-  have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_sub_inv_ne_zero
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac)
+  have hq : q ^ D.symmetrizer i ≠ 0 :=
+    ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac
   rw [Commute, SemiconjBy, mul_assoc, simpleK_mul_adStringF, mul_smul_comm, ← mul_assoc,
     f_mul_adStringF_top hij hfac, smul_mul_assoc, smul_smul, ← zpow_add₀ hq,
-    natCast_toNat_neg_cartan D hij, show -(D.cartan i j + 2 * -D.cartan i j) + -D.cartan i j = 0
+    D.natCast_toNat_neg_cartan hij, show -(D.cartan i j + 2 * -D.cartan i j) + -D.cartan i j = 0
       by ring, zpow_zero, one_smul, mul_assoc]
 
 omit [DecidableEq ι] in
 private theorem commute_adStringE_top_kInvE {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Commute (adStringE D q i j (-D.cartan i j).toNat) (simpleKInv D q i * e D q i) := by
-  have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_sub_inv_ne_zero
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac)
+  have hq : q ^ D.symmetrizer i ≠ 0 :=
+    ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac
   refine Commute.symm ?_
   rw [Commute, SemiconjBy, mul_assoc, e_mul_adStringE_top hij hfac, mul_smul_comm, ← mul_assoc,
     simpleKInv_mul_adStringE, smul_mul_assoc, smul_smul, ← zpow_add₀ hq,
-    natCast_toNat_neg_cartan D hij, show -D.cartan i j + -(D.cartan i j + 2 * -D.cartan i j) = 0
+    D.natCast_toNat_neg_cartan hij, show -D.cartan i j + -(D.cartan i j + 2 * -D.cartan i j) = 0
       by ring, zpow_zero, one_smul, mul_assoc]
 
 /-- `Tᵢ` respects the relation `[Eⱼ, Fₗ] = 0` for `j ≠ l`. -/
@@ -321,8 +313,8 @@ theorem braidImage_commutator_ne (i : ι) {j l : ι} (hjl : j ≠ l)
       (commute_adStringE_top_kInvE hij hj).eq, sub_self]
   · rw [braidImage_e_of_ne D q hij, braidImage_f_of_ne D q hil, mul_smul_comm, smul_mul_assoc,
       (commute_adStringE_adStringF hij hil hjl _ _ ?_ ?_).eq, sub_self]
-    · exact quantumFactorial_ne_zero_of_le (by rw [serreLength_eq_toNat_add_one hij]; omega) hj
-    · exact quantumFactorial_ne_zero_of_le (by rw [serreLength_eq_toNat_add_one hil]; omega) hl
+    · exact quantumFactorial_ne_zero_of_le (by rw [D.serreLength_eq_toNat_add_one hij]; omega) hj
+    · exact quantumFactorial_ne_zero_of_le (by rw [D.serreLength_eq_toNat_add_one hil]; omega) hl
 
 /-! ### The quantum Serre relations at the node `i` -/
 
@@ -335,8 +327,8 @@ private theorem serreSum_congr {A : Type*} [Ring A] [Algebra K A] {x y : ι → 
 theorem serreSum_braidImage_e {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (fun l => braidImage D q i (.e l)) i j = 0 := by
-  have hm := serreLength_eq_toNat_add_one (D := D) hij
-  have h := sum_fK_adStringE_eq_zero (D := D) (q := q) hij (natCast_toNat_neg_cartan D hij)
+  have hm := D.serreLength_eq_toNat_add_one hij
+  have h := sum_fK_adStringE_eq_zero (D := D) (q := q) hij (D.natCast_toNat_neg_cartan hij)
     (by rwa [← hm])
   rw [serreSum_congr (y := fun l => (if l = i then (-1 : K) else 1) •
       (if l = i then f D q i * simpleK D q i else adStringE D q i j (-D.cartan i j).toNat))
