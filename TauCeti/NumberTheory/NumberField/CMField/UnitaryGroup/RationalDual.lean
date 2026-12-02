@@ -146,19 +146,6 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual
     rw [V.gramForm_apply, ← V.inner_traceCoords, real_inner_self_eq_norm_sq]
   simpa only [gramDual_def, LinearMap.restrictScalars_apply] using h.trans_eq hnorm
 
-/-- The Hermitian dual lies in the trace dual, since the trace of an algebraic integer is an
-integer. Neither integrality nor fullness of the original submodule is needed. -/
-theorem gramDual_le_traceForm_dualSubmodule (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (L : Submodule (𝓞 E) (ι → E)) :
-    (V.gramDual L).restrictScalars ℤ ≤ V.traceForm.dualSubmodule (L.restrictScalars ℤ) := by
-  intro x hx
-  rw [LinearMap.BilinForm.mem_dualSubmodule]
-  intro y hy
-  obtain ⟨z, hz⟩ := (V.mem_gramDual_iff L x).mp hx y hy
-  have hz' : IsIntegral ℤ (V.gramForm x y) := hz ▸ z.property
-  simpa only [V.traceForm_apply, ← V.gramForm_apply, Submodule.mem_one] using
-    IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := ℚ) hz')
-
 /-- For a full lattice `L`, the intersection with its Hermitian dual `Lᵛ` has finite index in
 `Lᵛ`: the latter is contained in the trace dual, itself a full rational lattice. -/
 theorem relIndex_gramDual_ne_zero (V : FramedHermitianSpace E (1 : ι → ℤˣ))
