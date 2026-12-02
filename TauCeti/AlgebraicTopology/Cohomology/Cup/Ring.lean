@@ -153,8 +153,10 @@ private theorem singularCupHom_assoc {p q r m m' n n' : ℕ} (h₁₂ : p + q = 
       (α_ _ _ _).hom ≫ (_ ◁ X.singularCupHom q r m' h₂₃) ≫ X.singularCupHom p m' n' h' ≫
         eqToHom e :=
   ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ by
-    change _ = (eqToHom e).hom ((X.singularCupHom p m' n' h').hom
-      (a ⊗ₜ (X.singularCupHom q r m' h₂₃).hom (b ⊗ₜ c)))
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+      ModuleCat.MonoidalCategory.associator_hom_apply]
+    -- `simp` does not fire `whiskerLeft_apply` on the nested tensor `a ⊗ₜ (b ⊗ₜ c)`; `rw` does.
+    rw [ModuleCat.MonoidalCategory.whiskerLeft_apply]
     simpa [singularCupHom_tmul, X.eqToHom_singularCup h' (by omega) e] using
       X.singularCup_assoc_unit k h₁₂ h h₂₃ (by omega) a b c
 
