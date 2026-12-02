@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.RiemannSurf
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
+import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 
 /-!
 # Simple spheres and the degree of the coincident-branch quotient
@@ -46,7 +47,25 @@ greater than one.
   (`TauCeti.CoincidentBranchQuotient.exists_finiteHolomorphicMap_comp_eq`). Hence `u` is a simple
   sphere exactly when `d = 1`
   (`TauCeti.CoincidentBranchQuotient.isSimpleSphere_iff_degree_mk_eq_one`), exactly when `u` is
-  somewhere injective (`TauCeti.isSimpleSphere_iff_isSomewhereInjective`).
+  somewhere injective (`TauCeti.isSimpleSphere_iff_isSomewhereInjective`), exactly when no two
+  distinct points carry coincident branches
+  (`TauCeti.isSimpleSphere_iff_forall_germFactorsThrough_imp_eq`). The noninjective points of a
+  simple sphere form a countable set
+  (`TauCeti.IsSimpleSphere.countable_setOf_not_isInjectivePoint`).
+* **The factor is simple.** The factor `v` is itself a simple sphere, and `φ` has local
+  multiplicity `e_z` at `z` and degree the number of coincident branches at a point off `B`
+  (`TauCeti.exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere`). If `v = w ∘ χ` for a finite
+  holomorphic map `χ : S² → S²`, then `u = w ∘ (χ ∘ φ)`. At unramified points, two points with the
+  same image under `χ ∘ φ` carry coincident branches of `u`
+  (`TauCeti.RiemannSurface.germFactorsThrough_comp_iff`), so they are related by `Γ` and have the
+  same image under `φ`. A generic fibre of `χ ∘ φ`, with `deg χ · deg φ` points, then lies in one
+  fibre of `φ`, with at most `deg φ` points, so `deg χ = 1`.
+
+The factor `v` is continuous and simple in the sense of `TauCeti.IsSimpleSphere`, which asks no
+regularity. The descended curve on `S² / Γ` is pseudoholomorphic on the complement of the image of
+`B` (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`); the smoothness
+and pseudoholomorphy of `v` on the whole sphere, which need the removal of its singularities at the
+finitely many points of `φ(B)`, are not treated here.
 
 ## References
 
@@ -58,7 +77,7 @@ greater than one.
 
 public section
 
-open Function Set
+open Function Set Filter Topology
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti.CoincidentBranchQuotient
@@ -260,12 +279,108 @@ end TauCeti.CoincidentBranchQuotient
 
 namespace TauCeti
 
-open SmoothAlmostComplexStructure CoincidentBranchQuotient
+open SmoothAlmostComplexStructure CoincidentBranchQuotient RiemannSurface
 
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
   {J : SmoothAlmostComplexStructure I N} {u : OnePoint ℂ → N}
+
+omit [T2Space N] in
+/-- **A factor through the coincident-branch classes is simple.** Let `u = v ∘ φ` for a finite
+holomorphic map `φ` of the sphere whose fibres contain the coincident branches of `u` off `B`. If
+`v = w ∘ χ` for a finite holomorphic map `χ` of the sphere, a generic fibre of `χ ∘ φ` lies in a
+fibre of `φ`, so `deg χ · deg φ ≤ deg φ` and `deg χ = 1`. -/
+private theorem isSimpleSphere_of_eq_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)}
+    {v : OnePoint ℂ → N} (huv : u = v ∘ φ)
+    (hφ : ∀ z ∉ criticalValuePreimage I u, ∀ ζ, GermFactorsThrough u z u ζ → φ z = φ ζ) :
+    IsSimpleSphere v where
+  nonconstant := by
+    obtain ⟨x₁, x₂, h⟩ := hne
+    exact ⟨φ x₁, φ x₂, by simpa [huv] using h⟩
+  degree_eq_one χ w hvw := by
+    set F := χ.comp φ
+    have huF : u = w ∘ F := by rw [huv, hvw, FiniteHolomorphicMap.coe_comp, comp_assoc]
+    -- A value `y` of `F` off the branch values of `F` and off `F(B)`.
+    have hfin : (F.branchValues ∪ F '' criticalValuePreimage I u).Finite :=
+      F.finite_branchValues.union ((finite_criticalValuePreimage hu hJu hne).image F)
+    obtain ⟨y, hy⟩ := hfin.infinite_compl.nonempty
+    rw [mem_compl_iff, mem_union, not_or] at hy
+    obtain ⟨z₀, rfl⟩ := F.surjective y
+    have hunr := (F.notMem_branchValues_iff (F z₀)).1 hy.1
+    -- The fibre of `F` through `z₀` lies in the fibre of `φ` through `z₀`: at its points, which
+    -- are unramified for `F`, the branches of `u = w ∘ F` coincide.
+    have hsub : F ⁻¹' {F z₀} ⊆ φ ⁻¹' {φ z₀} := fun z hz ↦ by
+      rw [mem_preimage, mem_singleton_iff] at hz ⊢
+      refine hφ z (fun hB ↦ hy.2 ⟨z, hB, hz⟩) z₀ ?_
+      rw [huF]
+      refine (germFactorsThrough_comp_iff (.of_forall fun x ↦ F.holomorphic x)
+        (.of_forall fun x ↦ F.holomorphic x) (hunr z₀ rfl) (hunr z hz)).2 ?_
+      rw [hz]
+      exact .refl w _
+    have hF : (F ⁻¹' {F z₀}).ncard = degree F := by
+      rw [Set.ncard_eq_toFinset_card _ (F.finite_fiber _)]
+      exact (F.card_fiber_eq_degree_iff _).2 hy.1
+    have hφle : (φ ⁻¹' {φ z₀}).ncard ≤ degree φ := by
+      rw [Set.ncard_eq_toFinset_card _ (φ.finite_fiber _)]
+      exact φ.card_fiber_le_degree _
+    have hle := (Set.ncard_le_ncard hsub (φ.finite_fiber _)).trans hφle
+    rw [hF, degree_comp] at hle
+    have := degree_pos χ
+    have := degree_pos φ
+    nlinarith
+
+/-- **A pseudoholomorphic sphere factors through a simple sphere.** Let `u` be a nonconstant `C¹`
+pseudoholomorphic map from the Riemann sphere into a Hausdorff almost complex manifold, with the
+preimage `B = u⁻¹(u(Crit u))` of its critical values. Then `u = v ∘ φ` for a finite holomorphic
+map `φ` of the sphere to itself and a continuous simple sphere `v`, where
+
+* two points have the same image under `φ` exactly when they are related by the closure `Γ` of the
+  coincident-branch relation of `u`;
+* the local multiplicity of `φ` at `z` is the local multiplicity `e_z` of the coincident-branch
+  relation (`TauCeti.coincidentBranchMultiplicity`);
+* the degree of `φ` is the number of points whose branch the branch of `u` at a point `z ∉ B`
+  factors holomorphically through.
+
+The map `φ` is the quotient map `S² → S² / Γ` followed by a biholomorphism of the quotient with the
+sphere (`TauCeti.CoincidentBranchQuotient.nonempty_diffeomorph_onePoint`). -/
+theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    ∃ (φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)) (v : OnePoint ℂ → N),
+      u = v ∘ φ ∧ Continuous v ∧ IsSimpleSphere v ∧
+      (∀ z ζ, φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u) ∧
+      (∀ z, localMultiplicity φ z = coincidentBranchMultiplicity I u z) ∧
+      ∀ z ∉ criticalValuePreimage I u, degree φ = {ζ | GermFactorsThrough u z u ζ}.ncard := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne 1
+  have := t2Space (contMDiff_two hu hJu) hJu hne
+  obtain ⟨ψ⟩ := nonempty_diffeomorph_onePoint hu hJu hne
+  let π := finiteHolomorphicMap hu hJu hne
+  have hπ : ⇑π = mk I u := coe_finiteHolomorphicMap hu hJu hne
+  have : Nontrivial (CoincidentBranchQuotient I u) :=
+    let ⟨_, _, h⟩ := exists_mk_ne_mk (I := I) hu.continuous hne
+    ⟨_, _, h⟩
+  let φ := (ψ.toFiniteHolomorphicMap (by simp)).comp π
+  have hφ (z : OnePoint ℂ) : φ z = ψ (mk I u z) := by
+    rw [FiniteHolomorphicMap.coe_comp, comp_apply, Diffeomorph.coe_toFiniteHolomorphicMap, hπ]
+  have hfib (z ζ : OnePoint ℂ) : φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u := by
+    rw [hφ, hφ]
+    exact ψ.injective.eq_iff.trans (mk_eq_mk_iff (contMDiff_two hu hJu) hJu hne)
+  let v := curve I hu.continuous ∘ ψ.symm
+  have huv : u = v ∘ φ := funext fun z ↦ by
+    simp only [v, comp_apply, hφ, Diffeomorph.symm_apply_apply, curve_mk]
+  refine ⟨φ, v, huv, (continuous_curve _).comp ψ.symm.continuous,
+    isSimpleSphere_of_eq_comp hu hJu hne huv fun z hz ζ hzζ ↦ (hfib z ζ).2
+      (mem_coincidentBranchClosure_of_germFactorsThrough hz hzζ), hfib, fun z ↦ ?_, fun z hz ↦ ?_⟩
+  · rw [localMultiplicity_comp, Diffeomorph.coe_toFiniteHolomorphicMap,
+      ψ.localMultiplicity_eq_one (by simp), one_mul, hπ]
+    exact localMultiplicity_mk hu hJu hne z
+  · rw [degree_comp, Diffeomorph.coe_toFiniteHolomorphicMap, ψ.degree_eq_one (by simp), one_mul,
+      hπ]
+    exact degree_mk_eq_ncard_setOf_germFactorsThrough hu hJu hne hz
 
 /-- **A pseudoholomorphic sphere is simple exactly when it is somewhere injective.** A `C¹`
 pseudoholomorphic map `u` of the Riemann sphere into a Hausdorff almost complex manifold factors
@@ -277,5 +392,26 @@ theorem isSimpleSphere_iff_isSomewhereInjective (hu : ContMDiff 𝓘(ℝ, ℂ) I
   ⟨fun h ↦ (isSomewhereInjective_iff_degree_mk_eq_one hu hJu h.nonconstant).2
       ((isSimpleSphere_iff_degree_mk_eq_one hu hJu h.nonconstant).1 h),
     fun h ↦ h.isSimpleSphere hu⟩
+
+/-- **A pseudoholomorphic sphere is simple exactly when it has no coincident branches.** A `C¹`
+pseudoholomorphic map `u` from the Riemann sphere into a Hausdorff almost complex manifold is a
+simple sphere if and only if the branch of `u` at a point factors holomorphically through the
+branch of `u` at no other point. -/
+theorem isSimpleSphere_iff_forall_germFactorsThrough_imp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
+    IsSimpleSphere u ↔ ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z :=
+  (isSimpleSphere_iff_isSomewhereInjective hu hJu).trans
+    (isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq (contMDiff_two hu hJu) hJu)
+
+/-- **A simple sphere has countably many noninjective points.** For a simple `C¹`
+pseudoholomorphic map `u` from the Riemann sphere into a Hausdorff almost complex manifold, the
+points at which `du` vanishes or which share their value with another point form a countable
+set. -/
+theorem IsSimpleSphere.countable_setOf_not_isInjectivePoint (h : IsSimpleSphere u)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
+    {z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z}.Countable :=
+  TauCeti.countable_setOf_not_isInjectivePoint (contMDiff_two hu hJu) hJu
+    ((isSimpleSphere_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h)
 
 end TauCeti
