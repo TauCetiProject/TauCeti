@@ -331,7 +331,7 @@ theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [Mea
 
 /-- An almost everywhere measurable real variable lies in `L²` if and only if its lower second
 moment is finite. -/
-theorem memLp_two_iff_lintegral_ofReal_sq_ne_top {Ω : Type*} [MeasurableSpace Ω]
+theorem memLp_two_iff_lintegral_ofReal_sq_ne_top {Ω : Type*} {_ : MeasurableSpace Ω}
     {μ : Measure Ω} {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
     MemLp Y 2 μ ↔ ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂μ ≠ ∞ :=
   (memLp_two_iff_integrable_sq hY.aestronglyMeasurable).trans
