@@ -34,7 +34,7 @@ log-Cauchy product majorant.
   `Finset` for nonnegative families bounded above by `B`.
 * `TauCeti.prod_norm_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq` and
   `TauCeti.prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq`: product-norm
-  bounds for `a : ι → E` in any `SeminormedAddGroup E`.
+  bounds for `a : ∀ i, E i` with each `E i` a `SeminormedAddGroup`.
 
 ## Provenance
 
@@ -67,8 +67,8 @@ theorem rpow_mul_one_add_log_sq_le {z y : ℝ} (hz : 0 < z) (hy : 0 ≤ y) :
     · have h_small : |log y * y ^ (z / 2)| ≤ 2 / z := by
         simpa [inv_div] using (abs_log_mul_self_rpow_lt y (z / 2) hy' h_le (half_pos hz)).le
       calc y ^ z * log y ^ 2 = |log y * y ^ (z / 2)| ^ 2 := by
-            rw [sq_abs, mul_pow, mul_comm, ← rpow_natCast (y ^ (z / 2)), ← rpow_mul hy,
-              Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero]
+            rw [sq_abs, mul_pow, mul_comm, ← rpow_mul_natCast hy, Nat.cast_ofNat,
+              div_mul_cancel₀ _ two_ne_zero]
         _ ≤ (2 / z) ^ 2 := by gcongr
         _ = 4 / z ^ 2 := by ring
         _ ≤ 4 / z ^ 2 + (1 + y) ^ k * y ^ 2 := le_add_of_nonneg_right (by positivity)
@@ -117,28 +117,28 @@ end Real
 
 namespace TauCeti
 
-/-- For `z > 0` and a finite family `a : ι → E` in a seminormed additive group, `(∏ i, ‖a i‖) ^ z`
-is bounded by an explicit constant times a power of `1 + ‖a‖` times
+/-- For `z > 0` and a finite family `a : ∀ i, E i` of elements of seminormed additive groups,
+`(∏ i, ‖a i‖) ^ z` is bounded by an explicit constant times a power of `1 + ‖a‖` times
 `∏ i, (1 + log² ‖a i‖)⁻¹`. -/
-theorem prod_norm_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι E : Type*} [Fintype ι]
-    [SeminormedAddGroup E] {z : ℝ} (hz : 0 < z) (a : ι → E) :
+theorem prod_norm_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι : Type*} [Fintype ι]
+    {E : ι → Type*} [∀ i, SeminormedAddGroup (E i)] {z : ℝ} (hz : 0 < z) (a : ∀ i, E i) :
     (∏ i : ι, ‖a i‖) ^ z ≤
       (1 + 4 / z ^ 2) ^ Fintype.card ι * (1 + ‖a‖) ^ ((⌈z⌉₊ + 2) * Fintype.card ι) *
         ∏ i : ι, (1 + Real.log ‖a i‖ ^ 2)⁻¹ :=
   Real.prod_rpow_le_one_add_pow_mul_prod_inv_one_add_log_sq Finset.univ hz
     (fun i _ ↦ norm_nonneg (a i)) (fun i _ ↦ norm_le_pi_norm a i)
 
-/-- For `z > 0` and a finite family `a : ι → E` in a seminormed additive group,
+/-- For `z > 0` and a finite family `a : ∀ i, E i` of elements of seminormed additive groups,
 `(∏ i, ‖a i‖ ^ 2) ^ z` is bounded by `(1 + z⁻¹ ^ 2) ^ #ι * (1 + ‖a‖) ^ ((⌈2 * z⌉₊ + 2) * #ι)`
 times `∏ i, (1 + log² ‖a i‖)⁻¹`. -/
-theorem prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι E : Type*} [Fintype ι]
-    [SeminormedAddGroup E] {z : ℝ} (hz : 0 < z) (a : ι → E) :
+theorem prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι : Type*} [Fintype ι]
+    {E : ι → Type*} [∀ i, SeminormedAddGroup (E i)] {z : ℝ} (hz : 0 < z) (a : ∀ i, E i) :
     (∏ i : ι, ‖a i‖ ^ 2) ^ z ≤
       (1 + z⁻¹ ^ 2) ^ Fintype.card ι * (1 + ‖a‖) ^ ((⌈2 * z⌉₊ + 2) * Fintype.card ι) *
         ∏ i : ι, (1 + Real.log ‖a i‖ ^ 2)⁻¹ := by
   have h_eq : (∏ i : ι, ‖a i‖ ^ 2) ^ z = (∏ i : ι, ‖a i‖) ^ (2 * z) := by
-    rw [Finset.prod_pow, ← Real.rpow_natCast,
-      ← Real.rpow_mul (Finset.prod_nonneg fun i _ ↦ norm_nonneg (a i)), Nat.cast_ofNat]
+    rw [Finset.prod_pow, ← Real.rpow_natCast_mul (Finset.prod_nonneg fun i _ ↦ norm_nonneg (a i)),
+      Nat.cast_ofNat]
   have h_const : (4 : ℝ) / (2 * z) ^ 2 = z⁻¹ ^ 2 := by
     field_simp
     norm_num
