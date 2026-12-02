@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -26,8 +27,7 @@ The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of 
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
 (`MvPolynomial.coeff_restrictVars`), and it is a retraction onto `MvPolynomial.supported R s`
 (`MvPolynomial.restrictVars_eq_self_iff`). Setting a variable `X j` to zero kills `p` exactly
-when `X j` divides every monomial of `p`, and if this holds for every `j` in a finite set `t`,
-then `∏ j ∈ t, X j` divides `p` (`MvPolynomial.prod_X_dvd_of_forall_restrictVars_compl_eq_zero`).
+when `X j` divides `p` (`MvPolynomial.restrictVars_compl_singleton_eq_zero_iff`).
 Polynomials given on the variables of each set of a
 family `A b`, which agree on the variables of every intersection `A b ∩ A b'`, are the restrictions
 of one polynomial when there are finitely many variables
@@ -168,25 +168,13 @@ theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
   simp only [Set.not_subset, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
   exact forall₂_congr fun d _ ↦ ⟨fun ⟨i, his, hi⟩ ↦ ⟨i, hi, his⟩, fun ⟨i, hi, his⟩ ↦ ⟨i, his, hi⟩⟩
 
-/-- If setting each variable `X j`, `j ∈ t`, to zero kills `p`, then the product of these
-variables divides `p`: each of them occurs in every monomial of `p`. -/
-theorem prod_X_dvd_of_forall_restrictVars_compl_eq_zero {t : Finset σ} {p : MvPolynomial σ R}
-    (h : ∀ j ∈ t, restrictVars R {j}ᶜ p = 0) : ∏ j ∈ t, X j ∣ p := by
-  classical
-  have hprod : (∏ j ∈ t, X j : MvPolynomial σ R) = monomial (∑ j ∈ t, Finsupp.single j 1) 1 := by
-    rw [monomial_sum_one]
-    rfl
-  rw [hprod, ← Ideal.mem_span_singleton,
-    ← Set.image_singleton (f := fun d ↦ monomial d (1 : R)), mem_ideal_span_monomial_image]
-  refine fun d hd ↦ ⟨_, rfl, fun j ↦ ?_⟩
-  rw [Finsupp.finsetSum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
-  split_ifs with hj
-  · refine Nat.one_le_iff_ne_zero.2 fun hdj ↦ restrictVars_eq_zero_iff.1 (h j hj) d hd ?_
-    intro l hl hlj
-    rw [Set.mem_singleton_iff.1 hlj, Finset.mem_coe, Finsupp.mem_support_iff] at hl
-    exact hl hdj
-  · exact Nat.zero_le _
+/-- Setting the variable `X j` to zero kills `p` exactly when `X j` divides `p`, that is, when `X j`
+occurs in every monomial of `p`. -/
+theorem restrictVars_compl_singleton_eq_zero_iff {j : σ} {p : MvPolynomial σ R} :
+    restrictVars R {j}ᶜ p = 0 ↔ X j ∣ p := by
+  rw [restrictVars_eq_zero_iff, X_dvd_iff]
+  refine forall₂_congr fun d _ ↦ ?_
+  rw [Set.subset_compl_singleton_iff, Finset.mem_coe, Finsupp.mem_support_iff, not_not]
 
 /-- **Gluing polynomials along a family of sets of variables.** Suppose there are finitely many
 variables, let `A b` be any family of sets of variables, and let `f b` be a polynomial in the

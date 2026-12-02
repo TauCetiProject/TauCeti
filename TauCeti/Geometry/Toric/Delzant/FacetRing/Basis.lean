@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.KreinMilman
 public import TauCeti.Geometry.Toric.Delzant.Face
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Vertex
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
+import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
 # The Stanley–Reisner ring of a Delzant polytope is free over the weights
@@ -86,6 +87,8 @@ Consequently the Stanley–Reisner ring is a free module over the weight subalge
   `TauCeti.Toric.IsSmoothVertex.exists_mem_weightSubalgebra_restrictVars_eq`: restricting to a
   smooth vertex is a bijection from the weight subalgebra onto the polynomials in the generators
   of the facets through the vertex.
+* `TauCeti.Toric.IsDelzant.card_descendingFacets`: the descending facets of a vertex are as many
+  as its descending edges.
 * `TauCeti.Toric.IsDelzant.eq_or_lt_of_descendingFacets_subset`: triangularity of the descending
   monomials.
 * `TauCeti.Toric.IsDelzant.exists_apply_lt_and_activeSet_diff_subset`: lower vertices along the
@@ -95,7 +98,7 @@ Consequently the Stanley–Reisner ring is a free module over the weight subalge
 * `TauCeti.Toric.IsDelzant.exists_mem_weightSubalgebra_restrictVars_sub_mul_descendingMonomial`:
   the reduction of a polynomial at a lowest vertex where it does not restrict to zero.
 * `TauCeti.Toric.IsDelzant.linearIndependent_descendingMonomial`,
-  `TauCeti.Toric.IsDelzant.span_descendingMonomial`: the descending monomials are linearly
+  `TauCeti.Toric.IsDelzant.span_range_descendingMonomial`: the descending monomials are linearly
   independent and span.
 * `TauCeti.Toric.IsDelzant.free_quotient_stanleyReisnerIdeal`,
   `TauCeti.Toric.IsDelzant.finrank_quotient_stanleyReisnerIdeal`: the Stanley–Reisner ring of a
@@ -299,10 +302,22 @@ def descendingMonomial (v : (facetPolyhedron i u c).extremePoints ℝ) : MvPolyn
 
 variable {hΔ hi x}
 
+@[simp]
 theorem mem_descendingFacets {v : (facetPolyhedron i u c).extremePoints ℝ} {j : ι} :
     j ∈ hΔ.descendingFacets hi x v ↔ ∃ hj : j ∈ activeSet (facetPairing i u) c v,
       (hΔ.isSmoothVertex v v.property).edgeBasis hi ⟨j, hj⟩ x < 0 := by
   simp [descendingFacets]
+
+/-- The descending facets of `v` correspond to the descending edges at `v`, the edges `e` with
+`ε_e(x) < 0`, whose number is half the Morse index at the fixed point over `v`
+(`TauCeti.Toric.IsDelzant.manifoldMorseIndex_vertexChart_symm_zero`). -/
+theorem card_descendingFacets (v : (facetPolyhedron i u c).extremePoints ℝ) :
+    (hΔ.descendingFacets hi x v).card =
+      {e | (hΔ.isSmoothVertex v v.property).edgeBasis hi e x < 0}.ncard := by
+  rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Subtype.val_injective]
+  congr 1
+  ext j
+  simp
 
 theorem descendingMonomial_def (v : (facetPolyhedron i u c).extremePoints ℝ) :
     hΔ.descendingMonomial k hi x v = ∏ j ∈ hΔ.descendingFacets hi x v, X j :=
@@ -442,7 +457,7 @@ theorem descendingMonomial_dvd_restrictVars {p : MvPolynomial ι k}
       (w : StrongDual ℝ V) x < (v : StrongDual ℝ V) x →
         restrictVars k (activeSet (facetPairing i u) c w) p = 0) :
     hΔ.descendingMonomial k hi x v ∣ restrictVars k (activeSet (facetPairing i u) c v) p := by
-  refine prod_X_dvd_of_forall_restrictVars_compl_eq_zero fun j hj ↦ ?_
+  refine prod_X_dvd_iff.2 fun j hj ↦ restrictVars_compl_singleton_eq_zero_iff.1 ?_
   obtain ⟨w, hwv, hsub⟩ := exists_apply_lt_and_activeSet_diff_subset hj
   have hset : {j}ᶜ ∩ activeSet (facetPairing i u) c v =
       (activeSet (facetPairing i u) c v \ {j}) ∩ activeSet (facetPairing i u) c w := by
@@ -450,6 +465,15 @@ theorem descendingMonomial_dvd_restrictVars {p : MvPolynomial ι k}
   rw [restrictVars_restrictVars, hset, ← restrictVars_restrictVars, h w hwv, map_zero]
 
 /-! ### The basis of the Stanley–Reisner ring -/
+
+omit [Fintype ι] in
+/-- The scalar action of a subalgebra on a quotient of `k[D]` is multiplication of
+representatives. -/
+private theorem subalgebra_smul_mk {S : Subalgebra k (MvPolynomial ι k)}
+    {I : Ideal (MvPolynomial ι k)} (a : S) (p : MvPolynomial ι k) :
+    a • Ideal.Quotient.mk I p = Ideal.Quotient.mk I (a * p) := by
+  rw [Subalgebra.smul_def, ← Ideal.Quotient.mk_eq_mk, ← Ideal.Quotient.mk_eq_mk,
+    ← Submodule.Quotient.mk_smul, smul_eq_mul]
 
 variable (hΔ hi) in
 /-- The descending monomials are linearly independent over the weight subalgebra in the
@@ -472,8 +496,7 @@ theorem linearIndependent_descendingMonomial
       stanleyReisnerIdeal i u c k := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sum, ← hg]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [Subalgebra.smul_def, ← Ideal.Quotient.mk_eq_mk, ← Ideal.Quotient.mk_eq_mk, ← smul_eq_mul,
-      Submodule.Quotient.mk_smul]
+    rw [subalgebra_smul_mk]
   have hres :=
     (mem_stanleyReisnerIdeal_iff_forall_mem_extremePoints hΔ.isCompact).1 hmem v v.property
   rw [map_sum, Finset.sum_eq_single v (fun w hws hwv ↦ ?_) (fun h ↦ absurd hvs h), map_mul,
@@ -522,7 +545,7 @@ theorem exists_mem_weightSubalgebra_restrictVars_sub_mul_descendingMonomial
   · rw [map_sub, map_mul, hΔ.restrictVars_descendingMonomial_eq_zero hi hx hwv hle, mul_zero,
       sub_zero]
 
-/-- The measure of the induction in `span_descendingMonomial`: let `P w` say that a polynomial
+/-- The measure of the induction in `span_range_descendingMonomial`: let `P w` say that a polynomial
 does not restrict to zero at `w`, and `Q` the same for the polynomial obtained by the reduction at
 a lowest vertex `v` with `P v`. Then fewer points lie at or above a point satisfying `Q` than at or
 above a point satisfying `P`. -/
@@ -547,7 +570,7 @@ private theorem setOf_exists_lt_or_eq_ssubset {α : Type*} (h : α → ℝ) {P Q
 
 variable (hΔ hi) in
 /-- The descending monomials span the Stanley–Reisner ring over the weight subalgebra. -/
-theorem span_descendingMonomial
+theorem span_range_descendingMonomial
     (hx : ∀ v (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) j,
       (hΔ.isSmoothVertex v hv).edgeBasis hi j x ≠ 0) :
     Submodule.span (weightSubalgebra u k) (range fun v ↦
@@ -596,9 +619,7 @@ theorem span_descendingMonomial
   have hdecomp : Ideal.Quotient.mk (stanleyReisnerIdeal i u c k) p =
       Ideal.Quotient.mk _ p' + (⟨a, haA⟩ : weightSubalgebra u k) •
         Ideal.Quotient.mk _ (hΔ.descendingMonomial k hi x v) := by
-    rw [Subalgebra.smul_def, ← Ideal.Quotient.mk_eq_mk, ← Ideal.Quotient.mk_eq_mk,
-      ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_add,
-      smul_eq_mul, hp'def, sub_add_cancel]
+    rw [subalgebra_smul_mk, ← map_add, hp'def, sub_add_cancel]
   rw [hdecomp]
   exact add_mem hp' (Submodule.smul_mem _ _ (Submodule.subset_span ⟨v, rfl⟩))
 
@@ -612,7 +633,7 @@ def stanleyReisnerBasis
     Module.Basis ((facetPolyhedron i u c).extremePoints ℝ) (weightSubalgebra u k)
       (MvPolynomial ι k ⧸ stanleyReisnerIdeal i u c k) :=
   Module.Basis.mk (hΔ.linearIndependent_descendingMonomial hi hx)
-    (hΔ.span_descendingMonomial hi hx).ge
+    (hΔ.span_range_descendingMonomial hi hx).ge
 
 variable (hΔ hi) in
 @[simp]
