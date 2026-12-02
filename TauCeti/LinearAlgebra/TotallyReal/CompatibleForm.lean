@@ -30,6 +30,8 @@ construction of a Hermitian metric with `J F = F^⊥` along a totally real subbu
   `L` and making `L` orthogonal to `J L` is `g'`.
 * `TauCeti.IsMaximalTotallyReal.orthogonal_compatibleForm`: `J L` is the `g'`-orthogonal
   complement of `L` when `g` is positive on `L`.
+* `TauCeti.IsMaximalTotallyReal.orthogonal_eq_map`: `J L` is the orthogonal complement of `L` for
+  every `J`-invariant form, positive on `L`, making `L` orthogonal to `J L`.
 
 ## References
 
@@ -167,6 +169,15 @@ theorem orthogonal_compatibleForm (hL : IsMaximalTotallyReal J L) {g : BilinForm
     exact (hg _ hPv h).ne' h0
   · rintro _ ⟨b, hb, rfl⟩ a ha
     exact hL.compatibleForm_apply_map g ha hb
+
+include hJ in
+/-- **`J L = L^⊥` for a `J`-invariant form.** If a `J`-invariant form `h`, positive on `L`, makes
+`L` orthogonal to `J L`, then `J L` is the whole orthogonal complement of `L` for `h`. -/
+theorem orthogonal_eq_map (hL : IsMaximalTotallyReal J L) {h : BilinForm R E}
+    (hJh : ∀ v w, h (J v) (J w) = h v w) (hLJ : ∀ a ∈ L, ∀ b ∈ L, h a (J b) = 0)
+    (hpos : ∀ a ∈ L, a ≠ 0 → 0 < h a a) : h.orthogonal L = L.map J := by
+  rw [hL.eq_compatibleForm hJ hJh (fun _ _ _ _ ↦ rfl) hLJ]
+  exact hL.orthogonal_compatibleForm hpos
 
 end Ordered
 
