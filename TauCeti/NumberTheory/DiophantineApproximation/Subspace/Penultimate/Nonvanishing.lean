@@ -24,9 +24,9 @@ Take `0 < σ ≤ 1 / 2` with `4 σ ^ (1 / 2 ^ (m - 1)) < η`.
 `TauCeti.NumberField.exists_isMultiHomogeneous_eval_sum_intCast_mul_ne_zero` states that there
 are constants `C₃`, `C` and `D₀` such that the following holds for every multidegree `d` with
 `D₀ ≤ d h` and `d (h + 1) ≤ σ d h`, and every family of hyperplanes `V h` of `ι → K`, spanned by
-vectors `y h a`, with `C ∑ h', d h' ≤ d h · h(V h)`. Some derivative `R` of `P` has its
-coefficients in that band and height at most `C₃ ∑ h, d h`, and it does not vanish at a point
-`(∑ a, z h a • y h a)_h` with integers `|z h a| ≤ 2 card τ / η + 1`.
+vectors `y h a`, with `C ∑ h', d h' ≤ d h · h(V h)`. There is a multihomogeneous `R` of
+multidegree at most `d` with coefficients in that band and height at most `C₃ ∑ h, d h`.
+It is nonzero at a point `(∑ a, z h a • y h a)_h` with integers `|z h a| ≤ 2 card τ / η + 1`.
 
 This is the half of the penultimate-minimum theorem that does not look at absolute values: a
 chain of hyperplanes of large height carries such a point, and the product formula then bounds
