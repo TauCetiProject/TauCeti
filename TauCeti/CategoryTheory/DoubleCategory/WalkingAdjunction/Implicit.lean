@@ -103,15 +103,9 @@ on the full strict 2-functor data. -/
 theorem inclusion_comp_implicitExtension :
     (GlobularDouble.inclusion WalkingAdjunction).comp
       (implicitExtension D F G A).toStrictPseudofunctor = A.walkingExtension := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b p; rfl
-  · intro a b p q α
-    apply heq_of_eq
-    simp only [StrictPseudofunctor.comp_map₂, implicitExtension,
-      GlobularDouble.evaluation_map₂]
-    erw [GlobularDouble.inclusion_map₂]
-    rfl
+  apply StrictPseudofunctor.ext
+  exact congrArg (fun J ↦ (J.comp A.walkingExtension).toPrelaxFunctor)
+    (GlobularDouble.inclusion_comp_evaluation WalkingAdjunction)
 
 /-- Restricting the implicit extension recovers the specified adjunction,
 including its unit and counit, up to the equalities of the generator images. -/
@@ -144,16 +138,9 @@ theorem implicitExtension_unique (K : ImplicitTwoFunctor implicitTwoCategory D)
       D.HorizontalBicategory) :
       (GlobularDouble.evaluation WalkingAdjunction).comp
         ((GlobularDouble.inclusion WalkingAdjunction).comp J) = J := by
-    apply StrictPseudofunctor.hext
-    · intro x; rfl
-    · intro x y p; rfl
-    · intro x y p q α
-      apply heq_of_eq
-      simp only [StrictPseudofunctor.comp_map₂, GlobularDouble.evaluation_map₂]
-      erw [StrictPseudofunctor.comp_map₂]
-      apply congrArg J.map₂
-      apply HorizontalGlobular.hom_ext
-      exact (GlobularDouble.cellEquiv WalkingAdjunction p.edge q.edge).symm_apply_apply α.cell
+    apply StrictPseudofunctor.ext
+    exact congrArg (fun L ↦ (L.comp J).toPrelaxFunctor)
+      (GlobularDouble.evaluation_comp_inclusion WalkingAdjunction)
   apply ImplicitTwoFunctor.ext
   rw [← recover K.toStrictPseudofunctor, h, implicitExtension_toStrictPseudofunctor]
 
