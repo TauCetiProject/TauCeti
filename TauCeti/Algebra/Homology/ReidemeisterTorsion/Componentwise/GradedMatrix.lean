@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Dual
+public import TauCeti.Data.Matrix.OrientationChange
 
 /-!
 # Torsion classes of two-periodic complexes given by graded matrices
@@ -161,8 +162,11 @@ theorem gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2} {D'
     rw [Basis.det_unitsSMul_self, Units.coe_prod]
   have h₁ : ((c 1).unitsSMul (w 1)).det (c 1) = ↑(∏ r, w 1 r)⁻¹ := by
     rw [Basis.det_unitsSMul, smul_apply, Basis.det_self, smul_eq_mul, mul_one]
-  have hinv : TorsionClass.mk m' (f ↑(∏ r, w 1 r)⁻¹) = 1 :=
-    TorsionClass.mk_inv_eq_one m' (u := Units.map (f : A →* Q) (∏ r, w 1 r)) (hprod 1)
+  -- `f` sends the inverse of the unit `∏ r, w 1 r` to the inverse of its image.
+  have hinv : TorsionClass.mk m' (f ↑(∏ r, w 1 r)⁻¹) = 1 := by
+    have h := TorsionClass.mk_inv_eq_one m' (u := Units.map (f : A →* Q) (∏ r, w 1 r))
+      (by rw [Units.coe_map, MonoidHom.coe_ofClass]; exact hprod 1)
+    rwa [Units.coe_map_inv, MonoidHom.coe_ofClass] at h
   rw [map_mul, map_mul, h₀, h₁, hprod, hinv, mul_one, mul_one]
 
 /-- **Negating the differential.** `-D` has the torsion class of `D`: rescaling the odd generators
@@ -260,20 +264,25 @@ theorem gradedMatrixTorsionClass_elementary (a : A)
   rw [gradedMatrixTorsionClass_eq_mk σ]
   refine congrArg _ (eq_componentwiseParityTorsion_iff.2 fun m ↦ ?_).symm
   let φ := (Ideal.Quotient.mk m.asIdeal).comp f
-  -- In the coordinate base change, the even-to-odd differential vanishes and the odd-to-even one
-  -- is multiplication by `φ a`.
+  -- In the bases of generators, the odd-to-even differential is multiplication by `a`, and the
+  -- even-to-odd one vanishes.
+  have hd₁₀ (r s : Fin 1) : LinearMap.toMatrix (c 1) (c 0)
+      ((gradedMatrixComplex ![1, 0] !![0, a; 0, 0] hD hDD).d 1 0).hom r s = a := by
+    simp [c, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin 1), h₀, h₁]
+  have hd₀₁ (r s : Fin 1) : LinearMap.toMatrix (c 0) (c 1)
+      ((gradedMatrixComplex ![1, 0] !![0, a; 0, 0] hD hDD).d 0 1).hom r s = 0 := by
+    simp [c, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin 1), h₀, h₁]
+  -- After the coordinate base change along `φ`, the even-to-odd differential still vanishes.
   have hd : ((gradedMatrixComplex ![1, 0] !![0, a; 0, 0] hD hDD).matrixBaseChange c φ).d 0 1 =
       0 := by
     refine ModuleCat.hom_ext ?_
     rw [hom_matrixBaseChange_d, ModuleCat.hom_zero]
     convert map_zero (Matrix.toLin (matrixBaseChangeBasis _ c φ 0) (matrixBaseChangeBasis _ c φ 1))
     ext r s
-    simp [c, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin 1), h₀, h₁]
+    simp [hd₀₁]
+  -- The torsion is the inverse of the `1 × 1` determinant of the odd-to-even differential.
   rw [IsArtinianRing.mk_componentwiseInv, parityTorsion_of_d_zero_one hd rfl, Basis.det_apply,
     Matrix.det_unique, Basis.toMatrix_apply, ← LinearMap.toMatrix_apply,
-    toMatrix_matrixBaseChange_d, map_apply,
-    toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin 1), h₀, h₁]
-  -- The entry `(0, 1)` of the matrix is `a`.
-  simp
+    toMatrix_matrixBaseChange_d, map_apply, hd₁₀, RingHom.comp_apply]
 
 end TauCeti

@@ -144,9 +144,9 @@ theorem parityComplexTorsion_eq_of_parityMatrix_apply_eq {g' : H} {deg' : ι →
     simp [u]
   have hu' (i : ι) : (↑(u i)⁻¹ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) =
       ((ε i : ℤ) : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) * single (-s i) 1 :=
+    -- The sign squares to `1`, and the monomials `e^(s i)` and `e^(-s i)` are inverse.
     Units.inv_eq_of_mul_eq_one_right <| by
-      rw [hu, mul_mul_mul_comm, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-        Int.cast_one, one_mul, single_mul_single, add_neg_cancel, mul_one, single_zero_one]
+      simp [hu, mul_mul_mul_comm, single_mul_single, ← Int.cast_mul, Int.isUnit_mul_self]
   refine gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul hdeg u (fun i k ↦ ?_) fun i ↦ ?_
   · rw [hP, hu, hu', zsmul_eq_mul, Units.val_mul, Int.cast_mul]
     ring

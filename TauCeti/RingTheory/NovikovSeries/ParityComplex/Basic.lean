@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
+public import TauCeti.Data.Matrix.OrientationChange
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
 public import TauCeti.RingTheory.NovikovSeries.Matrix
