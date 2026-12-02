@@ -123,10 +123,36 @@ noncomputable def restrictFlatFunctorCompιIso :
       (TauCeti.ModCat.flat.{w} C).ι ⋙ e.restrictModCat.functor :=
   ObjectProperty.liftCompιIso _ _ _
 
+/-- The forward component of `restrictFlatFunctorCompιIso` is the object-equality transport. -/
+@[simp]
+theorem restrictFlatFunctorCompιIso_hom_app (F : (TauCeti.ModCat.flat.{w} C).FullSubcategory) :
+    e.restrictFlatFunctorCompιIso.hom.app F = eqToHom (e.restrictFlat_functor_obj_obj F) :=
+  (rfl)
+
+/-- The inverse component of `restrictFlatFunctorCompιIso` is the reverse object-equality
+transport. -/
+@[simp]
+theorem restrictFlatFunctorCompιIso_inv_app (F : (TauCeti.ModCat.flat.{w} C).FullSubcategory) :
+    e.restrictFlatFunctorCompιIso.inv.app F = eqToHom (e.restrictFlat_functor_obj_obj F).symm :=
+  (rfl)
+
 /-- The inverse of `restrictFlat` commutes with the full subcategory inclusions into `ModCat`. -/
 noncomputable def restrictFlatInverseCompιIso :
     e.restrictFlat.inverse ⋙ (TauCeti.ModCat.flat.{w} C).ι ≅
       (TauCeti.ModCat.flat.{w} S).ι ⋙ e.restrictModCat.inverse :=
   ObjectProperty.liftCompιIso _ _ _
+
+/-- The forward component of `restrictFlatInverseCompιIso` is the object-equality transport. -/
+@[simp]
+theorem restrictFlatInverseCompιIso_hom_app (G : (TauCeti.ModCat.flat.{w} S).FullSubcategory) :
+    e.restrictFlatInverseCompιIso.hom.app G = eqToHom (e.restrictFlat_inverse_obj_obj G) :=
+  (rfl)
+
+/-- The inverse component of `restrictFlatInverseCompιIso` is the reverse object-equality
+transport. -/
+@[simp]
+theorem restrictFlatInverseCompιIso_inv_app (G : (TauCeti.ModCat.flat.{w} S).FullSubcategory) :
+    e.restrictFlatInverseCompιIso.inv.app G = eqToHom (e.restrictFlat_inverse_obj_obj G).symm :=
+  (rfl)
 
 end CategoryTheory.Equivalence

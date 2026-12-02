@@ -66,12 +66,10 @@ section Converse
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-private abbrev finiteFreeInFlat (C : Type u) [Category.{v} C] [Preadditive C] :
-    ObjectProperty (flat.{v} C).FullSubcategory :=
-  (isFiniteFree C).inverseImage (flat.{v} C).ι
-
-private instance [EssentiallySmall.{v} C] :
-    ObjectProperty.EssentiallySmall.{v} (finiteFreeInFlat C) := by
+/-- For an essentially small preadditive category `C`, the full subcategory of finite free modules
+inside `Flat(C)` is essentially small. -/
+instance [EssentiallySmall.{v} C] :
+    ObjectProperty.EssentiallySmall.{v} ((isFiniteFree C).inverseImage (flat.{v} C).ι) := by
   obtain ⟨Q, _, hQle, hleQ⟩ := ObjectProperty.EssentiallySmall.exists_small_le.{v} (isFiniteFree C)
   let Q' : ObjectProperty (flat.{v} C).FullSubcategory := Q.inverseImage (flat.{v} C).ι
   have : ObjectProperty.Small.{v} Q' :=
@@ -81,8 +79,11 @@ private instance [EssentiallySmall.{v} C] :
   obtain ⟨G, hG, ⟨e⟩⟩ := hleQ F.obj hF
   exact ⟨⟨G, flat_of_isFiniteFree (hQle G hG)⟩, hG, ⟨ObjectProperty.isoMk _ e⟩⟩
 
-private lemma isCardinalFilteredGenerator_finiteFreeInFlat [EssentiallySmall.{v} C] :
-    (finiteFreeInFlat C).IsCardinalFilteredGenerator (ℵ₀ : Cardinal.{v}) where
+/-- Over an essentially small preadditive category `C`, finite free modules form an `ℵ₀`-filtered
+generator of `Flat(C)`. -/
+theorem isCardinalFilteredGenerator_isFiniteFree_flat [EssentiallySmall.{v} C] :
+    ((isFiniteFree C).inverseImage (flat.{v} C).ι).IsCardinalFilteredGenerator
+      (ℵ₀ : Cardinal.{v}) where
   le_isCardinalPresentable := by
     intro F hF
     exact ObjectProperty.isFinitelyPresentable_of_obj (isFinitelyPresentable_of_isFiniteFree hF)
@@ -106,7 +107,7 @@ is finitely accessible. -/
 instance instIsFinitelyAccessibleCategoryFlat [EssentiallySmall.{v} C] :
     IsFinitelyAccessibleCategory.{v} (flat.{v} C).FullSubcategory where
   toHasCardinalFilteredGenerator :=
-    (isCardinalFilteredGenerator_finiteFreeInFlat (C := C)).hasCardinalFilteredGenerator
+    (isCardinalFilteredGenerator_isFiniteFree_flat (C := C)).hasCardinalFilteredGenerator
   toHasCardinalFilteredColimits :=
     HasCardinalFilteredColimits_iff_hasFilteredColimitsOfSize.mpr inferInstance
 
@@ -117,7 +118,7 @@ theorem isFinitelyPresentable_flat_iff_proj [EssentiallySmall.{v} C]
     IsFinitelyPresentable.{v} F ↔ proj C F.obj := by
   dsimp only [IsFinitelyPresentable]
   rw [← isCardinalPresentable_iff,
-    (isCardinalFilteredGenerator_finiteFreeInFlat (C := C)).isPresentable_eq_retractClosure,
+    (isCardinalFilteredGenerator_isFiniteFree_flat (C := C)).isPresentable_eq_retractClosure,
     proj_iff_exists_retract_finiteFree]
   constructor
   · rintro ⟨G, hG, ⟨r⟩⟩
