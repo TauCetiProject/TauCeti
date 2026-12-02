@@ -163,9 +163,8 @@ theorem gaugeMap_injective [PrincipalBundle G P] :
   obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
   have h' := congrFun h (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
   simp only [gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph] at h'
-  have hp := TotalSpace.mk_injective (F := G) b ((ManifoldTotalSpace.homeomorph G P).injective h')
-  have key (a : G) : division G p (op a • p) = a := division_eq_iff.mpr rfl
-  rw [← key (u _), hp, key]
+  exact smul_eq_smul_iff.mp
+    (TotalSpace.mk_injective (F := G) b ((ManifoldTotalSpace.homeomorph G P).injective h'))
 
 /-! ### The gauge group -/
 
@@ -264,6 +263,7 @@ theorem gaugeDiffeomorph_one :
 
 /-- The automorphism of a product of gauge transformations is the composite of their
 automorphisms, `Φ_{u v} = Φ_u ∘ Φ_v`. -/
+@[simp]
 theorem gaugeDiffeomorph_mul (u v : gaugeGroup G P IB IG) :
     gaugeDiffeomorph (u * v) = (gaugeDiffeomorph v).trans (gaugeDiffeomorph u) :=
   Diffeomorph.ext fun x ↦
@@ -292,6 +292,7 @@ def gaugeOfEquivariant (f : ∀ b, P b → P b)
       simp only [hf, division_smul_left, division_smul_right, mul_assoc]
 
 /-- The gauge function of an equivariant map `f` at `p` is the division of `f p` by `p`. -/
+@[simp]
 theorem gaugeOfEquivariant_apply_homeomorph (f : ∀ b, P b → P b)
     (hf : ∀ b (g : G) (p : P b), f b (op g • p) = op g • f b p)
     (hfs : ContMDiff (IB.prod IG) (IB.prod IG) ∞
@@ -376,11 +377,12 @@ theorem mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G] (hA : IsConn
     SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A =
       A + SmoothForm.mpullback u hu (leftMaurerCartanForm IG G) := by
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_op_smul_apply_of_isMulCommutative (s := id)
+    mdifferentiableAt_id ((hu x).mdifferentiableAt (by simp)) v
+  simp only [id, TauCeti.mpullback_id] at h
   rw [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    ← sub_eq_iff_eq_add, hA.mpullback_gaugeMap_apply_sub_mpullback_apply hu,
-    Lie.adjointContinuousLinearMap_eq_id]
-  -- The identity of the Lie algebra, applied to a value in the model space `EG`.
-  rfl
+    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, gaugeMap_def]
+  exact h
 
 end IsConnectionForm
 
