@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliar
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Separation of the small primes from the theta-lift levels
@@ -26,7 +27,7 @@ This is the prime separation used in `New.Data.IsMarked.not_dvd_M_mul_N` in
 
 public section
 
-open IsDedekindDomain NumberField NumberField.IsCMField
+open IsDedekindDomain NumberField
 open TauCeti.NumberField
 open scoped NNReal NumberField
 
@@ -60,11 +61,8 @@ theorem natCast_level_modulus_notMem {p : ℕ} (hp : p.Prime) (hpX : p ≤ D.x�
     ((D.p₀ * D.p₁ * D.N : ℕ) : 𝓞 E) ∉ w.asIdeal := by
   let : Fact p.Prime := ⟨hp⟩
   let := (liesOver_span_natCast_iff w.isPrime.ne_top).mpr hw
-  intro h
-  have hspan := (w.asIdeal.mem_of_liesOver (Ideal.span {(p : ℤ)})
-    ((D.p₀ * D.p₁ * D.N : ℕ) : ℤ)).mpr (by simpa only [map_natCast] using h)
-  exact D.not_dvd_level_modulus_of_prime_le_second_cutoff hp hpX
-    (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp hspan))
+  exact mt (w.asIdeal.natCast_mem_iff_dvd_of_liesOver (p := p)).mp
+    (D.not_dvd_level_modulus_of_prime_le_second_cutoff hp hpX)
 
 /-- Finite places over a prime up to the second cutoff are disjoint from the union of the
 chosen auxiliary places and the places of the level factor. -/
@@ -77,13 +75,8 @@ theorem disjoint_primesOver_auxiliaryPrimePlaces_union_levelPrimePlaces {p : ℕ
     (mem_heightOneSpectrumPrimesOverFinset_iff.mp hw)
   rw [Nat.cast_mul]
   rcases hlevel with haux | hN
-  · apply w.asIdeal.mul_mem_right
-    have heq := congrArg (algebraMap (𝓞 P.baseField) (𝓞 E)) D.πM_mul_conj
-    simp only [map_mul, map_natCast] at heq
-    rw [Nat.cast_mul, ← heq]
-    exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp haux)
-  · apply w.asIdeal.mul_mem_left
-    rw [← D.πN_mul_conj]
-    exact w.asIdeal.mul_mem_right _ (D.mem_levelPrimePlaces_iff.mp hN)
+  · exact w.asIdeal.mul_mem_right _ (D.natCast_mem_of_mem_auxiliaryPrimePlaces haux)
+  · exact w.asIdeal.mul_mem_left _
+      (D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp hN))
 
 end TauCeti.OneSidedBound.AdmissibleData
