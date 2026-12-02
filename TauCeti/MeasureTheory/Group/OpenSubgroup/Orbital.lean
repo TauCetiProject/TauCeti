@@ -46,74 +46,6 @@ namespace MeasureTheory
 
 section OrbitalKloosterman
 
-/-- Two cosets in `U ⧸ (K ∩ U)` whose chosen representatives lie in the same left coset of `K`
-in `G` are equal. -/
-private theorem eq_of_out_inv_mul_out_mem {G : Type*} [Group G] {K U : Subgroup G}
-    {w₁ w₂ : U ⧸ K.subgroupOf U} (h : (w₁.out : G)⁻¹ * (w₂.out : G) ∈ K) : w₁ = w₂ := by
-  rwa [← w₁.out_eq', ← w₂.out_eq', QuotientGroup.eq, Subgroup.mem_subgroupOf]
-
-/-- If `y ∈ U * K`, then `y` lies in `w.out * K` for some coset `w : U ⧸ (K ∩ U)`. -/
-private theorem exists_out_inv_mul_mem {G : Type*} [Group G] {K U : Subgroup G} {y : G}
-    (hy : y ∈ (U : Set G) * K) : ∃ w : U ⧸ K.subgroupOf U, (w.out : G)⁻¹ * y ∈ K := by
-  obtain ⟨u, hu, k, hk, rfl⟩ := Set.mem_mul.mp hy
-  obtain ⟨⟨c, hc⟩, hout⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf U) ⟨u, hu⟩
-  refine ⟨(⟨u, hu⟩ : U), ?_⟩
-  have hval : (((⟨u, hu⟩ : U) : U ⧸ K.subgroupOf U).out : G) = u * c :=
-    congrArg Subtype.val hout
-  rw [hval, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
-  exact K.mul_mem (K.inv_mem hc) hk
-
-/-- A right-`K`-invariant function takes equal values at elements in the same left coset of `K`. -/
-private theorem eq_of_inv_mul_mem {G α : Type*} [Group G] {K : Subgroup G} {χ : G → α}
-    (hχ : ∀ y : G, ∀ k ∈ K, χ (y * k) = χ y) {y z : G} (hyz : y⁻¹ * z ∈ K) : χ z = χ y := by
-  simpa [mul_inv_cancel_left] using hχ y _ hyz
-
-/-- For `s` normalizing `K`, `s⁻¹ * z ∈ K ↔ z * s⁻¹ ∈ K`. -/
-private theorem inv_mul_mem_iff_mul_inv_mem {G : Type*} [Group G] {K : Subgroup G} {s : G}
-    (hs : s ∈ Subgroup.normalizer (K : Set G)) (z : G) : s⁻¹ * z ∈ K ↔ z * s⁻¹ ∈ K := by
-  simpa [← mul_assoc] using Subgroup.mem_normalizer_iff.mp hs (s⁻¹ * z)
-
-/-- Reindexing of a coset sum `∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as a
-Kloosterman-type sum over `(U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))` when `χ₁, χ₂` are right-`K`-invariant
-and supported in `(U : Set G) * K`, and `s ∈ Subgroup.normalizer (K : Set G)`. -/
-private theorem tsum_quotient_mul_inv_eq_tsum_prod {G A : Type*} [Group G]
-    [NonUnitalNonAssocSemiring A] [TopologicalSpace A] {K U : Subgroup G} {χ₁ χ₂ : G → A}
-    (hχ₁ : ∀ y : G, ∀ k ∈ K, χ₁ (y * k) = χ₁ y) (hχ₂ : ∀ y : G, ∀ k ∈ K, χ₂ (y * k) = χ₂ y)
-    (hsupp₁ : Function.support χ₁ ⊆ (U : Set G) * K)
-    (hsupp₂ : Function.support χ₂ ⊆ (U : Set G) * K)
-    (x : G) {s : G} (hs : s ∈ Subgroup.normalizer (K : Set G)) :
-    ∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out) =
-      ∑' w : (U ⧸ K.subgroupOf U) × (U ⧸ K.subgroupOf U), (open scoped Classical in
-        if s⁻¹ * ((w.1.out : G)⁻¹ * x * (w.2.out : G)) ∈ K then
-          χ₁ (w.1.out : G) * χ₂ (w.2.out : G) else 0) := by
-  classical
-  refine tsum_eq_tsum_of_ne_zero_bij (fun w ↦ (x * (w.val.2.out : G) : G ⧸ K)) ?_ ?_ ?_
-  · rintro ⟨⟨w₁, w₁'⟩, hw₁⟩ ⟨⟨w₂, w₂'⟩, hw₂⟩ heq
-    have hw' : w₁' = w₂' :=
-      eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using QuotientGroup.eq.1 heq)
-    subst hw'
-    simp only [Function.mem_support, ite_ne_right_iff, inv_mul_mem_iff_mul_inv_mem hs] at hw₁ hw₂
-    exact Subtype.ext (Prod.ext (eq_of_out_inv_mul_out_mem (by
-      simpa [mul_assoc] using K.mul_mem hw₁.1 (K.inv_mem hw₂.1))) (Eq.refl _))
-  · intro q hq
-    obtain ⟨w, hleft⟩ := exists_out_inv_mul_mem (hsupp₁ (left_ne_zero_of_mul (by exact hq)))
-    obtain ⟨w', hright⟩ := exists_out_inv_mul_mem (hsupp₂ (right_ne_zero_of_mul (by exact hq)))
-    have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := by
-      rw [← mul_assoc, ← inv_mul_mem_iff_mul_inv_mem hs] at hleft
-      simpa [mul_assoc] using K.mul_mem hleft (K.inv_mem hright)
-    refine ⟨⟨(w, w'), ?_⟩,
-      (QuotientGroup.eq.2 (by simpa [mul_assoc] using hright)).trans q.out_eq'⟩
-    rwa [Function.mem_support, ite_eq_left hcond, ← eq_of_inv_mul_mem hχ₁ hleft,
-      ← eq_of_inv_mul_mem hχ₂ hright]
-  · rintro ⟨⟨w, w'⟩, hw⟩
-    have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := (ite_ne_right_iff.1 hw).1
-    have hright : (w'.out : G)⁻¹ * (x⁻¹ * ((x * (w'.out : G) : G) : G ⧸ K).out) ∈ K := by
-      simpa [mul_assoc] using QuotientGroup.eq.1 ((x * (w'.out : G) : G) : G ⧸ K).out_eq'.symm
-    have hleft : (w.out : G)⁻¹ * (((x * (w'.out : G) : G) : G ⧸ K).out * s⁻¹) ∈ K := by
-      rw [← mul_assoc, ← inv_mul_mem_iff_mul_inv_mem hs]
-      simpa [mul_assoc] using K.mul_mem hcond hright
-    rw [ite_eq_left hcond, eq_of_inv_mul_mem hχ₁ hleft, eq_of_inv_mul_mem hχ₂ hright]
-
 variable {G A : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [SeparableSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
   {μ : Measure G} [μ.IsMulLeftInvariant] [NonUnitalNormedRing A] [NormedSpace ℝ A]
@@ -148,7 +80,7 @@ theorem integral_mul_inv_eq_measureReal_smul_tsum_quotientGroup_prod_of_isOpen {
       simpa [mul_assoc] using hχ₂ (x⁻¹ * y) k hk
     rw [h1, h2]
   rw [integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen hK hinv,
-    tsum_quotient_mul_inv_eq_tsum_prod hχ₁ hχ₂ hsupp₁ hsupp₂ x hs]
+    TauCeti.tsum_quotient_mul_inv_eq_tsum_prod hχ₁ hχ₂ hsupp₁ hsupp₂ x hs]
 
 /-- **Right-translated orbital integral as a Kloosterman-type sum.** When `μ` is also
 right-invariant and `s⁻¹ * a * b⁻¹ ∈ K` with `s ∈ Subgroup.normalizer (K : Set G)`, the translated

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Evaluating the decomposition of a group into cosets and a subgroup
@@ -69,7 +72,11 @@ read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection
 and an index bound from a surjection from a finite type; `Subgroup.quotientEquivFin` constructs
 a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
 `Subgroup.sum_twisted_eq_card_nsmul` reindexes a sum of `g ↦ f ((σ g)⁻¹ * g)` over the right
-cosets of a subgroup fixed pointwise by `σ`.
+cosets of a subgroup fixed pointwise by `σ`. In `namespace TauCeti`,
+`TauCeti.eq_of_out_inv_mul_out_mem`, `TauCeti.exists_out_inv_mul_mem`,
+`TauCeti.eq_of_inv_mul_mem`, and `TauCeti.tsum_quotient_mul_inv_eq_tsum_prod` reindex a coset sum
+`∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as a Kloosterman-type sum over
+`(U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))` for right-`K`-invariant functions supported in `U * K`.
 -/
 
 public section
@@ -588,3 +595,79 @@ theorem out_quotientEquivOfInvMemDoubleCoset_eq_mul {G : Type*} [Group G] (K : S
   exact ⟨k, hk, by rw [quotientEquivOfInvMemDoubleCoset_apply]; exact hq⟩
 
 end Subgroup
+
+namespace TauCeti
+
+open scoped Pointwise
+
+/-- Two cosets in `U ⧸ (K ∩ U)` whose chosen representatives lie in the same left coset of `K`
+in `G` are equal. -/
+theorem eq_of_out_inv_mul_out_mem {G : Type*} [Group G] {K U : Subgroup G}
+    {w₁ w₂ : U ⧸ K.subgroupOf U} (h : (w₁.out : G)⁻¹ * (w₂.out : G) ∈ K) : w₁ = w₂ := by
+  rwa [← w₁.out_eq', ← w₂.out_eq', QuotientGroup.eq, Subgroup.mem_subgroupOf]
+
+/-- If `y ∈ U * K`, then `y` lies in `w.out * K` for some coset `w : U ⧸ (K ∩ U)`. -/
+theorem exists_out_inv_mul_mem {G : Type*} [Group G] {K U : Subgroup G} {y : G}
+    (hy : y ∈ (U : Set G) * K) : ∃ w : U ⧸ K.subgroupOf U, (w.out : G)⁻¹ * y ∈ K := by
+  obtain ⟨u, hu, k, hk, rfl⟩ := Set.mem_mul.mp hy
+  obtain ⟨⟨c, hc⟩, hout⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf U) ⟨u, hu⟩
+  refine ⟨(⟨u, hu⟩ : U), ?_⟩
+  have hval : (((⟨u, hu⟩ : U) : U ⧸ K.subgroupOf U).out : G) = u * c :=
+    congrArg Subtype.val hout
+  rw [hval, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+  exact K.mul_mem (K.inv_mem hc) hk
+
+/-- A right-`K`-invariant function takes equal values at elements in the same left coset of `K`. -/
+theorem eq_of_inv_mul_mem {G α : Type*} [Group G] {K : Subgroup G} {χ : G → α}
+    (hχ : ∀ y : G, ∀ k ∈ K, χ (y * k) = χ y) {y z : G} (hyz : y⁻¹ * z ∈ K) : χ z = χ y := by
+  simpa [mul_inv_cancel_left] using hχ y _ hyz
+
+/-- Reindexing of a coset sum `∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as a
+Kloosterman-type sum over `(U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))` when `χ₁, χ₂` are right-`K`-invariant
+and supported in `(U : Set G) * K`, and `s ∈ Subgroup.normalizer (K : Set G)`. -/
+theorem tsum_quotient_mul_inv_eq_tsum_prod {G A : Type*} [Group G]
+    [NonUnitalNonAssocSemiring A] [TopologicalSpace A] {K U : Subgroup G} {χ₁ χ₂ : G → A}
+    (hχ₁ : ∀ y : G, ∀ k ∈ K, χ₁ (y * k) = χ₁ y) (hχ₂ : ∀ y : G, ∀ k ∈ K, χ₂ (y * k) = χ₂ y)
+    (hsupp₁ : Function.support χ₁ ⊆ (U : Set G) * K)
+    (hsupp₂ : Function.support χ₂ ⊆ (U : Set G) * K)
+    (x : G) {s : G} (hs : s ∈ Subgroup.normalizer (K : Set G)) :
+    ∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out) =
+      ∑' w : (U ⧸ K.subgroupOf U) × (U ⧸ K.subgroupOf U), (open scoped Classical in
+        if s⁻¹ * ((w.1.out : G)⁻¹ * x * (w.2.out : G)) ∈ K then
+          χ₁ (w.1.out : G) * χ₂ (w.2.out : G) else 0) := by
+  classical
+  refine tsum_eq_tsum_of_ne_zero_bij (fun w ↦ (x * (w.val.2.out : G) : G ⧸ K)) ?_ ?_ ?_
+  · rintro ⟨⟨w₁, w₁'⟩, hw₁⟩ ⟨⟨w₂, w₂'⟩, hw₂⟩ heq
+    have hw' : w₁' = w₂' :=
+      eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using QuotientGroup.eq.1 heq)
+    subst hw'
+    simp only [Function.mem_support, ite_ne_right_iff] at hw₁ hw₂
+    have h₁ := (Subgroup.mem_normalizer_iff'.mp (inv_mem hs) _).symm.mp hw₁.1
+    have h₂ := (Subgroup.mem_normalizer_iff'.mp (inv_mem hs) _).symm.mp hw₂.1
+    exact Subtype.ext (Prod.ext (eq_of_out_inv_mul_out_mem (by
+      simpa [mul_assoc] using K.mul_mem h₁ (K.inv_mem h₂))) (Eq.refl _))
+  · intro q hq
+    rw [Function.mem_support] at hq
+    obtain ⟨w, hleft⟩ :=
+      exists_out_inv_mul_mem (hsupp₁ (Function.mem_support.2 (left_ne_zero_of_mul hq)))
+    obtain ⟨w', hright⟩ :=
+      exists_out_inv_mul_mem (hsupp₂ (Function.mem_support.2 (right_ne_zero_of_mul hq)))
+    have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := by
+      rw [← mul_assoc] at hleft
+      have hleft' := (Subgroup.mem_normalizer_iff'.mp (inv_mem hs) _).symm.mpr hleft
+      simpa [mul_assoc] using K.mul_mem hleft' (K.inv_mem hright)
+    refine ⟨⟨(w, w'), ?_⟩,
+      (QuotientGroup.eq.2 (by simpa [mul_assoc] using hright)).trans q.out_eq'⟩
+    rwa [Function.mem_support, ite_eq_left hcond, ← eq_of_inv_mul_mem hχ₁ hleft,
+      ← eq_of_inv_mul_mem hχ₂ hright]
+  · rintro ⟨⟨w, w'⟩, hw⟩
+    have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := (ite_ne_right_iff.1 hw).1
+    have hright : (w'.out : G)⁻¹ * (x⁻¹ * ((x * (w'.out : G) : G) : G ⧸ K).out) ∈ K := by
+      simpa [mul_assoc] using QuotientGroup.eq.1 ((x * (w'.out : G) : G) : G ⧸ K).out_eq'.symm
+    have hleft : (w.out : G)⁻¹ * (((x * (w'.out : G) : G) : G ⧸ K).out * s⁻¹) ∈ K := by
+      rw [← mul_assoc]
+      exact (Subgroup.mem_normalizer_iff'.mp (inv_mem hs) _).symm.mp
+        (by simpa [mul_assoc] using K.mul_mem hcond hright)
+    rw [ite_eq_left hcond, eq_of_inv_mul_mem hχ₁ hleft, eq_of_inv_mul_mem hχ₂ hright]
+
+end TauCeti

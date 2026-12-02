@@ -27,9 +27,11 @@ countable (`QuotientGroup.countable_of_isOpen`), and the pushforward of `μ` alo
   `MeasureTheory.lintegral_eq_mul_tsum_quotientGroup_of_isOpen`).
 * When `μ J ≠ 0` and `μ J ≠ ⊤`, integrability of `f ∘ QuotientGroup.mk` is equivalent to
   summability of `q ↦ ‖f q‖` (`MeasureTheory.integrable_comp_quotientGroup_mk_iff`).
-* Bochner integrals into any finite-dimensional real normed space reduce unconditionally to
+* Bochner integrals into any real normed space reduce to `μ.real J • ∫ q, f q ∂Measure.count`
+  (`MeasureTheory.integral_comp_quotientGroup_mk_eq_smul_integral_count`); into any
+  finite-dimensional real normed space they reduce unconditionally to
   `μ.real J • ∑' q : G ⧸ J, f q` (`MeasureTheory.integral_comp_quotientGroup_mk_of_isOpen`,
-  `MeasureTheory.integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen`); into an arbitrary
+  `MeasureTheory.integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen`), and into an arbitrary
   real Banach space the same identity holds whenever `q ↦ ‖f q‖` is summable
   (`MeasureTheory.integral_comp_quotientGroup_mk_of_summable_norm`).
 * All of these have additive companions via `@[to_additive]`.
@@ -147,6 +149,22 @@ theorem integrable_comp_quotientGroup_mk_iff (hJ : IsOpen (J : Set G))
       hmk.aemeasurable,
     μ.map_quotientGroup_mk_of_isOpen hJ, integrable_smul_measure h0 htop, integrable_count_iff]
 
+/-- The Bochner integral over `G` of a function factoring through the discrete quotient `G ⧸ J`
+by an open subgroup `J` equals `μ.real J • ∫ q : G ⧸ J, f q ∂Measure.count`. -/
+@[to_additive integral_comp_quotientAddGroup_mk_eq_smul_integral_count
+  /-- The Bochner integral over `G` of a function factoring through the discrete
+  quotient `G ⧸ J` by an open additive subgroup `J` equals
+  `μ.real J • ∫ q : G ⧸ J, f q ∂Measure.count`. -/]
+theorem integral_comp_quotientGroup_mk_eq_smul_integral_count [NormedSpace ℝ E]
+    (hJ : IsOpen (J : Set G)) [MeasurableSpace (G ⧸ J)] [DiscreteMeasurableSpace (G ⧸ J)]
+    (f : G ⧸ J → E) :
+    ∫ y : G, f (y : G ⧸ J) ∂μ = μ.real J • ∫ q : G ⧸ J, f q ∂Measure.count := by
+  have : Countable (G ⧸ J) := QuotientGroup.countable_of_isOpen hJ
+  have hmk : Measurable (QuotientGroup.mk : G → G ⧸ J) :=
+    measurable_quotientGroup_mk_of_isOpen hJ
+  rw [← integral_map hmk.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable,
+    μ.map_quotientGroup_mk_of_isOpen hJ, integral_smul_measure, Measure.real]
+
 /-- The Bochner integral over `G` of an absolutely summable function factoring through the discrete
 quotient `G ⧸ J` by an open subgroup `J` equals `μ.real J • ∑' q : G ⧸ J, f q`, for any real
 Banach space `E`. -/
@@ -158,12 +176,8 @@ theorem integral_comp_quotientGroup_mk_of_summable_norm [NormedSpace ℝ E] [Com
     ∫ y : G, f (y : G ⧸ J) ∂μ = μ.real J • ∑' q : G ⧸ J, f q := by
   let _ : MeasurableSpace (G ⧸ J) := ⊤
   have : Countable (G ⧸ J) := QuotientGroup.countable_of_isOpen hJ
-  have hmk : Measurable (QuotientGroup.mk : G → G ⧸ J) :=
-    measurable_quotientGroup_mk_of_isOpen hJ
-  have hcount : ∫ q : G ⧸ J, f q ∂Measure.count = ∑' q : G ⧸ J, f q := by
-    simpa using integral_countable (integrable_count_iff.2 hf)
-  rw [← integral_map hmk.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable,
-    μ.map_quotientGroup_mk_of_isOpen hJ, integral_smul_measure, hcount, Measure.real]
+  rw [integral_comp_quotientGroup_mk_eq_smul_integral_count hJ f]
+  simpa using congrArg (μ.real J • ·) (integral_countable (integrable_count_iff.2 hf))
 
 /-- The Bochner integral over `G` of a function factoring through the discrete quotient `G ⧸ J`
 by an open subgroup `J` into a finite-dimensional real normed space `E` equals
@@ -177,15 +191,12 @@ theorem integral_comp_quotientGroup_mk_of_isOpen [NormedSpace ℝ E] [FiniteDime
     ∫ y : G, f (y : G ⧸ J) ∂μ = μ.real J • ∑' q : G ⧸ J, f q := by
   let _ : MeasurableSpace (G ⧸ J) := ⊤
   have : Countable (G ⧸ J) := QuotientGroup.countable_of_isOpen hJ
-  have hmk : Measurable (QuotientGroup.mk : G → G ⧸ J) :=
-    measurable_quotientGroup_mk_of_isOpen hJ
-  have hcount : ∫ q : G ⧸ J, f q ∂Measure.count = ∑' q : G ⧸ J, f q := by
-    by_cases hf : Integrable f Measure.count
-    · simpa using integral_countable hf
-    · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
-      rwa [← summable_norm_iff, ← integrable_count_iff]
-  rw [← integral_map hmk.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable,
-    μ.map_quotientGroup_mk_of_isOpen hJ, integral_smul_measure, hcount, Measure.real]
+  rw [integral_comp_quotientGroup_mk_eq_smul_integral_count hJ f]
+  congr 1
+  by_cases hf : Integrable f Measure.count
+  · simpa using integral_countable hf
+  · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
+    rwa [← summable_norm_iff, ← integrable_count_iff]
 
 /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into a
 finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`.
