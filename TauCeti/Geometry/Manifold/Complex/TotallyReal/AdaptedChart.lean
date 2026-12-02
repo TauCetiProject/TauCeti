@@ -46,8 +46,8 @@ set to the manifold chart is stated separately, so that the converging families 
 * `TauCeti.IsTotallyRealEmbedding.exists_adaptedChart`: the adapted chart.
 * `TauCeti.adaptedNormalExtension_writtenInExtChartAt_inl`: in the flat model `V ⊆ V × V` with
   the standard structure the adapted extension is the identity.
-* `TauCeti.IsAdaptedChart.injective_mfderiv`: the differential of an adapted chart is injective on
-  its source.
+* `TauCeti.IsAdaptedChart.mdifferentiable`: an adapted chart of positive regularity is a
+  differentiable open partial homeomorphism.
 * `TauCeti.IsAdaptedChart.snd_mfderiv_mfderiv_eq_zero`: an adapted chart takes the tangent vectors
   of a map into the flattened set into the zero section.
 
@@ -324,29 +324,12 @@ variable {s : Set M} {ψ : OpenPartialHomeomorph M (F × F)}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [I'.Boundaryless]
 
-/-- An adapted chart of positive regularity is differentiable on its source. -/
-theorem mdifferentiableAt (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) {x : M}
-    (hx : x ∈ ψ.source) : MDifferentiableAt I 𝓘(ℝ, F × F) ψ x :=
-  (hψ.contMDiffOn.contMDiffAt (ψ.open_source.mem_nhds hx)).mdifferentiableAt
-    (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne')
-
-/-- The inverse of an adapted chart of positive regularity is differentiable on its target. -/
-theorem mdifferentiableAt_symm (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) {p : F × F}
-    (hp : p ∈ ψ.target) : MDifferentiableAt 𝓘(ℝ, F × F) I ψ.symm p :=
-  (hψ.contMDiffOn_symm.contMDiffAt (ψ.open_target.mem_nhds hp)).mdifferentiableAt
-    (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne')
-
-/-- **The differential of an adapted chart is injective** on its source, since the inverse chart
-is a left inverse of the chart near each point of the source. -/
-theorem injective_mfderiv (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) {x : M}
-    (hx : x ∈ ψ.source) : Function.Injective (mfderiv I 𝓘(ℝ, F × F) ψ x) := by
-  have key (w : TangentSpace I x) :=
-    mfderiv_apply_mfderiv_of_eventuallyEq_comp (Φ := ψ.symm) (κ := id)
-      (ψ.eventually_left_inverse hx)
-      (hψ.mdifferentiableAt_symm hℓ (ψ.map_source hx)) (hψ.mdifferentiableAt hℓ hx) w
-  intro v w hvw
-  have := congrArg (mfderiv 𝓘(ℝ, F × F) I ψ.symm (ψ x)) hvw
-  rwa [key, key, mfderiv_id, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply] at this
+/-- An adapted chart of positive regularity is a differentiable open partial homeomorphism: it is
+differentiable on its source and its inverse is differentiable on its target. -/
+theorem mdifferentiable (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) :
+    ψ.MDifferentiable I 𝓘(ℝ, F × F) :=
+  ⟨hψ.contMDiffOn.mdifferentiableOn (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne'),
+    hψ.contMDiffOn_symm.mdifferentiableOn (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne')⟩
 
 /-- **An adapted chart flattens tangent vectors of the flattened set.** If a map `f` takes the
 points near `y` into the set `s` flattened by `ψ`, then `ψ` takes the tangent vectors `df (u)` at
@@ -355,18 +338,16 @@ theorem snd_mfderiv_mfderiv_eq_zero (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ 
     {y : N} (hf : MDifferentiableAt I' I f y) (hfs : ∀ᶠ z in 𝓝 y, f z ∈ s)
     (hy : f y ∈ ψ.source) (u : TangentSpace I' y) :
     (mfderiv I 𝓘(ℝ, F × F) ψ (f y) (mfderiv I' I f y u)).2 = 0 := by
-  have hψy := hψ.mdifferentiableAt hℓ hy
-  -- The second coordinate of `ψ ∘ f` vanishes near `y`.
-  have hev : (fun x ↦ (ψ x).2) ∘ f =ᶠ[𝓝 y] fun _ ↦ (0 : F) := by
+  have hψy := (hψ.mdifferentiable hℓ).mdifferentiableAt hy
+  -- The second coordinate `snd ∘ ψ` of the chart vanishes along `f` near `y`.
+  have hev : (ContinuousLinearMap.snd ℝ F F ∘ ψ) ∘ f =ᶠ[𝓝 y] fun _ ↦ (0 : F) := by
     filter_upwards [hfs, hf.continuousAt.preimage_mem_nhds (ψ.open_source.mem_nhds hy)]
       with z hz hz'
-    exact (hψ.isImage hz').2 hz
+    simpa using (hψ.isImage hz').2 hz
   have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp hev
     ((ContinuousLinearMap.snd ℝ F F).mdifferentiableAt.comp _ hψy) hf u
-  rw [mfderiv_const, show (fun x ↦ (ψ x).2) = ContinuousLinearMap.snd ℝ F F ∘ ψ from rfl,
-    mfderiv_comp _ (ContinuousLinearMap.snd ℝ F F).mdifferentiableAt hψy,
+  rwa [mfderiv_const, mfderiv_comp _ (ContinuousLinearMap.snd ℝ F F).mdifferentiableAt hψy,
     ContinuousLinearMap.mfderiv_eq] at h
-  exact h
 
 end IsAdaptedChart
 

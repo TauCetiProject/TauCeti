@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart
 public import TauCeti.Geometry.Manifold.Riemannian.Section
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import TauCeti.LinearAlgebra.TotallyReal.CompatibleForm
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -29,12 +29,20 @@ totally real embedding with closed image, so that `T_{ι y} M = T L ⊕ J T L` a
 With such a metric the normal bundle of `L` is `J T L`, which is how the boundary mean-value
 estimates, the normal exponential tube around `L` and the removal of boundary singularities of
 McDuff and Salamon are arranged. This file proves that such metrics exist
-(`TauCeti.IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible`) on a σ-compact
-Hausdorff manifold, of class `C^n` whenever `n + 1 ≤ ℓ`; for smooth `J` and `ι` the metric is
-smooth.
+(`TauCeti.IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible_totallyReal`) on a
+σ-compact Hausdorff manifold, of class `C^n` whenever `n + 1 ≤ ℓ`; for smooth `J` and `ι` the
+metric is smooth.
+
+The construction follows that of
+`TauCeti.exists_contMDiffRiemannianMetric_compatible_totallyReal_on`
+(`TauCeti/Geometry/Manifold/VectorBundle/Riemannian/TotallyReal.lean`) for a totally real subbundle
+of a smooth complex vector bundle. That theorem does not apply to `(T M, J)` directly, since `J` is
+only `C^ℓ` here; and near `L` the local metrics below come from an adapted chart instead of the
+projection onto `T L` along `J T L`, so no smooth local frame of `J T L` is needed.
 
 The metric is glued by a smooth partition of unity from local metrics, all of the form
-`β (u, v) + β (J u, J v)`, which is `J`-invariant for every `β`. The conditions asked of the metric
+`β (u, v) + β (J u, J v)` (`TauCeti.ContMDiffAlmostComplexStructure.jAverage`), which is
+`J`-invariant for every `β`. The conditions asked of the metric
 at each point (symmetry, positivity, `J`-invariance and, along `L`, `g (a, J c) = 0` for `a, c` in
 `T L`) are convex, so they survive the gluing.
 
@@ -55,8 +63,9 @@ needs the Levi-Civita connection, is not part of this file.
 
 ## Main results
 
-* `TauCeti.IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible`: there is a metric
-  for which `J` is an isometry and `J T L` is the orthogonal complement of `T L` along `L`.
+* `TauCeti.IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible_totallyReal`: there
+  is a metric for which `J` is an isometry and `J T L` is the orthogonal complement of `T L` along
+  `L`.
 
 ## References
 
@@ -128,83 +137,7 @@ private theorem prodForm_self_pos {p : F × F} (hp : p ≠ 0) : 0 < prodForm F p
     exact add_pos_of_nonneg_of_pos (euclidForm_self_nonneg _) (euclidForm_self_pos h₂)
   · exact add_pos_of_pos_of_nonneg (euclidForm_self_pos h₁) (euclidForm_self_nonneg _)
 
-variable (F) in
-/-- The product inner product `prodForm` on every tangent space of `F × F`. -/
-private def prodFormField (z : F × F) :
-    TangentSpace 𝓘(ℝ, F × F) z →L[ℝ] TangentSpace 𝓘(ℝ, F × F) z →L[ℝ] ℝ :=
-  prodForm F
-
-/-- The constant field `prodForm` of bilinear forms on the tangent spaces of `F × F` is smooth. -/
-private theorem contMDiffAt_prodFormField {n : ℕ∞ω} (p : F × F) :
-    ContMDiffAt 𝓘(ℝ, F × F) (𝓘(ℝ, F × F).prod 𝓘(ℝ, (F × F) →L[ℝ] (F × F) →L[ℝ] ℝ)) n
-      (fun z : F × F ↦ TotalSpace.mk' ((F × F) →L[ℝ] (F × F) →L[ℝ] ℝ)
-        (E := fun z : F × F ↦
-          TangentSpace 𝓘(ℝ, F × F) z →L[ℝ] TangentSpace 𝓘(ℝ, F × F) z →L[ℝ] ℝ) z
-        (prodFormField F z)) p := by
-  rw [contMDiffAt_section_iff]
-  convert contMDiffAt_const (c := prodForm F) using 1
-  funext z
-  refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  rw [Bundle.trivializationAt_bilinearForm_apply (by simp)]
-  -- The tangent coordinate changes of `F × F` are the identity.
-  simp only [prodFormField, TangentBundle.coordChange_model_space, one_apply_eq_self]
-  with_reducible_and_instances rfl
-
 end ProdForm
-
-/-! ### `J`-averages of fields of bilinear forms -/
-
-section JAverage
-
-/-- The tangent spaces of `M` are normable, being the model space `E`. -/
-local instance (x : M) : IsNormableSpace ℝ (TangentSpace I x) :=
-  inferInstanceAs (IsNormableSpace ℝ E)
-
-/-- The `J`-average `(u, v) ↦ β (u, v) + β (J u, J v)` of a field of bilinear forms on the tangent
-spaces, which is invariant under `J`. -/
-private def jAverage (J : ContMDiffAlmostComplexStructure I ℓ M)
-    (β : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (x : M) :
-    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  β x + (β x).bilinearComp (J.toEndomorphism x) (J.toEndomorphism x)
-
-variable {β : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
-
-private theorem jAverage_apply (x : M) (u v : TangentSpace I x) :
-    jAverage J β x u v = β x u v + β x (J.toEndomorphism x u) (J.toEndomorphism x v) := by
-  simp [jAverage]
-
-private theorem jAverage_apply_apply (x : M) (u v : TangentSpace I x) :
-    jAverage J β x (J.toEndomorphism x u) (J.toEndomorphism x v) = jAverage J β x u v := by
-  rw [jAverage_apply, jAverage_apply, show J.toEndomorphism x (J.toEndomorphism x u) = -u from
-    J.apply_apply x u, show J.toEndomorphism x (J.toEndomorphism x v) = -v from J.apply_apply x v]
-  simp only [map_neg, neg_apply, neg_neg]
-  exact add_comm _ _
-
-private theorem jAverage_comm {x : M} (hβ : ∀ u v, β x u v = β x v u) (u v : TangentSpace I x) :
-    jAverage J β x u v = jAverage J β x v u := by
-  rw [jAverage_apply, jAverage_apply, hβ u, hβ (J x u)]
-
-private theorem jAverage_self_pos {x : M} (hβ : ∀ u, 0 ≤ β x u u) {u : TangentSpace I x}
-    (hu : 0 < β x u u) : 0 < jAverage J β x u u := by
-  rw [jAverage_apply]
-  exact add_pos_of_pos_of_nonneg hu (hβ _)
-
-/-- The `J`-average of a `C^n` field of bilinear forms is `C^n`, for `n ≤ ℓ`. -/
-private theorem contMDiffAt_jAverage {n : ℕ∞} (hn : n ≤ ℓ) {x : M}
-    (hβ : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x (β x)) x) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-        (jAverage J β x)) x := by
-  have hJ : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J.toEndomorphism x)) x :=
-    (J.toEndomorphism.contMDiff x).of_le (by exact_mod_cast hn)
-  exact hβ.add_section (hβ.bilinearComp_bundle hJ)
-
-end JAverage
 
 /-! ### The metric -/
 
@@ -243,7 +176,7 @@ private theorem chartForm_self_pos {s : Set M} {ψ : OpenPartialHomeomorph M (F 
     (hψ : IsAdaptedChart J s ψ) (hℓ : 1 ≤ ℓ) {x : M} (hx : x ∈ ψ.source)
     {u : TangentSpace I x} (hu : u ≠ 0) : 0 < chartForm ψ x u u := by
   rw [chartForm_apply]
-  refine prodForm_self_pos fun h0 ↦ hu (hψ.injective_mfderiv hℓ hx ?_)
+  refine prodForm_self_pos fun h0 ↦ hu ((hψ.mdifferentiable hℓ).mfderiv_injective hx ?_)
   rw [map_zero]
   exact h0
 
@@ -254,8 +187,8 @@ private theorem contMDiffAt_chartForm {s : Set M} {ψ : OpenPartialHomeomorph M 
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
         (chartForm ψ x)) x :=
-  Bundle.contMDiffAt_bilinearForm_pullback (b := prodFormField F) (f := ψ)
-    (contMDiffAt_prodFormField _)
+  Bundle.contMDiffAt_bilinearForm_pullback (b := fun _ ↦ prodForm F) (f := ψ)
+    (Bundle.contMDiff_const_bilinearForm (prodForm F) _)
     ((hψ.contMDiffOn.contMDiffAt (ψ.open_source.mem_nhds hx)).of_le (by exact_mod_cast hn))
 
 /-- Along the image of `ι`, the `J`-average of the metric of an adapted chart pairs a tangent
@@ -264,20 +197,15 @@ vector of the image with the `J`-image of another one to zero: the chart takes t
 private theorem jAverage_chartForm_apply_eq_zero {ψ : OpenPartialHomeomorph M (F × F)}
     (hψ : IsAdaptedChart J (range ι) ψ) (hℓ : 1 ≤ ℓ) {y : N} (hι : MDifferentiableAt I' I ι y)
     (hy : ι y ∈ ψ.source) (u u' : TangentSpace I' y) :
-    jAverage J (chartForm ψ) (ι y) (mfderiv I' I ι y u)
-      (J.toEndomorphism (ι y) (mfderiv I' I ι y u')) = 0 := by
+    J.jAverage (chartForm ψ) (ι y) (mfderiv I' I ι y u) (J (ι y) (mfderiv I' I ι y u')) = 0 := by
   have hflat (w : TangentSpace I' y) : (chartDeriv ψ (ι y) (mfderiv I' I ι y w)).2 = 0 :=
     hψ.snd_mfderiv_mfderiv_eq_zero hℓ hι (Eventually.of_forall mem_range_self) hy w
   have hJψ (v : TangentSpace I (ι y)) :
-      chartDeriv ψ (ι y) (J.toEndomorphism (ι y) v) =
-        (-(chartDeriv ψ (ι y) v).2, (chartDeriv ψ (ι y) v).1) :=
+      chartDeriv ψ (ι y) (J (ι y) v) = (-(chartDeriv ψ (ι y) v).2, (chartDeriv ψ (ι y) v).1) :=
     congrArg (fun A : TangentSpace I (ι y) →L[ℝ] F × F ↦ A v)
       (hψ.mfderiv_comp_toEndomorphism (ι y) ⟨hy, mem_range_self y⟩)
-  have hJJ : J.toEndomorphism (ι y) (J.toEndomorphism (ι y) (mfderiv I' I ι y u')) =
-      -mfderiv I' I ι y u' :=
-    J.apply_apply _ _
-  rw [jAverage_apply, chartForm_apply, chartForm_apply, hJJ, map_neg, hJψ, hJψ, prodForm_apply,
-    prodForm_apply]
+  simp only [ContMDiffAlmostComplexStructure.jAverage_apply,
+    ContMDiffAlmostComplexStructure.apply_apply, chartForm_apply, map_neg, hJψ, prodForm_apply]
   simp [hflat u, hflat u']
 
 variable (I' J ι) in
@@ -285,9 +213,9 @@ variable (I' J ι) in
 under `J`, which at a point `b = ι y` pairs the tangent image of `ι` with its `J`-image to zero. -/
 private def compatibleSet (b : M) : Set (TangentSpace I b →L[ℝ] TangentSpace I b →L[ℝ] ℝ) :=
   {s | (∀ v w, s v w = s w v) ∧ (∀ v, v ≠ 0 → 0 < s v v) ∧
-    (∀ v w, s (J.toEndomorphism b v) (J.toEndomorphism b w) = s v w) ∧
+    (∀ v w, s (J b v) (J b w) = s v w) ∧
     ∀ y, ι y = b → ∀ u u' : TangentSpace I' y,
-      s (mfderiv I' I ι y u) (J.toEndomorphism b (mfderiv I' I ι y u')) = 0}
+      s (mfderiv I' I ι y u) (J b (mfderiv I' I ι y u')) = 0}
 
 omit [FiniteDimensional ℝ F] in
 private theorem convex_compatibleSet (b : M) : Convex ℝ (compatibleSet I' J ι b) := by
@@ -315,11 +243,12 @@ private theorem exists_nhds_mem_compatibleSet [FiniteDimensional ℝ E] [I.Bound
   · -- Near a point of `ι (N)`: the `J`-average of the product metric of an adapted chart.
     obtain ⟨y₀, rfl⟩ := hx₀
     obtain ⟨ψ, -, -, -, -, hy₀ψ, -, hψ⟩ := h.exists_adaptedChart hℓ hk y₀
-    refine ⟨ψ.source, ψ.open_source.mem_nhds hy₀ψ, jAverage J (chartForm ψ),
-      fun x hx ↦ (contMDiffAt_jAverage hnℓ (contMDiffAt_chartForm hψ hn hx)).contMDiffWithinAt,
-      fun x hx ↦ ⟨jAverage_comm (chartForm_comm ψ x), fun v hv ↦
-        jAverage_self_pos (chartForm_self_nonneg ψ x) (chartForm_self_pos hψ hℓ hx hv),
-        jAverage_apply_apply x, fun y hy u u' ↦ ?_⟩⟩
+    refine ⟨ψ.source, ψ.open_source.mem_nhds hy₀ψ, J.jAverage (chartForm ψ),
+      fun x hx ↦ (J.contMDiffAt_jAverage (by exact_mod_cast hnℓ)
+        (contMDiffAt_chartForm hψ hn hx)).contMDiffWithinAt,
+      fun x hx ↦ ⟨J.jAverage_comm (chartForm_comm ψ x), fun v hv ↦
+        J.jAverage_self_pos (chartForm_self_nonneg ψ x) (chartForm_self_pos hψ hℓ hx hv),
+        J.jAverage_apply_apply x, fun y hy u u' ↦ ?_⟩⟩
     subst hy
     exact jAverage_chartForm_apply_eq_zero hψ hℓ
       ((h.isSmoothEmbedding.contMDiff y).mdifferentiableAt
@@ -328,10 +257,11 @@ private theorem exists_nhds_mem_compatibleSet [FiniteDimensional ℝ E] [I.Bound
   · -- Away from `ι (N)`: the `J`-average of any metric.
     obtain ⟨g₀⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := n) (F := E)
       (E := fun x : M ↦ TangentSpace I x)
-    refine ⟨(range ι)ᶜ, hι.isOpen_compl.mem_nhds hx₀, jAverage J g₀.inner,
-      fun x _ ↦ (contMDiffAt_jAverage hnℓ (g₀.contMDiff x)).contMDiffWithinAt, fun x hx ↦
-        ⟨jAverage_comm (g₀.symm x), fun v hv ↦ jAverage_self_pos (fun u ↦ ?_) (g₀.pos x v hv),
-          jAverage_apply_apply x, fun y hy ↦ (hx ⟨y, hy⟩).elim⟩⟩
+    refine ⟨(range ι)ᶜ, hι.isOpen_compl.mem_nhds hx₀, J.jAverage g₀.inner,
+      fun x _ ↦ (J.contMDiffAt_jAverage (by exact_mod_cast hnℓ)
+        (g₀.contMDiff x)).contMDiffWithinAt, fun x hx ↦
+        ⟨J.jAverage_comm (g₀.symm x), fun v hv ↦ J.jAverage_self_pos (fun u ↦ ?_) (g₀.pos x v hv),
+          J.jAverage_apply_apply x, fun y hy ↦ (hx ⟨y, hy⟩).elim⟩⟩
     rcases eq_or_ne u 0 with rfl | hu
     · simp
     · exact (g₀.pos x u hu).le
@@ -342,7 +272,7 @@ embedding with closed image, of class `C^k` with `ℓ + 1 ≤ k`. For every `n` 
 is a `C^n` Riemannian metric `g` on `M` for which `J` is an isometry, `g (J u, J v) = g (u, v)`, and
 at every point `ι y` the image `J (dι (T_y N))` is the `g`-orthogonal complement of the tangent
 image `dι (T_y N)`. For smooth `J` and `ι` the metric is smooth. -/
-theorem IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible
+theorem IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible_totallyReal
     [FiniteDimensional ℝ E] [I.Boundaryless] [I'.Boundaryless] {k : ℕ∞ω} [IsManifold I' k N]
     [T2Space M] [SigmaCompactSpace M]
     (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι) (hι : IsClosed (range ι))
@@ -353,6 +283,10 @@ theorem IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible
           (LinearMap.range (mfderiv I' I ι y).toLinearMap) =
         (LinearMap.range (mfderiv I' I ι y).toLinearMap).map
           (J.toEndomorphism (ι y)).toLinearMap := by
+  -- `exists_contMDiffSection_forall_mem_convex_of_local` needs the fibrewise instances
+  -- `∀ b, ContinuousAdd (T_b M →L[ℝ] ℝ)` and `∀ b, AddCommGroup (T_b M →L[ℝ] T_b M →L[ℝ] ℝ)`.
+  -- Searching for them under the binder `∀ b` exceeds the instance synthesis budget, so they are
+  -- provided here pointwise, where synthesis is immediate.
   have : ∀ b : M, ContinuousAdd (TangentSpace I b →L[ℝ] ℝ) := fun b ↦ inferInstance
   let : ∀ b : M, AddCommGroup (TangentSpace I b →L[ℝ] TangentSpace I b →L[ℝ] ℝ) :=
     fun b ↦ inferInstance
@@ -372,7 +306,7 @@ theorem IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible
   have hL : IsMaximalTotallyReal (J.toEndomorphism (ι y)).toLinearMap
       (LinearMap.range (mfderiv I' I ι y).toLinearMap) := by
     simpa using isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap y
-  refine hL.orthogonal_eq_map (LinearMap.ext fun v ↦ J.apply_apply (ι y) v)
+  refine hL.orthogonal_eq_map (LinearMap.ext fun v ↦ by simp)
     (fun v w ↦ by simpa [hGσ] using (hσ (ι y)).2.2.1 v w) ?_ fun a _ ha ↦ by
       simpa using G.pos _ a ha
   rintro _ ⟨u, rfl⟩ _ ⟨u', rfl⟩
