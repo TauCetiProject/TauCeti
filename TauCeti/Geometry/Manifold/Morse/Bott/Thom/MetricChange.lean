@@ -451,22 +451,20 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
   choose δ₂ hδ₂ _ _ htw using fun j ↦
     (h j).exists_inv_comp_negativeDiscCharacteristicMap_eq_twistedHomologyCoefficientMap_comp hn
       hfs (hdim j) (g j) (g' j) (hV j) (hV' j) (hO j) (hzO j) (hΘ j) (hΘf j)
-  obtain ⟨δ, hδ, hδj⟩ : ∃ δ > 0, ∀ j, δ ≤ δ₁ j ∧ δ ≤ δ₂ j := by
-    rcases isEmpty_or_nonempty ι with _ | _
-    · exact ⟨1, one_pos, isEmptyElim⟩
-    obtain ⟨j₀, hj₀⟩ := Finite.exists_min fun j ↦ min (δ₁ j) (δ₂ j)
-    exact ⟨_, lt_min (hδ₁ j₀) (hδ₂ j₀), fun j ↦ le_min_iff.1 (hj₀ j)⟩
+  obtain ⟨δ, hδ, hδj⟩ : ∃ δ > 0, ∀ j, δ ≤ δ₁ j ∧ δ ≤ δ₂ j :=
+    ((eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)).and <| nhdsWithin_le_nhds <|
+      Filter.eventually_all.2 fun j ↦
+        (eventually_le_nhds (hδ₁ j)).and (eventually_le_nhds (hδ₂ j))).exists
   refine ⟨δ, hδ, fun j ↦ ⟨((h j).negativeDiscBundle_mono hn (P j) _ (hδj j).1).trans (hδ₁O j),
       ((h j).negativeDiscBundle_mono hn (P j) _ (hδj j).1).trans (hδ₁O' j)⟩,
     fun ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ' K _ o d hψ ↦ ?_⟩
-  let R := ModuleCat.of K K
   -- On each piece the characteristic map for `g` is an isomorphism `e j` followed by the one for
   -- `g'`, so the characteristic maps for the `g' j` decompose the homology as well.
   choose e he using fun j ↦ he j ε hε (hεδ.trans (hδj j).1) (hΘc j) (hΘf₁ j) (hΘc' j) (hΘf' j)
-    (hρ j) (hρ' j) R d
+    (hρ j) (hρ' j) (ModuleCat.of K K) d
   have hψ' : IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap
       ((h j).negativeDiscCharacteristicMap hn (g' j).toRiemannianMetric (κ j → ℝ) hε (hΘc' j)
-        (hΘf' j)) R d) := (isIso_comp_left_iff (biproduct.mapIso e).hom _).1 <| by
+        (hΘf' j)) (ModuleCat.of K K) d) := (isIso_comp_left_iff (biproduct.mapIso e).hom _).1 <| by
     simpa only [biproduct.mapIso_hom, biproduct.map_desc, ← he] using hψ
   refine ⟨hψ', ?_⟩
   -- The naturality of the level-wide identification along the identity of the level reduces the
@@ -489,7 +487,6 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
         rw [Category.comp_id]
         exact htw j ε hε (hεδ.trans (hδj j).2) (hΘc j) (hΘf₁ j) (hΘc' j) (hΘf' j) (hρ j) (hρ' j)
           K (o j) _
-  rw [TopPair.singularHomologyMap_id, Category.id_comp] at hnat
-  exact hnat.symm
+  simpa only [TopPair.singularHomologyMap_id, Category.id_comp] using hnat.symm
 
 end TauCeti.SmoothEmbedding
