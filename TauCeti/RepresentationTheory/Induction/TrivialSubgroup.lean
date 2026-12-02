@@ -62,6 +62,8 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
 * `Rep.quotientToInvariantsCoindBotIso`: the invariants under a normal subgroup `S` of a
   representation coinduced from the trivial subgroup, coinduced from the trivial subgroup of
   `G ⧸ S`.
+* `Rep.quotientToCoinvariantsIndBotIso`: dually, the coinvariants under a normal subgroup `S` of
+  `Ind_⊥^G X` are `Ind_⊥^{G ⧸ S} X`.
 
 ## References
 
@@ -720,5 +722,94 @@ theorem quotientToInvariantsCoindBotIso_inv_hom_apply_coe_coe (F : coindBot k (G
   (rfl)
 
 end Invariants
+
+section Coinvariants
+
+variable (S : Subgroup G) [S.Normal] (X : Type u) [AddCommGroup X] [Module k X]
+
+/-- The `G`-equivariant map `⟦g ⊗ₜ x⟧ ↦ ⟦g S ⊗ₜ x⟧` from `Ind_⊥^G X` to `Ind_⊥^{G ⧸ S} X`. -/
+private def indBotToIndBotQuotient :
+    indBot k G X ⟶ res (QuotientGroup.mk' S) (indBot k (G ⧸ S) X) :=
+  fromIndBot _ (IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
+    (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) 1)
+
+private theorem indBotToIndBotQuotient_hom_mk (g : G) (x : X) :
+    (indBotToIndBotQuotient S X).hom
+        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
+      IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
+        (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x := by
+  rw [indBotToIndBotQuotient, fromIndBot_hom_mk]
+  exact (ind_mk _ _ _ _ x).trans (congrArg (fun q => IndV.mk _ _ q x) (by simp))
+
+/-- The map `⟦g S ⊗ₜ x⟧ ↦ ⟦⟦g ⊗ₜ x⟧⟧` from `Ind_⊥^{G ⧸ S} X` to the `S`-coinvariants of
+`Ind_⊥^G X`. -/
+private def indBotQuotientToCoinvariants :
+    indBot k (G ⧸ S) X ⟶ (indBot k G X).quotientToCoinvariants S :=
+  fromIndBot _ (Coinvariants.mk _ ∘ₗ IndV.mk (⊥ : Subgroup G).subtype
+    (Representation.trivial k (⊥ : Subgroup G) X) 1)
+
+private theorem indBotQuotientToCoinvariants_hom_mk (g : G) (x : X) :
+    (indBotQuotientToCoinvariants S X).hom
+        (IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
+          (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x) =
+      Coinvariants.mk _
+        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) := by
+  rw [indBotQuotientToCoinvariants, fromIndBot_hom_mk]
+  exact congrArg (Coinvariants.mk _)
+    ((ind_mk _ _ _ _ x).trans (congrArg (fun q => IndV.mk _ _ q x) (by simp)))
+
+/-- For a normal subgroup `S`, the `S`-coinvariants of the representation induced from the trivial
+subgroup of `G` are induced from the trivial subgroup of `G ⧸ S`:
+`⟦⟦g ⊗ₜ x⟧⟧ ↦ ⟦g S ⊗ₜ x⟧` (`quotientToCoinvariantsIndBotIso_hom_hom_mk`). -/
+def quotientToCoinvariantsIndBotIso :
+    (indBot k G X).quotientToCoinvariants S ≅ indBot k (G ⧸ S) X where
+  hom := ofHom
+    { toLinearMap := Coinvariants.lift _ (indBotToIndBotQuotient S X).hom.toLinearMap
+        fun s => LinearMap.ext fun a =>
+          (hom_comm_apply (indBotToIndBotQuotient S X) (s : G) a).trans
+            (by simp only [MonoidHom.coe_comp, QuotientGroup.coe_mk', Function.comp_apply,
+              (QuotientGroup.eq_one_iff (s : G)).2 s.property, map_one, one_apply_eq_self,
+              IntertwiningMap.toLinearMap_apply])
+      isIntertwining' := fun q => by
+        induction q using QuotientGroup.induction_on with | H g => ?_
+        exact Coinvariants.hom_ext (LinearMap.ext fun a =>
+          hom_comm_apply (indBotToIndBotQuotient S X) g a) }
+  inv := indBotQuotientToCoinvariants S X
+  hom_inv_id := Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <|
+    IndV.hom_ext _ _ fun h => LinearMap.ext fun x =>
+      (congrArg (indBotQuotientToCoinvariants S X).hom
+        (indBotToIndBotQuotient_hom_mk S X h x)).trans
+        (indBotQuotientToCoinvariants_hom_mk S X h x)
+  inv_hom_id := indBot_hom_ext fun x => by
+    have h₁ := indBotQuotientToCoinvariants_hom_mk (k := k) S X 1 x
+    have h₂ := indBotToIndBotQuotient_hom_mk (k := k) S X 1 x
+    rw [QuotientGroup.mk_one] at h₁ h₂
+    rw [hom_comp, IntertwiningMap.comp_apply, h₁, hom_id, IntertwiningMap.id_apply]
+    exact h₂
+
+-- As for `indBotCounit_hom_mk`, the generator-evaluation lemmas below are pre-simp lemmas
+-- (`@[simp↓]`): their `IndV.mk` arguments unfold under simp, so `@[simp]` would violate the
+-- `simpNF` linter.
+/-- `Rep.quotientToCoinvariantsIndBotIso` on generators: `⟦⟦g ⊗ₜ x⟧⟧ ↦ ⟦g S ⊗ₜ x⟧`. -/
+@[simp↓]
+theorem quotientToCoinvariantsIndBotIso_hom_hom_mk (g : G) (x : X) :
+    (quotientToCoinvariantsIndBotIso S X).hom.hom (Coinvariants.mk _
+        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x)) =
+      IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
+        (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x :=
+  indBotToIndBotQuotient_hom_mk S X g x
+
+/-- The inverse of `Rep.quotientToCoinvariantsIndBotIso` on generators:
+`⟦g S ⊗ₜ x⟧ ↦ ⟦⟦g ⊗ₜ x⟧⟧`. -/
+@[simp↓]
+theorem quotientToCoinvariantsIndBotIso_inv_hom_mk (g : G) (x : X) :
+    (quotientToCoinvariantsIndBotIso S X).inv.hom
+        (IndV.mk (⊥ : Subgroup (G ⧸ S)).subtype
+          (Representation.trivial k (⊥ : Subgroup (G ⧸ S)) X) (g : G ⧸ S) x) =
+      Coinvariants.mk _
+        (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) :=
+  indBotQuotientToCoinvariants_hom_mk S X g x
+
+end Coinvariants
 
 end Rep
