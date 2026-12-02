@@ -114,12 +114,20 @@ omit [TopologicalSpace X] in
 theorem endLoopMap_const (p : PSSPlane) (y : X) : p.endLoopMap (fun _ ↦ y) = fun _ ↦ y :=
   (rfl)
 
+/-- The end loops of a continuous family of maps of the plane are continuous jointly in the
+member, the height and the angle. -/
+theorem continuous_endLoopMap_family (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
+    {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) :
+    Continuous fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2 :=
+  hu.comp (continuous_fst.prodMk ((contDiff_realChart
+    (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp (by fun_prop)))
+
 /-- The end loops of a continuous map of the plane are continuous jointly in the height and the
 angle. -/
 theorem continuous_endLoopMap (p : PSSPlane) (hu : Continuous u) :
     Continuous (p.endLoopMap u) :=
-  hu.comp ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp
-    (by fun_prop))
+  (p.continuous_endLoopMap_family (u := fun _ : Unit ↦ u) (hu.comp continuous_snd)).comp
+    (Continuous.prodMk_right ())
 
 omit [TopologicalSpace X] in
 /-- The end loops of a map of the plane have period one in the angle, so they are loops on
@@ -234,19 +242,14 @@ theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ 
   have hγm (μ : unitInterval) (t : unitInterval) :
       Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (hγu μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hw : Continuous fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2 :=
-    (hu.comp (continuous_fst.prodMk ((contDiff_realChart
-      (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp (by fun_prop)))).congr
-        fun q ↦ (p.endLoopMap_apply (u q.1) q.2).trans (congrArg (u q.1) (realChart_mk _ _ _).symm)
   have hF := continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
     (γ₁ := fun _ ↦ γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
     (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
-    (fun μ t ↦ (Path.refl_apply (u μ 0) t).symm ▸
-      p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm hw
+    (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm
+    (p.continuous_endLoopMap_family hu)
     ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
       fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
-    (fun μ t ↦ (Path.refl_apply (u μ 0) t).symm ▸
-      p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
+    (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
   exact RawCap.transportAlong_id_eq_of_continuous (c := fun μ ↦ u μ 0)
     (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ)) hF
 
