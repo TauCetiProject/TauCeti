@@ -96,8 +96,12 @@ Hamiltonian terms at the asymptotic orbits is at least `-(B₀ + B₁ + B_∞)`,
 `SmoothTwoForm`), and if the area plus these terms is at most `A`, then the energy over every part
 of `S` is at most `A + B₀ + B₁ + B_∞`
 (`IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le` in `SmoothTwoForm`).
-Once the area is expressed through the actions of capped orbits and the class of
-the solution, this becomes the lower bound on the valuation of the output monomials of the
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.CappedOrbit` expresses the area
+plus the Hamiltonian terms through the capped actions of the asymptotic orbits, which bounds the
+action of the capped output by the capped actions of the inputs plus `B₀ + B₁ + B_∞`
+(`IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_exchangePerturbation`
+in `SmoothTwoForm`). Once the caps are expressed through their classes and the class of the
+solution, this becomes the lower bound on the valuation of the output monomials of the
 commutativity homotopy on a closed symplectic manifold.
 
 The member `c` of the family is the pullback of the pair-of-pants datum `K_0` along the
