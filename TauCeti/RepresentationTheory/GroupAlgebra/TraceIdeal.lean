@@ -35,8 +35,9 @@ polynomials over `L` in variables `X_j` (`j ∈ J`): an `O`-subalgebra `S` of `Y
   at every `x ∈ 𝓧` coefficient `0` at every monomial properly dividing `∏_j X_j`, and `f(π)` has
   coefficient `c` at `∏_j X_j`.
 
-The families `β` of interest are the determinants `x ↦ det (∑_g ω_g (u_x(g) - 1))`. They lie in
-`S` as soon as `S` contains the coefficients of the characteristic polynomials of the `u_x(g)`
+The families `β` of interest are the determinants `x ↦ det (∑_g ω_g (u_x(g) - 1))`. When the
+`u_x` are monoid homomorphisms, the families `x ↦ C (det (∑_g ω_g (u_x(g) - 1)))` lie in `S` as
+soon as `S` contains the families of the characteristic coefficients of the `u_x(g)`
 (`TauCeti.algebraMap_det_linearCombination_sub_one_mem`, in
 `TauCeti.LinearAlgebra.Matrix.Charpoly.Family`).
 
