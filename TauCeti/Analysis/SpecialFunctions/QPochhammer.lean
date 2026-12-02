@@ -378,7 +378,7 @@ theorem multipliable_one_sub_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + q^{2n+1})` over the odd powers of `q` converges. -/
 theorem multipliable_one_add_pow_odd {q : 𝕜} (hq : ‖q‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 + q ^ (2 * n + 1) :=
-  (multipliable_one_sub_pow_odd (q := -q) (by rwa [norm_neg])).congr (one_sub_neg_pow_odd q)
+  (multipliable_one_sub_pow_odd (q := -q) (by rwa [norm_neg])).congr (sub_neg_pow_odd 1 q)
 
 /-- `∏_{n ≥ 0} (1 - q^{2n+1}) ∏_{n ≥ 0} (1 + q^{2n+1}) = ∏_{n ≥ 0} (1 - (q²)^{2n+1})` for
 `‖q‖ < 1`. -/
@@ -442,7 +442,7 @@ theorem tprod_one_add_pow_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
 vanish. -/
 theorem tprod_one_add_pow_odd_ne_zero {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 + q ^ (2 * n + 1)) ≠ 0 := by
-  simpa only [one_sub_neg_pow_odd] using
+  simpa only [sub_neg_pow_odd] using
     tprod_one_sub_pow_odd_ne_zero (q := -q) (by rwa [norm_neg])
 
 /-- For `‖q‖ < 1` in a complete normed field,
