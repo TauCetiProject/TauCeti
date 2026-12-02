@@ -40,20 +40,18 @@ to `W`; the statement records only the two identities, which do not determine `Q
 theorem exists_apply_eq_and_inner_eq [FiniteDimensional ℝ W] (ι : V →L[ℝ] H) (S : W →L[ℝ] V) :
     ∃ (P : V →L[ℝ] W) (Q : H →L[ℝ] H), (∀ v, ι (S (P v)) = Q (ι v)) ∧
       ∀ h k, ⟪Q h, ι (S k)⟫_ℝ = ⟪h, ι (S k)⟫_ℝ := by
-  set T : W →ₗ[ℝ] H := ((ι ∘L S : W →L[ℝ] H) : W →ₗ[ℝ] H) with hT
-  have hTv (k : W) : T k = ι (S k) := by simp [hT]
-  set M : Submodule ℝ H := LinearMap.range T
-  -- `T` maps `W` onto `M`; a linear right inverse `s : M → W` is continuous, `M` being
-  -- finite-dimensional.
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective T.rangeRestrict
-    T.range_rangeRestrict
-  set sL : M →L[ℝ] W := ⟨s, s.continuous_of_finiteDimensional⟩ with hsL
-  refine ⟨sL ∘L M.orthogonalProjectionOnto ∘L ι, M.starProjection, fun v ↦ ?_, fun h k ↦ ?_⟩
+  set T : W →L[ℝ] H := ι ∘L S
+  set M : Submodule ℝ H := LinearMap.range (T : W →ₗ[ℝ] H)
+  -- `T` maps `W` onto the finite-dimensional `M`, so it has a continuous right inverse.
+  obtain ⟨s, hs⟩ := T.rangeRestrict.exists_rightInverse_of_surjective (by simp)
+  refine ⟨s ∘L M.orthogonalProjectionOnto ∘L ι, M.starProjection, fun v ↦ ?_, fun h k ↦ ?_⟩
   · set x := M.orthogonalProjectionOnto (ι v)
-    -- `T` factors as the inclusion of `M` after `T.rangeRestrict`, and `T.rangeRestrict ∘ s = id`.
-    calc ι (S (sL x)) = x := by simpa [hsL, hTv] using congr(($hs x : H))
+    -- `T` is the inclusion of `M` after `T.rangeRestrict`, and `T.rangeRestrict ∘ s = id`.
+    calc ι (S (s x)) = x := by
+          simpa only [comp_apply, id_apply, coe_codRestrict_apply, T] using congr(($hs x : H))
       _ = M.starProjection (ι v) := (Submodule.starProjection_apply _ _).symm
-  · have := Submodule.starProjection_inner_eq_zero h (ι (S k)) (LinearMap.mem_range_self T k)
+  · have := Submodule.starProjection_inner_eq_zero h (ι (S k))
+      (LinearMap.mem_range_self (T : W →ₗ[ℝ] H) k)
     rw [inner_sub_left, sub_eq_zero] at this
     exact this.symm
 
