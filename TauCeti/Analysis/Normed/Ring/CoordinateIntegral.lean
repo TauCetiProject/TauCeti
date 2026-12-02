@@ -88,6 +88,7 @@ theorem IsCoordinateIntegralAt.neg {K : Type w} [SeminormedRing K]
     {place : R →+* K} {b : Basis ι R E} {x : E} (hx : IsCoordinateIntegralAt place b x) :
     IsCoordinateIntegralAt place b (-x) := by
   intro j
+  -- Over a semiring, `ι →₀ R` has only additive monoid structure, so cancel in `K`.
   have hneg : place (b.repr (-x) j) = -place (b.repr x j) := by
     apply eq_neg_of_add_eq_zero_left
     rw [← map_add, ← Finsupp.add_apply, ← map_add, neg_add_cancel]

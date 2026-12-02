@@ -14,23 +14,35 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 /-!
 # Projection denominators
 
+Orthogonal projection can take integral vectors outside the coordinate lattice. For the norm
+estimates of theta lifts, the denominator bound controls the determinant cost of clearing those
+projections and obtaining integral pairings.
+
 For a finite-dimensional subspace `Z` of a complex inner product space `E`, an ultrametric place
 `place : ℂ →+* K`, a rank factor `r`, an admissible subspace `admissible`, and a real budget `β`,
 the predicate `TauCeti.ThetaLift.DenominatorLe` asserts the existence of an endomorphism `Λ` of `Z`
 whose determinant at `place` satisfies `exp(-(finrank ℂ Z * r) * β) ≤ ‖place (det Λ)‖` and which
 maps the orthogonal projection `Z.orthogonalProjectionOnto y` of every locally integral vector
 `y ∈ admissible` into the local coordinate lattice with integral pairings against every globally
-coordinate-integral vector.
+coordinate-integral vector. Here `β` is a logarithmic denominator budget and `r` is the rank
+factor from the application. The exponential lower bound allocates `r * β` per dimension of `Z`.
 
 ## Main declarations
 
 * `TauCeti.ThetaLift.DenominatorLe`: determinant-controlled denominator bound for orthogonal
   projection onto a finite-dimensional subspace.
-* `TauCeti.ThetaLift.denominatorLe_bot`, `TauCeti.ThetaLift.denominatorLe_top_zero`,
-  `TauCeti.ThetaLift.DenominatorLe.mono_beta`, `TauCeti.ThetaLift.DenominatorLe.mono_rank`,
-  `TauCeti.ThetaLift.DenominatorLe.restrict_admissible`,
-  `TauCeti.ThetaLift.DenominatorLe.sup_of_orthogonal`: structural API for `DenominatorLe`,
-  including closure under orthogonal direct sums.
+* `TauCeti.ThetaLift.denominatorLe_bot` and `TauCeti.ThetaLift.denominatorLe_top_zero` give the
+  bounds for the zero and whole subspaces.
+* `TauCeti.ThetaLift.DenominatorLe.mono_mul` preserves the bound when the product of the rank
+  factor and budget increases. Its corollaries `DenominatorLe.mono_beta` and
+  `DenominatorLe.mono_rank` handle increases in the individual factors.
+* `TauCeti.ThetaLift.DenominatorLe.restrict_admissible` restricts the bound to a smaller admissible
+  subspace.
+* `TauCeti.ThetaLift.DenominatorLe.norm_inner_starProjection_le` bounds the pairing with the
+  unscaled orthogonal projection in rank one.
+* `TauCeti.ThetaLift.DenominatorLe.sup_of_orthogonal_of_le` combines bounds on orthogonal summands
+  using their dimension-weighted budgets. `DenominatorLe.sup_of_orthogonal` gives the common-budget
+  case.
 
 ## References
 
@@ -145,7 +157,7 @@ theorem DenominatorLe.norm_inner_starProjection_le {p : ℕ} [Fact p.Prime] {K :
   obtain ⟨Λ, hdet, hΛ⟩ := h
   have hpair := (hΛ y hy hadm).2 y' hy'
   rw [LinearMap.apply_eq_det_smul_of_finrank_eq_one hZ, Submodule.coe_smul_of_tower,
-    inner_smul_right, map_mul, norm_mul] at hpair
+    Submodule.coe_orthogonalProjectionOnto_apply, inner_smul_right, map_mul, norm_mul] at hpair
   have hdet' : Real.exp (-(r : ℝ) * β) ≤ ‖place (LinearMap.det Λ)‖ := by
     simpa only [hZ, one_mul] using hdet
   exact (mul_le_mul_of_nonneg_right hdet' (norm_nonneg _)).trans hpair
@@ -174,8 +186,7 @@ theorem DenominatorLe.sup_of_orthogonal_of_le {p : ℕ} [Fact p.Prime] {K : Type
   let e := Z₁.prodEquivSupOfDisjoint Z₂ hortho.disjoint
   refine ⟨e.conj (LinearMap.prodMap Λ₁ Λ₂), ?_, ?_⟩
   · have hdim : Module.finrank ℂ ↥(Z₁ ⊔ Z₂) = Module.finrank ℂ Z₁ + Module.finrank ℂ Z₂ := by
-      rw [← Z₁.finrank_sup_add_finrank_inf_eq Z₂, hortho.disjoint.eq_bot,
-        finrank_bot, add_zero]
+      rw [← e.finrank_eq, Module.finrank_prod]
     rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj,
       LinearMap.det_prodMap, map_mul, norm_mul]
     refine le_trans (Real.exp_le_exp.mpr ?_)

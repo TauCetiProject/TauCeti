@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
-public import TauCeti.Analysis.Normed.Module.Bases.CoordinateIntegral
+public import TauCeti.Analysis.Normed.Ring.CoordinateIntegral
 
 /-!
 # Coordinate integrality at all complex p-adic places
