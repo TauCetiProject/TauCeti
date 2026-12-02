@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.Morse.BirthDeath
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.ImplicitContDiff
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Even
@@ -99,25 +98,6 @@ private theorem deriv_mul_self_zero {f : ℝ → ℝ} (hf : DifferentiableAt ℝ
 
 /-! ### The differential near a birth–death point -/
 
-/-- A function of class `C^{m + 3}` vanishing to second order at `0` is `a² Q(a)` with `Q` of class
-`C^{m + 1}` and `2 Q(0) = f''(0)`: `Q` is the Taylor remainder factor of order `1`. -/
-private theorem exists_eq_sq_mul_of_deriv_eq_zero {m : ℕ} {f : ℝ → ℝ}
-    (hf : ContDiff ℝ (m + 3 : ℕ) f) (h0 : f 0 = 0) (h1 : deriv f 0 = 0) :
-    ∃ Q : ℝ → ℝ, ContDiff ℝ (m + 1 : ℕ) Q ∧ (∀ a, f a = a ^ 2 * Q a) ∧
-      2 * Q 0 = deriv (deriv f) 0 := by
-  refine ⟨fun a ↦ taylorRemainderFactor 1 f 0 a (fun _ ↦ 1), ?_, fun a ↦ ?_, ?_⟩
-  · exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 2 ↦ ℝ) ℝ (fun _ ↦ 1)).contDiff.comp
-      (hf.contDiff_taylorRemainderFactor (k := (m + 1 : ℕ)) (n := 1) 0)
-  · have h := (hf.of_le (by exact_mod_cast (by omega : 2 ≤ m + 3))
-      ).eq_sum_add_taylorRemainderFactor_apply (n := 1) 0 a
-    have hm : taylorRemainderFactor 1 f 0 a (fun _ ↦ a) =
-        a ^ 2 * taylorRemainderFactor 1 f 0 a (fun _ ↦ 1) := by
-      simpa [sq] using (taylorRemainderFactor 1 f 0 a).map_smul_univ (fun _ ↦ a) (fun _ ↦ 1)
-    simpa [Finset.sum_range_succ, h0, iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, h1, hm]
-      using h
-  · simp only [taylorRemainderFactor_self]
-    simp [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, iteratedDeriv_succ]
-
 /-- **The differential at a birth–death point.** If `(g 0)'(0) = (g 0)''(0) = 0`, the partial
 derivative `(g t)'(a)` is `a² Q(a) + t M(t, a)` with `2 Q(0) = (g 0)'''(0)` and
 `M(0, 0) = ∂ₜ (g t)'(0)`: Hadamard division in the parameter, and the Taylor remainder of
@@ -139,14 +119,14 @@ private theorem exists_deriv_eq_sq_mul_add_mul {m : ℕ} (hg : ContDiff ℝ (m +
   obtain ⟨M', hM', hM'eq⟩ := ContDiff.exists_contDiff_sub_eq_smul (P := ℝ) (k := (m + 2 : ℕ))
     (Φ := fun q : ℝ × ℝ ↦ D (q.2, q.1)) (by exact_mod_cast hD.comp (by fun_prop))
   -- The second-order vanishing of `(g 0)'` at `0`.
-  obtain ⟨Q, hQ, hQeq, hQ0⟩ := exists_eq_sq_mul_of_deriv_eq_zero (m := m) (f := deriv (g 0))
+  obtain ⟨Q, hQ, hQeq, hQ0⟩ := ContDiff.exists_contDiff_eq_sq_smul (m := m) (f := deriv (g 0))
     (hD.comp (contDiff_const.prodMk contDiff_id)) h1 h2
   refine ⟨Q, fun p ↦ M' (p.2, p.1), hQ,
-    (hM'.comp (contDiff_snd.prodMk contDiff_fst)).of_le (by norm_cast; omega), fun t a ↦ ?_, hQ0,
-    ?_⟩
+    (hM'.comp (contDiff_snd.prodMk contDiff_fst)).of_le (by norm_cast; omega), fun t a ↦ ?_,
+    (smul_eq_mul _ _).symm.trans hQ0, ?_⟩
   · have h := hM'eq a t
     simp only [D, smul_eq_mul] at h
-    rw [show deriv (g t) a = deriv (g 0) a + t * M' (a, t) by linarith, hQeq]
+    rw [show deriv (g t) a = deriv (g 0) a + t * M' (a, t) by linarith, hQeq, smul_eq_mul]
   · have hM0 : (fun t ↦ deriv (g t) 0) = fun t ↦ t * M' (0, t) := by
       funext t
       have h := hM'eq 0 t
@@ -204,13 +184,6 @@ private theorem exists_curve_sq_mul_add_mul_eq_zero {m : ℕ} {Q : ℝ → ℝ} 
 
 /-! ### The critical value along the critical curve -/
 
-/-- The derivative of a fixed partial derivative of `G` along a curve `u`. -/
-private theorem hasDerivAt_fderiv_apply {G : ℝ × ℝ → ℝ} {u : ℝ → ℝ × ℝ} {u' : ℝ × ℝ}
-    (w : ℝ × ℝ) {r : ℝ} (hG : DifferentiableAt ℝ (fderiv ℝ G) (u r)) (hu : HasDerivAt u u' r) :
-    HasDerivAt (fun s ↦ fderiv ℝ G (u s) w) (fderiv ℝ (fderiv ℝ G) (u r) u' w) r := by
-  exact ((hG.hasFDerivAt.clm_apply (hasFDerivAt_const w (u r))).comp_hasDerivAt r hu).congr_deriv
-    (by simp)
-
 /-- **The critical value along the critical curve.** Let `r ↦ (r², r β(r))` be a curve of critical
 points of the family, `(g (r²))'(r β(r)) = 0`. The critical value `V(r) = g (r²) (r β(r))` has
 derivative `2 r P(r)`, where `P(r) = ∂ₜ g (r², r β(r))`, since the partial derivative in the space
@@ -245,9 +218,13 @@ private theorem criticalValue_hasDerivAt {m : ℕ} (hg : ContDiff ℝ (m + 4 : �
     simp
   · have h0 := hγ.self_of_nhds
     simp only [mul_zero, zero_mul, add_zero] at h0
-    have hP := hasDerivAt_fderiv_apply (1, 0) (by simpa using hG2 (0, 0)) h0
-    have hμ := hasDerivAt_fderiv_apply (G := uncurry g) (u := fun t ↦ (t, 0)) (0, 1) (hG2 _)
-      ((hasDerivAt_id' (0 : ℝ)).prodMk (hasDerivAt_const (0 : ℝ) (0 : ℝ)))
+    -- The derivatives of fixed partial derivatives of `uncurry g` along curves.
+    have hP := ((hG2 _).hasFDerivAt.comp_hasDerivAt 0 h0).clm_apply
+      (hasDerivAt_const 0 ((1, 0) : ℝ × ℝ))
+    have hμ := ((hG2 _).hasFDerivAt.comp_hasDerivAt 0 ((hasDerivAt_id' (0 : ℝ)).prodMk
+      (hasDerivAt_const (0 : ℝ) (0 : ℝ)))).clm_apply (hasDerivAt_const 0 ((0, 1) : ℝ × ℝ))
+    simp only [comp_apply, map_zero, add_zero, zero_mul, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow] at hP hμ
     have hμ' : deriv (fun t ↦ deriv (g t) 0) 0 =
         fderiv ℝ (fderiv ℝ (uncurry g)) (0, 0) (1, 0) (0, 1) := by
       rw [show (fun t ↦ deriv (g t) 0) = fun t ↦ fderiv ℝ (uncurry g) (t, 0) (0, 1) from
@@ -258,7 +235,6 @@ private theorem criticalValue_hasDerivAt {m : ℕ} (hg : ContDiff ℝ (m + 4 : �
     have hv : ((0, β 0) : ℝ × ℝ) = β 0 • ((0, 1) : ℝ × ℝ) := by simp
     convert hP using 1
     rw [hμ', hv, map_smul, smul_apply, hsymm, smul_eq_mul]
-    simp
 
 /-- **The leading odd coefficient of the critical value.** If `V(r) = C(r²) + r³ W(r²)` with `W` of
 class `C¹` and `V'(r) = 2 r P(r)` near `0`, then `3 W(0) = 2 P'(0)`: the odd part `r³ W(r²)` of `V`
@@ -352,7 +328,8 @@ private theorem exists_criticalCurve {k : ℕ} (hg : ContDiff ℝ (2 * k + 8 : �
       0 < β 0 ∧ ContinuousAt β 0 ∧ (∀ᶠ t in 𝓝[>] 0, deriv (g t) 0 < 0) ∧
       ∀ᶠ r in 𝓝 0, deriv (g (r ^ 2)) (r * β r) = 0 ∧
         g (r ^ 2) (r * β r) = C (r ^ 2) + r ^ 3 * W (r ^ 2) := by
-  have hg' : ContDiff ℝ (2 * k + 4 + 4 : ℕ) (uncurry g) := hg
+  have hg' : ContDiff ℝ (2 * k + 4 + 4 : ℕ) (uncurry g) := by
+    rwa [show 2 * k + 4 + 4 = 2 * k + 8 by omega]
   obtain ⟨Q, M, hQ, hM, hfac, hQ0, hM0⟩ := exists_deriv_eq_sq_mul_add_mul hg' h1 h2
   have hQpos : 0 < Q 0 := by linarith
   have hMneg : M (0, 0) < 0 := hM0 ▸ hμ
