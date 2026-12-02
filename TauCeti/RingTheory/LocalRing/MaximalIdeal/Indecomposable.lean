@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
-import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Module.Injective.LocalRing
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.Quotient
