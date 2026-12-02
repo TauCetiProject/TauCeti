@@ -120,8 +120,8 @@ theorem singularKronecker_pontryaginThomCollapse_singularCap (h : IsFramedTube f
             (TopCat.ofHom ⟨f, h.continuous⟩) x) : k) := by
   -- `⟨c^* u, z ⌢ φ⟩ = (-1)^((p + 1) q) ⟨φ, z ⌢ c^* u⟩`, to which the cap formula applies
   have hswap := ConcreteCategory.congr_hom
-    ((TopCat.of M).singularCap_comp_singularKronecker_gradedComm k (p := p + 1) (q := q)
-      (n := p + q + 1) (by omega) (by omega)
+    ((TopCat.of M).singularCap_comp_singularKronecker_gradedComm k (Category.id_comp _)
+      (p := p + 1) (q := q) (n := p + q + 1) (by omega) (by omega)
       (TopCat.singularCohomologyMap (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding))
         (p + 1) ((onePointThomPair V).singularCohomologyπ R k (𝟙_ _) (p + 1) u)) φ) z
   rw [ConcreteCategory.comp_apply] at hswap
