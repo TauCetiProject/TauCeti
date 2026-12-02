@@ -22,6 +22,10 @@ invariant subspaces. Restricting the adjoint comodule to a closed subgroup, the 
 action of a tangent vector of the subgroup is the bracket with its image under the differential of
 the inclusion (`TauCeti.differential_corestrict_adjointComodule`).
 
+On the native counit-derivation Lie algebra, transport along `Derivation.cotangentDualLieEquiv`
+identifies the differential with `LieAlgebra.ad`
+(`TauCeti.Comodule.differential_adjointComodule_eq_ad`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §10.d, 10.18–10.23.
@@ -110,6 +114,21 @@ theorem differential_adjointComodule_cotangentLinearEquiv
   ext y
   rw [Derivation.differential_adjointComodule, ← Derivation.cotangentDualLieEquiv_apply,
     LieEquiv.symm_apply_apply, LieAlgebra.ad_apply]
+
+/-- When the augmentation cotangent space is finite projective, the differentiated adjoint
+comodule, transported along `Derivation.cotangentDualLieEquiv` to the native counit-derivation
+Lie algebra, is `LieAlgebra.ad` (Milne, *Algebraic Groups*, Theorem 10.23). -/
+theorem Comodule.differential_adjointComodule_eq_ad :
+    @Comodule.differential R H _ _ _ _ _ _
+        (Comodule.Transport (C := H)
+          (Derivation.cotangentDualLieEquiv (R := R) (H := H)).toLinearEquiv) =
+      LieAlgebra.ad R (Derivation R H (Bialgebra.CounitAlgebra R H R)) := by
+  refine DFunLike.ext _ _ fun d ↦ LinearMap.ext fun x ↦ ?_
+  let e := Derivation.cotangentDualLieEquiv (R := R) (H := H)
+  have he : e ⁅e.symm d, e.symm x⁆ = ⁅d, x⁆ := by
+    rw [LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply]
+  rw [differential_transport, Derivation.differential_adjointComodule, LieAlgebra.ad_apply]
+  exact he
 
 /-- **The restricted adjoint representation differentiates to the bracket.** A tangent vector `d`
 of the closed subgroup cut out by `J` acts on `𝔤` by the bracket with its image in `𝔤` under the
