@@ -134,6 +134,7 @@ theorem rank_rankOne_le {𝕜 E F : Type*} [RCLike 𝕜]
   calc _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({x} : Set E)) :=
         Submodule.rank_mono (by
           rintro z ⟨w, rfl⟩
+          rw [ContinuousLinearMap.coe_coe, rankOne_apply]
           exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton x)))
     _ ≤ 1 := by simpa using rank_span_le ({x} : Set E)
 
