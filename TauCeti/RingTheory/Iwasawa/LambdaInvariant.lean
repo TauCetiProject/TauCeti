@@ -60,8 +60,8 @@ of any elementary module pseudo-isomorphic to `M`, independently of the choice. 
   pseudo-isomorphic to an elementary module.
 * `TauCeti.Iwasawa.charIdeal_eq_span_C_pow_mul_charPoly`: `char_Λ(M) = (ϖ ^ μ(M) F_M)` for a
   torsion module `M`.
-* `TauCeti.Iwasawa.finite_iff_mu_lambda`: for finitely generated torsion modules, finiteness is
-  equivalent to vanishing `μ` and `λ`.
+* `TauCeti.Iwasawa.finite_iff_mu_lambda`: when `O` has finite residue field, a finitely generated
+  torsion module over `Λ` is finite exactly when its `μ`- and `λ`-invariants both vanish.
 
 The example at the end of the file is over `Λ = ℤ_p⟦T⟧`: `Λ ⧸ (p)` and the finite module
 `Λ ⧸ (p, T)` have `F_M = 1` and `λ = 0`.
