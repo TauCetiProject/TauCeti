@@ -28,14 +28,15 @@ anti-invariant under complex conjugation — that is, `u * unitsComplexConj K u`
 The same conclusion holds when `u * complexConj K u` is an `n`-th power in `Kˣ`, since `𝓞 K` is
 integrally closed in `K`.
 
-When `n = p` is odd, this identifies the `-1`-eigenspace of complex conjugation on
-`k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` (for any commutative ring `k`) with the
-image of the roots of unity of `K`. When `K` contains `p` `p`-th roots of unity and `k` is a
-`ZMod p`-algebra, every ring automorphism `f` of `K` acts on it by the modulo-`p` cyclotomic
-character `modularCyclotomicCharacter`, so every odd unit class outside the cyclotomic
-character vanishes. For prime `p`, the image is trivial when `K` has no primitive `p`-th root of
-unity, and one-dimensional over a field `k` of characteristic `p` when it has one. This supplies
-the unit-term vanishing and rank bound needed for Kummer reflection on CM and cyclotomic fields.
+When `n = p` is odd, it follows that the `-1`-eigenspace of complex conjugation on
+`k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` (for any commutative ring `k`) lies in the
+`k`-span of the image of the roots of unity of `K`. When `K` contains `p` `p`-th roots of unity
+and `k` is a `ZMod p`-algebra, every ring automorphism `f` of `K` acts on the eigenspace by the
+modulo-`p` cyclotomic character `modularCyclotomicCharacter`, so every odd unit class outside the
+cyclotomic character vanishes. For prime `p`, the eigenspace is `⊥` when `K` has no primitive
+`p`-th root of unity, and one-dimensional over a field `k` of characteristic `p` when it has one.
+This supplies the unit-term vanishing and rank bound needed for Kummer reflection on CM and
+cyclotomic fields.
 
 The torsion inputs, which hold in every number field, are `torsion_le_range_powMonoidHom_iff` and
 `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion`, and the Galois action
