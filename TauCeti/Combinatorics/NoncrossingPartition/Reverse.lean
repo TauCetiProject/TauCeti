@@ -98,8 +98,8 @@ theorem mem_part_reverse_iff (π : NoncrossingPartition (univ : Finset (Fin n)))
 /-- Reversal preserves and reflects `Finpartition.IsPairing` for noncrossing partitions. -/
 @[simp]
 theorem isPairing_reverse_iff {π : NoncrossingPartition (univ : Finset (Fin n))} :
-    (reverse n π).val.IsPairing ↔ π.val.IsPairing := by
-  simp only [Finpartition.isPairing_iff, parts_reverse, forall_mem_image, card_map]
+    (reverse n π).val.IsPairing ↔ π.val.IsPairing :=
+  Finpartition.isPairing_comap_equiv_iff π.val Fin.revPerm
 
 /-- The reversal of noncrossing partitions is its own inverse. -/
 @[simp]
