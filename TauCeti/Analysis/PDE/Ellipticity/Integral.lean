@@ -25,6 +25,8 @@ deviation from the field is the mean oscillation of the operators.
 
 ## Main declarations
 
+* `TauCeti.PDE.UniformlyEllipticOn.ae_abs_apply_le`: almost everywhere on any measurable
+  subset of the domain, every entry of the coefficient matrix is bounded by `Λ`.
 * `TauCeti.PDE.UniformlyEllipticOn.memLp_top_toEuclideanCLM`: the operators of a measurable field,
   uniformly elliptic on a measurable set, are essentially bounded there.
 * `TauCeti.PDE.UniformlyEllipticOn.locallyIntegrable_toEuclideanCLM`: the operators of a
@@ -51,6 +53,13 @@ namespace UniformlyEllipticOn
 
 variable {X n : Type*} [Fintype n] [DecidableEq n] [MeasurableSpace X] {μ : Measure X}
   {s : Set X} {a : X → Matrix n n ℝ} {lam Lam : ℝ}
+
+/-- Almost everywhere on any measurable subset of the domain, every entry of the coefficient
+matrix is bounded in absolute value by the upper ellipticity constant. -/
+lemma ae_abs_apply_le {Ω S : Set X} (h : UniformlyEllipticOn Ω a lam Lam) (hS : S ⊆ Ω)
+    (hSm : MeasurableSet S) :
+    ∀ᵐ x ∂μ.restrict S, ∀ i j, |a x i j| ≤ Lam :=
+  (ae_restrict_mem hSm).mono fun _ hx => h.abs_apply_le (hS hx)
 
 /-- The operators of a measurable coefficient field, uniformly elliptic on a measurable set `s`
 with upper constant `Λ`, are essentially bounded on `s`. -/
