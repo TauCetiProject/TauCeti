@@ -12,9 +12,8 @@ public import TauCeti.Geometry.Toric.Algebraic.Fan.Equiv
 # The category of finite toric fans
 
 `TauCeti.Toric.FanCat` bundles a finite fan together with its integral lattice, its ambient real
-vector space and the lattice map, so that fans and fan morphisms form a category. Isomorphisms in
-this category are exactly fan equivalences: a fan morphism with an inverse carries the cones of its
-source exactly onto the cones of its target.
+vector space and the lattice map, so that fans and fan morphisms form a category. A fan
+equivalence gives an isomorphism in this category.
 
 This is not the category of cones of a single fan, which is the face poset `Φ.cones` used to index
 the affine charts of a toric realization.
@@ -26,10 +25,7 @@ the affine charts of a toric realization.
   morphisms and fan morphisms, with `hom_id`, `hom_comp`, `hom_ofHom`, `ofHom_hom` and `hom_ext`.
 * `TauCeti.Toric.FanCat.forgetLattice`: the faithful functor to abelian groups taking a fan to its
   integral lattice.
-* `TauCeti.Toric.FanHom.map_mem_cones_of_comp_eq_id`: a fan morphism with an inverse on the real
-  vector spaces carries cones to cones.
-* `TauCeti.Toric.FanEquiv.toIso` and `CategoryTheory.Iso.toFanEquiv`: conversion between fan
-  equivalences and categorical isomorphisms, with round-trip laws.
+* `TauCeti.Toric.FanEquiv.toIso`: the isomorphism of bundled fans given by a fan equivalence.
 
 ## Implementation notes
 
@@ -142,34 +138,7 @@ instance : forgetLattice.{u}.Faithful where
 
 end FanCat
 
-/-! ### Isomorphisms and fan equivalences -/
-
-namespace FanHom
-
-variable {N N' V V' : Type*} [AddCommGroup N] [AddCommGroup N'] [AddCommGroup V]
-  [AddCommGroup V'] [Module ℝ V] [Module ℝ V'] {i : N →+ V} {i' : N' →+ V'}
-  {Φ : Fan i} {Ψ : Fan i'}
-
-/-- A fan morphism whose real-linear map has a left inverse underlying a fan morphism back carries
-every cone of its source to a cone of its target. -/
-theorem map_mem_cones_of_comp_eq_id (f : FanHom Φ Ψ) (g : FanHom Ψ Φ)
-    (hgf : g.realMap ∘ₗ f.realMap = LinearMap.id) (hfg : f.realMap ∘ₗ g.realMap = LinearMap.id)
-    {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) : σ.map f.realMap ∈ Ψ.cones := by
-  obtain ⟨τ, hτ, hστ⟩ := f.map_cone hσ
-  obtain ⟨ρ, hρ, hτρ⟩ := g.map_cone hτ
-  have hinj : Function.Injective f.realMap := Function.LeftInverse.injective (g := g.realMap)
-    fun x ↦ congrArg (· x) hgf
-  have hσρ : σ ≤ ρ := by
-    have h : (σ.map f.realMap).map g.realMap ≤ ρ := (Submodule.map_mono hστ).trans hτρ
-    rwa [PointedCone.map_map, hgf, PointedCone.map_id] at h
-  have hτfρ : τ ≤ ρ.map f.realMap := by
-    have h : (τ.map g.realMap).map f.realMap ≤ ρ.map f.realMap := Submodule.map_mono hτρ
-    rwa [PointedCone.map_map, hfg, PointedCone.map_id] at h
-  have hface := (Φ.isFaceOf_of_le hρ hσ hσρ).map f.realMap hinj
-  exact Ψ.mem_of_isFaceOf hτ
-    ⟨hστ, fun hx hy ha h ↦ hface.mem_of_smul_add_mem (hτfρ hx) (hτfρ hy) ha h⟩
-
-end FanHom
+/-! ### Fan equivalences as isomorphisms -/
 
 namespace FanEquiv
 
@@ -197,59 +166,5 @@ theorem toIso_hom_hom (e : FanEquiv Φ Ψ) : e.toIso.hom.hom = e.toFanHom := (rf
 theorem toIso_inv_hom (e : FanEquiv Φ Ψ) : e.toIso.inv.hom = e.symm.toFanHom := (rfl)
 
 end FanEquiv
-
-namespace FanCat
-
-variable {X Y : FanCat.{u}}
-
-/-- The real-linear maps of an isomorphism of bundled fans compose to the identity. -/
-theorem realMap_inv_comp_realMap_hom (e : X ≅ Y) :
-    e.inv.hom.realMap ∘ₗ e.hom.hom.realMap = LinearMap.id := by
-  simpa only [hom_comp, hom_id, FanHom.comp_realMap, FanHom.id_realMap] using
-    congrArg (fun f ↦ (Hom.hom f).realMap) e.hom_inv_id
-
-/-- The lattice maps of an isomorphism of bundled fans compose to the identity. -/
-theorem latticeMap_inv_comp_latticeMap_hom (e : X ≅ Y) :
-    e.inv.hom.latticeMap.comp e.hom.hom.latticeMap = AddMonoidHom.id X.N := by
-  simpa only [hom_comp, hom_id, FanHom.comp_latticeMap, FanHom.id_latticeMap] using
-    congrArg (fun f ↦ (Hom.hom f).latticeMap) e.hom_inv_id
-
-end FanCat
-
-/-- An isomorphism of bundled fans gives a fan equivalence. -/
-def _root_.CategoryTheory.Iso.toFanEquiv {X Y : FanCat.{u}} (e : X ≅ Y) :
-    FanEquiv X.fan Y.fan where
-  latticeEquiv := AddMonoidHom.toAddEquiv e.hom.hom.latticeMap e.inv.hom.latticeMap
-    (FanCat.latticeMap_inv_comp_latticeMap_hom e)
-    (FanCat.latticeMap_inv_comp_latticeMap_hom e.symm)
-  realEquiv := LinearEquiv.ofLinearMap e.hom.hom.realMap e.inv.hom.realMap
-    (FanCat.realMap_inv_comp_realMap_hom e.symm) (FanCat.realMap_inv_comp_realMap_hom e)
-  map_lattice := e.hom.hom.map_lattice
-  map_mem σ := by
-    have hgf := FanCat.realMap_inv_comp_realMap_hom e
-    have hfg := FanCat.realMap_inv_comp_realMap_hom e.symm
-    refine ⟨fun h ↦ ?_, e.hom.hom.map_mem_cones_of_comp_eq_id e.inv.hom hgf hfg⟩
-    have := e.inv.hom.map_mem_cones_of_comp_eq_id e.hom.hom hfg hgf h
-    rwa [LinearEquiv.toLinearMap_ofLinearMap, PointedCone.map_map, hgf, PointedCone.map_id] at this
-
-/-- The fan morphism of the fan equivalence of an isomorphism is its forward morphism. -/
-@[simp]
-theorem _root_.CategoryTheory.Iso.toFanEquiv_toFanHom {X Y : FanCat.{u}} (e : X ≅ Y) :
-    e.toFanEquiv.toFanHom = e.hom.hom :=
-  FanHom.ext (by rw [FanEquiv.toFanHom_latticeMap]; rfl)
-
-/-- Converting a fan equivalence to an isomorphism and back recovers it. -/
-@[simp]
-theorem FanEquiv.toIso_toFanEquiv {N N' V V' : Type u} [AddCommGroup N] [AddCommGroup N']
-    [AddCommGroup V] [AddCommGroup V'] [Module ℝ V] [Module ℝ V'] {i : N →+ V} {i' : N' →+ V'}
-    {Φ : Fan i} {Ψ : Fan i'} (e : FanEquiv Φ Ψ) : e.toIso.toFanEquiv = e :=
-  FanEquiv.ext <| AddEquiv.ext fun n ↦ by
-    simp [CategoryTheory.Iso.toFanEquiv]
-
-/-- Converting an isomorphism of bundled fans to a fan equivalence and back recovers it. -/
-@[simp]
-theorem _root_.CategoryTheory.Iso.toFanEquiv_toIso {X Y : FanCat.{u}} (e : X ≅ Y) :
-    e.toFanEquiv.toIso = e :=
-  Iso.ext <| FanCat.hom_ext <| e.toFanEquiv_toFanHom
 
 end TauCeti.Toric
