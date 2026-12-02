@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Ramsey.UpperBound
 import Mathlib.Combinatorics.SimpleGraph.Circulant
 import Mathlib.Data.ZMod.Defs
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -49,32 +50,11 @@ open SimpleGraph
 
 namespace TauCeti
 
-/-- The pentagon has no independent set of three vertices. -/
-private theorem indepSetFree_three_cycleGraph_five : (cycleGraph 5).IndepSetFree 3 := by
-  rw [← cliqueFree_compl]
-  by_contra h
-  let φ := topEmbeddingOfNotCliqueFree h
-  have hφ (i j : Fin 3) (hij : i ≠ j) : (cycleGraph 5)ᶜ.Adj (φ i) (φ j) :=
-    φ.map_adj_iff.2 hij
-  have key : ∀ a b : Fin 5, (cycleGraph 5)ᶜ.Adj a b → ∀ c, (cycleGraph 5)ᶜ.Adj a c →
-      ¬(cycleGraph 5)ᶜ.Adj b c := by
-    decide
-  exact key _ _ (hφ 0 1 (by decide)) _ (hφ 0 2 (by decide)) (hφ 1 2 (by decide))
-
 /-- The graph on `ZMod 13` joining two vertices whose difference is a nonzero cube, one of
 `1, 5, 8, 12`, has no triangle. -/
 private theorem cliqueFree_three_circulantGraph_cubes :
-    (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).CliqueFree 3 := by
-  by_contra h
-  let φ := topEmbeddingOfNotCliqueFree h
-  have hφ (i j : Fin 3) (hij : i ≠ j) :
-      (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).Adj (φ i) (φ j) :=
-    φ.map_adj_iff.2 hij
-  have key : ∀ a b : ZMod 13, (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).Adj a b →
-      ∀ c, (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).Adj a c →
-        ¬(circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).Adj b c := by
-    decide +kernel
-  exact key _ _ (hφ 0 1 (by decide)) _ (hφ 0 2 (by decide)) (hφ 1 2 (by decide))
+    (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).CliqueFree 3 :=
+  cliqueFree_three_iff.2 (by decide +kernel)
 
 /-- The graph on `ZMod 13` joining two vertices whose difference is a nonzero cube, one of
 `1, 5, 8, 12`, has no independent set of five vertices. -/
