@@ -63,6 +63,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   involutions.
 * `IsDedekindDomain.FiniteAdeleRing.star_apply_conjPlace`: the components of the conjugate of a
   finite adele.
+* `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the
+  valuation of the component of `a` at `conj w`.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
@@ -253,6 +255,16 @@ theorem star_apply_eq_adicCompletionCongr {w w' : HeightOneSpectrum (𝓞 E)}
       HeightOneSpectrum.adicCompletionCongr w w' (complexConj E).toRingEquiv hw (a w) := by
   obtain rfl := HeightOneSpectrum.eq_conjPlace_iff.2 hw
   exact star_apply_conjPlace a w
+
+/-- The component at a finite place `w` of the conjugate of a finite adele `a` has the valuation
+of the component of `a` at the conjugate place `conj w`. -/
+@[simp]
+theorem valued_star_apply (a : 𝔸ᶠ[E]) (w : HeightOneSpectrum (𝓞 E)) :
+    Valued.v ((star a) w) = Valued.v (a w.conjPlace) := by
+  have hw (x : E) : w.valuation E ((complexConj E).toRingEquiv x) =
+      w.conjPlace.valuation E x :=
+    HeightOneSpectrum.valuation_complexConj w x
+  rw [star_apply_eq_adicCompletionCongr hw, HeightOneSpectrum.valued_adicCompletionCongr]
 
 /-- At a fixed place, the integral projection commutes with conjugation. -/
 @[simp]
