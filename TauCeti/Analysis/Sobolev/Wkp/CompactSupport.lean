@@ -31,7 +31,9 @@ assumption on `Ω` (`TauCeti.Wkp.dense_exists_isCompact_value_ae_eq_zero`).
 
 Away from the boundary every element of `W^{k,p}(Ω)` is a whole-space Sobolev function: on an open
 set `Q` with compact closure inside `Ω` it agrees with an element of `W^{k,p}(E)`, its product with
-a smooth cutoff extended by zero (`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`).
+a smooth cutoff extended by zero (`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`). Since the
+cutoff takes values in `[0, 1]`, this extension keeps every almost-everywhere bound `|u| ≤ R` on
+`Ω` with `R ≥ 0`.
 
 ## References
 
@@ -218,24 +220,41 @@ theorem dense_exists_isCompact_value_ae_eq_zero (hp : p ≠ ∞) (k : ℕ) :
   exact hcl (mem_univ u)
 
 /-- **Localization away from the boundary.** An element `u` of `W^{k,p}(Ω)` agrees on an open set
-`Q` with compact closure inside `Ω` with an element of `W^{k,p}(E)`: the product of `u` with a
-smooth cutoff equal to `1` near `closure Q`, extended by zero. No regularity of `∂Ω` is assumed. -/
+`Q` with compact closure inside `Ω` with an element `g` of `W^{k,p}(E)`: the product of `u` with a
+smooth cutoff equal to `1` near `closure Q`, extended by zero. No regularity of `∂Ω` is assumed.
+The cutoff takes values in `[0, 1]`, so `|g| ≤ R` almost everywhere on `E` whenever `|u| ≤ R`
+almost everywhere on `Ω` and `R ≥ 0`. -/
 theorem exists_value_ae_eq_of_isCompact_closure {Q : Opens E}
     (hQc : IsCompact (closure (Q : Set E))) (hQΩ : closure (Q : Set E) ⊆ Omega) {k : ℕ}
     (u : Wkp mu Omega p k) :
-    ∃ g : Wkp mu ⊤ p k, (value k g : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] value k u := by
-  obtain ⟨ψ, hψ, -, hψ1, hψc, hψΩ⟩ := hQc.exists_contDiff_cutoff_eventuallyEq_one Omega.isOpen hQΩ
+    ∃ g : Wkp mu ⊤ p k, (value k g : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] value k u ∧
+      ∀ R : ℝ, 0 ≤ R → (∀ᵐ x ∂mu.restrict Omega, ‖value k u x‖ ≤ R) →
+        ∀ᵐ x ∂mu, ‖value k g x‖ ≤ R := by
+  obtain ⟨ψ, hψ, hψr, hψ1, hψc, hψΩ⟩ :=
+    hQc.exists_contDiff_cutoff_eventuallyEq_one Omega.isOpen hQΩ
   obtain ⟨u', hu'⟩ := exists_value_ae_eq_mul_of_hasCompactSupport k hψ hψc u
   obtain ⟨g, hg⟩ := exists_value_ae_eq_indicator_of_isClosed (V := ⊤) (isClosed_tsupport ψ)
     (inter_subset_right.trans hψΩ) k u' (by
       filter_upwards [hu'] with x hx hxK
       rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
   have hQ : (Q : Set E) ⊆ Omega := subset_closure.trans hQΩ
-  refine ⟨g, ?_⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 le_top) hg,
-    ae_restrict_of_ae_restrict_of_subset hQ hu',
-    ae_restrict_mem Q.isOpen.measurableSet] with x h₁ h₂ hxQ
-  rw [h₁, indicator_of_mem (hQ hxQ), h₂, (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
+  refine ⟨g, ?_, fun R hR0 hR ↦ ?_⟩
+  · filter_upwards [ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 le_top) hg,
+      ae_restrict_of_ae_restrict_of_subset hQ hu',
+      ae_restrict_mem Q.isOpen.measurableSet] with x h₁ h₂ hxQ
+    rw [h₁, indicator_of_mem (hQ hxQ), h₂, (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
+  -- Off `Ω` the extension vanishes; on `Ω` its value is `ψ u` with `0 ≤ ψ ≤ 1`.
+  have hg' : value k g =ᵐ[mu] (Omega : Set E).indicator (value k u') := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hg
+  filter_upwards [hg', (ae_restrict_iff' Omega.isOpen.measurableSet).1 (hu'.and hR)]
+    with x h₁ h₂
+  rw [h₁]
+  by_cases hx : x ∈ (Omega : Set E)
+  · obtain ⟨h₃, h₄⟩ := h₂ hx
+    obtain ⟨h₅, h₆⟩ := hψr (mem_range_self x)
+    rw [indicator_of_mem hx, h₃, norm_mul, Real.norm_of_nonneg h₅]
+    exact (mul_le_of_le_one_left (norm_nonneg _) h₆).trans h₄
+  · rwa [indicator_of_notMem hx, norm_zero]
 
 end TauCeti.Wkp
 
