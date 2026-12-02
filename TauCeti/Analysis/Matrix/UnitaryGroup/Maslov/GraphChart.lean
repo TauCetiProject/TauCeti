@@ -232,7 +232,7 @@ theorem isUnit_det_one_add_souriau_iff_forall_re_eq_zero {U : unitaryGroup n ℂ
       simpa [add_mulVec, smul_mulVec, map_ofReal_mulVec] using hre k
     subst hx
     ext k
-    simp [mulVec, dotProduct]
+    simp [← Pi.zero_def]
   · -- An eigenvector of `U Uᵀ` at `-1` gives a nonzero vector `i x` of `U ℝⁿ` with `x` real.
     intro h
     by_contra hU

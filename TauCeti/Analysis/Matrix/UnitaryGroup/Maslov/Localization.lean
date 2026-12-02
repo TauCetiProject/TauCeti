@@ -135,6 +135,19 @@ theorem souriau_eq_cayley_of_coe_eq_mul {U : unitaryGroup n ℂ} {A M : Matrix n
     _ = Y⁻¹ * X := by rw [mul_nonsing_inv_cancel_left _ _ hX]
     _ = cayley (A.map (↑)) := (cayley_eq_inv_mul _).symm
 
+/-- A unitary frame `V` given by the real orthonormalization of `F = 1 + i A`, for a real symmetric
+matrix `A`, frames the graph `{x + i A x}` and has Souriau map the Cayley transform of `A`. -/
+private theorem realImage_eq_and_souriau_eq_cayley_of_coe_eq_realOrthonormalize
+    {A : Matrix n n ℝ} (hA : A.IsHermitian) {F : GL n ℂ}
+    (hF : (F : Matrix n n ℂ) = 1 + Complex.I • A.map ((↑) : ℝ → ℂ)) {V : unitaryGroup n ℂ}
+    (hV : (V : Matrix n n ℂ) = realOrthonormalize F) :
+    (V : Matrix n n ℂ).realImage = (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ∧
+      (souriau V : Matrix n n ℂ) = cayley (A.map ((↑) : ℝ → ℂ)) := by
+  have h := coe_realOrthonormalize F
+  rw [hF] at h
+  exact ⟨by rw [hV, realImage_realOrthonormalize, hF],
+    souriau_eq_cayley_of_coe_eq_mul hA (hV.trans h)⟩
+
 /-- **Frames of a graph.** The graph `{x + i A x}` of a real symmetric matrix `A` has a unitary
 frame whose Souriau map is the Cayley transform of `A`: the real orthonormalization of
 `1 + i A`. -/
@@ -144,14 +157,10 @@ theorem exists_realImage_eq_and_souriau_eq_cayley {A : Matrix n n ℝ} (hA : A.I
       (souriau V : Matrix n n ℂ) = cayley (A.map ((↑) : ℝ → ℂ)) := by
   have hdet : IsUnit (1 + Complex.I • A.map ((↑) : ℝ → ℂ)) :=
     (isUnit_iff_isUnit_det _).2 hA.map_ofReal.isUnit_det_one_add_I_smul
-  have hF : (hdet.unit : Matrix n n ℂ) = 1 + Complex.I • A.map ((↑) : ℝ → ℂ) := hdet.unit_spec
-  have h := coe_realOrthonormalize hdet.unit
-  rw [hF] at h
-  refine ⟨⟨_, realOrthonormalize_mem_unitaryGroup (M := hdet.unit) (by
-    rw [hF]
-    exact hA.map_im_conjTranspose_mul_self_one_add_I_smul)⟩, ?_, ?_⟩
-  · rw [realImage_realOrthonormalize, hF]
-  · exact souriau_eq_cayley_of_coe_eq_mul hA h
+  exact ⟨⟨_, realOrthonormalize_mem_unitaryGroup (M := hdet.unit) (by
+    rw [hdet.unit_spec]
+    exact hA.map_im_conjTranspose_mul_self_one_add_I_smul)⟩,
+    realImage_eq_and_souriau_eq_cayley_of_coe_eq_realOrthonormalize hA hdet.unit_spec rfl⟩
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Frames of a path of graphs.** A continuous path `t ↦ A t` of real symmetric matrices has a
@@ -179,11 +188,8 @@ theorem exists_path_realImage_eq_and_souriau_eq_cayley
   have hδc : Continuous δ' :=
     (Units.continuous_val.comp (continuous_realOrthonormalize hFc)).subtype_mk _
   have hδ (t : I) : (δ' t : Matrix n n ℂ) = realOrthonormalize (F t) := (rfl)
-  refine ⟨δ' 0, δ' 1, ⟨⟨δ', hδc⟩, rfl, rfl⟩, fun t ↦ ⟨?_, ?_⟩⟩
-  · simp only [Path.coe_mk_mk, hδ, realImage_realOrthonormalize, hF]
-  · have h := coe_realOrthonormalize (F t)
-    rw [hF] at h
-    exact souriau_eq_cayley_of_coe_eq_mul (hA t) ((hδ t).trans h)
+  exact ⟨δ' 0, δ' 1, ⟨⟨δ', hδc⟩, rfl, rfl⟩, fun t ↦
+    realImage_eq_and_souriau_eq_cayley_of_coe_eq_realOrthonormalize (hA t) (hF t) (hδ t)⟩
 
 /-- The determinant of the Cayley transform of a real symmetric matrix, as a point of the
 circle. -/
