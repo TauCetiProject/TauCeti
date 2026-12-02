@@ -178,20 +178,6 @@ theorem algebraMap_smul_mem_integralForm (a : ℤ[T;T⁻¹])
   rw [algebraMap_smul]
   exact Subalgebra.smul_mem _ hx a
 
-/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
-theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
-    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)
-    {x : B} (hx : x ∈ S) : laurentParameter K ^ n • x ∈ S := by
-  rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
-  exact S.smul_mem hx _
-
-/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `(v^d)^n`. -/
-theorem laurentParameter_pow_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
-    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (d : ℕ)
-    (n : ℤ) {x : B} (hx : x ∈ S) : (laurentParameter K ^ d) ^ n • x ∈ S := by
-  rw [← zpow_natCast, ← zpow_mul]
-  exact laurentParameter_zpow_smul_mem _ hx
-
 /-- `Eᵢ` lies in `U_A` when `vᵢ ≠ vᵢ⁻¹`. -/
 theorem e_mem_integralForm {i : ι}
     (hi : laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ ≠ 0) :

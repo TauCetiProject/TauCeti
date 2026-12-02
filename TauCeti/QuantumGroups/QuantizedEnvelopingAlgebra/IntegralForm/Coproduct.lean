@@ -21,12 +21,15 @@ This file proves that the coproduct `Δ` of `U_v` maps `U_A` into the image of
 `Subalgebra.IsStableUnderHopfOps`.
 
 The divided powers `Eᵢ^(m)` and `Fᵢ^(m)` have the integral coproducts
-`comulAlgHom_quantumDividedPower_e` and `comulAlgHom_quantumDividedPower_f`, and the toral binomials
-the integral coproduct `comulAlgHom_toralBinomial`.
+`comulAlgHom_quantumDividedPower_e` and `comulAlgHom_quantumDividedPower_f` when `[m]_(vᵢ)! ≠ 0`,
+and the toral binomials the integral coproduct `comulAlgHom_toralBinomial` when its denominators
+`u^s - u^(-s)` are nonzero. In the remaining cases the generator is zero, by the field convention
+`0⁻¹ = 0`, and its coproduct lies in the image trivially.
 
-`Δ` restricts to a map `U_A → U_A ⊗[A] U_A` once `U_A ⊗[A] U_A → U_v ⊗[K] U_v` is injective, which
-`Subalgebra.tensorSquareMap_injective` gives when `U_A` is flat over `A`; then
-`Subalgebra.IsStableUnderHopfOps.hopfAlgebra` makes `U_A` a Hopf algebra over `A`.
+`Δ` restricts to a map `U_A → U_A ⊗[A] U_A` when `U_A ⊗[A] U_A → U_v ⊗[K] U_v` is injective.
+`Subalgebra.tensorSquareMap_injective` gives this when `U_A` is flat over `A` and the
+`K`-balanced and `A`-balanced tensor products of `U_v` agree (`TensorProduct.CompatibleSMul`); under
+these hypotheses `Subalgebra.IsStableUnderHopfOps.hopfAlgebra` makes `U_A` a Hopf algebra over `A`.
 
 ## Main results
 
@@ -54,13 +57,6 @@ section IntegralForm
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
   {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
-/-- For `x, y ∈ U_A`, the tensor `x ⊗ y` lies in the image of `U_A ⊗[A] U_A`. -/
-theorem tmul_mem_range_tensorSquareMap
-    {x y : QuantizedEnvelopingAlgebra D (laurentParameter K)}
-    (hx : x ∈ integralForm D K) (hy : y ∈ integralForm D K) :
-    x ⊗ₜ[K] y ∈ (Subalgebra.tensorSquareMap K (integralForm D K)).range :=
-  ⟨⟨x, hx⟩ ⊗ₜ ⟨y, hy⟩, Subalgebra.tensorSquareMap_tmul _ _ _⟩
-
 variable (hserre : ∀ i j, i ≠ j →
   quantumFactorial (laurentParameter K ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 include hserre
@@ -75,7 +71,7 @@ theorem comulAlgHom_quantumDividedPower_e_mem_range_tensorSquareMap (i : ι) (m 
   rw [comulAlgHom_quantumDividedPower_e _ _ _ hm]
   refine sum_mem fun a _ => ?_
   rw [← zpow_natCast]
-  exact laurentParameter_pow_zpow_smul_mem _ _ (tmul_mem_range_tensorSquareMap
+  exact laurentParameter_pow_zpow_smul_mem _ _ (Subalgebra.tmul_mem_range_tensorSquareMap
     (mul_mem (quantumDividedPower_e_mem_integralForm i a) (pow_mem (simpleK_mem_integralForm i) _))
     (quantumDividedPower_e_mem_integralForm i _))
 
@@ -89,7 +85,7 @@ theorem comulAlgHom_quantumDividedPower_f_mem_range_tensorSquareMap (i : ι) (m 
   rw [comulAlgHom_quantumDividedPower_f _ _ _ hm]
   refine sum_mem fun a _ => ?_
   rw [← zpow_natCast]
-  exact laurentParameter_pow_zpow_smul_mem _ _ (tmul_mem_range_tensorSquareMap
+  exact laurentParameter_pow_zpow_smul_mem _ _ (Subalgebra.tmul_mem_range_tensorSquareMap
     (quantumDividedPower_f_mem_integralForm i a)
     (mul_mem (quantumDividedPower_f_mem_integralForm i _)
       (pow_mem (simpleKInv_mem_integralForm i) _)))
@@ -103,7 +99,7 @@ theorem comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap (i : ι) (m : 
   · rw [simpleToralBinomial_def, comulAlgHom_toralBinomial _ _ _ H]
     refine sum_mem fun a _ => ?_
     rw [zero_mul, zpow_zero, one_smul, ← simpleToralBinomial_def, ← simpleToralBinomial_def]
-    exact tmul_mem_range_tensorSquareMap
+    exact Subalgebra.tmul_mem_range_tensorSquareMap
       (mul_mem (simpleToralBinomial_mem_integralForm i a) (k_mem_integralForm _))
       (mul_mem (k_mem_integralForm _) (simpleToralBinomial_mem_integralForm i _))
   · push Not at H
@@ -120,7 +116,7 @@ theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap (y : Y) (c : ℤ) (m
       laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0
   · rw [comulAlgHom_toralBinomial _ _ _ H]
     exact sum_mem fun a _ => laurentParameter_zpow_smul_mem _
-      (tmul_mem_range_tensorSquareMap
+      (Subalgebra.tmul_mem_range_tensorSquareMap
         (mul_mem (toralBinomial_mem_integralForm y c a) (k_mem_integralForm _))
         (mul_mem (k_mem_integralForm _) (toralBinomial_mem_integralForm y 0 _)))
   · push Not at H
@@ -141,7 +137,7 @@ theorem comulAlgHom_mem_range_tensorSquareMap
     (comulAlgHom_toralBinomial_mem_range_tensorSquareMap hserre) (fun a => ?_)
     (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
   · rw [comulAlgHom_k]
-    exact tmul_mem_range_tensorSquareMap (k_mem_integralForm y) (k_mem_integralForm y)
+    exact Subalgebra.tmul_mem_range_tensorSquareMap (k_mem_integralForm y) (k_mem_integralForm y)
   · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, AlgHom.commutes,
       ← IsScalarTower.algebraMap_apply]
     exact Subalgebra.algebraMap_mem _ a
