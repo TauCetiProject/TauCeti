@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -834,15 +835,11 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
     (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right (half_le_self hR.le)
       (zero_le_one.trans hN)) (by positivity)).trans
       (two_mul_mul_div_two_mul_max_add_one_le hlam hβR)
-  -- Countably many of the balls `B(x, R / (4N))`, `x ∈ B(x₀, R/2)`, cover `B(x₀, R/2)`.
-  obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable
-    (fun x : ball x₀ (R / 2) => ball (x : EuclideanSpace ℝ ι) (R / 2 / (2 * N)))
-    fun _ => isOpen_ball
-  have hcover : ball x₀ (R / 2) ⊆ ⋃ x ∈ T, ball (x : EuclideanSpace ℝ ι) (R / 2 / (2 * N)) := by
-    rw [hT]
-    exact fun y hy => mem_iUnion.2 ⟨⟨y, hy⟩, mem_ball_self (by positivity)⟩
-  refine ae_restrict_of_ae_restrict_of_subset hcover
-    ((ae_restrict_biUnion_iff _ hTc _).2 fun x _ => ?_)
+  -- The balls `B(x, R / (4N))`, `x ∈ B(x₀, R/2)`, cover `B(x₀, R/2)`.
+  refine ae_restrict_of_subset_iUnion_isOpen
+    (t := fun x : ball x₀ (R / 2) => ball (x : EuclideanSpace ℝ ι) (R / 2 / (2 * N)))
+    (fun _ => isOpen_ball) (fun y hy => mem_iUnion.2 ⟨⟨y, hy⟩, mem_ball_self (by positivity)⟩)
+    fun x => ?_
   -- On `B(x, R/2) ⊆ B(x₀, R)` the bound holds at the scale `R / 2`, with the norms on `B(x₀, R)`.
   filter_upwards [hloc h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu (half_pos hR) hN
     (ball_subset_ball' (by linarith [mem_ball.1 x.property])) hball hsmall] with y hy
