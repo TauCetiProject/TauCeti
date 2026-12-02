@@ -25,11 +25,14 @@ multiplied pointwise by `χ ∘ det`.
 * `MulChar.detChar_apply`: explicit coefficient formula for `χ.detChar c`.
 * `MulChar.detChar_ofEnd`: `χ.detChar (ofEnd g) = χ g.det`.
 * `MulChar.detChar_eq_one_of_dim_eq_zero`: `χ.detChar o = 1` when `o.dim = 0`.
+* `MulChar.detChar_ne_zero`: `χ.detChar ≠ 0`.
 * `MulChar.detChar_ofEnd_eq_mul`: multiplicativity of `χ.detChar` along an invariant subspace and
   its quotient.
 * `MulChar.detTwist`: the `ℂ`-algebra endomorphism `F ↦ fun c ↦ χ.detChar c * F c` of
   `HallAlgebra k` for finite `k`.
 * `MulChar.detTwist_apply`: evaluation rule `(χ.detTwist F) c = χ.detChar c * F c`.
+* `MulChar.detTwist_mul`: composition law `(χ₁ * χ₂).detTwist F = χ₁.detTwist (χ₂.detTwist F)`.
+* `MulChar.detTwist_constOne`: `χ.detTwist constOne = χ.detChar`.
 * `MulChar.detTwist_rankPart`: `χ.detTwist` commutes with `TauCeti.HallAlgebra.rankPart`.
 * `MulChar.toClassFunction_detChar` and `MulChar.toClassFunction_detTwist`: evaluation of
   `χ.detChar` and `χ.detTwist F` on `GL_n(k)` via `TauCeti.HallAlgebra.toClassFunction`.
@@ -83,6 +86,15 @@ theorem detChar_eq_one_of_dim_eq_zero (χ : MulChar k ℂ) {o : SimilarityClass 
   rw [← ofEnd_rep o]
   simp [-ofEnd_rep, LinearMap.det_eq_one_of_subsingleton]
 
+/-- Every determinant character `χ.detChar` is nonzero (it equals `1` on the rank-`0` class). -/
+@[simp]
+theorem detChar_ne_zero (χ : MulChar k ℂ) : χ.detChar ≠ 0 := by
+  intro h
+  have h0 : χ.detChar (ofEnd (0 : Module.End k (Fin 0 → k))) = 1 :=
+    detChar_eq_one_of_dim_eq_zero χ (by simp)
+  rw [h] at h0
+  exact zero_ne_one h0
+
 /-- The determinant character is multiplicative along an invariant subspace and its quotient. -/
 theorem detChar_ofEnd_eq_mul (χ : MulChar k ℂ) {V : Type*} [AddCommGroup V] [Module k V]
     [Module.Finite k V] {g : Module.End k V} {U : Submodule k V} (hU : U ∈ g.invtSubmodule) :
@@ -130,6 +142,18 @@ noncomputable def detTwist (χ : MulChar k ℂ) : HallAlgebra k →ₐ[ℂ] Hall
 theorem detTwist_apply (χ : MulChar k ℂ) (F : HallAlgebra k) (c : SimilarityClass k) :
     χ.detTwist F c = χ.detChar c * F c := by
   simp only [detTwist, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- Twisting by a product of characters is the composition of the individual determinant twists. -/
+theorem detTwist_mul (χ₁ χ₂ : MulChar k ℂ) (F : HallAlgebra k) :
+    (χ₁ * χ₂).detTwist F = χ₁.detTwist (χ₂.detTwist F) := by
+  ext c
+  simp [detTwist_apply, detChar_apply, mul_assoc]
+
+/-- Twisting the constant function `𝟙` by `χ` yields the determinant character `χ.detChar`. -/
+@[simp]
+theorem detTwist_constOne (χ : MulChar k ℂ) : χ.detTwist constOne = χ.detChar := by
+  ext c
+  simp [detTwist_apply, constOne_apply]
 
 /-- Twisting by `χ.detChar` commutes with restriction to similarity classes of a given rank. -/
 @[simp]
