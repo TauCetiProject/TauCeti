@@ -68,9 +68,8 @@ end Map
 @[simp]
 theorem charPoly_map {R S : Type*} [CommRing R] [CommRing S] (E : LinearRecurrence R)
     (f : R →+* S) : (E.map f).charPoly = E.charPoly.map f := by
-  simp only [charPoly, map, Function.comp_apply, Polynomial.map_sub, Polynomial.map_sum,
-    map_monomial, map_one]
-  rfl
+  dsimp only [charPoly, map, Function.comp_apply]
+  simp only [Polynomial.map_sub, Polynomial.map_sum, map_monomial, map_one]
 
 /-- The characteristic polynomial of the order-two linear recurrence `⟨2, ![a, b]⟩`
 (`u (n + 2) = a * u n + b * u (n + 1)`) is `X ^ 2 - C b * X - C a`. -/
