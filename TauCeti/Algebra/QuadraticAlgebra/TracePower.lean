@@ -26,26 +26,27 @@ public section
 
 namespace QuadraticAlgebra
 
-/-- If `x + y = b` and `xy = -a`, the universal quadratic trace computes `x^j + y^j`. -/
-theorem intCast_trace_omega_pow {R : Type*} [CommRing R] {a b : ℤ} {x y : R}
-    (hadd : x + y = (b : R)) (hmul : x * y = -(a : R)) (j : ℕ) :
-    ((trace ((ω : QuadraticAlgebra ℤ a b) ^ j) : ℤ) : R) = x ^ j + y ^ j := by
-  let f : QuadraticAlgebra ℤ a b →ₐ[ℤ] R := lift ⟨x, by
-    simp only [zsmul_eq_mul, mul_one]
+/-- If `x` and `y` have sum `b` and product `-a` after mapping into `R`, the trace of
+`ω ^ j` maps to `x ^ j + y ^ j`. -/
+theorem algebraMap_trace_omega_pow {A R : Type*} [CommRing A] [CommRing R] [Algebra A R]
+    {a b : A} {x y : R} (hadd : x + y = algebraMap A R b)
+    (hmul : x * y = -algebraMap A R a) (j : ℕ) :
+    algebraMap A R (trace ((ω : QuadraticAlgebra A a b) ^ j)) = x ^ j + y ^ j := by
+  let f : QuadraticAlgebra A a b →ₐ[A] R := lift ⟨x, by
+    simp only [Algebra.smul_def, mul_one]
     calc
       x * x = x * (x + y) - x * y := by ring
-      _ = (a : R) + (b : R) * x := by rw [hadd, hmul, sub_neg_eq_add, add_comm, mul_comm x]⟩
+      _ = algebraMap A R a + algebraMap A R b * x := by
+        rw [hadd, hmul, sub_neg_eq_add, add_comm, mul_comm x]⟩
   have hf : f ω = x := by simp [f]
   have hfs : f (star ω) = y := by
     apply add_left_cancel (a := x)
     calc
       x + f (star ω) = f (ω + star ω) := by rw [map_add, hf]
-      _ = (b : R) := by rw [← algebraMap_trace_eq_add_star, trace_omega, AlgHom.commutes,
-        algebraMap_int_eq, Int.coe_castRingHom]
+      _ = algebraMap A R b := by rw [← algebraMap_trace_eq_add_star, trace_omega, AlgHom.commutes]
       _ = x + y := hadd.symm
-  simpa only [AlgHom.commutes, map_add, star_pow, map_pow, hf, hfs,
-    algebraMap_int_eq, Int.coe_castRingHom, map_intCast] using
-    congrArg f (algebraMap_trace_eq_add_star ((ω : QuadraticAlgebra ℤ a b) ^ j))
+  simpa only [AlgHom.commutes, map_add, star_pow, map_pow, hf, hfs] using
+    congrArg f (algebraMap_trace_eq_add_star ((ω : QuadraticAlgebra A a b) ^ j))
 
 /-- The trace of any positive power of a trace-one quadratic generator is congruent to
 one modulo any divisor of its norm. -/
@@ -77,8 +78,11 @@ theorem exists_isCoprime_pow_add_pow {R : Type*} [CommRing R] {n : ℕ} {N : ℤ
     (hadd : x + y = 1) (hmul : x * y = (N : R)) {j : ℕ} (hj : 0 < j) :
     ∃ c : ℤ, IsCoprime (n : ℤ) c ∧ (c : R) = x ^ j + y ^ j := by
   let c : ℤ := QuadraticAlgebra.trace ((QuadraticAlgebra.omega : QuadraticAlgebra ℤ (-N) 1) ^ j)
-  refine ⟨c, ?_, QuadraticAlgebra.intCast_trace_omega_pow (a := -N) (b := 1)
-    (by simpa only [Int.cast_one] using hadd) (by simpa only [Int.cast_neg, neg_neg] using hmul) j⟩
+  have htrace : algebraMap ℤ R c = x ^ j + y ^ j :=
+    QuadraticAlgebra.algebraMap_trace_omega_pow (a := -N) (b := (1 : ℤ))
+      (by simpa only [map_one] using hadd)
+      (by simpa only [map_neg, neg_neg, algebraMap_int_eq, Int.coe_castRingHom] using hmul) j
+  refine ⟨c, ?_, by simpa only [algebraMap_int_eq, Int.coe_castRingHom] using htrace⟩
   rw [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
   refine Nat.coprime_of_dvd fun p hp hpn hpc ↦ ?_
   have hc : c ≡ 1 [ZMOD p] := QuadraticAlgebra.trace_omega_pow_modEq_one (hN p hp hpn) hj
