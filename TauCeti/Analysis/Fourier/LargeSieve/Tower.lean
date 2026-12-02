@@ -14,10 +14,18 @@ import TauCeti.Geometry.Convex.ConvexSpace.WeightedSum
 /-!
 # The abstract large sieve for a tower
 
-The points are lists of positive-size blocks, graded by total size. At each level the
-positive semidefinite kernels are controlled on pivot cosets by a Poisson bound for
-unit blocks and a block bound for larger blocks. Off-diagonal pivot pairs are controlled
-by the lift and lattice-sum bounds.
+`TauCeti.LargeSieve.tower_inequality` is the abstract large-sieve inequality for a tower: for tower
+data `D` of height `L + 1` satisfying `TowerBounds D C₁ C₄ jmath`, vectors `V p` at the points of
+the top level, and coefficient families `c ρ` dominated by the top-level kernel,
+`∑ ρ ∈ R, ‖∑' p, c ρ p • V p‖ ^ 2` is at most
+`(1 + C * (L + 1) * (C / D.separation) ^ f) * ∏ i < L + 1, (1 + D.error (i + 1)) * jmath`, with a
+constant `C` depending only on `C₁` and `C₄`.
+
+The proof bounds the pairing of each level with its Gram kernel by those of the lower levels. The
+points are lists of positive-size blocks, graded by total size. At each level the positive
+semidefinite kernels are controlled on pivot cosets by a Poisson bound for unit blocks and a block
+bound for larger blocks. Off-diagonal pivot pairs are controlled by the lift and lattice-sum bounds.
+Iterating over the levels and letting the pivot sets grow gives the inequality.
 
 The tower data and hypotheses are defined in `TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs`.
 
@@ -46,10 +54,9 @@ private noncomputable def towerLevel {T : Type*} (S : Finset T) (i : ℕ) : Fins
   Finset.univ.map (towerEmbedding S i)
 
 private noncomputable def towerLevelEquiv {T : Type*} (S : Finset T) (i : ℕ) :
-    Point S i ≃ towerLevel S i := by
-  let e : Point S i ≃ (Finset.univ : Finset (Point S i)) :=
-    ⟨fun p => ⟨p, Finset.mem_univ p⟩, Subtype.val, fun _ => rfl, fun _ => rfl⟩
-  exact e.trans (Finset.equivMap (towerEmbedding S i) Finset.univ)
+    Point S i ≃ towerLevel S i :=
+  (Equiv.subtypeUnivEquiv Finset.mem_univ).symm.trans
+    (Finset.equivMap (towerEmbedding S i) Finset.univ)
 
 private theorem fits_of_mem_towerLevel {T : Type*} (S : Finset T) {i : ℕ} {p : Point T i}
     (hp : p ∈ towerLevel S i) : p.Fits (fun _ _ => (S : Set T)) := by
@@ -62,6 +69,18 @@ private theorem fits_of_mem_towerLevel {T : Type*} (S : Finset T) {i : ℕ} {p :
   | nil => exact Point.fits_nil _
   | snoc _ _ t ih => exact (Point.fits_snoc _ _ _ _).mpr ⟨ih, t.property⟩
 
+/-- A complex number whose norm is at most `m * X a` for some index `a`, with `X ≥ 0`, has real
+part at most `m * ∑ a, X a` if `0 ≤ m`, and at most `0` otherwise. -/
+private theorem re_le_ite_mul_sum_of_exists {ι : Type*} [Fintype ι] {z : ℂ} {m : ℝ}
+    {X : ι → ℝ} (hX : ∀ a, 0 ≤ X a) (h : ∃ a, ‖z‖ ≤ m * X a) :
+    z.re ≤ (if 0 ≤ m then m else 0) * ∑ a, X a := by
+  obtain ⟨a, ha⟩ := h
+  refine (Complex.re_le_norm z).trans (ha.trans ?_)
+  split_ifs with hm
+  · exact mul_le_mul_of_nonneg_left (Finset.single_le_sum (fun b _ => hX b) (Finset.mem_univ a)) hm
+  · rw [zero_mul]
+    exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hm) (hX a)
+
 section FiniteTower
 
 variable {E W : Type*} [Field E] [Fintype W] {L f : ℕ} {D : TowerData E W L f}
@@ -73,7 +92,8 @@ private theorem diagonal_nonneg {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w :
     (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ) (hκ : κ.PosSemidef) (t : Eˣ) :
     0 ≤ (D.blockPairing ε hj w Y κ t t).re := by
   rw [D.re_blockPairing_eq_hadamardPairing]
-  exact Matrix.hadamardPairing_nonneg ((H.gram_pos ε hε i hi w).submatrix _) hκ (D.weight_pos w).le
+  exact Matrix.hadamardPairing_nonneg ((H.gram_posSemidef ε hε i hi w).submatrix _) hκ
+    (D.weight_pos w).le
 
 private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : W)
     (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) (J : Eˣ → Matrix Y Y ℂ)
@@ -114,15 +134,12 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
     obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hu
     exact congrArg r ((hr a ha).2 ▸ (hr b hb).2 ▸ he)
   have hjpos (t : Eˣ) (ht : t ∈ S) : (J t).PosSemidef := by
-    have hslice : (D.slice hj Y t).PosSemidef := by
-      rw [slice_eq_submatrix]
-      exact (H.kernel_pos i hi).submatrix (fun p : Y => Point.snoc p.val hj t)
-    simpa only [sub_add_cancel] using (hJ t ht).add hslice
+    simpa only [sub_add_cancel] using (hJ t ht).add (H.slice_posSemidef hj hi Y t)
   have hmono (t : Eˣ) (ht : t ∈ S) :
       (D.blockPairing ε hj w Y (D.slice hj Y t) t t).re ≤
         (D.blockPairing ε hj w Y (J t) t t).re := by
     simp only [D.re_blockPairing_eq_hadamardPairing]
-    exact Matrix.hadamardPairing_mono ((H.gram_pos ε hε i hi w).submatrix _) (hJ t ht)
+    exact Matrix.hadamardPairing_mono ((H.gram_posSemidef ε hε i hi w).submatrix _) (hJ t ht)
       (D.weight_pos w).le
   apply (Finset.sum_le_sum hmono).trans
   calc
@@ -169,7 +186,8 @@ private theorem averagePair_nonneg {j : ℕ} (hj : j ≤ L + 1)
     0 ≤ averagePair (D := D) (ε := ε) Y P κ := by
   rw [averagePair_apply]
   exact Finset.sum_nonneg fun u _ =>
-    mul_nonneg (P.weights_nonneg u) (D.pairing_nonneg ((H.gram_pos ε hε _ hj u).submatrix _) hκ)
+    mul_nonneg (P.weights_nonneg u)
+      (D.pairing_nonneg ((H.gram_posSemidef ε hε _ hj u).submatrix _) hκ)
 
 private noncomputable def blockLoss {E W : Type*} [Field E] {L f : ℕ}
     (D : TowerData E W L f) (C₄ : ℝ) (i j : ℕ) : ℝ :=
@@ -200,13 +218,12 @@ private theorem coset_unit_bound {j : ℕ} (hi : j + 1 ≤ L + 1) (w : W)
       F κ = D.pairing ε w Y κ +
         D.latticeError C₁ * ∑ a, averagePair (D := D) (ε := ε) Y (P a) κ := by
     simp [F, pairingLinear, Matrix.hadamardPairingLinear_apply, pairing_eq_hadamardPairing]
-  have hδ : 0 ≤ D.latticeError C₁ := by
-    simpa using H.wave_sum (j + 1) (by omega) hi ∅ (by simp)
+  have hδ := H.latticeError_nonneg
   have hj : j ≤ L + 1 := by omega
   refine ⟨F, fun κ hκ => ?_, fun κ hκ a => ?_, ?_⟩
   · rw [hF]
-    exact add_nonneg (D.pairing_nonneg ((H.gram_pos ε hε _ hj w).submatrix _) hκ) (mul_nonneg hδ
-      (Finset.sum_nonneg fun a _ => averagePair_nonneg H hε hj Y (P a) κ hκ))
+    exact add_nonneg (D.pairing_nonneg ((H.gram_posSemidef ε hε _ hj w).submatrix _) hκ)
+      (mul_nonneg hδ (Finset.sum_nonneg fun a _ => averagePair_nonneg H hε hj Y (P a) κ hκ))
   · obtain ⟨hzero, hfreq⟩ := hwave Y κ hκ
     have hall (Z : Finset E) (hZ : ∀ x ∈ Z, x ∈ D.dualLattice (j + 1) ∧ x ≠ 0) :
         ∑ x ∈ Z, ‖D.frequency ε (j + 1) w Y κ x‖ ≤
@@ -219,7 +236,7 @@ private theorem coset_unit_bound {j : ℕ} (hi : j + 1 ≤ L + 1) (w : W)
     have hp := H.poisson ε hε j hi w Y κ hκ _ hall S a
     rw [hF]
     rw [hzero, Complex.norm_real,
-      Real.norm_of_nonneg (D.pairing_nonneg ((H.gram_pos ε hε _ hj w).submatrix _) hκ)] at hp
+      Real.norm_of_nonneg (D.pairing_nonneg ((H.gram_posSemidef ε hε _ hj w).submatrix _) hκ)] at hp
     exact hp
   · rw [hF, add_mul, one_mul, mul_assoc, mul_left_comm ((2 : ℝ) ^ f)]
     refine add_le_add (hM w (by omega)) (mul_le_mul_of_nonneg_left ?_ hδ)
@@ -243,7 +260,7 @@ private theorem coset_block_bound (h₄ : 1 ≤ C₄) {i j : ℕ} (hj : j < i) (
         ∑ t ∈ cosetPivots (D.lattice (j + 1) (i - j)) S a,
           (D.blockPairing ε hj w Y κ t t).re ≤ F κ) ∧
       F ((D.kernel j).submatrix (↑) (↑)) ≤ blockLoss D C₄ i j * M := by
-  obtain ⟨P, hP, hblock⟩ := H.block ε hε hj hi hs w hbudget
+  obtain ⟨P, hP, hblock⟩ := H.block ε hε hj hi hs w hbudget Y
   let F := blockLoss D C₄ i j • averagePair (D := D) (ε := ε) Y P
   have hF (κ : Matrix Y Y ℂ) : F κ =
       blockLoss D C₄ i j * ∑ u, P.weights u * D.pairing ε u Y κ := by
@@ -252,7 +269,7 @@ private theorem coset_block_bound (h₄ : 1 ≤ C₄) {i j : ℕ} (hj : j < i) (
   refine ⟨F, fun κ hκ => ?_, fun κ hκ a => ?_, ?_⟩
   · exact mul_nonneg hB (averagePair_nonneg H hε (by omega) Y P _ hκ)
   · rw [hF]
-    exact hblock Y κ hκ S a
+    exact hblock κ hκ S a
   · rw [hF]
     exact mul_le_mul_of_nonneg_left (StdSimplex.sum_weights_mul_le _ _ M
       (fun u hu => hM u (le_of_not_gt fun h => hu (D.stringBudget_iff.mp hP u h)))) hB
@@ -266,6 +283,8 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
           (fun p => (p, t)) (fun q => (q, u))) t u).re) ≤
       (1 + (3 : ℝ) ^ f * D.latticeError C₁) * A := by
   classical
+  -- `N v t u` is the block pairing of the string `v` between the final pivots `t` and `u`, and
+  -- `d v t` is its real diagonal; the diagonal sums are at most `A` by `hdiag`.
   let N (v : W) (t u : S) : ℂ :=
     D.blockPairing ε hj v Y ((D.blockKernel hj Y S).submatrix
       (fun p => (p, t)) (fun q => (q, u))) t u
@@ -279,17 +298,13 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
     simp only [d, N, hslice_eq]
   have hd (v : W) (t : S) : 0 ≤ d v t := by
     rw [hd_eq]
-    have hslice : (D.slice hj Y t).PosSemidef := by
-      rw [slice_eq_submatrix]
-      exact (H.kernel_pos i hi).submatrix (fun p : Y => Point.snoc p.val hj t.val)
-    exact diagonal_nonneg H hε hj hi v Y _ hslice t
+    exact diagonal_nonneg H hε hj hi v Y _ (H.slice_posSemidef hj hi Y t) t
   have hdA (v : W) (hv : D.letters v ≤ D.letters w + D.exponent) : ∑ t, d v t ≤ A := by
     -- Identify the diagonal blocks with slices as in `hd`.
     simp only [hd_eq]
     rw [Finset.sum_coe_sort (f := fun t => (D.blockPairing ε hj v Y (D.slice hj Y t) t t).re)]
     exact hdiag v hv
-  have hδ : 0 ≤ D.latticeError C₁ := by
-    simpa using H.wave_sum i (by omega) hi ∅ (by simp)
+  have hδ := H.latticeError_nonneg
   have hzero (t u : S) (htu : t ≠ u)
       (hs : ¬ ((i ≠ L + 1 ∨ i - j ≠ 1) ∧
         (↑t.val⁻¹ : E) - (↑u.val⁻¹ : E) ∈ D.supportLattice (j + 1) (i - j))) :
@@ -299,10 +314,12 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       exact hs (H.support hj hi p q t u (Subtype.coe_injective.ne htu) h')
     simp [N, blockPairing_def, blockKernel_apply, h]
   by_cases htop : i ≠ L + 1 ∨ i - j ≠ 1
-  · obtain ⟨P, hP, hLift⟩ := H.lift ε hε hj hi htop w
+  · -- Away from the top-level unit blocks, bound each off-diagonal entry by the lift bound with
+    -- the truncated lift majorant `K`, whose row and column sums are lattice sums.
+    obtain ⟨P, hP, hLift⟩ := H.lift ε hε hj hi htop w Y
     have hκ : (D.blockKernel hj Y S).PosSemidef := by
       rw [blockKernel_eq_submatrix]
-      exact (H.kernel_pos i hi).submatrix (fun p : Y × S => Point.snoc p.1.val hj p.2.val)
+      exact (H.kernel_posSemidef i hi).submatrix (fun p : Y × S => Point.snoc p.1.val hj p.2.val)
     let G (e : W × W → W) (t : S) := ∑ a, ∑ b, (P a).weights b * (d (e b) t / 2)
     have hd' (b : W × W) (t u : S) : 0 ≤ (d b.1 t + d b.2 u) / 2 :=
       div_nonneg (add_nonneg (hd b.1 t) (hd b.2 u)) (by norm_num)
@@ -328,6 +345,8 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       Fintype.sum_ite_le_of_injective (fun t => inv t - inv u)
         (fun _ _ h => hinv (sub_left_inj.mp h)) (fun x => p x ∧ 0 ≤ m x) m _
         (fun S hS => H.lift_sum hj hi htop S (fun x hx => (hS x hx).1))
+    -- The diagonal entries are the diagonal pairings; an off-diagonal entry vanishes off the
+    -- support lattice and is otherwise at most `K t u` times the averaged diagonal pairings.
     have hentry (t u : S) :
         (N w t u).re ≤ (if t = u then d w t else 0) + K t u * (G Prod.fst t + G Prod.snd u) := by
       by_cases he : t = u
@@ -335,29 +354,17 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
         simp [K, p, d]
       · simp only [he, ite_false, zero_add]
         by_cases hp : p (inv t - inv u)
-        · obtain ⟨a, ha⟩ := hLift Y S _ hκ t u he
+        · have hlift := hLift S _ hκ t u he
           -- Fold the local abbreviations `N`, `m`, `inv` and `d` into the lift bound.
-          change ‖N w t u‖ ≤ m (inv t - inv u) *
-            ∑ v, (P a).weights v * ((d v.1 t + d v.2 u) / 2) at ha
-          have hpos : 0 ≤ ∑ v, (P a).weights v * ((d v.1 t + d v.2 u) / 2) :=
-            Finset.sum_nonneg fun b _ => mul_nonneg ((P a).weights_nonneg b) (hd' b t u)
-          by_cases hm : 0 ≤ m (inv t - inv u)
-          · simp only [K, hp, hm, and_self, ite_true]
-            refine (Complex.re_le_norm _).trans (ha.trans (mul_le_mul_of_nonneg_left ?_ hm))
-            have hsum (e : W × W → W) (v : S) :
-                (∑ b, (P a).weights b * (d (e b) v / 2)) ≤ G e v :=
-              Finset.single_le_sum (f := fun a => ∑ b, (P a).weights b * (d (e b) v / 2))
-                (fun a _ => Finset.sum_nonneg fun b _ =>
-                  mul_nonneg ((P a).weights_nonneg b) (div_nonneg (hd (e b) v) (by norm_num)))
-                (Finset.mem_univ a)
-            simp_rw [add_div, mul_add, Finset.sum_add_distrib]
-            exact add_le_add (hsum Prod.fst t) (hsum Prod.snd u)
-          · simp only [K, hp, hm, and_false, ite_false, zero_mul]
-            exact (Complex.re_le_norm _).trans
-              (ha.trans (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hm) hpos))
+          change ∃ a, ‖N w t u‖ ≤ m (inv t - inv u) *
+            ∑ v, (P a).weights v * ((d v.1 t + d v.2 u) / 2) at hlift
+          refine (re_le_ite_mul_sum_of_exists (fun a => Finset.sum_nonneg fun b _ =>
+            mul_nonneg ((P a).weights_nonneg b) (hd' b t u)) hlift).trans_eq ?_
+          simp only [K, G, hp, true_and, ← Finset.sum_add_distrib, ← mul_add, ← add_div]
         · have hz := hzero t u he (fun h => hp ⟨h.2, sub_ne_zero.mpr (hinv.ne he)⟩)
           rw [hz, Complex.zero_re]
           exact mul_nonneg (hK t u) (add_nonneg (hG _ t) (hG _ u))
+    -- The averaged diagonal pairings sum to at most `3 ^ f * (A / 2)`.
     have hgA (e : W × W → W)
         (he : ∀ b, D.letters (e b) ≤ max (D.letters b.1) (D.letters b.2)) :
         ∑ t, G e t ≤ (3 : ℝ) ^ f * (A / 2) := by
@@ -372,18 +379,10 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       have hb' : max (D.letters b.1) (D.letters b.2) ≤ D.letters w + D.exponent :=
         le_of_not_gt fun h => hb (D.pairBudget_iff.mp (hP a) b h)
       exact div_le_div_of_nonneg_right (hdA (e b) ((he b).trans hb')) (by norm_num)
-    have hmass :
-        (∑ t, ∑ u, K t u * (G Prod.fst t + G Prod.snd u)) ≤
-          D.latticeError C₁ * ((∑ t, G Prod.fst t) + ∑ u, G Prod.snd u) := by
-      simp only [mul_add, Finset.sum_add_distrib]
-      rw [Finset.sum_comm (f := fun t u => K t u * G Prod.snd u)]
-      simp_rw [← Finset.sum_mul]
-      have hr := Finset.sum_le_sum fun t (_ : t ∈ Finset.univ) =>
-        mul_le_mul_of_nonneg_right (hrow t) (hG Prod.fst t)
-      have hc := Finset.sum_le_sum fun u (_ : u ∈ Finset.univ) =>
-        mul_le_mul_of_nonneg_right (hcol u) (hG Prod.snd u)
-      rw [← Finset.mul_sum] at hr hc
-      linarith
+    -- Combine: the diagonal contributes at most `A`, and the Schur-type bound for `K` with the
+    -- averaged diagonal pairings contributes at most `3 ^ f * latticeError * A`.
+    have hmass := Finset.sum_sum_mul_add_le_of_sum_le Finset.univ Finset.univ K (G Prod.fst)
+      (G Prod.snd) _ (fun t _ => hG _ t) (fun u _ => hG _ u) (fun t _ => hrow t) (fun u _ => hcol u)
     -- The pairing of the block kernel is by definition the double sum of the entries of `N w`.
     change (∑ t, ∑ u, (N w t u).re) ≤ _
     refine (Finset.sum_le_sum fun t _ => Finset.sum_le_sum fun u _ => hentry t u).trans ?_
@@ -435,6 +434,15 @@ private noncomputable def energy (D : TowerData E W L f) (ε : ℝ) (S : Finset 
 private noncomputable def levelLoss (D : TowerData E W L f) (C₁ C₄ : ℝ) (i j : ℕ) : ℝ :=
   if i - j = 1 then 1 + (2 : ℝ) ^ f * D.latticeError C₁ else blockLoss D C₄ i j
 
+include H in
+private theorem levelLoss_nonneg (h₄ : 1 ≤ C₄) {i j : ℕ} (hi : i ≤ L + 1) :
+    0 ≤ levelLoss D C₁ C₄ i j := by
+  unfold levelLoss
+  split
+  · have := H.latticeError_nonneg
+    positivity
+  · exact blockLoss_nonneg H h₄ hi
+
 private theorem advance_budget {i j K L a : ℕ} (hj : j < i) (hi : i ≤ L + 1)
     (ha : a ≤ 4 * K * (L + 1 - i)) :
     a + K + (i - j + 1) * K ≤ 4 * K * (L + 1 - j) := by
@@ -459,8 +467,8 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   let G : Matrix Yi Yi ℂ := (D.gram ε (i + 1) w).submatrix (↑) (↑)
   let K : Matrix Yi Yi ℂ := (D.kernel (i + 1)).submatrix (↑) (↑)
   have hsplit := Matrix.sqrt_hadamardPairing_le_sum (towerSplit S i)
-    ((H.gram_pos ε hε (i + 1) hi w).submatrix (↑))
-    ((H.kernel_pos (i + 1) hi).submatrix (↑)) (D.weight w)
+    ((H.gram_posSemidef ε hε (i + 1) hi w).submatrix (↑))
+    ((H.kernel_posSemidef (i + 1) hi).submatrix (↑)) (D.weight w)
   -- Fold the restricted kernels into their local names `G` and `K`.
   rw [energy, pairing_eq_hadamardPairing]
   change √(Matrix.hadamardPairing G K (D.weight w)) ≤ _ at hsplit ⊢
@@ -485,8 +493,8 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
       rcases p with ⟨p, t⟩
       rcases q with ⟨q, u⟩
       rw [Matrix.submatrix_apply, Matrix.submatrix_apply, towerSplit_val, towerSplit_val]
-    simp only [G, K, Matrix.hadamardPairing_def, heq, blockPairing_def, blockKernel_apply,
-      Matrix.submatrix_apply,
+    simp only [G, K, Matrix.hadamardPairing_def, RCLike.re_to_complex, heq, blockPairing_def,
+      blockKernel_apply, Matrix.submatrix_apply,
       Fintype.sum_prod_type_right, Complex.div_ofReal_re, Complex.re_sum,
       Finset.sum_div]
     exact Finset.sum_congr rfl fun t _ => Finset.sum_comm
@@ -494,16 +502,10 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   obtain ⟨Th, hTh⟩ := H.periodic fun _ _ => S
   obtain ⟨hJ, hper, hsum⟩ := hTh j.isLt hi Y (fun p hp => fits_of_mem_towerLevel S hp)
   have he : 0 ≤ 1 + D.error (i + 1) := by linarith [H.error_nonneg (i + 1)]
-  have hδ : 0 ≤ D.latticeError C₁ := by
-    simpa using H.wave_sum (i + 1) (by omega) hi ∅ (by simp)
   have hb (u : W) (hu : D.letters u ≤ D.letters w + D.exponent) :
       D.letters u + (i + 1 - j + 1) * D.exponent ≤ 4 * D.exponent * (L + 1 - j) :=
     (Nat.add_le_add_right hu _).trans (advance_budget j.isLt hi hw)
-  have hc : 0 ≤ levelLoss D C₁ C₄ (i + 1) j := by
-    unfold levelLoss
-    split
-    · positivity
-    · exact blockLoss_nonneg H h₄ hi
+  have hc := levelLoss_nonneg H h₄ (j := j) hi
   refine block_total_le H hε j.isLt hi w Y S _ (mul_nonneg he (mul_nonneg hc (hM₀ j (by omega))))
     (fun u hu => ?_)
   have hspan : 4 * D.exponent * (L + 1 - j) ≤ 4 * D.exponent * (L + 1) :=
@@ -605,6 +607,15 @@ private theorem energy_zero (S : Finset Eˣ) (w : W) :
   simp only [energy, pairing_def, Matrix.submatrix_apply, hUniv, Finset.sum_singleton,
     Point.eq_nil, H.kernel_zero, one_mul]
 
+/-- The reflected geometric sum `∑ j ≤ i, a ^ (i - j)` with ratio `0 ≤ a ≤ 1 / 2` is at most
+`1 + 2 * a`. -/
+private theorem sum_pow_sub_le {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2) (i : ℕ) :
+    ∑ j : Fin (i + 1), a ^ (i - (j : ℕ)) ≤ 1 + 2 * a := by
+  have hr := Finset.sum_range_reflect (fun k => a ^ k) (i + 1)
+  simp only [Nat.add_sub_cancel] at hr
+  rw [Fin.sum_univ_eq_sum_range (fun k => a ^ (i - k)), hr]
+  exact geom_sum_le_one_add_two_mul ha ha' _
+
 include H hε in
 private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
     (S : Finset Eˣ) {c J : ℝ} (ht : 1 ≤ D.separation) (hc₁ : 3 * C₁ ≤ c)
@@ -617,8 +628,7 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
   have hc : 0 ≤ c := by linarith
   have ha : 0 ≤ a := pow_nonneg (div_nonneg hc H.separation_pos.le) f
   have ha₁ : a ≤ 1 / 2 := ha'
-  have hδ : 0 ≤ D.latticeError C₁ := by
-    simpa using H.wave_sum 1 le_rfl (by omega) ∅ (by simp)
+  have hδ := H.latticeError_nonneg
   have hlat : (3 : ℝ) ^ f * D.latticeError C₁ ≤ a := lattice_le H h₁ ht hc₁
   have htwo : (2 : ℝ) ^ f * D.latticeError C₁ ≤ a :=
     (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (by norm_num) f) hδ).trans hlat
@@ -645,11 +655,14 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
     cases n with
     | zero => simpa [M, errorProduct, energy_zero H] using hzero w hw
     | succ i =>
+      -- One layer bounds `√(energy (i + 1))` by a sum over the prefix levels `j ≤ i`.
       have hstep := finite_layer H hε h₄ hn S w hw M (fun j _ => hM₀ j)
         (fun j hj u hu => ih j (by omega) (by omega) u hu)
       let B := (1 + D.error (i + 1)) * M i
       have he : 0 ≤ 1 + D.error (i + 1) := by linarith [H.error_nonneg (i + 1)]
       have hB : 0 ≤ B := mul_nonneg he (hM₀ i)
+      -- The term of level `j` is at most `(1 + 2 a) √B a ^ (i - j)`, since its level loss is
+      -- at most `(1 + a) (a ^ (i - j)) ^ 2` and `M` is monotone.
       have hterm (j : Fin (i + 1)) :
           √((1 + (3 : ℝ) ^ f * D.latticeError C₁) *
               ((1 + D.error (i + 1)) * (levelLoss D C₁ C₄ (i + 1) j * M j))) ≤
@@ -672,12 +685,7 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
           _ ≤ (1 + 2 * a) * ((1 + D.error (i + 1)) *
                 (((1 + a) * (a ^ (i - (j : ℕ))) ^ 2) * M i)) :=
             mul_le_mul (by linarith) (mul_le_mul_of_nonneg_left hl' he)
-              (by
-                apply mul_nonneg he (mul_nonneg ?_ (hM₀ j))
-                unfold levelLoss
-                split
-                · positivity
-                · exact blockLoss_nonneg H h₄ hn)
+              (mul_nonneg he (mul_nonneg (levelLoss_nonneg H h₄ hn) (hM₀ j)))
               (by positivity)
           _ = ((1 + 2 * a) * (1 + a)) * (B * (a ^ (i - (j : ℕ))) ^ 2) := by
             dsimp [B]
@@ -685,16 +693,15 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
           _ ≤ _ := by
             rw [mul_assoc ((1 + 2 * a) ^ 2)]
             exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg a]) (by positivity)
+      -- Summing the geometric terms bounds the square root by `(1 + 6 a) √B`; squaring gives
+      -- `M (i + 1)`.
       have hroot : √(energy D ε S (i + 1) w) ≤ (1 + 6 * a) * √B := by
         calc
           _ ≤ ∑ j : Fin (i + 1), ((1 + 2 * a) * √B) * a ^ (i - (j : ℕ)) :=
             hstep.trans (Finset.sum_le_sum fun j _ => hterm j)
           _ ≤ ((1 + 2 * a) * √B) * (1 + 2 * a) := by
             rw [← Finset.mul_sum]
-            have hr := Finset.sum_range_reflect (fun k => a ^ k) (i + 1)
-            simp only [Nat.add_sub_cancel] at hr
-            rw [Fin.sum_univ_eq_sum_range (fun k => a ^ (i - k)), hr]
-            exact mul_le_mul_of_nonneg_left (geom_sum_le_one_add_two_mul ha ha₁ _) (by positivity)
+            exact mul_le_mul_of_nonneg_left (sum_pow_sub_le ha ha₁ i) (by positivity)
           _ = (1 + 2 * a) ^ 2 * √B := by ring
           _ ≤ _ := mul_le_mul_of_nonneg_right
             (by nlinarith [mul_nonneg ha (sub_nonneg.mpr ha₁)]) (Real.sqrt_nonneg _)
@@ -725,12 +732,10 @@ private theorem mem_towerLevel_iff {T : Type*} (S : Finset T) {i : ℕ} (p : Poi
 private theorem towerLevel_tendsto {T : Type*} (i : ℕ) :
     Tendsto (fun S : Finset T => towerLevel S i) atTop atTop := by
   classical
-  have hmono (S U : Finset T) (hSU : S ⊆ U) {i : ℕ} (p : Point T i)
-      (hp : p.Fits (fun _ _ => (S : Set T))) : p.Fits (fun _ _ => (U : Set T)) :=
-    hp.mono fun _ _ => Finset.coe_subset.mpr hSU
   apply tendsto_atTop_finset_of_monotone
   · intro S U hSU p hp
-    exact (mem_towerLevel_iff U p).mpr (hmono S U hSU p (fits_of_mem_towerLevel S hp))
+    exact (mem_towerLevel_iff U p).mpr
+      ((fits_of_mem_towerLevel S hp).mono fun _ _ => Finset.coe_subset.mpr hSU)
   · intro p
     induction p with
     | nil => exact ⟨∅, (mem_towerLevel_iff ∅ .nil).mpr (Point.fits_nil _)⟩
@@ -738,7 +743,8 @@ private theorem towerLevel_tendsto {T : Type*} (i : ℕ) :
       obtain ⟨S, hS⟩ := ih
       refine ⟨insert t S, (mem_towerLevel_iff _ _).mpr
         ((Point.fits_snoc _ _ _ _).mpr ⟨?_, Finset.mem_insert_self _ _⟩)⟩
-      exact hmono S (insert t S) (Finset.subset_insert _ _) h (fits_of_mem_towerLevel S hS)
+      exact (fits_of_mem_towerLevel S hS).mono fun _ _ =>
+        Finset.coe_subset.mpr (Finset.subset_insert _ _)
 
 private theorem budget_scale {L f : ℕ} (hf : 1 ≤ f) {c θ : ℝ} (hc : 1 ≤ c)
     (hθ : 2 * (128 * c) ≤ θ) (hL : (L : ℝ) * (128 * c / θ) ^ f ≤ 1) :
@@ -808,8 +814,8 @@ private theorem finite_coefficient_bound {E W F α : Type*} [Field E] [Fintype W
     have hJ : 0 ≤ jmath + η := by
       apply le_trans _ (hz D.empty (by simp [D.empty_letters]))
       rw [← energy_zero H S D.empty, energy, pairing_eq_hadamardPairing]
-      exact Matrix.hadamardPairing_nonneg ((H.gram_pos ε hε 0 (by omega) _).submatrix _)
-        ((H.kernel_pos 0 (by omega)).submatrix _) (D.weight_pos _).le
+      exact Matrix.hadamardPairing_nonneg ((H.gram_posSemidef ε hε 0 (by omega) _).submatrix _)
+        ((H.kernel_posSemidef 0 (by omega)).submatrix _) (D.weight_pos _).le
     have hcoeff :=
       Matrix.sum_norm_sq_le_hadamardPairing (fun p : Y => V p) (fun ρ (p : Y) => c ρ p) R
       ((D.gram ε (L + 1) D.empty).submatrix (↑) (↑)) ((D.kernel (L + 1)).submatrix (↑) (↑))

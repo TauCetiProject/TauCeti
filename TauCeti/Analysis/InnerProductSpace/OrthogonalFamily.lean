@@ -14,6 +14,8 @@ import Mathlib.Algebra.Order.Chebyshev
 The squared norm of a finite sum of pairwise orthogonal vectors is the sum of their squared
 norms, `‖∑ i ∈ s, v i‖² = ∑ i ∈ s, ‖v i‖²`, and passing to the limit gives the same identity for a
 convergent series of pairwise orthogonal vectors. Both hold in a seminormed inner product space.
+Without orthogonality, `‖∑ i ∈ s, v i‖²` is the real part of `∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫`
+(`TauCeti.norm_sum_sq_eq_re_sum_inner`); the Hadamard-pairing Gram bounds use this identity.
 
 Vectors are pairwise orthogonal exactly when their spans form an `OrthogonalFamily`
 (`orthogonalFamily_span_singleton_iff`); this equivalence also holds in a seminormed inner product

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -22,12 +23,11 @@ namespace TauCeti
 theorem geom_sum_le_one_add_two_mul {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {a : K} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2) (n : ℕ) :
     ∑ k ∈ Finset.range n, a ^ k ≤ 1 + 2 * a := by
-  induction n with
-  | zero => simp; linarith
-  | succ n ih =>
-    rw [Finset.sum_range_succ', pow_zero]
-    simp_rw [pow_succ, ← Finset.sum_mul]
-    have h := mul_le_mul_of_nonneg_right ih ha
-    nlinarith [mul_nonneg ha (show 0 ≤ 1 - 2 * a by linarith)]
+  -- Mathlib bounds the sum by `1 / (1 - a)`, which is at most `1 + 2 * a` for `a ≤ 1 / 2`.
+  have h : ∑ k ∈ Finset.range n, a ^ k ≤ 1 / (1 - a) := by
+    have h := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) ha (by linarith)
+    rwa [pow_zero, ← Finset.range_eq_Ico] at h
+  refine h.trans ((div_le_iff₀ (by linarith)).mpr ?_)
+  nlinarith
 
 end TauCeti

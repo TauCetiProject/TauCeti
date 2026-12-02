@@ -460,7 +460,7 @@ theorem re_blockPairing_eq_hadamardPairing {E W : Type*} [Field E] {L f : ℕ}
       Matrix.hadamardPairing ((D.gram ε i w).submatrix (fun p : Y => Point.snoc p hj t)
         (fun p : Y => Point.snoc p hj t)) κ (D.weight w) := by
   simp only [blockPairing_def, Matrix.hadamardPairing_def, Complex.div_ofReal_re,
-    Matrix.submatrix_apply]
+    Matrix.submatrix_apply, RCLike.re_to_complex]
 
 @[simp] theorem slice_apply {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ)
     (p q : Y) : D.slice hj Y t p q = D.kernel i (.snoc p hj t) (.snoc q hj t) := (rfl)
@@ -516,11 +516,11 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
   volume_mem : ∀ b s, 1 ≤ b → 1 ≤ s → b + s ≤ L + 1 →
     D.volume b s ∈ Set.Icc (0 : ℝ) (D.separation ^ (2 * f))⁻¹
   /-- The kernel at each level is positive semidefinite. -/
-  kernel_pos : ∀ i ≤ L + 1, (D.kernel i).PosSemidef
+  kernel_posSemidef : ∀ i ≤ L + 1, (D.kernel i).PosSemidef
   /-- The kernel at level `0` is `1` at the empty point. -/
   kernel_zero : D.kernel 0 .nil .nil = 1
   /-- The Gram kernels at positive regularization are positive semidefinite. -/
-  gram_pos : ∀ ε > 0, ∀ i ≤ L + 1, ∀ w, (D.gram ε i w).PosSemidef
+  gram_posSemidef : ∀ ε > 0, ∀ i ≤ L + 1, ∀ w, (D.gram ε i w).PosSemidef
   /-- On two points whose prefixes have the same level `j` and whose final pivots are distinct,
   a nonzero kernel value requires that the final block is not a unit block at the top level and
   that the inverse pivots differ by an element of the support lattice of the block. -/
@@ -573,10 +573,12 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
   /-- The lift bound: away from the top-level unit blocks, an off-diagonal block pairing at
   distinct pivots `t`, `u` is bounded by the lift majorant at the difference of the
   inverse pivots times the average, over one of `3 ^ f` probability vectors of pairs of
-  strings using at most `exponent` more letters, of the mean of the two diagonal pairings. -/
-  lift : ∀ ε > 0, ∀ {i j} (hj : j < i), i ≤ L + 1 → (i ≠ L + 1 ∨ i - j ≠ 1) → ∀ w,
+  strings using at most `exponent` more letters, of the mean of the two diagonal pairings.
+  The probability vectors may depend on the prefix set `Y`. -/
+  lift : ∀ ε > 0, ∀ {i j} (hj : j < i), i ≤ L + 1 → (i ≠ L + 1 ∨ i - j ≠ 1) → ∀ w
+    (Y : Finset (Point Eˣ j)),
     ∃ P : Fin (3 ^ f) → StdSimplex ℝ (W × W), (∀ a, D.pairBudget w D.exponent (P a)) ∧
-      ∀ (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) (κ : Matrix (Y × S) (Y × S) ℂ),
+      ∀ (S : Finset Eˣ) (κ : Matrix (Y × S) (Y × S) ℂ),
       κ.PosSemidef → ∀ t u : S, t ≠ u →
       ∃ a, ‖D.blockPairing ε hj w Y (κ.submatrix (fun p => (p, t)) (fun q => (q, u)))
         t u‖ ≤ D.majorant (D.liftScale (j + 1) (i - j)) ((↑(t.val)⁻¹ : E) - (↑(u.val)⁻¹ : E)) *
@@ -588,11 +590,13 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
   /-- The block bound for blocks of size at least `2`: for a string within the letter budget,
   the sum of the diagonal block pairings over the pivots of one coset is at most
   `C₄ ^ (f * (i - j))` times the product of the volume factors times the average
-  pairing over a probability vector of strings within the larger letter allowance. -/
+  pairing over a probability vector of strings within the larger letter allowance. The
+  probability vector may depend on the prefix set `Y`. -/
   block : ∀ ε > 0, ∀ {i j} (hj : j < i), i ≤ L + 1 → 2 ≤ i - j → ∀ w,
     D.letters w + (i - j + 1) * D.exponent ≤ 4 * D.exponent * (L + 1) →
+    ∀ Y : Finset (Point Eˣ j),
     ∃ P : StdSimplex ℝ W, D.stringBudget w ((i - j + 1) * D.exponent) P ∧
-      ∀ (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ), κ.PosSemidef →
+      ∀ (κ : Matrix Y Y ℂ), κ.PosSemidef →
       ∀ (S : Finset Eˣ) (a : E ⧸ D.lattice (j + 1) (i - j)),
       ∑ t ∈ cosetPivots (D.lattice (j + 1) (i - j)) S a,
         (D.blockPairing ε hj w Y κ t t).re ≤
@@ -623,6 +627,16 @@ theorem error_nonneg (H : TowerBounds D C₁ C₄ jmath) (i : ℕ) : 0 ≤ D.err
   by_cases hi : i ∈ Set.Icc 1 (L + 1)
   · exact D.error_coe ⟨i, hi⟩ ▸ H.errorOn_nonneg ⟨i, hi⟩
   · rw [D.error_of_notMem hi]
+
+/-- The lattice-sum allowance is nonnegative, since it bounds the empty sum of wave majorants. -/
+theorem latticeError_nonneg (H : TowerBounds D C₁ C₄ jmath) : 0 ≤ D.latticeError C₁ := by
+  simpa using H.wave_sum 1 le_rfl (by omega) ∅ (by simp)
+
+/-- The diagonal slices of the kernel at a level of the tower are positive semidefinite. -/
+theorem slice_posSemidef (H : TowerBounds D C₁ C₄ jmath) {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
+    (Y : Finset (Point Eˣ j)) (t : Eˣ) : (D.slice hj Y t).PosSemidef := by
+  rw [slice_eq_submatrix]
+  exact (H.kernel_posSemidef i hi).submatrix _
 
 end TowerBounds
 

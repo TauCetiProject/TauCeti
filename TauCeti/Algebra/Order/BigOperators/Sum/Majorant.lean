@@ -13,8 +13,10 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 `Finset.sum_le_mul_sum_of_forall_exists_le_mul` bounds a finite sum in an ordered ring, each
 term of which is dominated by a product `m x * b a`, using a uniform bound on the partial sums of
 the majorant `m`. `Fintype.sum_ite_le_of_injective` bounds a sum along an injective family of
-points satisfying a predicate by a bound on its sums over finite sets of such points. Both are the
-counting steps of the large-sieve tower estimates.
+points satisfying a predicate by a bound on its sums over finite sets of such points.
+`Finset.sum_sum_mul_add_le_of_sum_le` is a Schur-type bound: if every row sum and every column sum
+of `K` is at most `δ`, then `∑ t u, K t u * (g t + h u) ≤ δ * (∑ t, g t + ∑ u, h u)` for
+nonnegative `g` and `h`. These are the counting steps of the large-sieve tower estimates.
 -/
 
 public section
@@ -64,3 +66,19 @@ theorem Fintype.sum_ite_le_of_injective {A X M : Type*} [Fintype A]
     exact (Finset.mem_filter.mp ha).2
   rw [← Finset.sum_filter, ← Finset.sum_image hd.injOn]
   exact hB (T.image d) hT
+
+/-- **Schur-type bound.** If every row sum and every column sum of `K` is at most `δ`, then for
+nonnegative `g` and `h`, `∑ t ∈ s, ∑ u ∈ s', K t u * (g t + h u)` is at most
+`δ * (∑ t ∈ s, g t + ∑ u ∈ s', h u)`. -/
+theorem Finset.sum_sum_mul_add_le_of_sum_le {A B R : Type*} [Semiring R] [PartialOrder R]
+    [IsOrderedRing R] (s : Finset A) (s' : Finset B) (K : A → B → R) (g : A → R) (h : B → R)
+    (δ : R) (hg : ∀ t ∈ s, 0 ≤ g t) (hh : ∀ u ∈ s', 0 ≤ h u)
+    (hrow : ∀ t ∈ s, ∑ u ∈ s', K t u ≤ δ) (hcol : ∀ u ∈ s', ∑ t ∈ s, K t u ≤ δ) :
+    ∑ t ∈ s, ∑ u ∈ s', K t u * (g t + h u) ≤ δ * (∑ t ∈ s, g t + ∑ u ∈ s', h u) := by
+  simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+  rw [Finset.sum_comm (s := s) (t := s') (f := fun t u => K t u * h u)]
+  refine add_le_add (Finset.sum_le_sum fun t ht => ?_) (Finset.sum_le_sum fun u hu => ?_)
+  · rw [← Finset.sum_mul]
+    exact mul_le_mul_of_nonneg_right (hrow t ht) (hg t ht)
+  · rw [← Finset.sum_mul]
+    exact mul_le_mul_of_nonneg_right (hcol u hu) (hh u hu)
