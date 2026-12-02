@@ -230,6 +230,12 @@ theorem range_ιFinite_union_range_ιInfinity :
   have := isOpenImmersion_specMap_infinityChartRestriction R u
   exact Scheme.range_pushout_inl_union_range_pushout_inr _ _
 
+/-- The two chart opens cover `projectiveLineNormalization`. -/
+theorem image_ιFinite_top_sup_image_ιInfinity_top :
+    ιFinite R u ''ᵁ ⊤ ⊔ ιInfinity R u ''ᵁ ⊤ = ⊤ := by
+  ext1
+  simpa [Scheme.Hom.image_top_eq_opensRange] using range_ιFinite_union_range_ιInfinity R u
+
 /-- **The two charts meet exactly in their overlap**: the square of the gluing is also a pullback,
 so `Spec A₀∞` is the intersection of `Spec A₀` and `Spec A∞` in `projectiveLineNormalization`. -/
 theorem isPullback :
