@@ -901,24 +901,7 @@ section MorphismRTensor
 variable [Fintype Y] [Fintype Y'] (P : TypeDAStructure dA dB ιB Y)
   (P' : TypeDAStructure dA dB ιB Y')
   (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B))
-
-/-- The differential of morphisms of a family (`TauCeti.TypeDAStructure.morphismDifferential`), as
-a multilinear map in the algebra inputs. -/
-private noncomputable def morphismDifferentialMultilinear (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B) :=
-  ∑ k : Fin (n + 1), ((P.coeff k).mulSplit (φ (n - k)) (by omega) +
-      (φ k).mulSplit (P'.coeff (n - k)) (by omega)) +
-    dB.mapMatrix.compMultilinearMap (φ n) + ungradedStasheffDiffMultilinear φ dA n +
-    ungradedStasheffMulMultilinear φ n
-
-private theorem morphismDifferentialMultilinear_apply (n : ℕ) (a : Fin n → A) :
-    morphismDifferentialMultilinear P P' φ n a = P.morphismDifferential P' φ n a := by
-  simp only [morphismDifferentialMultilinear, _root_.add_apply, _root_.sum_apply,
-    MultilinearMap.mulSplit_apply, LinearMap.compMultilinearMap_apply, LinearMap.mapMatrix_apply,
-    ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply,
-    morphismDifferential_def]
-
-variable [Fintype U] [CharP R 2]
+  [Fintype U] [CharP R 2]
 
 /-- **The differential of morphisms of an extended family.** On pure tensors the differential of
 morphisms of the extension of `φ`, from `P ⊗ [I_C]` to `P' ⊗ [I_C]`, is the differential of

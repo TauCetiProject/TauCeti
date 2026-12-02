@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -160,6 +161,24 @@ theorem morphismDifferential_def (n : ℕ) (a : Fin n → A) :
           P'.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)) +
       (φ n a).map dB + ungradedStasheffDiff φ dA n a + ungradedStasheffMul φ n a :=
   (rfl)
+
+/-- The differential of morphisms (`TauCeti.TypeDAStructure.morphismDifferential`), as a
+multilinear map in the algebra inputs
+(`TauCeti.TypeDAStructure.morphismDifferentialMultilinear_apply`). -/
+noncomputable def morphismDifferentialMultilinear (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B) :=
+  ∑ k : Fin (n + 1), ((P.coeff k).mulSplit (φ (n - k)) (by omega) +
+      (φ k).mulSplit (P'.coeff (n - k)) (by omega)) +
+    dB.mapMatrix.compMultilinearMap (φ n) + ungradedStasheffDiffMultilinear φ dA n +
+    ungradedStasheffMulMultilinear φ n
+
+@[simp]
+theorem morphismDifferentialMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    morphismDifferentialMultilinear P P' φ n a = P.morphismDifferential P' φ n a := by
+  simp only [morphismDifferentialMultilinear, _root_.add_apply, _root_.sum_apply,
+    MultilinearMap.mulSplit_apply, LinearMap.compMultilinearMap_apply, LinearMap.mapMatrix_apply,
+    ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply,
+    morphismDifferential_def]
 
 /-- The differential of morphisms is additive in the family. -/
 theorem morphismDifferential_add
