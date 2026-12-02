@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completion
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # The logarithmic series in the completed Fontaine envelope
@@ -52,6 +54,11 @@ theorem logOneAdd_def (x : periodPDEnvelope.pdIdeal p A ξ) :
       ∑' n : ℕ, ι ((-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) :=
   (rfl)
 
+private theorem algebraMap_logTerm (x : periodPDEnvelope.pdIdeal p A ξ) (n : ℕ) :
+    ι ((-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) =
+      (n.factorial : Dhat) * ((-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x)) := by
+  simp [mul_left_comm, mul_assoc]
+
 /-- The divided-power logarithmic series converges in the completed envelope, for every prime,
 including `2`. -/
 theorem hasSum_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) :
@@ -62,27 +69,34 @@ theorem hasSum_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) :
   have h := (isAdic p A ξ).summable_natCast_factorial_mul (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self (p : Dhat))
     (fun n ↦ (-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x))
-  simpa only [map_mul, map_pow, map_neg, map_one, map_natCast, mul_assoc, mul_left_comm] using h
+  simpa only [algebraMap_logTerm] using h
 
-/-- A continuous map of completed envelopes extending a divided-power morphism commutes with
-the logarithm of `1 + x`. This applies in particular to changes of principal generator. -/
+/-- The canonical map on completions induced by a divided-power morphism commutes with the
+logarithm of `1 + x`. This applies in particular to changes of principal generator. -/
 theorem map_logOneAdd {B : Type*} [CommRing B] [Algebra ℤ_[p] B] {η : B}
-    (f : D →+* periodPDEnvelope p B η)
+    (f : D →ₐ[ℤ] periodPDEnvelope p B η)
     (hf : DividedPowers.IsDPMorphism (γ) (periodPDEnvelope.dividedPowers p B η) f)
-    (F : Dhat →+* periodPDEnvelopeCompletion p B η) (hF : Continuous F)
-    (hι : ∀ z, F (ι z) = algebraMap (periodPDEnvelope p B η)
-      (periodPDEnvelopeCompletion p B η) (f z))
     (x : periodPDEnvelope.pdIdeal p A ξ) :
-    F (logOneAdd p A ξ x) = logOneAdd p B η
-      ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ := by
-  have h := (hasSum_logOneAdd p A ξ x).map F hF
+    AdicCompletion.mapₐ f Ideal.span_natCast_le_comap (logOneAdd p A ξ x) =
+      logOneAdd p B η ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ := by
+  let F := AdicCompletion.mapₐ f
+    (Ideal.span_natCast_le_comap (n := p))
+  have hF : Continuous F.toRingHom :=
+    ((isAdic p A ξ).continuous_iff_exists_pos_pow_map_le (isAdic p B η)).mpr
+      ⟨1, Nat.one_pos, by simp only [pow_one, Ideal.map_span_natCast]; exact le_rfl⟩
+  have hι (z : D) : F (ι z) = algebraMap (periodPDEnvelope p B η)
+      (periodPDEnvelopeCompletion p B η) (f z) :=
+    AdicCompletion.mapₐ_of f Ideal.span_natCast_le_comap z
+  have hdp (n : ℕ) : f ((γ).dpow n x) =
+      (periodPDEnvelope.dividedPowers p B η).dpow n (f x) := hf.map_dpow x.property
+  have h := (hasSum_logOneAdd p A ξ x).map F.toRingHom hF
   have h' : HasSum (fun n : ℕ ↦ algebraMap (periodPDEnvelope p B η)
       (periodPDEnvelopeCompletion p B η)
         ((-1 : periodPDEnvelope p B η) ^ n * (n.factorial : periodPDEnvelope p B η) *
           (periodPDEnvelope.dividedPowers p B η).dpow (n + 1) (f x)))
       (F (logOneAdd p A ξ x)) := by
-    simpa only [Function.comp_def, hι, map_mul, map_pow,
-      map_neg, map_one, map_natCast, hf.map_dpow x.property] using h
+    simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hι, map_mul, map_pow,
+      map_neg, map_one, map_natCast, hdp] using h
   exact h'.unique (hasSum_logOneAdd p B η
     ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩)
 
@@ -106,14 +120,13 @@ theorem logOneAdd_sub_sum_mem (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ}
       (-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) ∈
       (Ideal.span {(p : Dhat)}) ^ k := by
   have hs : Summable (fun n : ℕ ↦ (n.factorial : Dhat) *
-      ((-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x))) := by
-    simpa only [map_mul, map_pow, map_neg, map_one, map_natCast, mul_assoc, mul_left_comm] using
-      (hasSum_logOneAdd p A ξ x).summable
+      ((-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x))) :=
+    (isAdic p A ξ).summable_natCast_factorial_mul (Fact.out : p.Prime).ne_zero
+      (Ideal.mem_span_singleton_self _) _
   have h := (isAdic p A ξ).tsum_natCast_factorial_mul_sub_sum_mem
     (Fact.out : p.Prime).ne_zero (Ideal.mem_span_singleton_self _)
     (fun n ↦ (-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x)) hs hN
-  simpa only [logOneAdd_def, map_sum, map_mul, map_pow, map_neg, map_one, map_natCast,
-    mul_assoc, mul_left_comm] using h
+  simpa only [logOneAdd_def, map_sum, algebraMap_logTerm] using h
 
 /-- Reduction of the logarithm to `D/p^k` is a finite sum of its divided-power terms. -/
 theorem evalₐ_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ} (hN : p ^ k ≤ N) :
@@ -122,7 +135,7 @@ theorem evalₐ_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ} (hN 
         (-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) := by
   have hker : RingHom.ker (AdicCompletion.evalₐ (Ideal.span {(p : D)}) k) =
       (Ideal.span {(p : Dhat)}) ^ k := by
-    simpa only [Ideal.map_pow, map_span_natCast] using
+    simpa only [Ideal.map_pow, Ideal.map_span_natCast] using
       AdicCompletion.ker_evalₐ_eq_map_pow
         (I := Ideal.span {(p : D)}) (Submodule.fg_span_singleton _) k
   have h := logOneAdd_sub_sum_mem p A ξ x hN

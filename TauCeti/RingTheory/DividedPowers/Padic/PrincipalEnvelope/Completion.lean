@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Topology
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+public import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The ordinary completion of the principal Fontaine envelope
@@ -44,20 +45,13 @@ noncomputable instance withIdeal : WithIdeal (periodPDEnvelopeCompletion p A ξ)
 theorem isAdic : IsAdic (Ideal.span {(p : periodPDEnvelopeCompletion p A ξ)}) :=
   rfl
 
-/-- Extending the principal ideal `(p)` to the completion gives its principal ideal `(p)`. -/
-theorem map_span_natCast :
-    (Ideal.span {(p : periodPDEnvelope p A ξ)}).map
-      (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ)) =
-      Ideal.span {(p : periodPDEnvelopeCompletion p A ξ)} := by
-  simp only [Ideal.map_span, Set.image_singleton, map_natCast]
-
 instance isAdicComplete :
     IsAdicComplete (Ideal.span {(p : periodPDEnvelopeCompletion p A ξ)})
       (periodPDEnvelopeCompletion p A ξ) := by
   have h := (IsAdicComplete.map_algebraMap_iff (S := periodPDEnvelopeCompletion p A ξ)
     (Ideal.span {(p : periodPDEnvelope p A ξ)}) (periodPDEnvelopeCompletion p A ξ)).mpr
       (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
-  simpa only [map_span_natCast] using h
+  simpa only [Ideal.map_span_natCast] using h
 
 instance completeSpace : CompleteSpace (periodPDEnvelopeCompletion p A ξ) :=
   ((isAdic p A ξ).isAdicComplete_iff.mp inferInstance).1
