@@ -65,11 +65,8 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimir_eigenvalue_of_mem_first_orthogon
     simp [w, Pi.single_apply]
   have hs : σ a ≠ σ b := fun h ↦ hab ((decide_intUnit_eq_one_eq_iff _ _).mpr h)
   have hbound := hg.le_glBlockCasimirEigenvalue_add_root hgap hs (hat _ z hzm hz0 hw) hw hz0
-  have hcast : glBlockCasimirEigenvalue l ε (fun i ↦ (w i : ℂ)) =
-      (glBlockCasimirEigenvalue (R := ℤ) l ε w : ℂ) := by
-    simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
   have heq := hw.glBlockCasimir_apply hl
-  rw [hcast, hzc] at heq
+  rw [glBlockCasimirEigenvalue_intCast, hzc] at heq
   have htheta : θ = (glBlockCasimirEigenvalue (R := ℤ) l ε w : ℝ) := by
     have hc : (θ : ℂ) = (glBlockCasimirEigenvalue (R := ℤ) l ε w : ℂ) :=
       smul_left_injective ℂ hz0 heq

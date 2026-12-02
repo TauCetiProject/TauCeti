@@ -178,6 +178,13 @@ theorem glBlockCasimirEigenvalue_def {R : Type*} [CommRing R] {α : Type*} [LT �
       ∑ a : n, ν a * (ν a + twoRhoOn l (fun a b ↦ ε a = ε b) a) :=
   (rfl)
 
+/-- Casting the integral weight to a commutative ring commutes with its Casimir eigenvalue. -/
+theorem glBlockCasimirEigenvalue_intCast {R : Type*} [CommRing R] {α : Type*}
+    [LT α] [DecidableLT α] (l : n → α) (ε : n → Bool) (ν : n → ℤ) :
+    glBlockCasimirEigenvalue l ε (fun i ↦ (ν i : R)) =
+      (glBlockCasimirEigenvalue (R := ℤ) l ε ν : R) := by
+  simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
+
 end TwoRho
 
 section KHighestCasimir

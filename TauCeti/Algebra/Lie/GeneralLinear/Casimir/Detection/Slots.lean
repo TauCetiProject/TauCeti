@@ -27,49 +27,6 @@ open Matrix Submodule
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-section Coordinates
-
-universe u
-
-variable {J : Type*} {V M : ModuleCat.{u} ℂ} [Module.Finite ℂ V]
-
-private def finTupleUncurry (J N : Type*) [AddCommGroup N] [Module ℂ N] (t : ℕ) :
-    (J → (Fin t → J) → N) ≃ₗ[ℂ] ((Fin (t + 1) → J) → N) :=
-  (LinearEquiv.curry ℂ N J (Fin t → J)).symm ≪≫ₗ
-    LinearEquiv.funCongrLeft ℂ N (Fin.consEquiv (fun _ : Fin (t + 1) ↦ J)).symm
-
-/-- Contraction against tuples of basis elements gives coordinates of the tensor tower. -/
-noncomputable def detectionTensorCoordinates (b : Module.Basis J ℂ V) :
-    (t : ℕ) → detectionTensorSpace V M t ≃ₗ[ℂ] ((Fin t → J) → M)
-  | 0 => (LinearEquiv.funUnique (Fin 0 → J) ℂ M).symm
-  | t + 1 => dualTensorHomEquiv ℂ V (detectionTensorSpace V M t) ≪≫ₗ
-      (b.constr ℂ).symm ≪≫ₗ
-      LinearEquiv.piCongrRight (fun _ ↦ detectionTensorCoordinates b t) ≪≫ₗ
-      finTupleUncurry J M t
-
-/-- The zero-degree coordinate array is constant. -/
-theorem detectionTensorCoordinates_zero (b : Module.Basis J ℂ V)
-    (z : detectionTensorSpace V M 0) (w : Fin 0 → J) :
-    detectionTensorCoordinates b 0 z w = z := by
-  rw [detectionTensorCoordinates]
-  rfl
-
-/-- Computing tensor coordinates contracts the leading slot and then the remaining slots. -/
-theorem detectionTensorCoordinates_succ (b : Module.Basis J ℂ V) (t : ℕ)
-    (z : detectionTensorSpace V M (t + 1)) (w : Fin (t + 1) → J) :
-    detectionTensorCoordinates b (t + 1) z w =
-      detectionTensorCoordinates b t
-        (dualTensorHom ℂ V (detectionTensorSpace V M t) z (b (w 0))) (Fin.tail w) := by
-  rw [detectionTensorCoordinates]
-  have h := (dualTensorHomEquiv ℂ V (detectionTensorSpace V M t)).congr_arg
-    (dualTensorHomEquiv_symm_dualTensorHom (R := ℂ) z)
-  rw [LinearEquiv.apply_symm_apply] at h
-  change detectionTensorCoordinates b t
-    ((dualTensorHomEquiv ℂ V (detectionTensorSpace V M t) z) (b (w 0))) (Fin.tail w) = _
-  rw [← h]
-
-end Coordinates
-
 section MatrixSlots
 
 universe un uh
@@ -82,7 +39,7 @@ private noncomputable def matrixUnitBasis :
     Module.Basis (n × n) ℂ (ULift.{uh} (Matrix n n ℂ)) :=
   (Matrix.stdBasis ℂ n n).map ULift.moduleEquiv.symm
 
-/-- The coefficient array of an detection tensor, with the lift removed from the
+/-- The coefficient array of a detection tensor, with the lift removed from the
 values in the cyclic span. The order of the coordinates is the order of contraction. -/
 noncomputable def glBlockDetectionCoordinates (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) :
@@ -95,16 +52,21 @@ private theorem coordinates_apply (t : ℕ) (z : glBlockDetectionSpace ρ ε x t
     (w : Fin t → n × n) :
     glBlockDetectionCoordinates ρ ε x t z w =
       (detectionTensorCoordinates (matrixUnitBasis (n := n)) t z w).down := by
-  unfold glBlockDetectionCoordinates
+  simp only [glBlockDetectionCoordinates, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply]
+  -- The coefficient equivalence removes the universe lift pointwise.
   rfl
 
 /-- The zero-degree coordinate is just the vector in the cyclic span. -/
+@[simp]
 theorem glBlockDetectionCoordinates_zero (z : glBlockDetectionSpace ρ ε x 0)
     (w : Fin 0 → n × n) :
     glBlockDetectionCoordinates ρ ε x 0 z w = z.down := by
   rw [coordinates_apply, detectionTensorCoordinates_zero]
+  -- The constant array returns z at the unique empty tuple.
+  rfl
 
 /-- The leading matrix-unit contraction agrees with the leading coordinate of the array. -/
+@[simp]
 theorem glBlockDetectionCoordinates_succ (t : ℕ)
     (z : glBlockDetectionSpace ρ ε x (t + 1)) (w : Fin (t + 1) → n × n) :
     glBlockDetectionCoordinates ρ ε x (t + 1) z w =
@@ -114,10 +76,11 @@ theorem glBlockDetectionCoordinates_succ (t : ℕ)
   rw [coordinates_apply, coordinates_apply, detectionTensorCoordinates_succ]
   unfold matrixUnitBasis
   rw [Module.Basis.map_apply, Matrix.stdBasis_eq_single]
+  -- The inverse universe equivalence sends a matrix unit to its lift.
   rfl
 
 /-- The coordinates of the detector are the list-indexed word projections in reversed order. -/
-theorem glBlockDetectionCoordinates_projection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
+theorem glBlockDetectionCoordinates_glBlockDetection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (t : ℕ) (w : Fin t → n × n) (y : H) :
     glBlockDetectionCoordinates ρ ε x t (glBlockDetection ρ ε x t y) w =
       glBlockWordProjectionList ρ ε x (List.ofFn w).reverse y := by
@@ -128,6 +91,7 @@ theorem glBlockDetectionCoordinates_projection [(glBlockSpan ρ ε x).HasOrthogo
   | succ t ih =>
     rw [glBlockDetectionCoordinates_succ, glBlockDetection_contract, ih, List.ofFn_succ,
       List.reverse_cons, glBlockWordProjectionList_append_singleton]
+    -- The tail in the coordinate formula is the index shift in List.ofFn_succ.
     rfl
 
 /-- Detection is injective on each positive-degree orthogonal layer. -/
@@ -155,7 +119,8 @@ theorem injOn_glBlockDetection
         glBlockDetectionCoordinates ρ ε x w.length
           (glBlockDetection ρ ε x w.length v) coords :=
       congrArg (fun z ↦ glBlockDetectionCoordinates ρ ε x w.length z coords) he
-    rw [glBlockDetectionCoordinates_projection, glBlockDetectionCoordinates_projection, hword] at hh
+    rw [glBlockDetectionCoordinates_glBlockDetection, glBlockDetectionCoordinates_glBlockDetection,
+      hword] at hh
     simpa only [List.reverse_reverse, glBlockWordProjectionList_apply] using hh
   exact compare _ w h
 
@@ -174,7 +139,9 @@ theorem glBlockDetectionCoordinates_permute {t : ℕ} (σ : Equiv.Perm (Fin t))
     glBlockDetectionCoordinates ρ ε x t (glBlockDetectionPermute ρ ε x σ z) w =
       glBlockDetectionCoordinates ρ ε x t z (w ∘ σ) := by
   unfold glBlockDetectionPermute
-  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+    LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+  -- The inverse of the arrow equivalence on indices precomposes by σ.
   rfl
 
 /-- Keep slot `i` free and fix the remaining matrix-unit coordinates to `w`.
@@ -193,8 +160,8 @@ theorem glBlockDetectionCoordinates_section {s : ℕ} (i : Fin (s + 1)) (w : Fin
     glBlockDetectionCoordinates ρ ε x 1 (glBlockDetectionSection ρ ε x i w z) p =
       glBlockDetectionCoordinates ρ ε x (s + 1) z (i.insertNth (p 0) w) := by
   unfold glBlockDetectionSection
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
-  rfl
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    LinearMap.funLeft_apply]
 
 private theorem wordProjection_perm [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {y : H} {w w' : List (n × n)}
@@ -238,8 +205,8 @@ theorem glBlockDetectionPermute_detection [(glBlockSpan ρ ε x).HasOrthogonalPr
       glBlockDetection ρ ε x t y := by
   apply (glBlockDetectionCoordinates ρ ε x t).injective
   funext w
-  rw [glBlockDetectionCoordinates_permute, glBlockDetectionCoordinates_projection,
-    glBlockDetectionCoordinates_projection]
+  rw [glBlockDetectionCoordinates_permute, glBlockDetectionCoordinates_glBlockDetection,
+    glBlockDetectionCoordinates_glBlockDetection]
   refine wordProjection_perm hρ (by simpa using σ.ofFn_comp_perm w) ?_
   simpa using hy
 
@@ -279,8 +246,8 @@ theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrt
   obtain ⟨z, hz, he⟩ := exists_first_layer_glBlockWordProjection_section hρ hy
     ⟨(List.ofFn w).reverse, by simp⟩
   refine ⟨z, hz, (glBlockDetectionCoordinates ρ ε x 1).injective (funext fun p ↦ ?_)⟩
-  rw [glBlockDetectionCoordinates_section, glBlockDetectionCoordinates_projection,
-    glBlockDetectionCoordinates_projection, Fin.insertNth_last']
+  rw [glBlockDetectionCoordinates_section, glBlockDetectionCoordinates_glBlockDetection,
+    glBlockDetectionCoordinates_glBlockDetection, Fin.insertNth_last']
   have hs : List.ofFn (Fin.snoc w (p 0)) = (List.ofFn w).concat (p 0) := by
     rw [List.ofFn_succ']
     simp only [Fin.snoc_castSucc, Fin.snoc_last]
@@ -292,7 +259,7 @@ theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrt
   exact he (p 0)
 
 /-- The single-slot contragredient matrix-unit operator, in the coordinate array
-of an detection tensor. -/
+of a detection tensor. -/
 def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
     {t : ℕ} (i : Fin t) (a b : n) : Module.End ℂ ((Fin t → n × n) → S) where
   toFun f w :=
@@ -317,6 +284,40 @@ theorem glDetectionSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : �
   unfold glDetectionSlot
   rfl
 
+private theorem glBlockDetectionCoordinates_neg_contract_single {t : ℕ} (a b : n)
+    (z : glBlockDetectionSpace ρ ε x (t + 1)) (w : Fin (t + 1) → n × n) :
+    -glBlockDetectionCoordinates ρ ε x t
+      (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z
+        ⟨⁅single a b (1 : ℂ), single (w 0).1 (w 0).2 1⁆⟩) (Fin.tail w) =
+      glDetectionSlot 0 a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
+  let contract : Matrix n n ℂ →ₗ[ℂ] glBlockSpan ρ ε x :=
+    (LinearMap.proj (Fin.tail w)).comp
+      ((glBlockDetectionCoordinates ρ ε x t).toLinearMap.comp
+        ((dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ))
+          (glBlockDetectionSpace ρ ε x t) z).comp ULift.moduleEquiv.symm.toLinearMap))
+  have contract_eq (i j : n) :
+      contract (single i j 1) =
+        glBlockDetectionCoordinates ρ ε x (t + 1) z (Function.update w 0 (i, j)) := by
+    rw [glBlockDetectionCoordinates_succ, Function.update_self, Fin.tail_update_zero]
+    -- The composed linear map contracts the matrix lift and reads the tail coordinates.
+    rfl
+  -- Use linearity of the composed contraction to expand the commutator.
+  change -contract ⁅single a b (1 : ℂ), single (w 0).1 (w 0).2 1⁆ = _
+  rw [Matrix.lie_single_single]
+  simp only [mul_one, map_sub, neg_sub, apply_ite contract, map_zero, contract_eq,
+    glDetectionSlot_apply, eq_comm (a := b) (b := (w 0).1)]
+
+private theorem glBlockDetectionCoordinates_contract_slot {t : ℕ} (i : Fin t) (a b : n)
+    (z : glBlockDetectionSpace ρ ε x (t + 1)) (w : Fin (t + 1) → n × n) :
+    glDetectionSlot i a b (glBlockDetectionCoordinates ρ ε x t
+      (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z
+        ⟨single (w 0).1 (w 0).2 1⟩)) (Fin.tail w) =
+      glDetectionSlot i.succ a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
+  simp only [glDetectionSlot_apply, Fin.tail]
+  congr 2 <;>
+    rw [glBlockDetectionCoordinates_succ, Function.update_of_ne (Fin.succ_ne_zero _).symm,
+      Fin.tail_update_succ]
+
 /-- The diagonal action of a compact matrix unit is the cyclic-span action
 plus the sum of the contragredient actions at all slots. -/
 theorem glBlockDetectionCoordinates_action_single (t : ℕ) (a b : n) (hab : ε a = ε b)
@@ -331,47 +332,10 @@ theorem glBlockDetectionCoordinates_action_single (t : ℕ) (a b : n) (hab : ε 
     rw [Fin.sum_univ_zero, add_zero, glBlockDetectionCoordinates_zero,
       glBlockDetectionAction_zero_apply, glBlockDetectionCoordinates_zero]
   | succ t ih =>
-    let X : Matrix n n ℂ := single (w 0).1 (w 0).2 1
-    let contract : Matrix n n ℂ →ₗ[ℂ] glBlockSpan ρ ε x :=
-      (LinearMap.proj (Fin.tail w)).comp
-        ((glBlockDetectionCoordinates ρ ε x t).toLinearMap.comp
-          ((dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ))
-            (glBlockDetectionSpace ρ ε x t) z).comp ULift.moduleEquiv.symm.toLinearMap))
-    have contract_eq (i j : n) :
-        contract (single i j 1) =
-          glBlockDetectionCoordinates ρ ε x (t + 1) z (Function.update w 0 (i, j)) := by
-      rw [glBlockDetectionCoordinates_succ, Function.update_self, Fin.tail_update_zero]
-      rfl
     rw [glBlockDetectionCoordinates_succ, glBlockDetectionAction_contract, map_sub,
-      Pi.sub_apply, ih, Fin.sum_univ_succ]
-    rw [← glBlockDetectionCoordinates_succ t z w]
-    have htail (i : Fin t) :
-        glDetectionSlot i a b (glBlockDetectionCoordinates ρ ε x t
-          (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z ⟨X⟩))
-            (Fin.tail w) =
-          glDetectionSlot i.succ a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
-      simp only [glDetectionSlot_apply, Fin.tail]
-      congr 2 <;>
-        rw [glBlockDetectionCoordinates_succ, Function.update_of_ne (Fin.succ_ne_zero _).symm]
-      · rw [Fin.tail_update_succ]
-      · rw [Fin.tail_update_succ]
-    have hsum :
-        (∑ i : Fin t, glDetectionSlot i a b (glBlockDetectionCoordinates ρ ε x t
-          (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z ⟨X⟩))
-            (Fin.tail w)) =
-          ∑ i : Fin t, glDetectionSlot i.succ a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w :=
-      Finset.sum_congr rfl fun i _ ↦ htail i
-    rw [hsum]
-    have hlead :
-        -contract ⁅single a b (1 : ℂ), X⁆ =
-          glDetectionSlot 0 a b (glBlockDetectionCoordinates ρ ε x (t + 1) z) w := by
-      rw [show X = single (w 0).1 (w 0).2 1 from rfl, Matrix.lie_single_single]
-      simp only [mul_one, map_sub, neg_sub, apply_ite contract, map_zero, contract_eq,
-        glDetectionSlot_apply, eq_comm (a := b) (b := (w 0).1)]
-    rw [coe_glCompactBlockSingle]
-    -- The composed map applies the same contraction and then evaluates at the tail coordinates.
-    change _ - contract ⁅single a b (1 : ℂ), X⁆ = _
-    rw [sub_eq_add_neg, hlead]
+      Pi.sub_apply, ih, Fin.sum_univ_succ, ← glBlockDetectionCoordinates_succ t z w,
+      coe_glCompactBlockSingle, sub_eq_add_neg, glBlockDetectionCoordinates_neg_contract_single]
+    simp only [glBlockDetectionCoordinates_contract_slot]
     abel
 
 omit [Fintype n] in

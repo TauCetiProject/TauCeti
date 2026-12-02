@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Tactic.Abel
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 
@@ -27,19 +27,6 @@ namespace TauCeti
 
 open Finset
 open scoped InnerProductSpace
-
-private theorem add_sum_mul_add_sum {A ι : Type*} [Ring A] [Fintype ι]
-    (x y : A) (u v : ι → A) :
-    (x + ∑ i, u i) * (y + ∑ i, v i) =
-      x * y + (∑ i, u i) * (∑ i, v i) +
-        ∑ i, ((x + u i) * (y + v i) - x * y - u i * v i) := by
-  have h (i : ι) : (x + u i) * (y + v i) - x * y - u i * v i =
-      x * v i + u i * y := by
-    rw [add_mul, mul_add, mul_add]
-    abel
-  simp_rw [h, sum_add_distrib, ← mul_sum, ← sum_mul]
-  rw [add_mul, mul_add, mul_add]
-  abel
 
 /-- For matrix-unit actions on a common tensor product, the Casimir of the total action is the
 sum of the distinguished-factor Casimir, the Casimir of the remaining factors together, and

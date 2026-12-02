@@ -51,15 +51,16 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimir_eigenvalue_of_mem_orthogonal_lay
   let _ := hx.finite_glBlockSpan hl hρK
   have hCcast : glBlockCasimirEigenvalue l ε (fun i ↦ (lowestKType σ l i : ℂ)) = (C : ℂ) := by
     dsimp only [C]
-    rw [Complex.ofReal_intCast]
-    simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
+    rw [Complex.ofReal_intCast, glBlockCasimirEigenvalue_intCast]
   have hC : glBlockCasimir ρ ε x = (C : ℂ) • x := by
     rw [hx.glBlockCasimir_apply hl, hCcast]
-  refine le_glBlockCasimir_eigenvalue_of_mem_orthogonal_layer_of_first hρ hC ?_ hy hy0 hyc
+  rw [mul_comm (2 : ℝ)]
+  refine le_glBlockCasimir_eigenvalue_of_mem_orthogonal_layer_of_first
+    (δ := 2) hρ hC ?_ hy hy0 hyc
   intro u c hu hu0 huc
   have h := hg.le_glBlockCasimir_eigenvalue_of_mem_first_orthogonal_layer hgap hx hρK hat hu hu0 huc
+  dsimp only [C, ε]
   push_cast at h
-  change C + (4 * (Fintype.card n : ℝ) + 2) ≤ c at h
   linarith only [h]
 
 end TauCeti

@@ -17,8 +17,10 @@ import TauCeti.Algebra.Lie.Matrix.Single
 /-!
 # Orthogonal layers of the compact block filtration
 
-Finite-dimensional steps admit orthogonal projections. Restricting a nonzero orthogonal-layer
-Casimir eigenspace to the compact action gives a highest vector at the same eigenvalue.
+A nonzero compact Casimir eigenspace in an orthogonal layer of the finite block filtration
+contains a compact highest vector with the same eigenvalue. In the first orthogonal layer,
+the weight of a nonzero highest vector differs from the generating weight by one noncompact
+root under the signature adjointness hypotheses.
 -/
 
 public section
