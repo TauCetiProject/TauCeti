@@ -178,6 +178,11 @@ theorem isNondegenerate_heckeModule (hG : HasCofinalUnitProOrder A G) {U₀ : Op
     {σ : Representation A G W} [σ.IsSmooth] (φ : ρ.IntertwiningMap σ) :
     heckeModule μ ρ ⟶ heckeModule μ σ :=
   ModuleCat.ofHom (X := heckeModule μ ρ) (Y := heckeModule μ σ)
+    -- The carriers of `heckeModule μ ρ` and `heckeModule μ σ` are `V` and `W`, and their
+    -- `Module.compHom` actions are `integratedActionAlgHom` by definition (`heckeModule_carrier`,
+    -- `heckeModule_smul`), so `map_smul'` is `map_integratedActionAlgHom` up to unfolding.
+    -- Rewriting with `heckeModule_smul` is not possible here: the goal Lean builds for
+    -- `map_smul'` already mixes the two views and is not type-correct at instance transparency.
     { toFun := fun v ↦ (φ (v : V) : W)
       map_add' := fun v₁ v₂ ↦ map_add φ (v₁ : V) v₂
       map_smul' := fun x v ↦ map_integratedActionAlgHom μ ρ φ x v }
