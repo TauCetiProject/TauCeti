@@ -12,6 +12,8 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Dynamics.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.Diffeomorph.Subtype
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -291,22 +293,23 @@ theorem exists_equivariant_diffeomorph_levels [IsManifold I ∞ M] [T2Space M]
   have hbwd (z : Subtype p₁) : p₀ (ψ (-1) z) := by
     refine (hp₀ _).2 ?_
     simpa using hlevel z (a := 1) (b := 0) (by simp) (by simp) (by simpa using (hp₁ z).1 z.property)
+  have hlev (x : M) : p₀ x ↔ p₁ (ψ.toDiffeomorph hψt 1 x) := by
+    rw [Flow.coe_toDiffeomorph]
+    refine ⟨fun hx ↦ hfwd ⟨x, hx⟩, fun hx ↦ ?_⟩
+    have := hbwd ⟨ψ 1 x, hx⟩
+    rwa [← ψ.map_add, neg_add_cancel, ψ.map_zero_apply] at this
+  -- `e` is the time-one flow diffeomorphism restricted to the embedded levels.
   let e : Subtype p₀ ≃ₘ⟮IL, IL⟯ Subtype p₁ :=
-    { toFun z := ⟨ψ 1 z, hfwd z⟩
-      invFun z := ⟨ψ (-1) z, hbwd z⟩
-      left_inv z := Subtype.ext <| by
-        dsimp only
-        rw [← ψ.map_add, neg_add_cancel, ψ.map_zero_apply]
-      right_inv z := Subtype.ext <| by
-        dsimp only
-        rw [← ψ.map_add, add_neg_cancel, ψ.map_zero_apply]
-      contMDiff_toFun := h₁.contMDiff_iff_comp.2 ((hψt 1).comp h₀.contMDiff)
-      contMDiff_invFun := h₀.contMDiff_iff_comp.2 ((hψt (-1)).comp h₁.contMDiff) }
+    (ψ.toDiffeomorph hψt 1).subtypeOfIsSmoothEmbedding (s := {x | p₀ x}) (t := {x | p₁ x})
+      h₀ h₁ hlev
+  have he (z : Subtype p₀) : (e z : M) = ψ 1 z :=
+    (Diffeomorph.subtypeOfIsSmoothEmbedding_apply_coe _ h₀ h₁ hlev z).trans
+      (congrFun (Flow.coe_toDiffeomorph hψt 1) z)
   refine ⟨e, fun q ↦ ψ q.2 q.1, hψ.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk
-    (h₀.contMDiff.comp contMDiff_fst)), fun z ↦ ψ.map_zero_apply _, fun z ↦ (rfl),
-    fun z t ↦ hmove z t.property, fun g z t ↦ by simp only [hG₀, hcomm], fun g z ↦ Subtype.ext ?_⟩
+    (h₀.contMDiff.comp contMDiff_fst)), fun z ↦ by simp [Set.Icc.coe_zero, ψ.map_zero_apply],
+    fun z ↦ by simp [Set.Icc.coe_one, he], fun z t ↦ hmove z t.property,
+    fun g z t ↦ by simp only [hG₀, hcomm], fun g z ↦ Subtype.ext ?_⟩
   -- Both `e (g • z)` and `g • e z` lie over `ψ_1 (g • z) = g • ψ_1 z`.
-  rw [hG₁]
-  exact (congrArg (ψ 1) (hG₀ g z)).trans (hcomm g 1 z)
+  rw [hG₁, he, he, hG₀, hcomm]
 
 end TauCeti.Manifold

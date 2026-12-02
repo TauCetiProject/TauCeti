@@ -40,7 +40,7 @@ fixed by the coadjoint action, as for every value of a torus,
 in the de Rham cohomology of `B₀`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_deRhamCohomology_map_eq_add_of_isConnectionForm`). This
 is the variation `[ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [F]⟩` of Duistermaat and Heckman, read through
-the identification of the reduced spaces by horizontal transport, with the sign of the conventions
+the identification `Ψ` of the reduced spaces, with the sign of the conventions
 `ι_{ξ_M} σ = d μ_ξ` and `A(ξ_P) = -ξ` on the fundamental vector fields of the left action.
 
 The moment map is read in the continuous dual `StrongDual ℝ E` of the Lie algebra, where
@@ -187,7 +187,10 @@ theorem exists_deRhamCohomology_map_eq_add_of_isConnectionForm
       (μ := fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) I G
       (p₀ := fun x ↦ μ x = c₀) (p₁ := fun x ↦ μ x = c₁) h.contMDiff_toContinuousLinearMap hμp
       (fun g x ↦ by simp only [hμG]) hU hreg hseg (hlevel c₀) (hlevel c₁) h₀ h₁ hG₀ hG₁
-  -- Along `Φ` the moment map moves linearly in `𝔤*`, since it does so in `StrongDual ℝ E`.
+  -- Along `Φ` the moment map moves linearly in `𝔤*`, since it does so in `StrongDual ℝ E`. The
+  -- domain `E →ₗ[ℝ] ℝ` of `LinearMap.toContinuousLinearMap` agrees with `𝔤*` only after unfolding
+  -- the type synonym `TangentSpace` behind `GroupLieAlgebra`, so `simp`/`rw` with `map_add` cannot
+  -- match the operations of `𝔤*`; the linearity steps are applied by unification instead.
   have hΦμ' (z : {x : M // μ x = c₀}) (t : Icc (0 : ℝ) 1) :
       μ (Φ (z, t)) = c₀ + (t : ℝ) • (c₁ - c₀) :=
     (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective <| (hΦμ z t).trans <|
