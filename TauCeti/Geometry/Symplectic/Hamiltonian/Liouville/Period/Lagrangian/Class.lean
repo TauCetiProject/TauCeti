@@ -147,7 +147,7 @@ include hsm in
 /-- **A smooth section is locally the section moved by a one-form `a`**: near every point `b`, a
 smooth section `s'` is `Φ_s ∘ a` for a smooth one-form `a` on `B` whose exterior derivative is
 `s^* σ - s'^* σ` near `b`. -/
-private theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J I ∞ s')
+theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : ContMDiff J I ∞ s')
     (hs' : ∀ b, π (s' b) = b) (b : B) :
     ∃ a : SmoothForm J B ℝ 1, ∀ᶠ y in 𝓝 b, h.sectionMapGraph hσc hs a y = s' y ∧
       (mextDerivₗ J 1 a).val y =
