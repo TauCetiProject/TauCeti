@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.HalfPlane
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
@@ -290,16 +291,12 @@ theorem hasSum_deriv_digamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
   have hsn {w : ℂ} (hw : w ∈ Metric.ball s ε) (n : ℕ) : w + n ≠ 0 := by
     rw [ne_eq, add_eq_zero_iff_eq_neg]
     exact hball hw n
-  have hdiff (I : Finset ℕ) :
-      DifferentiableOn ℂ (fun w ↦ ∑ n ∈ I, gaussTerm w n) (Metric.ball s ε) :=
-    DifferentiableOn.fun_sum fun n _ w hw ↦
-      (hasDerivAt_gaussTerm (hsn hw n)).differentiableAt.differentiableWithinAt
   have hU : HasSumUniformlyOn (fun n w ↦ gaussTerm w n) (fun w ↦ ∑' n, gaussTerm w n)
       (Metric.ball s ε) := by
     refine hasSumUniformlyOn_gaussTerm (R := ‖s‖ + ε) fun w hw ↦ ?_
     linarith [norm_le_norm_add_norm_sub' w s, (mem_ball_iff_norm.mp hw).le]
-  have hlim := ((hasSumUniformlyOn_iff_tendstoUniformlyOn.mp hU).tendstoLocallyUniformlyOn.deriv
-    (Eventually.of_forall hdiff) Metric.isOpen_ball).tendsto_at (Metric.mem_ball_self hε)
+  have hL := hU.hasSumLocallyUniformlyOn.deriv Metric.isOpen_ball fun n w hw ↦
+    (hasDerivAt_gaussTerm (hsn hw n)).differentiableAt.differentiableWithinAt
   -- Near `s`, Gauss' series is `ψ + γ`, so their derivatives agree at `s`.
   have hsum : deriv (fun w ↦ ∑' n, gaussTerm w n) s = deriv digamma s := by
     have heq : (fun w ↦ ∑' n, gaussTerm w n) =ᶠ[𝓝 s]
@@ -308,11 +305,9 @@ theorem hasSum_deriv_digamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
       rw [digamma_eq_gaussSeries_regular hw, gaussSeries]
       ring
     rw [heq.deriv_eq, deriv_add_const]
-  rw [hsum] at hlim
-  have hterm (n : ℕ) := hasDerivAt_gaussTerm (hsn (Metric.mem_ball_self hε) n)
-  refine hlim.congr fun I ↦ ?_
-  rw [Function.comp_apply, deriv_fun_sum fun n _ ↦ (hterm n).differentiableAt]
-  exact Finset.sum_congr rfl fun n _ ↦ (hterm n).deriv
+  have hterm (n : ℕ) : deriv (fun w ↦ gaussTerm w n) s = 1 / (s + n) ^ 2 :=
+    (hasDerivAt_gaussTerm (hsn (Metric.mem_ball_self hε) n)).deriv
+  simpa only [hterm, hsum] using hL.hasSum (Metric.mem_ball_self hε)
 
 private theorem tendsto_log_add_natCast_sub_log (s : ℂ) :
     Tendsto (fun N : ℕ ↦ Complex.log (s + N) - Complex.log (((N : ℝ) + 2 : ℝ) : ℂ))

@@ -28,7 +28,8 @@ a field whenever that closure is local.
 Incomparability over the zero ideal: an ideal of a `P`-algebra `B` lying over the zero ideal of `P`
 is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`.
 Separately, along an integral algebra a prime lying over a prime minimal over an ideal `I` is
-minimal over the extension of `I`.
+minimal over the extension of `I`. Lying over the zero ideal of a domain gives a domain quotient
+of an injective integral algebra that is still injective, the usual reduction to domains.
 
 ## Main results
 
@@ -51,6 +52,8 @@ minimal over the extension of `I`.
   is minimal when it contains a minimal prime with algebraic quotient.
 * `Ideal.mem_minimalPrimes_map_of_liesOver`: along an integral algebra, a prime over a prime
   minimal over `I` is minimal over `I S`.
+* `Ideal.exists_isPrime_algebraMap_quotient_injective`: an injective integral algebra over a
+  domain has a prime lying over the zero ideal.
 
 ## References
 
@@ -174,6 +177,18 @@ theorem mem_minimalPrimes_map_of_liesOver {R S : Type*} [CommRing R] [CommRing S
   have hle : Q.under R ≤ Q'.under R :=
     hP.2 ⟨comap_isPrime _ Q', le_comap_of_map_le hQ'.2⟩ (comap_mono hQ'Q)
   exact (IsIntegral.mem_minimalPrimes_map_under Q).2 ⟨this, map_le_of_le_comap hle⟩ hQ'Q
+
+/-- An integral algebra `S` over a domain `R` with injective structure map has a prime `q` lying
+over the zero ideal: the domain `S ⧸ q` is still an `R`-algebra with injective structure map. -/
+theorem exists_isPrime_algebraMap_quotient_injective {R S : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [Algebra R S] [Algebra.IsIntegral R S] (h : Function.Injective (algebraMap R S)) :
+    ∃ q : Ideal S, q.IsPrime ∧ Function.Injective (algebraMap R (S ⧸ q)) := by
+  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).2 h
+  obtain ⟨q, -, hq, hqR⟩ := exists_ideal_over_prime_of_isIntegral (⊥ : Ideal R) (⊥ : Ideal S)
+    (under_bot R S).le
+  refine ⟨q, hq, (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_⟩
+  rw [← Quotient.mk_algebraMap, Quotient.eq_zero_iff_mem, ← mem_under, hqR] at ha
+  exact mem_bot.1 ha
 
 end Ideal
 
