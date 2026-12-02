@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RankOne
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.OppositeRoot
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Basis.Basic
 

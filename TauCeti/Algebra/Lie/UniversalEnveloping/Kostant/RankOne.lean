@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanCollection
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
 public import TauCeti.Algebra.Lie.Sl2.Straightening
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.MixedBasis.Basic
 public import TauCeti.RingTheory.Binomial.IntegralSpan
 
@@ -30,6 +29,8 @@ the toral exponent function at `0`. That API serves three-dimensional `sl₂` cl
 with scalar exponent triples and a polynomial-tensor construction. The present API
 uses a function of toral exponents and mixed PBW in arbitrary toral rank, so it also
 applies when the coroot is not a toral basis vector, as in the full GL₂ lattice.
+The scalar-indexed spanning theorems for a one-dimensional toral lattice, in
+`Sl2.Kostant.ToralLattice`, are deduced from the spanning theorem proved here.
 
 ## References
 
