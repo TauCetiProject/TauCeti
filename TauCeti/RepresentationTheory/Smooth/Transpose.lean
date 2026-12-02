@@ -82,14 +82,20 @@ representation `ρ` of `GL n R`, the matrix `g` acts by `ρ (gᵀ)`. -/
 @[simp]
 theorem transposeEquiv_functor_obj_ρ_op (V : SmoothRep.{w} A (GL n R)) (g : GL n R) :
     ((transposeEquiv A n R).functor.obj V).obj.ρ (op g) = V.obj.ρ (transposeMulEquiv n g).unop :=
-  congrArg V.obj.ρ (transposeContinuousMulEquiv_symm_apply n (op g))
+  -- The functor is restriction along the inverse transpose (`resEquiv_functor`), and the inverse
+  -- of transpose sends `op g` to `gᵀ`.
+  (resFunctor_obj_obj_ρ_apply _ V (op g)).trans <| congrArg V.obj.ρ <|
+    (transposeContinuousMulEquiv_symm_apply n (op g)).trans (transposeMulEquiv_symm_apply_op n g)
 
 /-- The inverse conversion uses transpose again: in the left representation attached to a smooth
 right representation `σ` of `GL n R`, the matrix `g` acts by `σ (op gᵀ)`. -/
 @[simp]
 theorem transposeEquiv_inverse_obj_ρ (W : SmoothRep.{w} A (GL n R)ᵐᵒᵖ) (g : GL n R) :
     ((transposeEquiv A n R).inverse.obj W).obj.ρ g = W.obj.ρ (transposeMulEquiv n g) :=
-  congrArg W.obj.ρ (transposeContinuousMulEquiv_apply n g)
+  -- The inverse is restriction along the inverse of the inverse transpose (`resEquiv_inverse`),
+  -- which is transpose itself.
+  (resFunctor_obj_obj_ρ_apply _ W g).trans <| congrArg W.obj.ρ <|
+    transposeContinuousMulEquiv_apply n g
 
 /-- The right representation attached to a morphism `f` of smooth representations has the same
 underlying linear map as `f`. -/
