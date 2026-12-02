@@ -26,7 +26,8 @@ the product of all the prime factors of `n` exactly when it is coprime to `n`. M
 an injective family of primes (or fixed positive powers of their casts in characteristic zero) are
 injective on finitely supported exponent tuples. Multiplying `m ≠ 0` by a prime power `p ^ k` adds
 `k` to the exponent of `p` and leaves the other exponents unchanged
-(`Nat.Prime.factorization_pow_mul_apply`).
+(`Nat.Prime.factorization_pow_mul_apply`); when `p ∤ m` the exponent of `p` is exactly `k`
+(`Nat.Prime.factorization_pow_mul_of_not_dvd`).
 
 Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
 set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
@@ -150,6 +151,14 @@ theorem Prime.factorization_pow_mul_apply {p : ℕ} (hp : p.Prime) (k : ℕ) {m 
     (q : ℕ) : (p ^ k * m).factorization q = (if p = q then k else 0) + m.factorization q := by
   rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, Finsupp.add_apply, hp.factorization_pow,
     Finsupp.single_apply]
+
+/-- For a prime `p` not dividing `m`, the exponent of `p` in `p ^ k * m` is `k`. -/
+theorem Prime.factorization_pow_mul_of_not_dvd {p : ℕ} (hp : p.Prime) (k : ℕ) {m : ℕ}
+    (hm : ¬ p ∣ m) : (p ^ k * m).factorization p = k := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    exact hm (dvd_zero p)
+  simp [hp.factorization_pow_mul_apply k hm0, factorization_eq_zero_of_not_dvd hm]
 
 end Nat
 
