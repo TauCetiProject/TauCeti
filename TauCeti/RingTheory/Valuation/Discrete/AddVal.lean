@@ -43,6 +43,9 @@ normalized by giving uniformizers the value `1`.
   division rings.
 * `Valuation.Integers.intAddVal_algebraMap_eq_map_addVal` and
   `Valuation.intAddVal_coe_valuationSubring`: compatibility with `IsDiscreteValuationRing.addVal`.
+* `AddValuation.exists_int_of_algebraMap_eq_map_addVal`: a real additive valuation on the fraction
+  field of a discrete valuation ring `R` that restricts to `IsDiscreteValuationRing.addVal R` takes
+  integer values away from `0`.
 
 ## References
 
@@ -487,3 +490,37 @@ theorem normalizedRealAddVal_coe_valuationSubring (x : v.valuationSubring) :
 end Field
 
 end Valuation
+
+namespace AddValuation
+
+variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
+  [Algebra R K] [IsFractionRing R K]
+
+/-- A real additive valuation `w` on the fraction field `K` of a discrete valuation ring `R` that
+restricts to `IsDiscreteValuationRing.addVal R` takes integer values away from `0`: writing
+`x = a / b`, `w x` is the difference of the natural numbers `w a` and `w b`. -/
+theorem exists_int_of_algebraMap_eq_map_addVal {w : AddValuation K (WithTop ℝ)}
+    (hw : ∀ r : R, w (algebraMap R K r) = (IsDiscreteValuationRing.addVal R r).map ((↑) : ℕ → ℝ))
+    {x : K} (hx : x ≠ 0) : ∃ n : ℤ, w x = ((n : ℝ) : WithTop ℝ) := by
+  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R) x
+  have hb0 : algebraMap R K b ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    simp at hx
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr ha0)
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr (nonZeroDivisors.ne_zero hb))
+  have hsum : w (algebraMap R K a) = w (algebraMap R K a / algebraMap R K b) +
+      w (algebraMap R K b) := by
+    rw [← AddValuation.map_mul, div_mul_cancel₀ _ hb0]
+  rw [hw, hw, ← hm, ← hk, ENat.map_natCast, ENat.map_natCast] at hsum
+  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp
+    (w.ne_top_iff.mpr hx : w (algebraMap R K a / algebraMap R K b) ≠ ⊤)
+  rw [← ht, ← WithTop.coe_add, WithTop.coe_eq_coe] at hsum
+  refine ⟨m - k, ?_⟩
+  rw [← ht, WithTop.coe_eq_coe]
+  push_cast
+  linarith
+
+end AddValuation
