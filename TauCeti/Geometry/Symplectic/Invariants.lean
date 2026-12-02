@@ -205,7 +205,8 @@ vectors: the coinvariant kernel lies in the symplectic complement of the invaria
 theorem coinvariantsKer_le_orthogonal_invariants (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) :
     Representation.Coinvariants.ker ρ ≤ ω.orthogonal ρ.invariants := by
   refine Submodule.span_le.2 ?_
-  rintro _ ⟨⟨g, v⟩, rfl⟩ u hu
+  rintro _ ⟨⟨g, v⟩, rfl⟩
+  refine mem_orthogonal_iff.2 fun u hu ↦ ?_
   have h := hρ g u v
   rw [(Representation.mem_invariants ρ u).1 hu g] at h
   simp only [map_sub, h, sub_self]
@@ -248,11 +249,11 @@ theorem isSymplectic_invariants_of_isSemisimpleRepresentation
   simp only [top_inf_eq] at htop
   rw [isSymplectic_iff_disjoint, Submodule.disjoint_def]
   intro v hv hv'
-  refine ω.separatingLeft v fun w ↦ ?_
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (htop ▸ Submodule.mem_top : w ∈ _)
-  have ha' : ω.toBilinForm v a = 0 := mem_orthogonal_iff'.1 hv' a ha
-  have hb' : ω.toBilinForm v b = 0 := mem_orthogonal_iff.1 hb v hv
-  rw [map_add, ha', hb', add_zero]
+  -- `v` is `ω`-orthogonal to `V^G` and to `(V^G)^ω`, which together span `V`.
+  have h : v ∈ ω.orthogonal (ρ.invariants ⊔ ω.orthogonal ρ.invariants) :=
+    (ω.orthogonal_sup _ _).ge ⟨hv', le_orthogonal_orthogonal hv⟩
+  rw [htop, orthogonal_top] at h
+  exact (Submodule.mem_bot ℝ).1 h
 
 end Semisimple
 

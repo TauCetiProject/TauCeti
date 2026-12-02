@@ -93,12 +93,9 @@ theorem orthogonal_inf_invariants_eq (hπ : ∀ h u v, ω (π h u) (π h v) = ω
     (hW : ∀ h, ∀ w ∈ W, π h w ∈ W) :
     ω.orthogonal W ⊓ π.invariants = ω.orthogonal (W ⊓ π.invariants) ⊓ π.invariants := by
   refine le_antisymm (inf_le_inf_right _ (ω.orthogonal_le inf_le_left))
-    fun v ⟨hv, hvinv⟩ ↦ ⟨fun w hw ↦ ?_, hvinv⟩
-  rw [← inf_invariants_sup_inf_orthogonal_invariants_eq hπ hW] at hw
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hw
-  have ha' : ω.toBilinForm a v = 0 := hv a ha
-  have hb' : ω.toBilinForm b v = 0 := mem_orthogonal_iff'.1 hb.2 v hvinv
-  rw [map_add, LinearMap.add_apply, ha', hb', add_zero]
+    fun v ⟨hv, hvinv⟩ ↦ ⟨?_, hvinv⟩
+  rw [← inf_invariants_sup_inf_orthogonal_invariants_eq hπ hW, orthogonal_sup]
+  exact ⟨hv, ω.orthogonal_le inf_le_right (le_orthogonal_orthogonal hvinv)⟩
 
 /-- **The orbit-type subspace splits.** For a semisimple representation `π` preserving `ω` and an
 `H`-stable subspace `W`, `W^ω ∩ (W + V^H) = (W ∩ W^ω) + (W^ω ∩ V^H)`. -/
@@ -114,17 +111,13 @@ theorem orthogonal_inf_sup_invariants_eq (hπ : ∀ h u v, ω (π h u) (π h v) 
   obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hw
   -- The component `b ∈ W ∩ (V^H)^ω` is `ω`-orthogonal to `W`, since `v = a + b + u` is and `a + u`
   -- is a fixed vector.
-  have hbW : b ∈ ω.orthogonal W := fun w' hw' ↦ by
-    rw [← inf_invariants_sup_inf_orthogonal_invariants_eq hπ hW] at hw'
-    obtain ⟨a', ha', b', hb', rfl⟩ := Submodule.mem_sup.1 hw'
-    have h1 : ω.toBilinForm a' b = 0 := hb.2 a' ha'.2
-    have h2 : ω.toBilinForm b' (a + b + u) = 0 := hv b' hb'.1
-    have h3 : ω.toBilinForm b' (a + u) = 0 :=
-      mem_orthogonal_iff'.1 hb'.2 _ (add_mem ha.2 hu)
-    have h4 : ω.toBilinForm b' b = 0 := by
-      rw [add_right_comm, map_add, h3, zero_add] at h2
-      exact h2
-    rw [map_add, LinearMap.add_apply, h1, h4, add_zero]
+  have hbW : b ∈ ω.orthogonal W := by
+    rw [← inf_invariants_sup_inf_orthogonal_invariants_eq hπ hW, orthogonal_sup]
+    refine ⟨ω.orthogonal_le inf_le_right hb.2, ?_⟩
+    have hau : a + u ∈ ω.orthogonal (W ⊓ ω.orthogonal π.invariants) :=
+      ω.orthogonal_le inf_le_right (le_orthogonal_orthogonal (add_mem ha.2 hu))
+    have := sub_mem (ω.orthogonal_le inf_le_left hv) hau
+    rwa [add_right_comm, add_sub_cancel_left] at this
   have hau : a + u ∈ ω.orthogonal W := by
     have := sub_mem hv hbW
     rwa [add_right_comm, add_sub_cancel_right] at this
@@ -141,7 +134,8 @@ theorem orthogonal_inf_invariants_inf_orthogonal (hπ : ∀ h u v, ω (π h u) (
     ω.orthogonal W ⊓ π.invariants ⊓ ω.orthogonal (ω.orthogonal W ⊓ π.invariants) =
       W ⊓ ω.orthogonal W ⊓ π.invariants := by
   refine le_antisymm (fun t ⟨⟨htW, htinv⟩, ht⟩ ↦ ?_)
-    fun r ⟨⟨hrW, hrW'⟩, hrinv⟩ ↦ ⟨⟨hrW', hrinv⟩, fun y hy ↦ mem_orthogonal_iff'.1 hy.1 r hrW⟩
+    fun r ⟨⟨hrW, hrW'⟩, hrinv⟩ ↦ ⟨⟨hrW', hrinv⟩, mem_orthogonal_iff.2 fun y hy ↦
+      mem_orthogonal_iff'.1 hy.1 r hrW⟩
   -- A fixed vector `ω`-orthogonal to `S_H = (W^H)^ω ∩ V^H` is `ω`-orthogonal to `(W^H)^ω`, since
   -- `(V^H)^ω ≤ (W^H)^ω`, so it lies in `W^H`.
   refine ⟨⟨?_, htW⟩, htinv⟩
@@ -150,24 +144,24 @@ theorem orthogonal_inf_invariants_inf_orthogonal (hπ : ∀ h u v, ω (π h u) (
   suffices t ∈ ω.orthogonal (ω.orthogonal (W ⊓ π.invariants)) by
     rw [ω.orthogonal_orthogonal] at this
     exact this.1
-  intro y hy
+  -- Splitting along `V = V^H ⊕ (V^H)^ω`, `(W^H)^ω` lies in `S_H + (V^H)^ω`, and `t` is
+  -- `ω`-orthogonal to both summands.
+  refine ω.orthogonal_le (fun y hy ↦ ?_)
+    ((ω.orthogonal_sup _ _).ge ⟨ht, le_orthogonal_orthogonal htinv⟩)
   obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (htop ▸ Submodule.mem_top : y ∈ _)
   have hb' : b ∈ ω.orthogonal (W ⊓ π.invariants) := ω.orthogonal_le inf_le_right hb
-  have ha' : a ∈ ω.orthogonal W ⊓ π.invariants := by
-    rw [orthogonal_inf_invariants_eq hπ hW]
-    refine ⟨?_, ha⟩
-    have := sub_mem hy hb'
-    rwa [add_sub_cancel_right] at this
-  have h1 : ω.toBilinForm a t = 0 := ht a ha'
-  have h2 : ω.toBilinForm b t = 0 := mem_orthogonal_iff'.1 hb t htinv
-  rw [map_add, LinearMap.add_apply, h1, h2, add_zero]
+  refine Submodule.add_mem_sup ?_ hb
+  rw [orthogonal_inf_invariants_eq hπ hW]
+  refine ⟨?_, ha⟩
+  have := sub_mem hy hb'
+  rwa [add_sub_cancel_right] at this
 
 omit [π.IsSemisimpleRepresentation] [FiniteDimensional ℝ V] in
 /-- The radical `W ∩ W^ω` of `W` is `ω`-orthogonal to the orbit-type subspace
 `S = W^ω ∩ (W + V^H)`, since `S ≤ W^ω`. -/
 private theorem inf_orthogonal_le_orthogonal_orthogonal_inf_sup :
     W ⊓ ω.orthogonal W ≤ ω.orthogonal (ω.orthogonal W ⊓ (W ⊔ π.invariants)) :=
-  fun r hr _ hy ↦ mem_orthogonal_iff'.1 hy.1 r hr.1
+  fun r hr ↦ mem_orthogonal_iff.2 fun _ hy ↦ mem_orthogonal_iff'.1 hy.1 r hr.1
 
 /-- **The kernel of `ω` on the orbit-type subspace.** For a semisimple representation `π`
 preserving `ω` on a finite-dimensional space and an `H`-stable subspace `W`, the kernel of `ω` on
