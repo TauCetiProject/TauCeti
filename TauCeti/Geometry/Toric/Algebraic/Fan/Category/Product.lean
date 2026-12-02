@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Category.Basic
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Product.Basic
+
+/-!
+# Binary products in the category of fans
+
+The product fan `Φ.prod Ψ`, with its two projections, is a categorical product in
+`TauCeti.Toric.FanCat`: a pair of fan morphisms with a common source factors uniquely through it
+by the pairing `TauCeti.Toric.FanHom.prod`. Consequently `FanCat` has binary products, and the
+categorical product of two bundled fans is the bundled product fan.
+
+## Main definitions and results
+
+* `TauCeti.Toric.FanCat.prodFan`: the binary fan formed by the product fan and its projections.
+* `TauCeti.Toric.FanCat.isLimitProdFan`: this binary fan is a limit cone.
+* `TauCeti.Toric.FanCat.prodIso`: the categorical product of two bundled fans is the bundled
+  product fan, compatibly with the projections.
+
+## References
+
+The product fan is described in §1.4 of W. Fulton, *Introduction to Toric Varieties*, and §3.1 of
+D. Cox, J. Little and H. Schenck, *Toric Varieties*.
+-/
+
+@[expose] public section
+
+open CategoryTheory Limits
+
+universe u
+
+namespace TauCeti.Toric.FanCat
+
+variable (X Y : FanCat.{u})
+
+/-- The product fan of two bundled fans, with its two projections, as a binary fan. -/
+def prodFan : BinaryFan X Y :=
+  BinaryFan.mk (P := of (X.fan.prod Y.fan)) (ofHom (FanHom.fst X.fan Y.fan))
+    (ofHom (FanHom.snd X.fan Y.fan))
+
+/-- The first projection of `prodFan` is the first projection of the product fan. -/
+@[simp]
+theorem prodFan_fst_hom : (prodFan X Y).fst.hom = FanHom.fst X.fan Y.fan := (rfl)
+
+/-- The second projection of `prodFan` is the second projection of the product fan. -/
+@[simp]
+theorem prodFan_snd_hom : (prodFan X Y).snd.hom = FanHom.snd X.fan Y.fan := (rfl)
+
+/-- The product fan is a categorical product: fan morphisms into its factors pair uniquely to a
+fan morphism into it. -/
+def isLimitProdFan : IsLimit (prodFan X Y) :=
+  BinaryFan.isLimitMk (W := of (X.fan.prod Y.fan)) (fun s ↦ ofHom (s.fst.hom.prod s.snd.hom))
+    (fun s ↦ hom_ext (FanHom.fst_comp_prod s.fst.hom s.snd.hom))
+    (fun s ↦ hom_ext (FanHom.snd_comp_prod s.fst.hom s.snd.hom))
+    fun s m hf hg ↦ by
+      refine hom_ext <| FanHom.ext ?_
+      rw [hom_ofHom, FanHom.prod_latticeMap, ← hf, ← hg, hom_comp, hom_comp, hom_ofHom, hom_ofHom,
+        FanHom.comp_latticeMap, FanHom.comp_latticeMap, FanHom.fst_latticeMap,
+        FanHom.snd_latticeMap]
+      exact (AddMonoidHom.prod_unique m.hom.latticeMap).symm
+
+instance : HasBinaryProducts FanCat.{u} :=
+  have {X Y : FanCat.{u}} : HasLimit (pair X Y) := ⟨⟨⟨_, isLimitProdFan X Y⟩⟩⟩
+  hasBinaryProducts_of_hasLimit_pair _
+
+/-- The categorical product of two bundled fans is the bundled product fan. -/
+noncomputable def prodIso : X ⨯ Y ≅ of (X.fan.prod Y.fan) :=
+  limit.isoLimitCone ⟨_, isLimitProdFan X Y⟩
+
+/-- The isomorphism `prodIso` takes the categorical first projection to the fan projection. -/
+@[reassoc (attr := simp)]
+theorem prodIso_hom_fst :
+    (prodIso X Y).hom ≫ ofHom (FanHom.fst X.fan Y.fan) = Limits.prod.fst :=
+  limit.isoLimitCone_hom_π ⟨_, isLimitProdFan X Y⟩ ⟨.left⟩
+
+/-- The isomorphism `prodIso` takes the categorical second projection to the fan projection. -/
+@[reassoc (attr := simp)]
+theorem prodIso_hom_snd :
+    (prodIso X Y).hom ≫ ofHom (FanHom.snd X.fan Y.fan) = Limits.prod.snd :=
+  limit.isoLimitCone_hom_π ⟨_, isLimitProdFan X Y⟩ ⟨.right⟩
+
+/-- The inverse of `prodIso` followed by the first categorical projection is the fan projection. -/
+@[reassoc (attr := simp)]
+theorem prodIso_inv_fst :
+    (prodIso X Y).inv ≫ Limits.prod.fst = ofHom (FanHom.fst X.fan Y.fan) :=
+  limit.isoLimitCone_inv_π ⟨_, isLimitProdFan X Y⟩ ⟨.left⟩
+
+/-- The inverse of `prodIso` followed by the second categorical projection is the fan
+projection. -/
+@[reassoc (attr := simp)]
+theorem prodIso_inv_snd :
+    (prodIso X Y).inv ≫ Limits.prod.snd = ofHom (FanHom.snd X.fan Y.fan) :=
+  limit.isoLimitCone_inv_π ⟨_, isLimitProdFan X Y⟩ ⟨.right⟩
+
+end TauCeti.Toric.FanCat

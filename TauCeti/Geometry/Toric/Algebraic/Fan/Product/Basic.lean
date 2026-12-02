@@ -314,14 +314,6 @@ theorem snd_comp_prod (f : FanHom Ω Φ₁) (g : FanHom Ω Φ₂) :
   simp only [comp_latticeMap, snd_latticeMap, prod_latticeMap]
   exact AddMonoidHom.snd_comp_prod f.latticeMap g.latticeMap
 
-/-- A morphism into a product fan is the pairing of its two projections. -/
-@[simp]
-theorem prod_unique (f : FanHom Ω (Φ₁.prod Φ₂)) :
-    ((fst Φ₁ Φ₂).comp f).prod ((snd Φ₁ Φ₂).comp f) = f := by
-  apply FanHom.ext
-  simp only [prod_latticeMap, comp_latticeMap, fst_latticeMap, snd_latticeMap]
-  exact AddMonoidHom.prod_unique f.latticeMap
-
 end Prod
 
 /-- The product of two fan morphisms is given by the componentwise maps. -/
