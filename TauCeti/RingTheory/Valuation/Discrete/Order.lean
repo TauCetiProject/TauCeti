@@ -162,7 +162,10 @@ theorem ord_units_mul (v : _root_.Valuation F ℤᵐ⁰) (f g : Fˣ) :
   ord_mul v (f.isUnit.map v.toMonoidHom).ne_zero (g.isUnit.map v.toMonoidHom).ne_zero
 
 /-- The valuation-power character `Fˣ →* A` sending a unit `x` to `u ^ WithZero.log (v x)`
-(equivalently `u ^ (-v.ord x)`). -/
+(equivalently `u ^ (-v.ord x)`).
+
+Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
+PBC): `New.normAbsChar` (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`). -/
 def powChar {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) : Fˣ →* A where
   toFun x := u ^ WithZero.log (v (x : F))
   map_one' := by simp
