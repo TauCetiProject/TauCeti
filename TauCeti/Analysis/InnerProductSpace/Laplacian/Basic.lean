@@ -97,7 +97,8 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   `TauCeti.norm_laplacian_le_norm_iteratedFDeriv_two` states the first bound with the second
   iterated derivative.
 * `ContDiffOn.continuousOn_laplacian`: the Laplacian of a `C²` function on an open set is
-  continuous there, and `ContDiff.continuous_laplacian` its global form.
+  continuous there, `ContDiffAt.continuousAt_laplacian` its pointwise form and
+  `ContDiff.continuous_laplacian` its global form.
 * `TauCeti.laplacian_eq_sum_fderiv_fderiv_apply`: the Laplacian as the sum of the second
   directional derivatives along an orthonormal basis.
 * `TauCeti.laplacian_eq_fderiv_fderiv_apply_one_add_fderiv_fderiv_apply_I`: its planar form in
@@ -203,6 +204,13 @@ theorem _root_.ContDiffOn.continuousOn_laplacian {f : E → F} {s : Set E} (hf :
   ((ContinuousLinearMap.continuous _).comp_continuousOn
     ((hf.fderiv_of_isOpen hs (by norm_num)).continuousOn_fderiv_of_isOpen hs le_rfl)).congr
     fun x _ => laplacian_eq_traceL f x
+
+/-- The Laplacian of a function of class `C²` at a point is continuous at that point. -/
+theorem _root_.ContDiffAt.continuousAt_laplacian {f : E → F} {x : E} (hf : ContDiffAt ℝ 2 f x) :
+    ContinuousAt (Δ f) x := by
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 hu
+  exact ((hfu.mono hts).continuousOn_laplacian ht).continuousAt (ht.mem_nhds hxt)
 
 /-- The Laplacian of a function of class `C²` is continuous. -/
 theorem _root_.ContDiff.continuous_laplacian {f : E → F} (hf : ContDiff ℝ 2 f) :
