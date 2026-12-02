@@ -101,6 +101,14 @@ noncomputable def IsInjectiveEnvelope.matlisDualExtAddEquiv (hf : IsInjectiveEnv
   -- `IsInjectiveEnvelope.fgModuleCatMatlisDuality_functor_obj_obj`.
   matlisDualExtAddEquivAux hf X Y n
 
+/-- `TauCeti.IsInjectiveEnvelope.matlisDualExtAddEquiv` is the composite
+`matlisDualExtAddEquivAux`; the two targets agree by the `rfl` lemma
+`IsInjectiveEnvelope.fgModuleCatMatlisDuality_functor_obj_obj`. -/
+private theorem matlisDualExtAddEquiv_apply_eq_aux (hf : IsInjectiveEnvelope f)
+    (X Y : FGModuleCat.{v} A) (n : ℕ) (x : Ext X.obj Y.obj n) :
+    hf.matlisDualExtAddEquiv X Y n x = matlisDualExtAddEquivAux hf X Y n x :=
+  rfl
+
 /-- **Matlis duality preserves the vanishing of `Ext`**: for finitely generated modules `X` and
 `Y` over an Artin `R`-algebra `A`, `Extⁿ_{Aᵐᵒᵖ}(D Y, D X) = 0` exactly when `Extⁿ_A(X, Y) = 0`.
 This follows from the isomorphism `TauCeti.IsInjectiveEnvelope.matlisDualExtAddEquiv`. -/
@@ -138,10 +146,9 @@ theorem IsInjectiveEnvelope.matlisDualExtAddEquiv_mapExactFunctor (hf : IsInject
   have h : (FGModuleCat.extLinearEquiv R X Y n).symm.toAddEquiv
       (α.mapExactFunctor (forget₂ _ (ModuleCat.{v} A))) = α :=
     (LinearEquiv.symm_apply_eq _).2 (FGModuleCat.extLinearEquiv_apply R α).symm
-  change matlisDualExtAddEquivAux hf X Y n _ = _
+  rw [matlisDualExtAddEquiv_apply_eq_aux]
   simp only [matlisDualExtAddEquivAux, AddEquiv.trans_apply]
-  rw [h, Equivalence.extAddEquiv_apply]
-  exact FGModuleCat.extLinearEquiv_apply R _
+  rw [h, Equivalence.extAddEquiv_apply, FGModuleCat.extLinearEquiv_toAddEquiv_apply]
 
 end Apply
 

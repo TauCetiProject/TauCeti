@@ -83,6 +83,13 @@ theorem extLinearEquiv_apply {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M
       α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)) :=
   (rfl)
 
+/-- `FGModuleCat.extLinearEquiv_apply` for the underlying additive equivalence, for use inside
+composites of additive equivalences. -/
+theorem extLinearEquiv_toAddEquiv_apply {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M N n) :
+    (extLinearEquiv R M N n).toAddEquiv α =
+      α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)) :=
+  (rfl)
+
 /-- The inclusion of finitely generated modules into all modules induces an equivalence on
 Yoneda `Ext¹` for the abelian exact structures: the case `n = 1` of
 `FGModuleCat.extLinearEquiv`. -/
