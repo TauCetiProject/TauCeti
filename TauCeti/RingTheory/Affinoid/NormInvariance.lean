@@ -11,8 +11,9 @@ import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 /-!
 # Invariance of boundedness and power-boundedness under changes of affinoid norm
 
-An algebra isomorphism onto an affinoid algebra preserves and reflects norm-bounded sets
-(`IsAffinoidAlgebra.isBounded_image_iff`) and power-bounded elements
+Over a complete, nontrivially normed ultrametric field, an algebra isomorphism between
+complete ultrametric normed commutative algebras with affinoid target preserves and
+reflects norm-bounded sets (`IsAffinoidAlgebra.isBounded_image_iff`) and power-bounded elements
 (`IsAffinoidAlgebra.isPowerBounded_apply_iff`). Both results use
 `IsAffinoidAlgebra.toContinuousAlgEquiv` to obtain continuity in both directions. Applying them
 to the identity algebra isomorphism compares two complete ultrametric norms on the same algebra.
