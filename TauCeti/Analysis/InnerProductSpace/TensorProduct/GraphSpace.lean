@@ -36,9 +36,9 @@ This file shows that `G_A ⊗̂ F` *is* the graph space of `A ⊗ 1`: the pair
 `u ∈ range (A_fst ⊗ 1) ↔ ∑ (1 + ‖d i‖²) ‖⟪b i ⊗ c j, u⟫‖² < ∞`,
 
 and this sum is the squared norm of the preimage of `u`
-(`HilbertBasis.hasSum_norm_sq_rTensorCompletion_graphFst`). The mirror statements describe
-`1 ⊗ B` on `E ⊗̂ F` for a diagonal operator `B = c.diagonalPMap e` on `F`, through `E ⊗̂ G_B`
-(`HilbertBasis.mem_range_lTensorCompletion_graphFst_iff`).
+(`HilbertBasis.hasSum_mul_norm_inner_sq_rTensorCompletion_graphFst`). The mirror statements
+describe `1 ⊗ B` on `E ⊗̂ F` for a diagonal operator `B = c.diagonalPMap e` on `F`, through
+`E ⊗̂ G_B` (`HilbertBasis.mem_range_lTensorCompletion_graphFst_iff`).
 
 Intersecting the two gives the domain of a product operator such as
 `D = D_P ⊗ 1 + Γ ⊗ D_Q`, whose squared norm is `∑ (‖λ i‖² + ‖μ j‖²) ‖⟪b i ⊗ c j, u⟫‖²`:
@@ -60,19 +60,25 @@ The pair `(u, (A ⊗ 1) u)` is the sum of these pairs weighted by the coordinate
 
 ## Main results
 
+* `ContinuousLinearMap.inner_rTensorCompletion_add_inner_rTensorCompletion`,
+  `ContinuousLinearMap.inner_lTensorCompletion_add_inner_lTensorCompletion` and the norm forms
+  `ContinuousLinearMap.norm_rTensorCompletion_sq_add_norm_rTensorCompletion_sq`,
+  `ContinuousLinearMap.norm_lTensorCompletion_sq_add_norm_lTensorCompletion_sq`: amplifying a
+  jointly isometric pair of maps `P`, `Q` gives a jointly isometric pair.
 * `LinearPMap.inner_rTensorCompletion_graphFst_add_inner_rTensorCompletion_graphSnd`,
   `LinearPMap.norm_rTensorCompletion_graphFst_sq_add_norm_rTensorCompletion_graphSnd_sq`: the
   graph inner product and norm on `G_A ⊗̂ F`, and
+  `LinearPMap.inner_lTensorCompletion_graphFst_add_inner_lTensorCompletion_graphSnd`,
   `LinearPMap.norm_lTensorCompletion_graphFst_sq_add_norm_lTensorCompletion_graphSnd_sq` on
   `F ⊗̂ G_A`.
 * `HilbertBasis.rTensorCompletion_graphFst_graphSnd_mem_graph_diagonalPMap_tensorProduct`,
   `HilbertBasis.mem_range_rTensorCompletion_graphFst_iff`,
-  `HilbertBasis.hasSum_norm_sq_rTensorCompletion_graphFst`: `G_A ⊗̂ F` is the graph space of
-  `A ⊗ 1`, with its norm.
+  `HilbertBasis.hasSum_mul_norm_inner_sq_rTensorCompletion_graphFst`: `G_A ⊗̂ F` is the graph
+  space of `A ⊗ 1`, with its norm.
 * `HilbertBasis.lTensorCompletion_graphFst_graphSnd_mem_graph_diagonalPMap_tensorProduct`,
   `HilbertBasis.mem_range_lTensorCompletion_graphFst_iff`,
-  `HilbertBasis.hasSum_norm_sq_lTensorCompletion_graphFst`: `E ⊗̂ G_B` is the graph space of
-  `1 ⊗ B`, with its norm.
+  `HilbertBasis.hasSum_mul_norm_inner_sq_lTensorCompletion_graphFst`: `E ⊗̂ G_B` is the graph
+  space of `1 ⊗ B`, with its norm.
 * `HilbertBasis.mem_range_rTensorCompletion_graphFst_and_mem_range_lTensorCompletion_graphFst_iff`:
   the intersection of the two ranges.
 
@@ -108,7 +114,7 @@ variable {P : G →L[𝕜] E} {Q : G →L[𝕜] E'}
 
 /-- If `⟪P g, P g'⟫ + ⟪Q g, Q g'⟫ = ⟪g, g'⟫`, the same holds for the amplifications `P ⊗ 1` and
 `Q ⊗ 1` on `G ⊗̂ F`. -/
-private theorem inner_rTensorCompletion_add_inner_rTensorCompletion
+theorem inner_rTensorCompletion_add_inner_rTensorCompletion
     (hPQ : ∀ g g', ⟪P g, P g'⟫_𝕜 + ⟪Q g, Q g'⟫_𝕜 = ⟪g, g'⟫_𝕜) (w w' : Completion (G ⊗[𝕜] F)) :
     ⟪P.rTensorCompletion F w, P.rTensorCompletion F w'⟫_𝕜 +
       ⟪Q.rTensorCompletion F w, Q.rTensorCompletion F w'⟫_𝕜 = ⟪w, w'⟫_𝕜 := by
@@ -137,21 +143,30 @@ private theorem inner_rTensorCompletion_add_inner_rTensorCompletion
   simpa using congr($h w')
 
 /-- If `⟪P g, P g'⟫ + ⟪Q g, Q g'⟫ = ⟪g, g'⟫`, then `‖(P ⊗ 1) w‖² + ‖(Q ⊗ 1) w‖² = ‖w‖²`. -/
-private theorem norm_rTensorCompletion_sq_add_norm_rTensorCompletion_sq
+theorem norm_rTensorCompletion_sq_add_norm_rTensorCompletion_sq
     (hPQ : ∀ g g', ⟪P g, P g'⟫_𝕜 + ⟪Q g, Q g'⟫_𝕜 = ⟪g, g'⟫_𝕜) (w : Completion (G ⊗[𝕜] F)) :
     ‖P.rTensorCompletion F w‖ ^ 2 + ‖Q.rTensorCompletion F w‖ ^ 2 = ‖w‖ ^ 2 := by
   simp only [← inner_self_eq_norm_sq (𝕜 := 𝕜), ← _root_.map_add,
     inner_rTensorCompletion_add_inner_rTensorCompletion hPQ]
 
+/-- If `⟪P g, P g'⟫ + ⟪Q g, Q g'⟫ = ⟪g, g'⟫`, the same holds for the amplifications `1 ⊗ P` and
+`1 ⊗ Q` on `F ⊗̂ G`. -/
+theorem inner_lTensorCompletion_add_inner_lTensorCompletion
+    (hPQ : ∀ g g', ⟪P g, P g'⟫_𝕜 + ⟪Q g, Q g'⟫_𝕜 = ⟪g, g'⟫_𝕜) (w w' : Completion (F ⊗[𝕜] G)) :
+    ⟪P.lTensorCompletion F w, P.lTensorCompletion F w'⟫_𝕜 +
+      ⟪Q.lTensorCompletion F w, Q.lTensorCompletion F w'⟫_𝕜 = ⟪w, w'⟫_𝕜 := by
+  -- The flip `F ⊗̂ G ≃ G ⊗̂ F` is unitary and exchanges the two amplifications.
+  have h := inner_rTensorCompletion_add_inner_rTensorCompletion hPQ
+    ((commIsometry 𝕜 F G).completion w) ((commIsometry 𝕜 F G).completion w')
+  simpa only [rTensorCompletion_commIsometry_completion, LinearIsometryEquiv.inner_map_map]
+    using h
+
 /-- If `⟪P g, P g'⟫ + ⟪Q g, Q g'⟫ = ⟪g, g'⟫`, then `‖(1 ⊗ P) w‖² + ‖(1 ⊗ Q) w‖² = ‖w‖²`. -/
-private theorem norm_lTensorCompletion_sq_add_norm_lTensorCompletion_sq
+theorem norm_lTensorCompletion_sq_add_norm_lTensorCompletion_sq
     (hPQ : ∀ g g', ⟪P g, P g'⟫_𝕜 + ⟪Q g, Q g'⟫_𝕜 = ⟪g, g'⟫_𝕜) (w : Completion (F ⊗[𝕜] G)) :
     ‖P.lTensorCompletion F w‖ ^ 2 + ‖Q.lTensorCompletion F w‖ ^ 2 = ‖w‖ ^ 2 := by
-  -- The flip `F ⊗̂ G ≃ G ⊗̂ F` is isometric and exchanges the two amplifications.
-  have h := norm_rTensorCompletion_sq_add_norm_rTensorCompletion_sq hPQ
-    ((commIsometry 𝕜 F G).completion w)
-  rwa [rTensorCompletion_commIsometry_completion, rTensorCompletion_commIsometry_completion,
-    LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
+  simp only [← inner_self_eq_norm_sq (𝕜 := 𝕜), ← _root_.map_add,
+    inner_lTensorCompletion_add_inner_lTensorCompletion hPQ]
 
 end ContinuousLinearMap
 
@@ -176,6 +191,15 @@ theorem norm_rTensorCompletion_graphFst_sq_add_norm_rTensorCompletion_graphSnd_s
     (w : Completion (A.graphSpace ⊗[𝕜] F)) :
     ‖A.graphFst.rTensorCompletion F w‖ ^ 2 + ‖A.graphSnd.rTensorCompletion F w‖ ^ 2 = ‖w‖ ^ 2 :=
   norm_rTensorCompletion_sq_add_norm_rTensorCompletion_sq A.inner_graphFst_add_inner_graphSnd w
+
+/-- **The graph inner product on `F ⊗̂ G_A`.** The inner product of the completed tensor product of
+`F` with the graph space of `A` is the sum of the inner products of the images under the
+amplifications of the two graph projections. -/
+theorem inner_lTensorCompletion_graphFst_add_inner_lTensorCompletion_graphSnd
+    (w w' : Completion (F ⊗[𝕜] A.graphSpace)) :
+    ⟪A.graphFst.lTensorCompletion F w, A.graphFst.lTensorCompletion F w'⟫_𝕜 +
+      ⟪A.graphSnd.lTensorCompletion F w, A.graphSnd.lTensorCompletion F w'⟫_𝕜 = ⟪w, w'⟫_𝕜 :=
+  inner_lTensorCompletion_add_inner_lTensorCompletion A.inner_graphFst_add_inner_graphSnd w w'
 
 /-- **The graph norm on `F ⊗̂ G_A`.** `‖(1 ⊗ A_fst) w‖² + ‖(1 ⊗ A_snd) w‖² = ‖w‖²` for every `w` in
 the completed tensor product of `F` with the graph space of `A`. -/
@@ -232,7 +256,7 @@ private theorem mem_range_iff_mem_diagonalPMap_domain {ι' X H : Type*} [NormedA
 
 /-- **Norms through a diagonal operator.** If `‖T w‖² + ‖S w‖² = ‖w‖²` and the coordinates of
 `S w` are those of `T w` multiplied by `m`, then `‖w‖² = ∑ (1 + ‖m p‖²) ‖⟪β p, T w⟫‖²`. -/
-private theorem hasSum_norm_sq_of_inner {ι' X H : Type*} [NormedAddCommGroup X]
+private theorem hasSum_mul_norm_inner_sq_of_inner {ι' X H : Type*} [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
     (β : HilbertBasis ι' 𝕜 H) (m : ι' → 𝕜) {T S : X →L[𝕜] H} {w : X}
     (hnorm : ‖T w‖ ^ 2 + ‖S w‖ ^ 2 = ‖w‖ ^ 2)
@@ -300,12 +324,12 @@ private theorem mem_range_rTensorCompletion_iff_of_inner
 
 /-- If `P` and `Q` are jointly isometric and the coordinates of `Q g` are those of `P g` multiplied
 by `d`, then `‖w‖² = ∑ (1 + ‖d i‖²) ‖⟪b i ⊗ c j, (P ⊗ 1) w⟫‖²`. -/
-private theorem hasSum_norm_sq_rTensorCompletion_of_inner
+private theorem hasSum_mul_norm_inner_sq_rTensorCompletion_of_inner
     (hPQ : ∀ g g', ⟪P g, P g'⟫_𝕜 + ⟪Q g, Q g'⟫_𝕜 = ⟪g, g'⟫_𝕜)
     (hQ : ∀ g i, ⟪b i, Q g⟫_𝕜 = d i * ⟪b i, P g⟫_𝕜) (w : Completion (G ⊗[𝕜] F)) :
     HasSum (fun p : ι × κ ↦
         (1 + ‖d p.1‖ ^ 2) * ‖⟪b.tensorProduct c p, P.rTensorCompletion F w⟫_𝕜‖ ^ 2) (‖w‖ ^ 2) :=
-  hasSum_norm_sq_of_inner (b.tensorProduct c) (fun p ↦ d p.1)
+  hasSum_mul_norm_inner_sq_of_inner (b.tensorProduct c) (fun p ↦ d p.1)
     (norm_rTensorCompletion_sq_add_norm_rTensorCompletion_sq hPQ w)
     (b.inner_tensorProduct_rTensorCompletion_of_inner c d hQ w)
 
@@ -344,12 +368,12 @@ theorem mem_range_rTensorCompletion_graphFst_iff {u : Completion (E ⊗[𝕜] F)
 /-- **The norm of `G_A ⊗̂ F` in the product basis.** For the diagonal operator
 `A = b.diagonalPMap d`, `‖w‖² = ∑ (1 + ‖d i‖²) ‖⟪b i ⊗ c j, (A_fst ⊗ 1) w⟫‖²` for every `w` in
 `G_A ⊗̂ F`. -/
-theorem hasSum_norm_sq_rTensorCompletion_graphFst
+theorem hasSum_mul_norm_inner_sq_rTensorCompletion_graphFst
     (w : Completion ((b.diagonalPMap d).graphSpace ⊗[𝕜] F)) :
     HasSum (fun p : ι × κ ↦ (1 + ‖d p.1‖ ^ 2) *
         ‖⟪b.tensorProduct c p, (b.diagonalPMap d).graphFst.rTensorCompletion F w⟫_𝕜‖ ^ 2)
       (‖w‖ ^ 2) :=
-  b.hasSum_norm_sq_rTensorCompletion_of_inner c d
+  b.hasSum_mul_norm_inner_sq_rTensorCompletion_of_inner c d
     (b.diagonalPMap d).inner_graphFst_add_inner_graphSnd (b.inner_graphSnd_diagonalPMap d) w
 
 end rTensor
@@ -394,12 +418,12 @@ private theorem mem_range_lTensorCompletion_iff_of_inner
 
 /-- If `P` and `Q` are jointly isometric and the coordinates of `Q g` are those of `P g` multiplied
 by `e`, then `‖w‖² = ∑ (1 + ‖e j‖²) ‖⟪b i ⊗ c j, (1 ⊗ P) w⟫‖²`. -/
-private theorem hasSum_norm_sq_lTensorCompletion_of_inner
+private theorem hasSum_mul_norm_inner_sq_lTensorCompletion_of_inner
     (hPQ : ∀ g g', ⟪P g, P g'⟫_𝕜 + ⟪Q g, Q g'⟫_𝕜 = ⟪g, g'⟫_𝕜)
     (hQ : ∀ g j, ⟪c j, Q g⟫_𝕜 = e j * ⟪c j, P g⟫_𝕜) (w : Completion (E ⊗[𝕜] G)) :
     HasSum (fun p : ι × κ ↦
         (1 + ‖e p.2‖ ^ 2) * ‖⟪b.tensorProduct c p, P.lTensorCompletion E w⟫_𝕜‖ ^ 2) (‖w‖ ^ 2) :=
-  hasSum_norm_sq_of_inner (b.tensorProduct c) (fun p ↦ e p.2)
+  hasSum_mul_norm_inner_sq_of_inner (b.tensorProduct c) (fun p ↦ e p.2)
     (norm_lTensorCompletion_sq_add_norm_lTensorCompletion_sq hPQ w)
     (b.inner_tensorProduct_lTensorCompletion_of_inner c e hQ w)
 
@@ -438,12 +462,12 @@ theorem mem_range_lTensorCompletion_graphFst_iff {u : Completion (E ⊗[𝕜] F)
 /-- **The norm of `E ⊗̂ G_B` in the product basis.** For the diagonal operator
 `B = c.diagonalPMap e`, `‖w‖² = ∑ (1 + ‖e j‖²) ‖⟪b i ⊗ c j, (1 ⊗ B_fst) w⟫‖²` for every `w` in
 `E ⊗̂ G_B`. -/
-theorem hasSum_norm_sq_lTensorCompletion_graphFst
+theorem hasSum_mul_norm_inner_sq_lTensorCompletion_graphFst
     (w : Completion (E ⊗[𝕜] (c.diagonalPMap e).graphSpace)) :
     HasSum (fun p : ι × κ ↦ (1 + ‖e p.2‖ ^ 2) *
         ‖⟪b.tensorProduct c p, (c.diagonalPMap e).graphFst.lTensorCompletion E w⟫_𝕜‖ ^ 2)
       (‖w‖ ^ 2) :=
-  b.hasSum_norm_sq_lTensorCompletion_of_inner c e
+  b.hasSum_mul_norm_inner_sq_lTensorCompletion_of_inner c e
     (c.diagonalPMap e).inner_graphFst_add_inner_graphSnd (c.inner_graphSnd_diagonalPMap e) w
 
 end lTensor
