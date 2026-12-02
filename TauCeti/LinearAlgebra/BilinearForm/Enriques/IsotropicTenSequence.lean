@@ -145,6 +145,42 @@ theorem reyeRoot_zero : s.reyeRoot 0 = s.δ - (s.f 0 + s.f 1 + s.f 2 + s.f 3) :=
 @[simp]
 theorem reyeRoot_succ (i : Fin 9) : s.reyeRoot i.succ = s.f i.castSucc - s.f i.succ := (rfl)
 
+/-- `β₁ = f₁ - f₂`. -/
+@[simp]
+theorem reyeRoot_one : s.reyeRoot 1 = s.f 0 - s.f 1 := (rfl)
+
+/-- `β₂ = f₂ - f₃`. -/
+@[simp]
+theorem reyeRoot_two : s.reyeRoot 2 = s.f 1 - s.f 2 := (rfl)
+
+/-- `β₃ = f₃ - f₄`. -/
+@[simp]
+theorem reyeRoot_three : s.reyeRoot 3 = s.f 2 - s.f 3 := (rfl)
+
+/-- `β₄ = f₄ - f₅`. -/
+@[simp]
+theorem reyeRoot_four : s.reyeRoot 4 = s.f 3 - s.f 4 := (rfl)
+
+/-- `β₅ = f₅ - f₆`. -/
+@[simp]
+theorem reyeRoot_five : s.reyeRoot 5 = s.f 4 - s.f 5 := (rfl)
+
+/-- `β₆ = f₆ - f₇`. -/
+@[simp]
+theorem reyeRoot_six : s.reyeRoot 6 = s.f 5 - s.f 6 := (rfl)
+
+/-- `β₇ = f₇ - f₈`. -/
+@[simp]
+theorem reyeRoot_seven : s.reyeRoot 7 = s.f 6 - s.f 7 := (rfl)
+
+/-- `β₈ = f₈ - f₉`. -/
+@[simp]
+theorem reyeRoot_eight : s.reyeRoot 8 = s.f 7 - s.f 8 := (rfl)
+
+/-- `β₉ = f₉ - f₁₀`. -/
+@[simp]
+theorem reyeRoot_nine : s.reyeRoot 9 = s.f 8 - s.f 9 := (rfl)
+
 private theorem apply_reyeRoot_zero_zero : B (s.reyeRoot 0) (s.reyeRoot 0) = -2 := by
   simp [s.apply_f_f]
 
@@ -361,6 +397,9 @@ theorem coe_latticeBasis_castSucc (i : Fin 9) :
 theorem coe_latticeBasis_nine : (s.latticeBasis 9 : M) = s.δ := by
   simp [latticeBasis, latticeBasisVec_nine]
 
+/-- The lattice spanned by the sequence is free, with basis `f₁, …, f₉, δ`. -/
+instance : Module.Free ℤ s.lattice := .of_basis s.latticeBasis
+
 theorem reyeLattice_le_lattice : s.reyeLattice ≤ s.lattice :=
   span_le.2 (Set.range_subset_iff.2 s.reyeRoot_mem_lattice)
 
@@ -442,6 +481,11 @@ theorem mem_reyeLattice_iff {x : M} :
 theorem f_notMem_reyeLattice (i : Fin 10) : s.f i ∉ s.reyeLattice := by
   rw [mem_reyeLattice_iff, apply_f_extraRoot]
   split_ifs <;> simp [show ¬Even (3 : ℤ) by decide]
+
+/-- Twice every vector of the lattice spanned by the sequence lies in the Reye lattice. -/
+theorem two_smul_mem_reyeLattice {x : M} (hx : x ∈ s.lattice) : (2 : ℤ) • x ∈ s.reyeLattice := by
+  rw [mem_reyeLattice_iff, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact ⟨smul_mem _ _ hx, even_two_mul _⟩
 
 /-- The Reye lattice has index two in the lattice spanned by the sequence. -/
 theorem relIndex_reyeLattice_lattice :

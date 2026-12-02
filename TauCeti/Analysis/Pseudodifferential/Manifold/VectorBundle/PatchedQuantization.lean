@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -62,6 +63,23 @@ These are the bundle versions of the scalar
 restricted to the base sets of the trivializations, with the cutoffs summing to `1` supplied by
 `TauCeti.exists_sum_complexCutoffPullback_eq_one`.
 
+On a noncompact manifold infinitely many charts are needed. For charts `eᵢ` and cutoffs `φᵢ`, `ψᵢ`
+whose chart preimages `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)` form a locally finite family, the **patched
+quantization** `TauCeti.sectionPatchedQuantization` is the locally finite sum of the chart
+quantizations. It is a classical pseudodifferential operator, properly supported, whose principal
+symbol is the locally finite sum of those of the chart quantizations, and it depends additively on
+the full symbols. The argument above, with a locally finite partition of unity `ρᵢ`, shows that
+`P` is its own patched quantization modulo order `-∞`
+(`TauCeti.sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators`): the
+difference `∑ᵢ ρᵢ P (1 - χᵢ)` is a properly supported locally finite sum of operators of order
+`-∞`. On a σ-compact manifold such data exist once and for all, with locally finite chart cutoffs
+from `TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source`
+(`TauCeti.exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
+This reduces constructions on operators between bundles over a σ-compact manifold, such as
+asymptotic summation, to constructions on symbols chart by chart. These are the bundle versions of
+`TauCeti.patchedQuantization` and
+`TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators`.
+
 ## Main results
 
 * `sum_smul_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`:
@@ -75,6 +93,16 @@ restricted to the base sets of the trivializations, with the cutoffs summing to 
 * `TauCeti.sectionClassicalPseudodifferentialOperators_eq_span_sectionChartQuantization_sup`: on a
   compact manifold, the classical pseudodifferential operators of order `m` between the bundles are
   the span of the chart quantizations plus the operators of order `-∞`.
+* `TauCeti.sectionPatchedQuantization`: the locally finite sum of the chart quantizations of
+  classical symbols of order `m`, a classical pseudodifferential operator of order `m`
+  (`sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators`), with principal
+  symbol `TauCeti.sectionClassicalPrincipalSymbol_sectionPatchedQuantization`.
+* `TauCeti.sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators`: for a
+  locally finite partition of unity in charts, `P` differs from the patched quantization of its
+  chart symbols by an operator of order `-∞`.
+* `TauCeti.exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators`:
+  on a σ-compact manifold, fixed locally finite charts and cutoffs exhibit every classical
+  pseudodifferential operator between the bundles as a patched quantization modulo order `-∞`.
 
 ## References
 
@@ -93,7 +121,9 @@ open scoped ContDiff Distributions Manifold SchwartzMap Topology
 
 namespace TauCeti
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
+universe u
+
+variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
@@ -179,6 +209,240 @@ theorem sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialO
       hE hF hP hχ ha hφ hψ
 
 end Patching
+
+/-! ### Locally finite patching -/
+
+section LocallyFinite
+
+variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (t' : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t' i)]
+  (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (hF : ∀ i, (e i).source ⊆ (t' i).baseSet)
+  (φ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (a : ι → ClassicalSymbol n V W m)
+
+/-- The **patched quantization** `s ↦ ∑ᵢ Op_{eᵢ}(aᵢ) s` of classical symbols `aᵢ` with values in
+`V →L[ℂ] W`, in charts `eᵢ` of the maximal atlas whose sources lie in the base sets of
+trivializations `tᵢ` of `E` and `t'ᵢ` of `F`, with cutoffs `φᵢ`, `ψᵢ` in the chart targets whose
+chart preimages `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)` form a locally finite family: the locally finite sum of
+the chart quantizations (`OpenPartialHomeomorph.sectionChartQuantization`). -/
+def sectionPatchedQuantization
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
+  ContMDiffSection.locallyFiniteSum (fun i ↦ (e i).sectionChartQuantization (he i) (t i) (t' i)
+      (φ i) (ψ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
+      (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (a i)) fun s ↦
+    hS.subset fun i _ hx ↦ image_mono subset_union_left
+      ((e i).tsupport_sectionChartQuantization_subset (he i) _ _ _ _ _ _ _ s
+        (ContMDiffSection.mem_tsupport_of_ne_zero _ hx))
+
+/-- The patched quantization is evaluated pointwise as the locally finite sum of the chart
+quantizations. -/
+@[simp]
+theorem sectionPatchedQuantization_apply
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    sectionPatchedQuantization he t t' hE hF φ ψ a hS s x =
+      ∑ᶠ i, (e i).sectionChartQuantization (he i) (t i) (t' i) (φ i) (ψ i)
+        (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
+        (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (a i) s x :=
+  ContMDiffSection.locallyFiniteSum_apply s x
+
+/-- The `i`-th chart quantization of a patched quantization is supported in
+`eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`. -/
+private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
+    (b : ι → ClassicalSymbol n V W m') (i : ι) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ((e i).sectionChartQuantization (he i) (t i) (t' i) (φ i) (ψ i)
+        (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
+        (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (b i) s).tsupport ⊆
+      (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)) :=
+  ((e i).tsupport_sectionChartQuantization_subset (he i) _ _ _ _ _ _ _ s).trans
+    (image_mono subset_union_left)
+
+/-- At each point only finitely many chart quantizations of a patched quantization are nonzero. -/
+private theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
+    (b : ι → ClassicalSymbol n V W m')
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    (Function.support fun i ↦ (e i).sectionChartQuantization (he i) (t i) (t' i) (φ i) (ψ i)
+      (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
+      (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (b i) s x).Finite :=
+  (hS.point_finite x).subset fun i hi ↦ tsupport_sectionChartQuantization_subset_union he t t' hE hF
+    φ ψ b i s (ContMDiffSection.mem_tsupport_of_ne_zero _ hi)
+
+/-- **Patched quantization between bundles.** The patched quantization of classical symbols of
+order `m` is a classical pseudodifferential operator of order `m` from the sections of `E` to those
+of `F`. -/
+theorem sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) :
+    sectionPatchedQuantization he t t' hE hF φ ψ a hS ∈
+      sectionClassicalPseudodifferentialOperators m :=
+  locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators hS
+    (fun i ↦ image_union (e i).symm _ _ ▸
+      ((e i).isCompact_symm_image_tsupport (φ i)).union ((e i).isCompact_symm_image_tsupport (ψ i)))
+    (fun i ↦ (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
+      _ _ _ _ _ _ _)
+    (tsupport_sectionChartQuantization_subset_union he t t' hE hF φ ψ a)
+    fun i _ hs ↦ (e i).sectionChartQuantization_eq_zero (he i) _ _ _ _ _ _ _ fun p hp ↦
+      hs.self_of_nhdsSet p (image_mono subset_union_right hp)
+
+/-- **The principal symbol of a patched quantization** is the locally finite sum of the principal
+symbols of its chart quantizations. -/
+theorem sectionClassicalPrincipalSymbol_sectionPatchedQuantization
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (sectionPatchedQuantization he t t' hE hF φ ψ a hS) x ξ =
+      ∑ᶠ i, sectionClassicalPrincipalSymbol m ((e i).sectionChartQuantization (he i) (t i) (t' i)
+        (φ i) (ψ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
+        (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (a i)) x ξ :=
+  sectionClassicalPrincipalSymbol_locallyFiniteSum hS
+    (tsupport_sectionChartQuantization_subset_union he t t' hE hF φ ψ a)
+    (fun i ↦ (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
+      _ _ _ _ _ _ _)
+    (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ ψ a
+      hS) x ξ
+
+/-- The patched quantization only depends on the full symbols, also for classical symbols of
+different orders. -/
+theorem sectionPatchedQuantization_congr {m' : ℝ} {b : ι → ClassicalSymbol n V W m'}
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (h : ∀ i, (a i).toSymbol.coefficient = (b i).toSymbol.coefficient) :
+    sectionPatchedQuantization he t t' hE hF φ ψ a hS =
+      sectionPatchedQuantization he t t' hE hF φ ψ b hS := by
+  ext s x
+  simp only [sectionPatchedQuantization_apply,
+    (e _).sectionChartQuantization_congr (he _) _ _ _ _ _ _ _ (h _)]
+
+/-- The patched quantization is additive in the full symbols, also for classical symbols of
+different orders: if the full symbols of `aᵢ` are the sums of those of `bᵢ` and `cᵢ`, then
+`∑ᵢ Op_{eᵢ}(aᵢ) = ∑ᵢ Op_{eᵢ}(bᵢ) + ∑ᵢ Op_{eᵢ}(cᵢ)`. -/
+theorem sectionPatchedQuantization_eq_add {m₁ m₂ : ℝ} {b : ι → ClassicalSymbol n V W m₁}
+    {c : ι → ClassicalSymbol n V W m₂}
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (h : ∀ i,
+      (a i).toSymbol.coefficient = (b i).toSymbol.coefficient + (c i).toSymbol.coefficient) :
+    sectionPatchedQuantization he t t' hE hF φ ψ a hS =
+      sectionPatchedQuantization he t t' hE hF φ ψ b hS +
+        sectionPatchedQuantization he t t' hE hF φ ψ c hS := by
+  ext s x
+  rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply,
+    sectionPatchedQuantization_apply, sectionPatchedQuantization_apply,
+    sectionPatchedQuantization_apply,
+    ← finsum_add_distrib (finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ b hS s x)
+      (finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ c hS s x)]
+  simp only [(e _).sectionChartQuantization_eq_add (he _) _ _ _ _ _ _ _ (h _), LinearMap.add_apply,
+    ContMDiffSection.coe_add, Pi.add_apply]
+
+variable {ρ χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+
+/-- **An operator between bundles is a patched quantization modulo order `-∞`.** Let `P` be a
+classical pseudodifferential operator of order `m` from the sections of `E` to those of `F`. Let
+`ρᵢ` be cutoffs in charts `eᵢ`, whose sources lie in the base sets of trivializations `tᵢ` of `E`
+and `t'ᵢ` of `F`, with pullbacks adding up to `1`, `χᵢ` cutoffs equal to `1` near the supports of
+the `ρᵢ`, and `aᵢ` the symbol of the chart compression of `P` by `ρᵢ` and `χᵢ`. If `φᵢ` and `ψᵢ`
+are cutoffs equal to `1` on the supports of `ρᵢ` and `χᵢ`, with locally finite chart preimages,
+then `P` and the patched quantization `∑ᵢ Op_{eᵢ}(aᵢ)` differ by an operator of order `-∞`. This
+is the locally finite counterpart of
+`TauCeti.sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`. -/
+theorem sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hρ : ∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (ρ i) 1 x = 1)
+    (hχ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ρ i)), χ i y = 1)
+    (ha : ∀ i (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (a i).toSymbol.coefficient u y =
+        ρ i y • (t' i).continuousLinearMapAt ℂ ((e i).symm y)
+          (P ((t i).chartCutoffSection (he i) (hE i) (χ i) u) ((e i).symm y)))
+    (hφ : ∀ i, ∀ y ∈ tsupport (ρ i), φ i y = 1) (hψ : ∀ i, ∀ y ∈ tsupport (χ i), ψ i y = 1)
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) :
+    P - sectionPatchedQuantization he t t' hE hF φ ψ a hS ∈
+      sectionSmoothingPseudodifferentialOperators := by
+  -- The operators `Tᵢ = ρᵢ P (1 - χᵢ)` have outputs supported where `φᵢ = 1`.
+  set ρ' := fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1
+  set T := fun i ↦ ρ' i • (P ∘ₗ ((1 - (e i).complexCutoffPullback (he i) (χ i) 1) • LinearMap.id))
+  have hρS (i : ι) : tsupport (ρ' i) ⊆ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)) :=
+    ((e i).tsupport_complexCutoffPullback_subset_inter (he i) _ _).trans (image_mono fun y hy ↦
+      Or.inl (subset_tsupport _ (by simp [hφ i y hy.1])))
+  have hTsupp (i : ι) (s) : (T i s).tsupport ⊆ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)) :=
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
+      (inter_subset_left.trans (hρS i))
+  have hT (s) : LocallyFinite fun i ↦ {x | T i s x ≠ 0} :=
+    hS.subset fun i x hx ↦ hTsupp i s (ContMDiffSection.mem_tsupport_of_ne_zero _ hx)
+  -- Since `∑ᵢ ρᵢ = 1` and `Op_{eᵢ}(aᵢ) = ρᵢ P χᵢ`, the difference is `∑ᵢ Tᵢ`.
+  have key : P - sectionPatchedQuantization he t t' hE hF φ ψ a hS =
+      ContMDiffSection.locallyFiniteSum T hT := by
+    ext s x
+    have hfin : (Function.support fun i ↦ ρ' i x).Finite :=
+      (hS.point_finite x).subset fun i hi ↦ hρS i (subset_tsupport _ hi)
+    rw [LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+      sectionPatchedQuantization_apply, ContMDiffSection.locallyFiniteSum_apply]
+    simp only [(e _).sectionChartQuantization_eq_smul_comp_comp_smul (he _) _ _ (hE _) (hF _)
+      (ha _) (hφ _) (hψ _), T, ρ', LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sub_apply,
+      LinearMap.id_apply, ContMDiffSection.smul_apply_of_normedAlgebra, sub_smul, one_smul,
+      map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, smul_sub]
+    rw [finsum_sub_distrib (hfin.subset fun i hi h ↦ hi (by simp [ρ', h]))
+      (hfin.subset fun i hi h ↦ hi (by simp [ρ', h])), ← finsum_smul' hfin, hρ x, one_smul]
+  have hprop : IsSectionProperlySupported (ContMDiffSection.locallyFiniteSum T hT) :=
+    key ▸ (mem_sectionClassicalPseudodifferentialOperators_iff.1 (sub_mem hP
+      (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ ψ
+        a hS))).1
+  rw [key]
+  exact mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦
+    locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators_of_isSectionProperlySupported
+      hS (fun i ↦ mem_sectionSmoothingPseudodifferentialOperators_iff.1
+        (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hP
+          ((e i).disjoint_tsupport_complexCutoffPullback_one_sub (he i) (hχ i))) m')
+      hTsupp hprop
+
+end LocallyFinite
+
+/-- **On a σ-compact manifold, operators between bundles are patched quantizations modulo order
+`-∞`.** There are points `cᵢ`, charts `e_x` of the maximal atlas at every `x` whose sources lie in
+the base sets of the trivializations of `E` and `F` at `x`, and cutoffs `φᵢ`, `ψᵢ` in the targets of
+the charts `e_{cᵢ}`, whose chart preimages form a locally finite family, such that every classical
+pseudodifferential operator `P` of any order `m` from the sections of `E` to those of `F` differs
+from the patched quantization `∑ᵢ Op_{e_{cᵢ}}(aᵢ)` of classical symbols `aᵢ` of order `m`
+(`TauCeti.sectionPatchedQuantization`) by an operator of order `-∞`. The charts and cutoffs do not
+depend on `P`. -/
+theorem exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] :
+    ∃ (ι : Type u) (c : ι → M) (e : M → OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (hE : ∀ x, (e x).source ⊆ (trivializationAt V E x).baseSet)
+      (hF : ∀ x, (e x).source ⊆ (trivializationAt W F x).baseSet)
+      (φ ψ : ∀ i, 𝓓(⟨(e (c i)).target, (e (c i)).open_target⟩, ℝ))
+      (hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (ψ i))),
+      ∀ (m : ℝ) (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
+        P ∈ sectionClassicalPseudodifferentialOperators m → ∃ a : ι → ClassicalSymbol n V W m,
+          P - sectionPatchedQuantization (fun i ↦ he (c i)) (fun i ↦ trivializationAt V E (c i))
+              (fun i ↦ trivializationAt W F (c i)) (fun i ↦ hE (c i)) (fun i ↦ hF (c i)) φ ψ a hS ∈
+            sectionSmoothingPseudodifferentialOperators := by
+  -- At each `x`, a chart `e x` of the maximal atlas at `x` over which both bundles are trivial.
+  choose e he hx hE hF using fun x : M ↦
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
+  -- A partition of unity `ρᵢ` in the charts `e_{cᵢ}`, inside open sets `Wᵢ` with locally finite
+  -- preimages.
+  obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
+    exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
+  -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Uᵢ`.
+  choose χ _ hχ hχU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
+    (hU i).2.1 (hU i).2.2
+  choose ψ _ hψ hψU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (χ i).hasCompactSupport.isCompact (hU i).1
+    (hχU i) (hU i).2.2
+  have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
+    hUf.subset fun i ↦ image_mono (union_subset (hχU i) (hψU i))
+  -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.
+  have hρ' (x : M) : ∑ᶠ i, (e (c i)).complexCutoffPullback (he (c i)) (ρ i) 1 x = 1 := by
+    rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hρ x, Complex.ofReal_one]
+  refine ⟨ι, c, e, he, hE, hF, χ, ψ, hS, fun m P hP ↦ ?_⟩
+  choose a ha using fun i ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he (c i))
+    (trivializationAt V E (c i)) (hE (c i)) hP (trivializationAt W F (c i)) (hF (c i)) (ρ i) (χ i)
+  exact ⟨a, sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    (fun i ↦ he (c i)) _ _ (fun i ↦ hE (c i)) (fun i ↦ hF (c i)) χ ψ a hP hρ' hχ ha
+    (fun i y hy ↦ (hχ i).self_of_nhdsSet y hy) (fun i y hy ↦ (hψ i).self_of_nhdsSet y hy) hS⟩
 
 /-! ### Operators on a compact manifold -/
 
