@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
@@ -356,8 +357,6 @@ theorem finrank_ker_diagonalPMap :
     Module.finrank 𝕜 (b.diagonalPMap c).ker = Nat.card {i | c i = 0} := by
   rcases finite_or_infinite {i | c i = 0} with hZ | hZ
   · have : Fintype {i | c i = 0} := Fintype.ofFinite _
-    have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' {i | c i = 0})) :=
-      FiniteDimensional.span_of_finite 𝕜 ((Set.toFinite _).image b)
     rw [ker_diagonalPMap,
       (Submodule.span 𝕜 _).isClosed_of_finiteDimensional.submodule_topologicalClosure_eq,
       Set.image_eq_range, Nat.card_eq_fintype_card]

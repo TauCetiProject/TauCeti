@@ -23,13 +23,17 @@ Such contractions extract coordinates and test tensor identities, supporting com
 arguments about coactions and weight spaces. The file also proves the tensor identity that makes
 the Casimir element of a trace commute with multiplication, and writes every tensor as a sum of
 pure tensors over a finite spanning family of the right factor. It also expands pure tensors
-with a multiset sum in one factor. Finally, it shows that a scalar action which can be moved
-across `M ⊗[R] N` can also be moved across `M ⊗[R] (N ⊗[K] P)`.
+with a multiset sum in one factor, and pure tensors of two finite linear combinations. Finally,
+it shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
+`M ⊗[R] (N ⊗[K] P)`.
 
 ## Main declarations
 
 * `LinearMap.assoc_rTensor_lTensor_comp`: reassociation commutes with tensoring a composite map.
 * `LinearMap.lTensor_rTensor_comm`: tensoring maps on the two factors commutes elementwise.
+* `LinearMap.rTensor_map_comp_tensorTensorTensorComm` and
+  `LinearMap.lTensor_map_comp_tensorTensorTensorComm`: the tensor shuffle commutes with maps
+  on either pair of factors.
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
 * `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self`: the twisted co-Leibniz operator
@@ -58,6 +62,8 @@ across `M ⊗[R] N` can also be moved across `M ⊗[R] (N ⊗[K] P)`.
   multiplication.
 * `TensorProduct.tmul_multiset_sum`, `TensorProduct.multiset_sum_tmul`: a pure tensor with a
   multiset sum in one factor is the sum of the pure tensors.
+* `TensorProduct.sum_smul_tmul_sum_smul`: the pure tensor of two finite linear combinations is
+  the double sum `∑ᵢ ∑ⱼ (aᵢ * bⱼ) • (xᵢ ⊗ yⱼ)`.
 * `TensorProduct.map_neg_left` and `TensorProduct.map_neg_right`: negating either argument of
   `TensorProduct.map` negates the tensor-product map.
 * `TensorProduct.exists_eq_sum_tmul_of_span_eq_top`: over a finite spanning family of the right
@@ -108,6 +114,24 @@ section Naturality
 variable {P Q S T : Type*}
 variable [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
 variable [AddCommMonoid S] [Module R S] [AddCommMonoid T] [Module R T]
+
+/-- Mapping the first and third factors commutes with the tensor shuffle. -/
+theorem rTensor_map_comp_tensorTensorTensorComm (f : M →ₗ[R] S) (g : P →ₗ[R] T) :
+    (map f g).rTensor (N ⊗[R] Q) ∘ₗ
+        (tensorTensorTensorComm R M N P Q).toLinearMap =
+      (tensorTensorTensorComm R S N T Q).toLinearMap ∘ₗ
+        map (f.rTensor N) (g.rTensor Q) := by
+  simpa only [rTensor_def, map_id] using
+    (tensorTensorTensorComm_comp_map R f (id : N →ₗ[R] N) g (id : Q →ₗ[R] Q)).symm
+
+/-- Mapping the second and fourth factors commutes with the tensor shuffle. -/
+theorem lTensor_map_comp_tensorTensorTensorComm (f : N →ₗ[R] S) (g : Q →ₗ[R] T) :
+    (map f g).lTensor (M ⊗[R] P) ∘ₗ
+        (tensorTensorTensorComm R M N P Q).toLinearMap =
+      (tensorTensorTensorComm R M S P T).toLinearMap ∘ₗ
+        map (f.lTensor M) (g.lTensor P) := by
+  simpa only [lTensor_def, map_id] using
+    (tensorTensorTensorComm_comp_map R (id : M →ₗ[R] M) f (id : P →ₗ[R] P) g).symm
 
 /-- Reassociation commutes with tensoring a composite linear map and changing the last factor. -/
 theorem assoc_rTensor_lTensor_comp (f : N →ₗ[R] P) (g : Q →ₗ[R] S)
@@ -432,6 +456,16 @@ theorem multiset_sum_tmul (s : Multiset M) (n : N) :
     s.sum ⊗ₜ[R] n = (s.map (· ⊗ₜ[R] n)).sum :=
   map_multiset_sum ((mk R M N).flip n) s
 
+/-- The pure tensor of two finite linear combinations is the double sum of the products of the
+coefficients times the pure tensors of the vectors. This is the expansion of a pure tensor of two
+vectors written in bases, or in local frames, of the factors. -/
+theorem sum_smul_tmul_sum_smul {ι κ : Type*} (s : Finset ι) (t : Finset κ) (a : ι → R)
+    (x : ι → M) (b : κ → R) (y : κ → N) :
+    (∑ i ∈ s, a i • x i) ⊗ₜ[R] (∑ j ∈ t, b j • y j) =
+      ∑ i ∈ s, ∑ j ∈ t, (a i * b j) • (x i ⊗ₜ[R] y j) := by
+  rw [sum_tmul]
+  simp only [tmul_sum, smul_tmul_smul]
+
 /-- If a finite family `n` spans `N`, then every element of `M ⊗[R] N` is `∑ j, mⱼ ⊗ nⱼ` for some
 family `m` of elements of `M`. -/
 theorem exists_eq_sum_tmul_of_span_eq_top {κ : Type*} [Fintype κ] {n : κ → N}
@@ -553,17 +587,14 @@ theorem assoc_rTensor_comp_map_tensorTensorTensorComm_tmul {p : X →ₗ[R] M �
           (tensorTensorTensorComm R X O Y S (x ⊗ₜ y))) =
       ((tensorTensorTensorComm R N O Q S).toLinearMap ∘ₗ map p' q').lTensor _
         (tensorTensorTensorComm R M X' P Y' (x' ⊗ₜ y')) := by
-  -- Move `p ⊗ q` and `p' ⊗ q'` inside the rearrangements (`tensorTensorTensorComm_comp_map`).
   have hl : (map p q).rTensor (O ⊗[R] S) (tensorTensorTensorComm R X O Y S (x ⊗ₜ y)) =
       tensorTensorTensorComm R _ O _ S (p.rTensor O x ⊗ₜ q.rTensor S y) := by
-    have := LinearMap.congr_fun (tensorTensorTensorComm_comp_map R p LinearMap.id q LinearMap.id)
-      (x ⊗ₜ y)
-    simpa [map_id, LinearMap.rTensor_def] using this.symm
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tmul] using
+      LinearMap.congr_fun (LinearMap.rTensor_map_comp_tensorTensorTensorComm p q) (x ⊗ₜ y)
   have hr : (map p' q').lTensor (M ⊗[R] P) (tensorTensorTensorComm R M X' P Y' (x' ⊗ₜ y')) =
       tensorTensorTensorComm R M _ P _ (p'.lTensor M x' ⊗ₜ q'.lTensor P y') := by
-    have := LinearMap.congr_fun (tensorTensorTensorComm_comp_map R LinearMap.id p' LinearMap.id q')
-      (x' ⊗ₜ y')
-    simpa [map_id, LinearMap.lTensor_def] using this.symm
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tmul] using
+      LinearMap.congr_fun (LinearMap.lTensor_map_comp_tensorTensorTensorComm p' q') (x' ⊗ₜ y')
   rw [LinearMap.rTensor_comp_apply, hl, assoc_rTensor_tensorTensorTensorComm_tmul, hx, hy,
     LinearMap.lTensor_comp_apply, hr]
 

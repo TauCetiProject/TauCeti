@@ -71,8 +71,9 @@ equation in these terms is
 `TauCeti.PDE.ae_traceCLM_nondivPullbackPrincipal_comp_add_inner_nondivPullbackDrift_add_mul_eq`.
 The structure the estimates need survives the change of variables: `A'` is elliptic
 (`TauCeti.PDE.nondivPullbackPrincipal_elliptic`) and continuous
-(`TauCeti.PDE.continuousWithinAt_nondivPullbackPrincipal`) wherever `A` is, `b'` is bounded
-where `A` and `b` are (`TauCeti.PDE.norm_nondivPullbackDrift_le`), and both are measurable
+(`TauCeti.PDE.continuousWithinAt_nondivPullbackPrincipal`) wherever `A` is, `A'` and `b'` are
+bounded where `A` and `b` are (`TauCeti.PDE.norm_nondivPullbackPrincipal_le`,
+`TauCeti.PDE.norm_nondivPullbackDrift_le`), and both are measurable
 (`TauCeti.PDE.aestronglyMeasurable_nondivPullbackPrincipal_and_nondivPullbackDrift`). For a change
 of variables `Φ` of the whole space that is Lipschitz with `Φ_* μ ≤ K μ`, such as the shear
 flattening a graph, and `DΨ ∘ Φ` bounded and uniformly continuous, `A'` has vanishing mean
@@ -328,6 +329,17 @@ theorem nondivPullbackDrift_apply (Φ Ψ : E → E) (A : E → E →L[ℝ] E) (b
     nondivPullbackDrift Φ Ψ A b x = fderiv ℝ Ψ (Φ x) (b (Φ x)) + ∑ i, iteratedFDeriv ℝ 2 Ψ (Φ x)
       ![stdOrthonormalBasis ℝ E i, (A (Φ x)).adjoint (stdOrthonormalBasis ℝ E i)] :=
   (rfl)
+
+/-- The pulled-back principal coefficient is bounded by `‖DΨ(Φ x)‖² ‖A(Φ x)‖`. -/
+theorem norm_nondivPullbackPrincipal_le (Φ Ψ : E → E) (A : E → E →L[ℝ] E) (x : E) :
+    ‖nondivPullbackPrincipal Φ Ψ A x‖ ≤ ‖fderiv ℝ Ψ (Φ x)‖ ^ 2 * ‖A (Φ x)‖ := by
+  rw [nondivPullbackPrincipal_apply]
+  calc _ ≤ ‖fderiv ℝ Ψ (Φ x)‖ * (‖A (Φ x)‖ * ‖(fderiv ℝ Ψ (Φ x)).adjoint‖) :=
+        (ContinuousLinearMap.opNorm_comp_le _ _).trans
+          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+    _ = _ := by
+        rw [LinearIsometryEquiv.norm_map]
+        ring
 
 /-- The pulled-back principal coefficient `A'` is elliptic wherever `A` is: if
 `λ ‖η‖² ≤ ⟪A(Φ x) η, η⟫` and `‖DΦ(x)‖ ≤ L`, then `λ / max L 1 ^ 2 ‖ξ‖² ≤ ⟪A'(x) ξ, ξ⟫`. -/

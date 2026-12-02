@@ -419,11 +419,13 @@ theorem norm_le_of_toDistr_eq_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTe
     rw [mul_left_comm, ← Complex.ofReal_mul, ← TauCeti.one_add_norm_sq_rpow_add]
     congr 3
     ring
+  have hs : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
+    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
   have hfourier : smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ))
       (𝓕 v.toDistr) = hmem.toLp := by
     rw [huv, fourierMultiplierCLM_apply, fourier_fourierInv_eq,
       smulLeftCLM_smulLeftCLM_apply hg (by fun_prop), hweight,
-      ← smulLeftCLM_smulLeftCLM_apply (by fun_prop) hw, hG₀]
+      ← smulLeftCLM_smulLeftCLM_apply hs hw, hG₀]
     ext φ
     rw [Lp.smulLeftCLM_toTemperedDistribution_apply hw, Lp.toTemperedDistribution_apply]
     exact integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ by simp only [hx])

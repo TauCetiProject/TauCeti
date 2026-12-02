@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.RingTheory.NovikovSeries.Reduced
 public import TauCeti.RingTheory.NovikovSeries.TotalQuotient
 public import Mathlib.RingTheory.LocalProperties.Reduced
