@@ -46,6 +46,9 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroupToPerm_neg`, `RootPairing.weylGroupToPerm_reflectionPerm_self`, and
   `RootPairing.reflectionPerm_reflectionPerm_self_right` say the action commutes with root
   negation.
+* `RootPairing.range_weylGroupToPerm_induction` is induction on the permutations of the roots
+  induced by the Weyl group, and `RootPairing.two_nsmul_sum_range_weylGroupToPerm_eq_zero` says the
+  sum over them of a family changing sign with the roots is annihilated by two.
 * `RootPairing.reflection_indexNeg_neg` says the reflection in `-β` is the reflection in `β`.
 * `RootPairing.root_weylGroupToPerm_eq_add` says the action preserves decompositions of roots as
   sums of two roots.
@@ -280,6 +283,49 @@ lemma weylGroupToPerm_reflectionPerm_self (w : P.weylGroup) (j : ι) :
       P.reflectionPerm (P.weylGroupToPerm w j) (P.weylGroupToPerm w j) := by
   let := P.indexNeg
   simpa only [← P.indexNeg_neg] using P.weylGroupToPerm_neg w j
+
+/-- The permutation of the roots by a reflection is induced by the Weyl group. -/
+lemma reflectionPerm_mem_range_weylGroupToPerm (i : ι) :
+    P.reflectionPerm i ∈ P.weylGroupToPerm.range :=
+  P.range_weylGroupToPerm ▸ Subgroup.subset_closure (mem_range_self i)
+
+variable {P} in
+/-- Induction on the permutations of the roots induced by the Weyl group: it suffices to treat the
+identity and left multiplication by the permutation of a reflection. -/
+@[elab_as_elim]
+theorem range_weylGroupToPerm_induction
+    {p : (g : Equiv.Perm ι) → g ∈ P.weylGroupToPerm.range → Prop} (one : p 1 (one_mem _))
+    (mul_left : ∀ i g hg, p g hg →
+      p (P.reflectionPerm i * g) (mul_mem (P.reflectionPerm_mem_range_weylGroupToPerm i) hg))
+    {g : Equiv.Perm ι} (hg : g ∈ P.weylGroupToPerm.range) : p g hg := by
+  suffices ∀ h : g ∈ Subgroup.closure (range P.reflectionPerm),
+      p g (P.range_weylGroupToPerm ▸ h) from this (P.range_weylGroupToPerm ▸ hg)
+  clear hg
+  intro h
+  induction h using Subgroup.closure_induction_left with
+  | one => exact one
+  | mul_left _ hs g _ ih => obtain ⟨i, rfl⟩ := hs; exact mul_left i g _ ih
+  | inv_mul_cancel _ hs g _ ih =>
+    obtain ⟨i, rfl⟩ := hs
+    simpa only [reflectionPerm_inv] using mul_left i g _ ih
+
+/-- The sum of a family which changes sign with the roots, over the permutations of the roots
+induced by the Weyl group, is annihilated by two. The sum itself can be nonzero when a reflection
+permutes the roots trivially, as for the zero root and coroot over `ZMod 2`. -/
+theorem two_nsmul_sum_range_weylGroupToPerm_eq_zero [Fintype P.weylGroupToPerm.range]
+    {V : Type*} [AddCommGroup V] {v : ι → V}
+    (hv : ∀ i, v (P.reflectionPerm i i) = -v i) (i : ι) :
+    2 • ∑ g : P.weylGroupToPerm.range, v (g.val i) = 0 := by
+  let s : P.weylGroupToPerm.range := ⟨_, P.reflectionPerm_mem_range_weylGroupToPerm i⟩
+  rw [two_nsmul, add_eq_zero_iff_eq_neg]
+  calc
+    _ = ∑ g : P.weylGroupToPerm.range, v ((g * s).val i) :=
+      (Fintype.sum_equiv (_root_.Equiv.mulRight s) _ _ fun _ ↦ rfl).symm
+    _ = _ := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun ⟨_, w, hw⟩ _ ↦ ?_
+      subst hw
+      rw [Subgroup.coe_mul, Equiv.Perm.mul_apply, weylGroupToPerm_reflectionPerm_self, hv]
 
 /-- Reflecting a root's negative in `i` equals negating its `i`-reflection:
 `s_i(-j) = -s_i(j)`. -/
