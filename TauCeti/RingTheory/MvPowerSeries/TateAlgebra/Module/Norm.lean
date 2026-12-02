@@ -14,8 +14,9 @@ import TauCeti.Topology.Order.OrderClosed
 
 The wrapper `IsRestrictedFamily.Gauss c E` equips the existing restricted families with the
 weighted supremum seminorm at every positive real polyradius.
-`IsRestrictedFamily.Gauss.finite_achievesNorm` shows that a nonzero Gauss seminorm is attained
-at finitely many indices and that at least one such index exists. Coefficient projections are
+The Gauss seminorm is attained by `IsRestrictedFamily.Gauss.exists_norm_coeff_mul_prod_eq_norm`.
+For a nonzero Gauss seminorm, the set of attaining indices is finite by
+`IsRestrictedFamily.Gauss.finite_setOf_norm_coeff_mul_prod_eq_norm`. Coefficient projections are
 bounded, bounded maps of coefficient modules induce bounded maps of restricted families, and
 convolution by a scalar restricted series satisfies the Gauss norm inequality. These estimates
 equip module-valued series with the norm needed for bounded analytic operations and
@@ -231,7 +232,7 @@ theorem norm_coeff_mul_prod_le (a : Gauss c E) (t : σ →₀ ℕ) :
     (mem_addSubgroup.mp a.toAddSubgroup.property)).bddAbove_range_of_cofinite t
 
 /-- A restricted family attains its Gauss seminorm at some coefficient index. -/
-theorem exists_norm_attaining (a : Gauss c E) :
+theorem exists_norm_coeff_mul_prod_eq_norm (a : Gauss c E) :
     ∃ t : σ →₀ ℕ, ‖a t‖ * t.prod (c · ^ ·) = ‖a‖ := by
   obtain ⟨t, hmax⟩ :=
     (isRestrictedFamily_iff.mp (mem_addSubgroup.mp a.toAddSubgroup.property)).exists_forall_le_of_le
@@ -242,18 +243,16 @@ theorem exists_norm_attaining (a : Gauss c E) :
     exact ciSup_le hmax
   exact ⟨t, (norm_coeff_mul_prod_le a t).antisymm hnorm_le⟩
 
-/-- The indices at which the restricted family `a` attains its nonzero Gauss seminorm `‖a‖` form a
-finite, nonempty set. -/
-theorem finite_achievesNorm (a : Gauss c E) (ha : ‖a‖ ≠ 0) :
-    {t : σ →₀ ℕ | ‖a t‖ * t.prod (c · ^ ·) = ‖a‖}.Finite ∧
-      {t : σ →₀ ℕ | ‖a t‖ * t.prod (c · ^ ·) = ‖a‖}.Nonempty := by
+/-- The indices at which `a` attains its nonzero Gauss seminorm form a finite set.
+This set is nonempty by `exists_norm_coeff_mul_prod_eq_norm`. -/
+theorem finite_setOf_norm_coeff_mul_prod_eq_norm (a : Gauss c E) (ha : ‖a‖ ≠ 0) :
+    {t : σ →₀ ℕ | ‖a t‖ * t.prod (c · ^ ·) = ‖a‖}.Finite := by
   have hpos : 0 < ‖a‖ := lt_of_le_of_ne (norm_nonneg a) ha.symm
   have htendsto : Tendsto (fun t : σ →₀ ℕ ↦ ‖a t‖ * t.prod (c · ^ ·)) cofinite (nhds 0) :=
     isRestrictedFamily_iff.mp (mem_addSubgroup.mp a.toAddSubgroup.property)
   have hfinite : {t : σ →₀ ℕ | ‖a‖ ≤ ‖a t‖ * t.prod (c · ^ ·)}.Finite := by
     simpa only [eventually_cofinite, not_lt] using htendsto.eventually (gt_mem_nhds hpos)
-  obtain ⟨t, ht⟩ := exists_norm_attaining a
-  exact ⟨hfinite.subset fun _ ht ↦ ht.ge, ⟨t, ht⟩⟩
+  exact hfinite.subset fun _ ht ↦ ht.ge
 
 /-- The Gauss seminorm is a norm when the coefficient seminorm is a norm. -/
 instance instNormedAddCommGroup {F : Type*} [NormedAddCommGroup F] :
