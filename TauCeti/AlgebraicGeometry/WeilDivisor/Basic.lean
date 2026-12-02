@@ -251,15 +251,6 @@ lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDi
     pullback hf (pushforward f D) = D := by
   simp [pullback, pushforward_apply, Finsupp.comapDomain_mapDomain f hf]
 
-/-- Pulling back along an injective map `f` and pushing forward recovers any divisor
-whose support lies in the range of `f`. -/
-lemma pushforward_pullback_of_support_subset {f : X → Y} (hf : Function.Injective f)
-    {D : WeilDivisor Y} (hD : ↑D.support ⊆ Set.range f) :
-    pushforward f (pullback hf D) = D := by
-  have hImage : pushforward f (Finsupp.comapDomain f D hf.injOn) = D := by
-    rw [pushforward_apply, Finsupp.mapDomain_comapDomain f hf D hD]
-  rw [← hImage, pullback_pushforward]
-
 @[simp]
 lemma pullback_ofPoint {f : X → Y} (hf : Function.Injective f) (x : X) :
     pullback hf (ofPoint (f x)) = ofPoint x := by
