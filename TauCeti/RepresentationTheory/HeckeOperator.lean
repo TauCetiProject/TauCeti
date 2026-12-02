@@ -207,14 +207,6 @@ theorem doubleCosetOperator_def (g : G) :
     ρ.doubleCosetOperator K g = ρ.heckeOperator K ((DoubleCoset.doubleCoset g K K).indicator 1) :=
   (rfl)
 
-/-- The indicator of `H g K` is invariant under right multiplication by elements of `K`. -/
-theorem _root_.Subgroup.indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
-    (H : Subgroup G) {K : Subgroup G} (g x : G) {k : G} (hk : k ∈ K) :
-    (DoubleCoset.doubleCoset g H K).indicator (1 : G → B) (x * k) =
-      (DoubleCoset.doubleCoset g H K).indicator 1 x := by
-  classical
-  simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff_right hk]
-
 open Pointwise in
 /-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
 representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`: the cosets `q g K` are the distinct cosets making up
