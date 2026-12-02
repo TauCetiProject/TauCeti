@@ -755,6 +755,12 @@ open Function
 variable {X G : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [TopologicalSpace G]
   [ESeminormedAddMonoid G] {μ : Measure X} {r : ℝ}
 
+/-- Raising `a ^ r` to the power `p / r` gives `a ^ p`, the step from the `ℓʳ` sum of `r`-th
+powers to the `Lᵖ` integrand. -/
+private theorem rpow_rpow_div_cancel (a : ℝ≥0∞) {p : ℝ} (hr : r ≠ 0) :
+    (a ^ r) ^ (p / r) = a ^ p := by
+  rw [← ENNReal.rpow_mul, mul_div_cancel₀ p hr]
+
 /-- **The constant of the vector-valued inequality is at least the scalar one.** If `C` bounds the
 `Lᵖ(ℓʳ)` norm of the `ℓʳ`-valued maximal function for every family indexed by a nonempty type, in
 the form of `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent` and
@@ -775,7 +781,7 @@ theorem lintegral_rpow_maximalFunction_le_of_forall_lintegral_rpow_tsum_le [None
   have hsingle : ∀ (a : κ → ℝ≥0∞), (∀ i ≠ i₀, a i = 0) → (∑' i, a i ^ r) ^ (p / r) = a i₀ ^ p :=
     fun a ha => by
       rw [tsum_eq_single i₀ fun i hi => by rw [ha i hi, ENNReal.zero_rpow_of_pos hr],
-        ← ENNReal.rpow_mul, mul_div_cancel₀ p hr.ne']
+        rpow_rpow_div_cancel _ hr.ne']
   have hF := h F fun i => by
     rcases eq_or_ne i i₀ with rfl | hi
     · simpa [F] using hf
@@ -802,27 +808,25 @@ theorem lintegral_rpow_maximalFunction_indicator_le_of_forall_lintegral_rpow_tsu
     (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) (j : κ) :
     ∫⁻ x, maximalFunction μ ((s j).indicator f) x ^ p ∂μ ≤
       C * ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p ∂μ := by
-  have hpow : ∀ a : ℝ≥0∞, (a ^ r) ^ (p / r) = a ^ p := fun a => by
-    rw [← ENNReal.rpow_mul, mul_div_cancel₀ p hr.ne']
   -- The pointwise `ℓʳ` norm of the pieces is `‖f‖ₑ ^ p` on the union and `0` off it.
   have hpieces : ∀ x, (∑' i, ‖(s i).indicator f x‖ₑ ^ r) ^ (p / r) =
       (⋃ i, s i).indicator (fun y => ‖f y‖ₑ ^ p) x := fun x => by
-    by_cases hx : ∃ k, x ∈ s k
-    · obtain ⟨k, hk⟩ := hx
-      rw [tsum_eq_single k fun i hi => by
-          rw [indicator_of_notMem (fun hxi => (hs hi).ne_of_mem hxi hk rfl), eNorm_zero,
-            ENNReal.zero_rpow_of_pos hr],
-        indicator_of_mem hk, indicator_of_mem (mem_iUnion.2 ⟨k, hk⟩), hpow]
-    · simp only [not_exists] at hx
-      rw [indicator_of_notMem (by simpa only [mem_iUnion, not_exists] using hx)]
-      simp [indicator_of_notMem (hx _), ENNReal.zero_rpow_of_pos hr, div_pos hp hr]
+    have hterm : ∀ i, ‖(s i).indicator f x‖ₑ ^ r = (s i).indicator (fun y => ‖f y‖ₑ ^ r) x :=
+      fun i => by
+        rw [eNorm_indicator_eq_indicator_eNorm]
+        by_cases hx : x ∈ s i <;> simp [hx, ENNReal.zero_rpow_of_pos hr]
+    have hunion := congrFun (indicator_iUnion_of_pairwise_disjoint s hs fun y => ‖f y‖ₑ ^ r) x
+    simp only [hterm, ← hunion]
+    by_cases hx : x ∈ ⋃ i, s i
+    · simp only [indicator_of_mem hx, rpow_rpow_div_cancel _ hr.ne']
+    · simp [indicator_of_notMem hx, ENNReal.zero_rpow_of_pos (div_pos hp hr)]
   have hF := h (fun i => (s i).indicator f) fun i => by
     simpa only [eNorm_indicator_eq_indicator_eNorm] using hf.indicator (hsm i)
   rw [lintegral_congr hpieces, lintegral_indicator (MeasurableSet.iUnion hsm)] at hF
   calc ∫⁻ x, maximalFunction μ ((s j).indicator f) x ^ p ∂μ
       ≤ ∫⁻ x, (∑' i, maximalFunction μ ((s i).indicator f) x ^ r) ^ (p / r) ∂μ :=
         lintegral_mono fun x => by
-          rw [← hpow]
+          rw [← rpow_rpow_div_cancel _ hr.ne']
           gcongr
           exact le_tsum (fun i => maximalFunction μ ((s i).indicator f) x ^ r) j
     _ ≤ C * ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p ∂μ := hF
