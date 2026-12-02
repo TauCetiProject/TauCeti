@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
 
-import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Degree-zero Lie algebra cohomology
@@ -28,26 +28,16 @@ namespace TauCeti.LieModule.Cohomology
 variable (R L M : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
 
-/-- The categorical degree-zero cycles are the kernel of the first differential. -/
-private noncomputable def cyclesZeroIso :
-    (cochainComplex R L M).cycles 0 ≅ ModuleCat.of R (LinearMap.ker (d R L M 0)) :=
-  Limits.KernelFork.mapIsoOfIsLimit
-    ((cochainComplex R L M).cyclesIsKernel 0 1 (by simp))
-    (ModuleCat.kernelIsLimit (ModuleCat.ofHom (d R L M 0)))
-    (Arrow.isoMk (Iso.refl _) (Iso.refl _) <| by
-      rw [cochainComplex_d_succ]
-      exact (Category.id_comp _).trans (Category.comp_id _).symm)
-
 /-- Degree-zero Chevalley–Eilenberg cohomology with coefficients in `M` is the submodule of
 `M` annihilated by `L`. -/
 noncomputable def cohomologyZeroEquiv : cohomology R L M 0 ≃ₗ[R] LieModule.maxTrivSubmodule R L M :=
-  let e : M ≃ₗ[R] (L [⋀^Fin 0]→ₗ[R] M) := AlternatingMap.constLinearEquivOfIsEmpty
-  ((cochainComplex R L M).isoHomologyπ₀.symm ≪≫ cyclesZeroIso R L M).toLinearEquiv ≪≫ₗ
-    e.symm.ofSubmodules (LinearMap.ker (d R L M 0))
-      (LieModule.maxTrivSubmodule R L M).toSubmodule (by
-        ext m
-        rw [Submodule.mem_map_equiv, LinearMap.mem_ker, d_zero_eq_zero_iff]
-        exact Iff.rfl)
+  let e : (cochainComplex R L M).X 0 ≃ₗ[R] M :=
+    AlternatingMap.constLinearEquivOfIsEmpty.symm
+  (cochainComplex R L M).homologyEquivOfIncomingDEqZero (i := 0) (k := 1) (by simp) (by simp) e
+    ((cochainComplex R L M).shape 0 0 (by simp))
+    (Submodule.ext fun m ↦ by
+      rw [Submodule.mem_map_equiv, LinearMap.mem_ker, cochainComplex_d_succ]
+      exact d_zero_eq_zero_iff (e.symm m))
 
 /-- Under `cohomologyZeroEquiv`, the class of a degree-zero cocycle `z` corresponds to its value
 on the empty tuple. -/
@@ -55,18 +45,11 @@ on the empty tuple. -/
 theorem coe_cohomologyZeroEquiv_homologyπ (z : (cochainComplex R L M).cycles 0) :
     (cohomologyZeroEquiv R L M ((cochainComplex R L M).homologyπ 0 z) : M) =
       DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M) ((cochainComplex R L M).iCycles 0 z) ![] := by
-  have hi : (cyclesZeroIso R L M).hom ≫ ModuleCat.ofHom (LinearMap.ker (d R L M 0)).subtype =
-      (cochainComplex R L M).iCycles 0 := by
-    simp only [cyclesZeroIso, Limits.KernelFork.mapIsoOfIsLimit_hom]
-    exact (Limits.KernelFork.mapOfIsLimit_ι _ _ _).trans (Category.comp_id _)
-  have hz : ((cyclesZeroIso R L M).hom z : L [⋀^Fin 0]→ₗ[R] M) =
-      (cochainComplex R L M).iCycles 0 z :=
-    congrArg (fun f : (cochainComplex R L M).cycles 0 ⟶ (cochainComplex R L M).X 0 ↦ f z) hi
-  have hπ : (cochainComplex R L M).isoHomologyπ₀.inv
-      ((cochainComplex R L M).homologyπ 0 z) = z :=
-    (cochainComplex R L M).isoHomologyπ₀.hom_inv_id_apply z
-  exact (congrArg (fun w ↦ ((cyclesZeroIso R L M).hom w : L [⋀^Fin 0]→ₗ[R] M) 0) hπ).trans
-    (by rw [hz, Subsingleton.elim (0 : Fin 0 → L) ![]])
+  rw [cohomologyZeroEquiv]
+  refine (HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ _ _ _ _ _ _ z).trans ?_
+  exact congrArg (fun v : Fin 0 → L ↦
+    DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M) ((cochainComplex R L M).iCycles 0 z) v)
+    (Subsingleton.elim 0 ![])
 
 /-- Under `cohomologyZeroEquiv`, the invariant vector `m` represents the class of `z` exactly
 when it is the value of `z` on the empty tuple. -/
