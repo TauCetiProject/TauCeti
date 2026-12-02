@@ -6,21 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.RootQuotient
-public import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.Algebra.Polynomial.Star
 
 /-!
 # Gluing root quotients from local self-adjointness
 
-Let `A` be a star algebra over a commutative semiring `R` and `γ : A`. This file provides two
-algebraic tools for transferring `Polynomial.IsRootQuotient` relations at `γ` from local
-algebra homomorphisms `θ i : R[X] →ₐ[R] B i` and polynomial inverses of `γ`.
+Let `A` be a star algebra over a commutative semiring `R` and `γ : A`. This file provides a gluing
+principle for transferring `Polynomial.IsRootQuotient` relations at `γ` from a family of local
+algebra homomorphisms `θ i : R[X] →ₐ[R] B i` into star `R`-algebras, together with its
+specialization when the adjoint on polynomials is represented via a polynomial inverse of `γ`.
 
 ## Main results
 
-* `Polynomial.IsRootQuotient.charpoly_dvd_pow`: if a square matrix `γ` satisfies `γ * γᴴ = 1`,
-  `aeval γ v * γ = 1`, and `IsRootQuotient N γ γ`, then `γ.charpoly` divides
-  `(X * (N.map (starRingEnd R)).comp v - N) ^ Fintype.card n`.
 * `TauCeti.isUnit_and_isRootQuotient_of_isSelfAdjoint`: if a family of `R`-algebra
   homomorphisms `θ i : R[X] →ₐ[R] B i` into star `R`-algebras detects equality at `γ`,
   `βx` and `βc` represent the adjoints of `x` and `c` both at `γ` and under every `θ i`,
@@ -32,31 +29,18 @@ algebra homomorphisms `θ i : R[X] →ₐ[R] B i` and polynomial inverses of `γ
 
 ## Provenance
 
-Adapted from `New.IsRootQuotient.charpoly_dvd_pow` and
-`New.isUnit_and_isRootQuotient_of_isSelfAdjoint` in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`
-of `grh-lean` (<https://github.com/lsernau/grh-lean>, commit
-`647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized from unitary matrices over a commutative star ring to arbitrary star algebras.
+Adapted from `New.isUnit_and_isRootQuotient_of_isSelfAdjoint` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of `grh-lean`
+(<https://github.com/lsernau/grh-lean>, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from unitary matrices over a commutative
+star ring to arbitrary star algebras.
 -/
 
 public section
 
-open Matrix Polynomial
+open Polynomial
 
 namespace TauCeti
-
-/-- If a matrix `γ` satisfies `γ * γᴴ = 1`, `aeval γ v * γ = 1`, and `IsRootQuotient N γ γ`, then
-`γ.charpoly` divides `(X * (N.map (starRingEnd R)).comp v - N) ^ Fintype.card n`. -/
-theorem _root_.Polynomial.IsRootQuotient.charpoly_dvd_pow {R n : Type*} [CommRing R] [StarRing R]
-    [Fintype n] [DecidableEq n] {γ : Matrix n n R} {v N : R[X]}
-    (hγ : γ * γᴴ = 1) (hv : aeval γ v * γ = 1) (hN : IsRootQuotient N γ γ) :
-    γ.charpoly ∣ (X * (N.map (starRingEnd R)).comp v - N) ^ Fintype.card n := by
-  let D : R[X] := X * (N.map (starRingEnd R)).comp v - N
-  have h_vanish : aeval γ D = 0 := by
-    rw [map_sub, map_mul, aeval_X, ← star_aeval_eq_aeval_comp hγ hv,
-      isRootQuotient_iff.mp hN, sub_self]
-  have h_dvd : γ.charpoly ∣ (aeval γ D).charpoly.comp D := γ.charpoly_dvd_charpoly_aeval_comp D
-  rwa [h_vanish, Matrix.charpoly_zero, X_pow_comp] at h_dvd
 
 /-- Let `θ i : R[X] →ₐ[R] B i` detect equality of polynomial values at `γ`, and let `βx`, `βc`
 represent the adjoints of `x`, `c` both at `γ` and under every `θ i`. If `θ i x * θ i x' = 1`
