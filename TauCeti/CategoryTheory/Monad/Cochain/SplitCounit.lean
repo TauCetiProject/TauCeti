@@ -31,7 +31,7 @@ a section matters for the cohomology, so the remaining statements assume
 `IsSplitEpi (G.ε.app X)`.
 
 In particular this holds for every free object `G W`, whose counit is split by the
-comultiplication (`Comonad.isSplitEpi_ε_app_obj`).
+comultiplication (`Comonad.isSplitEpi_ε_app_obj`, from `SimplicialResolution.SplitCounit`).
 
 ## Main declarations
 
@@ -93,11 +93,6 @@ lemma cochainComplexHomotopyEquiv_hom (a : SplitEpi (G.ε.app X)) (Y : C) :
 
 end SplitEpi
 
-omit [Preadditive C] in
-/-- At a free object `G W`, the counit is split by the comultiplication. -/
-instance isSplitEpi_ε_app_obj (W : C) : IsSplitEpi (G.ε.app (G.obj W)) :=
-  IsSplitEpi.mk' ⟨G.δ.app W, G.left_counit W⟩
-
 section IsSplitEpi
 
 variable (X Y : C) [IsSplitEpi (G.ε.app X)]
@@ -127,7 +122,7 @@ coefficients in `Y` is `Hom(X, Y)`, through the augmentation, precomposition wit
 def cochainComplexHomologyZeroIso :
     ModuleCat.of k (X ⟶ Y) ≅ (((G.cochainComplex k).obj (op X)).obj Y).homology 0 :=
   (HomologicalComplex.singleObjHomologySelfIso _ _ _).symm ≪≫
-    asIso (HomologicalComplex.homologyMap (G.cochainComplexAugmentation k X Y) 0)
+    isoOfQuasiIsoAt (G.cochainComplexAugmentation k X Y) 0
 
 /-- The identification `Hom(X, Y) ≅ H^0(X, Y)` sends `f` to the class of the degree zero cocycle
 `G.ε.app X ≫ f`. -/
@@ -136,12 +131,11 @@ lemma cochainComplexHomologyZeroIso_hom :
       (((G.cochainComplex k).obj (op X)).obj Y).liftCycles (G.cochainAugmentation k X Y) 1
           (by simp) (G.cochainAugmentation_comp_d k X Y) ≫
         (((G.cochainComplex k).obj (op X)).obj Y).homologyπ 0 := by
-  rw [cochainComplexHomologyZeroIso, Iso.trans_hom, Iso.symm_hom, asIso_hom,
-    ← HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ, Category.assoc,
+  simp only [cochainComplexHomologyZeroIso, Iso.trans_hom, Iso.symm_hom, isoOfQuasiIsoAt_hom,
+    ← HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ_assoc,
     HomologicalComplex.homologyπ_naturality, ← Category.assoc]
   congr 1
-  rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
-  simp [HomologicalComplex.singleObjXSelf, HomologicalComplex.singleObjXIsoOfEq]
+  simp [← cancel_mono (HomologicalComplex.iCycles _ _)]
 
 end IsSplitEpi
 
