@@ -34,6 +34,11 @@ noncomputable def gluedTranslationCoeffs {J X A : Type*} [Add X] [AddCommMonoid 
     (s : Finset J) (z : J → X) (c : X →₀ A) : X →₀ A :=
   ∑ j ∈ s, c.mapDomain (fun x ↦ x + z j)
 
+/-- The collected coefficients are the sum of the pushforwards under the residue shifts. -/
+theorem gluedTranslationCoeffs_def {J X A : Type*} [Add X] [AddCommMonoid A]
+    (s : Finset J) (z : J → X) (c : X →₀ A) :
+    gluedTranslationCoeffs s z c = ∑ j ∈ s, c.mapDomain (fun x ↦ x + z j) := (rfl)
+
 /-- The coefficient of a label is the sum of its shifted input coefficients over the residues. -/
 @[simp] theorem gluedTranslationCoeffs_apply {J X A : Type*} [AddGroup X] [AddCommMonoid A]
     (s : Finset J) (z : J → X) (c : X →₀ A) (x : X) :
@@ -68,7 +73,7 @@ theorem linearCombination_gluedTranslationCoeffs {J X A V : Type*} [Add X] [Semi
   simp [gluedTranslationCoeffs, map_sum, linearCombination_mapDomain, Function.comp_def]
 
 /-- An additive change of coefficients commutes with collecting the gluing residues. -/
-theorem mapRange_gluedTranslationCoeffs {J X A B : Type*} [Add X] [AddCommMonoid A]
+@[simp] theorem mapRange_gluedTranslationCoeffs {J X A B : Type*} [Add X] [AddCommMonoid A]
     [AddCommMonoid B] (s : Finset J) (z : J → X) (c : X →₀ A) (σ : A →+ B) :
     mapRange σ σ.map_zero (gluedTranslationCoeffs s z c) =
       gluedTranslationCoeffs s z (mapRange σ σ.map_zero c) := by
@@ -83,8 +88,9 @@ theorem sum_norm_gluedTranslationCoeffs_le {J X A : Type*} [Add X] [SeminormedAd
     (s : Finset J) (z : J → X) (c : X →₀ A) :
     ((gluedTranslationCoeffs s z c).sum fun _ a ↦ ‖a‖) ≤
       s.card * c.sum fun _ a ↦ ‖a‖ := by
-  unfold gluedTranslationCoeffs
-  refine (s.finsupp_sum_norm_sum_le _).trans ?_
+  rw [gluedTranslationCoeffs_def]
+  refine (Finset.le_sum_of_subadditive (fun g : X →₀ A ↦ g.sum fun _ a ↦ ‖a‖)
+    (by simp) sum_norm_add_le s _).trans ?_
   rw [← nsmul_eq_mul, ← Finset.sum_const]
   exact Finset.sum_le_sum fun j _ ↦ sum_norm_mapDomain_le _ _
 

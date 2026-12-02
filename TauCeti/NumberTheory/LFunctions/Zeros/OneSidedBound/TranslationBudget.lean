@@ -81,9 +81,11 @@ private theorem translation_log_budget {n : ℕ} (hn : n ≤ 2 * (r + 1 - m + m 
       nlinarith only [sq_nonneg ((x : ℝ) - 64), hx]
     _ ≤ _ := pow_le_pow_right₀ (by linarith) (by decide)
 
-/-- If the gluing choices are bounded by the number of level-`N` residue arrays of at most
-`m / 2` middle ranks, each at most `n`, collecting the coefficients costs at most `exp (x ^ 60)`
-in total mass. The input bound and the output mass are both measured after applying `σ`. -/
+/-- The total coefficient mass of `gluedTranslationCoeffs s z c` after applying `σ` is at most
+`exp (x ^ 60)` if the number of gluing choices is at most `N ^ (f * (m / 2) * n)`, the input
+coefficient mass after applying `σ` is at most `(p₀ * p₁) ^ (3 * f * m * n ^ 2)`, and the rank `n`
+is at most `2 * (r + 1 - m + m * (5 * r + 1))`. Here `f` counts the infinite places of the host
+field, `m` is the chain length, and `r = 3 ^ e'`. -/
 theorem sum_norm_gluedTranslationCoeffs_le_exp {J X A B : Type*} [Add X]
     [AddCommMonoid A] [SeminormedAddCommGroup B] {n : ℕ}
     (hn : n ≤ 2 * (r + 1 - m + m * (5 * r + 1)))
@@ -106,7 +108,8 @@ theorem sum_norm_gluedTranslationCoeffs_le_exp {J X A B : Type*} [Add X]
       mul_le_mul (by exact_mod_cast hs) hc
         (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (by positivity)
     _ = exp ((μ : ℝ) * log (M : ℕ) + (ν : ℝ) * log D.N) := by
-      rw [exp_add, exp_natCast_mul, exp_natCast_mul, exp_log hM', exp_log hN, mul_comm]
+      rw [exp_add, exp_natCast_mul, exp_natCast_mul, exp_log hM', exp_log hN]
+      exact mul_comm _ _
     _ ≤ _ := exp_le_exp.mpr (D.translation_log_budget hn)
 
 end TauCeti.OneSidedBound.AdmissibleData
