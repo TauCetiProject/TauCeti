@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
@@ -38,11 +37,13 @@ every term with `i = j` vanishes. Over a ring, an arbitrary vector `x` is not of
 its multiple by `∏ₖ mₖ` is.
 
 Over a noncommutative ring the criterion can fail for coefficients that are not central (see the
-section on integer coefficients). For a symmetric integer matrix `A` killing a positive integer
-vector `m`, such as the intersection matrix of a special fibre, the same identity holds over every
-ring, commutative or not. Negative semidefiniteness then holds over every ring with a linear order
-making it an ordered ring (`IsOrderedRing`), and the characterization of the isotropic vectors over
-every such ring that is moreover a strict ordered ring (`IsStrictOrderedRing`).
+section on integer coefficients), and the identity above produces `xᵀ A x + xᵀ Aᵀ x` instead of
+`2 xᵀ A x`. For an integer matrix `A` killing a positive integer vector `m` on both sides, such as
+the intersection matrix of a special fibre, the criterion nevertheless holds over every ring,
+commutative or not, by a different argument, which builds the vector up from its smallest entries.
+Negative semidefiniteness holds over every ring with a linear order making it an ordered ring
+(`IsOrderedRing`), and the characterization of the isotropic vectors over every such ring that is
+moreover a strict ordered ring (`IsStrictOrderedRing`).
 
 ## Main results
 
@@ -51,11 +52,10 @@ every such ring that is moreover a strict ordered ring (`IsStrictOrderedRing`).
   semidefinite.
 * `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`: under connectedness, its isotropic
   vectors are exactly the vectors proportional to `m`.
-* `Matrix.two_mul_dotProduct_map_intCast_mulVec_eq_neg_sum`,
-  `Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero`,
-  `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the same three results for
-  a symmetric integer matrix, over a possibly noncommutative ring, linearly ordered as an ordered
-  ring for the second and as a strict ordered ring for the third.
+* `Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero`,
+  `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the last two results for
+  an integer matrix, over a possibly noncommutative ring, linearly ordered as an ordered ring for
+  the first and as a strict ordered ring for the second.
 -/
 
 public section
@@ -182,10 +182,11 @@ section IntCast
 
 Over a noncommutative ring, the identity behind the criterion needs the coefficients `aᵢⱼ` and
 `mᵢ` to commute with the entries of the vector, and it then produces `xᵀ A x + xᵀ Aᵀ x` rather
-than `2 xᵀ A x`. Both issues disappear for a symmetric integer matrix killing an integer vector.
-Negative semidefiniteness then holds over every ring with a linear order making it an ordered ring
-(`IsOrderedRing`), and the characterization of the isotropic vectors over every such ring that is
-moreover a strict ordered ring (`IsStrictOrderedRing`), commutative or not.
+than `2 xᵀ A x`. For an integer matrix killing an integer vector on both sides, the criterion
+still holds, by an argument that uses the linear order in place of the identity: the vector is
+built up from its smallest entries, and each step adds only nonpositive terms. Negative
+semidefiniteness needs a linear order making the ring an ordered ring (`IsOrderedRing`), and the
+characterization of the isotropic vectors a strict ordered ring (`IsStrictOrderedRing`).
 
 The coefficients cannot be arbitrary. Let `K` be a noncommutative ring with a linear order making
 it a strict ordered ring, such as Hilbert's ordered skew field, and let `t > 0` and `x` in `K` not
@@ -197,114 +198,207 @@ not extend to such rings as stated. -/
 
 variable [Ring K]
 
-/-- If a symmetric integer matrix `A` kills an integer vector `m`, then over any ring, its
-quadratic form at the vector `m * y = (mᵢ yᵢ)ᵢ` is given by
-`2 (m * y)ᵀ A (m * y) = -∑ᵢⱼ aᵢⱼ mᵢ mⱼ (yᵢ - yⱼ)²`. The integer coefficients commute with the
-entries of `y`, which need not commute with each other. -/
-theorem two_mul_dotProduct_map_intCast_mulVec_eq_neg_sum {A : Matrix C C ℤ} (hA : A.IsSymm)
-    {m : C → ℤ} (hAm : A *ᵥ m = 0) (y : C → K) :
-    2 * ((fun i ↦ (m i : K) * y i) ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ fun i ↦ (m i : K) * y i) =
-      -∑ i, ∑ j, (A i j : K) * m i * m j * (y i - y j) ^ 2 := by
-  set c : C → C → ℤ := fun i j ↦ A i j * m i * m j with hc
-  have hc_symm (i j : C) : c j i = c i j := by
-    simp only [hc, hA.apply i j]
-    ring
-  have hrow (i : C) : ∑ j, (c i j : K) = 0 := by
-    have h : ∑ j, A i j * m j = 0 := by simpa [mulVec, dotProduct] using congrFun hAm i
-    rw [← Int.cast_sum, ← Int.cast_zero (R := K)]
-    congr 1
-    simp only [hc, mul_right_comm _ (m i), ← sum_mul, h, zero_mul]
-  have hcol (j : C) : ∑ i, (c i j : K) = 0 := by
-    rw [← hrow j]
-    exact sum_congr rfl fun i _ ↦ by rw [hc_symm]
-  have hterm (i j : C) : (A i j : K) * m i * m j * (y i - y j) ^ 2 =
-      (c i j : K) * (y i * y i) + (c i j : K) * (y j * y j) -
-        ((c i j : K) * (y i * y j) + (c j i : K) * (y j * y i)) := by
-    rw [hc_symm i j]
-    simp only [hc, Int.cast_mul]
-    noncomm_ring
-  have hquad : (fun i ↦ (m i : K) * y i) ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ
-      (fun i ↦ (m i : K) * y i) = ∑ i, ∑ j, (c i j : K) * (y i * y j) := by
-    simp only [dotProduct, mulVec, map_apply, mul_sum]
-    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
-    simp only [← zsmul_eq_mul, smul_mul_assoc, mul_smul_comm, smul_smul, hc]
-    ring_nf
-  simp_rw [hterm, sum_sub_distrib, sum_add_distrib]
-  rw [sum_comm (f := fun i j ↦ (c i j : K) * (y j * y j)),
-    sum_comm (f := fun i j ↦ (c j i : K) * (y j * y i))]
-  simp_rw [← sum_mul, hrow, hcol, zero_mul, sum_const_zero, hquad]
-  noncomm_ring
+/-- If an integer matrix `A` kills an integer vector `m` on both sides, then the integers
+`aᵢⱼ mᵢ mⱼ` have zero row sums and zero column sums. -/
+private lemma sum_mul_mul_eq_zero {A : Matrix C C ℤ} {m : C → ℤ} (hAm : A *ᵥ m = 0)
+    (hmA : m ᵥ* A = 0) :
+    (∀ i, ∑ j, A i j * m i * m j = 0) ∧ ∀ j, ∑ i, A i j * m i * m j = 0 := by
+  refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩
+  · have h : ∑ j, A i j * m j = 0 := by simpa [mulVec, dotProduct] using congrFun hAm i
+    simp only [mul_right_comm _ (m i), ← sum_mul, h, zero_mul]
+  · have h : ∑ i, m i * A i j = 0 := by simpa [vecMul, dotProduct] using congrFun hmA j
+    simp only [mul_comm (A _ j), ← sum_mul, h, zero_mul]
 
-/-- The identity `Matrix.two_mul_dotProduct_map_intCast_mulVec_eq_neg_sum` at an arbitrary vector
-`x`: if a symmetric integer matrix `A` kills an integer vector `m`, then `(∏ₖ mₖ) • x = m * y` for
-some `y` with `2 (∏ₖ mₖ)² xᵀ A x = -∑ᵢⱼ aᵢⱼ mᵢ mⱼ (yᵢ - yⱼ)²`. -/
-private lemma exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum_of_isSymm {A : Matrix C C ℤ}
-    (hA : A.IsSymm) {m : C → ℤ} (hAm : A *ᵥ m = 0) (x : C → K) :
+/-- Scaling an arbitrary vector `x` by the integer `∏ₖ mₖ` puts it in the form `(mᵢ yᵢ)ᵢ`, and
+the quadratic form of an integer matrix `A` at such a vector is `∑ᵢⱼ aᵢⱼ mᵢ mⱼ yᵢ yⱼ`: the integer
+coefficients commute with the entries of `y`, which need not commute with each other. -/
+private lemma exists_prod_smul_eq_mul_and_smul_eq_sum (A : Matrix C C ℤ) (m : C → ℤ)
+    (x : C → K) :
     ∃ y : C → K, (∏ k, m k) • x = (fun i ↦ (m i : K) * y i) ∧
-      2 * ((∏ k, m k) ^ 2 • (x ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ x)) =
-        -∑ i, ∑ j, (A i j : K) * m i * m j * (y i - y j) ^ 2 := by
+      (∏ k, m k) ^ 2 • (x ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ x) =
+        ∑ i, ∑ j, ((A i j * m i * m j : ℤ) : K) * (y i * y j) := by
   classical
   have hy : (∏ k, m k) • x = fun i ↦ (m i : K) * ((∏ k ∈ univ.erase i, m k : ℤ) * x i) := by
     rw [Fintype.prod_smul_eq_smul_prod_erase_smul m x]
     simp only [zsmul_eq_mul]
-  have hscale : ((∏ k, m k) • x) ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ ((∏ k, m k) • x) =
-      (∏ k, m k) ^ 2 • (x ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ x) := by
-    rw [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_smul, sq]
   refine ⟨_, hy, ?_⟩
-  rw [← hscale, hy, two_mul_dotProduct_map_intCast_mulVec_eq_neg_sum hA hAm]
+  rw [sq, ← smul_smul, ← dotProduct_smul, ← mulVec_smul, ← smul_dotProduct, hy]
+  simp only [dotProduct, mulVec, map_apply, mul_sum]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+  simp only [← zsmul_eq_mul, smul_mul_assoc, mul_smul_comm, smul_smul]
+  ring_nf
 
-/-- The quadratic form of a symmetric integer matrix with nonnegative off-diagonal entries is
-negative semidefinite over every ring with a linear order making it an ordered ring
-(`IsOrderedRing`), commutative or not, as soon as the matrix kills a vector with positive entries
+/-- A family of integers with zero sum and nonnegative entries away from `i` pairs nonpositively
+with every vector `w` whose largest entry is at `i`, and if the pairing vanishes then so does
+every term `cⱼ (wⱼ - wᵢ)`. -/
+private lemma sum_intCast_mul_nonpos [PartialOrder K] [IsOrderedRing K] {c : C → ℤ} {i : C}
+    (hc : ∀ j, j ≠ i → 0 ≤ c j) (hsum : ∑ j, c j = 0) {w : C → K} (hw : ∀ j, w j ≤ w i) :
+    ∑ j, (c j : K) * w j ≤ 0 ∧
+      (∑ j, (c j : K) * w j = 0 → ∀ j, (c j : K) * (w j - w i) = 0) := by
+  have h : ∑ j, (c j : K) * w j = ∑ j, (c j : K) * (w j - w i) := by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, ← Int.cast_sum, hsum, Int.cast_zero, zero_mul,
+      sub_zero]
+  have hterm (j : C) : (c j : K) * (w j - w i) ≤ 0 := by
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · exact mul_nonpos_of_nonneg_of_nonpos (Int.cast_nonneg (hc j hj)) (sub_nonpos.mpr (hw j))
+  rw [h]
+  exact ⟨sum_nonpos fun j _ ↦ hterm j, fun h0 j ↦
+    (sum_eq_zero_iff_of_nonpos fun j _ ↦ hterm j).mp h0 j (mem_univ j)⟩
+
+/-- The change of the quadratic form with integer coefficients `c` from a vector `z` to a vector
+`g`, split into a term with `g - z` on the left and a term with `g - z` on the right. -/
+private lemma sum_sum_intCast_mul_mul_eq_add (c : C → C → ℤ) (g z : C → K) :
+    ∑ i, ∑ j, (c i j : K) * (g i * g j) = ∑ i, ∑ j, (c i j : K) * (z i * z j) +
+      ∑ i, (g i - z i) * ∑ j, (c i j : K) * g j + ∑ j, (∑ i, (c i j : K) * z i) * (g j - z j) := by
+  simp_rw [mul_sum, sum_mul]
+  rw [sum_comm (f := fun j i ↦ (c i j : K) * z i * (g j - z j)), ← sum_add_distrib,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [← zsmul_eq_mul, mul_smul_comm, smul_mul_assoc, ← smul_add]
+  congr 1
+  noncomm_ring
+
+/-- The quadratic form with integer coefficients that are nonnegative off the diagonal and have
+zero row and column sums is nonpositive over every linearly ordered ring, commutative or not. The
+vector is built up from its smallest entries: moving the entries not yet in place from one level
+up to the next adds only nonpositive terms. -/
+private lemma sum_sum_intCast_mul_mul_nonpos [LinearOrder K] [IsOrderedRing K] {c : C → C → ℤ}
+    (hc : ∀ i j, i ≠ j → 0 ≤ c i j) (hrow : ∀ i, ∑ j, c i j = 0) (hcol : ∀ j, ∑ i, c i j = 0)
+    (y : C → K) : ∑ i, ∑ j, (c i j : K) * (y i * y j) ≤ 0 := by
+  classical
+  -- The claim for the vector equal to `y` on `s` and to an upper bound `t` of `y` on `s` elsewhere.
+  have key (s : Finset C) : ∀ t, (∀ i ∈ s, y i ≤ t) → ∑ i, ∑ j,
+      (c i j : K) * ((if i ∈ s then y i else t) * (if j ∈ s then y j else t)) ≤ 0 := by
+    induction s using Finset.induction_on_max_value y with
+    | empty => exact fun t _ ↦ by simp [← sum_mul, ← Int.cast_sum, hrow]
+    | insert a s has hmax ih =>
+      intro t ht
+      have hta : y a ≤ t := ht a (mem_insert_self a s)
+      -- Compare with the vector `z` in which the entries outside `insert a s` sit at level `y a`.
+      rw [sum_sum_intCast_mul_mul_eq_add c _ fun i ↦ if i ∈ s then y i else y a]
+      refine add_nonpos (add_nonpos (ih (y a) hmax) (sum_nonpos fun i _ ↦ ?_))
+        (sum_nonpos fun j _ ↦ ?_)
+      · by_cases hi : i ∈ insert a s
+        · rcases mem_insert.mp hi with rfl | his <;> simp [*]
+        · have his : i ∉ s := fun h ↦ hi (mem_insert_of_mem h)
+          simp only [hi, his, ↓reduceIte]
+          refine mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hta)
+            (sum_intCast_mul_nonpos (w := fun j ↦ if j ∈ insert a s then y j else t)
+              (fun j hj ↦ hc i j hj.symm) (hrow i) fun j ↦ ?_).1
+          simp only [hi, ↓reduceIte]
+          split_ifs with hj
+          exacts [ht j hj, le_rfl]
+      · by_cases hj : j ∈ insert a s
+        · rcases mem_insert.mp hj with rfl | hjs <;> simp [*]
+        · have hjs : j ∉ s := fun h ↦ hj (mem_insert_of_mem h)
+          simp only [hj, hjs, ↓reduceIte]
+          refine mul_nonpos_of_nonpos_of_nonneg
+            (sum_intCast_mul_nonpos (w := fun i ↦ if i ∈ s then y i else y a)
+              (fun i hi ↦ hc i j hi) (hcol j) fun i ↦ ?_).1 (sub_nonneg.mpr hta)
+          simp only [hjs, ↓reduceIte]
+          split_ifs with hi
+          exacts [hmax i hi, le_rfl]
+  rcases isEmpty_or_nonempty C with hC | hC
+  · simp
+  · obtain ⟨k, -, hk⟩ := exists_max_image univ y univ_nonempty
+    simpa using key univ (y k) hk
+
+/-- In the setting of `sum_sum_intCast_mul_mul_nonpos` over a strict ordered ring, if the positive
+coefficients connect all indices, then the quadratic form vanishes only at constant vectors:
+lowering the largest entries to the next level shows that their out-neighbours are largest too. -/
+private lemma eq_of_sum_sum_intCast_mul_mul_eq_zero [LinearOrder K] [IsStrictOrderedRing K]
+    {c : C → C → ℤ} (hc : ∀ i j, i ≠ j → 0 ≤ c i j) (hrow : ∀ i, ∑ j, c i j = 0)
+    (hcol : ∀ j, ∑ i, c i j = 0)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < c i j) i j) {y : C → K}
+    (hy : ∑ i, ∑ j, (c i j : K) * (y i * y j) = 0) (i j : C) : y i = y j := by
+  classical
+  obtain ⟨a, -, ha⟩ := exists_max_image univ y ⟨i, mem_univ i⟩
+  have ha' (k : C) : y k ≤ y a := ha k (mem_univ k)
+  have hstep {k l : C} (hk : y k = y a) (hkl : k ≠ l ∧ 0 < c k l) : y l = y a := by
+    by_contra hl
+    obtain ⟨b, hb, hbmax⟩ := exists_max_image (univ.filter fun i ↦ y i ≠ y a) y
+      ⟨l, by simpa using hl⟩
+    have hba : y b < y a := lt_of_le_of_ne (ha' b) (mem_filter.mp hb).2
+    -- Compare with the vector `z` in which the largest entries are lowered to the level `y b`.
+    have hexp := sum_sum_intCast_mul_mul_eq_add c y fun i ↦ if y i = y a then y b else y i
+    have hz := sum_sum_intCast_mul_mul_nonpos hc hrow hcol fun i ↦ if y i = y a then y b else y i
+    have h2 (i : C) : (y i - if y i = y a then y b else y i) * ∑ j, (c i j : K) * y j ≤ 0 := by
+      split_ifs with hi
+      · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (hba.le.trans_eq hi.symm))
+          (sum_intCast_mul_nonpos (fun j hj ↦ hc i j hj.symm) (hrow i)
+            fun j ↦ (ha' j).trans_eq hi.symm).1
+      · simp
+    have hzb (i : C) : (if y i = y a then y b else y i) ≤ y b := by
+      split_ifs with hi
+      exacts [le_rfl, hbmax i (by simpa using hi)]
+    have h3 (j : C) : (∑ i, (c i j : K) * if y i = y a then y b else y i) *
+        (y j - if y j = y a then y b else y j) ≤ 0 := by
+      by_cases hj : y j = y a
+      · exact mul_nonpos_of_nonpos_of_nonneg
+          (sum_intCast_mul_nonpos (w := fun i ↦ if y i = y a then y b else y i)
+            (fun i hi ↦ hc i j hi) (hcol j) fun i ↦ by simpa [hj] using hzb i).1
+          (by simpa [hj] using hba.le)
+      · simp [hj]
+    -- The three parts of the form at `y` are nonpositive and add up to zero, so the middle one
+    -- vanishes, and with it the row sum of `c` against `y` at `k`.
+    rw [hy] at hexp
+    have h2sum := eq_neg_of_add_eq_zero_right ((add_right_comm _ _ _).trans hexp.symm)
+    have h2k := (sum_eq_zero_iff_of_nonpos fun i _ ↦ h2 i).mp (le_antisymm
+      (sum_nonpos fun i _ ↦ h2 i) (h2sum ▸ neg_nonneg.mpr
+        (add_nonpos hz (sum_nonpos fun j _ ↦ h3 j)))) k (mem_univ k)
+    simp only [hk, ↓reduceIte, mul_eq_zero, sub_eq_zero] at h2k
+    have hR := h2k.resolve_left hba.ne'
+    rcases mul_eq_zero.mp ((sum_intCast_mul_nonpos (fun j hj ↦ hc k j hj.symm) (hrow k)
+      fun j ↦ (ha' j).trans_eq hk.symm).2 hR l) with h | h
+    · exact hkl.2.ne' (Int.cast_eq_zero.mp h)
+    · exact hl ((sub_eq_zero.mp h).trans hk)
+  have hall (k : C) : y k = y a := by
+    induction hconn a k with
+    | refl => rfl
+    | tail _ hbc ih => exact hstep ih hbc
+  rw [hall i, hall j]
+
+/-- The quadratic form of an integer matrix with nonnegative off-diagonal entries is negative
+semidefinite over every ring with a linear order making it an ordered ring (`IsOrderedRing`),
+commutative or not, as soon as the matrix kills a vector with positive entries on both sides
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero [LinearOrder K] [IsOrderedRing K]
     {A : Matrix C C ℤ} (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j) {m : C → ℤ} (hm : ∀ i, 0 < m i)
-    (hA : A.IsSymm) (hAm : A *ᵥ m = 0) (x : C → K) :
+    (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
     x ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ x ≤ 0 := by
-  obtain ⟨y, -, h⟩ := exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum_of_isSymm hA hAm x
-  have hsum : 0 ≤ ∑ i, ∑ j, (A i j : K) * m i * m j * (y i - y j) ^ 2 :=
-    sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ mul_sq_sub_nonneg (A := A.map Int.cast)
-      (fun i j hij ↦ Int.cast_nonneg (hnonneg i j hij)) (m := fun i ↦ (m i : K))
-      (fun i ↦ Int.cast_nonneg (hm i).le) y i j
-  -- The integer `2 (∏ₖ mₖ)²` is positive, and a positive integer multiple of a positive element of
-  -- an ordered ring is positive, so this factor cancels without strictness of the order.
-  have hpos : (0 : ℤ) < 2 * (∏ k, m k) ^ 2 :=
-    mul_pos two_pos (pow_pos (prod_pos fun k _ ↦ hm k) 2)
-  refine (smul_nonpos_iff_nonpos_of_pos_left hpos).mp ?_
-  rw [mul_smul, two_smul, ← two_mul, h]
-  exact neg_nonpos.mpr hsum
+  obtain ⟨y, -, h⟩ := exists_prod_smul_eq_mul_and_smul_eq_sum A m x
+  obtain ⟨hrow, hcol⟩ := sum_mul_mul_eq_zero hAm hmA
+  -- The positive integer `(∏ₖ mₖ)²` cancels without strictness of the order.
+  have hpos : (0 : ℤ) < (∏ k, m k) ^ 2 := pow_pos (prod_pos fun k _ ↦ hm k) 2
+  rw [← smul_nonpos_iff_nonpos_of_pos_left hpos, h]
+  exact sum_sum_intCast_mul_mul_nonpos (fun i j hij ↦
+    mul_nonneg (mul_nonneg (hnonneg i j hij) (hm i).le) (hm j).le) hrow hcol y
 
-/-- Let `A` be a symmetric integer matrix with nonnegative off-diagonal entries and connected
-positive-entry graph, killing a vector `m` with positive entries. Then over every ring with a
-linear order making it a strict ordered ring (`IsStrictOrderedRing`), commutative or not, its
-quadratic form vanishes exactly at the vectors `x` proportional to `m`, that is, with
+/-- Let `A` be an integer matrix with nonnegative off-diagonal entries and connected
+positive-entry graph, killing a vector `m` with positive entries on both sides. Then over every
+ring with a linear order making it a strict ordered ring (`IsStrictOrderedRing`), commutative or
+not, its quadratic form vanishes exactly at the vectors `x` proportional to `m`, that is, with
 `mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero [LinearOrder K]
     [IsStrictOrderedRing K] {A : Matrix C C ℤ} (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
     (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
-    {m : C → ℤ} (hm : ∀ i, 0 < m i) (hA : A.IsSymm) (hAm : A *ᵥ m = 0) (x : C → K) :
+    {m : C → ℤ} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
     x ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ x = 0 ↔ ∀ i j, (m j : K) * x i = m i * x j := by
-  classical
   constructor
-  · intro hx
-    obtain ⟨y, hPx, h⟩ := exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum_of_isSymm hA hAm x
-    rw [hx, smul_zero, mul_zero, zero_eq_neg] at h
-    -- Every summand vanishes, so the entries of `y` agree along each edge of the graph.
-    have hnonneg' := mul_sq_sub_nonneg (A := A.map Int.cast)
-      (fun i j hij ↦ Int.cast_nonneg (hnonneg i j hij)) (m := fun i ↦ (m i : K))
-      (fun i ↦ Int.cast_nonneg (hm i).le) y
-    have hzero (i j : C) : (A i j : K) * m i * m j * (y i - y j) ^ 2 = 0 :=
-      (sum_eq_zero_iff_of_nonneg fun j _ ↦ hnonneg' i j).mp
-        ((sum_eq_zero_iff_of_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ hnonneg' i j).mp h i
-          (mem_univ i)) j (mem_univ j)
-    have hedge {i j : C} (hij : i ≠ j ∧ 0 < A i j) : y i = y j := by
-      simpa [hij.2.ne', (hm i).ne', (hm j).ne', sub_eq_zero] using hzero i j
-    intro i j
-    have hyij : y i = y j := by
-      induction hconnected i j with
-      | refl => rfl
-      | tail _ hbc ih => exact ih.trans (hedge hbc)
+  · intro hx i j
+    obtain ⟨y, hPx, h⟩ := exists_prod_smul_eq_mul_and_smul_eq_sum A m x
+    obtain ⟨hrow, hcol⟩ := sum_mul_mul_eq_zero hAm hmA
+    rw [hx, smul_zero] at h
+    -- The scaled vector has the form `(mᵢ yᵢ)ᵢ` with all `yᵢ` equal.
+    have hyij : y i = y j := eq_of_sum_sum_intCast_mul_mul_eq_zero
+      (fun i j hij ↦ mul_nonneg (mul_nonneg (hnonneg i j hij) (hm i).le) (hm j).le) hrow hcol
+      (fun i j ↦ Relation.ReflTransGen.mono
+        (fun k l hkl ↦ ⟨hkl.1, mul_pos (mul_pos hkl.2 (hm k)) (hm l)⟩) _ _ (hconnected i j))
+      h.symm i j
     have hi := congrFun hPx i
     have hj := congrFun hPx j
     simp only [Pi.smul_apply, zsmul_eq_mul] at hi hj

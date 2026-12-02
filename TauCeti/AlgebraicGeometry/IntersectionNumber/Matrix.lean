@@ -364,6 +364,16 @@ private theorem specialFiberMultiplicity_cast_pos [Semiring K] [PartialOrder K] 
   Nat.cast_pos.mpr (toBase.specialFiberMultiplicity_pos hη (hπ ▸ Ideal.mem_span_singleton_self π)
     (toBase.ne_zero_of_base_ne_closedPoint hη hπ) j ((Set.Finite.mem_toFinset _).mp j.property))
 
+include hπ hreg in
+/-- By symmetry, the intersection matrix kills the vector of multiplicities from the left too. -/
+private theorem specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix :
+    (fun j : (toBase.finite_setOf_base_eq_closedPoint
+        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
+      (toBase.specialFiberMultiplicity π j : ℤ)) ᵥ*
+      toBase.specialFiberIntersectionMatrix hη = 0 := by
+  rw [← (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).eq, Matrix.vecMul_transpose]
+  exact toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg
+
 variable [Ring K] [LinearOrder K]
 
 include hπ hreg in
@@ -379,8 +389,8 @@ theorem dotProduct_mulVec_specialFiberIntersectionMatrix_nonpos [IsOrderedRing K
   Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero
     (fun _ _ ↦ toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₀ h₁)
     (toBase.specialFiberMultiplicity_cast_pos hη hπ)
-    (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁)
-    (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg) x
+    (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg)
+    (toBase.specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix hX hη h₀ h₁ hπ hreg) x
 
 include hπ hreg in
 /-- **The isotropic vectors of the intersection form of a connected special fibre.** Under the
@@ -407,8 +417,8 @@ theorem dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff [IsStrictOr
     (fun _ _ ↦ toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₀ h₁)
     (toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₀ h₁ hconn)
     (toBase.specialFiberMultiplicity_cast_pos hη hπ)
-    (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁)
-    (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg) x
+    (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg)
+    (toBase.specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix hX hη h₀ h₁ hπ hreg) x
 
 end Multiplicity
 
