@@ -10,11 +10,12 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 /-!
 # The cost of completing a family in the covolume lower bound
 
-When a family misses at most a fraction `4 / b²` of the target dimension, the vectors
-added to complete it to a basis cost at most `d * b` if each costs at most `2 * x₁² * b² + b`.
-Here `d` is the target dimension, `2 * x₁² * b²` bounds each added vector's logarithmic squared
-norm, and `b` is a height allowance for its denominator. Together with the error in the
-determinant ratio, this cost fits inside the fourth-logarithmic-power error in the lower bound.
+Assume `2 ≤ x₁` and `x₁⁶ ≤ b`. When a family misses at most a fraction `4 / b²` of the target
+dimension, the vectors added to complete it to a basis cost at most `d * b` if each costs at most
+`2 * x₁² * b² + b`. Here `d` is the target dimension, `2 * x₁² * b²` bounds each added vector's
+logarithmic squared norm, and `b` is a height allowance for its denominator. If the additional
+absorption condition `b ≤ A * (log b)^4` holds, this cost plus the stated determinant-ratio
+error is at most `3 * d * A * (log b)^4`. The real parameter `A` is an arbitrary allowance.
 
 The budgets and comparison are those of `New.Data.mul_completion_cost_le` and the final
 estimate in `New.Data.integral_forms_long`, in `grh/src/New/Determinant/Twist/LongForms.lean`
@@ -55,8 +56,9 @@ theorem mul_completion_cost_le {n' d : ℕ} {x₁ b : ℝ}
 
 /-- The cost of the added basis vectors and the error in the determinant ratio fit within
 `3 d A (log b)^4`, provided `b ≤ A * (log b)^4`, so this allowance absorbs the linear
-error in `b`. Here `A` is the product of the number of places and the large derivative order.
-The same bound works in dimension zero. -/
+error in `b`. The real parameter `A` is free subject to this absorption condition; in applications
+it may be chosen as a product of the number of places and a derivative order. The same bound works
+in dimension zero. -/
 theorem completion_cost_add_ratio_error_le {n' d : ℕ} {x₁ b A : ℝ}
     (hx₁ : 2 ≤ x₁) (hb : x₁ ^ 6 ≤ b) (hn' : (n' : ℝ) ≤ 4 / b ^ 2 * d)
     (herror : b ≤ A * Real.log b ^ 4) :
