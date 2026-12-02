@@ -59,8 +59,6 @@ The two manifolds may be modelled on different spaces of the same dimension.
 * `IsLocalDiffeomorph.integralTopForm_mpullback_eq_ncard_mul`: an orientation-preserving local
   diffeomorphism onto a preconnected manifold integrates every integrable top form as the number
   of preimages of any point times its integral.
-* `Diffeomorph.integralTopForm_mpullback`: change of variables along an orientation-preserving
-  diffeomorphism.
 
 ## References
 
@@ -378,24 +376,5 @@ theorem _root_.IsLocalDiffeomorph.integralTopForm_mpullback_eq_ncard_mul [T2Spac
     (hf.contMDiff.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)) hfp (hf.isRegularValue hn) p hφ,
     degreeAtRegularValue_eq_ncard fun x _ ↦ hor x,
     Int.cast_natCast]
-
-/-- **Change of variables along an orientation-preserving diffeomorphism.** If a `C^n`
-diffeomorphism `Φ : M ≃ N`, with `n ≠ 0`, between Hausdorff boundaryless manifolds preserves the
-orientations `o` and `o'` at every point, then `∫_M Φ^*φ = ∫_N φ` for every integrable top form
-`φ`: every value of `Φ` is regular, with a single preimage, so the degree of `Φ` is one at every
-value. -/
-theorem _root_.Diffeomorph.integralTopForm_mpullback [T2Space M] [T2Space N]
-    [BoundarylessManifold I M] {n : WithTop ℕ∞} (o : Manifold.Orientation I M (Fin k))
-    (o' : Manifold.Orientation J N (Fin k)) (Φ : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
-    (hor : ∀ x, IsOrientationPreservingAt o o' Φ x) {φ : RoughForm J N ℝ k}
-    (hφ : IntegrableTopForm φ) :
-    integralTopForm o (mpullback I J Φ φ) = integralTopForm o' φ := by
-  have h := integralTopForm_mpullback_eq_mul_of_isRegularValue_and_const_degree_on_tsupport o o'
-    (Φ.contMDiff.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)) Φ.toHomeomorph.isProperMap hφ
-    (c := 1) fun y _ ↦ ⟨Φ.isLocalDiffeomorph.isRegularValue hn y, by
-      rw [degreeAtRegularValue_eq_ncard fun x _ ↦ hor x,
-        ncard_preimage_of_injective_subset_range (f := Φ) Φ.injective (by simp), ncard_singleton,
-        Nat.cast_one]⟩
-  rwa [Int.cast_one, one_mul] at h
 
 end TauCeti

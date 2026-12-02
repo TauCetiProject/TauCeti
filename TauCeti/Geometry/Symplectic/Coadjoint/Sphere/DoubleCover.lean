@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover
 public import TauCeti.Geometry.Symplectic.Coadjoint.Map
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere.Quotient
 
-import TauCeti.Geometry.Manifold.Degree.Integral
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 
 /-!
 # The coadjoint orbits of the Lie group `SU(2)` as spheres
@@ -144,22 +144,13 @@ def coadjointOrbitSphereDiffeomorph :
       (QuotientGroup.mk_surjective.comp toSO3_surjective)).trans
     (_root_.TauCeti.coadjointOrbitSphereDiffeomorph hr x₀)
 
-/-- The diffeomorphism is the composite of the diffeomorphism onto the coadjoint orbit of `SO(3)`
-with the diffeomorphism of that orbit onto `S²`. -/
-private theorem coe_coadjointOrbitSphereDiffeomorph :
-    ⇑(coadjointOrbitSphereDiffeomorph hr x₀) =
-      _root_.TauCeti.coadjointOrbitSphereDiffeomorph hr x₀ ∘
-        toSO3.coadjointOrbitDiffeomorph surjective_groupLieAlgebraMap_toSO3
-          (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))
-          (QuotientGroup.mk_surjective.comp toSO3_surjective) :=
-  Diffeomorph.coe_trans _ _
-
 /-- The diffeomorphism sends the coset of `g` to the rotated point `φ(g) • x₀`. -/
 @[simp]
 theorem coadjointOrbitSphereDiffeomorph_mk (g : SU2) :
     coadjointOrbitSphereDiffeomorph hr x₀ g = toSO3 g • x₀ := by
-  rw [coe_coadjointOrbitSphereDiffeomorph, Function.comp_apply,
-    MonoidHom.coadjointOrbitDiffeomorph_mk, _root_.TauCeti.coadjointOrbitSphereDiffeomorph_mk]
+  rw [show ⇑(coadjointOrbitSphereDiffeomorph hr x₀) = _ from Diffeomorph.coe_trans _ _,
+    Function.comp_apply, MonoidHom.coadjointOrbitDiffeomorph_mk,
+    _root_.TauCeti.coadjointOrbitSphereDiffeomorph_mk]
 
 /-- The inverse of the diffeomorphism sends the rotated point `φ(g) • x₀` to the coset of `g`. -/
 @[simp]
@@ -205,7 +196,7 @@ theorem mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm :
     (QuotientGroup.mk_surjective.comp toSO3_surjective)
   let Φ := _root_.TauCeti.coadjointOrbitSphereDiffeomorph hr x₀
   rw [SmoothForm.mpullback_congr _ (Φ.contMDiff.comp Ψ.contMDiff)
-      (coe_coadjointOrbitSphereDiffeomorph hr x₀),
+      (show ⇑(coadjointOrbitSphereDiffeomorph hr x₀) = Φ ∘ Ψ from Diffeomorph.coe_trans Ψ Φ),
     ← SmoothForm.mpullback_mpullback _ _ Ψ.contMDiff Φ.contMDiff,
     _root_.TauCeti.mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm,
     MonoidHom.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm]
@@ -226,14 +217,12 @@ theorem integralTopForm_coadjointOrbitForm_comp_groupLieAlgebraMap_toSO3
         (Module.Dual.coadjointOrbitForm
           ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ)).val =
       4 * Real.pi * r := by
-  have hc : IsCompact (_root_.tsupport (α := EuclideanSpace ℝ (Fin 2) [⋀^Fin 2]→L[ℝ] ℝ)
-      (r • sphereAreaForm).val) :=
-    isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _)
   -- Change variables along the orientation-preserving diffeomorphism onto `S²`.
   rw [← mpullback_coadjointOrbitSphereDiffeomorph_smul_sphereAreaForm hr x₀,
-    SmoothForm.coe_mpullback, (coadjointOrbitSphereDiffeomorph hr x₀).integralTopForm_mpullback
-      o _ (by simp) ho ((r • sphereAreaForm).isSmoothForm.integrableTopForm hc
-        (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis),
+    SmoothForm.coe_mpullback,
+    Topology.IsOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
+      (f := coadjointOrbitSphereDiffeomorph hr x₀)
+      (coadjointOrbitSphereDiffeomorph hr x₀).toHomeomorph.isOpenEmbedding ho (by simp),
     integralTopForm_smul_sphereAreaForm]
 
 end TauCeti.SU2
