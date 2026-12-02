@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.WeaklyFiniteType
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.PlusWeaklyFiniteType
 
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 
@@ -13,31 +13,17 @@ import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 # Morphisms of adic spaces locally of finite presentation
 
 A morphism `f : X ⟶ Y` of adic spaces is *locally of finite presentation* (Huber 1996,
-Definition 1.2.1(v)) if every point of `X` has an open neighbourhood `U`, mapped by `f` into an
-open `V` of `Y`, such that `U ≅ Spa(B, B⁺)` and `V ≅ Spa(A, A⁺)` for Huber pairs, `B` complete and
-Hausdorff, under which `f` restricted to `U → V` is the morphism induced by a morphism of Huber
-pairs `φ : (A, A⁺) → (B, B⁺)` with three properties:
+Definition 1.2.1(v)) if locally on affinoid charts `X|_U ≅ Spa(B, B⁺)` (`B` complete and
+Hausdorff) and `Y|_V ≅ Spa(A, A⁺)`, `f` is induced by `φ : (A, A⁺) → (B, B⁺)` such that:
 
-* `φ` is topologically of finite type as a morphism of pairs
-  (`TauCeti.Huber.Pair.Hom.IsTopologicallyFiniteType`), so `f` is locally of finite type;
-* `A` belongs to Huber's standing class (`TauCeti.Huber.IsHuberStandard`): it is finite type over a
-  noetherian ring of definition, a strongly noetherian Tate ring, or discrete;
-* if `A` carries the discrete topology, then `B` is a finitely presented `A`-algebra
-  (`RingHom.FinitePresentation`).
+* `φ` is topologically of finite type (`TauCeti.Huber.Pair.Hom.IsTopologicallyFiniteType`);
+* `A` belongs to Huber's standing class (`TauCeti.Huber.IsHuberStandard`);
+* if `A` is discrete, then `φ.toRingHom.FinitePresentation`.
 
-Huber states the definition for adic spaces all of whose affinoid rings lie in his standing class
-(Huber 1996, (1.1.1)). Asking the witness chart of the target to be in the class keeps that reading
-on arbitrary adic spaces; otherwise the discrete condition could be avoided through a target chart
-that is neither discrete nor in the class. Over a discrete ring, topological finite type is finite
-type (Wedhorn, Example 6.32), and the extra condition is algebraic finite presentation; over the
-other two alternatives of the class no condition is added to local finite type.
-
-Local finite presentation is the smallest class in Huber's hierarchy of finiteness conditions
-(Huber 1996, §1.2): a morphism locally of finite presentation is locally of finite type. The
-source of a morphism locally of finite presentation is always locally of Huber's standing class,
-whatever the target: its source charts are topologically of finite type over rings of the class.
-Conversely, an open immersion out of an adic space locally of Huber's standing class is locally of
-finite presentation, so in particular identities of such spaces are.
+Requiring `IsHuberStandard A` on the witness chart reflects Huber's standing hypothesis `(1.1.1)`
+even on arbitrary adic spaces. The source of a morphism locally of finite presentation is always
+locally of Huber's standing class (hence locally noetherian), and an open immersion (in particular
+`𝟙 X`) is locally of finite presentation iff its source is locally of Huber's standing class.
 
 ## Main definitions
 
@@ -46,34 +32,24 @@ finite presentation, so in particular identities of such spaces are.
 
 ## Main results
 
-* `TauCeti.AdicSpace.LocallyOfFinitePresentation.locallyOfFiniteType`: a morphism locally of
-  finite presentation is locally of finite type.
-* `TauCeti.AdicSpace.LocallyOfFinitePresentation.respectsIso`: the property is invariant under
-  isomorphisms of the source and of the target.
-* `TauCeti.AdicSpace.locallyOfFinitePresentation_presentationLimitPreAdicSpaceComap`: the morphism
-  `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by a morphism of Huber pairs topologically of finite type out
-  of a ring of Huber's standing class, finitely presented when `A` is discrete, is locally of
-  finite presentation.
-* `TauCeti.AdicSpace.IsLocallyHuberStandard.of_locallyOfFinitePresentation`: the source of a
-  morphism locally of finite presentation is locally of Huber's standing class.
-* `TauCeti.AdicSpace.locallyOfFinitePresentation_iff_of_isOpenImmersion`: an open immersion is
-  locally of finite presentation exactly when its source is locally of Huber's standing class; in
-  particular so are identities of such spaces
-  (`TauCeti.AdicSpace.LocallyOfFinitePresentation.id`).
-* `TauCeti.AdicSpace.LocallyOfFinitePresentation.of_isEmpty`: morphisms out of the empty adic
-  space are locally of finite presentation.
+* `LocallyOfFinitePresentation.locallyOfFiniteType`, `.locallyOfPlusWeaklyFiniteType`,
+  `.locallyOfWeaklyFiniteType`, `.isAdic`, `.respectsIso`, `.isLocallyNoetherian_source`,
+  `.of_isOpenImmersion`, `.id`, `.of_isEmpty`.
+* `locallyOfFinitePresentation_presentationLimitPreAdicSpaceComap`,
+  `IsLocallyHuberStandard.of_locallyOfFinitePresentation`,
+  `locallyOfFinitePresentation_iff_of_isOpenImmersion`, `locallyOfFinitePresentation_id_iff`.
 
 ## Implementation notes
 
-As in `TauCeti.PreAdicSpace.chartLocally`, the target ring `A` of a chart need not be complete:
-`Spa(A, A⁺)` only sees the completion of `A`, and Huber's standing class passes to completions
-(`TauCeti.Huber.IsHuberStandard.completion`).
+Target rings need not be complete: `Spa(A, A⁺)` sees only `Â`, and `IsHuberStandard` passes to
+completions (`TauCeti.Huber.IsHuberStandard.completion`).
 
 ## References
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), (1.1.1) and §1.2, Definition 1.2.1(v).
-* T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Example 6.32 and Definitions 8.42 and 8.48.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Example 6.32, Definitions 8.42
+  and 8.48.
 -/
 
 public section
@@ -114,9 +90,24 @@ theorem locallyOfFinitePresentation_iff_chartLocally (f : X ⟶ Y) :
 /-- **A morphism locally of finite presentation is locally of finite type** (Huber 1996, §1.2):
 on each chart it is induced by a morphism of Huber pairs topologically of finite type. -/
 theorem LocallyOfFinitePresentation.locallyOfFiniteType {f : X ⟶ Y}
-    (hf : LocallyOfFinitePresentation f) : PreAdicSpace.LocallyOfFiniteType f.hom :=
-  (locallyOfFiniteType_iff f.hom).mpr <|
+    (hf : LocallyOfFinitePresentation f) : LocallyOfFiniteType f :=
+  (locallyOfFiniteType_iff_chartLocally f).mpr <|
     chartLocally_mono (fun _ hφ ↦ hφ.1) ((locallyOfFinitePresentation_iff_chartLocally f).mp hf)
+
+/-- **A morphism locally of finite presentation is locally of +weakly finite type.** -/
+theorem LocallyOfFinitePresentation.locallyOfPlusWeaklyFiniteType {f : X ⟶ Y}
+    (hf : LocallyOfFinitePresentation f) : LocallyOfPlusWeaklyFiniteType f :=
+  hf.locallyOfFiniteType.locallyOfPlusWeaklyFiniteType
+
+/-- **A morphism locally of finite presentation is locally of weakly finite type.** -/
+theorem LocallyOfFinitePresentation.locallyOfWeaklyFiniteType {f : X ⟶ Y}
+    (hf : LocallyOfFinitePresentation f) : LocallyOfWeaklyFiniteType f :=
+  hf.locallyOfFiniteType.locallyOfWeaklyFiniteType
+
+/-- **A morphism locally of finite presentation is adic** (Huber 1996, §1.2). -/
+theorem LocallyOfFinitePresentation.isAdic {f : X ⟶ Y}
+    (hf : LocallyOfFinitePresentation f) : IsAdic f :=
+  hf.locallyOfFiniteType.isAdic
 
 /-- **Being locally of finite presentation is invariant under isomorphisms** of the source and of
 the target: it is the inverse image of a chart-local property along the inclusion of adic spaces
@@ -169,6 +160,12 @@ theorem IsLocallyHuberStandard.of_locallyOfFinitePresentation {f : X ⟶ Y}
   exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, T, P', hP', ⟨eU⟩⟩
 
+/-- **Unconditional locally noetherian source**: if `f : X ⟶ Y` is locally of finite presentation,
+then `X` is locally noetherian (`X.IsLocallyNoetherian`), with no hypothesis on `Y`. -/
+theorem LocallyOfFinitePresentation.isLocallyNoetherian_source {f : X ⟶ Y}
+    (hf : LocallyOfFinitePresentation f) : X.IsLocallyNoetherian :=
+  (IsLocallyHuberStandard.of_locallyOfFinitePresentation hf).isLocallyNoetherian
+
 /-- **Open immersions out of adic spaces locally of Huber's standing class are locally of finite
 presentation**: over each open affinoid `f(U) ≅ U ≅ Spa(A, A⁺)` with `A` in Huber's standing class,
 `f` is the identity of `Spa(A, A⁺)`. No condition on `Y` is needed. -/
@@ -180,10 +177,7 @@ theorem LocallyOfFinitePresentation.of_isOpenImmersion (f : X ⟶ Y)
   obtain ⟨U, hU, hxU⟩ := isLocallyHuberStandard_iff.mp hX x
   obtain ⟨A, _, _, _, _, _, _, _, _, S, P, hP, ⟨eU⟩⟩ :=
     (isHuberStandardAffinoid_iff _).mp ((mem_propOpens_iff _).mp hU)
-  have hsheaf := (isSheafy_presentationLimitPreAdicSpace_iff P S.plus
-    S.isRingOfIntegralElements.isPowerBounded_of_mem hP).mp <|
-      ObjectProperty.prop_of_iso isSheafy eU
-        (isSheafy_restrict U.isOpenEmbedding X.property.isSheafy)
+  have hsheaf := isSheaf_of_restrict_iso P hP eU
   -- `f` identifies `U` with the open `f(U)` of `Y`
   let V : Opens Y.obj := f.hom.isOpenEmbedding.isOpenMap.functor.obj U
   let e := IsOpenImmersion.isoOfRangeEq _ _ (IsOpenImmersion.range_ofRestrict_comp_base f.hom U)
@@ -209,6 +203,12 @@ presentation.** -/
 theorem LocallyOfFinitePresentation.id (hX : X.IsLocallyHuberStandard) :
     LocallyOfFinitePresentation (𝟙 X) :=
   of_isOpenImmersion (𝟙 X) hX
+
+/-- **Characterisation of when an identity morphism is locally of finite presentation**:
+`LocallyOfFinitePresentation (𝟙 X) ↔ X.IsLocallyHuberStandard`. -/
+theorem locallyOfFinitePresentation_id_iff :
+    LocallyOfFinitePresentation (𝟙 X) ↔ X.IsLocallyHuberStandard :=
+  locallyOfFinitePresentation_iff_of_isOpenImmersion (𝟙 X)
 
 /-- **Morphisms out of the empty adic space are locally of finite presentation**: the condition
 quantifies over the points of the source. -/
