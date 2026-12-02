@@ -19,8 +19,8 @@ separable (`SchwartzMap.instSeparableSpace`), so these spaces are separable:
 Hölder–Zygmund space `c^s = b^s_{∞,∞}`, and `B^s_{p,q}(E, F)` for `p, q < ∞`
 (`TauCeti.BesovSpace.separableSpace`).
 
-The space `B^s_{p,∞}` itself is not separable on a nontrivial space `E`, for any `s` and `p`, in
-particular the Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}`
+The space `B^s_{p,∞}(E, F)` itself is not separable for a nontrivial `E` and a nontrivial `F`, for
+any `s` and `p`, in particular the Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}`
 (`TauCeti.BesovSpace.not_separableSpace`). This is why `c^s`, and not `𝒞^s`, serves as a separable
 carrier, and it shows again that the Schwartz functions are not dense in `B^s_{p,∞}`.
 
@@ -100,7 +100,7 @@ private theorem exists_schwartzMap_ne_zero_inhomogeneousLittlewoodPaley_eq_ite [
     by linarith⟩
   have hcs : HasCompactSupport fun ξ ↦ β ξ • v := β.hasCompactSupport.smul_right
   let h : 𝓢(E, F) := hcs.toSchwartzMap (β.contDiff.smul contDiff_const)
-  have hh (ξ : E) : h ξ = β ξ • v := rfl
+  have hh (ξ : E) : h ξ = β ξ • v := by simp [h]
   refine ⟨𝓕⁻ h, fun h0 ↦ hv ?_, fun k ξ hξ ↦ ?_⟩
   · have h0' : h = 0 := by simpa using congrArg 𝓕 h0
     have h1 := β.one_of_mem_closedBall (mem_closedBall_self β.rIn_pos.le)
@@ -133,6 +133,29 @@ private theorem exists_schwartzMap_rpow_mul_norm_toLp_eq_one [Nontrivial E] [Non
     Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ (hgn j).ne',
     mul_inv_cancel₀ (by positivity)]
 
+/-- **Blocks of a sum of single blocks.** If each `uⱼ ∈ B^s_{p,∞}` is a single block,
+`Δ_{j+1} uⱼ = gⱼ` and all its other blocks vanish, and the `uⱼ` with `j ∈ A` are summable, then
+their sum has the blocks `Δ_{j+1} = gⱼ` for `j ∈ A` and `0` otherwise. -/
+private theorem block_tsum_indicator {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : ℕ → BesovSpace F φ s p ∞} {g : ℕ → Lp F p (volume : Measure E)}
+    (hu : ∀ j k, (u j).block k = if k = j + 1 then g j else 0) {A : Set ℕ}
+    (hsum : Summable (A.indicator u)) (k : ℕ) :
+    (∑' j, A.indicator u j).block k = if k = 0 then 0 else A.indicator g (k - 1) := by
+  have hmap := hsum.hasSum.map (blockₗ F φ s p ∞ k)
+    ((continuous_block k).congr fun v ↦ (blockₗ_apply v k).symm)
+  have hterm (j : ℕ) : blockₗ F φ s p ∞ k (A.indicator u j) =
+      if j + 1 = k then A.indicator g j else 0 := by
+    by_cases hj : j ∈ A
+    · rw [Set.indicator_of_mem hj, Set.indicator_of_mem hj, blockₗ_apply, hu]
+      exact if_congr eq_comm rfl rfl
+    · rw [Set.indicator_of_notMem hj, Set.indicator_of_notMem hj, map_zero, ite_self]
+  rw [← blockₗ_apply _ k, ← hmap.tsum_eq]
+  simp only [Function.comp_def, hterm]
+  rcases k with _ | m
+  · simp
+  · rw [tsum_eq_single m fun j hj ↦ by simp [hj]]
+    simp
+
 /-- **Sums of single blocks.** Let `Rⱼ` be Schwartz functions with `2^{s(j+1)} ‖Rⱼ‖_p = 1` whose
 spectra lie where `ψ_{j+1} = 1` and all other pieces vanish. For every `A ⊆ ℕ` there is
 `V ∈ B^s_{p,∞}` with the blocks `Δ_{j+1} V = Rⱼ` for `j ∈ A` and `0` otherwise: the sum of the `Rⱼ`,
@@ -156,10 +179,12 @@ private theorem exists_block_eq_indicator {s : ℝ} {p : ℝ≥0∞} [Fact (1 �
   have hιnorm (j : ℕ) : ‖ι (R j)‖ = (1 / 2) ^ (j + 1) := by
     obtain ⟨w, hw, hwn⟩ :=
       exists_toDistr_eq_and_norm_eq (φ := φ) (s := s - 1) (p := p) (q := ∞) (j + 1) (R j) (hR j)
-    have hexp : (s - 1) * ((j + 1 : ℕ) : ℝ) + -(s * (j + 1 : ℕ)) = -((j + 1 : ℕ) : ℝ) := by ring
-    rw [show ι (R j) = w from ext (by rw [hw, SchwartzMap.toDistr_toBesovSpaceCLM]), hwn,
-      eq_inv_of_mul_eq_one_right (hRw j), ← Real.rpow_neg two_pos.le, ← Real.rpow_add two_pos,
-      hexp, Real.rpow_neg two_pos.le, Real.rpow_natCast, one_div, inv_pow]
+    -- The weights at regularity `s - 1` and `s` differ by the factor `(1/2)^{j+1}`.
+    have hexp : (2 : ℝ) ^ ((s - 1) * ((j + 1 : ℕ) : ℝ)) =
+        2 ^ (s * (j + 1 : ℕ)) * (1 / 2) ^ (j + 1) := by
+      rw [sub_mul, one_mul, Real.rpow_sub two_pos, Real.rpow_natCast, one_div_pow, mul_one_div]
+    rw [show ι (R j) = w from ext (by rw [hw, SchwartzMap.toDistr_toBesovSpaceCLM]), hwn, hexp,
+      mul_right_comm, hRw, one_mul]
   -- The sum `T = ∑_{j ∈ A} Rⱼ` converges absolutely in `B^{s-1}_{p,∞}`.
   have hsum : Summable (A.indicator fun j ↦ ι (R j)) :=
     Summable.of_norm_bounded (summable_geometric_two.comp_injective (add_left_injective 1))
@@ -167,21 +192,8 @@ private theorem exists_block_eq_indicator {s : ℝ} {p : ℝ≥0∞} [Fact (1 �
   let T : BesovSpace F φ (s - 1) p ∞ := ∑' j, A.indicator (fun j ↦ ι (R j)) j
   -- Its blocks are `Δ_{j+1} T = Rⱼ` for `j ∈ A`, and `0` otherwise.
   have hTblock (k : ℕ) :
-      T.block k = if k = 0 then 0 else A.indicator (fun j ↦ (R j).toLp p) (k - 1) := by
-    have hmap := hsum.hasSum.map (blockₗ F φ (s - 1) p ∞ k)
-      ((continuous_block k).congr fun u ↦ (blockₗ_apply u k).symm)
-    have hterm (j : ℕ) : blockₗ F φ (s - 1) p ∞ k (A.indicator (fun j ↦ ι (R j)) j) =
-        if j + 1 = k then A.indicator (fun j ↦ (R j).toLp p) j else 0 := by
-      by_cases hj : j ∈ A
-      · rw [Set.indicator_of_mem hj, Set.indicator_of_mem hj, blockₗ_apply, hιblock]
-        exact if_congr eq_comm rfl rfl
-      · rw [Set.indicator_of_notMem hj, Set.indicator_of_notMem hj, map_zero, ite_self]
-    rw [← blockₗ_apply T k, ← hmap.tsum_eq]
-    simp only [Function.comp_def, hterm]
-    rcases k with _ | m
-    · simp
-    · rw [tsum_eq_single m fun j hj ↦ by simp [hj]]
-      simp
+      T.block k = if k = 0 then 0 else A.indicator (fun j ↦ (R j).toLp p) (k - 1) :=
+    block_tsum_indicator (u := fun j ↦ ι (R j)) hιblock hsum k
   -- The weighted blocks of `T` at regularity `s` are at most one, so `T` lies in `B^s_{p,∞}`.
   have hTw (k : ℕ) : 2 ^ (s * k) * ‖T.block k‖ ≤ 1 := by
     rw [hTblock]
@@ -216,9 +228,9 @@ private theorem exists_pairwise_one_le_dist [Nontrivial E] [Nontrivial F]
   · rw [dist_comm]
     exact hsep (by tauto) hA
 
-/-- **The Besov space `B^s_{p,∞}` is not separable** on a nontrivial finite-dimensional space, for
-every `s` and every `1 ≤ p ≤ ∞`; in particular the Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}` is not
-separable, whereas its little space `c^s` is
+/-- **The Besov space `B^s_{p,∞}` is not separable** on a nontrivial finite-dimensional space, with
+values in a nontrivial `F`, for every `s` and every `1 ≤ p ≤ ∞`; in particular the Hölder–Zygmund
+space `𝒞^s = B^s_{∞,∞}` is not separable, whereas its little space `c^s` is
 (`TauCeti.BesovSpace.instSeparableSpaceLittleBesov`). -/
 theorem not_separableSpace [Nontrivial E] [Nontrivial F] (φ : ContDiffBump (0 : E)) (s : ℝ)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] : ¬ SeparableSpace (BesovSpace F φ s p ∞) := by
