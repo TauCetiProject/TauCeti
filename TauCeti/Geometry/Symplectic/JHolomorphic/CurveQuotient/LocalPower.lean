@@ -254,9 +254,7 @@ theorem exists_isOpen_branchProduct_eq_pow
       (V ∩ mk I u ⁻¹' {mk I u w}).ncard = coincidentBranchMultiplicity I u z := by
     filter_upwards [continuous_mk.continuousAt.tendsto.eventually
       (hcount V (hVo.mem_nhds hzV) (fun y hy ↦ (hUsub (hVU hy)).2.1))] with w hw hwB
-    have hwB' : w ∉ mk I u ⁻¹' (mk I u '' criticalValuePreimage I u) := by
-      rwa [preimage_image_mk_criticalValuePreimage hu.continuous]
-    exact hw hwB'
+    exact hw ((mk_mem_image_criticalValuePreimage_iff hu.continuous).not.2 hwB)
   have hzero' := Filter.Eventually.of_forall (f := 𝓝 z) fun w ↦ hzero (mk I u w)
   obtain ⟨hm, hchart⟩ := localMultiplicity_branchProduct_comp_mk_and_exists_chart hu hJu hne
     (fun y hy h ↦ his y (closure_mono hVU hy) (apply_eq_of_mk_eq hu.continuous h))

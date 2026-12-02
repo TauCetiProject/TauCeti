@@ -209,11 +209,21 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
       (mem_coincidentBranchClosure_of_germFactorsThrough hz hzζ), hfib, fun z ↦ ?_, fun z hz ↦ ?_⟩
   · rw [localMultiplicity_comp, hψ'lm, one_mul, hπ]
     exact CoincidentBranchQuotient.localMultiplicity_mk hu hJu hne z
-  · have hzB : CoincidentBranchQuotient.mk I u z ∉
-        CoincidentBranchQuotient.mk I u '' criticalValuePreimage I u := fun h ↦ hz (by
-      rwa [← CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage hu.continuous])
-    rw [degree_comp, hψ'1, one_mul, hπ, CoincidentBranchQuotient.degree_mk hu hJu hne hzB,
-      CoincidentBranchQuotient.preimage_mk_singleton_mk_of_notMem hu hJu hne hz]
+  · rw [degree_comp, hψ'1, one_mul, hπ]
+    exact CoincidentBranchQuotient.degree_mk_eq_ncard_setOf_germFactorsThrough hu hJu hne hz
+
+/-- **Branch degree one gives an injective point.** If the quotient map `π : S² → S² / Γ` of a
+nonconstant `C²` pseudoholomorphic sphere has degree one, then off `B` the branch of `u` at a point
+factors through the branch at that point only, so `u` is somewhere injective. -/
+private theorem isSomewhereInjective_of_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (hd : letI := CoincidentBranchQuotient.chartedSpace hu hJu hne
+      degree (CoincidentBranchQuotient.mk I u) = 1) :
+    IsSomewhereInjective 𝓘(ℝ, ℂ) I u :=
+  (isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one hu hJu hne).2
+    fun _ hz ↦ (CoincidentBranchQuotient.degree_mk_eq_ncard_setOf_germFactorsThrough hu hJu hne
+      hz).symm.trans hd
 
 /-- **A simple pseudoholomorphic sphere has branch degree one.** For a nonconstant `C²`
 pseudoholomorphic map `u` from the Riemann sphere into a Hausdorff almost complex manifold, `u` is a
@@ -226,40 +236,26 @@ theorem isSimpleSphere_iff_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u
     letI := CoincidentBranchQuotient.chartedSpace hu hJu hne
     IsSimpleSphere u ↔ degree (CoincidentBranchQuotient.mk I u) = 1 := by
   let := CoincidentBranchQuotient.chartedSpace hu hJu hne
-  -- Both sides say that the fibres of `π` off `π(B)` are points, through a point `z₀ ∉ B`.
+  refine ⟨fun h ↦ ?_, fun h ↦
+    (isSomewhereInjective_of_degree_mk_eq_one hu hJu hne h).isSimpleSphere (hu.of_le one_le_two)⟩
+  -- The degree of `π` is the degree of `φ`, through a point `z₀ ∉ B`.
   obtain ⟨z₀, hz₀⟩ := (finite_criticalValuePreimage (hu.of_le one_le_two) hJu hne).infinite_compl
     |>.nonempty
-  have hz₀B : CoincidentBranchQuotient.mk I u z₀ ∉
-      CoincidentBranchQuotient.mk I u '' criticalValuePreimage I u := fun h ↦ hz₀ (by
-    rwa [← CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage hu.continuous])
-  have hd := CoincidentBranchQuotient.degree_mk hu hJu hne hz₀B
-  rw [CoincidentBranchQuotient.preimage_mk_singleton_mk_of_notMem hu hJu hne hz₀] at hd
   obtain ⟨φ, v, huv, -, -, -, -, hφ⟩ :=
     exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere hu hJu hne
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [hd, ← hφ z₀ hz₀]
-    exact h.degree_eq_one φ v huv
-  · refine IsSomewhereInjective.isSimpleSphere ?_ (hu.of_le one_le_two)
-    refine (isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one hu hJu hne).2
-      fun z hz ↦ ?_
-    rw [← hφ z hz, hφ z₀ hz₀, ← hd, h]
+  rw [CoincidentBranchQuotient.degree_mk_eq_ncard_setOf_germFactorsThrough hu hJu hne hz₀,
+    ← hφ z₀ hz₀]
+  exact h.degree_eq_one φ v huv
 
 /-- **A pseudoholomorphic sphere is simple exactly when it has an injective point.** A `C²`
 pseudoholomorphic map from the Riemann sphere into a Hausdorff almost complex manifold is a simple
 sphere if and only if it is somewhere injective. -/
 theorem isSimpleSphere_iff_isSomewhereInjective (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
-    IsSimpleSphere u ↔ IsSomewhereInjective 𝓘(ℝ, ℂ) I u := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.isSimpleSphere (hu.of_le one_le_two)⟩
-  let := CoincidentBranchQuotient.chartedSpace hu hJu h.nonconstant
-  have hd := (isSimpleSphere_iff_degree_mk_eq_one hu hJu h.nonconstant).1 h
-  refine (isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one hu hJu
-    h.nonconstant).2 fun z hz ↦ ?_
-  have hzB : CoincidentBranchQuotient.mk I u z ∉
-      CoincidentBranchQuotient.mk I u '' criticalValuePreimage I u := fun h ↦ hz (by
-    rwa [← CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage hu.continuous])
-  rw [← CoincidentBranchQuotient.preimage_mk_singleton_mk_of_notMem hu hJu h.nonconstant hz,
-    ← CoincidentBranchQuotient.degree_mk hu hJu h.nonconstant hzB, hd]
+    IsSimpleSphere u ↔ IsSomewhereInjective 𝓘(ℝ, ℂ) I u :=
+  ⟨fun h ↦ isSomewhereInjective_of_degree_mk_eq_one hu hJu h.nonconstant
+    ((isSimpleSphere_iff_degree_mk_eq_one hu hJu h.nonconstant).1 h),
+    fun h ↦ h.isSimpleSphere (hu.of_le one_le_two)⟩
 
 /-- **A pseudoholomorphic sphere is simple exactly when it has no coincident branches.** A `C²`
 pseudoholomorphic map `u` from the Riemann sphere into a Hausdorff almost complex manifold is a

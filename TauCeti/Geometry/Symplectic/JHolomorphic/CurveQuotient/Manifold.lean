@@ -73,6 +73,8 @@ removal of its singularities at the finitely many points of `π(B)`, is not trea
   `e_z`.
 * `TauCeti.CoincidentBranchQuotient.degree_mk`: the degree of `π` is the number of points of a
   fibre off `π(B)`.
+* `TauCeti.CoincidentBranchQuotient.degree_mk_eq_ncard_setOf_germFactorsThrough`: the degree of
+  `π` is the number of coincident branches at a point off `B`.
 
 ## References
 
@@ -472,5 +474,17 @@ theorem degree_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     hq (mem_preimage.1 hx ▸ mem_image_of_mem _ hxB)
   rw [localMultiplicity_mk hu hJu hne x,
     coincidentBranchMultiplicity_eq_one_of_notMem hu hJu hne hxB]
+
+/-- **The degree of `π` is the number of coincident branches at a point off `B`**, for a
+nonconstant `C²` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface into a
+Hausdorff almost complex manifold and a point `z ∉ B = u⁻¹(u(Crit u))`: it is the number of points
+`ζ` such that the branch of `u` at `z` factors holomorphically through the branch of `u` at `ζ`. -/
+theorem degree_mk_eq_ncard_setOf_germFactorsThrough (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {z : S}
+    (hz : z ∉ criticalValuePreimage I u) :
+    letI := chartedSpace hu hJu hne
+    degree (mk I u) = {ζ | GermFactorsThrough u z u ζ}.ncard := by
+  rw [degree_mk hu hJu hne ((mk_mem_image_criticalValuePreimage_iff hu.continuous).not.2 hz),
+    preimage_mk_singleton_mk_of_notMem hu hJu hne hz]
 
 end TauCeti.CoincidentBranchQuotient
