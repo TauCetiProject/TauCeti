@@ -27,9 +27,10 @@ For the regular module the degree-zero test already holds. The resulting criteri
 projective-injective dominant dimension over a left Artinian ring is an analogue of the
 criterion Hoshino uses to prove left-right symmetry for flat dominant dimension.
 
-Along a short exact sequence `0 → X → I → Z → 0` with `I` finitely generated and
-projective-injective, the bound `n + 1` for `X` is the bound `n` for `Z`
-(`ModuleCat.natCast_add_one_le_dominantDimension_iff_of_shortExact`).
+Over a left Artinian ring of positive dominant dimension, along a short exact sequence
+`0 → X → I → Z → 0` with `I` finitely generated and projective-injective, the bound `n + 1` for
+`X` is the bound `n` for `Z` (`ModuleCat.natCast_add_one_le_dominantDimension_iff_of_shortExact`).
+The implication from `Z` to `X` holds over any ring.
 
 ## References
 
@@ -129,8 +130,9 @@ theorem natCast_le_dominantDimension_iff_forall_subsingleton_ext [IsArtinianRing
 positive dominant dimension, let `0 → X → I → Z → 0` be short exact with `I` finitely generated,
 projective and injective. Then `X` has dominant dimension at least `n + 1` exactly when `Z` has
 dominant dimension at least `n`. The backward implication holds over any ring. For the forward
-one, `Extⁱ(T, Z) ≅ Extⁱ⁺¹(T, X)` for every `T` with `Hom(T, A) = 0`, since all Ext groups from
-such `T` into `I` vanish; the Ext criterion then transfers the bound from `X` to `Z`. -/
+one, `Extⁱ(T, Z) = 0` exactly when `Extⁱ⁺¹(T, X) = 0` for every `T` with `Hom(T, A) = 0`
+(`ModuleCat.subsingleton_ext_iff_of_shortExact`); the Ext criterion then transfers the bound from
+`X` to `Z`. -/
 theorem natCast_add_one_le_dominantDimension_iff_of_shortExact [IsArtinianRing A]
     (hA : 1 ≤ TauCeti.dominantDimension A) {S : ShortComplex (ModuleCat.{u} A)}
     (hS : S.ShortExact) [Projective S.X₂] [Injective S.X₂] [Module.Finite A S.X₂] (n : ℕ) :
@@ -139,10 +141,8 @@ theorem natCast_add_one_le_dominantDimension_iff_of_shortExact [IsArtinianRing A
   · have : Module.Finite A S.X₃ := Module.Finite.of_surjective S.g.hom hS.moduleCat_surjective_g
     rw [natCast_le_dominantDimension_iff_forall_subsingleton_ext hA]
     intro T _ hT i hi
-    have h₁ := subsingleton_ext_of_natCast_le_dominantDimension S.X₁ h T hT (i + 1) (by omega)
-    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-    obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ T hS x rfl (h₁.elim _ _)
-    rw [(subsingleton_ext_of_projective_of_injective (I := S.X₂) hT i).elim y 0, Ext.zero_comp]
+    exact (subsingleton_ext_iff_of_shortExact hS hT i).2
+      (subsingleton_ext_of_natCast_le_dominantDimension S.X₁ h T hT (i + 1) (by omega))
   · rw [CategoryTheory.natCast_le_dominantDimension_iff,
       hasProjectiveInjectiveCoresolution_iff_isSyzygy] at h ⊢
     exact (ObjectProperty.isSyzygy_succ_iff _ n S.X₁).2

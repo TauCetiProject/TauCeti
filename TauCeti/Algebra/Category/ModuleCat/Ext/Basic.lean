@@ -75,22 +75,28 @@ theorem subsingleton_ext_of_projective_of_injective {T I : ModuleCat.{v} A}
     refine (Module.forall_dual_apply_eq_zero_iff A (f.hom x)).mp fun φ ↦ ?_
     simpa using LinearMap.congr_fun (hT.elim (φ ∘ₗ f.hom) 0) x
 
-/-- If `T` has zero regular-module dual and `f : M ⟶ I` is a monomorphism into a
-projective-injective module, then vanishing of `Ext T (cokernel f) i` is equivalent to
-vanishing of `Ext T M (i + 1)` for every `i`, including zero. -/
-theorem subsingleton_ext_cokernel_iff {T M I : ModuleCat.{v} A} (f : M ⟶ I)
-    [Mono f] [Projective I] [Injective I] (hT : Subsingleton (T →ₗ[A] A)) (i : ℕ) :
-    Subsingleton (Ext T (cokernel f) i) ↔ Subsingleton (Ext T M (i + 1)) := by
-  -- Use the explicit short complex to keep its middle object reducibly equal to `I`.
-  let S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f)
-  have h : S.ShortExact := TauCeti.cokernelSequence_shortExact f
-  have : Injective S.X₂ := ‹Injective I›
-  refine ⟨fun h₀ ↦ TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero h T i
+/-- If `T` has zero regular-module dual and `0 → X → I → Z → 0` is short exact with `I`
+projective-injective, then vanishing of `Ext T Z i` is equivalent to vanishing of `Ext T X (i + 1)`
+for every `i`, including zero: all Ext groups from `T` into `I` vanish, so the connecting map
+`Extⁱ(T, Z) → Extⁱ⁺¹(T, X)` is bijective. -/
+theorem subsingleton_ext_iff_of_shortExact {S : ShortComplex (ModuleCat.{v} A)} (hS : S.ShortExact)
+    [Projective S.X₂] [Injective S.X₂] {T : ModuleCat.{v} A} (hT : Subsingleton (T →ₗ[A] A))
+    (i : ℕ) : Subsingleton (Ext T S.X₃ i) ↔ Subsingleton (Ext T S.X₁ (i + 1)) := by
+  refine ⟨fun h₀ ↦ TauCeti.subsingleton_ext_succ_of_comp_extClass_eq_zero hS T i
     (fun x ↦ by rw [h₀.elim x 0, Ext.zero_comp]), fun h₁ ↦ ?_⟩
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ T h x rfl (h₁.elim _ _)
-  have hmid := subsingleton_ext_of_projective_of_injective (I := I) hT i
-  rw [hmid.elim y 0, Ext.zero_comp]
+  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₃ T hS x rfl (h₁.elim _ _)
+  rw [(subsingleton_ext_of_projective_of_injective (I := S.X₂) hT i).elim y 0, Ext.zero_comp]
+
+/-- If `T` has zero regular-module dual and `f : M ⟶ I` is a monomorphism into a
+projective-injective module, then vanishing of `Ext T (cokernel f) i` is equivalent to
+vanishing of `Ext T M (i + 1)` for every `i`, including zero. This is
+`ModuleCat.subsingleton_ext_iff_of_shortExact` for the cokernel sequence of `f`. -/
+theorem subsingleton_ext_cokernel_iff {T M I : ModuleCat.{v} A} (f : M ⟶ I)
+    [Mono f] [Projective I] [Injective I] (hT : Subsingleton (T →ₗ[A] A)) (i : ℕ) :
+    Subsingleton (Ext T (cokernel f) i) ↔ Subsingleton (Ext T M (i + 1)) :=
+  subsingleton_ext_iff_of_shortExact (S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f))
+    (TauCeti.cokernelSequence_shortExact f) hT i
 
 end ModuleCat
 
