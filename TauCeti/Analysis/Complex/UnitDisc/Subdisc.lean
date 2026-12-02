@@ -16,16 +16,17 @@ import TauCeti.Analysis.Normed.Module.Ball
 A round disc `B(c, r)` with `‖c‖ + r ≤ 1` lies in `𝔻`, and the affine map `z ↦ c + r z` parametrizes
 it by `𝔻` (`TauCeti.Complex.UnitDisc.subdisc`), with inverse `w ↦ (w - c) / r`
 (`TauCeti.Complex.UnitDisc.coe_subdisc_sub_div`); read in `ℂ` it is the restriction of the affine
-homeomorphism `affineHomeomorph` of `ℂ` (`TauCeti.Complex.UnitDisc.coe_comp_subdisc`), hence an
-open embedding (`TauCeti.Complex.UnitDisc.isOpenEmbedding_coe_comp_subdisc`). These maps compose
-like affine maps (`TauCeti.Complex.UnitDisc.subdisc_comp_subdisc`). If a compact subset `K` of
-`𝔻` meets no point of the circle `‖z - c‖ = r`, then the points of `𝔻` that `subdisc c r` sends
-into `K` form a compact set (`TauCeti.Complex.UnitDisc.isCompact_subdisc_preimage`): they are the
-rescaled points of `K` inside the disc, and the points of `K` in `B(c, r)` are its points at
-distance at most `r` from `c`, a compact set. This is what makes the restriction of a disc map to a
-round subdisc again a map with compact preimage of a closed set, as in the theory of positive
-cohomology assignments. In particular, if finitely many pairwise disjoint round discs contain a
-compact set, its preimage under each of their subdisc maps is compact
+homeomorphism `affineHomeomorph` of `ℂ` (`TauCeti.Complex.UnitDisc.coe_comp_subdisc`), hence an open
+embedding (`TauCeti.Complex.UnitDisc.isOpenEmbedding_coe_comp_subdisc`), and so an open embedding of
+`𝔻` into itself (`TauCeti.Complex.UnitDisc.isOpenEmbedding_subdisc`). These maps compose like affine
+maps (`TauCeti.Complex.UnitDisc.subdisc_comp_subdisc`). If a compact subset `K` of `𝔻` meets no
+point of the circle `‖z - c‖ = r`, then the points of `𝔻` that `subdisc c r` sends into `K` form a
+compact set (`TauCeti.Complex.UnitDisc.isCompact_subdisc_preimage`): they are the rescaled points of
+`K` inside the disc, and the points of `K` in `B(c, r)` are its points at distance at most `r` from
+`c`, a compact set. This is what makes the restriction of a disc map to a round subdisc again a map
+with compact preimage of a closed set, as in the theory of positive cohomology assignments. In
+particular, if finitely many pairwise disjoint round discs contain a compact set, its preimage under
+each of their subdisc maps is compact
 (`TauCeti.Complex.UnitDisc.isCompact_subdisc_preimage_of_subset_iUnion`). Concentric discs
 correspond under `subdisc c r` to discs about `0`: `subdisc c r` sends `w` into `B(c, r t)` exactly
 when `‖w‖ < t` (`TauCeti.Complex.UnitDisc.coe_subdisc_mem_ball_mul_iff`).
@@ -145,6 +146,10 @@ theorem isOpenEmbedding_coe_comp_subdisc :
   rw [coe_comp_subdisc]
   exact (affineHomeomorph _ _ _).isOpenEmbedding.comp isOpenEmbedding_coe
 
+/-- The round subdisc map `subdisc c r` is an open embedding of the unit disc into itself. -/
+theorem isOpenEmbedding_subdisc : IsOpenEmbedding (subdisc c r hc hr) :=
+  (IsOpenEmbedding.of_comp_iff _ isOpenEmbedding_coe).1 isOpenEmbedding_coe_comp_subdisc
+
 /-- A point of the unit disc lies in the image of `subdisc c r` exactly when it lies in the disc
 `B(c, r)`. -/
 theorem mem_range_subdisc {w : 𝔻} : w ∈ range (subdisc c r hc hr) ↔ (w : ℂ) ∈ ball c r := by
@@ -157,6 +162,13 @@ theorem mem_range_subdisc {w : 𝔻} : w ∈ range (subdisc c r hc hr) ↔ (w : 
       simpa [abs_of_pos hr, div_lt_one hr, ← dist_eq_norm] using hw
     refine ⟨mk _ hz, coe_injective ?_⟩
     simp [mul_div_cancel₀ _ hr0]
+
+/-- The images of the round subdisc maps of two disjoint discs are disjoint. -/
+theorem disjoint_range_subdisc {hc' : ‖c'‖ + r' ≤ 1} {hr' : 0 < r'}
+    (h : Disjoint (ball c r) (ball c' r')) :
+    Disjoint (range (subdisc c r hc hr)) (range (subdisc c' r' hc' hr')) :=
+  Set.disjoint_left.2 fun _ hz hz' ↦
+    Set.disjoint_left.1 h (mem_range_subdisc.1 hz) (mem_range_subdisc.1 hz')
 
 /-- The round subdisc map `subdisc c r` is inverted by `w ↦ (w - c) / r`. -/
 theorem coe_subdisc_sub_div (z : 𝔻) : ((subdisc c r hc hr z : ℂ) - c) / r = z := by
