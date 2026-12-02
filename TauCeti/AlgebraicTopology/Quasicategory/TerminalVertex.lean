@@ -160,6 +160,16 @@ private lemma hasLift_iff_extension_unionJoin {x : X _⦋0⦌} (n : ℕ)
         ← join.inl_map (𝟙 _) (boundary.{u} 0).ι, Category.assoc, ← Subcomplex.unionJoin.ι₂_ι,
         Category.assoc, hf, hg₂]
 
+/-- The last vertex of the boundary join with `Δ[0]` is its cone point. -/
+private lemma const_last_comp_boundary_ι_comp_unionJoinIso_inv (n : ℕ) :
+    stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0 ≫
+      (Subcomplex.isoOfPreimageEq (join.stdSimplexIso.{u} n 0)
+        (join.preimage_unionJoin_boundary_boundary n 0)).inv =
+      join.inr _ _ ≫ Subcomplex.unionJoin.ι₁ ∂Δ[n] ∂Δ[0] := by
+  simpa only [Nat.add_zero, Fin.last_zero, SimplexCategory.const_eq_id,
+    CategoryTheory.Functor.map_id, Category.id_comp] using
+    join.const_last_comp_boundary_ι_comp_isoOfPreimageEq_inv.{u} n 0
+
 /-- If `x` is terminal, the projection `X_{/x} ⟶ X` lifts against `∂Δ[n] ⟶ Δ[n]`: a lifting
 problem glues, on `(∂Δ[n] ⋆ Δ[0]) ∪ (Δ[n] ⋆ ∂Δ[0]) ≅ ∂Δ[n + 1]`, to a map with last vertex `x`. -/
 private lemma hasLiftingProperty_π_of_isTerminalVertex {x : X _⦋0⦌} (hx : X.IsTerminalVertex x)
@@ -183,9 +193,7 @@ private lemma hasLiftingProperty_π_of_isTerminalVertex {x : X _⦋0⦌} (hx : X
   let e := join.stdSimplexIso.{u} n 0
   have key : U.preimage e.inv = ∂Δ[n + 1] := join.preimage_unionJoin_boundary_boundary n 0
   let i := Subcomplex.isoOfPreimageEq e key
-  have hlast := join.const_last_comp_boundary_ι_comp_isoOfPreimageEq_inv.{u} n 0
-  simp only [Nat.add_zero, Fin.last_zero, SimplexCategory.const_eq_id,
-    CategoryTheory.Functor.map_id, Category.id_comp] at hlast
+  have hlast := const_last_comp_boundary_ι_comp_unionJoinIso_inv.{u} n
   -- Extend the glued map, whose last vertex is `x`, to `Δ[n + 1] ≅ Δ[n] ⋆ Δ[0]`.
   obtain ⟨σ, hσ⟩ := hx (i.inv ≫ g) (by
     rw [yonedaEquiv_naturality,
@@ -207,9 +215,7 @@ private lemma isTerminalVertex_of_hasLiftingProperty_π {x : X _⦋0⦌}
   let e := join.stdSimplexIso.{u} n 0
   have key : U.preimage e.inv = ∂Δ[n + 1] := join.preimage_unionJoin_boundary_boundary n 0
   let i := Subcomplex.isoOfPreimageEq e key
-  have hlast := join.const_last_comp_boundary_ι_comp_isoOfPreimageEq_inv.{u} n 0
-  simp only [Nat.add_zero, Fin.last_zero, SimplexCategory.const_eq_id,
-    CategoryTheory.Functor.map_id, Category.id_comp] at hlast
+  have hlast := const_last_comp_boundary_ι_comp_unionJoinIso_inv.{u} n
   let g : (U : SSet.{u}) ⟶ X := i.hom ≫ σ₀
   -- The map `g` on `U` is a cone `a` over `x` on `∂Δ[n]` and a simplex `b` on `Δ[n]`.
   have ha : join.inr _ _ ≫ Subcomplex.unionJoin.ι₁ _ _ ≫ g = yonedaEquiv.symm x := by

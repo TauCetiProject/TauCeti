@@ -273,13 +273,12 @@ lemma opSliceIso_inv_comp_π :
   rw [adj.homEquiv_naturality_right, hi, Adjunction.homEquiv_unit] at h'
   have hu : adj.unit = opFunctorCompOpFunctorIso.inv := opEquivalence.toAdjunction_unit
   rw [hu] at h'
-  have h'' := congrArg (· ≫ opFunctorCompOpFunctorIso.hom.app C) h'
-  simp only [Category.assoc] at h''
-  rw [← Functor.comp_map, opFunctorCompOpFunctorIso.hom.naturality (π p), Functor.id_map,
-    ← Category.assoc, ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app] at h''
-  have hπ : π p = (opSliceIso p).hom ≫ opFunctor.map (slice.π (opFunctor.map p)) ≫
-      opFunctorCompOpFunctorIso.hom.app C := (Category.id_comp (π p)).symm.trans h''
-  exact (Iso.inv_comp_eq _).2 hπ
+  apply (Iso.inv_comp_eq _).2
+  -- Naturality moves the unit past the projection; its inverse then cancels it.
+  simpa only [Category.assoc, ← Functor.comp_map,
+    ← opFunctorCompOpFunctorIso.inv.naturality_assoc, Functor.id_map,
+    Iso.inv_hom_id_app, Category.comp_id] using
+    congrArg (· ≫ opFunctorCompOpFunctorIso.hom.app C) h'
 
 variable (p) in
 /-- The coslice under the empty diagram is the whole simplicial set: when `K` is empty, the
