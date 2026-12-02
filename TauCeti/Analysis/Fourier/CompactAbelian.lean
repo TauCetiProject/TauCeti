@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+public import TauCeti.Topology.Algebra.AddChar
 
 import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.MeasureTheory.Group.Integral
@@ -19,7 +20,6 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Fourier analysis for separating character families on compact abelian groups
@@ -40,9 +40,9 @@ complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
 
 ## Main definitions and results
 
-* `TauCeti.addCharContinuousMap`: the continuous function `x ↦ (χ i x : ℂ)` in `C(G, ℂ)`, with
-  algebraic and norm lemmas `addCharContinuousMap_zero`, `addCharContinuousMap_add`,
-  `star_addCharContinuousMap`, and `norm_addCharContinuousMap`.
+* `AddChar.toContinuousMapCircle`: the complex-valued continuous lift of a single character.
+* `AddChar.addCharContinuousMap`: the bundled `AddChar I C(G, ℂ)` of a continuous character family,
+  with conjugation law `star_addCharContinuousMap`.
 * `TauCeti.dense_span_range_addCharContinuousMap`: Stone–Weierstrass density of the linear span of
   a point-separating family of continuous characters in `C(G, ℂ)`.
 * `TauCeti.eq_zero_of_forall_integral_addChar_smul_eq_zero`: a continuous function into a complex
@@ -69,59 +69,12 @@ public section
 
 noncomputable section
 
-open MeasureTheory ContinuousMap Set Submodule Complex
+open MeasureTheory ContinuousMap Set Submodule Complex AddChar
 open scoped Pointwise
 
 namespace TauCeti
 
 /-! ### Continuous character maps and Stone–Weierstrass density -/
-
-section ContinuousMap
-
-variable {G I : Type*} [AddMonoid G] [TopologicalSpace G]
-
-/-- The continuous function `G → ℂ` given by the `i`-th character `χ i`. -/
-def addCharContinuousMap (χ : I → AddChar G Circle) (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
-    C(G, ℂ) :=
-  ⟨fun x ↦ (χ i x : ℂ), continuous_subtypeVal.comp (hcont i)⟩
-
-/-- Evaluating `addCharContinuousMap χ hcont i` at `x` yields `(χ i x : ℂ)`. -/
-@[simp]
-theorem addCharContinuousMap_apply (χ : I → AddChar G Circle) (hcont : ∀ i : I, Continuous (χ i))
-    (i : I) (x : G) : addCharContinuousMap χ hcont i x = (χ i x : ℂ) := (rfl)
-
-/-- At `0`, an additive family of continuous characters gives the constant function `1`. -/
-@[simp]
-theorem addCharContinuousMap_zero [AddMonoid I] (χ : AddChar I (AddChar G Circle))
-    (hcont : ∀ i : I, Continuous (χ i)) :
-    addCharContinuousMap χ hcont 0 = 1 := by
-  ext x; simp
-
-/-- An additive family of continuous characters sends addition in `I` to pointwise
-multiplication. -/
-@[simp]
-theorem addCharContinuousMap_add [AddMonoid I] (χ : AddChar I (AddChar G Circle))
-    (hcont : ∀ i : I, Continuous (χ i)) (i j : I) :
-    addCharContinuousMap χ hcont (i + j) =
-      addCharContinuousMap χ hcont i * addCharContinuousMap χ hcont j := by
-  ext x; simp [AddChar.map_add_eq_mul]
-
-/-- The `star` of a continuous character in an additive family is the character at `-i`. -/
-@[simp]
-theorem star_addCharContinuousMap [AddGroup I] (χ : AddChar I (AddChar G Circle))
-    (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
-    star (addCharContinuousMap χ hcont i) = addCharContinuousMap χ hcont (-i) := by
-  ext x; simp [← Circle.coe_inv_eq_conj]
-
-/-- Every continuous character in `C(G, ℂ)` has sup-norm `1` on a compact additive monoid `G`. -/
-@[simp]
-theorem norm_addCharContinuousMap [CompactSpace G] (χ : I → AddChar G Circle)
-    (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
-    ‖addCharContinuousMap χ hcont i‖ = 1 :=
-  le_antisymm ((norm_le _ zero_le_one).mpr fun x ↦ by simp)
-    (by simpa using (addCharContinuousMap χ hcont i).norm_coe_le_norm 0)
-
-end ContinuousMap
 
 section CompactAbelian
 
@@ -135,10 +88,7 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
     (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
     (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
     Dense (span ℂ (range (addCharContinuousMap χ hcont)) : Set C(G, ℂ)) := by
-  let c : AddChar I C(G, ℂ) :=
-    { toFun := addCharContinuousMap χ hcont
-      map_zero_eq_one' := addCharContinuousMap_zero χ hcont
-      map_add_eq_mul' := addCharContinuousMap_add χ hcont }
+  let c := addCharContinuousMap χ hcont
   have hstar : star (range c) ⊆ range c := by
     rintro f ⟨i, hi⟩
     refine ⟨-i, ?_⟩
@@ -152,7 +102,7 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
     intro x y hxy
     obtain ⟨i, hi⟩ := AddChar.exists_ne_of_separates hsep hxy
     exact ⟨c i, ⟨c i, StarAlgebra.subset_adjoin ℂ _ ⟨i, rfl⟩, rfl⟩,
-      fun h ↦ hi (Circle.ext h)⟩
+      fun h ↦ hi (Circle.ext (by simpa [c] using h))⟩
   have htop : (StarAlgebra.adjoin ℂ (range c)).topologicalClosure = ⊤ :=
     starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep_alg
   intro f
@@ -164,7 +114,6 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
     rw [← StarSubalgebra.coe_toSubalgebra, ← Subalgebra.coe_toSubmodule,
       StarAlgebra.adjoin_eq_span, Set.union_eq_self_of_subset_right hstar]
     rw [hrange, MonoidHom.mclosure_range, MonoidHom.coe_mrange, ← hrange]
-    rfl
   rwa [hcoe] at hmem
 
 /-! ### Quasi-period vanishing and Fourier inversion -/
@@ -222,7 +171,7 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
     rintro _ ⟨i, rfl⟩
     have hL := L.integral_comp_comm (hint_f i)
     simp only [map_smul] at hL
-    simp only [addCharContinuousMap_apply]
+    simp only [addCharContinuousMap_apply, AddChar.toContinuousMapCircle_apply]
     rw [hL, hall i, map_zero]
   have hLf_eq : (fun y : G ↦ L (f y)) = 0 :=
     (L.continuous.comp hf).eq_zero_of_forall_integral_smul_eq_zero
@@ -243,12 +192,14 @@ theorem hasSum_addChar_smul_continuousMap [CompactSpace G] [OpensMeasurableSpace
     HasSum (fun i : I ↦ a i • addCharContinuousMap χ hcont i) f := by
   have hsum_C : Summable fun i : I ↦ a i • addCharContinuousMap χ hcont i :=
     Summable.of_norm <| by
-      simpa only [norm_smul, norm_addCharContinuousMap, mul_one] using ha.norm
+      simpa only [norm_smul, addCharContinuousMap_apply, AddChar.norm_toContinuousMapCircle,
+        mul_one] using ha.norm
   set g : C(G, ℂ) := ∑' i : I, a i • addCharContinuousMap χ hcont i
   have hcoeff_eq (k : I) : ∫ y, (χ (-k) y : ℂ) * (g y - f y) ∂μ = 0 := by
     have hgy (y : G) : (χ (-k) y : ℂ) * g y = ∑' i : I, (χ (i - k) y : ℂ) • a i := by
       have hg_eval : g y = ∑' i : I, a i * (χ i y : ℂ) := by
-        simpa only [ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply] using
+        simpa only [g, ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply,
+          AddChar.toContinuousMapCircle_apply] using
           (ContinuousMap.tsum_apply hsum_C y).symm
       rw [hg_eval, ← tsum_mul_left]
       refine tsum_congr fun i ↦ ?_
@@ -283,7 +234,8 @@ theorem hasSum_addChar_mul [CompactSpace G] [OpensMeasurableSpace G] [Measurable
     HasSum (fun i : I ↦ (χ i x : ℂ) * a i) (f x) := by
   have h := hasSum_addChar_smul_continuousMap μ χ hcont hinj hsep ⟨f, hf⟩ ha hcoef
   simpa only [ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply,
-    ContinuousMap.coe_mk, mul_comm] using ContinuousMap.hasSum_apply h x
+    AddChar.toContinuousMapCircle_apply, ContinuousMap.coe_mk, mul_comm] using
+    ContinuousMap.hasSum_apply h x
 
 end CompactAbelian
 
