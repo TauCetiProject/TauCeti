@@ -496,21 +496,12 @@ theorem ι_singularHomologyKunnethPair_singularHomologyπ_tmul (p q n : ℕ) (h 
         (ofSubset B).singularHomologyπ (ModuleCat.of k k) q b) =
       (ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularHomologyπ (ModuleCat.of k k) n
         (TopCat.singularHomologyCrossBilinear k X Y p q n h a b) := by
-  -- Read an absolute singular class in relative singular homology through cubical homology.
-  have hπ {Z : TopCat.{u}} (S : Set Z) (m : ℕ) (c : ((singularChains k).obj Z).homology m) :
-      (ofSubset S).singularHomologyπ (ModuleCat.of k k) m c =
-        (TopPair.singularCubicalHomologyIso k (ofSubset S) m).inv
-          (homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset S).map)) m
-            ((singularCubicalHomologyIso k Z m).hom c)) := by
-    have := congrArg (fun f ↦ f.hom ((singularCubicalHomologyIso k Z m).hom c))
-      (homologyMap_π_comp_singularCubicalHomologyIso_inv k (ofSubset S) m)
-    exact (congrArg ((ofSubset S).singularHomologyπ (ModuleCat.of k k) m).hom
-      (Iso.hom_inv_id_apply (singularCubicalHomologyIso k Z m) c)).symm.trans this.symm
   have key := congrArg (fun f ↦ f.hom ((singularCubicalHomologyIso k X p).hom a ⊗ₜ
       (singularCubicalHomologyIso k Y q).hom b))
     (tensorHom_singularCubicalHomologyIso_inv_ι_singularHomologyKunnethPair k A B p q n h)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at key
-  rw [hπ A p a, hπ B q b]
+  rw [singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply k (ofSubset A) p a,
+    singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply k (ofSubset B) q b]
   refine key.trans (congrArg ((ofSubset _).singularHomologyπ (ModuleCat.of k k) n).hom
     ((singularCubicalHomologyIso_inv_homologyMap_cubicalCrossProduct_homologyCross k X Y p q n h
       _ _).trans ?_))
