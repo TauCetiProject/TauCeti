@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Ideal.Operations
 
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
+
 /-!
 # Powers of weakly regular pairs
 
@@ -116,5 +119,60 @@ theorem span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul
       h.pow_smul_top_inf_pow_smul_top_eq_mul_smul_top r s
 
 end RingTheory.Sequence.IsWeaklyRegular
+
+/-- If `p` is zero or regular on `M` and `z` is regular on `M ⧸ p M`, then `p` is zero or regular
+on `M ⧸ z ^ n M`. -/
+theorem TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow {p z : R}
+    (hp : p = 0 ∨ IsSMulRegular M p) (hz : IsSMulRegular (QuotSMulTop p M) z) (n : ℕ) :
+    p = 0 ∨ IsSMulRegular (QuotSMulTop (z ^ n) M) p := by
+  refine hp.imp_right fun hp_reg ↦ ?_
+  have hreg : IsWeaklyRegular M [p, z] :=
+    (isWeaklyRegular_cons_iff M p [z]).2 ⟨hp_reg, (isWeaklyRegular_singleton_iff _ z).2 hz⟩
+  simpa only [pow_one] using hreg.isSMulRegular_quotSMulTop_pow_swap n 1
+
+/-- An element `x` lies in `Ideal.span {a, b} • ⊤` if and only if `x = a • u + b • v` for some
+`u, v : M`. -/
+theorem TauCeti.mem_span_pair_smul_top_iff {a b : R} {x : M} :
+    x ∈ Ideal.span {a, b} • (⊤ : Submodule R M) ↔ ∃ u v : M, a • u + b • v = x := by
+  simp only [Ideal.span_insert, Submodule.sup_smul, Submodule.span_smul_eq,
+    Submodule.mem_sup, Submodule.mem_singleton_set_smul]
+  exact ⟨fun ⟨_, ⟨u, _, rfl⟩, _, ⟨v, _, rfl⟩, h⟩ ↦ ⟨u, v, h⟩,
+    fun ⟨u, v, h⟩ ↦ ⟨a • u, ⟨u, trivial, rfl⟩, b • v, ⟨v, trivial, rfl⟩, h⟩⟩
+
+/-- If `β : F →ₗ[R] M` satisfies `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` and `t` is either zero or
+regular on `M ⧸ a M`, then `comap β ((t ^ n, a) • ⊤) ≤ (t ^ n, a) • ⊤` for all `n`. -/
+theorem TauCeti.comap_span_pow_pair_smul_top_le {F : Type*} [AddCommGroup F] [Module R F]
+    (β : F →ₗ[R] M) {a : R} (t : R)
+    (hone : Submodule.comap β (Ideal.span {a, t} • ⊤) ≤ Ideal.span {a, t} • ⊤)
+    (hreg : t = 0 ∨ IsSMulRegular (QuotSMulTop a M) t) (n : ℕ) :
+    Submodule.comap β (Ideal.span {t ^ n, a} • ⊤) ≤ Ideal.span {t ^ n, a} • ⊤ := by
+  induction n with
+  | zero =>
+    intro x _
+    rw [TauCeti.mem_span_pair_smul_top_iff]
+    exact ⟨x, 0, by simp⟩
+  | succ n ih =>
+    intro x hx
+    rw [Submodule.mem_comap, TauCeti.mem_span_pair_smul_top_iff] at hx
+    obtain ⟨v, u, hx⟩ := hx
+    have hx₁ : β x ∈ Ideal.span {a, t} • (⊤ : Submodule R M) := by
+      rw [TauCeti.mem_span_pair_smul_top_iff]
+      exact ⟨u, t ^ n • v, by rw [← hx, pow_succ']; module⟩
+    obtain ⟨u', c, rfl⟩ := TauCeti.mem_span_pair_smul_top_iff.1 (hone hx₁)
+    have hrel : a • (u - β u') = t • (β c - t ^ n • v) := by
+      have hx' : t ^ (n + 1) • v + a • u = a • β u' + t • β c := by
+        simpa only [map_add, map_smul] using hx
+      rw [pow_succ'] at hx'
+      linear_combination (norm := module) hx'
+    rw [TauCeti.mem_span_pair_smul_top_iff]
+    rcases hreg with rfl | ht_reg
+    · exact ⟨0, u', by simp⟩
+    · obtain ⟨w, -, hw⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 <|
+        TauCeti.isSMulRegular_quotSMulTop_iff.1 ht_reg _ _ hrel
+      have hc : β c ∈ Ideal.span {t ^ n, a} • (⊤ : Submodule R M) := by
+        rw [TauCeti.mem_span_pair_smul_top_iff]
+        exact ⟨v, w, by rw [hw, add_sub_cancel]⟩
+      obtain ⟨m, m', rfl⟩ := TauCeti.mem_span_pair_smul_top_iff.1 (ih hc)
+      exact ⟨m, u' + t • m', by module⟩
 
 end Pow

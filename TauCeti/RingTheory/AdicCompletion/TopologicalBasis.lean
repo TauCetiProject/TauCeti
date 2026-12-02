@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -18,15 +19,17 @@ import TauCeti.RingTheory.Regular.Pair
 /-!
 # Topological bases of adically complete modules
 
-An **`I`-adic topological basis** (`TauCeti.AdicBasis I M`) of an `S`-module `M` consists of a
-family of vectors `b : Index → M` whose finite `S`-linear combinations are `I`-adically dense in
-`M`, together with coordinate functionals `coord : Index → M →ₗ[S] S` that read off the
+An **`I`-adic topological basis** (`TauCeti.AdicBasis ι I M`) of an `S`-module `M` indexed by `ι`
+consists of a family of vectors `b : ι → M` whose finite `S`-linear combinations are `I`-adically
+dense in `M`, together with coordinate functionals `coord : ι → M →ₗ[S] S` that read off the
 coefficients of any finite combination. Every `y : M` is approximated modulo `I ^ n • M` by its
 finite coordinate sums (`TauCeti.AdicBasis.eventually_sub_sum_mem`), so any submodule containing
 `I ^ n • M` and every `coord i y • b i` contains `y` (`TauCeti.AdicBasis.mem_of_coord`), and if
 `M` is `I`-adically separated then `coord` separates points of `M`
 (`TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero`,
-`TauCeti.AdicBasis.eq_of_forall_coord_eq`).
+`TauCeti.AdicBasis.eq_of_forall_coord_eq`). When `S` is `I`-adically separated, the coordinate
+functionals are uniquely determined by `b` (`TauCeti.AdicBasis.eq_coord_of_apply_b`,
+`TauCeti.AdicBasis.ext`).
 
 To construct the coordinate functionals `coord : M →ₗ[S] S`, we first prove the adic extension
 lemma `TauCeti.exists_linearMap_comp_eq_of_comap_le`: given an `I`-adically complete `S`-module
@@ -37,26 +40,28 @@ to `G : M →ₗ[S] C` with `G ∘ₗ β = g`.
 When `S` is complete for a maximal ideal `I = (p, z)`, `p` is zero or regular on `M`, and `z` is
 regular on `M / p M`, any set `t ⊆ M` linearly independent modulo `I M` extends to an `I`-adic
 topological basis of `M` (`TauCeti.exists_adicBasis`). Consequently, if `M` is also `I`-adically
-separated and has finite rank over `S`, then `M` is finite and free
-(`TauCeti.free_and_finite_of_isAdicComplete_of_rank_le`).
+separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
+(`TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0`).
 
 ## Main definitions and results
 
 * `TauCeti.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
   map into an `I`-adically complete module along an `I`-adically dense linear map (`G ∘ₗ β = g`).
-* `TauCeti.AdicBasis`: structure bundling an `I`-adic topological basis and its coordinate forms.
+* `TauCeti.AdicBasis`: structure bundling an `I`-adic topological basis indexed by `ι` and its
+  coordinate forms.
 * `TauCeti.AdicBasis.linearIndependent`, `TauCeti.AdicBasis.coord_b_self`,
   `TauCeti.AdicBasis.coord_b_ne`: linear independence and Kronecker-delta identities for an
   `AdicBasis`.
 * `TauCeti.AdicBasis.coord_sub_mem_pow`, `TauCeti.AdicBasis.eventually_sub_sum_mem`,
   `TauCeti.AdicBasis.mem_of_coord`, `TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero`,
-  `TauCeti.AdicBasis.eq_of_forall_coord_eq`: approximation, submodule membership, and point
-  separation via topological-basis coordinates.
+  `TauCeti.AdicBasis.eq_of_forall_coord_eq`, `TauCeti.AdicBasis.eq_coord_of_apply_b`,
+  `TauCeti.AdicBasis.ext`: approximation, submodule membership, point separation, and
+  extensionality for topological bases.
 * `TauCeti.exists_adicBasis`: existence of an `I`-adic topological basis extending a given
   modulo-`I` linearly independent subset over a `(p, z)`-adically complete ring.
-* `TauCeti.free_and_finite_of_isAdicComplete_of_rank_le`: a separated module of bounded rank over
-  a `(p, z)`-adically complete ring (with `p` zero or regular on `M`, and `z` regular on `M / p M`)
-  is finite and free.
+* `TauCeti.free_and_finite_of_isAdicComplete_of_rank_lt_aleph0`: a separated module of rank `< ℵ₀`
+  over a `(p, z)`-adically complete ring (with `p` zero or regular on `M`, and `z` regular on
+  `M / p M`) is finite and free.
 
 ## Provenance
 
@@ -116,35 +121,35 @@ theorem exists_linearMap_comp_eq_of_comap_le {S F M C : Type*} [CommRing S]
 
 /-! ### `I`-adic topological bases -/
 
-/-- A topological basis of an `S`-module `M` for the `I`-adic topology: vectors `b i` whose finite
-`S`-linear combinations are `I`-adically dense in `M`, together with coordinate functionals
-`coord i : M →ₗ[S] S` that read off the coefficients of any finite combination. -/
-structure AdicBasis.{u, v} {S : Type u} [CommRing S] (I : Ideal S)
+/-- A topological basis of an `S`-module `M` for the `I`-adic topology indexed by `ι`: vectors
+`b i` whose finite `S`-linear combinations are `I`-adically dense in `M`, together with coordinate
+functionals `coord i : M →ₗ[S] S` that read off the coefficients of any finite combination. -/
+structure AdicBasis.{w, u, v} (ι : Type w) {S : Type u} [CommRing S] (I : Ideal S)
     (M : Type v) [AddCommGroup M] [Module S M] where
-  /-- The index type of the basis. -/
-  Index : Type v
   /-- The basis vectors in `M`. -/
-  b : Index → M
+  b : ι → M
   /-- The coordinate functionals on `M`. -/
-  coord : Index → M →ₗ[S] S
+  coord : ι → M →ₗ[S] S
   /-- Finite `S`-linear combinations of `b` are `I`-adically dense in `M`. -/
   dense : Surjective (mkQ (I • ⊤) ∘ₗ linearCombination S b)
   /-- Each coordinate functional `coord i` reads off the `i`-th coefficient of a finite
   combination. -/
-  dual (i : Index) (f : Index →₀ S) : coord i (linearCombination S b f) = f i
+  dual (i : ι) (f : ι →₀ S) : coord i (linearCombination S b f) = f i
+
+attribute [simp] AdicBasis.dual
 
 namespace AdicBasis
 
-variable {S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S}
-  (c : AdicBasis I A)
+variable {ι S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S}
+  (c : AdicBasis ι I A)
 
 /-- The `i`-th coordinate functional evaluates to `1` on the `i`-th basis vector. -/
 @[simp]
-theorem coord_b_self (i : c.Index) : c.coord i (c.b i) = 1 := by
+theorem coord_b_self (i : ι) : c.coord i (c.b i) = 1 := by
   simpa using c.dual i (Finsupp.single i 1)
 
 /-- The `i`-th coordinate functional vanishes on `c.b j` for `i ≠ j`. -/
-theorem coord_b_ne {i j : c.Index} (h : i ≠ j) : c.coord i (c.b j) = 0 := by
+theorem coord_b_ne {i j : ι} (h : i ≠ j) : c.coord i (c.b j) = 0 := by
   simpa [Finsupp.single_eq_of_ne h] using c.dual i (Finsupp.single j 1)
 
 /-- The vectors `c.b` of an `I`-adic topological basis are linearly independent over `S`. -/
@@ -153,23 +158,23 @@ theorem linearIndependent : LinearIndependent S c.b :=
     rw [← c.dual i f, hf, _root_.map_zero, Finsupp.zero_apply]
 
 /-- If `y - ∑ f j • c.b j ∈ I ^ n • A`, then `c.coord i y - f i ∈ I ^ n` for every `i`. -/
-theorem coord_sub_mem_pow {n : ℕ} {y : A} {f : c.Index →₀ S}
-    (h : y - linearCombination S c.b f ∈ I ^ n • (⊤ : Submodule S A)) (i : c.Index) :
+theorem coord_sub_mem_pow {n : ℕ} {y : A} {f : ι →₀ S}
+    (h : y - linearCombination S c.b f ∈ I ^ n • (⊤ : Submodule S A)) (i : ι) :
     c.coord i y - f i ∈ I ^ n := by
   have hmem := smul_top_le_comap_smul_top (I ^ n) (c.coord i) h
   simpa only [Submodule.mem_comap, map_sub, c.dual, smul_eq_mul, Ideal.mul_top] using hmem
 
 /-- Every `y : A` is approximated modulo `I ^ n • A` by its finite coordinate sums
-`∑ i ∈ F, c.coord i y • c.b i` for all sufficiently large `F : Finset c.Index`. -/
+`∑ i ∈ F, c.coord i y • c.b i` for all sufficiently large `F : Finset ι`. -/
 theorem eventually_sub_sum_mem (y : A) (n : ℕ) :
-    ∀ᶠ F : Finset c.Index in Filter.atTop,
+    ∀ᶠ F : Finset ι in Filter.atTop,
       y - ∑ i ∈ F, c.coord i y • c.b i ∈ I ^ n • (⊤ : Submodule S A) := by
-  obtain ⟨a, ha⟩ : ∃ a : AdicCauchySequence I (c.Index →₀ S),
+  obtain ⟨a, ha⟩ : ∃ a : AdicCauchySequence I (ι →₀ S),
       AdicCompletion.map I (linearCombination S c.b) (AdicCompletion.mk I _ a) = of I A y :=
     (map_surjective_of_mkQ_comp_surjective c.dense).comp (mk_surjective I _) (of I A y)
   have hf : y - linearCombination S c.b (a n) ∈ I ^ n • (⊤ : Submodule S A) :=
     (Submodule.Quotient.eq _).1 (congrArg (fun z : AdicCompletion I A ↦ z.val n) ha).symm
-  set f : c.Index →₀ S := a n
+  set f : ι →₀ S := a n
   refine Filter.mem_atTop_sets.2 ⟨f.support, fun F hF ↦ (sub_mem_iff_right _ hf).1 ?_⟩
   have hdiff : (y - linearCombination S c.b f) - (y - ∑ i ∈ F, c.coord i y • c.b i) =
       ∑ i ∈ F, (c.coord i y - f i) • c.b i := by
@@ -180,64 +185,77 @@ theorem eventually_sub_sum_mem (y : A) (n : ℕ) :
 /-- A submodule `P` containing `I ^ n • A` contains `y` as soon as it contains every coordinate
 term `c.coord i y • c.b i`. -/
 theorem mem_of_coord {P : Submodule S A} {n : ℕ} {y : A} (hP : I ^ n • ⊤ ≤ P)
-    (h : ∀ i : c.Index, c.coord i y • c.b i ∈ P) : y ∈ P := by
+    (h : ∀ i : ι, c.coord i y • c.b i ∈ P) : y ∈ P := by
   obtain ⟨F, hF⟩ := (c.eventually_sub_sum_mem y n).exists
   exact (sub_mem_iff_left P (sum_mem fun i _ ↦ h i)).1 (hP hF)
 
 /-- If `A` is `I`-adically separated, an element whose topological-basis coordinates all vanish
 is zero. -/
 theorem eq_zero_of_forall_coord_eq_zero [H : IsHausdorff I A] {y : A}
-    (h : ∀ i : c.Index, c.coord i y = 0) : y = 0 :=
+    (h : ∀ i : ι, c.coord i y = 0) : y = 0 :=
   H.haus y fun n ↦ SModEq.zero.2 (c.mem_of_coord le_rfl fun i ↦ by simp [h])
 
 /-- If `A` is `I`-adically separated, two elements with the same topological-basis coordinates are
 equal. -/
 theorem eq_of_forall_coord_eq [IsHausdorff I A] {x y : A}
-    (h : ∀ i : c.Index, c.coord i x = c.coord i y) : x = y :=
+    (h : ∀ i : ι, c.coord i x = c.coord i y) : x = y :=
   sub_eq_zero.1 <| c.eq_zero_of_forall_coord_eq_zero fun i ↦ by rw [map_sub, h, sub_self]
+
+/-- If `S` is `I`-adically separated, any linear functional `φ : A →ₗ[S] S` agreeing with
+`c.coord i` on the basis vectors `c.b` equals `c.coord i`. -/
+theorem eq_coord_of_apply_b [H : IsHausdorff I S] (i : ι) (φ : A →ₗ[S] S)
+    (hφ : ∀ j : ι, φ (c.b j) = c.coord i (c.b j)) : φ = c.coord i := by
+  ext y
+  refine sub_eq_zero.1 (H.haus _ fun n ↦ SModEq.zero.2 ?_)
+  obtain ⟨F, hF⟩ := (c.eventually_sub_sum_mem y n).exists
+  have hsub : (φ - c.coord i) (y - ∑ j ∈ F, c.coord j y • c.b j) ∈
+      I ^ n • (⊤ : Submodule S S) :=
+    smul_top_le_comap_smul_top (I ^ n) (φ - c.coord i) hF
+  have hzero : (φ - c.coord i) (∑ j ∈ F, c.coord j y • c.b j) = 0 := by
+    simp [map_sum, map_smul, hφ]
+  simpa only [map_sub, hzero, sub_zero, LinearMap.sub_apply, smul_eq_mul, Ideal.mul_top] using hsub
+
+/-- If `S` is `I`-adically separated, two `I`-adic topological bases with the same basis vectors
+are equal. -/
+@[ext]
+theorem ext [IsHausdorff I S] {c₁ c₂ : AdicBasis ι I A} (h : ∀ i : ι, c₁.b i = c₂.b i) :
+    c₁ = c₂ := by
+  have hb : c₁.b = c₂.b := funext h
+  have hcoord : c₁.coord = c₂.coord := funext fun i ↦
+    c₂.eq_coord_of_apply_b i (c₁.coord i) fun j ↦ by
+      by_cases hij : i = j
+      · subst hij; rw [c₂.coord_b_self, ← h i, c₁.coord_b_self]
+      · rw [c₂.coord_b_ne hij, ← h j, c₁.coord_b_ne hij]
+  cases c₁
+  cases c₂
+  simp only [mk.injEq]
+  exact ⟨hb, hcoord⟩
 
 end AdicBasis
 
 /-! ### Existence of `(p, z)`-adic topological bases and finite freeness -/
 
-private theorem comap_span_pow_smul_le {S F M : Type*} [CommRing S] [AddCommGroup F] [Module S F]
-    [AddCommGroup M] [Module S M] (β : F →ₗ[S] M) {a : S} (t : S)
-    (hone : Submodule.comap β (Ideal.span {a, t} • ⊤) ≤ Ideal.span {a, t} • ⊤)
-    (hdiv : ∀ y w : M, a • w = t • y → t = 0 ∨ ∃ c : M, a • c = y) (n : ℕ) :
-    Submodule.comap β (Ideal.span {t ^ n, a} • ⊤) ≤ Ideal.span {t ^ n, a} • ⊤ := by
-  have hone' : ∀ (x : F) (u v : M), a • u + t • v = β x → ∃ u' v' : F, a • u' + t • v' = x := by
-    simpa [IsConcreteLE.le_iff, mem_singleton_set_smul, Ideal.span_insert, sup_smul, span_smul_eq,
-      mem_sup] using hone
-  suffices ∀ (x : F) (v u : M), t ^ n • v + a • u = β x → ∃ m m' : F, t ^ n • m + a • m' = x by
-    simpa [IsConcreteLE.le_iff, mem_singleton_set_smul, Ideal.span_insert, sup_smul, span_smul_eq,
-      mem_sup]
-  induction n with
-  | zero => exact fun x _ _ _ ↦ ⟨x, 0, by simp⟩
-  | succ n ih =>
-    intro x v u hx
-    obtain ⟨u', c, rfl⟩ :=
-      hone' x u (t ^ n • v) (by rw [← hx, add_comm, pow_succ', mul_smul])
-    have hrel : a • (u - β u') = t • (β c - t ^ n • v) := by
-      have hx' : t ^ (n + 1) • v + a • u = a • β u' + t • β c := by
-        simpa only [map_add, map_smul] using hx
-      rw [pow_succ', mul_smul] at hx'
-      rw [smul_sub, smul_sub]
-      exact sub_eq_sub_iff_add_eq_add.mpr (by rw [add_comm (t • β c), ← hx', add_comm])
-    obtain rfl | ⟨w, hw⟩ := hdiv _ _ hrel
-    · exact ⟨0, u', by simp⟩
-    obtain ⟨m, m', rfl⟩ := ih c v w (by rw [hw, add_sub_cancel])
-    exact ⟨m, u' + t • m', by module⟩
+/-- For any `p, z : S` and `m n : ℕ`, `(p, z) ^ (m + n) ≤ (p ^ m, z ^ n)`. -/
+theorem span_pair_pow_add_le_span_pow_pair {S : Type*} [CommSemiring S] (p z : S) (m n : ℕ) :
+    Ideal.span {p, z} ^ (m + n) ≤ Ideal.span {p ^ m, z ^ n} := by
+  simp only [Ideal.span_insert, ← Ideal.span_singleton_pow]
+  exact Ideal.sup_pow_add_le_pow_sup_pow
+
+/-- For any `p, z : S` and `n : ℕ`, `(p ^ n, z ^ n) ≤ (p, z) ^ n`. -/
+theorem span_pow_pair_le_span_pair_pow {S : Type*} [CommSemiring S] (p z : S) (n : ℕ) :
+    Ideal.span {p ^ n, z ^ n} ≤ Ideal.span {p, z} ^ n := by
+  simp only [Ideal.span_insert, ← Ideal.span_singleton_pow]
+  exact sup_le (Ideal.pow_right_mono le_sup_left n) (Ideal.pow_right_mono le_sup_right n)
 
 /-- **Existence of an `I`-adic topological basis.** Let `S` be complete for a maximal ideal
 `I = (p, z)`, and let `M` be an `S`-module on which `p` is zero or regular (`hp`) and `z` is
 regular on `M / p M` (`hz`). Then every set `t ⊆ M` whose images in `M / I M` are linearly
 independent over `S ⧸ I` is contained in the range of an `I`-adic topological basis of `M`. -/
-theorem exists_adicBasis {S M : Type*} [CommRing S] [AddCommGroup M] [Module S M]
+theorem exists_adicBasis {S : Type*} {M : Type v} [CommRing S] [AddCommGroup M] [Module S M]
     {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal] [IsAdicComplete I S]
-    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
-    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0)
+    (hp : p = 0 ∨ IsSMulRegular M p) (hz : IsSMulRegular (QuotSMulTop p M) z)
     (t : Set M) (ht : LinearIndepOn (S ⧸ I) (I • ⊤ : Submodule S M).mkQ t) :
-    ∃ c : AdicBasis I M, t ⊆ Set.range c.b := by
+    ∃ (ι : Type v) (c : AdicBasis ι I M), t ⊆ Set.range c.b := by
   let : Field (S ⧸ I) := Ideal.Quotient.field I
   obtain ⟨s, -, hts, hspan, hindep⟩ := exists_linearIndepOn_extension ht le_top
   let β : (s →₀ S) →ₗ[S] M := linearCombination S (Subtype.val : s → M)
@@ -259,51 +277,36 @@ theorem exists_adicBasis {S M : Type*} [CommRing S] [AddCommGroup M] [Module S M
     rw [← mul_one (x i), ← smul_eq_mul, ← Finsupp.smul_single]
     exact smul_mem_smul (Ideal.Quotient.eq_zero_iff_mem.mp (hcoef i)) mem_top
   have hcoef₂ (n : ℕ) : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_smul_le β z hcoef₁ (fun y w h ↦ .inr ((hz y w h.symm).imp fun _ hc ↦ hc.symm)) n
-  have hdiv_p (n : ℕ) (y w : M) (heq : z ^ n • w = p • y) : p = 0 ∨ ∃ c : M, z ^ n • c = y := by
-    rcases eq_or_ne p 0 with rfl | hp0
-    · exact .inl rfl
-    have hreg : RingTheory.Sequence.IsWeaklyRegular M [p, z] :=
-      (RingTheory.Sequence.isWeaklyRegular_cons_iff M p [z]).2
-        ⟨isSMulRegular_iff_right_eq_zero_of_smul.2 fun a ha ↦ (hp a ha).resolve_left hp0,
-          (RingTheory.Sequence.isWeaklyRegular_singleton_iff _ z).2 <|
-            isSMulRegular_quotSMulTop_iff.2 fun a b hab ↦ (hz a b hab.symm).elim fun c hc ↦
-              hc ▸ Submodule.smul_mem_pointwise_smul c p ⊤ trivial⟩
-    obtain ⟨c, -, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 <|
-      isSMulRegular_quotSMulTop_iff.1
-        (by simpa only [pow_one] using hreg.isSMulRegular_quotSMulTop_pow_swap n 1) y w heq
-    exact .inr ⟨c, hc⟩
+    comap_span_pow_pair_smul_top_le β z hcoef₁ (.inr hz) n
   have hcoef₃ (n : ℕ) : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_smul_le β p (hcoef₂ n) (hdiv_p n) n
+    comap_span_pow_pair_smul_top_le β p (hcoef₂ n)
+      (eq_zero_or_isSMulRegular_quotSMulTop_pow hp hz n) n
   have hcont (i : s) (n : ℕ) : ∃ k : ℕ,
       comap β (I ^ k • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
     ⟨n + n, fun _ hf ↦ smul_top_le_comap_smul_top _ _ <|
-      smul_mono_left (by simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]) <|
-        hcoef₃ n <| smul_mono_left
-          (by simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]) hf⟩
+      smul_mono_left (hI ▸ span_pow_pair_le_span_pair_pow p z n) <|
+        hcoef₃ n <| smul_mono_left (hI ▸ span_pair_pow_add_le_span_pow_pair p z n n) hf⟩
   choose coord hcoord using fun i : s ↦
     exists_linearMap_comp_eq_of_comap_le I β (lapply i) hdense (hcont i)
-  exact ⟨⟨s, Subtype.val, coord, hdense, fun i ↦ LinearMap.congr_fun (hcoord i)⟩, by simpa⟩
+  exact ⟨s, ⟨Subtype.val, coord, hdense, fun i ↦ LinearMap.congr_fun (hcoord i)⟩, by simpa⟩
 
-/-- **Finite freeness from a bound on the rank.** Let `S` be complete for a maximal ideal
-`I = (p, z)`, and let `M` be an `I`-adically separated `S`-module of rank at most `d : ℕ`.
-Suppose that `p` is zero or regular on `M` (`hp`), and that `z` is regular on `M / p M` (`hz`).
-Then `M` is free and finitely generated over `S`. -/
-theorem free_and_finite_of_isAdicComplete_of_rank_le {S M : Type*} [CommRing S] [AddCommGroup M]
-    [Module S M] {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [hmax : I.IsMaximal]
-    [IsAdicComplete I S] [IsHausdorff I M]
-    (hz : ∀ x y : M, z • x = p • y → ∃ w : M, x = p • w)
-    (hp : ∀ x : M, p • x = 0 → p = 0 ∨ x = 0)
-    (d : ℕ) (hrank : Module.rank S M ≤ d) :
+/-- **Finite freeness from a rank bound `< ℵ₀`.** Let `S` be complete for a maximal ideal
+`I = (p, z)`, and let `M` be an `I`-adically separated `S`-module of rank `< ℵ₀`. Suppose that
+`p` is zero or regular on `M` (`hp`), and that `z` is regular on `M / p M` (`hz`). Then `M` is
+free and finitely generated over `S`. -/
+theorem free_and_finite_of_isAdicComplete_of_rank_lt_aleph0 {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
+    [hmax : I.IsMaximal] [IsAdicComplete I S] [IsHausdorff I M]
+    (hp : p = 0 ∨ IsSMulRegular M p) (hz : IsSMulRegular (QuotSMulTop p M) z)
+    (hrank : Module.rank S M < Cardinal.aleph0) :
     Module.Free S M ∧ Module.Finite S M := by
   have : Nontrivial S := nontrivial_of_ne 0 1 fun h01 ↦
     hmax.ne_top (Ideal.eq_top_of_isUnit_mem I (h01 ▸ I.zero_mem) isUnit_one)
-  obtain ⟨c, -⟩ := exists_adicBasis hI hz hp ∅ (by simp)
+  obtain ⟨ι, c, -⟩ := exists_adicBasis hI hp hz ∅ (by simp)
   have hindep : LinearIndependent S c.b := c.linearIndependent
-  have hfin : Finite c.Index :=
-    Cardinal.mk_lt_aleph0_iff.1 ((hindep.cardinal_le_rank.trans hrank).trans_lt (by simp))
-  have : IsPrecomplete I (c.Index →₀ S) := IsPrecomplete.of_finite I (c.Index →₀ S)
-  have e : (c.Index →₀ S) ≃ₗ[S] M :=
+  have hfin : Finite ι := Cardinal.mk_lt_aleph0_iff.1 (hindep.cardinal_le_rank.trans_lt hrank)
+  have : IsPrecomplete I (ι →₀ S) := IsPrecomplete.of_finite I (ι →₀ S)
+  have e : (ι →₀ S) ≃ₗ[S] M :=
     LinearEquiv.ofBijective (linearCombination S c.b)
       ⟨hindep, surjective_of_mkQ_comp_surjective c.dense⟩
   exact ⟨Module.Free.of_equiv e, Module.Finite.equiv e⟩
