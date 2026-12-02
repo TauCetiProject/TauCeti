@@ -230,10 +230,6 @@ def quotientMayerVietorisRangeEquivCusp :
         (map (algebraMap k (k[X] ⧸ Ideal.span {(X : k[X]) ^ 2}))).comp
           (MonoidHom.snd _ _)).range ≃*
       Multiplicative k :=
-  -- `AdjoinRoot f` is defined as `R[X] ⧸ Ideal.span {f}`, so the locality instance
-  -- `TauCeti.isLocalRing_adjoinRoot_X_pow` of `AdjoinRoot (X ^ 2)` applies to this quotient.
-  haveI : IsLocalRing (k[X] ⧸ Ideal.span {(X : k[X]) ^ 2}) :=
-    inferInstanceAs (IsLocalRing (AdjoinRoot ((X : k[X]) ^ 2)))
   ((quotientMayerVietorisRangeEquiv _ _ (specialAlgebraicK1_eq_bot_of_hasStableRangeLE_one
       (hasStableRangeLE_one_of_isLocalRing _))).trans
     (QuotientGroup.quotientMulEquivOfEq (sup_range_unitsMap_cusp k))).trans
