@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Trivialization
-import TauCeti.Topology.VectorBundle.Coordinates
+public import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Scalar restriction and linearity upgrades of topological vector bundles
@@ -65,7 +65,6 @@ theorem ofLinear [VectorBundle 𝕜' G W]
 
 end VectorBundle
 
-
 namespace VectorBundleCore
 
 variable (𝕜 : Type*) {𝕜' B F ι : Type*}
@@ -93,9 +92,6 @@ theorem vectorBundleRestrictScalars : VectorBundle 𝕜 F Z.Fiber :=
   VectorBundle.restrictScalars 𝕜 𝕜' F Z.Fiber
 
 attribute [local instance low] vectorBundleRestrictScalars
-
-local instance coreMemTrivializationAtlas (i : ι) : MemTrivializationAtlas (Z.localTriv i) :=
-  ⟨⟨i, rfl⟩⟩
 
 /-- On the overlap, the native atlas transition of the restricted bundle is the scalar
 restriction of the original core transition. -/

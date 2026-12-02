@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundle.Smooth
+public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundle
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDouble.CollarProjection
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Glue
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Pullback.Comparison
-public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars.Core
+public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Topology.VectorBundle.FiniteRank.Glue.Pullback
 
 /-!
