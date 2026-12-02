@@ -23,6 +23,7 @@ bounded variation on `Ω` into one of bounded variation on the whole space.
 
 ## Main results
 
+* `TestFunction.exists_divergence_smul_eq`: the bounded test field for the divergence product rule.
 * `TauCeti.totalVariationOn_mul_le`: the variation of `χ u` for a smooth bounded `χ`.
 * `TauCeti.totalVariationOn_top_mul_le`: the variation on the whole space of `χ u` for a smooth
   cutoff `χ` supported in `Ω` with bounded derivative.
@@ -36,6 +37,40 @@ bounded variation on `Ω` into one of bounded variation on the whole space.
 public section
 
 noncomputable section
+
+namespace TestFunction
+
+open Function Set TopologicalSpace
+open scoped ContDiff Distributions
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- A smooth bounded multiplier sends a test vector field to the specified open region,
+with a controlled norm and the divergence product rule. -/
+theorem exists_divergence_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
+    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
+    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ‖ψ x‖ ≤ c) ∧
+      (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
+      ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
+    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const)
+    ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ ↦ ContinuousLinearMap.id ℝ E)
+      ).trans hU) φ
+  obtain ⟨η, hη⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
+    (hχ.fderiv_right le_rfl) ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hU) φ
+  have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by
+    funext x
+    simp [hψ]
+  refine ⟨ψ, η, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
+  · intro x
+    rw [hψ', norm_smul, Real.norm_eq_abs]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
+  · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
+      TauCeti.trace_fderiv_smul (hχ.differentiable (by simp) x)
+        (φ.contDiff.differentiable (by simp) x)]
+
+end TestFunction
 
 namespace TauCeti
 
@@ -58,23 +93,7 @@ theorem totalVariationOn_mul_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {c 
     totalVariationOn μ Ω' (χ * u) ≤
       ENNReal.ofReal c * totalVariationOn μ Ω u + ∫⁻ x in Ω', ‖fderiv ℝ χ x‖ₑ * ‖u x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.mpr fun φ hφ => ?_
-  have hφd : ContDiff ℝ ∞ (φ : E → E) := φ.contDiff
-  -- The test vector field `χ φ` and the test function `Dχ φ` on `Ω`.
-  obtain ⟨χφ, hχφ_apply⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (A := fun x => χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const)
-    ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ => ContinuousLinearMap.id ℝ E)
-      ).trans hΩ') φ
-  obtain ⟨a, ha⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (hχ.fderiv_right le_rfl)
-    ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hΩ') φ
-  have hχφ_apply' : (χφ : E → E) = fun x => χ x • φ x := by rw [hχφ_apply]; rfl
-  -- The product rule `div (χ φ) = χ div φ + Dχ φ`.
-  have hdiv (x : E) : divergenceCLM χφ x = χ x * divergenceCLM φ x + a x := by
-    rw [divergenceCLM_apply, divergenceCLM_apply, hχφ_apply', ha,
-      trace_fderiv_smul (hχ.differentiable (by simp) x) (hφd.differentiable (by simp) x)]
-  have hχφ (x : E) : ‖χφ x‖ ≤ c := by
-    rw [hχφ_apply', norm_smul, Real.norm_eq_abs]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
+  obtain ⟨χφ, a, hχφ, ha, hdiv⟩ := φ.exists_divergence_smul_eq hφ hχ hχc hΩ'
   have hint (ψ : 𝓓(Ω, ℝ)) : Integrable (fun x => ψ x * u x) μ := by
     simpa using ψ.integrable_smul hu
   have hsplit : ∫ x, divergenceCLM φ x * (χ * u) x ∂μ =

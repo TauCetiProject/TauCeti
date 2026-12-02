@@ -6,9 +6,9 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Analysis.BoundedVariation.Coarea
-import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.Analysis.BoundedVariation.Multiplication
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
-import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -18,6 +18,12 @@ The variation of a smooth interpolation is bounded by the variations on the two 
 regions of contribution and an error involving the difference of the functions. Coarea
 then selects a level of the interpolated indicators that controls the relative perimeter
 and gives exact agreement with each input wherever the corresponding cutoff is one.
+
+## References
+
+* F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, §§13.1 and 16.1
+  (coarea and comparison sets). The smooth interpolation below combines the BV product rule
+  with selection of a coarea level.
 -/
 
 public section
@@ -30,27 +36,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
 
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem exists_divergence_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
-    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
-    (hχ₀ : ∀ x, 0 ≤ χ x) (hχ₁ : ∀ x, χ x ≤ 1) (hU : tsupport χ ∩ W ⊆ U) :
-    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ‖ψ x‖ ≤ 1) ∧
-      (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
-      ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
-  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const)
-    ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ ↦ ContinuousLinearMap.id ℝ E)
-      ).trans hU) φ
-  obtain ⟨η, hη⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (hχ.fderiv_right le_rfl) ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hU) φ
-  have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by rw [hψ]; rfl
-  refine ⟨ψ, η, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
-  · intro x
-    rw [hψ', norm_smul, Real.norm_eq_abs, abs_of_nonneg (hχ₀ x)]
-    exact (mul_le_of_le_one_right (hχ₀ x) (hφ x)).trans (hχ₁ x)
-  · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
-      trace_fderiv_smul (hχ.differentiable (by simp) x) (φ.contDiff.differentiable (by simp) x)]
-
 /-- The variation of a smooth splice is at most the sum of the variations of the two functions
 on their respective open regions, plus the derivative of the cutoff weighted by their difference.
 The open regions need only cover the respective contributions inside the test domain. -/
@@ -62,10 +47,12 @@ theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
       totalVariationOn μ Wi b + totalVariationOn μ Wo a +
         ∫⁻ x in W, ‖fderiv ℝ χ x‖ₑ * ‖b x - a x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.2 fun φ hφ ↦ ?_
-  obtain ⟨ψi, ηi, hψi, hηi, hdivi⟩ := exists_divergence_smul_eq φ hφ hχ hχ₀ hχ₁ hWi
-  obtain ⟨ψo, ηo, hψo, hηo, hdivo⟩ := exists_divergence_smul_eq φ hφ
-    (contDiff_const.sub hχ) (fun x ↦ sub_nonneg.mpr (hχ₁ x))
-    (fun x ↦ sub_le_self _ (hχ₀ x)) hWo
+  obtain ⟨ψi, ηi, hψi, hηi, hdivi⟩ := φ.exists_divergence_smul_eq hφ hχ
+    (fun x ↦ by rw [abs_of_nonneg (hχ₀ x)]; exact hχ₁ x) hWi
+  obtain ⟨ψo, ηo, hψo, hηo, hdivo⟩ := φ.exists_divergence_smul_eq hφ
+    (contDiff_const.sub hχ) (fun x ↦ by
+      rw [abs_of_nonneg (sub_nonneg.mpr (hχ₁ x))]
+      exact sub_le_self _ (hχ₀ x)) hWo
   have hηneg (x : E) : ηo x = -ηi x := by
     rw [hηo, fderiv_const_sub, neg_apply, hηi]
   have hintb (ψ : 𝓓(Wi, ℝ)) : Integrable (fun x ↦ ψ x * b x) μ := by
@@ -105,33 +92,7 @@ theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
         (ofReal_integral_le_totalVariationOn ψi hψi)
         (ofReal_integral_le_totalVariationOn ψo hψo))) hrem)
 
-private theorem setLIntegral_enorm_sub_indicator_mul_eq {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} {W A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B) (g : X → ℝ≥0∞) :
-    (∫⁻ x in W, g x * ‖B.indicator (1 : X → ℝ) x - A.indicator (1 : X → ℝ) x‖ₑ ∂μ) =
-      ∫⁻ x in W ∩ (A ∆ B), g x ∂μ := by
-  classical
-  calc
-    _ = ∫⁻ x in W, (A ∆ B).indicator g x ∂μ := by
-      apply lintegral_congr
-      intro x
-      by_cases hxa : x ∈ A <;> by_cases hxb : x ∈ B <;>
-        simp [mem_symmDiff, hxa, hxb]
-    _ = _ := by rw [setLIntegral_indicator (hA.symmDiff hB), inter_comm]
-
 variable [μ.IsAddHaarMeasure] {W : Opens E}
-
-/-- A locally integrable function has a superlevel set at a level in `(0,1)` whose
-perimeter is bounded by the total variation of the function. -/
-theorem exists_perimeter_setOf_lt_le_totalVariationOn {f : E → ℝ}
-    (hf : LocallyIntegrableOn f W μ) :
-    ∃ t ∈ Ioo (0 : ℝ) 1, perimeter μ W {x | t < f x} ≤ totalVariationOn μ W f := by
-  have hvol : volume (Ioo (0 : ℝ) 1) = 1 := by rw [Real.volume_Ioo]; norm_num
-  obtain ⟨t, ht, h⟩ := exists_le_setLAverage (μ := volume) (s := Ioo (0 : ℝ) 1)
-    (f := fun t ↦ perimeter μ W {x | t < f x}) (by simp [hvol]) (by simp [hvol])
-    (measurable_perimeter_setOf_lt hf.aestronglyMeasurable.aemeasurable).aemeasurable
-  rw [setLAverage_eq, hvol, div_one] at h
-  exact ⟨t, ht, h.trans ((setLIntegral_le_lintegral _ _).trans_eq
-    (totalVariationOn_eq_lintegral_perimeter hf).symm)⟩
 
 private theorem exists_perimeter_splice_le_totalVariationOn {A B : Set E} {χ : E → ℝ}
     (hA : MeasurableSet A) (hB : MeasurableSet B) (hχ : Measurable χ)
@@ -154,20 +115,20 @@ private theorem exists_perimeter_splice_le_totalVariationOn {A B : Set E} {χ : 
   obtain ⟨t, ht, hperim⟩ := exists_perimeter_setOf_lt_le_totalVariationOn hf
   refine ⟨{x | t < f x}, measurableSet_lt measurable_const hm, ?_, ?_, ?_, ?_, hperim⟩
   · ext x
-    change (t < f x ∧ χ x = 0) ↔ x ∈ A ∧ χ x = 0
+    simp only [mem_inter_iff, mem_ofPred_eq]
     by_cases h₀ : χ x = 0 <;> by_cases hxa : x ∈ A <;>
       simp [f, h₀, hxa, ht.2, not_lt.mpr ht.1.le]
   · ext x
-    change (t < f x ∧ χ x = 1) ↔ x ∈ B ∧ χ x = 1
+    simp only [mem_inter_iff, mem_ofPred_eq]
     by_cases h₁ : χ x = 1 <;> by_cases hxb : x ∈ B <;>
       simp [f, h₁, hxb, ht.2, not_lt.mpr ht.1.le]
   · intro x hx
-    change t < f x
+    rw [mem_ofPred_eq]
     simpa [f, hx.1, hx.2] using ht.2
   · intro x hx
     by_contra hx'
     obtain ⟨hna, hnb⟩ := not_or.mp hx'
-    change t < f x at hx
+    simp only [mem_ofPred_eq] at hx
     simp [f, hna, hnb, not_lt.mpr ht.1.le] at hx
 
 /-- Splice `B` into `A` through a smooth cutoff with controlled relative perimeter.
