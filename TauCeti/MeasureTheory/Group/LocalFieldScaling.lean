@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Data.Set.Function
 import TauCeti.LinearAlgebra.FreeModule.CardQuotient
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -55,9 +56,6 @@ integers of an extension of `K` in an integral basis and `k` is the valuation of
 
 ## Main results
 
-* `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product
-  set by its corresponding diagonal entry; in particular this computes the image of the integer
-  box.
 * `TauCeti.isOpen_integerBox`, `TauCeti.isCompact_integerBox`,
   `TauCeti.exists_addHaarMeasure_integerBox_eq_one`: the integer box is open and compact, and on a
   finite product there is an additive Haar measure giving it volume `1`.
@@ -113,15 +111,6 @@ theorem mem_integerBox {ι : Type*} {a : ι → K} : a ∈ integerBox K ι ↔ �
 /-- The integer box is the product of copies of `𝒪[K]`. -/
 theorem integerBox_def {ι : Type*} : integerBox K ι = univ.pi fun _ ↦ (𝒪[K] : Set K) :=
   (rfl)
-
-/-- The image of a product set under a diagonal matrix is the product of the scaled sets. -/
-theorem _root_.Matrix.image_diagonal_mulVec_univ_pi {α ι : Type*} [NonUnitalNonAssocSemiring α]
-    [Fintype ι] [DecidableEq ι] (d : ι → α) (s : ι → Set α) :
-    (Matrix.diagonal d).mulVec '' univ.pi s = univ.pi fun i ↦ d i • s i := by
-  have hdiag : (Matrix.diagonal d).mulVec = Pi.map fun i (y : α) ↦ d i • y :=
-    funext fun _ ↦ funext fun _ ↦ Matrix.mulVec_diagonal ..
-  rw [hdiag, piMap_image_univ_pi]
-  simp only [image_smul]
 
 /-- Boxes of ideal powers shrink as the exponents grow. -/
 theorem univ_pi_image_maximalIdeal_pow_subset {ι : Type*} {e e' : ι → ℕ} (h : e' ≤ e) :

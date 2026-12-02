@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import Mathlib.MeasureTheory.Integral.Marginal
 
 /-!
@@ -151,12 +152,9 @@ theorem distribHaarChar_diagGL (d : ι → Aˣ) :
     (by simp [Measure.pi_pi, hK]) ?_
   have hbox : TauCeti.diagGL d • univ.pi (fun _ ↦ (K : Set A)) =
       univ.pi fun i ↦ d i • (K : Set A) := by
-    ext y
-    rw [Set.mem_smul_set_iff_inv_smul_mem, ← map_inv, Units.smul_def, TauCeti.diagGL_coe,
-      smul_eq_mulVec, mem_univ_pi, mem_univ_pi]
-    refine forall_congr' fun i ↦ ?_
-    rw [mulVec_diagonal, Set.mem_smul_set_iff_inv_smul_mem, Units.smul_def, smul_eq_mul,
-      Pi.inv_apply]
+    rw [← Set.image_smul]
+    simp only [Units.smul_def, TauCeti.diagGL_coe, smul_eq_mulVec,
+      Matrix.image_diagonal_mulVec_univ_pi]
   rw [hbox, Measure.pi_pi, Measure.pi_pi]
   push_cast
   rw [← Finset.prod_mul_distrib]
