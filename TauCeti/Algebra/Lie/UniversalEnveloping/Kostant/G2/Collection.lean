@@ -30,17 +30,17 @@ Lie algebra on the full cocharacter lattice, for a supplied table of structure c
   roots gives the formula for the other order.
 
 The hypotheses are the equations between the roots that occur. The string lengths, the absolute
-values of the structure constants and the vanishing of the remaining brackets follow from them,
-so the root datum may have other components and its coroots need not span the cocharacter
-lattice. All coefficients are integers: products of table entries and their signs and, for the
-short pair, powers of two and three. They include a separate sign for the bracket at the highest
-root.
+values of the structure constants and the commutation relations used in the collection follow
+from them, so the root datum may have other components and its coroots need not span the
+cocharacter lattice. All coefficients are integers: products of table entries and their signs
+and, for the short pair, powers of two and three. They include a separate sign for the bracket at
+the highest root.
 
 The versions with `eq_swap_add` in their names isolate the swapped product. The remaining terms
-have strictly smaller total divided-power degree by `TauCeti.Associative.chainG2Index_degree_lt`,
-`TauCeti.Associative.chainG2Index_reverse_degree_lt` and
-`TauCeti.Associative.g2ShortPairIndex_degree_lt`. The remaining pairs of independent roots
-are treated in `TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootCollection`.
+have strictly smaller total divided-power degree by
+`TauCeti.Associative.chainG2Index_degree_lt`, for both orders of a triple string, and
+`TauCeti.Associative.g2ShortPairIndex_degree_lt`. The remaining pairs of independent roots are
+treated in `TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootCollection`.
 
 The associative identities are `TauCeti.Associative.dividedPower_mul_dividedPower_of_g2_zsmul` and
 `TauCeti.Associative.dividedPower_mul_dividedPower_of_g2_short_pair`. The bracket relations in the
@@ -64,7 +64,6 @@ namespace RootPairing.ChevalleyLieAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
   {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants)
 
-local notation "Lℚ" => ℚ ⊗[ℤ] ChevalleyLieAlgebra c
 local notation "e" => (fun i : ι ↦ _root_.UniversalEnvelopingAlgebra.ι ℚ
   ((1 : ℚ) ⊗ₜ[ℤ] root c i))
 
@@ -84,11 +83,12 @@ private theorem g2_triple_brackets :
   have h := three_le_chainTopCoeff_of_root_eq_add hγ hδ hε
   exact ⟨ι_root_mul_ι_root_of_root_eq_add c hγ,
     ι_root_mul_ι_root_of_natAbs_structConst_eq c hδ
-      (c.natAbs_structConst_eq_two_of_three_le_chainTopCoeff h hγ hδ),
+      (c.natAbs_structConst_eq_two_of_three_le_chainTopCoeff h hγ),
     ι_root_mul_ι_root_of_natAbs_structConst_eq c hε
       (c.natAbs_structConst_eq_three_of_three_le_chainTopCoeff h hγ hδ),
     ι_root_mul_ι_root_of_natAbs_structConst_eq c hζ
-      (c.natAbs_structConst_eq_three_of_three_le_chainTopCoeff' h hγ hδ)⟩
+      (c.natAbs_structConst_twoShortAddLong_shortAddLong_eq_three_of_three_le_chainTopCoeff
+        h hγ hδ)⟩
 
 private theorem g2_triple_commute :
     Commute (e α) (e ε) ∧ Commute (e α) (e ζ) ∧ Commute (e β) (e γ) ∧
@@ -191,8 +191,7 @@ theorem dividedPower_root_mul_dividedPower_root_eq_swap_add_of_g2_triple (m n : 
     dividedPower_zero, one_smul]
 
 /-- Isolate the swapped leading product in the reversed collection of a triple string. The
-remaining terms have smaller total degree by
-`TauCeti.Associative.chainG2Index_reverse_degree_lt`. -/
+remaining terms have smaller total degree by `TauCeti.Associative.chainG2Index_degree_lt`. -/
 theorem dividedPower_root_mul_dividedPower_root_eq_swap_add_of_g2_reverse_triple (m n : ℕ) :
     dividedPower n (e β) * dividedPower m (e α) =
       dividedPower m (e α) * dividedPower n (e β) +

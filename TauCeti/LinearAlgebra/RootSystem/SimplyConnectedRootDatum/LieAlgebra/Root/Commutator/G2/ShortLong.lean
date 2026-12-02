@@ -79,7 +79,8 @@ private theorem three_step_divisions {α β γ δ ε ζ : Fin t.numRoots}
   have hc₃' := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ζ, hζ⟩
   rw [RootPairing.chainBotCoeff_eq_one_of_three_le_chainTopCoeff htop hγ] at hc₂
   rw [RootPairing.chainBotCoeff_eq_two_of_three_le_chainTopCoeff htop hγ hδ] at hc₃
-  rw [RootPairing.chainBotCoeff_eq_two_of_three_le_chainTopCoeff' htop hγ hδ] at hc₃'
+  rw [RootPairing.chainBotCoeff_twoShortAddLong_shortAddLong_eq_two_of_three_le_chainTopCoeff
+    htop hγ hδ] at hc₃'
   rcases hc₂ with h | h <;> rcases hc₃ with h' | h' <;>
     rcases hc₃' with h'' | h'' <;> simp [h, h', h'']
 

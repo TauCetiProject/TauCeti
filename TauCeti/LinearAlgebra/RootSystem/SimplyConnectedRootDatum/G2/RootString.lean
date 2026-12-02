@@ -307,7 +307,7 @@ theorem g2_chainBotCoeff_of_short_add_long_eq_root (i j k l o : Fin 12)
   exact ⟨chainBotCoeff_eq_zero_of_three_le_chainTopCoeff htop,
     chainBotCoeff_eq_one_of_three_le_chainTopCoeff htop hk,
     chainBotCoeff_eq_two_of_three_le_chainTopCoeff htop hk hl,
-    chainBotCoeff_eq_two_of_three_le_chainTopCoeff' htop hk hl⟩
+    chainBotCoeff_twoShortAddLong_shortAddLong_eq_two_of_three_le_chainTopCoeff htop hk hl⟩
 
 /-- A root obtained by adding two long roots in the pinned `G₂` datum is long: the long roots
 form a closed subsystem of type `A₂`. -/

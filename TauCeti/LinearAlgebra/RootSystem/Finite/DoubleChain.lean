@@ -17,6 +17,9 @@ A local bound on the string length determines its descending and ascending coeff
 The exclusions `3α + β` and `α + 2β` needed in the Chevalley commutator formula follow
 from these coefficients, without reducedness or a global Cartan-integer bound.
 
+Two general facts about root strings are also proved without reducedness: a string has at most
+four roots, and a nonzero ascending coefficient makes its two roots linearly independent.
+
 ## References
 
 * R. Steinberg, *Lectures on Chevalley Groups*, Chapter 3, Lemma 15.
@@ -30,6 +33,31 @@ namespace RootPairing
 variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N) [Finite ι] [P.IsCrystallographic]
+
+/-- A root string has at most four roots. Unlike
+`RootPairing.chainBotCoeff_add_chainTopCoeff_le_three`, this does not assume that the root
+pairing is reduced. -/
+theorem chainBotCoeff_add_chainTopCoeff_le_three' (α β : ι) :
+    P.chainBotCoeff α β + P.chainTopCoeff α β ≤ 3 := by
+  by_cases h : LinearIndependent R ![P.root α, P.root β]
+  swap; · simp [chainTopCoeff_of_not_linearIndependent, chainBotCoeff_of_not_linearIndependent, h]
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have hli : LinearIndependent R ![P.root α, P.root (P.chainTopIdx α β)] := by
+    rwa [P.root_chainTopIdx, add_comm (P.root β), ← natCast_zsmul,
+      LinearIndependent.pair_add_smul_right_iff]
+  have hw := (P.linearIndependent_iff_coxeterWeightIn_ne_four ℤ).mp hli
+  have hsum := P.chainBotCoeff_add_chainTopCoeff_eq_pairingIn_chainTopIdx h
+  have hp := P.pairingIn_pairingIn_mem_set_of_isCrystallographic α (P.chainTopIdx α β)
+  simp only [coxeterWeightIn] at hw
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hp
+  rcases hp with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+    obtain ⟨h₁, h₂⟩ := h <;> rw [h₁, h₂] at hw <;> norm_num at hw <;> omega
+
+variable {P} in
+/-- Two roots joined by a nontrivial ascending root string are linearly independent. -/
+theorem linearIndependent_of_chainTopCoeff_ne_zero {α β : ι} (h : P.chainTopCoeff α β ≠ 0) :
+    LinearIndependent R ![P.root α, P.root β] :=
+  not_imp_comm.mp P.chainTopCoeff_of_not_linearIndependent h
 
 /-- The step and initial roots of a double chain are linearly independent, even in a
 non-reduced root pairing. -/
@@ -105,10 +133,7 @@ theorem root_add_root_notMem_range_root_of_chainBotCoeff_eq_zero_of_chainTopCoef
     {α β γ : ι} (hγ : P.root γ = P.root α + P.root β)
     (hbot : P.chainBotCoeff α β = 0) (htop : P.chainTopCoeff α β = 2) :
     P.root β + P.root γ ∉ Set.range P.root := by
-  have hli : LinearIndependent R ![P.root α, P.root β] := by
-    by_contra hli
-    have := P.chainTopCoeff_of_not_linearIndependent hli
-    omega
+  have hli := linearIndependent_of_chainTopCoeff_ne_zero (P := P) (α := α) (β := β) (by omega)
   have hrev := P.chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two
     hbot htop
   have htwo : P.root α + 2 • P.root β ∉ Set.range P.root := by
