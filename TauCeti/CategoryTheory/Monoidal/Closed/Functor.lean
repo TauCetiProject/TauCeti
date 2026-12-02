@@ -375,15 +375,9 @@ theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C
   rw [CategoryTheory.Functor.uncurry_ihomComparison]
   let comm₁ : R ⋙ tensorLeft (R.obj A) ⋙ L ≅ tensorLeft A ⋙ 𝟭 C :=
     NatIso.ofComponents (fun X ↦ (adj.tensorIsoOfIsIsoCounit A X).symm) (fun f ↦ by
-      dsimp
-      simp only [adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ]
-      have h := adj.counit.naturality f
-      dsimp at h
-      rw [Category.assoc, ← Functor.OplaxMonoidal.δ_natural_right_assoc,
-        tensorHom_def', ← MonoidalCategory.whiskerLeft_comp_assoc,
-        h, whisker_exchange,
-        tensorHom_def_assoc, MonoidalCategory.whiskerLeft_comp]
-      simp only [Functor.id_obj])
+      dsimp only [Functor.comp_map, curriedTensor_obj_map, Functor.id_map, Iso.symm_hom]
+      simpa only [Functor.map_id, id_tensorHom] using
+        adj.tensorIsoOfIsIsoCounit_inv_naturality (𝟙 A) f)
   have hcomm₁ (X : C) : comm₁.hom.app X = Functor.OplaxMonoidal.δ L (R.obj A) (R.obj X) ≫
       (adj.counit.app A ⊗ₘ adj.counit.app X) := by
     simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom,

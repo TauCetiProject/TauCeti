@@ -45,6 +45,8 @@ adjoints.
 When the relevant counit and tensorator components are invertible,
 `CategoryTheory.Adjunction.tensorIsoOfIsIsoCounit` identifies the target tensor product
 with the left adjoint applied to the tensor product of the right-adjoint images.
+Its inverse is natural in both objects
+(`CategoryTheory.Adjunction.tensorIsoOfIsIsoCounit_inv_naturality`).
 
 Along a monoidal adjunction `F ⊣ G`, transposition carries the oplax unit and tensor comparisons
 of `F` to the lax ones of `G` (`CategoryTheory.Adjunction.homEquiv_η_comp` and
@@ -401,6 +403,20 @@ theorem tensorIsoOfIsIsoCounit_inv :
       inv (μ F (G.obj X) (G.obj Y)) ≫ (adj.counit.app X ⊗ₘ adj.counit.app Y) := by
   simp only [tensorIsoOfIsIsoCounit, Iso.trans_inv, Iso.symm_inv, tensorIso_hom,
     asIso_inv, asIso_hom]
+
+variable {X Y} in
+/-- The inverse tensor comparison commutes with the tensor product of two morphisms. -/
+theorem tensorIsoOfIsIsoCounit_inv_naturality {X' Y' : D}
+    [IsIso (adj.counit.app X')] [IsIso (adj.counit.app Y')]
+    [IsIso (μ F (G.obj X') (G.obj Y'))] (f : X ⟶ X') (g : Y ⟶ Y') :
+    F.map (G.map f ⊗ₘ G.map g) ≫ (adj.tensorIsoOfIsIsoCounit X' Y').inv =
+      (adj.tensorIsoOfIsIsoCounit X Y).inv ≫ (f ⊗ₘ g) := by
+  have hμ : F.map (G.map f ⊗ₘ G.map g) ≫ inv (μ F (G.obj X') (G.obj Y')) =
+      inv (μ F (G.obj X) (G.obj Y)) ≫ (F.map (G.map f) ⊗ₘ F.map (G.map g)) := by
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, μ_natural]
+  have hcounit := NatTrans.tensor_naturality adj.counit adj.counit f g
+  simp only [Functor.comp_map, Functor.id_map] at hcounit
+  simp only [adj.tensorIsoOfIsIsoCounit_inv, Category.assoc, reassoc_of% hμ, hcounit]
 
 end TensorIso
 
