@@ -1171,6 +1171,7 @@ lemma polynomialPoint_zero :
   rw [h]
 
 /-- A polynomial chart point lies in its own chart. -/
+@[simp↓]
 lemma polynomialPoint_mem_range_polynomialChartι (f : R →+* A) (i : Fin 2) (a : A)
     (x : Spec (.of A)) : polynomialPoint R f i a x ∈ Set.range (polynomialChartι R i) := by
   rw [polynomialPoint_def, Scheme.Hom.comp_apply]
@@ -1178,13 +1179,15 @@ lemma polynomialPoint_mem_range_polynomialChartι (f : R →+* A) (i : Fin 2) (a
 
 /-- The point with normalized coordinate `a` in the chart `D₊(Xᵢ)` lies, at `x`, in the other
 chart exactly when `a` does not vanish at `x`. -/
+@[simp↓]
 lemma polynomialPoint_mem_range_polynomialChartι_rev_iff (f : R →+* A) (i : Fin 2) (a : A)
     (x : Spec (.of A)) :
     polynomialPoint R f i a x ∈ Set.range (polynomialChartι R i.rev) ↔ a ∉ x.asIdeal := by
-  rw [polynomialPoint_def, Scheme.Hom.comp_apply, polynomialChartι_mem_range_iff]
-  -- `Spec` has the prime-spectrum carrier, on which `Spec.map` acts by `PrimeSpectrum.comap`.
-  change X ∉ Ideal.comap (eval₂RingHom f a) x.asIdeal ↔ _
-  rw [Ideal.mem_comap, coe_eval₂RingHom, eval₂_X]
+  -- `comap_asIdeal` is instantiated explicitly because `x` is a point of `Spec`, whose carrier
+  -- is only definitionally `PrimeSpectrum`, so the bare pattern does not match.
+  rw [polynomialPoint_def, Scheme.Hom.comp_apply, polynomialChartι_mem_range_iff, Spec.map_apply,
+    CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal (eval₂RingHom f a) x, Ideal.mem_comap,
+    coe_eval₂RingHom, eval₂_X]
 
 /-- The native projective line, regarded as an object of the category over `Spec R`. -/
 noncomputable abbrev toOver : Over (Spec (.of R)) :=

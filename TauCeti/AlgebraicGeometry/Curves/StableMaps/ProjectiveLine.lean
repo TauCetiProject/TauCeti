@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Smooth
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
 
 /-!
 # Stable maps from the projective line
@@ -15,39 +14,32 @@ public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
 A prestable map over a separably closed field with smooth irreducible source of genus `g` and
 `n` markings is a stable fibre exactly when, if it is constant, `2 < 2g + n`
 (`TauCeti.AlgebraicGeometry.PrestableMap.isStableFiber_iff_of_smoothLocus_eq_top`). The
-projective line is the basic case. Formation of `ℙ¹` commutes with base change
-(`TauCeti.AlgebraicGeometry.projectiveLine.isPullback_baseChangeProjection`), so a pointed
-prestable family over `Spec R` whose total space is `ℙ¹_R` has base change to `Spec S` with total
-space `ℙ¹_S`
-(`TauCeti.AlgebraicGeometry.PointedPrestableFamily.pullbackIsoProjectiveLine`). Since `ℙ¹` has
-genus zero, a prestable map over a commutative ring `k` whose source is `ℙ¹_k` is stable exactly
-when, on every geometric fibre on which it is constant, it carries at least three markings
+projective line is the basic case. A pointed prestable family over `Spec R` whose total space is
+`ℙ¹_R` has base change to `Spec S` with total space `ℙ¹_S`
+(`TauCeti.AlgebraicGeometry.PointedPrestableFamily.pullbackIsoProjectiveLine`), and over a
+separably closed field its dual graph is stable exactly when it has at least three markings
+(`TauCeti.AlgebraicGeometry.PointedPrestableFamily.isStable_dualGraph_iff_of_iso_projectiveLine`).
+Since `ℙ¹` has genus zero, a prestable map over a commutative ring `k` whose source is `ℙ¹_k` is
+stable exactly when, on every geometric fibre on which it is constant, it carries at least three
+markings
 (`TauCeti.AlgebraicGeometry.PrestableMap.isStableMap_iff_of_iso_projectiveLine`). In particular,
 over a field, a nonconstant map from `ℙ¹_k` is stable whatever its markings, since its geometric
 fibres are nonconstant, although its pointed source is not stable with fewer than three markings,
 and over a nontrivial ring a constant map from `ℙ¹_k` is stable exactly when it carries at least
-three markings. These are the checks of the stability condition on maps from the projective line.
-
-## Main definitions
-
-* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.pullbackIsoProjectiveLine`: the total space of
-  the base change along `Spec S ⟶ Spec R` of a pointed prestable family with total space `ℙ¹_R`
-  is `ℙ¹_S`.
+three markings. So stability of a map is weaker than stability of its pointed source.
 
 ## Main results
 
 In the namespace `TauCeti.AlgebraicGeometry`:
 
-* `PointedPrestableFamily.isStable_dualGraph_iff_of_iso_projectiveLine`: over a separably closed
-  field, the dual graph of `ℙ¹` with `n` markings is stable exactly when `3 ≤ n`.
 * `PrestableMap.isStableMap_iff_of_iso_projectiveLine`: a prestable map with source `ℙ¹` is
   stable exactly when each geometric fibre on which it is constant has `3 ≤ n`.
 * `PrestableMap.isStableMap_of_iso_projectiveLine_of_not_subsingleton`: over a field, a
   nonconstant map from `ℙ¹` is stable.
 * `PrestableMap.isStableMap_of_iso_projectiveLine_of_three_le`: a map from `ℙ¹` with at least
   three markings is stable.
-* `PrestableMap.isStableMap_const_iff_of_iso_projectiveLine`: a constant map from `ℙ¹` is stable
-  exactly when it has at least three markings.
+* `PrestableMap.isStableMap_const_iff_of_iso_projectiveLine`: over a nontrivial ring, a constant
+  map from `ℙ¹` is stable exactly when it has at least three markings.
 
 ## References
 
@@ -68,60 +60,6 @@ namespace TauCeti.AlgebraicGeometry
 universe u
 
 variable {n : ℕ}
-
-namespace PointedPrestableFamily
-
-section BaseChange
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-  (P : PointedPrestableFamily (Spec (.of R)) n)
-
-/-- **The base change of a pointed prestable family with total space `ℙ¹_R` along
-`Spec S ⟶ Spec R` has total space `ℙ¹_S`.** -/
-def pullbackIsoProjectiveLine (e : P.total ≅ projectiveLine R)
-    (he : e.hom ≫ (projectiveLine R ↘ Spec (.of R)) = P.toBase) :
-    (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).total ≅ projectiveLine S :=
-  -- Transport the pullback square of the family along `e`, then compare it with the base-change
-  -- square of `ℙ¹`.
-  ((IsPullback.of_hasPullback P.toBase _).of_iso (fst' := Limits.pullback.fst _ _ ≫ e.hom)
-    (snd' := Limits.pullback.snd _ _) (Iso.refl _) e (Iso.refl _) (Iso.refl _)
-    (by simp) (by simp) (by simp [he]) (by simp)).isoIsPullback _ _
-    (projectiveLine.isPullback_baseChangeProjection R S)
-
-/-- The identification of the base change with `ℙ¹_S` lies over `ℙ¹_R`. -/
-@[reassoc (attr := simp)]
-theorem pullbackIsoProjectiveLine_hom_baseChangeProjection (e : P.total ≅ projectiveLine R)
-    (he : e.hom ≫ (projectiveLine R ↘ Spec (.of R)) = P.toBase) :
-    (P.pullbackIsoProjectiveLine (S := S) e he).hom ≫ projectiveLine.baseChangeProjection R S =
-      Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap R S))) ≫ e.hom :=
-  IsPullback.isoIsPullback_hom_fst ..
-
-/-- The identification of the base change with `ℙ¹_S` lies over `Spec S`. -/
-@[reassoc (attr := simp)]
-theorem pullbackIsoProjectiveLine_hom_comp (e : P.total ≅ projectiveLine R)
-    (he : e.hom ≫ (projectiveLine R ↘ Spec (.of R)) = P.toBase) :
-    (P.pullbackIsoProjectiveLine e he).hom ≫ (projectiveLine S ↘ Spec (.of S)) =
-      (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).toBase :=
-  IsPullback.isoIsPullback_hom_snd ..
-
-end BaseChange
-
-/-- **Over a separably closed field, the dual graph of the projective line with `n` markings is
-stable exactly when `3 ≤ n`.** -/
-theorem isStable_dualGraph_iff_of_iso_projectiveLine {K : Type u} [Field K] [IsSepClosed K]
-    (P : PointedPrestableFamily (Spec (.of K)) n) (e : P.total ≅ projectiveLine K)
-    (he : e.hom ≫ (projectiveLine K ↘ Spec (.of K)) = P.toBase) :
-    P.dualGraph.IsStable ↔ 3 ≤ n := by
-  -- The projective line is smooth and irreducible of genus zero, so its dual graph has a single
-  -- vertex of log-canonical degree `n - 2`.
-  have hs := Scheme.Hom.smoothLocus_eq_top (projectiveLine K ↘ Spec (.of K))
-  rw [(Scheme.dualGraphIsoOfIso e he P.markingPoint
-      (fun i ↦ ⟨e.hom (P.markingPoint i), by simp [hs]⟩) fun _ ↦ rfl).isStable_iff,
-    Scheme.isStable_dualGraph_iff_of_smoothLocus_eq_top _ _ hs, projectiveLine.genus_eq_zero,
-    Fintype.card_fin]
-  omega
-
-end PointedPrestableFamily
 
 namespace PrestableMap
 
