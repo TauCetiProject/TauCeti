@@ -175,7 +175,7 @@ private theorem exists_logPattern_cover {Γ : Subgroup (SUnitTuple S (n := n))} 
 total absolute sum is at most `2n`, and the local maxima with zero sum to one. For every tuple
 of positive absolute affine logarithmic height `h`, some pattern multiplied by `h` approximates
 its local logarithms with total absolute error at most `h/(2n)`. -/
-theorem exists_finset_log_patterns (hn : 0 < n)
+theorem exists_finset_forall_sum_abs_log_normAbs_sub_mul_le (hn : 0 < n)
     {Γ : Subgroup (Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
     (hr : Module.rank ℤ (Additive Γ) ≤ r) :
     ∃ B : Finset (Fin n → (S ⊕ InfinitePlace K) → ℝ),
@@ -203,16 +203,16 @@ theorem exists_finset_log_patterns (hn : 0 < n)
   · intro x
     dsimp only
     intro hx
-    obtain ⟨m, hm, hxm⟩ := hcover x hx
+    have hx' : 0 < tupleHeight S x.val := by simpa only [tupleHeight] using hx
+    obtain ⟨m, hm, hxm⟩ := hcover x hx'
     refine ⟨m, hm, ?_⟩
-    have hx' : 0 < tupleHeight S x.val := hx
     have hscale (i : Fin n) (v : S ⊕ InfinitePlace K) :
         tupleHeight S x.val * |logPattern S x.val i v - m i v| =
           |localLog S x.val i v - tupleHeight S x.val * m i v| := by
       calc
         _ = |tupleHeight S x.val * (logPattern S x.val i v - m i v)| := by
           rw [abs_mul, abs_of_pos hx']
-        _ = _ := by rw [logPattern, mul_sub, ← mul_div_assoc, mul_div_cancel_left₀ _ hx'.ne']
+        _ = _ := by simp only [logPattern, mul_sub, mul_div_cancel₀ _ hx'.ne']
     have hscaled := mul_le_mul_of_nonneg_left hxm hx'.le
     rw [hε, ← mul_div_assoc, mul_one] at hscaled
     simp only [Finset.mul_sum, hscale] at hscaled
