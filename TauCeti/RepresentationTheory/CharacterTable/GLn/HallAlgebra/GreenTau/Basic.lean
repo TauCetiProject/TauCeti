@@ -35,10 +35,13 @@ unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from 
 When moreover `T` is injective on the `(q ^ d - 1)`-th roots of unity of `K` and `P` has a root
 in `K`, the `τ_P` of the monic irreducible `P` with `P(0) ≠ 0` are orthonormal for the inner
 products `⟨·, ·⟩_d` on `GL_d(k)` (`rankInner_greenTau`), and `τ_P` is orthogonal to the constant
-function `𝟙` when also `P(1) ≠ 0` (`mulAdjoint_greenTau_constOne_eq_zero`). The first result
+function `𝟙` when also `P(1) ≠ 0` (`mulAdjoint_greenTau_constOne_eq_zero`). Consequently, for any
+multiset `s` of irreducible polynomials `P ∈ k[X]` with `P(0) ≠ 0`, `P(1) ≠ 0`, a root in `K`, and
+`T` injective on the `(q ^ deg P - 1)`-th roots of unity, pairing with `∏_{P ∈ s} τ_P` is invariant
+under right multiplication by `𝟙` (`rankInner_prod_greenTau_mul_constOne`). The first result
 feeds the orthonormality of the Hall products of the `τ_P` indexed by squarefree labels; the second
-feeds the pairing identity for the products `A ∗ 𝟙`. Irreducibility of the resulting characters
-needs a separate character argument.
+and third feed the pairing identity for the products `A ∗ 𝟙`. Irreducibility of the resulting
+characters needs a separate character argument.
 
 ## Main definitions
 
@@ -60,6 +63,9 @@ needs a separate character argument.
   `⟨τ_P, τ_S⟩_{deg P} = if P = S then 1 else 0`.
 * `TauCeti.HallAlgebra.mulAdjoint_greenTau_constOne_eq_zero`: if `P(1) ≠ 0`, then
   `∂_{deg P, τ_P} 𝟙 = 0`.
+* `TauCeti.HallAlgebra.rankInner_prod_greenTau_mul_constOne`: invariance
+  `⟨∏_{P ∈ s} τ_P, A * 𝟙⟩_r = ⟨∏_{P ∈ s} τ_P, A⟩_r` for irreducible `P ∈ s` with `P(0) ≠ 0`,
+  `P(1) ≠ 0`, a root in `K`, and `T` injective on the `(|k| ^ deg P - 1)`-th roots of unity.
 
 ## References
 
@@ -73,6 +79,11 @@ needs a separate character argument.
   `New.greenTau`, `New.isCuspidal_greenTau`, `New.greenTau_eq_zero_of_dim_ne`,
   `New.rankInner_greenTau`,
   `New.rankPart_greenCuspidal_pow`, and `New.greenTau_eq`.
+* `rankInner_prod_greenTau_mul_constOne` is adapted from
+  `src/Lib/LocalGL/Green/LabelCharacters.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean at commit 647eeedb4f0aad9f7b0068b7d46818b5e505f4fe,
+  Apache 2.0, Copyright 2026 Anthropic PBC): `New.rankInner_labelChar_mul_constOne`, generalized
+  to arbitrary multisets of irreducible polynomials with roots in `K`.
 -/
 
 public section
@@ -305,6 +316,22 @@ theorem mulAdjoint_greenTau_constOne_eq_zero
   -- The two means differ only in their `Fintype (AdjoinRoot P)ˣ` instances, one from `classical`
   -- and one from `Fintype.ofFinite`; `Fintype (AdjoinRoot P)ˣ` is a subsingleton.
   exact congrArg (Finset.expect · _) (congrArg (@Finset.univ _) (Subsingleton.elim _ _))
+
+/-- For any multiset `s` of irreducible polynomials in `k[X]` with nonzero constant terms,
+`P(1) ≠ 0`, roots in `K`, and `T` injective on the `(|k| ^ deg P - 1)`-th roots of unity, pairing
+with `∏_{P ∈ s} τ_P` is invariant under right multiplication by `𝟙`. -/
+theorem rankInner_prod_greenTau_mul_constOne (T : MulChar K ℂ) {s : Multiset k[X]}
+    (hT : ∀ P ∈ s, Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    (h_irred : ∀ P ∈ s, Irreducible P) (h_coeff : ∀ P ∈ s, P.coeff 0 ≠ 0)
+    (h_eval : ∀ P ∈ s, P.eval 1 ≠ 0) (h_root : ∀ P ∈ s, ∃ x : K, aeval x P = 0)
+    (r : ℕ) (A : HallAlgebra k) :
+    rankInner r (s.map (greenTau T)).prod (A * constOne) =
+      rankInner r (s.map (greenTau T)).prod A :=
+  rankInner_prod_mul_constOne (d := Polynomial.natDegree) (fun P _ ↦ isCuspidal_greenTau T P)
+    (fun P _ _ hc ↦ greenTau_eq_zero_of_dim_ne T P hc)
+    (fun P hP ↦ (mulAdjoint_constOne_eq_zero_iff P.natDegree (greenTau T P)).mp
+      (mulAdjoint_greenTau_constOne_eq_zero (hT P hP) (h_irred P hP) (h_coeff P hP)
+        (h_eval P hP) (h_root P hP))) r A
 
 end Orthonormality
 
