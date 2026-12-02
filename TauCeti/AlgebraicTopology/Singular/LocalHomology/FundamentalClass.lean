@@ -367,8 +367,8 @@ theorem localHomologyRestriction_localOrientationAlong_of_ne {z : M} {U : Set M}
     (hz : z ∈ U) (hUZ : ∀ x ∈ U, x ∈ Z → x = z) {x : M} (hx : x ∈ Z) (hxz : x ≠ z) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) (singleton_subset_iff.2 hx) n
       (o.localOrientationAlong hU hz hUZ) = 0 := by
-  rw [localOrientationAlong, ← ConcreteCategory.comp_apply,
-    localHomologyAlong_comp_localHomologyRestriction_of_ne _ hU hz hUZ hx hxz]
+  rw [localOrientationAlong,
+    localHomologyAlong_comp_localHomologyRestriction_of_ne_apply _ hU hz hUZ hx hxz]
   simp
 
 /-- **The fundamental class along a finite set is a sum of local orientations.** For a finite set

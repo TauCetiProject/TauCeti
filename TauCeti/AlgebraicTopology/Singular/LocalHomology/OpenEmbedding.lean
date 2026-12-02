@@ -244,7 +244,7 @@ lemma localHomologyAlong_def
 
 /-- Followed by the map induced by `g : M → P`, `localHomologyAlong` is the inverse of the excision
 isomorphism of `U` followed by the map induced by the restriction of `g` to `U`. -/
-@[reassoc]
+@[reassoc, elementwise]
 lemma localHomologyAlong_comp_localHomologyMap (g : C(M, P)) {W : Set P} (hW : g ⁻¹' W ⊆ Z)
     (h : (g.comp ⟨Subtype.val, continuous_subtypeVal⟩) ⁻¹' W ⊆ {(⟨x, hx⟩ : U)}) (k : ℕ) :
     localHomologyAlong R hU hx hUZ k ≫ localHomologyMap R g hW k =
@@ -261,7 +261,7 @@ lemma localHomologyAlong_comp_localHomologyRestriction_self (hxZ : x ∈ Z) (k :
     localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap]
 
 /-- `localHomologyAlong` restricts to `0` at every point of `Z` other than `x`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma localHomologyAlong_comp_localHomologyRestriction_of_ne {z : M} (hz : z ∈ Z) (hzx : z ≠ x)
     (k : ℕ) :
     localHomologyAlong R hU hx hUZ k ≫ localHomologyRestriction R (singleton_subset_iff.2 hz) k =

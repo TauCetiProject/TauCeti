@@ -106,8 +106,7 @@ private theorem span_localHomologyMap_localHomologyAlong_eq_top {f : C(M, N)}
   have := isIso_localHomologyMap (ModuleCat.of K K) _ hf hpre isClosed_singleton
     (singleton_subset_iff.2 ⟨⟨x, hx⟩, rfl⟩) n
   -- Read along `Z`, `f` is the map induced by the open embedding `f|_U`, an isomorphism.
-  rw [← ConcreteCategory.comp_apply,
-    localHomologyAlong_comp_localHomologyMap _ _ _ _ f hZ hpre.subset, ConcreteCategory.comp_apply,
+  rw [localHomologyAlong_comp_localHomologyMap_apply _ _ _ _ f hZ hpre.subset,
     ModuleCat.span_singleton_apply_eq_top_iff,
     ModuleCat.span_singleton_apply_eq_top_iff]
   exact ha
@@ -145,9 +144,8 @@ theorem singularHomologyToLocalHomology_singularHomologyMap_eq_ncard_smul {f : C
     rw [← singularHomologyToLocalHomology_eq_localHomologyRestriction _ hz, map_sum,
       Finset.sum_eq_single ⟨z, hz⟩ (fun x _ hxz ↦ ?_) (by simp),
       localHomologyAlong_comp_localHomologyRestriction_self_apply (hxZ := hz)]
-    rw [← ConcreteCategory.comp_apply,
-      localHomologyAlong_comp_localHomologyRestriction_of_ne _ _ _ _ hz
-        fun h ↦ hxz (Subtype.ext h.symm)]
+    rw [localHomologyAlong_comp_localHomologyRestriction_of_ne_apply _ _ _ _ hz
+      fun h ↦ hxz (Subtype.ext h.symm)]
     simp
   -- `f` carries each summand to a generator of the local homology at `y`, which is `b`.
   have hsheet (x : f ⁻¹' {y}) :
