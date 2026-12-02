@@ -34,7 +34,10 @@ every field of `A_m^s` is moreover a `Cⁿ` map (`SobolevFieldSpace.contDiff`). 
 field is the reference section `α_m` plus a continuous real-linear function of its real coordinates
 with values in the bounded continuous functions (`SobolevFieldSpace.sectionBCF`), so it is
 Lipschitz in the real coordinates, uniformly on the plane
-(`SobolevFieldSpace.exists_forall_norm_sectionValue_sub_le_mul`).
+(`SobolevFieldSpace.exists_forall_norm_sectionValue_sub_le_mul`). Likewise the whole field of real
+coordinates is a continuous real-linear function of them, with values in the bounded continuous
+functions (`continuousRepFieldBCF`) and, through its `L²` class, in `L²(ℂ; ℝ⁴)`
+(`continuousRepFieldLp`).
 
 **The real equation map.** The vortex equation `∂bar_a α = 0`, `*iF_a = (1 - |α|²) / 8` is
 realized on complexified coordinates by the analytic map
@@ -154,6 +157,69 @@ theorem continuousRepField_mem_sobolevFields (hs : 1 < s) {h : 0 ≤ s}
     (u : Fin 4 → realSubmodule ℂ h) : continuousRepField u ∈ sobolevFields s :=
   mem_sobolevFields.2 fun j ↦
     continuousRep_mem_realSobolevFunctions (finrank_real_complex_lt_two_mul hs) (u j)
+
+section Bounded
+
+open BoundedContinuousFunction Complex
+open scoped BoundedContinuousFunction
+
+variable {h : 0 ≤ s}
+
+/-- The field of real coordinates `u ∈ (H^s_ℝ)⁴`, `s > 1`, as a bounded continuous function,
+real-linear and continuous in `u` (`continuousRepFieldBCF_apply`). -/
+def continuousRepFieldBCF (hs : 1 < s) :
+    (Fin 4 → realSubmodule ℂ h) →L[ℝ] ℂ →ᵇ EuclideanSpace ℝ (Fin 4) :=
+  ∑ j : Fin 4, ((ContinuousLinearMap.toSpanSingleton ℝ
+      (EuclideanSpace.single j (1 : ℝ))).compLeftContinuousBounded ℂ).comp
+    ((reCLM.compLeftContinuousBounded ℂ).comp
+      ((((toBCF (finrank_real_complex_lt_two_mul hs)).restrictScalars ℝ).comp
+        (realSubmodule ℂ h).subtypeL).comp (ContinuousLinearMap.proj j)))
+
+/-- `continuousRepFieldBCF hs u` is the field of continuous representatives of `u`. -/
+@[simp]
+theorem continuousRepFieldBCF_apply (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) (z : ℂ) :
+    continuousRepFieldBCF hs u z = continuousRepField u z := by
+  ext j
+  simp [continuousRepFieldBCF, toZeroAtInfty_coe_apply_eq_continuousRep, Pi.single_apply]
+
+/-- The `L²` class of the field of real coordinates `u ∈ (H^s_ℝ)⁴`, real-linear and continuous in
+`u`; for `s > 1` it is the class of `continuousRepField u` (`coeFn_continuousRepFieldLp`). -/
+def continuousRepFieldLp (h : 0 ≤ s) :
+    (Fin 4 → realSubmodule ℂ h) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) :=
+  ∑ j : Fin 4, ((ContinuousLinearMap.toSpanSingleton ℝ
+      (EuclideanSpace.single j (1 : ℝ))).compLpL 2 volume).comp
+    ((reCLM.compLpL 2 volume).comp
+      ((((inclusionLp h).restrictScalars ℝ).comp (realSubmodule ℂ h).subtypeL).comp
+        (ContinuousLinearMap.proj j)))
+
+/-- For `s > 1`, the `L²` class `continuousRepFieldLp h u` is represented by the field of
+continuous representatives of `u`. -/
+theorem coeFn_continuousRepFieldLp (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) :
+    continuousRepFieldLp h u =ᵐ[volume] continuousRepField u := by
+  set g : Fin 4 → Lp ℝ 2 (volume : Measure ℂ) := fun j ↦
+    reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ)))
+  have hg : ∀ᵐ z, ∀ j : Fin 4, g j z = continuousRepField u z j := by
+    refine ae_all_iff.2 fun j ↦ ?_
+    filter_upwards [reCLM.coeFn_compLpL (μ := volume) (p := 2) (inclusionLp h (u j : H^{s}(ℂ))),
+      coeFn_inclusionLp_ae_eq_continuousRepField hs u j] with z h₁ h₂
+    simp only [g, h₁, h₂, reCLM_apply, ofReal_re]
+  have hv : ∀ᵐ z, ∀ j : Fin 4,
+      (ContinuousLinearMap.compLpL 2 volume (ContinuousLinearMap.toSpanSingleton ℝ
+        (EuclideanSpace.single j (1 : ℝ))) (g j)) z = g j z • EuclideanSpace.single j (1 : ℝ) :=
+    ae_all_iff.2 fun j ↦ (ContinuousLinearMap.toSpanSingleton ℝ
+      (EuclideanSpace.single j (1 : ℝ))).coeFn_compLpL (g j)
+  filter_upwards [Lp.coeFn_finsetSum (μ := volume) (p := 2) Finset.univ fun j : Fin 4 ↦
+      ContinuousLinearMap.compLpL 2 volume (ContinuousLinearMap.toSpanSingleton ℝ
+        (EuclideanSpace.single j (1 : ℝ))) (g j), hv, hg] with z h₁ h₂ h₃
+  simp only [continuousRepFieldLp, FunLike.coe_sum, Finset.sum_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+    ContinuousLinearMap.coe_restrictScalars', Submodule.coe_subtypeL, Submodule.coe_subtype]
+  rw [h₁]
+  simp only [Finset.sum_apply, h₂, h₃]
+  ext i
+  simp [WithLp.ofLp_sum, EuclideanSpace.single, Pi.single_apply]
+
+end Bounded
 
 namespace SobolevFieldSpace
 
