@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Center
 
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # External tensor products in monoid algebras of finite products
@@ -23,8 +24,8 @@ requiring the monoids `G i` to be finite.
 ## Main declarations
 * `MonoidAlgebra.piTensor`, `MonoidAlgebra.coeff_piTensor`, `MonoidAlgebra.piTensor_single`,
   `MonoidAlgebra.piTensor_mul_eq_zero`, `MonoidAlgebra.piTensor_mulSingle`,
-  `MonoidAlgebra.piTensor_mem_center`, `MonoidAlgebra.centerMapRingHom_piTensor`,
-  `MonoidAlgebra.orthogonalIdempotents_piTensor`.
+  `MonoidAlgebra.piTensor_mem_center`, `MonoidAlgebra.mapRingHom_piTensor`,
+  `MonoidAlgebra.centerMapRingHom_piTensor`, `MonoidAlgebra.orthogonalIdempotents_piTensor`.
 * `Representation.asAlgebraHom_piTensor_mulSingle`,
   `Representation.asAlgebraHom_piTensor_apply_eq_zero`.
 
@@ -56,14 +57,12 @@ noncomputable def piTensor :
     ext g; simp [MonoidAlgebra.one_def, Finsupp.single_apply, Finset.prod_boole, funext_iff]
   map_mul' x y := by
     let _ : Fintype ι := Fintype.ofFinite ι; classical
-    ext g; simp only [Pi.mul_apply, Finsupp.onFinset_apply, coeff_mul, Finsupp.sum]
-    simp_rw [Finset.prod_univ_sum]
-    rw [Finset.sum_subset Finsupp.support_onFinset_subset fun a _ ha ↦ by
-      rw [Finsupp.notMem_support_iff, Finsupp.onFinset_apply] at ha; simp [ha]]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [Finset.sum_subset Finsupp.support_onFinset_subset fun b _ hb ↦ by
-      rw [Finsupp.notMem_support_iff, Finsupp.onFinset_apply] at hb; simp [hb]]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    ext g
+    simp only [Pi.mul_apply, Finsupp.onFinset_apply, coeff_mul]
+    rw [Finsupp.sum_onFinset _ _ _ _ (by simp),
+      Finset.sum_congr rfl fun a _ ↦ Finsupp.sum_onFinset _ _ _ _ (by simp)]
+    simp only [Finsupp.sum, Finset.prod_univ_sum]
+    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
     by_cases h : a * b = g
     · subst h; simp [Finset.prod_mul_distrib]
     · have ⟨i, hi⟩ : ∃ i, a i * b i ≠ g i := by contrapose! h; exact funext h
@@ -130,13 +129,20 @@ theorem piTensor_mem_center {x : (i : ι) → MonoidAlgebra R (G i)}
     rw [hsingle, smul_mul_assoc, mul_smul_comm, ← map_mul, ← map_mul]
     congr 2; funext i; exact (Subalgebra.mem_center_iff.mp (hx i)) (single (g i) 1)
 
+/-- Coefficient base change (`mapRingHom`) commutes with `piTensor`. -/
+theorem mapRingHom_piTensor {S : Type*} [CommSemiring S] (f : R →+* S)
+    (x : (i : ι) → MonoidAlgebra R (G i)) :
+    mapRingHom ((i : ι) → G i) f (piTensor x) =
+      piTensor fun i ↦ mapRingHom (G i) f (x i) := by
+  have := Fintype.ofFinite ι; ext g; simp [map_prod]
+
 /-- Coefficient base change on centers (`centerMapRingHom`) commutes with `piTensor`. -/
 theorem centerMapRingHom_piTensor {S : Type*} [CommSemiring S] (f : R →+* S)
     (x : (i : ι) → Subalgebra.center R (MonoidAlgebra R (G i))) :
     (centerMapRingHom ((i : ι) → G i) f ⟨piTensor fun i ↦ (x i : MonoidAlgebra R (G i)),
       piTensor_mem_center fun i ↦ (x i).property⟩ : MonoidAlgebra S ((i : ι) → G i)) =
       piTensor fun i ↦ (centerMapRingHom (G i) f (x i) : MonoidAlgebra S (G i)) := by
-  have := Fintype.ofFinite ι; ext g; simp [map_prod]
+  simpa using mapRingHom_piTensor f fun i ↦ (x i : MonoidAlgebra R (G i))
 
 /-- External tensor products of orthogonal idempotent families are orthogonal idempotents. -/
 theorem orthogonalIdempotents_piTensor {κ : ι → Type*}
@@ -160,10 +166,7 @@ theorem asAlgebraHom_piTensor_mulSingle (ρ : Representation R ((i : ι) → G i
     ρ.asAlgebraHom (MonoidAlgebra.piTensor (Pi.mulSingle i a)) =
       Representation.asAlgebraHom (ρ.comp (MonoidHom.mulSingle G i)) a := by
   rw [MonoidAlgebra.piTensor_mulSingle]
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp [MonoidAlgebra.mapDomain_zero]
-  | add x y hx hy => simp [MonoidAlgebra.mapDomain_add, hx, hy]
-  | single g r => simp [MonoidAlgebra.mapDomain_single, Representation.asAlgebraHom_single]
+  exact Representation.asAlgebraHom_mapDomain ρ (MonoidHom.mulSingle G i) a
 
 /-- If `x i` annihilates `v` in `ρ` restricted to `G i`, then `piTensor x` annihilates `v`. -/
 theorem asAlgebraHom_piTensor_apply_eq_zero (ρ : Representation R ((i : ι) → G i) V)
