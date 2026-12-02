@@ -10,16 +10,17 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 /-!
 # Basic facts about indexed tensor products
 
-If every element of one factor is its own additive inverse, then so is every element of an
-indexed tensor product. This holds over a ring of characteristic two
-and also, for instance, for a module of `𝔽₂`-valued cochains regarded over `ℤ`; it is how terms
-appearing twice cancel in sign-free constructions on tensor powers. Over a single index, every
-element of a tensor power is a pure tensor.
+A scalar that annihilates one factor annihilates the whole indexed tensor product. For the scalar
+`2`, this says that if every element of one factor is its own additive inverse, then so is every
+element of the indexed tensor product. That holds over a ring of characteristic two and also, for
+instance, for a module of `𝔽₂`-valued cochains regarded over `ℤ`; it is how terms appearing twice
+cancel in sign-free constructions on tensor powers. Over a single index, every element of a tensor
+power is a pure tensor.
 
 ## Main results
 
-* `PiTensorProduct.add_self_eq_zero`: if every element of one factor is its own additive inverse,
-  so is every element of the indexed tensor product.
+* `PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero`: a scalar that annihilates one factor
+  annihilates every element of the indexed tensor product.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
   of a tensor power is a pure tensor.
 -/
@@ -33,19 +34,20 @@ universe uι uR uM
 
 namespace PiTensorProduct
 
-variable {ι : Type uι} {R : Type uR} {M : Type uM} [CommSemiring R] [AddCommMonoid M] [Module R M]
+variable {ι : Type uι} {R : Type uR} [CommSemiring R] {M : ι → Type uM}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
-/-- If every element of the factor at `i` is its own additive inverse, then so is every element
-of the indexed tensor product. No hypothesis is needed on the other factors. -/
-theorem add_self_eq_zero {M : ι → Type uM} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    (x : ⨂[R] i, M i) (i : ι) (hM : ∀ m : M i, m + m = 0) : x + x = 0 := by
+/-- If the scalar `r` annihilates the factor at `i`, then it annihilates every element of the
+indexed tensor product. No hypothesis is needed on the other factors. -/
+theorem smul_eq_zero_of_forall_smul_eq_zero (x : ⨂[R] i, M i) (i : ι) {r : R}
+    (hr : ∀ m : M i, r • m = 0) : r • x = 0 := by
   classical
   induction x using PiTensorProduct.induction_on with
-  | smul_tprod r m =>
-    have h := (tprod R).map_update_add m i (m i) (m i)
-    rw [update_eq_self, hM, MultilinearMap.map_update_zero] at h
-    rw [← smul_add, ← h, smul_zero]
-  | add x y hx hy => rw [add_add_add_comm, hx, hy, add_zero]
+  | smul_tprod s m =>
+    have h := (tprod R).map_update_smul m i r (m i)
+    rw [update_eq_self, hr, MultilinearMap.map_update_zero, RingHom.id_apply] at h
+    rw [smul_comm, ← h, smul_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, add_zero]
 
 end PiTensorProduct
 
