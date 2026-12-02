@@ -286,16 +286,11 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
         one_le_two).mono (prod_mono inter_subset_right subset_rfl))
       (fun q hq ↦ hJt q hq.1 hq.2)
       (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left) fun q hq ↦ (hDW hq).2)
-      (fun D hD hDW ↦ by
-        -- The Hamiltonian vector fields of both components are bounded over compact parts of `S`.
-        have hb (v : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-          he (f := fun (q : ℝ × (ℝ × ℝ)) y ↦
-            associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y v)
-          fun q hq x ↦ (hK v q (hDW hq).2 x).of_le (by norm_num)
-        obtain ⟨b₁, hb₁⟩ := hb 1
-        obtain ⟨b₂, hb₂⟩ := hb Complex.I
-        exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
-          (hb₂ q hq x).trans (le_max_right _ _)⟩⟩)
+      (fun D hD hDW ↦
+        exists_forall_norm_mvfderiv_hamiltonianVectorField_associativityPerturbation_le_of_isCompact
+          hω hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+          (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL hD (fun q hq ↦ (hDW hq).2)
+          he)
       he he_inj (p₀ := q.1) (z₀ := q.2) ⟨hCW q.1 hq.1 q.2 hq.2, hq.2⟩
       (hJ₀ q.1 hq.1 q.2 hq.2).choose_spec
   choose r hr hrW κ hκ hbub using hloc
