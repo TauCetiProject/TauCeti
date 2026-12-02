@@ -233,6 +233,7 @@ variable [CharZero K] [LieModule.IsTriangularizable K H L]
 
 /-- A weight has length zero for the form exactly when it is the zero weight; in particular a
 root has non-zero length. -/
+@[simp]
 theorem invForm_self_eq_zero_iff {α : Weight K H L} :
     invForm (α : Module.Dual K H) α = 0 ↔ α.IsZero := by
   refine ⟨fun h ↦ ?_, fun hα ↦ ?_⟩
