@@ -118,6 +118,9 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
 * `TauCeti.TypeDAHom.morphismDifferential_boxTensorTypeDDMorphism_eq_zero` and
   `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_add`: `f ⊠ N` is a
   homomorphism of type `DD` structures, and `∂(H ⊠ N) = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.boxTensorTypeDDMorphism_comp` and
+  `TauCeti.TypeDAHom.boxTensorTypeDDMorphism_id`: `(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)` and
+  `id ⊠ N = id`.
 * `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_mul_add_idMorphism`:
   homotopy invariance of `P ⊠ N` in the type `DA` bimodule `P`.
 
@@ -240,6 +243,13 @@ private theorem rTensorFamily_mul_idem (hιι : ∀ u, ιC u * ιC u = ιC u) (i
 /-- The extension of a family vanishes in arity `n` when the family does. -/
 private theorem rTensorFamily_eq_zero {n : ℕ} (h : φ n = 0) : rTensorFamily ιC φ n = 0 := by
   rw [rTensorFamily, h, MultilinearMap.tensorMap_zero_left, LinearMap.compMultilinearMap_zero]
+
+variable {φ} in
+/-- The extension of a family vanishes from some arity on when the family does: the form of the
+boundedness hypotheses of box tensor products, with `p` the boundedness of the other factor. -/
+private theorem or_exists_rTensorFamily_eq_zero {p : Prop}
+    (h : p ∨ ∃ K, ∀ k, K ≤ k → φ k = 0) : p ∨ ∃ K, ∀ k, K ≤ k → rTensorFamily ιC φ k = 0 :=
+  h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => rTensorFamily_eq_zero φ (hK k hk)⟩
 
 /-- The extension of a family is additive in the family. -/
 private theorem rTensorFamily_add
@@ -952,7 +962,8 @@ variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
   {P : TypeDAStructure dA dB ιB Y} {P' : TypeDAStructure dA dB ιB Y'}
   {P'' : TypeDAStructure dA dB ιB Y''}
 
-open TypeDAStructure (rTensorFamily rTensorFamily_tmul blockTensor_apply)
+open TypeDAStructure (rTensorFamily rTensorFamily_tmul blockTensor_apply
+  or_exists_rTensorFamily_eq_zero)
 
 section RTensor
 
@@ -963,9 +974,7 @@ coefficients
 
 `(f ⊗ [I_C])¹(y ⊗ u, a₁ ⊗ c₁, …, aₙ ⊗ cₙ) = ∑ (y', u'), f¹(y, a₁, …, aₙ) ⊗ ιC u * c₁ ⋯ cₙ * ιC u'`
 
-(`TauCeti.TypeDAHom.rTensor_coeff_tmul_apply`). Its differential of morphisms is that of `f`
-placed in the idempotent blocks of `c₁ ⋯ cₙ`, plus twice the Leibniz expansion of
-`dC (c₁ ⋯ cₙ)`, so it vanishes in characteristic two. -/
+(`TauCeti.TypeDAHom.rTensor_coeff_tmul_apply`). -/
 noncomputable def rTensor (f : TypeDAHom P P') (hC : IsUngradedDGAlgebra dC)
     (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1) :
     TypeDAHom (P.rTensor ιC hC hι hιι hsum) (P'.rTensor ιC hC hι hιι hsum) where
@@ -1015,9 +1024,7 @@ theorem isRightIdemCompatibleFamily_rTensor {T : Type*} {ιA : T → A} {idemA :
   TypeDAStructure.isRightIdemCompatibleFamily_rTensorFamily f.coeff hf hιι hιo
 
 /-- **Extending by the identity of `C` respects composites**: `(g ∘ f) ⊗ [I_C]` is
-`(g ⊗ [I_C]) ∘ (f ⊗ [I_C])`. On pure tensors, both are the composite of `f` and `g` placed in
-the idempotent blocks of `c₁ ⋯ cₙ`, since the blocks of the products of the `C` inputs before
-and after a split multiply to the blocks of their product. -/
+`(g ⊗ [I_C]) ∘ (f ⊗ [I_C])`. -/
 theorem rTensor_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'') (f : TypeDAHom P P') :
     (g.comp f hdB).rTensor ιC hC hι hιι hsum =
       (g.rTensor ιC hC hι hιι hsum).comp (f.rTensor ιC hC hι hιι hsum) (hdB.tensorProduct hC) := by
@@ -1027,9 +1034,7 @@ theorem rTensor_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'') (f : 
     c).symm
 
 /-- **Extending by the identity of `C` preserves identities**: `id ⊗ [I_C]` is the identity
-homomorphism of `P ⊗ [I_C]`, when the idempotents of `C` are orthogonal. In length zero both have
-the coefficient `ιB (idem y) ⊗ ιC u` from `y ⊗ u` to itself and `0` between distinct generators,
-and in positive length both vanish. -/
+homomorphism of `P ⊗ [I_C]`, when the idempotents of `C` are orthogonal. -/
 theorem rTensor_id [DecidableEq Y] [DecidableEq U] (hιB : ∀ s, IsIdempotentElem (ιB s))
     (hdιB : ∀ s, dB (ιB s) = 0) (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
     (id P hιB hdιB).rTensor ιC hC hι hιι hsum =
@@ -1071,8 +1076,8 @@ noncomputable def rTensor (H : f.Homotopy g) (hC : IsUngradedDGAlgebra dC)
         rw [TypeDAStructure.morphismDifferentialMultilinear_apply, H.morphismDifferential_eq,
           _root_.add_apply]
     rw [TypeDAStructure.morphismDifferential_rTensorFamily, hfg,
-      TypeDAStructure.rTensorFamily_add, _root_.add_apply]
-    rfl
+      TypeDAStructure.rTensorFamily_add, _root_.add_apply, TypeDAHom.rTensor_coeff,
+      TypeDAHom.rTensor_coeff]
 
 variable {hC : IsUngradedDGAlgebra dC} {hι : ∀ u, dC (ιC u) = 0} {hιι : ∀ u, ιC u * ιC u = ιC u}
   {hsum : ∑ u, ιC u = 1}
@@ -1168,7 +1173,7 @@ theorem Homotopy.boxTensorTypeDDMorphism_apply {f g : TypeDAHom P P'} (H : f.Hom
   -- The relabelling sends `y ⊗ x` back to `(y ⊗ (idem x).2) ⊗ x` by definition.
   rfl
 
-variable [DecidableEq U] [DecidableEq T] {N idemA idemA' hC hι hιι hsum}
+variable [DecidableEq U] [DecidableEq T] {N idemA idemA' hC hι hιι hsum} {idemA'' : Y'' → T}
   {hP : P.IsRightIdemCompatible ιA idemA}
   {hP' : P'.IsRightIdemCompatible ιA idemA'} {hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0}
   {hdB : IsUngradedDGAlgebra dB} {hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0}
@@ -1211,8 +1216,38 @@ theorem morphismDifferential_boxTensorTypeDDMorphism_eq_zero (f : TypeDAHom P P'
     boxTensorTypeDDMorphism, TypeDStructure.morphismDifferential_reindex,
     (f.rTensor ιC hC hι hιι hsum).morphismDifferential_boxTensorMorphism_eq_zero N _ _
       (isRightIdemCompatibleFamily_rTensor hf hιo) _ _ _ _
-      (hNf.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => rTensor_coeff_eq_zero (hK k hk)⟩)]
+      (or_exists_rTensorFamily_eq_zero hNf)]
   simp only [Matrix.reindex_apply, Matrix.submatrix_zero, Pi.zero_apply]
+
+omit [DecidableEq U] in
+/-- **`(g ∘ f) ⊠ N` is a product.** If the coefficients of `f` are compatible with right
+idempotents `idemA` and `idemA'`, the idempotents of `A` and of `C` are orthogonal, and `N` is
+bounded or the coefficients of `f` and `g` vanish from some arity on, then
+`(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)`. -/
+theorem boxTensorTypeDDMorphism_comp (g : TypeDAHom P' P'') (f : TypeDAHom P P')
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hNg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    (g.comp f hdB).boxTensorTypeDDMorphism N idemA idemA'' hC hι hιι hsum =
+      f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum *
+        g.boxTensorTypeDDMorphism N idemA' idemA'' hC hι hιι hsum := by
+  classical
+  rw [boxTensorTypeDDMorphism, boxTensorTypeDDMorphism, boxTensorTypeDDMorphism, rTensor_comp,
+    boxTensorMorphism_comp N (hdB.tensorProduct hC) _ _
+      (isRightIdemCompatibleFamily_rTensor hf hιo)
+      (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo)
+      (or_exists_rTensorFamily_eq_zero hNf) (or_exists_rTensorFamily_eq_zero hNg)]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
+
+/-- **`id ⊠ N = id`**: the morphism induced by the identity homomorphism of `P` is the identity
+morphism of `P ⊠ N`. -/
+theorem boxTensorTypeDDMorphism_id [DecidableEq Y] (hιB : ∀ s, IsIdempotentElem (ιB s))
+    (hdιB : ∀ s, dB (ιB s) = 0) (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (id P hιB hdιB).boxTensorTypeDDMorphism N idemA idemA hC hι hιι hsum =
+      (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP).idMorphism := by
+  rw [boxTensorTypeDDMorphism, rTensor_id hιB hdιB hιo, boxTensorMorphism_id,
+    TypeDAStructure.boxTensorTypeDD_eq_reindex, TypeDStructure.idMorphism_reindex]
 
 /-- **A compatible homotopy of type `DA` bimodules induces a homotopy of type `DD` structures.**
 If `H` is a homotopy between homomorphisms `f` and `g` from `P` to `P'` whose coefficients are
@@ -1242,9 +1277,8 @@ theorem Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_add
       (fun su : S × U => (hιB su.1).tmul (hιι su.2))
       (fun su : S × U => ungradedTensorDifferential_tmul_eq_zero (hdιB su.1) (hι su.2)) _ _
       (Homotopy.isRightIdemCompatibleFamily_rTensor hH hιo) _ _ _ _
-      (hNf.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => TypeDAHom.rTensor_coeff_eq_zero (hK k hk)⟩)
-      (hNg.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => TypeDAHom.rTensor_coeff_eq_zero (hK k hk)⟩)
-      (hNH.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => Homotopy.rTensor_coeff_eq_zero (hK k hk)⟩),
+      (or_exists_rTensorFamily_eq_zero hNf) (or_exists_rTensorFamily_eq_zero hNg)
+      (or_exists_rTensorFamily_eq_zero hNH),
     TypeDAHom.boxTensorTypeDDMorphism, TypeDAHom.boxTensorTypeDDMorphism]
   simp only [Matrix.reindex_apply, Matrix.submatrix_add, Pi.add_apply]
 
@@ -1264,11 +1298,7 @@ some arity on. Then `H ⊠ N` is a homotopy between `(f ⊠ N) * (g ⊠ N)` and 
 Applied also with the roles of `P` and `P'` exchanged, a homotopy equivalence from `P` to `P'`
 whose maps and homotopies are compatible with right idempotents induces a homotopy equivalence of
 type `DD` structures from `P ⊠ N` to `P' ⊠ N`
-(`TauCeti.TypeDAHom.morphismDifferential_boxTensorTypeDDMorphism_eq_zero`). The proof applies the
-invariance of box tensor products over the idempotents
-(`TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorMorphism_eq_mul_add_idMorphism`) to
-`H ⊗ [I_C]`, a homotopy between `(g ⊗ [I_C]) ∘ (f ⊗ [I_C])` and the identity of `P ⊗ [I_C]`
-(`TauCeti.TypeDAHom.rTensor_comp`, `TauCeti.TypeDAHom.rTensor_id`). -/
+(`TauCeti.TypeDAHom.morphismDifferential_boxTensorTypeDDMorphism_eq_zero`). -/
 theorem Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_mul_add_idMorphism
     [DecidableEq Y] (hιB : ∀ s, IsIdempotentElem (ιB s)) (hdιB : ∀ s, dB (ιB s) = 0)
     {f : TypeDAHom P P'} {g : TypeDAHom P' P} (H : (g.comp f hdB).Homotopy (id P hιB hdιB))
@@ -1307,11 +1337,8 @@ theorem Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_mul_add_idMorph
     (Homotopy.isRightIdemCompatibleFamily_rTensor (hC := hC) (hι := hι) (hιι := hιι)
       (hsum := hsum) hH hιo)
     (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo)
-    (hNP.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => P.rTensor_coeff_eq_zero (hK k hk)⟩)
-    (hNf.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => TypeDAHom.rTensor_coeff_eq_zero (hK k hk)⟩)
-    (hNg.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => TypeDAHom.rTensor_coeff_eq_zero (hK k hk)⟩)
-    (hNH.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk =>
-      Homotopy.rTensor_coeff_eq_zero (hC := hC) (hι := hι) (hιι := hιι) (hsum := hsum) (hK k hk)⟩)
+    (or_exists_rTensorFamily_eq_zero hNP) (or_exists_rTensorFamily_eq_zero hNf)
+    (or_exists_rTensorFamily_eq_zero hNg) (or_exists_rTensorFamily_eq_zero hNH)
   rw [hH'] at key
   rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, Homotopy.boxTensorTypeDDMorphism,
     TypeDStructure.morphismDifferential_reindex, key, TypeDStructure.idMorphism_reindex,
