@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SumIntegralComparisons
@@ -69,22 +69,24 @@ theorem two_div_exp_one_pow_div_le_prod_abs_sub_equispaced (n : ℕ) :
   have hterm : ∀ j ∈ range (n + 1),
       |1 - 1 / (n : ℝ) - (-1 + 2 * j / n)| = |2 * ((n - j : ℕ) : ℝ) - 1| / n := by
     intro j hj
-    rw [Nat.cast_sub (Nat.lt_succ_iff.mp (mem_range.mp hj)), ← abs_of_pos hn', ← abs_div,
-      abs_of_pos hn']
-    congr 1
-    field_simp
-    ring
+    have hj' : 1 - 1 / (n : ℝ) - (-1 + 2 * j / n) = (2 * ((n - j : ℕ) : ℝ) - 1) / n := by
+      rw [Nat.cast_sub (Nat.lt_succ_iff.mp (mem_range.mp hj))]
+      field_simp
+      ring
+    rw [hj', abs_div, abs_of_pos hn']
   have hreflect : ∏ j ∈ range (n + 1), |2 * ((n - j : ℕ) : ℝ) - 1| =
       ∏ j ∈ range (n + 1), |2 * (j : ℝ) - 1| := by
     simpa using prod_range_reflect (fun j => |2 * (j : ℝ) - 1|) (n + 1)
   have hodd : ∏ j ∈ range (n + 1), |2 * (j : ℝ) - 1| = ((2 * n - 1)‼ : ℕ) := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    have hj : ∀ j ∈ range k,
+        |2 * ((j + 1 + 1 : ℕ) : ℝ) - 1| = ((2 * (j + 1) + 1 : ℕ) : ℝ) := fun j _ => by
+      rw [abs_of_nonneg (by push_cast; linarith [(j.cast_nonneg : (0 : ℝ) ≤ j)])]
+      push_cast
+      ring
     rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, Nat.doubleFactorial_eq_prod_odd,
-      prod_range_succ', prod_range_succ', Nat.cast_prod]
+      prod_range_succ', prod_range_succ', Nat.cast_prod, prod_congr rfl hj]
     norm_num
-    refine prod_congr rfl fun j _ => ?_
-    rw [abs_of_nonneg (by linarith [(j.cast_nonneg : (0 : ℝ) ≤ j)])]
-    ring
   rw [prod_congr rfl hterm, prod_div_distrib, prod_const, card_range, hreflect, hodd]
   have hfac : (n : ℝ) ^ n ≤ n ! * exp 1 ^ n := by
     have := pow_div_factorial_le_exp (n : ℝ) hn'.le n
@@ -100,7 +102,7 @@ theorem two_div_exp_one_pow_div_le_prod_abs_sub_equispaced (n : ℕ) :
 
 /-- Through the affine substitution `x = -1 + 2 u / n` taking `[0, n]` onto `[-1, 1]`,
 `∫₀ⁿ log ((-1 + 2 u / n) ^ 2 + c ^ 2) du = n (log (1 + c ^ 2) - 2 + 2 c arctan (1 / c))`. -/
-private theorem integral_log_equispaced_sq_add_sq {n : ℕ} (hn : n ≠ 0) {c : ℝ} (hc : c ≠ 0) :
+private theorem integral_log_equispaced_sq_add_sq {n : ℕ} (hn : n ≠ 0) {c : ℝ} :
     ∫ u in (0 : ℝ)..n, log ((-1 + 2 * u / n) ^ 2 + c ^ 2) =
       n * (log (1 + c ^ 2) - 2 + 2 * c * arctan (1 / c)) := by
   have hn' : (n : ℝ) ≠ 0 := by positivity
@@ -109,10 +111,10 @@ private theorem integral_log_equispaced_sq_add_sq {n : ℕ} (hn : n ≠ 0) {c : 
     funext u
     ring_nf
   rw [hcomp, intervalIntegral.integral_comp_mul_add (fun x => log (c ^ 2 + x ^ 2)) (by positivity),
-    integral_log_sq_add_sq hc]
+    integral_log_sq_add_sq]
   simp only [mul_zero, zero_add, div_mul_cancel₀ (2 : ℝ) hn', smul_eq_mul, inv_div]
-  norm_num [neg_div, arctan_neg]
-  rw [add_comm (c ^ 2) 1]
+  rw [show (2 : ℝ) + -1 = 1 by norm_num, neg_div, arctan_neg, neg_one_sq, one_pow,
+    add_comm (c ^ 2) 1]
   ring
 
 /-- The sum of `log (xⱼ ^ 2 + c ^ 2)` over the `n + 1` equally spaced points `xⱼ = -1 + 2 j / n`
@@ -155,7 +157,7 @@ private theorem sum_log_equispaced_sq_add_sq_le {n : ℕ} (hn : n ≠ 0) {c : �
       _ ≤ ∫ u in (m : ℝ)..((m + 1 : ℕ) : ℝ), h u :=
         intervalIntegral.integral_mono_on (by push_cast; linarith) intervalIntegrable_const
           (hint _ _) fun u _ => log_le_log hc2 (by nlinarith)
-  have hwhole := integral_log_equispaced_sq_add_sq hn hc
+  have hwhole := integral_log_equispaced_sq_add_sq hn (c := c)
   have hsplit : ∑ j ∈ range (n + 1), h j =
       h 0 + ∑ i ∈ range m, h (0 + ((i + 1 : ℕ) : ℝ)) + ∑ j ∈ Ico (m + 1) n, h j + h n := by
     rw [← sum_range_add_sum_Ico _ (by omega : m + 1 ≤ n + 1), sum_range_succ',
@@ -180,7 +182,8 @@ theorem prod_equispaced_sq_add_sq_le (n : ℕ) {c : ℝ} (hc : c ≠ 0) :
     ∏ j ∈ range (n + 1), ((-1 + 2 * j / n : ℝ) ^ 2 + c ^ 2) ≤
       (1 + c ^ 2) ^ 2 / c ^ 2 * exp (n * (log (1 + c ^ 2) - 2 + 2 * c * arctan (1 / c))) := by
   rcases eq_or_ne n 0 with rfl | hn
-  · norm_num
+  · simp only [zero_add, prod_range_one, Nat.cast_zero, mul_zero, zero_div, add_zero, neg_one_sq,
+      zero_mul, exp_zero, mul_one]
     rw [le_div_iff₀ (by positivity)]
     nlinarith [sq_nonneg c]
   have hpos : ∀ j ∈ range (n + 1), 0 < (-1 + 2 * j / n : ℝ) ^ 2 + c ^ 2 :=

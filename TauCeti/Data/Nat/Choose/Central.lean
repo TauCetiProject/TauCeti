@@ -98,9 +98,8 @@ theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n �
   calc 2 ^ (k + 1) * (k + 1)! * (2 ^ (k + 1) * (k + 1)!)
       = 2 ^ (k + 1) * 2 ^ (k + 1) * (k + 1)! * (k + 1)! := by ring
     _ ≤ 2 * (k + 1) * (k + 1).centralBinom * (k + 1)! * (k + 1)! := by gcongr
-    _ = 2 ^ (k + 1) * (k + 1)! * (2 * (k + 1) * (2 * k + 1)‼) := by
-      rw [mul_assoc (2 * (k + 1)), mul_assoc (2 * (k + 1)), mul_assoc, hc]
-      ring
+    _ = 2 * (k + 1) * ((k + 1).centralBinom * (k + 1)! * (k + 1)!) := by ring
+    _ = 2 ^ (k + 1) * (k + 1)! * (2 * (k + 1) * (2 * k + 1)‼) := by rw [hc]; ring
 
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
