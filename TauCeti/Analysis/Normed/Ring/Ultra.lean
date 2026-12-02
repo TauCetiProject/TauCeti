@@ -267,6 +267,18 @@ theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R
 
 end UnitClosedBall
 
+/-- The subring of scalars whose images under `place` lie in the closed unit ball. -/
+def RingHom.integralScalarSubring {A : Type*} [Ring A] {K : Type*} [SeminormedRing K]
+    [NormOneClass K] [IsUltrametricDist K] (place : A →+* K) : Subring A :=
+  (Subring.unitClosedBall K).comap place
+
+/-- Membership in the integral scalar subring means the image has norm at most one. -/
+@[simp]
+theorem RingHom.mem_integralScalarSubring {A : Type*} [Ring A] {K : Type*} [SeminormedRing K]
+    [NormOneClass K] [IsUltrametricDist K] {place : A →+* K} {a : A} :
+    a ∈ place.integralScalarSubring ↔ ‖place a‖ ≤ 1 :=
+  Subring.mem_unitClosedBall
+
 namespace TauCeti
 
 /-- An element strictly smaller than one does not change the norm of one when subtracted. -/
