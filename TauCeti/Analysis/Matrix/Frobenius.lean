@@ -74,10 +74,8 @@ and the inner product together.
   projection do not increase the Frobenius norm.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
   monotonicity and entrywise masking contraction of the Frobenius norm.
-* `Matrix.isStarProjection_diagonal_iff` and `Matrix.isStarProjection_diagonal_ite` —
-  characterization of diagonal star projections and `0`/`1` coordinate projections.
-  (The star-projection, coordinate-projection, and entrywise-masking Frobenius bounds are adapted
-  from `norm_proj_mul_le`, `isStarProjection_coordProj`, and `norm_entryMask_le` in
+  (The star-projection and entrywise-masking Frobenius bounds are adapted from
+  `norm_proj_mul_le` and `norm_entryMask_le` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit
   `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
@@ -567,21 +565,6 @@ theorem frobenius_norm_of_ite_le [SeminormedAddCommGroup E] (r : m → n → Pro
     (X : Matrix m n E) : ‖Matrix.of fun i j ↦ if r i j then X i j else 0‖ ≤ ‖X‖ :=
   frobenius_norm_le_of_norm_le fun i j ↦ by by_cases hij : r i j <;> simp [hij]
 
-/-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
-projection. -/
-theorem isStarProjection_diagonal_iff {R : Type*} [Semiring R] [StarRing R] [DecidableEq m]
-    {d : m → R} : IsStarProjection (diagonal d) ↔ ∀ i, IsStarProjection (d i) := by
-  simp [isStarProjection_iff, IsIdempotentElem, IsSelfAdjoint, star_eq_conjTranspose,
-    diagonal_conjTranspose, Pi.star_def, diagonal_mul_diagonal, diagonal_eq_diagonal_iff,
-    forall_and]
-
-/-- A diagonal matrix with `0`/`1` entries defined by a predicate is a star projection. -/
-theorem isStarProjection_diagonal_ite {R : Type*} [Semiring R] [StarRing R] [DecidableEq m]
-    (p : m → Prop) [DecidablePred p] :
-    IsStarProjection (diagonal fun i : m ↦ if p i then (1 : R) else 0) :=
-  isStarProjection_diagonal_iff.2 fun i ↦ by
-    by_cases hi : p i <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
-
 /-- Left multiplication by a star projection does not increase the Frobenius norm. -/
 theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
     (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
@@ -602,13 +585,10 @@ theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
 theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
     (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
   have hP' : Pᴴ = P := hP.isSelfAdjoint
-  have h_conj (A : Matrix m n 𝕜) : ‖Aᴴ‖ = ‖A‖ := by
-    simp only [frobenius_norm_def, conjTranspose_apply, norm_star]
-    rw [Finset.sum_comm]
-  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (h_conj (X * P)).symm
+  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
     _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
     _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
-    _ = ‖X‖ := h_conj X
+    _ = ‖X‖ := frobenius_norm_conjTranspose X
 
 end Matrix
 
