@@ -174,8 +174,8 @@ instance instVAddInvariantMeasureHaar : VAddInvariantMeasure (ℤ × ℤ) ledrap
       Measure.isAddHaarMeasure_eq_of_isProbabilityMeasure _ _
     have hmeas : Measurable (translate v) := (translate v).continuous.measurable
     have h := congrArg (· s) hmap
-    rw [Measure.map_apply hmeas hs] at h
-    exact h⟩
+    rwa [Measure.map_apply hmeas hs, show ⇑(translate v) = (v +ᵥ ·) from funext (translate_apply v)]
+      at h⟩
 
 /-- The coordinates at `(0, 0)` and `(2 ^ n, 0)`, as an additive homomorphism. -/
 def coordPair (n : ℕ) : ledrappier →+ ZMod 2 × ZMod 2 :=
@@ -237,7 +237,6 @@ theorem haar_coordPair_preimage_singleton (n : ℕ) (q : ZMod 2 × ZMod 2) :
   have hm : Measurable (coordPair n) := (continuous_coordPair n).measurable
   have : ν.IsAddLeftInvariant :=
     isAddLeftInvariant_map (coordPair n).toAddHom hm (coordPair_surjective n)
-  have : IsProbabilityMeasure ν := inferInstance
   -- By invariance all four singletons have the same measure, and they sum to `1`.
   have hq (q : ZMod 2 × ZMod 2) : ν {q} = ν {0} := by
     rw [← measure_preimage_add ν q {q}]
@@ -276,8 +275,7 @@ private theorem measurableSet_originZero : MeasurableSet originZero :=
 /-- The translate of `originZero` by `v` is the set where the coordinate at `v` vanishes. -/
 private theorem vadd_originZero (v : ℤ × ℤ) : v +ᵥ originZero = {x | x.val v = 0} := by
   ext y
-  rw [mem_vadd_set_iff_neg_vadd_mem, mem_originZero, coe_vadd_apply, mem_ofPred_eq,
-    show ((0, 0) : ℤ × ℤ) - -v = v by ext <;> simp]
+  simp [mem_vadd_set_iff_neg_vadd_mem, mem_originZero, Prod.mk_zero_zero]
 
 /-- The configuration `(0, 0)`, `(2 ^ n, 0)`, `(0, 2 ^ n)` of three translations. -/
 private def config (n : ℕ) : Fin 3 → ℤ × ℤ :=
