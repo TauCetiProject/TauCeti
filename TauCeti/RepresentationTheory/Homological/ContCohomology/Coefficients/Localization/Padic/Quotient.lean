@@ -27,17 +27,16 @@ compact group commutes with directed unions of smooth discrete coefficients.
 Multiplication by `pⁿ` identifies `W[pⁿ]` with `T/pⁿT`: the map `t ↦ p⁻ⁿ t mod T` is an
 isomorphism of representations `T/pⁿT ≅ W[pⁿ]`, and under these isomorphisms the inclusion
 `W[pⁿ] ⊆ W[pⁿ⁺¹]` becomes the map `T/pⁿT → T/pⁿ⁺¹T` induced by multiplication by `p`. Thus `W` is
-a colimit of the finite-level quotients `T/pⁿT`, along multiplication by `p`, whereas `T` itself is
-their inverse limit along reduction.
+a colimit of the finite-level quotients `T/pⁿT`, along multiplication by `p`.
 
 ## Main results
 
 * `TopRep.exists_pow_smul_eq_zero_quotient`: every element of `V/T` is killed by a power of `p`.
 * `TopRep.isColimitContinuousCohomologyQuotientPowTorsionBy`: `Hⁱ(G, V/T)` is the colimit of the
   `Hⁱ(G, (V/T)[pⁿ])`.
-* `TopRep.quotientSMulTopIso`: the isomorphism of representations `T/pⁿT ≅ (V/T)[pⁿ]`,
-  `t ↦ p⁻ⁿ t` (`TopRep.subrepresentationCocone_ι_app_quotientSMulTopIso_hom_apply_mk`).
-* `TopRep.subrepresentationDiagram_map_quotientSMulTopIso_hom_apply_mk`: under these isomorphisms
+* `TopRep.quotientPowSMulTopIso`: the isomorphism of representations `T/pⁿT ≅ (V/T)[pⁿ]`,
+  `t ↦ p⁻ⁿ t` (`TopRep.subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk`).
+* `TopRep.subrepresentationDiagram_map_quotientPowSMulTopIso_hom_apply_mk`: under these isomorphisms
   the inclusion `(V/T)[pⁿ] ⊆ (V/T)[pⁿ⁺¹]` is multiplication by `p`.
 
 ## References
@@ -100,16 +99,13 @@ noncomputable def isColimitContinuousCohomologyQuotientPowTorsionBy [ContinuousS
 
 /-! ### The isomorphism `T/pⁿT ≅ (V/T)[pⁿ]` -/
 
-private theorem padicQ_pow_ne_zero (n : ℕ) : (p : ℚ_[p]) ^ n ≠ 0 :=
-  pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-
 /-- The map `T → (V/T)[pⁿ]`, `t ↦ p⁻ⁿ t mod T`, whose kernel is `pⁿT`. -/
 private noncomputable def divPow (n : ℕ) :
     T →ₗ[ℤ_[p]] (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ)
       (p : ℤ_[p]) n).toSubmodule where
   toFun t := ⟨Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)), mem_powTorsionBy.2 <| by
     rw [← Submodule.Quotient.mk_smul, padicInt_pow_smul_eq_padic_pow_smul,
-      smul_inv_smul₀ (padicQ_pow_ne_zero n), Submodule.Quotient.mk_eq_zero]
+      smul_inv_smul₀ (pow_ne_zero _ (NeZero.ne _)), Submodule.Quotient.mk_eq_zero]
     exact t.property⟩
   map_add' _ _ := Subtype.ext <| by simp [smul_add]
   map_smul' a t := Subtype.ext <| by
@@ -136,39 +132,40 @@ private theorem divPow_surjective (n : ℕ) : Function.Surjective (divPow X T hT
   refine ⟨⟨_, hv⟩, Subtype.ext ?_⟩
   rw [coe_divPow_apply]
   dsimp only
-  rw [padicInt_pow_smul_eq_padic_pow_smul, inv_smul_smul₀ (padicQ_pow_ne_zero n)]
+  rw [padicInt_pow_smul_eq_padic_pow_smul, inv_smul_smul₀ (pow_ne_zero _ (NeZero.ne _))]
 
 /-- The linear equivalence `T/pⁿT ≃ (V/T)[pⁿ]` induced by `t ↦ p⁻ⁿ t`. -/
-private noncomputable def quotientSMulTopLinearEquiv (n : ℕ) :
+private noncomputable def quotientPowSMulTopLinearEquiv (n : ℕ) :
     (quotientPowSMulTop X T hT n).V ≃ₗ[ℤ_[p]]
       (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]) n).toSubmodule :=
   (Submodule.quotEquivOfEq _ _ (ker_divPow X T hT hTo hρ n).symm).trans
     ((divPow X T hT hTo hρ n).quotKerEquivOfSurjective (divPow_surjective X T hT hTo hρ n))
 
-private theorem coe_quotientSMulTopLinearEquiv_mk (n : ℕ) (t : T) :
-    (quotientSMulTopLinearEquiv X T hT hTo hρ n (Submodule.Quotient.mk t) : X.V ⧸ T) =
-      Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) :=
-  rfl
+private theorem coe_quotientPowSMulTopLinearEquiv_mk (n : ℕ) (t : T) :
+    (quotientPowSMulTopLinearEquiv X T hT hTo hρ n (Submodule.Quotient.mk t) : X.V ⧸ T) =
+      Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) := by
+  rw [quotientPowSMulTopLinearEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, coe_divPow_apply]
 
 /-- The equivalence `T/pⁿT ≃ (V/T)[pⁿ]` commutes with the actions. -/
-private theorem coe_quotientSMulTopLinearEquiv_ρ_apply (n : ℕ) (g : G)
+private theorem coe_quotientPowSMulTopLinearEquiv_ρ_apply (n : ℕ) (g : G)
     (x : (quotientPowSMulTop X T hT n).V) :
-    (quotientSMulTopLinearEquiv X T hT hTo hρ n ((quotientPowSMulTop X T hT n).ρ g x) :
-      X.V ⧸ T) = (quotient X T hT).ρ g (quotientSMulTopLinearEquiv X T hT hTo hρ n x) := by
+    (quotientPowSMulTopLinearEquiv X T hT hTo hρ n ((quotientPowSMulTop X T hT n).ρ g x) :
+      X.V ⧸ T) = (quotient X T hT).ρ g (quotientPowSMulTopLinearEquiv X T hT hTo hρ n x) := by
   obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   have h : (quotientPowSMulTop X T hT n).ρ g (Submodule.Quotient.mk t) =
       Submodule.Quotient.mk ((subrepresentation X T hT).ρ g t) :=
     ContRepresentation.quotient_apply_mk ..
   -- each `X.ρ g` is `ℤ_[p]`-linear on a `ℚ_[p]`-module, hence commutes with `p⁻ⁿ`
   have := IsLocalization.linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ℚ_[p] X.V X.V
-  rw [h, coe_quotientSMulTopLinearEquiv_mk, coe_quotientSMulTopLinearEquiv_mk, quotient_ρ,
+  rw [h, coe_quotientPowSMulTopLinearEquiv_mk, coe_quotientPowSMulTopLinearEquiv_mk, quotient_ρ,
     ContRepresentation.quotient_apply_mk, subrepresentation_ρ_apply]
   exact congrArg Submodule.Quotient.mk ((X.ρ g).map_smul_of_tower _ _).symm
 
 /-- **`T/pⁿT ≅ (V/T)[pⁿ]`.** For an open `G`-stable `ℤ_[p]`-submodule `T` of a topological
 `ℚ_[p]`-module `V`, the map `t ↦ p⁻ⁿ t mod T` is an isomorphism of topological representations from
 `T/pⁿT` onto the `pⁿ`-torsion `(V/T)[pⁿ] = p⁻ⁿT/T` of `V/T`, both of which are discrete. -/
-noncomputable def quotientSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
+noncomputable def quotientPowSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
     quotientPowSMulTop X T hT n ≅ ((subrepresentationDiagram
       (quotientSmoothDiscrete X T hT hTo hρ)
       (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ)
@@ -177,11 +174,11 @@ noncomputable def quotientSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
     discreteTopology_quotient _ _ _ (isOpen_padicInt_pow_smul_top hTo n)
   have : DiscreteTopology (quotient X T hT).V := discreteTopology_quotient X T hT hTo
   let e : ContRepresentation.Equiv (quotientPowSMulTop X T hT n).ρ _ :=
-    .mk { quotientSMulTopLinearEquiv X T hT hTo hρ n with
+    .mk { quotientPowSMulTopLinearEquiv X T hT hTo hρ n with
         continuous_toFun := continuous_of_discreteTopology
         continuous_invFun := continuous_of_discreteTopology } fun g ↦
       ContinuousLinearMap.ext fun x ↦ Subtype.ext <|
-        (coe_quotientSMulTopLinearEquiv_ρ_apply X T hT hTo hρ n g x).trans
+        (coe_quotientPowSMulTopLinearEquiv_ρ_apply X T hT hTo hρ n g x).trans
           (congrArg Subtype.val (subrepresentation_ρ_apply _ _ _ g _)).symm
   { hom := ofHom e.toContIntertwiningMap
     inv := ofHom e.symm.toContIntertwiningMap
@@ -190,31 +187,35 @@ noncomputable def quotientSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
 
 /-- The isomorphism `T/pⁿT ≅ (V/T)[pⁿ]`, followed by the inclusion of `(V/T)[pⁿ]` into `V/T`,
 sends the class of `t` to the class of `p⁻ⁿ t`. -/
-theorem subrepresentationCocone_ι_app_quotientSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V]
+theorem subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V]
     (n : ℕ) (t : T) :
     ((subrepresentationCocone (quotientSmoothDiscrete X T hT hTo hρ)
         (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]))).ι.app n).hom.hom
-        ((quotientSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)) =
-      Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) :=
-  subrepresentationCocone_ι_app_hom_apply _ _ _ _
+        ((quotientPowSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)) =
+      Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) := by
+  rw [subrepresentationCocone_ι_app_hom_apply]
+  -- the underlying map of `quotientPowSMulTopIso` is `quotientPowSMulTopLinearEquiv` by definition
+  exact coe_quotientPowSMulTopLinearEquiv_mk X T hT hTo hρ n t
 
 /-- **The transition maps are multiplication by `p`.** Under the isomorphisms
 `T/pⁿT ≅ (V/T)[pⁿ]`, the inclusion `(V/T)[pⁿ] ⊆ (V/T)[pⁿ⁺¹]` is the map `T/pⁿT → T/pⁿ⁺¹T` induced
 by multiplication by `p`. -/
-theorem subrepresentationDiagram_map_quotientSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V]
+theorem subrepresentationDiagram_map_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V]
     (n : ℕ) (t : T) :
     ((subrepresentationDiagram (quotientSmoothDiscrete X T hT hTo hρ)
         (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]))).map
           (homOfLE n.le_succ)).hom.hom
-        ((quotientSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)) =
-      (quotientSMulTopIso X T hT hTo hρ (n + 1)).hom.hom
+        ((quotientPowSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)) =
+      (quotientPowSMulTopIso X T hT hTo hρ (n + 1)).hom.hom
         (Submodule.Quotient.mk ((p : ℤ_[p]) • t)) := by
   apply Subtype.ext
   rw [coe_subrepresentationDiagram_map_hom_apply,
     ← subrepresentationCocone_ι_app_hom_apply, ← subrepresentationCocone_ι_app_hom_apply,
-    subrepresentationCocone_ι_app_quotientSMulTopIso_hom_apply_mk,
-    subrepresentationCocone_ι_app_quotientSMulTopIso_hom_apply_mk, Submodule.coe_smul,
-    ← algebraMap_smul ℚ_[p] (p : ℤ_[p]) (t : X.V), map_natCast, smul_smul, pow_succ, mul_inv,
-    mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero), mul_one]
+    subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk,
+    subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk, Submodule.coe_smul,
+    ← pow_one (p : ℤ_[p]), padicInt_pow_smul_eq_padic_pow_smul, smul_smul]
+  congr 2
+  field_simp [NeZero.ne (p : ℚ_[p])]
+  ring
 
 end TopRep

@@ -22,8 +22,6 @@ equality `Cⁱ(G, V) = Cⁱ(G, T) ⊗ ℚ_p` of continuous cochains for a finite
 ## Main results
 
 * `TauCeti.exists_padicInt_pow_smul_mem`: an open `ℤ_p`-submodule absorbs `V`.
-* `TauCeti.mem_padicInt_pow_smul_top_iff`, `TauCeti.isOpen_padicInt_pow_smul_top`: a vector `t`
-  of `T` lies in `pⁿT` exactly when `p⁻ⁿ t ∈ T`, so `pⁿT` is open in `T` and `T/pⁿT` is discrete.
 * `TauCeti.exists_padicInt_pow_smul_apply_mem_of_compactSpace`: a continuous map from a compact
   space lands in `p^{-n} T` for one `n`.
 * `TauCeti.isBaseChange_padic_compLeftContinuous_subtypeL`:
@@ -36,7 +34,6 @@ The `ℤ_p`-span of a `ℚ_p`-basis of a finite-dimensional Hausdorff `V` is ope
 public section
 
 open Filter Topology
-open scoped Pointwise
 
 namespace TauCeti
 
@@ -59,39 +56,6 @@ private theorem exists_mem_powers_smul_mem {T : Submodule ℤ_[p] V} (hT : IsOpe
     (v : V) : ∃ s ∈ Submonoid.powers (p : ℤ_[p]), s • v ∈ T :=
   let ⟨n, hn⟩ := exists_padicInt_pow_smul_mem hT v
   ⟨_, ⟨n, rfl⟩, hn⟩
-
-omit [TopologicalSpace V] [ContinuousSMul ℚ_[p] V] in
-/-- The `p`-adic integer `pⁿ` acts on a `ℚ_[p]`-module as the `p`-adic number `pⁿ`. -/
-theorem padicInt_pow_smul_eq_padic_pow_smul (n : ℕ) (v : V) :
-    (p : ℤ_[p]) ^ n • v = (p : ℚ_[p]) ^ n • v := by
-  rw [← algebraMap_smul ℚ_[p]]
-  simp
-
-omit [TopologicalSpace V] [ContinuousSMul ℚ_[p] V] in
-/-- For a `ℤ_[p]`-submodule `T` of a `ℚ_[p]`-module `V`, a vector `t` of `T` lies in `pⁿT` exactly
-when `p⁻ⁿ • t` lies in `T`. -/
-theorem mem_padicInt_pow_smul_top_iff {T : Submodule ℤ_[p] V} {n : ℕ} {t : T} :
-    t ∈ (p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) ↔ ((p : ℚ_[p]) ^ n)⁻¹ • (t : V) ∈ T := by
-  have hp : (p : ℚ_[p]) ^ n ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  rw [Submodule.mem_smul_pointwise_iff_exists]
-  constructor
-  · rintro ⟨b, -, rfl⟩
-    rw [Submodule.coe_smul, padicInt_pow_smul_eq_padic_pow_smul, inv_smul_smul₀ hp]
-    exact b.property
-  · intro h
-    refine ⟨⟨_, h⟩, Submodule.mem_top, Subtype.ext ?_⟩
-    rw [Submodule.coe_smul, padicInt_pow_smul_eq_padic_pow_smul, smul_inv_smul₀ hp]
-
-/-- For an open `ℤ_[p]`-submodule `T` of a topological `ℚ_[p]`-module, `pⁿT` is open in `T`, so
-`T/pⁿT` is discrete. -/
-theorem isOpen_padicInt_pow_smul_top {T : Submodule ℤ_[p] V} (hT : IsOpen (T : Set V)) (n : ℕ) :
-    IsOpen (((p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) : Submodule ℤ_[p] T) : Set T) := by
-  have h : (((p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) : Submodule ℤ_[p] T) : Set T) =
-      (fun t : T ↦ ((p : ℚ_[p]) ^ n)⁻¹ • (t : V)) ⁻¹' T := by
-    ext t
-    exact mem_padicInt_pow_smul_top_iff
-  rw [h]
-  exact hT.preimage ((continuous_const_smul _).comp continuous_subtypeVal)
 
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X]
 

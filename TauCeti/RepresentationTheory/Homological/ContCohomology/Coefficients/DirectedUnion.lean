@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.RepresentationTheory.TorsionBy
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FilteredColimits
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Subquotients
 
@@ -204,22 +204,21 @@ section PowTorsion
 variable {R : Type v} [CommRing R] [TopologicalSpace R]
 
 /-- The `aⁿ`-torsion subrepresentations `X[aⁿ] = {x | aⁿ • x = 0}` of a smooth discrete
-representation `X` over a commutative ring, an increasing chain indexed by `n`. Each is invariant
-because every `X.ρ g` is linear. It covers `X` exactly when `X` is `a`-primary torsion. -/
+representation `X` over a commutative ring (`Representation.torsionBySubrepresentation`), an
+increasing chain indexed by `n`. It covers `X` exactly when `X` is `a`-primary torsion. -/
 def powTorsionBy (X : SmoothDiscreteTopRep.{v, u, w} R G) (a : R) :
     ℕ →o Subrepresentation X.obj.ρ.toRepresentation where
-  toFun n :=
-    { toSubmodule := Submodule.torsionBy R X.obj.V (a ^ n)
-      apply_mem_toSubmodule g x hx := by
-        rw [Submodule.mem_torsionBy_iff] at hx ⊢
-        rw [← map_smul, hx, map_zero] }
-  monotone' _ _ h := Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow a h)
+  toFun n := X.obj.ρ.toRepresentation.torsionBySubrepresentation (a ^ n)
+  monotone' _ _ h x hx := by
+    obtain ⟨c, hc⟩ := pow_dvd_pow a h
+    rw [Representation.mem_torsionBySubrepresentation] at hx ⊢
+    rw [hc, mul_comm, mul_smul, hx, smul_zero]
 
 /-- A vector lies in the `aⁿ`-torsion subrepresentation exactly when `aⁿ` kills it. -/
 @[simp]
 theorem mem_powTorsionBy {X : SmoothDiscreteTopRep.{v, u, w} R G} {a : R} {n : ℕ}
     {x : X.obj.V} : x ∈ powTorsionBy X a n ↔ a ^ n • x = 0 :=
-  (Iff.rfl)
+  Representation.mem_torsionBySubrepresentation
 
 /-- **Continuous cohomology of an `a`-primary torsion representation.** For a compact group `G` and
 a smooth discrete representation `X` in which every vector is killed by a power of `a`, in every
