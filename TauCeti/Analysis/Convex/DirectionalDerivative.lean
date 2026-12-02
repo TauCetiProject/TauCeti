@@ -18,7 +18,7 @@ direction `d` is
 `dirDeriv f x d = ⨅ t > 0, t⁻¹ * (f (x + t • d) - f x)`.
 
 For a convex `f`, the difference quotient is nondecreasing in `t > 0`, so the infimum is the limit
-of the difference quotients as `t ↓ 0` (`TauCeti.tendsto_dirDeriv`); it is the one-sided
+of the difference quotients as `t ↓ 0` (`Convex.tendsto_dirDeriv`); it is the one-sided
 derivative when `f x` is finite. For a nonconvex `f` the infimum is a junk value, not the
 one-sided derivative.
 
@@ -37,9 +37,9 @@ is already the subgradient inequality.
   `TauCeti.dirDeriv_const_mul_of_nonneg`: the zero direction, positive homogeneity in the
   direction, the value `⊥` where `f x = ⊤`, invariance under adding a real constant, and scaling
   of `f` by a nonnegative real.
-* `TauCeti.monotoneOn_dirDeriv_quotient`: for a convex `f`, the difference quotient is monotone
-  in `t > 0`.
-* `TauCeti.tendsto_dirDeriv`: for a convex `f`, the difference quotients tend to
+* `Convex.monotoneOn_ray_slope`: for a convex `f`, the difference quotient is monotone in
+  `t > 0`.
+* `Convex.tendsto_dirDeriv`: for a convex `f`, the difference quotients tend to
   `dirDeriv f x d` as `t ↓ 0`.
 * `TauCeti.mem_subdifferential_iff_forall_le_dirDeriv`: subgradients are the `y` with
   `B d y ≤ dirDeriv f x d` for every `d`.
@@ -69,7 +69,7 @@ variable [Add E] [SMul ℝ E]
 variable (f x d) in
 /-- The one-sided directional derivative `f'(x; d)` of `f : E → EReal`, the infimum over `t > 0`
 of the difference quotients `t⁻¹ * (f (x + t • d) - f x)`. For a convex `f` it is their limit as
-`t ↓ 0` (`tendsto_dirDeriv`); for other `f` it is a junk value. -/
+`t ↓ 0` (`Convex.tendsto_dirDeriv`); for other `f` it is a junk value. -/
 def dirDeriv : EReal :=
   ⨅ t : Ioi (0 : ℝ), (((t : ℝ)⁻¹ : ℝ) : EReal) * (f (x + (t : ℝ) • d) - f x)
 
@@ -195,7 +195,7 @@ variable [AddCommMonoid E] [Module ℝ E]
 
 /-- For a convex `f`, the difference quotient `t ↦ t⁻¹ * (f (x + t • d) - f x)` is monotone on
 `t > 0`. -/
-theorem monotoneOn_dirDeriv_quotient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x d : E) :
+theorem _root_.Convex.monotoneOn_ray_slope (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x d : E) :
     MonotoneOn (fun t : ℝ ↦ ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) (Ioi 0) := by
   intro s hs t ht hst
   rw [Set.mem_Ioi] at hs ht
@@ -204,7 +204,7 @@ theorem monotoneOn_dirDeriv_quotient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ 
   · rw [hxt, EReal.sub_top, EReal.sub_top, EReal.coe_mul_bot_of_pos (inv_pos.2 hs)]
     exact bot_le
   rcases eq_or_ne (f (x + t • d)) ⊥ with hbt | hbt
-  · rw [apply_add_smul_eq_bot_of_convex_epigraph hf (EReal.le_coe_toReal hxt) hbt hs hst,
+  · rw [hf.apply_add_smul_eq_bot_of_convex_epigraph (EReal.le_coe_toReal hxt) hbt hs hst,
       EReal.bot_sub, EReal.coe_mul_bot_of_pos (inv_pos.2 hs)]
     exact bot_le
   rcases eq_or_ne (f x) ⊥ with hxb | hxb
@@ -217,7 +217,7 @@ theorem monotoneOn_dirDeriv_quotient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ 
     exact le_top
   set b := (f (x + t • d)).toReal
   have hb : f (x + t • d) = b := (EReal.coe_toReal htop hbt).symm
-  have hconv := apply_add_smul_le_of_convex_epigraph hf hr.le hb.le hs.le hst
+  have hconv := hf.apply_add_smul_le_of_convex_epigraph hr.le hb.le hs.le hst
   rw [hr, hb, ← EReal.coe_sub, ← EReal.coe_mul]
   refine (mul_le_mul_of_nonneg_left (EReal.sub_le_sub hconv le_rfl)
     (EReal.coe_nonneg.2 (inv_nonneg.2 hs.le))).trans_eq ?_
@@ -228,10 +228,10 @@ theorem monotoneOn_dirDeriv_quotient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ 
 /-- **The directional derivative as a one-sided limit**: for a convex `f`, the difference
 quotients `t⁻¹ * (f (x + t • d) - f x)` converge to `dirDeriv f x d` as `t ↓ 0`. (Where `f x`
 is infinite both sides are junk values.) -/
-theorem tendsto_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x d : E) :
+theorem _root_.Convex.tendsto_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x d : E) :
     Tendsto (fun t : ℝ ↦ ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) (𝓝[>] 0)
       (𝓝 (dirDeriv f x d)) := by
-  have h := (monotoneOn_dirDeriv_quotient hf x d).tendsto_nhdsGT (OrderBot.bddBelow _)
+  have h := (hf.monotoneOn_ray_slope x d).tendsto_nhdsGT (OrderBot.bddBelow _)
   rwa [sInf_image', ← dirDeriv_def] at h
 
 end Module

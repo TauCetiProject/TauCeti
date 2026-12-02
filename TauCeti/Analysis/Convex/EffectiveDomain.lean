@@ -21,8 +21,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 ## Main statements
 
 * `TauCeti.le_coe_of_convex_epigraph` — the epigraph gives a convex-combination bound;
-* `TauCeti.apply_add_smul_le_of_convex_epigraph` and
-  `TauCeti.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
+* `Convex.apply_add_smul_le_of_convex_epigraph` and
+  `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
   chords, and a value `⊥` propagates towards a point where the function is below a real;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
 * `TauCeti.convexOn_toReal` — the real representative is convex on the effective domain;
@@ -56,8 +56,8 @@ theorem le_coe_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2
 
 /-- Along a ray from `x`, a function with convex epigraph lies below the chord: if `f x ≤ r` and
 `f (x + t • d) ≤ c` with `0 ≤ s ≤ t`, then `f (x + s • d) ≤ (1 - s / t) * r + s / t * c`. -/
-theorem apply_add_smul_le_of_convex_epigraph {V : Type*} [AddCommMonoid V] [Module ℝ V]
-    {f : V → EReal} {x d : V} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2})
+theorem _root_.Convex.apply_add_smul_le_of_convex_epigraph {V : Type*} [AddCommMonoid V]
+    [Module ℝ V] {f : V → EReal} {x d : V} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2})
     {r c s t : ℝ} (hr : f x ≤ r) (hc : f (x + t • d) ≤ c) (hs : 0 ≤ s) (hst : s ≤ t) :
     f (x + s • d) ≤ (((1 - s / t) * r + s / t * c : ℝ) : EReal) := by
   rcases (hs.trans hst).eq_or_lt with rfl | ht
@@ -73,13 +73,13 @@ theorem apply_add_smul_le_of_convex_epigraph {V : Type*} [AddCommMonoid V] [Modu
 
 /-- Along a ray from a point where a function with convex epigraph is below some real number, a
 value `⊥` at `x + t • d` propagates to every `x + s • d` with `0 < s ≤ t`. -/
-theorem apply_add_smul_eq_bot_of_convex_epigraph {V : Type*} [AddCommMonoid V] [Module ℝ V]
-    {f : V → EReal} {x d : V} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2})
+theorem _root_.Convex.apply_add_smul_eq_bot_of_convex_epigraph {V : Type*} [AddCommMonoid V]
+    [Module ℝ V] {f : V → EReal} {x d : V} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2})
     {r s t : ℝ} (hr : f x ≤ r) (hbot : f (x + t • d) = ⊥) (hs : 0 < s) (hst : s ≤ t) :
     f (x + s • d) = ⊥ := by
   have ht : 0 < s / t := div_pos hs (hs.trans_le hst)
   refine (EReal.eq_bot_iff_forall_lt _).2 fun y ↦ ?_
-  refine (apply_add_smul_le_of_convex_epigraph hf hr (hbot ▸ bot_le) hs.le hst
+  refine (hf.apply_add_smul_le_of_convex_epigraph hr (hbot ▸ bot_le) hs.le hst
     (c := (y - 1 - (1 - s / t) * r) / (s / t))).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
   rw [mul_div_cancel₀ _ ht.ne']
   linarith
