@@ -13,28 +13,28 @@ public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 Let `G` be a group, `K : Subgroup G` and `A` a commutative semiring. The Hecke functions
 `f : G → A` (`Subgroup.IsHeckeFunction`: left and right `K`-invariant, supported on finitely many
-left cosets `g K`) form an associative `A`-algebra `Subgroup.HeckeAlgebra K A` under the Hecke
-convolution `(f * f') x = ∑ᶠ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x)`, with unit the indicator
+left cosets `g K`) form an associative `A`-algebra `Subgroup.HeckeFunctionAlgebra K A` under the
+Hecke convolution `(f * f') x = ∑ᶠ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x)`, with unit the indicator
 function of `K`. No finiteness of the double cosets `K g K` is assumed: for `GL_n` over a valuation
 ring that is not the ring of integers of a local field, a double coset need not be a finite union
 of left cosets.
 
 * `Subgroup.IsHeckeFunction.heckeConv_assoc`: Hecke convolution is associative on Hecke functions.
-* `Subgroup.HeckeAlgebra`: the `A`-algebra of Hecke functions.
+* `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
-  `A`-algebra homomorphism from `Subgroup.HeckeAlgebra K A` to the endomorphisms of the
+  `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
   `v ↦ ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. So `T_{f * f'} = T_f ∘ T_{f'}`
-  (`Subgroup.HeckeAlgebra.heckeOp_mul`) and `T_1 = id`.
+  (`Subgroup.HeckeFunctionAlgebra.heckeOp_mul`) and `T_1 = id`.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
-* `Subgroup.HeckeAlgebra.commute_iff_heckeOp_ofMulAction_comm`,
-  `Subgroup.HeckeAlgebra.commute_iff_forall_heckeOp_comm`: two Hecke functions commute if and only
-  if their Hecke operators commute on the `K`-fixed vectors of every representation, and if and
-  only if they commute on the basis vector of the coset `K` in `A[G ⧸ K]`.
-* `Subgroup.HeckeAlgebra.commute_of_inv_mem_doubleCoset`: Gelfand's trick, in the form that any
-  two Hecke functions commute when an automorphism `τ` of `G` sends every `g⁻¹` into `K g K`.
+* `Subgroup.HeckeFunctionAlgebra.commute_iff_heckeOp_ofMulAction_comm`,
+  `Subgroup.HeckeFunctionAlgebra.commute_iff_forall_heckeOp_comm`: two Hecke functions commute if
+  and only if their Hecke operators commute on the `K`-fixed vectors of every representation, and if
+  and only if they commute on the basis vector of the coset `K` in `A[G ⧸ K]`.
+* `Subgroup.HeckeFunctionAlgebra.commute_of_inv_mem_doubleCoset`: Gelfand's trick, in the form that
+  any two Hecke functions commute when an automorphism `τ` of `G` sends every `g⁻¹` into `K g K`.
 
 ## References
 
@@ -122,67 +122,69 @@ theorem Subgroup.IsHeckeFunction.heckeConv_assoc {K : Subgroup G} {f₁ f₂ f�
 commutative semiring `A`: the functions `G → A` that are left and right `K`-invariant and
 supported on finitely many left cosets of `K`, with multiplication the Hecke convolution
 `Subgroup.heckeConv` and unit the indicator function of `K`. -/
-structure Subgroup.HeckeAlgebra (K : Subgroup G) (A : Type*) [CommSemiring A] where
+structure Subgroup.HeckeFunctionAlgebra (K : Subgroup G) (A : Type*) [CommSemiring A] where
   /-- The underlying function of a Hecke function. -/
   toFun : G → A
   isHeckeFunction' : K.IsHeckeFunction toFun
 
-namespace Subgroup.HeckeAlgebra
+namespace Subgroup.HeckeFunctionAlgebra
 
 variable {K : Subgroup G}
 
-instance : FunLike (K.HeckeAlgebra A) G A where
+instance : FunLike (K.HeckeFunctionAlgebra A) G A where
   coe := toFun
   coe_injective f f' h := by cases f; cases f'; congr
 
-@[simp] theorem toFun_eq_coe (f : K.HeckeAlgebra A) : f.toFun = ⇑f := (rfl)
+@[simp] theorem toFun_eq_coe (f : K.HeckeFunctionAlgebra A) : f.toFun = ⇑f := (rfl)
 
 @[simp] theorem coe_mk (f : G → A) (hf : K.IsHeckeFunction f) :
-    ⇑(⟨f, hf⟩ : K.HeckeAlgebra A) = f :=
+    ⇑(⟨f, hf⟩ : K.HeckeFunctionAlgebra A) = f :=
   (rfl)
 
-@[ext] theorem ext {f f' : K.HeckeAlgebra A} (h : ∀ x, f x = f' x) : f = f' :=
+@[ext] theorem ext {f f' : K.HeckeFunctionAlgebra A} (h : ∀ x, f x = f' x) : f = f' :=
   DFunLike.ext _ _ h
 
-/-- The underlying function of an element of `Subgroup.HeckeAlgebra K A` is a Hecke function. -/
-theorem isHeckeFunction (f : K.HeckeAlgebra A) : K.IsHeckeFunction f :=
+/-- The underlying function of an element of `Subgroup.HeckeFunctionAlgebra K A` is a Hecke
+function. -/
+theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
   f.isHeckeFunction'
 
-instance : Zero (K.HeckeAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
+instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 
-instance : Add (K.HeckeAlgebra A) := ⟨fun f f' ↦ ⟨f + f', f.isHeckeFunction.add f'.isHeckeFunction⟩⟩
+instance : Add (K.HeckeFunctionAlgebra A) :=
+  ⟨fun f f' ↦ ⟨f + f', f.isHeckeFunction.add f'.isHeckeFunction⟩⟩
 
-instance : SMul A (K.HeckeAlgebra A) := ⟨fun c f ↦ ⟨c • f, f.isHeckeFunction.smul c⟩⟩
+instance : SMul A (K.HeckeFunctionAlgebra A) := ⟨fun c f ↦ ⟨c • f, f.isHeckeFunction.smul c⟩⟩
 
-instance : SMul ℕ (K.HeckeAlgebra A) :=
+instance : SMul ℕ (K.HeckeFunctionAlgebra A) :=
   ⟨fun n f ↦ ⟨n • ⇑f, by simpa only [Nat.cast_smul_eq_nsmul] using f.isHeckeFunction.smul (n : A)⟩⟩
 
-instance : One (K.HeckeAlgebra A) :=
+instance : One (K.HeckeFunctionAlgebra A) :=
   ⟨⟨Set.indicator (K : Set G) 1, K.isHeckeFunction_indicator_one⟩⟩
 
-instance : Mul (K.HeckeAlgebra A) :=
+instance : Mul (K.HeckeFunctionAlgebra A) :=
   ⟨fun f f' ↦ ⟨K.heckeConv f f', f.isHeckeFunction.heckeConv f'.isHeckeFunction⟩⟩
 
-@[simp] theorem coe_zero : ⇑(0 : K.HeckeAlgebra A) = 0 := (rfl)
+@[simp] theorem coe_zero : ⇑(0 : K.HeckeFunctionAlgebra A) = 0 := (rfl)
 
-@[simp] theorem coe_add (f f' : K.HeckeAlgebra A) : ⇑(f + f') = f + f' := (rfl)
+@[simp] theorem coe_add (f f' : K.HeckeFunctionAlgebra A) : ⇑(f + f') = f + f' := (rfl)
 
-@[simp] theorem coe_smul (c : A) (f : K.HeckeAlgebra A) : ⇑(c • f) = c • ⇑f := (rfl)
+@[simp] theorem coe_smul (c : A) (f : K.HeckeFunctionAlgebra A) : ⇑(c • f) = c • ⇑f := (rfl)
 
-theorem coe_nsmul (n : ℕ) (f : K.HeckeAlgebra A) : ⇑(n • f) = n • ⇑f := (rfl)
+theorem coe_nsmul (n : ℕ) (f : K.HeckeFunctionAlgebra A) : ⇑(n • f) = n • ⇑f := (rfl)
 
-@[simp] theorem coe_one : ⇑(1 : K.HeckeAlgebra A) = Set.indicator (K : Set G) 1 := (rfl)
+@[simp] theorem coe_one : ⇑(1 : K.HeckeFunctionAlgebra A) = Set.indicator (K : Set G) 1 := (rfl)
 
-@[simp] theorem coe_mul (f f' : K.HeckeAlgebra A) : ⇑(f * f') = K.heckeConv f f' := (rfl)
+@[simp] theorem coe_mul (f f' : K.HeckeFunctionAlgebra A) : ⇑(f * f') = K.heckeConv f f' := (rfl)
 
-theorem mul_apply (f f' : K.HeckeAlgebra A) (x : G) :
+theorem mul_apply (f f' : K.HeckeFunctionAlgebra A) (x : G) :
     (f * f') x = ∑ᶠ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x) := by
   rw [coe_mul, heckeConv_def]
 
-instance : AddCommMonoid (K.HeckeAlgebra A) :=
+instance : AddCommMonoid (K.HeckeFunctionAlgebra A) :=
   DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ ↦ coe_nsmul _ _
 
-instance : Module A (K.HeckeAlgebra A) where
+instance : Module A (K.HeckeFunctionAlgebra A) where
   one_smul f := ext fun x ↦ by simp
   mul_smul c c' f := ext fun x ↦ by simp [mul_assoc]
   smul_zero c := ext fun x ↦ by simp
@@ -190,7 +192,7 @@ instance : Module A (K.HeckeAlgebra A) where
   add_smul c c' f := ext fun x ↦ by simp [add_mul]
   zero_smul f := ext fun x ↦ by simp
 
-instance : Semiring (K.HeckeAlgebra A) where
+instance : Semiring (K.HeckeFunctionAlgebra A) where
   mul_assoc f₁ f₂ f₃ := ext fun x ↦ by
     simp only [coe_mul, f₁.isHeckeFunction.heckeConv_assoc f₂.isHeckeFunction f₃.isHeckeFunction]
   one_mul f := ext fun x ↦ by
@@ -206,7 +208,7 @@ instance : Semiring (K.HeckeAlgebra A) where
     simp only [coe_mul, coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
       f₂.isHeckeFunction.finite_support]
 
-instance : Algebra A (K.HeckeAlgebra A) :=
+instance : Algebra A (K.HeckeFunctionAlgebra A) :=
   Algebra.ofModule
     (fun c f f' ↦ ext fun x ↦ by
       simp only [coe_mul, coe_smul, heckeConv_smul_left K f.isHeckeFunction.finite_support])
@@ -214,17 +216,17 @@ instance : Algebra A (K.HeckeAlgebra A) :=
       simp only [coe_mul, coe_smul, heckeConv_smul_right K f.isHeckeFunction.finite_support])
 
 @[simp] theorem coe_algebraMap (c : A) :
-    ⇑(algebraMap A (K.HeckeAlgebra A) c) = c • Set.indicator (K : Set G) 1 := by
+    ⇑(algebraMap A (K.HeckeFunctionAlgebra A) c) = c • Set.indicator (K : Set G) 1 := by
   rw [Algebra.algebraMap_eq_smul_one, coe_smul, coe_one]
 
 /-- On a `K`-fixed vector, the Hecke operator of a product of Hecke functions is the composite of
 their Hecke operators. -/
-theorem heckeOp_mul (f f' : K.HeckeAlgebra A) (π : Representation A G W) {v : W}
+theorem heckeOp_mul (f f' : K.HeckeFunctionAlgebra A) (π : Representation A G W) {v : W}
     (hv : ∀ k ∈ K, π k v = v) :
     π.heckeOp K ⇑(f * f') v = π.heckeOp K f (π.heckeOp K f' v) := by
   rw [coe_mul, f'.isHeckeFunction.heckeOp_comp f.isHeckeFunction hv]
 
-end Subgroup.HeckeAlgebra
+end Subgroup.HeckeFunctionAlgebra
 
 /-! ### The action on `K`-fixed vectors -/
 
@@ -235,7 +237,7 @@ variable (π : Representation A G W) (K : Subgroup G)
 /-- The action of the algebra of Hecke functions on the `K`-fixed vectors of a representation `π`
 of `G`: the `A`-algebra homomorphism sending a Hecke function `f` to the Hecke operator
 `v ↦ ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. -/
-def heckeAction : K.HeckeAlgebra A →ₐ[A] Module.End A ↥(weightSpace (π.comp K.subtype) 1) :=
+def heckeAction : K.HeckeFunctionAlgebra A →ₐ[A] Module.End A ↥(weightSpace (π.comp K.subtype) 1) :=
   AlgHom.ofLinearMap
     { toFun f :=
         { toFun v := ⟨π.heckeOp K f v, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun _ hk ↦
@@ -253,7 +255,7 @@ def heckeAction : K.HeckeAlgebra A →ₐ[A] Module.End A ↥(weightSpace (π.co
     fun f f' ↦ LinearMap.ext fun v ↦ Subtype.ext
       (f.heckeOp_mul f' π (mem_weightSpace_comp_subgroup_subtype_one_iff.1 v.property))
 
-@[simp] theorem coe_heckeAction_apply (f : K.HeckeAlgebra A)
+@[simp] theorem coe_heckeAction_apply (f : K.HeckeFunctionAlgebra A)
     (v : ↥(weightSpace (π.comp K.subtype) 1)) :
     (π.heckeAction K f v : W) = π.heckeOp K f v :=
   (rfl)
@@ -262,13 +264,13 @@ end Representation
 
 /-! ### Commutativity -/
 
-namespace Subgroup.HeckeAlgebra
+namespace Subgroup.HeckeFunctionAlgebra
 
 variable {K : Subgroup G}
 
-/-- If two Hecke functions commute in `Subgroup.HeckeAlgebra K A`, their Hecke operators commute
-on the `K`-fixed vectors of every representation of `G`. -/
-theorem heckeOp_comm_of_commute {f f' : K.HeckeAlgebra A} (h : Commute f f')
+/-- If two Hecke functions commute in `Subgroup.HeckeFunctionAlgebra K A`, their Hecke operators
+commute on the `K`-fixed vectors of every representation of `G`. -/
+theorem heckeOp_comm_of_commute {f f' : K.HeckeFunctionAlgebra A} (h : Commute f f')
     (π : Representation A G W) {v : W} (hv : ∀ k ∈ K, π k v = v) :
     π.heckeOp K f (π.heckeOp K f' v) = π.heckeOp K f' (π.heckeOp K f v) := by
   rw [← heckeOp_mul f f' π hv, ← heckeOp_mul f' f π hv, h.eq]
@@ -276,7 +278,7 @@ theorem heckeOp_comm_of_commute {f f' : K.HeckeAlgebra A} (h : Commute f f')
 open Representation in
 /-- Two Hecke functions commute if and only if their Hecke operators commute on the basis vector of
 the coset `K` in `A[G ⧸ K]`, under the representation of `G` by left translations. -/
-theorem commute_iff_heckeOp_ofMulAction_comm {f f' : K.HeckeAlgebra A} :
+theorem commute_iff_heckeOp_ofMulAction_comm {f f' : K.HeckeFunctionAlgebra A} :
     Commute f f' ↔
       (ofMulAction A G (G ⧸ K)).heckeOp K f
           ((ofMulAction A G (G ⧸ K)).heckeOp K f' (single ((1 : G) : G ⧸ K) 1)) =
@@ -292,7 +294,7 @@ theorem commute_iff_heckeOp_ofMulAction_comm {f f' : K.HeckeAlgebra A} :
 /-- Two Hecke functions commute if and only if their Hecke operators commute on the `K`-fixed
 vectors of every representation of `G` on an `A`-module in the universe `max u v`, where
 `G : Type u` and `A : Type v`. -/
-theorem commute_iff_forall_heckeOp_comm {f f' : K.HeckeAlgebra A} :
+theorem commute_iff_forall_heckeOp_comm {f f' : K.HeckeFunctionAlgebra A} :
     Commute f f' ↔ ∀ (W : Type max u v) [AddCommMonoid W] [Module A W]
       (π : Representation A G W) (v : W), (∀ k ∈ K, π k v = v) →
         π.heckeOp K f (π.heckeOp K f' v) = π.heckeOp K f' (π.heckeOp K f v) :=
@@ -303,11 +305,11 @@ theorem commute_iff_forall_heckeOp_comm {f f' : K.HeckeAlgebra A} :
 /-- **Gelfand's trick.** If an automorphism `τ` of `G` sends every `g⁻¹` into `K * g * K`, any two
 Hecke functions commute. -/
 theorem commute_of_inv_mem_doubleCoset (τ : G ≃* G)
-    (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (f f' : K.HeckeAlgebra A) :
+    (hτg : ∀ g : G, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) (f f' : K.HeckeFunctionAlgebra A) :
     Commute f f' :=
   DFunLike.coe_injective <| by
     rw [coe_mul, coe_mul, f.isHeckeFunction.heckeConv_comm f'.isHeckeFunction τ hτg]
 
-end Subgroup.HeckeAlgebra
+end Subgroup.HeckeFunctionAlgebra
 
 end

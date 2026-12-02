@@ -29,7 +29,7 @@ inverse transpose (`Matrix.GeneralLinearGroup.inverseTranspose`), we establish:
   `(GL n F, integralGL O F n)`.
 * `Subgroup.IsHeckeFunction.heckeOp_comm_integralGL`: commutativity of spherical Hecke operators
   on `integralGL O F n`-fixed vectors.
-* `Subgroup.HeckeAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
+* `Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL`: the algebra of Hecke functions of
   `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
 
 ## References
@@ -134,8 +134,9 @@ theorem Subgroup.IsHeckeFunction.heckeOp_comm_integralGL {A W F : Type*} [CommSe
 /-- **Gelfand's trick (commutativity of the Hecke algebra) for `GL_n(F)` over a valuation subring
 `O`.** The algebra of Hecke functions of `(GL n F, integralGL O F n)` over a commutative semiring
 `A` is commutative. -/
-instance Subgroup.HeckeAlgebra.instCommSemiringIntegralGL {A F : Type*} [CommSemiring A]
-    [Field F] (O : ValuationSubring F) : CommSemiring ((integralGL O F n).HeckeAlgebra A) where
+instance Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL {A F : Type*} [CommSemiring A]
+    [Field F] (O : ValuationSubring F) :
+    CommSemiring ((integralGL O F n).HeckeFunctionAlgebra A) where
   mul_comm :=
     commute_of_inv_mem_doubleCoset inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
 
