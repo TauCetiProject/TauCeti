@@ -1059,17 +1059,10 @@ theorem exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_ne
           L (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
             toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) v := by
   -- A smooth section is determined by its class in `L²(E, μ)`.
-  have hinj : Function.Injective fun u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦
-      ContMDiffSection.toLp 2 μ u := fun u v huv ↦
-    toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ 0 <|
-      sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ le_rfl <| by
-        rwa [sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
-          sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- With `r + k m ≥ 0`, `L` is `A^{-s} : H^{r + k m} ≃ H^{r + k m + s m}` conjugated by `P^k`.
   obtain ⟨k, hk⟩ := exists_nat_ge (-r / m)
-  have hτ : 0 ≤ r + k * m := by
-    rw [div_le_iff₀ hm] at hk
-    linarith
+  have hτ : 0 ≤ r + k * m := by linarith [(div_le_iff₀ hm).1 hk]
   obtain ⟨L₀, hL₀⟩ :=
     hPe.exists_continuousLinearEquiv_sectionChartSobolevSpace_eq_negPow_of_nonneg hm hA h hpos hker
       hP s hτ
@@ -1089,10 +1082,10 @@ theorem exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_ne
   have hPk (w u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hwu : ContMDiffSection.toLp 2 μ w =
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-          hm.le).negPow hA h k (ContMDiffSection.toLp 2 μ u)) : (P ^ k) w = u := hinj <| by
-    dsimp only
-    rwa [← hPe.posPow_natCast_sectionChartSobolevRealization_toLp hP hm.le hA h hpos hker k w,
-      LinearPMap.posPow_apply_eq_iff hpos hker]
+          hm.le).negPow hA h k (ContMDiffSection.toLp 2 μ u)) : (P ^ k) w = u :=
+    ContMDiffSection.toLp_injective (p := 2) (μ := μ) <| by
+      rwa [← hPe.posPow_natCast_sectionChartSobolevRealization_toLp hP hm.le hA h hpos hker k w,
+        LinearPMap.posPow_apply_eq_iff hpos hker]
   have h₁ : r + k * m - k * m = r := by ring
   have h₂ : r + k * m + s * m - k * m = r + s * m := by ring
   refine ⟨(B _ _ h₁).symm.trans (L₀.trans (B _ _ h₂)), fun u v huv ↦ ?_⟩
