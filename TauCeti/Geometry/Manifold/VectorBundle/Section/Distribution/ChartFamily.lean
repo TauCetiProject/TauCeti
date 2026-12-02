@@ -77,6 +77,8 @@ where the cutoffs are `1`.
 * `TauCeti.BundleDistribution.chartReading_ofSection`: the reading of the distribution of a
   locally integrable function is the regular distribution of the function read in the chart, for
   the Haar measure of `Module.finBasis ℝ E`.
+* `TauCeti.BundleDistribution.chartReading_smulLeftDualCLM`: the reading of the product `f T` with
+  a smooth function `f` is the product of the reading of `T` with `f` read in the chart.
 * `TauCeti.BundleDistribution.ext_restrictCLM_chartReading`: a scalar distribution is determined by
   its readings near each point.
 * `TauCeti.BundleDistribution.existsUnique_restrictCLM_chartReading_eq`,
@@ -511,6 +513,27 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
   rw [symm_eq_extChartAt_symm (G := ℝ) (W := Trivial M ℝ) _ (baseSetChart_source_subset _ α)
     (eqOn_baseSetChart_extChartAt _ α) hy]
   simp [FirstJetBundle.localRep_apply]
+
+/-- **Readings of smooth multiples.** The reading of the product `f T` of a scalar distribution `T`
+with a smooth function `f` in the preferred chart `c_α` at `α` is the product of the reading of
+`T` with `f` read in the chart, `f ∘ c_α⁻¹`, which is smooth on the chart target. -/
+theorem chartReading_smulLeftDualCLM (f : C^∞⟮I, M; ℝ⟯) (T : BundleDistribution I M ℝ (Trivial M ℝ))
+    (α : M) :
+    chartReading (BundleTest.smulLeftDualCLM f T) α =
+      smulLeftCLMOfContDiffOn (contMDiffOn_iff_contDiffOn.1
+        (f.contMDiff.comp_contMDiffOn (contMDiffOn_baseSetChart_symm _ α)))
+        (T.chartReading α) := by
+  ext φ
+  rw [chartReading_apply, BundleTest.smulLeftDualCLM_apply, smulLeftCLMOfContDiffOn_apply,
+    chartReading_apply]
+  congr 2
+  ext x : 1
+  by_cases hx : x ∈ (scalarDensityChart I α).source
+  · rw [BundleTest.smulLeftCLM_apply, Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hx,
+      Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hx]
+    simp [TestFunction.smulLeftCLMOfContDiffOn_apply, (scalarDensityChart I α).left_inv hx,
+      smul_smul]
+  · simp [BundleTest.smulLeftCLM_apply, Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
 
 /-! ### Gluing compatible chart distributions -/
 
