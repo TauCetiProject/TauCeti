@@ -342,6 +342,16 @@ theorem norm_le_of_norm_le_of_holderWith {f : HolderSpace α X Y} {M : ℝ} {K :
   · exact (BoundedContinuousFunction.norm_le hM0).mpr fun x ↦ by simpa using hM x
   · simpa using hK.nnholderNorm_le
 
+/-- A Hölder function bounded pointwise by `M` whose differences satisfy
+`‖f x - f y‖ ≤ C dist(x, y)^α` has supremum-plus-Hölder norm at most `M + C`. -/
+theorem norm_le_of_norm_le_of_norm_sub_le {f : HolderSpace α X Y} {M C : ℝ} (hM0 : 0 ≤ M)
+    (hC0 : 0 ≤ C) (hM : ∀ x, ‖f x‖ ≤ M) (hC : ∀ x y, ‖f x - f y‖ ≤ C * dist x y ^ (α : ℝ)) :
+    ‖f‖ ≤ M + C := by
+  refine (norm_le_of_norm_le_of_holderWith (K := C.toNNReal) hM0 hM
+    (holderOnWith_univ.mp (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_))).trans_eq ?_
+  · simpa [Real.coe_toNNReal C hC0, dist_eq_norm] using hC x y
+  · rw [Real.coe_toNNReal C hC0]
+
 /-- Evaluation has operator norm at most one. -/
 theorem norm_evalCLM_le_one (x : X) : ‖evalCLM (α := α) (Y := Y) x‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by simpa using f.norm_apply_le x
