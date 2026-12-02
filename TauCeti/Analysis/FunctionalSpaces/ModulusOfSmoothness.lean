@@ -51,7 +51,7 @@ normed space and on the torus; in Lean the exponent `(1/p - 1)₊` is `(p⁻¹ -
 `p < 1` its exponent of `1 + a` is `r - 1 + 1/p`, as in Kolomoitsev–Tikhonov, Section 2, rather
 than the `r / p` that iterating the `ρ`-triangle inequality gives. It rests
 on the identity `Δ_{m h}^r f = ∑_{i ∈ {0, …, m - 1}^r} Δ_h^r f(· + (i₁ + ⋯ + iᵣ) h)`: of its `m ^ r`
-translates only `r (m - 1) + 1` are distinct, and the `ρ`-triangle inequality is needed only
+translates at most `r (m - 1) + 1` are distinct, and the `ρ`-triangle inequality is needed only
 across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then gives the bound. For
 `1 ≤ p` it reads `ω_r(f, a t)_p ≤ (1 + a) ^ r ω_r(f, t)_p`.
 
@@ -170,7 +170,7 @@ open Finset in
 /-- **The step bound for differences with few distinct shifts**: for a translation-invariant
 measure,
 `‖Δ_{m h}^r f‖_p ≤ (r (m - 1) + 1) ^ (1/p - 1)₊ m ^ r ‖Δ_h^r f‖_p`. The difference `Δ_{m h}^r f` is
-a sum of `m ^ r` translates of `Δ_h^r f` with only `r (m - 1) + 1` distinct shifts
+a sum of `m ^ r` translates of `Δ_h^r f` with at most `r (m - 1) + 1` distinct shifts
 (`TauCeti.fwdDiff_iter_nsmul_eq_sum`). For `1 ≤ p` the factor is `m ^ r`; for `p < 1`, `r ≥ 2`
 and `m ≥ 2` it is smaller than the factor `m ^ (r / p)` of
 `TauCeti.eLpNorm_fwdDiff_iter_nsmul_rpow_min_le`. -/
