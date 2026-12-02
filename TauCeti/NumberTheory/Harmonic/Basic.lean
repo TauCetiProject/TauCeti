@@ -24,7 +24,8 @@ This file records its cast to a characteristic-zero division ring as the corresp
 (`TauCeti.cast_harmonic_eq_sum_range`), so that users need not unfold the definition, and as the
 sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`).
 
-The harmonic numbers increase (`TauCeti.harmonic_monotone`), and
+The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
+(`TauCeti.harmonic_monotone`), and
 `a - b ≤ a * (H_a - H_b)` for all natural `a` and `b`, that is, `H_a - H_b ≥ (a - b) / a` for
 `a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`).
 -/
@@ -57,6 +58,10 @@ theorem harmonic_monotone : Monotone harmonic :=
   monotone_nat_of_le_succ fun n ↦ by
     rw [harmonic_succ]
     exact le_add_of_nonneg_right (by positivity)
+
+/-- The harmonic numbers are nonnegative. -/
+theorem harmonic_nonneg (n : ℕ) : 0 ≤ harmonic n := by
+  simpa using harmonic_monotone n.zero_le
 
 /-- For natural numbers `a` and `b`, the difference `H_a - H_b` is at least `(a - b) / a`;
 this is stated without division, so that it also holds for `a = 0`. -/

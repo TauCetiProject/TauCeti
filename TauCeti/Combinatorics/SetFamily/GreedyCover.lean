@@ -226,10 +226,13 @@ theorem IsGreedy.exists_price [Fintype ι] (hc : ∀ j, 0 ≤ c j) (hl : IsGreed
         simp [hN, and_comm]
       have hgain : (#(S j ∩ N) : ℝ) = gain S l j - gain S (l ++ [i]) j := by
         rw [hjN, ← gain_append_singleton_add_card (i := i), Nat.cast_add, add_sub_cancel_left]
-      simp [sum_add_distrib, sum_ite_mem, hgain]
       have hstep := natCast_sub_mul_div_le_mul_harmonic_sub (hc j) (hmin j)
         (gain_append_singleton_le (i := i))
-      linarith [hyS j]
+      calc ∑ e ∈ S j, (y e + if e ∈ N then c i / gain S l i else 0)
+          = ∑ e ∈ S j, y e + ((gain S l j : ℝ) - gain S (l ++ [i]) j) * (c i / gain S l i) := by
+            simp only [sum_add_distrib, sum_ite_mem, sum_const, nsmul_eq_mul, hgain]
+        _ ≤ c j * ((harmonic #(S j) : ℝ) - harmonic (gain S (l ++ [i]) j)) := by
+            linarith [hyS j]
 
 /-- The harmonic bound (Johnson, Lovász, Chvátal). For nonnegative costs and sets with at most
 `d` elements, a greedy list costs at most `H_d` times any fractional cover. -/
@@ -241,8 +244,7 @@ theorem IsGreedy.sum_cost_le_harmonic_mul [Fintype ι] (hc : ∀ j, 0 ≤ c j) {
   refine (hx.sum_le_sum_mul (c := fun j ↦ harmonic d * c j) (fun e _ ↦ hy0 e)
     fun j ↦ (hyS j).trans ?_).trans_eq (sum_congr rfl fun j _ ↦ mul_assoc _ _ _)
   have hH : (harmonic #(S j) : ℝ) ≤ harmonic d := by exact_mod_cast harmonic_monotone (hd j)
-  have hH0 : (0 : ℝ) ≤ harmonic (gain S l j) := by
-    exact_mod_cast harmonic_monotone (Nat.zero_le (gain S l j))
+  have hH0 : (0 : ℝ) ≤ harmonic (gain S l j) := Rat.cast_nonneg.2 (harmonic_nonneg _)
   nlinarith [hc j]
 
 /-- The harmonic bound against covers. For nonnegative costs and sets with at most `d`
