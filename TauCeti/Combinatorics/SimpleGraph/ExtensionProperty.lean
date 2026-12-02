@@ -28,8 +28,8 @@ set, has the extension property.
 * `SimpleGraph.HasExtensionProperty.exists_adj_iff`: over any finite family of vertices, a graph
   with the extension property realises any adjacency pattern compatible with the repetitions in
   the family.
-* `SimpleGraph.HasExtensionProperty.exists_injective_family`: each disjoint finite request has
-  arbitrarily many distinct witnesses.
+* `SimpleGraph.HasExtensionProperty.infinite_setOf_witness`: the witness set for each disjoint
+  finite request is infinite.
 * `SimpleGraph.HasExtensionProperty.infinite`: in particular, the vertex type is infinite.
 * `TauCeti.hasExtensionProperty_radoGraph`: the Rado graph has the extension property.
 
@@ -85,46 +85,34 @@ theorem exists_adj_iff (hG : G.HasExtensionProperty) {ι : Type*} [Finite ι] (a
   · rintro rfl
     exact hxt (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))
 
-/-- In a graph with the extension property, any disjoint finite sets `s` and `t` admit
-an injective family of `n` vertices outside both sets, adjacent to every vertex in `s`
-and nonadjacent to every vertex in `t`. -/
-theorem exists_injective_family (hG : G.HasExtensionProperty) {s t : Finset V}
-    (hst : Disjoint s t) (n : ℕ) :
-    ∃ f : Fin n → V, Function.Injective f ∧
-      ∀ i, f i ∉ t ∧ (∀ u ∈ s, G.Adj (f i) u) ∧ ∀ w ∈ t, ¬ G.Adj (f i) w := by
+/-- In a graph with the extension property, disjoint finite sets `s` and `t` admit infinitely many
+vertices outside `t` adjacent to every vertex in `s` and nonadjacent to every vertex in `t`. -/
+theorem infinite_setOf_witness (hG : G.HasExtensionProperty) {s t : Finset V}
+    (hst : Disjoint s t) :
+    {z | z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w}.Infinite := by
   classical
-  induction n with
-  | zero => exact ⟨Fin.elim0, fun {i} => i.elim0, fun i => i.elim0⟩
-  | succ n ih =>
-    obtain ⟨f, hf, hw⟩ := ih
-    let used := Finset.univ.image f
-    have hused : Disjoint s used := Finset.disjoint_right.mpr (by
-      intro v hv
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv
-      exact fun hi => ((hw i).2.1 _ hi).ne rfl)
-    have hrequest : Disjoint s (t ∪ used) := Finset.disjoint_union_right.mpr ⟨hst, hused⟩
-    obtain ⟨z, hz, hzAdj, hzNonadj⟩ := hasExtensionProperty_def.mp hG s (t ∪ used) hrequest
-    have hzFresh : z ∉ Set.range f := by
-      rintro ⟨i, rfl⟩
-      exact hz (Finset.mem_union_right _ (Finset.mem_image_of_mem f (Finset.mem_univ i)))
-    have hzWitness : z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w :=
-      ⟨fun h => hz (Finset.mem_union_left _ h), hzAdj,
-        fun w hw => hzNonadj w (Finset.mem_union_left _ hw)⟩
-    refine ⟨Fin.snoc f z, Fin.snoc_injective_of_injective hf hzFresh, ?_⟩
-    rw [Fin.forall_fin_succ']
-    simpa only [Fin.snoc_castSucc, Fin.snoc_last] using And.intro hw hzWitness
+  by_contra hInfinite
+  let S := {z | z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w}
+  have hFinite : S.Finite := Set.not_infinite.mp hInfinite
+  let SFin := hFinite.toFinset
+  have hdisj : Disjoint s SFin := by
+    apply Finset.disjoint_left.mpr
+    intro v hvs hvS
+    have hvWitness : v ∈ S := hFinite.mem_toFinset.mp hvS
+    exact (hvWitness.2.1 v hvs).ne rfl
+  have hrequest : Disjoint s (t ∪ SFin) :=
+    Finset.disjoint_union_right.mpr ⟨hst, hdisj⟩
+  obtain ⟨z, hz, hzAdj, hzNonadj⟩ := hasExtensionProperty_def.mp hG s (t ∪ SFin) hrequest
+  have hzWitness : z ∈ S :=
+    ⟨fun hzt => hz (Finset.mem_union_left _ hzt), hzAdj,
+      fun w hw => hzNonadj w (Finset.mem_union_left _ hw)⟩
+  exact hz (Finset.mem_union_right _ (hFinite.mem_toFinset.mpr hzWitness))
 
 /-- A graph with the extension property has an infinite vertex type. -/
-theorem infinite (hG : G.HasExtensionProperty) : Infinite V := by
-  apply not_finite_iff_infinite.mp
-  intro hV
-  let : Fintype V := Fintype.ofFinite V
-  have hst : Disjoint (∅ : Finset V) ∅ := Finset.disjoint_empty_left _
-  obtain ⟨f, hf, _⟩ := hG.exists_injective_family hst (Fintype.card V + 1)
-  have hcard : Fintype.card V + 1 ≤ Fintype.card V := by
-    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
-  exact Nat.not_succ_le_self _ hcard
-
+theorem infinite (hG : G.HasExtensionProperty) : Infinite V :=
+  Set.infinite_univ_iff.mp
+    ((hG.infinite_setOf_witness (Finset.disjoint_empty_left (∅ : Finset V))).mono
+      (Set.subset_univ _))
 end HasExtensionProperty
 
 end SimpleGraph
