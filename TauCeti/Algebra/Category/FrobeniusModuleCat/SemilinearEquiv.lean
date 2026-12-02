@@ -77,14 +77,4 @@ theorem frobenius_bijective (M : FrobeniusModuleCat (σ : R →+* R)) :
   LinearEquiv.toLinearMap_injective
     ((toLinearMap_frobeniusEquiv _).trans (frobenius_ofFrobenius _ _))
 
-/-- Reconstructing from the operator recovers the original linearized module.
-This simplifies before the underlying map of the equivalence rewrites to `M.frobenius`. -/
-@[simp↓] theorem ofFrobenius_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
-    ofFrobenius M.carrier M.frobeniusEquiv.toLinearMap = M := by
-  obtain ⟨V, L⟩ := M
-  apply congrArg (FrobeniusModuleCat.mk V)
-  apply Iso.ext
-  rw [asIso_hom, toLinearMap_frobeniusEquiv]
-  exact (linearization_hom_eq (mk V L)).symm
-
 end TauCeti.FrobeniusModuleCat

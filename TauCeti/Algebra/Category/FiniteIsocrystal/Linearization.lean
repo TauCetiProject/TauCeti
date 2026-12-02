@@ -45,9 +45,10 @@ variable {E : Type*} {K : Type u} [CommRing E] [Field K] [Algebra E K] (σ : K �
 
 @[simp] theorem toFrobeniusModuleCat_frobenius {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
     D.toFrobeniusModuleCat.frobenius = D.frobenius := by
-  unfold toFrobeniusModuleCat
-  erw [FrobeniusModuleCat.frobenius_ofFrobenius]
-  exact D.toLinearMap_frobeniusEquiv
+  simpa only [D.toFrobeniusModuleCat_frobeniusEquiv, D.toLinearMap_frobeniusEquiv,
+    AlgEquiv.toRingEquiv_toRingHom] using
+    (FrobeniusModuleCat.toLinearMap_frobeniusEquiv (σ := σ.toRingEquiv)
+      D.toFrobeniusModuleCat).symm
 
 /-- Linearize the semilinear Frobenius of a finite isocrystal, keeping the underlying
 vector spaces and horizontal linear maps. -/

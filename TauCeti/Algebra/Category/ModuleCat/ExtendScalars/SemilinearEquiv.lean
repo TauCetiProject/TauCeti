@@ -38,13 +38,13 @@ theorem isIso_extendScalarsHomEquivSemilinearMap_symm_iff (g : M →ₛₗ[(e : 
   let L := (extendScalarsHomEquivSemilinearMap e M N).symm g
   let : (restrictScalars.{max w v} (e : R →+* S)).IsEquivalence :=
     restrictScalars_isEquivalence_of_ringEquiv e
-  let η := asIso ((extendRestrictScalarsAdj (e : R →+* S)).unit.app M)
-  have h (m : M) : L (η.hom m) = g m := by
-    rw [show η.hom = _ from asIso_hom _, extendRestrictScalarsAdj_unit_app_apply]
+  let η := (extendRestrictScalarsAdj (e : R →+* S)).unit.app M
+  have h (m : M) : L (η m) = g m := by
+    simp only [η, extendRestrictScalarsAdj_unit_app_apply]
     exact (extendScalarsHomEquivSemilinearMap_symm_apply_tmul e g 1 m).trans
       (one_smul S _)
   rw [ConcreteCategory.isIso_iff_bijective]
-  exact (η.toLinearEquiv.toEquiv.bijective_comp L).symm.trans
+  exact (Function.Bijective.of_comp_iff L (ConcreteCategory.bijective_of_isIso η)).symm.trans
     (iff_of_eq (congrArg Function.Bijective (funext h)))
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
