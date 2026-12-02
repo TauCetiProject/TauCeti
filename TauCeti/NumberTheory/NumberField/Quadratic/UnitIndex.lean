@@ -54,7 +54,8 @@ namespace TauCeti.NumberField.Units
 
 variable (K : Type*) [Field K]
 
-/-- Half the number of roots of unity of a number field `K`, as a rational number. For an
+/-- Half the number of roots of unity of a field `K`, as a rational number (meaningful mainly for
+number fields). For an
 imaginary quadratic field this is the unit index `u = #(𝓞_K^× / {±1})` of the Gross–Zagier
 formula (`halfTorsionOrder_eq_index_zpowers_neg_one`). For a real quadratic field the unit group
 is infinite and this is not that index. -/
@@ -69,17 +70,18 @@ theorem two_mul_halfTorsionOrder : 2 * halfTorsionOrder K = torsionOrder K := by
   rw [halfTorsionOrder]
   ring
 
-/-- The unit index of a number field is positive: `w ≥ 1`, so `w / 2 > 0`. -/
+/-- Half the number of roots of unity of a number field is positive: `w ≥ 1`, so `w / 2 > 0`. -/
 theorem halfTorsionOrder_pos [NumberField K] : 0 < halfTorsionOrder K := by
   rw [halfTorsionOrder]
   exact div_pos (Nat.cast_pos.mpr (torsionOrder_pos K)) two_pos
 
-/-- The unit index of a number field is nonzero. -/
+/-- Half the number of roots of unity of a number field is nonzero. -/
 @[simp]
 theorem halfTorsionOrder_ne_zero [NumberField K] : halfTorsionOrder K ≠ 0 :=
   (halfTorsionOrder_pos K).ne'
 
-/-- The unit index is never the full number of roots of unity: `0 < u`, so `u ≠ 2u = w`. -/
+/-- Half the number of roots of unity of a number field differs from `w`: `0 < w / 2`, so
+`w / 2 ≠ w`. -/
 theorem halfTorsionOrder_ne_torsionOrder [NumberField K] :
     halfTorsionOrder K ≠ torsionOrder K := by
   rw [← two_mul_halfTorsionOrder]
@@ -87,8 +89,9 @@ theorem halfTorsionOrder_ne_torsionOrder [NumberField K] :
 
 variable {K} [NumberField K]
 
-/-- **The unit index of a quadratic field from its discriminant.** A quadratic field of
-discriminant `D` has `u = 2` if `D = -4`, `u = 3` if `D = -3`, and `u = 1` otherwise. -/
+/-- **Half the number of roots of unity of a quadratic field from its discriminant.** For a
+quadratic field of discriminant `D` it is `2` if `D = -4`, `3` if `D = -3`, and `1` otherwise.
+For an imaginary quadratic field this is the unit index `u`. -/
 theorem halfTorsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
     halfTorsionOrder K = if discr K = -4 then 2 else if discr K = -3 then 3 else 1 := by
   rw [halfTorsionOrder, torsionOrder_eq_of_finrank_eq_two hK]
