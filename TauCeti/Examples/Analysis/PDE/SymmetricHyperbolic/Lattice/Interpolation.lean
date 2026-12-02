@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Basic
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Lipschitz
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -13,6 +13,9 @@ import Mathlib.Tactic.Linarith
 
 * `n = 1`, `v = δ₀`: the interpolant is the hat function `max (0, 1 − |x|/|h|)`
   (`interp_unitAtOrigin_one`).
+* `n = 1`, `v = δ₀`: the interpolant has Lipschitz constant `1/|h|`, the supremum of `|D₊ v|`
+  (`norm_interp_unitAtOrigin_one_sub_le`), attained between the grid points `0` and `h`
+  (`norm_interp_unitAtOrigin_one_sub_eq`).
 * `n = 2`, `v(j) = j₁ j₂`: the interpolant is `x₁ x₂/h²` (`interp_bilinear`); it reproduces
   functions affine in each variable separately.
 * `n = 2`, `v = δ₀`, `x = (h/2, h/2)`: the interpolant is `1/4` (`interp_unitAtOrigin_two_half`);
@@ -82,6 +85,29 @@ theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
         rw [abs_of_pos (by linarith)]
         linarith
     rw [max_eq_left (by linarith)]
+
+/-- **Lipschitz constant of the hat function.** Consecutive values of `δ₀` differ by at most `1`,
+so its interpolant has Lipschitz constant at most `1/|h|`. -/
+theorem norm_interp_unitAtOrigin_one_sub_le (h : ℝ) (x y : EuclideanSpace ℝ (Fin 1)) :
+    ‖interp h (unitAtOrigin 1) x - interp h (unitAtOrigin 1) y‖ ≤ 1 / |h| * |x 0 - y 0| := by
+  have hv (i : Fin 1) (j : Fin 1 → ℤ) :
+      ‖unitAtOrigin 1 (j + Pi.single i 1) - unitAtOrigin 1 j‖ ≤ 1 := by
+    rw [unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+    split_ifs <;> simp
+  simpa using norm_interp_sub_le h hv x y
+
+/-- **The Lipschitz constant `1/|h|` is attained** between the grid points `0` and `h`. -/
+theorem norm_interp_unitAtOrigin_one_sub_eq (h : ℝ) :
+    ‖interp h (unitAtOrigin 1) (WithLp.toLp 2 fun _ ↦ h) - interp h (unitAtOrigin 1) 0‖ =
+      1 / |h| * |h - 0| := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  have h1 := interp_toLp_mul hh (unitAtOrigin 1) 1
+  have h0 := interp_toLp_mul hh (unitAtOrigin 1) 0
+  simp only [Pi.one_apply, Int.cast_one, mul_one] at h1
+  simp only [Pi.zero_apply, Int.cast_zero, mul_zero, ← Pi.zero_def, WithLp.toLp_zero] at h0
+  rw [h1, h0, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+  simp [hh]
 
 /-- **Bilinear function.** In two dimensions, the interpolant of `v(j) = j₁ j₂` is
 `x₁ x₂/h²`. -/
