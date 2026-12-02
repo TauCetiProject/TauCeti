@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Sites.Subsheaf
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 /-!
 # The connecting map of an extension of sheaves of groups
