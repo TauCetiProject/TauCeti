@@ -33,6 +33,8 @@ with the inherited star-ordered ring structure.
 
 * `TauCeti.generatedCStarAlgebra_le_iff`: minimality among closed unital ⋆-subalgebras containing
   `T`.
+* `TauCeti.generatedCStarAlgebra_le_comap`: containment under a continuous ⋆-algebra
+  homomorphism.
 * `TauCeti.denseRange_inclusion_adjoin_generatedCStarAlgebra`: density of
   `StarAlgebra.adjoin R (Set.range T)` inside `generatedCStarAlgebra R T`.
 * `TauCeti.generatedCStarAlgebra_induction`: closed predicates on `generatedCStarAlgebra R T` are
@@ -117,25 +119,24 @@ variable {R A B ι : Type*} [CommSemiring R] [StarRing R]
   [TopologicalSpace B] [Semiring B] [StarRing B] [Algebra R B] [StarModule R B]
   [IsSemitopologicalSemiring B] [ContinuousStar B]
 
+/-- A continuous `R`-⋆-algebra homomorphism sending a generating family `T₁` into
+`generatedCStarAlgebra R T₂` maps `generatedCStarAlgebra R T₁` into `generatedCStarAlgebra R T₂`.
+-/
+theorem generatedCStarAlgebra_le_comap {ι₁ ι₂ : Type*} (f : A →⋆ₐ[R] B) (hf : Continuous f)
+    {T₁ : ι₁ → A} {T₂ : ι₂ → B} (hT : ∀ i, f (T₁ i) ∈ generatedCStarAlgebra R T₂) :
+    generatedCStarAlgebra R T₁ ≤ (generatedCStarAlgebra R T₂).comap f :=
+  (generatedCStarAlgebra_le_iff
+    ((isClosed_generatedCStarAlgebra R T₂).preimage hf)).2 hT
+
 /-- A bicontinuous `R`-⋆-algebra equivalence sending a generating family `T₁` to `T₂` restricts to
 a ⋆-algebra equivalence between `generatedCStarAlgebra R T₁` and `generatedCStarAlgebra R T₂`. -/
 def generatedCStarAlgebraEquiv (e : A ≃⋆ₐ[R] B) (he : Continuous e) (he_symm : Continuous e.symm)
     {T₁ : ι → A} {T₂ : ι → B} (hT : ∀ i, e (T₁ i) = T₂ i) :
     generatedCStarAlgebra R T₁ ≃⋆ₐ[R] generatedCStarAlgebra R T₂ where
-  toFun x := ⟨e x, by
-    have hle : generatedCStarAlgebra R T₁ ≤
-        (generatedCStarAlgebra R T₂).comap e.toStarAlgHom :=
-      (generatedCStarAlgebra_le_iff
-        ((isClosed_generatedCStarAlgebra R T₂).preimage he)).2 fun i ↦ by
-        simp [hT i]
-    exact hle x.property⟩
-  invFun y := ⟨e.symm y, by
-    have hle : generatedCStarAlgebra R T₂ ≤
-        (generatedCStarAlgebra R T₁).comap e.symm.toStarAlgHom :=
-      (generatedCStarAlgebra_le_iff
-        ((isClosed_generatedCStarAlgebra R T₁).preimage he_symm)).2 fun i ↦ by
-        simp [← hT i]
-    exact hle y.property⟩
+  toFun x := ⟨e x, generatedCStarAlgebra_le_comap e.toStarAlgHom he
+    (fun i ↦ by simp [hT i]) x.property⟩
+  invFun y := ⟨e.symm y, generatedCStarAlgebra_le_comap e.symm.toStarAlgHom he_symm
+    (fun i ↦ by simp [← hT i]) y.property⟩
   left_inv x := Subtype.ext (e.symm_apply_apply _)
   right_inv y := Subtype.ext (e.apply_symm_apply _)
   map_mul' _ _ := Subtype.ext (map_mul e _ _)

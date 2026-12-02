@@ -18,7 +18,6 @@ import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Ideal
-import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.GroupTheory.FreeGroup.PowersPartition
 import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 
@@ -158,8 +157,10 @@ theorem norm_unitaryConjAverage_sum_le_of_disjoint
       hzero
   have hnorm_conj (M : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ]
       Lp ℂ 2 (Measure.count : Measure Γ)) :
-      ‖(L2.countHilbertBasis ℂ Γ).repr.conjStarAlgEquiv M‖ = ‖M‖ :=
-    (L2.countHilbertBasis ℂ Γ).repr.norm_conjContinuousAlgEquiv_apply M
+      ‖(L2.countHilbertBasis ℂ Γ).repr.conjStarAlgEquiv M‖ = ‖M‖ := by
+    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply,
+      ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
   have hlhs :
       ‖unitaryConjAverage (fun j ↦ leftRegularUnitary Γ (γ j))
           (∑ f ∈ F, c f • (leftRegularUnitary Γ f : reducedGroupCStarAlgebra Γ))‖ =
@@ -465,8 +466,12 @@ theorem eq_inner_single_of_hasPowersProperty {Γ : Type*} [Group Γ] [DecidableE
   have _ : MeasurableMul Γ := DiscreteMeasurableSpace.toMeasurableMul
   let e := reducedGroupCStarAlgebraEquivOfApply hlam
   let eCLM : reducedGroupCStarAlgebra Γ →L[ℂ] generatedCStarAlgebra ℂ lam :=
-    ⟨e.toAlgEquiv.toLinearMap, continuous_reducedGroupCStarAlgebraEquivOfApply hlam⟩
-  have heCLM (u : reducedGroupCStarAlgebra Γ) : eCLM u = e u := rfl
+    ⟨e.toAlgEquiv.toLinearMap, by
+      simpa [LinearMap.toFun_eq_coe, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv]
+        using continuous_reducedGroupCStarAlgebraEquivOfApply hlam⟩
+  have heCLM (u : reducedGroupCStarAlgebra Γ) : eCLM u = e u := by
+    simp only [eCLM, ContinuousLinearMap.coe_mk', AlgEquiv.toLinearMap_apply,
+      StarAlgEquiv.coe_toAlgEquiv]
   let ψ : reducedGroupCStarAlgebra Γ →L[ℂ] ℂ := φ.comp eCLM
   have hψ : ψ (e.symm x) = reducedGroupCStarAlgebraTrace Γ (e.symm x) :=
     eq_reducedGroupCStarAlgebraTrace_of_hasPowersProperty hΓ ψ
