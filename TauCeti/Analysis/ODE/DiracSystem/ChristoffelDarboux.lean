@@ -192,14 +192,13 @@ private theorem ofReal_integral_norm_sq_diracFundamentalMatrix_mulVec
     ((((Complex.continuous_conj.comp_continuousOn (hc 0 i)).mul (hc 0 j)).add
       ((Complex.continuous_conj.comp_continuousOn (hc 1 i)).mul (hc 1 j)))).intervalIntegrable
       |>.const_mul _
-  simp only [Fin.sum_univ_two, ← intervalIntegral.integral_const_mul]
-  rw [← add_assoc, ← intervalIntegral.integral_add (hi 0 0) (hi 0 1),
-    ← intervalIntegral.integral_add ((hi 0 0).add (hi 0 1)) (hi 1 0),
-    ← intervalIntegral.integral_add (((hi 0 0).add (hi 0 1)).add (hi 1 0)) (hi 1 1),
-    ← intervalIntegral.integral_ofReal]
+  -- Combine the four integrals into one integral of a sum over `Fin 2 × Fin 2`.
+  simp only [← intervalIntegral.integral_const_mul]
+  rw [← Fintype.sum_prod_type' (f := fun i j ↦ ∫ s in (0 : ℝ)..t, conj (y i) * y j * F i j s),
+    ← intervalIntegral.integral_finsetSum fun p _ ↦ hi p.1 p.2, ← intervalIntegral.integral_ofReal]
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
-  simp only [hF, Complex.ofReal_add, Complex.ofReal_pow, ← Complex.conj_mul', mulVec,
-    dotProduct, Fin.sum_univ_two, map_add, map_mul]
+  simp only [hF, Fintype.sum_prod_type, Complex.ofReal_add, Complex.ofReal_pow,
+    ← Complex.conj_mul', mulVec, dotProduct, Fin.sum_univ_two, map_add, map_mul]
   ring
 
 /-- **The kernel identity of a solution.** If `q` is integrable on `[0, t]` (or `[t, 0]`), then
