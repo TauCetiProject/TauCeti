@@ -35,10 +35,14 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
+* `TauCeti.upperTriangularGroup_le_blockTriangularGroup`: for a monotone ranking, upper-triangular
+  matrices are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
   upper unitriangular subgroup.
 * `TauCeti.leviSubgroup_le_parahoricSubgroup`: the Levi subgroup is contained in the parahoric
   subgroup for any ideal `I`.
+* `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
+  upper triangular subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
 
@@ -138,6 +142,14 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
 
 end Triangular
 
+/-- For monotone `b : n → α`, every upper-triangular matrix in `GL n R` is block upper triangular
+for `b`. -/
+theorem upperTriangularGroup_le_blockTriangularGroup {n α : Type*} [Fintype n] [LinearOrder n]
+    [LinearOrder α] {b : n → α} (hb : Monotone b) :
+    upperTriangularGroup n R ≤ blockTriangularGroup R b :=
+  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦
+    UpperTriangularGroup.mem_iff.mp hg (hb.reflect_lt hji)
+
 /-! ### Levi and parahoric subgroups -/
 
 section Parahoric
@@ -171,6 +183,12 @@ def parahoricSubgroup [LinearOrder α] (I : Ideal R) : Subgroup (GL n R) :=
 theorem leviSubgroup_le_parahoricSubgroup [LinearOrder α] (I : Ideal R) :
     leviSubgroup τ R ≤ parahoricSubgroup τ I := fun _ hg ↦
   (mem_parahoricSubgroup τ I).2 fun i j hij ↦ hg i j hij.ne ▸ I.zero_mem
+
+variable {τ} in
+/-- The Levi subgroup `leviSubgroup τ R` is contained in `blockTriangularGroup R τ`. -/
+theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
+    leviSubgroup τ R ≤ blockTriangularGroup R τ :=
+  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]

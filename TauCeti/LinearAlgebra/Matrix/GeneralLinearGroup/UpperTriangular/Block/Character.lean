@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 
 import Mathlib.LinearAlgebra.Matrix.Block
@@ -19,15 +19,13 @@ ring `R`, and a family `χ : α → R →* A` into a commutative monoid `A`, the
 `TauCeti.blockTriangularGroup R b` carries the determinant-product character
 `g ↦ ∏ a : α, χ a (diagBlock b a g).val.det` (`TauCeti.BlockTriangularGroup.detProdChar`).
 
-We prove the containments of upper-triangular (for monotone `b`), Levi, diagonal, and
-block-preserving permutation matrices in `blockTriangularGroup R b`, and evaluate
-`detProdChar b χ` on each of them and on congruence subgroups modulo `RingHom.ker f`.
+We prove membership of diagonal and block-preserving permutation matrices in `leviSubgroup b R`,
+and evaluate `detProdChar b χ` on upper-triangular, upper-unitriangular, diagonal, and
+block-preserving permutation matrices, as well as on congruence subgroups modulo `RingHom.ker f`.
 
 ## Main declarations
 
-* `TauCeti.upperTriangularGroup_le_blockTriangularGroup`,
-  `TauCeti.leviSubgroup_le_blockTriangularGroup`, `TauCeti.diagGL_mem_leviSubgroup`,
-  `TauCeti.permutationGL_mem_leviSubgroup`.
+* `TauCeti.diagGL_mem_leviSubgroup`, `TauCeti.permutationGL_mem_leviSubgroup`.
 * `TauCeti.BlockTriangularGroup.detProdChar`,
   `TauCeti.BlockTriangularGroup.detProdChar_of_mem_upperTriangularGroup`,
   `TauCeti.BlockTriangularGroup.detProdChar_eq_one_of_mem_upperUnitriangularGroup`,
@@ -54,18 +52,6 @@ namespace TauCeti
 
 variable {m α R : Type*} [Fintype m] [CommRing R]
 
-/-- For monotone `b : m → α`, every upper-triangular matrix in `GL m R` is block upper triangular
-for `b`. -/
-theorem upperTriangularGroup_le_blockTriangularGroup [LinearOrder m] [LinearOrder α] {b : m → α}
-    (hb : Monotone b) : upperTriangularGroup m R ≤ blockTriangularGroup R b :=
-  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦
-    UpperTriangularGroup.mem_iff.mp hg (hb.reflect_lt hji)
-
-/-- The Levi subgroup `leviSubgroup b R` is contained in `blockTriangularGroup R b`. -/
-theorem leviSubgroup_le_blockTriangularGroup [DecidableEq m] [LinearOrder α] {b : m → α} :
-    leviSubgroup b R ≤ blockTriangularGroup R b :=
-  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup b).mp hg _ _ hji.ne'
-
 /-- Every invertible diagonal matrix lies in `leviSubgroup b R`. -/
 theorem diagGL_mem_leviSubgroup [DecidableEq m] (b : m → α) (t : m → Rˣ) :
     diagGL t ∈ leviSubgroup b R :=
@@ -86,17 +72,14 @@ variable [Fintype α] [LinearOrder α] {A : Type*} [CommMonoid A]
 /-- The determinant-product character on `blockTriangularGroup R b` attached to `χ : α → R →* A`,
 sending `g` to `∏ a, χ a (diagBlock b a g).val.det`. -/
 def detProdChar [DecidableEq m] (b : m → α) (χ : α → R →* A) :
-    blockTriangularGroup R b →* A where
-  toFun g := ∏ a : α, χ a (diagBlock b a g).val.det
-  map_one' := by simp
-  map_mul' g h := by simp [map_mul, Matrix.det_mul, Finset.prod_mul_distrib]
+    blockTriangularGroup R b →* A :=
+  ∏ a, (χ a).comp ((Units.coeHom R).comp (GeneralLinearGroup.det.comp (diagBlock b a)))
 
 /-- Unfolding lemma for `detProdChar`. -/
-@[simp]
 theorem detProdChar_apply [DecidableEq m] (b : m → α) (χ : α → R →* A)
     (g : blockTriangularGroup R b) :
     detProdChar b χ g = ∏ a : α, χ a (diagBlock b a g).val.det := by
-  simp [detProdChar]
+  simp [detProdChar, MonoidHom.finsetProd_apply]
 
 /-- For monotone `b`, `detProdChar b χ` restricts on `upperTriangularGroup m R` to the product of
 `χ (b i)` at the diagonal entries `g i i`. -/
@@ -121,6 +104,7 @@ theorem detProdChar_eq_one_of_mem_upperUnitriangularGroup [LinearOrder m] {b : m
   exact Finset.prod_eq_one fun i _ ↦ by rw [UpperUnitriangularGroup.apply_diag ⟨g, hg⟩ i, map_one]
 
 /-- On `diagGL t`, `detProdChar b χ` evaluates to `∏ i, χ (b i) (t i)`. -/
+@[simp]
 theorem detProdChar_diagGL [DecidableEq m] (b : m → α) (χ : α → R →* A) (t : m → Rˣ) :
     detProdChar b χ ⟨diagGL t, leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t)⟩ =
       ∏ i : m, χ (b i) (t i : R) := by
@@ -134,6 +118,7 @@ theorem detProdChar_diagGL [DecidableEq m] (b : m → α) (χ : α → R →* A)
 
 /-- On a block-preserving permutation matrix `permutationGL σ`, `detProdChar b χ` evaluates to the
 product of `χ a` at the signs of the restricted permutations on the fibres `{i // b i = a}`. -/
+@[simp]
 theorem detProdChar_permutationGL [DecidableEq m] {b : m → α} (χ : α → R →* A) {σ : Equiv.Perm m}
     (hσ : ∀ i, b (σ i) = b i) :
     detProdChar b χ
