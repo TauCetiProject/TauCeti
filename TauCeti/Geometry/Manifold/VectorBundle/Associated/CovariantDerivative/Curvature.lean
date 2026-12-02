@@ -143,24 +143,6 @@ private theorem mdifferentiableAt_mpullback
   (((A.contMDiff _).of_le (m := 1) (by simp)).mpullback_form hs (by norm_num)).mdifferentiableAt
     (by norm_num)
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- The local potential `s^* A`, evaluated on a vector field differentiable at `x`, is
-differentiable at `x`. -/
-private theorem mdifferentiableAt_mpullback_apply
-    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) {s : ∀ y, P y} {x : B}
-    (hs : ContMDiffAt IB (IB.prod IG) 2 (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x)
-    {Z : Π y : B, TangentSpace IB y}
-    (hZ : MDifferentiableAt IB IB.tangent (fun y ↦ (Z y : TangentBundle IB B)) x) :
-    MDifferentiableAt IB 𝓘(ℝ, EG) (fun y ↦ mpullback (F := EG) IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val y ![Z y]) x := by
-  set a : RoughForm IB B EG 1 := mpullback (F := EG) IB (IB.prod IG)
-    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val
-  have h := (mdifferentiableAt_mpullback A hs).continuousAlternatingMap_bundle_apply (b := id)
-    (v := ![Z]) (fun i ↦ by fin_cases i; exact hZ)
-  refine ((mdifferentiableAt_totalSpace _ _).1 h).2.congr_of_eventuallyEq
-    (Eventually.of_forall fun y ↦ ?_)
-  exact congrArg (a y) (funext fun i ↦ by fin_cases i; rfl)
-
 /-- **The second covariant derivative along a local section.** With `a = s^* A` and
 `ρ(ξ) = ξ_F`, the covariant derivative along `v` of `∇_Z σ = [s, du(Z) + ρ(a(Z)) u]` is the
 class of
@@ -189,8 +171,12 @@ private theorem covariantDerivative_covariantDerivative_apply_eq_mk
     (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val
   have hux : MDifferentiableAt IB 𝓘(ℝ, F) u x := hu.mdifferentiableAt (by norm_num)
   have hdu := mdifferentiableAt_mvfderiv_apply hu le_rfl hZ
-  have ha := (mdifferentiableAt_mpullback_apply A hs hZ).fundamentalLinearMap_apply (I := IG)
-    (G := G) hux
+  -- `a(Z)` is differentiable at `x`; the family `![Z]` is evaluated as the vector `![Z y]`.
+  have haZ : MDifferentiableAt IB 𝓘(ℝ, EG) (fun y ↦ a y ![Z y]) x :=
+    (MDifferentiableAt.mpullback_form_apply ((A.contMDiff _).of_le (by simp)) hs (by norm_num)
+      (X := ![Z]) fun i ↦ by fin_cases i; exact hZ).congr_of_eventuallyEq
+      (Eventually.of_forall fun y ↦ congrArg (a y) (funext fun i ↦ by fin_cases i; rfl))
+  have ha := haZ.fundamentalLinearMap_apply (I := IG) (G := G) hux
   -- Near `x`, `∇_Z σ` is the class along `s` of `w = du(Z) + ρ(a(Z)) u`.
   set w : B → F := (fun y ↦ mvfderiv IB u y (Z y)) +
     fun y ↦ fundamentalLinearMap IG G F (a y ![Z y]) (u y)
@@ -198,7 +184,7 @@ private theorem covariantDerivative_covariantDerivative_apply_eq_mk
     (eventually_covariantDerivative_apply_eq_mk hA hs hu hσ).mono fun y hy ↦ hy (Z y)
   rw [covariantDerivative_apply_of_eventuallyEq_mk hA (hs.mdifferentiableAt (by norm_num))
     (hdu.add ha) hsec v, mvfderiv_add hdu ha, add_apply,
-    mvfderiv_fundamentalLinearMap_apply (mdifferentiableAt_mpullback_apply A hs hZ) hux v,
+    mvfderiv_fundamentalLinearMap_apply haZ hux v,
     Pi.add_apply]
 
 /-- **The curvature of an induced connection.** Let `A` be a connection form on `P`, with
