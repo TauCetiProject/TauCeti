@@ -82,13 +82,22 @@ noncomputable def functorMap (φ : B →ₐ[K] A) : functor.{u, v, w, z} k K A �
     functorObjEquiv k K B ((functorMap k φ).app R x) =
       (functorObjEquiv k K A x).comp φ := (rfl)
 
+/-- The coordinate map acts on the point built from `y` by building the point from
+the precomposition of `y` with `φ`. -/
+@[simp] theorem functorObjEquiv_symm_functorMap_app (φ : B →ₐ[K] A) (R : CommAlgCat.{w} k)
+    (y : A →ₐ[K] K ⊗[k] R) :
+    (functorMap k φ).app R ((functorObjEquiv k K A (R := R)).symm y) =
+      (functorObjEquiv k K B (R := R)).symm (y.comp φ) :=
+  (functorObjEquiv k K B (R := R)).injective (by
+    simp only [functorMap_app, Equiv.apply_symm_apply])
+
 /-- The identity on a coordinate algebra induces the identity on its Weil restriction
 point functor `WeilRestriction.functor`. -/
 @[simp] theorem functorMap_id : functorMap k (AlgHom.id K A) = 𝟙 (functor.{u, v, w, z} k K A) := by
   ext : 1
   funext R
   refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-  apply (functorObjEquiv k K A (R := R)).injective
+  obtain ⟨y, rfl⟩ := (functorObjEquiv k K A (R := R)).symm.surjective x
   simp
 
 /-- Coordinate algebra maps act contravariantly on Weil restriction point functors. -/
