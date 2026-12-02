@@ -170,14 +170,9 @@ theorem apply_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField (hα : �
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
   have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
     (by norm_num) hG
-  rw [TauCeti.mpullback_apply, timeDependentFlowOf_eq_self_of_forall_eq_zero hX
+  rw [TauCeti.mpullback_apply_one, timeDependentFlowOf_eq_self_of_forall_eq_zero hX
     (fun u ↦ α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2) s t] at h
-  -- The two sides differ only in how the one-element family of vectors is written.
-  rw [← h]
-  congr 1
-  funext i
-  fin_cases i
-  rfl
+  exact h
 
 /-- **The time map of a time-dependent contact Hamiltonian flow near a set of second-order
 zeros.** Let `α` be a contact form on a boundaryless finite-dimensional manifold, `G` a jointly
