@@ -209,7 +209,7 @@ theorem exists_norm_complexPairing_le (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
     (hK : (K : Set E) ⊆ Ω) :
     ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
       (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T.complexPairing φ‖ ≤ C * M := by
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hK
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_apply_le hK
   refine ⟨N, 2 * C, by positivity, fun φ hφ M hM hφM => ?_⟩
   -- The real and imaginary parts of `φ` satisfy the same support condition and bounds.
   have hpart (L : ℂ →L[ℝ] ℝ) (hL : ‖L‖ ≤ 1) : ‖T (postcompCLM (𝕜 := ℝ) L φ)‖ ≤ C * M := by

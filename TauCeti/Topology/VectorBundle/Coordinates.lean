@@ -46,6 +46,8 @@ Among these `ContinuousLinearMap` statements, those about inverses, invertibilit
 the identity and endomorphisms concern continuous linear maps; the rest hold for continuous
 semilinear fibre maps.
 
+Every core trivialization lies in the trivialization atlas
+(`VectorBundleCore.memTrivializationAtlas_localTriv`).
 `VectorBundleCore.localTriv_coordChangeL` and
 `VectorBundleCore.trivializationAt_coordChangeL` identify transitions between actual
 trivializations with their core coordinate-change maps,
@@ -78,6 +80,11 @@ namespace VectorBundleCore
 
 variable {𝕜 B F κ : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Every core trivialization belongs to the trivialization atlas of the core's bundle. -/
+instance memTrivializationAtlas_localTriv (Z : VectorBundleCore 𝕜 B F κ) (i : κ) :
+    MemTrivializationAtlas (Z.localTriv i) :=
+  ⟨⟨i, rfl⟩⟩
 
 /-- A transition between core trivializations is the core coordinate-change map. -/
 @[simp] theorem localTriv_coordChangeL (Z : VectorBundleCore 𝕜 B F κ) {i j : κ} {x : B}
@@ -124,7 +131,7 @@ theorem det_coordChangeL_localTriv (Z : VectorBundleCore 𝕜 B 𝕜 κ) {i j : 
     (hi : x ∈ Z.baseSet i) (hj : x ∈ Z.baseSet j) :
     LinearMap.det (((Z.localTriv i).coordChangeL 𝕜 (Z.localTriv j) x).toLinearEquiv :
       𝕜 →ₗ[𝕜] 𝕜) = Z.coordChange i j x 1 := by
-  rw [LinearMap.det_ring, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+  rw [LinearMap.det_ring, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   exact Z.localTriv_coordChange_eq i j ⟨hi, hj⟩ 1
 
 /-- The coordinate change between the local trivializations `i` and `j` of a core, as a linear

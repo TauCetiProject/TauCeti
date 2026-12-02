@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -68,6 +69,8 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
   vector in two multiplications.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
+* `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
+  by the corresponding diagonal entry.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
@@ -100,7 +103,7 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 
 public section
 
-open scoped Matrix
+open scoped Matrix Pointwise
 
 namespace Matrix
 
@@ -129,6 +132,14 @@ theorem mulVec_comp_of_submatrix_eq {M : Matrix m n R} {e₁ : m → m} {e₂ : 
     (M *ᵥ v) ∘ e₁ = M *ᵥ v := by
   conv_rhs => rw [← hM, ← hv]
   rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+
+/-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
+theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :
+    (diagonal d).mulVec '' Set.univ.pi s = Set.univ.pi fun i ↦ d i • s i := by
+  have hdiag : (diagonal d).mulVec = Pi.map fun i (y : R) ↦ d i • y :=
+    funext fun _ ↦ funext fun _ ↦ mulVec_diagonal ..
+  rw [hdiag, Set.piMap_image_univ_pi]
+  simp only [Set.image_smul]
 
 end NonUnitalNonAssocSemiring
 
@@ -329,8 +340,7 @@ coordinatewise. -/
 theorem toLinProd_apply {K : Type*} [CommSemiring K] (M : Matrix (Fin 2) (Fin 2) K)
     (q : K × K) :
     toLinProd M q = (M 0 0 * q.1 + M 0 1 * q.2, M 1 0 * q.1 + M 1 1 * q.2) := by
-  simp [toLinProd, LinearEquiv.conj_apply_apply, Matrix.toLin'_apply, Matrix.mulVec,
-    dotProduct, Fin.sum_univ_two]
+  simp [toLinProd, LinearEquiv.conj_apply_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Applying `toLinProd M` commutes with `finTwoArrowEquiv K` and `M.mulVec`. -/
 theorem toLinProd_finTwoArrowEquiv {K : Type*} [CommSemiring K]

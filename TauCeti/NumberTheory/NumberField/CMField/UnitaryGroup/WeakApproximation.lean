@@ -83,12 +83,9 @@ theorem topologicalClosure_map_unitaryGroupOf_eq (S : Finset (HeightOneSpectrum 
       unitaryGroupOf (J.map (algebraMap E (InfiniteAdeleRing E × CompletionsAt E S))) := by
   obtain ⟨I, _, L, _, ⟨e⟩⟩ := CompletionsAt.exists_ringEquiv_pi S
   -- Complex conjugation is not the identity on a CM field.
-  have hstar : ∃ x : E, star x ≠ x := by
-    by_contra! h
-    exact complexConj_ne_one E (AlgEquiv.ext fun x ↦ (star_eq_complexConj x).symm.trans (h x))
   exact unitaryGroupOf.topologicalClosure_map_eq_of_exists_star_ne e
-    (CompletionsAt.denseRange_algebraMap_prod S) (fun x ↦ algebraMap_star_comm x) two_ne_zero hstar
-    hJ hJ'
+    (CompletionsAt.denseRange_algebraMap_prod S) (fun x ↦ algebraMap_star_comm x) two_ne_zero
+    (TauCeti.NumberField.IsCMField.exists_star_ne_self E) hJ hJ'
 
 end NumberField.IsCMField.CompletionsAt
 

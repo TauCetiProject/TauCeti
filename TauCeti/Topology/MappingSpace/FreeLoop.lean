@@ -578,9 +578,9 @@ points, are joined by a path in `C(S¹, X)` exactly when they are homotopic as m
 maps taking the same value at `0` and at `1`. -/
 theorem joined_toCircle_iff_homotopicWith (γ : Path x x) (γ' : Path y y) :
     Joined γ.toCircle γ'.toCircle ↔
-      (γ : C(I, X)).HomotopicWith (γ' : C(I, X)) fun p ↦ p 0 = p 1 := by
+      γ.toContinuousMap.HomotopicWith γ'.toContinuousMap fun p ↦ p 0 = p 1 := by
   have h {z : X} (ω : Path z z) : TauCeti.circleMapHomeomorphClosedUnitPath ω.toCircle =
-      ⟨ω, by simp⟩ := by
+      ⟨ω.toContinuousMap, by simp⟩ := by
     ext t
     simp
   rw [← (TauCeti.circleMapHomeomorphClosedUnitPath (Q := X)).joined_iff, h, h,

@@ -49,6 +49,8 @@ tangent bundle of the quotient of a vector bundle by a subbundle with local fram
   pretrivializations of `TM ⧸ D` are those of its `C^n` local frames.
 * `TauCeti.IsContMDiffDistribution.contMDiffVectorBundle_quotientPrebundle`: `TM ⧸ D` is a `C^n`
   vector bundle.
+* `TauCeti.IsContMDiffDistribution.finrank_quotient`: the fibres `T_x M ⧸ D x` have dimension
+  `r`.
 * `trivializationOfMemPretrivializationAtlas_quotientPrebundle_apply`, in the namespace
   `TauCeti.IsContMDiffDistribution`: the trivializations of `TM ⧸ D` send a class to its
   coordinates in the corresponding frame.
@@ -159,6 +161,16 @@ theorem exists_contMDiffOn_mk_eq {W : Set M} (hW : IsOpen W)
       CMDiff[U] n (T% σ) ∧ ∀ x ∈ U, Submodule.Quotient.mk (σ x) = s x :=
   have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
   hD.hasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq (by simpa using hr) hW hs hx₀
+
+omit [CompleteSpace 𝕜] [IsManifold I (n + 1) M] in
+include hD hr in
+/-- The fibre `T_x M ⧸ D x` of the quotient bundle has dimension `r`. -/
+theorem finrank_quotient (x : M) : finrank 𝕜 (TangentSpace I x ⧸ D x) = r := by
+  have := (D x).finrank_quotient_add_finrank
+  -- The tangent space at `x` is the model space `E`.
+  have hE : finrank 𝕜 (TangentSpace I x) = finrank 𝕜 E := rfl
+  rw [hD.finrank_eq x, hE] at this
+  omega
 
 section Lift
 

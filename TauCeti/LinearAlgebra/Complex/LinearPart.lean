@@ -108,8 +108,8 @@ theorem isComplexLinear_of_apply {F : V →ₗ[R] W} (h : ∀ v, F (J v) = J' (F
 theorem IsComplexLinear.symm {e : V ≃ₗ[R] W} (h : IsComplexLinear J J' (e : V →ₗ[R] W)) :
     IsComplexLinear J' J (e.symm : W →ₗ[R] V) :=
   isComplexLinear_of_apply fun w => by
-    rw [LinearEquiv.coe_coe, e.symm_apply_eq, ← LinearEquiv.coe_coe, h.apply,
-      LinearEquiv.coe_coe, e.apply_symm_apply]
+    rw [LinearEquiv.coe_toLinearMap, e.symm_apply_eq, ← LinearEquiv.coe_toLinearMap, h.apply,
+      LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
 
 /-- The identity map is complex linear. -/
 theorem isComplexLinear_id : IsComplexLinear J J (LinearMap.id) := by
@@ -280,8 +280,9 @@ theorem IsComplexAntilinear.symm {e : V ≃ₗ[R] W}
     (h : IsComplexAntilinear J J' (e : V →ₗ[R] W)) :
     IsComplexAntilinear J' J (e.symm : W →ₗ[R] V) :=
   isComplexAntilinear_of_apply fun w => by
-    rw [LinearEquiv.coe_coe, e.symm_apply_eq, map_neg, ← LinearEquiv.coe_coe, h.apply,
-      LinearEquiv.coe_coe, e.apply_symm_apply, _root_.neg_neg]
+    rw [LinearEquiv.coe_toLinearMap, e.symm_apply_eq, map_neg, ← LinearEquiv.coe_toLinearMap,
+        h.apply,
+      LinearEquiv.coe_toLinearMap, e.apply_symm_apply, _root_.neg_neg]
 
 /-- Complex-linearity is unchanged after negating both source and target endomorphisms. -/
 theorem IsComplexLinear.neg_neg {F : V →ₗ[R] W} (h : IsComplexLinear J J' F) :
