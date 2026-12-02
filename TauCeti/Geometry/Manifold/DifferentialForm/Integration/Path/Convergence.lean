@@ -14,10 +14,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 
 Let `φ` be a continuous `1`-form on a manifold `M`, and let `C¹` curves `γ i` converge to a curve
 `x` in the `C¹` sense: the points `γ i t` together with the velocities `(γ i)' t` converge in the
-tangent bundle to `x t₀` and `x' t₀`, jointly as `i` tends along a filter and `t` tends to `t₀`.
-Then the line integrals of `φ` along `γ i` over `a..b` converge to the line integral along `x`
-(`TauCeti.IsSmoothForm.tendsto_pathIntegral`). No regularity of `x` is assumed: the limit of
-the integrands is continuous because the convergence is joint.
+tangent bundle to `x t₀` and `x' t₀`, jointly as `i` tends along a filter and `t` tends to `t₀`
+within `[a, b]`. Then the line integrals of `φ` along `γ i` over `a..b` converge to the line
+integral along `x` (`TauCeti.IsSmoothForm.tendsto_pathIntegral`). No regularity of `x` is assumed:
+the limit of the integrands is continuous because the convergence is joint.
 
 The convergence is stated in the tangent bundle because a manifold carries no uniform structure in
 which to ask for uniform convergence of the velocities. Joint convergence at every parameter of
@@ -41,20 +41,20 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 /-- **Line integrals along curves converging in `C¹`.** Let `φ` be a continuous `1`-form, and let
 the curves `γ i` be eventually `C¹`. If, for every `t₀ ∈ [a, b]`, the tangent vectors `(γ i)' t`
 at `γ i t` tend to `x' t₀` at `x t₀` in the tangent bundle as `i` tends along `l` and `t` tends to
-`t₀`, then the line integrals of `φ` along `γ i` over `a..b` tend to the line integral along
-`x`. -/
+`t₀` within `[a, b]`, then the line integrals of `φ` along `γ i` over `a..b` tend to the line
+integral along `x`. -/
 theorem IsSmoothForm.tendsto_pathIntegral {φ : RoughForm I M F 1} (hφ : IsSmoothForm I 0 φ)
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {γ : ι → ℝ → M} {x : ℝ → M} {a b : ℝ}
     (hγ : ∀ᶠ i in l, ContMDiff 𝓘(ℝ, ℝ) I 1 (γ i))
     (hlim : ∀ t ∈ [[a, b]], Tendsto (fun p : ι × ℝ ↦
       (⟨γ p.1 p.2, Manifold.curveVelocity I (γ p.1) p.2⟩ : TangentBundle I M))
-      (l ×ˢ 𝓝 t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
+      (l ×ˢ 𝓝[[[a, b]]] t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
     Tendsto (fun i ↦ pathIntegral φ (γ i) a b) l (𝓝 (pathIntegral φ x a b)) := by
   simp only [pathIntegral_def]
   refine tendsto_intervalIntegral_of_tendsto_prod
     (hγ.mono fun i hi ↦ (hφ.continuous_apply_curveVelocity hi).continuousOn) fun t ht ↦ ?_
   -- The base points converge with the tangent vectors, and `φ` is continuous on the bundle.
-  have hbase : Tendsto (fun p : ι × ℝ ↦ γ p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (x t)) :=
+  have hbase : Tendsto (fun p : ι × ℝ ↦ γ p.1 p.2) (l ×ˢ 𝓝[[[a, b]]] t) (𝓝 (x t)) :=
     ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp (hlim t ht)
   exact hφ.tendsto_apply (v := fun p _ ↦ Manifold.curveVelocity I (γ p.1) p.2) hbase
     fun _ ↦ hlim t ht

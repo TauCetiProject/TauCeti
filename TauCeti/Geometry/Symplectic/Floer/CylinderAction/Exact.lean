@@ -79,32 +79,32 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   {α : RoughForm I M ℝ 1} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
 /-- **The actions of loops converging in `C¹`.** Let `α` be a continuous `1`-form, `H` a continuous
-time-dependent Hamiltonian and `u` a `C¹` map. If the loops `u(s, ·)` converge in `C¹` to a loop `x`
-as `s` tends along `l`, in the sense that, for every `t₀ ∈ [0, 1]`, the point `u(s, t)` with the
-velocity `∂_t u(s, t)` tends to `x(t₀)` with the velocity `x'(t₀)` in the tangent bundle as `s`
-tends along `l` and `t` tends to `t₀`, then the actions
+time-dependent Hamiltonian and `u` a map whose loops `u(s, ·)` are eventually `C¹` along `l`. If
+these loops converge in `C¹` to a loop `x` as `s` tends along `l`, in the sense that, for every
+`t₀ ∈ [0, 1]`, the point `u(s, t)` with the velocity `∂_t u(s, t)` tends to `x(t₀)` with the
+velocity `x'(t₀)` in the tangent bundle as `s` tends along `l` and `t` tends to `t₀` within
+`[0, 1]`, then the actions
 `-∫_{u(s, ·)} α - ∫₀¹ H(t, u(s, t)) dt` tend to `-∫_x α - ∫₀¹ H(t, x(t)) dt`. -/
 theorem tendsto_neg_pathIntegral_sub_integral (hα : IsSmoothForm I 0 α)
-    (hH : Continuous (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {l : Filter ℝ}
-    [l.IsCountablyGenerated] {x : ℝ → M}
+    (hH : Continuous (uncurry H)) {l : Filter ℝ} [l.IsCountablyGenerated]
+    (hu : ∀ᶠ s in l, ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t)) {x : ℝ → M}
     (hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
-      (l ×ˢ 𝓝 t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
+      (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
     Tendsto (fun s ↦ -pathIntegral α (fun t ↦ u (s, t)) 0 1 - ∫ t in 0..1, H t (u (s, t))) l
       (𝓝 (-pathIntegral α x 0 1 - ∫ t in 0..1, H t (x t))) := by
   rw [← uIcc_of_le zero_le_one] at hlim
-  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
-    hu.comp (contDiff_const.prodMk contDiff_id).contMDiff
   -- The line integrals converge with the velocities.
-  have hpath := hα.tendsto_pathIntegral (γ := fun s t ↦ u (s, t)) (.of_forall hloop) hlim
+  have hpath := hα.tendsto_pathIntegral (γ := fun s t ↦ u (s, t)) hu hlim
   -- The Hamiltonian terms converge with the points.
   have hham : Tendsto (fun s ↦ ∫ t in 0..1, H t (u (s, t))) l (𝓝 (∫ t in 0..1, H t (x t))) := by
     refine tendsto_intervalIntegral_of_tendsto_prod
-      (.of_forall fun s ↦ (hH.comp (continuous_id.prodMk (hloop s).continuous)).continuousOn)
+      (hu.mono fun s hs ↦ (hH.comp (continuous_id.prodMk hs.continuous)).continuousOn)
       fun t ht ↦ ?_
-    have hbase : Tendsto u (l ×ˢ 𝓝 t) (𝓝 (x t)) :=
+    have hbase : Tendsto u (l ×ˢ 𝓝[[[0, 1]]] t) (𝓝 (x t)) :=
       ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp (hlim t ht)
-    exact (hH.tendsto (t, x t)).comp (tendsto_snd.prodMk_nhds hbase)
+    exact (hH.tendsto (t, x t)).comp
+      ((tendsto_snd.mono_right nhdsWithin_le_nhds).prodMk_nhds hbase)
   exact hpath.neg.sub hham
 
 end Convergence
@@ -191,8 +191,9 @@ exact two-form on a finite-dimensional manifold, `H` a `C¹` time-dependent Hami
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `ℝ × [0, 1]` for almost complex structures `J z` tamed by
 `ω`. Suppose that the loops `u(s, ·)` converge in `C¹` to loops `x₀` as `s → -∞` and `x₁` as
 `s → ∞`: for every `t₀ ∈ [0, 1]`, the point `u(s, t)` with the velocity `∂_t u(s, t)` tends to
-`x₀(t₀)` with the velocity `x₀'(t₀)` in the tangent bundle as `s → -∞` and `t → t₀`, and likewise
-at `∞`. Then the energy of `u` is the drop of the action `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt`:
+`x₀(t₀)` with the velocity `x₀'(t₀)` in the tangent bundle as `s → -∞` and `t → t₀` within
+`[0, 1]`, and likewise at `∞`. Then the energy of `u` is the drop of the action
+`A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt`:
 
 `E(u) = A_H(x₀) - A_H(x₁)`. -/
 theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_mextDeriv_eq
@@ -207,19 +208,21 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_mextDeriv_eq
     {x₀ x₁ : ℝ → M}
     (hlim₀ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
-      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
     (hlim₁ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
       ENNReal.ofReal ((-pathIntegral α.val x₀ 0 1 - ∫ t in 0..1, H t (x₀ t)) -
-        (-pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, H t (x₁ t))) :=
-  hω.lintegral_floerEnergyDensity_eq_of_tendsto_of_mextDeriv_eq hα hH hu hper J hJ hfloer
+        (-pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, H t (x₁ t))) := by
+  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
+    (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff
+  exact hω.lintegral_floerEnergyDensity_eq_of_tendsto_of_mextDeriv_eq hα hH hu hper J hJ hfloer
     (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH.continuous
-      (hu.of_le one_le_two) hlim₀)
+      (.of_forall hloop) hlim₀)
     (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH.continuous
-      (hu.of_le one_le_two) hlim₁)
+      (.of_forall hloop) hlim₁)
 
 /-- **The action decreases along a Floer cylinder for an exact form.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`, the
@@ -237,15 +240,17 @@ theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq
     {x₀ x₁ : ℝ → M}
     (hlim₀ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
-      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₀ t, Manifold.curveVelocity I x₀ t⟩))
     (hlim₁ : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
     -pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, H t (x₁ t) ≤
       -pathIntegral α.val x₀ 0 1 - ∫ t in 0..1, H t (x₀ t) := by
   have hα₀ : IsSmoothForm I 0 α.val := α.isSmoothForm.of_le (by simp)
-  have hbot := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (hu.of_le one_le_two) hlim₀
-  have htop := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (hu.of_le one_le_two) hlim₁
+  have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
+    (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff
+  have hbot := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (.of_forall hloop) hlim₀
+  have htop := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (.of_forall hloop) hlim₁
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   -- On each rectangle `[-n, n] × [0, 1]` the energy is nonnegative and is the drop of the action.
   refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
