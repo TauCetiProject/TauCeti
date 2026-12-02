@@ -60,6 +60,9 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv`: the canonical identification of a tangent
   space of a real inner-product space with the model space preserves inner products, and rewrites
   inner products of `mfderiv` into `mvfderiv`.
+* `ContinuousLinearMap.norm_mfderiv_iterate_apply`: for a continuous linear map `A` of a real
+  inner product space, the norm of the derivative of `Aⁿ` applied to a tangent vector is the norm
+  of `Aⁿ` applied to that vector.
 -/
 
 public section
@@ -409,3 +412,10 @@ theorem inner_mfderiv_eq_inner_mvfderiv
   simp [inner_tangentSpace_vectorSpace, mvfderiv]
 
 end TauCeti.Manifold
+
+/-- The norm of the derivative of an iterate of a continuous linear map `A` of a real inner product
+space, applied to a tangent vector, is the norm of the iterate of `A` applied to that vector. -/
+theorem ContinuousLinearMap.norm_mfderiv_iterate_apply {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (A : F →L[ℝ] F) (n : ℕ) (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑A)^[n] x v‖ = ‖(⇑A)^[n] v‖ := by
+  rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply, mfderiv_iterate_apply]
