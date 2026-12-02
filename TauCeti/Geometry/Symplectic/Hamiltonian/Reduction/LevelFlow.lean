@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
+import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.RegularValue.Open
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
 # Identifying the levels of a moment map over a segment of regular values
@@ -176,29 +178,27 @@ theorem exists_equivariant_diffeomorph_and_homotopy
   have hmem₀ (p : P₁) : ψ (-1) (i₁ p) ∈ range i₀ := by
     rw [hi₀μ, mem_preimage, mem_singleton_iff]
     simpa using hψμ (i₁ p) (s := 1) (t := 0) (by simp) (by simp) (by simp [hμ₁])
-  let f : P₀ → P₁ := fun p ↦ (Equiv.ofInjective i₁ hi₁.isEmbedding.injective).symm ⟨_, hmem₁ p⟩
-  let f' : P₁ → P₀ := fun p ↦ (Equiv.ofInjective i₀ hi₀.isEmbedding.injective).symm ⟨_, hmem₀ p⟩
-  have hf (p : P₀) : i₁ (f p) = ψ 1 (i₀ p) := Equiv.apply_ofInjective_symm _ _
-  have hf' (p : P₁) : i₀ (f' p) = ψ (-1) (i₁ p) := Equiv.apply_ofInjective_symm _ _
-  let e : P₀ ≃ₘ⟮I', I'⟯ P₁ :=
-    { toFun := f
-      invFun := f'
-      left_inv := fun p ↦ hi₀.isEmbedding.injective <| by
-        rw [hf', hf, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
-      right_inv := fun p ↦ hi₁.isEmbedding.injective <| by
-        rw [hf, hf', ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
-      contMDiff_toFun := hi₁.contMDiff_iff_comp.2 (((hψt 1).comp hi₀.contMDiff).congr hf)
-      contMDiff_invFun := hi₀.contMDiff_iff_comp.2 (((hψt (-1)).comp hi₁.contMDiff).congr hf') }
+  -- So the time-one diffeomorphism carries `i₀` onto the image of `i₁`.
+  let Ψ := ψ.toDiffeomorph hψt 1
+  have hrange : range (Ψ ∘ i₀) = range i₁ := by
+    refine Subset.antisymm (range_subset_iff.2 fun p ↦ by simpa [Ψ] using hmem₁ p) ?_
+    rintro _ ⟨p, rfl⟩
+    obtain ⟨q, hq⟩ := hmem₀ p
+    refine ⟨q, ?_⟩
+    simp only [Ψ, comp_apply, Flow.coe_toDiffeomorph, hq, ← Flow.map_add, add_neg_cancel,
+      Flow.map_zero_apply]
+  obtain ⟨e, he⟩ :=
+    (isSmoothEmbedding_diffeomorph_comp hi₀ Ψ).exists_diffeomorph_of_range_eq hi₁ hrange
+  have hf (p : P₀) : i₁ (e p) = ψ 1 (i₀ p) := by simpa [Ψ] using he p
   refine ⟨e, fun p ↦ ψ p.2 (i₀ p.1), fun g p ↦ hi₁.isEmbedding.injective ?_, ?_, fun p t ↦ ?_,
     fun g p t ↦ ?_, fun p ↦ ?_, fun p ↦ ?_⟩
-  · change i₁ (f (g • p)) = i₁ (g • f p)
-    rw [hf, hi₀G, hψG, hi₁G, hf]
+  · rw [hf, hi₀G, hψG, hi₁G, hf]
   · exact hψ.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk
       (hi₀.contMDiff.comp contMDiff_fst))
   · simpa using hψμ (i₀ p) (s := 0) (t := t) (by simp) t.property (by simp [hμ₀])
   · simp only [hi₀G, hψG]
   · simp only [Icc.coe_zero, Flow.map_zero_apply]
-  · exact (hf p).symm
+  · simp only [Icc.coe_one, hf]
 
 end IsMomentMap
 
