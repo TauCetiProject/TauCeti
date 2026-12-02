@@ -42,6 +42,9 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `MeasureTheory.Measure.eLpNorm_smul_comp_inv_smul_sub`:
+  `‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q`, the scaling law of translated
+  and rescaled profiles.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv`:
   `‖u ∘ e‖_p = |det e|^(-1 / p) * ‖u‖_p`.
 * `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv`: the same identity for the real
@@ -268,6 +271,23 @@ theorem eLpNorm_rpow_neg_smul_comp_inv_smul (u : E → F) (hr : 0 < r) (a : ℝ)
   rw [h, eLpNorm_const_smul, eLpNorm_comp_inv_smul μ u hr.ne', ← mul_assoc, abs_of_pos hr,
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
     neg_add_eq_sub]
+
+variable (μ) in
+/-- **`Lᵠ` seminorm of a translated dilate:**
+`‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q` for `κ ≥ 0` and `r > 0`. The
+exponent `n / q` is `n / q.toReal`, which is `0` at `q = 0` and `q = ∞`. -/
+theorem eLpNorm_smul_comp_inv_smul_sub (u : E → F) {κ : ℝ} (hκ : 0 ≤ κ) (hr : 0 < r) (a : ℝ)
+    (x₀ : E) (q : ℝ≥0∞) :
+    eLpNorm (fun x ↦ (κ * r ^ a) • u (r⁻¹ • (x - x₀))) q μ =
+      ENNReal.ofReal (κ * r ^ (a + (finrank ℝ E : ℝ) / q.toReal)) * eLpNorm u q μ := by
+  have hfun : (fun x ↦ (κ * r ^ a) • u (r⁻¹ • (x - x₀))) =
+      κ • ((fun z ↦ r ^ (-(-a)) • u (r⁻¹ • z)) ∘ (· - x₀)) := by
+    ext x
+    rw [Pi.smul_apply, Function.comp_apply, neg_neg, mul_smul]
+  rw [hfun, eLpNorm_const_smul, ← (measurableEmbedding_subRight x₀).eLpNorm_map_measure,
+    (measurePreserving_sub_right μ x₀).map_eq, eLpNorm_rpow_neg_smul_comp_inv_smul μ u hr,
+    Real.eNorm_eq_ofReal hκ, ← mul_assoc, ← ENNReal.ofReal_mul hκ]
+  ring_nf
 
 /-- **`Lᵠ` seminorm of a normalized dilate:** the normalized dilation of `Lᵖ` by `r > 0`
 multiplies every `Lᵠ` seminorm by `r ^ (n / q - n / p)`, so it preserves the `Lᵖ` norm. -/
