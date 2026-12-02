@@ -58,8 +58,9 @@ first Chern number:
 * **extension:** it vanishes when the end frames are the ends of a frame over the whole cylinder
   (`TauCeti.cylinderClutchingNumber_eq_zero_of_continuous`), in particular on the trivial cylinder
   `(s, t) ↦ γ t` over a loop `γ` with the same frame at both ends
-  (`TauCeti.cylinderClutchingNumber_eq_zero_of_apply_eq`). Rotating the frame at one end of the
-  trivial cylinder gives the value `dim_ℂ F` (`TauCeti.cylinderClutchingNumber_eq_finrank`);
+  (`TauCeti.cylinderClutchingNumber_eq_zero_of_apply_eq`). Rotating the frame at the end `s = 1`
+  of the trivial cylinder by `e^{2π i t}` gives the value `dim_ℂ F`
+  (`TauCeti.cylinderClutchingNumber_eq_finrank`);
 * **excision:** cutting the cylinder along the loop `s = 1/2` with a frame along it writes the
   relative first Chern number as the sum of those of the two halves
   (`TauCeti.cylinderClutchingNumber_eq_add`);
@@ -205,23 +206,13 @@ theorem IsCylinderBoundaryFrame.relativeClutchingNumber_mul_two_pi_eq
       relativeClutchingNumber u τ * (2 * Real.pi) +
         Circle.sweptAngle (fun t ↦ ((τ' ![1, t]).trans (τ ![1, t]).symm).normalizedDet) -
         Circle.sweptAngle (fun t ↦ ((τ' ![0, t]).trans (τ ![0, t]).symm).normalizedDet) := by
-  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
-  have hΓ : ContinuousOn (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet)
-      (Cube.boundary (Fin 2)) :=
-    continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn
   -- The transition from `τ` to `τ'` agrees on the top and bottom edges, so its degree is read
   -- from the two ends.
-  have hseam := squareBoundaryDegree_mul_two_pi_eq_sweptAngle_sub hΓ fun s ↦ by
-    rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)]
-  have h : (fun y ↦ ((τ' y).trans (φ y).symm).normalizedDet) =
-      (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) *
-        fun y ↦ ((τ y).trans (φ y).symm).normalizedDet :=
-    funext fun y ↦
-      (ContinuousLinearEquiv.normalizedDet_trans_symm_mul_trans (τ' y) (τ y) (φ y).symm).symm
-  rw [relativeClutchingNumber_eq_squareBoundaryDegree u τ hφ,
-    relativeClutchingNumber_eq_squareBoundaryDegree u τ' hφ, h,
-    squareBoundaryDegree_mul hΓ (continuousOn_normalizedDet_trans_symm hφ.continuousOn
-      hτ.continuousOn), Int.cast_add, add_mul, hseam]
+  have hseam := squareBoundaryDegree_mul_two_pi_eq_sweptAngle_sub
+    (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn) fun s ↦ by
+      rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)]
+  rw [relativeClutchingNumber_eq_add_squareBoundaryDegree u hτ.continuousOn hτ'.continuousOn,
+    Int.cast_add, add_mul, hseam]
   ring
 
 /-- **Independence of the seam.** Two boundary frames of the cylinder with the same ends have the
@@ -254,62 +245,6 @@ private theorem trans_symm_one_eq {γ : I → X} {ρ : ∀ t, F ≃L[ℂ] E (γ 
   simp only [ContinuousLinearEquiv.trans_apply]
   rw [← h, ContinuousLinearEquiv.symm_apply_apply]
 
-/-- **Automorphisms along the boundary of the square with prescribed vertical edges.** Given
-continuous families `A₀`, `A₁` and `C` of automorphisms of `F` with `A₀ 1 = C 0 ∘ A₀ 0` and
-`A₁ 1 = C 1 ∘ A₁ 0`, there are automorphisms `ψ y` along the boundary of the square, continuous on
-`∂I²`, equal to `A₀` on the left edge and to `A₁` on the right edge, with
-`ψ (s, 1) = C s ∘ ψ (s, 0)`. On the bottom edge they are a path from `A₀ 0` to `A₁ 0`. -/
-private theorem exists_boundary_eq_left_right {A₀ A₁ C : I → F ≃L[ℂ] F}
-    (hA₀c : Continuous fun t ↦ (A₀ t : F →L[ℂ] F)) (hA₁c : Continuous fun t ↦ (A₁ t : F →L[ℂ] F))
-    (hCc : Continuous fun s ↦ (C s : F →L[ℂ] F)) (hA₀C : A₀ 1 = (A₀ 0).trans (C 0))
-    (hA₁C : A₁ 1 = (A₁ 0).trans (C 1)) :
-    ∃ ψ : (Fin 2 → I) → F ≃L[ℂ] F,
-      ContinuousOn (fun y ↦ (ψ y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) ∧
-        (∀ t, ψ ![0, t] = A₀ t) ∧ (∀ t, ψ ![1, t] = A₁ t) ∧
-          ∀ s, ψ ![s, 1] = (ψ ![s, 0]).trans (C s) := by
-  -- A path of automorphisms from `A₀ 0` to `A₁ 0`.
-  obtain ⟨Q, hQc, hQ0, hQ1⟩ :=
-    ContinuousLinearEquiv.exists_continuous_path_refl ((A₁ 0).trans (A₀ 0).symm)
-  set P : I → F ≃L[ℂ] F := fun s ↦ (Q s).trans (A₀ 0)
-  have hPc : Continuous fun s ↦ (P s : F →L[ℂ] F) :=
-    (continuous_const (y := (A₀ 0 : F →L[ℂ] F))).clm_comp hQc
-  have hP0 : P 0 = A₀ 0 := by
-    ext v
-    simp [P, hQ0]
-  have hP1 : P 1 = A₁ 0 := by
-    ext v
-    simp [P, hQ1]
-  classical
-  -- `P` on the bottom edge, `A₀` on the left edge, `A₁` on the right edge and `P` followed by `C`
-  -- on the top edge.
-  let ψ (y : Fin 2 → I) : F ≃L[ℂ] F :=
-    if y 1 = 0 then P (y 0)
-    else if y 0 = 0 then A₀ (y 1)
-    else if y 0 = 1 then A₁ (y 1)
-    else (P (y 0)).trans (C (y 0))
-  have hψB : EqOn ψ (fun y ↦ P (y 0)) {y | y 1 = 0} := fun y (hy : y 1 = 0) ↦ by simp [ψ, hy]
-  have hψL : EqOn ψ (fun y ↦ A₀ (y 1)) {y | y 0 = 0} := fun y (hy : y 0 = 0) ↦ by
-    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP0]
-  have hψR : EqOn ψ (fun y ↦ A₁ (y 1)) {y | y 0 = 1} := fun y (hy : y 0 = 1) ↦ by
-    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP1]
-  have hψT : EqOn ψ (fun y ↦ (P (y 0)).trans (C (y 0))) {y | y 1 = 1} := fun y (hy : y 1 = 1) ↦ by
-    by_cases h0 : y 0 = 0
-    · simp [ψ, hy, h0, hP0, hA₀C]
-    · by_cases h1 : y 0 = 1
-      · simp [ψ, hy, h1, hP1, hA₁C]
-      · simp [ψ, hy, h0, h1]
-  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
-  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
-  have hψc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ (ψ q.2 : F →L[ℂ] F))
-    ((hPc.comp h0).continuousOn.congr fun q hq ↦ by simp [hψB hq])
-    ((hA₀c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψL hq])
-    ((hA₁c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψR hq])
-    ((((hCc.comp h0).clm_comp (hPc.comp h0)).continuousOn).congr fun q hq ↦ by simp [hψT hq])
-  refine ⟨ψ, hψc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
-    fun y hy ↦ ⟨mem_univ _, hy⟩, fun t ↦ hψL (by simp), fun t ↦ hψR (by simp), fun s ↦ ?_⟩
-  rw [hψT (by simp : ![s, (1 : I)] 1 = 1), hψB (by simp : ![s, (0 : I)] 1 = 0)]
-  simp
-
 /-- **Boundary frames of the cylinder with prescribed ends.** Let `u` be a map of the cylinder,
 `u (s, 1) = u (s, 0)`, and `τ₀`, `τ₁` frames along its two ends `t ↦ u (0, t)` and
 `t ↦ u (1, t)`. Then there is a boundary frame of the cylinder along `u` that is `τ₀` on the left
@@ -339,7 +274,7 @@ theorem exists_isCylinderBoundaryFrame (hu : ∀ s, u ![s, 1] = u ![s, 0])
     (hφ.comp (by fun_prop : Continuous fun q : I × F ↦ (![q.1, 1], q.2)))
   -- At the corners, the end frames are carried along by `C`, since they are loops; so the end
   -- frames read in `φ` extend along the boundary, carried from the bottom edge to the top by `C`.
-  obtain ⟨ψ, hψc, hψL, hψR, hψT⟩ := exists_boundary_eq_left_right hA₀c hA₁c hCc
+  obtain ⟨ψ, hψc, hψL, hψR, hψT⟩ := exists_boundary_automorphisms_eq_left_right hA₀c hA₁c hCc
     (trans_symm_one_eq (γ := fun t ↦ u ![0, t]) h₀.one_eq_zero (hC 0))
     (trans_symm_one_eq (γ := fun t ↦ u ![1, t]) h₁.one_eq_zero (hC 1))
   refine ⟨fun y ↦ (ψ y).trans (φ y), ⟨?_, fun s v ↦ ?_⟩, fun t ↦ ?_, fun t ↦ ?_⟩
