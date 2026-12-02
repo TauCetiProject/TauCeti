@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Fourier.L2Multiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -90,6 +91,8 @@ both its tempered distribution and this `Lᵖ` data.
   not depend on the bump function; the identity on tempered distributions is an isomorphism of
   normed spaces between the Besov spaces built from two bump functions.
 * `TauCeti.BesovSpace.continuous_block`: each block depends continuously on the element.
+* `TauCeti.BesovSpace.block_eq_fourierMultiplierCLM`: the blocks of an `L²` element of
+  `B^s_{2,q}` are its `L²` Fourier multiplier blocks.
 * `TauCeti.BesovSpace.tendsto_rpow_mul_norm_block`: for `q < ∞` the weighted blocks vanish at high
   frequency, and `TauCeti.BesovSpace.isClosed_setOf_tendsto_rpow_mul_norm_block`: the set of
   elements with vanishing high-frequency weighted blocks is closed in `B^s_{p,q}`.
@@ -1459,6 +1462,28 @@ theorem norm_mkContinuousOfHasSum₂_le (hC0 : 0 ≤ C) :
   LinearMap.mkContinuous₂_norm_le _ hC0 _
 
 end BilinearSeries
+
+section L2
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
+
+/-- **The blocks of an `L²` function.** If `u ∈ B^s_{2,q}` is an `L²` function `u₀`, its block
+`Δⱼ u` is the `L²` Fourier multiplier with any symbol `m` almost everywhere equal to `ψⱼ`, applied
+to `u₀`. -/
+theorem block_eq_fourierMultiplierCLM {u : BesovSpace G φ s 2 q}
+    {u₀ : Lp G 2 (volume : Measure E)} (hu : u.toDistr = u₀) {j : ℕ}
+    {m : Lp ℂ ∞ (volume : Measure E)}
+    (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :
+    u.block j = Lp.fourierMultiplierCLM G m u₀ := by
+  have hmem : MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ (volume : Measure E) :=
+    (Lp.memLp m).ae_eq hm
+  rw [show m = hmem.toLp _ from Lp.ext (hm.trans hmem.coeFn_toLp.symm)]
+  refine Lp.toTemperedDistribution_injective ?_
+  simp only [coe_block, hu, littlewoodPaleyBlock_apply]
+  exact Lp.fourierMultiplierCLM_toTemperedDistribution_eq u₀
+    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hmem
+
+end L2
 
 end BesovSpace
 

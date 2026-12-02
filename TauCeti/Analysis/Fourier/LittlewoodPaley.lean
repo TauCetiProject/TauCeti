@@ -959,6 +959,13 @@ theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
   rw [← coe_littlewoodPaleySchwartz]
   exact (littlewoodPaleySchwartz φ j).memLp p volume
 
+/-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
+they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure V) :
+    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
+  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
+    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
+
 /-- **The `Lʳ` norms of the homogeneous kernels.** Since `𝓕⁻ ψⱼ = 2^{jn} 𝓕⁻ ψ₀ (2^j ·)` in
 dimension `n`, the `Lʳ` norm of `𝓕⁻ ψⱼ` is `(2^j)^{n - n/r}` times that of `𝓕⁻ ψ₀`, for every
 `j ∈ ℤ`, where `1/∞ = 0`. -/
