@@ -112,10 +112,11 @@ theorem ramificationIdx_restrict_sup_of_isGalois (E₁ E₂ : IntermediateField 
       exact ((Nat.Prime.coprime_iff_not_dvd hprime).mpr hdvd).pow_left n
     · have : CharZero Q.ResidueField := CharP.charP_zero_iff_charZero _ |>.mp hp
       have : Finite (IsLocalRing.ramificationGroup (Q.integers.decompositionSubgroup F)
+          Q.integers 0) := by
+        rwa [← Nat.cast_zero, ← ramificationGroup_def]
+      have : Finite (IsLocalRing.ramificationGroup (Q.integers.decompositionSubgroup F)
           Q.integers 1) :=
-        Finite.of_injective _ (Subtype.val_injective.comp (Subtype.val_injective :
-          Function.Injective (Subtype.val :
-            IsLocalRing.ramificationGroup (Q.integers.decompositionSubgroup F) Q.integers 1 → _)))
+        IsLocalRing.finite_ramificationGroup_of_le _ _ zero_le_one
       have hN : Nat.card N = 1 := by
         rw [Subgroup.card_eq_one, Subgroup.subgroupOf_eq_bot, ramificationGroup_def, Nat.cast_one,
           IsLocalRing.ramificationGroup_one_eq_bot_of_charZero (Q.integers.decompositionSubgroup F)

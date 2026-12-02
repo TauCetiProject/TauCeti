@@ -38,16 +38,18 @@ congruent to `1` at `P`, and one in `G_0(P)` does not move residues at all, so t
 produced by expanding `(στ) z - z` disappear on reduction.
 
 Consequently every quotient `G_{i+1}(P) / G_{i+2}(P)` embeds in the additive group of functions
-from `𝒪_P` to the residue field: it is abelian, and in characteristic `p` it is killed by `p`.
+from `𝒪_P` to the residue field: it is abelian (see
+`TauCeti.IsLocalRing.commutator_ramificationGroup_le` via `TauCeti.Place.ramificationGroup_def`),
+and in characteristic `p` it is killed by `p`.
 In characteristic zero, the torsion-freeness of `G_{i+1}(P) / G_{i+2}(P)` and the triviality of a
 finite `G_1(P)` are proved for the valuation ring `𝒪_P` in
 `TauCeti.IsLocalRing.isMulTorsionFree_ramificationGroupGraded` and
 `TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_of_charZero`.
 
 This is Stichtenoth, Definition 3.8.4 and Proposition 3.8.5.  Nothing here consumes perfectness of
-the residue fields; the complementary statement that `G_0(P) / G_1(P)` is cyclic of order prime to
-the characteristic needs the residue extension to be separable, and is proved in
-`TauCeti/FieldTheory/FunctionField/Place/Extension/TameInertia.lean`.
+the residue fields; the complementary statement that `G_0(P) / G_1(P)` is cyclic (of order prime
+to the characteristic when it is positive) needs the residue extension to be separable, and is
+proved in `TauCeti/FieldTheory/FunctionField/Place/Extension/TameInertia.lean`.
 
 ## Main definitions
 
@@ -70,9 +72,8 @@ the characteristic needs the residue extension to be separable, and is proved in
 * `TauCeti.Place.ker_ramificationResidueHom`: **the kernel of the ramification residue is the next
   ramification group**, so `G_{i+1}(P) / G_{i+2}(P)` embeds in an additive group of functions to
   the residue field.
-* `TauCeti.Place.commutator_ramificationGroup_le` and
-  `TauCeti.Place.pow_mem_ramificationGroup_of_charP`: the quotient `G_{i+1}(P) / G_{i+2}(P)` is
-  abelian, and elementary abelian of exponent `p` in characteristic `p`.
+* `TauCeti.Place.pow_mem_ramificationGroup_of_charP`: the quotient `G_{i+1}(P) / G_{i+2}(P)` is
+  elementary abelian of exponent `p` in characteristic `p`.
 
 ## References
 
@@ -329,17 +330,6 @@ end Residue
 section Structure
 
 variable (F) (P : Place k F')
-
-/-- **The successive quotients of the ramification filtration are abelian**
-(Stichtenoth, Proposition 3.8.5): a commutator of `G_{i+1}(P)` lies in `G_{i+2}(P)`. This is the
-case of the valuation ring `𝒪_P` of `TauCeti.IsLocalRing.commutator_ramificationGroup_le`. -/
-theorem commutator_ramificationGroup_le (i : ℕ) :
-    ⁅ramificationGroup F P (i + 1), ramificationGroup F P (i + 1)⁆ ≤
-      ramificationGroup F P (i + 2) := by
-  simp only [ramificationGroup_def]
-  simpa [add_assoc, one_add_one_eq_two] using
-    IsLocalRing.commutator_ramificationGroup_le (G := P.integers.decompositionSubgroup F)
-      (S := P.integers) (i := ((i + 1 : ℕ) : ℤ)) (by omega)
 
 /-- **In characteristic `p` the successive quotients of the ramification filtration are killed by
 `p`** (Stichtenoth, Proposition 3.8.5): the `p`-th power of an element of `G_{i+1}(P)` lies in

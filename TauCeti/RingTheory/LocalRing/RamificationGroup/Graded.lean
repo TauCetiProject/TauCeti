@@ -22,8 +22,9 @@ Let a group `G` act by ring automorphisms on a local ring `S` with residue field
 `G_i / G_{i+1}`, with no completeness of `S` and no finiteness of `k`.
 
 **Positive depth, on any local ring.** For `i ≥ 1`, an element `σ ∈ G_i` satisfies
-`σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ (i + 2)`, because `σ - 1` raises the `𝔪`-adic order of
-`𝔪 ^ (i + 1)` by `i + 1 ≥ 2`. Moreover `[G_i, G_i] ≤ G_{i+1}`, so `G_i / G_{i+1}` is abelian;
+`σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ (i + 2)`, because `σ - 1` raises the `𝔪`-adic order on
+`𝔪 ^ (i + 1)` by at least `i` (hence into `𝔪 ^ (i + 2)` since `i ≥ 1`). Moreover
+`[G_i, G_i] ≤ G_{i+1}`, so `G_i / G_{i+1}` is abelian;
 `σ ^ p ∈ G_{i+1}` when `k` has characteristic `p`, so `G_i / G_{i+1}` has exponent dividing `p`
 and is a `p`-group; and `σ ∈ G_{i+1}` as soon as some power `σ ^ m` with `m` invertible in `k`
 is, so in residue characteristic zero `G_i / G_{i+1}` is torsion-free. Hence every `G_i` with
@@ -46,8 +47,9 @@ transfers the congruence from `π` to the class. Without separability this fails
 `σ π - π = π ^ (n + 2) c_σ` for `σ ∈ G_{n+1}`, the residue of `c_σ` gives a homomorphism
 `G_{n+1} →* Multiplicative k`, which depends on `π`. Their kernels contain `G_1` and `G_{n+2}`,
 with equality for a separable residue extension, so they induce embeddings `G_0 / G_1 → kˣ` and
-`G_{n+1} / G_{n+2} → k`. Consequently a finite `G_0 / G_1` is cyclic of order prime to the residue
-characteristic, `G_0` is cyclic when `G_0` is finite, the residue extension is separable, and
+`G_{n+1} / G_{n+2} → k`. Consequently a finite `G_0 / G_1` is cyclic (and of order prime to `p`
+when the residue characteristic `p` is positive; in general `p ∤ [G_0 : G_1]`), `G_0` is cyclic
+when `G_0` is finite, the residue extension over a local base fixed by `G_0` is separable, and
 `G_1 = ⊥`, and for a faithful action with finite `G_0`, a separable residue extension over the
 fixed local base, and residue characteristic `p`, the group `G_1` is the unique Sylow `p`-subgroup
 of `G_0`. In residue characteristic zero, if `G_0` is finite, the kernel of the tame character is
@@ -66,10 +68,9 @@ faithful then `G_0` is cyclic.
 
 ## Main results
 
-* `TauCeti.IsLocalRing.commutator_ramificationGroup_le`,
-  `TauCeti.IsLocalRing.isMulCommutative_ramificationGroupGraded`, and
-  `TauCeti.IsLocalRing.ramificationGroupGraded_mul_comm`: for `i ≥ 1`, `[G_i, G_i] ≤ G_{i+1}`,
-  so the graded piece `G_i / G_{i+1}` is commutative.
+* `TauCeti.IsLocalRing.commutator_ramificationGroup_le` and
+  `TauCeti.IsLocalRing.isMulCommutative_ramificationGroupGraded`: for `i ≥ 1`,
+  `[G_i, G_i] ≤ G_{i+1}`, so the graded piece `G_i / G_{i+1}` is commutative.
 * `TauCeti.IsLocalRing.pow_mem_ramificationGroup_of_charP`,
   `TauCeti.IsLocalRing.ramificationGroupGraded_pow_eq_one_of_charP`, and
   `TauCeti.IsLocalRing.isPGroup_ramificationGroupGraded`: in residue characteristic `p`, the
@@ -96,20 +97,23 @@ faithful then `G_0` is cyclic.
   `TauCeti.IsLocalRing.lowerIndex_eq_addVal_smul_sub` computes the lower index there.
 * `TauCeti.IsLocalRing.coe_tameCharacter_of_smul_eq_mul`: the tame character computed at any
   uniformizer.
-* `TauCeti.IsLocalRing.toAdd_ramificationGroupToResidueField_of_mul_eq`: changing the uniformizer
-  from `π` to `π a` multiplies the positive-depth coordinate by the `(n + 1)`-st power of `a`.
+* `TauCeti.IsLocalRing.toAdd_ramificationGroupToResidueField_of_mul_eq`: for `π' = π a`, the
+  positive-depth coordinate at `π` is the coordinate at `π'` multiplied by the `(n + 1)`-st power
+  of the residue of `a`.
 * `TauCeti.IsLocalRing.ker_tameCharacter` and `TauCeti.IsLocalRing.tameCharacterGraded_injective`,
   `TauCeti.IsLocalRing.ker_ramificationGroupToResidueField` and
   `TauCeti.IsLocalRing.ramificationGroupGradedToResidueField_injective`: for a separable residue
   extension, the kernels are `G_1` and `G_{n+2}`, and the graded maps are injective.
 * `TauCeti.IsLocalRing.tameCharacter_injective_iff` and
   `TauCeti.IsLocalRing.isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot`: over a
-  discrete valuation ring with a separable residue extension, `tameCharacter` is injective if and
-  only if `G_1 = ⊥`, and when `G_0` is also finite and `G_1 = ⊥`, `G_0` is cyclic.
+  discrete valuation ring with a separable residue extension over a local base `R` fixed by `G_0`,
+  `tameCharacter` is injective if and only if `G_1 = ⊥`, and when `G_0` is also finite and
+  `G_1 = ⊥`, `G_0` is cyclic.
 * `TauCeti.IsLocalRing.isCyclic_ramificationGroupGraded_zero`,
   `TauCeti.IsLocalRing.card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one`, and
-  `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is
-  cyclic of order prime to the residue characteristic and dividing `#k - 1`.
+  `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is cyclic,
+  divides `#k - 1`, and is of order prime to a positive residue characteristic `p` (with
+  `¬ p ∣ [G_0 : G_1]` in all characteristics).
 * `TauCeti.IsLocalRing.ker_tameCharacter_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacterGraded_injective_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacter_injective_of_charZero`, and
@@ -240,11 +244,6 @@ theorem isMulCommutative_ramificationGroupGraded {i : ℤ} (hi : 0 < i) :
   intro σ _ τ _
   exact Subgroup.mem_subgroupOf.mpr
     (Subgroup.commutator_le.mp (commutator_ramificationGroup_le hi) _ σ.property _ τ.property)
-
-/-- **At positive depth multiplication on `G_i / G_{i+1}` is commutative.** -/
-theorem ramificationGroupGraded_mul_comm {i : ℤ} (hi : 0 < i)
-    (x y : RamificationGroupGraded G S i) : x * y = y * x :=
-  (isMulCommutative_ramificationGroupGraded hi).is_comm.comm x y
 
 /-- **In residue characteristic `p` the `p`-th power of an element of `G_i`, `i ≥ 1`, lies in
 `G_{i+1}`.** -/
@@ -627,23 +626,17 @@ theorem tameCharacterGraded_mk (σ : ramificationGroup G S 0) :
     tameCharacterGraded G S (σ : RamificationGroupGraded G S 0) = tameCharacter G S σ :=
   (rfl)
 
-variable (G S) in
-/-- The graded tame character `tameCharacterGraded G S` is injective if and only if the kernel of
-`tameCharacter G S` is `G_1`. -/
-theorem tameCharacterGraded_injective_iff :
-    Function.Injective (tameCharacterGraded G S) ↔
-      (tameCharacter G S).ker = (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) := by
-  rw [tameCharacterGraded, QuotientGroup.injective_lift_iff, zero_add, eq_comm]
-
-/-- For a separable residue extension, the tame character embeds `G_0 / G_1` into `kˣ`. -/
+/-- For a separable residue extension over a local base `R` fixed by `G_0`, the tame character
+embeds `G_0 / G_1` into `kˣ`. -/
 theorem tameCharacterGraded_injective (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
     [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
-    Function.Injective (tameCharacterGraded G S) :=
-  (tameCharacterGraded_injective_iff G S).mpr (ker_tameCharacter R)
+    Function.Injective (tameCharacterGraded G S) := by
+  rw [tameCharacterGraded, QuotientGroup.injective_lift_iff, zero_add]
+  exact (ker_tameCharacter R).symm
 
 /-- **The tame quotient is cyclic**: a finite `G_0 / G_1` embeds into the multiplicative group of
-the residue field, when the residue extension is separable. -/
+the residue field when the residue extension over a local base `R` fixed by `G_0` is separable. -/
 theorem isCyclic_ramificationGroupGraded_zero (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
@@ -653,8 +646,8 @@ theorem isCyclic_ramificationGroupGraded_zero (R : Type*) [CommRing R] [IsLocalR
     (Units.val_injective.comp (tameCharacterGraded_injective R))
 
 variable (G S) in
-/-- Under a separable residue extension, the tame character `G_0 →* (ResidueField S)ˣ` is
-injective if and only if wild inertia `G_1` is trivial. -/
+/-- Under a separable residue extension over a local base `R` fixed by `G_0`, the tame character
+`G_0 →* (ResidueField S)ˣ` is injective if and only if wild inertia `G_1` is trivial. -/
 theorem tameCharacter_injective_iff (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
     [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
@@ -663,8 +656,9 @@ theorem tameCharacter_injective_iff (R : Type*) [CommRing R] [IsLocalRing R] [Al
     inf_of_le_left (ramificationGroup_antitone G S zero_le_one)]
 
 variable (G S) in
-/-- When `S` is a discrete valuation ring, `G_0` is finite, the residue extension is separable,
-and wild inertia `G_1` is trivial, inertia `G_0` is cyclic. -/
+/-- When `S` is a discrete valuation ring, `G_0` is finite, the residue extension over a local
+base `R` fixed by `G_0` is separable, and wild inertia `G_1` is trivial, inertia `G_0` is
+cyclic. -/
 theorem isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot (R : Type*) [CommRing R]
     [IsLocalRing R] [Algebra R S] [IsLocalHom (algebraMap R S)]
     [SMulCommClass (ramificationGroup G S 0) R S]
@@ -675,10 +669,11 @@ theorem isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot (R : Typ
     ((Units.coeHom (ResidueField S)).comp (tameCharacter G S))
     (Units.val_injective.comp ((tameCharacter_injective_iff G S R).mpr h))
 
-/-- **The order of the tame quotient is prime to the residue characteristic**: the index of
-`G_1` in `G_0` is not divisible by `p` when `G_0 / G_1` is finite and the residue extension is
-separable. The quotient embeds into `kˣ`, which has no element of order `p` when `k` has
-characteristic `p`, and for `p = 0` the statement is the nonvanishing of the index. -/
+/-- **The order of the tame quotient is prime to a positive residue characteristic `p`** (and
+nonzero in characteristic zero): the index of `G_1` in `G_0` is not divisible by `p` when
+`G_0 / G_1` is finite and the residue extension over a local base `R` fixed by `G_0` is separable.
+The quotient embeds into `kˣ`, which has no element of order `p` when `k` has characteristic `p`,
+and for `p = 0` the statement is the nonvanishing of the index. -/
 theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
@@ -838,24 +833,14 @@ theorem ramificationGroupGradedToResidueField_mk {π : S} (hπ : Irreducible π)
       ramificationGroupToResidueField hπ n σ :=
   (rfl)
 
-/-- The positive-depth graded map `ramificationGroupGradedToResidueField hπ n` is injective if
-and only if the kernel of `ramificationGroupToResidueField hπ n` is `G_{n+2}`. -/
-theorem ramificationGroupGradedToResidueField_injective_iff {π : S} (hπ : Irreducible π)
-    (n : ℕ) :
-    Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) ↔
-      (ramificationGroupToResidueField (G := G) hπ n).ker =
-        (ramificationGroup G S ((n : ℤ) + 1 + 1)).subgroupOf
-          (ramificationGroup G S ((n : ℤ) + 1)) := by
-  rw [ramificationGroupGradedToResidueField, QuotientGroup.injective_lift_iff, eq_comm]
-
-/-- For a separable residue extension, the positive-depth graded piece `G_{n+1} / G_{n+2}` embeds
-into the additive group of the residue field. -/
+/-- For a separable residue extension over a local base `R` fixed by `G_0`, the positive-depth
+graded piece `G_{n+1} / G_{n+2}` embeds into the additive group of the residue field. -/
 theorem ramificationGroupGradedToResidueField_injective (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
-    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) :=
-  (ramificationGroupGradedToResidueField_injective_iff hπ n).mpr
-    (ker_ramificationGroupToResidueField R hπ n)
+    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) := by
+  rw [ramificationGroupGradedToResidueField, QuotientGroup.injective_lift_iff]
+  exact (ker_ramificationGroupToResidueField R hπ n).symm
 
 /-! ### Wild inertia as the Sylow subgroup of inertia -/
 
@@ -867,8 +852,8 @@ variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (alg
 variable (G S)
 include R
 
-/-- When the residue extension is separable, the order of the tame quotient `G_0 / G_1` divides
-`#(ResidueField S) - 1`. -/
+/-- When the residue extension over a local base `R` fixed by `G_0` is separable, the order of
+the tame quotient `G_0 / G_1` divides `#(ResidueField S) - 1`. -/
 theorem card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one :
     Nat.card (RamificationGroupGraded G S 0) ∣ Nat.card (ResidueField S) - 1 := by
   rw [← Nat.card_units]
@@ -883,9 +868,9 @@ section
 variable [Finite (ramificationGroup G S 0)]
 
 /-- **Wild inertia is a Sylow subgroup of inertia.** For a faithful action with finite `G_0`, a
-separable residue extension and residue characteristic `p`, the first ramification group `G_1`,
-viewed inside `G_0`, is a Sylow `p`-subgroup: it is a `p`-group
-(`TauCeti.IsLocalRing.isPGroup_ramificationGroup`) whose index is prime to `p`
+separable residue extension over a local base `R` fixed by `G_0`, and residue characteristic `p`,
+the first ramification group `G_1`, viewed inside `G_0`, is a Sylow `p`-subgroup: it is a
+`p`-group (`TauCeti.IsLocalRing.isPGroup_ramificationGroup`) whose index is prime to `p`
 (`TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`). -/
 noncomputable def ramificationGroupOneSylow (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] :
     Sylow p (ramificationGroup G S 0) :=
@@ -972,8 +957,8 @@ finite inertia `G_0`, `G_0 / G_1` embeds into `(ResidueField S)ˣ` (without any 
 separability, or faithfulness hypothesis). -/
 theorem tameCharacterGraded_injective_of_charZero :
     Function.Injective (tameCharacterGraded G S) := by
-  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
-  exact tameCharacterGraded_injective (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
+  rw [tameCharacterGraded, QuotientGroup.injective_lift_iff, zero_add]
+  exact (ker_tameCharacter_of_charZero G S).symm
 
 variable (G S) in
 /-- In residue characteristic zero with faithful action and finite inertia `G_0`, the tame
@@ -983,23 +968,18 @@ theorem tameCharacter_injective_of_charZero [FaithfulSMul G S] :
     Function.Injective (tameCharacter G S) := by
   have : Finite (ramificationGroup G S 1) :=
     finite_ramificationGroup_of_le G S zero_le_one
-  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
-  exact (tameCharacter_injective_iff G S
-    (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))).mpr
-    (ramificationGroup_one_eq_bot_of_charZero G S)
+  rw [← MonoidHom.ker_eq_bot_iff, ker_tameCharacter_of_charZero,
+    ramificationGroup_one_eq_bot_of_charZero, Subgroup.bot_subgroupOf]
 
 variable (G S) in
 /-- **Inertia is cyclic in residue characteristic zero.** When `S` is a discrete valuation ring,
 `ResidueField S` has characteristic zero, the action is faithful, and `G_0` is finite, `G_0`
 itself is cyclic (without any base ring `R` or separability hypothesis). -/
 theorem isCyclic_ramificationGroup_zero_of_charZero [FaithfulSMul G S] :
-    IsCyclic (ramificationGroup G S 0) := by
-  have : Finite (ramificationGroup G S 1) :=
-    finite_ramificationGroup_of_le G S zero_le_one
-  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
-  exact isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot G S
-    (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
-    (ramificationGroup_one_eq_bot_of_charZero G S)
+    IsCyclic (ramificationGroup G S 0) :=
+  isCyclic_of_injective_ringHom
+    ((Units.coeHom (ResidueField S)).comp (tameCharacter G S))
+    (Units.val_injective.comp (tameCharacter_injective_of_charZero G S))
 
 end CharZero
 
