@@ -40,6 +40,8 @@ such modulus exists and lies between `2` and `n`. Inputs `n ≤ 1` get the value
 * `TauCeti.Computational.aksParameter_le_of_aksAdmissible` and
   `TauCeti.Computational.not_aksAdmissible_of_lt_aksParameter`: no smaller `r ≥ 2` is admissible.
 * `TauCeti.Computational.aksParameter_of_le_one`: the parameter is zero for `n ≤ 1`.
+* `TauCeti.Computational.aksOrder_def`, `TauCeti.Computational.aksLen_def` and
+  `TauCeti.Computational.aksAdmissible_iff` restate the definitions.
 
 The file ends with computed checks: `aksParameter 2 = 2`; `aksParameter 9 = 3`, where `r = 2` is
 inadmissible because `9` has order one modulo `2`; and `aksParameter 1 = 0`.
@@ -60,9 +62,15 @@ namespace TauCeti.Computational
 is not a unit. -/
 def aksOrder (n r : ℕ) : ℕ := orderOf (n : ZMod r)
 
+/-- `aksOrder n r` is the order of `n` in `ZMod r`. -/
+theorem aksOrder_def (n r : ℕ) : aksOrder n r = orderOf (n : ZMod r) := (rfl)
+
 /-- The binary length `Nat.log 2 n + 1` of `n`. For `n ≠ 0` it is the number of binary digits
 `Nat.size n` (`aksLen_eq_size`); at `n = 0` it is one. -/
 def aksLen (n : ℕ) : ℕ := Nat.log 2 n + 1
+
+/-- `aksLen n` is `Nat.log 2 n + 1`. -/
+theorem aksLen_def (n : ℕ) : aksLen n = Nat.log 2 n + 1 := (rfl)
 
 /-- For `n ≠ 0`, `aksLen n` is the number `Nat.size n` of binary digits of `n`. -/
 theorem aksLen_eq_size {n : ℕ} (hn : n ≠ 0) : aksLen n = n.size :=
@@ -74,6 +82,12 @@ when they are coprime and the multiplicative order of `n` modulo `r` exceeds
 `4 * aksLen n ^ 2`. -/
 def AKSAdmissible (n r : ℕ) : Prop :=
   1 < Nat.gcd n r ∨ (Nat.Coprime n r ∧ 4 * aksLen n ^ 2 < aksOrder n r)
+
+/-- AKS-admissibility unfolded: a common factor greater than one, or coprimality together with
+the order condition. -/
+theorem aksAdmissible_iff {n r : ℕ} :
+    AKSAdmissible n r ↔ 1 < Nat.gcd n r ∨ (Nat.Coprime n r ∧ 4 * aksLen n ^ 2 < aksOrder n r) :=
+  Iff.rfl
 
 instance (n : ℕ) : DecidablePred (AKSAdmissible n) := fun r ↦
   inferInstanceAs (Decidable (1 < Nat.gcd n r ∨
@@ -95,10 +109,12 @@ theorem aksAdmissible_self {n : ℕ} (hn : 1 < n) : AKSAdmissible n n :=
 /-- The least `r ≥ 2` that is AKS-admissible for `n`, or zero when `n ≤ 1`. -/
 def aksParameter (n : ℕ) : ℕ :=
   if hn : n ≤ 1 then 0 else
+    -- The anonymous constructor below needs the predicate for `Nat.find` as its expected type.
     Nat.find (show ∃ r, 2 ≤ r ∧ AKSAdmissible n r from
       ⟨n, by omega, aksAdmissible_self (by omega)⟩)
 
 /-- The parameter is zero for `n ≤ 1`. -/
+@[simp]
 theorem aksParameter_of_le_one {n : ℕ} (hn : n ≤ 1) : aksParameter n = 0 :=
   dite_eq_left hn
 
