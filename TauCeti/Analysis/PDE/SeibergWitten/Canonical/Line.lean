@@ -101,6 +101,10 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
 * `TauCeti.SeibergWitten.pairedSpinor`, `TauCeti.SeibergWitten.norm_pairedSpinor` and
   `TauCeti.SeibergWitten.inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self`: the
   paired spinor completes `u₀` to a unitary frame.
+* `orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self` and
+  `inner_smul_add_inner_smul_pairedSpinor_of_cliffordProjection_apply_eq_self` (both in
+  `TauCeti.SeibergWitten`): for a unit `u₀` the frame `(u₀, β₀)` is orthonormal, and when `W⁺` has
+  rank two every positive spinor is expanded in it.
 * `TauCeti.SeibergWitten.sum_smul_ι_apply_pairedSpinor_of_cliffordProjection_apply_eq_self`: the
   Dirac symbol on the paired spinor in terms of the two `∂`-components.
 * `cliffordRestriction_ιMulti_zero_one_apply_of_cliffordProjection_apply_eq_self`,
@@ -397,6 +401,29 @@ theorem inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self
 
 variable {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
 include hu₀
+
+/-- **The unitary frame `(u₀, β₀)`**: a unit canonical spinor `u₀` and its paired spinor
+`β₀ = c(e₂) c(e₀) u₀` are orthonormal. -/
+theorem orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (hu₀₁ : ‖u₀‖ = 1) :
+    Orthonormal ℂ ![u₀, pairedSpinor e u₀] := by
+  have h0 := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hρ hu₀
+  have h1 : ‖pairedSpinor e u₀‖ = 1 := by rw [norm_pairedSpinor hQ hρ, hu₀₁]
+  rw [orthonormal_iff_ite]
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [inner_self_eq_norm_sq_to_K, hu₀₁, h1, h0, ← inner_conj_symm (pairedSpinor e u₀)]
+
+/-- **Coordinates in the unitary frame `(u₀, β₀)`**: when `W⁺` has rank two, every positive spinor
+is `ζ = ⟪u₀, ζ⟫ u₀ + ⟪β₀, ζ⟫ β₀` for a unit canonical spinor `u₀` and its paired spinor `β₀`. -/
+theorem inner_smul_add_inner_smul_pairedSpinor_of_cliffordProjection_apply_eq_self
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
+    (ζ : positiveHalfSpinors o ρ) :
+    ⟪u₀, ζ⟫_ℂ • u₀ + ⟪pairedSpinor e u₀, ζ⟫_ℂ • pairedSpinor e u₀ = ζ := by
+  have hon := orthonormal_pairedSpinor_of_cliffordProjection_apply_eq_self hQ h₀ h₂ hu₀ hρ hu₀₁
+  have hsp := (hon.linearIndependent.span_eq_top_of_card_eq_finrank (by simp [hW])).ge
+  simpa [Fin.sum_univ_two] using (OrthonormalBasis.mk hon hsp).sum_repr' ζ
 
 /-- `c(e₁) β₀ = -i c(e₂) u₀` for the paired spinor `β₀ = c(e₂) c(e₀) u₀`
 (`AlmostComplexStructure.ι_apply_ι_zero_apply_ι_two_apply_of_bivectorExterior_apply`). -/
