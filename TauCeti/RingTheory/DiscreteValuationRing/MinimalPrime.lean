@@ -38,6 +38,8 @@ All statements are about a localization `Aₚ` of `A` at a prime `𝔭` minimal 
 * `TauCeti.isDiscreteValuationRing_of_mem_minimalPrimes` and
   `TauCeti.irreducible_algebraMap_of_mem_minimalPrimes`: `Aₚ` is a discrete valuation ring with
   uniformizer `f`.
+* `TauCeti.eq_ker_algebraMap_of_mem_minimalPrimes`: the only prime contained in `𝔭` and not
+  containing `f` is the kernel of `A → Aₚ`.
 
 ## References
 
@@ -95,5 +97,26 @@ theorem isDiscreteValuationRing_of_mem_minimalPrimes [IsDomain Aₚ] [IsNoetheri
     exact nonZeroDivisors.ne_zero (IsLocalization.nonZeroDivisors_le_comap 𝔭.primeCompl Aₚ hf)
   exact ((IsDiscreteValuationRing.TFAE Aₚ hnf).out 1 5).mpr
     (⟨_, hm⟩ : (maximalIdeal Aₚ).IsPrincipal)
+
+/-- Let `A` be a Noetherian ring, `f ∈ A` a nonzerodivisor with `A ⧸ (f)` reduced, and `𝔭` a prime
+minimal over `f`. Every prime `𝔮 ⊆ 𝔭` not containing `f` is the kernel of `A → Aₚ`: the discrete
+valuation ring `Aₚ` has only the primes `0` and its maximal ideal, which contains `f`. -/
+theorem eq_ker_algebraMap_of_mem_minimalPrimes [IsNoetherianRing A] [IsReduced (A ⧸ span {f})]
+    (hf : f ∈ nonZeroDivisors A) (h𝔭 : 𝔭 ∈ (span {f}).minimalPrimes) {𝔮 : Ideal A} [𝔮.IsPrime]
+    (h𝔮 : 𝔮 ≤ 𝔭) (hf𝔮 : f ∉ 𝔮) : 𝔮 = RingHom.ker (algebraMap A Aₚ) := by
+  have := isRegularLocalRing_of_mem_minimalPrimes Aₚ hf h𝔭
+  have := isDiscreteValuationRing_of_mem_minimalPrimes Aₚ hf h𝔭
+  have hd : Disjoint (𝔭.primeCompl : Set A) 𝔮 := Set.disjoint_left.mpr fun _ hx hx𝔮 ↦ hx (h𝔮 hx𝔮)
+  have hprime := IsLocalization.isPrime_of_isPrime_disjoint 𝔭.primeCompl Aₚ 𝔮 ‹_› hd
+  have hunder := IsLocalization.under_map_of_isPrime_disjoint 𝔭.primeCompl Aₚ ‹𝔮.IsPrime› hd
+  -- The prime `𝔮 Aₚ` is not the maximal ideal, which contains `f`, so it is zero.
+  have hbot : 𝔮.map (algebraMap A Aₚ) = ⊥ := by
+    by_contra hne
+    have hmax : 𝔮.map (algebraMap A Aₚ) = maximalIdeal Aₚ :=
+      IsLocalRing.eq_maximalIdeal (Ring.DimensionLEOne.maximalOfPrime hne hprime)
+    refine hf𝔮 ?_
+    rw [← hunder, under_def, mem_comap, hmax, IsLocalization.AtPrime.to_map_mem_maximal_iff Aₚ 𝔭]
+    exact h𝔭.1.2 (mem_span_singleton_self f)
+  rw [← hunder, hbot, under_def, ← RingHom.ker_eq_comap_bot]
 
 end TauCeti
