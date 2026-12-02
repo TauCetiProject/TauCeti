@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -58,8 +59,6 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
     differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
-  - `ModelWithCorners.extendCoordChange_source_eq_target_inter_preimage`: the overlap domain of
-    a change of extended charts.
   - `ModelWithCorners.det_fderiv_extendCoordChange_ne_zero`,
     `OpenPartialHomeomorph.mdifferentiableAt_extend_symm_of_mem_interior`,
     `OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior`, and
@@ -351,16 +350,6 @@ theorem MDifferentiableAt.mfderiv_eq_mfderivWithin_comp_extChartAt_symm [IsManif
 section MaximalAtlasExtend
 
 open scoped ContDiff
-
-omit [ChartedSpace H M] in
-/-- The domain of the change of extended charts from `φ'` to `φ` is the part of the target of
-`φ'.extend I` whose preimage lies in the source of `φ`. -/
-theorem ModelWithCorners.extendCoordChange_source_eq_target_inter_preimage
-    (I : ModelWithCorners 𝕜 E H) (φ' φ : OpenPartialHomeomorph M H) :
-    (I.extendCoordChange φ' φ).source =
-      (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
-  rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
-    φ.extend_source]
 
 /-- Nonvanishing Jacobian `det` of `φ.extend I ∘ (φ'.extend I).symm` on the overlap interior. -/
 theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero (I : ModelWithCorners 𝕜 E H)

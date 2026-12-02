@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.MeasureTheory.Function.MemLpLoc.ChangeOfVariables
@@ -158,8 +159,7 @@ theorem memLpLoc_extend_target_inter_of_mem_maximalAtlas
     (hu : MemLpLoc p (e.extend I).target (u ∘ (e.extend I).symm)) :
     MemLpLoc p ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source)
       (u ∘ (e'.extend I).symm) := by
-  have hΩ : IsOpen ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) :=
-    e'.continuousOn_extend_symm.isOpen_inter_preimage e'.isOpen_extend_target e.open_source
+  have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
   -- The chart change `e ∘ e'⁻¹` is `C¹` with invertible derivative on this open set.
   have hΦ : ContDiffOn ℝ 1 (e.extend I ∘ (e'.extend I).symm)
       ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) := by
