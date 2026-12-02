@@ -56,7 +56,8 @@ everywhere on `Γ` (`TauCeti.ContinuousRep.charpoly_eq_of_dense`).
   determinant of `g` on `ρ.baseChange B` are the images of those of `ρ g`.
 * `TauCeti.ContinuousRep.charpoly_dual_apply`: `(ρ.dual g).charpoly = (ρ g⁻¹).charpoly`.
 * `TauCeti.ContinuousRep.continuous_charpoly_coeff`: each coefficient `g ↦ (ρ g).charpoly.coeff k`
-  is continuous when `M` carries its module topology over a topological commutative ring `A`.
+  is continuous when `M` carries its module topology over a topological commutative ring `A`;
+  so is the trace `g ↦ tr (ρ g)` (`TauCeti.ContinuousRep.continuous_trace_apply`).
 * `TauCeti.ContinuousRep.charpoly_map_eq_of_dense` and `TauCeti.ContinuousRep.charpoly_eq_of_dense`:
   equality of mapped characteristic polynomials in a Hausdorff target (and hence equality of
   characteristic polynomials over a Hausdorff coefficient ring) propagates from a dense subset of
@@ -204,6 +205,16 @@ theorem continuous_charpoly_coeff {A M : Type*} [CommRing A] [TopologicalSpace A
   let b := Module.Free.chooseBasis A M
   simpa only [Function.comp_def, ← LinearMap.charpoly_toMatrix _ b] using
     (Matrix.continuous_charpoly_coeff k).comp (ρ.continuous_toMatrix b)
+
+/-- **Continuity of traces.** When `M` is finite free over a topological commutative ring `A` and
+carries its `A`-module topology, the trace `g ↦ tr (ρ g)` is continuous on `Γ`. -/
+@[continuity, fun_prop]
+theorem continuous_trace_apply {A M : Type*} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [AddCommGroup M] [Module A M] [Module.Free A M] [Module.Finite A M]
+    [TopologicalSpace M] [IsModuleTopology A M] (ρ : ContinuousRep Γ A M) :
+    Continuous fun g => LinearMap.trace A M (ρ g) := by
+  let b := Module.Free.chooseBasis A M
+  simpa only [LinearMap.trace_eq_matrix_trace A b] using (ρ.continuous_toMatrix b).matrix_trace
 
 /-- **Density propagation for characteristic polynomials across coefficient rings.** Let `ρ₁` and
 `ρ₂` be continuous representations on finite free modules with their module topologies over
