@@ -9,8 +9,10 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Regularity
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.IteratedGradient.Trace
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
@@ -185,19 +187,15 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
       ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
         LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x) = f x := by
   -- A linear isometry `g` onto a Euclidean space, and the copy `Ω' = g Ω`.
-  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, finrank_prod, finrank_self, add_comm]
   set g : WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E + 1)) :=
-    ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex (finCongr hdim)).repr
+    (stdOrthonormalBasis ℝ _).equiv (stdOrthonormalBasis ℝ _) (finCongr (by simp [add_comm]))
   set Ω' : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E + 1))) :=
     ⟨g.symm ⁻¹' Omega, Omega.isOpen.preimage g.symm.continuous⟩
   have hΩΩ' : (Omega : Set (WithLp 2 (ℝ × E))) = g ⁻¹' Ω' := by
     ext x
     simp [Ω']
-  have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) := by
-    obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
-    exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by
-      simpa using hR (g.symm y) (by simpa [Ω'] using hy)⟩
+  have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) :=
+    g.symm.antilipschitzWith.isBounded_preimage hΩ
   -- The carrier of `Ω'` is `g⁻¹⁻¹(Ω)` by definition, so the charts of `Ω` transport to `Ω'`.
   refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_linearIsometryEquiv
     g hΩΩ' (fun f' => ?_) f
@@ -280,7 +278,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
     (fun x hx => by
       obtain ⟨lam, hlam, h⟩ := hell x hx
       exact ⟨min 1 lam, lt_min one_pos hlam,
-        min_one_mul_norm_sq_le_inner_smul_id_add_smul_apply ht h⟩)
+        PDE.min_one_mul_norm_sq_le_inner_smul_id_add_smul_apply ht h⟩)
     (b := fun x => t • b x) (β := β) (hb.const_smul t)
     (hbβ.mono fun x hx => by
       rw [norm_smul, Real.norm_of_nonneg ht.1]

@@ -213,8 +213,10 @@ theorem HasC11GraphBoundary.exists_affineIsometryEquiv_of_mem_frontier {n : ℕ}
   set J : EuclideanSpace ℝ (Fin n) →L[ℝ] F :=
     (ℝ ∙ ν)ᗮ.subtypeL ∘L (ψ.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] (ℝ ∙ ν)ᗮ)
   have hJ : ∀ w, J w = ((ψ.symm w : (ℝ ∙ ν)ᗮ) : F) := fun w => rfl
+  have hJi : ∀ w, ‖J w‖ = ‖w‖ := fun w => by
+    rw [hJ, Submodule.norm_coe, LinearIsometryEquiv.norm_map]
   have hJn : ‖J‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w => by
-    rw [hJ, Submodule.norm_coe, LinearIsometryEquiv.norm_map, one_mul]
+    rw [hJi, one_mul]
   have hd : ∀ w, HasFDerivAt (fun w => γ (x + J w) - ⟪x, ν⟫_ℝ)
       ((fderiv ℝ γ (x + J w)).comp J) w := fun w =>
     (((hγ _).hasFDerivAt.comp w (J.hasFDerivAt.const_add x))).sub_const _
@@ -234,8 +236,7 @@ theorem HasC11GraphBoundary.exists_affineIsometryEquiv_of_mem_frontier {n : ℕ}
     refine (mul_le_of_le_one_right (norm_nonneg _) hJn).trans ?_
     rw [← dist_eq_norm]
     refine (hM.dist_le_mul _ _).trans_eq ?_
-    rw [dist_add_left, dist_eq_norm, dist_eq_norm, ← map_sub, hJ, Submodule.norm_coe,
-      LinearIsometryEquiv.norm_map]
+    simp only [dist_eq_norm, add_sub_add_left_eq_sub, ← map_sub, hJi]
   · -- Inside the cylinder, `Ω` is the region above the graph.
     have h := hchart.mem_iff (x := e.symm z) (by rwa [AffineIsometryEquiv.apply_symm_apply])
     rw [AffineIsometryEquiv.apply_symm_apply] at h

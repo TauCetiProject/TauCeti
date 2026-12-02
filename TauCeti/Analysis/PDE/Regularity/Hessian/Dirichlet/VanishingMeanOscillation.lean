@@ -9,7 +9,9 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.VanishingMe
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.IteratedGradient.Trace
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
+import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.Wkp.Peetre
@@ -101,15 +103,11 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_
       ∀ᵐ x ∂volume.restrict (Omega : Set E),
         LinearMap.trace ℝ E (iteratedGradient 1 u x) = f x := by
   -- A linear isometry `g` from `ℝ × ℝⁿ` onto `ℝ^{n+1}`, and the copy `Ω' = g⁻¹(Ω)`.
-  have hdim : finrank ℝ (WithLp 2 (ℝ × E')) = n + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E')).finrank_eq, finrank_prod, finrank_self,
-      finrank_euclideanSpace_fin, add_comm]
   set g : WithLp 2 (ℝ × E') ≃ₗᵢ[ℝ] E :=
-    ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E'))).reindex (finCongr hdim)).repr
+    (stdOrthonormalBasis ℝ _).equiv (stdOrthonormalBasis ℝ _) (finCongr (by simp [add_comm]))
   set Ω' : Opens (WithLp 2 (ℝ × E')) := ⟨g ⁻¹' Omega, Omega.isOpen.preimage g.continuous⟩
-  have hΩ'b : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × E'))) := by
-    obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
-    exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by simpa using hR (g y) hy⟩
+  have hΩ'b : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × E'))) :=
+    g.antilipschitzWith.isBounded_preimage hΩ
   have hΩΩ' : (Omega : Set E) = g.symm ⁻¹' (Ω' : Set (WithLp 2 (ℝ × E'))) := by
     ext x
     simp [Ω']
@@ -263,9 +261,8 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 2 < p) (hp_top : p �
     (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos ht.1 hx)
   refine ⟨C, fun u hu0 => hC u _ hu0 ?_⟩
   filter_upwards [ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply (b := 0) hT₀
-    (fun u => (hT₁ u).mono fun x hx => by rw [hx, Pi.zero_apply, inner_zero_left, add_zero]) t u]
-    with x hx
-  rw [← hx, Pi.zero_apply, smul_zero, inner_zero_left, add_zero]
+    (fun u => (hT₁ u).mono fun x hx => by simpa using hx) t u] with x hx
+  simpa using hx
 
 /-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,
 Theorem 4.4, for `p > 2` with `p ≥ n + 1`). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with

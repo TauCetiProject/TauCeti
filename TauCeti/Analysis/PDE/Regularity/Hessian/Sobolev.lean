@@ -45,9 +45,7 @@ On an open set `Ω ⊆ V`, a non-divergence-form operator `u ↦ tr (A ∘ D²u)
 bounded measurable coefficients is a bounded operator `W^{2,p}(Ω) → Lᵖ(Ω)`
 (`TauCeti.exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul`). Along the segment
 `(1 - t) Δ + t L` the operators keep this form, with coefficients `(1 - t) I + t A`, `t b` and
-`t c` (`TauCeti.ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply`), and `(1 - t) I + t A` is
-elliptic with constant `min 1 λ` when `A` is elliptic with constant `λ`
-(`TauCeti.min_one_mul_norm_sq_le_inner_smul_id_add_smul_apply`).
+`t c` (`TauCeti.ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply`).
 
 ## The argument
 
@@ -331,23 +329,6 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply {μ : Measure V}
     ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
     map_add, map_smul, traceCLM_apply, smul_eq_mul, real_inner_smul_left]
   ring
-
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- **Ellipticity along the segment from the Laplacian.** If `a` is elliptic with constant `λ`,
-`λ ‖ξ‖² ≤ ⟪a ξ, ξ⟫`, then for `t ∈ [0, 1]` the coefficient `(1 - t) I + t a` of
-`TauCeti.ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply` is elliptic with constant
-`min 1 λ`. -/
-theorem min_one_mul_norm_sq_le_inner_smul_id_add_smul_apply {a : V →L[ℝ] V} {lam t : ℝ}
-    (ht : t ∈ Set.Icc (0 : ℝ) 1) (h : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ) (ξ : V) :
-    min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪((1 - t) • ContinuousLinearMap.id ℝ V + t • a) ξ, ξ⟫_ℝ := by
-  have hm₁ : min 1 lam * ‖ξ‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
-    mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
-  have hm₂ : min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ :=
-    (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans (h ξ)
-  simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply, inner_add_left,
-    real_inner_smul_left, real_inner_self_eq_norm_sq]
-  nlinarith [mul_le_mul_of_nonneg_left hm₁ (sub_nonneg.2 ht.2),
-    mul_le_mul_of_nonneg_left hm₂ ht.1]
 
 end InnerProductSpace
 

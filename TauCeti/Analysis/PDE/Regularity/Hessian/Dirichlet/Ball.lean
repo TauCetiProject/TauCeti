@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
@@ -317,12 +318,8 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ba
               EuclideanSpace.single j 1⟫_ℝ = f x) ∧
           ‖iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
   -- A linear isometry `g` from `ℝ × ℝⁿ` onto `ℝ^{n+1}`.
-  have hdim : finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) = n + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × EuclideanSpace ℝ (Fin n))).finrank_eq, finrank_prod,
-      finrank_self, finrank_euclideanSpace_fin, add_comm]
   set g : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
-    ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))).reindex
-      (finCongr hdim)).repr
+    (stdOrthonormalBasis ℝ _).equiv (stdOrthonormalBasis ℝ _) (finCongr (by simp [add_comm]))
   obtain ⟨C, hC⟩ := exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball
     (E := EuclideanSpace ℝ (Fin n)) hp hp_top hlam Λ
   refine ⟨max C 0, le_max_right C 0, fun A hA hAΛ x₀ R hR Omega hΩ f => ?_⟩
