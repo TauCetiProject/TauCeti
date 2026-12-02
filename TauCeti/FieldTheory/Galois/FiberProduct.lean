@@ -43,11 +43,20 @@ rather than in either of them, and the restriction maps to it are
   surjective iff the two subextensions meet in `F`.
 * `IntermediateField.mem_range_restrictNormalHomSupProd_iff`: the Galois group of a compositum of
   two finite Galois intermediate fields is the fibre product over their intersection.
+* `IntermediateField.restrictNormalHomSupProd_bijective_of_inf_eq_bot`: when the two fields meet
+  in `F`, it is the full product.
 * `IntermediateField.fixingSubgroup_inf_of_normal_right`: inside any normal extension `E/F`, the
   fixing subgroup of `K ⊓ L` is `K.fixingSubgroup ⊔ L.fixingSubgroup` whenever `L/F` is normal.
 * `IntermediateField.mem_range_restrictNormalHom_prod_restrictNormalHom_iff`: inside any normal
   extension `E/F`, a pair of automorphisms of two normal intermediate fields `K` and `L` extends to
   `Gal(E/F)` iff its restrictions to `K ⊓ L` agree.
+* `AlgHom.restrictNormalHom_fixingSubgroup_injective_iff`,
+  `AlgHom.restrictNormalHom_fixingSubgroup_surjective_iff`: in a Galois extension `E/F`,
+  restriction to a normal subfield `K` on the subgroup fixing `M` is injective iff `K ⊔ M = E`,
+  and surjective iff `K ⊓ M = F`.
+* `IntermediateField.fixingSubgroupRestrictEquiv`: for Galois intermediate fields `S` and `B`
+  meeting in `F`, restriction identifies the subgroup of `Gal(S ⊔ B / F)` fixing `B` with
+  `Gal(S/F)`.
 
 ## References
 
@@ -221,6 +230,15 @@ theorem mem_range_restrictNormalHomSupProd_iff (σ : Gal(K/F))
     rw [h, key₂, hm₂] at hm
     exact Subtype.ext hm.symm
 
+/-- **Automorphisms of finite Galois fields meeting in `F` extend to the compositum.** If
+`K ⊓ L = ⊥`, the restriction map `Gal(K ⊔ L / F) → Gal(K/F) × Gal(L/F)` is bijective. -/
+theorem restrictNormalHomSupProd_bijective_of_inf_eq_bot (h : K ⊓ L = ⊥) :
+    Function.Bijective (restrictNormalHomSupProd K L) := by
+  refine ⟨restrictNormalHomSupProd_injective K L, fun ⟨σ, τ⟩ ↦ ?_⟩
+  refine (mem_range_restrictNormalHomSupProd_iff K L σ τ).2 (AlgEquiv.ext fun x ↦ ?_)
+  obtain ⟨c, hc⟩ := mem_bot.1 (show (x : E) ∈ (⊥ : IntermediateField F E) from h ▸ x.property)
+  rw [show x = algebraMap F _ c from Subtype.ext hc.symm, AlgEquiv.commutes, AlgEquiv.commutes]
+
 end Compositum
 
 section NormalAmbient
@@ -276,9 +294,7 @@ theorem mem_range_restrictNormalHom_prod_restrictNormalHom_iff
   constructor
   · rintro ⟨g, hg⟩
     obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hg
-    simp only [MonoidHom.prod_apply, ← IntermediateField.restrictNormalHom_val,
-      AlgHom.restrictNormalHom_restrictNormalHom]
-    rfl
+    simp only [MonoidHom.prod_apply, restrictNormalHom_inclusion]
   · intro h
     obtain ⟨a, ha⟩ := AlgEquiv.restrictNormalHom_surjective E σ
     obtain ⟨b, hb⟩ := AlgEquiv.restrictNormalHom_surjective E τ
@@ -287,14 +303,10 @@ theorem mem_range_restrictNormalHom_prod_restrictNormalHom_iff
         MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
       have ha' : AlgEquiv.restrictNormalHom ↥(K ⊓ L) a =
           (inclusion (inf_le_left : K ⊓ L ≤ K)).restrictNormalHom σ := by
-        rw [← ha, ← IntermediateField.restrictNormalHom_val,
-          ← IntermediateField.restrictNormalHom_val, AlgHom.restrictNormalHom_restrictNormalHom]
-        rfl
+        rw [← ha, restrictNormalHom_inclusion]
       have hb' : AlgEquiv.restrictNormalHom ↥(K ⊓ L) b =
           (inclusion (inf_le_right : K ⊓ L ≤ L)).restrictNormalHom τ := by
-        rw [← hb, ← IntermediateField.restrictNormalHom_val,
-          ← IntermediateField.restrictNormalHom_val, AlgHom.restrictNormalHom_restrictNormalHom]
-        rfl
+        rw [← hb, restrictNormalHom_inclusion]
       rw [ha', hb', h]
     obtain ⟨y, hy, z, hz, hyz⟩ := Subgroup.mem_sup_of_normal_right.1 hab
     rw [← IntermediateField.restrictNormalHom_ker, MonoidHom.mem_ker] at hy hz
@@ -305,5 +317,83 @@ theorem mem_range_restrictNormalHom_prod_restrictNormalHom_iff
       simp [hyz', hz, hb]
 
 end NormalAmbient
+
+end IntermediateField
+
+namespace AlgHom
+
+section FixingSubgroup
+
+variable {F E K : Type*} [Field F] [Field E] [Field K] [Algebra F E] [Algebra F K]
+  (f : K →ₐ[F] E) [Normal F K] (M : IntermediateField F E)
+
+/-- Restriction on the subgroup fixing `M` has trivial kernel precisely when `M` and the
+embedded subfield generate the ambient Galois extension. -/
+theorem restrictNormalHom_fixingSubgroup_injective_iff [IsGalois F E] :
+    Function.Injective (f.restrictNormalHom.domRestrict M.fixingSubgroup) ↔
+      f.fieldRange ⊔ M = ⊤ := by
+  -- The kernel on `M.fixingSubgroup` is the subgroup fixing the compositum `f.fieldRange ⊔ M`.
+  have hker : f.restrictNormalHom.ker ⊓ M.fixingSubgroup = (f.fieldRange ⊔ M).fixingSubgroup := by
+    rw [f.ker_restrictNormalHom, fixingSubgroup_sup]
+  rw [← MonoidHom.ker_eq_bot_iff, MonoidHom.ker_domRestrict, Subgroup.subgroupOf_eq_bot,
+    disjoint_iff, hker, ← fixingSubgroup_top]
+  -- By the Galois correspondence, it is trivial exactly when the compositum is `E`.
+  exact InfiniteGalois.fixingSubgroup_injective.eq_iff
+
+/-- Restriction on the subgroup fixing `M` is onto precisely when the embedded subfield meets
+`M` only in the base field. -/
+theorem restrictNormalHom_fixingSubgroup_surjective_iff [IsGalois F E] :
+    Function.Surjective (f.restrictNormalHom.domRestrict M.fixingSubgroup) ↔
+      f.fieldRange ⊓ M = ⊥ := by
+  -- Since restriction is onto, the image of `M.fixingSubgroup` is everything exactly when
+  -- `M.fixingSubgroup` and the kernel generate `Gal(E/F)`.
+  have hrange : (f.restrictNormalHom.domRestrict M.fixingSubgroup).range = ⊤ ↔
+      M.fixingSubgroup ⊔ f.restrictNormalHom.ker = ⊤ := by
+    rw [MonoidHom.domRestrict_range,
+      ← (Subgroup.comap_injective f.restrictNormalHom_surjective).eq_iff,
+      Subgroup.comap_map_eq, Subgroup.comap_top]
+  -- That join is the subgroup fixing `f.fieldRange ⊓ M`, since `f.fieldRange` is normal.
+  have hsup : M.fixingSubgroup ⊔ f.restrictNormalHom.ker = (f.fieldRange ⊓ M).fixingSubgroup := by
+    rw [f.ker_restrictNormalHom, inf_comm, IntermediateField.fixingSubgroup_inf_of_normal_right]
+  rw [← MonoidHom.range_eq_top, hrange, hsup, ← fixingSubgroup_bot]
+  -- By the Galois correspondence, it is everything exactly when the intersection is `F`.
+  exact InfiniteGalois.fixingSubgroup_injective.eq_iff
+
+end FixingSubgroup
+
+end AlgHom
+
+namespace IntermediateField
+
+section FixingSubgroupRestrict
+
+variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω] {S B : IntermediateField F Ω}
+  [IsGalois F S] [IsGalois F B]
+
+/-- **Restriction on the subgroup fixing one factor of a compositum.** For Galois intermediate
+fields `S` and `B` meeting only in `F`, restriction to `S` identifies the subgroup of
+`Gal(S ⊔ B / F)` fixing `B` with `Gal(S/F)`. -/
+noncomputable def fixingSubgroupRestrictEquiv (h : S ⊓ B = ⊥) :
+    (B.restrict (le_sup_right : B ≤ S ⊔ B)).fixingSubgroup ≃* Gal(S/F) := by
+  let f := inclusion (le_sup_left : S ≤ S ⊔ B)
+  let B' := B.restrict (le_sup_right : B ≤ S ⊔ B)
+  have hS : lift f.fieldRange = S := by
+    rw [lift, AlgHom.map_fieldRange]
+    exact fieldRange_val S
+  refine MulEquiv.ofBijective (f.restrictNormalHom.domRestrict B'.fixingSubgroup) ⟨?_, ?_⟩
+  · apply (f.restrictNormalHom_fixingSubgroup_injective_iff B').mpr
+    exact lift_injective (S ⊔ B) (by rw [lift_sup, hS, lift_restrict, lift_top])
+  · apply (f.restrictNormalHom_fixingSubgroup_surjective_iff B').mpr
+    exact lift_injective (S ⊔ B) (by rw [lift_inf, hS, lift_restrict, lift_bot, h])
+
+/-- `IntermediateField.fixingSubgroupRestrictEquiv` acts on `S` by restricting the given
+automorphism. -/
+@[simp] theorem inclusion_fixingSubgroupRestrictEquiv_apply (h : S ⊓ B = ⊥)
+    (σ : (B.restrict (le_sup_right : B ≤ S ⊔ B)).fixingSubgroup) (x : S) :
+    inclusion le_sup_left (fixingSubgroupRestrictEquiv h σ x) =
+      (σ : Gal(↑(S ⊔ B)/F)) (inclusion le_sup_left x) :=
+  (inclusion (le_sup_left : S ≤ S ⊔ B)).restrictNormalHom_commutes σ x
+
+end FixingSubgroupRestrict
 
 end IntermediateField

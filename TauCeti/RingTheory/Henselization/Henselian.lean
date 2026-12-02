@@ -132,7 +132,7 @@ theorem exists_hom_isRoot_sub_mem (B : Neighbourhood.{u, u} I) {p : B.obj[X]} (h
     · rw [hmk, eval_mul, hqa, map_mul]
       exact hu.mul hu
   have hPbij : Function.Bijective (reducedMap J P.Ring) := by
-    convert P.algebraMap_quotient_bijective_of_hasMap J hσ hxa
+    convert (P.algebraMap_quotient_bijective_iff_hasMap J hxa).mpr hσ
     exact Ideal.Quotient.ringHom_ext (RingHom.ext (reducedMap_mk J P.Ring))
   -- The standard étale algebra is an étale neighbourhood of `(R, I)` over `B`.
   let : Algebra R P.Ring := ((algebraMap B.obj P.Ring).comp (algebraMap R B.obj)).toAlgebra
@@ -152,7 +152,7 @@ theorem exists_hom_isRoot_sub_mem (B : Neighbourhood.{u, u} I) {p : B.obj[X]} (h
 /-- **The henselization of a pair is henselian.** The pair formed by the henselization of
 `(R, I)` and the extended ideal is a henselian pair, with no hypothesis on `R` or `I`. -/
 instance henselian : HenselianRing (algebra I) (extended I) where
-  jac := by simpa only [Ideal.jacobson_bot] using extended_le_jacobson I
+  jac := extended_le_jacobson I
   is_henselian f hf a₀ hfa₀ hu := by
     -- Descend `a₀` and the coefficients of `f` below its leading term to a common stage `B`.
     obtain ⟨B, b, hb⟩ := exists_stage_family I

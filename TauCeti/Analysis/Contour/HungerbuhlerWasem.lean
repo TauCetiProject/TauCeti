@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Contour.PwC1ImmersionOn
 public import TauCeti.Analysis.Contour.RegularityConditions
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.InvSubCPVExistence
 import TauCeti.Analysis.Contour.Residue.Assembly
@@ -175,8 +176,8 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
       ∑ s ∈ S, windingNumber γ a b s * residue f s :=
     Finset.sum_filter_mem_mul_eq S U fun s hsU ↦ isNullHomologous_iff.mp hnull s hsU
   rwa [PolarPartDecomposition.intervalIntegral_deriv_smul_analyticRemainder_eq_zero
-    (PolarPartDecomposition.ofMeromorphic hf' hmero') hU hγ_imm.isPiecewiseC1On hγU hclosed
-    hnull, zero_add, hsum] at h
+    (PolarPartDecomposition.ofMeromorphic hf' hmero') hU
+    hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval hγU hclosed hnull, zero_add, hsum] at h
 
 /-- **Half-residue: the winding-`½` on-cycle case of HW Thm 3.3** — the `S = {s}`
 specialisation: when the generalized winding number of the closed, null-homologous immersion
@@ -205,8 +206,8 @@ theorem hasCauchyPV_half_residue {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
 
 /-! ### The simple-pole form
 
-When every prescribed singularity in `U` is at worst a simple pole, conditions (A′) and (B) hold
-automatically — first-order flatness is every immersion's geometry, and the sector condition
+When every pole on the curve is simple, conditions (A′) and (B) hold automatically:
+first-order flatness is every immersion's geometry, and the sector condition
 only constrains poles of order `> 1`. This is HW's own base regime (Thm 3.3's unconditional
 case, "`C` only contains singularities of `f` which are poles of order `1`"), and the form
 the argument principle and the valence formula need: a logarithmic derivative has only
@@ -223,18 +224,19 @@ The curve need not be closed: `ConditionAprime` constrains the basepoint `γ (mi
 
 This is an instantiation lemma for `TauCeti.Contour.ConditionAprime`: it exhibits a hypothesis
 set a caller can actually supply — a piecewise-`C¹` immersion whose basepoint lies off `S`, with
-`f` having at worst simple poles — under which the condition holds. Where an interior crossing
-occurs the flatness clause is met with content rather than by vacuity: the pole order there is
-forced to `1` and `IsPwC1ImmersionOn.flatOfOrder_one` supplies the first-order flatness. On a
+`f` having at worst simple poles on the curve — under which the condition holds. Where an interior
+crossing occurs the flatness clause is met with content rather than by vacuity: the pole order there
+is forced to `1` and `IsPwC1ImmersionOn.flatOfOrder_one` supplies the first-order flatness. On a
 curve with no interior crossing the clause holds because there is nothing to discharge. -/
 theorem conditionAprime_of_simple_poles {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ → ℂ}
-    {U : Set ℂ} {S : Finset ℂ} (hγ_imm : IsPwC1ImmersionOn γ a b)
-    (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U) (hymin : γ (min a b) ∉ (S : Set ℂ))
-    (h_simple : ∀ s ∈ S, s ∈ U → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    {S : Finset ℂ} (hγ_imm : IsPwC1ImmersionOn γ a b)
+    (hymin : γ (min a b) ∉ (S : Set ℂ))
+    (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     ConditionAprime γ a b f S := by
   refine ⟨fun s _ => hγ_imm.finite_crossings, fun t₀ ht₀ hmem n hn h_ord => ?_, fun hmem => ?_⟩
   · have h_le := h_simple _ hmem
-      (hγU t₀ (by rw [← Set.Icc_min_max]; exact Set.Ioo_subset_Icc_self ht₀))
+      ⟨t₀, by rw [← Set.Icc_min_max]; exact Set.Ioo_subset_Icc_self ht₀, rfl⟩
     rw [h_ord] at h_le
     have h_n : n = 1 := by
       have : (-1 : ℤ) ≤ -(n : ℤ) := by exact_mod_cast h_le
@@ -243,8 +245,8 @@ theorem conditionAprime_of_simple_poles {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ 
     exact hγ_imm.flatOfOrder_one ht₀
   · exact absurd hmem hymin
 
-/-- **Condition (B) is automatic at simple poles.** Its clauses only fire at poles of order
-`> 1`, and there are none.
+/-- **Condition (B) is automatic when the only poles on the curve are simple.** Both clauses
+require an on-curve pole of order greater than one.
 
 The companion instantiation lemma to `conditionAprime_of_simple_poles`: together the two
 discharge both regularity hypotheses of HW Thm 3.3 from the same simple-pole hypothesis, which
@@ -252,30 +254,35 @@ is what makes `hungerbuhlerWasem_residueTheorem_of_simple_poles` unconditional. 
 theorem conditionB_of_simple_poles {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ → ℂ}
     {U : Set ℂ} {S : Finset ℂ} (hU : IsOpen U) (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U)
     (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
-    (h_simple : ∀ s ∈ S, s ∈ U → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     ConditionB γ a b f := by
-  have h_ge := hf.neg_one_le_meromorphicOrderAt hU S.finite_toSet.isClosed h_simple
+  have h_ge (t : ℝ) (ht : t ∈ Set.uIcc a b) :
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f (γ t) :=
+    hf.neg_one_le_meromorphicOrderAt hU S.finite_toSet.isClosed (hγU t ht)
+      fun hs ↦ h_simple _ hs ⟨t, ht, rfl⟩
   refine ⟨fun t₀ ht₀ h_lt => absurd h_lt (not_lt.mpr
-      (h_ge (γ t₀) (hγU t₀ (by rw [← Set.Icc_min_max]; exact Set.Ioo_subset_Icc_self ht₀)))),
-    fun h_lt => absurd h_lt (not_lt.mpr (h_ge (γ (min a b))
-      (hγU (min a b) (by rw [← Set.Icc_min_max]; exact Set.left_mem_Icc.mpr min_le_max))))⟩
+      (h_ge t₀ (by rw [← Set.Icc_min_max]; exact Set.Ioo_subset_Icc_self ht₀))),
+    fun h_lt => absurd h_lt (not_lt.mpr (h_ge (min a b)
+      (by rw [← Set.Icc_min_max]; exact Set.left_mem_Icc.mpr min_le_max)))⟩
 
 /-- **The generalized residue theorem for simple poles** — HW Thm 3.3's unconditional regime:
-when every prescribed singularity in `U` is at worst a simple pole
+when every prescribed singularity on the curve is at worst a simple pole
 (`meromorphicOrderAt f s ≥ -1`), conditions (A′) and (B) hold automatically, and the
 principal value is the winding-weighted residue sum with no regularity hypotheses beyond the
-immersion. A point of `S` outside `U` has winding number `0` by null-homology and contributes
-nothing. The form the argument principle and the valence formula need. -/
+immersion. A pole off the curve can have any order and contributes its winding-weighted residue.
+A point of `S` outside `U` has winding number `0` by null-homology and contributes nothing. -/
 theorem hungerbuhlerWasem_residueTheorem_of_simple_poles {f : ℂ → ℂ} {U : Set ℂ}
     (hU : IsOpen U) (S : Finset ℂ) (γ : ℝ → ℂ) (a b : ℝ) (hγ_imm : IsPwC1ImmersionOn γ a b)
     (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
     (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U) (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
     (hmero : ∀ s ∈ S, s ∈ U → MeromorphicAt f s) (hnull : IsNullHomologous γ a b U)
-    (h_simple : ∀ s ∈ S, s ∈ U → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV γ a b f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) :=
   hungerbuhlerWasem_residueTheorem hU S γ a b hγ_imm hclosed hγa hγU hf hmero hnull
-    (conditionAprime_of_simple_poles hγ_imm hγU
+    (conditionAprime_of_simple_poles hγ_imm
       (by rcases le_total a b with h | h
           · rwa [min_eq_left h]
           · rwa [min_eq_right h, ← hclosed]) h_simple)
@@ -296,15 +303,19 @@ theorem hasCauchyPV_half_residue_of_simple_pole {f : ℂ → ℂ} {U : Set ℂ} 
     (hmero : s ∈ U → MeromorphicAt f s) (hnull : IsNullHomologous γ a b U)
     (h_simple : s ∈ U → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s)
     (hwind : windingNumber γ a b s = 1 / 2) :
-    HasCauchyPV γ a b f ((Real.pi : ℂ) * Complex.I * residue f s) :=
-  hasCauchyPV_half_residue hU γ a b s hγ_imm hclosed hγa hγU hf hmero hnull
-    (conditionAprime_of_simple_poles hγ_imm hγU
+    HasCauchyPV γ a b f ((Real.pi : ℂ) * Complex.I * residue f s) := by
+  have htrace : ∀ z ∈ ({s} : Finset ℂ), z ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f z := by
+    intro z hz hmem
+    obtain rfl : z = s := Finset.mem_singleton.mp hz
+    obtain ⟨t, ht, hts⟩ := hmem
+    exact h_simple (hts ▸ hγU t ht)
+  exact hasCauchyPV_half_residue hU γ a b s hγ_imm hclosed hγa hγU hf hmero hnull
+    (conditionAprime_of_simple_poles hγ_imm
       (by rcases le_total a b with h | h
           · simpa [min_eq_left h] using hγa
-          · simpa [min_eq_right h, ← hclosed] using hγa)
-      (fun s' hs' => (Finset.mem_singleton.mp hs') ▸ h_simple))
-    (conditionB_of_simple_poles hU hγU (S := {s}) (by simpa using hf)
-      (fun s' hs' => (Finset.mem_singleton.mp hs') ▸ h_simple))
+          · simpa [min_eq_right h, ← hclosed] using hγa) htrace)
+    (conditionB_of_simple_poles hU hγU (S := {s}) (by simpa using hf) htrace)
     hwind
 
 end TauCeti.Contour

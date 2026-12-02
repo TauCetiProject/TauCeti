@@ -59,6 +59,9 @@ names around it. The cardinality identity is still expressed through the squarin
   model and the quotient by the additive form of `G²`.
 * `TauCeti.card_elementaryTwoQuotient_eq_index_square`: the quotient cardinality as the index of
   the subgroup of squares.
+* `TauCeti.card_elementaryTwoQuotientMk_fiber` and
+  `TauCeti.card_elementaryTwoQuotientMk_fiber_mul_card`: every square class has `|G²|` elements,
+  so `|fibre| · |G/G²| = |G|`.
 * `TauCeti.card_elementaryTwoQuotient_eq_card_twoTorsion`: `|G/G²| = |{g | g² = 1}|`.
 * `TauCeti.card_le_card_elementaryTwoQuotient_of_forall_sq_eq_one` and
   `TauCeti.le_twoRank_of_card_eq_two_pow`: a subgroup of exponent dividing two bounds the
@@ -360,6 +363,30 @@ theorem card_elementaryTwoQuotient_eq_index_square :
     _ = (Subgroup.square G).index := by
           rw [← AddSubgroup.index_eq_card, Subgroup.index_toAddSubgroup]
 
+variable {G} in
+/-- **Every square class has as many elements as the subgroup of squares.** The fibre of the
+class map `G → G/G²` over any class is a coset of `G²`. -/
+theorem card_elementaryTwoQuotientMk_fiber (x : ElementaryTwoQuotient G) :
+    Nat.card {g : G // elementaryTwoQuotientMk g = x} = Nat.card (Subgroup.square G) := by
+  obtain ⟨g₀, rfl⟩ := elementaryTwoQuotientMk_surjective x
+  calc Nat.card {g : G // elementaryTwoQuotientMk g = elementaryTwoQuotientMk g₀}
+      = Nat.card (QuotientGroup.mk' (Subgroup.square G) ⁻¹' {QuotientGroup.mk' _ g₀}) :=
+        Nat.card_congr <| Equiv.subtypeEquivRight fun g => by
+          simp [elementaryTwoQuotientMk_eq_iff, QuotientGroup.eq_iff_div_mem]
+    _ = Nat.card (QuotientGroup.mk' (Subgroup.square G)).ker :=
+        Nat.card_congr (MonoidHom.fiberEquivKer _ g₀)
+    _ = Nat.card (Subgroup.square G) := by rw [QuotientGroup.ker_mk']
+
+variable {G} in
+/-- **All square classes have the same size, `|G| / |G/G²|`.** For every class, the fibre of
+`G → G/G²` over it satisfies `|fibre| · |G/G²| = |G|`. Cardinalities are read via `Nat.card`, so
+no finiteness is assumed; for an infinite `G` both sides are `0`. -/
+theorem card_elementaryTwoQuotientMk_fiber_mul_card (x : ElementaryTwoQuotient G) :
+    Nat.card {g : G // elementaryTwoQuotientMk g = x} * Nat.card (ElementaryTwoQuotient G) =
+      Nat.card G := by
+  rw [card_elementaryTwoQuotientMk_fiber, card_elementaryTwoQuotient_eq_index_square,
+    Subgroup.card_mul_index]
+
 /-- **The maximal elementary-2 quotient and the 2-torsion subgroup have the same cardinality.**
 `|G/G²| = |{g | g² = 1}|`. The squaring endomorphism `g ↦ g²` has range `G²` and kernel the
 2-torsion; when its kernel has finite index, the index of the range equals the cardinality of the
@@ -529,6 +556,17 @@ theorem _root_.MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker (f : G �
       obtain ⟨g, hg, hgx⟩ := f.exists_mem_ker_elementaryTwoQuotientMk_eq hf x.property
       exact ⟨⟨g, hg⟩, Subtype.ext hgx⟩
 
+/-- **The 2-rank drops by the dimension of the kernel.** For a surjective `f : G →* H` with
+`G / G²` finite-dimensional over `ZMod 2`, the 2-rank of `H` plus the dimension of the kernel of
+the induced map `G / G² → H / H²` is the 2-rank of `G`. -/
+private theorem _root_.MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap
+    [Module.Finite (ZMod 2) (ElementaryTwoQuotient G)] (f : G →* H) (hf : Function.Surjective f) :
+    twoRank H + Module.finrank (ZMod 2) (LinearMap.ker (elementaryTwoQuotientMap f)) =
+      twoRank G := by
+  have hrn := LinearMap.finrank_range_add_finrank_ker (elementaryTwoQuotientMap f)
+  rw [LinearMap.range_eq_top.mpr (elementaryTwoQuotientMap_surjective f hf), finrank_top] at hrn
+  rw [twoRank_def, twoRank_def, ← hrn]
+
 /-- **A surjection with a small kernel barely drops the 2-rank.** If `f : G →* H` is surjective
 with `|ker f| ≤ 2 ^ n`, then `twoRank G ≤ twoRank H + n`. Together with
 `TauCeti.twoRank_le_twoRank_of_surjective` this pins the 2-rank of the quotient to within `n` of
@@ -551,10 +589,7 @@ theorem _root_.MonoidHom.twoRank_le_twoRank_add_of_card_ker_le_two_pow
         (f.card_ker_elementaryTwoQuotientMap_le_card_ker hf).trans hn
       rw [Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod] at hcard
       exact (Nat.pow_le_pow_iff_right one_lt_two).mp hcard
-    -- Rank-nullity for the induced map, whose range is everything.
-    have hrn := LinearMap.finrank_range_add_finrank_ker (elementaryTwoQuotientMap f)
-    rw [LinearMap.range_eq_top.mpr (elementaryTwoQuotientMap_surjective f hf), finrank_top] at hrn
-    rw [twoRank_def, twoRank_def, ← hrn]
+    have hrn := f.twoRank_add_finrank_ker_elementaryTwoQuotientMap hf
     omega
   · rw [twoRank_def, Module.finrank_of_not_finite hfin]
     exact Nat.zero_le _
@@ -566,10 +601,8 @@ theorem _root_.MonoidHom.twoRank_eq_twoRank_iff_ker_le_square
     [Module.Finite (ZMod 2) (ElementaryTwoQuotient G)] (f : G →* H)
     (hf : Function.Surjective f) :
     twoRank H = twoRank G ↔ MonoidHom.ker f ≤ Subgroup.square G := by
-  have hrn := LinearMap.finrank_range_add_finrank_ker (elementaryTwoQuotientMap f)
-  rw [LinearMap.range_eq_top.mpr (elementaryTwoQuotientMap_surjective f hf), finrank_top] at hrn
-  rw [twoRank_def, twoRank_def, ← hrn, left_eq_add, Submodule.finrank_eq_zero,
-    LinearMap.ker_eq_bot']
+  rw [← f.twoRank_add_finrank_ker_elementaryTwoQuotientMap hf, left_eq_add,
+    Submodule.finrank_eq_zero, LinearMap.ker_eq_bot']
   constructor
   · intro h g hg
     rw [Subgroup.mem_square, ← elementaryTwoQuotientMk_eq_zero_iff]

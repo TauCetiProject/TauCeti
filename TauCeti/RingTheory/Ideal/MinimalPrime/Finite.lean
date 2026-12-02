@@ -33,10 +33,14 @@ by prime elements.
 * `Ideal.exists_notMem_forall_le_of_mem_minimalPrimes`: for a minimal prime `P` over an ideal
   with finitely many minimal primes, there is `g ∉ P` such that every prime over that ideal not
   containing `g` contains `P`.
+* `Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`: in a reduced ring with finitely
+  many minimal primes, each minimal prime `P` is killed by a single element outside `P`.
 * `Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`: in a reduced ring with finitely many
   minimal primes, a prime ideal is minimal if and only if it consists of zero divisors.
 * `Ideal.IsRadical.exists_ne_zero_eq_span_singleton`: finitely many minimal primes generated
   by prime elements give a nonzero principal generator for a radical ideal in a domain.
+* `Ideal.exists_eq_of_mem_minimalPrimes_of_inf_le`: if finitely many primes over `I` intersect
+  inside the radical of `I`, every minimal prime over `I` is one of them.
 -/
 
 public section
@@ -62,6 +66,21 @@ theorem exists_notMem_forall_le_of_mem_minimalPrimes {A : Type*} [CommSemiring A
   · exact hQq
   · have hQs : Q ∈ hfin.toFinset.erase P := by simpa using ⟨hQP, hQ⟩
     exact absurd (hQq (Finset.inf_le (f := id) hQs hg)) hgq
+
+/-- In a reduced ring with finitely many minimal primes, every minimal prime `P` is killed by a
+single element outside `P`: an element of the other minimal primes not in `P`. -/
+theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommSemiring A]
+    [IsReduced A] (hfin : (minimalPrimes A).Finite) {P : Ideal A} (hP : P ∈ minimalPrimes A) :
+    ∃ s ∉ P, ∀ x ∈ P, s * x = 0 := by
+  obtain ⟨s, hsP, hs⟩ := exists_notMem_forall_le_of_mem_minimalPrimes ⊥ hfin hP
+  refine ⟨s, hsP, fun x hx => ?_⟩
+  -- `s * x` lies in every minimal prime: in those containing `s`, and in the others, which
+  -- contain `P`, through `x`.
+  have : s * x ∈ sInf (minimalPrimes A) := Submodule.mem_sInf.2 fun Q hQ => by
+    by_cases hsQ : s ∈ Q
+    · exact Ideal.mul_mem_right x Q hsQ
+    · exact Ideal.mul_mem_left Q s (hs Q hQ.1.1 bot_le hsQ hx)
+  rwa [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced] at this
 
 /-- In a reduced ring with finitely many minimal primes, a prime ideal is minimal if and only if
 it consists of zero divisors. -/
@@ -112,5 +131,14 @@ theorem IsRadical.exists_ne_zero_eq_span_singleton
     fun P hP ↦ h P (hfin.mem_toFinset.mp hP)
   refine ⟨a, ha, ?_⟩
   rw [← hgen, Finset.inf_id_eq_sInf, hfin.coe_toFinset, Ideal.sInf_minimalPrimes, hI.radical]
+
+/-- If finitely many primes `f i` over an ideal `I` intersect inside the radical of `I`, then every
+minimal prime over `I` is one of them. For `I = ⊥` this says that the minimal primes of a ring are
+among any finite family of primes whose elements in common are nilpotent. -/
+theorem exists_eq_of_mem_minimalPrimes_of_inf_le {A ι : Type*} [CommSemiring A] {I : Ideal A}
+    {s : Finset ι} {f : ι → Ideal A} (hf : ∀ i ∈ s, (f i).IsPrime) (hIf : ∀ i ∈ s, I ≤ f i)
+    (hs : s.inf f ≤ I.radical) {P : Ideal A} (hP : P ∈ I.minimalPrimes) : ∃ i ∈ s, P = f i := by
+  obtain ⟨i, hi, hiP⟩ := hP.1.1.inf_le'.mp (hs.trans (hP.1.1.radical_le_iff.2 hP.1.2))
+  exact ⟨i, hi, le_antisymm (hP.2 ⟨hf i hi, hIf i hi⟩ hiP) hiP⟩
 
 end Ideal

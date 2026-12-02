@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Etale.Field
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.RingTheory.Derivation.IntermediateField
 
 /-!
 # Kähler differentials of separable elements
@@ -29,6 +30,8 @@ extensions.
 * `TauCeti.exists_transcendental_and_D_ne_zero`: choose a transcendental element detected by
   a nonzero universal derivation, without perfectness.
 * `TauCeti.D_eq_zero_of_isSeparable`: a separable algebraic element has vanishing differential.
+* `Algebra.FormallyUnramified.of_isSeparable'`: hence a separable algebra over a commutative ring
+  is formally unramified.
 * `TauCeti.transcendental_of_D_ne_zero`: over a perfect base field, an element with nonzero
   differential is transcendental.
 -/
@@ -53,6 +56,17 @@ theorem D_eq_zero_of_isSeparable {R A : Type*} [CommRing R] [CommRing A] [Algebr
   have hder := (D R A).map_aeval (minpoly R a) a
   rw [minpoly.aeval, map_zero] at hder
   exact hunit.smul_left_cancel.mp (by rw [← hder, smul_zero])
+
+/-- **A separable algebra is formally unramified.** Every element of `A` is separable over `R`,
+so its universal differential vanishes, and these differentials span `Ω[A⁄R]`. This generalises
+Mathlib's `Algebra.FormallyUnramified.of_isSeparable` from field extensions to any commutative
+algebra over a commutative ring. -/
+theorem _root_.Algebra.FormallyUnramified.of_isSeparable' (R A : Type*) [CommRing R] [CommRing A]
+    [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A := by
+  refine ⟨(Submodule.subsingleton_iff A).mp (subsingleton_iff_bot_eq_top.mp ?_)⟩
+  rw [← span_range_derivation, eq_comm, Submodule.span_eq_bot]
+  rintro _ ⟨a, rfl⟩
+  exact D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
 
 /-- An intermediate ring containing an element with nonzero differential makes a field
 extension formally unramified when its differential module has dimension one. -/
@@ -92,15 +106,10 @@ theorem isSeparable_left_or_right_of_adjoin_eq_top {R E₁ E₂ : Type*} [CommRi
     of_not_not fun hy ↦ hsep.1 (isSeparable_of_finrank_kaehlerDifferential_eq_one h hy)
   have h₂ (y : E₂) : D R F (algebraMap E₂ F y) = 0 :=
     of_not_not fun hy ↦ hsep.2 (isSeparable_of_finrank_kaehlerDifferential_eq_one h hy)
-  have hD (y : F) : D R F y = 0 := by
-    have hy : y ∈ IntermediateField.adjoin E₁ (Set.range (algebraMap E₂ F)) :=
-      htop.symm ▸ IntermediateField.mem_top
-    induction hy using IntermediateField.adjoin_induction with
-    | mem z hz => obtain ⟨a, rfl⟩ := hz; exact h₂ a
-    | algebraMap a => exact h₁ a
-    | add a b _ _ ha hb => simp [map_add, ha, hb]
-    | mul a b _ _ ha hb => simp [Derivation.leibniz, ha, hb]
-    | inv a _ ha => simp [Derivation.leibniz_inv, ha]
+  have hD (y : F) : D R F y = 0 := (Submodule.mem_bot F).mp <|
+    (D R F).map_mem_of_mem_adjoin (⊥ : Submodule F Ω[F⁄R]) h₁
+      (by rintro _ ⟨a, rfl⟩; exact (Submodule.mem_bot F).mpr (h₂ a))
+      (htop.symm ▸ IntermediateField.mem_top)
   have hzero : (⊤ : Submodule F Ω[F⁄R]) = ⊥ := by
     rw [← span_range_derivation R F, Submodule.span_eq_bot]
     rintro _ ⟨y, rfl⟩

@@ -14,7 +14,16 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.Topology.Algebra.Module.Matrix
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Algebra.Module.Star
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Pi
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
 /-!
@@ -30,7 +39,16 @@ normed field. Neither completeness nor independence of the directions is require
 differentiability of a rectangular matrix field `M : E → Matrix κ ι 𝕜` also implies
 differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVecCLM`
 (`Matrix.differentiableWithinAt_mulVecCLM`, `Matrix.differentiableAt_mulVecCLM`,
-`Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`).
+`Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
+matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
+whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
+Over `RCLike 𝕜`, the real entrywise derivative of a family of Hermitian matrices is Hermitian in
+every direction (`Matrix.isHermitian_fderiv_apply`). For the elementwise norm, the entries of the
+self-adjoint part `(X + Xᴴ) / 2` of a matrix are smooth real-linear functions of `X`
+(`Matrix.contDiff_selfAdjointPart_apply`, `Matrix.fderiv_selfAdjointPart_apply`). The
+entries of a matrix in the real vector space of Hermitian matrices are real-linear functions of
+it, hence their own derivatives (`Matrix.hasFDerivAt_selfAdjoint_apply`), so the matrix of these
+derivatives in a direction `H` is `H` (`Matrix.of_fderiv_selfAdjoint_apply_eq`).
 
 Over a complete nontrivially normed field, a family of finite matrices `y ↦ M y` induces a
 differentiable family of continuous linear maps `y ↦ (Matrix.toLin' (M y)).toContinuousLinearMap`
@@ -53,43 +71,6 @@ namespace Matrix
 
 variable {ι E 𝕜 : Type*} [Fintype ι] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- The componentwise divergence product rule for a matrix field times a vector field. -/
-theorem sum_fderiv_mulVec_eq_trace_add
-    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
-    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
-    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x) :
-    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
-      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace +
-        ∑ j, v x j * (∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
-  have hdc (i : ι) : fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
-      ∑ j, (A x i j * fderiv 𝕜 (fun y ↦ v y j) x (e i) +
-        v x j * fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
-    simp only [Matrix.mulVec, dotProduct]
-    rw [fderiv_fun_sum (u := Finset.univ) (A := fun j y ↦ A y i j * v y j)
-      (fun j _ ↦ (hA i j).mul (hv j))]
-    simp only [sum_apply]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [fderiv_fun_mul (hA i j) (hv j)]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-  simp_rw [hdc, Finset.sum_add_distrib]
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply]
-  congr 1
-  rw [Finset.sum_comm]
-  simp only [Finset.mul_sum]
-
-/-- If every column of a matrix field has zero directional divergence, the divergence of its
-flux is the trace contraction with the directional Jacobian of the vector field. -/
-theorem sum_fderiv_mulVec_eq_trace_of_sum_fderiv_eq_zero
-    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
-    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
-    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x)
-    (hdiv : ∀ j, ∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i) = 0) :
-    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
-      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace := by
-  rw [sum_fderiv_mulVec_eq_trace_add A v e x hA hv]
-  simp only [hdiv, mul_zero, Finset.sum_const_zero, add_zero]
 
 /-- If every entry of `M : E → Matrix κ ι 𝕜` is differentiable within `s` at `x`, then the
 induced operator family `y ↦ (M y).mulVecCLM` is differentiable within `s` at `x`. -/
@@ -116,6 +97,70 @@ theorem differentiableAt_mulVecCLM {κ : Type*} [Finite κ]
   differentiableWithinAt_univ.mp <|
     differentiableWithinAt_mulVecCLM fun i j ↦ (hM i j).differentiableWithinAt
 
+/-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
+differentiable at `x`, then `y ↦ M y *ᵥ v y` is differentiable at `x`. -/
+theorem differentiableAt_mulVec {κ : Type*} [Finite κ]
+    {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {x : E}
+    (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x) (hv : DifferentiableAt 𝕜 v x) :
+    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x := by
+  cases nonempty_fintype κ
+  simpa only [mulVecCLM_apply] using (differentiableAt_mulVecCLM hM).clm_apply hv
+
+/-- **Directional product rule for `mulVec`.** If every entry of `M : E → Matrix κ ι 𝕜` and the
+vector field `v` are differentiable at `x`, then the derivative of `y ↦ M y *ᵥ v y` in the
+direction `d` is the matrix of directional entry derivatives applied to `v x`, plus `M x` applied
+to the directional derivative of `v`. -/
+theorem fderiv_mulVec_apply {κ : Type*} [Finite κ]
+    {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {x : E}
+    (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x) (hv : DifferentiableAt 𝕜 v x)
+    (d : E) :
+    fderiv 𝕜 (fun y ↦ M y *ᵥ v y) x d =
+      of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ v x + M x *ᵥ fderiv 𝕜 v x d := by
+  cases nonempty_fintype κ
+  have hline : HasLineDerivAt 𝕜 (fun y ↦ M y *ᵥ v y)
+      (of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ v x + M x *ᵥ fderiv 𝕜 v x d) x d := by
+    have hMd (i : κ) (j : ι) := (hM i j).hasFDerivAt.hasLineDerivAt d
+    have hvd := hv.hasFDerivAt.hasLineDerivAt d
+    unfold HasLineDerivAt at hMd hvd ⊢
+    simpa only [zero_smul, add_zero] using hasDerivAt_mulVec_of_entries
+      (A' := of fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) hMd hvd
+  exact ((differentiableAt_mulVec hM hv).hasFDerivAt.hasLineDerivAt d).unique hline
+
+/-- The componentwise divergence product rule for a matrix field times a vector field. -/
+theorem sum_fderiv_mulVec_eq_trace_add
+    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
+    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
+    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x) :
+    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
+      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace +
+        ∑ j, v x j * (∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
+  have hv' : DifferentiableAt 𝕜 v x := differentiableAt_pi.2 hv
+  have hdc (i : ι) : fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
+      ∑ j, (A x i j * fderiv 𝕜 (fun y ↦ v y j) x (e i) +
+        v x j * fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
+    simp only [fderiv_apply (differentiableAt_mulVec hA hv'), fderiv_apply hv',
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+    rw [fderiv_mulVec_apply hA hv', Pi.add_apply, mulVec_apply_eq_sum, mulVec_apply_eq_sum,
+      ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [of_apply]; ring
+  simp_rw [hdc, Finset.sum_add_distrib]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply]
+  congr 1
+  rw [Finset.sum_comm]
+  simp only [Finset.mul_sum]
+
+/-- If every column of a matrix field has zero directional divergence, the divergence of its
+flux is the trace contraction with the directional Jacobian of the vector field. -/
+theorem sum_fderiv_mulVec_eq_trace_of_sum_fderiv_eq_zero
+    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
+    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
+    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x)
+    (hdiv : ∀ j, ∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i) = 0) :
+    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
+      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace := by
+  rw [sum_fderiv_mulVec_eq_trace_add A v e x hA hv]
+  simp only [hdiv, mul_zero, Finset.sum_const_zero, add_zero]
+
 /-- If every entry of `M : E → Matrix κ ι 𝕜` is differentiable on `s`, then the induced operator
 family `y ↦ (M y).mulVecCLM` is differentiable on `s`. -/
 theorem differentiableOn_mulVecCLM {κ : Type*} [Finite κ]
@@ -131,6 +176,74 @@ theorem differentiable_mulVecCLM {κ : Type*} [Finite κ]
     (hM : ∀ i j, Differentiable 𝕜 (fun y ↦ M y i j)) :
     Differentiable 𝕜 (fun y ↦ (M y).mulVecCLM) :=
   fun x ↦ differentiableAt_mulVecCLM fun i j ↦ hM i j x
+
+end Matrix
+
+namespace Matrix
+
+variable {n E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The entrywise derivative of a family of Hermitian matrices is Hermitian in every direction. -/
+theorem isHermitian_fderiv_apply {M : E → Matrix n n 𝕜} (hM : ∀ x, (M x).IsHermitian)
+    (x₀ v : E) :
+    (of fun a b ↦ fderiv ℝ (fun x ↦ M x a b) x₀ v).IsHermitian := by
+  refine IsHermitian.ext fun a b ↦ ?_
+  have h : (fun x ↦ M x a b) = (RCLike.conjCLE (K := 𝕜)) ∘ fun x ↦ M x b a :=
+    funext fun x ↦ by
+      rw [Function.comp_apply, RCLike.conjCLE_apply, ← RCLike.star_def, (hM x).apply]
+  rw [of_apply, of_apply, h, ContinuousLinearEquiv.comp_fderiv]
+  simp [RCLike.star_def]
+
+section SelfAdjointPart
+
+open scoped Matrix.Norms.Elementwise ContDiff
+
+/-- The `(a, b)` entry of the self-adjoint part `(X + Xᴴ) / 2` of a matrix `X`, as a continuous
+real-linear functional. -/
+private noncomputable def selfAdjointPartEntry (a b : n) : Matrix n n 𝕜 →L[ℝ] 𝕜 :=
+  ContinuousLinearMap.proj b ∘L ContinuousLinearMap.proj a ∘L
+    (selfAdjoint.submodule ℝ (Matrix n n 𝕜)).subtypeL ∘L selfAdjointPartL ℝ (Matrix n n 𝕜)
+
+private theorem coe_selfAdjointPartEntry (a b : n) :
+    ⇑(selfAdjointPartEntry (𝕜 := 𝕜) a b) =
+      fun X : Matrix n n 𝕜 ↦ (selfAdjointPart ℝ X : Matrix n n 𝕜) a b :=
+  rfl
+
+/-- Each entry of the self-adjoint part `(X + Xᴴ) / 2` is a smooth function of `X`, for the
+elementwise norm on matrices. -/
+theorem contDiff_selfAdjointPart_apply [Fintype n] {k : ℕ∞ω} (a b : n) :
+    ContDiff ℝ k (fun X : Matrix n n 𝕜 ↦ (selfAdjointPart ℝ X : Matrix n n 𝕜) a b) := by
+  rw [← coe_selfAdjointPartEntry]
+  exact (selfAdjointPartEntry (𝕜 := 𝕜) a b).contDiff
+
+/-- Each entry of the self-adjoint part `(X + Xᴴ) / 2` is real-linear in `X`, so it is its own
+derivative, for the elementwise norm on matrices. -/
+theorem fderiv_selfAdjointPart_apply (a b : n) (X V : Matrix n n 𝕜) :
+    fderiv ℝ (fun Y : Matrix n n 𝕜 ↦ (selfAdjointPart ℝ Y : Matrix n n 𝕜) a b) X V =
+      (selfAdjointPart ℝ V : Matrix n n 𝕜) a b := by
+  rw [← coe_selfAdjointPartEntry, ContinuousLinearMap.fderiv, coe_selfAdjointPartEntry]
+
+end SelfAdjointPart
+
+/-- The `(a, b)` entry of a Hermitian matrix is real-linear in the matrix, so it is its own
+derivative on the real vector space of Hermitian matrices, with the entrywise topology. -/
+theorem hasFDerivAt_selfAdjoint_apply [Finite n] (a b : n)
+    (A : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    HasFDerivAt (fun B : selfAdjoint.submodule ℝ (Matrix n n 𝕜) ↦ (B : Matrix n n 𝕜) a b)
+      (LinearMap.toContinuousLinearMap
+        (entryLinearMap ℝ 𝕜 a b ∘ₗ (selfAdjoint.submodule ℝ (Matrix n n 𝕜)).subtype)) A :=
+  (LinearMap.toContinuousLinearMap
+    (entryLinearMap ℝ 𝕜 a b ∘ₗ (selfAdjoint.submodule ℝ (Matrix n n 𝕜)).subtype)).hasFDerivAt
+
+/-- The matrix of entrywise derivatives at `A` in the direction `H` of a Hermitian matrix is `H`,
+on the real vector space of Hermitian matrices with the entrywise topology. -/
+theorem of_fderiv_selfAdjoint_apply_eq [Finite n] (A H : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    (of fun a b ↦ fderiv ℝ (fun B : selfAdjoint.submodule ℝ (Matrix n n 𝕜) ↦
+      (B : Matrix n n 𝕜) a b) A H) = H :=
+  ext fun a b ↦ by
+    simp only [of_apply, (hasFDerivAt_selfAdjoint_apply a b A).fderiv,
+      LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, Submodule.coe_subtype,
+      Function.comp_apply, entryLinearMap_apply]
 
 end Matrix
 

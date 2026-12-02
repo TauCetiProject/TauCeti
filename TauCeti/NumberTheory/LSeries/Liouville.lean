@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+import TauCeti.NumberTheory.LSeries.Convergence
 
 /-!
 # The Dirichlet series of the Liouville function
@@ -29,6 +30,12 @@ open Nat Complex ArithmeticFunction
 
 namespace TauCeti
 
+/-- The Liouville function is bounded by `1` in absolute value: its values are `0` and `±1`. -/
+theorem norm_liouville_le_one (n : ℕ) : ‖(liouville n : ℂ)‖ ≤ 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simp [liouville_apply hn]
+
 /-- The Liouville Dirichlet series converges absolutely exactly on `Re s > 1`. -/
 theorem LSeriesSummable_liouville_iff {s : ℂ} :
     LSeriesSummable (fun n ↦ (liouville n : ℂ)) s ↔ 1 < s.re := by
@@ -48,9 +55,9 @@ theorem LSeriesSummable_liouville_iff {s : ℂ} :
 
 /-- The abscissa of absolute convergence of the Liouville Dirichlet series is one. -/
 theorem abscissaOfAbsConv_liouville :
-    _root_.LSeries.abscissaOfAbsConv (fun n ↦ (liouville n : ℂ)) = 1 := by
-  simpa [_root_.LSeries.abscissaOfAbsConv, LSeriesSummable_liouville_iff,
-    Set.Ioi_def, EReal.image_coe_Ioi] using csInf_Ioo (EReal.coe_lt_top 1)
+    _root_.LSeries.abscissaOfAbsConv (fun n ↦ (liouville n : ℂ)) = 1 :=
+  (LSeries.abscissaOfAbsConv_eq_of_LSeriesSummable_iff fun _ ↦
+    LSeriesSummable_liouville_iff).trans EReal.coe_one
 
 
 /-- The Liouville Dirichlet series has sum `ζ(2s) / ζ(s)` on `Re s > 1`. -/
@@ -77,9 +84,7 @@ theorem LSeriesHasSum_liouville {s : ℂ} (hs : 1 < s.re) :
     have H := EulerProduct.eulerProduct_completely_multiplicative_hasProd
       (f := f) (by simpa only [hterm] using hsum.norm)
     simpa only [hprime, sub_neg_eq_add, hterm, _root_.LSeries] using H
-  have hs2 : 1 < (2 * s).re := by
-    simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero]
-    linarith
+  have hs2 := one_lt_re_two_mul hs
   have hp2 : HasProd (fun p : Primes ↦ (1 - (p : ℂ) ^ (-(2 * s)))⁻¹)
       (_root_.LSeries (fun n ↦ (ArithmeticFunction.liouville n : ℂ)) s *
         riemannZeta s) := by

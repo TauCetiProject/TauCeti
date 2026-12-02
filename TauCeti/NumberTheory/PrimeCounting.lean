@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.NumberTheory.PrimeCounting
 public import Mathlib.Topology.Algebra.GroupWithZero
+import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Data.Nat.Interval
 import TauCeti.Order.Filter.AtTopBot
 
 /-!
@@ -19,6 +23,12 @@ so a finite product `∏ p ∈ primesLE n, f p` is the product of `f` over the f
 Since the prime counting function `π` tends to infinity and never increases by more than one at a
 time, the ordered products over the primes `p ≤ n` converge exactly when the products over the
 first `k` primes do.
+
+There are at most `n` primes `p ≤ n`, and iterating the same unit-step bound shows that an
+interval `(x, x + y]` of length `y ≥ 0` contains at most `y + 1` primes.
+
+The number of primes in a closed interval `[l, u]` of natural numbers is `π(u) - π'(l)`, where
+`π'(l)` counts the primes less than `l` (`Nat.card_filter_Icc_prime`).
 
 The same comparison applies to any sequence of cutoffs `B k` tending to infinity such that,
 eventually, each interval `(B k, B (k + 1)]` contains at most one prime: the products over the
@@ -37,13 +47,27 @@ Deleting the factors at a finite set `S` of primes changes the cutoffs `∏ p �
 once `B` is past `S`, by the fixed factor `∏ p ∈ S, f p`. When no deleted factor vanishes,
 convergence of the cutoffs therefore transports in both directions with this explicit correction.
 
+Filtering the primes `q ≤ n` by `q < k` gives the primes below `min (n + 1) k`, so `π p - 1` of
+them are below a prime `p ≤ n`. Hence a sum over the ordered pairs of distinct primes `a₁, a₂ ≤ n`
+of a function of `max(a₁, a₂)` is a sum over the primes `a ≤ n`, each counted `2 (π a - 1)` times.
+
 ## Main results
 
-* `Nat.primesLE_filter_lt`: filtering `Nat.primesLE n` by `· < n` recovers `Nat.primesBelow n`.
+* `Nat.primesLE_filter_lt_eq_primesBelow_min`: filtering `Nat.primesLE n` by `· < k` gives
+  `Nat.primesBelow (min (n + 1) k)`; `Nat.primesLE_filter_lt` is the case `k = n`.
+* `Nat.Prime.card_primesLE_filter_lt`: for a prime `p ≤ n`, `π p - 1` primes `q ≤ n` are below `p`.
+* `Nat.sum_sum_primesLE_filter_ne_max_eq`: the sum of `g (max a₁ a₂)` over the ordered pairs of
+  distinct primes up to `n` is `2 • ∑_a (π a - 1) • g a`, the sum over the primes `a ≤ n`.
+* `Nat.Prime.filter_dvd_primesLE`: the only prime `r ≤ n` divisible by a prime `p` is `p`.
 * `Nat.primesBelow_eq_image_nth`, `Nat.primesLE_eq_image_nth`: the primes below a bound are the
   first primes in increasing order.
 * `Nat.prod_primesLE_eq_prod_range_nth`: a product over the primes `p ≤ n` is the product over
   the first `π n` primes.
+* `Nat.card_filter_Icc_prime`: the number of primes in `[l, u]` is `π(u) - π'(l)`.
+* `Nat.primeCounting_le_self`, `Nat.primeCounting_floor_add_sub_le_add_one`: there are at most
+  `n` primes `p ≤ n`, and at most `y + 1` primes in an interval `(x, x + y]`.
+* `Nat.primeCounting_floor_add_sub_le_max`: an interval `(x, x + y]` with `x < 0` contains no
+  more primes than `(0, y]`.
 * `Nat.prod_primesLE_floor_eq_mul_filter_gt`, `Nat.sum_primesLE_floor_eq_add_filter_gt`: splitting
   products and sums over `Nat.primesLE ⌊x⌋₊` at an intermediate cutoff `y ≤ x`.
 * `Nat.tendsto_prod_primesLE_iff`: the ordered products over the primes `p ≤ n` converge exactly
@@ -62,13 +86,48 @@ open scoped Topology
 
 namespace Nat
 
+/-- Filtering `Nat.primesLE n` by `· < k` gives the primes below `min (n + 1) k`. -/
+theorem primesLE_filter_lt_eq_primesBelow_min (n k : ℕ) :
+    (primesLE n).filter (· < k) = primesBelow (min (n + 1) k) := by
+  ext q
+  simp only [mem_filter, mem_primesLE, mem_primesBelow, lt_min_iff]
+  exact ⟨fun ⟨⟨hqn, hq⟩, hqk⟩ ↦ ⟨⟨lt_succ_of_le hqn, hqk⟩, hq⟩,
+    fun ⟨⟨hqn, hqk⟩, hq⟩ ↦ ⟨⟨le_of_lt_succ hqn, hq⟩, hqk⟩⟩
+
 /-- Filtering `Nat.primesLE n` by strict inequality `· < n` gives `Nat.primesBelow n`. -/
 @[simp]
 theorem primesLE_filter_lt (n : ℕ) :
     (primesLE n).filter (· < n) = primesBelow n := by
-  ext p
-  simp only [mem_filter, mem_primesLE, mem_primesBelow]
-  exact ⟨fun ⟨⟨_, hp⟩, hlt⟩ ↦ ⟨hlt, hp⟩, fun ⟨hlt, hp⟩ ↦ ⟨⟨hlt.le, hp⟩, hlt⟩⟩
+  rw [primesLE_filter_lt_eq_primesBelow_min, min_eq_right n.le_succ]
+
+/-- For a prime `p ≤ n`, exactly `π p - 1` of the primes `q ≤ n` are less than `p`. -/
+theorem Prime.card_primesLE_filter_lt {p n : ℕ} (hp : p.Prime) (hpn : p ≤ n) :
+    #{q ∈ primesLE n | q < p} = primeCounting p - 1 := by
+  -- The primes `q ≤ p` are the primes below `p` together with `p`.
+  rw [primesLE_filter_lt_eq_primesBelow_min, min_eq_right (by omega),
+    ← primesLE_card_eq_primeCounting, primesLE, primesBelow_succ, ite_eq_left hp,
+    card_insert_of_notMem (notMem_primesBelow p), Nat.add_sub_cancel]
+
+/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct primes `a₁, a₂ ≤ n` is twice the
+sum over the primes `a ≤ n` of `g a`, taken `π a - 1` times. -/
+theorem sum_sum_primesLE_filter_ne_max_eq {M : Type*} [AddCommMonoid M] (n : ℕ) (g : ℕ → M) :
+    ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, g (max a₁ a₂) =
+      2 • ∑ a ∈ primesLE n, (primeCounting a - 1) • g a := by
+  rw [TauCeti.sum_sum_filter_ne_max_eq]
+  refine congr_arg _ (sum_congr rfl fun a ha ↦ ?_)
+  rw [(prime_of_mem_primesLE ha).card_primesLE_filter_lt (le_of_mem_primesLE ha)]
+
+/-- The only prime `r ≤ n` divisible by a prime `p` is `p` itself, present when `p ≤ n`. -/
+theorem Prime.filter_dvd_primesLE {p : ℕ} (hp : p.Prime) (n : ℕ) :
+    {r ∈ primesLE n | p ∣ r} = if p ≤ n then {p} else ∅ := by
+  ext r
+  simp only [mem_filter, mem_primesLE]
+  split_ifs with h
+  · simp only [mem_singleton]
+    exact ⟨fun ⟨⟨_, hr⟩, hpr⟩ ↦ ((prime_dvd_prime_iff_eq hp hr).1 hpr).symm,
+      by rintro rfl; exact ⟨⟨h, hp⟩, dvd_rfl⟩⟩
+  · simp only [notMem_empty, iff_false, not_and]
+    exact fun ⟨hrn, hr⟩ hpr ↦ h <| ((prime_dvd_prime_iff_eq hp hr).1 hpr) ▸ hrn
 
 /-- The primes below `n` are the first `π' n` primes. -/
 theorem primesBelow_eq_image_nth (n : ℕ) :
@@ -110,11 +169,76 @@ theorem prod_primesLE_floor_eq_mul_filter_gt {R M : Type*} [Semiring R] [LinearO
     exact ⟨⟨(le_floor_iff' hp.ne_zero).mpr (hpy'.trans hyx), hp⟩, hpy'⟩
   rw [hle, mul_comm, prod_filter_mul_prod_filter_not]
 
+/-- A prime-supported sum over `(⌊a⌋₊, ⌊b⌋₊]` is a sum over the primes in `(a, b]`. -/
+theorem _root_.TauCeti.sum_Ioc_mul_ite_prime_eq_sum_filter_primesLE {R : Type*}
+    [NonUnitalNonAssocSemiring R] {a b : ℝ} (f g : ℕ → R) :
+    ∑ n ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, f n * (if n.Prime then g n else 0) =
+      ∑ p ∈ (Nat.primesLE ⌊b⌋₊).filter (fun p : ℕ ↦ a < (p : ℝ)), f p * g p := by
+  rw [Nat.primesLE_eq_filter_Icc_zero]
+  simp only [mul_ite, mul_zero, ← sum_filter]
+  congr 1
+  ext n
+  simp only [mem_filter, Finset.mem_Icc, Finset.mem_Ioc, zero_le, true_and]
+  by_cases hp : n.Prime
+  · simp [hp, Nat.floor_lt' hp.ne_zero, and_comm]
+  · simp [hp]
+
 /-- The prime counting function increases by at most one at each step. -/
 theorem primeCounting_add_one_le (n : ℕ) : primeCounting (n + 1) ≤ primeCounting n + 1 := by
   rw [primeCounting_eq_primeCounting'_succ, primeCounting_eq_primeCounting'_succ, primeCounting',
     count_succ]
   split_ifs <;> omega
+
+/-- The prime counting function increases by at most `k` over `k` steps. -/
+theorem primeCounting_add_le_add (m k : ℕ) : primeCounting (m + k) ≤ primeCounting m + k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact (primeCounting_add_one_le (m + k)).trans (by omega)
+
+/-- There are at most `n` primes `p ≤ n`. -/
+theorem primeCounting_le_self (n : ℕ) : primeCounting n ≤ n := by
+  rw [← primesLE_card_eq_primeCounting, primesLE_eq_filter_Ioc_zero]
+  exact (card_filter_le _ _).trans (by simp)
+
+/-- The number of primes in `[l, u]` is `π(u) - π'(l)`, with natural-number subtraction, where
+`π'(l)` is the number of primes less than `l`. For `l > u` the interval is empty and both sides
+are zero. -/
+theorem card_filter_Icc_prime (l u : ℕ) :
+    #{p ∈ Icc l u | p.Prime} = primeCounting u - primeCounting' l := by
+  rw [primeCounting_eq_primeCounting'_succ, primeCounting', card_filter_Icc_eq_count_sub]
+
+/-- In an ordered commutative ring with a floor, an interval `(x, x + y]` of length `y ≥ 0`
+contains at most `y + 1` primes. -/
+theorem primeCounting_floor_add_sub_le_add_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] (x : R) {y : R} (hy : 0 ≤ y) :
+    (primeCounting ⌊x + y⌋₊ : R) - primeCounting ⌊x⌋₊ ≤ y + 1 := by
+  have hfloor : (⌊x + y⌋₊ : R) ≤ ⌊x⌋₊ + y + 1 := by
+    rcases le_total 0 x with hx | hx
+    · linarith [floor_le (add_nonneg hx hy), lt_floor_add_one x]
+    · rw [floor_of_nonpos hx, cast_zero, zero_add]
+      rcases le_total 0 (x + y) with hxy | hxy
+      · linarith [floor_le hxy]
+      · rw [floor_of_nonpos hxy, cast_zero]
+        linarith
+  have hmono : ⌊x⌋₊ ≤ ⌊x + y⌋₊ := floor_le_floor (le_add_of_nonneg_right hy)
+  have hπ := primeCounting_add_le_add ⌊x⌋₊ (⌊x + y⌋₊ - ⌊x⌋₊)
+  rw [Nat.add_sub_cancel' hmono] at hπ
+  have hπR : (primeCounting ⌊x + y⌋₊ : R) ≤ primeCounting ⌊x⌋₊ + (⌊x + y⌋₊ - ⌊x⌋₊ : ℕ) := by
+    exact_mod_cast hπ
+  rw [cast_sub hmono] at hπR
+  linarith
+
+/-- In an ordered commutative ring with a floor, an interval `(x, x + y]` starting at a negative
+`x` contains no more primes than the interval `(0, y]` of the same length. -/
+theorem primeCounting_floor_add_sub_le_max {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] (x y : R) :
+    (primeCounting ⌊x + y⌋₊ : R) - primeCounting ⌊x⌋₊ ≤
+      (primeCounting ⌊max x 0 + y⌋₊ : R) - primeCounting ⌊max x 0⌋₊ := by
+  rcases le_total 0 x with hx | hx
+  · rw [max_eq_left hx]
+  · rw [max_eq_right hx, floor_of_nonpos hx, zero_add, floor_zero]
+    gcongr
+    exact monotone_primeCounting (floor_mono (by linarith))
 
 /-- The prime counting function at the `k`-th prime, counting from `nth Nat.Prime 0 = 2`,
 is `k + 1`. -/

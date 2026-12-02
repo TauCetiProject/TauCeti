@@ -60,7 +60,8 @@ every translate of `x` is at distance at least `ε` from `y`. -/
 private theorem le_dist_smul_of_mem_dirichletDomain {p x y : X} {ε : ℝ}
     (hx : x ∈ dirichletDomain G p) (hxy : dist y p + ε ≤ dist x p) (g : G) :
     ε ≤ dist (g • x) y := by
-  linarith [dist_le_dist_smul_of_mem_dirichletDomain hx g, dist_triangle (g • x) y p]
+  linarith [mem_dirichletDomain_iff_forall_dist_le_dist_smul.mp hx g,
+    dist_triangle (g • x) y p]
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X] [Countable G] [MeasurableConstSMul G X]
   {μ : Measure X} [SMulInvariantMeasure G X μ] {s : Set X}
@@ -109,8 +110,9 @@ theorem isBounded_dirichletDomain_inter_thickPart (hs : IsFundamentalDomain G s 
     rw [smul_set_iUnion]
     exact disjoint_iUnion_left.2 fun m ↦ disjoint_iUnion_right.2 fun n ↦ hdisj g m n (.inl hg)
   -- The union of the balls embeds in the quotient, so its measure is at most that of `s`.
-  have hle : μ t ≤ μ s := hs.measure_le_of_disjoint_smul
-    (MeasurableSet.iUnion fun _ ↦ measurableSet_ball).nullMeasurableSet fun _ ↦ ht
+  have hle : μ t ≤ μ s := hs.measure_le_of_aedisjoint_smul
+    (MeasurableSet.iUnion fun _ ↦ measurableSet_ball).nullMeasurableSet
+    fun _ hg ↦ (ht hg).aedisjoint
   -- But the balls are pairwise disjoint and each has measure at least `c ≠ 0`.
   have htop : μ t = ∞ := by
     rw [measure_iUnion (fun m n hmn ↦ by simpa using hdisj 1 m n (.inr hmn))

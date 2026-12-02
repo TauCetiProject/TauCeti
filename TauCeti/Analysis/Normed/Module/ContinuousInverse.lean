@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.HahnBanach
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
-public import Mathlib.Analysis.Normed.Ring.Units
+public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Continuity of inverses and left inverses of operators
@@ -26,7 +28,8 @@ corresponding statement for continuous pseudo-inverses.
   a topological vector space. If `A x` depends continuously on `x` and `A x₀` has a continuous
   left inverse, then so does `A x` for `x` near `x₀`, and the left inverses can be chosen to
   depend continuously on `x` at `x₀`. If `P` is a left inverse of `A x₀`, then `P ∘ A x` is
-  invertible near `x₀`, and `(P ∘ A x)⁻¹ ∘ P` is a left inverse of `A x`.
+  invertible near `x₀`, and `(P ∘ A x)⁻¹ ∘ P` (`ContinuousLinearMap.leftInverseAlong`) is a left
+  inverse of `A x`.
 
 The second fact is what makes coordinates with respect to a moving family of linearly
 independent vectors depend continuously on the base point, as in the local trivializations of a
@@ -51,8 +54,13 @@ This gives continuity of quotient-range coordinates for families of valid splitt
   of invertible operators between seminormed spaces, with no completeness assumption.
 * `ContinuousWithinAt.continuousLinearEquiv_symm`: the inverses of a family of continuous linear
   equivalences continuous within a set at a point are continuous there, without completeness.
+* `ContinuousWithinAt.exists_continuousWithinAt_leftInverse`: left inverses varying continuously
+  within a set near a point.
 * `ContinuousAt.exists_continuousAt_leftInverse`: continuously varying left inverses of a
   continuous family of operators whose member at `x₀` has a continuous left inverse.
+* `ContinuousWithinAt.clm_range_le_of_eventually_range_le`: range inclusion at an
+  accumulation point when the larger range is represented by an operator with a continuous left
+  inverse.
 -/
 
 public section
@@ -122,16 +130,9 @@ theorem ContinuousWithinAt.clm_inverse_of_eventually_isInvertible {X E F : Type*
   refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
     (by simpa using hfn.const_mul (2 * ‖g x₀‖ ^ 2))
   filter_upwards [hsmall, h] with y hy hiy
-  have hsub : g y - g x₀ = g y ∘L (f x₀ - f y) ∘L g x₀ :=
-    hiy.inverse_sub_inverse h₀
-  have hd : ‖f x₀ - f y‖ = ‖f y - f x₀‖ := norm_sub_rev _ _
   have he : ‖g y - g x₀‖ ≤ ‖g y‖ * ‖f y - f x₀‖ * ‖g x₀‖ := by
-    rw [hsub, ← hd]
-    calc ‖g y ∘L (f x₀ - f y) ∘L g x₀‖
-        ≤ ‖g y‖ * ‖(f x₀ - f y) ∘L g x₀‖ := ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ ‖g y‖ * (‖f x₀ - f y‖ * ‖g x₀‖) := by
-        gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _
-      _ = _ := by ring
+    rw [← norm_sub_rev (f x₀)]
+    exact hiy.norm_inverse_sub_inverse_le h₀
   have ha : ‖g y‖ ≤ ‖g x₀‖ + ‖g y - g x₀‖ := by
     simpa using norm_add_le (g x₀) (g y - g x₀)
   have ha0 := norm_nonneg (g y)
@@ -178,6 +179,32 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace 
   [ContinuousConstSMul 𝕜 F] {X : Type*} [TopologicalSpace X]
 
 /-- **Left inverses vary continuously.** Let `A x` be a continuous linear map depending
+continuously on `x` within `s` at `x₀`, from a Banach space into a topological vector space (for the
+topology of bounded convergence on `G →L[𝕜] F`, the operator norm topology when `F`
+is normed).
+If `A x₀` has a continuous left inverse, then there are continuous linear maps `L x`, depending
+continuously on `x` within `s` at `x₀`, such that `L x` is a left inverse of `A x` for all
+`x` in `s` near `x₀`. -/
+theorem ContinuousWithinAt.exists_continuousWithinAt_leftInverse
+    {A : X → G →L[𝕜] F} {s : Set X} {x₀ : X}
+    (hA : ContinuousWithinAt A s x₀) (h : (A x₀).HasLeftInverse) :
+    ∃ L : X → F →L[𝕜] G, ContinuousWithinAt L s x₀ ∧
+      ∀ᶠ x in 𝓝[s] x₀, LeftInverse (L x) (A x) := by
+  obtain ⟨P, hP⟩ := h
+  -- The compression `P ∘ A x` is the identity at `x₀`, hence invertible near `x₀`.
+  have hQ : ContinuousWithinAt (fun x ↦ P ∘L A x) s x₀ :=
+    (ContinuousLinearMap.postcomp G P).continuous.continuousAt.comp_continuousWithinAt hA
+  have hQ₀ : (P ∘L A x₀).IsInvertible := by
+    rw [show P ∘L A x₀ = .id 𝕜 G from ContinuousLinearMap.ext hP]
+    exact ⟨ContinuousLinearEquiv.refl 𝕜 G, rfl⟩
+  have hQev := hQ.eventually hQ₀.eventually_nhds
+  refine ⟨fun x ↦ (A x).leftInverseAlong P, ?_,
+    hQev.mono fun x hx ↦ ContinuousLinearMap.leftInverseAlong_apply_self hx⟩
+  simp_rw [ContinuousLinearMap.leftInverseAlong_def]
+  exact (ContinuousLinearMap.precomp G P).continuous.continuousAt.comp_continuousWithinAt
+    (hQ.clm_inverse_of_eventually_isInvertible hQ₀ hQev)
+
+/-- **Left inverses vary continuously.** Let `A x` be a continuous linear map depending
 continuously on `x` at `x₀`, from a Banach space into a topological vector space (for the
 topology of bounded convergence on `G →L[𝕜] F`, the operator norm topology when `F` is normed).
 If `A x₀` has a continuous left inverse, then there are continuous linear maps `L x`, depending
@@ -185,13 +212,33 @@ continuously on `x` at `x₀`, such that `L x` is a left inverse of `A x` for al
 theorem ContinuousAt.exists_continuousAt_leftInverse {A : X → G →L[𝕜] F} {x₀ : X}
     (hA : ContinuousAt A x₀) (h : (A x₀).HasLeftInverse) :
     ∃ L : X → F →L[𝕜] G, ContinuousAt L x₀ ∧ ∀ᶠ x in 𝓝 x₀, LeftInverse (L x) (A x) := by
-  obtain ⟨P, hP⟩ := h
-  -- The compression `P ∘ A x` is the identity at `x₀`, hence invertible near `x₀`.
-  have hQ : ContinuousAt (fun x ↦ P ∘L A x) x₀ :=
-    (ContinuousLinearMap.postcomp G P).continuous.continuousAt.comp hA
-  have hQ₀ : P ∘L A x₀ = ((1 : (G →L[𝕜] G)ˣ) : G →L[𝕜] G) := ContinuousLinearMap.ext hP
-  refine ⟨fun x ↦ Ring.inverse (P ∘L A x) ∘L P,
-    (ContinuousLinearMap.precomp G P).continuous.continuousAt.comp
-      ((NormedRing.inverse_continuousAt 1).comp_of_eq hQ hQ₀), ?_⟩
-  filter_upwards [hQ.preimage_mem_nhds (hQ₀ ▸ Units.nhds 1)] with x hx v
-  simpa using congr($(Ring.inverse_mul_cancel _ hx) v)
+  simpa only [continuousWithinAt_univ, nhdsWithin_univ] using
+    (hA.continuousWithinAt (s := Set.univ)).exists_continuousWithinAt_leftInverse h
+
+section Range
+
+variable {E₁ E₂ V Y : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [TopologicalSpace Y]
+
+/-- Range inclusion along a set accumulating at a point persists at that point when the
+right-hand operator admits a continuous left inverse there. Both families need only be
+continuous within the accumulating set. -/
+theorem ContinuousWithinAt.clm_range_le_of_eventually_range_le {A : Y → E₁ →L[𝕜] V}
+    {B : Y → E₂ →L[𝕜] V} {a : Y} {s : Set Y} [NeBot (𝓝[s] a)]
+    (hA : ContinuousWithinAt A s a) (hB : ContinuousWithinAt B s a) (hBa : (B a).HasLeftInverse)
+    (hAB : ∀ᶠ y in 𝓝[s] a, (A y).toLinearMap.range ≤ (B y).toLinearMap.range) :
+    (A a).toLinearMap.range ≤ (B a).toLinearMap.range := by
+  obtain ⟨L, hL, hLinv⟩ := hB.exists_continuousWithinAt_leftInverse hBa
+  rintro _ ⟨v, rfl⟩
+  have hav : ContinuousWithinAt (fun y ↦ A y v) s a := hA.clm_apply continuousWithinAt_const
+  have hTrav : ContinuousWithinAt (fun y ↦ B y (L y (A y v))) s a :=
+    hB.clm_apply (hL.clm_apply hav)
+  have hEq : (fun y ↦ B y (L y (A y v))) =ᶠ[𝓝[s] a] fun y ↦ A y v := by
+    filter_upwards [hAB, hLinv] with y hy hyinv
+    obtain ⟨w, hw⟩ := hy (LinearMap.mem_range_self (A y).toLinearMap v)
+    exact congrArg (fun x ↦ B y (L y x)) hw.symm |>.trans
+      ((congrArg (B y) (hyinv w)).trans hw)
+  exact ⟨L a (A a v), tendsto_nhds_unique hTrav (hav.congr' hEq.symm)⟩
+
+end Range

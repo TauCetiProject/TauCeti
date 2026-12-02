@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Square
 import Mathlib.Geometry.Manifold.Metrizable
+import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.Geometry.Manifold.Morse.Stable.SequentialCompactness
 
@@ -142,14 +143,14 @@ theorem disjoint_morseTrajectoryPairs_morseBrokenTrajectoryPairs (p r : M) (c₁
 to `r` by its point on the level `c₁` identifies the pairs of its points on the levels `c₁` and
 `c₂`, for `f r < c₂ < f p`, with the level slice `W^u(p) ∩ W^s(r) ∩ {f = c₁}`. -/
 theorem exists_homeomorph_morseTrajectoryPairs {p r : M}
-    (hpr : p ≠ r) {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₂p : c₂ < f p) :
+    {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₂p : c₂ < f p) :
     ∃ Φ : hX.morseTrajectoryPairs p r c₁ c₂ ≃ₜ
         ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁}),
       ∀ w, (Φ w : M) = (w : M × M).1 := by
   -- The orbit of each point of the slice meets the level `c₂` at a unique time `τ y`.
   have hτ (y : ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁})) :
       ∃! t, f (hX.flow t y) = c₂ :=
-    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr y.property.1 hr₂ h₂p
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet y.property.1 hr₂ h₂p
   choose τ hτ' using fun y ↦ (hτ y).exists
   -- The point of the level `c₂` depends continuously on the point of the level `c₁`.
   have hg : Continuous fun y ↦ hX.flow (τ y) (y : M) := by
@@ -195,9 +196,9 @@ private theorem exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectory
   have hy' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq' hy
   have hz' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hqr' hz
   -- Move the two points to the middle levels of their components.
-  obtain ⟨t₁, ht₁⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpq' hy
+  obtain ⟨t₁, ht₁⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy
     (c := (f p + f q) / 2) (by linarith [hy'.1, hy'.2]) (by linarith [hy'.1, hy'.2])).exists
-  obtain ⟨t₂, ht₂⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hqr' hz
+  obtain ⟨t₂, ht₂⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz
     (c := (f q + f r) / 2) (by linarith [hz'.1, hz'.2]) (by linarith [hz'.1, hz'.2])).exists
   exact ⟨(⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, hX.flow t₁ w.1, hX.flow t₂ w.2),
     mem_morseBrokenTrajectorySet'.2 ⟨hpq, hqr,
@@ -223,8 +224,8 @@ theorem ncard_morseBrokenTrajectoryPairs
     have h₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hne hqr) hz₂.1
     have hq := hgap q q.property
       ⟨h₂.1.trans h₂.2, h₁.1.trans h₁.2⟩
-    exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne hpq) hz₁.1 hq.2
-      h₁p).exists, (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne hqr)
+    exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz₁.1 hq.2
+      h₁p).exists, (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
       hz₂.1 hr₂ hq.1).exists⟩
   choose! τ₁ hτ₁ using fun x hx ↦ (hcross x hx).1
   choose! τ₂ hτ₂ using fun x hx ↦ (hcross x hx).2
@@ -357,15 +358,9 @@ theorem isOpen_preimage_val_morseTrajectoryPairs {p r : M}
     (hr₂ : f r < c₂) (h₂₁ : c₂ < c₁) (h₁p : c₁ < f p)
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo (f r) (f p) → f x ∈ Ioo c₂ c₁) :
     IsOpen ((↑) ⁻¹' hX.morseTrajectoryPairs p r c₁ c₂ :
-      Set (closure (hX.morseTrajectoryPairs p r c₁ c₂))) := by
-  -- Its complement is the preimage of a finite, hence closed, set.
-  have hc : IsClosed ((↑) ⁻¹' (closure (hX.morseTrajectoryPairs p r c₁ c₂) \
-      hX.morseTrajectoryPairs p r c₁ c₂) : Set (closure (hX.morseTrajectoryPairs p r c₁ c₂))) :=
-    (h.finite_closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p
-      hgap).isClosed.preimage continuous_subtypeVal
-  convert hc.isOpen_compl using 1
-  ext x
-  simp only [mem_preimage, mem_compl_iff, Set.mem_sdiff, Subtype.coe_prop, true_and, not_not]
+      Set (closure (hX.morseTrajectoryPairs p r c₁ c₂))) :=
+  (isLocallyClosed_iff_isOpen_coborder.2 (h.finite_closure_diff_morseTrajectoryPairs hf hind hr₂
+    h₂₁ h₁p hgap).isClosed.isOpen_compl).isOpen_preimage_val_closure
 
 include h hf in
 /-- **The compactified space is one-dimensional at unbroken trajectories.** Every unbroken
@@ -379,28 +374,13 @@ theorem exists_nhds_homeomorph_of_mem_morseTrajectoryPairs {p r : M}
     ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)),
       ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have hpr : p ≠ r := by rintro rfl; omega
-  obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hpr hr₂ (h₂₁.trans h₁p)
+  obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hr₂ (h₂₁.trans h₁p)
   -- The level slice is a manifold modelled on a line `L`.
   obtain ⟨L, hL, C, -, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hpr
     ⟨w.1, hwP.1, hwP.2.1⟩
   let _ := C
-  have hL1 : Module.finrank ℝ L = Module.finrank ℝ ℝ := by rw [Module.finrank_self]; omega
-  -- The unbroken trajectories sit openly in the compactified space.
-  let ι : hX.morseTrajectoryPairs p r c₁ c₂ → closure (hX.morseTrajectoryPairs p r c₁ c₂) :=
-    fun x ↦ ⟨x.val, subset_closure x.property⟩
-  have hι : IsOpenEmbedding ι := by
-    refine ⟨(IsEmbedding.of_comp_iff IsEmbedding.subtypeVal).1 IsEmbedding.subtypeVal, ?_⟩
-    convert h.isOpen_preimage_val_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
-    ext x
-    exact ⟨by rintro ⟨y, rfl⟩; exact y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
-  have : Nonempty (hX.morseTrajectoryPairs p r c₁ c₂) := ⟨⟨w, hwP⟩⟩
-  let G := ((hι.toOpenPartialHomeomorph ι).symm.trans Φ.toOpenPartialHomeomorph).trans
-    ((chartAt L (Φ ⟨w, hwP⟩)).trans
-      (ContinuousLinearEquiv.ofFinrankEq hL1).toHomeomorph.toOpenPartialHomeomorph)
-  refine ⟨G.source, G.open_source.mem_nhds ?_, G.target, G.open_target,
-    ⟨G.toHomeomorphSourceTarget.symm⟩⟩
-  have hιw : ι ⟨w, hwP⟩ = ⟨w, hw⟩ := rfl
-  simp [G, ← hιw, hι.toOpenPartialHomeomorph_left_inv]
+  exact exists_nhds_homeomorph_of_isOpen_preimage_val (F := L) subset_closure
+    (h.isOpen_preimage_val_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap) (by omega) Φ hw hwP
 
 include h hf in
 /-- **`∂² = 0` reduces to the parity of broken trajectory pairs.** The mod-two Morse boundary

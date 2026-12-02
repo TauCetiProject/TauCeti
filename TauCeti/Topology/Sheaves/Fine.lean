@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Topology.Sheaves.Cohomology.Forget
-public import TauCeti.Topology.Sheaves.Godement
+public import TauCeti.Topology.Sheaves.Godement.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Sites.Over
+import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.Topology.Sheaves.Cohomology.Restriction
 import TauCeti.Topology.Sheaves.Exact
@@ -43,8 +43,12 @@ Embed a sheaf `F` valued in an abelian category `C` (with colimits, products, an
 into its Godement sheaf `G⁰(F) = (godement C X).obj F` (`TauCeti.Topology.toGodement`), with
 cokernel sheaf `Z¹(F)`. The Godement functor is additive (`TauCeti.Topology.additive_godement`) and
 local (`TauCeti.Topology.godement_map_app_eq_zero_of_app_eq_zero`), so any sheaf partition of unity
-on `F` pushes forward to `G⁰(F)` (`TauCeti.Topology.isPartitionOfUnity_godement_map`) and hence to
-`Z¹(F)` (`TopCat.Sheaf.app_eq_zero_of_epi_comp`). In particular `Z¹(F)` is again fine when `F` is
+on `F` pushes forward to `G⁰(F)` (`TauCeti.Topology.isPartitionOfUnity_godement_map`). By
+naturality of `F ⟶ G⁰(F)` and the universal property of the cokernel, each of these endomorphisms
+of `G⁰(F)` descends to an endomorphism of `Z¹(F)`. Since the cokernel projection restricts to an
+epimorphism over every open, the local vanishing and sum-to-identity conditions descend too
+(`CategoryTheory.Sheaf.app_eq_zero_of_epi_comp`), so these endomorphisms form a partition of unity
+on `Z¹(F)`. In particular `Z¹(F)` is again fine when `F` is
 (`TauCeti.Topology.isFine_cokernel_toGodement_app`).
 
 Moreover, for sheaves of abelian groups, global sections `G⁰(F)(⊤) ⟶ Z¹(F)(⊤)` are surjective
@@ -319,7 +323,8 @@ private theorem exists_cokernel_toGodement_partitionOfUnity
     rw [← Category.assoc, hnat, Category.assoc, cokernel.condition, comp_zero])
   have hcomm (i : ι) : π ≫ ζ i = η' i ≫ π := cokernel.π_desc _ _ _
   have hzeroZ (i : ι) : ∀ ⦃W : Opens X⦄, W ≤ V i → (ζ i).hom.app (op W) = 0 :=
-    TopCat.Sheaf.app_eq_zero_of_epi_comp π π (η' i) (ζ i) (hcomm i) (hzero' i)
+    fun _ hW ↦ Sheaf.app_eq_zero_of_epi_comp π π (η' i) (ζ i) (by rw [hcomm i])
+      (Functor.map_epi _ π) (fun _ g ↦ hzero' i g.le) (homOfLE hW)
   refine ⟨ζ, V, hcomm, htop, hzero', hzeroZ, fun x ↦ ?_⟩
   obtain ⟨N, hxN, s, hsV, hsumG⟩ := hlocG x
   have hδG : ∀ ⦃W : Opens X⦄, W ≤ N → ((∑ i ∈ s, η' i) - 𝟙 G).hom.app (op W) = 0 :=
@@ -329,7 +334,8 @@ private theorem exists_cokernel_toGodement_partitionOfUnity
       Category.comp_id, Category.id_comp]
     exact congrArg (· - π) (Finset.sum_congr rfl fun i _ ↦ hcomm i)
   have hδZ : ∀ ⦃W : Opens X⦄, W ≤ N → ((∑ i ∈ s, ζ i) - 𝟙 Z).hom.app (op W) = 0 :=
-    TopCat.Sheaf.app_eq_zero_of_epi_comp π π _ _ hcommδ hδG
+    fun _ hW ↦ Sheaf.app_eq_zero_of_epi_comp π π _ _ (by rw [hcommδ])
+      (Functor.map_epi _ π) (fun _ g ↦ hδG g.le) (homOfLE hW)
   exact ⟨N, hxN, s, hsV, hsumG,
     fun W hW ↦ (TopCat.Sheaf.sum_sub_id_app_eq_zero_iff s ζ W).1 (hδZ hW)⟩
 
@@ -363,8 +369,7 @@ theorem surjective_cokernel_π_toGodement_top (F : X.Sheaf AddCommGrpCat.{u}) [F
   -- Lift `z` locally near every point `x : X`, then extend each local lift to `⊤` by flasqueness.
   choose U _ hxU _ g₀ hg₀ using fun x : X ↦
     TopCat.Sheaf.exists_mem_lift_of_epi (B := Set.univ)
-      (fun _ _ V _ y hy ↦ ⟨V, Set.mem_univ _, hy, le_rfl⟩)
-      π (Set.mem_univ (⊤ : Opens X)) z x (Set.mem_univ x)
+      (fun V _ y hy ↦ ⟨V, Set.mem_univ _, hy, le_rfl⟩) π z x (Set.mem_univ x)
   have hflasque : G.IsFlasque := isFlasque_godement_obj AddCommGrpCat.{u} X F
   choose g hg using fun x : X ↦
     (AddCommGrpCat.epi_iff_surjective (G.obj.map (homOfLE (le_top : U x ≤ ⊤)).op)).1

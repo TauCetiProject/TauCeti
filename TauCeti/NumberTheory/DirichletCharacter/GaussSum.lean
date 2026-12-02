@@ -7,11 +7,14 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.NumberTheory.DirichletCharacter.GaussSum
+public import TauCeti.NumberTheory.GaussSum.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.NumberTheory.MulChar.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
 
 /-!
@@ -28,6 +31,10 @@ The characteristic-zero specialization `gaussSumOfPrimitiveRoot χ hζ` uses the
 character defined by a primitive root of unity `ζ`. Its Galois action is χ⁻¹ applied to the
 cyclotomic character, so its stabilizer is the kernel of χ. This is the form needed to identify
 quadratic subfields of cyclotomic fields.
+
+A primitive character is recovered from additive characters through the Gauss sum of its
+inverse: `gaussSum χ⁻¹ e * χ a = ∑ u, χ⁻¹ u * e (u * a)` over the units `u` of `ZMod n`
+(`DirichletCharacter.IsPrimitive.gaussSum_inv_mul_apply_eq_sum_units`).
 
 For a primitive complex character `φ` of level `v`, the inverse `φ⁻¹` pulled back to the
 residues modulo a multiple `N` of `v` has Fourier coefficients supported on the multiples of
@@ -56,48 +63,29 @@ theorem gaussSum_mul_gaussSum_inv_eq_card_of_isPrimitive
     {R : Type*} [CommRing R] [IsDomain R] {n : ℕ} [NeZero n]
     {χ : DirichletCharacter R n} (hχ : IsPrimitive χ)
     {e : AddChar (ZMod n) R} (he : e.IsPrimitive) :
-    gaussSum χ e * gaussSum χ⁻¹ e⁻¹ = Fintype.card (ZMod n) := by
-  classical
-  simp only [gaussSum]
-  rw [Finset.mul_sum]
-  calc
-    ∑ b, gaussSum χ e * (χ⁻¹ b * e⁻¹ b) =
-        ∑ b, gaussSum χ (e.mulShift b) * e⁻¹ b := by
-      apply Finset.sum_congr rfl
-      intro b _
-      rw [gaussSum_mulShift_of_isPrimitive e hχ b]
-      ring
-    _ = ∑ b, ∑ a, χ a * e (b * a) * e (-b) := by
-      apply Finset.sum_congr rfl
-      intro b _
-      simp only [gaussSum, AddChar.mulShift_apply, AddChar.inv_apply, Finset.sum_mul]
-    _ = ∑ a, χ a * ∑ b, e (b * (a - 1)) := by
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro a _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro b _
-      rw [mul_assoc, ← e.map_add_eq_mul]
-      congr 2
-      ring
-    _ = Fintype.card (ZMod n) := by
-      simp_rw [AddChar.sum_mulShift _ he]
-      rw [Finset.sum_eq_single 1]
-      · simp
-      · intro b _ hb
-        simp [sub_eq_zero, hb]
-      · simp
+    gaussSum χ e * gaussSum χ⁻¹ e⁻¹ = Fintype.card (ZMod n) :=
+  TauCeti.gaussSum_mul_gaussSum_inv_eq_card_of_forall_mulShift
+    (gaussSum_mulShift_of_isPrimitive e hχ) he
+
+/-- **Gauss expansion of a primitive character.** For a primitive Dirichlet character `χ` modulo
+`n`, any additive character `e` of `ZMod n` and any residue `a`,
+`gaussSum χ⁻¹ e * χ a = ∑ u, χ⁻¹ u * e (u * a)`, the sum being over the units of `ZMod n`. The
+residue `a` need not be a unit. -/
+theorem IsPrimitive.gaussSum_inv_mul_apply_eq_sum_units {R : Type*} [CommRing R] [IsDomain R]
+    {n : ℕ} [NeZero n] {χ : DirichletCharacter R n} (hχ : χ.IsPrimitive)
+    (e : AddChar (ZMod n) R) (a : ZMod n) :
+    gaussSum χ⁻¹ e * χ a = ∑ u : (ZMod n)ˣ, χ⁻¹ u * e (u * a) := by
+  have h := gaussSum_mulShift_of_isPrimitive e hχ.inv a
+  rw [inv_inv, gaussSum, MulChar.sum_mul_eq_sum_units] at h
+  simpa [mul_comm, AddChar.mulShift_apply] using h.symm
 
 /-- The absolute value of a primitive complex Dirichlet Gauss sum is the square root of
 its level, for any primitive additive character. -/
 theorem IsPrimitive.norm_gaussSum {n : ℕ} [NeZero n]
     {χ : DirichletCharacter ℂ n} (hχ : χ.IsPrimitive)
     {e : AddChar (ZMod n) ℂ} (he : e.IsPrimitive) : ‖gaussSum χ e‖ = Real.sqrt n := by
-  have hg := gaussSum_mul_gaussSum_inv_eq_card_of_isPrimitive hχ he
-  rw [← star_gaussSum_eq, ← starRingEnd_apply, Complex.mul_conj', ZMod.card] at hg
-  rw [← Real.sqrt_sq (norm_nonneg (gaussSum χ e))]
-  exact congrArg Real.sqrt (by exact_mod_cast hg)
+  rw [TauCeti.norm_gaussSum_of_forall_mulShift (gaussSum_mulShift_of_isPrimitive e hχ) he,
+    ZMod.card]
 
 /-- For a primitive Dirichlet character and a primitive additive character, the Gauss sums of
 the character and its inverse against the same additive character multiply to the character's
@@ -184,24 +172,20 @@ theorem map_gaussSumOfPrimitiveRoot (χ : DirichletCharacter ℤ N) {ζ : L}
     σ (gaussSumOfPrimitiveRoot χ hζ) =
       (χ.ringHomComp (Int.castRingHom L))⁻¹ (hζ.autToPow ℚ σ) *
         gaussSumOfPrimitiveRoot χ hζ := by
-  simp only [gaussSumOfPrimitiveRoot]
-  rw [gaussSum, map_sum]
-  have hmap (a : ZMod N) :
-      σ ((χ.ringHomComp (Int.castRingHom L)) a * AddChar.zmodChar N hζ.pow_eq_one a) =
-        (χ.ringHomComp (Int.castRingHom L)) a *
-          (AddChar.zmodChar N hζ.pow_eq_one).mulShift (hζ.autToPow ℚ σ) a := by
-    rw [map_mul]
-    simp only [MulChar.ringHomComp_apply]
-    have hcast : σ ((Int.castRingHom L) (χ a)) = (Int.castRingHom L) (χ a) := by
-      simp
-    rw [hcast, mulShift_apply, AddChar.zmodChar_apply, AddChar.zmodChar_apply,
-      map_pow, ← hζ.autToPow_spec ℚ σ, ← pow_mul]
-    congr 1
-    apply pow_eq_pow_of_modEq _ hζ.pow_eq_one
-    rw [← ZMod.natCast_eq_natCast_iff]
+  -- `σ` fixes the integer values of `χ` and sends `ζ` to `ζ ^ c` for the cyclotomic character `c`.
+  have hχ : (χ.ringHomComp (Int.castRingHom L)).ringHomComp (σ : L →+* L) =
+      χ.ringHomComp (Int.castRingHom L) := by
+    ext u
     simp
-  simp_rw [hmap]
-  exact gaussSum_mulShift_eq _ _ _
+  have hψ : AddChar.zmodChar N hζ.pow_eq_one ^ N = 1 := by
+    ext x
+    simp
+  have h := TauCeti.map_gaussSum_of_compAddChar_eq_pow hχ
+    (MonoidHom.compAddChar_eq_pow hψ hζ (σ := ((σ : L →+* L) : L →* L))
+      (hζ.autToPow_spec ℚ σ).symm)
+    (by rw [ZMod.natCast_zmod_val]; exact Units.isUnit _)
+  rw [gaussSumOfPrimitiveRoot_def]
+  simpa [ZMod.natCast_zmod_val] using h
 
 /-- The Gauss sum attached to a primitive integer-valued Dirichlet character does not vanish in a
 characteristic-zero field. -/
@@ -297,7 +281,7 @@ theorem IsPrimitive.sum_ite_dvd_val_mul_stdAddChar {u v : ℕ} [NeZero u] [NeZer
   · -- the additive character modulo `u v` at `v k m` is the one modulo `u` at `k m`
     have hchar (k : ℕ) : ZMod.stdAddChar (((v * k : ℕ) : ZMod (u * v)) * m) =
         ZMod.stdAddChar ((k : ZMod u) * ((m.val : ℕ) : ZMod u)) := by
-      have h := ZMod.stdAddChar_intCast_natCast_mul (m := u) (n := v) ((k : ℤ) * m.val)
+      have h := ZMod.stdAddChar_intCast_natCast_mul (m := u) (n := v) rfl ((k : ℤ) * m.val)
       push_cast at h
       rw [Nat.cast_mul]
       rwa [ZMod.natCast_zmod_val, ← mul_assoc] at h

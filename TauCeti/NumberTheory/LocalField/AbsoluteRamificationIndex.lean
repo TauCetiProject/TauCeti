@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.NumberTheory.LocalField.InertiaDegree
 
 /-!
 # The absolute ramification index of a mixed-characteristic local field
@@ -38,6 +39,8 @@ The definition is confined to mixed characteristic by requiring an algebra struc
   the normalized valuation of `p` in `K`.
 * `TauCeti.natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat`: the valuation of a
   natural-number cast in a finite extension of `ℚ_[p]`.
+* `TauCeti.natCard_quotient_span_natCast_eq_pow_finrank_mul_padicValNat`: the quotient of `𝒪[K]`
+  by a nonzero natural number `n` has `p ^ ([K : ℚ_[p]] · v_p(n))` elements.
 * `TauCeti.valuation_natCast_eq_pow_mul_padicValNat`: the same valuation, as a power of the
   valuation of a uniformizer.
 * `TauCeti.absoluteRamificationIndex_padic`: the absolute ramification index of `ℚ_[p]` is one.
@@ -102,6 +105,13 @@ instance neZero_natCast (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace
   have := charZero K p
   ⟨Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero⟩
 
+/-- A natural number not divisible by `p` is a unit in a finite extension of `ℚ_[p]`. -/
+theorem isUnit_natCast_of_not_dvd {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
+    {n : ℕ} (hpn : ¬ p ∣ n) : IsUnit (n : K) :=
+  have := charZero K p
+  (Nat.cast_ne_zero.mpr (by rintro rfl; exact hpn (dvd_zero p)) : (n : K) ≠ 0).isUnit
+
 end FinitePadicExtension
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
@@ -147,6 +157,20 @@ theorem valuation_natCast_eq_pow_mul_padicValNat {π : 𝒪[K]} (hπ : Irreducib
   have := FinitePadicExtension.charZero K p
   rw [valuation_natCast_eq_pow hπ n (Nat.cast_ne_zero.mpr hn),
     natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat K p n hn]
+
+/-- In a finite extension `K/ℚ_[p]`, the quotient of `𝒪[K]` by a nonzero natural number `n` has
+`p ^ ([K : ℚ_[p]] · v_p(n))` elements. With `e` and `f` the ramification index and residue degree
+of `K/ℚ_[p]`, the ideal `n 𝒪[K]` is the `e · v_p(n)`-th power of the maximal ideal and the residue
+field has `p ^ f` elements, and `e · f = [K : ℚ_[p]]`. -/
+theorem natCard_quotient_span_natCast_eq_pow_finrank_mul_padicValNat (n : ℕ) (hn : n ≠ 0) :
+    Nat.card (𝒪[K] ⧸ Ideal.span {(n : 𝒪[K])}) =
+      p ^ (Module.finrank ℚ_[p] K * padicValNat p n) := by
+  have := FinitePadicExtension.charZero K p
+  rw [natCard_quotient_span_natCast K n (Nat.cast_ne_zero.mpr hn),
+    natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat K p n hn,
+    natCard_residueField ℚ_[p] K, Padic.natCard_residueField, absoluteRamificationIndex,
+    ← ramificationIndex_mul_inertiaDegree ℚ_[p] K, ← pow_mul]
+  ring
 
 /-- The absolute ramification index is the normalized valuation of the residue prime `p` in
 `K`. -/

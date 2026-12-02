@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Restricted.GaussNorm
+public import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
 public import TauCeti.RingTheory.Huber.WeightedEval.UniversalProperty
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Reduction
 
@@ -53,9 +53,9 @@ and reduces to `‖bᵢ‖ ≤ 1` when the target is a complete nonarchimedean n
 
 ## Main results
 
+* `TauCeti.MvPowerSeries.isPowerBounded_algebraMap`: power-bounded coefficients remain
+  power-bounded as constant series.
 * `TauCeti.MvPowerSeries.isPowerBounded_X`: each variable `Xᵢ` is power-bounded.
-* `TauCeti.MvPowerSeries.isRestricted_subring_ringHom_ext_of_continuous`: continuous ring
-  homomorphisms out of `R⟨X₁, …, Xₖ⟩` agreeing on constants and variables are equal.
 * `TauCeti.MvPowerSeries.restrictedLift_unique` and
   `TauCeti.MvPowerSeries.existsUnique_continuous_ringHom_isRestricted_subring`: the universal
   property at power-bounded arguments.
@@ -86,23 +86,26 @@ open _root_.MvPowerSeries TauCeti.Huber Topology
 
 variable {k : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
 
-/-- **Continuous ring homomorphisms out of `R⟨X₁, …, Xₖ⟩` are determined by the constants and the
-variables.** Two continuous ring homomorphisms into a Hausdorff ring that agree on every constant
-and on every `Xᵢ` are equal. -/
-theorem isRestricted_subring_ringHom_ext_of_continuous {T : Type*} [Semiring T]
-    [TopologicalSpace T] [T2Space T]
-    {ψ₁ ψ₂ : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1) →+* T} (h₁ : Continuous ψ₁)
-    (h₂ : Continuous ψ₂) (hC : ∀ r, ψ₁ (algebraMap R _ r) = ψ₂ (algebraMap R _ r))
-    (hX : ∀ i, ψ₁ ⟨X i, isRestricted_X _ i⟩ = ψ₂ ⟨X i, isRestricted_X _ i⟩) : ψ₁ = ψ₂ := by
-  let e := restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)
-  have h := weightedRestrictedSubring_ringHom_ext_of_continuous isWeightFamily_one_weight
-    (f := ψ₁.comp e.toRingHom) (g := ψ₂.comp e.toRingHom)
-    (h₁.comp continuous_restrictedMvPowerSeriesGaussEquiv)
-    (h₂.comp continuous_restrictedMvPowerSeriesGaussEquiv)
-    (fun r ↦ by simp [e, hC])
-    (fun i ↦ by simp [e, hX])
-  ext f
-  simpa using congr($h (e.symm f))
+open scoped Pointwise in
+/-- A power-bounded coefficient remains power-bounded as a constant unit-radius series. -/
+theorem isPowerBounded_algebraMap {σ : Type*} {a : R} (ha : IsPowerBounded a) :
+    IsPowerBounded (algebraMap R (IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) a) := by
+  refine isPowerBounded_iff.mpr (isBounded_iff.mpr fun U hU ↦ ?_)
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.mp hU
+  obtain ⟨V, hV, hVε⟩ := isBounded_iff.mp (isPowerBounded_iff.mp ha) _
+    (Metric.ball_mem_nhds 0 hε)
+  obtain ⟨δ, hδ, hδV⟩ := Metric.mem_nhds_iff.mp hV
+  refine ⟨Metric.ball 0 δ, Metric.ball_mem_nhds 0 hδ, ?_⟩
+  rintro _ ⟨f, hf, _, ⟨n, rfl⟩, rfl⟩
+  apply hεU
+  rw [mem_ball_zero_iff, norm_lt_iff]
+  intro t
+  dsimp only
+  rw [← map_pow, Subring.coe_mul, coe_algebraMap_isRestrictedSubring, coeff_mul_C]
+  simp only [one_pow, Finsupp.prod, Finset.prod_const_one, mul_one]
+  exact mem_ball_zero_iff.mp (hVε (Set.mul_mem_mul
+    (hδV (mem_ball_zero_iff.mpr ((norm_coeff_le_norm f t).trans_lt (mem_ball_zero_iff.mp hf))))
+    ⟨n, rfl⟩))
 
 /-- Each variable `Xᵢ` of the Gauss-normed algebra `R⟨X₁, …, Xₖ⟩` is power-bounded. -/
 theorem isPowerBounded_X (i : Fin k) :

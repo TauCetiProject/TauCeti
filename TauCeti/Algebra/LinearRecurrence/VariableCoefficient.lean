@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Second-order linear recurrences with variable coefficients
+
+This file collects elementary facts about the second-order linear difference equation
+
+  `w (n + 2) + f n * w (n + 1) + g n * w n = 0`
+
+with arbitrary coefficient sequences `f` and `g`, phrased through the Casoratian
+`w n * v (n + 1) - w (n + 1) * v n` of two solutions `w` and `v`. Each step multiplies the
+Casoratian by `g n`, a vanishing Casoratian makes two solutions proportional, and when `g`
+vanishes nowhere a solution for large `n` extends backwards to a solution for all `n`.
+
+## Main results
+
+* `TauCeti.casoratian_add_one_of_difference_eq_zero` — for two solutions of
+  `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0`, each step multiplies the Casoratian by `gₙ`.
+* `TauCeti.norm_casoratian_add_le_of_difference_eq_zero` — if moreover `‖gₙ‖ ≤ γ` for `n ≥ n₁`,
+  the Casoratian at `n₁ + k` is at most `γᵏ` times its value at `n₁`.
+* `TauCeti.exists_eventuallyEq_const_mul_of_casoratian` — if `w₁` is eventually nonzero and the
+  Casoratian of `w₁` and `w` eventually vanishes, then `w` is eventually a constant multiple
+  of `w₁`.
+* `TauCeti.exists_difference_solution_eventuallyEq` — if `g` vanishes nowhere, a solution of
+  `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0` for large `n` agrees for large `n` with a solution for
+  all `n`.
+-/
+
+public section
+
+open Filter
+
+namespace TauCeti
+
+/-! ### The Casoratian of two solutions -/
+
+/-- **One step of the Casoratian.** If `w` and `v` both satisfy
+`y (n + 2) + f n * y (n + 1) + g n * y n = 0` at `n`, then their Casoratian
+`w n * v (n + 1) - w (n + 1) * v n` is multiplied by `g n` from `n` to `n + 1`. -/
+theorem casoratian_add_one_of_difference_eq_zero {R : Type*} [CommRing R] {f g w v : ℕ → R}
+    {n : ℕ} (hw : w (n + 2) + f n * w (n + 1) + g n * w n = 0)
+    (hv : v (n + 2) + f n * v (n + 1) + g n * v n = 0) :
+    w (n + 1) * v (n + 1 + 1) - w (n + 1 + 1) * v (n + 1) =
+      g n * (w n * v (n + 1) - w (n + 1) * v n) := by
+  linear_combination w (n + 1) * hv - v (n + 1) * hw
+
+/-- **Geometric bound on the Casoratian.** If `w` and `v` both satisfy
+`y (n + 2) + f n * y (n + 1) + g n * y n = 0` for `n ≥ n₁`, where `‖g n‖ ≤ γ`, then their
+Casoratian `w n * v (n + 1) - w (n + 1) * v n` at `n₁ + k` is at most `γ ^ k` times its value
+at `n₁`. -/
+theorem norm_casoratian_add_le_of_difference_eq_zero {R : Type*} [SeminormedCommRing R]
+    {f g w v : ℕ → R} {γ : ℝ} {n₁ : ℕ}
+    (hw : ∀ n, n₁ ≤ n → w (n + 2) + f n * w (n + 1) + g n * w n = 0)
+    (hv : ∀ n, n₁ ≤ n → v (n + 2) + f n * v (n + 1) + g n * v n = 0)
+    (hg : ∀ n, n₁ ≤ n → ‖g n‖ ≤ γ) (k : ℕ) :
+    ‖w (n₁ + k) * v (n₁ + k + 1) - w (n₁ + k + 1) * v (n₁ + k)‖ ≤
+      γ ^ k * ‖w n₁ * v (n₁ + 1) - w (n₁ + 1) * v n₁‖ := by
+  have hγ0 : 0 ≤ γ := (norm_nonneg _).trans (hg n₁ le_rfl)
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [← add_assoc, casoratian_add_one_of_difference_eq_zero (hw _ (by omega)) (hv _ (by omega)),
+      pow_succ, mul_right_comm]
+    exact (norm_mul_le _ _).trans <|
+      (mul_le_mul (hg _ (by omega)) ih (norm_nonneg _) hγ0).trans_eq (by ring)
+
+/-! ### Proportional solutions and backward extension -/
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- If `w₁` is eventually nonzero and the Casoratian `w₁ n * w (n + 1) - w₁ (n + 1) * w n`
+eventually vanishes, then `w` is eventually a constant multiple of `w₁`. -/
+theorem exists_eventuallyEq_const_mul_of_casoratian {w₁ w : ℕ → K}
+    (hw₁0 : ∀ᶠ n in atTop, w₁ n ≠ 0)
+    (hC : ∀ᶠ n in atTop, w₁ n * w (n + 1) - w₁ (n + 1) * w n = 0) :
+    ∃ c : K, w =ᶠ[atTop] fun n ↦ c * w₁ n := by
+  obtain ⟨n₂, hn₂⟩ := eventually_atTop.1 (hw₁0.and hC)
+  refine ⟨w n₂ / w₁ n₂, eventually_atTop.2 ⟨n₂, fun m hm ↦ ?_⟩⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  induction k with
+  | zero =>
+    rw [add_zero]
+    field_simp [(hn₂ n₂ le_rfl).1]
+  | succ k ih =>
+    obtain ⟨h₀, hC0⟩ := hn₂ (n₂ + k) (by omega)
+    rw [ih (by omega)] at hC0
+    rw [← add_assoc]
+    exact mul_left_cancel₀ h₀ (by linear_combination hC0)
+
+/-- **Extension of a solution backwards.** If `g` vanishes nowhere, a solution of
+`w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n` agrees for large `n` with a solution
+for all `n`. -/
+theorem exists_difference_solution_eventuallyEq {f g w : ℕ → K}
+    (hg : ∀ n, g n ≠ 0) (hw : ∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0) :
+    ∃ w' : ℕ → K, (∀ n, w' (n + 2) + f n * w' (n + 1) + g n * w' n = 0) ∧ w' =ᶠ[atTop] w := by
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hw
+  induction n₀ generalizing w with
+  | zero => exact ⟨w, fun n ↦ hn₀ n (Nat.zero_le n), .rfl⟩
+  | succ n₀ ih =>
+    -- define the value at `n₀` by the equation and continue downwards
+    set v := Function.update w n₀ (-(w (n₀ + 2) + f n₀ * w (n₀ + 1)) / g n₀)
+    have hv : v =ᶠ[atTop] w := eventually_atTop.2 ⟨n₀ + 1, fun n hn ↦
+      Function.update_of_ne (by omega) _ _⟩
+    have hvsol (n : ℕ) (hn : n₀ ≤ n) : v (n + 2) + f n * v (n + 1) + g n * v n = 0 := by
+      simp only [v, Function.update_apply]
+      -- `n + 2` and `n + 1` exceed `n₀`; only `n = n₀` reads the new value
+      split_ifs <;> try omega
+      · subst n₀
+        field_simp [hg n]
+        ring
+      · exact hn₀ n (by omega)
+    obtain ⟨w', hw', hw'v⟩ := ih (w := v) (eventually_atTop.2 ⟨n₀, hvsol⟩) hvsol
+    exact ⟨w', hw', hw'v.trans hv⟩
+
+end Field
+
+end TauCeti

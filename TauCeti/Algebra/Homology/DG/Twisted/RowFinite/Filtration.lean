@@ -69,6 +69,12 @@ variable {R : Type uR} {A : Type uA} {P : Type uP}
 def rowFiniteIndexFiltration (p : ℤ) : Submodule R (P →₀ A) :=
   Finsupp.supported A R {x | ind x ≤ p}
 
+/-- The stage `p` of the index filtration is the submodule of vectors supported on the generators
+of index at most `p`. -/
+theorem rowFiniteIndexFiltration_eq_supported (p : ℤ) :
+    rowFiniteIndexFiltration (R := R) (A := A) ind p = Finsupp.supported A R {x | ind x ≤ p} :=
+  (rfl)
+
 @[simp]
 theorem mem_rowFiniteIndexFiltration_iff {p : ℤ} {f : P →₀ A} :
     f ∈ rowFiniteIndexFiltration (R := R) ind p ↔ ∀ x, p < ind x → f x = 0 := by
@@ -208,6 +214,42 @@ theorem rowFiniteTotalGrading_le_rowFiniteIndexFiltration (hℳ : ∀ k, 0 < k �
 
 end IndexGrading
 
+section HomogeneousStage
+
+variable {R : Type uR} {M : Type uM} {P : Type uP} [Ring R] [AddCommGroup M] [Module R M]
+  (ℳ : ℤ → Submodule R M) [DirectSum.Decomposition ℳ] (ind : P → ℤ)
+
+/-- **The stages of the index filtration are homogeneous**: the homogeneous components, for the
+total grading, of a vector carried by generators of index at most `p` are carried by the same
+generators. -/
+theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
+    (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) (n : ℤ) :
+    (DirectSum.decompose (rowFiniteTotalGrading ℳ ind) f n : P →₀ M) ∈
+      rowFiniteIndexFiltration (R := R) ind p := by
+  -- Restricting to the generators of index at most `p` preserves total degrees, fixes `f` and
+  -- lands in the stage `p`; so it fixes the components of `f` too.
+  let r := (Finsupp.supported M R {x | ind x ≤ p}).subtype ∘ₗ
+    Finsupp.restrictDom M R {x | ind x ≤ p}
+  have hr : LinearMap.IsHomogeneous r (rowFiniteTotalGrading ℳ ind)
+      (rowFiniteTotalGrading ℳ ind) 0 :=
+    LinearMap.isHomogeneous_def.mpr fun _ g hg ↦ by
+      rw [add_zero, mem_rowFiniteTotalGrading_iff]
+      intro x
+      simp only [r, LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
+        Finsupp.filter_apply]
+      split_ifs
+      · exact (mem_rowFiniteTotalGrading_iff ℳ ind).1 hg x
+      · exact zero_mem _
+  rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
+  have hrf : r f = f := congrArg Subtype.val
+    (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M) (R := R) _) ⟨f, hf⟩)
+  have key := hr.map_decompose n f
+  rw [add_zero, hrf] at key
+  rw [← key]
+  exact (Finsupp.restrictDom M R {x | ind x ≤ p} _).property
+
+end HomogeneousStage
+
 section Quotient
 
 variable {R : Type uR} {A : Type uA} {P : Type uP}
@@ -297,13 +339,14 @@ theorem rowFiniteTwistedDifferential_mem_indexFiltration {p : ℤ} {f : P →₀
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) :
     rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) m f ∈
       rowFiniteIndexFiltration (R := R) ind p := by
-  have hcoeff : Finsupp.mapRange.linearMap d f ∈ rowFiniteIndexFiltration (R := R) ind p := by
-    rw [Finsupp.mapRange.linearMap_apply]
-    exact (Finsupp.mem_supported R _).2
-      ((Finset.coe_subset.mpr Finsupp.support_mapRange).trans ((Finsupp.mem_supported R _).1 hf))
-  have h := rowFiniteIndexFiltration_mono (R := R) (A := A) ind (by omega : p - 1 ≤ p)
-    (rowFiniteTwistedDifferential_sub_mem_indexFiltration (𝒜 := 𝒜) (d := d) m hm hf)
-  simpa only [sub_add_cancel] using (rowFiniteIndexFiltration (R := R) ind p).add_mem h hcoeff
+  -- The stage is `Finsupp.supported A R s`, with the carrier of `Finsupp.supported A A s`, and
+  -- the row of a generator of index at most `p` only involves generators of smaller index.
+  have hrow : ∀ x ∈ {x | ind x ≤ p}, m x ∈ Finsupp.supported A A {x | ind x ≤ p} :=
+    fun x hx ↦ (Finsupp.mem_supported' A _).2 fun y hy ↦
+      hm x y (by simp only [Set.mem_ofPred_eq, not_le] at hx hy; omega)
+  exact (Finsupp.mem_supported R _).2 ((Finsupp.mem_supported A _).1
+    (rowFiniteTwistedDifferential_mem_supported hrow ((Finsupp.mem_supported A f).2
+      ((Finsupp.mem_supported R f).1 hf))))
 
 /-- On the new generators the induced differential is exactly the coefficient differential. -/
 theorem rowFiniteIndexProjection_differential (p : ℤ)

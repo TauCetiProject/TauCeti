@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Basic.Finite.Sigma
+import Mathlib.Algebra.Order.Group.Unbundled.Basic
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -23,6 +26,14 @@ A finite family of finite sets has its index-element pairs enumerated by some `F
 enumeration of its values after a surjection (`TauCeti.exists_embedding_fin_comp_eq`).
 A map from a finite type with the same range as an injective map is injective
 (`Function.Injective.of_range_eq`).
+
+If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
+below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`). If this holds for every cutoff and
+for two functions `f` and `g`, it also holds for `f x + g y` on pairs
+(`Set.Finite.setOf_and_add_lt`).
+
+Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
+hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
 -/
 
 public section
@@ -38,6 +49,46 @@ theorem exists_finset_subtype_image_val_eq (hs : s.Finite) (hsub : s ⊆ S) :
   lift s to Set S using hsub
   lift s to Finset S using Set.Finite.of_finite_image hs Subtype.val_injective.injOn
   exact ⟨s, by simp [Set.ncard_image_of_injective _ Subtype.val_injective], rfl⟩
+
+variable {β γ : Type*}
+
+/-- If only finitely many points `x` with `p x` have `f x` below a cutoff `C`, then `f` is bounded
+below on these points. -/
+theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α → γ} {C : γ}
+    (hf : {x | p x ∧ f x < C}.Finite) : BddBelow (f '' {x | p x}) := by
+  have : Nonempty γ := ⟨C⟩
+  obtain ⟨m, hm⟩ := (hf.image f).bddBelow
+  refine ⟨min m C, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  rcases lt_or_ge (f x) C with hC | hC
+  · exact (min_le_left _ _).trans (hm ⟨x, ⟨hx, hC⟩, rfl⟩)
+  · exact (min_le_right _ _).trans hC
+
+/-- If `f` and `g` have only finitely many values below each cutoff on the points satisfying `p`
+and `q`, then so does `f x + g y` on the pairs `(x, y)` satisfying both. -/
+theorem setOf_and_add_lt [AddCommGroup γ] [LinearOrder γ] [IsOrderedAddMonoid γ] {p : α → Prop}
+    {q : β → Prop} {f : α → γ} {g : β → γ} (hf : ∀ C, {x | p x ∧ f x < C}.Finite)
+    (hg : ∀ C, {y | q y ∧ g y < C}.Finite) (C : γ) :
+    {z : α × β | (p z.1 ∧ q z.2) ∧ f z.1 + g z.2 < C}.Finite := by
+  obtain ⟨m, hm⟩ := bddBelow_image_of_setOf_lt (hf 0)
+  obtain ⟨m', hm'⟩ := bddBelow_image_of_setOf_lt (hg 0)
+  refine ((hf (C - m')).prod (hg (C - m))).subset fun z ⟨⟨hp, hq⟩, hC⟩ => ?_
+  have h₁ : m ≤ f z.1 := hm ⟨z.1, hp, rfl⟩
+  have h₂ : m' ≤ g z.2 := hm' ⟨z.2, hq, rfl⟩
+  exact ⟨⟨hp, lt_sub_iff_add_lt.2 ((add_le_add le_rfl h₂).trans_lt hC)⟩,
+    ⟨hq, lt_sub_iff_add_lt'.2 ((add_le_add h₁ le_rfl).trans_lt hC)⟩⟩
+
+/-- If each of finitely many upward-closed predicates `p i` on a nonempty directed preorder holds
+somewhere, then they all hold at one common point. For instance, a bound for each of finitely many
+quantities gives one bound for all of them. Over a compact set, with witnesses valid near each
+point, the analogue is `IsCompact.exists_forall_of_forall_exists_eventually`. -/
+theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonempty β]
+    (hs : s.Finite) {p : α → β → Prop} (hp : ∀ i ∈ s, Monotone (p i))
+    (h : ∀ i ∈ s, ∃ b, p i b) : ∃ b, ∀ i ∈ s, p i b := by
+  choose! f hf using h
+  -- A common upper bound of the finitely many witnesses `f i` is a common witness.
+  obtain ⟨b, hb⟩ := (hs.image f).bddAbove
+  exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
 
 end Set.Finite
 

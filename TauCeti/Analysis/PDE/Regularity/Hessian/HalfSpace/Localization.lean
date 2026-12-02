@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Leibniz
-import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.MeasureTheory.Function.Lp.Trace
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -56,7 +55,8 @@ Since `ζ u` vanishes off `K` and `H ∩ K ⊆ Ω`, its extension by zero lies i
 (`TauCeti.Wkp.exists_value_ae_eq_indicator_of_isClosed`), with weak Hessian the extension by zero
 of `D²(ζ u)` (`TauCeti.Wkp.iteratedGradient_ae_eq_indicator_of_isClosed`). Its first-order part
 lies in `W^{1,p}_0(H)` (`TauCeti.W1p.mem_w1p0Submodule_of_inter_eq_of_isCompact`, since `Ω` and
-`H` agree on `U ⊇ K`), and it vanishes off `K`, where the coefficients are close to `A₀`.
+`H` agree on `U ⊇ K`), and it vanishes off `K`, where the coefficients are close to `A₀`
+(`TauCeti.Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact`).
 The half-space estimate therefore bounds `‖D²(ζ u)‖` by `(C / λ)` times the `Lᵖ` norm of
 `ζ f + tr (A ∘ T)`, and `ζ D²u = D²(ζ u) - T`.
 
@@ -115,13 +115,8 @@ private theorem exists_norm_iteratedGradient_le_of_inter_eq_normalHalfSpace_inte
     fun x hx => ((hΩU ▸ ⟨hx.1, hKU hx.2⟩ :
       x ∈ (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))) ∩ U)).1
   -- The extension `W` of `w` by zero to `H`, with weak Hessian the extension of `D²w`.
-  obtain ⟨W, hW⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed (V := normalHalfSpace a)
-    hK.isClosed hHK 2 w hwK
-  have hWD := Wkp.iteratedGradient_ae_eq_indicator_of_isClosed hK.isClosed hHK 1 hwK hW
-  have hW0 : Wkp.firstOrder 1 W ∈ w1p0Submodule volume (normalHalfSpace a) p := by
-    refine W1p.mem_w1p0Submodule_of_inter_eq_of_isCompact hΩU hK hKU hw0 ?_ ?_
-    · simpa only [Wkp.value_firstOrder] using hwK
-    · simpa only [Wkp.value_firstOrder] using hW
+  obtain ⟨W, hW0, hW, hWD⟩ :=
+    Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact hΩU hK hKU hw0 hwK
   have hWK := Wkp.value_ae_eq_zero_of_value_ae_eq_indicator hwK hW
   -- The equation for `W` on `H`, with the extension by zero of `g` on the right.
   have hG : MemLp ((Omega : Set (WithLp 2 (ℝ × E))).indicator g) p
@@ -242,11 +237,7 @@ theorem exists_lpNorm_smul_iteratedGradient_le_of_traceCLM_comp_eq_of_norm_sub_l
   -- The first-order part of `ζ u` is the zero-boundary function `v`.
   have hw0 : Wkp.firstOrder 1 w ∈ w1p0Submodule volume Omega p := by
     obtain ⟨v, hv⟩ := hu0
-    have hfo : Wkp.firstOrder 1 w = (v : W1p volume Omega p) := by
-      refine W1p.ext_value (Lp.ext ?_)
-      rw [Wkp.value_firstOrder]
-      exact hwv.trans hv.symm
-    exact hfo ▸ v.property
+    exact Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq v.property (hv.trans hwv.symm)
   -- The half-space estimate for `ζ u`, and `ζ D²u = D²(ζ u) - T`.
   have hkey := hCZ a hlam hA₀ hΩU hcpt.isCompact hζU hε hA w FL hw0 hwK hweq
   rw [hζD]

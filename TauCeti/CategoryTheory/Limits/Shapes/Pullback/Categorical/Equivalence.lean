@@ -5,17 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EssentialImage
+public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 /-!
 # Categorical pullbacks along an equivalence
 
 For functors `F : A ⥤ B` and `G : C ⥤ B`, the categorical pullback `F ⊡ G` has as objects the
-triples `(a, c, F a ≅ G c)`. When `F` is an equivalence, the second projection
-`CategoricalPullback.π₂ F G : F ⊡ G ⥤ C` is an equivalence of categories: an object `c` of `C`
-lifts by taking for `a` the image of `G c` under an inverse of `F`, and any two lifts are
-uniquely isomorphic. This is the stability of equivalences under pullback in the
-(2,1)-category of categories.
+triples `(a, c, F a ≅ G c)`. The second projection `CategoricalPullback.π₂ F G : F ⊡ G ⥤ C`
+inherits faithfulness, fullness and essential surjectivity from `F`: a morphism of `C` lifts
+through the structural isomorphisms, and an object `c` of `C` lifts by choosing `a` with
+`F a ≅ G c`. In particular, when `F` is an equivalence so is `π₂ F G`. Symmetrically, the first
+projection `π₁ F G` inherits these properties from `G`. This is the stability of equivalences
+under pullback in the (2,1)-category of categories.
+
+Conversely, when `B` is a groupoid, full faithfulness of `π₁ F G` passes back to `G` between
+objects `c` with `G c` in the essential image of `F`: for `F a ≅ G c`, morphisms out of `c` are
+compared through the objects `(a, c', F a ≅ G c ≅ G c')` of `F ⊡ G`. Applied to all base changes
+of a morphism of stacks along objects of its target, this checks full faithfulness of a morphism
+of stacks on its base changes.
 
 The explicit form `CategoricalPullback.sndEquiv` transports extra structure along an
 equivalence: when `e : A ≌ B` identifies objects of `A` with objects of `B`, the category of
@@ -26,8 +35,21 @@ objects of `A` whose image in `B` is equipped with a lift along `G` is equivalen
 * `CategoryTheory.Limits.CategoricalPullback.sndEquiv`: for `e : A ≌ B` and `G : C ⥤ B`, the
   equivalence `C ≌ e.functor ⊡ G` whose inverse is the second projection, with identity unit and
   with counit built from the structural isomorphism and the unit of `e`;
+* `CategoryTheory.Limits.CategoricalPullback.faithful_π₂`,
+  `CategoryTheory.Limits.CategoricalPullback.full_π₂`,
+  `CategoryTheory.Limits.CategoricalPullback.essSurj_π₂`: the second projection out of `F ⊡ G` is
+  faithful, full, or essentially surjective whenever `F` is;
 * `CategoryTheory.Limits.CategoricalPullback.isEquivalence_π₂`: the second projection out of
-  the categorical pullback of an equivalence is an equivalence.
+  the categorical pullback of an equivalence is an equivalence;
+* `CategoryTheory.Limits.CategoricalPullback.faithful_π₁`,
+  `CategoryTheory.Limits.CategoricalPullback.full_π₁`,
+  `CategoryTheory.Limits.CategoricalPullback.essSurj_π₁`,
+  `CategoryTheory.Limits.CategoricalPullback.isEquivalence_π₁`: the same for the first projection
+  out of the categorical pullback along `G`;
+* `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`,
+  `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: over a groupoid, a
+  faithful or full first projection makes `G` faithful or full on morphisms out of objects whose
+  image lies in the essential image of `F`.
 
 ## References
 
@@ -73,10 +95,98 @@ def sndEquiv (e : A ≌ B) (G : C ⥤ B) : C ≌ e.functor ⊡ G where
 lemma sndEquiv_inverse (e : A ≌ B) (G : C ⥤ B) : (sndEquiv e G).inverse = π₂ e.functor G :=
   rfl
 
+variable (F : A ⥤ B) (G : C ⥤ B)
+
+/-- The second projection out of the categorical pullback of a faithful functor is faithful: the
+first component of a morphism is determined by the second through the structural
+isomorphisms. -/
+instance faithful_π₂ [F.Faithful] : (π₂ F G).Faithful where
+  map_injective {x y} f g h := by
+    rw [π₂_map, π₂_map] at h
+    ext
+    · exact F.map_injective (by rw [← cancel_mono y.iso.hom, f.w, g.w, h])
+    · exact h
+
+/-- The second projection out of the categorical pullback of a full functor is full: a morphism
+`g : x.snd ⟶ y.snd` lifts with first component a preimage of `G.map g` conjugated by the
+structural isomorphisms. -/
+instance full_π₂ [F.Full] : (π₂ F G).Full where
+  -- `(π₂ F G).obj x` is `x.snd` (`π₂_obj`); stating it lets `simp` cancel the structural
+  -- isomorphisms in the compatibility condition.
+  map_surjective {x y} (g : x.snd ⟶ y.snd) :=
+    ⟨⟨F.preimage (x.iso.hom ≫ G.map g ≫ y.iso.inv), g, by simp⟩, rfl⟩
+
+/-- The second projection out of the categorical pullback of an essentially surjective functor is
+essentially surjective: an object `c` lifts to `(a, c, F a ≅ G c)` for any `a` with
+`F a ≅ G c`. -/
+instance essSurj_π₂ [F.EssSurj] : (π₂ F G).EssSurj where
+  mem_essImage c := ⟨⟨F.objPreimage (G.obj c), c, F.objObjPreimageIso (G.obj c)⟩, ⟨Iso.refl _⟩⟩
+
 /-- The second projection out of the categorical pullback of an equivalence is an equivalence:
 an object of `C` lifts uniquely up to unique isomorphism. -/
-instance isEquivalence_π₂ (F : A ⥤ B) [F.IsEquivalence] (G : C ⥤ B) :
-    (π₂ F G).IsEquivalence :=
-  (sndEquiv F.asEquivalence G).isEquivalence_inverse
+instance isEquivalence_π₂ [F.IsEquivalence] : (π₂ F G).IsEquivalence where
+
+/-- The first projection out of the categorical pullback along a faithful functor is faithful:
+the second component of a morphism is determined by the first through the structural
+isomorphisms. -/
+instance faithful_π₁ [G.Faithful] : (π₁ F G).Faithful where
+  map_injective {x y} f g h := by
+    rw [π₁_map, π₁_map] at h
+    ext
+    · exact h
+    · exact G.map_injective (by rw [← cancel_epi x.iso.hom, ← f.w, ← g.w, h])
+
+/-- The first projection out of the categorical pullback along a full functor is full: a
+morphism `g : x.fst ⟶ y.fst` lifts with second component a preimage of `F.map g` conjugated by
+the structural isomorphisms. -/
+instance full_π₁ [G.Full] : (π₁ F G).Full where
+  map_surjective {x y} (g : x.fst ⟶ y.fst) :=
+    ⟨⟨g, G.preimage (x.iso.inv ≫ F.map g ≫ y.iso.hom), by simp⟩, rfl⟩
+
+/-- The first projection out of the categorical pullback along an essentially surjective functor
+is essentially surjective: an object `a` lifts to `(a, c, F a ≅ G c)` for any `c` with
+`G c ≅ F a`. -/
+instance essSurj_π₁ [G.EssSurj] : (π₁ F G).EssSurj where
+  mem_essImage a :=
+    ⟨⟨a, G.objPreimage (F.obj a), (G.objObjPreimageIso (F.obj a)).symm⟩, ⟨Iso.refl _⟩⟩
+
+/-- The first projection out of the categorical pullback along an equivalence is an
+equivalence. -/
+instance isEquivalence_π₁ [G.IsEquivalence] : (π₁ F G).IsEquivalence where
+
+section IsGroupoid
+
+variable {F G} [IsGroupoid B]
+
+/-- Over a groupoid, if the first projection out of `F ⊡ G` is faithful, then `G` is faithful on
+morphisms out of an object `c` with `G c` in the essential image of `F`. -/
+theorem map_injective_of_faithful_π₁ [(π₁ F G).Faithful] {c c' : C} (hc : F.essImage (G.obj c))
+    {g g' : c ⟶ c'} (h : G.map g = G.map g') : g = g' := by
+  -- For `e : F a ≅ G c`, the morphisms `(𝟙 a, g)` and `(𝟙 a, g')` from `(a, c, e)` to
+  -- `(a, c', e ≫ G g)` have the same first projection.
+  obtain ⟨a, ⟨e⟩⟩ := hc
+  let x : F ⊡ G := ⟨a, c, e⟩
+  let x' : F ⊡ G := ⟨a, c', e ≪≫ asIso (G.map g)⟩
+  let m : x ⟶ x' := ⟨𝟙 a, g, by simp [x, x']⟩
+  let m' : x ⟶ x' := ⟨𝟙 a, g', by simp [x, x', h]⟩
+  exact congrArg Hom.snd ((π₁ F G).map_injective (a₁ := m) (a₂ := m') rfl)
+
+/-- Over a groupoid, if the first projection out of `F ⊡ G` is full, then `G` is full on
+morphisms out of an object `c` with `G c` in the essential image of `F`. -/
+theorem map_surjective_of_full_π₁ [(π₁ F G).Full] {c c' : C} (hc : F.essImage (G.obj c))
+    (φ : G.obj c ⟶ G.obj c') : ∃ g : c ⟶ c', G.map g = φ := by
+  -- For `e : F a ≅ G c`, `φ` is the image of the second component of a lift of `𝟙 a` to a
+  -- morphism from `(a, c, e)` to `(a, c', e ≫ φ)`.
+  obtain ⟨a, ⟨e⟩⟩ := hc
+  let x : F ⊡ G := ⟨a, c, e⟩
+  let x' : F ⊡ G := ⟨a, c', e ≪≫ asIso φ⟩
+  obtain ⟨m, hm⟩ := (π₁ F G).map_surjective (X := x) (Y := x') (𝟙 a)
+  refine ⟨m.snd, ?_⟩
+  have hw := m.w
+  rw [π₁_map] at hm
+  rw [hm] at hw
+  simpa [x, x'] using hw.symm
+
+end IsGroupoid
 
 end CategoryTheory.Limits.CategoricalPullback

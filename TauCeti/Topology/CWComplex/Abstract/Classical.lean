@@ -13,6 +13,7 @@ public import TauCeti.Topology.CWComplex.Classical.CWType
 import TauCeti.Topology.CWComplex.Abstract.ClosureFinite
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.Category.TopCat.RelativeCellComplex
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Categorical relative CW complexes are classical relative CW complexes
@@ -135,17 +136,6 @@ private lemma coe_cellPartialEquiv (γ : c.Cells) :
     (c.cellPartialEquiv γ : (Fin γ.j → ℝ) → Y) = c.cellMap γ :=
   rfl
 
-private lemma continuousOn_cellPartialEquiv_symm (γ : c.Cells) :
-    ContinuousOn (cellPartialEquiv c γ).symm (cellPartialEquiv c γ).target := by
-  let e := cellPartialEquiv c γ
-  let g : e.target → Metric.ball (0 : Fin γ.j → ℝ) 1 := fun y ↦
-    ⟨e.symm y, e.map_target y.property⟩
-  have hg : Continuous g := (c.isEmbedding_cellMap γ).continuous_iff.2 (by
-    convert continuous_subtypeVal using 1
-    funext y
-    exact e.right_inv y.property)
-  exact continuousOn_iff_continuous_domRestrict.2 (continuous_subtypeVal.comp hg)
-
 private lemma cellMap_boundary_finite (γ : c.Cells) :
     ∃ I : ∀ n, Finset (c.attachCells n (not_isMax n)).ι,
       MapsTo (c.cellMap γ) (Metric.sphere 0 1)
@@ -178,7 +168,8 @@ fixed radial identification of the max-norm ball with the Euclidean disk. -/
   map n i := cellPartialEquiv c ⟨n, not_isMax n, i⟩
   source_eq _ _ := rfl
   continuousOn n i := continuousOn_cellMap c ⟨n, not_isMax n, i⟩
-  continuousOn_symm n i := continuousOn_cellPartialEquiv_symm c ⟨n, not_isMax n, i⟩
+  continuousOn_symm n i :=
+    (c.isEmbedding_cellMap ⟨n, not_isMax n, i⟩).isInducing.continuousOn_toPartialEquiv_symm _
   pairwiseDisjoint' := by
     intro ni _ nj _ hne
     simp only [Function.onFun, c.coe_cellPartialEquiv]
@@ -325,6 +316,36 @@ of the map out of the empty space, is empty. -/
     mapsTo' n i := by simpa [hD] using Topology.RelCWComplex.mapsTo (C := (univ : Set X)) n i
     closed' A hA h := Topology.RelCWComplex.closed' A hA ⟨h, by simp [hD]⟩
     union' := by simpa [hD] using Topology.RelCWComplex.union' (C := (univ : Set X)) }
+
+/-- The cells in each dimension of the induced classical CW structure are the original attachment
+indices. This equivalence identifies the carriers without unfolding the CW structure. -/
+def toCWComplexCellEquiv (c : CWComplex X) (n : ℕ) :
+    c.toCWComplex.cell n ≃ (c.attachCells n (not_isMax n)).ι :=
+  Equiv.refl _
+
+/-- The classical characteristic map on the closed ball is the original cell inclusion after
+radial identification with the Euclidean disk. -/
+@[simp] lemma toCWComplex_map_apply (c : CWComplex X) (n : ℕ) (i : c.toCWComplex.cell n)
+    (x : closedBall (0 : Fin n → ℝ) 1) :
+    letI := c.toCWComplex
+    Topology.RelCWComplex.map (C := (univ : Set X)) n i x =
+      (⟨n, not_isMax n, c.toCWComplexCellEquiv n i⟩ : c.Cells).ι
+        ((TauCeti.diskHomeomorphClosedBall n).symm x) :=
+  c.toRelCWComplex_map_apply n i x
+
+/-- The image of the `n`-th categorical stage is the classical skeleton below dimension `n`. -/
+lemma range_incl_app_eq_toCWComplex_skeletonLT (c : CWComplex X) (n : ℕ) :
+    letI := c.t2Space
+    letI := c.toCWComplex
+    range (c.incl.app n) =
+      (Topology.RelCWComplex.skeletonLT (univ : Set X) n : Set X) := by
+  let _ := c.t2Space
+  let _ := c.toCWComplex
+  refine (c.range_incl_app_eq_toRelCWComplex_skeletonLT n).trans ?_
+  -- `c.toCWComplex` shares `cell` and `map` (hence `closedCell`) definitionally with
+  -- `c.toRelCWComplex`, and its base is `∅` (`range (initial.to X) = ∅`).
+  simp [Topology.RelCWComplex.coe_skeletonLT, range_eq_empty (initial.to X)]
+  rfl
 
 /-- **A space with a categorical CW structure has CW type.** -/
 theorem cwType (c : CWComplex X) : TauCeti.CWType X :=

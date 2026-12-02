@@ -13,6 +13,8 @@ import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
 # Farkas certificates for finite systems of linear inequalities and equations
@@ -29,7 +31,12 @@ lemma says that all consequences of the system arise in this way:
   (`Matrix.forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq`), with the homogeneous special
   case `Matrix.forall_dotProduct_nonpos_iff_exists_vecMul_add_vecMul_eq`;
 * the system has no solution exactly when some certificate has `y ᵥ* A + z ᵥ* E = 0` and
-  `y ⬝ᵥ b + z ⬝ᵥ d < 0` (`Matrix.not_exists_mulVec_le_and_mulVec_eq_iff`).
+  `y ⬝ᵥ b + z ⬝ᵥ d < 0` (`Matrix.not_exists_mulVec_le_and_mulVec_eq_iff`); for the standard
+  system `A *ᵥ x = b`, `0 ≤ x` this reads: there is a solution exactly when no `y` has
+  `0 ≤ Aᵀ *ᵥ y` and `b ⬝ᵥ y < 0` (`Matrix.exists_nonneg_mulVec_eq_iff`);
+* an inequality `c ⬝ᵥ x ≤ δ` that no certificate implies is separated from the system by a
+  vector `(u, s)` with `0 ≤ s`, even when the system has no solution
+  (`Matrix.exists_dual_of_not_exists_vecMul_add_vecMul_eq_and_le`).
 
 Equality multipliers must be allowed to take both signs: each equation contributes the two
 inequalities `E j ⬝ᵥ x ≤ d j` and `-E j ⬝ᵥ x ≤ -d j`, and `z j` is the difference of their two
@@ -60,6 +67,10 @@ violates `c ⬝ᵥ x ≤ δ`. No topology or separation theorem is used.
 * J. Farkas, *Theorie der einfachen Ungleichungen*, J. Reine Angew. Math. **124** (1902), 1–27.
 * A. Schrijver, *Theory of Linear and Integer Programming*, Wiley, 1986, §7.3, Corollaries 7.1e
   and 7.1h.
+* J. M. Borwein, A. S. Lewis, *Convex Analysis and Nonlinear Optimization*, 2nd ed., Springer,
+  2006, Lemma 2.2.7 (the standard form `Matrix.exists_nonneg_mulVec_eq_iff`).
+* S. Boyd, L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004, §5.8 (the
+  standard form `Matrix.exists_nonneg_mulVec_eq_iff`).
 -/
 
 public section
@@ -137,12 +148,8 @@ private theorem exists_certificate_or_exists [Fintype I] [Fintype J] (A : Matrix
         inv_mul_le_iff₀ hw₀, ← hδ]
       exact le_add_of_nonneg_right (hw _)
   · -- The relation avoids `-(c, δ)`: the functional `F` separates `(c, δ)` from the cone.
-    obtain ⟨x, t, hrep⟩ : ∃ (x : ι → K) (t : K), ∀ v r, F (v, r) = v ⬝ᵥ x + r * t := by
-      obtain ⟨x, hx⟩ := (dotProductEquiv K ι).surjective (F ∘ₗ .inl K (ι → K) K)
-      refine ⟨x, F (0, 1), fun v r => ?_⟩
-      have hv : ((v, r) : (ι → K) × K) = (v, 0) + r • (0, 1) := by ext <;> simp
-      rw [hv, map_add, map_smul, smul_eq_mul, dotProduct_comm]
-      exact congrArg (· + _) (LinearMap.congr_fun hx v).symm
+    obtain ⟨x, t, hrep⟩ : ∃ (x : ι → K) (t : K), ∀ v r, F (v, r) = v ⬝ᵥ x + r * t :=
+      ⟨_, _, F.apply_prod_eq_dotProduct_add_mul⟩
     have hF' : ∀ o, 0 ≤ F (a o) := hF
     simp only [a, Option.forall, Option.elim_none, Option.elim_some, Sum.forall, Sum.elim_inl,
       Sum.elim_inr, hrep, zero_dotProduct, one_mul, zero_add, neg_dotProduct] at hF'
@@ -156,6 +163,28 @@ private theorem exists_certificate_or_exists [Fintype I] [Fintype J] (A : Matrix
         Prod.snd_neg, neg_dotProduct, neg_mul] at hpos
       rw [dotProduct_neg]
       linarith
+
+/-- **Farkas certificate** for an inequality that is not a combination of a finite system: if
+`(c, δ)` is not a combination `y ᵥ* A + z ᵥ* E = c`, `y ⬝ᵥ b + z ⬝ᵥ d ≤ δ` with `y` nonnegative,
+then some `(u, s)` with `0 ≤ s` pairs nonnegatively with every row `(A i, b i)`, vanishes on every
+row `(E j, d j)`, and pairs negatively with `(c, δ)`. No solvability of the system is assumed. -/
+theorem exists_dual_of_not_exists_vecMul_add_vecMul_eq_and_le [Fintype I] [Fintype J]
+    (A : Matrix I ι K) (b : I → K) (E : Matrix J ι K) (d : J → K) (c : ι → K) (δ : K)
+    (h : ¬∃ y, 0 ≤ y ∧ ∃ z, y ᵥ* A + z ᵥ* E = c ∧ y ⬝ᵥ b + z ⬝ᵥ d ≤ δ) :
+    ∃ (u : ι → K) (s : K), 0 ≤ s ∧ (∀ i, 0 ≤ A i ⬝ᵥ u + s * b i) ∧
+      (∀ j, E j ⬝ᵥ u + s * d j = 0) ∧ c ⬝ᵥ u + s * δ < 0 := by
+  obtain ⟨x, t, ht, hA, hE, hlt⟩ := (exists_certificate_or_exists A b E d c δ).resolve_left h
+  refine ⟨-x, t, ht, fun i => ?_, fun j => ?_, ?_⟩
+  · have hi := hA i
+    simp only [mulVec, Pi.smul_apply, smul_eq_mul] at hi
+    rw [dotProduct_neg]
+    linarith
+  · have hj := congrFun hE j
+    simp only [mulVec, Pi.smul_apply, smul_eq_mul] at hj
+    rw [dotProduct_neg]
+    linarith
+  · rw [dotProduct_neg]
+    linarith
 
 /-- **Farkas' lemma** for a nonempty solution set. On the solutions of `A *ᵥ x ≤ b`,
 `E *ᵥ x = d`, if there are any, the inequality `c ⬝ᵥ x ≤ δ` holds exactly when it is implied by a
@@ -216,6 +245,18 @@ theorem not_exists_mulVec_le_and_mulVec_eq_iff [Fintype I] [Fintype J] (A : Matr
     rw [h0, zero_dotProduct] at h
     exact (h.trans_lt hlt).false
 
+/-- **Farkas' lemma** for the standard system `A *ᵥ x = b`, `0 ≤ x`: it has a solution exactly
+when no `y` has `0 ≤ Aᵀ *ᵥ y` and `b ⬝ᵥ y < 0` (Borwein–Lewis, Lemma 2.2.7; Boyd–Vandenberghe,
+§5.8). -/
+theorem exists_nonneg_mulVec_eq_iff [Fintype I] (A : Matrix I ι K) (b : I → K) :
+    (∃ x, 0 ≤ x ∧ A *ᵥ x = b) ↔ ¬∃ y, 0 ≤ Aᵀ *ᵥ y ∧ b ⬝ᵥ y < 0 := by
+  classical
+  -- Write `0 ≤ x` as the inequality rows `-1 *ᵥ x ≤ 0`; a certificate `(w, y)` of infeasibility
+  -- has `y ᵥ* A = w`, which is nonnegative, and `y ⬝ᵥ b < 0`.
+  rw [← not_iff_not, not_not]
+  simpa [neg_mulVec, vecMul_neg, mulVec_transpose, neg_add_eq_zero, dotProduct_comm b] using
+    not_exists_mulVec_le_and_mulVec_eq_iff (-1 : Matrix ι ι K) 0 A b
+
 /-- Feasibility of a finite system of linear inequalities and equations does not change under an
 order-preserving ring homomorphism out of a linearly ordered field: a Farkas certificate of
 infeasibility over `K` maps to one over `L`. For instance, a system with rational coefficients
@@ -261,12 +302,12 @@ theorem exists_mulVec_le_and_mulVec_eq_intCast_iff_exists_nsmul [Finite I] [Fini
     refine ⟨D.toNat, by omega, g, fun i => ?_, funext fun j => ?_⟩
     · have h : ((A *ᵥ g) i : ℚ) = ((D : ℚ) • (A.map Int.cast *ᵥ q)) i := by
         rw [← mulVec_smul, ← hg']
-        exact (Int.castRingHom ℚ).map_mulVec A g i
+        exact (congrFun (map_intCast_mulVec A g) i).symm
       rw [← Int.cast_le (R := ℚ), h]
       simpa [max_eq_left hD'.le] using mul_le_mul_of_nonneg_left (hqA i) hD'.le
     · have h : ((E *ᵥ g) j : ℚ) = ((D : ℚ) • (E.map Int.cast *ᵥ q)) j := by
         rw [← mulVec_smul, ← hg']
-        exact (Int.castRingHom ℚ).map_mulVec E g j
+        exact (congrFun (map_intCast_mulVec E g) j).symm
       apply Int.cast_injective (α := ℚ)
       have hqj : (E.map Int.cast *ᵥ q) j = d j := by simpa using congrFun hqE j
       simp [h, hqj, max_eq_left hD'.le]
@@ -274,11 +315,11 @@ theorem exists_mulVec_le_and_mulVec_eq_intCast_iff_exists_nsmul [Finite I] [Fini
     have hN' : (0 : K) < N := by exact_mod_cast hN
     refine ⟨_, mulVec_inv_smul hN' (x := Int.cast ∘ x) (fun i => ?_) (funext fun j => ?_)⟩
     · have h : ((A *ᵥ x) i : K) = (A.map Int.cast *ᵥ (Int.cast ∘ x)) i :=
-        (Int.castRingHom K).map_mulVec A x i
+        (congrFun (map_intCast_mulVec A x) i).symm
       rw [← h]
       simpa using (Int.cast_le (R := K)).mpr (hA i)
     · have h : ((E *ᵥ x) j : K) = (E.map Int.cast *ᵥ (Int.cast ∘ x)) j :=
-        (Int.castRingHom K).map_mulVec E x j
+        (congrFun (map_intCast_mulVec E x) j).symm
       rw [← h]
       simpa using congrArg (Int.cast : ℤ → K) (congrFun hE j)
 

@@ -5,33 +5,51 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Small.Basic
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+public import Mathlib.Topology.Instances.Shrink
 public import TauCeti.Topology.Convenient.GeneratedBy
+public import TauCeti.Topology.Convenient.HomSpace
+public import TauCeti.Topology.Instances.Shrink
 
 /-!
-# Compact Hausdorff generators
+# Compact Hausdorff generators, products, and mapping spaces
 
-Mathlib provides both compact generation and generation by an arbitrary family of spaces.
-Here we identify these constructions for the family of compact Hausdorff spaces. This lets
-compactly generated sources use the generated-topology counit and its continuity adapters.
-In particular, finite cubes and their homotopies lift continuously through that counit.
-`Topology.isGeneratedBy_compHaus_iff` identifies the predicates, and the forward instance
-makes these continuity adapters available to compactly generated sources.
+Mathlib provides both compact generation (`TopologicalSpace.compactlyGenerated`,
+`UCompactlyGeneratedSpace`) and generation by a family (`TopologicalSpace.generatedBy`,
+`Topology.IsGeneratedBy`). Here we identify them for `CompHaus.{u}` in an explicit test universe `u`
+and establish the point-set inputs for `CompactlyGenerated.{u, w}`:
 
-The universe of the compact Hausdorff test spaces is explicit and independent of the universe
-of the space being refined.
+* `TopologicalSpace.generatedBy_compHaus`,
+  `TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace`,
+  `Topology.isGeneratedBy_compHaus_iff`, and idempotence
+  `TopologicalSpace.compactlyGenerated_compactlyGenerated`.
+* Compact subsets as `CompHaus.{u}` images (`IsCompact.exists_compHaus_range_eq`), giving
+  `TauCeti.instUCompactlyGeneratedSpaceOfCompactlyCoherentSpaceOfT2` and the compact-open comparison
+  `Topology.ContinuousMapGeneratedBy.homeomorphContinuousMapCompHaus`.
+* Locally compact product preservation
+  (`TauCeti.uCompactlyGeneratedSpace_prod_of_locallyCompactSpace_right`,
+  `TauCeti.uCompactlyGeneratedSpace_prod_of_locallyCompactSpace_left`), specializing Whitehead's
+  quotient-product argument via `Topology.IsGeneratedBy.prod_right` in
+  `TauCeti.Topology.Convenient.GeneratedBy`.
 
 ## References
 
-* R. M. Vogt, *Convenient categories of topological spaces for homotopy theory* (1971).
-
-The constructions being compared are Mathlib's `TopologicalSpace.compactlyGenerated` and
-`TopologicalSpace.generatedBy`.
+* J. H. C. Whitehead, *Note on a theorem due to Borsuk*, Bull. Amer. Math. Soc. 54 (1948),
+  1125–1132 (quotient-product lemma for locally compact factors).
+* R. M. Vogt, *Convenient categories of topological spaces for homotopy theory*, Arch. Math.
+  (Basel) 22 (1971), 545–555.
+* M. Escardó, J. Lawson, and A. Simpson, *Comparing Cartesian closed categories of (core)
+  compactly generated spaces*, Topology Appl. 143 (2004), 105–145.
+* N. E. Steenrod, *A convenient category of topological spaces*, Michigan Math. J. 14 (1967),
+  133–152.
 -/
 
 public section
 
-universe u v
+open Set Topology
+
+universe u v w
 
 namespace TopologicalSpace
 
@@ -40,6 +58,54 @@ theorem generatedBy_compHaus (Y : Type v) [TopologicalSpace Y] :
     generatedBy (fun K : CompHaus.{u} ↦ K) (Y := Y) = compactlyGenerated.{u} Y := by
   rw [generatedBy_eq_coinduced]
   rfl
+
+/-- Every continuous map from a `CompHaus.{u}` test space is continuous into
+`compactlyGenerated.{u} Y`. -/
+theorem continuous_to_compactlyGenerated {Y : Type v} [TopologicalSpace Y] {S : CompHaus.{u}}
+    (g : C(S, Y)) : Continuous[inferInstance, compactlyGenerated.{u} Y] g := by
+  let p : (Σ (i : (T : CompHaus.{u}) × C(T, Y)), i.fst) → Y := fun ⟨⟨_, i⟩, s⟩ ↦ i s
+  suffices ∀ i, Continuous[inferInstance, compactlyGenerated.{u} Y] fun a : i.fst ↦ p ⟨i, a⟩ from
+    this ⟨S, g⟩
+  rw [← @continuous_sigma_iff]; exact continuous_coinduced_rng
+
+/-- Any continuous map from a `u`-compactly generated space into `Y` remains continuous when the
+target is equipped with `compactlyGenerated.{u} Y`. -/
+theorem continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace
+    {X : Type v} {Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
+    [UCompactlyGeneratedSpace.{u} X] {f : X → Y} (hf : Continuous f) :
+    Continuous[inferInstance, compactlyGenerated.{u} Y] f :=
+  continuous_from_uCompactlyGeneratedSpace (tY := compactlyGenerated.{u} Y) f fun _ g ↦
+    continuous_to_compactlyGenerated ((⟨f, hf⟩ : C(X, Y)).comp g)
+
+/-- The compactly generated topology refines (is finer than or equal to, in Mathlib's order `≤`)
+the original topology. -/
+theorem compactlyGenerated_le (Y : Type v) [t : TopologicalSpace Y] :
+    compactlyGenerated.{u} Y ≤ t :=
+  generatedBy_compHaus.{u} Y ▸ generatedBy_le
+
+/-- `TopologicalSpace.compactlyGenerated` is monotone in the ambient topology. -/
+theorem compactlyGenerated_mono {Y : Type v} {t₁ t₂ : TopologicalSpace Y} (h : t₁ ≤ t₂) :
+    @compactlyGenerated.{u} Y t₁ ≤ @compactlyGenerated.{u} Y t₂ := by
+  simpa only [← @generatedBy_compHaus.{u} Y t₁, ← @generatedBy_compHaus.{u} Y t₂] using
+    generatedBy_mono (X := fun K : CompHaus.{u} ↦ K) h
+
+/-- `TopologicalSpace.compactlyGenerated` is idempotent. -/
+@[simp]
+theorem compactlyGenerated_compactlyGenerated (Y : Type v) [TopologicalSpace Y] :
+    @compactlyGenerated.{u} Y (compactlyGenerated.{u} Y) = compactlyGenerated.{u} Y := by
+  rw [← @generatedBy_compHaus.{u} Y (compactlyGenerated.{u} Y), ← generatedBy_compHaus.{u} Y,
+    generatedBy_generatedBy]
+
+/-- Any type equipped with `TopologicalSpace.compactlyGenerated.{u}` is `u`-compactly generated. -/
+theorem uCompactlyGeneratedSpace_compactlyGenerated (Y : Type v) [TopologicalSpace Y] :
+    @UCompactlyGeneratedSpace.{u} Y (compactlyGenerated.{u} Y) :=
+  @UCompactlyGeneratedSpace.mk Y (compactlyGenerated.{u} Y)
+    (compactlyGenerated_compactlyGenerated.{u} Y).symm.le
+
+/-- Refining a Hausdorff topology by `TopologicalSpace.compactlyGenerated` preserves `T2Space`. -/
+theorem t2Space_compactlyGenerated (Y : Type v) [TopologicalSpace Y] [T2Space Y] :
+    @T2Space Y (compactlyGenerated.{u} Y) :=
+  t2Space_antitone (compactlyGenerated_le.{u} Y) inferInstance
 
 end TopologicalSpace
 
@@ -56,4 +122,90 @@ instance (Y : Type v) [TopologicalSpace Y] [UCompactlyGeneratedSpace.{u} Y] :
     IsGeneratedBy (fun K : CompHaus.{u} ↦ K) Y :=
   (isGeneratedBy_compHaus_iff Y).2 inferInstance
 
+/-- The compactly generated refinement of any topological space is `u`-compactly generated. -/
+instance (Y : Type v) [TopologicalSpace Y] :
+    UCompactlyGeneratedSpace.{u} (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) Y) :=
+  (isGeneratedBy_compHaus_iff _).1 inferInstance
+
 end Topology
+
+namespace IsCompact
+
+/-- Every `u`-small compact Hausdorff subset of a topological space is the range of a continuous map
+from a compact Hausdorff space in universe `u`. -/
+theorem exists_compHaus_range_eq {Y : Type v} [TopologicalSpace Y]
+    {K : Set Y} [T2Space K] [Small.{u} K] (hK : IsCompact K) :
+    ∃ (S : CompHaus.{u}) (p : C(S, Y)), range p = K := by
+  have : CompactSpace ↑K := isCompact_iff_compactSpace.1 hK
+  let e : ↑K ≃ₜ Shrink.{u} ↑K := Shrink.homeomorph ↑K
+  refine ⟨CompHaus.of (Shrink.{u} ↑K),
+    ⟨Subtype.val ∘ e.symm, continuous_subtypeVal.comp e.symm.continuous⟩, ?_⟩
+  simp only [ContinuousMap.coe_mk, range_comp, EquivLike.range_eq_univ, image_univ,
+    Subtype.range_coe]
+
+end IsCompact
+
+namespace TauCeti
+
+/-- Every `u`-small Hausdorff compactly coherent space is `u`-compactly generated. In particular,
+this applies to every `u`-small Hausdorff weakly locally compact space. -/
+instance (priority := 100) instUCompactlyGeneratedSpaceOfCompactlyCoherentSpaceOfT2
+    (Y : Type v) [TopologicalSpace Y] [T2Space Y] [CompactlyCoherentSpace Y] [Small.{u} Y] :
+    UCompactlyGeneratedSpace.{u} Y := by
+  refine uCompactlyGeneratedSpace_of_isClosed fun s hs ↦
+    (CompactlyCoherentSpace.isClosed_iff s).2 fun K hK ↦ ?_
+  obtain ⟨S, p, rfl⟩ := hK.exists_compHaus_range_eq.{u}
+  have hclosed : IsClosed (s ∩ range p) := by
+    rw [← Set.image_preimage_eq_inter_range]
+    exact p.continuous.isClosedMap _ (hs S p)
+  rw [← Subtype.preimage_coe_inter_self]
+  exact hclosed.preimage continuous_subtypeVal
+
+variable {X : Type v} {Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
+  [UCompactlyGeneratedSpace.{u} X] [UCompactlyGeneratedSpace.{u} Y]
+
+/-- If `X` and `Y` are `u`-compactly generated and `Y` is locally compact, then the ordinary
+product `X × Y` is `u`-compactly generated (specializing
+`Topology.IsGeneratedBy.prod_of_locallyCompactSpace_right`, Whitehead 1948). -/
+instance uCompactlyGeneratedSpace_prod_of_locallyCompactSpace_right [LocallyCompactSpace Y] :
+    UCompactlyGeneratedSpace.{u} (X × Y) :=
+  (Topology.isGeneratedBy_compHaus_iff (X × Y)).1 inferInstance
+
+/-- If `X` and `Y` are `u`-compactly generated and `X` is locally compact, then the ordinary
+product `X × Y` is `u`-compactly generated (specializing
+`Topology.IsGeneratedBy.prod_of_locallyCompactSpace_left`, Whitehead 1948). -/
+instance uCompactlyGeneratedSpace_prod_of_locallyCompactSpace_left [LocallyCompactSpace X] :
+    UCompactlyGeneratedSpace.{u} (X × Y) :=
+  (Topology.isGeneratedBy_compHaus_iff (X × Y)).1 inferInstance
+
+end TauCeti
+
+namespace Topology.ContinuousMapGeneratedBy
+
+/-- When `Y` is `u`-small, Hausdorff, and `u`-compactly generated, the `CompHaus.{u}`-probed
+mapping space `ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y Z` is homeomorphic to
+`C(Y, Z)` with the compact-open topology. -/
+@[expose]
+noncomputable def homeomorphContinuousMapCompHaus
+    (Y : Type v) (Z : Type w) [TopologicalSpace Y] [TopologicalSpace Z]
+    [UCompactlyGeneratedSpace.{u} Y] [T2Space Y] [Small.{u} Y] :
+    ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y Z ≃ₜ C(Y, Z) :=
+  homeomorphContinuousMap fun _ hK ↦ by
+    obtain ⟨S, p, hp⟩ := hK.exists_compHaus_range_eq.{u}
+    exact ⟨S, univ, p, isCompact_univ, by simpa only [image_univ] using hp⟩
+
+@[simp]
+theorem homeomorphContinuousMapCompHaus_apply
+    {Y : Type v} {Z : Type w} [TopologicalSpace Y] [TopologicalSpace Z]
+    [UCompactlyGeneratedSpace.{u} Y] [T2Space Y] [Small.{u} Y]
+    (f : ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y Z) :
+    homeomorphContinuousMapCompHaus.{u} Y Z f = f.toContinuousMap := (rfl)
+
+@[simp]
+theorem homeomorphContinuousMapCompHaus_symm_apply
+    {Y : Type v} {Z : Type w} [TopologicalSpace Y] [TopologicalSpace Z]
+    [UCompactlyGeneratedSpace.{u} Y] [T2Space Y] [Small.{u} Y] (f : C(Y, Z)) :
+    (homeomorphContinuousMapCompHaus.{u} Y Z).symm f =
+      f.toContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) := (rfl)
+
+end Topology.ContinuousMapGeneratedBy

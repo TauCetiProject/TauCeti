@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Relative
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # Naturality in relative simplicial homology
@@ -28,6 +29,15 @@ connecting morphism on a relative cycle: lift it by the section, take the bounda
 onto the chains of `X` (`SSetPair.homologyπ_homologyδ`). A morphism of pairs which is a
 quasi-isomorphism on subcomplexes and ambient simplicial sets is a quasi-isomorphism on relative
 chains (`SSetPair.quasiIso_chainComplexMap`), hence induces isomorphisms on relative homology.
+Multiplication by a natural number invertible on the coefficients is invertible on relative chains
+(`SSetPair.isIso_smul_id_chainComplex`), as it is on the chains of `X` and of `Y`.
+The quotient maps on homology, the maps induced by morphisms of pairs and the connecting morphism
+on homology are also natural in the coefficient object (`SSetPair.homologyπ_coefficient_naturality`,
+`SSetPair.homologyMap_coefficient_naturality`, `SSetPair.homologyδ_coefficient_naturality`), the
+last through the morphism of short exact sequences of chain complexes induced by a morphism of
+coefficients (`SSetPair.chainComplexShortComplexCoefficientMap`), and the relative chains are
+additive in the coefficient object (the `Functor.Additive` instance on
+`SSetPair.chainComplexFunctor`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -69,6 +79,39 @@ lemma chainComplexShortComplexMap_τ₃ {P P' : SSetPair.{w}} (f : P ⟶ P') (R 
     (chainComplexShortComplexMap f R).τ₃ = chainComplexMap f R := by
   rw [chainComplexShortComplexMap.eq_def]
 
+section CoefficientNaturality
+
+variable {R R' : C} (φ : R ⟶ R') (P : SSetPair.{w})
+
+/-- The morphism of short exact sequences `0 ⟶ C(X) ⟶ C(Y) ⟶ C(Y, X) ⟶ 0` of chain complexes of a
+pair of simplicial sets induced by a morphism of coefficients. -/
+def chainComplexShortComplexCoefficientMap :
+    P.chainComplexShortComplex R ⟶ P.chainComplexShortComplex R' where
+  τ₁ := ((SSet.chainComplexFunctor C).map φ).app P.left
+  τ₂ := ((SSet.chainComplexFunctor C).map φ).app P.right
+  τ₃ := ((chainComplexFunctor C).map φ).app P
+  comm₁₂ := (((SSet.chainComplexFunctor C).map φ).naturality P.hom).symm
+  comm₂₃ := congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ C).naturality φ)
+
+@[simp]
+lemma chainComplexShortComplexCoefficientMap_τ₁ :
+    (chainComplexShortComplexCoefficientMap φ P).τ₁ =
+      ((SSet.chainComplexFunctor C).map φ).app P.left := by
+  rw [chainComplexShortComplexCoefficientMap.eq_def]
+
+@[simp]
+lemma chainComplexShortComplexCoefficientMap_τ₂ :
+    (chainComplexShortComplexCoefficientMap φ P).τ₂ =
+      ((SSet.chainComplexFunctor C).map φ).app P.right := by
+  rw [chainComplexShortComplexCoefficientMap.eq_def]
+
+@[simp]
+lemma chainComplexShortComplexCoefficientMap_τ₃ :
+    (chainComplexShortComplexCoefficientMap φ P).τ₃ = ((chainComplexFunctor C).map φ).app P := by
+  rw [chainComplexShortComplexCoefficientMap.eq_def]
+
+end CoefficientNaturality
+
 /-- The chain maps induced by a morphism of pairs on the chains of the subobjects and of the ambient
 simplicial sets commute with the inclusions of subobject chains into ambient chains. -/
 @[reassoc]
@@ -84,6 +127,19 @@ lemma chainComplexπ_naturality (R : C) {P P' : SSetPair.{w}} (f : P ⟶ P') :
     SSet.chainComplexMap f.right R ≫ P'.chainComplexπ R =
       P.chainComplexπ R ≫ SSetPair.chainComplexMap f R :=
   ((chainComplexFunctorπ C).app R).naturality f
+
+/-- If multiplication by a natural number `n` is invertible on the coefficients `R`, it is
+invertible on the relative chains of every pair of simplicial sets, which are a cokernel of chains
+on which it is invertible. -/
+lemma isIso_smul_id_chainComplex (P : SSetPair.{w}) (R : C) (n : ℕ) [IsIso (n • 𝟙 R)] :
+    IsIso (n • 𝟙 (P.chainComplex R)) := by
+  -- The cokernel cofork of `P` is stated for `SSet.chainComplexMap P.hom R`, from
+  -- `((𝟭 SSet).obj P.left).chainComplex R` to `((𝟭 SSet).obj P.right).chainComplex R`.
+  have : IsIso (n • 𝟙 (((𝟭 SSet).obj P.left).chainComplex R)) :=
+    (SSet.chainComplexFunctor C ⋙ (evaluation _ _).obj P.left).isIso_smul_id_obj n R
+  have : IsIso (n • 𝟙 (((𝟭 SSet).obj P.right).chainComplex R)) :=
+    (SSet.chainComplexFunctor C ⋙ (evaluation _ _).obj P.right).isIso_smul_id_obj n R
+  exact CokernelCofork.IsColimit.isIso_smul_id_pt (P.isColimitCokernelCoforkChainComplex R) n
 
 /-- In each degree, the map from the chains of the subobject of a pair of simplicial sets to the
 chains of the ambient simplicial set is a split monomorphism. -/
@@ -143,6 +199,22 @@ noncomputable def homologyδNatTrans (R : A) (n m : ℕ) (h : m + 1 = n := by li
 lemma homologyδNatTrans_app (R : A) (n m : ℕ) (h : m + 1 = n) (P : SSetPair.{w}) :
     (homologyδNatTrans R n m h).app P = P.homologyδ R n m h := by
   rw [homologyδNatTrans.eq_def]
+
+section CoefficientNaturality
+
+variable {R R' : A} (φ : R ⟶ R') (P : SSetPair.{w})
+
+/-- **The connecting morphism of a pair of simplicial sets is natural in the coefficients.** -/
+@[reassoc]
+lemma homologyδ_coefficient_naturality (n m : ℕ) (h : m + 1 = n) :
+    P.homologyδ R n m h ≫
+        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor A).map φ).app P.left) m =
+      HomologicalComplex.homologyMap (((chainComplexFunctor A).map φ).app P) n ≫
+        P.homologyδ R' n m h :=
+  HomologicalComplex.HomologySequence.δ_naturality
+    (chainComplexShortComplexCoefficientMap (φ := φ) (P := P)) _ _ n m h
+
+end CoefficientNaturality
 
 /-- The boundary of the lift of a relative cycle by the degreewise section of the quotient map
 `C(Y) ⟶ C(Y, X)` comes from the chains of `X`: retracting it onto `X` and including back does not
@@ -230,5 +302,44 @@ lemma homologyπ_naturality {P P' : SSetPair.{w}} (f : P ⟶ P') (R : D) (n : �
       P.chainComplexπ R ≫ SSetPair.chainComplexMap f R :=
     ((chainComplexFunctorπ D).app R).naturality f
   rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, h]
+
+/-- The quotient maps from ambient to relative simplicial homology are natural in the coefficient
+object. -/
+@[reassoc]
+lemma homologyπ_coefficient_naturality (P : SSetPair.{w}) {R R' : D} (φ : R ⟶ R') (n : ℕ) :
+    HomologicalComplex.homologyMap (((SSet.chainComplexFunctor D).map φ).app P.right) n ≫
+        P.homologyπ R' n =
+      P.homologyπ R n ≫
+        HomologicalComplex.homologyMap (((chainComplexFunctor D).map φ).app P) n := by
+  have h : ((SSet.chainComplexFunctor D).map φ).app P.right ≫ P.chainComplexπ R' =
+      P.chainComplexπ R ≫ ((chainComplexFunctor D).map φ).app P :=
+    congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ D).naturality φ)
+  rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, h]
+
+/-- The maps on relative simplicial homology induced by morphisms of pairs are natural in the
+coefficient object. -/
+@[reassoc]
+lemma homologyMap_coefficient_naturality {P P' : SSetPair.{w}} (f : P ⟶ P') {R R' : D}
+    (φ : R ⟶ R') (n : ℕ) :
+    SSetPair.homologyMap f R n ≫
+        HomologicalComplex.homologyMap (((chainComplexFunctor D).map φ).app P') n =
+      HomologicalComplex.homologyMap (((chainComplexFunctor D).map φ).app P) n ≫
+        SSetPair.homologyMap f R' n := by
+  rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+    ((chainComplexFunctor D).map φ).naturality f]
+
+variable (C) in
+/-- **Relative simplicial chains are additive in the coefficients.** The relative chains of a pair
+of simplicial sets with coefficients in `R` are a quotient of the chains of the ambient simplicial
+set, which are additive in `R` (`SSet.chainComplexFunctor`), and the quotient map is an
+epimorphism natural in `R`. -/
+instance : (chainComplexFunctor.{w} C).Additive where
+  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
+    refine (cancel_epi (P.chainComplexπ R)).1 ?_
+    have h (φ : R ⟶ R') : ((SSet.chainComplexFunctor C).map φ).app P.right ≫ P.chainComplexπ R' =
+        P.chainComplexπ R ≫ ((chainComplexFunctor C).map φ).app P :=
+      congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ C).naturality φ)
+    rw [NatTrans.app_add, Preadditive.comp_add, ← h, ← h, ← h, Functor.map_add, NatTrans.app_add,
+      Preadditive.add_comp]
 
 end SSetPair

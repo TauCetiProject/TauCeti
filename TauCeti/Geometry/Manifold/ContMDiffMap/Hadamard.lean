@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.LinearAlgebra.Basis.Defs
-import TauCeti.Analysis.Calculus.Hadamard
+public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+import TauCeti.Analysis.Calculus.Hadamard.Basic
 
 /-!
 # Hadamard's lemma for smooth functions on a normed space
@@ -21,6 +22,8 @@ subtracting its Taylor polynomial of order `n` at `x`, it is a combination of th
 ## Main results
 
 * `ContMDiffMap.exists_hadamard_coords`: Hadamard's lemma in the coordinates of a finite basis.
+* `ContMDiffMap.exists_sub_algebraMap_eq_sum_mul_sub_algebraMap`: the coordinate identity in the
+  algebra of smooth functions, using `Module.Basis.smoothCoord`.
 * `ContMDiffMap.exists_taylor_coords`: Taylor's formula of order `n` with the remainder written
   in the same coordinates.
 -/
@@ -60,6 +63,22 @@ theorem exists_hadamard_coords {E : Type*} [NormedAddCommGroup E]
         intro i _
         rw [map_smul]
         simp [mul_comm]
+
+/-- **Bundled Hadamard identity.** For a smooth real-valued function `f` on a finite-dimensional
+real normed space, `f - f x` is a sum of basis-coordinate differences with smooth coefficients.
+At `x`, those coefficients are the directional derivatives along the basis. The pointwise
+factorization is provided by `ContMDiffMap.exists_hadamard_coords`. -/
+theorem exists_sub_algebraMap_eq_sum_mul_sub_algebraMap {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
+    (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) (x : E) (b : Module.Basis ι ℝ E) :
+    ∃ a : ι → C^∞⟮𝓘(ℝ, E), E; ℝ⟯,
+      (∀ i, a i x = fderiv ℝ f x (b i)) ∧
+        f - algebraMap ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ (f x) =
+          ∑ i, a i * (b.smoothCoord i - algebraMap ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ (b.smoothCoord i x)) := by
+  obtain ⟨a, hax, ha⟩ := f.exists_hadamard_coords x b
+  have hfactor (y : E) : f y - f x = ∑ i, a i y * (b.smoothCoord i y - b.smoothCoord i x) := by
+    simpa only [Module.Basis.smoothCoord_apply] using ha y
+  exact ⟨a, hax, TauCeti.sub_algebraMap_eq_sum_mul_sub_algebraMap x f a b.smoothCoord hfactor⟩
 
 open scoped Nat in
 /-- **Taylor's formula in coordinates.** A smooth real function on a finite-dimensional space is

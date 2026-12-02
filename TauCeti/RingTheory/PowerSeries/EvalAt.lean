@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.RingTheory.PowerSeries.GaussNorm
 import TauCeti.RingTheory.PowerSeries.Restricted
 
@@ -58,7 +59,8 @@ coefficient rings here may have nilpotents.
 ## Main results
 
 * `PowerSeries.evalAt_coe`: on polynomials, `evalAt` is `Polynomial.aeval`; in particular
-  `PowerSeries.evalAt_X_sub_C`: the value of `X - a` at `b` is `b - a`.
+  `PowerSeries.evalAt_X_sub_C`: the value of `X - a` at `b` is `b - a`, and
+  `PowerSeries.evalAt_one_sub_C_mul_X`: the value of `1 - c X` at `b` is `1 - c • b`.
 * `PowerSeries.evalAt_hasseDeriv_coe`: the value at `a` of a Hasse derivative of a polynomial is a
   coefficient of its Taylor expansion at `a`.
 * `PowerSeries.evalAt_hasseDeriv_X_sub_C_pow`: the Hasse derivatives of `(X - a) ^ m` at `a`.
@@ -68,6 +70,10 @@ coefficient rings here may have nilpotents.
 * `PowerSeries.evalAt_map_algebraMap`: evaluation is compatible with extension of scalars.
 * `PowerSeries.evalAt_rescale`: rescaling the variable rescales the point of evaluation.
 * `PowerSeries.commute_evalAt`: the values of a series at `b` commute with `b`.
+* `PowerSeries.evalAt_add_of_summable` and `PowerSeries.evalAt_sum_of_summable`: evaluation
+  commutes with binary and finite sums of series whose terms at the point are summable.
+* `PowerSeries.evalAt_smul_of_summable`: evaluation commutes with scalar multiplication when
+  the evaluation terms are summable.
 * `PowerSeries.norm_evalAt_le_gaussNorm` and `PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm`:
   the Gauss-norm bound in an ultrametric algebra, in particular for restricted series.
 * `PowerSeries.norm_evalAt_le_mul_gaussNorm_of_norm_algebraMap_le`: a coefficient map
@@ -188,6 +194,33 @@ theorem commute_evalAt [IsTopologicalSemiring A] [T2Space A] (f : R⟦X⟧) (b :
     Commute b (f.evalAt b) :=
   Commute.tsum_right _ fun n ↦ ((Commute.refl b).pow_right n).smul_right _
 
+/-- Multiplying a series with summable evaluation terms by a scalar gives a series summing to
+that scalar times its value. -/
+theorem hasSum_evalAt_smul_of_summable [ContinuousConstSMul R A] {f : R⟦X⟧} {b : A}
+    (hf : Summable fun n ↦ coeff n f • b ^ n) (a : R) :
+    HasSum (fun n ↦ coeff n (a • f) • b ^ n) (a • f.evalAt b) := by
+  simpa only [evalAt_def, coeff_smul, smul_eq_mul, mul_smul] using hf.hasSum.const_smul a
+
+/-- Evaluation commutes with scalar multiplication when the evaluation terms are summable. -/
+theorem evalAt_smul_of_summable [ContinuousConstSMul R A] [T2Space A] {f : R⟦X⟧} {b : A}
+    (hf : Summable fun n ↦ coeff n f • b ^ n) (a : R) :
+    (a • f).evalAt b = a • f.evalAt b :=
+  (hasSum_evalAt_smul_of_summable hf a).tsum_eq
+
+/-- Evaluation is additive on series whose terms at `b` are summable. -/
+theorem evalAt_add_of_summable [ContinuousAdd A] [T2Space A] {f g : R⟦X⟧} {b : A}
+    (hf : Summable fun n ↦ coeff n f • b ^ n) (hg : Summable fun n ↦ coeff n g • b ^ n) :
+    (f + g).evalAt b = f.evalAt b + g.evalAt b := by
+  simp only [evalAt_def, map_add, add_smul]
+  exact hf.tsum_add hg
+
+/-- Evaluation commutes with finite sums of series whose terms at `b` are summable. -/
+theorem evalAt_sum_of_summable [ContinuousAdd A] [T2Space A] {ι : Type*} (s : Finset ι)
+    {f : ι → R⟦X⟧} {b : A} (hf : ∀ i ∈ s, Summable fun n ↦ coeff n (f i) • b ^ n) :
+    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b := by
+  simp only [evalAt_def, map_sum, Finset.sum_smul]
+  exact Summable.tsum_finsetSum hf
+
 end Semiring
 
 section Ring
@@ -206,6 +239,15 @@ omit [IsTopologicalAddGroup A] [T2Space A] in
 theorem evalAt_X_sub_C (a : R) (b : A) : (X - C a : R⟦X⟧).evalAt b = b - algebraMap R A a := by
   rw [← Polynomial.coe_X, ← Polynomial.coe_C, ← Polynomial.coe_sub, evalAt_coe]
   simp
+
+omit [IsTopologicalAddGroup A] [T2Space A] in
+/-- The value of `1 - c X` at `b` is `1 - c • b`. -/
+@[simp]
+theorem evalAt_one_sub_C_mul_X (c : R) (b : A) :
+    (1 - C c * X : R⟦X⟧).evalAt b = 1 - c • b := by
+  rw [← (by simp : ((1 - Polynomial.C c * Polynomial.X : Polynomial R) : R⟦X⟧) = 1 - C c * X),
+    evalAt_coe]
+  simp [Algebra.smul_def]
 
 /-- The Hasse derivative of order `i` of `(X - a) ^ m` is `1` at `a` if `i = m`, and `0`
 otherwise. -/
@@ -337,13 +379,13 @@ end ScalarRing
 
 section Normed
 
-variable {R A : Type*} [NormedCommRing R] [NormedRing A] [Algebra R A] [IsBoundedSMul R A]
-  {f : R⟦X⟧}
+section SeminormedTarget
 
-omit [IsBoundedSMul R A] in
+variable {R A : Type*} [NormedCommRing R] [SeminormedRing A] [Algebra R A] {f : R⟦X⟧}
+
 /-- A coefficient map bounded by `C` gives the same bound for evaluation in an
-ultrametric algebra, at every radius where the Gauss norm is defined and bounds the argument.
-Neither a norm-one identity nor completeness nor a bounded scalar action is required.
+ultrametric seminormed algebra, at every radius where the Gauss norm is defined and bounds the
+argument. Neither a norm-one identity nor completeness nor a bounded scalar action is required.
 For negative `C` the coefficient bound forces the series to be zero. -/
 theorem norm_evalAt_le_mul_gaussNorm_of_norm_algebraMap_le [IsUltrametricDist A] {r C : ℝ}
     (hf : f.HasGaussNorm norm r) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖)
@@ -377,14 +419,18 @@ theorem norm_evalAt_le_mul_gaussNorm_of_norm_algebraMap_le [IsUltrametricDist A]
         gcongr
       _ ≤ C * gaussNorm norm r f := mul_le_mul_of_nonneg_left (le_gaussNorm norm r f hf _) hC
 
-omit [IsBoundedSMul R A] in
-/-- Contractive coefficient maps give a contractive evaluation estimate without requiring
-that the target algebra have norm-one identity. The target may be noncommutative. -/
+/-- Contractive coefficient maps give a contractive evaluation estimate in any ultrametric
+seminormed algebra without requiring a norm-one identity. The target may be noncommutative. -/
 theorem norm_evalAt_le_gaussNorm_of_norm_algebraMap_le [IsUltrametricDist A] {r : ℝ}
     (hf : f.HasGaussNorm norm r) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ ‖a‖)
     {b : A} (hb : ‖b‖ ≤ r) : ‖f.evalAt b‖ ≤ gaussNorm norm r f := by
   simpa only [one_mul] using
     norm_evalAt_le_mul_gaussNorm_of_norm_algebraMap_le hf (C := 1) (by simpa using hφ) hb
+
+end SeminormedTarget
+
+variable {R A : Type*} [NormedCommRing R] [NormedRing A] [Algebra R A] [IsBoundedSMul R A]
+  {f : R⟦X⟧}
 
 /-- In an ultrametric normed algebra with `‖1‖ = 1`, the value of a series at a point `b` with
 `‖b‖ ≤ r` is bounded by the Gauss norm of the series at the radius `r`, whenever the latter is
@@ -393,7 +439,7 @@ theorem norm_evalAt_le_gaussNorm [IsUltrametricDist A] [NormOneClass A] {r : ℝ
     (hf : f.HasGaussNorm norm r) {b : A} (hb : ‖b‖ ≤ r) :
     ‖f.evalAt b‖ ≤ gaussNorm norm r f :=
   norm_evalAt_le_gaussNorm_of_norm_algebraMap_le hf
-    (fun a ↦ by simpa [Algebra.algebraMap_eq_smul_one] using norm_smul_le a (1 : A)) hb
+    (TauCeti.norm_algebraMap_le_of_norm_one_le_one norm_one.le) hb
 
 /-- In any normed algebra, the value of a series at a point `b` with `‖b‖ ≤ q * r`, where
 `0 ≤ q < 1`, is bounded by `(‖1‖ + 1) * (1 - q)⁻¹` times the Gauss norm of the series at the radius
@@ -479,17 +525,14 @@ variable {R A : Type*} [CommSemiring R] [NormedRing A] [Algebra R A] [CompleteSp
 /-- Evaluation at `b` is additive on series whose terms at `b` are absolutely summable. -/
 theorem evalAt_add_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
     (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) :
-    (f + g).evalAt b = f.evalAt b + g.evalAt b := by
-  rw [evalAt_def]
-  exact HasSum.tsum_eq (by simpa [add_smul] using
-    (hasSum_evalAt_of_summable_norm hf).add (hasSum_evalAt_of_summable_norm hg))
+    (f + g).evalAt b = f.evalAt b + g.evalAt b :=
+  evalAt_add_of_summable hf.of_norm hg.of_norm
 
 /-- Evaluation commutes with finite sums of series whose terms at `b` are absolutely summable. -/
 theorem evalAt_sum_of_summable_norm {ι : Type*} (s : Finset ι) {f : ι → R⟦X⟧}
     (hf : ∀ i ∈ s, Summable fun n ↦ ‖coeff n (f i) • b ^ n‖) :
-    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b := by
-  have h := hasSum_sum (fun i hi ↦ hasSum_evalAt_of_summable_norm (hf i hi))
-  simpa only [evalAt_def, map_sum, Finset.sum_smul] using h.tsum_eq
+    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b :=
+  evalAt_sum_of_summable s fun i hi ↦ (hf i hi).of_norm
 
 /-- Evaluation at `b` is multiplicative on series whose terms at `b` are absolutely summable: this
 is the Cauchy product formula for absolutely convergent series. -/
@@ -555,26 +598,21 @@ variable [IsUltrametricDist A] [CompleteSpace A]
 
 /-- Evaluation at a point of norm at most `c` is additive on series restricted at `c`. -/
 theorem IsRestricted.evalAt_add (hf : f.IsRestricted c) (hg : g.IsRestricted c) (hb : ‖b‖ ≤ c) :
-    (f + g).evalAt b = f.evalAt b + g.evalAt b := by
-  rw [evalAt_def]
-  exact HasSum.tsum_eq
-    (by simpa [add_smul] using (hf.hasSum_evalAt hb).add (hg.hasSum_evalAt hb))
+    (f + g).evalAt b = f.evalAt b + g.evalAt b :=
+  evalAt_add_of_summable (hf.summable_smul_pow hb) (hg.summable_smul_pow hb)
 
 /-- Evaluation at a point of norm at most `c` commutes with scalar multiplication of a series
 restricted at `c`. -/
 theorem IsRestricted.evalAt_smul (hf : f.IsRestricted c) (a : R) (hb : ‖b‖ ≤ c) :
-    (a • f).evalAt b = a • f.evalAt b := by
-  rw [evalAt_def]
-  exact HasSum.tsum_eq (by simpa [mul_smul] using HasSum.const_smul a (hf.hasSum_evalAt hb))
+    (a • f).evalAt b = a • f.evalAt b :=
+  evalAt_smul_of_summable (R := R) (A := A) (hf.summable_smul_pow hb) a
 
 /-- Evaluation at a point of norm at most `c` commutes with finite sums of series restricted
 at `c`. -/
 theorem IsRestricted.evalAt_sum {ι : Type*} (s : Finset ι) {f : ι → R⟦X⟧}
     (hf : ∀ i ∈ s, (f i).IsRestricted c) (hb : ‖b‖ ≤ c) :
-    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b := by
-  have h := hasSum_sum fun i hi ↦ (hf i hi).hasSum_evalAt hb
-  rw [evalAt_def]
-  exact HasSum.tsum_eq (by simpa [Finset.sum_smul] using h)
+    (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b :=
+  evalAt_sum_of_summable s fun i hi ↦ (hf i hi).summable_smul_pow hb
 
 /-- Evaluation at a point of norm at most `c` is multiplicative on series restricted at `c`: this
 is the Cauchy product formula, which holds in a complete ultrametric ring as soon as the terms of

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -28,6 +30,9 @@ the generic point, so its image in the total space is the preimage of the generi
 direct scalar extension, compatibly with both pullback projections. Along an `R`-algebra map
 `φ : K → L`, the scalar extension to `L` is the base change along `Spec φ` of the scalar extension
 to `K`, through the comparison map `TauCeti.genericFiberMap` (`TauCeti.isPullback_genericFiberMap`).
+Comparison maps compose contravariantly (`TauCeti.genericFiberMap_comp`), so the `R`-algebra
+automorphisms of `K` act on the scalar extension to `K` by automorphisms over the total space,
+reversing composition (`TauCeti.genericFiberAut`).
 -/
 
 public section
@@ -152,6 +157,14 @@ lemma isClosedImmersion_specialFiberι (R : Type u) [CommRing R] [IsLocalRing R]
       (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R)))) :=
     isClosedImmersion_Spec_map_residue R
   exact inferInstance
+
+/-- The special fibre of a morphism locally of finite presentation is locally of finite
+presentation over the residue field. -/
+instance locallyOfFinitePresentation_specialFiber_hom {R : Type u} [CommRing R] [IsLocalRing R]
+    {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [LocallyOfFinitePresentation toBase] :
+    LocallyOfFinitePresentation (specialFiber R toBase).hom := by
+  rw [specialFiber_hom]
+  infer_instance
 
 section GenericPoint
 
@@ -347,15 +360,7 @@ lemma isPullback_genericFiberTower :
   · simp
   · simp
   · simp
-  · have hMap :
-        Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫
-            Spec.map (CommRingCat.ofHom (algebraMap R K)) =
-          Spec.map (CommRingCat.ofHom (algebraMap R L)) := by
-      rw [← Spec.map_comp]
-      congr 1
-      ext r
-      exact (IsScalarTower.algebraMap_apply R K L r).symm
-    simpa using hMap
+  · simp
 
 /-- Iterated scalar extension is canonically isomorphic to direct scalar extension. -/
 noncomputable def genericFiberTowerIso :
@@ -415,15 +420,6 @@ variable (R : Type u) {K L : Type u} [CommRing R] [CommRing K] [CommRing L]
 variable [Algebra R K] [Algebra R L] (φ : K →ₐ[R] L)
 variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
 
-/-- The structure morphism `Spec L ⟶ Spec R` factors through `Spec φ : Spec L ⟶ Spec K` for an
-`R`-algebra map `φ : K → L`. -/
-lemma SpecMap_algebraMap_eq_SpecMap_comp_SpecMap_algebraMap :
-    Spec.map (CommRingCat.ofHom (algebraMap R L)) =
-      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  exact congrArg (fun ψ ↦ Spec.map (CommRingCat.ofHom ψ)) φ.comp_algebraMap.symm
-
 /-- The comparison map from the scalar extension to `L` to the scalar extension to `K` along an
 `R`-algebra map `φ : K → L`: the identity on the total space and `Spec φ` on the base. -/
 noncomputable def genericFiberMap :
@@ -431,7 +427,7 @@ noncomputable def genericFiberMap :
   pullback.map toBase (Spec.map (CommRingCat.ofHom (algebraMap R L))) toBase
     (Spec.map (CommRingCat.ofHom (algebraMap R K))) (𝟙 X)
     (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _) (by simp)
-    (by rw [Category.comp_id, SpecMap_algebraMap_eq_SpecMap_comp_SpecMap_algebraMap R φ])
+    (by simp)
 
 /-- The comparison map of scalar extensions commutes with the projections to the total space. -/
 @[reassoc (attr := simp)]
@@ -455,10 +451,55 @@ lemma isPullback_genericFiberMap :
     IsPullback (genericFiberMap R φ toBase) (genericFiber R L toBase).hom
       (genericFiber R K toBase).hom (Spec.map (CommRingCat.ofHom φ.toRingHom)) :=
   IsPullback.of_right (by
-      rw [genericFiberMap_genericFiberι,
-        ← SpecMap_algebraMap_eq_SpecMap_comp_SpecMap_algebraMap R φ]
+      rw [genericFiberMap_genericFiberι, AlgHom.toRingHom_eq_coe,
+        Spec.map_algHom_comp_map_algebraMap φ]
       exact isPullback_genericFiber R L toBase)
     (genericFiberMap_snd R φ toBase) (isPullback_genericFiber R K toBase)
+
+/-- The comparison map of the identity algebra map is the identity. -/
+@[simp]
+lemma genericFiberMap_id : genericFiberMap R (AlgHom.id R K) toBase = 𝟙 _ := by
+  apply pullback.hom_ext <;> simp [genericFiberMap]
+
+/-- **Comparison maps compose contravariantly.** For `R`-algebra maps `φ : K → L` and
+`ψ : L → M`, the comparison map of `ψ ∘ φ` is that of `ψ` followed by that of `φ`. -/
+lemma genericFiberMap_comp {M : Type u} [CommRing M] [Algebra R M] (ψ : L →ₐ[R] M) :
+    genericFiberMap R (ψ.comp φ) toBase =
+      genericFiberMap R ψ toBase ≫ genericFiberMap R φ toBase := by
+  apply pullback.hom_ext <;>
+    simp [genericFiberMap, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp]
+
+variable (K) in
+/-- **Automorphisms of the base act on the scalar extension.** An `R`-algebra automorphism `σ` of
+`K` gives the automorphism `σ_X := genericFiberMap R σ toBase` of the scalar extension `X_K` over
+`X`: the identity on `X` and `Spec σ` on `Spec K`, with inverse `(σ⁻¹)_X`. Since `Spec` is
+contravariant, `(σ * τ)_X = σ_X ≫ τ_X`, that is `(στ)_X = τ_X ∘ σ_X`, so `σ ↦ σ_X` is a
+homomorphism to the opposite of the automorphism group of `X_K` over `X`. -/
+def genericFiberAut : (K ≃ₐ[R] K) →* (Aut (Over.mk (genericFiberι R K toBase)))ᵐᵒᵖ where
+  toFun σ := .op <| .of <| Over.isoMk
+    { hom := genericFiberMap R (σ : K →ₐ[R] K) toBase
+      inv := genericFiberMap R (σ.symm : K →ₐ[R] K) toBase
+      hom_inv_id := by simp [← genericFiberMap_comp]
+      inv_hom_id := by simp [← genericFiberMap_comp] }
+    (genericFiberMap_genericFiberι R _ toBase)
+  map_one' := by
+    refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
+    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_one, Aut.one_asIso,
+      Iso.refl_hom, Over.id_left, Over.mk_left, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom,
+      genericFiberMap_id]
+  map_mul' σ τ := by
+    refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
+    -- `σ * τ = τ.trans σ` and `(σ * τ)_X = σ_X ≫ τ_X`: the order reverses twice.
+    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_mul, Aut.mul_asIso,
+      Iso.trans_hom, Over.comp_left, AlgEquiv.aut_mul, ← genericFiberMap_comp]
+    exact congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.trans_apply τ σ))
+
+/-- `σ ∈ Aut_R(K)` acts on `X_K` by the comparison map `genericFiberMap R σ toBase`. -/
+@[simp]
+lemma genericFiberAut_apply_unop_asIso_hom_left (σ : K ≃ₐ[R] K) :
+    ((genericFiberAut R K toBase σ).unop.asIso.hom).left =
+      genericFiberMap R (σ : K →ₐ[R] K) toBase :=
+  (rfl)
 
 end AlgHom
 

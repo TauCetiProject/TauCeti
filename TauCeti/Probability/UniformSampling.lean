@@ -44,8 +44,13 @@ estimate is the classical union bound over unordered coordinate pairs, using
 
 ## Main results
 
+* `sum_uniformOn_real_eq_of_card_filter_eq`: if every point of a finite nonempty set lies in
+  exactly `k` of finitely many events, their uniform masses sum to `k`;
 * `uniformOn_not_injective_le`, `uniformOn_not_injective_le_one_sub_descFactorial_div_pow`, and
   their `.real` companions bound the uniform-measure mass of collisions;
+* `descFactorial_div_pow_le_one` and `one_sub_descFactorial_div_pow_eq_ofReal` bound the
+  injectivity probability `n.descFactorial m / n ^ m` by `1` and rewrite the collision error
+  `1 - n.descFactorial m / n ^ m` from `ℝ≥0∞` to `ENNReal.ofReal` of its real form;
 * `uniformOn_injective_apply_eq`, `uniformOn_not_injective_apply_eq`, and their `.real` forms
   compute the exact uniform-measure masses;
 * `uniformOn_injective_eq_zero_of_isEmpty`,
@@ -90,6 +95,32 @@ theorem uniformOn_toReal {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonC
       Measure.count_apply_finite _ (hS.inter_of_left T), ← Set.ncard_eq_toFinset_card,
       div_eq_inv_mul]
   · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
+
+open Classical in
+/-- **Double counting under a uniform law**: if every point of a finite nonempty set lies in
+exactly `k` of the sets `E i`, `i ∈ I`, the uniform masses of these sets sum to `k`. -/
+theorem sum_uniformOn_real_eq_of_card_filter_eq {Ω ι : Type*} [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {s : Set Ω} (hs : s.Finite) (hne : s.Nonempty) (I : Finset ι)
+    (E : ι → Set Ω) {k : ℕ} (hk : ∀ x ∈ s, (I.filter fun i ↦ x ∈ E i).card = k) :
+    ∑ i ∈ I, (uniformOn s).real (E i) = k := by
+  have hcard : (hs.toFinset.card : ℝ) ≠ 0 := by
+    exact_mod_cast (hs.toFinset_nonempty.2 hne).card_pos.ne'
+  have h (i : ι) : (uniformOn s).real (E i) =
+      ((hs.toFinset.filter (· ∈ E i)).card : ℝ) / hs.toFinset.card := by
+    rw [measureReal_def, uniformOn_toReal, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
+      Set.ncard_eq_toFinset_card _ hs, Set.ncard_eq_toFinset_card _ (hs.inter_of_left _)]
+    congr 3
+    ext x
+    simp
+  simp_rw [h, ← Finset.sum_div, div_eq_iff hcard]
+  -- Count the pairs `(i, x)` with `x ∈ E i` both ways.
+  have hswap : ∑ i ∈ I, ((hs.toFinset.filter (· ∈ E i)).card : ℝ) =
+      ∑ x ∈ hs.toFinset, ((I.filter fun i ↦ x ∈ E i).card : ℝ) := by
+    simp only [Finset.card_filter]
+    push_cast
+    exact Finset.sum_comm
+  rw [hswap, Finset.sum_congr rfl fun x hx ↦ by rw [hk x (hs.mem_toFinset.1 hx)]]
+  simp [mul_comm]
 
 variable {ι κ : Type*}
 
@@ -139,6 +170,23 @@ theorem uniformOn_real_not_injective_apply_eq [MeasurableSpace κ] [MeasurableSi
   rw [← Set.compl_ofPred, probReal_compl_eq_one_sub (Set.toFinite _).measurableSet,
     uniformOn_real_injective_apply_eq]
 
+/-- The injectivity probability `n.descFactorial m / n ^ m` of a uniform map from an `m`-element
+type to an `n`-element type is at most `1`. -/
+theorem descFactorial_div_pow_le_one (m n : ℕ) : (n.descFactorial m : ℝ) / (n : ℝ) ^ m ≤ 1 :=
+  div_le_one_of_le₀ (by exact_mod_cast Nat.descFactorial_le_pow n m) (by positivity)
+
+/-- The collision error `1 - n.descFactorial m / n ^ m` in `ℝ≥0∞` is the `ENNReal.ofReal` of its
+real counterpart. -/
+theorem one_sub_descFactorial_div_pow_eq_ofReal (m n : ℕ) :
+    1 - (n.descFactorial m : ℝ≥0∞) / (n : ℝ≥0∞) ^ m =
+      ENNReal.ofReal (1 - n.descFactorial m / (n : ℝ) ^ m) := by
+  have hle : (n.descFactorial m : ℝ≥0∞) / (n : ℝ≥0∞) ^ m ≤ 1 :=
+    ENNReal.div_le_of_le_mul (by rw [one_mul]; exact_mod_cast Nat.descFactorial_le_pow n m)
+  rw [ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one]
+  congr 1
+  rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hle)]
+  simp
+
 /-- Unconditional upper bound form of `uniformOn_not_injective_apply_eq`: when `ι → κ` is
 nonempty the two sides are equal, and when `ι → κ` is empty the uniform measure is zero while
 `1 - 0 / 0 = 1`. -/
@@ -159,8 +207,7 @@ theorem uniformOn_real_not_injective_le_one_sub_descFactorial_div_pow [Measurabl
         (Fintype.card κ : ℝ) ^ Fintype.card ι := by
   rcases isEmpty_or_nonempty (ι → κ) with h | h
   · rw [Measure.eq_zero_of_isEmpty (uniformOn (Set.univ : Set (ι → κ))), measureReal_zero_apply]
-    exact sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast Nat.descFactorial_le_pow _ _)
-      (by positivity))
+    exact sub_nonneg.2 (descFactorial_div_pow_le_one _ _)
   · exact uniformOn_real_not_injective_apply_eq.le
 
 end

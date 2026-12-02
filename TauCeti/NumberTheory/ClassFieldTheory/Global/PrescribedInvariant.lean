@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.CharacterCarry
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LayerInvariant
+import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree
@@ -269,13 +270,10 @@ private theorem exists_comp_absoluteGaloisGroupMap_eq_comp_restrictNormalHom
           E).toAdditive ∧
       χv (.ofMul (frobeniusAlgEquiv (K := v.adicCompletion K) (L := E))) =
         ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
-  have hτζ : τ ζ ^ Nat.card 𝓀[v.adicCompletion K] ^ n = τ ζ := by
-    rw [← map_pow, ← Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos), pow_succ,
-      hζ.pow_eq_one, one_mul]
-  have hmem : τ ζ ∈ E := hE <| rootSet_subset_unramifiedExtension _ _ n <| by
-    rw [Polynomial.mem_rootSet]
-    refine ⟨Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hn Finite.one_lt_card), ?_⟩
-    simp [hτζ]
+  have hτζ : τ ζ ^ Nat.card 𝓀[v.adicCompletion K] ^ n = τ ζ :=
+    TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero n Nat.card_pos.ne')
+      (by rw [← map_pow, hζ.pow_eq_one, map_one])
+  have hmem : τ ζ ∈ E := hE (mem_unramifiedExtension_of_pow_natCard_pow_eq_self hn hτζ)
   let ζv : E := ⟨τ ζ, hmem⟩
   have hζv : IsPrimitiveRoot ζv (Nat.card 𝓀[v.adicCompletion K] ^ n - 1) :=
     IsPrimitiveRoot.of_map_of_injective (f := E.val) (hζ.map_of_injective τ.injective)
@@ -615,13 +613,9 @@ private theorem exists_coe_eq_ofMul_units_map {U : Subgroup (AbsoluteGaloisGroup
   have hle : τ'.fieldRange.fixingSubgroup ≤ U.comap
       (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup (v.adicCompletion K) →*
         AbsoluteGaloisGroup K) := by
-    intro g' hg'
-    rw [Subgroup.mem_comap, hF, IntermediateField.mem_fixingSubgroup_iff]
-    intro x hx
-    have h : τ (absoluteGaloisGroupMap τ g' x) = τ x := by
-      rw [absoluteGaloisGroupMap_commutes, hτ ⟨x, hx⟩]
-      exact (IntermediateField.mem_fixingSubgroup_iff _ _).1 hg' _ ⟨_, rfl⟩
-    exact τ.injective h
+    rw [hF]
+    exact F.fixingSubgroup_le_comap_absoluteGaloisGroupMap τ'.fieldRange τ
+      (fun x hx ↦ ⟨algebraMap F (w.adicCompletion F) ⟨x, hx⟩, (hτ ⟨x, hx⟩).symm⟩)
   obtain ⟨b₀, hb₀⟩ : ((Additive.toMul (c : UnitsCoeff (v.adicCompletion K)) :
       (SeparableClosure (v.adicCompletion K))ˣ) : SeparableClosure (v.adicCompletion K)) ∈
         τ'.fieldRange := by

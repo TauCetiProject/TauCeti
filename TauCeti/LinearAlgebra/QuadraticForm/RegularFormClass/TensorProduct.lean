@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TensorProduct
 
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+
 /-!
 # Tensor products of regular-form classes
 
@@ -172,19 +174,12 @@ private noncomputable def presentedFormTensorBasis (p q : RegularFormPresentatio
 
 private theorem presentedFormTensorBasis_isOrtho (p q : RegularFormPresentation K) :
     (associated (R := K) ((presentedForm p).tmul (presentedForm q))).IsOrthoᵢ
-      (presentedFormTensorBasis p q) := by
-  intro i j hij
-  simp only [Function.onFun, QuadraticForm.associated_tmul, presentedFormTensorBasis,
-    Module.Basis.reindex_apply]
-  rw [Module.Basis.tensorProduct_apply', Module.Basis.tensorProduct_apply',
-    LinearMap.BilinForm.tensorDistrib_tmul]
-  rw [associated_presentedForm_basisFun, associated_presentedForm_basisFun]
-  split_ifs with h₁ h₂
-  · exfalso
-    apply hij
-    apply (presentedFormTensorIndexEquiv p q).symm.injective
-    exact Prod.ext h₂ h₁
-  all_goals simp
+      (presentedFormTensorBasis p q) := fun i j hij ↦ by
+  rw [presentedForm_eq_weightedSumSquares, presentedForm_eq_weightedSumSquares]
+  simpa only [Function.onFun, presentedFormTensorBasis, Module.Basis.reindex_apply] using
+    QuadraticForm.isOrthoᵢ_associated_tmul_tensorProduct
+      (isOrthoᵢ_associated_weightedSumSquares _) (isOrthoᵢ_associated_weightedSumSquares _)
+      ((presentedFormTensorIndexEquiv p q).symm.injective.ne hij)
 
 /-- Tensoring two diagonal presentations presents the tensor product of their quadratic forms. -/
 noncomputable def presentedFormTensorIsometryEquiv (p q : RegularFormPresentation K) :
@@ -205,12 +200,9 @@ noncomputable def presentedFormTensorIsometryEquiv (p q : RegularFormPresentatio
     have hk' : k = e (e.symm k) := (e.apply_symm_apply k).symm
     rw [hk']
     rcases e.symm k with ⟨i, j⟩
-    simp only [presentedFormTensorBasis, Module.Basis.reindex_apply,
-      Module.Basis.tensorProduct_apply',
-      QuadraticForm.tensorDistrib_tmul]
-    rw [presentedForm_basisFun, presentedForm_basisFun]
-    simp [e, presentedFormTensorIndexEquiv, RegularFormPresentation.tmul_apply,
-      smul_eq_mul, mul_comm]
+    rw [presentedFormTensorBasis, Module.Basis.reindex_apply, Equiv.symm_apply_apply,
+      QuadraticForm.tmul_tensorProduct_apply, presentedForm_basisFun, presentedForm_basisFun]
+    simp [e, presentedFormTensorIndexEquiv, RegularFormPresentation.tmul_apply]
   exact ⟨e.toLinearEquiv, fun x => hform ▸ e.map_app x⟩
 
 -- Mathlib's orthogonal-basis isometry is definitionally the basis representation map; this
@@ -313,8 +305,8 @@ theorem presentedForm_tmul_one (p : RegularFormPresentation K) :
     (presentedForm (p.tmul (RegularFormPresentation.one (K := K)))).Equivalent
       (presentedForm p) := by
   rw [presentedForm_eq_weightedSumSquares, presentedForm_eq_weightedSumSquares]
-  refine QuadraticForm.equivalent_weightedSumSquares_of_comp_eq (finCongr (mul_one p.1)) ?_
-  funext i
+  refine QuadraticForm.equivalent_weightedSumSquares_of_comp_eq (finCongr (mul_one p.1))
+    fun i ↦ congrArg (· • (1 : K)) ?_
   simp only [RegularFormPresentation.one, RegularFormPresentation.tmul, finProdFinEquiv,
     Equiv.symm_mk, Equiv.coe_fn_mk, mul_one]
   exact congrArg p.2 (Fin.ext (by simp [Fin.divNat]; rfl))

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.SkewAdjoint
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Hyperbolic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Symplectic.Plane
@@ -57,13 +58,24 @@ together and negative values together
 are the hyperbolic ones (`κ > 0`, one for each `κ`), the elliptic ones (`κ < 0`, two for each
 `κ`, told apart by the sign of the Hamiltonian) and the two parabolic ones (`κ = 0`).
 
+In terms of quadratic forms rather than endomorphisms, a quadratic form `Q` on a symplectic plane
+that takes both a negative and a positive value is `ν x y` with `ν > 0` in the dual coordinates of
+some Darboux basis (`TauCeti.SymplecticForm.exists_isDarbouxBasis_eq_smul_hyperbolic`). After
+making the two given vectors `u`, `w` orthogonal for `Q`, the vectors `√(Q w) u ± √(-Q u) w` are
+null for `Q`, and a rescaling of them is a Darboux basis in which `Q` is a multiple of the
+hyperbolic block (`TauCeti.SymplecticForm.eq_polar_smul_hyperbolic_of_apply_eq_zero`).
+
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul`: elliptic pairs.
 * `TauCeti.SymplecticForm.exists_apply_eq_one_apply_eq_zero_apply_eq_smul`: parabolic pairs.
 * `TauCeti.SymplecticForm.exists_apply_eq_one_apply_eq_smul_apply_eq_neg_smul`: hyperbolic pairs.
+* `exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul_of_neg_of_mul_self_eq_smul_one`:
+  elliptic pairs on a plane for `A² = κ`, `κ < 0`.
 * `TauCeti.SymplecticForm.exists_isSymplectomorphism_forall_apply_eq_iff`: the classification of
   the symplectic Lie algebra of a plane up to linear symplectomorphism.
+* `TauCeti.SymplecticForm.exists_isDarbouxBasis_eq_smul_hyperbolic`: an indefinite quadratic form
+  on a symplectic plane is a positive multiple of the hyperbolic block of a Darboux basis.
 
 ## References
 
@@ -174,6 +186,27 @@ theorem exists_apply_eq_one_apply_eq_smul_apply_eq_neg_smul [Nontrivial V] {A : 
 
 section Plane
 
+/-- **Elliptic normal pairs on a plane.** On a symplectic plane, an endomorphism `A` with
+`A² = κ`, `κ < 0`, has a pair `(q, p)` with `ω(q, p) = 1`, `A q = -c p` and `A p = c q` for some
+`c` with `c² = -κ`. -/
+theorem exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul_of_neg_of_mul_self_eq_smul_one
+    (hV : finrank ℝ V = 2) {A : Module.End ℝ V} {κ : ℝ} (hκ : κ < 0) (hAA : A * A = κ • 1) :
+    ∃ c : ℝ, c ^ 2 = -κ ∧ ∃ q p : V, ω q p = 1 ∧ A q = -c • p ∧ A p = c • q := by
+  -- Take `c = ±√(-κ)` with the sign of `ω(A v, v)` for some `v ≠ 0`.
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨v, hv0⟩ := exists_ne (0 : V)
+  have hv := apply_ne_zero_of_neg_of_mul_self_eq_smul_one (ω := ω) hV hκ hAA hv0
+  have hsqrt : 0 < √(-κ) := Real.sqrt_pos.2 (neg_pos.2 hκ)
+  have hsqrt2 : √(-κ) ^ 2 = -κ := Real.sq_sqrt (neg_nonneg.2 hκ.le)
+  obtain ⟨c, hsq, hc⟩ : ∃ c : ℝ, c ^ 2 = -κ ∧ 0 < c * ω (A v) v := by
+    rcases lt_or_gt_of_ne hv with h | h
+    · exact ⟨-√(-κ), by rw [neg_sq, hsqrt2], by nlinarith⟩
+    · exact ⟨√(-κ), hsqrt2, by positivity⟩
+  have hAAv : A (A v) = -(c ^ 2) • v := by
+    simpa [hsq] using LinearMap.congr_fun hAA v
+  obtain ⟨q, p, hqp, hAq, hAp, -⟩ := exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul hAAv hc
+  exact ⟨c, hsq, q, p, hqp, hAq, hAp⟩
+
 /-- **Williamson's classification on a symplectic plane.** Two elements `A` and `B` of the
 symplectic Lie algebras of symplectic planes `(V, ω)` and `(W, ω')` are conjugate by a linear
 symplectomorphism exactly when their squares are the same homothety and their Hamiltonians
@@ -215,17 +248,14 @@ theorem exists_isSymplectomorphism_forall_apply_eq_iff (hV : finrank ℝ V = 2)
     · exact ⟨-b, by ring, by nlinarith⟩
     · exact ⟨b, rfl, mul_pos hb hx⟩
   rcases lt_trichotomy κ 0 with hκ0 | rfl | hκ0
-  · -- Elliptic: `κ = -c²`.
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    have hb : 0 < √(-κ) := Real.sqrt_pos.2 (by linarith)
-    have hb2 : √(-κ) ^ 2 = -κ := Real.sq_sqrt (by linarith)
-    obtain ⟨c, hc2, hcv⟩ :=
-      hchoose _ hb _ (apply_ne_zero_of_neg_of_mul_self_eq_smul_one hV hκ0 hAA hv)
-    have hc0 : c ≠ 0 := by rintro rfl; simp at hcv
-    obtain ⟨w, hcw⟩ := hsign c hc0 ⟨v, hcv⟩
+  · -- Elliptic: `κ = -c²`, where `c` has the sign of the Hamiltonian of `A`, `ω(A q, q) = c`.
+    obtain ⟨c, hc2, q, p, hqp, hAq, hAp⟩ :=
+      exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul_of_neg_of_mul_self_eq_smul_one
+        (ω := ω) hV hκ0 hAA
+    have hc0 : c ≠ 0 := by rintro rfl; linarith
+    have hcq : ω (A q) q = c := by simp [hAq, ← ω.neg_eq q p, hqp]
+    obtain ⟨w, hcw⟩ := hsign c hc0 ⟨q, by rw [hcq]; exact mul_self_pos.2 hc0⟩
     have hκc : κ = -(c ^ 2) := by linarith
-    obtain ⟨q, p, hqp, hAq, hAp, -⟩ :=
-      exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul (by rw [hAAv, hκc]) hcv
     obtain ⟨q', p', hqp', hBq, hBp, -⟩ :=
       exists_apply_eq_one_apply_eq_neg_smul_apply_eq_smul (by rw [hBBw, hκc]) hcw
     exact exists_isSymplectomorphism_forall_apply_eq_of_pair hV hW hqp hqp'
@@ -273,6 +303,101 @@ theorem exists_isSymplectomorphism_forall_apply_eq_iff (hV : finrank ℝ V = 2)
     exact exists_isSymplectomorphism_forall_apply_eq_of_pair hV hW hqp hqp'
       (x₁ := √κ) (y₁ := 0) (x₂ := 0) (y₂ := -√κ) (by simp [hAq]) (by simp [hAp])
       (by simp [hBq]) (by simp [hBp])
+
+/-- A quadratic form taking a negative value at `u` and a positive value at `w`, with
+`B(u, w) = 0` for its polar form `B` and `ω(u, w) > 0`, is a positive multiple of the hyperbolic
+block of a Darboux basis. The two vectors `√(Q w) u ± √(-Q u) w` are null for `Q`, and a rescaling
+of them is a Darboux basis. -/
+private theorem exists_isDarbouxBasis_eq_smul_hyperbolic_of_polar_eq_zero (hV : finrank ℝ V = 2)
+    {Q : QuadraticForm ℝ V} {u w : V} (hu : Q u < 0) (hw : 0 < Q w)
+    (huw : QuadraticMap.polar Q u w = 0) (hω : 0 < ω u w) :
+    ∃ (b : Basis (Fin 1 × Fin 2) ℝ V) (ν : ℝ), ω.IsDarbouxBasis b ∧ 0 < ν ∧
+      Q = ν • hyperbolic b 0 := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
+  -- In the coordinates of `(u, w)`, `Q` is the diagonal form `s² Q u + t² Q w`.
+  have hQ (s t : ℝ) : Q (s • u + t • w) = s ^ 2 * Q u + t ^ 2 * Q w := by
+    simp only [QuadraticMap.map_add, QuadraticMap.map_smul, QuadraticMap.polar_smul_left,
+      QuadraticMap.polar_smul_right, huw, smul_eq_mul]
+    ring
+  set α := √(-Q u)
+  set β := √(Q w)
+  have hα : 0 < α := Real.sqrt_pos.2 (neg_pos.2 hu)
+  have hα2 : α ^ 2 = -Q u := Real.sq_sqrt (neg_nonneg.2 hu.le)
+  have hβ2 : β ^ 2 = Q w := Real.sq_sqrt hw.le
+  set k := 2 * α * β * ω u w
+  have hk : 0 < k := by positivity
+  set q := (k⁻¹ * β) • u + (k⁻¹ * α) • w
+  set p := (-β) • u + α • w
+  have hq : Q q = 0 := by
+    rw [hQ]
+    linear_combination (k⁻¹ ^ 2 * Q u) * hβ2 + (k⁻¹ ^ 2 * Q w) * hα2
+  have hp : Q p = 0 := by
+    rw [hQ]
+    linear_combination (Q u) * hβ2 + (Q w) * hα2
+  have hqp : ω q p = 1 := by
+    rw [ω.apply_smul_add_smul]
+    field_simp
+    ring
+  have hpolar : QuadraticMap.polar Q q p = -4 * k⁻¹ * Q u * Q w := by
+    have hsum : q + p = (k⁻¹ * β + -β) • u + (k⁻¹ * α + α) • w := by
+      simp only [q, p]
+      module
+    rw [QuadraticMap.polar, hsum, hQ, hq, hp]
+    linear_combination ((k⁻¹ - 1) ^ 2 * Q u) * hβ2 + ((k⁻¹ + 1) ^ 2 * Q w) * hα2
+  obtain ⟨b, hb, hbv⟩ := exists_isDarbouxBasis_coe_eq (ω := ω) (n := 1) (by omega)
+    (v := fun i ↦ ![q, p] i.2) (fun _ _ ↦ ω.self_eq_zero q) (fun _ _ ↦ ω.self_eq_zero p)
+    (fun i j ↦ by simp [Subsingleton.elim i j, hqp])
+  have hb₀ : b (0, 0) = q := by simp [hbv]
+  have hb₁ : b (0, 1) = p := by simp [hbv]
+  refine ⟨b, QuadraticMap.polar Q (b (0, 0)) (b (0, 1)), hb, ?_,
+    eq_polar_smul_hyperbolic_of_apply_eq_zero b (hb₀ ▸ hq) (hb₁ ▸ hp)⟩
+  rw [hb₀, hb₁, hpolar]
+  have : 0 < -Q u * Q w * k⁻¹ := by have := neg_pos.2 hu; positivity
+  linarith
+
+/-- **The hyperbolic normal form on a symplectic plane.** On a symplectic plane `(V, ω)`, a
+quadratic form `Q` taking both a negative and a positive value is a positive multiple `ν x y` of
+the hyperbolic block of some Darboux basis `(q, p)` with dual coordinates `(x, y)`. -/
+theorem exists_isDarbouxBasis_eq_smul_hyperbolic (hV : finrank ℝ V = 2) {Q : QuadraticForm ℝ V}
+    {u v : V} (hu : Q u < 0) (hv : 0 < Q v) :
+    ∃ (b : Basis (Fin 1 × Fin 2) ℝ V) (ν : ℝ), ω.IsDarbouxBasis b ∧ 0 < ν ∧
+      Q = ν • hyperbolic b 0 := by
+  -- Make `v` orthogonal to `u` for the polar form `B` of `Q`: `w = v - (B(u, v) / (2 Q u)) u`
+  -- still has `Q w > 0`.
+  set c := -(QuadraticMap.polar Q u v / (2 * Q u))
+  set w := v + c • u
+  have hu0 : Q u ≠ 0 := hu.ne
+  have huw : QuadraticMap.polar Q u w = 0 := by
+    simp only [w, c, QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right,
+      QuadraticMap.polar_self, smul_eq_mul, nsmul_eq_mul]
+    field_simp
+    ring
+  have hw : 0 < Q w := by
+    have h : Q w = Q v - QuadraticMap.polar Q u v ^ 2 / (4 * Q u) := by
+      simp only [w, c, QuadraticMap.map_add, QuadraticMap.map_smul,
+        QuadraticMap.polar_smul_right, QuadraticMap.polar_comm Q v u, smul_eq_mul]
+      field_simp
+      ring
+    have : QuadraticMap.polar Q u v ^ 2 / (4 * Q u) ≤ 0 :=
+      div_nonpos_iff.2 (.inl ⟨sq_nonneg _, by linarith⟩)
+    linarith
+  -- The vectors `u` and `w` are linearly independent, so `ω(u, w) ≠ 0`.
+  have hli : LinearIndependent ℝ ![u, w] := by
+    refine LinearIndependent.pair_iff.2 fun s t hst ↦ ?_
+    have h := congrArg (QuadraticMap.polar Q u) hst
+    simp only [QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right,
+      QuadraticMap.polar_self, huw, QuadraticMap.polar_zero_right, smul_eq_mul, nsmul_eq_mul,
+      mul_zero, add_zero] at h
+    have hs : s = 0 := by simpa [hu0] using h
+    subst hs
+    have hw0 : w ≠ 0 := fun h ↦ by simp [h] at hw
+    exact ⟨rfl, by simpa [hw0] using hst⟩
+  have hω : ω u w ≠ 0 := fun h ↦ not_linearIndependent_of_apply_eq_zero hV h hli
+  rcases hω.lt_or_gt with hω | hω
+  · refine exists_isDarbouxBasis_eq_smul_hyperbolic_of_polar_eq_zero hV (u := -u) (w := w)
+      (by rwa [QuadraticMap.map_neg]) hw (by rw [QuadraticMap.polar_neg_left, huw, neg_zero]) ?_
+    simpa using hω
+  · exact exists_isDarbouxBasis_eq_smul_hyperbolic_of_polar_eq_zero hV hu hw huw hω
 
 end Plane
 

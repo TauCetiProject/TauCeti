@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 public import Mathlib.Data.Finsupp.Basic
@@ -21,7 +21,11 @@ multiplicities are additive on binary biproducts and vanish exactly on zero obje
 object has nonzero multiplicity precisely when it maps nontrivially into the given object.
 
 Uniqueness uses Mathlib's `HomOrthogonal.equiv_of_iso`: Schur's lemma makes the chosen simple
-representatives hom orthogonal and their endomorphism rings division rings.
+representatives hom orthogonal and their endomorphism rings division rings. For an object in
+`IsFiniteSemisimpleCategory C`, the chosen simple decomposition of a simple object has a unique
+summand (`uniqueChosenSimpleIndex`), and `chosenSimpleDecompIso` identifies that simple object
+with the chosen representative of its summand's class (`classOf_chosenSimpleFamily`,
+`chosenSimpleDecompIso_hom`, `chosenSimpleDecompIso_inv`).
 -/
 
 public section
@@ -229,9 +233,8 @@ theorem simpleMultiplicities_apply_classOf_ne_zero_iff (X S : C) [Simple S] :
   rw [hsum]
   constructor
   · rintro ⟨i, ⟨a⟩⟩
-    refine ⟨a.hom ≫ biproduct.ι A i ≫ e.inv, ?_⟩
-    intro h
-    exact biproduct_ι_comp_inv_ne_zero e i ((cancel_epi a.hom).1 (by simpa using h))
+    exact ⟨a.hom ≫ biproduct.ι A i ≫ e.inv,
+      fun h ↦ Simple.not_isZero S (.of_mono_eq_zero _ h)⟩
   · rintro ⟨f, hf⟩
     obtain ⟨i, hi⟩ : ∃ i, f ≫ e.hom ≫ biproduct.π A i ≠ 0 := by
       by_contra! h
@@ -240,5 +243,56 @@ theorem simpleMultiplicities_apply_classOf_ne_zero_iff (X S : C) [Simple S] :
       exact biproduct.hom_ext _ _ fun i ↦ by simpa using h i
     have := isIso_of_hom_simple hi
     exact ⟨i, ⟨asIso (f ≫ e.hom ≫ biproduct.π A i)⟩⟩
+
+namespace IsFiniteSemisimpleCategory
+
+/-- For a simple object `S`, the chosen simple decomposition of `S` has a unique index. -/
+instance uniqueChosenSimpleIndex (S : C) [Simple S] : Unique (chosenSimpleIndex S) :=
+  (exists_equiv_of_iso_biproduct_simples (chosenSimpleFamily S)
+    (fun _ : Unit ↦ S) ((chosenSimpleIso S).symm ≪≫
+      (biproductUniqueIso (fun _ : Unit ↦ S)).symm)).choose.unique
+
+/-- For a simple object `S`, the decomposition projection and inclusion at the unique index of its
+chosen simple decomposition form an isomorphism
+`S ≅ (SimpleClasses.classOf (chosenSimpleFamily S default)).repr`. -/
+def chosenSimpleDecompIso (S : C) [Simple S] :
+    S ≅ (SimpleClasses.classOf (chosenSimpleFamily S default)).repr :=
+  chosenSimpleIso S ≪≫ biproductUniqueIso (chosenSimpleFamily S) ≪≫
+    (SimpleClasses.classOfReprIso _).symm
+
+/-- The unique simple summand in the chosen simple decomposition of a simple object `S` has
+the same simple class as `S`. -/
+@[simp]
+theorem classOf_chosenSimpleFamily (S : C) [Simple S] :
+    SimpleClasses.classOf (chosenSimpleFamily S default) = SimpleClasses.classOf S :=
+  (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2
+    ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ (chosenSimpleDecompIso S).symm⟩
+
+/-- The forward morphism of `chosenSimpleDecompIso` is the decomposition projection at the unique
+index. -/
+@[simp]
+theorem chosenSimpleDecompIso_hom (S : C) [Simple S] :
+    (chosenSimpleDecompIso S).hom =
+      SimpleClasses.decompProj (chosenSimpleFamily S) (chosenSimpleIso S) default := by
+  simp only [chosenSimpleDecompIso, SimpleClasses.decompProj_def, Iso.trans_hom, Iso.symm_hom]
+  congr 2
+  refine biproduct.desc_eq.trans ?_
+  simp only [Finset.univ_unique, limitBiconeOfUnique_bicone_ι, Finset.sum_singleton, eqToHom_refl]
+  exact Category.comp_id _
+
+/-- The inverse morphism of `chosenSimpleDecompIso` is the decomposition inclusion at the unique
+index. -/
+@[simp]
+theorem chosenSimpleDecompIso_inv (S : C) [Simple S] :
+    (chosenSimpleDecompIso S).inv =
+      SimpleClasses.decompIncl (chosenSimpleFamily S) (chosenSimpleIso S) default := by
+  simp only [chosenSimpleDecompIso, SimpleClasses.decompIncl_def, Iso.trans_inv, Iso.symm_inv,
+    Category.assoc]
+  congr 2
+  refine biproduct.lift_eq.trans ?_
+  simp only [Finset.univ_unique, limitBiconeOfUnique_bicone_π, Finset.sum_singleton, eqToHom_refl]
+  exact Category.id_comp _
+
+end IsFiniteSemisimpleCategory
 
 end TauCeti

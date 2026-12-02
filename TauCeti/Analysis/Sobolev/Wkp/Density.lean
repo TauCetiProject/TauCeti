@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothDensity
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 
 /-!
@@ -24,7 +25,7 @@ the bundled Sobolev norm. No boundary regularity or boundedness assumption is ne
 this is a whole-space result; it does not assert test-function density on proper open domains.
 
 The argument follows Evans, *Partial Differential Equations*, §5.3.1, using
-`TauCeti.exists_contDiff_hasCompactSupport_approximation` and
+`TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le` and
 `TauCeti.Wkp.dense_contDiff_representatives`.
 -/
 
@@ -112,11 +113,9 @@ theorem Wkp.tendsto_ofTestFunctionₗ_of_contDiffOn {I : Type*} {l : Filter I}
           (((phi j).contDiff.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable.sub
             ((ContinuousOn.continuousOn_iteratedFDeriv hf Omega.isOpen
               (by simp)).aestronglyMeasurable Omega.isOpen.measurableSet))
-        filter_upwards [htest, hgrad, ae_restrict_mem Omega.isOpen.measurableSet]
-          with x hx hy hxO
+        filter_upwards [htest, hgrad] with x hx hy
         simp only [Pi.sub_apply, hx, hy]
-        exact norm_iteratedGradientChain_sub k ((phi j).contDiff.of_le (by simp)).contDiffAt
-          (hf.contDiffAt (Omega.isOpen.mem_nhds hxO))
+        exact norm_iteratedGradientChain_sub_iteratedGradientChain_eq_norm_iteratedFDeriv_sub k
 
 /-- Every whole-space higher-order Sobolev function with a smooth representative belongs to
 the closure of test functions in the full Sobolev norm, for finite `p`. -/
@@ -124,7 +123,8 @@ private theorem Wkp.mem_wkp0Submodule_top_of_contDiff (hp : p ≠ ⊤)
     (k : ℕ) (u : Wkp mu ⊤ p k) {f : E → ℝ} (hf : ContDiff ℝ ∞ f)
     (hu : (value k u : E → ℝ) =ᵐ[mu.restrict (⊤ : Opens E)] f) :
     u ∈ wkp0Submodule mu ⊤ p k := by
-  obtain ⟨g, hg, _, hlim⟩ := exists_contDiff_hasCompactSupport_approximation hp hf k le_top
+  obtain ⟨g, hg, -, _, hlim⟩ :=
+    exists_contDiff_hasCompactSupport_approximation_norm_le hp hf k le_top
       (memLp_iteratedFDeriv_of_contDiffOn k u (hf.of_le (by simp)).contDiffOn hu)
   let phi : ℕ → 𝓓((⊤ : Opens E), ℝ) := fun j =>
     ⟨g j, (hg j).1, (hg j).2, subset_univ _⟩
@@ -155,5 +155,30 @@ theorem Wkp.denseRange_ofTestFunctionₗ_top (hp : p ≠ ⊤) (k : ℕ) :
   intro u
   rw [← coe_wkp0Submodule, wkp0Submodule_top_eq_top hp]
   trivial
+
+/-- A bounded whole-space Sobolev function has test-function approximants that preserve its
+almost-everywhere uniform bound and converge in the full Sobolev norm. -/
+theorem Wkp.exists_testFunction_approximation_norm_le (hp : p ≠ ⊤) (k : ℕ)
+    (u : Wkp mu ⊤ p k) {R : ℝ}
+    (hR : ∀ᵐ x ∂mu.restrict (⊤ : Opens E), ‖value k u x‖ ≤ R) :
+    ∃ φ : ℕ → 𝓓((⊤ : Opens E), ℝ),
+      (∀ j x, ‖φ j x‖ ≤ R) ∧
+      Tendsto (fun j ↦ ofTestFunctionₗ (mu := mu) (p := p) k (φ j)) atTop (𝓝 u) := by
+  let T := ofTestFunctionₗ (mu := mu) (Omega := ⊤) (p := p) k
+  let S : Set (Wkp mu ⊤ p k) := {v | ∃ φ : 𝓓((⊤ : Opens E), ℝ), (∀ x, ‖φ x‖ ≤ R) ∧ T φ = v}
+  obtain ⟨v, f, hf, hval, hb, hv⟩ := exists_contDiff_approximation_norm_le hp k u
+  have hs (j : ℕ) : v j ∈ closure S := by
+    have hf' : ContDiff ℝ k (f j) := (hf j).of_le (by simp)
+    obtain ⟨g, hg, hpoint, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le
+      hp (hf j) k le_top (memLp_iteratedFDeriv_of_contDiffOn k (v j) hf'.contDiffOn (hval j))
+    let φ : ℕ → 𝓓((⊤ : Opens E), ℝ) := fun i ↦
+      ⟨g i, (hg i).1, (hg i).2, subset_univ _⟩
+    refine mem_closure_of_tendsto
+      (tendsto_ofTestFunctionₗ_of_contDiffOn k (v j) hf'.contDiffOn (hval j) φ hlim) ?_
+    exact .of_forall fun i ↦ ⟨φ i, fun x ↦ (hpoint i x).trans (hb R hR j x), rfl⟩
+  have hu : u ∈ closure S := isClosed_closure.mem_of_tendsto hv (.of_forall hs)
+  obtain ⟨seq, hseq, hconv⟩ := mem_closure_iff_seq_limit.mp hu
+  choose φ hφ hT using hseq
+  exact ⟨φ, hφ, hconv.congr fun j ↦ (hT j).symm⟩
 
 end TauCeti

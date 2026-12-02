@@ -46,9 +46,11 @@ splitting off the first coordinate identifies the closed unit ball with the cube
 * `TauCeti.cubeCenter`, `TauCeti.cubeRadius`: the centre of `I^N` and the `sup` radius around
   it.
 * `TauCeti.cubeRadius_le_one` and `TauCeti.cubeRadius_eq_one_iff`: the radius is at most one,
-  with equality exactly on `Cube.boundary N`.
+  with equality exactly on `Cube.boundary N`; off the boundary `1 - r²` is positive
+  (`TauCeti.one_sub_cubeRadius_sq_pos`).
 * `TauCeti.cubeScale`: radial rescaling of a cube point, and `TauCeti.cubeRadius_cubeScale`: it
-  scales the radius.
+  scales the radius. Rescaling by `s ≥ 1` maps the points of radius at most `1 / s` bijectively
+  onto the cube (`TauCeti.cubeScale_injOn`, `TauCeti.exists_cubeScale_eq`).
 * `TauCeti.openBoxContraction`: the contraction of the open box of `I × I^N` onto the centre of
   its top face, which keeps the open box inside itself (`TauCeti.openBoxContraction_mem_openBox`).
 * `TauCeti.openBoxContractionTo`: the contraction of the open box onto an arbitrary point `(1, c)`
@@ -58,6 +60,11 @@ splitting off the first coordinate identifies the closed unit ball with the cube
   ball of the sup norm carries `Cube.boundary N` onto the unit sphere.
 * `TauCeti.closedBallHomeomorphProd`: the closed unit ball of the sup norm on `Fin (n + 1) → ℝ` is
   homeomorphic to `I × I^(Fin n)`, carrying the unit sphere onto `Cube.prodBoundary (Fin n)`.
+* `TauCeti.squareHomeomorphClosedBall`, `TauCeti.coe_squareHomeomorphClosedBall_apply`, and
+  `TauCeti.norm_squareHomeomorphClosedBall_eq_one_iff`:
+  identification of `I × I` with the closed unit ball of any two-dimensional real normed space,
+  carrying `TauCeti.squareBoundary` onto the unit sphere, inducing
+  `TauCeti.squareBoundaryHomeomorphSphere` and `TauCeti.coe_squareBoundaryHomeomorphSphere_apply`.
 -/
 
 public section
@@ -285,6 +292,12 @@ theorem cubeRadius_eq_one_iff (z : I^N) : cubeRadius z = 1 ↔ z ∈ Cube.bounda
     rw [dist_apply_cubeCenter]
     rcases hi with hi | hi <;> rw [hi] <;> norm_num
 
+/-- Off the boundary of the cube, the radius is less than one, so `1 - r²` is positive. -/
+theorem one_sub_cubeRadius_sq_pos {z : I^N} (hz : z ∉ Cube.boundary N) :
+    0 < 1 - cubeRadius z ^ 2 := by
+  have h := (cubeRadius_le_one z).lt_of_ne (mt (cubeRadius_eq_one_iff z).1 hz)
+  nlinarith [cubeRadius_nonneg z]
+
 /-- Radial rescaling is honest, that is, the clamping in `TauCeti.cubeScale` is inactive, as
 soon as the rescaled radius still fits inside the cube. -/
 theorem cubeScale_apply_coe {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadius z ≤ 1) (i : N) :
@@ -326,6 +339,31 @@ theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRad
     intro i
     rw [dist_apply_cubeCenter, le_div_iff₀' hs0, ← key i, ← dist_apply_cubeCenter]
     exact dist_le_pi_dist _ _ i
+
+/-- Rescaling radially by a positive factor `s` is injective on the points whose rescaled radius
+still fits in the cube. -/
+theorem cubeScale_injOn {s : ℝ} (hs : 0 < s) :
+    Set.InjOn (cubeScale (N := N) s) {z | s * cubeRadius z ≤ 1} := fun z hz z' hz' h ↦
+  funext fun i ↦ Subtype.ext <| by
+    have h₁ := cubeScale_apply_coe hs.le hz i
+    rw [h, cubeScale_apply_coe hs.le hz' i] at h₁
+    exact (sub_left_inj.1 (mul_right_cancel₀ hs.ne' (add_left_cancel h₁))).symm
+
+/-- Rescaling radially by `s ≥ 1` maps the points whose rescaled radius fits in the cube onto the
+cube: `y` is the rescaling of `TauCeti.cubeScale s⁻¹ y`. -/
+theorem exists_cubeScale_eq {s : ℝ} (hs : 1 ≤ s) (y : I^N) :
+    ∃ z, s * cubeRadius z ≤ 1 ∧ cubeScale s z = y := by
+  have hs0 : 0 < s := zero_lt_one.trans_le hs
+  have hy := cubeRadius_le_one y
+  have hinv : s⁻¹ * cubeRadius y ≤ 1 := by
+    nlinarith [inv_le_one_of_one_le₀ hs, cubeRadius_nonneg y]
+  have hr : s * cubeRadius (cubeScale s⁻¹ y) = cubeRadius y := by
+    rw [cubeRadius_cubeScale (inv_nonneg.2 hs0.le) hinv, ← mul_assoc, mul_inv_cancel₀ hs0.ne',
+      one_mul]
+  refine ⟨cubeScale s⁻¹ y, hr ▸ hy, funext fun i ↦ Subtype.ext ?_⟩
+  rw [cubeScale_apply_coe hs0.le (hr ▸ hy), cubeScale_apply_coe (inv_nonneg.2 hs0.le) hinv]
+  field_simp
+  ring
 
 
 /-! ### The cube as the closed unit ball of the sup norm -/
@@ -386,5 +424,56 @@ theorem closedBallHomeomorphProd_mem_prodBoundary_iff {n : ℕ}
     rw [← norm_cubeHomeomorphClosedBall_eq_one_iff, Homeomorph.apply_symm_apply]
   rw [mem_sphere_zero_iff_norm, hx, closedBallHomeomorphProd, Homeomorph.trans_apply,
     cubeSplitHomeomorph_mem_prodBoundary_iff]
+
+/-- Identification of the unit square `I × I` with the closed unit ball of any two-dimensional real
+normed space, carrying the boundary of the square onto the unit sphere. -/
+def squareHomeomorphClosedBall {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hF : Module.finrank ℝ F = 2) :
+    (I × I) ≃ₜ Metric.closedBall (0 : F) 1 :=
+  haveI : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
+  Homeomorph.finTwoArrow.symm.trans <|
+    (cubeHomeomorphClosedBall (Fin 2)).trans <|
+      closedBallHomeomorphOfFinrankEq (by simp [hF])
+
+/-- `TauCeti.squareHomeomorphClosedBall` acts as the composition of
+`Homeomorph.finTwoArrow.symm`, `TauCeti.cubeHomeomorphClosedBall`, and
+`TauCeti.closedBallHomeomorphOfFinrankEq`. -/
+theorem coe_squareHomeomorphClosedBall_apply {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hF : Module.finrank ℝ F = 2) (p : I × I) :
+    (squareHomeomorphClosedBall hF p : F) =
+      (haveI : FiniteDimensional ℝ F := .of_finrank_pos (by omega);
+        closedBallHomeomorphOfFinrankEq (E := Fin 2 → ℝ) (F := F) (by simp [hF])
+          (cubeHomeomorphClosedBall (Fin 2) (Homeomorph.finTwoArrow.symm p)) : F) := by
+  rfl
+
+/-- `TauCeti.squareHomeomorphClosedBall` carries a point of the unit square onto the unit sphere
+exactly when it lies on `TauCeti.squareBoundary`. -/
+@[simp]
+theorem norm_squareHomeomorphClosedBall_eq_one_iff {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hF : Module.finrank ℝ F = 2) (p : I × I) :
+    ‖(squareHomeomorphClosedBall hF p : F)‖ = 1 ↔ p ∈ squareBoundary := by
+  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
+  rw [coe_squareHomeomorphClosedBall_apply, norm_closedBallHomeomorphOfFinrankEq_eq_one_iff,
+    norm_cubeHomeomorphClosedBall_eq_one_iff, ← Set.mem_preimage,
+    ← squareBoundary_eq_preimage_cubeBoundary]
+
+/-- Restricting `TauCeti.squareHomeomorphClosedBall` to the boundary of the unit square gives a
+homeomorphism `TauCeti.squareBoundary ≃ₜ Metric.sphere (0 : F) 1`. -/
+def squareBoundaryHomeomorphSphere {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hF : Module.finrank ℝ F = 2) : squareBoundary ≃ₜ Metric.sphere (0 : F) 1 :=
+  ((squareHomeomorphClosedBall hF).subtype fun p =>
+    (norm_squareHomeomorphClosedBall_eq_one_iff hF p).symm.trans
+      mem_sphere_zero_iff_norm.symm).trans
+    (Topology.IsEmbedding.subtypeVal.homeomorphOfSubsetRange fun _ hx =>
+      ⟨⟨_, Metric.sphere_subset_closedBall hx⟩, rfl⟩)
+
+/-- Coercing the image of a boundary point under `TauCeti.squareBoundaryHomeomorphSphere` to the
+ambient space gives the same point as `TauCeti.squareHomeomorphClosedBall`. -/
+@[simp]
+theorem coe_squareBoundaryHomeomorphSphere_apply {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hF : Module.finrank ℝ F = 2) (p : squareBoundary) :
+    (squareBoundaryHomeomorphSphere hF p : F) = squareHomeomorphClosedBall hF p := by
+  dsimp [squareBoundaryHomeomorphSphere]
+  exact Topology.IsEmbedding.homeomorphOfSubsetRange_apply_coe _ _ _
 
 end TauCeti

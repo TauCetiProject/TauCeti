@@ -314,6 +314,17 @@ theorem exactCompactlySupportedForms_le_exactForms (k : ℕ) :
       rw [exactCompactlySupportedForms_succ, exactForms_succ]
       exact LinearMap.map_le_range
 
+/-- On a compact manifold every form is compactly supported, so the compactly supported exact
+forms are exactly the exact forms. -/
+@[simp]
+theorem exactCompactlySupportedForms_eq_exactForms [CompactSpace M] (k : ℕ) :
+    exactCompactlySupportedForms I M k = exactForms I M k := by
+  cases k with
+  | zero => rw [exactCompactlySupportedForms_zero, exactForms_zero]
+  | succ k =>
+      rw [exactCompactlySupportedForms_succ, exactForms_succ, compactlySupportedForms_eq_top,
+        Submodule.map_top]
+
 /-- A compactly supported exact form is compactly supported and closed. -/
 theorem exactCompactlySupportedForms_le_compactlySupportedClosedForms (k : ℕ) :
     exactCompactlySupportedForms I M k ≤ compactlySupportedClosedForms I M k := by
@@ -329,6 +340,24 @@ theorem exactCompactlySupportedForms_le_compactlySupportedClosedForms (k : ℕ) 
       obtain ⟨ψ, hψ, rfl⟩ := hφ
       have h := (compactlySupportedForms.mextDerivₗ I M k ⟨ψ, hψ⟩).property
       rwa [compactlySupportedForms.coe_mextDerivₗ] at h
+
+/-- A compactly supported exact smooth real one-form is the differential of a smooth real function
+with compact support. This is the compactly supported counterpart of
+`TauCeti.exists_contMDiff_mextDeriv_eq_of_mem_exactForms`. -/
+theorem exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms
+    {φ : SmoothForm I M ℝ 1} (hφ : φ ∈ exactCompactlySupportedForms I M 1) :
+    ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ, ℝ) ∞ f ∧ HasCompactSupport f ∧
+      mextDeriv (RoughForm.ofFunction I f) = (φ : RoughForm I M ℝ 1) := by
+  rw [exactCompactlySupportedForms_succ, Submodule.mem_map] at hφ
+  obtain ⟨ψ, hψc, hψ⟩ := hφ
+  have hs := ψ.isSmoothForm
+  rw [RoughForm.eq_ofFunction (ψ : RoughForm I M ℝ 0), isSmoothForm_ofFunction_iff] at hs
+  refine ⟨fun x ↦ (ψ : RoughForm I M ℝ 0) x 0, hs,
+    hasCompactSupport_of_compactlySupportedForms ⟨ψ, hψc⟩ fun x hx ↦ ?_, ?_⟩
+  · dsimp only at hx
+    rw [hx, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  · rw [← RoughForm.eq_ofFunction]
+    simpa only [mextDerivₗ_apply] using congrArg Subtype.val hψ
 
 namespace compactlySupportedDeRhamCohomology
 

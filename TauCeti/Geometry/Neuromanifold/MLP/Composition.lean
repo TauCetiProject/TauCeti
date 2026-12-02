@@ -7,8 +7,10 @@ module
 
 public import Batteries.Data.Fin.Fold
 public import TauCeti.Geometry.Neuromanifold.Activation
+public import TauCeti.Geometry.Neuromanifold.Chain.Basic
 public import TauCeti.Geometry.Neuromanifold.Dense
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+public import TauCeti.Geometry.Neuromanifold.Reparametrization
 
 /-!
 # MLPs as iterated layer compositions
@@ -29,6 +31,14 @@ of the single-layer realization maps `dense`, `Matrix.mulVec`, `Neuromanifold.ac
 * when all hidden activations are `id`, `A.realize θ` folds `dense` and `A.realizeWeights w` folds
   `Matrix.mulVec` directly (`realize_eq_dfoldl_of_activation_eq_id`,
   `realizeWeights_eq_dfoldl_of_activation_eq_id`).
+
+As models, `A.realize` and `A.realizeWeights` are the `Neuromanifold.chain` of their layers: the
+model at `i : Fin L` is the composition model `compose dense (Neuromanifold.activation σ)`, or
+`compose Matrix.mulVec (Neuromanifold.activation σ)`, of the layer's dense or linear layer and
+its activation layer, with `σ = A.layerActivation i`. The parameters of `A` are identified with
+those of the chain by pairing each layer's parameters with the point of `PUnit`
+(`realize_eq_chain`, `realizeWeights_eq_chain`), so each realization has the neuromanifold of its
+chain (`realizedFunctions_realize_eq_chain`, `realizedFunctions_realizeWeights_eq_chain`).
 
 For the monomial specification `MLPSpec.monomial d r` of positive depth `L + 1`, each hidden layer
 uses `powerActivation (r i) ()`, giving `(w (Fin.last L)).mulVec ∘ Fin.dfoldl L … (fun i =>
@@ -376,6 +386,56 @@ theorem realizeWeights_linear_eq_dfoldl (d : Fin (L + 1) → ℕ)
 
 end IteratedComposition
 
+/-! ### Chains of dense and activation layers -/
+
+section LayerChain
+
+variable [NonUnitalNonAssocSemiring K]
+
+/-- The affine realization of an MLP specification is the `chain` whose model at `i : Fin L` is
+the composition model of the dense layer and the activation layer of `A.layerActivation i`, after
+identifying `A.Parameters` with the chain's parameters by `θ ↦ (fun i => (θ i, PUnit.unit))`.
+The activation of the output layer is the identity. -/
+theorem realize_eq_chain (A : MLPSpec K L) :
+    A.realize =
+      chain (X := fun i => Fin (A.width i) → K)
+          (fun i => compose dense (Neuromanifold.activation (A.layerActivation i))) ∘
+        Equiv.piCongrRight fun _ => (Equiv.prodPUnit _).symm := by
+  funext θ
+  simp only [Function.comp_apply, realize_eq_dfoldl, chain_eq_dfoldl, compose_apply,
+    Equiv.piCongrRight_apply, Pi.map_apply, Equiv.prodPUnit_symm_apply, activation_def]
+
+/-- The bias-free realization of an MLP specification is the `chain` whose model at `i : Fin L`
+is the composition model of the linear layer `Matrix.mulVec` and the activation layer of
+`A.layerActivation i`, after identifying `A.Weights` with the chain's parameters by
+`w ↦ (fun i => (w i, PUnit.unit))`. -/
+theorem realizeWeights_eq_chain (A : MLPSpec K L) :
+    A.realizeWeights =
+      chain (X := fun i => Fin (A.width i) → K)
+          (fun i => compose Matrix.mulVec (Neuromanifold.activation (A.layerActivation i))) ∘
+        Equiv.piCongrRight fun _ => (Equiv.prodPUnit _).symm := by
+  funext w
+  simp only [Function.comp_apply, realizeWeights_eq_dfoldl, chain_eq_dfoldl, compose_apply,
+    Equiv.piCongrRight_apply, Pi.map_apply, Equiv.prodPUnit_symm_apply, activation_def]
+
+/-- An MLP specification realizes the same functions as the chain of its dense and activation
+layers. -/
+theorem realizedFunctions_realize_eq_chain (A : MLPSpec K L) :
+    realizedFunctions A.realize =
+      realizedFunctions (chain (X := fun i => Fin (A.width i) → K)
+        (fun i => compose dense (Neuromanifold.activation (A.layerActivation i)))) := by
+  rw [realize_eq_chain, realizedFunctions_comp_equiv]
+
+/-- On bias-free parameters, an MLP specification realizes the same functions as the chain of
+its linear and activation layers. -/
+theorem realizedFunctions_realizeWeights_eq_chain (A : MLPSpec K L) :
+    realizedFunctions A.realizeWeights =
+      realizedFunctions (chain (X := fun i => Fin (A.width i) → K)
+        (fun i => compose Matrix.mulVec (Neuromanifold.activation (A.layerActivation i)))) := by
+  rw [realizeWeights_eq_chain, realizedFunctions_comp_equiv]
+
+end LayerChain
+
 /-! ### Monomial specialization -/
 
 /-- Coordinatewise activation by hidden activation `j` of `MLPSpec.monomial d r` is the power layer
@@ -440,14 +500,14 @@ variable [NonUnitalNonAssocSemiring K]
 @[simp]
 theorem realizedFunctions_realize_depth_zero (A : MLPSpec K 0) :
     realizedFunctions A.realize = {id} := by
-  rw [realizedFunctions_def, Set.range_unique, funext (A.realize_depth_zero default)]
+  rw [realizedFunctions_unique, funext (A.realize_depth_zero default)]
   rfl
 
 /-- A depth-zero bias-free MLP realizes only the identity function. -/
 @[simp]
 theorem realizedFunctions_realizeWeights_depth_zero (A : MLPSpec K 0) :
     realizedFunctions A.realizeWeights = {id} := by
-  rw [realizedFunctions_def, Set.range_unique, funext (A.realizeWeights_depth_zero default)]
+  rw [realizedFunctions_unique, funext (A.realizeWeights_depth_zero default)]
   rfl
 
 /-- The affine neuromanifold of `A : MLPSpec K (L + 1)` consists of the composites

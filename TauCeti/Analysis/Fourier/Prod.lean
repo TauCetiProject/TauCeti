@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Fourier.Inversion
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+
+/-!
+# Fourier transforms on products: tensor products and partial transforms
+
+On the Euclidean product `WithLp 2 (E × D)` of finite-dimensional real inner product spaces, the
+Fourier transform of a tensor product `(x, y) ↦ f x • g y` is the tensor product of the Fourier
+transforms of `f` and `g` (`Real.fourier_prod_smul`, and `Real.fourier_prod_mul` for scalar
+`g`), by Fubini's theorem: the character `𝐞 (-⟪(x, y), (ξ, η)⟫)` is `𝐞 (-⟪x, ξ⟫) 𝐞 (-⟪y, η⟫)`.
+
+The partial Fourier transforms take the Fourier transform in one variable only:
+`Real.partialFourierSnd f (x, η) = 𝓕 (f (x, ·)) η` and
+`Real.partialFourierFst f (ξ, y) = 𝓕 (f (·, y)) ξ`. They are the fibrewise transforms of the
+orthogonal decomposition `E ⊕ D`, and for integrable `f` the same Fubini argument shows that
+either composite of the two is the full transform `𝓕 f`
+(`Real.fourier_eq_partialFourierFst_partialFourierSnd`,
+`Real.fourier_eq_partialFourierSnd_partialFourierFst`), so that the two partial transforms commute
+(`Real.partialFourierFst_partialFourierSnd_comm`). A partial transform sends a tensor product to
+the tensor product with the transformed factor (`Real.partialFourierSnd_prod_smul`). For complete
+`F`, applied twice it reflects its own variable at a point
+(`Real.partialFourierSnd_partialFourierSnd`) by Fourier inversion on the fibre through that point,
+provided the fibre and its Fourier transform are integrable and the fibre is continuous at the
+reflected point. `SchwartzMap.partialFourierSnd` and `SchwartzMap.partialFourierFst` show that the
+partial transforms preserve Schwartz space.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory WithLp
+open scoped FourierTransform RealInnerProductSpace
+
+namespace Real
+
+variable {E D F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The Fourier transform of `(x, y) ↦ f x • g y` on the Euclidean product `WithLp 2 (E × D)` is
+`(ξ, η) ↦ 𝓕 f ξ • 𝓕 g η`. -/
+theorem fourier_prod_smul (f : E → ℂ) (g : D → F) (ζ : WithLp 2 (E × D)) :
+    𝓕 (fun p : WithLp 2 (E × D) ↦ f p.fst • g p.snd) ζ = 𝓕 f ζ.fst • 𝓕 g ζ.snd := by
+  simp only [Real.fourier_eq]
+  rw [← (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
+    ← integral_prod_smul, ← Measure.volume_eq_prod]
+  congr 1
+  ext q
+  simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp, toLp_fst, toLp_snd,
+    prod_inner_apply, neg_add, AddChar.map_add_eq_mul, Circle.smul_def, Circle.coe_mul,
+    ofLp_fst, ofLp_snd, smul_smul]
+  ring_nf
+
+/-- The Fourier transform of `(x, y) ↦ f x * g y` on the Euclidean product `WithLp 2 (E × D)` is
+the product of the Fourier transforms of `f` and `g`. -/
+theorem fourier_prod_mul (f : E → ℂ) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
+    𝓕 (fun p : WithLp 2 (E × D) ↦ f p.fst * g p.snd) ζ = 𝓕 f ζ.fst * 𝓕 g ζ.snd :=
+  fourier_prod_smul f g ζ
+
+section Partial
+
+/-- The partial Fourier transform in the second variable of a function on `WithLp 2 (E × D)`:
+`(x, η) ↦ 𝓕 (f (x, ·)) η`. -/
+def partialFourierSnd (f : WithLp 2 (E × D) → F) (p : WithLp 2 (E × D)) : F :=
+  𝓕 (fun y ↦ f (toLp 2 (p.fst, y))) p.snd
+
+/-- The partial Fourier transform in the first variable of a function on `WithLp 2 (E × D)`:
+`(ξ, y) ↦ 𝓕 (f (·, y)) ξ`. -/
+def partialFourierFst (f : WithLp 2 (E × D) → F) (p : WithLp 2 (E × D)) : F :=
+  𝓕 (fun x ↦ f (toLp 2 (x, p.snd))) p.fst
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+theorem partialFourierSnd_apply (f : WithLp 2 (E × D) → F) (p : WithLp 2 (E × D)) :
+    partialFourierSnd f p = 𝓕 (fun y ↦ f (toLp 2 (p.fst, y))) p.snd :=
+  (rfl)
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+theorem partialFourierFst_apply (f : WithLp 2 (E × D) → F) (p : WithLp 2 (E × D)) :
+    partialFourierFst f p = 𝓕 (fun x ↦ f (toLp 2 (x, p.snd))) p.fst :=
+  (rfl)
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+@[simp]
+theorem partialFourierSnd_zero : partialFourierSnd (0 : WithLp 2 (E × D) → F) = 0 := by
+  ext p
+  simp [partialFourierSnd_apply, fourier_eq]
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+@[simp]
+theorem partialFourierFst_zero : partialFourierFst (0 : WithLp 2 (E × D) → F) = 0 := by
+  ext p
+  simp [partialFourierFst_apply, fourier_eq]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+theorem partialFourierSnd_const_smul (c : ℂ) (f : WithLp 2 (E × D) → F) :
+    partialFourierSnd (c • f) = c • partialFourierSnd f := by
+  ext p
+  simp only [partialFourierSnd_apply, fourier_eq, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+theorem partialFourierFst_const_smul (c : ℂ) (f : WithLp 2 (E × D) → F) :
+    partialFourierFst (c • f) = c • partialFourierFst f := by
+  ext p
+  simp only [partialFourierFst_apply, fourier_eq, Pi.smul_apply, smul_comm _ c, integral_smul]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- The partial Fourier transform in the second variable is additive at `p = (x, η)` on functions
+whose fibres `f (x, ·)` and `g (x, ·)` are integrable. -/
+theorem partialFourierSnd_add {f g : WithLp 2 (E × D) → F} {p : WithLp 2 (E × D)}
+    (hf : Integrable fun y ↦ f (toLp 2 (p.fst, y)))
+    (hg : Integrable fun y ↦ g (toLp 2 (p.fst, y))) :
+    partialFourierSnd (f + g) p = partialFourierSnd f p + partialFourierSnd g p := by
+  simp only [partialFourierSnd_apply, fourier_eq, Pi.add_apply, smul_add]
+  exact integral_add ((fourierIntegral_convergent_iff _).mpr hf)
+    ((fourierIntegral_convergent_iff _).mpr hg)
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+/-- The partial Fourier transform in the first variable is additive at `p = (ξ, y)` on functions
+whose fibres `f (·, y)` and `g (·, y)` are integrable. -/
+theorem partialFourierFst_add {f g : WithLp 2 (E × D) → F} {p : WithLp 2 (E × D)}
+    (hf : Integrable fun x ↦ f (toLp 2 (x, p.snd)))
+    (hg : Integrable fun x ↦ g (toLp 2 (x, p.snd))) :
+    partialFourierFst (f + g) p = partialFourierFst f p + partialFourierFst g p := by
+  simp only [partialFourierFst_apply, fourier_eq, Pi.add_apply, smul_add]
+  exact integral_add ((fourierIntegral_convergent_iff _).mpr hf)
+    ((fourierIntegral_convergent_iff _).mpr hg)
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- The partial Fourier transform in the second variable of `(x, y) ↦ f x • g y` is
+`(x, η) ↦ f x • 𝓕 g η`. -/
+theorem partialFourierSnd_prod_smul (f : E → ℂ) (g : D → F) (p : WithLp 2 (E × D)) :
+    partialFourierSnd (fun q : WithLp 2 (E × D) ↦ f q.fst • g q.snd) p = f p.fst • 𝓕 g p.snd := by
+  simp only [partialFourierSnd_apply, toLp_fst, toLp_snd, fourier_eq, smul_comm _ (f p.fst),
+    integral_smul]
+
+/-- The Fourier integrand of an integrable function on `WithLp 2 (E × D)`, written on `E × D`,
+is integrable for the product measure. -/
+private theorem integrable_fourierIntegrand_prod {f : WithLp 2 (E × D) → F} (hf : Integrable f)
+    (ζ : WithLp 2 (E × D)) :
+    Integrable (fun q : E × D ↦ 𝐞 (-⟪toLp 2 q, ζ⟫) • f (toLp 2 q))
+      ((volume : Measure E).prod (volume : Measure D)) := by
+  rw [← Measure.volume_eq_prod]
+  exact (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integrable_comp_emb
+    (MeasurableEquiv.measurableEmbedding _) |>.mpr ((fourierIntegral_convergent_iff ζ).mpr hf)
+
+/-- The Fourier transform on `WithLp 2 (E × D)`, written as an integral over `E × D`. -/
+private theorem fourier_eq_integral_prod (f : WithLp 2 (E × D) → F) (ζ : WithLp 2 (E × D)) :
+    𝓕 f ζ = ∫ q : E × D, 𝐞 (-⟪toLp 2 q, ζ⟫) • f (toLp 2 q)
+      ∂(volume : Measure E).prod (volume : Measure D) := by
+  rw [fourier_eq,
+    ← (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
+    ← Measure.volume_eq_prod, MeasurableEquiv.symm_symm, MeasurableEquiv.coe_toLp]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] in
+/-- The integrand of `𝓕 f (ξ, η)` at `(x, y)` is `𝐞 (-⟪x, ξ⟫) • (𝐞 (-⟪y, η⟫) • f (x, y))`. -/
+private theorem fourierIntegrand_prod_eq (f : WithLp 2 (E × D) → F) (ζ : WithLp 2 (E × D))
+    (x : E) (y : D) :
+    𝐞 (-⟪toLp 2 (x, y), ζ⟫) • f (toLp 2 (x, y)) =
+      𝐞 (-⟪x, ζ.fst⟫) • 𝐞 (-⟪y, ζ.snd⟫) • f (toLp 2 (x, y)) := by
+  rw [prod_inner_apply, neg_add, AddChar.map_add_eq_mul, mul_smul, ofLp_fst, ofLp_snd, ofLp_fst,
+    ofLp_snd, toLp_fst, toLp_snd]
+
+/-- **Fubini for partial Fourier transforms**: the Fourier transform of an integrable function on
+`WithLp 2 (E × D)` is its partial transform in the second variable followed by the partial transform
+in the first. -/
+theorem fourier_eq_partialFourierFst_partialFourierSnd {f : WithLp 2 (E × D) → F}
+    (hf : Integrable f) : 𝓕 f = partialFourierFst (partialFourierSnd f) := by
+  ext ζ
+  rw [fourier_eq_integral_prod, integral_prod _ (integrable_fourierIntegrand_prod hf ζ)]
+  simp only [fourierIntegrand_prod_eq]
+  simp only [partialFourierFst_apply, partialFourierSnd_apply, fourier_eq, toLp_fst, toLp_snd,
+    Circle.smul_def, integral_smul]
+
+/-- **Fubini for partial Fourier transforms**: the Fourier transform of an integrable function on
+`WithLp 2 (E × D)` is its partial transform in the first variable followed by the partial transform
+in the second. -/
+theorem fourier_eq_partialFourierSnd_partialFourierFst {f : WithLp 2 (E × D) → F}
+    (hf : Integrable f) : 𝓕 f = partialFourierSnd (partialFourierFst f) := by
+  ext ζ
+  rw [fourier_eq_integral_prod, integral_prod_symm _ (integrable_fourierIntegrand_prod hf ζ)]
+  simp only [fourierIntegrand_prod_eq]
+  simp only [partialFourierFst_apply, partialFourierSnd_apply, fourier_eq, toLp_fst, toLp_snd,
+    Circle.smul_def, smul_comm (𝐞 (-⟪_, ζ.fst⟫) : ℂ), integral_smul]
+
+/-- The partial Fourier transforms in the two variables commute on integrable functions. -/
+theorem partialFourierFst_partialFourierSnd_comm {f : WithLp 2 (E × D) → F}
+    (hf : Integrable f) :
+    partialFourierFst (partialFourierSnd f) = partialFourierSnd (partialFourierFst f) := by
+  rw [← fourier_eq_partialFourierFst_partialFourierSnd hf,
+    fourier_eq_partialFourierSnd_partialFourierFst hf]
+
+variable [CompleteSpace F]
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+/-- The partial Fourier transform in the first variable of `(x, y) ↦ f x • g y` is
+`(ξ, y) ↦ 𝓕 f ξ • g y`. -/
+theorem partialFourierFst_prod_smul (f : E → ℂ) (g : D → F) (p : WithLp 2 (E × D)) :
+    partialFourierFst (fun q : WithLp 2 (E × D) ↦ f q.fst • g q.snd) p = 𝓕 f p.fst • g p.snd := by
+  simp only [partialFourierFst_apply, toLp_fst, toLp_snd, fourier_eq, ← smul_assoc,
+    integral_smul_const]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- **Fourier inversion for the partial transform in the second variable**: if the fibre
+`f (x, ·)` through `p = (x, η)` and its Fourier transform are integrable, and the fibre is
+continuous at `-η`, then applying the partial transform in the second variable twice reflects that
+variable at `p`. -/
+theorem partialFourierSnd_partialFourierSnd {f : WithLp 2 (E × D) → F} {p : WithLp 2 (E × D)}
+    (hf : Integrable fun y ↦ f (toLp 2 (p.fst, y)))
+    (hf' : Integrable (𝓕 fun y ↦ f (toLp 2 (p.fst, y))))
+    (hc : ContinuousAt (fun y ↦ f (toLp 2 (p.fst, y))) (-p.snd)) :
+    partialFourierSnd (partialFourierSnd f) p = f (toLp 2 (p.fst, -p.snd)) := by
+  simp only [partialFourierSnd_apply, toLp_fst, toLp_snd]
+  rw [← neg_neg p.snd, ← fourierInv_eq_fourier_neg, neg_neg,
+    hf.fourierInv_fourier_eq hf' hc]
+
+omit [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D]
+  [BorelSpace D] in
+/-- **Fourier inversion for the partial transform in the first variable**: if the fibre
+`f (·, y)` through `p = (ξ, y)` and its Fourier transform are integrable, and the fibre is
+continuous at `-ξ`, then applying the partial transform in the first variable twice reflects that
+variable at `p`. -/
+theorem partialFourierFst_partialFourierFst {f : WithLp 2 (E × D) → F} {p : WithLp 2 (E × D)}
+    (hf : Integrable fun x ↦ f (toLp 2 (x, p.snd)))
+    (hf' : Integrable (𝓕 fun x ↦ f (toLp 2 (x, p.snd))))
+    (hc : ContinuousAt (fun x ↦ f (toLp 2 (x, p.snd))) (-p.fst)) :
+    partialFourierFst (partialFourierFst f) p = f (toLp 2 (-p.fst, p.snd)) := by
+  simp only [partialFourierFst_apply, toLp_fst, toLp_snd]
+  rw [← neg_neg p.fst, ← fourierInv_eq_fourier_neg, neg_neg,
+    hf.fourierInv_fourier_eq hf' hc]
+
+end Partial
+
+end Real

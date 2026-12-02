@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.E2
 
 /-!
-# The entries of the classical complex on the cohomology of a DG module
+# The classical complex on the cohomology of a DG module
 
 The second page of the index spectral sequence of a twisted complex is the homology of the
 classical complex `TauCeti.TwistingCocycle.indexClassicalComplex`, whose terms are products of the
@@ -62,7 +62,7 @@ the fundamental group, acting on the local system `H^k(𝓕)`; see
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Definition 3.38.
+  Applications to cotangent bundles*, arXiv:2404.07953, Definition 3.38 and Theorem 3.39.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 3 and Section 4.2.
 -/
@@ -149,16 +149,16 @@ theorem shiftedModuleComplexHomologyEquiv_indexClassicalD_π (q : ℤ) (y : {y :
 the class of `m x y` in `H⁰(A)`, which preserves the degree `k`. -/
 noncomputable def indexCohomologyEntry {x y : P} (hxy : ind x = ind y + 1) :
     hM.cohomologyGrading k →ₗ[R] hM.cohomologyGrading k :=
-  k.negOnePow • (hM.cohomologyAction (m.indexClassicalClass h hxy)).unop.restrict fun _ hc ↦ by
-    simpa only [add_zero] using hM.cohomologyAction_apply_mem_cohomologyGrading
-      (m.indexClassicalClass_mem_cohomologyGrading_zero h hxy) hc
+  k.negOnePow •
+    hM.cohomologyGradingAction (m.indexClassicalClass_mem_cohomologyGrading_zero h hxy) k
 
 @[simp]
 theorem coe_indexCohomologyEntry_apply {x y : P} (hxy : ind x = ind y + 1)
     (c : hM.cohomologyGrading k) :
     (m.indexCohomologyEntry hM k hxy c : hM.Cohomology) =
-      k.negOnePow • (hM.cohomologyAction (m.indexClassicalClass h hxy)).unop c :=
-  (rfl)
+      k.negOnePow • (hM.cohomologyAction (m.indexClassicalClass h hxy)).unop c := by
+  rw [indexCohomologyEntry, LinearMap.smul_apply, Submodule.coe_smul_of_tower,
+    IsDGRightModule.coe_cohomologyGradingAction_apply]
 
 /-- The differential of the classical complex on families in `H^k(ℳ)`: a family `c` indexed by
 the generators of index `q + 1` goes to the family whose component at a generator `y` of index

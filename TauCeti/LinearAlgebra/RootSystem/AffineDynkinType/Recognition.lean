@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.SingularCartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.IntegralNullVector
 public import TauCeti.RepresentationTheory.Quiver.FiniteRepType.AffineSubgraph
 
 /-!
@@ -33,6 +35,10 @@ recognised here.
 
 * `SimpleGraph.Connected.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso`: **the
   recognition theorem**.
+* `SimpleGraph.Connected.posSemidef_and_det_eq_zero_iff_existsUnique_affineDynkinType_iso`: its
+  semidefinite form, where the weight is replaced by the condition that `2I - A` is positive
+  semidefinite and singular
+  (`SimpleGraph.Preconnected.exists_sum_eq_two_mul_iff_posSemidef_and_det_eq_zero`).
 
 ## References
 
@@ -73,7 +79,8 @@ theorem Connected.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso
       hG.exists_isContained_affineDynkinType_of_not_exists_dynkinType_iso hD
     -- The marks are a positive additive function on that graph, so the copy is all of `G`.
     obtain ⟨e, -⟩ := f.exists_iso_of_sum_le_two_mul hG.preconnected AffineDynkinType.marks_pos
-      (AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg) (a := fun i ↦ (a i : ℤ))
+      (fun i ↦ (AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg i).ge)
+      (a := fun i ↦ (a i : ℤ))
       (fun i ↦ by simp)
       (fun h ↦ ha (funext fun i ↦ by simpa using congrFun h i))
       (fun i ↦ by exact_mod_cast (hsum i).le)
@@ -83,11 +90,20 @@ theorem Connected.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso
     -- The marks, transported along the isomorphism.
     refine ⟨fun v ↦ (t.marks (e v)).toNat, fun h ↦ ?_, fun i ↦ ?_⟩
     · simpa using congrFun h (e.symm t.affineNode)
-    · have hsum : ∑ j ∈ G.neighborFinset i, t.marks (e j) = 2 * t.marks (e i) := by
-        rw [← AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg (e i)]
-        exact sum_equiv e.toEquiv (fun j ↦ by simp [e.map_adj_iff]) fun _ _ ↦ rfl
-      have hpos (v : V) : ((t.marks (e v)).toNat : ℤ) = t.marks (e v) :=
-        Int.toNat_of_nonneg (AffineDynkinType.marks_pos _).le
-      exact (Nat.cast_inj (R := ℤ)).1 (by push_cast [hpos]; exact hsum)
+    · exact (e.sum_neighborFinset_comp i fun j ↦ (t.marks j).toNat).trans
+        (AffineDynkinType.sum_toNat_marks_neighborFinset_eq_two_mul ht hg (e i))
+
+variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R] [StarRing R]
+  [TrivialStar R]
+
+/-- **The semidefinite form of the recognition theorem.** For a connected finite simple graph,
+`2I - A` over a linearly ordered field is positive semidefinite and singular exactly when the
+graph is isomorphic to the graph of a unique valid affine simply-laced diagram other than `Ã₁`. -/
+theorem Connected.posSemidef_and_det_eq_zero_iff_existsUnique_affineDynkinType_iso
+    [DecidableEq V] (hG : G.Connected) :
+    (G.graphCartanMatrix R).PosSemidef ∧ (G.graphCartanMatrix R).det = 0 ↔
+      ∃! t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ≃g t.graph) := by
+  rw [← hG.preconnected.exists_sum_eq_two_mul_iff_posSemidef_and_det_eq_zero R]
+  exact hG.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso
 
 end SimpleGraph

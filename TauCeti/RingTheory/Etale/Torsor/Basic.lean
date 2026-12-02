@@ -42,6 +42,7 @@ the perfectoid cover of an analytic adic space by a tower of finite étale torso
 ## Main definitions
 
 * `TauCeti.Algebra.IsFiniteEtaleTorsor G A B`: `B` is a finite étale `G`-torsor over `A`.
+* `TauCeti.Algebra.IsGaloisAlgebra`: a finite étale torsor over a field.
 
 ## Main results
 
@@ -52,7 +53,8 @@ the perfectoid cover of an analytic adic space by a tower of finite étale torso
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.isGaloisGroup`: over a nonzero ring, `G` is a Galois group
   of `B` over `A` in Mathlib's sense.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.rankAtStalk_eq_card`: a torsor has constant rank `|G|`.
-* `TauCeti.Algebra.IsFiniteEtaleTorsor.of_algEquiv`: torsors are invariant under `G`-equivariant
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.of_mulEquiv_algEquiv`,
+  `TauCeti.Algebra.IsFiniteEtaleTorsor.of_algEquiv`: torsors are invariant under equivariant
   isomorphisms of algebras.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.baseChange`: for every ring map `A → A'`, `A' ⊗[A] B` is a
   `G`-torsor over `A'`, with `G` acting on the right factor.
@@ -63,6 +65,8 @@ the perfectoid cover of an analytic adic space by a tower of finite étale torso
   makes `B'` a torsor over `B` under the kernel of `π`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.iff_field`: over a field, a torsor is a nonzero finite
   étale algebra with bijective Galois map.
+* `TauCeti.Algebra.isGaloisAlgebra_iff`: the field criterion using the Galois map as an
+  algebra homomorphism over the base field, via `AlgHom.restrictScalars`.
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.iff_isGaloisGroup`,
   `TauCeti.Algebra.IsFiniteEtaleTorsor.iff_isGalois`: for a field extension `L / K`, `L` is a
   `G`-torsor over `K` if and only if `G` is a Galois group of `L / K`, if and only if `L / K` is
@@ -166,25 +170,37 @@ theorem rankAtStalk_eq_card [h : IsFiniteEtaleTorsor G A B] (p : PrimeSpectrum A
     Module.rankAtStalk_eq_finrank_of_free]
   simp [Nat.card_eq_fintype_card]
 
+/-- **Transport of a torsor along an equivariant isomorphism.** Let `B` be a finite étale
+`G`-torsor over `A`, and let a finite group `H` act on an `A`-algebra `C`. An isomorphism of
+algebras `e : C ≃ₐ[A] B` that is equivariant along a group isomorphism `φ : H ≃* G`, i.e.
+`e (h • c) = φ h • e c`, makes `C` a finite étale `H`-torsor over `A`. -/
+theorem of_mulEquiv_algEquiv {H C : Type*} [Group H] [Finite H] [CommRing C] [Algebra A C]
+    [MulSemiringAction H C] [SMulCommClass H A C] [h : IsFiniteEtaleTorsor G A B] (φ : H ≃* G)
+    (e : C ≃ₐ[A] B) (he : ∀ (k : H) (c : C), e (k • c) = φ k • e c) :
+    IsFiniteEtaleTorsor H A C := by
+  have := h.etale
+  have := h.finite
+  have := h.faithfullyFlat
+  refine ⟨.of_equiv e.symm, .equiv e.symm.toLinearEquiv, .of_linearEquiv _ _ e.toLinearEquiv, ?_⟩
+  -- The Galois map of `B`, read through `e ⊗ e`, is that of `C` composed with `f ↦ e ∘ f ∘ φ⁻¹`.
+  let eG : (H → C) ≃ (G → B) := φ.toEquiv.arrowCongr e.toEquiv
+  have hadd (f f' : H → C) : eG (f + f') = eG f + eG f' := funext fun _ ↦ map_add e _ _
+  have hcomp : ⇑(MulSemiringAction.tensorToPi A B G) ∘ ⇑(Algebra.TensorProduct.congr e e) =
+      ⇑eG ∘ ⇑(MulSemiringAction.tensorToPi A C H) := by
+    funext z
+    induction z using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [Function.comp_apply, map_add, hadd] at hx hy ⊢; rw [hx, hy]
+    | tmul c c' => funext g; simp [eG, he]
+  rw [← Function.Bijective.of_comp_iff' eG.bijective, ← hcomp]
+  exact h.bijective_tensorToPi.comp (Algebra.TensorProduct.congr e e).bijective
+
 /-- A `G`-equivariant isomorphism of algebras carries finite étale `G`-torsors to finite étale
 `G`-torsors. -/
 theorem of_algEquiv {C : Type*} [CommRing C] [Algebra A C] [MulSemiringAction G C]
     [SMulCommClass G A C] [h : IsFiniteEtaleTorsor G A B] (e : B ≃ₐ[A] C)
-    (he : ∀ (g : G) (b : B), e (g • b) = g • e b) : IsFiniteEtaleTorsor G A C := by
-  have := h.etale
-  have := h.finite
-  have := h.faithfullyFlat
-  refine ⟨.of_equiv e, .equiv e.toLinearEquiv, .of_linearEquiv _ _ e.symm.toLinearEquiv, ?_⟩
-  -- The Galois map of `C` is that of `B`, read through `e ⊗ e` and `e` in each coordinate.
-  let eG : (G → B) ≃ₐ[A] (G → C) := AlgEquiv.piCongrRight fun _ ↦ e
-  have hcomp : ⇑(MulSemiringAction.tensorToPi A C G) ∘ ⇑(Algebra.TensorProduct.congr e e) =
-      ⇑eG ∘ ⇑(MulSemiringAction.tensorToPi A B G) := by
-    funext z
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
-    | tmul b b' => funext g; simp [eG, he]
-  rw [← Function.Bijective.of_comp_iff _ (Algebra.TensorProduct.congr e e).bijective, hcomp]
-  exact eG.bijective.comp h.bijective_tensorToPi
+    (he : ∀ (g : G) (b : B), e (g • b) = g • e b) : IsFiniteEtaleTorsor G A C :=
+  of_mulEquiv_algEquiv (.refl G) e.symm fun g c ↦ by
+    rw [AlgEquiv.symm_apply_eq, he, AlgEquiv.apply_symm_apply, MulEquiv.refl_apply]
 
 section BaseChange
 
@@ -355,6 +371,25 @@ instance of_isGalois (K L : Type*) [Field K] [Field L] [Algebra K L] [IsGalois K
   iff_isGaloisGroup.mpr inferInstance
 
 end IsFiniteEtaleTorsor
+
+variable (H K A : Type*) [Group H] [Finite H] [Field K] [CommRing A] [Algebra K A]
+  [MulSemiringAction H A] [SMulCommClass H K A]
+
+/-- A commutative `K`-algebra `A` with an action of a finite group `H` by
+`K`-algebra automorphisms is an `H`-Galois algebra if it is a finite étale
+`H`-torsor over the field `K`. See Merkurjev–Scavia, arXiv:2410.12560, §1.2. -/
+abbrev IsGaloisAlgebra : Prop := IsFiniteEtaleTorsor H K A
+
+/-- An algebra with an action of a finite group `H` over a field `K` is `H`-Galois exactly
+when it is nonzero, finite and étale and its Galois map `a ⊗ b ↦ (h ↦ a * h • b)` is
+bijective. See `IsFiniteEtaleTorsor.iff_field` and Stacks Project, Tag 00HQ.
+
+This is not a `simp` lemma: automatic expansion into four conjuncts would hide the
+shared torsor predicate. -/
+theorem isGaloisAlgebra_iff :
+    IsGaloisAlgebra H K A ↔ Nontrivial A ∧ Module.Finite K A ∧ Algebra.Etale K A ∧
+      Function.Bijective ((MulSemiringAction.tensorToPi K A H).restrictScalars K) := by
+  simpa only [AlgHom.coe_restrictScalars'] using IsFiniteEtaleTorsor.iff_field K
 
 end Field
 

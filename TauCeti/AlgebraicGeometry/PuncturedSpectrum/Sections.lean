@@ -9,14 +9,14 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
 public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-import Mathlib.AlgebraicGeometry.QuasiAffine
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.IntegralClosure.GoingDown
-import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.QuasiFinite.Height
 
 /-!
 # Sections of `Spec B` over the preimage of a punctured spectrum
@@ -45,9 +45,9 @@ false (for `B = A × A/𝔪` the sections over the preimage of the punctured spe
 so the theorem assumes `Module.IsTorsionFree A B`.
 
 For an affine scheme over the punctured spectrum of a Noetherian local ring of depth at least
-two, the morphism on spectra of global sections restricts to the original scheme. This uses
-Mathlib's `AlgebraicGeometry.Scheme.isPullback_toSpecΓ_toSpecΓ` after identifying the global
-sections of the punctured base with the local ring.
+two, the morphism on spectra of global sections restricts to the original scheme. This is
+`TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_isPushout` once the global sections of the
+punctured base are identified with the local ring.
 
 In the finite normal case, the same bijectivity says that the base change of `Spec B` to the
 punctured spectrum of `A` has `B` as its ring of global functions.
@@ -140,6 +140,7 @@ theorem presheaf_map_leTop_bijective_of_isIntegrallyClosed [IsLocalRing A] [IsNo
   refine presheaf_map_leTop_bijective_of_isIntegral (fun 𝔮 _ ↦ ?_) W hW
   obtain ⟨_, _⟩ := hnormal 𝔮
   -- By going down, `B_𝔮` has the dimension of `A`.
+  have := Algebra.HasGoingDown.trans A B (Localization.AtPrime 𝔮)
   refine two_le_depth_of_isIntegrallyClosed ?_
   rw [Ideal.ringKrullDim_localization_atPrime_eq_height_under A,
     eq_maximalIdeal (inferInstance : (𝔮.under A).IsMaximal),
@@ -180,15 +181,13 @@ theorem isPullback_puncturedSpectrum_toSpecΓ
   let U := puncturedSpectrum A
   have : CompactSpace U.toScheme := isCompact_iff_compactSpace.mp
     (isCompact_puncturedSpectrum_of_fg_maximalIdeal A (IsNoetherian.noetherian _))
-  have : U.toScheme.IsQuasiAffine := Scheme.IsQuasiAffine.of_isImmersion U.ι
   have : IsIso U.ι.appTop := isIso_appTop_ι_puncturedSpectrum A hdepth
-  let e := asIso (Spec.map ((Scheme.ΓSpecIso (.of A)).inv ≫ U.ι.appTop))
-  refine (Scheme.isPullback_toSpecΓ_toSpecΓ f).of_iso
-    (.refl _) (.refl _) (.refl _) e (by simp) (by simp) ?_ ?_
-  · simp only [e, asIso_hom, Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc]
-    simp [U]
-  · simp only [e, asIso_hom, Spec.map_comp, Scheme.Hom.comp_appTop,
-      Iso.refl_hom, Category.id_comp, Category.assoc, U]
+  -- Restriction to `U` is an isomorphism on functions, so `Γ(V, ⊤)` is its own base change.
+  have H : IsPushout ((Scheme.ΓSpecIso (.of A)).inv ≫ U.ι.appTop)
+      ((Scheme.ΓSpecIso (.of A)).inv ≫ (f ≫ U.ι).appTop) f.appTop (𝟙 _) :=
+    .of_horiz_isIso ⟨by rw [Category.comp_id, Scheme.Hom.comp_appTop, Category.assoc]⟩
+  simpa only [Spec.map_id, Category.comp_id] using
+    TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_isPushout f H
 
 /-- Let `A` be a Noetherian integrally closed local domain of dimension at least two, and `B` a
 finite torsion-free `A`-algebra whose localizations at maximal ideals are integrally closed

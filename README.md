@@ -89,8 +89,9 @@ the CI machinery. Those suites live with the shared tooling and run in
 [TauCetiTools](https://github.com/TauCetiProject/TauCetiTools) CI. Their results do not
 gate content builds, merge statuses, lint, or cache publication.
 
-Operators can [enable, disable, or resize Namespace runners](scripts/namespace-controls.md)
-through Actions variables, without a source PR or staging batch.
+Namespace runners are off, and PR routing no longer lists them. Turning them back on
+needs a `tauceti.toml` change as well as the Actions variables; see
+[Namespace runner controls](scripts/namespace-controls.md).
 
 Human-owned infrastructure changes still require human review. After reviewing a PR,
 repository admins can issue `bors r+` or `bors merge`: bors records approval
@@ -143,10 +144,20 @@ The author of a pull request may also post `self-tested` to add the `self-tested
 or `-self-tested` to remove it. Comments from anyone else, and comments on issues, are
 ignored for this label. The label is a persistent declaration that the author runs local verification: leave it in
 place through fix and rebase pushes, and remove it if verification fails or is incomplete.
-Admission checks trusted-team membership and source scope directly; no separate Actions
+The label counts from any author. Admission checks source scope directly; no separate Actions
 receipt is required. Since the label skips PR CI, admission also runs PR CI's diff guards (the
 ones `lake lint` runs) on the exact head, and explains on the PR any head that fails them.
-Reviews on the current head and staging tests still run.
+If a PR build runs on the current head and fails, the label is removed and the PR follows the
+ordinary failed-build path. Reviews on the current head and staging tests still run.
+
+## Depending on Tau Ceti
+
+Pin a tagged commit: a toolchain tag such as `v4.36.0`, or a nightly snapshot tag
+`main-YYYY-MM-DD`, never an untagged commit of `main`, which is not security-audited. A
+`main-YYYY-MM-DD` tag is nightly-verified and security-audited and always has a clean-build map in
+the trusted Lake cache. Toolchain tags are security-audited except the older ones listed in
+[docs/toolchain-tags.md](docs/toolchain-tags.md#what-a-tag-promises). A toolchain tag without a trusted map builds from source. Tagged commits are the only TauCeti pins
+[Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
 
 ## Mathlib dependency
 

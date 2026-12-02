@@ -6,19 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.NatAntidiagonal
--- Proof-only: Gauss's summation formula.
+public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Order.Interval.Finset.Nat
+-- Proof-only: Gauss's summation formula and counting with `sum_boole`.
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
-# The pairs of natural numbers with bounded sum
+# Pairs and triples of natural numbers with bounded or prescribed sum
 
 The pairs `(i, j)` of natural numbers with `i + j < m` are the union of the antidiagonals
-`i + j = s` for `s < m`, and there are `m (m + 1) / 2` of them.
+`i + j = s` for `s < m`, and there are `m (m + 1) / 2` of them. Similarly, there are
+`binom(N - 1, 2)` ordered triples of positive integers with sum `N`.
 
 ## Main results
 
 * `Finset.Nat.two_mul_card_biUnion_range_antidiagonal`: the union of the antidiagonals
   `i + j = s` for `s < m` has `m (m + 1) / 2` elements.
+* `Finset.Nat.card_filter_Icc_triple`: there are `binom(N - 1, 2)` ordered triples of positive
+  integers with sum `N`.
+* `Finset.Nat.div_eq_zero_of_mem_antidiagonal`: both coordinates of any pair in `antidiagonal n`
+  vanish upon Euclidean division by `d > n`.
 -/
 
 public section
@@ -35,5 +43,45 @@ theorem two_mul_card_biUnion_range_antidiagonal (m : ℕ) :
   have h := sum_range_id_mul_two (m + 1)
   rw [sum_range_succ'] at h
   simpa [mul_comm] using h
+
+/-- There are `binom(N - 1, 2)` ordered triples of positive integers with sum `N`. -/
+theorem card_filter_Icc_triple (N : ℕ) :
+    #{x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N | x.1 + x.2.1 + x.2.2 = N} = (N - 1).choose 2 := by
+  have hc (a b : ℕ) : #{c ∈ Icc 1 N | a + b + c = N} = if a + b < N then 1 else 0 := by
+    split_ifs with h
+    · rw [Finset.card_eq_one]
+      refine ⟨N - (a + b), ?_⟩
+      ext c
+      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
+      omega
+    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      simp only [Finset.mem_Icc]
+      omega
+  have hb (a : ℕ) : #{b ∈ Icc 1 N | a + b < N} = N - 1 - a := by
+    have : ({b ∈ Icc 1 N | a + b < N} : Finset ℕ) = Ico 1 (N - a) := by
+      ext b
+      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico]
+      omega
+    rw [this, Nat.card_Ico]
+    omega
+  rw [Finset.card_filter, Finset.sum_product]
+  simp_rw [Finset.sum_product, ← Finset.card_filter, hc, Finset.sum_boole, Nat.cast_id, hb]
+  -- Reflecting `a ↦ N - 1 - a` turns the sum into `∑_{1 ≤ j < N} (j - 1) = binom(N - 1, 2)`.
+  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, ← Finset.sum_range_reflect]
+  rcases N with _ | N
+  · simp
+  calc _ = ∑ j ∈ range (N + 1), (j - 1) :=
+        Finset.sum_congr (by simp) fun j hj ↦ by rw [Finset.mem_range] at hj; omega
+    _ = (N + 1 - 1).choose 2 := by
+        rw [Finset.sum_range_succ', Nat.add_sub_cancel, Nat.choose_two_right,
+          ← Finset.sum_range_id]
+        simp
+
+/-- Both coordinates of a pair in `antidiagonal n` vanish upon division by any `d > n`. -/
+theorem div_eq_zero_of_mem_antidiagonal {d n : ℕ} {ij : ℕ × ℕ}
+    (hn : n < d) (hij : ij ∈ antidiagonal n) :
+    ij.1 / d = 0 ∧ ij.2 / d = 0 :=
+  ⟨Nat.div_eq_of_lt ((HasAntidiagonal.antidiagonal.fst_le hij).trans_lt hn),
+   Nat.div_eq_of_lt ((HasAntidiagonal.antidiagonal.snd_le hij).trans_lt hn)⟩
 
 end Finset.Nat

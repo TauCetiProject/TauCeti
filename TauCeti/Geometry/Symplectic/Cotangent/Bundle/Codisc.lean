@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
-public import TauCeti.Geometry.Manifold.RegularValue.Level
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -26,10 +26,13 @@ of a compact manifold is the standard example of a Liouville domain, and these a
 which the symplectic capacities of cotangent bundles are computed. This file establishes their
 point-set and smooth structure.
 
-Both sets are closed, and compact when `M` is compact
-(`TauCeti.CotangentBundle.isCompact_codiscBundle`) by `IsCompact.norm_le_bundle_of_continuous`:
-near each point the bundle coordinates of a covector are bounded by a multiple of its norm, since
-the inverse tangent trivialization is locally bounded.
+Both sets are closed, and their parts over a compact subset of `M` are compact
+(`TauCeti.CotangentBundle.isCompact_codiscBundle_inter_preimage_proj`), by
+`IsCompact.norm_le_bundle_of_continuous`: near each point the bundle coordinates of a covector are
+bounded by a multiple of its norm, since the inverse tangent trivialization is locally bounded. In
+particular both are compact when `M` is compact (`TauCeti.CotangentBundle.isCompact_codiscBundle`).
+Conversely `D*M` contains the zero section, which projects onto `M`, so `D*M` is compact exactly
+when `M` is (`TauCeti.CotangentBundle.isCompact_codiscBundle_iff`).
 
 Since every nonzero value is a regular value of the norm of covectors
 (`TauCeti.CotangentBundle.isRegularValue_norm_snd`), `S*M` is a regular level. For a smooth metric
@@ -52,9 +55,11 @@ normalizing a smooth family of nonzero covectors gives a smooth map into `S*M`
 
 ## Main results
 
-* `TauCeti.CotangentBundle.isClosed_codiscBundle` and
-  `TauCeti.CotangentBundle.isCompact_codiscBundle`: `D*M` is closed, and compact over a compact
-  manifold; similarly for `S*M`.
+* `TauCeti.CotangentBundle.isClosed_codiscBundle`,
+  `TauCeti.CotangentBundle.isCompact_codiscBundle_inter_preimage_proj` and
+  `TauCeti.CotangentBundle.isCompact_codiscBundle`: `D*M` is closed, compact over every compact
+  subset of `M`, and compact over a compact manifold; similarly for `S*M`.
+* `TauCeti.CotangentBundle.isCompact_codiscBundle_iff`: `D*M` is compact exactly when `M` is.
 * `TauCeti.CotangentBundle.instIsManifoldCosphereBundle`: `S*M` is a smooth manifold.
 * `TauCeti.CotangentBundle.isSmoothEmbedding_coe_cosphereBundle`: its inclusion into `T*M` is a
   smooth embedding.
@@ -154,6 +159,16 @@ theorem normalize_eq_self_of_norm_eq_one {q : CotangentBundle I M} (hq : ‖q.sn
     normalize q = q := by
   rw [normalize, NormedSpace.normalize_eq_self_of_norm_eq_one hq]
 
+/-- A covector is its norm times its normalization. The covector is written as the anonymous
+constructor, the form in which the flow `p ↦ e^t p` of the radial field returns it
+(`TauCeti.flowOf_vectorBundleEulerField`). -/
+theorem mk_norm_smul_normalize (q : CotangentBundle I M) :
+    (⟨(normalize q).proj, ‖q.snd‖ • (normalize q).snd⟩ : CotangentBundle I M) = q :=
+  CotangentBundle.ext (proj_normalize q) fun v ↦ by
+    simp only [snd_normalize]
+    exact congrArg (· v) (NormedSpace.norm_smul_normalize (V := TangentSpace I q.proj →L[ℝ] ℝ)
+      q.snd)
+
 variable [FiniteDimensional ℝ E]
 
 section Topology
@@ -166,13 +181,15 @@ theorem isClosed_codiscBundle : IsClosed (codiscBundle I M) :=
 theorem isClosed_cosphereBundle : IsClosed (cosphereBundle I M) :=
   isClosed_eq continuous_norm_snd continuous_const
 
-/-- **The unit codisc bundle of a compact Riemannian manifold is compact.** -/
-theorem isCompact_codiscBundle [CompactSpace M] : IsCompact (codiscBundle I M) := by
+/-- **The unit codisc bundle over a compact set is compact.** The covectors of norm at most one
+lying over a compact subset of a Riemannian manifold form a compact subset of `T*M`. -/
+theorem isCompact_codiscBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :
+    IsCompact (codiscBundle I M ∩ π (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ⁻¹' K) := by
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
-  convert (isCompact_univ (X := M)).norm_le_bundle_of_continuous (F := E →L[ℝ] ℝ)
+  convert hK.norm_le_bundle_of_continuous (F := E →L[ℝ] ℝ)
     (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) continuous_norm_snd (fun x ↦ ?_) 1 using 1
-  · ext; simp
+  · ext; simp [and_comm]
   -- In bundle coordinates, a covector is composed with the inverse tangent trivialization, which
   -- is locally bounded.
   set e := trivializationAt E (TangentSpace I) x
@@ -188,15 +205,47 @@ theorem isCompact_codiscBundle [CompactSpace M] : IsCompact (codiscBundle I M) :
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
     (mul_le_mul_of_nonneg_left hy.le (norm_nonneg _))
 
+/-- The unit cosphere bundle over a compact subset of a Riemannian manifold is compact. -/
+theorem isCompact_cosphereBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :
+    IsCompact (cosphereBundle I M ∩
+      π (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ⁻¹' K) := by
+  have := (isCompact_codiscBundle_inter_preimage_proj (I := I) hK).inter_right
+    (isClosed_cosphereBundle (I := I))
+  rwa [inter_right_comm, inter_eq_right.2 cosphereBundle_subset_codiscBundle] at this
+
+/-- **The unit codisc bundle of a compact Riemannian manifold is compact.** -/
+theorem isCompact_codiscBundle [CompactSpace M] : IsCompact (codiscBundle I M) := by
+  simpa using isCompact_codiscBundle_inter_preimage_proj (I := I) (isCompact_univ (X := M))
+
+/-- **The unit codisc bundle is compact exactly when the manifold is.** It contains the zero
+section, which projects onto `M`, so `M` is compact when `D*M` is. -/
+theorem isCompact_codiscBundle_iff : IsCompact (codiscBundle I M) ↔ CompactSpace M := by
+  refine ⟨fun h ↦ ⟨?_⟩, fun _ ↦ isCompact_codiscBundle⟩
+  -- Every point of `M` is the projection of its zero covector, which lies in `D*M`.
+  refine (h.image (FiberBundle.continuous_proj (E →L[ℝ] ℝ)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).of_isClosed_subset isClosed_univ fun x _ ↦
+      ⟨⟨x, 0⟩, ?_, rfl⟩
+  rw [mem_codiscBundle, (ContinuousLinearMap.opNorm_zero_iff _).2 rfl]
+  exact zero_le_one
+
 /-- The unit cosphere bundle of a compact Riemannian manifold is compact. -/
-theorem isCompact_cosphereBundle [CompactSpace M] : IsCompact (cosphereBundle I M) :=
-  isCompact_codiscBundle.of_isClosed_subset isClosed_cosphereBundle
-    cosphereBundle_subset_codiscBundle
+theorem isCompact_cosphereBundle [CompactSpace M] : IsCompact (cosphereBundle I M) := by
+  simpa using isCompact_cosphereBundle_inter_preimage_proj (I := I) (isCompact_univ (X := M))
 
 instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
   isCompact_iff_compactSpace.1 isCompact_cosphereBundle
 
 end Topology
+
+/-- When the unit cosphere bundle is not empty, its model space has one dimension less than the
+cotangent bundle: a unit covector exists, so `dim T*M` is positive. -/
+theorem finrank_add_one_of_nonempty_cosphereBundle [Nonempty (cosphereBundle I M)] :
+    Module.finrank ℝ (Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) + 1 =
+      Module.finrank ℝ (E × (E →L[ℝ] ℝ)) := by
+  obtain ⟨z⟩ := ‹Nonempty (cosphereBundle I M)›
+  have : Nontrivial (E →L[ℝ] ℝ) := ⟨⟨z.val.snd, 0, snd_ne_zero_of_mem_cosphereBundle z.property⟩⟩
+  rw [Module.finrank_fin_fun]
+  exact Nat.sub_add_cancel Module.finrank_pos
 
 section Manifold
 

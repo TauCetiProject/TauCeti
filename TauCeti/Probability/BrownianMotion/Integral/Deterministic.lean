@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Wiener
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Deterministic integrands in the predictable Brownian integral
@@ -18,6 +18,8 @@ are viewed as predictable classes using Mathlib's native pullback
 `Lp.compMeasurePreserving` along the time projection, bundled as the linear isometry
 `Lp.compMeasurePreservingₗᵢ`. This comparison concerns the
 terminal L² integral at a finite horizon and needs no sample-path continuity.
+The process-level `IsItoIntegral` bridge is in
+`TauCeti.Probability.BrownianMotion.Integral.Ito.Deterministic`.
 
 The identification follows from the common elementary increment formula and continuity
 of the two linear maps, using the uniqueness theorem for the Wiener integral.
@@ -79,5 +81,22 @@ theorem l2Integral_compMeasurePreserving_fst (hW : IsFilteredPreBrownianReal ℱ
   simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
     Lp.compMeasurePreservingₗᵢ_apply] using
     congrArg (fun J : Lp ℝ 2 (timeMeasure T) →L[ℝ] Lp ℝ 2 P ↦ J f) hmap
+
+/-- Any deterministic `L²` integrand lifted to the predictable time-product measure has the same
+`l2Integral` as its `wienerIntegral`. -/
+theorem l2Integral_uncurry_eq_wienerIntegral (hW : IsFilteredPreBrownianReal ℱ W P)
+    (T : ℝ≥0) {h : ℝ≥0 → ℝ} (hh : MemLp h 2 (timeMeasure T)) :
+    letI := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
+    hW.l2Integral T ((hh.comp_measurePreserving
+        (ℱ.measurePreserving_fst_predictableMeasure P T)).toLp
+          (Function.uncurry fun t (_ : Ω) ↦ h t)) =
+      hW.toIsPreBrownianReal.wienerIntegral T (hh.toLp h) := by
+  let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
+  have hcomp : hW.l2Integral T ((hh.comp_measurePreserving
+      (ℱ.measurePreserving_fst_predictableMeasure P T)).toLp (h ∘ Prod.fst)) =
+      hW.toIsPreBrownianReal.wienerIntegral T (hh.toLp h) := by
+    rw [← Lp.toLp_compMeasurePreserving hh (ℱ.measurePreserving_fst_predictableMeasure P T),
+      hW.l2Integral_compMeasurePreserving_fst T (hh.toLp h)]
+  simpa only [Function.uncurry_def, Function.comp_def] using hcomp
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

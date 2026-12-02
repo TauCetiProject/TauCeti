@@ -11,11 +11,11 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Log
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-public import TauCeti.Geometry.Manifold.VectorField.ModelChart
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -67,6 +67,8 @@ cooriented contact structure. In terms of the annihilator line `(ker α)⁰ ⊂ 
 
 ## Main results
 
+* `TauCeti.SmoothForm.mpullback_prodMk_symplectization`: the slice `{c} × M` pulls `eᵗ α` back to
+  `e^c α`.
 * `TauCeti.SmoothForm.mextDeriv_symplectization_apply`: `d(eᵗ α) = eᵗ (dt ∧ α + dα)`.
 * `TauCeti.SmoothForm.isSymplectic_mextDerivₗ_symplectization_iff`: `d(eᵗ α)` is symplectic exactly
   when `α` is a contact form.
@@ -129,6 +131,22 @@ theorem symplectization_apply (α : SmoothForm I M ℝ 1) (p : ℝ × M)
       Real.exp p.1 * α.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] := by
   simp only [coe_symplectization, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
     mpullback_snd_apply, Matrix.vec_single_eq_const]
+
+/-- The slice `x ↦ (c, x)` of the symplectization at height `c` pulls the symplectization form
+`eᵗ α` back to `e^c α`. -/
+@[simp]
+theorem mpullback_prodMk_symplectization (α : SmoothForm I M ℝ 1) (c : ℝ) :
+    mpullback (fun x ↦ (c, x)) ((contMDiff_const (I' := 𝓘(ℝ))).prodMk contMDiff_id)
+        α.symplectization = Real.exp c • α := by
+  -- The slice followed by the projection to `M` is the identity.
+  have h := mpullback_mpullback (fun x : M ↦ (c, x)) Prod.snd
+    ((contMDiff_const (I' := 𝓘(ℝ))).prodMk contMDiff_id) contMDiff_snd α
+  rw [mpullback_congr _ contMDiff_id (show (Prod.snd ∘ fun x : M ↦ (c, x)) = id from rfl),
+    mpullback_id, LinearMap.id_apply] at h
+  ext x v
+  have hx := congrArg (fun φ : SmoothForm I M ℝ 1 ↦ φ.val x v) h
+  simp only [mpullback_apply] at hx
+  simpa [coe_symplectization] using hx
 
 variable (I) in
 /-- The exterior derivative of the symplectization form `eᵗ α` is `eᵗ (dt ∧ α + dα)`: it takes the
@@ -207,6 +225,17 @@ private theorem bilinFormAt_mextDerivₗ_symplectization (α : SmoothForm I M �
     ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.refl_symm,
     ContinuousLinearEquiv.coe_refl', id_eq]
 
+/-- **The symplectization is nondegenerate over the contact points.** At a point `(t, x)`, the
+exterior derivative `d(eᵗ α)` of the symplectization form is nondegenerate exactly when `α` is a
+contact form at `x`. -/
+theorem nondegenerate_bilinFormAt_mextDerivₗ_symplectization_iff (α : SmoothForm I M ℝ 1)
+    (p : ℝ × M) :
+    ((mextDerivₗ (𝓘(ℝ).prod I) 1 α.symplectization).bilinFormAt p).Nondegenerate ↔
+      IsContactFormAt α.val p.2 := by
+  rw [bilinFormAt_mextDerivₗ_symplectization, LinearMap.BilinForm.nondegenerate_congr_iff,
+    TauCeti.BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero (Real.exp_pos p.1).ne'),
+    isContactFormAt_iff_isContact, Module.Dual.isContact_iff_nondegenerate_symplectizationForm]
+
 /-- **The symplectization is symplectic.** The exterior derivative `d(eᵗ α)` of the
 symplectization form is nondegenerate exactly when `α` is a contact form. -/
 theorem isNondegenerate_mextDerivₗ_symplectization_iff {α : SmoothForm I M ℝ 1} :
@@ -215,16 +244,12 @@ theorem isNondegenerate_mextDerivₗ_symplectization_iff {α : SmoothForm I M �
   have key (p : ℝ × M) :
       (∀ v, (∀ w, SmoothBundleForm.eval₂
         (mextDerivₗ (𝓘(ℝ).prod I) 1 α.symplectization) p v w = 0) → v = 0) ↔
-        Module.Dual.IsContact (degreeOneEquiv α p.2 : TangentSpace I p.2 →ₗ[ℝ] ℝ)
-          ((mextDerivₗ I 1 α).bilinFormAt p.2) := by
-    trans ((mextDerivₗ (𝓘(ℝ).prod I) 1 α.symplectization).bilinFormAt p).Nondegenerate
-    · rw [LinearMap.BilinForm.Nondegenerate,
-        (isAlt_bilinFormAt _ p).isRefl.nondegenerate_iff_separatingLeft]
-      simp only [LinearMap.SeparatingLeft, bilinFormAt_apply]
-    rw [bilinFormAt_mextDerivₗ_symplectization, LinearMap.BilinForm.nondegenerate_congr_iff,
-      TauCeti.BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero (Real.exp_pos p.1).ne'),
-      Module.Dual.isContact_iff_nondegenerate_symplectizationForm]
-  rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft, isContactForm_def]
+        IsContactFormAt α.val p.2 := by
+    rw [← nondegenerate_bilinFormAt_mextDerivₗ_symplectization_iff,
+      LinearMap.BilinForm.Nondegenerate,
+      (isAlt_bilinFormAt _ p).isRefl.nondegenerate_iff_separatingLeft]
+    simp only [LinearMap.SeparatingLeft, bilinFormAt_apply]
+  rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft, isContactForm_iff_forall_isContactFormAt]
   exact ⟨fun h x ↦ (key ((0 : ℝ), x)).1 (h ((0 : ℝ), x)), fun h p ↦ (key p).2 (h p.2)⟩
 
 /-- **The symplectization is symplectic.** The exterior derivative `d(eᵗ α)` of the
@@ -309,6 +334,14 @@ theorem contMDiff_symplectizationLift {F : M → M'} (hF : ContMDiff I I' ∞ F)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
     ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I') ∞ (symplectizationLift F f) :=
   (contMDiff_fst.sub ((hf.log hf₀).comp contMDiff_snd)).prodMk (hF.comp contMDiff_snd)
+
+omit [TopologicalSpace M] [TopologicalSpace M'] in
+/-- The lift `(t, x) ↦ (t - log f(x), F(x))` of a surjective map is surjective, for every
+function `f`. -/
+theorem symplectizationLift_surjective {F : M → M'} (hF : Function.Surjective F) (f : M → ℝ) :
+    Function.Surjective (symplectizationLift F f) := fun q ↦ by
+  obtain ⟨x, hx⟩ := hF q.2
+  exact ⟨(q.1 + Real.log (f x), x), by simp [hx]⟩
 
 namespace SmoothForm
 

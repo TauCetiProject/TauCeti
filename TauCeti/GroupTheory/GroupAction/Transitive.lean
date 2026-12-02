@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Transitive actions
@@ -43,6 +43,10 @@ assumed.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
+* `TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul`: a transitive subgroup of
+  a subgroup acting freely and faithfully is that whole subgroup.
+* `TauCeti.isCancelSMul_of_smulCommClass_of_isPretransitive`: of two commuting actions, one
+  transitive and the other faithful, the faithful one is free.
 * `TauCeti.isPretransitive_prod_left`: a product with a subsingleton stays pretransitive.
 * `TauCeti.isPretransitive_of_prime_natCard_of_smul_ne`: an action on a set with a prime number
   `p` of points is transitive as soon as some element `g` moves a point fixed by `g ^ p`.
@@ -83,6 +87,17 @@ theorem isPretransitive_prod_left [IsPretransitive G X] [Subsingleton Y] :
 
 end SMul
 
+/-- Of two commuting actions on `α`, one transitive and the other faithful, the faithful one is
+free: two scalars agreeing at one point agree at each of its translates by the transitive action,
+which are all the points. For a group action the hypothesis `IsLeftCancelSMul N α` holds
+automatically. -/
+theorem isCancelSMul_of_smulCommClass_of_isPretransitive (M : Type*) {N α : Type*} [SMul M α]
+    [SMul N α] [SMulCommClass M N α] [IsPretransitive M α] [FaithfulSMul N α]
+    [IsLeftCancelSMul N α] : IsCancelSMul N α where
+  right_cancel' n₁ n₂ a h := eq_of_smul_eq_smul fun b ↦ by
+    obtain ⟨m, rfl⟩ := exists_smul_eq M a b
+    rw [← smul_comm m, h, smul_comm m]
+
 /-- **An element moving a point of prime period acts transitively in prime degree.** If a group
 acts on a set with a prime number `p` of points, and some element `g` moves a point `x` that
 `g ^ p` fixes, then the action is transitive. -/
@@ -96,8 +111,7 @@ theorem isPretransitive_of_prime_natCard_of_smul_ne {G X : Type*} [Group G] [Mul
     ((Nat.dvd_prime hp).mp (pow_smul_eq_iff_minimalPeriod_dvd.mp hg)).resolve_left fun h ↦
       hx (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h).eq
   have huniv : orbit (Subgroup.zpowers g) x = Set.univ := by
-    rw [Set.eq_univ_iff_ncard, ← Nat.card_coe_set_eq, Nat.card_congr (orbitZPowersEquiv g x),
-      Nat.card_zmod, hper]
+    rw [Set.eq_univ_iff_ncard, ← Nat.card_coe_set_eq, natCard_orbit_zpowers, hper]
   rw [isPretransitive_iff_orbit_eq_univ x]
   exact Set.eq_univ_of_univ_subset (huniv ▸ orbit_subgroup_subset (Subgroup.zpowers g) x)
 
@@ -148,6 +162,21 @@ element fixing a point is the identity. -/
 theorem eq_one_of_natCard_eq_of_smul_eq_self [Finite X] (h : Nat.card G = Nat.card X) {g : G}
     {x : X} (hgx : g • x = x) : g = 1 :=
   Subgroup.mem_bot.mp (stabilizer_eq_bot_of_natCard_eq h x ▸ mem_stabilizer_iff.mpr hgx)
+
+/-- A transitive subgroup of a subgroup acting freely and faithfully is that whole subgroup. On the
+empty type every subgroup is transitive and free, and only the trivial subgroup is faithful. -/
+theorem eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
+    {G X : Type*} [Group G] [MulAction G X] {K L : Subgroup G} (hKL : K ≤ L)
+    [IsPretransitive K X] [IsCancelSMul L X] [FaithfulSMul L X] : K = L := by
+  refine le_antisymm hKL fun g hg ↦ ?_
+  obtain hX | ⟨⟨a⟩⟩ := isEmpty_or_nonempty X
+  · obtain rfl : g = 1 :=
+      Subtype.mk_eq_mk.mp (eq_of_smul_eq_smul (m₁ := (⟨g, hg⟩ : L)) (m₂ := 1) hX.elim)
+    exact K.one_mem
+  · obtain ⟨k, hk⟩ := exists_smul_eq K a (g • a)
+    obtain rfl : (k : G) = g :=
+      Subtype.mk_eq_mk.mp (IsCancelSMul.right_cancel (⟨k, hKL k.property⟩ : L) ⟨g, hg⟩ a hk)
+    exact k.property
 
 end TauCeti
 

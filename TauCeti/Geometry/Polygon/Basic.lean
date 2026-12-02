@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Polygon.Basic
 public import TauCeti.Data.Fin.Basic
 
 import Mathlib.Algebra.Group.Fin.Basic
+import TauCeti.Analysis.Convex.Between
 
 /-!
 # Relabelling, inserting vertices and images of polygons
@@ -118,6 +119,20 @@ theorem insertVertex_apply_castSucc_self : poly.insertVertex i c i.castSucc = po
 theorem insertVertex_apply_finRotate_succ_self :
     poly.insertVertex i c (finRotate (n + 1) i.succ) = poly (finRotate n i) := by
   rw [Fin.finRotate_succ_eq_succ_succAbove, insertVertex_apply_succAbove]
+
+/-- Inserting a vertex into an edge `poly i → poly (i + 1)` keeps all edges nondegenerate, as long
+as the new vertex differs from both endpoints. -/
+theorem hasNondegenerateEdges_insertVertex (hp : poly.HasNondegenerateEdges)
+    (hac : poly i ≠ c) (hcb : c ≠ poly (finRotate n i)) :
+    (poly.insertVertex i c).HasNondegenerateEdges := fun j ↦ by
+  rcases Fin.eq_succ_or_eq_castSucc_or_eq_succAbove i j with rfl | rfl | ⟨k, hk, rfl⟩
+  · rw [insertVertex_apply_succ_self, insertVertex_apply_finRotate_succ_self]
+    exact hcb
+  · rw [Fin.finRotate_castSucc, insertVertex_apply_castSucc_self, insertVertex_apply_succ_self]
+    exact hac
+  · rw [Fin.finRotate_succ_succAbove_of_ne hk, insertVertex_apply_succAbove,
+      insertVertex_apply_succAbove]
+    exact hp k
 
 /-- The vertices of `poly.insertVertex i c` by position: vertex `j` of `poly` for `j ≤ i`, then
 `c` at position `i + 1`, then vertex `j - 1` of `poly` at every later position `j`. -/
@@ -357,15 +372,8 @@ to its end. -/
 theorem edgeSet_eq_affineSegment_union (hs : s ∈ Icc (0 : R) 1) :
     poly.edgeSet R i = affineSegment R (poly i) (poly.edgePath R i s) ∪
       affineSegment R (poly.edgePath R i s) (poly (finRotate n i)) := by
-  have hseg (t u : R) (htu : t ≤ u) :
-      affineSegment R (poly.edgePath R i t) (poly.edgePath R i u) =
-        poly.edgePath R i '' Icc t u := by
-    rw [← affineSegment_image, affineSegment_eq_segment, segment_eq_Icc htu]
-  have h₀ : poly.edgePath R i 0 = poly i := by rw [edgePath, AffineMap.lineMap_apply_zero]
-  have h₁ : poly.edgePath R i 1 = poly (finRotate n i) := by
-    rw [edgePath, AffineMap.lineMap_apply_one]
-  rw [← h₀, ← h₁, hseg 0 s hs.1, hseg s 1 hs.2, ← image_union, Icc_union_Icc_eq_Icc hs.1 hs.2,
-    edgeSet_eq_image_edgePath]
+  rw [edgeSet]
+  exact TauCeti.affineSegment_eq_union_of_mem_affineSegment ⟨s, hs, rfl⟩
 
 /-- **Subdividing an edge does not change the boundary** of a polygon. -/
 theorem boundary_insertVertex_edgePath (hs : s ∈ Icc (0 : R) 1) :

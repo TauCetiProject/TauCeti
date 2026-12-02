@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 public import TauCeti.Probability.Distributions.Gaussian.MomentRecursion
-public import TauCeti.LinearAlgebra.Matrix.Permanent
+public import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Integral.Bochner.Star
 import TauCeti.Data.Finset.Sum

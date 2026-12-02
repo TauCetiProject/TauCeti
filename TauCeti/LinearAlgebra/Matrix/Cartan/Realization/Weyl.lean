@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
 public import TauCeti.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
 # Simple reflections and the Weyl group of a realization
@@ -33,8 +34,10 @@ satisfy the relations of the Coxeter matrix `TauCeti.coxeterMatrixOfGeneralizedC
 gives a homomorphism from the Coxeter group onto the Weyl group. Over a field of characteristic
 zero, and when the Cartan products are nonnegative as for a generalized Cartan matrix, the
 product `sᵢ sⱼ` of two simple reflections has order exactly `mᵢⱼ`, including the infinite order
-`mᵢⱼ = ∞` of affine type `A₁⁽¹⁾`. That the homomorphism is injective, so that the Weyl group is a
-Coxeter group on the simple reflections, is Kac's Proposition 3.13 and is not proved here.
+`mᵢⱼ = ∞` of affine type `A₁⁽¹⁾`. That the homomorphism is injective over a field of characteristic
+zero for a generalized Cartan matrix, so that the Weyl group is a Coxeter group on the simple
+reflections, is Kac's Proposition 3.13, proved in
+`TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem`.
 
 ## Main definitions
 
@@ -396,8 +399,8 @@ theorem coxeterHom_simple (i : I) :
 
 /-- **The Coxeter group maps onto the Weyl group.** -/
 theorem range_coxeterHom : (R.coxeterHom hA hzero).range = R.weylGroup hA := by
-  rw [MonoidHom.range_eq_map, ← CoxeterMatrix.subgroupClosure_range_simple, MonoidHom.map_closure,
-    ← Set.range_comp, weylGroup_def]
+  rw [CoxeterSystem.range_eq_closure_range_comp_simple
+    (coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem, weylGroup_def]
   congr 2
   ext i : 1
   exact R.coxeterHom_simple hA hzero i

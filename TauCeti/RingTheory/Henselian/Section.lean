@@ -85,8 +85,7 @@ reduction modulo `J` is a bijection from the `S`-algebra maps `A → S` out of a
 theorem comp_bijective :
     Function.Bijective ((Ideal.Quotient.mkₐ S J).comp : (A →ₐ[S] S) → A →ₐ[S] S ⧸ J) := by
   refine ⟨fun _ _ h ↦ Algebra.FormallyUnramified.ext_of_quotient_eq S A J
-    (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J))) h,
-    fun ψ ↦ ?_⟩
+    HenselianRing.jac h, fun ψ ↦ ?_⟩
   -- Invert some `g` with `ψ g = 1` that kills the kernel of `ψ` modulo `JA`.
   obtain ⟨g, hψg, hg⟩ := Algebra.FormallyUnramified.exists_mul_mem_map_of_eq_zero J ψ
   let C := Localization.Away g

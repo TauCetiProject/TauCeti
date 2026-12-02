@@ -176,7 +176,7 @@ noncomputable def quaternionRealIndEquiv :
       simp at he
   have hdim : Module.finrank ℝ (Rep.ind (quaternionRotations 2).subtype
       (Rep.of quaternionRotationRealRepresentation)) = Module.finrank ℝ ℍ := by
-    rw [Rep.finrank_ind, index_quaternionRotations, Quaternion.finrank_eq_four]
+    rw [Representation.finrank_indV, index_quaternionRotations, Quaternion.finrank_eq_four]
     simp only [Rep.of, Complex.finrank_real_complex]
   exact .mk (LinearEquiv.ofBijective quaternionIndHom.hom.toLinearMap
     ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hsurj, hsurj⟩)
@@ -382,7 +382,8 @@ theorem not_mackeyDisjoint_quaternionRotationReal :
 instance quaternionRotationReal_simple :
     Simple (FDRep.of quaternionRotationRealRepresentation) := by
   have : NeZero (Nat.card C₄ : ℝ) := ⟨by exact_mod_cast (Nat.card_pos (α := C₄)).ne'⟩
-  exact simple_of_ringEquiv_end _ quaternionRotationRealEndAlgEquiv.toRingEquiv
+  exact simple_of_mulEquiv_end _ (fun _ f _ => .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩)
+    quaternionRotationRealEndAlgEquiv.toMulEquiv
 
 /-- The scalar-Schur hypothesis fails for the real quaternion group, even though Maschke's
 hypothesis holds. Its simple quaternion representation has endomorphism dimension four. -/
