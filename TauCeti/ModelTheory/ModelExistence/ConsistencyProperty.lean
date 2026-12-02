@@ -420,7 +420,7 @@ theorem ofSatisfiable_sets_nonempty_iff {hA : A.FormationClosed} {hT} :
     (ofSatisfiable T A hA hT).sets.Nonempty ↔ T.IsSatisfiable := by
   refine ⟨fun ⟨s, hs⟩ => ?_, fun h => ⟨_, onTheoryω_mem_ofSatisfiable h⟩⟩
   obtain ⟨M, _, hne, e, -, -, -, hM⟩ := exists_model_of_mem_ofSatisfiable hs
-  obtain ⟨⟨σ, -, -, rfl⟩, -⟩ := hs
+  obtain ⟨⟨σ, -, -, rfl⟩, -⟩ := mem_ofSatisfiable_iff.1 hs
   let := constantsOn.structure e
   exact Theoryω.isSatisfiable_iff.2
     ⟨M, inferInstance, hne, (LHom.onTheoryω_model _ T).1 (hM.mono Set.subset_union_left)⟩
