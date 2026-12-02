@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.RingTheory.Finiteness.Comp
 
@@ -27,15 +28,15 @@ the standard representation decomposes into weight spaces. Every weight `x` that
 eigenvalue of the restricted generic matrix `M`, so `x` is a root of the characteristic
 polynomial of `M`, a monic polynomial with coefficients in the image of `C(GLₙ)`: weights are
 integral over that image. The entries of `M` are linear combinations of occurring weights, the
-entries of `M⁻¹` are those of the adjugate times the inverse determinant, and together they
-generate `R[X]`.
+inverse determinant lies in the image of `C(GLₙ)`, and together they generate `R[X]`.
 
 **Groups with an injective restriction to a closed split torus**
 (`TauCeti.GeneralLinear.finite_classFunctionsMap_of_injective`). If `R` is moreover noetherian,
 and `D(X) → G` is a morphism whose composite with `ρ` is a closed immersion `D(X) → GLₙ` and along
 which restriction of class functions `C(G) → R[X]` is injective, then `C(GLₙ) → C(G)` is finite:
 `C(G)` embeds, as a `C(GLₙ)`-module, in the finite module `R[X]` over the noetherian ring
-`C(GLₙ)`, which is `R[c₀^{±1}, c₁, …, c_{n-1}]` for `n ≥ 1`. For a
+`C(GLₙ)`, which is `R[c₀^{±1}, c₁, …, c_{n-1}]` for `n ≥ 1`
+(`TauCeti.GeneralLinear.instIsNoetherianRingClassFunctions`). For a
 connected reductive group over an algebraically closed field and a maximal torus, injectivity is
 the injective half of the Chevalley restriction theorem; it is not proved here in that generality.
 For `G = GLₘ` with its diagonal torus it holds over every domain, which gives finiteness of
@@ -54,8 +55,6 @@ algebraic.
   of the restricted generic matrix.
 * `TauCeti.GeneralLinear.finite_classFunctionsMap_of_surjective`: for a closed diagonalizable
   subgroup of `GLₙ` over a domain, `C(GLₙ) → R[X]` is finite.
-* `TauCeti.GeneralLinear.instIsNoetherianRingClassFunctions`: over a noetherian domain, the class
-  functions of `GLₙ` form a noetherian ring.
 * `TauCeti.GeneralLinear.finite_classFunctionsMap_of_injective`: finiteness of `C(GLₙ) → C(G)`
   when restriction of class functions to a closed diagonalizable subgroup of `G` is injective.
 * `TauCeti.GeneralLinear.finite_classFunctionsMap_coordinateHopfAlgebra`: finiteness for a closed
@@ -84,13 +83,6 @@ variable {R : Type u} [CommRing R] {n : ℕ} {X : Type*} [CommGroup X]
 attribute [local instance] standardComodule
 
 section Weight
-
-/-- An entry of the generic matrix is the matrix coefficient of the standard comodule at the
-corresponding basis vector and coordinate. -/
-private theorem genericMatrix_eq_matrixCoefficient (i j : Fin n) :
-    genericMatrix R n i j = Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
-      ((Pi.basisFun R (Fin n)).coord i) (Pi.basisFun R (Fin n) j) := by
-  rw [← coefficientMatrix_basisFun, Comodule.coefficientMatrix_apply]
 
 /-- A vector of weight `x` for the restriction of the standard representation along
 `φ : O(GLₙ) → R[X]` is an eigenvector of the restricted generic matrix, with eigenvalue `x`. -/
@@ -149,19 +141,6 @@ private theorem map_mem_classFunctionsImage
     (hf : f ∈ classFunctions R (coordinateHopfAlgebra R n)) : φ f ∈ classFunctionsImage φ :=
   ⟨⟨f, hf⟩, rfl⟩
 
-/-- The inverse determinant is a class function of `GLₙ`. -/
-private theorem ringInverse_det_mem_classFunctions :
-    Ring.inverse (genericMatrix R n).det ∈ classFunctions R (coordinateHopfAlgebra R n) := by
-  have hdet : (genericMatrix R n).det ∈ classFunctions R (coordinateHopfAlgebra R n) := by
-    rw [Matrix.det_eq_sign_charpoly_coeff, ← conjugationInvariants_eq_classFunctions]
-    exact Subalgebra.mul_mem _
-      (Subalgebra.pow_mem _ (Subalgebra.neg_mem _ (Subalgebra.one_mem _)) _)
-      (charpoly_coeff_genericMatrix_mem_conjugationInvariants R n 0)
-  have hu := isUnit_det_genericMatrix R n
-  rw [mem_classFunctions_iff] at hdet ⊢
-  rw [hu.map_ringInverse, hdet, ← Algebra.TensorProduct.includeRight_apply,
-    ← hu.map_ringInverse, Algebra.TensorProduct.includeRight_apply]
-
 /-- A weight occurring in the restriction of the standard representation along `φ` is integral
 over the image of the class functions of `GLₙ`. -/
 private theorem isIntegral_single_of_weightSpace_ne_bot [IsDomain R]
@@ -194,54 +173,27 @@ private theorem isIntegral_map_genericMatrix_apply [IsDomain R]
   rintro _ ⟨y, hy, rfl⟩
   exact isIntegral_single_of_weightSpace_ne_bot φ hy
 
-/-- The entries of the inverse of the restricted generic matrix are integral over the image of the
-class functions of `GLₙ`: they are adjugate entries times the inverse determinant. -/
-private theorem isIntegral_inv_map_genericMatrix_apply [IsDomain R]
-    (φ : coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R X) (i j : Fin n) :
-    IsIntegral (classFunctionsImage φ) (((genericMatrix R n).map φ)⁻¹ i j) := by
-  set T := (integralClosure (classFunctionsImage φ) (MonoidAlgebra R X)).toSubring
-  let M : Matrix (Fin n) (Fin n) T :=
-    Matrix.of fun i j ↦ ⟨_, isIntegral_map_genericMatrix_apply φ i j⟩
-  have hM : (genericMatrix R n).map φ = T.subtype.mapMatrix M := Matrix.ext fun _ _ ↦ rfl
-  have hdet : Ring.inverse ((genericMatrix R n).map φ).det =
-      φ (Ring.inverse (genericMatrix R n).det) := by
-    rw [(isUnit_det_genericMatrix R n).map_ringInverse φ, ← BialgHom.coe_toAlgHom,
-      AlgHom.map_det, AlgHom.mapMatrix_apply]
-  rw [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, hdet, hM, ← RingHom.map_adjugate]
-  exact IsIntegral.mul (isIntegral_algebraMap (x := (⟨_, map_mem_classFunctionsImage φ
-    ringInverse_det_mem_classFunctions⟩ : classFunctionsImage φ))) (M.adjugate i j).property
-
-/-- The antipode sends an entry of the generic matrix to the entry of its inverse. -/
-private theorem map_antipode_genericMatrix_apply
-    (φ : coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R X) (i j : Fin n) :
-    φ (HopfAlgebraStruct.antipode R (genericMatrix R n i j)) =
-      ((genericMatrix R n).map φ)⁻¹ i j := by
-  have h := congrFun (congrFun (map_antipode_genericMatrix R n) i) j
-  rw [Matrix.map_apply, _root_.HopfAlgebra.antipodeAlgHom_apply] at h
-  rw [h, ← BialgHom.coe_toAlgHom, ← map_inv_genericMatrix, Matrix.map_apply]
-
 /-- Restricted along a surjective `φ : O(GLₙ) → R[X]`, every function on `D(X)` is integral over
 the image of the class functions of `GLₙ`. -/
 private theorem isIntegral_classFunctionsImage [IsDomain R]
     (φ : coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R X) (hφ : Function.Surjective φ) :
     Algebra.IsIntegral (classFunctionsImage φ) (MonoidAlgebra R X) := by
-  -- The entries of the generic matrix and of its inverse generate `O(GLₙ)`, and `φ` is
+  -- The entries of the generic matrix and the inverse determinant generate `O(GLₙ)`, and `φ` is
   -- surjective, so their images, which are integral, generate `R[X]`.
   refine ⟨fun y ↦ ?_⟩
   obtain ⟨f, rfl⟩ := hφ y
   have hf : f ∈ (⊤ : Subalgebra R (coordinateHopfAlgebra R n)) := Algebra.mem_top
-  rw [← adjoin_coordinateHopfAlgebra_X_union_antipode_X R n] at hf
+  rw [← adjoin_genericMatrix_union_antipode_determinant R n] at hf
   refine Algebra.adjoin_le (S := ((integralClosure (classFunctionsImage φ)
       (MonoidAlgebra R X)).restrictScalars R).comap
-        (φ : coordinateHopfAlgebra R n →ₐ[R] MonoidAlgebra R X)) (Set.union_subset ?_ ?_) hf <;>
-    rintro _ ⟨⟨i, j⟩, rfl⟩
-  all_goals
-    dsimp only
+        (φ : coordinateHopfAlgebra R n →ₐ[R] MonoidAlgebra R X)) (Set.union_subset ?_ ?_) hf
+  · rintro _ ⟨⟨i, j⟩, rfl⟩
+    exact isIntegral_map_genericMatrix_apply φ i j
+  · rintro _ rfl
     rw [SetLike.mem_coe, Subalgebra.mem_comap, Subalgebra.mem_restrictScalars,
-      mem_integralClosure_iff, ← genericMatrix_apply, BialgHom.coe_toAlgHom]
-  · exact isIntegral_map_genericMatrix_apply φ i j
-  · rw [map_antipode_genericMatrix_apply]
-    exact isIntegral_inv_map_genericMatrix_apply φ i j
+      mem_integralClosure_iff, BialgHom.coe_toAlgHom, ← ringInverse_det_genericMatrix]
+    exact isIntegral_algebraMap (x := (⟨_, map_mem_classFunctionsImage φ
+      (ringInverse_det_genericMatrix_mem_classFunctions R n)⟩ : classFunctionsImage φ))
 
 /-- **Finiteness of class functions for closed split tori.** Let `R` be a domain and
 `φ : O(GLₙ) → R[X]` a surjective bialgebra map, that is a closed immersion of the diagonalizable
@@ -278,28 +230,6 @@ theorem finite_classFunctionsMap_of_surjective [IsDomain R]
   exact AlgHom.Finite.comp (AlgHom.Finite.of_surjective _ e.symm.surjective) hg
 
 end Torus
-
-section Noetherian
-
-/-- Over a noetherian domain, the class functions of `GLₙ` form a noetherian ring: for `n ≥ 1`
-they are the Laurent polynomial ring `R[c₀^{±1}, c₁, …, c_{n-1}]` in the coefficients of the
-characteristic polynomial, and for `n = 0` they are the scalars. -/
-instance instIsNoetherianRingClassFunctions [IsDomain R] [IsNoetherianRing R] :
-    IsNoetherianRing (classFunctions R (coordinateHopfAlgebra R n)) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · -- The generic matrix of `GL₀` is empty, so `O(GL₀)` is generated by the empty set.
-    refine isNoetherianRing_of_surjective R _ (algebraMap R _) fun f ↦ ?_
-    have hf : (f : coordinateHopfAlgebra R 0) ∈ (⊤ : Subalgebra R (coordinateHopfAlgebra R 0)) :=
-      Algebra.mem_top
-    rw [← adjoin_coordinateHopfAlgebra_X_union_antipode_X R 0, Set.range_eq_empty,
-      Set.range_eq_empty, Set.union_empty, Algebra.adjoin_empty, Algebra.mem_bot] at hf
-    obtain ⟨r, hr⟩ := hf
-    exact ⟨r, Subtype.ext hr⟩
-  · have : NeZero n := ⟨hn⟩
-    exact isNoetherianRing_of_ringEquiv _ ((charpolyCoeffAlgEquiv (R := R) (n := n)).trans
-      (Subalgebra.equivOfEq _ _ (conjugationInvariants_eq_classFunctions R _))).toRingEquiv
-
-end Noetherian
 
 section Restriction
 
