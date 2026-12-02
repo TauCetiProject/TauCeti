@@ -19,7 +19,8 @@ evaluations on `κ → F` or increasing degrees.
   reduction into `κ → Fin q` for `2 ≤ q`.
 * `TauCeti.reducedExponent_def`, `TauCeti.reducedExponent_lt`, `TauCeti.reducedExponent_le`,
   `TauCeti.reducedExponent_zero`, `TauCeti.reducedExponent_eq_zero_iff`,
-  `TauCeti.reducedExponent_zero_left`, `TauCeti.reducedExponent_eq_self_of_lt`,
+  `TauCeti.reducedExponent_zero_left`, `TauCeti.reducedExponent_one_left`,
+  `TauCeti.reducedExponent_one`, `TauCeti.reducedExponent_eq_self_of_lt`,
   `TauCeti.reducedExponent_reducedExponent`, `TauCeti.reducedExponent_modEq`: defining equation,
   normal forms, and bounds.
 * `TauCeti.pow_reducedExponent`: `t ^ reducedExponent (Nat.card F) k = t ^ k` for every `t : F`
@@ -64,6 +65,19 @@ theorem reducedExponent_zero_left (k : ℕ) : reducedExponent 0 k = k := by
   split_ifs with hk <;> simp [hk]
   omega
 
+/-- With modulus parameter `q = 1`, exponent reduction is the identity. -/
+@[simp]
+theorem reducedExponent_one_left (k : ℕ) : reducedExponent 1 k = k := by
+  unfold reducedExponent
+  split_ifs with hk <;> simp [hk]
+  omega
+
+/-- Reducing exponent `1` yields `1`. -/
+@[simp]
+theorem reducedExponent_one (q : ℕ) : reducedExponent q 1 = 1 := by
+  unfold reducedExponent
+  simp
+
 /-- An exponent strictly below `q` is fixed by `reducedExponent q`. -/
 @[simp]
 theorem reducedExponent_eq_self_of_lt {q k : ℕ} (hk : k < q) : reducedExponent q k = k := by
@@ -89,14 +103,7 @@ theorem reducedExponent_reducedExponent (q k : ℕ) :
     reducedExponent q (reducedExponent q k) = reducedExponent q k := by
   rcases le_or_gt 2 q with hq | hq
   · exact reducedExponent_eq_self_of_lt (reducedExponent_lt hq k)
-  · have hq1 : q - 1 = 0 := by omega
-    by_cases hk : k = 0
-    · subst hk; simp
-    · have h1 : reducedExponent q k = k := by
-        unfold reducedExponent
-        simp [hk, hq1]
-        omega
-      rw [h1, h1]
+  · rcases (by omega : q = 0 ∨ q = 1) with rfl | rfl <;> simp
 
 /-- Reduction does not increase exponents: `reducedExponent q k ≤ k`. -/
 theorem reducedExponent_le (q k : ℕ) : reducedExponent q k ≤ k := by

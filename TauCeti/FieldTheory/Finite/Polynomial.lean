@@ -175,6 +175,7 @@ theorem ker_evalₗ_restrictDegree_eq_bot {σ : Type u₁} {K : Type u₂} [Fiel
       rw [← rename_rename, hren, hq]
     have hq'_mem :
         q' ∈ restrictDegree (ULift.{u₂} (Fin (Fintype.card ↥p.vars))) K (Fintype.card K - 1) := by
+      rw [restrictDegree] at hp ⊢
       have hp' := mem_restrictSupport_iff_degreeOf_le.mp hp
       refine mem_restrictSupport_iff_degreeOf_le.mpr fun j => ?_
       rw [← degreeOf_rename_of_injective (Subtype.val_injective.comp e.symm.injective) j,

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
@@ -82,13 +83,10 @@ theorem monomialCount_eq_zero_of_neg {q n : ℕ} {d : ℝ} (hd : d < 0) :
 /-- For `q = 0` and `1 ≤ n`, there are no exponent vectors `Fin n → Fin 0`, so `monomialCount`
 is `0`. -/
 @[simp]
-theorem monomialCount_zero_left {n : ℕ} (hn : 1 ≤ n) (d : ℝ) : monomialCount 0 n d = 0 := by
-  have : IsEmpty (Fin n → Fin 0) := ⟨fun e => Fin.elim0 (e ⟨0, hn⟩)⟩
-  rw [monomialCount_def, card_eq_zero]
-  exact eq_empty_of_isEmpty _
+theorem monomialCount_zero_left {n : ℕ} (hn : 1 ≤ n) (d : ℝ) : monomialCount 0 n d = 0 :=
+  Nat.eq_zero_of_le_zero ((monomialCount_le_pow 0 n d).trans_eq (zero_pow (by omega)))
 
 /-- Closed form for `monomialCount 0 n d`: `1` when `n = 0` and `0 ≤ d`, and `0` otherwise. -/
-@[simp]
 theorem monomialCount_zero_left_eq_ite (n : ℕ) (d : ℝ) :
     monomialCount 0 n d = if n = 0 ∧ 0 ≤ d then 1 else 0 := by
   rcases eq_or_ne n 0 with rfl | hn0
@@ -118,11 +116,6 @@ theorem monomialCount_eq_one {q n : ℕ} {d : ℝ} (hq : 1 ≤ q) (hd0 : 0 ≤ d
       simpa [z] using hd0
   rw [heq, card_singleton]
 
-private lemma sum_fin_val_le {q n : ℕ} (e : Fin n → Fin q) :
-    ∑ i : Fin n, (e i : ℕ) ≤ (q - 1) * n :=
-  (sum_le_card_nsmul univ _ (q - 1) fun i _ => by omega).trans_eq
-    (by rw [card_fin, smul_eq_mul, mul_comm])
-
 /-- Saturation of `monomialCount`: once `((q : ℝ) - 1) * n ≤ d`, every exponent vector
 `e : Fin n → Fin q` satisfies the total-degree bound, so `monomialCount q n d = q ^ n`. -/
 @[simp]
@@ -141,7 +134,8 @@ theorem monomialCount_eq_pow {q n : ℕ} {d : ℝ} (hd : ((q : ℝ) - 1) * n ≤
       refine filter_true_of_mem fun e _ => ?_
       have hcast : ((∑ i : Fin n, (e i : ℕ) : ℕ) : ℝ) ≤ ((q : ℝ) - 1) * n := by
         rw [← Nat.cast_one, ← Nat.cast_sub hq, ← Nat.cast_mul]
-        exact_mod_cast sum_fin_val_le e
+        exact_mod_cast (sum_le_card_nsmul univ _ (q - 1) fun i _ => by omega).trans_eq
+          (by rw [card_fin, smul_eq_mul, mul_comm])
       exact hcast.trans hd
     rw [huniv]
     simp
@@ -149,23 +143,8 @@ theorem monomialCount_eq_pow {q n : ℕ} {d : ℝ} (hd : ((q : ℝ) - 1) * n ≤
 /-- Complement bound for `monomialCount`: `q ^ n - m(q, n, d) ≤ m(q, n, (q - 1)n - d)`. -/
 theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
     q ^ n - monomialCount q n d ≤ monomialCount q n (((q : ℝ) - 1) * n - d) := by
-  rcases eq_or_ne q 0 with rfl | hq0
-  · rcases eq_or_ne n 0 with rfl | hn0
-    · by_cases hd : 0 ≤ d
-      · simp [hd]
-      · simp [hd, le_of_not_ge hd]
-    · simp [hn0]
-  have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
   let f : (Fin n → Fin q) → (Fin n → Fin q) := fun e i => (e i).rev
   have hf : Function.Injective f := Fin.rev_injective.comp_left
-  have hsum (e : Fin n → Fin q) :
-      ∑ i : Fin n, (f e i : ℕ) = (q - 1) * n - ∑ i : Fin n, (e i : ℕ) := by
-    have hadd : ∑ i : Fin n, (f e i : ℕ) + ∑ i : Fin n, (e i : ℕ) = (q - 1) * n := by
-      rw [← sum_add_distrib]
-      calc ∑ i : Fin n, ((f e i : ℕ) + (e i : ℕ)) = ∑ _i : Fin n, (q - 1) :=
-            sum_congr rfl fun i _ => by simp [f, Fin.val_rev]; omega
-        _ = (q - 1) * n := by rw [sum_const, card_fin, smul_eq_mul, mul_comm]
-    omega
   have huniv : q ^ n = #(univ : Finset (Fin n → Fin q)) := by simp [Fintype.card_fin]
   have hsub : q ^ n - monomialCount q n d =
       #{e : Fin n → Fin q | ¬ (((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ d)} := by
@@ -174,7 +153,8 @@ theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
   rw [hsub, monomialCount_def]
   refine card_le_card_of_injOn f (fun e he => ?_) hf.injOn
   simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, not_le] at he ⊢
-  rw [hsum, Nat.cast_sub (sum_fin_val_le e), Nat.cast_mul, Nat.cast_sub hq, Nat.cast_one]
+  simp only [Nat.cast_sum, f, Fin.natCast_val_rev, sum_sub_distrib, sum_const, card_fin,
+    nsmul_eq_mul] at he ⊢
   linarith
 
 /-- Multinomial expansion of `monomialCount q n d` over tuples `k : Fin q → ℕ` summing to
@@ -191,9 +171,9 @@ theorem monomialCount_eq_sum_piAntidiag (q n : ℕ) (d : ℝ) :
       fun j _ => mem_univ j⟩
   have hdeg (e : Fin n → Fin q) :
       ∑ i : Fin n, (e i : ℕ) = ∑ j : Fin q, (j : ℕ) * c e j := by
-    simpa only [c, smul_eq_mul, mul_comm] using
-      (TauCeti.sum_card_filter_nsmul_eq_sum_comp (s := univ) (t := univ) (g := e)
-        (fun _ _ => mem_univ _) Fin.val).symm
+    rw [← TauCeti.sum_card_filter_nsmul_eq_sum_comp (s := univ) (t := univ) (g := e)
+      (fun _ _ => mem_univ _) Fin.val]
+    exact sum_congr rfl fun _ _ => by rw [smul_eq_mul, mul_comm]
   rw [monomialCount_def]
   simp_rw [hdeg]
   rw [Finset.card_filter_apply_eq_sum_card_filter (f := c)

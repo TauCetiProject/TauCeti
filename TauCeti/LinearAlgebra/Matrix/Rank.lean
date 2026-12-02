@@ -613,13 +613,9 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
 
 /-- Over a field, the rank of a finite sum of matrices is at most the sum of their ranks. -/
 theorem rank_sum_le {ι : Type*} (s : Finset ι) (f : ι → Matrix m n K) :
-    (∑ i ∈ s, f i).rank ≤ ∑ i ∈ s, (f i).rank := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (rank_add_le _ _).trans (Nat.add_le_add_left ih _)
+    (∑ i ∈ s, f i).rank ≤ ∑ i ∈ s, (f i).rank :=
+  Finset.sum_hom_rel (r := fun (A : Matrix m n K) k => A.rank ≤ k) rank_zero.le fun _ _ _ h =>
+    (rank_add_le _ _).trans (Nat.add_le_add_left h _)
 
 /-- Over a field, the rank of a finite sum of outer products `vecMulVec (u i) (v i)` is at most
 the number of terms. -/

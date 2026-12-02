@@ -760,35 +760,40 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
 for every `q : ℕ` and `0 ≤ x`. -/
 theorem natCast_mul_rpow_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
     (q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ) := by
-  rcases eq_or_ne q 0 with rfl | hq0
+  rcases q with _ | q
   · simp
-  have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
   rcases hx.eq_or_lt with rfl | hx
-  · rcases eq_or_ne q 1 with rfl | hq1
+  · rcases eq_or_ne q 0 with rfl | hq0
     · simp
-    · have hne : (((q : ℝ) - 1) / 2) ≠ 0 := by
-        have : (1 : ℝ) < q := by exact_mod_cast (by omega : 1 < q)
+    · have hne : (((q + 1 : ℕ) : ℝ) - 1) / 2 ≠ 0 := by
+        have : (0 : ℝ) < q := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq0)
+        push_cast
         linarith
       rw [zero_rpow hne, mul_zero]
       exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg le_rfl _
-  have hpair (j : Fin q) :
-      2 * x ^ (((q : ℝ) - 1) / 2) ≤ x ^ (j : ℕ) + x ^ (j.rev : ℕ) := by
-    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((j.rev : ℝ) / 2) = x ^ (((q : ℝ) - 1) / 2) := by
+  have hpair (j : Fin (q + 1)) :
+      2 * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2) ≤ x ^ (j : ℕ) + x ^ (j.rev : ℕ) := by
+    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((j.rev : ℝ) / 2) = x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2) := by
       rw [← rpow_add hx]
       congr 1
-      have hsum : (j : ℕ) + (j.rev : ℕ) = q - 1 := by rw [Fin.val_rev]; omega
-      have hcast : (j : ℝ) + (j.rev : ℝ) = (q : ℝ) - 1 := by
-        rw [← Nat.cast_add, hsum, Nat.cast_sub hq, Nat.cast_one]
+      have hcast : (j : ℝ) + (j.rev : ℝ) = (q + 1 : ℕ) - 1 := by
+        rw [← Nat.cast_add, j.add_rev_cast]
+        push_cast
+        linarith
       linarith
     rw [← hmul, ← mul_assoc]
     refine (two_mul_le_add_sq _ _).trans_eq ?_
     simp only [rpow_div_two_sq hx.le, rpow_natCast]
-  have h2sum : 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2)) ≤ 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
-    calc 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2))
-        = ∑ _j : Fin q, 2 * x ^ (((q : ℝ) - 1) / 2) := by simp; ring
-      _ ≤ ∑ j : Fin q, (x ^ (j : ℕ) + x ^ (j.rev : ℕ)) := Finset.sum_le_sum fun j _ ↦ hpair j
-      _ = ∑ j : Fin q, x ^ (j : ℕ) + ∑ j : Fin q, x ^ (j.rev : ℕ) := Finset.sum_add_distrib
-      _ = 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
+  have h2sum :
+      2 * (((q + 1 : ℕ) : ℝ) * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2)) ≤
+        2 * ∑ j : Fin (q + 1), x ^ (j : ℕ) := by
+    calc 2 * (((q + 1 : ℕ) : ℝ) * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2))
+        = ∑ _j : Fin (q + 1), 2 * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2) := by simp; ring
+      _ ≤ ∑ j : Fin (q + 1), (x ^ (j : ℕ) + x ^ (j.rev : ℕ)) :=
+          Finset.sum_le_sum fun j _ ↦ hpair j
+      _ = ∑ j : Fin (q + 1), x ^ (j : ℕ) + ∑ j : Fin (q + 1), x ^ (j.rev : ℕ) :=
+          Finset.sum_add_distrib
+      _ = 2 * ∑ j : Fin (q + 1), x ^ (j : ℕ) := by
           rw [Fintype.sum_bijective Fin.rev Fin.rev_bijective (fun j ↦ x ^ (j.rev : ℕ))
             (fun j ↦ x ^ (j : ℕ)) (fun _ ↦ rfl), two_mul]
   linarith

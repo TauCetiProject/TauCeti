@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
@@ -29,9 +30,10 @@ a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
 Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
 every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`.
 
-Over a division ring `F`, every submodule `U` of `X → F` (`X` finite) contains a function whose
-support has size at least `Module.finrank F U` (`Submodule.exists_finrank_le_card_filter_ne_zero`),
-and a function vanishing outside a prescribed finset `S` whose support on `S` has size at least
+Over a ring `F` with the strong rank condition, every submodule `U` of `X → F` (`X` finite)
+contains a function whose support has size at least `Module.finrank F U`
+(`Submodule.exists_finrank_le_card_filter_ne_zero`). Over a division ring `F`, `U` contains a
+function vanishing outside a prescribed finset `S` whose support on `S` has size at least
 `Module.finrank F U - #Sᶜ` (`Submodule.exists_eq_zero_of_notMem_and_finrank_sub_le_card_filter`).
 -/
 
@@ -129,10 +131,10 @@ section Support
 
 open Finset
 
-/-- Every submodule `U` of `X → F` over a division ring contains a function whose support has
-cardinality at least `Module.finrank F U`. -/
-theorem Submodule.exists_finrank_le_card_filter_ne_zero {F X : Type*} [DivisionRing F]
-    [Fintype X] [DecidableEq F] (U : Submodule F (X → F)) :
+/-- Every submodule `U` of `X → F` over a ring with the strong rank condition contains a function
+whose support has cardinality at least `Module.finrank F U`. -/
+theorem Submodule.exists_finrank_le_card_filter_ne_zero {F X : Type*} [Ring F]
+    [StrongRankCondition F] [Fintype X] [DecidableEq F] (U : Submodule F (X → F)) :
     ∃ f ∈ U, Module.finrank F U ≤ #{x : X | f x ≠ 0} := by
   classical
   let ks : Finset ℕ := (Finset.range (Fintype.card X + 1)).filter
@@ -175,27 +177,22 @@ theorem Submodule.exists_eq_zero_of_notMem_and_finrank_sub_le_card_filter {F X :
     ∃ f ∈ U, (∀ x ∉ S, f x = 0) ∧
       Module.finrank F U - Sᶜ.card ≤ #{x ∈ S | f x ≠ 0} := by
   classical
-  let res : U →ₗ[F] (↥Sᶜ → F) := (LinearMap.funLeft F F (Subtype.val : ↥Sᶜ → X)).comp U.subtype
-  have hker_dim : Module.finrank F U - Sᶜ.card ≤ Module.finrank F (LinearMap.ker res) := by
-    have hsum_dim := res.finrank_range_add_finrank_ker
-    have hrng : Module.finrank F (LinearMap.range res) ≤ Sᶜ.card :=
-      (Submodule.finrank_le _).trans_eq
-        (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe])
-    omega
-  obtain ⟨f, hfker, hfsupp⟩ :=
-    Submodule.exists_finrank_le_card_filter_ne_zero ((LinearMap.ker res).map U.subtype)
-  obtain ⟨⟨f', hf'U⟩, hf'ker, rfl⟩ := Submodule.mem_map.mp hfker
-  have hvan : ∀ x ∉ S, f' x = 0 := fun x hx => by
-    have h0 := congr_fun (LinearMap.mem_ker.mp hf'ker) ⟨x, Finset.mem_compl.mpr hx⟩
-    rw [LinearMap.comp_apply, LinearMap.funLeft_apply, Submodule.subtype_apply] at h0
-    exact h0
-  have hsub : Finset.univ.filter (fun x => f' x ≠ 0) ⊆ S.filter fun x => f' x ≠ 0 :=
+  let f : (X → F) →ₗ[F] (↥Sᶜ → F) := LinearMap.funLeft F F (Subtype.val : ↥Sᶜ → X)
+  have hdim := f.finrank_map_add_finrank_inf_ker U
+  have hmap : Module.finrank F (U.map f) ≤ Sᶜ.card :=
+    (Submodule.finrank_le _).trans_eq
+      (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe])
+  obtain ⟨g, hg, hsupp⟩ :=
+    Submodule.exists_finrank_le_card_filter_ne_zero (U ⊓ LinearMap.ker f)
+  rcases hg with ⟨hgU, hgker⟩
+  have hvan : ∀ x ∉ S, g x = 0 := fun x hx => by
+    have h0 := congr_fun (LinearMap.mem_ker.mp hgker) ⟨x, Finset.mem_compl.mpr hx⟩
+    rwa [LinearMap.funLeft_apply] at h0
+  have hsub : Finset.univ.filter (fun x => g x ≠ 0) ⊆ S.filter fun x => g x ≠ 0 :=
     fun x hx => Finset.mem_filter.mpr
       ⟨by_contra fun h => (Finset.mem_filter.mp hx).2 (hvan x h), (Finset.mem_filter.mp hx).2⟩
-  have hU_dim :=
-    (Submodule.equivMapOfInjective U.subtype U.injective_subtype (LinearMap.ker res)).finrank_eq
-  refine ⟨f', hf'U, hvan, hker_dim.trans ?_⟩
-  rw [hU_dim]
-  exact hfsupp.trans (Finset.card_le_card hsub)
+  refine ⟨g, hgU, hvan, ?_⟩
+  have hle : Module.finrank F U - Sᶜ.card ≤ Module.finrank F ↥(U ⊓ LinearMap.ker f) := by omega
+  exact hle.trans (hsupp.trans (Finset.card_le_card hsub))
 
 end Support
