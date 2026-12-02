@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Manifold.Morse.Projectivization
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Classification
+import TauCeti.Geometry.Manifold.Morse.BettiNumber
 
 /-!
 # Perfect Morse functions
@@ -73,9 +74,11 @@ perfect Morse function exists depends on the coefficients, as projective spaces 
   (`TauCeti.IsMorse.isPerfectMorse_projectivization_real`). Over `ℚ` its Morse polynomial on
   `ℝP²` is `Q = t`: `1 + t + t² = 1 + (1 + t) t`. On `ℝPⁿ`, away from characteristic two, it is the
   sum of the `tⁱ` over the odd `i < n`
-  (`TauCeti.forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff`). Its
-  coefficients are the ranks of the cellular differentials of the standard cell structure of
-  `ℝPⁿ`, which has one cell in each dimension
+  (`TauCeti.forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff`). Over every
+  division ring its coefficients are the ranks of the cellular differentials of the standard cell
+  structure of `ℝPⁿ`, which also has one cell in each dimension
+  (`forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff_eq_sum_finrank_range`);
+  away from characteristic two these ranks are `1` in the odd degrees `i < n` and `0` otherwise
   (`TauCeti.RealProjectiveSpace.finrank_range_cellularChainComplex_d_of_two_ne_zero`).
 * **Dimension zero and the empty manifold.** On a manifold modelled on a zero-dimensional space
   every point is a critical point of index `0` of every function, and the manifold is discrete. So
@@ -403,6 +406,35 @@ theorem forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff
   · rw [Polynomial.coeff_X_mul, hsum]
     simp only [Nat.odd_iff, Nat.add_one_ne_zero, false_or]
     split_ifs <;> simp <;> omega
+
+/-- **The Morse polynomial on `ℝPⁿ` is read off the cellular differentials.** Let `f` be a function
+on `ℝPⁿ` with exactly one critical point of each index `0, …, n`, for instance a moment function
+with pairwise distinct weights, and let `k` be any division ring. The standard CW structure on
+`ℝPⁿ` (`TauCeti.RealProjectiveSpace.cwComplex`) also has one cell in each dimension `0, …, n`.
+So the identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree exactly when the
+coefficient of `Xⁱ` in `Q` is the rank over `k` of the differential of its cellular chain complex
+from degree `i + 1` to degree `i`, for `i < n`. For `ℝP²` over `ℚ` the differentials `d₁` and `d₂`
+have ranks `0` and `1`, so `Q = t`; over `ℤ/2` both vanish, so `Q = 0`. -/
+theorem
+    forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff_eq_sum_finrank_range
+    {f : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ} (hc : ∀ j ≤ n, criticalCount 𝓘(ℝ, Fin n → ℝ) f j = 1)
+    {k : Type} [DivisionRing k] {Q : ℕ[X]} :
+    (∀ j : ℕ, criticalCount 𝓘(ℝ, Fin n → ℝ) f j =
+      ((bettiNumber k (ℙ ℝ (Fin (n + 1) → ℝ)) j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
+      Q = ∑ i ∈ Finset.range n, Polynomial.monomial i (finrank k (LinearMap.range
+        ((letI := RealProjectiveSpace.cwComplex n
+          cellularChainComplex (univ : Set (RealProjectiveSpace n)) (ModuleCat.of k k)).d
+            (i + 1) i).hom)) := by
+  let := RealProjectiveSpace.cwComplex n
+  refine forall_criticalCount_eq_bettiNumber_add_coeff_iff
+    (criticalCount_eq_bettiNumber_add_coeff_of_cwComplex
+      (RealProjectiveSpace.homeomorphProjectivization n).toHomotopyEquiv
+      (fun i _ ↦ inferInstance)
+      (fun i hi ↦ ⟨fun c ↦ absurd (RealProjectiveSpace.le_of_cell_cwComplex c) (by omega)⟩)
+      (fun j ↦ ?_) k)
+  rw [ENat.card_eq_coe_natCard, RealProjectiveSpace.nat_card_cell_cwComplex,
+    criticalCount_projectivization_real_eq_ite hc]
+  split_ifs <;> rfl
 
 end Projective
 
