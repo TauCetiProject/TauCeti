@@ -631,10 +631,11 @@ private theorem exists_w1p_eLpNorm_value_sub_setAverage_eq_and_eLpNorm_gradient_
   -- The linear function `⟪e, ·⟫` as an element of `W^{1,p}(B(0, R))`, with weak gradient `e`.
   obtain ⟨u, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := mu) (p := p)
     (Omega := ⟨ball (0 : E) R, isOpen_ball⟩) isBounded_ball (InnerProductSpace.toDual ℝ E e)
-  replace hv : W1p.value u =ᵐ[mu.restrict (ball 0 R)] fun x ↦ ⟪e, x⟫_ℝ := hv
+  replace hv : W1p.value u =ᵐ[mu.restrict (ball 0 R)] fun x ↦ ⟪e, x⟫_ℝ := by
+    filter_upwards [hv] with x hx
+    rw [hx, InnerProductSpace.toDual_apply_apply]
   replace hg : W1p.gradient u =ᵐ[mu.restrict (ball 0 R)] fun _ ↦ e := by
-    rw [LinearIsometryEquiv.symm_apply_apply] at hg
-    exact hg
+    simpa only [TopologicalSpace.Opens.coe_mk, LinearIsometryEquiv.symm_apply_apply] using hg
   have hball : R • ball (0 : E) 1 = ball 0 R := by
     rw [smul_unitBall hR.ne', Real.norm_of_nonneg hR.le]
   have hint : Integrable (fun x : E ↦ x) (mu.restrict (ball 0 R)) :=
@@ -696,34 +697,19 @@ theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
   -- `R ^ (n / p) G`, with `0 < L < ∞` and `G < ∞`.
   set L := eLpNorm (fun x : E ↦ ⟪e, x⟫_ℝ) q (mu.restrict (ball 0 1))
   set G := eLpNorm (fun _ : E ↦ e) p (mu.restrict (ball 0 1))
+  lift C to ℝ≥0 using hC
   have key : ∀ R : ℝ, 0 < R →
-      ENNReal.ofReal R * ENNReal.ofReal (R ^ (n / q.toReal)) * L ≤
+      ENNReal.ofReal (R ^ (1 + n / q.toReal)) * L ≤
         C * (ENNReal.ofReal (R ^ (n / p.toReal)) * G) := fun R hR ↦ by
     obtain ⟨u, hL, hG⟩ :=
       exists_w1p_eLpNorm_value_sub_setAverage_eq_and_eLpNorm_gradient_eq (mu := mu) (p := p) e q hR
-    rw [← hL, ← hG]
+    rw [Real.rpow_add hR, Real.rpow_one, ENNReal.ofReal_mul hR.le, ← hL, ← hG]
     exact h R hR u
   have hG : G ≠ ⊤ := (memLp_const e).eLpNorm_ne_top
-  have hLtop : L ≠ ⊤ := by
-    have h1 := key 1 one_pos
-    simp only [ENNReal.ofReal_one, Real.one_rpow, one_mul] at h1
-    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hC hG) h1
   -- Hence `R ^ θ ≤ C G / L` for every `R > 0`, with `θ = 1 + n / q - n / p`, so `θ = 0`.
-  have hθ : 1 + n / q.toReal - n / p.toReal = 0 := by
-    have hl : 0 < L.toReal := ENNReal.toReal_pos (eLpNorm_inner_ball_ne_zero he hq) hLtop
-    refine Real.eq_zero_of_forall_rpow_le (K := (C * G).toReal / L.toReal) fun R hR ↦ ?_
-    have h := ENNReal.toReal_mono
-      (ENNReal.mul_ne_top hC (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hG)) (key R hR)
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hR.le,
-      ENNReal.toReal_ofReal (Real.rpow_nonneg hR.le _)] at h
-    rw [le_div_iff₀ hl, ENNReal.toReal_mul]
-    refine le_of_mul_le_mul_right ?_ (Real.rpow_pos_of_pos hR (n / p.toReal))
-    have hsplit : R * R ^ (n / q.toReal) =
-        R ^ (1 + n / q.toReal - n / p.toReal) * R ^ (n / p.toReal) := by
-      rw [← Real.rpow_add hR, sub_add_cancel, Real.rpow_add hR, Real.rpow_one]
-    calc _ = R * R ^ (n / q.toReal) * L.toReal := by rw [hsplit]; ring
-      _ ≤ C.toReal * (R ^ (n / p.toReal) * G.toReal) := h
-      _ = _ := by ring
+  have hθ : 1 + n / q.toReal - n / p.toReal = 0 :=
+    Real.eq_zero_of_forall_rpow_le fun R hR ↦
+      Real.rpow_sub_le_div_of_ofReal_rpow_mul_le hR (eLpNorm_inner_ball_ne_zero he hq) hG (key R hR)
   -- Back in `ℝ≥0∞`: `1 / q + 1 / n = 1 / p`.
   have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)).ne'
   have hn' : (finrank ℝ E : ℝ≥0∞) ≠ 0 := by exact_mod_cast (finrank_pos (R := ℝ) (M := E)).ne'
