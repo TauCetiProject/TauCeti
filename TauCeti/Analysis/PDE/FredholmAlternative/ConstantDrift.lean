@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Drift
 public import TauCeti.Analysis.PDE.FredholmAlternative.Interval
+import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 
 /-!
 # Constant drifts, exponential weights and the adjoint kernel
@@ -40,18 +41,20 @@ kernel of `B₀` (`TauCeti.PDE.exists_isWeakSolutionDirichlet_toEuclideanLin_add
 ## The kernel and the adjoint kernel differ
 
 The Fredholm compatibility condition is a condition against the **adjoint** kernel, which for a
-non-symmetric form need not be the kernel. On `(0, π)` with `A = 1` and `w = β`, the operator
+non-symmetric form need not be the kernel. On `(a, b)` with `A = 1`, `w = β` and
+`κ = (k π / (b - a))²` a Dirichlet eigenvalue, the operator
 
-`L u = -u'' + 2 β u' - (1 + β²) u`
+`L u = -u'' + 2 β u' - (κ + β²) u`
 
-has `L₀ = -d²/dx² - 1`, whose Dirichlet kernel is spanned by `sin x`. So the kernel of `L` is
-spanned by `e^{β x} sin x`
-(`forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain_zero_pi`),
-its adjoint kernel by `e^{-β x} sin x`
-(`forall_energyFormH1_drift_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain_zero_pi`),
-and `L u = f` is solvable exactly when `∫_0^π f(x) e^{-β x} sin x dx = 0`
-(`exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain_zero_pi`).
-For `β ≠ 0` the two functions are not proportional, so by the equality case of the Cauchy–Schwarz
+has `L₀ = -d²/dx² - κ`, whose Dirichlet kernel is spanned by `s(x) = sin (k π (x - a) / (b - a))`.
+So the kernel of `L` is spanned by `e^{β x} s(x)`
+(`forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain`),
+its adjoint kernel by `e^{-β x} s(x)`
+(`forall_energyFormH1_drift_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain`),
+and `L u = f` is solvable exactly when `∫_a^b f(x) e^{-β x} s(x) dx = 0`
+(`exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain`).
+On `(0, π)` with `k = 1`, where `s(x) = sin x`, and `β ≠ 0`, the functions `e^{β x} sin x` and
+`e^{-β x} sin x` are not proportional, so by the equality case of the Cauchy–Schwarz
 inequality there is an `f ∈ L²(0, π)` orthogonal to the kernel for which the problem has no solution
 (`exists_forall_inner_eq_zero_and_not_exists_isWeakSolutionDirichlet_intervalDomain_zero_pi`),
 and an `f` for which it is solvable although `f` is not orthogonal to the kernel
@@ -87,14 +90,10 @@ private theorem exists_value_ae_eq_exp_inner_mul (hΩ : IsBounded (Omega : Set (
       W1p.value U =ᵐ[mu.restrict Omega] (fun x ↦ Real.exp ⟪w, x⟫_ℝ * W1p.value u x) ∧
       W1p.gradient U =ᵐ[mu.restrict Omega]
         (fun x ↦ Real.exp ⟪w, x⟫_ℝ • (W1p.gradient u x + W1p.value u x • w)) := by
-  have hρ : ContDiff ℝ ∞ fun y : EuclideanSpace ℝ ι ↦ Real.exp ⟪w, y⟫_ℝ :=
-    Real.contDiff_exp.comp (innerSL ℝ w).contDiff
+  have hρ : ContDiff ℝ ∞ fun y : EuclideanSpace ℝ ι ↦ Real.exp ⟪w, y⟫_ℝ := by
+    simpa only [one_mul] using contDiff_exp_inner 1 w
   have hgrad : ∀ x, ∇ (fun y ↦ Real.exp ⟪w, y⟫_ℝ) x = Real.exp ⟪w, x⟫_ℝ • w := fun x ↦ by
-    refine HasGradientAt.gradient ?_
-    rw [hasGradientAt_iff_hasFDerivAt]
-    refine ((innerSL ℝ w).hasFDerivAt (x := x)).exp.congr_fderiv ?_
-    ext y
-    simp
+    simpa only [one_mul] using gradient_exp_inner 1 w x
   -- On `Ω ⊆ closedBall 0 R`, both `e^{⟪w, x⟫}` and its gradient are at most `M`.
   obtain ⟨R, hR⟩ := hΩ.subset_closedBall 0
   have hb : ∀ x ∈ Omega, Real.exp ⟪w, x⟫_ℝ ≤ Real.exp (‖w‖ * R) := fun x hx ↦
@@ -113,6 +112,11 @@ private theorem exists_value_ae_eq_exp_inner_mul (hΩ : IsBounded (Omega : Set (
   filter_upwards [W1p.gradient_contDiffSMul_ae hρ hM hρM hgradM u] with x hx
   rw [hx, hgrad, smul_add, smul_comm (W1p.value u x)]
 
+/-- The weights `e^{-⟪w, x⟫}` and `e^{⟪w, x⟫}` are reciprocal. -/
+private theorem exp_inner_neg_mul_exp_inner (w x : EuclideanSpace ℝ ι) :
+    Real.exp ⟪-w, x⟫_ℝ * Real.exp ⟪w, x⟫_ℝ = 1 := by
+  rw [← Real.exp_add, inner_neg_left, neg_add_cancel, Real.exp_zero]
+
 /-- If `V = e^{⟪w, x⟫} U` in `H¹(Ω)`, then `U = e^{-⟪w, x⟫} V`, with the corresponding weak
 gradients. -/
 private theorem ae_eq_exp_inner_neg_mul {U V : W1p mu Omega 2} {w : EuclideanSpace ℝ ι}
@@ -122,15 +126,85 @@ private theorem ae_eq_exp_inner_neg_mul {U V : W1p mu Omega 2} {w : EuclideanSpa
     W1p.value U =ᵐ[mu.restrict Omega] (fun x ↦ Real.exp ⟪-w, x⟫_ℝ * W1p.value V x) ∧
       W1p.gradient U =ᵐ[mu.restrict Omega]
         (fun x ↦ Real.exp ⟪-w, x⟫_ℝ • (W1p.gradient V x + W1p.value V x • -w)) := by
-  have hexp : ∀ x, Real.exp ⟪-w, x⟫_ℝ * Real.exp ⟪w, x⟫_ℝ = 1 := fun x ↦ by
-    rw [← Real.exp_add, inner_neg_left, neg_add_cancel, Real.exp_zero]
   refine ⟨hv.mono fun x hx ↦ ?_, (hv.and hg).mono fun x hx ↦ ?_⟩
   · beta_reduce at hx ⊢
-    rw [hx, ← mul_assoc, hexp, one_mul]
+    rw [hx, ← mul_assoc, exp_inner_neg_mul_exp_inner, one_mul]
   · beta_reduce at hx ⊢
     rw [hx.1, hx.2]
-    simp only [smul_add, smul_smul, ← mul_assoc, hexp, one_mul, one_smul, smul_neg]
+    simp only [smul_add, smul_smul, ← mul_assoc, exp_inner_neg_mul_exp_inner, one_mul, one_smul,
+      smul_neg]
     abel
+
+/-- Transport of a kernel along the weight `e^{⟪w, x⟫}`: if `F(U, Φ) = G(v, ψ)` whenever
+`U = e^{⟪w, x⟫} v` and `Φ = e^{-⟪w, x⟫} ψ` for `v, ψ ∈ H¹₀(Ω)`, then `u ∈ H¹₀(Ω)` satisfies
+`F(u, φ) = 0` for every `φ ∈ H¹₀(Ω)` exactly when `u = e^{⟪w, x⟫} v` for a `v ∈ H¹₀(Ω)` with
+`G(v, ψ) = 0` for every `ψ ∈ H¹₀(Ω)`. -/
+private theorem forall_eq_zero_iff_exists_ae_eq_exp_inner_mul
+    (hΩ : IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (w : EuclideanSpace ℝ ι)
+    {F G : W1p mu Omega 2 → W1p mu Omega 2 → ℝ}
+    (hFG : ∀ {U Φ v ψ : W1p mu Omega 2}, v ∈ w1p0Submodule mu Omega 2 →
+      ψ ∈ w1p0Submodule mu Omega 2 →
+      W1p.value U =ᵐ[mu.restrict Omega] (fun x ↦ Real.exp ⟪w, x⟫_ℝ * W1p.value v x) →
+      W1p.gradient U =ᵐ[mu.restrict Omega]
+        (fun x ↦ Real.exp ⟪w, x⟫_ℝ • (W1p.gradient v x + W1p.value v x • w)) →
+      W1p.value Φ =ᵐ[mu.restrict Omega] (fun x ↦ Real.exp ⟪-w, x⟫_ℝ * W1p.value ψ x) →
+      W1p.gradient Φ =ᵐ[mu.restrict Omega]
+        (fun x ↦ Real.exp ⟪-w, x⟫_ℝ • (W1p.gradient ψ x + W1p.value ψ x • -w)) →
+      F U Φ = G v ψ)
+    (u : W1p0 mu Omega 2) :
+    (∀ φ : W1p0 mu Omega 2, F (u : W1p mu Omega 2) (φ : W1p mu Omega 2) = 0) ↔
+      ∃ v : W1p0 mu Omega 2, (∀ ψ : W1p0 mu Omega 2,
+          G (v : W1p mu Omega 2) (ψ : W1p mu Omega 2) = 0) ∧
+        W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
+          fun x ↦ Real.exp ⟪w, x⟫_ℝ * W1p.value (v : W1p mu Omega 2) x := by
+  constructor
+  · intro hu
+    obtain ⟨V, hV0, hVv, hVg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
+      (u : W1p mu Omega 2)
+    obtain ⟨huv, hug⟩ := ae_eq_exp_inner_neg_mul hVv hVg
+    rw [neg_neg] at huv hug
+    refine ⟨⟨V, hV0 u.property⟩, fun ψ ↦ ?_, huv⟩
+    obtain ⟨Φ, hΦ0, hΦv, hΦg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
+      (ψ : W1p mu Omega 2)
+    rw [← hFG (hV0 u.property) ψ.property huv hug hΦv hΦg]
+    exact hu ⟨Φ, hΦ0 ψ.property⟩
+  · rintro ⟨v, hv, huv⟩ φ
+    obtain ⟨U, -, hUv, hUg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ w
+      (v : W1p mu Omega 2)
+    have hUu : U = (u : W1p mu Omega 2) := W1p.ext_value (Lp.ext (hUv.trans huv.symm))
+    obtain ⟨Ψ, hΨ0, hΨv, hΨg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ w
+      (φ : W1p mu Omega 2)
+    obtain ⟨hφv, hφg⟩ := ae_eq_exp_inner_neg_mul hΨv hΨg
+    rw [← hUu, hFG v.property (hΨ0 φ.property) hUv hUg hφv hφg]
+    exact hv ⟨Ψ, hΨ0 φ.property⟩
+
+/-- If the elements `v ∈ H¹₀(Ω)` satisfying `K` are the multiples of `S`, then the functions
+`e^{⟪w, x⟫} v` for such `v` are the multiples of `e^{⟪w, x⟫} S`. -/
+private theorem exists_and_ae_eq_exp_inner_mul_iff
+    (hΩ : IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (w : EuclideanSpace ℝ ι)
+    {K : W1p0 mu Omega 2 → Prop} {S : EuclideanSpace ℝ ι → ℝ}
+    (hK : ∀ v, K v ↔ ∃ t : ℝ,
+      W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x ↦ t * S x)
+    (u : W1p0 mu Omega 2) :
+    (∃ v : W1p0 mu Omega 2, K v ∧ W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
+        fun x ↦ Real.exp ⟪w, x⟫_ℝ * W1p.value (v : W1p mu Omega 2) x) ↔
+      ∃ t : ℝ, W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
+        fun x ↦ t * (Real.exp ⟪w, x⟫_ℝ * S x) := by
+  constructor
+  · rintro ⟨v, hv, huv⟩
+    obtain ⟨t, ht⟩ := (hK v).1 hv
+    refine ⟨t, ?_⟩
+    filter_upwards [huv, ht] with x h1 h2
+    rw [h1, h2]
+    ring
+  · rintro ⟨t, ht⟩
+    obtain ⟨V, hV0, hVv, hVg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
+      (u : W1p mu Omega 2)
+    obtain ⟨huv, -⟩ := ae_eq_exp_inner_neg_mul hVv hVg
+    rw [neg_neg] at huv
+    refine ⟨⟨V, hV0 u.property⟩, (hK _).2 ⟨t, ?_⟩, huv⟩
+    filter_upwards [hVv, ht] with x h1 h2
+    rw [h1, h2, mul_left_comm, ← mul_assoc (Real.exp _), exp_inner_neg_mul_exp_inner, one_mul]
 
 /-! ### Removing the drift -/
 
@@ -214,29 +288,9 @@ theorem forall_energyFormH1_toEuclideanLin_add_transpose_eq_zero_iff
           (fun _ ↦ c + ⟪Matrix.toEuclideanLin A w, w⟫_ℝ) (v : W1p mu Omega 2)
           (ψ : W1p mu Omega 2) = 0) ∧
         W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
-          fun x ↦ Real.exp ⟪w, x⟫_ℝ * W1p.value (v : W1p mu Omega 2) x := by
-  constructor
-  · intro hu
-    obtain ⟨V, hV0, hVv, hVg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
-      (u : W1p mu Omega 2)
-    obtain ⟨huv, hug⟩ := ae_eq_exp_inner_neg_mul hVv hVg
-    rw [neg_neg] at huv hug
-    refine ⟨⟨V, hV0 u.property⟩, fun ψ ↦ ?_, huv⟩
-    obtain ⟨Φ, hΦ0, hΦv, hΦg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
-      (ψ : W1p mu Omega 2)
-    rw [← energyFormH1_toEuclideanLin_add_transpose_eq_of_ae_eq_exp_inner c
-      (.inl (hV0 u.property)) huv hug hΦv hΦg]
-    exact hu ⟨Φ, hΦ0 ψ.property⟩
-  · rintro ⟨v, hv, huv⟩ φ
-    obtain ⟨U, -, hUv, hUg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ w
-      (v : W1p mu Omega 2)
-    have hUu : U = (u : W1p mu Omega 2) := W1p.ext_value (Lp.ext (hUv.trans huv.symm))
-    obtain ⟨Ψ, hΨ0, hΨv, hΨg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ w
-      (φ : W1p mu Omega 2)
-    obtain ⟨hφv, hφg⟩ := ae_eq_exp_inner_neg_mul hΨv hΨg
-    rw [← hUu, energyFormH1_toEuclideanLin_add_transpose_eq_of_ae_eq_exp_inner c (.inl v.property)
-      hUv hUg hφv hφg]
-    exact hv ⟨Ψ, hΨ0 φ.property⟩
+          fun x ↦ Real.exp ⟪w, x⟫_ℝ * W1p.value (v : W1p mu Omega 2) x :=
+  forall_eq_zero_iff_exists_ae_eq_exp_inner_mul hΩ w (fun hv _ hUv hUg hΦv hΦg ↦
+    energyFormH1_toEuclideanLin_add_transpose_eq_of_ae_eq_exp_inner c (.inl hv) hUv hUg hΦv hΦg) u
 
 /-- **The adjoint kernel of an operator with a constant drift.** On a bounded open set,
 `u ∈ H¹₀(Ω)` is a weak solution of the homogeneous adjoint problem, `B(φ, u) = 0` for every
@@ -255,28 +309,12 @@ theorem forall_energyFormH1_toEuclideanLin_add_transpose_flip_eq_zero_iff
         W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega]
           fun x ↦ Real.exp (-⟪w, x⟫_ℝ) * W1p.value (v : W1p mu Omega 2) x := by
   simp only [← inner_neg_left]
-  constructor
-  · intro hu
-    obtain ⟨V, hV0, hVv, hVg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ w
-      (u : W1p mu Omega 2)
-    obtain ⟨huv, hug⟩ := ae_eq_exp_inner_neg_mul hVv hVg
-    refine ⟨⟨V, hV0 u.property⟩, fun ψ ↦ ?_, huv⟩
-    obtain ⟨Φ, hΦ0, hΦv, hΦg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ w
-      (ψ : W1p mu Omega 2)
-    rw [← energyFormH1_toEuclideanLin_add_transpose_eq_of_ae_eq_exp_inner c (.inl ψ.property)
-      hΦv hΦg huv hug]
-    exact hu ⟨Φ, hΦ0 ψ.property⟩
-  · rintro ⟨v, hv, huv⟩ φ
-    obtain ⟨U, -, hUv, hUg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
-      (v : W1p mu Omega 2)
-    have hUu : U = (u : W1p mu Omega 2) := W1p.ext_value (Lp.ext (hUv.trans huv.symm))
-    obtain ⟨Ψ, hΨ0, hΨv, hΨg⟩ := exists_value_ae_eq_exp_inner_mul (mu := mu) hΩ (-w)
-      (φ : W1p mu Omega 2)
-    obtain ⟨hφv, hφg⟩ := ae_eq_exp_inner_neg_mul hΨv hΨg
-    rw [neg_neg] at hφv hφg
-    rw [← hUu, energyFormH1_toEuclideanLin_add_transpose_eq_of_ae_eq_exp_inner c
-      (.inl (hΨ0 φ.property)) hφv hφg hUv hUg]
-    exact hv ⟨Ψ, hΨ0 φ.property⟩
+  refine forall_eq_zero_iff_exists_ae_eq_exp_inner_mul (F := fun U Φ ↦ energyFormH1 (fun _ ↦ A)
+      (fun _ ↦ Matrix.toEuclideanLin (A + Aᵀ) w) (fun _ ↦ c) Φ U) (G := fun v ψ ↦
+      energyFormH1 (fun _ ↦ A) 0 (fun _ ↦ c + ⟪Matrix.toEuclideanLin A w, w⟫_ℝ) ψ v)
+    hΩ (-w) (fun _ hψ hUv hUg hΦv hΦg ↦ ?_) u
+  rw [neg_neg] at hΦv hΦg
+  exact energyFormH1_toEuclideanLin_add_transpose_eq_of_ae_eq_exp_inner c (.inl hψ) hΦv hΦg hUv hUg
 
 /-- **The compatibility condition for an operator with a constant drift.** On a bounded open set,
 let `A` be a uniformly elliptic constant matrix. The Dirichlet problem
@@ -314,40 +352,13 @@ theorem exists_isWeakSolutionDirichlet_toEuclideanLin_add_transpose_iff
     rw [← H v hv]
     exact integral_congr_ae (huv.mono fun x hx ↦ by simp only [hx])
 
-/-! ### The kernel and the adjoint kernel on `(0, π)` -/
+/-! ### The kernel and the adjoint kernel on an interval -/
 
 section Interval
 
-/-- The first Dirichlet sine mode of `(0, π)` is `sin x`. -/
-private theorem sin_natCast_one_mul_pi (x : EuclideanSpace ℝ (Fin 1)) :
-    Real.sin (((1 : ℕ) : ℝ) * π * (x 0 - 0) / (π - 0)) = Real.sin (x 0) := by
-  rw [Nat.cast_one, one_mul, sub_zero, sub_zero, mul_div_cancel_left₀ _ Real.pi_ne_zero]
+variable {a b : ℝ}
 
-/-- The kernel of `-u'' - u` on `H¹₀(0, π)` is spanned by `sin x`. -/
-private theorem forall_energyFormH1_neg_one_eq_zero_iff (v : W1p0 volume (intervalDomain 0 π) 2) :
-    (∀ ψ : W1p0 volume (intervalDomain 0 π) 2, energyFormH1 (fun _ ↦ 1) 0 (fun _ ↦ -1)
-        (v : W1p volume (intervalDomain 0 π) 2) (ψ : W1p volume (intervalDomain 0 π) 2) = 0) ↔
-      ∃ t : ℝ, W1p.value (v : W1p volume (intervalDomain 0 π) 2)
-        =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-          fun x ↦ t * Real.sin (x 0) := by
-  have h := forall_energyFormH1_eq_zero_iff_exists_value_ae_eq_intervalDomain Real.pi_pos 1 v
-  rw [show ((1 : ℕ) : ℝ) * π / (π - 0) = 1 by simp [Real.pi_ne_zero]] at h
-  simpa only [one_pow, sin_natCast_one_mul_pi] using h
-
-/-- The kernel of `-u'' - u` on `H¹₀(0, π)`, tested on the left. -/
-private theorem forall_energyFormH1_neg_one_flip_eq_zero_iff
-    (v : W1p0 volume (intervalDomain 0 π) 2) :
-    (∀ ψ : W1p0 volume (intervalDomain 0 π) 2, energyFormH1 (fun _ ↦ 1) 0 (fun _ ↦ -1)
-        (ψ : W1p volume (intervalDomain 0 π) 2) (v : W1p volume (intervalDomain 0 π) 2) = 0) ↔
-      ∃ t : ℝ, W1p.value (v : W1p volume (intervalDomain 0 π) 2)
-        =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-          fun x ↦ t * Real.sin (x 0) := by
-  simp only [energyFormH1_comm_of_isSymm_ae (ae_of_all _ fun _ ↦ Matrix.isSymm_one)
-    (_ : W1p volume (intervalDomain 0 π) 2)]
-  exact forall_energyFormH1_neg_one_eq_zero_iff v
-
-/-- For `A = 1` and `w = β`, the drift `(A + Aᵀ) w` is `2 β` and the shifted mass is
-`-(1 + β²) + β² = -1`. -/
+/-- For `A = 1` and `w = β`, the drift `(A + Aᵀ) w` is `2 β`. -/
 private theorem toEuclideanLin_one_add_transpose_single (β : ℝ) :
     Matrix.toEuclideanLin ((1 : Matrix (Fin 1) (Fin 1) ℝ) + 1ᵀ) (EuclideanSpace.single 0 β) =
       EuclideanSpace.single 0 (2 * β) := by
@@ -355,121 +366,104 @@ private theorem toEuclideanLin_one_add_transpose_single (β : ℝ) :
   fin_cases i
   simp [two_mul]
 
-private theorem neg_one_add_sq_add_inner_toEuclideanLin_one_single (β : ℝ) :
-    -(1 + β ^ 2) + ⟪Matrix.toEuclideanLin (1 : Matrix (Fin 1) (Fin 1) ℝ)
-      (EuclideanSpace.single 0 β), EuclideanSpace.single 0 β⟫_ℝ = -1 := by
+/-- For `A = 1` and `w = β`, the shifted mass is `-(κ + β²) + β² = -κ`. -/
+private theorem neg_add_sq_add_inner_toEuclideanLin_one_single (κ β : ℝ) :
+    -(κ + β ^ 2) + ⟪Matrix.toEuclideanLin (1 : Matrix (Fin 1) (Fin 1) ℝ)
+      (EuclideanSpace.single 0 β), EuclideanSpace.single 0 β⟫_ℝ = -κ := by
   simp only [Matrix.toLpLin_one, LinearMap.id_apply, EuclideanSpace.inner_single_left, conj_trivial]
   simp
   ring
 
-/-- **The kernel of `-u'' + 2βu' - (1 + β²) u` on `(0, π)`.** The weak solutions
-`u ∈ H¹₀(0, π)` of the homogeneous Dirichlet problem are exactly the multiples of
-`e^{β x} sin x`. -/
-theorem forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain_zero_pi (β : ℝ)
-    (u : W1p0 volume (intervalDomain 0 π) 2) :
-    (∀ φ : W1p0 volume (intervalDomain 0 π) 2, energyFormH1 (fun _ ↦ 1)
-        (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -(1 + β ^ 2))
-        (u : W1p volume (intervalDomain 0 π) 2) (φ : W1p volume (intervalDomain 0 π) 2) = 0) ↔
-      ∃ t : ℝ, W1p.value (u : W1p volume (intervalDomain 0 π) 2)
-        =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-          fun x ↦ t * (Real.exp (β * x 0) * Real.sin (x 0)) := by
+/-- The kernel of `-u'' - (k π / (b - a))² u` on `H¹₀(a, b)`, tested on the left: the form
+is symmetric, so this is
+`TauCeti.PDE.forall_energyFormH1_eq_zero_iff_exists_value_ae_eq_intervalDomain`. -/
+private theorem forall_energyFormH1_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain
+    (hab : a < b) (k : ℕ) (v : W1p0 volume (intervalDomain a b) 2) :
+    (∀ ψ : W1p0 volume (intervalDomain a b) 2,
+        energyFormH1 (fun _ ↦ 1) 0 (fun _ ↦ -(k * π / (b - a)) ^ 2)
+          (ψ : W1p volume (intervalDomain a b) 2) (v : W1p volume (intervalDomain a b) 2) = 0) ↔
+      ∃ t : ℝ, W1p.value (v : W1p volume (intervalDomain a b) 2)
+        =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
+          fun x ↦ t * Real.sin (k * π * (x 0 - a) / (b - a)) := by
+  simp only [energyFormH1_comm_of_isSymm_ae (ae_of_all _ fun _ ↦ Matrix.isSymm_one)
+    (_ : W1p volume (intervalDomain a b) 2)]
+  exact forall_energyFormH1_eq_zero_iff_exists_value_ae_eq_intervalDomain hab k v
+
+/-- **The kernel of `-u'' + 2βu' - ((k π / (b - a))² + β²) u` on `(a, b)`.** The weak solutions
+`u ∈ H¹₀(a, b)` of the homogeneous Dirichlet problem are exactly the multiples of
+`e^{β x} sin (k π (x - a) / (b - a))`. -/
+theorem forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain (hab : a < b)
+    (k : ℕ) (β : ℝ) (u : W1p0 volume (intervalDomain a b) 2) :
+    (∀ φ : W1p0 volume (intervalDomain a b) 2, energyFormH1 (fun _ ↦ 1)
+        (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -((k * π / (b - a)) ^ 2 + β ^ 2))
+        (u : W1p volume (intervalDomain a b) 2) (φ : W1p volume (intervalDomain a b) 2) = 0) ↔
+      ∃ t : ℝ, W1p.value (u : W1p volume (intervalDomain a b) 2)
+        =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
+          fun x ↦ t * (Real.exp (β * x 0) * Real.sin (k * π * (x 0 - a) / (b - a))) := by
   rw [← toEuclideanLin_one_add_transpose_single,
     forall_energyFormH1_toEuclideanLin_add_transpose_eq_zero_iff isBounded_intervalDomain,
-    neg_one_add_sq_add_inner_toEuclideanLin_one_single]
+    neg_add_sq_add_inner_toEuclideanLin_one_single,
+    exists_and_ae_eq_exp_inner_mul_iff isBounded_intervalDomain _
+      (forall_energyFormH1_eq_zero_iff_exists_value_ae_eq_intervalDomain hab k)]
   simp only [EuclideanSpace.inner_single_left, conj_trivial]
-  constructor
-  · rintro ⟨v, hv, huv⟩
-    obtain ⟨t, ht⟩ := (forall_energyFormH1_neg_one_eq_zero_iff v).1 hv
-    refine ⟨t, ?_⟩
-    filter_upwards [huv, ht] with x h1 h2
-    rw [h1, h2]
-    ring
-  · rintro ⟨t, ht⟩
-    obtain ⟨V, hV0, hVv, -⟩ := exists_value_ae_eq_exp_inner_mul (mu := volume)
-      isBounded_intervalDomain (-EuclideanSpace.single 0 β)
-      (u : W1p volume (intervalDomain 0 π) 2)
-    simp only [inner_neg_left, EuclideanSpace.inner_single_left, conj_trivial] at hVv
-    have hexp : ∀ x : EuclideanSpace ℝ (Fin 1), Real.exp (-(β * x 0)) * Real.exp (β * x 0) = 1 :=
-      fun x ↦ by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-    refine ⟨⟨V, hV0 u.property⟩, (forall_energyFormH1_neg_one_eq_zero_iff _).2 ⟨t, ?_⟩, ?_⟩
-    · filter_upwards [hVv, ht] with x h1 h2
-      rw [h1, h2, mul_left_comm, ← mul_assoc (Real.exp _), hexp, one_mul]
-    · filter_upwards [hVv] with x h1
-      rw [h1, ← mul_assoc, mul_comm (Real.exp _), hexp, one_mul]
 
-/-- **The adjoint kernel of `-u'' + 2βu' - (1 + β²) u` on `(0, π)`.** The weak solutions
-`u ∈ H¹₀(0, π)` of the homogeneous adjoint problem, `B(φ, u) = 0` for every `φ ∈ H¹₀(0, π)`, are
-exactly the multiples of `e^{-β x} sin x`. -/
-theorem forall_energyFormH1_drift_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain_zero_pi
-    (β : ℝ) (u : W1p0 volume (intervalDomain 0 π) 2) :
-    (∀ φ : W1p0 volume (intervalDomain 0 π) 2, energyFormH1 (fun _ ↦ 1)
-        (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -(1 + β ^ 2))
-        (φ : W1p volume (intervalDomain 0 π) 2) (u : W1p volume (intervalDomain 0 π) 2) = 0) ↔
-      ∃ t : ℝ, W1p.value (u : W1p volume (intervalDomain 0 π) 2)
-        =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-          fun x ↦ t * (Real.exp (-(β * x 0)) * Real.sin (x 0)) := by
+/-- **The adjoint kernel of `-u'' + 2βu' - ((k π / (b - a))² + β²) u` on `(a, b)`.** The weak
+solutions `u ∈ H¹₀(a, b)` of the homogeneous adjoint problem, `B(φ, u) = 0` for every
+`φ ∈ H¹₀(a, b)`, are exactly the multiples of `e^{-β x} sin (k π (x - a) / (b - a))`. -/
+theorem forall_energyFormH1_drift_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain
+    (hab : a < b) (k : ℕ) (β : ℝ) (u : W1p0 volume (intervalDomain a b) 2) :
+    (∀ φ : W1p0 volume (intervalDomain a b) 2, energyFormH1 (fun _ ↦ 1)
+        (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -((k * π / (b - a)) ^ 2 + β ^ 2))
+        (φ : W1p volume (intervalDomain a b) 2) (u : W1p volume (intervalDomain a b) 2) = 0) ↔
+      ∃ t : ℝ, W1p.value (u : W1p volume (intervalDomain a b) 2)
+        =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
+          fun x ↦ t * (Real.exp (-β * x 0) * Real.sin (k * π * (x 0 - a) / (b - a))) := by
   rw [← toEuclideanLin_one_add_transpose_single,
     forall_energyFormH1_toEuclideanLin_add_transpose_flip_eq_zero_iff isBounded_intervalDomain,
-    neg_one_add_sq_add_inner_toEuclideanLin_one_single]
-  simp only [EuclideanSpace.inner_single_left, conj_trivial]
-  constructor
-  · rintro ⟨v, hv, huv⟩
-    obtain ⟨t, ht⟩ := (forall_energyFormH1_neg_one_flip_eq_zero_iff v).1 hv
-    refine ⟨t, ?_⟩
-    filter_upwards [huv, ht] with x h1 h2
-    rw [h1, h2]
-    ring
-  · rintro ⟨t, ht⟩
-    obtain ⟨V, hV0, hVv, -⟩ := exists_value_ae_eq_exp_inner_mul (mu := volume)
-      isBounded_intervalDomain (EuclideanSpace.single 0 β) (u : W1p volume (intervalDomain 0 π) 2)
-    simp only [EuclideanSpace.inner_single_left, conj_trivial] at hVv
-    have hexp : ∀ x : EuclideanSpace ℝ (Fin 1), Real.exp (β * x 0) * Real.exp (-(β * x 0)) = 1 :=
-      fun x ↦ by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    refine ⟨⟨V, hV0 u.property⟩, (forall_energyFormH1_neg_one_flip_eq_zero_iff _).2 ⟨t, ?_⟩, ?_⟩
-    · filter_upwards [hVv, ht] with x h1 h2
-      rw [h1, h2, mul_left_comm, ← mul_assoc (Real.exp _), hexp, one_mul]
-    · filter_upwards [hVv] with x h1
-      rw [h1, ← mul_assoc, mul_comm (Real.exp _), hexp, one_mul]
+    neg_add_sq_add_inner_toEuclideanLin_one_single]
+  simp only [← inner_neg_left]
+  rw [exists_and_ae_eq_exp_inner_mul_iff isBounded_intervalDomain _
+    (forall_energyFormH1_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain hab k)]
+  simp only [inner_neg_left, EuclideanSpace.inner_single_left, conj_trivial, ← neg_mul]
 
-/-- **Solvability of `-u'' + 2βu' - (1 + β²) u = f` on `(0, π)`.** The Dirichlet problem with
-`f ∈ L²(0, π)` has a weak solution exactly when `∫_0^π f(x) e^{-β x} sin x dx = 0`: the condition
-is orthogonality to the adjoint kernel. -/
-theorem exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain_zero_pi
-    (β : ℝ)
-    (f : Lp ℝ 2 (volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1))))) :
-    (∃ u : W1p0 volume (intervalDomain 0 π) 2, IsWeakSolutionDirichlet (fun _ ↦ 1)
-        (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -(1 + β ^ 2)) f u) ↔
-      ∫ x in intervalDomain 0 π, f x * (Real.exp (-(β * x 0)) * Real.sin (x 0)) = 0 := by
+/-- **Solvability of `-u'' + 2βu' - ((k π / (b - a))² + β²) u = f` on `(a, b)`.** The Dirichlet
+problem with `f ∈ L²(a, b)` has a weak solution exactly when
+`∫_a^b f(x) e^{-β x} sin (k π (x - a) / (b - a)) dx = 0`: the condition is orthogonality to the
+adjoint kernel. -/
+theorem exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain (hab : a < b)
+    (k : ℕ) (β : ℝ)
+    (f : Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))))) :
+    (∃ u : W1p0 volume (intervalDomain a b) 2, IsWeakSolutionDirichlet (fun _ ↦ 1)
+        (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -((k * π / (b - a)) ^ 2 + β ^ 2)) f
+        u) ↔
+      ∫ x in intervalDomain a b,
+        f x * (Real.exp (-β * x 0) * Real.sin (k * π * (x 0 - a) / (b - a))) = 0 := by
   rw [← toEuclideanLin_one_add_transpose_single,
     exists_isWeakSolutionDirichlet_toEuclideanLin_add_transpose_iff isBounded_intervalDomain
       (uniformlyEllipticOn_const_one_one _),
-    neg_one_add_sq_add_inner_toEuclideanLin_one_single]
-  simp only [EuclideanSpace.inner_single_left, conj_trivial]
+    neg_add_sq_add_inner_toEuclideanLin_one_single]
+  simp only [EuclideanSpace.inner_single_left, conj_trivial, ← neg_mul]
   constructor
   · intro H
-    obtain ⟨s, hs, -⟩ := exists_value_ae_eq_sin_and_energyFormH1_eq Real.pi_pos 1
-    simp only [sin_natCast_one_mul_pi] at hs
+    obtain ⟨s, hs, -⟩ := exists_value_ae_eq_sin_and_energyFormH1_eq hab k
     refine (integral_congr_ae ?_).trans
-      (H s ((forall_energyFormH1_neg_one_flip_eq_zero_iff s).2 ⟨1, by simpa using hs⟩))
+      (H s ((forall_energyFormH1_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain hab k s).2
+        ⟨1, by simpa only [one_mul] using hs⟩))
     filter_upwards [hs] with x hx
     rw [hx]
   · intro H v hv
-    obtain ⟨t, ht⟩ := (forall_energyFormH1_neg_one_flip_eq_zero_iff v).1 hv
-    have hft : (fun x ↦ f x * (Real.exp (-(β * x 0)) *
-        W1p.value (v : W1p volume (intervalDomain 0 π) 2) x))
-          =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-        fun x ↦ t * (f x * (Real.exp (-(β * x 0)) * Real.sin (x 0))) := by
+    obtain ⟨t, ht⟩ :=
+      (forall_energyFormH1_flip_eq_zero_iff_exists_value_ae_eq_intervalDomain hab k v).1 hv
+    have hft : (fun x ↦ f x * (Real.exp (-β * x 0) *
+        W1p.value (v : W1p volume (intervalDomain a b) 2) x))
+          =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
+        fun x ↦ t * (f x * (Real.exp (-β * x 0) * Real.sin (k * π * (x 0 - a) / (b - a)))) := by
       filter_upwards [ht] with x hx
       rw [hx]
       ring
     rw [integral_congr_ae hft, integral_const_mul, H, mul_zero]
 
-private theorem setIntegral_mul_eq_inner
-    (F G : Lp ℝ 2 (volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1))))) :
-    ∫ x in intervalDomain 0 π, F x * G x = ⟪F, G⟫_ℝ := by
-  rw [L2.inner_def]
-  exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
-    simp [RCLike.inner_apply, mul_comm])
+/-! ### The kernel condition is neither necessary nor sufficient on `(0, π)` -/
 
 /-- A property that holds at most at one point of `(0, π)` does not hold almost everywhere
 there. -/
@@ -493,7 +487,7 @@ private theorem exists_value_ae_eq_exp_mul_sin (β : ℝ) :
       =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
         fun x ↦ Real.exp (β * x 0) * Real.sin (x 0) := by
   obtain ⟨s, hs, -⟩ := exists_value_ae_eq_sin_and_energyFormH1_eq Real.pi_pos 1
-  simp only [sin_natCast_one_mul_pi] at hs
+  simp only [sin_one_mul_pi_div] at hs
   obtain ⟨P, hP0, hPv, -⟩ := exists_value_ae_eq_exp_inner_mul (mu := volume)
     isBounded_intervalDomain (EuclideanSpace.single 0 β) (s : W1p volume (intervalDomain 0 π) 2)
   refine ⟨⟨P, hP0 s.property⟩, ?_⟩
@@ -565,29 +559,28 @@ theorem exists_forall_inner_eq_zero_and_not_exists_isWeakSolutionDirichlet_inter
         (fun _ ↦ EuclideanSpace.single 0 (2 * β)) (fun _ ↦ -(1 + β ^ 2)) f u := by
   obtain ⟨p, hp⟩ := exists_value_ae_eq_exp_mul_sin β
   obtain ⟨q, hq⟩ := exists_value_ae_eq_exp_mul_sin (-β)
+  have hker := forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain
+    Real.pi_pos 1 β
+  have hsol := exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain
+    Real.pi_pos 1 β
+  simp only [sq_one_mul_pi_div, sin_one_mul_pi_div] at hker hsol
   set P := W1p.value (p : W1p volume (intervalDomain 0 π) 2)
   set Q := W1p.value (q : W1p volume (intervalDomain 0 π) 2)
   refine ⟨‖P‖ ^ 2 • Q - ⟪P, Q⟫_ℝ • P, fun u hu ↦ ?_, ?_⟩
-  · obtain ⟨t, ht⟩ :=
-      (forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain_zero_pi β u).1 hu
+  · obtain ⟨t, ht⟩ := (hker u).1 hu
     have h : (fun x ↦ (‖P‖ ^ 2 • Q - ⟪P, Q⟫_ℝ • P) x *
         W1p.value (u : W1p volume (intervalDomain 0 π) 2) x)
           =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-        fun x ↦ t * ((‖P‖ ^ 2 • Q - ⟪P, Q⟫_ℝ • P) x * P x) := by
-      filter_upwards [ht, hp] with x h1 h2
-      rw [h1, h2]
+        fun x ↦ t * ((‖P‖ ^ 2 • Q - ⟪P, Q⟫_ℝ • P) x *
+          (Real.exp (β * x 0) * Real.sin (x 0))) := by
+      filter_upwards [ht] with x h1
+      rw [h1]
       ring
-    rw [← setIntegral_mul_eq_inner, integral_congr_ae h, integral_const_mul,
-      setIntegral_mul_eq_inner, inner_sub_left, real_inner_smul_left, real_inner_smul_left,
-      real_inner_self_eq_norm_sq, real_inner_comm P Q]
+    rw [← W1p.setIntegral_mul_eq_inner_value_of_ae_eq .rfl, integral_congr_ae h,
+      integral_const_mul, W1p.setIntegral_mul_eq_inner_value_of_ae_eq hp, inner_sub_left,
+      real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq, real_inner_comm P Q]
     ring
-  · rw [exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain_zero_pi]
-    have h : (fun x ↦ (‖P‖ ^ 2 • Q - ⟪P, Q⟫_ℝ • P) x * (Real.exp (-(β * x 0)) * Real.sin (x 0)))
-          =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-        fun x ↦ (‖P‖ ^ 2 • Q - ⟪P, Q⟫_ℝ • P) x * Q x := by
-      filter_upwards [hq] with x h1
-      rw [h1, neg_mul]
-    rw [integral_congr_ae h, setIntegral_mul_eq_inner, inner_sub_left, real_inner_smul_left,
+  · rw [hsol, W1p.setIntegral_mul_eq_inner_value_of_ae_eq hq, inner_sub_left, real_inner_smul_left,
       real_inner_smul_left, real_inner_self_eq_norm_sq, sub_eq_zero, ← sq]
     exact fun h ↦ sq_inner_ne_of_ae_eq_exp_mul_sin hβ hp hq h.symm
 
@@ -607,18 +600,15 @@ theorem exists_isWeakSolutionDirichlet_and_exists_inner_ne_zero_intervalDomain_z
         ⟪f, W1p.value (u : W1p volume (intervalDomain 0 π) 2)⟫_ℝ ≠ 0 := by
   obtain ⟨p, hp⟩ := exists_value_ae_eq_exp_mul_sin β
   obtain ⟨q, hq⟩ := exists_value_ae_eq_exp_mul_sin (-β)
+  have hker := forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain
+    Real.pi_pos 1 β
+  have hsol := exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain
+    Real.pi_pos 1 β
+  simp only [sq_one_mul_pi_div, sin_one_mul_pi_div] at hker hsol
   set P := W1p.value (p : W1p volume (intervalDomain 0 π) 2)
   set Q := W1p.value (q : W1p volume (intervalDomain 0 π) 2)
-  refine ⟨‖Q‖ ^ 2 • P - ⟪P, Q⟫_ℝ • Q, ?_, p,
-    (forall_energyFormH1_drift_eq_zero_iff_exists_value_ae_eq_intervalDomain_zero_pi β p).2
-      ⟨1, by simpa only [one_mul] using hp⟩, ?_⟩
-  · rw [exists_isWeakSolutionDirichlet_drift_iff_setIntegral_eq_zero_intervalDomain_zero_pi]
-    have h : (fun x ↦ (‖Q‖ ^ 2 • P - ⟪P, Q⟫_ℝ • Q) x * (Real.exp (-(β * x 0)) * Real.sin (x 0)))
-          =ᵐ[volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))]
-        fun x ↦ (‖Q‖ ^ 2 • P - ⟪P, Q⟫_ℝ • Q) x * Q x := by
-      filter_upwards [hq] with x h1
-      rw [h1, neg_mul]
-    rw [integral_congr_ae h, setIntegral_mul_eq_inner, inner_sub_left, real_inner_smul_left,
+  refine ⟨‖Q‖ ^ 2 • P - ⟪P, Q⟫_ℝ • Q, ?_, p, (hker p).2 ⟨1, by simpa only [one_mul] using hp⟩, ?_⟩
+  · rw [hsol, W1p.setIntegral_mul_eq_inner_value_of_ae_eq hq, inner_sub_left, real_inner_smul_left,
       real_inner_smul_left, real_inner_self_eq_norm_sq]
     ring
   · rw [inner_sub_left, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
