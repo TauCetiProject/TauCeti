@@ -96,6 +96,12 @@ theorem iSup_rowFiniteIndexFiltration_eq_top :
   simpa only [rowFiniteIndexFiltration, hs, Finsupp.supported_univ] using
     (Finsupp.supported_iUnion (M := A) (R := R) fun p : ℤ ↦ {x | ind x ≤ p}).symm
 
+/-- An upper bound on generator indices makes every later filtration stage everything. -/
+theorem rowFiniteIndexFiltration_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    rowFiniteIndexFiltration (R := R) (A := A) ind p = ⊤ := by
+  have hs : {x | ind x ≤ p} = (Set.univ : Set P) := Set.eq_univ_of_forall hp
+  rw [rowFiniteIndexFiltration_eq_supported, hs, Finsupp.supported_univ]
+
 /-- A lower bound on generator indices makes every earlier filtration stage zero. -/
 theorem rowFiniteIndexFiltration_eq_bot {p : ℤ} (hp : ∀ x, p < ind x) :
     rowFiniteIndexFiltration (R := R) (A := A) ind p = ⊥ := by
