@@ -40,12 +40,15 @@ metric this expresses the star through the inverse metric and the volume of the 
 ## Main definitions
 
 * `Orientation.formHodgeStar`: the Hodge star of alternating forms.
+* `Orientation.volumeFormContractionLinearIsometryEquiv`: contraction `v ↦ ι_v vol` as a
+  linear isometric equivalence from vectors to codimension-one forms with the comass norm.
 
 ## Main results
 
 * `Orientation.wedge_formHodgeStar_apply`: `α ∧ ⋆β = ⟨α, β⟩ vol`.
 * `Orientation.formHodgeStar_wedge_formHodgeStar_apply_zero`: `⋆(α ∧ ⋆β) 0 = ⟨α, β⟩`.
 * `Orientation.formHodgeStar_formHodgeStar`: `⋆⋆α = (-1) ^ (k l) α`.
+* `Orientation.norm_volumeFormL_curryLeft`: `‖ι_v vol‖ = ‖v‖`.
 * `Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply`: the star of the form dual to
   `u₁ ∧ ⋯ ∧ uₖ` evaluates on `(w₁, …, wₗ)` as `vol(u₁, …, uₖ, w₁, …, wₗ)`.
 * `Orientation.formHodgeStar_constOfIsEmpty`, `Orientation.formHodgeStar_volumeFormL`:
