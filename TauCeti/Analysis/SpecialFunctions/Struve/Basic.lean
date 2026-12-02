@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -92,18 +94,11 @@ theorem struveL_def (ν z : ℂ) :
 /-- The series `𝐅₁₂(3/2, ν + 3/2; ·)` behind both Struve functions. -/
 local notation "𝐅" ν => regularizedHGFun {1} {3 / 2, ν + 3 / 2}
 
-/-- `w ^ (ν + 1) = w ^ ν * w` for `w ≠ 0`. -/
-private theorem cpow_add_one_of_ne_zero {w : ℂ} (hw : w ≠ 0) (ν : ℂ) : w ^ (ν + 1) = w ^ ν * w := by
-  rw [cpow_add _ _ hw, cpow_one]
-
 /-- The Gamma recurrence `(Γ s)⁻¹ = s (Γ t)⁻¹` for `t = s + 1`. -/
 private theorem inv_Gamma_eq_mul_inv_Gamma {s t : ℂ} (h : s + 1 = t) :
     (Gamma s)⁻¹ = s * (Gamma t)⁻¹ := by
   rw [← h]
   exact one_div_Gamma_eq_self_mul_one_div_Gamma_add_one s
-
-private theorem div_two_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) : z / 2 ∈ slitPlane := by
-  simpa [slitPlane] using hz
 
 private theorem card_le_struve (ν : ℂ) :
     Multiset.card ({1} : Multiset ℂ) ≤ Multiset.card ({3 / 2, ν + 3 / 2} : Multiset ℂ) := by
@@ -182,7 +177,7 @@ private theorem analyticAt_struveAux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPla
   have hF : AnalyticAt ℂ (fun w => (𝐅 ν) (σ * (w / 2) ^ 2)) z :=
     (analyticAt_regularizedHGFun_of_card_le (card_le_struve ν) _).comp (by fun_prop)
   have hp : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ (ν + 1)) z := by
-    fun_prop (disch := exact div_two_mem_slitPlane hz)
+    fun_prop (disch := exact TauCeti.div_ofReal_mem_slitPlane hz two_pos)
   exact hp.mul hF
 
 /-- The chain rule for `(z/2)^{ν+1} F(σ (z/2)²)`: its derivative is
@@ -190,7 +185,7 @@ private theorem analyticAt_struveAux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPla
 private theorem hasDerivAt_struveAux_aux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt (struveAux σ ν) (1 / 2 * (z / 2) ^ ν * ((ν + 1) * (𝐅 ν) (σ * (z / 2) ^ 2) +
       2 * (σ * (z / 2) ^ 2) * deriv (𝐅 ν) (σ * (z / 2) ^ 2))) z := by
-  have hs := div_two_mem_slitPlane hz
+  have hs : z / 2 ∈ slitPlane := TauCeti.div_ofReal_mem_slitPlane hz two_pos
   have hs0 : z / 2 ≠ 0 := slitPlane_ne_zero hs
   have hd : HasDerivAt (fun w : ℂ => w / 2) (1 / 2) z := (hasDerivAt_id' z).div_const 2
   have hpow : HasDerivAt (fun w : ℂ => (w / 2) ^ (ν + 1)) ((ν + 1) * (z / 2) ^ (ν + 1 - 1) *
@@ -201,7 +196,7 @@ private theorem hasDerivAt_struveAux_aux (σ ν : ℂ) {z : ℂ} (hz : z ∈ sli
       (deriv (𝐅 ν) (σ * (z / 2) ^ 2) * (σ * (2 * (z / 2) ^ 1 * (1 / 2)))) z :=
     ((differentiable_struveSeries ν _).hasDerivAt).comp z hx
   refine (hpow.mul hF).congr_deriv ?_
-  rw [add_sub_cancel_right, cpow_add_one_of_ne_zero hs0]
+  rw [add_sub_cancel_right, TauCeti.cpow_add_one_of_ne_zero hs0]
   ring
 
 /-- `(z/2)^ν F_{ν−1}(σ (z/2)²)` is the function of order `ν − 1`. -/
@@ -216,7 +211,7 @@ private theorem hasDerivAt_struveAux' (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPl
   have hs0 : z / 2 ≠ 0 := div_ne_zero hz0 two_ne_zero
   refine (hasDerivAt_struveAux_aux σ ν hz).congr_deriv ?_
   have h := struveSeries_sub_one ν (σ * (z / 2) ^ 2)
-  rw [struveAux_sub_one, struveAux, cpow_add_one_of_ne_zero hs0, ← h]
+  rw [struveAux_sub_one, struveAux, TauCeti.cpow_add_one_of_ne_zero hs0, ← h]
   field_simp
   ring
 
@@ -234,8 +229,8 @@ private theorem hasDerivAt_struveAux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPla
         σ * (z / 2) ^ 2 * (𝐅 (ν + 1)) (σ * (z / 2) ^ 2)) - (𝐅 ν) (σ * (z / 2) ^ 2) := by
     rw [← h]
     ring
-  rw [mul_add (1 / 2 * (z / 2) ^ ν), h2, struveAux, struveAux, cpow_add_one_of_ne_zero hs0 (ν + 1),
-    cpow_add_one_of_ne_zero hs0 ν]
+  rw [mul_add (1 / 2 * (z / 2) ^ ν), h2, struveAux, struveAux,
+    TauCeti.cpow_add_one_of_ne_zero hs0 (ν + 1), TauCeti.cpow_add_one_of_ne_zero hs0 ν]
   field_simp
   ring
 
@@ -244,7 +239,7 @@ private theorem struveAux_ode (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     deriv^[2] (struveAux σ ν) z + deriv (struveAux σ ν) z / z -
       (σ + ν ^ 2 / z ^ 2) * struveAux σ ν z =
         (z / 2) ^ (ν - 1) * ((Gamma (1 / 2))⁻¹ * (Gamma (ν + 1 / 2))⁻¹) := by
-  have hs := div_two_mem_slitPlane hz
+  have hs : z / 2 ∈ slitPlane := TauCeti.div_ofReal_mem_slitPlane hz two_pos
   have hs0 : z / 2 ≠ 0 := slitPlane_ne_zero hs
   have hz0 : z ≠ 0 := slitPlane_ne_zero hz
   set c := (Gamma (1 / 2))⁻¹ * (Gamma (ν + 3 / 2))⁻¹ with hc
@@ -268,7 +263,7 @@ private theorem struveAux_ode (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     (hasDerivAt_struveAux σ ν hz).deriv]
   -- `(z/2)^ν = (z/2)^{ν−1} (z/2)` and `(Γ(ν + ½))⁻¹ = (ν + ½) (Γ(ν + 3/2))⁻¹`
   have hpow' : (z / 2) ^ ν = (z / 2) ^ (ν - 1) * (z / 2) := by
-    rw [← cpow_add_one_of_ne_zero hs0, sub_add_cancel]
+    rw [mul_comm, mul_cpow_sub_one hs0]
   rw [hpow', inv_Gamma_eq_mul_inv_Gamma (show ν + 1 / 2 + 1 = ν + 3 / 2 by ring), hc]
   field_simp
   ring
@@ -288,8 +283,9 @@ private theorem hasSum_struveAux {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) :
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveAux σ ν z) := by
   refine ((hasSum_struveSeries ν (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
     fun k => ?_
-  rw [mul_comm _ ((σ * (z / 2) ^ 2) ^ k), ← mul_assoc, cpow_add_one_mul_pow hz, div_eq_mul_inv,
-    mul_inv, add_comm (3 / 2 : ℂ), add_comm (ν + 3 / 2), ← add_assoc]
+  rw [← cpow_add_one_mul_pow hz, show (k : ℂ) + 3 / 2 = 3 / 2 + k by ring,
+    show (k : ℂ) + ν + 3 / 2 = ν + 3 / 2 + k by ring]
+  ring
 
 /-- The power series of the Struve function (DLMF 11.2.1):
 `𝐇_ν(z) = ∑ₖ (−1)ᵏ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))` for `z ≠ 0`, with the principal
@@ -321,7 +317,8 @@ private theorem hasSum_struveAux_zero (σ z : ℂ) :
     rw [show (3 / 2 : ℂ) + k = k + 1 + 1 / 2 by ring]
     exact Gamma_natCast_add_one_add_half k
   have hx : (σ * (z / 2) ^ 2) ^ k = σ ^ k * z ^ (2 * k) / (2 ^ k) ^ 2 := by
-    rw [mul_pow, div_pow, div_pow, ← pow_mul, ← pow_mul, ← pow_mul, mul_comm k 2, mul_div_assoc]
+    simp only [mul_pow, div_pow, ← pow_mul]
+    ring
   rw [zero_add, hΓ, hx, ← hsq]
   field_simp
   ring
