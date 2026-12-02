@@ -140,12 +140,7 @@ theorem card_filter_multivariateHypergeometricMeasure {P : Measure Ω} {S : Ω �
     HasLaw (fun ω j ↦ #((S ω).filter (fun i ↦ f i = j)))
       (TauCeti.Probability.multivariateHypergeometricMeasure
         (fun j ↦ #(s.filter (fun i ↦ f i = j))) n) P := by
-  have hcount : HasLaw (fun s : Finset α ↦ fun j ↦ #(s.filter (fun i ↦ f i = j)))
-      (TauCeti.Probability.multivariateHypergeometricMeasure
-        (fun j ↦ #(s.filter (fun i ↦ f i = j))) n)
-      (uniformOn (s.powersetCard n : Set (Finset α))) :=
-    ⟨Set.aemeasurable_uniformOn _ _,
-      TauCeti.Probability.map_card_filter_uniformOn_powersetCard s f n⟩
-  exact hcount.fun_comp hS
+  simpa only [TauCeti.Probability.map_card_filter_uniformOn_powersetCard] using
+    hS.fun_comp_uniformOn (fun u j ↦ #(u.filter (fun i ↦ f i = j)))
 
 end ProbabilityTheory.HasLaw
