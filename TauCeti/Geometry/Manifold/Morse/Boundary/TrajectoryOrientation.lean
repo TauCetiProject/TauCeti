@@ -76,9 +76,8 @@ makes the pointwise orientations an orientation of the spaces of trajectories.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `surjective_trajectoryComparison`: under the Morse–Smale condition the comparison map is onto at
-  every point of a trajectory between distinct critical points.
-* `mem_ker_trajectoryComparison_iff`: its kernel is the tangent space of the level slice.
+* `mem_ker_trajectoryComparison_iff`: the kernel of the comparison map is the tangent space of the
+  level slice.
 * `finrank_ker_trajectoryComparison_add`, `finrank_ker_trajectoryComparison`: where it is onto,
   its kernel has dimension `ind p - ind q - 1`.
 * `shortExact_trajectorySpaceOrientation`, `trajectorySpaceOrientation_eq_iff`: the orientation is

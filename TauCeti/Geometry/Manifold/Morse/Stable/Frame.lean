@@ -131,6 +131,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   unstable frame is continuous along the unstable manifold.
 * `stableNormal_comp_unstableFrame_flow`: the normal coordinates of `W^s(q)` along the unstable
   frame of `W^u(p)` are invariant under the flow.
+* `surjective_stableNormal_comp_unstableFrame`: where `W^u(x)` meets the stable manifold of a
+  second pseudo-gradient transversally, the normal coordinates along the unstable frame are onto.
 
 ## References
 
@@ -1227,6 +1229,36 @@ theorem continuousWithinAt_stableNormal_comp_unstableFrame
   refine hCh.congr_of_eventuallyEq_of_mem ?_ hy₀
   filter_upwards [nhdsWithin_le_nhds hT, self_mem_nhdsWithin] with y hyT hy
   rw [stableNormal_eq_comp_mvfderiv hφr (hyT hy.2), ContinuousLinearMap.comp_assoc]
+
+/-- **The normal coordinates along the unstable frame are onto under transversality.** For a second
+pseudo-gradient `X₁` adapted to `f₁` and linear in a Morse chart `φr` at `r`, at a point `y` of
+`W^u(x) ∩ W^s_{X₁}(r)` where `W^u(x)` and `W^s_{X₁}(r)` meet transversally, the normal coordinates
+of `W^s_{X₁}(r)` along the unstable frame of `W^u(x)`, `N_y ∘ F_y`, are onto: a tangent vector at
+`y` splits along the transverse sum `T W^u(x) + T W^s_{X₁}(r)`, the first summand is in the range
+of the unstable frame, and the normal coordinates vanish on the second. `X₁ = X` is allowed. -/
+theorem surjective_stableNormal_comp_unstableFrame
+    (hφr : ∀ y ∈ φr.toChart.source,
+      φr.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φr.toChart y (X₁ y)) =
+        fun i ↦ -(φr.weight i * φr.coord (φr.toChart y) i))
+    (hf : IsMorse 𝓘(ℝ, E) f) {y : M} (hy : y ∈ hX.flow.unstableSet x ∩ hX₁.flow.stableSet r)
+    (htr : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) y) : Submodule ℝ E) = ⊤) :
+    Surjective ((hX₁.stableNormal φr y).comp (hX.unstableFrame φ y)) := by
+  intro w
+  -- A tangent vector `u` with normal coordinates `w`, read as a vector of the model space `E`,
+  -- splits along the transverse sum.
+  obtain ⟨u, rfl⟩ : ∃ u : E, hX₁.stableNormal φr y u = w :=
+    hX₁.surjective_stableNormal_of_mem hφr hy.2 w
+  have hu : u ∈ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) y) : Submodule ℝ E) := by
+    rw [htr]
+    exact Submodule.mem_top
+  obtain ⟨u₁, hu₁, u₂, hu₂, rfl⟩ := Submodule.mem_sup.1 hu
+  obtain ⟨v, hv⟩ := (Set.ext_iff.1 (hX.range_unstableFrame hφ hf hy.1) u₁).2 hu₁
+  refine ⟨v, ?_⟩
+  rw [ContinuousLinearMap.comp_apply, hv]
+  exact (((hX₁.stableNormal φr y).map_add u₁ u₂).trans
+    (by rw [(hX₁.stableNormal_eq_zero_iff hφr hy.2 u₂).2 hu₂, add_zero])).symm
 
 end TwoFields
 

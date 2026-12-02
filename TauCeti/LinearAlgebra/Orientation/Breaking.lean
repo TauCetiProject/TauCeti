@@ -506,7 +506,8 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_equiv {G : P →ₗ[K] K 
     ((LinearEquiv.prodComm K K K).prodCongr (LinearEquiv.refl K Q))).trans
     (LinearEquiv.prodAssoc K K K Q)
   -- So `D = σ ∘ A'`, with `D v = ((B (A v).2).1, G v)`, has `G = snd ∘ D`.
-  have hD (v : P) : (A'.trans σ) v = ((B (A v).2).1, ((A v).1, (B (A v).2).2)) := rfl
+  have hD (v : P) : (A'.trans σ) v = ((B (A v).2).1, ((A v).1, (B (A v).2).2)) := by
+    simp [A', σ]
   have h : map (Fin (1 + (1 + c))) (A'.trans σ) op = (-(u₁ * u₂)) •
       (Basis.singleton (Fin 1) K).orientation.prod
         ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc) (finrank_self K)

@@ -419,18 +419,9 @@ theorem surjective_trajectoryComparison (hMS : hX.IsMorseSmale) (hf : IsMorse �
     Surjective (hX.trajectoryComparison φp φq y) := by
   rintro ⟨t, w⟩
   -- A vector of the unstable frame with the prescribed normal coordinates.
-  obtain ⟨u, rfl⟩ := hX.surjective_stableNormal_of_mem hφq hy.2 w
-  obtain ⟨u', hu'⟩ : ∃ u' : E, u = u' := ⟨_, rfl⟩
-  have hu : u' ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet p) y) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) y) := by
-    rw [hMS.span_mtangentConeAt_sup_eq_top hy]
-    exact Submodule.mem_top
-  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁₂⟩ := Submodule.mem_sup.1 hu
-  obtain ⟨v, hv⟩ := (Set.ext_iff.1 (hX.range_unstableFrame hφp hf hy.1) u₁).2 hu₁
-  have hNu₂ : hX.stableNormal φq y u₂ = 0 := (stableNormal_eq_zero_iff hφq hy.2 u₂).2 hu₂
-  have hN : hX.stableNormal φq y (hX.unstableFrame φp y v) = hX.stableNormal φq y u := by
-    rw [hv, hu', ← hu₁₂]
-    exact (((hX.stableNormal φq y).map_add u₁ u₂).trans (by rw [hNu₂, add_zero])).symm
+  obtain ⟨v, hN⟩ := hX.surjective_stableNormal_comp_unstableFrame hφp hφq hf hy
+    (hMS.span_mtangentConeAt_sup_eq_top hy) w
+  rw [ContinuousLinearMap.comp_apply] at hN
   -- The velocity, a vector of the unstable frame with vanishing normal coordinates.
   have hXu : (X y : E) ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet p) y) :=
     Submodule.subset_span (hX.mem_mtangentConeAt_of_isInvariant

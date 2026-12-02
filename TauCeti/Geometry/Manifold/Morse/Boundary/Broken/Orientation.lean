@@ -62,8 +62,8 @@ done here.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `surjective_prodMap_comp_trajectoryComparison`,
-  `finrank_ker_prodMap_comp_trajectoryComparison`: for `ind p = ind r + 1 = ind q + 2` the limit
-  of the comparison maps at a broken trajectory is onto with a one-dimensional kernel.
+  `finrank_ker_prodMap_comp_trajectoryComparison`: the limit of the comparison maps at a broken
+  trajectory is onto, with a one-dimensional kernel when `ind p = ind q + 2`.
 * `basis_orientation_eq_shortExactLeft_ker_iff_of_broken`: the orientation of that kernel is
   given by minus the product of the signs of the two trajectories.
 * `eventually_trajectorySpaceOrientation_eq_iff_of_broken`: so is the orientation of the space of
@@ -108,24 +108,22 @@ include hφp hφr hφq
 
 variable {y₀ z₀ : M}
 
-/-- **The limit at a broken trajectory is onto.** For a Morse–Smale `X` and
-`ind p = ind r + 1 = ind q + 2`, at points `y₀` of a trajectory from `p` to `r` and `z₀` of a
-trajectory from `r` to `q`, the map `(id × B₂) ∘ C_{pr}(y₀)` is onto, where `B₂` is the second
-component of `C_{rq}(z₀)`. -/
+/-- **The limit at a broken trajectory is onto.** For a Morse–Smale `X` and critical points
+`p ≠ r ≠ q`, at points `y₀` of a trajectory from `p` to `r` and `z₀` of a trajectory from `r` to
+`q`, the map `(id × B₂) ∘ C_{pr}(y₀)` is onto, where `B₂` is the second component of `C_{rq}(z₀)`:
+both comparison maps are onto, whatever the indices
+(`TauCeti.IsAdaptedPseudoGradient.surjective_trajectoryComparison`). -/
 theorem surjective_prodMap_comp_trajectoryComparison (hMS : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f)
-    (hpr : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (hrq : manifoldMorseIndex 𝓘(ℝ, E) f r = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (hf : IsMorse 𝓘(ℝ, E) f) (hpr : p ≠ r) (hrq : r ≠ q)
     (hy₀ : y₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
     (hz₀ : z₀ ∈ hX.flow.unstableSet r ∩ hX.flow.stableSet q) :
     Surjective (((ContinuousLinearMap.id ℝ ℝ).prodMap
       ((hX.stableNormal φq z₀).comp (hX.unstableFrame φr z₀))).comp
         (hX.trajectoryComparison φp φr y₀)) := by
-  have hB := (bijective_trajectoryComparison hφr hφq hMS hf hrq hz₀).2
   rw [ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_prodMap']
   refine (Surjective.prodMap surjective_id fun w ↦ ?_).comp
-    (bijective_trajectoryComparison hφp hφr hMS hf hpr hy₀).2
-  obtain ⟨v, hv⟩ := hB (0, w)
+    (surjective_trajectoryComparison hφp hφr hMS hf hpr hy₀)
+  obtain ⟨v, hv⟩ := surjective_trajectoryComparison hφr hφq hMS hf hrq hz₀ (0, w)
   exact ⟨v, by simpa using congrArg Prod.snd hv⟩
 
 omit hφp hφr hφq in
@@ -171,9 +169,11 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_broken (hMS : hX.IsMorseS
         (hX.trajectoryComparison φp φr y₀)).toLinearMap)) :
     b.orientation = Orientation.shortExactLeft (Submodule.injective_subtype _)
         (LinearMap.exact_subtype_ker_map _)
-        (surjective_prodMap_comp_trajectoryComparison hφp hφr hφq hMS hf hpr hrq hy₀ hz₀)
+        (surjective_prodMap_comp_trajectoryComparison hφp hφr hφq hMS hf
+          (by rintro rfl; omega) (by rintro rfl; omega) hy₀ hz₀)
         (finrank_ker_prodMap_comp_trajectoryComparison
-          (surjective_prodMap_comp_trajectoryComparison hφp hφr hφq hMS hf hpr hrq hy₀ hz₀)
+          (surjective_prodMap_comp_trajectoryComparison hφp hφr hφq hMS hf
+            (by rintro rfl; omega) (by rintro rfl; omega) hy₀ hz₀)
           (by omega))
         φq.finrank_prod_negativeWeight_fun (Orientation.reindex ℝ _ (finCongr (by omega)) op)
         ((Basis.singleton (Fin 1) ℝ).orientation.prod oq (finrank_self ℝ)
@@ -206,8 +206,16 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_broken (hMS : hX.IsMorseS
     rw [Orientation.map_reindex, h₂]
     simp [MorseChart.trajectoryTargetOrientation_def]
   rw [Orientation.basis_orientation_eq_shortExactLeft_ker_iff_of_equiv _ _
-    (fun _ ↦ by simp [LinearEquiv.ofBijective_apply]; rfl) _ _ φq.finrank_negativeWeight_fun _ _ _
-    h₁' h₂', hu₁, hu₂]
+    (fun _ ↦ by
+      -- Both sides apply the same comparison maps. The first component of the left side is the
+      -- identity of `ℝ` applied to a vector of `TangentSpace 𝓘(ℝ) (f y₀)`, which is `ℝ` only up to
+      -- unfolding, so `simp` cannot use `id_eq` there.
+      simp only [ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.coe_prodMap,
+        ContinuousLinearMap.coe_id, LinearMap.coe_comp, ContinuousLinearMap.coe_coe, comp_apply,
+        trajectoryComparison_apply, LinearMap.prodMap_apply, LinearMap.id_coe,
+        LinearEquiv.ofBijective_apply]
+      exact Prod.ext (id_eq _) rfl)
+    _ _ φq.finrank_negativeWeight_fun _ _ _ h₁' h₂', hu₁, hu₂]
   simp [LinearEquiv.ofBijective_apply]
 
 /-- **The orientation of the spaces of index-two trajectories near a broken trajectory.** Let `X`
@@ -253,7 +261,8 @@ theorem eventually_trajectorySpaceOrientation_eq_iff_of_broken (hMS : hX.IsMorse
   filter_upwards [Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto
     (tendsto_trajectoryComparison_of_broken hφp hφr hφq hf hy₀.1 hy₀.2 ha hz₀.1 ha' hz₀.2 hy hyl
       hT hz)
-    (surjective_prodMap_comp_trajectoryComparison hφp hφr hφq hMS hf hpr hrq hy₀ hz₀) b₀ hw
+    (surjective_prodMap_comp_trajectoryComparison hφp hφr hφq hMS hf
+      (by rintro rfl; omega) (by rintro rfl; omega) hy₀ hz₀) b₀ hw
     φq.finrank_prod_negativeWeight_fun (Orientation.reindex ℝ _ (finCongr (by omega)) op)
     ((Basis.singleton (Fin 1) ℝ).orientation.prod oq (finrank_self ℝ)
       φq.finrank_negativeWeight_fun)] with n hn hC b hb
