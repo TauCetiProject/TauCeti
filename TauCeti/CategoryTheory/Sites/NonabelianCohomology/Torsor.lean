@@ -185,12 +185,6 @@ lemma id_hom (P : Torsor G) : Hom.hom (𝟙 P) = 𝟙 P.sheaf := rfl
 @[simp]
 lemma comp_hom (f : P ⟶ Q) (g : Q ⟶ R) : (f ≫ g).hom = f.hom ≫ g.hom := rfl
 
-/-- Equivariant morphisms preserve scalar division. -/
-@[simp]
-lemma Hom.sdiv_map (f : P ⟶ Q) {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
-    Q.sdiv (f.hom.hom.app U p) (f.hom.hom.app U q) = P.sdiv p q :=
-  (Q.eq_sdiv_of_smul_eq (by rw [← f.map_smul, sdiv_smul])).symm
-
 /-- A morphism of torsors is injective on sections. -/
 lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) := by
   intro p p' h
@@ -209,6 +203,12 @@ instance isIso_hom (f : P ⟶ Q) : IsIso f.hom := by
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (G.obj.obj (op V))
     (f.hom.hom.app _ (P.sheaf.obj.map b.op p)) (Q.sheaf.obj.map a.op q)
   exact ⟨g • P.sheaf.obj.map b.op p, by rw [f.map_smul, hg]⟩
+
+/-- Equivariant morphisms preserve scalar division. -/
+@[simp]
+lemma Hom.sdiv_map (f : P ⟶ Q) {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
+    Q.sdiv (f.hom.hom.app U p) (f.hom.hom.app U q) = P.sdiv p q :=
+  (Q.eq_sdiv_of_smul_eq (by rw [← f.map_smul, sdiv_smul])).symm
 
 variable (G) in
 /-- The forgetful functor from `G`-torsors to sheaves of types. -/
