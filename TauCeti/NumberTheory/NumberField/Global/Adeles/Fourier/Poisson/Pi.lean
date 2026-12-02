@@ -131,22 +131,12 @@ private theorem prod_indicator_one (s : ι → Set K) (x : ι → K) :
   · obtain ⟨i, hi⟩ : ∃ i, x i ∉ s i := by simpa [mem_univ_pi] using h
     rw [indicator_of_notMem h, Finset.prod_eq_zero (Finset.mem_univ i) (indicator_of_notMem hi _)]
 
-omit [Field K] [NumberField K] [Fintype ι] in
-/-- The points of `K^ι` lying in `∏ᵢ sᵢ`, coordinatewise. -/
-private def piSubtypeEquiv (s : ι → Set K) : univ.pi s ≃ ((i : ι) → s i) :=
-  (Equiv.subtypeEquivRight fun _ ↦ mem_univ_pi).trans Equiv.subtypePiEquivPi
-
-omit [Field K] [NumberField K] [Fintype ι] in
-private theorem coe_piSubtypeEquiv (s : ι → Set K) (x : univ.pi s) (i : ι) :
-    (piSubtypeEquiv s x i : K) = (x : ι → K) i :=
-  rfl
-
 omit [Fintype ι] in
 open scoped Classical in
 /-- `coeIdealLatticeEquiv` on the coordinates of a point of `∏ᵢ Iᵢ`. -/
-private theorem coe_coeIdealLatticeEquiv_piSubtypeEquiv (I : ι → (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+private theorem coe_coeIdealLatticeEquiv_univPi (I : ι → (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (x : univ.pi fun i ↦ ((I i : FractionalIdeal (𝓞 K)⁰ K) : Set K)) (i : ι) :
-    (coeIdealLatticeEquiv (I i) (piSubtypeEquiv _ x i) : mixedSpace K) =
+    (coeIdealLatticeEquiv (I i) (Equiv.Set.univPi _ x i) : mixedSpace K) =
       mixedEmbedding K ((x : ι → K) i) :=
   coe_coeIdealLatticeEquiv (I i) _
 
@@ -182,7 +172,7 @@ private theorem hasSum_gen_algebraMap (φ : 𝓢(ι → mixedSpace K, ℂ))
     rw [prod_indicator_one]
     by_cases h : x ∈ univ.pi fun i ↦ ((I i : FractionalIdeal (𝓞 K)⁰ K) : Set K) <;> simp [h]
   rw [hfun, ← hasSum_subtype_iff_indicator]
-  let e := (piSubtypeEquiv _).trans (Equiv.piCongrRight fun i ↦ coeIdealLatticeEquiv (I i))
+  let e := (Equiv.Set.univPi _).trans (Equiv.piCongrRight fun i ↦ coeIdealLatticeEquiv (I i))
   convert (e.hasSum_iff (f := fun ℓ : (i : ι) → idealLattice K (I i) ↦
     φ ((fun i ↦ mixedEmbedding K (b i)) + fun i ↦ (ℓ i : mixedSpace K)))).2
     (summable_pi_poisson_left (fun i ↦ idealLattice K (I i)) φ _).hasSum using 1
@@ -191,7 +181,7 @@ private theorem hasSum_gen_algebraMap (φ : 𝓢(ι → mixedSpace K, ℂ))
   congr 1
   funext i
   simp only [Pi.add_apply, Pi.map_apply]
-  rw [coe_coeIdealLatticeEquiv_piSubtypeEquiv]
+  rw [coe_coeIdealLatticeEquiv_univPi]
 
 open scoped Classical in
 /-- At `γ ∈ K^ι`, the transform of the generator `φ ⊗ ∏ᵢ 1_{bᵢ + Iᵢ Ô}` with `b ∈ K^ι` is supported
@@ -230,7 +220,7 @@ open scoped Classical in
 private def dualEquiv (I : ι → (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     univ.pi (fun i ↦ (((𝔇⁻¹ * (I i)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       FractionalIdeal (𝓞 K)⁰ K) : Set K)) ≃ ((i : ι) → mixedDual K (idealLattice K (I i))) :=
-  (piSubtypeEquiv _).trans (Equiv.piCongrRight fun i ↦ (coeIdealLatticeEquiv _).trans
+  (Equiv.Set.univPi _).trans (Equiv.piCongrRight fun i ↦ (coeIdealLatticeEquiv _).trans
     ((idealLatticeEquivMixedDual (coe_mk0_dual_one_mul_inv (I i))).trans (Equiv.neg _)))
 
 omit [Fintype ι] in
@@ -241,7 +231,7 @@ private theorem coe_dualEquiv_apply (I : ι → (FractionalIdeal (𝓞 K)⁰ K)�
     (dualEquiv I x i : mixedSpace K) = -traceToEuclidean K (mixedEmbedding K ((x : ι → K) i)) := by
   simp only [dualEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
     Equiv.neg_apply, NegMemClass.coe_neg, coe_idealLatticeEquivMixedDual]
-  rw [coe_coeIdealLatticeEquiv_piSubtypeEquiv (fun i ↦ 𝔇⁻¹ * (I i)⁻¹)]
+  rw [coe_coeIdealLatticeEquiv_univPi (fun i ↦ 𝔇⁻¹ * (I i)⁻¹)]
 
 open scoped Classical in
 /-- The constants of Poisson summation cancel:
