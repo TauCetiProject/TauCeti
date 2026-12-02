@@ -355,6 +355,12 @@ theorem isOpenQuotientMap_footprintMap {I J : Finset A} (h : I ⊆ J) :
   exact isOpen_biUnion fun g _ ↦ hU.preimage
     (((act J g).continuous.comp continuous_subtypeVal).subtype_mk _)
 
+/-- The footprint map `ψ_IJ : Z_IJ → X_I` is an open map: it is an open quotient map onto its
+image `U_IJ`, which is open in `X_I`. -/
+theorem isOpenMap_footprintMap {I J : Finset A} (h : I ⊆ J) : IsOpenMap (𝒜.footprintMap h) :=
+  (𝒜.isOpen_range_footprintMap h).isOpenMap_subtypeVal.comp
+    (𝒜.isOpenQuotientMap_footprintMap h).isOpenMap
+
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the
 zero set `Z_(S'J)`, for any `S ⊆ S' ⊆ J`, lies over `X_(S')^reg`. -/
