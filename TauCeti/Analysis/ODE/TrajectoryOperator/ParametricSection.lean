@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 public import TauCeti.Analysis.Normed.Group.Lipschitz
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -394,10 +395,8 @@ theorem contDiff_parametricTrajectorySection (hV : LocallyLipschitz V) (hγ : Co
     (hVn : ContDiff ℝ n V) (hYn : ∀ i, ContDiff ℝ n (Y i)) :
     ContDiff ℝ n (parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp) := by
   rw [parametricTrajectorySection_def]
-  exact ((contDiff_boundedTrajectorySection hV hγ hb hp hVn).comp contDiff_fst).add
-    (ContDiff.sum fun i _ ↦ ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
-      (ContinuousLinearMap.snd ℝ _ (ι → ℝ))).contDiff.fun_smul
-        ((contDiff_trajectoryVariationTerm hp (hY i) hγ hb (hYγ i) (hYn i)).comp contDiff_fst))
+  exact (contDiff_boundedTrajectorySection hV hγ hb hp hVn).add_sum_smul_snd fun i ↦
+    contDiff_trajectoryVariationTerm hp (hY i) hγ hb (hYγ i) (hYn i)
 
 /-- **The linearization at a fixed parameter.** Let `V` and the variations `Yᵢ` be `C¹`, with the
 `Yᵢ ∘ γ` in `Lᵖ`, and let the reference path `γ` have bounded range. At a fixed parameter `l₀` the
@@ -451,30 +450,18 @@ theorem hasStrictFDerivAt_parametricTrajectorySection (hV : LocallyLipschitz V)
       ((trajectoryOperator AL).coprod (Fintype.linearCombination ℝ
         fun i ↦ trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap) (ξ₀, l₀) := by
   have hY (i : ι) : LocallyLipschitz (Y i) := (hY₁ i).locallyLipschitz
-  set S := parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp
-  set D := fderiv ℝ S (ξ₀, l₀)
-  have hS : HasStrictFDerivAt S D (ξ₀, l₀) :=
-    (contDiff_parametricTrajectorySection hV hγ hb hp hY hYγ hV₁ hY₁).contDiffAt
-      |>.hasStrictFDerivAt_fderiv one_ne_zero
-  -- The derivative is determined by its two partial derivatives.
-  suffices hD : D = (trajectoryOperator AL).coprod (Fintype.linearCombination ℝ
-      fun i ↦ trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap by
-    rwa [← hD]
-  rw [← ContinuousLinearMap.coprod_comp_inl_inr D]
-  congr 1
-  · have h := hS.hasFDerivAt.comp ξ₀ (hasFDerivAt_prodMk_left (𝕜 := ℝ) ξ₀ l₀)
-    exact h.unique (hasStrictFDerivAt_parametricTrajectorySection_mk hV hγ.aestronglyMeasurable
-      hb hp hYγ hV₁ hY₁ hAL).hasFDerivAt
-  · -- In the parameter direction, `S` is affine.
-    have h₁ : HasFDerivAt (fun l ↦ S (ξ₀, l)) (Fintype.linearCombination ℝ
-        fun i ↦ trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap l₀ := by
-      have h := ((Fintype.linearCombination ℝ fun i ↦
-        trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap.hasFDerivAt
-          (x := l₀)).const_add (boundedTrajectorySection V γ hV hγ.aestronglyMeasurable hb hp ξ₀)
-      convert h using 2
-      simp [S, parametricTrajectorySection_def, Fintype.linearCombination_apply]
-    have h := hS.hasFDerivAt.comp l₀ (hasFDerivAt_prodMk_right (𝕜 := ℝ) ξ₀ l₀)
-    exact h.unique h₁
+  have hS := (contDiff_boundedTrajectorySection hV hγ hb hp hV₁).contDiffAt (x := ξ₀)
+    |>.hasStrictFDerivAt_fderiv one_ne_zero
+  have hN (i : ι) := (contDiff_trajectoryVariationTerm hp (hY i) hγ hb (hYγ i) (hY₁ i)).contDiffAt
+    (x := ξ₀) |>.hasStrictFDerivAt_fderiv one_ne_zero
+  -- In the path direction, the derivative is the linearized operator at the parameter `l₀`.
+  have hD : fderiv ℝ (boundedTrajectorySection V γ hV hγ.aestronglyMeasurable hb hp) ξ₀ +
+      ∑ i, l₀ i • fderiv ℝ (trajectoryVariationTerm (Y i) γ hp) ξ₀ = trajectoryOperator AL :=
+    (hS.add (HasStrictFDerivAt.fun_sum fun i _ ↦ (hN i).const_smul (l₀ i))).hasFDerivAt.unique
+      (hasStrictFDerivAt_parametricTrajectorySection_mk hV hγ.aestronglyMeasurable hb hp hYγ hV₁
+        hY₁ hAL).hasFDerivAt
+  rw [← hD, parametricTrajectorySection_def]
+  exact hS.add_sum_smul_snd l₀ hN
 
 /-- The Fréchet derivative of the parametric trajectory section, under the hypotheses of
 `TauCeti.WeakDerivStep.hasStrictFDerivAt_parametricTrajectorySection`. -/
