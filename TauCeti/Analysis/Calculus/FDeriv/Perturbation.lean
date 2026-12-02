@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.MetricSpace.Lebesgue
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!
@@ -43,7 +44,9 @@ then `f ∘ ψ` is `C¹`-close to `f` at every point, not only on `S`
 (`IsCompact.exists_pos_forall_norm_comp_sub_le`). Likewise a strict bound `∂ᵥ f < φ` on a
 directional derivative, with `φ` continuous, survives adding a function supported in a compact set
 whose derivative in the direction `v` is small enough
-(`IsCompact.exists_pos_forall_fderiv_add_apply_lt`).
+(`IsCompact.exists_pos_forall_fderiv_add_apply_lt`), and so does adding a small combination
+`∑ cᵢ hᵢ` of finitely many compactly supported `C¹` functions supported where the bound holds
+(`TauCeti.exists_pos_forall_fderiv_add_sum_apply_lt`).
 
 Perturbations are often built as compositions `g ∘ ψ` with maps `ψ` close to the identity in `C¹`
 (`TauCeti.IsNearId`). Such maps compose with an explicit bound (`TauCeti.IsNearId.comp`), and a
@@ -67,6 +70,8 @@ satisfies the triangle inequality (`TauCeti.norm_sub_and_norm_fderiv_sub_le_of_a
   `C¹`-small perturbation of the identity.
 * `IsCompact.exists_pos_forall_fderiv_add_apply_lt`: strict bounds on a directional derivative
   survive compactly supported perturbations.
+* `TauCeti.exists_pos_forall_fderiv_add_sum_apply_lt`: strict bounds on a directional derivative
+  survive small combinations of compactly supported variations.
 * `TauCeti.norm_sub_and_norm_fderiv_sub_le_of_add_le`: the triangle inequality for closeness in
   value and derivative at every point.
 
@@ -268,6 +273,56 @@ theorem IsCompact.exists_pos_forall_fderiv_add_apply_lt [NormedSpace ℝ E] {K :
     exact hlt z hz
 
 namespace TauCeti
+
+/-- **Small combinations of compactly supported variations keep a strict derivative bound.** Let
+`f` be `C¹`, `φ` continuous and `v` a direction with `∂ᵥ f < φ` on a set `S`, and let
+`h₁, …, hₘ` be compactly supported `C¹` functions supported in `S`. There is `ε > 0` such that
+`∂ᵥ (f + ∑ cᵢ hᵢ) < φ` on `S` whenever every `|cᵢ| ≤ ε`. -/
+theorem exists_pos_forall_fderiv_add_sum_apply_lt [NormedSpace ℝ E] {f φ : E → ℝ}
+    (hf : ContDiff ℝ 1 f) (hφ : Continuous φ) {v : E} {S : Set E}
+    (hlt : ∀ z ∈ S, fderiv ℝ f z v < φ z) {m : ℕ} {h : Fin m → E → ℝ}
+    (hh : ∀ i, ContDiff ℝ 1 (h i)) (hc : ∀ i, HasCompactSupport (h i))
+    (hS : ∀ i, tsupport (h i) ⊆ S) :
+    ∃ ε > 0, ∀ c : Fin m → ℝ, (∀ i, |c i| ≤ ε) → ∀ z ∈ S,
+      fderiv ℝ (f + fun z ↦ ∑ i, c i * h i z) z v < φ z := by
+  -- The supports lie in the compact set `K`, the union of the supports.
+  set K : Set E := ⋃ i, tsupport (h i)
+  have hK : IsCompact K := isCompact_iUnion fun i ↦ hc i
+  obtain ⟨ε₀, hε₀, hA⟩ := hK.exists_pos_forall_fderiv_add_apply_lt hf hφ hlt (iUnion_subset hS)
+  -- A common bound `M'` for the derivatives of the `hᵢ` in the direction `v`.
+  choose M hM using fun i ↦
+    ((hh i).continuous_fderiv one_ne_zero).bounded_above_of_compact_support ((hc i).fderiv ℝ)
+  set M' := (∑ i, max (M i) 0) * ‖v‖
+  have hM' (i : Fin m) (w : E) : |fderiv ℝ (h i) w v| ≤ M' := by
+    rw [← Real.norm_eq_abs]
+    exact ((fderiv ℝ (h i) w).le_opNorm _).trans (mul_le_mul_of_nonneg_right ((hM i w).trans
+      ((le_max_left _ _).trans (Finset.single_le_sum (f := fun i ↦ max (M i) 0)
+        (fun _ _ ↦ le_max_right _ _) (Finset.mem_univ i)))) (norm_nonneg _))
+  have hden : 0 < m * M' + 1 := add_pos_of_nonneg_of_pos (mul_nonneg m.cast_nonneg
+    (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ le_max_right _ _) (norm_nonneg _))) one_pos
+  have hD (i : Fin m) (z : E) : HasFDerivAt (h i) (fderiv ℝ (h i) z) z :=
+    ((hh i).differentiable one_ne_zero _).hasFDerivAt
+  refine ⟨ε₀ / (m * M' + 1), div_pos hε₀ hden, fun c hcε ↦ hA _ ?_ ?_ fun z ↦ ?_⟩
+  · exact fun z ↦ (HasFDerivAt.fun_sum fun i _ ↦ (hD i z).const_mul (c i)).differentiableAt
+  · refine closure_minimal (fun z hz ↦ ?_) hK.isClosed
+    by_contra hzK
+    refine hz (Finset.sum_eq_zero fun i _ ↦ ?_)
+    rw [image_eq_zero_of_notMem_tsupport fun h' ↦ hzK (mem_iUnion.2 ⟨i, h'⟩), mul_zero]
+  · -- The derivative of the combination in the direction `v` is `∑ cᵢ ∂ᵥ hᵢ`, bounded by `m ε M'`.
+    rw [(HasFDerivAt.fun_sum fun i _ ↦ (hD i z).const_mul (c i)).fderiv]
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    have hterm (i : Fin m) : |c i * fderiv ℝ (h i) z v| ≤ ε₀ / (m * M' + 1) * M' := by
+      rw [abs_mul]
+      exact mul_le_mul (hcε i) (hM' i _) (abs_nonneg _) (div_pos hε₀ hden).le
+    calc |∑ i, c i * fderiv ℝ (h i) z v|
+        ≤ ∑ i : Fin m, ε₀ / (m * M' + 1) * M' :=
+          (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hterm i)
+      _ = ε₀ * (m * M' / (m * M' + 1)) := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          ring
+      _ < ε₀ * 1 := mul_lt_mul_of_pos_left
+          ((div_lt_one hden).2 (lt_add_one _)) hε₀
+      _ = ε₀ := mul_one ε₀
 
 /-- **Closeness in value and derivative satisfies the triangle inequality.** If `f₁` is within
 `a` of `f₀` and `f₂` within `b` of `f₁`, in value and derivative at every point, then `f₂` is

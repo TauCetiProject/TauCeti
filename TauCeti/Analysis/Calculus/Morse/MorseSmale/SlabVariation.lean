@@ -58,8 +58,6 @@ the slab condition.
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_fderiv_add_sum_apply_lt`: small combinations of compactly supported
-  variations on the `L²` product keep a strict bound `∂ᵥ f < φ`, such as the slab condition.
 * `TauCeti.gradient_continuationPotential_comp_ofLp_ne_zero`: the continuation potential on the
   `L²` product has no critical point where the slab condition holds.
 * `TauCeti.range_trajectoryOperator_sup_potentialVariations_slab_eq_top`: the range of the
@@ -83,76 +81,8 @@ open scoped ContDiff ENNReal Gradient RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] {C : ℝ} {f : E × ℝ → ℝ}
-
-section NormedSpace
-
-variable [NormedSpace ℝ E]
-
-/-! ### Strict bounds on the derivative are open under small variations -/
-
-/-- **Small combinations of compactly supported variations keep a strict derivative bound.** Let
-`f` be `C¹`, `φ` continuous and `v` a direction with `∂ᵥ f < φ` on a set `S`, and let
-`h₁, …, hₘ` be compactly supported `C¹` functions on the `L²` product `WithLp 2 (E × ℝ)` whose
-supports lie over `S`. There is `ε > 0` such that `∂ᵥ (f + ∑ cᵢ hᵢ) < φ` on `S` whenever every
-`|cᵢ| ≤ ε`. For the slab condition take `φ (x, t) = C t (1 - t²)` and `v = (0, 1)`. -/
-theorem exists_pos_forall_fderiv_add_sum_apply_lt (hf : ContDiff ℝ 1 f) {φ : E × ℝ → ℝ}
-    (hφ : Continuous φ) {v : E × ℝ} {S : Set (E × ℝ)} (hlt : ∀ z ∈ S, fderiv ℝ f z v < φ z)
-    {m : ℕ} {h : Fin m → WithLp 2 (E × ℝ) → ℝ} (hh : ∀ i, ContDiff ℝ 1 (h i))
-    (hc : ∀ i, HasCompactSupport (h i)) (hS : ∀ i, ∀ w ∈ tsupport (h i), w.ofLp ∈ S) :
-    ∃ ε > 0, ∀ c : Fin m → ℝ, (∀ i, |c i| ≤ ε) → ∀ z ∈ S,
-      fderiv ℝ (f + fun z ↦ ∑ i, c i * h i (WithLp.toLp 2 z)) z v < φ z := by
-  set e := WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ
-  -- The supports lie in the compact set `K`, the union of the supports read in `E × ℝ`.
-  set K : Set (E × ℝ) := e '' ⋃ i, tsupport (h i)
-  have hK : IsCompact K := (isCompact_iUnion fun i ↦ hc i).image e.continuous
-  have hmemK {z : E × ℝ} {i : Fin m} (hz : WithLp.toLp 2 z ∈ tsupport (h i)) : z ∈ K :=
-    ⟨WithLp.toLp 2 z, mem_iUnion.2 ⟨i, hz⟩, by simp [e]⟩
-  have hKS : K ⊆ S :=
-    image_subset_iff.2 (iUnion_subset fun i w hw ↦ by simpa [e] using hS i w hw)
-  obtain ⟨ε₀, hε₀, hA⟩ := hK.exists_pos_forall_fderiv_add_apply_lt hf hφ hlt hKS
-  -- A common bound `M'` for the derivatives of the `hᵢ` in the direction `v`.
-  choose M hM using fun i ↦
-    ((hh i).continuous_fderiv one_ne_zero).bounded_above_of_compact_support ((hc i).fderiv ℝ)
-  set M' := (∑ i, max (M i) 0) * ‖WithLp.toLp 2 v‖
-  have hM' (i : Fin m) (w : WithLp 2 (E × ℝ)) : |fderiv ℝ (h i) w (WithLp.toLp 2 v)| ≤ M' := by
-    rw [← Real.norm_eq_abs]
-    exact ((fderiv ℝ (h i) w).le_opNorm _).trans (mul_le_mul_of_nonneg_right ((hM i w).trans
-      ((le_max_left _ _).trans (Finset.single_le_sum (f := fun i ↦ max (M i) 0)
-        (fun _ _ ↦ le_max_right _ _) (Finset.mem_univ i)))) (norm_nonneg _))
-  have hden : 0 < m * M' + 1 := add_pos_of_nonneg_of_pos (mul_nonneg m.cast_nonneg
-    (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ le_max_right _ _) (norm_nonneg _))) one_pos
-  have hD (i : Fin m) (z : E × ℝ) : HasFDerivAt (fun z ↦ h i (WithLp.toLp 2 z))
-      ((fderiv ℝ (h i) (WithLp.toLp 2 z)).comp (e.symm : E × ℝ →L[ℝ] WithLp 2 (E × ℝ))) z :=
-    ((hh i).differentiable one_ne_zero _).hasFDerivAt.comp z e.symm.hasFDerivAt
-  refine ⟨ε₀ / (m * M' + 1), div_pos hε₀ hden, fun c hcε ↦ hA _ ?_ ?_ fun z ↦ ?_⟩
-  · exact fun z ↦ (HasFDerivAt.fun_sum fun i _ ↦ (hD i z).const_mul (c i)).differentiableAt
-  · refine closure_minimal (fun z hz ↦ ?_) hK.isClosed
-    by_contra hzK
-    refine hz (Finset.sum_eq_zero fun i _ ↦ ?_)
-    rw [image_eq_zero_of_notMem_tsupport fun h' ↦ hzK (hmemK h'), mul_zero]
-  · -- The derivative of the combination in the direction `v` is `∑ cᵢ ∂ᵥ hᵢ`, bounded by `m ε M'`.
-    rw [(HasFDerivAt.fun_sum fun i _ ↦ (hD i z).const_mul (c i)).fderiv]
-    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply, smul_eq_mul]
-    have hterm (i : Fin m) :
-        |c i * fderiv ℝ (h i) (WithLp.toLp 2 z) (WithLp.toLp 2 v)| ≤
-          ε₀ / (m * M' + 1) * M' := by
-      rw [abs_mul]
-      exact mul_le_mul (hcε i) (hM' i _) (abs_nonneg _) (div_pos hε₀ hden).le
-    calc |∑ i, c i * fderiv ℝ (h i) (WithLp.toLp 2 z) (WithLp.toLp 2 v)|
-        ≤ ∑ i : Fin m, ε₀ / (m * M' + 1) * M' :=
-          (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hterm i)
-      _ = ε₀ * (m * M' / (m * M' + 1)) := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-          ring
-      _ < ε₀ * 1 := mul_lt_mul_of_pos_left
-          ((div_lt_one hden).2 (lt_add_one _)) hε₀
-      _ = ε₀ := mul_one ε₀
-
-end NormedSpace
-
-variable [InnerProductSpace ℝ E] [CompleteSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {C : ℝ}
+  {f : E × ℝ → ℝ}
 
 /-- **The continuation potential is regular where the slab condition holds.** At a point `z` of
 the `L²` product where `∂ₜ f < C t (1 - t²)`, the derivative of the continuation potential in the
@@ -277,10 +207,15 @@ theorem exists_slab_potentialVariations_range_trajectoryOperator_sup_span_eq_top
     exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (t.equivFin.symm i).property,
       fun hx ↦ ⟨t.equivFin ⟨x, hx⟩, by simp [g]⟩⟩
   choose h hh using fun i ↦ htG (t.equivFin.symm i).property
+  -- The variations read on `E × ℝ` are compactly supported in the free slab.
+  set e := WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_forall_fderiv_add_sum_apply_lt (hf.of_le hn1)
-    (φ := fun z ↦ C * z.2 * (1 - z.2 ^ 2)) (by fun_prop) hlt (fun i ↦ (hh i).1.of_le hn1)
-    (fun i ↦ (hh i).2.1)
-    fun i w hw ↦ hS _ (by simpa using (hh i).2.2.1 hw)
+    (φ := fun z ↦ C * z.2 * (1 - z.2 ^ 2)) (by fun_prop) hlt
+    (h := fun i z ↦ h i (WithLp.toLp 2 z))
+    (fun i ↦ ((hh i).1.of_le hn1).comp WithLp.contDiff_toLp)
+    (fun i ↦ (hh i).2.1.comp_homeomorph e.symm.toHomeomorph)
+    fun i z hz ↦ hS _ (by
+      simpa [e] using (hh i).2.2.1 (tsupport_comp_subset_preimage (h i) e.symm.continuous hz))
   exact ⟨t.card, h, g, hh, hg ▸ hspan, ε, hε, hsmall⟩
 
 end TauCeti
