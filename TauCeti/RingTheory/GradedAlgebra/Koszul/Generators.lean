@@ -52,7 +52,7 @@ private theorem isGeneratedInDegree_one_of_isRightKoszul (G : InternalGrading k 
 spanned by the opposite degree-one piece. Equivalently the positive right ideal is generated
 by degree one. -/
 theorem InternalGrading.IsRightKoszul.gradedPositiveMulIdeal_one_eq_span
-    (G : InternalGrading k A ℤ)
+    {G : InternalGrading k A ℤ}
     [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
     gradedPositiveMulIdeal G.opposite.piece 1 = Ideal.span (G.opposite.piece 1 : Set Aᵐᵒᵖ) := by
   have hK := isGeneratedInDegree_one_of_isRightKoszul G h
@@ -72,7 +72,7 @@ theorem InternalGrading.IsRightKoszul.gradedPositiveMulIdeal_one_eq_span
 
 /-- The degree-zero and degree-one pieces generate a nonnegatively graded right Koszul
 algebra as an algebra over the ground ring. This allows a noncentral degree-zero ring. -/
-theorem InternalGrading.IsRightKoszul.adjoin_eq_top (G : InternalGrading k A ℤ)
+theorem InternalGrading.IsRightKoszul.adjoin_eq_top {G : InternalGrading k A ℤ}
     [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
     Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A)) = ⊤ := by
   let B := Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A))

@@ -33,7 +33,7 @@ theorem not_isRightKoszul_dualNumberIntegerInternalGrading :
   intro hk
   have hone : G.piece 1 = ⊥ :=
     by simpa [G] using dualNumberIntegerGrade_eq_bot k (d := 1) (by decide) (by decide)
-  have hspan := hk.gradedPositiveMulIdeal_one_eq_span G
+  have hspan := hk.gradedPositiveMulIdeal_one_eq_span
   have hh : G.opposite.piece 1 = ⊥ := (G.opposite_piece_eq_bot_iff 1).2 hone
   have hm : MulOpposite.op (DualNumber.eps : DualNumber k) ∈ G.opposite.piece 2 :=
     (G.op_mem_opposite_piece_iff _ _).2 (by simpa [G] using eps_mem_dualNumberIntegerGrade_two k)
