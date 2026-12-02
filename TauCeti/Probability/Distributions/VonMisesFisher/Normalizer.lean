@@ -15,11 +15,11 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.Normed.MulAction
 
 /-!
-# The von Mises–Fisher normalizer in dimension at least two
+# The von Mises–Fisher normalizer
 
-On a real inner product space `E` of dimension `d ≥ 2`, the von Mises–Fisher normalizer, the
-surface integral of `x ↦ exp ⟪η, x⟫` over the unit sphere, is a modified Bessel function of the
-first kind of order `d / 2 - 1`: for `η ≠ 0` and `κ = ‖η‖`,
+On a real inner product space `E` of dimension `d`, the von Mises–Fisher normalizer is the
+surface integral of `x ↦ exp ⟪η, x⟫` over the unit sphere. For `d ≥ 2` it is a modified Bessel
+function of the first kind of order `d / 2 - 1`: for `η ≠ 0` and `κ = ‖η‖`,
 
 `∫ exp ⟪η, x⟫ dS(x) = (2 π) ^ (d / 2) * κ ^ (1 - d / 2) * I_{d/2-1}(κ)`.
 
@@ -32,12 +32,16 @@ This makes the density of the direction/concentration law `vonMisesFisherMeasure
 for `κ > 0` it is `exp (κ ⟪m, x⟫) / (Γ(d / 2) (κ / 2) ^ (1 - d / 2) I_{d/2-1}(κ))` relative to
 `σ`.
 
-The proof reduces to one dimension. The observable `⟪η, x⟫` has the same law as `⟪-η, x⟫`, so
-the exponential can be replaced by `cosh ⟪η, x⟫ = ∑ⱼ ⟪η, x⟫ ^ (2 j) / (2 j)!`, and
-`⟪η, x⟫ ^ 2 / κ ^ 2` has the Beta law with shapes `1 / 2` and `(d - 1) / 2`
-(`map_sq_inner_uniformSphereMeasure`). Integrating the series termwise against the Beta moments
-and simplifying `Γ(j + 1 / 2)` by Legendre's duplication formula gives the power series of the
-Bessel function `Real.hasSum_besselI`.
+In regularized hypergeometric form, `∫ exp ⟪η, x⟫ dσ(x) = Γ(d / 2) ₀F₁(; d / 2; ‖η‖² / 4)`, the
+normalizer identity holds in every dimension, `d = 0` and `d = 1` included; in dimension one the
+normalizer is `cosh ‖η‖`.
+
+The proof of the Bessel identity reduces to one dimension. The observable `⟪η, x⟫` has the same
+law as `⟪-η, x⟫`, so the exponential can be replaced by
+`cosh ⟪η, x⟫ = ∑ⱼ ⟪η, x⟫ ^ (2 j) / (2 j)!`, and `⟪η, x⟫ ^ 2 / κ ^ 2` has the Beta law with
+shapes `1 / 2` and `(d - 1) / 2` (`map_sq_inner_uniformSphereMeasure`). Integrating the series
+termwise against the Beta moments and simplifying `Γ(j + 1 / 2)` by Legendre's duplication formula
+gives the power series of the Bessel function `Real.hasSum_besselI`.
 
 ## Main results
 
@@ -158,12 +162,12 @@ theorem integral_exp_inner_uniformSphereMeasure_eq_besselI (hd : 2 ≤ Module.fi
   simp_rw [hF, ← cosh_eq_tsum, ← hcosh, integral_inner_pow_div_uniformSphereMeasure hd hη] at hsum
   simpa only [neg_sub, mul_assoc] using hsum.unique hseries
 
-/-- In dimension one the sphere normalizer is `cosh ‖η‖`: this is
-`integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one`, `cosh ⟪η, e⟫` for a unit vector `e`,
-at `e = η / ‖η‖` (any `e` for `η = 0`). -/
+/-- In dimension one, `∫ exp ⟪η, x⟫ dσ(x) = cosh ‖η‖`. -/
 theorem integral_exp_inner_uniformSphereMeasure_eq_cosh_norm
     (h : Module.finrank ℝ E = 1) (η : E) :
     ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E = cosh ‖η‖ := by
+  -- `integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one` gives `cosh ⟪η, e⟫` for any unit
+  -- vector `e`; take `e = η / ‖η‖` (any `e` for `η = 0`).
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   by_cases hη : η = 0
   · obtain ⟨e⟩ := (NormedSpace.sphere_nonempty.mpr zero_le_one :
