@@ -212,28 +212,15 @@ coefficients.** The inclusion of `(D*M, S*M)` into the Thom pair `(T*M, T*M ∖ 
 bundle induces isomorphisms on relative homology with coefficients in every local system `L` on
 `T*M`, restricted to `D*M`: on both spaces it is the inclusion of the disc or sphere bundle of the
 norm of covectors, a homotopy equivalence by radial rescaling
-(`TauCeti.gaugeDiscBundleHomotopyEquiv`, `TauCeti.gaugeSphereBundleHomotopyEquiv`). -/
+(`TauCeti.isIso_twistedHomologyMap_gaugeDiscSpherePairMap`). -/
 theorem isIso_twistedHomologyMap_codiscPairMap {R : Type*} [Ring R]
     (L : LocalCoefficientSystem.{_, u, u} R
       (thomPair (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).fst) (n : ℕ) :
     IsIso (TopPair.twistedHomologyMap (codiscPairMap I M) L n) := by
-  have hD : codiscBundle I M = gaugeDiscBundle fun z : CotangentBundle I M ↦ ‖z.snd‖ := by
-    ext; simp
-  have hS : cosphereBundle I M = gaugeSphereBundle fun z : CotangentBundle I M ↦ ‖z.snd‖ := by
-    ext; simp
-  have hρ := isFiberGauge_norm_snd (I := I) (M := M)
-  let eD : ContinuousMap.HomotopyEquiv (codiscBundle I M) (CotangentBundle I M) :=
-    (Homeomorph.setCongr hD).toHomotopyEquiv.trans (gaugeDiscBundleHomotopyEquiv hρ)
-  let eS : ContinuousMap.HomotopyEquiv (cosphereBundle I M)
-      (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
-    (Homeomorph.setCongr hS).toHomotopyEquiv.trans (gaugeSphereBundleHomotopyEquiv hρ)
-  refine L.isIso_relativeTwistedHomologyMap (codiscPairMap I M) eD eS ?_ ?_ n
-  · ext z
-    exact (coe_gaugeDiscBundleHomotopyEquiv hρ (Homeomorph.setCongr hD z)).trans
-      (codiscPairMap_fst_apply z).symm
-  · ext z
-    exact Subtype.ext <| (coe_gaugeSphereBundleHomotopyEquiv hρ (Homeomorph.setCongr hS z)).trans
-      (codiscPairMap_snd_apply z).symm
+  rw [codiscPairMap_eq_eqToHom_comp, TopPair.twistedHomologyMap_comp]
+  have := isIso_twistedHomologyMap_gaugeDiscSpherePairMap
+    (isFiberGauge_norm_snd (I := I) (M := M)) L n
+  infer_instance
 
 variable (I M) in
 /-- **The Thom isomorphism of the codisc bundle.** For a Thom class `u` of the cotangent bundle
