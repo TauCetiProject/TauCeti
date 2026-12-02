@@ -28,19 +28,34 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
   `c ‖x‖² ≤ ‖A x‖²` on `2s`-sparse vectors makes `A` injective on `s`-sparse vectors.
 * `Matrix.HasRIP.injOn`: with a constant `δ < 1` at order `2s`, the matrix is injective on
   `s`-sparse vectors (Foucart–Rauhut, Thm 2.13).
+* `Matrix.HasRIP.nonneg_of_ne_zero`, `Matrix.HasRIP.nonneg`: a restricted isometry constant is
+  nonnegative when some nonzero vector is sparse of its order, in particular on a nonempty index
+  type at positive order.
+* `Matrix.HasRIP.abs_inner_le`: restricted orthogonality, `|⟪A x, A y⟫| ≤ δ ‖x‖ ‖y‖` for
+  orthogonal `x` and `y`, `x` `s`-sparse and `y` `t`-sparse, under the restricted isometry
+  property of order `s + t` (Foucart–Rauhut, Prop 6.3, for disjoint supports).
+* `Matrix.HasRIP.one_sub_mul_norm_le`: under the restricted isometry property of order `s + t`,
+  if `u + ∑ₖ wₖ` is in the kernel, with `u` `s`-sparse, the `wₖ` `t`-sparse and `u` orthogonal
+  to every `wₖ`, then `(1 - δ) ‖u‖ ≤ δ ∑ₖ ‖wₖ‖`.
 
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, Thm 2.13 (p. 49) and Def 6.1 (p. 133).
+  2013, Thm 2.13 (p. 49), Def 6.1 (p. 133) and Prop 6.3 (p. 135).
 
 The definition is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
-file `CKSD/Nonparametric/Basic.lean`; the proofs are new.
+file `CKSD/Nonparametric/Basic.lean`. The proof of `Matrix.HasRIP.abs_inner_le` is adapted from
+`abs_inner_apply_le_of_hasRestrictedIsometry` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`,
+and `Matrix.HasRIP.one_sub_mul_norm_le` isolates a step of the proof of
+`hasNullspaceProperty_of_hasRestrictedIsometry` in
+`CKSD/Nonparametric/SparseRecovery/Nullspace.lean`; the other proofs are new.
 -/
 
 public section
 
 noncomputable section
+
+open scoped RealInnerProductSpace
 
 namespace Matrix
 
@@ -102,6 +117,104 @@ injective on `s`-sparse vectors. -/
 theorem injOn (hA : A.HasRIP (2 * s) δ) (hδ : δ < 1) :
     Set.InjOn (toEuclideanLin A) {x | hammingNorm (WithLp.ofLp x) ≤ s} :=
   A.toEuclideanLin_injOn_of_forall_mul_norm_sq_le (sub_pos.2 hδ) fun _ hx ↦ hA.le_norm_sq hx
+
+/-- A restricted isometry constant of order `s` is nonnegative as soon as some nonzero vector is
+`s`-sparse. -/
+theorem nonneg_of_ne_zero (hA : A.HasRIP s δ) {x : EuclideanSpace ℝ ι}
+    (hx : hammingNorm (WithLp.ofLp x) ≤ s) (hx0 : x ≠ 0) : 0 ≤ δ := by
+  have h := hA x hx
+  have hpos : 0 < ‖x‖ ^ 2 := by positivity
+  nlinarith [h.1, h.2]
+
+/-- On a nonempty index type, a restricted isometry constant of positive order is
+nonnegative. -/
+theorem nonneg [Nonempty ι] (hA : A.HasRIP s δ) (hs : 1 ≤ s) : 0 ≤ δ := by
+  obtain ⟨j⟩ := ‹Nonempty ι›
+  refine hA.nonneg_of_ne_zero (x := EuclideanSpace.single j (1 : ℝ)) ?_ (by simp)
+  rw [PiLp.ofLp_single]
+  exact (TauCeti.hammingNorm_single_le_one j (1 : ℝ)).trans hs
+
+/-- **Restricted orthogonality.** If `A` has the restricted isometry property of order `s + t`
+with constant `δ`, then `|⟪A x, A y⟫| ≤ δ ‖x‖ ‖y‖` for orthogonal `x` and `y`, `x` `s`-sparse
+and `y` `t`-sparse; for instance `x` and `y` with disjoint supports. -/
+theorem abs_inner_le {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanSpace ℝ ι}
+    (hx : hammingNorm (WithLp.ofLp x) ≤ s) (hy : hammingNorm (WithLp.ofLp y) ≤ t)
+    (hxy : ⟪x, y⟫ = 0) :
+    |⟪toEuclideanLin A x, toEuclideanLin A y⟫| ≤ δ * ‖x‖ * ‖y‖ := by
+  have hsp (a b : ℝ) : hammingNorm (WithLp.ofLp (a • x + b • y)) ≤ s + t := by
+    rw [WithLp.ofLp_add, WithLp.ofLp_smul, WithLp.ofLp_smul]
+    exact (TauCeti.hammingNorm_add_le _ _).trans (add_le_add
+      (hammingNorm_smul_le_hammingNorm.trans hx) (hammingNorm_smul_le_hammingNorm.trans hy))
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  rcases eq_or_ne y 0 with rfl | hy0
+  · simp
+  -- Polarization (Foucart–Rauhut, Prop 6.3): for the unit vectors `u = x / ‖x‖` and
+  -- `v = y / ‖y‖`, `4 ⟪A u, A v⟫ = ‖A (u + v)‖² - ‖A (u - v)‖²` and `‖u ± v‖² = 2`, so the
+  -- restricted isometry bounds on `u ± v` give `|⟪A u, A v⟫| ≤ δ`.
+  set u := ‖x‖⁻¹ • x with hu_def
+  set v := ‖y‖⁻¹ • y with hv_def
+  have hu : ‖u‖ = 1 := norm_smul_inv_norm hx0
+  have hv : ‖v‖ = 1 := norm_smul_inv_norm hy0
+  have huv : ⟪u, v⟫ = 0 := by
+    simp only [hu_def, hv_def, real_inner_smul_left, real_inner_smul_right, hxy, mul_zero]
+  have hadd : ‖u + v‖ ^ 2 = 2 := by rw [norm_add_sq_real, hu, hv, huv]; norm_num
+  have hsub : ‖u - v‖ ^ 2 = 2 := by rw [norm_sub_sq_real, hu, hv, huv]; norm_num
+  have hpol : ‖toEuclideanLin A (u + v)‖ ^ 2 - ‖toEuclideanLin A (u - v)‖ ^ 2 =
+      4 * ⟪toEuclideanLin A u, toEuclideanLin A v⟫ := by
+    rw [map_add, map_sub, norm_add_sq_real, norm_sub_sq_real]; ring
+  have hsp_add : hammingNorm (WithLp.ofLp (u + v)) ≤ s + t := by
+    rw [hu_def, hv_def]; exact hsp _ _
+  have hsp_sub : hammingNorm (WithLp.ofLp (u - v)) ≤ s + t := by
+    rw [hu_def, hv_def, sub_eq_add_neg, ← neg_smul]; exact hsp _ _
+  have h1 := hA.norm_sq_le hsp_add
+  have h2 := hA.le_norm_sq hsp_sub
+  have h3 := hA.le_norm_sq hsp_add
+  have h4 := hA.norm_sq_le hsp_sub
+  rw [hadd] at h1 h3
+  rw [hsub] at h2 h4
+  have hunit : |⟪toEuclideanLin A u, toEuclideanLin A v⟫| ≤ δ :=
+    abs_le.2 ⟨by linarith, by linarith⟩
+  -- Undo the normalization: `⟪A x, A y⟫ = ‖x‖ ‖y‖ ⟪A u, A v⟫`.
+  have hxy' : ⟪toEuclideanLin A x, toEuclideanLin A y⟫ =
+      ‖x‖ * ‖y‖ * ⟪toEuclideanLin A u, toEuclideanLin A v⟫ := by
+    simp only [hu_def, hv_def, map_smul, real_inner_smul_left, real_inner_smul_right]
+    field_simp
+  rw [hxy', abs_mul, abs_of_nonneg (mul_nonneg (norm_nonneg x) (norm_nonneg y)), mul_assoc δ,
+    mul_comm δ]
+  exact mul_le_mul_of_nonneg_left hunit (by positivity)
+
+/-- **The restricted isometry step of the block argument.** Let `A` have the restricted isometry
+property of order `s + t` with constant `δ`, and let `u + ∑_{k ∈ K} w k` lie in the kernel of
+`A`, where `u` is `s`-sparse, every `w k` is `t`-sparse and `u` is orthogonal to every `w k`
+(for instance, has support disjoint from every `w k`). Then `(1 - δ) ‖u‖ ≤ δ ∑_{k ∈ K} ‖w k‖`. -/
+theorem one_sub_mul_norm_le {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ)
+    {u : EuclideanSpace ℝ ι} {w : κ → EuclideanSpace ℝ ι} {K : Finset κ}
+    (hu : hammingNorm (WithLp.ofLp u) ≤ s) (hw : ∀ k ∈ K, hammingNorm (WithLp.ofLp (w k)) ≤ t)
+    (huw : ∀ k ∈ K, ⟪u, w k⟫ = 0)
+    (h0 : toEuclideanLin A (u + ∑ k ∈ K, w k) = 0) :
+    (1 - δ) * ‖u‖ ≤ δ * ∑ k ∈ K, ‖w k‖ := by
+  -- `δ ‖w k‖ ≥ 0`: a nonzero `w k`, which is `(s + t)`-sparse, forces `δ ≥ 0`.
+  have hX : 0 ≤ δ * ∑ k ∈ K, ‖w k‖ := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_nonneg fun k hk ↦ ?_
+    rcases eq_or_ne (w k) 0 with h0 | h0
+    · rw [h0, norm_zero, mul_zero]
+    · exact mul_nonneg (hA.nonneg_of_ne_zero ((hw k hk).trans (by omega)) h0) (norm_nonneg _)
+  -- `0 = ⟪A u, A (u + ∑ w k)⟫ ≥ ‖A u‖² - δ ‖u‖ ∑ ‖w k‖`.
+  have hinner : 0 = ‖toEuclideanLin A u‖ ^ 2 +
+      ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ :=
+    calc (0 : ℝ) = ⟪toEuclideanLin A u, toEuclideanLin A (u + ∑ k ∈ K, w k)⟫ := by simp [h0]
+      _ = _ := by
+        simp only [map_add, map_sum, inner_add_right, inner_sum, real_inner_self_eq_norm_sq]
+  have hb : ∑ k ∈ K, -(δ * ‖u‖ * ‖w k‖) ≤
+      ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ :=
+    Finset.sum_le_sum fun k hk ↦ (abs_le.1 (hA.abs_inner_le hu (hw k hk) (huw k hk))).1
+  rw [Finset.sum_neg_distrib, ← Finset.mul_sum] at hb
+  have hlow := hA.le_norm_sq (hu.trans (by omega))
+  rcases (norm_nonneg u).eq_or_lt with h | h
+  · rw [← h, mul_zero]; exact hX
+  · nlinarith
 
 end HasRIP
 
