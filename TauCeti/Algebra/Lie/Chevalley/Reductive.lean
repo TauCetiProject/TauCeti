@@ -183,21 +183,15 @@ theorem baseChange_linearMap_ext {N : Type*} [AddCommGroup N] [Module A N]
   simpa only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     using congrArg (a • ·) hx
 
-variable [Module.Finite ℤ Y]
-
--- The perfect pairing makes Y reflexive, hence finite generation implies freeness over ℤ.
--- Derive this locally when forming the scalar-extended root pairing.
-
 /-- In coordinates, the derived ideal has exactly the coroot span as its toral part; all root
 coordinates are unrestricted. -/
-theorem mem_derivedSeries_one_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
+theorem mem_derivedSeries_one_iff [Invertible (2 : A)]
     (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
-    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     x ∈ LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1 ↔
-      (baseChangeEquiv c A x).1 ∈ (P.baseChange A).corootSpan A := by
-  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
+      (baseChangeEquiv c A x).1 ∈
+        Submodule.span A (range fun i ↦ (1 : A) ⊗ₜ[ℤ] P.coroot i) := by
   let D := (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule
-  let T := (P.baseChange A).corootSpan A
+  let T := Submodule.span A (range fun i ↦ (1 : A) ⊗ₜ[ℤ] P.coroot i)
   constructor
   · intro hx
     have h : D ≤ T.comap ((LinearMap.fst A _ _).comp (baseChangeEquiv c A).toLinearMap) := by
@@ -205,7 +199,8 @@ theorem mem_derivedSeries_one_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
       rw [derivedSeries_one_eq_span]
       refine Submodule.span_le.mpr ?_
       rintro z (⟨i, rfl⟩ | ⟨i, rfl⟩)
-      · simpa [T] using Submodule.subset_span (mem_range_self (f := (P.baseChange A).coroot) i)
+      · simpa [T] using Submodule.subset_span
+          (mem_range_self (f := fun i ↦ (1 : A) ⊗ₜ[ℤ] P.coroot i) i)
       · simp
     exact h hx
   · intro hx
@@ -224,7 +219,6 @@ theorem mem_derivedSeries_one_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
         D.smul_mem ((baseChangeEquiv c A x).2 i)
         (tmul_root_mem_derivedSeries_one c A i)
 
-omit [Module.Finite ℤ Y] in
 @[simp] theorem baseChange_cartan_lie_cartan (y z : A ⊗[ℤ] Y) :
     ⁅(cartan c).baseChange A y, (cartan c).baseChange A z⁆ = 0 := by
   induction y using TensorProduct.inductionOn with
@@ -235,12 +229,10 @@ omit [Module.Finite ℤ Y] in
   | add y w hy hw => rw [map_add, LieRing.add_lie, hy, hw, add_zero]
 
 /-- The scalar-extended Cartan action is evaluation of the scalar-extended root. -/
-@[simp] theorem baseChange_cartan_lie_root [FaithfulSMul ℤ A]
+@[simp] theorem baseChange_cartan_lie_root
     (y : A ⊗[ℤ] Y) (a : A) (i : ι) :
-    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     ⁅(cartan c).baseChange A y, a ⊗ₜ[ℤ] root c i⁆ =
-      ((P.baseChange A).root' i y * a) ⊗ₜ[ℤ] root c i := by
-  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
+      ((P.root' i).baseChange A y * a) ⊗ₜ[ℤ] root c i := by
   induction y using TensorProduct.inductionOn with
   | tmul b y =>
     simp [TensorProduct.tmul_smul, TensorProduct.smul_tmul', mul_assoc, mul_left_comm]
@@ -248,18 +240,14 @@ omit [Module.Finite ℤ Y] in
     simp [hy, hz, add_mul, TensorProduct.add_tmul]
 
 /-- A scalar-extended toral vector is central exactly when all roots annihilate it. -/
-theorem baseChange_cartan_mem_center_iff [FaithfulSMul ℤ A] (y : A ⊗[ℤ] Y) :
-    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
+theorem baseChange_cartan_mem_center_iff (y : A ⊗[ℤ] Y) :
     (cartan c).baseChange A y ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
-      y ∈ (P.baseChange A).flip.corootKer := by
-  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
-  rw [RootPairing.mem_corootKer]
+      ∀ i, (P.root' i).baseChange A y = 0 := by
   constructor
   · intro h i
     have hi := congrArg (fun z ↦ (baseChangeEquiv c A z).2 i) (h (1 ⊗ₜ[ℤ] root c i))
     rw [← lie_skew, baseChange_cartan_lie_root] at hi
-    have hi' : (P.baseChange A).root' i y = 0 := by simpa using hi
-    exact hi'
+    simpa using hi
   · intro h
     have hz : LieAlgebra.ad A (A ⊗[ℤ] ChevalleyLieAlgebra c)
         ((cartan c).baseChange A y) = 0 := by
@@ -268,8 +256,7 @@ theorem baseChange_cartan_mem_center_iff [FaithfulSMul ℤ A] (y : A ⊗[ℤ] Y)
         simpa using baseChange_cartan_lie_cartan c A y ((1 : A) ⊗ₜ[ℤ] z)
       · intro i
         simpa using baseChange_cartan_lie_root c A y 1 i |>.trans (by
-          have hi : (P.baseChange A).root' i y = 0 := h i
-          rw [hi]
+          rw [h i]
           simp)
     intro x
     rw [← lie_skew]
@@ -277,13 +264,11 @@ theorem baseChange_cartan_mem_center_iff [FaithfulSMul ℤ A] (y : A ⊗[ℤ] Y)
 
 /-- The center consists of the common root kernel in the toral coordinate and zero root
 coordinates. This retains all central directions of the full cocharacter lattice. -/
-theorem mem_center_baseChange_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
+theorem mem_center_baseChange_iff [Invertible (2 : A)]
     (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
-    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     x ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
       (baseChangeEquiv c A x).2 = 0 ∧
-        (baseChangeEquiv c A x).1 ∈ (P.baseChange A).flip.corootKer := by
-  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
+        ∀ i, (P.root' i).baseChange A (baseChangeEquiv c A x).1 = 0 := by
   have hcoord (y : Y) (i : ι) :
       (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
         (P.toLinearMap (P.root i) y : A) * (baseChangeEquiv c A x).2 i := by
@@ -308,6 +293,8 @@ theorem mem_center_baseChange_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
     rw [heq]
     exact (baseChange_cartan_mem_center_iff c A _).mpr hy
 
+variable [Module.Finite ℤ Y]
+
 /-- For flat coefficients, the integral center formula extends to the scalar-extended toral
 module. In particular rationalization preserves the entire integral central lattice. -/
 theorem center_baseChange_eq_map [Module.Flat ℤ A] :
@@ -330,6 +317,19 @@ theorem isCompl_center_derivedSeries_one :
   have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have h := (P.baseChange K).flip.isCompl_rootSpan_corootKer
+  have hroot (i : ι) : (P.baseChange K).flip.coroot' i =
+      (P.root' i).baseChange K := by
+    apply TensorProduct.AlgebraTensorModule.ext
+    intro a y
+    simp [RootPairing.coroot', mul_comm]
+  have hker (y : K ⊗[ℤ] Y) : y ∈ (P.baseChange K).flip.corootKer ↔
+      ∀ i, (P.root' i).baseChange K y = 0 := by
+    simp only [RootPairing.mem_corootKer, hroot]
+  have hspan : (P.baseChange K).flip.rootSpan K =
+      Submodule.span K (range fun i ↦ (1 : K) ⊗ₜ[ℤ] P.coroot i) := by
+    simp only [RootPairing.rootSpan, RootPairing.flip_root]
+    exact congrArg (fun f ↦ Submodule.span K (range f)) (funext (P.baseChange_coroot K))
+  rw [hspan] at h
   apply LieSubmodule.isCompl_toSubmodule.mp
   rw [isCompl_iff]
   constructor
@@ -337,7 +337,7 @@ theorem isCompl_center_derivedSeries_one :
     intro x hz hd
     obtain ⟨hr, hk⟩ := (mem_center_baseChange_iff c K x).mp hz
     have hs := (mem_derivedSeries_one_iff c K x).mp hd
-    have ht := Submodule.disjoint_def.mp h.disjoint _ hs hk
+    have ht := Submodule.disjoint_def.mp h.disjoint _ hs ((hker _).mpr hk)
     apply (baseChangeEquiv c K).injective
     rw [map_zero]
     exact Prod.ext ht hr
@@ -347,7 +347,7 @@ theorem isCompl_center_derivedSeries_one :
       (baseChangeEquiv c K x).1
     let z := (cartan c).baseChange K (p.2 : K ⊗[ℤ] Y)
     apply Submodule.mem_sup.mpr
-    refine ⟨z, (baseChange_cartan_mem_center_iff c K _).mpr p.2.property, x - z, ?_,
+    refine ⟨z, (baseChange_cartan_mem_center_iff c K _).mpr ((hker _).mp p.2.property), x - z, ?_,
       add_sub_cancel _ _⟩
     apply (mem_derivedSeries_one_iff c K _).mpr
     have heq : (baseChangeEquiv c K (x - z)).1 = p.1 := by

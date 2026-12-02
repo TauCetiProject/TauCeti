@@ -35,7 +35,7 @@ example (x : ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) 
     x ∈ LieAlgebra.center ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) := by
   let : Invertible (2 : ℚ) := invertibleOfNonzero two_ne_zero
   apply (mem_center_baseChange_iff _ ℚ x).mpr
-  exact ⟨by ext i; exact isEmptyElim i, RootPairing.mem_corootKer.mpr isEmptyElim⟩
+  exact ⟨by ext i; exact isEmptyElim i, isEmptyElim⟩
 
 example : LieAlgebra.derivedSeries ℚ
     (ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) 1 = ⊥ := by
@@ -74,13 +74,9 @@ private theorem central_mem (c : glTwoDatum.ChevalleyConstants) :
     (cartan c).baseChange ℚ ((1 : ℚ) ⊗ₜ[ℤ] (fun _ : ULift (Fin 2) ↦ (1 : ℤ))) ∈
       LieAlgebra.center ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) := by
   apply (baseChange_cartan_mem_center_iff c ℚ _).mpr
-  apply RootPairing.mem_corootKer.mpr
   intro i
   have h : glTwoDatum.root' i (fun _ ↦ (1 : ℤ)) = 0 := by rw [root_eval]; simp
-  have hi : (glTwoDatum.baseChange ℚ).root' i ((1 : ℚ) ⊗ₜ[ℤ] (fun _ ↦ (1 : ℤ))) = 0 := by
-    rw [RootPairing.baseChange_root'_tmul, h]
-    simp
-  exact hi
+  simp [h]
 
 private theorem coroot_mem (c : glTwoDatum.ChevalleyConstants) :
     (1 : ℚ) ⊗ₜ[ℤ] cartan c (glTwoDatum.coroot positiveRoot) ∈
