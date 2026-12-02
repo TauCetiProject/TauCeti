@@ -57,9 +57,10 @@ inside the ball carry no data. The size of the derivatives is measured by the op
   end, as a partial diffeomorphism, undoes the end on the exterior of its ball.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.eventually_notMem_image_compl_closedBall`: every point of
   `M` lies outside the image of the exterior of all large balls.
-* `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image` and
-  `TauCeti.IsAsymptoticallyEuclideanEnd.isPathConnected_image`: in dimension at least two, the
-  image of an end is open and path-connected.
+* `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image`: the image of an end is open on any `C¹`
+  manifold.
+* `TauCeti.IsAsymptoticallyEuclideanEnd.isPathConnected_image`: in dimension at least two, the
+  image of an end is path-connected.
 * `TauCeti.isAsymptoticallyEuclideanEnd_comp_iff` and
   `TauCeti.isFiniteEndedAsymptoticallyEuclidean_comp_iff`: both notions are invariant under
   Riemannian isometries.
@@ -310,57 +311,62 @@ theorem eventually_notMem_image_compl_closedBall (h : IsAsymptoticallyEuclideanE
   · filter_upwards [eventually_ge_atTop R] with a ha
     exact fun hpa ↦ hp (image_mono (compl_subset_compl.2 (closedBall_subset_closedBall ha)) hpa)
 
-/-- An end is a local diffeomorphism on the exterior of its ball, by the inverse function
-theorem. -/
-theorem isLocalDiffeomorphOn [IsManifold I ∞ M] (h : IsAsymptoticallyEuclideanEnd I t R φ) :
-    IsLocalDiffeomorphOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I ∞ φ (closedBall 0 R)ᶜ := by
+/-- For any `1 ≤ k ≤ ∞`, an end on a `C^k` ambient manifold is a `C^k` local diffeomorphism on
+the exterior of its ball, by the inverse function theorem. -/
+theorem isLocalDiffeomorphOn (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
+    (h : IsAsymptoticallyEuclideanEnd I t R φ) :
+    IsLocalDiffeomorphOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I k φ (closedBall 0 R)ᶜ := by
   rintro ⟨x, hx⟩
   obtain ⟨e, he⟩ := h.isInvertible_mfderiv x hx
-  exact isLocalDiffeomorphAt_of_mfderiv_eq h.contMDiffOn isClosed_closedBall.isOpen_compl hx
-    BoundarylessManifold.isInteriorPoint (by simp) he
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (h.contMDiffOn.of_le hk)
+    isClosed_closedBall.isOpen_compl hx BoundarylessManifold.isInteriorPoint hk1 he
 
 /-- The image of an open subset of the exterior of the ball of an end is open. -/
-theorem isOpen_image_of_subset [IsManifold I ∞ M] (h : IsAsymptoticallyEuclideanEnd I t R φ)
+theorem isOpen_image_of_subset [IsManifold I 1 M] (h : IsAsymptoticallyEuclideanEnd I t R φ)
     {U : Set (EuclideanSpace ℝ (Fin n))} (hU : IsOpen U) (hUR : U ⊆ (closedBall 0 R)ᶜ) :
     IsOpen (φ '' U) :=
-  (h.isLocalDiffeomorphOn.isLocalHomeomorphOn.mono hUR).isOpen_image hU
+  ((h.isLocalDiffeomorphOn 1 le_rfl (by simp)).isLocalHomeomorphOn.mono hUR).isOpen_image hU
 
 /-- The image of an end is open. -/
-theorem isOpen_image [IsManifold I ∞ M] (h : IsAsymptoticallyEuclideanEnd I t R φ) :
+theorem isOpen_image [IsManifold I 1 M] (h : IsAsymptoticallyEuclideanEnd I t R φ) :
     IsOpen (φ '' (closedBall 0 R)ᶜ) :=
   h.isOpen_image_of_subset isClosed_closedBall.isOpen_compl subset_rfl
 
-/-- An end as a diffeomorphism from the exterior of its ball onto its open image. -/
-def toPartialDiffeomorph [IsManifold I ∞ M] (h : IsAsymptoticallyEuclideanEnd I t R φ) :
-    PartialDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (EuclideanSpace ℝ (Fin n)) M ∞ :=
-  h.isLocalDiffeomorphOn.partialDiffeomorphOfInjOn isClosed_closedBall.isOpen_compl h.injOn
+/-- For any `1 ≤ k ≤ ∞`, an end on a `C^k` ambient manifold as a `C^k` partial diffeomorphism from
+the exterior of its ball onto its open image. -/
+def toPartialDiffeomorph (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
+    (h : IsAsymptoticallyEuclideanEnd I t R φ) :
+    PartialDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (EuclideanSpace ℝ (Fin n)) M k :=
+  (h.isLocalDiffeomorphOn k hk1 hk).partialDiffeomorphOfInjOn
+    isClosed_closedBall.isOpen_compl h.injOn
 
 /-- The source of an end, as a partial diffeomorphism, is the exterior of its ball. -/
 @[simp]
-theorem toPartialDiffeomorph_source [IsManifold I ∞ M]
+theorem toPartialDiffeomorph_source (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
     (h : IsAsymptoticallyEuclideanEnd I t R φ) :
-    h.toPartialDiffeomorph.source = (closedBall 0 R)ᶜ :=
-  h.isLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source _ _
+    (h.toPartialDiffeomorph k hk1 hk).source = (closedBall 0 R)ᶜ :=
+  (h.isLocalDiffeomorphOn k hk1 hk).partialDiffeomorphOfInjOn_source _ _
 
 /-- The target of an end, as a partial diffeomorphism, is its image. -/
 @[simp]
-theorem toPartialDiffeomorph_target [IsManifold I ∞ M]
+theorem toPartialDiffeomorph_target (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
     (h : IsAsymptoticallyEuclideanEnd I t R φ) :
-    h.toPartialDiffeomorph.target = φ '' (closedBall 0 R)ᶜ :=
-  h.isLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target _ _
+    (h.toPartialDiffeomorph k hk1 hk).target = φ '' (closedBall 0 R)ᶜ :=
+  (h.isLocalDiffeomorphOn k hk1 hk).partialDiffeomorphOfInjOn_target _ _
 
 /-- An end, as a partial diffeomorphism, evaluates as its parametrization. -/
 @[simp]
-theorem coe_toPartialDiffeomorph [IsManifold I ∞ M]
-    (h : IsAsymptoticallyEuclideanEnd I t R φ) : ⇑h.toPartialDiffeomorph = φ :=
-  h.isLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn _ _
+theorem coe_toPartialDiffeomorph (k : ℕ∞ω) [IsManifold I k M] (hk1 : 1 ≤ k) (hk : k ≤ ∞)
+    (h : IsAsymptoticallyEuclideanEnd I t R φ) : ⇑(h.toPartialDiffeomorph k hk1 hk) = φ :=
+  (h.isLocalDiffeomorphOn k hk1 hk).coe_partialDiffeomorphOfInjOn _ _
 
 /-- The inverse of an end, as a partial diffeomorphism, undoes the end on the exterior of its
 ball. -/
-theorem toPartialDiffeomorph_symm_apply_apply [IsManifold I ∞ M]
-    (h : IsAsymptoticallyEuclideanEnd I t R φ) {y : EuclideanSpace ℝ (Fin n)}
-    (hy : y ∈ (closedBall 0 R)ᶜ) : h.toPartialDiffeomorph.symm (φ y) = y := by
-  simpa using h.toPartialDiffeomorph.left_inv (x := y) (by simpa using hy)
+theorem toPartialDiffeomorph_symm_apply_apply (k : ℕ∞ω) [IsManifold I k M]
+    (hk1 : 1 ≤ k) (hk : k ≤ ∞) (h : IsAsymptoticallyEuclideanEnd I t R φ)
+    {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ (closedBall 0 R)ᶜ) :
+    (h.toPartialDiffeomorph k hk1 hk).symm (φ y) = y := by
+  simpa using (h.toPartialDiffeomorph k hk1 hk).left_inv (x := y) (by simpa using hy)
 
 /-- In dimension at least two the image of an end is path-connected, as the image of the
 path-connected exterior of a ball. -/
