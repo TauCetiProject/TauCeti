@@ -32,8 +32,9 @@ vanishes. The invariants of the cobar resolution are the Hochschild complex
 (`cochainComplexIsoFixedCobarResolution`): the invariants of a cofree comodule `N ⊗ H` are the
 tensors `n ⊗ 1`, on which the differential of the resolution is the Hochschild differential.
 
-The comodules, the ring and the bialgebra live in one universe, in which the category of comodules
-has enough injectives and the Hochschild complex is defined.
+The comodules live in the universe of the bialgebra, as in the Hochschild complex. For the derived
+functors this universe contains that of the ring, so that the category of comodules has enough
+injectives.
 
 ## Main declarations
 
@@ -85,9 +86,9 @@ end TauCeti.ComoduleCat
 
 namespace TauCeti.Comodule.Cohomology
 
-universe u
+universe u v
 
-variable (R : Type u) [CommRing R] (H : Type u) [Ring H] [Bialgebra R H]
+variable (R : Type u) [CommRing R]
 
 attribute [local instance] cofree
 
@@ -95,7 +96,7 @@ attribute [local instance] cofree
 
 section Invariants
 
-variable (M : ComoduleCat.{u, u, u} R H)
+variable (H : Type v) [Ring H] [Bialgebra R H] (M : ComoduleCat.{u, v, v} R H)
 
 /-- The invariants of the cofree term `Cⁿ(H, M) ⊗ H` of the cobar resolution are the tensors
 `x ⊗ 1`. The additive group structure of the invariants is that of the bundled comodule. -/
@@ -145,15 +146,17 @@ end Invariants
 
 section Derived
 
+variable (H : Type (max u v)) [Ring H] [Bialgebra R H]
+
 /-- The comodules with vanishing Hochschild cohomology in positive degrees. -/
-private def IsAcyclic : ObjectProperty (ComoduleCat.{u, u, u} R H) :=
+private def IsAcyclic : ObjectProperty (ComoduleCat.{u, max u v, max u v} R H) :=
   fun M ↦ ∀ n, IsZero (cohomology R H M (n + 1))
 
 private instance : (IsAcyclic R H).IsClosedUnderIsomorphisms where
   of_iso e h n := (h n).of_iso ((cohomologyFunctor R H (n + 1)).mapIso e).symm
 
 /-- A bundled cofree comodule is acyclic. -/
-private theorem isAcyclic_cofree (N : Type u) [AddCommGroup N] [Module R N] :
+private theorem isAcyclic_cofree (N : Type (max u v)) [AddCommGroup N] [Module R N] :
     IsAcyclic R H (ComoduleCat.of R H (N ⊗[R] H)) := fun n ↦ by
   -- The bundled comodule carries the additive group structure obtained from its module
   -- structure; it is that of the tensor product, as both have the same addition.
@@ -164,15 +167,17 @@ variable [Module.Flat R H]
 
 /-- The cokernel of a monomorphism between acyclic comodules is acyclic, by the long exact
 sequence. -/
-private theorem isAcyclic_X₃ (S : ShortComplex (ComoduleCat.{u, u, u} R H)) (hS : S.ShortExact)
-    (h₁ : IsAcyclic R H S.X₁) (h₂ : IsAcyclic R H S.X₂) : IsAcyclic R H S.X₃ := fun n ↦
+private theorem isAcyclic_X₃ (S : ShortComplex (ComoduleCat.{u, max u v, max u v} R H))
+    (hS : S.ShortExact) (h₁ : IsAcyclic R H S.X₁) (h₂ : IsAcyclic R H S.X₂) :
+    IsAcyclic R H S.X₃ := fun n ↦
   (mapShortComplex₃_exact hS (i := n + 1) (j := n + 2) rfl).isZero_X₂
     ((h₂ n).eq_of_src _ _) ((h₁ (n + 1)).eq_of_tgt _ _)
 
 /-- The invariants are exact on a short exact sequence whose kernel has vanishing first Hochschild
 cohomology: an invariant of the quotient lifts, since its connecting image vanishes. -/
-private theorem shortExact_map_fixedFunctor (S : ShortComplex (ComoduleCat.{u, u, u} R H))
-    (hS : S.ShortExact) (h₁ : IsZero (cohomology R H S.X₁ 1)) :
+private theorem shortExact_map_fixedFunctor
+    (S : ShortComplex (ComoduleCat.{u, max u v, max u v} R H)) (hS : S.ShortExact)
+    (h₁ : IsZero (cohomology R H S.X₁ 1)) :
     (S.map (ComoduleCat.fixedFunctor R H)).ShortExact := by
   have hfg : Function.Exact S.f S.g := S.comoduleCat_exact_iff_function_exact.1 hS.exact
   have hf : Function.Injective S.f := hS.comoduleCat_injective_f
