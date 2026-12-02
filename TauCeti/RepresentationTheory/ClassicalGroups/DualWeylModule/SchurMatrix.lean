@@ -275,6 +275,20 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
       ((GeneralLinearGroup.det g ^ e : Rˣ) : R) • schurMatrix μ (g : Matrix (Fin N) (Fin N) R) :=
   (rfl)
 
+/-- The determinant-twisted Schur representation commutes with extension of scalars. -/
+@[simp]
+theorem map_schurRep {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
+    (e : ℤ) (f : R →+* S) (g : GL (Fin N) R) :
+    GeneralLinearGroup.map f (schurRep μ e g) = schurRep μ e (GeneralLinearGroup.map f g) := by
+  have hschur : schurMatrix μ (GeneralLinearGroup.map f g : Matrix (Fin N) (Fin N) S) =
+      (schurMatrix μ (g : Matrix (Fin N) (Fin N) R)).map f :=
+    schurMatrix_map μ f (g : Matrix (Fin N) (Fin N) R)
+  apply Units.ext
+  ext i j
+  simp only [GeneralLinearGroup.map_apply, coe_schurRep_apply, Matrix.smul_apply,
+    smul_eq_mul, map_mul, hschur, Matrix.map_apply, GeneralLinearGroup.map_det, ← map_zpow,
+    Units.coe_map, MonoidHom.coe_ofClass]
+
 /-! ### Evaluation vectors -/
 
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
