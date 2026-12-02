@@ -193,7 +193,7 @@ theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
         D (W1p.value w) + G (W1p.gradient w) := by
     refine (integral_add (W1p.integrable_fderiv_apply_mul_value w hχ hχc v)
       ((W1p.integrable_mul_inner_gradient w hχ.continuous hχc v).congr
-        (.of_forall fun x ↦ by rw [real_inner_comm]))).trans ?_
+        (.of_forall fun x ↦ by dsimp only; rw [real_inner_comm]))).trans ?_
     simp only [D, G, ContinuousLinearMap.lpPairing_eq_integral]
     congr 1 <;> apply integral_congr_ae
     · filter_upwards [hD.coeFn_toLp] with x h1

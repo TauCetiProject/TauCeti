@@ -148,8 +148,10 @@ theorem W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero (hp : 
   have hgreen := W1p.setIntegral_halfDisc_fderiv_mul_value_add_mul_inner_gradient hp u hχ hs v
   have hc : HasCompactSupport χ := .of_tsupport_subset_ball hs
   have hi₁ := W1p.integrable_fderiv_apply_mul_value u hχ hc v
-  have hi₂ := (W1p.integrable_mul_inner_gradient u hχ.continuous hc v).congr
-    (.of_forall fun x ↦ by rw [real_inner_comm])
+  have hi₂ : Integrable (fun x ↦ χ x * ⟪v, W1p.gradient u x⟫_ℝ)
+      (volume.restrict (halfDisc r : Set Plane)) :=
+    (W1p.integrable_mul_inner_gradient u hχ.continuous hc v).congr
+      (.of_forall fun x ↦ by dsimp only; rw [real_inner_comm])
   have hb : ∫ x, W1p.halfDiscFlatTrace hp r u x * χ x
       ∂((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r)) = 0 := by
     apply integral_eq_zero_of_ae
