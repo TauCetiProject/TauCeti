@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
+public import TauCeti.Algebra.Group.Prod
+public import TauCeti.Algebra.Group.Hom.TwistedNorm
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -31,6 +33,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.inr_mul_inl_pow`: when `a` fixes `t`, powers of `inr a * inl t` are computed
   coordinatewise; `SemidirectProduct.inr_mul_inl_pow_of_pow_eq_one`: if moreover `t ^ n = 1`, the
   `n`-th power is `inr (a ^ n)`.
+* `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
+  under `φ g`.
+* `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
+  `a` by `x * a * (φ g x)⁻¹`.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.mul_inl_mul_inv_of_comm`: when the normal factor is commutative, conjugating
   a translation applies the action of the acting component.
@@ -79,6 +85,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `SemidirectProduct.mulEquivSubgroup_symm_eq_inl_mul_inr`, and
   `SemidirectProduct.rightHom_comp_mulEquivSubgroup_symm`: projections and quotient description
   of `(SemidirectProduct.mulEquivSubgroup h).symm`.
+* `MonoidHom.secondFactorAction` and `MonoidHom.prodActionMulEquiv`: for a product action
+  `φ : P × E →* MulAut Γ`, the second factor acts on `Γ ⋊ P` through `Γ`, and the iterated
+  semidirect product `(Γ ⋊ P) ⋊ E` is isomorphic to `Γ ⋊[φ] (P × E)` in the original
+  coordinates.
 -/
 
 public section
@@ -527,3 +537,135 @@ theorem ker_monoidHomSubgroup_le_ker_lift_iff :
 end MonoidHomSubgroup
 
 end SemidirectProduct
+
+namespace MonoidHom
+
+section ProductAction
+
+variable {Γ P E : Type*} [Group Γ] [Group P]
+
+section Monoid
+
+variable [Monoid E] (φ : P × E →* MulAut Γ)
+
+/-- For a product action of `P × E` on `Γ`, the second factor acts on `Γ ⋊ P` through its action
+on `Γ`, fixing the `P`-coordinate. The two factors commute, so this is an action by
+automorphisms. -/
+def secondFactorAction : E →* MulAut (Γ ⋊[φ.comp (inl P E)] P) where
+  toFun e := SemidirectProduct.congr (φ.comp (inr P E) e) (MulEquiv.refl P) fun p ↦
+    (φ.commute_apply_mk_one_apply_one_mk p e).symm.eq
+  map_one' := by
+    ext x
+    · simp [← Prod.one_eq_mk]
+    · simp
+  map_mul' e f := by
+    ext x
+    · simp [← Prod.one_mk_mul_one_mk, -Prod.mk_mul_mk]
+    · simp
+
+/-- `MonoidHom.secondFactorAction` acts on the `Γ`-coordinate through the product action. -/
+@[simp]
+theorem secondFactorAction_apply_left (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
+    (φ.secondFactorAction e x).left = φ (1, e) x.left := by
+  simp [secondFactorAction]
+
+/-- `MonoidHom.secondFactorAction` fixes the `P`-coordinate. -/
+@[simp]
+theorem secondFactorAction_apply_right (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
+    (φ.secondFactorAction e x).right = x.right := by
+  simp [secondFactorAction]
+
+/-- The inverse of `MonoidHom.secondFactorAction e` acts on the `Γ`-coordinate through the
+inverse of `φ (1, e)`. -/
+@[simp]
+theorem secondFactorAction_symm_apply_left (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
+    ((φ.secondFactorAction e).symm x).left = (φ (1, e)).symm x.left := by
+  simp [secondFactorAction]
+
+/-- The inverse of `MonoidHom.secondFactorAction e` fixes the `P`-coordinate. -/
+@[simp]
+theorem secondFactorAction_symm_apply_right (e : E) (x : Γ ⋊[φ.comp (inl P E)] P) :
+    ((φ.secondFactorAction e).symm x).right = x.right := by
+  simp [secondFactorAction]
+
+end Monoid
+
+variable [Group E] (φ : P × E →* MulAut Γ)
+
+/-- Iterating the commuting semidirect actions of the two factors of a product action gives the
+semidirect product for the product action. -/
+def prodActionMulEquiv :
+    (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E ≃* Γ ⋊[φ] (P × E) :=
+  { SemidirectProduct.equivProd.trans <|
+      (Equiv.prodCongr SemidirectProduct.equivProd (Equiv.refl E)).trans <|
+        (Equiv.prodAssoc Γ P E).trans SemidirectProduct.equivProd.symm with
+    map_mul' x y := by ext <;> simp }
+
+/-- `MonoidHom.prodActionMulEquiv` keeps the `Γ`-coordinate. -/
+@[simp]
+theorem prodActionMulEquiv_apply_left
+    (x : (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E) :
+    (φ.prodActionMulEquiv x).left = x.left.left := by
+  simp [prodActionMulEquiv]
+
+/-- `MonoidHom.prodActionMulEquiv` pairs the `P`- and `E`-coordinates. -/
+@[simp]
+theorem prodActionMulEquiv_apply_right
+    (x : (Γ ⋊[φ.comp (inl P E)] P) ⋊[φ.secondFactorAction] E) :
+    (φ.prodActionMulEquiv x).right = (x.left.right, x.right) := by
+  simp [prodActionMulEquiv]
+
+/-- The inverse of `MonoidHom.prodActionMulEquiv` keeps the `Γ`-coordinate and the
+`P`-component of the acting coordinate in its first factor. -/
+@[simp]
+theorem prodActionMulEquiv_symm_apply_left (x : Γ ⋊[φ] (P × E)) :
+    (φ.prodActionMulEquiv.symm x).left = ⟨x.left, x.right.1⟩ := by
+  ext <;> simp [prodActionMulEquiv]
+
+/-- The inverse of `MonoidHom.prodActionMulEquiv` keeps the `E`-component of the acting
+coordinate. -/
+@[simp]
+theorem prodActionMulEquiv_symm_apply_right (x : Γ ⋊[φ] (P × E)) :
+    (φ.prodActionMulEquiv.symm x).right = x.right.2 := by
+  simp [prodActionMulEquiv]
+
+/-- `MonoidHom.prodActionMulEquiv` keeps the `Γ`- and `P`-coordinates of the first semidirect
+product and inserts the identity as the `E`-coordinate. -/
+@[simp]
+theorem prodActionMulEquiv_inl (x : Γ ⋊[φ.comp (inl P E)] P) :
+    φ.prodActionMulEquiv (SemidirectProduct.inl x) = ⟨x.left, (x.right, 1)⟩ := by
+  ext <;> simp
+
+/-- `MonoidHom.prodActionMulEquiv` sends the second acting factor `E` to its copy in `P × E`. -/
+@[simp]
+theorem prodActionMulEquiv_inr (e : E) :
+    φ.prodActionMulEquiv (SemidirectProduct.inr e) = SemidirectProduct.inr (1, e) := by
+  ext <;> simp
+
+end ProductAction
+
+end MonoidHom
+
+namespace TauCeti
+
+open SemidirectProduct
+
+/-- The powers of `inl n * inr g` are given by the twisted norms of `n` under `φ g`:
+`(inl n * inr g) ^ k = inl (n * φ g n * ⋯ * (φ g)^(k - 1) n) * inr (g ^ k)`. -/
+theorem inl_mul_inr_pow {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (n : N) (g : Q)
+    (k : ℕ) :
+    (inl n * inr g : N ⋊[φ] Q) ^ k = inl ((φ g).toMonoidHom.twistedNorm k n) * inr (g ^ k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', ih]
+    ext <;> simp [MonoidHom.twistedNorm_succ, pow_succ', mul_assoc, -map_pow]
+
+/-- Conjugating `inl a * inr g` by `inl x` twists `a` by `x`:
+`inl x * (inl a * inr g) * (inl x)⁻¹ = inl (x * a * (φ g x)⁻¹) * inr g`. -/
+theorem inl_mul_inl_mul_inr_mul_inv {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (x a : N) (g : Q) :
+    (inl x * (inl a * inr g) * (inl x)⁻¹ : N ⋊[φ] Q) = inl (x * a * (φ g x)⁻¹) * inr g := by
+  ext <;> simp [mul_assoc]
+
+end TauCeti
