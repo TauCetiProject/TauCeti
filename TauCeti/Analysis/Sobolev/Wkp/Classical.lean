@@ -327,32 +327,25 @@ theorem Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact (k : ℕ) {f : E → �
     ((ContinuousOn.continuousOn_iteratedFDeriv hf hU (by exact_mod_cast hi)).mono
       hKU).memLp_restrict_of_subset_isCompact hK Omega.isOpen.measurableSet hΩK p
 
-end Sobolev
-
-section CompactClosure
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
-
 /-- A function of class `C^k` on a compact closure represents an element of the
-order-`k` Sobolev space on the open domain for every standard exponent. -/
+order-`k` Sobolev space on the open domain for every standard exponent and Haar measure. -/
 theorem Wkp.exists_value_ae_eq_of_contDiffOn_closure {g : E → ℝ}
-    (hΩc : IsCompact (closure (Ω : Set E))) (k : ℕ)
-    (hg : ContDiffOn ℝ k g (closure (Ω : Set E))) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    ∃ w : Wkp volume Ω p k, Wkp.value k w =ᵐ[volume.restrict (Ω : Set E)] g := by
-  have hfin : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
+    (hΩc : IsCompact (closure (Omega : Set E))) (k : ℕ)
+    (hg : ContDiffOn ℝ k g (closure (Omega : Set E))) :
+    ∃ w : Wkp mu Omega p k, Wkp.value k w =ᵐ[mu.restrict (Omega : Set E)] g := by
+  have hfin : IsFiniteMeasure (mu.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2
       ((measure_mono subset_closure).trans_lt hΩc.measure_lt_top).ne
   refine Wkp.exists_value_ae_eq_of_contDiffOn k (hg.mono subset_closure) ?_
   intro j hj
-  have hgj : ContDiffOn ℝ j g (closure (Ω : Set E)) := hg.of_le (by exact_mod_cast hj)
-  obtain ⟨C, hC⟩ := hgj.exists_bound_norm_iteratedFDeriv_of_isCompact_closure Ω.isOpen hΩc
-  have hjcont : ContinuousOn (iteratedFDeriv ℝ j g) (Ω : Set E) :=
-    ContinuousOn.continuousOn_iteratedFDeriv (hgj.mono subset_closure) Ω.isOpen le_rfl
-  refine MemLp.of_bound (hjcont.aestronglyMeasurable Ω.isOpen.measurableSet) C ?_
-  exact (ae_restrict_mem Ω.isOpen.measurableSet).mono hC
+  have hgj : ContDiffOn ℝ j g (closure (Omega : Set E)) := hg.of_le (by exact_mod_cast hj)
+  obtain ⟨C, hC⟩ := hgj.exists_bound_norm_iteratedFDeriv_of_isCompact_closure Omega.isOpen hΩc
+  have hjcont : ContinuousOn (iteratedFDeriv ℝ j g) (Omega : Set E) :=
+    ContinuousOn.continuousOn_iteratedFDeriv (hgj.mono subset_closure) Omega.isOpen le_rfl
+  refine MemLp.of_bound (hjcont.aestronglyMeasurable Omega.isOpen.measurableSet) C ?_
+  exact (ae_restrict_mem Omega.isOpen.measurableSet).mono hC
 
-end CompactClosure
+end Sobolev
 
 section Euclidean
 

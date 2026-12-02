@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothClosure
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Smooth representatives of all-order Sobolev chart readings
@@ -37,6 +36,7 @@ theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_smooth_chart
     ∃ g : E → ℝ, ContDiffOn ℝ ∞ g (closure (Ω : Set E)) ∧
       u =ᵐ[volume.restrict (Ω : Set E)] g := by
   let P : Opens E := ⟨e ⁻¹' (Ω : Set E), Ω.isOpen.preimage e.continuous⟩
+  -- Membership in `P` is definitionally membership in the preimage defining this open set.
   have heP : MapsTo e P Ω := fun _ hx ↦ hx
   have hsP : MapsTo e.symm Ω P := fun y hy ↦ by
     -- Unfold the local open set `P` so the inverse identity can rewrite its membership goal.
@@ -49,18 +49,13 @@ theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_smooth_chart
   have hU (k : ℕ) : ∃ w : Wkp volume P 2 k,
       Wkp.value k w =ᵐ[volume.restrict (P : Set E)] (u ∘ e) := by
     obtain ⟨w, hw⟩ := hu k
-    obtain ⟨L, c, heₖ⟩ := Wkp.IsChangeOfVariables.exists_of_isCompact_closure (k := k)
-      isOpen_univ he.contDiffOn (by simp) (by simp) e.injective.injOn
-      (fun x _ ↦ (e.symm.toEquiv).det_fderiv_symm_ne_zero
-        (he'.differentiable (by simp)).differentiableAt
-        (he.differentiable (by simp)).differentiableAt) hPc (subset_univ _) heP
+    obtain ⟨L, c, heₖ⟩ := Wkp.IsChangeOfVariables.exists_of_contDiff_homeomorph (k := k)
+      he (he'.differentiable (by simp)) (by simp) (by simp) hPc heP
     exact ⟨Wkp.compL heₖ w, (Wkp.value_compL_ae heₖ w).trans (heₖ.ae_comp hw)⟩
+  -- The carrier of `P` is definitionally `e ⁻¹' Ω`, so `hconv` applies to this open set.
   obtain ⟨g, hg, hgu⟩ := hconv.exists_contDiffOn_closure_ae_eq_of_forall_wkp hU
-  obtain ⟨L, c, hs₁⟩ := Wkp.IsChangeOfVariables.exists_of_isCompact_closure (k := 1)
-    isOpen_univ he'.contDiffOn (by simp) (by simp) e.symm.injective.injOn
-    (fun x _ ↦ e.toEquiv.det_fderiv_symm_ne_zero
-      (he.differentiable (by simp)).differentiableAt
-      (he'.differentiable (by simp)).differentiableAt) hΩc (subset_univ _) hsP
+  obtain ⟨L, c, hs₁⟩ := Wkp.IsChangeOfVariables.exists_of_contDiff_homeomorph (k := 1)
+    he' (he.differentiable (by simp)) (by simp) (by simp) hΩc hsP
   refine ⟨g ∘ e.symm, hg.comp he'.contDiffOn (hsP.closure e.symm.continuous), ?_⟩
   filter_upwards [hs₁.ae_comp hgu] with x hx
   simpa only [Function.comp_apply, e.apply_symm_apply] using hx

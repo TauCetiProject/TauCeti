@@ -61,7 +61,7 @@ theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_contDiff_graph
   let B := ball x₀ ρ
   let V : Opens X := ⟨Φ.symm ⁻¹' B, isOpen_ball.preimage Φ.symm.continuous⟩
   have hV : V ≤ W := fun y hy ↦ by
-    have hyB : Φ.symm y ∈ B := hy
+    have hyB : Φ.symm y ∈ B := hy -- `V` is the open preimage `Φ.symm ⁻¹' B`.
     have hy' := (hρB (ball_subset_closedBall hyB)).2
     -- Express open-set membership as set membership so `simp` matches the preimage conclusion.
     change y ∈ (W : Set X)
