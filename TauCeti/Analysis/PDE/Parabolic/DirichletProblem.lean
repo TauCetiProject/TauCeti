@@ -190,7 +190,7 @@ include ha hb hc hell hb_bound hc_bound
 
 /-- Under the standing hypotheses on the coefficients, the energy densities of `L(t)` are
 essentially bounded for almost every `t`. -/
-private theorem ae_memLp_energyIntegrand :
+theorem ae_memLp_energyIntegrand :
     ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
       MemLp (fun x => energyIntegrand (a t x) (b t x) (c t x)) ⊤ (mu.restrict Omega) := by
   filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound]

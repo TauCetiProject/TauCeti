@@ -16,7 +16,10 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 The forward derivative orbit of a stable vector converges to zero. Conversely, boundedness
 of that orbit forces the unstable component to vanish. Applying the same argument to the
 inverse diffeomorphism characterizes the unstable spaces. The characterizations determine
-the two tangent subspaces independently of the decay constants.
+the two tangent subspaces independently of the decay constants. A tangent vector whose forward
+and backward derivative orbits are both bounded is therefore zero
+(`TauCeti.HyperbolicSplitting.eq_zero_of_forall_norm_mfderiv_iterate_le`,
+`TauCeti.IsHyperbolicSet.eq_zero_of_forall_norm_mfderiv_iterate_le`).
 
 ## References
 
@@ -29,7 +32,9 @@ public section
 open Bundle Filter Function Set
 open scoped Manifold Topology
 
-namespace TauCeti.HyperbolicSplitting
+namespace TauCeti
+
+namespace HyperbolicSplitting
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -201,6 +206,17 @@ theorem mem_unstable_iff_exists_bound_norm_mfderiv_iterate
     v ∈ S.unstable x ↔ ∃ B : ℝ, ∀ n : ℕ, ‖mfderiv I I (⇑f.symm)^[n] x v‖ ≤ B :=
   (S.symm hf).mem_stable_iff_exists_bound_norm_mfderiv_iterate x v
 
+include S in
+/-- **A vector with bounded two-sided derivative orbit vanishes.** Over a set mapped into itself
+by `f⁻¹`, a tangent vector whose forward and backward derivative orbits are bounded lies in both
+`E^s` and `E^u`, so it is zero. -/
+theorem eq_zero_of_forall_norm_mfderiv_iterate_le (hf : MapsTo f.symm Λ Λ) (x : Λ)
+    {v : TangentSpace I (x : M)} {B : ℝ} (hfwd : ∀ n : ℕ, ‖mfderiv I I (⇑f)^[n] x v‖ ≤ B)
+    (hbwd : ∀ n : ℕ, ‖mfderiv I I (⇑f.symm)^[n] x v‖ ≤ B) : v = 0 :=
+  (Submodule.disjoint_def.1 (S.isCompl x).disjoint) v
+    ((S.mem_stable_iff_exists_bound_norm_mfderiv_iterate x v).2 ⟨B, hfwd⟩)
+    ((S.mem_unstable_iff_exists_bound_norm_mfderiv_iterate hf x v).2 ⟨B, hbwd⟩)
+
 /-- A vector is unstable exactly when the norm of its backward derivative orbit tends to zero. -/
 theorem mem_unstable_iff_tendsto_norm_mfderiv_iterate
     (hf : MapsTo f.symm Λ Λ) (x : Λ) (v : TangentSpace I (x : M)) :
@@ -220,4 +236,21 @@ theorem unstable_eq (T : HyperbolicSplitting I f Λ) (hf : MapsTo f.symm Λ Λ) 
     S.unstable = T.unstable :=
   (S.symm hf).stable_eq (T.symm hf)
 
-end TauCeti.HyperbolicSplitting
+end HyperbolicSplitting
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] [RiemannianBundle (TangentSpace I : M → Type _)]
+  {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M}
+
+/-- Over a hyperbolic set, a tangent vector whose forward and backward derivative orbits are
+bounded is zero. In particular a set containing a point with such a nonzero vector is not
+hyperbolic. -/
+theorem IsHyperbolicSet.eq_zero_of_forall_norm_mfderiv_iterate_le
+    (h : IsHyperbolicSet I f Λ) {x : M} (hx : x ∈ Λ) {v : TangentSpace I x} {B : ℝ}
+    (hfwd : ∀ n : ℕ, ‖mfderiv I I (⇑f)^[n] x v‖ ≤ B)
+    (hbwd : ∀ n : ℕ, ‖mfderiv I I (⇑f.symm)^[n] x v‖ ≤ B) : v = 0 :=
+  h.nonempty_hyperbolicSplitting.some.eq_zero_of_forall_norm_mfderiv_iterate_le h.mapsTo_symm
+    ⟨x, hx⟩ hfwd hbwd
+
+end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.CompLp
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 
@@ -40,6 +41,11 @@ imaginary parts lie on the graph of the form realization
 and a complex function lies in `H²(M)` exactly when its real and imaginary parts lie in the domain
 of the form realization
 (`TauCeti.Manifold.SobolevH1.mem_domain_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp`).
+Since composition with a Riemannian isometry commutes with taking real and imaginary parts
+(`ContinuousLinearMap.compLp_compMeasurePreserving`), the naturality of `Δ⁺` under isometries
+transfers to the `H²` realization
+(`TauCeti.Manifold.SobolevH1.mem_graph_chartSobolevRealization_compMeasurePreserving_iff`,
+`TauCeti.Manifold.SobolevH1.compMeasurePreserving_mem_domain_chartSobolevRealization_iff`).
 
 ## The argument
 
@@ -68,6 +74,10 @@ Both inclusions come from self-adjointness, together with elliptic regularity.
 * `TauCeti.Manifold.SobolevH1.mem_graph_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp`,
   `TauCeti.Manifold.SobolevH1.mem_domain_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp`: the
   `H²` realization is the complexification of `Δ⁺`, with its domain.
+* `TauCeti.Manifold.SobolevH1.mem_graph_chartSobolevRealization_compMeasurePreserving_iff`,
+  `TauCeti.Manifold.SobolevH1.compMeasurePreserving_mem_domain_chartSobolevRealization_iff`: a
+  Riemannian isometry `Φ : M → N` transports the `H²` realization on `N` to that on `M`, with its
+  domain.
 
 Along the way, the complexification of `-Δ`, an elliptic classical pseudodifferential operator of
 order `2`
@@ -76,7 +86,8 @@ order `2`
 formally self-adjoint for `dV`
 (`TauCeti.integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami`), so that its `H²`
 realization is symmetric
-(`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
+(`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`), and in fact
+self-adjoint (`TauCeti.isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
 
 ## References
 
@@ -224,6 +235,15 @@ theorem isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
   isFormalAdjoint_chartSobolevRealization _ hc ψ hψ _ _
     complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
     complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
+    integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
+
+/-- **The `H²` realization of the complexification of `-Δ` is self-adjoint.** -/
+theorem isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
+    IsSelfAdjoint (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+      (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
+      zero_le_two) :=
+  IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization _ hc ψ hψ _
+    isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami
     integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
 
 /-! ### The two realizations of the Laplacian -/
@@ -390,6 +410,56 @@ theorem ofRealCLM_compLp_negLaplacian (f : (negLaplacian 𝓘(ℝ, CoordinateSpa
     (mem_graph_chartSobolevRealization_of_mem_graph_negLaplacian hc ψ hψ
       ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).mem_graph f))
     (LinearPMap.mem_graph _ _) rfl)
+
+section Isometry
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N] [T2Space N]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N] [CompactSpace N] [MeasurableSpace N] [BorelSpace N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) y)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun y : N ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) y)]
+  {ι' : Type*} [Fintype ι'] {c' : ι' → OpenPartialHomeomorph N (CoordinateSpace n)}
+  (hc' : ∀ i, c' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ N)
+  (ψ' : ∀ i, 𝓓(⟨(c' i).target, (c' i).open_target⟩, ℝ))
+  (hψ' : ∀ y, ∑ i, (c' i).cutoffPullback (hc' i) (ψ' i) 1 y = 1)
+
+/-- **Isometries transport the `H²` realization of the Laplacian.** For a Riemannian isometry
+`Φ : M → N` and complex `f, g ∈ L²(N)`, the pair `(f ∘ Φ, g ∘ Φ)` lies on the graph of the `H²`
+realization `Δ_M` of the complexified operator `-Δ` exactly when `(f, g)` lies on the graph of
+`Δ_N`. -/
+theorem mem_graph_chartSobolevRealization_compMeasurePreserving_iff
+    (Φ : RiemannianIsometry 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) M N)
+    {f g : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) N)} :
+    (Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume f,
+        Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume g) ∈
+          (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+            (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
+            zero_le_two).graph ↔
+      (f, g) ∈ (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc' ψ' hψ'
+        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) N))
+        zero_le_two).graph := by
+  simp only [mem_graph_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp,
+    ContinuousLinearMap.compLp_compMeasurePreserving,
+    mem_graph_negLaplacian_compMeasurePreserving_iff]
+
+/-- **Isometries preserve `H²`.** For a Riemannian isometry `Φ : M → N` and complex `f ∈ L²(N)`,
+`f ∘ Φ` lies in the domain `H²(M)` of the `H²` realization of the complexified operator `-Δ` on `M`
+exactly when `f` lies in `H²(N)`. -/
+theorem compMeasurePreserving_mem_domain_chartSobolevRealization_iff
+    (Φ : RiemannianIsometry 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) M N)
+    {f : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) N)} :
+    Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume f ∈
+        (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+          (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
+          zero_le_two).domain ↔
+      f ∈ (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc' ψ' hψ'
+        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) N))
+        zero_le_two).domain := by
+  simp only [mem_domain_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp,
+    ContinuousLinearMap.compLp_compMeasurePreserving,
+    compMeasurePreserving_mem_domain_negLaplacian_iff]
+
+end Isometry
 
 end Manifold.SobolevH1
 

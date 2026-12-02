@@ -1,0 +1,457 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
+
+/-!
+# The gauge group of a principal bundle
+
+Let `P → B` be a smooth principal `G`-bundle, with charted total space
+`TauCeti.ManifoldTotalSpace G P` on which `G` acts on the right, `x ↦ x · g`. Its **gauge group**
+(`TauCeti.PrincipalBundle.gaugeGroup`) is the group of smooth maps `u : P → G` which are
+equivariant for the conjugation action,
+
+`u (x · g) = g⁻¹ u(x) g`,
+
+under pointwise multiplication. A gauge function `u` acts on the total space by
+`Φ_u (x) = x · u(x)` (`TauCeti.PrincipalBundle.gaugeMap`). This map covers the identity of the base
+(`TauCeti.PrincipalBundle.proj_gaugeMap`), commutes with the right action
+(`TauCeti.PrincipalBundle.gaugeMap_op_smul`), and turns products into composites,
+`Φ_u ∘ Φ_v = Φ_{u v}` (`TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`): indeed
+`Φ_u (x · v(x)) = x · v(x) · v(x)⁻¹ u(x) v(x) = x · u(x) v(x)`. So `Φ_u` is a diffeomorphism with
+inverse `Φ_{u⁻¹}` (`TauCeti.PrincipalBundle.gaugeDiffeomorph`). Conversely every smooth fibrewise
+equivariant map of `P` to itself is `Φ_u` for the gauge function `u(x) = x⁻¹ f(x)`, the division of
+`f(x)` by `x` (`TauCeti.PrincipalBundle.gaugeOfEquivariant`), and `u` is determined by `Φ_u`
+(`TauCeti.PrincipalBundle.gaugeMap_injective`): gauge functions are the automorphisms of the
+principal bundle covering the identity. A smooth map from the base to the centre of `G`, composed
+with the projection, is a gauge function (`TauCeti.PrincipalBundle.comp_proj_mem_gaugeGroup`); for
+the circle these are the gauge transformations `u : B → U(1)` of a Hermitian line bundle.
+
+**Action on connections.** Since `Φ_u` is equivariant, the pullback `Φ_u^* A` of a connection form
+is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`). The
+derivative of `Φ_u` is the right translate by `u(x)` plus the fundamental vector field of the left
+Maurer–Cartan form `θ (du)` (`TauCeti.PrincipalBundle.mfderiv_gaugeMap_apply`), so
+
+`Φ_u^* A = Ad(u⁻¹) A + u^* θ`
+
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_apply_sub_mpullback_apply`); for a
+matrix group `u^* θ` is `u⁻¹ du`. For a commutative group this reads `Φ_u^* A = A + u^* θ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_of_isMulCommutative`). Since
+`Φ_u ∘ Φ_v = Φ_{u v}`, pullback is a right action of the gauge group,
+`Φ_{u v}^* A = Φ_v^* (Φ_u^* A)` (`TauCeti.PrincipalBundle.mpullback_gaugeMap_mul`). The curvature
+transforms by the adjoint action, `F_{Φ_u^* A} = Ad(u⁻¹) F_A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply`): the vertical
+part of the derivative of `Φ_u` is killed by the horizontality of the curvature, and right
+translation by `u(x)` acts by `Ad(u(x)⁻¹)` by equivariance. For a commutative group the curvature
+is gauge invariant
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative`).
+
+This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
+action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
+`Ad(u) A - (du) u⁻¹`, with curvature `Ad(u) F_A`.
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.gaugeGroup`: the gauge group, as a subgroup of the maps `P → G`.
+* `TauCeti.PrincipalBundle.gaugeMap`: the map `x ↦ x · u(x)` of the total space.
+* `TauCeti.PrincipalBundle.gaugeDiffeomorph`: the diffeomorphism `Φ_u` of a gauge function.
+* `TauCeti.PrincipalBundle.gaugeOfEquivariant`: the gauge function of an equivariant
+  fibrewise map.
+
+## Main results
+
+* `TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`: `Φ_u ∘ Φ_v = Φ_{u v}`.
+* `TauCeti.PrincipalBundle.gaugeMap_gaugeOfEquivariant`, `gaugeMap_injective`: gauge functions
+  correspond to the equivariant automorphisms covering the identity.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`: the gauge group acts on
+  connection forms.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_apply_sub_mpullback_apply`:
+  `Φ_u^* A = Ad(u⁻¹) A + u^* θ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply`:
+  `F_{Φ_u^* A} = Ad(u⁻¹) F_A`.
+
+## References
+
+* I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
+  §10.14 (the gauge group as equivariant maps into the structure group).
+* D. S. Freed, *Classical Chern–Simons theory, Part 1*, Adv. Math. 113 (1995), equations (1.8)
+  and (1.18)–(1.19) (gauge transformations and their action on connections and curvature).
+* D. Bleecker, *Gauge Theory and Variational Principles*, Addison-Wesley, 1981, §3.2.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Manifold MulOpposite
+open scoped ContDiff Manifold
+
+namespace TauCeti.PrincipalBundle
+
+variable {B G : Type*} [Group G] {P : B → Type*} [TopologicalSpace (TotalSpace G P)]
+  [∀ b, MulAction Gᵐᵒᵖ (P b)]
+
+/-! ### The action on the total space -/
+
+section GaugeMap
+
+/-- The map `x ↦ x · u(x)` of the total space defined by a map `u` into the structure group. For a
+gauge function `u` (`TauCeti.PrincipalBundle.gaugeGroup`) this is the automorphism `Φ_u` of the
+principal bundle. -/
+def gaugeMap (u : ManifoldTotalSpace G P → G) (x : ManifoldTotalSpace G P) :
+    ManifoldTotalSpace G P :=
+  op (u x) • x
+
+/-- The map of `u` sends `x` to `x · u(x)`. -/
+@[simp]
+theorem gaugeMap_apply (u : ManifoldTotalSpace G P → G) (x : ManifoldTotalSpace G P) :
+    gaugeMap u x = op (u x) • x :=
+  (rfl)
+
+/-- The map of `u` as the function `x ↦ x · u(x)`. -/
+theorem gaugeMap_def (u : ManifoldTotalSpace G P → G) : gaugeMap u = fun x ↦ op (u x) • x :=
+  (rfl)
+
+/-- The map `x ↦ x · u(x)` covers the identity of the base. -/
+theorem proj_gaugeMap (u : ManifoldTotalSpace G P → G) (x : ManifoldTotalSpace G P) :
+    ManifoldTotalSpace.proj G P (gaugeMap u x) = ManifoldTotalSpace.proj G P x :=
+  ManifoldTotalSpace.proj_smul _ x
+
+/-- The constant map `1` gives the identity of the total space. -/
+@[simp]
+theorem gaugeMap_one : gaugeMap (1 : ManifoldTotalSpace G P → G) = id := by
+  funext x
+  simp
+
+/-- The map `x ↦ x · u(x)` of a map `u` equivariant for the conjugation action commutes with the
+right action of `G`. -/
+theorem gaugeMap_op_smul {u : ManifoldTotalSpace G P → G}
+    (hu : ∀ (g : G) (x : ManifoldTotalSpace G P), u (op g • x) = g⁻¹ * u x * g) (g : G)
+    (x : ManifoldTotalSpace G P) :
+    gaugeMap u (op g • x) = op g • gaugeMap u x := by
+  simp only [gaugeMap_apply, hu, smul_smul, ← op_mul]
+  group
+
+/-- **Composition of gauge transformations**: `Φ_u ∘ Φ_v = Φ_{u v}` for `u` equivariant for the
+conjugation action. -/
+theorem gaugeMap_comp_gaugeMap {u : ManifoldTotalSpace G P → G}
+    (hu : ∀ (g : G) (x : ManifoldTotalSpace G P), u (op g • x) = g⁻¹ * u x * g)
+    (v : ManifoldTotalSpace G P → G) :
+    gaugeMap u ∘ gaugeMap v = gaugeMap (u * v) := by
+  funext x
+  simp only [comp_apply, gaugeMap_apply, hu, smul_smul, ← op_mul, Pi.mul_apply]
+  group
+
+end GaugeMap
+
+variable [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
+
+/-- The map `u ↦ Φ_u` is injective: the action of `G` on the fibres is free. -/
+theorem gaugeMap_injective [PrincipalBundle G P] :
+    Injective (gaugeMap : (ManifoldTotalSpace G P → G) → _) := by
+  intro u v h
+  funext x
+  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  have h' := congrFun h (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
+  simp only [gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph] at h'
+  exact smul_eq_smul_iff.mp
+    (TotalSpace.mk_injective (F := G) b ((ManifoldTotalSpace.homeomorph G P).injective h'))
+
+/-! ### The gauge group -/
+
+section GaugeGroup
+
+variable [LieGroup IG ∞ G]
+
+variable (G P IB IG) in
+/-- The **gauge group** of a smooth principal `G`-bundle `P`: the smooth maps `u` from the total
+space to `G` which are equivariant for the conjugation action, `u (x · g) = g⁻¹ u(x) g`, with
+pointwise multiplication. Each acts on the total space by `x ↦ x · u(x)`
+(`TauCeti.PrincipalBundle.gaugeMap`). -/
+def gaugeGroup : Subgroup (ManifoldTotalSpace G P → G) where
+  carrier := {u | ContMDiff (IB.prod IG) IG ∞ u ∧
+    ∀ (g : G) (x : ManifoldTotalSpace G P), u (op g • x) = g⁻¹ * u x * g}
+  mul_mem' {u v} hu hv := ⟨hu.1.mul hv.1, fun g x ↦ by
+    simp only [Pi.mul_apply, hu.2, hv.2]
+    group⟩
+  one_mem' := ⟨contMDiff_const, fun g x ↦ by simp⟩
+  inv_mem' {u} hu := ⟨hu.1.inv, fun g x ↦ by
+    simp only [Pi.inv_apply, hu.2]
+    group⟩
+
+/-- Membership in the gauge group: smoothness and equivariance for the conjugation action. -/
+theorem mem_gaugeGroup_iff {u : ManifoldTotalSpace G P → G} :
+    u ∈ gaugeGroup G P IB IG ↔ ContMDiff (IB.prod IG) IG ∞ u ∧
+      ∀ (g : G) (x : ManifoldTotalSpace G P), u (op g • x) = g⁻¹ * u x * g :=
+  Iff.rfl
+
+/-- A gauge function is smooth. -/
+theorem contMDiff_of_mem_gaugeGroup {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P IB IG) : ContMDiff (IB.prod IG) IG ∞ u :=
+  hu.1
+
+/-- A gauge function is equivariant for the conjugation action, `u (x · g) = g⁻¹ u(x) g`. -/
+theorem apply_op_smul_of_mem_gaugeGroup {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P IB IG) (g : G) (x : ManifoldTotalSpace G P) :
+    u (op g • x) = g⁻¹ * u x * g :=
+  hu.2 g x
+
+/-- **Gauge functions from central functions on the base.** A smooth map from the base to the
+centre of `G`, composed with the projection, is a gauge function. -/
+theorem comp_proj_mem_gaugeGroup {f : B → G} (hf : ContMDiff IB IG ∞ f)
+    (hc : ∀ b, f b ∈ Subgroup.center G) :
+    f ∘ ManifoldTotalSpace.proj G P ∈ gaugeGroup G P IB IG := by
+  refine ⟨hf.comp (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG), fun g x ↦ ?_⟩
+  simp only [comp_apply, ManifoldTotalSpace.proj_smul]
+  rw [mul_assoc, ← (Subgroup.mem_center_iff.mp (hc _) g), inv_mul_cancel_left]
+
+end GaugeGroup
+
+/-! ### Gauge transformations as automorphisms -/
+
+section Automorphism
+
+variable [PrincipalBundle G P]
+
+/-- The map `x ↦ x · u(x)` of a `C^n` map `u` into the structure group is `C^n`. -/
+theorem contMDiff_gaugeMap {n : ℕ∞ω} [ContMDiffMul IG n G] {u : ManifoldTotalSpace G P → G}
+    (hu : ContMDiff (IB.prod IG) IG n u) :
+    ContMDiff (IB.prod IG) (IB.prod IG) n (gaugeMap u) :=
+  contMDiff_op_smul.comp (contMDiff_id.prodMk hu)
+
+variable [LieGroup IG ∞ G]
+
+/-- The **automorphism of a gauge transformation** `u`: the diffeomorphism `Φ_u : x ↦ x · u(x)` of
+the total space, with inverse `Φ_{u⁻¹}`. -/
+def gaugeDiffeomorph (u : gaugeGroup G P IB IG) :
+    ManifoldTotalSpace G P ≃ₘ^∞⟮IB.prod IG, IB.prod IG⟯ ManifoldTotalSpace G P where
+  toFun := gaugeMap u
+  invFun := gaugeMap ↑u⁻¹
+  left_inv x := by
+    simpa using
+      congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u⁻¹.property) u) x
+  right_inv x := by
+    simpa using
+      congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u.property) ↑u⁻¹) x
+  contMDiff_toFun := contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)
+  contMDiff_invFun := contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)
+
+@[simp]
+theorem coe_gaugeDiffeomorph (u : gaugeGroup G P IB IG) : ⇑(gaugeDiffeomorph u) = gaugeMap u :=
+  (rfl)
+
+/-- The inverse of the automorphism of `u` is the automorphism of `u⁻¹`. -/
+@[simp]
+theorem gaugeDiffeomorph_symm (u : gaugeGroup G P IB IG) :
+    (gaugeDiffeomorph u).symm = gaugeDiffeomorph u⁻¹ :=
+  -- Both are `x ↦ x · u⁻¹(x)` by construction.
+  Diffeomorph.ext fun _ ↦ rfl
+
+@[simp]
+theorem gaugeDiffeomorph_one :
+    gaugeDiffeomorph (1 : gaugeGroup G P IB IG) = Diffeomorph.refl _ _ _ :=
+  Diffeomorph.ext fun x ↦ by simp
+
+/-- The automorphism of a product of gauge transformations is the composite of their
+automorphisms, `Φ_{u v} = Φ_u ∘ Φ_v`. -/
+@[simp]
+theorem gaugeDiffeomorph_mul (u v : gaugeGroup G P IB IG) :
+    gaugeDiffeomorph (u * v) = (gaugeDiffeomorph v).trans (gaugeDiffeomorph u) :=
+  Diffeomorph.ext fun x ↦
+    (congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u.property) v) x).symm
+
+/-- **The gauge transformation of an equivariant automorphism.** A smooth fibrewise map `f` of the
+principal bundle to itself which is equivariant, `f (p · g) = f(p) · g`, is the map
+`x ↦ x · u(x)` of the gauge function `u(x)`, the division of `f(x)` by `x`
+(`TauCeti.PrincipalBundle.gaugeMap_gaugeOfEquivariant`). -/
+def gaugeOfEquivariant (f : ∀ b, P b → P b)
+    (hf : ∀ b (g : G) (p : P b), f b (op g • p) = op g • f b p)
+    (hfs : ContMDiff (IB.prod IG) (IB.prod IG) ∞
+      (ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) f)) :
+    gaugeGroup G P IB IG where
+  val x := division G ((ManifoldTotalSpace.homeomorph G P).symm x).snd
+    (f _ ((ManifoldTotalSpace.homeomorph G P).symm x).snd)
+  property := by
+    refine ⟨ContMDiff.division (contMDiff_id.congr fun x ↦ ?_)
+      (hfs.congr fun x ↦ ?_), fun g x ↦ ?_⟩
+    · simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id]
+    · rw [ManifoldTotalSpace.fiberwiseMap_eq]
+    · obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+      dsimp only
+      rw [ManifoldTotalSpace.smul_homeomorph, Homeomorph.symm_apply_apply,
+        Homeomorph.symm_apply_apply]
+      simp only [hf, division_smul_left, division_smul_right, mul_assoc]
+
+/-- The gauge function of an equivariant map `f` at `p` is the division of `f p` by `p`. -/
+@[simp]
+theorem gaugeOfEquivariant_apply_homeomorph (f : ∀ b, P b → P b)
+    (hf : ∀ b (g : G) (p : P b), f b (op g • p) = op g • f b p)
+    (hfs : ContMDiff (IB.prod IG) (IB.prod IG) ∞
+      (ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) f)) {b : B} (p : P b) :
+    (gaugeOfEquivariant f hf hfs : ManifoldTotalSpace G P → G)
+        (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) = division G p (f b p) := by
+  simp only [gaugeOfEquivariant]
+  rw [Homeomorph.symm_apply_apply]
+
+/-- **Equivariant automorphisms are gauge transformations**: a smooth equivariant fibrewise map `f`
+of the principal bundle is `x ↦ x · u(x)` for the gauge function `u = gaugeOfEquivariant f`. -/
+theorem gaugeMap_gaugeOfEquivariant (f : ∀ b, P b → P b)
+    (hf : ∀ b (g : G) (p : P b), f b (op g • p) = op g • f b p)
+    (hfs : ContMDiff (IB.prod IG) (IB.prod IG) ∞
+      (ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) f)) :
+    gaugeMap (gaugeOfEquivariant f hf hfs : ManifoldTotalSpace G P → G) =
+      ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) f := by
+  funext x
+  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  rw [gaugeMap_apply, gaugeOfEquivariant_apply_homeomorph, ManifoldTotalSpace.smul_homeomorph,
+    ManifoldTotalSpace.fiberwiseMap_homeomorph, division_eq_iff.mp rfl]
+
+end Automorphism
+
+/-! ### The action on connections -/
+
+section Connection
+
+variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **The derivative of a gauge transformation.** The derivative of `x ↦ x · u(x)` is the right
+translate by `u(x)` of a tangent vector `v` plus the fundamental vector field of the left
+Maurer–Cartan form `θ (du v) = u⁻¹ du (v)`. -/
+theorem mfderiv_gaugeMap_apply {u : ManifoldTotalSpace G P → G} {x : ManifoldTotalSpace G P}
+    (hu : MDifferentiableAt (IB.prod IG) IG u x) (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v =
+      mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op (u x) • y) x v +
+        rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG)
+          ((leftMaurerCartanForm IG G).val (u x) ![mfderiv (IB.prod IG) IG u x v])
+          (op (u x) • x) := by
+  have hact : MDifferentiableAt ((IB.prod IG).prod IG) (IB.prod IG)
+      (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x) :=
+    (contMDiff_op_smul (n := 1) _).mdifferentiableAt one_ne_zero
+  rw [leftMaurerCartanForm_apply, gaugeMap_def]
+  simpa only [id, mfderiv_id, ContinuousLinearMap.id_apply] using
+    mfderiv_op_smul_apply (s := id) hact mdifferentiableAt_id hu v
+
+namespace IsConnectionForm
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- **The gauge group acts on connection forms**: for a gauge function `u`, the pullback `Φ_u^* A`
+of a connection form along `x ↦ x · u(x)` is a connection form. -/
+theorem mpullback_gaugeMap (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P IB IG) :
+    IsConnectionForm
+      (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A) :=
+  hA.mpullback _ (gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup hu))
+
+/-- **The gauge transformation of a connection form**: `Φ_u^* A - u^* θ = Ad(u⁻¹) A`, that is
+`Φ_u^* A = Ad(u⁻¹) A + u^* θ`, where `θ` is the left Maurer–Cartan form, so that `u^* θ = u⁻¹ du`
+for a matrix group. Only the smoothness of `u` is used. -/
+theorem mpullback_gaugeMap_apply_sub_mpullback_apply (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G}
+    (hu : ContMDiff (IB.prod IG) IG ∞ u) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x) :
+    (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A).val x ![v] -
+        (SmoothForm.mpullback u hu (leftMaurerCartanForm IG G)).val x ![v] =
+      Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ (A.val x ![v]) := by
+  have h := hA.mpullback_op_smul_apply_sub_mpullback_apply (s := id)
+    mdifferentiableAt_id ((hu x).mdifferentiableAt (by simp)) v
+  simp only [id, TauCeti.mpullback_id] at h
+  rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, gaugeMap_def]
+  exact h
+
+/-- **The gauge transformation of a connection form for a commutative group**:
+`Φ_u^* A = A + u^* θ`. -/
+theorem mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G] (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A =
+      A + SmoothForm.mpullback u hu (leftMaurerCartanForm IG G) := by
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_op_smul_apply_of_isMulCommutative (s := id)
+    mdifferentiableAt_id ((hu x).mdifferentiableAt (by simp)) v
+  simp only [id, TauCeti.mpullback_id] at h
+  rw [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, gaugeMap_def]
+  exact h
+
+end IsConnectionForm
+
+/-- **The gauge group acts on the right by pullback**: `Φ_{u v}^* φ = Φ_v^* (Φ_u^* φ)` for every
+form `φ` on the total space. -/
+theorem mpullback_gaugeMap_mul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+    {u v : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
+    (hv : ContMDiff (IB.prod IG) IG ∞ v)
+    (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
+    SmoothForm.mpullback (gaugeMap (u * v))
+        (contMDiff_gaugeMap ((contMDiff_of_mem_gaugeGroup hu).mul hv)) φ =
+      SmoothForm.mpullback (gaugeMap v) (contMDiff_gaugeMap hv)
+        (SmoothForm.mpullback (gaugeMap u)
+          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) φ) := by
+  rw [SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _
+    (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup hu) v).symm φ
+
+namespace IsConnectionForm
+
+variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-- **The gauge transformation of the curvature**: `F_{Φ_u^* A} = Ad(u⁻¹) F_A`. -/
+theorem gaugeCurvature_mpullback_gaugeMap_apply
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u)
+    (x : ManifoldTotalSpace G P) (v w : TangentSpace (IB.prod IG) x) :
+    (gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A)).val x
+        ![v, w] =
+      Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ ((gaugeCurvature β A).val x ![v, w]) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have hux : MDifferentiableAt (IB.prod IG) IG u x := (hu x).mdifferentiableAt (by simp)
+  -- Pull the curvature back along `Φ_u`, whose derivative is a right translate plus a vertical
+  -- vector, and the curvature vanishes on vertical vectors.
+  rw [← mpullback_gaugeCurvature, SmoothForm.coe_mpullback, TauCeti.mpullback_apply_pair,
+    mfderiv_gaugeMap_apply hux v, mfderiv_gaugeMap_apply hux w, gaugeMap_apply]
+  -- Read the vertical parts as generators in the Lie algebra.
+  set ξ : GroupLieAlgebra IG G :=
+    (leftMaurerCartanForm IG G).val (u x) ![mfderiv (IB.prod IG) IG u x v]
+  set η : GroupLieAlgebra IG G :=
+    (leftMaurerCartanForm IG G).val (u x) ![mfderiv (IB.prod IG) IG u x w]
+  rw [ContinuousAlternatingMap.vecCons_add,
+    gaugeCurvature_apply_rightFundamentalVectorField_eq_zero hβ hA, add_zero,
+    ContinuousAlternatingMap.apply_vecCons_add_right,
+    gaugeCurvature_apply_rightFundamentalVectorField_right_eq_zero hβ hA, add_zero]
+  -- Right translation by `u(x)` transforms the curvature by `Ad(u(x)⁻¹)`.
+  have h := congrArg (fun φ ↦ φ.val x ![v, w]) (hA.mpullback_op_smul_gaugeCurvature hβ (u x))
+  simp only [SmoothForm.coe_mpullback, TauCeti.mpullback_apply_pair] at h
+  rw [h, SmoothForm.coe_mapCoeff (F := EG) (G := EG)
+    (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹)]
+  exact RoughForm.mapCoeff_apply (F := EG) (G := EG)
+    (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹) _ x ![v, w]
+
+/-- **The curvature is gauge invariant for a commutative group**: `F_{Φ_u^* A} = F_A`. -/
+theorem gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
+    gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A) =
+      gaugeCurvature β A := by
+  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
+    hA.gaugeCurvature_mpullback_gaugeMap_apply hβ hu, Lie.adjointContinuousLinearMap_eq_id]
+  -- The identity of the Lie algebra, applied to a value in the model space `EG`.
+  rfl
+
+end IsConnectionForm
+
+end Connection
+
+end TauCeti.PrincipalBundle
