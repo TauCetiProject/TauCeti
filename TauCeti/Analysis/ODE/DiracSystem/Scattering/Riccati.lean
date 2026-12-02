@@ -89,6 +89,15 @@ theorem diracScatteringRho_def (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
     diracScatteringRho 0 t z = 0 := by
   simp [diracScatteringRho_def, diracScatteringB_zero_potential]
 
+/-- The finite reflection ratio is continuous on the closed upper half-plane. -/
+theorem continuousOn_diracScatteringRho {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) :
+    ContinuousOn (fun z ↦ diracScatteringRho q T z) {z | 0 ≤ z.im} := by
+  simp only [diracScatteringRho_def]
+  have hq' : IntegrableOn q (uIcc 0 T) := uIcc_of_le hT ▸ hq
+  exact (differentiable_diracScatteringB hq').continuous.continuousOn.div
+    (differentiable_diracScatteringA hq').continuous.continuousOn
+    (fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq hT hz)
+
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=
   phase z s * diracScatteringMatrix q s z 0 1

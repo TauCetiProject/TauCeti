@@ -25,6 +25,8 @@ to reduce divergence-form operators to symmetric coefficients.
   (`_zero`, `_add`, `_smul`, `_neg`, `_sum`), transpose-invariant (`_transpose`) and commuting
   with congruences `A ↦ O A Oᵀ` (`_mul_mul_transpose`). `S` and `tr (Sᵀ S)` vanish iff `Aᵀ = -A`
   (`_eq_zero_iff`, `TauCeti.PDE.trace_transpose_coefficientSymmetricPart_mul_self_eq_zero_iff`).
+* `TauCeti.PDE.dotProduct_coefficientSymmetricPart_mulVec`: `S` has the same quadratic form
+  `ξ ⬝ᵥ (A *ᵥ ξ)` as `A`.
 -/
 
 public section
@@ -67,6 +69,15 @@ lemma coefficientSymmetricPart_eq_self_of_isSymm {A : Matrix n n ℝ} (hA : A.Is
     coefficientSymmetricPart A = A := by
   ext i j
   rw [coefficientSymmetricPart_apply, hA.apply i j]
+  ring
+
+/-- The symmetric part has the same quadratic form `ξ ⬝ᵥ (A *ᵥ ξ)` as the original coefficient
+matrix. -/
+@[simp]
+lemma dotProduct_coefficientSymmetricPart_mulVec [Fintype n] (A : Matrix n n ℝ) (ξ : n → ℝ) :
+    ξ ⬝ᵥ (coefficientSymmetricPart A *ᵥ ξ) = ξ ⬝ᵥ (A *ᵥ ξ) := by
+  rw [coefficientSymmetricPart_def, smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add,
+    dotProduct_transpose_mulVec, smul_eq_mul]
   ring
 
 /-- Subtracting its symmetric part from a coefficient matrix leaves an antisymmetric matrix. -/
