@@ -31,6 +31,8 @@ spectral sequences is an isomorphism from the first page on. This holds for all 
 * `CochainComplex.isIso_homologyMap_app_top_of_isIso_abutment`: an isomorphism on the abutments
   gives an isomorphism in cohomology.
 * `CochainComplex.isIso_homologyMap_of_isIso_spectralSequence_page`: the comparison theorem.
+* `CochainComplex.quasiIso_of_isIso_spectralSequence_page`: the comparison theorem for a morphism
+  of complexes preserving finite filtrations.
 * `CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso`: a morphism of filtrations which
   is a quasi-isomorphism on every piece induces isomorphisms on every page `r ≥ 2`.
 -/
@@ -85,15 +87,17 @@ theorem isIso_spectralObjectMap_hom_app_abutment_of_isIso_spectralSequence_page
     (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological
       (spectralObjectMap α)).hom r hr).f pq)) (n : ℤ) :
     IsIso (((spectralObjectMap α).hom n).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤)))) :=
-  isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α) n
-    (fun m i _ _ hi => isZero_spectralObject_H_bot F hF i m
-      ((F i).isZero_homology_of_eq_bot (le_bot_iff.mp (hFa ▸ hF hi)) m))
-    (fun m i _ _ hi => isZero_spectralObject_H_bot G hG i m
-      ((G i).isZero_homology_of_eq_bot (le_bot_iff.mp (hGa ▸ hG hi)) m))
-    (fun m i _ _ hi => isZero_spectralObject_H_top F hF i m
-      ((F i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hFb ▸ hF hi)) m))
-    (fun m i _ _ hi => isZero_spectralObject_H_top G hG i m
-      ((G i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hGb ▸ hG hi)) m)) r hr h
+  have hbot (m i : ℤ) (hi : i ≤ a) := isZero_spectralObject_H_bot F hF i m
+    ((F i).isZero_homology_of_eq_bot (le_bot_iff.mp (hFa ▸ hF hi)) m)
+  have hbot' (m i : ℤ) (hi : i ≤ a) := isZero_spectralObject_H_bot G hG i m
+    ((G i).isZero_homology_of_eq_bot (le_bot_iff.mp (hGa ▸ hG hi)) m)
+  have htop (m i : ℤ) (hi : b ≤ i) := isZero_spectralObject_H_top F hF i m
+    ((F i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hFb ▸ hF hi)) m)
+  have htop' (m i : ℤ) (hi : b ≤ i) := isZero_spectralObject_H_top G hG i m
+    ((G i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hGb ▸ hG hi)) m)
+  isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α)
+    (.of_isZero (hbot n) (hbot (n + 1)) (htop (n - 1)) (htop n))
+    (.of_isZero (hbot' n) (hbot' (n + 1)) (htop' (n - 1)) (htop' n)) r hr h
 
 /-- **The comparison theorem for filtered complexes.** Let `α` be a morphism between the
 functors of finite increasing filtrations `F` of `K` and `G` of `L` (`F_a = G_a = ⊥` and
@@ -109,6 +113,22 @@ theorem isIso_homologyMap_of_isIso_spectralSequence_page (F : ℤ → Subobject 
   isIso_homologyMap_app_top_of_isIso_abutment α n <|
     isIso_spectralObjectMap_hom_app_abutment_of_isIso_spectralSequence_page F hF G hG α hFa hGa
       hFb hGb r hr h n
+
+/-- **The comparison theorem for morphisms of filtered complexes.** Let `f : K ⟶ L` send each
+stage `F n` of a finite increasing filtration of `K` into the stage `G n` of a finite increasing
+filtration of `L` (`F_a = G_a = ⊥` and `F_b = G_b = ⊤`). If the induced morphism of spectral
+sequences is an isomorphism on every object of some page `r ≥ 2`, then `f` is a
+quasi-isomorphism. -/
+theorem quasiIso_of_isIso_spectralSequence_page (f : K ⟶ L) {F : ℤ → Subobject K}
+    (hF : Monotone F) {G : ℤ → Subobject L} (hG : Monotone G)
+    (hf : ∀ n, (G n).Factors ((F n).arrow ≫ f)) {a b : ℤ} (hFa : F a = ⊥) (hGa : G a = ⊥)
+    (hFb : F b = ⊤) (hGb : G b = ⊤) (r : ℤ) (hr : 2 ≤ r)
+    (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological
+      (spectralObjectMap (filtrationFunctorMap hF hG f hf))).hom r hr).f pq)) :
+    QuasiIso f :=
+  (quasiIso_filtrationFunctorMap_app_top_iff f hf).1 <| (quasiIso_iff _).2 fun n ↦
+    (quasiIsoAt_iff_isIso_homologyMap _ n).2 <|
+      isIso_homologyMap_of_isIso_spectralSequence_page F hF G hG _ hFa hGa hFb hGb r hr h n
 
 /-- **The comparison theorem for quasi-isomorphisms of filtrations.** A morphism `α` between the
 functors of increasing filtrations `F` of `K` and `G` of `L` which is a quasi-isomorphism
