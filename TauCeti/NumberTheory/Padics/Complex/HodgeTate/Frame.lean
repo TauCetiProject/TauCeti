@@ -225,13 +225,9 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
       have htr : (M.map γ * P)ᵀ = Pᵀ * ((σ g).toMatrix w w).map γ := by
         rw [Matrix.transpose_mul, ← Matrix.transpose_map, Matrix.transpose_transpose]
       rw [← Matrix.col_mul_eq_mulVec_col, ← htr, Matrix.col_apply, Matrix.transpose_apply]
-    have htw2 : twist (k i) (j g).toRingEquiv * twist c (j g).toRingEquiv =
-        twist (-(-c - k i)) (j g).toRingEquiv := by
-      rw [← twist_add]; congr 1; ring
-    rw [hentry, Matrix.transpose_apply]
+    rw [hentry, Matrix.transpose_apply, neg_sub, sub_neg_eq_add, twist_add]
     linear_combination twist (k i) (j g).toRingEquiv * hpaired -
-      (M.map γ *ᵥ P.col i) l * twist_mul_twist_neg (k i) (j g).toRingEquiv +
-      j g • P l i * htw2
+      (M.map γ *ᵥ P.col i) l * twist_mul_twist_neg (k i) (j g).toRingEquiv
   obtain ⟨d, hd, hval⟩ := exists_basis_hodgeTateMaps_of_rows w hγ
     (P.isUnit_transpose.mpr hP) hrows
   exact ⟨d, hd, fun i l ↦ by simpa [w] using hval i l⟩
@@ -263,48 +259,50 @@ private noncomputable def twistSpace (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] 
     simp only [Algebra.smul_def, smul_mul', hx]
     rw [← coe_eq, ha, mul_left_comm]
 
+private theorem mul_mem_twistSpace {m n : ℤ} {c d : ℂ_[p]}
+    (hc : c ∈ twistSpace j m) (hd : d ∈ twistSpace j n) :
+    c * d ∈ twistSpace j (m + n) := by
+  simp only [twistSpace, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
+    Set.mem_ofPred_eq] at hc hd ⊢
+  filter_upwards [hc, hd] with g hgc hgd
+  rw [smul_mul', hgc, hgd, twist_add]
+  ring
+
+private theorem inv_mem_twistSpace {m : ℤ} {c : ℂ_[p]} (hc : c ∈ twistSpace j m) :
+    c⁻¹ ∈ twistSpace j (-m) := by
+  simp only [twistSpace, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
+    Set.mem_ofPred_eq] at hc ⊢
+  filter_upwards [hc] with g hg
+  rw [smul_inv'', hg, mul_inv, ← twist_neg]
+
 private noncomputable def twistSpaceEquivNeg
     (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
     twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m) := by
   classical
-  have hinv_mem : ∀ {n : ℤ} {c : ℂ_[p]}, c ∈ twistSpace j n → c⁻¹ ∈ twistSpace j (-n) := by
-    intro n c hc
-    simp only [twistSpace, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-      Set.mem_ofPred_eq] at hc ⊢
-    filter_upwards [hc] with g hg
-    have h1 : j g • c⁻¹ = (j g • c)⁻¹ :=
-      map_inv₀ (MulSemiringAction.toRingHom _ ℂ_[p] (j g)) c
-    rw [h1, hg, mul_inv, ← twist_neg]
   by_cases hne : ∃ c₀ : ℂ_[p], c₀ ≠ 0 ∧ c₀ ∈ twistSpace j m
-  · let c₀ : ℂ_[p] := hne.choose
+  · -- If `c₀ ≠ 0` has weight `m`, multiplying by `c₀⁻²` (weight `-2m`) maps weight `m` to `-m`,
+    -- with inverse given by multiplying by `c₀²` (weight `2m`).
+    let c₀ : ℂ_[p] := hne.choose
     have hc₀ : c₀ ≠ 0 := hne.choose_spec.1
-    have hmem : ∀ᶠ g in comap j (𝓝 1), j g • c₀ = twist m (j g).toRingEquiv * c₀ :=
-      hne.choose_spec.2
-    have hinv : ∀ᶠ g in comap j (𝓝 1), j g • c₀⁻¹ = twist (-m) (j g).toRingEquiv * c₀⁻¹ :=
-      hinv_mem hne.choose_spec.2
+    have hmem : c₀ ∈ twistSpace j m := hne.choose_spec.2
+    have hinv : c₀⁻¹ ∈ twistSpace j (-m) := inv_mem_twistSpace hmem
+    have hinv2 : c₀⁻¹ * c₀⁻¹ ∈ twistSpace j (-m + -m) := mul_mem_twistSpace hinv hinv
+    have hmem2 : c₀ * c₀ ∈ twistSpace j (m + m) := mul_mem_twistSpace hmem hmem
     refine LinearEquiv.ofLinearMap
-      { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹), by
-          filter_upwards [x.property, hinv] with g hx hi
-          simp only [smul_mul', hx, hi]
-          linear_combination (x.val * twist (-m) (j g).toRingEquiv * (c₀⁻¹ * c₀⁻¹)) *
-            twist_mul_twist_neg m (j g).toRingEquiv⟩
+      { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹),
+          by convert mul_mem_twistSpace x.property hinv2 using 2; ring⟩
         map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
         map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
-      { toFun := fun y ↦ ⟨y.val * (c₀ * c₀), by
-          filter_upwards [y.property, hmem] with g hy hm
-          simp only [smul_mul', hy, hm]
-          linear_combination (y.val * twist m (j g).toRingEquiv * (c₀ * c₀)) *
-            twist_neg_mul_twist m (j g).toRingEquiv⟩
+      { toFun := fun y ↦ ⟨y.val * (c₀ * c₀),
+          by convert mul_mem_twistSpace y.property hmem2 using 2; ring⟩
         map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
         map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
       (by ext y; simp [mul_assoc, hc₀]) (by ext x; simp [mul_assoc, hc₀])
-  · have hbot1 : twistSpace j m = ⊥ := by
-      rw [Submodule.eq_bot_iff]
-      intro c hc; by_contra hne0; exact hne ⟨c, hne0, hc⟩
-    have hbot2 : twistSpace j (-m) = ⊥ := by
-      rw [Submodule.eq_bot_iff]
-      intro c hc; by_contra hne0
-      exact hne ⟨c⁻¹, inv_ne_zero hne0, by simpa only [neg_neg] using hinv_mem hc⟩
+  · have hbot1 : twistSpace j m = ⊥ :=
+      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦ hne ⟨c, hne0, hc⟩
+    have hbot2 : twistSpace j (-m) = ⊥ :=
+      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦
+        hne ⟨c⁻¹, inv_ne_zero hne0, by simpa only [neg_neg] using inv_mem_twistSpace hc⟩
     exact (LinearEquiv.ofEq _ _ hbot1).trans (LinearEquiv.ofEq _ _ hbot2).symm
 
 private theorem mem_hodgeTateMaps_iff_repr {e : Basis ι R T}
@@ -317,6 +315,14 @@ private theorem mem_hodgeTateMaps_iff_repr {e : Basis ι R T}
       b i (ρ g (e l)) = twist (-k i) (j g).toRingEquiv * j g • Q i l :=
     Filter.eventually_all.mpr fun i ↦ Filter.eventually_all.mpr fun l ↦ by
       filter_upwards [(mem_hodgeTateMaps.mp (hb i)) (e l)] with g hg; simpa only [hval] using hg
+  have hfe (l : ι) : f (e l) = ∑ i, b.repr f i * Q i l := by
+    conv_lhs => rw [← b.sum_repr f]
+    simp [-Basis.sum_repr, hval]
+  have hfρ (g : Γ) (l : ι)
+      (hbg : ∀ i, b i (ρ g (e l)) = twist (-k i) (j g).toRingEquiv * j g • Q i l) :
+      f (ρ g (e l)) = ∑ i, b.repr f i * (twist (-k i) (j g).toRingEquiv * j g • Q i l) := by
+    conv_lhs => rw [← b.sum_repr f]
+    simp [-Basis.sum_repr, hbg]
   constructor
   · intro hf i
     have hf_all := Filter.eventually_all.mpr fun l ↦ (mem_hodgeTateMaps.mp hf) (e l)
@@ -327,33 +333,27 @@ private theorem mem_hodgeTateMaps_iff_repr {e : Basis ι R T}
     have hα : α ᵥ* Q.map φ = 0 := by
       ext l
       have hfl := hfg l
-      conv_lhs at hfl => rw [← b.sum_repr f]
-      conv_rhs at hfl => rw [← b.sum_repr f]
-      simp only [LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, hbg, hval, Finset.smul_sum, smul_mul', Finset.mul_sum] at hfl
+      rw [hfρ g l (fun r ↦ hbg r l), hfe l, Finset.smul_sum, Finset.mul_sum] at hfl
       simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, Pi.zero_apply, α, φ,
-        MulSemiringAction.toRingHom_apply, sub_mul, Finset.sum_sub_distrib, mul_assoc]
+        MulSemiringAction.toRingHom_apply, sub_mul, Finset.sum_sub_distrib, smul_mul',
+        mul_assoc] at hfl ⊢
       exact sub_eq_zero.mpr hfl
     have heq : b.repr f i * twist (-k i) (j g).toRingEquiv =
         twist (-v) (j g).toRingEquiv * j g • b.repr f i :=
       sub_eq_zero.mp <| by
         simpa only [Matrix.vecMul_vecMul, map_mul_map_nonsing_inv φ hQ, Matrix.vecMul_one,
           Matrix.zero_vecMul, Pi.zero_apply] using congrFun (congrArg (· ᵥ* Q⁻¹.map φ) hα) i
-    have htw2 : twist v (j g).toRingEquiv * twist (-k i) (j g).toRingEquiv =
-        twist (v - k i) (j g).toRingEquiv := by rw [← twist_add, ← sub_eq_add_neg]
+    rw [sub_eq_add_neg, twist_add]
     linear_combination -(j g • b.repr f i) * twist_mul_twist_neg v (j g).toRingEquiv -
-      twist v (j g).toRingEquiv * heq + b.repr f i * htw2
+      twist v (j g).toRingEquiv * heq
   · intro hc
     refine mem_hodgeTateMaps_of_span e.span_eq hγ fun x ⟨l, hl⟩ ↦ hl ▸ ?_
     filter_upwards [hb_all, Filter.eventually_all.mpr hc] with g hbg hcg
-    conv_lhs => rw [← b.sum_repr f]
-    conv_rhs => rw [← b.sum_repr f]
-    simp only [LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, hbg, hval, Finset.smul_sum, smul_mul', hcg, Finset.mul_sum]
+    rw [hfρ g l (fun r ↦ hbg r l), hfe l, Finset.smul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have htw : twist (-v) (j g).toRingEquiv * twist (v - k i) (j g).toRingEquiv =
-        twist (-k i) (j g).toRingEquiv := by rw [← twist_add]; congr 1; ring
-    linear_combination -(b.repr f i * j g • Q i l) * htw
+    rw [smul_mul', hcg i, sub_eq_add_neg, twist_add]
+    linear_combination -(b.repr f i * twist (-k i) (j g).toRingEquiv * j g • Q i l) *
+      twist_neg_mul_twist v (j g).toRingEquiv
 
 private noncomputable def hodgeTateMapsEquivPi {e : Basis ι R T}
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
