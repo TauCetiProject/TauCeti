@@ -259,19 +259,21 @@ private noncomputable def twistSpace (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] 
     simp only [Algebra.smul_def, smul_mul', hx]
     rw [← coe_eq, ha, mul_left_comm]
 
+private theorem mem_twistSpace {m : ℤ} {c : ℂ_[p]} :
+    c ∈ twistSpace j m ↔ ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c :=
+  Iff.rfl
+
 private theorem mul_mem_twistSpace {m n : ℤ} {c d : ℂ_[p]}
     (hc : c ∈ twistSpace j m) (hd : d ∈ twistSpace j n) :
     c * d ∈ twistSpace j (m + n) := by
-  simp only [twistSpace, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-    Set.mem_ofPred_eq] at hc hd ⊢
+  rw [mem_twistSpace] at hc hd ⊢
   filter_upwards [hc, hd] with g hgc hgd
   rw [smul_mul', hgc, hgd, twist_add]
   ring
 
 private theorem inv_mem_twistSpace {m : ℤ} {c : ℂ_[p]} (hc : c ∈ twistSpace j m) :
     c⁻¹ ∈ twistSpace j (-m) := by
-  simp only [twistSpace, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-    Set.mem_ofPred_eq] at hc ⊢
+  rw [mem_twistSpace] at hc ⊢
   filter_upwards [hc] with g hg
   rw [smul_inv'', hg, mul_inv, ← twist_neg]
 
