@@ -131,6 +131,10 @@ lemma injective_objEquiv_nonDegenerateEquiv (k : Fin (p + 1)) :
 lemma objEquiv_nonDegenerateEquiv_apply (k : Fin (p + 1)) (j : Fin (p + 2)) :
     prodStdSimplex.objEquiv (nonDegenerateEquiv.{u} k).val j =
       (k.predAbove j, if j ≤ k.castSucc then 0 else 1) := by
+  -- This unfolds the coordinates of `nonDegenerateEquiv k` (Mathlib's `nonDegenerateEquiv_fst`
+  -- and `nonDegenerateEquiv_snd`, both `rfl`) and the evaluation of `objEquiv` (Mathlib's
+  -- `objEquiv_apply_fst` and `objEquiv_apply_snd`, both `rfl`). Rewriting with these lemmas fails:
+  -- they are stated for `Δ[p] _⦋n⦌ ⊗ Δ[1] _⦋n⦌`, and the simplex here lies in `(Δ[p] ⊗ Δ[1]) _⦋n⦌`.
   change (k.predAbove j, stdSimplex.objMk₁.{u} k.succ.castSucc j) = _
   rw [stdSimplex.objMk₁_apply]
   congr 2

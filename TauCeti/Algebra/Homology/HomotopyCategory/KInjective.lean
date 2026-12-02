@@ -87,9 +87,10 @@ instance isKInjective_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L)
 
 /-- The mapping cocone of a map between K-injective complexes is K-injective. -/
 instance isKInjective_mappingCocone {K L : CochainComplex C ℤ} (f : K ⟶ L)
-    [K.IsKInjective] [L.IsKInjective] : (mappingCocone f).IsKInjective := by
-  unfold mappingCocone
-  infer_instance
+    [K.IsKInjective] [L.IsKInjective] : (mappingCocone f).IsKInjective :=
+  -- Mathlib defines `mappingCocone f` as `(mappingCone f)⟦(-1 : ℤ)⟧`, and shifts preserve
+  -- K-injectivity.
+  inferInstanceAs ((mappingCone f)⟦(-1 : ℤ)⟧).IsKInjective
 
 /-- **Products of K-injective complexes are K-injective.** If `c` is a product of a family of
 K-injective cochain complexes, then its cone point is K-injective. -/

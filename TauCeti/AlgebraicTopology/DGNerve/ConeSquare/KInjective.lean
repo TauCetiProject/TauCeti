@@ -44,22 +44,17 @@ lemma isKInjective_mappingConeTriangle_obj (i : Fin 3) :
   rw [dgNerve.mappingConeTriangle_obj]
   fin_cases i <;> dsimp <;> infer_instance
 
-/-- Every vertex of the ambient `mappingConeZeroTriangle` is K-injective. -/
-lemma isKInjective_mappingConeZeroTriangle_obj (i : Fin 3) :
-    ((dgNerve.mappingConeZeroTriangle R f).obj i).IsKInjective := by
-  rw [dgNerve.mappingConeZeroTriangle_obj]
+/-- Every vertex of the ambient `zeroTriangle` is K-injective. -/
+lemma isKInjective_zeroTriangle_obj (A B : CochainComplex C ℤ)
+    [A.IsKInjective] [B.IsKInjective] (i : Fin 3) :
+    ((dgNerve.zeroTriangle R A B).obj i).IsKInjective := by
+  rw [dgNerve.zeroTriangle_obj]
   fin_cases i <;> dsimp <;> infer_instance
 
 /-- Every vertex of the ambient `mappingCoconeTriangle` is K-injective. -/
 lemma isKInjective_mappingCoconeTriangle_obj (i : Fin 3) :
     ((dgNerve.mappingCoconeTriangle R f).obj i).IsKInjective := by
   rw [dgNerve.mappingCoconeTriangle_obj]
-  fin_cases i <;> dsimp <;> infer_instance
-
-/-- Every vertex of the ambient `mappingCoconeZeroTriangle` is K-injective. -/
-lemma isKInjective_mappingCoconeZeroTriangle_obj (i : Fin 3) :
-    ((dgNerve.mappingCoconeZeroTriangle R f).obj i).IsKInjective := by
-  rw [dgNerve.mappingCoconeZeroTriangle_obj]
   fin_cases i <;> dsimp <;> infer_instance
 
 /-- The lifted `mappingConeTriangle` in the K-injective dg nerve. -/
@@ -76,18 +71,20 @@ lemma mapDGNerveSimplex_inclusion_mappingConeTriangle :
   rw [mappingConeTriangle]
   exact DGNerve.Simplex.mapDGNerveSimplex_inclusion_liftDGFullSubcategory _ _
 
-/-- The lifted `mappingConeZeroTriangle` in the K-injective dg nerve. -/
-def mappingConeZeroTriangle : (dgNerve R (KInjectiveDGCategory C)) _⦋2⦌ :=
-  (dgNerve.mappingConeZeroTriangle R f).liftDGFullSubcategory
+/-- The lifted `zeroTriangle` in the K-injective dg nerve. -/
+def zeroTriangle (A B : CochainComplex C ℤ)
+    [A.IsKInjective] [B.IsKInjective] : (dgNerve R (KInjectiveDGCategory C)) _⦋2⦌ :=
+  (dgNerve.zeroTriangle R A B).liftDGFullSubcategory
     (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)
-    (isKInjective_mappingConeZeroTriangle_obj R f)
+    (isKInjective_zeroTriangle_obj R A B)
 
 /-- Forgetting the lifted triangle gives the original triangle of complexes. -/
 @[simp]
-lemma mapDGNerveSimplex_inclusion_mappingConeZeroTriangle :
-    (DGFullSubcategory.inclusion (R := R)).mapDGNerveSimplex (mappingConeZeroTriangle R f) =
-      dgNerve.mappingConeZeroTriangle R f := by
-  rw [mappingConeZeroTriangle]
+lemma mapDGNerveSimplex_inclusion_zeroTriangle (A B : CochainComplex C ℤ)
+    [A.IsKInjective] [B.IsKInjective] :
+    (DGFullSubcategory.inclusion (R := R)).mapDGNerveSimplex (zeroTriangle R A B) =
+      dgNerve.zeroTriangle R A B := by
+  rw [zeroTriangle]
   exact DGNerve.Simplex.mapDGNerveSimplex_inclusion_liftDGFullSubcategory _ _
 
 /-- The lifted `mappingCoconeTriangle` in the K-injective dg nerve. -/
@@ -104,19 +101,10 @@ lemma mapDGNerveSimplex_inclusion_mappingCoconeTriangle :
   rw [mappingCoconeTriangle]
   exact DGNerve.Simplex.mapDGNerveSimplex_inclusion_liftDGFullSubcategory _ _
 
-/-- The lifted `mappingCoconeZeroTriangle` in the K-injective dg nerve. -/
-def mappingCoconeZeroTriangle : (dgNerve R (KInjectiveDGCategory C)) _⦋2⦌ :=
-  (dgNerve.mappingCoconeZeroTriangle R f).liftDGFullSubcategory
-    (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)
-    (isKInjective_mappingCoconeZeroTriangle_obj R f)
-
-/-- Forgetting the lifted triangle gives the original triangle of complexes. -/
-@[simp]
-lemma mapDGNerveSimplex_inclusion_mappingCoconeZeroTriangle :
-    (DGFullSubcategory.inclusion (R := R)).mapDGNerveSimplex (mappingCoconeZeroTriangle R f) =
-      dgNerve.mappingCoconeZeroTriangle R f := by
-  rw [mappingCoconeZeroTriangle]
-  exact DGNerve.Simplex.mapDGNerveSimplex_inclusion_liftDGFullSubcategory _ _
+/- The formulas for a lifted simplex are applied as terms in the next lemmas. The triangles have
+type `(dgNerve R _) _⦋2⦌`, while `DGNerve.Simplex.liftDGFullSubcategory_obj` and
+`DGNerve.Simplex.liftDGFullSubcategory_coh` are stated for `DGNerve.Simplex R _ 2`. These types
+agree by unfolding `dgNerve`, which elaboration does but the pattern matching of `rw` does not. -/
 
 /-- The underlying complex at each vertex of the lifted triangle. -/
 @[simp]
@@ -124,9 +112,8 @@ lemma mappingConeTriangle_obj_obj (i : Fin 3) :
     ((mappingConeTriangle R f).obj i).obj =
       ![X, Y, mappingCone f] i := by
   rw [mappingConeTriangle]
-  -- The vertex of the lift has the ambient vertex as its underlying complex.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_obj]
-  exact congr_fun (dgNerve.mappingConeTriangle_obj R f) i
+  exact (congrArg DGFullSubcategory.obj (DGNerve.Simplex.liftDGFullSubcategory_obj _ _ i)).trans
+    (congr_fun (dgNerve.mappingConeTriangle_obj R f) i)
 
 /-- Lifting the triangle retains its specified homotopy. -/
 @[simp]
@@ -134,29 +121,28 @@ lemma mappingConeTriangle_coh :
     (mappingConeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
       mappingCone.inl f := by
   rw [mappingConeTriangle]
-  -- Coherences of the full dg subcategory are the ambient cochains.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_coh]
-  exact dgNerve.mappingConeTriangle_coh R f
+  exact (heq_of_eq (DGNerve.Simplex.liftDGFullSubcategory_coh ..)).trans
+    (dgNerve.mappingConeTriangle_coh R f)
 
 /-- The underlying complex at each vertex of the lifted triangle. -/
 @[simp]
-lemma mappingConeZeroTriangle_obj_obj (i : Fin 3) :
-    ((mappingConeZeroTriangle R f).obj i).obj =
-      ![X, (0 : CochainComplex C ℤ), mappingCone f] i := by
-  rw [mappingConeZeroTriangle]
-  -- The vertex of the lift has the ambient vertex as its underlying complex.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_obj]
-  exact congr_fun (dgNerve.mappingConeZeroTriangle_obj R f) i
+lemma zeroTriangle_obj_obj (A B : CochainComplex C ℤ)
+    [A.IsKInjective] [B.IsKInjective] (i : Fin 3) :
+    ((zeroTriangle R A B).obj i).obj =
+      ![A, (0 : CochainComplex C ℤ), B] i := by
+  rw [zeroTriangle]
+  exact (congrArg DGFullSubcategory.obj (DGNerve.Simplex.liftDGFullSubcategory_obj _ _ i)).trans
+    (congr_fun (dgNerve.zeroTriangle_obj R A B) i)
 
 /-- Lifting the triangle retains its specified homotopy. -/
 @[simp]
-lemma mappingConeZeroTriangle_coh :
-    (mappingConeZeroTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
-      (0 : HomComplex.Cochain X (mappingCone f) (-1)) := by
-  rw [mappingConeZeroTriangle]
-  -- Coherences of the full dg subcategory are the ambient cochains.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_coh]
-  exact dgNerve.mappingConeZeroTriangle_coh R f
+lemma zeroTriangle_coh (A B : CochainComplex C ℤ)
+    [A.IsKInjective] [B.IsKInjective] :
+    (zeroTriangle R A B).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
+      (0 : HomComplex.Cochain A B (-1)) := by
+  rw [zeroTriangle]
+  exact (heq_of_eq (DGNerve.Simplex.liftDGFullSubcategory_coh ..)).trans
+    (dgNerve.zeroTriangle_coh R A B)
 
 /-- The underlying complex at each vertex of the lifted triangle. -/
 @[simp]
@@ -164,9 +150,8 @@ lemma mappingCoconeTriangle_obj_obj (i : Fin 3) :
     ((mappingCoconeTriangle R f).obj i).obj =
       ![mappingCocone f, X, Y] i := by
   rw [mappingCoconeTriangle]
-  -- The vertex of the lift has the ambient vertex as its underlying complex.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_obj]
-  exact congr_fun (dgNerve.mappingCoconeTriangle_obj R f) i
+  exact (congrArg DGFullSubcategory.obj (DGNerve.Simplex.liftDGFullSubcategory_obj _ _ i)).trans
+    (congr_fun (dgNerve.mappingCoconeTriangle_obj R f) i)
 
 /-- Lifting the triangle retains its specified homotopy. -/
 @[simp]
@@ -174,29 +159,8 @@ lemma mappingCoconeTriangle_coh :
     (mappingCoconeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
       -mappingCocone.snd f := by
   rw [mappingCoconeTriangle]
-  -- Coherences of the full dg subcategory are the ambient cochains.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_coh]
-  exact dgNerve.mappingCoconeTriangle_coh R f
-
-/-- The underlying complex at each vertex of the lifted triangle. -/
-@[simp]
-lemma mappingCoconeZeroTriangle_obj_obj (i : Fin 3) :
-    ((mappingCoconeZeroTriangle R f).obj i).obj =
-      ![mappingCocone f, (0 : CochainComplex C ℤ), Y] i := by
-  rw [mappingCoconeZeroTriangle]
-  -- The vertex of the lift has the ambient vertex as its underlying complex.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_obj]
-  exact congr_fun (dgNerve.mappingCoconeZeroTriangle_obj R f) i
-
-/-- Lifting the triangle retains its specified homotopy. -/
-@[simp]
-lemma mappingCoconeZeroTriangle_coh :
-    (mappingCoconeZeroTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
-      (0 : HomComplex.Cochain (mappingCocone f) Y (-1)) := by
-  rw [mappingCoconeZeroTriangle]
-  -- Coherences of the full dg subcategory are the ambient cochains.
-  erw [DGNerve.Simplex.liftDGFullSubcategory_coh]
-  exact dgNerve.mappingCoconeZeroTriangle_coh R f
+  exact (heq_of_eq (DGNerve.Simplex.liftDGFullSubcategory_coh ..)).trans
+    (dgNerve.mappingCoconeTriangle_coh R f)
 
 /-- The candidate mappingCone square in the dg nerve of K-injective complexes: the lift of
 `TauCeti.dgNerve.mappingConeSquare`, all of whose vertices are K-injective. -/
@@ -206,7 +170,7 @@ def mappingConeSquare : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (KInjectiveDGCategory C) :
       ⟨by
         rw [dgNerve.ι_zero_mappingConeSquare R f,
           dgNerve.range_yonedaEquiv_symm_le_fullEnhancedSubcategory_iff]
-        exact isKInjective_mappingConeZeroTriangle_obj R f, by
+        exact isKInjective_zeroTriangle_obj R X (mappingCone f), by
         rw [dgNerve.ι_one_mappingConeSquare R f,
           dgNerve.range_yonedaEquiv_symm_le_fullEnhancedSubcategory_iff]
         exact isKInjective_mappingConeTriangle_obj R f⟩)
@@ -222,11 +186,11 @@ lemma mappingConeSquare_comp_inclusion :
 @[reassoc (attr := simp)]
 lemma ι_zero_mappingConeSquare :
     prodStdSimplex₁.ι 0 ≫ mappingConeSquare R f =
-      SSet.yonedaEquiv.symm (mappingConeZeroTriangle R f) := by
+      SSet.yonedaEquiv.symm (zeroTriangle R X (mappingCone f)) := by
   rw [← cancel_mono (DGFullSubcategory.inclusion (R := R)).mapDGNerve, Category.assoc,
     mappingConeSquare_comp_inclusion, dgNerve.ι_zero_mappingConeSquare,
     SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app,
-    mapDGNerveSimplex_inclusion_mappingConeZeroTriangle]
+    mapDGNerveSimplex_inclusion_zeroTriangle]
 
 /-- The lower triangle of the K-injective cone square is the lifted triangle through `Y`,
 with coherence `mappingCone.inl f`. -/
@@ -247,7 +211,7 @@ def mappingCoconeSquare : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (KInjectiveDGCategory C)
       ⟨by
         rw [dgNerve.ι_zero_mappingCoconeSquare R f,
           dgNerve.range_yonedaEquiv_symm_le_fullEnhancedSubcategory_iff]
-        exact isKInjective_mappingCoconeZeroTriangle_obj R f, by
+        exact isKInjective_zeroTriangle_obj R (mappingCocone f) Y, by
         rw [dgNerve.ι_one_mappingCoconeSquare R f,
           dgNerve.range_yonedaEquiv_symm_le_fullEnhancedSubcategory_iff]
         exact isKInjective_mappingCoconeTriangle_obj R f⟩)
@@ -263,11 +227,11 @@ lemma mappingCoconeSquare_comp_inclusion :
 @[reassoc (attr := simp)]
 lemma ι_zero_mappingCoconeSquare :
     prodStdSimplex₁.ι 0 ≫ mappingCoconeSquare R f =
-      SSet.yonedaEquiv.symm (mappingCoconeZeroTriangle R f) := by
+      SSet.yonedaEquiv.symm (zeroTriangle R (mappingCocone f) Y) := by
   rw [← cancel_mono (DGFullSubcategory.inclusion (R := R)).mapDGNerve, Category.assoc,
     mappingCoconeSquare_comp_inclusion, dgNerve.ι_zero_mappingCoconeSquare,
     SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app,
-    mapDGNerveSimplex_inclusion_mappingCoconeZeroTriangle]
+    mapDGNerveSimplex_inclusion_zeroTriangle]
 
 /-- The lower triangle of the K-injective cocone square is the lifted triangle through `X`,
 with coherence `-mappingCocone.snd f`. -/

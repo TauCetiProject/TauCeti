@@ -17,7 +17,8 @@ For a cochain map `f : X ⟶ Y`, the native dg nerve contains the candidate cofi
 with corners `X, Y, 0, mappingCone f` and the candidate fiber square with corners
 `mappingCocone f, X, 0, Y`. Their diagonals are zero. The triangle through `Y` in the
 first square carries `mappingCone.inl f`; the triangle through `X` in the second carries
-`-mappingCocone.snd f`. The triangles through zero carry zero homotopies.
+`-mappingCocone.snd f`. The triangles through zero are both instances of
+`TauCeti.dgNerve.zeroTriangle` and carry zero homotopies.
 
 These are coherent diagrams, with both triangles specified. No universal property of
 either square is asserted here. The construction uses Mathlib's mapping cone differential
@@ -50,17 +51,17 @@ def mappingConeTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
       simp only [Submodule.coe_zero, sub_zero]
       exact mappingCone.δ_inl f)
 
-/-- The triangle `X → 0 → Cone(f)` with zero long edge and zero homotopy. -/
-def mappingConeZeroTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
-  DGNerve.Simplex.mk₂ (0 : dgCycles R X (0 : CochainComplex C ℤ))
-    (0 : dgCycles R (0 : CochainComplex C ℤ) (mappingCone f)) 0 0 (by simp [dgCompZero_def])
+/-- The triangle `A → 0 → B` with zero long edge and zero homotopy. -/
+def zeroTriangle (A B : CochainComplex C ℤ) : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
+  DGNerve.Simplex.mk₂ (0 : dgCycles R A (0 : CochainComplex C ℤ))
+    (0 : dgCycles R (0 : CochainComplex C ℤ) B) 0 0 (by simp [dgCompZero_def])
 
-/-- The upper triangle of the candidate cone square is the route through zero. -/
+/-- The triangle through zero has zero long edge. -/
 @[simp]
-lemma δ_one_mappingConeZeroTriangle :
-    (dgNerve R (CochainComplex C ℤ)).δ 1 (mappingConeZeroTriangle R f) =
-      DGNerve.Simplex.edge (0 : dgCycles R X (mappingCone f)) := by
-  rw [dgNerve_δ, mappingConeZeroTriangle, DGNerve.Simplex.mk₂_map_δ_one]
+lemma δ_one_zeroTriangle (A B : CochainComplex C ℤ) :
+    (dgNerve R (CochainComplex C ℤ)).δ 1 (zeroTriangle R A B) =
+      DGNerve.Simplex.edge (0 : dgCycles R A B) := by
+  rw [dgNerve_δ, zeroTriangle, DGNerve.Simplex.mk₂_map_δ_one]
 
 omit [HasZeroObject C] in
 /-- The cone triangle has zero long edge. -/
@@ -73,7 +74,7 @@ lemma δ_one_mappingConeTriangle :
 /-- The candidate cofiber square, with `X` at `(0,0)`, `Y` at `(1,0)`, zero at `(0,1)`
 and the mapping cone at `(1,1)`. -/
 def mappingConeSquare : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (CochainComplex C ℤ) :=
-  prodStdSimplex₁.squareDesc (SSet.yonedaEquiv.symm (mappingConeZeroTriangle R f))
+  prodStdSimplex₁.squareDesc (SSet.yonedaEquiv.symm (zeroTriangle R X (mappingCone f)))
     (SSet.yonedaEquiv.symm (mappingConeTriangle R f)) (by
       rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm]
       simp)
@@ -82,7 +83,7 @@ def mappingConeSquare : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (CochainComplex C ℤ) :=
 @[reassoc (attr := simp)]
 lemma ι_zero_mappingConeSquare :
     prodStdSimplex₁.ι 0 ≫ mappingConeSquare R f =
-      SSet.yonedaEquiv.symm (mappingConeZeroTriangle R f) := by
+      SSet.yonedaEquiv.symm (zeroTriangle R X (mappingCone f)) := by
   simp [mappingConeSquare]
 
 /-- Restriction of the cone square to its triangle through `Y`. -/
@@ -99,21 +100,8 @@ def mappingCoconeTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
       simp only [cochainHomLinearEquivDGCycles_apply_coe]
       rw [dgCompZero_ofHom, dgDifferential_linearHomComplex]
       simp only [Submodule.coe_zero, sub_zero]
-      rw [δ_neg]
-      exact (show -δ (-1) 0 (mappingCocone.snd f) = Cochain.ofHom (mappingCocone.fst f ≫ f) by
-        rw [mappingCocone.δ_snd, neg_neg]))
-
-/-- The triangle `Cocone(f) → 0 → Y` with zero long edge and zero homotopy. -/
-def mappingCoconeZeroTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
-  DGNerve.Simplex.mk₂ (0 : dgCycles R (mappingCocone f) (0 : CochainComplex C ℤ))
-    (0 : dgCycles R (0 : CochainComplex C ℤ) Y) 0 0 (by simp [dgCompZero_def])
-
-/-- The triangle through zero has zero long edge. -/
-@[simp]
-lemma δ_one_mappingCoconeZeroTriangle :
-    (dgNerve R (CochainComplex C ℤ)).δ 1 (mappingCoconeZeroTriangle R f) =
-      DGNerve.Simplex.edge (0 : dgCycles R (mappingCocone f) Y) := by
-  rw [dgNerve_δ, mappingCoconeZeroTriangle, DGNerve.Simplex.mk₂_map_δ_one]
+      rw [δ_neg, neg_eq_iff_eq_neg]
+      exact mappingCocone.δ_snd f)
 
 omit [HasZeroObject C] in
 /-- The cocone triangle has zero long edge. -/
@@ -126,7 +114,7 @@ lemma δ_one_mappingCoconeTriangle :
 /-- The candidate fiber square, with `Cocone(f)` at `(0,0)`, `X` at `(1,0)`, zero at `(0,1)`
 and `Y` at `(1,1)`. -/
 def mappingCoconeSquare : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (CochainComplex C ℤ) :=
-  prodStdSimplex₁.squareDesc (SSet.yonedaEquiv.symm (mappingCoconeZeroTriangle R f))
+  prodStdSimplex₁.squareDesc (SSet.yonedaEquiv.symm (zeroTriangle R (mappingCocone f) Y))
     (SSet.yonedaEquiv.symm (mappingCoconeTriangle R f)) (by
       rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm]
       simp)
@@ -135,7 +123,7 @@ def mappingCoconeSquare : Δ[1] ⊗ Δ[1] ⟶ dgNerve R (CochainComplex C ℤ) :
 @[reassoc (attr := simp)]
 lemma ι_zero_mappingCoconeSquare :
     prodStdSimplex₁.ι 0 ≫ mappingCoconeSquare R f =
-      SSet.yonedaEquiv.symm (mappingCoconeZeroTriangle R f) := by
+      SSet.yonedaEquiv.symm (zeroTriangle R (mappingCocone f) Y) := by
   simp [mappingCoconeSquare]
 
 /-- Restriction of the cocone square to its triangle through `X`. -/
@@ -177,34 +165,34 @@ lemma δ_zero_mappingConeTriangle :
       DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ (mappingCone.inr f)) := by
   rw [dgNerve_δ, mappingConeTriangle, DGNerve.Simplex.mk₂_map_δ_zero]
 
-/-- The ordered vertices of `mappingConeZeroTriangle`. -/
+/-- The ordered vertices of `zeroTriangle`. -/
 @[simp]
-lemma mappingConeZeroTriangle_obj :
-    DGNerve.Simplex.obj (mappingConeZeroTriangle R f) =
-      ![X, (0 : CochainComplex C ℤ), mappingCone f] := by
-  simp [mappingConeZeroTriangle]
+lemma zeroTriangle_obj (A B : CochainComplex C ℤ) :
+    DGNerve.Simplex.obj (zeroTriangle R A B) =
+      ![A, (0 : CochainComplex C ℤ), B] := by
+  simp [zeroTriangle]
 
-/-- The homotopy carried by `mappingConeZeroTriangle`. -/
+/-- The homotopy carried by `zeroTriangle`. -/
 @[simp]
-lemma mappingConeZeroTriangle_coh :
-    (mappingConeZeroTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
-      (0 : Cochain X (mappingCone f) (-1)) := by
-  rw [mappingConeZeroTriangle]
+lemma zeroTriangle_coh (A B : CochainComplex C ℤ) :
+    (zeroTriangle R A B).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
+      (0 : Cochain A B (-1)) := by
+  rw [zeroTriangle]
   exact DGNerve.Simplex.mk₂_coh_zero_two_singleton_heq _ _ _ _ _
 
-/-- The first edge of `mappingConeZeroTriangle`. -/
+/-- The first edge of `zeroTriangle`. -/
 @[simp]
-lemma δ_two_mappingConeZeroTriangle :
-    (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingConeZeroTriangle R f) =
-      DGNerve.Simplex.edge ((0 : dgCycles R X (0 : CochainComplex C ℤ))) := by
-  rw [dgNerve_δ, mappingConeZeroTriangle, DGNerve.Simplex.mk₂_map_δ_two]
+lemma δ_two_zeroTriangle (A B : CochainComplex C ℤ) :
+    (dgNerve R (CochainComplex C ℤ)).δ 2 (zeroTriangle R A B) =
+      DGNerve.Simplex.edge ((0 : dgCycles R A (0 : CochainComplex C ℤ))) := by
+  rw [dgNerve_δ, zeroTriangle, DGNerve.Simplex.mk₂_map_δ_two]
 
-/-- The second edge of `mappingConeZeroTriangle`. -/
+/-- The second edge of `zeroTriangle`. -/
 @[simp]
-lemma δ_zero_mappingConeZeroTriangle :
-    (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeZeroTriangle R f) =
-      DGNerve.Simplex.edge ((0 : dgCycles R (0 : CochainComplex C ℤ) (mappingCone f))) := by
-  rw [dgNerve_δ, mappingConeZeroTriangle, DGNerve.Simplex.mk₂_map_δ_zero]
+lemma δ_zero_zeroTriangle (A B : CochainComplex C ℤ) :
+    (dgNerve R (CochainComplex C ℤ)).δ 0 (zeroTriangle R A B) =
+      DGNerve.Simplex.edge ((0 : dgCycles R (0 : CochainComplex C ℤ) B)) := by
+  rw [dgNerve_δ, zeroTriangle, DGNerve.Simplex.mk₂_map_δ_zero]
 
 omit [HasZeroObject C] in
 /-- The ordered vertices of `mappingCoconeTriangle`. -/
@@ -238,35 +226,6 @@ lemma δ_zero_mappingCoconeTriangle :
       DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ f) := by
   rw [dgNerve_δ, mappingCoconeTriangle, DGNerve.Simplex.mk₂_map_δ_zero]
 
-/-- The ordered vertices of `mappingCoconeZeroTriangle`. -/
-@[simp]
-lemma mappingCoconeZeroTriangle_obj :
-    DGNerve.Simplex.obj (mappingCoconeZeroTriangle R f) =
-      ![mappingCocone f, (0 : CochainComplex C ℤ), Y] := by
-  simp [mappingCoconeZeroTriangle]
-
-/-- The homotopy carried by `mappingCoconeZeroTriangle`. -/
-@[simp]
-lemma mappingCoconeZeroTriangle_coh :
-    (mappingCoconeZeroTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍
-      (0 : Cochain (mappingCocone f) Y (-1)) := by
-  rw [mappingCoconeZeroTriangle]
-  exact DGNerve.Simplex.mk₂_coh_zero_two_singleton_heq _ _ _ _ _
-
-/-- The first edge of `mappingCoconeZeroTriangle`. -/
-@[simp]
-lemma δ_two_mappingCoconeZeroTriangle :
-    (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeZeroTriangle R f) =
-      DGNerve.Simplex.edge ((0 : dgCycles R (mappingCocone f) (0 : CochainComplex C ℤ))) := by
-  rw [dgNerve_δ, mappingCoconeZeroTriangle, DGNerve.Simplex.mk₂_map_δ_two]
-
-/-- The second edge of `mappingCoconeZeroTriangle`. -/
-@[simp]
-lemma δ_zero_mappingCoconeZeroTriangle :
-    (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingCoconeZeroTriangle R f) =
-      DGNerve.Simplex.edge ((0 : dgCycles R (0 : CochainComplex C ℤ) Y)) := by
-  rw [dgNerve_δ, mappingCoconeZeroTriangle, DGNerve.Simplex.mk₂_map_δ_zero]
-
 /-- The bottom edge of the candidate mappingCone square. -/
 @[reassoc (attr := simp)]
 lemma mappingConeSquare_bottom :
@@ -291,7 +250,7 @@ lemma mappingConeSquare_left :
       SSet.yonedaEquiv.symm (DGNerve.Simplex.edge
         ((0 : dgCycles R X (0 : CochainComplex C ℤ)))) := by
   rw [← prodStdSimplex₁.δ_two_ι_zero_eq_lift_assoc, ι_zero_mappingConeSquare,
-    stdSimplex.δ_comp_yonedaEquiv_symm, δ_two_mappingConeZeroTriangle]
+    stdSimplex.δ_comp_yonedaEquiv_symm, δ_two_zeroTriangle]
 
 /-- The top edge of the candidate mappingCone square. -/
 @[reassoc (attr := simp)]
@@ -300,7 +259,7 @@ lemma mappingConeSquare_top :
       SSet.yonedaEquiv.symm (DGNerve.Simplex.edge
         ((0 : dgCycles R (0 : CochainComplex C ℤ) (mappingCone f)))) := by
   rw [← prodStdSimplex₁.δ_zero_ι_zero_eq_lift_assoc, ι_zero_mappingConeSquare,
-    stdSimplex.δ_comp_yonedaEquiv_symm, δ_zero_mappingConeZeroTriangle]
+    stdSimplex.δ_comp_yonedaEquiv_symm, δ_zero_zeroTriangle]
 
 /-- The diagonal of the candidate mappingCone square is zero. -/
 @[reassoc (attr := simp)]
@@ -309,7 +268,7 @@ lemma mappingConeSquare_diagonal :
       SSet.yonedaEquiv.symm (DGNerve.Simplex.edge (0 : dgCycles R X (mappingCone f))) := by
   rw [← prodStdSimplex₁.δ_one_ι_zero_eq_lift_assoc,
     ι_zero_mappingConeSquare, stdSimplex.δ_comp_yonedaEquiv_symm,
-    δ_one_mappingConeZeroTriangle]
+    δ_one_zeroTriangle]
 
 /-- The bottom edge of the candidate mappingCocone square. -/
 @[reassoc (attr := simp)]
@@ -335,7 +294,7 @@ lemma mappingCoconeSquare_left :
       SSet.yonedaEquiv.symm (DGNerve.Simplex.edge
         ((0 : dgCycles R (mappingCocone f) (0 : CochainComplex C ℤ)))) := by
   rw [← prodStdSimplex₁.δ_two_ι_zero_eq_lift_assoc, ι_zero_mappingCoconeSquare,
-    stdSimplex.δ_comp_yonedaEquiv_symm, δ_two_mappingCoconeZeroTriangle]
+    stdSimplex.δ_comp_yonedaEquiv_symm, δ_two_zeroTriangle]
 
 /-- The top edge of the candidate mappingCocone square. -/
 @[reassoc (attr := simp)]
@@ -344,7 +303,7 @@ lemma mappingCoconeSquare_top :
       SSet.yonedaEquiv.symm (DGNerve.Simplex.edge
         ((0 : dgCycles R (0 : CochainComplex C ℤ) Y))) := by
   rw [← prodStdSimplex₁.δ_zero_ι_zero_eq_lift_assoc, ι_zero_mappingCoconeSquare,
-    stdSimplex.δ_comp_yonedaEquiv_symm, δ_zero_mappingCoconeZeroTriangle]
+    stdSimplex.δ_comp_yonedaEquiv_symm, δ_zero_zeroTriangle]
 
 /-- The diagonal of the candidate mappingCocone square is zero. -/
 @[reassoc (attr := simp)]
@@ -353,6 +312,6 @@ lemma mappingCoconeSquare_diagonal :
       SSet.yonedaEquiv.symm (DGNerve.Simplex.edge (0 : dgCycles R (mappingCocone f) Y)) := by
   rw [← prodStdSimplex₁.δ_one_ι_zero_eq_lift_assoc,
     ι_zero_mappingCoconeSquare, stdSimplex.δ_comp_yonedaEquiv_symm,
-    δ_one_mappingCoconeZeroTriangle]
+    δ_one_zeroTriangle]
 
 end TauCeti.dgNerve
