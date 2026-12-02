@@ -31,13 +31,13 @@ identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ 
 
 ## Main declarations
 
-* `TauCeti.InteriorTensor.innerForm φ`: the `A`-valued form on `E ⊗[ℂ] F`, with
-  `innerForm_tmul_tmul`, `innerForm_sum_tmul_sum_tmul`, additivity and complex (semi)linearity in
-  each variable.
+* `TauCeti.InteriorTensor.innerForm φ`: the `A`-valued form on `E ⊗[ℂ] F`, bundled as a
+  sesquilinear map `E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A`, with `innerForm_tmul_tmul` and
+  `innerForm_sum_tmul_sum_tmul`.
 * `TauCeti.InteriorTensor.star_innerForm`: conjugate symmetry.
-* `TauCeti.InteriorTensor.inner_self_nonneg`: positivity.
-* `TauCeti.InteriorTensor.inner_smul_tmul_left`, `innerForm_smul_tmul_sub_tmul_apply_left`: the
-  balancing identity.
+* `TauCeti.InteriorTensor.innerForm_self_nonneg`: positivity.
+* `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_sub_tmul_apply_left`:
+  the balancing identity.
 
 ## References
 
@@ -87,98 +87,41 @@ private theorem rightLift_smul_right (c : ℂ) (x : E) (y : F) :
     rightLift φ x (c • y) = star c • rightLift φ x y :=
   TensorProduct.ext' fun _ _ => by simp [CStarModule.inner_smul_left_complex]
 
-/-- For fixed `t'`, the linear map `t ↦ star ⟨t, t'⟩` on `E ⊗[ℂ] F`. -/
-private noncomputable def leftLift (t' : E ⊗[ℂ] F) : E ⊗[ℂ] F →ₗ[ℂ] A :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun x y => star (rightLift φ x y t'))
-    (fun _ _ _ => by simp [rightLift_add_left])
-    (fun _ _ _ => by simp [rightLift_smul_left])
-    (fun _ _ _ => by simp [rightLift_add_right])
-    (fun _ _ _ => by simp [rightLift_smul_right])
-
-@[simp] private theorem leftLift_tmul (t' : E ⊗[ℂ] F) (x : E) (y : F) :
-    leftLift φ t' (x ⊗ₜ y) = star (rightLift φ x y t') := by
-  simp [leftLift]
-
-private theorem leftLift_add (t₁ t₂ : E ⊗[ℂ] F) :
-    leftLift φ (t₁ + t₂) = leftLift φ t₁ + leftLift φ t₂ :=
-  TensorProduct.ext' fun _ _ => by simp [star_add]
-
-private theorem leftLift_smul (c : ℂ) (t : E ⊗[ℂ] F) :
-    leftLift φ (c • t) = star c • leftLift φ t :=
-  TensorProduct.ext' fun _ _ => by simp
-
 /-- The `A`-valued inner product `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic
 tensor product `E ⊗[ℂ] F`, conjugate-linear in the first variable and linear in the second. -/
-noncomputable def innerForm (t t' : E ⊗[ℂ] F) : A := star (leftLift φ t' t)
+noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A :=
+  TensorProduct.lift <| LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (starRingEnd ℂ) (rightLift φ)
+    (rightLift_add_left φ) (rightLift_smul_left φ) (rightLift_add_right φ)
+    (rightLift_smul_right φ)
 
 @[simp] theorem innerForm_tmul_tmul (x x' : E) (y y' : F) :
     innerForm φ (x ⊗ₜ y) (x' ⊗ₜ y') = inner A y (φ (unop (inner Bᵐᵒᵖ x x')) y') := by
   simp [innerForm]
 
-theorem innerForm_add_left (t₁ t₂ t : E ⊗[ℂ] F) :
-    innerForm φ (t₁ + t₂) t = innerForm φ t₁ t + innerForm φ t₂ t := by
-  simp [innerForm, star_add]
-
-theorem innerForm_add_right (t t₁ t₂ : E ⊗[ℂ] F) :
-    innerForm φ t (t₁ + t₂) = innerForm φ t t₁ + innerForm φ t t₂ := by
-  simp [innerForm, leftLift_add, star_add]
-
-theorem innerForm_smul_left (c : ℂ) (t t' : E ⊗[ℂ] F) :
-    innerForm φ (c • t) t' = star c • innerForm φ t t' := by
-  simp [innerForm, star_smul]
-
-theorem innerForm_smul_right (c : ℂ) (t t' : E ⊗[ℂ] F) :
-    innerForm φ t (c • t') = c • innerForm φ t t' := by
-  simp [innerForm, leftLift_smul, star_smul]
-
-@[simp] theorem innerForm_zero_left (t : E ⊗[ℂ] F) : innerForm φ 0 t = 0 := by
-  simp [innerForm]
-
-@[simp] theorem innerForm_zero_right (t : E ⊗[ℂ] F) : innerForm φ t 0 = 0 := by
-  simpa using innerForm_smul_right φ 0 t 0
-
-theorem innerForm_sum_left {ι : Type*} (s : Finset ι) (t : ι → E ⊗[ℂ] F) (t' : E ⊗[ℂ] F) :
-    innerForm φ (∑ i ∈ s, t i) t' = ∑ i ∈ s, innerForm φ (t i) t' := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, innerForm_add_left, ih]
-
-theorem innerForm_sum_right {ι : Type*} (s : Finset ι) (t : E ⊗[ℂ] F) (t' : ι → E ⊗[ℂ] F) :
-    innerForm φ t (∑ i ∈ s, t' i) = ∑ i ∈ s, innerForm φ t (t' i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, innerForm_add_right, ih]
-
 theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m → E) (y : m → F)
     (x' : n → E) (y' : n → F) :
     innerForm φ (∑ i, x i ⊗ₜ y i) (∑ j, x' j ⊗ₜ y' j) =
       ∑ i, ∑ j, inner A (y i) (φ (unop (inner Bᵐᵒᵖ (x i) (x' j))) (y' j)) := by
-  simp only [innerForm_sum_left, innerForm_sum_right, innerForm_tmul_tmul]
+  simp only [map_sum, LinearMap.sum_apply, innerForm_tmul_tmul]
   exact Finset.sum_comm
 
 omit [PartialOrder B] in
 /-- The left action of `B` is by adjoints: `⟨φ b y, y'⟩ = ⟨y, φ (star b) y'⟩`. -/
 theorem inner_map_apply_left (b : B) (y y' : F) :
     inner A (φ b y) y' = inner A y (φ (star b) y') := by
-  rw [map_star, AdjointableMap.star_eq_adjoint, AdjointableMap.adjoint_inner_right]
+  rw [map_star]
+  exact (AdjointableMap.inner_star_right (φ b) y y').symm
 
 /-- Conjugate symmetry `star ⟨t, t'⟩ = ⟨t', t⟩`. -/
 theorem star_innerForm (t t' : E ⊗[ℂ] F) : star (innerForm φ t t') = innerForm φ t' t := by
   induction t using TensorProduct.inductionOn with
-  | add t₁ t₂ h₁ h₂ => rw [innerForm_add_left, star_add, h₁, h₂, innerForm_add_right]
+  | add t₁ t₂ h₁ h₂ => rw [map_add, LinearMap.add_apply, star_add, h₁, h₂, map_add]
   | tmul x y =>
     induction t' using TensorProduct.inductionOn with
-    | add t₁ t₂ h₁ h₂ => rw [innerForm_add_right, star_add, h₁, h₂, innerForm_add_left]
+    | add t₁ t₂ h₁ h₂ => rw [map_add, star_add, h₁, h₂, map_add, LinearMap.add_apply]
     | tmul x' y' =>
       rw [innerForm_tmul_tmul, innerForm_tmul_tmul, CStarModule.star_inner, inner_map_apply_left,
         ← unop_star, CStarModule.star_inner]
-
-private theorem sum_apply {ι : Type*} (s : Finset ι) (T : ι → AdjointableMap A F F) (y : F) :
-    (∑ i ∈ s, T i) y = ∑ i ∈ s, T i y :=
-  map_sum (AddMonoidHom.mk' (fun T : AdjointableMap A F F => T y)
-    fun S T => IsAddApply.add_apply S T y) T s
 
 variable [StarOrderedRing A] [StarOrderedRing B] in
 /-- Positivity of the interior tensor product form (Raeburn–Williams, Lemma 2.65). -/
@@ -202,7 +145,7 @@ theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
 theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
     innerForm φ ((op b • x) ⊗ₜ y) t = innerForm φ (x ⊗ₜ φ b y) t := by
   induction t using TensorProduct.inductionOn with
-  | add t₁ t₂ h₁ h₂ => rw [innerForm_add_right, innerForm_add_right, h₁, h₂]
+  | add t₁ t₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
   | tmul x' y' =>
     rw [innerForm_tmul_tmul, innerForm_tmul_tmul, CStarModule.inner_op_smul_left, unop_mul,
       unop_star, unop_op, map_mul, mul_apply_eq_comp, inner_map_apply_left]
@@ -211,9 +154,7 @@ theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
 is a null vector of the form. -/
 theorem innerForm_smul_tmul_sub_tmul_apply_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
     innerForm φ ((op b • x) ⊗ₜ y - x ⊗ₜ φ b y) t = 0 := by
-  rw [sub_eq_add_neg, innerForm_add_left, ← neg_one_smul ℂ, innerForm_smul_left,
-    innerForm_smul_tmul_left]
-  simp
+  rw [map_sub, LinearMap.sub_apply, innerForm_smul_tmul_left, sub_self]
 
 theorem innerForm_smul_tmul_sub_tmul_apply_right (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
     innerForm φ t ((op b • x) ⊗ₜ y - x ⊗ₜ φ b y) = 0 := by
