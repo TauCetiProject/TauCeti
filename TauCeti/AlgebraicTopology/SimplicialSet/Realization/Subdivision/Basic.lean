@@ -158,17 +158,28 @@ theorem sdRealizationHomeomorph_toTopObjMk {n d : ℕ}
   ext a
   simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype, hb]
 
+/-- The realized point of a subdivision vertex is represented by the constant
+zero-dimensional chain on its face and the unique standard-simplex point. -/
+lemma toTopPoint_sdVertex {n : ℕ}
+    (s : NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :
+    toTopPoint (sdVertex n s) =
+      (dsimp% only [Functor.comp_obj] toTopObjMk
+        ((stdSimplex.sdIso.inv.app ⦋n⦌).app (op ⦋0⦌)
+          (ComposableArrows.mk₀ (C := NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) s))
+        (StdSimplex.single 0)) := by
+  rw [toTopPoint_eq_toTopObjMk _ (StdSimplex.single 0), s.sdVertex_def]
+  -- Identify the nerve's categorical face type with its concrete finite-chain type here.
+  rfl
+
 /-- A subdivision vertex represents the barycentre of its nonempty face. -/
 @[simp]
 theorem sdRealizationHomeomorph_sdVertex {n : ℕ}
     (s : NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :
     sdRealizationHomeomorph n (toTopPoint (sdVertex n s)) =
       (StdSimplex.subBarycenter s.finset s.nonempty).map ULift.down := by
-  rw [toTopPoint_eq_toTopObjMk _ (StdSimplex.single 0), s.sdVertex_def]
-  -- The zero-simplex is the constant chain `ComposableArrows.mk₀ s`;
-  -- its unique object is s. Extended rewriting crosses the implicit nerve wrappers.
-  erw [sdRealizationHomeomorph_toTopObjMk, StdSimplex.affineMapMk_single]
-  rfl
+  rw [toTopPoint_sdVertex, sdRealizationHomeomorph_toTopObjMk,
+    StdSimplex.affineMapMk_single]
+  simp only [ComposableArrows.mk₀_obj]
 
 private lemma barycenter_map {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (hf : Function.Injective f)
     (t : NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :
