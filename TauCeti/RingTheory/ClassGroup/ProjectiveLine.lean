@@ -9,12 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.RingTheory.ClassGroup.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.ClassGroup.Basic
 
 /-!
@@ -32,8 +30,7 @@ elements. Hence for every subgroup `Γ ≤ GL₂(K)` lying between the images of
 For a number field `K` with ring of integers `A`, these orbits are the cusps of the Bianchi and
 Hilbert modular groups, and their number is the class number. Since the class group is then
 finite, every subgroup `Γ ≤ GL₂(K)` meeting the image of `GL₂(A)` in a subgroup of finite index
-has finitely many cusps; for instance the congruence subgroup `K₀(I)` of a nonzero ideal `I`
-(`TauCeti.GL2K0.finite_orbitRel_quotient_map`).
+has finitely many cusps.
 
 ## Main definitions
 
@@ -49,11 +46,9 @@ has finitely many cusps; for instance the congruence subgroup `K₀(I)` of a non
 * `Projectivization.idealClass_surjective`: every ideal class is the class of a point of `ℙ¹(K)`.
 * `Projectivization.idealClass_eq_idealClass_iff`: two points of `ℙ¹(K)` have the same ideal
   class if and only if an element of `SL₂(A)` carries one to the other.
-* `Projectivization.finite_orbitRel_quotient_of_relIndex_ne_zero`: for a finite class group, a
-  subgroup of `GL₂(K)` meeting the image of `GL₂(A)` with finite index has finitely many orbits
-  on `ℙ¹(K)`.
-* `TauCeti.GL2K0.finite_orbitRel_quotient_map`: the congruence subgroup `K₀(I)` of an ideal of
-  finite norm has finitely many orbits on `ℙ¹(K)`.
+* `Projectivization.finite_orbitRel_quotient_of_relIndex_range_map_ne_zero`: for a finite class
+  group, a subgroup of `GL₂(K)` meeting the image of `GL₂(A)` with finite index has finitely many
+  orbits on `ℙ¹(K)`.
 
 ## References
 
@@ -71,72 +66,7 @@ variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
 
 namespace FractionalIdeal
 
-/-- Rescaling a family of generators rescales the fractional ideal they span. -/
-theorem spanFinset_smul {ι : Type*} (s : Finset ι) (t : K) (f : ι → K) :
-    spanFinset A s (t • f) = spanSingleton A⁰ t * spanFinset A s f := by
-  rw [← coeToSubmodule_inj, coeToSubmodule_mul, coeToSubmodule_spanSingleton,
-    coeToSubmodule_spanFinset, coeToSubmodule_spanFinset, Submodule.span_mul_span,
-    Set.singleton_mul, Set.image_image]
-  rfl
-
-/-- The coordinates of a nonzero vector span a nonzero fractional ideal. -/
-theorem spanFinset_univ_ne_zero {ι : Type*} [Fintype ι] {v : ι → K} (hv : v ≠ 0) :
-    spanFinset A Finset.univ v ≠ 0 :=
-  spanFinset_ne_zero.2 <| by simpa using Function.ne_iff.1 hv
-
-/-- An `A`-integral matrix sends a vector into the fractional ideal spanned by its coordinates. -/
-theorem spanFinset_univ_mulVec_le {ι : Type*} [Fintype ι] (M : Matrix ι ι A)
-    (v : ι → K) : spanFinset A Finset.univ (M.map (algebraMap A K) *ᵥ v) ≤
-      spanFinset A Finset.univ v := by
-  rw [← coeToSubmodule_le_coeToSubmodule, coeToSubmodule_spanFinset, coeToSubmodule_spanFinset,
-    Submodule.span_le]
-  rintro _ ⟨i, -, rfl⟩
-  simp only [mulVec, dotProduct, map_apply, ← Algebra.smul_def]
-  exact Submodule.sum_mem _ fun j _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, Finset.mem_coe.2 (Finset.mem_univ j), rfl⟩)
-
-/-- An element of `GL(ι, A)` does not change the fractional ideal spanned by the coordinates of
-a vector. -/
-theorem spanFinset_univ_map_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (g : GL ι A)
-    (v : ι → K) :
-    spanFinset A Finset.univ (GeneralLinearGroup.map (algebraMap A K) g • v) =
-      spanFinset A Finset.univ v := by
-  have key (h : GL ι A) (w : ι → K) :
-      spanFinset A Finset.univ (GeneralLinearGroup.map (algebraMap A K) h • w) ≤
-        spanFinset A Finset.univ w :=
-    spanFinset_univ_mulVec_le (h : Matrix ι ι A) w
-  refine (key g v).antisymm ?_
-  calc spanFinset A Finset.univ v
-      = spanFinset A Finset.univ (GeneralLinearGroup.map (algebraMap A K) g⁻¹ •
-          GeneralLinearGroup.map (algebraMap A K) g • v) := by
-        rw [smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
-    _ ≤ _ := key _ _
-
-end FractionalIdeal
-
-namespace FractionalIdeal
-
 variable [IsDedekindDomain A]
-
-/-- **Bézout over a fractional ideal.** If `v ∈ K²` is nonzero and `𝔟` is the fractional ideal
-spanned by its coordinates, then `1 = a₀ v₀ + a₁ v₁` for some `a₀, a₁ ∈ 𝔟⁻¹`. -/
-private theorem exists_mem_inv_mul_add_mul_eq_one {v : Fin 2 → K} (hv : v ≠ 0) :
-    ∃ a : Fin 2 → K, (∀ i, a i ∈ (spanFinset A Finset.univ v)⁻¹) ∧
-      a 0 * v 0 + a 1 * v 1 = 1 := by
-  have h1 : (1 : K) ∈ (spanFinset A Finset.univ v)⁻¹ * spanFinset A Finset.univ v := by
-    rw [inv_mul_cancel₀ (spanFinset_univ_ne_zero hv)]
-    exact one_mem_one _
-  have hrange : Set.range v = {v 0, v 1} := by
-    ext
-    simp [Fin.exists_fin_two, eq_comm]
-  rw [← mem_coeToSubmodule, coeToSubmodule_mul, coeToSubmodule_spanFinset, Finset.coe_univ,
-    Set.image_univ, hrange, Submodule.span_insert, Submodule.mul_sup, Submodule.mem_sup] at h1
-  obtain ⟨_, h0, _, h1, hsum⟩ := h1
-  obtain ⟨a₀, ha₀, rfl⟩ := Submodule.mem_mul_span_singleton.1 h0
-  obtain ⟨a₁, ha₁, rfl⟩ := Submodule.mem_mul_span_singleton.1 h1
-  refine ⟨![a₀, a₁], fun i ↦ ?_, by simpa using hsum⟩
-  fin_cases i
-  exacts [ha₀, ha₁]
 
 /-- If two vectors `v, w ∈ K²` span the same nonzero fractional ideal, some element of `SL₂(A)`
 sends `v` to `w`. -/
@@ -151,11 +81,8 @@ theorem exists_map_toGL_smul_eq_of_spanFinset_eq {v w : Fin 2 → K} (hv : v ≠
   have hw : w ≠ 0 := by
     rintro rfl
     exact spanFinset_univ_ne_zero (A := A) hv (h.trans (spanFinset_eq_zero.2 fun _ _ ↦ rfl))
-  have hmem (u : Fin 2 → K) (i : Fin 2) : u i ∈ spanFinset A Finset.univ u := by
-    rw [← mem_coeToSubmodule, coeToSubmodule_spanFinset]
-    exact Submodule.subset_span ⟨i, Finset.mem_coe.2 (Finset.mem_univ i), rfl⟩
-  have hvI : ∀ i, v i ∈ I := hmem v
-  have hwI : ∀ i, w i ∈ I := fun i ↦ h ▸ hmem w i
+  have hvI : ∀ i, v i ∈ I := fun i ↦ mem_spanFinset_of_mem v (Finset.mem_univ i)
+  have hwI : ∀ i, w i ∈ I := fun i ↦ h ▸ mem_spanFinset_of_mem w (Finset.mem_univ i)
   obtain ⟨a, haI, ha⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A) hv
   obtain ⟨b, hbI, hb⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A) hw
   rw [← h] at hbI
@@ -184,9 +111,7 @@ theorem exists_map_toGL_smul_eq_of_spanFinset_eq {v w : Fin 2 → K} (hv : v ≠
   rw [← SpecialLinearGroup.toGL_map, hg, Units.smul_def, smul_eq_mulVec,
     SpecialLinearGroup.coe_GL_coe_matrix]
   ext i
-  fin_cases i <;>
-    simp only [M, mulVec, dotProduct, Fin.isValue, Fin.zero_eta, Fin.mk_one, of_apply, cons_val',
-      cons_val_fin_one, cons_val_zero, cons_val_one, Fin.sum_univ_two]
+  fin_cases i <;> simp [M, mulVec, dotProduct, Fin.sum_univ_two]
   · linear_combination w 0 * ha
   · linear_combination w 1 * ha
 
@@ -222,10 +147,11 @@ noncomputable def idealClass : ℙ K (ι → K) → ClassGroup A :=
 
 /-- The ideal class of `[v]` is the class of the fractional ideal spanned by the coordinates
 of `v`. -/
+@[simp]
 theorem idealClass_mk {v : ι → K} (hv : v ≠ 0) :
     idealClass A (mk K v hv) =
       ClassGroup.mk K (Units.mk0 (spanFinset A Finset.univ v) (spanFinset_univ_ne_zero hv)) :=
-  (rfl)
+  Projectivization.lift_mk _ _ v hv
 
 /-- The ideal class is invariant under the action of `GL(ι, A)`. -/
 @[simp]
@@ -261,9 +187,8 @@ theorem idealClass_surjective :
   congr 1
   ext1
   rw [Units.val_mk0, FractionalIdeal.coe_mk0, ← coeToSubmodule_inj, coeToSubmodule_spanFinset,
-    coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_span, Finset.coe_univ, Set.image_univ,
-    Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
-    Set.image_pair, Set.singleton_union]
+    coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_span]
+  simp [Set.image_insert_eq, Matrix.range_cons, Set.pair_comm]
 
 /-- Two points of the projective line `ℙ¹(K)` have the same ideal class if and only if some
 element of `SL₂(A)` carries one to the other. -/
@@ -316,7 +241,7 @@ theorem orbitRelQuotientEquivClassGroup_mk (Γ : Subgroup (GL (Fin 2) K))
 
 /-- If the class group of `A` is finite, every subgroup `Γ ≤ GL₂(K)` meeting the image of
 `GL₂(A)` in a subgroup of finite index in that image has finitely many orbits on `ℙ¹(K)`. -/
-theorem finite_orbitRel_quotient_of_relIndex_ne_zero [Finite (ClassGroup A)]
+theorem finite_orbitRel_quotient_of_relIndex_range_map_ne_zero [Finite (ClassGroup A)]
     {Γ : Subgroup (GL (Fin 2) K)}
     (hΓ : Γ.relIndex (GeneralLinearGroup.map (algebraMap A K)).range ≠ 0) :
     Finite (orbitRel.Quotient Γ (ℙ K (Fin 2 → K))) :=
@@ -327,23 +252,3 @@ theorem finite_orbitRel_quotient_of_relIndex_ne_zero [Finite (ClassGroup A)]
   MulAction.finite_orbitRel_quotient_of_relIndex_ne_zero hΓ
 
 end Projectivization
-
-namespace TauCeti
-
-open Projectivization
-
-variable [IsDedekindDomain A]
-
-/-- For an ideal `I` of finite norm in a Dedekind domain `A` with finite class group, the image of
-the congruence subgroup `K₀(I) ≤ GL₂(A)` in `GL₂(K)` has finitely many orbits on `ℙ¹(K)`. -/
-theorem GL2K0.finite_orbitRel_quotient_map [Finite (ClassGroup A)] (I : Ideal A)
-    [Finite (A ⧸ I)] :
-    Finite (orbitRel.Quotient ((GL2K0 I).map (GeneralLinearGroup.map (algebraMap A K)))
-      (ℙ K (Fin 2 → K))) := by
-  refine finite_orbitRel_quotient_of_relIndex_ne_zero (A := A) ?_
-  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
-    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)),
-    Subgroup.relIndex_top_right]
-  exact Subgroup.FiniteIndex.index_ne_zero
-
-end TauCeti
