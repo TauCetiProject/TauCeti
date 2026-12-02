@@ -55,20 +55,48 @@ open Set MeasureTheory Filter Topology
 
 namespace TauCeti
 
+/-- For `u, f ≥ 0` on `[0, T]` and `w` continuous on `[0, ∞)` and positive on `(0, ∞)`,
+`k ≤ k + ∫₀ᵗ f w(u)` on `[0, T]`. -/
+private theorem le_add_integral_mul {u f w : ℝ → ℝ} {k T : ℝ} (hu0 : ∀ t ∈ Icc 0 T, 0 ≤ u t)
+    (hf0 : ∀ t ∈ Icc 0 T, 0 ≤ f t) (hw : ContinuousOn w (Ici 0)) (hwpos : ∀ s, 0 < s → 0 < w s) :
+    ∀ t ∈ Icc 0 T, k ≤ k + ∫ s in 0..t, f s * w (u s) := by
+  -- `w ≥ 0` on `[0, ∞)`, by continuity at `0`.
+  have hw0 : ∀ s, 0 ≤ s → 0 ≤ w s := fun s hs ↦ by
+    rcases hs.lt_or_eq with hs | rfl
+    · exact (hwpos s hs).le
+    exact ge_of_tendsto ((hw 0 self_mem_Ici).mono Ioi_subset_Ici_self)
+      (eventually_nhdsWithin_of_forall fun s hs ↦ (hwpos s hs).le)
+  intro t ht
+  exact le_add_of_nonneg_right (intervalIntegral.integral_nonneg ht.1 fun s hs ↦
+    mul_nonneg (hf0 s ⟨hs.1, hs.2.trans ht.2⟩) (hw0 _ (hu0 s ⟨hs.1, hs.2.trans ht.2⟩)))
+
+/-- For `k > 0` and `w` continuous on `[0, ∞)` and positive on `(0, ∞)`, `G x = ∫_k^x 1/w` has
+derivative `1 / w s` at every `s > 0`. -/
+private theorem hasDerivAt_integral_inv {w : ℝ → ℝ} {k s : ℝ} (hk : 0 < k)
+    (hw : ContinuousOn w (Ici 0)) (hwpos : ∀ s, 0 < s → 0 < w s) (hs : 0 < s) :
+    HasDerivAt (fun x ↦ ∫ r in k..x, (w r)⁻¹) (w s)⁻¹ s := by
+  have hwinv : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
+    (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
+  have hsub : uIcc k s ⊆ Ioi 0 := fun r hr ↦ by
+    rcases mem_uIcc.1 hr with h | h <;> simp only [mem_Ioi] <;> linarith [h.1]
+  exact intervalIntegral.integral_hasDerivAt_right ((hwinv.mono hsub).intervalIntegrable)
+    (hwinv.stronglyMeasurableAtFilter isOpen_Ioi s hs) (hwinv.continuousAt (Ioi_mem_nhds hs))
+
 /-- The core of the Bihari–LaSalle inequality, for `k > 0`: with `z t = k + ∫₀ᵗ f w(u)` and
 `G x = ∫_k^x 1/w`, `G (z t) ≤ ∫₀ᵗ f` on `[0, T]`. -/
-private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k) (hT : 0 ≤ T)
+private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k)
     (hu : ContinuousOn u (Icc 0 T)) (hu0 : ∀ t ∈ Icc 0 T, 0 ≤ u t) (hf : ContinuousOn f (Icc 0 T))
     (hf0 : ∀ t ∈ Icc 0 T, 0 ≤ f t) (hw : ContinuousOn w (Ici 0)) (hwm : MonotoneOn w (Ici 0))
-    (hwpos : ∀ s, 0 < s → 0 < w s) (h : ∀ t ∈ Icc 0 T, u t ≤ k + ∫ s in 0..t, f s * w (u s))
-    (hz : ∀ t ∈ Icc 0 T, k ≤ k + ∫ s in 0..t, f s * w (u s))
-    (hG : ∀ s, 0 < s → HasDerivAt (fun x ↦ ∫ r in k..x, (w r)⁻¹) (w s)⁻¹ s) :
+    (hwpos : ∀ s, 0 < s → 0 < w s) (h : ∀ t ∈ Icc 0 T, u t ≤ k + ∫ s in 0..t, f s * w (u s)) :
     ∀ t ∈ Icc 0 T,
       ∫ r in k..(k + ∫ s in 0..t, f s * w (u s)), (w r)⁻¹ ≤ ∫ s in 0..t, f s := by
+  intro t ht
+  have hT : 0 ≤ T := ht.1.trans ht.2
   have hφc : ContinuousOn (fun s ↦ f s * w (u s)) (Icc 0 T) :=
     hf.mul (hw.comp hu fun s hs ↦ hu0 s hs)
   have hzpos : ∀ t ∈ Icc 0 T, 0 < k + ∫ s in 0..t, f s * w (u s) := fun t ht ↦
-    hk.trans_le (hz t ht)
+    hk.trans_le (le_add_integral_mul hu0 hf0 hw hwpos t ht)
+  have hG := fun s (hs : 0 < s) ↦ hasDerivAt_integral_inv hk hw hwpos hs
   have hGc : ContinuousOn (fun x ↦ ∫ r in k..x, (w r)⁻¹) (Ioi 0) := fun s hs ↦
     (hG s hs).continuousAt.continuousWithinAt
   have hprim : ∀ {g : ℝ → ℝ}, ContinuousOn g (Icc 0 T) →
@@ -98,7 +126,6 @@ private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0
       hwm (hu0 x hx') (hzpos x hx').le (h x hx')
     rw [sub_nonpos, inv_mul_le_iff₀ (hwpos _ (hzpos x hx')), mul_comm]
     exact mul_le_mul_of_nonneg_right hmono (hf0 x hx')
-  intro t ht
   have hle := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T) hHc hHd hH'
     ⟨le_rfl, hT⟩ ht ht.1
   simp only [intervalIntegral.integral_same, add_zero, sub_zero] at hle
@@ -110,27 +137,16 @@ private theorem bihari_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k)
     (hf0 : ∀ t ∈ Icc 0 T, 0 ≤ f t) (hw : ContinuousOn w (Ici 0)) (hwm : MonotoneOn w (Ici 0))
     (hwpos : ∀ s, 0 < s → 0 < w s) (h : ∀ t ∈ Icc 0 T, u t ≤ k + ∫ s in 0..t, f s * w (u s)) :
     ∀ t ∈ Icc 0 T, ∫ s in k..max (u t) k, (w s)⁻¹ ≤ ∫ s in 0..t, f s := by
-  -- `w ≥ 0` on `[0, ∞)`, by continuity at `0`.
-  have hw0 : ∀ s, 0 ≤ s → 0 ≤ w s := fun s hs ↦ by
-    rcases hs.lt_or_eq with hs | rfl
-    · exact (hwpos s hs).le
-    exact ge_of_tendsto ((hw 0 self_mem_Ici).mono Ioi_subset_Ici_self)
-      (eventually_nhdsWithin_of_forall fun s hs ↦ (hwpos s hs).le)
-  have hz : ∀ t ∈ Icc 0 T, k ≤ k + ∫ s in 0..t, f s * w (u s) := fun t ht ↦
-    le_add_of_nonneg_right (intervalIntegral.integral_nonneg ht.1 fun s hs ↦
-      mul_nonneg (hf0 s ⟨hs.1, hs.2.trans ht.2⟩) (hw0 _ (hu0 s ⟨hs.1, hs.2.trans ht.2⟩)))
+  have hz := le_add_integral_mul (k := k) hu0 hf0 hw hwpos
   have hwinv : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
     (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
   have hsub : ∀ s, 0 < s → uIcc k s ⊆ Ioi 0 := fun s hs r hr ↦ by
     rcases mem_uIcc.1 hr with h | h <;> simp only [mem_Ioi] <;> linarith [h.1]
-  have hG : ∀ s, 0 < s → HasDerivAt (fun x ↦ ∫ r in k..x, (w r)⁻¹) (w s)⁻¹ s := fun s hs ↦
-    intervalIntegral.integral_hasDerivAt_right ((hwinv.mono (hsub s hs)).intervalIntegrable)
-      (hwinv.stronglyMeasurableAtFilter isOpen_Ioi s hs) (hwinv.continuousAt (Ioi_mem_nhds hs))
   intro t ht
   have hzt := hk.trans_le (hz t ht)
   -- `max (u t) k ≤ z t`, and `1 / w ≥ 0` on `[k, z t]`.
   refine le_trans ?_
-    (integral_inv_le_of_pos hk (ht.1.trans ht.2) hu hu0 hf hf0 hw hwm hwpos h hz hG t ht)
+    (integral_inv_le_of_pos hk hu hu0 hf hf0 hw hwm hwpos h t ht)
   refine intervalIntegral.integral_mono_interval le_rfl (le_max_right _ _)
     (max_le (h t ht) (hz t ht)) ?_ ((hwinv.mono (hsub _ hzt)).intervalIntegrable)
   exact (ae_restrict_mem measurableSet_Ioc).mono fun r hr ↦
