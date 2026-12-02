@@ -70,7 +70,8 @@ program uniformly in the oracle.
   the parameter or input.
 * `TauCeti.Oracle.Single.Code.exists_forall_eval_eq_of_partrec`: every partial recursive function
   is computed by one program relative to every oracle.
-* `TauCeti.Oracle.Single.Code.exists_code_of_computable`: in particular, every computable function
+* `TauCeti.Oracle.Single.Code.exists_code_of_computable`,
+  `TauCeti.Oracle.Single.Code.exists_code_of_computable₂`: in particular, every computable function
   is computed by one program relative to every oracle.
 * `TauCeti.Oracle.Single.Code.exists_code`,
   `TauCeti.Oracle.Single.Code.recursiveIn_decode_restrict`: adequacy for `Nat.RecursiveIn {O}`
@@ -836,6 +837,14 @@ theorem exists_forall_eval_eq_of_partrec {f : ℕ →. ℕ} (hf : Nat.Partrec f)
 theorem exists_code_of_computable {g : ℕ → ℕ} (hg : Computable g) :
     ∃ c : Code, ∀ O n, eval O c n = Part.some (g n) :=
   (exists_forall_eval_eq_of_partrec (Partrec.nat_iff.1 hg)).imp fun _ h O n => by simp [h O]
+
+/-- A computable function of two encoded arguments is computed by one program relative to every
+oracle, on the pair of the encodings of its arguments. -/
+theorem exists_code_of_computable₂ {α β σ : Type*} [Primcodable α] [Primcodable β]
+    [Primcodable σ] {f : α → β → σ} (hf : Computable₂ f) :
+    ∃ c : Code, ∀ O a b, eval O c (Nat.pair (encode a) (encode b)) = Part.some (encode (f a b)) :=
+  (exists_forall_eval_eq_of_partrec (Partrec.bind_decode₂_iff.1 hf.partrec)).imp
+    fun _ h O a b => by simp [h O, ← encode_prod_val]
 
 /-! ### Specializing oracle programs to the constant-zero oracle -/
 

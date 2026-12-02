@@ -574,6 +574,20 @@ theorem biproductUniqueIso_inv_eq_ι {J : Type*} [Unique J] (A : J → C)
   apply (cancel_mono (biproductUniqueIso A).hom).1
   rw [Iso.inv_hom_id, biproductUniqueIso_hom_eq_π, biproduct.ι_π_self]
 
+/-- A biproduct descent over an index type with exactly one term is an isomorphism exactly when its
+sole component is. -/
+theorem isIso_biproductDesc_iff_of_unique {J : Type*} [Unique J] {A : J → C} [HasBiproduct A]
+    {Y : C} {φ : ∀ j, A j ⟶ Y} : IsIso (biproduct.desc φ) ↔ IsIso (φ default) := by
+  rw [← biproduct.ι_desc φ default, ← biproductUniqueIso_inv_eq_ι]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ IsIso.of_isIso_comp_left (biproductUniqueIso A).inv _⟩
+
+/-- A biproduct lift over an index type with exactly one term is an isomorphism exactly when its
+sole component is. -/
+theorem isIso_biproductLift_iff_of_unique {J : Type*} [Unique J] {A : J → C} [HasBiproduct A]
+    {X : C} {ψ : ∀ j, X ⟶ A j} : IsIso (biproduct.lift ψ) ↔ IsIso (ψ default) := by
+  rw [← biproduct.lift_π ψ default, ← biproductUniqueIso_hom_eq_π]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ IsIso.of_isIso_comp_right _ (biproductUniqueIso A).hom⟩
+
 /-- The composite of functors preserving biproducts of shape `J` preserves them. -/
 instance (priority := 100) preservesBiproductsOfShape_comp (J : Type w) (F : C ⥤ D)
     (G : D ⥤ E) [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]

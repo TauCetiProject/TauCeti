@@ -152,19 +152,8 @@ theorem tendsto_average_norm_charFun_sq (σ : Measure ℝ) [IsFiniteMeasure σ] 
 theorem tendsto_average_norm_charFun_sq_zero_iff (σ : Measure ℝ) [IsFiniteMeasure σ] :
     Tendsto (fun T : ℝ ↦ T⁻¹ * ∫ t in (0 : ℝ)..T, ‖charFun σ t‖ ^ 2) atTop (𝓝 0) ↔
       ∀ ξ : ℝ, σ {ξ} = 0 := by
-  constructor
-  · intro h0 ξ
-    have htsum : ∑' x : ℝ, σ.real {x} ^ 2 = 0 :=
-      tendsto_nhds_unique (tendsto_average_norm_charFun_sq σ) h0
-    have hsum : Summable fun x : ℝ ↦ σ.real {x} ^ 2 := by
-      simpa only [sq] using (Measure.hasSum_prod_real_diagonal σ σ).summable
-    have hzero : σ.real {ξ} ^ 2 = 0 :=
-      le_antisymm (htsum ▸ hsum.le_tsum ξ fun _ _ ↦ sq_nonneg _) (sq_nonneg _)
-    exact (measureReal_eq_zero_iff (measure_ne_top _ _)).mp
-      ((pow_eq_zero_iff (by norm_num)).mp hzero)
-  · intro hnull
-    have htsum : ∑' ξ : ℝ, σ.real {ξ} ^ 2 = 0 := by
-      simp [measureReal_def, hnull]
-    simpa only [htsum] using tendsto_average_norm_charFun_sq σ
+  rw [← Measure.tsum_measureReal_singleton_sq_eq_zero_iff]
+  exact ⟨tendsto_nhds_unique (tendsto_average_norm_charFun_sq σ),
+    fun h ↦ h ▸ tendsto_average_norm_charFun_sq σ⟩
 
 end TauCeti
