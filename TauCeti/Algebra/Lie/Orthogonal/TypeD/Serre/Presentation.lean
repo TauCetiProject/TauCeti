@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 /-!
 # The matrix realization of the type-D Serre presentation
 
-The standard split orthogonal Lie algebra has explicit Bourbaki-numbered raising, lowering, and
+The standard split orthogonal Lie algebra has explicit numbered raising, lowering, and
 Cartan generators in `TauCeti.TypeDStd`. This file packages their bracket relations as a
 `TauCeti.IsSerreSystem` and names the resulting homomorphism from the type-`D` Serre presentation.
 

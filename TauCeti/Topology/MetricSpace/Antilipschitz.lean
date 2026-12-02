@@ -262,7 +262,7 @@ variable [PseudoMetricSpace α] [PseudoMetricSpace β] {K : ℝ≥0} {f : α →
 
 theorem antilipschitzWithFrom_iff_le_mul_dist :
     AntilipschitzWithFrom K f x ↔ ∀ y, dist x y ≤ K * dist (f x) (f y) := by
-  simp only [antilipschitzWithFrom_iff, edist_nndist, dist_nndist]
+  simp only [antilipschitzWithFrom_iff, eDist_nnDist, dist_nnDist]
   norm_cast
 
 alias ⟨AntilipschitzWithFrom.le_mul_dist, AntilipschitzWithFrom.of_le_mul_dist⟩ :=
