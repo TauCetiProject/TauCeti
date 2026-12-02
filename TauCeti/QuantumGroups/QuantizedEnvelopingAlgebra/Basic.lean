@@ -834,6 +834,12 @@ private theorem rescale_apply (c : ι → Kˣ) (x : QuantizedEnvelopingAlgebra D
 @[simp] theorem rescale_k (c : ι → Kˣ) (y : Y) :
     rescale D q c (k D q y) = k D q y := by
   rw [rescale_apply]; exact lift_k (rescaleTuple D q c) y
+@[simp] theorem rescale_simpleK (c : ι → Kˣ) (i : ι) :
+    rescale D q c (simpleK D q i) = simpleK D q i := by
+  rw [simpleK_def, rescale_k]
+@[simp] theorem rescale_simpleKInv (c : ι → Kˣ) (i : ι) :
+    rescale D q c (simpleKInv D q i) = simpleKInv D q i := by
+  rw [simpleKInv_def, rescale_k]
 @[simp] theorem rescale_symm (c : ι → Kˣ) :
     (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by
   rw [← AlgEquiv.aut_inv, ← map_inv, Pi.inv_def]

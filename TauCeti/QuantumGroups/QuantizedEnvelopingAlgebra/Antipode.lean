@@ -47,8 +47,9 @@ section Antipode
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
   (D : CartanDatum ι X Y) (q : K)
 
-/-- `(-(Kᵢ⁻¹ Eᵢ))^(n) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))` at arbitrary divided-power
-parameter `q' : K`. -/
+/-- `(-(Kᵢ⁻¹ Eᵢ))^(n)_{q'} = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n)_{q'})`, where `x^(n)_{q'}`
+denotes `quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
 theorem quantumDividedPower_neg_simpleKInv_mul_e (q' : K) (i : ι) (n : ℕ) :
     quantumDividedPower q' (-(simpleKInv D q i * e D q i)) n =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
@@ -59,8 +60,9 @@ theorem quantumDividedPower_neg_simpleKInv_mul_e (q' : K) (i : ι) (n : ℕ) :
   rw [← neg_one_smul K (simpleKInv D q i * e D q i), quantumDividedPower_smul,
     quantumDividedPower_mul_of_mul_eq_sq_smul_mul _ hcomm, smul_smul]
 
-/-- `(-(Fᵢ Kᵢ))^(n) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)` at arbitrary divided-power
-parameter `q' : K`. -/
+/-- `(-(Fᵢ Kᵢ))^(n)_{q'} = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n)_{q'} Kᵢ^n)`, where `x^(n)_{q'}`
+denotes `quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
 theorem quantumDividedPower_neg_f_mul_simpleK (q' : K) (i : ι) (n : ℕ) :
     quantumDividedPower q' (-(f D q i * simpleK D q i)) n =
       ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
@@ -375,8 +377,10 @@ theorem antipodeLinearEquiv_antipodeLinearEquiv_k (y : Y) :
     (antipodeLinearEquiv D q).symm (simpleKInv D q i) = simpleK D q i := by
   simp [simpleK_def, simpleKInv_def]
 
-/-- **Antipode of raising divided powers** at arbitrary divided-power parameter `q' : K`:
-`S(Eᵢ^(n)) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/
+/-- **Antipode of raising divided powers**:
+`S(Eᵢ^(n)_{q'}) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n)_{q'})`, where `x^(n)_{q'}` denotes
+`quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
 theorem antipodeLinearEquiv_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
     antipodeLinearEquiv D q (quantumDividedPower q' (e D q i) n) =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
@@ -384,8 +388,10 @@ theorem antipodeLinearEquiv_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
   rw [antipodeLinearEquiv_apply, map_quantumDividedPower, antipodeOp_e, unop_quantumDividedPower,
     MulOpposite.unop_op, quantumDividedPower_neg_simpleKInv_mul_e]
 
-/-- **Antipode of lowering divided powers** at arbitrary divided-power parameter `q' : K`:
-`S(Fᵢ^(n)) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)`. -/
+/-- **Antipode of lowering divided powers**:
+`S(Fᵢ^(n)_{q'}) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n)_{q'} Kᵢ^n)`, where `x^(n)_{q'}` denotes
+`quantumDividedPower q' x n` at an arbitrary divided-power parameter `q' : K`, and the
+coefficient uses the algebra parameter `qᵢ = q ^ D.symmetrizer i`, independently of `q'`. -/
 theorem antipodeLinearEquiv_quantumDividedPower_f (q' : K) (i : ι) (n : ℕ) :
     antipodeLinearEquiv D q (quantumDividedPower q' (f D q i) n) =
       ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
