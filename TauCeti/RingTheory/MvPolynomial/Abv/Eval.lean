@@ -243,7 +243,7 @@ theorem apply_aeval_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v)
 
 omit [Fintype ι] in
 /-- At a nonarchimedean absolute value, an integer polynomial of total degree at most `d`
-evaluates to at most `B ^ d` when `B ≥ 1) bounds the coordinate absolute values. -/
+evaluates to at most `B ^ d` when `B ≥ 1` bounds the coordinate absolute values. -/
 theorem apply_aeval_le_of_totalDegree_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v)
     {P : MvPolynomial ι ℤ} {d : ℕ} (hd : P.totalDegree ≤ d) {B : ℝ} (hB : 1 ≤ B) {x : ι → R}
     (hx : ∀ i, v (x i) ≤ B) :

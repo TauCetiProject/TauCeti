@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.NumberTheory.Height.ProjectiveTuple
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.NumberTheory.NumberField.AdjoinPair
@@ -25,9 +26,6 @@ inequality holds for each prime divisor.
 
 When `P ≠ 0` and the coordinates of `x` are nonzero, vanishing at the exponents
 `N! * j + 1` forces two distinct monomials of `P` to have equal `N!`-th powers at `x`.
-For small points on a hyperplane with algebraic coefficients, the argument applies to the
-integer determinant polynomial of a monomial evaluation matrix. Its vanishing follows
-from the hyperplane equation.
 
 ## References
 
@@ -40,9 +38,9 @@ from the hyperplane equation.
 
 public section
 
-open Finset Height Height.AdmissibleAbsValues NumberField Real TauCeti
+open Finset Height Height.AdmissibleAbsValues MvPolynomial NumberField Real
 
-namespace MvPolynomial
+namespace TauCeti
 
 /-- If an algebraic zero `x` of an integer polynomial `P` has a nonzero evaluation at the
 coordinatewise `p`-th power, with `p` prime, then
@@ -55,16 +53,18 @@ theorem log_prime_le_of_aeval_pow_ne_zero_of_numberField {K ι : Type*}
       p * P.totalDegree * (logHeightAff x / Module.finrank ℚ K) := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨Q, hQ⟩ := natCast_dvd_expand_sub_pow p P
-  have hQdeg : Q.totalDegree ≤ p * P.totalDegree := calc
-    Q.totalDegree = ((p : MvPolynomial ι ℤ) * Q).totalDegree := by
-      rw [← C_eq_natCast, ← smul_eq_C_mul, totalDegree_eq, totalDegree_eq,
-        support_smul_eq (Nat.cast_ne_zero.mpr hp.ne_zero : (p : ℤ) ≠ 0)]
-    _ = (expand p P - P ^ p).totalDegree := congrArg totalDegree hQ.symm
-    _ ≤ _ := (totalDegree_sub _ _).trans
-      (max_le (by rw [totalDegree_expand, Nat.mul_comm]) (totalDegree_pow P p))
   have heval : aeval (x ^ p) P = (p : K) * aeval x Q := by
     simpa [aeval_expand, hx, hp.ne_zero] using congrArg (aeval x) hQ
   have hQne : aeval x Q ≠ 0 := fun h ↦ hne (by simp [heval, h])
+  have hQ₀ : Q ≠ 0 := fun h ↦ hQne (by simp [h])
+  have hQdeg : Q.totalDegree ≤ p * P.totalDegree := calc
+    Q.totalDegree = (C (p : ℤ) * Q).totalDegree := by
+      have hpC : (C (p : ℤ) : MvPolynomial ι ℤ) ≠ 0 :=
+        C_ne_zero.mpr (by exact_mod_cast hp.ne_zero)
+      simpa only [totalDegree_C, zero_add] using (totalDegree_mul_of_isDomain hpC hQ₀).symm
+    _ = (expand p P - P ^ p).totalDegree := by rw [C_eq_natCast, hQ]
+    _ ≤ _ := (totalDegree_sub _ _).trans
+      (max_le (by rw [totalDegree_expand, Nat.mul_comm]) (totalDegree_pow P p))
   have hP : P ≠ 0 := fun h ↦ hne (by simp [h])
   let L : ℝ := ∑ s ∈ P.support, |(P.coeff s : ℝ)|
   have hL : 0 < L := zero_lt_one.trans_le (one_le_sum_abs_coeff hP)
@@ -85,17 +85,19 @@ theorem log_prime_le_of_aeval_pow_ne_zero_of_numberField {K ι : Type*}
         _ = _ := by ring)
     (fun v hv ↦ (isNonarchimedean v hv).apply_aeval_le_of_totalDegree_le hQdeg
       (le_max_right _ _) (hcoord v))
-  have hlog := Real.log_nonneg hprod
-  rw [log_mul (pow_ne_zero _ (div_ne_zero hL.ne' hp₀.ne')) (pow_ne_zero _ (mulHeightAff_ne_zero x)),
-    log_pow, log_div hL.ne' hp₀.ne', log_pow, ← logHeightAff_eq_log_mulHeightAff,
-    totalWeight_eq_finrank, Nat.cast_mul] at hlog
+  have hlog : 0 ≤ (Module.finrank ℚ K : ℝ) * (log L - log p) +
+      (p : ℝ) * P.totalDegree * logHeightAff x := by
+    simpa only [log_mul (pow_ne_zero _ (div_ne_zero hL.ne' hp₀.ne'))
+      (pow_ne_zero _ (mulHeightAff_ne_zero x)), log_pow, log_div hL.ne' hp₀.ne',
+      ← logHeightAff_eq_log_mulHeightAff, totalWeight_eq_finrank, Nat.cast_mul] using
+      log_nonneg hprod
   have hdeg : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
-  rw [← sub_nonneg, ← mul_nonneg_iff_of_pos_left hdeg]
-  convert hlog using 1
-  field_simp
-  ring
+  have hscaled : log p - log L ≤ (p * P.totalDegree * logHeightAff x) / Module.finrank ℚ K :=
+    (le_div_iff₀ hdeg).2 (by linarith only [hlog])
+  rw [mul_div_assoc, sub_le_iff_le_add'] at hscaled
+  exact hscaled
 
-/-- For prime `p`, the coordinatewise `p)-th power of an algebraic zero `x` is again a
+/-- For prime `p`, the coordinatewise `p`-th power of an algebraic zero `x` is again a
 zero if the affine height of `x` and the polynomial length satisfy Schmidt's inequality. -/
 theorem aeval_prime_pow_eq_zero_of_small_height {F : Type*} [Field F] [CharZero F]
     {n : ℕ} {P : MvPolynomial (Fin n) ℤ} {x : Fin n → F} (hxa : ∀ i, IsAlgebraic ℚ (x i))
@@ -206,4 +208,4 @@ theorem exists_ne_support_monomial_pow_eq_of_small_height {F : Type*} [Field F] 
       (prod_ne_zero_iff.mpr fun k _ ↦ pow_ne_zero _ (hx₀ k))
   exact hci (congrFun (Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hinj hsum) i)
 
-end MvPolynomial
+end TauCeti
