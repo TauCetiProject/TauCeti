@@ -1193,20 +1193,18 @@ theorem exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_em
   obtain ⟨c₀, -, hc₀1, -, L, G, hL, hLU, hG, hGcone, hGΓ, hc₀0⟩ :=
     ClassicalSymbol.exists_microlocalCutoff (V := V) hK hU hKU hF hFcone hΓ hΓcone hFΓ
   obtain ⟨c, hcs, hc⟩ := exists_isSmoothing_sub_and_hasNearDiagonalKernel c₀.toSymbol hε
-  set c' := c₀ + ClassicalSymbol.ofIsSmoothing _ hcs
-  have hc' : c'.toSymbol = c := by simp [c']
-  refine ⟨c', hc' ▸ hc, fun x hx ξ hξ hξ0 ↦ by simpa [c'] using hc₀1 x hx ξ hξ hξ0,
-    fun T hT ↦ ?_⟩
-  generalize hc' ▸ hc = hc''
-  revert hc''
-  rw [hc']
-  intro hc''
+  -- `c` is the symbol of the classical symbol `c₀ + (c - c₀)`, which has the principal symbol of
+  -- `c₀`.
+  obtain ⟨c', rfl, hc'₀⟩ : ∃ c' : ClassicalSymbol n V V 0, c'.toSymbol = c ∧
+      ∀ z, c'.principal.coefficient z = c₀.principal.coefficient z :=
+    ⟨c₀ + ClassicalSymbol.ofIsSmoothing _ hcs, by simp, fun z ↦ by simp⟩
+  refine ⟨c', hc, fun x hx ξ hξ hξ0 ↦ by rw [hc'₀, hc₀1 x hx ξ hξ hξ0], fun T hT ↦ ?_⟩
   -- A component `ℓ ∘ Op(c) T` is a sum of scalar operators applied to the frame components of `T`.
   refine eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_
   obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
   obtain ⟨-, hξ0, hns⟩ := mem_waveFrontSet_iff.1 hℓ
   set b := Module.finBasis ℂ V
-  rw [mapCLM_quantizeDistribution_eq_sum hc'' b ℓ] at hns
+  rw [mapCLM_quantizeDistribution_eq_sum hc b ℓ] at hns
   refine hns (IsMicrolocallySmoothAt.sum _ trivial fun j _ ↦ ?_)
   set S := mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ) T
   refine isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hξ0 ?_
@@ -1216,7 +1214,8 @@ theorem exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_em
       (waveFrontSet_quantizeDistribution_subset _ S h))
   -- Elsewhere the entries of `c₀` vanish conically, and `c` differs from `c₀` by a smoothing
   -- symbol.
-  have hab : (c.map (entryMap ℓ (b j)) - c₀.toSymbol.map (entryMap ℓ (b j))).IsSmoothing := by
+  have hab :
+      (c'.toSymbol.map (entryMap ℓ (b j)) - c₀.toSymbol.map (entryMap ℓ (b j))).IsSmoothing := by
     convert hcs.map (entryMap ℓ (b j)) using 1
     ext1
     funext p

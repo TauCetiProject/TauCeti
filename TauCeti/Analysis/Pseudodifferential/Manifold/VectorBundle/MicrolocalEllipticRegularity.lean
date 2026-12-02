@@ -48,7 +48,7 @@ No a priori regularity of `T` is assumed in either form.
 Conversely, **elliptic test operators detect the regular covectors** of `T`. If a nonzero covector
 `ξ` at `x` lies outside `WF(T)`, some classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of
 order `0`, characteristic neither at `ξ` nor at `-ξ`, makes `T ∘ Q` smooth
-(`TauCeti.BundleTest.exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empty`).
+(`TauCeti.BundleTest.exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet`).
 With microlocal elliptic regularity this identifies the Fourier-decay definition of the wave front
 set with the definition by elliptic test operators
 (`TauCeti.BundleTest.notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM`): `ξ ∉ WF(T)`
@@ -694,31 +694,6 @@ private theorem notMem_vectorWaveFrontSet_of_isMicrolocallySmoothAt {W' : Type*}
       EventuallyEq.rfl (isMicrolocallySmoothAt_def.1 hζ)
   exact hns (Distribution.mapCLM_eq_re_inner_add_I_smul_re_inner ℓ U ▸ (h _).add ((h _).smul I))
 
-/-- A distribution smooth at `(x₀, η₀)` and at `(x₀, -η₀)` is smooth on `U₀ × Γ`, for an open
-neighbourhood `U₀` of `x₀` and an open cone `Γ` containing every nonzero multiple of `η₀`. -/
-private theorem exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X] [FiniteDimensional ℂ X]
-    {U : 𝓓'((⊤ : Opens (CoordinateSpace n)), X)} {x₀ η₀ : CoordinateSpace n} (hη₀ : η₀ ≠ 0)
-    (hp : (x₀, η₀) ∉ U.vectorWaveFrontSet) (hm : (x₀, -η₀) ∉ U.vectorWaveFrontSet) :
-    ∃ U₀ Γ : Set (CoordinateSpace n), IsOpen U₀ ∧ x₀ ∈ U₀ ∧ IsOpen Γ ∧
-      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
-      (∀ η ∈ ((ℝ ∙ η₀ : Submodule ℝ (CoordinateSpace n)) : Set (CoordinateSpace n)), η ≠ 0 →
-        η ∈ Γ) ∧ ∀ y ∈ U₀, ∀ η ∈ Γ, (y, η) ∉ U.vectorWaveFrontSet := by
-  obtain ⟨Up, Γp, hUp, hxUp, -, hΓp, hηΓp, hΓpc, hUΓp⟩ :=
-    Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet trivial hη₀ hp
-  obtain ⟨Um, Γm, hUm, hxUm, -, hΓm, hηΓm, hΓmc, hUΓm⟩ :=
-    Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet trivial (neg_ne_zero.2 hη₀)
-      hm
-  refine ⟨Up ∩ Um, Γp ∪ Γm, hUp.inter hUm, ⟨hxUp, hxUm⟩, hΓp.union hΓm,
-    fun t ht η hη ↦ hη.imp (hΓpc t ht η) (hΓmc t ht η), fun η hη hη0 ↦ ?_,
-    fun y hy η hη ↦ hη.elim (hUΓp y hy.1 η) (hUΓm y hy.2 η)⟩
-  -- A positive multiple of `η₀` lies in `Γp`, a negative one in `Γm`.
-  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hη
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · exact Or.inr (by simpa using hΓmc (-t) (neg_pos.2 ht) _ hηΓm)
-  · simp at hη0
-  · exact Or.inl (hΓpc t ht _ hηΓp)
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (F x)] in
 /-- **The chart symbol of a chart quantization.** Let `a` be the chart symbol, for an output cutoff
 `Θ` and an input cutoff `χ`, of the chart quantization of `a₀` localized by `φ₁` and `ψ₁`. If
@@ -761,63 +736,50 @@ private theorem quantizeSchwartzValue_eq_smul_of_sectionChartQuantization
     have hφy : φ₁ y = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ₁.tsupport_subset h)
     simp [hΘy, hφy]
 
-/-- **Locally equal quantizations have equal symbols.** If `Op(a) u (y) = φ(y) Op(a₀) (ψ u) (y)`
-for all Schwartz `u`, where `φ(y) = 1`, `ψ = 1` within distance `r` of `y`, and `Op(a₀)` has kernel
-supported within distance `r` of the diagonal, then `a(y, ·) = a₀(y, ·)`. -/
-private theorem coefficient_eq_of_quantizeSchwartzValue_eq_smul {V' : Type*}
-    [NormedAddCommGroup V'] [NormedSpace ℂ V'] [CompleteSpace V'] {a a₀ : Symbol n V' V' m}
-    {r : ℝ} (ha₀ : a₀.HasNearDiagonalKernel r) {Ω : Opens (CoordinateSpace n)} {ψ : 𝓓(Ω, ℝ)}
-    {φ : CoordinateSpace n → ℝ} {y : CoordinateSpace n} (hφ : φ y = 1)
-    (hψ : ∀ z ∈ Metric.ball y r, ψ z = 1)
-    (h : ∀ u v : 𝓢(CoordinateSpace n, V'), (∀ z, v z = ψ z • u z) →
-      quantizeSchwartzValue a.coefficient u y = φ y • quantizeSchwartzValue a₀.coefficient v y)
-    (η : CoordinateSpace n) : a.coefficient (y, η) = a₀.coefficient (y, η) := by
-  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice y
-  obtain ⟨C₀, -, hC₀⟩ := a₀.exists_bound_coefficient_slice y
-  refine eq_of_forall_quantizeSchwartzValue_eq (a.continuous_coefficient_slice y)
-    (a₀.continuous_coefficient_slice y) hC hC₀ (fun u _ ↦ ?_) η
-  set v := (ψ.smulSchwartzMap u).hasCompactSupport.toSchwartzMap (ψ.smulSchwartzMap u).contDiff
-  rw [h u v fun z ↦ by simp [v, TestFunction.smulSchwartzMap_apply], hφ, one_smul]
-  -- `u - v` vanishes within distance `r` of `y`, where `Op(a₀)` does not see it.
-  have h0 : quantizeSchwartzValue a₀.coefficient (u - v) y = 0 :=
-    Symbol.hasNearDiagonalKernel_iff.1 ha₀ _ y fun z hz ↦ by
-      simp [v, TestFunction.smulSchwartzMap_apply, hψ z hz]
-  have hadd := quantizeSchwartzValue_add_right
-    (a₀.continuous_coefficient_slice y).aestronglyMeasurable hC₀ (u - v) v
-  rw [sub_add_cancel, h0, zero_add] at hadd
-  exact hadd.symm
-
-/-- **The adjoint of a localized adjoint.** If `Op(a') = φ₁ Op(cE*) ψ₁` on test functions, then on
-distributions the adjoint `b` of `a'` acts by `Op(b) U = ψ₁ Op(cE) (φ₁ U)`. -/
-private theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM {X : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X] [FiniteDimensional ℂ X]
-    {a' cE : ClassicalSymbol n X X 0} {R ε r : ℝ} (ha' : a'.toSymbol.HasNearDiagonalKernel R)
-    (hb : (a'.properAdjoint ha').toSymbol.HasNearDiagonalKernel (R + 1))
-    (hcE : cE.toSymbol.HasNearDiagonalKernel ε) (hεr : ε < r)
-    (hcE' : (cE.properAdjoint hcE).toSymbol.HasNearDiagonalKernel r)
-    {φ₁ ψ₁ : CoordinateSpace n → ℝ} (hφ₁ : ContDiff ℝ ∞ φ₁) (hψ₁ : ContDiff ℝ ∞ ψ₁)
-    (htest : ∀ g, Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM hφ₁
-      (Symbol.quantizeTestFunctionCLM hcE' (TestFunction.smulLeftCLM hψ₁ g)))
-    (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), X)) :
-    Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM hψ₁
-      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM hφ₁ U)) := by
-  -- `Op(b)` and `Op(cE)` are the formal adjoints of `Op(a')` and `Op(cE*)`.
-  have hadj : Symbol.adjointTestFunctionCLM hb = Symbol.quantizeTestFunctionCLM ha' := by
-    rw [← Symbol.quantizeTestFunctionCLM_properAdjoint hb (lt_add_one _)]
-    refine ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun y ↦ ?_
-    simp only [Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_properAdjoint]
-    rw [Symbol.properAdjoint_properAdjoint ha' (lt_add_one R)]
-  have hadjE : Symbol.adjointTestFunctionCLM hcE = Symbol.quantizeTestFunctionCLM hcE' := by
-    rw [← Symbol.quantizeTestFunctionCLM_properAdjoint hcE hεr]
-    refine ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun y ↦ ?_
-    simp only [Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_properAdjoint]
-  ext1 φ
-  refine ext_inner_left ℂ fun v ↦ ?_
-  rw [Symbol.inner_quantizeDistribution_apply, hadj, htest, Distribution.smulLeftCLM_apply,
-    Symbol.inner_quantizeDistribution_apply, hadjE, Distribution.innerPairing_smulLeftCLM]
-  congr 3
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (F x)] in
+/-- **The conjugate chart symbol quantizes the localized symbol.** Let `Q` be the chart
+quantization, localized by `φ₁` and `ψ₁`, of the conjugate `Ψ c` of a symbol `c` on `W'` by an
+equivalence `eW : W ≃ W'`, and let `a` be its chart symbol for cutoffs `Θ` and `χ` equal to `1` on
+the supports of `φ₁` and `ψ₁`. Then the conjugate `Φ a` of `a` back to `W'` acts on test functions
+by `Op(Φ a) g = φ₁ Op(c) (ψ₁ g)`. -/
+private theorem quantizeTestFunctionCLM_map_eq_smulLeftCLM {W' : Type*} [NormedAddCommGroup W']
+    [InnerProductSpace ℂ W'] [CompleteSpace W'] (eW : W ≃L[ℂ] W')
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
+    {φ₁ ψ₁ Θ χ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} (hφ₁ : c.symm '' tsupport φ₁ ⊆ tF.baseSet)
+    (hψ₁ : c.symm '' tsupport ψ₁ ⊆ tF.baseSet) {cW : ClassicalSymbol n W' W' m}
+    {Ψ : (W' →L[ℂ] W') →L[ℝ] (W →L[ℂ] W)}
+    (hΨ : ∀ A, Ψ A = (eW.symm : W' →L[ℂ] W) ∘L A ∘L (eW : W →L[ℂ] W'))
+    {a : ClassicalSymbol n W W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, W)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        Θ y • tF.continuousLinearMapAt ℂ (c.symm y)
+          (c.sectionChartQuantization hc tF tF φ₁ ψ₁ hφ₁ hψ₁ (cW.map Ψ)
+            (tF.chartCutoffSection hc hcF χ u) (c.symm y)))
+    (hΘ : ∀ y ∈ tsupport φ₁, Θ y = 1) (hχ : ∀ y ∈ tsupport ψ₁, χ y = 1)
+    {Φ : (W →L[ℂ] W) →L[ℝ] (W' →L[ℂ] W')}
+    (hΦ : ∀ A, Φ A = (eW : W →L[ℂ] W') ∘L A ∘L (eW.symm : W' →L[ℂ] W)) {R r : ℝ}
+    (ha' : (a.map Φ).toSymbol.HasNearDiagonalKernel R)
+    (hcW : cW.toSymbol.HasNearDiagonalKernel r) (g : 𝓓((⊤ : Opens (CoordinateSpace n)), W')) :
+    Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM φ₁.contDiff
+      (Symbol.quantizeTestFunctionCLM hcW (TestFunction.smulLeftCLM ψ₁.contDiff g)) := by
   refine TestFunction.ext fun y ↦ ?_
-  simp [TestFunction.smulLeftCLM_apply, smul_smul]
+  set g₁ := TestFunction.smulLeftCLM ψ₁.contDiff g
+  -- Conjugating back and forth by `eW` reduces this to the chart symbol computation, with input
+  -- `ψ₁ g` read in `W`.
+  rw [Symbol.quantizeTestFunctionCLM_apply, TestFunction.smulLeftCLM_apply,
+    Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_map,
+    Symbol.coefficient_map_eq_comp_comp _ _ hΦ, Symbol.quantizeSchwartzValue_comp_comp,
+    quantizeSchwartzValue_eq_smul_of_sectionChartQuantization hc hcF hφ₁ hψ₁ ha hΘ hχ _
+      ((g₁.hasCompactSupport.toSchwartzMap g₁.contDiff).postcompCLM (eW.symm : _ →L[ℂ] W))
+      fun z ↦ by simp [g₁, TestFunction.smulLeftCLM_apply],
+    ContinuousLinearMap.map_smul_of_tower, ClassicalSymbol.toSymbol_map,
+    Symbol.coefficient_map_eq_comp_comp _ _ hΨ, Symbol.quantizeSchwartzValue_comp_comp]
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
+  congr 2
+  refine SchwartzMap.ext fun z ↦ ?_
+  simp
 
 /-- **The transpose of a chart quantization only sees `T` over its output.** If `ρ = 1` on the
 image `c⁻¹(supp φ₁)` of the output cutoff, then `T ∘ Q = (ρ T) ∘ Q` for the chart quantization `Q`
@@ -869,10 +831,9 @@ private theorem notMem_dsupport_sectionPseudodifferentialDualCLM_sectionChartQua
     rw [sectionPseudodifferentialCLM_apply, OpenPartialHomeomorph.sectionChartQuantization_eq_zero
       _ _ _ _ _ _ _ _ fun q hq ↦ ?_]
     · rfl
-    -- The section of the bundle test `s` has the values of `s`.
-    have hval : ((ofCompactlySupported _ W F).symm s).val q = s q := by
-      conv_rhs => rw [← (ofCompactlySupported _ W F).apply_symm_apply s]
-      rfl
+    -- The section of the bundle test `s` has the values of `s`: the `CoeFun` instance of
+    -- `BundleTest` is defined as the values of the underlying section.
+    have hval : ((ofCompactlySupported _ W F).symm s).val q = s q := rfl
     rw [hval]
     by_contra hsq
     exact hs (subset_closure hsq) hq
@@ -911,7 +872,7 @@ private theorem mk_notMem_sectionClassicalCharacteristicSet_sectionChartQuantiza
   have haa₀ : ∀ᶠ y in 𝓝 (c x), ∀ η, a.toSymbol.coefficient (y, η) =
       a₀.toSymbol.coefficient (y, η) := by
     filter_upwards [Metric.ball_mem_nhds (c x) hr] with y hy η
-    refine coefficient_eq_of_quantizeSchwartzValue_eq_smul ha₀ (ψ := ψ₁) (hφ₁1 y hy)
+    refine Symbol.coefficient_eq_of_quantizeSchwartzValue_eq_smul ha₀ (ψ := ψ₁) (hφ₁1 y hy)
       (fun z hz ↦ hψ₁1 z ?_) (fun u v huv ↦ hKC u v huv y) η
     rw [Metric.mem_ball] at hy hz ⊢
     linarith [dist_triangle z y (c x)]
@@ -997,7 +958,7 @@ a real functional on the bundle tests of `F`, for instance a distributional sect
 and `ξ` a nonzero covector at `x` outside the wave front set of `T`. Some classical
 pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `0`, characteristic neither at `ξ` nor at
 `-ξ`, makes the transpose `T ∘ Q` smooth. -/
-theorem exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empty
+theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
     [SigmaCompactSpace M] {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (hT : TotalSpace.mk x ξ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) T) :
@@ -1043,8 +1004,9 @@ theorem exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empt
     convert hTζ (-ξ) (mk_neg_mem_waveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ) using 2
     rw [← map_neg]
     congr 1
-  obtain ⟨U₀, Γ, hU₀, hxU₀, hΓ, hΓc, hFΓ, hU₀Γ⟩ :=
-    exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span hη₀ (hTζ ξ hT hξ) hUm
+  obtain ⟨U₀, Γ, hU₀, hxU₀, -, hΓ, hΓc, hFΓ, hU₀Γ⟩ :=
+    Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span trivial hη₀
+      (hTζ ξ hT hξ) hUm
   -- Step 3. A radius `r` with the ball of radius `4 r` about `c x` in the chart target over `O`,
   -- and a properly supported test symbol `cE` of order `0`, the identity over `(c x, ±η₀)` and
   -- making `Op(cE) S` smooth for every `S` smooth where `U` is. Its adjoint read back in `W` is
@@ -1099,7 +1061,7 @@ theorem exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empt
   obtain ⟨R, hR⟩ :=
     exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection hc tF hcF tF
       ha
-  -- Step 5. `Q` is characteristic neither at `ξ` nor at `-ξ`: their readings `±η₀` lie on the
+  -- Step 5. `Q` is not characteristic at the covectors at `x` reading in the chart as points of the
   -- line `ℝ η₀`, where the principal symbol of `a₀`, the adjoint of that of `cE`, is the identity.
   have hΘφ₁ (y : CoordinateSpace n) (hy : y ∈ tsupport φ₁) : Θ y = 1 := by
     have h1 := hΘ1 (c.symm y) (subset_tsupport _ (show ρ (c.symm y) ≠ 0 by
@@ -1119,6 +1081,8 @@ theorem exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empt
       hcE1 (c x) rfl η hη hη0]
     simpa using ContinuousLinearMap.isInvertible_equiv
       (f := ContinuousLinearEquiv.refl ℂ (EuclideanSpace ℂ (Fin (Module.finrank ℂ W))))
+  -- Step 6. The reading `η₀` of `ξ` reads back as `ξ`, so `Q` is characteristic neither at `ξ`
+  -- nor at `-ξ`.
   have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
     IsManifold.maximalAtlas_subset_of_le (by simp) hc
   have hξη : (innerSL ℝ η₀).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ := by
@@ -1141,27 +1105,11 @@ theorem exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empt
     (ClassicalSymbol.toSymbol_map Φ a).symm ▸ hR.map _ _ hΦ
   have hb : ((a.map Φ).properAdjoint ha').toSymbol.HasNearDiagonalKernel (R + 1) :=
     (ClassicalSymbol.toSymbol_properAdjoint _ ha').symm ▸ ha'.properAdjoint (lt_add_one R)
-  have htest
-      (g : 𝓓((⊤ : Opens (CoordinateSpace n)), EuclideanSpace ℂ (Fin (Module.finrank ℂ W)))) :
-      Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM φ₁.contDiff
-        (Symbol.quantizeTestFunctionCLM hcE' (TestFunction.smulLeftCLM ψ₁.contDiff g)) := by
-    refine TestFunction.ext fun y ↦ ?_
-    set g₁ := TestFunction.smulLeftCLM ψ₁.contDiff g
-    rw [Symbol.quantizeTestFunctionCLM_apply, TestFunction.smulLeftCLM_apply,
-      Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_map,
-      Symbol.coefficient_map_eq_comp_comp _ _ hΦ, Symbol.quantizeSchwartzValue_comp_comp,
-      quantizeSchwartzValue_eq_smul_of_sectionChartQuantization hc hcF hφ₁F hψ₁F ha hΘφ₁ hχψ₁ _
-        ((g₁.hasCompactSupport.toSchwartzMap g₁.contDiff).postcompCLM (eW.symm : _ →L[ℂ] W))
-        fun z ↦ by simp [g₁, TestFunction.smulLeftCLM_apply],
-      ContinuousLinearMap.map_smul_of_tower, ClassicalSymbol.toSymbol_map,
-      Symbol.coefficient_map_eq_comp_comp _ _ hΨ, Symbol.quantizeSchwartzValue_comp_comp]
-    simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
-    congr 2
-    refine SchwartzMap.ext fun z ↦ ?_
-    simp
+  have htest := quantizeTestFunctionCLM_map_eq_smulLeftCLM eW hc hcF hφ₁F hψ₁F hΨ ha hΘφ₁ hχψ₁
+    hΦ ha' hcE'
   have hWF : (Symbol.quantizeDistribution hb U).vectorWaveFrontSet = ∅ := by
-    rw [quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' hb hcE (half_lt_self hr) hcE'
-      φ₁.contDiff ψ₁.contDiff htest U]
+    rw [ClassicalSymbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' hb hcE
+      (half_lt_self hr) hcE' φ₁.contDiff ψ₁.contDiff htest U]
     refine eq_empty_of_subset_empty ((Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _).trans
       (inter_subset_left.trans (hcET _ fun y hy η hη h ↦ ?_).subset))
     exact hU₀Γ y hy η hη (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _ h).1
@@ -1184,7 +1132,7 @@ theorem notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM [SigmaCo
         TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q ∧
         TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q ∧
         waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
-  refine ⟨exists_notMem_sectionClassicalCharacteristicSet_and_waveFrontSet_eq_empty hξ,
+  refine ⟨exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet hξ,
     fun ⟨Q, hQ, hQξ, hQξ', hWF⟩ hp ↦ (mem_waveFrontSet_iff.1 hp).2 ?_⟩
   refine IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem hQ hξ hQξ hQξ'
     (not_not.1 fun h ↦ ?_)
