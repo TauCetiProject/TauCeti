@@ -227,6 +227,13 @@ def sumKernelMarking : Set (sumKernelModel G) :=
 
 variable {G} in
 /-- An element of the sum-kernel model is an outside involution exactly when it lies over the
+generator of `C₂` and squares to `1`. -/
+theorem mem_sumKernelMarking {x : sumKernelModel G} :
+    x ∈ sumKernelMarking G ↔ (x : SwapWreath G).right ≠ 1 ∧ x ^ 2 = 1 :=
+  Iff.rfl
+
+variable {G} in
+/-- An element of the sum-kernel model is an outside involution exactly when it lies over the
 generator of `C₂` and its second base coordinate is the inverse of its first. -/
 theorem mem_sumKernelMarking_iff {x : sumKernelModel G} :
     x ∈ sumKernelMarking G ↔
