@@ -356,9 +356,12 @@ theorem morseTreeHomotopy_apply_single [Fintype (criticalPoints 𝓘(ℝ, E) f�
       ∑ q, ∑ r, ∑ s, morseTreeCoeff f₀ f₁ f₂ f₃ T p q r s *
         (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
   simp only [morseTreeHomotopy, LinearMap.sum_apply]
-  -- The definition sums over the critical points with `Fintype.ofFinite`; the sums agree.
-  exact Finset.sum_congr (by ext; simp) fun _ _ ↦ Finset.sum_congr (by ext; simp) fun _ _ ↦
-    Finset.sum_congr (by ext; simp) fun _ _ ↦ by simp; ring
+  -- The definition sums with the `Fintype.ofFinite` instances, which agree with the ambient ones
+  -- because `Fintype` is a subsingleton; then evaluate each summand at `p`.
+  exact Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦
+    Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦
+      Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦ by
+        simp [mul_assoc, mul_comm]
 
 /-- **`(a ∪ b) ∪ c` counts trees broken along the internal edge of the first shape.** When they are
 finitely many, the value of `(a ∪ b) ∪ c` at `p` is the sum over `(q, r, s)` of their number modulo
@@ -397,10 +400,11 @@ theorem morseCupProduct_morseCupProduct_left_apply_single (hf₁ : IsMorse 𝓘(
       (fun _ ↦ morseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ morseDiagonalCoeff_eq_ncard)
       (fun _ ↦ morseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne) (hfin q r s)
-  -- Distribute and commute the sums so that both sides nest the four sums alike.
+  -- Distribute the products over the sums.
   simp only [key, Finset.sum_mul, Finset.mul_sum]
-  simp_rw [Finset.sum_comm (α := criticalPoints 𝓘(ℝ, E) g),
-    Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₃)]
+  -- Reorder the sums on the left from `e, s, q, r` to `q, r, s, e`, the nesting on the right.
+  refine ((Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans <|
+    Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
     Fintype.sum_congr _ _ fun _ ↦ by ring
 
@@ -441,9 +445,10 @@ theorem morseCupProduct_morseCupProduct_right_apply_single (hf₁ : IsMorse 𝓘
       (fun _ ↦ morseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ morseDiagonalCoeff_eq_ncard)
       (fun _ ↦ morseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne) (hfin q r s)
-  -- Distribute and commute the sums so that both sides nest the four sums alike.
+  -- Distribute the products over the sums.
   simp only [key, Finset.sum_mul, Finset.mul_sum]
-  simp_rw [Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) g')]
+  -- Reorder the sums on the left from `q, e, r, s` to `q, r, s, e`, the nesting on the right.
+  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
     Fintype.sum_congr _ _ fun _ ↦ by ring
 
@@ -651,9 +656,11 @@ theorem morseTreeHomotopy_apply_morseBoundary_single (p : criticalPoints 𝓘(�
       (fun _ ↦ h₀.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₀)
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (hfin q r s)
-  -- Distribute and commute the sums so that both sides nest the four sums alike.
+  -- Distribute the products over the sums.
   simp only [key, Finset.sum_mul, Finset.mul_sum]
-  simp_rw [Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₀)]
+  -- Reorder the sums on the left from `p', q, r, s` to `q, r, s, p'`, the nesting on the right.
+  refine (Finset.sum_comm.trans <|
+    Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
     Fintype.sum_congr _ _ fun _ ↦ by ring
 
@@ -688,12 +695,11 @@ theorem morseTreeHomotopy_comp_morseBoundary_left_apply_single (p : criticalPoin
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ h₁.morseBoundaryCoeff_eq_ncard hf₁)
       (fun _ ↦ h₁.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₁) (hfin q r s)
-  -- Distribute, move the sums over the other two leaves inside, and swap the two remaining
-  -- sums over the breaking leaf, so that both sides nest the four sums alike.
+  -- Distribute the products over the sums.
   simp only [key, Finset.sum_mul, Finset.mul_sum]
-  simp_rw [Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₂),
-    Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₃)]
-  conv_lhs => rw [Finset.sum_comm]
+  -- Reorder the sums on the left from `q', r, s, q` to `q, r, s, q'`, the nesting on the right.
+  refine ((Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle).trans <|
+    Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
     Fintype.sum_congr _ _ fun _ ↦ by ring
 
@@ -728,12 +734,11 @@ theorem morseTreeHomotopy_comp_morseBoundary_middle_apply_single (p : criticalPo
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ h₂.morseBoundaryCoeff_eq_ncard hf₂)
       (fun _ ↦ h₂.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₂) (hfin q r s)
-  -- Distribute, move the sums over the other two leaves inside, and swap the two remaining
-  -- sums over the breaking leaf, so that both sides nest the four sums alike.
+  -- Distribute the products over the sums.
   simp only [key, Finset.sum_mul, Finset.mul_sum]
-  simp_rw [Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₁),
-    Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₃)]
-  conv_lhs => rw [Finset.sum_comm]
+  -- Reorder the sums on the left from `q, r', s, r` to `q, r, s, r'`, the nesting on the right.
+  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.trans <|
+    Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
     Fintype.sum_congr _ _ fun _ ↦ by ring
 
@@ -768,12 +773,10 @@ theorem morseTreeHomotopy_comp_morseBoundary_right_apply_single (p : criticalPoi
       (fun _ ↦ morseTreeCoeff_eq_ncard) (fun _ ↦ morseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne)
       (fun _ ↦ h₃.morseBoundaryCoeff_eq_ncard hf₃)
       (fun _ ↦ h₃.morseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hf₃) (hfin q r s)
-  -- Distribute, move the sums over the other two leaves inside, and swap the two remaining
-  -- sums over the breaking leaf, so that both sides nest the four sums alike.
+  -- Distribute the products over the sums.
   simp only [key, Finset.sum_mul, Finset.mul_sum]
-  simp_rw [Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₁),
-    Finset.sum_comm (γ := criticalPoints 𝓘(ℝ, E) f₂)]
-  conv_lhs => rw [Finset.sum_comm]
+  -- Reorder the sums on the left from `q, r, s', s` to `q, r, s, s'`, the nesting on the right.
+  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
     Fintype.sum_congr _ _ fun _ ↦ by ring
 
