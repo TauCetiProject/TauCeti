@@ -309,7 +309,7 @@ theorem isHermitian_inverseCayley {W : Matrix n n ℂ} (hW : W ∈ unitaryGroup 
 /-- The inverse Cayley transform of a symmetric matrix is symmetric. -/
 theorem transpose_inverseCayley {W : Matrix n n ℂ} (hW : Wᵀ = W) :
     (inverseCayley W)ᵀ = inverseCayley W := by
-  nth_rw 2 [inverseCayley_eq_smul_inv_mul]
+  conv_rhs => rw [inverseCayley_eq_smul_inv_mul]
   simp [inverseCayley_def, transpose_nonsing_inv, hW]
 
 /-- The inverse Cayley transform is continuous on the matrices `W` with `1 + W` invertible. -/

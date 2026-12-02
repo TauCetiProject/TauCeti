@@ -171,8 +171,7 @@ private theorem transpose_mulVec_eq_neg_of_souriau_mulVec_eq_neg {U : unitaryGro
     {z : n → ℂ} (hz : (souriau U : Matrix n n ℂ) *ᵥ z = -z) :
     (U : Matrix n n ℂ)ᵀ *ᵥ z = -((U : Matrix n n ℂ)ᴴ *ᵥ z) ∧
       (U : Matrix n n ℂ)ᵀ *ᵥ star z = -((U : Matrix n n ℂ)ᴴ *ᵥ star z) := by
-  have hUU : (U : Matrix n n ℂ)ᴴ * U = 1 := by
-    rw [← star_eq_conjTranspose]; exact Unitary.star_mul_self_of_mem U.property
+  have hUU : (U : Matrix n n ℂ)ᴴ * U = 1 := mem_unitaryGroup_iff'.1 U.property
   have h : (U : Matrix n n ℂ)ᵀ *ᵥ z = -((U : Matrix n n ℂ)ᴴ *ᵥ z) := by
     have := congrArg ((U : Matrix n n ℂ)ᴴ *ᵥ ·) hz
     simpa [coe_souriau, mulVec_mulVec, ← Matrix.mul_assoc, hUU, mulVec_neg] using this
@@ -206,8 +205,7 @@ vector `i Uᴴ x` is real. -/
 private theorem toLp_I_smul_mem_realImage {U : unitaryGroup n ℂ} {x : n → ℂ} (hx : star x = x)
     (hxU : (U : Matrix n n ℂ)ᵀ *ᵥ x = -((U : Matrix n n ℂ)ᴴ *ᵥ x)) :
     WithLp.toLp 2 (Complex.I • x) ∈ (U : Matrix n n ℂ).realImage := by
-  have hUU : (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 := by
-    rw [← star_eq_conjTranspose]; exact Unitary.mul_star_self_of_mem U.property
+  have hUU : (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 := mem_unitaryGroup_iff.1 U.property
   set y : n → ℂ := Complex.I • ((U : Matrix n n ℂ)ᴴ *ᵥ x) with hy
   have hys : star y = y := by
     simp [hy, star_mulVec, ← mulVec_transpose, hx, hxU]

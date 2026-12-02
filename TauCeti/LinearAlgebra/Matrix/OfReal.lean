@@ -89,9 +89,7 @@ of its real part. -/
 theorem IsHermitian.map_re_map_ofReal {A : Matrix n n ℂ} (hA : A.IsHermitian) (hT : Aᵀ = A) :
     (A.map Complex.re).map ((↑) : ℝ → ℂ) = A := by
   ext i j
-  have h : star (A i j) = A i j := by
-    simpa using (congrFun (congrFun hA j) i).trans (congrFun (congrFun hT j) i).symm
-  exact Complex.conj_eq_iff_re.1 h
+  exact Complex.conj_eq_iff_re.1 ((hA.apply j i).trans (congrFun (congrFun hT i) j))
 
 /-- For a symmetric complex matrix `Ω`, the complex matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`. -/
 theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω) :
