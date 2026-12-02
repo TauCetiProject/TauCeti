@@ -54,19 +54,19 @@ theorem latticeQuotientProjectionKerFinEquiv_symm_coe (N n : ℕ) (v : Fin n →
 
 /-- For the inclusion `[-N,N+1) → [-N-1,N+1)`, the cokernel is a copy of `Rⁿ`. -/
 noncomputable def latticeQuotientInclusionCokerFinEquiv (N n : ℕ) :
-    (latticeQuotient R (Fin n → R) (-(N : ℤ) - 1) (N + 1) ⧸
+    (latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) (N + 1) ⧸
       LinearMap.range (latticeQuotientInclusion R (Fin n → R)
-        (by omega : -(N : ℤ) - 1 ≤ -N) (N + 1))) ≃ₗ[R] (Fin n → R) := by
+        (by omega : -((N : ℤ) + 1) ≤ -N) (N + 1))) ≃ₗ[R] (Fin n → R) := by
   exact latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
-    (by omega : -(N : ℤ) - 1 + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)
+    (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)
 
 /-- The symmetric-window cokernel comparison reads degree `-N-1` on representatives. -/
 @[simp]
 theorem latticeQuotientInclusionCokerFinEquiv_mk (N n : ℕ)
-    (q : latticeQuotient R (Fin n → R) (-(N : ℤ) - 1) (N + 1)) :
+    (q : latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) (N + 1)) :
     latticeQuotientInclusionCokerFinEquiv R N n (Submodule.Quotient.mk q) =
-      latticeQuotientEquiv R (Fin n → R) (-(N : ℤ) - 1) (N + 1) q
-        ⟨-(N : ℤ) - 1, Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ := by
+      latticeQuotientEquiv R (Fin n → R) (-((N : ℤ) + 1)) (N + 1) q
+        ⟨-((N : ℤ) + 1), Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ := by
   simp [latticeQuotientInclusionCokerFinEquiv]
 
 /-- The inverse symmetric-window cokernel comparison inserts its bottom monomial. -/
@@ -74,7 +74,7 @@ theorem latticeQuotientInclusionCokerFinEquiv_mk (N n : ℕ)
 theorem latticeQuotientInclusionCokerFinEquiv_symm (N n : ℕ) (v : Fin n → R) :
     (latticeQuotientInclusionCokerFinEquiv R N n).symm v =
       Submodule.Quotient.mk (Submodule.Quotient.mk
-        ⟨_root_.HahnModule.of R (HahnSeries.single (-(N : ℤ) - 1) v),
+        ⟨_root_.HahnModule.of R (HahnSeries.single (-((N : ℤ) + 1)) v),
           of_single_mem_lattice R (Fin n → R) le_rfl v⟩) := by
   apply (latticeQuotientInclusionCokerFinEquiv R N n).injective
   simp

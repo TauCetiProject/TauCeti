@@ -35,16 +35,10 @@ window. In particular, at `N = 0` its kernel is exactly the top degree. -/
 example (n N : ℕ)
     {A : Type u} [CommRing A] [Algebra R A]
     (S : G(0, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A)) :
-    ((S.comap ((windowTransitionProjection R n N).baseChange A)
-        ((windowTransitionProjection R n N).baseChange_surjective A
-          (latticeQuotientProjection_surjective R (Fin n → R) _ _))).mapOfInjectiveBaseChange
-        (windowTransitionInclusion R n N)
-        (latticeQuotientInclusion_injective R (Fin n → R) _ _)
-        (windowTransitionUpperPoint R n N)
-        (windowTransitionUpperPoint_toSubmodule R n N)).toSubmodule =
+    S.windowTransition.toSubmodule =
       ((windowTransitionUpperPoint R n N).baseChange A).toSubmodule := by
-  simp only [toSubmodule_mapOfInjectiveBaseChange,
-    toSubmodule_eq_top_zero, Submodule.map_top,
+  simp only [toSubmodule_windowTransition,
+    toSubmodule_eq_top_zero, Submodule.comap_top, Submodule.map_top,
     toSubmodule_baseChange_eq_range _ _ (windowTransitionUpperPoint_toSubmodule R n N)]
 
 private noncomputable def firstWindowEquiv :
@@ -63,18 +57,12 @@ private theorem firstWindowBasis_coeff (i : Fin 1 ⊕ Fin 1) (k : Finset.Ico (-1
     latticeQuotientEquiv R (Fin 1 → R) (-1) 1 (firstWindowBasis R i) k =
       if (k : ℤ) = (Sum.elim (fun _ ↦ 0) (fun _ ↦ -1) i : ℤ) then (fun _ : Fin 1 ↦ (1 : R))
       else (0 : Fin 1 → R) := by
-  have htop (v : Fin 1 → R) :
-      latticeQuotientEquiv R (Fin 1 → R) 0 1
-        ((latticeQuotientSingleEquiv R (Fin 1 → R) 0).symm v) ⟨0, by simp⟩ = v := by
-    have h := (latticeQuotientSingleEquiv R (Fin 1 → R) 0).apply_symm_apply v
-    rw [latticeQuotientSingleEquiv_apply] at h
-    exact h
-  have hbottom (v : Fin 1 → R) :
-      latticeQuotientEquiv R (Fin 1 → R) (-1) 0
-        ((latticeQuotientSingleEquiv R (Fin 1 → R) (-1)).symm v) ⟨-1, by simp⟩ = v := by
-    have h := (latticeQuotientSingleEquiv R (Fin 1 → R) (-1)).apply_symm_apply v
-    rw [latticeQuotientSingleEquiv_apply] at h
-    exact h
+  have hsingle (a b : ℤ) (hab : a + 1 = b) (v : Fin 1 → R) :
+      latticeQuotientEquiv R (Fin 1 → R) a b
+        (hab ▸ (latticeQuotientSingleEquiv R (Fin 1 → R) a).symm v)
+        ⟨a, by simp [← hab]⟩ = v := by
+    subst b
+    rw [← latticeQuotientSingleEquiv_apply, LinearEquiv.apply_symm_apply]
   rcases i with i | i <;> fin_cases i
   all_goals
     have hk : (k : ℤ) = -1 ∨ (k : ℤ) = 0 := by
@@ -85,7 +73,7 @@ private theorem firstWindowBasis_coeff (i : Fin 1 ⊕ Fin 1) (k : Finset.Ico (-1
       ext j
       fin_cases j
       simp [firstWindowBasis, firstWindowEquiv, Basis.map_apply, Basis.prod_apply,
-        latticeQuotientEquiv_split_symm, hk, htop, hbottom]
+        latticeQuotientEquiv_split_symm, hk, hsingle 0 1 (by decide), hsingle (-1) 0 (by decide)]
 
 /-- The top basis vector is killed by the truncated shift. -/
 theorem firstWindowBasis_shift_top :

@@ -43,7 +43,9 @@ open TauCeti.HahnModule
 
 namespace TauCeti.AffineGrassmannian
 
-variable (R : Type u) [CommRing R] (n N : ℕ)
+section CoefficientMaps
+
+variable (R : Type u) [Ring R] (n N : ℕ)
 
 /-- The upper projection from the middle plus top degrees to the old window. -/
 noncomputable abbrev windowTransitionProjection :
@@ -51,24 +53,41 @@ noncomputable abbrev windowTransitionProjection :
       latticeQuotient R (Fin n → R) (-(N : ℤ)) N :=
   latticeQuotientProjection R (Fin n → R) _ (by omega)
 
+/-- The coefficient-linear section of the upper projection. It need not intertwine shifts. -/
+noncomputable def windowTransitionSection :
+    latticeQuotient R (Fin n → R) (-(N : ℤ)) N →ₗ[R]
+      latticeQuotient R (Fin n → R) (-(N : ℤ)) ((N : ℤ) + 1) :=
+  (latticeQuotientSplit R (Fin n → R)
+    (by omega : -(N : ℤ) ≤ N) (by omega : (N : ℤ) ≤ N + 1)).symm.toLinearMap ∘ₗ
+      LinearMap.inl R _ _
+
+/-- The coefficient section is a right inverse of the window projection. -/
+@[simp]
+theorem windowTransitionProjection_comp_section :
+    windowTransitionProjection R n N ∘ₗ windowTransitionSection R n N = LinearMap.id := by
+  apply LinearMap.ext
+  intro q
+  simp only [windowTransitionSection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.inl_apply, LinearMap.id_apply, windowTransitionProjection]
+  rw [← latticeQuotientSplit_fst R (Fin n → R) (by omega : -(N : ℤ) ≤ N),
+    LinearEquiv.apply_symm_apply]
+
 /-- The inclusion of the middle plus top degrees in the next symmetric window. -/
 noncomputable abbrev windowTransitionInclusion :
     latticeQuotient R (Fin n → R) (-(N : ℤ)) ((N : ℤ) + 1) →ₗ[R]
       latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1) :=
   latticeQuotientInclusion R (Fin n → R) (by omega) _
 
-/-- The bottom coefficient identifies the cokernel of the window inclusion with `Rⁿ`. -/
-noncomputable abbrev windowTransitionCokerEquiv :
-    (latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1) ⧸
-      LinearMap.range (windowTransitionInclusion R n N)) ≃ₗ[R] (Fin n → R) :=
-  latticeQuotientInclusionCokerSingleEquiv R (Fin n → R) (by omega) (by omega)
+end CoefficientMaps
+
+variable (R : Type u) [CommRing R] (n N : ℕ)
 
 /-- The fixed rank-`n` quotient imposing containment in the middle plus top degrees. -/
 noncomputable def windowTransitionUpperPoint :
     G(n, latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1); R) :=
-  ofSurjective ((windowTransitionCokerEquiv R n N).toLinearMap ∘ₗ
+  ofSurjective ((latticeQuotientInclusionCokerFinEquiv R N n).toLinearMap ∘ₗ
     (LinearMap.range (windowTransitionInclusion R n N)).mkQ)
-    ((windowTransitionCokerEquiv R n N).surjective.comp (Submodule.mkQ_surjective _))
+    ((latticeQuotientInclusionCokerFinEquiv R N n).surjective.comp (Submodule.mkQ_surjective _))
     (Module.rankAtStalk_fin_fun n)
 
 /-- The fixed quotient kernel is precisely the middle plus top degrees. -/
@@ -77,6 +96,54 @@ theorem windowTransitionUpperPoint_toSubmodule :
     (windowTransitionUpperPoint R n N).toSubmodule =
       LinearMap.range (windowTransitionInclusion R n N) := by
   simp [windowTransitionUpperPoint, LinearEquiv.ker_comp]
+
+end TauCeti.AffineGrassmannian
+
+namespace Module.Grassmannian
+
+open TauCeti.AffineGrassmannian
+
+variable {R : Type u} [CommRing R] {n N r : ℕ}
+variable {A : Type u} [CommRing A] [Algebra R A]
+
+/-- Enlarge a coefficient window by taking the inverse image and then the image of its kernel. -/
+noncomputable def windowTransition
+    (S : G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A)) :
+    G(r + n, A ⊗[R] latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1); A) :=
+  (S.comap ((windowTransitionProjection R n N).baseChange A)
+    ((windowTransitionProjection R n N).baseChange_surjective A
+      (latticeQuotientProjection_surjective R (Fin n → R) _ _))).mapOfInjectiveBaseChange
+    (windowTransitionInclusion R n N)
+    (latticeQuotientInclusion_injective R (Fin n → R) _ _)
+    (windowTransitionUpperPoint R n N) (windowTransitionUpperPoint_toSubmodule R n N)
+
+/-- The transitioned kernel is the image of the inverse image of the old kernel. -/
+@[simp]
+theorem toSubmodule_windowTransition
+    (S : G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A)) :
+    S.windowTransition.toSubmodule =
+      (S.toSubmodule.comap ((windowTransitionProjection R n N).baseChange A)).map
+        ((windowTransitionInclusion R n N).baseChange A) := by
+  rw [windowTransition, toSubmodule_mapOfInjectiveBaseChange, toSubmodule_comap]
+
+/-- Enlarging the window preserves and reflects truncated-shift invariance. -/
+theorem windowTransition_mem_invtSubmodule_iff
+    (S : G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A)) :
+    S.windowTransition.toSubmodule ∈ Module.End.invtSubmodule
+        ((latticeQuotientShift R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1)).baseChange A) ↔
+      S.toSubmodule ∈ Module.End.invtSubmodule
+        ((latticeQuotientShift R (Fin n → R) (-(N : ℤ)) N).baseChange A) := by
+  rw [windowTransition, mapOfInjectiveBaseChange_mem_invtSubmodule_iff _ _ _ _ _ _ _
+    (latticeQuotientInclusion_comp_shift R (Fin n → R) (by omega)),
+    ← stableLocus_eq_bot_iff, stableLocus_comap _ _
+      (latticeQuotientProjection_surjective R (Fin n → R) _ _) _ _
+      (latticeQuotientProjection_comp_shift R (Fin n → R) (by omega)), stableLocus_eq_bot_iff]
+
+end Module.Grassmannian
+
+namespace TauCeti.AffineGrassmannian
+
+variable (R : Type u) [CommRing R] (n N : ℕ)
 
 variable (r : ℕ)
 
@@ -154,13 +221,26 @@ theorem toSchemeHom_comp_grassmannianWindowTransition
     {A : Type u} [CommRing A] [Algebra R A]
     (S : G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A)) :
     toSchemeHom S ≫ grassmannianWindowTransition R n N r =
-      toSchemeHom ((S.comap ((windowTransitionProjection R n N).baseChange A)
-        ((windowTransitionProjection R n N).baseChange_surjective A
-          (latticeQuotientProjection_surjective R (Fin n → R) _ _))).mapOfInjectiveBaseChange
-        (windowTransitionInclusion R n N)
-        (latticeQuotientInclusion_injective R (Fin n → R) _ _)
-        (windowTransitionUpperPoint R n N) (windowTransitionUpperPoint_toSubmodule R n N)) := by
-  simp [grassmannianWindowTransition]
+      toSchemeHom S.windowTransition := by
+  simp [grassmannianWindowTransition, Module.Grassmannian.windowTransition]
+
+/-- On stable affine points the transition enlarges the invariant kernel. -/
+@[reassoc (attr := simp)]
+theorem schemeStableLocusHomEquiv_apply_comp_grassmannianStableWindowTransition
+    {A : Type u} [CommRing A] [Algebra R A]
+    (S : {S : G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A) //
+      S.toSubmodule ∈ Module.End.invtSubmodule
+        ((latticeQuotientShift R (Fin n → R) (-(N : ℤ)) N).baseChange A)}) :
+    (schemeStableLocusHomEquiv r _ A S).val ≫ grassmannianStableWindowTransition R n N r =
+      (schemeStableLocusHomEquiv (r + n) _ A
+        ⟨S.val.windowTransition,
+          S.val.windowTransition_mem_invtSubmodule_iff.mpr S.property⟩).val := by
+  apply (cancel_mono (schemeStableLocus (r + n)
+    (latticeQuotientShift R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1))).subschemeι).1
+  simp only [Category.assoc, grassmannianStableWindowTransition_comp_subschemeι,
+    schemeStableLocusHomEquiv_apply_comp_subschemeι_assoc,
+    schemeStableLocusHomEquiv_apply_comp_subschemeι,
+    toSchemeHom_comp_grassmannianWindowTransition]
 
 /-- Over every coefficient algebra, the scheme image is exactly the two incidence conditions:
 the kernel contains the top degree and lies in the middle plus top degrees. -/
@@ -191,10 +271,12 @@ theorem exists_comp_grassmannianWindowTransition_eq_iff
     have he := toSchemeHom_injective hc
     subst T
     refine ⟨?_, ?_⟩
-    · rw [toSubmodule_mapOfInjectiveBaseChange,
+    · rw [toSubmodule_windowTransition,
         ← LinearMap.ker_baseChange_of_surjective A f hf]
-      exact Submodule.map_mono (S.ker_le_comap _ _)
-    · rw [toSubmodule_mapOfInjectiveBaseChange,
+      exact Submodule.map_mono (by
+        simpa only [toSubmodule_comap] using
+          S.ker_le_comap (f.baseChange A) (f.baseChange_surjective A hf))
+    · rw [toSubmodule_windowTransition,
         toSubmodule_baseChange_eq_range _ _ hP]
       exact LinearMap.map_le_range
   · rintro ⟨hbottom, htop⟩
@@ -204,7 +286,8 @@ theorem exists_comp_grassmannianWindowTransition_eq_iff
         LinearMap.ker_baseChange_of_surjective A f hf]
       exact Submodule.map_le_iff_le_comap.mp hbottom
     refine ⟨toSchemeHom (U.descend (f.baseChange A) (f.baseChange_surjective A hf) hU), ?_⟩
-    rw [toSchemeHom_comp_grassmannianWindowTransition, comap_descend]
+    rw [toSchemeHom_comp_grassmannianWindowTransition, Module.Grassmannian.windowTransition,
+      comap_descend]
     simpa only [mapEquivOfInjectiveBaseChange_apply_val] using
       congrArg (fun x ↦ toSchemeHom x.val)
         ((mapEquivOfInjectiveBaseChange r i hi P hP A).apply_symm_apply ⟨T, htop⟩)
@@ -255,38 +338,23 @@ The section in this formula is coefficient-linear, not shift-equivariant. -/
 theorem toSubmodule_windowTransition_eq_sup
     {A : Type u} [CommRing A] [Algebra R A]
     (S : G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A)) :
-    let e := latticeQuotientSplit R (Fin n → R)
-      (by omega : -(N : ℤ) ≤ N) (by omega : (N : ℤ) ≤ ((N : ℤ) + 1))
-    let s := e.symm.toLinearMap ∘ₗ LinearMap.inl R _ _
-    ((S.comap ((windowTransitionProjection R n N).baseChange A)
-        ((windowTransitionProjection R n N).baseChange_surjective A
-          (latticeQuotientProjection_surjective R (Fin n → R) _ _))).mapOfInjectiveBaseChange
-        (windowTransitionInclusion R n N)
-        (latticeQuotientInclusion_injective R (Fin n → R) _ _)
-        (windowTransitionUpperPoint R n N)
-        (windowTransitionUpperPoint_toSubmodule R n N)).toSubmodule =
-      (S.toSubmodule.map (s.baseChange A)).map
+    S.windowTransition.toSubmodule =
+      (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A)).map
           ((windowTransitionInclusion R n N).baseChange A) ⊔
         ((LinearMap.ker (windowTransitionProjection R n N)).baseChange A).map
           ((windowTransitionInclusion R n N).baseChange A) := by
-  intro e s
-  have hfs : (windowTransitionProjection R n N) ∘ₗ s = LinearMap.id := by
-    apply LinearMap.ext
-    intro q
-    simpa only [s, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.inl_apply,
-      LinearMap.id_apply, windowTransitionProjection, e, latticeQuotientSplit_fst] using
-        congrArg Prod.fst (e.apply_symm_apply (q, 0))
-  have hfsA : (windowTransitionProjection R n N).baseChange A ∘ₗ s.baseChange A =
-      LinearMap.id := by
-    rw [← LinearMap.baseChange_comp, hfs, LinearMap.baseChange_id]
-  have hs : (S.toSubmodule.map (s.baseChange A)).map
+  have hfsA : (windowTransitionProjection R n N).baseChange A ∘ₗ
+      (windowTransitionSection R n N).baseChange A = LinearMap.id := by
+    rw [← LinearMap.baseChange_comp, windowTransitionProjection_comp_section,
+      LinearMap.baseChange_id]
+  have hs : (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A)).map
       ((windowTransitionProjection R n N).baseChange A) = S.toSubmodule := by
     rw [← Submodule.map_comp, hfsA, Submodule.map_id]
   have h := Submodule.comap_map_eq ((windowTransitionProjection R n N).baseChange A)
-    (S.toSubmodule.map (s.baseChange A))
+    (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A))
   rw [hs, LinearMap.ker_baseChange_of_surjective A _
     (latticeQuotientProjection_surjective R (Fin n → R) _ _)] at h
-  rw [toSubmodule_mapOfInjectiveBaseChange, toSubmodule_comap, h, Submodule.map_sup]
+  rw [toSubmodule_windowTransition, h, Submodule.map_sup]
 
 /-- With zero coefficient rank the stable window transition is an isomorphism.
 The admissible quotient rank is then zero. -/
