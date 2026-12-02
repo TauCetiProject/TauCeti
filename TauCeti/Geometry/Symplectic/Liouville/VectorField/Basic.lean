@@ -45,7 +45,7 @@ form `-dλ`, the radial field `p ∂_p` is the Liouville field of the primitive 
 * `TauCeti.mlieDerivForm_apply_eq_self_of_eventually_interior_eq`: if `ω` is closed and
   `ι_Z ω` is a primitive of `ω` near a point, then `L_Z ω = ω` at that point.
 * `TauCeti.mlieDerivForm_apply_eq_self_of_isOpen`: if `dα = ω` and `ι_Z ω = α` on an open set,
-  then `L_Z ω = ω` there.
+  then `L_Z ω = ω` at each point of it where `Z` is differentiable.
 * `TauCeti.mlieDerivForm_eq_self_of_interior_eq`: `ι_Z dλ = λ` implies `L_Z λ = λ`.
 * `TauCeti.isLiouvilleVectorField_extDeriv_iff`: the characterization on a normed space.
 * `TauCeti.isLiouvilleVectorField_cotangentLiouvilleField`: the radial field of the linear
@@ -132,8 +132,9 @@ theorem mlieDerivForm_apply_eq_self_of_eventually_interior_eq [IsManifold I 1 M]
   rw [mlieDerivForm_eq_mextDeriv_interior_apply hω hZ hdω, mextDeriv_congr_of_eventuallyEq h, hdα]
 
 /-- **A Liouville field on an open set.** Let `α` be a smooth one-form and `ω` a two-form with
-`dα = ω` and `ι_Z ω = α` on an open set `U`. Then `ω` is closed and differentiable on `U`, and
-`L_Z ω = ω` at every point of `U` where `Z` is differentiable. -/
+`dα = ω` and `ι_Z ω = α` on an open set `U`. If `x ∈ U` and `Z` is differentiable at `x`, then
+`L_Z ω = ω` at `x`. The proof uses that `dω = 0` and that `ω` is differentiable near `x`, both of
+which follow from `dα = ω` on `U`. -/
 theorem mlieDerivForm_apply_eq_self_of_isOpen [IsManifold I 2 M] {ω : RoughForm I M ℝ 2}
     {α : SmoothForm I M ℝ 1} {Z : (x : M) → TangentSpace I x} {U : Set M} (hU : IsOpen U)
     (hdα : ∀ x ∈ U, mextDeriv α.val x = ω x) (hZα : ∀ x ∈ U, ω.interior Z x = α.val x) {x : M}

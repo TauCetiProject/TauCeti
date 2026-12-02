@@ -79,8 +79,9 @@ compact set.
   regular.
 * `TauCeti.mem_flowDomain_and_apply_flowOf_eq_add`: a flow that sweeps the levels of a function
   out of a map translates the function, and
-  `TauCeti.range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one`: the map it sweeps them out of is then
-  a regular level, transverse to the field.
+  `TauCeti.range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one`: the tangent images of the map it
+  sweeps them out of are then the kernels of the differential of the function, and the field is
+  transverse to them.
 * `TauCeti.mfderiv_flowOf_apply_self`: the differential of the time-`t` map carries the field to
   itself.
 * `TauCeti.mfderiv_flowOf_add_apply`: the differential of the composition of two local flow maps.
@@ -710,12 +711,12 @@ theorem isRegularValue_of_apply_flowOf_eq_add
   rw [h0] at h1
   exact zero_ne_one h1
 
-/-- **A hypersurface swept out by a flow is a regular level transverse to it.** Suppose that for
-some `ε > 0` the maximal flow `φ` of `v` sweeps the band `|f| < ε` of a function `f`,
-differentiable on that band, out of a map `ι : S → M` with injective differentials, from a manifold
-of one dimension less: for `|t| < ε`, `φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and every point
-`x` with `|f x| < ε` is `φ_{f x}(ι s)` for some `s`. Then `ι` lies in the regular level `f⁻¹(0)`,
-its tangent images are the kernels of `df`, and `v` is transverse to it: `df(v) = 1` along `ι`. -/
+/-- **A hypersurface swept out by a flow is cut out by `df` and transverse to the flow.**
+Suppose that for some `ε > 0` the maximal flow `φ` of `v` sweeps the band `|f| < ε` of a function
+`f`, differentiable on that band, out of a map `ι : S → M` with injective differentials, from a
+manifold of one dimension less: for `|t| < ε`, `φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and
+every point `x` with `|f x| < ε` is `φ_{f x}(ι s)` for some `s`. Then the tangent images of `ι`
+are the kernels of `df`, and `v` is transverse to them: `df(v) = 1` along `ι`. -/
 theorem range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one [FiniteDimensional ℝ E]
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {E' H' S : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
