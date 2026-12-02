@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Linear
+import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # Exponential dichotomy for symmetric linear flows
@@ -313,9 +314,9 @@ theorem injective_of_exponential_bounds (halpha : 0 < alpha) (hAP : Commute A P)
     simpa using ((Real.tendsto_exp_atBot.comp
       (tendsto_id.const_mul_atBot halpha)).const_mul K).mul_const ‖v‖
   have hP0 : ‖P v‖ ≤ 0 := ge_of_tendsto hdecay <| eventually_atTop.2 ⟨0, fun t ht ↦ by
-    simpa [exp_smul_apply_of_apply_eq_zero hPv] using hs t ht v⟩
+    simpa [(t • A).exp_apply_of_apply_eq_zero (x := P v) (by simp [hPv])] using hs t ht v⟩
   have hvP0 : ‖v - P v‖ ≤ 0 := ge_of_tendsto hgrowth <| eventually_atBot.2 ⟨0, fun t ht ↦ by
-    simpa [exp_smul_apply_of_apply_eq_zero hvP] using hu t ht v⟩
+    simpa [(t • A).exp_apply_of_apply_eq_zero (x := v - P v) (by simp [hvP])] using hu t ht v⟩
   simpa [norm_le_zero_iff.1 hP0] using norm_le_zero_iff.1 hvP0
 
 end StableSubspace
