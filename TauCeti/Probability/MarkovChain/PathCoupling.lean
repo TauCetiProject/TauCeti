@@ -137,9 +137,14 @@ theorem tvToStationary_le_pow_mul_diam (κ : Kernel S S) [IsMarkovKernel κ] {π
   rw [one_mul] at hTV
   have h2 : 2 * wassersteinEDist 1 ((κ ^ t) x) π ≤ 2 * (c ^ t * Metric.ediam (univ : Set S)) := by
     gcongr
-  -- Apply `toReal` to `etvDist ≤ 2 * (c ^ t * ediam)`.
-  rw [div_le_iff₀' two_pos]
-  simpa [tvDist, Metric.diam] using ENNReal.toReal_mono (by finiteness) (hTV.trans h2)
+  -- By definition, `tvDist` and `diam` are the `toReal` of `etvDist` and `ediam`, so applying
+  -- `toReal` to `etvDist ≤ 2 * (c ^ t * ediam)` gives the bound.
+  have htv : tvDist ((κ ^ t) x) π = (etvDist ((κ ^ t) x) π).toReal := rfl
+  have hdiam : Metric.diam (univ : Set S) = (Metric.ediam (univ : Set S)).toReal := rfl
+  have h := ENNReal.toReal_mono (by finiteness) (hTV.trans h2)
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal, ENNReal.toReal_ofNat,
+    ← htv, ← hdiam] at h
+  rwa [div_le_iff₀' two_pos]
 
 /-- **Mixing time under a Wasserstein contraction.** Under the hypotheses of
 `ProbabilityTheory.Kernel.tvToStationary_le_pow_mul_diam`, if `c ≤ exp (-α)` with `0 < α`, then for
