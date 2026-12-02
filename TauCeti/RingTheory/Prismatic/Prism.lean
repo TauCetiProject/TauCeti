@@ -22,7 +22,8 @@ ideal `J` such that
 * `p ∈ J + φ(J) B`, where `φ` is the Frobenius lift of the `δ`-structure.
 
 A prism is *bounded* if `B ⧸ J` has bounded `p`-power torsion, and *perfect* if `φ` is bijective.
-Perfectness is a property of the `δ`-ring alone (`TauCeti.DeltaRing.IsPerfect`).
+Perfectness is a property of the `δ`-ring alone (`TauCeti.DeltaRing.IsPerfect`). Transversality, the
+injectivity of `p` on `B ⧸ J`, is studied by Bhatt and Lurie in their treatment of prisms.
 
 Derived completeness puts `p` and `J` in the Jacobson radical of `B`
 (`TauCeti.Prism.natCast_mem_jacobson`, `TauCeti.Prism.ideal_le_jacobson`), through the general
@@ -53,6 +54,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), §3,
   Definition 3.2, Example 3.3 and Lemma 3.5.
+* B. Bhatt and J. Lurie, *Absolute prismatic cohomology*, arXiv:2201.06120, Definition 2.1.3
+  and Remark 2.1.7.
 -/
 
 public section
