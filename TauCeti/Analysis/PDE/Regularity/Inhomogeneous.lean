@@ -41,13 +41,14 @@ data, each enters with its own gain. No regularity of the coefficients beyond me
 assumed.
 
 The right-hand side is split off one ball at a time. On `B = B(x₀, ρ) ⊆ Ω`, the Dirichlet problem
-`-∂ᵢ(aⁱʲ ∂ⱼw) = f` (or `= ∂ᵢFⁱ`) in `B`, `w ∈ H¹₀(B)`, has a solution, and Stampacchia's bounds
-`TauCeti.PDE.exists_ae_abs_value_le_mul_div_mul_rpow_drift` (at `b = 0`) and
-`TauCeti.PDE.exists_ae_abs_value_le_mul_div_mul_rpow_divergence` give
-`|w| ≤ C ρ^γ ‖f‖_{Lʳ(B)} / λ` with `γ = 2 - n/r` (or `|w| ≤ C ρ^γ ‖F‖_{L^q(B)} / λ` with
-`γ = 1 - n/q`). The difference `h = u - w` solves the homogeneous equation on `B`, so De Giorgi's
-local boundedness and oscillation decay apply to it. With both data, the solution `w` with datum
-`f` is split off first, and `u - w` is a solution with datum `∂ᵢFⁱ` alone.
+`-∂ᵢ(aⁱʲ ∂ⱼw) = f` (or `= ∂ᵢFⁱ`) in `B`, `w ∈ H¹₀(B)`, has a solution with
+`|w| ≤ C ρ^γ ‖f‖_{Lʳ(B)} / λ` and `γ = 2 - n/r` (or `|w| ≤ C ρ^γ ‖F‖_{L^q(B)} / λ` and
+`γ = 1 - n/q`): this is the case `b = 0`, `c = 0` of
+`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder` (respectively
+`TauCeti.PDE.exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder`). The difference
+`h = u - w` solves the homogeneous equation on `B`, so De Giorgi's local boundedness and
+oscillation decay apply to it. With both data, the two solutions `w₁` and `w₂` in `H¹₀(B)` with
+data `f` and `∂ᵢFⁱ` are added, and `h = u - (w₁ + w₂)`.
 
 Everything after the splitting depends only on the outcome: on every ball `B(x, ρ)` of radius at
 most `R`, `u` lies within `ρ^γ A` of a solution of the homogeneous equation, for some `γ > 0`.
