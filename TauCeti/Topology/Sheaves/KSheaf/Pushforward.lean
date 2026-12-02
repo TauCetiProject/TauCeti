@@ -43,7 +43,8 @@ proper, and the pushforward along it of a K-sheaf on the point takes its value a
 proper map `f`, the germs of `f_* P` along `K` are the germs of `P` along `f⁻¹(K)`
 (`TopCat.Presheaf.toKPresheafPushforwardIso`): a closed map takes the complement of an open
 neighbourhood `V` of `f⁻¹(K)` to a closed set missing `K`, so the preimages of the open
-neighbourhoods of `K` are cofinal among the open neighbourhoods of `f⁻¹(K)`. This holds for every
+neighbourhoods of `K` are cofinal among the open neighbourhoods of `f⁻¹(K)`
+(`TopologicalSpace.Compacts.baseChangeOpenNhdsByProperPreimage`). This holds for every
 presheaf, naturally (`TopCat.Presheaf.pushforwardToKPresheafFunctorIso`), with no separation
 hypothesis. On locally compact Hausdorff spaces it says that pushforward of sheaves and pushforward
 of K-sheaves correspond under the equivalence `TopCat.sheafEquivKSheaf`
@@ -107,33 +108,14 @@ end KPresheaf
 preimage of `U`. -/
 theorem _root_.TopologicalSpace.Compacts.coe_properPreimage_subset_map_obj {X Y : TopCat.{w}}
     (f : X ⟶ Y) (hf : IsProperMap f) {K : Compacts Y} {U : Opens Y} (h : (K : Set Y) ⊆ U) :
-    (Compacts.properPreimage hf K : Set X) ⊆ (Opens.map f).obj U :=
-  Set.preimage_mono h
+    (Compacts.properPreimage hf K : Set X) ⊆ (Opens.map f).obj U := by
+  rw [Compacts.coe_properPreimage, Opens.map_coe]
+  exact Set.preimage_mono h
 
 namespace Presheaf
 
 variable {C : Type u} [Category.{v} C] [HasColimitsOfSize.{w, w} C] {X Y : TopCat.{w}}
   (f : X ⟶ Y) (hf : IsProperMap f)
-
-/-- The preimages under a proper map `f` of the open neighbourhoods of `K`, as open
-neighbourhoods of `f⁻¹(K)`. -/
-private def properPreimageOpenNhds (K : Compacts Y) :
-    K.openNhds → (Compacts.properPreimage hf K).openNhds :=
-  fun U ↦ ⟨(Opens.map f).obj U, Compacts.coe_properPreimage_subset_map_obj f hf U.property⟩
-
-private lemma properPreimageOpenNhds_mono (K : Compacts Y) :
-    Monotone (properPreimageOpenNhds f hf K) :=
-  fun _ _ h ↦ (Opens.map f).monotone h
-
-/-- The preimages of the open neighbourhoods of `K` are cofinal among the open neighbourhoods of
-`f⁻¹(K)`: since `f` is closed, an open neighbourhood `V` of `f⁻¹(K)` contains the preimage of the
-open neighbourhood `Set.kernImage f V` of `K`. -/
-private instance initial_properPreimageOpenNhds (K : Compacts Y) :
-    (properPreimageOpenNhds_mono f hf K).functor.Initial := by
-  rw [Monotone.initial_functor_iff]
-  exact fun V ↦ ⟨⟨⟨Set.kernImage f V.val, isClosedMap_iff_kernImage.mp hf.isClosedMap V.val.isOpen⟩,
-    Set.subset_kernImage_iff.mpr V.property⟩,
-    Set.subset_kernImage_iff.mp subset_rfl⟩
 
 /-- The comparison of the germs of `f_* P` along `K` with the germs of `P` along `f⁻¹(K)`: the
 diagram of `f_* P` on the open neighbourhoods of `K` is, by definition of `pushforward`, that of
@@ -143,8 +125,9 @@ private noncomputable def toKPresheafPushforwardIsoApp (P : Presheaf C X) (K : C
     ((pushforward C f).obj P).toKPresheaf.obj (op K) ≅
       P.toKPresheaf.obj (op (Compacts.properPreimage hf K)) :=
   ((pushforward C f).obj P).isColimitKGermCocone K |>.coconePointUniqueUpToIso <|
-    (Functor.Final.isColimitWhiskerEquiv (properPreimageOpenNhds_mono f hf K).functor.op _).symm
-      (P.isColimitKGermCocone (Compacts.properPreimage hf K))
+    (Functor.Final.isColimitWhiskerEquiv
+      (Compacts.baseChangeOpenNhdsByProperPreimage_mono hf K).functor.op _).symm
+        (P.isColimitKGermCocone (Compacts.properPreimage hf K))
 
 @[reassoc]
 private lemma kGerm_toKPresheafPushforwardIsoApp_hom (P : Presheaf C X) (K : Compacts Y)
@@ -153,8 +136,9 @@ private lemma kGerm_toKPresheafPushforwardIsoApp_hom (P : Presheaf C X) (K : Com
       P.kGerm (Compacts.properPreimage hf K) ((Opens.map f).obj U)
         (Compacts.coe_properPreimage_subset_map_obj f hf h) :=
   IsColimit.comp_coconePointUniqueUpToIso_hom (((pushforward C f).obj P).isColimitKGermCocone K)
-    ((Functor.Final.isColimitWhiskerEquiv (properPreimageOpenNhds_mono f hf K).functor.op _).symm
-      (P.isColimitKGermCocone (Compacts.properPreimage hf K))) (op (⟨U, h⟩ : ↥K.openNhds))
+    ((Functor.Final.isColimitWhiskerEquiv
+      (Compacts.baseChangeOpenNhdsByProperPreimage_mono hf K).functor.op _).symm
+        (P.isColimitKGermCocone (Compacts.properPreimage hf K))) (op (⟨U, h⟩ : ↥K.openNhds))
 
 /-- **Germs of a pushforward along a proper map** (Pardon, Definition A.3.4). For a proper map
 `f : X ⟶ Y`, the germs of the pushforward `f_* P` along a compact `K ⊆ Y` are the germs of `P`

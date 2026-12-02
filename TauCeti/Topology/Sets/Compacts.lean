@@ -20,7 +20,9 @@ set to its preimage under a proper map `f : α → β`. This file records that i
 supports of a space, a colimit over its compact subsets, is contravariant in proper maps. When the
 target is locally compact, the preimages of the compact neighbourhoods of `K` are cofinal among
 the compact neighbourhoods of `f⁻¹(K)`
-(`TopologicalSpace.Compacts.exists_properPreimage_le_of_mem_compactNhds`). It also
+(`TopologicalSpace.Compacts.exists_properPreimage_le_of_mem_compactNhds`). With no hypothesis on
+the target, the preimages of the open neighbourhoods of `K` are cofinal among the open
+neighbourhoods of `f⁻¹(K)` (`TopologicalSpace.Compacts.baseChangeOpenNhdsByProperPreimage`). It also
 records that Mathlib's image `TopologicalSpace.Compacts.map` is monotone, which makes cohomology
 with compact supports covariant in open embeddings, and that it preserves `⊥` and `⊔`, and `⊓` for
 an injective map. When the source is locally compact, every compact neighbourhood of `f(K)` is a
@@ -89,12 +91,6 @@ lemma properPreimage_inf [T2Space α] [T2Space β] {f : α → β} (hf : IsPrope
     properPreimage hf (K ⊓ L) = properPreimage hf K ⊓ properPreimage hf L :=
   Compacts.ext preimage_inter
 
-/-- The preimage of a compact neighbourhood of `K` under a proper map is a compact neighbourhood
-of the preimage of `K`. -/
-lemma properPreimage_mem_compactNhds {f : α → β} (hf : IsProperMap f) {K L : Compacts β}
-    (hL : L ∈ K.compactNhds) : properPreimage hf L ∈ (properPreimage hf K).compactNhds :=
-  (baseChangeCompactNhdsByProperPreimage hf K ⟨L, hL⟩).property
-
 /-- For a proper map `f` into a locally compact space, the preimages of the compact
 neighbourhoods of `K` are cofinal among the compact neighbourhoods of `f⁻¹(K)`: every compact
 neighbourhood of `f⁻¹(K)` contains the preimage of a compact neighbourhood of `K`. Unlike the
@@ -109,6 +105,39 @@ lemma exists_properPreimage_le_of_mem_compactNhds [LocallyCompactSpace β] {f : 
     (isClosedMap_iff_kernImage.mp hf.isClosedMap U.isOpen) (subset_kernImage_iff.mpr hKU)
   exact ⟨⟨L, hL⟩, fun y ↦ mem_interior_iff_mem_nhds.mp (hKL y.property),
     fun x hx ↦ hUL' (subset_kernImage_iff.mp hLU hx)⟩
+
+/-- The preimage under a proper map `f` of an open neighbourhood of `K`, as an open neighbourhood
+of `f⁻¹(K)`: the open-neighbourhood counterpart of Mathlib's
+`baseChangeCompactNhdsByProperPreimage`. The body is exposed, as for Mathlib's `Opens.map`, so that
+the underlying open set is the preimage by definition. -/
+@[expose] def baseChangeOpenNhdsByProperPreimage {f : α → β} (hf : IsProperMap f) (K : Compacts β)
+    (U : K.openNhds) : (properPreimage hf K).openNhds :=
+  ⟨⟨f ⁻¹' U.val, U.val.isOpen.preimage hf.continuous⟩, by
+    change (properPreimage hf K : Set α) ⊆ f ⁻¹' U.val
+    rw [coe_properPreimage]
+    exact preimage_mono U.property⟩
+
+@[simp]
+lemma coe_baseChangeOpenNhdsByProperPreimage {f : α → β} (hf : IsProperMap f) {K : Compacts β}
+    (U : K.openNhds) :
+    ((baseChangeOpenNhdsByProperPreimage hf K U : Opens α) : Set α) = f ⁻¹' U.val :=
+  (rfl)
+
+lemma baseChangeOpenNhdsByProperPreimage_mono {f : α → β} (hf : IsProperMap f) (K : Compacts β) :
+    Monotone (baseChangeOpenNhdsByProperPreimage hf K) :=
+  fun _ _ h ↦ preimage_mono h
+
+/-- The preimages under a proper map `f` of the open neighbourhoods of `K` are cofinal among the
+open neighbourhoods of `f⁻¹(K)`: since `f` is closed, an open neighbourhood `V` of `f⁻¹(K)`
+contains the preimage of the open neighbourhood `Set.kernImage f V` of `K`. Unlike the
+`Functor.Initial` instance for `baseChangeCompactNhdsByProperPreimage_mono`, this needs no
+separation or local compactness hypothesis. -/
+instance {f : α → β} (hf : IsProperMap f) (K : Compacts β) :
+    (baseChangeOpenNhdsByProperPreimage_mono hf K).functor.Initial := by
+  rw [Monotone.initial_functor_iff]
+  exact fun V ↦ ⟨⟨⟨kernImage f V.val, isClosedMap_iff_kernImage.mp hf.isClosedMap V.val.isOpen⟩,
+    subset_kernImage_iff.mpr (coe_properPreimage hf K ▸ V.property)⟩,
+    subset_kernImage_iff.mp subset_rfl⟩
 
 end ProperPreimage
 
