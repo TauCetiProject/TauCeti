@@ -54,11 +54,6 @@ that is positive on `S`.
 * `TauCeti.SymplecticForm.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc`: for
   `0 ≤ f ≤ 1` and `g = f` or `g = 1 - f`, pointwise `‖D_u^* (g η)‖ ≤ ‖D_u^* η‖ + ‖e‖` for the error
   `e = D_u^* (f η) - f D_u^* η` of the cutoff.
-* `TauCeti.Floer.mul_mul_norm_neg_inv_mul_deriv_smoothTransition_smul_sq_le`: for the derivative
-  `β'` in `s` of the cutoff `ψ((s - a) / (b - a))` of a neck, the smooth transition function `ψ`
-  and the supremum `M` of `ψ'`, if `0 < D` and `ρ ≤ D` then
-  `D (ρ ‖-(β' / D) θ‖²) ≤ (M / (b - a))² ‖θ‖²`; for the Jacobian `D` of an end chart and the
-  inverse `ρ` of the weight, this bounds the error of the cutoff at a neck.
 * `TauCeti.Floer.fderiv_apply_of_comp_eq_smoothTransition` and
   `TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`: for
   a chart `φ` with complex-linear derivative `a' + i b'` and a cutoff `f` with
@@ -81,13 +76,16 @@ that is positive on `S`.
   `C₀ (Λ ∫ w ‖D_u^* (f η)‖² + ∫_K ‖η‖²)`.
 * `TauCeti.Floer.sum_add_le_mul_add_of_weight`: the arithmetic that sums the end and core
   estimates of the adjoint into one constant times `∫ w ‖D_u^* η‖² + ∫_K ‖η‖²`.
+* `TauCeti.Floer.le_mul_of_le_two_mul_add_two_mul`: the arithmetic that closes the patching of
+  the adjoint at a long neck, absorbing the neck term of the cut pieces into the energy.
 
 These are shared by the pair of pants
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`), the spheres with moving input ends
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm`) and the pair of pants
 capped at `0` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Patching`); the
-bounds of the cut pieces and of the error of a neck cutoff are shared by the patching of the
-adjoint estimate along a pair of pants and a PSS plane pre-glued at an end
+bounds of the cut pieces and of the error of a neck cutoff, and the absorption of the neck term,
+are shared by the patching of the adjoint estimate along a pair of pants and a PSS plane
+pre-glued at an end
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching`,
 `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Patching`).
 
@@ -134,33 +132,6 @@ theorem continuous_sobolevDensity_covectorPullback {V : Type*} [NormedAddCommGro
     (hηS : tsupport η ⊆ S) :
     Continuous (sobolevDensity (covectorPullback φ J u η)) :=
   continuous_sobolevDensity (contDiff_covectorPullback (n := 1) hφ hJ hu hη hηS)
-
-/-- **The error of a neck cutoff, pointwise.** Let `β' = ψ'((s - a) / (b - a)) / (b - a)` be the
-derivative in `s` of the cutoff `ψ((s - a) / (b - a))` of a neck `a ≤ s ≤ b`, for the smooth
-transition function `ψ`, and let `M` be the supremum of `ψ'`. If `0 < D` and `ρ ≤ D`, then
-`D (ρ ‖-(β' / D) θ‖²) ≤ (M / (b - a))² ‖θ‖²`. In the patching of the formal adjoint at the neck of
-an end chart, `D` is the Jacobian of the chart and `ρ` the inverse of the cylindrical weight, so
-the weight absorbs one factor of the Jacobian. -/
-theorem mul_mul_norm_neg_inv_mul_deriv_smoothTransition_smul_sq_le {E : Type*}
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a b s D ρ : ℝ} (hab : a < b) (hD : 0 < D)
-    (hρ : ρ ≤ D) (θ : E) :
-    D * (ρ * ‖-(D⁻¹ * (deriv Real.smoothTransition ((s - a) / (b - a)) * (b - a)⁻¹)) • θ‖ ^ 2) ≤
-      ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 * ‖θ‖ ^ 2 := by
-  set β' := deriv Real.smoothTransition ((s - a) / (b - a)) * (b - a)⁻¹
-  set M := ⨆ s, deriv Real.smoothTransition s
-  -- The derivative of the cutoff: `0 ≤ β' ≤ M / (b - a)`.
-  have hba : 0 < b - a := sub_pos.2 hab
-  have hβ0 : 0 ≤ β' := mul_nonneg (Real.smoothTransition.deriv_nonneg _) (inv_nonneg.2 hba.le)
-  have hβ : β' ≤ M / (b - a) := by
-    rw [div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_right (Real.smoothTransition.deriv_le_iSup _) (inv_nonneg.2 hba.le)
-  rw [norm_smul, norm_neg, Real.norm_eq_abs, mul_pow, sq_abs]
-  calc D * (ρ * ((D⁻¹ * β') ^ 2 * ‖θ‖ ^ 2)) = (ρ / D) * (β' ^ 2 * ‖θ‖ ^ 2) := by
-        field_simp
-    _ ≤ 1 * ((M / (b - a)) ^ 2 * ‖θ‖ ^ 2) := by
-        gcongr
-        exact (div_le_one hD).2 hρ
-    _ = (M / (b - a)) ^ 2 * ‖θ‖ ^ 2 := one_mul _
 
 /-- **The derivative of a neck cutoff in a holomorphic chart.** Let `φ` be differentiable at `ζ`
 with complex-linear derivative of nonzero Jacobian there, multiplication by `a' + i b'` for
@@ -656,5 +627,22 @@ theorem sum_add_le_mul_add_of_weight {ι : Type*} [Fintype ι] {E C : ι → ℝ
           exact (hE e).trans (mul_le_mul_of_nonneg_left h₁ (hC e))
         · exact hE₀.trans (by gcongr; linarith)
     _ = _ := by rw [← Finset.sum_mul]; ring
+
+/-- **Absorbing the neck term.** If the energy `E` of a covector field is at most `2 F + 2 G` for
+the energies `F` and `G` of its far and near pieces, which are at most `C₁ (2 X + 2 κ N)` and
+`C₀ (2 X + 2 κ N)` with `C₀, C₁ ≥ 0` and `κ = (M / (b - a))²`, where the neck term `N` is part of
+the energy, `N ≤ E`, and the neck `[a, b]` is long, `8 (C₀ + C₁) M² ≤ (b - a)²`, then
+`E ≤ 8 (C₀ + C₁) X`: the long neck absorbs the neck term. -/
+theorem le_mul_of_le_two_mul_add_two_mul {E F G N X C₀ C₁ M a b : ℝ} (hab : a < b)
+    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁) (hneck : 8 * (C₀ + C₁) * M ^ 2 ≤ (b - a) ^ 2)
+    (hE : E ≤ 2 * F + 2 * G) (hF : F ≤ C₁ * (2 * X + 2 * ((M / (b - a)) ^ 2 * N)))
+    (hG : G ≤ C₀ * (2 * X + 2 * ((M / (b - a)) ^ 2 * N))) (hN : N ≤ E) (hE₀ : 0 ≤ E) :
+    E ≤ 8 * (C₀ + C₁) * X := by
+  have hκ : 4 * (C₀ + C₁) * (M / (b - a)) ^ 2 ≤ 1 / 2 := by
+    rw [div_pow, ← mul_div_assoc, div_le_iff₀ (pow_pos (sub_pos.2 hab) 2)]
+    linarith
+  have e₁ := mul_le_mul_of_nonneg_left hN (by positivity : 0 ≤ 4 * (C₀ + C₁) * (M / (b - a)) ^ 2)
+  have e₂ := mul_le_mul_of_nonneg_right hκ hE₀
+  linarith
 
 end TauCeti.Floer

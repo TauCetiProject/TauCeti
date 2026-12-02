@@ -173,7 +173,7 @@ private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : 
       (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _)).trans ?_
     rw [hD]
     exact le_mul_of_one_le_left (sq_nonneg c) (by nlinarith [Real.two_le_pi])
-  exact mul_mul_norm_neg_inv_mul_deriv_smoothTransition_smul_sq_le hab hD0 hρ θ
+  exact Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le hab hD0 hρ θ
 
 /-- **The error of the cutoff, integrated.** For a `C¹` covector field `η` with support in `S`
 and `0 < a < b`, the `ρ⁻¹`-weighted square norm of `D^*(f η) - f D^* η`, for the cutoff `f` of the
@@ -496,7 +496,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   change adjointEnergy J w T η ≤ _
   set f := gluingCutoff q a b
   set X := ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2
-  set κ := ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 with hκdef
+  set κ := ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2
   set B := ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, ‖covectorPullback (positiveEndChart q) J w η ζ‖ ^ 2
   have hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal := contDiffOn_gluingCutoff q a b
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
@@ -534,14 +534,8 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   -- The neck term is part of the energy of `η`, and the long neck absorbs it.
   have hB := setIntegral_norm_covectorPullback_sq_le_adjointEnergy hJ hw q (b := b)
     (hTr.trans_lt hra) (hη.of_le one_le_two) hηc hηS
-  have hκ : 4 * (C₀ + C₁) * κ ≤ 1 / 2 := by
-    rw [hκdef, div_pow, ← mul_div_assoc, div_le_iff₀ (pow_pos (sub_pos.2 hab) 2)]
-    linarith
-  have hN := adjointEnergy_nonneg J w T η
-  have e₁ := mul_le_mul_of_nonneg_left hB (by positivity : 0 ≤ 4 * (C₀ + C₁) * κ)
-  have e₂ := mul_le_mul_of_nonneg_right hκ hN
-  have hsplit := adjointEnergy_le_add hJ hw T hf hη hηc hηS
-  linarith
+  exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
+    (adjointEnergy_le_add hJ hw T hf hη hηc hηS) hfar' hnear' hB (adjointEnergy_nonneg J w T η)
 
 /-- **The estimate of the formal adjoint along the pre-glued pair of pants, from its far part.**
 Let `(J, K_s, K_t)` be data on `S = ℂ ∖ {0, 1}` with `J` `C¹` and `K_s`, `K_t` `C²` on `S × V`.

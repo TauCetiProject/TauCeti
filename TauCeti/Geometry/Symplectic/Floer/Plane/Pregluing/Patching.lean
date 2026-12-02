@@ -208,7 +208,7 @@ private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : 
     rw [inv_cylindricalWeight, hD, mul_pow, mul_pow]
     have hπ : (2 : ℝ) ≤ 2 ^ 2 * π ^ 2 := by nlinarith [Real.two_le_pi]
     nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg c)]
-  exact mul_mul_norm_neg_inv_mul_deriv_smoothTransition_smul_sq_le hab hD0 hρ θ
+  exact Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le hab hD0 hρ θ
 
 /-- **The error of the cutoff, integrated.** For a `C¹` covector field `η` and `0 < a < b`, the
 `ρ⁻¹`-weighted square norm of `D^*(f η) - f D^* η`, for the cutoff `f` of the neck `a ≤ s ≤ b`, is
@@ -504,7 +504,7 @@ theorem setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of
   set f := endCutoff a b
   set X := ∫ z, (PSSPlane.cylindricalWeight z)⁻¹ *
     ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2
-  set κ := ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 with hκdef
+  set κ := ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2
   set B := ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
     ‖covectorPullback (realChart positive.cylindricalEndLift) J w η ζ‖ ^ 2
   have hf : ContDiff ℝ 2 f := contDiff_endCutoff ha hab
@@ -533,14 +533,8 @@ theorem setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of
   -- The neck term is part of the energy of `η`, and the long neck absorbs it.
   have hB := setIntegral_norm_covectorPullback_sq_le_adjointEnergy hJ hw (b := b)
     (hTr.trans_lt hra) (hη.of_le one_le_two) hηc
-  have hκ : 4 * (C₀ + C₁) * κ ≤ 1 / 2 := by
-    rw [hκdef, div_pow, ← mul_div_assoc, div_le_iff₀ (pow_pos (sub_pos.2 hab) 2)]
-    linarith
-  have hN := adjointEnergy_nonneg J w T η
-  have e₁ := mul_le_mul_of_nonneg_left hB (by positivity : 0 ≤ 4 * (C₀ + C₁) * κ)
-  have e₂ := mul_le_mul_of_nonneg_right hκ hN
-  have hsplit := adjointEnergy_le_add hJ hw T hf hη hηc
-  linarith
+  exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
+    (adjointEnergy_le_add hJ hw T hf hη hηc) hfar' hnear' hB (adjointEnergy_nonneg J w T η)
 
 /-- **Changing the weight of the far estimate.** Since `‖z‖² ≤ 1 + ‖z‖² = ρ⁻¹`, a bound by
 `C ∫ ‖z‖² ‖D^*_w θ‖²` with `C ≥ 0` is a bound by `C ∫ ρ⁻¹ ‖D^*_w θ‖²`. -/
