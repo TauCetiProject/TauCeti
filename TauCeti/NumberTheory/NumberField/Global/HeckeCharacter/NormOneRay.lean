@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.CM
-import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
 
 /-!
 # Finiteness of CM norm-one characters with prescribed restriction
@@ -37,30 +37,21 @@ theorem finite_cmNormOneCharacters_of_restriction {E : Type} [Field E] [NumberFi
     {χ : cmNormOneIdeles E →ₜ* Circle |
       (∀ x : (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E), χ x = 1) ∧
       ∀ x : (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E), χ x = ρ x}.Finite := by
-  classical
-  let S := {χ : cmNormOneIdeles E →ₜ* Circle |
-    (∀ x : (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E), χ x = 1) ∧
-    ∀ x : (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E), χ x = ρ x}
+  let P := (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E)
+  let U := (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E)
+  let S := {χ : cmNormOneIdeles E →ₜ* Circle | (∀ x : P, χ x = 1) ∧ ∀ x : U, χ x = ρ x}
   suffices S.Finite from this
   rcases S.eq_empty_or_nonempty with h | ⟨χ₀, h₀⟩
   · rw [h]
     exact Set.finite_empty
-  let ratio (χ : S) := χ.val.toMonoidHom / χ₀.toMonoidHom
-  have hratio (χ : S) : cmNormOneRaySubgroup 𝔪 ≤ (ratio χ).ker := by
-    rw [cmNormOneRaySubgroup_le_iff]
-    refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-    · exact div_eq_one.mpr ((χ.property.2 ⟨x, hx⟩).trans (h₀.2 ⟨x, hx⟩).symm)
-    · exact div_eq_one.mpr ((χ.property.1 ⟨x, hx⟩).trans (h₀.1 ⟨x, hx⟩).symm)
-  let descend (χ : S) : (cmNormOneIdeles E ⧸ cmNormOneRaySubgroup 𝔪) →* ℂ :=
-    Circle.coeHom.comp (QuotientGroup.lift _ (ratio χ) (hratio χ))
-  refine Set.finite_coe_iff.mp (Finite.of_injective descend ?_)
-  intro χ ψ h
-  apply Subtype.ext
-  apply ContinuousMonoidHom.ext
-  intro x
-  have he := DFunLike.congr_fun h (x : cmNormOneIdeles E ⧸ cmNormOneRaySubgroup 𝔪)
-  simp only [descend, MonoidHom.comp_apply, QuotientGroup.lift_mk] at he
-  have hr : ratio χ x = ratio ψ x := Subtype.val_injective he
-  exact div_left_injective (b := χ₀ x) hr
+  have : (Subgroup.normalClosure (↑(U ⊔ P) : Set (cmNormOneIdeles E))).FiniteIndex :=
+    Subgroup.finiteIndex_of_le (cmNormOneRaySubgroup_le_iff.mpr
+      ⟨le_sup_left.trans Subgroup.le_normalClosure, le_sup_right.trans Subgroup.le_normalClosure⟩)
+  have hf := MonoidHom.finite_setOf_domRestrict_eq_of_finite_quotient (N := P)
+    (χ₀.toMonoidHom.domRestrict U)
+  refine (hf.preimage ContinuousMonoidHom.toMonoidHom_injective.injOn).subset ?_
+  intro χ hχ
+  refine ⟨MonoidHom.ext fun x ↦ (hχ.2 x).trans (h₀.2 x).symm, fun x hx ↦ ?_⟩
+  exact MonoidHom.mem_ker.mpr (hχ.1 ⟨x, hx⟩)
 
 end TauCeti.GlobalNumberFields
