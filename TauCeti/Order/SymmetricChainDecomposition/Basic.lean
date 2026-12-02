@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 
 import TauCeti.Order.Chain
+import TauCeti.Order.Grade
 
 /-!
 # Symmetric chain decompositions of finite graded orders
