@@ -7,22 +7,21 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Int
 public import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
-public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
-import TauCeti.Analysis.Complex.Sqrt
 
 import TauCeti.Algebra.QuadraticAlgebra.Star
 
 /-!
 # The two complex algebra maps of `ℚ[√r]` and the coordinate bound
 
-For every rational `r`, every `ℚ`-algebra map from `QuadraticAlgebra ℚ r 0 = ℚ[ω]/(ω² - r)` to `ℂ`
-is either `σ₊` or `σ₋`, sending the generator `ω` to `s` or `-s`, where `s = Complex.sqrt (r : ℂ)`
-is `√r` for `r ≥ 0` and `√(-r) · i` for `r < 0`. These two maps coincide when `r = 0` and are
-distinct for `r ≠ 0`, and they are injective exactly when `r` is not a square in `ℚ`. Only in
-that case is `QuadraticAlgebra ℚ r 0` the quadratic field `ℚ(√r)` and are `σ₊`, `σ₋` its two
-complex embeddings.
+For every rational `r`, the quadratic algebra `QuadraticAlgebra ℚ r 0 = ℚ[ω]/(ω² - r)` has two
+`ℚ`-algebra maps to `ℂ`, `σ₊` and `σ₋`, sending the generator `ω` to the two complex square roots
+`±s` of `r`, where `s = QuadraticAlgebra.sqrtRadicand r` is `√r` for `r ≥ 0` and `√(-r) · i` for
+`r < 0`. Every `ℚ`-algebra map to `ℂ` is one of them, for every `r`, since it sends `ω` to a
+square root of `r`. The two maps are distinct exactly when `r ≠ 0`, and they are injective exactly
+when `r` is not a square in `ℚ`. Only in that case is `QuadraticAlgebra ℚ r 0` the quadratic field
+`ℚ(√r)` and are `σ₊`, `σ₋` its two complex embeddings.
 
 The main result is the archimedean coordinate bound: for every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ` and every `z = u + vω`, `‖σ z‖ ≤ |u| + |v| √|r|`. It needs
@@ -37,8 +36,9 @@ quadratic involution `star`, which is then not complex conjugation.
 
 ## Main definitions and results
 
+* `QuadraticAlgebra.sqrtRadicand r`: the complex square root of `r` used for `σ₊`.
 * `QuadraticAlgebra.sqrtEmbedding r`, `QuadraticAlgebra.negSqrtEmbedding r`: the algebra maps
-  `σ₊ : ω ↦ Complex.sqrt r` and `σ₋ : ω ↦ -Complex.sqrt r`, which coincide at `r = 0`.
+  `σ₊ : ω ↦ s` and `σ₋ : ω ↦ -s`, which coincide at `r = 0`.
 * `QuadraticAlgebra.algHom_apply`: `σ z = z.re + z.im * σ ω` for every `ℚ`-algebra map `σ`.
 * `QuadraticAlgebra.norm_embedding_le`: `‖σ z‖ ≤ |u| + |v| √|r|` for every `ℚ`-algebra map `σ`.
 * `QuadraticAlgebra.algHom_algebraMap_eq`, `QuadraticAlgebra.sqrtEmbedding_algebraMap_eq`,
@@ -69,31 +69,76 @@ open Complex ComplexConjugate NumberField
 
 namespace QuadraticAlgebra
 
-variable (r : ℚ)
+/-- The complex square root of a rational number `r` used to map `QuadraticAlgebra ℚ r 0` to `ℂ`:
+`√r` if `r ≥ 0` and `√(-r) · i` if `r < 0`. Both formulas give `0` at `r = 0`. -/
+noncomputable def sqrtRadicand (r : ℚ) : ℂ :=
+  if 0 ≤ r then (√(r : ℝ) : ℂ) else (√(-(r : ℝ)) : ℂ) * I
 
-/-- The `ℚ`-algebra map `σ₊ : QuadraticAlgebra ℚ r 0 → ℂ` sending `ω` to `Complex.sqrt (r : ℂ)`.
-It is an embedding of the field `ℚ(√r)` when `r` is not a square. -/
+variable {r : ℚ}
+
+theorem sqrtRadicand_of_nonneg (hr : 0 ≤ r) : sqrtRadicand r = (√(r : ℝ) : ℂ) := by
+  simp [sqrtRadicand, hr]
+
+theorem sqrtRadicand_of_nonpos (hr : r ≤ 0) : sqrtRadicand r = (√(-(r : ℝ)) : ℂ) * I := by
+  rcases hr.lt_or_eq with hr | rfl
+  · simp [sqrtRadicand, hr.not_ge]
+  · simp [sqrtRadicand]
+
+variable (r) in
+@[simp] theorem sqrtRadicand_mul_self : sqrtRadicand r * sqrtRadicand r = r := by
+  rcases le_total 0 r with hr | hr
+  · rw [sqrtRadicand_of_nonneg hr, ← ofReal_mul, Real.mul_self_sqrt (by exact_mod_cast hr)]
+    simp
+  · rw [sqrtRadicand_of_nonpos hr, ← complexEmbedding_omega hr, ← map_mul,
+      omega_mul_omega_eq_algebraMap]
+    simp
+
+variable (r) in
+@[simp] theorem norm_sqrtRadicand : ‖sqrtRadicand r‖ = √|(r : ℝ)| := by
+  rcases le_total 0 r with hr | hr
+  · have hr' : (0 : ℝ) ≤ r := by exact_mod_cast hr
+    rw [sqrtRadicand_of_nonneg hr, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      abs_of_nonneg hr']
+  · have hr' : (r : ℝ) ≤ 0 := by exact_mod_cast hr
+    rw [sqrtRadicand_of_nonpos hr, norm_mul, norm_I, mul_one, norm_real,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), abs_of_nonpos hr']
+
+@[simp] theorem sqrtRadicand_eq_zero_iff : sqrtRadicand r = 0 ↔ r = 0 := by
+  rw [← norm_eq_zero, norm_sqrtRadicand, Real.sqrt_eq_zero (abs_nonneg _), abs_eq_zero,
+    Rat.cast_eq_zero]
+
+/-- For `r ≥ 0` the chosen square root is real. -/
+@[simp] theorem im_sqrtRadicand (hr : 0 ≤ r) : (sqrtRadicand r).im = 0 := by
+  simp [sqrtRadicand_of_nonneg hr]
+
+/-- For `r ≤ 0` the chosen square root is purely imaginary. -/
+@[simp] theorem conj_sqrtRadicand (hr : r ≤ 0) : conj (sqrtRadicand r) = -sqrtRadicand r := by
+  simp [sqrtRadicand_of_nonpos hr]
+
+variable (r)
+
+/-- The `ℚ`-algebra map `σ₊ : QuadraticAlgebra ℚ r 0 → ℂ` sending `ω` to `sqrtRadicand r`. It is
+an embedding of the field `ℚ(√r)` when `r` is not a square. -/
 noncomputable def sqrtEmbedding : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ :=
-  lift ⟨Complex.sqrt (r : ℂ), by simp [Rat.smul_def, ← sq]⟩
+  lift ⟨sqrtRadicand r, by simp [Rat.smul_def]⟩
 
-/-- The `ℚ`-algebra map `σ₋ : QuadraticAlgebra ℚ r 0 → ℂ` sending `ω` to
-`-Complex.sqrt (r : ℂ)`. It is an embedding of the field `ℚ(√r)` when `r` is not a square, and
-equals `σ₊` when `r = 0`. -/
+/-- The `ℚ`-algebra map `σ₋ : QuadraticAlgebra ℚ r 0 → ℂ` sending `ω` to `-sqrtRadicand r`. It
+is an embedding of the field `ℚ(√r)` when `r` is not a square, and equals `σ₊` when `r = 0`. -/
 noncomputable def negSqrtEmbedding : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ :=
-  lift ⟨-Complex.sqrt (r : ℂ), by simp [Rat.smul_def, ← sq]⟩
+  lift ⟨-sqrtRadicand r, by simp [Rat.smul_def]⟩
 
-@[simp] theorem sqrtEmbedding_omega : sqrtEmbedding r ω = Complex.sqrt (r : ℂ) := by
+@[simp] theorem sqrtEmbedding_omega : sqrtEmbedding r ω = sqrtRadicand r := by
   simp [sqrtEmbedding]
 
-@[simp] theorem negSqrtEmbedding_omega : negSqrtEmbedding r ω = -Complex.sqrt (r : ℂ) := by
+@[simp] theorem negSqrtEmbedding_omega : negSqrtEmbedding r ω = -sqrtRadicand r := by
   simp [negSqrtEmbedding]
 
 theorem sqrtEmbedding_apply (z : QuadraticAlgebra ℚ r 0) :
-    sqrtEmbedding r z = z.re + z.im * Complex.sqrt (r : ℂ) := by
+    sqrtEmbedding r z = z.re + z.im * sqrtRadicand r := by
   simp [sqrtEmbedding, Rat.smul_def]
 
 theorem negSqrtEmbedding_apply (z : QuadraticAlgebra ℚ r 0) :
-    negSqrtEmbedding r z = z.re - z.im * Complex.sqrt (r : ℂ) := by
+    negSqrtEmbedding r z = z.re - z.im * sqrtRadicand r := by
   simp [negSqrtEmbedding, Rat.smul_def, sub_eq_add_neg]
 
 /-- **`σ₋ = σ₊ ∘ star`**, for every `r`. -/
@@ -135,8 +180,8 @@ theorem re_eq_sqrtEmbedding_add_negSqrtEmbedding (z : QuadraticAlgebra ℚ r 0) 
   ring
 
 /-- Coordinate recovery for the second coordinate: `v s = (σ₊ z - σ₋ z) / 2`. -/
-theorem im_mul_sqrt_eq (z : QuadraticAlgebra ℚ r 0) :
-    (z.im : ℂ) * Complex.sqrt (r : ℂ) = (sqrtEmbedding r z - negSqrtEmbedding r z) / 2 := by
+theorem im_mul_sqrtRadicand_eq (z : QuadraticAlgebra ℚ r 0) :
+    (z.im : ℂ) * sqrtRadicand r = (sqrtEmbedding r z - negSqrtEmbedding r z) / 2 := by
   rw [sqrtEmbedding_apply, negSqrtEmbedding_apply]
   ring
 
@@ -144,8 +189,8 @@ variable {r}
 
 /-- Coordinate recovery for the second coordinate, for `r ≠ 0`: `v = (σ₊ z - σ₋ z) / (2 s)`. -/
 theorem im_eq_sqrtEmbedding_sub_negSqrtEmbedding (hr : r ≠ 0) (z : QuadraticAlgebra ℚ r 0) :
-    (z.im : ℂ) = (sqrtEmbedding r z - negSqrtEmbedding r z) / (2 * Complex.sqrt (r : ℂ)) := by
-  have hs : Complex.sqrt (r : ℂ) ≠ 0 := by simpa using hr
+    (z.im : ℂ) = (sqrtEmbedding r z - negSqrtEmbedding r z) / (2 * sqrtRadicand r) := by
+  have hs : sqrtRadicand r ≠ 0 := sqrtRadicand_eq_zero_iff.not.mpr hr
   rw [eq_div_iff (mul_ne_zero two_ne_zero hs), sqrtEmbedding_apply, negSqrtEmbedding_apply]
   ring
 
@@ -161,9 +206,8 @@ theorem abs_re_le (z : QuadraticAlgebra ℚ r 0) :
 `|v| √|r| ≤ (‖σ₊ z‖ + ‖σ₋ z‖)/2`. -/
 theorem abs_im_mul_sqrt_le (z : QuadraticAlgebra ℚ r 0) :
     |(z.im : ℝ)| * √|(r : ℝ)| ≤ (‖sqrtEmbedding r z‖ + ‖negSqrtEmbedding r z‖) / 2 := by
-  have hnorm : ‖Complex.sqrt (r : ℂ)‖ = √|(r : ℝ)| := by
-    rw [Complex.norm_sqrt, Complex.norm_ratCast]
-  rw [← norm_ratCast, ← hnorm, ← norm_mul, im_mul_sqrt_eq, norm_div, Complex.norm_two]
+  rw [← norm_ratCast, ← norm_sqrtRadicand r, ← norm_mul, im_mul_sqrtRadicand_eq, norm_div,
+    Complex.norm_two]
   gcongr
   exact norm_sub_le _ _
 
@@ -183,8 +227,7 @@ theorem algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding (σ : QuadraticAlgebra �
 
 /-- A `ℚ`-algebra map `QuadraticAlgebra ℚ r 0 → ℂ` sends `ω` to a complex number of norm `√|r|`. -/
 theorem norm_apply_omega (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) : ‖σ ω‖ = √|(r : ℝ)| := by
-  rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl <;>
-    simp [Complex.norm_sqrt, Complex.norm_ratCast]
+  rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl <;> simp
 
 /-- Coordinate evaluation of any `ℚ`-algebra map `σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ`:
 `σ z = z.re + z.im * σ ω`. -/
@@ -216,18 +259,15 @@ theorem algHom_algebraMap_eq {r : ℤ} (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ
 theorem sqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
     sqrtEmbedding (r : ℚ)
         (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
-      (z.re : ℂ) + (z.im : ℂ) * Complex.sqrt r := by
+      (z.re : ℂ) + (z.im : ℂ) * sqrtRadicand r := by
   rw [algHom_algebraMap_eq, sqrtEmbedding_omega]
-  simp only [Rat.cast_intCast]
 
 /-- Coordinate evaluation of `QuadraticAlgebra.negSqrtEmbedding` on `ℤ[√r]`. -/
 theorem negSqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
     negSqrtEmbedding (r : ℚ)
         (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
-      (z.re : ℂ) - (z.im : ℂ) * Complex.sqrt r := by
-  rw [algHom_algebraMap_eq, negSqrtEmbedding_omega]
-  push_cast
-  ring
+      (z.re : ℂ) - (z.im : ℂ) * sqrtRadicand r := by
+  rw [algHom_algebraMap_eq, negSqrtEmbedding_omega, mul_neg, ← sub_eq_add_neg]
 
 /-- **The coordinate bound on `ℤ[√r]`.** For an integer `r`, every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 → ℂ` and every `z = u + vω` in the presented order
@@ -269,33 +309,31 @@ theorem negSqrtEmbedding_injective [Fact (¬ IsSquare r)] :
 theorem sqrtEmbedding_ne_negSqrtEmbedding (hr : r ≠ 0) :
     sqrtEmbedding r ≠ negSqrtEmbedding r := by
   intro h
-  have h0 : Complex.sqrt (r : ℂ) = -Complex.sqrt (r : ℂ) := by
+  have h0 : sqrtRadicand r = -sqrtRadicand r := by
     simpa using AlgHom.congr_fun h ω
-  have hs : Complex.sqrt (r : ℂ) ≠ 0 := by simpa using hr
-  exact hs (CharZero.eq_neg_self_iff.mp h0)
+  exact sqrtRadicand_eq_zero_iff.not.mpr hr (CharZero.eq_neg_self_iff.mp h0)
 
 /-! ### Comparison with complex conjugation and the distinguished algebra map -/
 
 /-- For `r ≤ 0`, `σ₊` is the distinguished algebra map `complexEmbedding`. -/
 theorem sqrtEmbedding_eq_complexEmbedding (hr : r ≤ 0) :
     sqrtEmbedding r = complexEmbedding hr :=
-  algHom_ext (by simp [Complex.sqrt_ratCast_of_nonpos hr])
+  algHom_ext (by simp [sqrtRadicand_of_nonpos hr])
 
 /-- For `r ≤ 0`, `σ₋` is the complex conjugate of `σ₊`. -/
 theorem negSqrtEmbedding_apply_eq_conj (hr : r ≤ 0) (z : QuadraticAlgebra ℚ r 0) :
     negSqrtEmbedding r z = conj (sqrtEmbedding r z) := by
-  simp [sqrtEmbedding_apply, negSqrtEmbedding_apply, Complex.sqrt_ratCast_of_nonpos hr,
-    sub_eq_add_neg]
+  simp [sqrtEmbedding_apply, negSqrtEmbedding_apply, conj_sqrtRadicand hr, sub_eq_add_neg]
 
 /-- For `r ≥ 0`, `σ₊` takes real values. -/
 @[simp] theorem im_sqrtEmbedding (hr : 0 ≤ r) (z : QuadraticAlgebra ℚ r 0) :
     (sqrtEmbedding r z).im = 0 := by
-  simp [sqrtEmbedding_apply, Complex.sqrt_ratCast_of_nonneg hr]
+  simp [sqrtEmbedding_apply, im_sqrtRadicand hr]
 
 /-- For `r ≥ 0`, `σ₋` takes real values. -/
 @[simp] theorem im_negSqrtEmbedding (hr : 0 ≤ r) (z : QuadraticAlgebra ℚ r 0) :
     (negSqrtEmbedding r z).im = 0 := by
-  simp [negSqrtEmbedding_apply, Complex.sqrt_ratCast_of_nonneg hr]
+  simp [negSqrtEmbedding_apply, im_sqrtRadicand hr]
 
 /-- For a nonsquare `r > 0`, `σ₊` is a real embedding of the field `ℚ(√r)`. -/
 theorem isReal_sqrtEmbedding [Fact (¬ IsSquare r)] (hr : 0 ≤ r) :
@@ -316,8 +354,7 @@ theorem forall_norm_sq_sqrtEmbedding_eq_norm_iff :
       r ≤ 0 := by
   refine ⟨fun h => ?_, fun hr z => ?_⟩
   · have hω := h ω
-    rw [sqrtEmbedding_omega, Complex.norm_sqrt, Complex.norm_ratCast,
-      Real.sq_sqrt (abs_nonneg _)] at hω
+    rw [sqrtEmbedding_omega, norm_sqrtRadicand, Real.sq_sqrt (abs_nonneg _)] at hω
     simpa [norm_def] using hω
   · have h1 := sqrtEmbedding_mul_negSqrtEmbedding r z
     rw [negSqrtEmbedding_apply_eq_conj hr, mul_conj] at h1

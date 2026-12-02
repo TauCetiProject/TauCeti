@@ -112,13 +112,13 @@ private theorem grid_deg_lt_cube {q C : ℕ} (hq3 : 3 ≤ q) (hC6 : 6 ≤ C) (hC
       _ = 9 * N ^ 3 := by rw [hN3_eq]
   omega
 
-private theorem log_grid_error_le {q C : ℕ} (hq3 : 3 ≤ q) (hC3 : 3 ∣ C) :
+private theorem log_grid_error_le {q C : ℕ} (hq : 0 < q) (hC3 : 3 ∣ C) :
     Real.log (2 * ((q ^ (2 * (C / 3)) : ℕ) : ℝ) ^ 3) +
         2 * (q ^ (2 * (C / 3)) : ℕ) * Real.log ((q ^ C : ℕ) : ℝ) ≤
       13 * ((q ^ C : ℕ) : ℝ) := by
   obtain ⟨hX_eq, hN_eq, -⟩ := grid_pow_identities q hC3
   set u := q ^ (C / 3)
-  have hu1 : (1 : ℝ) ≤ u := by exact_mod_cast Nat.one_le_pow (C / 3) q (by omega)
+  have hu1 : (1 : ℝ) ≤ u := by exact_mod_cast Nat.one_le_pow (C / 3) q hq
   have hX_u : ((q ^ C : ℕ) : ℝ) = (u : ℝ) ^ 3 := by exact_mod_cast hX_eq
   have hN_u : ((q ^ (2 * (C / 3)) : ℕ) : ℝ) = (u : ℝ) ^ 2 := by exact_mod_cast hN_eq
   have hlogu : Real.log u ≤ u :=
@@ -151,7 +151,7 @@ private theorem log_two_mul_grid_mul_sqrt_eq {q C : ℕ} (hq : 0 < q) (hC : 0 < 
   rw [hlogN, hlogsq]
   ring
 
-private theorem log_det_bound_explicit {d : ℤ} (hd0 : d ≠ 0) {q C : ℕ} (hq3 : 3 ≤ q)
+private theorem log_det_bound_explicit {d : ℤ} (hd0 : d ≠ 0) {q C : ℕ}
     (hdq : d.natAbs ≤ q) (hC : 0 < C) (hC3 : 3 ∣ C) :
     ((q ^ C : ℕ) : ℝ) * ((q ^ C / C : ℕ) : ℝ) * (Real.log (2 * ((q ^ (2 * (C / 3)) : ℕ) : ℝ) ^ 3)
         + 2 * (q ^ (2 * (C / 3)) : ℕ) * Real.log ((q ^ C : ℕ) : ℝ)) +
@@ -159,13 +159,14 @@ private theorem log_det_bound_explicit {d : ℤ} (hd0 : d ≠ 0) {q C : ℕ} (hq
         Real.log (2 * (q ^ (2 * (C / 3)) : ℕ) * Real.sqrt d.natAbs) ≤
       ((q ^ C : ℕ) : ℝ) ^ 2 * ((q ^ C / C : ℕ) : ℝ) *
         ((1 + 1 / (C : ℝ)) * (2 / 3 + 1 / (2 * (C : ℝ))) * Real.log ((q : ℝ) ^ C) + 15) := by
+  have hq : 0 < q := (Int.natAbs_pos.mpr hd0).trans_le hdq
   set X := q ^ C
   set S := X / C
   set N := q ^ (2 * (C / 3))
   have hN_pos : 0 < N := pow_pos (by omega) _
   have hlog2 : Real.log 2 ≤ 1 := Real.log_two_le_one
-  have herr1 := log_grid_error_le hq3 hC3
-  have h2Nq_log := log_two_mul_grid_mul_sqrt_eq (by omega : 0 < q) (by omega : 0 < C) hC3
+  have herr1 := log_grid_error_le hq hC3
+  have h2Nq_log := log_two_mul_grid_mul_sqrt_eq hq (by omega : 0 < C) hC3
   have hlog_dq : Real.log (2 * N * Real.sqrt d.natAbs) ≤ Real.log (2 * N * Real.sqrt q) :=
     Real.log_le_log
       (mul_pos (by positivity) (Real.sqrt_pos.mpr (by exact_mod_cast Int.natAbs_pos.mpr hd0)))
@@ -359,7 +360,7 @@ theorem sum_primesLE_jacobiSym_eq_neg_one_le {d : ℤ} (hd : ¬ IsSquare d)
   have hrhs_le : Real.log (D : ℝ) ≤
       (X : ℝ) ^ 2 * S * ((1 + 1 / (C : ℝ)) * (2 / 3 + 1 / (2 * (C : ℝ))) *
         Real.log ((q : ℝ) ^ C) + 15) :=
-    hD_log.trans (log_det_bound_explicit hd0 hq3 hdq (by omega) hC3)
+    hD_log.trans (log_det_bound_explicit hd0 hdq (by omega) hC3)
   have herr_sum := prime_error_sums_le
     (P := P) (fun _ hp ↦ ⟨(Finset.mem_filter.mp hp).1, (Finset.mem_filter.mp hp).2.1⟩)
     hS_pos (by omega : 0 < C) rfl

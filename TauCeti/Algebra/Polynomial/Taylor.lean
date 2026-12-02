@@ -70,8 +70,6 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   nonzero coefficient.
 * `Polynomial.eval_hasseDeriv_rootMultiplicity_ne_zero`: for `p ≠ 0`, the Hasse derivative of
   order `p.rootMultiplicity r` does not vanish at `r`.
-* `Polynomial.eval_iterate_derivative_eq_factorial_mul`: `(derivative^[k] f).eval a` is `k!`
-  times `(hasseDeriv k f).eval a`.
 * `Polynomial.X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero`,
   `Polynomial.le_rootMultiplicity_iff_forall_eval_hasseDeriv_eq_zero`: `(X - r) ^ n` divides `p`
   (and for `p ≠ 0`, `n ≤ p.rootMultiplicity r`) if and only if the Hasse derivatives of `p` of
@@ -81,9 +79,6 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   and those of order less than `m` vanish on multiples of `g ^ m` when `g(ζ) = 0`.
 * `Polynomial.eval_hasseDeriv_X_sub_C_pow`: the Hasse derivatives of `(X - r) ^ m` at `r`, over any
   ring.
-* `Polynomial.X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero`: ordinary-derivative
-  form of the divisibility criterion over a commutative ring when the relevant factorials are left
-  regular.
 * `Polynomial.exists_taylor_X_pow_sub_C_eq_C_mul_add_X_pow`: Taylor expansion of `X ^ p - C b` at
   `a` modulo `p` when `p ∣ a ^ p - b`.
 * `Polynomial.taylor_comp_C_mul_X`, `Polynomial.eval_hasseDeriv_comp_C_mul_X`: the Taylor
@@ -102,11 +97,6 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 public section
 
 namespace Polynomial
-
-/-- Evaluating `derivative^[k] f` at `a` gives `k!` times `(hasseDeriv k f).eval a`. -/
-theorem eval_iterate_derivative_eq_factorial_mul {R : Type*} [Semiring R] (k : ℕ) (f : R[X])
-    (a : R) : (derivative^[k] f).eval a = (k.factorial : R) * (hasseDeriv k f).eval a := by
-  rw [← factorial_smul_hasseDeriv, LinearMap.smul_apply, eval_smul, nsmul_eq_mul]
 
 /-- The coefficients of the Taylor expansion `p(X + r)` as finite sums: the coefficient of `X ^ m`
 is `∑ₖ (k + m).choose m • (p.coeff (k + m) * r ^ k)`, summed over any range of indices `k`
@@ -272,16 +262,6 @@ vanishes at `r`. -/
 theorem X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero {p : R[X]} {r : R} {n : ℕ} :
     (X - C r) ^ n ∣ p ↔ ∀ i < n, (hasseDeriv i p).eval r = 0 := by
   rw [← Ideal.mem_span_singleton, mem_span_X_sub_C_pow_iff_forall_eval_hasseDeriv_eq_zero]
-
-/-- Over a commutative ring, if every factorial `(i ! : R)` for `i < n` is left regular, then
-`(X - C r) ^ n` divides `p` if and only if every ordinary derivative of `p` of order less than `n`
-vanishes at `r`. -/
-theorem X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero {p : R[X]} {r : R} {n : ℕ}
-    (hreg : ∀ i < n, IsLeftRegular (i.factorial : R)) :
-    (X - C r) ^ n ∣ p ↔ ∀ i < n, (derivative^[i] p).eval r = 0 := by
-  rw [X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
-  exact forall₂_congr fun i hi ↦ by
-    rw [eval_iterate_derivative_eq_factorial_mul, (hreg i hi).mul_left_eq_zero_iff]
 
 /-- For `p ≠ 0`, `r` has multiplicity at least `n` as a root of `p` if and only if every Hasse
 derivative of `p` of order less than `n` vanishes at `r`. -/

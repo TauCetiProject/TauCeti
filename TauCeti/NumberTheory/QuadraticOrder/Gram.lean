@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Weighted
 public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
-import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Euclidean realizations and integer Gram matrices for `ℤ[√d]`-families
@@ -146,9 +145,10 @@ theorem norm_sq_famToLp (d : ℤ) {κ : Type*} [Fintype κ] (v : κ → Quadrati
               (v k))‖ ^ 2) := by
   rw [← real_inner_self_eq_norm_sq, inner_famToLp, Int.cast_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hpar := parallelogram_law_with_norm ℂ ((v k).re : ℂ) (((v k).im : ℂ) * Complex.sqrt d)
-  have hsq : ‖Complex.sqrt (d : ℂ)‖ ^ 2 = (d.natAbs : ℝ) := by
-    rw [Complex.norm_sqrt_intCast, Real.sq_sqrt (Nat.cast_nonneg _)]
+  have hpar := parallelogram_law_with_norm ℂ ((v k).re : ℂ) (((v k).im : ℂ) * sqrtRadicand d)
+  have hsq : ‖sqrtRadicand (d : ℚ)‖ ^ 2 = (d.natAbs : ℝ) := by
+    rw [norm_sqrtRadicand, Real.sq_sqrt (abs_nonneg _), Rat.cast_intCast, Nat.cast_natAbs,
+      Int.cast_abs]
   rw [sqrtEmbedding_algebraMap_eq, negSqrtEmbedding_algebraMap_eq, hpar, Complex.norm_intCast,
     Complex.norm_mul, Complex.norm_intCast, mul_pow, sq_abs, sq_abs, hsq]
   push_cast

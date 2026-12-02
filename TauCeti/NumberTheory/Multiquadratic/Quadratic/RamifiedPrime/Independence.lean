@@ -79,10 +79,11 @@ open NumberField (ramifiedPrimes)
 
 namespace TauCeti.Multiquadratic
 
-/-- A squarefree integer equal to a square is `1`. -/
+/-- A squarefree integer that is a square is `1`. -/
 private theorem eq_one_of_squarefree_of_eq_sq {m c : ℤ} (hmsf : Squarefree m) (h : m = c ^ 2) :
-    m = 1 :=
-  Int.eq_of_squarefree_of_isSquare_mul hmsf squarefree_one (by rw [mul_one, h]; exact IsSquare.sq c)
+    m = 1 := by
+  have hu : IsUnit c := hmsf c ⟨1, by rw [h]; ring⟩
+  rcases Int.isUnit_iff.mp hu with rfl | rfl <;> simp [h]
 
 /-- The `d ≡ 1 (mod 4)` branch of the ramified-prime independence computation: a positive
 squarefree divisor `m` of `n > 1` with `4m` represented by the form `A² + n B²` is `1` or `n`. -/

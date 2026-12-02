@@ -11,9 +11,9 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.Real.Sqrt
@@ -122,20 +122,20 @@ private theorem sum_embPos_baseFam_eq_zero_of_sum_smul_eq_zero {d : ℤ} (hd0 : 
   have hs2 : Real.sqrt 2 ≠ 0 := Real.sqrt_ne_zero'.mpr (by positivity)
   have hsd : Real.sqrt (2 * (d.natAbs : ℝ)) ≠ 0 :=
     Real.sqrt_ne_zero'.mpr (by positivity [Int.natAbs_pos.mpr hd0])
-  have hre : ∑ i : Fin R × Fin S, c i * ((baseFam d N R S i k).re : ℝ) = 0 := by
-    refine mul_left_cancel₀ hs2 ?_
-    rw [Finset.mul_sum, mul_zero, ← h0]
+  -- Both coordinates carry a nonzero common weight, which cancels from the vanishing sum.
+  have hcancel {w : ℝ} (hw : w ≠ 0) {f : Fin R × Fin S → ℝ}
+      (h : ∑ i, c i * (w * f i) = 0) : ∑ i, c i * f i = 0 := by
+    refine mul_left_cancel₀ hw ?_
+    rw [Finset.mul_sum, mul_zero, ← h]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have him : ∑ i : Fin R × Fin S, c i * ((baseFam d N R S i k).im : ℝ) = 0 := by
-    refine mul_left_cancel₀ hsd ?_
-    rw [Finset.mul_sum, mul_zero, ← h1]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hre : ∑ i : Fin R × Fin S, c i * ((baseFam d N R S i k).re : ℝ) = 0 := hcancel hs2 h0
+  have him : ∑ i : Fin R × Fin S, c i * ((baseFam d N R S i k).im : ℝ) = 0 := hcancel hsd h1
   calc ∑ i : Fin R × Fin S, (c i : ℂ) *
           QuadraticAlgebra.sqrtEmbedding (d : ℚ)
             (algebraMap (QuadraticAlgebra ℤ d 0) (QuadraticAlgebra ℚ d ((0 : ℤ) : ℚ))
               (baseFam d N R S i k))
       = (∑ i, (c i : ℂ) * ((baseFam d N R S i k).re : ℂ)) +
-          Complex.sqrt d * ∑ i, (c i : ℂ) * ((baseFam d N R S i k).im : ℂ) := by
+          QuadraticAlgebra.sqrtRadicand d * ∑ i, (c i : ℂ) * ((baseFam d N R S i k).im : ℂ) := by
         simp only [QuadraticAlgebra.sqrtEmbedding_algebraMap_eq, Finset.mul_sum,
           ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -151,15 +151,17 @@ private noncomputable def relationPoly {R S : ℕ} (c : Fin R × Fin S → ℝ) 
 private theorem dvd_map_evalRingHom_relationPoly {d : ℤ} (hd0 : d ≠ 0) {N R S : ℕ}
     {c : Fin R × Fin S → ℝ} (hc : ∑ i : Fin R × Fin S, c i • baseVec d N R S i = 0)
     {nx ny : ℕ} (hnx : nx < N) (hny : ny < N) :
-    (X - C ((nx : ℂ) + (ny : ℂ) * Complex.sqrt d)) ^ N ∣
-      (relationPoly c).map (evalRingHom ((nx : ℂ) - (ny : ℂ) * Complex.sqrt d)) := by
+    (X - C ((nx : ℂ) + (ny : ℂ) * QuadraticAlgebra.sqrtRadicand d)) ^ N ∣
+      (relationPoly c).map
+        (evalRingHom ((nx : ℂ) - (ny : ℂ) * QuadraticAlgebra.sqrtRadicand d)) := by
   rw [X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero
     fun i _ ↦ (IsRegular.of_ne_zero' (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i))).left]
   intro j hj
   have hjet := sum_embPos_baseFam_eq_zero_of_sum_smul_eq_zero hd0 hc (⟨nx, hnx⟩, ⟨ny, hny⟩, ⟨j, hj⟩)
   calc (derivative^[j]
-        ((relationPoly c).map (evalRingHom ((nx : ℂ) - (ny : ℂ) * Complex.sqrt d)))).eval
-          ((nx : ℂ) + (ny : ℂ) * Complex.sqrt d)
+        ((relationPoly c).map
+          (evalRingHom ((nx : ℂ) - (ny : ℂ) * QuadraticAlgebra.sqrtRadicand d)))).eval
+          ((nx : ℂ) + (ny : ℂ) * QuadraticAlgebra.sqrtRadicand d)
       = ∑ i : Fin R × Fin S,
           (c i : ℂ) * QuadraticAlgebra.sqrtEmbedding (d : ℚ)
             (algebraMap (QuadraticAlgebra ℤ d 0) (QuadraticAlgebra ℚ d ((0 : ℤ) : ℚ))
@@ -183,11 +185,11 @@ private theorem card_gridFinset (N : ℕ) : (gridFinset N).card = N := by
 /-- The shear `(x, y) ↦ (x + y√d, x - y√d)` carrying the grid `{0, …, N - 1}²` to the evaluation
 points `(z, z')` of the jets. -/
 private noncomputable def gridMatrix (d : ℤ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![1, Complex.sqrt d; 1, -Complex.sqrt d]
+  !![1, QuadraticAlgebra.sqrtRadicand d; 1, -QuadraticAlgebra.sqrtRadicand d]
 
 private theorem det_gridMatrix_ne_zero {d : ℤ} (hd0 : d ≠ 0) : (gridMatrix d).det ≠ 0 := by
-  have hsqrt : Complex.sqrt (d : ℂ) ≠ 0 := by simpa using hd0
-  have hdet : (gridMatrix d).det = -(2 * Complex.sqrt d) := by
+  have hsqrt : QuadraticAlgebra.sqrtRadicand d ≠ 0 := by simpa using hd0
+  have hdet : (gridMatrix d).det = -(2 * QuadraticAlgebra.sqrtRadicand d) := by
     rw [gridMatrix, Matrix.det_fin_two_of]
     ring
   rw [hdet, neg_ne_zero]
@@ -195,7 +197,8 @@ private theorem det_gridMatrix_ne_zero {d : ℤ} (hd0 : d ≠ 0) : (gridMatrix d
 
 private theorem toLinProd_gridMatrix_natCast (d : ℤ) (nx ny : ℕ) :
     Matrix.toLinProd (gridMatrix d) ((nx : ℂ), (ny : ℂ)) =
-      ((nx : ℂ) + (ny : ℂ) * Complex.sqrt d, (nx : ℂ) - (ny : ℂ) * Complex.sqrt d) := by
+      ((nx : ℂ) + (ny : ℂ) * QuadraticAlgebra.sqrtRadicand d,
+        (nx : ℂ) - (ny : ℂ) * QuadraticAlgebra.sqrtRadicand d) := by
   simp only [Matrix.toLinProd_apply, gridMatrix, Matrix.of_apply, Matrix.cons_val',
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one,
     Prod.mk.injEq]
