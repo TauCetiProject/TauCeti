@@ -75,19 +75,15 @@ def twoAddCoord : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ :=
 noncomputable abbrev dx : Derivation ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ :=
   lineDerivation ℝ (1 : ℝ)
 
-/-- The derivation `∂` differentiates. -/
-theorem dx_apply (f : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) (x : ℝ) : dx f x = deriv f x := by
-  rw [lineDerivation_apply_apply, fderiv_apply_one_eq_deriv]
-
 /-- `∂ x = 1`. -/
 theorem dx_coord : dx coord = 1 := by
   ext x
-  rw [dx_apply]
+  rw [lineDerivation_one_apply_eq_deriv]
   simp [coord]
 
 /-- `(∂ x²)(3) = 6`. -/
 theorem dx_coordSq_three : dx coordSq 3 = 6 := by
-  rw [dx_apply]
+  rw [lineDerivation_one_apply_eq_deriv]
   simp [coordSq]
   norm_num
 
@@ -104,8 +100,8 @@ example : (twoAddCoord • dx).vectorField 3 = (5 : ℝ) • dx.vectorField 3 :=
 
 -- The value of `(2 + x) ∂` on `x²` at `x = 3` is `30 = 5 · 6`.
 example : (twoAddCoord • dx) coordSq 3 = 30 := by
-  rw [smul_apply, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, dx_coordSq_three]
-  norm_num [twoAddCoord]
+  simp
+  norm_num [twoAddCoord, coordSq]
 
 /-- The commutator `⁅x ∂, ∂⁆ = -∂`. -/
 theorem lie_coord_smul_dx : ⁅coord • dx, dx⁆ = -dx := by
@@ -135,14 +131,14 @@ noncomputable def coordSqAddIMulCoord : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), 
   ContMDiffMap.ofReal coordSq + Complex.I • ContMDiffMap.ofReal coord
 
 /-- The complex derivation corresponding to `1 ⊗ X + i ⊗ Y` for `X = ∂` and `Y = 2∂`. -/
-noncomputable def complexDx :
+noncomputable def dxAddIMulTwoDx :
     Derivation ℂ C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯ C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯ :=
   complexDerivationEquivComplexifiedVectorField.symm
     (1 ⊗ₜ derivationEquivSmoothVectorField dx +
       Complex.I ⊗ₜ derivationEquivSmoothVectorField ((2 : ℝ) • dx))
 
 -- The formula `X u - Y v + i (Y u + X v)` on `u + i v = x² + i x` at `x = 3` gives `4 + 13 i`.
-example : complexDx coordSqAddIMulCoord 3 = 4 + 13 * Complex.I := by
+example : dxAddIMulTwoDx coordSqAddIMulCoord 3 = 4 + 13 * Complex.I := by
   have hre : coordSqAddIMulCoord.re = coordSq := by
     ext x
     simp [coordSqAddIMulCoord]
@@ -155,7 +151,7 @@ example : complexDx coordSqAddIMulCoord 3 = 4 + 13 * Complex.I := by
   have hY₂ : ((2 : ℝ) • dx) coordSq 3 = 12 := by
     rw [smul_apply, ContMDiffMap.coe_smul, Pi.smul_apply, dx_coordSq_three]
     norm_num
-  rw [complexDx, complexDerivationEquivComplexifiedVectorField_symm_apply_apply, hre, him]
+  rw [dxAddIMulTwoDx, complexDerivationEquivComplexifiedVectorField_symm_apply_apply, hre, him]
   simp only [Derivation.derivationEquivSmoothVectorField_apply_apply,
     Derivation.mvfderiv_vectorField, dx_coordSq_three, hY₁, hY₂, dx_coord, ContMDiffMap.coe_one,
     Pi.one_apply]
@@ -201,8 +197,7 @@ noncomputable def dxAddThree : firstOrderOperators ℝ C^∞⟮𝓘(ℝ), ℝ; �
 theorem dxAddThree_apply (f : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) (x : ℝ) :
     dxAddThree.val f x = deriv f x + 3 * f x := by
   have h₃ : (3 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) x = 3 := map_ofNat (ContMDiffMap.evalRingHom x) 3
-  rw [dxAddThree, LinearMap.add_apply, Derivation.coeFn_coe, LinearMap.mulLeft_apply,
-    ContMDiffMap.coe_add, Pi.add_apply, dx_apply, ContMDiffMap.coe_mul, Pi.mul_apply, h₃]
+  simp [dxAddThree, h₃]
 
 -- `D 1 = 3`.
 example (x : ℝ) : dxAddThree.val 1 x = 3 := by
@@ -231,7 +226,7 @@ example : dxAddThree.val coordSq 2 = 16 := by
 example : mvfderiv 𝓘(ℝ) coordSq 2 ((firstOrderOperatorsEquivSmoothVectorFieldProd dxAddThree).1 2) =
       4 ∧ coordSq 2 * dxAddThree.val 1 2 = 12 := by
   rw [fst_firstOrderOperatorsEquivSmoothVectorFieldProd_dxAddThree,
-    Derivation.mvfderiv_vectorField, dxAddThree_apply, dx_apply]
+    Derivation.mvfderiv_vectorField, dxAddThree_apply, lineDerivation_one_apply_eq_deriv]
   norm_num [coordSq]
 
 /-! ### Symbol conventions -/
