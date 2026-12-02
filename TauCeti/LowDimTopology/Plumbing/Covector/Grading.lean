@@ -236,7 +236,7 @@ theorem covectorGrading_add_of_coeff_ne_zero (hQ : P.intersectionMatrix.det ≠ 
     (k : ℕ) : P.covectorGrading D (k + j) = P.covectorGrading C k - 1 := by
   refine ((mem_covectorChainGrading_piece_iff (P := P)).mp
     (covectorDifferential_single_monomial_mem_covectorChainGrading_piece hQ C k 1)) D (k + j) ?_
-  rwa [covectorDifferential_single, Finsupp.smul_apply, smul_eq_mul, add_comm,
+  rwa [covectorDifferential_single, Finsupp.smul_apply, smul_eq_mul, add_comm k j,
     Polynomial.coeff_monomial_mul, one_mul]
 
 /-- For a nonsingular intersection form, the differential lowers the absolute grading by one on

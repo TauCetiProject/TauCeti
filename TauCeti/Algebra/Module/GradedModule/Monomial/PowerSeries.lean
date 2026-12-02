@@ -249,6 +249,17 @@ theorem exists_forall_completedMonomialComponent_eq
 
 /-! ### Maps given by locally finite polynomial coefficients -/
 
+omit [DecidableEq ι] in
+/-- A map given by locally finite coefficients is, at each generator `y`, a finite sum over the
+generators `x` with `coef x y ≠ 0`. -/
+private theorem apply_eq_sum_toFinset (f : (σ → R⟦X⟧) → σ → R⟦X⟧) (coef : σ → σ → Polynomial R)
+    (hfin : ∀ y, {x | coef x y ≠ 0}.Finite) (hf : ∀ c y, f c y = ∑ᶠ x, (coef x y : R⟦X⟧) * c x)
+    (c : σ → R⟦X⟧) (y : σ) : f c y = ∑ x ∈ (hfin y).toFinset, (coef x y : R⟦X⟧) * c x := by
+  rw [hf]
+  refine finsum_eq_sum_of_support_subset _ fun x hx => ?_
+  rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
+  exact fun h0 => hx (by simp [h0])
+
 /-- **A map given by locally finite coefficients `coef x y` commutes with components**, shifting
 the degree by `d`, when every term `U ^ j` of `coef x y` sends `U ^ k x` to `U ^ (k + j) y` of
 degree `deg x k + d`. The map is `(f c) y = ∑ᶠ x, coef x y * c x`, where for each `y` only
@@ -262,13 +273,6 @@ theorem completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent
     completedMonomialComponent R deg (a + d) (f c) = f (completedMonomialComponent R deg a c) := by
   funext y
   ext n
-  -- Both sides are finite sums over the generators `x` with `coef x y ≠ 0`.
-  have hsupp : ∀ e : σ → R⟦X⟧,
-      (Function.support fun x => (coef x y : R⟦X⟧) * e x) ⊆ (hfin y).toFinset := by
-    intro e x hx
-    rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
-    rintro h0
-    exact hx (by simp [h0])
   -- A nonzero term `U ^ j` of `coef x y` sends `U ^ k x` to `U ^ n y` of degree `deg x k + d`, so
   -- `U ^ n y` has degree `a + d` exactly when `U ^ k x` has degree `a`.
   have hterm : ∀ x, ∀ jk ∈ Finset.antidiagonal n, (coef x y).coeff jk.1 ≠ 0 →
@@ -276,8 +280,9 @@ theorem completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent
     intro x jk hjk hj
     rw [Finset.mem_antidiagonal] at hjk
     rw [← hjk, add_comm, hcoef x y jk.2 jk.1 hj, add_left_inj]
-  rw [coeff_completedMonomialComponent_apply, hf, hf, finsum_eq_sum_of_support_subset _ (hsupp c),
-    finsum_eq_sum_of_support_subset _ (hsupp _), map_sum, map_sum]
+  -- Both sides are finite sums over the generators `x` with `coef x y ≠ 0`.
+  rw [coeff_completedMonomialComponent_apply, apply_eq_sum_toFinset f coef hfin hf c,
+    apply_eq_sum_toFinset f coef hfin hf (completedMonomialComponent R deg a c), map_sum, map_sum]
   split_ifs with h
   · refine Finset.sum_congr rfl fun x _ => ?_
     rw [coeff_mul, coeff_mul]
@@ -309,9 +314,7 @@ theorem isHomogeneous_completedMonomialGradedPiece [Add ι] {d : ι}
   intro a c hc y n hn
   -- A nonzero coefficient of `U ^ n y` in `f c` comes from a nonzero term `U ^ j` of some
   -- `coef x y` applied to a term `U ^ k x` of `c` with `n = j + k`.
-  rw [hf, finsum_eq_sum_of_support_subset _ (s := (hfin y).toFinset) fun x hx => by
-    rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
-    exact fun h0 => hx (by simp [h0]), map_sum] at hn
+  rw [apply_eq_sum_toFinset f coef hfin hf, map_sum] at hn
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
   rw [coeff_mul] at hx
   obtain ⟨jk, hjk, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
