@@ -40,7 +40,7 @@ The morphisms from `D` to `D'` are the `L`-linear maps commuting with `φ`, `N` 
 `Module.End L D`, whose unit group is the group of automorphisms of `D`. The main result is that
 `Hom(D, D')` descends from `L`: if every element of `L` fixed by `σ` lies in `F`, then the natural
 map `L ⊗[F] Hom(D, D') → Hom_L(D, D')` is injective
-(`TauCeti.PhiNGModule.injective_liftBaseChange_homSubmodule`). Consequently
+(`TauCeti.PhiNGModule.liftBaseChange_subtype_homSubmodule_injective`). Consequently
 `dim_F Hom(D, D') ≤ dim_L D · dim_L D'` (`TauCeti.PhiNGModule.finrank_homSubmodule_le`) and
 `dim_F End(D) ≤ (dim_L D)²` (`TauCeti.PhiNGModule.finrank_endSubalgebra_le`). The proof uses only
 the Frobenius, and the action of `G` alone would not suffice. On the unit module `L`, with
@@ -68,7 +68,7 @@ to morphisms.
 * `TauCeti.PhiNGModule.endSubalgebra_le_semilinearCentralizer`: endomorphisms commute with `φ`.
 * `TauCeti.PhiNGModule.linearIndependent_of_homSubmodule`: morphisms that are linearly
   independent over `F` are linearly independent over `L`.
-* `TauCeti.PhiNGModule.injective_liftBaseChange_homSubmodule`: the natural map
+* `TauCeti.PhiNGModule.liftBaseChange_subtype_homSubmodule_injective`: the natural map
   `L ⊗[F] Hom(D, D') → Hom_L(D, D')` is injective; for `D' = D` this is the map
   `L ⊗[F] End(D) → End_L(D)`, by `TauCeti.PhiNGModule.endSubalgebra_toSubmodule`.
 * `TauCeti.PhiNGModule.finrank_homSubmodule_le`, `TauCeti.PhiNGModule.finrank_endSubalgebra_le`:
@@ -231,7 +231,7 @@ variable {F : Type*} [Field F] [Algebra F L] {σ : L ≃ₐ[F] L} [SMulCommClass
 
 /-- If every element of `L` fixed by `σ` comes from `F`, the natural map
 `L ⊗[F] Hom(D, D') → Hom_L(D, D')` is injective. -/
-theorem injective_liftBaseChange_homSubmodule
+theorem liftBaseChange_subtype_homSubmodule_injective
     (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
     Function.Injective ((M.homSubmodule M').subtype.liftBaseChange L) := by
   let b := Basis.ofVectorSpace F (M.homSubmodule M')
