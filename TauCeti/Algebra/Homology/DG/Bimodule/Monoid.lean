@@ -160,6 +160,12 @@ def monObjBaseHom : DGAlgHom hA (monObj_isDGAlgebra M) where
 theorem monObjBaseHom_apply (a : A) :
     monObjBaseHom M a = MonObj.one (X := M) (tensorUnitEquiv hA a) := (rfl)
 
+/-- Evaluation of the categorical unit at any element of the lifted regular bimodule. -/
+theorem monObj_one_apply (x : tensorUnit.{uA} hA) :
+    MonObj.one (X := M) x = monObjBaseHom M x.down := by
+  rw [monObjBaseHom_apply, tensorUnitEquiv_apply]
+  exact congrArg (fun y : tensorUnit.{uA} hA ↦ MonObj.one (X := M) y) (ULift.up_down x).symm
+
 /-- Left multiplication by a base element is the original left action. -/
 @[simp]
 theorem monObjBaseHom_mul_eq_smul (a : A) (x : M) :
