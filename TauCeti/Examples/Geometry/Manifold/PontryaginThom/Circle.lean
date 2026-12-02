@@ -211,18 +211,15 @@ orientation of the circle by the chart, and `-2` otherwise. -/
 theorem degree_twoPointTube (oV : HomologicalOrientation (Fin 1 → ℝ) (Fin 1 → ℝ) 1) :
     o.degree o finrank_euclideanSpace_fin
         (pontryaginThomSphereMap isFramedTube_twoPointTube.isOpenEmbedding s₀) =
-      2 * (oV.localIndex o ((onePointHomeomorphSphere 1 s₀ : C(OnePoint (Fin 1 → ℝ), 𝕊¹)).comp
-          ⟨((↑) : (Fin 1 → ℝ) → OnePoint (Fin 1 → ℝ)), OnePoint.continuous_coe⟩) 0 *
-        oV.localIndex o ⟨fun v ↦ twoPointTube (true, v),
-          isFramedTube_twoPointTube.isOpenEmbedding.continuous.comp (.prodMk_right true)⟩ 0) := by
+      2 * (oV.localIndex o (onePointSphereChart 1 s₀) 0 *
+        oV.localIndex o (isFramedTube_twoPointTube.framing true) 0) := by
   rw [isFramedTube_twoPointTube.degree_pontryaginThomSphereMap_eq_sum o o
       finrank_euclideanSpace_fin s₀ le_rfl,
-    Fintype.sum_bool, degree_twoPointTube_false, ← two_mul]
-  -- Both points contribute the degree of the collapse of the framed point `e₀`, whose framing is
-  -- `v ↦ twoPointTube (true, v)` by definition of the composite tube.
-  exact congrArg (2 * ·) <| (isFramedTube_twoPointTube.comp_prodMap_const (isOpen_discrete {true}))
-    |>.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex o o
-      finrank_euclideanSpace_fin oV s₀ le_rfl
+    Fintype.sum_bool, degree_twoPointTube_false, ← two_mul,
+    (isFramedTube_twoPointTube.comp_prodMap_const (isOpen_discrete {true}))
+      |>.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex o o
+        finrank_euclideanSpace_fin oV s₀ le_rfl,
+    isFramedTube_twoPointTube.framing_comp_prodMap_const (isOpen_discrete {true})]
 
 /-- **Two framed points of the circle with framings of opposite orientations.** Reversing the
 framing at `-e₀` of `twoPointTube` gives a collapse `S¹ → S¹` of degree `0`: the two framed points

@@ -16,7 +16,8 @@ finite set of points: a core `f : S → M` with `S` finite and discrete. Each po
 the core of the framed tube `v ↦ τ (s, v)` (`TauCeti.IsFramedTube.comp_prodMap_const`), whose
 collapse `M → Sᵏ` has degree `±1`
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`); this sign
-records whether the framing at `f s` agrees with the orientation of `M`
+records whether the framing at `f s` agrees with the orientation of `M`, when `Sᵏ` is oriented by
+the chart `ℝᵏ → Sᵏ` of the complement of the basepoint
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_iff`).
 
 The collapse of the whole tube has as degree the sum of these signs
@@ -34,8 +35,8 @@ degree has the parity of the number of points
 collapse counts the framed points without orientations.
 
 For instance, for two points of the circle with framings of the same orientation the collapse has
-degree twice the sign of either framing, `2` when the framings agree with the orientation of the
-circle (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`), and with opposite
+degree twice the sign of either framing relative to the chart `ℝ → S¹` of the complement of the
+basepoint (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`), and with opposite
 orientations it has degree `0` (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube'`).
 
 ## Main results
@@ -105,15 +106,12 @@ theorem degree_pontryaginThomSphereMap_eq_localIndex_mul_sum
     [Fintype S] [DiscreteTopology S] {f : S → M} {τ : S × (Fin k → ℝ) → M}
     (h : IsFramedTube f τ) (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (hk : 1 ≤ k) :
     o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) =
-      oV.localIndex o' ((onePointHomeomorphSphere k s₀ : C(OnePoint (Fin k → ℝ), _)).comp
-          ⟨((↑) : (Fin k → ℝ) → OnePoint (Fin k → ℝ)), OnePoint.continuous_coe⟩) 0 *
-        ∑ s, oV.localIndex o
-          ⟨fun v ↦ τ (s, v), h.isOpenEmbedding.continuous.comp (.prodMk_right s)⟩ 0 := by
+      oV.localIndex o' (onePointSphereChart k s₀) 0 * ∑ s, oV.localIndex o (h.framing s) 0 := by
   rw [h.degree_pontryaginThomSphereMap_eq_sum o o' hE s₀ hk, Finset.mul_sum]
-  -- The framing of the tube `τ ∘ Prod.map (fun _ ↦ s) id` around `f s` is `v ↦ τ (s, v)` by
-  -- definition of the composite.
-  exact Finset.sum_congr rfl fun s _ ↦ (h.comp_prodMap_const (isOpen_discrete {s}))
-    |>.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex o o' hE oV s₀ hk
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  have hs : IsOpen ({s} : Set S) := isOpen_discrete {s}
+  rw [(h.comp_prodMap_const hs).degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex
+      o o' hE oV s₀ hk, h.framing_comp_prodMap_const hs]
 
 /-- **The mod-2 degree of a collapse counts the framed points.** The Pontryagin–Thom collapse
 `M → Sᵏ` of a framed tube around a finite discrete core `S` in a compact oriented `k`-manifold,
