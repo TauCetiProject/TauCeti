@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Ideals
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -98,8 +98,7 @@ theorem IsSymm.exists_orthogonal_basis_of_isUnit_two [Free R M] [Module.Finite R
   have hc := B.isCompl_span_singleton_orthogonal_of_dvd hxR (hx x)
   let N := B.orthogonal (R ∙ x)
   have : Module.Finite R N := .equiv (Submodule.quotientEquivOfIsCompl _ _ hc)
-  have : Flat R N := Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
+  have : Flat R N := inferInstance
   have : Free R N := free_of_flat_of_isLocalRing
   have hN : finrank R (B.orthogonal (R ∙ x)) = d := by
     have h := (R ∙ x).finrank_quotient_add_finrank
