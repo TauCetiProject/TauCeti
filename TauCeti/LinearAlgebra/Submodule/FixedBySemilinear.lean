@@ -11,7 +11,6 @@ public import Mathlib.Order.Filter.Basic
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Order.Filter.Finite
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
-import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Closure of submodules spanned by vectors fixed by semilinear maps
@@ -46,8 +45,9 @@ section Divisible
 
 variable {G B ι : Type*} [CommSemiring B] {ρ : G → B →+* B} {F : Filter G}
 
-/-- If `w : ι →₀ B` and `b ≠ 0` satisfy `b • mapRange (ρ g) w = ρ g b • w` for `F`-almost all
-`g`, then `b • a = w` for some `a : ι →₀ B` with `a.support ⊆ w.support`. -/
+/-- Assuming every `F`-invariant fraction `x / y` (`y ≠ 0`) of `B` satisfies `y ∣ x` (`hfrac`), if
+`w : ι →₀ B` and `b ≠ 0` satisfy `b • mapRange (ρ g) w = ρ g b • w` for `F`-almost all `g`, then
+`b • a = w` for some `a : ι →₀ B` with `a.support ⊆ w.support`. -/
 theorem exists_smul_eq_of_eventually_mapRange_eq
     (hfrac : ∀ ⦃x y : B⦄, y ≠ 0 → (∀ᶠ g in F, ρ g x * y = x * ρ g y) → y ∣ x)
     {b : B} (w : ι →₀ B) (hb : b ≠ 0)
@@ -73,9 +73,10 @@ section Saturated
 
 variable {G B ι : Type*} [CommRing B] [IsCancelMulZero B] {ρ : G → B →+* B} {F : Filter G}
 
-/-- If `W : Submodule B (ι →₀ B)` is saturated (`b • w ∈ W` with `b ≠ 0` implies `w ∈ W`) and
-`F`-stable under `Finsupp.mapRange (ρ g)`, then any submodule `W'` containing all `F`-fixed
-elements of `W` satisfies `W ≤ W'`. -/
+/-- Assuming every `F`-invariant fraction `b / c` (`c ≠ 0`) of `B` satisfies `c ∣ b` (`hfrac`), if
+`W : Submodule B (ι →₀ B)` is saturated (`b • w ∈ W` with `b ≠ 0` implies `w ∈ W`) and `F`-stable
+under `Finsupp.mapRange (ρ g)`, then any submodule `W'` containing all `F`-fixed elements of `W`
+satisfies `W ≤ W'`. -/
 theorem le_of_fixed_mem_of_saturated
     (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in F, ρ g b * c = b * ρ g c) → c ∣ b)
     {W W' : Submodule B (ι →₀ B)}
@@ -84,6 +85,9 @@ theorem le_of_fixed_mem_of_saturated
     (hfixed : ∀ w ∈ W, (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) w = w) → w ∈ W') :
     W ≤ W' := by
   classical
+  have hsupp_erase {k : ι} {f : ι →₀ B} {s : Finset ι} (hf : f.support ⊆ s) (hfk : f k = 0) :
+      f.support ⊆ s.erase k := fun i hi ↦
+    Finset.mem_erase.mpr ⟨fun hik ↦ Finsupp.mem_support_iff.mp hi (hik ▸ hfk), hf hi⟩
   intro v hv
   induction hn : v.support.card using Nat.strong_induction_on generalizing v with
   | ind n ih =>
@@ -95,13 +99,10 @@ theorem le_of_fixed_mem_of_saturated
   obtain ⟨k, hk⟩ := Finsupp.ne_iff.mp hu0
   have hku : k ∈ u.support := Finsupp.mem_support_iff.mpr hk
   have hprop : ∀ w ∈ W, w.support ⊆ u.support → u k • w = w k • u := fun w hw hwsupp ↦ by
-    have hdsupp : (u k • w - w k • u).support ⊆ u.support.erase k := fun i hi ↦ by
-      rw [Finsupp.mem_support_iff, Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.smul_apply,
-        smul_eq_mul, smul_eq_mul] at hi
-      refine Finset.mem_erase.mpr ⟨fun hik ↦ hi (by rw [hik, mul_comm, sub_self]), ?_⟩
-      by_contra hiu
-      exact hi (by simp [Finsupp.notMem_support_iff.mp hiu,
-        Finsupp.notMem_support_iff.mp fun h ↦ hiu (hwsupp h)])
+    have hdsupp : (u k • w - w k • u).support ⊆ u.support.erase k :=
+      hsupp_erase (Finsupp.support_sub.trans <|
+        Finset.union_subset (Finsupp.support_smul.trans hwsupp) Finsupp.support_smul)
+        (by simp [mul_comm])
     by_contra hne
     exact Nat.find_min hS
       ((Finset.card_le_card hdsupp).trans_lt (hucard ▸ Finset.card_erase_lt_of_mem hku))
@@ -118,18 +119,17 @@ theorem le_of_fixed_mem_of_saturated
     (hstable a haW).mono fun g hg ↦ smul_right_injective (ι →₀ B) hk <| by
       have hga := hprop _ hg (Finsupp.support_mapRange.trans hasupp)
       simpa only [Finsupp.mapRange_apply, hak, map_one, one_smul, hua] using hga
-  have hv'supp : (v - v k • a).support ⊆ v.support.erase k := fun i hi ↦ by
-    rw [Finsupp.mem_support_iff, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul] at hi
-    refine Finset.mem_erase.mpr ⟨fun hik ↦ hi (by rw [hik, hak, mul_one, sub_self]), ?_⟩
-    by_contra hiv
-    exact hi (by simp [Finsupp.notMem_support_iff.mp hiv,
-      Finsupp.notMem_support_iff.mp fun h ↦ hiv (husupp (hasupp h))])
+  have hv'supp : (v - v k • a).support ⊆ v.support.erase k :=
+    hsupp_erase (Finsupp.support_sub.trans <|
+      Finset.union_subset Finset.Subset.rfl (Finsupp.support_smul.trans (hasupp.trans husupp)))
+      (by simp [hak])
   have hv'W' : v - v k • a ∈ W' :=
     ih _ ((Finset.card_le_card hv'supp).trans_lt (hn ▸ Finset.card_erase_lt_of_mem (husupp hku)))
       (W.sub_mem hv (W.smul_mem _ haW)) rfl
   simpa only [sub_add_cancel] using W'.add_mem hv'W' (W'.smul_mem (v k) (hfixed a haW hafix))
 
-/-- **Closure under retractions into finite products.** If finitely many torsion-free `B`-modules
+/-- **Closure under retractions into finite products.** Assuming every `F`-invariant fraction
+`b / c` (`c ≠ 0`) of `B` satisfies `c ∣ b` (`hfrac`), if finitely many torsion-free `B`-modules
 `M i` are spanned by their `F`-fixed vectors and `Φ i : W →ₗ[B] M i` are `F`-eventually
 equivariant maps whose product `LinearMap.pi Φ` has a `B`-linear left inverse `Ψ`, then `W` is
 spanned by its `F`-fixed vectors. -/
@@ -148,15 +148,14 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
   let Θ : W →ₗ[B] (Σ i : κ, s i) →₀ B := e.repr.toLinearMap ∘ₗ LinearMap.pi Φ
   have hΘ_inj : Function.Injective Θ := e.repr.injective.comp hΨ.injective
   have hΘ_smul (x : W) : ∀ᶠ g in F, Θ (σ g x) = Finsupp.mapRange (ρ g) (map_zero _) (Θ x) := by
-    have hfix : ∀ᶠ g in F, ∀ i, ∀ j ∈ ((b i).repr (Φ i x)).support, τ i g (b i j) = b i j :=
-      Filter.eventually_all.mpr fun i ↦ (Filter.eventually_all_finset _).mpr fun j _ ↦ hb i j
-    filter_upwards [Filter.eventually_all.mpr hΦ, hfix] with g hgΦ hgfix
+    have hrepr : ∀ᶠ g in F, ∀ i,
+        (b i).repr (τ i g (Φ i x)) = Finsupp.mapRange (ρ g) (map_zero _) ((b i).repr (Φ i x)) :=
+      Filter.eventually_all.mpr fun i ↦ (b i).eventually_repr_apply_eq_mapRange (hb i) (Φ i x)
+    filter_upwards [Filter.eventually_all.mpr hΦ, hrepr] with g hgΦ hgr
     ext ⟨i, j⟩
-    have hτ : τ i g (Φ i x) = (b i).semilinearMap (ρ g) (b i) (Φ i x) :=
-      LinearMap.eqOn_span (s := b i '' ((b i).repr (Φ i x)).support)
-        (Set.forall_mem_image.mpr fun l hl ↦ by simp [hgfix i l hl])
-        ((b i).mem_span_repr_support (Φ i x))
-    simpa [Θ, e, hgΦ i x] using congrArg ((b i).repr · j) hτ
+    simp only [Θ, e, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.pi_apply,
+      Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i x]
+    exact DFunLike.congr_fun (hgr i) j
   refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
   rw [Submodule.map_top]
   refine le_of_fixed_mem_of_saturated hfrac ?_ (fun _ ⟨w, hw⟩ ↦ hw ▸ (hΘ_smul w).mono
