@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Normed.Module.Basic
 public import TauCeti.Topology.MetricSpace.Holder
 
 /-!
-# Hölder bounds for directional difference quotients
+# Directional difference quotients
 
 On a convex open domain, a uniform bound on the derivative bounds every directional difference
 quotient whose endpoints remain in the domain. Hölder continuity of the derivative gives a
@@ -61,6 +61,52 @@ theorem differenceQuotient_eq_smul_sub (f : E → F) (e : E) (t : ℝ) :
     differenceQuotient f e 0 = 0 := by
   ext x
   simp [differenceQuotient_apply]
+
+/-- Difference quotients preserve addition of maps. -/
+@[simp] theorem differenceQuotient_add (f g : E → F) (e : E) (t : ℝ) :
+    differenceQuotient (f + g) e t = differenceQuotient f e t + differenceQuotient g e t := by
+  ext x
+  simp only [differenceQuotient_apply, Pi.add_apply]
+  module
+
+/-- Difference quotients preserve subtraction of maps. -/
+@[simp] theorem differenceQuotient_sub (f g : E → F) (e : E) (t : ℝ) :
+    differenceQuotient (f - g) e t = differenceQuotient f e t - differenceQuotient g e t := by
+  ext x
+  simp only [differenceQuotient_apply, Pi.sub_apply]
+  module
+
+/-- Difference quotients commute with multiplication by a constant real scalar. -/
+@[simp] theorem differenceQuotient_const_smul (c : ℝ) (f : E → F) (e : E) (t : ℝ) :
+    differenceQuotient (c • f) e t = c • differenceQuotient f e t := by
+  ext x
+  simp only [differenceQuotient_apply, Pi.smul_apply, smul_sub, smul_comm t⁻¹ c]
+
+/-- Difference quotients preserve negation of maps. -/
+@[simp] theorem differenceQuotient_neg (f : E → F) (e : E) (t : ℝ) :
+    differenceQuotient (-f) e t = -differenceQuotient f e t := by
+  ext x
+  simp only [differenceQuotient_apply, Pi.neg_apply]
+  module
+
+/-- The difference quotient of a constant map is zero. -/
+@[simp] theorem differenceQuotient_const (c : F) (e : E) (t : ℝ) :
+    differenceQuotient (fun _ ↦ c) e t = 0 := by
+  ext x
+  simp [differenceQuotient_apply]
+
+/-- The difference quotient in the zero direction is zero. -/
+@[simp] theorem differenceQuotient_zero_dir (f : E → F) (t : ℝ) :
+    differenceQuotient f 0 t = 0 := by
+  ext x
+  simp [differenceQuotient_apply]
+
+/-- The product rule for the difference quotient of a scalar function times a map. -/
+theorem differenceQuotient_smul (φ : E → ℝ) (f : E → F) (e : E) (t : ℝ) (x : E) :
+    differenceQuotient (φ • f) e t x =
+      φ (x + t • e) • differenceQuotient f e t x + differenceQuotient φ e t x • f x := by
+  simp only [differenceQuotient_apply, Pi.smul_apply', smul_eq_mul]
+  module
 
 /-- A line derivative is characterized by convergence of difference quotients. -/
 theorem hasLineDerivAt_iff_tendsto_differenceQuotient {f : E → F} {f' : F} {x e : E} :
@@ -114,8 +160,9 @@ theorem holderOnWith_differenceQuotient {U S : Set E} (hU : IsOpen U)
       simp only [differenceQuotient_apply, smul_sub]
       abel
     rw [dist_eq_norm, heq]
-    simpa only [NNReal.coe_mul, coe_nnNorm, mul_assoc, mul_comm, mul_left_comm] using
-      norm_inv_smul_le_of_le_mul_norm_smul ht h
+    have hbound := norm_inv_smul_le_of_le_mul_norm_smul ht h
+    rw [NNReal.coe_mul, coe_nnNorm, mul_right_comm]
+    exact hbound
 
 /-- The derivative of a difference quotient is the quotient of the derivative field. -/
 theorem fderiv_differenceQuotient {f : E → F} {e x : E} {t : ℝ}
@@ -183,13 +230,9 @@ theorem tendstoLocallyUniformlyOn_differenceQuotient {f : E → F} {Ω : Set E}
     ((hf.differentiableOn one_ne_zero z (hball hz).1).differentiableAt
       (hΩ.mem_nhds (hball hz).1)).hasFDerivAt.hasFDerivWithinAt
   have hb (z : E) (hz : z ∈ ball x r) : ‖fderiv ℝ f z - fderiv ℝ f y‖ ≤ c := by
-    have hz' : dist (fderiv ℝ f z) (fderiv ℝ f x) < c / 2 := (hball hz).2
-    have hy' : dist (fderiv ℝ f y) (fderiv ℝ f x) < c / 2 := (hball hyB).2
-    rw [dist_eq_norm] at hz' hy'
-    have htri := norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ f z) (fderiv ℝ f x)
-      (fderiv ℝ f y)
-    rw [norm_sub_rev (fderiv ℝ f x) (fderiv ℝ f y)] at htri
-    linarith
+    rw [← dist_eq_norm]
+    linarith [dist_triangle_right (fderiv ℝ f z) (fderiv ℝ f y) (fderiv ℝ f x),
+      mem_ball.1 (hball hz).2, mem_ball.1 (hball hyB).2]
   have key := (convex_ball x r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
     hder hb hyB hzB
   rw [add_sub_cancel_left] at key
