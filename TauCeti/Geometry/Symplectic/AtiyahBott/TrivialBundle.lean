@@ -197,24 +197,12 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv (hB : ∀ u v, B u v = B v u)
     atiyahBottFormWith B o (-gaugeCovariantDeriv β A ξ) b =
       SmoothForm.integralTopFormₗ o
         (SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ) := by
-  have hpt : SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ =
-      mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ) +
-        SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
-    refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-    simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_add, Pi.add_apply,
-      ContinuousAlternatingMap.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
-      SmoothForm.mextDeriv_wedgeWith_apply_one_zero, RoughForm.wedgeWith_apply_zero_right,
-      RoughForm.wedgeWith_apply_one_one, gaugeCovariantExtDeriv_val, Submodule.coe_neg,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply, LinearMap.neg_apply,
-      gaugeCovariantDeriv_val, map_add, map_sub, map_neg, add_apply, sub_apply, hBβ,
-      hβ (ξ.val x 0)]
-    linear_combination hB (b.val x ![v]) (mextDeriv ξ.val x ![w]) -
-      hB (b.val x ![w]) (mextDeriv ξ.val x ![v])
   have hS : SmoothForm.integralTopFormₗ o (mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ)) = 0 := by
     rw [SmoothForm.integralTopFormₗ_apply, mextDerivₗ_apply]
     exact integralTopForm_mextDeriv_eq_zero (n := 1) o
       ((SmoothForm.wedgeWith B b ξ).isSmoothForm.of_le (by simp)) (isClosed_tsupport _).isCompact
-  rw [hpt, map_add, hS, zero_add, atiyahBottFormWith, LinearMap.compr₂_apply]
+  rw [wedgeWith_gaugeCovariantExtDeriv β B hB hBβ hβ, map_add, hS, zero_add, atiyahBottFormWith,
+    LinearMap.compr₂_apply]
 
 /-- **The moment map along a line of connections.** For an `ad`-invariant symmetric bilinear
 form `B` and a skew-symmetric bracket,
