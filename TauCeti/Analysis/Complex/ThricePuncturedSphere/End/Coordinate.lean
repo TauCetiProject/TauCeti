@@ -66,8 +66,10 @@ increase with `R` and exhaust `S` (`TauCeti.ThricePuncturedSphere.truncation_mon
 `TauCeti.ThricePuncturedSphere.iUnion_truncation`), so integrals over `S` are their limits as
 `R → ∞`. Every compact subset of `S` already lies in the interior of one truncation
 (`TauCeti.ThricePuncturedSphere.exists_subset_interior_truncation`), so the interiors of the
-truncations form an exhaustion of `S` by open sets with compact closures, on which local statements
-about maps on `S` can be assembled.
+truncations at heights tending to infinity eventually contain it
+(`TauCeti.ThricePuncturedSphere.eventually_subset_interior_truncation`). They form an exhaustion
+of `S` by open sets with compact closures, on which local statements about maps on `S` can be
+assembled.
 
 Moving the end at `0` by `w ↦ (w - c) / a` gives an input end with center `c` and scale `a`.
 For a family of such ends with separated discs, a point of one disc lies off the support discs of
@@ -1080,6 +1082,15 @@ theorem exists_subset_interior_truncation {C : Set ℂ} (hC : IsCompact C)
   obtain ⟨n, hn⟩ := hC.elim_directed_cover _ (fun _ => isOpen_interior) hcover
     (Monotone.directed_le fun _ _ h => interior_mono (truncation_mono (Nat.cast_le.2 h)))
   exact ⟨n, hn⟩
+
+/-- As the heights `T i` tend to infinity, the interiors of the truncations `S_{T i}` eventually
+contain every compact subset of the thrice-punctured sphere `S`. -/
+theorem eventually_subset_interior_truncation {ι : Type*} {l : Filter ι} {T : ι → ℝ}
+    (hT : Filter.Tendsto T l Filter.atTop) {C : Set ℂ} (hC : IsCompact C)
+    (hCS : C ⊆ {w : ℂ | w ≠ 0 ∧ w ≠ 1}) : ∀ᶠ i in l, C ⊆ interior (truncation (T i)) := by
+  obtain ⟨R, hR⟩ := exists_subset_interior_truncation hC hCS
+  filter_upwards [hT.eventually_ge_atTop R] with i hi
+  exact hR.trans (interior_mono (truncation_mono hi))
 
 /-! ### Moving input ends
 
