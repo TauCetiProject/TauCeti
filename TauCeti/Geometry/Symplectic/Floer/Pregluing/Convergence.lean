@@ -24,9 +24,10 @@ solution (`TauCeti.SymplecticForm.`
 sequence of solutions converging to the broken trajectory, one needs an a priori estimate placing
 the solutions within that distance of `w_R` for suitable `R`. This file proves the analytic core
 of that estimate: under assumed pointwise exponential bounds along the neck and the ends, the jets
-of the differences from the pre-glued maps tend to zero in `Lᵖ` of the strip. The membership of
-the differences in `TauCeti.CylinderSobolev.W1p` and the neck and end bounds for Floer solutions
-of small energy are separate statements, not proved here.
+of the differences from the pre-glued maps tend to zero in `Lᵖ` of the strip. The neck and end
+bounds for Floer cylinders whose necks and ends have small energy, and the membership of the
+differences in `TauCeti.CylinderSobolev.W1p`, are in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori`.
 
 Let `w_k : ℝ × ℝ → V` be maps and `R_k → ∞` gluing parameters such that
 
