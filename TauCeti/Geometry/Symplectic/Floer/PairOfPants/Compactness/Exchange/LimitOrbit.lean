@@ -204,8 +204,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_exchangePerturbat
       (K := exchangePerturbation H c₀) (c := 0) (a := 1) one_ne_zero hKH hH hHs he he_inj hde
       (isOpen_thricePuncturedSphereReal.sdiff Z.finite_toSet.isClosed) hUq hv hJq
       (fun Q hQ hQc ↦ hJc Q hQc (hQ.trans sdiff_subset)) hfl hint.lintegral_lt_top.ne
-  simp only [endSign_eq_one hq, one_mul, zero_add, TauCeti.Complex.realChart_apply,
-    ContinuousLinearEquiv.apply_symm_apply] at hconv hpt
+  simp only [realChart_zero_add_one_mul] at hconv hpt
+  simp only [endSign_eq_one hq, one_mul] at hconv hpt
   exact ⟨y, hy, σ, hσ, hconv, hpt⟩
 
 /-- **The limit of the input-exchange family breaks off an orbit at its output end.** Let `ω` be a
@@ -301,8 +301,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_exchangePer
       (K := exchangePerturbation H c₀) (c := 0) (a := 1) one_ne_zero hKH hH hHs hnd he he_inj hde
       (isOpen_thricePuncturedSphereReal.sdiff Z.finite_toSet.isClosed) hUq hv hJT hJq
       (fun Q hQ hQc ↦ hJc Q hQc (hQ.trans sdiff_subset)) hfl hint.lintegral_lt_top.ne
-  simp only [endSign_eq_one hq, one_mul, zero_add, TauCeti.Complex.realChart_apply,
-    ContinuousLinearEquiv.apply_symm_apply] at hconv hpt
+  simp only [realChart_zero_add_one_mul] at hconv hpt
+  simp only [endSign_eq_one hq, one_mul] at hconv hpt
   exact ⟨y, hy, hconv, hpt⟩
 
 /-- **The limit of the input-exchange family converges to an orbit along its whole output end.**
