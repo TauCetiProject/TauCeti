@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Artinian.Module
-public import Mathlib.RingTheory.Regular.IsSMulRegular
 
 /-!
 # Artinian modules embed into finite powers of a separating module
@@ -15,8 +14,7 @@ This file also records that an injective linear map from an Artinian module `M` 
 isomorphic to `M` is bijective (`IsArtinian.bijective_of_injective_of_linearEquiv`), the
 two-module form of Mathlib's `IsArtinian.bijective_of_injective_endomorphism`, and that an
 injective linear endomorphism preserving an Artinian submodule `N` stays injective on the quotient
-by `N` (`Submodule.injective_mapQ_of_injective`), which specialized to a central scalar gives
-`IsSMulRegular.quotient_of_isArtinian`.
+by `N` (`Submodule.injective_mapQ_of_injective`).
 
 If the linear maps from an Artinian module `M` to a module `E` separate the points of `M`, then
 finitely many of them already do: `M` embeds into a finite power `Eⁿ`. The descending chain
@@ -96,18 +94,5 @@ theorem Submodule.injective_mapQ_of_injective (N : Submodule R M) [IsArtinian R 
     have hxy : (y : M) = x :=
       hinj (by simpa [LinearMap.restrict_apply] using congrArg Subtype.val hy)
     exact (Quotient.mk_eq_zero N).mpr (hxy ▸ y.property)
-
-/-- A central scalar that is regular on `M` stays regular on the quotient by an Artinian
-submodule. -/
-theorem IsSMulRegular.quotient_of_isArtinian {a : R} (h : IsSMulRegular M a)
-    (hcentral : a ∈ Set.center R) (N : Submodule R M) [IsArtinian R N] :
-    IsSMulRegular (M ⧸ N) a := by
-  have hf : N ≤ N.comap (Module.End.smulLeft a hcentral) := fun x hx ↦ N.smul_mem a hx
-  -- `IsSMulRegular M a` unfolds to injectivity of `a • ·`, which is `⇑(smulLeft a hcentral)`.
-  have hinj := N.injective_mapQ_of_injective _ hf h
-  refine fun x y hxy ↦ hinj ?_
-  induction x using Submodule.Quotient.induction_on
-  induction y using Submodule.Quotient.induction_on
-  simpa [Submodule.mapQ_apply, Module.End.smulLeft_apply, ← Submodule.Quotient.mk_smul] using hxy
 
 end Quotient
