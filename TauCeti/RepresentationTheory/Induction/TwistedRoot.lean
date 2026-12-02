@@ -35,7 +35,7 @@ inclusion `N^σ ⧸ H₀ ↪ N ⧸ H ≃ (N ⋊[φ] Q) ⧸ S` matches the cosets
 
 * `MonoidHom.IsTwistedRoot.indClassFun_eq`: induction of conjugation-invariant functions from
   `S ≤ N ⋊[φ] Q` commutes with descent on the coset of `σ`, over any additive commutative monoid.
-* `MonoidHom.IsTwistedRoot.indClassFunction_apply`: the bundled form for
+* `MonoidHom.IsTwistedRoot.indClassFunction_eq`: the bundled form for
   `Subgroup.indClassFunction` on `TauCeti.ClassFunction k`.
 
 ## Provenance
@@ -62,8 +62,8 @@ variable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {σ : Q}
 
 /-- Every coset `x H : N ⧸ H` whose representative conjugates the root `r γ` into `S` contains a
 point fixed by `φ σ`. -/
-private theorem exists_fixed_mk_eq_of_mem [Finite N] (h : φ.IsTwistedRoot σ ρ)
-    {H : Subgroup N} {S : Subgroup (N ⋊[φ] Q)}
+private theorem exists_fixed_mk_eq_of_mem (h : φ.IsTwistedRoot σ ρ)
+    {H : Subgroup N} [Finite H] {S : Subgroup (N ⋊[φ] Q)}
     (hS : ∀ g : N ⋊[φ] Q, g ∈ S ↔ g.left ∈ H)
     (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ H → ρ γ ∈ H)
     (γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) {x : N}
@@ -80,22 +80,8 @@ private theorem exists_fixed_mk_eq_of_mem [Finite N] (h : φ.IsTwistedRoot σ ρ
   let rγ : N ⋊[φ] Q := SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ
   let t : N ⋊[φ] Q := (SemidirectProduct.inl x)⁻¹ * rγ * SemidirectProduct.inl x
   have ht_right : t.right = σ := by simp [t, rγ]
-  have hH : (φ.restrictMulAut H hstab).IsTwistedRoot σ _ :=
-    h.restrict rfl (fun x ↦ MonoidHom.coe_restrictMulAut φ H hstab σ x) hρ
-  obtain ⟨y, δ, hyδ⟩ := hH.exists_inl_mul_mul_inv_eq
-    (SemidirectProduct.inl ⟨t.left, (hS t).1 hmem⟩ * SemidirectProduct.inr σ) (by simp)
-  let δ' : TauCeti.fixedSubgroup (φ σ).toMonoidHom :=
-    ⟨(δ : H), TauCeti.mem_fixedSubgroup.2
-      ((MonoidHom.coe_restrictMulAut φ H hstab σ _).symm.trans (congrArg Subtype.val δ.property))⟩
-  have hL := congrArg (fun z ↦ (z.left : N)) hyδ
-  rw [TauCeti.inl_mul_inl_mul_inr_mul_inv] at hL
-  simp only [SemidirectProduct.mul_left, SemidirectProduct.left_inl, SemidirectProduct.left_inr,
-    SemidirectProduct.right_inl, map_one, mul_one, Subgroup.coe_mul, Subgroup.coe_inv,
-    MonoidHom.coe_restrictMulAut] at hL
-  have hL' : (y : N) * ρ δ' * (φ σ y)⁻¹ = t.left := hL
-  have ht_eq : SemidirectProduct.inl (y : N) * (SemidirectProduct.inl (ρ δ') *
-      SemidirectProduct.inr σ) * (SemidirectProduct.inl (y : N))⁻¹ = t := by
-    rw [TauCeti.inl_mul_inl_mul_inr_mul_inv, hL', ← ht_right, inl_left_mul_inr_right]
+  obtain ⟨y, δ', _, ht_eq⟩ := h.exists_inl_mul_mul_inv_eq_of_mem
+    (fun q ↦ hstab q) hρ t ht_right ((hS t).1 hmem)
   have hxy : SemidirectProduct.inl (x * y) * (SemidirectProduct.inl (ρ δ') *
       SemidirectProduct.inr σ) * (SemidirectProduct.inl (x * y))⁻¹ = rγ := by
     calc SemidirectProduct.inl (x * y) * (SemidirectProduct.inl (ρ δ') *
@@ -179,7 +165,8 @@ theorem indClassFun_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
   let Nσ := TauCeti.fixedSubgroup (φ σ).toMonoidHom
   let H₀ : Subgroup Nσ := H.subgroupOf Nσ
   let rγ : N ⋊[φ] Q := SemidirectProduct.inl (ρ γ) * SemidirectProduct.inr σ
-  rw [h.eq_of_pow_orderOf (fun x g ↦ S.indClassFun_conj hf g (SemidirectProduct.inl x)) hs hpow]
+  rw [h.apply_eq_apply_of_pow_orderOf
+    (fun x g ↦ S.indClassFun_conj hf g (SemidirectProduct.inl x)) hs hpow]
   let _ := Fintype.ofFinite ((N ⋊[φ] Q) ⧸ S)
   let _ := Fintype.ofFinite (N ⧸ H)
   let _ := Fintype.ofFinite (Nσ ⧸ H₀)
@@ -221,7 +208,7 @@ theorem indClassFun_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
 subgroup `S = {g | g.left ∈ H}` of `N ⋊[φ] Q` and a class function `f` on `S` descending on the
 chosen roots over `σ` to `f₀`, the induced class function `S.indClassFunction f` descends on the
 coset of `σ` to `(H.subgroupOf N^σ).indClassFunction f₀`. -/
-theorem indClassFunction_apply [Finite N] (h : φ.IsTwistedRoot σ ρ)
+theorem indClassFunction_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
     {H : Subgroup N} {S : Subgroup (N ⋊[φ] Q)} [S.FiniteIndex]
     (hS : ∀ g : N ⋊[φ] Q, g ∈ S ↔ g.left ∈ H)
     (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ H → ρ γ ∈ H)
