@@ -95,10 +95,7 @@ theorem continuous_padicKummerEquiv_symm (hp : IsUnit (p : K)) :
   filter_upwards [(IsLocallyConstant.iff_continuous _).2 hc |>.eventually_eq x] with y hy
   apply (padicKummerMap_apply_eq_iff hp _ _ m).1
   rw [← padicKummerEquiv_apply, ← padicKummerEquiv_apply]
-  exact (congrArg (fun z : kummerH1Limit p K ↦ z.val m)
-    ((padicKummerEquiv p K hp).apply_symm_apply y)).trans (hy.trans
-      (congrArg (fun z : kummerH1Limit p K ↦ z.val m)
-        ((padicKummerEquiv p K hp).apply_symm_apply x)).symm)
+  simpa only [LinearEquiv.invFun_eq_symm, LinearEquiv.apply_symm_apply] using hy
 
 /-- The limit Kummer isomorphism as a continuous `ℤ_p`-linear equivalence for discrete
 power-class quotients. In particular its underlying map is a homeomorphism. -/
@@ -122,6 +119,12 @@ theorem padicKummerContinuousLinearEquiv_apply (hp : IsUnit (p : K))
     (x : Additive (padicCompletionUnits p K)) :
     padicKummerContinuousLinearEquiv p K hp x = padicKummerMap p K hp x :=
   padicKummerEquiv_apply hp x
+
+/-- The inverse topological Kummer comparison is the inverse algebraic Kummer isomorphism. -/
+theorem padicKummerContinuousLinearEquiv_symm_apply (hp : IsUnit (p : K))
+    (y : kummerH1Limit p K) :
+    (padicKummerContinuousLinearEquiv p K hp).symm y = (padicKummerEquiv p K hp).symm y :=
+  (rfl)
 
 end DiscretePowerClasses
 

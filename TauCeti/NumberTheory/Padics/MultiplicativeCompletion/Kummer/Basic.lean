@@ -54,8 +54,8 @@ cohomology of `ℤ_p(1) = lim_m μ_{p^m}` to the inverse limit of the finite-lev
 
 ## Main results
 
-* `TauCeti.kummerH1Transition_def`: the transition maps are induced by the power maps on
-  coefficients.
+* `TauCeti.discreteH1Equiv_comp_kummerH1Transition`: the transition maps are induced by the
+  power maps on coefficients.
 * `TauCeti.kummerH1Transition_kummerMap`: the transition maps change the level of Kummer
   classes.
 * `TauCeti.padicKummerMap_apply_of_eq`: the coordinates of the limit Kummer map are Kummer
@@ -109,7 +109,7 @@ abbrev kummerH1Limit :
 
 /-- The transition map `TauCeti.kummerH1Transition` is the map induced on `H¹` by the power map
 `TauCeti.kummerCoeffPow` on coefficients. -/
-theorem kummerH1Transition_def (m : ℕ) :
+theorem discreteH1Equiv_comp_kummerH1Transition (m : ℕ) :
     (discreteH1Equiv _ _).toAddMonoidHom.comp (kummerH1Transition p K m) =
       (explicitCoeff1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))
         (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology).comp
@@ -260,9 +260,7 @@ variable (p K)
 integer acts at level `m` through its residue modulo `p^m` (`TauCeti.kummerH1Limit_smul_apply`);
 this is well defined since `p^m` kills `H¹(G_K, μ_{p^m})`. -/
 instance kummerH1LimitPadicModule : Module ℤ_[p] (kummerH1Limit p K) :=
-  (kummerH1Tower p K).limPadicModule p fun _ x ↦ (discreteH1Equiv _ _).injective (by
-    simp only [map_nsmul, map_zero]
-    exact nsmul_H1_kummerCoeff_eq_zero _)
+  (kummerH1Tower p K).limPadicModule p fun _ ↦ nsmul_discreteH1_kummerCoeff_eq_zero
 
 variable {p K}
 
@@ -272,9 +270,7 @@ the `m`-th coordinate. -/
 theorem kummerH1Limit_smul_apply (a : ℤ_[p]) (y : kummerH1Limit p K) (m : ℕ) :
     (a • y).val m = a.appr m • y.val m :=
   (kummerH1Tower p K).coe_limPadicModule_smul_apply p
-    (fun _ x ↦ (discreteH1Equiv _ _).injective (by
-      simp only [map_nsmul, map_zero]
-      exact nsmul_H1_kummerCoeff_eq_zero _)) a y m
+    (fun _ ↦ nsmul_discreteH1_kummerCoeff_eq_zero) a y m
 
 /-- **The limit Kummer map is `ℤ_p`-linear.** -/
 theorem padicKummerMap_smul (hp : IsUnit (p : K)) (a : ℤ_[p])
