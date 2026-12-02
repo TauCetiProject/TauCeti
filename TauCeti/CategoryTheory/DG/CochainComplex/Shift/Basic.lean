@@ -362,8 +362,6 @@ def toDerivedCategoryShiftIso (a : ℤ) :
     (fun {X Y} f ↦ by
       obtain ⟨K, rfl⟩ := DGHomotopyCategory.of_surjective R X
       obtain ⟨L, rfl⟩ := DGHomotopyCategory.of_surjective R Y
-      have : K.obj.IsKInjective := K.property
-      have : L.obj.IsKInjective := L.property
       obtain ⟨z, hz, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R f
       have hz' : z ∈ dgCycles R K.obj L.obj :=
         (mem_dgCycles R).2 ((DGFullSubcategory.dgDifferential_eq R 0 z).symm.trans
