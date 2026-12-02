@@ -155,29 +155,6 @@ private theorem splitPassage_eq_of_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E)
   exact ⟨hm₂ ▸ (Flow.apply_mem_stableSet_iff _ _).2 hm₁.2, (mem_splitPassage_source.1 hE).2.1,
     hpass⟩
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **A cluster point on a level, with the model orbit of a point on that level, is that point.**
-Let points `u a` of a Morse chart `φ` eventually lie in a closed set `U` of the chart, on which the
-point `splitQuadraticFlow (T z) z` of the model orbit through the split coordinates `z` of a point
-depends continuously on it, and let these points of the model orbits through the `u a` converge to
-the one through `m₀`. Then a cluster point of the `u a` on the level of `m₀` is `m₀`. -/
-private theorem eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow {α : Type*} {l : Filter α}
-    {u : α → M} {m m₀ : M} {U : Set M}
-    (T : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → ℝ)
-    (hUc : IsClosed U) (hU : ∀ m ∈ U, m ∈ φ.toChart.source ∧
-      ContinuousAt (fun m ↦ splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart m))))
-        (φ.splitCoord (φ.coord (φ.toChart m)))) m)
-    (hm : MapClusterPt m l u) (huU : ∀ᶠ a in l, u a ∈ U) (hm₀ : m₀ ∈ φ.toChart.source)
-    (hfm : f m = f m₀)
-    (ht : Tendsto (fun a ↦ splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart (u a)))))
-      (φ.splitCoord (φ.coord (φ.toChart (u a))))) l
-      (𝓝 (splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart m₀))))
-        (φ.splitCoord (φ.coord (φ.toChart m₀)))))) :
-    m = m₀ := by
-  have hmU : m ∈ U := hUc.closure_subset (ClusterPt.mem_closure_of_mem hm U (mem_map.2 huU))
-  have hc := hm.continuousAt_comp (hU m hmU).2
-  exact φ.eq_of_splitQuadraticFlow_eq (hU m hmU).1 hm₀ hfm (eq_of_nhds_neBot (ClusterPt.mono hc ht))
-
 end Box
 
 /-! ### Reading the trajectory space on two levels around a break -/
@@ -622,14 +599,14 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
     rw [hΨ₀] at hê
     have hc₁ := hy.continuousAt_comp (continuous_fst.comp hΘ).continuousAt
     have hc₂ := hy.continuousAt_comp (continuous_snd.comp hΘ).continuousAt
-    have h₁ : (Θ y).1 = y₁ := eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow φ
+    have h₁ : (Θ y).1 = y₁ := φ.eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow
       (splitEntryTime ε) hUc (fun m hm ↦ ⟨(hUP hm).1.1,
         φ.continuousAt_splitQuadraticFlow_splitEntryTime hε (hUP hm).1.1
           (norm_pos_iff.1 (hUP hm).1.2.1)⟩)
       hc₁ (hev'.mono fun _ h ↦ h.2.1) hy₁φ (hΘf y).1
       (((continuous_fst.tendsto _).comp hê).congr'
         (hev'.mono fun _ h ↦ (congrArg Prod.fst h.1).symm))
-    have h₂ : (Θ y).2 = y₂ := eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow φ
+    have h₂ : (Θ y).2 = y₂ := φ.eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow
       (splitExitTime ε) hVc (fun m hm ↦ ⟨(hVP hm).1.1,
         φ.continuousAt_splitQuadraticFlow_splitExitTime hε (hVP hm).1.1
           (norm_pos_iff.1 (hVP hm).1.2.1)⟩)
