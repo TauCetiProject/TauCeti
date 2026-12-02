@@ -122,6 +122,8 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
 * `HomologicalComplex.componentwiseReidemeisterTorsion_eq_mul_finprod_det`,
   `HomologicalComplex.componentwiseParityTorsion_eq_mul_det`: the change of the componentwise
   torsion under a change of the bases.
+* `HomologicalComplex.componentwiseParityTorsion_reindex`: reordering the bases multiplies the
+  componentwise torsion by the signs of the permutations.
 * `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`,
   `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`: the class of the
   componentwise torsion modulo signed deck monomials does not change when the bases change by
@@ -437,6 +439,20 @@ theorem componentwiseParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin (n i)) A (
     rw [map_mul, map_mul, mk_componentwiseParityTorsion,
       parityTorsion_matrixBaseChange_eq_mul_det _ c c', RingHom.comp_apply,
       RingHom.comp_apply]).symm
+
+/-- Reordering the bases `c i` of a two-periodic complex by permutations `σ i` multiplies the
+componentwise torsion by the product of the signs of `σ 0` and `σ 1`. -/
+theorem componentwiseParityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.componentwiseParityTorsion (fun i ↦ (c i).reindex (σ i)) f =
+      C.componentwiseParityTorsion c f *
+        (((Equiv.Perm.sign (σ 0) * Equiv.Perm.sign (σ 1) : ℤˣ) : ℤ) : Q) := by
+  rw [componentwiseParityTorsion_eq_mul_det (c := c)]
+  congr 1
+  simp only [Basis.coe_reindex, Basis.det_reindex, AlternatingMap.map_perm, Basis.det_self,
+    Equiv.Perm.sign_symm]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 0)) with h₀ | h₀ <;>
+    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with h₁ | h₁ <;>
+    simp [h₀, h₁]
 
 /-- **Invariance of the componentwise torsion under isomorphisms of based complexes.** Transporting
 the bases `c i` of a two-periodic complex `C` along an isomorphism `e : C ≅ D` gives bases of `D`

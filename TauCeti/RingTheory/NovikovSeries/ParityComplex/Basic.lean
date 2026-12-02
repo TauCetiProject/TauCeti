@@ -82,6 +82,8 @@ complex reads modulo two.
 ## Main results
 
 * `TauCeti.NovikovSeries.shiftToKer_mul`: `shiftToKer` is multiplicative on homogeneous series.
+* `TauCeti.NovikovSeries.isUnit_shiftToKer`, `TauCeti.NovikovSeries.shiftToKer_inverse`: it sends
+  homogeneous units to units, and their inverses to the inverses.
 * `TauCeti.NovikovSeries.single_mul_algebraMap_shiftToKer`: a homogeneous series is recovered
   from its image under `shiftToKer`.
 * `TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`: the parity matrix squares to zero.
@@ -194,6 +196,32 @@ variable (ψ) in
 theorem shiftToKer_zero_one (g : H) :
     shiftToKer ψ g 0 (1 : NovikovSeries R H N) = 1 := by
   simpa using shiftToKer_zero_algebraMap (R := R) (N := N) ψ g 1
+
+/-- A homogeneous unit `a` of degree `d`, moved to degree `0`, times its inverse, moved from degree
+`-d` to degree `0`, is `1`. -/
+private theorem shiftToKer_mul_shiftToKer_inverse {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ}
+    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) (hu : IsUnit a) :
+    shiftToKer ψ g d a * shiftToKer ψ g (-d) (Ring.inverse a) = 1 := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · ext k
+    exact Subsingleton.elim _ _
+  have hd : ψ g ∣ d := by_contra fun hd ↦ hu.ne_zero (eq_zero_of_mem_gradeBy_of_not_dvd hg hd ha)
+  rw [← shiftToKer_mul hd ha, add_neg_cancel, Ring.mul_inverse_cancel _ hu, shiftToKer_zero_one]
+
+/-- Moving a homogeneous unit to degree `0` and restricting it to `ker ψ` gives a unit. -/
+theorem isUnit_shiftToKer {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ} {a : NovikovSeries R H N}
+    (ha : a ∈ gradeBy R N ψ d) (hu : IsUnit a) : IsUnit (shiftToKer ψ g d a) :=
+  IsUnit.of_mul_eq_one _ (shiftToKer_mul_shiftToKer_inverse hg ha hu)
+
+/-- **The inverse of a homogeneous unit.** The inverse of a homogeneous unit `a` of degree `d`,
+homogeneous of degree `-d` (`TauCeti.NovikovSeries.inverse_mem_gradeBy`), moved to degree `0` and
+restricted to `ker ψ`, is the inverse of `a` moved to degree `0`. -/
+theorem shiftToKer_inverse {g : H} (hg : ∀ h, ψ g ∣ ψ h) {d : ℤ} {a : NovikovSeries R H N}
+    (ha : a ∈ gradeBy R N ψ d) (hu : IsUnit a) :
+    shiftToKer ψ g (-d) (Ring.inverse a) = Ring.inverse (shiftToKer ψ g d a) := by
+  rw [← one_mul (shiftToKer ψ g (-d) (Ring.inverse a)),
+    ← Ring.inverse_mul_cancel _ (isUnit_shiftToKer hg ha hu), mul_assoc,
+    shiftToKer_mul_shiftToKer_inverse hg ha hu, mul_one]
 
 /-- Replacing `g` by `-g` does not change `shiftToKer`. -/
 @[simp]
