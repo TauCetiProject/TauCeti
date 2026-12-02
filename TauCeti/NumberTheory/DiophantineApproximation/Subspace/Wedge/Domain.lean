@@ -366,14 +366,8 @@ private theorem sum_wedgeExponent_sub_zero (hv : ¬IsNonarchimedean v) (hp : 0 <
   rw [← prod_wedgeGain (σ v) hp hkp]
   simp_rw [wedgeExponent_zero, wedgeExponent_of_not_isNonarchimedean hv, add_sub_cancel_left]
   rw [Real.logb_prod]
-  intro T _
-  refine mul_ne_zero hC ?_
-  have hP : ∏ t ∈ (T : Finset ι), μ ((σ v).symm t) ≠ 0 :=
-    prod_ne_zero_iff.2 fun t _ ↦ hμ _ ((σ v).symm t).isLt
-  by_cases hT : ∀ t ∈ (T : Finset ι), k ≤ ((σ v).symm t : ℕ)
-  · rw [wedgeGain_of_forall_le hT]
-    exact mul_ne_zero (div_ne_zero (hμ _ (by omega)) (hμ _ (by omega))) hP
-  · rwa [wedgeGain_of_not_forall_le hT]
+  exact fun T _ ↦ mul_ne_zero hC
+    (wedgeGain_ne_zero hμ (σ v) (Finset.coe_nonempty.mp (coe_nonempty_iff.2 hp)))
 
 /-- For `0 < p` and zero wedge constant, the weight is the original weight times the number of
 `p`-subsets containing each index. No condition on the minima is needed. -/
@@ -500,6 +494,13 @@ theorem wedgeExponentAt_of_not_isNonarchimedean_of_ne (hv : ¬IsNonarchimedean v
     (T : Set.powersetCard ι p) :
     wedgeExponentAt c p k w₀ τ μ C Q v T = ∑ t ∈ (T : Finset ι), c v t + Real.logb Q C := by
   simp [wedgeExponentAt_def, hv, hw]
+
+/-- With zero constant the exponent of `T` of the wedge domain at `w₀` is the subset sum
+`∑ t ∈ T, c v t` at every absolute value `v`. -/
+@[simp]
+theorem wedgeExponentAt_zero (T : Set.powersetCard ι p) :
+    wedgeExponentAt c p k w₀ τ μ 0 Q v T = ∑ t ∈ (T : Finset ι), c v t := by
+  simp [wedgeExponentAt_def]
 
 /-- For `0 < p`, the exponents of the wedge domain at `w₀` depend only on the minima `μ l`,
 `l < card ι`. -/
@@ -635,6 +636,17 @@ theorem exists_plucker_mem_approxDomain_wedgeExponentAt [LinearOrder ι] :
     (by positivity : 0 < (N.factorial : ℝ) * max 1 C₁ ^ N) hC₂ hμ'w₀ (fun v hv ↦ hμ'ne hv) hQ₀ hQ₁
     hp σ v T
 
+/-- For `0 < p` and zero constant, the weight of the wedge domain at `w₀` is the original weight
+times the number of `p`-subsets containing each index. No condition on the minima is needed. -/
+@[simp]
+theorem approxWeight_wedgeExponentAt_zero {S₀ : Finset (FinitePlace K)} (hp : 0 < p) :
+    approxWeight S₀ (wedgeExponentAt c p k w₀ τ μ 0 Q) =
+      (Fintype.card ι - 1).choose (p - 1) * approxWeight S₀ c := by
+  have h : wedgeExponentAt c p k w₀ τ μ 0 Q = wedgeExponent c p k (fun _ ↦ τ) μ 0 Q := by
+    funext v T
+    rw [wedgeExponentAt_zero, wedgeExponent_zero]
+  rw [h, approxWeight_wedgeExponent_zero hp]
+
 /-- **The weight of the wedge domain at `w₀`.** Moving the minima to `w₀` does not change the
 weight: for `0 < p` and positive minima, the exponents `wedgeExponentAt c p k w₀ σ μ C Q` have the
 weight of `wedgeExponent c p k (fun _ ↦ σ) μ C Q`, since `mult w₀ · (d / mult w₀) = d` is the sum
@@ -646,7 +658,7 @@ theorem approxWeight_wedgeExponentAt (S₀ : Finset (FinitePlace K)) (c : Absolu
       approxWeight S₀ (wedgeExponent c p k (fun _ ↦ σ) μ C Q) := by
   have := Classical.decEq (InfinitePlace K)
   rcases eq_or_ne C 0 with rfl | hC
-  · simp [approxWeight_def, wedgeExponentAt_def, wedgeExponent_def]
+  · simp [hp]
   set a : ℝ := (finrank ℚ K : ℝ) / w₀.mult
   set G : Set.powersetCard ι p → ℝ := fun T ↦ wedgeGain k μ σ T
   have hG (T : Set.powersetCard ι p) : 0 < G T :=

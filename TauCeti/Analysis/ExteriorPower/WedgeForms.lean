@@ -104,6 +104,17 @@ theorem wedgeGain_pos {k : ℕ} {μ : ℕ → ℝ} (hμ : ∀ l < n, 0 < μ l) (
     exact mul_pos (div_pos (hμ _ (by omega)) (hμ _ hk)) hP
   · rwa [wedgeGain_of_not_forall_le h]
 
+/-- For nonempty `T` and minima `μ l` nonzero for `l < n`, the gain of `T` is nonzero. -/
+theorem wedgeGain_ne_zero {k : ℕ} {μ : ℕ → ℝ} (hμ : ∀ l < n, μ l ≠ 0) (σ : Fin n ≃ κ)
+    {T : Finset κ} (hT : T.Nonempty) : wedgeGain k μ σ T ≠ 0 := by
+  have hP : ∏ t ∈ T, μ (σ.symm t) ≠ 0 := prod_ne_zero_iff.2 fun t _ ↦ hμ _ (σ.symm t).isLt
+  by_cases h : ∀ t ∈ T, k ≤ (σ.symm t : ℕ)
+  · obtain ⟨t, ht⟩ := hT
+    have hk : k < n := (h t ht).trans_lt (σ.symm t).isLt
+    rw [wedgeGain_of_forall_le h]
+    exact mul_ne_zero (div_ne_zero (hμ _ (by omega)) (hμ _ hk)) hP
+  · rwa [wedgeGain_of_not_forall_le h]
+
 /-- For constant nonzero minima `b` the gain `b / b` is `1`, so the minima attached to `T` are
 `b ^ #T`. -/
 @[simp]

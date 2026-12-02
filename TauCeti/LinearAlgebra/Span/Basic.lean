@@ -209,14 +209,6 @@ theorem span_image_Iio_eq_span_image_Iio {x z : ι → M} (j : ι)
     span R (z '' Set.Iio j) = span R (x '' Set.Iio j) :=
   TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet h (IsLowerSet.Iio j)
 
-/-- Two families span the same submodule when every `z j` is `x j` plus a combination of the
-earlier `x l`. -/
-theorem span_range_eq_span_range_of_sub_mem_span {x z : ι → M}
-    (h : ∀ j, z j - x j ∈ span R (x '' Set.Iio j)) :
-    span R (Set.range z) = span R (Set.range x) := by
-  simpa only [Set.image_univ] using
-    TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet (fun j _ ↦ h j) isLowerSet_univ
-
 end Unitriangular
 
 section RingHom
