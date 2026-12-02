@@ -36,12 +36,12 @@ is one.
 
 ## Main declarations
 
-* `TauCeti.UnitDisc.sobolevConjWirtingerDerivL`: the real-trace operator and its weak derivative
-  interpretation in `TauCeti.UnitDisc.hasWeakConjWirtingerDerivOn_sobolevConjWirtingerDerivL`.
-* `TauCeti.UnitDisc.four_mul_norm_sobolevConjWirtingerDerivL_sq`: the `L²` energy identity.
-* `TauCeti.UnitDisc.sobolevConjWirtingerDerivL_surjective`,
-  `TauCeti.UnitDisc.sobolevConjWirtingerDerivKerEquiv` and
-  `TauCeti.UnitDisc.index_sobolevConjWirtingerDerivL`: solvability, kernel and index.
+* `TauCeti.sobolevConjWirtingerDerivL`: the real-trace operator and its weak derivative
+  interpretation in `TauCeti.hasWeakConjWirtingerDerivOn_sobolevConjWirtingerDerivL`.
+* `TauCeti.four_mul_norm_sobolevConjWirtingerDerivL_sq`: the `L²` energy identity.
+* `TauCeti.sobolevConjWirtingerDerivL_surjective`,
+  `TauCeti.sobolevConjWirtingerDerivKerEquiv` and
+  `TauCeti.index_sobolevConjWirtingerDerivL`: solvability, kernel and index.
 
 ## References
 
@@ -57,7 +57,7 @@ noncomputable section
 open Complex Module MeasureTheory Metric Set TopologicalSpace
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace NNReal
 
-namespace TauCeti.UnitDisc
+namespace TauCeti
 
 local notation "D" => unitBallOpens ℂ
 local notation "μ" => volume.restrict (D : Set ℂ)
@@ -242,6 +242,22 @@ theorem sobolevConjWirtingerDerivL_eq_zero_iff (u : X) :
     rw [hc]
     simp [sobolevConjWirtingerDerivL_apply]
 
+/-- A real-linear reading `ℓ ∘ u` of a map `u` that is `C¹` on the disc, with value and
+derivative continuous up to the circle, is in `W^{1,2}` of the disc with its classical
+gradient. -/
+private theorem exists_w1p_clm_comp (ℓ : ℂ →L[ℝ] ℝ) {u : ℂ → ℂ} {u' : ℂ → ℂ →L[ℝ] ℂ}
+    (hu : ContinuousOn u (closedBall 0 1)) (hDu : ContinuousOn u' (closedBall 0 1))
+    (hder : ∀ z ∈ D, HasFDerivAt u (u' z) z) :
+    ∃ a : H, W1p.value a =ᵐ[μ] (fun z ↦ ℓ (u z)) ∧
+      W1p.gradient a =ᵐ[μ] ∇ (fun z ↦ ℓ (u z)) := by
+  have hDc : IsCompact (closure (D : Set ℂ)) := by
+    simpa only [closure_unitBallOpens] using isCompact_closedBall (0 : ℂ) 1
+  exact W1p.exists_value_gradient_ae_eq_of_hasFDerivAt_of_continuousOn_closure hDc
+    (by rw [closure_unitBallOpens]; exact ℓ.continuous.comp_continuousOn hu)
+    (by rw [closure_unitBallOpens]
+        exact ((ContinuousLinearMap.compL ℝ ℂ ℂ ℝ) ℓ).continuous.comp_continuousOn hDu)
+    fun z hz ↦ ℓ.hasFDerivAt.comp z (hder z hz)
+
 private theorem exists_sobolevConjWirtingerDerivL_eq_of_holderOnWith
     {C : ℝ≥0} {f : ℂ → ℂ} (hf : HolderOnWith C (1 / 2) f (closedBall 0 1)) :
     ∃ w : X, sobolevConjWirtingerDerivL w =ᵐ[μ] f := by
@@ -260,22 +276,11 @@ private theorem exists_sobolevConjWirtingerDerivL_eq_of_holderOnWith
   have him (z : ℂ) (hz : z ∈ D) :
       HasFDerivAt (fun a ↦ (u a).im) (Complex.imCLM.comp (u' z)) z :=
     Complex.imCLM.hasFDerivAt.comp z (hder z hz)
-  have hRe : ContinuousOn (fun z ↦ (u z).re) (closedBall 0 1) :=
-    Complex.continuous_re.comp_continuousOn hu
+  obtain ⟨a, -, hga⟩ := exists_w1p_clm_comp Complex.reCLM hu hDu hder
+  obtain ⟨b, hb, hgb⟩ := exists_w1p_clm_comp Complex.imCLM hu hDu hder
+  simp only [Complex.reCLM_apply, Complex.imCLM_apply] at hga hb hgb
   have hIm : ContinuousOn (fun z ↦ (u z).im) (closedBall 0 1) :=
     Complex.continuous_im.comp_continuousOn hu
-  have hDc : IsCompact (closure (D : Set ℂ)) := by
-    simpa only [closure_unitBallOpens] using isCompact_closedBall (0 : ℂ) 1
-  obtain ⟨a, -, hga⟩ := W1p.exists_value_gradient_ae_eq_of_hasFDerivAt_of_continuousOn_closure
-    (mu := volume) (p := 2) hDc (by rw [closure_unitBallOpens]; exact hRe)
-    (by rw [closure_unitBallOpens]
-        exact ((ContinuousLinearMap.compL ℝ ℂ ℂ ℝ) Complex.reCLM).continuous.comp_continuousOn hDu)
-    hre
-  obtain ⟨b, hb, hgb⟩ := W1p.exists_value_gradient_ae_eq_of_hasFDerivAt_of_continuousOn_closure
-    (mu := volume) (p := 2) hDc (by rw [closure_unitBallOpens]; exact hIm)
-    (by rw [closure_unitBallOpens]
-        exact ((ContinuousLinearMap.compL ℝ ℂ ℂ ℝ) Complex.imCLM).continuous.comp_continuousOn hDu)
-    him
   have hb₀ : b ∈ w1p0Submodule volume D 2 := by
     refine W1p.mem_w1p0Submodule_of_continuousOn_closure (by simp) (isBounded_unitBallOpens ℂ)
       (by simpa only [closure_unitBallOpens] using hIm) ?_ hb
@@ -376,4 +381,4 @@ theorem index_sobolevConjWirtingerDerivL : sobolevConjWirtingerDerivL.index = 1 
   rw [sobolevConjWirtingerDerivL.index_of_surjective sobolevConjWirtingerDerivL_surjective,
     sobolevConjWirtingerDerivKerEquiv.finrank_eq, finrank_self, Nat.cast_one]
 
-end TauCeti.UnitDisc
+end TauCeti

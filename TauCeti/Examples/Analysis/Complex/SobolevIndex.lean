@@ -59,12 +59,12 @@ theorem exists_radial_quadratic_sobolevConjWirtingerDerivL :
     ∃ u : X,
       W1p.value u.1 = 0 ∧
       W1p.value (u.2 : W1p volume D 2) =ᵐ[μ] (fun z ↦ 1 - ‖z‖ ^ 2) ∧
-      TauCeti.UnitDisc.sobolevConjWirtingerDerivL u =ᵐ[μ] (fun z ↦ -Complex.I * z) ∧
-      TauCeti.UnitDisc.sobolevConjWirtingerDerivL u ≠ 0 := by
+      TauCeti.sobolevConjWirtingerDerivL u =ᵐ[μ] (fun z ↦ -Complex.I * z) ∧
+      TauCeti.sobolevConjWirtingerDerivL u ≠ 0 := by
   obtain ⟨v, hv, hvg⟩ := exists_radialQuadratic_jet
   let u : X := ⟨0, v⟩
-  have hderiv : TauCeti.UnitDisc.sobolevConjWirtingerDerivL u =ᵐ[μ] fun z ↦ -Complex.I * z := by
-    filter_upwards [TauCeti.UnitDisc.sobolevConjWirtingerDerivL_apply_ae u, hvg,
+  have hderiv : TauCeti.sobolevConjWirtingerDerivL u =ᵐ[μ] fun z ↦ -Complex.I * z := by
+    filter_upwards [TauCeti.sobolevConjWirtingerDerivL_apply_ae u, hvg,
       Lp.coeFn_zero ℂ 2 μ] with z hz hzv hz₀
     have hv' : W1p.gradient (u.2 : W1p volume D 2) z = (-2 : ℝ) • z := by
       simpa only [u] using hzv
