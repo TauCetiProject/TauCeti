@@ -169,7 +169,8 @@ open scoped Manifold Topology Topology.Homotopy
 namespace ContinuousMap.HomotopyWith
 
 variable {X : Type*} [TopologicalSpace X] {x y₁ y₂ z : X} {γ₀ : Ω X x} {γ₀' : Ω X z}
-  {γ₁ : Ω X y₁} {γ₂ : Ω X y₂} (F : HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+  {γ₁ : Ω X y₁} {γ₂ : Ω X y₂} (F : HomotopyWith γ₀.toContinuousMap γ₀'.toContinuousMap
+      fun g => g 0 = g 1)
 
 /-- **A pair of pants moved along a free homotopy of loops out of its output.** For a homotopy
 `P` from `γ₀` to `p₁.conjLoop γ₁ ⬝ p₂.conjLoop γ₂` and a free homotopy of loops `F` from `γ₀` to
@@ -266,7 +267,8 @@ with the concatenated seams `p₁ ⬝ F.basepointPath` and `p₂ ⬝ F.basepoint
 loops is `F.pantsTransHom p₁ p₂ P`. -/
 theorem transportAlong_pantsGlue_transport (p₁ : Path y₁ x) (p₂ : Path y₂ x)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩)
-    (F : HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+    (F : HomotopyWith γ₀.toContinuousMap γ₀'.toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
     transportAlong F (pantsGlue P (transport p₁ q₁) (transport p₂ q₂)) =
       pantsGlue (F.pantsTransHom p₁ p₂ P) (transport (p₁.trans F.basepointPath) q₁)
@@ -513,7 +515,8 @@ gluing cap classes of `x₁` and `x₂` along `P` and then lifting the result al
 `x₀` to `x₀'` is gluing along the composite pair of pants, whose seams are `p₁` and `p₂` followed
 by the seam of `F`, and whose homotopy of loops is `F.pantsTransHom p₁ p₂ P`. -/
 theorem transportAlong_pantsGlue
-    (F : HomotopyWith (orbitLoop x₀ : C(unitInterval, M)) (orbitLoop x₀') fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₀).toContinuousMap (orbitLoop x₀').toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) :
     transportAlong F (pantsGlue p₁ p₂ P q₁ q₂) =
       pantsGlue (p₁.trans F.basepointPath) (p₂.trans F.basepointPath)
@@ -529,7 +532,8 @@ pair of pants of `TauCeti.Floer.OrbitCapClass.transportAlong_pantsGlue`, relativ
 `x₁`, `q₂` of `x₂` and `q₀'` of `x₀'`, is the class of `P` plus the class of the cylinder `F`, for
 any cap class `q₀` of the intermediate orbit `x₀`. -/
 theorem productClass_transportAlong_pantsGlue
-    (F : HomotopyWith (orbitLoop x₀ : C(unitInterval, M)) (orbitLoop x₀') fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₀).toContinuousMap (orbitLoop x₀').toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) (q₀ : OrbitCapClass ω c x₀)
     (q₀' : OrbitCapClass ω c x₀') :
     productClass (pantsGlue (p₁.trans F.basepointPath) (p₂.trans F.basepointPath)
