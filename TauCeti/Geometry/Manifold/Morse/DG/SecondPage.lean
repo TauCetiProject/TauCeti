@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Representation
 public import TauCeti.Geometry.Manifold.Morse.DG.LocalSystem
@@ -139,8 +140,7 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_apply {q : ℤ}
   rw [indexCohomologyEquivTwistedMorseGrading, LinearEquiv.trans_apply,
     LinearEquiv.ofSubmodules_apply, LinearEquiv.trans_apply,
     coe_indexExtendEquivTwistedTotalGrading_apply]
-  -- `LinearEquiv.piCongrRight` applies `e⁻¹` to each value of the family, by definition.
-  rfl
+  exact congrArg _ (congrArg _ (funext fun x ↦ LinearEquiv.piCongrRight_apply _ c x))
 
 /-- The identification of the terms of the classical complex with the chains of the Morse complex,
 at a critical point of index `q`: the transport along `θ x = y₀` of the value of the family read
@@ -284,7 +284,13 @@ theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q : ℤ)
   -- `twistedMorseComplexXEquiv` applied to `indexCohomologyEquivTwistedMorseGrading`.
   have hiso : (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q).hom c =
       (k * q).negOnePow • (twistedMorseComplexXEquiv hf _ (-q)).symm
-        (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q c) := (rfl)
+        (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q c) := by
+    rw [indexCohomologyComplexXIso, LinearEquiv.toModuleIso_hom]
+    -- The terms are `ModuleCat.of` of the modules only after unfolding, so `ModuleCat.ofHom_apply`
+    -- is applied up to that unfolding rather than rewritten.
+    refine (ModuleCat.ofHom_apply _ c).trans ?_
+    rw [LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+      DistribMulAction.toLinearEquiv_apply]
   rw [hiso, map_zsmul_unit, LinearEquiv.apply_symm_apply, Submodule.coe_smul_of_tower]
 
 include h hS in
@@ -326,16 +332,14 @@ noncomputable def indexCohomologyComplexHomologyIso (q : ℤ) :
       (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
         (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
           hS L)).homology (-q) :=
-  HomologicalComplex.homologyIsoSc' _ (q + 1) q (q - 1) (ChainComplex.prev ℤ q)
-      (ChainComplex.next ℤ q) ≪≫
-    ShortComplex.homologyMapIso (ShortComplex.isoMk
+  HomologicalComplex.homologyIsoOfScMap _ _ (ChainComplex.prev ℤ q) (ChainComplex.next ℤ q)
+    (by rw [CochainComplex.prev]; ring) (by rw [CochainComplex.next]; ring)
+    (ShortComplex.isoMk
       (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS (q + 1))
       (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q)
       (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS (q - 1))
       (indexCohomologyComplexXIso_hom_comp_d hθ 𝓕 L e h hf hdense hc S 𝔬 hS _ _ rfl)
-      (indexCohomologyComplexXIso_hom_comp_d hθ 𝓕 L e h hf hdense hc S 𝔬 hS _ _ (by ring))) ≪≫
-    (HomologicalComplex.homologyIsoSc' _ (-(q + 1)) (-q) (-(q - 1))
-      (by rw [CochainComplex.prev]; ring) (by rw [CochainComplex.next]; ring)).symm
+      (indexCohomologyComplexXIso_hom_comp_d hθ 𝓕 L e h hf hdense hc S 𝔬 hS _ _ (by ring))).hom
 
 include h hS in
 /-- The isomorphism `indexCohomologyComplexHomologyIso` is induced by the sign-twisted
@@ -356,14 +360,8 @@ theorem homologyπ_indexCohomologyComplexHomologyIso_hom (q : ℤ) :
           q (q - 1) (by ring), HomologicalComplex.iCycles_d_assoc, Limits.zero_comp]) ≫
       (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
         (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
-          hS L)).homologyπ (-q) := by
-  simp only [indexCohomologyComplexHomologyIso, Iso.trans_hom, Iso.symm_hom,
-    HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyMapIso_hom,
-    ShortComplex.homologyπ_naturality_assoc, HomologicalComplex.π_homologyIsoSc'_inv]
-  rw [← Category.assoc, ← Category.assoc]
-  congr 1
-  rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
-  simp
+          hS L)).homologyπ (-q) :=
+  HomologicalComplex.homologyπ_comp_homologyIsoOfScMap_hom _ _ _ _ _ _ _
 
 include h hS in
 /-- **The second page of the index spectral sequence of the DG Morse complex is Morse homology
