@@ -24,8 +24,9 @@ inclusion `WithTop.toEReal` embeds real heights with a possible top value into `
 installing a coercion; it is additive. Finally, the adjunction `a + b ≤ c ↔ b ≤ c - a` is
 recorded for arbitrary operands, with `c - a` replaced by `⊤` in the cases `c = ⊤` or `a = ⊥`, a
 positive finite multiple of a supremum is bounded termwise and equals the supremum of the multiples,
-a nonzero real factor cancels against the same factor of a real denominator, and `x ≤ y` follows
-from `x ≤ y + δ` for every positive real `δ`.
+a nonzero real factor cancels against the same factor of a real denominator, scaling `max a (c * r)`
+by `1 / r` commutes with coercion to `EReal`, and `x ≤ y` follows from `x ≤ y + δ` for every
+positive real `δ`.
 
 ## Main results
 
@@ -84,6 +85,8 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.mul_iSup_le` — a positive finite multiple of a supremum is bounded termwise;
 * `EReal.mul_iSup` — multiplication by a positive finite extended real commutes with suprema;
 * `EReal.mul_div_coe_mul_cancel` — `c * (x / (c * t)) = x / t` for real `c ≠ 0` and `t`;
+* `EReal.coe_max_mul_div` — `((max a (c * r) / r : ℝ) : EReal) = max ((a / r : ℝ) : EReal) c`
+  for `0 < r`;
 * `EReal.le_of_forall_pos_le_add` — a bound `x ≤ y + δ` for every positive real `δ` gives
   `x ≤ y`;
 * `WithTop.toEReal_add` and `WithTop.toEReal_add_sub_coe_add` — the inclusion of `WithTop ℝ` into
@@ -402,6 +405,12 @@ theorem le_of_forall_pos_le_add {x y : EReal} (h : ∀ δ : ℝ, 0 < δ → x �
   refine (h (z - w) (_root_.sub_pos.2 (EReal.coe_lt_coe_iff.1 hwz))).trans ?_
   calc y + ((z - w : ℝ) : EReal) ≤ (w : EReal) + ((z - w : ℝ) : EReal) := add_le_add hw.le le_rfl
     _ = z := by rw [← coe_add, add_sub_cancel]
+
+/-- For `0 < r`, coercing `max a (c * r) / r` to `EReal` equals `max (a / r : EReal) c`. -/
+theorem coe_max_mul_div (a c : ℝ) {r : ℝ} (hr : 0 < r) :
+    ((max a (c * r) / r : ℝ) : EReal) = max ((a / r : ℝ) : EReal) (c : EReal) := by
+  rw [← max_div_div_right hr.le, mul_div_cancel_right₀ _ hr.ne',
+    EReal.coe_strictMono.monotone.map_max]
 
 end EReal
 

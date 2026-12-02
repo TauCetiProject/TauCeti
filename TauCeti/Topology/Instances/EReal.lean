@@ -19,6 +19,8 @@ semicontinuity lemmas for `EReal`-valued families:
   (allowing endpoint limits equal to `⊥`).
 * `EReal.limsup_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
   to `1` preserves its `limsup`.
+* `EReal.limsup_mul_add_eq_of_tendsto` and `EReal.liminf_mul_add_eq_of_tendsto`: scaling by factors
+  converging to `1` and adding terms converging to `0` preserves `limsup` and `liminf`.
 * `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
   `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
 * `EReal.Tendsto.add`: limits of sums of `EReal`-valued families add, whenever the sum of the
@@ -152,6 +154,36 @@ theorem eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top {α : Type*} {l : Filter �
     c = ⊤ := by
   rw [eq_add_of_tendsto_coe_sub ha hb hc (.inr (by simp [hb'])) (.inl ha'), hb',
     add_top_of_ne_bot ha']
+
+/-- Multiplying an `EReal`-valued family by factors converging to `1` and adding a perturbation
+converging to `0` preserves its `limsup`. -/
+theorem limsup_mul_add_eq_of_tendsto {ι : Type*} {l : Filter ι} {u b a : ι → EReal}
+    (hb : Tendsto b l (𝓝 1)) (ha : Tendsto a l (𝓝 0)) :
+    limsup (u * b + a) l = limsup u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact (le_antisymm
+    ((EReal.limsup_add_le (.inr (by simp [ha.limsup_eq]))
+      (.inr (by simp [ha.limsup_eq]))).trans (by simp [ha.limsup_eq]))
+    (by simpa [ha.liminf_eq] using EReal.le_limsup_add (u := u * b) (v := a) (f := l))).trans
+    (EReal.limsup_mul_eq_of_tendsto_one hb)
+
+/-- Multiplying an `EReal`-valued family by factors converging to `1` and adding a perturbation
+converging to `0` preserves its `liminf`. -/
+theorem liminf_mul_add_eq_of_tendsto {ι : Type*} {l : Filter ι} {u b a : ι → EReal}
+    (hb : Tendsto b l (𝓝 1)) (ha : Tendsto a l (𝓝 0)) :
+    liminf (u * b + a) l = liminf u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  have hneg : -(u * b + a) =ᶠ[l] (-u) * b + (-a) :=
+    (ha.eventually (Ioo_mem_nhds (by norm_num : (-1 : EReal) < 0)
+      (by norm_num : (0 : EReal) < 1))).mono fun n hn ↦ by
+      simp only [Pi.neg_apply, Pi.add_apply, Pi.mul_apply,
+        EReal.neg_add (.inr hn.2.ne_top) (.inr hn.1.ne_bot), sub_eq_add_neg, EReal.neg_mul]
+  have ha' : Tendsto (-a) l (𝓝 0) :=
+    ((continuous_neg.tendsto (0 : EReal)).comp ha).trans (by simp)
+  rw [← neg_neg (liminf (u * b + a) l), ← EReal.limsup_neg, limsup_congr hneg]
+  rw [EReal.limsup_mul_add_eq_of_tendsto hb ha', ← EReal.liminf_neg, neg_neg]
 
 end EReal
 

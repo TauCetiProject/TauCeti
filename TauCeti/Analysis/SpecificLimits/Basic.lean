@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # Specific limits for real sequences
@@ -27,6 +28,7 @@ below, and with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`.
   summable over `ℤ`.
 * `TauCeti.eventually_mul_inv_pow_le_inv_add_one_pow`: for `θ < 1` and every `m`,
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
+* `TauCeti.tendsto_natDiv_div_atTop`: `((n / m : ℕ) : ℝ) / n → 1 / m`.
 -/
 
 public section
@@ -103,5 +105,13 @@ theorem eventually_mul_inv_pow_le_inv_add_one_pow {θ : ℝ} (hθ : θ < 1) (m :
         rw [div_pow]
         push_cast
         field_simp [hk']
+
+/-- For every natural number `m`, the ratio `((n / m : ℕ) : ℝ) / n` converges to `1 / m` as
+`n → ∞` (using `n / 0 = 0` in `ℕ` and `1 / 0 = 0` in `ℝ` when `m = 0`). -/
+theorem tendsto_natDiv_div_atTop (m : ℕ) :
+    Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (1 / (m : ℝ))) := by
+  simpa [Function.comp_def, one_div, inv_mul_eq_div, Nat.floor_div_eq_div] using
+    (tendsto_nat_floor_mul_div_atTop (a := (m : ℝ)⁻¹) (by positivity)).comp
+      tendsto_natCast_atTop_atTop
 
 end TauCeti

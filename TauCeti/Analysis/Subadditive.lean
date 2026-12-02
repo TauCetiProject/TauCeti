@@ -5,20 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Analysis.Subadditive
 
 /-!
-# Fekete's lemma with an error term
+# Fekete's lemma without a lower bound and with an error term
 
-Let `f : ℕ → ℝ` be nondecreasing with `∑ₖ f k / k ^ 2 < ∞`, and let `a : ℕ → ℝ` satisfy
-`a (n + m) ≥ a n + a m - f (n + m)` for all `n, m ≥ n₀` with `n ≤ 2 m` and `m ≤ 2 n`. Then
-`a n / n` converges in `(-∞, +∞]`: to a real limit if `a n / n` is bounded above, and to `+∞`
-otherwise. This is a theorem of de Bruijn and Erdős. Compared with Fekete's lemma
-(`Subadditive.tendsto_lim` in Mathlib, for `-a`), the inequality is required only for splittings
-into comparable parts, and only up to the error `f`.
+This file provides two extensions of Mathlib's Fekete lemma (`Subadditive.tendsto_lim`):
+
+1. **Unbounded Fekete in `EReal`**: for any subadditive sequence `u : ℕ → ℝ` (without a lower bound
+   on `u n / n`), `u n / n` converges in `EReal` to `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`
+   (possibly `⊥`), and dually for superadditive sequences (limit in `(-∞, +∞]`).
+2. **Fekete's lemma with an error term** (de Bruijn and Erdős): let `f : ℕ → ℝ` be nondecreasing
+   with `∑ₖ f k / k ^ 2 < ∞`, and let `a : ℕ → ℝ` satisfy `a (n + m) ≥ a n + a m - f (n + m)` for
+   all `n, m ≥ n₀` with `n ≤ 2 m` and `m ≤ 2 n`. Then `a n / n` converges in `(-∞, +∞]`: to a real
+   limit if `a n / n` is bounded above, and to `+∞` otherwise.
 
 ## Main results
 
+* `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
+* `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
+  bound.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
 * `TauCeti.tendsto_div_atTop_of_superadditive_error`: otherwise `a n / n` tends to `+∞`.
 
@@ -38,6 +44,8 @@ pay for `f x`. Since `E (x)` is at most a tail of the convergent series, this gi
   Indag. Math. 14 (1952), 152–163.
 * H. Chen, Convergence des polygones de Harder–Narasimhan, Mém. Soc. Math. Fr. 120 (2010),
   Prop. 3.1.
+* O. Kallenberg, Foundations of Modern Probability, 3rd ed., Springer, 2021, Lemma 25.19.
+* M. Viana, Lectures on Lyapunov Exponents, Cambridge University Press, 2014, Lemma 3.4.
 -/
 
 @[expose] public section
@@ -45,6 +53,8 @@ pay for `f x`. Since `E (x)` is at most a tail of the convergent series, this gi
 open Filter Finset Topology
 
 namespace TauCeti
+
+section ErrorTerm
 
 variable {a f : ℕ → ℝ} {n₀ : ℕ}
 
@@ -270,5 +280,52 @@ theorem tendsto_div_atTop_of_superadditive_error (hf : Monotone f)
   filter_upwards [hlow m (le_of_max_le_right hm) 1 one_pos] with N hN
   have := hM m (le_of_max_le_left hm)
   linarith
+
+end ErrorTerm
+
+end TauCeti
+
+/-- **Fekete's lemma** without a lower bound: for a subadditive real sequence `u`, `u n / n`
+converges in `EReal` to the infimum `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
+be `⊥`. -/
+theorem Subadditive.tendsto_div_ereal {u : ℕ → ℝ} (hu : Subadditive u) :
+    Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
+      (𝓝 (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
+  set L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)
+  refine tendsto_order.mpr ⟨fun l hl ↦ ?_, fun M hM ↦ ?_⟩
+  · exact (eventually_gt_atTop 0).mono fun n hn ↦
+      hl.trans_le (iInf₂_le (f := fun k _ ↦ ((u k / k : ℝ) : EReal)) n hn)
+  · rcases EReal.exists_rat_btwn_of_lt hM with ⟨r, hr1, hr2⟩
+    have hex : ∃ m : ℕ, 0 < m ∧ ((u m / m : ℝ) : EReal) < ((r : ℝ) : EReal) := by
+      by_contra! hle
+      exact hr1.not_ge (le_iInf₂ fun m hm ↦ hle m hm)
+    obtain ⟨m, hm, hmm⟩ := hex
+    have h0 n : (u n).exp ^ (n : ℝ)⁻¹ = (u n / n).exp := by rw [← Real.exp_mul, div_eq_mul_inv]
+    have hm_exp : (u m).exp ^ (m : ℝ)⁻¹ < Real.exp r := by
+      rw [h0 m]
+      exact Real.exp_lt_exp.mpr (EReal.coe_lt_coe_iff.mp hmm)
+    have hev := hu.submultiplicative_exp.eventually_rpow_lt_of_rpow_lt
+      (fun _ ↦ (Real.exp_pos _).le) hm.ne' hm_exp
+    refine hev.mono fun n hn ↦ ?_
+    have hlt_exp : (u n / n).exp < Real.exp r := by
+      rw [← h0 n]
+      exact hn
+    exact (EReal.coe_lt_coe_iff.mpr (Real.exp_lt_exp.mp hlt_exp)).trans hr2
+
+namespace TauCeti
+
+/-- **Fekete's lemma** without an upper bound: for a superadditive real sequence `u`, `u n / n`
+converges in `EReal` to the supremum `⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
+be `⊤`. -/
+theorem tendsto_div_ereal_of_superadditive {u : ℕ → ℝ} (hu : ∀ m n, u m + u n ≤ u (m + n)) :
+    Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
+      (𝓝 (⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
+  have hsub : Subadditive (fun n ↦ -u n) := fun m n ↦ (neg_le_neg (hu m n)).trans_eq (neg_add _ _)
+  have ht := (continuous_neg.tendsto _).comp hsub.tendsto_div_ereal
+  have hsup : -(⨅ (n : ℕ) (_ : 0 < n), ((-u n / n : ℝ) : EReal)) =
+      ⨆ (n : ℕ) (_ : 0 < n), -((-u n / n : ℝ) : EReal) :=
+    EReal.negOrderIso.map_iInf₂ _
+  rw [hsup] at ht
+  simpa [Function.comp_def, neg_div] using ht
 
 end TauCeti
