@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Convex.Uniform.Rpow
 import TauCeti.Analysis.InnerProductSpace.Clarkson
@@ -89,6 +91,72 @@ theorem norm_add_rpow_add_norm_sub_rpow_le (hp : 2 ≤ p) (hp_top : p ≠ ∞) (
     TauCeti.norm_add_rpow_add_norm_sub_rpow_le hq (f x) (g x)
 
 end Clarkson
+
+private theorem integral_rpow_add_integral_rpow_le {r : ℝ} (hr : 1 ≤ r)
+    {u v : α → ℝ} (hu : Integrable u μ) (hv : Integrable v μ) {w : α → ℝ}
+    (hw : Integrable w μ) (h : ∀ᵐ x ∂μ, (|u x| ^ r + |v x| ^ r) ^ r⁻¹ ≤ w x) :
+    (|∫ x, u x ∂μ| ^ r + |∫ x, v x ∂μ| ^ r) ^ r⁻¹ ≤ ∫ x, w x ∂μ := by
+  let s := ENNReal.ofReal r
+  let : Fact (1 ≤ s) := ⟨by simpa [s] using ENNReal.ofReal_le_ofReal hr⟩
+  let F (x : α) := WithLp.toLp s (u x, v x)
+  have hF : Integrable F μ :=
+    (WithLp.prodContinuousLinearEquiv s ℝ ℝ ℝ).symm.toContinuousLinearMap.integrable_comp
+      (hu.prodMk hv)
+  have hs : s.toReal = r := ENNReal.toReal_ofReal (zero_le_one.trans hr)
+  have hn (z : WithLp s (ℝ × ℝ)) : ‖z‖ = (|z.fst| ^ r + |z.snd| ^ r) ^ r⁻¹ := by
+    simp only [WithLp.prod_norm_eq_add (by rw [hs]; linarith) z, hs, one_div, Real.norm_eq_abs]
+  calc
+    _ = ‖∫ x, F x ∂μ‖ := by
+      have h₁ : ∫ x, u x ∂μ = (∫ x, F x ∂μ).fst :=
+        (WithLp.fstL s ℝ ℝ ℝ).integral_comp_comm hF
+      have h₂ : ∫ x, v x ∂μ = (∫ x, F x ∂μ).snd :=
+        (WithLp.sndL s ℝ ℝ ℝ).integral_comp_comm hF
+      rw [hn, h₁, h₂]
+    _ ≤ ∫ x, ‖F x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ _ := integral_mono_ae hF.norm hw (by filter_upwards [h] with x hx; exact (hn _).le.trans hx)
+
+/-- **Clarkson’s second inequality** for scalar `Lᵖ` over `ℝ` or `ℂ`: for Hölder conjugates
+`p.toReal` and `q` with `p.toReal ≤ 2`, the sum of the `q`-th powers of the norms of
+`f + g` and `f - g` is bounded by `2 * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) ^ (q - 1)`.
+See Clarkson, *Uniformly convex spaces* (1936), Theorem 2. -/
+theorem clarkson_second_inequality {𝕜 : Type*} [RCLike 𝕜] {q : ℝ}
+    (hpq : p.toReal.HolderConjugate q) (hp : p.toReal ≤ 2) (f g : Lp 𝕜 p μ) :
+    ‖f + g‖ ^ q + ‖f - g‖ ^ q ≤ 2 * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) ^ (q - 1) := by
+  obtain ⟨hp0, hpt⟩ := ENNReal.toReal_pos_iff.mp hpq.pos
+  let : Fact (1 ≤ p) := ⟨le_of_not_gt fun h ↦
+    hpq.lt.not_ge (by simpa using ENNReal.toReal_mono ENNReal.one_ne_top h.le)⟩
+  let r := q - 1
+  have hr : 1 ≤ q - 1 := by
+    nlinarith [hpq.sub_one_mul_conj, mul_nonneg (sub_nonneg.mpr hp) hpq.symm.sub_one_pos.le]
+  have hpr : p.toReal * r = q := by rw [mul_comm]; exact hpq.symm.sub_one_mul_conj
+  have hr₀ : 0 < r := zero_lt_one.trans_le hr
+  let u (f : Lp 𝕜 p μ) (x : α) := ‖f x‖ ^ p.toReal
+  have hu (f : Lp 𝕜 p μ) : Integrable (u f) μ := (Lp.memLp f).integrable_norm_rpow hp0.ne' hpt.ne
+  have hint (f : Lp 𝕜 p μ) : ∫ x, u f x ∂μ = ‖f‖ ^ p.toReal :=
+    integral_norm_rpow_eq_norm_rpow hp0.ne' hpt.ne f
+  have hpow (x : ℝ) (hx : 0 ≤ x) : |x ^ p.toReal| ^ r = x ^ q := by
+    rw [abs_of_nonneg (Real.rpow_nonneg hx _), ← Real.rpow_mul hx, hpr]
+  have hptwise : ∀ᵐ x ∂μ, (|u (f + g) x| ^ r + |u (f - g) x| ^ r) ^ r⁻¹ ≤
+      2 ^ r⁻¹ * (u f x + u g x) := by
+    filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g] with x hadd hsub
+    have he (a : 𝕜) : ‖RCLike.map 𝕜 ℂ a‖ = ‖a‖ := RCLike.norm_to_complex a
+    have hc := Complex.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate
+      hpq hp (RCLike.map 𝕜 ℂ (f x)) (RCLike.map 𝕜 ℂ (g x))
+    rw [← map_add, ← map_sub] at hc
+    have hs : ‖f x + g x‖ ^ q + ‖f x - g x‖ ^ q ≤ 2 * (u f x + u g x) ^ r := by
+      simpa only [he] using hc
+    have hh := Real.rpow_le_rpow (by positivity) hs (inv_nonneg.mpr hr₀.le)
+    rw [Real.mul_rpow zero_le_two (by positivity), Real.rpow_rpow_inv (by positivity) hr₀.ne'] at hh
+    simp only [Pi.add_apply, Pi.sub_apply] at hadd hsub
+    simpa only [u, hpow _ (norm_nonneg _), hadd, hsub] using hh
+  have h := integral_rpow_add_integral_rpow_le (r := r) hr (hu (f + g)) (hu (f - g))
+    (((hu f).add (hu g)).const_mul _) hptwise
+  simp only [integral_const_mul, Pi.add_apply, integral_add (hu f) (hu g), hint,
+    hpow _ (norm_nonneg (f + g)), hpow _ (norm_nonneg (f - g))] at h
+  have hh := Real.rpow_le_rpow (by positivity) h hr₀.le
+  rwa [Real.rpow_inv_rpow (by positivity) hr₀.ne',
+    Real.mul_rpow (Real.rpow_nonneg zero_le_two _) (by positivity),
+    Real.rpow_inv_rpow zero_le_two hr₀.ne'] at hh
 
 section UniformConvex
 
