@@ -127,18 +127,11 @@ theorem strongLiar_of_prime {n a : ℕ} (hp : n.Prime) (hodd : Odd n) (ha : 0 < 
 
 /-! ### Checks -/
 
-/-- The exponent of `2` in `2 * m` is `1` for odd `m`; it evaluates `(n - 1).factorization 2`
-in the checks below. -/
-private theorem factorization_two_two_mul {m : ℕ} (hm : Odd m) : (2 * m).factorization 2 = 1 := by
-  rw [show 2 * m = 2 ^ 1 * m by ring, Nat.prime_two.factorization_pow_mul_apply 1 hm.pos.ne',
-    Nat.factorization_eq_zero_of_not_dvd (Nat.two_dvd_ne_zero.2 (Nat.odd_iff.1 hm))]
-  simp
-
 /-- `3` is a strong liar for `7`: `6 = 2 * 3` and `3 ^ 3 = -1` in `ZMod 7`. -/
 example : StrongLiar 7 3 := by
   have h : (7 - 1).factorization 2 = 1 := by
     rw [show 7 - 1 = 2 * 3 by norm_num]
-    exact factorization_two_two_mul (by decide)
+    exact Nat.prime_two.factorization_self_mul_of_not_dvd (by decide)
   refine strongLiar_of_pow_eq_neg_one (j := 0) (by norm_num) (by decide) (by norm_num)
     (by norm_num) (by rw [h]; norm_num) ?_
   rw [h]
@@ -152,7 +145,7 @@ example (a : ℕ) : ¬ StrongLiar 1 a := fun h ↦ (lt_irrefl 1 h.one_lt).elim
 example : ¬ Nat.Prime 2047 ∧ StrongLiar 2047 2 := by
   have h : (2047 - 1).factorization 2 = 1 := by
     rw [show 2047 - 1 = 2 * 1023 by norm_num]
-    exact factorization_two_two_mul (by decide)
+    exact Nat.prime_two.factorization_self_mul_of_not_dvd (by decide)
   refine ⟨by norm_num, strongLiar_of_pow_eq_one (by norm_num) (by decide) (by norm_num)
     (by norm_num) ?_⟩
   rw [h]
