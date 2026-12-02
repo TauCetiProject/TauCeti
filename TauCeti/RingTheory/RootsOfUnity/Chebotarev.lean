@@ -25,13 +25,14 @@ from a finite index type `ι`, the square minor `(ζ ^ (a i * b j).val)` has non
 (`IsPrimitiveRoot.det_pow_mul_ne_zero`).
 
 The proof follows P. E. Frenkel's one-variable polynomial argument. Setting
-`f(X) = det (X ^ ((b j).val * (a i).val))` over `ℤ` and substituting `X = t + 1`, every minor
-of `(choose ((b j).val * (a i).val) (r i))` vanishes unless `r` is a permutation of `Fin n`, so
-`t ^ (n * (n - 1) / 2)` divides `f(t + 1)` over `ℤ`, and the coefficient of
-`t ^ (n * (n - 1) / 2)` (the constant term of the quotient `f(t + 1) / t ^ (n * (n - 1) / 2)`)
-is `V(a) * V(b) / ∏ k!`. If `f(ζ) = 0`, the `p`-th cyclotomic polynomial divides the quotient
-`f(X) / (X - 1) ^ (n * (n - 1) / 2)` in `ℤ[X]`; evaluating at `1` shows `p` divides
-`V(a) * V(b)`, contradicting distinctness of `a` and `b` modulo `p`.
+`f(X) = det (X ^ ((b j).val * (a i).val))` over `ℤ` and substituting `X = t + 1`, the determinant
+`det (choose ((b j).val * (a i).val) (r i))` vanishes for every `r : Fin n → ℕ` with
+`∑ i, r i ≤ n * (n - 1) / 2` unless `r` is a permutation of `Fin n`, so `t ^ (n * (n - 1) / 2)`
+divides `f(t + 1)` over `ℤ`, and the coefficient of `t ^ (n * (n - 1) / 2)` (the constant term of
+the quotient `f(t + 1) / t ^ (n * (n - 1) / 2)`) is `V(a) * V(b) / ∏ k!`. If `f(ζ) = 0`, the
+`p`-th cyclotomic polynomial divides the quotient `f(X) / (X - 1) ^ (n * (n - 1) / 2)` in `ℤ[X]`;
+evaluating at `1` shows `p` divides `V(a) * V(b)`, contradicting distinctness of `a` and `b`
+modulo `p`.
 
 ## Main results
 
@@ -77,7 +78,7 @@ private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
     (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
     (hnot : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r) :
     (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det = 0 := by
-  obtain ⟨k, hk⟩ := Fin.exists_lt_card_filter_lt_of_sum_le r hsum hnot
+  obtain ⟨k, hk⟩ := TauCeti.exists_lt_card_filter_lt_of_sum_le r hsum hnot
   let Q : Fin n → ℚ[X] := fun i => choosePoly (β i) (r i)
   have hkQ : k < (Finset.univ.filter fun i => (Q i).natDegree < k).card :=
     lt_of_lt_of_le hk (Finset.card_le_card fun i hi => Finset.mem_filter.2
@@ -86,7 +87,7 @@ private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
       Matrix.of fun i j => (Q i).eval (α j : ℚ) := by
     ext i j; exact (eval_choosePoly (α j) (β i) (r i)).symm
   rw [hmat]
-  exact Matrix.det_eq_zero_of_lt_card_natDegree_lt (fun j => (α j : ℚ)) Q hkQ
+  exact TauCeti.det_eq_zero_of_lt_card_natDegree_lt (fun j => (α j : ℚ)) Q hkQ
 
 private lemma det_choose_perm {n : ℕ} (α β : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
     (Matrix.of fun i j => ((α j * β i).choose (σ i : ℕ) : ℚ)).det =
@@ -170,10 +171,6 @@ private lemma nat_le_mul_pred_div_two_add_one (n : ℕ) : n ≤ n * (n - 1) / 2 
     have h3 : k + 1 ≤ (k + 2) * (k + 1) / 2 := (Nat.le_div_iff_mul_le zero_lt_two).2 h2
     simpa [Nat.add_sub_cancel] using Nat.succ_le_succ h3
 
-private lemma perm_sum_val_eq {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    ∑ i : Fin n, (σ i : ℕ) = n * (n - 1) / 2 := by
-  rw [Equiv.Perm.sum_val_eq_choose_two σ, Nat.choose_two_right]
-
 private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : ℕ)
     (hn_le : n ≤ M + 1) :
     ∑ r ∈ (Fintype.piFinset (fun _ : Fin n => Finset.range (M + 1))).filter
@@ -199,7 +196,7 @@ private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : 
     refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i => ?_, ?_⟩,
       ⟨σ, rfl⟩⟩
     · exact Finset.mem_range.2 ((σ i).isLt.trans_le hn_le)
-    · exact perm_sum_val_eq σ
+    · rw [Equiv.Perm.sum_val_eq_choose_two, Nat.choose_two_right]
 
 private lemma sum_det_choose_perm_eq_vandermonde {n : ℕ} (α β : Fin n → ℕ) :
     ∑ σ : Equiv.Perm (Fin n),
@@ -242,7 +239,7 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
     refine Finset.sum_eq_zero fun r hr => ?_
     refine det_choose_eq_zero_of_sum_le α β r ((Finset.mem_filter.1 hr).2.le.trans hm.le) ?_
     rintro ⟨σ, rfl⟩
-    rw [← (Finset.mem_filter.1 hr).2, perm_sum_val_eq σ] at hm
+    rw [← (Finset.mem_filter.1 hr).2, Equiv.Perm.sum_val_eq_choose_two, Nat.choose_two_right] at hm
     exact hm.false
   · have hn_le : n ≤ M + 1 :=
       (nat_le_mul_pred_div_two_add_one n).trans (Nat.succ_le_succ (le_max_left _ _))

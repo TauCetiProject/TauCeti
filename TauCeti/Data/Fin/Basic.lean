@@ -19,13 +19,14 @@ public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Order.SuccPred.Fin
 public import Mathlib.Order.SuccPred.IntervalSucc
 
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 
 /-!
 # Basic results about finite ordinal types
@@ -68,9 +69,9 @@ range, so the value is a `dite` rather than a plain application.
 * `Finset.card_filter_castSucc_lt_succ`: counting the elements of a set of indices below `i.succ`
   rather than `i.castSucc` adds `1` exactly when `i` belongs to it.
 * `Finset.card_filter_val_lt_le`: at most `j` indices have value below `j`.
-* `Fin.exists_perm_of_lt_of_injective`: an injective `Fin n → ℕ` bounded strictly by `n` is the
+* `TauCeti.exists_perm_of_lt_of_injective`: an injective `Fin n → ℕ` bounded strictly by `n` is the
   coercion of a permutation of `Fin n`.
-* `Fin.exists_lt_card_filter_lt_of_sum_le`: any non-permutation `Fin n → ℕ` with sum at most
+* `TauCeti.exists_lt_card_filter_lt_of_sum_le`: any non-permutation `Fin n → ℕ` with sum at most
   `n * (n - 1) / 2` has strictly more than `k` entries below some `k`.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Equiv.Perm.sum_val_eq_choose_two`: the sum of the coerced values of a permutation of `Fin n` is
@@ -242,30 +243,17 @@ theorem card_filter_val_lt_le {n : ℕ} (S : Finset (Fin n)) (j : ℕ) : #{s ∈
 
 end Finset
 
+namespace TauCeti
+
 /-- An injective map `r : Fin n → ℕ` with all values strictly below `n` is the coercion of a
 permutation of `Fin n`. -/
-theorem Fin.exists_perm_of_lt_of_injective {n : ℕ} {r : Fin n → ℕ}
+theorem exists_perm_of_lt_of_injective {n : ℕ} {r : Fin n → ℕ}
     (hlt : ∀ i, r i < n) (hinj : Function.Injective r) :
     ∃ σ : Equiv.Perm (Fin n), (fun i ↦ (σ i : ℕ)) = r := by
   have hbij : Function.Bijective (fun i : Fin n ↦ (⟨r i, hlt i⟩ : Fin n)) :=
     (Fintype.bijective_iff_injective_and_card _).2
       ⟨fun i j h ↦ hinj (congrArg Fin.val h), rfl⟩
   exact ⟨Equiv.ofBijective _ hbij, funext fun i ↦ by simp [Equiv.ofBijective_apply]⟩
-
-private lemma sum_filter_gt_le_sum {n : ℕ} (r : Fin n → ℕ) :
-    ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n ↦ k < r i).card ≤
-      ∑ i : Fin n, r i := by
-  calc
-    ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n ↦ k < r i).card
-        = ∑ k ∈ Finset.range n, ∑ i : Fin n, (if k < r i then 1 else 0) :=
-      Finset.sum_congr rfl fun k _ ↦ by rw [Finset.card_filter]
-    _ = ∑ i : Fin n, ∑ k ∈ Finset.range n, (if k < r i then 1 else 0) := Finset.sum_comm
-    _ = ∑ i : Fin n, min (r i) n := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Finset.card_filter]
-      simp_rw [← Finset.mem_range (n := r i), Finset.filter_mem_eq_inter,
-        Finset.range_inter_range, Finset.card_range, min_comm]
-    _ ≤ ∑ i : Fin n, r i := Finset.sum_le_sum fun i _ ↦ min_le_left _ _
 
 private lemma injective_of_card_filter_lt_eq {n : ℕ} (r : Fin n → ℕ)
     (hfilt : ∀ k ∈ Finset.range n,
@@ -304,7 +292,7 @@ private lemma injective_of_card_filter_lt_eq {n : ℕ} (r : Fin n → ℕ)
 
 /-- If a tuple `r : Fin n → ℕ` has sum at most `n * (n - 1) / 2` and does not arise from a
 permutation of `Fin n`, then some `k : ℕ` has strictly more than `k` entries of `r` below `k`. -/
-theorem Fin.exists_lt_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
+theorem exists_lt_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
     (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
     (hperm : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i ↦ (σ i : ℕ)) = r) :
     ∃ k : ℕ, k < (Finset.univ.filter fun i ↦ r i < k).card := by
@@ -320,9 +308,12 @@ theorem Fin.exists_lt_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
     refine le_antisymm (Finset.sum_le_sum hge) ?_
     calc
       ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n ↦ k < r i).card
-          ≤ ∑ i : Fin n, r i := sum_filter_gt_le_sum r
+          = ∑ i : Fin n, min n (r i) :=
+        (Finset.sum_min_eq_sum_range_card_filter_lt Finset.univ r n).symm
+      _ ≤ ∑ i : Fin n, r i := Finset.sum_le_sum fun i _ ↦ min_le_right _ _
       _ ≤ n * (n - 1) / 2 := hsum
-      _ = ∑ k ∈ Finset.range n, (n - (k + 1)) := (Finset.sum_range_sub_add_one n).symm
+      _ = ∑ k ∈ Finset.range n, (n - (k + 1)) := by
+        simpa [Nat.choose_two_right] using (Finset.sum_range_const_sub_succ n n le_rfl).symm
   have hfilt : ∀ k ∈ Finset.range n,
       (Finset.univ.filter fun i : Fin n ↦ r i < k + 1).card = k + 1 := fun k hk ↦ by
     have h1 := ((Finset.sum_eq_sum_iff_of_le hge).mp heq_sum k hk).symm
@@ -331,7 +322,9 @@ theorem Fin.exists_lt_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
     rw [Finset.mem_range] at hk
     omega
   obtain ⟨hlt, hinj⟩ := injective_of_card_filter_lt_eq r hfilt
-  exact hperm (Fin.exists_perm_of_lt_of_injective hlt hinj)
+  exact hperm (exists_perm_of_lt_of_injective hlt hinj)
+
+end TauCeti
 
 namespace Fin
 

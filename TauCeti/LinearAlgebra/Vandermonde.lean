@@ -161,7 +161,7 @@ The index type `α` may be infinite, and then the rank is `n`.
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
 * `RingHom.map_det_vandermonde`: applying a ring homomorphism to the determinant of a Vandermonde
   matrix gives the determinant of the Vandermonde matrix of the mapped nodes.
-* `Matrix.det_eq_zero_of_lt_card_natDegree_lt`: over any commutative ring, an evaluation matrix
+* `TauCeti.det_eq_zero_of_lt_card_natDegree_lt`: over any commutative ring, an evaluation matrix
   `(Q i).eval (α j)` has zero determinant when strictly more than `k` polynomials `Q i` have
   `natDegree` below `k`.
 -/
@@ -670,6 +670,8 @@ theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing 
   rw [RingHom.map_det, Matrix.vandermonde_eq_projVandermonde, ← Matrix.projVandermonde_map]
   simp [Matrix.vandermonde_eq_projVandermonde, Pi.one_def]
 
+namespace TauCeti
+
 private theorem det_eq_zero_of_lt_card_natDegree_lt_of_field {K ι : Type*} [Field K]
     [Fintype ι] [DecidableEq ι] (α : ι → K) (Q : ι → Polynomial K) {k : ℕ}
     (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
@@ -704,7 +706,7 @@ private theorem det_eq_zero_of_lt_card_natDegree_lt_of_field {K ι : Type*} [Fie
 /-- If strictly more than `k` polynomials in a family `Q : ι → Polynomial R` over a commutative ring
 `R` have `natDegree` strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has
 zero determinant. -/
-theorem _root_.Matrix.det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRing R] [Fintype ι]
+theorem det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] (α : ι → R) (Q : ι → Polynomial R) {k : ℕ}
     (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
     (Matrix.of fun i j ↦ (Q i).eval (α j)).det = 0 := by
@@ -748,3 +750,5 @@ theorem _root_.Matrix.det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRi
     exact (Polynomial.as_sum_range' (Q i) _ (Nat.lt_succ_self _)).symm
   have hαj : ev (αA j) = α j := by simp [αA, ev]
   rw [hQi, hαj]
+
+end TauCeti
