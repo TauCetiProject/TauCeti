@@ -45,6 +45,13 @@ part of a map that a Newton iteration needs.
 All of these assume regularity only at the points `(p, x p)`, `p ∈ K`. Since `C^k` regularity at
 a point holds near it, it then holds on a neighbourhood of uniform radius about the compact graph,
 which is where the mean value inequality is applied.
+
+Strict differentiability of `f : E × F → G` at a single point `(c₀, z₀)` already gives a Lipschitz
+bound in the second variable, uniform in the first, with any constant exceeding the norm of the
+partial derivative in the second variable
+(`HasStrictFDerivAt.exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt`). When that
+partial derivative vanishes the constant can be taken arbitrarily small, which is how the
+nonlinear remainders of a family of vector fields at a family of zeros are made uniformly small.
 -/
 
 public section
@@ -259,3 +266,41 @@ theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G
   exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
 
 end CompactFamily
+
+section PartialLipschitz
+
+open scoped NNReal
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {f : E × F → G} {f' : E × F →L[𝕜] G} {c₀ : E} {z₀ : F}
+
+/-- **Lipschitz bound in the second variable, uniform in the first.** If `f : E × F → G` is
+strictly differentiable at `(c₀, z₀)` and `K` exceeds the norm of its partial derivative
+`f' ∘L inr` in the second variable, then on a fixed neighbourhood of `z₀` the maps `z ↦ f (c, z)`
+are `K`-Lipschitz for every `c` near `c₀`. This is the parametric form of
+`HasStrictFDerivAt.exists_lipschitzOnWith_of_nnNorm_lt`, which it applies to `f - f'`. -/
+theorem HasStrictFDerivAt.exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt
+    (hf : HasStrictFDerivAt f f' (c₀, z₀)) (K : ℝ≥0)
+    (hK : ‖f' ∘L ContinuousLinearMap.inr 𝕜 E F‖₊ < K) :
+    ∃ t ∈ 𝓝 z₀, ∀ᶠ c in 𝓝 c₀, LipschitzOnWith K (fun z ↦ f (c, z)) t := by
+  set L := f' ∘L ContinuousLinearMap.inr 𝕜 E F
+  -- `f - f'` has strict derivative `0`, so it is `(K - ‖L‖)`-Lipschitz on a product neighbourhood.
+  obtain ⟨s, hs, hHs⟩ := (hf.sub f'.hasStrictFDerivAt).exists_lipschitzOnWith_of_nnNorm_lt
+    (K - ‖L‖₊) (by simpa using hK)
+  obtain ⟨u, hu, t, ht, hut⟩ := mem_nhds_prod_iff.1 hs
+  refine ⟨t, ht, mem_of_superset hu fun c hc ↦ LipschitzOnWith.of_dist_le_mul fun z hz z' hz' ↦ ?_⟩
+  have hsplit : f (c, z) - f (c, z') = ((f - f') (c, z) - (f - f') (c, z')) + L (z - z') := by
+    simp only [Pi.sub_apply, L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+    have : f' (0, z - z') = f' (c, z) - f' (c, z') := by
+      rw [← map_sub, Prod.mk_sub_mk, sub_self]
+    rw [this]
+    abel
+  have hH := hHs.dist_le_mul (c, z) (hut ⟨hc, hz⟩) (c, z') (hut ⟨hc, hz'⟩)
+  rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg, NNReal.coe_sub hK.le, coe_nnNorm] at hH
+  rw [dist_eq_norm, hsplit, dist_eq_norm z z']
+  calc _ ≤ (K - ‖L‖) * ‖z - z'‖ + ‖L‖ * ‖z - z'‖ :=
+        norm_add_le_of_le (by rwa [← dist_eq_norm, ← dist_eq_norm]) (L.le_opNorm _)
+    _ = K * ‖z - z'‖ := by ring
+
+end PartialLipschitz

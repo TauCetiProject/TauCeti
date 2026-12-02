@@ -10,6 +10,10 @@ import TauCeti.Analysis.ODE.LyapunovPerron.Convergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ImplicitContDiff
+import TauCeti.Analysis.ODE.ExponentialDichotomy
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 
 /-!
 # Local invariant graphs for differentiable vector fields
@@ -27,7 +31,7 @@ The graph descriptions include every confined solution whose initial stable or u
 coordinate lies in the respective parameter window, not just the solutions constructed by
 the fixed-point argument. Each confined solution tends to the equilibrium in the
 appropriate time direction. These are local graph theorems, not assertions that global
-stable sets are embedded or that graphs depend differentiably on a vector-field parameter.
+stable sets are embedded.
 
 The construction uses the cutoff graphs of
 `ContinuousLinearMap.localStableGraphMap` and `ContinuousLinearMap.localUnstableGraphMap`.
@@ -46,6 +50,21 @@ parameter ball. The same holds for the local unstable graphs. Transversality arg
 stable and unstable manifolds use this continuity of their compact pieces under `C¹`-small
 perturbations of the field.
 
+For a smooth finite-dimensional family of fields the graphs depend smoothly on the parameter.
+Let `(c, z) ↦ V c z` be `C^n`, `n ≥ 1`, at `(c₀, x₀)`, where `V c₀` has a zero `x₀` whose
+derivative `A` has an exponential dichotomy. Then `A` is injective
+(`ContinuousLinearMap.injective_of_exponential_bounds`), hence invertible, so the implicit
+function theorem follows the zero to the only zero `x c` of `V c` near `x₀`, a `C^n` function of
+`c`. The remainders `z ↦ V c (x c + z) - A z` are read against the fixed dichotomy of `A`. Their
+partial derivative in `z` vanishes at `(c₀, 0)`, so strict differentiability in `(c, z)` makes them
+`ε`-Lipschitz on one ball of confinement for all `c` near `c₀`; on a compact neighbourhood they
+are jointly uniformly `C^n`. The parametric cut-off graph maps
+(`ContinuousLinearMap.contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn`) then describe the
+local stable and unstable sets of `V c` at `x c` for all `c` near `c₀` at once, by graphs that are
+jointly `C^n` in the point and the parameter. The linearization of `V c` at `x c` need not be `A`
+for `c ≠ c₀`, so these are graphs over the fixed subspaces of the dichotomy of `A`, and their
+tangency to those subspaces is asserted only at `c₀`.
+
 ## Main results
 
 * `ContinuousLinearMap.exists_localStableGraph_of_contDiffAt` and
@@ -54,6 +73,11 @@ perturbations of the field.
 * `ContinuousLinearMap.exists_localStableGraph_tendstoUniformlyOn_fderiv` and
   `ContinuousLinearMap.exists_localUnstableGraph_tendstoUniformlyOn_fderiv`: these graphs depend
   continuously in `C¹` on the vector field.
+* `ContinuousLinearMap.exists_localStableGraph_contDiffAt_prod` and
+  `ContinuousLinearMap.exists_localUnstableGraph_contDiffAt_prod`: for a smooth
+  finite-dimensional family of vector fields, the hyperbolic zero moves smoothly with the
+  parameter and the local stable and unstable graphs at the moving zero are jointly `C^n` in the
+  point and the parameter.
 
 ## References
 
@@ -512,5 +536,256 @@ theorem exists_localUnstableGraph_tendstoUniformlyOn_fderiv :
       funext _ z
       exact hi z
     rwa [hfieldVs] at hset
+
+end ContinuousLinearMap
+
+/-! ### Smooth families of vector fields -/
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
+  {V : Λ → E → E} {c₀ : Λ} {x₀ : E} {n : ℕ} {A : E →L[ℝ] E} {K α : ℝ≥0}
+
+/-- **Following a zero through a smooth family.** Let `(c, z) ↦ V c z` be `C^n`, `n ≥ 1`, at
+`(c₀, x₀)`, where `V c₀` vanishes with invertible derivative `A`. The implicit function theorem
+gives zeros `x c` of `V c`, with `x c₀ = x₀`, depending `C^n` on `c` near `c₀`; near `(c₀, x₀)`
+these are the only zeros. -/
+private theorem exists_zero_vectorFieldFamily (hn : 1 ≤ n)
+    (hV : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hx₀ : V c₀ x₀ = 0)
+    (hA : HasFDerivAt (V c₀) A x₀) (hAinv : A.IsInvertible) :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ContDiffAt ℝ n x c₀ ∧
+      (∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ n x c ∧ V c (x c) = 0) ∧
+      ∀ᶠ p in 𝓝 (c₀, x₀), V p.1 p.2 = 0 → p.2 = x p.1 := by
+  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have hinr : fderiv ℝ (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀) ∘L .inr ℝ Λ E = A :=
+    (((hV.differentiableAt hn0).hasFDerivAt).comp x₀ (hasFDerivAt_prodMk_right c₀ x₀)).unique hA
+  have hinv : (fderiv ℝ (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀) ∘L .inr ℝ Λ E).IsInvertible :=
+    hinr ▸ hAinv
+  have hxn := hV.contDiffAt_implicitFunction hn0 hinv
+  refine ⟨_, hV.implicitFunction_apply_self hn0 hinv, hxn, (hxn.eventually (by simp)).and <|
+    (hV.eventually_apply_implicitFunction hn0 hinv).mono fun c hc ↦ hc.trans hx₀,
+    (hV.eventually_apply_eq_iff_implicitFunction hn0 hinv).mono fun p hp h ↦
+      (hp.1 (h.trans hx₀.symm)).symm⟩
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ Λ] in
+/-- **The remainders of a smooth family at a moving zero.** If `(c, z) ↦ V c z` is `C^n` at
+`(c₀, x₀)`, `x` is `C^n` at `c₀` with `x c₀ = x₀`, and `V c₀` has derivative `A` at `x₀`, then the
+remainder `(c, z) ↦ V c (x c + z) - A z` is `C^n` at `(c₀, 0)`, and its partial derivative in `z`
+vanishes there. So for every `ε > 0` the remainders of `V c` at `x c` are `ε`-Lipschitz on one
+neighbourhood of `0` for all `c` near `c₀`. -/
+private theorem remainder_vectorFieldFamily (hn : 1 ≤ n)
+    (hV : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hA : HasFDerivAt (V c₀) A x₀)
+    {x : Λ → E} (hxc₀ : x c₀ = x₀) (hxn : ContDiffAt ℝ n x c₀) :
+    ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 (x p.1 + p.2) - A p.2) (c₀, 0) ∧
+      HasFDerivAt (fun z ↦ V c₀ (x c₀ + z) - A z) (0 : E →L[ℝ] E) 0 ∧
+      ∀ ε : ℝ≥0, 0 < ε → ∃ t ∈ 𝓝 (0 : E),
+        ∀ᶠ c in 𝓝 c₀, LipschitzOnWith ε (fun z ↦ V c (x c + z) - A z) t := by
+  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  set G : Λ × E → E := fun p ↦ V p.1 (x p.1 + p.2) - A p.2
+  have hV' : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x c₀ + 0) := by
+    rwa [add_zero, hxc₀]
+  have hG : ContDiffAt ℝ n G (c₀, 0) :=
+    (hV'.comp (c₀, 0) (contDiffAt_fst.prodMk ((hxn.comp _ contDiffAt_fst).add contDiffAt_snd))).sub
+      (A.contDiff.contDiffAt.comp _ contDiffAt_snd)
+  have hG0 : HasFDerivAt (fun z ↦ G (c₀, z)) (0 : E →L[ℝ] E) 0 := by
+    have hVx : HasFDerivAt (fun z ↦ V c₀ (x₀ + z)) A 0 := by
+      rw [hasFDerivAt_comp_add_left]
+      simpa using hA
+    simpa [G, hxc₀, Pi.sub_def] using hVx.sub A.hasFDerivAt
+  -- The partial derivative of `G` in `z` at `(c₀, 0)` is the derivative of `G (c₀, ·)`, zero.
+  have hDinr : fderiv ℝ G (c₀, 0) ∘L .inr ℝ Λ E = 0 :=
+    (((hG.differentiableAt hn0).hasFDerivAt).comp (0 : E) (hasFDerivAt_prodMk_right c₀ 0)).unique
+      hG0
+  exact ⟨hG, hG0, fun ε hε ↦ (hG.hasStrictFDerivAt_fderiv hn0
+    ).exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt ε (by simpa [hDinr] using hε)⟩
+
+/-- **Remainder data for a smooth family at a hyperbolic zero.** Under the hypotheses of
+`TauCeti.exists_zero_vectorFieldFamily`, read against the fixed linear part `A`, the remainders
+`z ↦ V c (x c + z) - A z` are, for `c` near `c₀`, `ε`-Lipschitz on one ball of confinement of
+radius `r`, and jointly uniformly `C^n` on the product of balls.
+
+The remainders `M c` returned here agree with those of `V c` for `c` in the closed ball of radius
+`r` around `c₀` and with the remainder of `V c₀` elsewhere, so that every `M c` is `ε`-Lipschitz on
+the ball of confinement, as the parametric cut-off construction requires. The parameter radius `ρ`
+keeps every Lyapunov--Perron solution with a parameter in the closed ball of radius `ρ` strictly
+inside the ball of confinement. -/
+private theorem exists_vectorFieldFamily_remainder_data (hn : 1 ≤ n)
+    (hV : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hx₀ : V c₀ x₀ = 0)
+    (hA : HasFDerivAt (V c₀) A x₀) (hAinv : A.IsInvertible) (hα : 0 < α) :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ ε : ℝ≥0, ∃ r > 0, ∃ ρ > 0, ∃ M : Λ → E → E,
+      2 * K * (ε * 2) < α ∧ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ < r ∧
+      (∀ z ∈ closedBall (0 : E) ρ, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖z‖ < r) ∧
+      (∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) ∧
+      UniformContDiffOn ℝ n (fun p : Λ × E ↦ M p.1 p.2) (ball c₀ r ×ˢ ball (0 : E) r) ∧
+      HasFDerivAt (M c₀) (0 : E →L[ℝ] E) 0 ∧
+      ∀ c ∈ ball c₀ r, ContDiffAt ℝ n x c ∧ V c (x c) = 0 ∧
+        (∀ z ∈ ball x₀ r, V c z = 0 → z = x c) ∧ ∀ z, A z + M c z = V c (x c + z) := by
+  classical
+  obtain ⟨x, hxc₀, hxn, hzero, huniq⟩ := exists_zero_vectorFieldFamily hn hV hx₀ hA hAinv
+  obtain ⟨hG, hG0, hGlip⟩ := remainder_vectorFieldFamily hn hV hA hxc₀ hxn
+  obtain ⟨ε, hε, hsmall⟩ := exists_pos_two_mul_mul_lt (K := K) hα
+  obtain ⟨t, ht, hlip⟩ := hGlip ε hε
+  -- One radius `r` serves the Lipschitz bound, the uniform regularity, the implicit function and
+  -- the uniqueness of the zero.
+  obtain ⟨r₁, hr₁, hr₁t⟩ := Metric.mem_nhds_iff.1 ht
+  obtain ⟨r₂, hr₂, hGu⟩ := hG.exists_uniformContDiffOn_closedBall
+  obtain ⟨r₃, hr₃, hr₃z⟩ := Metric.mem_nhds_iff.1 (hzero.and hlip)
+  obtain ⟨r₄, hr₄, hr₄u⟩ := Metric.mem_nhds_iff.1 huniq
+  obtain ⟨r, hr, hr1, hr2, hr3, hr4⟩ : ∃ r > 0, r < r₁ ∧ r ≤ r₂ ∧ r < r₃ ∧ r ≤ r₄ :=
+    ⟨min (min (r₁ / 2) r₂) (min (r₃ / 2) r₄), by positivity, by grind, by grind, by grind,
+      by grind⟩
+  have hlipr (c : Λ) (hc : c ∈ closedBall c₀ r) :
+      LipschitzOnWith ε (fun z ↦ V c (x c + z) - A z) (closedBall 0 r) :=
+    (hr₃z (closedBall_subset_ball hr3 hc)).2.mono ((closedBall_subset_ball hr1).trans hr₁t)
+  -- Outside the closed ball of radius `r` around `c₀`, use the remainder of `V c₀` instead.
+  set M : Λ → E → E := fun c ↦ if c ∈ closedBall c₀ r then fun z ↦ V c (x c + z) - A z
+    else fun z ↦ V c₀ (x c₀ + z) - A z
+  have hMc {c : Λ} (hc : c ∈ closedBall c₀ r) : M c = fun z ↦ V c (x c + z) - A z :=
+    ite_eq_left hc
+  have hB : 0 ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) := by
+    have hsmallR : 2 * (K : ℝ) * ((ε : ℝ) * 2) < α := by exact_mod_cast hsmall
+    have := (div_lt_one (NNReal.coe_pos.2 hα)).2 hsmallR
+    exact div_nonneg K.coe_nonneg (by linarith)
+  obtain ⟨ρ, hρ, hρr⟩ := exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
+  refine ⟨x, hxc₀, ε, r, hr, ρ, hρ, M, hsmall, hρr, fun z hz ↦
+    (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hz) hB).trans_lt hρr, fun c ↦ ?_, ?_,
+    by rw [hMc (mem_closedBall_self hr.le)]; exact hG0, fun c hc ↦ ?_⟩
+  · by_cases hc : c ∈ closedBall c₀ r
+    · exact (hMc hc).symm ▸ hlipr c hc
+    · simpa only [M, hc, ↓reduceIte] using hlipr c₀ (mem_closedBall_self hr.le)
+  · refine (hGu.mono ?_).congr (isOpen_ball.prod isOpen_ball) fun p hp ↦ ?_
+    · rw [← closedBall_prod_same]
+      exact prod_mono (ball_subset_closedBall.trans (closedBall_subset_closedBall hr2))
+        (ball_subset_closedBall.trans (closedBall_subset_closedBall hr2))
+    · simp [hMc (ball_subset_closedBall hp.1)]
+  · obtain ⟨⟨hcx, hcV⟩, -⟩ := hr₃z (ball_subset_ball hr3.le hc)
+    refine ⟨hcx, hcV, fun z hz hVz ↦ hr₄u (a := (c, z)) ?_ hVz, fun z ↦ ?_⟩
+    · rw [← ball_prod_same]
+      exact ⟨ball_subset_ball hr4 hc, ball_subset_ball hr4 hz⟩
+    · simp [hMc (ball_subset_closedBall hc)]
+
+end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
+  (A P : E →L[ℝ] E) {V : Λ → E → E} {c₀ : Λ} {x₀ : E} {n : ℕ} {K α : ℝ≥0}
+  (hs : ∀ t : ℝ, 0 ≤ t → ∀ z : E,
+    ‖NormedSpace.exp (t • A) (P z)‖ ≤ K * Real.exp (-α * t) * ‖z‖)
+  (hu : ∀ t : ℝ, t ≤ 0 → ∀ z : E,
+    ‖NormedSpace.exp (t • A) (z - P z)‖ ≤ K * Real.exp (α * t) * ‖z‖)
+  (hα : 0 < α) (hP : IsIdempotentElem P) (hAP : Commute A P)
+  (hn : 1 ≤ n) (hV : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hx₀ : V c₀ x₀ = 0)
+  (hA : HasFDerivAt (V c₀) A x₀)
+
+include hs hu hα hP hAP hn hV hx₀ hA
+
+/-- **Local stable graphs of a smooth family of vector fields depend smoothly on the parameter.**
+Let `V c` be vector fields on a finite-dimensional space, depending on a parameter `c` in a
+finite-dimensional space, with `(c, z) ↦ V c z` of class `C^n`, `n ≥ 1`, at `(c₀, x₀)`. Suppose
+that `V c₀` vanishes at `x₀` with derivative `A`, which has an exponential dichotomy with commuting
+stable projection `P`. Then for `c` in a ball of radius `δ` around `c₀`:
+
+* `V c` has a zero `x c`, the only one in the ball of radius `δ` around `x₀`, with `x c₀ = x₀` and
+  `x` of class `C^n`;
+* in displacement coordinates around `x c`, the forward solutions of `V c` that stay in the closed
+  ball of radius `r`, truncated by `‖P z‖ ≤ ρ`, are the graph over `range P ∩ closedBall 0 ρ` of a
+  map `g c` with values in `ker P`, which vanishes at `0` and is Lipschitz with a constant
+  independent of `c`; these solutions tend to `x c`.
+
+The radii `δ`, `r` and `ρ` do not depend on `c`, and `(z, c) ↦ g c z` is jointly `C^n` at every
+point with `‖z‖ ≤ ρ` and `c` in the ball of radius `δ`. At `c₀` the graph is tangent to
+`range P`. -/
+theorem exists_localStableGraph_contDiffAt_prod :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
+      HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
+      (∀ c ∈ ball c₀ δ, ContDiffAt ℝ n x c ∧ V c (x c) = 0 ∧
+        (∀ z ∈ ball x₀ δ, V c z = 0 → z = x c) ∧
+        LipschitzWith C (g c) ∧ g c 0 = 0 ∧ (∀ z, P (g c z) = 0) ∧ (∀ z, g c (P z) = g c z) ∧
+        {z : E | (∃ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V c (x c + w)) (Ici 0) ∧
+          y 0 = z ∧ MapsTo y (Ici 0) (closedBall 0 r)) ∧ ‖P z‖ ≤ ρ} =
+          (fun z ↦ z + g c z) '' (Set.range P ∩ closedBall 0 ρ) ∧
+        ∀ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V c (x c + w)) (Ici 0) →
+          MapsTo y (Ici 0) (closedBall 0 r) → Tendsto y atTop (𝓝 0)) ∧
+      ∀ c ∈ ball c₀ δ, ∀ z ∈ closedBall (0 : E) ρ,
+        ContDiffAt ℝ n (fun p : E × Λ ↦ g p.2 p.1) (z, c) := by
+  obtain ⟨x, hxc₀, ε, r, hr, ρ, hρ, M, hsmall, hρr, hball, hM, hMn, hM₀', hc⟩ :=
+    TauCeti.exists_vectorFieldFamily_remainder_data (K := K) hn hV hx₀ hA
+      ((isInvertible_iff_injective_of_finrank_eq rfl).2
+        (injective_of_exponential_bounds (by exact_mod_cast hα) hAP hs hu)) hα
+  have hM0 {c : Λ} (hcr : c ∈ ball c₀ r) : M c 0 = 0 := by
+    simpa [(hc c hcr).2.1] using (hc c hcr).2.2.2 0
+  have hfield {c : Λ} (hcr : c ∈ ball c₀ r) :
+      (fun (_ : ℝ) z ↦ A z + M c z) = fun _ w ↦ V c (x c + w) :=
+    funext fun _ ↦ funext (hc c hcr).2.2.2
+  refine ⟨x, hxc₀, r, hr, r, hr, ρ, hρ,
+    fun c ↦ localStableGraphMap A P (M c) r hs hu hr.le (hM c) hsmall, _,
+    hasFDerivAt_localStableGraphMap_zero hs hu hr.le (hM c₀) hsmall
+      (hM0 (mem_ball_self hr)) hM₀', fun c hcr ↦ ⟨(hc c hcr).1, (hc c hcr).2.1, (hc c hcr).2.2.1,
+    lipschitzWith_localStableGraphMap hs hu hr.le (hM c) hsmall,
+    localStableGraphMap_zero hs hu hr.le (hM c) hsmall (hM0 hcr),
+    apply_localStableGraphMap hs hu hr.le (hM c) hsmall hP hAP,
+    localStableGraphMap_map hs hu hr.le (hM c) hsmall hP, ?_, fun y hy hmaps ↦ ?_⟩,
+    fun c hcr z hz ↦ contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn hs hu hr.le
+      hsmall hM (hM0 hcr) hn isOpen_ball hcr hMn (hball z hz)⟩
+  · have hset := setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image hs hu hr.le (hM c)
+      hsmall (hM0 hcr) hP hAP hρr.le
+    rwa [hfield hcr] at hset
+  · exact tendsto_of_isIntegralCurveOn_mapsTo_closedBall hs hu (hM c) hsmall (hM0 hcr) hP hAP
+      (hfield hcr ▸ hy) hmaps
+
+
+/-- **Local unstable graphs of a smooth family of vector fields depend smoothly on the
+parameter.** Under the hypotheses of `ContinuousLinearMap.exists_localStableGraph_contDiffAt_prod`,
+for `c` in a ball of radius `δ` around `c₀`, the zero `x c` of `V c` is the only one in the ball of
+radius `δ` around `x₀`, and in displacement coordinates around it the backward solutions of `V c`
+that stay in the closed ball of radius `r`, truncated by `‖z - P z‖ ≤ ρ`, are the graph over
+`range (1 - P) ∩ closedBall 0 ρ` of a map `g c` with values in `range P`, which vanishes at `0` and
+is Lipschitz with a constant independent of `c`; these solutions tend to `x c` in backward time.
+The map `(z, c) ↦ g c z` is jointly `C^n` at every point with `‖z‖ ≤ ρ` and `c` in the ball of
+radius `δ`, and at `c₀` the graph is tangent to `range (1 - P)`. -/
+theorem exists_localUnstableGraph_contDiffAt_prod :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
+      HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
+      (∀ c ∈ ball c₀ δ, ContDiffAt ℝ n x c ∧ V c (x c) = 0 ∧
+        (∀ z ∈ ball x₀ δ, V c z = 0 → z = x c) ∧
+        LipschitzWith C (g c) ∧ g c 0 = 0 ∧
+        (∀ z, (ContinuousLinearMap.id ℝ E - P) (g c z) = 0) ∧
+        (∀ z, g c ((ContinuousLinearMap.id ℝ E - P) z) = g c z) ∧
+        {z : E | (∃ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V c (x c + w)) (Iic 0) ∧
+          y 0 = z ∧ MapsTo y (Iic 0) (closedBall 0 r)) ∧ ‖z - P z‖ ≤ ρ} =
+          (fun z ↦ z + g c z) '' (Set.range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ) ∧
+        ∀ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V c (x c + w)) (Iic 0) →
+          MapsTo y (Iic 0) (closedBall 0 r) → Tendsto y atBot (𝓝 0)) ∧
+      ∀ c ∈ ball c₀ δ, ∀ z ∈ closedBall (0 : E) ρ,
+        ContDiffAt ℝ n (fun p : E × Λ ↦ g p.2 p.1) (z, c) := by
+  obtain ⟨x, hxc₀, ε, r, hr, ρ, hρ, M, hsmall, hρr, hball, hM, hMn, hM₀', hc⟩ :=
+    TauCeti.exists_vectorFieldFamily_remainder_data (K := K) hn hV hx₀ hA
+      ((isInvertible_iff_injective_of_finrank_eq rfl).2
+        (injective_of_exponential_bounds (by exact_mod_cast hα) hAP hs hu)) hα
+  have hM0 {c : Λ} (hcr : c ∈ ball c₀ r) : M c 0 = 0 := by
+    simpa [(hc c hcr).2.1] using (hc c hcr).2.2.2 0
+  have hfield {c : Λ} (hcr : c ∈ ball c₀ r) :
+      (fun (_ : ℝ) z ↦ A z + M c z) = fun _ w ↦ V c (x c + w) :=
+    funext fun _ ↦ funext (hc c hcr).2.2.2
+  refine ⟨x, hxc₀, r, hr, r, hr, ρ, hρ,
+    fun c ↦ localUnstableGraphMap A P (M c) r hs hu hr.le (hM c) hsmall, _,
+    hasFDerivAt_localUnstableGraphMap_zero hs hu hr.le (hM c₀) hsmall
+      (hM0 (mem_ball_self hr)) hM₀', fun c hcr ↦ ⟨(hc c hcr).1, (hc c hcr).2.1, (hc c hcr).2.2.1,
+    lipschitzWith_localUnstableGraphMap hs hu hr.le (hM c) hsmall,
+    localUnstableGraphMap_zero hs hu hr.le (hM c) hsmall (hM0 hcr), fun z ↦ ?_,
+    localUnstableGraphMap_sub_map hs hu hr.le (hM c) hsmall hP, ?_, fun y hy hmaps ↦ ?_⟩,
+    fun c hcr z hz ↦ contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn hs hu hr.le
+      hsmall hM (hM0 hcr) hn isOpen_ball hcr hMn (hball z hz)⟩
+  · simp only [sub_apply, id_apply, sub_eq_zero]
+    exact (apply_localUnstableGraphMap hs hu hr.le (hM c) hsmall hP hAP z).symm
+  · have hset := setOf_exists_isIntegralCurveOn_Iic_mapsTo_closedBall_eq_image hs hu hr.le (hM c)
+      hsmall (hM0 hcr) hP hAP hρr.le
+    simp only [sub_apply, id_apply] at hset
+    rwa [hfield hcr] at hset
+  · exact tendsto_atBot_of_isIntegralCurveOn_mapsTo_closedBall hs hu (hM c) hsmall (hM0 hcr) hP
+      hAP (hfield hcr ▸ hy) hmaps
 
 end ContinuousLinearMap
