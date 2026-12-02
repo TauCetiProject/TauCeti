@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- `TauCeti.GL2K0`, `TauCeti.bottomRowMod` and the lifting of unimodular rows over a local ring.
+-- The congruence subgroup `TauCeti.GL2K0` and its bottom-row criterion.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
 -- `GL₂(A)` acts on `A²` through `Matrix.mulVec`, and so on its submodules.
 public import Mathlib.LinearAlgebra.Matrix.Action
@@ -14,8 +14,9 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Quotient.Basic
--- Non-public: the coordinate criterion for unimodular rows, used only in the proofs.
-import TauCeti.LinearAlgebra.Unimodular
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+-- Non-public: the prime-power count and the lifting of unimodular rows.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index.Local
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -42,8 +43,9 @@ A ⊕ I = {x ∈ A² : x₁ ∈ I}
 
 (`TauCeti.GL2K0.lattice`), whose quotient `A² ⧸ (A ⊕ I)` is `A ⧸ I`. Over a local ring, every
 submodule `L ⊆ A²` with `A² ⧸ L ≅ A ⧸ I` is a translate `γ (A ⊕ I)` with `γ ∈ GL₂(A)`: the
-quotient map `A² → A ⧸ I` is given by a unimodular row of `(A ⧸ I)²`, which is the bottom row of
-some `γ⁻¹` by `TauCeti.exists_bottomRowMod_eq`. So `γ ↦ γ (A ⊕ I)` identifies the left cosets
+quotient map `A² → A ⧸ I` is given by a unimodular row of `(A ⧸ I)²`, which lifts to the bottom
+row of some `γ⁻¹` by `TauCeti.exists_bottomRowMod_eq_of_hasStableRangeLE`.
+So `γ ↦ γ (A ⊕ I)` identifies the left cosets
 `GL₂(A) ⧸ K₀(I)` with these submodules. For a discrete valuation ring with residue field of size
 `q` and `e ≥ 1` there are `qᵉ⁻¹ (q + 1)` of them, while the additive index of `O₀(𝔭ᵉ)` is `qᵉ`.
 For `e = 1` these are the `q + 1` sublattices of `A²` with quotient the residue field, which index
@@ -255,7 +257,9 @@ theorem exists_eq_smul_lattice [IsLocalRing A] {L : Submodule A (Fin 2 → A)}
     have hx' : f x = 1 := by simpa [f] using hx
     rw [hf] at hx'
     simpa [mul_comm] using hx'
-  obtain ⟨γ, hγ⟩ := exists_bottomRowMod_eq I hv
+  have hstable := (hasStableRangeLE_one_of_isLocalRing A).of_surjective
+    (f := Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+  obtain ⟨γ, hγ⟩ := exists_bottomRowMod_eq_of_hasStableRangeLE I hstable hv
   have hγv (j : Fin 2) : v j = Ideal.Quotient.mk I ((γ : Matrix (Fin 2) (Fin 2) A) 1 j) :=
     (congrFun hγ j).symm.trans (bottomRowMod_apply I γ j)
   -- So `x ∈ L ↔ f x = 0 ↔ (γ x)₁ ∈ I ↔ x ∈ γ⁻¹ (A ⊕ I)`.

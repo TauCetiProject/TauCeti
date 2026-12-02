@@ -60,7 +60,7 @@ through its residue among `1, 3, 5, 7`. If `b` is an orthogonal basis with self-
 `d₀`, `d₁`, `d₂` are all `1` or all `3` modulo `4`, the vectors `b₀ + b₁ + b₂` and
 `b₀ + b₁ + b₂ + 2 b₃` represent units of the other kind; the invariants guarantee that a fourth
 basis vector exists whenever this move is needed
-(`ZMod.four_le_of_forall_eq_or_eq`). Given a target diagonal `v` with the same
+(`ZMod.four_dvd_card_of_forall_eq_or_eq`). Given a target diagonal `v` with the same
 determinant class and oddity, one of these vectors represents some `vⱼ` up to a unit square and is
 orthogonal to a vector with unit self-pairing, so it splits off an odd unimodular complement, and
 induction on the rank applies.
@@ -209,8 +209,11 @@ private theorem exists_toZModPow_three_apply_self_eq_of_forall_ne {B : BilinForm
         c = -a ∨ c = -(5 * a) := by decide
     exact key _ _ (hr 0) (hq j) (hA 0 j).symm (hB5 0 j)
   -- The invariants then force the rank to be at least four.
-  have h4 : 4 ≤ m + 2 := ZMod.four_le_of_forall_eq_or_eq (by omega) (hr 0) hdy hvy
-    (by simpa only [map_prod] using hP) (by simpa only [map_sum] using hS)
+  have h4 : 4 ≤ m + 2 := by
+    refine Nat.le_of_dvd (Nat.succ_pos _) ?_
+    simpa using ZMod.four_dvd_card_of_forall_eq_or_eq (s := Finset.univ) (hr 0)
+      (fun i _ ↦ hdy i) (fun j _ ↦ hvy j) (by simpa only [map_prod] using hP)
+      (by simpa only [map_sum] using hS)
   obtain ⟨x, z, hx, hz, hxz⟩ := exists_toZModPow_three_apply_self_eq_of_four_le hb hbu h4 hdy
     (hvy 0)
   exact ⟨0, x, z, hx, hz, hxz⟩

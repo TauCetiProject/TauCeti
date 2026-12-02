@@ -154,8 +154,10 @@ theorem sliceAverage_congr_ae (h : f =ᵐ[stripMeasure] g) :
 /-- The slice average is additive on square integrable sections, almost everywhere. -/
 theorem sliceAverage_add_ae (hf : MemLp f 2 stripMeasure) (hg : MemLp g 2 stripMeasure) :
     sliceAverage (f + g) =ᵐ[stripMeasure] sliceAverage f + sliceAverage g := by
-  filter_upwards [ae_stripMeasure_of_ae_fst (ae_intervalIntegrable_slice hf),
-    ae_stripMeasure_of_ae_fst (ae_intervalIntegrable_slice hg)] with z hfz hgz
+  filter_upwards
+    [ae_stripMeasure_of_ae_fst (ae_intervalIntegrable_slice (hf.locallyIntegrable one_le_two)),
+    ae_stripMeasure_of_ae_fst (ae_intervalIntegrable_slice (hg.locallyIntegrable one_le_two))]
+    with z hfz hgz
   exact intervalIntegral.integral_add hfz hgz
 
 /-- The slice average is homogeneous. -/
@@ -245,7 +247,8 @@ theorem sliceAverageLp_jetOperator {V W : Type*} [NormedAddCommGroup V] [NormedS
     filter_upwards [coeFn_sliceAverageLp (jetOperator 2 stripMeasure M x),
       sliceAverage_congr_ae (coeFn_jetOperator hMb x), coeFn_jetOperator hMb (sliceAverageLp x),
       coeFn_sliceAverageLp x,
-      ae_stripMeasure_of_ae_fst (ae_intervalIntegrable_slice (Lp.memLp x))]
+      ae_stripMeasure_of_ae_fst
+        (ae_intervalIntegrable_slice ((Lp.memLp x).locallyIntegrable one_le_two))]
       with z h₁ h₂ h₃ h₄ hz
     rw [h₁, h₂, h₃, h₄, sliceAverage_apply_apply hM hz]
   · simp [jetOperator_of_not_memLp hMb]
@@ -259,7 +262,8 @@ theorem sliceAverageLp_compLpL [CompleteSpace E] [CompleteSpace F] (L : E →L[�
   filter_upwards [coeFn_sliceAverageLp (L.compLpL 2 stripMeasure x),
     sliceAverage_congr_ae (L.coeFn_compLpL x), L.coeFn_compLpL (sliceAverageLp x),
     coeFn_sliceAverageLp x,
-    ae_stripMeasure_of_ae_fst (ae_intervalIntegrable_slice (Lp.memLp x))]
+    ae_stripMeasure_of_ae_fst
+      (ae_intervalIntegrable_slice ((Lp.memLp x).locallyIntegrable one_le_two))]
     with z h₁ h₂ h₃ h₄ hz
   rw [h₁, h₂, h₃, h₄]
   exact sliceAverage_apply_apply (M := fun _ ↦ L) (fun _ _ ↦ rfl) hz

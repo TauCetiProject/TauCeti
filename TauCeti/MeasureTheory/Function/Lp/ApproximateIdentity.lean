@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Calculus.BumpFunction.Average
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -12,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Holder
+import TauCeti.Topology.MetricSpace.Holder
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
@@ -72,10 +74,16 @@ the set where convergence is measured.
   for bounded fields tested against integrable fields through a continuous bilinear map.
 * `TauCeti.tendsto_eLpNorm_normed_convolution_sub_restrict`: finite-`Lᵖ` convergence on a set
   from `Lᵖ` integrability on a positive thickening.
+* `TauCeti.exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub`: a function in `Lᵖ` on a measurable
+  subset of a ball, `2 ≤ p < ∞`, is the `L²` limit on that set of functions Hölder on the ball whose
+  `Lᵖ` norms are at most its own.
 * `TauCeti.tendsto_lintegral_enorm_normed_convolution_sub`: for an integrable function these
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub`: for a locally integrable function
   these convolutions converge in `L¹(K)` on every compact set `K`.
+* `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_indicator_sub`: mollifying the zero
+  extension of `f` from `U` converges to `f` in `L¹(V)` when `closure V` is compact and inside
+  `U`.
 * `ContinuousLinearMap.tendsto_setLIntegral_enorm_bilin_normedBump_sub`: mollifying both factors
   of a bilinear product of `Lᵖ` and `Lᵠ` functions converges in `L¹(W)` to the product of the
   limits.
@@ -144,7 +152,7 @@ theorem normedBumpLp_eq_convolutionLp (hp : p ≠ ∞) (phi : ContDiffBump (0 : 
 
 /-- The `Lᵖ` approximate identity is represented almost everywhere by the usual pointwise
 convolution of any `MemLp` representative. -/
-theorem normedBumpLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞)
+theorem normedBumpLp_ae_eq_convolution (hp : p ≠ ∞)
     (phi : ContDiffBump (0 : E)) {f : E → F} (hf : MemLp f p mu) :
     normedBumpLp hp phi mu (hf.toLp f) =ᵐ[mu] phi.normed mu ⋆[lsmul ℝ ℝ, mu] f := by
   rw [normedBumpLp_eq_convolutionLp]
@@ -167,7 +175,7 @@ theorem norm_normedBumpLp_le_one (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) :
 
 /-- Convolution with a normalized smooth bump does not increase the `Lᵖ` seminorm,
 for `1 ≤ p < ∞`. -/
-theorem eLpNorm_normed_convolution_le [CompleteSpace F] (hp : p ≠ ∞)
+theorem eLpNorm_normed_convolution_le (hp : p ≠ ∞)
     (phi : ContDiffBump (0 : E)) {f : E → F} (hf : MemLp f p mu) :
     eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu ≤ eLpNorm f p mu := by
   have h := (normedBumpLp (F := F) hp phi mu).le_of_opNorm_le
@@ -402,6 +410,41 @@ theorem tendsto_eLpNorm_normed_convolution_sub_restrict [CompleteSpace F] {I : T
     exact hy.trans hi
   exact (eLpNorm_congr_ae heq).trans_le (eLpNorm_mono_measure _ Measure.restrict_le_self)
 
+/-- **Mollified data on a subset of a ball.** A function `f ∈ Lᵖ(s)`, `2 ≤ p < ∞`, on a measurable
+set `s` inside a ball, cut off outside `s` and mollified, gives functions `fₖ ∈ L²`, Hölder on the
+ball, with `‖fₖ‖_{Lᵖ} ≤ ‖f‖_{Lᵖ(s)}` and `fₖ → f` in `L²(s)`. -/
+theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] (hp : 2 ≤ p)
+    (hp_top : p ≠ ∞) {s : Set E} (hs : MeasurableSet s) {x₀ : E} {R : ℝ} (hsR : s ⊆ ball x₀ R)
+    {f : E → F} (hf : MemLp f p (mu.restrict s)) :
+    ∃ fk : ℕ → E → F, (∀ k, ∃ K, HolderOnWith K 2⁻¹ (fk k) (ball x₀ R)) ∧
+      (∀ k, eLpNorm (fk k) p mu ≤ eLpNorm f p (mu.restrict s)) ∧ (∀ k, MemLp (fk k) 2 mu) ∧
+      Tendsto (fun k ↦ eLpNorm (fk k - f) 2 (mu.restrict s)) atTop (nhds 0) := by
+  have : IsFiniteMeasure (mu.restrict s) := isFiniteMeasure_restrict.2
+    (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hsR))
+  set g := s.indicator f
+  have hgp : MemLp g p mu := (memLp_indicator_iff_restrict hs.nullMeasurableSet).2 hf
+  have hg2 : MemLp g 2 mu :=
+    (memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (hf.mono_exponent hp)
+  set φ : ℕ → ContDiffBump (0 : E) := fun k ↦ ContDiffBump.shrinking one_pos k
+  refine ⟨fun k ↦ (φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g, fun k ↦ ?_,
+    fun k ↦ (eLpNorm_normed_convolution_le hp_top (φ k) hgp).trans_eq
+      (eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet),
+    fun k ↦ (eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hg2).trans_lt hg2, ?_⟩
+  · -- The mollifications are smooth, hence Hölder on the ball.
+    have hsmooth : ContDiff ℝ 1 ((φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g) :=
+      (φ k).contDiff_normed_convolution (hg2.locallyIntegrable one_le_two)
+    obtain ⟨K, hK⟩ := LocallyLipschitzOn.exists_holderOnWith_of_isCompact
+      (hsmooth.locallyLipschitz.locallyLipschitzOn (s := univ)) (α := 2⁻¹) (by norm_num)
+      (isCompact_closedBall x₀ R) (subset_univ _)
+    exact ⟨K, hK.mono ball_subset_closedBall⟩
+  -- On `s`, `fₖ - f = fₖ - g`, and `fₖ → g` in `L²`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top
+      (ContDiffBump.tendsto_rOut_shrinking one_pos) hg2) (fun _ ↦ zero_le) fun k ↦ ?_
+  refine (eLpNorm_congr_ae ?_).trans_le (eLpNorm_mono_measure _ Measure.restrict_le_self)
+  filter_upwards [ae_restrict_mem hs] with x hx
+  simp only [Pi.sub_apply, g, φ, indicator_of_mem hx]
+
 /-- **Mollification converges in `L¹_loc`.** For a locally integrable `f` and normalized smooth
 bumps `phi i` centred at zero whose outer radii tend to zero, the classical convolutions
 `(phi i).normed mu ⋆ f` converge to `f` in `L¹(K)` for every compact set `K`. -/
@@ -416,6 +459,23 @@ theorem tendsto_setLIntegral_enorm_normed_convolution_sub [CompleteSpace F] {I :
       ((memLp_one_iff_integrable.mpr (hf.integrableOn_isCompact hK.cthickening)).mono_measure
         (Measure.restrict_mono_set mu (thickening_subset_cthickening 1 K))))
     (.of_forall fun _ ↦ zero_le) (.of_forall fun _ ↦ lintegral_eNorm_le_eLpNorm_one)
+
+/-- **Mollifying a zero extension converges on relatively compact subsets.** If the zero extension
+of `f` from `U` is locally integrable, the classical convolutions of that extension with
+normalized smooth bumps whose outer radii tend to zero converge to `f` in `L¹(V)` for every set
+`V` whose closure is compact and contained in `U`. -/
+theorem tendsto_setLIntegral_enorm_normed_convolution_indicator_sub [CompleteSpace F] {I : Type*}
+    {l : Filter I} {phi : I → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i ↦ (phi i).rOut) l (nhds 0)) {U : Set E} {f : E → F}
+    (hf : LocallyIntegrable (U.indicator f) mu) {V : Set E} (hVc : IsCompact (closure V))
+    (hVU : closure V ⊆ U) :
+    Tendsto (fun i ↦ ∫⁻ x in V, ‖((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] U.indicator f) x - f x‖ₑ
+      ∂mu) l (nhds 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_setLIntegral_enorm_normed_convolution_sub hphi hf hVc) (fun _ ↦ zero_le)
+    fun i ↦ (lintegral_mono_set subset_closure).trans (le_of_eq ?_)
+  exact setLIntegral_congr_fun isClosed_closure.measurableSet fun x hx ↦ by
+    rw [indicator_of_mem (hVU hx)]
 
 section Bilinear
 

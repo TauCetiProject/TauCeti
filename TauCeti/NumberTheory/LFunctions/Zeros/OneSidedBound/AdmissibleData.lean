@@ -190,7 +190,7 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
   have ⟨hW, _, _, hend⟩ := hroom _ hlo hhi
   have hQ := (P.q₁_mul_d_dvd_q₂ s).trans (dvd_pow_self _ two_ne_zero)
   have hdQ := (dvd_mul_left P.d (P.q₁ s)).trans hQ
-  have h₄ := (by decide : 4 ∣ 18480).trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
+  have h₄ := (by decide : 4 ∣ 1680).trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
   obtain ⟨p, q, hpq, hp, hq, hpQ, hqQ, hpI, hqI, z, hz⟩ := hpair b _ hlo hend
     (by simpa using hdQ) fun U hU ↦ hwin₀ s hq₂ U ⟨(zero_le_one.trans hW).trans hU.1, hU.2⟩
   have hcast {p : ℕ} (hp : p ∈ Icc (b ^ 10) (b ^ 11)) :

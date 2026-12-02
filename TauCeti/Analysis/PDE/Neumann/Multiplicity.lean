@@ -66,17 +66,16 @@ theorem ker_mixedOperator_laplacian_empty (htop : w1pVanishingOnSubmodule mu Ome
         (1 : Matrix ι ι ℝ)) ∅).ker =
       (LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).map
         (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
-  ext f
-  simp only [mem_ker_mixedOperator_laplacian_iff (Set.empty_disjoint _), Submodule.mem_map,
-    LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradientL_apply, W1p.valueL_apply]
-  constructor
-  · rintro ⟨u, hu, hgrad⟩
-    exact ⟨u, hgrad, hu⟩
-  · rintro ⟨u, hgrad, hu⟩
-    have hmem : u ∈ w1pVanishingOnSubmodule mu Omega 2 ∅ := by
-      rw [htop]
-      exact ClosedSubmodule.mem_top
-    exact ⟨⟨u, hmem⟩, hu, hgrad⟩
+  have hval : (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := ∅)).toLinearMap =
+      (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap ∘ₗ (W1pVanishingOn mu Omega 2 ∅).subtype :=
+    LinearMap.ext fun u ↦ by simp
+  rw [ker_mixedOperator_laplacian_eq_map (Set.empty_disjoint _), hval, Submodule.map_comp]
+  congr 1
+  -- Every `u ∈ H¹(Ω)` lies in `H¹_∅(Ω)`.
+  rw [Submodule.map_comap_subtype, inf_eq_right.2]
+  intro u _
+  rw [ClosedSubmodule.mem_toSubmodule_iff, htop]
+  exact ClosedSubmodule.mem_top
 
 /-- **The multiplicity of the Neumann eigenvalue `0` is the number of components.** Let `Ω` be an
 open set of finite measure with finitely many connected components, on which
@@ -90,8 +89,7 @@ theorem finrank_ker_mixedOperator_laplacian_empty
     finrank ℝ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) ∅).ker =
       Nat.card (ConnectedComponents (Omega : Set (EuclideanSpace ℝ ι))) := by
-  rw [ker_mixedOperator_laplacian_empty htop, ← W1p.finrank_ker_gradientL (mu := mu) (p := 2)]
-  exact (Submodule.equivMapOfInjective _ W1p.valueL_injective _).finrank_eq.symm
+  rw [ker_mixedOperator_laplacian_empty htop, W1p.finrank_map_valueL_ker_gradientL]
 
 /-- **The Neumann eigenvalue `0` is simple on a connected domain.** Let `Ω` be a nonempty
 preconnected open set of finite measure on which `H¹_∅(Ω) = H¹(Ω)`, as on a bounded connected

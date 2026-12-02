@@ -54,6 +54,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   empty type is trivial.
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
+* `OrthonormalBasis.norm_sq_smul_eq_inner_smul`: if the coordinates of `x` and `y` satisfy
+  `xᵢ yⱼ = xⱼ yᵢ`, then `‖x‖² y = ⟪x, y⟫ x`.
 * `OrthonormalBasis.toBasis_equiv_refl`: for two finite orthonormal bases over the same index type,
   `Basis.equiv` along `Equiv.refl` agrees with `d₀.repr.trans c.repr.symm`.
 * `LinearMap.toMatrix_orthonormalBasis_apply`: the entries of the matrix of a linear map in
@@ -148,6 +150,18 @@ theorem repr_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) (S : E →ₗ[
   classical
   conv_lhs => rw [← b.sum_repr x]
   simp [map_sum, hb, smul_smul, mul_comm, Pi.single_apply]
+
+/-- If the coordinates of `x` and `y` in an orthonormal basis satisfy `xᵢ yⱼ = xⱼ yᵢ`, then
+`‖x‖² y = ⟪x, y⟫ x`. -/
+theorem norm_sq_smul_eq_inner_smul (b : OrthonormalBasis ι 𝕜 E) {x y : E}
+    (h : ∀ i j, ⟪b i, x⟫_𝕜 * ⟪b j, y⟫_𝕜 = ⟪b j, x⟫_𝕜 * ⟪b i, y⟫_𝕜) :
+    ((‖x‖ : 𝕜) ^ 2) • y = ⟪x, y⟫_𝕜 • x := by
+  refine b.repr.injective ?_
+  ext j
+  simp only [OrthonormalBasis.repr_apply_apply, inner_smul_right]
+  rw [← inner_self_eq_norm_sq_to_K, ← b.sum_inner_mul_inner x x, ← b.sum_inner_mul_inner x y]
+  simp only [Finset.sum_mul, mul_assoc]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [h, mul_comm ⟪b j, x⟫_𝕜]
 
 /-- For two orthonormal bases indexed by the same finite type, the algebraic `Basis.equiv` along
 `Equiv.refl ι` coincides with `d₀.repr.trans c.repr.symm`. -/

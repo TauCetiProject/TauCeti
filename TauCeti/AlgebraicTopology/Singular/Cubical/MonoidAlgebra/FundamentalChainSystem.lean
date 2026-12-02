@@ -61,6 +61,13 @@ fundamental classes exist between two representing continuation chain systems
 (`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`); their
 push-forwards are the chain homotopies between the continuation maps of the two ends.
 
+The faces `M x y × U y` of the compactified unstable manifolds `U x` of the critical points are
+discharged in the same way, with no sign at all. So, over a representing twisting chain system of
+the trajectory spaces, representing cell chain systems of the fundamental classes of the unstable
+manifolds exist (`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`); their
+push-forwards into the Moore paths of the base solve the cocycle equation of the Barraud–Cornea
+cocycle.
+
 No orientations enter: with integral coefficients the face condition compares the boundary
 orientation of each face with its product orientation, which is not done here.
 
@@ -72,6 +79,8 @@ orientation of each face with its product orientation, which is not done here.
   representing continuation chain systems.
 * `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`: and representing
   parametrized chain systems between two representing continuation chain systems.
+* `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`: and representing cell
+  chain systems over a representing twisting chain system.
 
 ## References
 
@@ -81,7 +90,7 @@ orientation of each face with its product orientation, which is not done here.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Proposition 5.2.6, and Chapter 6,
   the fundamental chains of the spaces of continuation trajectories and of their one-parameter
-  families.
+  families, and Chapter 7, the Latour cells.
 * A. Hatcher, *Algebraic Topology*, Section 3.3, the mod `2` fundamental class.
 -/
 
@@ -591,5 +600,85 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units [Sub
       (hκHj x z y hyz hzx) ha _ _
 
 end Parametrized
+
+section Cell
+
+variable {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)} {S : TwistingChainSystem ind ι k}
+
+/-- **Representing cell chain systems of fundamental classes when `1` is the only unit.** Let `k`
+be a commutative ring whose only unit is `1`, such as `ZMod 2`, and let `S` be a twisting chain
+system representing classes `μ x y ∈ H(M x y, ∂ M x y; k)`, where `∂ M x y` is the complement of
+an open subset `o x y (O x y)`. Suppose that:
+
+* when `ind y < ind x`, `O x y` is a manifold of dimension `ind x - ind y - 1` and `μ x y`
+  generates the local homology at every point of `O x y`, as the fundamental class relative to
+  the boundary does;
+* each `U x` is a compact Hausdorff space containing an open subset `j x (W x)`, a copy of
+  `W x`, whose complement is the boundary `∂ U x`; when `0 ≤ ind x`, `ν x ∈ H(U x, ∂ U x; k)`
+  generates the local homology at every point of `W x`, as the fundamental class relative to the
+  boundary of a manifold of dimension `ind x` does, and when `0 < ind x`, `∂ U x` is collared and a
+  manifold of dimension `ind x - 1`;
+* the composition maps `κ x y : M x y × U y → U x` are associative, land in `∂ U x` for
+  `0 ≤ ind y < ind x`, and are open embeddings into `∂ U x` on the interiors `O x y × W y`;
+* the images of these interiors, the interiors of the faces, are together dense in `∂ U x`, the
+  face of every other `y'` misses the interior of the face of `y`, and `κ x y` carries the
+  boundary `∂ M x y × U y ∪ M x y × ∂ U y` of the product off the interior of its face.
+
+Then some cell chain system over `S` represents the classes `ν`. For the compactified unstable
+manifolds of a Morse function, the Latour cells, this is the existence over `ℤ/2` of fundamental
+chains rel boundary whose boundaries are the sums of the products of the representing chains of
+the trajectory spaces with the chains of the smaller cells (BDHO, Chapter 7). The Künneth step at
+an interior point of a face `M x y × U y` uses the dimension of the factor `M x y` only. -/
+theorem CellChainSystem.exists_isRepresenting_of_subsingleton_units [Subsingleton kˣ]
+    [∀ x y, T1Space (M x y)] [∀ x, T2Space (U x)] [∀ x, CompactSpace (U x)]
+    {O : P → P → Type u} [∀ x y, TopologicalSpace (O x y)] {o : ∀ x y, O x y → M x y}
+    (ho : ∀ x y, IsOpenEmbedding (o x y))
+    {F : P → P → Type u} [∀ x y, NormedAddCommGroup (F x y)] [∀ x y, NormedSpace ℝ (F x y)]
+    [∀ x y, FiniteDimensional ℝ (F x y)] [∀ x y, ChartedSpace (F x y) (O x y)]
+    (hF : ∀ x y, ind y < ind x → finrank ℝ (F x y) = (ind x - ind y - 1).toNat)
+    {μ : ∀ x y, ((TopPair.ofSubset (range (o x y))ᶜ).cubicalChainComplex k).homology
+      (ind x - ind y - 1).toNat}
+    (hμ : ∀ x y, ind y < ind x → ∀ r : O x y, (k ∙ localHomologyRestriction (ModuleCat.of k k)
+      (singleton_subset_iff.2 (mem_range_self r)) _
+        ((TopPair.singularCubicalHomologyIso k _ _).inv.hom (μ x y))) = ⊤)
+    (hS : S.IsRepresenting (fun x y ↦ (range (o x y))ᶜ) μ)
+    {W : P → Type u} [∀ x, TopologicalSpace (W x)] {j : ∀ x, W x → U x}
+    (hj : ∀ x, IsOpenEmbedding (j x))
+    {E : P → Type u} [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)]
+    [∀ x, FiniteDimensional ℝ (E x)] [∀ x, ChartedSpace (E x) ↥(range (j x))ᶜ]
+    (hE : ∀ x, 0 < ind x → finrank ℝ (E x) = (ind x - 1).toNat)
+    (hcol : ∀ x, 0 < ind x → IsCollared (Subtype.val : ↥(range (j x))ᶜ → U x))
+    {ν : ∀ x, ((TopPair.ofSubset (range (j x))ᶜ).cubicalChainComplex k).homology (ind x).toNat}
+    (hν : ∀ x, 0 ≤ ind x → ∀ r : W x, (k ∙ localHomologyRestriction (ModuleCat.of k k)
+      (singleton_subset_iff.2 (mem_range_self r)) _
+        ((TopPair.singularCubicalHomologyIso k _ _).inv.hom (ν x))) = ⊤)
+    (hκ : ∀ x y z (a : M x y) (b : M y z) (c : U z),
+      κ x z (ι x y z (a, b), c) = κ x y (a, κ y z (b, c)))
+    (hκB : ∀ x y, 0 ≤ ind y → ind y < ind x → ∀ p, κ x y p ∈ (range (j x))ᶜ)
+    (hκj : ∀ x y (h₀ : 0 ≤ ind y) (hyx : ind y < ind x),
+      IsOpenEmbedding fun r : O x y × W y ↦
+        (κ x y).codRestrict (range (j x))ᶜ (hκB x y h₀ hyx) (o x y r.1, j y r.2))
+    (hU : ∀ x, 0 < ind x → Dense {a : ↥(range (j x))ᶜ | ∃ y, 0 ≤ ind y ∧ ind y < ind x ∧
+      (a : U x) ∈ range fun r : O x y × W y ↦ κ x y (o x y r.1, j y r.2)})
+    (hUκ : ∀ x y y', 0 ≤ ind y' → ind y' < ind x → y' ≠ y →
+      Disjoint (range (κ x y')) (range fun r : O x y × W y ↦ κ x y (o x y r.1, j y r.2)))
+    (hUB : ∀ x y (h₀ : 0 ≤ ind y) (hyx : ind y < ind x),
+      MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset (range (o x y))ᶜ).fst ⊗
+          (TopPair.ofSubset (range (j y))ᶜ).fst))
+          ((κ x y).codRestrict (range (j x))ᶜ (hκB x y h₀ hyx)))
+        ((TopPair.ofSubset (range (o x y))ᶜ).prodSubspace (TopPair.ofSubset (range (j y))ᶜ))
+        (Subtype.val ⁻¹' range fun r : O x y × W y ↦ κ x y (o x y r.1, j y r.2))ᶜ) :
+    ∃ C : CellChainSystem κ S, C.IsRepresenting (fun x ↦ (range (j x))ᶜ) ν := by
+  have (x : P) : CompactSpace ↥(range (j x))ᶜ :=
+    isCompact_iff_compactSpace.1 (hj x).isOpen_range.isClosed_compl.isCompact
+  refine CellChainSystem.exists_isRepresenting_of_faces hS (E := E) hE hκ hκB
+    (fun x y ↦ range fun r : O x y × W y ↦ κ x y (o x y r.1, j y r.2)) hU hUκ hUB
+    fun x y h₀ hyx a ha ↦ ?_
+  -- On a face there is no sign.
+  exact (face_eq_negOnePow_smul_of_subsingleton_units (ho x y) (hj y) (hcol x (by omega))
+    (hF x y hyx) _ (hE x (by omega)) _ (hμ x y hyx) (hν y h₀) (hν x (by omega)) _ _
+    (hκj x y h₀ hyx) ha _ 0).trans (by rw [Int.negOnePow_zero, one_smul])
+
+end Cell
 
 end TauCeti

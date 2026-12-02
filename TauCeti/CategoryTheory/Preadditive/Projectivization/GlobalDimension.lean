@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.AdditiveGenerator
-public import TauCeti.CategoryTheory.Preadditive.Projectivization
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 public import TauCeti.RingTheory.GlobalDimension
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 import Mathlib.CategoryTheory.Generator.Preadditive

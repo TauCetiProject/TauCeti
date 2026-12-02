@@ -58,8 +58,8 @@ sense in which the quotient `rad(X, Y) / rad²(X, Y)` is the space of irreducibl
 of the Auslander-Reiten quiver is a basis vector of that quotient over the residue division rings
 `End X / rad(End X)` and `End Y / rad(End Y)`, a bimodule structure that is not built here; this
 file supplies the two subgroups, their ideal properties and, over a linear category, their submodule
-views, and `TauCeti.CategoryTheory.Preadditive.Radical.Quotient` forms the underlying quotient on
-top of them.
+views, and `TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic` forms the underlying
+quotient on top of them.
 
 The engine of the whole development is **Jacobson's lemma** in its categorical form
 (`CategoryTheory.isIso_id_sub_comp_comm`): for `a : X ⟶ Y` and `b : Y ⟶ X`, the endomorphism
@@ -207,6 +207,15 @@ theorem mem_jacobsonRadical_iff_isIso_id_sub_comp_left {X Y : C} {f : X ⟶ Y} :
     f ∈ jacobsonRadical X Y ↔ ∀ g : Y ⟶ X, IsIso (𝟙 Y - g ≫ f) :=
   ⟨fun hf g => (isIso_id_sub_comp_comm f g).1 (hf g),
     fun hf g => (isIso_id_sub_comp_comm f g).2 (hf g)⟩
+
+/-- A morphism in the opposite category lies in the radical exactly when its unop does. -/
+@[simp]
+theorem mem_jacobsonRadical_iff_unop {X Y : Cᵒᵖ} {f : X ⟶ Y} :
+    f ∈ jacobsonRadical X Y ↔ f.unop ∈ jacobsonRadical Y.unop X.unop := by
+  rw [mem_jacobsonRadical_iff_isIso_id_sub_comp_left,
+    mem_jacobsonRadical_iff_isIso_id_sub_comp_right]
+  exact (opEquiv Y X).forall_congr fun g ↦ by
+    simp only [opEquiv_apply, ← isIso_unop_iff, unop_sub, unop_id, unop_comp]
 
 /-! ### The radical is a two-sided ideal -/
 

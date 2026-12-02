@@ -32,6 +32,8 @@ dominates both coordinate norms, which gives the mixed decay estimate without a 
 * `SchwartzMap.seminorm_sliceRightCLM_le`: a bound uniform in the first variable.
 * `SchwartzMap.norm_pow_mul_seminorm_sliceRightCLM_le`: rapid decay of slice seminorms in the
   first variable.
+* `SchwartzMap.exists_norm_le_mul_one_add_norm_snd_rpow_neg`: rapid decay in the second variable,
+  uniformly in the first.
 -/
 
 public section
@@ -107,5 +109,22 @@ theorem norm_pow_mul_seminorm_sliceRightCLM_le (f : 𝓢(P × E, F))
 theorem seminorm_sliceRightCLM_le (f : 𝓢(P × E, F)) (k n : ℕ) (p : P) :
     SchwartzMap.seminorm 𝕜 k n (sliceRightCLM 𝕜 p f) ≤ SchwartzMap.seminorm 𝕜 k n f := by
   simpa using norm_pow_mul_seminorm_sliceRightCLM_le f 0 k n p
+
+/-- A Schwartz function on a product decays faster than any power in the second variable,
+uniformly in the first. -/
+theorem exists_norm_le_mul_one_add_norm_snd_rpow_neg (f : 𝓢(P × E, F)) (k : ℕ) :
+    ∃ C, ∀ p x, ‖f (p, x)‖ ≤ C * (1 + ‖x‖) ^ (-(k : ℝ)) := by
+  refine ⟨2 ^ k * (Finset.Iic (k, 0)).sup (fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) f,
+    fun p x ↦ ?_⟩
+  have h := one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) le_rfl le_rfl f (p, x)
+  rw [norm_iteratedFDeriv_zero] at h
+  have hx : (1 + ‖x‖) ^ k ≤ (1 + ‖(p, x)‖) ^ k := by
+    gcongr
+    exact norm_snd_le (p, x)
+  rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv,
+    le_div_iff₀ (by positivity)]
+  calc ‖f (p, x)‖ * (1 + ‖x‖) ^ k ≤ (1 + ‖(p, x)‖) ^ k * ‖f (p, x)‖ := by
+        rw [mul_comm]; gcongr
+    _ ≤ _ := h
 
 end SchwartzMap

@@ -78,6 +78,17 @@ namespace FiniteRankBundleCore
 
 variable {𝕜 B}
 
+/-- Change the coordinate labels of a fixed-rank model along an equality of ranks. -/
+def rankCongr (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ} (h : m = n) :
+    (Fin m → 𝕜) ≃L[𝕜] (Fin n → 𝕜) :=
+  ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ 𝕜) (finCongr h)
+
+@[simp]
+theorem rankCongr_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ} (h : m = n)
+    (v : Fin m → 𝕜) (i : Fin n) :
+    rankCongr 𝕜 h v i = v (Fin.cast h.symm i) := by
+  simp [rankCongr, ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+
 /-- To prove a property of point-indexed cores, one may assume the chosen index function
 is definitionally the identity. This avoids unpacking the fields of `VectorBundleCore`. -/
 @[elab_as_elim] theorem induction_on {motive : FiniteRankBundleCore 𝕜 B → Prop}

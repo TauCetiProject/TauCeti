@@ -366,22 +366,22 @@ theorem IsMorse.exists_finite_cwComplex_homotopyEquiv [CompactSpace M] (hf : IsM
       ∀ m, Nonempty (cell (univ : Set W) m ≃
         ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = m}) := by
   obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
-    exists_isRegularValue_forall_mem_Ioc (I := I) hf.contMDiff.continuous
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
   -- Below the minimum of `f` the sublevel is empty, the empty CW complex.
   have : IsEmpty {x | f x ≤ a} := ⟨fun x ↦ (not_le.2 (hf' x).1) x.property⟩
   obtain ⟨W, _, _, _, -, e, -, -, -, c, -⟩ := hf.exists_cwComplex_extension_homotopyEquiv_sublevel
     hab hcompact ha hb PEmpty.{u + 1} Homeomorph.empty.toHomotopyEquiv
-  -- The `m`-cells of `W` are the critical points of index `m`, since all values lie in `(a, b]`.
+  -- The `m`-cells of `W` are the critical points of index `m`, since all values lie in `(a, b)`.
   have hcell (m : ℕ) : cell (univ : Set W) m ≃
       ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = m} := by
     have : IsEmpty (cell (univ : Set PEmpty.{u + 1}) m) := ⟨fun j ↦ (map m j 0).elim⟩
     refine (c m).trans ((Equiv.emptySum _ _).trans (Set.equivOfEq ?_))
     ext x
     simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage]
-    have := hf' x
+    have := Ioo_subset_Ioc_self (hf' x)
     tauto
   -- Above the maximum of `f` the sublevel is all of `M`.
-  have hM : {x | f x ≤ b} = univ := eq_univ_of_forall fun x ↦ (hf' x).2
+  have hM : {x | f x ≤ b} = univ := eq_univ_of_forall fun x ↦ (hf' x).2.le
   have := finite_sigma_criticalPoints (I := I) hf.finite_criticalPoints
   exact ⟨W, _, ‹_›, ‹_›, RelCWComplex.finite_of_finite_cells (.of_equiv _
       (Equiv.sigmaCongrRight fun m ↦ (hcell m).symm)),

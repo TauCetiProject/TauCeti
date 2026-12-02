@@ -67,7 +67,7 @@ theorem inGeneralPosition_embeddingsMatrix_col
   classical
   -- Some `n` columns of the embeddings matrix have a nonzero minor.
   obtain ⟨e₀, he₀⟩ := Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.mp
-    (Algebra.linearIndependent_embeddingsMatrix_row hcard hα)
+    (Algebra.linearIndependent_embeddingsMatrix_row hcard.ge hα)
   rw [inGeneralPosition_iff_det_ne_zero]
   intro e he
   -- Any other `n` columns are obtained by applying an automorphism `τ` to those.

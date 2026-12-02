@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Globular
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Pasting
+
+/-!
+# Pasting vertical globular adjunction squares
+
+Vertical globular evaluation reverses the left components of adjunction maps.
+Pasting along consecutive paths therefore evaluates to horizontal composition
+of conjugate pairs, conjugated by the specified-adjunction path comparisons.
+These comparisons retain the units and counits and reverse the right components.
+Empty paths are allowed throughout.
+
+## References
+
+* A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
+  Structures **34** (2026), article 26; Example 3.10.
+* Mathlib's bicategory of specified adjunctions, by Joël Riou.
+-/
+
+public section
+
+universe w v u
+
+namespace TauCeti.Bicategory.leftAdjointDoubleCategory
+
+open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
+
+variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b c : B}
+
+/-- The horizontal identity square evaluates to the identity left component, even
+when its vertical boundary is empty. -/
+-- Use this formula explicitly: simp normalizes the dependent cell type before matching.
+theorem verticalCellEquiv_hId (l : @Path B (adjunctionQuiver B) a b) :
+    verticalCellEquiv l l ((leftAdjointDoubleCategory B).hId l) =
+      𝟙 l.evalAdjunction.l := by
+  rw [verticalCellEquiv_apply, cellEquiv_hId]
+  simp
+
+/-- Consecutive vertical globular squares paste as reversed left components, with
+the comparisons of the fully specified evaluated adjunctions at both ends. -/
+theorem verticalCellEquiv_vComp
+    {l r : @Path B (adjunctionQuiver B) a b}
+    {l' r' : @Path B (adjunctionQuiver B) b c}
+    (α : (leftAdjointDoubleCategory B).Cell Path.nil Path.nil l r)
+    (β : (leftAdjointDoubleCategory B).Cell Path.nil Path.nil l' r') :
+    verticalCellEquiv (@Path.comp B (adjunctionQuiver B) _ _ _ l l')
+        (@Path.comp B (adjunctionQuiver B) _ _ _ r r')
+        ((leftAdjointDoubleCategory B).vComp α β) =
+      (Adj.lIso (Path.evalAdjunctionComp r r')).hom ≫
+        verticalCellEquiv l r α ▷ r'.evalAdjunction.l ≫
+          l.evalAdjunction.l ◁ verticalCellEquiv l' r' β ≫
+            (Adj.lIso (Path.evalAdjunctionComp l l')).inv := by
+  rw [verticalCellEquiv_apply, cellEquiv_vComp,
+    verticalCellEquiv_apply, verticalCellEquiv_apply]
+  simp only [Path.eval_nil, leftAdjointSquare.hcomp]
+  bicategory
+
+/-- Evaluation preserves consecutive pasting as an equality of full conjugate pairs.
+The left component points from the right boundary to the left boundary; the right
+component and its conjugacy follow in Mathlib's bicategory of specified adjunctions. -/
+theorem verticalEvaluation_vComp
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
+    {l' r' : (leftAdjointDoubleCategory B).VerticalGlobular b c}
+    (α : l ⟶ r) (β : l' ⟶ r') :
+    ((verticalEvaluation B a c).map
+        ((leftAdjointDoubleCategory B).transpose.hCompFunctor.map (Prod.mkHom α β))).unop =
+      (Path.evalAdjunctionComp r.edge r'.edge).hom ≫
+        ((verticalEvaluation B a b).map α).unop ▷ r'.edge.evalAdjunction ≫
+          l.edge.evalAdjunction ◁ ((verticalEvaluation B b c).map β).unop ≫
+            (Path.evalAdjunctionComp l.edge l'.edge).inv := by
+  apply Adj.hom₂_ext
+  -- Evaluation objects are opaque functor applications; erw identifies their
+  -- underlying specified adjunctions before projecting composition and whiskering.
+  erw [verticalEvaluation_map_τl, Adj.comp_τl, Adj.comp_τl, Adj.comp_τl,
+    Adj.whiskerRight_τl, Adj.whiskerLeft_τl, verticalEvaluation_map_τl,
+    verticalEvaluation_map_τl]
+  rw [VerticalGlobular.homEquiv_apply, VerticalGlobular.homEquiv_apply,
+    VerticalGlobular.homEquiv_apply]
+  -- Vertical globular morphisms are horizontal globular morphisms in the transpose.
+  -- erw reduces that wrapper to expose hCompFunctor.map and then vertical pasting.
+  erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
+  exact verticalCellEquiv_vComp α.cell β.cell
+
+end TauCeti.Bicategory.leftAdjointDoubleCategory
+
+namespace TauCeti.Bicategory.rightAdjointDoubleCategory
+
+open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
+
+variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b c : B}
+
+/-- The horizontal identity square evaluates to the identity right component. -/
+-- Use this formula explicitly: simp normalizes the dependent cell type before matching.
+theorem verticalCellEquiv_hId (l : @Path B (adjunctionQuiver B) a b) :
+    verticalCellEquiv l l ((rightAdjointDoubleCategory B).hId l) =
+      𝟙 l.evalAdjunction.r := by
+  rw [verticalCellEquiv_apply, hId]
+  simp
+
+/-- Right components paste in reverse path order. The end comparisons are the right
+components of isomorphisms of fully specified adjunctions. -/
+theorem verticalCellEquiv_vComp
+    {l r : @Path B (adjunctionQuiver B) a b}
+    {l' r' : @Path B (adjunctionQuiver B) b c}
+    (α : (rightAdjointDoubleCategory B).Cell Path.nil Path.nil l r)
+    (β : (rightAdjointDoubleCategory B).Cell Path.nil Path.nil l' r') :
+    verticalCellEquiv (@Path.comp B (adjunctionQuiver B) _ _ _ l l')
+        (@Path.comp B (adjunctionQuiver B) _ _ _ r r')
+        ((rightAdjointDoubleCategory B).vComp α β) =
+      (Adj.rIso (Path.evalAdjunctionComp l l')).hom ≫
+        l'.evalAdjunction.r ◁ verticalCellEquiv l r α ≫
+          verticalCellEquiv l' r' β ▷ r.evalAdjunction.r ≫
+            (Adj.rIso (Path.evalAdjunctionComp r r')).inv := by
+  rw [verticalCellEquiv_apply, vComp_def,
+    verticalCellEquiv_apply, verticalCellEquiv_apply]
+  simp only [Path.eval_nil, rightAdjointSquare.hcomp]
+  -- The cell carrier is opaque across modules; expose its ambient 2-cell type
+  -- so bicategory coherence can recognize the two nonstructural morphisms.
+  change l.evalAdjunction.r ≫ 𝟙 a ⟶ 𝟙 b ≫ r.evalAdjunction.r at α
+  change l'.evalAdjunction.r ≫ 𝟙 b ⟶ 𝟙 c ≫ r'.evalAdjunction.r at β
+  bicategory
+
+/-- Right-adjoint globular evaluation preserves consecutive pasting as the same
+horizontal composite of conjugate pairs as left-adjoint evaluation. -/
+theorem verticalEvaluation_vComp
+    {l r : (rightAdjointDoubleCategory B).VerticalGlobular a b}
+    {l' r' : (rightAdjointDoubleCategory B).VerticalGlobular b c}
+    (α : l ⟶ r) (β : l' ⟶ r') :
+    ((verticalEvaluation B a c).map
+        ((rightAdjointDoubleCategory B).transpose.hCompFunctor.map (Prod.mkHom α β))).unop =
+      (Path.evalAdjunctionComp r.edge r'.edge).hom ≫
+        ((verticalEvaluation B a b).map α).unop ▷ r'.edge.evalAdjunction ≫
+          l.edge.evalAdjunction ◁ ((verticalEvaluation B b c).map β).unop ≫
+            (Path.evalAdjunctionComp l.edge l'.edge).inv := by
+  apply Adj.hom₂_ext
+  apply (conjugateEquiv _ _).injective
+  -- Evaluation objects are opaque functor applications; erw identifies their
+  -- underlying specified adjunctions before projecting composition and whiskering.
+  erw [Adj.Hom₂.conjugateEquiv_τl, Adj.Hom₂.conjugateEquiv_τl]
+  erw [verticalEvaluation_map_τr, Adj.comp_τr, Adj.comp_τr, Adj.comp_τr,
+    Adj.whiskerRight_τr, Adj.whiskerLeft_τr, verticalEvaluation_map_τr,
+    verticalEvaluation_map_τr]
+  -- Reduce the vertical-globular transpose wrapper to expose the pasted cell.
+  erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
+  erw [verticalCellEquiv_vComp]
+  simp only [Adj.rIso_hom, Adj.rIso_inv]
+  erw [Category.assoc, Category.assoc, whisker_exchange_assoc]
+  -- The transpose cell carrier and Prod.mkHom projections reduce definitionally
+  -- to the original right-adjoint squares α.cell and β.cell.
+  rfl
+
+end TauCeti.Bicategory.rightAdjointDoubleCategory

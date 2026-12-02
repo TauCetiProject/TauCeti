@@ -37,6 +37,8 @@ action `dπ(Y)` is continuous, since `P_k(dπ(Y) v) ≤ C P_{k+1}(v)`.
 * `ContRepresentation.LieSmoothSpace I π X`: the smooth vectors of `π`, with the topology of
   the word seminorms of `X`.
 * `ContRepresentation.LieSmoothSpace.seminormFamily I π X`: the word seminorms `P_k` on it.
+* `ContRepresentation.LieSmoothSpace.wordJet`: the vector of all derived words of length at
+  most `k` applied to a smooth vector.
 * `ContRepresentation.LieSmoothSpace.inclusion`: the inclusion into `V`, as a continuous linear
   map.
 * `ContRepresentation.LieSmoothSpace.derivative`: the derived action `dπ(Y)` of an element `Y`
@@ -198,6 +200,25 @@ theorem seminormFamily_apply (k : ℕ) (v : LieSmoothSpace I π X) :
     seminormFamily I π X k v = wordSeminorm I π X k v.toSmooth :=
   (rfl)
 
+omit [Fintype ι] in
+/-- The family of all word derivatives through order `k`. -/
+def wordJet (k : ℕ) : LieSmoothSpace I π X →ₗ[𝕜] (BoundedWord ι k → V) :=
+  LinearMap.pi fun w ↦ (lieSmoothVectors I π).subtype ∘ₗ wordAction I π X (List.ofFn w.2)
+    ∘ₗ (linearEquiv I π X).toLinearMap
+
+omit [Fintype ι] in
+/-- A component of the word jet is the corresponding derived word applied to the vector. -/
+@[simp]
+theorem wordJet_apply (k : ℕ) (v : LieSmoothSpace I π X) (w : BoundedWord ι k) :
+    wordJet k v w = (wordAction I π X (List.ofFn w.2) v.toSmooth : V) := by
+  simp [wordJet]
+
+/-- The order-`k` word seminorm is bounded by a multiple of the norm of the order-`k` word jet. -/
+theorem seminormFamily_le_card_mul_norm_wordJet (k : ℕ) (v : LieSmoothSpace I π X) :
+    seminormFamily I π X k v ≤ Fintype.card (BoundedWord ι k) * ‖wordJet k v‖ := by
+  simpa only [seminormFamily_apply, wordSeminorm_apply, wordJet_apply, nsmul_eq_mul]
+    using Pi.sum_norm_apply_le_norm (wordJet k v)
+
 variable (I π X)
 
 /-- The topology of the word seminorms. -/
@@ -280,6 +301,18 @@ theorem tendsto_nhds {α : Type*} {l : Filter α} {u : α → LieSmoothSpace I �
     {v : LieSmoothSpace I π X} :
     Tendsto u l (𝓝 v) ↔ ∀ k, Tendsto (fun a ↦ seminormFamily I π X k (u a - v)) l (𝓝 0) :=
   (withSeminorms I π X).tendsto_nhds_iff_tendsto_zero
+
+/-- Convergence of each word derivative at the identity implies convergence in the word
+seminorm topology. -/
+theorem tendsto_nhds_of_forall_tendsto_wordAction {α : Type*} {l : Filter α}
+    {u : α → LieSmoothSpace I π X} {v : LieSmoothSpace I π X}
+    (h : ∀ w : List ι, Tendsto (fun a ↦ (wordAction I π X w (u a).toSmooth : V)) l
+      (𝓝 (wordAction I π X w v.toSmooth : V))) : Tendsto u l (𝓝 v) := by
+  refine tendsto_nhds.2 fun k ↦ ?_
+  simp only [seminormFamily_apply, wordSeminorm_apply, toSmooth_sub, map_sub, Submodule.coe_sub]
+  simpa only [Finset.sum_const_zero] using
+    (tendsto_finsetSum Finset.univ fun w _ ↦
+      tendsto_iff_norm_sub_tendsto_zero.1 (h (List.ofFn (w : BoundedWord ι k).2)))
 
 section Derivative
 

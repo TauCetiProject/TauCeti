@@ -42,6 +42,8 @@ the index vanishes without a nondegeneracy assumption.
   quadratic form is nonnegative at an interior local minimum of a `C¹` function.
 * `TauCeti.manifoldMorseIndex_const` and `TauCeti.manifoldMorseIndex_eq_zero_of_isLocalMin`: the
   index vanishes for a constant function and at an interior local minimum of a `C¹` function.
+* `TauCeti.manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one`: in dimension one every
+  Morse index is `0` or `1`.
 * `TauCeti.manifoldMorseIndex_transContinuousLinearEquiv`: invariance under an equivalent choice
   of model space.
 * `TauCeti.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank`: the complementary-index
@@ -129,6 +131,14 @@ theorem manifoldMorseIndex_smul_of_pos {c : ℝ} (hc : 0 < c) (f : M → ℝ) (x
 theorem manifoldMorseIndex_le_finrank :
     manifoldMorseIndex I f x ≤ Module.finrank ℝ E :=
   morseIndex_le_finrank
+
+/-- **Morse indices in dimension one.** On a manifold modelled on a space of dimension `1`, every
+Morse index is `0` or the dimension. -/
+theorem manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) (f : M → ℝ) (x : M) :
+    manifoldMorseIndex I f x = 0 ∨ manifoldMorseIndex I f x = Module.finrank ℝ E := by
+  have : manifoldMorseIndex I f x ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
+  omega
 
 /-- On a manifold modelled on a zero-dimensional space every Morse index is `0`. -/
 @[simp]

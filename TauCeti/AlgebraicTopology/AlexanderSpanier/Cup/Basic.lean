@@ -50,7 +50,8 @@ classes of cocycles by the cup product of representatives
 `TauCeti.AlexanderSpanier.cohomologyOne` of the constant function `1`, which corresponds to the
 constant locally constant function `1` under `H⁰(X; Λ) ≅ LocallyConstant X Λ`
 (`TauCeti.AlexanderSpanier.cohomologyZeroIso_hom_cohomologyOne`). So `H^*(X; Λ)` is a graded
-`R`-algebra, natural in `X`.
+`R`-algebra, natural in `X`. For nonzero coefficients its unit is nonzero exactly when `X` is
+nonempty (`TauCeti.AlexanderSpanier.cohomologyOne_ne_zero_iff`).
 
 The Leibniz rule is the same identity between front and back faces as for the cup product of Čech
 cochains (`TauCeti.CategoryTheory.d_cechCup`), here for functions on tuples of points rather than
@@ -319,6 +320,18 @@ unit class. -/
 theorem cohomologyZeroIso_inv_one :
     (cohomologyZeroIso R X Λ).inv.hom 1 = cohomologyOne R X Λ := by
   rw [← cohomologyZeroIso_hom_cohomologyOne (R := R), Iso.hom_inv_id_apply]
+
+/-- For nonzero coefficients, the unit class of `H⁰(X; Λ)` is nonzero exactly when `X` is
+nonempty: it is the constant function `1`, which vanishes only on the empty space. -/
+theorem cohomologyOne_ne_zero_iff [Nontrivial Λ] : cohomologyOne R X Λ ≠ 0 ↔ Nonempty X := by
+  have h : cohomologyOne R X Λ = 0 ↔ (1 : LocallyConstant X Λ) = 0 := by
+    rw [← cohomologyZeroIso_hom_cohomologyOne (R := R),
+      ← (ConcreteCategory.injective_of_mono_of_preservesPullback
+        (cohomologyZeroIso R X Λ).hom).eq_iff, map_zero]
+  rw [Ne, h, ← not_isEmpty_iff, not_iff_not]
+  refine ⟨fun h1 ↦ ⟨fun x ↦ one_ne_zero (LocallyConstant.ext_iff.1 h1 x)⟩, fun _ ↦ ?_⟩
+  ext x
+  exact isEmptyElim x
 
 /-- The map induced by a continuous map sends the unit class to the unit class. -/
 @[simp]

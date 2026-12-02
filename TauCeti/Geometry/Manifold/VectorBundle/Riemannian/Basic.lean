@@ -75,6 +75,12 @@ theorem toContinuousRiemannianMetric_inner (g : ContMDiffRiemannianMetric IB n F
     g.toContinuousRiemannianMetric.inner = g.inner :=
   (rfl)
 
+/-- The Riemannian metric underlying a `C^n` metric has the same inner products. -/
+@[simp]
+theorem toRiemannianMetric_inner (g : ContMDiffRiemannianMetric IB n F E) :
+    g.toRiemannianMetric.inner = g.inner :=
+  (rfl)
+
 /-- Lowering the smoothness of a metric does not change the underlying continuous metric. -/
 @[simp]
 theorem toContinuousRiemannianMetric_ofLE (g : ContMDiffRiemannianMetric IB n F E) (h : m ≤ n) :

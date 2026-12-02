@@ -103,6 +103,21 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 namespace IsNondegenerate
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- Each component `(c, z) ↦ K_c(z)(w)` of the input-exchange family capped at `0` is `C³` jointly
+in the parameter, the point of the capped domain `S₁ = ℂ ∖ {1}` and the target point, so its
+Hamiltonian vector field is `C²` in every chart, jointly in the parameter. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (hL : 4 < L) (w : ℂ)
+    (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x w))
+      ((univ ×ˢ {z | equivRealProdCLM.symm z ≠ 1}) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt
+    (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ {z | equivRealProdCLM.symm z ≠ 1}) x ↦
+      contMDiffAt_uncurry_cappedExchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs hL w hp.2 x) α
+
 /-- **Solutions of the input-exchange family capped at `0` in a closed manifold converge off
 finitely many bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let
 `H_q` be period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, fix a neck length `L > 4`, and let `K_c`
@@ -184,14 +199,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S₁ : Set (ℝ × ℝ) := {z | equivRealProdCLM.symm z ≠ 1}
-  -- Each component `(c, z) ↦ K_c(z)(w)` of the perturbations is `C³` jointly in the parameter,
-  -- the point of the capped domain and the target point, so its Hamiltonian vector field is `C²`
-  -- in every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ S₁) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-        (uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦
-          cappedExchangePerturbation H L p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    (contMDiffAt_uncurry_cappedExchangePerturbation_apply hH hHs hL w hp.2 x).of_le (by norm_num)
   have hS₁ : IsOpen S₁ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
   have hWS : IsOpen (W ∩ univ ×ˢ S₁) := hW.inter (isOpen_univ.prod hS₁)
   have hCDWS : C ×ˢ D ⊆ W ∩ univ ×ˢ S₁ :=
@@ -202,9 +209,11 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (Kt := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
       he he_inj hWS hC hD hCDWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1) α).mono
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH
+        hHs hL 1 α).mono
         (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH
+        hHs hL Complex.I α).mono
         (prod_mono inter_subset_right subset_rfl))
       (fun c hc z hz ↦ hJt c hc z (hD₁ z hz)) hκ hJc hLs hLt
   refine ⟨δ, hδ, fun Ω c u x₁ xinf A hΩ hΩD hcC hu hfl hx₁ hxinf hint harea hA ↦ ?_⟩

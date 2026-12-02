@@ -51,6 +51,9 @@ Artin action on the ring class field; that comparison is not made here.
 * `TauCeti.BinaryQuadraticForm.mk_eq_posDefProperClassToHomothetyClass_of_lattice_eq`,
   `TauCeti.BinaryQuadraticForm.cmHomothetyClassEquivPic_mk_of_lattice_eq`: the homothety class of
   `ι(𝔞)` corresponds to `[𝔞]`.
+* `TauCeti.BinaryQuadraticForm.exists_lattice_eq_map_mulLeft_complexFractionalIdeal`: a lattice
+  with multiplier order `O` is `c ι(𝔍)` for an invertible ideal `𝔍` whose class corresponds to its
+  homothety class.
 * `TauCeti.BinaryQuadraticForm.coe_smul_of_lattice_eq_mul`: `[𝔞] • [Λ] = [ι(𝔞) Λ]`.
 * `TauCeti.BinaryQuadraticForm.instIsPretransitivePicCMHomothetyClass`,
   `TauCeti.BinaryQuadraticForm.stabilizer_pic_eq_bot`: the action is simply transitive.
@@ -218,23 +221,24 @@ theorem stabilizer_pic_eq_bot
   simp only [posDefProperClassToPic_cmHomothetyClassEquivPosDefProperClass_smul] at h
   exact mul_eq_right.mp h
 
-/-- A lattice with multiplier order `O` is a rescaling of the complex lattice of an invertible ideal
-`𝔍` of `O` whose Picard class corresponds to the homothety class of the lattice. -/
-private theorem exists_lattice_eq_map_mulLeft_complexFractionalIdeal
-    {x : {x : PeriodPairHomothetyClass // x.leftOrder =
-      complexOrder (-n) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n)) hn}} {L : PeriodPair}
-    (hx : (x : PeriodPairHomothetyClass) = PeriodPairHomothetyClass.mk L) :
+/-- **An ideal representative of a CM lattice.** A lattice `Λ` with multiplier order `O` is a
+rescaling `c ι(𝔍)` of the complex lattice of an invertible ideal `𝔍` of `O` whose Picard class is
+the image of the homothety class of `Λ` under the dictionary `cmHomothetyClassEquivPic`. -/
+theorem exists_lattice_eq_map_mulLeft_complexFractionalIdeal {L : PeriodPair}
+    (hL : L.lattice.leftOrder =
+      complexOrder (-n) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n)) hn) :
     ∃ (J : (numberFieldOrder (-n : ℤ) hn).invertibleProperFractionalIdeals) (c : ℂˣ),
-      posDefProperClassToPic n hn (cmHomothetyClassEquivPosDefProperClass n hn x) =
+      cmHomothetyClassEquivPic n hn
+          ⟨PeriodPairHomothetyClass.mk L, (PeriodPairHomothetyClass.leftOrder_mk L).trans hL⟩ =
         (numberFieldOrder (-n : ℤ) hn).mkPic J ∧
       L.lattice = (complexFractionalIdeal (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n))
         (J : FractionalIdeal _ (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0))).map
           (LinearMap.mulLeft ℤ (c : ℂ)) := by
-  obtain ⟨J, hJ⟩ := (numberFieldOrder (-n : ℤ) hn).mkPic_surjective
-    (posDefProperClassToPic n hn (cmHomothetyClassEquivPosDefProperClass n hn x))
+  obtain ⟨J, hJ⟩ := (numberFieldOrder (-n : ℤ) hn).mkPic_surjective (cmHomothetyClassEquivPic n hn
+    ⟨PeriodPairHomothetyClass.mk L, (PeriodPairHomothetyClass.leftOrder_mk L).trans hL⟩)
   obtain ⟨LJ, hLJ⟩ := exists_periodPair_lattice_eq_complexFractionalIdeal n hn J
-  have hmk := (mk_eq_posDefProperClassToHomothetyClass_of_lattice_eq n hn hLJ hJ.symm).trans
-    ((posDefProperClassToHomothetyClass_cmHomothetyClassEquivPosDefProperClass n hn x).trans hx)
+  have hmk := congrArg Subtype.val ((cmHomothetyClassEquivPic n hn).injective
+    ((cmHomothetyClassEquivPic_mk_of_lattice_eq n hn hLJ).trans hJ))
   obtain ⟨c, hc⟩ := PeriodPair.homothetic_def.mp (PeriodPairHomothetyClass.mk_eq_mk_iff.mp hmk)
   exact ⟨J, c, hJ.symm, by rw [hc, PeriodPair.lattice_smul, hLJ]⟩
 
@@ -255,9 +259,12 @@ private theorem exists_lattice_smul_eq_complexFractionalIdeal_mul
           FractionalIdeal _ (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)) ∧
       (c • LIJ).lattice = complexFractionalIdeal (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n))
         (I : FractionalIdeal _ (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)) * L.lattice := by
-  obtain ⟨J, c, hJ, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal n hn hx
+  obtain ⟨x, hxO⟩ := x
+  subst hx
+  obtain ⟨J, c, hJ, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal n hn
+    ((PeriodPairHomothetyClass.leftOrder_mk L).symm.trans hxO)
   obtain ⟨LIJ, hLIJ⟩ := exists_periodPair_lattice_eq_complexFractionalIdeal n hn (I * J)
-  refine ⟨J, c, LIJ, hJ, hLIJ, ?_⟩
+  refine ⟨J, c, LIJ, (cmHomothetyClassEquivPic_apply n hn _).symm.trans hJ, hLIJ, ?_⟩
   rw [PeriodPair.lattice_smul, hLIJ, hc, Submodule.mul_map_mulLeft, Units.val_mul,
     complexFractionalIdeal_mul]
 
@@ -312,7 +319,7 @@ theorem isRoot_hilbertClassPolynomial_iff_exists_lattice_eq {z : ℂ} :
     have hL := (PeriodPairHomothetyClass.leftOrder_eq_complexOrder_iff_isRoot_hilbertClassPolynomial
       _ n hn).mpr hz
     obtain ⟨J, c, -, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal n hn
-      (x := ⟨PeriodPairHomothetyClass.mk L, hL⟩) rfl
+      ((PeriodPairHomothetyClass.leftOrder_mk L).symm.trans hL)
     obtain ⟨LJ, hLJ⟩ := exists_periodPair_lattice_eq_complexFractionalIdeal n hn J
     refine ⟨J, LJ, hLJ, ?_⟩
     rw [← PeriodPairHomothetyClass.j_mk,

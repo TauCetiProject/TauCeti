@@ -13,10 +13,11 @@ public import TauCeti.Dynamics.Flow.TimeDependent
 -- solutions, are used only inside the proof of the local variational equation.
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
--- Private: parametric integrals, the chain rule and the local-inverse derivative are used only
+-- Private: the variational equation of a nonautonomous equation is specialized inside proofs.
+import TauCeti.Analysis.ODE.VariationalEquation
+-- Private: the fundamental theorem of calculus and the local-inverse derivative are used only
 -- inside proofs.
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -99,6 +100,20 @@ private theorem continuous_variational_integrand (x : E) :
     ((flowOfLipschitz v hv).continuous continuous_id continuous_const)).clm_comp
     (continuous_fderiv_flowOfLipschitz hv hvs x)
 
+/-- **The variational equation, differential form.** For a globally Lipschitz `C¹` vector field,
+`t ↦ Dφₜ(x)` is differentiable with derivative `Dv(φₜ x) ∘ Dφₜ(x)`. -/
+theorem hasDerivAt_fderiv_flowOfLipschitz (x : E) (t : ℝ) :
+    HasDerivAt (fun τ ↦ fderiv ℝ (flowOfLipschitz v hv τ) x)
+      ((fderiv ℝ v (flowOfLipschitz v hv t x)).comp (fderiv ℝ (flowOfLipschitz v hv t) x)) t := by
+  have h (τ : ℝ) : (flowOfLipschitz v hv τ : E → E) = fun y ↦
+      ODE.nonautonomousSolution (fun _ ↦ v) (fun _ ↦ continuous_const) (fun _ ↦ hv) 0 y τ := by
+    funext y
+    simpa using congrFun (ODE.eq_nonautonomousSolution (fun _ ↦ v) (fun _ ↦ continuous_const)
+      (fun _ ↦ hv) (ODE.hasDerivAt_globalSolution v hv y) 0) τ
+  simp only [h]
+  exact ODE.hasDerivAt_fderiv_nonautonomousSolution _ _ (fun _ ↦ hvs.differentiable one_ne_zero)
+    ((hvs.continuous_fderiv one_ne_zero).comp continuous_snd) 0 x t
+
 /-- **The variational equation, integral form.** For a globally Lipschitz `C¹` vector field, the
 derivative of the time-`t` map of its flow at `x` is
 `id + ∫₀ᵗ Dv(φ_τ x) ∘ Dφ_τ(x) dτ`. -/
@@ -106,48 +121,9 @@ theorem fderiv_flowOfLipschitz_eq_id_add_integral (x : E) (t : ℝ) :
     fderiv ℝ (flowOfLipschitz v hv t) x = ContinuousLinearMap.id ℝ E +
       ∫ τ in (0 : ℝ)..t,
         (fderiv ℝ v (flowOfLipschitz v hv τ x)).comp (fderiv ℝ (flowOfLipschitz v hv τ) x) := by
-  have hdiff := differentiable_flowOfLipschitz_apply hv hvs
-  have hI : HasFDerivAt (fun y ↦ ∫ τ in (0 : ℝ)..t, v (flowOfLipschitz v hv τ y))
-      (∫ τ in (0 : ℝ)..t, (fderiv ℝ v (flowOfLipschitz v hv τ x)).comp
-        (fderiv ℝ (flowOfLipschitz v hv τ) x)) x := by
-    have hcont : ∀ y : E, Continuous fun τ : ℝ ↦ v (flowOfLipschitz v hv τ y) := fun y ↦
-      hv.continuous.comp
-        ((flowOfLipschitz v hv).continuous continuous_id continuous_const)
-    refine hasFDerivAt_integral_of_dominated_of_fderiv_le''
-      (F := fun y τ ↦ v (flowOfLipschitz v hv τ y))
-      (F' := fun y τ ↦ (fderiv ℝ v (flowOfLipschitz v hv τ y)).comp
-        (fderiv ℝ (flowOfLipschitz v hv τ) y))
-      (bound := fun _ ↦ K * Real.exp (K * |t|)) (s := univ) Filter.univ_mem
-      (Eventually.of_forall fun y ↦ (hcont y).aestronglyMeasurable)
-      ((hcont x).intervalIntegrable _ _)
-      (continuous_variational_integrand hv hvs x).aestronglyMeasurable ?_
-      intervalIntegrable_const ?_
-    · refine ae_restrict_of_forall_mem measurableSet_uIoc fun τ hτ y _ ↦ ?_
-      have hτt : |τ| ≤ |t| := by
-        have := Real.dist_le_of_mem_uIcc (Set.uIoc_subset_uIcc hτ) Set.left_mem_uIcc
-        simpa [Real.dist_eq] using this
-      calc _ ≤ ‖fderiv ℝ v (flowOfLipschitz v hv τ y)‖ * ‖fderiv ℝ (flowOfLipschitz v hv τ) y‖ :=
-            ContinuousLinearMap.opNorm_comp_le _ _
-        _ ≤ K * Real.exp (K * |t|) := by
-          refine mul_le_mul (norm_fderiv_le_of_lipschitz ℝ hv) ?_ (norm_nonneg _) K.property
-          exact (norm_fderiv_flowOfLipschitz_le hv y τ).trans
-            (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hτt K.property))
-    · refine ae_restrict_of_forall_mem measurableSet_uIoc fun τ _ y _ ↦ ?_
-      exact ((hvs.differentiable one_ne_zero _).hasFDerivAt.comp y (hdiff τ y).hasFDerivAt)
-  have hφ : flowOfLipschitz v hv t = fun y ↦ y + ∫ τ in (0 : ℝ)..t, v (flowOfLipschitz v hv τ y) :=
-    funext fun y ↦ flowOfLipschitz_eq_add_integral hv y t
-  rw [hφ]
-  exact ((hasFDerivAt_id x).add hI).fderiv
-
-/-- **The variational equation, differential form.** For a globally Lipschitz `C¹` vector field,
-`t ↦ Dφₜ(x)` is differentiable with derivative `Dv(φₜ x) ∘ Dφₜ(x)`. -/
-theorem hasDerivAt_fderiv_flowOfLipschitz (x : E) (t : ℝ) :
-    HasDerivAt (fun τ ↦ fderiv ℝ (flowOfLipschitz v hv τ) x)
-      ((fderiv ℝ v (flowOfLipschitz v hv t x)).comp (fderiv ℝ (flowOfLipschitz v hv t) x)) t := by
-  have h := ((continuous_variational_integrand hv hvs x).integral_hasStrictDerivAt 0 t).hasDerivAt
-    |>.const_add (ContinuousLinearMap.id ℝ E)
-  convert h using 1
-  exact funext fun τ ↦ fderiv_flowOfLipschitz_eq_id_add_integral hv hvs x τ
+  rw [integral_eq_sub_of_hasDerivAt (fun τ _ ↦ hasDerivAt_fderiv_flowOfLipschitz hv hvs x τ)
+    ((continuous_variational_integrand hv hvs x).intervalIntegrable 0 t)]
+  simp
 
 /-- **The variational equation applied to a vector**: the derivative of the orbit of the
 variation `Dφₜ(x) w` is `Dv(φₜ x) (Dφₜ(x) w)`. -/
@@ -287,8 +263,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 /-! ### Time-dependent flows
 
 The time-dependent flow is the space component of the flow of the suspended autonomous field
-`(t, x) ↦ (1, v t x)`, so its smoothness and its variational equation follow from those of
-autonomous flows. -/
+`(t, x) ↦ (1, v t x)`, so its smoothness follows from that of autonomous flows. It is also a
+solution of a nonautonomous equation, which gives its variational equation. -/
 
 section TimeDependent
 
@@ -325,55 +301,18 @@ variable (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2)
 include hvs
 
 omit [CompleteSpace E] in
-private theorem contDiff_timeDependentSuspension :
-    ContDiff ℝ 1 (timeDependentSuspension v) := by
-  rw [timeDependentSuspension_eq]; exact contDiff_const.prodMk hvs
+private theorem continuous_fderiv_field :
+    Continuous fun p : ℝ × E ↦ fderiv ℝ (v p.1) p.2 :=
+  Continuous.fderiv_one (f := fun (p : ℝ × E) ↦ v p.1)
+    (hvs.comp (contDiff_fst.fst.prodMk contDiff_snd)) continuous_snd
 
-/-- The derivative of the time-dependent flow in the initial point, through the flow of the
-suspension. -/
-private theorem hasFDerivAt_timeDependentFlow (s t : ℝ) (x : E) :
-    HasFDerivAt (timeDependentFlow v hv s t)
-      ((ContinuousLinearMap.snd ℝ ℝ E).comp
-        ((fderiv ℝ (flowOfLipschitz _ hv (t - s)) (s, x)).comp (ContinuousLinearMap.inr ℝ ℝ E)))
-      x := by
-  have hΦ := (differentiable_flowOfLipschitz_apply hv (contDiff_timeDependentSuspension hvs)
-    (t - s) (s, x)).hasFDerivAt
-  have hι : HasFDerivAt (fun y : E ↦ (s, y)) (ContinuousLinearMap.inr ℝ ℝ E) x :=
-    (hasFDerivAt_const s x).prodMk (hasFDerivAt_id x)
-  have h := (ContinuousLinearMap.snd ℝ ℝ E).hasFDerivAt.comp x (hΦ.comp x hι)
-  refine h.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ ?_)
-  simp [globalSolution_timeDependentSuspension]
-
-/-- The derivative of the flow of the suspension does not move the clock in the space
-directions. -/
-private theorem fst_fderiv_flowOfLipschitz_inr (s t : ℝ) (x w : E) :
-    (fderiv ℝ (flowOfLipschitz _ hv (t - s)) (s, x) (0, w)).1 = 0 := by
-  have hΦ := (differentiable_flowOfLipschitz_apply hv (contDiff_timeDependentSuspension hvs)
-    (t - s) (s, x)).hasFDerivAt
-  have hι : HasFDerivAt (fun y : E ↦ (s, y)) (ContinuousLinearMap.inr ℝ ℝ E) x :=
-    (hasFDerivAt_const s x).prodMk (hasFDerivAt_id x)
-  have h := (ContinuousLinearMap.fst ℝ ℝ E).hasFDerivAt.comp x (hΦ.comp x hι)
-  have hc : HasFDerivAt (fun y : E ↦ (flowOfLipschitz _ hv (t - s) (s, y)).1) (0 : E →L[ℝ] ℝ) x :=
-    (hasFDerivAt_const t x).congr_of_eventuallyEq (Eventually.of_forall fun y ↦ by
-      simp [globalSolution_timeDependentSuspension])
-  simpa using congrArg (fun L : E →L[ℝ] ℝ ↦ L w) (h.unique hc)
-
-omit [CompleteSpace E] in
-/-- The space derivative of the suspension in the space directions is the space derivative of
-the time-dependent field. -/
-private theorem snd_fderiv_timeDependentSuspension_inr (t : ℝ) (y w : E) :
-    (fderiv ℝ (timeDependentSuspension v) (t, y) (0, w)).2 = fderiv ℝ (v t) y w := by
-  have hV := (hvs.differentiable one_ne_zero (t, y)).hasFDerivAt
-  have hS : HasFDerivAt (timeDependentSuspension v)
-      ((0 : ℝ × E →L[ℝ] ℝ).prod (fderiv ℝ (fun p : ℝ × E ↦ v p.1 p.2) (t, y))) (t, y) := by
-    rw [timeDependentSuspension_eq]
-    exact (hasFDerivAt_const (1 : ℝ) _).prodMk hV
-  have hι : HasFDerivAt (fun y : E ↦ (t, y)) (ContinuousLinearMap.inr ℝ ℝ E) y :=
-    (hasFDerivAt_const t y).prodMk (hasFDerivAt_id y)
-  have hv' : HasFDerivAt (v t) ((fderiv ℝ (fun p : ℝ × E ↦ v p.1 p.2) (t, y)).comp
-      (ContinuousLinearMap.inr ℝ ℝ E)) y := hV.comp y hι
-  rw [hS.fderiv, hv'.fderiv]
-  simp
+/-- The time-dependent flow of a jointly `C¹` field, as a solution of a nonautonomous equation. -/
+private theorem timeDependentFlow_eq :
+    timeDependentFlow v hv = fun s t x ↦ ODE.nonautonomousSolution v
+      (fun _ ↦ hvs.continuous.comp (continuous_id.prodMk continuous_const))
+      (lipschitzWith_of_lipschitzWith_timeDependentSuspension v hv) s x t := by
+  funext s t x
+  exact timeDependentFlow_eq_nonautonomousSolution v hv _ _ s t x
 
 /-- **The variational equation of a time-dependent flow.** For a jointly `C¹` time-dependent
 field whose suspension is globally Lipschitz, `u ↦ Dφ(s, u)(x)` is differentiable with derivative
@@ -382,26 +321,16 @@ theorem hasDerivAt_fderiv_timeDependentFlow (s t : ℝ) (x : E) :
     HasDerivAt (fun u ↦ fderiv ℝ (timeDependentFlow v hv s u) x)
       ((fderiv ℝ (v t) (timeDependentFlow v hv s t x)).comp
         (fderiv ℝ (timeDependentFlow v hv s t) x)) t := by
-  have h := (hasDerivAt_fderiv_flowOfLipschitz hv (contDiff_timeDependentSuspension hvs)
-    (s, x) (t - s)).comp_sub_const t s
-  have h' := (hasDerivAt_const t (ContinuousLinearMap.snd ℝ ℝ E)).clm_comp
-    (h.clm_comp (hasDerivAt_const t (ContinuousLinearMap.inr ℝ ℝ E)))
-  refine (h'.congr_of_eventuallyEq (Eventually.of_forall fun u ↦
-    (hasFDerivAt_timeDependentFlow hv hvs s u x).fderiv)).congr_deriv ?_
-  rw [(hasFDerivAt_timeDependentFlow hv hvs s t x).fderiv]
-  ext w
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
-    ContinuousLinearMap.coe_snd', zero_add, ContinuousLinearMap.zero_comp,
-    ContinuousLinearMap.comp_zero, add_zero]
-  rw [flowOfLipschitz_apply, globalSolution_timeDependentSuspension]
-  conv_lhs => rw [← Prod.mk.eta (p := fderiv ℝ (flowOfLipschitz _ hv (t - s)) (s, x) (0, w)),
-    fst_fderiv_flowOfLipschitz_inr hv hvs]
-  exact snd_fderiv_timeDependentSuspension_inr hvs t _ _
+  rw [timeDependentFlow_eq hv hvs]
+  exact ODE.hasDerivAt_fderiv_nonautonomousSolution _ _
+    (fun r ↦ (hvs.comp (contDiff_prodMk_right r)).differentiable one_ne_zero)
+    (continuous_fderiv_field hvs) s x t
 
 /-- Each time map of the time-dependent flow of a jointly `C¹` field is differentiable. -/
 theorem differentiable_timeDependentFlow (s t : ℝ) :
     Differentiable ℝ (timeDependentFlow v hv s t) :=
-  fun x ↦ (hasFDerivAt_timeDependentFlow hv hvs s t x).differentiableAt
+  (contDiff_timeDependentFlow_apply hv (r := 1) (by simpa using hvs) s t).differentiable
+    one_ne_zero
 
 /-- **The derivative of a time-dependent flow is the propagator of the linearized equation.**
 For a jointly `C¹` time-dependent field whose suspension is globally Lipschitz, the derivative

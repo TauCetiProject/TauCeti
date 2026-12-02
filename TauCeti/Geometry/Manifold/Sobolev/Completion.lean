@@ -61,8 +61,15 @@ an a priori estimate in the chart-reading norms (`TauCeti.chartSobolevExtension`
 * **Charts.** A single chart `c` with a cutoff `χ` localizes in both directions: the reading
   `u ↦ χ · (u ∘ c⁻¹)` extends to `H^s(M) → H^s(ℝⁿ)` for a chart partition
   (`TauCeti.chartSobolevReading`), and the pullback `u ↦ (χ u) ∘ c` of Schwartz functions extends
-  to `H^s(ℝⁿ) → H^s(M)` (`TauCeti.chartSobolevPullback`). Through them an operator on `H^s(M)` is
+  to `H^s(ℝⁿ) → H^s(M)` (`TauCeti.chartSobolevPullback`), compatibly with the inclusions
+  (`TauCeti.chartSobolevInclusion_chartSobolevPullback`). Through them an operator on `H^s(M)` is
   compared with its chart compressions on `ℝⁿ`.
+* **Reconstruction.** For cutoffs `χᵢ` in the charts `eᵢ`, the sum of the pullbacks
+  `(wᵢ)ᵢ ↦ ∑ᵢ (χᵢ wᵢ) ∘ eᵢ` is a map `⨁ᵢ H^s(ℝⁿ) → H^s(M)` (`TauCeti.chartSobolevReconstruction`)
+  commuting with the inclusions (`TauCeti.chartSobolevInclusion_chartSobolevReconstruction`). For
+  a chart partition and `χᵢ = 1` on the supports of the `ψᵢ`, which exist
+  (`TestFunction.exists_forall_eq_one_of_mem_tsupport`), it is a left inverse of the inclusion
+  `H^s(M) ⊆ ⨁ᵢ H^s(ℝⁿ)` (`TauCeti.chartSobolevReconstruction_coe`).
 
 Such families of cutoffs exist on every compact manifold
 (`IsCompact.exists_sum_cutoffPullback_eq_one`).
@@ -78,6 +85,8 @@ Such families of cutoffs exist on every compact manifold
 * `TauCeti.chartSobolevSpaceCongr`: the isomorphism between the spaces of two chart partitions.
 * `TauCeti.chartSobolevReading`: the reading `H^s(M) → H^s(ℝⁿ)` in a chart through a cutoff.
 * `TauCeti.chartSobolevPullback`: the pullback `H^s(ℝⁿ) → H^s(M)` through a cutoff in a chart.
+* `TauCeti.chartSobolevReconstruction`: the reconstruction `⨁ᵢ H^s(ℝⁿ) → H^s(M)` from cutoffs in
+  the charts.
 
 ## Main results
 
@@ -436,6 +445,81 @@ theorem chartSobolevPullback_toBesselPotentialSpaceCLM (s : ℝ) (u : 𝓢(Coord
   rw [LinearMap.comp_apply, LinearMap.norm_toRangeClosure]
   exact hC v
 
+/-- The pullback from a chart commutes with the inclusions: for `r ≤ s`, pulling back
+`v ∈ H^s(ℝⁿ)` into `H^s(M)` and including the result in `H^r(M)` is pulling back `v`, included
+in `H^r(ℝⁿ)`, into `H^r(M)`. -/
+@[simp]
+theorem chartSobolevInclusion_chartSobolevPullback (h : r ≤ s) (v : H^{s}(CoordinateSpace n)) :
+    chartSobolevInclusion he ψ h (chartSobolevPullback he ψ hc χ s v) =
+      chartSobolevPullback he ψ hc χ r (BesselPotentialSpace.inclusion h v) := by
+  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) s
+    ENNReal.ofNat_ne_top).induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp
+
 end Chart
+
+/-! ### Reconstruction from the chart readings -/
+
+section Reconstruction
+
+variable (χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+
+/-- The **reconstruction** `⨁ᵢ H^s(ℝⁿ) → H^s(M)` through cutoffs `χᵢ` in the charts `eᵢ`: the sum of
+the pullbacks `wᵢ ↦ (χᵢ wᵢ) ∘ eᵢ` of the components (`TauCeti.chartSobolevPullback`). When the
+readings `ψᵢ ∘ eᵢ` add up to `1` and `χᵢ = 1` on the support of `ψᵢ`, it is a left inverse of the
+inclusion `H^s(M) ⊆ ⨁ᵢ H^s(ℝⁿ)` (`TauCeti.chartSobolevReconstruction_coe`). -/
+def chartSobolevReconstruction (s : ℝ) :
+    (PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) →L[ℂ] chartSobolevSpace he ψ s :=
+  ∑ i, chartSobolevPullback he ψ (he i) (χ i) s ∘L
+    PiLp.proj 2 (fun _ : ι ↦ H^{s}(CoordinateSpace n)) i
+
+theorem chartSobolevReconstruction_apply (s : ℝ)
+    (w : PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) :
+    chartSobolevReconstruction he ψ χ s w =
+      ∑ i, chartSobolevPullback he ψ (he i) (χ i) s (w i) := by
+  simp [chartSobolevReconstruction]
+
+/-- The reconstructions of different orders commute with the inclusions: for `r ≤ s`, including
+the reconstruction of `w ∈ ⨁ᵢ H^s(ℝⁿ)` in `H^r(M)` is reconstructing `w`, included in
+`⨁ᵢ H^r(ℝⁿ)`. -/
+@[simp]
+theorem chartSobolevInclusion_chartSobolevReconstruction (h : r ≤ s)
+    (w : PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) :
+    chartSobolevInclusion he ψ h (chartSobolevReconstruction he ψ χ s w) =
+      chartSobolevReconstruction he ψ χ r
+        (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) w) := by
+  simp [chartSobolevReconstruction_apply]
+
+/-- For a chart partition and cutoffs `χᵢ = 1` on the supports of the `ψᵢ`, the reconstruction of
+the chart readings `(ψᵢ · (u ∘ eᵢ⁻¹))ᵢ` of a smooth function `u` is `u`: the pieces
+`(χᵢ ψᵢ · (u ∘ eᵢ⁻¹)) ∘ eᵢ = (ψᵢ ∘ eᵢ) u` add up to `u`. -/
+theorem chartSobolevReconstruction_chartReading
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (s : ℝ)
+    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    chartSobolevReconstruction he ψ χ s (chartReading he ψ s u) =
+      toChartSobolevSpace he ψ s u := by
+  simp only [chartSobolevReconstruction_apply, chartReading_apply,
+    chartSobolevPullback_toBesselPotentialSpaceCLM, ← map_sum]
+  congr 1
+  calc _ = ∑ i, LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1)) u :=
+        Finset.sum_congr rfl fun i _ ↦
+          (mulLeft_ofReal_cutoffPullback_one_eq_complexCutoffPullback (he i) (hχ i) u).symm
+    _ = u := (ContMDiffMap.eq_sum_mulLeft_ofReal _ _ (subset_univ _) fun x _ ↦ hψ x).symm
+
+/-- **The reconstruction is a retraction.** For a chart partition and cutoffs `χᵢ = 1` on the
+supports of the `ψᵢ`, the reconstruction `⨁ᵢ H^s(ℝⁿ) → H^s(M)` is a left inverse of the inclusion
+`H^s(M) ⊆ ⨁ᵢ H^s(ℝⁿ)`. Such cutoffs exist
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). -/
+@[simp]
+theorem chartSobolevReconstruction_coe
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (x : chartSobolevSpace he ψ s) :
+    chartSobolevReconstruction he ψ χ s x = x := by
+  refine (LinearMap.denseRange_toRangeClosure _).induction_on x
+    (isClosed_eq (by fun_prop) continuous_id) fun u ↦ ?_
+  rw [LinearMap.coe_toRangeClosure, chartSobolevReconstruction_chartReading he ψ χ hψ hχ]
+
+end Reconstruction
 
 end TauCeti

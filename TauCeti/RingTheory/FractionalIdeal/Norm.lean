@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FractionalIdeal.Norm
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.Localization.FiniteDimensional
 
@@ -16,7 +17,8 @@ Mathlib defines the rational-valued absolute norm `FractionalIdeal.absNorm` on f
 a Dedekind domain `R` that is finite free over `ℤ`, and proves `FractionalIdeal.absNorm_nonneg` and
 `FractionalIdeal.absNorm_eq_zero_iff`. This file records the corresponding strict positivity
 characterization for nonzero fractional ideals and bounds the field norm of a nonzero member
-from below by the ideal norm.
+from below by the ideal norm. It also computes the logarithmic norm of a product of integer
+powers of fractional ideals.
 
 Combining `FractionalIdeal.finprod_unitOfPrime_zpow_count` with `FractionalIdeal.absNorm` also
 expresses `FractionalIdeal.absNorm I` in `ℚ` for any nonzero fractional ideal `I` (and in
@@ -29,6 +31,8 @@ domain).
 
 * `FractionalIdeal.absNorm_pos_iff`: `0 < FractionalIdeal.absNorm I ↔ I ≠ 0`.
 * `FractionalIdeal.absNorm_pos`: `0 < FractionalIdeal.absNorm I` for `I ≠ 0`.
+* `FractionalIdeal.log_absNorm_prod_zpow`: the logarithmic norm of a product of integer powers
+  is the exponent-weighted sum of the logarithmic norms of the factors.
 * `FractionalIdeal.absNorm_le_abs_norm_of_mem`: the absolute ideal norm is a lower bound for the
   absolute field norm of a nonzero member.
 * `FractionalIdeal.finprod_zpow_count_units_eq_absNorm` and
@@ -61,6 +65,22 @@ theorem absNorm_pos {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) : 0 < absNorm I 
   absNorm_pos_iff.mpr hI
 
 end Positivity
+
+/-- The logarithmic norm of a product of integer powers of fractional ideals is the sum of the
+logarithmic norms weighted by the exponents. Only factors with nonzero exponent must be nonzero. -/
+theorem log_absNorm_prod_zpow {R K ι : Type*} [CommRing R] [IsDedekindDomain R]
+    [Module.Free ℤ R] [Module.Finite ℤ R] [Field K] [Algebra R K] [IsFractionRing R K]
+    (S : Finset ι) (I : ι → FractionalIdeal R⁰ K) (n : ι → ℤ)
+    (hI : ∀ i ∈ S, n i ≠ 0 → I i ≠ 0) :
+    Real.log (absNorm (∏ i ∈ S, I i ^ n i) : ℝ) =
+      ∑ i ∈ S, (n i : ℝ) * Real.log (absNorm (I i) : ℝ) := by
+  rw [map_prod, Rat.cast_prod, Real.log_prod]
+  · simp only [map_zpow₀, Rat.cast_zpow, Real.log_zpow]
+  · intro i hi
+    by_cases hn : n i = 0
+    · simp [hn]
+    · rw [map_zpow₀, Rat.cast_zpow]
+      exact zpow_ne_zero _ (Rat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr (hI i hi hn)))
 
 /-- The absolute field norm of a nonzero element of a fractional ideal is at least the
 absolute ideal norm. -/

@@ -54,7 +54,7 @@ For the boundary values, a cutoff equal to one near `y₀` turns `u` into an ele
 lie outside `closure Ω`, so the zero extension of `v` has a Lipschitz representative vanishing on
 the flat portion (`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). It agrees
 with `g` on the open half-ball, both being continuous there, so `g` tends to `0` at the flat
-portion.
+portion (`TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`).
 
 ## References
 
@@ -111,35 +111,16 @@ theorem tendsto_nhdsWithin_zero_of_inter_ball_eq {H Ω : Opens E} {ν : E} {c₀
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hTΩ hv, hug,
       ae_restrict_mem T.isOpen.measurableSet] with x hx hxg hxT
     rw [hx, ψ.one_of_mem_closedBall (ball_subset_closedBall hxT.2), one_mul, hxg]
-  have hgrad : ∀ᵐ x ∂volume, x ∈ T → W1p.gradient (v : W1p volume Ω 2) x = ∇ g x :=
-    (ae_restrict_iff' T.isOpen.measurableSet).1 ((W1p.gradient_restrictL_ae hTΩ _).symm.trans
-      (W1p.gradient_ae_eq_of_contDiffOn _ hg ((W1p.value_restrictL_ae hTΩ _).trans hvg)))
-  -- The zero extension of `v` has a Lipschitz representative vanishing at `z`.
+  -- `z` is a limit of points outside `closure Ω`, so `v` vanishes there.
   have hzF := mem_closure_compl_closure_of_inter_ball_eq hν hH hΩ
     (ball_subset_ball hρr.le hz) hzν
   have hρz : 0 < ρ - dist z y₀ := sub_pos.2 (mem_ball.1 hz)
   have hbz : ball z (ρ - dist z y₀) ⊆ ball y₀ ρ := ball_subset_ball' (by linarith)
-  obtain ⟨u', hvu', hLip, hu'z⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le
-    isClosed_closure subset_closure v hzF hρz (M := M) (by
-      filter_upwards [hgrad] with x hx hxz
-      rw [hx ⟨hxz.1, hbz hxz.2⟩, norm_gradient_eq_norm_fderiv]
-      exact hM x ⟨hxz.1, hbz hxz.2⟩)
-  -- The Lipschitz representative is `g` near `z`, so `g` tends to its value `0` at `z`.
-  have heq : EqOn u' g ((Ω : Set E) ∩ ball z (ρ - dist z y₀)) := by
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ (Ω.isOpen.inter isOpen_ball)
-      (hLip.continuousOn.mono inter_subset_right)
-      (hg.continuousOn.mono (inter_subset_inter_right _ hbz))
-    have h1 : W1p.value (v : W1p volume Ω 2)
-        =ᵐ[volume.restrict ((Ω : Set E) ∩ ball z (ρ - dist z y₀))] u' :=
-      ae_restrict_of_ae_restrict_of_subset inter_subset_left hvu'
-    have h2 : W1p.value (v : W1p volume Ω 2)
-        =ᵐ[volume.restrict ((Ω : Set E) ∩ ball z (ρ - dist z y₀))] g :=
-      ae_restrict_of_ae_restrict_of_subset (inter_subset_inter_right _ hbz) hvg
-    exact h1.symm.trans h2
-  refine (((hLip.continuousOn.continuousAt (ball_mem_nhds z hρz)).tendsto.mono_left
-    nhdsWithin_le_nhds).congr' ?_).trans (by rw [hu'z])
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds z hρz)] with x hxS hxb
-  exact heq ⟨hxS.1, hxb⟩
+  have hsub : (Ω : Set E) ∩ ball z (ρ - dist z y₀) ⊆ (Ω : Set E) ∩ ball y₀ ρ :=
+    inter_subset_inter_right _ hbz
+  exact (W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn isClosed_closure subset_closure v hzF hρz
+    (hg.mono hsub) (ae_restrict_of_ae_restrict_of_subset hsub hvg) (M := M)
+    fun x hx => hM x (hsub hx)).2.2.mono_left (nhdsWithin_mono z inter_subset_left)
 
 /-- The `C²` representative near a flat boundary portion, with `α`-Hölder second derivative. -/
 private theorem exists_contDiffOn_two_ae_eq_and_holderOnWith_fderiv_fderiv_of_inter_ball_eq

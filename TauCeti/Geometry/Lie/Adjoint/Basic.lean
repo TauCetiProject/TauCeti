@@ -46,6 +46,8 @@ The construction works over any nontrivially normed field. Its differential only
   trivial.
 * `MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap`: a homomorphism intertwines the
   adjoint actions of its differential at the identity, `dφ (Ad_k ξ) = Ad_{φ k} (dφ ξ)`.
+* `MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq`: when that differential is
+  a linear equivalence `e`, its inverse intertwines the adjoint actions the other way.
 * `MonoidHom.mvfderiv_adjointContinuousLinearMap`: for a homomorphism `φ` into a normed algebra,
   the differential of `φ` at the identity carries `Ad_g X` to `φ g * dφ X * φ g⁻¹`.
 * `MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker`: when that differential is injective,
@@ -200,6 +202,25 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap
   -- steps are chained as terms.
   exact (DFunLike.congr_fun (mfderiv_congr (I := J) (I' := I) hfun) ξ).trans <|
     hcomp'.trans (adjointContinuousLinearMap_apply (I := I) (φ k) _).symm
+
+/-- **The inverse of an invertible differential intertwines the adjoint actions.** If the
+differential at the identity of a homomorphism `φ : K →* G` is a continuous linear equivalence `e`,
+then `e⁻¹ (Ad_{φ k} η) = Ad_k (e⁻¹ η)`. -/
+theorem _root_.MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [LieGroup J 1 K] (φ : K →* G)
+    {e : GroupLieAlgebra J K ≃L[𝕜] GroupLieAlgebra I G}
+    (he : (e : GroupLieAlgebra J K →L[𝕜] GroupLieAlgebra I G) = φ.groupLieAlgebraMap J I) (k : K)
+    (η : GroupLieAlgebra I G) :
+    e.symm (adjointContinuousLinearMap (I := I) (φ k) η) =
+      adjointContinuousLinearMap (I := J) k (e.symm η) := by
+  have hd (ξ : GroupLieAlgebra J K) : e ξ = φ.groupLieAlgebraMap J I ξ := DFunLike.congr_fun he ξ
+  -- Write `η = e ζ`; then both sides are `e⁻¹` applied to `dφ (Ad_k ζ) = Ad_{φ k} (dφ ζ)`.
+  obtain ⟨ζ, rfl⟩ := e.surjective η
+  apply e.injective
+  rw [e.apply_symm_apply, e.symm_apply_apply, hd, hd,
+    φ.groupLieAlgebraMap_adjointContinuousLinearMap]
 
 /-- **The adjoint action is conjugation in a normed algebra.** For a homomorphism `φ : G →* R`
 into a normed algebra, the differential `dφ` of `φ` at the identity carries `Ad_g X` to

@@ -31,6 +31,9 @@ On a complex base, the real theorem applies to the underlying real structure via
 `IsManifold.restrictScalars_of_ne_zero`, retaining both smoothness and regularity of the zeros.
 The examples check this on compact complex manifolds and native complex line subbundles.
 
+Restriction to an open subset commutes with the affine family
+(`ContMDiffSection.affineFamily_restrict`).
+
 The density and residual avoidance lemmas require only a nonzero perturbation direction at each
 avoided point. The existence results require a nontrivial model fiber, since every section of a
 rank-zero bundle vanishes everywhere.
@@ -273,18 +276,9 @@ theorem mem_residual_setOf_regular_and_finite_zero_affineFamily
   filter_upwards [mem_residual_setOf_isRegular_affineFamily s₀ s hspan
     (TauCeti.toNat_add_one_le_of_nonpos
       (sub_nonpos.mpr (by exact_mod_cast hdim.le)) hn)] with a ha
-  refine ⟨ha, TauCeti.finite_sectionZero_of_contMDiff (I := 𝓘(ℝ, X))
-    (ENat.one_le_iff_ne_zero_withTop.mp hn)
-    (affineFamily s₀ s a).contMDiff ?_
-    (TauCeti.isRegularSectionParameter_iff.mp ha) ?_⟩
-  · intro x hx
-    have hc := (contMDiffAt_totalSpace_iff.mp ((affineFamily s₀ s a).contMDiff x)).2
-    exact (TauCeti.isFredholm_sectionLinearization_iff continuousAt_id
-      (mem_baseSet_trivializationAt F V x)
-      (hc.mdifferentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hn)) hx).mpr
-        (ContinuousLinearMap.isFredholm_of_finiteDimensional _)
-  · intro x _
-    rw [TauCeti.index_sectionLinearization_of_finiteDimensional, hdim, sub_self]
+  exact ⟨ha, TauCeti.finite_sectionZero_of_contMDiff_of_finrank_eq (I := 𝓘(ℝ, X))
+    (ENat.one_le_iff_ne_zero_withTop.mp hn) (affineFamily s₀ s a).contMDiff
+    (TauCeti.isRegularSectionParameter_iff.mp ha) hdim⟩
 
 end RegularParameters
 
@@ -447,3 +441,27 @@ theorem exists_contMDiffSection_regular_finite_zero_forall_mem_ne_zero [ENat.LEI
 end Real
 
 end TauCeti
+
+/-! ### Restriction to an open subset -/
+
+namespace ContMDiffSection
+
+variable {n : ℕ∞ω} {X H M F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ X H}
+  [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {ι : Type*} [Fintype ι]
+
+/-- Restricting the affine family to an open subset gives the affine family of the
+restrictions. -/
+@[simp]
+theorem affineFamily_restrict (U : TopologicalSpace.Opens M) (s₀ : ContMDiffSection I F n V)
+    (s : ι → ContMDiffSection I F n V) (a : ι → ℝ) :
+    (affineFamily s₀ s a).restrict U =
+      affineFamily (s₀.restrict U) (fun i ↦ (s i).restrict U) a := by
+  simp only [affineFamily, restrict_add, restrict_sum, restrict_smul]
+
+end ContMDiffSection

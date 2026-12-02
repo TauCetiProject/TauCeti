@@ -22,7 +22,8 @@ preadditive monoidal category. The tensor product of two morphisms and the whisk
 tensor to the pure tensor of the images. The differential satisfies the Leibniz rule with the tensor
 signs of the complex shape. The signed interchange sends `x ⊗ y` to `σ p q • y ⊗ x`. On the summand
 `R ⊗ K.X j` of `𝟙_ _ ⊗ K`, the left unitor is the scalar multiplication, and the associator
-regroups `(x ⊗ y) ⊗ z` as `x ⊗ (y ⊗ z)` with no sign.
+regroups `(x ⊗ y) ⊗ z` as `x ⊗ (y ⊗ z)` with no sign. Morphisms out of a term of the tensor product
+are determined by their values on such pure tensors.
 
 ## Main results
 
@@ -30,6 +31,8 @@ regroups `(x ⊗ y) ⊗ z` as `x ⊗ (y ⊗ z)` with no sign.
   modules on a pure tensor in a homogeneous summand.
 * `HomologicalComplex.d_ιTensorObj_tmul`: the Leibniz rule for the differential of the tensor
   product on pure tensors.
+* `HomologicalComplex.tensorObj_X_hom_ext`: morphisms out of a term of the tensor product agree
+  once they agree on pure tensors in every homogeneous summand.
 * `HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul`: the signed interchange and its
   inverse on pure tensors.
@@ -75,6 +78,18 @@ lemma d_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c) [HasTens
   have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y)) (ιTensorObj_d_of_rel K L hpq hp hq hp')
   simpa [ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
+/-- Morphisms out of the tensor product of two complexes of modules in degree `j` agree once they
+agree on the pure tensors `a ⊗ b` of every homogeneous summand `K.X i₁ ⊗ L.X i₂` with
+`i₁ + i₂ = j`. -/
+lemma tensorObj_X_hom_ext {K L : HomologicalComplex (ModuleCat.{v} R) c} [HasTensor K L] {j : I}
+    {Z : ModuleCat.{v} R} {φ ψ : (tensorObj K L).X j ⟶ Z}
+    (h : ∀ (i₁ i₂ : I) (hj : i₁ + i₂ = j) (a : K.X i₁) (b : L.X i₂),
+      φ.hom ((ιTensorObj K L i₁ i₂ j hj).hom (a ⊗ₜ[R] b)) =
+        ψ.hom ((ιTensorObj K L i₁ i₂ j hj).hom (a ⊗ₜ[R] b))) :
+    φ = ψ :=
+  mapBifunctor.hom_ext fun i₁ i₂ hj ↦ ModuleCat.hom_ext <|
+    TensorProduct.ext' fun a b ↦ h i₁ i₂ hj a b
 
 section Braiding
 

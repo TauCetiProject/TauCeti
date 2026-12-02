@@ -26,7 +26,8 @@ lower bound for any number field containing a primitive root of that order.
 
 At an arbitrary level `n`, Mathlib's `IsCyclotomicExtension.Rat.natAbs_discr` gives the exact
 value `n / ∏ p ^ (1 / (p - 1))` over the prime factors `p` of `n`. The bounds `n` and, at even
-levels, `n / 2` follow from it.
+levels, `n / 2` follow from it. Monotonicity of the root discriminant then bounds the
+logarithmic absolute discriminant of any subfield by its own degree times `log n`.
 -/
 
 public section
@@ -115,6 +116,33 @@ theorem Rat.rootDiscr_le (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField
   rw [Rat.rootDiscr_eq n F]
   exact div_le_self (Nat.cast_nonneg n) (Finset.one_le_prod₀ fun p hp ↦
     one_le_prime_rpow_inv_sub_one (Nat.prime_of_mem_primeFactors hp))
+
+/-- A number field in a cyclotomic extension of level `N` has log absolute discriminant at most
+its degree times `log N`. The level need not be the conductor of the subfield. At level zero
+the extension is trivial and both sides vanish. -/
+theorem Rat.log_abs_discr_le (K L : Type*) [Field K] [NumberField K] [Field L] [CharZero L]
+    [Algebra K L] (N : ℕ) [IsCyclotomicExtension {N} ℚ L] :
+    Real.log |(NumberField.discr K : ℝ)| ≤ (Module.finrank ℚ K : ℝ) * Real.log N := by
+  let : FiniteDimensional ℚ L := IsCyclotomicExtension.finiteDimensional {N} ℚ L
+  let : NumberField L := NumberField.of_module_finite ℚ L
+  rcases eq_or_ne N 0 with rfl | hN
+  · have hsurj : Function.Surjective (algebraMap ℚ L) :=
+      IsCyclotomicExtension.isCyclotomicExtension_zero_iff.mp inferInstance
+    let e := RingEquiv.ofBijective (algebraMap ℚ K)
+      ⟨(algebraMap ℚ K).injective, fun x ↦ by
+        obtain ⟨q, hq⟩ := hsurj (algebraMap K L x)
+        rw [IsScalarTower.algebraMap_apply ℚ K L] at hq
+        exact ⟨q, (algebraMap K L).injective hq⟩⟩
+    rw [← discr_eq_discr_of_ringEquiv ℚ e]
+    simp
+  let : NeZero N := ⟨hN⟩
+  have hpos : 0 < |(NumberField.discr K : ℝ)| := NumberField.abs_cast_discr_pos K
+  have hdeg : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
+  have hlog := Real.log_le_log (x := rootDiscr K) (y := (N : ℝ))
+    (by rw [rootDiscr_def, Int.cast_abs]; exact Real.rpow_pos_of_pos hpos _)
+    ((TauCeti.NumberField.rootDiscr_le_of_extension K L).trans (Rat.rootDiscr_le N L))
+  rw [rootDiscr_def, Int.cast_abs, Real.log_rpow hpos, ← div_eq_inv_mul] at hlog
+  simpa only [mul_comm] using (div_le_iff₀ hdeg).mp hlog
 
 /-- Adjoining the `n`-th roots of unity to a number field whose discriminant is coprime to `n`
 multiplies the root discriminant by the root discriminant of `ℚ(μₙ)`. -/

@@ -38,7 +38,8 @@ If two complex numbers `ω₁`, `ω₂` span a parallelogram of nonzero oriented
 `Im (conj ω₁ ω₂)`, so that they are linearly independent over `ℝ`
 (`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`), the real coordinates
 `p ↦ p₀ ω₁ + p₁ ω₂` in the basis `ω₁`, `ω₂` are a real-linear equivalence
-`TauCeti.periodCoordEquiv` of `Fin 2 → ℝ` with `ℂ`.
+`TauCeti.periodCoordEquiv` of `Fin 2 → ℝ` with `ℂ`. The standard basis `1`, `i` satisfies this
+hypothesis (`TauCeti.im_conj_one_mul_I_ne_zero`).
 -/
 
 public section
@@ -189,6 +190,11 @@ section PeriodCoordinates
 open Complex ComplexConjugate
 
 variable {ω₁ ω₂ : ℂ}
+
+/-- The basis `1`, `i` of `ℂ` spans a parallelogram of nonzero oriented area `Im (conj 1 · i)`,
+so it satisfies the hypothesis of `TauCeti.periodCoordEquiv`. -/
+theorem im_conj_one_mul_I_ne_zero : (conj (1 : ℂ) * I).im ≠ 0 := by
+  simp
 
 /-- The real coordinates `p ↦ p₀ ω₁ + p₁ ω₂` in the basis `ω₁`, `ω₂` of `ℂ` over `ℝ`, a
 real-linear equivalence when `ω₁` and `ω₂` are linearly independent. -/

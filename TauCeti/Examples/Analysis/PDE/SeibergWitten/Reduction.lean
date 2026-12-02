@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.PowSubstitution
 public import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.FiniteModel
 public import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
+import TauCeti.Analysis.Complex.Coordinates
 
 /-!
 # Examples: normalizations of the reduction near a pseudoholomorphic curve
@@ -269,10 +270,6 @@ end Order
 /-! ### Flat normal lines of a covered torus -/
 
 section FlatLine
-
-/-- The square lattice `ℤ + ℤ i` is a lattice: `Im (conj 1 · i) ≠ 0`. -/
-private theorem im_conj_one_mul_I_ne_zero : (conj (1 : ℂ) * I).im ≠ 0 := by
-  simp
 
 /-- **A flat line of irrational holonomy has no holomorphic sections on any power or cover.** Let
 `N` be the flat line over `ℂ / (ℤ + ℤ i)` with holonomy `exp (2πi √2)` along `1` and trivial
