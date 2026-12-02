@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrish
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
+import TauCeti.Analysis.SpecialFunctions.Integrals.SplitWeight
 
 /-!
 # Quantization of Balakrishnan integrals of weakly parameter-dependent symbols
@@ -114,7 +115,7 @@ private theorem continuousOn_weightedCoefficient :
   exact ((Complex.continuous_ofReal.comp continuous_fst).continuousOn.inv₀
     fun q hq ↦ Complex.ofReal_ne_zero.2 (ne_of_gt (mem_prod.1 hq).1)).neg
 
-include hR hσ0 hσ1 ha in
+include hσ0 hσ1 ha in
 /-- On a compact set of positions the integrand is dominated by `G(t) ⟨ξ⟩ ^ max(m, m - d)` with `G`
 integrable on `(0, ∞)`: by the decay `‖a(x, ξ, -t⁻¹)‖ ≤ C' t ⟨ξ⟩ ^ (m - d)` for small `t`, and by
 the uniform bound `‖a(x, ξ, -t⁻¹)‖ ≤ C ⟨ξ⟩ ^ m` for large `t`. -/
@@ -123,10 +124,10 @@ private theorem exists_integrable_norm_integrand_le {K : Set (CoordinateSpace n)
     ∃ G : ℝ → ℝ, Integrable G (volume.restrict (Ioi 0)) ∧ ∀ t, ∀ x ∈ K, ∀ ξ,
       ‖integrand a σ t (x, ξ)‖ ≤ G t * (1 + ‖ξ‖ ^ 2) ^ (max m (m - d) / 2) := by
   obtain ⟨b, hb⟩ := hasParameterDecay_iff.1 ha
-  obtain ⟨D, hD0, hD⟩ := a.exists_bound K hK 0 [] []
-  obtain ⟨D', hD'0, hD'⟩ := b.exists_bound K hK 0 [] []
-  simp only [mixedDeriv_nil_nil, iteratedDeriv_zero, CharP.cast_eq_zero, mul_zero, add_zero,
-    List.length_nil, sub_zero] at hD hD'
+  obtain ⟨D, hD0, hD⟩ := a.exists_bound_eval hK [] []
+  obtain ⟨D', hD'0, hD'⟩ := b.exists_bound_eval hK [] []
+  simp only [mixedDeriv_nil_nil, coefficient_eval, List.length_nil, CharP.cast_eq_zero,
+    sub_zero] at hD hD'
   refine ⟨(Ioi 0).indicator (splitWeight σ 1 D D'),
     (integrableOn_splitWeight hσ0 hσ1 one_pos).congr_fun
       (fun t ht ↦ (indicator_of_mem ht _).symm) measurableSet_Ioi, fun t x hx ξ ↦ ?_⟩
@@ -135,21 +136,17 @@ private theorem exists_integrable_norm_integrand_le {K : Set (CoordinateSpace n)
       zero_mul]
   rw [integrand_of_pos ht, indicator_of_mem ht, norm_smul,
     Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
-  have hr := neg_inv_mem hR ht
   set w := (1 + ‖ξ‖ ^ 2) ^ (max m (m - d) / 2)
   have hB : 1 ≤ 1 + ‖ξ‖ ^ 2 := le_add_of_nonneg_right (by positivity)
   have hw : 0 < w := by positivity
   have hA : ‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖ ≤ D * w :=
-    (hD x hx ξ _ hr).trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hB
+    (hD _ x hx ξ).trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hB
       (by linarith [le_max_left m (m - d)])) hD0)
   -- The decay: `a(x, ξ, -t⁻¹) = -t b(x, ξ, -t⁻¹)` with `b` of order `m - d`.
   have hA' : ‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖ ≤ t * (D' / 1) * w := by
-    have h := hD' x hx ξ _ hr
-    rw [hb, norm_smul, norm_neg, norm_inv, Complex.norm_real, Real.norm_of_nonneg ht.le,
-      inv_mul_le_iff₀ ht] at h
-    rw [div_one, mul_assoc]
-    exact h.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_exponent_le hB (by linarith [le_max_right m (m - d)])) hD'0) ht.le)
+    rw [norm_coefficient_neg_inv hb ht, div_one, mul_assoc]
+    exact mul_le_mul_of_nonneg_left ((hD' _ x hx ξ).trans (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_exponent_le hB (by linarith [le_max_right m (m - d)])) hD'0)) ht.le
   have h := rpow_mul_le_splitWeight (σ := σ) (w := 1) (C := D) (C' := D') ht
     ((div_le_iff₀ hw).2 hA) ((div_le_iff₀ hw).2 hA')
   calc t ^ (-σ - 1) * ‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖
@@ -191,7 +188,7 @@ private theorem quantizeSchwartzValue_balakrishnanIntegral_eq_integral
       ((Real.sin (Real.pi * σ) / Real.pi : ℝ) : ℂ) •
         ∫ t in Ioi (0 : ℝ), quantizeSchwartzValue (integrand a σ t) u x := by
   obtain ⟨G, hG, hGb⟩ :=
-    exists_integrable_norm_integrand_le hR hσ0 hσ1 ha (isCompact_singleton (x := x))
+    exists_integrable_norm_integrand_le hσ0 hσ1 ha (isCompact_singleton (x := x))
   rw [coefficient_balakrishnanIntegral_eq, quantizeSchwartzValue_smul_left,
     quantizeSchwartzValue_integral_of_integrable_bound _ (integrand a σ) u x
       (aestronglyMeasurable_integrand hR x) hG fun t ξ ↦ hGb t x (mem_singleton x) ξ]
@@ -214,15 +211,7 @@ theorem quantizeSchwartzValue_balakrishnanIntegral (u : 𝓢(CoordinateSpace n, 
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
   rw [integrand_eq_smul ht, quantizeSchwartzValue_smul_left, Complex.coe_smul]
 
-/-- If `a` vanishes at the positions outside a compact set `K`, for every frequency and parameter,
-then so does its Balakrishnan integral. -/
-theorem hasCompactSpatialSupport_balakrishnanIntegral {K : Set (CoordinateSpace n)}
-    (hK : IsCompact K) (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) :
-    (balakrishnanIntegral hR hσ0 hσ1 ha).HasCompactSpatialSupport :=
-  Symbol.hasCompactSpatialSupport_iff.2
-    ⟨K, hK, fun x hx ξ ↦ by simp [coefficient_balakrishnanIntegral, haK x hx ξ]⟩
-
-include hR hσ0 hσ1 ha in
+include hσ0 hσ1 ha in
 /-- If `a` vanishes at the positions outside a compact set, the quantizations of the extended
 integrand are bounded, uniformly in the position, by an integrable function of the parameter. -/
 private theorem exists_integrable_norm_quantizeSchwartzValue_integrand_le
@@ -230,7 +219,7 @@ private theorem exists_integrable_norm_quantizeSchwartzValue_integrand_le
     (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) :
     ∃ G : ℝ → ℝ, Integrable G (volume.restrict (Ioi 0)) ∧
       ∀ t y, ‖quantizeSchwartzValue (integrand a σ t) u y‖ ≤ G t := by
-  obtain ⟨G, hG, hGb⟩ := exists_integrable_norm_integrand_le hR hσ0 hσ1 ha hK
+  obtain ⟨G, hG, hGb⟩ := exists_integrable_norm_integrand_le hσ0 hσ1 ha hK
   set N := ∫ ζ, (1 + ‖(2 * π) • ζ‖ ^ 2) ^ (max m (m - d) / 2) * ‖𝓕 u ζ‖
   have hN : 0 ≤ N := integral_nonneg fun _ ↦ by positivity
   refine ⟨fun t ↦ ‖G t‖ * N, hG.norm.mul_const N, fun t y ↦ ?_⟩
@@ -292,7 +281,7 @@ theorem integral_smul_quantizeSchwartzValue_balakrishnanIntegral (u : 𝓢(Coord
       (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ),
         t ^ (-σ - 1) • ∫ x, φ x • quantizeSchwartzValue (a.eval (-(t : ℂ)⁻¹)).coefficient u x := by
   obtain ⟨G, hG, hGb⟩ :=
-    exists_integrable_norm_quantizeSchwartzValue_integrand_le hR hσ0 hσ1 ha u hK haK
+    exists_integrable_norm_quantizeSchwartzValue_integrand_le hσ0 hσ1 ha u hK haK
   have hH : Integrable (fun q : CoordinateSpace n × ℝ ↦
       φ q.1 • quantizeSchwartzValue (integrand a σ q.2) u q.1)
       ((volume : Measure (CoordinateSpace n)).prod (volume.restrict (Ioi 0))) := by
@@ -343,18 +332,12 @@ private theorem exists_norm_quantizeSobolev_inclusion_eval_le {μ : ℝ}
         ((c.hasCompactSpatialSupport_eval K.isCompact hc r).inclusion h) s‖ ≤ C := by
   obtain ⟨T, C, hC, hop⟩ :=
     Symbol.exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := m') K s
-  choose B hB0 hB using fun α : List (Fin n) ↦ c.exists_bound K K.isCompact 0 α []
+  choose B hB0 hB using fun α : List (Fin n) ↦ c.exists_bound_eval K.isCompact α []
   refine ⟨C * ∑ α ∈ T, B α, fun r ↦ ?_⟩
   refine (hop _ _ fun x hx ξ ↦ by simp [hc x hx ξ]).trans
     (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ ?_) hC)
   refine (Symbol.seminorm_inclusion_le h K α [] _).trans
-    (Symbol.seminorm_le_bound K α [] _ (hB0 α) fun x hx ξ ↦ ?_)
-  by_cases hr : r ∈ R
-  · have hcoef : (c.eval r).coefficient = fun p ↦ iteratedDeriv 0 (c.coefficient p) r :=
-      funext fun p ↦ by simp
-    simpa [hcoef] using hB α x hx ξ r hr
-  · rw [c.eval_of_notMem hr, Symbol.coefficient_zero, mixedDeriv_zero, norm_zero]
-    exact mul_nonneg (hB0 α) (by positivity)
+    (Symbol.seminorm_le_bound K α [] _ (hB0 α) fun x hx ξ ↦ hB α r x hx ξ)
 
 include hR hσ0 hσ1 ha in
 /-- **The quantized integrand is Bochner integrable.** If `a` vanishes at the positions outside a
@@ -390,13 +373,12 @@ theorem integrableOn_smul_quantizeSobolev_eval (hm' : m < m') (hmd : m - d ≤ m
   rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (le_of_lt ht) _)]
   refine rpow_mul_le_splitWeight ht (hC _) ?_
   -- The decay: `a(-t⁻¹) = -t b(-t⁻¹)` with `b` of order `m - d ≤ m'`.
-  have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ne_of_gt ht)
   have hsymb : Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹)) =
       (-(t : ℂ)) • Symbol.inclusion hmd (b.eval (-(t : ℂ)⁻¹)) :=
     Symbol.ext (funext fun p ↦ by
       simp only [Symbol.coefficient_inclusion, coefficient_eval, Symbol.coefficient_smul,
-        Pi.smul_apply, hb, smul_smul]
-      rw [neg_mul_neg, mul_inv_cancel₀ ht', one_smul])
+        Pi.smul_apply]
+      exact coefficient_neg_inv_eq_neg_smul hb (ne_of_gt ht) p)
   have hbs := (b.hasCompactSpatialSupport_eval K.isCompact hbK (-(t : ℂ)⁻¹)).inclusion hmd
   calc ‖(Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
         ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s‖

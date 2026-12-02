@@ -142,15 +142,10 @@ is at most `C ⟨ξ⟩ ^ (m - |β|)`. -/
 private theorem exists_norm_mixedDeriv_eval_sub_le_of_le_norm (a : WeakParameterSymbol n R V W d m)
     (h : m < m') {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ ρ : ℝ, ∀ r₀ ∈ R, ∀ r ∈ R, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ρ ≤ ‖ξ‖ →
+    ∃ ρ : ℝ, ∀ r₀ r : ℂ, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ρ ≤ ‖ξ‖ →
       ‖mixedDeriv α β (a.eval r).coefficient x ξ - mixedDeriv α β (a.eval r₀).coefficient x ξ‖ ≤
         ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-  obtain ⟨C, -, hC⟩ := a.exists_bound K hK 0 α β
-  have hval (z : ℂ) (hz : z ∈ R) (x : CoordinateSpace n) (hx : x ∈ K) (ξ : CoordinateSpace n) :
-      ‖mixedDeriv α β (a.eval z).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
-    have hcoef : (a.eval z).coefficient = fun p ↦ iteratedDeriv 0 (a.coefficient p) z :=
-      funext fun p ↦ by simp
-    simpa [hcoef] using hC x hx ξ z hz
+  obtain ⟨C, -, hC⟩ := a.exists_bound_eval hK α β
   -- The factor `2 C ⟨ξ⟩ ^ (m - m')` tends to `0`.
   have ht : Tendsto (fun ρ : ℝ ↦ 2 * C * (1 + ρ ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
     have h1 : Tendsto (fun ρ : ℝ ↦ 1 + ρ ^ 2) atTop atTop :=
@@ -159,12 +154,12 @@ private theorem exists_norm_mixedDeriv_eval_sub_le_of_le_norm (a : WeakParameter
     simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using
       h2.const_mul (2 * C)
   obtain ⟨ρ, hρ⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds hε))
-  refine ⟨ρ, fun r₀ hr₀ r hr x hx ξ hξ ↦ ?_⟩
+  refine ⟨ρ, fun r₀ r x hx ξ hξ ↦ ?_⟩
   have hB : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
   calc _ ≤ ‖mixedDeriv α β (a.eval r).coefficient x ξ‖ +
         ‖mixedDeriv α β (a.eval r₀).coefficient x ξ‖ := norm_sub_le _ _
     _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) + C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
-      add_le_add (hval r hr x hx ξ) (hval r₀ hr₀ x hx ξ)
+      add_le_add (hC r x hx ξ) (hC r₀ x hx ξ)
     _ = 2 * C * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
       rw [mul_assoc (2 * C), ← Real.rpow_add hB]
       ring_nf
@@ -231,7 +226,7 @@ theorem continuousOn_inclusion_eval (a : WeakParameterSymbol n R V W d m) (h : m
   obtain ⟨ρ, hρ⟩ :=
     a.exists_norm_mixedDeriv_eval_sub_le_of_le_norm h K.isCompact α β (half_pos hε)
   filter_upwards [a.eventually_norm_mixedDeriv_eval_sub_le_of_norm_le K.isCompact α β hr₀
-    (half_pos hε) ρ, R.isOpen.mem_nhds hr₀] with r hr hrR
+    (half_pos hε) ρ] with r hr
   refine (Symbol.seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt
     (half_lt_self hε)
   have hneg : ContDiff ℝ ∞ (-(Symbol.inclusion h.le (a.eval r₀)).coefficient) :=
@@ -239,7 +234,7 @@ theorem continuousOn_inclusion_eval (a : WeakParameterSymbol n R V W d m) (h : m
   rw [Symbol.coefficient_sub, sub_eq_add_neg, mixedDeriv_add (Symbol.contDiff_coefficient _) hneg,
     mixedDeriv_neg, ← sub_eq_add_neg, Symbol.coefficient_inclusion, Symbol.coefficient_inclusion]
   rcases le_or_gt ρ ‖ξ‖ with hξ | hξ
-  · exact hρ r₀ hr₀ r hrR x hx ξ hξ
+  · exact hρ r₀ r x hx ξ hξ
   · exact hr x hx ξ hξ.le
 
 end WeakParameterSymbol
