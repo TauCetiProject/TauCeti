@@ -42,6 +42,8 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `RingHom.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful flatness
   of the product module.
+* `RingHom.FaithfullyFlat.pi_of_flat`: a flat map into any product whose factors cover the
+  spectrum is faithfully flat.
 * `RingHom.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
   components are flat and every prime lies under a prime of some factor.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
@@ -208,18 +210,31 @@ theorem faithfullyFlat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*}
     (RingHom.pi f).FaithfullyFlat ↔ Module.FaithfullyFlat A (∀ i, B i) :=
   Iff.rfl
 
+/-- A flat map into a product is faithfully flat as soon as every prime of `A` lies under a prime
+of some factor. No finiteness of `ι` is needed. -/
+theorem FaithfullyFlat.pi_of_flat {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A]
+    [∀ i, CommRing (B i)] {f : ∀ i, A →+* B i} (hf : (RingHom.pi f).Flat)
+    (h : ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p) :
+    (RingHom.pi f).FaithfullyFlat := by
+  have hcomp (i : ι) : (Pi.evalRingHom B i).comp (RingHom.pi f) = f i := RingHom.ext fun _ ↦ rfl
+  refine FaithfullyFlat.iff_flat_and_comap_surjective.mpr ⟨hf, fun p ↦ ?_⟩
+  obtain ⟨i, q, rfl⟩ := h p
+  exact ⟨q.comap (Pi.evalRingHom B i), by rw [← PrimeSpectrum.comap_comp_apply, hcomp]⟩
+
 /-- **Faithful flatness of a map into a finite product.** `A → ∏ Bᵢ` is faithfully flat iff every
 component `A → Bᵢ` is flat and every prime of `A` lies under a prime of some `Bᵢ`. The finiteness
-of `ι` cannot be dropped: the primes of an infinite product are not all pulled back from the
-factors (`PrimeSpectrum.sigmaToPi_not_surjective_of_infinite`). -/
+of `ι` cannot be dropped from the forward direction: the primes of an infinite product are not all
+pulled back from the factors (`PrimeSpectrum.sigmaToPi_not_surjective_of_infinite`). -/
 theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type*}
     [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
     (RingHom.pi f).FaithfullyFlat ↔ (∀ i, (f i).Flat) ∧
       ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p := by
   have hcomp (i : ι) : (Pi.evalRingHom B i).comp (RingHom.pi f) = f i := RingHom.ext fun _ ↦ rfl
-  rw [FaithfullyFlat.iff_flat_and_comap_surjective, flat_pi_iff, ← Set.range_eq_univ,
-    ← PrimeSpectrum.iUnion_range_comap_comp_evalRingHom]
-  simp only [hcomp, Set.eq_univ_iff_forall, Set.mem_iUnion, Set.mem_range]
+  refine ⟨fun hf ↦ ⟨hf.flat.of_pi, fun p ↦ ?_⟩,
+    fun ⟨hflat, h⟩ ↦ .pi_of_flat ((flat_pi_iff f).mpr hflat) h⟩
+  obtain ⟨P, rfl⟩ := (FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
+  obtain ⟨i, q, rfl⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq P
+  exact ⟨i, q, by rw [← PrimeSpectrum.comap_comp_apply, hcomp]⟩
 
 end RingHom
 

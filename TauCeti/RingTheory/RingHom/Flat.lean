@@ -105,20 +105,29 @@ theorem flat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing
     (RingHom.pi f).Flat ↔ Module.Flat A (∀ i, B i) :=
   Iff.rfl
 
+/-- Each component of a flat map into a product is flat: the factor is a retract of the product.
+No finiteness of `ι` is needed. -/
+theorem Flat.of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)]
+    {f : ∀ i, A →+* B i} (h : (RingHom.pi f).Flat) (i : ι) : (f i).Flat := by
+  classical
+  let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
+  have := (flat_pi_iff_module f).mp h
+  rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
+  refine .of_retract (LinearMap.single A B i) (LinearMap.proj i) ?_
+  ext
+  simp
+
 /-- A map into a finite product is flat iff each of its components is. The finiteness of `ι`
-cannot be dropped: over a non-coherent ring an infinite product of flat modules need not be
-flat. -/
+cannot be dropped in the reverse direction: over a non-coherent ring an infinite product of flat
+modules need not be flat. -/
 theorem flat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type*} [CommRing A]
     [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
     (RingHom.pi f).Flat ↔ ∀ i, (f i).Flat := by
-  classical
+  refine ⟨Flat.of_pi, fun h ↦ ?_⟩
   let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
-  have hf (i : ι) : (f i).Flat ↔ Module.Flat A (B i) := by
-    rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
-  simp_rw [flat_pi_iff_module, hf]
-  refine ⟨fun _ i ↦ .of_retract (LinearMap.single A B i) (LinearMap.proj i) ?_,
-    fun _ ↦ inferInstance⟩
-  ext
-  simp
+  have (i : ι) : Module.Flat A (B i) := by
+    rw [← RingHom.flat_algebraMap_iff, RingHom.algebraMap_toAlgebra]
+    exact h i
+  exact (flat_pi_iff_module f).mpr inferInstance
 
 end RingHom

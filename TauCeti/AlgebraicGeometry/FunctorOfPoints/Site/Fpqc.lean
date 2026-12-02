@@ -9,12 +9,10 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Sites.MorphismProperty
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
-public import Mathlib.RingTheory.RingHom.FinitePresentation
+public import TauCeti.Algebra.Category.CommAlgCat.MorphismProperty
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-import Mathlib.Data.Nat.Prime.Int
-import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.FractionRing
-import TauCeti.Algebra.Category.CommAlgCat.Pushout
+import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
+import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -39,7 +37,7 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
   fppf covering families and their topology. The name distinguishes them from Tau Ceti's
   `TauCeti.CommAlgCat.fppfTopology`, which is induced from schemes.
 * Both precoverages are stable under base change (computed by tensor products,
-  `CommAlgCat.faithfullyFlat_pi_of_isPushout`) and composition, and contain isomorphisms.
+  `RingHom.FaithfullyFlat.pi_of_isPushout`) and composition, and contain isomorphisms.
 * `TauCeti.CommAlgCat.fppfTopologyAlgebraic_le_fpqcTopology`: every fppf cover is an fpqc cover.
 * `TauCeti.CommAlgCat.ofArrows_mem_fpqcPrecoverage_iff_singleton`: a finite family covers iff
   the single map to the product does.
@@ -47,8 +45,11 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
   a sieve covers iff it contains a finite family of flat (and finitely presented) maps with
   faithfully flat product.
 * `TauCeti.CommAlgCat.generate_faithfullyFlat_mem_fpqcTopology`: a faithfully flat map covers.
-* `TauCeti.CommAlgCat.generate_intToRat_notMem_fpqcTopology`: `ℤ → ℚ` is flat but is not an fpqc
-  cover.
+* `TauCeti.CommAlgCat.surjective_comap_of_generate_singleton_mem_fpqcTopology`: conversely, a
+  single map that covers is surjective on prime spectra.
+
+The check that `ℤ → ℚ` is flat but not an fpqc cover is in
+`TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.FpqcExamples`.
 -/
 
 public section
@@ -96,6 +97,11 @@ private theorem exists_comap_eq_of_ofArrows {ι : Type*} {S : (CommAlgCat.{u} R)
   obtain ⟨i⟩ := hg
   exact ⟨i, fun q ↦ ⟨q, rfl⟩⟩
 
+/-- The ring map of a composite in `(CommAlgCat R)ᵒᵖ` is the composite of the ring maps. -/
+private theorem toRingHom_unop_comp {X Y Z : (CommAlgCat.{u} R)ᵒᵖ} (g : X ⟶ Y) (f : Y ⟶ Z) :
+    (g ≫ f).unop.hom.toRingHom = g.unop.hom.toRingHom.comp f.unop.hom.toRingHom :=
+  rfl
+
 /-- **Covering families of the fpqc precoverage.** A family covers iff all its maps are flat and
 the maps on prime spectra of some finite subfamily are jointly surjective. -/
 theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒᵖ}
@@ -140,6 +146,7 @@ theorem ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat {ι : Type*} [_root_.Fin
     exact ⟨i, Finset.mem_univ i, hi⟩
 
 /-- A single map covers iff it is faithfully flat. -/
+@[simp]
 theorem singleton_mem_fpqcPrecoverage_iff {S X : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ S) :
     Presieve.singleton f ∈ fpqcPrecoverage R S ↔ f.unop.hom.toRingHom.FaithfullyFlat := by
   rw [← Presieve.ofArrows_pUnit.{0}, ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat,
@@ -153,8 +160,10 @@ theorem ofArrows_mem_fpqcPrecoverage_iff_singleton {ι : Type u} [_root_.Finite 
     Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op) ∈ fpqcPrecoverage R (op A) ↔
       Presieve.singleton (_root_.CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom)).op ∈
         fpqcPrecoverage R (op A) := by
-  rw [ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat, singleton_mem_fpqcPrecoverage_iff]
-  -- As a ring map, `AlgHom.pi` of the components is `RingHom.pi` of the components.
+  have hpi : (AlgHom.pi fun i ↦ (f i).hom).toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
+    RingHom.ext fun _ ↦ funext fun i ↦ AlgHom.pi_apply _ _ i
+  rw [ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat, singleton_mem_fpqcPrecoverage_iff,
+    Quiver.Hom.unop_op, _root_.CommAlgCat.hom_ofHom, hpi]
   rfl
 
 instance : (fpqcPrecoverage R).HasIsos where
@@ -165,16 +174,18 @@ instance : (fpqcPrecoverage R).HasIsos where
 instance : (fpqcPrecoverage R).IsStableUnderBaseChange where
   mem_coverings_of_isPullback {ι} S X f hf Y g P p₁ p₂ h := by
     obtain ⟨hflat, s, hs⟩ := (ofArrows_mem_fpqcPrecoverage_iff f).mp hf
+    -- Pullbacks in the affine site are pushouts of rings.
+    have hpo (i : ι) := (h i).unop.map (forget₂ (_root_.CommAlgCat.{u} R) CommRingCat.{u})
+    simp only [_root_.CommAlgCat.forget₂_commRingCat_map] at hpo
     refine (ofArrows_mem_fpqcPrecoverage_iff p₁).mpr
-      ⟨fun i ↦ CommRingCat.flat.of_isPushout
-        ((h i).unop.map (forget₂ (_root_.CommAlgCat.{u} R) CommRingCat.{u})).flip (hflat i), s, ?_⟩
+      ⟨fun i ↦ CommRingCat.flat.of_isPushout (hpo i).flip (hflat i), s, ?_⟩
     have hs' : (RingHom.pi fun i : s ↦ (f i).unop.hom.toRingHom).FaithfullyFlat :=
       (RingHom.faithfullyFlat_pi_iff _).mpr ⟨fun i ↦ hflat i, fun p ↦ by
         obtain ⟨i, hi, hq⟩ := hs p
         exact ⟨⟨i, hi⟩, hq⟩⟩
     intro p
     obtain ⟨i, q, hq⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp
-      (_root_.CommAlgCat.faithfullyFlat_pi_of_isPushout (fun i : s ↦ (h i).unop) hs')).2 p
+      (hs'.pi_of_isPushout fun i : s ↦ hpo i)).2 p
     exact ⟨i, i.property, q, hq⟩
 
 instance : (fpqcPrecoverage R).IsStableUnderComposition where
@@ -183,10 +194,13 @@ instance : (fpqcPrecoverage R).IsStableUnderComposition where
     obtain ⟨hflat, s, hs⟩ := (ofArrows_mem_fpqcPrecoverage_iff f).mp hf
     choose hgflat t ht using fun i ↦ (ofArrows_mem_fpqcPrecoverage_iff (g i)).mp (hg i)
     refine (ofArrows_mem_fpqcPrecoverage_iff _).mpr
-      ⟨fun p ↦ (hflat p.1).comp (hgflat p.1 p.2), s.sigma t, fun p ↦ ?_⟩
+      ⟨fun p ↦ ?_, s.sigma t, fun p ↦ ?_⟩
+    · rw [toRingHom_unop_comp]
+      exact (hflat p.1).comp (hgflat p.1 p.2)
     obtain ⟨i, hi, q, rfl⟩ := hs p
     obtain ⟨j, hj, r, rfl⟩ := ht i q
-    exact ⟨⟨i, j⟩, Finset.mem_sigma.mpr ⟨hi, hj⟩, r, rfl⟩
+    refine ⟨⟨i, j⟩, Finset.mem_sigma.mpr ⟨hi, hj⟩, r, ?_⟩
+    rw [toRingHom_unop_comp, PrimeSpectrum.comap_comp_apply]
 
 /-- **Covering sieves of the fpqc topology.** A sieve on `op A` covers iff it contains a finite
 family of flat maps `A ⟶ Bᵢ` with `A → ∏ Bᵢ` faithfully flat. -/
@@ -198,10 +212,8 @@ theorem mem_fpqcTopology_iff {A : CommAlgCat.{u} R} {S : Sieve (op A)} :
   · rintro ⟨T, ⟨-, n, B, f, hT, hff⟩, hle⟩
     exact ⟨n, B, f, hff, fun i ↦ hle _ _ (hT i)⟩
   · rintro ⟨n, B, f, hff, hS⟩
-    refine ⟨Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op),
-      (ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat _).mpr hff, ?_⟩
-    rintro _ _ ⟨i⟩
-    exact hS i
+    exact ⟨Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op),
+      (ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat _).mpr hff, Presieve.ofArrows_le_iff.mpr hS⟩
 
 /-- A finite family of algebra maps with faithfully flat product generates an fpqc covering
 sieve. -/
@@ -219,27 +231,20 @@ theorem generate_faithfullyFlat_mem_fpqcTopology {A B : CommAlgCat.{u} R} (φ : 
     Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A) :=
   Precoverage.generate_mem_toGrothendieck ((singleton_mem_fpqcPrecoverage_iff φ.op).mpr hφ)
 
+/-- **A single map that is an fpqc cover is surjective on prime spectra.** Every member of a finite
+family refining the cover factors through `φ`, and the family is jointly surjective. -/
+theorem surjective_comap_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCat.{u} R}
+    (φ : A ⟶ B) (hφ : Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A)) :
+    Function.Surjective (PrimeSpectrum.comap φ.hom.toRingHom) := by
+  obtain ⟨n, C, f, hff, hS⟩ := mem_fpqcTopology_iff.mp hφ
+  intro p
+  obtain ⟨i, q, rfl⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp hff).2 p
+  obtain ⟨_, h, _, ⟨⟩, hfac⟩ := hS i
+  have hf : (f i).hom.toRingHom = h.unop.hom.toRingHom.comp φ.hom.toRingHom := by
+    rw [← Quiver.Hom.unop_op (f i), ← hfac, toRingHom_unop_comp, Quiver.Hom.unop_op]
+  exact ⟨q.comap h.unop.hom.toRingHom, by rw [hf, PrimeSpectrum.comap_comp_apply]⟩
+
 /-! ### The fppf covering families -/
-
-variable (R) in
-/-- The arrows of `(CommAlgCat R)ᵒᵖ` whose algebra map is of finite presentation. -/
-def finitePresentation : MorphismProperty (CommAlgCat.{u} R)ᵒᵖ :=
-  fun _ _ f ↦ f.unop.hom.toRingHom.FinitePresentation
-
-@[simp]
-theorem finitePresentation_iff {X Y : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ Y) :
-    finitePresentation R f ↔ f.unop.hom.toRingHom.FinitePresentation :=
-  Iff.rfl
-
-instance : (finitePresentation R).IsStableUnderBaseChange where
-  of_isPullback sq hg :=
-    (RingHom.isStableUnderCobaseChange_toMorphismProperty_iff.mpr
-      RingHom.finitePresentation_isStableUnderBaseChange).of_isPushout
-        (sq.flip.unop.map (forget₂ (_root_.CommAlgCat.{u} R) CommRingCat.{u})).flip hg
-
-instance : (finitePresentation R).IsMultiplicative where
-  id_mem _ := .of_bijective Function.bijective_id
-  comp_mem _ _ hf hg := RingHom.finitePresentation_stableUnderComposition _ _ hg hf
 
 variable (R) in
 /-- The algebraic fppf covering families: fpqc covering families all of whose arrows are of
@@ -257,8 +262,8 @@ def fppfTopologyAlgebraic : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ :=
 /-- Membership in the fppf precoverage: an fpqc covering family all of whose arrows are of
 finite presentation. -/
 theorem mem_fppfPrecoverageAlgebraic_iff {X : (CommAlgCat.{u} R)ᵒᵖ} {S : Presieve X} :
-    S ∈ fppfPrecoverageAlgebraic R X ↔ S ∈ fpqcPrecoverage R X ∧
-      ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ ⦃f : Y ⟶ X⦄, S f → f.unop.hom.toRingHom.FinitePresentation :=
+    S ∈ fppfPrecoverageAlgebraic R X ↔
+      S ∈ fpqcPrecoverage R X ∧ S ∈ (finitePresentation R).precoverage X :=
   Iff.rfl
 
 /-- A finite family is an fppf covering family iff its product map is faithfully flat and each
@@ -268,9 +273,17 @@ theorem ofArrows_mem_fppfPrecoverageAlgebraic_iff {ι : Type*} [_root_.Finite ι
     Presieve.ofArrows X f ∈ fppfPrecoverageAlgebraic R S ↔
       (RingHom.pi fun i ↦ (f i).unop.hom.toRingHom).FaithfullyFlat ∧
         ∀ i, (f i).unop.hom.toRingHom.FinitePresentation := by
-  rw [mem_fppfPrecoverageAlgebraic_iff, ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat]
-  exact and_congr_right fun _ ↦
-    MorphismProperty.ofArrows_mem_precoverage (P := finitePresentation R)
+  simp only [mem_fppfPrecoverageAlgebraic_iff, ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat,
+    MorphismProperty.ofArrows_mem_precoverage, finitePresentation_iff]
+
+/-- A single map is an fppf covering family iff it is faithfully flat and of finite
+presentation. -/
+@[simp]
+theorem singleton_mem_fppfPrecoverageAlgebraic_iff {S X : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ S) :
+    Presieve.singleton f ∈ fppfPrecoverageAlgebraic R S ↔
+      f.unop.hom.toRingHom.FaithfullyFlat ∧ f.unop.hom.toRingHom.FinitePresentation := by
+  simp only [mem_fppfPrecoverageAlgebraic_iff, singleton_mem_fpqcPrecoverage_iff,
+    MorphismProperty.singleton_mem_precoverage, finitePresentation_iff]
 
 instance : (fppfPrecoverageAlgebraic R).HasIsos := by
   unfold fppfPrecoverageAlgebraic; infer_instance
@@ -296,52 +309,16 @@ theorem mem_fppfTopologyAlgebraic_iff {A : CommAlgCat.{u} R} {S : Sieve (op A)} 
   rw [fppfTopologyAlgebraic, Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
   constructor
   · rintro ⟨T, ⟨⟨-, n, B, f, hT, hff⟩, hfp⟩, hle⟩
-    exact ⟨n, B, f, hff, fun i ↦ hfp (hT i), fun i ↦ hle _ _ (hT i)⟩
+    exact ⟨n, B, f, hff, fun i ↦ (finitePresentation_iff _).mp (hfp (hT i)), fun i ↦ hle _ _ (hT i)⟩
   · rintro ⟨n, B, f, hff, hfp, hS⟩
-    refine ⟨Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op),
-      (ofArrows_mem_fppfPrecoverageAlgebraic_iff _).mpr ⟨hff, hfp⟩, ?_⟩
-    rintro _ _ ⟨i⟩
-    exact hS i
+    exact ⟨Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op),
+      (ofArrows_mem_fppfPrecoverageAlgebraic_iff _).mpr ⟨hff, hfp⟩, Presieve.ofArrows_le_iff.mpr hS⟩
 
 /-- **A faithfully flat, finitely presented algebra map is an fppf cover.** -/
 theorem generate_faithfullyFlat_mem_fppfTopologyAlgebraic {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     (hφ : φ.hom.toRingHom.FaithfullyFlat) (hφ' : φ.hom.toRingHom.FinitePresentation) :
     Sieve.generate (Presieve.singleton φ.op) ∈ fppfTopologyAlgebraic R (op A) :=
   Precoverage.generate_mem_toGrothendieck
-    ⟨(singleton_mem_fpqcPrecoverage_iff φ.op).mpr hφ,
-      (MorphismProperty.singleton_mem_precoverage _).mpr hφ'⟩
-
-/-! ### `ℤ → ℚ` is flat but not an fpqc cover -/
-
-/-- The algebra map `ℤ ⟶ ℚ` in `CommAlgCat ℤ`. -/
-noncomputable abbrev intToRat :
-    _root_.CommAlgCat.of ℤ ℤ ⟶ _root_.CommAlgCat.of ℤ ℚ :=
-  _root_.CommAlgCat.ofHom (Algebra.ofId ℤ ℚ)
-
-/-- The map `ℤ → ℚ` is flat. -/
-theorem flat_intToRat : intToRat.hom.toRingHom.Flat :=
-  RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat ℚ (nonZeroDivisors ℤ))
-
-/-- **`ℤ → ℚ` is not an fpqc cover.** It is flat, but no finite family of maps factoring through
-it has faithfully flat product: the prime `2` becomes a unit. -/
-theorem generate_intToRat_notMem_fpqcTopology :
-    Sieve.generate (Presieve.singleton intToRat.op) ∉ fpqcTopology ℤ (op (.of ℤ ℤ)) := by
-  rw [mem_fpqcTopology_iff]
-  rintro ⟨n, B, f, hff, hS⟩
-  let p : PrimeSpectrum ℤ := ⟨Ideal.span {2}, (Ideal.span_singleton_prime two_ne_zero).mpr
-    Int.prime_two⟩
-  obtain ⟨i, q, hq⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp hff).2 p
-  obtain ⟨_, h, _, ⟨⟩, hfac⟩ := hS i
-  have hf : f i = intToRat ≫ h.unop := Quiver.Hom.op_inj hfac.symm
-  have hunit : IsUnit (f i 2) := by
-    rw [hf]
-    exact (IsUnit.mk0 (2 : ℚ) two_ne_zero).map h.unop.hom
-  have h2 : (2 : ℤ) ∈ p.asIdeal := Ideal.subset_span rfl
-  rw [← hq] at h2
-  exact q.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ h2 hunit)
-
-/-- The map `ℤ → ℚ` is not faithfully flat. -/
-theorem not_faithfullyFlat_intToRat : ¬ intToRat.hom.toRingHom.FaithfullyFlat := fun h ↦
-  generate_intToRat_notMem_fpqcTopology (generate_faithfullyFlat_mem_fpqcTopology _ h)
+    ((singleton_mem_fppfPrecoverageAlgebraic_iff φ.op).mpr ⟨hφ, hφ'⟩)
 
 end TauCeti.CommAlgCat
