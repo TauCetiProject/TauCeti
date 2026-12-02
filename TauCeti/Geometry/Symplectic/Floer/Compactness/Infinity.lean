@@ -85,8 +85,13 @@ differentiable map `e : M → F`, such as the Whitney embedding.
   (`concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv`,
   in the namespace `TauCeti.SmoothTwoForm`).
 
-For maps into a closed manifold `M` the `C³` regularity of `wₖ` at `0` remains a hypothesis: the
-removal of the singularity at `∞` is not proved here for manifold targets.
+For maps into a closed manifold `M` the `C³` regularity of `wₖ` at `0` is a hypothesis here,
+since the `uₖ` are only assumed differentiable. When each `uₖ` is moreover `C¹` on `‖z‖ > T`, it
+holds for `wₖ` the filling of `y ↦ uₖ(y⁻¹)` by the limit of `uₖ` at infinity, by the removal of
+the singularity at `∞` in a closed manifold
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`,
+in `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`) applied to `uₖ`: that
+filling is smooth on `‖y‖ < T⁻¹`.
 
 ## References
 

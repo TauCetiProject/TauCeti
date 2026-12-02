@@ -28,7 +28,10 @@ connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean 
 (`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so the disc `‖w‖ ≤ r` lies in the square
 `‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and distances to a
 point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
-`TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`). Punctured neighbourhoods correspond
+`TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`). Hence the real coordinates map a disc of
+the plane, and a punctured disc, into the square of the same radius about the corresponding point,
+and the punctured square (`TauCeti.mapsTo_equivRealProdCLM_ball`,
+`TauCeti.mapsTo_equivRealProdCLM_ball_diff_singleton`). Punctured neighbourhoods correspond
 (`TauCeti.map_equivRealProdCLM_nhdsNE`).
 
 For a real normed space `E`, `TauCeti.imReProdEquiv E` reads `ℂ × E` in the real coordinates
@@ -119,6 +122,22 @@ theorem norm_equivRealProdCLM_sub_le (w : ℂ) (p : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM w - p‖ ≤ ‖w - Complex.equivRealProdCLM.symm p‖ := by
   simpa only [map_sub, ContinuousLinearEquiv.symm_apply_apply] using
     norm_le_norm_equivRealProdCLM_symm (Complex.equivRealProdCLM w - p)
+
+/-- The real coordinates map the disc of radius `r` about the point of `ℂ` with real coordinates
+`p` into the sup-norm disc of radius `r` about `p`. -/
+theorem mapsTo_equivRealProdCLM_ball (p : ℝ × ℝ) (r : ℝ) :
+    MapsTo Complex.equivRealProdCLM (Metric.ball (Complex.equivRealProdCLM.symm p) r)
+      (Metric.ball p r) := fun w hw ↦
+  mem_ball_iff_norm.2 ((norm_equivRealProdCLM_sub_le w p).trans_lt (mem_ball_iff_norm.1 hw))
+
+/-- The real coordinates map the punctured disc of radius `r` about the point of `ℂ` with real
+coordinates `p` into the punctured sup-norm disc of radius `r` about `p`. -/
+theorem mapsTo_equivRealProdCLM_ball_diff_singleton (p : ℝ × ℝ) (r : ℝ) :
+    MapsTo Complex.equivRealProdCLM
+      (Metric.ball (Complex.equivRealProdCLM.symm p) r \ {Complex.equivRealProdCLM.symm p})
+      (Metric.ball p r \ {p}) := fun _ hw ↦
+  ⟨mapsTo_equivRealProdCLM_ball p r hw.1,
+    fun h ↦ hw.2 (Complex.equivRealProdCLM.eq_symm_apply.2 h)⟩
 
 /-- The distance from `w` to the point of `ℂ` with real coordinates `p` is at most twice the sup
 distance from the real coordinates of `w` to `p`. -/
