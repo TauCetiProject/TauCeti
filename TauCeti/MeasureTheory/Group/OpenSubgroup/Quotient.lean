@@ -37,10 +37,10 @@ countable (`QuotientGroup.countable_of_isOpen`), and the pushforward of `μ` alo
 * All of these have additive companions via `@[to_additive]`.
 
 Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` in
-`TauCeti.MeasureTheory.Group.OpenSubgroup`, which expresses the integral of a compactly-supported
-right-`H`-invariant integrable function as a finite sum over a `Finset` of coset representatives;
-here we work on arbitrary (possibly infinite) discrete quotients `G ⧸ J` via `tsum` and without
-compact support or finiteness of `μ J`.
+`TauCeti.MeasureTheory.Group.OpenSubgroup`, which expresses the integral of an integrable
+right-`H`-invariant function vanishing off finitely many cosets as a finite sum over a `Finset` of
+coset representatives; here the sum may run over infinitely many cosets of `G ⧸ J` via `tsum`,
+without assuming finitely many supporting cosets or finiteness of `μ J`.
 
 ## Provenance
 
@@ -199,8 +199,8 @@ theorem integral_comp_quotientGroup_mk_of_isOpen [NormedSpace ℝ E] [FiniteDime
 
 /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into a
 finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`.
-Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` for the compactly-supported finite-sum
-case. -/
+Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` for the case of finitely many supporting
+cosets. -/
 @[to_additive integral_eq_measureReal_smul_tsum_quotientAddGroup_of_isOpen
   /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into a
   finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`. -/]
