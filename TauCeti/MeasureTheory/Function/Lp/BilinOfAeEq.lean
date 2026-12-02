@@ -114,8 +114,8 @@ private def mulLeftL (x : X) : Y →L[𝕜] Z :=
     fun _ _ _ hy hz ↦ (eq_mulAux_iff (h := h) (hiZ := hiZ)).2 <|
       ae_eq_of_tendsto tendsto_const_nhds hy hz fun n ↦ coeFn_mulAux x _
 
-private theorem mulLeftL_apply (x : X) (y : Y) : mulLeftL hiZ h x y = mulAux h x y :=
-  rfl
+private theorem mulLeftL_apply (x : X) (y : Y) : mulLeftL hiZ h x y = mulAux h x y := by
+  rw [mulLeftL, ContinuousLinearMap.coeFn_ofSeqClosedGraph, LinearMap.coe_mk, AddHom.coe_mk]
 
 variable [CompleteSpace X]
 
@@ -138,15 +138,22 @@ def bilinOfAeEq : X →L[𝕜] Y →L[𝕜] Z :=
         (((ContinuousLinearMap.apply 𝕜 Z y).continuous.tendsto T).comp hT)
         fun n ↦ coeFn_mulAux (x n) y
 
+private theorem bilinOfAeEq_apply_apply (x : X) (y : Y) :
+    bilinOfAeEq B iX iY hiZ h x y = mulAux h x y := by
+  rw [bilinOfAeEq, ContinuousLinearMap.coeFn_ofSeqClosedGraph, LinearMap.coe_mk, AddHom.coe_mk,
+    mulLeftL_apply]
+
 /-- The product `bilinOfAeEq B iX iY hiZ h x y` is, under `iZ`, the pointwise product. -/
 theorem coeFn_bilinOfAeEq (x : X) (y : Y) :
-    iZ (bilinOfAeEq B iX iY hiZ h x y) =ᵐ[μ] fun t ↦ B (iX x t) (iY y t) :=
-  coeFn_mulAux x y
+    iZ (bilinOfAeEq B iX iY hiZ h x y) =ᵐ[μ] fun t ↦ B (iX x t) (iY y t) := by
+  rw [bilinOfAeEq_apply_apply]
+  exact coeFn_mulAux x y
 
 /-- The product `bilinOfAeEq B iX iY hiZ h x y` is the unique `z` such that `iZ z` is the pointwise
 product of `iX x` and `iY y`. -/
 theorem eq_bilinOfAeEq_iff {x : X} {y : Y} {z : Z} :
-    z = bilinOfAeEq B iX iY hiZ h x y ↔ iZ z =ᵐ[μ] fun t ↦ B (iX x t) (iY y t) :=
-  eq_mulAux_iff (hiZ := hiZ)
+    z = bilinOfAeEq B iX iY hiZ h x y ↔ iZ z =ᵐ[μ] fun t ↦ B (iX x t) (iY y t) := by
+  rw [bilinOfAeEq_apply_apply]
+  exact eq_mulAux_iff (hiZ := hiZ)
 
 end ContinuousLinearMap
