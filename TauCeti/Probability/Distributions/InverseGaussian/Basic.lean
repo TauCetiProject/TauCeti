@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -49,6 +50,8 @@ improper fundamental theorem of calculus gives total mass one and identifies `F`
   topological support `[0, ∞)`;
 * `TauCeti.Probability.hasPDF_of_hasLaw_inverseGaussianMeasure` and
   `TauCeti.Probability.rnDeriv_inverseGaussianMeasure` — the density interfaces;
+* `ProbabilityTheory.HasLaw.ae_pos_inverseGaussianMeasure` — positivity for random variables with
+  this law;
 * `TauCeti.Probability.cdf_inverseGaussianMeasure_of_pos` — the closed-form cdf;
 * `TauCeti.Probability.measurable_inverseGaussianMeasure` — joint measurability in the parameters;
 * `TauCeti.Probability.inverseGaussianMeasure_map_const_mul` — multiplication by `b > 0` sends the
@@ -585,3 +588,17 @@ theorem hasLaw_inverseGaussianMeasure_const_mul {Ω : Type*} [MeasurableSpace Ω
   (HasLaw.mk (by fun_prop) (inverseGaussianMeasure_map_const_mul hb μ lam)).fun_comp hX
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {μ lam : ℝ}
+
+/-- A random variable with an inverse Gaussian law is almost surely positive. This includes
+invalid parameters, where the totalized law is the zero measure. -/
+theorem ae_pos_inverseGaussianMeasure (hX : HasLaw X (inverseGaussianMeasure μ lam) P) :
+    ∀ᵐ ω ∂P, 0 < X ω :=
+  hX.ae (TauCeti.Probability.ae_pos_inverseGaussianMeasure μ lam)
+
+end ProbabilityTheory.HasLaw

@@ -10,6 +10,9 @@ public import TauCeti.Probability.Distributions.Levy.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Distributions.Levy.Moments
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Exponential moments of inverse Gaussian laws
@@ -21,6 +24,8 @@ exponential-integrability domain `(-∞, lam / (2 * μ ^ 2)]`. Its moment-genera
 Below that endpoint, exponential reweighting changes the mean of the inverse Gaussian density.
 At the endpoint, it instead gives a constant multiple of the Lévy density. The latter identity
 also transfers the sharp divergence beyond the endpoint from the Lévy law.
+The final results transfer the exact domain and transform formulas to random variables with an
+inverse Gaussian law.
 
 ## References
 
@@ -167,36 +172,43 @@ theorem cgf_id_inverseGaussianMeasure (hμ : 0 < μ) (hlam : 0 < lam)
       lam / μ * (1 - √(1 - 2 * μ ^ 2 * t / lam)) := by
   rw [cgf, mgf_id_inverseGaussianMeasure hμ hlam ht, log_exp]
 
-section RandomVariables
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-/-- The exact exponential-moment criterion for any variable with a valid inverse Gaussian
-law. No separate probability assumption on the source measure is needed. -/
-theorem integrable_exp_mul_of_hasLaw_inverseGaussianMeasure_iff
-    (hμ : 0 < μ) (hlam : 0 < lam) (hX : HasLaw X (inverseGaussianMeasure μ lam) P) :
-    Integrable (fun ω ↦ exp (t * X ω)) P ↔ t ≤ lam / (2 * μ ^ 2) := by
-  rw [← integrable_exp_mul_inverseGaussianMeasure_iff hμ hlam, ← hX.map_eq,
-    integrable_map_measure (by fun_prop) hX.aemeasurable]
-  rfl
-
-/-- The moment-generating function of a variable with inverse Gaussian law, on its closed
-exponential-integrability domain. -/
-theorem mgf_of_hasLaw_inverseGaussianMeasure (hμ : 0 < μ) (hlam : 0 < lam)
-    (hX : HasLaw X (inverseGaussianMeasure μ lam) P) (ht : t ≤ lam / (2 * μ ^ 2)) :
-    mgf X P t = exp (lam / μ * (1 - √(1 - 2 * μ ^ 2 * t / lam))) := by
-  have h := hX.integral_comp (by fun_prop :
-    AEStronglyMeasurable (fun x : ℝ ↦ exp (t * x)) (inverseGaussianMeasure μ lam))
-  rw [← mgf_id_inverseGaussianMeasure hμ hlam ht]
-  simpa only [mgf, Function.comp_def, id_eq] using h
-
-/-- The cumulant-generating function of a variable with inverse Gaussian law, including the
-finite critical endpoint. -/
-theorem cgf_of_hasLaw_inverseGaussianMeasure (hμ : 0 < μ) (hlam : 0 < lam)
-    (hX : HasLaw X (inverseGaussianMeasure μ lam) P) (ht : t ≤ lam / (2 * μ ^ 2)) :
-    cgf X P t = lam / μ * (1 - √(1 - 2 * μ ^ 2 * t / lam)) := by
-  rw [cgf, mgf_of_hasLaw_inverseGaussianMeasure hμ hlam hX ht, log_exp]
-
-end RandomVariables
-
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {μ lam t : ℝ}
+
+/-- A valid inverse Gaussian random variable has a finite exponential moment exactly up to and
+including the critical rate. -/
+theorem integrable_exp_mul_inverseGaussianMeasure_iff
+    (hX : HasLaw X (inverseGaussianMeasure μ lam) P) (hμ : 0 < μ) (hlam : 0 < lam) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ≤ lam / (2 * μ ^ 2) := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_inverseGaussianMeasure_iff hμ hlam)
+
+/-- The exponential-integrability domain of a valid inverse Gaussian random variable is the
+closed half-line ending at its critical rate. -/
+theorem integrableExpSet_inverseGaussianMeasure
+    (hX : HasLaw X (inverseGaussianMeasure μ lam) P) (hμ : 0 < μ) (hlam : 0 < lam) :
+    integrableExpSet X P = Set.Iic (lam / (2 * μ ^ 2)) := by
+  rw [hX.integrableExpSet_eq,
+    TauCeti.Probability.integrableExpSet_id_inverseGaussianMeasure hμ hlam]
+
+/-- The moment-generating function of an inverse Gaussian random variable on its exact domain,
+including the finite critical endpoint. -/
+theorem mgf_inverseGaussianMeasure (hX : HasLaw X (inverseGaussianMeasure μ lam) P)
+    (hμ : 0 < μ) (hlam : 0 < lam) (ht : t ≤ lam / (2 * μ ^ 2)) :
+    mgf X P t = Real.exp (lam / μ * (1 - √(1 - 2 * μ ^ 2 * t / lam))) := by
+  rw [hX.mgf_eq, TauCeti.Probability.mgf_id_inverseGaussianMeasure hμ hlam ht]
+
+/-- The cumulant-generating function of an inverse Gaussian random variable on its exact domain,
+including the finite critical endpoint. -/
+theorem cgf_inverseGaussianMeasure (hX : HasLaw X (inverseGaussianMeasure μ lam) P)
+    (hμ : 0 < μ) (hlam : 0 < lam) (ht : t ≤ lam / (2 * μ ^ 2)) :
+    cgf X P t = lam / μ * (1 - √(1 - 2 * μ ^ 2 * t / lam)) := by
+  rw [hX.cgf_eq, TauCeti.Probability.cgf_id_inverseGaussianMeasure hμ hlam ht]
+
+end ProbabilityTheory.HasLaw

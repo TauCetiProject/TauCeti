@@ -112,18 +112,28 @@ theorem variance_id_inverseGaussianMeasure (hμ : 0 < μ) (hlam : 0 < lam) :
     _ = μ ^ 3 / lam := by
       rw [iteratedDeriv_succ, iteratedDeriv_one, hfirst.deriv_eq, hsecond.deriv]
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-/-- A random variable with a valid inverse Gaussian law has mean `μ`. -/
-theorem integral_of_hasLaw_inverseGaussianMeasure (hμ : 0 < μ) (hlam : 0 < lam)
-    (hX : HasLaw X (inverseGaussianMeasure μ lam) P) :
-    ∫ ω, X ω ∂P = μ := by
-  rw [hX.integral_eq, integral_id_inverseGaussianMeasure hμ hlam]
-
-/-- A random variable with a valid inverse Gaussian law has variance `μ ^ 3 / lam`. -/
-theorem variance_of_hasLaw_inverseGaussianMeasure (hμ : 0 < μ) (hlam : 0 < lam)
-    (hX : HasLaw X (inverseGaussianMeasure μ lam) P) :
-    variance X P = μ ^ 3 / lam := by
-  rw [hX.variance_eq, variance_id_inverseGaussianMeasure hμ hlam]
-
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {μ lam : ℝ}
+
+/-- A random variable with an inverse Gaussian law belongs to every finite `Lᵖ` space. This
+includes invalid parameters, where the totalized law is the zero measure. -/
+theorem memLp_inverseGaussianMeasure (hX : HasLaw X (inverseGaussianMeasure μ lam) P)
+    (p : ℝ≥0) : MemLp X p P :=
+  hX.memLp (TauCeti.Probability.memLp_id_inverseGaussianMeasure μ lam p)
+
+/-- The expectation of an inverse Gaussian random variable is its mean parameter. -/
+theorem integral_inverseGaussianMeasure (hX : HasLaw X (inverseGaussianMeasure μ lam) P)
+    (hμ : 0 < μ) (hlam : 0 < lam) : ∫ ω, X ω ∂P = μ := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_inverseGaussianMeasure hμ hlam]
+
+/-- The variance of an inverse Gaussian random variable is `μ ^ 3 / lam`. -/
+theorem variance_inverseGaussianMeasure (hX : HasLaw X (inverseGaussianMeasure μ lam) P)
+    (hμ : 0 < μ) (hlam : 0 < lam) : variance X P = μ ^ 3 / lam := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_inverseGaussianMeasure hμ hlam]
+
+end ProbabilityTheory.HasLaw
