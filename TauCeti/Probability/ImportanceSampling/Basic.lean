@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 
 /-!
@@ -62,6 +63,19 @@ theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
   (Measure.measurable_rnDeriv p q).ennreal_toReal
+
+/-- For σ-finite `p`, the importance weight read back in `ℝ≥0∞` is `p.rnDeriv q`, almost
+everywhere for `q`: `MeasureTheory.Measure.ofReal_toReal_rnDeriv` stated for `TauCeti.isWeight`. -/
+theorem ofReal_isWeight_ae_eq [SigmaFinite p] :
+    (fun x ↦ ENNReal.ofReal (isWeight p q x)) =ᵐ[q] p.rnDeriv q :=
+  Measure.ofReal_toReal_rnDeriv p q
+
+/-- For σ-finite `p`, the extended norm of the importance weight is `p.rnDeriv q`, almost
+everywhere for `q`. -/
+theorem eNorm_isWeight_ae_eq [SigmaFinite p] :
+    (fun x ↦ ‖isWeight p q x‖ₑ) =ᵐ[q] p.rnDeriv q := by
+  simp_rw [Real.eNorm_eq_ofReal (isWeight_nonneg p q _)]
+  exact ofReal_isWeight_ae_eq
 
 /-- The importance sampling estimate of `∫ f dp` from the first `n` samples `X i` drawn from the
 proposal `q`: the average `(1/n) ∑_{i<n} f(X i) w(X i)` of the weighted values, with `w` the
@@ -140,9 +154,8 @@ theorem integrable_mul_isWeight_iff [SigmaFinite p] [p.HaveLebesgueDecomposition
   rw [← Measure.rnDeriv_add_singularPart p q, integrable_add_measure]
   constructor
   · exact integrable_withDensity_rnDeriv_iff_integrable_mul_isWeight.2 h
-  · refine (integrable_zero α ℝ _).congr ?_
-    filter_upwards [Measure.ae_singularPart_eq_zero hf.eNorm hfq] with x hx
-    simp_all
+  · exact integrable_singularPart_of_withDensity_eNorm
+      (hf.mono_measure (Measure.singularPart_le p q)) hfq
 
 /-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, that every `q`-null set is
 `|f| p`-null, the integral of `f w` against the proposal `q` is the integral of `f` against the
@@ -178,8 +191,9 @@ theorem integral_mul_isWeight_sq [SigmaFinite p] [p.HaveLebesgueDecomposition q]
     (hf.pow 2).mul (measurable_isWeight p q).aestronglyMeasurable
   have hgq : p.withDensity (fun x ↦ ‖f x ^ 2 * isWeight p q x‖ₑ) ≪ q := by
     rw [Measure.withDensity_absolutelyContinuous_iff_ae_singularPart_eq_zero hg.eNorm]
-    filter_upwards [Measure.ae_singularPart_eq_zero hf.eNorm hfq] with x hx
-    simp_all
+    filter_upwards [Measure.ae_singularPart_eq_zero_of_withDensity_eNorm
+      (hf.mono_measure (Measure.singularPart_le p q)) hfq] with x hx
+    simp [hx]
   have hgw : Integrable (fun x ↦ f x ^ 2 * isWeight p q x * isWeight p q x) q := by
     refine hfw.integrable_sq.congr (ae_of_all _ fun x ↦ ?_)
     ring
