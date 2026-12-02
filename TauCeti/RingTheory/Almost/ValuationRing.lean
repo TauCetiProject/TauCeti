@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.RingTheory.Almost.BasicSetup
 public import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 
@@ -85,7 +84,7 @@ theorem ofValuationRing_ideal : (ofValuationRing h).ideal = maximalIdeal V :=
 /-- The ideal of the basic setup of a valuation domain is a flat module: it is torsion-free, and
 torsion-free modules over a Bézout domain are flat. -/
 instance flat_ofValuationRing_ideal : Module.Flat V (ofValuationRing h).ideal :=
-  ValuationRing.flat_maximalIdeal
+  inferInstance
 
 /-- For the basic setup of a valuation domain, multiplication `m ⊗[V] m → m` is bijective, since
 `m` is flat. -/

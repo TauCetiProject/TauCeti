@@ -16,8 +16,9 @@ import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 /-!
 # Flatness and torsion-freeness of `𝔪 ⊗ S` for valuation domains
 
-Let `V` be a valuation domain with maximal ideal `𝔪`. Since `V` is a Bézout domain and `𝔪` is
-torsion-free, `𝔪` is a flat `V`-module (`TauCeti.ValuationRing.flat_maximalIdeal`).
+Let `V` be a valuation domain with maximal ideal `𝔪`. Over any Bézout domain `R`, every
+torsion-free `R`-module is flat (`TauCeti.ValuationRing.flat_of_isBezout`); in particular, `𝔪` is
+a flat `V`-module.
 
 When `𝔪` is not finitely generated (such as the tilt `O♭` of the ring of integers of `ℂ_p`), every
 element of `𝔪` factors as a single product of two elements of `𝔪`
@@ -26,13 +27,13 @@ element of `𝔪` factors as a single product of two elements of `𝔪`
 injective on `𝔪 ⊗[V] S` for every reduced `V`-algebra `S`
 (`TauCeti.ValuationRing.isSMulRegular_maximalIdeal_tensorProduct_of_isReduced`). In particular,
 when `𝔪 ≤ √(t)` for every nonzero `t : V`, the tensor product `𝔪 ⊗[V] S` is torsion-free over `V`
-(`TauCeti.ValuationRing.isTorsionFree_maximalIdeal_tensorProduct_of_isReduced`). This is used in
-almost descent for perfect `O♭`-algebras, where `𝔪 ⊗[O♭] S` appears as an exact coefficient module.
+(`TauCeti.ValuationRing.isTorsionFree_maximalIdeal_tensorProduct_of_isReduced`). Torsion-freeness
+of `𝔪 ⊗[O♭] S` is the input needed to treat it as an exact coefficient module in almost descent
+for perfect `O♭`-algebras.
 
 ## Main results
 
-* `TauCeti.ValuationRing.flat_maximalIdeal`: the maximal ideal `𝔪` of a valuation domain `V` is a
-  flat `V`-module.
+* `TauCeti.ValuationRing.flat_of_isBezout`: every torsion-free module over a Bézout domain is flat.
 * `TauCeti.ValuationRing.isSMulRegular_maximalIdeal_tensorProduct_of_isReduced` and
   `TauCeti.ValuationRing.isTorsionFree_maximalIdeal_tensorProduct_of_isReduced`: regularity of `t`
   and torsion-freeness of `𝔪 ⊗[V] S` for a valuation domain `V` with non-finitely-generated maximal
@@ -53,10 +54,9 @@ open IsLocalRing TensorProduct
 
 namespace TauCeti.ValuationRing
 
-/-- The maximal ideal of a valuation domain is a flat module: it is torsion-free, and torsion-free
-modules over a Bézout domain are flat. -/
-instance flat_maximalIdeal {V : Type*} [CommRing V] [IsDomain V] [ValuationRing V] :
-    Module.Flat V (maximalIdeal V) :=
+/-- Every torsion-free module over a Bézout domain is flat. -/
+instance flat_of_isBezout {R M : Type*} [CommRing R] [IsDomain R] [IsBezout R]
+    [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] : Module.Flat R M :=
   Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
     (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
 

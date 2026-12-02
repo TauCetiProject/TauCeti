@@ -515,13 +515,15 @@ theorem isSMulRegular_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I]
             rw [smul_pow, pow_succ', pow_succ', mul_smul, smul_mul_assoc]
         _ = 0 := by rw [hsnx, zero_mul, smul_zero]
     have hsx : s • x = 0 := IsReduced.eq_zero _ ⟨n + 1, hnil⟩
-    have hm_eq : (⟨s * k, hm⟩ : I) = s • (⟨k, hk⟩ : I) := Subtype.ext rfl
+    have hm_eq : (⟨s * k, hm⟩ : I) = s • (⟨k, hk⟩ : I) :=
+      Subtype.ext (Submodule.coe_smul s ⟨k, hk⟩).symm
     rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, hm_eq, smul_tmul, hsx, tmul_zero,
       LinearMap.zero_apply]
-  have h_inj : Function.Injective (LinearMap.lTensor I (DistribSMul.toLinearMap R S t)) :=
+  have h_inj : Function.Injective (LinearMap.lTensor I (LinearMap.lsmul R S t)) :=
     (LinearMap.injective_iff_eq_zero_of_exact
       (Module.Flat.lTensor_exact I (LinearMap.lsmul R S t).exact_subtype_ker_map)).mpr h_ker
-  rwa [LinearMap.lTensor_smul_action] at h_inj
+  rw [LinearMap.lsmul_eq_distribSMulToLinearMap, LinearMap.lTensor_smul_action] at h_inj
+  exact fun a b h ↦ h_inj (by simpa using h)
 
 /-- For a flat ideal `I` of `R` and a reduced `R`-algebra `S`, if for every regular element `t`
 of `R` each `m ∈ I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, then `I ⊗[R] S` is
