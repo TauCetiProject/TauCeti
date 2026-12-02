@@ -9,9 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
+import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
 
 /-!
 # A lower bound for harmonic cosine sums
@@ -52,17 +52,7 @@ private theorem cosine_harmonic_lower_of_mem {θ : ℝ} {n : ℕ}
   have hy₁ : 1 ≤ (sin (θ / 2))⁻¹ := (one_le_inv₀ hs₀).mpr (sin_le_one _)
   have hy₂ : (sin (θ / 2))⁻¹ ≤ 2 * n := by
     simpa using (inv_anti₀ (by positivity : 0 < 1 / (2 * n : ℝ)) hs)
-  have hlog : 2 * (n - 1 : ℝ) / (n + 1) ≤ log n := by
-    have h := sum_range_le_log_div
-      (x := (n - 1 : ℝ) / (n + 1)) (by positivity) (by
-        rw [div_lt_one (by positivity : (0 : ℝ) < n + 1)]; linarith) 1
-    have heq : (1 + (n - 1 : ℝ) / (n + 1)) / (1 - (n - 1 : ℝ) / (n + 1)) = n := by
-      field_simp
-      ring
-    simp only [sum_range_one, Nat.cast_zero, mul_zero, zero_add, pow_one, div_one,
-      heq] at h
-    rw [mul_div_assoc]
-    linarith
+  have hlog := two_mul_sub_one_div_add_one_le_log hn₁
   have hconc : ConcaveOn ℝ (Set.Ioi 0) (fun y : ℝ ↦ log y - y / (n + 1)) :=
     strictConcaveOn_log_Ioi.concaveOn.sub (by
       simpa only [smul_eq_mul, id_eq, mul_comm, div_eq_mul_inv] using
@@ -85,7 +75,7 @@ private theorem cosine_harmonic_lower_of_mem {θ : ℝ} {n : ℕ}
   have hkernel := hend.trans hmin
   rw [log_inv, neg_div] at hkernel
   have heq : 1 / ((n + 1 : ℝ) * sin (θ / 2)) = (sin (θ / 2))⁻¹ / (n + 1) := by
-    simp [mul_comm, div_eq_mul_inv]
+    field_simp
   rw [heq] at htail
   linarith [(le_abs_self _).trans htail]
 
