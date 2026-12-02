@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Data.Nat.ChineseRemainder
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -76,7 +75,7 @@ theorem forall_exists_prime_gt_and_not_isSquare_and_even_orderOf (hℓ : ℓ.Pri
     obtain ⟨p, hpn, hp, hp8⟩ := forall_exists_prime_gt_and_modEq n (q := 8) (a := 5)
       (by norm_num) (by norm_num)
     have : Fact p.Prime := ⟨hp⟩
-    have hp8 : p % 8 = 5 := hp8
+    have hp8 : p % 8 = 5 := by simpa [Nat.ModEq] using hp8
     refine ⟨p, hpn, hp, ?_⟩
     rw [Nat.cast_ofNat, ZMod.exists_sq_eq_two_iff (by omega)]
     omega
@@ -88,16 +87,15 @@ theorem forall_exists_prime_gt_and_not_isSquare_and_even_orderOf (hℓ : ℓ.Pri
     obtain ⟨c, hc4, hcℓ⟩ := chineseRemainder h4ℓ 1 a.val
     have hcop : c.Coprime (4 * ℓ) := by
       refine Coprime.mul_right ?_ ?_
-      · rw [Coprime, hc4.gcd_eq]
-        rfl
-      · rw [Coprime, hcℓ.gcd_eq, ← Coprime]
+      · rw [coprime_iff_gcd_eq_one, hc4.gcd_eq, gcd_one_left]
+      · rw [coprime_iff_gcd_eq_one, hcℓ.gcd_eq, ← coprime_iff_gcd_eq_one]
         refine (hℓ.coprime_iff_not_dvd.2 fun h ↦ ha ?_).symm
         rw [← ZMod.natCast_zmod_val a, (ZMod.natCast_eq_zero_iff _ _).2 h]
         exact IsSquare.zero
     obtain ⟨p, hpn, hp, hpc⟩ :=
       forall_exists_prime_gt_and_modEq n (mul_ne_zero four_ne_zero hℓ.ne_zero) hcop
     have : Fact p.Prime := ⟨hp⟩
-    have hp4 : p % 4 = 1 := (hpc.of_mul_right ℓ).trans hc4
+    have hp4 : p % 4 = 1 := by simpa [Nat.ModEq] using (hpc.of_mul_right ℓ).trans hc4
     have hpa : (p : ZMod ℓ) = a := by
       rw [← ZMod.natCast_zmod_val a, ZMod.natCast_eq_natCast_iff]
       exact (hpc.of_mul_left 4).trans hcℓ
