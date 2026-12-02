@@ -33,8 +33,9 @@ rank two, and inside `SL(2, ℤ)`.
 
 * `FreeGroup.injective_lift_of_ping_pong_zpow`: the cyclic ping-pong lemma.
 * `FreeGroup.injective_lift_of_ping_pong_pair`: its two-generator form.
-* `FreeGroup.injective_lift_conj_zpow_of_ping_pong`: conjugates of a ping-pong partner by
-  distinct powers of the other one are a free basis of the subgroup they generate.
+* `FreeGroup.injective_lift_conj_zpow_iff_of_ping_pong`: conjugates of a ping-pong partner by
+  powers of the other one are a free basis of the subgroup they generate exactly when the
+  exponents are distinct.
 
 ## References
 
@@ -52,12 +53,18 @@ variable {ι G α : Type*} [Group G] [MulAction G α]
 
 /-- **The ping-pong lemma, cyclic form.** Suppose there are at least two indices. If every
 nonzero power of `a i` maps every set `X j` with `j ≠ i` into `X i`, where the sets `X i` are
-nonempty and pairwise disjoint, then the `a i` freely generate a free subgroup:
+pairwise disjoint and one of them is nonempty, then the `a i` freely generate a free subgroup:
 `FreeGroup.lift a` is injective. -/
 theorem injective_lift_of_ping_pong_zpow [Nontrivial ι] (a : ι → G) (X : ι → Set α)
-    (hX : ∀ i, (X i).Nonempty) (hXdisj : Pairwise (Disjoint on X))
+    (hX : ∃ i, (X i).Nonempty) (hXdisj : Pairwise (Disjoint on X))
     (hpp : Pairwise fun i j => ∀ n : ℤ, n ≠ 0 → a i ^ n • X j ⊆ X i) :
     Function.Injective (FreeGroup.lift a) := by
+  -- One nonempty set `X i₀` makes every other `X i` nonempty, as `a i • X i₀ ⊆ X i`.
+  obtain ⟨i₀, hi₀⟩ := hX
+  have hX : ∀ i, (X i).Nonempty := fun i => by
+    obtain rfl | hi := eq_or_ne i i₀
+    · exact hi₀
+    · exact (hi₀.smul_set (a := a i)).mono (by simpa using hpp hi 1 one_ne_zero)
   -- Factor `FreeGroup.lift a` through the free product of the cyclic groups `⟨a i⟩`.
   have hlift : FreeGroup.lift a =
       (Monoid.CoprodI.lift fun i => FreeGroup.lift fun _ : Unit => a i).comp
@@ -87,11 +94,8 @@ theorem injective_lift_of_ping_pong_pair {a b : G} {X Y : Set α} (hX : X.Nonemp
     (hXY : Disjoint X Y) (ha : ∀ n : ℤ, n ≠ 0 → a ^ n • Y ⊆ X)
     (hb : ∀ n : ℤ, n ≠ 0 → b ^ n • X ⊆ Y) :
     Function.Injective (FreeGroup.lift ![a, b]) := by
-  have hY : Y.Nonempty := (hX.smul_set (a := b)).mono (by simpa using hb 1 one_ne_zero)
-  refine injective_lift_of_ping_pong_zpow _ ![X, Y] (fun i => ?_) (fun i j hij => ?_)
+  refine injective_lift_of_ping_pong_zpow _ ![X, Y] ⟨0, hX⟩ (fun i j hij => ?_)
     (fun i j hij => ?_)
-  · fin_cases i
-    exacts [hX, hY]
   · fin_cases i <;> fin_cases j
     exacts [absurd rfl hij, hXY, hXY.symm, absurd rfl hij]
   · fin_cases i <;> fin_cases j
@@ -99,17 +103,21 @@ theorem injective_lift_of_ping_pong_pair {a b : G} {X Y : Set α} (hX : X.Nonemp
 
 /-- **Free subgroups from conjugates.** Let `a` and `b` play ping-pong on disjoint sets `X` and
 `Y` with `X` nonempty: every nonzero power of `a` maps `Y` into `X`, and every nonzero power of
-`b` maps `X` into `Y`. Then for an injective family of exponents `k : ι → ℤ`, the conjugates
-`b ^ k i * a * (b ^ k i)⁻¹` freely generate a free subgroup. -/
-theorem injective_lift_conj_zpow_of_ping_pong {a b : G} {X Y : Set α} (hX : X.Nonempty)
+`b` maps `X` into `Y`. Then for a family of exponents `k : ι → ℤ`, the conjugates
+`b ^ k i * a * (b ^ k i)⁻¹` freely generate a free subgroup if and only if the exponents `k i`
+are distinct. -/
+theorem injective_lift_conj_zpow_iff_of_ping_pong {a b : G} {X Y : Set α} (hX : X.Nonempty)
     (hXY : Disjoint X Y) (ha : ∀ n : ℤ, n ≠ 0 → a ^ n • Y ⊆ X)
-    (hb : ∀ n : ℤ, n ≠ 0 → b ^ n • X ⊆ Y) {k : ι → ℤ} (hk : Function.Injective k) :
-    Function.Injective (FreeGroup.lift fun i => b ^ k i * a * (b ^ k i)⁻¹) := by
+    (hb : ∀ n : ℤ, n ≠ 0 → b ^ n • X ⊆ Y) {k : ι → ℤ} :
+    Function.Injective (FreeGroup.lift fun i => b ^ k i * a * (b ^ k i)⁻¹) ↔
+      Function.Injective k := by
+  -- Equal exponents give equal generators, so injectivity of the lift forces distinct exponents.
+  refine ⟨fun h i j hij => FreeGroup.of_injective (h (by simp [hij])), fun hk => ?_⟩
   -- The integer-indexed family plays cyclic ping-pong on the translates `b ^ m • X`.
   have hsub : ∀ m m' : ℤ, m ≠ m' → b ^ (m' - m) • X ⊆ Y := fun m m' hmm' =>
     hb _ (sub_ne_zero.mpr hmm'.symm)
   have hℤ : Function.Injective (FreeGroup.lift fun m : ℤ => b ^ m * a * (b ^ m)⁻¹) := by
-    refine injective_lift_of_ping_pong_zpow _ (fun m : ℤ => b ^ m • X) (fun m => hX.smul_set)
+    refine injective_lift_of_ping_pong_zpow _ (fun m : ℤ => b ^ m • X) ⟨0, hX.smul_set⟩
       (fun m m' hmm' => ?_) (fun m m' hmm' n hn => ?_)
     · rw [Function.onFun, show b ^ m' = b ^ m * b ^ (m' - m) by rw [← zpow_add, add_sub_cancel],
         mul_smul, Set.disjoint_smul_set]

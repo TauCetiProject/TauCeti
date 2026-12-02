@@ -113,9 +113,9 @@ theorem injective_freeGroup_lift_conj_transvection_of_two_le_abs {ι : Type*} {k
       transvection (one_ne_zero : (1 : Fin 2) ≠ 0) d ^ k i *
         transvection (zero_ne_one : (0 : Fin 2) ≠ 1) c *
           (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) d ^ k i)⁻¹) :=
-  FreeGroup.injective_lift_conj_zpow_of_ping_pong ⟨![1, 0], by simp⟩ (disjoint_cones R)
+  (FreeGroup.injective_lift_conj_zpow_iff_of_ping_pong ⟨![1, 0], by simp⟩ (disjoint_cones R)
     (fun _ hn => transvection_zpow_smul_subset _ hc hn)
-    (fun _ hn => transvection_zpow_smul_subset _ hd hn) hk
+    (fun _ hn => transvection_zpow_smul_subset _ hd hn)).2 hk
 
 /-- **Sanov's theorem.** The matrices `[[1, 2], [0, 1]]` and `[[1, 0], [2, 1]]` freely generate
 a free subgroup of rank two of `SL(2, ℤ)`. This is the case `R = ℤ`, `c = d = 2` of
