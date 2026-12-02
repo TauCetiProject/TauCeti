@@ -205,6 +205,14 @@ theorem hom_neg (f : X ⟶ Y) : (-f).hom = -f.hom :=
 theorem hom_sub (f g : X ⟶ Y) : (f - g).hom = f.hom - g.hom :=
   rfl
 
+@[simp]
+theorem hom_nsmul (n : ℕ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
+  rfl
+
+@[simp]
+theorem hom_zsmul (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
+  rfl
+
 instance : Preadditive (WeilDeligneCat.{u} E W deg q) where
   add_comp _ _ _ f f' g := hom_ext (WeilDeligneParameter.Hom.comp_add g.hom f.hom f'.hom)
   comp_add _ _ _ f g g' := hom_ext (WeilDeligneParameter.Hom.add_comp g.hom g'.hom f.hom)
