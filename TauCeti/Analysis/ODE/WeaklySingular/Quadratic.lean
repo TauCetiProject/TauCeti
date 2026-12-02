@@ -45,6 +45,9 @@ nonlinearity and data in a scale-invariant space, such as the Navier–Stokes eq
 * `TauCeti.exists_pos_eq_add_integral_clm_apply_bilin`: existence on a short time interval.
 * `TauCeti.eqOn_of_eq_add_integral_clm_apply_bilin`: uniqueness.
 
+* `TauCeti.norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin`: comparison of two
+  solutions in a common small weighted ball in terms of the difference of their free terms.
+
 ## References
 
 * T. Kato, *Strong `Lᵖ`-solutions of the Navier–Stokes equation in `ℝᵐ`*, Math. Z. 187 (1984),
@@ -358,5 +361,63 @@ theorem exists_pos_eq_add_integral_clm_apply_bilin (hT : 0 < T)
   exact ⟨_, hT', u, hu, hu'⟩
 
 end Existence
+
+variable {V : ℝ → X} {M δ : ℝ}
+
+/-- Quantitative comparison in a small weighted ball, for distinct free terms. -/
+theorem norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
+    (hSC : ∀ t, 0 < t → ‖S t‖ ≤ C * t ^ (-(1 - κ))) (hK : 0 ≤ K)
+    (hB : ∀ x y, ‖B x y‖ ≤ K * ‖x‖ * ‖y‖)
+    (hu : ContinuousOn (fun s ↦ s ^ κ • u s) (Icc 0 T))
+    (hv : ContinuousOn (fun s ↦ s ^ κ • v s) (Icc 0 T))
+    (huM : ∀ s ∈ Icc 0 T, ‖s ^ κ • u s‖ ≤ M) (hvM : ∀ s ∈ Icc 0 T, ‖s ^ κ • v s‖ ≤ M)
+    (hUV : ∀ s ∈ Icc 0 T, ‖s ^ κ • (U s - V s)‖ ≤ δ)
+    (hu_eq : ∀ t ∈ Ioc 0 T, u t = U t + ∫ s in 0..t, S (t - s) (B (u s) (u s)))
+    (hv_eq : ∀ t ∈ Ioc 0 T, v t = V t + ∫ s in 0..t, S (t - s) (B (v s) (v s)))
+    (hsmall : 2 * (C * beta (1 - 2 * κ) κ * K) * M ≤ 1 / 2) :
+    ∀ t ∈ Icc 0 T, ‖t ^ κ • (u t - v t)‖ ≤ 2 * δ := by
+  intro t ht
+  let w := fun s ↦ u s - v s
+  have hw : ContinuousOn (fun s ↦ s ^ κ • w s) (Icc 0 T) := by
+    simp only [w, smul_sub]
+    exact hu.sub hv
+  obtain ⟨τ, hτ, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨t, ht⟩ hw.norm
+  let D := ‖τ ^ κ • w τ‖
+  have hD (s) (hs : s ∈ Icc 0 T) : ‖s ^ κ • w s‖ ≤ D := hmax hs
+  refine (hD t ht).trans ?_
+  rcases hτ.1.eq_or_lt with hzero | hpos
+  · have hδ := (norm_nonneg _).trans (hUV τ hτ)
+    simp [D, ← hzero, Real.zero_rpow hκ.ne', hδ]
+  let I := fun (x y : ℝ → X) ↦ ∫ s in 0..τ, S (τ - s) (B (x s) (y s))
+  have hdiff : w τ = U τ - V τ + (I u w + I w v) := by
+    have huw := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hu hw hτ
+    have hwv := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hw hv hτ
+    have huu := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hu hu hτ
+    have hvv := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hv hv hτ
+    change u τ - v τ = _
+    rw [hu_eq τ ⟨hpos, hτ.2⟩, hv_eq τ ⟨hpos, hτ.2⟩, add_sub_add_comm,
+      ← intervalIntegral.integral_sub huu hvv]
+    congr 1
+    dsimp only [I]
+    rw [← intervalIntegral.integral_add huw hwv]
+    apply intervalIntegral.integral_congr
+    intro s _
+    simp only [w, map_sub, sub_apply]
+    abel
+  have hsub : Icc 0 τ ⊆ Icc 0 T := Icc_subset_Icc_right hτ.2
+  have huw := norm_rpow_smul_integral_clm_apply_bilin_le hκ hκ' hSC hK hB hτ.1
+    (fun s hs ↦ huM s (hsub hs)) (fun s hs ↦ hD s (hsub hs))
+  have hwv := norm_rpow_smul_integral_clm_apply_bilin_le hκ hκ' hSC hK hB hτ.1
+    (fun s hs ↦ hD s (hsub hs)) (fun s hs ↦ hvM s (hsub hs))
+  have hbound : D ≤ δ + (C * beta (1 - 2 * κ) κ * K * M * D +
+      C * beta (1 - 2 * κ) κ * K * D * M) := by
+    calc
+      D = ‖τ ^ κ • (U τ - V τ) + (τ ^ κ • I u w + τ ^ κ • I w v)‖ := by
+        simp only [D, hdiff, smul_add]
+      _ ≤ _ := norm_add_le_of_le (hUV τ hτ) (norm_add_le_of_le huw hwv)
+  have hhalf := mul_le_mul_of_nonneg_right hsmall (norm_nonneg (τ ^ κ • w τ))
+  change _ * D ≤ _ * D at hhalf
+  linarith only [hbound, hhalf]
 
 end TauCeti
