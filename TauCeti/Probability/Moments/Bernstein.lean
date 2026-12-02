@@ -25,6 +25,8 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
 
 ## Main results
 
+* `MeasureTheory.MemLp.mgf_le_exp_of_ae_exp_le_quadratic`: if `exp (t X) ≤ 1 + t X + k X²`
+  almost surely, then `E exp (t X) ≤ exp (t E X + k E X²)`;
 * `MeasureTheory.MemLp.mgf_le_exp_of_ae_le`: if `E X = 0`, `E X² < ∞` and `X ≤ b` almost
   surely, then `E exp (t X) ≤ exp (E X² * t ^ 2 / (2 * (1 - t * b / 3)))` for `0 ≤ t` with
   `t * b < 3`;
@@ -54,6 +56,29 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 namespace MeasureTheory.MemLp
 
+/-- **Integrating a quadratic majorant of the exponential.** If `X` is square integrable and
+`exp (t X) ≤ 1 + t X + k X²` almost surely, then
+`E exp (t X) ≤ exp (t E X + k E X²)`. This is the common step of Bernstein's and Bennett's
+moment-generating-function bounds, which differ only in the pointwise majorant. -/
+theorem mgf_le_exp_of_ae_exp_le_quadratic [IsProbabilityMeasure μ] {X : Ω → ℝ} {t k : ℝ}
+    (hX : MemLp X 2 μ) (h : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2) :
+    mgf X μ t ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
+  have hXi : Integrable X μ := hX.integrable one_le_two
+  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
+  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
+  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
+  -- The majorant also makes `exp (t X)` integrable.
+  have hexp : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    hint.mono' (by fun_prop) (h.mono fun ω hω ↦ by rwa [norm_of_nonneg (exp_pos _).le])
+  calc mgf X μ t ≤ ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ := integral_mono_ae hexp hint h
+    _ = 1 + (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
+        rw [integral_add hint₁ (hX2.const_mul k),
+          integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
+          integral_const_mul]
+        simp [add_assoc]
+    _ ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) := by
+        linarith [add_one_le_exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ)]
+
 /-- **Bernstein's moment-generating-function bound.** If `X` has mean zero, a finite second
 moment and `X ≤ b` almost surely, then for `0 ≤ t` with `t * b < 3`,
 `E exp (t X) ≤ exp (E X² * t ^ 2 / (2 * (1 - t * b / 3)))`. -/
@@ -62,7 +87,6 @@ theorem mgf_le_exp_of_ae_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {b t : �
     (htb : t * b < 3) :
     mgf X μ t ≤ exp ((∫ ω, X ω ^ 2 ∂μ) * t ^ 2 / (2 * (1 - t * b / 3))) := by
   have hXi : Integrable X μ := hX.integrable one_le_two
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
   have hb0 : 0 ≤ b := by simpa [hmean] using integral_mono_ae hXi (integrable_const b) hb
   set k : ℝ := t ^ 2 / (2 * (1 - t * b / 3))
   -- Pointwise, `exp (t X) ≤ 1 + t X + k X²` by `Real.exp_le_one_add_add_sq_div_of_le`.
@@ -72,17 +96,10 @@ theorem mgf_le_exp_of_ae_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {b t : �
       (mul_nonneg ht hb0) htb
     convert this using 2
     ring
-  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
-  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
-  calc mgf X μ t ≤ ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ :=
-        integral_mono_ae (integrable_exp_mul_of_le t b ht hXi.aemeasurable hb) hint hpt
-    _ = 1 + k * ∫ ω, X ω ^ 2 ∂μ := by
-        rw [integral_add hint₁ (hX2.const_mul k),
-          integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
-          integral_const_mul, hmean]
-        simp
-    _ ≤ exp (k * ∫ ω, X ω ^ 2 ∂μ) := by linarith [add_one_le_exp (k * ∫ ω, X ω ^ 2 ∂μ)]
+  calc mgf X μ t ≤ exp (t * μ[X] + k * ∫ ω, X ω ^ 2 ∂μ) :=
+        hX.mgf_le_exp_of_ae_exp_le_quadratic hpt
     _ = exp ((∫ ω, X ω ^ 2 ∂μ) * t ^ 2 / (2 * (1 - t * b / 3))) := by
+        rw [hmean]
         congr 1
         simp only [k]
         ring

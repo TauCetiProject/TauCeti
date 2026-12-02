@@ -152,8 +152,9 @@ theorem exp_le_one_add_add_sq_div_two_mul_exp_abs (x : ℝ) :
 
 /-- **The exponential remainder grows at least quadratically.** If `x ≤ c` with `0 ≤ c`, then
 `c ^ 2 * (exp x - 1 - x) ≤ x ^ 2 * (exp c - 1 - c)`. For `c > 0` this says that
-`exp x ≤ 1 + x + x ^ 2 * (exp c - 1 - c) / c ^ 2`, i.e. that `(exp x - 1 - x) / x ^ 2` is
-nondecreasing; it is the pointwise bound behind Bennett's inequality. -/
+`exp x ≤ 1 + x + x ^ 2 * (exp c - 1 - c) / c ^ 2`, i.e. that
+`(exp x - 1 - x) / x ^ 2 ≤ (exp c - 1 - c) / c ^ 2` for `x ≠ 0`; it is the pointwise bound behind
+Bennett's inequality. -/
 theorem sq_mul_exp_sub_one_sub_le_of_le {x c : ℝ} (hxc : x ≤ c) (hc : 0 ≤ c) :
     c ^ 2 * (exp x - 1 - x) ≤ x ^ 2 * (exp c - 1 - c) := by
   rcases le_total x 0 with hx | hx

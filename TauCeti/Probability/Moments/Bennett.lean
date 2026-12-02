@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Bernstein
 
 /-!
 # Bennett's inequality
@@ -61,8 +62,9 @@ open MeasureTheory ProbabilityTheory Real InformationTheory
 namespace TauCeti
 
 /-- **Bennett's function** `h (u) = (1 + u) log (1 + u) - u`, the Legendre transform of
-`φ (t) = exp t - t - 1` on `[-1, ∞)` (`TauCeti.isGreatest_bennettH`). With Mathlib's
-`Real.log 0 = 0` its value at `u = -1` is `1`, the limit from the right. -/
+`φ (t) = exp t - t - 1` on `(-1, ∞)` (`TauCeti.isGreatest_bennettH`). With Mathlib's
+`Real.log 0 = 0` its value at `u = -1` is `1`, the limit from the right; there it is still an
+upper bound of `t u - φ (t)` (`TauCeti.mul_sub_le_bennettH`), but not attained. -/
 noncomputable def bennettH (u : ℝ) : ℝ := (1 + u) * log (1 + u) - u
 
 theorem bennettH_def (u : ℝ) : bennettH u = (1 + u) * log (1 + u) - u := (rfl)
@@ -147,8 +149,6 @@ theorem mgf_sub_integral_le_bennett [IsProbabilityMeasure μ] {X : Ω → ℝ} {
       exp ((∫ ω, X ω ^ 2 ∂μ) / b ^ 2 * (exp (b * t) - b * t - 1)) := by
   rcases ht.eq_or_lt with rfl | ht
   · simp
-  have hXi : Integrable X μ := hX.integrable one_le_two
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
   set m := ∫ ω, X ω ∂μ
   set k := (exp (b * t) - b * t - 1) / b ^ 2
   -- Pointwise, `exp (t X) ≤ 1 + t X + k X²`, by the comparison of exponential remainders at
@@ -167,18 +167,8 @@ theorem mgf_sub_integral_le_bennett [IsProbabilityMeasure μ] {X : Ω → ℝ} {
       rw [hk, le_div_iff₀ htb]
       linarith
     linarith
-  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
-  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
   have hmgf : mgf X μ t ≤ exp (t * m + k * ∫ ω, X ω ^ 2 ∂μ) :=
-    calc mgf X μ t ≤ ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ :=
-          integral_mono_ae (integrable_exp_mul_of_le t b ht.le hXi.aemeasurable hle) hint hpt
-      _ = 1 + (t * m + k * ∫ ω, X ω ^ 2 ∂μ) := by
-          rw [integral_add hint₁ (hX2.const_mul k),
-            integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
-            integral_const_mul]
-          simp [m, add_assoc]
-      _ ≤ exp (t * m + k * ∫ ω, X ω ^ 2 ∂μ) := by
-          linarith [add_one_le_exp (t * m + k * ∫ ω, X ω ^ 2 ∂μ)]
+    hX.mgf_le_exp_of_ae_exp_le_quadratic hpt
   simp_rw [sub_eq_add_neg _ m]
   rw [mgf_add_const]
   calc mgf X μ t * exp (t * -m) ≤ exp (t * m + k * ∫ ω, X ω ^ 2 ∂μ) * exp (t * -m) := by gcongr
