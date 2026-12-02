@@ -63,7 +63,8 @@ trivializations).
 Fibrewise composition preserves joint `Cⁿ` regularity along any common base map
 (`ContMDiff.clm_bundle_comp`, and `ContMDiffWithinAt.clm_bundle_comp` within a set). The
 corresponding native section operation is `ContMDiffSection.clmComp`; it requires no finite rank
-or completeness assumption.
+or completeness assumption. Precomposition with a `C^n` bundle homomorphism is `C^n` on the total
+spaces of hom bundles (`ContMDiffSection.contMDiff_precomp`).
 Multiplying a `C^n` hom-bundle section by a constant scalar acting on the target fibres gives a
 `C^n` section (`TauCeti.Manifold.contMDiffOn_hom_const_smul`), with no finiteness or regularity
 assumption on the bundles.
@@ -422,6 +423,17 @@ theorem ContMDiffSection.clmComp_apply
     (A : Cₛ^n⟮IB; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
     (C : Cₛ^n⟮IB; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (x : B) :
     A.clmComp C x = (A x).comp (C x) := (rfl)
+
+/-- Precomposition with a `Cⁿ` bundle homomorphism `A : V₁ → V₂` is `Cⁿ` on the total spaces of
+the hom bundles `Hom(V₂, V₃)` and `Hom(V₁, V₃)`. -/
+theorem ContMDiffSection.contMDiff_precomp
+    (A : Cₛ^n⟮IB; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    ContMDiff (IB.prod 𝓘(𝕜, F₂ →L[𝕜] F₃)) (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₃)) n
+      (fun p : TotalSpace (F₂ →L[𝕜] F₃) (fun x ↦ V₂ x →L[𝕜] V₃ x) ↦
+        (⟨p.proj, (ContinuousLinearMap.precomp (V₃ p.proj) (A p.proj)).toLinearMap p.snd⟩ :
+          TotalSpace (F₁ →L[𝕜] F₃) (fun x ↦ V₁ x →L[𝕜] V₃ x))) :=
+  ContMDiff.clm_bundle_comp (V₂ := V₂) (V₃ := V₃) contMDiff_id
+    (A.contMDiff.comp (contMDiff_proj _))
 
 end Composition
 

@@ -87,12 +87,16 @@ notions of microlocal regularity on bundles (`TauCeti.BundleTest.isMicrolocallyA
   `TauCeti.BundleTest.mk_neg_mem_waveFrontSet_iff`: the wave front set of a real functional is
   symmetric under `ξ ↦ -ξ`, since its components are real distributions and complex conjugation
   reflects the wave front set of a distribution (`Distribution.waveFrontSet_conj`).
-* `TauCeti.BundleTest.waveFrontSet_add_subset`, `TauCeti.BundleTest.waveFrontSet_smul`: the wave
-  front set of a sum lies in the union, and nonzero real multiples do not change it.
+* `TauCeti.BundleTest.waveFrontSet_add_subset`, `TauCeti.BundleTest.waveFrontSet_sum_subset`,
+  `TauCeti.BundleTest.waveFrontSet_smul`: the wave front set of a sum lies in the union, and nonzero
+  real multiples do not change it.
 * `TauCeti.BundleTest.isMicrolocallySmoothAt_of_notMem_dsupport`,
   `TauCeti.BundleTest.waveFrontSet_subset_dsupport`: on a manifold without boundary, `T` is
   microlocally smooth over every point outside its support, so the wave front set lies over the
   support of `T`.
+* `TauCeti.BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt`: a pointwise transfer of
+  microlocal smoothness along linear maps `A x : T_x M → T_{f x} N`, such as `D f(x)`, bounds the
+  wave front set by `{(x, η ∘ A x) | (f x, η) ∈ WF(T)}`; pullbacks of distributions use it.
 * `TauCeti.BundleTest.singularSupport`: the singular support of `T`, the points near which `T` is
   not smooth, read in a chart and a frame; on a manifold with boundary it contains every boundary
   point. It does not depend on the chart and the frame
@@ -348,6 +352,18 @@ theorem waveFrontSet_add_subset (S T : BundleTest I F V →L_c[ℝ] ℝ) :
     waveFrontSet I (S + T) ⊆ waveFrontSet I S ∪ waveFrontSet I T :=
   microlocalSingularSet_add_subset isInvariantMicrolocalRegularity_isMicrolocallySmoothAt S T
 
+/-- On a manifold without boundary, the wave front set of a finite sum lies in the union of the
+wave front sets. -/
+theorem waveFrontSet_sum_subset [I.Boundaryless] {ι : Type*} (s : Finset ι)
+    (T : ι → BundleTest I F V →L_c[ℝ] ℝ) :
+    waveFrontSet I (∑ i ∈ s, T i) ⊆ ⋃ i ∈ s, waveFrontSet I (T i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [waveFrontSet_zero]
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.set_biUnion_insert]
+    exact (waveFrontSet_add_subset _ _).trans (union_subset_union_right _ ih)
+
 /-- A real multiple of `T` has wave front set contained in that of `T`. -/
 theorem waveFrontSet_smul_subset (a : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) :
     waveFrontSet I (a • T) ⊆ waveFrontSet I T :=
@@ -386,6 +402,40 @@ theorem waveFrontSet_subset_dsupport [I.Boundaryless] (T : BundleTest I F V →L
     waveFrontSet I T ⊆ TotalSpace.proj ⁻¹' dsupport T :=
   fun p hp ↦ by_contra fun h ↦
     (mem_waveFrontSet_iff.1 hp).2 (isMicrolocallySmoothAt_of_notMem_dsupport h p.snd)
+
+section Pullback
+
+variable {E' H' N F' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
+  [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace N] [ChartedSpace H' N] [T2Space N]
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)]
+  [∀ y, TopologicalSpace (W y)] [TopologicalSpace (TotalSpace F' W)]
+  [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [ContMDiffVectorBundle ∞ F' W J] [IsManifold J ∞ N]
+
+/-- **Wave front sets of pullbacks.** Let `f : M → N` come with linear maps
+`A x : T_x M → T_{f x} N`, for instance `D f(x)`. If `S` is microlocally smooth at every nonzero
+covector `ξ` at `x` such that `T` is microlocally smooth at `f x` at every `η` with
+`η ∘ A x = ξ`, then every covector of the wave front set of `S` at `x` is `η ∘ A x` for some
+`(f x, η)` in the wave front set of `T`. -/
+theorem waveFrontSet_subset_of_isMicrolocallySmoothAt {S : BundleTest I F V →L_c[ℝ] ℝ}
+    {T : BundleTest J F' W →L_c[ℝ] ℝ} {f : M → N}
+    {A : ∀ x, TangentSpace I x →L[ℝ] TangentSpace J (f x)}
+    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
+      (∀ η : TangentSpace J (f x) →L[ℝ] ℝ, η ∘L A x = ξ → IsMicrolocallySmoothAt T (f x) η) →
+        IsMicrolocallySmoothAt S x ξ) :
+    waveFrontSet I S ⊆ {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
+      TotalSpace.mk (f p.proj) η ∈ waveFrontSet J T ∧ η ∘L A p.proj = p.snd} := by
+  intro p hp
+  obtain ⟨hne, hns⟩ := mem_waveFrontSet_iff.1 hp
+  by_contra hcon
+  refine hns (h _ _ hne fun η hη ↦ ?_)
+  by_contra hη'
+  refine hcon ⟨η, mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩
+  rw [← hη, show η = 0 by simpa using h0, ContinuousLinearMap.zero_comp]
+
+end Pullback
 
 /-! ### The singular support and the projection of the wave front set -/
 
