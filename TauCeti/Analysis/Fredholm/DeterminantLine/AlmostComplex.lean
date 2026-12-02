@@ -56,6 +56,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
 
 ## Main results
 
+* `TauCeti.IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOrientation`: the
+  canonical orientation as transport along any path equal to the segment.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_self`: with no compact part, the
   canonical orientation is the complex orientation.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective`: the
@@ -161,6 +163,30 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_map
             hA.complexDetLineOrientation)) := by
   obtain rfl : P = fun t ↦ A + t • (B - A) := funext hP
   exact hA.canonicalDetLineOrientation_def hAF hK
+
+/-- **The canonical orientation as a transport.** Let `P` be a path pointwise equal to the segment
+`A + t (B - A)`, and `x` a vector of the canonical orientation of the determinant line of `B`.
+Transport along `P` carries the orientation of a complex positive element `y` of the determinant
+line of `A`, read at `P 0`, to that of `x`, read at `P 1`. -/
+theorem IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOrientation
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) {P : ℝ → E →L[ℝ] F} (hP : ∀ t, P t = A + t • (B - A))
+    (hPc : ContinuousOn P (uIcc 0 1)) (hPF : ∀ t ∈ uIcc (0 : ℝ) 1, (P t).IsFredholm)
+    {y : (A : E →ₗ[ℝ] F).detLine} (hy : hA.IsComplexPositiveDetLine y) (hy0 : y ≠ 0)
+    {x : (B : E →ₗ[ℝ] F).detLine} (hx : x ≠ 0)
+    (hox : rayOfNeZero ℝ x hx = hA.canonicalDetLineOrientation hAF hK)
+    (h0 : (A : E →ₗ[ℝ] F) = P 0) (h1 : (B : E →ₗ[ℝ] F) = P 1) :
+    detLineOrientationTransport 0 1 hPc hPF
+        (rayOfNeZero ℝ (LinearMap.detLineCongrOfEq h0 y) ((LinearEquiv.map_ne_zero_iff _).2 hy0)) =
+      rayOfNeZero ℝ (LinearMap.detLineCongrOfEq h1 x) ((LinearEquiv.map_ne_zero_iff _).2 hx) := by
+  have := hAF.finite_ker
+  have := hAF.finite_coker
+  rw [hA.canonicalDetLineOrientation_eq_map hAF hK hP hPc hPF,
+    hA.complexDetLineOrientation_eq hy hy0, Module.Ray.map_apply] at hox
+  -- Read both sides back at `B`.
+  apply (Module.Ray.map (LinearMap.detLineCongrOfEq h1.symm)).injective
+  rw [← hox, Module.Ray.map_apply]
+  simp only [LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq]
 
 /-- The canonical orientation of `A` itself, with no compact part, is its complex orientation. -/
 theorem IsComplexLinearMap.canonicalDetLineOrientation_self
