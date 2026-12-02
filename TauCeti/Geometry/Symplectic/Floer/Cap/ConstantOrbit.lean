@@ -174,8 +174,7 @@ theorem exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub [CompactSpace 
   refine ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun ε hε hεle X hX Ham hXH hHam hHamε x ↦ ?_⟩
   -- The Hamiltonian is `ε F` and its vector field is `X_{ε F}`.
   obtain rfl : Ham = fun _ ↦ ε • F := funext hHamε
-  obtain rfl : X = fun _ ↦ σ.hamiltonianVectorField (ε • F) :=
-    funext fun t ↦ (h.isHamiltonianVectorField_iff_eq).1 (hXH t)
+  obtain rfl := h.forall_isHamiltonianVectorField_iff_eq.1 hXH
   have hxper := contractiblePeriodicSolutions_subset x.property
   -- The orbit is the constant orbit at a critical point.
   obtain ⟨q, -, hqx⟩ := (hper ε hε (hεle.trans (min_le_left _ _))) ▸ hxper
@@ -240,14 +239,11 @@ theorem exists_pos_forall_encard_grading_const_eq_criticalCount [CompactSpace M]
     exact_mod_cast (sub_left_inj.1 hxind).symm
   · rintro ⟨hp, rfl⟩
     -- The constant loop at a critical point is a contractible `1`-periodic orbit of `X = X_{ε F}`.
-    have hXε : X = fun _ ↦ σ.hamiltonianVectorField (ε • F) := funext fun t ↦
-      ((hσ.isNondegenerate.isHamiltonianVectorField_iff_eq).1 (hXH t)).trans (by rw [hHamε t])
     have hmem : (fun _ : ℝ ↦ p) ∈ contractiblePeriodicSolutions X 1 := by
-      rw [hXε]
-      exact mem_contractiblePeriodicSolutions.2 ⟨mem_periodicSolutions_const_iff.2
-        ⟨(hσ.isNondegenerate.isMIntegralCurve_const_hamiltonianVectorField_smul_iff
-          hε.ne').2 hp, fun _ ↦ rfl⟩, ContinuousMap.const _ p,
-        ⟨p, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
+      obtain rfl : Ham = fun _ ↦ ε • F := funext hHamε
+      obtain rfl := hσ.isNondegenerate.forall_isHamiltonianVectorField_iff_eq.1 hXH
+      exact hσ.isNondegenerate.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
+        hε.ne' hp
     obtain ⟨hx, -, hxind⟩ := hgrε ⟨_, hmem⟩
     exact ⟨⟨_, hmem⟩, ⟨hx, hxind⟩, rfl⟩
 

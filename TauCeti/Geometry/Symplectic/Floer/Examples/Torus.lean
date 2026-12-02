@@ -90,7 +90,7 @@ theorem exists_pos_forall_encard_grading_const_torusCos :
     (isSymplectic_torusSymplecticForm p) hc (isMorse_torusCos p)
   refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε j ↦ ?_⟩
   have hn : finrank ℝ (ι ⊕ ι → ℝ) / 2 = Fintype.card ι := by
-    simp
+    simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_sum]
     omega
   have hj := h ε hε hεle hX hXH hHam hHamε j
   rw [hn, criticalCount_torusCos] at hj
