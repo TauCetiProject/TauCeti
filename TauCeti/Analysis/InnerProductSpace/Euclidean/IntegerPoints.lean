@@ -39,6 +39,7 @@ coefficients.
 
 ## Main results
 
+* `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
 * `TauCeti.norm_le_norm_latticePoint` and `TauCeti.norm_latticePoint_le`: the supremum norm of
   `j : ι → ℤ` is at most the Euclidean norm of its lattice point, which is at most `card ι` times
   the supremum norm.
@@ -77,6 +78,16 @@ theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
 theorem latticePoint_neg {ι : Type*} (j : ι → ℤ) : latticePoint (-j) = -latticePoint j := by
   ext i
   simp
+
+/-- The lattice point of the integer vector `m eᵢ` is the vector `m eᵢ` of `EuclideanSpace ℝ ι`. -/
+@[simp]
+theorem latticePoint_single {ι : Type*} [DecidableEq ι] (i : ι) (m : ℤ) :
+    latticePoint (Pi.single i m) = EuclideanSpace.single i (m : ℝ) := by
+  ext k
+  by_cases h : k = i
+  · subst h
+    simp
+  · simp [h]
 
 /-- The lattice point with coordinates `j` is the integer combination `∑ i, j i • eᵢ` of the
 standard basis vectors. -/
