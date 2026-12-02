@@ -77,6 +77,7 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto,
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -215,6 +216,13 @@ expand to quotient maps. -/
     congrArg Prod.snd ((quotientEquivProdOfLE' hVU f hf).apply_symm_apply (a, b))
 
 end QuotientTower
+
+/-- For `H ≤ K`, the map `G / H → G / K` is surjective: every coset of `K` is the image of a
+coset of `H`. -/
+@[to_additive /-- For `H ≤ K`, the map `G / H → G / K` is surjective. -/]
+theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
+    Function.Surjective (quotientMapOfLE hHK) := fun q ↦
+  QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/
