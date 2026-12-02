@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
 # Composition isomorphisms of extension of scalars
@@ -46,6 +46,7 @@ comparison isomorphisms of scalar extensions (`CategoryTheory.Functor.scalarExte
 public section
 
 open CategoryTheory
+open scoped ChangeOfRings
 
 universe u u₁ u₂ v₁ v₂
 
@@ -93,6 +94,19 @@ theorem extendScalarsComp'_inv_app_one_tmul (M : ModuleCat.{u} R₁) (m : M) :
       (1 : R₃) ⊗ₜ[R₁,f₁₃] m := by
   rw [← extendScalarsComp'_hom_app_one_tmul f₁₂ f₂₃ f₁₃ h M m]
   exact ((extendScalarsComp' f₁₂ f₂₃ f₁₃ h).app M).hom_inv_id_apply _
+
+/-- `extendScalarsComp'` sends `s ⊗ m` to `s ⊗ (1 ⊗ m)`. -/
+-- Not `simp`: `Functor.comp_obj` rewrites the carrier in the type of the left-hand side.
+theorem extendScalarsComp'_hom_app_tmul (M : ModuleCat.{u} R₁) (s : R₃) (m : M) :
+    (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app M (s ⊗ₜ[R₁, f₁₃] m) =
+      TensorProduct.tmul R₂ (M := (restrictScalars f₂₃).obj (of R₃ R₃))
+        (N := (extendScalars f₁₂).obj M) s ((1 : R₂) ⊗ₜ[R₁, f₁₂] m) := by
+  subst h
+  rw [extendScalarsComp'_rfl]
+  refine (congrArg _ (ExtendScalars.smul_one_tmul (f₂₃.comp f₁₂) (M := M) s m).symm).trans
+    ((map_smul _ s _).trans ?_)
+  refine (congrArg (s • ·) (extendScalarsComp_hom_app_one_tmul f₁₂ f₂₃ M m)).trans ?_
+  exact ExtendScalars.smul_one_tmul f₂₃ (M := (extendScalars f₁₂).obj M) s _
 
 section Coherence
 
@@ -143,6 +157,60 @@ section Conjugation
 variable {K : Type u} [CommRing K]
 variable {R S T : Type u} [CommRing R] [Algebra K R] [CommRing S] [Algebra K S] [CommRing T]
   [Algebra K T]
+
+open scoped TensorProduct in
+/-- Under the identifications of extension of scalars with `R ⊗[K] M` and `S ⊗[K] M`, the
+composition isomorphism for a morphism of algebras `f : R →ₐ[K] S` sends the image of
+`t : R ⊗[K] M` in `S ⊗[K] M` to `1 ⊗ t`. -/
+theorem extendScalarsComp'_hom_app_extendScalarsAlgebraMapIso_inv_rTensor (f : R →ₐ[K] S)
+    (M : ModuleCat.{u} K) (t : R ⊗[K] M) :
+    (extendScalarsComp' (algebraMap K R) (f : R →+* S) (algebraMap K S)
+        f.comp_algebraMap.symm).hom.app M
+      ((extendScalarsAlgebraMapIso M).inv (f.toLinearMap.rTensor M t)) =
+      TensorProduct.tmul R (M := (restrictScalars (f : R →+* S)).obj (of S S))
+        (N := (extendScalars (algebraMap K R)).obj M) (1 : S)
+          ((extendScalarsAlgebraMapIso M).inv t) := by
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    simp only [map_add, hx, hy]
+    exact (TensorProduct.tmul_add _ _ _).symm
+  | tmul r m =>
+    rw [LinearMap.rTensor_tmul, extendScalarsAlgebraMapIso_inv_tmul]
+    refine (extendScalarsComp'_hom_app_tmul _ _ _ _ M (f r) m).trans ?_
+    refine (ExtendScalars.one_tmul_smul (f : R →+* S)
+      ((extendScalars (algebraMap K R)).obj M) r _).symm.trans ?_
+    refine congrArg (TensorProduct.tmul R (M := (restrictScalars (f : R →+* S)).obj (of S S))
+      (N := (extendScalars (algebraMap K R)).obj M) (1 : S)) ?_
+    exact (ExtendScalars.smul_one_tmul (algebraMap K R) (M := M) r m).trans
+      (extendScalarsAlgebraMapIso_inv_tmul M r m).symm
+
+open scoped TensorProduct in
+/-- Under the identifications of extension of scalars with `R ⊗[K] M` and `S ⊗[K] M`, conjugating
+the extension of scalars of an endomorphism `φ` along `f : R →ₐ[K] S` by the composition
+isomorphism is compatible with `φ` along the comparison map `R ⊗[K] M → S ⊗[K] M`. -/
+theorem extendScalarsComp'_conj_extendScalarsAlgebraMapIso_inv_rTensor (f : R →ₐ[K] S)
+    (M : ModuleCat.{u} K) (φ : (extendScalars (algebraMap K R)).obj M ⟶
+      (extendScalars (algebraMap K R)).obj M) (t : R ⊗[K] M) :
+    ((extendScalarsComp' (algebraMap K R) (f : R →+* S) (algebraMap K S)
+          f.comp_algebraMap.symm).hom.app M ≫
+        (extendScalars (f : R →+* S)).map φ ≫
+          (extendScalarsComp' (algebraMap K R) (f : R →+* S) (algebraMap K S)
+            f.comp_algebraMap.symm).inv.app M)
+      ((extendScalarsAlgebraMapIso M).inv (f.toLinearMap.rTensor M t)) =
+      (extendScalarsAlgebraMapIso M).inv (f.toLinearMap.rTensor M
+        ((extendScalarsAlgebraMapIso M).hom (φ ((extendScalarsAlgebraMapIso M).inv t)))) := by
+  set σ := extendScalarsComp' (algebraMap K R) (f : R →+* S) (algebraMap K S)
+    f.comp_algebraMap.symm
+  have key := extendScalarsComp'_hom_app_extendScalarsAlgebraMapIso_inv_rTensor f M
+  have h := key ((extendScalarsAlgebraMapIso M).hom (φ ((extendScalarsAlgebraMapIso M).inv t)))
+  rw [inv_hom_apply] at h
+  have hφ : (extendScalars (f : R →+* S)).map φ
+      (σ.hom.app M ((extendScalarsAlgebraMapIso M).inv (f.toLinearMap.rTensor M t))) =
+        σ.hom.app M ((extendScalarsAlgebraMapIso M).inv (f.toLinearMap.rTensor M
+          ((extendScalarsAlgebraMapIso M).hom (φ ((extendScalarsAlgebraMapIso M).inv t))))) :=
+    (congrArg _ (key t)).trans ((ExtendScalars.map_tmul _ φ 1 _).trans h.symm)
+  rw [comp_apply, comp_apply, hφ]
+  exact inv_hom_apply (σ.app M) _
 
 /-- Conjugating the extension of scalars of an endomorphism along `R → S` by the composition
 isomorphism is functorial in the morphism of algebras: the identity coherence. -/
