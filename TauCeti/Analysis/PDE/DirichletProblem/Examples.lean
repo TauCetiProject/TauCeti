@@ -64,10 +64,9 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {c c' : ℝ}
 /-- The flux constant of `-(c u')' = 1` on `(0, 1)` with zero boundary values is `1 / 2`. -/
 private theorem intervalDirichletFluxConst_const_Ioo_zero_one (hc : 0 < c) :
     intervalDirichletFluxConst 0 1 0 0 (fun t => t) (fun _ => c) = 1 / 2 := by
-  rw [intervalDirichletFluxConst_def, sub_self, zero_add, integral_const_mul,
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one, integral_id,
-    setIntegral_const, Real.volume_real_Ioo_of_le zero_le_one]
-  norm_num
+  rw [intervalDirichletFluxConst_def, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_const_mul]
+  simp
   field_simp
 
 /-- **The solution of `-(c u')' = 1` on `(0, 1)`.** Let `c > 0`. A solution with zero boundary
@@ -155,11 +154,14 @@ theorem norm_intervalRepresentativeL_le_and_holderWith_Ioo_zero_one (hc : 0 < c)
       refine LipschitzWith.of_dist_le_mul fun y z => ?_
       obtain ⟨hy0, hy1⟩ := y.property
       obtain ⟨hz0, hz1⟩ := z.property
-      rw [h, h, Real.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (by positivity),
-        ← sub_div, abs_div, abs_of_pos (by positivity : 0 < 2 * c), div_eq_inv_mul,
-        show (y : ℝ) * (1 - y) - z * (1 - z) = (y - z) * (1 - y - z) by ring, abs_mul]
-      exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (abs_nonneg _)
-        (abs_le.2 ⟨by linarith, by linarith⟩)) (by positivity)
+      have hyz : |1 - (y : ℝ) - z| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      simp only [h, Subtype.dist_eq, Real.dist_eq,
+        Real.coe_toNNReal _ (by positivity : 0 ≤ (2 * c)⁻¹)]
+      rw [show (y : ℝ) * (1 - y) / (2 * c) - z * (1 - z) / (2 * c) =
+        (2 * c)⁻¹ * ((y - z) * (1 - y - z)) by ring, abs_mul, abs_mul,
+        abs_of_pos (by positivity : 0 < (2 * c)⁻¹)]
+      gcongr
+      exact mul_le_of_le_one_right (abs_nonneg _) hyz
     have hD : ∀ y z : Icc (0 : ℝ) 1, edist y z ≤ (1 : ℝ≥0) := fun y z => by
       rw [edist_dist, ENNReal.coe_one, ENNReal.ofReal_le_one, Subtype.dist_eq, Real.dist_eq]
       exact abs_le.2 ⟨by linarith [y.property.1, z.property.2],
@@ -194,12 +196,10 @@ theorem norm_sub_eq_of_forall_setIntegral_mul_eq_Ioo_zero_one (hc : 0 < c) (hc' 
     (hv : ∀ φ : 𝓓(⟨Ioo 0 1, isOpen_Ioo⟩, ℝ),
       ∫ t in Ioo 0 1, c' * W1p.gradient v t * deriv φ t = ∫ t in Ioo 0 1, φ t) :
     ‖u - v‖ = |c' - c| / c' * ‖u‖ := by
-  have huv : u - v = ((c' - c) / c') • u :=
-    W1p.intervalRepresentativeL_injective zero_lt_one (ContinuousMap.ext fun y => by
-      rw [map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_eq_mul,
-        intervalRepresentativeL_eq_of_forall_setIntegral_mul_eq hc' hvtr hv,
-        intervalRepresentativeL_eq_of_forall_setIntegral_mul_eq hc hutr hu]
-      field_simp)
-  rw [huv, norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos hc']
+  have huv : u - (c / c') • u = ((c' - c) / c') • u := by
+    rw [sub_div, div_self hc'.ne']
+    module
+  rw [eq_smul_of_forall_setIntegral_mul_eq_Ioo_zero_one hc hc' hutr hu hvtr hv, huv, norm_smul,
+    Real.norm_eq_abs, abs_div, abs_of_pos hc']
 
 end TauCeti.PDE
