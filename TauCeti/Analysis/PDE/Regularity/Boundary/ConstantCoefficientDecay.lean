@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.EnergyForm.ConstantCoefficient
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
@@ -47,8 +48,9 @@ The first estimate also holds on balls whose centres need not lie on the hyperpl
   (`TauCeti.PDE.exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero`).
 
 This is the bound on the frozen problem that the Caffarelli–Peral and Byun–Wang approach to
-`W^{1,p}` estimates needs at balls near the boundary: it controls the maximal function of `‖∇u‖²`
-near `x₀` by one average, wherever the hyperplane lies.
+`W^{1,p}` estimates needs at balls near the boundary: it bounds the averages of `‖∇u‖²` over all
+balls `B(z, ρ)` with `z ∈ B(x₀, R / 4)` and `0 < ρ ≤ R / 4` by a fixed multiple of its average over
+`B(x₀, R)`, wherever the hyperplane lies.
 
 Only multiples of the normal are compared with `∇u`: `t ν` is the gradient of `t (⟪x, ν⟫ - c₀)`,
 which vanishes on the hyperplane. These are the decay estimates of the frozen problem at boundary
@@ -1077,9 +1079,9 @@ and `0 < ρ ≤ R / 4`,
 `⨍_{B(z, ρ)} ‖∇u‖² ≤ C ⨍_{B(x₀, R)} ‖∇u‖²`.
 
 This is the counterpart near a flat boundary of the interior bound
-`TauCeti.PDE.setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: it controls the
-maximal function of `‖∇u‖²` near `x₀` by its average over `B(x₀, R)`, uniformly in the position of
-the hyperplane. -/
+`TauCeti.PDE.setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: it bounds the
+averages of `‖∇u‖²` over all balls `B(z, ρ)` with `z ∈ B(x₀, R / 4)` and `0 < ρ ≤ R / 4` by a fixed
+multiple of its average over `B(x₀, R)`, uniformly in the position of the hyperplane. -/
 theorem exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq_zero {lam Lam : ℝ}
     (hlam : 0 < lam) :
     ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)} {A : Matrix ι ι ℝ}
@@ -1102,14 +1104,10 @@ theorem exists_setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_inf_eq
   have hvol := volume.addHaar_real_ball_div_addHaar_real_ball x₀ z hR hρ
   rw [finrank_euclideanSpace] at hvol
   have hmρ : 0 < volume.real (ball z ρ) := measureReal_ball_pos volume z hρ
-  have hmR : 0 < volume.real (ball x₀ R) := measureReal_ball_pos volume x₀ hR
-  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul]
-  calc (volume.real (ball z ρ))⁻¹ * ∫ x in ball z ρ, ‖W1p.gradient u x‖ ^ 2
-      ≤ (volume.real (ball z ρ))⁻¹ * (C * (ρ / R) ^ Fintype.card ι *
-          ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2) := by gcongr
-    _ = C * ((volume.real (ball x₀ R))⁻¹ * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2) := by
-        rw [← hvol]
-        field_simp
+  have ht : volume.real (ball x₀ R) = (R / ρ) ^ Fintype.card ι * volume.real (ball z ρ) := by
+    rw [← inv_div ρ R, inv_pow, ← hvol, inv_div, div_mul_cancel₀ _ hmρ.ne']
+  refine (setAverage_le_mul_mul_setAverage_of_setIntegral_le hmρ (by positivity) ht h).trans_eq ?_
+  rw [mul_assoc C, ← mul_pow, div_mul_div_cancel₀ hR.ne', div_self hρ.ne', one_pow, mul_one]
 
 end NearBoundary
 
