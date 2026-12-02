@@ -381,6 +381,22 @@ theorem euclideanParabolicOperatorL_apply
   simp [euclideanParabolicOperatorL]
 
 open Laplacian in
+/-- With the scalar coefficient matrix `θ I` and no lower-order terms, the Euclidean operator is
+the heat operator with diffusivity `θ`, `∂ₜu - θ Δu`, with the Laplacian taken on the time slice
+through `p`. -/
+theorem euclideanParabolicOperatorL_smul_one_apply (θ : ℝ)
+    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht)
+    (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁) :
+    euclideanParabolicOperatorL hα
+        (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0 u p =
+      timeDerivL u p - θ * Δ (fun y ↦ u (slabMk y (slabTime p)))
+        (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space := by
+  rw [euclideanParabolicOperatorL_apply,
+    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ (EuclideanSpace.basisFun ι ℝ)]
+  simp only [u.iteratedFDeriv_two_apply, slabMk_space_slabTime]
+  simp [Matrix.one_apply, Finset.mul_sum]
+
+open Laplacian in
 /-- With the identity coefficient matrix and no lower-order terms, the Euclidean operator is the
 heat operator `∂ₜu - Δu`, with the Laplacian taken on the time slice through `p`. -/
 theorem euclideanParabolicOperatorL_one_apply
@@ -389,10 +405,19 @@ theorem euclideanParabolicOperatorL_one_apply
     euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 0 u p =
       timeDerivL u p - Δ (fun y ↦ u (slabMk y (slabTime p)))
         (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space := by
-  rw [euclideanParabolicOperatorL_apply,
-    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ (EuclideanSpace.basisFun ι ℝ)]
-  simp only [u.iteratedFDeriv_two_apply, slabMk_space_slabTime]
-  simp [Matrix.one_apply]
+  simpa using euclideanParabolicOperatorL_smul_one_apply hα 1 u p
+
+/-- The scalar coefficient matrix `θ I` is uniformly elliptic with constant `θ` when `θ > 0`. -/
+theorem exists_pos_forall_mul_norm_sq_le_smul_one {θ : ℝ} (hθ : 0 < θ) :
+    ∃ lam : ℝ, 0 < lam ∧ ∀ (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁) (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦
+        HolderSpace.const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p).toQuadraticForm' ξ := by
+  refine ⟨θ, hθ, fun p ξ ↦ le_of_eq ?_⟩
+  have hI : (Matrix.of fun i j ↦
+      HolderSpace.const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p) = θ • 1 := by
+    ext i j
+    simp
+  rw [hI, PDE.toQuadraticForm'_smul_one]
 
 /-- The Euclidean parabolic operator is affine in its coefficients: on the segment between two
 coefficient triples it is the segment between the two operators. -/

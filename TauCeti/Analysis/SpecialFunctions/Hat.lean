@@ -21,6 +21,11 @@ integers.
 * `continuous_hatFunction`: the hat function is continuous.
 * `hatFunction_eq_zero_iff`: it vanishes exactly when `1 ≤ |t|`.
 * `hatFunction_of_mem_Icc`, `hatFunction_sub_one`: on `[0, 1]`, `φ t = 1 − t` and `φ (t − 1) = t`.
+* `hatFunction_intCast_eq_zero`, `hatFunction_sub_intCast_eq_zero`: the hat function vanishes at
+  nonzero integers, and on a cell `[m, m + 1]` every integer translate other than those centred
+  at `m` and `m + 1` vanishes.
+* `hatFunction_add_sub_intCast`: every integer translate of the hat function is affine on each
+  cell `[m, m + 1]`.
 -/
 
 public section
@@ -67,6 +72,38 @@ theorem hatFunction_of_mem_Icc {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : hatFunc
 /-- On `[0, 1]`, the hat function at `t − 1` is `t`. -/
 theorem hatFunction_sub_one {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : hatFunction (t - 1) = t := by
   rw [hatFunction, abs_of_nonpos (by linarith), max_eq_right (by linarith)]
+  ring
+
+/-- The hat function vanishes at every nonzero integer. -/
+theorem hatFunction_intCast_eq_zero {z : ℤ} (hz : z ≠ 0) : hatFunction z = 0 :=
+  hatFunction_eq_zero_iff.2 (by exact_mod_cast Int.one_le_abs hz)
+
+/-- On the cell `[m, m + 1]` the integer translate `u ↦ φ(u − k)` vanishes unless `k` is one of
+the cell's endpoints `m`, `m + 1`. -/
+theorem hatFunction_sub_intCast_eq_zero {m k : ℤ} {u : ℝ} (hm : m ≤ u) (hu : u ≤ m + 1)
+    (hk : k ≠ m) (hk' : k ≠ m + 1) : hatFunction (u - k) = 0 := by
+  refine hatFunction_eq_zero_iff.2 ?_
+  rcases lt_or_gt_of_ne hk with hlt | hgt
+  · have : (k : ℝ) + 1 ≤ m := by exact_mod_cast hlt
+    rw [abs_of_nonneg (by linarith)]
+    linarith
+  · have : (m : ℝ) + 2 ≤ k := by exact_mod_cast (by omega : m + 2 ≤ k)
+    rw [abs_of_nonpos (by linarith)]
+    linarith
+
+/-- On the cell `[m, m + 1]` every integer translate of the hat function is affine:
+`φ(m + θ − k) = (1 − θ) φ(m − k) + θ φ(m + 1 − k)` for `θ ∈ [0, 1]`. -/
+theorem hatFunction_add_sub_intCast (m k : ℤ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ 1) :
+    hatFunction (m + θ - k) =
+      (1 - θ) * hatFunction (m - k) + θ * hatFunction (m + 1 - k) := by
+  have hone : hatFunction 1 = 0 := by simpa using hatFunction_intCast_eq_zero one_ne_zero
+  rcases eq_or_ne k m with rfl | hkm
+  · simp [hatFunction_of_mem_Icc h0 h1, hone]
+  rcases eq_or_ne k (m + 1) with rfl | hkm'
+  · simp [hatFunction_sub_one h0 h1, sub_add_cancel_left, hone]
+  rw [hatFunction_sub_intCast_eq_zero (u := m + θ) (by linarith) (by linarith) hkm hkm',
+    hatFunction_sub_intCast_eq_zero (u := m) le_rfl (by linarith) hkm hkm',
+    hatFunction_sub_intCast_eq_zero (u := m + 1) (by linarith) le_rfl hkm hkm']
   ring
 
 end TauCeti

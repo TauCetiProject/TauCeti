@@ -48,6 +48,10 @@ on the identification used.
   the space.
 * `TauCeti.singularHomologyComplZeroIso`: the integral local homology of `F` at the origin in
   the top degree is one copy of `ℤ`.
+* `TauCeti.orientationModuleBasis`: the generator of the orientation module selected by the
+  identity chart, in every finite dimension.
+* `TauCeti.dualOrientationModuleEquiv`: over a commutative ring `k`, evaluation at that generator
+  identifies the dual orientation line `(k ⊗ o_E)^∨` with `k`.
 
 ## Main results
 
@@ -80,6 +84,7 @@ public section
 noncomputable section
 
 open CategoryTheory Module TauCeti
+open scoped TensorProduct
 
 universe w
 
@@ -103,6 +108,49 @@ instance orientationModule.instInvertible [FiniteDimensional ℝ E] :
 theorem finrank_orientationModule [FiniteDimensional ℝ E] :
     finrank ℤ (orientationModule E) = 1 :=
   Module.Invertible.finrank_eq_one ℤ (orientationModule E)
+
+/-- The basis of the integral orientation module selected by the identity chart of `E`: its vector
+is the class corresponding to `1` under the identification of the top local homology of `E` at
+the origin with `ℤ` in the identity chart (`TauCeti.localHomologySingletonLinearEquiv`). This
+includes a zero-dimensional `E`, where the orientation module is `H₀(E, ∅; ℤ)`. -/
+def orientationModuleBasis [FiniteDimensional ℝ E] : Basis Unit ℤ (orientationModule E) :=
+  (Basis.singleton Unit ℤ).map (localHomologySingletonLinearEquiv
+    (ModuleCat.of ℤ (ULift.{w} ℤ)) rfl ULift.moduleEquiv (0 : E)).symm
+
+/-- The vector of the basis of the orientation module selected by the identity chart corresponds
+to `1` under the identification of the top local homology with `ℤ` in that chart. -/
+@[simp]
+theorem localHomologySingletonLinearEquiv_orientationModuleBasis [FiniteDimensional ℝ E]
+    (i : Unit) :
+    localHomologySingletonLinearEquiv (ModuleCat.of ℤ (ULift.{w} ℤ)) rfl ULift.moduleEquiv
+      (0 : E) (orientationModuleBasis E i) = 1 := by
+  simp [orientationModuleBasis]
+
+variable (k : Type*) [CommRing k]
+
+/-- **The pairing of the dual orientation line with the orientation line.** Over a commutative
+ring `k`, evaluation at the generator `1 ⊗ g` of the scalar extension `k ⊗ o_E` of the orientation
+module, for the generator `g` selected by the identity chart of `E`
+(`TauCeti.orientationModuleBasis`), identifies the dual orientation line `o_E^∨` with `k`. -/
+def dualOrientationModuleEquiv [FiniteDimensional ℝ E] :
+    Dual k (k ⊗[ℤ] orientationModule E) ≃ₗ[k] k :=
+  ((orientationModuleBasis E).baseChange k).dualBasis.equivFun.trans
+    (LinearEquiv.funUnique Unit k k)
+
+/-- The pairing of the dual orientation line with the orientation line evaluates a functional at
+`1 ⊗ g`, for the generator `g` of the orientation module selected by the identity chart. -/
+@[simp]
+theorem dualOrientationModuleEquiv_apply [FiniteDimensional ℝ E]
+    (φ : Dual k (k ⊗[ℤ] orientationModule E)) :
+    dualOrientationModuleEquiv E k φ = φ (1 ⊗ₜ orientationModuleBasis E ()) := by
+  simp [dualOrientationModuleEquiv]
+
+/-- The functional of the dual orientation line corresponding to `c : k` sends the generator
+`1 ⊗ g` selected by the identity chart to `c`. -/
+@[simp]
+theorem dualOrientationModuleEquiv_symm_apply_tmul [FiniteDimensional ℝ E] (c : k) :
+    (dualOrientationModuleEquiv E k).symm c (1 ⊗ₜ orientationModuleBasis E ()) = c := by
+  rw [← dualOrientationModuleEquiv_apply, LinearEquiv.apply_symm_apply]
 
 variable {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ}
 
