@@ -26,6 +26,11 @@ unfolding. This file records them:
   element `⟦g⟧.out⁻¹ * g` of `s`, with the projections `groupEquivQuotientProdSubgroup_apply_fst`
   and `groupEquivQuotientProdSubgroup_apply_snd_coe`.
 
+For an injective homomorphism `p : M →* N`, `MonoidHom.quotientRangeProdEquiv` inverts this
+decomposition for `p.range`, followed by inversion: the pair of a left coset `q` and `m : M` is the
+element `p m * q.out⁻¹` (`MonoidHom.quotientRangeProdEquiv_apply`, and
+`MonoidHom.bijective_mul_out_inv` for the same map on a sigma type).
+
 The additive versions are generated for `AddSubgroup.addGroupEquivQuotientProdAddSubgroup`.
 
 The file also records how the chosen representatives behave along a tower of subgroups, along an
@@ -135,6 +140,35 @@ theorem groupEquivQuotientProdSubgroup_apply_fst (g : α) :
 theorem groupEquivQuotientProdSubgroup_apply_snd_coe (g : α) :
     ((groupEquivQuotientProdSubgroup (s := s) g).2 : α) = (g : α ⧸ s).out⁻¹ * g := by
   rw [groupEquivQuotientProdSubgroup_apply]
+
+/-- **Inverses of coset representatives are a transversal of the image.** For an injective
+`p : M →* N`, every element of `N` is uniquely `p m * q.out⁻¹`, for `q` a left coset of `p.range`
+and `m : M`: invert the decomposition `groupEquivQuotientProdSubgroup` of `N` into left cosets of
+`p.range ≅ M` and elements of it, and then invert the element. -/
+@[to_additive /-- **Negatives of coset representatives are a transversal of the image.** For an
+injective `p : M →+ N`, every element of `N` is uniquely `p m + -q.out`, for `q` a coset of
+`p.range` and `m : M`. -/]
+noncomputable def _root_.MonoidHom.quotientRangeProdEquiv {M N : Type*} [Group M] [Group N]
+    (p : M →* N) (hp : Function.Injective p) : (N ⧸ p.range) × M ≃ N :=
+  (Equiv.prodCongr (Equiv.refl _) ((Equiv.inv M).trans (MonoidHom.ofInjective hp).toEquiv)).trans
+    (groupEquivQuotientProdSubgroup.symm.trans (Equiv.inv N))
+
+/-- The pair of a coset `q` and `m` is the element `p m * q.out⁻¹`. -/
+@[to_additive (attr := simp) /-- The pair of a coset `q` and `m` is the element `p m + -q.out`. -/]
+theorem _root_.MonoidHom.quotientRangeProdEquiv_apply {M N : Type*} [Group M] [Group N]
+    (p : M →* N) (hp : Function.Injective p) (q : N ⧸ p.range) (m : M) :
+    p.quotientRangeProdEquiv hp (q, m) = p m * q.out⁻¹ := by
+  simp [MonoidHom.quotientRangeProdEquiv, MonoidHom.ofInjective_apply]
+
+/-- For an injective `p : M →* N`, the map `(q, m) ↦ p m * q.out⁻¹` from pairs of a left coset of
+`p.range` and an element of `M` is a bijection onto `N`, as a function on a sigma type. -/
+@[to_additive /-- For an injective `p : M →+ N`, the map `(q, m) ↦ p m + -q.out` from pairs of a
+coset of `p.range` and an element of `M` is a bijection onto `N`, as a function on a sigma type. -/]
+theorem _root_.MonoidHom.bijective_mul_out_inv {M N : Type*} [Group M] [Group N] (p : M →* N)
+    (hp : Function.Injective p) :
+    Function.Bijective fun qm : Σ _ : N ⧸ p.range, M ↦ p qm.2 * qm.1.out⁻¹ := by
+  convert ((Equiv.sigmaEquivProd _ _).trans (p.quotientRangeProdEquiv hp)).bijective with ⟨q, m⟩
+  simp
 
 section QuotientTower
 
