@@ -194,8 +194,8 @@ end mapCLM
 
 /-- The inclusion `H^{s,p}(E, G) ⊆ H^{r,p}(E, G)` of Bessel-potential spaces for `r ≤ s`, as a
 continuous linear map: the restriction `BesselPotentialSpace.mapCLM` of the identity of `𝓢'(E, G)`.
-It keeps the underlying tempered distribution (`BesselPotentialSpace.toDistr_inclusion`), and for
-`p = 2` and a Hilbert space it has norm at most `1` (`BesselPotentialSpace.norm_inclusion_le`). -/
+It keeps the underlying tempered distribution (`BesselPotentialSpace.toDistr_inclusion`), and it
+has operator norm at most `1` for every `p` (`BesselPotentialSpace.norm_inclusion_le`). -/
 def inclusion (h : r ≤ s) : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G) :=
   mapCLM (.id ℂ _) fun u ↦ u.memSobolev_toDistr.of_le h
 
@@ -502,10 +502,10 @@ theorem norm_le_of_toDistr_eq (h : r ≤ s) {u : H^{s, p}(E, G)} {v : H^{r, p}(E
   obtain rfl : v = inclusion h u := ext (by rw [toDistr_inclusion, huv])
   exact norm_inclusion_apply_le h u
 
-/-- **`J^{-δ}` preserves integrals on `L¹`.** For `r ≤ s` and `f ∈ L¹`, the element of `H^{s,1}`
-defined by `f` has norm `‖f‖₁` (`BesselPotentialSpace.ofLp`), and its inclusion in `H^{r,1}`, the
-function `J^{-(s - r)} f = G_{s - r} ⋆ f`, has the same integral as `f`, so its norm is at least
-`‖∫ f‖`. -/
+/-- **A lower bound for the `L¹` norm of `J^{-δ} f`.** For `r ≤ s` and `f ∈ L¹`, the inclusion in
+`H^{r,1}` of the element of `H^{s,1}` defined by `f` (`BesselPotentialSpace.ofLp`) has norm at
+least `‖∫ f‖`. This holds because that inclusion is the function `J^{-(s - r)} f = G_{s - r} ⋆ f`,
+which has the same integral as `f`. -/
 theorem norm_integral_le_norm_inclusion_ofLp (h : r ≤ s) (f : Lp G 1 (volume : Measure E)) :
     ‖∫ x, f x‖ ≤ ‖inclusion h (ofLp s f)‖ := by
   rcases h.eq_or_lt with rfl | hlt
