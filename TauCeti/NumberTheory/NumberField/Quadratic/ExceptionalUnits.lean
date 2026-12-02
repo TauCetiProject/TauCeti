@@ -14,7 +14,8 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
 The unit `omegaUnit` generates all units of `QuadraticAlgebra ℤ (-1) b` when `b = 0`
 (Gaussian integers) or `b = 1` (Eisenstein integers), as shown by
-`zpowers_omegaUnit_neg_one_zero` and `zpowers_omegaUnit_neg_one_one`. Its orders `4` and `6`
+`zpowers_omegaUnit_neg_one_zero_eq_top` and
+`zpowers_omegaUnit_neg_one_one_eq_top`. Its orders `4` and `6`
 are given by `isPrimitiveRoot_omegaUnit_neg_one_zero` and `isPrimitiveRoot_omegaUnit_neg_one_one`.
 The unit counts use `ringOfIntegersEquiv`, `ringOfIntegersEquivHalf`, and
 `card_units_of_isTotallyComplex`.
@@ -68,7 +69,7 @@ theorem isPrimitiveRoot_omegaUnit_neg_one_zero : IsPrimitiveRoot (omegaUnit (0 :
   simpa using orderOf_eq_prime_pow (p := 2) (n := 1) h₂prime h₄prime
 
 /-- The unit `ω` generates the unit group of the Gaussian integers. -/
-theorem zpowers_omegaUnit_neg_one_zero : Subgroup.zpowers (omegaUnit (0 : ℤ)) = ⊤ := by
+theorem zpowers_omegaUnit_neg_one_zero_eq_top : Subgroup.zpowers (omegaUnit (0 : ℤ)) = ⊤ := by
   have : Finite (QuadraticAlgebra ℤ (-1) 0)ˣ :=
     Nat.finite_of_card_ne_zero (natCard_units_neg_one_zero.trans_ne (by decide))
   exact Subgroup.eq_top_of_card_eq _ (by
@@ -77,7 +78,7 @@ theorem zpowers_omegaUnit_neg_one_zero : Subgroup.zpowers (omegaUnit (0 : ℤ)) 
 
 /-- The unit group of the Gaussian integers is cyclic. -/
 theorem isCyclic_units_neg_one_zero : IsCyclic (QuadraticAlgebra ℤ (-1) 0)ˣ :=
-  isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_omegaUnit_neg_one_zero⟩
+  isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_omegaUnit_neg_one_zero_eq_top⟩
 
 /-- The unit `ω` of the Eisenstein integers is a primitive sixth root of unity. -/
 theorem isPrimitiveRoot_omegaUnit_neg_one_one : IsPrimitiveRoot (omegaUnit (1 : ℤ)) 6 := by
@@ -110,7 +111,7 @@ theorem isPrimitiveRoot_omegaUnit_neg_one_one : IsPrimitiveRoot (omegaUnit (1 : 
   · exact ((by decide : ¬ Nat.Prime 6) hp).elim
 
 /-- The unit `ω` generates the unit group of the Eisenstein integers. -/
-theorem zpowers_omegaUnit_neg_one_one : Subgroup.zpowers (omegaUnit (1 : ℤ)) = ⊤ := by
+theorem zpowers_omegaUnit_neg_one_one_eq_top : Subgroup.zpowers (omegaUnit (1 : ℤ)) = ⊤ := by
   have : Finite (QuadraticAlgebra ℤ (-1) 1)ˣ :=
     Nat.finite_of_card_ne_zero (natCard_units_neg_one_one.trans_ne (by decide))
   exact Subgroup.eq_top_of_card_eq _ (by
@@ -119,6 +120,6 @@ theorem zpowers_omegaUnit_neg_one_one : Subgroup.zpowers (omegaUnit (1 : ℤ)) =
 
 /-- The unit group of the Eisenstein integers is cyclic. -/
 theorem isCyclic_units_neg_one_one : IsCyclic (QuadraticAlgebra ℤ (-1) 1)ˣ :=
-  isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_omegaUnit_neg_one_one⟩
+  isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_omegaUnit_neg_one_one_eq_top⟩
 
 end QuadraticAlgebra
