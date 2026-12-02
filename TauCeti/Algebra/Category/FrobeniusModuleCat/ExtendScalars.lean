@@ -43,8 +43,6 @@ module, with its evaluation, to the dual of the base change.
   base change along the identity and along a composite.
 * `TauCeti.FrobeniusModuleCat.extendScalarsεIso` and `TauCeti.FrobeniusModuleCat.extendScalarsμIso`:
   the unit and tensor comparisons of base change.
-* `TauCeti.FrobeniusModuleCat.extendScalarsDualIso`: the base change of the dual of a finite
-  projective module is the dual of its base change.
 
 ## Main results
 
@@ -55,10 +53,11 @@ module, with its evaluation, to the dual of the base change.
 * `TauCeti.FrobeniusModuleCat.extendScalars_μ_hom_f` and
   `TauCeti.FrobeniusModuleCat.extendScalars_ε_hom_f`: the monoidal comparisons of base change are
   those of extension of scalars.
-* `TauCeti.FrobeniusModuleCat.extendScalarsDualIso_hom_whiskerRight_evaluation`: through the
-  comparison of duals, the evaluation of the base change is the base change of the evaluation;
-  `TauCeti.FrobeniusModuleCat.coevaluation_whiskerLeft_extendScalarsDualIso_inv` is the same for
-  the coevaluation.
+* The base change of a finite projective module is finite projective, so that the base change of
+  its dual is the dual of its base change by the generic comparison
+  `CategoryTheory.Functor.mapRightDualIso` of the monoidal functor `extendScalars f h`, through
+  which the evaluation of the base change is the base change of the evaluation
+  (`CategoryTheory.Functor.mapRightDualIso_hom_whiskerRight_evaluation`).
 
 ## References
 
@@ -464,40 +463,6 @@ instance : Module.Finite S' ((extendScalars f h).obj M).carrier :=
 /-- The base change of a projective module is projective. -/
 instance : Module.Projective S' ((extendScalars f h).obj M).carrier :=
   ModuleCat.projective_extendScalars_obj f M.carrier
-
-/-- The base change of the dual of a finite projective linearized Frobenius module is the dual of
-its base change: both are right duals of the base change of `M`, the first through the image
-under the monoidal functor `extendScalars f h` of the exact pairing of `M` with its dual. -/
-noncomputable def extendScalarsDualIso :
-    (extendScalars f h).obj M.dual ≅ ((extendScalars f h).obj M).dual :=
-  (extendScalars f h).mapRightDualIso M
-
-/-- `extendScalarsDualIso` is the comparison `Functor.mapRightDualIso` of the monoidal functor
-`extendScalars f h`, so the general lemmas about the latter, such as its naturality
-`CategoryTheory.Functor.mapRightDualIso_hom_naturality`, apply to it. -/
-theorem extendScalarsDualIso_eq :
-    extendScalarsDualIso f h M = (extendScalars f h).mapRightDualIso M :=
-  (rfl)
-
-/-- Through `extendScalarsDualIso`, the evaluation of the base change is the base change of the
-evaluation. This characterizes `extendScalarsDualIso`. -/
-@[reassoc]
-theorem extendScalarsDualIso_hom_whiskerRight_evaluation :
-    (extendScalarsDualIso f h M).hom ▷ (extendScalars f h).obj M ≫
-        ε_ ((extendScalars f h).obj M) ((extendScalars f h).obj M).dual =
-      Functor.LaxMonoidal.μ (extendScalars f h) M.dual M ≫ (extendScalars f h).map (ε_ M M.dual) ≫
-        Functor.OplaxMonoidal.η (extendScalars f h) :=
-  Functor.mapRightDualIso_hom_whiskerRight_evaluation M
-
-/-- Through the inverse of `extendScalarsDualIso`, the coevaluation of the base change is the base
-change of the coevaluation. -/
-@[reassoc]
-theorem coevaluation_whiskerLeft_extendScalarsDualIso_inv :
-    η_ ((extendScalars f h).obj M) ((extendScalars f h).obj M).dual ≫
-        (extendScalars f h).obj M ◁ (extendScalarsDualIso f h M).inv =
-      Functor.LaxMonoidal.ε (extendScalars f h) ≫ (extendScalars f h).map (η_ M M.dual) ≫
-        Functor.OplaxMonoidal.δ (extendScalars f h) M M.dual :=
-  Functor.coevaluation_whiskerLeft_mapRightDualIso_inv M
 
 end Dual
 
