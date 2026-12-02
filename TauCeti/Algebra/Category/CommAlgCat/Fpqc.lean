@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
-import TauCeti.Algebra.Category.CommAlgCat.Fppf
+public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 
 /-!
 # The affine fpqc site
@@ -96,6 +96,17 @@ theorem mem_fpqcTopology_iff (R : Type u) [CommRing R]
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   exact Functor.mem_inducedTopology_iff_of_isCoverDense _ _ _
+
+/-- Every affine fppf covering sieve is an affine fpqc covering sieve. -/
+theorem fppfTopology_le_fpqcTopology (R : Type u) [CommRing R] :
+    fppfTopology R ≤ fpqcTopology R := by
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  intro A S hS
+  rw [fppfTopology_def, Functor.mem_inducedTopology_iff_of_isCoverDense,
+    GrothendieckTopology.mem_over_iff] at hS
+  rw [mem_fpqcTopology_iff, GrothendieckTopology.mem_over_iff]
+  exact Scheme.fppfTopology_le_fpqcTopology _ hS
 
 /-- A faithfully flat algebra map gives a singleton cover of the affine fpqc site. -/
 theorem _root_.CommAlgCat.Hom.generate_singleton_op_mem_fpqcTopology {R : Type u} [CommRing R]
