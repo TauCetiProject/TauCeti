@@ -27,6 +27,11 @@ operator `f`, as the bounded map `f.graphSnd` on its graph space, becomes an int
 (`LinearPMap.graphSndIntertwiningMap`), whose kernel representation is the restriction of `π` to
 the kernel of `f` (`LinearPMap.kerRepresentationGraphSndEquiv`).
 
+The closure of an equivariant operator is equivariant (`LinearPMap.IsEquivariant.closure`), since
+each `π g × ρ g` is continuous. So an operator is equivariant as soon as its restriction to a core
+is (`LinearPMap.IsEquivariant.of_hasCore`): for an elliptic operator between bundles, it is
+enough to check equivariance on smooth sections.
+
 This turns an equivariant closed operator, such as an invariant elliptic operator between
 `L²`-sections with its Sobolev domain, into an intertwining map between strongly continuous unitary
 representations on fixed Hilbert spaces; when `f` is closed and `E`, `F` are Hilbert spaces, the
@@ -42,6 +47,8 @@ The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is 
 ## Main declarations
 
 * `LinearPMap.IsEquivariant`: the operator `f` commutes with `π` and `ρ`.
+* `LinearPMap.IsEquivariant.closure`, `LinearPMap.IsEquivariant.of_hasCore`: closures of
+  equivariant operators, and operators with an equivariant core, are equivariant.
 * `LinearPMap.graphSpaceRepresentation`: the representation on the graph space of an equivariant
   operator.
 * `LinearPMap.graphFstIntertwiningMap`, `LinearPMap.graphSndIntertwiningMap`: the inclusion into
@@ -115,6 +122,36 @@ theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E}
   exact _root_.map_zero (ρ g)
 
 end IsEquivariant
+
+section Closure
+
+variable {R G E F : Type*} [CommRing R] [TopologicalSpace R] [Monoid G] [AddCommGroup E]
+  [TopologicalSpace E] [IsTopologicalAddGroup E] [Module R E] [ContinuousSMul R E]
+  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F] [Module R F]
+  [ContinuousSMul R F] {f : E →ₗ.[R] F} {π : ContRepresentation R G E}
+  {ρ : ContRepresentation R G F}
+
+/-- **The closure of an equivariant operator is equivariant.** Every `π g × ρ g` is continuous and
+maps the graph of `f` into itself, hence also its closure, which is the graph of the closure of
+`f` when `f` is closable. -/
+theorem IsEquivariant.closure (hf : f.IsEquivariant π ρ) : f.closure.IsEquivariant π ρ := by
+  by_cases hc : f.IsClosable
+  · intro g x y hxy
+    rw [← hc.graph_closure_eq_closure_graph, ← SetLike.mem_coe,
+      Submodule.topologicalClosure_coe] at hxy ⊢
+    exact map_mem_closure (f := fun p : E × F ↦ (π g p.1, ρ g p.2))
+      (((π g).continuous.comp continuous_fst).prodMk ((ρ g).continuous.comp continuous_snd)) hxy
+      fun p hp ↦ hf g p.1 p.2 hp
+  · rwa [closure_def' hc]
+
+/-- **Operators with an equivariant core are equivariant.** If an operator `f` is the closure of
+its restriction to a submodule `S` (`LinearPMap.HasCore`), and that restriction commutes with `π`
+and `ρ`, then so does `f`. -/
+theorem IsEquivariant.of_hasCore {S : Submodule R E} (hS : f.HasCore S)
+    (hfS : (f.domRestrict S).IsEquivariant π ρ) : f.IsEquivariant π ρ :=
+  hS.closure_eq ▸ hfS.closure
+
+end Closure
 
 /-! ### The graph space of an equivariant operator -/
 

@@ -355,6 +355,36 @@ theorem twist_add (i j : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (i + j) σ = twist i σ * twist j σ := by
   simp [twist, zpow_add]
 
+/-- `i ↦ χ(σ) ^ i` as a monoid hom from `Multiplicative ℤ`, so that the exponent laws below
+follow from `map_pow` and `map_prod`. -/
+private noncomputable def twistHom (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    Multiplicative ℤ →* ℂ_[p] where
+  toFun i := twist i.toAdd σ
+  map_one' := twist_zero σ
+  map_mul' i j := twist_add i.toAdd j.toAdd σ
+
+/-- `χ(σ) ^ (n • i)` is the `n`-th power of `χ(σ) ^ i`. -/
+theorem twist_nsmul (n : ℕ) (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (n • i) σ = twist i σ ^ n := by
+  simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_nsmul, toAdd_ofAdd] using
+    map_pow (twistHom σ) (Multiplicative.ofAdd i) n
+
+/-- `χ(σ) ^ (∑ a, f a)` is the product of the `χ(σ) ^ f a`. -/
+theorem twist_sum {α : Type*} (s : Finset α) (f : α → ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (∑ a ∈ s, f a) σ = ∏ a ∈ s, twist (f a) σ := by
+  simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_sum, toAdd_ofAdd] using
+    map_prod (twistHom σ) (fun a ↦ Multiplicative.ofAdd (f a)) s
+
+/-- The identity automorphism is not twisted. -/
+@[simp]
+theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 := by
+  simp only [twist, map_one, one_zpow, Units.val_one, PadicInt.coe_one]
+
+/-- The inverse of an automorphism is twisted by the opposite power. -/
+@[simp]
+theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
+  simp only [twist, map_inv, inv_zpow', zpow_neg]
+
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)
     (x y : ℂ_[p]) : twist u σ * y = twist v σ * x ↔ twist (u - v) σ * y = x := by

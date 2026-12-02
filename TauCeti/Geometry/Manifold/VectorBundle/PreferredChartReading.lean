@@ -53,6 +53,14 @@ theorem preferredChartReading_apply (s : ∀ x, V x) (c : M) (y : E) :
   (rfl)
 
 variable (E F) in
+/-- The reading of `s` at `c` is the reading of `s` in the preferred trivialization at `c`,
+composed with the inverse of the preferred chart at `c`. -/
+theorem preferredChartReading_eq_comp (s : ∀ x, V x) (c : M) :
+    preferredChartReading E F s c =
+      (fun z ↦ (trivializationAt F V c ⟨z, s z⟩).2) ∘ (chartAt E c).symm :=
+  funext (preferredChartReading_apply E F s c)
+
+variable (E F) in
 /-- At the chart coordinate of a point `z` of the chart source, the reading of `s` at `c` is `s z`
 read in the preferred trivialization at `c`. -/
 theorem preferredChartReading_chartAt (s : ∀ x, V x) {c z : M} (hz : z ∈ (chartAt E c).source) :
