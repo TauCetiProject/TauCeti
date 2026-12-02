@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Order
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
@@ -50,12 +51,8 @@ theorem substLine_eq_rename_rescale [CommSemiring R] (v : σ → R) (f : MvPower
 /-- The line restriction agrees with formal substitution of the scaled univariate variable. -/
 theorem substLine_eq_subst [CommRing R] (v : σ → R) (f : MvPowerSeries σ R) :
     substLine v f = f.subst (fun i ↦ v i • (PowerSeries.X : PowerSeries R)) := by
-  rw [substLine_eq_rename_rescale, rescale_eq_subst, rename_eq_subst,
-    subst_comp_subst_apply (HasSubst.smul_X v) (HasSubst.X_comp _)]
-  congr 1
-  funext i
-  simp only [Pi.smul_apply', subst_smul (HasSubst.X_comp _), subst_X (HasSubst.X_comp _),
-    PowerSeries.X_apply, Function.comp_apply]
+  rw [substLine_eq_rename_rescale, rename_eq_subst, subst_rescale v f (HasSubst.X_comp _)]
+  rfl
 
 /-- The `i`-th variable restricts to the univariate variable scaled by `v i`. -/
 @[simp]
@@ -92,24 +89,14 @@ theorem coeff_substLine [CommSemiring R] (v : σ → R) (f : MvPowerSeries σ R)
     rw [← MvPolynomial.coeff_coe, coe_homogeneousComponentPolynomial, coeff_homogeneousComponent]
   -- Identifying the variables with the single variable collects exactly one total degree.
   have hdegree (d : σ →₀ ℕ) : d.mapDomain (fun _ ↦ ()) = Finsupp.single () n ↔ d.degree = n := by
-    constructor
-    · intro h
-      simpa only [Finsupp.degree_mapDomain, Finsupp.degree_single] using congrArg Finsupp.degree h
-    · intro hd
-      let e := d.mapDomain (fun _ ↦ ())
-      have he := Finsupp.unique_single e
-      have hn : e () = n := by
-        calc
-          e () = e.degree := by
-            simpa only [Finsupp.degree_single] using (congrArg Finsupp.degree he).symm
-          _ = n := (Finsupp.degree_mapDomain _ d).trans hd
-      exact he.trans (congrArg (Finsupp.single ()) hn)
+    rw [Finsupp.unique_ext_iff, Finsupp.mapDomain_apply_eq_degree, Finsupp.single_eq_same]
   have hs : (homogeneousComponentPolynomial n f).support ⊆
       (Finsupp.finite_of_degree_eq (σ := σ) n).toFinset := by
     intro d hd
-    by_contra h
-    have hn : d.degree ≠ n := fun hn ↦ h ((Set.Finite.mem_toFinset _).mpr hn)
-    exact (MvPolynomial.mem_support_iff.mp hd) (by simp [hcoeff, hn])
+    apply (Set.Finite.mem_toFinset _).mpr
+    change d.degree = n
+    simpa only [Finsupp.degree_apply, Finsupp.sum] using
+      ((isHomogeneous_homogeneousComponentPolynomial n f).degree_eq_sum_deg_support hd).symm
   refine Eq.trans ?_ (Finset.sum_subset (f := fun d ↦
     (homogeneousComponentPolynomial n f).coeff d * ∏ i ∈ d.support, v i ^ d i) hs
     (fun d _ hd ↦ by simp [MvPolynomial.notMem_support_iff.mp hd])).symm
