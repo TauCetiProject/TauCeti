@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 /-!
 # Density of algebraically independent assignments
 
-Over a countable coefficient ring embedded in a perfect Hausdorff topological domain, the
+Over a countable coefficient ring embedded in a perfect T1 topological domain, the
 algebraically independent assignments of countably many variables are dense whenever the
 assignment space is Baire. This permits algebraic independence under open conditions on evaluations.
 -/
@@ -33,13 +33,13 @@ namespace TauCeti
 in a Baire space of assignments of countably many variables. -/
 theorem dense_setOf_algebraicIndependent {ι R E : Type*} [Countable ι]
     [CommRing R] [Countable R] [CommRing E] [IsDomain E] [Algebra R E]
-    [FaithfulSMul R E] [TopologicalSpace E] [T2Space E] [PerfectSpace E]
+    [FaithfulSMul R E] [TopologicalSpace E] [T1Space E] [PerfectSpace E]
     [IsTopologicalRing E] [BaireSpace (ι → E)] :
     Dense {x : ι → E | AlgebraicIndependent R x} := by
   let U (p : {p : MvPolynomial ι R // p ≠ 0}) : Set (ι → E) :=
     {x | MvPolynomial.eval x (p.val.map (algebraMap R E)) ≠ 0}
   have hU (p) : IsOpen (U p) :=
-    isOpen_ne_fun (MvPolynomial.continuous_eval _) continuous_const
+    (isOpen_compl_singleton (x := (0 : E))).preimage (MvPolynomial.continuous_eval _)
   have hd (p) : Dense (U p) :=
     MvPolynomial.dense_setOf_eval_ne_zero _
       (fun h ↦ p.property (MvPolynomial.map_injective _
