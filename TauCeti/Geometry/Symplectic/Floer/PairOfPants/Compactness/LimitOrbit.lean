@@ -318,39 +318,32 @@ theorem
   refine ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
     hδm, hm, hmE, fun q ↦ ?_⟩
   -- The slice `p = p₀` of the data is `C³` in the charts of `M` over `S`.
-  have hslice : ContDiff ℝ 3 fun w : (ℝ × ℝ) × E ↦ ((p₀, w.1), w.2) :=
-    (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
   have hmaps (α : M) : MapsTo (fun w : (ℝ × ℝ) × E ↦ ((p₀, w.1), w.2))
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) (W ×ˢ (extChartAt I α).target) :=
     fun w hw ↦ ⟨hCW ⟨hp₀, hw.1⟩, hw.2⟩
   have hJ₀ (α : M) : ContDiffOn ℝ 3 (almostComplexInChartAt I α (J p₀))
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
-    ((hJ α).comp hslice.contDiffOn (hmaps α)).congr fun w _ ↦
-      almostComplexInChartAt_comp (J := uncurry J) (fun z ↦ (p₀, z)) w
+    contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) (hmaps α)
   have hXs₀ (α : M) : ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
       fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
-    ((hXs α).comp hslice.contDiffOn (hmaps α)).congr fun w _ ↦
-      (ω.hamiltonianVectorFieldInChartAt_uncurry α
-        (fun p z x ↦ K p (equivRealProdCLM.symm z) x 1) p₀ w.1 w.2).symm
+    contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α) (hmaps α)
   have hXt₀ (α : M) : ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
       fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
-    ((hXt α).comp hslice.contDiffOn (hmaps α)).congr fun w _ ↦
-      (ω.hamiltonianVectorFieldInChartAt_uncurry α
-        (fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I) p₀ w.1 w.2).symm
+    contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α) (hmaps α)
   have hSZ (α : M) : (thricePuncturedSphereReal \ ↑Z) ×ˢ (extChartAt I α).target ⊆
       thricePuncturedSphereReal ×ˢ (extChartAt I α).target := prod_mono sdiff_subset subset_rfl
   -- The end structures are `C²` in the charts and uniformly tame.
-  obtain ⟨c, hc, hJq⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart (J := J p₀)
+  have hJq := contDiffOn_almostComplexInChartAt_of_endChart (n := 2)
+    (fun α ↦ (hJ₀ α).of_le (by norm_num)) (hJe p₀ hp₀ q)
+  obtain ⟨c, hc, hJqc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart (J := J p₀)
     (fun D hD hDS ↦ by
       obtain ⟨c, hc, h⟩ := hJc D hD hDS
       exact ⟨c, hc, h p₀ hp₀⟩) (hJe p₀ hp₀ q)
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset q
-    (hKH p₀ hp₀ q) (hH q) (hHs q) (hJe p₀ hp₀ q)
-    (contDiffOn_almostComplexInChartAt_of_endChart (fun α ↦ (hJ₀ α).of_le (by norm_num))
-      (hJe p₀ hp₀ q)) he he_inj hde hc hJq (hnd q) (fun α ↦ (hJ₀ α).mono (hSZ α))
-    (fun α ↦ (hXs₀ α).mono (hSZ α)) (fun α ↦ (hXt₀ α).mono (hSZ α)) hv hvfl
-    hint_v.lintegral_lt_top.ne
+    (hKH p₀ hp₀ q) (hH q) (hHs q) (hJe p₀ hp₀ q) hJq he he_inj hde hc hJqc (hnd q)
+    (fun α ↦ (hJ₀ α).mono (hSZ α)) (fun α ↦ (hXs₀ α).mono (hSZ α))
+    (fun α ↦ (hXt₀ α).mono (hSZ α)) hv hvfl hint_v.lintegral_lt_top.ne
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

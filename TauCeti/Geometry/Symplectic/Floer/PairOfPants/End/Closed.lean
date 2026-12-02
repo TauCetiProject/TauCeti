@@ -21,9 +21,10 @@ structures be cylindrical on that end: beyond `T₀` they are end structures `J_
 charts of `M`. This file proves that the end loops `t ↦ u(φ_q(±s, t))` of every smooth
 finite-energy solution `u` of the Floer equation `(du - X_K)^{0,1} = 0` converge, as `s → ∞`, to a
 single `1`-periodic orbit of `H_q`
-(`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical`,
-in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). This is the asymptotic condition
-under which the pairs of pants with ends at given orbits are counted in the pair-of-pants product.
+(`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical_of_isOpen`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, with `U = S`). This is the asymptotic
+condition under which the pairs of pants with ends at given orbits are counted in the pair-of-pants
+product.
 
 The convergence theorem for the ends of a Floer pair of pants in a manifold
 (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer`, in the same namespace)
@@ -34,11 +35,10 @@ bounded derivative
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_fderiv_comp_le_of_floer`), so the bound
 holds for every smooth finite-energy solution.
 
-Only the part of the domain along the end matters: the same holds for a `C³` solution defined on
-an open set containing the part `±s > a` of the end
-(`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical_of_isOpen`).
-In particular it holds for a `C¹` finite-energy solution on `S` minus a finite set `Z`, with data
-`C³` in the charts of `M` over `S \ Z`
+Only the part of the domain along the end matters: the theorem holds for a `C³` solution defined
+on any open set `U` containing the part `±s > a` of the end. In particular it holds for a `C¹`
+finite-energy solution on `S` minus a finite set `Z`, with data `C³` in the charts of `M` over
+`S \ Z`
 (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset`): such a
 solution is `C³` by elliptic regularity
 (`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`), and beyond the
@@ -65,37 +65,6 @@ public section
 open Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
-
-namespace TauCeti.Floer
-
-/-- **Structures cylindrical on an end are as regular as the structures on `S`.** Let `J(z, x)` be
-structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over
-`S = ℂ ∖ {0, 1}` (read in real coordinates). If beyond `T₀` on the end `q` they are end structures
-`J_q(t, x)`, then the end structures are `C^n` in the charts of `M`, as the convergence theorems
-below require. -/
-theorem contDiffOn_almostComplexInChartAt_of_endChart {E HM M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
-    [TopologicalSpace M] [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] {n : WithTop ℕ∞} {T₀ : ℝ}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    {q : Puncture} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x) (α : M) :
-    ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-  -- The end structures are the structures on the circle `s = max T₀ 0` of the end.
-  set f : ℝ × ℝ → ℝ × ℝ := fun z ↦ endChart q (q.endSign * max T₀ 0, z.2)
-  have hfJ : (fun z ↦ J (f z)) = fun z : ℝ × ℝ ↦ Jq z.2 :=
-    funext fun z ↦ funext fun x ↦ hJe _ z.2 x (le_max_left T₀ 0)
-  rw [← hfJ]
-  refine ((hJ α).comp (((contDiff_endChart q n).comp (contDiff_const.prodMk
-    (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
-    (s := univ ×ˢ (extChartAt I α).target) fun w hw ↦
-      ⟨endChart_mem_thricePuncturedSphereReal (z := (q.endSign * max T₀ 0, w.1.2))
-        (by simp [← mul_assoc]), hw.2⟩).congr fun w _ ↦ ?_
-  exact almostComplexInChartAt_comp f w
-
-end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -239,49 +208,6 @@ theorem
       (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
         (hHs.of_le (by norm_num)) fun y hy _ ↦ hnd y hy)
   exact ⟨y, hy, h⟩
-
-/-- **Convergence of an end of a Floer pair of pants in a closed manifold to a nondegenerate orbit,
-for cylindrical structures.** Let `ω` be a nondegenerate two-form on a compact boundaryless
-manifold `M`, `K` equal to `H_q(t) dt` beyond `T₀` on an end `q` for a `1`-periodic `C³`
-Hamiltonian `H_q` all of whose `1`-periodic orbits are nondegenerate, and let the structures
-`J(z, x)` be end structures beyond `T₀`, `J(φ_q(±s, t), x) = J_q(t, x)` for `s ≥ T₀`, with `J_q`
-`C²` in the charts of `M`. Let `e : M → F` be a `C¹` injective map with injective differential into
-a finite-dimensional normed space, with the end structures uniformly tame with respect to `e`,
-`c ‖d e v‖² ≤ ω(v, J_q(t, x) v)` with `c > 0`.
-
-Let `u` be `C³` on `S`, solving `(du - X_K)^{0,1} = 0` for `J(z, u)` with finite energy. Then the
-end loops `t ↦ u(φ_q(±s, t))` converge as `s → ∞` to a single `1`-periodic orbit `y` of `H_q`,
-uniformly after applying `e` and pointwise in `M`. No bound on the derivative of `u` is assumed. -/
-theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical
-    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (q : Puncture)
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry (H q)))
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t)) x = Jq t x)
-    (hJq : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq t x v))
-    (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (y 0))
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u thricePuncturedSphereReal)
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) :
-    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
-      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) :=
-  exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical_of_isOpen hω
-    q hKH hH hHs hJe hJq he he_inj hde hc hJc hnd isOpen_thricePuncturedSphereReal hu hfloer hE
-    (a := 0) fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ
 
 /-- **A finite-energy Floer solution off finitely many points converges along each cylindrical end
 to a nondegenerate orbit.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold
