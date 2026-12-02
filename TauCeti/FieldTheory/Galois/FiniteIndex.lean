@@ -36,10 +36,12 @@ In the abstract finite-index results above, no normality of `V` and no topology 
 The results therefore apply to subgroups of the abstract group `Aut(ℂ)`, whose finite-index
 subgroups need not be closed. This is how fields of moduli are shown to be finite over `ℚ`: the
 stabilizer of an object in a finite orbit of `Aut(ℂ)` has finite index, and its fixed field is then
-a finite extension of `ℚ`. Under compactness and separate continuity of multiplication
-(`CompactSpace Γ`, `SeparatelyContinuousMul Γ`), these results also yield finiteness and degree
-formulas for open subgroups (`OpenSubgroup.finiteDimensional_fixedPoints`,
-`OpenSubgroup.finiteDimensional_fixedField`, `OpenSubgroup.finrank_fixedField`).
+a finite extension of `ℚ`. For a Galois group `Γ` of `Ω / K` (`IsGaloisGroup Γ K Ω`) with
+`CompactSpace Γ` and `SeparatelyContinuousMul Γ`, these results yield finiteness of fixed fields of
+open subgroups (`OpenSubgroup.finiteDimensional_fixedPoints`, specializing to
+`OpenSubgroup.finiteDimensional_fixedField` for `Gal(Ω/K)` when `IsGalois K Ω`). For open subgroups
+of `Gal(Ω/K)` in the Krull topology under `IsGalois K Ω`, `OpenSubgroup.finrank_fixedField` also
+identifies that degree with the index.
 
 ## Main results
 
