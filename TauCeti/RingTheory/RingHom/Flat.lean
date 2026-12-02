@@ -28,8 +28,9 @@ Since a relation involves only finitely many elements, the equational criterion 
 flatness of `f : A →+* B` is detected on subrings `A' ⊆ A` and `B' ⊆ B` with `f(A') ⊆ B'`
 containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_restrict`).
 
-A map into a finite product is flat iff each of its components is (`RingHom.flat_pi_iff`); the
-underlying identification with flatness of the product module is `RingHom.flat_pi_iff_module`.
+A map into a finite product is flat iff each of its components is (`RingHom.flat_pi_iff`,
+with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
+the product module is `RingHom.flat_pi_iff_module`.
 
 ## References
 
@@ -96,6 +97,10 @@ theorem Flat.of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A]
   · simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, x'] using congrArg Subtype.val (hxy i)
   · simpa [a'] using congrArg Subtype.val (hc j)
 
+end RingHom
+
+namespace RingHom
+
 /-- For the algebra structures induced by the components `f i`, flatness of
 `RingHom.pi f : A →+* ∏ Bᵢ` is flatness of the product module `∏ Bᵢ`: the algebra structure
 induced by `RingHom.pi f` is the product algebra structure. -/
@@ -105,17 +110,25 @@ theorem flat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing
     (RingHom.pi f).Flat ↔ Module.Flat A (∀ i, B i) :=
   Iff.rfl
 
+end RingHom
+
+namespace RingHom
+
 /-- Each component of a flat map into a product is flat: the factor is a retract of the product.
 No finiteness of `ι` is needed. -/
 theorem Flat.of_pi {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A] [∀ i, CommRing (B i)]
     {f : ∀ i, A →+* B i} (h : (RingHom.pi f).Flat) (i : ι) : (f i).Flat := by
   classical
   let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
-  have := (flat_pi_iff_module f).mp h
+  have := (RingHom.flat_pi_iff_module f).mp h
   rw [← RingHom.algebraMap_toAlgebra (f i), RingHom.flat_algebraMap_iff]
   refine .of_retract (LinearMap.single A B i) (LinearMap.proj i) ?_
   ext
   simp
+
+end RingHom
+
+namespace RingHom
 
 /-- A map into a finite product is flat iff each of its components is. The finiteness of `ι`
 cannot be dropped in the reverse direction: over a non-coherent ring an infinite product of flat
@@ -123,7 +136,7 @@ modules need not be flat. -/
 theorem flat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type*} [CommRing A]
     [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
     (RingHom.pi f).Flat ↔ ∀ i, (f i).Flat := by
-  refine ⟨Flat.of_pi, fun h ↦ ?_⟩
+  refine ⟨_root_.RingHom.Flat.of_pi, fun h ↦ ?_⟩
   let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
   have (i : ι) : Module.Flat A (B i) := by
     rw [← RingHom.flat_algebraMap_iff, RingHom.algebraMap_toAlgebra]

@@ -43,7 +43,12 @@ functor of rings under `k`, composed with the equivalence `commAlgCatEquivUnder`
 noncomputable def underForgetIsoForget₂ :
     (commAlgCatEquivUnder (CommRingCat.of k)).functor ⋙ Under.forget _ ≅
       forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u} :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ by ext; rfl
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
+    -- Both functors send `f` to the ring map underlying `f.hom` (`AlgHom.toUnder_right` and
+    -- `CommAlgCat.forget₂_commRingCat_map`); the objects agree only up to the coercion of `k`
+    -- to `CommRingCat.of k`, which blocks rewriting, so the elements are compared directly.
+    ext a
+    exact AlgHom.toUnder_right f.hom a
 
 /-- The forgetful functor from commutative `k`-algebras to commutative rings preserves connected
 colimits, in particular pushouts. -/
