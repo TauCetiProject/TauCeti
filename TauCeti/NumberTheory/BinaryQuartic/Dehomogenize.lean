@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.NumberTheory.BinaryQuartic.Action
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Tactic.ComputeDegree
-import Mathlib.Tactic.IntervalCases
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -63,6 +62,13 @@ theorem dehomogenize_def (f : BinaryQuartic R) :
     f.dehomogenize = C (f 0) * X ^ 4 + C (f 1) * X ^ 3 + C (f 2) * X ^ 2 + C (f 3) * X + C (f 4) :=
   (rfl)
 
+/-- The dehomogenization is Mathlib's `Polynomial.ofFn` of the coefficients of the form in
+reverse order. -/
+theorem dehomogenize_eq_ofFn [DecidableEq R] (f : BinaryQuartic R) :
+    f.dehomogenize = ofFn 5 (f ∘ Fin.rev) := by
+  simp [ofFn_eq_sum_monomial, Fin.sum_univ_five, dehomogenize_def, ← C_mul_X_pow_eq_monomial]
+  ring
+
 /-- The dehomogenization is the substitution `(x, y) ↦ (X, 1)` in the homogeneous polynomial
 represented by the form. -/
 theorem aeval_toMvPolynomial (f : BinaryQuartic R) :
@@ -93,12 +99,15 @@ theorem aeval_toMvPolynomial (f : BinaryQuartic R) :
 /-- The dehomogenization has no coefficients above degree four. -/
 theorem coeff_dehomogenize_eq_zero (f : BinaryQuartic R) {n : ℕ} (hn : 4 < n) :
     f.dehomogenize.coeff n = 0 := by
-  simp only [dehomogenize_def, coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_C]
-  split_ifs <;> first | omega | simp
+  classical
+  rw [dehomogenize_eq_ofFn]
+  exact ofFn_coeff_eq_zero_of_ge _ hn
 
 /-- The dehomogenization has degree at most four. -/
-theorem natDegree_dehomogenize_le (f : BinaryQuartic R) : f.dehomogenize.natDegree ≤ 4 :=
-  natDegree_le_iff_coeff_eq_zero.mpr fun _ hn ↦ f.coeff_dehomogenize_eq_zero (by exact_mod_cast hn)
+theorem natDegree_dehomogenize_le (f : BinaryQuartic R) : f.dehomogenize.natDegree ≤ 4 := by
+  classical
+  rw [dehomogenize_eq_ofFn]
+  exact Nat.le_of_lt_succ (ofFn_natDegree_lt (by norm_num) _)
 
 /-- With nonzero leading coefficient `a`, the dehomogenization is a quartic. -/
 theorem natDegree_dehomogenize_eq_four {f : BinaryQuartic R} (h : f 0 ≠ 0) :
@@ -141,7 +150,17 @@ theorem natDegree_dehomogenize_le_two {f : BinaryQuartic R} (h₀ : f 0 = 0) (h�
     dehomogenize (φ ∘ f) = f.dehomogenize.map φ := by
   simp [dehomogenize_def, Polynomial.map_add, Polynomial.map_mul]
 
-/-- Dehomogenization is linear in the form. -/
+/-- Dehomogenization sends the zero form to the zero polynomial. -/
+@[simp] theorem dehomogenize_zero : dehomogenize (0 : BinaryQuartic R) = 0 := by
+  simp [dehomogenize_def]
+
+/-- Dehomogenization is additive in the form. -/
+@[simp] theorem dehomogenize_add (f g : BinaryQuartic R) :
+    (f + g).dehomogenize = f.dehomogenize + g.dehomogenize := by
+  simp only [dehomogenize_def, Pi.add_apply, C_add]
+  ring
+
+/-- Dehomogenization commutes with scalar multiplication. -/
 @[simp] theorem dehomogenize_smul (r : R) (f : BinaryQuartic R) :
     (r • f).dehomogenize = C r * f.dehomogenize := by
   simp only [dehomogenize_def, Pi.smul_apply, smul_eq_mul, C_mul]
@@ -149,31 +168,36 @@ theorem natDegree_dehomogenize_le_two {f : BinaryQuartic R} (h₀ : f 0 = 0) (h�
 
 /-- A binary quartic is determined by its dehomogenization. -/
 theorem dehomogenize_injective : Function.Injective (dehomogenize (R := R)) := by
+  classical
   intro f g h
-  have hc (n : ℕ) := congrArg (fun p : R[X] ↦ p.coeff n) h
-  funext i
-  fin_cases i
-  · simpa using hc 4
-  · simpa using hc 3
-  · simpa using hc 2
-  · simpa using hc 1
-  · simpa using hc 0
+  rw [dehomogenize_eq_ofFn, dehomogenize_eq_ofFn] at h
+  exact Fin.rev_surjective.injective_comp_right (injective_ofFn 5 h)
 
 /-- The dehomogenizations of binary quartics are exactly the polynomials of degree at most
 four. -/
 theorem range_dehomogenize :
     Set.range (dehomogenize (R := R)) = {g : R[X] | g.natDegree ≤ 4} := by
-  refine Set.Subset.antisymm (Set.range_subset_iff.mpr natDegree_dehomogenize_le) fun g hg ↦ ?_
-  have hg : g.natDegree ≤ 4 := hg
-  refine ⟨![g.coeff 4, g.coeff 3, g.coeff 2, g.coeff 1, g.coeff 0], ?_⟩
-  ext n
-  rcases le_or_gt n 4 with hn | hn
-  · interval_cases n <;> simp
-  · rw [coeff_dehomogenize_eq_zero _ hn, coeff_eq_zero_of_natDegree_lt (hg.trans_lt hn)]
+  classical
+  refine Set.Subset.antisymm (Set.range_subset_iff.mpr natDegree_dehomogenize_le) fun g hg ↦
+    ⟨toFn 5 g ∘ Fin.rev, ?_⟩
+  rw [dehomogenize_eq_ofFn, Function.comp_assoc, Fin.rev_involutive.comp_self, Function.comp_id,
+    ofFn_comp_toFn_eq_id_of_natDegree_lt (Nat.lt_succ_of_le hg)]
 
 end Semiring
 
 variable {R : Type*} [CommRing R]
+
+/-- Dehomogenization commutes with negation of the form. -/
+@[simp] theorem dehomogenize_neg (f : BinaryQuartic R) :
+    (-f).dehomogenize = -f.dehomogenize := by
+  simp only [dehomogenize_def, Pi.neg_apply, C_neg]
+  ring
+
+/-- Dehomogenization commutes with subtraction of forms. -/
+@[simp] theorem dehomogenize_sub (f g : BinaryQuartic R) :
+    (f - g).dehomogenize = f.dehomogenize - g.dehomogenize := by
+  simp only [dehomogenize_def, Pi.sub_apply, C_sub]
+  ring
 
 /-- **The quartic discriminant is the polynomial discriminant.** If the leading coefficient
 `a` is nonzero, then `Δ(f)` is the discriminant of the quartic `f(X, 1)`. -/
