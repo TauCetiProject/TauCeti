@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine
-import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Dynamics.Billiard.Inverse
@@ -104,6 +103,10 @@ theorem phaseReversal_phaseReversal (ℓ : ℝ) (x : AddCircle ℓ × Ioo 0 Real
 @[simp]
 theorem phaseReversal_symm (ℓ : ℝ) : (phaseReversal ℓ).symm = phaseReversal ℓ :=
   Homeomorph.ext fun x => (phaseReversal ℓ).symm_apply_eq.2 (phaseReversal_phaseReversal ℓ x).symm
+
+/-- The angle part of the time reversal: `δ ↦ π − δ` maps `(0, π)` to itself. -/
+theorem pi_sub_mem_Ioo {δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) : Real.pi - δ ∈ Ioo 0 Real.pi :=
+  ⟨sub_pos.2 hδ.2, sub_lt_self _ hδ.1⟩
 
 namespace ConvexTable
 
@@ -418,8 +421,7 @@ theorem billiardLiftInv_def (p : ℝ × ℝ) :
 /-- The inverse lift maps the open strip to itself. -/
 theorem mapsTo_billiardLiftInv :
     MapsTo T.billiardLiftInv (univ ×ˢ Ioo 0 Real.pi) (univ ×ˢ Ioo 0 Real.pi) :=
-  fun _ hx => ⟨mem_univ _,
-    T.pi_sub_billiardLift_snd_mem_Ioo (sub_mem_Ioo_iff_right.2 (by simpa using hx.2))⟩
+  fun _ hx => ⟨mem_univ _, T.pi_sub_billiardLift_snd_mem_Ioo (pi_sub_mem_Ioo hx.2)⟩
 
 /-- The inverse lift undoes the billiard lift on the open strip. -/
 theorem billiardLiftInv_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
@@ -432,7 +434,7 @@ theorem billiardLiftInv_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.p
 theorem billiardLift_billiardLiftInv {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
     T.billiardLift (T.billiardLiftInv p) = p := by
   obtain ⟨s, δ⟩ := p
-  have hδ : Real.pi - δ ∈ Ioo 0 Real.pi := sub_mem_Ioo_iff_right.2 (by simpa using hp)
+  have hδ := pi_sub_mem_Ioo hp
   have hshift := T.billiardLift_add_zsmul (s := (T.billiardLift (s, Real.pi - δ)).1)
     (T.pi_sub_billiardLift_snd_mem_Ioo (s := s) hδ) (-1)
   rw [neg_one_zsmul, ← sub_eq_add_neg] at hshift

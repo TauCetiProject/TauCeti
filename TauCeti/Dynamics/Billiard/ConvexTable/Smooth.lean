@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
-import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Dynamics.Billiard.Smooth
@@ -92,7 +91,7 @@ theorem contDiffOn_billiardLiftInv {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
     contDiff_fst.prodMk (contDiff_const.sub contDiff_snd)
   have h := (T.contDiffOn_billiardLift hn).comp hι.contDiffOn
     fun (x : ℝ × ℝ) (hx : x ∈ univ ×ˢ Ioo 0 Real.pi) =>
-      ⟨mem_univ _, sub_mem_Ioo_iff_right.2 (by simpa using hx.2)⟩
+      ⟨mem_univ _, pi_sub_mem_Ioo hx.2⟩
   have h₁ : ContDiffOn ℝ n (fun x : ℝ × ℝ => (T.billiardLift (x.1, Real.pi - x.2)).1 - ℓ)
       (univ ×ˢ Ioo 0 Real.pi) :=
     (contDiff_fst.comp_contDiffOn h).sub contDiffOn_const
