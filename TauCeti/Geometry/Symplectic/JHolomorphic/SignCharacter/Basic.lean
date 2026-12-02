@@ -126,12 +126,12 @@ theorem finprod_eq_mul_neg_one_pow_twistIndex [Finite (Λ →+ ZMod 2)]
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   -- Each nonzero sign character contributes `-1` if its sign is negative and `1` otherwise.
   have hprod : ∏ χ ∈ Finset.univ.erase 0, s χ = (-1) ^ twistIndex s := by
-    rw [twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype, ← Finset.prod_const,
-      Finset.prod_filter, ← Finset.mul_prod_erase _ _ (Finset.mem_univ 0), ite_eq_right (by simp),
-      one_mul]
-    refine Finset.prod_congr rfl fun χ hχ ↦ ?_
-    have hχ₀ := Finset.ne_of_mem_erase hχ
-    cases h : s χ <;> simp_all
+    have hsign : ∀ χ ∈ Finset.univ.erase 0, s χ = if s χ = -1 then -1 else 1 := fun χ hχ ↦ by
+      have := hs χ (Finset.ne_of_mem_erase hχ)
+      cases h : s χ <;> simp_all
+    rw [Finset.prod_congr rfl hsign, Finset.prod_ite]
+    simp [twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.filter_and,
+      Finset.filter_ne', Finset.erase_inter, Finset.filter_erase]
   rw [finprod_eq_prod_of_fintype, ← Finset.mul_prod_erase _ _ (Finset.mem_univ 0), hprod]
 
 /-- A lattice of rank two has twist index at most `3`, so the label `(σ, i)` of a torus has

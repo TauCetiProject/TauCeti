@@ -160,8 +160,9 @@ theorem coverTwistSign_domRestrict (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) �
   have hset : {χ' : Λ →+ ZMod 2 | χ'.domRestrict H = χ.domRestrict H} =
       (χ + ·) '' {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = 0} := by
     ext χ'
-    refine ⟨fun h ↦ ⟨χ' - χ, ?_, add_sub_cancel χ χ'⟩, ?_⟩
-    · exact (map_sub (AddMonoidHom.domRestrictHom H (ZMod 2)) χ' χ).trans (sub_eq_zero.2 h)
+    refine ⟨fun (h : χ'.domRestrict H = χ.domRestrict H) ↦ ⟨χ' - χ, ?_, add_sub_cancel χ χ'⟩, ?_⟩
+    · simpa only [Set.mem_ofPred_eq, AddMonoidHom.domRestrictHom_apply, h, sub_self] using
+        map_sub (AddMonoidHom.domRestrictHom H (ZMod 2)) χ' χ
     · rintro ⟨ψ, hψ : ψ.domRestrict H = 0, rfl⟩
       simpa [hψ] using map_add (AddMonoidHom.domRestrictHom H (ZMod 2)) χ ψ
   rw [coverTwistSign_def, hset, finprod_mem_image (add_right_injective χ).injOn]
@@ -203,6 +204,10 @@ theorem twistIndex_coverTwistSign_eq_of_le {H K : AddSubgroup Λ} (hHK : H ≤ K
       (χ.domRestrict K).comp (AddSubgroup.inclusion hHK) = χ.domRestrict H := by
     ext
     simp
+  have hsub (L : AddSubgroup Λ) (χ χ' : Λ →+ ZMod 2) :
+      (χ - χ').domRestrict L = 0 ↔ χ.domRestrict L = χ'.domRestrict L := by
+    rw [← AddMonoidHom.domRestrictHom_apply, map_sub, sub_eq_zero]
+    simp only [AddMonoidHom.domRestrictHom_apply]
   -- Restriction from `K` to `H` matches the sign characters of sign `-1` of the two covers.
   refine (twistIndex_eq_of_bijOn (f := fun φ ↦ φ.comp (AddSubgroup.inclusion hHK))
     ⟨fun φ hφ ↦ ?_, fun φ hφ φ' hφ' hφφ' ↦ ?_, fun φ hφ ↦ ?_⟩).symm
@@ -212,11 +217,8 @@ theorem twistIndex_coverTwistSign_eq_of_le {H K : AddSubgroup Λ} (hHK : H ≤ K
     exact hφ
   · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
     obtain ⟨χ', rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ'.2
-    have hH : (χ - χ').domRestrict H = 0 :=
-      (map_sub (AddMonoidHom.domRestrictHom H (ZMod 2)) χ χ').trans
-        (sub_eq_zero.2 ((hres χ).symm.trans (hφφ'.trans (hres χ'))))
-    exact sub_eq_zero.1 ((map_sub (AddMonoidHom.domRestrictHom K (ZMod 2)) χ χ').symm.trans
-      ((hiff _).1 hH))
+    rw [← hsub, ← hiff, hsub, ← hres, ← hres]
+    exact hφφ'
   · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
     refine ⟨χ.domRestrict K, ?_, hres χ⟩
     rw [Set.mem_ofPred_eq, Ne, ← hiff, ← coverTwistSign_domRestrict_congr hiff]
