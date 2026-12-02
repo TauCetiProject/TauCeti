@@ -124,6 +124,35 @@ theorem isOperatorConcaveOn_iff :
     IsOperatorConcaveOn f I ↔ IsOperatorConvexOn (fun t ↦ -f t) I :=
   Iff.rfl
 
+/-! ### Auxiliary facts about Hermitian matrices -/
+
+/-- A Hermitian matrix with empty spectrum lives in a trivial matrix algebra. -/
+private theorem subsingleton_of_spectrum_subset_empty {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℂ} (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ ∅) :
+    Subsingleton (Matrix ι ι ℂ) :=
+  not_nontrivial_iff_subsingleton.1 fun _ ↦
+    (ContinuousFunctionalCalculus.spectrum_nonempty A hA.isSelfAdjoint).ne_empty
+      (subset_empty_iff.1 hAI)
+
+/-- The `1 × 1` real scalar matrix `c` is Hermitian. -/
+private theorem isHermitian_algebraMap (c : ℝ) :
+    (algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) c).IsHermitian :=
+  (IsSelfAdjoint.algebraMap _ (.all c)).isHermitian
+
+/-- The `1 × 1` real scalar matrix `c` has spectrum in `I` when `c ∈ I`. -/
+private theorem spectrum_algebraMap_subset {c : ℝ} (hc : c ∈ I) :
+    spectrum ℝ (algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) c) ⊆ I := by
+  simpa [spectrum.scalar_eq] using hc
+
+/-- The direct sum of a Hermitian matrix with spectrum in `I` and a `1 × 1` real scalar `c ∈ I` is
+Hermitian with spectrum in `I`. -/
+private theorem fromBlocks_algebraMap {X : Matrix (Fin n) (Fin n) ℂ} (hX : X.IsHermitian)
+    (hXI : spectrum ℝ X ⊆ I) {c : ℝ} (hc : c ∈ I) :
+    (fromBlocks X 0 0 (algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) c)).IsHermitian ∧
+      spectrum ℝ (fromBlocks X 0 0 (algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) c)) ⊆ I :=
+  ⟨hX.fromBlocks conjTranspose_zero (isHermitian_algebraMap c), by
+    rw [spectrum_fromBlocks_zero₂₁]; exact union_subset hXI (spectrum_algebraMap_subset hc)⟩
+
 /-! ### Matrix monotone functions -/
 
 namespace IsMatrixMonotoneOn
@@ -164,11 +193,9 @@ theorem isMatrixMonotoneOn_zero (f : ℝ → ℝ) (I : Set ℝ) : IsMatrixMonoto
 empty spectrum is the `0 × 0` matrix. -/
 @[simp]
 theorem isMatrixMonotoneOn_empty (n : ℕ) (f : ℝ → ℝ) : IsMatrixMonotoneOn n f ∅ :=
-  fun A B hA _ hAI _ _ ↦ by
-    have : Subsingleton (Matrix (Fin n) (Fin n) ℂ) := not_nontrivial_iff_subsingleton.1 fun _ ↦
-      (ContinuousFunctionalCalculus.spectrum_nonempty A hA.isSelfAdjoint).ne_empty
-        (subset_empty_iff.1 hAI)
-    exact (Subsingleton.elim (cfc f A) (cfc f B)).le
+  fun A B hA _ hAI _ _ ↦
+    have := subsingleton_of_spectrum_subset_empty hA hAI
+    (Subsingleton.elim (cfc f A) (cfc f B)).le
 
 /-- Constant functions are matrix monotone of every order on every set. -/
 @[simp]
@@ -185,10 +212,8 @@ theorem isMatrixMonotoneOn_id (n : ℕ) (I : Set ℝ) : IsMatrixMonotoneOn n id 
 @[simp]
 theorem isMatrixMonotoneOn_one_iff : IsMatrixMonotoneOn 1 f I ↔ MonotoneOn f I := by
   refine ⟨fun hf a ha b hb hab ↦ ?_, fun hf A B hA hB hAI hBI hAB ↦ ?_⟩
-  · have h := hf (A := algebraMap ℝ _ a) (B := algebraMap ℝ _ b)
-      (IsSelfAdjoint.algebraMap _ (.all a)).isHermitian
-      (IsSelfAdjoint.algebraMap _ (.all b)).isHermitian
-      (by simpa [spectrum.scalar_eq] using ha) (by simpa [spectrum.scalar_eq] using hb)
+  · have h := hf (isHermitian_algebraMap a) (isHermitian_algebraMap b)
+      (spectrum_algebraMap_subset ha) (spectrum_algebraMap_subset hb)
       (algebraMap_le_algebraMap.2 hab)
     rwa [cfc_algebraMap, cfc_algebraMap, algebraMap_le_algebraMap] at h
   · obtain ⟨a, rfl⟩ : ∃ a : ℝ, A = algebraMap ℝ _ a := ⟨_, hA.eq_algebraMap_re⟩
@@ -205,13 +230,10 @@ theorem of_succ (hf : IsMatrixMonotoneOn (n + 1) f I) : IsMatrixMonotoneOn n f I
   intro A B hA hB hAI hBI hAB
   rcases I.eq_empty_or_nonempty with rfl | ⟨c, hc⟩
   · exact isMatrixMonotoneOn_empty n f hA hB hAI hBI hAB
-  set C : Matrix (Fin 1) (Fin 1) ℂ := algebraMap ℝ _ c
-  have hC : C.IsHermitian := (IsSelfAdjoint.algebraMap _ (.all c)).isHermitian
-  have hCI : spectrum ℝ C ⊆ I := by simpa [C, spectrum.scalar_eq] using hc
-  have h := hf.cfc_le_cfc_of_card_eq (ι := Fin n ⊕ Fin 1) (by simp)
-    (hA.fromBlocks conjTranspose_zero hC) (hB.fromBlocks conjTranspose_zero hC)
-    (by rw [spectrum_fromBlocks_zero₂₁]; exact union_subset hAI hCI)
-    (by rw [spectrum_fromBlocks_zero₂₁]; exact union_subset hBI hCI)
+  have hC := isHermitian_algebraMap c
+  obtain ⟨hA', hAI'⟩ := fromBlocks_algebraMap hA hAI hc
+  obtain ⟨hB', hBI'⟩ := fromBlocks_algebraMap hB hBI hc
+  have h := hf.cfc_le_cfc_of_card_eq (ι := Fin n ⊕ Fin 1) (by simp) hA' hB' hAI' hBI'
     (fromBlocks_le_fromBlocks_iff.2 ⟨hAB, le_rfl⟩)
   rw [cfc_fromBlocks_zero₁₂_zero₂₁ hA hC, cfc_fromBlocks_zero₁₂_zero₂₁ hB hC] at h
   exact (fromBlocks_le_fromBlocks_iff.1 h).1
@@ -412,11 +434,9 @@ theorem isMatrixConvexOn_zero (f : ℝ → ℝ) (I : Set ℝ) : IsMatrixConvexOn
 empty spectrum is the `0 × 0` matrix. -/
 @[simp]
 theorem isMatrixConvexOn_empty (n : ℕ) (f : ℝ → ℝ) : IsMatrixConvexOn n f ∅ :=
-  fun A _ hA _ hAI _ _ _ ↦ by
-    have : Subsingleton (Matrix (Fin n) (Fin n) ℂ) := not_nontrivial_iff_subsingleton.1 fun _ ↦
-      (ContinuousFunctionalCalculus.spectrum_nonempty A hA.isSelfAdjoint).ne_empty
-        (subset_empty_iff.1 hAI)
-    exact (Subsingleton.elim _ _).le
+  fun _ _ hA _ hAI _ _ _ ↦
+    have := subsingleton_of_spectrum_subset_empty hA hAI
+    (Subsingleton.elim _ _).le
 
 /-- Constant functions are matrix convex of every order on every set. -/
 @[simp]
@@ -444,11 +464,8 @@ theorem isMatrixConvexOn_one_iff (hI : Convex ℝ I) : IsMatrixConvexOn 1 f I �
     simp only [← Algebra.linearMap_apply, map_add, map_smul]
   refine ⟨fun hf ↦ ⟨hI, fun a ha b hb s r hs hr hsr ↦ ?_⟩, fun hf A B hA hB hAI hBI t ht ↦ ?_⟩
   · obtain rfl : s = 1 - r := eq_sub_of_add_eq hsr
-    have h := hf (A := algebraMap ℝ _ a) (B := algebraMap ℝ _ b)
-      (IsSelfAdjoint.algebraMap _ (.all a)).isHermitian
-      (IsSelfAdjoint.algebraMap _ (.all b)).isHermitian
-      (by simpa [spectrum.scalar_eq] using ha) (by simpa [spectrum.scalar_eq] using hb)
-      ⟨hr, by linarith⟩
+    have h := hf (isHermitian_algebraMap a) (isHermitian_algebraMap b)
+      (spectrum_algebraMap_subset ha) (spectrum_algebraMap_subset hb) ⟨hr, by linarith⟩
     rwa [hlin, cfc_algebraMap, cfc_algebraMap, cfc_algebraMap, hlin,
       algebraMap_le_algebraMap] at h
   · obtain ⟨a, rfl⟩ : ∃ a : ℝ, A = algebraMap ℝ _ a := ⟨_, hA.eq_algebraMap_re⟩
@@ -465,9 +482,9 @@ theorem of_succ (hf : IsMatrixConvexOn (n + 1) f I) : IsMatrixConvexOn n f I := 
   intro A B hA hB hAI hBI t ht
   rcases I.eq_empty_or_nonempty with rfl | ⟨c, hc⟩
   · exact isMatrixConvexOn_empty n f hA hB hAI hBI ht
-  set C : Matrix (Fin 1) (Fin 1) ℂ := algebraMap ℝ _ c
-  have hC : C.IsHermitian := (IsSelfAdjoint.algebraMap _ (.all c)).isHermitian
-  have hCI : spectrum ℝ C ⊆ I := by simpa [C, spectrum.scalar_eq] using hc
+  have hC := isHermitian_algebraMap c
+  obtain ⟨hA', hAI'⟩ := fromBlocks_algebraMap hA hAI hc
+  obtain ⟨hB', hBI'⟩ := fromBlocks_algebraMap hB hBI hc
   -- Convex combinations of block diagonal matrices with the same lower block `Z`.
   have hcomb : ∀ {p : Type} (X Y : Matrix (Fin n) (Fin n) ℂ) (Z : Matrix p p ℂ),
       (1 - t) • fromBlocks X 0 0 Z + t • fromBlocks Y 0 0 Z =
@@ -475,9 +492,7 @@ theorem of_succ (hf : IsMatrixConvexOn (n + 1) f I) : IsMatrixConvexOn n f I := 
     rw [fromBlocks_smul, fromBlocks_smul, fromBlocks_add]
     simp [← add_smul]
   have h := hf.cfc_one_sub_smul_add_smul_le_of_card_eq (ι := Fin n ⊕ Fin 1) (by simp)
-    (hA.fromBlocks conjTranspose_zero hC) (hB.fromBlocks conjTranspose_zero hC)
-    (by rw [spectrum_fromBlocks_zero₂₁]; exact union_subset hAI hCI)
-    (by rw [spectrum_fromBlocks_zero₂₁]; exact union_subset hBI hCI) ht
+    hA' hB' hAI' hBI' ht
   rw [hcomb, cfc_fromBlocks_zero₁₂_zero₂₁ ((hA.smul (.all (1 - t))).add (hB.smul (.all t))) hC,
     cfc_fromBlocks_zero₁₂_zero₂₁ hA hC, cfc_fromBlocks_zero₁₂_zero₂₁ hB hC, hcomb] at h
   exact (fromBlocks_le_fromBlocks_iff.1 h).1
@@ -591,7 +606,7 @@ theorem isOperatorConvexOn_empty (f : ℝ → ℝ) : IsOperatorConvexOn f ∅ :=
 /-- Every function is operator concave on the empty set. -/
 @[simp]
 theorem isOperatorConcaveOn_empty (f : ℝ → ℝ) : IsOperatorConcaveOn f ∅ :=
-  isOperatorConvexOn_empty _
+  isOperatorConcaveOn_iff.2 (isOperatorConvexOn_empty _)
 
 /-! ### Operator concave functions -/
 
@@ -607,6 +622,14 @@ theorem isOperatorConcaveOn_neg_iff :
     IsOperatorConcaveOn (fun x ↦ -f x) I ↔ IsOperatorConvexOn f I := by
   simp only [isOperatorConcaveOn_iff, neg_neg]
 
+/-- The convexity inequality for `-f` is the reversed convexity inequality for `f`. -/
+private theorem cfc_neg_one_sub_smul_add_smul_le_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A B : Matrix ι ι ℂ} {t : ℝ} :
+    cfc (fun x ↦ -f x) ((1 - t) • A + t • B) ≤
+        (1 - t) • cfc (fun x ↦ -f x) A + t • cfc (fun x ↦ -f x) B ↔
+      (1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B) := by
+  rw [cfc_neg, cfc_neg, cfc_neg, smul_neg, smul_neg, ← neg_add, neg_le_neg_iff]
+
 namespace IsOperatorConcaveOn
 
 /-- An operator concave function on `I` satisfies the concavity inequality
@@ -615,17 +638,17 @@ spectra in `I` and `t ∈ [0, 1]`, over any finite index type. -/
 theorem le_cfc_one_sub_smul_add_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hf : IsOperatorConcaveOn f I) {A B : Matrix ι ι ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    (1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B) := by
-  have h := IsOperatorConvexOn.cfc_one_sub_smul_add_smul_le hf hA hB hAI hBI ht
-  rwa [cfc_neg, cfc_neg, cfc_neg, smul_neg, smul_neg, ← neg_add, neg_le_neg_iff] at h
+    (1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B) :=
+  cfc_neg_one_sub_smul_add_smul_le_iff.1 <|
+    (isOperatorConcaveOn_iff.1 hf).cfc_one_sub_smul_add_smul_le hA hB hAI hBI ht
 
 /-- Operator concavity on `I` implies operator concavity on every subset of `I`. -/
 theorem mono (hf : IsOperatorConcaveOn f I) (hJI : J ⊆ I) : IsOperatorConcaveOn f J :=
-  IsOperatorConvexOn.mono hf hJI
+  isOperatorConcaveOn_iff.2 ((isOperatorConcaveOn_iff.1 hf).mono hJI)
 
 /-- An operator concave function on a convex set `I` is concave on `I`. -/
 theorem concaveOn (hf : IsOperatorConcaveOn f I) (hI : Convex ℝ I) : ConcaveOn ℝ I f :=
-  neg_convexOn_iff.1 (IsOperatorConvexOn.convexOn hf hI)
+  neg_convexOn_iff.1 ((isOperatorConcaveOn_iff.1 hf).convexOn hI)
 
 /-- The sum of two operator concave functions on `I` is operator concave. -/
 theorem add (hf : IsOperatorConcaveOn f I) (hg : IsOperatorConcaveOn g I) :
@@ -653,24 +676,22 @@ with spectra in `I`, `t ∈ [0, 1]` and every `n`. -/
 theorem isOperatorConcaveOn_iff_forall_le_cfc :
     IsOperatorConcaveOn f I ↔ ∀ n ⦃A B : Matrix (Fin n) (Fin n) ℂ⦄, A.IsHermitian →
       B.IsHermitian → spectrum ℝ A ⊆ I → spectrum ℝ B ⊆ I → ∀ ⦃t : ℝ⦄, t ∈ Icc (0 : ℝ) 1 →
-        (1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B) := by
-  refine ⟨fun hf n A B hA hB hAI hBI t ht ↦ hf.le_cfc_one_sub_smul_add_smul hA hB hAI hBI ht,
-    fun hf n A B hA hB hAI hBI t ht ↦ ?_⟩
-  rw [cfc_neg, cfc_neg, cfc_neg, smul_neg, smul_neg, ← neg_add, neg_le_neg_iff]
-  exact hf n hA hB hAI hBI ht
+        (1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B) :=
+  ⟨fun hf _ _ _ hA hB hAI hBI _ ht ↦ hf.le_cfc_one_sub_smul_add_smul hA hB hAI hBI ht,
+    fun hf ↦ isOperatorConcaveOn_iff.2 <| isOperatorConvexOn_iff.2 fun n ↦
+      isMatrixConvexOn_iff.2 fun _ _ hA hB hAI hBI _ ht ↦
+        cfc_neg_one_sub_smul_add_smul_le_iff.2 (hf n hA hB hAI hBI ht)⟩
 
 /-- Constant functions are operator concave on every set. -/
 @[simp]
 theorem isOperatorConcaveOn_const (c : ℝ) (I : Set ℝ) : IsOperatorConcaveOn (fun _ ↦ c) I :=
-  isOperatorConvexOn_const (-c) I
+  isOperatorConcaveOn_iff.2 (isOperatorConvexOn_const (-c) I)
 
 /-- The identity is operator concave on every set. -/
 @[simp]
 theorem isOperatorConcaveOn_id (I : Set ℝ) : IsOperatorConcaveOn id I :=
-  fun n A B hA hB _ _ t _ ↦ by
-    have hX : ∀ {X : Matrix (Fin n) (Fin n) ℂ}, X.IsHermitian → cfc (fun x : ℝ ↦ -id x) X = -X :=
-      fun hX ↦ by rw [cfc_neg, cfc_id ℝ _ hX.isSelfAdjoint]
-    rw [hX ((hA.smul (.all (1 - t))).add (hB.smul (.all t))), hX hA, hX hB, smul_neg, smul_neg,
-      neg_add]
+  isOperatorConcaveOn_iff_forall_le_cfc.2 fun _ A B hA hB _ _ t _ ↦ by
+    rw [cfc_id ℝ _ ((hA.smul (.all (1 - t))).add (hB.smul (.all t))).isSelfAdjoint,
+      cfc_id ℝ A hA.isSelfAdjoint, cfc_id ℝ B hB.isSelfAdjoint]
 
 end TauCeti
