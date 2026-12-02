@@ -198,8 +198,7 @@ theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 
       rw [hs, hper] at heq
       have hcos := congrArg (fun x ↦ ((x : sphere (0 : ℂ) 1) : ℂ).re)
         (SmoothMappingTorus.mk_injective conjCircleDiffeomorph s' heq)
-      simp only [Circle.coe_homeomorphSphere_apply, Circle.coe_exp,
-        Complex.exp_ofReal_mul_I_re] at hcos
+      simp only [Circle.coe_homeomorphSphere_exp_re] at hcos
       refine ⟨injOn_cos (Ioo_subset_Icc_self hθ) (Ioo_subset_Icc_self hθ') hcos,
         QuotientAddGroup.eq_iff_sub_mem.2
           (AddSubgroup.mem_zmultiples_iff.2 ⟨m, by rw [zsmul_eq_mul, hs]; ring⟩)⟩
@@ -210,8 +209,7 @@ theorem mkAngle_eq_mkAngle_iff_of_mem_Ioo {s s' θ θ' : ℝ} (hθ : θ ∈ Ioo 
       rw [hs, hper, mkAngle_add_one] at heq
       have hsin := congrArg (fun x ↦ ((x : sphere (0 : ℂ) 1) : ℂ).im)
         (SmoothMappingTorus.mk_injective conjCircleDiffeomorph s' heq)
-      simp only [Circle.coe_homeomorphSphere_apply, Circle.coe_exp,
-        Complex.exp_ofReal_mul_I_im, sin_neg] at hsin
+      simp only [Circle.coe_homeomorphSphere_exp_im, sin_neg] at hsin
       linarith [sin_pos_of_mem_Ioo hθ, sin_pos_of_mem_Ioo hθ']
   · rintro ⟨rfl, hs⟩
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hs)

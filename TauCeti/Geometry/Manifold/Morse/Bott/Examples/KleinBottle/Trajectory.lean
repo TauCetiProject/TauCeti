@@ -106,7 +106,7 @@ attribute [local instance] finrank_real_complex_fact'
 /-- The height of `[t, e^{iθ}]` is `cos θ`. -/
 @[simp]
 theorem height_mkAngle (t θ : ℝ) : height (mkAngle t θ) = cos θ := by
-  simp [mkAngle_def, Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
+  rw [mkAngle_def, height_mk, Circle.coe_homeomorphSphere_exp_re]
 
 /-- The angle `0` is the maximum circle `C₁`. -/
 theorem mkAngle_zero (t : ℝ) : mkAngle t 0 = criticalCircle 1 (.inl rfl) t := by
