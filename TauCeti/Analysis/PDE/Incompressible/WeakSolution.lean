@@ -203,18 +203,7 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
   have h₃ : IntegrableOn (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
       fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
     simp_rw [integral_inner_fderiv_apply_eq]
-    obtain ⟨C, hC⟩ := h.exists_ae_norm_le
-    refine Integrable.of_bound ((continuous_id.inner M.continuous).comp_aestronglyMeasurable
-      h.memLp_top.aestronglyMeasurable) (‖M‖ * C ^ 2) ?_
-    filter_upwards [hC] with t ht
-    rw [← Submodule.norm_coe] at ht
-    refine (norm_inner_le_norm _ _).trans ?_
-    calc ‖(toLpL E 2 μ (u t) : Lp E 2 μ)‖ * ‖M (toLpL E 2 μ (u t))‖
-        ≤ ‖(toLpL E 2 μ (u t) : Lp E 2 μ)‖ * (‖M‖ * ‖(toLpL E 2 μ (u t) : Lp E 2 μ)‖) :=
-          mul_le_mul_of_nonneg_left (M.le_opNorm _) (norm_nonneg _)
-      _ ≤ ‖M‖ * C ^ 2 := by
-          have h0 := norm_nonneg (toLpL E 2 μ (u t) : Lp E 2 μ)
-          nlinarith [norm_nonneg M, mul_le_mul ht ht h0 (h0.trans ht)]
+    exact ((innerSL ℝ).memLp_of_bilin ∞ h.memLp_top (M.comp_memLp' h.memLp_top)).integrable le_top
   exact (h₁.sub (h₂.const_mul ν)).add h₃
 
 /-- **A weak solution is weakly continuous in time.** If `f ∈ L¹(a, b; L²)`, then a weak solution
@@ -300,13 +289,9 @@ theorem mono (h : IsLerayHopfSolution ν f u₀ a b u) {b' : ℝ} (hb : b' ≤ b
 /-- The pairing of the force with a Leray–Hopf solution is integrable in time. -/
 private theorem integrableOn_inner (h : IsLerayHopfSolution ν f u₀ a b u)
     (hf : IntegrableOn f (Ioo a b)) :
-    IntegrableOn (fun s ↦ ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) (Ioo a b) := by
-  obtain ⟨C, hC⟩ := h.exists_ae_norm_le
-  refine Integrable.mono' (hf.norm.mul_const C)
-    (hf.aestronglyMeasurable.inner h.memLp_top.aestronglyMeasurable) ?_
-  filter_upwards [hC] with s hs
-  rw [← Submodule.norm_coe] at hs
-  exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hs (norm_nonneg _))
+    IntegrableOn (fun s ↦ ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
+  memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 (memLp_one_iff_integrable.2 hf)
+    h.memLp_top)
 
 /-- The right side of the energy inequality minus the dissipation,
 `s ↦ ‖u₀‖² + 2 ∫ₐˢ ⟪f, u⟫ - 2ν ∫ₐˢ ‖∇u‖²`, is continuous on `[a, b]` if `f ∈ L¹(a, b; L²)`. -/
