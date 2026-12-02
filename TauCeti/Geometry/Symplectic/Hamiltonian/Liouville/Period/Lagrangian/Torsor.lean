@@ -24,8 +24,8 @@ Lagrangian section, hence to `π` being symplectomorphic over `B` to its model `
 * **Differences in a fibre.** Two points `x'`, `x` of the fibre over `b` have the difference
   `x' -ᵥ x ∈ T*_b B ⧸ Λ_b` (`IsLagrangianTorusFibration.fiberVSub`): the class of the covectors `ξ`
   with `x' = (-ξ) • x`. The sign matches the section map `Φ_s(ξ) = (-ξ) • s(b)` of a section `s`.
-  The differences satisfy the torsor laws (`fiberVSub_add_fiberVSub_cancel`,
-  `fiberVSub_left_cancel_iff`).
+  With these differences the fibre is an `AddTorsor` over `T*_b B ⧸ Λ_b`
+  (`IsLagrangianTorusFibration.fiberAddTorsor`), so Mathlib's torsor laws apply to them.
 * **Local Lagrangian sections differ by local closed one-forms.** If `s` and `s'` are smooth
   sections of `π` over an open set `V` which pull `σ` back to zero there, the differences
   `s' y -ᵥ s y` form a section over `V` of the sheaf `Z¹/Λ` of closed one-forms modulo the period
@@ -39,8 +39,8 @@ Lagrangian section, hence to `π` being symplectomorphic over `B` to its model `
 * **The torsor cocycle.** For local Lagrangian sections `s i` over the members `U i` of an open
   cover of `B`, the differences `t_ij = s j -ᵥ s i` on `U i ∩ U j`, so that `s_j = s_i + t_ij` in
   Duistermaat's notation, form a Čech one-cocycle with values in `Z¹/Λ`
-  (`IsLagrangianTorusFibration.torsorCocycle`). Its class is the Lagrangian class of `π`. It does
-  not depend on the local Lagrangian sections
+  (`IsLagrangianTorusFibration.torsorCocycle`). Its class in the Čech cohomology of the cover
+  represents the Lagrangian class of `π`. It does not depend on the local Lagrangian sections
   (`IsLagrangianTorusFibration.toHomology_torsorCocycle_eq`), and when `π` has a smooth section
   `s₀` and `s i = Φ_{s₀} ∘ α i` for local primitives `α i` of `s₀^* σ`, it is the primitive
   cocycle `[α j - α i]` of `s₀^* σ`
@@ -108,6 +108,50 @@ def fiberVSub (b : B) (x' x : π ⁻¹' {b}) :
     (TangentSpace J b →L[ℝ] ℝ) ⧸ h.periodLatticeFamily hσc b :=
   -(h.quotientPeriodLatticeHomeomorph hσc b x).symm x'
 
+/-- **The fibre over `b` as a torsor over `T*_b B ⧸ Λ_b`.** The class `[ξ]` moves a point `x` to
+`(-ξ) • x`, the image of `-[ξ]` under the identification `T*_b B ⧸ Λ_b ≃ₜ π⁻¹(b)`,
+`[α] ↦ α • x` (`IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`), and the difference
+of two points is `fiberVSub`. The fibre is nonempty since it is connected. Like `fiberAddAction`,
+this depends on the hypotheses on `σ` and `π`, so it is not an instance; it makes Mathlib's torsor
+API available for the differences of points of a fibre. -/
+abbrev fiberAddTorsor (b : B) :
+    AddTorsor ((TangentSpace J b →L[ℝ] ℝ) ⧸ h.periodLatticeFamily hσc b) (π ⁻¹' {b}) where
+  vadd q x := h.quotientPeriodLatticeHomeomorph hσc b x (-q)
+  zero_vadd x := by
+    -- In `(F →L[ℝ] ℝ) ⧸ Λ_b`, the type of the identification with the fibre.
+    change h.quotientPeriodLatticeHomeomorph hσc b x
+      (-((0 : F →L[ℝ] ℝ) : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b)) = x
+    rw [← QuotientAddGroup.mk_neg, quotientPeriodLatticeHomeomorph_mk, neg_zero, fiberAction_zero]
+  add_vadd q q' x := by
+    -- The same statement in `(F →L[ℝ] ℝ) ⧸ Λ_b`, the type of the identification with the fibre.
+    have key (ξ ξ' : F →L[ℝ] ℝ) : h.quotientPeriodLatticeHomeomorph hσc b x
+          (-((ξ : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b) + ξ')) =
+        h.quotientPeriodLatticeHomeomorph hσc b
+          (h.quotientPeriodLatticeHomeomorph hσc b x (-(ξ' : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b)))
+          (-(ξ : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b)) := by
+      simp only [← QuotientAddGroup.mk_add, ← QuotientAddGroup.mk_neg,
+        quotientPeriodLatticeHomeomorph_mk, neg_add, fiberAction_add]
+    induction q using QuotientAddGroup.induction_on with | H ξ => ?_
+    induction q' using QuotientAddGroup.induction_on with | H ξ' => ?_
+    exact key ξ ξ'
+  vsub := h.fiberVSub hσc b
+  nonempty := (h.isConnected_preimage_singleton b).nonempty.to_subtype
+  vsub_vadd' x' x := by
+    change h.quotientPeriodLatticeHomeomorph hσc b x
+      (-(-(h.quotientPeriodLatticeHomeomorph hσc b x).symm x')) = x'
+    rw [neg_neg, Homeomorph.apply_symm_apply]
+  vadd_vsub' q x := by
+    change -(h.quotientPeriodLatticeHomeomorph hσc b x).symm
+      (h.quotientPeriodLatticeHomeomorph hσc b x (-q)) = q
+    exact (congrArg Neg.neg ((h.quotientPeriodLatticeHomeomorph hσc b x).symm_apply_apply _)).trans
+      (neg_neg q)
+
+/-- The difference of two points for `fiberAddTorsor` is `fiberVSub`. -/
+@[simp]
+theorem fiberAddTorsor_vsub (x' x : π ⁻¹' {b}) :
+    (letI := h.fiberAddTorsor hσc b; x' -ᵥ x) = h.fiberVSub hσc b x' x :=
+  rfl
+
 /-- **The characterization of the difference**: `x' -ᵥ x` is the class of `ξ` exactly when
 `x' = (-ξ) • x`. -/
 theorem fiberVSub_eq_mk_iff {x' x : π ⁻¹' {b}} {ξ : TangentSpace J b →L[ℝ] ℝ} :
@@ -133,43 +177,6 @@ theorem fiberAction_neg_out_fiberVSub (x' x : π ⁻¹' {b}) :
     h.fiberAction hσc b (-(h.fiberVSub hσc b x' x).out) x = x' :=
   (h.fiberVSub_eq_mk_iff hσc).1 (QuotientAddGroup.out_eq' _).symm
 
-@[simp]
-theorem fiberVSub_self (x : π ⁻¹' {b}) : h.fiberVSub hσc b x x = 0 :=
-  (h.fiberVSub_eq_mk_iff hσc (ξ := 0)).2
-    ((congrArg (h.fiberAction hσc b · x) neg_zero).trans (h.fiberAction_zero hσc b x))
-
-/-- **Chasles' relation** for the differences of points of a fibre. -/
-@[simp]
-theorem fiberVSub_add_fiberVSub_cancel (x'' x' x : π ⁻¹' {b}) :
-    h.fiberVSub hσc b x'' x' + h.fiberVSub hσc b x' x = h.fiberVSub hσc b x'' x := by
-  set ξ := (h.fiberVSub hσc b x'' x').out
-  set η := (h.fiberVSub hσc b x' x).out
-  have hξη : h.fiberAction hσc b (-(ξ + η)) x = x'' :=
-    ((congrArg (h.fiberAction hσc b · x) (neg_add ξ η)).trans
-      (h.fiberAction_add hσc b (-ξ) (-η) x)).trans
-      ((congrArg (h.fiberAction hσc b (-ξ)) (h.fiberAction_neg_out_fiberVSub hσc x' x)).trans
-        (h.fiberAction_neg_out_fiberVSub hσc x'' x'))
-  rw [← QuotientAddGroup.out_eq' (h.fiberVSub hσc b x'' x'),
-    ← QuotientAddGroup.out_eq' (h.fiberVSub hσc b x' x), ← QuotientAddGroup.mk_add,
-    ((h.fiberVSub_eq_mk_iff hσc).2 hξη)]
-
-@[simp]
-theorem neg_fiberVSub_eq_fiberVSub_rev (x' x : π ⁻¹' {b}) :
-    -h.fiberVSub hσc b x' x = h.fiberVSub hσc b x x' := by
-  rw [neg_eq_iff_add_eq_zero, fiberVSub_add_fiberVSub_cancel, fiberVSub_self]
-
-/-- Differences from a common base point subtract to the difference of the two points. -/
-@[simp]
-theorem fiberVSub_sub_fiberVSub_cancel_right (x'' x' x : π ⁻¹' {b}) :
-    h.fiberVSub hσc b x'' x - h.fiberVSub hσc b x' x = h.fiberVSub hσc b x'' x' := by
-  rw [sub_eq_iff_eq_add, fiberVSub_add_fiberVSub_cancel]
-
-/-- Two points of a fibre with the same difference to a third point are equal. -/
-theorem fiberVSub_left_cancel_iff {x' x'' x : π ⁻¹' {b}} :
-    h.fiberVSub hσc b x' x = h.fiberVSub hσc b x'' x ↔ x' = x'' := by
-  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ rfl⟩
-  rw [← h.fiberAction_neg_out_fiberVSub hσc x' x, hx, fiberAction_neg_out_fiberVSub]
-
 /-- **Moving a section by a one-form moves it by the values of the form**: the difference of
 `Φ_s(α_b)` and `s b` is the class of `α_b`. -/
 @[simp]
@@ -189,25 +196,13 @@ section Local
 
 variable [BoundarylessManifold J B] {V : Opens B} {s : B → M}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
-  [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
-/-- A section of `π` over `V`, as a section of the restriction `π⁻¹(V) → V` of `π`. -/
-private def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
-    V.comap ⟨π, h.contMDiff.continuous⟩ :=
-  ⟨s b, Opens.mem_comap.2 (by rw [ContinuousMap.coe_mk, hs b b.property]; exact b.property)⟩
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
-  [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
-private theorem proj_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
-    (⟨π (h.restrictSection hs b), (h.restrictSection hs b).property⟩ : V) = b :=
-  Subtype.ext (hs b b.property)
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
-  [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
-private theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V)
-    (hs : ∀ b ∈ V, π (s b) = b) : ContMDiff J I ∞ (h.restrictSection hs) := fun b ↦
-  (ContMDiffAt.subtypeVal_comp_iff _ _ b).1 <| contMDiffAt_subtype_iff.2 <|
-    hsm.contMDiffAt (V.isOpen.mem_nhds b.property)
+omit [FiniteDimensional ℝ F] [T2Space B] [BoundarylessManifold J B] in
+/-- The zero form on `V` has at `y ∈ V` the value at `y` of the zero form on `B`: it is
+the restriction of the zero form to `V`. -/
+private theorem val_zero_opens {k : ℕ} (y : V) :
+    (0 : SmoothForm J V ℝ k).val y = (0 : SmoothForm J B ℝ k).val y := by
+  rw [← map_zero (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal),
+    SmoothForm.coe_mpullback_subtype_val_apply]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
   [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
@@ -222,9 +217,7 @@ private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b)
   have hcomp : Subtype.val ∘ h.restrictSection hs = s ∘ Subtype.val := funext fun _ ↦ rfl
   rw [SmoothTwoForm.eval₂_mpullback_subtype_val,
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp,
-    Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp]
-  -- The point `h.restrictSection hs b` of `π⁻¹(V)` is `s b`.
-  rfl
+    Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp, coe_restrictSection]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M] [BoundarylessManifold I M]
   [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
@@ -277,14 +270,12 @@ private theorem exists_eventually_fiberVSub_eq_mk {s' : B → M} (hsm : ContMDif
         mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hyγ, ← mextDerivₗ_apply, hy.2,
         h.mpullback_restrictSection_apply_eq_zero hsm hs hL,
         h.mpullback_restrictSection_apply_eq_zero hs'm hs' hL', sub_zero]
-      -- The zero of the coefficient space at `y`, in `V` and in `B`.
-      rfl
+      exact val_zero_opens (k := 1 + 1) y
     · -- The values of `γ` and `a` at `y` are the same covector.
       have hγa : SmoothForm.degreeOneEquiv γ (y : B) = SmoothForm.degreeOneEquiv a y :=
-        ContinuousLinearMap.ext fun v ↦ (SmoothForm.degreeOneEquiv_apply_apply γ y v).trans
-          ((congrArg (fun φ ↦ φ fun _ ↦ v)
-            ((SmoothForm.coe_mpullback_subtype_val_apply γ y).symm.trans hyγ')).trans
-            (SmoothForm.degreeOneEquiv_apply_apply a y v).symm)
+        ((SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
+          (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val).symm.trans
+          (SmoothForm.degreeOneEquiv_apply_inj.2 hyγ')
       -- Over `V`, `s' y` is `(-a_y) • s y`.
       have hy1 : (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ :
           M) = s' y :=
@@ -321,13 +312,16 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_zero (hsm : ContMDiffOn J I �
   set m := h'.sectionMapGraph hσc' (h.proj_restrictSection hs) γV
   have hm : Subtype.val ∘ m = g ∘ Subtype.val := funext fun y ↦ by
     have hγV : SmoothForm.degreeOneEquiv γV y = SmoothForm.degreeOneEquiv γ (y : B) :=
-      ContinuousLinearMap.ext fun v ↦ (SmoothForm.degreeOneEquiv_apply_apply γV y v).trans
-        ((congrArg (fun φ ↦ φ fun _ ↦ v) (SmoothForm.coe_mpullback_subtype_val_apply γ y)).trans
-          (SmoothForm.degreeOneEquiv_apply_apply γ y v).symm)
+      (SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
+        (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val
     rw [Function.comp_apply, Function.comp_apply, hg y y.property]
     refine (congrArg Subtype.val ((h'.sectionMapGraph_apply hσc' _ γV y).trans
       (h'.sectionMap_mk hσc' (h.proj_restrictSection hs) y _))).trans ?_
-    rw [coe_fiberAction_restrictPreimage, hγV]
+    rw [h.coe_fiberAction_restrictPreimage hσc, hγV]
+    simp only [coe_restrictSection]
+    -- The covector `-γ_y` is negated in `F →L[ℝ] ℝ` on the left, as stated in
+    -- `coe_fiberAction_restrictPreimage`, and in `T*_y B` on the right; `T_y B` is `F` by
+    -- definition.
     rfl
   refine ⟨?_, fun v w ↦ ?_⟩
   · have h1 : ContMDiffAt J I ∞ (Subtype.val ∘ m) ⟨b, hb⟩ :=
@@ -338,8 +332,7 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_zero (hsm : ContMDiffOn J I �
   · -- At `b`, `m` pulls back the restriction of `σ` to `sV^* σ - dγV`, which vanishes there.
     have hdγ : (mextDerivₗ J 1 γV).val ⟨b, hb⟩ = 0 := by
       rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback_subtype_val_apply, hγ]
-      -- The zero of the coefficient space at `b`, in `B` and in `V`.
-      rfl
+      exact (val_zero_opens (k := 1 + 1) ⟨b, hb⟩).symm
     have hzero : (SmoothForm.mpullback m (h'.contMDiff_sectionMapGraph hσc' _ hsVm γV)
         (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
           contMDiff_subtypeVal σ)).val ⟨b, hb⟩ = 0 := by
@@ -347,8 +340,7 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_zero (hsm : ContMDiffOn J I �
         h.mpullback_restrictSection_apply_eq_zero hsm hs hL, hdγ, sub_zero]
     have e2 (φ : SmoothForm J V ℝ 2) (hφ : φ.val ⟨b, hb⟩ = 0)
         (v w : TangentSpace J (⟨b, hb⟩ : V)) : SmoothBundleForm.eval₂ φ ⟨b, hb⟩ v w = 0 := by
-      rw [SmoothBundleForm.eval₂_apply, hφ]
-      rfl
+      rw [SmoothBundleForm.eval₂_apply, hφ, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
     have e1 := (SmoothForm.eval₂_mpullback m (h'.contMDiff_sectionMapGraph hσc' _ hsVm γV)
       (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
         contMDiff_subtypeVal σ) ⟨b, hb⟩ v w).symm.trans (e2 _ hzero v w)
@@ -416,12 +408,15 @@ theorem torsorCochain_mem_cocycles₁ :
   refine closedFormModPresheaf.ext fun y ↦ ?_
   simp only [closedFormModPresheaf_add_apply, closedFormModPresheaf_sub_apply,
     closedFormModPresheaf_map_apply, torsorCochain_apply, closedFormModPresheaf_zero_apply]
-  rw [← h.fiberVSub_add_fiberVSub_cancel hσc ⟨s k y, hs k y y.property.2⟩
-    ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
+  let _ := h.fiberAddTorsor hσc (y : B)
+  simp only [← fiberAddTorsor_vsub]
+  rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
+      ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
   abel
 
-/-- **The torsor cocycle** of local Lagrangian sections `s i` over the members `U i`. Its class is
-the Lagrangian class of `π`. -/
+/-- **The torsor cocycle** of local Lagrangian sections `s i` over the members `U i`. When the
+`U i` cover `B`, its class in the Čech cohomology of the cover represents the Lagrangian class of
+`π`. -/
 def torsorCocycle :
     Topology.CechOne.cocycles₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U :=
   ⟨h.torsorCochain hσc hsm hs hL, h.torsorCochain_mem_cocycles₁ hσc hsm hs hL⟩
@@ -446,8 +441,10 @@ theorem torsorCocycle_sectionMapGraph_eq_primitiveCocycle {s₀ : B → M} (hs�
         (fun i b hb ↦ h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs₀ hs₀m (α i) (hα i b hb)) =
       primitiveCocycle (h.periodLatticeFamily hσc) hα := by
   refine Subtype.ext (funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_)
+  let _ := h.fiberAddTorsor hσc (y : B)
   rw [coe_torsorCocycle, torsorCochain_apply, coe_primitiveCocycle, primitiveCochain_apply,
-    ← h.fiberVSub_sub_fiberVSub_cancel_right hσc _ _ ⟨s₀ y, hs₀ y⟩, fiberVSub_sectionMapGraph,
+    ← fiberAddTorsor_vsub, ← vsub_sub_vsub_cancel_right _ _ (⟨s₀ y, hs₀ y⟩ : π ⁻¹' {(y : B)}),
+    fiberAddTorsor_vsub, fiberAddTorsor_vsub, fiberVSub_sectionMapGraph,
     fiberVSub_sectionMapGraph, SmoothForm.degreeOneEquiv_sub_apply, QuotientAddGroup.mk_sub]
 
 end Torsor
@@ -480,9 +477,11 @@ theorem toHomology_torsorCocycle_eq {s' : ι → B → M}
   simp only [closedFormModPresheaf_d₀₁_apply, closedFormModPresheaf.val_mk, Pi.sub_apply,
     closedFormModPresheaf_sub_apply, coe_torsorCocycle, torsorCochain_apply]
   -- Read every difference from the base point `s' i y`.
-  rw [← h.fiberVSub_sub_fiberVSub_cancel_right hσc ⟨s j y, hs j y y.property.2⟩
+  let _ := h.fiberAddTorsor hσc (y : B)
+  simp only [← fiberAddTorsor_vsub]
+  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
       ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← h.fiberVSub_sub_fiberVSub_cancel_right hσc ⟨s j y, hs j y y.property.2⟩
+    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
       ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
   abel
 
@@ -520,8 +519,11 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_zero_of_fiberVSub
   have hev : s' =ᶠ[𝓝 b] g := by
     filter_upwards [hτγ, V.isOpen.mem_nhds hb] with y hy hyV
     rw [hg y hyV]
-    exact congrArg Subtype.val ((h.fiberVSub_left_cancel_iff hσc).1 ((hτ y hyV).trans
-      ((hy ⟨y, hyV⟩ rfl).trans (h.fiberVSub_fiberAction_neg hσc _ _).symm)))
+    let _ := h.fiberAddTorsor hσc y
+    have hd : (⟨s' y, hs' y⟩ : π ⁻¹' {y}) -ᵥ ⟨s y, hs y hyV⟩ =
+        h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hyV⟩ -ᵥ ⟨s y, hs y hyV⟩ :=
+      (hτ y hyV).trans ((hy ⟨y, hyV⟩ rfl).trans (h.fiberVSub_fiberAction_neg hσc _ _).symm)
+    exact congrArg Subtype.val (vsub_left_cancel hd)
   refine ⟨hgm.congr_of_eventuallyEq hev, fun v w ↦ ?_⟩
   have key (u : TangentSpace J b) : mfderiv J I s' b u = mfderiv J I g b u := by
     rw [hev.mfderiv_eq]
@@ -541,18 +543,16 @@ theorem exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero (hU : ∀ b,
   rw [Topology.CechOne.toHomology_eq_zero_iff]
   constructor
   · rintro ⟨s', hs'm, hs', hL'⟩
-    have hL'' (b : B) (v w : TangentSpace J b) :
-        SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) = 0 := by
-      rw [← SmoothForm.eval₂_mpullback s' hs'm,
-        (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL']
-      simp
+    have hL'' := isIsotropicMap_iff.1
+      ((h.isLagrangianMap_iff_isIsotropicMap hs' (hs'm.mdifferentiable (by simp))).1 hL')
     -- The differences `s i -ᵥ s'` have coboundary the torsor cocycle.
     refine ⟨fun i ↦ closedFormModPresheaf.mk _ (h.fiberVSub_mem_closedFormModSections hσc
       (V := U i) hs'm.contMDiffOn (fun b _ ↦ hs' b) (fun b _ ↦ hL'' b) (hsm i) (hs i) (hL i)),
       funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_⟩
+    let _ := h.fiberAddTorsor hσc (y : B)
     rw [closedFormModPresheaf_d₀₁_apply, closedFormModPresheaf.val_mk,
-      closedFormModPresheaf.val_mk, coe_torsorCocycle, torsorCochain_apply,
-      fiberVSub_sub_fiberVSub_cancel_right]
+      closedFormModPresheaf.val_mk, coe_torsorCocycle, torsorCochain_apply, ← fiberAddTorsor_vsub,
+      ← fiberAddTorsor_vsub, vsub_sub_vsub_cancel_right, fiberAddTorsor_vsub]
   · rintro ⟨β, hβ⟩
     choose idx hidx using hU
     -- The glued section: the point at difference `-β_i` from `s i`, for `i` the chosen index.
@@ -569,17 +569,17 @@ theorem exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero (hU : ∀ b,
       have hk : h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s (idx y) y, hs _ y (hidx y)⟩ =
           -closedFormModPresheaf.val (β (idx y)) ⟨y, hidx y⟩ :=
         ((h.fiberVSub_eq_mk_iff hσc).2 rfl).trans (QuotientAddGroup.out_eq' _)
-      rw [← h.fiberVSub_add_fiberVSub_cancel hσc _ ⟨s (idx y) y, hs _ y (hidx y)⟩, hk, ← hik]
+      let _ := h.fiberAddTorsor hσc y
+      rw [← fiberAddTorsor_vsub, ← vsub_add_vsub_cancel _ ⟨s (idx y) y, hs _ y (hidx y)⟩,
+        fiberAddTorsor_vsub, fiberAddTorsor_vsub, hk, ← hik]
       abel
     -- Near every point it is smooth and Lagrangian.
     have hloc (b : B) := h.contMDiffAt_and_eval₂_mfderiv_eq_zero_of_fiberVSub hσc
       (V := U (idx b)) (hsm _) (hs _) (hL _) hs' (-β (idx b))
       (fun y hy ↦ (hβs _ y hy).trans (closedFormModPresheaf_neg_apply _ _ _ _).symm) (hidx b)
     have hs'm : ContMDiff J I ∞ s' := fun b ↦ (hloc b).1
-    refine ⟨s', hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).2
-      (SmoothBundleForm.ext_eval₂ fun b v w ↦ ?_)⟩
-    rw [SmoothForm.eval₂_mpullback, (hloc b).2 v w]
-    simp
+    exact ⟨s', hs'm, hs', (h.isLagrangianMap_iff_isIsotropicMap hs'
+      (hs'm.mdifferentiable (by simp))).2 (isIsotropicMap_iff.2 fun b ↦ (hloc b).2)⟩
 
 /-- **The Lagrangian class vanishes exactly when the fibration is its model `T*B/Λ`.** For local
 Lagrangian sections `s i` of `π` over the members of an open cover `(U i)` of `B`, the class of

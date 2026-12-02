@@ -116,15 +116,10 @@ theorem exists_eventually_mpullback_subtype_val_eq {U : Opens M} (α : SmoothFor
         |>.congr_of_eventuallyEq ?_
       have hyχ : y ∉ tsupport χ := fun h ↦ hy (hχU h)
       filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hyχ] with z hz
-      have hφz : φ z = 0 := by
-        by_cases hzU : z ∈ U
-        · simp only [φ, hzU, ↓reduceDIte, hz, Pi.zero_apply, zero_smul]
-          -- The zero of the coefficient space at `z`, read as the value of the zero form.
-          rfl
-        · simp [φ, hzU]
-      rw [hφz]
-      -- The value of the zero form at `z` is zero; the fibres differ only by dependent typing.
-      rfl
+      -- Where `z ∈ U`, `φ z = χ z • α z` with `χ z = 0`.
+      have hφz : φ z = 0 :=
+        dite_eq_right_iff.2 fun _ ↦ smul_eq_zero_of_left (by simpa using hz) _
+      rw [hφz, Pi.zero_apply]
   refine ⟨⟨φ, hφ.mem_smoothBundleForms⟩, ?_⟩
   -- Near `x`, the cutoff is one.
   have hx1 : ∀ᶠ y : U in 𝓝 x, χ y = 1 := continuous_subtypeVal.continuousAt.eventually

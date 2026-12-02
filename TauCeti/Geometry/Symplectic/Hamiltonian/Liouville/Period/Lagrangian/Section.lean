@@ -272,8 +272,8 @@ theorem eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDiff J I ∞ s) (α 
       (mfderiv J I (h.sectionMapGraph hσc hs α) b w) = 0 := by
   rw [← SmoothForm.eval₂_mpullback _ (h.contMDiff_sectionMapGraph hσc hs hsm α),
     h.mpullback_sectionMapGraph hσc hs hsm, SmoothBundleForm.eval₂_apply,
-    AddSubgroupClass.coe_sub, Pi.sub_apply, hα, sub_self]
-  rfl
+    AddSubgroupClass.coe_sub, Pi.sub_apply, hα, sub_self, ContinuousAlternatingMap.coe_zero,
+    Pi.zero_apply]
 
 /-- **The moved section is Lagrangian exactly when `dα = s^* σ`.** -/
 theorem isLagrangianMap_sectionMapGraph_iff (hsm : ContMDiff J I ∞ s) (α : SmoothForm J B ℝ 1) :
