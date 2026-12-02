@@ -68,6 +68,7 @@ refinements and the independence of the cover are not treated here.
 * `TauCeti.closedFormModPresheaf J Λ`: the presheaf `Z¹/Λ` of these classes.
 * `TauCeti.closedFormModPresheaf.val`, `TauCeti.closedFormModPresheaf.mk`: the class of a section
   of `Z¹/Λ` at a point, and the section given by a family of classes.
+* `TauCeti.closedFormModPresheaf.sectionRep`: the covector field of a section of `Z¹`.
 * `TauCeti.primitiveCochain`, `TauCeti.primitiveCocycle`: the Čech one-cocycle `[α j - α i]` of
   local primitives `α i` of a two-form.
 * `TauCeti.closedFormModPresheafMap`: the morphism `Z¹/Λ → Z¹/Λ'` for `Λ ≤ Λ'`.
@@ -218,6 +219,45 @@ theorem exists_eventually_val_eq {V : (Opens (TopCat.of B))ᵒᵖ}
       ∀ᶠ y in 𝓝 b, val τ y = QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv α y) :=
   mem_closedFormModSections_iff.1
     (τ : closedFormModSections J Λ (V.unop : Set B)).property b
+
+open Classical in
+/-- The covector field of a section `τ` of the sheaf `Z¹` of closed one-forms over `W`: at the
+points of `W` the covector whose class modulo `0` is the value of `τ`, and zero elsewhere. -/
+def sectionRep {W : Opens (TopCat.of B)}
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)) (y : B) : TangentSpace J y →L[ℝ] ℝ :=
+  if hy : y ∈ W then QuotientAddGroup.quotientBot (val τ ⟨y, hy⟩) else 0
+
+/-- At a point of `W`, the covector field of a section of `Z¹` over `W` is the covector whose
+class modulo `0` is the value of the section. -/
+theorem sectionRep_eq_iff {W : Opens (TopCat.of B)}
+    {τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)} {y : B} (hy : y ∈ W) {v : TangentSpace J y →L[ℝ] ℝ} :
+    sectionRep τ y = v ↔ val τ ⟨y, hy⟩ = QuotientAddGroup.mk v := by
+  rw [sectionRep, dite_eq_left hy, ← AddEquiv.eq_symm_apply,
+    QuotientAddGroup.quotientBot_symm_apply]
+
+/-- Near each point of `W`, the covector field of a section of `Z¹` over `W` is the section of a
+smooth one-form closed near that point. -/
+theorem exists_eventually_sectionRep_eq {W : Opens (TopCat.of B)}
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)) {y : B} (hy : y ∈ W) :
+    ∃ γ : SmoothForm J B ℝ 1, (∀ᶠ z in 𝓝 y, (mextDerivₗ J 1 γ).val z = 0) ∧
+      ∀ᶠ z in 𝓝 y, sectionRep τ z = SmoothForm.degreeOneEquiv γ z := by
+  obtain ⟨γ, hγ, hτγ⟩ := exists_eventually_val_eq τ ⟨y, hy⟩
+  rw [nhds_subtype, eventually_comap] at hτγ
+  exact ⟨γ, hγ, (hτγ.and (W.isOpen.mem_nhds hy)).mono fun z hz ↦
+    (sectionRep_eq_iff hz.2).2 (hz.1 ⟨z, hz.2⟩ rfl)⟩
+
+/-- The covector field of a section of `Z¹` over `W` is smooth at every point of `W`. -/
+theorem contMDiffAt_sectionRep {W : Opens (TopCat.of B)}
+    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
+      (op W)) {y : B} (hy : y ∈ W) :
+    ContMDiffAt J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun z ↦ Bundle.TotalSpace.mk' (F →L[ℝ] ℝ) z (sectionRep τ z)) y := by
+  obtain ⟨γ, -, hγ⟩ := exists_eventually_sectionRep_eq τ hy
+  exact ((SmoothForm.degreeOneEquiv γ).contMDiff y).congr_of_eventuallyEq
+    (hγ.mono fun z hz ↦ congrArg (Bundle.TotalSpace.mk' (F →L[ℝ] ℝ) z) hz)
 
 end closedFormModPresheaf
 
@@ -591,28 +631,29 @@ theorem exists_mextDerivₗ_eq_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
       primitiveCochain (fun _ ↦ ⊥) U α η hα) :
     ∃ β : SmoothForm J B ℝ 1, mextDerivₗ J 1 β = η := by
   choose idx hidx using hU
-  -- Modulo `0`, a class is its unique representative.
-  have hrep {y : B} (q : (TangentSpace J y →L[ℝ] ℝ) ⧸ (⊥ : AddSubgroup _)) (v) :
-      q = QuotientAddGroup.mk v ↔ q.out = v := by
-    conv_lhs => rw [← QuotientAddGroup.out_eq' q]
-    rw [QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_bot, sub_eq_zero]
+  -- Modulo `0`, a class is the class of the covector field of the section.
+  have hrep {i : ι} {y : B} (hy : y ∈ U i) :
+      (closedFormModPresheaf.val (c i) ⟨y, hy⟩).out = closedFormModPresheaf.sectionRep (c i) y :=
+    ((closedFormModPresheaf.sectionRep_eq_iff hy).2 (QuotientAddGroup.out_eq' _).symm).symm
   -- The glued covector field: `α i - c i` for a chosen index `i` of each point.
   set g : (y : B) → TangentSpace J y →L[ℝ] ℝ := fun y ↦
-    SmoothForm.degreeOneEquiv (α (idx y)) y - (closedFormModPresheaf.val (c (idx y))
-      ⟨y, hidx y⟩).out
+    SmoothForm.degreeOneEquiv (α (idx y)) y - closedFormModPresheaf.sectionRep (c (idx y)) y
   -- On `U i`, it is `α i - c i`, by the coboundary equation on `U i ∩ U (idx y)`.
   have hgi {i : ι} {y : B} (hy : y ∈ U i) :
-      g y = SmoothForm.degreeOneEquiv (α i) y - (closedFormModPresheaf.val (c i) ⟨y, hy⟩).out :=
-    (sub_eq_zero.1 (AddSubgroup.mem_bot.1 (sub_mem_of_d₀₁_eq_primitiveCochain hc hy (hidx y)))).symm
+      g y = SmoothForm.degreeOneEquiv (α i) y - closedFormModPresheaf.sectionRep (c i) y := by
+    have h := sub_eq_zero.1 (AddSubgroup.mem_bot.1
+      (sub_mem_of_d₀₁_eq_primitiveCochain hc hy (hidx y)))
+    rw [hrep, hrep] at h
+    exact h.symm
   -- Near each point `b`, it is the section of the smooth one-form `α i - γ` with `dγ = 0` at `b`.
   have hloc (b : B) : ∃ φ : SmoothForm J B ℝ 1,
       (∀ᶠ y in 𝓝 b, g y = SmoothForm.degreeOneEquiv φ y) ∧
         (mextDerivₗ J 1 φ).val b = η.val b := by
-    obtain ⟨γ, hγ, hcγ⟩ := closedFormModPresheaf.exists_eventually_val_eq (c (idx b)) ⟨b, hidx b⟩
-    rw [nhds_subtype, eventually_comap] at hcγ
+    obtain ⟨γ, hγ, hcγ⟩ :=
+      closedFormModPresheaf.exists_eventually_sectionRep_eq (c (idx b)) (hidx b)
     refine ⟨α (idx b) - γ, (hcγ.and ((U (idx b)).isOpen.mem_nhds (hidx b))).mono
       fun y hy ↦ ?_, ?_⟩
-    · rw [hgi hy.2, (hrep _ _).1 (hy.1 ⟨y, hy.2⟩ rfl), SmoothForm.degreeOneEquiv_sub_apply]
+    · rw [hgi hy.2, hy.1, SmoothForm.degreeOneEquiv_sub_apply]
     · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), hγ.self_of_nhds, sub_zero]
   choose φ hgφ hdφ using hloc
   -- `g` is smooth, being near every point the section of a smooth one-form.

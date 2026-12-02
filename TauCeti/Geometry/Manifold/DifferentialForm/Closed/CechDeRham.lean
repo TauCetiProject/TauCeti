@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartitionOfUnity
+import TauCeti.Topology.PartitionOfUnity.CechSplitting
 
 /-!
 # Every Čech one-cocycle of closed one-forms comes from a closed two-form
@@ -73,40 +74,8 @@ variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [To
   {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
   [IsManifold J ∞ B]
 
-/-! ### Representatives of sections of `Z¹` -/
-
-open Classical in
-/-- The covector field of a section `τ` of `Z¹` over an open set `W`: at the points of `W` the
-covector whose class modulo `0` the section is, and zero elsewhere. -/
-private def sectionRep {W : Opens (TopCat.of B)}
-    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
-      (op W)) (y : B) : TangentSpace J y →L[ℝ] ℝ :=
-  if hy : y ∈ W then QuotientAddGroup.quotientBot (closedFormModPresheaf.val τ ⟨y, hy⟩) else 0
-
-/-- Near each point of `W`, the covector field of a section of `Z¹` over `W` is the section of a
-smooth one-form closed near that point. -/
-private theorem exists_eventually_sectionRep_eq {W : Opens (TopCat.of B)}
-    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
-      (op W)) {y : B} (hy : y ∈ W) :
-    ∃ γ : SmoothForm J B ℝ 1, (∀ᶠ z in 𝓝 y, (mextDerivₗ J 1 γ).val z = 0) ∧
-      ∀ᶠ z in 𝓝 y, sectionRep τ z = SmoothForm.degreeOneEquiv γ z := by
-  obtain ⟨γ, hγ, hτγ⟩ := closedFormModPresheaf.exists_eventually_val_eq τ ⟨y, hy⟩
-  rw [nhds_subtype, eventually_comap] at hτγ
-  refine ⟨γ, hγ, (hτγ.and (W.isOpen.mem_nhds hy)).mono fun z hz ↦ ?_⟩
-  have hzW : z ∈ W := hz.2
-  rw [sectionRep, dite_eq_left hzW, ← AddEquiv.eq_symm_apply,
-    QuotientAddGroup.quotientBot_symm_apply]
-  exact hz.1 ⟨z, hzW⟩ rfl
-
-/-- The covector field of a section of `Z¹` over `W` is smooth at every point of `W`. -/
-private theorem contMDiffAt_sectionRep {W : Opens (TopCat.of B)}
-    (τ : (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
-      (op W)) {y : B} (hy : y ∈ W) :
-    ContMDiffAt J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun z ↦ Bundle.TotalSpace.mk' (F →L[ℝ] ℝ) z (sectionRep τ z)) y := by
-  obtain ⟨γ, -, hγ⟩ := exists_eventually_sectionRep_eq τ hy
-  exact ((SmoothForm.degreeOneEquiv γ).contMDiff y).congr_of_eventuallyEq
-    (hγ.mono fun z hz ↦ congrArg (Bundle.TotalSpace.mk' (F →L[ℝ] ℝ) z) hz)
+open closedFormModPresheaf (sectionRep sectionRep_eq_iff exists_eventually_sectionRep_eq
+  contMDiffAt_sectionRep)
 
 /-! ### The partition-of-unity primitives -/
 
@@ -142,13 +111,10 @@ private theorem contMDiff_cutoffPrimitive (hρ : ρ.IsSubordinate fun i ↦ (U i
         (tsupport_mul_subset_left.trans (hfU i)))
       fun y hy ↦ (contMDiffAt_sectionRep _ hy).contMDiffWithinAt
 
-/-- Where the cutoff `f i` is `1`, the covector field `f i • Σₖ ρₖ c k i` is the finite sum
-`Σₖ ρₖ c k i` over the indices whose bump does not vanish. -/
-private theorem cutoffPrimitive_eq_sum {i : ι} {y : B} (hfy : f i y = 1) :
-    cutoffPrimitive c ρ f i y =
-      ∑ k ∈ ρ.finsupport y, ρ k y • sectionRep (c.val k i) y := by
-  rw [cutoffPrimitive, ρ.sum_finsupport_smul_eq_finsum y fun k _ ↦ sectionRep (c.val k i) y]
-  simp only [hfy, one_mul]
+/-- Where the cutoff `f i` is `1`, the covector field `f i • Σₖ ρₖ c k i` is `Σₖ ρₖ c k i`. -/
+private theorem cutoffPrimitive_eq_finsum {i : ι} {y : B} (hfy : f i y = 1) :
+    cutoffPrimitive c ρ f i y = ∑ᶠ k, ρ k y • sectionRep (c.val k i) y := by
+  simp only [cutoffPrimitive, hfy, one_mul]
 
 /-- **The cocycle identity at a point**: `c k j - c k i = c i j` at a point of
 `U k ∩ U i ∩ U j`. -/
@@ -163,10 +129,9 @@ private theorem sectionRep_sub_sectionRep {i j k : ι} {y : B} (hk : y ∈ U k) 
   have hki : y ∈ U k ⊓ U i := ⟨hk, hi⟩
   have hkj : y ∈ U k ⊓ U j := ⟨hk, hj⟩
   have hij : y ∈ U i ⊓ U j := ⟨hi, hj⟩
-  rw [sectionRep, sectionRep, sectionRep, dite_eq_left hki, dite_eq_left hkj, dite_eq_left hij,
-    ← map_sub]
-  congr 1
-  rw [eq_comm, ← sub_eq_zero, ← hc]
+  rw [eq_comm, sectionRep_eq_iff hij, QuotientAddGroup.mk_sub,
+    ← (sectionRep_eq_iff hkj (τ := c.val k j)).1 rfl,
+    ← (sectionRep_eq_iff hki (τ := c.val k i)).1 rfl, ← sub_eq_zero, ← hc]
   abel
 
 variable (hρ : ρ.IsSubordinate fun i ↦ (U i : Set B))
@@ -177,15 +142,14 @@ include hρ
 private theorem cutoffPrimitive_sub_cutoffPrimitive {i j : ι} {y : B} (hi : y ∈ U i)
     (hj : y ∈ U j) (hfi : f i y = 1) (hfj : f j y = 1) :
     cutoffPrimitive c ρ f j y - cutoffPrimitive c ρ f i y = sectionRep (c.val i j) y := by
-  rw [cutoffPrimitive_eq_sum hfj, cutoffPrimitive_eq_sum hfi, ← Finset.sum_sub_distrib]
-  calc ∑ k ∈ ρ.finsupport y, (ρ k y • sectionRep (c.val k j) y - ρ k y • sectionRep (c.val k i) y)
-      = ∑ k ∈ ρ.finsupport y, ρ k y • sectionRep (c.val i j) y := by
-        refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hyk : y ∈ U k :=
-          hρ k (subset_tsupport _ ((ρ.mem_finsupport y).1 hk))
-        rw [← sectionRep_sub_sectionRep hyk hi hj, smul_sub]
-    _ = sectionRep (c.val i j) y := by
-        rw [← Finset.sum_smul, ρ.sum_finsupport y (mem_univ y), one_smul]
+  -- The cocycle `(a, b) ↦ c b a` is split by the partition of unity.
+  have h := hρ.toPartitionOfUnity.eq_finsum_smul_sub_smul_finsum_smul (F := F →L[ℝ] ℝ)
+    (ψ := fun _ _ _ ↦ (1 : ℝ)) (ξ := fun a b z ↦ sectionRep (c.val b a) z)
+    (fun a b k z hz ↦ (congrArg (sectionRep (c.val b a) z + ·) (one_smul ℝ _)).trans
+      (eq_sub_iff_add_eq.1 (sectionRep_sub_sectionRep (c := c) hz.2 hz.1.2 hz.1.1).symm))
+    (mem_univ y) ⟨hj, hi⟩
+  rw [cutoffPrimitive_eq_finsum hfj, cutoffPrimitive_eq_finsum hfi]
+  exact (congrArg (_ - ·) (one_smul ℝ _)).symm.trans h.symm
 
 variable {hf : ∀ i, ContMDiff J 𝓘(ℝ) ∞ (f i)} {hfU : ∀ i, tsupport (f i) ⊆ U i}
 
@@ -310,8 +274,7 @@ theorem exists_primitiveCochain_eq_cochainsMap₁ {ι : Type w} {U : ι → Open
     have hyU : (y : B) ∈ U i ⊓ U j := ⟨hVU i hyi, hVU j hyj⟩
     rw [primitiveCochain_apply, Topology.CechOne.cochainsMap₁_apply,
       closedFormModPresheaf_map_apply, degreeOneEquiv_cutoffForm_sub hρ (hVU i hyi) (hVU j hyj)
-        (hf1 i y hyi) (hf1 j y hyj), sectionRep, dite_eq_left hyU,
-      ← QuotientAddGroup.quotientBot_symm_apply, AddEquiv.symm_apply_apply]
+        (hf1 i y hyi) (hf1 j y hyj), ← (sectionRep_eq_iff hyU).1 rfl]
     -- The refinement `V ≤ U` has the identity as its map of indices.
     rfl
 
