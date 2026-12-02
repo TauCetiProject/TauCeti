@@ -212,10 +212,13 @@ include hK in
 /-- **The negative normal bundle of a critical submanifold with a Hessian-preserving complex
 structure is oriented.** Let `M` be Hausdorff and σ-compact, and let `K` be an almost complex
 structure preserving the Hessian of `f` along a nondegenerate critical submanifold of constant
-index `r`. Then for the fibre metric induced on the normal bundle by a smooth metric on `M` for
-which `K` is an isometry, the negative normal bundle `ν⁻` is a complex vector bundle
-(`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`), and
-its complex orientation orients it. -/
+index `r`. Then there is a smooth fibre metric `g` on the normal bundle relative to which the
+negative normal bundle `ν⁻` is oriented.
+
+In the proof, `g` is the metric induced on the normal bundle by a smooth metric on `M` for which
+`K` is an isometry, and the orientation is the complex orientation of `ν⁻` for its complex
+structure
+(`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`). -/
 theorem exists_nonempty_negativeNormalBundleOrientation [T2Space M] [SigmaCompactSpace M] :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
