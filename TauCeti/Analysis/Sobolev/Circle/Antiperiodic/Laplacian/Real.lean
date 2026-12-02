@@ -50,11 +50,11 @@ private theorem eq_opposite_single_of_mem (j : ℕ) {a : H[2]}
     antiperiodicLaplacianEigenspaceEquiv_symm_apply, hs] using h.symm
 
 private theorem symm_mem_real (j : ℕ) (z : ℂ) :
-    ((antiperiodicLaplacianEigenspaceEquiv j).symm (z, star z) : H[2]) ∈
+    single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) (star z) ∈
       realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) := by
-  refine mem_realAntiperiodicLaplacianEigenspace_iff.2 ⟨Subtype.prop _, ?_⟩
+  refine mem_realAntiperiodicLaplacianEigenspace_iff.2
+    ⟨single_add_single_mem_antiperiodicLaplacianEigenspace j z (star z), ?_⟩
   intro k
-  rw [antiperiodicLaplacianEigenspaceEquiv_symm_apply]
   simp [coeff_single, Pi.single_apply, neg_eq_iff_eq_neg, apply_ite (starRingEnd ℂ), add_comm]
 
 /-- The positive-frequency coefficient gives real-linear coordinates in the real eigenspace. -/
@@ -62,21 +62,14 @@ def realAntiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
     realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) ≃ₗ[ℝ] ℂ :=
   { ((coeffCLM (2 * (j : ℤ) + 1)).toLinearMap.restrictScalars ℝ).domRestrict _ with
     invFun := fun z ↦ ⟨single (2 * (j : ℤ) + 1) z +
-      single (-(2 * (j : ℤ) + 1)) (star z), by
-        simpa only [antiperiodicLaplacianEigenspaceEquiv_symm_apply] using symm_mem_real j z⟩
+      single (-(2 * (j : ℤ) + 1)) (star z), symm_mem_real j z⟩
     left_inv := by
       intro a
       apply Subtype.ext
-      simp only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
-        LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe, coeffCLM_apply]
-      exact (eq_opposite_single_of_mem j a.property).symm
+      simpa using (eq_opposite_single_of_mem j a.property).symm
     right_inv := by
       intro z
-      have he := (antiperiodicLaplacianEigenspaceEquiv j).apply_symm_apply (z, star z)
-      simpa only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
-        LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe, coeffCLM_apply,
-        antiperiodicLaplacianEigenspaceEquiv_apply,
-        antiperiodicLaplacianEigenspaceEquiv_symm_apply] using congrArg Prod.fst he }
+      simp (disch := omega) }
 
 /-- The real eigenspace coordinate is the positive-frequency Fourier coefficient. -/
 @[simp]
@@ -84,9 +77,7 @@ theorem realAntiperiodicLaplacianEigenspaceEquiv_apply (j : ℕ)
     (a : realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     realAntiperiodicLaplacianEigenspaceEquiv j a =
       (a : H[2]).coeff (2 * (j : ℤ) + 1) := by
-  simp only [realAntiperiodicLaplacianEigenspaceEquiv, LinearEquiv.coe_mk,
-    LinearMap.domRestrict_apply, LinearMap.restrictScalars_apply,
-    ContinuousLinearMap.coe_coe, coeffCLM_apply]
+  simp [realAntiperiodicLaplacianEigenspaceEquiv]
 
 /-- The inverse real coordinate inserts two conjugate Fourier modes at opposite frequencies. -/
 @[simp]
@@ -136,6 +127,7 @@ theorem toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace
   rw [h, map_add, toContinuousMap_single, toContinuousMap_single]
   simp only [smul_eq_mul, ContinuousMap.add_apply, ContinuousMap.mul_apply,
     ContinuousMap.const_apply]
-  rw [fourier_neg, Complex.star_def, ← map_mul, Complex.add_conj, Complex.ofReal_im]
+  rw [fourier_neg]
+  simp [add_assoc]
 
 end TauCeti.CircleSobolev

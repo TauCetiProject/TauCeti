@@ -150,32 +150,22 @@ def antiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
       single_add_single_mem_antiperiodicLaplacianEigenspace j zw.1 zw.2⟩
     left_inv := by
       intro a
-      simp only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
-        LinearMap.prod_apply, ContinuousLinearMap.coe_coe, Function.prod_apply, coeffCLM_apply]
-      have hn : 2 * (j : ℤ) + 1 ≠ -(2 * (j : ℤ) + 1) := by omega
       apply Subtype.ext
       apply coeff_injective
       funext k
       rcases eq_or_ne k (2 * (j : ℤ) + 1) with rfl | hk
-      · simp only [coeff_add, coeff_single, Pi.add_apply, Pi.single_apply,
-          hn, ↓reduceIte, add_zero]
+      · simp (disch := omega)
       rcases eq_or_ne k (-(2 * (j : ℤ) + 1)) with rfl | hk'
-      · simp only [coeff_add, coeff_single, Pi.add_apply, Pi.single_apply,
-          hn.symm, ↓reduceIte, zero_add]
+      · simp (disch := omega)
       have hz : (a : H[2]).coeff k = 0 := by
         by_contra hne
         have h := (mem_antiperiodicLaplacianEigenspace_iff.1 a.property k hne).2
         exact (eq_or_eq_neg_of_half_sq_eq (2 * (j : ℤ) + 1) k
           (h.symm.trans (odd_index_sq j).symm)).elim hk hk'
-      simp only [coeff_add, coeff_single, Pi.add_apply, Pi.single_apply,
-        hk, hk', ↓reduceIte, hz, add_zero]
+      simp (disch := omega) [hz]
     right_inv := by
       intro zw
-      have hn : 2 * (j : ℤ) + 1 ≠ -(2 * (j : ℤ) + 1) := by omega
-      simp only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
-        LinearMap.prod_apply, ContinuousLinearMap.coe_coe, Function.prod_apply, coeffCLM_apply,
-        coeff_add, coeff_single, Pi.add_apply, Pi.single_apply, hn, hn.symm, ↓reduceIte,
-        add_zero, zero_add] }
+      simp (disch := omega) }
 
 /-- The complex eigenspace coordinates are the coefficients at the two opposite frequencies. -/
 @[simp]
@@ -183,9 +173,7 @@ theorem antiperiodicLaplacianEigenspaceEquiv_apply (j : ℕ)
     (a : antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     antiperiodicLaplacianEigenspaceEquiv j a =
       ((a : H[2]).coeff (2 * (j : ℤ) + 1), (a : H[2]).coeff (-(2 * (j : ℤ) + 1))) := by
-  simp only [antiperiodicLaplacianEigenspaceEquiv, LinearEquiv.coe_mk,
-    LinearMap.domRestrict_apply, LinearMap.prod_apply, ContinuousLinearMap.coe_coe,
-    Function.prod_apply, coeffCLM_apply]
+  simp [antiperiodicLaplacianEigenspaceEquiv]
 
 /-- The inverse complex coordinates insert the two opposite Fourier modes. -/
 @[simp]
