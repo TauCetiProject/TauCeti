@@ -26,6 +26,9 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
   `sqZeroExtMap_comp`.
 * `CommAlgCat.sqZeroExtBaseChange`: functoriality in the pair `(A, M)`, for an algebra map
   `φ : A ⟶ A'` and an additive map `M → M'` compatible with `φ`.
+* `CommAlgCat.dualNumberBaseChange`, `CommAlgCat.dualNumber₂BaseChange`: the induced morphisms
+  `A[ε] ⟶ A'[ε]` and `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]`, with their commutation with the projections, the
+  fold map and multiplication of `ε` by a scalar.
 -/
 
 public section
@@ -150,7 +153,7 @@ lemma sqZeroExtInl_baseChange (φ : A ⟶ A') (g : M →+ M')
     sqZeroExtInl A M ≫ sqZeroExtBaseChange φ g hg = φ ≫ sqZeroExtInl A' M' := by
   refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
   simp only [hom_comp, AlgHom.comp_apply]
-  repeat rw [sqZeroExtBaseChange_apply]
+  rw [sqZeroExtBaseChange_apply]
   ext <;> simp
 
 /-- Base change commutes with the morphisms induced by compatible linear maps. -/
@@ -162,7 +165,7 @@ lemma sqZeroExtMap_baseChange (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' →�
       sqZeroExtBaseChange φ g hg ≫ sqZeroExtMap f' := by
   refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
   simp only [hom_comp, AlgHom.comp_apply]
-  repeat rw [sqZeroExtBaseChange_apply]
+  rw [sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply]
   ext <;> simp [h]
 
 /-- Base change along the identity is the identity. -/
@@ -174,6 +177,7 @@ lemma sqZeroExtBaseChange_id :
   ext <;> simp
 
 /-- Base change is compatible with composition. -/
+@[simp]
 lemma sqZeroExtBaseChange_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') (g : M →+ M') (g' : M' →+ M'')
     (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
     (hg' : ∀ (a : A') (m : M'), g' (a • m) = ψ a • g' m) :
@@ -181,9 +185,68 @@ lemma sqZeroExtBaseChange_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') (g : M →+ M')
       sqZeroExtBaseChange (φ ≫ ψ) (g'.comp g) (fun a m ↦ by simp [hg, hg']) := by
   refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
   simp only [hom_comp, AlgHom.comp_apply]
-  repeat rw [sqZeroExtBaseChange_apply]
+  rw [sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply]
   ext <;> simp
 
 end BaseChange
+
+section DualNumber
+
+variable {A A' A'' : CommAlgCat.{u} R}
+
+/-- The morphism `A[ε] ⟶ A'[ε]`, `a + bε ↦ φ a + φ b ε`, induced by `φ : A ⟶ A'`. -/
+noncomputable abbrev dualNumberBaseChange (φ : A ⟶ A') : sqZeroExt A A ⟶ sqZeroExt A' A' :=
+  sqZeroExtBaseChange φ φ.hom.toRingHom.toAddMonoidHom fun a m ↦ by simp
+
+/-- The morphism `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]` induced by `φ : A ⟶ A'`. -/
+noncomputable abbrev dualNumber₂BaseChange (φ : A ⟶ A') :
+    sqZeroExt A (A × A) ⟶ sqZeroExt A' (A' × A') :=
+  sqZeroExtBaseChange φ
+    (φ.hom.toRingHom.toAddMonoidHom.prodMap φ.hom.toRingHom.toAddMonoidHom) fun a m ↦ by
+      ext <;> simp
+
+/-- Base change of dual numbers along the identity is the identity. -/
+@[simp]
+lemma dualNumberBaseChange_id : dualNumberBaseChange (𝟙 A) = 𝟙 _ := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  rw [sqZeroExtBaseChange_apply]
+  ext <;> simp
+
+/-- Base change of dual numbers is compatible with composition. Not a simp lemma: `simp` already
+proves it through `sqZeroExtBaseChange_comp`. -/
+lemma dualNumberBaseChange_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') :
+    dualNumberBaseChange φ ≫ dualNumberBaseChange ψ = dualNumberBaseChange (φ ≫ ψ) := by
+  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
+  simp only [hom_comp, AlgHom.comp_apply]
+  rw [sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply, sqZeroExtBaseChange_apply]
+  ext <;> simp
+
+/-- Base change of dual numbers commutes with multiplication of `ε` by a scalar. -/
+lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
+    sqZeroExtMap (c • LinearMap.id : A →ₗ[A] A) ≫ dualNumberBaseChange φ =
+      dualNumberBaseChange φ ≫ sqZeroExtMap (φ c • LinearMap.id : A' →ₗ[A'] A') :=
+  sqZeroExtMap_baseChange φ _ _ _ _ fun m ↦ by simp
+
+/-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
+lemma sqZeroExtMap_fst_dualNumberBaseChange (φ : A ⟶ A') :
+    sqZeroExtMap (LinearMap.fst A A A) ≫ dualNumberBaseChange φ =
+      dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.fst A' A' A') :=
+  sqZeroExtMap_baseChange φ _ _ _ _ fun _ ↦ rfl
+
+/-- Base change commutes with the second projection `A[ε₁, ε₂] → A[ε]`. -/
+lemma sqZeroExtMap_snd_dualNumberBaseChange (φ : A ⟶ A') :
+    sqZeroExtMap (LinearMap.snd A A A) ≫ dualNumberBaseChange φ =
+      dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.snd A' A' A') :=
+  sqZeroExtMap_baseChange φ _ _ _ _ fun _ ↦ rfl
+
+/-- Base change commutes with the fold map `A[ε₁, ε₂] → A[ε]`, `εᵢ ↦ ε`. -/
+lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
+    sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A × A →ₗ[A] A) ≫
+        dualNumberBaseChange φ =
+      dualNumber₂BaseChange φ ≫
+        sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') :=
+  sqZeroExtMap_baseChange φ _ _ _ _ fun m ↦ by simp
+
+end DualNumber
 
 end CommAlgCat

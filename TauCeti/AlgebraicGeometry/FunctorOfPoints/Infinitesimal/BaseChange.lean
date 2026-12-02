@@ -18,10 +18,9 @@ point `x`.
 
 ## Main declarations
 
-* `CommAlgCat.dualNumberBaseChange φ`: the morphism `A[ε] ⟶ A'[ε]` induced by `φ`.
 * `TauCeti.FunctorOfPoints.tangentSpace.baseChange φ v`: the image of a tangent vector at `x`
-  in the tangent space at `F(φ) x`, with `baseChange_id`, `baseChange_comp` and the compatibility
-  `tangentMap_baseChange` with differentials.
+  in the tangent space at `F(φ) x`, with `baseChange_id_val`, `baseChange_comp_val` and the
+  compatibility `tangentMap_baseChange_val` with differentials, stated on underlying points.
 * `TauCeti.FunctorOfPoints.tangentSpace.baseChangeₛₗ`: for infinitesimally linear `F`, the
   `φ`-semilinear map `tangentSpace F x →ₛₗ[φ] tangentSpace F (F(φ) x)`.
 -/
@@ -33,49 +32,6 @@ open CategoryTheory Opposite TrivSqZeroExt CommAlgCat
 universe u
 
 variable {R : Type u} [CommRing R]
-
-namespace CommAlgCat
-
-variable {A A' : CommAlgCat.{u} R}
-
-/-- The morphism `A[ε] ⟶ A'[ε]`, `a + bε ↦ φ a + φ b ε`, induced by `φ : A ⟶ A'`. -/
-noncomputable abbrev dualNumberBaseChange (φ : A ⟶ A') : sqZeroExt A A ⟶ sqZeroExt A' A' :=
-  sqZeroExtBaseChange φ φ.hom.toRingHom.toAddMonoidHom fun a m ↦ by simp
-
-/-- The morphism `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]` induced by `φ : A ⟶ A'`. -/
-noncomputable abbrev dualNumber₂BaseChange (φ : A ⟶ A') :
-    sqZeroExt A (A × A) ⟶ sqZeroExt A' (A' × A') :=
-  sqZeroExtBaseChange φ
-    (φ.hom.toRingHom.toAddMonoidHom.prodMap φ.hom.toRingHom.toAddMonoidHom) fun a m ↦ by
-      ext <;> simp
-
-/-- Base change of dual numbers commutes with multiplication of `ε` by a scalar. -/
-lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
-    sqZeroExtMap (c • LinearMap.id : A →ₗ[A] A) ≫ dualNumberBaseChange φ =
-      dualNumberBaseChange φ ≫ sqZeroExtMap (φ c • LinearMap.id : A' →ₗ[A'] A') :=
-  sqZeroExtMap_baseChange φ _ _ _ _ fun m ↦ by simp
-
-/-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
-lemma sqZeroExtMap_fst_dualNumberBaseChange (φ : A ⟶ A') :
-    sqZeroExtMap (LinearMap.fst A A A) ≫ dualNumberBaseChange φ =
-      dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.fst A' A' A') :=
-  sqZeroExtMap_baseChange φ _ _ _ _ fun _ ↦ rfl
-
-/-- Base change commutes with the second projection `A[ε₁, ε₂] → A[ε]`. -/
-lemma sqZeroExtMap_snd_dualNumberBaseChange (φ : A ⟶ A') :
-    sqZeroExtMap (LinearMap.snd A A A) ≫ dualNumberBaseChange φ =
-      dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.snd A' A' A') :=
-  sqZeroExtMap_baseChange φ _ _ _ _ fun _ ↦ rfl
-
-/-- Base change commutes with the fold map `A[ε₁, ε₂] → A[ε]`, `εᵢ ↦ ε`. -/
-lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
-    sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A × A →ₗ[A] A) ≫
-        dualNumberBaseChange φ =
-      dualNumber₂BaseChange φ ≫
-        sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') :=
-  sqZeroExtMap_baseChange φ _ _ _ _ fun m ↦ by simp
-
-end CommAlgCat
 
 namespace TauCeti.FunctorOfPoints
 
@@ -97,16 +53,13 @@ lemma baseChange_val (φ : A ⟶ A') (v : tangentSpace F x) :
 
 /-- Base change along the identity does not change the underlying point. -/
 lemma baseChange_id_val (v : tangentSpace F x) : (baseChange (𝟙 A) v).val = v.val := by
-  rw [baseChange_val, show dualNumberBaseChange (𝟙 A) = 𝟙 _ from sqZeroExtBaseChange_id,
-    op_id, op_id, F.map_id]
-  rfl
+  rw [baseChange_val, dualNumberBaseChange_id, op_id, op_id, F.map_id, types_id_apply]
 
 /-- Base change along a composite is the composite of the base changes. -/
 lemma baseChange_comp_val (φ : A ⟶ A') (ψ : A' ⟶ A'') (v : tangentSpace F x) :
     (baseChange (φ ≫ ψ) v).val = (baseChange ψ (baseChange φ v)).val := by
   rw [baseChange_val, baseChange_val, baseChange_val, map_op_op_comp_apply,
-    sqZeroExtBaseChange_comp]
-  rfl
+    dualNumberBaseChange_comp]
 
 /-- Base change commutes with the differential of a natural transformation. -/
 lemma tangentMap_baseChange_val {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (α : F ⟶ G)
@@ -121,13 +74,13 @@ lemma baseChange_zero (φ : A ⟶ A') : baseChange φ (0 : tangentSpace F x) = 0
   rw [baseChange_val, zero_val, zero_val, map_op_op_comp_apply, sqZeroExtInl_baseChange,
     ← map_op_op_comp_apply]
 
-/-- Base change is `φ`-semilinear for the scalar actions. -/
+/-- Base change intertwines the scalar actions along `φ`. -/
 @[simp]
 lemma baseChange_smul (φ : A ⟶ A') (a : A) (v : tangentSpace F x) :
     baseChange φ (a • v) = φ a • baseChange φ v := by
   ext
-  rw [baseChange_val, smul_val, smul_val, baseChange_val, map_op_op_comp_apply,
-    map_op_op_comp_apply, sqZeroExtMap_smul_dualNumberBaseChange]
+  simp only [baseChange_val, smul_val, map_op_op_comp_apply,
+    sqZeroExtMap_smul_dualNumberBaseChange]
 
 /-- Restricting the base change of `pair v w` along the first projection gives the base change
 of `v`. -/
@@ -150,8 +103,8 @@ private lemma baseChange_pair_snd [IsInfinitesimallyLinear F] (φ : A ⟶ A')
 lemma baseChange_add [IsInfinitesimallyLinear F] (φ : A ⟶ A') (v w : tangentSpace F x) :
     baseChange φ (v + w) = baseChange φ v + baseChange φ w := by
   ext
-  rw [add_val_of_fst_snd _ (baseChange_pair_fst φ v w) (baseChange_pair_snd φ v w),
-    baseChange_val, add_val, map_op_op_comp_apply, map_op_op_comp_apply,
+  rw [add_val_of_fst_snd _ (baseChange_pair_fst φ v w) (baseChange_pair_snd φ v w)]
+  simp only [baseChange_val, add_val, map_op_op_comp_apply,
     sqZeroExtMap_fold_dualNumberBaseChange]
 
 /-- For infinitesimally linear `F`, base change of tangent vectors along `φ : A ⟶ A'` is
