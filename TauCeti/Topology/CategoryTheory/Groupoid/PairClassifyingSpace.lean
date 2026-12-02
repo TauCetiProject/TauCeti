@@ -103,8 +103,9 @@ private theorem appendVertex_map (a : X) {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     (F : (topologicalNerve (Codiscrete X)) _⦋n⦌) :
     appendVertex a ((topologicalNerve (Codiscrete X)).map f.op F) =
       (topologicalNerve (Codiscrete X)).map (joinVertex.map f).op (appendVertex a F) := by
-  apply (nerveHomeomorph X (m + 1)).injective
-  funext i
+  refine nerve.ext_of_isThin (n := op ⦋m + 1⦌) (funext fun i ↦ Codiscrete.ext ?_)
+  refine (nerveHomeomorph_apply (m + 1) _ i).symm.trans
+    (Eq.trans ?_ (nerveHomeomorph_apply (m + 1) _ i))
   let g : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f
   apply (appendVertex_coords a ((topologicalNerve (Codiscrete X)).map f.op F) i).trans
   refine Eq.trans ?_ (nerveHomeomorph_map_appendVertex a g F i).symm
@@ -139,8 +140,8 @@ private theorem contractionAt_zero (a : X) (p : thinClassifyingSpace (Codiscrete
   let f : ⦋n⦌ ⟶ ⦋n + 1⦌ := joinVertexInl ⦋n⦌
   have hcast (i : Fin (n + 1)) : f.toOrderHom i = i.castSucc := joinVertexInl_apply ⦋n⦌ i
   have hF : (topologicalNerve (Codiscrete X)).map f.op (appendVertex a F) = F := by
-    apply (nerveHomeomorph X n).injective
-    funext i
+    refine nerve.ext_of_isThin (n := op ⦋n⦌) (funext fun i ↦ Codiscrete.ext ?_)
+    refine (nerveHomeomorph_apply n _ i).symm.trans (Eq.trans ?_ (nerveHomeomorph_apply n _ i))
     rw [nerveHomeomorph_map_appendVertex a f F, hcast, Fin.snoc_castSucc]
   have ht : toTopMoveToLast 0 t = toTop.map f t := toTopMoveToLast_zero t
   rw [contractionAt_apply, ht, ← ι_map (topologicalNerve (Codiscrete X)) f, hF]
@@ -153,8 +154,8 @@ private theorem contractionAt_one (a : X) (p : thinClassifyingSpace (Codiscrete 
     SimplexCategory.const_apply ⦋0⦌ ⦋n + 1⦌ _ i
   have hF : (topologicalNerve (Codiscrete X)).map f.op (appendVertex a F) =
       ComposableArrows.mk₀ ⟨a⟩ := by
-    apply (nerveHomeomorph X 0).injective
-    funext i
+    refine nerve.ext_of_isThin (n := op ⦋0⦌) (funext fun i ↦ Codiscrete.ext ?_)
+    refine (nerveHomeomorph_apply 0 _ i).symm.trans (Eq.trans ?_ (nerveHomeomorph_apply 0 _ i))
     rw [nerveHomeomorph_map_appendVertex a f F, hlast, Fin.snoc_last, nerveHomeomorph_apply,
       ComposableArrows.mk₀_obj]
   have ht : toTopMoveToLast 1 t = toTop.map f default := toTopMoveToLast_one t
@@ -198,8 +199,8 @@ theorem thinClassifyingSpaceContraction_apply_vertex (a : X) (s : unitInterval) 
   let F : (topologicalNerve (Codiscrete X)) _⦋0⦌ := ComposableArrows.mk₀ ⟨a⟩
   let f : ⦋1⦌ ⟶ ⦋0⦌ := SimplexCategory.σ 0
   have hF : (topologicalNerve (Codiscrete X)).map f.op F = appendVertex a F := by
-    apply (nerveHomeomorph X 1).injective
-    funext i
+    refine nerve.ext_of_isThin (n := op ⦋1⦌) (funext fun i ↦ Codiscrete.ext ?_)
+    refine (nerveHomeomorph_apply 1 _ i).symm.trans (Eq.trans ?_ (nerveHomeomorph_apply 1 _ i))
     rw [nerveHomeomorph_map_apply, appendVertex_coords]
     refine Fin.lastCases ?_ (fun j ↦ ?_) i
     · simp only [Fin.snoc_last, nerveHomeomorph_apply, F, ComposableArrows.mk₀_obj]
