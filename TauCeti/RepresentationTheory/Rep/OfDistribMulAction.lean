@@ -80,8 +80,12 @@ theorem ofDistribMulActionFixedPointsIso_inv_hom_apply_coe
 an additive equivalence between `FixedPoints.addSubgroup H M` and the invariant submodule of the
 restriction of `A = Rep.ofDistribMulAction ℤ G M` to `H`. -/
 noncomputable def fixedPointsAddEquivQuotientToInvariants :
-    FixedPoints.addSubgroup H M ≃+ (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H :=
-  (Representation.equivOfIso (ofDistribMulActionFixedPointsIso M H)).toLinearEquiv.toAddEquiv
+    FixedPoints.addSubgroup H M ≃+ (Rep.ofDistribMulAction ℤ G M).quotientToInvariants H where
+  toFun := (ofDistribMulActionFixedPointsIso M H).hom.hom
+  invFun := (ofDistribMulActionFixedPointsIso M H).inv.hom
+  left_inv := Rep.inv_hom_apply (e := ofDistribMulActionFixedPointsIso M H)
+  right_inv := Rep.hom_inv_apply (e := ofDistribMulActionFixedPointsIso M H)
+  map_add' := map_add _
 
 /-- `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying elements. -/
 @[simp]
