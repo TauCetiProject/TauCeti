@@ -119,13 +119,13 @@ private theorem isZero_res_dimensionShiftDown_succ (S : Subgroup G) (A : Rep k G
     ((isZero_res_indBot_succ S A.V n).eq_of_tgt _ _)
 
 /-- Coinflation `Hₙ₊₁(G, A) ⟶ Hₙ₊₁(G ⧸ S, A_S)` is an isomorphism when `Hᵢ(S, A) = 0` for
-`0 < i ≤ n + 1`. The proof is by induction on `n`, generalizing over the representation: the
-downward dimension shift `0 ⟶ K ⟶ Ind_⊥^G A ⟶ A ⟶ 0` identifies coinflation in degree `n + 2` for
-`A` with coinflation in degree `n + 1` for `K`, through the connecting maps over `G` and over
-`G ⧸ S`, which are isomorphisms because the induced module and its `S`-coinvariants are acyclic. -/
+`0 < i ≤ n + 1`. -/
 theorem isIso_coinfNatTrans_app_succ (S : Subgroup G) [S.Normal] (A : Rep k G) (n : ℕ)
     (hA : ∀ i ≤ n, IsZero (groupHomology (res S.subtype A) (i + 1))) :
     IsIso ((coinfNatTrans k S (n + 1)).app A) := by
+  -- Induct on `n` over all representations: the shift `0 ⟶ K ⟶ Ind_⊥^G A ⟶ A ⟶ 0` identifies
+  -- coinflation for `A` in degree `n + 2` with coinflation for `K` in degree `n + 1`, through
+  -- connecting maps over `G` and `G ⧸ S` that are isomorphisms by acyclicity of the middle terms.
   induction n generalizing A with
   | zero => exact isIso_coinfNatTrans_app_one S A (hA 0 le_rfl)
   | succ n ih =>
