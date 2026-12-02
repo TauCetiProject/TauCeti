@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
 
+import TauCeti.Algebra.Module.Equiv.Basic
+
 /-!
 # Contragredients for bilinear pairings
 
@@ -30,11 +32,22 @@ noncomputable def pairingContragredient (g : M ≃ₗ[R] M) : N ≃ₗ[R] N :=
   let e := LinearEquiv.ofBijective p.flip hp
   (e.trans (LinearEquiv.contragredientHom R M g)).trans e.symm
 
-/-- An automorphism and its contragredient acting in the two arguments preserve the pairing. -/
+/-- The flipped pairing intertwines the transported contragredient with the dual action. -/
+theorem flip_pairingContragredient (g : M ≃ₗ[R] M) (y : N) :
+    p.flip (p.pairingContragredient hp g y) = LinearEquiv.contragredientHom R M g (p.flip y) := by
+  simp [pairingContragredient]
+
+/-- Acting by the contragredient on the right is equivalent to acting by the inverse on the left. -/
 @[simp]
+theorem pairingContragredient_apply_right (g : M ≃ₗ[R] M) (x : M) (y : N) :
+    p x (p.pairingContragredient hp g y) = p (g.symm x) y := by
+  simp only [← flip_apply p x, flip_pairingContragredient,
+    LinearEquiv.contragredientHom_apply_apply, flip_apply]
+
+/-- An automorphism and its contragredient acting in the two arguments preserve the pairing. -/
 theorem apply_pairingContragredient (g : M ≃ₗ[R] M) (x : M) (y : N) :
     p (g x) (p.pairingContragredient hp g y) = p x y := by
-  simp [pairingContragredient, ← flip_apply p (g x), LinearEquiv.dualMap_apply]
+  simp
 
 /-- The pairing preservation equation characterizes the contragredient. -/
 theorem eq_pairingContragredient_iff (g : M ≃ₗ[R] M) (h : N ≃ₗ[R] N) :
@@ -81,7 +94,6 @@ theorem pairingContragredient_smulOfUnit (a : Rˣ) :
   symm
   apply (p.eq_pairingContragredient_iff hp _ _).2
   intro x y
-  change p (a • x) (a⁻¹ • y) = p x y
-  simp [Units.smul_def]
+  simp [LinearEquiv.smulOfUnit_apply]
 
 end LinearMap

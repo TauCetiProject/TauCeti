@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Dual.Contragredient.Pairing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.ChangeOfVariables
 
 /-!
@@ -49,17 +50,12 @@ theorem fourierIntegral_comp_linearEquiv
     VectorFourier.fourierIntegral ψ μ L (f ∘ g) y =
       ((ideleNorm (LinearEquiv.det g) : ℝ≥0) : ℝ)⁻¹ •
         VectorFourier.fourierIntegral ψ μ L f (L.pairingContragredient hL g y) := by
-  let g' := L.pairingContragredient hL g
-  let H (x : 𝔸[K] ⊗[K] V) := ψ (-L x (g' y)) • f x
   have hg : MeasurableEmbedding g := by
     simpa only [ContinuousLinearEquiv.coe_toHomeomorph,
       LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using
         g.toContinuousLinearEquivOfIsModuleTopology.toHomeomorph.measurableEmbedding
-  have h := hg.integral_map (μ := μ) H
-  rw [μ.map_linearEquiv_addHaar_adeleTensor g, integral_smul_nnreal_measure,
-    NNReal.smul_def, NNReal.coe_inv] at h
-  have hpair (x : 𝔸[K] ⊗[K] V) : L (g x) (g' y) = L x y :=
-    L.apply_pairingContragredient hL g x y
-  simpa only [H, hpair, g', comp_apply, VectorFourier.fourierIntegral] using h.symm
+  simpa only [ENNReal.coe_toReal, NNReal.coe_inv] using
+    VectorFourier.fourierIntegral_comp_of_map_eq_smul ψ μ L f hg
+      (μ.map_linearEquiv_addHaar_adeleTensor g) (fun x ↦ L.apply_pairingContragredient hL g x y)
 
 end TauCeti.GlobalNumberFields

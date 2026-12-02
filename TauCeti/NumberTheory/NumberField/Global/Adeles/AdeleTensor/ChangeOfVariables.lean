@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+
 /-!
 # Change of variables on adelic vector spaces
 
@@ -38,17 +40,7 @@ theorem map_linearEquiv_addHaar_adeleTensor (μ : Measure (𝔸[K] ⊗[K] V)) [�
   let b : Module.Basis ι 𝔸[K] (𝔸[K] ⊗[K] V) := (Module.finBasis K V).baseChange 𝔸[K]
   let e := b.equivFun
   let E := TauCeti.ModuleTopology.equivFunHomeomorph b
-  let G := (e.symm.trans g).trans e
-  let M := Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv G)
-  have hM : ∀ x, (M : Matrix ι ι 𝔸[K]) *ᵥ x = G x := by
-    intro x
-    rw [← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.toLin_apply,
-      MulEquiv.apply_symm_apply, LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
-  have hdet : Matrix.GeneralLinearGroup.det M = LinearEquiv.det g := by
-    rw [← Units.val_inj, LinearEquiv.coe_det, Matrix.GeneralLinearGroup.val_det_apply,
-      ← LinearMap.det_toLin']
-    have hlin : Matrix.toLin' (M : Matrix ι ι 𝔸[K]) = G.toLinearMap := LinearMap.ext hM
-    rw [hlin, ← LinearEquiv.coe_det, LinearEquiv.det_conj, LinearEquiv.coe_det]
+  let M := b.toGL g
   let ν := μ.map E
   have hE : ⇑E = e := funext (TauCeti.ModuleTopology.equivFunHomeomorph_apply b)
   have : ν.IsAddHaarMeasure := by
@@ -60,15 +52,14 @@ theorem map_linearEquiv_addHaar_adeleTensor (μ : Measure (𝔸[K] ⊗[K] V)) [�
   have hg : Measurable g := (IsModuleTopology.continuous_of_linearMap g.toLinearMap).measurable
   have hcomp : ((M : Matrix ι ι 𝔸[K]) *ᵥ ·) ∘ E = E ∘ g := by
     funext x
-    simp only [hE, Function.comp_apply, hM, G, LinearEquiv.trans_apply,
-      LinearEquiv.symm_apply_apply]
-  have hM_meas : Measurable ((M : Matrix ι ι 𝔸[K]) *ᵥ ·) := by
-    simp only [hM]
-    exact (IsModuleTopology.continuous_of_linearMap G.toLinearMap).measurable
+    simpa only [M, hE, e, Function.comp_apply, Module.Basis.equivFun_apply,
+      Units.smul_def, Matrix.smul_eq_mulVec] using b.toGL_smul_repr g x
+  have hM_meas : Measurable ((M : Matrix ι ι 𝔸[K]) *ᵥ ·) :=
+    (continuous_const.matrix_mulVec continuous_id).measurable
   -- Compare after pushing both measures into the same coordinates.
   have hscale := map_mulVec_addHaar_adeleRing ν M
   dsimp only [ν] at hscale
-  rw [hdet, Measure.map_map hM_meas E.continuous.measurable, hcomp,
+  rw [b.det_toGL g, Measure.map_map hM_meas E.continuous.measurable, hcomp,
     ← Measure.map_map E.continuous.measurable hg,
     ← Measure.map_smul _ E.continuous.measurable.aemeasurable] at hscale
   exact E.measurableEmbedding.map_injective hscale
