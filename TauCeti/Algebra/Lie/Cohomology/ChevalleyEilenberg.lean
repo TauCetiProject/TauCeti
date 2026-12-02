@@ -181,6 +181,20 @@ theorem d_zero_apply (ω : L [⋀^Fin 0]→ₗ[R] M) (v : Fin 1 → L) :
     d R L M 0 ω v = ⁅v 0, ω ![]⁆ := by
   simp [d_apply_eq_dAux, dAux_zero_apply, Subsingleton.elim (tail v) ![]]
 
+/-- A Chevalley–Eilenberg `0`-cochain has zero differential exactly when its value at the
+empty tuple belongs to `LieModule.maxTrivSubmodule`. -/
+theorem d_zero_eq_zero_iff (ω : L [⋀^Fin 0]→ₗ[R] M) :
+    d R L M 0 ω = 0 ↔ ω ![] ∈ LieModule.maxTrivSubmodule R L M := by
+  rw [LieModule.mem_maxTrivSubmodule]
+  constructor
+  · intro h x
+    have hx : d R L M 0 ω ![x] = 0 := DFunLike.congr_fun h ![x]
+    simpa only [d_zero_apply, Matrix.cons_val_zero] using hx
+  · intro h
+    ext v
+    rw [d_zero_apply, zero_apply]
+    exact h (v 0)
+
 /-- The differential commutes with the action of `L`: it is a map of `L`-modules. -/
 @[simp]
 theorem lie_d (n : ℕ) (x : L) (ω : L [⋀^Fin n]→ₗ[R] M) :
