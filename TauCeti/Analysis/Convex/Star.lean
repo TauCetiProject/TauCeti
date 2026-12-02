@@ -29,7 +29,8 @@ positive multiple of any `v ∈ W` with `0 < φ v`
 (`TauCeti.exists_mem_starConvex_compl_setOf_mem_and_nonpos`).
 
 If a nonempty set `t` is star-convex about every point of `s`, then `s ⊆ t`
-(`Set.Nonempty.subset_of_forall_starConvex`).
+(`Set.Nonempty.subset_of_forall_starConvex`). The points about which a set is star-convex form a
+convex set (`TauCeti.convex_setOf_starConvex`).
 
 ## References
 
@@ -122,3 +123,24 @@ theorem Set.Nonempty.subset_of_forall_starConvex {𝕜 E : Type*} [Semiring 𝕜
     [ZeroLEOneClass 𝕜] [AddCommMonoid E] [Module 𝕜 E] {s t : Set E} (ht : t.Nonempty)
     (h : ∀ y ∈ s, StarConvex 𝕜 y t) : s ⊆ t :=
   fun _ hy ↦ (h _ hy).mem ht
+
+/-- The points about which a set `t` is star-convex form a convex set: if `t` is star-convex about
+`y₁` and `y₂`, then it is star-convex about every point of the segment between them. -/
+theorem TauCeti.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Set E) :
+    Convex 𝕜 {y | StarConvex 𝕜 y t} := by
+  intro y₁ h₁ y₂ h₂ a b ha hb hab z hz c d hc hd hcd
+  -- Write `c • (a • y₁ + b • y₂) + d • z` as `(c * a) • y₁ + β • w` with `β = c * b + d` and
+  -- `w = (c * b / β) • y₂ + (d / β) • z`, a point of the segment from `y₂` to `z`.
+  rcases (add_nonneg (mul_nonneg hc hb) hd).eq_or_lt with hβ | hβ
+  · obtain ⟨hcb, rfl⟩ := (add_eq_zero_iff_of_nonneg (mul_nonneg hc hb) hd).1 hβ.symm
+    obtain rfl : c = 1 := by simpa using hcd
+    obtain rfl : b = 0 := by simpa using hcb
+    obtain rfl : a = 1 := by simpa using hab
+    simpa using h₁.mem ⟨z, hz⟩
+  have hw : (c * b / (c * b + d)) • y₂ + (d / (c * b + d)) • z ∈ t :=
+    h₂ hz (div_nonneg (mul_nonneg hc hb) hβ.le) (div_nonneg hd hβ.le) (by
+      rw [← add_div, div_self hβ.ne'])
+  have h := h₁ hw (mul_nonneg hc ha) hβ.le (by rw [← add_assoc, ← mul_add, hab, mul_one, hcd])
+  rwa [smul_add, smul_smul, smul_smul, mul_div_cancel₀ _ hβ.ne', mul_div_cancel₀ _ hβ.ne',
+    ← add_assoc, ← smul_smul, ← smul_smul, ← smul_add] at h
