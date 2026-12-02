@@ -11,10 +11,13 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 /-!
 # Conjugation on group cohomology
 
-`Subgroup.groupCohomologyConj` uses `Subgroup.equivSMul` and the ambient representation action
-to define the conjugation map via `groupCohomology.map`. The laws
-`Subgroup.groupCohomologyConj_one` and `Subgroup.groupCohomologyConj_mul` use the corresponding
-equalities of conjugate subgroups to compare the maps.
+For a subgroup `H ≤ G` and a `G`-representation `A`, `Subgroup.groupCohomologyConj` is the
+map `c_g : Hⁿ(H, A) → Hⁿ(gHg⁻¹, A)` induced by `x ↦ g⁻¹xg` on groups and by `A.ρ g` on
+coefficients. In degree zero it sends an `H`-invariant vector to its translate by `g`.
+
+The identity and composition laws `Subgroup.groupCohomologyConj_one` and
+`Subgroup.groupCohomologyConj_mul` give `c_1 = id` and `c_g ∘ c_h = c_{gh}` after
+identifying the target subgroups. These laws give the conjugation action on subgroup cohomology.
 -/
 
 open CategoryTheory Rep
@@ -28,34 +31,71 @@ namespace Subgroup
 
 variable (H : Subgroup G) (A : Rep k G)
 
+/-- The coefficient morphism for conjugation by `g` acts by `A.ρ g`, from the restriction to
+`H` pulled back along inverse conjugation to the restriction to `gHg⁻¹`. -/
+public def groupCohomologyConjCoeff (g : G) :
+    res (equivSMul (MulAut.conj g) H).symm.toMonoidHom (res H.subtype A) ⟶
+      res (MulAut.conj g • H).subtype A :=
+  Rep.ofHom ⟨A.ρ g, fun x ↦ by
+    have hx : ((equivSMul (MulAut.conj g) H).symm x : G) = (MulAut.conj g)⁻¹ • (x : G) :=
+      equivSMul_symm_apply_coe _ _ _
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype,
+      hx, MulAut.smul_def, MulAut.conj_inv_apply, ← Module.End.mul_eq_comp, ← map_mul]
+    congr 1
+    group⟩
+
+/-- The underlying linear map of the conjugation coefficient morphism is the action of `g`. -/
+@[simp]
+public theorem groupCohomologyConjCoeff_hom_toLinearMap (g : G) :
+    (groupCohomologyConjCoeff H A g).hom.toLinearMap = A.ρ g :=
+  (rfl)
+
 /-- Conjugation by `g` sends the cohomology of `H` to that of `gHg⁻¹` by pulling back along
 inverse conjugation and acting by `A.ρ g` on coefficients. -/
 public noncomputable def groupCohomologyConj (g : G) (n : ℕ) :
     groupCohomology (res H.subtype A) n ⟶ groupCohomology (res (MulAut.conj g • H).subtype A) n :=
-  groupCohomology.map (Subgroup.equivSMul (MulAut.conj g) H).symm.toMonoidHom
-    (Rep.ofHom ⟨A.ρ g, fun x ↦ by
-      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
-      rw [Subgroup.equivSMul_symm_apply_coe (MulAut.conj g) H x, MulAut.smul_def,
-        MulAut.conj_inv_apply]
-      rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, ← map_mul, ← map_mul]
-      congr 1
-      group⟩) n
+  groupCohomology.map (equivSMul (MulAut.conj g) H).symm.toMonoidHom
+    (groupCohomologyConjCoeff H A g) n
+
+/-- On cohomology, conjugation is the map induced by inverse conjugation and the coefficient
+morphism `groupCohomologyConjCoeff`. -/
+public theorem groupCohomologyConj_eq_map (g : G) (n : ℕ) :
+    groupCohomologyConj H A g n =
+      groupCohomology.map (equivSMul (MulAut.conj g) H).symm.toMonoidHom
+        (groupCohomologyConjCoeff H A g) n :=
+  (rfl)
+
+/-- Under `groupCohomology.H0Iso`, conjugation in degree zero sends a fixed vector to its
+translate by `g` in the ambient representation. -/
+@[simp]
+public theorem groupCohomologyConj_H0Iso_hom_apply (g : G)
+    (x : groupCohomology (res H.subtype A) 0) :
+    ((groupCohomology.H0Iso (res (MulAut.conj g • H).subtype A)).hom
+      (groupCohomologyConj H A g 0 x) : A) =
+      A.ρ g ((groupCohomology.H0Iso (res H.subtype A)).hom x : A) := by
+  rw [groupCohomologyConj_eq_map]
+  have hx := groupCohomology.map_H0Iso_hom_f_apply
+    (equivSMul (MulAut.conj g) H).symm.toMonoidHom (groupCohomologyConjCoeff H A g) x
+  simpa only [groupCohomology.shortComplexH0_f, ModuleCat.hom_ofHom, Submodule.subtype_apply,
+    ← Representation.IntertwiningMap.toLinearMap_apply,
+    groupCohomologyConjCoeff_hom_toLinearMap] using hx
 
 /-- Conjugation by `1` on group cohomology is the identity after identifying the target subgroup
 with `H`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 public theorem groupCohomologyConj_one (n : ℕ) :
     groupCohomologyConj H A 1 n ≫
       eqToHom (congrArg (fun U : Subgroup G ↦ groupCohomology (res U.subtype A) n)
         (by rw [map_one, one_smul])) = 𝟙 _ := by
-  rw [← groupCohomology.map_id (B := res H.subtype A) n]
-  refine TauCeti.groupCohomology.map_comp_eqToHom_subgroup (by rw [map_one, one_smul])
-    ?_ A.ρ.map_one n
-  intro s t hst
-  apply Subtype.ext
-  simp only [MulEquiv.coe_toMonoidHom, MonoidHom.id_apply]
-  rw [Subgroup.equivSMul_symm_apply_coe (MulAut.conj (1 : G)) H s]
-  simpa only [map_one, inv_one, one_smul] using hst
+  rw [groupCohomologyConj_eq_map, ← groupCohomology.map_id (B := res H.subtype A) n]
+  refine TauCeti.groupCohomology.map_comp_eqToHom_subgroup (by rw [map_one, one_smul]) ?_ ?_ n
+  · intro s t hst
+    apply Subtype.ext
+    simp only [MulEquiv.coe_toMonoidHom, MonoidHom.id_apply]
+    rw [equivSMul_symm_apply_coe (MulAut.conj (1 : G)) H s]
+    simpa only [map_one, inv_one, one_smul] using hst
+  · rw [groupCohomologyConjCoeff_hom_toLinearMap, A.ρ.map_one, Module.End.one_eq_id]
+    exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res H.subtype A))).symm
 
 /-- Conjugating first by `h` and then by `g` agrees with conjugation by `g * h`, followed by
 transport to the iterated conjugate subgroup. -/
@@ -65,18 +105,19 @@ public theorem groupCohomologyConj_mul (g h : G) (n : ℕ) :
       groupCohomologyConj H A (g * h) n ≫
         eqToHom (congrArg (fun U : Subgroup G ↦ groupCohomology (res U.subtype A) n)
           (by rw [map_mul, mul_smul])) := by
+  simp only [groupCohomologyConj_eq_map]
   refine (groupCohomology.map_comp _ _ _ _ n).symm.trans ?_
   symm
   refine TauCeti.groupCohomology.map_comp_eqToHom_subgroup (by rw [map_mul, mul_smul]) ?_ ?_ n
   · intro s t hst
     apply Subtype.ext
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-    rw [Subgroup.equivSMul_symm_apply_coe (MulAut.conj (g * h)) H s,
-      Subgroup.equivSMul_symm_apply_coe (MulAut.conj h) H
-        ((Subgroup.equivSMul (MulAut.conj g) (MulAut.conj h • H)).symm t),
-      Subgroup.equivSMul_symm_apply_coe (MulAut.conj g) (MulAut.conj h • H) t, hst]
-    simp only [MulAut.smul_def, MulAut.conj_inv_apply]
+    have hcoe (a : MulAut G) (U : Subgroup G) (x : ↥(a • U : Subgroup G)) :
+        ((equivSMul a U).symm x : G) = a⁻¹ • (x : G) :=
+      equivSMul_symm_apply_coe a U x
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hcoe, MulAut.smul_def,
+      MulAut.conj_inv_apply, hst]
     group
-  · exact A.ρ.map_mul g h
+  · simp only [groupCohomologyConjCoeff_hom_toLinearMap, Rep.hom_comp_toLinearMap,
+      Rep.resMap_hom_toLinearMap, map_mul, Module.End.mul_eq_comp]
 
 end Subgroup
