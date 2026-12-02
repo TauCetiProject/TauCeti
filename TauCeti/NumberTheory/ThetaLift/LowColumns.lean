@@ -26,18 +26,18 @@ namespace TauCeti.ThetaLift
 open ComplexMultiplication OneSidedBound
 
 /-- The reciprocal-prime cost of the columns of height at least two in a lift diagram is
-at most `xb/(mp)` when `m` is positive, `4m ≤ x`, and `κ + (2j + 3)g ≤ 2b`.
-The number `aτ` of extra first-row columns does not enter the bound. -/
+at most `xb/(mp)` when `m` is positive, `4m ≤ x`, and the column budget `2b` covers
+`(2j + 3)g` plus `κ` only if `1 < k`. The extra first-row columns `aτ` do not enter the bound. -/
 theorem localPrimeSum_inv_mul_rowLen_liftDiagram_one_le {d : ℕ} [Fact d.Prime]
     (p : ℕ) {k step j aτ κ g x b m : ℕ} (hm₀ : 0 < m) (hmx : 4 * m ≤ x)
-    (hbudget : κ + (2 * j + 3) * g ≤ 2 * b) :
+    (hbudget : (if 1 < k then κ else 0) + (2 * j + 3) * g ≤ 2 * b) :
     localPrimeSum d p (fun n ↦ (n : ℝ)⁻¹) * (liftDiagram k step j aτ κ g).rowLen 1 ≤
       ((x : ℝ) * b) / ((m : ℝ) * p) := by
   have hrow : (liftDiagram k step j aτ κ g).rowLen 1 ≤ 2 * b := by
     by_cases h : 1 < k + j * step
     · have h' := rowLen_liftDiagram_le (aτ := aτ) (κ := κ) (g := g) (⟨1, h⟩ : Fin _)
       simp only [ite_eq_right (one_ne_zero : (1 : ℕ) ≠ 0), zero_add] at h'
-      split at h' <;> omega
+      exact h'.trans hbudget
     · simp [rowLen_liftDiagram_eq_zero (Nat.le_of_not_gt h)]
   obtain rfl | hp := p.eq_zero_or_pos
   · simp
