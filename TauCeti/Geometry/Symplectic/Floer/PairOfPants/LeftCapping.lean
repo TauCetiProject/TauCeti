@@ -616,6 +616,19 @@ theorem contMDiffAt_cappedExchangePerturbation {n : ℕ∞} (hH : ∀ q, Periodi
   exact (hcap.comp (c, (w, x)) contMDiffAt_snd).add
     (contMDiffAt_negativePlanePerturbation_sub (hH inf) (hHs inf) _)
 
+/-- **Each member of the family is smooth on `S`.** For period-one Hamiltonians of class `C^n` on
+`ℝ × M` and neck length `L > 4`, the member `c` of the family is `C^n` jointly in the domain point
+and the target point at every point of the thrice-punctured sphere `S = ℂ ∖ {0, 1}`, given in real
+coordinates. -/
+theorem contMDiffAt_cappedExchangePerturbation_apply {n : ℕ∞} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H q))) (hL : 4 < L) (c : ℝ) :
+    ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
+      (fun p : ℂ × M ↦ cappedExchangePerturbation H L c p.1 p.2)
+      (Complex.equivRealProdCLM.symm z, x) :=
+  fun _ hz x ↦ (contMDiffAt_cappedExchangePerturbation hH hHs hL c
+    (mem_thricePuncturedSphereReal_iff.1 hz).2 x).comp
+      (f := fun p : ℂ × M ↦ (c, p)) _ (contMDiffAt_const.prodMk contMDiffAt_id)
+
 /-- **The components of the family are smooth in the parameter.** For period-one Hamiltonians of
 class `C^n` on `ℝ × M` and neck length `L > 4`, each component of the family is `C^n` jointly in
 the parameter `c`, the point of the capped domain `ℂ ∖ {1}`, in real coordinates, and the target
