@@ -21,12 +21,11 @@ For `k : ℕ` and `α : ℝ≥0`, `TauCeti.HolderDiff I M k α` is the subgroup 
 * `TauCeti.coe_holderDiff`: for `1 ≤ k` and `α ≤ 1`, `HolderDiff I M k α` consists exactly of
   these diffeomorphisms, since the set contains the identity, is closed under inverses by its
   symmetry, and is closed under composition by `TauCeti.ContMDiffHolder.comp`.
-* `TauCeti.holderDiff_anti`: for `β ≤ α ≤ 1`, `HolderDiff I M k α ≤ HolderDiff I M k β`.
-* `TauCeti.Diff.ofLE`: the forgetful homomorphism `Diff I M n →* Diff I M m` for `m ≤ n`.
-* `TauCeti.map_ofLE_holderDiff_succ_le`: the forgetful homomorphism from `C^{k+1}` to `C^k`
-  maps `HolderDiff I M (k + 1) α` into `HolderDiff I M k 1`.
-* `TauCeti.range_ofLE_top_le_holderDiff`: every smooth diffeomorphism lies in
-  `HolderDiff I M k α` for `α ≤ 1`.
+* `TauCeti.holderDiff_anti`: for `β ≤ α`, `HolderDiff I M k α ≤ HolderDiff I M k β`.
+* `TauCeti.range_ofLE_le_holderDiff`: under the forgetful homomorphism `TauCeti.Diff.ofLE`, every
+  `Cⁿ` diffeomorphism with `k + 1 ≤ n` lies in `HolderDiff I M k α` for `α ≤ 1`. The special
+  cases `TauCeti.map_ofLE_holderDiff_succ_le` (from `C^{k+1}` to `C^k`) and
+  `TauCeti.range_ofLE_top_le_holderDiff` (smooth diffeomorphisms) follow.
 
 For `k = 0` and `0 < α < 1` the generating set need not be closed under composition, which is why
 `HolderDiff` is defined as the generated subgroup.
@@ -41,27 +40,6 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {k : ℕ} {α β : ℝ≥0}
-
-/-! ### The forgetful homomorphisms -/
-
-/-- The forgetful group homomorphism from `Cⁿ` to `Cᵐ` self-diffeomorphisms, for `m ≤ n`. -/
-def Diff.ofLE {m n : ℕ∞ω} (hmn : m ≤ n) : Diff I M n →* Diff I M m where
-  toFun f := ⟨f.toEquiv, f.contMDiff.of_le hmn, f.symm.contMDiff.of_le hmn⟩
-  map_one' := rfl
-  map_mul' _ _ := rfl
-
-/-- The forgetful homomorphism does not change the underlying map. -/
-@[simp] theorem Diff.coe_ofLE {m n : ℕ∞ω} (hmn : m ≤ n) (f : Diff I M n) :
-    ⇑(Diff.ofLE hmn f) = f := (rfl)
-
-/-- The forgetful homomorphism does not change the underlying inverse map. -/
-@[simp] theorem Diff.coe_ofLE_symm {m n : ℕ∞ω} (hmn : m ≤ n) (f : Diff I M n) :
-    ⇑(Diff.ofLE hmn f).symm = f.symm := (rfl)
-
-/-- The forgetful homomorphisms are injective. -/
-theorem Diff.ofLE_injective {m n : ℕ∞ω} (hmn : m ≤ n) :
-    Function.Injective (Diff.ofLE (I := I) (M := M) hmn) :=
-  fun _ _ h ↦ Diffeomorph.ext fun x ↦ DFunLike.congr_fun h x
 
 /-! ### The subgroup -/
 
@@ -87,13 +65,19 @@ theorem holderDiffSet_subset_holderDiff : holderDiffSet I M k α ⊆ HolderDiff 
 
 variable (I M) in
 /-- For `1 ≤ k` and `α ≤ 1`, the generating set of `HolderDiff` is itself a subgroup. -/
-def holderDiffSubgroup (hk : 1 ≤ k) (hα : α ≤ 1) : Subgroup (Diff I M k) where
+private def holderDiffSubgroup (hk : 1 ≤ k) (hα : α ≤ 1) : Subgroup (Diff I M k) where
   carrier := holderDiffSet I M k α
-  one_mem' := ⟨contMDiffHolder_id hα, contMDiffHolder_id hα⟩
-  mul_mem' {f g} hf hg :=
-    ⟨(hf.1.comp hk hα hg.1 : ContMDiffHolder I I k α (f ∘ g)),
-      (hg.2.comp hk hα hf.2 : ContMDiffHolder I I k α (g.symm ∘ f.symm))⟩
-  inv_mem' hf := ⟨hf.2, hf.1⟩
+  one_mem' := by
+    rw [mem_holderDiffSet, Diffeomorph.one_def, Diffeomorph.coe_refl, Diffeomorph.symm_refl,
+      Diffeomorph.coe_refl]
+    exact ⟨contMDiffHolder_id hα, contMDiffHolder_id hα⟩
+  mul_mem' {f g} hf hg := by
+    rw [mem_holderDiffSet, Diffeomorph.coe_mul, Diffeomorph.mul_def, Diffeomorph.symm_trans',
+      Diffeomorph.coe_trans]
+    exact ⟨hf.1.comp hk hα hg.1, hg.2.comp hk hα hf.2⟩
+  inv_mem' {f} hf := by
+    rw [mem_holderDiffSet, ← Diffeomorph.inv_def, inv_inv, Diffeomorph.coe_inv]
+    exact ⟨hf.2, hf.1⟩
 
 /-- **The elements of `HolderDiff`.** For `1 ≤ k` and `α ≤ 1`, `HolderDiff I M k α` consists
 exactly of the `C^k` diffeomorphisms `f` with `f` and `f⁻¹` both `C^{k,α}`. -/
@@ -107,28 +91,34 @@ theorem mem_holderDiff_iff (hk : 1 ≤ k) (hα : α ≤ 1) {f : Diff I M k} :
     f ∈ HolderDiff I M k α ↔ ContMDiffHolder I I k α f ∧ ContMDiffHolder I I k α f.symm := by
   rw [← SetLike.mem_coe, coe_holderDiff hk hα, mem_holderDiffSet]
 
-/-- **Monotonicity in the exponent.** For `β ≤ α ≤ 1`, `HolderDiff I M k α ≤ HolderDiff I M k β`.
--/
-theorem holderDiff_anti (hβα : β ≤ α) (hα : α ≤ 1) : HolderDiff I M k α ≤ HolderDiff I M k β :=
+/-- **Monotonicity in the exponent.** For `β ≤ α`, `HolderDiff I M k α ≤ HolderDiff I M k β`. -/
+theorem holderDiff_anti (hβα : β ≤ α) : HolderDiff I M k α ≤ HolderDiff I M k β :=
   Subgroup.closure_mono fun _ hf ↦
-    ⟨hf.1.of_le le_rfl (hβα.trans hα) (by gcongr), hf.2.of_le le_rfl (hβα.trans hα) (by gcongr)⟩
+    ⟨contMDiffHolder_iff.2 fun x ↦ (contMDiffHolder_iff.1 hf.1 x).of_exponent_le hβα,
+      contMDiffHolder_iff.2 fun x ↦ (contMDiffHolder_iff.1 hf.2 x).of_exponent_le hβα⟩
+
+/-- Every `Cⁿ` diffeomorphism with `k + 1 ≤ n` lies in `HolderDiff I M k α` for `α ≤ 1`. -/
+theorem range_ofLE_le_holderDiff {n : ℕ∞ω} (hn : ((k + 1 : ℕ) : ℕ∞ω) ≤ n) (hα : α ≤ 1) :
+    (Diff.ofLE (I := I) (M := M) (le_trans (by exact_mod_cast k.le_succ) hn)).range ≤
+      HolderDiff I M k α := by
+  rintro _ ⟨f, rfl⟩
+  refine holderDiffSet_subset_holderDiff (mem_holderDiffSet.2 ⟨?_, ?_⟩)
+  · rw [Diff.coe_ofLE]
+    exact (f.contMDiff.of_le hn).contMDiffHolder_one.of_le le_rfl hα (by gcongr)
+  · rw [Diff.coe_ofLE_symm]
+    exact (f.symm.contMDiff.of_le hn).contMDiffHolder_one.of_le le_rfl hα (by gcongr)
 
 /-- The forgetful homomorphism from `C^{k+1}` to `C^k` diffeomorphisms maps
-`HolderDiff I M (k + 1) α` into `HolderDiff I M k 1`. -/
-theorem map_ofLE_holderDiff_succ_le :
-    (HolderDiff I M (k + 1) α).map
+`HolderDiff I M (k + 1) β` into `HolderDiff I M k α` for `α ≤ 1`. -/
+theorem map_ofLE_holderDiff_succ_le (hα : α ≤ 1) :
+    (HolderDiff I M (k + 1) β).map
         (Diff.ofLE (I := I) (M := M) (by exact_mod_cast Nat.le_succ k)) ≤
-      HolderDiff I M k 1 := by
-  rw [HolderDiff, MonoidHom.map_closure]
-  refine Subgroup.closure_mono ?_
-  rintro _ ⟨f, hf, rfl⟩
-  exact ⟨hf.1.contMDiff.contMDiffHolder_one, hf.2.contMDiff.contMDiffHolder_one⟩
+      HolderDiff I M k α :=
+  (Subgroup.map_le_range _ _).trans (range_ofLE_le_holderDiff le_rfl hα)
 
 /-- Every smooth diffeomorphism lies in `HolderDiff I M k α` for `α ≤ 1`. -/
 theorem range_ofLE_top_le_holderDiff (hα : α ≤ 1) :
-    (Diff.ofLE (I := I) (M := M) (by simp : ((k : ℕ∞ω)) ≤ ∞)).range ≤ HolderDiff I M k α := by
-  rintro _ ⟨f, rfl⟩
-  exact holderDiffSet_subset_holderDiff
-    ⟨f.contMDiff.contMDiffHolder_of_top hα, f.symm.contMDiff.contMDiffHolder_of_top hα⟩
+    (Diff.ofLE (I := I) (M := M) (by simp : ((k : ℕ∞ω)) ≤ ∞)).range ≤ HolderDiff I M k α :=
+  range_ofLE_le_holderDiff (by simp) hα
 
 end TauCeti
