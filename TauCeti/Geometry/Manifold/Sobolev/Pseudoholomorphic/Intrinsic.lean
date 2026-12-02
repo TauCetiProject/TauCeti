@@ -137,7 +137,6 @@ end IsWeakPseudoholomorphicOnGroupoid
 section Locality
 
 variable [HasGroupoid X G] [I.Boundaryless]
-  [LindelofSpace X]
   (hG : G.maximalAtlas X ⊆ IsManifold.maximalAtlas IX 1 X)
 include hG
 

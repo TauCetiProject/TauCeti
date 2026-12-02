@@ -54,6 +54,40 @@ variable {HX X : Type*} [TopologicalSpace HX] [TopologicalSpace X] [ChartedSpace
   {du : ∀ x, TangentSpace IX x →L[ℝ] TangentSpace I (u x)}
   {φ : OpenPartialHomeomorph X HX} {ψ : OpenPartialHomeomorph M H}
 
+omit [IsManifold IX ∞ X] in
+/-- The target structure read in the extended chart of `ψ`: the chart derivative intertwines
+`J.tangentEndomorphism` with `J.chartField`. -/
+private theorem chartField_extendTrans_apply (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M) (z : HX)
+    {y : M} (hy : y ∈ ψ.source) (w : TangentSpace I y) :
+    mvfderiv I (ψ.extend I) y (J.tangentEndomorphism (φ.symm z, y) w) =
+      J.chartField φ (ψ.extendTrans I (Homeomorph.refl E)) z
+        (ψ.extendTrans I (Homeomorph.refl E) y) (mvfderiv I (ψ.extend I) y w) := by
+  let ψE := ψ.extendTrans I (Homeomorph.refl E)
+  have hy' : y ∈ ψE.source := by simpa [ψE] using hy
+  have hψd := ((ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E)
+    contDiff_id).contMDiffAt (ψE.open_source.mem_nhds hy')).mdifferentiableAt (by simp)
+  have hψs := ((ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E)
+    contDiff_id).contMDiffAt (ψE.open_target.mem_nhds (ψE.map_source hy'))).mdifferentiableAt
+      (by simp)
+  have hm : mvfderiv I ψE y = mvfderiv I (ψ.extend I) y := by rw [ψ.coe_extendTrans_refl I]
+  have h := (J.chartField_apply_mvfderiv φ ψE z hy' hψd hψs w).symm
+  rwa [hm] at h
+
+/-- The inhomogeneous term read in the extended chart of `ψ` is twice the chart derivative of
+`ν` applied to the source chart's first frame vector. -/
+private theorem chartTermExtend_extendTrans_apply (z : ℂ) {y : M} (hy : y ∈ ψ.source) :
+    ν.chartTermExtend φ (ψ.extendTrans I (Homeomorph.refl E)) z
+        (ψ.extendTrans I (Homeomorph.refl E) y) =
+      (2 : ℝ) • mvfderiv I (ψ.extend I) y (ν.val.tangentHom ((φ.extend IX).symm z, y)
+        (mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z (1 : ℂ))) := by
+  have hy' : y ∈ (ψ.extendTrans I (Homeomorph.refl E)).source := by simpa using hy
+  rw [ν.chartTermExtend_apply, (ψ.extendTrans I (Homeomorph.refl E)).left_inv hy',
+    ψ.coe_extendTrans_refl I]
+
+/-- The intrinsic equation at a point is the chart equation there. Both are read through the
+invertible chart derivatives `a` (source) and `b` (target), which turn the tangent map, the
+target structure and the inhomogeneous term into their chart readings (`hD`, `hJ`, `hTerm`); the
+two complex-antilinear identities then agree once they agree at the first frame vector. -/
 private theorem equation_iff_chartEquation
     (hφ : φ ∈ IsManifold.maximalAtlas IX 1 X) (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M)
     {z : ℂ} (hz : z ∈ (φ.extend IX).target) (hy : u ((φ.extend IX).symm z) ∈ ψ.source)
@@ -68,49 +102,33 @@ private theorem equation_iff_chartEquation
         ν.chartTermExtend φ ψE z (ψE (u x)) := by
   let x := (φ.extend IX).symm z
   let ψE := ψ.extendTrans I (Homeomorph.refl E)
-  have hy' : u x ∈ ψE.source := by simpa [ψE, x] using hy
   have hψ₁ : ψ ∈ IsManifold.maximalAtlas I 1 M :=
     IsManifold.maximalAtlas_subset_of_le (by simp) hψ
   obtain ⟨a, ha⟩ := isInvertible_mfderivWithin_extend_symm hφ hz
   obtain ⟨b, hb⟩ := isInvertible_mfderiv_extend hψ₁ hy
-  have hjSq : ∀ v, j.toEndomorphism x (j.toEndomorphism x v) = -v := j.apply_apply x
-  have hν : ∀ v, ν.val.tangentHom (x, u x) (j.toEndomorphism x v) =
-      -J.tangentEndomorphism (x, u x) (ν.val.tangentHom (x, u x) v) := ν.tangentHom_apply_j _
   have haI : a Complex.I = j.toEndomorphism x (a (1 : ℂ)) := by
     simpa only [← ha, ContinuousLinearEquiv.coe_coe] using hj
   have hbMv (w : TangentSpace I (u x)) : mvfderiv I (ψ.extend I) (u x) w = b w := by
     rw [mvfderiv_apply_eq_mfderiv_apply]
     exact DFunLike.congr_fun hb.symm w
-  have haAt (v : ℂ) :
-      mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z v = a v :=
-    DFunLike.congr_fun ha.symm v
   have hD (v : ℂ) : chartTangentHom IX I φ ψ u du z v = b (du x (a v)) := by
     rw [chartTangentHom_apply]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       NormedSpace.fromTangentSpace_symm_apply]
     rw [hbMv]
-    exact congrArg (fun w ↦ b (du x w)) (haAt v)
-  have hψE : ⇑ψE = ψ.extend I := ψ.coe_extendTrans_refl I
-  have hbAt (w : TangentSpace I (u x)) : mvfderiv I ψE (u x) w = b w := by
-    rw [hψE, hbMv]
-  have hψd := ((ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E)
-    contDiff_id).contMDiffAt (ψE.open_source.mem_nhds hy')).mdifferentiableAt (by simp)
-  have hψs := ((ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E)
-    contDiff_id).contMDiffAt (ψE.open_target.mem_nhds (ψE.map_source hy'))).mdifferentiableAt
-      (by simp)
+    exact congrArg (fun w ↦ b (du x w)) (DFunLike.congr_fun ha.symm v)
   have hJ (w : TangentSpace I (u x)) :
       (b (J.tangentEndomorphism (x, u x) w) : E) =
         J.chartField φ ψE (IX.symm z) (ψE (u x)) (b w) := by
     -- The extended source chart applies the inverse model map before the inverse chart.
     have hx : φ.symm (IX.symm z) = x := (congrFun (φ.extend_coe_symm (I := IX)) z).symm
-    have h := (J.chartField_apply_mvfderiv φ ψE (IX.symm z) hy' hψd hψs w).symm
-    rw [hbAt, hbAt, hx] at h
-    exact h
+    have h := chartField_extendTrans_apply (J := J) (φ := φ) hψ (IX.symm z) hy w
+    rwa [hbMv, hbMv, hx] at h
   have hTerm : ν.chartTermExtend φ ψE z (ψE (u x)) =
       (2 : ℝ) • b (ν.val.tangentHom (x, u x) (a (1 : ℂ))) := by
-    rw [ν.chartTermExtend_apply, ψE.left_inv hy']
-    rw [hψE, hbMv]
-    exact congrArg (fun w ↦ (2 : ℝ) • b (ν.val.tangentHom (x, u x) w)) (haAt 1)
+    rw [chartTermExtend_extendTrans_apply (ν := ν) (φ := φ) z hy, hbMv]
+    exact congrArg (fun w ↦ (2 : ℝ) • b (ν.val.tangentHom (x, u x) w))
+      (DFunLike.congr_fun ha.symm (1 : ℂ))
   dsimp only
   rw [hD, hD, hTerm, ← ContinuousLinearMap.coe_inj, ContinuousLinearMap.toLinearMap_add,
     ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
@@ -118,7 +136,8 @@ private theorem equation_iff_chartEquation
   exact LinearMap.add_comp_comp_eq_smul_iff_apply_one a.toLinearEquiv.toLinearMap a.surjective
     b.toLinearEquiv.toLinearMap b.injective (j.toEndomorphism x).toLinearMap
     (J.tangentEndomorphism (x, u x)).toLinearMap _ (du x).toLinearMap
-    (ν.val.tangentHom (x, u x)).toLinearMap hjSq (J.tangentEndomorphism_apply_apply _) hν haI hJ
+    (ν.val.tangentHom (x, u x)).toLinearMap (j.apply_apply x) (J.tangentEndomorphism_apply_apply _)
+    (ν.tangentHom_apply_j _) haI hJ
 
 private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
     (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s)
