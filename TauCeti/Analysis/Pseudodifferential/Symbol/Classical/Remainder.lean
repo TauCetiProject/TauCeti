@@ -12,7 +12,9 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 
 If every homogeneous term of a classical symbol `a` from index `K` on vanishes, then its remainder
 `a - ∑_{j<N} χ(ξ) a_{m-j}` after `N ≥ K` terms equals its remainder after `K` terms
-(`TauCeti.ClassicalSymbol.coefficient_remainder_eq_of_term_eq_zero`). In particular, after any
+(`TauCeti.ClassicalSymbol.coefficient_remainder_eq_of_term_eq_zero`). Since the remainder after
+`N` terms has order `m - N`, these remainders are then smoothing
+(`TauCeti.ClassicalSymbol.isSmoothing_remainder_of_term_eq_zero`). In particular, after any
 positive number of terms the remainder of the classical symbol
 `TauCeti.ClassicalSymbol.ofContDiffHomogeneous f` of a smooth coefficient `f`, homogeneous in the
 frequency, is `(1 - χ(ξ)) f(x, ξ)`
@@ -35,13 +37,23 @@ variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Nor
 /-- If every homogeneous term of `a` from index `K` on vanishes, then the remainder after any
 `N ≥ K` terms equals the remainder after `K` terms. -/
 theorem coefficient_remainder_eq_of_term_eq_zero (a : ClassicalSymbol n V W m)
-    (χ : FrequencyCutoff (CoordinateSpace n)) {K N : ℕ} (hK : ∀ j, K ≤ j → a.term j = 0)
+    (χ : FrequencyCutoff (CoordinateSpace n)) {K N : ℕ} (hK : ∀ k, a.term (k + K) = 0)
     (hN : K ≤ N) (p : CoordinateSpace n × CoordinateSpace n) :
     (a.remainder χ N).coefficient p = (a.remainder χ K).coefficient p := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
   rw [coefficient_remainder, coefficient_remainder, Finset.sum_range_add,
-    Finset.sum_eq_zero (s := Finset.range k) fun j _ ↦ by rw [hK _ (Nat.le_add_right K j)]; simp,
-    add_zero]
+    Finset.sum_eq_zero (s := Finset.range k) fun j _ ↦ by rw [add_comm, hK]; simp, add_zero]
+
+/-- If every homogeneous term of `a` from index `K` on vanishes, then the remainder after any
+`N ≥ K` terms is smoothing: it agrees with the remainders after more terms, of arbitrarily
+negative order. -/
+theorem isSmoothing_remainder_of_term_eq_zero (a : ClassicalSymbol n V W m)
+    (χ : FrequencyCutoff (CoordinateSpace n)) {K N : ℕ} (hK : ∀ k, a.term (k + K) = 0)
+    (hN : K ≤ N) : (a.remainder χ N).IsSmoothing :=
+  Symbol.isSmoothing_iff_forall_nat.2 fun M ↦
+    ⟨Symbol.inclusion (by push_cast; linarith) (a.remainder χ (N + M)), funext fun p ↦ by
+      rw [Symbol.coefficient_inclusion, coefficient_remainder_eq_of_term_eq_zero a χ hK
+        (hN.trans (Nat.le_add_right N M)), coefficient_remainder_eq_of_term_eq_zero a χ hK hN]⟩
 
 /-- After any positive number of terms, the remainder of the classical symbol
 `ClassicalSymbol.ofContDiffHomogeneous f` of a smooth coefficient `f`, homogeneous in the frequency,
@@ -52,8 +64,7 @@ theorem coefficient_remainder_ofContDiffHomogeneous
     (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ} (hN : 1 ≤ N)
     (p : CoordinateSpace n × CoordinateSpace n) :
     ((ofContDiffHomogeneous f hf hhom).remainder χ N).coefficient p = (1 - χ p.2) • f p := by
-  rw [coefficient_remainder_eq_of_term_eq_zero _ χ
-      (fun j hj ↦ by obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj; simp) hN,
+  rw [coefficient_remainder_eq_of_term_eq_zero _ χ (term_ofContDiffHomogeneous_succ f hf hhom) hN,
     coefficient_remainder]
   obtain ⟨x, ξ⟩ := p
   -- At `ξ = 0` the cutoff vanishes; elsewhere the principal symbol is `f` itself.

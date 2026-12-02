@@ -39,8 +39,9 @@ pin the conventions of `TauCeti.ClassicalSymbol` and `TauCeti.Symbol.IsAsymptoti
 * **Classical expansions of polynomial symbols.** The symbol `‖ξ‖² + 1` of `1 - Δ` is classical
   of order `2` (`normSqAddOne`), with homogeneous terms `‖ξ‖²`, `0` and `1` of the degrees `2`,
   `1` and `0` and no terms of negative degree. For a frequency cutoff `χ`, its remainder after
-  three or more terms is `(1 - χ(ξ)) (‖ξ‖² + 1)`, which vanishes for `‖ξ‖ ≥ 2` and so is
-  smoothing (`coefficient_remainder_normSqAddOne`, `isSmoothing_remainder_normSqAddOne`).
+  three or more terms is `(1 - χ(ξ)) (‖ξ‖² + 1)`, which vanishes for `‖ξ‖ ≥ 2`; as the later
+  terms vanish, it is smoothing (`coefficient_remainder_normSqAddOne`,
+  `isSmoothing_remainder_normSqAddOne`).
   Likewise the frequency coordinate `ξⱼ` is classical of order `1` (`frequencyCoord`), with
   principal term `ξⱼ` and no other terms, and remainder `(1 - χ(ξ)) ξⱼ` after one or more terms
   (`coefficient_remainder_frequencyCoord`). This remainder is `0` at `ξ = 3 eⱼ` but `1` at
@@ -424,9 +425,7 @@ theorem coefficient_remainder_normSqAddOne (χ : FrequencyCutoff (CoordinateSpac
       ((1 - χ p.2) * (‖p.2‖ ^ 2 + 1)) • ContinuousLinearMap.id ℂ V := by
   obtain ⟨x, ξ⟩ := p
   -- The terms of degree `-1, -2, …` vanish, and so does the term of degree `1`.
-  rw [ClassicalSymbol.coefficient_remainder_eq_of_term_eq_zero _ χ (fun j hj ↦ by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj
-      exact term_add_three_normSqAddOne k) hN,
+  rw [ClassicalSymbol.coefficient_remainder_eq_of_term_eq_zero _ χ term_add_three_normSqAddOne hN,
     ClassicalSymbol.coefficient_remainder, sum_range_succ, sum_range_succ, sum_range_one,
     term_one_normSqAddOne, coefficient_toSymbol_normSqAddOne]
   rcases eq_or_ne ξ 0 with rfl | hξ
@@ -436,13 +435,11 @@ theorem coefficient_remainder_normSqAddOne (χ : FrequencyCutoff (CoordinateSpac
     simp only [HomogeneousSymbol.coefficient_zero, Pi.zero_apply, smul_zero, add_zero]
     module
 
-/-- The remainder of `‖ξ‖² + 1` after three terms vanishes at frequencies of norm at least `2`, so
-it is smoothing. -/
+/-- The remainder of `‖ξ‖² + 1` after three or more terms is smoothing, since its later terms
+vanish. -/
 theorem isSmoothing_remainder_normSqAddOne (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ}
     (hN : 3 ≤ N) : ((normSqAddOne n V).remainder χ N).IsSmoothing :=
-  isSmoothing_of_coefficient_eq_zero 2 fun x ξ hξ ↦ by
-    rw [coefficient_remainder_normSqAddOne χ hN, χ.apply_eq_one_of_two_le_norm hξ, sub_self,
-      zero_mul, zero_smul]
+  ClassicalSymbol.isSmoothing_remainder_of_term_eq_zero _ χ term_add_three_normSqAddOne hN
 
 /-- The frequency coordinate `ξⱼ` as a classical symbol of order `1`, the symbol of
 `Dⱼ = -i ∂ⱼ` (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofLinear`). -/
@@ -474,20 +471,19 @@ theorem coefficient_remainder_frequencyCoord (χ : FrequencyCutoff (CoordinateSp
   rw [frequencyCoord, ClassicalSymbol.coefficient_remainder_ofLinear _ χ hN]
   simp [← Complex.coe_smul, smul_smul]
 
-/-- The remainder of `ξⱼ` after one term vanishes at frequencies of norm at least `2`, so it is
-smoothing. -/
+/-- The remainder of `ξⱼ` after one or more terms is smoothing, since its later terms vanish. -/
 theorem isSmoothing_remainder_frequencyCoord (χ : FrequencyCutoff (CoordinateSpace n)) (j : Fin n)
     {N : ℕ} (hN : 1 ≤ N) : ((frequencyCoord (V := V) j).remainder χ N).IsSmoothing :=
-  isSmoothing_of_coefficient_eq_zero 2 fun x ξ hξ ↦ by
-    rw [coefficient_remainder_frequencyCoord χ j hN, χ.apply_eq_one_of_two_le_norm hξ, sub_self,
-      zero_mul, zero_smul]
+  ClassicalSymbol.isSmoothing_remainder_of_term_eq_zero _ χ
+    (ClassicalSymbol.term_ofLinear_succ _) hN
 
 /-- At the frequency `ξ = 3 eⱼ` the remainder of `ξⱼ` after one term is `0`. -/
 theorem coefficient_remainder_frequencyCoord_three (χ : FrequencyCutoff (CoordinateSpace n))
     (j : Fin n) {N : ℕ} (hN : 1 ≤ N) (x : CoordinateSpace n) :
     ((frequencyCoord (V := V) j).remainder χ N).coefficient (x, EuclideanSpace.single j 3) = 0 := by
   rw [coefficient_remainder_frequencyCoord χ j hN,
-    χ.apply_eq_one_of_two_le_norm (by norm_num [PiLp.norm_single]), sub_self, zero_mul, zero_smul]
+    χ.apply_eq_one_of_two_le_norm (by norm_num [PiLp.norm_single])]
+  simp
 
 /-- At the frequency `ξ = eⱼ` the remainder of `ξⱼ` after one term is `1`: the remainder of a
 classical expansion need not vanish, it is only smoothing. -/
