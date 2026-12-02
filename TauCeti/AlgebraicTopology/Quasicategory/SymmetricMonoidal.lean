@@ -25,9 +25,10 @@ tensor product. The fiber `C_⟨0⟩` is contractible, and the functor associate
 The functors `(ρ i)_!` are given by coCartesian transports (`SSet.CoCartesianTransport`), and the
 Segal condition asks for transports along the projections whose product, the Segal map
 `SSet.CoCartesianTransport.piFunctor T`, is a categorical equivalence. Associated functors are
-unique up to equivalence (`SSet.CoCartesianTransport.exists_isEquivalence`), so the Segal maps of
-two choices of transports are equivalent in the functor quasicategory, and the Segal condition
-does not depend on the choice of transports (`SSet.isSegal_iff_isCategoricalEquivalence_piFunctor`).
+unique up to equivalence, so the Segal maps of two choices of transports are equivalent in the
+functor quasicategory (`SSet.CoCartesianTransport.exists_isEquivalence_piFunctor`), and the Segal
+condition does not depend on the choice of transports
+(`SSet.isSegal_iff_isCategoricalEquivalence_piFunctor`).
 
 A symmetric monoidal functor between symmetric monoidal quasicategories `p` and `q` is a map
 `C^⊗ ⟶ D^⊗` over `N(Fin_*)` preserving coCartesian edges; a lax symmetric monoidal functor is only
@@ -50,8 +51,6 @@ required to preserve the coCartesian edges lying over inert maps, that is, it is
   instance the identity of `N(Fin_*)`, the terminal symmetric monoidal quasicategory.
 * `SSet.not_symmetricMonoidal_of_not_nonempty`: the empty simplicial set over `N(Fin_*)` is not
   symmetric monoidal, since its fiber over `⟨0⟩` is not a point.
-* `SSet.exists_isEquivalence_piFunctor`: the Segal maps given by two choices of transports are
-  equivalent in the functor quasicategory `Fun(C_⟨n⟩, ∏_{i < n} C_⟨1⟩)`.
 * `SSet.IsSegal.isCategoricalEquivalence_piFunctor`,
   `SSet.isSegal_iff_isCategoricalEquivalence_piFunctor`: **the Segal condition does not depend on
   the choice of transports**: under it, the Segal map of every choice of transports is a
@@ -74,7 +73,7 @@ namespace SSet
 
 variable {X Y Z : SSet.{u}}
 
-open CoCartesianTransport (piFunctor piFunctor_π)
+open CoCartesianTransport (piFunctor)
 
 /-- The Segal condition on an inner fibration `p : C^⊗ ⟶ N(Fin_*)`: for every `n` there are
 coCartesian transports along the inert projections `ρ i : ⟨n⟩ ⟶ ⟨1⟩` whose Segal map
@@ -96,42 +95,6 @@ lemma isSegal_iff (p : X ⟶ nerve FinPointed.{u}) [InnerFibration p] :
 
 /-! ### Independence of the choice of transports -/
 
-/-- **Segal maps of two choices of transports are equivalent.** For an inner fibration
-`p : C^⊗ ⟶ N(Fin_*)` and two choices `T` and `T'` of coCartesian transports along the inert
-projections `ρ i : ⟨n⟩ ⟶ ⟨1⟩`, the Segal maps `C_⟨n⟩ ⟶ ∏_{i < n} C_⟨1⟩` are joined by an
-equivalence of the functor quasicategory: its components are the equivalences
-`(T i).functor ≃ (T' i).functor` of `SSet.CoCartesianTransport.exists_isEquivalence`. -/
-theorem exists_isEquivalence_piFunctor {p : X ⟶ nerve FinPointed.{u}} [InnerFibration p]
-    {n : FinPointed.{u}}
-    (T T' : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i))) :
-    ∃ α : Edge ((ihomObj₀Equiv (fiber p n.vertex : SSet)
-        (∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet))).symm (piFunctor T))
-      ((ihomObj₀Equiv (fiber p n.vertex : SSet)
-        (∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet))).symm (piFunctor T')),
-      α.IsEquivalence := by
-  choose α hα using fun i ↦ (T i).exists_isEquivalence (T' i)
-  let H (i : Fin n.len) := ihomEdgeEquiv _ _ (α i)
-  -- The homotopies of the components assemble into a homotopy of Segal maps.
-  let K : Homotopy (piFunctor T) (piFunctor T') := .mk' (Pi.lift fun i ↦ (H i).h)
-    (Pi.hom_ext _ _ fun i ↦ by
-      rw [Category.assoc, limit.lift_π, Fan.mk_π_app, (H i).h₀]
-      exact (piFunctor_π T i).symm)
-    (Pi.hom_ext _ _ fun i ↦ by
-      rw [Category.assoc, limit.lift_π, Fan.mk_π_app, (H i).h₁]
-      exact (piFunctor_π T' i).symm)
-  refine ⟨(ihomEdgeEquiv _ _).symm K,
-    (Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt _).2 fun x ↦
-      (Edge.isEquivalence_iff_forall_isEquivalence_map_π _).2 fun i ↦
-        (Edge.isEquivalence_iff_of_edge_eq ?_).1 ((hα i).map (evalAt x _))⟩
-  have hαi : (α i).edge = yonedaEquiv (curry (H i).h) := by
-    rw [← ihomEdgeEquiv_symm_apply_edge, Equiv.symm_apply_apply]
-  have hK : CartesianMonoidalCategory.lift (const x) (𝟙 Δ[1]) ≫ (H i).h =
-      (curry K.h ≫ evalAt x _) ≫ Pi.π _ i := by
-    rw [curry_evalAt, Category.assoc, Homotopy.mk'_h, limit.lift_π, Fan.mk_π_app]
-  rw [Edge.map_edge, Edge.map_edge, Edge.map_edge, hαi, ihomEdgeEquiv_symm_apply_edge,
-    ← yonedaEquiv_comp, ← yonedaEquiv_comp, ← yonedaEquiv_comp, curry_evalAt]
-  exact congrArg yonedaEquiv (hK.trans (Category.assoc _ _ _))
-
 /-- **Under the Segal condition, the Segal map of every choice of transports is a categorical
 equivalence**: the Segal condition does not depend on the choice of transports. -/
 theorem IsSegal.isCategoricalEquivalence_piFunctor {p : X ⟶ nerve FinPointed.{u}}
@@ -141,7 +104,7 @@ theorem IsSegal.isCategoricalEquivalence_piFunctor {p : X ⟶ nerve FinPointed.{
       (Y := ⟨∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
       (ObjectProperty.homMk (piFunctor T)) := by
   obtain ⟨T', hT'⟩ := hp n
-  obtain ⟨α, hα⟩ := exists_isEquivalence_piFunctor T' T
+  obtain ⟨α, hα⟩ := CoCartesianTransport.exists_isEquivalence_piFunctor T' T
   exact hT'.of_isEquivalence α hα
 
 /-- For any choice `T` of coCartesian transports along the inert projections, the Segal

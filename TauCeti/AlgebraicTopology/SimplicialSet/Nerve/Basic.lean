@@ -446,6 +446,9 @@ lemma nerve.edgeMk_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D]
     (nerve.edgeMk f).map (nerveMap F) =
       (nerve.edgeMk (F.map f)).ofEq (nerveMap_app_nerveEquiv_symm F X).symm
         (nerveMap_app_nerveEquiv_symm F Y).symm :=
-  SSet.Edge.ext (nerveMap_app_mk₁ F f)
+  SSet.Edge.ext <| (SSet.Edge.map_edge _ _).trans <|
+    (congrArg ((nerveMap F).app _) (nerve.edgeMk_edge f)).trans <|
+      (nerveMap_app_mk₁ F f).trans <|
+        (nerve.edgeMk_edge (F.map f)).symm.trans (SSet.Edge.ofEq_edge _ _ _).symm
 
 end CategoryTheory
