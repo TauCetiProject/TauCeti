@@ -39,6 +39,7 @@ part of the pinned type-`A` graph automorphism.
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
   `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
+* `Matrix.unitaryGroup.inverseTranspose`: restriction to the standard unitary group.
 
 ## Formalization source
 
@@ -163,3 +164,35 @@ theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 
     congrArg Matrix.transpose h
 
 end Matrix
+
+namespace Matrix.unitaryGroup
+
+variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
+
+/-- Inverse transpose on `U(n)` in the standard matrix realization. -/
+def inverseTranspose : unitaryGroup n R ≃* unitaryGroup n R := by
+  let f : unitaryGroup n R → unitaryGroup n R := fun u ↦
+    ⟨GeneralLinearGroup.inverseTranspose (Unitary.toUnits u), by
+      have hu : Unitary.toUnits u ∈ unitaryGroupOf (1 : Matrix n n R) := by
+        simpa only [mem_unitaryGroupOf_iff, mul_one, Unitary.val_toUnits_apply,
+          ← mem_unitaryGroup_iff'] using u.property
+      simpa only [transpose_one, mem_unitaryGroupOf_iff, mul_one, ← mem_unitaryGroup_iff'] using
+        inverseTranspose_mem_unitaryGroupOf (K := 1) (mul_one _) hu⟩
+  have hf (u : unitaryGroup n R) : Unitary.toUnits (f u) =
+      GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) := Units.ext rfl
+  have hff : Function.Involutive f := fun u ↦ Unitary.toUnits_injective (by
+    simp only [hf, GeneralLinearGroup.inverseTranspose_inverseTranspose])
+  exact { toFun := f, invFun := f, left_inv := hff, right_inv := hff
+          map_mul' := fun u v ↦ Unitary.toUnits_injective (by simp only [hf, map_mul]) }
+
+/-- Inverse transpose of a unitary matrix, viewed in the general linear group. -/
+@[simp] theorem toUnits_inverseTranspose (u : unitaryGroup n R) :
+    Unitary.toUnits (inverseTranspose u) =
+      GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) := Units.ext rfl
+
+/-- The inverse of inverse transpose on the unitary group is inverse transpose itself. -/
+@[simp] theorem inverseTranspose_symm :
+    (inverseTranspose : unitaryGroup n R ≃* unitaryGroup n R).symm = inverseTranspose :=
+  MulEquiv.ext fun _ ↦ rfl
+
+end Matrix.unitaryGroup

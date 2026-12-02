@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
+import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.SimilarityClass
+
 /-!
 # Transposition on the general linear group
 
@@ -21,6 +24,8 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.isConj_transpose`: an invertible matrix over a field is conjugate
+  to its transpose, by `TauCeti.SimilarityClass.ofEnd_dualMap`.
 * `Matrix.GeneralLinearGroup.inv_congruence_congruence`: congruence by `g⁻¹` undoes congruence
   by `g`.
 * `Matrix.GeneralLinearGroup.congruence_injective`: congruence by `g` is injective.
@@ -105,5 +110,33 @@ theorem mul_mul_transpose_eq_iff_transpose_mul_mul_eq {B C : Matrix n n R} (hCB 
   have := key (transposeMulEquiv n g).unop (mul_eq_one_comm.mp hCB)
     (by rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose])
   rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose] at this
+
+/-- An invertible matrix over a field is conjugate to its transpose. -/
+theorem isConj_transpose {K : Type*} [Field K] (g : GL n K) :
+    IsConj g (transposeMulEquiv n g).unop := by
+  let f : Module.End K (n → K) := Matrix.mulVecLin (g : Matrix n n K)
+  obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.mp
+    (TauCeti.SimilarityClass.ofEnd_dualMap f).symm
+  let D := dotProductEquiv K n
+  let c := LinearMap.GeneralLinearGroup.ofLinearEquiv (e.trans D.symm)
+  have hc : c * toLin g = toLin (transposeMulEquiv n g).unop * c := by
+    apply Units.ext
+    apply LinearMap.ext
+    intro x
+    apply D.injective
+    have hD (y : n → K) :
+        D ((g : Matrix n n K)ᵀ *ᵥ y) = f.dualMap (D y) := by
+      apply LinearMap.ext
+      intro z
+      simp only [D, dotProductEquiv_apply_apply, LinearMap.dualMap_apply, f, Matrix.mulVecLin_apply]
+      rw [dotProduct_comm, Matrix.dotProduct_transpose_mulVec, dotProduct_comm]
+    simp only [Units.val_mul, mul_apply_eq_comp, coe_toLin, Matrix.mulVecLin_apply,
+      coe_unop_transposeMulEquiv, c, LinearMap.GeneralLinearGroup.coe_ofLinearEquiv,
+      LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, hD]
+    exact he x
+  apply isConj_iff.mpr
+  refine ⟨toLin.symm c, toLin.injective ?_⟩
+  simp only [map_mul, map_inv, MulEquiv.apply_symm_apply]
+  rw [hc, mul_inv_cancel_right]
 
 end Matrix.GeneralLinearGroup
