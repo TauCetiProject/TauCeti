@@ -105,6 +105,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   continuous linear map of a matrix, whose columns have squared norms
   `Matrix.norm_toEuclideanCLM_single_sq`, and which depends continuously on the matrix
   (`Matrix.continuous_toEuclideanCLM`) and conversely (`Matrix.continuous_toEuclideanCLM_symm`);
+* `Matrix.applyEuclideanCLM` — evaluation `A ↦ A v` of matrices at a fixed vector, as a
+  continuous linear map to Euclidean space;
 * `TauCeti.euclideanEntryCLM` — the entry `(T e_j)_i` of an operator `T` on Euclidean space, as
   a continuous linear functional of `T`, which reads off the matrix entries of
   `Matrix.toEuclideanCLM` (`TauCeti.euclideanEntryCLM_toEuclideanCLM`,
@@ -184,6 +186,25 @@ theorem euclideanEntryCLM_comp_toEuclideanCLM (i j : ι)
 end TauCeti
 
 namespace Matrix
+
+section applyEuclideanCLM
+
+variable {κ ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+
+/-- Evaluation `A ↦ A v` of matrices at a fixed vector `v`, as a continuous linear map to
+`EuclideanSpace 𝕜 κ`. -/
+def applyEuclideanCLM (v : ι → 𝕜) : Matrix κ ι 𝕜 →L[𝕜] EuclideanSpace 𝕜 κ where
+  toFun A := WithLp.toLp 2 (A *ᵥ v)
+  map_add' A B := by rw [add_mulVec, WithLp.toLp_add]
+  map_smul' c A := by rw [smul_mulVec, WithLp.toLp_smul, RingHom.id_apply]
+  cont := (PiLp.continuous_toLp 2 _).comp (continuous_id.matrix_mulVec continuous_const)
+
+@[simp]
+theorem applyEuclideanCLM_apply (v : ι → 𝕜) (A : Matrix κ ι 𝕜) :
+    applyEuclideanCLM v A = WithLp.toLp 2 (A *ᵥ v) :=
+  (rfl)
+
+end applyEuclideanCLM
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]

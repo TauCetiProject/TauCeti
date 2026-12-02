@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import Mathlib.Topology.Order.ProjIcc
+public import TauCeti.Topology.UnitInterval.SmoothTransition
 
 /-!
 # Smoothing paths by finite convex combinations
@@ -109,8 +110,9 @@ private theorem sum_smul_eq_of_isActive (f : C(unitInterval, E)) {s : Finset uni
   rw [hsum', one_smul]
 
 /-- A continuous path admits finite convex combinations with smooth scalar weights and exact
-endpoint tails. Their error, relative to the path at `smoothTransition (3 * t - 1)`, lies in any
-specified convex neighbourhood of zero. No norm, completeness or local convexity is required. -/
+endpoint tails. Their error, relative to the path at `unitInterval.smoothTransition (3 * t - 1)`,
+lies in any specified convex neighbourhood of zero. No norm, completeness or local convexity is
+required. -/
 theorem exists_smooth_convexCombination_sub_mem (f : C(unitInterval, E))
     {W : Set E} (hW : W ∈ 𝓝 (0 : E)) (hconv : Convex ℝ W) :
     ∃ (s : Finset unitInterval) (w : s → ℝ → ℝ),
@@ -118,9 +120,7 @@ theorem exists_smooth_convexCombination_sub_mem (f : C(unitInterval, E))
       (∀ i t, 0 ≤ w i t) ∧ (∀ t, ∑ i, w i t = 1) ∧
       (∀ t, t ≤ 1 / 3 → (∑ i, w i t • f i.val) = f 0) ∧
       (∀ t, 2 / 3 ≤ t → (∑ i, w i t • f i.val) = f 1) ∧
-      ∀ t, (∑ i, w i t • f i.val) -
-        f ⟨Real.smoothTransition (3 * t - 1),
-          Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩ ∈ W := by
+      ∀ t, (∑ i, w i t • f i.val) - f (unitInterval.smoothTransition (3 * t - 1)) ∈ W := by
   classical
   obtain ⟨s, ρ, hact⟩ := exists_smoothPartitionOfUnity_isActive f hW
   have hactive (i : s) (t : ℝ) (hi : ρ i t ≠ 0) :
@@ -130,6 +130,8 @@ theorem exists_smooth_convexCombination_sub_mem (f : C(unitInterval, E))
   have hθ : ContDiff ℝ ∞ θ := Real.smoothTransition.contDiff.comp (by fun_prop)
   have hθmem (t : ℝ) : θ t ∈ Icc (0 : ℝ) 1 :=
     ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+  have hpθ (t : ℝ) : p (θ t) = unitInterval.smoothTransition (3 * t - 1) := by
+    simp only [p, θ, ← unitInterval.coe_smoothTransition, projIcc_val]
   have hsum (t : ℝ) : ∑ i : s, ρ i (θ t) = 1 := by
     simpa only [finsum_eq_sum_of_fintype] using ρ.sum_eq_one (hθmem t)
   have hend := sum_smul_eq_of_isActive f ρ hactive
@@ -145,7 +147,7 @@ theorem exists_smooth_convexCombination_sub_mem (f : C(unitInterval, E))
       hconv.finsum_mem (fun i ↦ ρ.nonneg i _) (ρ.sum_eq_one (hθmem t))
         (fun i hi ↦ interior_subset (hact i _ hi).1)
     simpa only [finsum_eq_sum_of_fintype, smul_sub, Finset.sum_sub_distrib,
-      ← Finset.sum_smul, hsum, one_smul, p, projIcc_of_mem _ (hθmem t)] using hmem
+      ← Finset.sum_smul, hsum, one_smul, hpθ] using hmem
 
 /-- In a locally convex space, a continuous path in an open set can be replaced by finite
 convex combinations of its values with smooth scalar weights. The combinations stay in the
@@ -172,8 +174,6 @@ theorem exists_smooth_convexCombination_mem [LocallyConvexSpace ℝ E]
   obtain ⟨s, w, hw, hnonneg, hsum, hleft, hright, herr⟩ :=
     f.exists_smooth_convexCombination_sub_mem hW.1 hW.2
   refine ⟨s, w, hw, hnonneg, hsum, hleft, hright, fun t ↦ ?_⟩
-  simpa only [add_sub_cancel] using hWN (herr t)
-    ⟨Real.smoothTransition (3 * t - 1),
-      Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+  simpa only [add_sub_cancel] using hWN (herr t) (unitInterval.smoothTransition (3 * t - 1))
 
 end ContinuousMap

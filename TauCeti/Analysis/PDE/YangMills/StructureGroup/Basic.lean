@@ -501,7 +501,7 @@ def reindex (S : CompactMatrixStructureGroup n) (e : n ≃ m) :
         have hadj := ClosedSubgroup.matrixLieAlgebraReindexEquiv_symm_matrixAdjointRepresentation e
           g.property ((S.group.matrixLieAlgebraReindexEquiv e) X)
         rw [LieEquiv.symm_apply_apply] at hadj
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
         exact ((S.group.matrixLieAlgebraReindexEquiv e).symm_apply_eq.mp hadj).symm
     exact S.isInvariantForm_innerForm.comp_equiv_symm E fEquiv.surjective
 
@@ -655,7 +655,7 @@ def prod : CompactMatrixStructureGroup (n ⊕ m) where
     obtain rfl : g = ⟨Matrix.UnitaryGroup.sum (g₁, g₂),
         ClosedSubgroup.sum_mem_fromBlocksProd h₁ h₂⟩ :=
       Subtype.ext (Subtype.ext (by simpa using hg))
-    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
     rw [ClosedSubgroup.matrixLieAlgebraFromBlocksProdEquiv_matrixAdjointRepresentation h₁ h₂ X,
       ClosedSubgroup.matrixLieAlgebraFromBlocksProdEquiv_matrixAdjointRepresentation h₁ h₂ Y]
     simp only [LinearMap.BilinForm.prod_apply, innerForm_matrixAdjointRepresentation]
@@ -679,7 +679,7 @@ theorem prod_innerForm_apply (X Y : (S₁.group.fromBlocksProd S₂.group).matri
         S₂.innerForm (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X).2
           (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group Y).2 := by
   rw [prod_innerForm, LinearMap.compl₁₂_apply, LinearMap.BilinForm.prod_apply]
-  simp only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+  simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- The canonical Lie-algebra isomorphism
 `(S₁.prod S₂).NormedLieAlgebra` `≃ₗ⁅ℝ⁆ S₁.NormedLieAlgebra × S₂.NormedLieAlgebra`. -/

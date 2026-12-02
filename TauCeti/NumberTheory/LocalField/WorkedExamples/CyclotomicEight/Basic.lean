@@ -296,8 +296,8 @@ theorem lowerIndex_eq (σ : DyadicCyclotomicEight ≃ₐ[ℚ_[2]] DyadicCyclotom
     adjoin_integerZetaEight_sub_one_eq_top]
   have hval : σ • (integerZetaEight - 1) - (integerZetaEight - 1) =
       σ • integerZetaEight - integerZetaEight := by
-    rw [smul_sub, smul_one]
-    ring
+    apply Subtype.ext
+    simp
   rw [hval, addVal_smul_sub_integerZetaEight_of_ne_one hσ]
 
 /-- The automorphism with cyclotomic exponent five, sending `ζ₈` to `-ζ₈`. -/

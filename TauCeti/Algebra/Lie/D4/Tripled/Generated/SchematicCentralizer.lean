@@ -82,7 +82,7 @@ theorem centralizerHopfIdeal_generatedWeightTorusCoordinateMap :
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff,
     mem_quotientPointsSubgroup_weightTorusDefiningIdeal_iff_isDiag]
   -- Vanishing on the Hopf ideal is containment of its underlying ideal in the point's kernel.
-  simp only [← HopfIdeal.mem_toIdeal, ← RingHom.mem_ker, ← IsConcreteLE.le_iff]
+  simp only [← HopfIdeal.mem_toIdeal, ← RingHom.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
   rw [← BialgHom.centralizerHopfIdeal_comp_le_ker_iff
     (generatedCoordinateMap R).hom (generatedCoordinateMap_surjective R),
     hom_generatedWeightTorusCoordinateMap_comp_generatedCoordinateMap]

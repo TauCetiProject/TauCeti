@@ -385,14 +385,14 @@ theorem mem_exteriorPowerFiltration_range_inl_iff {n i : ℕ} {x : ⋀[R]^n (M �
     rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
     have hmem := Submodule.ιMulti_mem_mulTop_of_le (LinearMap.inl R M N) hs hv
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← DirectSum.apply_eq_component, prodEquivTensor_apply, _root_.exteriorPower.ιMulti_apply_coe]
     have key : Submodule.mulTop (LinearMap.inl R M N) i ≤ LinearMap.ker
         (TensorProduct.map (proj R M k) (proj R N (n - k)) ∘ₗ
           (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
           (ExteriorAlgebra.prodEquivTensor R M N).toLinearMap) :=
       (Submodule.mulTop_le_iff _).mpr fun a ha b ↦ map_proj_prodEquivTensor_map_inl_mul hk _ ha b
-    simpa only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simpa only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       AlgEquiv.toLinearMap_apply] using key hmem
   · intro hx
     rw [← (prodEquivTensor R M N n).symm_apply_apply x,

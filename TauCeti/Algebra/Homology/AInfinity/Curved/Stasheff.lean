@@ -216,6 +216,16 @@ theorem map_curvedStasheffSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A 
   simp only [curvedStasheffSum_def, stasheffTerm_def, _root_.map_sum, map_smul, evalNat_def, hf,
     apply_replaceBlock f]
 
+/-- **Naturality of the curvature insertions.** A linear map which intertwines two families of
+operations sends the curvature insertions of a family `c` to those of its image. -/
+theorem map_curvatureInsertionSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A →ₗ[R] B)
+    (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ B) B)
+    (hf : ∀ (k : ℕ) (y : Fin k → A), f (m k y) = m' k fun i ↦ f (y i)) (c : ℕ → A) (n : ℕ) :
+    f (curvatureInsertionSum m x c n) =
+      curvatureInsertionSum m' (fun i ↦ f (x i)) (fun p ↦ f (c p)) n := by
+  simp only [curvatureInsertionSum_def, _root_.map_sum, map_smul, evalNat_def, hf,
+    apply_replaceBlock f]
+
 end CurvedStasheff
 
 section CurvedStasheffGroup

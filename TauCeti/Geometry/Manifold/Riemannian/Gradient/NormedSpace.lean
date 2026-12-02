@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Gradient
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
@@ -20,10 +21,13 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
-length `2 ‖x‖`, the negated squared norm has gradient `-2x`, and the squared norm of an orthogonal
-projection `P` has gradient `2 P x`. For an arbitrary Riemannian metric on a normed space, the
-gradient is read in linear coordinates through its pairing with constant vectors, and its squared
-length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field `g`.
+length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has gradient `2 (x - c)`, of length
+`2 ‖x - c‖`, the negated squared norm has gradient `-2x`, the negated squared distance has
+gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, and
+the quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`.
+For an arbitrary Riemannian metric on a normed space, the gradient is read in linear coordinates
+through its pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the
+metric coefficient field `g`.
 
 Every nonzero continuous linear functional has nonzero gradient for any positive Riemannian
 metric. In particular, the first-coordinate function has nonzero gradient, whose normalization
@@ -104,6 +108,25 @@ theorem _root_.Submodule.fromTangentSpace_mgradient_norm_sq_starProjection {F : 
   rw [mgradient_eq_gradient_of_eq rfl, (K.hasGradientAt_norm_sq_starProjection x).gradient]
   exact NormedSpace.fromTangentSpace_apply _ _
 
+/-- In the standard flat metric, the gradient of `x ↦ ⟪A x, x⟫` for a symmetric `A`, read in `F`,
+is `2 A x`. -/
+theorem _root_.LinearMap.IsSymmetric.fromTangentSpace_mgradient_inner_apply_self_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {A : F →L[ℝ] F} (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (A y) y) x) =
+      (2 : ℝ) • A x := by
+  rw [mgradient_eq_gradient_of_eq rfl, (hA.hasGradientAt_inner_apply_self x).gradient]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- In the standard flat metric, the gradient of `x ↦ ⟪A x, x⟫` for a symmetric `A` has length
+`2 ‖A x‖`. -/
+theorem _root_.LinearMap.IsSymmetric.norm_mgradient_inner_apply_self_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {A : F →L[ℝ] F}
+    (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (A y) y) x‖ = 2 * ‖A x‖ := by
+  rw [norm_tangentSpace_vectorSpace, hA.fromTangentSpace_mgradient_inner_apply_self_model_space,
+    norm_smul, Real.norm_two]
+
 /-- The gradient of the squared norm in the standard flat metric is the radial vector field: read
 in `F` through `NormedSpace.fromTangentSpace`, it is `2 • x`.
 
@@ -128,6 +151,24 @@ theorem norm_mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
   rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sq_model_space, norm_smul,
     Real.norm_two]
 
+/-- In the standard flat metric, the gradient of the squared distance to `c`, read in `F`, is
+`2 (x - c)`. -/
+@[simp]
+theorem fromTangentSpace_mgradient_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x) =
+      (2 : ℝ) • (x - c) := by
+  rw [mgradient_eq_gradient_of_eq rfl, gradient_norm_sq_sub]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- In the standard flat metric, the gradient of the squared distance to `c` has length
+`2 ‖x - c‖`. -/
+theorem norm_mgradient_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x‖ = 2 * ‖x - c‖ := by
+  rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sub_sq_model_space,
+    norm_smul, Real.norm_two]
+
 /-- The gradient of the negated squared norm in the standard flat metric is `-2x`. -/
 @[simp]
 theorem mgradient_neg_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
@@ -148,6 +189,22 @@ theorem norm_mgradient_neg_norm_sq_model_space {F : Type*} [NormedAddCommGroup F
     ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ -‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
   dsimp only
   rw [← Pi.neg_def, mgradient_neg, norm_neg, norm_mgradient_norm_sq_model_space]
+
+/-- In the standard flat metric, the gradient of the negated squared distance to `c`, read in `F`,
+is `-2 (x - c)`. -/
+@[simp]
+theorem fromTangentSpace_mgradient_neg_norm_sub_sq_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ -‖y - c‖ ^ (2 : ℕ)) x) =
+      -((2 : ℝ) • (x - c)) := by
+  rw [← Pi.neg_def, mgradient_neg, map_neg, fromTangentSpace_mgradient_norm_sub_sq_model_space]
+
+/-- In the standard flat metric, the gradient of the negated squared distance to `c` has length
+`2 ‖x - c‖`. -/
+theorem norm_mgradient_neg_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ -‖y - c‖ ^ (2 : ℕ)) x‖ = 2 * ‖x - c‖ := by
+  rw [← Pi.neg_def, mgradient_neg, norm_neg, norm_mgradient_norm_sub_sq_model_space]
 
 /-- A genuine nonzero linear defining functional has nonzero native metric gradient. -/
 theorem _root_.ContinuousLinearMap.mgradient_ne_zero {F : Type*} [NormedAddCommGroup F]

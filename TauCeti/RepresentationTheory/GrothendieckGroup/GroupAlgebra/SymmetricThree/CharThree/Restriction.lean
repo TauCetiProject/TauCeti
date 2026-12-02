@@ -54,7 +54,7 @@ private theorem resK0_eq_basisEquiv :
         (symmetricThreeStabilizerSimpleClassBasis k a) (Equiv.refl Bool)).toLinearMap := by
   apply (symmetricThreeCharThreeSimpleClassBasis k).ext
   intro b
-  simpa only [AddMonoidHom.coe_toIntLinearMap, LinearEquiv.coe_coe,
+  simpa only [AddMonoidHom.coe_toIntLinearMap, LinearEquiv.coe_toLinearMap,
     Module.Basis.equiv_apply, Equiv.refl_apply] using
     resK0_stabilizer_perm_fin_three_simpleClassBasis_apply k a b
 
@@ -71,7 +71,7 @@ theorem symmetricThreeStabilizerSimpleClassBasis_repr_resK0
       (symmetricThreeCharThreeSimpleClassBasis k).repr.toLinearMap := by
     apply (symmetricThreeCharThreeSimpleClassBasis k).ext
     intro b
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       AddMonoidHom.coe_toIntLinearMap, resK0_stabilizer_perm_fin_three_simpleClassBasis_apply,
       Module.Basis.repr_self]
   exact DFunLike.congr_fun h x

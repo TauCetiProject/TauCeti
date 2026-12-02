@@ -195,7 +195,7 @@ noncomputable def gradedCochainComplexHom (f : M →ₗ[R] N)
       -- terms are the grading submodules themselves, so both sides are ambient values.
       dsimp [gradedCochainComplex, ModuleCat.hom_comp, LinearMap.comp_apply]
       simp only [CochainComplex.of_d]
-      exact hcomm p (gradedCochainComplexXEquiv p x))
+      exact (hcomm p (gradedCochainComplexXEquiv p x)).symm)
 
 /-- On a homogeneous element, the induced cochain map is the original linear map. -/
 @[simp]
@@ -501,8 +501,8 @@ noncomputable def gradedCochainComplexMap (f : M →ₗ[R] N)
     change ULift.{max uN uExtra} (ℳ i) at x
     simp only [CochainComplex.of_d]
     -- Unwrap the two `ULift` values and the restricted maps to apply `hcomm`.
-    change dN (f x.down.val) = f (dM x.down.val)
-    exact hcomm i x.down)
+    change f (dM x.down.val) = dN (f x.down.val)
+    exact (hcomm i x.down).symm)
 
 /-- On a homogeneous element, the induced cochain map is the original linear map. -/
 @[simp]

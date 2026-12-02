@@ -54,6 +54,10 @@ at `H²(G, M)`.
 * `TauCeti.ContCohomology.explicitInfl1_injective`: inflation is injective in degree `1`.
 * `TauCeti.ContCohomology.explicitInfRes_exact`: the image of inflation is exactly the kernel of
   restriction in degree `1`.
+* `TauCeti.ContCohomology.explicitInfl1_bijective_of_subsingleton`: inflation is bijective in
+  degree `1` when `H¹(N, M)` vanishes.
+* `TauCeti.ContCohomology.explicitInfl1_bot_bijective`: for `N = 1`, inflation is bijective in
+  degree `1`.
 * `TauCeti.ContCohomology.finite_ker_explicitRes1`: for `N` of finite index with finite invariants
   `M ^ N`, the kernel of restriction in degree `1` is finite.
 * `TauCeti.ContCohomology.explicitInfl2_injective`: inflation is injective in degree `2` when
@@ -371,6 +375,21 @@ theorem explicitInfRes_exact :
       simp [hzdef, ← h]
     exact ⟨(descendZ1 z hzN : H1 (G ⧸ N) (FixedPoints.addSubgroup N M)),
       (explicitInfl1_descendZ1 z hzN).trans hzc⟩
+
+/-- **Inflation is bijective in degree one when `H¹(N, M)` vanishes.** Restriction to `N` is then
+zero, so by exactness of the inflation-restriction sequence every class is inflated, and inflation
+is injective. -/
+theorem explicitInfl1_bijective_of_subsingleton [Subsingleton (H1 N M)] :
+    Function.Bijective (explicitInfl1 G M N) :=
+  ⟨explicitInfl1_injective G M N, fun x ↦
+    (explicitInfRes_exact G M N).ge (Subsingleton.elim (explicitRes1 G M N x) 0)⟩
+
+/-- **Inflation-restriction for `N = 1`.** The trivial subgroup has vanishing `H¹`, so inflation
+`H¹(G ⧸ 1, M ^ 1) → H¹(G, M)` is bijective. -/
+theorem explicitInfl1_bot_bijective
+    [ContinuousSMul (G ⧸ (⊥ : Subgroup G)) (FixedPoints.addSubgroup (⊥ : Subgroup G) M)] :
+    Function.Bijective (explicitInfl1 G M ⊥) :=
+  explicitInfl1_bijective_of_subsingleton G M ⊥
 
 /-- **The kernel of restriction to a subgroup of finite index is finite** when the invariants
 `M ^ N` are finite. By exactness of the inflation-restriction sequence the kernel is the image of

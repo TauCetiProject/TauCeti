@@ -26,6 +26,8 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.map_sum_of_pairwise_isOrtho`: a quadratic map is additive across a finite sum of
   pairwise `Q`-orthogonal vectors.
 * `QuadraticMap.isRefl_polarBilin`: the polar bilinear map of any quadratic map is reflexive.
+* `QuadraticMap.map_add_of_mem_ker_polarBilin`: a quadratic map is additive along the kernel of
+  its polar form.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
 * `QuadraticMap.polar_eq_two_nsmul_associated`: when `2` is invertible, the polar form is twice
@@ -121,6 +123,13 @@ theorem map_sum_of_pairwise_isOrtho {R M P ι : Type*} [CommRing R] [AddCommGrou
 theorem isRefl_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) : Q.polarBilin.IsRefl :=
   fun x y ↦ (polar_comm Q y x).trans
+
+/-- A quadratic map is additive along its polar kernel: `Q (x + y) = Q x + Q y` as soon as `y` is
+orthogonal to everything. -/
+theorem map_add_of_mem_ker_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) (x : M) {y : M}
+    (hy : y ∈ LinearMap.ker (polarBilin Q)) : Q (x + y) = Q x + Q y :=
+  (isOrtho_polarBilin.mp (LinearMap.congr_fun hy x)).symm
 
 /-- The polar bilinear form of a scalar-valued quadratic map is symmetric. -/
 theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]

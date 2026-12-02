@@ -97,7 +97,7 @@ lemma mem_canonicalReps [ModularFormClass F 𝒮ℒ k] {f : F} {p : ℍ} : p ∈
 
 private lemma ne_elliptic_of_mem_canonicalReps [ModularFormClass F 𝒮ℒ k] {f : F}
     {p : ℍ} (hp : p ∈ canonicalReps f) :
-    p ≠ I ∧ p ≠ ρ ∧ p ≠ (1 : ℝ) +ᵥ ρ := by
+    p ≠ UpperHalfPlane.I ∧ p ≠ ρ ∧ p ≠ (1 : ℝ) +ᵥ ρ := by
   have hcond := (mem_canonicalReps.mp hp).2
   refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩ <;> subst h <;>
     rcases hcond with ⟨hgt, habs⟩ | ⟨hre, hgt⟩ | ⟨hne, _, hre⟩
@@ -114,7 +114,7 @@ private lemma ne_elliptic_of_mem_canonicalReps [ModularFormClass F 𝒮ℒ k] {f
 /-- The canonical representatives lie in the non-elliptic orbits. -/
 theorem orbit_mk_ne_I_and_ne_ρ_of_mem_canonicalReps [ModularFormClass F 𝒮ℒ k] {f : F}
     {p : ℍ} (hp : p ∈ canonicalReps f) :
-    (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' I ∧
+    (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' UpperHalfPlane.I ∧
       (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' ρ := by
   obtain ⟨hne_I, hne_ρ, hne_vadd⟩ := ne_elliptic_of_mem_canonicalReps hp
   have hfd : p ∈ 𝒟 := (mem_fdZeros.mp (mem_canonicalReps.mp hp).1).1
@@ -136,7 +136,7 @@ theorem orbit_mk_injOn_canonicalReps [ModularFormClass F 𝒮ℒ k] (f : F) :
 
 /-- Every non-elliptic orbit of nonzero order has a representative among the canonical ones. -/
 theorem exists_mem_canonicalReps_orbit_mk_eq [ModularFormClass F 𝒮ℒ k] {f : F}
-    {q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ} (hqI : q ≠ Quotient.mk'' I)
+    {q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ} (hqI : q ≠ Quotient.mk'' UpperHalfPlane.I)
     (hqρ : q ≠ Quotient.mk'' ρ) (hq : orderOfVanishingOnOrbit f q ≠ 0) :
     ∃ p ∈ canonicalReps f, Quotient.mk'' p = q := by
   obtain ⟨z, rfl⟩ := q.exists_rep

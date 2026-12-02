@@ -23,7 +23,7 @@ standard character of `𝔸_f` (`finiteAdeleAddChar`) and `μ_f` the Haar measur
 (`finiteAdeleHaar`). This file develops the Fourier transform
 `𝓕_f g (y) = ∫ ψ_f (-x y) g (x) dμ_f (x)` (`finiteAdeleFourier`) on the space `C_c^∞(𝔸_f)` of
 locally constant compactly supported functions, the finite part of the adelic Schwartz–Bruhat
-space of `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat`.
+space of `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic`.
 
 The lattices are the adelic ideals `I Ô = finiteAdelicIdeal I` of the nonzero fractional ideals
 `I`; when a finite idele `t` represents `I`, `I Ô = t Ô`. For any Dedekind domain they form a

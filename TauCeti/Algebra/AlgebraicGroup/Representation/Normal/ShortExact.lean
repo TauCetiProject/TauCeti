@@ -238,12 +238,12 @@ theorem mem_fixedSubcomodule_iff (h : IsShortExact p i) {m : M} :
 the coaction of `N` corestricted along `i`. -/
 theorem mem_fixedSubcomodule_iff_mem_corestrict (h : IsShortExact p i) {m : M} :
     m ∈ h.fixedSubcomodule M ↔
-      letI : Comodule k N M := Corestrict (i.hom : G →ₗc[k] N)
+      letI : Comodule k N M := Corestrict i.hom.toCoalgHom
       m ∈ Comodule.fixedSubcomodule k N M := by
-  let _ : Comodule k N M := Corestrict (i.hom : G →ₗc[k] N)
+  let _ : Comodule k N M := Corestrict i.hom.toCoalgHom
   rw [h.mem_fixedSubcomodule_iff, Comodule.mem_fixedSubcomodule, Comodule.corestrict_coact_apply,
     ← LinearMap.lTensor_def,
-    show (i.hom : G →ₗc[k] N).toLinearMap = i.hom from LinearMap.ext fun _ ↦ by simp]
+    show i.hom.toCoalgHom.toLinearMap = i.hom from LinearMap.ext fun _ ↦ by simp]
 
 /-- `G` acts on the vectors fixed by `N` through `Q`: their coaction lands in `M^N ⊗ p (O(Q))`. -/
 theorem coact_mem_range_lTensor (h : IsShortExact p i) (x : h.fixedSubcomodule M) :
@@ -261,9 +261,9 @@ theorem coact_mem_range_lTensor (h : IsShortExact p i) (x : h.fixedSubcomodule M
 `h.fixedSubcomodule M` descends uniquely along `p`. -/
 theorem existsUnique_comoduleFactor (h : IsShortExact p i) :
     ∃! σ : Comodule k Q (h.fixedSubcomodule M),
-      (p.hom : Q →ₗc[k] G).toLinearMap.lTensor (h.fixedSubcomodule M) ∘ₗ σ.coact =
+      p.hom.toCoalgHom.toLinearMap.lTensor (h.fixedSubcomodule M) ∘ₗ σ.coact =
         coact (R := k) (C := G) :=
-  (CoalgHom.existsUnique_comoduleFactor_iff (p.hom : Q →ₗc[k] G)
+  (CoalgHom.existsUnique_comoduleFactor_iff p.hom.toCoalgHom
     h.faithfullyFlat.injective).mpr h.coact_mem_range_lTensor
 
 end CommHopfAlgCat.IsShortExact

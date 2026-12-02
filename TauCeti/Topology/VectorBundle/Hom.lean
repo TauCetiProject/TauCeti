@@ -26,7 +26,10 @@ continuous family of linear maps between the model fibres
 Consequently a continuous fibrewise linear equivalence, or one whose underlying continuous linear
 maps form a continuous Hom-bundle section, gives a homeomorphism of total spaces
 (`TauCeti.bundleHomeomorph`, `TauCeti.bundleHomeomorphOfHom`): continuity of the inverse need not
-be supplied separately.
+be supplied separately. So a section is continuous exactly when its image under a continuous
+fibrewise linear equivalence is (`TauCeti.continuous_totalSpaceMk_iff_bundleHomeomorph`), and the
+inverse equivalence carries continuous sections to continuous sections
+(`TauCeti.continuous_totalSpaceMk_bundle_symm`).
 
 We also prove local continuity of inversion for Hom-bundle sections with a Banach model
 source. This local result does not require finite rank or invertibility away from the
@@ -540,6 +543,23 @@ theorem bundleHomeomorph_symm_apply (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
     (he : Continuous (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))
     (p : TotalSpace F₂ E₂) : (bundleHomeomorph e he).symm p = ⟨p.proj, (e p.proj).symm p.snd⟩ :=
   (rfl)
+
+/-- **Sections through a continuous fibrewise linear equivalence**: a section `ψ` of `E₁` is
+continuous exactly when its image `x ↦ e x (ψ x)` is a continuous section of `E₂`. -/
+theorem continuous_totalSpaceMk_iff_bundleHomeomorph (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
+    (he : Continuous (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))
+    {ψ : ∀ x, E₁ x} :
+    Continuous (fun x ↦ TotalSpace.mk' F₁ x (ψ x)) ↔
+      Continuous (fun x ↦ TotalSpace.mk' F₂ x (e x (ψ x))) :=
+  (bundleHomeomorph e he).comp_continuous_iff.symm
+
+/-- **Inverse images of continuous sections**: for a continuous fibrewise linear equivalence `e`,
+a continuous section `φ` of `E₂` gives the continuous section `x ↦ (e x).symm (φ x)` of `E₁`. -/
+theorem continuous_totalSpaceMk_bundle_symm (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
+    (he : Continuous (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))
+    {φ : ∀ x, E₂ x} (hφ : Continuous (fun x ↦ TotalSpace.mk' F₂ x (φ x))) :
+    Continuous (fun x ↦ TotalSpace.mk' F₁ x ((e x).symm (φ x))) :=
+  (bundleHomeomorph e he).symm.continuous.comp hφ
 
 end
 
