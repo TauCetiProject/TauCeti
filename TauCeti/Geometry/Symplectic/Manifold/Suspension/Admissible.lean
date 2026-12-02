@@ -53,11 +53,10 @@ No `φ`-invariant almost complex structure on `M` and no path of structures acro
 satisfying the seam identity, by
 `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eq_iff`.
 
-Any two such structures are joined through compatible ones. For smooth complex structures `J₀`
-and `J₁` on `V`, both compatible with `ω_v`, the Cayley path `J_t` of
-`TauCeti.Bundle.ContinuousComplexStructure.cayleyPath` from `J₀` to `J₁` consists of smooth
-`ω_v`-compatible complex structures on `V`, jointly smooth in `(t, q)`. Their block structures are
-therefore `Ω`-compatible
+For smooth complex structures `J₀` and `J₁` on `V`, both compatible with `ω_v`, the Cayley path
+`J_t` of `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath` from `J₀` to `J₁` consists of
+smooth `ω_v`-compatible complex structures on `V`. Their block structures are therefore
+`Ω`-compatible at every time
 (`TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath`),
 and they are the block structure of `J₀` for `t ≤ 0` and that of `J₁` for `t ≥ 1`
 (`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_nonpos`,

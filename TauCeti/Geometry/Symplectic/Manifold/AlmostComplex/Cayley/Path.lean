@@ -110,28 +110,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {σ : SmoothTwoForm I M} {J₀ J₁ : SmoothAlmostComplexStructure I M}
   (h₀ : σ.Compatible J₀) (h₁ : σ.Tames J₁)
 
-include h₀ in
-/-- Read in the tangent trivialization at `x₀`, the Cayley denominator `1 - J₀ L` of a tame
-structure `L` is invertible at `x₀`. -/
-private theorem isUnit_one_sub_inCoordinates_mul {L : SmoothAlmostComplexStructure I M}
-    (hL : σ.Tames L) (x₀ : M) :
-    IsUnit (1 - ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x₀ x₀ x₀
-        (J₀.toEndomorphism x₀) *
-      ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x₀ x₀ x₀
-        (L.toEndomorphism x₀)) := by
-  let : NormedAddCommGroup (TangentSpace I x₀) := inferInstanceAs (NormedAddCommGroup E)
-  let : NormedSpace ℝ (TangentSpace I x₀) := inferInstanceAs (NormedSpace ℝ E)
-  let e := trivializationAt E (TangentSpace I) x₀
-  have hx₀ : x₀ ∈ e.baseSet := mem_baseSet_trivializationAt E (TangentSpace I) x₀
-  let φ₀ := (e.continuousLinearEquivAt ℝ x₀ hx₀).conjContinuousAlgEquiv
-  -- Reading in coordinates at `x₀` is conjugation by an algebra isomorphism.
-  rw [ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hx₀,
-    ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hx₀, ← map_mul, ← map_one φ₀,
-    ← map_sub]
-  exact ((h₀.compatibleAt x₀).tames.isUnit_one_sub_mul_of_toLinearMap
-    (h₀.isNondegenerate.tames_iff.mp hL x₀) (J₀.almostComplexStructureAt_toLinearMap x₀).symm
-    (L.almostComplexStructureAt_toLinearMap x₀).symm).map φ₀
-
 section Family
 
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
@@ -460,7 +438,12 @@ theorem contMDiffAt_of_cayley_eq_sum {ι : Type*} [Fintype ι]
     ((contMDiffAt_hom_bundle _).mp (hLs i)).2
   -- In coordinates, the Cayley denominators of the `L i` are units at `y₀`.
   let φ₀ := (e.continuousLinearEquivAt ℝ x₀ hx₀).conjContinuousAlgEquiv
-  have hu (i : ι) : IsUnit (1 - A y₀ * B i y₀) := isUnit_one_sub_inCoordinates_mul h₀ (hL i y₀) x₀
+  have hu (i : ι) : IsUnit (1 - A y₀ * B i y₀) :=
+    (ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff hx₀).2
+      (SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E)
+        (h₀.compatibleAt x₀).tames (h₀.isNondegenerate.tames_iff.mp (hL i y₀) x₀)
+        (J₀.almostComplexStructureAt_toLinearMap x₀).symm
+        ((L i y₀).almostComplexStructureAt_toLinearMap x₀).symm)
   let C := fun y => ∑ i, a i y • cayleyFormula (A y) (B i y)
   have hC : ContMDiffAt IN 𝓘(ℝ, E →L[ℝ] E) n C y₀ :=
     contMDiffAt_finsetSum fun i _ =>

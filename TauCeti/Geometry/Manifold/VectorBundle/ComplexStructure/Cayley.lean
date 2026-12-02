@@ -42,9 +42,9 @@ with the rational expression (`ContinuousLinearMap.inCoordinates_cayleyPathFormu
 expression is continuous, respectively `C^n`, as a section of the endomorphism bundle along any
 continuous, respectively `C^n`, base map wherever its two denominators are invertible
 (`ContinuousAt.cayleyPathFormula_hom_bundle`, `ContMDiffAt.cayleyPathFormula_hom_bundle`). In
-particular, for smooth `J₀` and `J₁` the path is jointly smooth in the time and the base point
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath`), and the same holds for
-smooth families of endpoints and times over a parameter manifold
+particular, for `C^n` structures `J₀` and `J₁` the path is jointly `C^n` in the time and the base
+point (`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath`), and the same holds for
+`C^n` families of endpoints and times over a parameter manifold
 (`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`).
 
 For the tangent bundle of a manifold, the Cayley path of smooth almost complex structures is
@@ -72,7 +72,8 @@ no smoothness of `σ` is used.
   `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath_self`: the path is constant on both
   collars, and constant when its endpoints agree.
 * `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath`,
-  `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`: joint smoothness.
+  `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`: joint `C^n`
+  regularity in the time and the base point.
 
 ## References
 
@@ -108,23 +109,24 @@ theorem ContinuousLinearMap.inCoordinates_cayleyPathFormula {b₀ b : B}
         (inCoordinates F V F V b₀ b b₀ b C) := by
   simp only [inCoordinates_eq_conjContinuousAlgEquiv hb, TauCeti.map_cayleyPathFormula]
 
-/-- The two denominators of the Cayley path expression stay invertible when the endomorphisms are
-read in the coordinates of the trivialization at their own base point. -/
-private theorem isUnit_inCoordinates_cayley {b₀ : B} {c : ℝ} {A C : V b₀ →L[ℝ] V b₀}
-    (hu₁ : IsUnit (1 - A * C)) (hu₂ : IsUnit (1 - c • TauCeti.cayleyFormula A C)) :
-    IsUnit (1 - ContinuousLinearMap.inCoordinates F V F V b₀ b₀ b₀ b₀ A *
-        ContinuousLinearMap.inCoordinates F V F V b₀ b₀ b₀ b₀ C) ∧
-      IsUnit (1 - c • TauCeti.cayleyFormula
-        (ContinuousLinearMap.inCoordinates F V F V b₀ b₀ b₀ b₀ A)
-        (ContinuousLinearMap.inCoordinates F V F V b₀ b₀ b₀ b₀ C)) := by
-  have hb₀ := mem_baseSet_trivializationAt F V b₀
-  let φ := ((trivializationAt F V b₀).continuousLinearEquivAt ℝ b₀ hb₀).conjContinuousAlgEquiv
-  simp only [ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hb₀]
-  refine ⟨?_, ?_⟩
-  · rw [← map_mul, ← map_one φ, ← map_sub]
-    exact hu₁.map φ
-  · rw [← TauCeti.map_cayleyFormula, ← map_smul, ← map_one φ, ← map_sub]
-    exact hu₂.map φ
+/-- Read in the coordinates of a trivialization, the first denominator `1 - A C` of the Cayley path
+expression is invertible exactly when it is invertible on the fibre. -/
+theorem ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff {b₀ b : B}
+    (hb : b ∈ (trivializationAt F V b₀).baseSet) {A C : V b →L[ℝ] V b} :
+    IsUnit (1 - inCoordinates F V F V b₀ b b₀ b A * inCoordinates F V F V b₀ b b₀ b C) ↔
+      IsUnit (1 - A * C) := by
+  simp only [inCoordinates_eq_conjContinuousAlgEquiv hb, TauCeti.isUnit_one_sub_map_mul_map_iff]
+
+/-- Read in the coordinates of a trivialization, the second denominator `1 - c C'` of the Cayley
+path expression, for the Cayley coordinate `C'` of `C` relative to `A`, is invertible exactly when
+it is invertible on the fibre. -/
+theorem ContinuousLinearMap.isUnit_one_sub_smul_cayleyFormula_inCoordinates_iff {b₀ b : B}
+    (hb : b ∈ (trivializationAt F V b₀).baseSet) {c : ℝ} {A C : V b →L[ℝ] V b} :
+    IsUnit (1 - c • TauCeti.cayleyFormula (inCoordinates F V F V b₀ b b₀ b A)
+        (inCoordinates F V F V b₀ b b₀ b C)) ↔
+      IsUnit (1 - c • TauCeti.cayleyFormula A C) := by
+  simp only [inCoordinates_eq_conjContinuousAlgEquiv hb,
+    TauCeti.isUnit_one_sub_smul_cayleyFormula_map_iff]
 
 variable [CompleteSpace F]
 
@@ -147,7 +149,8 @@ theorem ContinuousAt.cayleyPathFormula_hom_bundle {P : Type*} [TopologicalSpace 
   rw [continuousAt_hom_bundle]
   refine ⟨hf, ?_⟩
   have hb₀ := mem_baseSet_trivializationAt F V (f q₀)
-  obtain ⟨hu₁', hu₂'⟩ := isUnit_inCoordinates_cayley (F := F) hu₁ hu₂
+  have hu₁' := (ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff hb₀).2 hu₁
+  have hu₂' := (ContinuousLinearMap.isUnit_one_sub_smul_cayleyFormula_inCoordinates_iff hb₀).2 hu₂
   -- In coordinates, the expression is the composite of the smooth rational map on operators with
   -- the coordinates of `c`, `A` and `C`.
   refine ((TauCeti.contDiffAt_cayleyPathFormula (n := 0) hu₁' hu₂').continuousAt.comp
@@ -184,7 +187,8 @@ theorem ContMDiffAt.cayleyPathFormula_hom_bundle {n : WithTop ℕ∞} {f : P →
   rw [contMDiffAt_hom_bundle]
   refine ⟨hf, ?_⟩
   have hb₀ := mem_baseSet_trivializationAt F V (f q₀)
-  obtain ⟨hu₁', hu₂'⟩ := isUnit_inCoordinates_cayley (F := F) hu₁ hu₂
+  have hu₁' := (ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff hb₀).2 hu₁
+  have hu₂' := (ContinuousLinearMap.isUnit_one_sub_smul_cayleyFormula_inCoordinates_iff hb₀).2 hu₂
   -- In coordinates, the expression is the composite of the smooth rational map on operators with
   -- the coordinates of `c`, `A` and `C`.
   refine ((TauCeti.contDiffAt_cayleyPathFormula hu₁' hu₂').comp_contMDiffAt
@@ -231,16 +235,12 @@ private theorem isUnit_cayley {c : ℝ} (hc : |c| ≤ 1) :
     IsUnit (1 - J₀ b * J₁ b) ∧ IsUnit (1 - c • cayleyFormula (J₀ b) (J₁ b)) := by
   have h₀' := h₀.transport K.toLinearEquiv
   have h₁' := h₁.transport K.toLinearEquiv
-  have hu₁ := h₀'.tames.isUnit_one_sub_mul_of_toLinearMap h₁' (toLinearMap_conj K J₀)
-    (toLinearMap_conj K J₁)
-  have hu₂ := h₀'.isUnit_one_sub_smul_cayleyFormula h₁' hc (toLinearMap_conj K J₀)
-    (toLinearMap_conj K J₁)
-  rw [← map_mul, ← map_one K.conjContinuousAlgEquiv, ← map_sub] at hu₁
-  rw [← map_cayleyFormula, ← map_smul, ← map_one K.conjContinuousAlgEquiv, ← map_sub] at hu₂
-  exact ⟨by simpa only [ContinuousAlgEquiv.symm_apply_apply] using
-      hu₁.map K.conjContinuousAlgEquiv.symm,
-    by simpa only [ContinuousAlgEquiv.symm_apply_apply] using
-      hu₂.map K.conjContinuousAlgEquiv.symm⟩
+  exact ⟨(isUnit_one_sub_map_mul_map_iff K.conjContinuousAlgEquiv).1
+      (h₀'.tames.isUnit_one_sub_mul_of_toLinearMap h₁' (toLinearMap_conj K J₀)
+        (toLinearMap_conj K J₁)),
+    (isUnit_one_sub_smul_cayleyFormula_map_iff K.conjContinuousAlgEquiv).1
+      (h₀'.isUnit_one_sub_smul_cayleyFormula h₁' hc (toLinearMap_conj K J₀)
+        (toLinearMap_conj K J₁))⟩
 
 /-- Transported to the model fibre, the Cayley path expression in `J₀ b` and `J₁ b` is the linear
 Cayley path between the transported structures. -/
@@ -286,12 +286,7 @@ def cayleyPath (h₀ : ∀ b, (σ b).Compatible (J₀.almostComplexStructureAt b
   comp_self b := by
     -- Transported to the model fibre, this is the square of an almost complex structure.
     ext v
-    rw [ContinuousLinearMap.comp_apply,
-      cayleyPathFormula_apply_eq (fiberModelEquiv b) (h₀ b) (h₁ b),
-      cayleyPathFormula_apply_eq (fiberModelEquiv b) (h₀ b) (h₁ b),
-      ContinuousLinearEquiv.apply_symm_apply, AlmostComplexStructure.apply_apply, map_neg,
-      ContinuousLinearEquiv.symm_apply_apply]
-    simp
+    simp [cayleyPathFormula_apply_eq (fiberModelEquiv b) (h₀ b) (h₁ b)]
   continuous := continuous_iff_continuousAt.2 fun b ↦
     ContinuousAt.cayleyPathFormula_hom_bundle continuousAt_id continuousAt_const
       J₀.continuous.continuousAt J₁.continuous.continuousAt
@@ -356,24 +351,24 @@ theorem cayleyPath_self (t : ℝ) : cayleyPath h₀ (fun b ↦ (h₀ b).tames) t
 variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B]
   {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P] {n : ℕ∞}
 
 /-- **Smooth families of Cayley paths.** For families `K₀ p` of complex structures compatible with
-`σ` and `K₁ p` of complex structures tamed by `σ`, depending smoothly on a parameter `p` in a
-manifold `P` in the sense that `(p, b) ↦ K₀ p b` and `(p, b) ↦ K₁ p b` are smooth sections of the
-endomorphism bundle along the projection `P × B → B`, and a smooth time `τ p`, the Cayley paths
-`(p, b) ↦ cayleyPath (K₀ p) (K₁ p) (τ p) b` form a smooth section along the same projection. -/
+`σ` and `K₁ p` of complex structures tamed by `σ`, depending `C^n` on a parameter `p` in a
+manifold `P` in the sense that `(p, b) ↦ K₀ p b` and `(p, b) ↦ K₁ p b` are `C^n` sections of the
+endomorphism bundle along the projection `P × B → B`, and a `C^n` time `τ p`, the Cayley paths
+`(p, b) ↦ cayleyPath (K₀ p) (K₁ p) (τ p) b` form a `C^n` section along the same projection. -/
 theorem contMDiff_cayleyPath_family {K₀ K₁ : P → ContinuousComplexStructure F V}
     (hc₀ : ∀ p b, (σ b).Compatible ((K₀ p).almostComplexStructureAt b))
     (hc₁ : ∀ p b, (σ b).Tames ((K₁ p).almostComplexStructureAt b))
-    (hs₀ : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (hs₀ : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) q.2
         (K₀ q.1 q.2)))
-    (hs₁ : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (hs₁ : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) q.2
         (K₁ q.1 q.2)))
-    {τ : P → ℝ} (hτ : ContMDiff IP 𝓘(ℝ) ∞ τ) :
-    ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    {τ : P → ℝ} (hτ : ContMDiff IP 𝓘(ℝ) n τ) :
+    ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) q.2
         (cayleyPath (hc₀ q.1) (hc₁ q.1) (τ q.1) q.2)) := fun q₀ ↦
   ContMDiffAt.cayleyPathFormula_hom_bundle contMDiffAt_snd
@@ -384,29 +379,29 @@ theorem contMDiff_cayleyPath_family {K₀ K₁ : P → ContinuousComplexStructur
     (isUnit_cayley (fiberModelEquiv q₀.2) (hc₀ q₀.1 q₀.2) (hc₁ q₀.1 q₀.2)
       (smoothTransition.abs_le_one (τ q₀.1))).2
 
-/-- **The Cayley path is jointly smooth.** For smooth `J₀` and `J₁`, `(t, b) ↦ J_t b` is a smooth
-section of the endomorphism bundle of `V` along the projection `ℝ × B → B`. -/
+/-- **The Cayley path is jointly smooth.** For `C^n` structures `J₀` and `J₁`, `(t, b) ↦ J_t b` is
+a `C^n` section of the endomorphism bundle of `V` along the projection `ℝ × B → B`. -/
 theorem contMDiff_cayleyPath
-    (hJ₀ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (hJ₀ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J₀ b)))
-    (hJ₁ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (hJ₁ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J₁ b))) :
-    ContMDiff (𝓘(ℝ).prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    ContMDiff (𝓘(ℝ).prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun p : ℝ × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) p.2
         (cayleyPath h₀ h₁ p.1 p.2)) :=
   -- This is the case of constant endpoint families, with the time as parameter.
   contMDiff_cayleyPath_family (K₀ := fun _ : ℝ ↦ J₀) (K₁ := fun _ : ℝ ↦ J₁) (fun _ ↦ h₀)
     (fun _ ↦ h₁) (hJ₀.comp contMDiff_snd) (hJ₁.comp contMDiff_snd) contMDiff_id
 
-/-- For smooth `J₀` and `J₁`, the Cayley path at each time is a smooth section of the endomorphism
-bundle of `V`. -/
+/-- For `C^n` structures `J₀` and `J₁`, the Cayley path at each time is a `C^n` section of the
+endomorphism bundle of `V`. -/
 theorem contMDiff_cayleyPath_apply
-    (hJ₀ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (hJ₀ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J₀ b)))
-    (hJ₁ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    (hJ₁ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J₁ b)))
     (t : ℝ) :
-    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b
         (cayleyPath h₀ h₁ t b)) :=
   (contMDiff_cayleyPath h₀ h₁ hJ₀ hJ₁).comp (contMDiff_const.prodMk contMDiff_id)
