@@ -41,6 +41,8 @@ thrice-punctured sphere `OnePoint ℂ ∖ {0, 1, ∞}` as a topological space, w
 * `OnePoint.distinctQuadruples`: the ordered quadruples of distinct points, as an open subset of
   `Fin 4 → OnePoint 𝕜`, with the action of `PSL(2, 𝕜)` moving each point.
 * `OnePoint.zeroOneInftyQuadruple z`: the quadruple `(0, 1, ∞, z)`.
+* `OnePoint.distinctQuadruplesEquivEmbedding`: the quadruples of distinct points as the embeddings
+  `Fin 4 ↪ OnePoint 𝕜`.
 * `OnePoint.firstTriple x`: the first three points of a quadruple, as a triple of distinct points.
 * `OnePoint.distinctQuadruplesHomeomorph`: the homeomorphism from the quadruples onto
   `PSL(2, 𝕜) × (OnePoint 𝕜 ∖ {0, 1, ∞})` sending `x` to the Möbius transformation carrying
@@ -53,6 +55,8 @@ thrice-punctured sphere `OnePoint ℂ ∖ {0, 1, ∞}` as a topological space, w
 * `OnePoint.distinctQuadruplesHomeomorph_smul`: the homeomorphism is `PSL(2, 𝕜)`-equivariant.
 * `OnePoint.crossRatio_eq_fst_distinctQuadruplesHomeomorph_inv_smul`: the cross ratio of `x` is
   `g⁻¹ • x 3`, for `g` the Möbius transformation carrying `0`, `1`, `∞` to the first three points.
+* `OnePoint.crossRatioHomeomorph_mk`: `OnePoint.crossRatioHomeomorph` agrees with the bijection
+  `OnePoint.crossRatioEquiv` on the orbits of `PGL(2, 𝕜)` on embeddings.
 * `OnePoint.continuous_crossRatio_distinctQuadruples`, `OnePoint.continuousOn_crossRatio`: the
   cross ratio is continuous on ordered quadruples of distinct points.
 
@@ -134,13 +138,22 @@ theorem continuous_firstTriple : Continuous (firstTriple (𝕜 := 𝕜)) := by
     continuous_pi fun _ ↦ (continuous_apply _).comp continuous_subtypeVal
   exact h.subtype_mk _
 
-/-- The points of an ordered quadruple of distinct points, as an embedding. -/
-private def toEmbedding (x : distinctQuadruples 𝕜) : Fin 4 ↪ OnePoint 𝕜 :=
-  ⟨(x : Fin 4 → OnePoint 𝕜), mem_distinctQuadruples.1 x.property⟩
+variable (𝕜) in
+/-- The ordered quadruples of distinct points of `OnePoint 𝕜` are the embeddings
+`Fin 4 ↪ OnePoint 𝕜`. -/
+def distinctQuadruplesEquivEmbedding : distinctQuadruples 𝕜 ≃ (Fin 4 ↪ OnePoint 𝕜) :=
+  Equiv.subtypeInjectiveEquivEmbedding (Fin 4) (OnePoint 𝕜)
 
+/-- The embedding of an ordered quadruple of distinct points has the same points. -/
 @[simp]
-private theorem coe_toEmbedding (x : distinctQuadruples 𝕜) :
-    ⇑(toEmbedding x) = (x : Fin 4 → OnePoint 𝕜) :=
+theorem coe_distinctQuadruplesEquivEmbedding_apply (x : distinctQuadruples 𝕜) :
+    ⇑(distinctQuadruplesEquivEmbedding 𝕜 x) = (x : Fin 4 → OnePoint 𝕜) :=
+  (rfl)
+
+/-- The quadruple of distinct points given by an embedding has the same points. -/
+@[simp]
+theorem coe_distinctQuadruplesEquivEmbedding_symm_apply (f : Fin 4 ↪ OnePoint 𝕜) :
+    ((distinctQuadruplesEquivEmbedding 𝕜).symm f : Fin 4 → OnePoint 𝕜) = f :=
   (rfl)
 
 variable [DecidableEq 𝕜]
@@ -222,7 +235,7 @@ theorem continuousOn_crossRatio :
 noncomputable def distinctQuadruplesHomeomorph :
     distinctQuadruples 𝕜 ≃ₜ
       PSL(2, 𝕜) × ({((0 : 𝕜) : OnePoint 𝕜), ((1 : 𝕜) : OnePoint 𝕜), ∞}ᶜ : Set (OnePoint 𝕜)) where
-  toFun x := (normalization x, ⟨_, crossRatio_mem_compl (toEmbedding x)⟩)
+  toFun x := (normalization x, ⟨_, crossRatio_mem_compl (distinctQuadruplesEquivEmbedding 𝕜 x)⟩)
   invFun p := p.1 • zeroOneInftyQuadruple p.2
   left_inv x := by
     obtain ⟨h0, h1, h2⟩ := (normalization_eq_iff x _).1 rfl
@@ -241,7 +254,7 @@ noncomputable def distinctQuadruplesHomeomorph :
   continuous_toFun :=
     continuous_normalization.prodMk
       (continuous_crossRatio_distinctQuadruples.subtype_mk fun x ↦
-        crossRatio_mem_compl (toEmbedding x))
+        crossRatio_mem_compl (distinctQuadruplesEquivEmbedding 𝕜 x))
   continuous_invFun := continuous_fst.smul (continuous_zeroOneInftyQuadruple.comp continuous_snd)
 
 /-- The first component of `OnePoint.distinctQuadruplesHomeomorph x` is the unique Möbius
@@ -309,6 +322,7 @@ theorem distinctQuadruplesHomeomorph_symm_apply (g : PSL(2, 𝕜))
 /-- **Equivariance.** `OnePoint.distinctQuadruplesHomeomorph` intertwines the action of
 `PSL(2, 𝕜)` on quadruples with its left multiplication on the first factor: moving a quadruple by
 `g` composes its normalizing transformation with `g` and keeps its cross ratio. -/
+@[simp]
 theorem distinctQuadruplesHomeomorph_smul (g : PSL(2, 𝕜)) (x : distinctQuadruples 𝕜) :
     distinctQuadruplesHomeomorph (g • x) =
       (g * (distinctQuadruplesHomeomorph x).1, (distinctQuadruplesHomeomorph x).2) := by
@@ -347,6 +361,16 @@ theorem coe_crossRatioHomeomorph_mk (x : distinctQuadruples 𝕜) :
       crossRatio ((x : Fin 4 → OnePoint 𝕜) 0) ((x : Fin 4 → OnePoint 𝕜) 1)
         ((x : Fin 4 → OnePoint 𝕜) 2) ((x : Fin 4 → OnePoint 𝕜) 3) :=
   (rfl)
+
+/-- `OnePoint.crossRatioHomeomorph` agrees with the bijection `OnePoint.crossRatioEquiv`: the
+orbit of a quadruple `x` under `PSL(2, 𝕜)` and the orbit of the corresponding embedding under
+`PGL(2, 𝕜)` correspond to the same point. -/
+theorem crossRatioHomeomorph_mk (x : distinctQuadruples 𝕜) :
+    crossRatioHomeomorph
+        (Quotient.mk'' x : MulAction.orbitRel.Quotient PSL(2, 𝕜) (distinctQuadruples 𝕜)) =
+      crossRatioEquiv (Quotient.mk'' (distinctQuadruplesEquivEmbedding 𝕜 x) :
+        MulAction.orbitRel.Quotient PGL(2, 𝕜) (Fin 4 ↪ OnePoint 𝕜)) :=
+  Subtype.ext (by simp)
 
 /-- A point other than `0`, `1`, `∞` corresponds to the orbit of the quadruple `(0, 1, ∞, z)`. -/
 @[simp]
