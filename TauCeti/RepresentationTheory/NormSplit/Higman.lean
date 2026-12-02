@@ -26,13 +26,13 @@ and the criterion says that the identity of `P` is a norm for the conjugation ac
 `End_{ZMod n}(P)`. For `R = ZMod ℓ` with `ℓ` prime, this norm condition characterizes the
 projective modules (`Rep.projective_iff_id_mem_range_norm_linHom`).
 
-The criterion is projectivity. Over any commutative ring `k`, a projective `k[Δ]`-module is
-Higman-projective. Conversely, if `k` is a formally unramified `ZMod n`-algebra of essentially
-finite type, such as a finite field of characteristic `n`, a Higman-projective `k[Δ]`-module that
-is projective over `k` is projective over `k[Δ]`. So for a finite field `k`, an `R[Δ]`-module that
-is also a `k[Δ]`-module with the same action of `Δ`, for instance because `R` acts through a
-quotient `R → k`, satisfies Higman's criterion exactly when it is a projective `k[Δ]`-module; for
-`k = ZMod ℓ` this is projectivity over `𝔽_ℓ[Δ]`.
+Over a separable base, the criterion is projectivity. Over any commutative ring `k`, a projective
+`k[Δ]`-module is Higman-projective. Conversely, if `k` is a formally unramified `ZMod n`-algebra of
+essentially finite type, such as a finite field of characteristic `n`, a Higman-projective
+`k[Δ]`-module that is projective over `k` is projective over `k[Δ]`. So for a finite field `k`, an
+`R[Δ]`-module that is also a `k[Δ]`-module with the same action of `Δ`, for instance because `R`
+acts through a quotient `R → k`, satisfies Higman's criterion exactly when it is a projective
+`k[Δ]`-module; for `k = ZMod ℓ` this is projectivity over `𝔽_ℓ[Δ]`.
 
 ## Main definitions
 
@@ -145,9 +145,7 @@ theorem moduleProjective_of_isHigmanProjective (n : ℕ) [Algebra (ZMod n) k]
     [Algebra.FormallyUnramified (ZMod n) k] [Algebra.EssFiniteType (ZMod n) k]
     [Module.Projective k V] (h : IsHigmanProjective k G V) : Module.Projective k[G] V := by
   let : Module (ZMod n) V := Module.compHom V (algebraMap (ZMod n) k)
-  -- `a • v` is `algebraMap (ZMod n) k a • v` by the definition of `Module.compHom`.
-  have : IsScalarTower (ZMod n) k V :=
-    ⟨fun a c v ↦ (congrArg (· • v) (Algebra.smul_def a c)).trans (mul_smul _ c v)⟩
+  have := IsScalarTower.of_compHom (ZMod n) k V
   obtain ⟨τ, hτ⟩ := (isHigmanProjective_iff' k G V).1 h
   exact moduleProjective_of_sumOfConjugates_eq_id
     (sumOfConjugates_extendScalars_eq_id (φ := τ.toZModLinearMap n) fun v ↦ by simpa using hτ v)

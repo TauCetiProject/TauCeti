@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.NormSplit.Basic
-import TauCeti.RepresentationTheory.Rep.Free
+import TauCeti.RepresentationTheory.GroupAlgebra.TraceSplit
 import TauCeti.RepresentationTheory.Rep.Projective
 
 /-!
@@ -20,11 +20,8 @@ when the identity of `A` is a norm for this action: `id_A = ∑ g, A.ρ g ∘ α
 
 `TauCeti/RepresentationTheory/NormSplit/Basic.lean` proves that a norm identity gives
 projectivity (`Rep.projective_of_id_mem_range_norm_linHom`). This file proves the converse, with
-no hypothesis on `k`. On the free representation on a type `ι`, the identity is the norm of the
-projection `α₀` to the coefficients at `1 ∈ G`
-(`Rep.id_mem_range_norm_linHom_free`), and a norm identity passes to retracts
-(`Rep.id_mem_range_norm_linHom_of_retract`); a projective representation is a retract of the free
-representation on its underlying set (`Rep.retractFree`).
+no hypothesis on `k`, from the identity of the projective `k[G]`-module `A.ρ.asModule` being a sum
+of conjugates (`TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective`).
 
 ## Main results
 
@@ -42,7 +39,7 @@ representation on its underlying set (`Rep.retractFree`).
 
 public section
 
-universe u v w
+universe u v
 
 namespace Rep
 
@@ -52,40 +49,24 @@ section
 
 variable {k : Type u} {G : Type v} [CommRing k] [Group G] [Fintype G]
 
-/-- **A norm identity passes to retracts.** If `r ∘ s = id_A` for morphisms of representations
-`s : A ⟶ B` and `r : B ⟶ A`, and `id_B = ∑ g, B.ρ g ∘ β ∘ B.ρ g⁻¹`, then
-`id_A = ∑ g, A.ρ g ∘ (r ∘ β ∘ s) ∘ A.ρ g⁻¹`. -/
-theorem id_mem_range_norm_linHom_of_retract {A B : Rep.{w} k G} (s : A ⟶ B) (r : B ⟶ A)
-    (hsr : s ≫ r = 𝟙 A)
-    (h : LinearMap.id ∈ LinearMap.range (Representation.linHom B.ρ B.ρ).norm) :
-    LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm := by
-  obtain ⟨β, hβ⟩ := h
-  refine ⟨r.hom.toLinearMap ∘ₗ β ∘ₗ s.hom.toLinearMap, LinearMap.ext fun x ↦ ?_⟩
-  have hx : r.hom (s.hom x) = x := congr($(hsr).hom x)
-  have hβx := LinearMap.congr_fun hβ (s.hom x)
-  rw [Representation.norm_linHom_apply, LinearMap.id_apply] at hβx
-  rw [Representation.norm_linHom_apply, LinearMap.id_apply]
-  conv_rhs => rw [← hx, ← hβx]
-  simp [map_sum, hom_comm_apply]
-
-/-- **The identity of a free representation is a norm**: it is the norm of the projection to the
-coefficients at `1 ∈ G`, `f ↦ single 1 (f 1)` in each coordinate. -/
-theorem id_mem_range_norm_linHom_free (ι : Type w) :
-    LinearMap.id ∈ LinearMap.range
-      (Representation.linHom (free k G ι).ρ (free k G ι).ρ).norm := by
-  classical
-  refine ⟨Finsupp.mapRange.linearMap (MonoidAlgebra.lsingle (R := k) (1 : G) ∘ₗ
-    Finsupp.lapply 1 ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap), ?_⟩
-  refine Finsupp.lhom_ext' fun i ↦ MonoidAlgebra.lhom_ext' fun h ↦ LinearMap.ext_ring ?_
-  simp +contextual [Representation.norm_linHom_apply, MonoidAlgebra.coeff_single,
-    Finsupp.single_apply, inv_mul_eq_one, Fintype.sum_eq_single h]
-
 /-- **The identity of a projective representation is a norm**: `id_A = ∑ g, A.ρ g ∘ α ∘ A.ρ g⁻¹`
 for some `k`-linear `α`. -/
 theorem id_mem_range_norm_linHom_of_projective (A : Rep.{max u v} k G) [Projective A] :
-    LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm :=
-  id_mem_range_norm_linHom_of_retract (retractFree A).i (retractFree A).r (retractFree A).retract
-    (id_mem_range_norm_linHom_free _)
+    LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm := by
+  have := (projective_iff_moduleProjective A).1 ‹_›
+  obtain ⟨φ, hφ⟩ :=
+    TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective (k := k) (G := G) (V := A.ρ.asModule)
+  refine ⟨A.ρ.asModuleEquiv.toLinearMap ∘ₗ φ ∘ₗ A.ρ.asModuleEquiv.symm.toLinearMap,
+    LinearMap.ext fun x ↦ ?_⟩
+  -- The norm is the sum of conjugates of `φ`, reindexed by `g ↦ g⁻¹`.
+  conv_rhs => rw [LinearMap.id_apply, ← A.ρ.asModuleEquiv.apply_symm_apply x,
+    ← LinearMap.id_apply (R := k) (A.ρ.asModuleEquiv.symm x), ← hφ,
+    LinearMap.sumOfConjugates_apply, map_sum]
+  rw [Representation.norm_linHom_apply]
+  refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
+  simp only [LinearMap.conjugate_apply, Representation.asModuleEquiv_map_smul,
+    Representation.asAlgebraHom_single_one, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Representation.asModuleEquiv_symm_map_rho, MonoidAlgebra.of_apply, Equiv.inv_apply, inv_inv]
 
 end
 
