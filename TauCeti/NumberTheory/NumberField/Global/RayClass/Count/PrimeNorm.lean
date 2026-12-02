@@ -39,17 +39,16 @@ theorem exists_absNorm_eq_and_idealClass_eq_one_iff (𝔪 : Modulus K) {p : ℕ}
       ∃ hv : 𝔪.IsCoprimeTo v.asIdeal,
         idealClass 𝔪 ⟨v.asIdeal, mem_integralIdealsPrimeTo.mpr hv⟩ = 1) ↔
     ∃ α : 𝓞 K, α - 1 ∈ 𝔪.finitePart ∧ Algebra.norm ℤ α = (p : ℤ) := by
-  have hnorm (α : 𝓞 K) : (Ideal.absNorm (Ideal.span {α}) : ℤ) = Algebra.norm ℤ α := by
-    rw [Ideal.absNorm_span_singleton,
-      Int.natAbs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex α)]
   constructor
   · rintro ⟨v, hv, hc, hclass⟩
     obtain ⟨α, hα, -, hspan⟩ := (idealClass_eq_one_iff_exists_generator
       ⟨v.asIdeal, mem_integralIdealsPrimeTo.mpr hc⟩).mp hclass
-    exact ⟨α, hα, by rw [← hnorm, ← hspan, hv]⟩
+    exact ⟨α, hα, by
+      rw [← RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex, ← hspan, hv]⟩
   · rintro ⟨α, hα, hαnorm⟩
     have hp' : Ideal.absNorm (Ideal.span {α}) = p := by
-      exact_mod_cast (hnorm α).trans hαnorm
+      exact_mod_cast (RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex α).trans
+        hαnorm
     have hne : Ideal.span {α} ≠ ⊥ :=
       Ideal.absNorm_eq_zero_iff.not.mp (hp'.trans_ne hp.ne_zero)
     have hprime : (Ideal.span {α}).IsPrime :=
@@ -65,7 +64,7 @@ theorem exists_absNorm_eq_and_idealClass_eq_one_iff (𝔪 : Modulus K) {p : ℕ}
 /-- The count of degree-one prime ideals in the trivial ray class with norm in `(x, y]` is at
 most `[K : ℚ]` times the number of distinct rational primes represented by norms of integers
 congruent to one in this interval. In the imaginary quadratic case the factor is two. -/
-theorem primeCount_trivialRayClass_degreeOne_le_finrank_mul_ncard (𝔪 : Modulus K) (x y : ℝ) :
+theorem primeCount_idealClass_eq_one_degreeOne_le_finrank_mul_ncard (𝔪 : Modulus K) (x y : ℝ) :
     primeCount K {v | x < (Ideal.absNorm v.asIdeal : ℝ) ∧ v ∉ higherDegreePrimes K ∧
       ∃ hv : 𝔪.IsCoprimeTo v.asIdeal,
         idealClass 𝔪 ⟨v.asIdeal, mem_integralIdealsPrimeTo.mpr hv⟩ = 1} y ≤
