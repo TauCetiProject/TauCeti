@@ -51,6 +51,19 @@ a smooth section `u` it is the class of `P^k u`, and the extension of `P^k` is a
 section lies in the domain of every power `A^s`. This is the bundle form of the results of
 `TauCeti.Analysis.Pseudodifferential.Manifold.Power`, for operators on functions.
 
+**Continuity in the coefficients.** When `ker A = 0`, the Green operator `G` is the inverse of
+the extension `H^m(M; E) → H⁰(M; E)` of `P`, read in `L²(E, μ)`
+(`TauCeti.greenOperator_sectionChartSobolevRealization_eq_comp_inverse`). Let
+`P_y = ∑ₖ fₖ(y) Aₖ` be a finite-dimensional family of classical operators of order `m`, with
+continuous coefficients `fₖ` on a topological space `Y`. The extensions of `P_y` depend
+continuously on `y` in operator norm, hence so do their inverses, since inversion is continuous on
+the invertible operators. So if every realization `A_y` is self-adjoint with compact resolvent and
+injective, its Green operator depends continuously on `y` in operator norm
+(`TauCeti.continuous_greenOperator_sectionChartSobolevRealization_sum_smul`), and if every `A_y`
+is moreover positive, so does every spectral power `A_y^{-s}`
+(`TauCeti.continuous_negPow_sectionChartSobolevRealization_sum_smul`), since the power `G ↦ G^s`
+is continuous on the positive operators.
+
 ## The argument
 
 The positivity hypothesis enters only through `A^{-k} = G^k`; the description of the range of
@@ -116,6 +129,13 @@ orders (`LinearPMap.range_negPow_eq_of_le_one`).
   is the realization of `P^k` with domain `H^{k m}(M; E)`.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`: `P^k` is an
   isomorphism `H^s(M; E) → H^{s - k m}(M; E)`, without the positivity assumption.
+* `TauCeti.sectionChartSobolevExtension_bijective_of_ker_eq_bot`: if `A` is injective, the
+  extension of `P` to `H^m(M; E) → H⁰(M; E)` is bijective, and
+  `TauCeti.greenOperator_sectionChartSobolevRealization_eq_comp_inverse`: `G` is its inverse.
+* `TauCeti.continuous_greenOperator_sectionChartSobolevRealization_sum_smul`,
+  `TauCeti.continuous_negPow_sectionChartSobolevRealization_sum_smul`: along a continuous
+  finite-dimensional family of operators, the Green operators and the spectral powers `A_y^{-s}`
+  depend continuously on the parameter in operator norm.
 
 ## References
 
@@ -810,7 +830,7 @@ include hA h in
 /-- The extension of `P` to `H^m(M; E) → H⁰(M; E)` is bijective when its realization `A` in
 `L²(E, μ)` is self-adjoint with compact resolvent and injective: through `H⁰(M; E) = L²(E, μ)`,
 its inverse is the Green operator `G = A⁻¹`. -/
-private theorem sectionChartSobolevExtension_bijective_of_ker_eq_bot :
+theorem sectionChartSobolevExtension_bijective_of_ker_eq_bot :
     Function.Bijective (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0) := by
   have h₁ := LinearPMap.apply_greenOperator_of_ker_eq_bot hA h hker
   have h₂ := LinearPMap.greenOperator_apply_apply_of_ker_eq_bot hA h hker
@@ -857,5 +877,92 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective (k
       exact sectionChartSobolevExtension_bijective_of_ker_eq_bot hm hA h hker) k u
 
 end RealizationPow
+
+/-! ### Green operators and powers along continuous families -/
+
+section Family
+
+variable {hm : 0 ≤ m}
+
+/-- **The Green operator inverts the extension.** On a compact manifold, let `P : Γ(E) → Γ(E)` be
+an operator whose realization `A` in `L²(E, μ)`, with domain `H^m(M; E)`, is self-adjoint with
+compact resolvent and injective. Then the Green operator `G = A⁻¹` is the inverse of the
+extension `H^m(M; E) → H⁰(M; E)` of `P`, read in `L²(E, μ)` through `H⁰(M; E) = L²(E, μ)` and the
+injection of `H^m(M; E)` into `L²(E, μ)`. -/
+theorem greenOperator_sectionChartSobolevRealization_eq_comp_inverse
+    (hA : IsSelfAdjoint
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm))
+    (h : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).HasCompactResolvent)
+    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).ker = ⊥) :
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm).greenOperator hA h =
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm ∘L
+        (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0).inverse ∘L
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm :
+            LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0) := by
+  have hinv := ContinuousLinearMap.isInvertible_iff_bijective.2
+    (sectionChartSobolevExtension_bijective_of_ker_eq_bot hm hA h hker)
+  set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+  ext1 f
+  -- `x = P⁻¹ f ∈ H^m(M; E)` is sent by the realization to `f`, so `G f = x`.
+  set x := (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0).inverse (J₀.symm f)
+  have happ : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+      ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+        hψ hρψ he ψ t ρ hρ b hψ hρψ P hm x⟩ = f := by
+    rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm rfl,
+      hinv.self_apply_inverse, ContinuousLinearEquiv.apply_symm_apply]
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+  conv_lhs => rw [← happ]
+  exact LinearPMap.greenOperator_apply_apply_of_ker_eq_bot hA h hker _
+
+variable {Y N : Type*} [TopologicalSpace Y] [Fintype N]
+  {A : N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {f : N → Y → ℂ}
+  {hR : ∀ y, IsSelfAdjoint (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
+    hψ hρψ (∑ k, f k y • A k) hm)}
+  {hRc : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    (∑ k, f k y • A k) hm).HasCompactResolvent}
+
+/-- **The Green operator depends continuously on the coefficients.** On a compact manifold, let
+`A₁, …, A_N : Γ(E) → Γ(E)` be classical pseudodifferential operators of order `m ≥ 0` and
+`f₁, …, f_N` continuous complex functions on a topological space `Y`. Suppose that for every `y`
+the realization `A_y` of `P_y = ∑ₖ fₖ(y) Aₖ` in `L²(E, μ)` is self-adjoint with compact resolvent
+and injective. Then its Green operator `A_y⁻¹` depends continuously on `y` in operator norm. -/
+theorem continuous_greenOperator_sectionChartSobolevRealization_sum_smul
+    (hA : ∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) (hf : ∀ k, Continuous (f k))
+    (hker : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (∑ k, f k y • A k) hm).ker = ⊥) :
+    Continuous fun y ↦
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (∑ k, f k y • A k) hm).greenOperator (hR y) (hRc y) := by
+  simp_rw [greenOperator_sectionChartSobolevRealization_eq_comp_inverse (hR _) (hRc _) (hker _)]
+  exact (continuous_const.clm_comp (continuous_inverse_sectionChartSobolevExtension_sum_smul hA hf
+    hψ hρψ (sub_self m).ge fun y ↦
+      sectionChartSobolevExtension_bijective_of_ker_eq_bot hm (hR y) (hRc y) (hker y))).clm_comp
+    continuous_const
+
+/-- **The spectral powers depend continuously on the coefficients.** On a compact manifold, let
+`A₁, …, A_N : Γ(E) → Γ(E)` be classical pseudodifferential operators of order `m ≥ 0` and
+`f₁, …, f_N` continuous complex functions on a topological space `Y`. Suppose that for every `y`
+the realization `A_y` of `P_y = ∑ₖ fₖ(y) Aₖ` in `L²(E, μ)` is self-adjoint with compact resolvent
+and strictly positive. Then for every real `s ≥ 0` the spectral power `A_y^{-s}` depends
+continuously on `y` in operator norm. -/
+theorem continuous_negPow_sectionChartSobolevRealization_sum_smul
+    (hA : ∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) (hf : ∀ k, Continuous (f k))
+    (hpos : ∀ y, ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (∑ k, f k y • A k) hm).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (∑ k, f k y • A k) hm u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : ∀ y, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (∑ k, f k y • A k) hm).ker = ⊥) (s : ℝ≥0) :
+    Continuous fun y ↦
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+        (∑ k, f k y • A k) hm).negPow (hR y) (hRc y) s :=
+  LinearPMap.continuous_negPow hpos
+    (continuous_greenOperator_sectionChartSobolevRealization_sum_smul hA hf hker) s
+
+end Family
 
 end TauCeti
