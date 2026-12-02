@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Normalization
 
 /-!
 # Orthonormal bases of a bilinear form
@@ -27,7 +28,8 @@ without an inner-product-space structure:
 
 Such bases exist for every positive definite symmetric bilinear form on a finite-dimensional real
 vector space (`LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one`): normalize an orthogonal basis
-(`LinearMap.BilinForm.exists_orthogonal_basis`) by the square roots of its positive self-pairings.
+(`LinearMap.BilinForm.exists_orthogonal_basis`) by the square roots of its positive self-pairings
+(`QuadraticForm.toMatrix_unitsSMul_inv`).
 In such a basis, endomorphisms preserving `B` have orthogonal matrices, and a group of
 endomorphisms closed under `B`-adjoints becomes a transpose-stable group of matrices.
 -/
@@ -78,20 +80,15 @@ theorem exists_basis_toMatrix₂_eq_one {V : Type*} [AddCommGroup V] [Module ℝ
     ∃ b : Basis (Fin (finrank ℝ V)) ℝ V, LinearMap.toMatrix₂ b b B = 1 := by
   let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
-  have hd (i) : 0 < B (v i) (v i) := by
-    simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using hpos (v i) (v.ne_zero i)
-  -- Rescale each vector of the orthogonal basis by the inverse square root of its square.
-  let u : Fin (finrank ℝ V) → ℝˣ := fun i ↦ Units.mk0 (√(B (v i) (v i)))⁻¹
-    (inv_ne_zero (Real.sqrt_pos.mpr (hd i)).ne')
-  refine ⟨v.unitsSMul u, ?_⟩
-  ext i j
-  rw [LinearMap.toMatrix₂_apply, Matrix.one_apply]
-  simp only [Basis.unitsSMul_apply, u, Units.smul_def, Units.val_mk0, map_smul,
-    LinearMap.smul_apply, smul_eq_mul]
-  split_ifs with hij
-  · subst hij
-    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hd i).le, inv_mul_cancel₀ (hd i).ne']
-  · rw [(LinearMap.BilinForm.iIsOrtho_def.mp hv) i j hij, mul_zero, mul_zero]
+  have hassoc : QuadraticMap.associated B.toQuadraticMap = B :=
+    QuadraticMap.associated_left_inverse _ hB.eq
+  have hd (i) : 0 < B.toQuadraticMap (v i) := hpos (v i) (v.ne_zero i)
+  -- Divide each vector of the orthogonal basis by the square root of its square.
+  have h := QuadraticForm.toMatrix_unitsSMul_inv (by rwa [hassoc])
+    (c := fun i ↦ Units.mk0 √(B.toQuadraticMap (v i)) (Real.sqrt_pos.mpr (hd i)).ne')
+    fun i ↦ Real.mul_self_sqrt (hd i).le
+  rw [QuadraticForm.toMatrix, hassoc] at h
+  exact ⟨_, h⟩
 
 end LinearMap.BilinForm
 
