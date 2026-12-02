@@ -44,19 +44,10 @@ noncomputable abbrev padic : FilteredObject (ModuleCat.{0} ℤ) ℤᵒᵖ :=
 theorem isComplete_padic : (padic ℓ).IsComplete :=
   isComplete_adicFiltration _ _
 
-/-- The inclusion `ℤ → ℤ_ℓ` sends `ℓ^p ℤ` into `ℓ^p ℤ_ℓ`. -/
-lemma adic_step_le_comap (p : ℤ) :
-    (Ideal.span {(ℓ : ℤ)} ^ p.toNat • ⊤ : Submodule ℤ ℤ) ≤
-      (Ideal.span {(ℓ : ℤ)} ^ p.toNat • ⊤ : Submodule ℤ ℤ_[ℓ]).comap
-        (Algebra.linearMap ℤ ℤ_[ℓ]) := fun x hx ↦ by
-  rw [Submodule.mem_comap, Algebra.linearMap_apply, eq_intCast,
-    PadicInt.intCast_mem_span_natCast_pow_smul_top_iff]
-  exact (Ideal.mem_span_singleton_pow_smul_top_iff _ _ _).1 hx
-
 /-- The inclusion `ℤ → ℤ_ℓ`, as a morphism of `ℓ`-adically filtered `ℤ`-modules. -/
 noncomputable def incl : adic (ℓ : ℤ) ⟶ padic ℓ :=
   ofAntitoneHom (hF := antitone_adicFiltration_step _ _) (hG := antitone_adicFiltration_step _ _)
-    (Algebra.linearMap ℤ ℤ_[ℓ]) (adic_step_le_comap ℓ)
+    (Algebra.linearMap ℤ ℤ_[ℓ]) fun _ ↦ Submodule.smul_top_le_comap_smul_top _ _
 
 /-- On elements, `incl ℓ` is the cast `ℤ → ℤ_ℓ`. -/
 lemma incl_hom_apply (n : ℤ) : (incl ℓ).hom.hom n = (n : ℤ_[ℓ]) := by
@@ -65,7 +56,8 @@ lemma incl_hom_apply (n : ℤ) : (incl ℓ).hom.hom n = (n : ℤ_[ℓ]) := by
 /-- The inclusion `ℤ → ℤ_ℓ` induces a bijection `ℓ^p ℤ / ℓ^{p+1} ℤ → ℓ^p ℤ_ℓ / ℓ^{p+1} ℤ_ℓ` on
 every graded piece. -/
 theorem bijective_grMapOfAntitone_algebraLinearMap (p : ℤ) :
-    Function.Bijective (grMapOfAntitone (Algebra.linearMap ℤ ℤ_[ℓ]) (adic_step_le_comap ℓ) p) := by
+    Function.Bijective (grMapOfAntitone (Algebra.linearMap ℤ ℤ_[ℓ])
+      (fun p ↦ Submodule.smul_top_le_comap_smul_top (Ideal.span {(ℓ : ℤ)} ^ p.toNat) _) p) := by
   have hle : (p + 1).toNat ≤ p.toNat + 1 := by lia
   constructor
   · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
