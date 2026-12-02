@@ -55,6 +55,7 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
 ## Main results
 
 * `MulAction.eq_empty_of_forall_exists_smul_mem`: the descent principle.
+* `MulAction.isCancelSMul_of_subsingleton`: a monoid with at most one element acts freely.
 * `MulAction.isCancelSMul_compHom`, `IsCancelSMul.of_le`: freeness pulls back along an injective
   homomorphism and descends to smaller subobjects of the acting monoid.
 * `MulAction.natCard_dvd_natCard_of_isCancelSMul`: the order of a group acting freely divides
@@ -117,6 +118,11 @@ theorem isCancelSMul_compHom {K : Type*} [Monoid K] [IsCancelSMul G X] (f : K �
   letI := MulAction.compHom X f
   { left_cancel' := fun k _ _ ↦ IsCancelSMul.left_cancel (f k) _ _
     right_cancel' := fun k k' x h ↦ hf (IsCancelSMul.right_cancel (f k) (f k') x h) }
+
+/-- A monoid with at most one element acts freely. -/
+theorem isCancelSMul_of_subsingleton [Subsingleton G] : IsCancelSMul G X where
+  left_cancel' g a b h := by rwa [Subsingleton.elim g 1, one_smul, one_smul] at h
+  right_cancel' _ _ _ _ := Subsingleton.elim _ _
 
 end Monoid
 
