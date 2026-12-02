@@ -194,7 +194,7 @@ theorem exists_eLpNormWkp_le_of_chartValueL_ae_eq (k : ℕ) :
       eLpNormWkp p U k (fun y ↦ coordL j (f y)) ≤ (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖ := by
     have hg : ContDiffOn ℝ k (fun y ↦ coordL j (f y)) U :=
       (coordL j).contDiff.comp_contDiffOn hf
-    have hv := C.value_ae_eq_coord_of_chartValueL_ae_eq hw j
+    have hv := value_ae_eq_repr_coord hw j
     rw [eLpNormWkp_eq_sum_eLpNorm_iteratedFDeriv U.isOpen k hg]
     calc ∑ l ∈ Finset.range (k + 1), eLpNorm (iteratedFDeriv ℝ l fun y ↦ coordL j (f y)) p
           (volume.restrict U)
@@ -234,7 +234,7 @@ theorem exists_ofReal_norm_le_eLpNormWkp_of_chartValueL_ae_eq (k : ℕ) :
       ENNReal.ofReal ‖w i j‖ ≤ ‖coordL (F := F) j‖ₑ * eLpNormWkp p U k f := by
     have hg : ContDiffOn ℝ k (fun y ↦ coordL j (f y)) U :=
       (coordL j).contDiff.comp_contDiffOn hf
-    have hv := C.value_ae_eq_coord_of_chartValueL_ae_eq hw j
+    have hv := value_ae_eq_repr_coord hw j
     refine le_trans ?_ (eLpNormWkp_clm_comp_le (coordL j))
     rw [eLpNormWkp_eq_sum_eLpNorm_iteratedFDeriv U.isOpen k hg]
     refine (ENNReal.ofReal_le_ofReal
@@ -283,7 +283,7 @@ theorem norm_iteratedFDeriv_le_of_chartValueL_ae_eq {w : C.sobolevSections μ �
       ‖(coordL j).compContinuousMultilinearMap (iteratedFDeriv ℝ m h y)‖ ≤ ‖w‖ := by
     have hv : (Wkp.value k ((w : C.SobolevData μ ∞ k) i j) : E → ℝ)
         =ᵐ[μ.restrict (C.image i)] fun y ↦ coordL j (h y) :=
-      value_ae_eq_coord_of_chartValueL_ae_eq hw j
+      value_ae_eq_repr_coord hw j
     have hmem := Wkp.memLp_iteratedFDeriv_of_contDiffOn k _ (hcd j) hv m hm
     have hcont : ContinuousWithinAt (iteratedFDeriv ℝ m fun y ↦ coordL j (h y)) (C.image i) y :=
       (ContinuousOn.continuousOn_iteratedFDeriv (hcd j) (C.image i).isOpen

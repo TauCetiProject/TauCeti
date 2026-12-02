@@ -129,17 +129,17 @@ theorem exists_isCompactOperator_top_of_finrank_add_lt [T2Space M]
 
 variable [Nonempty M] [Nontrivial E] [Nontrivial F]
 
-omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- **The critical Sobolev embedding into `W^{l,∞}` sections is not compact.** Let `M` be nonempty
-of dimension `n ≥ 1`, let `V` have a nonzero model fibre, and assume extension by zero from one
-chart of `A` at order `n + l`. Then no operator `W^{n+l,1}(V) → W^{l,∞}(V)` keeping the chart data
-is compact. -/
-theorem not_isCompactOperator_top_of_hasExtensionByZero
-    (hext : HasExtensionByZero A volume 1 (finrank ℝ E + l))
-    {T : SobolevSection A volume 1 (finrank ℝ E + l) →L[ℝ] SobolevSection A volume ∞ l}
-    (hT : ∀ w i, A.sectionChartData.chartValueL volume ∞ l i (T w)
-      =ᵐ[volume.restrict (A.image i)]
-        A.sectionChartData.chartValueL volume 1 (finrank ℝ E + l) i w) :
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- **The critical Sobolev embedding into `W^{l,∞}` sections is not compact.** Let `M` be a nonempty
+`C¹` manifold of dimension `n ≥ 1`, let `V` have a nonzero model fibre, let `μ` be a Haar measure on
+`E`, and assume extension by zero from one chart of `A` at order `n + l`. Then no operator
+`W^{n+l,1}(V) → W^{l,∞}(V)` keeping the chart data is compact. -/
+theorem not_isCompactOperator_top_of_hasExtensionByZero [IsManifold 𝓘(ℝ, E) 1 M]
+    {μ : Measure E} [μ.IsAddHaarMeasure] (hext : HasExtensionByZero A μ 1 (finrank ℝ E + l))
+    {T : SobolevSection A μ 1 (finrank ℝ E + l) →L[ℝ] SobolevSection A μ ∞ l}
+    (hT : ∀ w i, A.sectionChartData.chartValueL μ ∞ l i (T w)
+      =ᵐ[μ.restrict (A.image i)]
+        A.sectionChartData.chartValueL μ 1 (finrank ℝ E + l) i w) :
     ¬ IsCompactOperator T := by
   intro hK
   obtain ⟨x⟩ := ‹Nonempty M›
@@ -153,16 +153,16 @@ theorem not_isCompactOperator_top_of_hasExtensionByZero
   obtain ⟨y, hy, hle⟩ := hsep j j' hjj'.ne
   -- The chart data of `T (w j) - T (w j')` are the smooth function `g j - g j'`, whose `l`-th
   -- derivative at `y` is controlled by the `W^{l,∞}` norm of `T (w j) - T (w j')`.
-  have hdata : A.sectionChartData.chartValueL volume ∞ l i
-      ((T (w j) - T (w j') : SobolevSection A volume ∞ l) : _)
-      =ᵐ[volume.restrict (A.image i)] g j - g j' := by
+  have hdata : A.sectionChartData.chartValueL μ ∞ l i
+      ((T (w j) - T (w j') : SobolevSection A μ ∞ l) : _)
+      =ᵐ[μ.restrict (A.image i)] g j - g j' := by
     rw [Submodule.coe_sub, map_sub]
-    filter_upwards [Lp.coeFn_sub (A.sectionChartData.chartValueL volume ∞ l i (T (w j)))
-        (A.sectionChartData.chartValueL volume ∞ l i (T (w j'))),
+    filter_upwards [Lp.coeFn_sub (A.sectionChartData.chartValueL μ ∞ l i (T (w j)))
+        (A.sectionChartData.chartValueL μ ∞ l i (T (w j'))),
       (hT (w j) i).trans (hwg j), (hT (w j') i).trans (hwg j')] with z hz h₁ h₂
     rw [hz, Pi.sub_apply, h₁, h₂, Pi.sub_apply]
   have hcd (m : ℕ) : ContDiff ℝ l (g m) := (hg m).of_le (by exact_mod_cast le_top)
-  have hbound := SectionChartData.norm_iteratedFDeriv_le_of_chartValueL_ae_eq volume
+  have hbound := SectionChartData.norm_iteratedFDeriv_le_of_chartValueL_ae_eq μ
     (h := g j - g j') ((hcd j).sub (hcd j')).contDiffOn hdata le_rfl hy
   rw [iteratedFDeriv_sub_apply (hcd j).contDiffAt (hcd j').contDiffAt,
     ← dist_eq_norm (T (w j)) (T (w j')), ← hKdef] at hbound
