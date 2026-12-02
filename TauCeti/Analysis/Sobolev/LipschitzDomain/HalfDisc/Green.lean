@@ -70,8 +70,7 @@ private theorem setIntegral_halfDisc_fderiv_apply {g : Plane → ℝ} (hg : Cont
     (hc : HasCompactSupport g) {r : ℝ} (hs : tsupport g ⊆ ball 0 r) (v : Plane) :
     ∫ x in (halfDisc r : Set Plane), fderiv ℝ g x v =
       -(v.fst * ∫ x, g x ∂((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r))) := by
-  have hsub : halfDisc r ≤ H :=
-    fun x hx ↦ (mem_normalHalfSpace 0 x).2 (mem_halfDisc.1 hx).2
+  have hsub : halfDisc r ≤ H := halfDisc_le_normalHalfSpace r
   calc
     _ = ∫ x in (H : Set Plane), fderiv ℝ g x v := by
       apply (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
