@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
 import TauCeti.Analysis.Fredholm.SmallPerturbation
-import TauCeti.Analysis.Fredholm.UniversalLevelSet
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
@@ -262,35 +261,28 @@ theorem exists_eventually_forall_ge_exists_rightInverse_coprod_jetOperator_glued
               ContinuousLinearMap.id ℝ _ ∧
             ‖Q‖ ≤ C := by
   -- Stabilizers of smooth sections for the pieces at `x₀`, as in the gluing theorem at `x₀`.
-  obtain ⟨T₁, S₁, hS₁T, hS₁fin, -, hsurj₁, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₁
-  obtain ⟨T₂, S₂, hS₂T, hS₂fin, -, hsurj₂, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₂
-  set T := max T₁ T₂
-  have hS₁T' := hS₁T.trans (smoothSectionLp_mono (le_max_left T₁ T₂))
-  have hS₂T' := hS₂T.trans (smoothSectionLp_mono (le_max_right T₁ T₂))
-  have hQ₁ := hD₁.hasRightInverse_coprod hsurj₁
-  have hQ₂ := hD₂.hasRightInverse_coprod hsurj₂
+  obtain ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, -, -, ⟨Q₁, hQ₁⟩, Q₂, hQ₂⟩ :=
+    exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod hD₁ hD₂
   obtain ⟨R₀, hR₀⟩ :=
     exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_ae_norm_sub_le hM₁ hM₂
-      h₁ h₂ (ι₁ := S₁.subtypeL) (ι₂ := S₂.subtypeL) (T := T)
-      (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T' hη)) le_rfl)
-      (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T' hη))
-        le_rfl)
-      (ContinuousLinearMap.ext hQ₁.rightInverse_rightInverse)
-      (ContinuousLinearMap.ext hQ₂.rightInverse_rightInverse)
+      h₁ h₂ (T := T)
+      (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl)
+      (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη))
+        le_rfl) hQ₁ hQ₂
   -- Nearby pieces are within `δ` of the pieces at `x₀`, with `δ (‖Q₁‖ + ‖Q₂‖) ≤ 1 / 8`.
-  set K := ‖hQ₁.rightInverse‖ + ‖hQ₂.rightInverse‖
+  set K := ‖Q₁‖ + ‖Q₂‖
   have hK : 0 ≤ K := by positivity
   have hδ : 0 < 1 / (8 * (K + 1)) := by positivity
   have hδK : 1 / (8 * (K + 1)) * K ≤ 1 / 8 := by
     rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num)]
     linarith
-  refine ⟨T, S₁, S₂, hS₁T', hS₂T', hS₁fin, hS₂fin, 8 * K, R₀, ?_⟩
+  refine ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, 8 * K, R₀, ?_⟩
   filter_upwards [hm₁, hm₂, eventually_ae_norm_le_of_tendsto_eLpNorm_top hc₁ hδ,
     eventually_ae_norm_le_of_tendsto_eLpNorm_top hc₂ hδ] with x hx₁ hx₂ hb₁ hb₂
-  obtain ⟨⟨Q₁, hQ₁x, hQ₁n⟩, ⟨Q₂, hQ₂x, hQ₂n⟩, hglue⟩ := hR₀ hx₁ hx₂ hb₁ hb₂ hδK
-  refine ⟨⟨Q₁, hQ₁x, hQ₁n.trans ?_⟩, ⟨Q₂, hQ₂x, hQ₂n.trans ?_⟩, hglue⟩
-  · linarith [norm_nonneg hQ₂.rightInverse]
-  · linarith [norm_nonneg hQ₁.rightInverse]
+  obtain ⟨⟨Q₁', hQ₁x, hQ₁n⟩, ⟨Q₂', hQ₂x, hQ₂n⟩, hglue⟩ := hR₀ hx₁ hx₂ hb₁ hb₂ hδK
+  refine ⟨⟨Q₁', hQ₁x, hQ₁n.trans ?_⟩, ⟨Q₂', hQ₂x, hQ₂n.trans ?_⟩, hglue⟩
+  · linarith [norm_nonneg Q₂]
+  · linarith [norm_nonneg Q₁]
 
 variable [CompleteSpace V] [CompleteSpace W] in
 /-- **Index additivity under gluing, uniformly over a compact family.** Let `M₁ x` and `M₂ x` be

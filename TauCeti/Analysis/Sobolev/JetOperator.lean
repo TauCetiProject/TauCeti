@@ -291,25 +291,18 @@ theorem exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le [CompleteSp
     ∃ Q : Lp W p μ →L[ℝ] S, ((jetOperator p μ M).comp S.subtypeL).comp Q =
       ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ 2 * ‖Q₀‖ := by
   open ContinuousLinearMap in
-  -- The operator of `M` is that of `G` plus that of the field `M - G`, bounded by `max δ 0`.
-  have hbound : ∀ᵐ z ∂μ, ‖(M - G) z‖ ≤ max δ 0 := hMG.mono fun z hz ↦ le_max_of_le_left hz
-  have hD : MemLp (M - G) ∞ μ := memLp_top_of_bound (hM.sub hG.aestronglyMeasurable) _ hbound
-  have hsplit : (jetOperator p μ M).comp S.subtypeL =
-      (jetOperator p μ G).comp S.subtypeL + (jetOperator p μ (M - G)).comp S.subtypeL := by
-    rw [← add_comp, ← jetOperator_add hG hD, add_sub_cancel]
-  refine exists_rightInverse_of_norm_comp_sub_id_le_half _ Q₀ ?_
-  rw [hsplit, add_comp, hQ₀, add_sub_cancel_left]
-  refine opNorm_le_bound _ (by norm_num) fun η ↦ ?_
-  have hδ' : max δ 0 * ‖Q₀‖ ≤ 1 / 2 := by
-    rcases le_total δ 0 with h | h
-    · rw [max_eq_right h, zero_mul]
-      norm_num
-    · rwa [max_eq_left h]
-  calc ‖jetOperator p μ (M - G) (S.subtypeL (Q₀ η))‖
-      ≤ max δ 0 * ‖S.subtypeL (Q₀ η)‖ := norm_jetOperator_apply_le hD hbound _
-    _ = max δ 0 * ‖Q₀ η‖ := by rw [Submodule.subtypeL_apply, Submodule.norm_coe]
-    _ ≤ max δ 0 * (‖Q₀‖ * ‖η‖) := by gcongr; exact Q₀.le_opNorm η
-    _ ≤ 1 / 2 * ‖η‖ := by rw [← mul_assoc]; gcongr
+  -- The restricted operators of `M` and `G` differ by at most `max δ 0`.
+  have hle : ‖(jetOperator p μ M).comp S.subtypeL - (jetOperator p μ G).comp S.subtypeL‖ ≤
+      max δ 0 :=
+    (norm_comp_subtypeL_sub_comp_subtypeL_le _ _ S).trans
+      (norm_jetOperator_sub_le_of_ae_norm_sub_le (hM.sub hG.aestronglyMeasurable)
+        (le_max_right _ _) (hMG.mono fun z hz ↦ le_max_of_le_left hz))
+  refine exists_rightInverse_of_norm_sub_mul_le_half hQ₀ _
+    ((mul_le_mul_of_nonneg_right hle (norm_nonneg _)).trans ?_)
+  rcases le_total δ 0 with h | h
+  · rw [max_eq_right h, zero_mul]
+    norm_num
+  · rwa [max_eq_left h]
 
 /-- **Right inverses of stabilized operators survive small changes of the coefficient field.** Let
 `S` be a subspace of the `Lᵖ` jets and `ι : X → Lᵖ` a bounded linear map, and suppose that the
