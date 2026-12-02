@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Limit
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Limit
 import TauCeti.MeasureTheory.Function.VagueCompactness
+import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -134,8 +135,7 @@ theorem exists_strictMono_isZeroChargeLimit_and_tendsto_integral_defectMeasure
   obtain ⟨φ₂, hφ₂, ν, hν, hνlim, hνZ, hH⟩ :=
     exists_strictMono_tendsto_integral_defectMeasure_and_le_measure_closedBall hE (μ := μ)
       (α := fun k ↦ α (φ₁ k)) (b := b ∘ φ₁) (β := β ∘ φ₁) (r := r ∘ φ₁) (hr.comp hφ₁t) hZ
-      (fun K hK ↦ ne_top_of_le_ne_top (hmass K hK)
-        (iSup_comp_le (fun k ↦ defectMeasure μ (r k) (α k) (β k) K) φ₁))
+      (fun K hK ↦ iSup_comp_ne_top (hmass K hK) φ₁)
       fun x ↦ by
         obtain ⟨U, hU, C, C', C₁, K, c₀, σ₀, hC, hC', hC₁, hK, hc₀, hσ₀, hev⟩ := hlocal x
         exact ⟨U, hU, C, C', C₁, K, c₀, σ₀, hC, hC', hC₁, hK, hc₀, hσ₀,
@@ -144,8 +144,7 @@ theorem exists_strictMono_isZeroChargeLimit_and_tendsto_integral_defectMeasure
   -- Along a further subsequence `φ₃`, the cutoff currents converge.
   obtain ⟨φ₃, hφ₃, hΘ⟩ := exists_subseq_tendsto_integral_smul_of_iSup_lintegral_ne_top (μ := μ)
     (f := fun k ↦ cutoffCurrent χ (b (φ₁ (φ₂ k))) (α (φ₁ (φ₂ k))))
-    (fun k ↦ (hΘc _).aestronglyMeasurable) fun K hK ↦ ne_top_of_le_ne_top (hcurrent K hK)
-      (iSup_comp_le (fun k ↦ ∫⁻ y in K, ‖cutoffCurrent χ (b k) (α k) y‖ₑ ∂μ) (φ₁ ∘ φ₂))
+    (fun k ↦ (hΘc _).aestronglyMeasurable) fun K hK ↦ iSup_comp_ne_top (hcurrent K hK) (φ₁ ∘ φ₂)
   have hφ₂₃ := (hφ₂.comp hφ₃).tendsto_atTop
   have hφt := (hφ₁.comp (hφ₂.comp hφ₃)).tendsto_atTop
   refine ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), Z, ν, hZ.comp hφ₂₃, ?_, hΘ, hν,
