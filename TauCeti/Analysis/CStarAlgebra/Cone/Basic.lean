@@ -446,9 +446,8 @@ noncomputable def toUnitIntervalMap : CStarSuspension A →⋆ₙₐ[ℂ] C(I, A
 
 @[simp] theorem toUnitIntervalMap_apply_inclusion (f : CStarSuspension A) (x : Ioo (0 : ℝ) 1) :
     toUnitIntervalMap f (Set.inclusion Ioo_subset_Icc_self x) = f x := by
-  rw [← Set.inclusion_inclusion Ioo_subset_Ioc_self Ioc_subset_Icc_self, toUnitIntervalMap,
-    NonUnitalStarAlgHom.comp_apply, CStarCone.toUnitIntervalMap_apply_inclusion,
-    toCone_apply_inclusion]
+  simpa [toUnitIntervalMap] using
+    CStarCone.toUnitIntervalMap_apply_inclusion (toCone f) (Set.inclusion Ioo_subset_Ioc_self x)
 
 @[simp] theorem toUnitIntervalMap_apply_zero (f : CStarSuspension A) :
     toUnitIntervalMap f 0 = 0 := by
@@ -466,8 +465,7 @@ theorem isometry_toUnitIntervalMap : Isometry (toUnitIntervalMap (A := A)) :=
 
 @[simp] theorem toUnitIntervalMap_ofUnitIntervalMap (g : C(I, A)) (hg0 : g 0 = 0) (hg1 : g 1 = 0) :
     toUnitIntervalMap (ofUnitIntervalMap g hg0 hg1) = g := by
-  rw [toUnitIntervalMap, NonUnitalStarAlgHom.comp_apply, ofUnitIntervalMap, toCone_ofCone,
-    CStarCone.toUnitIntervalMap_ofUnitIntervalMap]
+  simp [toUnitIntervalMap, ofUnitIntervalMap]
 
 @[simp] theorem ofUnitIntervalMap_toUnitIntervalMap (f : CStarSuspension A) :
     ofUnitIntervalMap (toUnitIntervalMap f) (toUnitIntervalMap_apply_zero f)

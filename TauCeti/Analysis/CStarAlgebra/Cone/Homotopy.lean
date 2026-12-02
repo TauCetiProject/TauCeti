@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Homotopy.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Covering.FundamentalGroupCircle
 import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Topology.Homotopy.AddCircle
 
 /-!
 # Contractibility of cones and non-contractibility of the suspension of `ℂ`
@@ -274,22 +275,8 @@ theorem not_isContractibleCStarAlgebra_complex :
     ¬IsContractibleCStarAlgebra (CStarSuspension ℂ) := by
   rintro ⟨H⟩
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  have hfg : (FundamentalGroup.fromPath
-      (Path.Homotopic.Quotient.mk (AddCircle.zsmulLoop (1 : ℝ) 0 1)) :
-        FundamentalGroup (AddCircle (1 : ℝ)) (0 : ℝ)) = 1 :=
-    (congrArg FundamentalGroup.fromPath (Quotient.sound ⟨windingNullHomotopy H⟩)).trans
-      FundamentalGroup.one_def.symm
-  have hw := congrArg (AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ))) hfg
-  -- The loop of winding number `0` is the constant loop, which represents `1`.
-  have h0 : (FundamentalGroup.fromPath
-      (Path.Homotopic.Quotient.mk (AddCircle.zsmulLoop (1 : ℝ) 0 0)) :
-        FundamentalGroup (AddCircle (1 : ℝ)) (0 : ℝ)) = 1 := by
-    have hrefl : AddCircle.zsmulLoop (1 : ℝ) 0 0 = Path.refl _ := by
-      ext t; rw [AddCircle.zsmulLoop_apply]; simp
-    rw [hrefl, Path.Homotopic.Quotient.mk_refl, FundamentalGroup.one_def]
-  rw [AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 1, ← h0,
-    AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 0] at hw
-  exact one_ne_zero hw
+  exact one_ne_zero
+    ((AddCircle.zsmulLoop_homotopic_refl_iff (p := (1 : ℝ)) 0 1).1 ⟨windingNullHomotopy H⟩)
 
 end NonContractibleComplex
 
