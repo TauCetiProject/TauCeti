@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon.Basic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Triangle.Edge
 
 /-!
@@ -49,7 +49,7 @@ over the orbits of parameter at most `C S`, each recorded by its point on the le
 
 So the trajectories of `W` over the bounded part of the triangle are the digon trajectories of a
 family of continuation fields, the moduli spaces of the digon homotopy of
-`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon`, whose edges are the direct
+`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon.Basic`, whose edges are the direct
 continuation along the diagonal and the continuation along the orbit curve of time `S`. The
 corner `(1, 0)`, where the orbits break into the two edge continuations as `S → ∞`, is not
 reached by this family.

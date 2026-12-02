@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.Calculus.IteratedGradient.Trace
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
@@ -282,18 +283,6 @@ private theorem conj_toEuclideanCLM_bounds
       ← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
     exact hAΛ
 
-/-- The contraction with `A` of the pullback of an endomorphism `H` of `V` along `g⁻¹` is the
-trace of the conjugated operator `g⁻¹ ∘ A ∘ g` composed with `H`. -/
-private theorem contraction_iteratedGradientCongr_symm_one [FiniteDimensional ℝ V]
-    (g : V ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1))) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
-    (H : V →L[ℝ] V) :
-    Matrix.contraction A ((g.symm.iteratedGradientCongr 1).symm H) =
-      traceCLM ℝ V (((g.symm : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] V) ∘L
-        Matrix.toEuclideanCLM (𝕜 := ℝ) A ∘L (g : V →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))) ∘L
-          H) := by
-  rw [Matrix.contraction_apply_eq_traceCLM, TauCeti.traceCLM_apply, TauCeti.traceCLM_apply,
-    LinearIsometryEquiv.trace_comp_iteratedGradientCongr_symm_one, LinearIsometryEquiv.symm_symm]
-
 /-- **The constant-coefficient Dirichlet problem on a ball of `ℝ^{n+1}`, with a uniform estimate.**
 Let `1 < p < ∞` and `0 < λ`. There is a constant `C ≥ 0`, depending only on `n`, `p`, `λ` and
 `Λ`, with the following property. Let `A` be a constant `(n + 1) × (n + 1)` matrix with
@@ -317,12 +306,8 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ba
               EuclideanSpace.single j 1⟫_ℝ = f x) ∧
           ‖iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
   -- A linear isometry `g` from `ℝ × ℝⁿ` onto `ℝ^{n+1}`.
-  have hdim : finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) = n + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × EuclideanSpace ℝ (Fin n))).finrank_eq, finrank_prod,
-      finrank_self, finrank_euclideanSpace_fin, add_comm]
   set g : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
-    ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))).reindex
-      (finCongr hdim)).repr
+    prodEuclideanIsometry (by rw [finrank_euclideanSpace_fin])
   obtain ⟨C, hC⟩ := exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball
     (E := EuclideanSpace ℝ (Fin n)) hp hp_top hlam Λ
   refine ⟨max C 0, le_max_right C 0, fun A hA hAΛ x₀ R hR Omega hΩ f => ?_⟩
@@ -355,7 +340,9 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ba
       hgsΩ.quasiMeasurePreserving.ae hu',
       hgsΩ.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving f hgΩ)] with x h₁ h₂ h₃
     rw [h₃, Function.comp_apply, LinearIsometryEquiv.apply_symm_apply] at h₂
-    rw [← Matrix.contraction_apply, h₁, contraction_iteratedGradientCongr_symm_one, h₂]
+    rw [← Matrix.contraction_apply, h₁,
+      LinearIsometryEquiv.contraction_iteratedGradientCongr_symm_one,
+      LinearIsometryEquiv.symm_symm, h₂]
   · rw [norm_iteratedGradient_compLinearIsometryEquiv, ← Lp.norm_compMeasurePreserving f hgΩ]
     exact (hC _ hA' hAΛ' (g.symm x₀) R Ω' hΩ' u' f' hu'0 hu').trans
       (mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg _))
