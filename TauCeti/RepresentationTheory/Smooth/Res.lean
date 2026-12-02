@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Rep.Res
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.RepresentationTheory.Smooth.Category
+
+/-!
+# Restriction of smooth representations
+
+Let `φ : H →ₜ* G` be a continuous homomorphism of topological groups. Restricting a
+representation of `G` along `φ` keeps its module and lets `h : H` act by `φ h`. The stabilizer of
+a vector for the restricted action is the preimage under `φ` of its stabilizer for `G`, so it is
+open when `G` acts smoothly (`Representation.IsSmooth.comp`). Hence Mathlib's restriction functor
+`Rep.resFunctor φ` restricts to a functor `SmoothRep.res A φ : SmoothRep A G ⥤ SmoothRep A H`,
+which leaves underlying modules and linear maps unchanged.
+
+Along an isomorphism of topological groups `φ : H ≃ₜ* G`, restriction along `φ` and along
+`φ.symm` are mutually inverse, so `SmoothRep A G` and `SmoothRep A H` are equivalent
+(`SmoothRep.resEquiv A φ`). For `H = Gᵐᵒᵖ` a smooth representation of `H` is a smooth right
+representation of `G`, so an anti-automorphism of `G`, such as matrix transpose on a general
+linear group, converts smooth left representations into smooth right ones.
+
+## Main definitions
+
+* `TauCeti.SmoothRep.res A φ`: restriction `SmoothRep A G ⥤ SmoothRep A H` along a continuous
+  homomorphism `φ : H →ₜ* G`.
+* `TauCeti.SmoothRep.resEquiv A φ`: the equivalence `SmoothRep A G ≌ SmoothRep A H` given by
+  restriction along an isomorphism of topological groups `φ : H ≃ₜ* G`; its inverse is
+  restriction along `φ.symm`.
+
+## Main results
+
+* `TauCeti.SmoothRep.res_comp_ι`: restriction commutes with the inclusion into `Rep`.
+* `TauCeti.SmoothRep.res_obj_obj`, `TauCeti.SmoothRep.res_map_hom`: on objects and morphisms,
+  restriction is Mathlib's `Rep.res` and `Rep.resMap`.
+-/
+
+@[expose] public section
+
+open CategoryTheory Representation
+
+universe w u v₁ v₂
+
+namespace TauCeti
+
+namespace SmoothRep
+
+variable (A : Type u) [Semiring A] {G : Type v₁} {H : Type v₂} [Group G] [TopologicalSpace G]
+  [Group H] [TopologicalSpace H]
+
+/-- **Restriction of smooth representations** along a continuous homomorphism `φ : H →ₜ* G`: the
+representation of `G` on `V` becomes the representation `h ↦ ρ (φ h)` of `H` on the same module,
+and an intertwining map is kept as it is. The result is smooth because stabilizers pull back to
+open subgroups along the continuous `φ`. -/
+def res (φ : H →ₜ* G) : SmoothRep.{w} A G ⥤ SmoothRep.{w} A H :=
+  ObjectProperty.lift _ (ι A G ⋙ Rep.resFunctor (φ : H →* G))
+    fun V ↦ IsSmooth.comp (ρ := V.obj.ρ) φ.continuous
+
+variable {A}
+
+/-- The representation underlying a restriction is Mathlib's `Rep.res`. -/
+@[simp]
+theorem res_obj_obj (φ : H →ₜ* G) (V : SmoothRep.{w} A G) :
+    ((res A φ).obj V).obj = Rep.res (φ : H →* G) V.obj :=
+  rfl
+
+/-- The intertwining map underlying a restricted morphism is Mathlib's `Rep.resMap`: the same
+linear map. -/
+@[simp]
+theorem res_map_hom (φ : H →ₜ* G) {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
+    ((res A φ).map f).hom = Rep.resMap (φ : H →* G) f.hom :=
+  rfl
+
+variable (A) in
+/-- Restricting smooth representations and then forgetting smoothness is restriction in `Rep`. -/
+theorem res_comp_ι (φ : H →ₜ* G) :
+    res.{w} A φ ⋙ ι A H = ι A G ⋙ Rep.resFunctor (φ : H →* G) :=
+  rfl
+
+variable (A) in
+/-- **Restriction along an isomorphism of topological groups is an equivalence.** For
+`φ : H ≃ₜ* G`, restriction along `φ` is an equivalence `SmoothRep A G ≌ SmoothRep A H` whose
+inverse is restriction along `φ.symm`. The unit and counit are identities on the underlying
+modules. -/
+@[simps! functor inverse]
+def resEquiv (φ : H ≃ₜ* G) : SmoothRep.{w} A G ≌ SmoothRep.{w} A H where
+  functor := res A (φ : H →ₜ* G)
+  inverse := res A (φ.symm : G →ₜ* H)
+  -- The components are identities of the underlying modules, and restriction keeps linear maps,
+  -- so naturality and the triangle identity hold by definition.
+  unitIso := NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun g ↦ by
+      -- Both sides act on the same module `V`, by `ρ g` and by `ρ (φ (φ.symm g))`.
+      ext v
+      exact congr(V.obj.ρ $((φ.apply_symm_apply g).symm) v))
+    fun _ ↦ rfl
+  counitIso := NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun h ↦ by
+      -- Both sides act on the same module `V`, by `ρ (φ.symm (φ h))` and by `ρ h`.
+      ext v
+      exact congr(V.obj.ρ $(φ.symm_apply_apply h) v))
+    fun _ ↦ rfl
+  functor_unitIso_comp _ := rfl
+
+/-- The unit of `resEquiv` is the identity on the underlying module. -/
+theorem resEquiv_unitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A G)
+    (v : V.obj.V) : ((resEquiv A φ).unitIso.hom.app V).hom.hom v = v :=
+  rfl
+
+/-- The counit of `resEquiv` is the identity on the underlying module. -/
+theorem resEquiv_counitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A H)
+    (v : V.obj.V) : ((resEquiv A φ).counitIso.hom.app V).hom.hom v = v :=
+  rfl
+
+end SmoothRep
+
+end TauCeti
