@@ -281,18 +281,20 @@ theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq {μ �
   borelize (PontryaginDual (Multiplicative ℤ))
   have : PolishSpace (PontryaginDual (Multiplicative ℤ)) :=
     circleEquivPontryaginDualInt.toHomeomorph.symm.isClosedEmbedding.polishSpace
-  let e := circleEquivPontryaginDualInt.toHomeomorph.toMeasurableEquiv
-  let μf : FiniteMeasure Circle := ⟨μ, inferInstance⟩
-  let νf : FiniteMeasure Circle := ⟨ν, inferInstance⟩
-  have hmap : μf.map circleEquivPontryaginDualInt = νf.map circleEquivPontryaginDualInt :=
+  have hmap : FiniteMeasure.map ⟨μ, ‹_›⟩ circleEquivPontryaginDualInt =
+      FiniteMeasure.map ⟨ν, ‹_›⟩ circleEquivPontryaginDualInt :=
     FiniteMeasure.ext_of_forall_pontryaginMeasureTransform_eq fun n ↦
-      (FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt μf n).trans <|
-        (h n).trans
-          (FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt νf n).symm
-  apply MeasurableEquiv.map_measurableEquiv_injective e
-  have := congrArg FiniteMeasure.toMeasure hmap
-  rw [FiniteMeasure.toMeasure_map, FiniteMeasure.toMeasure_map] at this
-  simpa [e, μf, νf] using this
+      (FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt ⟨μ, ‹_›⟩
+        n).trans <| (h n).trans <|
+          (FiniteMeasure.pontryaginMeasureTransform_map_circleEquivPontryaginDualInt ⟨ν, ‹_›⟩
+            n).symm
+  -- The pushforwards of `μ` and `ν` to the dual agree, and the pushforward is injective.
+  have hμν : μ.map circleEquivPontryaginDualInt = ν.map circleEquivPontryaginDualInt :=
+    (FiniteMeasure.toMeasure_map ⟨μ, ‹_›⟩ _).symm.trans <|
+      (congrArg FiniteMeasure.toMeasure hmap).trans (FiniteMeasure.toMeasure_map ⟨ν, ‹_›⟩ _)
+  apply MeasurableEquiv.map_measurableEquiv_injective
+    circleEquivPontryaginDualInt.toHomeomorph.toMeasurableEquiv
+  rwa [Homeomorph.toMeasurableEquiv_coe]
 
 /-- **Uniqueness in Herglotz's theorem.** Two finite measures on the circle with the same moments
 `∫ zⁿ dμ(z)`, `n : ℕ`, are equal: the moments of negative order are their complex conjugates. -/

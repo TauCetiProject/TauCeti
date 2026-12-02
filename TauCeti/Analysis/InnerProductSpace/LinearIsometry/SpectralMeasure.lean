@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Bochner.Herglotz
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Pow
-public import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Atoms
 
 /-!
@@ -41,6 +41,8 @@ through which weak mixing and mixing are read off the spectrum.
   `LinearIsometry.inner_pow_apply_pow_apply_eq_integral`: its moments.
 * `LinearIsometry.eq_spectralMeasure_iff`: its characterization by the moments.
 * `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`.
+* `LinearIsometry.spectralMeasure_map`, `LinearIsometry.spectralMeasure_pow_apply`: invariance
+  along the orbit of `f`.
 * `LinearIsometry.spectralMeasure_map_of_comp_eq_comp`: invariance under intertwining isometries.
 * `LinearIsometry.spectralMeasure_eq_smul_dirac`: the spectral measure of an eigenvector.
 * `LinearIsometry.norm_starProjection_eigenspace_sq_eq_measureReal_spectralMeasure_singleton`: the
@@ -169,6 +171,11 @@ theorem spectralMeasure_map_of_comp_eq_comp {K : Type*} [NormedAddCommGroup K]
   refine ((U'.eq_spectralMeasure_iff (V f)).2 fun n ↦ ?_).symm
   rw [integral_pow_spectralMeasure, coe_pow, coe_pow, ← hsemi.iterate_right n f, inner_map_map]
 
+/-- The spectral measure of `f` does not change when `f` is replaced by `U f`: `σ_(U f) = σ_f`. -/
+@[simp]
+theorem spectralMeasure_map : U.spectralMeasure (U f) = U.spectralMeasure f :=
+  U.spectralMeasure_map_of_comp_eq_comp f rfl
+
 /-- The spectral measure of `f` does not change along the orbit of `f`: `σ_(Uᵏ f) = σ_f`. -/
 @[simp]
 theorem spectralMeasure_pow_apply (k : ℕ) : U.spectralMeasure ((U ^ k) f) = U.spectralMeasure f :=
@@ -186,21 +193,26 @@ theorem spectralMeasure_eq_smul_dirac {a : Circle} (h : U f = (a : ℂ) • f) :
     hv.pow_apply]
   simp [inner_smul_right, inner_self_eq_norm_sq_to_K, NNReal.smul_def, mul_comm]
 
+/-- The moments of the spectral measure, in terms of the powers of `U` as a continuous linear
+endomorphism: `⟪f, Uⁿ f⟫ = ∫ zⁿ dσ_f(z)`. -/
+theorem inner_toContinuousLinearMap_pow_apply_eq_integral (n : ℕ) :
+    ⟪f, (U.toContinuousLinearMap ^ n) f⟫_ℂ = ∫ z : Circle, (z : ℂ) ^ n ∂U.spectralMeasure f := by
+  rw [← toContinuousLinearMap_pow, coe_toContinuousLinearMap, integral_pow_spectralMeasure]
+
 /-- **Atoms of the spectral measure.** On a complex Hilbert space, the mass of the spectral measure
 of `f` at a point `a` of the circle is the squared norm of the orthogonal projection of `f` onto the
 eigenspace of `U` for `a`. -/
 theorem norm_starProjection_eigenspace_sq_eq_measureReal_spectralMeasure_singleton
     [CompleteSpace H] (a : Circle) :
-    ‖(eigenspace (U.toContinuousLinearMap : H →ₗ[ℂ] H) a).starProjection f‖ ^ 2 =
-      (U.spectralMeasure f).real {a} := by
-  exact U.toContinuousLinearMap.norm_starProjection_eigenspace_sq_eq_measureReal_singleton
-    U.norm_toContinuousLinearMap_le (fun n ↦ by simp [← toContinuousLinearMap_pow]) a
+    ‖(eigenspace U.toLinearMap a).starProjection f‖ ^ 2 = (U.spectralMeasure f).real {a} :=
+  U.toContinuousLinearMap.norm_starProjection_eigenspace_sq_eq_measureReal_singleton
+    U.norm_toContinuousLinearMap_le (U.inner_toContinuousLinearMap_pow_apply_eq_integral f) a
 
 /-- On a complex Hilbert space, the spectral measure of `f` has no atom at a point `a` of the
 circle if and only if `f` is orthogonal to the eigenspace of `U` for `a`. -/
 theorem spectralMeasure_singleton_eq_zero_iff [CompleteSpace H] (a : Circle) :
-    U.spectralMeasure f {a} = 0 ↔ f ∈ (eigenspace (U.toContinuousLinearMap : H →ₗ[ℂ] H) a)ᗮ :=
+    U.spectralMeasure f {a} = 0 ↔ f ∈ (eigenspace U.toLinearMap a)ᗮ :=
   U.toContinuousLinearMap.measure_singleton_eq_zero_iff_mem_orthogonal_eigenspace
-    U.norm_toContinuousLinearMap_le (fun n ↦ by simp [← toContinuousLinearMap_pow]) a
+    U.norm_toContinuousLinearMap_le (U.inner_toContinuousLinearMap_pow_apply_eq_integral f) a
 
 end LinearIsometry
