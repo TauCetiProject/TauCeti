@@ -357,6 +357,20 @@ theorem tsupport_smul_function_subset_of_normedAlgebra (f : C^n⟮I, M; 𝓘(�
   · simp [s.eq_zero_of_notMem_tsupport fun hs ↦ hx ⟨hf, hs⟩]
   · simp [_root_.image_eq_zero_of_notMem_tsupport hf]
 
+/-- Multiplication by a compactly supported `𝕜'`-valued function gives a compactly supported
+section. -/
+theorem isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra
+    {f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯} (hf : HasCompactSupport f) (s : Cₛ^n⟮I; F, V⟯) :
+    IsCompact (f • s).tsupport :=
+  hf.of_isClosed_subset (f • s).isClosed_tsupport
+    ((tsupport_smul_function_subset_of_normedAlgebra f s).trans Set.inter_subset_left)
+
+/-- Multiplication by a `𝕜'`-valued function preserves compact support of a section. -/
+theorem isCompact_tsupport_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
+    {s : Cₛ^n⟮I; F, V⟯} (hs : IsCompact s.tsupport) : IsCompact (f • s).tsupport :=
+  hs.of_isClosed_subset (f • s).isClosed_tsupport
+    ((tsupport_smul_function_subset_of_normedAlgebra f s).trans Set.inter_subset_right)
+
 section Pullback
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']

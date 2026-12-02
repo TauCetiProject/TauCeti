@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Family
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Parabolic
 public import TauCeti.Topology.Connected.Positivity
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Family
+import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Metric
 import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.ExponentialBarrier
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Radial
@@ -25,8 +27,8 @@ import Mathlib.Tactic
 A nonnegative scalar heat supersolution on a preconnected Hausdorff manifold is strictly
 positive everywhere at every later time once it has one positive seed. If it has a later zero,
 all earlier slices vanish. The metric is supplied by native smooth Riemannian metrics with
-jointly `C¹` pairings. Scalar slices are `C²` and time derivatives are needed only in the open
-slab. No compactness or completeness of the manifold is assumed.
+jointly `C¹` pairings on the closed time slab. Scalar slices are `C²` and time derivatives are
+needed only in the open slab. No compactness or completeness of the manifold is assumed.
 
 The local argument compares against an expanding glued exponential profile inside a compact
 chart ball. The uniform decay constant comes from the actual evolving Laplacian and gradient
@@ -92,16 +94,17 @@ private theorem laplacian_moving_scalar_barrier
   ring
 
 
-variable (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
-    (hg : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+variable {a b : ℝ}
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hg : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g p.1).inner p.2)))
+        p.2 ((g p.1).inner p.2)) (Icc a b ×ˢ univ))
 
 include hg in
 /-- One decay rate makes every nonnegative-amplitude moving profile a heat subsolution. -/
 private theorem exists_moving_scalar_barrier_decay_Icc
-    {a b : ℝ} {U C : Set M} (hU : IsOpen U) (hC : IsCompact C) (hCU : C ⊆ U)
+    {U C : Set M} (hU : IsOpen U) (hC : IsCompact C) (hCU : C ⊆ U)
     {q : M → ℝ} (hq : ContMDiffOn I 𝓘(ℝ) 2 q U) {speed : ℝ}
     (hcritical : ∀ t ∈ Icc a b, ∀ x ∈ C,
       q x + speed * (t - a) = 0 → mvfderiv I q x ≠ 0) :
@@ -112,27 +115,29 @@ private theorem exists_moving_scalar_barrier_decay_Icc
             speed * deriv expNegInvGlue (q x + speed * (t - a))) ≤
         laplaceBeltrami I (fun y ↦ epsilon * Real.exp (-A * (t - a)) *
           expNegInvGlue (q y + speed * (t - a))) x := by
+  by_cases hab : ¬ a ≤ b
+  · exact ⟨1, zero_lt_one, fun _ _ _ ht ↦ (hab (ht.1.trans ht.2)).elim⟩
+  obtain ⟨f, k, hf, hmem, hk, hright⟩ := exists_contDiff_surjOn_Icc_of_le (not_not.mp hab)
+  let g' := g ∘ f
+  have hg' := contMDiff_inner_comp_time g hg (hf.contMDiff.of_le (by simp)) hmem
   have hK : IsCompact (Icc a b ×ˢ C) := isCompact_Icc.prod hC
   have hqP : ContinuousOn (fun p : ℝ × M ↦ q p.2) (Icc a b ×ˢ C) :=
     hq.continuousOn.comp continuousOn_snd (fun _ hp ↦ hCU hp.2)
   have hQ : ContinuousOn (fun p : ℝ × M ↦ q p.2 + speed * (p.1 - a))
       (Icc a b ×ˢ C) := hqP.add
     (continuous_const.mul (continuous_fst.sub continuous_const)).continuousOn
-  have hsubset : Icc a b ×ˢ C ⊆ univ ×ˢ U := prod_mono (subset_univ _) hCU
-  have hL := (continuousOn_laplaceBeltrami_family g hg.contMDiffOn hU hq).mono hsubset
-  have hG := (continuousOn_norm_sq_mgradient_family
-    (fun r ↦ (g r).toContinuousRiemannianMetric) hg.continuous.continuousOn hU
-    (hq.of_le (by norm_num))).mono
-    hsubset
-  -- `toRiemannianMetric` is defined through the continuous carrier, so both functions
-  -- install exactly the same fibre norm and gradient, including their instance arguments.
-  have hmetric : (fun p : ℝ × M ↦
-      let : RiemannianBundle (TangentSpace I : M → Type _) :=
-        ⟨(g p.1).toContinuousRiemannianMetric.toRiemannianMetric⟩
-      ‖mgradient I q p.2‖ ^ 2) = (fun p : ℝ × M ↦
+  have hL := continuousOn_prod_of_comp_time hk.continuousOn
+    (fun t ht ↦ hright t ht) hCU (F := fun p : ℝ × M ↦
       let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
-      ‖mgradient I q p.2‖ ^ 2) := rfl
-  rw [hmetric] at hG
+      laplaceBeltrami I q p.2) (continuousOn_laplaceBeltrami_family g' hg'.contMDiffOn hU hq)
+  -- The continuous projection has the same underlying RiemannianMetric, so
+  -- the gradient and its norm use the same fibre metric.
+  have hG := continuousOn_prod_of_comp_time hk.continuousOn
+    (fun t ht ↦ hright t ht) hCU (F := fun p : ℝ × M ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
+      ‖mgradient I q p.2‖ ^ 2)
+    (continuousOn_norm_sq_mgradient_family (fun t ↦ (g' t).toContinuousRiemannianMetric)
+      hg'.continuous.continuousOn hU (hq.of_le (by norm_num)))
   have hGzero : ∀ p ∈ Icc a b ×ˢ C, q p.2 + speed * (p.1 - a) = 0 →
       let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
       0 < ‖mgradient I q p.2‖ ^ 2 := by
@@ -160,16 +165,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-variable (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
-    (hg : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+variable {a b : ℝ}
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hg : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g p.1).inner p.2)))
+        p.2 ((g p.1).inner p.2)) (Icc a b ×ˢ univ))
 
 include hg in
 /-- A supersolution dominates the expanding smooth barrier on a compact spatial domain. -/
 private theorem compactDomain_moving_barrier [I.Boundaryless] [T2Space M]
-    {a b : ℝ} {U C : Set M}
+    {U C : Set M}
     (hU : IsOpen U) (hC : IsCompact C) (hCU : C ⊆ U)
     {q : M → ℝ} (hq : ContMDiffOn I 𝓘(ℝ) 2 q U) {speed : ℝ}
     (hcritical : ∀ t ∈ Icc a b, ∀ x ∈ C,
@@ -245,11 +251,12 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {a b : ℝ}
   (g : ℝ → ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (TangentSpace 𝓘(ℝ, E) : M → Type _))
-  (hg : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+  (hg : ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
     (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
       (E := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ)
-      p.2 ((g p.1).inner p.2)))
+      p.2 ((g p.1).inner p.2)) (Icc a b ×ˢ univ))
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- A positive continuous seed dominates a small radial exponential bump in its chart. -/
@@ -300,7 +307,7 @@ private theorem exists_chart_radial_seed (p y : M)
 include hg in
 /-- The expanding radial barrier transfers positivity across a fixed chart ball. -/
 private theorem positive_transfer_on_chart_ball [T2Space M]
-    {a b : ℝ} (f v : ℝ → M → ℝ)
+    (f v : ℝ → M → ℝ)
     (hf : ContinuousOn (Function.uncurry f) (Icc a b ×ˢ univ))
     (hderiv : ∀ t ∈ Ioo a b, ∀ x : M,
       HasDerivAt (fun s ↦ f s x) (v t x) t)
@@ -357,7 +364,7 @@ private theorem positive_transfer_on_chart_ball [T2Space M]
     dsimp only [q]
     rw [hnorm]
     nlinarith [sq_nonneg R]
-  obtain ⟨A, _, hbar⟩ := compactDomain_moving_barrier g hg
+  obtain ⟨A, _, hbar⟩ := compactDomain_moving_barrier g (hg.mono (prod_mono hstI subset_rfl))
     (isOpen_extChartAt_source p) hC hCU (hq.of_le (by norm_num)) hcritical f v
     (hf.mono (prod_mono hstI (subset_univ C)))
     (fun tau htau x _ ↦ hderiv tau ⟨has.trans_lt htau.1, htau.2.trans_le htb⟩ x)
@@ -379,7 +386,7 @@ include hg in
 /-- A nonnegative heat supersolution with spatially `C²` slices transfers
 positivity locally in any positive time using compact chart barriers, without completeness. -/
 theorem heat_supersolution_local_positive_transfer [T2Space M]
-    {a b : ℝ} (f v : ℝ → M → ℝ)
+    (f v : ℝ → M → ℝ)
     (hf : ContinuousOn (Function.uncurry f) (Icc a b ×ˢ univ))
     (hderiv : ∀ t ∈ Ioo a b, ∀ x : M,
       HasDerivAt (fun s ↦ f s x) (v t x) t)
@@ -425,7 +432,7 @@ include hg in
 supersolution gives strict positivity everywhere at every later time; no compactness or
 completeness is assumed. -/
 theorem heat_supersolution_positive_at_later_time [T2Space M] [PreconnectedSpace M]
-    {a b : ℝ} (hab : a < b) (f v : ℝ → M → ℝ)
+    (hab : a < b) (f v : ℝ → M → ℝ)
     (hf : ContinuousOn (Function.uncurry f) (Icc a b ×ˢ univ))
     (hderiv : ∀ t ∈ Ioo a b, ∀ x : M,
       HasDerivAt (fun s ↦ f s x) (v t x) t)
@@ -443,7 +450,7 @@ theorem heat_supersolution_positive_at_later_time [T2Space M] [PreconnectedSpace
 include hg in
 /-- A later zero of a nonnegative heat supersolution forces every earlier slice to vanish. -/
 theorem heat_supersolution_eq_zero_of_zero_at_later_time [T2Space M] [PreconnectedSpace M]
-    {a b : ℝ} (f v : ℝ → M → ℝ)
+    (f v : ℝ → M → ℝ)
     (hf : ContinuousOn (Function.uncurry f) (Icc a b ×ˢ univ))
     (hderiv : ∀ t ∈ Ioo a b, ∀ x : M,
       HasDerivAt (fun s ↦ f s x) (v t x) t)
@@ -459,7 +466,8 @@ theorem heat_supersolution_eq_zero_of_zero_at_later_time [T2Space M] [Preconnect
   have hnonnegx := hnonneg s ⟨hs.1, hs.2.le⟩ x
   apply le_antisymm _ hnonnegx
   by_contra! hpos
-  have hpositive := heat_supersolution_positive_at_later_time g hg hs.2 f v
+  have hgsub := hg.mono (prod_mono hsub subset_rfl)
+  have hpositive := heat_supersolution_positive_at_later_time g hgsub hs.2 f v
     (hf.mono (prod_mono hsub subset_rfl))
     (fun t ht y ↦ hderiv t ⟨hs.1.trans_lt ht.1, ht.2⟩ y)
     (fun t ht ↦ hsmooth t ⟨hs.1.trans_lt ht.1, ht.2⟩) (fun t ht ↦ hnonneg t (hsub ht))

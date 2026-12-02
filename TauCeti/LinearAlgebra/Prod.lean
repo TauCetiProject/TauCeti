@@ -98,6 +98,8 @@ quadratic forms with the subgroup preserving both summands.
   Consequently the kernel of `f` is finite when the target of `g` is Noetherian
   (`LinearMap.finite_ker_of_injective_prod`), and the cokernel of `f` is zero
   (`LinearMap.subsingleton_quotient_range_of_surjective_prod`).
+* `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
+  one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
 * `LinearMap.surjective_coprod_neg_assoc_outer` and its converse
   `LinearMap.surjective_coprod_neg_assoc_symm_outer`: transversality of one bracketing of an
   iterated fibre product gives transversality of the outer fibre product of the other; the inner
@@ -119,7 +121,9 @@ quadratic forms with the subgroup preserving both summands.
   `(v, w) ↦ (a v + x w, b w)` of `V × W`.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`, and
   `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
-  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
+  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`. The shear by `0` is the
+  identity, shears compose by adding the maps and the inverse of the shear by `s` is the shear by
+  `-s` (`LinearMap.shear_zero`, `LinearMap.shear_trans_shear`, `LinearMap.shear_symm`).
 * `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
   map `A : K × E → C` along a linear form normalizing `A (1, 0)`, then projecting away the line of
   `A (1, 0)`, leaves an onto map `E → C'` whose kernel meets any `W₀` on whose product with `K`
@@ -789,6 +793,20 @@ theorem subsingleton_quotient_range_of_surjective_prod {R M₁ M₂ M₃ : Type*
   -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_prod` is proved by `rfl`).
   Submodule.Quotient.subsingleton_iff.mpr (range_eq_top.mpr (Prod.fst_surjective.comp h))
 
+/-- A linear form `l` not vanishing on a vector `v` of the one-dimensional kernel of `g` completes
+`g` to an injective map `(l, g)`. -/
+theorem injective_prod_of_finrank_ker_eq_one {K V W : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [AddCommGroup W] [Module K W] {l : V →ₗ[K] K} {g : V →ₗ[K] W}
+    (hg : Module.finrank K (ker g) = 1) {v : V} (hv : v ∈ ker g) (hl : l v ≠ 0) :
+    Function.Injective (l.prod g) := by
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  obtain ⟨hw₁, hw₂⟩ := Prod.mk_eq_zero.1 hw
+  have hv0 : (⟨v, hv⟩ : ker g) ≠ 0 := fun h ↦ hl (by rw [(Submodule.mk_eq_zero _ hv).1 h, map_zero])
+  obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' _ hv0).1 hg ⟨w, mem_ker.2 hw₂⟩
+  have hw' : w = a • v := (congrArg Subtype.val ha).symm
+  rw [hw', map_smul, smul_eq_mul] at hw₁
+  rw [hw', (mul_eq_zero.1 hw₁).resolve_right hl, zero_smul]
+
 section KerProdMap
 
 variable {R L M N : Type*} [Semiring R] [AddCommMonoid L] [Module R L] [AddCommMonoid M]
@@ -1229,6 +1247,19 @@ theorem shear_blockTriangular (a : Module.End R V) (b : Module.End R W) (s y : W
     (p : V × W) :
     s.shear (a.blockTriangular b (a ∘ₗ s - s ∘ₗ b + y) p) = a.blockTriangular b y (s.shear p) := by
   ext <;> simp; abel
+
+/-- The shear by `0` is the identity. -/
+@[simp]
+theorem shear_zero : (0 : W →ₗ[R] V).shear = LinearEquiv.refl R (V × W) :=
+  LinearEquiv.ext fun p ↦ by simp
+
+/-- Shears compose by adding the maps. -/
+theorem shear_trans_shear (s t : W →ₗ[R] V) : s.shear.trans t.shear = (s + t).shear :=
+  LinearEquiv.ext fun p ↦ by simp [add_assoc]
+
+/-- The inverse of the shear by `s` is the shear by `-s`. -/
+theorem shear_symm (s : W →ₗ[R] V) : s.shear.symm = (-s).shear :=
+  LinearEquiv.ext fun p ↦ by simp [sub_eq_add_neg]
 
 end Shear
 

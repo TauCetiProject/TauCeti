@@ -16,7 +16,10 @@ its range (`ModelWithCorners.isInteriorPoint_iff_mem_interior_range_self`).
 
 The intrinsic interior of a `C^n` manifold with `n ≠ 0` is dense
 (`ModelWithCorners.dense_interior`), allowing properties of its closure to be transferred to
-the whole manifold.
+the whole manifold. More generally, the interior of a charted space is dense as soon as every
+extended preferred chart detects interior points (`ModelWithCorners.dense_interior_of_chart`); in a
+`C^n` manifold with `n ≠ 0` they do
+(`ModelWithCorners.mem_interior_iff_extChartAt_mem_interior_range`).
 -/
 
 public section
@@ -35,9 +38,13 @@ interior of its range. -/
     I.IsInteriorPoint z ↔ I z ∈ interior (range I) := by
   rw [IsInteriorPoint, extChartAt_self_apply]
 
-/-- The intrinsic interior of a `C^n` manifold with `n ≠ 0` is dense. -/
-theorem dense_interior {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    {n : ℕ∞ω} [IsManifold I n M] (hn : n ≠ 0) : Dense (I.interior M) := by
+/-- The intrinsic interior of a charted space is dense when every extended preferred chart detects
+interior points: it reads a point of its source in the interior of the range of `I` exactly when
+that point is an interior point. -/
+theorem dense_interior_of_chart {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    (hInterior : ∀ x, ∀ y ∈ (extChartAt I x).source,
+      y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I)) :
+    Dense (I.interior M) := by
   intro x
   have hx := (continuousAt_extChartAt_symm (I := I) x).continuousWithinAt.mem_closure_image
     (extChartAt_target_subset_closure_interior (mem_extChartAt_target (I := I) x))
@@ -45,8 +52,23 @@ theorem dense_interior {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   refine closure_mono ?_ hx
   rintro y ⟨z, hz, rfl⟩
   have hz' := interior_subset hz
-  apply (I.isInteriorPoint_iff_of_mem_atlas hn (chart_mem_atlas H x)
-    (by simpa only [extChartAt_source] using (extChartAt I x).map_target hz')).2
-  rwa [← extChartAt, (extChartAt I x).right_inv hz']
+  refine (hInterior x _ ((extChartAt I x).map_target hz')).2 ?_
+  rw [(extChartAt I x).right_inv hz']
+  exact interior_mono (extChartAt_target_subset_range x) hz
+
+/-- In a `C^n` manifold with `n ≠ 0`, the extended preferred chart at `x` reads a point `y` of its
+source in the interior of the range of `I` exactly when `y` is an interior point. -/
+theorem mem_interior_iff_extChartAt_mem_interior_range {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] {n : ℕ∞ω} [IsManifold I n M] (hn : n ≠ 0) {x y : M}
+    (hy : y ∈ (extChartAt I x).source) :
+    y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I) :=
+  (I.isInteriorPoint_iff_of_mem_atlas hn (chart_mem_atlas H x)
+    (by rwa [← extChartAt_source I])).trans
+    ((extChartAt_target_eventuallyEqSet_of_mem ((extChartAt I x).map_source hy)).mem_interior_iff)
+
+/-- The intrinsic interior of a `C^n` manifold with `n ≠ 0` is dense. -/
+theorem dense_interior {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {n : ℕ∞ω} [IsManifold I n M] (hn : n ≠ 0) : Dense (I.interior M) :=
+  dense_interior_of_chart fun _ _ ↦ I.mem_interior_iff_extChartAt_mem_interior_range hn
 
 end ModelWithCorners

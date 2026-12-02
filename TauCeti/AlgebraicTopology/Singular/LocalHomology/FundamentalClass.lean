@@ -878,6 +878,40 @@ theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair
   rw [uliftIntSingularHomologyIso_hom, uliftIntSingularHomologyIso_hom]
   exact singularHomologyMap_singularHomologyCoefficientMap _ f k
 
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the map from the singular homology of
+the ambient space to relative singular homology. On the ambient space it is the change of
+coefficients of absolute singular homology along `TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyπ_comp_uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫ (uliftIntSingularHomologyIso P k).hom =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).right) k ≫
+        P.singularHomologyπ (ModuleCat.of ℤ ℤ) k :=
+  ((toSSetPair.obj P).homologyπ_coefficient_naturality TauCeti.uliftIntIso.hom k).symm
+
+/-- Elementwise form of `TopPair.singularHomologyπ_comp_uliftIntSingularHomologyIso_hom`: the change
+of coefficients from `ULift ℤ` to `ℤ` of the image of an absolute class `x` in relative singular
+homology is the image of `x` read with coefficients `ℤ` through `TauCeti.uliftIntHomologyIso`. -/
+theorem uliftIntSingularHomologyIso_hom_singularHomologyπ_apply (P : TopPair.{0}) (k : ℕ)
+    (x : ((TopCat.toSSet.obj P.fst).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k :
+      ModuleCat.{0} ℤ)) :
+    (P.uliftIntSingularHomologyIso k).hom
+        (P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k x) =
+      P.singularHomologyπ (ModuleCat.of ℤ ℤ) k ((TauCeti.uliftIntHomologyIso P.fst k).hom x) := by
+  rw [TauCeti.uliftIntHomologyIso_hom, TauCeti.singularHomologyFunctor_map_app]
+  exact congrArg (fun f ↦ f.hom x) (singularHomologyπ_comp_uliftIntSingularHomologyIso_hom P k)
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the connecting morphism of a pair. On
+the subspace it is the change of coefficients of absolute singular homology along
+`TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyδ_comp_uliftInt (P : TopPair.{0}) (n m : ℕ) (h : m + 1 = n) :
+    P.singularHomologyδ (ModuleCat.of ℤ (ULift.{0} ℤ)) n m h ≫
+        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).left) m =
+      (uliftIntSingularHomologyIso P n).hom ≫ P.singularHomologyδ (ModuleCat.of ℤ ℤ) n m h :=
+  (toSSetPair.obj P).homologyδ_coefficient_naturality TauCeti.uliftIntIso.hom n m h
+
 end TopPair
 
 namespace TauCeti

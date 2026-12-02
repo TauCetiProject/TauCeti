@@ -89,19 +89,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  [CompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {N : Type*} [AddCommGroup N] {i : N →+ E}
 
 namespace SmoothTwoForm.IsMomentMap
 
 /-- **The directions entering the moment image at a fixed point are rational.** Let a compact
-commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
-boundary, preserving `σ`, with moment map `μ`, and let `i : N →+ 𝔤` be an integral lattice with
-`exp (2π ξ) = 1` for `ξ ∈ i(N)`. At the image `v = μ(p)` of a fixed point `p` there is a finite set
-`t ⊆ N` such that a direction `w ∈ 𝔤*` enters the moment image from `v`, that is
+commutative Lie group `G` act smoothly on a compact preconnected symplectic manifold `(M, σ)`
+without boundary, preserving `σ`, with moment map `μ`, and let `i : N →+ 𝔤` be an integral lattice
+with `exp (2π ξ) = 1` for `ξ ∈ i(N)`. At the image `v = μ(p)` of a fixed point `p` there is a
+finite set `t ⊆ N` such that a direction `w ∈ 𝔤*` enters the moment image from `v`, that is
 `v + s w ∈ μ(M)` for all small `s > 0`, exactly when `⟨w, i(n)⟩ ≥ 0` for every `n ∈ t`. -/
 theorem exists_finset_forall_nonneg_iff_eventually_add_smul_mem_range [T2Space G]
+    [PreconnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -169,6 +170,7 @@ inequalities `c ≤ ⟨y, i(n)⟩` with inward normals `n ∈ N` and real suppor
 facet polyhedron of a finite set `F` of pairs (inward normal, support constant). Neither
 effectiveness of the action nor `dim M = 2 dim G` is assumed. -/
 theorem exists_finite_facetPolyhedron_eq_range [T2Space G] [PreconnectedSpace G]
+    [ConnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -220,6 +222,7 @@ inequalities whose inward normals lie in the period lattice `Λ_ℤ = {X | exp (
 (`TauCeti.periodLattice`), read in `𝔤` through the identification of left-invariant derivations
 with tangent vectors at `1`. -/
 theorem exists_finite_facetPolyhedron_eq_range_periodLattice [T2Space G] [PreconnectedSpace G]
+    [ConnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :

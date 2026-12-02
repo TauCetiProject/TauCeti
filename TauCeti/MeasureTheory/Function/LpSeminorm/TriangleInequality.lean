@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # `Lᵖ` bounds from a pointwise bound by two functions
@@ -28,6 +30,12 @@ zeroth-order terms.
 Finally, for `1 ≤ c`, a perturbation `h` with `‖h‖_{Lᵖ} ≤ c R ‖f‖_{Lᵖ}` is absorbed into the
 constant of a bound `C (‖g + h‖_{Lᵖ} + R⁻¹ U)`, which becomes at most
 `c C (‖g‖_{Lᵖ} + R ‖f‖_{Lᵖ} + R⁻¹ U)` (`TauCeti.mul_eLpNorm_add_le_of_eLpNorm_le`).
+
+For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ` seminorm is a
+`ρ`-norm with `ρ = min 1 p`: `‖f + g‖_{Lᵖ} ^ ρ ≤ ‖f‖_{Lᵖ} ^ ρ + ‖g‖_{Lᵖ} ^ ρ`
+(`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
+(`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
+`ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
 -/
 
 public section
@@ -110,5 +118,49 @@ theorem mul_eLpNorm_add_le_of_eLpNorm_le (hp1 : 1 ≤ p) {R : ℝ} (C c : ℝ≥
           (eLpNorm g p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
         rw [ENNReal.coe_mul]
         ring
+
+/-- **The `ρ`-triangle inequality** for the `Lᵖ` seminorm, `ρ = min 1 p`: for every exponent `p`,
+`‖f + g‖_{Lᵖ} ^ ρ ≤ ‖f‖_{Lᵖ} ^ ρ + ‖g‖_{Lᵖ} ^ ρ`. For `1 ≤ p` this is Minkowski's inequality, and
+for `p < 1`, where the `Lᵖ` seminorm is only a quasi-seminorm, it is the integrated form of
+`(a + b) ^ p ≤ a ^ p + b ^ p`. -/
+theorem eLpNorm_add_rpow_min_le (f g : α → E) :
+    eLpNorm (f + g) p μ ^ (min 1 p).toReal ≤
+      eLpNorm f p μ ^ (min 1 p).toReal + eLpNorm g p μ ^ (min 1 p).toReal := by
+  rcases le_or_gt 1 p with hp1 | hp1
+  · simpa [min_eq_left hp1] using eLpNorm_add_le hp1
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  have hpt : p ≠ ∞ := hp1.ne_top
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hpt
+  rw [min_eq_right hp1.le]
+  by_cases hf : AEStronglyMeasurable f μ
+  · by_cases hg : AEStronglyMeasurable g μ
+    · -- Raised to the power `p`, the three seminorms are the integrals of `‖·‖ₑ ^ p`.
+      have hpow {k : α → E} (hk : AEStronglyMeasurable k μ) :
+          eLpNorm k p μ ^ p.toReal = ∫⁻ x, ‖k x‖ₑ ^ p.toReal ∂μ := by
+        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hk, ← ENNReal.rpow_mul,
+          one_div_mul_cancel hr.ne', ENNReal.rpow_one]
+      rw [hpow hf, hpow hg, hpow (hf.add hg), ← lintegral_add_left' (hf.eNorm.pow_const _)]
+      refine lintegral_mono fun x ↦ ?_
+      calc ‖(f + g) x‖ₑ ^ p.toReal ≤ (‖f x‖ₑ + ‖g x‖ₑ) ^ p.toReal := by
+            gcongr
+            exact eNorm_add_le _ _
+        _ ≤ ‖f x‖ₑ ^ p.toReal + ‖g x‖ₑ ^ p.toReal :=
+            ENNReal.rpow_add_le_add_rpow _ _ hr.le (ENNReal.toReal_le_of_le_ofReal zero_le_one
+              (by simpa using hp1.le))
+    · simp [eLpNorm_of_not_aestronglyMeasurable hg, ENNReal.top_rpow_of_pos hr]
+  · simp [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_rpow_of_pos hr]
+
+/-- **The `ρ`-triangle inequality for finite sums**, `ρ = min 1 p`: for `p ≠ 0`,
+`‖∑ i ∈ s, f i‖_{Lᵖ} ^ ρ ≤ ∑ i ∈ s, ‖f i‖_{Lᵖ} ^ ρ`. -/
+theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f : ι → α → E) :
+    eLpNorm (∑ i ∈ s, f i) p μ ^ (min 1 p).toReal ≤
+      ∑ i ∈ s, eLpNorm (f i) p μ ^ (min 1 p).toReal := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [ENNReal.zero_rpow_of_pos (ENNReal.toReal_min_one_pos hp)]
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
 
 end TauCeti

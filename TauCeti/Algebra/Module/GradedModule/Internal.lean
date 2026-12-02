@@ -108,6 +108,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
 * `TauCeti.exists_relative_boundary_of_forall_homogeneous`: for maps of graded modules with
   homogeneous differentials, relative cycles modulo homogeneous submodules are relative boundaries
   once the homogeneous ones are.
+* `TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`: its absolute case, without
+  submodules.
 * `LinearMap.IsHomogeneous.koszulTwist_apply` and
   `LinearMap.IsHomogeneous.koszulTwist_comp`: pointwise and operator forms of commuting a
   homogeneous linear map with Koszul twists up to the sign determined by its degree.
@@ -412,6 +414,13 @@ theorem map_trans {P : Type*} [AddCommMonoid P] [Module R P]
   intro x
   simp
 
+/-- Transporting a finitely generated homogeneous piece across a linear equivalence preserves finite
+generation. -/
+instance finite_map_piece (G : InternalGrading R M ι) (e : M ≃ₗ[R] N) (p : ι)
+    [Module.Finite R (G.piece p)] : Module.Finite R ((G.map e).piece p) := by
+  rw [map_piece]
+  infer_instance
+
 end Map
 
 section RangeCoe
@@ -696,6 +705,28 @@ theorem exists_relative_boundary_of_forall_homogeneous {dM : M →ₗ[R] M} {dN 
     exact sum_mem fun i _ ↦ hu i
   · rw [map_sum, map_sum, ← Finset.sum_add_distrib, ← hy', ← Finset.sum_sub_distrib]
     exact sum_mem fun i _ ↦ huv i
+
+/-- **Relative cycles are relative boundaries once homogeneous ones are**, the absolute case of
+`TauCeti.exists_relative_boundary_of_forall_homogeneous`: if every homogeneous relative cycle
+`(x, y)` of `Φ`, with `dM x = 0` and `Φ x = dN y`, is a relative boundary `(dM u, Φ u + dN v)`,
+then so is every relative cycle. -/
+theorem exists_differential_eq_and_add_eq_of_forall_homogeneous {dM : M →ₗ[R] M}
+    {dN : N →ₗ[R] N} {Φ : M →ₗ[R] N} (hdM : LinearMap.IsHomogeneous dM 𝒢 𝒢 1)
+    (hdN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1) (hΦ : LinearMap.IsHomogeneous Φ 𝒢 𝒩 0)
+    (H : ∀ i, ∀ x ∈ 𝒢 i, ∀ y ∈ 𝒩 (i - 1), dM x = 0 → Φ x = dN y →
+      ∃ u v, dM u = x ∧ Φ u + dN v = y)
+    {x : M} {y : N} (hx : dM x = 0) (hxy : Φ x = dN y) :
+    ∃ u v, dM u = x ∧ Φ u + dN v = y := by
+  obtain ⟨u, v, -, hu, huv⟩ := exists_relative_boundary_of_forall_homogeneous hdM hdN hΦ
+    (A := ⊥) (S := ⊥) (T := ⊤) (fun _ _ hm ↦ by simp [(Submodule.mem_bot R).1 hm])
+    (fun _ _ hm ↦ by simp [(Submodule.mem_bot R).1 hm]) (fun _ _ _ ↦ Submodule.mem_top)
+    (fun i x hx y hy hdx _ hxy ↦ by
+      obtain ⟨u, v, hu, huv⟩ := H i x hx y hy ((Submodule.mem_bot R).1 hdx)
+        (sub_eq_zero.1 ((Submodule.mem_bot R).1 hxy))
+      exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩)
+    (x := x) (y := y) (by simp [hx]) Submodule.mem_top (by simp [hxy])
+  exact ⟨u, v, sub_eq_zero.1 ((Submodule.mem_bot R).1 hu),
+    sub_eq_zero.1 ((Submodule.mem_bot R).1 huv)⟩
 
 /-- **Relative cycles of a map factoring through a relative quasi-isomorphism are relative
 boundaries.** Let `Φ = π ∘ Ψ` for maps `Ψ : M → P` and `π : P → N` of graded modules of degree `0`,
