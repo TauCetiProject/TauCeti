@@ -59,8 +59,9 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 ## Main results
 
-* `PadicComplex.mul_mem_twistSpace` and `PadicComplex.inv_mem_twistSpace`: weight additivity and
-  negation for `PadicComplex.twistSpace`.
+* `PadicComplex.mul_mem_twistSpace`, `PadicComplex.inv_mem_twistSpace`, and
+  `PadicComplex.finrank_twistSpace_neg`: weight additivity, negation, and dimension symmetry for
+  `PadicComplex.twistSpace`.
 * `PadicComplex.mem_span_image_of_mem_hodgeTateMaps`: a Hodge–Tate map of weight `u` in the
   `ℂ_p`-span of Hodge–Tate maps lies in the `PadicAlgCl p`-span of those of weight `u`.
 * `PadicComplex.hodgeTateJump_eq_zero_iff`: when a weight space is finite-dimensional over
@@ -162,39 +163,63 @@ theorem inv_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl
   filter_upwards [hc] with g hg
   rw [smul_inv'', hg, mul_inv, ← twist_neg]
 
-/-- For every weight `m : ℤ`, `twistSpace j m` and `twistSpace j (-m)` are isomorphic as
-`PadicAlgCl p`-vector spaces: if some nonzero `c₀ ∈ twistSpace j m` exists, multiplication by
-`c₀⁻¹ * c₀⁻¹` gives an isomorphism with inverse multiplication by `c₀ * c₀`, and otherwise both
-spaces are `⊥`. -/
+/-- Given a nonzero element `c₀ ∈ twistSpace j m`, multiplication by `c₀⁻¹ * c₀⁻¹` defines a
+canonical `PadicAlgCl p`-linear equivalence `twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m)`,
+with inverse given by multiplication by `c₀ * c₀`. -/
 noncomputable def twistSpaceEquivNeg
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c₀ : ℂ_[p]}
+    (hc₀ : c₀ ≠ 0) (hmem : c₀ ∈ twistSpace j m) :
+    twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m) :=
+  have hinv : c₀⁻¹ ∈ twistSpace j (-m) := inv_mem_twistSpace hmem
+  have hinv2 : c₀⁻¹ * c₀⁻¹ ∈ twistSpace j (-m + -m) := mul_mem_twistSpace hinv hinv
+  have hmem2 : c₀ * c₀ ∈ twistSpace j (m + m) := mul_mem_twistSpace hmem hmem
+  LinearEquiv.ofLinearMap
+    { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹),
+        by convert mul_mem_twistSpace x.property hinv2 using 2; ring⟩
+      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
+      map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
+    { toFun := fun y ↦ ⟨y.val * (c₀ * c₀),
+        by convert mul_mem_twistSpace y.property hmem2 using 2; ring⟩
+      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
+      map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
+    (by ext y; simp [mul_assoc, hc₀]) (by ext x; simp [mul_assoc, hc₀])
+
+@[simp]
+theorem twistSpaceEquivNeg_apply
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c₀ : ℂ_[p]}
+    (hc₀ : c₀ ≠ 0) (hmem : c₀ ∈ twistSpace j m) (x : twistSpace j m) :
+    ((twistSpaceEquivNeg hc₀ hmem x : twistSpace j (-m)) : ℂ_[p]) = x.val * (c₀⁻¹ * c₀⁻¹) := by
+  rfl
+
+@[simp]
+theorem twistSpaceEquivNeg_symm_apply
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c₀ : ℂ_[p]}
+    (hc₀ : c₀ ≠ 0) (hmem : c₀ ∈ twistSpace j m) (y : twistSpace j (-m)) :
+    (((twistSpaceEquivNeg hc₀ hmem).symm y : twistSpace j m) : ℂ_[p]) = y.val * (c₀ * c₀) := by
+  rfl
+
+/-- For every weight `m : ℤ`, `twistSpace j m` and `twistSpace j (-m)` are isomorphic as
+`PadicAlgCl p`-vector spaces. -/
+theorem nonempty_twistSpace_equiv_neg
     (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
-    twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m) := by
-  classical
+    Nonempty (twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m)) := by
   by_cases hne : ∃ c₀ : ℂ_[p], c₀ ≠ 0 ∧ c₀ ∈ twistSpace j m
-  · -- If `c₀ ≠ 0` has weight `m`, multiplying by `c₀⁻²` (weight `-2m`) maps weight `m` to `-m`,
-    -- with inverse given by multiplying by `c₀²` (weight `2m`).
-    let c₀ : ℂ_[p] := hne.choose
-    have hc₀ : c₀ ≠ 0 := hne.choose_spec.1
-    have hmem : c₀ ∈ twistSpace j m := hne.choose_spec.2
-    have hinv : c₀⁻¹ ∈ twistSpace j (-m) := inv_mem_twistSpace hmem
-    have hinv2 : c₀⁻¹ * c₀⁻¹ ∈ twistSpace j (-m + -m) := mul_mem_twistSpace hinv hinv
-    have hmem2 : c₀ * c₀ ∈ twistSpace j (m + m) := mul_mem_twistSpace hmem hmem
-    refine LinearEquiv.ofLinearMap
-      { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹),
-          by convert mul_mem_twistSpace x.property hinv2 using 2; ring⟩
-        map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
-        map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
-      { toFun := fun y ↦ ⟨y.val * (c₀ * c₀),
-          by convert mul_mem_twistSpace y.property hmem2 using 2; ring⟩
-        map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
-        map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
-      (by ext y; simp [mul_assoc, hc₀]) (by ext x; simp [mul_assoc, hc₀])
+  · obtain ⟨c₀, hc₀, hmem⟩ := hne
+    exact ⟨twistSpaceEquivNeg hc₀ hmem⟩
   · have hbot1 : twistSpace j m = ⊥ :=
       (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦ hne ⟨c, hne0, hc⟩
     have hbot2 : twistSpace j (-m) = ⊥ :=
       (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦
         hne ⟨c⁻¹, inv_ne_zero hne0, by simpa only [neg_neg] using inv_mem_twistSpace hc⟩
-    exact (LinearEquiv.ofEq _ _ hbot1).trans (LinearEquiv.ofEq _ _ hbot2).symm
+    exact ⟨(LinearEquiv.ofEq _ _ hbot1).trans (LinearEquiv.ofEq _ _ hbot2).symm⟩
+
+/-- For every weight `m : ℤ`, `twistSpace j (-m)` and `twistSpace j m` have the same
+`PadicAlgCl p`-dimension. -/
+theorem finrank_twistSpace_neg
+    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
+    finrank (PadicAlgCl p) (twistSpace j (-m)) = finrank (PadicAlgCl p) (twistSpace j m) :=
+  let ⟨e⟩ := nonempty_twistSpace_equiv_neg j m
+  e.symm.finrank_eq
 
 end TwistSpace
 
