@@ -199,7 +199,7 @@ open scoped Topology
 
 /-- If a map is `C^j` on the closure of an open set, its order-`j` derivative on that
 open set is locally bounded near each point of the closure. -/
-theorem ContDiffOn.eventually_norm_iteratedFDeriv_le_of_isOpen
+theorem ContDiffOn.exists_eventually_norm_iteratedFDeriv_le_of_isOpen
     {g : E → F} {s : Set E} {j : ℕ} (hg : ContDiffOn 𝕜 j g (closure s))
     (hs : IsOpen s) {x : E} (hx : x ∈ closure s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ y in 𝓝 x, y ∈ s → ‖iteratedFDeriv 𝕜 j g y‖ ≤ C := by
@@ -231,7 +231,7 @@ theorem ContDiffOn.exists_bound_norm_iteratedFDeriv_of_isCompact_closure
     ∃ C : ℝ, ∀ y ∈ s, ‖iteratedFDeriv 𝕜 j g y‖ ≤ C := by
   classical
   choose C hC hnear using fun x : closure s ↦
-    hg.eventually_norm_iteratedFDeriv_le_of_isOpen hs x.property
+    hg.exists_eventually_norm_iteratedFDeriv_le_of_isOpen hs x.property
   obtain ⟨t, ht⟩ := hsc.elim_nhds_subcover'
     (fun x hx ↦ {y | y ∈ s → ‖iteratedFDeriv 𝕜 j g y‖ ≤ C ⟨x, hx⟩})
     (fun x hx ↦ hnear ⟨x, hx⟩)

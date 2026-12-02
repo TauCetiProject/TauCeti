@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothClosure
 
 /-!
-# Smooth representatives of all-order Sobolev chart readings
+# Smooth representatives of all-order L² Sobolev chart readings
 
-On a patch smoothly equivalent to a convex patch, Sobolev membership at every order
+On a patch smoothly equivalent to a convex patch, membership in `W^{k,2}` for every `k`
 gives a single representative smooth on the closure.
 -/
 
@@ -25,7 +25,7 @@ namespace TauCeti.Wkp
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
 
-/-- Membership in every finite-order Sobolev space yields a single smooth representative
+/-- Membership in every L² Sobolev space `W^{k,2}(Ω)` yields a single smooth representative
 on a compact chart closure whenever the patch is smoothly deformed from a convex patch.
 This applies to interior balls and to smooth straightenings of half-balls. -/
 theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_smooth_chart

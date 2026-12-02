@@ -11,10 +11,10 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Logic.Equiv.Set
 
 /-!
-# Smoothness from all Sobolev orders near a smooth boundary graph
+# Smoothness from all L² Sobolev orders near a smooth boundary graph
 
 At a point of a smooth boundary graph a smooth coordinate change sends a smaller patch
-to a half-ball. All-order Sobolev readings on the original chart then have a common
+to a half-ball. All-order L² Sobolev (`W^{k,2}`) readings on the original chart then have a common
 representative smooth up to the boundary on the smaller patch.
 -/
 
@@ -29,7 +29,7 @@ variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteD
   [MeasurableSpace X] [BorelSpace X] [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
   {Ω W : Opens X} {e : X ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × Y)} {γ : Y → ℝ} {h r : ℝ}
 
-/-- On a smooth curved boundary chart, membership at all Sobolev orders gives a single
+/-- On a smooth curved boundary chart, membership in `W^{k,2}` for every `k` gives a single
 representative smooth on the closure of a smaller patch around the boundary point. -/
 theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_contDiff_graph
     (hh : 0 < h) (hr : 0 < r) (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ ∞ γ)
