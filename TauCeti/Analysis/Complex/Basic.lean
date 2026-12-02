@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -430,6 +431,21 @@ end TauCeti
 namespace Complex
 
 open ComplexConjugate
+
+/-- A nonzero complex number divided by its conjugate has norm one. -/
+theorem norm_div_conj {z : ℂ} (hz : z ≠ 0) : ‖z / conj z‖ = 1 := by
+  rw [norm_div, norm_conj, div_self (norm_ne_zero_iff.mpr hz)]
+
+/-- The distance from `z / conj z` to `1` is twice the absolute imaginary part over `‖z‖`. -/
+theorem norm_one_sub_div_conj {z : ℂ} (hz : z ≠ 0) : ‖1 - z / conj z‖ = 2 * |z.im| / ‖z‖ := by
+  conv_lhs => rw [← div_self (by simpa using hz : conj z ≠ 0), ← sub_div]
+  rw [norm_div, ← dist_eq_norm, dist_conj_self, norm_conj]
+
+/-- The logarithmic distance from a nonreal conjugate quotient to `1`. -/
+theorem log_norm_one_sub_div_conj {z : ℂ} (hz : z.im ≠ 0) :
+    Real.log ‖1 - z / conj z‖ = Real.log (2 * |z.im|) - Real.log ‖z‖ := by
+  have hz₀ : z ≠ 0 := by intro e; exact hz (by simp [e])
+  rw [norm_one_sub_div_conj hz₀, Real.log_div (by positivity) (norm_ne_zero_iff.mpr hz₀)]
 
 /-- The imaginary part of a quotient is the imaginary part of the conjugate product divided
 by the squared norm of the denominator. -/

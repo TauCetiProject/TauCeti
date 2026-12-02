@@ -8,8 +8,13 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Lobachevsky
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.Calculus.Deriv.Star
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 
 /-!
 # The Bloch–Wigner dilogarithm
@@ -46,7 +51,8 @@ positive. Off the cut `(1, ∞)` the function is odd under conjugation, `D(conj 
   Catalan's constant, hence positive.
 * `TauCeti.Polylog.blochWigner_conj`, `TauCeti.Polylog.blochWigner_conj_of_re_le_one`:
   `D(conj z) = -D(z)` off the cut `(1, ∞)`, in particular on `re z ≤ 1`.
-
+* `TauCeti.Polylog.blochWigner_kummer`: `D(z)` is half the sum of its values at
+  three conjugate quotients, which lie on the unit circle when `z ≠ 0, 1`.
 ## References
 
 * Don Zagier, *The dilogarithm function*, in Frontiers in Number Theory, Physics, and
@@ -168,5 +174,177 @@ theorem blochWigner_conj_of_re_le_one {z : ℂ} (hz : z.re ≤ 1) :
 /-- The Bloch–Wigner function takes opposite values at `-i` and `i`. -/
 theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I := by
   simpa using blochWigner_conj_of_re_le_one (z := Complex.I) (by simp)
+
+/-- The Bloch–Wigner dilogarithm vanishes on the real axis, including its branch cut. -/
+theorem blochWigner_eq_zero_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : blochWigner z = 0 := by
+  have he : (z.re : ℂ) = z := Complex.ext (by simp) (by simp [hz])
+  rw [← he, blochWigner_eq_im_polylog_two_sub_polylog_one_mul_log]
+  simp only [Complex.sub_im, Complex.mul_im, Complex.ofReal_im, mul_zero, zero_add]
+  by_cases hx : z.re ≤ 1
+  · rw [polylog_ofReal_im 2 (.inr hx), polylog_ofReal_im 1 (.inr hx), zero_mul, sub_zero]
+  · have h₁ : (polylog 1 (z.re : ℂ)).im = -π := by
+      simpa using polylog_ofReal_im_of_one_lt (n := 1) le_rfl (lt_of_not_ge hx)
+    have h₂ : (polylog 2 (z.re : ℂ)).im = -π * log z.re := by
+      simpa using polylog_ofReal_im_of_one_lt (n := 2) (by decide) (lt_of_not_ge hx)
+    have hn : ‖(z.re : ℂ)‖ = z.re := by rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+    rw [h₁, h₂, hn, Complex.ofReal_re, sub_self]
+
+/-- Differentiate `blochWigner` along a real curve when both logarithms are off their cuts. -/
+theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
+    (hf : HasDerivAt f d a) (hs : f a ∈ Complex.slitPlane) (ht : 1 - f a ∈ Complex.slitPlane) :
+    HasDerivAt (fun t ↦ blochWigner (f t))
+      ((d / (f a - 1)).im * Real.log ‖f a‖ -
+        (d / f a).im * Real.log ‖1 - f a‖) a := by
+  have ha : HasDerivAt (fun t ↦ Complex.log (1 - f t)) (d / (f a - 1)) a := by
+    simpa only [Pi.sub_apply, zero_sub, neg_div, ← div_neg, neg_sub] using
+      (((hasDerivAt_const a (1 : ℂ)).sub hf).clog_real ht)
+  have hp := (hasDerivAt_polylog 2 ht (Complex.slitPlane_ne_zero hs)).comp a hf
+  have hd := (Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hp).add
+    ((Complex.imCLM.hasFDerivAt.comp_hasDerivAt a ha).mul
+      (Complex.reCLM.hasFDerivAt.comp_hasDerivAt a (hf.clog_real hs)))
+  refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦
+    by simp [blochWigner_def, Complex.log_im, Complex.log_re])).congr_deriv ?_
+  norm_num only [Function.comp_apply, Complex.imCLM_apply, Complex.reCLM_apply,
+    polylog_one, div_mul_eq_mul_div, mul_div_assoc,
+    Complex.mul_im, Complex.neg_im, Complex.neg_re, Complex.log_re, Complex.log_im]
+  ring
+
+/-- Differentiate `blochWigner` along the circle via the quotient of a nonreal curve
+and its conjugate. -/
+theorem _root_.HasDerivAt.blochWigner_div_conj {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
+    (hf : HasDerivAt f d a) (h : (f a).im ≠ 0) :
+    HasDerivAt (fun t ↦ blochWigner (f t / conj (f t)))
+      (-2 * (d / f a).im * Real.log ‖1 - f a / conj (f a)‖) a := by
+  let z := f a
+  have hz : z ≠ 0 := by intro e; exact h (by simp [z, e])
+  have hc : conj z ≠ 0 := by simpa using hz
+  have hq : z / conj z ≠ 1 := fun e ↦ h (Complex.conj_eq_iff_im.mp
+    ((div_eq_one_iff_eq hc).mp e).symm)
+  have hr := Complex.re_mul_conj_lt_one (a := z / conj z) (b := 1)
+    (Complex.norm_div_conj hz).le (by simp) hq
+  have hs : 1 - z / conj z ∈ Complex.slitPlane := .inl (by simpa using hr)
+  have hquot : HasDerivAt (fun t ↦ f t / conj (f t))
+      ((d / z - conj (d / z)) * (z / conj z)) a := by
+    refine (hf.fun_div hf.star hc).congr_deriv ?_
+    -- Express the quotient rule with complex conjugation so `map_div₀` applies.
+    change (d * conj z - z * conj d) / (conj z) ^ 2 = _
+    rw [map_div₀]
+    field_simp
+  have hp := (hasDerivAt_polylog 2 hs (div_ne_zero hz hc)).comp a hquot
+  have hd := Complex.imCLM.hasFDerivAt.comp_hasDerivAt a hp
+  have he : ∀ᶠ t in 𝓝 a, f t ≠ 0 := hf.continuousAt.eventually_ne hz
+  refine (hd.congr_of_eventuallyEq (he.mono fun t ht ↦
+    blochWigner_of_norm_eq_one (Complex.norm_div_conj ht))).congr_deriv ?_
+  norm_num only [Complex.imCLM_apply, polylog_one]
+  rw [mul_comm (d / z - conj (d / z)), ← mul_assoc,
+    div_mul_cancel₀ _ (div_ne_zero hz hc)]
+  simp only [Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.log_re, Complex.sub_im,
+    Complex.sub_re, Complex.conj_im, Complex.conj_re]
+  ring
+
+private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
+    (hf : HasDerivAt f d a) (h : (f a).im ≠ 0) :
+    HasDerivAt (fun t ↦ 2 * blochWigner (f t) - blochWigner (f t / conj (f t)) +
+      blochWigner ((1 - f t) / conj (1 - f t)) -
+      blochWigner (((f t)⁻¹ - 1) / conj ((f t)⁻¹ - 1))) 0 a := by
+  let z := f a
+  have hz : z ≠ 0 := by intro e; exact h (by simp [z, e])
+  have hv : 1 - z ≠ 0 := by intro e; exact h (by simpa using congrArg Complex.im e)
+  have he : z⁻¹ - 1 = (1 - z) / z := by field_simp
+  have hi : (z⁻¹ - 1).im = -z.im / Complex.normSq z := by simp [Complex.inv_im]
+  have hw : (z⁻¹ - 1).im ≠ 0 := by
+    rw [hi]
+    exact div_ne_zero (neg_ne_zero.mpr h) (ne_of_gt (Complex.normSq_pos.mpr hz))
+  have hs : f a ∈ Complex.slitPlane := .inr h
+  have ht : 1 - f a ∈ Complex.slitPlane := .inr (by simpa using h)
+  have hd := (((hf.blochWigner hs ht).const_mul 2).sub
+    (hf.blochWigner_div_conj h)).add
+    (((hasDerivAt_const a (1 : ℂ)).sub hf).blochWigner_div_conj (by simpa using h))
+  refine (hd.sub (((hf.inv hz).sub_const 1).blochWigner_div_conj hw)).congr_deriv ?_
+  -- Display the derivative in terms of `z` so the velocity and logarithm identities match.
+  change 2 * ((d / (z - 1)).im * log ‖z‖ - (d / z).im * log ‖1 - z‖) -
+    -2 * (d / z).im * log ‖1 - z / conj z‖ +
+    -2 * ((0 - d) / (1 - z)).im * log ‖1 - (1 - z) / conj (1 - z)‖ -
+    -2 * (-d / z ^ 2 / (z⁻¹ - 1)).im * log ‖1 - (z⁻¹ - 1) / conj (z⁻¹ - 1)‖ = 0
+  have hvel : -d / z ^ 2 / (z⁻¹ - 1) = d / (z - 1) - d / z := by
+    rw [he, ← neg_sub (1 : ℂ) z]
+    field
+  simp only [zero_sub, hvel, (by rw [neg_div, ← div_neg, neg_sub] : -d / (1 - z) = d / (z - 1)),
+    Complex.log_norm_one_sub_div_conj (z := z) h,
+    Complex.log_norm_one_sub_div_conj (z := 1 - z) (by simpa using h),
+    Complex.log_norm_one_sub_div_conj hw]
+  rw [hi, abs_div, abs_neg, abs_of_nonneg (Complex.normSq_nonneg z)]
+  simp only [Complex.sub_im, Complex.one_im, zero_sub, abs_neg, he, norm_div,
+    Real.log_div (norm_ne_zero_iff.mpr hv) (norm_ne_zero_iff.mpr hz)]
+  rw [← mul_div_assoc, Real.log_div (by positivity)
+    (ne_of_gt (Complex.normSq_pos.mpr hz)), ← Complex.sq_norm, Real.log_pow]
+  ring
+
+private lemma kummer_difference_eq_zero {z : ℂ} (h : z.im ≠ 0) :
+    2 * blochWigner z - blochWigner (z / conj z) + blochWigner ((1 - z) / conj (1 - z)) -
+      blochWigner ((z⁻¹ - 1) / conj (z⁻¹ - 1)) = 0 := by
+  let f (t : ℝ) : ℂ := z + (t : ℂ) * (1 / 2 - z)
+  let G (t : ℝ) : ℝ := 2 * blochWigner (f t) - blochWigner (f t / conj (f t)) +
+    blochWigner ((1 - f t) / conj (1 - f t)) -
+    blochWigner (((f t)⁻¹ - 1) / conj ((f t)⁻¹ - 1))
+  have hf (t : ℝ) : HasDerivAt f (1 / 2 - z) t := by
+    simpa [f] using (((hasDerivAt_id t).ofReal_comp.mul_const (1 / 2 - z)).const_add z)
+  have hd (t : ℝ) (ht : t < 1) : HasDerivAt G 0 t := by
+    apply hasDerivAt_kummer_difference (hf t)
+    have hi : (f t).im = (1 - t) * z.im := by simp [f, Complex.mul_im]; ring
+    exact hi ▸ mul_ne_zero (sub_ne_zero.mpr ht.ne.symm) h
+  have hb : f 1 = 1 / 2 := by simp [f]
+  have hc₁ : ContinuousAt (fun t ↦ 1 - f t) 1 := continuousAt_const.sub (hf 1).continuousAt
+  have hc : ContinuousAt (fun t ↦ blochWigner (f t)) 1 := by
+    exact ((hf 1).blochWigner (by rw [hb]; exact .inl (by norm_num))
+      (by rw [hb]; exact .inl (by norm_num))).continuousAt
+  have hcircle {u : ℝ → ℂ} (hu : ContinuousAt u 1) (hu₀ : u 1 ≠ 0) :
+      ContinuousAt (fun t ↦ blochWigner (u t / conj (u t))) 1 := by
+    have hq := hu.div (Complex.continuous_conj.continuousAt.comp hu) (by simpa using hu₀)
+    have hm : ∀ᶠ t in 𝓝 (1 : ℝ), u t / conj (u t) ∈ Metric.sphere 0 1 :=
+      (hu.eventually_ne hu₀).mono fun _ ht ↦ mem_sphere_zero_iff_norm.mpr (Complex.norm_div_conj ht)
+    exact (continuousOn_blochWigner_sphere _
+      (mem_sphere_zero_iff_norm.mpr (Complex.norm_div_conj hu₀))).tendsto.comp
+        (tendsto_nhdsWithin_iff.mpr ⟨hq, hm⟩)
+  have hcont : ContinuousOn G (Set.Icc 0 1) := by
+    intro t ht
+    rcases ht.2.lt_or_eq with ht | rfl
+    · exact (hd t ht).continuousAt.continuousWithinAt
+    · exact (((hc.const_mul 2).sub (hcircle (hf 1).continuousAt (by rw [hb]; norm_num))).add
+        (hcircle hc₁ (by rw [hb]; norm_num))).sub
+        (hcircle (((hf 1).continuousAt.inv₀ (by rw [hb]; norm_num)).sub continuousAt_const)
+          (by change (f 1)⁻¹ - 1 ≠ 0; rw [hb]; norm_num)) |>.continuousWithinAt
+  have hG := constant_of_has_deriv_right_zero hcont
+    (fun t ht ↦ (hd t ht.2).hasDerivWithinAt) 1 (by simp)
+  have hbase : G 1 = 0 := by
+    have hh : (1 - 1 / 2 : ℂ) = 1 / 2 := by norm_num
+    simp only [G, hb, hh]
+    norm_num [blochWigner_eq_zero_of_im_eq_zero]
+  simpa only [G, (by simp [f] : f 0 = z)] using hG.symm.trans hbase
+
+/-- Kummer reduction of `blochWigner` to the three values at `u / conj u` for
+`u = z, 1 / (1 - z), 1 - 1 / z` (Zagier, *The dilogarithm function*, §3, (2)).
+The equality also holds at `0` and `1` with totalized division. -/
+theorem blochWigner_kummer (z : ℂ) :
+    blochWigner z = (blochWigner (z / conj z) +
+      blochWigner ((1 / (1 - z)) / conj (1 / (1 - z))) +
+      blochWigner ((1 - 1 / z) / conj (1 - 1 / z))) / 2 := by
+  by_cases hz₀ : z = 0
+  · simp [hz₀]
+  by_cases hz₁ : z = 1
+  · simp [hz₁]
+  have hv : 1 - z ≠ 0 := sub_ne_zero.mpr (Ne.symm hz₁)
+  have hw : 1 - z⁻¹ ≠ 0 := sub_ne_zero.mpr (Ne.symm (mt inv_eq_one.mp hz₁))
+  by_cases hi : z.im = 0
+  · have hc : conj z = z := Complex.ext (by simp) (by simp [hi])
+    simp [blochWigner_eq_zero_of_im_eq_zero hi, map_sub, hc, hz₀, hv, hw]
+  have hmid : (1 / (1 - z)) / conj (1 / (1 - z)) =
+      conj ((1 - z) / conj (1 - z)) := by simp [div_eq_mul_inv, mul_comm]
+  have hlast : (1 - 1 / z) / conj (1 - 1 / z) =
+      (z⁻¹ - 1) / conj (z⁻¹ - 1) := by
+    rw [one_div, ← neg_sub z⁻¹ 1, map_neg, neg_div_neg_eq]
+  have hn := Complex.norm_div_conj hv
+  rw [hmid, hlast, blochWigner_conj_of_re_le_one ((Complex.re_le_norm _).trans_eq hn)]
+  linarith [kummer_difference_eq_zero hi]
 
 end TauCeti.Polylog
