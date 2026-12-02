@@ -47,9 +47,8 @@ open Matrix.SpecialLinearGroup
 
 namespace TauCeti
 
-/-- The image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast is a
-topological embedding. Multiplying a lift by its top-left entry gives a matrix independent
-of the choice of lift, since central scalars in dimension two have square one. -/
+/-- The image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast
+is a topological embedding. -/
 theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
     [TopologicalSpace R] [IsTopologicalRing R] (hR : IsEmbedding ((↑) : ℤ → R)) :
     DiscreteTopology (SpecialLinear.projectiveMap 2 (Int.castRingHom R)).range := by
@@ -57,6 +56,8 @@ theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
   let m : Matrix (Fin 2) (Fin 2) ℤ →+* Matrix (Fin 2) (Fin 2) R :=
     (Int.castRingHom R).mapMatrix
   let q : SL(2, R) →* PSL(2, R) := QuotientGroup.mk' (Subgroup.center SL(2, R))
+  -- Multiplying a lift by its top-left entry removes the central-scalar ambiguity,
+  -- since central scalars in dimension two have square one.
   let v (g : SL(2, R)) : Matrix (Fin 2) (Fin 2) R := g 0 0 • (g : Matrix _ _ R)
   have hv : Continuous v := by
     dsimp only [v]
