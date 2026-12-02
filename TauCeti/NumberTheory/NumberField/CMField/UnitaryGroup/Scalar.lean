@@ -30,32 +30,6 @@ public section
 open IsDedekindDomain FiniteAdeleRing Matrix NumberField
 open scoped NumberField.AdeleRing
 
-namespace TauCeti
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-  {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- An integral scalar matrix is in the principal level of `I` exactly when its scalar
-is congruent to `1` modulo the completed ideal. -/
-theorem mem_principalUnitaryLevel_iff_of_eq_integralGL_scalar [Nonempty ι]
-    {g : finiteAdelicUnitaryGroup E ι} {a : (integralAdeles (𝓞 E) E)ˣ}
-    (hg : (g : GL ι 𝔸ᶠ[E]) = integralGL E ι (GeneralLinearGroup.scalar ι a))
-    (I : Ideal (𝓞 E)) :
-    g ∈ principalUnitaryLevel E ι I ↔ (a : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E I := by
-  rw [principalUnitaryLevel_def, Subgroup.mem_subgroupOf, hg,
-    Subgroup.mem_map_iff_mem (integralGL_injective E ι),
-    GeneralLinearGroup.mem_ker_map_quotientMk_iff]
-  simp only [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
-  refine ⟨fun h ↦ ?_, fun h i j ↦ ?_⟩
-  · obtain ⟨i⟩ := ‹Nonempty ι›
-    simpa using h i i
-  · by_cases hij : i = j
-    · subst j
-      simpa using h
-    · simp [diagonal_apply_ne _ hij, one_apply_ne hij]
-
-end TauCeti
-
 namespace IsDedekindDomain.HeightOneSpectrum
 
 open TauCeti
@@ -63,12 +37,12 @@ open TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- At a split place `w`, there is a central integral scalar matrix whose powers return
-to a squarefree principal level avoiding the conjugate of `w` precisely when either the
-level also avoids `w` or the exponent is divisible by `Nm(w) - 1`. The same scalar works
-for every such level. -/
-theorem exists_split_scalar_pow_mem_principal_unitary_level_iff [Nonempty ι]
-    (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+/-- There is a central integral scalar matrix whose powers return to a squarefree principal
+level avoiding the conjugate of `w` precisely when either the level also avoids `w` or the
+exponent is divisible by `Nm(w) - 1`. The same scalar works for every such level. If `w`
+is fixed by conjugation, the level necessarily avoids `w` and the identity suffices. -/
+theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
+    (w : HeightOneSpectrum (𝓞 E)) :
     ∃ g : finiteAdelicUnitaryGroup E ι,
       (g : GL ι 𝔸ᶠ[E]) ∈ (GeneralLinearGroup.scalar ι).range ∧
       g ∈ Subgroup.center (finiteAdelicUnitaryGroup E ι) ∧
@@ -76,6 +50,9 @@ theorem exists_split_scalar_pow_mem_principal_unitary_level_iff [Nonempty ι]
       ∀ (S : Finset (HeightOneSpectrum (𝓞 E))), w.conjPlace ∉ S → ∀ n : ℕ,
         g ^ n ∈ principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ↔
           w ∉ S ∨ (Ideal.absNorm w.asIdeal - 1) ∣ n := by
+  by_cases hw : w.conjPlace = w
+  · refine ⟨1, ⟨1, by simp⟩, Subgroup.one_mem _, Subgroup.one_mem _, fun S hS n ↦ ?_⟩
+    simp [show w ∉ S from hw ▸ hS]
   obtain ⟨z, hz, hs, ho⟩ := w.exists_unitary_integral_idele_residue_generator hw
   let u : unitary 𝔸ᶠ[E] := ⟨(z.val : 𝔸ᶠ[E]), mem_unitary_units_iff.mp hz⟩
   have hu : Unitary.toUnits u = z.val := Units.ext rfl
