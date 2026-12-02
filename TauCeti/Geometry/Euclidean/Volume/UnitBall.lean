@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The volume `ω_k` of the unit ball of `ℝ ^ k`
@@ -18,6 +21,8 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 It records `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
+The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
+(`TauCeti.factorial_mul_unitBallVolume_toReal_eq`).
 The constant `ω_k` normalizes the `k`-dimensional densities of a measure.
 -/
 
@@ -97,6 +102,38 @@ theorem unitBallVolume_one : unitBallVolume 1 = 2 := by
 theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
   rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow,
     one_mul]
+
+/-- The real volume `κ_n` of the `n`-dimensional unit ball is `π ^ (n / 2) / Γ(n / 2 + 1)`.
+This holds for every natural number `n`. -/
+theorem unitBallVolume_toReal_eq (n : ℕ) :
+    (unitBallVolume n).toReal = Real.sqrt Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
+  simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
+    Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
+    (volume_real_unitBall (V := EuclideanSpace ℝ (Fin n)))
+
+/-- The factorial-weighted unit ball volume `n! κ_n` equals
+`(2 √π)^n Γ((n + 1) / 2) / √π` for every natural number `n`, by the Gamma duplication formula.
+See Schneider–Weil, p. 171. -/
+theorem factorial_mul_unitBallVolume_toReal_eq (n : ℕ) :
+    (n.factorial : ℝ) * (unitBallVolume n).toReal =
+      (2 * Real.sqrt Real.pi) ^ n * Real.Gamma ((n + 1) / 2) / Real.sqrt Real.pi := by
+  have hdouble : 2 * (((n : ℝ) + 1) / 2) = n + 1 := by ring
+  have hhalf : ((n : ℝ) + 1) / 2 + 1 / 2 = n / 2 + 1 := by ring
+  have hexp : 1 - ((n : ℝ) + 1) = -(n : ℝ) := by ring
+  have hdup := Real.Gamma_mul_Gamma_add_half (((n : ℝ) + 1) / 2)
+  -- Normalize the two Gamma arguments and the exponent in the duplication formula.
+  rw [hdouble, hhalf, hexp] at hdup
+  rw [Real.Gamma_nat_eq_factorial, Real.rpow_neg (by norm_num), Real.rpow_natCast] at hdup
+  have htwo : (2 : ℝ) ^ n ≠ 0 := by positivity
+  have hgamma : Real.Gamma ((n : ℝ) / 2 + 1) ≠ 0 :=
+    (Real.Gamma_pos_of_pos (by positivity)).ne'
+  have hsqrt : Real.sqrt Real.pi ≠ 0 := by positivity
+  rw [mul_right_comm (n.factorial : ℝ), ← div_eq_mul_inv] at hdup
+  have hscaled :
+      Real.Gamma ((n + 1) / 2) * Real.Gamma (n / 2 + 1) * (2 : ℝ) ^ n =
+        n.factorial * Real.sqrt Real.pi := (eq_div_iff htwo).mp hdup
+  rw [unitBallVolume_toReal_eq, mul_pow, ← mul_div_assoc, div_eq_div_iff hgamma hsqrt]
+  linear_combination -(Real.sqrt Real.pi) ^ n * hscaled
 
 end TauCeti
 
