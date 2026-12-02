@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Equalizer
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Flat.Tower
 
 /-!
 # The fibrewise criterion for flatness of finitely presented modules
@@ -41,6 +44,8 @@ below `q` is a base change of the fibre of `M`.
 
 * `Module.Free.of_flat_fiber`: the criterion over a local ring, with freeness as conclusion.
 * `Module.Flat.of_flat_fiber`: the criterion over an arbitrary ring.
+* `Module.Flat.iff_flat_base_and_flat_fiber`: the closed-fibre criterion for finite modules
+  over a Noetherian algebra, using `Module.Flat.of_flat_quotient_map` and faithful flatness.
 
 ## References
 
@@ -136,5 +141,48 @@ theorem Flat.of_flat_fiber [Module.FinitePresentation B M] [Flat R M]
     ((AlgebraTensorModule.cancelBaseChange B Bq F' F' M).trans
       (AlgebraTensorModule.cancelBaseChange B F F' F' M).symm)
   exact Flat.trans B Bq _
+
+/-- A finite nonzero module which is flat over a local ring is faithfully flat when the
+maximal ideal maps into the Jacobson radical. -/
+theorem Flat.faithfullyFlat_of_flat_of_map_maximalIdeal_le_jacobson
+    {C : Type*} [CommRing C] [Algebra B C]
+    [Module C M] [IsScalarTower B C M] [Module.Finite C M] [Nontrivial M] [IsLocalRing B]
+    (hBC : (maximalIdeal B).map (algebraMap B C) ≤ Ring.jacobson C) (hBM : Flat B M) :
+    FaithfullyFlat B M := by
+  refine { toFlat := hBM, submodule_ne_top := ?_ }
+  intro I hI
+  rw [eq_maximalIdeal hI]
+  intro hsmul
+  have htop : (maximalIdeal B).map (algebraMap B C) • (⊤ : Submodule C M) = ⊤ := by
+    apply Submodule.restrictScalars_injective B
+    rw [Submodule.restrictScalars_map_smul_eq, Submodule.restrictScalars_top, hsmul]
+  exact top_ne_bot
+    (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ Module.Finite.fg_top htop.ge hBC)
+
+/-- For a local map `R → B`, let `M` be a nonzero finite module over a Noetherian
+`B`-algebra `C`, with `B` Noetherian. If the maximal ideal of `B` maps into the
+Jacobson radical of `C` (in particular if `B → C` is local between local rings),
+then `M` is flat over `R` with flat closed fibre if and only if `B` is flat over `R`
+and `M` is flat over `B`. The forward implication uses the local criterion for
+flatness (Stacks, Tag 00MP) and faithfully flat descent. -/
+theorem Flat.flat_and_flat_fiber_iff_flat_base_and_flat {C : Type*} [CommRing C] [Algebra B C]
+    [Module C M] [IsScalarTower B C M] [Module.Finite C M] [Nontrivial M]
+    [IsLocalRing R] [IsLocalRing B] [IsLocalHom (algebraMap R B)]
+    [IsNoetherianRing B] [IsNoetherianRing C]
+    (hBC : (maximalIdeal B).map (algebraMap B C) ≤ Ring.jacobson C) :
+    (Flat R M ∧ Flat (B ⧸ (maximalIdeal R).map (algebraMap R B))
+      (M ⧸ (maximalIdeal R).map (algebraMap R B) • (⊤ : Submodule B M))) ↔
+      (Flat R B ∧ Flat B M) := by
+  constructor
+  · rintro ⟨hRM, hF⟩
+    have hJ : ((maximalIdeal R).map (algebraMap R B)).map (algebraMap B C) ≤
+        Ring.jacobson C :=
+      (Ideal.map_mono (map_maximalIdeal_le (algebraMap R B))).trans hBC
+    have hBM : Flat B M := Flat.of_flat_quotient_map (T := C) hJ
+    have hFaithful : FaithfullyFlat B M :=
+      Flat.faithfullyFlat_of_flat_of_map_maximalIdeal_le_jacobson hBC hBM
+    exact ⟨Flat.of_faithfullyFlat_of_flat R B M, hBM⟩
+  · rintro ⟨hRB, hBM⟩
+    exact ⟨Flat.trans R B M, Flat.quotient_smul_top _⟩
 
 end Module
