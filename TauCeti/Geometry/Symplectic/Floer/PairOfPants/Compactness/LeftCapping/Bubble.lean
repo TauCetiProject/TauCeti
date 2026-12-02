@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
-import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # A bubble at every bubbling point of the input-exchange family capped at `0`
@@ -39,10 +37,10 @@ outside `C`. So the structures are assumed tamed by `ω` on the open set `W` of 
 puncture `1`, and uniformly tame over its compact subsets, rather than only for parameters in `C`.
 The Hamiltonian vector fields of the family are bounded over every compact set of pairs `(c, z)`
 off the puncture (`exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le`), so no
-bound on them is assumed. The quanta and the bubbles come from the bubble at an energy
-concentration point of a family, applied on a compact neighbourhood of `(c₀, z)` in `W`
-(`exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric`), and the
-upper bound by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
+bound on them is assumed. The quanta, the bubbles and the upper bound by the mass come from the
+bubbles at the bubbling points of a family on an open domain, applied to the data on
+`W ∩ (ℝ × S₁)`
+(`exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric`).
 
 The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity at
 infinity, which is not proved here, and neither is the breaking of Floer cylinders off the two
@@ -72,71 +70,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {L : ℝ} {e : M → F}
-
-/-- **Quanta and bubbles near a point of the input-exchange family capped at `0`.** At a point
-`(c₀, z₀)` of the open set `W` of data, off the puncture `1`, at which the frozen structure
-`J_{c₀}(z₀, ·)` is a smooth almost complex structure, there are a radius `r > 0`, with the closed
-`r`-balls about `c₀` and `z₀` spanning a part of `W` off the puncture, and a quantum `κ > 0` such
-that energy at least `δ > 0` concentrating at `z₀` along smooth solutions of the family on the disc
-`B_r(z₀)`, for parameters converging to `c₀`, produces a bubble at `z₀`. This is
-`exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric` for the data
-of the family on `W ∩ (ℝ × S₁)`, where the Hamiltonian vector fields are bounded over compact sets
-(`exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le`). -/
-private theorem exists_pos_closedBall_prod_subset_forall_exists_rescale_cappedExchange
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (hL : 4 < L)
-    {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {W : Set (ℝ × (ℝ × ℝ))} (hW : IsOpen W)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (uncurry J))
-      (W ×ˢ (extChartAt I α).target))
-    (hJt : ∀ q ∈ W, equivRealProdCLM.symm q.2 ≠ 1 → ∀ x,
-      (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJc : ∀ D, IsCompact D → D ⊆ W → (∀ q ∈ D, equivRealProdCLM.symm q.2 ≠ 1) → ∃ κ > 0,
-      ∀ q ∈ D, ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {c₀ : ℝ} {z₀ : ℝ × ℝ}
-    (hcz₀ : (c₀, z₀) ∈ W) (hz₀ : equivRealProdCLM.symm z₀ ≠ 1)
-    {J₀ : SmoothAlmostComplexStructure I M} (hJ₀ : ∀ x v, J c₀ z₀ x v = J₀ x v) :
-    ∃ r > 0, closedBall c₀ r ×ˢ closedBall z₀ r ⊆
-        W ∩ univ ×ˢ {z | equivRealProdCLM.symm z ≠ 1} ∧ ∃ κ > 0,
-      ∀ ⦃c : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃δ : ℝ⦄, Tendsto c atTop (𝓝 c₀) → 0 < δ →
-      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z₀ r)) →
-      (∀ n, ∀ y ∈ ball z₀ r, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J (c n) y (u n y)) (ω.perturbedMFDeriv
-          (fun z x ↦ cappedExchangePerturbation H L (c n) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedExchangePerturbation H L (c n) (equivRealProdCLM.symm z) x Complex.I)
-          (u n) y).toLinearMap) →
-      (∀ ρ > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ ρ ∩ ball z₀ r, ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c n) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c n) (equivRealProdCLM.symm z) x Complex.I)
-        (u n) y) →
-      ∃ (φ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono φ ∧
-        (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z₀) ∧ Tendsto ε atTop (𝓝 0) ∧
-        TendstoLocallyUniformly (fun n y ↦ e (u (φ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
-        ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧
-        (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
-          J c₀ z₀ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
-        ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
-        ∀ ρ > 0, ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
-          liminf (fun n ↦ ∫⁻ y in ball z₀ ρ, ENNReal.ofReal (ω.floerEnergyDensity
-            (fun z x ↦ cappedExchangePerturbation H L (c (φ n)) (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ cappedExchangePerturbation H L (c (φ n)) (equivRealProdCLM.symm z) x
-              Complex.I) (u (φ n)) y)) atTop := by
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  have hX (w : ℂ) (α : M) := ((contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation
-    hω hH hHs hL w α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
-  exact hω.exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric
-    (J := J) (Ks := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
-    (Kt := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
-    (hW.inter (isOpen_univ.prod (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)))
-    (fun α ↦ ((hJ α).of_le one_le_two).mono (prod_mono inter_subset_left subset_rfl)) (hX 1)
-    (hX Complex.I) (fun q hq ↦ hJt q hq.1 hq.2.2)
-    (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left) fun q hq ↦ (hDW hq).2.2)
-    (fun D hD hDW ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le hω hH hHs
-      hL hD (fun q hq ↦ (hDW hq).2.2) he) he he_inj ⟨hcz₀, mem_univ _, hz₀⟩ hJ₀
 
 /-- **Gromov–Floer compactness for the input-exchange family capped at `0` in a closed manifold,
 with a bubble at every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold
@@ -273,9 +206,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
           ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal (m z) := by
-  classical
   set S₁ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1}
   have hS₁ : IsOpen S₁ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
   -- The energy theorem, whose taming and uniform taming are needed only over `C × S₁`.
   obtain ⟨δ, hδ, hacc⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedExchange_ne_one
@@ -283,43 +216,30 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
       (fun D hD hD₁ ↦ (hJc _ (hC.prod hD) ((prod_mono subset_rfl fun z hz ↦ hD₁ z hz).trans hCW)
         fun q hq ↦ hD₁ q.2 hq.2).imp fun _ h ↦ ⟨h.1, fun c hc z hz ↦ h.2 (c, z) ⟨hc, hz⟩⟩)
       hJe hJe' he he_inj
-  -- The radii and quanta at the points of `C × S₁`.
-  have hloc (q : ℝ × (ℝ × ℝ)) (hq : q.1 ∈ C ∧ q.2 ∈ S₁) :=
-    exists_pos_closedBall_prod_subset_forall_exists_rescale_cappedExchange hω hH hHs hL hW hJ hJt
-      hJc he he_inj (hCW hq) hq.2 (hJ₀ q.1 hq.1 q.2 hq.2).choose_spec
-  choose r hr hrW κ hκ hbub using hloc
-  refine ⟨δ, hδ, fun q ↦ if h : q.1 ∈ C ∧ q.2 ∈ S₁ then κ q h else 1,
-    fun c hc z hz ↦ by simpa [hc, show z ∈ S₁ from hz] using hκ (c, z) ⟨hc, hz⟩,
-    fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  -- The quanta at the points of `C × S₁`, and a bubble at every bubbling point, from the data on
+  -- `W ∩ (ℝ × S₁)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
+  have hX (w : ℂ) (α : M) := ((contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation
+    hω hH hHs hL w α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
+  obtain ⟨κ, hκ, hbub⟩ :=
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
+      (Ks := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
+      (Kt := fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
+      (hW.inter (isOpen_univ.prod hS₁)) hS₁
+      (subset_inter hCW (prod_mono (subset_univ C) subset_rfl))
+      (fun α ↦ ((hJ α).of_le one_le_two).mono (prod_mono inter_subset_left subset_rfl)) (hX 1)
+      (hX Complex.I) (fun q hq ↦ hJt q hq.1 hq.2.2)
+      (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left) fun q hq ↦ (hDW hq).2.2)
+      (fun D hD hDW ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le hω hH hHs
+        hL hD (fun q hq ↦ (hDW hq).2.2) he) he he_inj hJ₀
+  refine ⟨δ, hδ, κ, hκ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := hacc hcC hu hfl hx₁ hxinf hint harea htop
-  refine ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, fun z hz ↦ ?_⟩
-  have hq : (c₀, z).1 ∈ C ∧ (c₀, z).2 ∈ S₁ := ⟨hc₀, hZ hz⟩
-  have hballS : ball z (r (c₀, z) hq) ⊆ S₁ := fun y hy ↦
-    (hrW _ hq (mk_mem_prod (mem_closedBall_self (hr _ hq).le) (ball_subset_closedBall hy))).2.2
   -- The capped domain `S₁` is the pair of pants `S` up to the null set `{0}`, so the energy
-  -- densities, nonnegative on `S₁`, are integrable over `S₁`.
+  -- densities are integrable over `S₁`.
   have hint₁ (n : ℕ) := (hint n).mono_set_ae (show S₁ ≤ᵐ[volume] thricePuncturedSphereReal by
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz)
-  have hρ0 (n : ℕ) : ∀ y ∈ S₁, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ cappedExchangePerturbation H L (c n) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedExchangePerturbation H L (c n) (equivRealProdCLM.symm z) x Complex.I)
-      (u n) y := fun y hy ↦
-    floerEnergyDensity_nonneg hω (hJt (c n, y) (hCW ⟨hcC n, hy⟩) hy _) (hfl n y hy)
-  -- Energy at least `δ` concentrates at `z` within the disc of radius `r (c₀, z)`, so `z` carries
-  -- a bubble for the structure frozen at `(c₀, z)`.
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwle⟩ :=
-    hbub (c₀, z) hq (c := fun n ↦ c (φ n)) (u := fun n ↦ u (φ n)) hcφ hδ
-      (fun n ↦ (hu (φ n)).mono hballS) (fun n y hy ↦ hfl (φ n) y (hballS hy))
-      (forall_eventually_le_setIntegral_ball_inter_of_subset isOpen_ball
-        (mem_ball_self (hr _ hq)) hballS (fun n ↦ hint₁ (φ n)) (fun n ↦ hρ0 (φ n)) (hconc z hz))
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol,
-    by simpa [hc₀, show z ∈ S₁ from hZ hz] using hκw, ?_⟩
-  -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hS₁ Z.finite_toSet (hZ hz)
-  exact le_ofReal_of_tendsto_setIntegral_ball hS₁ (hZ hz) hr₀ (hint_v.mono_set hr₀S)
-    (fun n ↦ hint₁ _) (fun n ↦ hρ0 _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+  exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
+    hmE, fun z hz ↦ hbub (fun n ↦ hcC (φ n)) hc₀ hcφ (hZ hz) Z.finite_toSet hδ (fun n ↦ hu (φ n))
+      (fun n ↦ hfl (φ n)) (fun n ↦ hint₁ (φ n)) (hconc z hz) hint_v (hm z hz)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
