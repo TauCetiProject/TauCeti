@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.RepresentationTheory.OfMulAction.Charpoly
+public import TauCeti.RepresentationTheory.Augmentation.Basic
 
 /-!
 # Brauer characters of permutation modules
@@ -28,12 +29,18 @@ For `Ω = G ⧸ H` this gives the induction formula for the trivial module, the 
 on `G ⧸ H` being the module induced from the trivial module of `H`:
 `|H| φ(g) = #{x ∈ G | x⁻¹ g x ∈ H}` (`Representation.natCard_mul_brauerCharacter_ofMulAction`).
 
+The augmentation subrepresentation of `k[Ω]`, the vectors whose coefficients sum to zero, has the
+trivial quotient `k`, so at a `p`-regular element its Brauer character is that of `k[Ω]` less `1`
+(`Representation.brauerCharacter_augmentationSubrepresentation`), in every characteristic.
+
 ## Main results
 
 * `Representation.brauerCharacter_ofMulAction`: the Brauer character of a permutation module
   counts fixed points.
 * `Representation.natCard_mul_brauerCharacter_ofMulAction`: the induction formula for the
   trivial module.
+* `Representation.brauerCharacter_augmentationSubrepresentation`: the Brauer character of the
+  augmentation subrepresentation is that of `k[Ω]` less `1`.
 
 ## References
 
@@ -92,5 +99,29 @@ theorem natCard_mul_brauerCharacter_ofMulAction [HasEnoughRootsOfUnity k m] (H :
     Nat.card H * (ofMulAction k G (G ⧸ H)).brauerCharacter p τ g =
       Nat.card {x : G // x⁻¹ * g * x ∈ H} := by
   rw [brauerCharacter_ofMulAction p τ hg hgm, ← Nat.cast_mul, H.natCard_mul_natCard_fixedBy]
+
+omit [IsDomain L] in
+/-- **The Brauer character of the augmentation subrepresentation** of `k[Ω]` is the Brauer
+character of `k[Ω]` less `1` at every `p`-regular element: the quotient by it is the trivial
+module `k`. No hypothesis on `|Ω|` in `k` is needed. -/
+theorem brauerCharacter_augmentationSubrepresentation [Nonempty Ω] {g : G}
+    (hg : p.Coprime (orderOf g)) :
+    (augmentationSubrepresentation k G Ω).toRepresentation.brauerCharacter p τ g =
+      (ofMulAction k G Ω).brauerCharacter p τ g - 1 := by
+  have : Module.Finite k (MonoidAlgebra k Ω) := Module.Finite.of_basis (MonoidAlgebra.basis Ω k)
+  rw [brauerCharacter_of_coprime p τ _ hg, brauerCharacter_of_coprime p τ _ hg,
+    ← charpoly_augmentationSubrepresentation_mul_X_sub_one, ← C_1,
+    roots_mul ((LinearMap.charpoly_monic _).mul (monic_X_sub_C 1)).ne_zero,
+    roots_X_sub_C, Multiset.map_add, Multiset.sum_add]
+  simp [rootsOfUnityLift_one]
+
+/-- At an element of order prime to `p` and dividing `m`, the Brauer character of the
+augmentation subrepresentation of `k[Ω]` is the number of fixed points less `1`. -/
+theorem brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one
+    [HasEnoughRootsOfUnity k m] [Nonempty Ω] {g : G} (hg : p.Coprime (orderOf g))
+    (hgm : orderOf g ∣ m) :
+    (augmentationSubrepresentation k G Ω).toRepresentation.brauerCharacter p τ g =
+      Nat.card (MulAction.fixedBy Ω g) - 1 := by
+  rw [brauerCharacter_augmentationSubrepresentation p τ hg, brauerCharacter_ofMulAction p τ hg hgm]
 
 end Representation
