@@ -48,6 +48,8 @@ isomorphism of groups, and under translation:
   of the base point is the projection `G → G ⧸ H`.
 * `QuotientGroup.outCocycle`: the element `(g • q).out⁻¹ * g * q.out` of `H` relating the two, with
   the cocycle identity `QuotientGroup.outCocycle_mul`.
+* `QuotientGroup.sectionOffset`: for any section `s` of `G → G ⧸ H`, the element `(s (g H))⁻¹ * g`
+  of `H`, which is right `H`-equivariant (`QuotientGroup.sectionOffset_mul`).
 * `QuotientGroup.iUnion_out_smul_eq` and `QuotientGroup.pairwise_disjoint_out_smul`: for an
   action on a type `α` and `V : Set α` mapped onto itself by `H`, the translates `q.out • V`
   cover `⋃ g, g • V`, and they are pairwise disjoint when every `g ∉ H` moves `V` off itself.
@@ -517,6 +519,42 @@ theorem outCocycle_mul (g h : G) (q : G ⧸ H) :
     outCocycle (g * h) q = outCocycle g (h • q) * outCocycle h q := by
   ext
   simp [mul_smul, mul_assoc]
+
+section SectionOffset
+
+variable (s : G ⧸ H → G) (hs : ∀ q, (s q : G ⧸ H) = q)
+
+/-- For a section `s` of `G → G ⧸ H`, the element `(s (g H))⁻¹ * g` of `H`, measuring how far `g`
+is from the chosen representative of its coset. -/
+@[to_additive /-- For a section `s` of `G → G ⧸ H`, the element `-s (g + H) + g` of `H`, measuring
+how far `g` is from the chosen representative of its coset. -/]
+def sectionOffset (g : G) : H :=
+  ⟨(s g)⁻¹ * g, QuotientGroup.eq.1 (hs g)⟩
+
+@[to_additive (attr := simp)]
+theorem coe_sectionOffset (g : G) : (sectionOffset s hs g : G) = (s g)⁻¹ * g :=
+  (rfl)
+
+-- Not `@[simp]`: `coe_sectionOffset` already rewrites the left-hand side.
+/-- An element is the representative of its coset times its offset. -/
+@[to_additive /-- An element is the representative of its coset plus its offset. -/]
+theorem mul_sectionOffset (g : G) : s g * (sectionOffset s hs g : G) = g := by
+  simp
+
+/-- The offset of a representative is trivial. -/
+@[to_additive (attr := simp) /-- The offset of a representative is zero. -/]
+theorem sectionOffset_section (q : G ⧸ H) : sectionOffset s hs (s q) = 1 := by
+  ext
+  simp [hs]
+
+/-- Right multiplication by an element of `H` multiplies the offset by it. -/
+@[to_additive /-- Right addition of an element of `H` adds it to the offset. -/]
+theorem sectionOffset_mul (g : G) (h : H) :
+    sectionOffset s hs (g * h) = sectionOffset s hs g * h := by
+  ext
+  simp [QuotientGroup.mk_mul_of_mem g h.property, mul_assoc]
+
+end SectionOffset
 
 section Action
 

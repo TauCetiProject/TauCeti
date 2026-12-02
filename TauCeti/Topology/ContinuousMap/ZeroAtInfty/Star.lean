@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Star
 public import TauCeti.Topology.ContinuousMap.Ideals
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 
 /-!
@@ -35,6 +36,9 @@ C⋆-algebras of functions vanishing at infinity:
   `evalKerSubalgebra S A y₀ ≃⋆ₐ[S] C₀(X, A)` for a compact `R₁` space `Y` and an open embedding
   `e : X → Y` omitting only `y₀`, the composite of `evalKerStarAlgEquivZeroOnComplRange` with the
   inverse of `extendZeroStarAlgEquiv`.
+* `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv`: for a normed star ring `B`, uncurrying
+  `ZeroAtInftyContinuousMap.uncurry` as the isometric star isomorphism
+  `C₀(X, C₀(Y, B)) ≃⋆ₐ[S] C₀(X × Y, B)`.
 -/
 
 public section
@@ -288,6 +292,38 @@ theorem norm_extendZeroStarAlgEquiv_symm [TopologicalSpace X] [R1Space Y] {E : T
   norm_restrictOfZeroOnComplRange he.isInducing g.val g.property
 
 end ZeroOnComplRangeSubalgebra
+
+section Uncurry
+
+variable (S X Y B : Type*) [TopologicalSpace X] [TopologicalSpace Y] [CommSemiring S]
+  [NonUnitalNormedRing B] [StarRing B] [NormedStarGroup B] [Module S B] [ContinuousConstSMul S B]
+
+/-- **`C₀(X, C₀(Y, B)) ≅ C₀(X × Y, B)`**: uncurrying `ZeroAtInftyContinuousMap.uncurry` as a star
+isomorphism. -/
+def uncurryStarAlgEquiv : C₀(X, C₀(Y, B)) ≃⋆ₐ[S] C₀(X × Y, B) where
+  toFun := uncurry
+  invFun := curry
+  left_inv := curry_uncurry
+  right_inv := uncurry_curry
+  map_add' _ _ := by ext; simp
+  map_mul' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+  map_star' _ := by ext; simp
+
+variable {S X Y B}
+
+@[simp] theorem uncurryStarAlgEquiv_apply (F : C₀(X, C₀(Y, B))) (p : X × Y) :
+    uncurryStarAlgEquiv S X Y B F p = F p.1 p.2 :=
+  uncurry_apply F p
+
+@[simp] theorem uncurryStarAlgEquiv_symm_apply_apply (G : C₀(X × Y, B)) (x : X) (y : Y) :
+    (uncurryStarAlgEquiv S X Y B).symm G x y = G (x, y) :=
+  curry_apply_apply G x y
+
+theorem isometry_uncurryStarAlgEquiv : Isometry (uncurryStarAlgEquiv S X Y B) :=
+  AddMonoidHomClass.isometry_of_norm (uncurryStarAlgEquiv S X Y B) norm_uncurry
+
+end Uncurry
 
 end ZeroAtInftyContinuousMap
 

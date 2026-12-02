@@ -145,6 +145,21 @@ theorem comp_assoc (V : PositiveDegreeMap f g) (U : PositiveDegreeMap e f)
     (T : PositiveDegreeMap d e) : (V.comp U).comp T = V.comp (U.comp T) := by
   ext <;> rfl
 
+/-- The cutoff modulus as an order homomorphism: the reindexing of truncation towers along
+which a positive degree map induces maps of their inverse limits. -/
+@[expose] def modulusHom (T : PositiveDegreeMap d e) : ℕ →o ℕ :=
+  ⟨T.modulus, T.monotone_modulus⟩
+
+@[simp]
+theorem coe_modulusHom (T : PositiveDegreeMap d e) : ⇑T.modulusHom = T.modulus := (rfl)
+
+@[simp]
+theorem id_modulusHom : (id d).modulusHom = OrderHom.id := (rfl)
+
+@[simp]
+theorem comp_modulusHom (U : PositiveDegreeMap e f) (T : PositiveDegreeMap d e) :
+    (U.comp T).modulusHom = T.modulusHom.comp U.modulusHom := (rfl)
+
 /-- Replace the cutoff modulus by any larger monotone modulus. -/
 def enlarge (T : PositiveDegreeMap d e) (μ : ℕ → ℕ) (hμ : Monotone μ)
     (hle : ∀ k, T.modulus k ≤ μ k) : PositiveDegreeMap d e where
