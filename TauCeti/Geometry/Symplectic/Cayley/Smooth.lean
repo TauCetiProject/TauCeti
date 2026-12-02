@@ -79,6 +79,21 @@ theorem map_cayleyPathFormula {S F : Type*} [Ring S] [Algebra ℝ S] [EquivLike 
   simp only [cayleyPathFormula_def, map_mul, map_add, map_one, map_smul, map_sub, map_ringInverse,
     map_cayleyFormula]
 
+omit [Algebra ℝ R] in
+/-- The first denominator `1 - A B` of the Cayley path expression is invertible after applying a
+ring isomorphism exactly when it is invertible before. -/
+theorem isUnit_one_sub_map_mul_map_iff {S F : Type*} [Ring S] [EquivLike F R S]
+    [RingEquivClass F R S] (f : F) {A B : R} : IsUnit (1 - f A * f B) ↔ IsUnit (1 - A * B) := by
+  rw [← map_mul, ← map_one f, ← map_sub, isUnit_map_iff]
+
+/-- The second denominator `1 - b C` of the Cayley path expression, for the Cayley coordinate `C`
+of `B` relative to `A`, is invertible after applying an algebra isomorphism exactly when it is
+invertible before. -/
+theorem isUnit_one_sub_smul_cayleyFormula_map_iff {S F : Type*} [Ring S] [Algebra ℝ S]
+    [EquivLike F R S] [AlgEquivClass F ℝ R S] (f : F) {b : ℝ} {A B : R} :
+    IsUnit (1 - b • cayleyFormula (f A) (f B)) ↔ IsUnit (1 - b • cayleyFormula A B) := by
+  rw [← map_cayleyFormula, ← map_smul, ← map_one f, ← map_sub, isUnit_map_iff]
+
 /-- The Cayley path expression is smooth in its parameter and both endpoints at any point where
 its two denominators are invertible. -/
 theorem contDiffAt_cayleyPathFormula {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
