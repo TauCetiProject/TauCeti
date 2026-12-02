@@ -48,8 +48,9 @@ symmetric, that is when `C` is skew-adjoint for `ω`, an element of the symplect
 (`TauCeti.cayleyCoord_one_cayleyCoord_one`), so it exchanges the linear symplectic maps `h` with
 `1 + h` invertible and the elements `X` of `sp(V, ω)` with `1 + X` invertible. Both statements hold
 for any bilinear form over a commutative ring, the first when `2` is invertible, and are proved
-directly in that generality (`LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff`,
-`LinearMap.BilinForm.forall_apply_cayleyCoord_one_apply_eq`). This is the linear form of the
+directly in that generality
+(`LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff_isOrthogonal`,
+`LinearMap.BilinForm.isOrthogonal_cayleyCoord_one`). This is the linear form of the
 statement that the graph of a map near the identity is Lagrangian exactly when the one-form it
 corresponds to in the Weinstein chart is closed.
 

@@ -21,13 +21,13 @@ Writing `v = (1 + h) u` and `w = (1 + h) u'`, so that `C v = (1 - h) u` and `C w
 
 `B (C v) w + B v (C w) = 2 (B u u' - B (h u) (h u'))`.
 
-So when `2` is a unit, `h` preserves `B` exactly when `C` is skew-adjoint for `B`, an element of
-`skewAdjointLieSubalgebra B`
-(`LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff`). Conversely, for `X`
-skew-adjoint with `1 + X` invertible, `B ((1 - X) u) ((1 - X) u') = B ((1 + X) u) ((1 + X) u')`,
-so the Cayley transform of `X` preserves `B`, with no hypothesis on `2`
-(`LinearMap.BilinForm.forall_apply_cayleyCoord_one_apply_eq`). These are the bilinear-form
-analogues, with trivial `star`, of the matrix lemmas
+So when `2` is a unit, `h` preserves `B` (`LinearMap.IsOrthogonal`) exactly when `C` is
+skew-adjoint for `B`, an element of `skewAdjointLieSubalgebra B`
+(`LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff_isOrthogonal`).
+Conversely, for `X` skew-adjoint with `1 + X` invertible,
+`B ((1 - X) u) ((1 - X) u') = B ((1 + X) u) ((1 + X) u')`, so the Cayley transform of `X`
+preserves `B`, with no hypothesis on `2` (`LinearMap.BilinForm.isOrthogonal_cayleyCoord_one`).
+These are the bilinear-form analogues, with trivial `star`, of the matrix lemmas
 `Matrix.star_cayleyCoord_one_mul_add_mul_cayleyCoord_one` and
 `Matrix.star_cayleyCoord_one_mul_mul_cayleyCoord_one`. For a symplectic form they say that the
 Cayley transform exchanges the linear symplectic maps `h` with `1 + h` invertible and the elements
@@ -37,10 +37,10 @@ exactly when its image, the graph of `a ↦ ω(2 C a, ·)`, is the graph of a sy
 
 ## Main results
 
-* `LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff`: if `2` and `1 + h` are
-  units, `h` preserves `B` exactly when its Cayley transform is skew-adjoint for `B`.
-* `LinearMap.BilinForm.forall_apply_cayleyCoord_one_apply_eq`: the Cayley transform of a
-  skew-adjoint `X` with `1 + X` invertible preserves `B`.
+* `LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff_isOrthogonal`: if `2` and
+  `1 + h` are units, `h` preserves `B` exactly when its Cayley transform is skew-adjoint for `B`.
+* `LinearMap.BilinForm.isOrthogonal_cayleyCoord_one`: the Cayley transform of a skew-adjoint `X`
+  with `1 + X` invertible preserves `B`.
 
 ## References
 
@@ -60,9 +60,9 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap
 /-- **Form-preserving endomorphisms are the Cayley transforms of skew-adjoint ones.** If `2` and
 `1 + h` are units, `h` preserves `B` exactly when its Cayley transform `(1 - h)(1 + h)⁻¹` is
 skew-adjoint for `B`. -/
-theorem cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff (h2 : IsUnit (2 : R))
+theorem cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff_isOrthogonal (h2 : IsUnit (2 : R))
     (hh : IsUnit (1 + h)) :
-    cayleyCoord 1 h ∈ skewAdjointLieSubalgebra B ↔ ∀ v w, B (h v) (h w) = B v w := by
+    cayleyCoord 1 h ∈ skewAdjointLieSubalgebra B ↔ B.IsOrthogonal h := by
   have hs := ((Module.End.isUnit_iff _).1 hh).2
   -- On `v = (1 + h) u` and `w = (1 + h) u'` the skew-adjointness defect is
   -- `2 (B u u' - B (h u) (h u'))`.
@@ -84,9 +84,9 @@ theorem cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff (h2 : IsUnit (2 : R))
 /-- **The Cayley transform of a skew-adjoint endomorphism preserves the form.** For `X`
 skew-adjoint for `B` with `1 + X` invertible, the Cayley transform `(1 - X)(1 + X)⁻¹` preserves
 `B`. -/
-theorem forall_apply_cayleyCoord_one_apply_eq {X : Module.End R M}
+theorem isOrthogonal_cayleyCoord_one {X : Module.End R M}
     (hX : X ∈ skewAdjointLieSubalgebra B) (h1 : IsUnit (1 + X)) :
-    ∀ v w, B (cayleyCoord 1 X v) (cayleyCoord 1 X w) = B v w := by
+    B.IsOrthogonal (cayleyCoord 1 X : Module.End R M) := by
   intro v w
   obtain ⟨u, rfl⟩ := ((Module.End.isUnit_iff _).1 h1).2 v
   obtain ⟨u', rfl⟩ := ((Module.End.isUnit_iff _).1 h1).2 w
