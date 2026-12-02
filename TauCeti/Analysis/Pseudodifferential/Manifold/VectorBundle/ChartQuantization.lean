@@ -290,6 +290,29 @@ theorem sectionChartQuantization_apply_of_notMem (s : Cₛ^∞⟮𝓘(ℝ, Coord
   rw [sectionChartQuantization_apply, e.cutoffPullback_apply_of_notMem he _ _ hx, zero_smul,
     map_zero]
 
+/-- The chart quantization only depends on the full symbol, also for classical symbols of
+different orders. -/
+theorem sectionChartQuantization_congr {m' : ℝ} {b : ClassicalSymbol n V W m'}
+    (h : a.toSymbol.coefficient = b.toSymbol.coefficient) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ b := by
+  ext s x
+  rw [sectionChartQuantization_apply, sectionChartQuantization_apply, h]
+
+/-- The chart quantization is additive in the full symbol, also for classical symbols of different
+orders: if the full symbol of `a` is the sum of those of `b` and `c`, then
+`Op_e(a) = Op_e(b) + Op_e(c)`. -/
+theorem sectionChartQuantization_eq_add {m₁ m₂ : ℝ} {b : ClassicalSymbol n V W m₁}
+    {c : ClassicalSymbol n V W m₂}
+    (h : a.toSymbol.coefficient = b.toSymbol.coefficient + c.toSymbol.coefficient) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ b +
+        e.sectionChartQuantization he t t' φ ψ hφ hψ c := by
+  ext s x
+  rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply, sectionChartQuantization_apply,
+    sectionChartQuantization_apply, sectionChartQuantization_apply, h,
+    Symbol.quantizeSchwartzValue_coefficient_add, smul_add, map_add]
+
 /-- The chart quantization is supported in the image of the support of `φ` under the inverse of
 the chart. -/
 theorem tsupport_sectionChartQuantization_subset (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :

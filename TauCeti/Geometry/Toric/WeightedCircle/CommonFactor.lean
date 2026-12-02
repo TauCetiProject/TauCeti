@@ -145,9 +145,7 @@ theorem natCard_fixingSubgroup_univ_weightedEllipsoid (hε : 0 < ε) :
     Nat.card (fixingSubgroup Circle (univ : Set (weightedEllipsoid a b ε))) = a.gcd b := by
   rw [fixingSubgroup_univ_weightedEllipsoid hε]
   rcases (a.gcd b).eq_zero_or_pos with h | h
-  · have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
-    have : Infinite Circle := .of_injective _ (AddCircle.injective_toCircle two_pi_pos.ne')
-    simp [h]
+  · simp [h]
   · have : NeZero (a.gcd b) := ⟨h.ne'⟩
     exact natCard_powMonoidHom_ker Circle _
 
