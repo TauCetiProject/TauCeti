@@ -39,6 +39,8 @@ for `Nat.card`.
 * `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
   finite when `Γ \ G / K` is.
+* `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: the count of `Γ \ G / J` is at most
+  the count of `Γ \ G / K` times the relative index.
 * `TauCeti.card_doubleCoset_mul_card_inf_conj_smul`: the double-coset size formula
   `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 * `TauCeti.card_doubleCoset_eq_card_mul_relIndex`: the same formula as an index,
@@ -153,6 +155,15 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G]
+
+/-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
+theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)
+    {J K : Subgroup G} (hJK : J ≤ K) [J.IsFiniteRelIndex K] :
+    Nat.card (DoubleCoset.Quotient (Γ : Set G) J) ≤
+      Nat.card (DoubleCoset.Quotient (Γ : Set G) K) * J.relIndex K := by
+  rw [Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ J),
+    Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)]
+  exact TauCeti.natCard_orbitRelQuotient_le_mul_relIndex (X := G ⧸ Γ) hJK
 
 /-- **The double cosets partition the group**: the sizes of the double cosets `HgK` add up to the
 order of `G`. If `H` or `K` is infinite, every double coset is infinite and `G` is infinite, so
