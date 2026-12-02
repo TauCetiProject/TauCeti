@@ -9,7 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Exactness of diagonalizable group schemes over an affine base
@@ -59,15 +61,19 @@ private theorem flat_and_surjective_groupSchemeMap_iff_faithfullyFlat (φ : G �
     Flat (groupSchemeMap R φ).hom.hom.left ∧ Surjective (groupSchemeMap R φ).hom.hom.left ↔
       (MonoidAlgebra.mapDomainRingHom R φ.hom.hom).FaithfullyFlat := by
   rw [groupSchemeMap_def]
-  -- `groupScheme` does not unfold here; abstract it to discard the identifying `eqToHom`s.
-  generalize_proofs hH hG
-  generalize groupScheme R H = X at hH ⊢
-  generalize groupScheme R G = Y at hG ⊢
-  subst hH hG
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-  rw [hopfSpec_map_hom_hom_left]
-  -- The ring map underlying `coordinateMap R φ` is the group-algebra map, by definition.
-  exact flat_and_surjective_SpecMap_iff _
+  simp only [Grp.comp', Mon.comp_hom', Over.comp_left]
+  rw [MorphismProperty.cancel_left_of_respectsIso (P := @Flat),
+    MorphismProperty.cancel_right_of_respectsIso (P := @Flat),
+    MorphismProperty.cancel_left_of_respectsIso (P := @Surjective),
+    MorphismProperty.cancel_right_of_respectsIso (P := @Surjective),
+    hopfSpec_map_hom_hom_left]
+  -- `rw` cannot match `flat_and_surjective_SpecMap_iff` here: the source and target are
+  -- `hopfSpec` objects, which are `Spec` of the coordinate rings only by definition.
+  refine (flat_and_surjective_SpecMap_iff _).trans ?_
+  -- `toBialgHom_coordinateMap` is stated through the `toBialgHom` abbreviation.
+  rw [CommRingCat.hom_ofHom,
+    show (coordinateMap R φ).hom.hom = _ from toBialgHom_coordinateMap R φ,
+    AlgHom.toRingHom_eq_coe, MonoidAlgebra.mapDomainBialgHom_toRingHom]
 
 /-- An injective homomorphism `φ : G → H` of character groups induces a flat morphism
 `D(H) ⟶ D(G)`. -/
