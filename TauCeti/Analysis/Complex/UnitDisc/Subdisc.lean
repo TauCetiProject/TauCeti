@@ -228,17 +228,14 @@ theorem coe_subdisc_mem_ball_mul_iff (w : 𝔻) (t : ℝ) :
 /-- If finitely many pairwise disjoint round discs `B(cⱼ, rⱼ) ⊆ 𝔻` contain a compact set `K ⊆ 𝔻`,
 then the points of `𝔻` that each `subdisc cⱼ rⱼ` sends into `K` form a compact set: they are the
 preimage of the part of `K` in `B(cᵢ, rᵢ)`, which is compact
-(`IsCompact.inter_of_subset_iUnion`). -/
+(`IsCompact.preimage_of_subset_iUnion_range`). -/
 theorem isCompact_subdisc_preimage_of_subset_iUnion {ι : Type*} {c : ι → ℂ} {r : ι → ℝ}
     (hc : ∀ i, ‖c i‖ + r i ≤ 1) (hr : ∀ i, 0 < r i)
     (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j))) {K : Set 𝔻}
     (hK : IsCompact K) (hKc : ∀ z ∈ K, ∃ j, (z : ℂ) ∈ ball (c j) (r j)) (i : ι) :
-    IsCompact (subdisc (c i) (r i) (hc i) (hr i) ⁻¹' K) := by
-  rw [← preimage_inter_range]
-  exact isOpenEmbedding_subdisc.isInducing.isCompact_preimage' (hK.inter_of_subset_iUnion
-    (fun _ ↦ isOpenEmbedding_subdisc.isOpen_range)
+    IsCompact (subdisc (c i) (r i) (hc i) (hr i) ⁻¹' K) :=
+  hK.preimage_of_subset_iUnion_range (fun _ ↦ isOpenEmbedding_subdisc)
     (fun _ _ hij ↦ (disjoint_range_subdisc (hdisj hij)).mono inter_subset_right inter_subset_right)
-    (fun z hz ↦ mem_iUnion.2 ((hKc z hz).imp fun _ ↦ mem_range_subdisc.2)) i)
-    inter_subset_right
+    (fun z hz ↦ mem_iUnion.2 ((hKc z hz).imp fun _ ↦ mem_range_subdisc.2)) i
 
 end TauCeti.Complex.UnitDisc

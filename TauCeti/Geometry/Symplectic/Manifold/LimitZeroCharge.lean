@@ -364,13 +364,10 @@ theorem limitZeroCharge_eq_sum_of_isOpenEmbedding [l.NeBot] {κ : Type} [Fintype
   obtain ⟨ρ₀, ρ, hρ₀, hρ₀ρ, hρ₁, hσρ₀⟩ := exists_forall_norm_lt_of_isCompact hσ
   have hρ : 0 ≤ ρ := hρ₀.trans hρ₀ρ.le
   -- The points that `eᵢ` sends into `σ⁻¹(Z)` form a compact set: no other image meets it.
-  have hcomp (i : κ) : IsCompact (e i ⁻¹' (σ ⁻¹' Z)) := by
-    rw [← preimage_inter_range]
-    exact (he i).isInducing.isCompact_preimage' (hσ.inter_of_subset_iUnion
-      (fun j ↦ (he j).isOpen_range)
+  have hcomp (i : κ) : IsCompact (e i ⁻¹' (σ ⁻¹' Z)) :=
+    hσ.preimage_of_subset_iUnion_range he
       (fun _ _ hij ↦ (hdisj hij).mono inter_subset_right inter_subset_right)
-      (fun z hz ↦ mem_iUnion.2 (hcov z hz)) i)
-      inter_subset_right
+      (fun z hz ↦ mem_iUnion.2 (hcov z hz)) i
   -- Each restriction `σ ∘ eᵢ` sends no point of norm at least `t₀ᵢ < tᵢ < 1` into `Z`.
   choose t₀ t ht₀ ht₀t ht₁ hσt₀ using fun i ↦ exists_forall_norm_lt_of_isCompact (hcomp i)
   have ht (i : κ) : 0 ≤ t i := (ht₀ i).trans (ht₀t i).le
