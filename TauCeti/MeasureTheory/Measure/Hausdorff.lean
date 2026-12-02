@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.Topology.MetricSpace.Antilipschitz
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -59,6 +60,8 @@ diameter at most `2 r`.
   `LipschitzOnWith.ae_hausdorffMeasure_image`: one-sided a.e. transport.
 * `LipschitzOnWith.hausdorffMeasure_image_eq_zero_iff` and
   `LipschitzOnWith.ae_hausdorffMeasure_image_iff`: bi-Lipschitz null-set and a.e. transport.
+* `TauCeti.hausdorffMeasure_image_le_of_norm_sub_le`: if `‖f y - f x‖ ≤ ε ‖y - x‖ ^ r` for all
+  `x, y ∈ A` closer than some `δ > 0`, then `μH[d] (f '' A) ≤ ε ^ d μH[r d] A`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -179,6 +182,55 @@ theorem hausdorffMeasure_zero_apply {X : Type*} [EMetricSpace X] [MeasurableSpac
   rcases s.finite_or_infinite with hfin | hinf
   · exact count_apply hfin.measurableSet
   · rw [count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+
+/-- **The image under a small local Hölder modulus.** Let `r > 0` and let `f : E → F` satisfy
+`‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r` for all `x, y ∈ A` closer than `δ`. For every `d ≥ 0`, the
+`d`-dimensional Hausdorff measure of `f '' A` is at most `ε ^ d` times the `r * d`-dimensional
+Hausdorff measure of `A`. -/
+theorem hausdorffMeasure_image_le_of_norm_sub_le {E F : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.SeparableSpace E] [NormedAddCommGroup F]
+    [MeasurableSpace F] [BorelSpace F] {r : ℕ} (hr0 : 0 < r) {d : ℝ} (hd₀ : 0 ≤ d)
+    {A : Set E} {f : E → F} {ε : ℝ≥0} {δ : ℝ}
+    (hδ : 0 < δ) (hd : ∀ x ∈ A, ∀ y ∈ A, ‖y - x‖ < δ → ‖f y - f x‖ ≤ ε * ‖y - x‖ ^ r) :
+    μH[d] (f '' A) ≤ (ε : ℝ≥0∞) ^ d * μH[(r : ℝ) * d] A := by
+  set μ : Measure E := μH[(r : ℝ) * d]
+  rcases A.eq_empty_or_nonempty with rfl | hA
+  · simp
+  -- Run the partition on a measurable hull `B` of `A`, which has the same measure: cut `B` into
+  -- disjoint Borel pieces `D j`, each inside a ball of radius `δ / 2`.
+  set B := toMeasurable μ A
+  have hAB : A ⊆ B := subset_toMeasurable μ A
+  have hB : MeasurableSet B := measurableSet_toMeasurable μ A
+  rw [← measure_toMeasurable A]
+  obtain ⟨D, hDm, hDd, hBD, hDN⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds
+    (hA.mono hAB) (HereditarilyLindelofSpace.isLindelof B) (fun x ↦ ball x (δ / 2))
+    (fun x _ ↦ ball_mem_nhds x (by linarith)) (fun _ _ ↦ measurableSet_ball)
+  have hhol (j : ℕ) : HolderOnWith ε (r : ℝ≥0) f (A ∩ D j) := by
+    obtain ⟨c, -, hc⟩ := hDN j
+    intro x hx y hy
+    have hdist : dist y x < δ := by
+      calc dist y x ≤ dist y c + dist x c := dist_triangle_right _ _ _
+        _ < δ / 2 + δ / 2 := add_lt_add (hc hy.2) (hc hx.2)
+        _ = δ := by ring
+    have hreal : dist (f x) (f y) ≤ (ε : ℝ) * dist x y ^ r := by
+      simpa [dist_eq_norm, norm_sub_rev] using
+        hd x hx.1 y hy.1 (by simpa [dist_eq_norm] using hdist)
+    simpa only [edist_dist, ENNReal.ofReal_mul ε.coe_nonneg,
+      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_pow dist_nonneg,
+      NNReal.coe_natCast, ENNReal.rpow_natCast] using ENNReal.ofReal_le_ofReal hreal
+  calc μH[d] (f '' A)
+      ≤ μH[d] (⋃ j, f '' (A ∩ D j)) := by
+        apply measure_mono
+        rw [← image_iUnion, ← inter_iUnion, inter_eq_left.2 (hAB.trans hBD)]
+    _ ≤ ∑' j, μH[d] (f '' (A ∩ D j)) := measure_iUnion_le _
+    _ ≤ ∑' j, (ε : ℝ≥0∞) ^ d * μ (B ∩ D j) := tsum_le_tsum fun j ↦ by
+        have hh := (hhol j).hausdorffMeasure_image_le (by exact_mod_cast hr0) hd₀
+        rw [NNReal.coe_natCast] at hh
+        exact hh.trans (by gcongr)
+    _ = (ε : ℝ≥0∞) ^ d * μ B := by
+        rw [ENNReal.tsum_mul_left, ← measure_iUnion
+          (fun i j hij ↦ (hDd hij).mono inter_subset_right inter_subset_right)
+          (fun j ↦ hB.inter (hDm j)), ← inter_iUnion, inter_eq_left.2 hBD]
 
 end TauCeti
 
