@@ -139,7 +139,8 @@ private theorem norm_sq_add_mul_integral_le (hab : a < b) (hα : 0 < α) (hβ : 
           α⁻¹ * ∫ s in a..t, ‖f s‖ ^ 2) := by
   simpa only [Function.comp_apply, projIcc_of_mem hab.le t.property, projIcc_left] using
     (hasWeakLineDerivOn u).norm_sq_add_mul_integral_le_of_gelfandDual (Lp.memLp _) (Lp.memLp _)
-      (Lp.memLp f) hα hβ hA_garding hu
+      (Lp.memLp f) hα hβ hA_garding
+      (hu.mono fun t ht ↦ by rw [← add_apply, ht])
       ((toContinuousMap hab u).continuous.comp continuous_projIcc).continuousOn
       (value_ae_eq_toContinuousMap hab u) t.property
 
