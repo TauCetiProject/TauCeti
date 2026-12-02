@@ -5,25 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
 public import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
+public import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
 # The conditional expectation on `L∞` under a change of density
 
 Let `m ≤ m0` be a sub-σ-algebra on which `μ` is σ-finite. For an `m`-measurable density
 `ρ : α → (0, ∞)`, the measure `ρ · μ` has the null sets of `μ`, is σ-finite on `m`
-(`TauCeti.sigmaFinite_trim_withDensity`), and has the same conditional expectation on `L∞` as `μ`
-(`TauCeti.condExpLinftyCLM_withDensity_ae_eq`): a bounded function `g` lies in `L∞` of both
-measures, and `E_{ρ·μ}[g | m] = E_μ[g | m]` almost everywhere.
+(`MeasureTheory.Measure.sigmaFinite_trim_withDensity`), and has the same conditional
+expectation on `L∞` as `μ` (`TauCeti.condExpLinftyCLM_withDensity_ae_eq`): a bounded function
+`g` lies in `L∞` of both measures, and `E_{ρ·μ}[g | m] = E_μ[g | m]` almost everywhere.
 
 Choosing for `ρ` an everywhere positive `m`-measurable function with finite integral, which exists
 because `μ` is σ-finite on `m`, gives a finite measure `w · μ` with the null sets of `μ` for which
 the conditional expectation on `L∞` is Mathlib's conditional expectation `(w · μ)[g | m]`
-(`TauCeti.exists_condExpLinftyCLM_ae_eq_condExp_withDensity`).
-
-These are the change of density and the finite equivalent measure of the
-SchattenClassesAndSchurMultipliers roadmap, §2.5.
+(`TauCeti.exists_condExpLinftyCLM_ae_eq_condExp_withDensity`). This reduces statements about the
+conditional expectation on `L∞` to Mathlib's conditional expectation for a finite measure.
 -/
 
 public section
@@ -37,19 +36,11 @@ namespace TauCeti
 
 variable {α : Type*} (𝕜 : Type*) [RCLike 𝕜] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [CompleteSpace F] [NormedSpace 𝕜 F]
-  {m m0 : MeasurableSpace α} {hm : m ≤ m0} {μ : Measure α}
-
-/-- An `m`-measurable finite density preserves σ-finiteness on `m`. -/
-theorem sigmaFinite_trim_withDensity [SigmaFinite (μ.trim hm)] {ρ : α → ℝ≥0}
-    (hρm : Measurable[m] ρ) : SigmaFinite ((μ.withDensity fun x ↦ ρ x).trim hm) := by
-  rw [trim_withDensity hm hρm.coe_nnreal_ennreal]
-  infer_instance
-
-variable [SigmaFinite (μ.trim hm)]
+  {m m0 : MeasurableSpace α} {hm : m ≤ m0} {μ : Measure α} [SigmaFinite (μ.trim hm)]
 
 /-- **Change of density.** For an everywhere positive `m`-measurable density `ρ`, the conditional
 expectation on `L∞` for `ρ · μ` agrees with that for `μ`. The σ-finiteness of `ρ · μ` on `m` is
-`TauCeti.sigmaFinite_trim_withDensity`. -/
+`MeasureTheory.Measure.sigmaFinite_trim_withDensity`. -/
 theorem condExpLinftyCLM_withDensity_ae_eq {ρ : α → ℝ≥0} (hρm : Measurable[m] ρ)
     (hρ : ∀ x, 0 < ρ x) [SigmaFinite ((μ.withDensity fun x ↦ ρ x).trim hm)] {g : α → F}
     (hg : MemLp g ∞ μ) :
@@ -58,8 +49,7 @@ theorem condExpLinftyCLM_withDensity_ae_eq {ρ : α → ℝ≥0} (hρm : Measura
       condExpLinftyCLM 𝕜 F hm μ (hg.toLp g) := by
   set ν := μ.withDensity fun x ↦ (ρ x : ℝ≥0∞)
   have hρm0 : Measurable ρ := hρm.mono hm le_rfl
-  have hμν : μ ≪ ν := withDensity_absolutelyContinuous' hρm0.coe_nnreal_ennreal.aemeasurable
-    (Eventually.of_forall fun x ↦ ENNReal.coe_ne_zero.2 (hρ x).ne')
+  have hμν : μ ≪ ν := absolutelyContinuous_withDensity_coe hρm0.aemeasurable (.of_forall hρ)
   have hgν := hg.mono_ac_top (withDensity_absolutelyContinuous μ fun x ↦ (ρ x : ℝ≥0∞))
   set h := condExpLinftyCLM 𝕜 F hm ν (hgν.toLp g)
   -- `h` is `m`-measurable and bounded for `μ`, because `μ ≪ ν`
@@ -87,9 +77,9 @@ theorem condExpLinftyCLM_withDensity_ae_eq {ρ : α → ℝ≥0} (hρm : Measura
   have hconv (u : α → F) : ∫ x, ψ x • u x ∂ν = ∫ x in s, u x ∂μ := by
     rw [integral_withDensity_eq_integral_smul hρm0, ← integral_indicator (hm s hs)]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ s
-    · simp [ψ, hx, NNReal.smul_def, smul_smul, (hρ x).ne']
-    · simp [ψ, hx]
+    change ρ x • ψ x • u x = _
+    rw [← smul_assoc, congrFun hρψ x, ← indicator_smul_apply_left]
+    simp only [one_smul]
   have key := integral_smul_condExpLinftyCLM_of_aestronglyMeasurable 𝕜 (hm := hm) (hgν.toLp g)
     hψm.aestronglyMeasurable hψ
   rw [hconv, hconv] at key
@@ -106,21 +96,15 @@ theorem exists_condExpLinftyCLM_ae_eq_condExp_withDensity :
       IsFiniteMeasure (μ.withDensity fun x ↦ w x) ∧ μ ≪ μ.withDensity (fun x ↦ w x) ∧
       ∀ (g : α → F) (hg : MemLp g ∞ μ),
         condExpLinftyCLM 𝕜 F hm μ (hg.toLp g) =ᵐ[μ] (μ.withDensity fun x ↦ w x)[g | m] := by
-  obtain ⟨w, hpos, hwm, hlt⟩ :=
-    @exists_pos_lintegral_lt_of_sigmaFinite α m (μ.trim hm) _ 1 one_ne_zero
-  have hwm0 : Measurable w := hwm.mono hm le_rfl
-  have hfin : IsFiniteMeasure (μ.withDensity fun x ↦ w x) := by
-    refine isFiniteMeasure_withDensity ?_
-    rw [← lintegral_trim hm hwm.coe_nnreal_ennreal]
-    exact (hlt.trans ENNReal.one_lt_top).ne
+  obtain ⟨w, hpos, hwm, hlt⟩ := exists_pos_lintegral_lt_of_sigmaFinite_trim hm μ one_ne_zero
+  have hfin : IsFiniteMeasure (μ.withDensity fun x ↦ w x) :=
+    isFiniteMeasure_withDensity (hlt.trans ENNReal.one_lt_top).ne
   have hμν : μ ≪ μ.withDensity fun x ↦ (w x : ℝ≥0∞) :=
-    withDensity_absolutelyContinuous' hwm0.coe_nnreal_ennreal.aemeasurable
-      (Eventually.of_forall fun x ↦ ENNReal.coe_ne_zero.2 (hpos x).ne')
+    absolutelyContinuous_withDensity_coe (hwm.mono hm le_rfl).aemeasurable (.of_forall hpos)
   refine ⟨w, hpos, hwm, hfin, hμν, fun g hg ↦ ?_⟩
-  have := sigmaFinite_trim_withDensity hwm (hm := hm) (μ := μ)
-  have hgν := hg.mono_ac_top (withDensity_absolutelyContinuous μ fun x ↦ (w x : ℝ≥0∞))
+  have := Measure.sigmaFinite_trim_withDensity hwm (hm := hm) (μ := μ)
   refine (condExpLinftyCLM_withDensity_ae_eq 𝕜 hwm hpos hg).symm.trans ?_
   refine hμν.ae_le ((condExpLinftyCLM_ae_eq_condExp 𝕜 _ ((Lp.memLp _).integrable le_top)).trans ?_)
-  exact condExp_congr_ae hgν.coeFn_toLp
+  exact condExp_congr_ae (MemLp.coeFn_toLp _)
 
 end TauCeti
