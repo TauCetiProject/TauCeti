@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 public import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal
 public import TauCeti.Geometry.Manifold.Instances.Sphere
@@ -112,19 +111,15 @@ theorem fundamentalVectorField_specialOrthogonalGroup
   -- tangent-space casts are identities.
   rfl
 
-/-- **The orbit map of the origin has rank zero.** Every rotation fixes the origin, so its isotropy
-algebra is the whole Lie algebra of `SO(n)` and the differential of the orbit map `h ↦ h • 0`
-vanishes at every point. -/
+/-- **The orbit map of the origin has rank zero.** Every rotation fixes the origin, so the orbit
+map `h ↦ h • 0` is constant and its differential vanishes at every point
+(`TauCeti.finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq`). -/
 theorem finrank_range_mfderiv_smul_specialOrthogonalGroup_zero
     (g : Matrix.specialOrthogonalGroup n ℝ) :
     finrank ℝ (LinearMap.range (mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, n → ℝ)
-      (fun h : Matrix.specialOrthogonalGroup n ℝ ↦ h • (0 : n → ℝ)) g).toLinearMap) = 0 := by
-  have h := finrank_range_mfderiv_smul_const_add_finrank_isotropy
-    (I := Matrix.specialUnitaryGroup.model n ℝ) (I' := 𝓘(ℝ, n → ℝ)) (0 : n → ℝ) g
-  rw [isotropy_fundamental_eq_top_of_forall_smul_eq
-      fun h : Matrix.specialOrthogonalGroup n ℝ ↦ Matrix.mulVec_zero (h : Matrix n n ℝ),
-    LieSubalgebra.topEquiv.toLinearEquiv.finrank_eq] at h
-  omega
+      (fun h : Matrix.specialOrthogonalGroup n ℝ ↦ h • (0 : n → ℝ)) g).toLinearMap) = 0 :=
+  finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq
+    (fun h : Matrix.specialOrthogonalGroup n ℝ ↦ Matrix.mulVec_zero (h : Matrix n n ℝ)) g
 
 section Sphere
 
