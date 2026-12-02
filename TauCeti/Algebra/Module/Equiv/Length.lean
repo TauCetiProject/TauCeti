@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Length
 
 /-!
@@ -14,6 +15,11 @@ An equivalence of modules over isomorphic rings identifies their submodule latti
 so preserves length. In particular the length of a ring as its own module is invariant
 under ring isomorphism. This allows lengths computed in quotient presentations to be
 transported to isomorphic algebras.
+
+Likewise a ring isomorphism `A ≃+* A'` carrying an ideal `I` onto `J` identifies the length of
+`A ⧸ I` as an `A`-module with the length of `A' ⧸ J` as an `A'`-module
+(`RingEquiv.length_quotient_eq`), so that lengths such as `Ideal.ramificationIdx`, defined on a
+chosen localization, can be computed on an isomorphic local ring.
 -/
 
 public section
@@ -37,3 +43,13 @@ theorem RingEquiv.length_self_eq {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
   let := RingHomInvPair.of_ringEquiv e
   let := RingHomInvPair.symm (↑e : R →+* S) (e.symm : S →+* R)
   exact e.toSemilinearEquiv.length_eq_of_semilinear
+
+/-- A ring isomorphism `α : A ≃+* A'` carrying `I` onto `J` preserves the length of the quotient:
+`ℓ_A (A ⧸ I) = ℓ_{A'} (A' ⧸ J)`. -/
+theorem RingEquiv.length_quotient_eq {A A' : Type*} [CommRing A] [CommRing A']
+    (α : A ≃+* A') (I : Ideal A) (J : Ideal A') (h : J = I.map (α : A →+* A')) :
+    Module.length A (A ⧸ I) = Module.length A' (A' ⧸ J) := by
+  -- Both sides are lengths of quotient rings over themselves, which `α` identifies.
+  rw [Module.length_eq_of_surjective (R := A ⧸ I) Ideal.Quotient.mk_surjective,
+    Module.length_eq_of_surjective (R := A' ⧸ J) Ideal.Quotient.mk_surjective]
+  exact (Ideal.quotientEquiv I J α h).length_self_eq

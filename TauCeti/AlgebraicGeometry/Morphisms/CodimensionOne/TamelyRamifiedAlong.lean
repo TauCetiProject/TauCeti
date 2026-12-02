@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.RamificationInertia.ResidueFieldIntegralClosure
 
 /-!
@@ -60,12 +61,6 @@ open _root_.AlgebraicGeometry
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {a : R}
 
-/-- For primes `𝔔 ⊆ Q` of `S`, the kernel of `S → S_Q` lies in `𝔔`. -/
-private theorem ker_algebraMap_localization_le {Q 𝔔 : Ideal S} [Q.IsPrime] [𝔔.IsPrime]
-    (h𝔔Q : 𝔔 ≤ Q) : RingHom.ker (algebraMap S (Localization.AtPrime Q)) ≤ 𝔔 := fun s hs ↦ by
-  obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl _ s).mp hs
-  exact (‹𝔔.IsPrime›.mem_or_mem (ht ▸ 𝔔.zero_mem)).resolve_left fun h ↦ t.property (h𝔔Q h)
-
 /-- Let `Q` be a prime of an integral `R`-algebra `S` over a prime minimal over a reduced
 principal divisor `(a)`, with `S_Q` a domain. A prime `𝔔 ⊆ Q` of `S` avoiding `a` is the kernel of
 `S → S_Q`. -/
@@ -76,7 +71,7 @@ private theorem ker_algebraMap_localization_eq [IsNoetherianRing R] (ha : a ∈ 
     RingHom.ker (algebraMap S (Localization.AtPrime Q)) = 𝔔 := by
   set 𝔔₀ := RingHom.ker (algebraMap S (Localization.AtPrime Q))
   have : 𝔔₀.IsPrime := RingHom.ker_isPrime _
-  have hle : 𝔔₀ ≤ 𝔔 := ker_algebraMap_localization_le h𝔔Q
+  have hle : 𝔔₀ ≤ 𝔔 := IsLocalization.AtPrime.ker_algebraMap_le _ h𝔔Q
   have hu : 𝔔₀.under R = 𝔔.under R := by
     rw [eq_ker_algebraMap_of_mem_minimalPrimes (Localization.AtPrime (Q.under R)) ha hP
         (𝔮 := 𝔔₀.under R) (Ideal.comap_mono (hle.trans h𝔔Q)) fun h ↦ ha𝔔 (hle h),
@@ -189,7 +184,7 @@ private theorem exists_point (Q : Ideal S) [Q.IsPrime]
   have ha𝔔 : algebraMap R S a ∉ 𝔔 := fun h ↦ by
     obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl _ _).mp h
     exact t.property ((mul_right_mem_nonZeroDivisors_eq_zero_iff haS).mp ht ▸ Q.zero_mem)
-  have h𝔔Q : 𝔔 ≤ Q := ker_algebraMap_localization_le le_rfl
+  have h𝔔Q : 𝔔 ≤ Q := IsLocalization.AtPrime.ker_algebraMap_le _ le_rfl
   let y : (Spec.map (CommRingCat.ofHom (algebraMap R S)) ⁻¹ᵁ PrimeSpectrum.basicOpen a).toScheme :=
     ⟨⟨𝔔, this⟩, ha𝔔⟩
   let p := Spec.map (CommRingCat.ofHom (algebraMap R S))

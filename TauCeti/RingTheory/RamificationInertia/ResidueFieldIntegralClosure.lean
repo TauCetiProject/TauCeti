@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
-import TauCeti.RingTheory.Length.RingEquiv
+import TauCeti.Algebra.Module.Equiv.Length
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.RamificationInertia.Unramified
 
 /-!
@@ -74,18 +75,6 @@ private noncomputable def toIntegralClosure : S →+* integralClosure Rₚ L :=
 private theorem coe_toIntegralClosure (s : S) :
     (toIntegralClosure R Rₚ L s : L) = algebraMap S L s :=
   rfl
-
-variable (P Rₚ) in
-/-- The isomorphism `κ(Rₚ) ≃ κ(P)` of residue fields induced by `Rₚ ≃ R_P`. -/
-private noncomputable def residueFieldEquiv [IsLocalRing Rₚ] :
-    ResidueField Rₚ ≃+* P.ResidueField :=
-  ResidueField.mapEquiv
-    (IsLocalization.algEquiv P.primeCompl Rₚ (Localization.AtPrime P)).toRingEquiv
-
-variable (P Rₚ) in
-private theorem isUnit_natCast_residueField_iff [IsLocalRing Rₚ] (n : ℕ) :
-    IsUnit (n : ResidueField Rₚ) ↔ IsUnit (n : P.ResidueField) := by
-  rw [← map_natCast (residueFieldEquiv P Rₚ) n, isUnit_map_iff]
 
 variable (Q : Ideal S) [Q.IsPrime]
   (hker : RingHom.ker (algebraMap S (Localization.AtPrime Q)) = RingHom.ker (algebraMap S L))
@@ -335,27 +324,24 @@ private theorem isSeparable_iff_maximalIdealOfLocalization :
   have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := Rₚ)
     (maximalIdealOfLocalization P Rₚ Q hker hL)
   let := Localization.AtPrime.algebraOfLiesOver P Q
-  refine Algebra.IsSeparable.iff_of_equiv_equiv (residueFieldEquiv P Rₚ)
+  refine Algebra.IsSeparable.iff_of_equiv_equiv
+    (P.residueFieldAlgEquivOfIsLocalization Rₚ).symm.toRingEquiv
     (ResidueField.mapEquiv (localizationRingEquiv P Rₚ Q hker hL)) ?_
   refine Ideal.Quotient.ringHom_ext (IsLocalization.ringHom_ext P.primeCompl
     (RingHom.ext fun r ↦ ?_))
   -- A residue field is the quotient by the maximal ideal, so the class of `x` is `residue x`.
   change algebraMap P.ResidueField Q.ResidueField
-      (residueFieldEquiv P Rₚ (residue Rₚ (algebraMap R Rₚ r))) =
+      ((P.residueFieldAlgEquivOfIsLocalization Rₚ).symm (residue Rₚ (algebraMap R Rₚ r))) =
     ResidueField.mapEquiv (localizationRingEquiv P Rₚ Q hker hL)
       (algebraMap (ResidueField Rₚ)
         (ResidueField (Localization.AtPrime (maximalIdealOfLocalization P Rₚ Q hker hL)))
         (residue Rₚ (algebraMap R Rₚ r)))
-  rw [residueFieldEquiv, ResidueField.mapEquiv_apply, ResidueField.mapEquiv_apply,
-    ResidueField.map_residue,
-    ResidueField.algebraMap_residue, ResidueField.algebraMap_residue, ResidueField.map_residue]
-  congr 1
-  rw [RingHom.coe_coe, RingHom.coe_coe, localizationRingEquiv_algebraMap]
-  -- `residueFieldEquiv` is induced by the `R`-algebra isomorphism `Rₚ ≃ R_P`, through its ring
-  -- isomorphism.
-  change algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)
-    (IsLocalization.algEquiv P.primeCompl Rₚ (Localization.AtPrime P) (algebraMap R Rₚ r)) = _
-  rw [AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
+  rw [Ideal.residueFieldAlgEquivOfIsLocalization_symm_residue, ResidueField.mapEquiv_apply,
+    ResidueField.algebraMap_residue, ResidueField.map_residue, RingHom.coe_coe,
+    localizationRingEquiv_algebraMap]
+  -- The image of `r` in `κ(P)` is the residue of its image in `R_P`.
+  change algebraMap P.ResidueField Q.ResidueField (residue _ (algebraMap R _ r)) = _
+  rw [ResidueField.algebraMap_residue, ← IsScalarTower.algebraMap_apply]
 
 end Core
 
@@ -426,8 +412,8 @@ private theorem isSeparable_iff_and_ramificationIdx_eq (Q : Ideal S) [Q.IsPrime]
   obtain ⟨_, hk⟩ := hQ Q rfl hkQ
   obtain rfl := eq_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL M hM
   have he := ramificationIdx_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL
-  exact ⟨isSeparable_iff_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL, he,
-    he ▸ isUnit_natCast_residueField_iff (Q.under R) Rₚ _⟩
+  refine ⟨isSeparable_iff_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL, he, ?_⟩
+  rw [he, ← map_natCast ((Q.under R).residueFieldAlgEquivOfIsLocalization Rₚ), isUnit_map_iff]
 
 namespace Algebra
 
