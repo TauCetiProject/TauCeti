@@ -183,17 +183,6 @@ theorem shortExact_telescopeShortComplex (D : ℕ ⥤ ModCat.{w} C) {c : Cocone 
   have : PreservesColimitsOfShape (Discrete ℕ) ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
   exact shortExact_map_telescopeShortComplex D hc ((U ⋙ E) ⋙ A)
 
-/-- For any colimit cocone over a sequential diagram of modules, the induced map from the
-coproduct of the stages to the colimit point is an epimorphism. -/
-theorem epi_sigmaDesc_of_isColimit {D : ℕ ⥤ ModCat.{w} C} {c : Cocone D} (hc : IsColimit c) :
-    Epi (Sigma.desc fun i ↦ c.ι.app i) := by
-  have := (shortExact_telescopeShortComplex D hc).epi_g
-  have h : eqToHom (telescopeShortComplex_X₂ D c).symm ≫ (telescopeShortComplex D c).g ≫
-      eqToHom (telescopeShortComplex_X₃ D c) = Sigma.desc fun i ↦ c.ι.app i := by
-    simp [telescopeShortComplex_g]
-  rw [← h]
-  exact epi_comp _ _
-
 /-- If the coproduct of the stages of a sequential diagram has projective dimension `< n`, then
 the point of any colimit cocone has projective dimension `< n + 1`. -/
 theorem hasProjectiveDimensionLT_succ_of_isColimit' (D : ℕ ⥤ ModCat.{w} C) {c : Cocone D}

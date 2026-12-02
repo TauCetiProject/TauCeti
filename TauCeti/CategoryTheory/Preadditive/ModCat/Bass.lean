@@ -9,8 +9,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Functor.Factorizable
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
-import TauCeti.CategoryTheory.Preadditive.ModCat.Telescope
 
 /-!
 # Bass modules of sequences
@@ -18,8 +18,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Telescope
 The Bass module of a sequence in a preadditive category is the sequential colimit of its
 contravariant representables. The colimit vanishes precisely when the composite out of each
 stage eventually vanishes. If the colimit is projective, the composites out of each stage
-eventually factor back through all subsequent composites, proved via the telescope short exact
-sequence (`TauCeti.ModCat.shortExact_telescopeShortComplex`).
+eventually factor back through all subsequent composites, proved by splitting the canonical
+epimorphism from the coproduct of the stages
+(`CategoryTheory.Limits.epi_sigmaDesc_of_isColimit`).
 
 ## References
 
