@@ -866,6 +866,27 @@ theorem notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub
       fun r ↦ hs.memSobolev_toDistr_quantizeSobolev hsc t r u]
     exact notMem_empty _
 
+/-- **Properly supported operators are smooth off the conic support of their symbol, up to a
+smoothing symbol.** Let `a` be a scalar symbol whose quantization has kernel supported within
+distance `R` of the diagonal, and let `a - b` be smoothing for a symbol `b` which vanishes outside
+`K × F`, for a closed set `K` of positions and a closed cone `F` of frequencies. Then
+`WF(Op(a) T) ⊆ K × F` for every distribution `T` on `ℝⁿ`. -/
+theorem waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub
+    (ha : a.HasNearDiagonalKernel R) {b : Symbol n ℂ ℂ m} (hab : (a - b).IsSmoothing)
+    {K F : Set (CoordinateSpace n)} (hK : IsClosed K) (hF : IsClosed F)
+    (hFcone : ∀ t : ℝ, 0 < t → ∀ η ∈ F, t • η ∈ F) (hb : ∀ p ∉ K ×ˢ F, b.coefficient p = 0)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    (quantizeDistribution ha T).waveFrontSet ⊆ K ×ˢ F := by
+  rintro ⟨x, ξ⟩ hp
+  by_contra hxξ
+  rcases not_and_or.1 (mem_prod.not.1 hxξ) with hx | hξ
+  · exact notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub ha hab T
+      (hK.isOpen_compl.mem_nhds hx) isOpen_univ (mem_univ ξ) (fun _ _ _ _ ↦ mem_univ _) (R' := 0)
+      (fun _ hy _ _ _ ↦ hb _ fun hq ↦ hy hq.1) hp
+  · exact notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub ha hab T Filter.univ_mem
+      hF.isOpen_compl hξ (forall_smul_mem_compl hFcone) (R' := 0)
+      (fun _ _ _ hη _ ↦ hb _ fun hq ↦ hη hq.2) hp
+
 /-- **The transpose of a smoothing operator is smooth.** Let `a` be a smoothing symbol whose
 quantization has kernel supported within distance `R` of the diagonal. For every distribution `T` on
 `ℝⁿ`, the transpose `D : φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)` has empty wave front set.
@@ -933,19 +954,13 @@ theorem exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_eq
   refine ⟨c, hc, ?_, eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_⟩
   · rw [characteristicSet_eq_of_isSmoothing_sub hcs]
     exact notMem_characteristicSet_of_eq_id (hU'.mem_nhds hx₀U') hΓ'' hξ₀Γ'' hcone'' hc₀1
-  -- A covector of `WF(Op(c) T)` lies in `WF(T)`, so outside `closedBall x₀ (δ / 2) × F`, where
-  -- `c₀` vanishes conically.
+  -- A covector of `WF(Op(c) T)` lies in `WF(T)`, and in `closedBall x₀ (δ / 2) × F`, outside
+  -- which `c₀` vanishes; but `T` is microlocally smooth there.
   obtain ⟨-, hξ0, hns⟩ := mem_waveFrontSet_iff.1 (waveFrontSet_quantizeDistribution_subset hc T hp)
-  by_cases hx : x ∈ closedBall x₀ (δ / 2)
-  · by_cases hξ : ξ ∈ F
-    · exact hns (hsm x (hδφ (closedBall_subset_ball (half_lt_self hδ) hx)) ξ (hFΓ ξ hξ hξ0))
-    · exact notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub hc hcs T Filter.univ_mem
-        hF.isOpen_compl hξ (forall_smul_mem_compl hFcone) (R' := 0)
-        (fun _ _ _ hξ' _ ↦ hc₀0 _ fun hq ↦ hξ' (hΓ'F hq.2.1)) hp
-  · exact notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub hc hcs T
-      (isClosed_closedBall.isOpen_compl.mem_nhds hx) isOpen_univ (mem_univ ξ)
-      (fun _ _ _ _ ↦ mem_univ _) (R' := 0)
-      (fun _ hx' _ _ _ ↦ hc₀0 _ fun hq ↦ hx' (ball_subset_closedBall hq.1)) hp
+  obtain ⟨hx, hξ⟩ := waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub hc hcs
+    isClosed_closedBall hF hFcone
+    (fun q hq ↦ hc₀0 q fun hq' ↦ hq ⟨ball_subset_closedBall hq'.1, hΓ'F hq'.2.1⟩) T hp
+  exact hns (hsm x (hδφ (closedBall_subset_ball (half_lt_self hδ) hx)) ξ (hFΓ ξ hξ hξ0))
 
 /-- **The wave front set by elliptic test operators.** For a distribution `T` on `ℝⁿ`, the
 covector `(x₀, ξ₀)` lies outside `WF(T)` if and only if some symbol `c` of order `0` whose
