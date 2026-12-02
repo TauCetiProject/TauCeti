@@ -28,9 +28,11 @@ and avoid exposing the definitional equality of the objects being transported.
   identity, the composite of the transports or the sum of the transports.
 * `TauCeti.eqToHom_conjugate_square`: conjugating every edge preserves and reflects commutativity of
   a square.
-* `TauCeti.eq_of_eqToHom_conjugate`: two morphisms with equal conjugates are equal.
-* `TauCeti.eqToHom_conjugate_vertical_square_of_horizontal_square`: commutativity with conjugated
-  horizontal edges gives commutativity after moving the conjugations to the vertical edges.
+* `TauCeti.eqToHom_conjugate_inj`: two morphisms have equal conjugates if and only if they are
+  equal.
+* `TauCeti.eqToHom_conjugate_vertical_square_iff_horizontal_square`: a square with conjugated
+  vertical edges commutes if and only if the square obtained by moving the conjugations to the
+  horizontal edges does.
 * `TauCeti.eqToHom_eq_iso_hom_map_eqToHom`: transport along an index equality is conjugate, through
   identifications `Y i ≅ F.obj (X i)`, to the image under a functor `F` of the transport.
 * `TauCeti.eqToIso_conjugate_trans`: conjugating an isomorphism in two stages by `eqToIso` agrees
@@ -48,9 +50,9 @@ and avoid exposing the definitional equality of the objects being transported.
   identifications of the endpoints.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_eqToHom_conjugate`: transporting `F.map` of a
   conjugated morphism back along the induced object equalities recovers the conjugate of `F.map`.
-* `CategoryTheory.Functor.map_comp_eq_of_eqToHom_conjugate`: a commuting triangle of conjugated
-  images under a functor `F` after an epimorphism yields equality of the corresponding images under
-  `F`.
+* `CategoryTheory.Functor.map_comp_eq_iff_of_eqToHom_conjugate`: after an epimorphism, a
+  triangle of conjugated images under a functor `F` commutes if and only if the corresponding
+  triangle of images under `F` does.
 * `CategoryTheory.Functor.whiskeringLeft_eqToIso_hom_app_app`,
   `CategoryTheory.Functor.map_comp_whiskeringLeft_eqToIso_op_id_app` and
   `CategoryTheory.Functor.whiskeringLeft_transport_comp_hom_app`: components of precomposition
@@ -121,24 +123,24 @@ theorem eqToHom_conjugate_square {C : Type*} [Category* C] {X X' Y Y' Z Z' W W' 
   subst hW
   simp
 
-/-- **Two morphisms conjugated to the same morphism are equal**: conjugating back cancels, by
-`TauCeti.eqToHom_conjugate_cancel`, on both sides at once. -/
-theorem eq_of_eqToHom_conjugate {C : Type*} [Category* C] {X X' Y Y' : C} (hX : X' = X)
-    (hY : Y = Y') {f g : X ⟶ Y}
-    (h : eqToHom hX ≫ f ≫ eqToHom hY = eqToHom hX ≫ g ≫ eqToHom hY) : f = g :=
-  (eqToHom_conjugate_cancel hX hY.symm f).symm.trans
-    ((congrArg (fun u : X' ⟶ Y' ↦ eqToHom hX.symm ≫ u ≫ eqToHom hY.symm) h).trans
-      (eqToHom_conjugate_cancel hX hY.symm g))
+/-- **Conjugation by object equalities is injective**: two morphisms have the same conjugate if
+and only if they are equal. -/
+theorem eqToHom_conjugate_inj {C : Type*} [Category* C] {X X' Y Y' : C} (hX : X' = X)
+    (hY : Y = Y') {f g : X ⟶ Y} :
+    eqToHom hX ≫ f ≫ eqToHom hY = eqToHom hX ≫ g ≫ eqToHom hY ↔ f = g := by
+  subst hX hY
+  simp
 
-/-- **A square with conjugated horizontal edges yields a square with conjugated vertical edges.**
-The horizontal conjugations cancel from the conclusion, while the vertical edges acquire the
-corresponding conjugations. -/
-theorem eqToHom_conjugate_vertical_square_of_horizontal_square {C : Type*} [Category* C]
+/-- **Conjugations may be moved between the horizontal and the vertical edges of a square**: the
+square with horizontal edges `p`, `q` and conjugated vertical edges `f`, `g` commutes if and only
+if the square with conjugated horizontal edges `p`, `q` and vertical edges `f`, `g` does. -/
+theorem eqToHom_conjugate_vertical_square_iff_horizontal_square {C : Type*} [Category* C]
     {A A' B B' D D' E E' : C} (hA : A = A') (hB : B = B') (hD : D = D') (hE : E = E')
-    (p : A' ⟶ B') (q : E' ⟶ D') (f : B ⟶ D) (g : A ⟶ E)
-    (h : (eqToHom hA ≫ p ≫ eqToHom hB.symm) ≫ f = g ≫ eqToHom hE ≫ q ≫ eqToHom hD.symm) :
-    p ≫ (eqToHom hB.symm ≫ f ≫ eqToHom hD) = (eqToHom hA.symm ≫ g ≫ eqToHom hE) ≫ q :=
-  (eqToHom_conjugate_square hA hB hD hE p _ _ q).mp (by simpa using h)
+    (p : A' ⟶ B') (q : E' ⟶ D') (f : B ⟶ D) (g : A ⟶ E) :
+    p ≫ (eqToHom hB.symm ≫ f ≫ eqToHom hD) = (eqToHom hA.symm ≫ g ≫ eqToHom hE) ≫ q ↔
+      (eqToHom hA ≫ p ≫ eqToHom hB.symm) ≫ f = g ≫ eqToHom hE ≫ q ≫ eqToHom hD.symm := by
+  subst hA hB hD hE
+  simp
 
 /-- **Transport along an index equality commutes with identifications through a functor**: given
 families `X` in `C` and `Y` in `D` with isomorphisms `e i : Y i ≅ F.obj (X i)`, the transport
@@ -225,10 +227,10 @@ theorem eqToHom_conjugate_map_eqToHom_conjugate {C D : Type*} [Category* C] [Cat
   subst hA hB hP hQ
   simp
 
-/-- Given an epimorphism `u : J ⟶ F.obj I` and morphisms whose images under `F` are conjugated
-by `eqToHom`s into a commuting triangle `ηB ≫ ψ = ηA`, the functor `F` identifies `eB ≫ f`
-with `eA`. -/
-theorem map_comp_eq_of_eqToHom_conjugate {C D : Type*} [Category* C] [Category* D]
+/-- Given an epimorphism `u : J ⟶ F.obj I` and the composites `ηB`, `ηA`, `ψ` of `u` and
+`eqToHom`s with the images under `F` of `eB`, `eA`, `f`, the functor `F` identifies `eB ≫ f` with
+`eA` if and only if the triangle `ηB ≫ ψ = ηA` commutes. -/
+theorem map_comp_eq_iff_of_eqToHom_conjugate {C D : Type*} [Category* C] [Category* D]
     (F : C ⥤ D) {I B A : C} {J B' A' : D}
     {hB : B' = F.obj B} {hA : F.obj A = A'}
     {u : J ⟶ F.obj I} [Epi u]
@@ -236,14 +238,11 @@ theorem map_comp_eq_of_eqToHom_conjugate {C D : Type*} [Category* C] [Category* 
     {ηB : J ⟶ B'} {ηA : J ⟶ A'} {ψ : B' ⟶ A'}
     (hηB : ηB = u ≫ F.map eB ≫ eqToHom hB.symm)
     (hηA : ηA = u ≫ F.map eA ≫ eqToHom hA)
-    (hψ : ψ = eqToHom hB ≫ F.map f ≫ eqToHom hA)
-    (h : ηB ≫ ψ = ηA) :
-    F.map (eB ≫ f) = F.map eA := by
-  subst hB hA
-  rw [hηB, hηA, hψ] at h
+    (hψ : ψ = eqToHom hB ≫ F.map f ≫ eqToHom hA) :
+    F.map (eB ≫ f) = F.map eA ↔ ηB ≫ ψ = ηA := by
+  subst hB hA hηB hηA hψ
   simp only [eqToHom_refl, Category.comp_id, Category.id_comp, Category.assoc,
-    ← Functor.map_comp] at h
-  exact (cancel_epi u).mp h
+    ← Functor.map_comp, cancel_epi]
 
 open Opposite
 
