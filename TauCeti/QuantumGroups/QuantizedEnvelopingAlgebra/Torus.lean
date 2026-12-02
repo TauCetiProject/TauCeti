@@ -406,7 +406,7 @@ theorem linearIndependent_k
 /-- The algebra map `K[Y] → QuantizedEnvelopingAlgebra D q` sending `e_y` to `K_y`. Its image is
 the subalgebra `U⁰` spanned by the toral generators. -/
 def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] QuantizedEnvelopingAlgebra D q :=
-  AddMonoidAlgebra.lift K _ Y ((Units.coeHom _).comp (kUnitsHom D q))
+  (ofWithoutSerre D q).comp (WithoutSerre.torusAlgHom D q)
 
 /-- `e_y ↦ K_y`. -/
 @[simp]
@@ -423,7 +423,10 @@ theorem torusAlgHom_injective
     Function.Injective (torusAlgHom D q) := by
   have h : ⇑(torusAlgHom D q) = Finsupp.linearCombination K (k D q) ∘ AddMonoidAlgebra.coeff := by
     ext x
-    simp [torusAlgHom, AddMonoidAlgebra.lift_apply, Finsupp.linearCombination_apply]
+    induction x using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp only [map_add, ha, hb, Function.comp_apply, AddMonoidAlgebra.coeff_add]
+    | single y c => simp
   rw [h]
   exact Function.Injective.comp (linearIndependent_k D q hserre) AddMonoidAlgebra.coeff_injective
 
