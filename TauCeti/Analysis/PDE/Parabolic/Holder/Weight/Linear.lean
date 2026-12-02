@@ -225,8 +225,12 @@ theorem not_exists_fderiv_norm_sq_eq :
   obtain ⟨i⟩ := ‹Nonempty ι›
   have hle := HolderSpace.abs_apply_le_norm (dℓ i) (EuclideanSpace.single i (‖dℓ i‖ + 1))
   rw [← h, fderiv_norm_sq_apply] at hle
-  simp [EuclideanSpace.inner_single_right] at hle
-  linarith [norm_nonneg (dℓ i), le_abs_self (2 * ‖dℓ i‖ + 2)]
+  -- `∂ᵢ‖x‖² = 2 xᵢ` at `x = (‖dℓ i‖ + 1) eᵢ`, which exceeds the bound `‖dℓ i‖`
+  simp only [_root_.smul_apply, innerSL_apply_apply,
+    EuclideanSpace.inner_single_right, PiLp.single_eq_same, conj_trivial, one_mul,
+    nsmul_eq_mul, Nat.cast_ofNat, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * (‖dℓ i‖ + 1))]
+    at hle
+  linarith [norm_nonneg (dℓ i)]
 
 /-- **The quadratic exponent would give an unbounded potential.** For `ℓ(x) = ‖x‖²`, uniformly
 elliptic `a` and bounded `b`, `c`, the conjugated zeroth-order coefficient
