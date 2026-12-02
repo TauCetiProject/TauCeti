@@ -150,9 +150,6 @@ private theorem exists_finset_realize_comp_iff (c : A → G)
       h₁ f fun k hk => hf k (Finset.mem_union_left _ hk),
       h₂ f fun k hk => hf k (Finset.mem_union_right _ hk)]
 
--- The reduction `FirstOrder.Language.group.universal_iff_no_solution` to word systems fixes one
--- universe for the groups it describes, while `K` and `H` may live in different universes, so
--- the transfer is proved by induction on the formula instead.
 /-- If `K` is discriminated by `H` over `G`, a universal formula holds at an assignment in `K`
 as soon as it holds at its image under every coefficient-preserving homomorphism to `H`. -/
 private theorem realize_of_forall_realize_comp (h : IsDiscriminatedBy ιK ιH) (c : A → G)
@@ -360,8 +357,8 @@ theorem realize_iff_multiplicative_int_of_isMulCommutative_of_isMulTorsionFree_o
   · -- A finitely generated subgroup is isomorphic to some `ℤᵏ`, which is discriminated by `ℤ`.
     obtain ⟨k, -, ⟨e⟩⟩ := Subgroup.exists_mulEquiv_closure_of_pairwise_commute
       (s := S) fun a _ b _ _ => mul_comm' a b
-    exact (e.realize_sentence_iff σ).2
-      ((isDiscriminatedBy_multiplicative_pi_int (Fin k)).realize_of_isUniversal hσ hZ)
+    exact ((e.trans (MulEquiv.funMultiplicative (Fin k) ℤ)).realize_sentence_iff σ).2
+      ((isDiscriminatedBy_pi (Fin k)).realize_of_isUniversal hσ hZ)
 
 end TorsionFree
 

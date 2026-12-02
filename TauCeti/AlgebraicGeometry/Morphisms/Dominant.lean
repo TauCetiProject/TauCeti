@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.Topology.Sober
 
 /-!
 # Dominant morphisms and rational functions
@@ -32,18 +33,31 @@ the generic point, and a dominant one by its pullback of rational functions.
 
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap`: the pullback `K(Y) ⟶ K(X)` of rational
   functions along a dominant morphism `f : X ⟶ Y` of irreducible schemes.
+* `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv`: the ring isomorphism `K(Y) ≃+* K(X)` when
+  that pullback is an isomorphism.
 
 ## Main results
 
-* `AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`: base change of a dominant morphism
+* `AlgebraicGeometry.IsDominant.of_isPullback_of_isOpenMap` and
+  `AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`: base change of a dominant morphism
   along a morphism with open underlying map (for instance an étale morphism) is dominant, without
   reducedness or irreducibility assumptions.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenMap`: a morphism with open underlying map
   (for instance an open immersion) from a nonempty scheme into a preirreducible scheme is dominant.
+* `AlgebraicGeometry.isDominant_morphismRestrict_iff`: a morphism is dominant exactly when its
+  restriction over a dense open of the target is.
+* `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_isDominant`: the preimage of a nonempty open
+  under a dominant morphism from a preirreducible scheme is dense.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_isDominant`: a dominant morphism of
   irreducible schemes sends the generic point to the generic point.
 * `AlgebraicGeometry.isDominant_iff_genericPoint_eq`: conversely, a morphism of irreducible
   schemes sending the generic point to the generic point is dominant.
+* `AlgebraicGeometry.eq_genericPoint_of_mem_range_fromSpecStalk`: the only point in the image of
+  the canonical morphism `Spec K(Y) ⟶ Y` is the generic point of `Y`.
+* `AlgebraicGeometry.Scheme.closure_mem_irreducibleComponents_of_isField_stalk`: a point whose
+  stalk is a field is the generic point of an irreducible component, the converse of Mathlib's
+  `AlgebraicGeometry.isField_stalk_of_closure_mem_irreducibleComponents`;
+  `AlgebraicGeometry.Scheme.eq_genericPoint_of_isField_stalk` is the irreducible case.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_SpecMap_fromSpecStalk`: a morphism of irreducible
   schemes whose action on the generic point is given by a homomorphism of generic stalks is
   dominant.
@@ -60,8 +74,14 @@ the generic point, and a dominant one by its pullback of rational functions.
   injective for nonempty `V`.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_id` and
   `AlgebraicGeometry.Scheme.Hom.functionFieldMap_comp`: functoriality.
+* `AlgebraicGeometry.Scheme.Hom.stalkCongr_hom_stalkMap_genericPoint`: the stalk map at the
+  generic point, after identifying its source with the generic stalk of the target.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap`: along a dominant morphism whose stalk map
   at the generic point is an isomorphism (for instance an open immersion), `f^*` is an isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_iff_isIso_stalkMap`: `f^*` is an
+  isomorphism exactly when the stalk map at the generic point is, and
+  `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion_morphismRestrict`: this
+  holds when `f` is an open immersion over a nonempty open of the target.
 * `AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint`: the canonical morphism `Spec K(X) ⟶ X`
   is dominant.
 * `AlgebraicGeometry.isDominant_of_isOpenImmersion` and
@@ -89,11 +109,22 @@ universe u
 
 open CategoryTheory.Limits in
 /-- Base change of a dominant morphism along a morphism whose underlying map is open is
+dominant, for any cartesian square. No flatness or reducedness assumption is needed. -/
+theorem IsDominant.of_isPullback_of_isOpenMap {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ S} {g : Y ⟶ S} (H : IsPullback fst snd f g) [IsDominant f] (hg : IsOpenMap g) :
+    IsDominant snd := by
+  rw [← H.isoPullback_hom_snd]
+  have : IsDominant (pullback.snd f g) := by
+    rw [isDominant_iff, DenseRange, Scheme.Pullback.range_snd]
+    exact f.denseRange.preimage hg
+  infer_instance
+
+open CategoryTheory.Limits in
+/-- Base change of a dominant morphism along a morphism whose underlying map is open is
 dominant. No flatness or reducedness assumption is needed. -/
 theorem IsDominant.pullback_fst_of_isOpenMap {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
-    [IsDominant g] (hf : IsOpenMap f) : IsDominant (pullback.fst f g) := by
-  rw [isDominant_iff, DenseRange, Scheme.Pullback.range_fst]
-  exact g.denseRange.preimage hf
+    [IsDominant g] (hf : IsOpenMap f) : IsDominant (pullback.fst f g) :=
+  of_isPullback_of_isOpenMap (IsPullback.of_hasPullback f g).flip hf
 
 /-- The target of a dominant morphism from an irreducible scheme is irreducible. -/
 theorem Scheme.Hom.irreducibleSpace_of_isDominant {X Y : Scheme.{u}} [IrreducibleSpace X]
@@ -116,10 +147,28 @@ instance Scheme.Hom.nonempty_preimage_of_isDominant {X Y : Scheme.{u}} (f : X �
   obtain ⟨x, hx⟩ := f.denseRange.exists_mem_open U.is_open' ⟨_, (Classical.arbitrary U).property⟩
   exact ⟨⟨x, hx⟩⟩
 
+/-- The preimage of a nonempty open under a dominant morphism from a preirreducible scheme is
+dense. -/
+theorem Scheme.Hom.dense_preimage_of_isDominant {X Y : Scheme.{u}} [PreirreducibleSpace X]
+    (f : X ⟶ Y) [IsDominant f] {U : Y.Opens} (hU : (U : Set Y).Nonempty) :
+    Dense (f ⁻¹ᵁ U : Set X) :=
+  (f ⁻¹ᵁ U).isOpen.dense <| by
+    simpa [← Set.nonempty_preimage_iff] using f.denseRange.inter_open_nonempty _ U.isOpen hU
+
 /-- An open immersion from a nonempty scheme into a preirreducible scheme is dominant. -/
 instance isDominant_of_isOpenImmersion {U X : Scheme.{u}} [PreirreducibleSpace X] [Nonempty U]
     (j : U ⟶ X) [IsOpenImmersion j] : IsDominant j :=
   ⟨j.isOpenEmbedding.isOpenMap.denseRange_of_isPreirreducibleSpace⟩
+
+/-- A morphism is dominant exactly when its restriction over a dense open of the target is. -/
+theorem isDominant_morphismRestrict_iff {X Y : Scheme.{u}} (f : X ⟶ Y)
+    {U : Y.Opens} (hU : Dense (U : Set Y)) : IsDominant (f ∣_ U) ↔ IsDominant f := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ IsZariskiLocalAtTarget.restrict h U⟩
+  have := AlgebraicGeometry.Opens.isDominant_ι hU
+  have : IsDominant ((f ⁻¹ᵁ U).ι ≫ f) := by
+    rw [← morphismRestrict_ι]
+    infer_instance
+  exact IsDominant.of_comp (f ⁻¹ᵁ U).ι f
 
 variable {X Y Z : Scheme.{u}} [IrreducibleSpace X] [IrreducibleSpace Y]
 
@@ -148,6 +197,33 @@ instance isDominant_fromSpecStalk_genericPoint :
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure _)).mono
     (Set.singleton_subset_iff.mpr ⟨IsLocalRing.closedPoint _, Scheme.fromSpecStalk_closedPoint⟩)⟩
 
+/-- The only point in the image of the canonical morphism `Spec K(Y) ⟶ Y` of an irreducible
+scheme is the generic point: the points of the image are generizations of the generic point. -/
+theorem eq_genericPoint_of_mem_range_fromSpecStalk {y : Y}
+    (hy : y ∈ Set.range (Y.fromSpecStalk (genericPoint Y))) : y = genericPoint Y := by
+  rw [Scheme.range_fromSpecStalk] at hy
+  exact (hy.antisymm (genericPoint_specializes _)).eq
+
+omit [IrreducibleSpace X] in
+/-- **A point whose stalk is a field is the generic point of an irreducible component**: it has no
+proper generization. This is the converse of Mathlib's
+`AlgebraicGeometry.isField_stalk_of_closure_mem_irreducibleComponents`. -/
+theorem Scheme.closure_mem_irreducibleComponents_of_isField_stalk {x : X}
+    (hx : IsField (X.presheaf.stalk x)) : closure {x} ∈ irreducibleComponents X := by
+  -- the generizations of `x` are the image of `Spec 𝒪_{X,x}`, a single point
+  refine TauCeti.mem_genericPoints_iff.mpr fun y hy ↦ ?_
+  obtain ⟨z, rfl⟩ : y ∈ Set.range (X.fromSpecStalk x) := by
+    rwa [Scheme.range_fromSpecStalk]
+  let := hx.toField
+  rw [Subsingleton.elim (α := PrimeSpectrum (X.presheaf.stalk x)) z (IsLocalRing.closedPoint _),
+    Scheme.fromSpecStalk_closedPoint]
+
+/-- **A point whose stalk is a field is the generic point** of an irreducible scheme. -/
+theorem Scheme.eq_genericPoint_of_isField_stalk {x : X} (hx : IsField (X.presheaf.stalk x)) :
+    x = genericPoint X := by
+  have : x ∈ genericPoints X := closure_mem_irreducibleComponents_of_isField_stalk hx
+  rwa [genericPoints_eq_singleton] at this
+
 namespace Scheme.Hom
 
 /-- A morphism `f : X ⟶ Y` of irreducible schemes is dominant when the canonical morphism
@@ -160,13 +236,12 @@ theorem isDominant_of_SpecMap_fromSpecStalk (f : X ⟶ Y) (φ : Y.functionField 
     (h : Spec.map φ ≫ Y.fromSpecStalk (genericPoint Y) = X.fromSpecStalk (genericPoint X) ≫ f) :
     IsDominant f := by
   -- evaluating `h` at the closed point of `Spec K(X)`, `f` sends the generic point of `X` into the
-  -- image of `Spec K(Y)`, whose points are generizations of the generic point, hence equal to it
+  -- image of `Spec K(Y)`, whose only point is the generic point
   have hf : f (genericPoint X) ∈ Set.range (Y.fromSpecStalk (genericPoint Y)) :=
     ⟨Spec.map φ (IsLocalRing.closedPoint _), (Scheme.Hom.comp_apply _ _ _).symm.trans <|
       congr($h _).trans <| (Scheme.Hom.comp_apply _ _ _).trans
         (congrArg f Scheme.fromSpecStalk_closedPoint)⟩
-  rw [Scheme.range_fromSpecStalk] at hf
-  exact isDominant_iff_genericPoint_eq.mpr (hf.antisymm (genericPoint_specializes _)).eq
+  exact isDominant_iff_genericPoint_eq.mpr (eq_genericPoint_of_mem_range_fromSpecStalk hf)
 
 /-- The **pullback of rational functions** `f^* : K(Y) ⟶ K(X)` along a dominant morphism
 `f : X ⟶ Y` of irreducible schemes: the map of stalks of `f` at the generic point of `X`, which `f`
@@ -177,6 +252,13 @@ noncomputable def functionFieldMap (f : X ⟶ Y) [IsDominant f] :
     Y.functionField ⟶ X.functionField :=
   Y.presheaf.stalkSpecializes (specializes_of_eq f.genericPoint_eq_of_isDominant) ≫
     f.stalkMap (genericPoint X)
+
+/-- Identifying the target's generic stalk with the stalk at the image of the source's generic
+point, then applying the stalk map, gives the pullback of rational functions. -/
+theorem stalkCongr_hom_stalkMap_genericPoint (f : X ⟶ Y) [IsDominant f] :
+    (Y.presheaf.stalkCongr (.of_eq f.genericPoint_eq_of_isDominant.symm)).hom ≫
+      f.stalkMap (genericPoint X) = f.functionFieldMap := by
+  rw [TopCat.Presheaf.stalkCongr_hom, functionFieldMap]
 
 /-- **The pullback of rational functions describes the image of the generic point**: for a
 dominant morphism `f : X ⟶ Y` of irreducible schemes, the canonical morphism `Spec K(X) ⟶ X`
@@ -248,6 +330,12 @@ theorem functionFieldMap_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z) [
   rw [eq_comm, eq_functionFieldMap_iff, Spec.map_comp_assoc,
     SpecMap_functionFieldMap_fromSpecStalk, SpecMap_functionFieldMap_fromSpecStalk_assoc]
 
+/-- The pullback of rational functions along a dominant morphism of irreducible schemes is an
+isomorphism exactly when the stalk map at the generic point of the source is. -/
+theorem isIso_functionFieldMap_iff_isIso_stalkMap (f : X ⟶ Y) [IsDominant f] :
+    IsIso f.functionFieldMap ↔ IsIso (f.stalkMap (genericPoint X)) := by
+  rw [← f.stalkCongr_hom_stalkMap_genericPoint, isIso_comp_left_iff]
+
 /-- The pullback of rational functions along a dominant morphism of irreducible schemes whose stalk
 map at the generic point is an isomorphism, for instance a dominant open immersion, is an
 isomorphism. -/
@@ -256,6 +344,73 @@ instance isIso_functionFieldMap (f : X ⟶ Y) [IsDominant f] [IsIso (f.stalkMap 
   rw [functionFieldMap,
     ← TopCat.Presheaf.stalkCongr_inv _ (Inseparable.of_eq f.genericPoint_eq_of_isDominant)]
   infer_instance
+
+/-- If a dominant morphism `f : X ⟶ Y` of irreducible schemes restricts to an open immersion over
+a nonempty open `U ⊆ Y`, then its pullback of rational functions is an isomorphism. -/
+theorem isIso_functionFieldMap_of_isOpenImmersion_morphismRestrict (f : X ⟶ Y) [IsDominant f]
+    (U : Y.Opens) [Nonempty U] [IsOpenImmersion (f ∣_ U)] : IsIso f.functionFieldMap := by
+  have hx : genericPoint X ∈ f ⁻¹ᵁ U :=
+    ((genericPoint_spec X).mem_open_set_iff (f ⁻¹ᵁ U).isOpen).mpr
+      ⟨_, trivial, (Classical.arbitrary (f ⁻¹ᵁ U)).property⟩
+  have hU := fun y ↦ (inferInstance : IsIso ((f ∣_ U).stalkMap y))
+  have : IsIso (f.stalkMap (genericPoint X)) :=
+    ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
+      (morphismRestrictStalkMap f U ⟨_, hx⟩)).mp (hU _)
+  infer_instance
+
+/-- The pullback of rational functions along a composite of dominant morphisms of irreducible
+schemes is an isomorphism when both pullbacks are. -/
+instance isIso_functionFieldMap_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z) [IsDominant f]
+    [IsDominant g] [IsIso f.functionFieldMap] [IsIso g.functionFieldMap] :
+    IsIso (f ≫ g).functionFieldMap := by
+  rw [functionFieldMap_comp]
+  infer_instance
+
+/-- The ring isomorphism `K(Y) ≃+* K(X)` of generic stalks (function fields when `X` and `Y` are
+integral) given by the pullback of rational functions along a dominant morphism `f : X ⟶ Y` of
+irreducible schemes, when that pullback is an isomorphism: for instance when `f` is a
+modification, or an open immersion. -/
+noncomputable def functionFieldEquiv (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap] :
+    Y.functionField ≃+* X.functionField :=
+  (asIso f.functionFieldMap).commRingCatIsoToRingEquiv
+
+/-- `f.functionFieldEquiv` is the pullback of rational functions along `f`. -/
+@[simp]
+theorem functionFieldEquiv_toRingHom (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap] :
+    (f.functionFieldEquiv : Y.functionField →+* X.functionField) = f.functionFieldMap.hom :=
+  (rfl)
+
+/-- The inverse of `f.functionFieldEquiv` is the inverse of the pullback of rational functions. -/
+@[simp]
+theorem functionFieldEquiv_symm_toRingHom (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap] :
+    (f.functionFieldEquiv.symm : X.functionField →+* Y.functionField) =
+      (inv f.functionFieldMap).hom :=
+  (rfl)
+
+/-- `f.functionFieldEquiv` applies the pullback of rational functions along `f`. -/
+@[simp]
+theorem functionFieldEquiv_apply (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap]
+    (a : Y.functionField) : f.functionFieldEquiv a = f.functionFieldMap.hom a :=
+  (rfl)
+
+/-- The inverse of `f.functionFieldEquiv` applies the inverse of the pullback. -/
+@[simp]
+theorem functionFieldEquiv_symm_apply (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap]
+    (a : X.functionField) : f.functionFieldEquiv.symm a = (inv f.functionFieldMap).hom a :=
+  (rfl)
+
+/-- The isomorphism of generic stalks induced by the identity is the identity. -/
+@[simp]
+theorem functionFieldEquiv_id : (𝟙 X : X ⟶ X).functionFieldEquiv = RingEquiv.refl _ :=
+  RingEquiv.ext fun a ↦ by simp
+
+/-- The isomorphism of generic stalks induced by a composite is the composite of the
+isomorphisms, in the opposite order. -/
+@[simp]
+theorem functionFieldEquiv_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z) [IsDominant f]
+    [IsDominant g] [IsIso f.functionFieldMap] [IsIso g.functionFieldMap] :
+    (f ≫ g).functionFieldEquiv = g.functionFieldEquiv.trans f.functionFieldEquiv :=
+  RingEquiv.ext fun a ↦ by simp
 
 /-- **A dominant morphism into a separated scheme is determined by its pullback of rational
 functions**: two dominant `S`-morphisms from a reduced irreducible scheme to an irreducible

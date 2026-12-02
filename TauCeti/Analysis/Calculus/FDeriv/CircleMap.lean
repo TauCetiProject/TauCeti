@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # Images of circles under differentiable maps
@@ -24,8 +29,17 @@ The same holds for the upper half of a circle about a point `z₀` of the real a
 are joined by arcs of angle at most `π` inside the half-circle, along which only derivatives
 within the closed upper half-plane are needed.
 
+If `u` is only differentiable within a set containing the circle near a given angle, for instance
+a closed disc whose boundary is the circle, the velocity of the loop at that angle is still given
+by the derivative of `u` within that set.
+
 ## Main results
 
+* `TauCeti.deriv_comp_circleMap_eq_fderivWithin`: the velocity of the loop
+  `θ ↦ u(z₀ + ρ e^{iθ})` is the derivative of `u` within any set containing the nearby arc of the
+  circle, applied to the tangent vector `i ρ e^{iθ}`.
+* `TauCeti.continuous_deriv_comp_circleMap`: for `u` of class `C¹` on an open set containing the
+  circle, the velocity of the loop `θ ↦ u(z₀ + ρ e^{iθ})` is continuous.
 * `TauCeti.norm_sub_le_of_norm_fderiv_le_circle`: if `‖du‖ ≤ L` along the arc of the circle of
   radius `ρ` about `z₀` between the angles `θ₁` and `θ₂`, then the images of its endpoints are at
   distance at most `L ρ |θ₂ - θ₁|`.
@@ -34,6 +48,11 @@ within the closed upper half-plane are needed.
 * `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto`: if `u` is differentiable near
   `z₀` (except possibly at `z₀`) and `|z - z₀| ‖du(z)‖ → 0` as `z → z₀`, then the diameter of
   the image of the circle of radius `ρ` about `z₀` tends to `0` as `ρ → 0`.
+* `TauCeti.tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero`: the same for a map on
+  `ℝ × ℝ`, read in the complex coordinate `Complex.equivRealProdCLM`.
+* `TauCeti.norm_sub_le_of_norm_fderiv_le_annulus`: if `‖du‖ ≤ L` on the closed annulus
+  `r₁ ≤ |z - z₀| ≤ r₂`, then any two of its points have images at distance at most
+  `L (π r₂ + (r₂ - r₁))`, joining them by an arc of a circle and a segment of a ray.
 * `TauCeti.diam_image_inter_sphere_le_of_norm_fderivWithin_le` and
   `TauCeti.tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto`: the same for the upper half
   of the circle about a point `z₀` of the real axis, for maps differentiable only within the
@@ -48,6 +67,30 @@ open Complex Metric Set Filter Topology
 open scoped Real
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {z₀ : ℂ}
+
+/-- If `u : ℂ → E` is differentiable within a set `s` containing the arc of the circle of radius `ρ`
+about `z₀` near the angle `θ`, then the velocity at `θ` of the loop `θ ↦ u(z₀ + ρ e^{iθ})` is the
+derivative of `u` within `s` applied to the tangent vector `i ρ e^{iθ}` of the circle. -/
+theorem deriv_comp_circleMap_eq_fderivWithin {s : Set ℂ} {ρ θ : ℝ}
+    (hs : ∀ᶠ t in 𝓝 θ, circleMap z₀ ρ t ∈ s)
+    (hu : DifferentiableWithinAt ℝ u s (circleMap z₀ ρ θ)) :
+    deriv (fun θ ↦ u (circleMap z₀ ρ θ)) θ =
+      fderivWithin ℝ u s (circleMap z₀ ρ θ) (circleMap 0 ρ θ * I) :=
+  (hu.hasFDerivWithinAt.comp_hasDerivAt θ (hasDerivAt_circleMap z₀ ρ θ) hs).deriv
+
+/-- If `u : ℂ → E` is of class `C¹` on an open set `s` containing the circle of radius `|ρ|` about
+`z₀`, then the velocity `θ ↦ (u ∘ circleMap z₀ ρ)'(θ)` of the loop traced by `u` is continuous. -/
+theorem continuous_deriv_comp_circleMap {s : Set ℂ} {ρ : ℝ} (hs : IsOpen s)
+    (hsub : sphere z₀ |ρ| ⊆ s) (hu : ContDiffOn ℝ 1 u s) :
+    Continuous fun θ ↦ deriv (fun t ↦ u (circleMap z₀ ρ t)) θ := by
+  have hmem (θ : ℝ) : circleMap z₀ ρ θ ∈ s := hsub (circleMap_mem_sphere' z₀ ρ θ)
+  have heq : (fun θ ↦ deriv (fun t ↦ u (circleMap z₀ ρ t)) θ) =
+      fun θ ↦ fderiv ℝ u (circleMap z₀ ρ θ) (circleMap 0 ρ θ * I) := funext fun θ ↦
+    (((hu.differentiableOn one_ne_zero _ (hmem θ)).differentiableAt
+      (hs.mem_nhds (hmem θ))).hasFDerivAt.comp_hasDerivAt θ (hasDerivAt_circleMap z₀ ρ θ)).deriv
+  rw [heq]
+  exact ((hu.continuousOn_fderiv_of_isOpen hs le_rfl).comp_continuous
+    (continuous_circleMap z₀ ρ) hmem).clm_apply (by fun_prop)
 
 /-- If `u : ℂ → E` is differentiable with `‖du‖ ≤ L` along the arc of the circle of radius
 `ρ ≥ 0` about `z₀` between the angles `θ₁` and `θ₂`, then the images of the endpoints of the arc
@@ -155,6 +198,92 @@ theorem tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto
       exact diam_image_sphere_le_of_norm_fderiv_le hρ.le hu hM)
     (by simpa only [← compl_eq_univ_sdiff, differentiableWithinAt_univ] using hu)
     (by simpa only [← compl_eq_univ_sdiff, fderivWithin_univ] using hd)
+
+/-- `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto` for a map `f` on `ℝ × ℝ` read in
+the complex coordinate `Complex.equivRealProdCLM`: if `f` is differentiable near `p`, except
+possibly at `p`, and `‖z - p‖ ‖df(z)‖ → 0` as `z → p`, then the image under `f` of the circle of
+radius `ρ` about the point with real coordinates `p` has diameter tending to `0` as `ρ → 0⁺`. -/
+theorem tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero {f : ℝ × ℝ → E}
+    {p : ℝ × ℝ} (hf : ∀ᶠ z in 𝓝[≠] p, DifferentiableAt ℝ f z)
+    (hd : Tendsto (fun z ↦ ‖z - p‖ * ‖fderiv ℝ f z‖) (𝓝[≠] p) (𝓝 0)) :
+    Tendsto (fun ρ ↦ diam ((fun w ↦ f (equivRealProdCLM w)) '' sphere (equivRealProdCLM.symm p) ρ))
+      (𝓝[>] 0) (𝓝 0) := by
+  rw [← map_equivRealProdCLM_nhdsNE] at hf hd
+  refine tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto
+    ((eventually_map.1 hf).mono fun w hw ↦ hw.comp w equivRealProdCLM.differentiableAt) ?_
+  -- `‖w - w₀‖ ≤ 2 ‖z - p‖` and `‖d(f ∘ equivRealProdCLM)(w)‖ ≤ ‖df(z)‖ ‖equivRealProdCLM‖` at the
+  -- point `z` with complex coordinate `w`.
+  set C := ‖(equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖
+  have h := (tendsto_map'_iff.1 hd).const_mul (2 * C)
+  rw [mul_zero] at h
+  refine squeeze_zero (fun _ ↦ by positivity) (fun w ↦ ?_) h
+  have hfd : fderiv ℝ (fun w ↦ f (equivRealProdCLM w)) w =
+      (fderiv ℝ f (equivRealProdCLM w)).comp (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) :=
+    equivRealProdCLM.comp_right_fderiv
+  rw [hfd]
+  calc ‖w - equivRealProdCLM.symm p‖ *
+        ‖(fderiv ℝ f (equivRealProdCLM w)).comp (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖
+      ≤ (2 * ‖equivRealProdCLM w - p‖) * (‖fderiv ℝ f (equivRealProdCLM w)‖ * C) :=
+        mul_le_mul (norm_sub_equivRealProdCLM_symm_le_two_mul w p)
+          (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _) (by positivity)
+    _ = 2 * C * (‖equivRealProdCLM w - p‖ * ‖fderiv ℝ f (equivRealProdCLM w)‖) := by ring
+
+/-- If `u : ℂ → E` is differentiable on the closed annulus `r₁ ≤ |z - z₀| ≤ r₂`, with
+`‖du‖ ≤ L` there, then any two points of the annulus have images at distance at most
+`L (π r₂ + (r₂ - r₁))`: the inner of the two points is joined to the ray through the outer one by
+an arc of its circle, of length at most `π r₂`, and then to the outer point along that ray, a
+segment of length at most `r₂ - r₁`. -/
+theorem norm_sub_le_of_norm_fderiv_le_annulus {r₁ r₂ L : ℝ}
+    (hu : ∀ z, r₁ ≤ ‖z - z₀‖ → ‖z - z₀‖ ≤ r₂ → DifferentiableAt ℝ u z)
+    (hL : ∀ z, r₁ ≤ ‖z - z₀‖ → ‖z - z₀‖ ≤ r₂ → ‖fderiv ℝ u z‖ ≤ L) {w₁ w₂ : ℂ}
+    (hw₁ : r₁ ≤ ‖w₁ - z₀‖ ∧ ‖w₁ - z₀‖ ≤ r₂) (hw₂ : r₁ ≤ ‖w₂ - z₀‖ ∧ ‖w₂ - z₀‖ ≤ r₂) :
+    ‖u w₁ - u w₂‖ ≤ L * (π * r₂ + (r₂ - r₁)) := by
+  wlog hle : ‖w₁ - z₀‖ ≤ ‖w₂ - z₀‖ generalizing w₁ w₂
+  · rw [norm_sub_rev]
+    exact this hw₂ hw₁ (le_of_not_ge hle)
+  set ρ₁ := ‖w₁ - z₀‖
+  set ρ₂ := ‖w₂ - z₀‖
+  set θ := arg (w₂ - z₀)
+  have hρ₁ : 0 ≤ ρ₁ := norm_nonneg _
+  have hL₀ : 0 ≤ L := (norm_nonneg _).trans (hL w₁ hw₁.1 hw₁.2)
+  have hmem {ρ : ℝ} (hρ : ρ ∈ Icc ρ₁ ρ₂) : r₁ ≤ ‖circleMap z₀ ρ θ - z₀‖ ∧
+      ‖circleMap z₀ ρ θ - z₀‖ ≤ r₂ := by
+    rw [norm_circleMap_sub_center _ (hρ₁.trans hρ.1)]
+    exact ⟨hw₁.1.trans hρ.1, hρ.2.trans hw₂.2⟩
+  -- Along the arc of the circle of radius `ρ₁` from `w₁` to the ray through `w₂`.
+  have harc : ‖u w₁ - u (circleMap z₀ ρ₁ θ)‖ ≤ π * ρ₁ * L := by
+    have hsph : ∀ z ∈ sphere z₀ ρ₁, r₁ ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ r₂ := fun z hz ↦ by
+      rw [mem_sphere_iff_norm.1 hz]
+      exact ⟨hw₁.1, hw₁.2⟩
+    have hcont : ContinuousOn u (sphere z₀ ρ₁) := fun z hz ↦
+      (hu z (hsph z hz).1 (hsph z hz).2).continuousAt.continuousWithinAt
+    rw [← dist_eq_norm]
+    refine (dist_le_diam_of_mem ((isCompact_sphere z₀ ρ₁).image_of_continuousOn hcont).isBounded
+      (mem_image_of_mem u (mem_sphere_iff_norm.2 rfl))
+      (mem_image_of_mem u (circleMap_mem_sphere z₀ hρ₁ θ))).trans ?_
+    exact diam_image_sphere_le_of_norm_fderiv_le hρ₁ (fun z hz ↦ hu z (hsph z hz).1 (hsph z hz).2)
+      fun z hz ↦ hL z (hsph z hz).1 (hsph z hz).2
+  -- Along the ray at the angle of `w₂`, from radius `ρ₁` to radius `ρ₂`.
+  have hray : ‖u w₂ - u (circleMap z₀ ρ₁ θ)‖ ≤ L * (ρ₂ - ρ₁) := by
+    have h := norm_image_sub_le_of_norm_deriv_le_segment' (f := fun ρ ↦ u (circleMap z₀ ρ θ))
+      (f' := fun ρ ↦ fderiv ℝ u (circleMap z₀ ρ θ) (exp (θ * I))) (C := L)
+      (fun ρ hρ ↦ ((hu _ (hmem hρ).1 (hmem hρ).2).hasFDerivAt.comp_hasDerivAt ρ
+        (hasDerivAt_circleMap_radius z₀ ρ θ)).hasDerivWithinAt)
+      (fun ρ hρ ↦ ((fderiv ℝ u _).le_opNorm _).trans (by
+        rw [norm_exp_ofReal_mul_I, mul_one]
+        exact hL _ (hmem (Ico_subset_Icc_self hρ)).1 (hmem (Ico_subset_Icc_self hρ)).2))
+      ρ₂ ⟨hle, le_rfl⟩
+    rwa [circleMap_norm_sub_arg_sub] at h
+  calc ‖u w₁ - u w₂‖ ≤ ‖u w₁ - u (circleMap z₀ ρ₁ θ)‖ + ‖u w₂ - u (circleMap z₀ ρ₁ θ)‖ := by
+        rw [← norm_neg (u w₂ - _), neg_sub]
+        exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ π * ρ₁ * L + L * (ρ₂ - ρ₁) := add_le_add harc hray
+    _ ≤ π * r₂ * L + L * (r₂ - r₁) := by
+        gcongr
+        · exact hw₁.2
+        · exact hw₂.2
+        · exact hw₁.1
+    _ = L * (π * r₂ + (r₂ - r₁)) := by ring
 
 /-- A point of the upper half of the circle of radius `ρ` about a point `z₀` of the real axis is
 `circleMap z₀ ρ θ` for an angle `θ ∈ [0, π]`, namely the argument of `z - z₀`. -/

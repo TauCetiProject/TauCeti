@@ -15,7 +15,8 @@ public import Mathlib.Tactic.Linarith
 The dilates of a set `s` star-convex about `0` increase with the factor: `p • s ⊆ q • s` for
 `0 ≤ p ≤ q` (`StarConvex.smul_mono`), and in particular for a convex set containing `0`
 (`Convex.smul_mono_of_zero_mem`). Thresholds defined by dilates, such as successive minima, are
-monotone because of this.
+monotone because of this. A step `ε • w` that stays in a set star-convex at `p` may be shrunk to
+any smaller nonnegative step (`StarConvex.add_smul_mem_of_le`).
 
 For a subspace `W` of a vector space `E` over a linearly ordered field and a linear functional
 `φ` on `E`, the set `{x ∈ W | φ x ≤ 0}` is a closed half of `W`. Its complement in `E` is
@@ -26,6 +27,9 @@ subspace analogue of Mathlib's `starConvex_compl_Iic`. Every neighbourhood of `0
 topological vector space contains such a centre outside the closed half-subspace, a small
 positive multiple of any `v ∈ W` with `0 < φ v`
 (`TauCeti.exists_mem_starConvex_compl_setOf_mem_and_nonpos`).
+
+If a nonempty set `t` is star-convex about every point of `s`, then `s ⊆ t`
+(`Set.Nonempty.subset_of_forall_starConvex`).
 
 ## References
 
@@ -100,4 +104,21 @@ theorem Convex.smul_mono_of_zero_mem (hs : Convex 𝕜 s) (h₀ : (0 : E) ∈ s)
     (hpq : p ≤ q) : p • s ⊆ q • s :=
   (hs.starConvex h₀).smul_mono hp hpq
 
+/-- **Shrinking a step inside a star-convex set.** If a set `s` is star-convex at `p` and contains
+`p + η • w`, then it contains `p + ε • w` for every `ε ∈ [0, η]`. -/
+theorem StarConvex.add_smul_mem_of_le {p w : E} {ε η : 𝕜} (hs : StarConvex 𝕜 p s)
+    (hw : p + η • w ∈ s) (hε : 0 ≤ ε) (hεη : ε ≤ η) : p + ε • w ∈ s := by
+  obtain rfl | hη := (hε.trans hεη).eq_or_lt
+  · obtain rfl := le_antisymm hεη hε
+    simpa using hw
+  have h := hs.add_smul_mem hw (div_nonneg hε hη.le) (div_le_one_of_le₀ hεη hη.le)
+  rwa [smul_smul, div_mul_cancel₀ _ hη.ne'] at h
+
 end Dilate
+
+/-- If `t` is nonempty and star-convex about every point of `s`, then `s ⊆ t`. Nonemptiness is
+needed because the empty set is star-convex about every point. -/
+theorem Set.Nonempty.subset_of_forall_starConvex {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [ZeroLEOneClass 𝕜] [AddCommMonoid E] [Module 𝕜 E] {s t : Set E} (ht : t.Nonempty)
+    (h : ∀ y ∈ s, StarConvex 𝕜 y t) : s ⊆ t :=
+  fun _ hy ↦ (h _ hy).mem ht

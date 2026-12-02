@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Evaluating the first isomorphism theorem on a class
@@ -18,10 +19,11 @@ implementation. Likewise, `QuotientGroup.quotientKerEquivRange φ : G ⧸ φ.ker
 built with `MulEquiv.ofBijective` from `QuotientGroup.rangeKerLift`, and Mathlib states no
 evaluation rule for it.
 
-This file records these computation rules on classes, so that users never have to unfold the
+This file records these computation rules on classes, together with the evaluation rule of the
+underlying kernel lift `QuotientGroup.rangeKerLift`, so that users never have to unfold the
 definitions. The first two are the group-theoretic counterparts of Mathlib's
 `RingHom.quotientKerEquivOfSurjective_apply_mk` and
-`RingHom.quotientKerEquivOfSurjective_symm_apply`; all three belong beside their definitions in
+`RingHom.quotientKerEquivOfSurjective_symm_apply`; all of them belong beside their definitions in
 Mathlib.
 
 ## Main statements
@@ -32,6 +34,9 @@ Mathlib.
 * `TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply`: the inverse sends
   `φ g` back to the class of `g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_symm_apply`.
+* `TauCeti.QuotientGroup.rangeKerLift_mk`: the kernel lift `G ⧸ φ.ker →* φ.range` sends the
+  class of `g` to `φ.rangeRestrict g`; its additive counterpart is
+  `TauCeti.QuotientAddGroup.rangeKerLift_mk`.
 * `TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk`: the isomorphism
   `G ⧸ φ.ker ≃* φ.range` sends the class of `g` to `φ g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_apply_mk`.
@@ -39,10 +44,16 @@ Mathlib.
   class of `g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_symm_apply`.
 
-The first isomorphism theorem for the composite `H → G → G ⧸ N` of the inclusion of a subgroup
-and a quotient map identifies `H ⧸ N.subgroupOf H` with the image of `H` in `G ⧸ N`; this is
+For a normal subgroup `N` of `G`, the first isomorphism theorem for the composite
+`H → G → G ⧸ N` of the inclusion of a subgroup and the quotient map identifies
+`H ⧸ N.subgroupOf H` with the image of `H` in `G ⧸ N`; this is
 `Subgroup.quotientSubgroupOfMulEquivMap`, with evaluation rule
-`Subgroup.coe_quotientSubgroupOfMulEquivMap_mk`.
+`Subgroup.coe_quotientSubgroupOfMulEquivMap_mk`. When `H ⊔ N = ⊤` that image is all of `G ⧸ N`,
+and `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop` identifies `H ⧸ N.subgroupOf H` with `G ⧸ N`.
+This is the case `H ⊔ N = ⊤` of Noether's second isomorphism theorem, which Mathlib states as
+`QuotientGroup.quotientInfEquivProdNormalQuotient` with target the quotient of `H ⊔ N`. Its
+evaluation rules are `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_apply_mk` and
+`Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk`.
 -/
 
 public section
@@ -69,6 +80,13 @@ theorem quotientKerEquivOfSurjective_apply_mk (g : G) :
 theorem quotientKerEquivOfSurjective_symm_apply (g : G) :
     (QuotientGroup.quotientKerEquivOfSurjective φ hφ).symm (φ g) = (g : G ⧸ φ.ker) :=
   (MulEquiv.symm_apply_eq _).2 (quotientKerEquivOfSurjective_apply_mk φ hφ g).symm
+
+/-- The kernel lift onto the range sends the class of `g` to `φ.rangeRestrict g`. -/
+@[to_additive (attr := simp) TauCeti.QuotientAddGroup.rangeKerLift_mk
+  /-- The kernel lift onto the range of an additive homomorphism sends the class of `g` to
+  `φ.rangeRestrict g`. -/]
+theorem rangeKerLift_mk (g : G) : QuotientGroup.rangeKerLift φ g = φ.rangeRestrict g :=
+  rfl
 
 /-- The first isomorphism theorem onto the range sends the class of `g` to `φ g`. -/
 @[to_additive (attr := simp) TauCeti.QuotientAddGroup.quotientKerEquivRange_apply_mk
@@ -107,5 +125,32 @@ theorem coe_quotientSubgroupOfMulEquivMap_mk {G : Type*} [Group G] (N H : Subgro
     (h : H) :
     (quotientSubgroupOfMulEquivMap N H (h : H ⧸ N.subgroupOf H) : G ⧸ N) = (h : G) :=
   (rfl)
+
+/-- Inclusion induces an isomorphism from the quotient of `U` by its intersection with `V` to the
+quotient of `G` by `V`, when `U` and `V` generate `G` and `V` is normal. This is the case
+`U ⊔ V = ⊤` of Noether's second isomorphism theorem. -/
+noncomputable def quotientSubgroupOfMulEquivOfSupEqTop {G : Type*} [Group G] (U V : Subgroup G)
+    [V.Normal] (h : U ⊔ V = ⊤) : U ⧸ V.subgroupOf U ≃* G ⧸ V :=
+  (quotientSubgroupOfMulEquivMap V U).trans
+    ((MulEquiv.subgroupCongr (QuotientGroup.map_mk'_eq_top.mpr (sup_comm U V ▸ h))).trans
+      Subgroup.topEquiv)
+
+/-- `quotientSubgroupOfMulEquivOfSupEqTop` sends the class of `u : U` to the class of its image in
+`G` modulo `V`. -/
+@[simp]
+theorem quotientSubgroupOfMulEquivOfSupEqTop_apply_mk {G : Type*} [Group G] (U V : Subgroup G)
+    [V.Normal] (h : U ⊔ V = ⊤) (u : U) :
+    quotientSubgroupOfMulEquivOfSupEqTop U V h (u : U ⧸ V.subgroupOf U) = ((u : G) : G ⧸ V) := by
+  simp only [quotientSubgroupOfMulEquivOfSupEqTop, MulEquiv.trans_apply, Subgroup.topEquiv_apply,
+    MulEquiv.subgroupCongr_apply, coe_quotientSubgroupOfMulEquivMap_mk]
+
+/-- The inverse of `quotientSubgroupOfMulEquivOfSupEqTop` sends the class modulo `V` of the image
+in `G` of `u : U` to the class of `u`. -/
+@[simp]
+theorem quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk {G : Type*} [Group G] (U V : Subgroup G)
+    [V.Normal] (h : U ⊔ V = ⊤) (u : U) :
+    (quotientSubgroupOfMulEquivOfSupEqTop U V h).symm ((u : G) : G ⧸ V) =
+      (u : U ⧸ V.subgroupOf U) :=
+  (MulEquiv.symm_apply_eq _).2 (quotientSubgroupOfMulEquivOfSupEqTop_apply_mk U V h u).symm
 
 end Subgroup

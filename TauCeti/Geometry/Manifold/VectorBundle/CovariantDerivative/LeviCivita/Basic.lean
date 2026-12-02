@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # The Koszul formula for Levi-Civita connections
@@ -52,6 +54,11 @@ the vanishing of the endomorphism-valued one-form `CovariantDerivative.differenc
   Koszul expression is tensorial in its last argument and in its first.
 * `TauCeti.Manifold.koszul_add_second` and `TauCeti.Manifold.koszul_smul_second`: additivity and
   the Leibniz rule in the middle argument, the slot which the connection differentiates.
+* `TauCeti.Manifold.two_apply_eq_koszulBilinear_of_isTorsionFree` and
+  `TauCeti.Manifold.isTorsionFree_of_two_apply_eq_koszulBilinear`: the Koszul formula for a
+  symmetric pairing `b` and a torsion-free connection obeying the product rule of `b`, and the
+  torsion-freeness of a connection satisfying it when `b` is nondegenerate along differentiable
+  vector fields. Neither needs a finite-dimensional model, completeness, or positivity.
 * `TauCeti.Manifold.koszulBilinear_mpullback`: the Koszul expression of a pairing is natural under
   maps with invertible differentials pulling one pairing back to the other.
 * `TauCeti.Manifold.koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor`: along a torsion-free
@@ -190,19 +197,40 @@ theorem metricProductRule_of_two_apply_eq_koszulBilinear
   rw [hb x (Y x) (cov Z x (X x))]
   linarith
 
-/-- The Koszul identity for a symmetric nondegenerate pointwise bilinear pairing implies that the
-connection is torsion free. -/
-theorem torsion_eq_zero_of_two_apply_eq_koszulBilinear [FiniteDimensional ℝ E]
-    [IsManifold I 2 M] {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+/-- **The Koszul formula** for a symmetric pointwise bilinear pairing `b`: if a torsion-free
+covariant derivative `∇` obeys the product rule `X b(Y, Z) = b(∇_X Y, Z) + b(Y, ∇_X Z)` at `x`,
+then `2 b(∇_X Y, Z)` is the Koszul expression of `b` at `x`. Torsion-freeness is the Lie-bracket
+condition `CovariantDerivative.IsTorsionFree`, so the model space may be any normed space. -/
+theorem two_apply_eq_koszulBilinear_of_isTorsionFree [IsManifold I 1 M]
+    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)} (ht : cov.IsTorsionFree)
+    (hb : ∀ x v w, b x v w = b x w v)
+    (h : ∀ ⦃U V W : Π x : M, TangentSpace I x⦄,
+      MDiffAt (T% U) x → MDiffAt (T% V) x → MDiffAt (T% W) x →
+      mvfderiv I (fun y ↦ b y (V y) (W y)) x (U x) =
+        b x (cov V x (U x)) (W x) + b x (V x) (cov W x (U x)))
+    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    2 * b x (cov Y x (X x)) (Z x) = koszulBilinear I b X Y Z x := by
+  have ht {U V : Π x : M, TangentSpace I x} (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) :=
+    (cov.isTorsionFree_iff).mp ht hU hV
+  rw [koszulBilinear_apply, h hX hY hZ, h hY hZ hX, h hZ hX hY, ← ht hX hY, ← ht hX hZ,
+    ← ht hY hZ, hb x (Y x) (cov Z x (X x)), hb x (Z x) (cov X x (Y x)),
+    hb x (X x) (cov Y x (Z x))]
+  simp only [map_sub, sub_apply]
+  ring
+
+/-- The Koszul identity for a symmetric pointwise bilinear pairing that is nondegenerate along
+differentiable vector fields implies that the connection is torsion free, in the Lie-bracket sense
+of `CovariantDerivative.IsTorsionFree`. -/
+theorem isTorsionFree_of_two_apply_eq_koszulBilinear [IsManifold I 1 M]
+    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
     (hb : ∀ x v w, b x v w = b x w v)
     (hinjective : ∀ x, Function.Injective fun u : TangentSpace I x ↦
       fun (Z : Π x : M, TangentSpace I x) (_ : MDiffAt (T% Z) x) ↦ b x u (Z x))
     (h : ∀ ⦃x : M⦄ ⦃X Y Z : Π x : M, TangentSpace I x⦄,
       MDiffAt (T% X) x → MDiffAt (T% Y) x → MDiffAt (T% Z) x →
       2 * b x (cov Y x (X x)) (Z x) = koszulBilinear I b X Y Z x) :
-    cov.torsion = 0 := by
-  refine cov.torsion_eq_zero_iff.mpr fun {X Y x} hX hY ↦ ?_
-  refine hinjective x ?_
+    cov.IsTorsionFree := by
+  refine (cov.isTorsionFree_iff).mpr fun {X Y x} hX hY ↦ hinjective x ?_
   ext Z hZ
   have hXY := h hX hY hZ
   have hYX := h hY hX hZ
@@ -550,6 +578,30 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Levi-Civita derivatives of two constant-coordinate extensions are symmetric at
+their common chart center. -/
+theorem leviCivita_extend_swap [IsManifold I 2 M] [FiniteDimensional ℝ E]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (x : M) (v w : TangentSpace I x) :
+    leviCivitaConnection I M (extend E w) x v =
+      leviCivitaConnection I M (extend E v) x w := by
+  let cov := leviCivitaConnection I M
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) (by simp)
+  have ht := (CovariantDerivative.torsion_eq_zero_iff cov).1
+    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)
+    (mdifferentiableAt_extend I E (x := x) v)
+    (mdifferentiableAt_extend I E (x := x) w)
+  have hb : VectorField.mlieBracket I ((extend E v)) ((extend E w)) x = 0 := by
+    rw [TauCeti.Manifold.extend_eq_trivializationAt_symm v,
+      TauCeti.Manifold.extend_eq_trivializationAt_symm w]
+    exact TauCeti.Manifold.mlieBracket_symm_trivializationAt (I := I) x
+      (mem_extChartAt_source x) v w
+  rw [hb, extend_apply_self, extend_apply_self] at ht
+  exact sub_eq_zero.mp ht
+
+variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
@@ -620,11 +672,12 @@ theorem isLeviCivitaConnection_iff :
           innerSL ℝ u (Z x) := by
       simpa only [innerSL_apply_apply ℝ] using
         injective_inner_mdifferentiableAt_section I E (TangentSpace I) x
-    exact TauCeti.Manifold.torsion_eq_zero_of_two_apply_eq_koszulBilinear
-      (b := fun _ ↦ innerSL ℝ) (fun _ v w ↦ real_inner_comm w v) hinjective
-      (by
-        intro x X Y Z hX hY hZ
-        simpa only [TauCeti.Manifold.koszul, innerSL_apply_apply ℝ] using h hX hY hZ)
+    exact (cov.isTorsionFree_iff_torsion_eq_zero).mp
+      (TauCeti.Manifold.isTorsionFree_of_two_apply_eq_koszulBilinear
+        (b := fun _ ↦ innerSL ℝ) (fun _ v w ↦ real_inner_comm w v) hinjective
+        (by
+          intro x X Y Z hX hY hZ
+          simpa only [TauCeti.Manifold.koszul, innerSL_apply_apply ℝ] using h hX hY hZ))
 
 /-- **Uniqueness of the Levi-Civita connection**, as the vanishing of the endomorphism-valued
 one-form measuring the difference of two connections. On a single differentiable section this is

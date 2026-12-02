@@ -14,7 +14,9 @@ public import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 # Comparing the strong and weak operator topologies
 
 The identity from the pointwise-convergence copy of continuous linear maps to the weak
-operator copy is continuous (`ContinuousLinearMapWOT.continuous_ofPointwiseConvergenceCLM`).
+operator copy is continuous (`ContinuousLinearMapWOT.continuous_ofPointwiseConvergenceCLM`),
+so strong limits are weak limits
+(`ContinuousLinearMapWOT.tendsto_ofCLM_of_tendsto_toPointwiseConvergenceCLM`).
 Consequently, every weak-operator closed set of operators is closed in the topology of pointwise
 convergence
 (`ContinuousLinearMapWOT.isClosed_image_toPointwiseConvergenceCLM_of_isClosed_image_ofCLM`), and
@@ -58,6 +60,20 @@ theorem continuous_ofPointwiseConvergenceCLM :
   apply continuous_of_dual_apply_continuous
   intro x y
   exact y.continuous.comp (continuous_eval_const x)
+
+/-- A family converging to `T` in the strong operator topology also converges to `T` in the weak
+operator topology by `ContinuousLinearMapWOT.continuous_ofPointwiseConvergenceCLM`. -/
+theorem tendsto_ofCLM_of_tendsto_toPointwiseConvergenceCLM [ContinuousSMul 𝕜₁ E]
+    {ι : Type*} {l : Filter ι}
+    {f : ι → E →SL[σ] F} {T : E →SL[σ] F}
+    (h : Filter.Tendsto (fun i ↦ ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F (f i))
+      l (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F T))) :
+    Filter.Tendsto (fun i ↦ ofCLM (f i)) l (𝓝 (ofCLM T)) := by
+  have hWOT : Filter.Tendsto (fun i ↦
+      ofCLM (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F (f i) : E →SL[σ] F))
+      l (𝓝 (ofCLM (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F T : E →SL[σ] F))) :=
+    (continuous_ofPointwiseConvergenceCLM.tendsto _).comp h
+  simpa only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply] using hWOT
 
 /-- A set of operators which is closed in the weak operator topology is closed in the topology of
 pointwise convergence (the strong operator topology). -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra
+public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra.Basic
 public import TauCeti.NumberTheory.Padics.PadicIntegers
 public import TauCeti.NumberTheory.Padics.QuotientTower
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Tower
@@ -31,7 +31,8 @@ identification of integral measures with the completed group algebra
 to a compatible family over all open normal subgroups.
 
 For the congruence tower of `ℤ_pˣ`, whose levels are the reductions `ℤ_pˣ → (ℤ/p^nℤ)ˣ`, this
-describes the integral measures on `ℤ_pˣ` by their unit coordinates.
+describes the integral measures on `ℤ_pˣ` by their unit coordinates, as
+`TauCeti.existsUnique_finiteProjection_unitsToZModPow_eq` states.
 
 ## Main definitions
 
@@ -46,8 +47,6 @@ describes the integral measures on `ℤ_pˣ` by their unit coordinates.
   along a tower.
 * `AbstractMeasure.existsUnique_finiteProjection_eq`: every compatible integral family is the
   family of finite projections of a unique integral measure.
-* `AbstractMeasure.existsUnique_finiteProjection_unitsToZModPow_eq`: the same statement for the
-  congruence tower of `ℤ_pˣ`, describing integral measures on `ℤ_pˣ` by their unit coordinates.
 
 ## References
 
@@ -191,18 +190,6 @@ theorem existsUnique_finiteProjection_eq {c : ∀ n, A n →₀ ℤ_[p]}
   rw [LinearEquiv.eq_symm_apply]
   ext n : 2
   exact hμ n
-
-/-- **Integral measures on `ℤ_pˣ` from unit coordinates.** For every family of coefficients
-`c n : (ℤ/p^nℤ)ˣ →₀ ℤ_p` compatible under the reductions `(ℤ/p^nℤ)ˣ → (ℤ/p^mℤ)ˣ`, there is a
-unique integral measure on `ℤ_pˣ` whose finite projection along the reduction
-`ℤ_pˣ → (ℤ/p^nℤ)ˣ` is `c n` for every `n`. -/
-theorem existsUnique_finiteProjection_unitsToZModPow_eq {c : ∀ n, (ZMod (p ^ n))ˣ →₀ ℤ_[p]}
-    (hc : ∀ ⦃m n : ℕ⦄ (h : m ≤ n), (c n).mapDomain (ZMod.unitsMap (pow_dvd_pow p h)) = c m) :
-    ∃! μ : D(ℤ_[p]ˣ, ℤ_[p]),
-      ∀ n, finiteProjection (PadicInt.unitsToZModPow (p := p) n : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) μ =
-        c n := by
-  simpa using existsUnique_finiteProjection_eq (FiniteQuotientTower.unitTower p) (c := c)
-    (by simpa using hc)
 
 end PadicInt
 

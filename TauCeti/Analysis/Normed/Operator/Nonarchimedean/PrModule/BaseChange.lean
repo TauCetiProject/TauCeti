@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.BaseChange
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Coprime
 public import TauCeti.RingTheory.Huber.BanachModule.ZeroAtInfty
+import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
 # Completed-tensor base change of `(Pr)` modules, Fredholm series and Riesz projections
@@ -270,7 +271,9 @@ theorem completedBaseChange_mul (u v : M₁ →L[R] M₁) (α : S ⊗̂[R] M₁ 
 @[simp]
 theorem completedBaseChange_pow (u : M₁ →L[R] M₁) (α : S ⊗̂[R] M₁ ≃L[S] N₁) (n : ℕ) :
     (u ^ n).completedBaseChange α α = u.completedBaseChange α α ^ n :=
-  Nat.rec (by simp) (fun _ ih ↦ by rw [pow_succ, pow_succ, completedBaseChange_mul, ih]) n
+  MonoidHom.map_pow
+    ⟨⟨(·.completedBaseChange α α), completedBaseChange_one α⟩, (completedBaseChange_mul · · α)⟩
+    u n
 
 /-- **Endomorphism ring homomorphism.** Along `α : S ⊗̂_R M₁ ≃L[S] N₁`,
 `completedBaseChange · α α` is a unital ring homomorphism `(M₁ →L[R] M₁) →+* (N₁ →L[S] N₁)`. -/
@@ -291,11 +294,9 @@ theorem aeval_completedBaseChange [IsTopologicalAddGroup M₁] [ContinuousConstS
     (u : M₁ →L[R] M₁) (α : S ⊗̂[R] M₁ ≃L[S] N₁) (P : R[X]) :
     Polynomial.aeval (u.completedBaseChange α α) (Polynomial.map (algebraMap R S) P) =
       (Polynomial.aeval u P).completedBaseChange α α := by
-  induction P using Polynomial.induction_on' with
-  | add p q hp hq => rw [Polynomial.map_add, map_add, map_add, completedBaseChange_add, hp, hq]
-  | monomial n a =>
-    simp only [Polynomial.map_monomial, Polynomial.aeval_monomial, ← Algebra.smul_def,
-      completedBaseChange_smul, completedBaseChange_pow]
+  simpa only [completedBaseChangeRingHom_apply] using
+    (Polynomial.map_aeval_eq_aeval_map (ψ := completedBaseChangeRingHom α) (φ := algebraMap R S)
+      (by ext1 r; simp [Algebra.algebraMap_eq_smul_one]) P u).symm
 
 /-- **Compatibility with changing module realisations and equivalent norms.** Post-composing
 `α₁`, `α₂` with equivalences `e₁`, `e₂` conjugates `completedBaseChange` by `e₁` and `e₂`. -/
@@ -487,20 +488,13 @@ theorem IsPrCompact.isUnit_aeval_reverse_completedBaseChange
     [IsUltrametricDist R] [CompleteSpace R] [ContinuousConstSMul R M₁] [ContinuousConstSMul S N₁]
     {u : M₁ →L[R] M₁} (hu : u.IsPrCompact) (α : S ⊗̂[R] M₁ ≃L[S] N₁)
     {Q : R[X]} (hQ : IsUnit Q.leadingCoeff)
-    (hcop : IsCoprime
-      (⟨Q, PowerSeries.IsEntire.mem_subring.mpr (PowerSeries.isEntire_coe Q)⟩ :
-        PowerSeries.IsEntire.subring R)
+    (hcop : IsCoprime (PowerSeries.IsEntire.polynomialHom Q)
       ⟨u.charPowerSeries, PowerSeries.IsEntire.mem_subring.mpr hu.isEntire_charPowerSeries⟩) :
     IsUnit (Polynomial.aeval (u.completedBaseChange α α)
       (Polynomial.map (algebraMap R S) Q).reverse) := by
   have huQ : IsUnit (Polynomial.aeval u Q.reverse) := (hu.isUnit_aeval_reverse_iff hQ).mpr hcop
-  have hrev : (Polynomial.map (algebraMap R S) Q).reverse =
-      Polynomial.map (algebraMap R S) Q.reverse :=
-    (subsingleton_or_nontrivial S).elim (fun _ ↦ Subsingleton.elim _ _) fun _ ↦ by
-      rw [Polynomial.reverse, Polynomial.reverse,
-        Polynomial.natDegree_map_of_leadingCoeff_ne_zero _ (hQ.map _).ne_zero,
-        Polynomial.reflect_map]
-  rw [hrev, aeval_completedBaseChange]; exact huQ.map (completedBaseChangeRingHom α)
+  rw [Polynomial.reverse_map_of_isUnit_leadingCoeff hQ (algebraMap R S), aeval_completedBaseChange]
+  exact huQ.map (completedBaseChangeRingHom α)
 
 /-- **Operator-norm continuity of `completedBaseChange`** between `(Pr)` modules over Tate rings. -/
 theorem continuous_completedBaseChange [TauCeti.NormedRing.IsTate S]
@@ -546,18 +540,14 @@ theorem IsRieszProjection.completedBaseChange [TauCeti.NormedRing.IsTate S]
       (E.completedBaseChange α α) := by
   let Φ := completedBaseChangeRingHom α
   have h1sub : Φ (1 - a • u) = 1 - algebraMap R S a • u.completedBaseChange α α := by
-    simp [Φ, completedBaseChangeRingHom]
-  obtain ⟨w, hw₁, hw₂, hw₃, hw₄, hw⟩ := hE.exists_inverse
-  refine ⟨by simpa [IsIdempotentElem, Φ] using congrArg Φ hE.isIdempotentElem.eq,
-    by simpa [Commute, SemiconjBy, Φ] using congrArg Φ hE.commute.eq,
-    completedBaseChange_mem_closure_adjoin hS hM α hE.mem_closure_adjoin,
-    by simpa [Φ, map_mul, map_pow, h1sub] using congrArg Φ hE.pow_mul_eq_zero,
-    ⟨w.completedBaseChange α α,
-      by simpa [Φ, map_mul, map_sub, map_one, h1sub] using congrArg Φ hw₁,
-      by simpa [Φ, map_mul, map_sub, map_one, h1sub] using congrArg Φ hw₂,
-      by simpa [Φ, map_mul] using congrArg Φ hw₃,
-      by simpa [Φ, map_mul] using congrArg Φ hw₄,
-      completedBaseChange_mem_closure_adjoin hS hM α hw⟩⟩
+    simp only [Φ, map_sub, map_one, completedBaseChangeRingHom_apply, completedBaseChange_smul]
+  have hu' : Φ u = u.completedBaseChange α α := completedBaseChangeRingHom_apply α u
+  have hE' : Φ E = E.completedBaseChange α α := completedBaseChangeRingHom_apply α E
+  exact isRieszProjection_def.mpr <| by
+    simpa only [hu', h1sub, hE'] using
+      hE.toIsSpectralProjection.map Φ fun {v} hv ↦
+        by simpa only [Φ, completedBaseChangeRingHom_apply] using
+          completedBaseChange_mem_closure_adjoin hS hM α hv
 
 end PrTransport
 

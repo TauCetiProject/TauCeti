@@ -42,8 +42,14 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   real scalar does not change it (`Matrix.realImage_smul`).
 * `Matrix.exists_mem_orthogonalGroup_eq_mul_map_ofReal`: for frames orthonormal for `Re ⟪·, ·⟫`,
   that real matrix is orthogonal.
+* `Matrix.realImage_map_star_eq_of_realImage_eq`: conjugating the entries of `M` conjugates
+  `M ℝⁿ`, so the image of `ℝⁿ` under `M.map star` depends only on `M ℝⁿ`.
+* `Matrix.finrank_realImage_mul_inf_realImage`: an invertible `A` preserves the dimension of
+  intersections, so `A M ℝⁿ ∩ A ℝⁿ` and `M ℝⁿ ∩ ℝⁿ` have the same dimension.
 * `Matrix.realImage_symplecticSum_congr`: the image of the real points under a symplectic direct
   sum of invertible matrices only depends on their images under the blocks.
+* `Matrix.realImage_submatrix`: reindexing `M` along an equivalence of the index types permutes the
+  coordinates of `M ℝⁿ`.
 * `Matrix.GeneralLinearGroup.realImage_ofEuclideanCLE`: the image of `ℝⁿ` under the matrix of a
   continuous linear automorphism of `ℂⁿ` is its image under the automorphism.
 * `TauCeti.im_inner_eq_zero_of_mem_realImage`: the subspace `U ℝⁿ` is isotropic for
@@ -60,6 +66,17 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   (`Matrix.continuous_lagrangianChartCLE`).
 * `Matrix.lagrangianChart_smul_one`: the chart subspace of a scalar matrix `s` is the rotation
   `e^{iα} ℝⁿ` of `ℝⁿ` by the angle `α = π / 2 - arctan s` of `s + i`.
+* `Matrix.lagrangianChart_mul_mul_inv`: an invertible real matrix `P` maps the chart subspace of
+  `S` onto that of `P S P⁻¹`; for orthogonal `O` this is the chart of `O S Oᵀ`
+  (`Matrix.lagrangianChart_mul_mul_transpose`).
+* `Matrix.realImage_one_add_I_smul_eq_lagrangianChart_inv`: the graph `{x + i A x}` of an
+  invertible real matrix `A` is the chart subspace of `A⁻¹`.
+* `Matrix.lagrangianChart_fromBlocks_diagonal`: the chart subspace of a block-diagonal matrix is the
+  direct sum of the chart subspaces of its blocks.
+* `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
+  matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
+  (`Matrix.im_inner_complexFrame`). The frame `x ↦ x + i A x` sends exactly the kernel of `A` into
+  `ℝⁿ` (`Matrix.comap_complexFrame_one_realSubspace`).
 
 ## References
 
@@ -221,6 +238,24 @@ theorem realImage_mul (M N : Matrix n n ℂ) :
   ext v
   simp [map_mul]
 
+/-- An invertible matrix `A` carries `M ℝⁿ ∩ ℝⁿ` onto `A M ℝⁿ ∩ A ℝⁿ`, so the two intersections
+have the same dimension. -/
+theorem finrank_realImage_mul_inf_realImage {A : Matrix n n ℂ} (hA : A.det ≠ 0)
+    (M : Matrix n n ℂ) :
+    Module.finrank ℝ ((A * M).realImage ⊓ A.realImage : Submodule ℝ (EuclideanSpace ℂ n)) =
+      Module.finrank ℝ (M.realImage ⊓ realSubspace n : Submodule ℝ (EuclideanSpace ℂ n)) := by
+  set e : EuclideanSpace ℂ n ≃ₗ[ℝ] EuclideanSpace ℂ n :=
+    (A.toEuclideanCLE hA).toLinearEquiv.restrictScalars ℝ
+  have hAM : (A * M).realImage = M.realImage.map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
+    rw [realImage_mul]
+    congr 1
+    ext v
+    simp [e]
+  have hA' : A.realImage = (realSubspace n).map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
+    rw [realImage_eq_map_toEuclideanCLE hA]
+    exact congrArg (fun f ↦ (realSubspace n).map f) (LinearMap.ext fun v ↦ by simp [e])
+  rw [hAM, hA', ← Submodule.map_inf _ e.injective, LinearEquiv.finrank_map_eq]
+
 /-- An invertible real matrix maps `ℝⁿ` onto itself. -/
 @[simp]
 theorem realImage_map_ofReal {N : Matrix n n ℝ} (hN : IsUnit N) :
@@ -239,6 +274,46 @@ theorem realImage_map_ofReal {N : Matrix n n ℝ} (hN : IsUnit N) :
 theorem realImage_mul_map_ofReal (M : Matrix n n ℂ) {N : Matrix n n ℝ} (hN : IsUnit N) :
     (M * N.map ((↑) : ℝ → ℂ)).realImage = M.realImage := by
   rw [realImage_mul, realImage_map_ofReal hN, realImage]
+
+/-- **Reindexing permutes the image of `ℝⁿ`.** Reindexing a matrix `M` along an equivalence
+`e : m ≃ n` of the index types reindexes the coordinates of `M ℝⁿ` along `e`. -/
+theorem realImage_submatrix {m : Type*} [Fintype m] [DecidableEq m] (M : Matrix n n ℂ)
+    (e : m ≃ n) :
+    (M.submatrix e e).realImage = M.realImage.map
+      ((LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ e.symm).toLinearEquiv.toLinearMap.restrictScalars
+        ℝ) := by
+  ext v
+  simp only [Submodule.mem_map, mem_realImage_iff_exists_mulVec]
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine ⟨_, ⟨x ∘ e.symm, rfl⟩, ?_⟩
+    ext i
+    simp [submatrix_mulVec_equiv, Function.comp_def]
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    refine ⟨x ∘ e, ?_⟩
+    ext i
+    simp [submatrix_mulVec_equiv, Function.comp_def]
+
+/-- **Conjugating the entries preserves equality of the images of `ℝⁿ`.** On a real vector `x`,
+the matrix `M.map star` takes the value `conj (M x)`, so `(M.map star) ℝⁿ` is the conjugate of
+`M ℝⁿ` and depends only on it. -/
+theorem realImage_map_star_eq_of_realImage_eq {M N : Matrix n n ℂ}
+    (h : M.realImage = N.realImage) : (M.map star).realImage = (N.map star).realImage := by
+  have hval (P : Matrix n n ℂ) {x : EuclideanSpace ℂ n} (hx : x ∈ realSubspace n) (i : n) :
+      toEuclideanCLM (𝕜 := ℂ) (P.map star) x i = star (toEuclideanCLM (𝕜 := ℂ) P x i) := by
+    simp only [toEuclideanCLM_apply, ofLp_toLpLin, toLin'_apply]
+    have hxs : star (WithLp.ofLp x) = WithLp.ofLp x :=
+      funext fun j ↦ Complex.conj_eq_iff_im.2 (mem_realSubspace.1 hx j)
+    rw [← conjTranspose_transpose, mulVec_transpose, vecMul_conjTranspose, hxs, Pi.star_apply]
+  have key {M N : Matrix n n ℂ} (hMN : M.realImage ≤ N.realImage) :
+      (M.map star).realImage ≤ (N.map star).realImage := by
+    intro v hv
+    obtain ⟨x, hx, rfl⟩ := mem_realImage.1 hv
+    obtain ⟨y, hy, hyx⟩ := mem_realImage.1 (hMN (mem_realImage.2 ⟨x, hx, rfl⟩))
+    refine mem_realImage.2 ⟨y, hy, ?_⟩
+    ext i
+    rw [hval N hy, hyx, hval M hx]
+  exact le_antisymm (key h.le) (key h.ge)
 
 /-- Multiplying by a nonzero real scalar does not change `M ℝⁿ`. -/
 @[simp]
@@ -375,10 +450,7 @@ theorem lagrangianChartFrame_apply (S : Matrix n n ℝ) (i j : n) :
 theorem lagrangianChartFrame_mul (S : Matrix n n ℝ) :
     S.lagrangianChartFrame * (S.map ((↑) : ℝ → ℂ) - Complex.I • 1) =
       (S * S + 1).map ((↑) : ℝ → ℂ) := by
-  have h : (S * S).map ((↑) : ℝ → ℂ) = S.map (↑) * S.map (↑) :=
-    Matrix.map_mul (f := Complex.ofRealHom)
-  rw [lagrangianChartFrame, Matrix.map_add _ Complex.ofReal_add, h,
-    Matrix.map_one _ (by simp) (by simp)]
+  rw [lagrangianChartFrame, Matrix.map_add _ Complex.ofReal_add, map_ofReal_mul, map_ofReal_one]
   simp [add_mul, mul_sub, smul_smul]
   abel
 
@@ -566,5 +638,119 @@ theorem lagrangianChart_neg_one :
     ring
   rw [← neg_one_smul ℝ (1 : Matrix n n ℝ), lagrangianChart_smul_one, arctan_neg, arctan_one, h,
     ← smul_smul, Complex.coe_smul, realImage_smul _ (by norm_num)]
+
+/-- **A real change of coordinates conjugates the chart.** For an invertible real matrix `P`, the
+complex matrix of `P`, which preserves `ℝⁿ`, maps `{S y + i y | y ∈ ℝⁿ}` onto
+`{P S P⁻¹ y + i y | y ∈ ℝⁿ}`. -/
+theorem lagrangianChart_mul_mul_inv {P : Matrix n n ℝ} (hP : IsUnit P) (S : Matrix n n ℝ) :
+    (P * S * P⁻¹).lagrangianChart = S.lagrangianChart.map
+      (((toEuclideanCLM (𝕜 := ℂ) (P.map ((↑) : ℝ → ℂ)) :
+        EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) :
+          EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n).restrictScalars ℝ) := by
+  have hP' : P⁻¹ * P = 1 := nonsing_inv_mul P ((isUnit_iff_isUnit_det P).1 hP)
+  -- `(P S P⁻¹ + i) P = P (S + i)`, and right multiplication by `P` does not change the image.
+  have hmap : (P * S * P⁻¹).map ((↑) : ℝ → ℂ) * P.map (↑) = P.map (↑) * S.map (↑) :=
+    calc (P * S * P⁻¹).map ((↑) : ℝ → ℂ) * P.map (↑) = (P * S * P⁻¹ * P).map (↑) :=
+          (Matrix.map_mul (f := Complex.ofRealHom)).symm
+      _ = (P * S).map (↑) := by rw [Matrix.mul_assoc (P * S), hP', Matrix.mul_one]
+      _ = P.map (↑) * S.map (↑) := Matrix.map_mul (f := Complex.ofRealHom)
+  have hframe : (P * S * P⁻¹).lagrangianChartFrame * P.map ((↑) : ℝ → ℂ) =
+      P.map (↑) * S.lagrangianChartFrame := by
+    simp only [lagrangianChartFrame, Matrix.add_mul, Matrix.mul_add, smul_mul_assoc,
+      mul_smul_comm, Matrix.one_mul, Matrix.mul_one, hmap]
+  rw [lagrangianChart_def, ← realImage_mul_map_ofReal _ hP, hframe, realImage_mul,
+    lagrangianChart_def]
+
+/-- **A real orthogonal change of coordinates conjugates the chart.** For a real orthogonal
+matrix `O`, the complex matrix of `O` maps `{S y + i y | y ∈ ℝⁿ}` onto
+`{O S Oᵀ y + i y | y ∈ ℝⁿ}`: this is `Matrix.lagrangianChart_mul_mul_inv` with `O⁻¹ = Oᵀ`. -/
+theorem lagrangianChart_mul_mul_transpose {O : Matrix n n ℝ} (hO : O ∈ orthogonalGroup n ℝ)
+    (S : Matrix n n ℝ) :
+    (O * S * Oᵀ).lagrangianChart = S.lagrangianChart.map
+      (((toEuclideanCLM (𝕜 := ℂ) (O.map ((↑) : ℝ → ℂ)) :
+        EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) :
+          EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n).restrictScalars ℝ) := by
+  have hO' : Oᵀ * O = 1 := (mem_orthogonalGroup_iff' n ℝ).1 hO
+  rw [← inv_eq_left_inv hO']
+  exact lagrangianChart_mul_mul_inv ((isUnit_iff_isUnit_det O).2 (isUnit_det_of_left_inverse hO')) S
+
+/-- **The graph of an invertible matrix is a chart subspace.** For an invertible real matrix `A`,
+the graph `{x + i A x | x ∈ ℝⁿ}`, the image of `ℝⁿ` under `1 + i A`, is the subspace
+`{A⁻¹ y + i y | y ∈ ℝⁿ}`, since `1 + i A = (A⁻¹ + i) A` and `A` maps `ℝⁿ` onto itself. -/
+theorem realImage_one_add_I_smul_eq_lagrangianChart_inv {A : Matrix n n ℝ} (hA : IsUnit A) :
+    (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage = A⁻¹.lagrangianChart := by
+  have h : (1 : Matrix n n ℂ) + Complex.I • A.map (↑) =
+      A⁻¹.lagrangianChartFrame * A.map (↑) := by
+    rw [lagrangianChartFrame_def, Matrix.add_mul, ← map_ofReal_mul,
+      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hA), map_ofReal_one, Matrix.smul_mul,
+      Matrix.one_mul, add_comm]
+  rw [h, realImage_mul_map_ofReal _ hA, lagrangianChart_def]
+
+section Sum
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- **The chart of a block-diagonal matrix is the direct sum of the charts.** Under the splitting
+`ℂ^{n ⊕ m} ≃ ℂⁿ × ℂᵐ`, the subspace `{S y + i y}` of the block-diagonal matrix with blocks `S`
+and `T` is the product of the subspaces of `S` and of `T`. -/
+theorem lagrangianChart_fromBlocks_diagonal (S : Matrix n n ℝ) (T : Matrix m m ℝ) :
+    (fromBlocks S 0 0 T).lagrangianChart =
+      (S.lagrangianChart.prod T.lagrangianChart).map
+        (((EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := n) (κ := m)).symm.toLinearEquiv :
+          (EuclideanSpace ℂ n × EuclideanSpace ℂ m) →ₗ[ℂ] EuclideanSpace ℂ (n ⊕ m)).restrictScalars
+            ℝ) := by
+  ext v
+  simp only [Submodule.mem_map, Submodule.mem_prod, mem_lagrangianChart]
+  constructor
+  · intro hv
+    refine ⟨EuclideanSpace.sumEquivProd v, ⟨fun i ↦ ?_, fun i ↦ ?_⟩,
+      EuclideanSpace.sumEquivProd.symm_apply_apply v⟩
+    · simpa [Fintype.sum_sum_type] using hv (.inl i)
+    · simpa [Fintype.sum_sum_type] using hv (.inr i)
+  · rintro ⟨w, ⟨h₁, h₂⟩, rfl⟩ (i | i)
+    · simpa [Fintype.sum_sum_type] using h₁ i
+    · simpa [Fintype.sum_sum_type] using h₂ i
+
+end Sum
+
+end Matrix
+
+/-! ### Frames `X + i Y` in `ℂⁿ` -/
+
+namespace Matrix
+
+open TauCeti
+
+variable {n : Type*} [Fintype n]
+
+/-- The real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` given by two real matrices: a frame
+of the real subspace it spans, read in real and imaginary parts. -/
+def complexFrame (X Y : Matrix n n ℝ) : (n → ℝ) →ₗ[ℝ] EuclideanSpace ℂ n where
+  toFun x := WithLp.toLp 2 fun i ↦ ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩
+  map_add' x y := PiLp.ext fun i ↦ Complex.ext (by simp [mulVec_add]) (by simp [mulVec_add])
+  map_smul' c x := PiLp.ext fun i ↦ Complex.ext (by simp [mulVec_smul]) (by simp [mulVec_smul])
+
+/-- The coordinates of `X x + i Y x`. -/
+@[simp]
+theorem complexFrame_apply (X Y : Matrix n n ℝ) (x : n → ℝ) (i : n) :
+    complexFrame X Y x i = ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩ :=
+  (rfl)
+
+/-- **The symplectic form `Im ⟪·, ·⟫` in frames.**
+`Im ⟪X u + i Y u, X' u' + i Y' u'⟫ = ⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`. -/
+theorem im_inner_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
+    (inner ℂ (complexFrame X Y u) (complexFrame X' Y' u')).im =
+      X *ᵥ u ⬝ᵥ Y' *ᵥ u' - Y *ᵥ u ⬝ᵥ X' *ᵥ u' := by
+  simp only [PiLp.inner_apply, Complex.im_sum, dotProduct, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [Complex.mul_im]
+  ring
+
+/-- The frame `x ↦ x + i A x` of the graph of `A` sends exactly the kernel of `A` into the real
+subspace `ℝⁿ`. -/
+theorem comap_complexFrame_one_realSubspace [DecidableEq n] (A : Matrix n n ℝ) :
+    (realSubspace n).comap (complexFrame 1 A) = LinearMap.ker A.mulVecLin := by
+  ext x
+  simp [mem_realSubspace, funext_iff]
 
 end Matrix

@@ -213,7 +213,8 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = a := by
   have h : ¬Associated (X : k[X]) (X - C 1) := fun h ↦ by
-    simpa using congrArg (eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
+    simpa using
+      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
   have h1 := ord_adicOfIrreducible_X_sub_C_of_not_associated (irreducible_X (R := k)) h
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]
@@ -225,7 +226,8 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
     (adicOfIrreducible (irreducible_X_sub_C (1 : k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = b := by
   have h : ¬Associated (X - C 1 : k[X]) X := fun h ↦ by
-    simpa using congrArg (eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
+    simpa using
+      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
   have h1 := ord_adicOfIrreducible_X_sub_C_self (1 : k)
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc,
@@ -374,20 +376,31 @@ theorem residue_adicOfIrreducible_eq_zero_iff {q : k[X]} (hq : Irreducible q)
   · rw [(adicOfIrreducible hq).residue_eq_zero_iff_ord_pos hf,
       ord_adicOfIrreducible_pos_iff hq hf]
 
+/-- The value of a polynomial `p` at the place `t = a` is `p(a)`, since `t - a` divides
+`p - p(a)`. -/
+@[simp]
+theorem residue_algebraMap_adicOfIrreducible_X_sub_C (a : k) (p : k[X])
+    (hp : algebraMap k[X] (RatFunc k) p ∈ (adicOfIrreducible (irreducible_X_sub_C a)).integers) :
+    IsLocalRing.residue (adicOfIrreducible (irreducible_X_sub_C a)).integers
+        ⟨algebraMap k[X] (RatFunc k) p, hp⟩ =
+      algebraMap k (adicOfIrreducible (irreducible_X_sub_C a)).ResidueField (p.eval a) := by
+  rw [IsScalarTower.algebraMap_apply k (adicOfIrreducible (irreducible_X_sub_C a)).integers,
+    IsLocalRing.ResidueField.algebraMap_eq, ← sub_eq_zero, ← map_sub,
+    residue_adicOfIrreducible_eq_zero_iff]
+  have h : ((⟨algebraMap k[X] (RatFunc k) p, hp⟩ -
+      algebraMap k (adicOfIrreducible (irreducible_X_sub_C a)).integers (p.eval a) :
+        (adicOfIrreducible (irreducible_X_sub_C a)).integers) : RatFunc k) =
+      algebraMap k[X] (RatFunc k) (p - C (p.eval a)) := by
+    simp [RatFunc.algebraMap_C]
+  rw [h, RatFunc.num_algebraMap, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
+
 /-- The value of the function `t` at the place `t = a` is `a`. -/
 @[simp]
 theorem residue_X_adicOfIrreducible_X_sub_C (a : k) :
     IsLocalRing.residue (adicOfIrreducible (irreducible_X_sub_C a)).integers
         ⟨RatFunc.X, X_mem_integers_adicOfIrreducible _⟩ =
       algebraMap k (adicOfIrreducible (irreducible_X_sub_C a)).ResidueField a := by
-  rw [IsScalarTower.algebraMap_apply k (adicOfIrreducible (irreducible_X_sub_C a)).integers,
-    IsLocalRing.ResidueField.algebraMap_eq, ← sub_eq_zero, ← map_sub,
-    residue_adicOfIrreducible_eq_zero_iff]
-  have h : ((⟨RatFunc.X, X_mem_integers_adicOfIrreducible _⟩ -
-      algebraMap k (adicOfIrreducible (irreducible_X_sub_C a)).integers a :
-        (adicOfIrreducible (irreducible_X_sub_C a)).integers) : RatFunc k) =
-      algebraMap k[X] (RatFunc k) (X - C a) := by
-    simp [RatFunc.algebraMap_X, RatFunc.algebraMap_C]
-  rw [h, RatFunc.num_algebraMap]
+  simpa [RatFunc.algebraMap_X] using residue_algebraMap_adicOfIrreducible_X_sub_C a X
+    (RatFunc.algebraMap_X (K := k) ▸ X_mem_integers_adicOfIrreducible _)
 
 end TauCeti.Place

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Matrix inverse identities and entrywise bounds
@@ -17,12 +18,14 @@ Applying a ring homomorphism `f : R →+* S` entrywise commutes with taking the 
 matrix, provided `f` is a local homomorphism (`Matrix.map_nonsing_inv`). The inverse
 `A⁻¹ = Ring.inverse (det A) • adjugate A` is built from the determinant and the adjugate, which
 commute with every ring homomorphism (`RingHom.map_det`, `RingHom.map_adjugate`), and a local
-homomorphism commutes with `Ring.inverse` (`map_ringInverse`).
+homomorphism commutes with `Ring.inverse` (`map_ringInverse`). For the same reason a local
+homomorphism preserves and reflects invertibility of square matrices (`Matrix.isUnit_map_iff`).
 
 Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` over `ℤ` has inverse `0`,
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
 ring is local, so the statement applies, for instance, to the casts `ℚ → ℝ` and `ℝ → ℂ`: an
-inverse computed over `ℚ` is the inverse over `ℝ`.
+inverse computed over `ℚ` is the inverse over `ℝ`. Consequently the entrywise map `f.mapMatrix` of
+a local homomorphism is again local (`Matrix.isLocalHom_mapMatrix`).
 
 `Matrix.inv_submatrix_mul_row_eq_single` normalizes the rows of a matrix whose columns off a pivot
 set vanish to coordinate vectors, by the inverse of its pivot submatrix.
@@ -37,6 +40,10 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 (`Matrix.mul_map_nonsing_inv_mul`).
 
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
+
+By the cofactor formula, the last diagonal entry of the inverse of a matrix of size `k + 1` is
+`Ring.inverse` of its determinant times its leading principal minor of order `k`
+(`Matrix.inv_apply_last_last`).
 
 For invertible matrices `A`, `B` over a linearly ordered field, inverse entries bounded by `L`
 and entrywise difference bounded by `d` give `|A⁻¹ i j - B⁻¹ i j| ≤ (card ι)² L² d`
@@ -61,6 +68,22 @@ theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
   rw [inv_def, inv_def, ← hdet, ← hadj, ← map_ringInverse f]
   ext i j
   simp
+
+/-- A local ring homomorphism applied entrywise preserves and reflects invertibility of a square
+matrix. Every ring homomorphism from a field to a nontrivial ring is local, so this covers the
+casts `ℚ → ℝ` and `ℝ → ℂ`. -/
+@[simp]
+theorem isUnit_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
+    IsUnit (A.map f) ↔ IsUnit A := by
+  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
+  rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, ← hdet, _root_.isUnit_map_iff]
+
+omit [FunLike F R S] [RingHomClass F R S] in
+/-- A local ring homomorphism stays local when applied entrywise to square matrices
+(`Matrix.isUnit_map_iff`). -/
+instance isLocalHom_mapMatrix (f : R →+* S) [IsLocalHom f] :
+    IsLocalHom (f.mapMatrix : Matrix n n R →+* Matrix n n S) where
+  map_nonunit M hM := (isUnit_map_iff f M).mp hM
 
 /-- Scaling a square matrix by a scalar in a semifield scales its nonsingular inverse by the
 inverse scalar (including when the scalar is zero or the matrix is singular). -/
@@ -127,6 +150,14 @@ theorem inv_submatrix_mul_row_eq_single {K ι : Type*} [CommRing K] [Fintype ι]
       e.injective.eq_iff, Matrix.one_apply, eq_comm] using h
   · have hz : ∀ b, e b ≠ j := fun b h ↦ hj ⟨b, h⟩
     simp [Matrix.mul_apply, hred, hj, hz, Ne.symm]
+
+/-- **Corner entry of the inverse.** For a square matrix `A` of size `k + 1`, the last diagonal
+entry of `A⁻¹` is `Ring.inverse (det A)` times the leading principal minor of order `k`; over a
+field this is the minor divided by `det A`. Both sides are `0` when `det A` is not a unit. -/
+theorem inv_apply_last_last {k : ℕ} (A : Matrix (Fin (k + 1)) (Fin (k + 1)) R) :
+    A⁻¹ (Fin.last k) (Fin.last k) =
+      Ring.inverse A.det * (A.submatrix Fin.castSucc Fin.castSucc).det := by
+  simp [inv_def, adjugate_last_last_eq_det_submatrix_castSucc]
 
 /-- If `L` has unit determinant and `L * Lᵀ = M * Mᵀ`, then `L⁻¹ * M` is orthogonal:
 `(L⁻¹ * M) * (L⁻¹ * M)ᵀ = 1`. -/

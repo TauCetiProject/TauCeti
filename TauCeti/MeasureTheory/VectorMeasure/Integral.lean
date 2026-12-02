@@ -30,6 +30,10 @@ indefinite integral, including all its observation times, with one error estimat
 * `MeasureTheory.VectorMeasure.integral_fun_smul_of_smul_left` and
   `MeasureTheory.VectorMeasure.integral_smul_vectorMeasure_of_smul_right`: homogeneity in the
   integrand and in the measure.
+* `MeasureTheory.VectorMeasure.dominatedFinMeasAdditive_transpose_of_variation_le`: if
+  `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`.
+* `MeasureTheory.VectorMeasure.transpose_lsmul_apply`: the set function `s ↦ (c ↦ c • μ s)`
+  underlying integration of scalar functions.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
 -/
@@ -106,6 +110,26 @@ theorem integral_smul_vectorMeasure_of_smul_right [NormedField 𝕜] [NormedAlge
       rwa [VectorMeasure.Integrable, variation_smul, ENNReal.smul_def,
         integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top]
     rw [integral_undef hf, integral_undef hf', smul_zero]
+
+/-- If `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`. -/
+theorem dominatedFinMeasAdditive_transpose_of_variation_le (μ : VectorMeasure X F)
+    (B : E →L[ℝ] F →L[ℝ] G) {ν : Measure X} {C : ℝ≥0} (hμ : μ.variation ≤ C • ν) :
+    DominatedFinMeasAdditive ν (μ.transpose B) (C * ‖B‖) := by
+  simpa using (dominatedFinMeasAdditive_cbmApplyMeasure μ B).of_measure_le_smul
+    ENNReal.coe_ne_top (by simpa only [ENNReal.smul_def] using hμ) (by positivity)
+
+section lsmul
+
+variable [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F] (μ : VectorMeasure X F)
+
+/-- Transposing `μ` against the scalar multiplication `lsmul` gives the set function
+`s ↦ (c ↦ c • μ s)`. -/
+@[simp]
+theorem transpose_lsmul_apply (s : Set X) (c : 𝕜) : μ.transpose (lsmul ℝ 𝕜) s c = c • μ s := by
+  rw [transpose_eq_cbmApplyMeasure, cbmApplyMeasure_apply, lsmul_apply]
+
+end lsmul
 
 end MeasureTheory.VectorMeasure
 

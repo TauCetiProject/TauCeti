@@ -1,0 +1,117 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
+
+/-!
+# The round metric on the unit circle
+
+The complex unit circle is the unit sphere in the real inner-product space `ℂ`. This file names
+its induced round metric and records its ambient-coordinate inner product formula.
+
+The construction reuses `TauCeti.sphereRoundMetric`; the circle is definitionally the unit sphere
+of `ℂ`, so no second metric or auxiliary identification is introduced.
+
+Open the scope `TauCeti.RoundCircle` to use this metric with its sphere chart and continuity
+instances.
+`Circle.roundMetricCircle_inner` computes the metric in ambient coordinates, and
+`TauCeti.norm_curveVelocity_circleExp` gives unit speed by specializing
+`TauCeti.norm_curveVelocity_sphereGreatCircle`. The radius-scaled round metric gives the
+angular velocity squared norm `r²`.
+-/
+
+public section
+
+open Bundle
+open scoped InnerProductSpace Manifold
+
+namespace TauCeti
+
+scoped[TauCeti.RoundCircle] attribute [instance] finrank_real_complex_fact'
+
+namespace RoundCircle
+
+/-- The sphere chart structure made available through Circle's opaque type abbreviation. -/
+noncomputable scoped instance circleChartedSpace :
+    ChartedSpace (EuclideanSpace ℝ (Fin 1)) (Submonoid.unitSphere ℂ) :=
+  instChartedSpaceEuclideanSpaceRealFinOfNatNatCircle
+
+end RoundCircle
+
+open scoped TauCeti.RoundCircle
+
+/-- The Riemannian bundle carrying the induced round metric on the complex unit circle. -/
+@[instance_reducible]
+noncomputable def roundMetricCircle :
+    RiemannianBundle (fun x : Circle ↦ TangentSpace (𝓡 1) x) :=
+  ⟨(sphereRoundMetric (E := ℂ) (n := 1)).toRiemannianMetric⟩
+
+scoped[TauCeti.RoundCircle] attribute [instance] roundMetricCircle
+
+namespace RoundCircle
+
+/-- The round metric on the circle is continuous, as is the round metric on the sphere. -/
+noncomputable scoped instance instIsContinuousRiemannianBundleCircle :
+    IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 1))
+      (fun z : Circle ↦ TangentSpace (𝓡 1) z) :=
+  (inferInstance : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 1))
+    (fun z : Metric.sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) z))
+
+end RoundCircle
+
+open scoped TauCeti.RoundCircle
+
+/-- The angular parametrization of the round circle has unit speed. -/
+@[simp]
+theorem norm_curveVelocity_circleExp (t : ℝ) : ‖Manifold.curveVelocity (𝓡 1) Circle.exp t‖ = 1 := by
+  let p : Metric.sphere (0 : ℂ) 1 := ⟨1, by simp⟩
+  let q : Metric.sphere (0 : ℂ) 1 := ⟨Complex.I, by simp⟩
+  have hpq : inner ℝ (p : ℂ) (q : ℂ) = 0 := by simp [p, q]
+  have hexp : sphereGreatCircle p q hpq = (Circle.exp : ℝ → Circle) := by
+    funext r
+    apply Subtype.ext
+    simp only [coe_sphereGreatCircle, p, q, Circle.coe_exp, Complex.real_smul,
+      mul_one, Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
+  have h := norm_curveVelocity_sphereGreatCircle (n := 1) p q hpq t
+  rw [hexp] at h
+  exact h
+
+/-- In the radius-scaled round metric, the angular velocity has squared norm `r²`. -/
+theorem sphereRoundMetricOfRadius_inner_curveVelocity_circleExp {r : ℝ} (hr : 0 < r) (t : ℝ) :
+    (sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).inner (Circle.exp t)
+      (Manifold.curveVelocity (𝓡 1) Circle.exp t)
+      (Manifold.curveVelocity (𝓡 1) Circle.exp t) = r ^ 2 := by
+  let v := Manifold.curveVelocity (𝓡 1) Circle.exp t
+  calc
+    _ = r ^ 2 * inner ℝ v v :=
+      sphereRoundMetricOfRadius_inner (E := ℂ) (n := 1) hr (Circle.exp t) v v
+    _ = r ^ 2 := by
+      rw [real_inner_self_eq_norm_sq]
+      simp only [v, norm_curveVelocity_circleExp, one_pow, mul_one]
+
+end TauCeti
+
+open scoped TauCeti.RoundCircle
+
+namespace Circle
+
+/-- The round metric pairs circle tangent vectors by the ambient complex inner product of their
+manifold derivatives under the inclusion into `ℂ`. -/
+@[simp]
+theorem roundMetricCircle_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
+    inner ℝ v w =
+      inner ℝ (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) x v)
+        (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) x w) := by
+  rw [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+  exact TauCeti.inner_tangentSpace_sphere (E := ℂ) (n := 1) x v w
+
+end Circle

@@ -32,6 +32,12 @@ data of the cells of a CW complex.
 * `TauCeti.RowFiniteHomologous.homotopyEquiv`: the induced homotopy equivalence of coefficient
   complexes.
 
+## Main results
+
+* `TauCeti.RowFiniteHomologous.homP_coefficientHomotopy_differential` and
+  `TauCeti.RowFiniteHomologous.homQ_coefficientHomotopy_differential`: the two composites of the
+  continuation maps are homotopic to the identity on coefficient vectors.
+
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
@@ -97,6 +103,23 @@ theorem continuationHom_comp (ν : RowFiniteContinuationCocycle mP mQ)
       ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, continuationHom_f_apply,
       continuationHom_f_apply]
 
+/-- **Naturality of continuation maps**: the continuation map of a row-finite continuation cocycle
+commutes with the coefficient maps of morphisms of DG right modules. -/
+@[reassoc]
+theorem coefficientCochainComplexMap_comp_continuationHom (ν : RowFiniteContinuationCocycle mP mQ)
+    {N : Type uM} [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+    {𝒩 : ℤ → Submodule R N} [DirectSum.Decomposition 𝒩]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒩] {dN : N →ₗ[R] N}
+    (hM : IsDGRightModule hA ℳ dM) (hN : IsDGRightModule hA 𝒩 dN) (f : DGRightModuleHom hM hN) :
+    mP.coefficientCochainComplexMap hM hN f ≫ ν.continuationHom hN =
+      ν.continuationHom hM ≫ mQ.coefficientCochainComplexMap hM hN f := by
+  ext n x
+  apply (mQ.coefficientCochainComplexXEquiv hN n).injective
+  apply Subtype.ext
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    continuationHom_f_apply, coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply]
+  exact ν.coefficientMap_mapRange f.toLinearMap _
+
 end RowFiniteContinuationCocycle
 
 /-! ### The homotopy of a parametrized cocycle -/
@@ -161,6 +184,26 @@ def homotopyEquiv (H : RowFiniteHomologous hA mP mQ) (hM : IsDGRightModule hA �
     have := H.homQ.homotopy hM
     rwa [RowFiniteContinuationCocycle.continuationHom_refl,
       RowFiniteContinuationCocycle.continuationHom_comp] at this
+
+/-- The homotopy of `homP` joins `ν' ∘ ν` to the identity on coefficient vectors of `mP`:
+`D (h x) + h (D x) = ν' (ν x) - x`. -/
+theorem homP_coefficientHomotopy_differential (H : RowFiniteHomologous hA mP mQ)
+    (hM : IsDGRightModule hA ℳ dM) (x : P →₀ M) :
+    mP.coefficientDifferential hM (H.homP.coefficientHomotopy ℳ x) +
+        H.homP.coefficientHomotopy ℳ (mP.coefficientDifferential hM x) =
+      H.ν'.coefficientMap (H.ν.coefficientMap x) - x := by
+  rw [H.homP.coefficientHomotopy_differential hM, RowFiniteContinuationCocycle.coefficientMap_comp,
+    RowFiniteContinuationCocycle.coefficientMap_refl, LinearMap.comp_apply, LinearMap.id_apply]
+
+/-- The homotopy of `homQ` joins `ν ∘ ν'` to the identity on coefficient vectors of `mQ`:
+`D (h y) + h (D y) = ν (ν' y) - y`. -/
+theorem homQ_coefficientHomotopy_differential (H : RowFiniteHomologous hA mP mQ)
+    (hM : IsDGRightModule hA ℳ dM) (y : Q →₀ M) :
+    mQ.coefficientDifferential hM (H.homQ.coefficientHomotopy ℳ y) +
+        H.homQ.coefficientHomotopy ℳ (mQ.coefficientDifferential hM y) =
+      H.ν.coefficientMap (H.ν'.coefficientMap y) - y := by
+  rw [H.homQ.coefficientHomotopy_differential hM, RowFiniteContinuationCocycle.coefficientMap_comp,
+    RowFiniteContinuationCocycle.coefficientMap_refl, LinearMap.comp_apply, LinearMap.id_apply]
 
 @[simp]
 theorem homotopyEquiv_hom (H : RowFiniteHomologous hA mP mQ) (hM : IsDGRightModule hA ℳ dM) :

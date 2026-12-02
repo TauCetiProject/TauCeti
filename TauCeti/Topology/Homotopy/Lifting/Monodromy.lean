@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.Topology.Homotopy.Lifting.Basic
 import TauCeti.Topology.Path.Map
+import TauCeti.Topology.PathComponent
 
 /-!
 # Monodromy on the path components of the fibres of a map that lifts homotopies of paths
@@ -49,7 +50,10 @@ For a fibration this action is the low end of the exact homotopy sequence
   (`TauCeti.HasHomotopyLiftingProperty.stabilizer_fiberMonodromy_eq_range`);
 * hence the components of `F` that meet the path component of `e` in `E` are in bijection with
   `π₁(B, b) ⧸ p_*π₁(E, e)`
-  (`TauCeti.HasHomotopyLiftingProperty.fiberMonodromyOrbitEquivQuotientRange`).
+  (`TauCeti.HasHomotopyLiftingProperty.fiberMonodromyOrbitEquivQuotientRange`);
+* over a path-connected base, the orbits of `π₁(B, b)` on `π₀(F)` are in bijection with the path
+  components of `E`
+  (`TauCeti.HasHomotopyLiftingProperty.orbitRelQuotientEquivZerothHomotopy`).
 
 For a Serre fibration the boundary map `π₁(B, b) → π₀(F, e)` of the exact sequence is the orbit
 map of the component of `e` (`TauCeti.TopCat.fibrationBoundary_eq_fiberMonodromy`, in
@@ -69,6 +73,8 @@ points of the fibre.
   path components of the fibre over `b`.
 * `TauCeti.HasHomotopyLiftingProperty.fiberMonodromyOrbitEquivQuotientRange`: the orbit of the
   component of `e` as the cosets of the image of `π₁(E, e)`.
+* `TauCeti.HasHomotopyLiftingProperty.orbitRelQuotientEquivZerothHomotopy`: over a
+  path-connected base, the orbits of `π₁(B, b)` on `π₀(F)` as the path components of `E`.
 
 ## Main results
 
@@ -138,7 +144,7 @@ private theorem joined_of_lifts_of_eq (hp : HasHomotopyLiftingProperty p I) {x y
     (Path.mk Γ rfl rfl : Path (Γ 0) (Γ 1)).symm.trans (Path.mk Γ' h₀.symm rfl)
   let F := (Path.Homotopy.reflSymmTrans γ).symm
   have hδ : p ∘ δ = γ.symm.trans γ :=
-    Path.comp_trans_eq_of_comp_eq (funext fun t ↦ congrFun hΓ (σ t)) hΓ'
+    Path.comp_trans_eq_trans_iff.2 ⟨funext fun t ↦ congrFun hΓ (σ t), hΓ'⟩
   exact joined_of_homotopy_const hp δ F (fun t ↦ (F.apply_zero t).trans (congrFun hδ t).symm)
     (fun t ↦ F.apply_one t) (fun s ↦ F.source s) (fun s ↦ F.target s) (δ.source.trans hw)
     (δ.target.trans hw')
@@ -252,7 +258,7 @@ theorem fiberMonodromy_trans_apply (hp : HasHomotopyLiftingProperty p I) {x y z 
   set Γ' := lift hp γ' ⟨Γ 1, hΓy⟩
   have hΓz : p (Γ' 1) = z := (congrFun hΓ' 1).trans γ'.target
   let Γ'' : Path (Γ 0) (Γ' 1) := (Path.mk Γ rfl rfl : Path (Γ 0) (Γ 1)).trans (Path.mk Γ' he' rfl)
-  have hΓ'' : p ∘ Γ'' = γ.trans γ' := Path.comp_trans_eq_of_comp_eq hΓ hΓ'
+  have hΓ'' : p ∘ Γ'' = γ.trans γ' := Path.comp_trans_eq_trans_iff.2 ⟨hΓ, hΓ'⟩
   rw [← Path.Homotopic.Quotient.mk_trans, fiberMonodromy_mk hp _ hΓ'' (Γ''.source.trans he)
     (w := ⟨Γ' 1, hΓz⟩) Γ''.target, fiberMonodromy_mk hp γ hΓ he (w := ⟨Γ 1, hΓy⟩) rfl,
     fiberMonodromy_mk hp γ' hΓ' he' (w := ⟨Γ' 1, hΓz⟩) rfl]
@@ -336,10 +342,10 @@ theorem fiberMonodromy_eq_mk_iff (hp : HasHomotopyLiftingProperty p I) {x y : B}
     have hΓy : p (Γ 1) = y := (congrFun hΓ 1).trans γ.target
     rw [fiberMonodromy_mk hp γ hΓ hz (w := ⟨Γ 1, hΓy⟩) rfl] at hγ
     -- Follow the lift of `γ` by a path to `w` in the fibre over `y`.
-    obtain ⟨α⟩ := (Quotient.exact hγ : Joined (⟨Γ 1, hΓy⟩ : p ⁻¹' {y}) w)
+    obtain ⟨α⟩ := ZerothHomotopy.mk_eq_mk_iff.1 hγ
     let δ : Path (z : E) w := (Path.mk Γ hz rfl).trans (α.map continuous_subtypeVal)
     have hδ : (δ.map p.continuous).cast z.property.symm w.property.symm = γ.trans (Path.refl y) :=
-      Path.ext (Path.comp_trans_eq_of_comp_eq hΓ (funext fun t ↦ (α t).property))
+      Path.ext (Path.comp_trans_eq_trans_iff.2 ⟨hΓ, funext fun t ↦ (α t).property⟩)
     refine ⟨.mk δ, ?_⟩
     rw [← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast, hδ,
       Path.Homotopic.Quotient.eq]
@@ -420,6 +426,45 @@ theorem coe_fiberMonodromyOrbitEquivQuotientRange_symm_apply
     (hp : HasHomotopyLiftingProperty p I) {b : B} (e : p ⁻¹' {b}) (γ : FundamentalGroup B b) :
     ((fiberMonodromyOrbitEquivQuotientRange hp e).symm γ : ZerothHomotopy (p ⁻¹' {b})) =
       fiberMonodromy hp γ.asHom (.mk e) :=
+  (rfl)
+
+/-- **The path components of the total space are the orbits of monodromy.** Over a
+path-connected base, the inclusion of the fibre over `b` induces a bijection from the orbits of
+`π₁(B, b)` on the path components of the fibre to the path components of `E`. -/
+def orbitRelQuotientEquivZerothHomotopy (hp : HasHomotopyLiftingProperty p I)
+    [PathConnectedSpace B] (b : B) :
+    letI := fiberMonodromyMulAction hp b
+    MulAction.orbitRel.Quotient (FundamentalGroup B b) (ZerothHomotopy (p ⁻¹' {b})) ≃
+      ZerothHomotopy E :=
+  letI := fiberMonodromyMulAction hp b
+  Equiv.ofBijective
+    (Quotient.lift
+      (ZerothHomotopy.lift (fun x : p ⁻¹' {b} ↦ ZerothHomotopy.mk (x : E))
+        fun _ _ γ ↦ ZerothHomotopy.sound (γ.map continuous_subtypeVal))
+      fun a a' h ↦ by
+        induction a with | mk x =>
+        induction a' with | mk y =>
+        exact ZerothHomotopy.mk_eq_mk_iff.2
+          ((mem_orbit_fiberMonodromy_iff hp y x).1 (MulAction.orbitRel_apply.1 h)).symm)
+    ⟨fun q q' h ↦ by
+      induction q using Quotient.ind with | _ a =>
+      induction q' using Quotient.ind with | _ a' =>
+      induction a with | mk x =>
+      induction a' with | mk y =>
+      exact Quotient.sound (MulAction.orbitRel_apply.2
+        ((mem_orbit_fiberMonodromy_iff hp y x).2 (ZerothHomotopy.mk_eq_mk_iff.1 h).symm)),
+    fun c ↦ by
+      induction c with | mk y =>
+      obtain ⟨x, hx⟩ := hp.exists_joined b y
+      exact ⟨Quotient.mk _ (ZerothHomotopy.mk x), ZerothHomotopy.mk_eq_mk_iff.2 hx⟩⟩
+
+@[simp]
+theorem orbitRelQuotientEquivZerothHomotopy_mk (hp : HasHomotopyLiftingProperty p I)
+    [PathConnectedSpace B] {b : B} (x : p ⁻¹' {b}) :
+    letI := fiberMonodromyMulAction hp b
+    orbitRelQuotientEquivZerothHomotopy hp b
+        (Quotient.mk (MulAction.orbitRel _ _) (ZerothHomotopy.mk x)) =
+      ZerothHomotopy.mk (x : E) :=
   (rfl)
 
 end TauCeti.HasHomotopyLiftingProperty

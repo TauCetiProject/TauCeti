@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.LSeries.Convolution
+public import TauCeti.NumberTheory.ArithmeticFunction.CompletelyAdditive
 
 /-!
 # Completely multiplicative arithmetic functions
@@ -29,7 +30,15 @@ exactly the coercions of the monoid-with-zero homomorphisms `ℕ →*₀ R`.
   completely multiplicative function distributes over Dirichlet convolution.
 * `ArithmeticFunction.IsCompletelyMultiplicative.moebius_pmul_mul_self`: the Dirichlet inverse of
   a completely multiplicative `f` is `μ · f`.
-* Instances: `ζ`, `pow k`, `n ↦ n ^ ν` for complex `ν` and the Liouville function.
+* `ArithmeticFunction.IsCompletelyMultiplicative.ppow`: pointwise powers of a completely
+  multiplicative function are completely multiplicative.
+* `ArithmeticFunction.IsCompletelyMultiplicative.apply_eq_liouville`: a completely multiplicative
+  function with value `-1` at every prime factor of `n` agrees with the Liouville function at `n`.
+* Instances: `ζ`, `id`, `pow k`, `n ↦ n ^ ν` for complex `ν`, the Liouville function and
+  `powOfAdditive k f` for completely additive `f`, with value `k ^ f n` at positive `n`
+  (`ArithmeticFunction.IsCompletelyAdditive.isCompletelyMultiplicative_powOfAdditive`);
+  `ArithmeticFunction.not_isCompletelyMultiplicative_moebius`: `μ` is not completely
+  multiplicative.
 
 The Euler products of completely multiplicative functions are in
 `TauCeti/NumberTheory/EulerProduct/CompletelyMultiplicative.lean`, and the instance for
@@ -169,7 +178,19 @@ theorem isCompletelyMultiplicative_one : IsCompletelyMultiplicative (1 : Arithme
     by_cases hm : m = 1 <;> by_cases hn : n = 1 <;>
       simp [hm, hn, mul_eq_one]⟩
 
+/-- The arithmetic function of a function `g : ℕ → R` that is `1` at `1` and multiplicative on
+nonzero arguments is completely multiplicative. -/
+theorem isCompletelyMultiplicative_toArithmeticFunction {g : ℕ → R} (h₁ : g 1 = 1)
+    (hmul : ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → g (m * n) = g m * g n) :
+    (toArithmeticFunction g).IsCompletelyMultiplicative :=
+  .of_ne_zero (by simp [toArithmeticFunction, h₁]) fun hm hn ↦ by
+    simp [toArithmeticFunction, hm, hn, hmul hm hn]
+
 end MonoidWithZero
+
+/-- The identity `n ↦ n` is completely multiplicative. -/
+theorem isCompletelyMultiplicative_id : ArithmeticFunction.id.IsCompletelyMultiplicative :=
+  ⟨by simp, fun m n ↦ by simp⟩
 
 namespace IsCompletelyMultiplicative
 
@@ -192,6 +213,14 @@ multiplicative. -/
 theorem intCast [Ring R] {f : ArithmeticFunction ℤ} (hf : f.IsCompletelyMultiplicative) :
     (f : ArithmeticFunction R).IsCompletelyMultiplicative :=
   ⟨by simp [hf.map_one], fun m n ↦ by simp [hf.map_mul]⟩
+
+/-- The pointwise powers of a completely multiplicative function are completely
+multiplicative. -/
+theorem ppow [CommSemiring R] {f : ArithmeticFunction R} (hf : f.IsCompletelyMultiplicative)
+    (k : ℕ) : (f.ppow k).IsCompletelyMultiplicative := by
+  induction k with
+  | zero => simpa [ppow_zero] using isCompletelyMultiplicative_zeta.natCast (R := R)
+  | succ k ih => exact ppow_succ' (f := f) ▸ hf.pmul ih
 
 /-- Pointwise multiplication by a completely multiplicative function distributes over
 Dirichlet convolution: `f · (g ⋆ h) = (f · g) ⋆ (f · h)`. -/
@@ -252,6 +281,34 @@ theorem isCompletelyMultiplicative_cpow (ν : ℂ) :
 theorem isCompletelyMultiplicative_liouville : liouville.IsCompletelyMultiplicative :=
   ⟨liouville_apply_one, liouville_apply_mul⟩
 
+/-- A completely multiplicative function with value `-1` at every prime factor of `n` agrees with
+the Liouville function at `n`: for `n ≠ 0` both are `(-1) ^ Ω(n)`, and both vanish at `0`. -/
+theorem IsCompletelyMultiplicative.apply_eq_liouville [Ring R] {f : ArithmeticFunction R}
+    (hf : f.IsCompletelyMultiplicative) {n : ℕ} (h : ∀ p, p.Prime → p ∣ n → f p = -1) :
+    f n = liouville n := by
+  induction n using Nat.recOnMul with
+  | zero => simp
+  | one => simp [hf.map_one, liouville_apply_one]
+  | prime p hp => simp [h p hp dvd_rfl, liouville_apply hp.ne_zero, cardFactors_apply_prime hp]
+  | mul a b ha hb =>
+    rw [hf.map_mul, liouville_apply_mul, Int.cast_mul,
+      ha fun p hp hpa ↦ h p hp (dvd_mul_of_dvd_left hpa b),
+      hb fun p hp hpb ↦ h p hp (dvd_mul_of_dvd_right hpb a)]
+
+/-- Powers along a completely additive function are completely multiplicative: `powOfAdditive k f`,
+with value `k ^ f n` at positive `n` and `0` at zero, as for `k ^ Ω`. -/
+theorem IsCompletelyAdditive.isCompletelyMultiplicative_powOfAdditive [MonoidWithZero R]
+    {f : ArithmeticFunction ℕ} (hf : f.IsCompletelyAdditive) (k : R) :
+    (powOfAdditive k f).IsCompletelyMultiplicative :=
+  ⟨powOfAdditive_apply_one k hf.map_one, hf.powOfAdditive_mul k⟩
+
+/-- The Möbius function is not completely multiplicative: `μ(4) = 0 ≠ 1 = μ(2) ^ 2`. -/
+theorem not_isCompletelyMultiplicative_moebius : ¬ IsCompletelyMultiplicative μ := by
+  intro h
+  have h4 := h.map_pow 2 2
+  rw [moebius_apply_prime_pow prime_two two_ne_zero, moebius_apply_prime prime_two] at h4
+  norm_num at h4
+
 end ArithmeticFunction
 
 /-! ### Checks -/
@@ -274,11 +331,8 @@ example : liouville 4 = 1 ∧ liouville 4 = liouville 2 ^ 2 ∧
 
 /-- The Möbius function is multiplicative but not completely multiplicative:
 `μ(4) = 0 ≠ 1 = μ(2) ^ 2`. -/
-example : IsMultiplicative μ ∧ ¬ IsCompletelyMultiplicative μ := by
-  refine ⟨isMultiplicative_moebius, fun h ↦ ?_⟩
-  have h4 : μ (2 ^ 2) = 0 := by rw [moebius_apply_prime_pow prime_two two_ne_zero]; rfl
-  rw [h.map_pow, moebius_apply_prime prime_two] at h4
-  norm_num at h4
+example : IsMultiplicative μ ∧ ¬ IsCompletelyMultiplicative μ :=
+  ⟨isMultiplicative_moebius, not_isCompletelyMultiplicative_moebius⟩
 
 /-- Dropping `f 1 = 1` would admit the zero function, which is not completely
 multiplicative. -/

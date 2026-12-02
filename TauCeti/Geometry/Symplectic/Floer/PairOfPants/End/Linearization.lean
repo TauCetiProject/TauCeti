@@ -39,6 +39,10 @@ Since `a - b J` multiplies the form
 in which the estimates of the linearized operator on a cylindrical end apply to the pair of
 pants.
 
+The same holds for the energy density of a covector field: if `‖J(z, u z)‖ ≤ B` at `z = φ'_q ζ`,
+then `|det dφ'_q(ζ)| ‖g(φ'_q ζ)‖²` is at most `(1 + B)²` times the energy density at `ζ` of the
+pulled-back form (`TauCeti.Floer.abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart`).
+
 ## References
 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
@@ -74,6 +78,36 @@ theorem differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart
   exact ((ω.contDiff_hamiltonianVectorField (n := 1) (hHs _)).differentiable
     (by norm_num) _).const_smul _
 
+/-- On the far part `s ≥ 2` of the end `q`, where the Hamiltonians `H_q(t)` are `C²`, the
+components of the pair-of-pants perturbation at `φ'_q(ζ)` and their Hamiltonian vector fields are
+differentiable near the point `y`, as the transformation laws under `φ'_q` require, and the
+pullback of the perturbation along `φ'_q` at `ζ` is the cylindrical datum `H'_q(t) dt` of the end
+Hamiltonian. -/
+private theorem pairOfPantsPerturbation_positiveEndChart_of_two_le (ω : SymplecticForm V)
+    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1) (y : V) :
+    (∀ v : ℂ, ∀ᶠ x in 𝓝 y, DifferentiableAt ℝ (fun x ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v) x) ∧
+    (∀ v : ℂ, DifferentiableAt ℝ (ω.hamiltonianVectorField fun x ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v) y) ∧
+    perturbationPullback (positiveEndChart q)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        stdComplexLineReal ζ = (fun _ ↦ 0) ∧
+    perturbationPullback (positiveEndChart q)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        stdComplexLineImag ζ = positiveEndHamiltonian H q ζ.2 := by
+  -- Beyond the height `2` the perturbation is `H_q(t) dt` on the end `q`.
+  have hKH (w : ℂ) (x : V) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :
+      pairOfPantsPerturbation H w x = H q (q.endCoord w).im x • q.endAngularForm w :=
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw x
+  exact ⟨fun v ↦ .of_forall (differentiableAt_perturbation_positiveEndChart hKH
+      (fun t ↦ (hHs t).differentiable (by norm_num)) hζ v),
+    fun v ↦ ω.differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart hKH hHs hζ v y,
+    funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ),
+    funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH (hH q) hζ)⟩
+
 /-- **The linearized operator of the pair of pants on its ends.** Let `u` solve the Floer
 equation for the pair-of-pants perturbation of period-one Hamiltonians `H_q` at the point
 `φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`, where `φ'_q` is the positive end chart,
@@ -108,24 +142,39 @@ theorem floerLinearization_comp_positiveEndChart (ω : SymplecticForm V)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             u ξ (positiveEndChart q ζ)) := by
-  -- Beyond the height `2` the perturbation is `H_q(t) dt` on the end `q`.
-  have hKH (w : ℂ) (x : V) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :
-      pairOfPantsPerturbation H w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-    pairOfPantsPerturbation_eq_smul_endAngularForm hw x
-  have hK (v : ℂ) := Eventually.of_forall (f := 𝓝 (u (positiveEndChart q ζ)))
-    (differentiableAt_perturbation_positiveEndChart hKH
-      (fun t ↦ (hHs t).differentiable (by norm_num)) hζ v)
-  have hX (v : ℂ) :=
-    ω.differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart hKH hHs hζ v
-      (u (positiveEndChart q ζ))
+  obtain ⟨hK, hX, h₀, hH'⟩ :=
+    ω.pairOfPantsPerturbation_positiveEndChart_of_two_le hH hHs hζ (u (positiveEndChart q ζ))
   -- The pullback along the positive end chart is the cylindrical datum `H'_q(t) dt` of the end
   -- Hamiltonian, and the linearized operator at `ζ` sees the datum only at `ζ`.
   refine Eq.trans ?_ (ω.floerLinearization_perturbationPullback
     ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
     (isComplexLinearMap_fderiv_positiveEndChart q ζ) hu hξ (hK 1) (hK Complex.I) (hX 1)
     (hX Complex.I) ((floerOperator_eq_zero_iff ω J _ _ u _).2 hfl))
-  rw [floerLinearization_def, floerLinearization_def,
-    funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ),
-    funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH (hH q) hζ)]
+  rw [floerLinearization_def, floerLinearization_def, h₀, hH']
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti.Floer
+
+/-- **The `L²` density on the band of an end.** If `‖J(z, u z)‖ ≤ B` at the point `z = φ'_q ζ`,
+then `|det dφ'_q(ζ)| ‖g(φ'_q ζ)‖²` is at most `(1 + B)²` times the energy density at `ζ` of the
+pulled-back form: the positive end chart `φ'_q` is the real chart of a holomorphic map. -/
+theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart {V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (J : ℝ × ℝ → V → AlmostComplexStructure V) (u : ℝ × ℝ → V) (g : ℝ × ℝ → V →L[ℝ] ℝ)
+    (q : Puncture) {ζ : ℝ × ℝ} {B : ℝ}
+    (hB : ‖(J (positiveEndChart q ζ)
+      (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B) :
+    |(fderiv ℝ (positiveEndChart q) ζ).det| * ‖g (positiveEndChart q ζ)‖ ^ 2 ≤
+      (1 + B) ^ 2 * sobolevDensity (covectorPullback (positiveEndChart q)
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ := by
+  have hφ := positiveEndChart_eq_realChart q
+  have hf : HasDerivAt (fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w)) _
+      (Complex.equivRealProdCLM.symm ζ) :=
+    (q.hasDerivAt_cylindricalEndLift _).comp _
+      ((hasDerivAt_id (Complex.equivRealProdCLM.symm ζ)).const_mul (q.endSign : ℂ))
+  have h := abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart hf
+    (by rw [← hφ]; exact det_fderiv_positiveEndChart_pos q ζ) J u g (B := B) (by rwa [← hφ])
+  rwa [← hφ] at h
+
+end TauCeti.Floer

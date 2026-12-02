@@ -57,6 +57,9 @@ that of its base and fibres.
 * `TauCeti.isNConnected_sphereBundleProj`, `TauCeti.simplyConnectedSpace_sphereBundle_iff`: its
   connectivity.
 * `TauCeti.isCoveringMap_sphereBundleProj`: in rank one it is a covering map.
+* `TauCeti.natCard_sphereBundleProj_preimage_singleton`,
+  `TauCeti.finite_sphereBundleProj_preimage_singleton`: in rank one its fibres have exactly two
+  points.
 
 ## References
 
@@ -75,12 +78,12 @@ noncomputable section
 open Bundle Metric Module Set Topology
 open scoped Topology.Homotopy
 
-universe v w
+universe v w uE
 
 namespace TauCeti
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  {E : B → Type uE} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
 
 section Nonempty
 
@@ -114,14 +117,13 @@ namespace Bundle.Trivialization
 open TauCeti
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  {E : B → Type uE} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, NormedSpace ℝ (E b)] (e : Trivialization F (π F E)) [e.IsLinear ℝ]
 
 /-- A linear chart sends unit vectors over its base set to nonzero vectors. -/
 private theorem apply_snd_ne_zero_of_mem_sphereBundle {v : TauCeti.sphereBundle F E}
     (hv : (v : TotalSpace F E).proj ∈ e.baseSet) : (e v).2 ≠ 0 :=
-  (e.linearEquivAt ℝ _ hv).map_ne_zero_iff.2
-    (norm_ne_zero_iff.1 (by rw [mem_sphereBundle.1 v.property]; exact one_ne_zero))
+  (e.linearEquivAt ℝ _ hv).map_ne_zero_iff.2 (snd_ne_zero_of_mem_sphereBundle v.property)
 
 variable [FiberBundle F E] [VectorBundle ℝ F E]
 
@@ -264,7 +266,7 @@ end Bundle.Trivialization
 namespace TauCeti
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  {E : B → Type uE} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 variable (F E) in
@@ -275,6 +277,11 @@ and no separation or paracompactness assumption on the base, is needed. -/
 theorem exists_trivialization_sphereBundleProj (hnorm : Continuous fun v : TotalSpace F E ↦ ‖v.snd‖)
     (b : B) : ∃ e : Trivialization (sphere (0 : F) 1) (sphereBundleProj F E), b ∈ e.baseSet :=
   ⟨(trivializationAt F E b).sphereBundle hnorm, mem_baseSet_trivializationAt F E b⟩
+
+section Fibrations
+
+variable {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 variable (F E) in
 /-- **The sphere bundle of a real vector bundle is a Serre fibration.** -/
@@ -320,6 +327,8 @@ theorem simplyConnectedSpace_sphereBundle_iff (hnorm : Continuous fun v : TotalS
     SimplyConnectedSpace (sphereBundle F E) ↔ SimplyConnectedSpace B :=
   (isNConnected_sphereBundleProj E hnorm hF).simplyConnectedSpace_iff hn
 
+end Fibrations
+
 variable (F E) in
 /-- **The sphere bundle of a line bundle is a covering.** For a real vector bundle of rank one whose
 fibre norm is continuous on the total space, the projection `S(E) → B` is a covering map, with
@@ -328,5 +337,26 @@ theorem isCoveringMap_sphereBundleProj (hnorm : Continuous fun v : TotalSpace F 
     (hF : finrank ℝ F = 1) : IsCoveringMap (sphereBundleProj F E) :=
   haveI := discreteTopology_sphere_of_finrank_eq_one hF (0 : F) 1
   IsFiberBundle.isCoveringMap (exists_trivialization_sphereBundleProj F E hnorm)
+
+variable (F E) in
+/-- In rank one, every fibre of the sphere bundle `S(E) → B` consists of exactly two points, the two
+unit vectors of the fibre of `E`. -/
+theorem natCard_sphereBundleProj_preimage_singleton (hF : finrank ℝ F = 1) (b : B) :
+    Nat.card (sphereBundleProj F E ⁻¹' {b}) = 2 := by
+  have hE : finrank ℝ (E b) = 1 := ((trivializationAt F E b).continuousLinearEquivAt ℝ b
+    (mem_baseSet_trivializationAt F E b)).toLinearEquiv.finrank_eq.trans hF
+  have : Nontrivial (E b) := Module.nontrivial_of_finrank_eq_succ hE
+  -- The unit sphere of the line `E b` is a unit vector `v` and its antipode `-v ≠ v`.
+  obtain ⟨v, hv⟩ := (NormedSpace.sphere_nonempty (x := (0 : E b))).2 zero_le_one
+  rw [← range_sphereBundleFiberIncl,
+    Nat.card_range_of_injective (isEmbedding_sphereBundleFiberIncl F E b).injective,
+    sphere_eq_pair_of_finrank_eq_one hE hv, Nat.card_coe_set_eq, Set.ncard_pair]
+  exact fun h ↦ ne_neg_of_mem_unit_sphere ℝ ⟨v, hv⟩ (Subtype.ext h)
+
+variable (F E) in
+/-- In rank one, the fibres of the sphere bundle `S(E) → B` are finite. -/
+theorem finite_sphereBundleProj_preimage_singleton (hF : finrank ℝ F = 1) (b : B) :
+    Finite (sphereBundleProj F E ⁻¹' {b}) :=
+  Nat.finite_of_card_ne_zero (by simp [natCard_sphereBundleProj_preimage_singleton F E hF b])
 
 end TauCeti

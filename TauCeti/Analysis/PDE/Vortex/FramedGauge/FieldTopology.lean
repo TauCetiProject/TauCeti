@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Vortex.Divisor
+public import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Limit
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
-import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 
 /-!
@@ -30,8 +31,13 @@ function, and the topology is the one induced by this map. For `s ≥ 0` this ma
 For `s > 1`, convergence in this topology implies uniform convergence of the fields
 (`TauCeti.Vortex.SobolevFieldSpace.tendstoUniformly_of_tendsto`), by the quantitative Sobolev
 embedding `|g(z)| ≤ C ‖g‖_{H^s}` for continuous representatives
-(`TemperedDistribution.tendstoUniformly_of_tendsto_toBesselPotentialSpace`). Two consequences
-for the gauge theory of `A_m^k` follow from the locally uniform statements already available.
+(`TemperedDistribution.tendstoUniformly_of_tendsto_toBesselPotentialSpace`). For `s ≥ 0`,
+convergence gives `L²` convergence of the coordinates of the fields
+(`TauCeti.Vortex.SobolevFieldSpace.tendsto_eLpNorm_sub_of_tendsto`). For `s > 1`, the points
+where the section of a field has modulus at most `c < 1` form a compact set
+(`TauCeti.Vortex.SobolevFieldSpace.isCompact_setOf_norm_sectionValue_le`), since `|α| → 1` at
+infinity. Two consequences for the gauge theory of `A_m^k` follow from the locally uniform
+statements already available.
 
 * **The divisor is continuous.** If fields converge in `A_m^s`, `s > 1`, the zero divisors of
   their sections converge in `Sym ℂ m`
@@ -54,9 +60,15 @@ The continuity of the gauge action on `A_m^k` and the resulting Hausdorff quotie
 * `TauCeti.Vortex.SobolevFieldSpace f m s`: the continuous fields of `A_m^s`, with the topology
   of `A_m^s`.
 * `TauCeti.Vortex.SobolevFieldSpace.subRef`: the coordinates of `x - x_m` in `H^s(ℂ)`, each
-  determined by its `L²` function (`TauCeti.Vortex.SobolevFieldSpace.subRef_eq_iff`).
+  determined by its `L²` function (`TauCeti.Vortex.SobolevFieldSpace.subRef_eq_iff`); for
+  `s > 1` its continuous representative is `z ↦ x(z)ⱼ - x_m(z)ⱼ`
+  (`TauCeti.Vortex.SobolevFieldSpace.toZeroAtInfty_subRef_apply`).
 * `TauCeti.Vortex.SobolevFieldSpace.toFramedFieldSpace`: a continuous field as an element of
   `A_m^s`.
+* `TauCeti.Vortex.SobolevFieldSpace.reference`: the reference field `x_m` as a continuous field of
+  `A_m^s`, with coordinates `0` (`TauCeti.Vortex.SobolevFieldSpace.subRef_reference`).
+* `TauCeti.Vortex.SobolevFieldSpace.congrOrder`: the identity of fields between `A_m^s` and
+  `A_m^s'` for equal orders `s = s'`, as a homeomorphism.
 
 ## References
 
@@ -153,7 +165,7 @@ private theorem mem_realSobolevFunctions_sub (x : SobolevFieldSpace f m s) (j : 
 
 /-- **The `j`-th coordinate of `x - x_m` in `H^s(ℂ)`**: the element of the Bessel-potential space
 whose `L²` function is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`
-(`SobolevFieldSpace.coeFn_toLp_inclusion_subRef`). -/
+(`SobolevFieldSpace.coeFn_inclusionLp_subRef`). -/
 def subRef (x : SobolevFieldSpace f m s) (j : Fin 4) : H^{s}(ℂ) :=
   (mem_realSobolevFunctions.1
     (mem_realSobolevFunctions_sub x j)).choose_spec.2.toBesselPotentialSpace
@@ -188,12 +200,24 @@ private theorem continuous_ofReal_sub (x : SobolevFieldSpace f m s) (j : Fin 4) 
       ((EuclideanSpace.proj j).continuous.comp (contDiff_referenceField f m).continuous))
 
 /-- The `L²` function of `subRef x j` is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`. -/
-theorem coeFn_toLp_inclusion_subRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
-    ⇑(inclusion h (subRef x j)).toLp =ᵐ[volume]
+theorem coeFn_inclusionLp_subRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
+    ⇑(inclusionLp h (subRef x j)) =ᵐ[volume]
       fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
   obtain ⟨u, hu, hux, hae⟩ := exists_eq_subRef x j
-  rw [← hux, toLp_inclusion_toBesselPotentialSpace h _ rfl]
+  rw [← hux, ← toLp_inclusion, toLp_inclusion_toBesselPotentialSpace h _ rfl]
   exact hae
+
+/-- **The Sobolev embedding of the coordinate `subRef x j`**: for `s > 1`, the continuous
+representative of `subRef x j` is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`, at every
+point. -/
+theorem toZeroAtInfty_subRef_apply (hs : finrank ℝ ℂ < 2 * s) (x : SobolevFieldSpace f m s)
+    (j : Fin 4) (w : ℂ) :
+    toZeroAtInfty hs (subRef x j) w = ((x w j - referenceField f m w j : ℝ) : ℂ) := by
+  have h0 : 0 ≤ s := TauCeti.nonneg_of_finrank_lt_two_mul hs
+  have hae := (coeFn_inclusionLp_ae_eq_toZeroAtInfty (hs := hs) h0 (subRef x j)).symm.trans
+    (coeFn_inclusionLp_subRef h0 x j)
+  exact congrFun ((Continuous.ae_eq_iff_eq volume (toZeroAtInfty hs _).continuous
+    (continuous_ofReal_sub x j)).1 hae) w
 
 /-- **The coordinate `subRef x j` is characterized by its `L²` function**: for `s ≥ 0`, an element
 `e ∈ H^s(ℂ)` is the coordinate `j` of `x - x_m` exactly when its `L²` function is almost
@@ -201,9 +225,34 @@ everywhere the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`. -/
 theorem subRef_eq_iff (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) (e : H^{s}(ℂ)) :
     subRef x j = e ↔
       ⇑(inclusion h e).toLp =ᵐ[volume] fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
-  refine ⟨fun hxe ↦ hxe ▸ coeFn_toLp_inclusion_subRef h x j, fun he ↦ ?_⟩
-  rw [subRef_eq_toBesselPotentialSpace x j (memSobolev_toLp_inclusion h e) he]
-  exact toBesselPotentialSpace_memSobolev_toLp_inclusion h e
+  refine ⟨fun hxe ↦ by rw [← hxe, toLp_inclusion]; exact coeFn_inclusionLp_subRef h x j,
+    fun he ↦ ?_⟩
+  rw [subRef_eq_toBesselPotentialSpace x j (memSobolev_inclusionLp h e) (by rwa [← toLp_inclusion])]
+  exact toBesselPotentialSpace_memSobolev_inclusionLp h e
+
+variable (f m s) in
+/-- **The reference field `x_m` as a continuous field of `A_m^s`**, the base point of the
+coordinates of `A_m^s` (`SobolevFieldSpace.subRef_reference`). -/
+def reference : SobolevFieldSpace f m s :=
+  ⟨referenceField f m, referenceField_mem_framedFieldSpace f m s,
+    (contDiff_referenceField f m).continuous⟩
+
+@[simp]
+theorem coe_reference : ⇑(reference f m s) = referenceField f m :=
+  (rfl)
+
+/-- As an element of `A_m^s`, the reference field is `x_m`. -/
+@[simp]
+theorem toFramedFieldSpace_reference :
+    (reference f m s).toFramedFieldSpace =
+      ⟨referenceField f m, referenceField_mem_framedFieldSpace f m s⟩ :=
+  (rfl)
+
+/-- The coordinates of the reference field vanish. -/
+@[simp]
+theorem subRef_reference (h : 0 ≤ s) (j : Fin 4) : subRef (reference f m s) j = 0 := by
+  rw [subRef_eq_iff h, map_zero, toLp_zero]
+  exact (Lp.coeFn_zero ℂ 2 (volume : Measure ℂ)).trans (.of_forall fun z ↦ by simp)
 
 /-- For `s ≥ 0`, a continuous field of `A_m^s` is determined by the coordinates of `x - x_m` in
 `H^s(ℂ)`. -/
@@ -213,9 +262,9 @@ theorem subRef_injective (h : 0 ≤ s) :
   ext z j
   -- The complexified coordinates of `x - x_m` and `y - x_m` agree almost everywhere, and they are
   -- continuous, so they agree everywhere.
-  have hae := (coeFn_toLp_inclusion_subRef h x j).symm.trans
-    ((congrArg (fun a ↦ ⇑(inclusion h (a j)).toLp) hxy).eventuallyEq.trans
-      (coeFn_toLp_inclusion_subRef h y j))
+  have hae := (coeFn_inclusionLp_subRef h x j).symm.trans
+    ((congrArg (fun a ↦ ⇑(inclusionLp h (a j))) hxy).eventuallyEq.trans
+      (coeFn_inclusionLp_subRef h y j))
   have heq := congrFun
     ((continuous_ofReal_sub x j).ae_eq_iff_eq volume (continuous_ofReal_sub y j) |>.1 hae) z
   exact sub_left_inj.1 (Complex.ofReal_injective heq)
@@ -246,6 +295,28 @@ theorem tendsto_iff {ι : Type*} {l : Filter ι} {xs : ι → SobolevFieldSpace 
 theorem t2Space (h : 0 ≤ s) : T2Space (SobolevFieldSpace f m s) :=
   (isEmbedding_subRef h).t2Space
 
+/-- **Equal orders give the same fields.** For `s = s'`, the continuous fields of `A_m^s` and of
+`A_m^s'` are the same functions, and this is the identity on them as a homeomorphism. It
+identifies, for instance, the spaces of order `↑(k + 1)` and `↑k + 1`, whose orders are equal but
+not definitionally. -/
+def congrOrder {s' : ℝ} (h : s = s') : SobolevFieldSpace f m s ≃ₜ SobolevFieldSpace f m s' where
+  toFun x := ⟨x, h ▸ x.mem_framedFieldSpace, x.continuous⟩
+  invFun x := ⟨x, h.symm ▸ x.mem_framedFieldSpace, x.continuous⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by subst h; exact continuous_id
+  continuous_invFun := by subst h; exact continuous_id
+
+@[simp]
+theorem coe_congrOrder {s' : ℝ} (h : s = s') (x : SobolevFieldSpace f m s) :
+    ⇑(congrOrder h x) = ⇑x :=
+  (rfl)
+
+@[simp]
+theorem congrOrder_symm {s' : ℝ} (h : s = s') :
+    (congrOrder (f := f) (m := m) h).symm = congrOrder h.symm :=
+  (rfl)
+
 /-- **Convergence in `A_m^s`, `s > 1`, implies uniform convergence of the fields.** -/
 theorem tendstoUniformly_of_tendsto (hs : 1 < s) {ι : Type*} {l : Filter ι}
     {xs : ι → SobolevFieldSpace f m s} {x : SobolevFieldSpace f m s} (h : Tendsto xs l (𝓝 x)) :
@@ -263,6 +334,65 @@ theorem tendstoUniformly_of_tendsto (hs : 1 < s) {ι : Type*} {l : Filter ι}
     rw [Complex.isometry_ofReal.dist_eq, dist_sub_right]
   rw [Metric.tendstoUniformly_iff] at hj ⊢
   simpa only [hdist] using hj
+
+/-- The `j`-th coordinate of the difference of two continuous fields of `A_m^s` is continuous. -/
+theorem continuous_apply_sub (x y : SobolevFieldSpace f m s) (j : Fin 4) :
+    Continuous fun z ↦ x z j - y z j :=
+  ((EuclideanSpace.proj j).continuous.comp x.continuous).sub
+    ((EuclideanSpace.proj j).continuous.comp y.continuous)
+
+/-- The `L²` function of `subRef x j - subRef y j` is the complexification of the coordinate
+difference `z ↦ x(z)ⱼ - y(z)ⱼ`. -/
+theorem coeFn_inclusionLp_subRef_sub_subRef (h : 0 ≤ s) (x y : SobolevFieldSpace f m s)
+    (j : Fin 4) :
+    ⇑(inclusionLp h (subRef x j - subRef y j)) =ᵐ[volume] fun z ↦ ((x z j - y z j : ℝ) : ℂ) := by
+  filter_upwards [coeFn_inclusionLp_subRef h x j, coeFn_inclusionLp_subRef h y j,
+    Lp.coeFn_sub (inclusionLp h (subRef x j)) (inclusionLp h (subRef y j))] with z h₁ h₂ h₃
+  rw [map_sub, h₃, Pi.sub_apply, h₁, h₂]
+  push_cast
+  ring
+
+/-- **Convergence in `A_m^s` gives `L²` convergence of the coordinates**, for `s ≥ 0`: if fields
+`xᵢ → x` in `A_m^s`, then each coordinate `xᵢ(z)ⱼ - x(z)ⱼ` tends to zero in `L²`. -/
+theorem tendsto_eLpNorm_sub_of_tendsto (h : 0 ≤ s) {ι : Type*} {l : Filter ι}
+    {xs : ι → SobolevFieldSpace f m s} {x : SobolevFieldSpace f m s} (hx : Tendsto xs l (𝓝 x))
+    (j : Fin 4) : Tendsto (fun i ↦ eLpNorm (fun z ↦ xs i z j - x z j) 2 volume) l (𝓝 0) := by
+  set T : ι → Lp ℂ 2 (volume : Measure ℂ) := fun i ↦
+    (inclusion h (subRef (xs i) j - subRef x j)).toLp
+  have hT : Tendsto T l (𝓝 0) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    have hsub := tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_iff.1 hx j)
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_) hsub
+    rw [sub_zero, norm_toLp_eq]
+    exact norm_inclusion_apply_le h _
+  have hae (i : ι) : (T i : ℂ → ℂ) =ᵐ[volume] fun z ↦ ((xs i z j - x z j : ℝ) : ℂ) := by
+    simpa only [T, toLp_inclusion] using coeFn_inclusionLp_subRef_sub_subRef h (xs i) x j
+  have hlim := ((continuous_eNorm.tendsto 0).comp hT)
+  rw [eNorm_zero] at hlim
+  refine hlim.congr fun i ↦ ?_
+  simp only [Function.comp_apply, Lp.eNorm_def]
+  rw [eLpNorm_congr_ae (hae i)]
+  have hc := continuous_apply_sub (xs i) x j
+  exact eLpNorm_congr_norm_ae (Complex.continuous_ofReal.comp hc).aestronglyMeasurable
+    hc.aestronglyMeasurable (Eventually.of_forall fun z ↦ by rw [Complex.norm_real])
+
+/-- **The set where the section is small is compact.** For `s > 1` and `c < 1`, the points where
+the section of a field of `A_m^s` has modulus at most `c` form a compact set, since `|α| → 1` at
+infinity. -/
+theorem isCompact_setOf_norm_sectionValue_le (hs : 1 < s) (x : SobolevFieldSpace f m s)
+    {c : ℝ} (hc : c < 1) : IsCompact {z | ‖sectionValue x z‖ ≤ c} := by
+  have hev : ∀ᶠ z in cocompact ℂ, c < ‖sectionValue x z‖ := by
+    rcases lt_or_ge c 0 with hc0 | hc0
+    · exact Eventually.of_forall fun z ↦ hc0.trans_le (norm_nonneg _)
+    filter_upwards [(tendsto_normSq_of_mem_framedFieldSpace hs x.mem_framedFieldSpace
+      x.continuous).eventually (lt_mem_nhds (by nlinarith : c ^ 2 < 1))] with z hz
+    exact lt_norm_sectionValue_of_sq_lt hz
+  obtain ⟨t, ht, hts⟩ := mem_cocompact.1 hev
+  refine ht.of_isClosed_subset
+    (isClosed_le (continuous_sectionValue x.continuous).norm continuous_const) fun z hz ↦ ?_
+  by_contra hzt
+  have h1 : c < ‖sectionValue x z‖ := hts hzt
+  exact absurd hz (not_le.2 h1)
 
 /-- **Continuity of the divisor on `A_m^s`**, `s > 1`. If fields `xs i` converge to `x` in `A_m^s`,
 and the zero multiplicities of their sections are the counts of `E i` and of `D` in `Sym ℂ m`,

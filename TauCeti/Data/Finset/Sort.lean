@@ -11,6 +11,8 @@ public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Finset.Nat
+public import TauCeti.Data.List.Sort
+public import TauCeti.Data.List.Zip
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.List.Chain
 import Mathlib.Order.Interval.Finset.Fin
@@ -59,6 +61,11 @@ Every nonempty finset can be listed by a monotone sequence strictly increasing t
 
 If every element of `I` is at most `s ≤ t`, the sequence `⊥`, the elements of `I` in increasing
 order, `s`, then constantly `t`, is monotone in `ℕ`, `Finset.monotone_bot_orderEmbOfFin_snoc`.
+
+The differences of consecutive elements of the sorted list of a finset `s`, closed up by a value
+`c`, form the image of `s` under any map giving the distance to the next element of `s`, and the
+distance to `c` from the largest element
+(`Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map`).
 
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
 
@@ -305,6 +312,19 @@ theorem card_filter_lt_orderEmbOfFin (s : Finset α) {k : ℕ} (h : #s = k) (m :
   simp only [Function.comp_def, RelEmbedding.coe_toEmbedding, OrderEmbedding.lt_iff_lt,
     filter_gt_eq_Iio, Fin.card_Iio]
 
+/-- An element is the `m`-th smallest in `s` exactly when it belongs to `s` and
+exactly `m` members of `s` lie strictly below it. -/
+theorem orderEmbOfFin_eq_iff (s : Finset α) {k : ℕ} (h : #s = k) (m : Fin k) (a : α) :
+    s.orderEmbOfFin h m = a ↔ a ∈ s ∧ #{b ∈ s | b < a} = m := by
+  constructor
+  · rintro rfl
+    exact ⟨orderEmbOfFin_mem s h m, card_filter_lt_orderEmbOfFin s h m⟩
+  · rintro ⟨ha, hcount⟩
+    have hrange : a ∈ Set.range (s.orderEmbOfFin h) := (range_orderEmbOfFin s h).symm ▸ ha
+    obtain ⟨n, rfl⟩ := Set.mem_range.mp hrange
+    have hmn : m = n := Fin.ext (hcount.symm.trans (card_filter_lt_orderEmbOfFin s h n))
+    exact congrArg (s.orderEmbOfFin h) hmn
+
 /-- For a predicate `p` that passes to smaller elements, the `m`-th element of `s` in increasing
 order satisfies `p` exactly when more than `m` elements of `s` satisfy `p`. -/
 theorem lt_card_filter_iff_apply_orderEmbOfFin_of_imp (s : Finset α) {k : ℕ} (h : #s = k)
@@ -526,6 +546,36 @@ theorem monotone_bot_orderEmbOfFin_snoc {T : Type*} [LinearOrder T] [OrderBot T]
     · have hne : n ≠ I.card := by omega
       have h1 : ¬n + 1 ≤ I.card := by omega
       simp [hn, hnI, hncard, hne, h1]
+
+section SortedDifferences
+
+variable {β : Type*} [LinearOrder β] [Sub β]
+
+/-- The differences of consecutive entries of the sorted list of a finite set `s`, closed up by
+`c`, form the multiset image of `s` under any function `F` such that `F y` is the distance from
+`y` to the next element of `s` above it, and `c - y` when `y` is the largest element of `s`. -/
+theorem coe_zipWith_sub_sort_tail_append_singleton_eq_map (s : Finset β) (c : β) {F : β → β}
+    (hF : ∀ y ∈ s, (∀ z, IsLeast ((s : Set β) ∩ Set.Ioi y) z → F y = z - y) ∧
+      (IsGreatest (s : Set β) y → F y = c - y)) :
+    ((List.zipWith (· - ·) ((s.sort (· ≤ ·)).tail ++ [c]) (s.sort (· ≤ ·)) : List β) :
+      Multiset β) = s.val.map F := by
+  set l := s.sort (· ≤ ·) with hl
+  have hset : (s : Set β) = {x | x ∈ l} := by ext; simp [hl]
+  have key : List.zipWith (· - ·) (l.tail ++ [c]) l = l.map F := by
+    refine List.ext_getElem (by simp; omega) fun i _ h₂ => ?_
+    have hi : i < l.length := by simpa using h₂
+    have hmem : l[i] ∈ s := (mem_sort _).1 (List.getElem_mem hi)
+    rw [List.getElem_zipWith_sub_tail_append_singleton, List.getElem_map]
+    by_cases h' : i + 1 < l.length
+    · have h1 := (sortedLT_sort s).isLeast_inter_Ioi_getElem_succ h'
+      rw [← hset] at h1
+      rw [dite_eq_left h', (hF _ hmem).1 _ h1]
+    · have h1 := (sortedLT_sort s).sortedLE.isGreatest_getElem_of_not_succ_lt hi h'
+      rw [← hset] at h1
+      rw [dite_eq_right h', (hF _ hmem).2 h1]
+  rw [key, ← Multiset.map_coe, hl, sort_eq]
+
+end SortedDifferences
 
 end Finset
 

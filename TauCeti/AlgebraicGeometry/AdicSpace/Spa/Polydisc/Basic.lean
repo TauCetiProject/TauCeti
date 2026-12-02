@@ -49,10 +49,20 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
   `mem_closedPolydisc_iff` as its membership rule.
 * `TauCeti.ValuationSpectrum.evalAtHom`: evaluation of restricted power series at `a ∈ (A°)ᵏ`, as a
   ring homomorphism `A⟨T⟩ →+* A`.
+* `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom`: evaluation at a bundled tuple
+  `a : Fin k → A°` as a ring homomorphism `A⟨T⟩ →+* A` (with continuity
+  `TauCeti.ValuationSpectrum.continuous_evalAtPowerBoundedHom` and generator simp lemmas
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_weightedX`,
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_weightedC`, and
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_weightedPolynomialHom`).
 * `TauCeti.ValuationSpectrum.evalAtAlgHom`: the same evaluation as an algebra homomorphism
   `A⟨T⟩ →ₐ[A] A`.
 * `TauCeti.ValuationSpectrum.classicalPoint`: the classical point of the closed polydisc attached
   to a point of `Spa (A, A°)` and a tuple `a ∈ (A°)ᵏ`.
+* `TauCeti.ValuationSpectrum.normClassicalPoint`: over a complete ultrametric normed field `K`,
+  the canonical classical point attached to `normSpaPoint K` and `a : Fin k → K°`.
+* `TauCeti.ValuationSpectrum.rationalPoints`: the locus of `K`-rational points of
+  `closedPolydisc k K`.
 * `TauCeti.ValuationSpectrum.taylorHom`: the translation `Tᵢ ↦ Tᵢ + aᵢ` of `A⟨T⟩` by
   `a ∈ (A°)ᵏ`.
 * `TauCeti.ValuationSpectrum.taylorEquiv`: the same translation as a ring automorphism, with
@@ -63,10 +73,19 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
 * `TauCeti.ValuationSpectrum.continuous_evalAtHom` and
   `TauCeti.ValuationSpectrum.evalAtHom_mem_powerBoundedSubring`: evaluation at `a` is a morphism
   of Huber pairs `(A⟨T⟩, A⟨T⟩°) → (A, A°)`.
+* `TauCeti.ValuationSpectrum.evalAtHom_weightedPolynomialHom`: on polynomials, `evalAtHom` agrees
+  with `MvPolynomial.eval`.
 * `TauCeti.ValuationSpectrum.evalAtHom_surjective`: evaluation is surjective with closed kernel;
   over a field this kernel is a maximal ideal with residue field finite over the field.
 * `TauCeti.ValuationSpectrum.classicalPoint_vle`: the classical point compares `f` and `g` as `x`
   compares `f (a)` and `g (a)`.
+* `TauCeti.ValuationSpectrum.classicalPoint_eq_normClassicalPoint`,
+  `TauCeti.ValuationSpectrum.normClassicalPoint_mem_basicOpen_iff`,
+  `TauCeti.ValuationSpectrum.normClassicalPoint_mem_rationalSubset_iff`,
+  `TauCeti.ValuationSpectrum.range_normClassicalPoint_eq_rationalPoints`, and
+  `TauCeti.ValuationSpectrum.range_classicalPoint_eq_rationalPoints`: every `x : Spa (K, K°)`
+  yields `normClassicalPoint`, its basic-open and rational-subset membership reduces to norm
+  inequalities on evaluations, and it sweeps out `rationalPoints k K`.
 * `TauCeti.ValuationSpectrum.classicalPoint_injective`: when `x` has trivial support, the
   classical points are parametrised faithfully by `(A°)ᵏ`;
   `TauCeti.ValuationSpectrum.classicalPoint_injective_of_isField` is the case of a field.
@@ -94,6 +113,10 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
 * `TauCeti.ValuationSpectrum.valuation_weightedX_sub_weightedC_eq_of_lt` and
   `TauCeti.ValuationSpectrum.norm_sub_le_of_valuation_eq`: comparisons of the values of a point
   on linear polynomials `Tᵢ - b`, through the constant `b₂ - b₁ = (Tᵢ - b₁) - (Tᵢ - b₂)`.
+* `TauCeti.ValuationSpectrum.eq_classicalPoint_zero`,
+  `TauCeti.ValuationSpectrum.subsingleton_closedPolydisc_zero`, and
+  `TauCeti.ValuationSpectrum.range_classicalPoint_zero_eq_univ`: in dimension `0`, every point of
+  `closedPolydisc 0 K` is the unique classical point.
 
 ## References
 
@@ -151,6 +174,21 @@ theorem comap_weightedC_mem_spa (v : closedPolydisc k A) :
       (isPowerBounded_weightedC _ (mem_powerBoundedSubring.mp ha)))
           (closedPolydisc_def k A ▸ v.property)
 
+variable {k A} in
+/-- The preimage of a basic open `R(T/s)` (`rationalSubset`) in the closed polydisc
+`closedPolydisc k A` is open. -/
+theorem isOpen_val_preimage_rationalSubset_closedPolydisc
+    (T : Finset (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight))
+    (s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
+    IsOpen (Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T s :
+      Set (closedPolydisc k A)) := by
+  have h := isOpen_val_preimage_rationalSubset
+    (powerBoundedSubring (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A))
+      isWeightFamily_one_weight)) T s
+  rw [← closedPolydisc_def] at h
+  exact h
+
 end Polydisc
 
 section ClassicalPoints
@@ -166,10 +204,34 @@ noncomputable def evalAtHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i))
   weightedEvalHom isWeightFamily_one_weight continuousAt_id
     ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id A) a).2 ha)
 
+/-- `evalAtHom` is `TauCeti.Huber.weightedEvalHom` along `RingHom.id A`. -/
+theorem evalAtHom_eq_weightedEvalHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) :
+    evalAtHom a ha = weightedEvalHom isWeightFamily_one_weight continuousAt_id
+      ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id A) a).2 ha) :=
+  (rfl)
+
+/-- **Evaluation at a bundled power-bounded tuple `a : Fin k → A°`** as a ring homomorphism
+`A⟨T₁, …, Tₖ⟩ →+* A`. -/
+noncomputable def evalAtPowerBoundedHom (a : Fin k → powerBoundedSubring A) :
+    weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight →+* A :=
+  evalAtHom (fun i ↦ (a i : A)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
+
+/-- Unfolding `evalAtPowerBoundedHom a` to `evalAtHom` on the coerced tuple. -/
+theorem evalAtPowerBoundedHom_apply (a : Fin k → powerBoundedSubring A)
+    (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
+    evalAtPowerBoundedHom a f =
+      evalAtHom (fun i ↦ (a i : A)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
+  (rfl)
+
 /-- Evaluation at `a` is continuous. -/
 theorem continuous_evalAtHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) :
     Continuous (evalAtHom a ha) :=
   continuous_weightedEvalHom _ _ _
+
+/-- Evaluation at a bundled power-bounded tuple `a : Fin k → A°` is continuous. -/
+theorem continuous_evalAtPowerBoundedHom (a : Fin k → powerBoundedSubring A) :
+    Continuous (evalAtPowerBoundedHom a) :=
+  continuous_evalAtHom _ _
 
 /-- Evaluation at `a` sends the variable `Tᵢ` to `aᵢ`. -/
 @[simp]
@@ -177,11 +239,41 @@ theorem evalAtHom_weightedX (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i))
     evalAtHom a ha (weightedX _ isWeightFamily_one_weight i) = a i :=
   weightedEvalHom_weightedX _ _ _ i
 
+/-- Evaluation at `a : Fin k → A°` sends the variable `Tᵢ` to `(a i : A)`. -/
+@[simp]
+theorem evalAtPowerBoundedHom_weightedX (a : Fin k → powerBoundedSubring A) (i : Fin k) :
+    evalAtPowerBoundedHom a (weightedX _ isWeightFamily_one_weight i) = (a i : A) :=
+  evalAtHom_weightedX _ _ i
+
 /-- Evaluation at `a` fixes the constants. -/
 @[simp]
 theorem evalAtHom_weightedC (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) (c : A) :
     evalAtHom a ha (weightedC _ isWeightFamily_one_weight c) = c :=
   weightedEvalHom_weightedC _ _ _ c
+
+/-- Evaluation at `a : Fin k → A°` fixes the constants. -/
+@[simp]
+theorem evalAtPowerBoundedHom_weightedC (a : Fin k → powerBoundedSubring A) (c : A) :
+    evalAtPowerBoundedHom a (weightedC _ isWeightFamily_one_weight c) = c :=
+  evalAtHom_weightedC _ _ c
+
+/-- On polynomials, `evalAtHom a ha` agrees with `MvPolynomial.eval a`. -/
+@[simp]
+theorem evalAtHom_weightedPolynomialHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i))
+    (p : MvPolynomial (Fin k) A) :
+    evalAtHom a ha (weightedPolynomialHom _ isWeightFamily_one_weight p) =
+      MvPolynomial.eval a p :=
+  DFunLike.congr_fun (MvPolynomial.ringHom_ext
+    (f := (evalAtHom a ha).comp (weightedPolynomialHom _ isWeightFamily_one_weight))
+    (g := MvPolynomial.eval a) (fun _ ↦ by simp) (fun _ ↦ by simp)) p
+
+/-- On polynomials, `evalAtPowerBoundedHom a` agrees with `MvPolynomial.eval` at `(a · : A)`. -/
+@[simp]
+theorem evalAtPowerBoundedHom_weightedPolynomialHom (a : Fin k → powerBoundedSubring A)
+    (p : MvPolynomial (Fin k) A) :
+    evalAtPowerBoundedHom a (weightedPolynomialHom _ isWeightFamily_one_weight p) =
+      MvPolynomial.eval (fun i ↦ (a i : A)) p :=
+  evalAtHom_weightedPolynomialHom _ _ p
 
 /-- Evaluation at `a ∈ (A°)ᵏ` as an `A`-algebra map `A⟨T₁, …, Tₖ⟩ → A`. -/
 noncomputable def evalAtAlgHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) :
@@ -624,6 +716,136 @@ theorem norm_sub_le_of_valuation_eq {k : ℕ} {v : closedPolydisc k K} {i : Fin 
   refine (Valuation.map_sub _ _ _).trans (max_le h₁.le ?_)
   rwa [h₂, closedPolydisc_valuation_weightedC_le_iff]
 
+section Complete
+
+variable {k : ℕ} [CompleteSpace K]
+
+/-- **The canonical classical point of `closedPolydisc k K`** attached to an integral tuple
+`a : Fin k → K°`, obtained by pulling back the canonical norm point `normSpaPoint K` along
+evaluation at `a`. -/
+noncomputable def normClassicalPoint (a : Fin k → powerBoundedSubring K) :
+    closedPolydisc k K :=
+  classicalPoint (normSpaPoint K) (fun i ↦ (a i : K))
+    (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
+
+/-- Unfolding equation for `normClassicalPoint`. -/
+theorem normClassicalPoint_def (a : Fin k → powerBoundedSubring K) :
+    normClassicalPoint a =
+      classicalPoint (normSpaPoint K) (fun i ↦ (a i : K))
+        (fun i ↦ mem_powerBoundedSubring.mp (a i).property) :=
+  (rfl)
+
+/-- Every classical point attached to any `x : Spa (K, K°)` equals `normClassicalPoint`. -/
+theorem classicalPoint_eq_normClassicalPoint (x : spa (powerBoundedSubring K)) (a : Fin k → K)
+    (ha : ∀ i, IsPowerBounded (a i)) :
+    classicalPoint x a ha =
+      normClassicalPoint fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩ := by
+  rw [Subsingleton.elim x (normSpaPoint K), normClassicalPoint_def]
+
+/-- `normClassicalPoint a` compares series by the norms of their evaluations at `a`. -/
+@[simp]
+theorem normClassicalPoint_vle (a : Fin k → powerBoundedSubring K)
+    (f g : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (normClassicalPoint a).val.toValuativeRel.vle f g ↔
+      ‖evalAtPowerBoundedHom a f‖ ≤ ‖evalAtPowerBoundedHom a g‖ := by
+  rw [normClassicalPoint_def, classicalPoint_vle,
+    vle_iff_norm_le_of_mem_spa (normSpaPoint K).property, evalAtPowerBoundedHom_apply,
+    evalAtPowerBoundedHom_apply]
+
+/-- Membership of `normClassicalPoint a` in a basic open `Spv(K⟨T⟩)(f/s)` is the norm inequality
+`‖f(a)‖ ≤ ‖s(a)‖` together with `s(a) ≠ 0`. -/
+theorem normClassicalPoint_mem_basicOpen_iff (a : Fin k → powerBoundedSubring K)
+    (f s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (normClassicalPoint a).val ∈ basicOpen f s ↔
+      ‖evalAtPowerBoundedHom a f‖ ≤ ‖evalAtPowerBoundedHom a s‖ ∧
+      evalAtPowerBoundedHom a s ≠ 0 := by
+  simp only [mem_basicOpen_iff, normClassicalPoint_vle, map_zero, norm_zero, norm_le_zero_iff]
+
+/-- Membership of `normClassicalPoint a` in a rational subset `R(T/s)` of `closedPolydisc k K`
+is the family of norm inequalities `‖t(a)‖ ≤ ‖s(a)‖` for `t ∈ T` together with `s(a) ≠ 0`. -/
+theorem normClassicalPoint_mem_rationalSubset_iff (a : Fin k → powerBoundedSubring K)
+    (T : Finset (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K))
+      isWeightFamily_one_weight))
+    (s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (normClassicalPoint a).val ∈ rationalSubset (powerBoundedSubring _) T s ↔
+      (∀ t ∈ T, ‖evalAtPowerBoundedHom a t‖ ≤ ‖evalAtPowerBoundedHom a s‖) ∧
+      evalAtPowerBoundedHom a s ≠ 0 := by
+  have hmem : (normClassicalPoint a).val ∈ spa (powerBoundedSubring _) :=
+    closedPolydisc_def k K ▸ (normClassicalPoint a).property
+  simp only [mem_rationalSubset_iff, hmem, true_and, normClassicalPoint_vle, map_zero,
+    norm_zero, norm_le_zero_iff]
+
+/-- Distinct integral tuples give distinct canonical classical points. -/
+theorem normClassicalPoint_injective :
+    Function.Injective (normClassicalPoint (k := k) (K := K)) := by
+  intro a b hab
+  have h := classicalPoint_injective_of_isField (Field.toIsField K) (normSpaPoint K)
+    (a₁ := ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property⟩)
+    (a₂ := ⟨fun i ↦ (b i : K), fun i ↦ mem_powerBoundedSubring.mp (b i).property⟩) hab
+  exact funext fun i ↦ Subtype.ext (congrFun (congrArg Subtype.val h) i)
+
+end Complete
+
+/-- **The `K`-rational locus of the closed polydisc `closedPolydisc k K`**: the set of
+`K`-rational classical points parametrised by integral tuples `a : Fin k → K°`. -/
+noncomputable def rationalPoints (k : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K]
+    [CompleteSpace K] : Set (closedPolydisc k K) :=
+  Set.range (normClassicalPoint (k := k) (K := K))
+
+/-- The range of `normClassicalPoint` is `rationalPoints k K`. -/
+@[simp]
+theorem range_normClassicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K] :
+    Set.range (normClassicalPoint (k := k) (K := K)) = rationalPoints k K :=
+  (rfl)
+
+/-- Every `classicalPoint x a ha` lies in `rationalPoints k K`. -/
+theorem classicalPoint_mem_rationalPoints {k : ℕ} [CompleteSpace K]
+    (x : spa (powerBoundedSubring K)) (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i)) :
+    classicalPoint x a ha ∈ rationalPoints k K := by
+  rw [classicalPoint_eq_normClassicalPoint]
+  exact Set.mem_range_self _
+
+/-- Every `x : Spa (K, K°)` sweeps out the same locus `rationalPoints k K`. -/
+theorem range_classicalPoint_eq_rationalPoints {k : ℕ} [CompleteSpace K]
+    (x : spa (powerBoundedSubring K)) :
+    Set.range (fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
+        classicalPoint x a.val a.property) = rationalPoints k K := by
+  ext v
+  simp only [rationalPoints, Set.mem_range, Subtype.exists, classicalPoint_eq_normClassicalPoint]
+  exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨_, h⟩, fun ⟨a, h⟩ ↦
+    ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property, h⟩⟩
+
 end NormedField
+
+section DimensionZero
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+
+/-- **In dimension `0`, every point of `closedPolydisc 0 K` is the unique classical point.** -/
+theorem eq_classicalPoint_zero (x : spa (powerBoundedSubring K)) (v : closedPolydisc 0 K) :
+    v = classicalPoint x Fin.elim0 (fun i ↦ i.elim0) := by
+  let e := weightedRestrictedSubringFinZeroEquiv (fun _ : Fin 0 ↦ ({1} : Set K))
+  have he : ∀ a : K, e.symm a = weightedC _ isWeightFamily_one_weight a := fun a ↦
+    Subtype.ext (by simp [e])
+  refine Subtype.ext (ext' fun f g ↦ ?_)
+  rw [← e.symm_apply_apply f, ← e.symm_apply_apply g, he, he,
+    closedPolydisc_vle_weightedC_iff, classicalPoint_vle, evalAtHom_weightedC,
+    evalAtHom_weightedC, vle_iff_norm_le_of_mem_spa x.property]
+
+/-- In dimension `0`, `closedPolydisc 0 K` has at most one point. -/
+instance subsingleton_closedPolydisc_zero : Subsingleton (closedPolydisc 0 K) where
+  allEq v w := by
+    let x : spa (powerBoundedSubring K) := ⟨_, comap_weightedC_mem_spa v⟩
+    rw [eq_classicalPoint_zero x v, eq_classicalPoint_zero x w]
+
+/-- **In dimension `0`, the classical points exhaust `closedPolydisc 0 K`.** -/
+theorem range_classicalPoint_zero_eq_univ (x : spa (powerBoundedSubring K)) :
+    Set.range (fun a : {a : Fin 0 → K // ∀ i, IsPowerBounded (a i)} ↦
+      classicalPoint x a.val a.property) = Set.univ := by
+  ext v
+  simp only [Set.mem_range, Set.mem_univ, iff_true]
+  exact ⟨⟨Fin.elim0, fun i ↦ i.elim0⟩, (eq_classicalPoint_zero x v).symm⟩
+
+end DimensionZero
 
 end TauCeti.ValuationSpectrum

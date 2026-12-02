@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.Data.ENat.Lattice
 public import TauCeti.CategoryTheory.Abelian.Injective.MinimalCoresolution
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Abelian.Injective.Basic
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # Dominant dimension
@@ -228,13 +231,6 @@ section Abelian
 
 variable [Abelian C]
 
-/-- Projective-injective objects are closed under binary biproducts. -/
-private theorem projective_and_injective_biprod (A B : C) (hA : Projective A ∧ Injective A)
-    (hB : Projective B ∧ Injective B) : Projective (A ⊞ B) ∧ Injective (A ⊞ B) := by
-  obtain ⟨_, _⟩ := hA
-  obtain ⟨_, _⟩ := hB
-  exact ⟨inferInstance, inferInstance⟩
-
 /-- **Projective-injective coresolutions.** In an abelian category, `X` has a projective-injective
 coresolution with `n` terms exactly when there is an exact sequence `0 → X → I⁰ → ⋯ → Iⁿ⁻¹` with
 every `Iⁱ` projective and injective. -/
@@ -248,14 +244,46 @@ theorem hasProjectiveInjectiveCoresolution_iff {X : C} {n : ℕ} :
 retract of `Y`. -/
 theorem HasProjectiveInjectiveCoresolution.of_retract {X Y : C} {n : ℕ} (r : Retract X Y)
     (h : HasProjectiveInjectiveCoresolution Y n) : HasProjectiveInjectiveCoresolution X n :=
-  ObjectProperty.IsSyzygy.of_retract (fun _ h ↦ h.2) projective_and_injective_biprod r h
+  ObjectProperty.IsSyzygy.of_retract (fun _ h ↦ h.2)
+    (fun A B ↦ projective_and_injective_biprod A B) r h
 
 /-- Projective-injective coresolutions of an extension: if the ends of a short exact sequence have
 projective-injective coresolutions with `n` terms, so does the middle. -/
 theorem HasProjectiveInjectiveCoresolution.of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     {n : ℕ} (h₁ : HasProjectiveInjectiveCoresolution S.X₁ n)
     (h₃ : HasProjectiveInjectiveCoresolution S.X₃ n) : HasProjectiveInjectiveCoresolution S.X₂ n :=
-  ObjectProperty.IsSyzygy.of_shortExact (fun _ h ↦ h.2) projective_and_injective_biprod hS h₁ h₃
+  ObjectProperty.IsSyzygy.of_shortExact (fun _ h ↦ h.2)
+    (fun A B ↦ projective_and_injective_biprod A B) hS h₁ h₃
+
+/-- An object of injective dimension at most `n` is projective and injective if it has an
+initial segment of a projective-injective coresolution with `n + 1` terms.
+Exactness is required only at the starting object and the first `n` projective-injective terms. -/
+theorem HasProjectiveInjectiveCoresolution.projective_and_injective_of_hasInjectiveDimensionLE
+    {X : C} {n : ℕ} (h : HasProjectiveInjectiveCoresolution X (n + 1))
+    (hdim : HasInjectiveDimensionLE X n) : Projective X ∧ Injective X := by
+  induction n generalizing X with
+  | zero =>
+    obtain ⟨I, f, hmono, hP, _⟩ := ObjectProperty.isSyzygy_one_iff.mp h
+    have hI : Injective X := (injective_iff_hasInjectiveDimensionLE_zero (X := X)).mpr hdim
+    have := (TauCeti.injective_iff_forall_isSplitMono X).mp hI f
+    let r : Retract X I := ⟨f, retraction f, IsSplitMono.id f⟩
+    exact ⟨r.projective, hI⟩
+  | succ n ih =>
+    obtain ⟨S, hS, ⟨e⟩, ⟨hP, hI⟩, h₃⟩ := (ObjectProperty.isSyzygy_succ_iff _ (n + 1) X).1 h
+    have hdim₁ := hasInjectiveDimensionLT_of_iso e (n + 2)
+    have hdim₃ := (hS.hasInjectiveDimensionLT_X₃_iff n hI).mpr hdim₁
+    have : Projective S.X₃ := (ih h₃ hdim₃).1
+    let s := ShortComplex.ShortExact.splittingOfProjective (S := S) hS
+    let r : Retract X S.X₂ := e.retract.trans ⟨S.f, s.r, s.f_r⟩
+    exact ⟨r.projective, r.injective⟩
+
+/-- If an object of injective dimension at most `n` is not both projective and injective,
+its dominant dimension is at most `n`. -/
+theorem dominantDimension_le_of_hasInjectiveDimensionLE {X : C} {n : ℕ}
+    (hdim : HasInjectiveDimensionLE X n) (hX : ¬ (Projective X ∧ Injective X)) :
+    dominantDimension X ≤ n :=
+  dominantDimension_le_natCast_iff.mpr
+    fun h ↦ hX (h.projective_and_injective_of_hasInjectiveDimensionLE hdim)
 
 /-- **The case `dom.dim X ≥ 1`.** It holds exactly when `X` embeds into a projective-injective
 object. -/

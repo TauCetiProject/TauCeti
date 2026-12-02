@@ -13,6 +13,7 @@ public import Mathlib.Data.List.Chain
 public import Mathlib.Data.List.Nodup
 public import TauCeti.Combinatorics.Network.Basic
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+public import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Directed walks along an explicit arrow family
@@ -40,6 +41,8 @@ capacity; for residual capacities these are augmenting walks.
 * `TauCeti.ArrowWalk Q s t`: directed walks from `s` to `t` along the arrow family `Q`.
 * `TauCeti.ArrowWalk.arrows`: the arrows traversed by a walk, in order.
 * `TauCeti.ArrowWalk.IsPath` and `TauCeti.ArrowWalk.IsCycle`: directed paths and cycles.
+* `TauCeti.ArrowWalk.extractPath`: a simple path extracted from a walk without introducing arrows
+  or vertices.
 * `TauCeti.Assignment.IsAcyclic`: arrow assignments whose positive support contains no directed
   cycle.
 * `TauCeti.ArrowWalk.bottleneck`: the least capacity along a walk that traverses an arrow.
@@ -66,6 +69,8 @@ capacity; for residual capacities these are augmenting walks.
   cycles traverse every arrow at most once.
 * `TauCeti.ArrowWalk.exists_isPath_arrows_subset`: every walk contains a path with the same
   endpoints.
+* `TauCeti.ArrowWalk.exists_eq_comp_comp_of_not_isPath`: a walk that is not a path runs around a
+  closed walk of positive length.
 * `TauCeti.ArrowWalk.exists_isPath_interior_notMem`: every walk from a vertex of `A` to a vertex
   of `B` contains a path from a vertex of `A` to a vertex of `B` with no other vertex in `A` or
   `B`, traversing only arrows of the walk.
@@ -265,19 +270,12 @@ the vertex sequence of a walk from `s` to `t`. -/
 theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ Nonempty (Q v w))
     {s t : V} (hs : l.head? = some s) (ht : l.getLast? = some t) :
     ∃ p : ArrowWalk Q s t, p.vertices = l := by
-  induction l using List.reverseRecOn generalizing t with
-  | nil => simp at hs
-  | append_singleton l x ih =>
-    rw [List.getLast?_concat, Option.some_inj] at ht
-    subst ht
-    rcases List.eq_nil_or_concat' l with rfl | ⟨l', y, rfl⟩
-    · simp only [List.nil_append, List.head?_singleton, Option.some_inj] at hs
-      subst hs
-      exact ⟨nil _, rfl⟩
-    · rw [List.isChain_append] at hl
-      obtain ⟨p, hp⟩ := ih hl.1 (by simpa using hs) List.getLast?_concat
-      obtain ⟨e⟩ := hl.2.2 y (by simp) x rfl
-      exact ⟨p.cons e, by rw [vertices_cons, hp, List.concat_eq_append]⟩
+  obtain _ | ⟨a, l⟩ := l
+  · simp at hs
+  obtain rfl : a = s := by simpa using hs
+  obtain ⟨b, p, hp⟩ := @Quiver.Path.exists_vertices_eq_of_isChain V ⟨Q⟩ a l hl
+  obtain rfl : b = t := by simpa [← hp] using ht
+  exact ⟨p, hp⟩
 
 /-- When at most one arrow runs from any vertex to any other, a walk is determined by its
 vertices. -/
@@ -360,11 +358,32 @@ theorem IsPath.of_comp_right {s t x : V} {p : ArrowWalk Q s t} {p' : ArrowWalk Q
   rw [isPath_def, hcomp] at hp
   exact hp.of_append_right
 
+/-- A composition is a path exactly when both constituents are paths and no vertex before the
+joining point in the first constituent occurs in the second. -/
+theorem isPath_comp {s t x : V} (p : ArrowWalk Q s t) (q : ArrowWalk Q t x) :
+    (p.comp q).IsPath ↔
+      p.IsPath ∧ q.IsPath ∧ p.vertices.dropLast.Disjoint q.vertices := by
+  constructor
+  · intro h
+    refine ⟨h.of_comp_left, h.of_comp_right, ?_⟩
+    rw [isPath_def, vertices_comp] at h
+    exact List.disjoint_of_nodup_append h
+  · rintro ⟨hp, hq, hdisj⟩
+    rw [isPath_def, vertices_comp]
+    exact List.Nodup.append (List.dropLast_sublist p.vertices |>.nodup ((isPath_def p).mp hp))
+      ((isPath_def q).mp hq) hdisj
+
 /-- The walk before the last arrow of a path is a path. -/
 theorem IsPath.of_cons {s t x : V} {p : ArrowWalk Q s t} {e : Q t x} (hp : (p.cons e).IsPath) :
     p.IsPath := by
   rw [isPath_def, vertices_cons, List.concat_eq_append] at hp
   exact hp.sublist (List.sublist_append_left _ _)
+
+/-- A path followed by an arrow to a vertex that the path does not visit is a path. -/
+theorem IsPath.cons {s t x : V} {p : ArrowWalk Q s t} (hp : p.IsPath) (hx : x ∉ p.vertices)
+    (e : Q t x) : (p.cons e).IsPath := by
+  rw [isPath_def, vertices_cons]
+  exact hp.concat hx
 
 /-- The last vertex of a path is not a vertex of the walk before its last arrow. -/
 theorem IsPath.target_notMem_vertices_of_cons {s t x : V} {p : ArrowWalk Q s t} {e : Q t x}
@@ -468,12 +487,26 @@ theorem exists_isPath_arrows_subset {s t : V} (p : ArrowWalk Q s t) :
       rw [arrows_comp]
       exact List.mem_append_left _ ha
     · -- `y` is new: extend `p'` by `e`
-      have hv : (p'.cons e).vertices = p'.vertices.concat y :=
-        @Quiver.Path.vertices_cons V ⟨Q⟩ _ _ _ p' e
-      refine ⟨p'.cons e, by rw [isPath_def, hv]; exact hp'.concat hy, ?_⟩
+      refine ⟨p'.cons e, hp'.cons hy e, ?_⟩
       rw [arrows_cons]
       exact List.append_subset.2
         ⟨List.subset_append_of_subset_left _ hsub, List.subset_append_right _ _⟩
+
+/-- A walk that is not a path runs around a closed walk of positive length: it is
+`p₁.comp (c.comp p₂)` for some closed walk `c` with `0 < c.length`. -/
+theorem exists_eq_comp_comp_of_not_isPath {s t : V} {p : ArrowWalk Q s t} (hp : ¬p.IsPath) :
+    ∃ (v : V) (p₁ : ArrowWalk Q s v) (c : ArrowWalk Q v v) (p₂ : ArrowWalk Q v t),
+      0 < c.length ∧ p = p₁.comp (c.comp p₂) := by
+  induction p with
+  | nil => exact absurd (isPath_nil s) hp
+  | @cons x y p e ih =>
+    by_cases hpath : IsPath (Q := Q) p
+    · -- `p` is a path, so the last arrow returns to a vertex `y` of `p`
+      have hy : y ∈ vertices (Q := Q) p := by_contra fun hy ↦ hp (hpath.cons hy e)
+      obtain ⟨p₁, p₂, rfl⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ p _ hy
+      exact ⟨y, p₁, cons (Q := Q) p₂ e, nil y, by simp, by simp [comp]⟩
+    · obtain ⟨v, p₁, c, p₂, hc, rfl⟩ := ih hpath
+      exact ⟨v, p₁, c, cons (Q := Q) p₂ e, hc, by simp [comp]⟩
 
 /-- A walk traversing only arrows of another walk from the same vertex visits only vertices of that
 walk. -/
@@ -481,6 +514,46 @@ theorem vertices_subset_of_arrows_subset {s t t' : V} {p : ArrowWalk Q s t}
     {p' : ArrowWalk Q s t'} (h : p'.arrows ⊆ p.arrows) : p'.vertices ⊆ p.vertices := by
   rw [vertices_eq_cons_map_target_arrows p', vertices_eq_cons_map_target_arrows p]
   exact List.cons_subset_cons _ (List.map_subset _ h)
+
+private noncomputable def extractionData {s t : V} (p : ArrowWalk Q s t) :
+    {q : ArrowWalk Q s t // q.IsPath ∧ q.arrows ⊆ p.arrows} := by
+  classical
+  by_cases hp : p.IsPath
+  · exact ⟨p, hp, fun _ ↦ id⟩
+  · let h := p.exists_isPath_arrows_subset
+    exact ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2⟩
+
+/-- Choose a simple path with the same endpoints as `p`, using only arrows traversed by `p`.
+An already simple path is left unchanged. -/
+noncomputable def extractPath {s t : V} (p : ArrowWalk Q s t) : ArrowWalk Q s t :=
+  (extractionData p).val
+
+/-- The path extracted from a directed walk is simple. -/
+@[simp]
+theorem isPath_extractPath {s t : V} (p : ArrowWalk Q s t) : p.extractPath.IsPath :=
+  (extractionData p).property.1
+
+/-- Extracting a path introduces no arrows. -/
+theorem arrows_extractPath_subset {s t : V} (p : ArrowWalk Q s t) :
+    p.extractPath.arrows ⊆ p.arrows :=
+  (extractionData p).property.2
+
+/-- Extracting a path introduces no vertices. -/
+theorem vertices_extractPath_subset {s t : V} (p : ArrowWalk Q s t) :
+    p.extractPath.vertices ⊆ p.vertices :=
+  vertices_subset_of_arrows_subset p.arrows_extractPath_subset
+
+/-- Extracting a path from an already simple path leaves it unchanged. -/
+theorem IsPath.extractPath_eq_self {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) :
+    p.extractPath = p := by
+  classical
+  simp [extractPath, extractionData, hp]
+
+/-- A directed walk is fixed by path extraction exactly when it is already a path. -/
+@[simp]
+theorem extractPath_eq_self_iff_isPath {s t : V} {p : ArrowWalk Q s t} :
+    p.extractPath = p ↔ p.IsPath :=
+  ⟨fun h ↦ h ▸ p.isPath_extractPath, IsPath.extractPath_eq_self⟩
 
 /-- A vertex of a walk other than its source is a vertex after the first. -/
 theorem mem_tail_vertices_of_ne {s t v : V} {p : ArrowWalk Q s t} (hv : v ∈ p.vertices)

@@ -6,8 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
-public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Range
 public import TauCeti.Analysis.SpecificLimits.RegularizedInverse
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -199,6 +200,18 @@ theorem toEuclideanLin_covariancePseudoInverse {C : Matrix ι ι ℝ} (hC : C.Po
   (LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse _).mp
     (isMoorePenroseInverse_covariancePseudoInverse hC)
 
+/-- The covariance pseudoinverse is the inverse of the covariance operator on its range,
+extended by zero on the orthogonal complement. -/
+theorem toEuclideanLin_covariancePseudoInverse_eq_rangeEquiv_symm_comp
+    {C : Matrix ι ι ℝ} (hC : C.PosSemidef) :
+    C.covariancePseudoInverse.toEuclideanLin =
+      C.toEuclideanLin.range.subtype ∘ₗ
+        (isPositive_toEuclideanLin_iff.mpr hC).isSymmetric.rangeEquiv.symm.toLinearMap ∘ₗ
+          C.toEuclideanLin.range.orthogonalProjectionOnto.toLinearMap := by
+  rw [toEuclideanLin_covariancePseudoInverse hC]
+  exact LinearMap.IsSymmetric.moorePenroseInverse_eq_rangeEquiv_symm_comp
+    (isPositive_toEuclideanLin_iff.mpr hC).isSymmetric
+
 /-- At positive-definite covariance, the pseudoinverse is the ordinary inverse. -/
 theorem covariancePseudoInverse_of_posDef {C : Matrix ι ι ℝ} (hC : C.PosDef) :
     C.covariancePseudoInverse = C⁻¹ := by
@@ -274,6 +287,21 @@ theorem covariancePseudoInverse_sqrt_mul_sqrt (C : Matrix ι ι ℝ) :
     (CFC.sqrt C).covariancePseudoInverse * CFC.sqrt C = C.covariancePseudoInverse * C := by
   rw [← (commute_covariancePseudoInverse (CFC.sqrt C)).eq,
     sqrt_mul_covariancePseudoInverse_sqrt, (commute_covariancePseudoInverse C).eq]
+
+/-- Sandwiching the covariance pseudoinverse between two copies of the covariance square root
+gives the covariance's pseudoinverse times the covariance. The identity holds for every `C`; when
+`C.PosSemidef`, both sides are the orthogonal projection onto the range of `C`, and otherwise
+both sides are zero. -/
+@[simp]
+theorem sqrt_mul_covariancePseudoInverse_mul_sqrt (C : Matrix ι ι ℝ) :
+    CFC.sqrt C * C.covariancePseudoInverse * CFC.sqrt C = C.covariancePseudoInverse * C := by
+  by_cases hC : C.PosSemidef
+  · have hcomm : Commute (CFC.sqrt C) C.covariancePseudoInverse := by
+      rw [CFC.sqrt_eq_cfc]
+      exact Commute.cfc_nnreal (commute_covariancePseudoInverse C) NNReal.sqrt
+    rw [hcomm.eq, mul_assoc, CFC.sqrt_mul_sqrt_self C hC.nonneg]
+  · have hn : ¬ 0 ≤ C := fun h ↦ hC (nonneg_iff_posSemidef.mp h)
+    simp [hC, CFC.sqrt_of_not_nonneg hn]
 
 /-- The covariance pseudoinverse is the limit of `(C² + ε I)⁻¹ C` as positive `ε` tends to zero.
 The limit includes zero covariance and empty coordinate types. -/

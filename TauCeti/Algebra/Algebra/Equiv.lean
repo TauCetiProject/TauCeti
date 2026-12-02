@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
 /-!
@@ -13,10 +14,13 @@ import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
-(`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`). For inverses, Mathlib's
+(`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
+`AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
 `AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
-(`AlgEquiv.subsingleton_of_subsingleton_aut`).
+(`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
+endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
+same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -48,6 +52,23 @@ theorem toRingEquiv_mul (σ τ : A ≃ₐ[R] A) :
     ((σ * τ : A ≃ₐ[R] A) : A ≃+* A) = (τ : A ≃+* A).trans σ :=
   (rfl)
 
+/-- A power of an algebra automorphism has underlying ring automorphism equal to the same power of
+its underlying ring automorphism. -/
+@[simp]
+theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
+    ((σ ^ n : A ≃ₐ[R] A) : A ≃+* A) = (σ : A ≃+* A) ^ n := by
+  simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
+    map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
+
+/-- The multiplicative order of an algebra automorphism agrees with that of its underlying ring
+automorphism. -/
+@[simp]
+theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = orderOf σ := by
+  simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
+    orderOf_injective (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A)
+      (fun _ _ h ↦ AlgEquiv.toRingEquiv_injective (by
+        simpa only [MulSemiringAction.toRingEquiv_algEquiv] using h)) σ
+
 /-- If an algebra `B` has no nontrivial automorphisms, then there is at most one isomorphism from
 any algebra onto `B`. -/
 theorem subsingleton_of_subsingleton_aut {B : Type*} [Semiring B] [Algebra R B]
@@ -67,6 +88,16 @@ theorem pow_apply_eq_mul_pow (σ : A ≃ₐ[R] A) {u c : A} (hc : σ c = c) (h :
   induction k with
   | zero => simp
   | succ k ih => simp only [pow_succ', mul_apply, ih, map_mul, map_pow, h, hc, mul_assoc]
+
+/-- A group homomorphism `f` into the algebra endomorphisms, lifted to the units and then to the
+algebra automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by `f`: the automorphism
+attached to `g` applies `f g`. -/
+theorem algHomUnitsEquiv_comp_toHomUnits_apply {G : Type*} [Group G] (f : G →* (A →ₐ[R] A))
+    (g : G) (x : A) : (algHomUnitsEquiv R A).toMonoidHom.comp f.toHomUnits g x = f g x := by
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, algHomUnitsEquiv_apply_apply,
+    MonoidHom.coe_toHomUnits]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom,
+    OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass]
 
 end Semiring
 

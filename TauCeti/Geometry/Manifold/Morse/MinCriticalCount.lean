@@ -19,6 +19,7 @@ import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
+import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Morse.TwoCriticalPoints
 
 /-!
@@ -29,7 +30,9 @@ points of a smooth real function on `M`, the number `c(M)` of Lusternik–Schnir
 takes values in `ℕ∞` and minimizes over **all** smooth functions, with no Morse condition: a
 function with infinitely many critical points contributes `⊤` and so never lowers the minimum.
 Since `ℕ∞` is well-ordered, the minimum is attained by a smooth function
-(`TauCeti.exists_totalCriticalCount_eq_minCriticalCount`).
+(`TauCeti.exists_totalCriticalCount_eq_minCriticalCount`). It is a diffeomorphism invariant
+(`Diffeomorph.minCriticalCount_eq`): a diffeomorphism carries the critical points of the pullback
+of a function onto those of the function.
 
 On a compact boundaryless manifold the minimum is finite (`TauCeti.minCriticalCount_ne_top`):
 a Morse function exists, and it has finitely many critical points. Together with attainment this
@@ -68,7 +71,9 @@ The minimum is additive over a finite cover by pairwise disjoint open sets
 (`TauCeti.minCriticalCount_eq_sum`), in particular over the connected components of a locally
 connected manifold with finitely many components
 (`TauCeti.minCriticalCount_eq_sum_connectedComponents`): a smooth function restricts to smooth
-functions on the pieces, and smooth functions on the pieces glue to a smooth function. On a compact
+functions on the pieces, and smooth functions on the pieces glue to a smooth function. For the same
+reason it is additive over disjoint unions `M ⊕ M'` (`TauCeti.minCriticalCount_sum`); two disjoint
+spheres have `c = 2 + 2 = 4` (`TauCeti.minCriticalCount_sum_sphere`). On a compact
 boundaryless manifold of positive dimension every component is a compact manifold with at least two
 points, so every continuous function has at least twice as many critical points as there are
 components (`TauCeti.two_mul_card_connectedComponents_le_totalCriticalCount`), hence so does `c(M)`
@@ -80,6 +85,7 @@ components (`TauCeti.two_mul_card_connectedComponents_le_totalCriticalCount`), h
 * `TauCeti.minCriticalCount_le` and `TauCeti.le_minCriticalCount_iff`: its characterization as
   the greatest lower bound of the critical counts of smooth functions.
 * `TauCeti.exists_totalCriticalCount_eq_minCriticalCount`: the minimum is attained.
+* `Diffeomorph.minCriticalCount_eq`: the minimum is a diffeomorphism invariant.
 * `TauCeti.minCriticalCount_ne_top`: the minimum is finite on a compact manifold.
 * `TauCeti.lsCategoryCount_univ_le_minCriticalCount`: the Lusternik–Schnirelmann lower bound.
 * `TauCeti.lsCupLength_add_one_le_minCriticalCount`: the cup-length lower bound for nonempty `M`.
@@ -94,6 +100,8 @@ components (`TauCeti.two_mul_card_connectedComponents_le_totalCriticalCount`), h
 * `TauCeti.minCriticalCount_projectivization_real_fin_three`: `c(ℝP²) = 3`.
 * `TauCeti.minCriticalCount_eq_sum` and `TauCeti.minCriticalCount_eq_sum_connectedComponents`:
   the minimum is additive over finite disjoint open covers and over connected components.
+* `TauCeti.minCriticalCount_sum` and `TauCeti.minCriticalCount_sum_sphere`: the minimum is
+  additive over disjoint unions `M ⊕ M'`, so two disjoint spheres have `c = 4`.
 * `TauCeti.two_mul_card_connectedComponents_le_minCriticalCount`: each component of a compact
   boundaryless manifold of positive dimension contributes at least two to `c(M)`.
 * `TauCeti.card_add_one_le_totalCriticalCount_torus` and
@@ -193,17 +201,54 @@ theorem minCriticalCount_eq_sum_connectedComponents [LocallyConnectedSpace M]
   minCriticalCount_eq_sum _ ConnectedComponents.pairwise_disjoint_opens
     ConnectedComponents.iSup_opens
 
+/-- **`c(M)` of a disjoint union.** The minimal number of critical points of a smooth function on
+`M ⊕ M'` is the sum of those of `M` and `M'`: a smooth function on `M ⊕ M'` is a pair of smooth
+functions on the summands, and its critical points are theirs. -/
+@[simp]
+theorem minCriticalCount_sum {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M'] :
+    minCriticalCount I (M ⊕ M') = minCriticalCount I M + minCriticalCount I M' := by
+  refine le_antisymm ?_ (le_minCriticalCount_iff.2 fun F hF ↦ ?_)
+  · obtain ⟨f, hf, hfc⟩ := exists_totalCriticalCount_eq_minCriticalCount (I := I) (M := M)
+    obtain ⟨g, hg, hgc⟩ := exists_totalCriticalCount_eq_minCriticalCount (I := I) (M := M')
+    calc minCriticalCount I (M ⊕ M') ≤ totalCriticalCount I (Sum.elim f g) :=
+          minCriticalCount_le (hf.sumElim hg)
+      _ = minCriticalCount I M + minCriticalCount I M' := by
+        rw [totalCriticalCount_sumElim, hfc, hgc]
+  · rw [← Sum.elim_comp_inl_inr F, totalCriticalCount_sumElim]
+    exact add_le_add (minCriticalCount_le (hF.comp ContMDiff.inl))
+      (minCriticalCount_le (hF.comp ContMDiff.inr))
+
+/-- A diffeomorphism `Φ : M ≃ M'` matches the critical points of `f ∘ Φ` with those of `f`, so
+every smooth function on `M'` pulls back to one on `M` with as many critical points. -/
+private theorem minCriticalCount_le_of_diffeomorph {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] (Φ : M ≃ₘ⟮I, I'⟯ M') : minCriticalCount I M ≤ minCriticalCount I' M' := by
+  refine le_minCriticalCount_iff.2 fun g hg ↦ ?_
+  calc minCriticalCount I M ≤ totalCriticalCount I (g ∘ Φ) :=
+        minCriticalCount_le (hg.comp Φ.contMDiff)
+    _ = totalCriticalCount I' g := by
+      rw [totalCriticalCount_def, totalCriticalCount_def,
+        Φ.isLocalDiffeomorph.criticalPoints_comp (by simp)]
+      exact encard_preimage_of_bijective Φ.toEquiv.bijective _
+
+/-- **`c(M)` is a diffeomorphism invariant.** Diffeomorphic manifolds, possibly modelled on
+different spaces, have the same minimal number of critical points of a smooth function. -/
+theorem _root_.Diffeomorph.minCriticalCount_eq {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] (Φ : M ≃ₘ⟮I, I'⟯ M') : minCriticalCount I M = minCriticalCount I' M' :=
+  (minCriticalCount_le_of_diffeomorph Φ).antisymm (minCriticalCount_le_of_diffeomorph Φ.symm)
+
 section Boundaryless
 
 variable [I.Boundaryless] [CompactSpace M]
 
 /-- On a compact boundaryless manifold, `c(M) = 0` exactly when `M` is empty: on a nonempty one
-every continuous function has a critical point. -/
+every function has a critical point. -/
 theorem minCriticalCount_eq_zero_iff : minCriticalCount I M = 0 ↔ IsEmpty M := by
   refine ⟨fun h ↦ not_nonempty_iff.1 fun hM ↦ ?_, fun _ ↦ minCriticalCount_of_isEmpty⟩
-  obtain ⟨f, hf, hfc⟩ := exists_totalCriticalCount_eq_minCriticalCount (I := I) (M := M)
+  obtain ⟨f, -, hfc⟩ := exists_totalCriticalCount_eq_minCriticalCount (I := I) (M := M)
   rw [h, totalCriticalCount_def, encard_eq_zero] at hfc
-  exact (criticalPoints_nonempty (I := I) hf.continuous).ne_empty hfc
+  exact (criticalPoints_nonempty (I := I) (f := f)).ne_empty hfc
 
 /-- On a compact boundaryless manifold with at least two points, every smooth function has at
 least two critical points, so `2 ≤ c(M)`. -/
@@ -290,10 +335,17 @@ theorem minCriticalCount_sphere : minCriticalCount (𝓡 n) (sphere (0 : E) 1) =
     nontrivial_of_finrank_pos (by rw [Fact.out (p := finrank ℝ E = n + 1)]; lia)
   obtain ⟨v⟩ : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
   have : Nontrivial (sphere (0 : E) 1) := ⟨⟨v, -v, ne_neg_of_mem_unit_sphere ℝ v⟩⟩
-  refine le_antisymm ((minCriticalCount_le (contMDiff_sphereHeight v)).trans_eq ?_)
-    two_le_minCriticalCount
-  rw [totalCriticalCount_def, criticalPoints_sphereHeight,
-    encard_pair (ne_neg_of_mem_unit_sphere ℝ v)]
+  exact le_antisymm ((minCriticalCount_le (contMDiff_sphereHeight v)).trans_eq
+    (totalCriticalCount_sphereHeight v)) two_le_minCriticalCount
+
+/-- **The minimal number of critical points of two disjoint spheres is `4`.** It is `2 + 2`, one
+pair of poles of a height function on each sphere, a value that a count for connected manifolds
+only, such as Takens' `F(M)`, does not define. -/
+theorem minCriticalCount_sum_sphere {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
+    [Fact (finrank ℝ E' = n + 1)] :
+    minCriticalCount (𝓡 n) (sphere (0 : E) 1 ⊕ sphere (0 : E') 1) = 4 := by
+  rw [minCriticalCount_sum, minCriticalCount_sphere, minCriticalCount_sphere]
+  norm_num
 
 end Sphere
 

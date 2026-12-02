@@ -620,6 +620,21 @@ theorem explicitRes1_mk (S : Subgroup G) (c : Z1 G M) :
         continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) c : H1 S M) :=
   explicitMap1_mk G M S M _ _ _ _ c
 
+variable {G M} in
+/-- **Restriction of characters.** For trivial coefficients, restricting a class of `H¹(G, M)`
+to a subgroup `S` restricts the continuous homomorphism `G → M` it represents. -/
+@[simp]
+theorem H1EquivOfSmulEqSelf_explicitRes1 (htriv : ∀ (g : G) (m : M), g • m = m)
+    (S : Subgroup G) (x : H1 G M) :
+    Additive.toMul (H1EquivOfSmulEqSelf (fun (s : S) (m : M) ↦ htriv s m)
+        (explicitRes1 G M S x)) =
+      (Additive.toMul (H1EquivOfSmulEqSelf htriv x)).comp
+        (ContinuousMonoidHom.subgroupSubtype S) := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    ext s
+    simp [explicitRes1_mk, cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply]
+
 /-- Restriction on explicit `H¹` is the compatible-pair pullback along the inclusion of the
 subgroup with the identity on the coefficients, the degree-one counterpart of
 `TauCeti.ContCohomology.explicitRes0_eq_explicitMap0`. -/
@@ -1007,6 +1022,19 @@ theorem explicitCoeff2Equiv_symm_apply [ContinuousMul G] {N : Type uN} [AddCommG
         he' x :=
   (rfl)
 
+/-- For a bijective equivariant homomorphism `f` of discrete modules, the equivalence
+`explicitCoeff1Equiv` built from `AddEquiv.ofBijective f hf` agrees pointwise with
+`explicitCoeff1`. -/
+theorem explicitCoeff1Equiv_ofBijective_apply [DiscreteTopology M] {N : Type uN}
+    [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+    [ContinuousSMul G N] {f : M →+[G] N} (hf : Function.Bijective f) (x : H1 G M) :
+    explicitCoeff1Equiv G M (AddEquiv.ofBijective f hf) continuous_of_discreteTopology
+        continuous_of_discreteTopology (AddEquiv.ofBijective_smul hf) x =
+      explicitCoeff1 G M f continuous_of_discreteTopology x := by
+  rw [explicitCoeff1Equiv_apply]
+  exact congrArg (fun φ : M →+[G] N => explicitCoeff1 G M φ continuous_of_discreteTopology x)
+    (AddEquiv.ofBijective_toDistribMulActionHom hf)
+
 /-- A bijective equivariant homomorphism of discrete coefficient modules induces a bijection on
 explicit first cohomology. -/
 theorem explicitCoeff1_bijective [DiscreteTopology M] {N : Type uN} [AddCommGroup N]
@@ -1019,10 +1047,8 @@ theorem explicitCoeff1_bijective [DiscreteTopology M] {N : Type uN} [AddCommGrou
   have e : ⇑(explicitCoeff1Equiv G M (AddEquiv.ofBijective f hf)
       continuous_of_discreteTopology continuous_of_discreteTopology
       (AddEquiv.ofBijective_smul hf)) =
-      ⇑(explicitCoeff1 G M f continuous_of_discreteTopology) := funext fun x => by
-    rw [explicitCoeff1Equiv_apply]
-    exact congrArg (fun φ : M →+[G] N => explicitCoeff1 G M φ continuous_of_discreteTopology x)
-      (AddEquiv.ofBijective_toDistribMulActionHom hf)
+      ⇑(explicitCoeff1 G M f continuous_of_discreteTopology) :=
+    funext (explicitCoeff1Equiv_ofBijective_apply G M hf)
   rwa [e] at h
 
 /-- A bijective equivariant homomorphism of discrete coefficient modules induces a bijection on

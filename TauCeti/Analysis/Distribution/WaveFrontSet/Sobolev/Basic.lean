@@ -57,6 +57,8 @@ its `H^s` wave front set is the whole punctured fibre over the point, since the 
 * `Distribution.sobolevWaveFrontSet_smul`, `Distribution.sobolevWaveFrontSet_conj`: nonzero
   scalar multiples have the same `H^s` wave front set, and complex conjugation reflects the
   frequencies.
+* `Distribution.isMicrolocallySobolevAt_neg_iff_of_mapCLM_conj_eq`: a real distribution is
+  microlocally `H^s` at `(x, -ξ)` exactly when it is at `(x, ξ)`.
 * `Distribution.sobolevWaveFrontSet_delta_eq_empty`, `Distribution.sobolevWaveFrontSet_delta`:
   the point mass at `x₀ ∈ Ω` has empty `H^s` wave front set for `s < -d / 2` and `H^s` wave front
   set `{x₀} × (E \ {0})` for `s ≥ -d / 2`.
@@ -102,6 +104,12 @@ theorem isMicrolocallySobolevAt_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E} :
         (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
         MemLp (fun η ↦ (1 + ‖η‖ ^ 2) ^ (s / 2) • T.localFourier φ η) 2 (volume.restrict Γ) :=
   Iff.rfl
+
+/-- A distribution can only be microlocally `H^s` over points of its domain. -/
+theorem IsMicrolocallySobolevAt.mem {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySobolevAt s x ξ) : x ∈ Ω := by
+  obtain ⟨φ, hφ, -⟩ := h
+  exact φ.tsupport_subset (subset_tsupport _ hφ)
 
 /-- The **`H^s` wave front set** of a complex distribution `T` on `Ω`: the pairs `(x, ξ)` with
 `x ∈ Ω` and `ξ ≠ 0` at which `T` is not microlocally `H^s`. -/
@@ -164,16 +172,24 @@ theorem isOpen_diff_sobolevWaveFrontSet (s : ℝ) (T : 𝓓'(Ω, ℂ)) :
   rw [h]
   exact (Ω.isOpen.prod isOpen_compl_singleton).inter (T.isOpen_setOf_isMicrolocallySobolevAt s)
 
-/-- Being microlocally `H^s` implies being microlocally `H^t` for every `t ≤ s`. -/
-theorem IsMicrolocallySobolevAt.mono {s t : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
-    (h : T.IsMicrolocallySobolevAt s x ξ) (hts : t ≤ s) : T.IsMicrolocallySobolevAt t x ξ := by
-  obtain ⟨φ, hφ, Γ, hΓ, hξ, hcone, hL⟩ := h
-  refine ⟨φ, hφ, Γ, hΓ, hξ, hcone, hL.mono (aestronglyMeasurable_weight_smul_localFourier t T φ _)
-    (.of_forall fun η ↦ ?_)⟩
+omit [FiniteDimensional ℝ E] in
+/-- Square integrability of the weighted localized Fourier transform passes to lower orders: the
+weight `(1 + ‖η‖ ^ 2) ^ (t / 2)` is at most `(1 + ‖η‖ ^ 2) ^ (s / 2)` for `t ≤ s`. -/
+theorem memLp_one_add_norm_sq_rpow_smul_localFourier_of_le {s t : ℝ} {T : 𝓓'(Ω, ℂ)}
+    {φ : 𝓓(Ω, ℂ)} {μ : Measure E}
+    (h : MemLp (fun η ↦ (1 + ‖η‖ ^ 2) ^ (s / 2) • T.localFourier φ η) 2 μ) (hts : t ≤ s) :
+    MemLp (fun η ↦ (1 + ‖η‖ ^ 2) ^ (t / 2) • T.localFourier φ η) 2 μ := by
+  refine h.mono (aestronglyMeasurable_weight_smul_localFourier t T φ _) (.of_forall fun η ↦ ?_)
   rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
     Real.norm_of_nonneg (by positivity)]
   gcongr
   · nlinarith [sq_nonneg ‖η‖]
+
+/-- Being microlocally `H^s` implies being microlocally `H^t` for every `t ≤ s`. -/
+theorem IsMicrolocallySobolevAt.mono {s t : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySobolevAt s x ξ) (hts : t ≤ s) : T.IsMicrolocallySobolevAt t x ξ := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξ, hcone, hL⟩ := h
+  exact ⟨φ, hφ, Γ, hΓ, hξ, hcone, memLp_one_add_norm_sq_rpow_smul_localFourier_of_le hL hts⟩
 
 /-- The `H^s` wave front set grows with `s`. -/
 theorem sobolevWaveFrontSet_mono {s t : ℝ} (hts : t ≤ s) (T : 𝓓'(Ω, ℂ)) :
@@ -292,6 +308,14 @@ theorem sobolevWaveFrontSet_conj (s : ℝ) (T : 𝓓'(Ω, ℂ)) :
   ext ⟨x, ξ⟩
   simp [isMicrolocallySobolevAt_conj_iff]
 
+/-- A real distribution, one fixed by complex conjugation, is microlocally `H^s` at `(x, -ξ)`
+exactly when it is microlocally `H^s` at `(x, ξ)`. -/
+theorem isMicrolocallySobolevAt_neg_iff_of_mapCLM_conj_eq {s : ℝ} {T : 𝓓'(Ω, ℂ)}
+    (hT : mapCLM conjCLE.toContinuousLinearMap T = T) {x ξ : E} :
+    T.IsMicrolocallySobolevAt s x (-ξ) ↔ T.IsMicrolocallySobolevAt s x ξ := by
+  conv_rhs => rw [← hT]
+  exact isMicrolocallySobolevAt_conj_iff.symm
+
 /-! ### Point masses -/
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -362,7 +386,7 @@ theorem IsMicrolocallySobolevAt.compCLMOfContinuousLinearEquiv {s : ℝ} {T : �
     simpa using e.symm.adjoint_symm_adjoint_apply η
   set L : E ≃L[ℝ] E := e.symm.adjointEquiv
   have hLA : (L : E → E) = A := funext e.symm.adjointEquiv_apply
-  refine ⟨e.symm.transportTestFunction hOV φ, by simpa using hφ, A ⁻¹' Γ,
+  refine ⟨e.symm.transportTestFunction ℝ hOV φ, by simpa using hφ, A ⁻¹' Γ,
     hΓ.preimage A.continuous, hξ, fun t ht η hη ↦ ?_, ?_⟩
   · simpa only [mem_preimage, map_smul] using hcone t ht (A η) hη
   -- Change variables `ζ = A η` in the square integrability of `T` on `Γ`.

@@ -122,15 +122,16 @@ theorem mem_range_unitaryTorusLieMap_iff {X : unitaryLieAlgebra ι} :
     X ∈ LinearMap.range (unitaryTorusLieMap ι) ↔ (X : Matrix ι ι ℂ).IsDiag := by
   refine ⟨fun ⟨θ, hθ⟩ => hθ ▸ isDiag_diagonal _, fun hX => ⟨fun k => ((X : Matrix ι ι ℂ) k k).im,
     Subtype.ext ?_⟩⟩
-  -- The diagonal entries of a skew-Hermitian matrix are purely imaginary.
-  have hre (k : ι) : ((X : Matrix ι ι ℂ) k k).re = 0 := by
-    have h := congrArg re (congrFun₂ (conjTranspose_coe_unitaryLieAlgebra X) k k)
-    rw [conjTranspose_apply, Matrix.neg_apply, star_def, conj_re, neg_re] at h
-    linarith
   rw [coe_unitaryTorusLieMap_apply, ← hX.diagonal_diag]
   congr 1
   ext k
-  apply Complex.ext <;> simp [hre k]
+  apply Complex.ext <;> simp
+
+/-- The Lie algebra of the diagonal torus is abelian. -/
+@[simp]
+theorem lie_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
+    ⁅unitaryTorusLieMap ι θ, unitaryTorusLieMap ι φ⁆ = 0 :=
+  Subtype.ext (by simp [Ring.lie_def, diagonal_mul_diagonal, mul_comm, mul_left_comm])
 
 /-! ### Restriction of covectors to the torus -/
 
@@ -192,6 +193,12 @@ theorem unitaryTorusDualInclusion_apply (s : ι → ℝ) :
       unitaryTracePairing ι ⟨diagonal fun k => (s k : ℂ),
         (isHermitian_diagonal_iff.mpr fun k => conj_ofReal (s k)).isSelfAdjoint⟩ :=
   (rfl)
+
+/-- **The covector `⟨diag(s), ·⟩` in matrix entries**: `⟨diag(s), X⟩ = ∑ₐ sₐ Im Xₐₐ`. -/
+theorem unitaryTorusDualInclusion_apply_apply (s : ι → ℝ) (X : unitaryLieAlgebra ι) :
+    unitaryTorusDualInclusion ι s X = ∑ a, s a * ((X : Matrix ι ι ℂ) a a).im := by
+  rw [unitaryTorusDualInclusion_apply, unitaryTracePairing_apply, trace]
+  simp [diagonal_mul, Finset.mul_sum, Complex.re_sum]
 
 /-- **The torus restriction is a left inverse of the inclusion of `𝔱*`**: the restriction of
 `⟨diag(s), ·⟩` to the Lie algebra of the diagonal torus is `s`. -/

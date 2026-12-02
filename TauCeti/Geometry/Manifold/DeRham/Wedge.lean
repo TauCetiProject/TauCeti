@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
-public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import Mathlib.LinearAlgebra.Isomorphisms
 
@@ -19,11 +19,11 @@ is exact. Hence the wedge descends to a bilinear map
 `H^k_dR(M) → H^l_dR(M) → H^(k+l)_dR(M)` on de Rham cohomology, characterized by
 `[φ] ∧ [ψ] = [φ ∧ ψ]` on classes of closed forms.
 
-The wedge of a form with a compactly supported form is supported in the support of the second
-factor. The same Leibniz argument then shows that the wedge of a closed form with a compactly
-supported closed form is compactly supported and closed, and is the exterior derivative of a
-compactly supported form as soon as either factor is exact (compactly supported exact, for the
-second factor). Hence the wedge also descends to a bilinear map
+The wedge of two forms is supported in the support of each factor, so it is compactly supported
+as soon as either factor is. The same Leibniz argument then shows that the wedge of a closed form
+with a compactly supported closed form is compactly supported and closed, and is the exterior
+derivative of a compactly supported form as soon as either factor is exact (compactly supported
+exact, for the second factor). Hence the wedge also descends to a bilinear map
 `H^k_dR(M) → H^l_c(M) → H^(k+l)_c(M)` into compactly supported de Rham cohomology. Followed by
 integration, this gives the Poincaré pairing.
 
@@ -33,11 +33,17 @@ dimensionality, separation, or completeness of the model space.
 ## Main declarations
 
 * `TauCeti.SmoothForm.wedge_mem_closedForms`: the wedge of closed forms is closed.
+* `TauCeti.SmoothForm.wedgePow_mem_closedForms`: so is every wedge power of a closed form.
+* `TauCeti.SmoothForm.wedgePow_sub_wedgePow_mem_exactForms`: wedge powers of cohomologous closed
+  forms are cohomologous.
 * `TauCeti.SmoothForm.wedge_mem_exactForms_of_left_mem`,
   `TauCeti.SmoothForm.wedge_mem_exactForms_of_right_mem`: the wedge of an exact form with a
   closed form, in either order, is exact.
 * `TauCeti.deRhamCohomology.wedge`: the wedge product on de Rham cohomology.
 * `TauCeti.deRhamCohomology.wedge_mk`: its value on classes of closed forms.
+* `TauCeti.SmoothForm.wedge_mem_compactlySupportedForms`,
+  `TauCeti.SmoothForm.wedge_mem_compactlySupportedForms_of_left_mem`: the wedge with a compactly
+  supported form, in either order, is compactly supported.
 * `TauCeti.SmoothForm.wedge_mem_compactlySupportedClosedForms`,
   `TauCeti.SmoothForm.wedge_mem_exactCompactlySupportedForms_of_left_mem`,
   `TauCeti.SmoothForm.wedge_mem_exactCompactlySupportedForms_of_right_mem`: the compactly
@@ -122,6 +128,18 @@ theorem wedge_mem_closedForms {φ : SmoothForm I M ℝ k} {ψ : SmoothForm I M �
   rw [mextDerivₗ_wedge, hφ, hψ]
   simp only [map_zero, LinearMap.zero_apply, smul_zero, add_zero]
 
+/-- Every wedge power of a closed smooth form is closed. -/
+theorem wedgePow_mem_closedForms {φ : SmoothForm I M ℝ k} (hφ : φ ∈ closedForms I M k) :
+    ∀ m, φ.wedgePow m ∈ closedForms I M (k * m)
+  | 0 => by
+    -- The empty power is the constant function `1`, whose differential vanishes.
+    rw [mem_closedForms, wedgePow_zero]
+    funext x
+    simp
+  | m + 1 => by
+    rw [wedgePow_succ]
+    exact wedge_mem_closedForms (wedgePow_mem_closedForms hφ m) hφ
+
 /-- The wedge of an exact smooth form with a closed smooth form is exact. -/
 theorem wedge_mem_exactForms_of_left_mem {φ : SmoothForm I M ℝ k} {ψ : SmoothForm I M ℝ l}
     (hφ : φ ∈ exactForms I M k) (hψ : ψ ∈ closedForms I M l) :
@@ -158,6 +176,28 @@ theorem wedge_mem_exactForms_of_right_mem {φ : SmoothForm I M ℝ k} {ψ : Smoo
     refine mem_exactForms_of_apply_eq rfl ((-1 : ℝ) ^ k • wedge φ β) fun x v ↦ ?_
     simp [mextDeriv_wedge_of_left_closed hφ, ← mul_assoc, ← mul_pow]
 
+/-- Wedge powers of cohomologous closed forms are cohomologous: if `φ` is closed and `φ - ψ` is
+exact (so `ψ` is closed too), then `φ ^ m - ψ ^ m` is exact for every `m`. -/
+theorem wedgePow_sub_wedgePow_mem_exactForms {φ ψ : SmoothForm I M ℝ k}
+    (hφ : φ ∈ closedForms I M k) (h : φ - ψ ∈ exactForms I M k) :
+    ∀ m, φ.wedgePow m - ψ.wedgePow m ∈ exactForms I M (k * m)
+  | 0 => by
+    rw [wedgePow_zero_eq φ ψ, sub_self]
+    exact zero_mem _
+  | m + 1 => by
+    -- `ψ = φ - (φ - ψ)` is closed because exact forms are closed.
+    have hψ : ψ ∈ closedForms I M k := by
+      simpa using sub_mem hφ (exactForms_le_closedForms I k h)
+    -- `φ ^ m ∧ φ - ψ ^ m ∧ ψ = (φ ^ m - ψ ^ m) ∧ φ + ψ ^ m ∧ (φ - ψ)`.
+    have hsplit : φ.wedgePow (m + 1) - ψ.wedgePow (m + 1) =
+        wedge (φ.wedgePow m - ψ.wedgePow m) φ + wedge (ψ.wedgePow m) (φ - ψ) := by
+      simp only [wedgePow_succ, map_sub, LinearMap.sub_apply]
+      abel
+    rw [hsplit]
+    exact add_mem (wedge_mem_exactForms_of_left_mem
+      (wedgePow_sub_wedgePow_mem_exactForms hφ h m) hφ)
+      (wedge_mem_exactForms_of_right_mem (wedgePow_mem_closedForms hψ m) h)
+
 /-- The wedge of a smooth form with a compactly supported smooth form is compactly supported. -/
 theorem wedge_mem_compactlySupportedForms (φ : SmoothForm I M ℝ k) {ψ : SmoothForm I M ℝ l}
     (hψ : ψ ∈ compactlySupportedForms I M l) :
@@ -166,6 +206,15 @@ theorem wedge_mem_compactlySupportedForms (φ : SmoothForm I M ℝ k) {ψ : Smoo
   rw [coe_wedge, RoughForm.wedge_def]
   exact hψ.of_isClosed_subset (_root_.isClosed_tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) _)
     (RoughForm.tsupport_wedgeWith_subset_right _ φ.val ψ.val)
+
+/-- The wedge of a compactly supported smooth form with a smooth form is compactly supported. -/
+theorem wedge_mem_compactlySupportedForms_of_left_mem {φ : SmoothForm I M ℝ k}
+    (hφ : φ ∈ compactlySupportedForms I M k) (ψ : SmoothForm I M ℝ l) :
+    wedge φ ψ ∈ compactlySupportedForms I M (k + l) := by
+  rw [mem_compactlySupportedForms] at hφ ⊢
+  rw [coe_wedge, RoughForm.wedge_def]
+  exact hφ.of_isClosed_subset (_root_.isClosed_tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) _)
+    (RoughForm.tsupport_wedgeWith_subset_left _ φ.val ψ.val)
 
 /-- The wedge of a closed smooth form with a compactly supported closed smooth form is
 compactly supported and closed. -/

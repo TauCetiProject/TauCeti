@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Conjugates
@@ -38,13 +39,19 @@ representations, without assuming `H` normal or of finite index:
   `Equiv.permutationRepresentation_congrOfMapEq`, `Subgroup.rightCosetPerm`,
   `Equiv.permCongr_rightCosetPerm`, and `Subgroup.quotientEquivOp`.
 * **Normal core, centralizer, and conjugate count.** The kernel of the coset representation is
-  `H.normalCore` (`Equiv.ker_permutationRepresentation_quotient`,
-  `Equiv.rangePermutationRepresentationQuotientMulEquiv`), its centralizer in `Equiv.Perm β` is
+  `H.normalCore`, so its image is `G ⧸ H.normalCore`, of order `[G : H.normalCore]`
+  (`Equiv.ker_permutationRepresentation_quotient`,
+  `Equiv.rangePermutationRepresentationQuotientMulEquiv`,
+  `Equiv.natCard_range_permutationRepresentation_quotient`); its centralizer in `Equiv.Perm β` is
   canonically `(H.normalizerQuotient)ᵐᵒᵖ` (`Subgroup.centralizerToPermHomQuotientMulEquiv`,
   `Equiv.centralizerPermutationRepresentationQuotientMulEquiv`) of order `[N_G(H) : H]`, and the
   number of conjugates of `H` times that centralizer order equals `H.index`
   (`Equiv.natCard_orbit_conjAct_mul_natCard_centralizer_permutationRepresentation`,
   `Equiv.natCard_orbit_conjAct_eq_index_div_natCard_centralizer`).
+
+* **Transitive actions.** Every transitive action is a coset representation: the representation
+  on the cosets of a point stabilizer, read through `TauCeti.quotientStabilizerEquiv`, is the
+  action (`TauCeti.permutationRepresentation_quotientStabilizerEquiv`).
 
 ## References
 
@@ -340,6 +347,12 @@ noncomputable def rangePermutationRepresentationQuotientMulEquiv {H : Subgroup G
   (QuotientGroup.quotientKerEquivRange (e.permutationRepresentation (G := G))).symm.trans <|
     QuotientGroup.quotientMulEquivOfEq e.ker_permutationRepresentation_quotient
 
+/-- The image of the coset permutation representation of `H` has order `[G : H.normalCore]`. -/
+theorem natCard_range_permutationRepresentation_quotient {H : Subgroup G} (e : G ⧸ H ≃ β) :
+    Nat.card (e.permutationRepresentation (G := G)).range = H.normalCore.index := by
+  rw [Subgroup.index_eq_card]
+  exact Nat.card_congr e.rangePermutationRepresentationQuotientMulEquiv.toEquiv
+
 /-- **Abstract Millington criterion.** For any two subgroups `H₁, H₂` of `G` and bijections
 `e₁ : G ⧸ H₁ ≃ β` and `e₂ : G ⧸ H₂ ≃ β`, the coset permutation representations read through `e₁`
 and `e₂` are conjugate in `Equiv.Perm β` if and only if `H₁` and `H₂` are conjugate in `G`. -/
@@ -496,3 +509,18 @@ theorem natCard_orbit_conjAct_eq_index_div_natCard_centralizer [Finite β] {H : 
     Nat.mul_div_cancel _ Nat.card_pos]
 
 end Equiv
+
+namespace TauCeti
+
+/-- For a transitive action of `G` on `Ω` and a point `a`, the permutation representation on the
+cosets of the stabilizer of `a`, read on `Ω` through `TauCeti.quotientStabilizerEquiv`, is the
+action itself. So the results of this file on coset representations apply to every transitive
+action. -/
+@[simp]
+theorem permutationRepresentation_quotientStabilizerEquiv (G : Type*) {Ω : Type*} [Group G]
+    [MulAction G Ω] [MulAction.IsPretransitive G Ω] (a : Ω) :
+    (quotientStabilizerEquiv G a).permutationRepresentation = MulAction.toPermHom G Ω :=
+  (quotientStabilizerEquiv G a).permutationRepresentation_eq_of_map_smul
+    fun g q ↦ quotientStabilizerEquiv_smul G a g q
+
+end TauCeti

@@ -39,7 +39,10 @@ as in Krebs's proof of Cobham's theorem.
 
 * `Nat.exists_length_eq_ofDigits_eq_of_le_two_mul_pow`: for `n ≥ 1`, every `z ≤ 2 b ^ n` is the
   value of a word of length `n` with digits at most `2b`.
+* `Nat.eq_and_eq_of_add_mul_eq`: the digit `j < b` and the quotient `y` are determined by
+  `j + b * y`.
 * `Nat.sum_digits_add_mul`: the digit sum of `j + b * y` is `j` plus the digit sum of `y`.
+* `Nat.sum_digits_of_lt`: a digit `j < b` is its own digit sum.
 * `Nat.prod_map_digits_add_mul`: `∏ g(dᵢ)` over the digits of `j + b * y` is `g j` times the
   product over the digits of `y`, whenever `g 0 = 1`.
 * `Nat.Prime.not_dvd_prod_factorial_digits`: `p` does not divide the product of the factorials of
@@ -91,6 +94,14 @@ theorem exists_length_eq_ofDigits_eq_of_le_two_mul_pow {b n z : ℕ} (hn : 0 < n
     refine ⟨⟨z % b, hr⟩ :: w, by simp [hw], ?_⟩
     rw [List.map_cons, ofDigits_cons, hwz, mod_add_div]
 
+/-- Base `b` digits are unique: `j + b * y` with a digit `j < b` determines `j` and `y`. -/
+theorem eq_and_eq_of_add_mul_eq {b j y j' y' : ℕ} (hj : j < b) (hj' : j' < b)
+    (h : j + b * y = j' + b * y') : j = j' ∧ y = y' := by
+  have hb : 0 < b := by omega
+  have h₁ := (Nat.div_mod_unique (a := j + b * y) hb).2 ⟨rfl, hj⟩
+  have h₂ := (Nat.div_mod_unique (a := j + b * y) hb).2 ⟨h.symm, hj'⟩
+  omega
+
 /-- The digit sum of `j + b * y`, for a digit `j < b`, is `j` plus the digit sum of `y`. -/
 theorem sum_digits_add_mul {b j : ℕ} (hj : j < b) (y : ℕ) :
     (digits b (j + b * y)).sum = j + (digits b y).sum := by
@@ -105,6 +116,10 @@ theorem sum_digits_add_mul {b j : ℕ} (hj : j < b) (y : ℕ) :
     simp
   rw [digits_add _ (by omega) j y hj (Or.inl hj0)]
   simp
+
+/-- A digit `j < b` is its own base-`b` digit sum: the case `y = 0` of `Nat.sum_digits_add_mul`. -/
+theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
+  simpa using sum_digits_add_mul hj 0
 
 /-- The product of `g` over the digits of `j + b * y`, for a digit `j < b` and `g 0 = 1`, is
 `g j` times the product of `g` over the digits of `y`. -/

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Points on nondegenerate quadrics over a finite field
@@ -134,7 +135,7 @@ private theorem card_sum_mul_sq_fin_even_of_odd (hF : ringChar F ≠ 2) {m : ℕ
           if c = 0 then (Fintype.card F : ℤ) - 1 else -1 := by
   rw [card_sum_mul_sq_fin_succ_eq hF w (hw 0)]
   simp only [hodd (Fin.tail w) (fun _ ↦ hw _), mul_add, sum_add_distrib, ← sum_mul,
-    sum_quadraticChar_mul hF, zero_mul, zero_add]
+    MulChar.sum_apply_mul_eq_zero_of_ne_one (quadraticChar_ne_one hF), zero_mul, zero_add]
   have hu (u : F) : quadraticChar F (w 0 * u) *
       (quadraticChar F ((-1) ^ m * (∏ i, Fin.tail w i) * (c - u)) * (Fintype.card F : ℤ) ^ m) =
       quadraticChar F ((-1) ^ m * w 0 * ∏ i, Fin.tail w i) * (Fintype.card F : ℤ) ^ m *
@@ -168,7 +169,8 @@ private theorem card_sum_mul_sq_fin_odd_of_even (hF : ringChar F ≠ 2) {m : ℕ
     exact heven
   rw [card_sum_mul_sq_fin_succ_eq hF w (hw 0)]
   simp only [heven' _ (by ring) (Fin.tail w) (fun i ↦ hw _), mul_add, sum_add_distrib,
-    ← sum_mul, sum_quadraticChar_mul hF, zero_mul, zero_add]
+    ← sum_mul, MulChar.sum_apply_mul_eq_zero_of_ne_one (quadraticChar_ne_one hF), zero_mul,
+    zero_add]
   have hu (u : F) : quadraticChar F (w 0 * u) *
       (quadraticChar F ((-1) ^ (m + 1) * ∏ i, Fin.tail w i) * (Fintype.card F : ℤ) ^ m *
         if c - u = 0 then (Fintype.card F : ℤ) - 1 else -1) =
@@ -181,7 +183,8 @@ private theorem card_sum_mul_sq_fin_odd_of_even (hF : ringChar F ≠ 2) {m : ℕ
     · simp only [sub_eq_zero, Ne.symm h, h, ite_false]
       ring
   rw [sum_congr rfl fun u _ ↦ hu u, ← mul_sum, sum_sub_distrib, ← mul_sum,
-    Fintype.sum_ite_eq', sum_quadraticChar_mul hF, Fin.prod_univ_succ w]
+    Fintype.sum_ite_eq', MulChar.sum_apply_mul_eq_zero_of_ne_one (quadraticChar_ne_one hF),
+    Fin.prod_univ_succ w]
   simp only [Fin.tail, map_mul, map_pow]
   ring
 

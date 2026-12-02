@@ -23,6 +23,11 @@ therefore gives integrability of the covariant kinetic energy; the curvature and
 terms are controlled directly by the modulus defect. The energy is the existing
 `energyDensity`, with no change of its coefficients and no assertion of a quantized value.
 
+Since the Laplacian of an integrable `C²` function integrates to zero, integrating the Bochner
+identity also evaluates the kinetic energy:
+`∫ (|∇₁ α|² + |∇₂ α|²) = ∫ (1 - |α|²) |α|² / 8`
+(`TauCeti.Vortex.integral_norm_covariantDerivative_sq_add_eq`).
+
 ## References
 
 * A. Jaffe and C. H. Taubes, *Vortices and Monopoles*, Birkhäuser, 1980, Chapter III.
@@ -152,6 +157,55 @@ theorem integrable_covariantDerivative_norm_sq
     dsimp only [s, Pi.add_apply, Pi.div_apply] at hid ⊢
     linarith [hid z])
 
+/-- **The kinetic energy of a plane vortex.** For a `C²` vortex on the whole plane with
+`|α| → 1` at infinity, `∫ (|∇₁ α|² + |∇₂ α|²) = ∫ (1 - |α|²) |α|² / 8`, where `∇ = d + a` is the
+covariant derivative of the section `α`. This is the integrated covariant Bochner identity
+`laplacian_normSq_of_equation_eq_zero`, whose Laplacian term integrates to zero. -/
+theorem integral_norm_covariantDerivative_sq_add_eq
+    (hb₁ : Differentiable ℝ (fun w ↦ x w 0))
+    (hb₂ : Differentiable ℝ (fun w ↦ x w 1))
+    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
+    ∫ z, (‖covariantDerivative x z 1‖ ^ 2 + ‖covariantDerivative x z I‖ ^ 2) ∂μ =
+      ∫ z, (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) * (4 * (x z 2 ^ 2 + x z 3 ^ 2)) / 8 ∂μ := by
+  set s : ℂ → ℝ := fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)
+  have hs : ContDiff ℝ 2 s := contDiff_normSq hp hq
+  have hs1 (z : ℂ) : s z ≤ 1 := normSq_le_one_of_tendsto hp hq hsol hlim z
+  have hsi : Integrable (fun z ↦ 1 - s z) μ := integrable_one_sub_normSq μ hp hq hsol hlim
+  have hK := integrable_covariantDerivative_norm_sq μ hb₁ hb₂ hp hq hsol hlim
+  -- The covariant Bochner identity `Δ s = 2 K - (1 - s) s / 4`.
+  have hid (z : ℂ) := laplacian_normSq_of_equation_eq_zero (hb₁ z) (hb₂ z)
+    hp.contDiffAt hq.contDiffAt (Eventually.of_forall hsol)
+  have hprod : Integrable (fun z ↦ (1 - s z) * s z / 8) μ := by
+    refine (hsi.div_const 8).mono' ((continuous_const.sub hs.continuous).mul
+      hs.continuous |>.div_const 8 |>.aestronglyMeasurable) (ae_of_all _ fun z ↦ ?_)
+    have h₀ : 0 ≤ s z := by positivity
+    have h₁ := hs1 z
+    rw [Real.norm_eq_abs, abs_of_nonneg (by nlinarith [h₀, h₁])]
+    nlinarith [h₀, h₁]
+  have hsub (z : ℂ) : Δ (fun w ↦ s w - 1) z = Δ s z := by
+    rw [← Pi.sub_def, hs.contDiffAt.laplacian_sub contDiffAt_const,
+      InnerProductSpace.laplacian_const, Pi.zero_apply, sub_zero]
+  have hΔ : Integrable (Δ s) μ :=
+    ((hK.const_mul 2).sub (hprod.const_mul 2)).congr (ae_of_all _ fun z ↦ by
+      simp only [Pi.sub_apply, s] at hid ⊢
+      rw [hid z]
+      ring)
+  -- The Laplacian integrates to zero.
+  have h0 : ∫ z, Δ s z ∂μ = 0 := by
+    have := integral_laplacian_eq_zero_of_integrable (μ := μ) (hs.sub contDiff_const)
+      (by simpa only [Pi.neg_def, neg_sub] using hsi.neg)
+    simpa only [hsub] using this
+  calc ∫ z, (‖covariantDerivative x z 1‖ ^ 2 + ‖covariantDerivative x z I‖ ^ 2) ∂μ
+      = ∫ z, (Δ s z / 2 + (1 - s z) * s z / 8) ∂μ := by
+        congr 1 with z
+        simp only [s] at hid ⊢
+        rw [hid z]
+        ring
+    _ = ∫ z, (1 - s z) * s z / 8 ∂μ := by
+        rw [integral_add (hΔ.div_const 2) hprod, integral_div, h0, zero_div, zero_add]
+
 /-- Every classical plane vortex with unit-modulus section at infinity has finite physical
 energy `∫ (|F_a|² + |d_a α|² + (1 - |α|²)²)`, without assumed derivative decay. -/
 theorem integrable_energyDensity
@@ -161,17 +215,8 @@ theorem integrable_energyDensity
     (hsol : ∀ z, equation x z = 0)
     (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
     Integrable (energyDensity x) μ := by
-  have hs1 := normSq_le_one_of_tendsto hp hq hsol hlim
-  have hpot : Integrable (fun z ↦ (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) ^ 2) μ := by
-    apply (integrable_one_sub_normSq μ hp hq hsol hlim).mono'
-      ((continuous_const.sub (continuous_const.mul
-        ((hp.continuous.pow 2).add (hq.continuous.pow 2)))).pow 2).aestronglyMeasurable
-    apply ae_of_all
-    intro z
-    dsimp only [Pi.pow_apply, Pi.sub_apply, Pi.mul_apply, Pi.add_apply]
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    have : 0 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by positivity
-    nlinarith [hs1 z]
+  have hpot : Integrable (fun z ↦ (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) ^ 2) μ :=
+    (memLp_one_sub_normSq μ hp hq hsol hlim).integrable_sq
   have hcurv : Integrable (fun z ↦ curvature x z ^ 2) μ := by
     exact (hpot.div_const 64).congr (ae_of_all μ fun z ↦ by
       dsimp only

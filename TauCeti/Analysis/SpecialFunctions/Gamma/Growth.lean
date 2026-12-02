@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+
 /-!
 # Elementary Gamma upper bounds on the positive real axis
 
@@ -76,15 +78,15 @@ theorem Gamma_le_exp_mul_log_add {a x : ℝ} (ha : 0 < a) (hax : a ≤ x) :
       linarith [add_one_le_exp ((a * (a + 1))⁻¹)]
     _ = _ := (exp_add _ _).symm
 
-/-- A scaled Gamma moment has logarithmic-exponential growth in its nonnegative exponent. -/
-theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {c α : ℝ} (hc : 0 < c) (hα : 0 < α) :
+/-- A scaled Gamma moment has logarithmic-exponential growth in its nonnegative exponent. The
+base `c` can be any real number, since `c ^ y ≤ |c| ^ y = exp (y log c)` for `c ≠ 0`. -/
+theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {α : ℝ} (c : ℝ) (hα : 0 < α) :
     ∃ C > 0, ∀ R ≥ 0,
       c ^ (-(R + 1) / α) * Gamma ((R + 1) / α) / α ≤
         exp (C * (1 + R) * log (2 + R)) := by
   let a := α⁻¹
   have ha : 0 < a := inv_pos.mpr hα
-  let K := a + 3
-  have hK : 0 < K := by dsimp [K]; positivity
+  let K := a + 4
   let B := (a * (a + 1))⁻¹
   have _ : 0 < B := by dsimp [B]; positivity
   let D := B + a
@@ -97,27 +99,20 @@ theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {c α : ℝ} (hc : 0 < c) (hα 
     exact (le_div_iff₀ hα).mpr (by rw [inv_mul_cancel₀ hα.ne']; linarith)
   have hx : 0 < x := ha.trans_le hax
   have hxeq : x = a * (1 + R) := by dsimp [x, a]; ring
-  have hy : 0 < x + 3 := by positivity
-  have hyK : x + 3 ≤ K * (1 + R) := by dsimp [K]; rw [hxeq]; nlinarith
   have hL := one_half_le_log_two_add hR
-  have hlog : log (x + 3) ≤ log K + log (2 + R) := by
-    rw [← log_mul hK.ne' (by positivity : 2 + R ≠ 0)]
-    apply log_le_log hy
-    exact hyK.trans (mul_le_mul_of_nonneg_left (by linarith : 1 + R ≤ 2 + R) hK.le)
-  have hlogK : log K ≤ K := (log_le_sub_one_of_pos hK).trans (by linarith)
-  have hlog' : log (x + 3) ≤ (2 * K + 1) * log (2 + R) := by
-    nlinarith [mul_le_mul_of_nonneg_left hL (by positivity : 0 ≤ 2 * K)]
-  have hylog : (x + 3) * log (x + 3) ≤
-      K * (2 * K + 1) * (1 + R) * log (2 + R) := by
-    calc
-      _ ≤ (K * (1 + R)) * ((2 * K + 1) * log (2 + R)) :=
-        mul_le_mul hyK hlog' (log_nonneg (by linarith)) (by positivity)
-      _ = _ := by ring
+  -- `(x + 3) log (x + 3) ≤ (1 + t) log (2 + t)` for `t = x + 2 ≤ (a + 2) (1 + R)`.
+  have hylog : (x + 3) * log (x + 3) ≤ K * (2 * K + 1) * (1 + R) * log (2 + R) := by
+    have h := add_one_mul_log_add_two_le (t := x + 2) (A := a + 2) hR (by linarith)
+      (by linarith) (by rw [hxeq]; nlinarith)
+    calc (x + 3) * log (x + 3) ≤ (1 + (x + 2)) * log (2 + (x + 2)) := by
+          rw [show 1 + (x + 2) = x + 3 by ring]
+          exact mul_le_mul_of_nonneg_left (log_le_log (by linarith) (by linarith)) (by linarith)
+      _ ≤ K * (2 * K + 1) * (1 + R) * log (2 + R) := h.trans_eq (by dsimp [K]; ring)
   have hpref : c ^ (-(R + 1) / α) ≤ exp (|log c| * x) := by
-    rw [rpow_def_of_pos hc]
-    apply exp_le_exp.mpr
     have he : -(R + 1) / α = -x := by dsimp [x]; ring
-    rw [he, mul_neg, ← neg_mul]
+    rw [he]
+    refine (le_abs_self _).trans ((abs_rpow_le_exp_log_mul _ _).trans (exp_le_exp.mpr ?_))
+    rw [mul_neg, ← neg_mul]
     exact mul_le_mul_of_nonneg_right (neg_le_abs (log c)) hx.le
   have hGi := Gamma_le_exp_mul_log_add ha hax
   have hai : α⁻¹ ≤ exp a := by dsimp [a]; linarith [add_one_le_exp α⁻¹]

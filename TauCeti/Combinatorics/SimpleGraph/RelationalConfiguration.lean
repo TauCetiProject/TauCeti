@@ -7,13 +7,15 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.Basic
 public import TauCeti.ModelTheory.RelationalConfiguration.Structure
+public import TauCeti.ModelTheory.RelationalConfiguration.ModelsOf
+public import TauCeti.ModelTheory.RelationalConfiguration.Topology
 public import Mathlib.ModelTheory.Graph
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 
 /-!
 # Simple graphs as relational configurations
@@ -25,7 +27,9 @@ simple graphs: this file identifies `SimpleGraph V` with them as a measurable eq
 shows that pulling a graph back along a vertex map corresponds to restricting its configuration.
 Forgetting the simple-graph conditions, a configuration is just its array of truth values on the
 adjacency atoms (`TauCeti.RelationalConfiguration.adjArrayEquiv`), and the array of a simple graph
-is its adjacency array.
+is its adjacency array. Because `SimpleGraph.toRelationalConfiguration` is a measurable map whose
+decoded structure is `G.structure`, every infinitary formula or sentence of `L_{ω₁ω}` defines a
+measurable event on `SimpleGraph V` for any countable vertex type `V`.
 
 ## Main definitions
 
@@ -41,7 +45,11 @@ is its adjacency array.
 
 * `SimpleGraph.measurableEmbedding_toRelationalConfiguration` — on a countable vertex type, the
   encoding is a measurable embedding onto the simple-graph configurations
-  (`SimpleGraph.range_toRelationalConfiguration`);
+  (`SimpleGraph.range_toRelationalConfiguration`), which is closed
+  (`TauCeti.RelationalConfiguration.isClosed_setOf_isSimpleGraph`);
+* `SimpleGraph.measurableSet_setOf_realize` and
+  `SimpleGraph.measurableSet_setOf_realize_sentenceInf` — on a countable vertex type, infinitary
+  formulas and sentences with countable branching define measurable events on `SimpleGraph V`;
 * `SimpleGraph.map_comap_toRelationalConfiguration` — a law on configurations concentrated on
   simple graphs is the encoding of its pullback to simple graphs;
 * `SimpleGraph.toRelationalConfiguration_comap` — encoding a pulled-back graph is restricting its
@@ -72,6 +80,9 @@ variable {V W : Type*}
 
 /-- The adjacency atom `adj(u, v)`. -/
 def adjAtom (u v : V) : Atom Language.graph V := atom Language.adj ![u, v]
+
+/-- The adjacency atom `adj(u, v)` is the atom of `adj` at the pair `![u, v]`. -/
+theorem adjAtom_def (u v : V) : adjAtom u v = atom Language.adj ![u, v] := (rfl)
 
 @[simp]
 theorem adjAtom_map (f : V → W) (u v : V) : (adjAtom u v).map f = adjAtom (f u) (f v) := by
@@ -122,15 +133,20 @@ theorem IsSimpleGraph.restrict {c : RelationalConfiguration Language.graph W}
     (hc : IsSimpleGraph c) (f : V → W) : IsSimpleGraph (c.restrict f) :=
   ⟨fun u v => by simpa using hc.1 (f u) (f v), fun v => by simpa using hc.2 (f v)⟩
 
-/-- On a countable vertex type, the simple-graph configurations form a measurable set: a countable
-intersection of conditions on one or two atoms. -/
-theorem measurableSet_setOf_isSimpleGraph [Countable V] :
-    MeasurableSet {c : RelationalConfiguration Language.graph V | IsSimpleGraph c} := by
+/-- The simple-graph configurations form a closed set: an intersection of conditions on one or two
+atoms. -/
+theorem isClosed_setOf_isSimpleGraph :
+    IsClosed {c : RelationalConfiguration Language.graph V | IsSimpleGraph c} := by
   simp only [IsSimpleGraph, Set.ofPred_and, Set.ofPred_forall]
-  exact (MeasurableSet.iInter fun u => MeasurableSet.iInter fun v =>
-      ((measurable_eval (adjAtom u v)).prodMk (measurable_eval (adjAtom v u)))
-        (.of_discrete : MeasurableSet {p : Bool × Bool | p.1 = p.2})).inter
-    (MeasurableSet.iInter fun v => measurable_eval (adjAtom v v) (measurableSet_singleton false))
+  exact (isClosed_iInter fun u => isClosed_iInter fun v =>
+      isClosed_eq (continuous_eval (adjAtom u v)) (continuous_eval (adjAtom v u))).inter
+    (isClosed_iInter fun v => isClosed_eq (continuous_eval (adjAtom v v)) continuous_const)
+
+/-- On a countable vertex type, the simple-graph configurations form a measurable set, since they
+form a closed set. -/
+theorem measurableSet_setOf_isSimpleGraph [Countable V] :
+    MeasurableSet {c : RelationalConfiguration Language.graph V | IsSimpleGraph c} :=
+  isClosed_setOf_isSimpleGraph.measurableSet
 
 /-- Restricting a law concentrated on simple graphs gives a law concentrated on simple graphs. -/
 theorem ae_isSimpleGraph_map_restrict [Countable V] (f : V → W)
@@ -219,6 +235,7 @@ theorem toStructure_toRelationalConfiguration (G : SimpleGraph V) :
     G.toRelationalConfiguration.toStructure = G.structure :=
   toStructure_ofStructure _
 
+@[simp]
 theorem isSimpleGraph_toRelationalConfiguration (G : SimpleGraph V) :
     IsSimpleGraph G.toRelationalConfiguration := by
   classical
@@ -381,5 +398,30 @@ theorem relationalConfigurationEquiv_symm_restrict (f : V → W)
       (relationalConfigurationEquiv.symm c).comap f := by
   ext u v
   simp
+
+/-! ### Measurable graph events -/
+
+/-- **Measurability of infinitary graph formulas.** On a countable vertex type (finite and empty
+types included), the simple graphs realizing an infinitary formula with countable branching at
+fixed valuations of its free and bound variables form a measurable set. -/
+theorem measurableSet_setOf_realize {ι α : Type*} {n : ℕ} [Countable ι] [Countable V]
+    (φ : Language.graph.BoundedFormulaInf ι α n) (v : α → V) (xs : Fin n → V) :
+    MeasurableSet {G : SimpleGraph V |
+      @Language.BoundedFormulaInf.Realize Language.graph ι α V G.structure n φ v xs} := by
+  have h := (RelationalConfiguration.measurableSet_setOf_realize (V := V) φ v xs).preimage
+    measurable_toRelationalConfiguration
+  rw [Set.preimage_ofPred_eq] at h
+  convert h using 3
+  rw [toStructure_toRelationalConfiguration]
+
+/-- **Measurability of infinitary graph sentences.** On a countable vertex type (finite and empty
+types included), satisfaction of an infinitary sentence with countable branching (in particular of
+any `L_{ω₁ω}` sentence) is a measurable event on `SimpleGraph V`. -/
+theorem measurableSet_setOf_realize_sentenceInf {ι : Type*} [Countable ι] [Countable V]
+    (φ : Language.graph.SentenceInf ι) :
+    MeasurableSet {G : SimpleGraph V |
+      @Language.SentenceInf.Realize Language.graph ι φ V G.structure} := by
+  simpa only [Language.SentenceInf.realize_def, Language.FormulaInf.realize_def] using
+    measurableSet_setOf_realize φ Empty.elim default
 
 end SimpleGraph

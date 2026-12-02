@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.NormNum
 
@@ -46,8 +47,11 @@ example : ![1 / 2, 1 / 4] ∉ simplex (Fin 2) := by
 /-! ## Ranges -/
 
 -- The payoffs `(t, t + 1)` have range `1` ...
-example : HasRange (fun t : ℕ ↦ ![(t : ℝ), t + 1]) 1 :=
-  hasRange_iff.2 ⟨fun t ↦ t, fun t ↦ by simp [Fin.forall_fin_two]⟩
+example : HasRange (fun t : ℕ ↦ ![(t : ℝ), t + 1]) 1 := by
+  rw [hasRange_iff]
+  intro t
+  simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+  constructor <;> constructor <;> linarith
 
 -- ... although they are not bounded.
 example : ¬ ∃ M : ℝ, ∀ t a, |![(t : ℝ), t + 1] a| ≤ M := by
@@ -59,13 +63,8 @@ example : ¬ ∃ M : ℝ, ∀ t a, |![(t : ℝ), t + 1] a| ≤ M := by
 
 -- The constant payoffs `(0, 1)` have range `Δ` exactly when `1 ≤ Δ`.
 example {Δ : ℝ} : HasRange (fun _ ↦ ![(0 : ℝ), 1]) Δ ↔ 1 ≤ Δ := by
-  rw [hasRange_iff]
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ ⟨fun _ ↦ 0, fun _ ↦ ?_⟩⟩
-  · have h0 := (hc 0 0).1
-    have h1 := (hc 0 1).2
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
-    linarith
-  · simp [Fin.forall_fin_two, h, zero_le_one.trans h]
+  norm_num [hasRange_iff, Fin.forall_fin_two]
+  constructor <;> intro h <;> grind
 
 /-! ## Always playing the first action against the payoffs `(0, 1)` -/
 

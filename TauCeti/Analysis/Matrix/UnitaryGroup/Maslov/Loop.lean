@@ -57,8 +57,10 @@ In particular the Robbin–Salamon index of a closed path of Lagrangians, as giv
 formula, has the sign and normalization of the native loop invariant, which counts half-turns of
 the determinant of a frame. Through the loop comparison, Souriau's index of paths whose Lagrangians
 close up inherits the invariance of the native index under free homotopies, along which the
-endpoints move (`Matrix.UnitaryGroup.maslovIndex_eq_of_homotopy_of_souriau_eq`); for a general
-path it is only invariant under homotopies fixing the endpoints.
+endpoints move (`Matrix.UnitaryGroup.maslovIndex_eq_of_homotopy_of_souriau_eq`). For a general
+path it is not invariant under arbitrary free homotopies, but it is invariant under homotopies
+along whose endpoints the eigenvalue `1` of the Souriau map keeps its multiplicity
+(`Matrix.UnitaryGroup.maslovIndex_eq_of_homotopy_of_rootMultiplicity_eq`).
 
 ## Main declarations
 
@@ -118,14 +120,8 @@ theorem realImage_eq_realImage_iff_souriau_eq {U V : unitaryGroup n ℂ} :
       souriau_mul_of_mul_transpose_eq_one U _ (map_ofReal_mul_transpose_map_ofReal_eq_one hN)]
   · -- If `U Uᵀ = V Vᵀ`, then `V⁻¹ U` is a real orthogonal matrix.
     intro h
-    have hs : souriau (V⁻¹ * U) = 1 := by
-      refine Subtype.ext ?_
-      rw [coe_souriau_mul_left, h, ← coe_souriau_mul_left, inv_mul_cancel]
-      simp
-    have hO : ((V⁻¹ * U : unitaryGroup n ℂ) : Matrix n n ℂ) *
-        ((V⁻¹ * U : unitaryGroup n ℂ) : Matrix n n ℂ)ᵀ = 1 := by
-      simpa only [coe_souriau, OneMemClass.coe_one] using congrArg Subtype.val hs
-    obtain ⟨N, hN, hON⟩ := exists_mem_orthogonalGroup_map_eq_of_mul_transpose_eq_one _ hO
+    obtain ⟨N, hN, hON⟩ := exists_mem_orthogonalGroup_map_eq_of_mul_transpose_eq_one _
+      (inv_mul_mul_transpose_eq_one_of_souriau_eq h)
     rw [Complex.coe_algebraMap] at hON
     have hU : (U : Matrix n n ℂ) = V * N.map ((↑) : ℝ → ℂ) := by
       rw [hON, ← Submonoid.coe_mul, mul_inv_cancel_left]

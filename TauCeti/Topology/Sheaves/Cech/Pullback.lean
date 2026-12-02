@@ -19,7 +19,8 @@ including repeated indices and empty intersections. No covering condition is nee
 
 The map commutes with actual refinement functions, with the homotopies between the maps
 induced by two refinement functions, and with coefficient morphisms, and it is an isomorphism when
-the coefficient morphism is (`TopCat.Hom.isIso_cechComplexPullback`).
+the coefficient morphism is (`TopCat.Hom.isIso_cechComplexPullback`). Its inverse on homology then
+also commutes with refinement maps (`TopCat.Hom.inv_homologyMap_cechComplexPullback_comp`).
 Consequently, restriction to an open subspace can be performed before or after a
 refinement. `TopologicalSpace.Opens.cechComplexRestrict` is this restriction map, with the
 presheaf on the subspace obtained by evaluating on its open subsets regarded as opens of the
@@ -51,6 +52,14 @@ def cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) :
       (cechComplexFunctor (fun i ↦ (Opens.map f).obj (U i))).obj Q :=
   (cechComplexFunctor U).map α ≫
     (cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).inv
+
+/-- The pullback map is the coefficient map followed by the inverse of the comparison between
+inverse images of intersections and intersections of inverse images. -/
+theorem cechComplexPullback_def (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) :
+    cechComplexPullback f U α =
+      (cechComplexFunctor U).map α ≫
+        (cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).inv :=
+  (rfl)
 
 /-- The pullback map is characterized by the coefficient map and the canonical comparison
 between inverse images of intersections and intersections of inverse images. -/
@@ -96,16 +105,39 @@ instance isIso_cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f)
   rw [cechComplexPullback]
   infer_instance
 
+/-- The refinement of inverse-image families induced by a refinement `φ` of families of opens of
+`Y`: it has the same index map, with each inclusion pulled back along `f`. -/
+def comapRefinement {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+    (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂) :
+    FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₁ i)) ⟶
+      FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₂ i)) :=
+  ⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩
+
+/-- The inverse-image refinement has the index map of the original refinement. -/
+@[simp]
+theorem comapRefinement_f {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+    (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂) :
+    (comapRefinement f φ).f = φ.f := (rfl)
+
+/-- The inverse-image refinement of the identity is the identity. -/
+@[simp]
+theorem comapRefinement_id {ι₁ : Type u} {U₁ : ι₁ → Opens Y} :
+    comapRefinement f (𝟙 (FormalCoproduct.mk _ U₁)) = 𝟙 _ := (rfl)
+
+/-- Taking inverse-image refinements respects composition of refinements. -/
+@[simp]
+theorem comapRefinement_comp {ι₁ ι₂ ι₃ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+    {U₃ : ι₃ → Opens Y} (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂)
+    (ψ : FormalCoproduct.mk _ U₂ ⟶ FormalCoproduct.mk _ U₃) :
+    comapRefinement f (φ ≫ ψ) = comapRefinement f φ ≫ comapRefinement f ψ := (rfl)
+
 /-- Pullback commutes with every actual refinement, not just with its induced cohomology map. -/
 @[reassoc]
 theorem cechComplexMap_comp_cechComplexPullback {κ : Type u} {V : κ → Opens Y}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
     (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) :
     cechComplexMap P φ ≫ cechComplexPullback f U α =
-      cechComplexPullback f V α ≫ cechComplexMap Q
-        (⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩ :
-          FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U i)) ⟶
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (V i))) := by
+      cechComplexPullback f V α ≫ cechComplexMap Q (comapRefinement f φ) := by
   rw [← cancel_mono (cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).hom]
   simp only [Category.assoc, cechComplexPullback_comp_comparison]
   have h := cechComplexMap_comp_cechComplexCompIso_hom (Opens.map f) U Q
@@ -122,18 +154,28 @@ theorem cechComplexPullback_f_comp_cechComplexMapHomotopy_hom {κ : Type u} {V :
     (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
     (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) (i j : ℕ) :
     (cechComplexPullback f V α).f i ≫
-        (cechComplexMapHomotopy Q
-          (⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩ :
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U i)) ⟶
-              FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (V i)))
-          ⟨ψ.f, fun i ↦ (Opens.map f).map (ψ.φ i)⟩).hom i j =
+        (cechComplexMapHomotopy Q (comapRefinement f φ) (comapRefinement f ψ)).hom i j =
       (cechComplexMapHomotopy P φ ψ).hom i j ≫ (cechComplexPullback f U α).f j := by
   rw [← cancel_mono ((cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).hom.f j),
-    Category.assoc, Category.assoc,
+    Category.assoc, Category.assoc, comapRefinement, comapRefinement,
     cechComplexMapHomotopy_hom_comp_cechComplexCompIso_hom _ _ _ _ _ _ (fun _ _ ↦ inferInstance),
     ← Category.assoc, ← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f,
     cechComplexPullback_comp_comparison, cechComplexPullback_comp_comparison]
   exact cechComplexMapHomotopy_hom_naturality P α φ ψ i j
+
+/-- When the coefficient map is an isomorphism, the inverse of pullback on homology commutes with
+the maps induced by an actual refinement and by its inverse-image refinement. -/
+@[reassoc]
+theorem inv_homologyMap_cechComplexPullback_comp [CategoryWithHomology A] (n : ℕ)
+    {κ : Type u} {V : κ → Opens Y} (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] :
+    inv (HomologicalComplex.homologyMap (cechComplexPullback f U α) n) ≫
+        HomologicalComplex.homologyMap (cechComplexMap P φ) n =
+      HomologicalComplex.homologyMap (cechComplexMap Q (comapRefinement f φ)) n ≫
+        inv (HomologicalComplex.homologyMap (cechComplexPullback f V α) n) := by
+  rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv,
+    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+    cechComplexMap_comp_cechComplexPullback]
 
 /-- A commutative square of coefficient maps induces a commutative square of pullback maps. -/
 @[reassoc]
@@ -200,9 +242,7 @@ theorem cechComplexMap_comp_cechComplexRestrict (W : Opens X) (U : ι → Opens 
     cechComplexMap P φ ≫ cechComplexRestrict W U P =
       cechComplexRestrict W V P ≫
         cechComplexMap (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)
-          (⟨φ.f, fun i ↦ (Opens.map W.inclusion').map (φ.φ i)⟩ :
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (U i)) ⟶
-              FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (V i))) :=
+          (comapRefinement W.inclusion' φ) :=
   cechComplexMap_comp_cechComplexPullback W.inclusion' U φ _
 
 /-- Restricting a cover commutes with the homotopy between the maps induced by two actual
@@ -213,10 +253,7 @@ theorem cechComplexRestrict_f_comp_cechComplexMapHomotopy_hom (W : Opens X) (U :
     (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (i j : ℕ) :
     (cechComplexRestrict W V P).f i ≫
         (cechComplexMapHomotopy (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)
-          (⟨φ.f, fun i ↦ (Opens.map W.inclusion').map (φ.φ i)⟩ :
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (U i)) ⟶
-              FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (V i)))
-          ⟨ψ.f, fun i ↦ (Opens.map W.inclusion').map (ψ.φ i)⟩).hom i j =
+          (comapRefinement W.inclusion' φ) (comapRefinement W.inclusion' ψ)).hom i j =
       (cechComplexMapHomotopy P φ ψ).hom i j ≫ (cechComplexRestrict W U P).f j :=
   cechComplexPullback_f_comp_cechComplexMapHomotopy_hom W.inclusion' U φ ψ _ i j
 

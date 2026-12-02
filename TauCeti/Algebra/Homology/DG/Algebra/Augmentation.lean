@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
-public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
@@ -31,6 +31,13 @@ augmentation ideal rather than from the unit-containing algebra.
 * `TauCeti.DGAlgAugmentation.splitLinearEquiv`: the canonical linear splitting
   `A ≃ R × ker ε`.
 * `TauCeti.IsDGAlgebra.unitHom`: the canonical unit morphism from the trivially graded base.
+
+## Main results
+
+* `TauCeti.DGAlgAugmentation.cohomologyMap_bijective_iff`: an augmentation is a
+  quasi-isomorphism exactly when the unit morphism is.
+* `TauCeti.DGAlgAugmentation.bijective_cohomologyMap_iff_forall`: an augmentation is a
+  quasi-isomorphism exactly when every cycle in its kernel is a boundary.
 
 ## References
 
@@ -151,6 +158,29 @@ theorem comp_unitHom :
     e.comp h.unitHom = DGAlgHom.id (isDGAlgebra_trivialGrading R) := by
   ext r
   simp
+
+/-- An augmentation is a quasi-isomorphism exactly when the unit morphism is, since on cohomology
+the augmentation is a retraction of the unit. -/
+theorem cohomologyMap_bijective_iff :
+    Function.Bijective e.cohomologyMap ↔ Function.Bijective h.unitHom.cohomologyMap := by
+  have hinv : Function.LeftInverse e.cohomologyMap h.unitHom.cohomologyMap := fun x ↦ by
+    rw [← GradedAlgHom.comp_apply, ← DGAlgHom.cohomologyMap_comp, e.comp_unitHom,
+      DGAlgHom.cohomologyMap_id, GradedAlgHom.id_apply]
+  exact ⟨fun he ↦ Function.bijective_iff_has_inverse.mpr
+      ⟨_, hinv, hinv.rightInverse_of_injective he.1⟩,
+    fun hu ↦ Function.bijective_iff_has_inverse.mpr
+      ⟨_, hinv.rightInverse_of_surjective hu.2, hinv⟩⟩
+
+/-- **An augmentation is a quasi-isomorphism exactly when its kernel is acyclic**: every cycle on
+which it vanishes is a boundary. Surjectivity on cohomology is automatic, since the image of the
+unit is a cycle with any prescribed augmentation. -/
+theorem bijective_cohomologyMap_iff_forall :
+    Function.Bijective e.cohomologyMap ↔ ∀ a, d a = 0 → e a = 0 → a ∈ LinearMap.range d := by
+  simp only [DGAlgHom.bijective_cohomologyMap_iff_forall_cycles, h.mem_cycles,
+    (isDGAlgebra_trivialGrading R).mem_cycles, LinearMap.range_zero, Submodule.mem_bot,
+    sub_eq_zero, LinearMap.zero_apply, forall_const]
+  exact ⟨fun H a hda hea ↦ H.2 a hda hea, fun H ↦
+    ⟨fun r ↦ ⟨algebraMap R A r, h.map_algebraMap r, e.map_algebraMap r⟩, fun a ↦ H a⟩⟩
 
 /-- Removing the scalar part of an element leaves an element of the augmentation ideal. -/
 theorem sub_algebraMap_mem_augmentationIdeal (a : A) :
