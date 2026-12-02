@@ -451,6 +451,13 @@ theorem mem_sobolevSections_iff {w : C.SobolevData μ p k} :
       ∃ s : S, ∀ i, C.chartValueL μ p k i w =ᵐ[μ.restrict (C.image i)] C.coord i s :=
   Iff.rfl
 
+/-- For a zero-dimensional model fibre, the chart tuples of Sobolev sections have no fibre
+components, so the Sobolev section space is a subsingleton. -/
+theorem subsingleton_sobolevSections_of_finrank_eq_zero (hF : finrank ℝ F = 0) :
+    Subsingleton (C.sobolevSections μ p k) := by
+  refine ⟨fun a b ↦ Subtype.ext (funext fun i ↦ funext fun j ↦ ?_)⟩
+  exact (Nat.not_lt_zero _ (j.isLt.trans_le hF.le)).elim
+
 variable {C μ p k}
 
 /-- The components of a section satisfy the cocycle relation on every overlap. -/
