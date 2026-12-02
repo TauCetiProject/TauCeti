@@ -76,16 +76,16 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
 field to the adelic points of its norm-one torus. -/
 noncomputable def ideleDivConj :
     IdeleGroup (𝓞 E) E →ₜ* normOneIdeles (maximalRealSubfield E) E where
-  toMonoidHom := normOneIdeleDivSmul (complexConj E)
+  toMonoidHom := (complexConj E).normOneIdeleDivSmul
   continuous_toFun := continuous_induced_rng.2 <|
     (continuous_id.div' (continuous_idele_smul (complexConj E))).congr
-      (fun y ↦ (coe_normOneIdeleDivSmul_apply (complexConj E) y).symm)
+      (fun y ↦ ((complexConj E).coe_normOneIdeleDivSmul_apply y).symm)
 
 /-- The image under `ideleDivConj` has underlying idele `y / conj(y)`. -/
 @[simp]
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
-  coe_normOneIdeleDivSmul_apply (complexConj E) y
+  (complexConj E).coe_normOneIdeleDivSmul_apply y
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by

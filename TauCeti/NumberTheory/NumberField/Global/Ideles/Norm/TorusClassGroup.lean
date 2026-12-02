@@ -72,7 +72,7 @@ theorem mem_normOneClassSubgroup_of_mem_sIdeles {x : N} (hx : (x : I) ∈ U) :
   exact Subgroup.mem_sup_right (Subgroup.mem_subgroupOf.mpr hx)
 
 private theorem toClassGroup_comp_toFiniteIdele_ker_le (σ : L ≃ₐ[K] L) :
-    MonoidHom.ker classOfIdele ≤ (normOneClassSubgroup K L).comap (normOneIdeleDivSmul σ) := by
+    MonoidHom.ker classOfIdele ≤ (normOneClassSubgroup K L).comap σ.normOneIdeleDivSmul := by
   intro x hx
   rw [MonoidHom.mem_ker, MonoidHom.comp_apply] at hx
   have hx' : toClassGroup (𝓞 L) L (IdeleGroup.toFiniteIdele (𝓞 L) L x) ∈
@@ -85,40 +85,40 @@ private theorem toClassGroup_comp_toFiniteIdele_ker_le (σ : L ≃ₐ[K] L) :
       IdeleGroup.toFiniteIdele_unitEmbedding]
     exact ha w (Set.notMem_empty w)
   have hap : IdeleGroup.unitEmbedding (𝓞 L) L a ∈ P := ⟨a, rfl⟩
-  have hp : normOneIdeleDivSmul σ (IdeleGroup.unitEmbedding (𝓞 L) L a) ∈
+  have hp : σ.normOneIdeleDivSmul (IdeleGroup.unitEmbedding (𝓞 L) L a) ∈
       normOneClassSubgroup K L := mem_normOneClassSubgroup_of_principal (by
-    rw [coe_normOneIdeleDivSmul_apply]
+    rw [σ.coe_normOneIdeleDivSmul_apply]
     exact Subgroup.div_mem P hap (smul_mem_principalSubgroup σ hap))
-  have hu : normOneIdeleDivSmul σ (x * IdeleGroup.unitEmbedding (𝓞 L) L a) ∈
+  have hu : σ.normOneIdeleDivSmul (x * IdeleGroup.unitEmbedding (𝓞 L) L a) ∈
       normOneClassSubgroup K L := mem_normOneClassSubgroup_of_mem_sIdeles (by
-    rw [coe_normOneIdeleDivSmul_apply]
+    rw [σ.coe_normOneIdeleDivSmul_apply]
     exact Subgroup.div_mem U hau (smul_mem_sIdeles σ hau))
   rw [Subgroup.mem_comap]
   simpa only [map_mul, mul_div_cancel_right] using (normOneClassSubgroup K L).div_mem hu hp
 
 /-- The map from the ideal class group to the unramified class group of the norm-one torus,
 induced by `x ↦ x / σ(x)` on ideles. -/
-noncomputable def normOneClassGroupHom (σ : L ≃ₐ[K] L) :
+noncomputable def _root_.AlgEquiv.normOneClassGroupHom (σ : L ≃ₐ[K] L) :
     ClassGroup (𝓞 L) →* (N ⧸ normOneClassSubgroup K L) :=
   let e := QuotientGroup.quotientKerEquivOfSurjective classOfIdele
     IdeleGroup.toClassGroup_comp_toFiniteIdele_surjective
   (QuotientGroup.map (MonoidHom.ker classOfIdele) (normOneClassSubgroup K L)
-    (normOneIdeleDivSmul σ) (toClassGroup_comp_toFiniteIdele_ker_le σ)).comp e.symm.toMonoidHom
+    σ.normOneIdeleDivSmul (toClassGroup_comp_toFiniteIdele_ker_le σ)).comp e.symm.toMonoidHom
 
-/-- On the class of an idele, `normOneClassGroupHom` takes the class of its norm-one image. -/
+/-- On an idele class, `AlgEquiv.normOneClassGroupHom` gives the class of its norm-one image. -/
 @[simp]
-theorem normOneClassGroupHom_apply (σ : L ≃ₐ[K] L) (x : I) :
-    normOneClassGroupHom σ
+theorem _root_.AlgEquiv.normOneClassGroupHom_apply (σ : L ≃ₐ[K] L) (x : I) :
+    σ.normOneClassGroupHom
         (ClassGroup.mk L (toFractionalIdeal (IdeleGroup.toFiniteIdele (𝓞 L) L x))) =
-      (normOneIdeleDivSmul σ x : N ⧸ normOneClassSubgroup K L) := by
-  rw [← toClassGroup_apply, ← MonoidHom.comp_apply (toClassGroup (𝓞 L) L), normOneClassGroupHom,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      (σ.normOneIdeleDivSmul x : N ⧸ normOneClassSubgroup K L) := by
+  rw [← toClassGroup_apply, ← MonoidHom.comp_apply (toClassGroup (𝓞 L) L),
+    AlgEquiv.normOneClassGroupHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     QuotientGroup.quotientKerEquivOfSurjective_symm_apply, QuotientGroup.map_mk]
 
 /-- For the nontrivial automorphism of a quadratic extension, the ideal class group surjects
 onto the unramified class group of the norm-one torus. -/
 theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
-    {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : Function.Surjective (normOneClassGroupHom σ) := by
+    {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : Function.Surjective σ.normOneClassGroupHom := by
   intro q
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   have hx := (ideleNormMap_eq_one_iff_mul_smul_eq_one hσ (x : I)).mp
@@ -131,7 +131,7 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
       ← toFiniteIdele_smul, ← toFiniteIdele_smul, one_smul, ← map_mul, hx, map_one])
   let y := IdeleGroup.ofFiniteIdele (𝓞 L) L a
   refine ⟨classOfIdele y, ?_⟩
-  rw [MonoidHom.comp_apply, toClassGroup_apply, normOneClassGroupHom_apply]
+  rw [MonoidHom.comp_apply, toClassGroup_apply, σ.normOneClassGroupHom_apply]
   apply QuotientGroup.eq.mpr
   apply mem_normOneClassSubgroup_of_mem_sIdeles
   -- Agreement of the finite parts makes the quotient a unit at every finite place.
@@ -140,7 +140,7 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
     exact ha
   refine mem_sIdeles_iff.mpr fun w _ ↦ ?_
   rw [coe_ideleFiniteCoord, ← IdeleGroup.coe_toFiniteIdele, Subgroup.coe_mul, Subgroup.coe_inv,
-    coe_normOneIdeleDivSmul_apply, map_mul, map_inv, hy, inv_mul_cancel, Units.val_one]
+    σ.coe_normOneIdeleDivSmul_apply, map_mul, map_inv, hy, inv_mul_cancel, Units.val_one]
   exact map_one _
 
 /-- The unramified norm-one class group of a quadratic extension is finite. -/
