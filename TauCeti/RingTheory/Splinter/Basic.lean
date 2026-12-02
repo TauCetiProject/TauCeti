@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Finiteness.Small
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.SplitAlgebra.Basic
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # Splinters
@@ -189,16 +190,8 @@ injective algebra `S` has a prime `q` lying over `0`, and `S ⧸ q` is a finite 
 over the principal ideal domain, hence free, hence split. -/
 theorem of_isPrincipalIdealRing [IsDomain R] [IsPrincipalIdealRing R] : Splinter R := by
   refine ⟨inferInstance, inferInstance, fun S _ _ _ hinj ↦ ?_⟩
-  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).2 hinj
-  obtain ⟨q, -, hq, hqR⟩ := Ideal.exists_ideal_over_prime_of_isIntegral (⊥ : Ideal R)
-    (⊥ : Ideal S) (Ideal.under_bot R S).le
+  obtain ⟨q, hq, hinj'⟩ := Ideal.exists_isPrime_algebraMap_quotient_injective hinj
   refine SplitAlgebra.of_algHom (Ideal.Quotient.mkₐ R q) ?_
-  have hinj' : Function.Injective (algebraMap R (S ⧸ q)) := by
-    rw [injective_iff_map_eq_zero]
-    intro a ha
-    have : a ∈ q.under R :=
-      (Ideal.mem_under R q).2 ((Ideal.Quotient.eq_zero_iff_mem (a := algebraMap R S a)).1 ha)
-    simpa [hqR] using this
   have : Module.IsTorsionFree R (S ⧸ q) := Module.isTorsionFree_iff_algebraMap_injective.2 hinj'
   have : Nontrivial (S ⧸ q) := Ideal.Quotient.nontrivial_iff.2 hq.ne_top
   exact splitAlgebra_of_free

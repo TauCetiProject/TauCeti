@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # The Fourier transform on `L²` and maps applied to the values
