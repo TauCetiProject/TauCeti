@@ -249,9 +249,9 @@ theorem IsStrictlyUnital.act_eq_zero_of_right (hMm : Mm.IsStrictlyUnital ιB ιA
     Mm.act i j b a = 0 :=
   hMm i j hij b a (Or.inr ⟨l, t, hl⟩)
 
-/-- The underlying right module of a strictly unital bimodule is strictly unital. In particular
-its box tensor product with a type `D` structure is defined over the idempotents
-(`TauCeti.TypeDStructure.typeABoxTensor`). -/
+/-- The underlying right module of a strictly unital bimodule is strictly unital. In particular,
+if the idempotents are cycles, the box tensor differential restricts to
+`TauCeti.TypeDStructure.typeABoxTensor` (`TauCeti.TypeDStructure.typeABoxTensorDifferential`). -/
 theorem IsStrictlyUnital.toRightModule (hMm : Mm.IsStrictlyUnital ιB ιA) :
     Mm.toRightModule.IsStrictlyUnital ιA := by
   refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn a l t hl => ?_
@@ -479,12 +479,6 @@ namespace IsUngradedDGAlgebra
 
 variable {d : A →ₗ[R] A}
 
-/-- The Leibniz rule of an ungraded differential algebra for its left action on itself, in the
-form required of a differential bimodule
-(`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule`). -/
-theorem map_smul_left (hd : IsUngradedDGAlgebra d) (a x : A) : d (a • x) = a • d x + d a • x := by
-  rw [smul_eq_mul, smul_eq_mul, smul_eq_mul, hd.map_mul, add_comm]
-
 /-- **The identity type `AA` bimodule.** Over a ring of characteristic two, an ungraded
 differential algebra `(A, d)` is an `A∞` bimodule over itself, with `m_{0,1,0} = d`,
 `m_{1,1,0}(a, x) = a * x`, `m_{0,1,1}(x, a) = x * a`, and all other operations zero. -/
@@ -520,6 +514,38 @@ theorem toUngradedAInfinityBimodule_act_zero_one [CharP R 2] (hd : IsUngradedDGA
     (b : Fin 0 → A) (a : Fin 1 → A) (x : A) :
     hd.toUngradedAInfinityBimodule.act 0 1 b a x = x * a 0 :=
   IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_one _ _ b a x
+
+/-- The operations `m_{i+2,1,j}` of the identity type `AA` bimodule vanish. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_add_two [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (i j : ℕ) : hd.toUngradedAInfinityBimodule.act (i + 2) j = 0 :=
+  (rfl)
+
+/-- The operations `m_{1,1,j+1}` of the identity type `AA` bimodule vanish. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_one_add_one [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (j : ℕ) : hd.toUngradedAInfinityBimodule.act 1 (j + 1) = 0 :=
+  (rfl)
+
+/-- The operations `m_{0,1,j+2}` of the identity type `AA` bimodule vanish. -/
+@[simp]
+theorem toUngradedAInfinityBimodule_act_zero_add_two [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (j : ℕ) : hd.toUngradedAInfinityBimodule.act 0 (j + 2) = 0 :=
+  IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_add_two _ _ j
+
+/-- The right module underlying the identity type `AA` bimodule is the differential algebra
+viewed as an `A∞` module over itself. -/
+@[simp]
+theorem toRightModule_toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d) :
+    hd.toUngradedAInfinityBimodule.toRightModule =
+      hd.isUngradedDGRightModule.toUngradedAInfinityRightModule :=
+  (rfl)
+
+/-- The identity type `AA` bimodule is strictly unital for all families of elements. -/
+theorem isStrictlyUnital_toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    {S T : Type*} (ιB : S → A) (ιA : T → A) :
+    hd.toUngradedAInfinityBimodule.IsStrictlyUnital ιB ιA :=
+  IsUngradedDGRightModule.isStrictlyUnital_toUngradedAInfinityBimodule _ _ ιB ιA
 
 end IsUngradedDGAlgebra
 
