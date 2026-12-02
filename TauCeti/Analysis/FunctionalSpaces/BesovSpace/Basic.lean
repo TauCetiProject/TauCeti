@@ -695,6 +695,16 @@ theorem rpow_mul_norm_block_le (u : BesovSpace F φ s p q) (j : ℕ) :
   rw [← norm_weightedBlocks_apply, ← norm_weightedBlocks]
   exact lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' _ j
 
+/-- The weighted block norm of `u` exceeds that of `v` by at most `‖u - v‖`. -/
+theorem rpow_mul_norm_block_le_norm_sub_add (u v : BesovSpace F φ s p q) (j : ℕ) :
+    2 ^ (s * j) * ‖u.block j‖ ≤ ‖u - v‖ + 2 ^ (s * j) * ‖v.block j‖ := by
+  have hsub := rpow_mul_norm_block_le (u - v) j
+  rw [block_sub] at hsub
+  calc 2 ^ (s * j) * ‖u.block j‖
+      ≤ 2 ^ (s * j) * ‖u.block j - v.block j‖ + 2 ^ (s * j) * ‖v.block j‖ := by
+        rw [← mul_add]; gcongr; exact norm_le_norm_sub_add _ _
+    _ ≤ ‖u - v‖ + 2 ^ (s * j) * ‖v.block j‖ := by gcongr
+
 /-- The `ℓ^q` norm of the weighted block norms of `u` is the Besov norm of `u`. -/
 @[simp]
 theorem norm_weightedBlockNorms (u : BesovSpace F φ s p q) : ‖u.weightedBlockNorms‖ = ‖u‖ := by
@@ -779,13 +789,7 @@ theorem isClosed_setOf_tendsto_rpow_mul_norm_block :
   refine ⟨J, fun j hj ↦ ?_⟩
   have hvj := hJ j hj
   rw [Real.dist_0_eq_abs, abs_of_nonneg (by positivity)] at hvj ⊢
-  have hsub := rpow_mul_norm_block_le (u - v) j
-  rw [block_sub] at hsub
-  calc (2 : ℝ) ^ (s * j) * ‖u.block j‖
-      ≤ 2 ^ (s * j) * ‖u.block j - v.block j‖ + 2 ^ (s * j) * ‖v.block j‖ := by
-        rw [← mul_add]; gcongr; exact norm_le_norm_sub_add _ _
-    _ < ε / 2 + ε / 2 := add_lt_add_of_le_of_lt (hsub.trans hvu.le) hvj
-    _ = ε := add_halves ε
+  linarith [rpow_mul_norm_block_le_norm_sub_add u v j]
 
 /-- For `q = 2` the squared Besov norm is the sum `∑ⱼ (2^{js} ‖Δⱼ u‖_p)²`. -/
 theorem hasSum_norm_sq (u : BesovSpace F φ s p 2) :
