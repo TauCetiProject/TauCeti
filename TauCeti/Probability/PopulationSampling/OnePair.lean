@@ -30,8 +30,7 @@ Consequently, when `m = |ι| ≤ |κ| = n`, on the support of the without-replac
 with-replacement/without-replacement singleton ratio is `p = n.descFactorial m / n ^ m` where
 `r ≤ 1` and `2 * p` where `r = 2`, while the two parts of the support have `P`-masses `1 - t` and
 `t = m.descFactorial 2 / n.descFactorial 2`. Summing the positive singleton differences gives the
-exact largest event excess `1 - p - t * min p (1 - p)`, and twice that value for Mathlib's total
-variation distance.
+exact largest event excess `1 - p - t * min p (1 - p)`.
 
 ## Main declarations
 
