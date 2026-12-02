@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.NumberTheory.NumberField.Units.Dirichlet
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # The Koecher support theorem for coefficient families at a Hilbert cusp
@@ -30,6 +32,14 @@ The statements hold over any coefficient ring, which may have torsion or nilpote
 unit multipliers are used. Koecher's principle does not give cuspidality: the family that is `1`
 at `0` and `0` elsewhere, with trivial multipliers, satisfies every hypothesis.
 
+Two further facts describe what remains at the boundary. First, a totally positive `ξ` in the
+character lattice `A ⊆ F` of the cusp pairs to a positive integer with every nonzero element `v`
+of the cocharacter lattice, the trace dual of `A`, that is nonnegative at every real place: the
+pairing `Tr_{F/ℚ}(ξ v) = ∑_w τ_w(ξ) τ_w(v)` is positive and integral, so it is at least `1`.
+Second, the covariance at `ξ = 0` reads `a(0) = c(u, 0) a(0)`, since `u² · 0 = 0`; this gives
+`(c(u, 0) - 1) a(0) = 0`, and `a(0) = 0` once multiplication by some `c(u, 0) - 1` is injective.
+Over a ring with zero divisors a multiplier `c(u, 0) ≠ 1` is not enough.
+
 ## Main results
 
 * `TauCeti.HilbertCusp.exists_mem_sum_lt_of_not_isTotallyPositive`: for nonzero `ξ` that is not
@@ -39,12 +49,21 @@ at `0` and `0` elsewhere, with trivial multipliers, satisfies every hypothesis.
   consists of `0` and totally positive elements.
 * `TauCeti.HilbertCusp.bounded_cusp_support_is_positive`: the Koecher support theorem for
   unit-covariant coefficient families.
+* `TauCeti.HilbertCusp.one_le_trace_mul_of_mem_traceDual`: a totally positive element of a
+  lattice pairs to at least `1` with every nonzero, totally nonnegative element of its trace dual.
+* `TauCeti.HilbertCusp.sub_one_mul_apply_zero_eq_zero`: the constant coefficient satisfies
+  `(c(u, 0) - 1) a(0) = 0`.
+* `TauCeti.HilbertCusp.apply_zero_eq_zero_of_isLeftRegular` and
+  `TauCeti.HilbertCusp.apply_zero_eq_zero_of_ne_one`: the constant coefficient vanishes when some
+  `c(u, 0) - 1` is a left regular element, for instance when `c(u, 0) ≠ 1` and the coefficient ring
+  has no zero divisors.
 
 ## References
 
 * M. Dimitrov, *Compactifications arithmétiques des variétés de Hilbert et formes modulaires de
-  Hilbert pour Γ₁(c, n)*, in *Geometric Aspects of Dwork Theory*, de Gruyter, 2004, equation (5)
-  on p. 546 and the proof of Théorème 8.3 on p. 547.
+  Hilbert pour Γ₁(c, n)*, in *Geometric Aspects of Dwork Theory*, de Gruyter, 2004, §2 on
+  pp. 529–530, equation (5) on p. 546, the proof of Théorème 8.3 on p. 547 and
+  Proposition 8.5(iii) on p. 548.
 -/
 
 public section
@@ -54,7 +73,11 @@ open scoped NumberField
 
 namespace TauCeti.HilbertCusp
 
-variable {F : Type*} [Field F] [NumberField F] [IsTotallyReal F] {U : Subgroup (𝓞 F)ˣ}
+variable {F : Type*} [Field F] {U : Subgroup (𝓞 F)ˣ}
+
+section Support
+
+variable [NumberField F] [IsTotallyReal F]
 
 /-- When `F` has degree greater than `1`, along the orbit of squares of a finite-index group of
 units, the pairing of a nonzero, not totally positive element with a vector of positive weights is
@@ -123,5 +146,62 @@ theorem bounded_cusp_support_is_positive {R : Type*} [MonoidWithZero R] (hU : U.
     exact hξ
   · rintro _ ⟨ξ, hξ, rfl⟩
     exact hB ξ hξ
+
+/-! ### Positivity on boundary rays -/
+
+/-- **Totally positive characters are positive on integral boundary rays.** Let `A ⊆ F` be an
+additive subgroup, such as the character lattice of a cusp, and let `v ≠ 0` lie in its trace dual
+`{x | Tr_{F/ℚ}(x a) ∈ ℤ for all a ∈ A}`, such as the cocharacter lattice, with `v` nonnegative at
+every real place, as is the generator of a ray of a cusp fan. For every totally positive `ξ ∈ A`
+the trace pairing `Tr_{F/ℚ}(ξ v)` is a positive integer, so it is at least `1`. -/
+theorem one_le_trace_mul_of_mem_traceDual {A : Submodule ℤ F} {ξ v : F} (hξA : ξ ∈ A)
+    (hξ : IsTotallyPositive ξ) (hvA : v ∈ Submodule.traceDual ℤ ℚ A) (hv₀ : v ≠ 0)
+    (hv : ∀ w : InfinitePlace F, 0 ≤ embedding_of_isReal (IsTotallyReal.isReal w) v) :
+    1 ≤ Algebra.trace ℚ F (ξ * v) := by
+  obtain ⟨k, hk⟩ := Submodule.mem_traceDual.mp hvA ξ hξA
+  rw [algebraMap_int_eq, eq_intCast, Algebra.traceForm_apply, mul_comm] at hk
+  -- Over the real places the trace is the pairing of `ξ` with the weights `τ_w(v)`.
+  have hv' : (fun w : InfinitePlace F ↦ embedding_of_isReal (IsTotallyReal.isReal w) v) ≠ 0 := by
+    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace F))
+    exact Function.ne_iff.mpr ⟨w, (map_ne_zero _).mpr hv₀⟩
+  have hpos := hξ.sum_mul_pos hv hv'
+  simp_rw [← map_mul, TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace,
+    ← hk] at hpos
+  have hk₀ : 0 < k := by exact_mod_cast hpos
+  rw [← hk]
+  exact_mod_cast (show 1 ≤ k by omega)
+
+end Support
+
+/-! ### The constant coefficient -/
+
+/-- **The constant coefficient of a unit-covariant family.** If `a(u² ξ) = c(u, ξ) a(ξ)` for all
+`u ∈ U` and all `ξ`, then `(c(u, 0) - 1) a(0) = 0` for every `u ∈ U`, since `u² · 0 = 0`. Over a
+ring with zero divisors this does not force `a(0) = 0`; see
+`TauCeti.HilbertCusp.apply_zero_eq_zero_of_isLeftRegular`. -/
+theorem sub_one_mul_apply_zero_eq_zero {R : Type*} [Ring R] (a : F → R) (c : U → F → R)
+    (ha : ∀ (u : U) (ξ : F), a ((((u : (𝓞 F)ˣ) : 𝓞 F) : F) ^ 2 * ξ) = c u ξ * a ξ) (u : U) :
+    (c u 0 - 1) * a 0 = 0 := by
+  have h := ha u 0
+  rw [mul_zero] at h
+  rw [sub_one_mul, ← h, sub_self]
+
+/-- **Vanishing of the constant term.** If `a(u² ξ) = c(u, ξ) a(ξ)` for all `u ∈ U` and all `ξ`,
+and multiplication by `c(u, 0) - 1` is injective on `R` for some `u ∈ U`, then `a(0) = 0`.
+Injectivity cannot be replaced by `c(u, 0) ≠ 1` over a general ring: in `ℤ/4` the unit `3 ≠ 1`
+fixes `2`. Over a ring without zero divisors it can (`apply_zero_eq_zero_of_ne_one`). -/
+theorem apply_zero_eq_zero_of_isLeftRegular {R : Type*} [Ring R] (a : F → R) (c : U → F → R)
+    (ha : ∀ (u : U) (ξ : F), a ((((u : (𝓞 F)ˣ) : 𝓞 F) : F) ^ 2 * ξ) = c u ξ * a ξ) {u : U}
+    (hu : IsLeftRegular (c u 0 - 1)) : a 0 = 0 :=
+  hu.mul_left_eq_zero_iff.mp (sub_one_mul_apply_zero_eq_zero a c ha u)
+
+/-- **Vanishing of the constant term without zero divisors.** If `a(u² ξ) = c(u, ξ) a(ξ)` for all
+`u ∈ U` and all `ξ`, with coefficients in a ring without zero divisors, and `c(u, 0) ≠ 1` for some
+`u ∈ U`, then `a(0) = 0`. -/
+theorem apply_zero_eq_zero_of_ne_one {R : Type*} [Ring R] [NoZeroDivisors R] (a : F → R)
+    (c : U → F → R)
+    (ha : ∀ (u : U) (ξ : F), a ((((u : (𝓞 F)ˣ) : 𝓞 F) : F) ^ 2 * ξ) = c u ξ * a ξ) {u : U}
+    (hu : c u 0 ≠ 1) : a 0 = 0 :=
+  (mul_eq_zero.mp (sub_one_mul_apply_zero_eq_zero a c ha u)).resolve_left (sub_ne_zero.mpr hu)
 
 end TauCeti.HilbertCusp

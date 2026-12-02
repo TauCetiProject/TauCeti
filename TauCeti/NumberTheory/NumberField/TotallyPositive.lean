@@ -42,6 +42,8 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `NumberField.isTotallyPositive_intCast` its integer special case.
 * `NumberField.not_isTotallyPositive_iff_exists_lt_zero`: a nonzero element is not totally
   positive exactly when it is negative at some real place.
+* `NumberField.IsTotallyPositive.sum_mul_pos`: in a totally real field, a totally positive
+  element pairs positively with every nonzero vector of nonnegative weights on the infinite places.
 * `NumberField.totallyPositiveUnits`: the subgroup of totally positive units of `Kˣ` (the
   kernel of the unit signature map), with `sq_mem_totallyPositiveUnits`. For a totally complex field
   it is everything (`totallyPositiveUnits_eq_top`), since total positivity is then vacuous
@@ -138,6 +140,16 @@ theorem not_isTotallyPositive_iff_exists_lt_zero {x : K} (hx : x ≠ 0) :
       ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw x < 0 := by
   simp only [isTotallyPositive_iff, not_forall, not_lt]
   exact exists_congr fun w ↦ exists_congr fun hw ↦ ((map_ne_zero _).mpr hx).le_iff_lt
+
+/-- In a totally real field, a totally positive element pairs positively with every nonzero vector
+`v` of nonnegative weights on the infinite places: `0 < ∑_w τ_w(x) v_w`, where `τ_w` is the real
+embedding at `w`. The hypothesis `v ≠ 0` is needed, since `v = 0` gives the pairing `0`. -/
+theorem IsTotallyPositive.sum_mul_pos [NumberField K] [IsTotallyReal K] {x : K}
+    (hx : IsTotallyPositive x) {v : InfinitePlace K → ℝ} (hv : 0 ≤ v) (hv₀ : v ≠ 0) :
+    0 < ∑ w, embedding_of_isReal (IsTotallyReal.isReal w) x * v w := by
+  obtain ⟨w, hw⟩ := Function.ne_iff.mp hv₀
+  exact Finset.sum_pos' (fun w _ ↦ mul_nonneg (hx w _).le (hv w))
+    ⟨w, Finset.mem_univ w, mul_pos (hx w _) ((hv w).lt_of_ne' hw)⟩
 
 /-- The subgroup of **totally positive units** of `Kˣ`: the intersection, over the real infinite
 places `w`, of the preimages of the positive units of `ℝ` under the real embedding `w`. It is the
