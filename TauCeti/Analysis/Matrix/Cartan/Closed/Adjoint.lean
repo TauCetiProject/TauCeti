@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.AdjointMatrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint.Matrix
 public import TauCeti.Topology.Algebra.SymplecticGroup
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
@@ -26,7 +26,7 @@ The matrices are taken in a basis of `sp l ℝ` that is orthonormal for the Cart
 `⟪X, Y⟫ = -κ(X, θ Y) = (2 n + 2) trace (X Yᵀ)` (`LieAlgebra.Symplectic.cartanBasis`), where `κ` is
 the Killing form and `θ X = -Xᵀ` the Cartan involution. The resulting homomorphism
 `TauCeti.GLSymplectic.adjointMatrix : G →* GL(N, ℝ)`, `N = dim sp l ℝ`, defined with its algebraic
-properties in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.AdjointMatrix`,
+properties in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint.Matrix`,
 satisfies:
 
 * **transpose stability**: the Cartan-adjoint of `Ad(A)` is `Ad(Aᵀ)`, so the transpose of the

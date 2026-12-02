@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Symplectic.CartanBasis
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint
+public import TauCeti.Algebra.Lie.Symplectic.Cartan.Basis
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint.Basic
 
 /-!
 # The adjoint action of `Sp(2n, ℝ)` as matrices
