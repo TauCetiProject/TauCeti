@@ -302,18 +302,15 @@ variable (R : Type u) [Ring R]
 `TauCeti.orderedSimplicialHomologyIsoSingularHomology` of the homology of ordered simplicial chains
 with singular homology of the realization is natural in arbitrary simplicial maps: the homology map
 of the ordered chain map of a simplicial map `f` is the map `|f|_*` induced by its realization. -/
-@[expose]
 def homologyIsoSingularHomology (n : ℕ) :
     chains R ⋙ HomologicalComplex.homologyFunctor _ _ n ≅
       realization ⋙ (AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
         (ModuleCat.of R R) :=
   NatIso.ofComponents (fun X ↦ orderedSimplicialHomologyIsoSingularHomology X.complex R n)
     fun {X Y} g ↦ by
-      change HomologicalComplex.homologyMap (orderedSimplicialChainComplexMap R g.hom) n ≫
-          (orderedSimplicialHomologyIsoSingularHomology Y.complex R n).hom =
-        (orderedSimplicialHomologyIsoSingularHomology X.complex R n).hom ≫
-          ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
-            (ModuleCat.of R R)).map (TopCat.ofHom g.hom.realizationMap)
+      dsimp only [Functor.comp_obj, Functor.comp_map, chains_obj, chains_map, realization_obj,
+        realization_map, HomologicalComplex.homologyFunctor_obj,
+        HomologicalComplex.homologyFunctor_map]
       let := realizationCWComplex X.complex
       let := realizationCWComplex Y.complex
       have hchain : orderedSimplicialChainComplexMap R g.hom ≫
@@ -333,10 +330,20 @@ def homologyIsoSingularHomology (n : ℕ) :
 /-- The components of `homologyIsoSingularHomology` are the comparisons of the individual
 complexes. -/
 @[simp]
-theorem homologyIsoSingularHomology_app (n : ℕ) (X : OrderedSimplicialComplexCat.{u}) :
-    (homologyIsoSingularHomology R n).app X =
-      orderedSimplicialHomologyIsoSingularHomology X.complex R n :=
-  rfl
+theorem homologyIsoSingularHomology_hom_app (n : ℕ) (X : OrderedSimplicialComplexCat.{u}) :
+    (homologyIsoSingularHomology R n).hom.app X =
+      (orderedSimplicialHomologyIsoSingularHomology X.complex R n).hom := by
+  unfold homologyIsoSingularHomology
+  exact NatIso.ofComponents_hom_app _ _ X
+
+/-- The inverse components of `homologyIsoSingularHomology` are the inverse comparisons of the
+individual complexes. -/
+@[simp]
+theorem homologyIsoSingularHomology_inv_app (n : ℕ) (X : OrderedSimplicialComplexCat.{u}) :
+    (homologyIsoSingularHomology R n).inv.app X =
+      (orderedSimplicialHomologyIsoSingularHomology X.complex R n).inv := by
+  unfold homologyIsoSingularHomology
+  exact NatIso.ofComponents_inv_app _ _ X
 
 end TauCeti.OrderedSimplicialComplexCat
 
@@ -361,7 +368,12 @@ theorem IsSimplicialApproximation.orderedSimplicialHomologyIsoSingularHomology_h
         ((AlgebraicTopology.singularHomologyFunctor.{u} (ModuleCat.{u} R) n).obj
           (ModuleCat.of R R)).map (TopCat.ofHom φ) := by
   rw [← ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n hf.homotopic]
-  exact ((OrderedSimplicialComplexCat.homologyIsoSingularHomology R n).hom.naturality
-    (OrderedSimplicialComplexCat.ofHom (X := .of K) (Y := .of L) f))
+  have h := (OrderedSimplicialComplexCat.homologyIsoSingularHomology R n).hom.naturality
+    (OrderedSimplicialComplexCat.ofHom (X := .of K) (Y := .of L) f)
+  dsimp only [Functor.comp_obj, Functor.comp_map, OrderedSimplicialComplexCat.chains_obj,
+    OrderedSimplicialComplexCat.chains_map, OrderedSimplicialComplexCat.realization_obj,
+    OrderedSimplicialComplexCat.realization_map, OrderedSimplicialComplexCat.hom_ofHom,
+    HomologicalComplex.homologyFunctor_obj, HomologicalComplex.homologyFunctor_map] at h
+  simpa only [OrderedSimplicialComplexCat.homologyIsoSingularHomology_hom_app] using h
 
 end PreAbstractSimplicialComplex.SimplicialMap
