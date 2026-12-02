@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 # Stalk ranks under surjections
 
 A surjection from a finite module cannot increase the rank at any prime.
+For quotients of scalar extensions of finite flat modules,
+`Module.rankAtStalk_quotient_tensorProduct_le` transports an ambient stalk-rank bound to the
+quotient. This bounds the varying quotient ranks without requiring the quotient to be flat.
 -/
 
 public section

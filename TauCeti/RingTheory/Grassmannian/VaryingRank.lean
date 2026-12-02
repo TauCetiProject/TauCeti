@@ -47,7 +47,7 @@ extension of `N`, defined using the native quotient map `baseChangeMkQ`. -/
 noncomputable def quotientRankPoint (r : ℕ) :
     G(r, Module.rankRing A ((A ⊗[R] M) ⧸ N) r ⊗[R] M; Module.rankRing A ((A ⊗[R] M) ⧸ N) r) :=
   ofSurjective (baseChangeMkQ (Module.rankRing A ((A ⊗[R] M) ⧸ N) r) N)
-    (baseChangeMkQ_surjective N) (Module.rankAtStalk_rankRing_tensor A ((A ⊗[R] M) ⧸ N) r)
+    (baseChangeMkQ_surjective N) (Module.rankAtStalk_rankRing_tensorProduct A ((A ⊗[R] M) ⧸ N) r)
 
 /-- The kernel on a rank factor is the kernel of the scalar-extended quotient map. -/
 @[simp]

@@ -84,7 +84,8 @@ noncomputable def stableQuotientToScheme
 
 /-- On the rank-`r` factor the classifying morphism is the native fixed-rank classifying map
 followed by the inclusion of the rank-`r` summand. -/
-@[reassoc]
+-- Rewrite before simp normalizes the quotient algebra map to `Ideal.Quotient.mk`.
+@[reassoc (attr := simp↓)]
 theorem specMap_comp_stableQuotientToScheme
     (hN : N ∈ Module.End.invtSubmodule (t.baseChange A)) (r : Fin (d + 1)) :
     Spec.map (CommRingCat.ofHom (algebraMap A (Module.rankRing A ((A ⊗[R] M) ⧸ N) r))) ≫
@@ -134,10 +135,10 @@ theorem stableQuotientToScheme_preimage_range_ι
       Scheme.Hom.opensRange_comp_of_isIso h.isoPullback.hom (pullback.snd _ _)
   rw [← Scheme.Hom.coe_opensRange, ← Scheme.Hom.coe_preimage, ← hrange]
   rw [Scheme.Hom.coe_opensRange]
-  -- Spec.map acts on points by comap of the coefficient homomorphism.
-  exact (LocallyConstant.range_comap_fiberRing
-    (Module.rankLocallyConstant A ((A ⊗[R] M) ⧸ N)) (r : ℕ)).trans
-      (by rw [Module.coe_rankLocallyConstant]; rfl)
+  rw [LocallyConstant.range_specMap_fiberRing
+    (Module.rankLocallyConstant A ((A ⊗[R] M) ⧸ N)) (r : ℕ)]
+  ext p
+  simp
 
 /-- The varying-rank classifying morphism lies over the ground ring. -/
 @[reassoc (attr := simp)]

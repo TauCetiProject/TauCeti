@@ -43,7 +43,7 @@ noncomputable abbrev rankRing (r : ℕ) :=
 
 /-- Scalar extension of `Q` to its rank-`r` factor has constant stalk rank `r`. -/
 @[simp]
-theorem rankAtStalk_rankRing_tensor (r : ℕ) (p : PrimeSpectrum (rankRing A Q r)) :
+theorem rankAtStalk_rankRing_tensorProduct (r : ℕ) (p : PrimeSpectrum (rankRing A Q r)) :
     rankAtStalk (rankRing A Q r ⊗[A] Q) p = r := by
   rw [rankAtStalk_baseChange]
   simpa only [coe_rankLocallyConstant, Set.mem_preimage, Set.mem_singleton_iff] using

@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 # Affine covers from locally constant labels
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
-Any finite injective family of labels containing its image gives a coproduct of fibre spectra
+Any small injective family of labels containing its image gives a coproduct of fibre spectra
 isomorphic to the original affine scheme. Labels with empty fibres give empty summands.
 This construction applies
 before choosing modules or quotients on the components.
@@ -38,6 +38,15 @@ noncomputable instance isOpenImmersion_specMap_fiberRing (a : α) :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing a)))) :=
   IsOpenImmersion.of_isLocalization (fiberIdempotent f.isLocallyConstant a)
 
+/-- The range of a labelled fibre spectrum inclusion is exactly that labelled fibre. -/
+theorem range_specMap_fiberRing (a : α) :
+    Set.range (Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing a)))) = f ⁻¹' {a} := by
+  calc
+    _ = Set.range (PrimeSpectrum.comap (algebraMap A (f.fiberRing a))) :=
+      congrArg Set.range
+        (funext (Spec.map_apply (CommRingCat.ofHom (algebraMap A (f.fiberRing a)))))
+    _ = _ := f.range_comap_fiberRing a
+
 /-- The open range of the labelled fibre inclusion is its fibre-idempotent basic open. -/
 @[simp]
 theorem opensRange_specMap_fiberRing (a : α) :
@@ -48,10 +57,10 @@ theorem opensRange_specMap_fiberRing (a : α) :
       (f.isOpenImmersion_specMap_fiberRing a) =
         basicOpen (fiberIdempotent f.isLocallyConstant a) := by
   apply TopologicalSpace.Opens.ext
-  -- Spec.map acts on points by comap of the coefficient homomorphism.
-  exact localization_away_comap_range (f.fiberRing a) _
+  rw [Scheme.Hom.coe_opensRange, f.range_specMap_fiberRing]
+  exact (coe_basicOpen_fiberIdempotent f.isLocallyConstant a).symm
 
-variable {ι : Type w} [Finite ι] (e : ι ↪ α)
+variable {ι : Type w} [Small.{u} ι] (e : ι ↪ α)
 
 /-- The canonical morphism from the coproduct of fibre spectra to the original spectrum. -/
 noncomputable def specCover :
@@ -65,7 +74,7 @@ theorem ι_specCover (i : ι) :
       Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i)))) :=
   Sigma.ι_comp_desc _ _
 
-/-- A finite injective family containing every label gives an isomorphism from the coproduct
+/-- A small injective family containing every label gives an isomorphism from the coproduct
 of fibre spectra onto the original spectrum. -/
 theorem isIso_specCover (hs : Set.range f ⊆ Set.range e) : IsIso (f.specCover e) := by
   apply (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc
@@ -78,17 +87,14 @@ theorem isIso_specCover (hs : Set.range f ⊆ Set.range e) : IsIso (f.specCover 
     obtain ⟨i, hi⟩ := hs ⟨p, rfl⟩
     apply TopologicalSpace.Opens.mem_iSup.mpr
     refine ⟨i, ?_⟩
-    rw [← SetLike.mem_coe, Scheme.Hom.coe_opensRange]
-    -- Spec.map acts on points by comap of the coefficient homomorphism.
-    exact (Set.ext_iff.mp (f.range_comap_fiberRing (e i)) p).mpr hi.symm
+    rw [← SetLike.mem_coe, Scheme.Hom.coe_opensRange, f.range_specMap_fiberRing]
+    exact hi.symm
   · intro i j hij
     apply TopologicalSpace.Opens.coe_disjoint.mp
-    rw [Scheme.Hom.coe_opensRange, Scheme.Hom.coe_opensRange]
+    rw [Scheme.Hom.coe_opensRange, Scheme.Hom.coe_opensRange,
+      f.range_specMap_fiberRing, f.range_specMap_fiberRing]
     apply Set.disjoint_left.mpr
-    rintro p ⟨x, hx⟩ ⟨y, hy⟩
-    -- Spec.map acts on points by comap of the coefficient homomorphism.
-    have hi := (Set.ext_iff.mp (f.range_comap_fiberRing (e i)) p).mp ⟨x, hx⟩
-    have hj := (Set.ext_iff.mp (f.range_comap_fiberRing (e j)) p).mp ⟨y, hy⟩
+    intro p hi hj
     exact hij (e.injective (hi.symm.trans hj))
 
 end LocallyConstant

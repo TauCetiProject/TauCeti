@@ -38,8 +38,7 @@ pointwise in residue fields.
 
 The rings `LocallyConstant.fiberRing` are the corresponding clopen factors of the coefficient
 ring. They are away localizations at the fibre idempotents, and their spectra map precisely onto
-the labelled fibres. Complete orthogonal fibre idempotents reconstruct the coefficient ring
-using `CompleteOrthogonalIdempotents.bijective_pi`; no module or quotient is needed for this.
+the labelled fibres.
 
 ## Main declarations
 
@@ -305,6 +304,6 @@ theorem range_comap_fiberRing (a : α) :
   rw [PrimeSpectrum.localization_away_comap_range (f.fiberRing a)
     (PrimeSpectrum.fiberIdempotent f.isLocallyConstant a),
     PrimeSpectrum.coe_basicOpen_fiberIdempotent]
-  rfl
+  simp only [toFun_eq_coe]
 
 end LocallyConstant
