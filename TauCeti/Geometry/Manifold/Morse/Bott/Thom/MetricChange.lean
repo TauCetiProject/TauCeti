@@ -459,8 +459,8 @@ theorem exists_singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs
     (hρ j) (hρ' j) (ModuleCat.of K K) d
   have hψ' : IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap
       ((h j).negativeDiscCharacteristicMap hn (g' j).toRiemannianMetric (κ j → ℝ) hε (hΘc' j)
-        (hΘf' j)) (ModuleCat.of K K) d) := (isIso_comp_left_iff (biproduct.mapIso e).hom _).1 <| by
-    simpa only [biproduct.mapIso_hom, biproduct.map_desc, ← he] using hψ
+        (hΘf' j)) (ModuleCat.of K K) d) :=
+    (isIso_biproductDesc_iff_of_comp_eq (fun j ↦ (e j).inv) (𝟙 _) fun j ↦ by simp [he j]).2 hψ
   refine ⟨hψ', ?_⟩
   -- The naturality of the level-wide identification along the identity of the level reduces the
   -- claim to the comparison `htw` of the readings of each piece.
