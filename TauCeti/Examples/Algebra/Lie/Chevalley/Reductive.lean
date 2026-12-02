@@ -95,10 +95,10 @@ example (c : glTwoDatum.ChevalleyConstants) :
 
 -- The splitting has two nonzero toral components, each with coefficient one half.
 example (c : glTwoDatum.ChevalleyConstants) :
-    (centerDerivedEquiv c ℚ).symm ((1 : ℚ) ⊗ₜ[ℤ] cartan c firstCocharacter) =
+    centerDerivedEquiv c ℚ ((1 : ℚ) ⊗ₜ[ℤ] cartan c firstCocharacter) =
       ((1 / 2 : ℚ) • ⟨_, central_mem c⟩, (1 / 2 : ℚ) • ⟨_, coroot_mem c⟩) := by
-  apply (centerDerivedEquiv c ℚ).symm_apply_eq.mpr
-  rw [centerDerivedEquiv_apply]
+  refine ((centerDerivedEquiv c ℚ).symm_apply_eq.mp (Eq.symm ?_)).symm
+  rw [centerDerivedEquiv_symm_apply]
   simp only [LieSubmodule.coe_smul, LinearMap.baseChange_tmul,
     TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   have h : (2 : ℤ) • firstCocharacter =

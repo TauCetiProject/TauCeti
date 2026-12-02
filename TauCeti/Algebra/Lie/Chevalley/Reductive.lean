@@ -10,9 +10,9 @@ public import Mathlib.Algebra.Lie.Solvable
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.Solvable.Basic
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.CorootSpan
+import TauCeti.LinearAlgebra.RootSystem.IntegralValues
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
-import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.Equalizer
 
@@ -269,41 +269,6 @@ theorem baseChange_cartan_mem_center_iff (y : A ⊗[ℤ] Y) :
     rw [← lie_skew]
     exact neg_eq_zero.mpr (LinearMap.congr_fun hz x)
 
-omit [Finite ι] in
-/-- A coefficient is zero if it is annihilated by all values of a root and all values of its
-coroot. These values cannot all be even, since the root and its coroot pair to two. -/
-private theorem eq_zero_of_forall_root_mul_eq_zero_of_forall_coroot_mul_eq_zero
-    (P : RootPairing ι ℤ X Y) {A : Type*} [CommRing A] {a : A} (i : ι)
-    (hroot : ∀ y, (P.root' i y : A) * a = 0) (hcoroot : ∀ x, (P.coroot' i x : A) * a = 0) :
-    a = 0 := by
-  have htwo : (2 : A) * a = 0 := by simpa using hroot (P.coroot i)
-  by_cases h : ∀ y, 2 ∣ P.root' i y
-  · choose f hf using h
-    let g : Dual ℤ Y :=
-      { toFun := f
-        map_add' := fun y z ↦ by
-          have := (P.root' i).map_add y z
-          rw [hf, hf y, hf z] at this
-          omega
-        map_smul' := fun n y ↦ by
-          have := (P.root' i).map_smul n y
-          rw [hf, hf y, smul_eq_mul, mul_left_comm] at this
-          exact mul_left_cancel₀ two_ne_zero this }
-    obtain ⟨x, hx⟩ := P.toPerfPair.surjective g
-    have hone : P.coroot' i x = 1 := by
-      have h₁ : P.coroot' i x = f (P.coroot i) := LinearMap.congr_fun hx (P.coroot i)
-      have h₂ := hf (P.coroot i)
-      rw [P.root'_coroot_eq_pairing, P.pairing_same] at h₂
-      omega
-    simpa [hone] using hcoroot x
-  · push Not at h
-    obtain ⟨y, hy⟩ := h
-    obtain ⟨k, hk⟩ := Int.not_even_iff_odd.mp (even_iff_two_dvd.not.mpr hy)
-    have := hroot y
-    rw [hk] at this
-    push_cast at this
-    linear_combination this - (k : A) * htwo
-
 /-- Bracketing with the opposite root vector reads off a root coordinate times the coroot. -/
 private theorem baseChangeEquiv_lie_root_reflectionPerm_fst
     (x : A ⊗[ℤ] ChevalleyLieAlgebra c) (i : ι) :
@@ -347,9 +312,9 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
   · intro hx
     have hr : (baseChangeEquiv c A x).2 = 0 := by
       ext i
-      refine eq_zero_of_forall_root_mul_eq_zero_of_forall_coroot_mul_eq_zero P i
+      refine P.eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero i
         (fun y ↦ ?_) fun z ↦ ?_
-      · rw [← hcoord, hx, map_zero, Prod.snd_zero, Finsupp.zero_apply]
+      · rw [zsmul_eq_mul, ← hcoord, hx, map_zero, Prod.snd_zero, Finsupp.zero_apply]
       · have h := baseChangeEquiv_lie_root_reflectionPerm_fst c A x i
         rw [← lie_skew, hx, neg_zero, map_zero, Prod.fst_zero] at h
         simpa [RootPairing.coroot'] using
@@ -390,126 +355,7 @@ theorem center_baseChange_eq_map [Module.Flat ℤ A] :
   · rintro ⟨y, hy, rfl⟩
     exact (baseChange_cartan_mem_center_iff c A y).mpr hy
 
-omit [Finite ι] in
-/-- If the sum of the coroots weighted by the root values of `y` vanishes, all these root values
-vanish. Pairing the sum with `y` under the coroot form gives a positive combination of squares. -/
-private theorem root'_eq_zero_of_sum_smul_coroot_eq_zero (P : RootPairing ι ℤ X Y) [Fintype ι]
-    {y : Y} (hy : ∑ i, P.root' i y • P.coroot i = 0) (j : ι) : P.root' j y = 0 := by
-  have hlen (i : ι) : 0 < P.CorootForm (P.coroot i) (P.coroot i) :=
-    P.flip.rootForm_pos_of_ne_zero (Submodule.subset_span (mem_range_self i)) (P.flip.ne_zero i)
-  have hi (i : ι) : P.CorootForm (P.coroot i) (P.coroot i) * P.root' i y =
-      2 * P.CorootForm (P.coroot i) y := by
-    have h := congrArg (fun x ↦ P.toLinearMap x y) (P.corootForm_self_smul_root i)
-    simpa [← P.toLinearMap_apply_CoPolarization] using h
-  have hsum : ∑ i, P.CorootForm (P.coroot i) (P.coroot i) * (P.root' i y * P.root' i y) = 0 := by
-    have h := congrArg (fun z ↦ P.CorootForm z y) hy
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      map_zero, LinearMap.zero_apply] at h
-    calc
-      _ = ∑ i, 2 * (P.root' i y * P.CorootForm (P.coroot i) y) :=
-        Finset.sum_congr rfl fun i _ ↦ by linear_combination P.root' i y * hi i
-      _ = 0 := by rw [← Finset.mul_sum, h, mul_zero]
-  have hj := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-    mul_nonneg (hlen i).le (mul_self_nonneg _)).mp hsum j (Finset.mem_univ j)
-  exact mul_self_eq_zero.mp ((mul_eq_zero.mp hj).resolve_left (hlen j).ne')
-
-omit [Finite ι] in
-/-- An integral multiple of the projection onto the coroot span factors through the root values.
-The vectors `v i` lie in the coroot lattice, and `N` is the nonzero multiple. -/
-private theorem exists_smul_projection_corootSpan (P : RootPairing ι ℤ X Y) [Fintype ι] :
-    ∃ N : ℕ, N ≠ 0 ∧ ∃ v : ι → Y, (∀ i, v i ∈ P.corootSpan ℤ) ∧
-      (∀ j, ∑ i, P.root' i (P.coroot j) • v i = N • P.coroot j) ∧
-      ∀ j y, P.root' j (∑ i, P.root' i y • v i) = N * P.root' j y := by
-  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
-  have : HasUniqueDiv Y := .of_isTorsionFree ℤ Y
-  -- `φ` is an integral form of the projection, whose kernel is the common root kernel.
-  let φ : Y →ₗ[ℤ] Y := ∑ i, (P.root' i).smulRight (P.coroot i)
-  have hφ (y : Y) : φ y = ∑ i, P.root' i y • P.coroot i := by simp [φ]
-  have hφL (y : Y) : φ y ∈ P.corootSpan ℤ := by
-    rw [hφ]
-    exact Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self i))
-  have hker {y : Y} (hy : φ y = 0) (j : ι) : P.root' j y = 0 :=
-    root'_eq_zero_of_sum_smul_coroot_eq_zero P ((hφ y).symm.trans hy) j
-  have hzero {y : Y} (hy : y ∈ P.corootSpan ℤ) (h : ∀ i, P.root' i y = 0) : y = 0 :=
-    Submodule.disjoint_def.mp P.flip.disjoint_rootSpan_corootKer y hy
-      (P.flip.mem_corootKer.mpr h)
-  let e : P.corootSpan ℤ →ₗ[ℤ] P.corootSpan ℤ := (φ.codRestrict _ hφL).domRestrict _
-  have he : Function.Injective e := (injective_iff_map_eq_zero e).mpr fun y hy ↦
-    Subtype.ext (hzero y.property (hker (congrArg Subtype.val hy)))
-  have : Module.Finite ℤ (P.corootSpan ℤ) := Module.Finite.span_of_finite ℤ (finite_range _)
-  have : Finite (P.corootSpan ℤ ⧸ LinearMap.range e) :=
-    Submodule.finiteQuotientOfFreeOfRankEq _ (LinearMap.finrank_range_of_inj he)
-  have hN (i : ι) : ∃ v, e v = Nat.card (P.corootSpan ℤ ⧸ LinearMap.range e) •
-      ⟨P.coroot i, Submodule.subset_span (mem_range_self i)⟩ := by
-    rw [← LinearMap.mem_range, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-    exact card_nsmul_eq_zero'
-  choose v hv using hN
-  have hφv (y : Y) : φ (∑ i, P.root' i y • (v i : Y)) =
-      φ (Nat.card (P.corootSpan ℤ ⧸ LinearMap.range e) • y) := by
-    have h (i : ι) : φ (v i) = Nat.card (P.corootSpan ℤ ⧸ LinearMap.range e) • P.coroot i :=
-      congrArg Subtype.val (hv i)
-    simp only [map_sum, map_smul, h, map_nsmul, hφ y, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ smul_comm _ _ _
-  have hroot (j : ι) (y : Y) : P.root' j (∑ i, P.root' i y • (v i : Y)) =
-      Nat.card (P.corootSpan ℤ ⧸ LinearMap.range e) * P.root' j y := by
-    have h := hker ((map_sub φ _ _).trans (sub_eq_zero.mpr (hφv y))) j
-    rwa [map_sub, sub_eq_zero, map_nsmul, nsmul_eq_mul] at h
-  refine ⟨_, Nat.card_pos.ne', fun i ↦ v i, fun i ↦ (v i).property, fun j ↦ ?_, hroot⟩
-  refine sub_eq_zero.mp (hzero (Submodule.sub_mem _ (Submodule.sum_mem _ fun i _ ↦
-    Submodule.smul_mem _ _ (v i).property) (Submodule.smul_of_tower_mem _ _
-      (Submodule.subset_span (mem_range_self j)))) fun i ↦ ?_)
-  rw [map_sub, hroot]
-  simp
-
 variable [Algebra ℚ A]
-
-/-- Over a `ℚ`-algebra, the scalar-extended coroot span and the common kernel of the
-scalar-extended roots are complementary. -/
-private theorem isCompl_span_coroot_iInf_ker (P : RootPairing ι ℤ X Y) :
-    IsCompl (Submodule.span A (range fun i ↦ (1 : A) ⊗ₜ[ℤ] P.coroot i))
-      (⨅ i, LinearMap.ker ((P.root' i).baseChange A)) := by
-  let : Fintype ι := Fintype.ofFinite ι
-  obtain ⟨N, hN, v, hv, hvcoroot, hvroot⟩ := exists_smul_projection_corootSpan P
-  have hunit : IsUnit (N : A) := by
-    simpa using (IsUnit.mk0 (N : ℚ) (Nat.cast_ne_zero.mpr hN)).map (algebraMap ℚ A)
-  let T := Submodule.span A (range fun i ↦ (1 : A) ⊗ₜ[ℤ] P.coroot i)
-  let π : A ⊗[ℤ] Y →ₗ[A] A ⊗[ℤ] Y :=
-    ∑ i, ((P.root' i).baseChange A).smulRight ((1 : A) ⊗ₜ[ℤ] v i)
-  have hπ (y : A ⊗[ℤ] Y) : π y = ∑ i, (P.root' i).baseChange A y • (1 : A) ⊗ₜ[ℤ] v i := by
-    simp [π]
-  have hπtmul (a : A) (y : Y) : π (a ⊗ₜ[ℤ] y) = a ⊗ₜ[ℤ] ∑ i, P.root' i y • v i := by
-    simp [hπ, TensorProduct.tmul_sum, TensorProduct.smul_tmul', TensorProduct.tmul_smul]
-  have hπT (y : A ⊗[ℤ] Y) : π y ∈ T := by
-    have hvT : P.corootSpan ℤ ≤ (T.restrictScalars ℤ).comap (TensorProduct.mk ℤ A Y 1) :=
-      Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ Submodule.subset_span (mem_range_self i)
-    rw [hπ]
-    exact T.sum_mem fun i _ ↦ T.smul_mem _ (hvT (hv i))
-  have hπroot (j : ι) (y : A ⊗[ℤ] Y) :
-      (P.root' j).baseChange A (π y) = N * (P.root' j).baseChange A y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a y =>
-      rw [hπtmul, Module.Dual.baseChange_apply_tmul, hvroot]
-      simp [mul_assoc]
-    | add y z hy hz => simp only [map_add, hy, hz, mul_add]
-  have hπfix {y : A ⊗[ℤ] Y} (hy : y ∈ T) : π y = (N : A) • y := by
-    refine LinearMap.eqOn_span (f := π) (g := (N : A) • LinearMap.id) ?_ hy
-    rintro _ ⟨j, rfl⟩
-    simp only [hπtmul, hvcoroot, TensorProduct.tmul_smul, LinearMap.smul_apply, LinearMap.id_apply,
-      Nat.cast_smul_eq_nsmul]
-  constructor
-  · refine Submodule.disjoint_def.mpr fun y hy hker ↦ hunit.smul_eq_zero.mp ?_
-    rw [← hπfix hy, hπ]
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hker
-    simp [hker]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro y _
-    obtain ⟨u, hu⟩ := hunit.exists_left_inv
-    refine Submodule.mem_sup.mpr ⟨u • π y, T.smul_mem _ (hπT y), y - u • π y, ?_,
-      add_sub_cancel _ _⟩
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, map_sub, map_smul, hπroot, smul_eq_mul]
-    intro j
-    rw [← mul_assoc, hu, one_mul, sub_self]
 
 /-- Over a `ℚ`-algebra the center and derived ideal of the full Chevalley algebra
 are complementary. The complement is obtained only after extending the cocharacter lattice. -/
@@ -518,7 +364,7 @@ theorem isCompl_center_derivedSeries_one :
       (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) := by
   let : Invertible (2 : A) := IsUnit.invertible (by
     simpa only [map_ofNat] using (IsUnit.mk0 (2 : ℚ) two_ne_zero).map (algebraMap ℚ A))
-  have h := isCompl_span_coroot_iInf_ker A P
+  have h := P.isCompl_span_coroot_iInf_ker_baseChange A
   apply LieSubmodule.isCompl_toSubmodule.mp
   constructor
   · apply Submodule.disjoint_def.mpr
@@ -539,41 +385,45 @@ theorem isCompl_center_derivedSeries_one :
     apply (mem_derivedSeries_one_iff c A _).mpr
     rwa [map_sub, baseChangeEquiv_cartan, Prod.fst_sub, ← hpq, add_sub_cancel_right]
 
-/-- Addition identifies the product of the center and derived ideal with the full scalar-extended
-Chevalley Lie algebra, retaining every central toral direction. -/
+/-- The splitting of the full scalar-extended Chevalley Lie algebra into its center and derived
+ideal, retaining every central toral direction. It is the inverse of addition, in the same
+direction as `TauCeti.centerDerivedEquiv`. -/
 def centerDerivedEquiv :
-    (LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ×
-      LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) ≃ₗ⁅A⁆
-      A ⊗[ℤ] ChevalleyLieAlgebra c :=
-  LieIdeal.prodEquivOfIsCompl _ _ (isCompl_center_derivedSeries_one c A)
+    A ⊗[ℤ] ChevalleyLieAlgebra c ≃ₗ⁅A⁆
+      LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ×
+        LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1 :=
+  (LieIdeal.prodEquivOfIsCompl _ _ (isCompl_center_derivedSeries_one c A)).symm
 
-@[simp] theorem centerDerivedEquiv_apply
+/-- The inverse of the central/derived splitting is addition. -/
+@[simp] theorem centerDerivedEquiv_symm_apply
     (p : LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ×
       LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) :
-    centerDerivedEquiv c A p = (p.1 : A ⊗[ℤ] ChevalleyLieAlgebra c) + p.2 :=
-  LieIdeal.prodEquivOfIsCompl_apply _ _ _ p
+    (centerDerivedEquiv c A).symm p = (p.1 : A ⊗[ℤ] ChevalleyLieAlgebra c) + p.2 := by
+  rw [centerDerivedEquiv, LieEquiv.symm_symm, LieIdeal.prodEquivOfIsCompl_apply]
 
-@[simp] theorem centerDerivedEquiv_symm_center
+/-- The central/derived splitting of a central element. -/
+@[simp] theorem centerDerivedEquiv_center
     (z : LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c)) :
-    (centerDerivedEquiv c A).symm z = (z, 0) :=
+    centerDerivedEquiv c A z = (z, 0) :=
   LieIdeal.prodEquivOfIsCompl_symm_apply_left _ _ _ z
 
-@[simp] theorem centerDerivedEquiv_symm_derivedSeries
+/-- The central/derived splitting of an element of the derived ideal. -/
+@[simp] theorem centerDerivedEquiv_derivedSeries
     (d : LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) :
-    (centerDerivedEquiv c A).symm d = (0, d) :=
+    centerDerivedEquiv c A d = (0, d) :=
   LieIdeal.prodEquivOfIsCompl_symm_apply_right _ _ _ d
 
 /-- Every Lie algebra automorphism acts separately on the two factors of the central/derived
 decomposition. No compatibility with the chosen root vectors is required. -/
-theorem centerDerivedEquiv_symm_map
+theorem centerDerivedEquiv_map
     (e : (A ⊗[ℤ] ChevalleyLieAlgebra c) ≃ₗ⁅A⁆ (A ⊗[ℤ] ChevalleyLieAlgebra c))
     (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
-    (centerDerivedEquiv c A).symm (e x) =
+    centerDerivedEquiv c A (e x) =
       (e.toLieHom.restrictIdeal
         (fun _ hz ↦ LieHom.map_center_le_center _ e.surjective (LieIdeal.mem_map hz))
-        ((centerDerivedEquiv c A).symm x).1,
+        (centerDerivedEquiv c A x).1,
        e.toLieHom.restrictIdeal (fun _ hd ↦ e.toLieHom.map_mem_derivedSeries 1 hd)
-        ((centerDerivedEquiv c A).symm x).2) :=
+        (centerDerivedEquiv c A x).2) :=
   LieIdeal.prodEquivOfIsCompl_symm_map _ _ _ _ _ _ _ x
 
 end
