@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
 /-!
 # Converging families of parameter-dependent adapted charts
 
-When a family of almost complex fields converges jointly in the source parameter and target
-point, its explicit adapted normal extensions converge jointly in all the available orders.
+When a family of endomorphism fields `J i : P × W → W →L[𝕜] W` converges jointly in the source
+parameter and target point, its explicit adapted normal extensions converge jointly in all the
+available orders. Only the limit's value at `(s₀, γ x₀)` needs to square to `-1`.
 They admit a common chart source and a common open inverse domain. The inverse jets converge
 jointly there, including every finite order for smooth input data.
 
@@ -35,7 +36,9 @@ open scoped ContDiff
 
 namespace TauCeti
 
-variable {𝕜 P V W : Type*} [RCLike 𝕜]
+section Extension
+
+variable {𝕜 P V W : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   [NormedAddCommGroup W] [NormedSpace 𝕜 W] {γ : V → W}
   {ι : Type*} {l : Filter ι} {J : ι → P × W → W →L[𝕜] W} {J₀ : P × W → W →L[𝕜] W}
@@ -72,6 +75,16 @@ theorem tendstoContDiffAt_parametricAdaptedNormalExtension (hZ : IsOpen Z)
   exact tendstoContDiffAt_normalExtension (hZ.prod hU) hp hR
     (hJ.mono fun _ hi ↦ contDiffOn_parametricAdaptedFrame hU hγ hi hγΩ)
     (contDiffOn_parametricAdaptedFrame hU hγ hJ₀ hγΩ) hFrame
+
+end Extension
+
+section Chart
+
+variable {𝕜 P V W : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W] {γ : V → W}
+  {ι : Type*} {l : Filter ι} {J : ι → P × W → W →L[𝕜] W} {J₀ : P × W → W →L[𝕜] W}
+  {Z : Set P} {U : Set V} {Ω : Set (P × W)} {ℓ : ℕ∞}
 
 /-- **Converging families of parametric adapted charts.** If `J i → J₀` in `C^ℓ` jointly on
 `Z ×ˢ γ(U)`, and `J₀` satisfies the hypotheses of `exists_parametricAdaptedChart` at `(s₀, x₀)`,
@@ -130,5 +143,7 @@ theorem exists_parametricAdaptedChart_family [CompleteSpace P] [CompleteSpace V]
   · intro p hp
     rw [he₀]
     exact (hFD p (he₀S hp)).congr (hev.mono fun _ hi ↦ hi.1.symm)
+
+end Chart
 
 end TauCeti

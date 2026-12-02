@@ -12,12 +12,12 @@ public import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart.Paramet
 # Converging parameter-dependent adapted charts along a totally real embedding
 
 The fixed preferred charts of the embedding give a deterministic family of normal extensions.
-The joint charts have one common inverse domain, and their slices are native adapted charts.
+The joint charts have one common inverse domain, and their slices are adapted charts on `M`.
 The forward and inverse jets converge jointly in the source parameter and target point.
 
-As in `TauCeti.IsTotallyRealEmbedding.exists_parametricAdaptedChart`, the native
-neighbourhoods are chosen in the preferred extended charts. Both the limit and each
-eventual family member use the native slice theorem
+As in `TauCeti.IsTotallyRealEmbedding.exists_parametricAdaptedChart`, the neighbourhoods on `M`
+are chosen in the preferred extended charts. Both the limit and each eventual family member use
+the slice theorem
 `TauCeti.exists_isAdaptedChart_slice_of_subset`.
 
 This is the converging-family clause of McDuff–Salamon, Exercise B.4.10, with parameters.
@@ -46,8 +46,17 @@ variable {E H M F H' N P : Type*}
   [TopologicalSpace N] [ChartedSpace H' N]
   {ℓ : ℕ∞} {k : ℕ∞ω} [IsManifold I' k N] {ι : N → M} {x₀ : N}
 
-/-- The explicit normal extensions of jointly converging native structures furnish adapted
-slices on a single open parameter neighbourhood and a single open native neighbourhood. -/
+/-- **Converging parametric adapted charts along a totally real embedding.** Let `ι` be totally
+real at `x₀` for `J₀ s₀`, read in the preferred extended charts `χ` at `ι x₀` and `φ` at `x₀`.
+Suppose the chart readings of `J i` and `J₀` are `C^ℓ` on `S ×ˢ χ.target` and `J i → J₀` in `C^ℓ`
+jointly at every point there. Then the parametric adapted normal extension of `J₀` is a chart
+`c₀` with `C^ℓ` inverse and, eventually, that of `J i` is a chart `c i` with the same source
+`c₀.source` and `C^ℓ` inverse. There are an open `S' ⊆ S` containing `s₀`, an open neighbourhood
+`O ⊆ χ.source` of `ι x₀` and an open `T`, contained in `c₀.target` and in every eventual
+`(c i).target`, with `(s, χ x) ∈ T` for `s ∈ S'` and `x ∈ O`. For `s ∈ S'` the slices of `c₀`
+and `c i` give charts on `M` adapted to `J₀ s` and `J i s` along `range ι`, with `O` in their
+sources. Finally `c i → c₀` in `C^ℓ` at every point of `c₀.source`, and
+`(c i).symm → c₀.symm` in `C^ℓ` at every point of `T`. -/
 theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart_family [CompleteSpace P]
     {A : Type*} {l : Filter A} {J : A → P → ContMDiffAlmostComplexStructure I ℓ M}
     {J₀ : P → ContMDiffAlmostComplexStructure I ℓ M} {S : Set P} {s₀ : P}
@@ -106,7 +115,7 @@ theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart_family [CompleteSpa
     simpa only [γ, χ, φ, writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x₀)] using hcT
   -- Select the parameter and physical neighbourhoods once, using the common target window.
   obtain ⟨S', O, O₁, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hO₁, hx₀O₁, hOO₁, hOT, hO₁s⟩ :=
-    exists_open_nhds_mapsTo_extChartAt_mem_source h.isSmoothEmbedding.isEmbedding.isInducing
+    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_nhds_mapsTo_extChartAt_mem_source
       hS hs₀ hc₀s hT hx₀T
   refine ⟨S', O, T, c₀, c, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hT, hOT, hc₀s, hc₀T, hc₀,
     hc₀d, hc₀i, ?_, ?_, hC, hCi⟩

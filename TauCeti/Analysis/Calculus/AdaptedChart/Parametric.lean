@@ -75,6 +75,12 @@ theorem parametricAdaptedFrame_apply (γ : V → W) (J : P × W → W →L[𝕜]
       (ContinuousLinearMap.inr 𝕜 P W).comp ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2)) :=
   (rfl)
 
+/-- The parametric adapted frame sends `y` over `q = (z, x)` to `(0, J (z, γ x) (Dγ x y))`. -/
+@[simp]
+theorem parametricAdaptedFrame_apply_apply (γ : V → W) (J : P × W → W →L[𝕜] W) (q : P × V)
+    (y : V) : parametricAdaptedFrame γ J q y = (0, J (q.1, γ q.2) (fderiv 𝕜 γ q.2 y)) :=
+  (rfl)
+
 /-- The adapted normal extension carried along a parameter:
 `((z, x), y) ↦ (z, γ x + J (z, γ x) (Dγ x y))`. It is the normal extension of the parametrization
 `(z, x) ↦ (z, γ x)` by the frame `parametricAdaptedFrame γ J`. -/
@@ -118,8 +124,8 @@ theorem parametricAdaptedNormalExtension_apply (γ : V → W) (J : P × W → W 
     parametricAdaptedNormalExtension γ J p =
       (p.1.1, adaptedNormalExtension γ (fun w ↦ J (p.1.1, w)) (p.1.2, p.2)) := by
   obtain ⟨⟨z, x⟩, y⟩ := p
-  simp [parametricAdaptedNormalExtension_eq_normalExtension, parametricAdaptedFrame_apply,
-    normalExtension_apply, adaptedNormalExtension_apply]
+  simp [parametricAdaptedNormalExtension_eq_normalExtension, normalExtension_apply,
+    adaptedNormalExtension_apply]
 
 /-- In the flat model `V ⊆ V × V` with the standard structure at every parameter, the parametric
 adapted extension forgets nothing: it is `((z, x), y) ↦ (z, (x, y))`. -/
@@ -234,7 +240,7 @@ theorem pullbackEnd_prodMap_of_coe_eq_parametricAdaptedNormalExtension
   · rw [h, hS]
     simp
   · ext
-    · simp [hS, TauCeti.parametricAdaptedFrame_apply]
+    · simp [hS]
     · simp only [hS, TauCeti.parametricAdaptedFrame_apply,
         ContinuousLinearMap.coprod_apply, ContinuousLinearMap.prod_apply,
         ContinuousLinearMap.comp_apply, Prod.snd_add, ContinuousLinearMap.coe_prodMap',

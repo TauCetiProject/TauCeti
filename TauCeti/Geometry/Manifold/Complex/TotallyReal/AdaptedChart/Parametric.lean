@@ -60,10 +60,14 @@ variable {E H M F H' N P : Type*} [TopologicalSpace P]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
 
-/-- Choose one parameter neighbourhood and one physical neighbourhood whose preferred-chart
-readings lie in an open target window. The auxiliary physical neighbourhood tests the zero
-section of the original chart, uniformly in the parameters. -/
-theorem exists_open_nhds_mapsTo_extChartAt_mem_source {ι : N → M} (hι : Topology.IsInducing ι)
+/-- Let `ι : N → M` be inducing, write `χ` and `φ` for the preferred extended charts at `ι x₀`
+and `x₀`, and let `c` be a partial homeomorphism with `((s₀, φ x₀), 0) ∈ c.source` and `T` an
+open set containing `(s₀, χ (ι x₀))`. Then there are an open `S' ⊆ S` containing `s₀` and open
+sets `O ⊆ O₁` of `M` containing `ι x₀`, with `O` in the source of `χ`, such that
+`(s, χ x) ∈ T` for `s ∈ S'` and `x ∈ O`, and such that `ι z ∈ O₁` implies `z ∈ φ.source` and
+`((s, φ z), 0) ∈ c.source` for every `s ∈ S'`. -/
+theorem _root_.Topology.IsInducing.exists_isOpen_nhds_mapsTo_extChartAt_mem_source {ι : N → M}
+    (hι : Topology.IsInducing ι)
     {x₀ : N} {s₀ : P} {S : Set P} (hS : IsOpen S) (hs₀ : s₀ ∈ S)
     {c : OpenPartialHomeomorph ((P × F) × F) (P × E)}
     (hc : ((s₀, extChartAt I' x₀ x₀), 0) ∈ c.source)
@@ -235,7 +239,7 @@ theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart [CompleteSpace P]
     rw [he, parametricAdaptedNormalExtension_apply, adaptedNormalExtension_zero]
     exact Prod.ext rfl (writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x₀))
   obtain ⟨S', O, O₁, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hO₁, hx₀O₁, hOO₁, hOT, hO₁e⟩ :=
-    exists_open_nhds_mapsTo_extChartAt_mem_source h.isSmoothEmbedding.isEmbedding.isInducing
+    h.isSmoothEmbedding.isEmbedding.isInducing.exists_isOpen_nhds_mapsTo_extChartAt_mem_source
       hS hs₀ he₀ e.open_target (he₀t ▸ e.map_source he₀)
   -- For each parameter in `S'`, the slice of `e` gives an adapted chart.
   have key := fun s (hs : s ∈ S') ↦ exists_isAdaptedChart_slice_of_subset (J := J)
