@@ -50,9 +50,20 @@ top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)` through the identifica
 `H^0(B_B)` with it
 (`homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_comp_shiftIso_hom_app`).
 
-All of this holds for the empty set `B = ∅` too, where `E_B = 0`. The canonical identification
-`H^0(B_B) ≅ k` with its generator `[E_B]`, through the ordered pairing of `o_(E_B)` with its dual,
-is not constructed here.
+**The generator `[E_B]`.** The identity chart of `E_B` identifies `H^0(B_B)` with `o_(E_B)^∨`, as
+above, and selects a generator `g` of the integral orientation line `o_(E_B)`
+(`TauCeti.orientationModuleBasis`). Pairing `o_(E_B)^∨` with `1 ⊗ g`
+(`TauCeti.dualOrientationModuleEquiv`) then identifies `H^0(B_B)` with `k`
+(`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroEquiv`): this is the evaluation
+`ε_B : H^0(B_B) ≅ k` through which the virtual fundamental class is read off. The class
+corresponding to `1` is the generator `[E_B]` (`TauCeti.ImplicitAtlas.obstructionComplexGenerator`),
+every class is `ε_B(x) • [E_B]` (`TauCeti.ImplicitAtlas.eq_smul_obstructionComplexGenerator`), and
+`[E_B]` is a basis of `H^0(B_B)` (`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroBasis`).
+Being a class of invariant chains, `[E_B]` is fixed by `Γ_B` even when elements of `Γ_B` reverse
+the orientation of `E_B`; no averaging enters its definition.
+
+All of this holds for the empty set `B = ∅` too, where `E_B = 0`. The compatibility of `[E_B]`
+with the product by `[E_(B' ∖ B)]` for `B ⊆ B'` is not treated here.
 
 ## References
 
@@ -218,6 +229,76 @@ theorem invertible_homology_zero_obstructionComplex (B : Finset A) :
   have : Module.Invertible k ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _)) :=
     inferInstanceAs (Module.Invertible k (Dual k (k ⊗[ℤ] orientationModule ((α : B) → E α))))
   .congr (obstructionComplexHomologyZeroIsoCoefficients ρ hΓ B).toLinearEquiv.symm
+
+include hΓ in
+/-- **The cohomology of the obstruction complex in degree `0` is `k`** (Pardon, Section 4.2):
+`H^0(B_B) ≅ k`, through the identification of `H^0(B_B)` with the dual orientation line
+`o_(E_B)^∨` in the identity chart of `E_B`
+(`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroIsoCoefficients`), followed by the pairing
+of `o_(E_B)^∨` with the generator of `o_(E_B)` selected by the same chart
+(`TauCeti.dualOrientationModuleEquiv`). The evaluation `ε_B` of the virtual class sends the
+generator `[E_B]` (`TauCeti.ImplicitAtlas.obstructionComplexGenerator`) to `1` through it. -/
+def obstructionComplexHomologyZeroEquiv (B : Finset A) :
+    (obstructionComplex ρ k B).homology 0 ≃ₗ[k] k :=
+  (obstructionComplexHomologyZeroIsoCoefficients ρ hΓ B).toLinearEquiv.trans
+    (dualOrientationModuleEquiv ((α : B) → E α) k)
+
+/-- The identification `H^0(B_B) ≅ k` evaluates the functional of `o_(E_B)^∨` corresponding to a
+class at the generator `1 ⊗ g` of `k ⊗ o_(E_B)` selected by the identity chart. -/
+theorem obstructionComplexHomologyZeroEquiv_apply (B : Finset A)
+    (x : (obstructionComplex ρ k B).homology 0) :
+    obstructionComplexHomologyZeroEquiv ρ hΓ B x =
+      -- By definition of `Representation.dualOrientationLine`, the coefficients
+      -- `(partialVirtualCoefficients ρ k B).obj _` are the module `Dual k (k ⊗[ℤ] o_(E_B))`; the
+      -- ascription exposes this `Dual` type, so that the image of `x` applies to `1 ⊗ g`.
+      (show Dual k (k ⊗[ℤ] orientationModule ((α : B) → E α)) from
+        (obstructionComplexHomologyZeroIsoCoefficients ρ hΓ B).hom.hom x)
+          (1 ⊗ₜ orientationModuleBasis ((α : B) → E α) ()) :=
+  -- `LinearEquiv.trans_apply` cannot be rewritten here, nor used by `simp`: the codomain of the
+  -- first factor is the coefficient module, which is `Dual k (k ⊗[ℤ] o_(E_B))` only up to
+  -- unfolding, so the motive is not type correct. The composite applies definitionally.
+  dualOrientationModuleEquiv_apply _ k _
+
+/-- **The generator `[E_B]` of the obstruction complex** (Pardon, Section 4.2): the class of
+`H^0(B_B)` corresponding to `1 : k` under `H^0(B_B) ≅ k`
+(`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroEquiv`). It is a class of invariant
+chains, so it is invariant under `Γ_B` also when elements of `Γ_B` reverse the orientation of
+`E_B`: the dual coefficients `o_(E_B)^∨` compensate the sign. -/
+def obstructionComplexGenerator (B : Finset A) : (obstructionComplex ρ k B).homology 0 :=
+  (obstructionComplexHomologyZeroEquiv ρ hΓ B).symm 1
+
+/-- The generator `[E_B]` corresponds to `1` under `H^0(B_B) ≅ k`. -/
+@[simp]
+theorem obstructionComplexHomologyZeroEquiv_obstructionComplexGenerator (B : Finset A) :
+    obstructionComplexHomologyZeroEquiv ρ hΓ B (obstructionComplexGenerator ρ hΓ B) = 1 :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- A class of `H^0(B_B)` corresponding to `c : k` is `c • [E_B]`. -/
+@[simp]
+theorem obstructionComplexHomologyZeroEquiv_symm_apply (B : Finset A) (c : k) :
+    (obstructionComplexHomologyZeroEquiv ρ hΓ B).symm c =
+      c • obstructionComplexGenerator ρ hΓ B := by
+  rw [obstructionComplexGenerator, ← map_smul, smul_eq_mul, mul_one]
+
+/-- **Every class of `H^0(B_B)` is a multiple of `[E_B]`**: `x = ε_B(x) • [E_B]`, for the
+identification `ε_B : H^0(B_B) ≅ k`. -/
+theorem eq_smul_obstructionComplexGenerator (B : Finset A)
+    (x : (obstructionComplex ρ k B).homology 0) :
+    x = obstructionComplexHomologyZeroEquiv ρ hΓ B x • obstructionComplexGenerator ρ hΓ B := by
+  rw [← obstructionComplexHomologyZeroEquiv_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- **`[E_B]` is a basis of `H^0(B_B)`**, the image of the basis `1` of `k` under the inverse of
+`H^0(B_B) ≅ k`. -/
+def obstructionComplexHomologyZeroBasis (B : Finset A) :
+    Basis Unit k ((obstructionComplex ρ k B).homology 0) :=
+  (Basis.singleton Unit k).map (obstructionComplexHomologyZeroEquiv ρ hΓ B).symm
+
+/-- The vector of the basis of `H^0(B_B)` is the generator `[E_B]`. -/
+@[simp]
+theorem obstructionComplexHomologyZeroBasis_apply (B : Finset A) (i : Unit) :
+    obstructionComplexHomologyZeroBasis ρ hΓ B i = obstructionComplexGenerator ρ hΓ B := by
+  rw [obstructionComplexHomologyZeroBasis, Basis.map_apply, Basis.singleton_apply,
+    obstructionComplexGenerator]
 
 /-- **The reindexing of the invariant chains of the obstruction pair in cohomology.** In the degree
 `q = n' - m_B`, where the invariant chains of the obstruction pair in the cochain degrees `n' - •`

@@ -89,6 +89,19 @@ theorem mem_baseSet_pullback {A : FiniteRankBundleCore 𝕜 Y} {f : C(X, Y)} {i 
 @[simp] theorem pullback_trivial (f : C(X, Y)) (n : ℕ) :
     (trivial 𝕜 Y n).pullback f = trivial 𝕜 X n := (rfl)
 
+/-- `pullback_trivial` as an isomorphism, by the identity on every fibre. Use it to compose
+pulled-back morphisms with morphisms out of or into the trivial core on the new base. -/
+def pullbackTrivialIso (f : C(X, Y)) (n : ℕ) : (trivial 𝕜 Y n).pullback f ≅ trivial 𝕜 X n :=
+  eqToIso (pullback_trivial f n)
+
+@[simp] theorem fiberMap_pullbackTrivialIso_hom (f : C(X, Y)) (n : ℕ) (x : X) :
+    (pullbackTrivialIso (𝕜 := 𝕜) f n).hom.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
+  fiberMap_id _ x
+
+@[simp] theorem fiberMap_pullbackTrivialIso_inv (f : C(X, Y)) (n : ℕ) (x : X) :
+    (pullbackTrivialIso (𝕜 := 𝕜) f n).inv.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
+  fiberMap_id _ x
+
 /-- Pulling back any core along a constant map gives the trivial core of the same rank. -/
 @[simp] theorem pullback_const (A : FiniteRankBundleCore 𝕜 Y) (y : Y) :
     A.pullback (ContinuousMap.const X y) = trivial 𝕜 X A.rank := by
