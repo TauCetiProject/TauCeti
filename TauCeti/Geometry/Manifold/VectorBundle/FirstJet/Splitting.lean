@@ -94,18 +94,14 @@ theorem inCoordinates_covariantDerivative (hcov : IsCovariantDerivativeOn F cov)
           (hcov.mono (subset_univ (trivializationAt F V x₀).baseSet)) y
           (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, j⟩).2.1 := by
   have hy' := (mem_baseSet_iff F V).1 hy
-  have hyT : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by
-    rw [TangentBundle.trivializationAt_baseSet]
-    exact hy'.2
+  have hyT := mem_baseSet_trivializationAt_tangentSpace_of_mem_baseSet I hy
   set w := (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, j⟩).2.1
   set A := (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, j⟩).2.2
   -- The jet `j` is the first jet of the affine section with coordinates `(w, A)`, which is
   -- `e.symm z (g z)` for `g = a ∘ φ` and the affine map `a z = w + A (z - φ y)`.
   set a : E → F := fun z ↦ w + A (z - extChartAt I x₀ y)
-  have ha : HasFDerivAt a A (extChartAt I x₀ y) :=
-    (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub _).2 A.hasFDerivAt)
-  have hφ : MDifferentiableAt I 𝓘(𝕜, E) (extChartAt I x₀) y :=
-    mdifferentiableAt_extChartAt (by simpa using hy'.2)
+  have ha := hasFDerivAt_affine w A (extChartAt I x₀ y) (extChartAt I x₀ y)
+  have hφ := mdifferentiableAt_extChartAt_of_mem_baseSet I hy
   have hg : MDifferentiableAt I 𝓘(𝕜, F) (a ∘ extChartAt I x₀) y :=
     ha.differentiableAt.mdifferentiableAt.comp y hφ
   rw [← jet_affineSection I F hy j, covariantDerivative_jet hcov (mem_univ y)
@@ -118,22 +114,27 @@ theorem inCoordinates_covariantDerivative (hcov : IsCovariantDerivativeOn F cov)
   have hs : affineSection I F (V := V) x₀ y w A =
       fun z ↦ (trivializationAt F V x₀).symm z ((a ∘ extChartAt I x₀) z) :=
     funext (affineSection_apply I F x₀ y w A)
+  -- Reading a vector of `V y` back through the trivialization at `x₀` recovers its coordinates.
+  have hV (v : F) : (trivializationAt F V x₀).continuousLinearMapAt 𝕜 y
+      ((trivializationAt F V x₀).symm y v) = v := by
+    rw [← Trivialization.symmL_apply (R := 𝕜) _ hy'.1]
+    exact Trivialization.continuousLinearMapAt_symmL (R := 𝕜) _ hy'.1 v
   -- The derivative of the chart at `x₀` inverts the trivialization of `TM` at `x₀`.
   have hu : mfderiv I 𝓘(𝕜, E) (extChartAt I x₀) y
       ((trivializationAt E (TangentSpace I) x₀).symm y u) = u := by
     rw [← TangentBundle.continuousLinearMapAt_trivializationAt hy'.2,
       ← Trivialization.symmL_apply (R := 𝕜) _ hyT]
     exact Trivialization.continuousLinearMapAt_symmL (R := 𝕜) _ hyT u
+  -- By the chain rule, `g = a ∘ φ` has derivative `A` in the trivialization of `TM` at `x₀`.
+  have hgd : mvfderiv I (a ∘ extChartAt I x₀) y
+      ((trivializationAt E (TangentSpace I) x₀).symm y u) = A u := by
+    rw [mvfderiv_comp_apply y ha.differentiableAt.mdifferentiableAt hφ, hu, mvfderiv_eq_fderiv,
+      ha.fderiv]
+    exact congrArg A (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) (extChartAt I x₀ y) u)
   rw [hs, Manifold.covariantDerivative_symm_comp_apply_symm_bundle (Module.finBasis 𝕜 F)
-      (trivializationAt E (TangentSpace I) x₀) (hcov.mono (subset_univ _)) hy'.1 hyT hg u,
-    ← Trivialization.symmL_apply (R := 𝕜) _ hy'.1,
-    Trivialization.continuousLinearMapAt_symmL (R := 𝕜) _ hy'.1,
-    mvfderiv_comp_apply y ha.differentiableAt.mdifferentiableAt hφ, hu, mvfderiv_eq_fderiv,
-    ha.fderiv]
-  simp only [a, Function.comp_apply, sub_self, map_zero, add_zero, add_apply]
-  -- `NormedSpace.fromTangentSpace` is the identity of `E`.
-  exact congrArg (· + _)
-    (congrArg A (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) (extChartAt I x₀ y) u))
+      (trivializationAt E (TangentSpace I) x₀) (hcov.mono (subset_univ _)) hy'.1 hyT hg u, hV,
+    hgd]
+  simp [a, add_comm]
 
 end Coordinates
 
@@ -164,7 +165,8 @@ theorem contMDiff_totalSpace_covariantDerivative (hcov : IsCovariantDerivativeOn
     (hcov.mono (subset_univ (trivializationAt F V p₀.proj).baseSet))).contMDiffAt
       (((trivializationAt F V p₀.proj).open_baseSet.inter
         (trivializationAt E (TangentSpace I) p₀.proj).open_baseSet).mem_nhds
-        ⟨hp₀.1, by rw [TangentBundle.trivializationAt_baseSet]; exact hp₀.2⟩)
+        ⟨hp₀.1, mem_baseSet_trivializationAt_tangentSpace_of_mem_baseSet I
+          (mem_baseSet_self (H := H) F V p₀.proj)⟩)
   -- The coordinates of first jets in the first-jet chart at the base point of `p₀`.
   have hJ := (contMDiffAt_totalSpace_iff.1
     (contMDiffAt_id (I := I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (n := n) (x := p₀))).2

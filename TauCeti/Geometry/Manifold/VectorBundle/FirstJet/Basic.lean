@@ -147,6 +147,20 @@ theorem mem_extChartAt_source_of_mem_baseSet {i y : M}
   rw [extChartAt_source]
   exact hy.2
 
+/-- The extended chart at `i` is differentiable at every point of the first-jet chart domain at
+`i`. -/
+theorem mdifferentiableAt_extChartAt_of_mem_baseSet [IsManifold I 1 M] {i y : M}
+    (hy : y ∈ baseSet (H := H) F V i) : MDifferentiableAt I 𝓘(𝕜, E) (extChartAt I i) y :=
+  mdifferentiableAt_extChartAt (by simpa using ((mem_baseSet_iff F V).1 hy).2)
+
+/-- A point of the first-jet chart domain at `i` lies in the base set of the preferred
+trivialization of the tangent bundle at `i`. -/
+theorem mem_baseSet_trivializationAt_tangentSpace_of_mem_baseSet [IsManifold I 1 M] {i y : M}
+    (hy : y ∈ baseSet (H := H) F V i) :
+    y ∈ (trivializationAt E (TangentSpace I : M → Type _) i).baseSet := by
+  rw [TangentBundle.trivializationAt_baseSet]
+  exact ((mem_baseSet_iff F V).1 hy).2
+
 /-- Near the image in the extended chart at `j` of a point `y` of the first-jet chart domain at `i`
 and the chart domain at `j`, in the whole model space, the inverse of that extended chart lands in
 the first-jet chart domain at `i`. -/
@@ -859,6 +873,13 @@ theorem value_surjective (x : M) : Function.Surjective (value I F (V := V) x) :=
   ⟨((trivializationAt F V x ⟨x, v⟩).2, 0), (value_apply I F x _).trans
     (Trivialization.symm_apply_apply_mk _ (mem_baseSet_trivializationAt F V x) v)⟩
 
+variable {F} in
+/-- The affine map `z ↦ w + A (z - c)` on the model space has derivative `A` everywhere. In a
+chart, `TauCeti.FirstJetBundle.affineSection` reads as such a map. -/
+theorem hasFDerivAt_affine (w : F) (A : E →L[𝕜] F) (c x : E) :
+    HasFDerivAt (fun z ↦ w + A (z - c)) A x :=
+  (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub c).2 A.hasFDerivAt)
+
 /-- A section which near `y` reads, in the chart `φ` and the trivialization of `V` at `i`, as the
 affine map `z ↦ w + A (φ z - φ y)` is differentiable at `y`. -/
 theorem mdifferentiableAt_of_eventuallyEq {s : ∀ x, V x} {i y : M}
@@ -868,9 +889,8 @@ theorem mdifferentiableAt_of_eventuallyEq {s : ∀ x, V x} {i y : M}
     MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun x ↦ TotalSpace.mk' F x (s x)) y := by
   have hy' := (mem_baseSet_iff F V).1 hy
   rw [(trivializationAt F V i).mdifferentiableAt_section_iff I _ hy'.1]
-  exact (mdifferentiableAt_const.add (A.mdifferentiableAt.comp y
-    ((mdifferentiableAt_extChartAt (by simpa using hy'.2)).sub
-      mdifferentiableAt_const))).congr_of_eventuallyEq hs
+  exact ((hasFDerivAt_affine w A _ _).differentiableAt.mdifferentiableAt.comp y
+    (mdifferentiableAt_extChartAt_of_mem_baseSet I hy)).congr_of_eventuallyEq hs
 
 /-- **First jets of sections which are affine in a chart.** Let `y` lie in the first-jet chart
 domain at `i`, and let `s` be a section which near `y` reads, in the chart `φ` and the
@@ -884,8 +904,7 @@ theorem trivializationAt_jet_of_eventuallyEq {s : ∀ x, V x} {i y : M}
   have hy' := (mem_baseSet_iff F V).1 hy
   have hyφ := mem_extChartAt_source_of_mem_baseSet I hy
   -- The affine map `a z = w + A (z - φ y)` on the model space has derivative `A`.
-  have hd : HasFDerivAt (fun z ↦ w + A (z - extChartAt I i y)) A (extChartAt I i y) :=
-    (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub _).2 A.hasFDerivAt)
+  have hd := hasFDerivAt_affine w A (extChartAt I i y) (extChartAt I i y)
   rw [trivializationAt_jet I F (mdifferentiableAt_of_eventuallyEq I F hy hs) hy, hs.self_of_nhds,
     sub_self, map_zero, add_zero]
   -- Near `φ y` within `range I`, the local representative is the affine map.
