@@ -10,8 +10,8 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Analysis.Polynomial.ExpGrowth
 import TauCeti.Data.Nat.GCD
-import TauCeti.Data.Nat.Pow
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
 
@@ -50,8 +50,6 @@ noncomputable section
 open IntermediateField IsDiscreteValuationRing IsLocalRing Module
 
 namespace TauCeti.PadicAlgCl.CoeffRing
-
-variable {p : ℕ} [Fact p.Prime]
 
 /-- For every `c b : ℕ` and every coefficient ring `O₀ : CoeffRing p`, there is a coefficient ring
 `O ≥ O₀` whose residue field has more than `c * addVal O.val p + b` elements. -/
