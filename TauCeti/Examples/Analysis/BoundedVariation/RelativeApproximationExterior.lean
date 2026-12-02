@@ -9,7 +9,6 @@ public import TauCeti.Analysis.BoundedVariation.Ball
 public import TauCeti.Analysis.BoundedVariation.RelativeSmoothApproximation
 public import TauCeti.Analysis.BoundedVariation.Space
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The exterior of a ball: finite perimeter without bounded variation

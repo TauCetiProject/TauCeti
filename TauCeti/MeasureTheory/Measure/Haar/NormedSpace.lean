@@ -72,9 +72,9 @@ gives a set of measure one.
   measure by `2ⁿ` in dimension `n`.
 * `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`,
   `MeasureTheory.Measure.rpow_setAverage_ball_le_div_pow_rpow_mul`: the average of a function,
-  almost everywhere nonnegative on `B(y, s)`, over a ball `B(x, r) ⊆ B(y, s)` is at most
-  `(s / r)ⁿ` times its average over `B(y, s)`, and the same holds for nonnegative powers of both
-  sides.
+  integrable and almost everywhere nonnegative on `B(y, s)`, over a ball `B(x, r) ⊆ B(y, s)` of
+  radius `r > 0` is at most `(s / r)ⁿ` times its average over `B(y, s)`, and the same holds for
+  nonnegative powers of both sides.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
   dimension `n`.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
@@ -233,9 +233,9 @@ theorem addHaar_ball_two_mul
   rw [mu.addHaar_ball_mul_of_pos x two_pos, mu.addHaar_ball_center x,
     ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
 
-/-- The average of a function, almost everywhere nonnegative on a ball `B(y, s)`, over a ball
-`B(x, r)` contained in `B(y, s)` is at most `(s / r)ⁿ` times its average over `B(y, s)`, in
-dimension `n`. -/
+/-- The average of a function, integrable and almost everywhere nonnegative on a ball `B(y, s)`,
+over a ball `B(x, r)` of radius `r > 0` contained in `B(y, s)` is at most `(s / r)ⁿ` times its
+average over `B(y, s)`, in dimension `n`. -/
 theorem setAverage_ball_le_div_pow_mul_setAverage_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
@@ -255,9 +255,9 @@ theorem setAverage_ball_le_div_pow_mul_setAverage_ball
           ((mu.real (ball y s))⁻¹ * ∫ z in ball y s, f z ∂mu) := by
         field_simp
 
-/-- A nonnegative power of the average of a function, almost everywhere nonnegative on a ball
-`B(y, s)`, over a ball `B(x, r)` contained in `B(y, s)` is at most the same power of `(s / r)ⁿ`
-times that of its average over `B(y, s)`, in dimension `n`. -/
+/-- A nonnegative power of the average of a function, integrable and almost everywhere nonnegative
+on a ball `B(y, s)`, over a ball `B(x, r)` of radius `r > 0` contained in `B(y, s)` is at most the
+same power of `(s / r)ⁿ` times that of its average over `B(y, s)`, in dimension `n`. -/
 theorem rpow_setAverage_ball_le_div_pow_rpow_mul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
@@ -1097,28 +1097,44 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   [MeasurableSpace G] [BorelSpace G]
 
-/-- Fubini for a measurable set in a split space: for `e : F ≃L[ℝ] H × G`, a measurable set `S` is
-null for an additive Haar measure of `F` if and only if almost every slice `{y | (t, y) ∈ e S}` of
-its image is null for an additive Haar measure `μG` of `G`, for almost every `t` for an additive
-Haar measure `μH` of `H`. -/
+/-- Fubini for a null-measurable set in a split space: for `e : F ≃L[ℝ] H × G`, a set `S`,
+null-measurable for an additive Haar measure `ν` of `F`, is `ν`-null if and only if almost every
+slice `{y | (t, y) ∈ e S}` of its image is null for an additive Haar measure `μG` of `G`, for
+almost every `t` for an additive Haar measure `μH` of `H`. -/
 theorem addHaar_eq_zero_iff_ae_prod_mk_preimage_image_eq_zero (μH : Measure H)
     [IsAddHaarMeasure μH] (μG : Measure G) [IsAddHaarMeasure μG] (e : F ≃L[ℝ] H × G) {S : Set F}
-    (hS : MeasurableSet S) :
+    (hS : NullMeasurableSet S ν) :
     ν S = 0 ↔ ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' S)) = 0 := by
   have : FiniteDimensional ℝ F := e.symm.toLinearEquiv.finiteDimensional
-  -- Both `e` and its inverse carry null sets of one Haar measure to null sets of the other.
-  have hprod : ν S = 0 ↔ (μH.prod μG) (e '' S) = 0 := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [e.image_eq_preimage_symm]
-      exact
-        (e.symm.toContinuousAddEquiv.quasiMeasurePreserving_addHaar (μH.prod μG) ν).preimage_null h
-    · have :=
-        (e.toContinuousAddEquiv.quasiMeasurePreserving_addHaar ν (μH.prod μG)).preimage_null h
-      rwa [ContinuousLinearEquiv.toContinuousAddEquiv_coe,
-        Set.preimage_image_eq _ e.injective] at this
-  have hm : MeasurableSet (e '' S) := e.toHomeomorph.measurableEmbedding.measurableSet_image.2 hS
-  rw [hprod, measure_prod_null hm]
-  rfl
+  -- The criterion for a measurable set `T`: both `e` and its inverse carry null sets of one Haar
+  -- measure to null sets of the other, and a measurable set is null for the product measure
+  -- exactly when almost all of its slices are null.
+  have key {T : Set F} (hT : MeasurableSet T) :
+      ν T = 0 ↔ ∀ᵐ t ∂μH, μG (Prod.mk t ⁻¹' (e '' T)) = 0 := by
+    have hprod : ν T = 0 ↔ (μH.prod μG) (e '' T) = 0 := by
+      refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+      · rw [e.image_eq_preimage_symm]
+        exact (e.symm.toContinuousAddEquiv.quasiMeasurePreserving_addHaar (μH.prod μG)
+          ν).preimage_null h
+      · have :=
+          (e.toContinuousAddEquiv.quasiMeasurePreserving_addHaar ν (μH.prod μG)).preimage_null h
+        rwa [ContinuousLinearEquiv.toContinuousAddEquiv_coe,
+          Set.preimage_image_eq _ e.injective] at this
+    have hm : MeasurableSet (e '' T) :=
+      e.toHomeomorph.measurableEmbedding.measurableSet_image.2 hT
+    rw [hprod, measure_prod_null hm]
+    simp only [Filter.EventuallyEq, Pi.zero_apply]
+  -- A null set lies in the measurable null set `toMeasurable ν S`, and a null-measurable set
+  -- contains a measurable set a.e. equal to it; the slices of `e '' S` grow with `S`.
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · filter_upwards [(key (measurableSet_toMeasurable ν S)).1 (by rwa [measure_toMeasurable])]
+      with t ht
+    exact measure_mono_null (Set.preimage_mono (Set.image_mono (subset_toMeasurable ν S))) ht
+  · obtain ⟨T, hTS, hT, hTS'⟩ := hS.exists_measurable_subset_ae_eq
+    rw [← measure_congr hTS']
+    refine (key hT).2 ?_
+    filter_upwards [h] with t ht
+    exact measure_mono_null (Set.preimage_mono (Set.image_mono hTS)) ht
 
 end Fubini
 
