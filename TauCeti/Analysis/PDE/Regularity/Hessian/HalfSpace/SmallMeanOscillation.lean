@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
-import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -68,14 +67,13 @@ tangential parts of the coordinate vectors.
   multiples of `ν`, by the decay estimate for the frozen problem with a right-hand side,
   `exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_sum_mul_inner_eq`
   in the `TauCeti.PDE` namespace, and `R` sends these multiples to their negatives.
-* **Balls inside `H`.** On a ball `B_t ⊆ H` the Hessian splits as `D²h + D²v`, where `h` solves the
-  frozen homogeneous equation and `v` the Dirichlet problem on `B_t` with the frozen right-hand
-  side (`TauCeti.PDE.exists_iteratedGradient_ae_eq_add`). The mean oscillation of `D²h` decays
-  relative to its deviation from any constant (in the `TauCeti.PDE` namespace,
-  `setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero`).
-  Measured from the average `M` of `D²u` over `B_t`, which is symmetric, that deviation is
-  controlled by the oscillation of `g` and of the frozen right-hand side, again by recovering the
-  normal-normal entry.
+* **Balls inside `H`.** On a ball `B_t ⊆ H` the mean oscillation of `D²u` on `B_ρ` is bounded by
+  `(ρ / t)^γ ⨍_{B_t} ‖D²u - M‖^γ` for any constant `M`, plus the frozen right-hand side
+  (`TauCeti.PDE.exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add`).
+  Measured from the average `M` of `D²u` over `B_t`, which is symmetric
+  (`TauCeti.Wkp.inner_setAverage_iteratedGradient_apply_comm`), that deviation is controlled by the
+  oscillation of `g` and of the frozen right-hand side, again by recovering the normal-normal
+  entry.
 * **The sharp function method.** The two families of mean oscillation estimates are the hypotheses
   of Krylov's sharp function method at a flat boundary
   (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`), which bounds
@@ -244,14 +242,9 @@ private theorem norm_contraction_rpow_le_of_columns {a A : Matrix (Fin (n + 1)) 
   have hle : ‖Matrix.contraction A X‖ ≤
       (1 + (n + 1) * (2 * Lam) / lam) * ‖f‖ + (n + 1) * κ * (θ * ‖columnsL τ X‖) := by
     nlinarith
-  calc _ ≤ ((1 + (n + 1) * (2 * Lam) / lam) * ‖f‖ + (n + 1) * κ * (θ * ‖columnsL τ X‖)) ^ γ :=
-        Real.rpow_le_rpow (norm_nonneg _) hle (zero_le_one.trans hγ)
-    _ ≤ 2 ^ (γ - 1) * (((1 + (n + 1) * (2 * Lam) / lam) * ‖f‖) ^ γ +
-          ((n + 1) * κ * (θ * ‖columnsL τ X‖)) ^ γ) :=
-        Real.rpow_add_le_mul_rpow_add_rpow (by positivity) (by positivity) hγ
-    _ = _ := by
-        rw [Real.mul_rpow (by positivity) (norm_nonneg _), Real.mul_rpow (by positivity)
-          (by positivity), Real.mul_rpow hθ0 (norm_nonneg _)]
+  rw [← Real.mul_rpow hθ0 (norm_nonneg _)]
+  exact Real.rpow_le_mul_rpow_add_rpow_of_le_add hγ (norm_nonneg _) (by positivity) (by positivity)
+    (norm_nonneg _) (by positivity) hle
 
 /-- **The frozen right-hand side in `L^γ`.** Let `u ∈ W^{2,s}(H)` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` on `H`,
 with `a` uniformly elliptic, let `g` be its tangential columns on `H` and `G = f` on `H`, and let
@@ -285,6 +278,7 @@ private theorem setAverage_norm_contraction_rpow_le_of_columns {s : ℝ≥0∞} 
   have hlam := ha.pos
   have hLam : 0 ≤ Lam := ha.pos.le.trans ha.le
   have : IsFiniteMeasure (volume.restrict S) := isFiniteMeasure_restrict.2 hSf
+  rw [frozenConst]
   set c₁ : ℝ := (1 + (n + 1) * (2 * Lam) / lam) ^ γ
   set c₂ : ℝ := ((n + 1) * ((2 + 2 * (n + 1) * Lam / lam) * (n + 1))) ^ γ
   set θ : E → ℝ := fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖
@@ -338,29 +332,7 @@ private theorem setAverage_norm_contraction_rpow_le_of_columns {s : ℝ≥0∞} 
   have h2 : 0 ≤ (2 : ℝ) ^ (γ - 1) := by positivity
   refine hstep.trans ?_
   have := mul_le_mul_of_nonneg_left hHo hc₂
-  rw [show frozenConst n lam Lam γ = 2 ^ (γ - 1) * (c₁ + c₂) from rfl]
   nlinarith [mul_nonneg h2 (mul_nonneg hc₂ hY), mul_nonneg h2 (mul_nonneg hc₁ hD)]
-
-/-- **The average of the Hessian is symmetric**: `⟪(⨍_S D²u) v, w⟫ = ⟪(⨍_S D²u) w, v⟫` on every
-`S ⊆ H` on which `D²u` is integrable. -/
-private theorem inner_setAverage_iteratedGradient_apply_comm {s : ℝ≥0∞} [Fact (1 ≤ s)]
-    {H : Opens E} (u : Wkp volume H s 2) {S : Set E} (hSH : S ⊆ H)
-    (hint : IntegrableOn (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) S) (v w : E) :
-    ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x) v, w⟫_ℝ =
-      ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x) w, v⟫_ℝ := by
-  have e1 := ((innerSL ℝ w).comp (ContinuousLinearMap.apply ℝ E v)).average_comp_comm hint
-  have e2 := ((innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ E w)).average_comp_comm hint
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-    innerSL_apply_apply] at e1 e2
-  calc _ = ⟪w, (⨍ x in S, Wkp.iteratedGradient 1 u x) v⟫_ℝ := real_inner_comm _ _
-    _ = ⨍ x in S, ⟪w, Wkp.iteratedGradient 1 u x v⟫_ℝ := e1.symm
-    _ = ⨍ x in S, ⟪v, Wkp.iteratedGradient 1 u x w⟫_ℝ := by
-        refine average_congr ?_
-        filter_upwards [ae_restrict_of_ae_restrict_of_subset hSH
-          (Wkp.inner_iteratedGradient_one_apply_ae_eq u v w)] with x hx
-        rw [real_inner_comm, hx, real_inner_comm]
-    _ = ⟪v, (⨍ x in S, Wkp.iteratedGradient 1 u x) w⟫_ℝ := e2
-    _ = _ := real_inner_comm _ _
 
 /-- The average of the tangential columns over `S ⊆ H` is the field of columns of the average of
 the Hessian. -/
@@ -427,14 +399,11 @@ private theorem setAverage_norm_iteratedGradient_sub_setAverage_rpow_le {s : ℝ
     have key := norm_le_mul_norm_columnsL_add hlam hAΛ hw hAw hτ
       (Wkp.iteratedGradient 1 u x - ⨍ y in S, Wkp.iteratedGradient 1 u y) fun j => by
         simp only [sub_apply, inner_sub_left]
-        rw [hxs j, inner_setAverage_iteratedGradient_apply_comm u hSH hXint w (τ j)]
+        rw [hxs j, Wkp.inner_setAverage_iteratedGradient_apply_comm u hSH hXint w (τ j)]
     rw [map_sub, map_sub, ← hgH x (hSH hx), ← hgS, ← hFS, ← hκ, ← Real.norm_eq_abs,
       div_eq_inv_mul] at key
-    calc _ ≤ _ := Real.rpow_le_rpow (norm_nonneg _) key hγ0.le
-      _ ≤ _ := Real.rpow_add_le_mul_rpow_add_rpow (by positivity) (by positivity) hγ
-      _ = _ := by
-          rw [Real.mul_rpow hκ0 (norm_nonneg _), Real.mul_rpow (inv_nonneg.2 hlam.le)
-            (norm_nonneg _)]
+    exact Real.rpow_le_mul_rpow_add_rpow_of_le_add hγ (norm_nonneg _) hκ0 (inv_nonneg.2 hlam.le)
+      (norm_nonneg _) (norm_nonneg _) key
   have hg := memLp_columns u hgH hSH hSm hX
   have hXMavg := setAverage_le_mul_add_of_ae_le
     ((hg.integrableOn_norm_sub_rpow_of_subset hγ0 le_rfl subset_rfl hSf _).const_mul (κ ^ γ))
@@ -502,11 +471,8 @@ private theorem setAverage_norm_iteratedGradient_rpow_le {s : ℝ≥0∞} [Fact 
       filter_upwards [ae_restrict_of_ae_restrict_of_subset hSH
         (ae_norm_iteratedGradient_le u ha heq hw hτ), ae_restrict_mem hSm] with x hD hx
       rw [← hκ, ← hgH x (hSH hx), ← hGH x (hSH hx), div_eq_inv_mul ‖G x‖] at hD
-      calc _ ≤ _ := Real.rpow_le_rpow (norm_nonneg _) hD hγ0.le
-        _ ≤ _ := Real.rpow_add_le_mul_rpow_add_rpow (by positivity) (by positivity) hγ
-        _ = _ := by
-            rw [Real.mul_rpow hκ0 (norm_nonneg _),
-              Real.mul_rpow (inv_nonneg.2 hlam.le) (norm_nonneg _)])
+      exact Real.rpow_le_mul_rpow_add_rpow_of_le_add hγ (norm_nonneg _) hκ0
+        (inv_nonneg.2 hlam.le) (norm_nonneg _) (norm_nonneg _) hD)
   rwa [average_const_mul, average_const_mul] at h
 
 /-- **The column estimates add up**: on `S ⊆ H` of finite measure, for `P = (tⱼ ν)ⱼ`,
@@ -543,29 +509,27 @@ private theorem setAverage_norm_sub_rpow_le_sum {s : ℝ≥0∞} [Fact (1 ≤ s)
 
 /-- The arithmetic of the interior step: the chain of estimates collapses into a decaying term in
 the oscillation `O_g` of the columns and a forcing term `Φ`, using `r^γ ≤ R`. -/
-private theorem interior_arith {L Q Pd W Hm Xm Og Fγ Φ rγ R c₀ a b O κ l Cb cF : ℝ}
-    (hc₀ : 0 ≤ c₀) (ha : 0 ≤ a) (hb : 0 ≤ b) (hO : 0 ≤ O) (hl : 0 ≤ l) (hCb : 0 ≤ Cb)
-    (hcF : 0 ≤ cF) (hrγ : 0 ≤ rγ) (hrR : rγ ≤ R) (hΦ : 0 ≤ Φ)
-    (h1 : L ≤ c₀ * Q) (h2 : Q ≤ a * (b * (Pd + R * W))) (h3 : Pd ≤ O * rγ * Hm)
-    (h4 : Hm ≤ b * (Xm + W)) (h5 : Xm ≤ b * (κ * Og + l * (a * Fγ))) (h7 : W ≤ Cb * Fγ)
-    (h8 : Fγ ≤ cF * Φ) :
-    L ≤ c₀ * a * b * O * b * b * κ * (rγ * Og) +
-      c₀ * a * b * (O * b * (b * l * a + Cb) + Cb) * cF * (R * Φ) := by
-  have hW : W ≤ Cb * (cF * Φ) := h7.trans (mul_le_mul_of_nonneg_left h8 hCb)
-  have hXm : Xm ≤ b * (κ * Og + l * (a * (cF * Φ))) := h5.trans (by gcongr)
-  have hHm : Hm ≤ b * (b * (κ * Og + l * (a * (cF * Φ))) + Cb * (cF * Φ)) :=
-    h4.trans (by gcongr)
-  have hPd : Pd ≤ O * rγ * (b * (b * (κ * Og + l * (a * (cF * Φ))) + Cb * (cF * Φ))) :=
-    h3.trans (by gcongr)
+private theorem interior_arith {L Xρ Xm Og Fγ Φ rγ R P C₁ T k l e cF : ℝ} (hP : 0 ≤ P)
+    (hC₁ : 0 ≤ C₁) (hT : 0 ≤ T) (hl : 0 ≤ l) (he : 0 ≤ e) (hrγ : 0 ≤ rγ) (hrR : rγ ≤ R)
+    (hFγ : 0 ≤ Fγ) (h1 : L ≤ P * Xρ) (h2 : Xρ ≤ C₁ * rγ * Xm + C₁ * R * Fγ)
+    (h3 : Xm ≤ T * (k * Og + l * (e * Fγ))) (h4 : Fγ ≤ cF * Φ) :
+    L ≤ P * C₁ * T * k * (rγ * Og) + P * C₁ * (T * l * e + 1) * cF * (R * Φ) := by
   have hR : 0 ≤ R := hrγ.trans hrR
-  have hQ : Q ≤ a * (b * (O * rγ * (b * (b * (κ * Og + l * (a * (cF * Φ))) + Cb * (cF * Φ))) +
-      R * (Cb * (cF * Φ)))) :=
-    h2.trans (by gcongr)
-  have hmid : c₀ * a * b * O * b * (b * l * a + Cb) * cF * Φ * rγ ≤
-      c₀ * a * b * O * b * (b * l * a + Cb) * cF * Φ * R :=
-    mul_le_mul_of_nonneg_left hrR (by positivity)
-  have hL := h1.trans (mul_le_mul_of_nonneg_left hQ hc₀)
-  nlinarith [hL, hmid]
+  have hPC : 0 ≤ P * C₁ := mul_nonneg hP hC₁
+  have hTle : 0 ≤ T * l * e := mul_nonneg (mul_nonneg hT hl) he
+  calc L ≤ P * (C₁ * rγ * (T * (k * Og + l * (e * Fγ))) + C₁ * R * Fγ) :=
+        h1.trans (mul_le_mul_of_nonneg_left (h2.trans (add_le_add
+          (mul_le_mul_of_nonneg_left h3 (mul_nonneg hC₁ hrγ)) le_rfl)) hP)
+    _ = P * C₁ * T * k * (rγ * Og) + P * C₁ * (T * l * e) * (rγ * Fγ) + P * C₁ * (R * Fγ) := by
+        ring
+    _ ≤ P * C₁ * T * k * (rγ * Og) + P * C₁ * (T * l * e) * (R * Fγ) + P * C₁ * (R * Fγ) :=
+        add_le_add (add_le_add le_rfl (mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_right hrR hFγ) (mul_nonneg hPC hTle))) le_rfl
+    _ = P * C₁ * T * k * (rγ * Og) + P * C₁ * (T * l * e + 1) * (R * Fγ) := by ring
+    _ ≤ P * C₁ * T * k * (rγ * Og) + P * C₁ * (T * l * e + 1) * (R * (cF * Φ)) :=
+        add_le_add le_rfl (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h4 hR)
+          (mul_nonneg hPC (add_nonneg hTle zero_le_one)))
+    _ = _ := by ring
 
 /-- **The interior step.** On a ball `B(c, t) ⊆ H`, the mean oscillation in `L^γ` of the
 tangential columns `g` of `D²u` decays, in the form the boundary sharp function method consumes,
@@ -596,20 +560,14 @@ private theorem exists_interior_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
   rcases lt_or_ge Lam 0 with hLam | hLam
   · exact ⟨1, one_pos, fun _ ha => absurd (ha.pos.le.trans ha.le) hLam.not_ge⟩
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
-  have : Fact (1 ≤ ENNReal.ofReal γ) := ⟨ENNReal.one_le_ofReal.2 hγ.le⟩
-  -- The constant of the `W^{2,γ}` estimate on balls and that of the decay of the Hessian.
-  obtain ⟨Cb, hCb0, hCb⟩ :=
-    exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball (n := n)
-      (ENNReal.one_lt_ofReal.2 hγ) ENNReal.ofReal_ne_top hlam Lam
-  obtain ⟨O, hO⟩ : ∃ O : ℝ,
-      O = 2 ^ (3 * (n + 1) + 4) * (((n + 1 : ℕ) : ℝ) + 1) * √(Lam / lam) ^ (n + 1 + 1) :=
-    ⟨_, rfl⟩
-  have hO0 : 0 ≤ O := hO ▸ by positivity
-  set K₁ : ℝ := (2 * (n + 1)) ^ γ * 2 ^ γ * 2 ^ (γ - 1) * O ^ γ * 2 ^ (γ - 1) * 2 ^ (γ - 1) *
+  -- The mean oscillation estimate on one ball for constant coefficients.
+  obtain ⟨C₁, hC₁0, hone⟩ :=
+    exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add (n := n) (Lam := Lam)
+      hlam hγ
+  set K₁ : ℝ := (2 * (n + 1)) ^ γ * C₁ * 2 ^ (γ - 1) *
     ((2 + 2 * (n + 1) * Lam / lam) * (n + 1)) ^ γ
-  set K₂ : ℝ := (2 * (n + 1)) ^ γ * 2 ^ γ * 2 ^ (γ - 1) *
-    (O ^ γ * 2 ^ (γ - 1) * (2 ^ (γ - 1) * lam⁻¹ ^ γ * 2 ^ γ + Cb ^ γ) + Cb ^ γ) *
-      frozenConst n lam Lam γ
+  set K₂ : ℝ := (2 * (n + 1)) ^ γ * C₁ * (2 ^ (γ - 1) * lam⁻¹ ^ γ * 2 ^ γ + 1) *
+    frozenConst n lam Lam γ
   have hK₁ : 0 ≤ K₁ := by positivity
   have hK₂ : 0 ≤ K₂ := mul_nonneg (by positivity) (frozenConst_nonneg n hlam hLam γ)
   refine ⟨K₁ + K₂ + 1, by positivity, ?_⟩
@@ -627,32 +585,15 @@ private theorem exists_interior_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
       (volume.restrict (ball c t)) :=
     ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
       (Measure.restrict_mono hball le_rfl)).mono_exponent hγs
-  -- Split `D²u = D²h + D²v` on `B_t`, with `h` homogeneous and `v` the frozen Dirichlet solution.
-  obtain ⟨h, v, hsplit, heqh, hv⟩ :=
-    exists_iteratedGradient_ae_eq_add hCb0 hγ hCb hγs u (hA.lower_bound hct) hAΛ c ht hball
-  set M := ⨍ y in ball c t, Wkp.iteratedGradient 1 u y
-  -- The deviation of `D²u` from its average `M`, then that of `D²h`.
+  -- The one-ball estimate with `κ = t / ρ`, measured from the average of `D²u` over `B_t`.
+  have hκρ : t / ρ * ρ = t := div_mul_cancel₀ t hρ.ne'
+  have hone' := hone u (⨍ y in ball c t, Wkp.iteratedGradient 1 u y) hγs hρ
+    ((one_le_div hρ).2 hρt) (by rwa [hκρ]) (by rwa [hκρ])
+  rw [hκρ, div_eq_mul_inv C₁, ← Real.inv_rpow (div_nonneg ht.le hρ.le), inv_div] at hone'
+  -- The deviation of `D²u` from its average, and the oscillation of the columns.
   have hXM := setAverage_norm_iteratedGradient_sub_setAverage_rpow_le u hγ.le hlam hLam hAΛ
     (hA.le_matrixBilinearForm_of_norm_eq_one hct hw) hw hτ hgH hball measurableSet_ball
     measure_ball_lt_top.ne hX
-  obtain ⟨-, hhM⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le ht le_rfl
-    (H := fun x => Wkp.iteratedGradient 1 u x - M) (Hh := fun x => Wkp.iteratedGradient 1 h x - M)
-    (Hw := fun x => Wkp.iteratedGradient 1 v x) (hX.sub (memLp_const M))
-    ((Lp.memLp (Wkp.iteratedGradient 1 h)).sub (memLp_const M))
-    (Lp.memLp (Wkp.iteratedGradient 1 v)) (hsplit.mono fun x hx => by simp only [hx]; abel)
-  -- The mean oscillation of `D²h` decays, measured from `M`.
-  have hdec := setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero
-    (ι := Fin (n + 1)) (Lam := Lam) hlam (hA.lower_bound hct)
-    (fun ξ => (toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq A ξ).trans (by gcongr))
-    h subset_rfl heqh hγ.le
-    ((Lp.memLp (Wkp.iteratedGradient 1 h)).integrableOn_norm_sub_rpow_of_subset hγ0 le_rfl
-      subset_rfl measure_ball_lt_top.ne M) hρ.le hρt
-  simp only [Fintype.card_fin] at hdec
-  rw [← hO, Real.mul_rpow hO0 (div_nonneg hρ.le ht.le)] at hdec
-  -- The oscillation of `D²u` on `B_ρ`, from the splitting, and that of the columns.
-  obtain ⟨hT1, -⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ hρt hX
-    (Lp.memLp _) (Lp.memLp _) hsplit
-  rw [finrank_euclideanSpace_fin] at hT1
   have hcol := setAverage_norm_columns_sub_setAverage_rpow_le u hτ2 hγ.le hgH (hρt'.trans hball)
     measurableSet_ball measure_ball_lt_top.ne (hX.mono_measure (Measure.restrict_mono hρt' le_rfl))
   -- The frozen right-hand side.
@@ -667,10 +608,10 @@ private theorem exists_interior_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
       norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)).trans hδ)
   exact le_add_add_one_mul hK₁ hK₂ (Real.rpow_nonneg (div_nonneg hρ.le ht.le) _)
     (average_nonneg fun x => by positivity) (by positivity) hΦ
-    (interior_arith (Real.rpow_nonneg (by positivity) _) (by positivity) (by positivity)
-      (Real.rpow_nonneg hO0 _) (Real.rpow_nonneg (inv_nonneg.2 hlam.le) _)
-      (Real.rpow_nonneg hCb0 _) (frozenConst_nonneg n hlam hLam γ)
-      (Real.rpow_nonneg (div_nonneg hρ.le ht.le) _) (hrγ.trans hR) hΦ hcol hT1 hdec hhM hXM hv hFr)
+    (interior_arith (by positivity) hC₁0.le (by positivity)
+      (Real.rpow_nonneg (inv_nonneg.2 hlam.le) _) (by positivity)
+      (Real.rpow_nonneg (div_nonneg hρ.le ht.le) _) (hrγ.trans hR)
+      (average_nonneg fun x => by positivity) hcol hone' hXM hFr)
 
 /-- The arithmetic of the boundary step: with `r^γ ≤ R` and `Y ≤ Φ`, the estimate in terms of
 `X_r = ⨍ ‖D²u‖^γ` and `F_r = ⨍ |F|^γ` becomes one in terms of `⨍ ‖g‖^γ` and `Φ`. -/
