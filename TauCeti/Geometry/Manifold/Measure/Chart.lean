@@ -66,6 +66,8 @@ the target are integrable.
   restricted to the chart source is the pushforward of its pullback to the source along the chart.
 * `OpenPartialHomeomorph.aestronglyMeasurable_comp_symm_map_iff`: a function read in a chart is
   a.e.-strongly measurable for the chart pushforward exactly when it is on the chart source.
+* `OpenPartialHomeomorph.integrable_comp_symm_map_iff`: a function read in a chart is integrable
+  for the chart pushforward exactly when it is integrable on the chart source.
 * `OpenPartialHomeomorph.aestronglyMeasurable_comp_symm_restrict_target` and
   `OpenPartialHomeomorph.integrableOn_target_smul_comp_symm`: for such a measure with a positive
   density, a function a.e.-strongly measurable, respectively integrable, on the chart source reads
@@ -455,6 +457,20 @@ theorem aestronglyMeasurable_comp_symm_map_iff {G' : Type*} [TopologicalSpace G'
   refine aestronglyMeasurable_congr (Filter.Eventually.of_forall fun z ↦ ?_)
   simp [e.left_inv z.property]
 
+/-- A function read in a chart, `F ∘ e.symm`, is integrable for the chart pushforward of `μ`
+exactly when `F` is integrable for `μ` on the chart source. -/
+theorem integrable_comp_symm_map_iff {G' : Type*} [NormedAddCommGroup G'] {F : M → G'} :
+    Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) ↔ IntegrableOn F e.source μ := by
+  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
+    MeasurableEmbedding.subtypeVal e.open_source.measurableSet
+  have hres : μ.restrict e.source = (μ.comap Subtype.val).map (Subtype.val : e.source → M) := by
+    rw [hval.map_comap, Subtype.range_coe]
+  rw [map_restrict_source_eq_map_comap,
+    e.isOpenEmbedding_restrict.measurableEmbedding.integrable_map_iff, IntegrableOn, hres,
+    hval.integrable_map_iff]
+  refine integrable_congr (Filter.Eventually.of_forall fun z ↦ ?_)
+  simp [e.left_inv z.property]
+
 /-- Let `μ` read in the chart `e` as the measure `w(y) dν(y)` on the chart target, with `w`
 measurable and positive there. A function `F` which is a.e.-strongly measurable for `μ` restricted
 to the chart source is read in the chart as a function a.e.-strongly measurable for `ν` on the
@@ -480,16 +496,8 @@ theorem integrableOn_target_smul_comp_symm
     (hw : AEMeasurable w (ν.restrict e.target)) (hw0 : ∀ y ∈ e.target, 0 ≤ w y) {F : M → G}
     (hF : IntegrableOn F e.source μ) :
     IntegrableOn (fun y ↦ w y • F (e.symm y)) e.target ν := by
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtypeVal e.open_source.measurableSet
-  have hmap : Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) := by
-    rw [map_restrict_source_eq_map_comap,
-      e.isOpenEmbedding_restrict.measurableEmbedding.integrable_map_iff]
-    have hFv : Integrable (F ∘ Subtype.val) (μ.comap (Subtype.val : e.source → M)) := by
-      rw [← hval.integrable_map_iff, hval.map_comap, Subtype.range_coe]
-      exact hF
-    refine hFv.congr (Filter.Eventually.of_forall fun z ↦ ?_)
-    simp [e.left_inv z.property]
+  have hmap : Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) :=
+    integrable_comp_symm_map_iff.2 hF
   rw [hμ, integrable_withDensity_iff_integrable_smul₀' hw.ennreal_ofReal
     (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at hmap
   refine hmap.congr ?_

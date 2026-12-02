@@ -14,17 +14,20 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
 
 Let `M` be a manifold modelled on `ℝⁿ`. The bundle tests of the bundle of `k`-forms, its
 compactly supported smooth sections with the test topology, are the compactly supported smooth
-`k`-forms. This file reads a bundle test as a compactly supported smooth form, and shows that the
-Hodge Laplacian of sections, acting on bundle tests as a local operator, is the Hodge Laplacian of
-compactly supported smooth forms.
+`k`-forms. This file identifies the bundle tests with the compactly supported smooth forms by a
+linear equivalence, and shows that the Hodge Laplacian of sections, acting on bundle tests as a
+local operator, is the Hodge Laplacian of compactly supported smooth forms.
 
 ## Main definitions
 
-* `TauCeti.BundleTest.toCompactlySupportedForms`: a test form as a compactly supported smooth form.
+* `TauCeti.BundleTest.toCompactlySupportedForms`: the linear equivalence between test forms and
+  compactly supported smooth forms.
 
 ## Main results
 
-* `TauCeti.BundleTest.toCompactlySupportedForms_apply`: the form takes the values of the test.
+* `TauCeti.BundleTest.toCompactlySupportedForms_apply`,
+  `TauCeti.BundleTest.toCompactlySupportedForms_symm_apply`: the form and the test take the same
+  values.
 * `TauCeti.BundleTest.toCompactlySupportedForms_localOperatorCLM_hodgeLaplacianSection`: the
   Hodge Laplacian of sections acts on test forms as the Hodge Laplacian of forms.
 -/
@@ -44,25 +47,28 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 namespace BundleTest
 
 variable (M k) in
-/-- A bundle test of the bundle of `k`-forms as a compactly supported smooth `k`-form. -/
+/-- The bundle tests of the bundle of `k`-forms are the compactly supported smooth `k`-forms. -/
 def toCompactlySupportedForms :
     BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →ₗ[ℝ]
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) ≃ₗ[ℝ]
       compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M k where
   toFun β := ⟨SmoothBundleForm.ofContMDiffSection ((ofCompactlySupported _ _ _).symm β).val, by
     rw [mem_compactlySupportedForms, SmoothBundleForm.coe_ofContMDiffSection]
     exact β.isCompact_tsupport⟩
+  invFun α := ofCompactlySupported _ _ _ ⟨SmoothBundleForm.toContMDiffSection α.val, by
+    rw [ContMDiffSection.mem_compactlySupported, ContMDiffSection.tsupport_def]
+    simp only [SmoothBundleForm.toContMDiffSection_apply]
+    exact (mem_compactlySupportedForms _).1 α.property⟩
   map_add' β γ := Subtype.ext (SmoothBundleForm.ofContMDiffSection_add _ _)
   map_smul' a β := Subtype.ext (SmoothBundleForm.ofContMDiffSection_smul a _)
-
-/-- The form of a test form takes the values of the test form. -/
-@[simp]
-theorem toCompactlySupportedForms_apply
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    (x : M) :
-    (toCompactlySupportedForms M k β).val.val x = β x := by
-  simp [toCompactlySupportedForms]
+  left_inv β := by
+    refine (ofCompactlySupported _ _ _).symm.injective ?_
+    rw [LinearEquiv.symm_apply_apply]
+    exact Subtype.ext (SmoothBundleForm.toContMDiffSection_ofContMDiffSection _)
+  right_inv α := by
+    refine Subtype.ext ?_
+    simp only [LinearEquiv.symm_apply_apply]
+    exact SmoothBundleForm.ofContMDiffSection_toContMDiffSection _
 
 /-- The form of a test form is the form of its underlying smooth section. -/
 theorem coe_toCompactlySupportedForms
@@ -71,6 +77,23 @@ theorem coe_toCompactlySupportedForms
     (toCompactlySupportedForms M k β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) =
       SmoothBundleForm.ofContMDiffSection ((ofCompactlySupported _ _ _).symm β).val :=
   (rfl)
+
+/-- The form of a test form takes the values of the test form. -/
+@[simp]
+theorem toCompactlySupportedForms_apply
+    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
+    (x : M) :
+    (toCompactlySupportedForms M k β).val.val x = β x := by
+  rw [coe_toCompactlySupportedForms, SmoothBundleForm.coe_ofContMDiffSection]
+
+/-- The test form of a compactly supported smooth form takes the values of the form. -/
+@[simp]
+theorem toCompactlySupportedForms_symm_apply
+    (α : compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M k) (x : M) :
+    (toCompactlySupportedForms M k).symm α x = α.val.val x := by
+  conv_rhs => rw [← (toCompactlySupportedForms M k).apply_symm_apply α]
+  exact (toCompactlySupportedForms_apply _ x).symm
 
 variable [T2Space M] [LindelofSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]

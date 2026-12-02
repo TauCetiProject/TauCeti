@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.L2Form.HodgeDecomposition
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 
 /-!
 # Elliptic regularity of `L²` harmonic forms
@@ -54,6 +53,9 @@ differential operators between bundles
 ## Main results
 
 * `TauCeti.L2Form.testPairing_apply`, `TauCeti.L2Form.testPairing_eq_inner`: its values.
+* `TauCeti.L2Form.testPairing_add`, `TauCeti.L2Form.testPairing_smul`: it is linear in the form.
+* `TauCeti.L2Form.testPairing_injective`: an `L²` form is determined by its pairing with test
+  forms.
 * `TauCeti.L2Form.testPairing_chartTestCLM`: its values on tests extended through a chart.
 * `TauCeti.L2Form.localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero`: an `L²`
   harmonic form is a distributional solution of `Δ u = 0`.
@@ -82,27 +84,6 @@ namespace TauCeti
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {k : ℕ}
 
-variable (M k) in
-/-- Chart cutoffs on `M` whose charts are charts of the maximal atlas, with each chart source in
-the base set of the preferred trivialization of the bundle of `k`-forms at the same point. -/
-private theorem exists_chartCutoffs [T2Space M] [SecondCountableTopology M] :
-    ∃ A : ChartCutoffs 𝓘(ℝ, CoordinateSpace n) M ⊤ M,
-      (∀ x, A.chart x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) ∧
-      ∀ x, (A.chart x).source ⊆ (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
-          x).baseSet := by
-  choose c hc hxc hct using fun x : M ↦
-    OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-      (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
-          x).open_baseSet (FiberBundle.mem_baseSet_trivializationAt' x)
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  obtain ⟨A, rfl⟩ := ChartCutoffs.exists_chart_eq c
-    (fun x ↦ contMDiffOn_of_mem_maximalAtlas (hc x))
-    (fun x ↦ contMDiffOn_symm_of_mem_maximalAtlas (hc x)) hxc
-  exact ⟨A, hc, hct⟩
-
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -129,7 +110,7 @@ private def testPairingₗ :
         (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →ₗ[ℝ]
       ℝ :=
   (innerSL ℝ u).toLinearMap ∘ₗ compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ
-    BundleTest.toCompactlySupportedForms M k
+    (BundleTest.toCompactlySupportedForms M k).toLinearMap
 
 omit [T2Space M] in
 /-- The pairing of `u` with a test form `β` is the `L²` inner product of `u` with the class of
@@ -140,7 +121,7 @@ private theorem testPairingₗ_eq_inner
     testPairingₗ u β = ⟪u, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
       (BundleTest.toCompactlySupportedForms M k β)⟫_ℝ := by
   rw [testPairingₗ, LinearMap.comp_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-    innerSL_apply_apply]
+    LinearEquiv.coe_coe, innerSL_apply_apply]
 
 omit [T2Space M] in
 /-- The pointwise inner product of `u` with the `L²` class of a test form `β` is a.e. the
@@ -285,7 +266,10 @@ against the chart readings of the pairing. -/
 private theorem continuous_testPairingₗ : Continuous (testPairingₗ u) := by
   set V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x
   set F := CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ
-  obtain ⟨A, hA, ht⟩ := exists_chartCutoffs (n := n) M k
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  obtain ⟨A, hA, ht⟩ := ChartCutoffs.exists_mem_maximalAtlas_source_subset
+    (E := CoordinateSpace n) (n := ⊤)
+    (fun x ↦ (trivializationAt F V x).open_baseSet) FiberBundle.mem_baseSet_trivializationAt'
   -- The Riemannian volume reads in each chart as a smooth positive density `w x`.
   have hμ := hasSmoothPositiveDensity_riemannianVolume (E := CoordinateSpace n) (M := M)
   choose w hwc hw0 hwμ using fun x ↦ hμ.exists_map_restrict_source_eq_withDensity (hA x)
@@ -345,6 +329,26 @@ theorem testPairing_eq_inner
     testPairing u β = ⟪u, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
       (BundleTest.toCompactlySupportedForms M k β)⟫_ℝ :=
   testPairingₗ_eq_inner u β
+
+/-- The pairing with test forms is additive in the `L²` form. -/
+theorem testPairing_add (v : L2Form 𝓘(ℝ, CoordinateSpace n) M k) :
+    testPairing (u + v) = testPairing u + testPairing v := by
+  ext β
+  simp only [add_apply, testPairing_eq_inner, inner_add_left]
+
+/-- The pairing with test forms is homogeneous in the `L²` form. -/
+theorem testPairing_smul (a : ℝ) : testPairing (a • u) = a • testPairing u := by
+  ext β
+  simp only [smul_apply, testPairing_eq_inner, real_inner_smul_left, smul_eq_mul]
+
+/-- An `L²` form is determined by its pairing with test forms, since the compactly supported
+smooth forms are dense in the `L²` forms. -/
+theorem testPairing_injective :
+    Function.Injective (testPairing : L2Form 𝓘(ℝ, CoordinateSpace n) M k → _) := by
+  intro u v h
+  refine compactlySupportedForms.denseRange_toL2Form.eq_of_inner_left ℝ fun α ↦ ?_
+  rw [← (BundleTest.toCompactlySupportedForms M k).apply_symm_apply α, ← testPairing_eq_inner,
+    ← testPairing_eq_inner, h]
 
 /-- The pairing of `u` with a test form extended through a chart: let the Riemannian volume read
 in a smooth chart `c` as `w(y) dy` on the chart target, and let `t` be a frame of the bundle of
