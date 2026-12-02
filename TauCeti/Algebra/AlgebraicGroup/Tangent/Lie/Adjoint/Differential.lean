@@ -5,11 +5,13 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
+import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 
 /-!
 # Differentiating the adjoint comodule
@@ -21,6 +23,9 @@ description of the infinitesimal adjoint action with the differentiated represen
 invariant subspaces. Restricting the adjoint comodule to a closed subgroup, the differentiated
 action of a tangent vector of the subgroup is the bracket with its image under the differential of
 the inclusion (`TauCeti.differential_corestrict_adjointComodule`).
+In a finite basis, `Derivation.tangentMatrixLieHom_adjointCoordinateBialgHom` identifies
+`GeneralLinear.tangentMatrixLieHom` of the adjoint coordinate morphism with the matrix of
+`LieAlgebra.ad`, using `Derivation.tangentMatrix_comp_coordinateBialgHom`.
 
 ## References
 
@@ -86,6 +91,20 @@ theorem differential_adjointComodule (d : Derivation R H (Bialgebra.CounitAlgebr
   rw [ha]
   rw [pointInCounitAlgebra_eq_pointsMulEquiv_symm, adDerivation_dualNumber_apply]
   simp only [snd_add, snd_inl, snd_inr, zero_add, cotangentDualLieEquiv_apply]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- In a basis `b` of the dual cotangent space, the differential of the adjoint
+coordinate morphism is the matrix of the bracket action `ad` of the tangent vector `d`
+(Milne, *Algebraic Groups*, Theorem 10.23). -/
+theorem tangentMatrixLieHom_adjointCoordinateBialgHom {n : ℕ}
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R))
+    (b : Module.Basis (Fin n) R (Module.Dual R (Bialgebra.CotangentSpace R H))) :
+    GeneralLinear.tangentMatrixLieHom (B := R) (adjointCoordinateBialgHom b) d =
+      LinearMap.toMatrix b b
+        (LieAlgebra.ad R _ ((cotangentDualLieEquiv (R := R) (H := H)).symm d)) := by
+  rw [GeneralLinear.tangentMatrixLieHom_apply, Derivation.adjointCoordinateBialgHom_def,
+    tangentMatrix_comp_coordinateBialgHom]
+  exact congrArg (LinearMap.toMatrix b b) (LinearMap.ext (differential_adjointComodule d))
 
 end Derivation
 
