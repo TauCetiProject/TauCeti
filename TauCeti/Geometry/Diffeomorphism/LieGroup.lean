@@ -17,7 +17,9 @@ Let `G` be a compact `C^n` Lie group, and give its group `Diff(G)` of `C^n` self
 the weak Whitney topology. A `C^n` action of a Lie group on a compact manifold `M` is a continuous
 homomorphism into `Diff(M)` (`Diffeomorph.smulContinuousMonoidHom`), since a jointly `C^n` family
 of diffeomorphisms is continuous for the weak Whitney topology. In particular the left translations
-`L_a : x ↦ a * x` of `G` form a continuous homomorphism `G →ₜ* Diff(G)`.
+`L_a : x ↦ a * x` of `G` form a continuous homomorphism `G →ₜ* Diff(G)`. Two such actions, of `G`
+on `M` and of `G'` on `M'`, act factorwise on `M × M'`, giving a continuous homomorphism
+`G × G' →ₜ* Diff(M × M')` (`Diffeomorph.prodSMulContinuousMonoidHom`).
 
 For a point `x₀ : G`, the left translations by `z * x₀⁻¹` form a continuous section
 `z ↦ L_{z x₀⁻¹}` of evaluation `Diff(G) → G`, `g ↦ g x₀`, defined on all of `G`
@@ -38,6 +40,8 @@ rotations: `L_{z x₀⁻¹}` is the rotation by the angle from `x₀` to `z`.
 
 * `Diffeomorph.smulContinuousMonoidHom`: a `C^n` action of a Lie group on a compact manifold, as a
   continuous homomorphism into the diffeomorphism group.
+* `Diffeomorph.prodSMulContinuousMonoidHom`: the factorwise action of `G × G'` on `M × M'`, as a
+  continuous homomorphism into the diffeomorphism group of the product.
 * `TauCeti.Lie.leftTranslationSection`: the section `z ↦ L_{z x₀⁻¹}` of evaluation at `x₀`.
 * `TauCeti.Lie.diffeomorphHomeomorphProdStabilizer`: the trivialization
   `Diff(G) ≃ₜ G × Diff(G, x₀)` of evaluation at `x₀`.
@@ -84,6 +88,39 @@ def smulContinuousMonoidHom : G →ₜ* (M ≃ₘ^n⟮I', I'⟯ M) where
 @[simp]
 theorem smulContinuousMonoidHom_apply_apply (g : G) (x : M) :
     smulContinuousMonoidHom I I' n G M g x = g • x :=
+  (rfl)
+
+variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+  {H'' : Type*} [TopologicalSpace H''] {J : ModelWithCorners 𝕜 E'' H''}
+  {E''' : Type*} [NormedAddCommGroup E'''] [NormedSpace 𝕜 E''']
+  {H''' : Type*} [TopologicalSpace H'''] {J' : ModelWithCorners 𝕜 E''' H'''}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H'' G'] [Group G']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H''' M'] [CompactSpace M']
+  [IsManifold J n G'] [IsManifold J' n M'] [MulAction G' M'] [ContMDiffSMul J J' n G' M']
+
+variable (I I' J J' n G M G' M') in
+/-- **Two smooth actions act factorwise on the product.** For `C^n` actions of `G` on a compact
+manifold `M` and of `G'` on a compact manifold `M'`, the pair `(g, g')` acts on `M × M'` by the
+diffeomorphism `(x, x') ↦ (g • x, g' • x')`. This is a homomorphism `G × G' →* Diff(M × M')`,
+continuous for the weak Whitney topology since the family is jointly `C^n`. -/
+def prodSMulContinuousMonoidHom : G × G' →ₜ* ((M × M') ≃ₘ^n⟮I'.prod J', I'.prod J'⟯ (M × M')) where
+  toFun g := (Diffeomorph.smul I I' n g.1).prodCongr (Diffeomorph.smul J J' n g.2)
+  map_one' := Diffeomorph.ext fun x ↦ Prod.ext (one_smul G x.1) (one_smul G' x.2)
+  map_mul' g h := Diffeomorph.ext fun x ↦ Prod.ext (mul_smul g.1 h.1 x.1) (mul_smul g.2 h.2 x.2)
+  continuous_toFun := ContMDiff.continuous_diffeomorphWeakWhitney (I' := I.prod J)
+    (f := fun g : G × G' ↦ (Diffeomorph.smul I I' n g.1).prodCongr (Diffeomorph.smul J J' n g.2))
+    (((contMDiff_fst.comp contMDiff_fst).smul (contMDiff_fst.comp contMDiff_snd)).prodMk
+      ((contMDiff_snd.comp contMDiff_fst).smul (contMDiff_snd.comp contMDiff_snd)))
+
+/-- The diffeomorphism of `(g, g')` is the product of the diffeomorphisms of `g` and `g'`. -/
+theorem prodSMulContinuousMonoidHom_apply (g : G × G') :
+    prodSMulContinuousMonoidHom I I' n G M J J' G' M' g =
+      (Diffeomorph.smul I I' n g.1).prodCongr (Diffeomorph.smul J J' n g.2) :=
+  (rfl)
+
+@[simp]
+theorem prodSMulContinuousMonoidHom_apply_apply (g : G × G') (x : M × M') :
+    prodSMulContinuousMonoidHom I I' n G M J J' G' M' g x = (g.1 • x.1, g.2 • x.2) :=
   (rfl)
 
 end Diffeomorph

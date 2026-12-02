@@ -14,6 +14,7 @@ import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
+import TauCeti.Topology.UniformSpace.Equicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
@@ -43,9 +44,12 @@ Floer section `TauCeti.SymplecticForm.floerSection` around `w`; this file adds t
   `TauCeti.SymplecticForm.hasStrictFDerivAt_floerVariationTerm`), hence `C¹`
   (`TauCeti.SymplecticForm.contDiff_floerVariationTerm`). This holds for every jointly `C²`
   variation of compact support
-  (`TauCeti.SymplecticForm.contDiff_floerVariationTerm_of_hasCompactSupport`). The variation term
+  (`TauCeti.SymplecticForm.contDiff_floerVariationTerm_of_hasCompactSupport`). When `X'` is itself
+  differentiable in the value, with a bounded, continuous, uniformly equicontinuous derivative
+  `X''`, the variation term is `C²` (`TauCeti.SymplecticForm.contDiff_two_floerVariationTerm`), and
+  so is the parametric section below whenever the Floer section is. The variation term
   differs from the quasilinear section of the zeroth-order coefficient `-X_{δK}` only by a constant
-  and a continuous linear map, so this is the strict differentiability of
+  and a continuous linear map, so these are the strict differentiability and the `C²` regularity of
   `TauCeti.quasilinearSection`.
 * **The parametric Floer section.** `TauCeti.SymplecticForm.parametricFloerSection` is
   `(x, λ) ↦ S(x) + ∑ λᵢ Nᵢ(x)` on `X × ℝᴺ`, with `S` the Floer section and `Nᵢ` the variation term
@@ -224,13 +228,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
     continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
-    ((Metric.uniformEquicontinuous_iff
-      (F := fun (_ : ℝ × ℝ) (_ : V) ↦ (0 : V →L[ℝ] V →L[ℝ] V))).2 fun _ hε ↦
-        ⟨1, one_pos, fun _ _ _ _ ↦ by simpa using hε⟩)
-    (fun z y ↦ (hX z y).neg) (fun z y ↦ by simpa using hX'L z y)
-    (Metric.uniformEquicontinuous_iff.2 fun ε hε ↦
-      (Metric.uniformEquicontinuous_iff.1 hX'u ε hε).imp fun _ ⟨hδ, h⟩ ↦
-        ⟨hδ, fun y y' hy z ↦ by simpa only [dist_neg_neg] using h y y' hy z⟩) x₀
+    (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
+    (fun z y ↦ by simpa using hX'L z y) (uniformContinuous_neg.comp_uniformEquicontinuous hX'u) x₀
   have hf : ω.floerVariationTerm e δK w = fun x ↦ ω.floerVariationTerm e δK w 0 +
       (quasilinearSection e (fun _ _ ↦ 0) (fun z y ↦ -ω.hamiltonianVectorField (δK z) y) w 0 x -
         sSlotL X x) :=
@@ -283,6 +282,49 @@ theorem contDiff_floerVariationTerm
     ContDiff ℝ 1 (ω.floerVariationTerm e δK w) :=
   contDiff_one_of_forall_hasStrictFDerivAt fun x₀ ↦
     hasStrictFDerivAt_floerVariationTerm_aux he hXc hX'c hX hX'L hX'u hw h0 x₀
+
+section ContDiffTwo
+
+/- The operator-space shortcuts of `TauCeti.Analysis.Normed.Operator.Trilinear`, under which
+instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second derivatives of
+the first-order coefficient. -/
+attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp
+  instNormedAddCommGroupTrilinOp instNormedSpaceTrilinOp
+
+/-- **The variation term is `C²`.** Let `e` give continuous representatives of the values of the
+elements of `X`, let `X_{δK}` be continuous in `(z, y)` and twice differentiable in `y`, with a
+bounded derivative `X'` and a second derivative `X''` that is bounded and uniformly continuous in
+`y` uniformly in `z`, both continuous in `(z, y)`, and let `X_{δK}(w)` lie in `Lᵖ`. Then the
+variation term is twice continuously differentiable. -/
+theorem contDiff_two_floerVariationTerm
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hXc : Continuous (uncurry fun z ↦ ω.hamiltonianVectorField (δK z)))
+    (hX'c : Continuous (uncurry X')) {X'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hX''c : Continuous (uncurry X''))
+    (hX : ∀ z y, HasFDerivAt (ω.hamiltonianVectorField (δK z)) (X' z y) y)
+    (hX'L : ∀ z y, ‖X' z y‖ ≤ L) (hX' : ∀ z y, HasFDerivAt (X' z) (X'' z y) y) {N : ℝ≥0}
+    (hX''N : ∀ z y, ‖X'' z y‖ ≤ N) (hX''u : UniformEquicontinuous X'')
+    (hw : AEStronglyMeasurable w μ)
+    (h0 : MemLp (fun z ↦ ω.hamiltonianVectorField (δK z) (w z)) p μ) :
+    ContDiff ℝ 2 (ω.floerVariationTerm e δK w) := by
+  have hXL (z : ℝ × ℝ) : LipschitzWith L (ω.hamiltonianVectorField (δK z)) :=
+    lipschitzWith_of_norm_hasFDerivAt_le (hX z) (hX'L z)
+  have hq := contDiff_two_quasilinearSection (A := fun _ _ ↦ 0)
+    (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
+    (G' := fun z y ↦ -X' z y) (A'' := fun _ _ ↦ 0) (G'' := fun z y ↦ -X'' z y) (b := 0)
+    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he continuous_const
+    (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) continuous_const
+    (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
+    (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
+    (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
+    (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
+    (fun z y ↦ by simpa using hX'L z y) (fun z y ↦ (hX' z y).neg)
+    (fun z y ↦ by simpa using hX''N z y)
+    (uniformContinuous_neg.comp_uniformEquicontinuous hX''u)
+  rw [funext (floerVariationTerm_eq_add_quasilinearSection he hXc hXL hw h0)]
+  exact contDiff_const.add (hq.sub (sSlotL X).contDiff)
+
+end ContDiffTwo
 
 /-! ### The parametric Floer section -/
 

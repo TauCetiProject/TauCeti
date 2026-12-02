@@ -66,9 +66,7 @@ private lemma cechPullbackLeg_refinement {ι κ : Type u} {U : ι → Opens Y}
     cechComplexMap_comp_cechComplexPullback, HomologicalComplex.homologyMap_comp_assoc]
   have h := congrArg (fun t ↦ t.app Q)
     (TauCeti.Topology.cechComplexHomologyMap_comp_toCechCohomology A n
-      (⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩ :
-        FormalCoproduct.mk κ (fun i ↦ (Opens.map f).obj (V i)) ⟶
-          FormalCoproduct.mk ι (fun i ↦ (Opens.map f).obj (U i)))
+      (comapRefinement f φ)
       (hU.comap f.hom) (hV.comap f.hom))
   simp only [NatTrans.comp_app, cechComplexHomologyMap_app] at h
   exact congrArg (HomologicalComplex.homologyMap (cechComplexPullback f U α) n ≫ ·) h
