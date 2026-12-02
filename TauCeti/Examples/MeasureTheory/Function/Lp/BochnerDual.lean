@@ -18,7 +18,8 @@ smallest measure spaces where they matter.
 every measurable set measure `0` or `∞`, so it is neither σ-finite nor semifinite.
 
 * Every measurable set of finite `μ`-measure is null, so every simple function supported on a set
-  of finite measure vanishes, and the support-restricted space `TauCeti.linftySigma` is zero.
+  of finite measure vanishes `μ`-almost everywhere, and the support-restricted space
+  `TauCeti.linftySigma` is zero.
   The constant scalar function one nevertheless has native `L∞` norm one. Hence the
   σ-finiteness hypothesis of `TauCeti.linftySigma_eq_top` cannot be dropped: here the native space
   is strictly larger than `L∞_σ`.
@@ -74,8 +75,8 @@ theorem norm_toLp_const_top_smul_dirac (c : E) :
   rw [Lp.norm_toLp, eLpNorm_const c ENNReal.top_ne_zero (by simp)]
   simp
 
--- Every simple function supported on a set of finite measure vanishes, so `L∞_σ` is zero, while
--- the constant scalar function one has native `L∞` norm one.
+-- Every simple function supported on a set of finite measure vanishes almost everywhere, so
+-- `L∞_σ` is zero, while the constant scalar function one has native `L∞` norm one.
 example : ‖(memLp_top_const (μ := (∞ : ℝ≥0∞) • Measure.dirac a) (1 : 𝕜)).toLp _‖ = 1 := by
   rw [norm_toLp_const_top_smul_dirac, norm_one]
 
