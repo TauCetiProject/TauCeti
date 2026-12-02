@@ -30,7 +30,8 @@ and compatible with the tensorators is already monoidal: compatibility with the 
 follows (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
 
 For strong monoidal functors, compatibility with the oplax comparisons suffices
-(`CategoryTheory.NatTrans.IsMonoidal.of_oplax`).
+(`CategoryTheory.NatTrans.IsMonoidal.of_oplax`). Monoidality can be checked after whiskering with
+a faithful strong monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`).
 
 Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoidal natural
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
@@ -43,7 +44,7 @@ functors `CategoryTheory.LaxBraidedFunctor` (`Mathlib/CategoryTheory/Monoidal/Br
 
 public section
 
-universe v₁ v₂ u₁ u₂
+universe v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.LaxMonoidalFunctor
 
@@ -155,6 +156,20 @@ theorem of_tensor {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (τ : F ⟶ G)
           rw [← hr, ← whisker_exchange_assoc, hl]
       _ = ε G := by rw [leftUnitor_naturality, Iso.inv_hom_id_assoc]
   tensor := h
+
+/-- A natural transformation is monoidal when its right whiskering with a faithful strong
+monoidal functor is. -/
+theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E] {F F' : C ⥤ D}
+    [F.LaxMonoidal] [F'.LaxMonoidal] (τ : F ⟶ F') (G : D ⥤ E) [G.Monoidal] [G.Faithful]
+    [NatTrans.IsMonoidal (Functor.whiskerRight τ G)] : NatTrans.IsMonoidal τ where
+  unit := G.map_injective <| by
+    have h := NatTrans.IsMonoidal.unit (τ := Functor.whiskerRight τ G)
+    simpa [Functor.LaxMonoidal.comp_ε, cancel_epi] using h
+  tensor X Y := G.map_injective <| by
+    have h := NatTrans.IsMonoidal.tensor (τ := Functor.whiskerRight τ G) X Y
+    simp only [Functor.LaxMonoidal.comp_μ, Functor.whiskerRight_app, Category.assoc,
+      Functor.LaxMonoidal.μ_natural_assoc, cancel_epi] at h
+    simpa using h
 
 end CategoryTheory.NatTrans.IsMonoidal
 
