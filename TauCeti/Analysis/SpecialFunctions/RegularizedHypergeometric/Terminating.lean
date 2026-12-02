@@ -120,8 +120,11 @@ theorem terminatingSum_reverse_16_2_3 (a b : List K) (m : ℕ)
   set n := m - j
   have hpm : (-1 : K) ^ m = (-1) ^ j * (-1) ^ n := by rw [← pow_add, Nat.add_sub_cancel' hjm]
   have hzm : z ^ m = z ^ j * z ^ n := by rw [← pow_add, Nat.add_sub_cancel' hjm]
-  rw [neg_pow z, hpm, hzm, div_pow, ← pow_mul, add_mul, pow_add, mul_comm a.length,
-    mul_comm b.length, hA', hB']
+  -- the sign and power bookkeeping of the reversed term
+  have hsign : ((-1 : K) ^ (a.length + b.length) / z) ^ n =
+      (-1) ^ (n * a.length) * (-1) ^ (n * b.length) / z ^ n := by
+    ring
+  rw [neg_pow z, hpm, hzm, hsign, hA', hB']
   field_simp [hAj, hAn, hBj, hBn, hc]
   simp only [hσ, mul_one]
 

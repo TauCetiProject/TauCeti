@@ -513,11 +513,11 @@ theorem regularizedHGFun_eq_sum_range_of_neg_natCast_mem {a b : Multiset ℂ} {n
   simp only [FormalMultilinearSeries.partialSum, regularizedHGFunSeries,
     FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
 
-/-- A terminating sum with Pochhammer coefficients is a regularized hypergeometric function:
-if no lower parameter is a nonpositive integer, then
+/-- A terminating sum with Pochhammer coefficients is `Γ(b₁) ⋯ Γ(b_q)` times a regularized
+hypergeometric function: if no lower parameter is a nonpositive integer, then
 `Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z = ∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`, the
 left side of the reversal `List.terminatingSum_reverse_16_2_3` (DLMF 16.2.3). -/
-theorem prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons (a : List ℂ) {b : List ℂ}
+theorem prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons {a b : List ℂ}
     (hb : ∀ x ∈ b, ∀ n : ℕ, x ≠ -n) (m : ℕ) (z : ℂ) :
     (b.map Gamma).prod * regularizedHGFun (-(m : ℂ) ::ₘ (a : Multiset ℂ)) b z =
       ∑ k ∈ Finset.range (m + 1), (ascPochhammer ℂ k).eval (-(m : ℂ)) *
