@@ -60,13 +60,8 @@ private theorem hasSum_norm_fourierMultiplierCLM_sq_of_toDistr_eq {u : BesovSpac
     {f : Lp H 2 (volume : Measure E)} (hu : u.toDistr = f) :
     HasSum (fun j ↦ ‖Lp.fourierMultiplierCLM H
       ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _) f‖ ^ 2) (‖u‖ ^ 2) := by
-  have hblock : ∀ j, u.block j = Lp.fourierMultiplierCLM H
-      ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _) f := fun j ↦
-    Lp.toTemperedDistribution_injective <| by
-      simp only [coe_block, hu, littlewoodPaleyBlock_apply]
-      exact Lp.fourierMultiplierCLM_toTemperedDistribution_eq f
-        (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) _
-  simpa only [zero_mul, Real.rpow_zero, one_mul, hblock] using hasSum_norm_sq u
+  simpa only [zero_mul, Real.rpow_zero, one_mul, block_eq_fourierMultiplierCLM hu
+    (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley _ volume).coeFn_toLp] using hasSum_norm_sq u
 
 /-- Every `L²` function is the distribution of an element of `B^0_{2,2}`. -/
 private theorem exists_toDistr_eq (φ : ContDiffBump (0 : E)) (f : Lp H 2 (volume : Measure E)) :
