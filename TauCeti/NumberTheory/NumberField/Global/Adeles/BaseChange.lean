@@ -240,9 +240,7 @@ theorem snd_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K)
     simp only [AlgEquiv.ofCommRight_apply, Algebra.TensorProduct.comm_tmul,
       Algebra.TensorProduct.map_tmul, AlgHom.id_apply, adeleBaseChangeAlgEquiv_tmul,
       finiteAdeleBaseChangeAlgEquiv_tmul]
-    -- The adele type synonym hides the product-ring second projection from rewriting.
-    change (adeleExtension (𝓞 K) K (𝓞 L) L a).2 * (algebraMap L (AdeleRing (𝓞 L) L) x).2 = _
-    rw [adeleExtension_snd, AdeleRing.algebraMap_snd_def, AlgHom.snd_apply]
+    rw [AdeleRing.snd_mul, adeleExtension_snd, AdeleRing.algebraMap_snd_def, AlgHom.snd_apply]
   | add y z hy hz =>
     simp only [map_add] at hy hz ⊢
     rw [← hy, ← hz]

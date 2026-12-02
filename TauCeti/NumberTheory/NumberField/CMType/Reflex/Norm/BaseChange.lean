@@ -45,6 +45,7 @@ morphism of tori `Res_{k/ℚ} 𝔾_m → Res_{E/ℚ} 𝔾_m` (Milne, *Complex Mu
   field `E` and `k` of finite degree, `N_{k,Φ}` is natural in `R`.
 * `TauCeti.CMType.reflexNormUnitsCongr_algebraMap`: on the image of `a ∈ kˣ` the transported
   reflex norm is the image of `N_{k,Φ}(a)`.
+* `TauCeti.CMType.reflexNormUnitsCongr_map`: the transported reflex norm is natural in `R`.
 
 ## References
 
@@ -198,6 +199,25 @@ theorem reflexNormUnitsCongr_algebraMap [FiniteDimensional ℚ k] (Φ : CMType E
   have h := eE.commutes (Φ.reflexNorm hk a)
   rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h
   simp [coe_reflexNormUnitsCongr_apply, Algebra.TensorProduct.algebraMap_apply, h]
+
+/-- **Naturality of the transported reflex norm.** Let `φ : R → R'` be a `ℚ`-algebra
+homomorphism and `fK : S → S'`, `fE : T → T'` monoid homomorphisms that the identifications
+`k ⊗_ℚ R ≃ S`, `k ⊗_ℚ R' ≃ S'` and `E ⊗_ℚ R ≃ T`, `E ⊗_ℚ R' ≃ T'` carry to `id ⊗ φ`. Then the
+transported reflex norms on `Sˣ` and `S'ˣ` are intertwined by `fK` and `fE`. -/
+theorem reflexNormUnitsCongr_map [FiniteDimensional ℚ k] (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+    {R S T R' S' T' : Type*} [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra k S] [CommRing T]
+    [Algebra E T] [CommRing R'] [Algebra ℚ R'] [CommRing S'] [Algebra k S'] [CommRing T']
+    [Algebra E T'] {eK : k ⊗[ℚ] R ≃ₐ[k] S} {eE : E ⊗[ℚ] R ≃ₐ[E] T}
+    {eK' : k ⊗[ℚ] R' ≃ₐ[k] S'} {eE' : E ⊗[ℚ] R' ≃ₐ[E] T'} (φ : R →ₐ[ℚ] R') {fK : S →* S'}
+    {fE : T →* T'}
+    (hK : ∀ y, fK (eK y) = eK' (Algebra.TensorProduct.map (AlgHom.id ℚ k) φ y))
+    (hE : ∀ y, fE (eE y) = eE' (Algebra.TensorProduct.map (AlgHom.id ℚ E) φ y)) (a : Sˣ) :
+    fE (Φ.reflexNormUnitsCongr hk eK eE a) =
+      (Φ.reflexNormUnitsCongr hk eK' eE' (Units.map fK a) : T') := by
+  have ha : Algebra.TensorProduct.map (AlgHom.id ℚ k) φ (eK.symm a) = eK'.symm (fK a) := by
+    rw [eK'.eq_symm_apply, ← hK, AlgEquiv.apply_symm_apply]
+  rw [coe_reflexNormUnitsCongr_apply, coe_reflexNormUnitsCongr_apply, hE,
+    reflexNormBaseChange_map, ha, Units.coe_map]
 
 end Field
 
