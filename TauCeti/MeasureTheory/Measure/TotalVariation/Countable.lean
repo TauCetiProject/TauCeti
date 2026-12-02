@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -254,18 +255,12 @@ theorem sum_min_measureReal_singleton [Fintype α] [IsFiniteMeasure μ]
     ∑ x, min (μ.real {x}) (ν.real {x}) = μ.real Set.univ - tvDist μ ν / 2 := by
   have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
   have huniv : ν.real Set.univ = μ.real Set.univ := by simp only [measureReal_def, h]
-  have hmin (a b : ℝ) : 2 * min a b = a + b - |a - b| := by
-    rcases le_total a b with hab | hab
-    · rw [min_eq_left hab, abs_of_nonpos (sub_nonpos.2 hab)]
-      ring
-    · rw [min_eq_right hab, abs_of_nonneg (sub_nonneg.2 hab)]
-      ring
-  have hsum := Finset.sum_congr rfl fun x (_ : x ∈ Finset.univ) ↦
-    hmin (μ.real {x}) (ν.real {x})
-  rw [← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, sum_measureReal_singleton,
-    sum_measureReal_singleton, Finset.coe_univ, huniv] at hsum
-  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
-  linarith
+  have hμ : ∑ x, μ.real {x} = μ.real Set.univ := by
+    rw [sum_measureReal_singleton, Finset.coe_univ]
+  have hν : ∑ x, ν.real {x} = μ.real Set.univ := by
+    rw [sum_measureReal_singleton, Finset.coe_univ, huniv]
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, ← Finset.sub_sum_min_eq_sum_abs_div_two hμ hν]
+  ring
 
 /-- **Total variation from a pointwise minorization.** On a finite type, if the probability
 measure `μ` dominates `(1 - s) • ν` at every point, then half the total variation distance between
@@ -282,19 +277,11 @@ theorem tvDist_div_two_le_of_forall_one_sub_mul_le [Finite α] [IsProbabilityMea
       (by linarith [h x] : ν.real {x} - μ.real {x} ≤ s * ν.real {x})
     rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hμ, hν] at hsum
     linarith
-  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, div_le_iff₀ two_pos]
-  calc ∑ x, |μ.real {x} - ν.real {x}|
-      = ∑ x, (|μ.real {x} - ν.real {x}| + (ν.real {x} - μ.real {x})) := by
-        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hμ, hν, sub_self, add_zero]
-    _ ≤ ∑ x, 2 * (s * ν.real {x}) := Finset.sum_le_sum fun x _ ↦ by
-        have hx := h x
-        have hsx : 0 ≤ s * ν.real {x} := mul_nonneg hs measureReal_nonneg
-        rcases le_total (μ.real {x}) (ν.real {x}) with hle | hle
-        · rw [abs_of_nonpos (sub_nonpos.2 hle)]
-          linarith
-        · rw [abs_of_nonneg (sub_nonneg.2 hle)]
-          linarith
-    _ = s * 2 := by rw [← Finset.mul_sum, ← Finset.mul_sum, hν]; ring
+  -- The overlap with `ν` is at least `1 - s`, since `(1 - s) ν {x}` lies below both masses.
+  have hmin := Finset.sum_le_sum fun x (_ : x ∈ Finset.univ) ↦
+    le_min (h x) (mul_le_of_le_one_left measureReal_nonneg (sub_le_self 1 hs))
+  rw [← Finset.mul_sum, hν, sum_min_measureReal_singleton (by simp), probReal_univ] at hmin
+  linarith
 
 end Overlap
 

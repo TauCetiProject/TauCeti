@@ -40,8 +40,8 @@ distance `D(t)` between two starts at time `t`: `s_x(2 t) ≤ 1 - (1 - D(t))²`.
 * `ProbabilityTheory.Kernel.one_sub_sepDist_mul_le`: the `t`-step law dominates
   `(1 - s_x(t)) • π` at every state; `ProbabilityTheory.Kernel.sepDist_le_iff_forall_one_sub_mul_le`
   is the converse when `π` charges every state.
-* `ProbabilityTheory.Kernel.tvDist_div_two_le_sepDist`: on a finite state space, half the total
-  variation distance from the `t`-step law to `π` is at most `s_x(t)`.
+* `ProbabilityTheory.Kernel.tvDist_pow_apply_div_two_le_sepDist`: on a finite state space, half
+  the total variation distance from the `t`-step law to `π` is at most `s_x(t)`.
 * `ProbabilityTheory.Kernel.sepDist_antitone`: on a finite state space, for an invariant finite
   measure, `s_x` is nonincreasing.
 * `ProbabilityTheory.Kernel.sepDist_add_le`: on a finite state space, for an invariant
@@ -125,13 +125,13 @@ variable [Finite α] [MeasurableSingletonClass α]
 
 /-- Half the total variation distance from the `t`-step law to `π` is at most the separation
 distance. -/
-theorem tvDist_div_two_le_sepDist [IsMarkovKernel κ] [IsProbabilityMeasure π] :
+theorem tvDist_pow_apply_div_two_le_sepDist [IsMarkovKernel κ] [IsProbabilityMeasure π] :
     tvDist ((κ ^ t) x) π / 2 ≤ κ.sepDist π x t :=
   tvDist_div_two_le_of_forall_one_sub_mul_le one_sub_sepDist_mul_le
 
 /-- For a Markov kernel and a probability measure, the separation distance is nonnegative. -/
 theorem sepDist_nonneg [IsMarkovKernel κ] [IsProbabilityMeasure π] : 0 ≤ κ.sepDist π x t :=
-  (div_nonneg tvDist_nonneg zero_le_two).trans tvDist_div_two_le_sepDist
+  (div_nonneg tvDist_nonneg zero_le_two).trans tvDist_pow_apply_div_two_le_sepDist
 
 omit [Finite α] in
 /-- For an invariant finite measure, the masses of the `u`-step rows at a state `y` of positive
