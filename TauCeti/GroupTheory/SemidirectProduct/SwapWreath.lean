@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.RegularWreathProduct
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
+public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
 
 /-!
 # The swap wreath product and its sum-kernel, anti-diagonal and graph models
@@ -55,23 +56,6 @@ public section
 
 open SemidirectProduct
 
-/-! ### Involutions over the generator of `C₂` -/
-
-namespace SemidirectProduct
-
-variable {N : Type*} [Group N] {φ : Multiplicative (ZMod 2) →* MulAut N}
-
-/-- An element of `N ⋊[φ] C₂` over the generator of `C₂` squares to the identity exactly when the
-generator sends its normal coordinate to its inverse. -/
-theorem sq_eq_one_iff_of_right_ne_one {x : N ⋊[φ] Multiplicative (ZMod 2)} (hx : x.right ≠ 1) :
-    x ^ 2 = 1 ↔ φ (.ofAdd 1) x.left = x.left⁻¹ := by
-  have hx : x.right = .ofAdd 1 := x.right.eq_one_or_eq_ofAdd_one.resolve_left hx
-  rw [sq, SemidirectProduct.ext_iff, mul_left, mul_right, hx, one_left, one_right,
-    show (Multiplicative.ofAdd (1 : ZMod 2)) * .ofAdd 1 = 1 by decide, and_iff_left rfl,
-    mul_eq_one_iff_inv_eq, eq_comm]
-
-end SemidirectProduct
-
 namespace TauCeti
 
 variable (G : Type*) [Group G]
@@ -106,19 +90,17 @@ noncomputable def mulEquivRegularWreathProduct : SwapWreath G ≃* G ≀ᵣ Mult
   toFun x := ⟨fun q ↦ if q = 1 then x.left.1 else x.left.2, x.right⟩
   invFun y := ⟨(y.left 1, y.left (.ofAdd 1)), y.right⟩
   left_inv x := by
-    ext <;> simp [show (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 by decide]
+    ext <;> simp
   right_inv y := by
     ext q
     · rcases q.eq_one_or_eq_ofAdd_one with rfl | rfl <;>
-        simp [show (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 by decide]
+        simp
     · rfl
   map_mul' x y := by
     ext q
     · rcases x.right.eq_one_or_eq_ofAdd_one with hx | hx <;>
         rcases q.eq_one_or_eq_ofAdd_one with rfl | rfl <;>
-        simp [hx, show (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 by decide,
-          show (Multiplicative.ofAdd (1 : ZMod 2))⁻¹ = .ofAdd 1 by decide,
-          show (Multiplicative.ofAdd (1 : ZMod 2)) * .ofAdd 1 = 1 by decide]
+        simp [hx]
     · rfl
 
 variable {G} in
@@ -133,7 +115,7 @@ variable {G} in
 @[simp]
 theorem mulEquivRegularWreathProduct_apply_left_ofAdd_one (x : SwapWreath G) :
     (mulEquivRegularWreathProduct G x).left (.ofAdd 1) = x.left.2 := by
-  simp [mulEquivRegularWreathProduct, show (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 by decide]
+  simp [mulEquivRegularWreathProduct]
 
 variable {G} in
 /-- The isomorphism `W(G) ≃* G ≀ᵣ C₂` preserves the `C₂`-coordinate. -/
@@ -212,8 +194,9 @@ theorem card_sumKernelModel [Finite G] :
     Nat.card (sumKernelModel G) = 2 * Nat.card G * Nat.card (commutator G) := by
   have hidx : (sumKernelModel G).index = (commutator G).index := by
     rw [sumKernelModel, Subgroup.index_ker, MonoidHom.range_eq_top.2
-      (abelianizedSum_surjective G), Subgroup.card_top]
-    rfl
+      (abelianizedSum_surjective G), Subgroup.card_top, ← Group.Abelianization.ker_of,
+      Subgroup.index_ker, MonoidHom.range_eq_top.2 (Group.Abelianization.surjective_of G),
+      Subgroup.card_top]
   have hK := Subgroup.card_mul_index (sumKernelModel G)
   rw [hidx, SwapWreath.card] at hK
   refine Nat.eq_of_mul_eq_mul_right (commutator G).index_pos ?_
@@ -269,8 +252,8 @@ noncomputable def SwapWreath.graphEmbedding : G ⋊[φ] Multiplicative (ZMod 2) 
   SemidirectProduct.map ((MonoidHom.id G).prod (φ (.ofAdd 1)).toMonoidHom) (MonoidHom.id _)
     fun t ↦ by
       have hθ (g : G) : φ (.ofAdd 1) (φ (.ofAdd 1) g) = g := by
-        rw [← MulAut.mul_apply, ← map_mul, show (Multiplicative.ofAdd (1 : ZMod 2)) * .ofAdd 1 = 1
-          by decide, map_one, MulAut.one_apply]
+        rw [← MulAut.mul_apply, ← map_mul, ofAdd_one_mul_ofAdd_one, map_one,
+          MulAut.one_apply]
       rcases t.eq_one_or_eq_ofAdd_one with rfl | rfl <;> ext g <;> simp [hθ]
 
 /-- The graph embedding sends `(g, t)` to `((g, θ g), t)`: its base coordinate. -/
@@ -314,6 +297,7 @@ theorem mem_sumKernelModel_iff_of_commGroup {x : SwapWreath G} :
   rw [mem_sumKernelModel_iff, ← map_mul, ← Group.Abelianization.equivOfComm_apply,
     MulEquivClass.map_eq_one_iff, mul_eq_one_iff_eq_inv']
 
+variable {G} in
 /-- For commutative `G`, every element of the anti-diagonal model over the generator of `C₂` is
 an outside involution. -/
 theorem mem_sumKernelMarking_iff_of_commGroup {x : sumKernelModel G} :
@@ -370,15 +354,15 @@ theorem card_sumKernelModel_of_commGroup [Finite G] :
 product of the outside involutions `((a, a⁻¹), σ)` and `((1, 1), σ)`. -/
 theorem closure_sumKernelMarking : Subgroup.closure (sumKernelMarking G) = ⊤ := by
   refine Subgroup.eq_top_iff' _ |>.2 fun x ↦ ?_
-  have hσ : (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 := by decide
   by_cases hx : (x : SwapWreath G).right = 1
   · let s : sumKernelModel G := ⟨inr (.ofAdd 1), inr_mem_sumKernelModel G _⟩
-    have hs : s ∈ sumKernelMarking G := (mem_sumKernelMarking_iff_of_commGroup G).2 hσ
-    have hxs : x * s ∈ sumKernelMarking G := (mem_sumKernelMarking_iff_of_commGroup G).2 <| by
+    have hs : s ∈ sumKernelMarking G :=
+      mem_sumKernelMarking_iff_of_commGroup.2 one_ne_ofAdd_one.symm
+    have hxs : x * s ∈ sumKernelMarking G := mem_sumKernelMarking_iff_of_commGroup.2 <| by
       simp [s, hx]
     simpa using Subgroup.mul_mem _ (Subgroup.subset_closure hxs)
       (Subgroup.inv_mem _ (Subgroup.subset_closure hs))
-  · exact Subgroup.subset_closure ((mem_sumKernelMarking_iff_of_commGroup G).2 hx)
+  · exact Subgroup.subset_closure (mem_sumKernelMarking_iff_of_commGroup.2 hx)
 
 /-- For a finite commutative group `G` of odd order, the outside involutions of the anti-diagonal
 model are a single conjugacy class: conjugating `((a, a⁻¹), σ)` by `((b, b⁻¹), 1)` gives
@@ -400,15 +384,6 @@ theorem isConj_of_mem_sumKernelMarking (hodd : Odd (Nat.card G))
   · simp [hσ x hx, ← hb, sq, mul_comm, mul_left_comm]
   · simp [hσ x hx, ← hb, hx2, hy2, sq, mul_comm, mul_left_comm, mul_assoc]
   · simp [hσ x hx, hσ y hy]
-
-/-- The action of `C₂` on a commutative group `G` whose generator acts by inversion. -/
-noncomputable def inversionAction : Multiplicative (ZMod 2) →* MulAut G :=
-  (zmodMonoidHomEquiv 2 _).symm ⟨MulEquiv.inv G, MulEquiv.ext fun _ ↦ by simp [sq]⟩
-
-/-- The generator of `C₂` acts by inversion. -/
-@[simp]
-theorem inversionAction_ofAdd_one : inversionAction G (.ofAdd 1) = MulEquiv.inv G :=
-  zmodMonoidHomEquiv_symm_apply_ofAdd_one _
 
 /-- The anti-diagonal model is the graph model of the inversion action. -/
 theorem range_graphEmbedding_inversionAction :
@@ -433,6 +408,17 @@ variable {G} in
 theorem coe_antidiagonalMulEquiv_apply (x : G ⋊[inversionAction G] Multiplicative (ZMod 2)) :
     (antidiagonalMulEquiv G x : SwapWreath G) = graphEmbedding (inversionAction G) x :=
   (rfl)
+
+variable {G} in
+/-- The inverse of `G ⋊ C₂ ≃* F(G)` sends `((a, a⁻¹), t)` to `(a, t)`. -/
+@[simp]
+theorem antidiagonalMulEquiv_symm_apply (x : sumKernelModel G) :
+    (antidiagonalMulEquiv G).symm x = ⟨(x : SwapWreath G).left.1, (x : SwapWreath G).right⟩ := by
+  rw [MulEquiv.symm_apply_eq]
+  ext
+  · simp
+  · simp [mem_sumKernelModel_iff_of_commGroup.1 x.property]
+  · simp
 
 end Antidiagonal
 
