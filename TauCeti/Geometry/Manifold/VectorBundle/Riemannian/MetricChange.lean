@@ -108,37 +108,6 @@ theorem ContMDiffAt.metricChangeBetween {EM : Type*} [NormedAddCommGroup EM] [No
     (hP.contDiffWithinAt hU.self_of_nhds) (hβ.prodMk_space hγ).contMDiffWithinAt
       fun _ hy ↦ hy).contMDiffAt hU
 
-omit [∀ b, FiniteDimensional ℝ (E b)] in
-/-- A family of bilinear forms on the fibres of `E` which is `C^n` at `x₀`, read on the fibre over
-`x₀` through the linear isomorphisms `E x₀ ≃ F ≃ E y` of the trivialization at `x₀`, is a family of
-bilinear forms on `E x₀` which is `C^n` at `x₀`. -/
-private theorem exists_contMDiffAt_eq_bilinearComp_trivializationAt
-    {α : ∀ b, E b →L[ℝ] E b →L[ℝ] ℝ} {x₀ : B}
-    (hα : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) b
-        (α b)) x₀) :
-    ∃ φ : B → E x₀ →L[ℝ] E x₀ →L[ℝ] ℝ, ContMDiffAt IB 𝓘(ℝ, E x₀ →L[ℝ] E x₀ →L[ℝ] ℝ) n φ x₀ ∧
-      ∀ y (hy : y ∈ (trivializationAt F E x₀).baseSet),
-        let K : E x₀ ≃L[ℝ] E y := ((trivializationAt F E x₀).continuousLinearEquivAt ℝ x₀
-          (mem_baseSet_trivializationAt F E x₀)).trans
-            ((trivializationAt F E x₀).continuousLinearEquivAt ℝ y hy).symm
-        φ y = (α y).bilinearComp (K : E x₀ →L[ℝ] E y) (K : E x₀ →L[ℝ] E y) := by
-  let T : E x₀ ≃L[ℝ] F := (trivializationAt F E x₀).continuousLinearEquivAt ℝ x₀
-    (mem_baseSet_trivializationAt F E x₀)
-  -- The forms read on the model fibre `F` vary `C^n`, by the coordinate characterization of the
-  -- bundle of bilinear forms. This is `TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm`,
-  -- which is stated for `n : ℕ∞` only.
-  have hφ := ((contMDiffAt_hom_bundle _).1 hα).2
-  refine ⟨fun y ↦ ((ContinuousLinearMap.compL ℝ (E x₀) F ℝ).flip (T : E x₀ →L[ℝ] F)).comp
-    ((ContinuousLinearMap.inCoordinates F E (F →L[ℝ] ℝ) (fun b ↦ E b →L[ℝ] Trivial B ℝ b) x₀ y
-      x₀ y (α y)).comp (T : E x₀ →L[ℝ] F)),
-    contMDiffAt_const.clm_comp (hφ.clm_comp contMDiffAt_const), fun y hy ↦ ?_⟩
-  ext u v
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearEquiv.coe_coe]
-  rw [inCoordinates_apply_eq₂ (𝕜 := ℝ) (F₃ := ℝ) (E₃ := Trivial B ℝ) hy hy (mem_univ _)]
-  simp [T, Trivialization.continuousLinearEquivAt_symm_apply]
-
 /-- **The canonical transport between two smooth bundle metrics is smooth.** Let `β` and `γ` be
 families of bilinear forms on the fibres of `E` which are `C^n` at `x₀` as sections of the bundle
 of bilinear forms, with strictly positive Riesz operators near `x₀`. Then the canonical transports
@@ -162,11 +131,28 @@ theorem ContMDiffAt.clm_bundle_metricChangeBetween {β γ : ∀ b, E b →L[ℝ]
   -- The fibre over `x₀` serves as a Hilbert model for the coordinates of the trivialization at
   -- `x₀`, through `T`; read there through `K y : E x₀ ≃ E y`, both forms vary `C^n`.
   let T : E x₀ ≃L[ℝ] F := (trivializationAt F E x₀).continuousLinearEquivAt ℝ x₀ hx₀
-  obtain ⟨βr, hβr, hβr_eq⟩ := exists_contMDiffAt_eq_bilinearComp_trivializationAt hβ
-  obtain ⟨γr, hγr, hγr_eq⟩ := exists_contMDiffAt_eq_bilinearComp_trivializationAt hγ
+  let K (y : B) (hy : y ∈ (trivializationAt F E x₀).baseSet) : E x₀ ≃L[ℝ] E y :=
+    T.trans ((trivializationAt F E x₀).continuousLinearEquivAt ℝ y hy).symm
+  let pull := (ContinuousLinearMap.compL ℝ (E x₀) F ℝ).flip (T : E x₀ →L[ℝ] F)
+  obtain ⟨βc, hβc, hβc_apply⟩ := TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm hβ
+  obtain ⟨γc, hγc, hγc_apply⟩ := TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm hγ
+  let βr (y : B) : E x₀ →L[ℝ] E x₀ →L[ℝ] ℝ := pull.comp ((βc y).comp (T : E x₀ →L[ℝ] F))
+  let γr (y : B) : E x₀ →L[ℝ] E x₀ →L[ℝ] ℝ := pull.comp ((γc y).comp (T : E x₀ →L[ℝ] F))
+  have hβr_eq (y : B) (hy : y ∈ (trivializationAt F E x₀).baseSet) :
+      βr y = (β y).bilinearComp (K y hy : E x₀ →L[ℝ] E y)
+        (K y hy : E x₀ →L[ℝ] E y) := by
+    ext u v
+    simp [βr, pull, K, hβc_apply y hy, Trivialization.continuousLinearEquivAt_symm_apply]
+  have hγr_eq (y : B) (hy : y ∈ (trivializationAt F E x₀).baseSet) :
+      γr y = (γ y).bilinearComp (K y hy : E x₀ →L[ℝ] E y)
+        (K y hy : E x₀ →L[ℝ] E y) := by
+    ext u v
+    simp [γr, pull, K, hγc_apply y hy, Trivialization.continuousLinearEquivAt_symm_apply]
   have hC : ContMDiffAt IB 𝓘(ℝ, E x₀ →L[ℝ] E x₀) n
       (fun y ↦ (βr y).metricChangeBetween (γr y)) x₀ := by
-    refine hβr.metricChangeBetween hγr ?_ ?_ <;>
+    refine ContMDiffAt.metricChangeBetween (β := βr) (γ := γr)
+      (contMDiffAt_const.clm_comp (hβc.clm_comp contMDiffAt_const))
+      (contMDiffAt_const.clm_comp (hγc.clm_comp contMDiffAt_const)) ?_ ?_ <;>
       filter_upwards [(trivializationAt F E x₀).open_baseSet.mem_nhds hx₀, hβpos, hγpos]
         with y hy hβy hγy
     · rw [hβr_eq y hy]
@@ -183,11 +169,11 @@ theorem ContMDiffAt.clm_bundle_metricChangeBetween {β γ : ∀ b, E b →L[ℝ]
     with y hy hβy hγy
   rw [ContinuousLinearMap.inCoordinates_eq hy hy]
   ext f
-  have hnat := ContinuousLinearMap.metricChangeBetween_bilinearComp (β y) (γ y)
-    (T.trans ((trivializationAt F E x₀).continuousLinearEquivAt ℝ y hy).symm) hβy hγy (T.symm f)
+  have hnat := ContinuousLinearMap.metricChangeBetween_bilinearComp (β y) (γ y) (K y hy) hβy hγy
+    (T.symm f)
   rw [← hβr_eq y hy, ← hγr_eq y hy] at hnat
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hnat]
-  simp [T, Trivialization.apply_mk_symm, hx₀]
+  simp [T, K, Trivialization.apply_mk_symm, hx₀]
 
 /-- **The canonical transport between two smooth bundle metrics is smooth.** If `β` and `γ` are
 `C^n` sections of the bundle of bilinear forms on the fibres of `E` with strictly positive Riesz
@@ -351,21 +337,21 @@ def metricChangeDiffeomorph :
   contMDiff_invFun := h.contMDiff_sqrt_continuousLinearMapOfBilin_inner
 
 /-- The smooth metric change applies the metric change transport of `h` in each fibre. -/
+@[simp]
 theorem metricChangeDiffeomorph_apply (p : TotalSpace F E) :
     h.metricChangeDiffeomorph p = ⟨p.proj, (h.inner p.proj).metricChangeTransport p.snd⟩ := (rfl)
 
 /-- The inverse of the smooth metric change applies the square root of the Riesz operator of `h`
 in each fibre. -/
+@[simp]
 theorem metricChangeDiffeomorph_symm_apply (p : TotalSpace F E) :
     h.metricChangeDiffeomorph.symm p = ⟨p.proj, CFC.sqrt (h.inner p.proj)♯ p.snd⟩ := (rfl)
 
 /-- The smooth metric change preserves the projection to the base. -/
-@[simp]
 theorem proj_metricChangeDiffeomorph (p : TotalSpace F E) :
     (h.metricChangeDiffeomorph p).proj = p.proj := (rfl)
 
 /-- The inverse smooth metric change preserves the projection to the base. -/
-@[simp]
 theorem proj_metricChangeDiffeomorph_symm (p : TotalSpace F E) :
     (h.metricChangeDiffeomorph.symm p).proj = p.proj := (rfl)
 
