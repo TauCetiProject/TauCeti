@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Pullback of test forms and pushforward of currents
@@ -48,6 +49,8 @@ used to push forward currents whose support is compact, see
   mass.
 * `TestFunction.cutoffPullbackCLM`: the pullback with a cutoff `ω ↦ χ Φ^* ω`, as a continuous
   linear map, with its values `TestFunction.cutoffPullbackCLM_apply`.
+* `TestFunction.cutoffPullbackCLM_apply_eq_zero_of_finrank_range_lt`: it vanishes where `DΦ` has
+  rank less than the degree.
 * `TestFunction.extDerivCLM_cutoffPullbackCLM_apply`: `d (χ Φ^* ω) = χ Φ^* (d ω)` at every point
   near which `χ = 1`.
 * `TestFunction.cutoffPullbackCLM_cutoffPullbackCLM`: composition of pullbacks with cutoffs.
@@ -438,6 +441,15 @@ theorem cutoffPullbackCLM_apply (ω : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F)) (x :
   by_cases hx : x ∈ Ω
   · simp [pullbackFun, hx]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (χ.tsupport_subset h)]
+
+/-- The pullback with a cutoff of a test `k`-form vanishes at every point where the derivative of
+`Φ` has rank less than `k`. -/
+theorem cutoffPullbackCLM_apply_eq_zero_of_finrank_range_lt [FiniteDimensional ℝ E]
+    (ω : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F)) {x : E}
+    (hx : Module.finrank ℝ (LinearMap.range (fderiv ℝ Φ x : E →ₗ[ℝ] E')) < k) :
+    cutoffPullbackCLM χ Φ hΦ ω x = 0 := by
+  rw [cutoffPullbackCLM_apply, (ω (Φ x)).compContinuousLinearMap_eq_zero_of_finrank_range_lt _
+    (by simpa using hx), smul_zero]
 
 /-- The support of a pullback with a cutoff lies in the support of the cutoff, over the support of
 the form. -/
