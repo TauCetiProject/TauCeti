@@ -83,14 +83,14 @@ private theorem fderiv_inner_apply_single_eq_const (ν : EuclideanSpace ℝ ι) 
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (fun y ↦ ⟪ν, y⟫_ℝ) x (EuclideanSpace.single i 1) =
       HolderSpace.const (α := α) (ν i) x := by
-  simp [TauCeti.fderiv_inner_const_left, EuclideanSpace.inner_single_right]
+  simp [EuclideanSpace.inner_single_right]
 
 /-- The second partial derivatives of the linear exponent vanish. -/
 private theorem fderiv_fderiv_inner_apply_single_eq_zero (ν : EuclideanSpace ℝ ι) (i j : ι)
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (fderiv ℝ fun y ↦ ⟪ν, y⟫_ℝ) x (EuclideanSpace.single i 1)
       (EuclideanSpace.single j 1) = (0 : ι → ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ) i j x := by
-  simp [TauCeti.fderiv_inner_const_left]
+  simp
 
 /-- **The Cauchy problem with the weight `exp ⟪ν, x⟫`.** Let `v ∈ C_b^{2+α,1+α/2}` and
 `u = exp ⟪ν, x⟫ v`, and let `f ∈ C_b^{α,α/2}` and `g ∈ C_b^{2,α}`. Then `u` is a classical solution

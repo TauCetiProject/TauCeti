@@ -113,6 +113,7 @@ theorem HasDerivAt.inner_comp_conj {f g : ℂ → X} {f' g' : X} {z : ℂ}
 
 /-- The derivative of the continuous linear functional `y ↦ ⟪v, y⟫` is the constant map
 `innerSL 𝕜 v`. -/
+@[simp]
 theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
     [InnerProductSpace 𝕜 F] (v : F) :
     fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
