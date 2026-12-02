@@ -21,6 +21,8 @@ import TauCeti.Algebra.Module.Basic
 This file collects elementary facts about scalar actions on seminormed additive groups and real
 normed spaces:
 
+* `LinearMap.eq_zero_of_norm_apply_le`: a linear map with globally bounded values over a
+  nontrivially normed field is zero.
 * `TauCeti.isOpen_exists_mem_norm_sum_lt`: existence of a small finite linear combination
   with coefficients in a fixed set is an open condition on a family of vectors.
 * `RingHomIsometric.intCastRingHom`: in a seminormed ring in which `ℤ` acts isometrically and
@@ -466,6 +468,20 @@ theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [Se
   exact hc.comp hf
 
 namespace LinearMap
+
+/-- A linear map over a nontrivially normed field with uniformly bounded values is zero.
+The domain needs no topology. -/
+theorem eq_zero_of_norm_apply_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (L : E →ₗ[𝕜] F) {C : ℝ} (h : ∀ x, ‖L x‖ ≤ C) : L = 0 := by
+  ext x
+  rw [LinearMap.zero_apply]
+  by_contra hn
+  have hp : 0 < ‖L x‖ := norm_pos_iff.mpr hn
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (C / ‖L x‖)
+  have hax := h (a • x)
+  rw [map_smul, norm_smul] at hax
+  exact (not_lt_of_ge hax) ((div_lt_iff₀ hp).mp ha)
 
 /-- The value of a semilinear map `L : (ι → R) →ₛₗ[σ] F` on a finite product at a vector `v` is
 bounded by `∑ j, ‖σ (v j)‖ * ‖L (Pi.single j 1)‖`, its values at the coordinate vectors weighted
