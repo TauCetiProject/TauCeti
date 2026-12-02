@@ -65,12 +65,12 @@ namespace tangentSpace
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {A : CommAlgCat.{u} R} {x : F.obj (op (op A))}
 
 /-- The tangent vector given by a point of `F(A[ε])` lying over `x`. -/
-@[expose] def mk (v : F.obj (op (op (sqZeroExt A A)))) (h : F.map (sqZeroExtFst A A).op.op v = x) :
+def mk (v : F.obj (op (op (sqZeroExt A A)))) (h : F.map (sqZeroExtFst A A).op.op v = x) :
     tangentSpace F x :=
   ⟨v, h⟩
 
 /-- The underlying point of `F(A[ε])` of a tangent vector. -/
-@[expose] def val (v : tangentSpace F x) : F.obj (op (op (sqZeroExt A A))) :=
+def val (v : tangentSpace F x) : F.obj (op (op (sqZeroExt A A))) :=
   Subtype.val v
 
 /-- A tangent vector lies over its base point. -/
