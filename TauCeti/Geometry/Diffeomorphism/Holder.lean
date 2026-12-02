@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
+public import TauCeti.Geometry.Manifold.Diffeomorph.Holder
 
 /-!
 # The group of Hölder diffeomorphisms
@@ -26,6 +27,11 @@ For `k : ℕ` and `α : ℝ≥0`, `TauCeti.HolderDiff I M k α` is the subgroup 
   `Cⁿ` diffeomorphism with `k + 1 ≤ n` lies in `HolderDiff I M k α` for `α ≤ 1`. The special
   cases `TauCeti.map_ofLE_holderDiff_succ_le` (from `C^{k+1}` to `C^k`) and
   `TauCeti.range_ofLE_top_le_holderDiff` (smooth diffeomorphisms) follow.
+
+* `TauCeti.holderDiffMulEquiv`: for `1 ≤ k` and `α ≤ 1` (as `Fact` instances), the multiplicative
+  equivalence between `HolderDiff I M k α` and the group `HolderDiffeomorph I I M M k α` of
+  `C^{k,α}` diffeomorphisms; `HolderDiffeomorph.range_toDiffHom` identifies `HolderDiff` with the
+  range of the forgetful homomorphism.
 
 For `k = 0` and `0 < α < 1` the generating set need not be closed under composition, which is why
 `HolderDiff` is defined as the generated subgroup.
@@ -117,5 +123,76 @@ theorem map_ofLE_holderDiff_succ_le (hα : α ≤ 1) :
 theorem range_ofLE_top_le_holderDiff (hα : α ≤ 1) :
     (Diff.ofLE (I := I) (M := M) (by simp : ((k : ℕ∞ω)) ≤ ∞)).range ≤ HolderDiff I M k α :=
   range_ofLE_le_holderDiff (by simp) hα
+
+/-! ### Comparison with the group of `C^{k,α}` diffeomorphisms -/
+
+section HolderDiffeomorph
+
+variable [hk : Fact (1 ≤ k)] [hα : Fact (α ≤ 1)]
+
+/-- The forgetful homomorphism from the group of `C^{k,α}` self-diffeomorphisms to `Diff I M k`.
+-/
+def HolderDiffeomorph.toDiffHom : HolderDiffeomorph I I M M k α →* Diff I M k where
+  toFun e := e.toDiffeomorph
+  map_one' := by
+    rw [HolderDiffeomorph.one_def, HolderDiffeomorph.refl_toDiffeomorph, Diffeomorph.one_def]
+  map_mul' f g := by
+    rw [HolderDiffeomorph.mul_def, HolderDiffeomorph.trans_toDiffeomorph, Diffeomorph.mul_def]
+
+/-- The forgetful homomorphism takes a `C^{k,α}` diffeomorphism to its underlying
+diffeomorphism. -/
+@[simp] theorem HolderDiffeomorph.toDiffHom_apply (e : HolderDiffeomorph I I M M k α) :
+    HolderDiffeomorph.toDiffHom e = e.toDiffeomorph := by
+  rw [HolderDiffeomorph.toDiffHom, MonoidHom.coe_mk, OneHom.coe_mk]
+
+/-- The forgetful homomorphism is injective. -/
+theorem HolderDiffeomorph.toDiffHom_injective :
+    Function.Injective (HolderDiffeomorph.toDiffHom : HolderDiffeomorph I I M M k α →* _) :=
+  fun e e' h ↦ HolderDiffeomorph.toDiffeomorph_injective (by
+    simpa only [HolderDiffeomorph.toDiffHom_apply] using h)
+
+/-- **`HolderDiff` is the group of `C^{k,α}` diffeomorphisms.** For `1 ≤ k` and `α ≤ 1`, the
+subgroup `HolderDiff I M k α` of `Diff I M k` is isomorphic to the group of `C^{k,α}`
+self-diffeomorphisms of `M`, with its `trans`/`symm` group structure. -/
+def holderDiffMulEquiv : HolderDiff I M k α ≃* HolderDiffeomorph I I M M k α where
+  toFun f :=
+    { toDiffeomorph := f.val
+      contMDiffHolder_toFun := ((mem_holderDiff_iff hk.out hα.out).1 f.property).1
+      contMDiffHolder_invFun := ((mem_holderDiff_iff hk.out hα.out).1 f.property).2 }
+  invFun e := ⟨e.toDiffeomorph, (mem_holderDiff_iff hk.out hα.out).2 ⟨e.contMDiffHolder, by
+    rw [HolderDiffeomorph.coe_toDiffeomorph_symm]
+    exact e.contMDiffHolder_symm⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' f g := HolderDiffeomorph.ext fun x ↦ by
+    rw [HolderDiffeomorph.coe_mul]
+    rfl
+
+/-- The isomorphism `holderDiffMulEquiv` does not change the underlying map. -/
+@[simp] theorem coe_holderDiffMulEquiv_apply (f : HolderDiff I M k α) :
+    ⇑(holderDiffMulEquiv f) = ⇑(f : Diff I M k) :=
+  (rfl)
+
+/-- The underlying diffeomorphism of `holderDiffMulEquiv f` is `f`. -/
+@[simp] theorem holderDiffMulEquiv_apply_toDiffeomorph (f : HolderDiff I M k α) :
+    (holderDiffMulEquiv f).toDiffeomorph = f :=
+  (rfl)
+
+/-- The inverse of `holderDiffMulEquiv` takes a `C^{k,α}` diffeomorphism to its underlying
+diffeomorphism. -/
+@[simp] theorem coe_holderDiffMulEquiv_symm_apply (e : HolderDiffeomorph I I M M k α) :
+    ((holderDiffMulEquiv.symm e : HolderDiff I M k α) : Diff I M k) = e.toDiffeomorph :=
+  (rfl)
+
+/-- The range of the forgetful homomorphism from the `C^{k,α}` diffeomorphisms is `HolderDiff`. -/
+theorem HolderDiffeomorph.range_toDiffHom :
+    (HolderDiffeomorph.toDiffHom : HolderDiffeomorph I I M M k α →* _).range =
+      HolderDiff I M k α := by
+  ext f
+  refine ⟨?_, fun hf ↦ ⟨holderDiffMulEquiv ⟨f, hf⟩, rfl⟩⟩
+  rintro ⟨e, rfl⟩
+  exact (holderDiffMulEquiv.symm e).property
+
+end HolderDiffeomorph
 
 end TauCeti

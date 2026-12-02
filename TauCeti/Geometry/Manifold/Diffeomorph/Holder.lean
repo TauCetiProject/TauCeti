@@ -20,7 +20,9 @@ They come with the identity `HolderDiffeomorph.refl` (for `α ≤ 1`), the inver
 which uses the composition of `C^{k,α}` maps `TauCeti.ContMDiffHolder.comp`. For `k = 0` and
 `0 < α < 1` the composite of two `α`-Hölder maps is in general only `α²`-Hölder, so no `trans` is
 defined there. Every `C^n` diffeomorphism with `k + 1 ≤ n` (for instance a smooth one) is a
-`C^{k,α}` diffeomorphism for `α ≤ 1` (`Diffeomorph.toHolderDiffeomorph`).
+`C^{k,α}` diffeomorphism for `α ≤ 1` (`Diffeomorph.toHolderDiffeomorph`). Under `Fact (1 ≤ k)`
+and `Fact (α ≤ 1)`, the `C^{k,α}` self-diffeomorphisms of `M` form a group
+(`HolderDiffeomorph.instGroup`), with `f * g = g.trans f` as for `Diffeomorph`.
 -/
 
 public noncomputable section
@@ -188,6 +190,60 @@ diffeomorphisms. -/
 @[simp] theorem symm_trans_self (hk : 1 ≤ k) (hα : α ≤ 1) :
     e.symm.trans hk hα e = HolderDiffeomorph.refl J N k hα :=
   ext e.apply_symm_apply
+
+/-! ### The group of `C^{k,α}` self-diffeomorphisms -/
+
+section Group
+
+/-- The inverse in the group of `C^{k,α}` self-diffeomorphisms is the inverse `C^{k,α}`
+diffeomorphism. -/
+instance instInv : Inv (HolderDiffeomorph I I M M k α) where
+  inv f := f.symm
+
+/-- The inverse is the inverse `C^{k,α}` diffeomorphism. -/
+theorem inv_def (f : HolderDiffeomorph I I M M k α) : f⁻¹ = f.symm := rfl
+
+/-- The inverse in the group is the inverse map. -/
+@[simp] theorem coe_inv (f : HolderDiffeomorph I I M M k α) : ⇑(f⁻¹) = f.symm := rfl
+
+variable [hα : Fact (α ≤ 1)]
+
+/-- The identity `C^{k,α}` diffeomorphism is the unit of the group of `C^{k,α}`
+self-diffeomorphisms. -/
+instance instOne : One (HolderDiffeomorph I I M M k α) where
+  one := HolderDiffeomorph.refl I M k hα.out
+
+/-- The identity element is the identity `C^{k,α}` diffeomorphism. -/
+theorem one_def : (1 : HolderDiffeomorph I I M M k α) = HolderDiffeomorph.refl I M k hα.out :=
+  rfl
+
+/-- The identity element is the identity map. -/
+@[simp] theorem coe_one : ⇑(1 : HolderDiffeomorph I I M M k α) = id := by
+  rw [one_def, coe_refl]
+
+variable [hk : Fact (1 ≤ k)]
+
+/-- Multiplication of `C^{k,α}` self-diffeomorphisms is composition: `f * g` follows `g` then
+`f`, as for `Diffeomorph`. -/
+instance instMul : Mul (HolderDiffeomorph I I M M k α) where
+  mul f g := g.trans hk.out hα.out f
+
+/-- The product of `C^{k,α}` self-diffeomorphisms is the composite in the opposite order. -/
+theorem mul_def (f g : HolderDiffeomorph I I M M k α) : f * g = g.trans hk.out hα.out f := rfl
+
+/-- The product of `C^{k,α}` self-diffeomorphisms is the composite map. -/
+@[simp] theorem coe_mul (f g : HolderDiffeomorph I I M M k α) : ⇑(f * g) = f ∘ g := by
+  rw [mul_def, coe_trans]
+
+/-- For `1 ≤ k` and `α ≤ 1`, the `C^{k,α}` self-diffeomorphisms of `M` form a group, with
+`f * g = g.trans f`, identity `refl` and inverse `symm`, as for `Diffeomorph`. -/
+instance instGroup : Group (HolderDiffeomorph I I M M k α) where
+  mul_assoc _ _ _ := ext fun _ ↦ by simp only [coe_mul, Function.comp_apply]
+  one_mul f := f.trans_refl hk.out hα.out
+  mul_one f := f.refl_trans hk.out hα.out
+  inv_mul_cancel f := f.self_trans_symm hk.out hα.out
+
+end Group
 
 end HolderDiffeomorph
 
