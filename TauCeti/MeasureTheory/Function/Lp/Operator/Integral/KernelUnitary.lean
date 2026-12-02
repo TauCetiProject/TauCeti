@@ -37,10 +37,11 @@ range is everything. No countable basis or separability is used.
 * `TauCeti.exists_integralOperatorL2_eq_of_rank_le`: finite-rank operators are integral operators
   of square-integrable kernels.
 * `TauCeti.kernelUnitary`: the kernel unitary `L²(μ ⊗ ν) ≃ₗᵢ[𝕜] S₂(L²(ν), L²(μ))`.
-* `TauCeti.SchattenClass.kernel`, `TauCeti.SchattenClass.integralOperatorL2_kernel`,
+* `TauCeti.SchattenClass.kernel`, `TauCeti.SchattenClass.integralOperatorL2S2_kernel`,
   `TauCeti.SchattenClass.kernel_integralOperatorL2S2`, `TauCeti.SchattenClass.norm_kernel`: the
   kernel `k_A` of a Hilbert–Schmidt operator, with `T_{k_A} = A`, `k_{T_K} = K` and
   `‖k_A‖₂ = ‖A‖₂`.
+* `TauCeti.SchattenClass.kernel_eq_iff`: `k_A` is the unique `K` with `T_K = A`.
 * `TauCeti.SchattenClass.inner_kernel`: `⟪k_A, k_B⟫ = Tr (A† B)`.
 * `TauCeti.exists_integralOperatorL2_eq_iff`: a bounded operator `L²(ν) → L²(μ)` is the integral
   operator of a square-integrable kernel exactly when its Schatten `2`-gauge is finite, and the
@@ -141,18 +142,32 @@ theorem _root_.TauCeti.kernelUnitary_symm_apply (A : SchattenClass 𝕜 2 (Lp �
     (kernelUnitary 𝕜 μ ν).symm A = kernel A :=
   (rfl)
 
+/-- `T_{k_A} = A` in `S₂`. -/
+@[simp]
+theorem integralOperatorL2S2_kernel (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
+    integralOperatorL2S2 μ ν (kernel A) = A := by
+  simpa using (kernelUnitary 𝕜 μ ν).apply_symm_apply A
+
 /-- `T_{k_A} = A`. -/
 @[simp]
 theorem integralOperatorL2_kernel (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
-    integralOperatorL2 μ ν (kernel A) = A.toContinuousLinearMap := by
-  rw [← toContinuousLinearMap_integralOperatorL2S2, ← kernelUnitary_apply,
-    ← kernelUnitary_symm_apply, LinearIsometryEquiv.apply_symm_apply]
+    integralOperatorL2 μ ν (kernel A) = A.toContinuousLinearMap :=
+  (toContinuousLinearMap_integralOperatorL2S2 (kernel A)).symm.trans
+    (congrArg OperatorGauge.Carrier.toContinuousLinearMap (integralOperatorL2S2_kernel A))
 
 /-- `k_{T_K} = K`. -/
 @[simp]
 theorem kernel_integralOperatorL2S2 (K : Lp 𝕜 2 (μ.prod ν)) :
     kernel (integralOperatorL2S2 μ ν K) = K := by
-  rw [← kernelUnitary_apply, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
+  simpa using (kernelUnitary 𝕜 μ ν).symm_apply_apply K
+
+/-- **Uniqueness of the kernel.** `k_A` is the unique class `K` with `T_K = A`. -/
+theorem kernel_eq_iff {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)} {K : Lp 𝕜 2 (μ.prod ν)} :
+    kernel A = K ↔ integralOperatorL2 μ ν K = A.toContinuousLinearMap := by
+  refine ⟨?_, fun h ↦ integralOperatorL2_injective ?_⟩
+  · rintro rfl
+    exact integralOperatorL2_kernel A
+  · rw [integralOperatorL2_kernel, h]
 
 /-- `‖k_A‖₂ = ‖A‖₂`. -/
 @[simp]

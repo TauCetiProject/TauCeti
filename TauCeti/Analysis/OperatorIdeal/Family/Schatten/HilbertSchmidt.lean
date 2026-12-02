@@ -30,6 +30,9 @@ variable {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
 `p = 2` is the Hilbert–Schmidt gauge. -/
 theorem schattenGauge_two (X : E →L[𝕜] F) :
     schattenGauge 2 X = (OperatorIdealFamily.hilbertSchmidt 𝕜).gauge X := by
+  -- `schattenGauge 2` unfolds to `schatten 𝕜 (2 : ℝ≥0∞).toReal h`, where the proof `h` of
+  -- `1 ≤ (2 : ℝ≥0∞).toReal` depends on the exponent, so `ENNReal.toReal_ofNat` cannot rewrite
+  -- the exponent in place. Generalise the exponent with its proof and substitute `r = 2`.
   have key : ∀ (r : ℝ) (hr : 1 ≤ r), r = 2 →
       (OperatorIdealFamily.schatten 𝕜 r hr).gauge X =
         (OperatorIdealFamily.hilbertSchmidt 𝕜).gauge X := by
