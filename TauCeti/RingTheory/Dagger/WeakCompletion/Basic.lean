@@ -93,6 +93,16 @@ abbrev piAdicCompletion : Type _ :=
 
 variable {S}
 
+variable {π} in
+/-- If `π` is a unit in `S`, the `π`-adic completion of `S` is zero. -/
+theorem subsingleton_piAdicCompletion_of_isUnit (hπ : IsUnit (algebraMap O S π)) :
+    Subsingleton (piAdicCompletion π S) := by
+  refine ⟨fun x y ↦ AdicCompletion.ext fun n ↦ ?_⟩
+  have : Subsingleton (S ⧸ (Ideal.span {algebraMap O S π} ^ n • ⊤ : Submodule S S)) := by
+    rw [Ideal.span_singleton_eq_top.mpr hπ, Ideal.top_pow, Submodule.top_smul,
+      Submodule.Quotient.subsingleton_iff]
+  exact Subsingleton.elim _ _
+
 /-- The degree-growth set of a family `x` of elements of `S`: the elements `z` of the `π`-adic
 completion with an expansion `z = ∑ⱼ πʲ Pⱼ(x)` for polynomials `Pⱼ` of total degree at most
 `c (j + 1)`, for some `c`. The expansion is recorded by its truncations: the image of `z` in
