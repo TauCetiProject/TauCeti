@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Strip.W1p
-import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Bilinear products in the Sobolev spaces `W^{1,p}` of the strip, for `p > 2`
@@ -75,66 +75,6 @@ namespace TauCeti.StripSobolev
 variable {V V' W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V']
   [NormedSpace ℝ V'] [NormedAddCommGroup W] [NormedSpace ℝ W] (B : V →L[ℝ] V' →L[ℝ] W)
 
-/-! ### The Leibniz rule on jets -/
-
-/-- The **Leibniz rule on jets**: the jet of `z ↦ B (ξ z) (η z)` in terms of the jets
-`a = (ξ, ξ_s, ξ_t)` and `b = (η, η_s, η_t)`, that is,
-`(B(ξ, η), B(ξ_s, η) + B(ξ, η_s), B(ξ_t, η) + B(ξ, η_t))` (`TauCeti.StripSobolev.jet_bilin`). -/
-def jetBilin (a : V × V × V) (b : V' × V' × V') : W × W × W :=
-  (B a.1 b.1, B a.2.1 b.1 + B a.1 b.2.1, B a.2.2 b.1 + B a.1 b.2.2)
-
-theorem jetBilin_def (a : V × V × V) (b : V' × V' × V') :
-    jetBilin B a b = (B a.1 b.1, B a.2.1 b.1 + B a.1 b.2.1, B a.2.2 b.1 + B a.1 b.2.2) :=
-  (rfl)
-
-/-- The Leibniz rule on jets is jointly continuous. -/
-theorem continuous_jetBilin :
-    Continuous fun ab : (V × V × V) × (V' × V' × V') ↦ jetBilin B ab.1 ab.2 := by
-  simp only [jetBilin_def]
-  fun_prop
-
-/-- Each component of the jet of a product pairs a component of one jet with the value of the
-other factor. -/
-theorem norm_jetBilin_le (a : V × V × V) (b : V' × V' × V') :
-    ‖jetBilin B a b‖ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) := by
-  have hB (x : V) (y : V') : ‖B x y‖ ≤ ‖B‖ * ‖x‖ * ‖y‖ := B.le_opNorm₂ x y
-  have ha₂ : ‖a.2.1‖ ≤ ‖a‖ := (norm_fst_le a.2).trans (norm_snd_le a)
-  have ha₃ : ‖a.2.2‖ ≤ ‖a‖ := (norm_snd_le a.2).trans (norm_snd_le a)
-  have hb₁ : ‖b.1‖ ≤ ‖b‖ := norm_fst_le b
-  have hb₂ : ‖b.2.1‖ ≤ ‖b‖ := (norm_fst_le b.2).trans (norm_snd_le b)
-  have hb₃ : ‖b.2.2‖ ≤ ‖b‖ := (norm_snd_le b.2).trans (norm_snd_le b)
-  have hterm {x x' : V} {y y' : V'} (hx : ‖x‖ ≤ ‖a‖) (hy : ‖y‖ ≤ ‖b‖) (hx' : ‖x'‖ = ‖a.1‖)
-      (hy' : ‖y'‖ = ‖b.1‖) :
-      ‖B x y' + B x' y‖ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) :=
-    calc ‖B x y' + B x' y‖ ≤ ‖B x y'‖ + ‖B x' y‖ := norm_add_le _ _
-      _ ≤ ‖B‖ * ‖x‖ * ‖y'‖ + ‖B‖ * ‖x'‖ * ‖y‖ := add_le_add (hB _ _) (hB _ _)
-      _ = ‖B‖ * (‖a.1‖ * ‖y‖ + ‖x‖ * ‖b.1‖) := by rw [hx', hy']; ring
-      _ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) := by gcongr
-  refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨?_, ?_⟩⟩
-  · calc ‖B a.1 b.1‖ ≤ ‖B‖ * ‖a.1‖ * ‖b.1‖ := hB _ _
-      _ ≤ ‖B‖ * (‖a.1‖ * ‖b‖ + ‖a‖ * ‖b.1‖) := by
-        rw [mul_assoc]
-        gcongr
-        exact le_add_of_le_of_nonneg (by gcongr) (by positivity)
-  · exact hterm ha₂ hb₂ rfl rfl
-  · exact hterm ha₃ hb₃ rfl rfl
-
-/-- **The Leibniz rule.** The jet of the product `z ↦ B (ξ z) (η z)` of two maps differentiable at
-`z` is `TauCeti.StripSobolev.jetBilin B` of their jets. -/
-theorem jet_bilin {ξ : ℝ × ℝ → V} {η : ℝ × ℝ → V'} {z : ℝ × ℝ} (hξ : DifferentiableAt ℝ ξ z)
-    (hη : DifferentiableAt ℝ η z) :
-    jet (fun z ↦ B (ξ z) (η z)) z = jetBilin B (jet ξ z) (jet η z) := by
-  simp [jet_apply, jetBilin_def, B.fderiv_of_bilinear hξ hη, add_comm]
-
-/-- **The pointwise product estimate.** The jet of the product `z ↦ B (ξ z) (η z)` of two maps
-differentiable at `z` is bounded by `‖B‖` times the value of each factor times the jet of the
-other. -/
-theorem norm_jet_bilin_le {ξ : ℝ × ℝ → V} {η : ℝ × ℝ → V'} {z : ℝ × ℝ}
-    (hξ : DifferentiableAt ℝ ξ z) (hη : DifferentiableAt ℝ η z) :
-    ‖jet (fun z ↦ B (ξ z) (η z)) z‖ ≤ ‖B‖ * (‖ξ z‖ * ‖jet η z‖ + ‖jet ξ z‖ * ‖η z‖) := by
-  rw [jet_bilin B hξ hη]
-  simpa only [jet_apply] using norm_jetBilin_le B (jet ξ z) (jet η z)
-
 /-! ### Products in the closures of `Lᵖ` jets -/
 
 section JetClosure
@@ -159,35 +99,23 @@ theorem norm_toJetClosure_bilin_le (hB : ∀ ξ ∈ S, ∀ η ∈ S', (fun z ↦
       ‖B‖ * (C + C') * ‖toJetClosure p S ξ‖ * ‖toJetClosure p S' η‖ := by
   set a := ‖toJetClosure p S ξ‖
   set b := ‖toJetClosure p S' η‖
-  have hξ := HasLpJets.memLp_jet (p := p) _ ξ.property
-  have hη := HasLpJets.memLp_jet (p := p) _ η.property
   -- Pointwise, each term of the Leibniz rule is bounded by a value, bounded by the `Lᵖ` norm of
-  -- its jet, times the other jet.
-  have hpt : ∀ᵐ z ∂stripMeasure, ‖jet (fun z ↦ B ((ξ : ℝ × ℝ → V) z) ((η : ℝ × ℝ → V') z)) z‖ ≤
-      (‖B‖ * C * a) • ‖jet (η : ℝ × ℝ → V') z‖ + (‖B‖ * C' * b) • ‖jet (ξ : ℝ × ℝ → V) z‖ := by
-    filter_upwards [hC ξ, hC' η] with z hz hz'
+  -- its jet, times the other jet; the triangle inequality in `Lᵖ` integrates this bound.
+  have h := Lp.norm_le_add_of_ae_norm_le (f := jetLp p T ⟨_, hB _ ξ.property _ η.property⟩)
+    (g := jetLp p S' η) (h := jetLp p S ξ) (a := ‖B‖ * C * a) (b := ‖B‖ * C' * b)
+    (by positivity) (by positivity) <| by
+    filter_upwards [hC ξ, hC' η, coeFn_jetLp p ξ, coeFn_jetLp p η,
+      coeFn_jetLp p (⟨_, hB _ ξ.property _ η.property⟩ : T)] with z hz hz' e₁ e₂ e₃
+    rw [e₁, e₂, e₃]
     refine (norm_jet_bilin_le B (HasLpJets.differentiable p _ ξ.property z)
       (HasLpJets.differentiable p _ η.property z)).trans ?_
     have h₁ := mul_le_mul_of_nonneg_right hz (norm_nonneg (jet (η : ℝ × ℝ → V') z))
     have h₂ := mul_le_mul_of_nonneg_left hz' (norm_nonneg (jet (ξ : ℝ × ℝ → V) z))
-    rw [smul_eq_mul, smul_eq_mul]
     nlinarith [norm_nonneg B]
-  have hBC : 0 ≤ ‖B‖ * C * a := by positivity
-  have hBC' : 0 ≤ ‖B‖ * C' * b := by positivity
-  -- Integrating, by the triangle inequality in `Lᵖ`.
-  have h := (eLpNorm_mono_ae_real
-    (HasLpJets.memLp_jet (p := p) _ (hB _ ξ.property _ η.property)).aestronglyMeasurable hpt).trans
-    (eLpNorm_add_le (f := (‖B‖ * C * a) • fun z ↦ ‖jet (η : ℝ × ℝ → V') z‖)
-      (g := (‖B‖ * C' * b) • fun z ↦ ‖jet (ξ : ℝ × ℝ → V) z‖) (Fact.out : 1 ≤ p))
-  rw [eLpNorm_const_smul, eLpNorm_const_smul, eLpNorm_norm _ hη.aestronglyMeasurable,
-    eLpNorm_norm _ hξ.aestronglyMeasurable, Real.eNorm_eq_ofReal hBC,
-    Real.eNorm_eq_ofReal hBC'] at h
-  have h' := ENNReal.toReal_mono (by finiteness [hξ.eLpNorm_ne_top, hη.eLpNorm_ne_top]) h
-  rw [ENNReal.toReal_add (by finiteness [hη.eLpNorm_ne_top]) (by finiteness [hξ.eLpNorm_ne_top]),
-    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hBC,
-    ENNReal.toReal_ofReal hBC', ← norm_toJetClosure, ← norm_toJetClosure] at h'
-  rw [norm_toJetClosure]
-  exact h'.trans_eq (by ring)
+  have ha : ‖jetLp p S ξ‖ = a := by rw [← coe_toJetClosure, Submodule.norm_coe]
+  have hb : ‖jetLp p S' η‖ = b := by rw [← coe_toJetClosure, Submodule.norm_coe]
+  rw [← Submodule.norm_coe, coe_toJetClosure]
+  exact h.trans_eq (by rw [ha, hb]; ring)
 
 variable (B p) in
 /-- The product with a fixed element `ξ` of `S`, `η ↦ B (ξ, η)`, from `S'` to `jetClosure p T`. -/
@@ -366,12 +294,11 @@ theorem norm_bilinL_apply_apply_le {C C' : ℝ≥0}
     (hC' : ∀ η : S', ∀ᵐ z ∂stripMeasure, ‖(η : ℝ × ℝ → V') z‖ ≤ C' * ‖toJetClosure p S' η‖)
     (x : jetClosure p S) (y : jetClosure p S') :
     ‖bilinL B hB hS hS' x y‖ ≤ ‖B‖ * (C + C') * ‖x‖ * ‖y‖ := by
-  have hc := continuous_bilinL hB hS hS'
-  refine ((denseRange_toJetClosure p S).prodMap (denseRange_toJetClosure p S')).induction_on
-    (p := fun xy ↦ ‖bilinL B hB hS hS' xy.1 xy.2‖ ≤ ‖B‖ * (C + C') * ‖xy.1‖ * ‖xy.2‖) (x, y)
-    (isClosed_le (continuous_norm.comp hc) (by fun_prop)) fun ⟨ξ, η⟩ ↦ ?_
-  simp only [Prod.map_apply, bilinL_toJetClosure]
-  exact norm_toJetClosure_bilin_le hB hC hC' ξ η
+  induction x, y using jetClosure_induction₂ with
+  | hP => exact isClosed_le (continuous_norm.comp (continuous_bilinL hB hS hS')) (by fun_prop)
+  | h ξ η =>
+    rw [bilinL_toJetClosure]
+    exact norm_toJetClosure_bilin_le hB hC hC' ξ η
 
 /-- **The Leibniz rule in `W^{1,p}`.** Almost everywhere on the strip, the `Lᵖ` jet of the product
 of two elements of `jetClosure p S` and `jetClosure p S'` is the Leibniz rule
@@ -413,25 +340,18 @@ theorem coeFn_bilinL (x : jetClosure p S) (y : jetClosure p S') :
   refine (((continuous_jetBilin B).tendsto _).comp (h₁.prodMk_nhds h₂)).congr fun n ↦ ?_
   exact (hz₄ _).symm
 
-
 /-- **The product commutes with translation** in the `s` direction, when `S`, `S'` and `T` are
 invariant under it. -/
 theorem translate_bilinL [IsTranslationInvariant S] [IsTranslationInvariant S']
     [IsTranslationInvariant T] (a : ℝ) (x : jetClosure p S) (y : jetClosure p S') :
     translate p T a (bilinL B hB hS hS' x y) =
       bilinL B hB hS hS' (translate p S a x) (translate p S' a y) := by
-  have hc₁ : Continuous fun xy : jetClosure p S × jetClosure p S' ↦
-      translate p T a (bilinL B hB hS hS' xy.1 xy.2) :=
-    (translate p T a).continuous.comp (continuous_bilinL hB hS hS')
-  have hc₂ : Continuous fun xy : jetClosure p S × jetClosure p S' ↦
-      bilinL B hB hS hS' (translate p S a xy.1) (translate p S' a xy.2) :=
-    (continuous_bilinL hB hS hS').comp (f := fun xy : jetClosure p S × jetClosure p S' ↦
-      (translate p S a xy.1, translate p S' a xy.2)) (by fun_prop)
-  refine ((denseRange_toJetClosure p S).prodMap (denseRange_toJetClosure p S')).induction_on
-    (p := fun xy ↦ translate p T a (bilinL B hB hS hS' xy.1 xy.2) =
-      bilinL B hB hS hS' (translate p S a xy.1) (translate p S' a xy.2)) (x, y)
-    (isClosed_eq hc₁ hc₂) fun ⟨ξ, η⟩ ↦ ?_
-  simp only [Prod.map_apply, bilinL_toJetClosure, translate_toJetClosure]
+  induction x, y using jetClosure_induction₂ with
+  | hP =>
+    exact isClosed_eq ((translate p T a).continuous.comp (continuous_bilinL hB hS hS'))
+      ((continuous_bilinL hB hS hS').comp (f := fun xy : jetClosure p S × jetClosure p S' ↦
+        (translate p S a xy.1, translate p S' a xy.2)) (by fun_prop))
+  | h ξ η => simp only [bilinL_toJetClosure, translate_toJetClosure]
 
 end JetClosure
 
@@ -484,25 +404,14 @@ theorem continuousValue_bilinL [CompleteSpace V'] [CompleteSpace W] (hp : 2 < p)
     (x : W1p F₀ F₁ p) (y : W1p F₀' F₁' p) (z : ℝ × I) :
     continuousValue G₀ G₁ p (bilinL B hB hS hS' x y) z =
       B (continuousValue F₀ F₁ p x z) (continuousValue F₀' F₁' p y z) := by
-  have hc₁ : Continuous fun xy : W1p F₀ F₁ p × W1p F₀' F₁' p ↦
-      continuousValue G₀ G₁ p (bilinL B hB hS hS' xy.1 xy.2) z :=
-    (BoundedContinuousFunction.evalCLM ℝ z).continuous.comp
-      ((continuousValue G₀ G₁ p).continuous.comp (continuous_bilinL hB hS hS'))
-  have hc₂ : Continuous fun xy : W1p F₀ F₁ p × W1p F₀' F₁' p ↦
-      B (continuousValue F₀ F₁ p xy.1 z) (continuousValue F₀' F₁' p xy.2 z) :=
-    B.continuous₂.comp
-      ((((BoundedContinuousFunction.evalCLM ℝ z).continuous.comp
-        (continuousValue F₀ F₁ p).continuous).comp continuous_fst).prodMk
-      (((BoundedContinuousFunction.evalCLM ℝ z).continuous.comp
-        (continuousValue F₀' F₁' p).continuous).comp continuous_snd))
-  refine ((denseRange_toJetClosure p _).prodMap (denseRange_toJetClosure p _)).induction_on
-    (p := fun xy : W1p F₀ F₁ p × W1p F₀' F₁' p ↦
-      continuousValue G₀ G₁ p (bilinL B hB hS hS' xy.1 xy.2) z =
-        B (continuousValue F₀ F₁ p xy.1 z) (continuousValue F₀' F₁' p xy.2 z)) (x, y)
-    (isClosed_eq hc₁ hc₂) fun ⟨ξ, η⟩ ↦ ?_
-  simp only [Prod.map_apply, bilinL_toJetClosure]
-  rw [continuousValue_toW1p_apply hp hpt, continuousValue_toW1p_apply hp hpt,
-    continuousValue_toW1p_apply hp hpt]
+  induction x, y using jetClosure_induction₂ with
+  | hP =>
+    exact isClosed_eq ((continuous_eval_const_continuousValue z).comp (continuous_bilinL hB hS hS'))
+      (B.continuous₂.comp (((continuous_eval_const_continuousValue z).comp continuous_fst).prodMk
+        ((continuous_eval_const_continuousValue z).comp continuous_snd)))
+  | h ξ η =>
+    rw [bilinL_toJetClosure, continuousValue_toW1p_apply hp hpt, continuousValue_toW1p_apply hp hpt,
+      continuousValue_toW1p_apply hp hpt]
 
 end Strip
 

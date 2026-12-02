@@ -45,7 +45,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.CylinderSobolev
 
-open StripSobolev (stripMeasure toJetClosure denseRange_toJetClosure bilinL bilinL_toJetClosure
+open StripSobolev (stripMeasure toJetClosure jetClosure_induction₂ bilinL bilinL_toJetClosure
   continuous_bilinL)
 
 variable {V V' W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V']
@@ -87,24 +87,13 @@ theorem continuousValue_bilinL [CompleteSpace V'] [CompleteSpace W] (hp : 2 < p)
     (x : W1p V p) (y : W1p V' p) (z : ℝ × ℝ) :
     continuousValue p (bilinL B hB hS hS' x y) z =
       B (continuousValue p x z) (continuousValue p y z) := by
-  have hc₁ : Continuous fun xy : W1p V p × W1p V' p ↦
-      continuousValue p (bilinL B hB hS hS' xy.1 xy.2) z :=
-    (BoundedContinuousFunction.evalCLM ℝ z).continuous.comp
-      ((continuousValue p).continuous.comp (continuous_bilinL hB hS hS'))
-  have hc₂ : Continuous fun xy : W1p V p × W1p V' p ↦
-      B (continuousValue p xy.1 z) (continuousValue p xy.2 z) :=
-    B.continuous₂.comp
-      ((((BoundedContinuousFunction.evalCLM ℝ z).continuous.comp
-        (continuousValue p).continuous).comp continuous_fst).prodMk
-      (((BoundedContinuousFunction.evalCLM ℝ z).continuous.comp
-        (continuousValue p).continuous).comp continuous_snd))
-  refine ((denseRange_toJetClosure p _).prodMap (denseRange_toJetClosure p _)).induction_on
-    (p := fun xy : W1p V p × W1p V' p ↦
-      continuousValue p (bilinL B hB hS hS' xy.1 xy.2) z =
-        B (continuousValue p xy.1 z) (continuousValue p xy.2 z)) (x, y)
-    (isClosed_eq hc₁ hc₂) fun ⟨ξ, η⟩ ↦ ?_
-  simp only [Prod.map_apply, bilinL_toJetClosure]
-  rw [coe_continuousValue_toW1p hp hpt, coe_continuousValue_toW1p hp hpt,
-    coe_continuousValue_toW1p hp hpt]
+  induction x, y using jetClosure_induction₂ with
+  | hP =>
+    exact isClosed_eq ((continuous_eval_const_continuousValue z).comp (continuous_bilinL hB hS hS'))
+      (B.continuous₂.comp (((continuous_eval_const_continuousValue z).comp continuous_fst).prodMk
+        ((continuous_eval_const_continuousValue z).comp continuous_snd)))
+  | h ξ η =>
+    rw [bilinL_toJetClosure, coe_continuousValue_toW1p hp hpt, coe_continuousValue_toW1p hp hpt,
+      coe_continuousValue_toW1p hp hpt]
 
 end TauCeti.CylinderSobolev
