@@ -154,11 +154,8 @@ theorem basedLength_cayleyBaseVertex {α : Type u} [DecidableEq α] :
       (cayleyBaseVertex α) = LyndonLength.freeGroupNorm α := by
   ext g
   rw [LambdaMetric.IsTree.basedLength_apply, (cayley α).pathMetric_apply,
-    LyndonLength.freeGroupNorm_apply, Nat.cast_inj]
-  have hd := SerreGraph.cayley_dist (cayleyBaseVertex α) (g • cayleyBaseVertex α)
-  rw [cayleyVertexEquiv_cayleyBaseVertex, cayleyVertexEquiv_cayley_smul,
-    cayleyVertexEquiv_cayleyBaseVertex, inv_one, one_mul, mul_one] at hd
-  exact hd
+    LyndonLength.freeGroupNorm_apply, Nat.cast_inj, cayley_dist_smul]
+  simp
 
 /-- Chiswell's equivariant isometric embedding maps the Chiswell `ℤ`-tree of
 `LyndonLength.freeGroupNorm α` bijectively onto the vertex set of the Cayley tree `cayley α`. -/

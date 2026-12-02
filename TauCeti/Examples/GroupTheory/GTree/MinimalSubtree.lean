@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GTree.Cayley
-public import TauCeti.GroupTheory.GTree.MinimalSubtree
+import TauCeti.GroupTheory.GTree.Cayley
+import TauCeti.GroupTheory.GTree.MinimalSubtree
 
 /-!
 # The minimal subtree of a basis element in the Cayley tree of a free group
@@ -21,8 +21,6 @@ is a proper subtree, since `b` is not a power of `a`.
 * J.-P. Serre, *Trees*, Chapter I, §6.4 and §6.5.
 * V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.2.
 -/
-
-public section
 
 namespace TauCeti.Examples.GTreeMinimalSubtree
 

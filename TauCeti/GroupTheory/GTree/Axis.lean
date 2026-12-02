@@ -448,7 +448,7 @@ theorem IsHyperbolic.range_eq_axis {g : G} (hg : T.IsHyperbolic g) {c : ℤ → 
 
 /-- The axis of a hyperbolic element `g` is the convex hull of the orbit of any of its vertices
 under the powers of `g`. -/
-theorem IsHyperbolic.orbitHull_zpowers_eq_axis {g : G} (hg : T.IsHyperbolic g) {x : T.V}
+@[simp] theorem IsHyperbolic.orbitHull_zpowers_eq_axis {g : G} (hg : T.IsHyperbolic g) {x : T.V}
     (hx : x ∈ T.axis g) : T.orbitHull (Subgroup.zpowers g) x = T.axis g := by
   refine Set.Subset.antisymm (orbitHull_subset (T.isConvex_axis g) fun h hh => ?_)
     (hg.axis_subset (isConvex_orbitHull T _ x)
@@ -458,7 +458,7 @@ theorem IsHyperbolic.orbitHull_zpowers_eq_axis {g : G} (hg : T.IsHyperbolic g) {
 
 /-- The axis of an element `g` of translation length one is the orbit of any of its vertices under
 the powers of `g`. -/
-theorem orbit_zpowers_eq_axis_of_translationLength_eq_one {g : G}
+@[simp] theorem orbit_zpowers_eq_axis_of_translationLength_eq_one {g : G}
     (hg : T.translationLength g = 1) {x : T.V} (hx : x ∈ T.axis g) :
     orbit (Subgroup.zpowers g) x = T.axis g := by
   -- The axis is a geodesic line through `x`, on which `g` acts as the translation by one step.

@@ -19,8 +19,10 @@ A free group acts by left multiplication on its Cayley graph with respect to a b
 tree, and the action has no inversions because it preserves the letter of every dart. This is the
 Cayley tree of the free group, `GTree.cayley`.
 
+The orbit of a vertex `v` under a subgroup `H` is the right coset `H v` (`GTree.cayley_orbit`).
 The action is free: the stabilizers of vertices and of darts are trivial, so every nontrivial
-element is hyperbolic. The translation length of an element is the length of its cyclic
+element is hyperbolic. An element `g` moves a vertex `v` by the length of the conjugate `v⁻¹ g v`
+(`GTree.cayley_dist_smul`), so the translation length of an element is the length of its cyclic
 reduction, the least length of a conjugate (`GTree.cayley_translationLength`); for basis elements
 `a` and `b`, the element `a bⁿ` has translation length `n + 1`, and `a b a⁻¹` has translation
 length `1`. The Cayley tree is minimal, since the action is transitive on vertices. A basis element
@@ -46,12 +48,13 @@ JSJ deformation space (`GTree.IsJSJ.sameDeformationSpace`).
 
 * `TauCeti.GTree.cayley`: the Cayley tree of `FreeGroup α`, a tree for `FreeGroup α`, with
   identity vertex `TauCeti.GTree.cayleyBaseVertex`.
-* `TauCeti.GTree.orbit_cayleyBaseVertex`: the orbit of the identity vertex under a subgroup `H`
-  consists of the elements of `H`.
+* `TauCeti.GTree.cayley_orbit`: the orbit of a vertex `v` under a subgroup `H` is the right coset
+  `H v`.
 * `TauCeti.GTree.cayley_stabilizer_vertex`, `TauCeti.GTree.cayley_stabilizer_dart`: the action is
   free.
 * `TauCeti.GTree.cayley_isHyperbolic_iff`: the hyperbolic elements are the nontrivial ones.
-* `TauCeti.GTree.cayley_translationLength`: the translation length is the length of the cyclic
+* `TauCeti.GTree.cayley_dist_smul`, `TauCeti.GTree.cayley_translationLength`: an element `g` moves
+  a vertex `v` by the length of `v⁻¹ g v`, and its translation length is the length of its cyclic
   reduction.
 * `TauCeti.GTree.cayley_axis_of`, `TauCeti.GTree.cayley_axis_of_inter_axis_of`: the axis of a basis
   element `a` consists of the powers of `a`, and the axes of two distinct basis elements meet only
@@ -78,6 +81,7 @@ universe u
 namespace TauCeti
 
 open SerreGraph _root_.MulAction
+open scoped Pointwise
 
 namespace GTree
 
@@ -104,6 +108,24 @@ by left multiplication. -/
     cayleyDartEquiv (g • e) = (g * (cayleyDartEquiv e).1, (cayleyDartEquiv e).2) :=
   cayleyDartEquiv_cayleyMulLeft_smul g e
 
+/-- The orbit of a vertex `v` of the Cayley tree under a subgroup `H` of the free group is the
+right coset `H v`. -/
+theorem cayley_orbit (H : Subgroup (FreeGroup α)) (v : (cayley α).V) :
+    orbit H v = {w : (cayley α).V |
+      cayleyVertexEquiv w ∈ MulOpposite.op (cayleyVertexEquiv v) • (H : Set (FreeGroup α))} := by
+  -- `cayleyVertexEquiv` carries the action of `H` on the vertices to its action on the free group
+  -- by left multiplication, whose orbits are the right cosets of `H`.
+  ext w
+  simp only [mem_orbit_iff, Set.mem_ofPred_eq, ← orbit_subgroup_eq_rightCoset, Subgroup.smul_def,
+    smul_eq_mul, ← cayleyVertexEquiv_cayley_smul]
+  exact exists_congr fun h => cayleyVertexEquiv.apply_eq_iff_eq.symm
+
+/-- A vertex `w` of the Cayley tree lies in the orbit of a vertex `v` under a subgroup `H` exactly
+when `w v⁻¹` lies in `H`. -/
+@[simp] theorem cayley_mem_orbit_iff {H : Subgroup (FreeGroup α)} {v w : (cayley α).V} :
+    w ∈ orbit H v ↔ cayleyVertexEquiv w * (cayleyVertexEquiv v)⁻¹ ∈ H := by
+  rw [cayley_orbit, Set.mem_ofPred_eq, mem_rightCoset_iff, SetLike.mem_coe]
+
 /-- The identity vertex `1` of the Cayley `G`-tree of `FreeGroup α`. -/
 def cayleyBaseVertex (α : Type u) : (cayley α).V :=
   cayleyVertexEquiv.symm 1
@@ -111,16 +133,6 @@ def cayleyBaseVertex (α : Type u) : (cayley α).V :=
 @[simp] theorem cayleyVertexEquiv_cayleyBaseVertex (α : Type u) :
     cayleyVertexEquiv (cayleyBaseVertex α) = 1 :=
   Equiv.apply_symm_apply _ 1
-
-/-- The orbit of the identity vertex of the Cayley tree under a subgroup `H` of the free group
-consists of the elements of `H`. -/
-theorem orbit_cayleyBaseVertex {H : Subgroup (FreeGroup α)} :
-    orbit H (cayleyBaseVertex α) = {v : (cayley α).V | cayleyVertexEquiv v ∈ H} := by
-  ext v
-  simp only [mem_orbit_iff, Set.mem_ofPred_eq]
-  refine ⟨?_, fun hv => ⟨⟨_, hv⟩, cayleyVertexEquiv.injective (by simp)⟩⟩
-  rintro ⟨h, rfl⟩
-  simp [Subgroup.smul_def]
 
 /-! ### The action is free -/
 
@@ -162,22 +174,26 @@ theorem cayley_isMinimal : (cayley α).IsMinimal := by
 
 /-! ### Translation lengths -/
 
+/-- An element `g` of a free group moves a vertex `v` of the Cayley tree by the length of the
+conjugate `v⁻¹ g v`. -/
+theorem cayley_dist_smul [DecidableEq α] (g : FreeGroup α) (v : (cayley α).V) :
+    (cayley α).dist v (g • v) = ((cayleyVertexEquiv v)⁻¹ * g * cayleyVertexEquiv v).norm :=
+  -- The graph of the Cayley tree is the Cayley graph by definition of `cayley`, so its distance
+  -- is the word metric of `SerreGraph.cayley_dist`.
+  (SerreGraph.cayley_dist v (g • v)).trans (by rw [cayleyVertexEquiv_cayley_smul, mul_assoc])
+
 /-- The translation length of an element of a free group on the Cayley tree is the length of its
 cyclic reduction. -/
 theorem cayley_translationLength [DecidableEq α] (g : FreeGroup α) :
     (cayley α).translationLength g = (FreeGroup.reduceCyclically g.toWord).length := by
-  -- The vertex `v` is moved by the length of the conjugate `v⁻¹ * g * v`.
-  have key (v : (cayley α).V) : (cayley α).dist v (g • v) =
-      ((cayleyVertexEquiv v)⁻¹ * g * cayleyVertexEquiv v).norm :=
-    (SerreGraph.cayley_dist v (g • v)).trans (by rw [cayleyVertexEquiv_cayley_smul, mul_assoc])
   refine le_antisymm ?_ ?_
   · obtain ⟨v, hv⟩ : ∃ v : (cayley α).V, cayleyVertexEquiv v =
         FreeGroup.mk (FreeGroup.reduceCyclically.conjugator g.toWord) :=
       ⟨cayleyVertexEquiv.symm _, Equiv.apply_symm_apply _ _⟩
     refine (translationLength_le g v).trans_eq ?_
-    rw [key, hv, FreeGroup.norm_inv_mk_conjugator_mul_mul]
+    rw [cayley_dist_smul, hv, FreeGroup.norm_inv_mk_conjugator_mul_mul]
   · obtain ⟨v, hv⟩ := exists_dist_eq_translationLength (T := cayley α) g
-    rw [← hv, key]
+    rw [← hv, cayley_dist_smul]
     exact FreeGroup.length_reduceCyclically_toWord_le_norm_of_isConj
       (isConj_iff.mpr ⟨(cayleyVertexEquiv v)⁻¹, by rw [inv_inv]⟩)
 
@@ -219,10 +235,19 @@ theorem cayley_axis_of (a : α) : (cayley α).axis (FreeGroup.of a) =
   classical
   -- `a` translates the Cayley tree by one step and moves the identity vertex by one step, so its
   -- axis is the orbit of the identity vertex under the powers of `a`.
-  rw [← orbit_cayleyBaseVertex,
-    orbit_zpowers_eq_axis_of_translationLength_eq_one (cayley_translationLength_of a)]
-  exact mem_axis_iff.mpr
-    ((SerreGraph.cayley_dist _ _).trans (by simp [cayley_translationLength_of]))
+  have h : cayleyBaseVertex α ∈ (cayley α).axis (FreeGroup.of a) := by
+    rw [mem_axis_iff, cayley_dist_smul, cayley_translationLength_of]
+    simp
+  ext v
+  rw [← orbit_zpowers_eq_axis_of_translationLength_eq_one (cayley_translationLength_of a) h,
+    cayley_mem_orbit_iff, cayleyVertexEquiv_cayleyBaseVertex, inv_one, mul_one, Set.mem_ofPred_eq]
+
+/-- A vertex of the Cayley tree lies on the axis of a basis element `a` exactly when it is a power
+of `a`. -/
+@[simp] theorem cayley_mem_axis_of_iff {a : α} {v : (cayley α).V} :
+    v ∈ (cayley α).axis (FreeGroup.of a) ↔
+      cayleyVertexEquiv v ∈ Subgroup.zpowers (FreeGroup.of a) := by
+  rw [cayley_axis_of, Set.mem_ofPred_eq]
 
 /-- The axes of two distinct basis elements in the Cayley tree meet in exactly one vertex, the
 identity vertex. -/
@@ -233,10 +258,10 @@ identity vertex. -/
   have h : Subgroup.zpowers (FreeGroup.of a) ⊓ Subgroup.zpowers (FreeGroup.of b) = ⊥ := by
     simpa [Subgroup.zpowers_eq_closure, (Set.disjoint_singleton.mpr hab).inter_eq] using
       (FreeGroup.closure_image_of_inter {a} {b}).symm
-  refine Set.eq_singleton_iff_unique_mem.mpr
-    ⟨by simp [cayley_axis_of], fun v hv => cayleyVertexEquiv.injective ?_⟩
-  rw [cayleyVertexEquiv_cayleyBaseVertex, ← Subgroup.mem_bot, ← h]
-  simpa [cayley_axis_of] using hv
+  ext v
+  rw [Set.mem_inter_iff, cayley_mem_axis_of_iff, cayley_mem_axis_of_iff, ← Subgroup.mem_inf, h,
+    Subgroup.mem_bot, Set.mem_singleton_iff, ← cayleyVertexEquiv_cayleyBaseVertex α]
+  exact cayleyVertexEquiv.apply_eq_iff_eq
 
 /-! ### The Cayley tree is a JSJ tree -/
 
