@@ -82,7 +82,8 @@ quotient they are the branch charts of
   disjoint from the fibre at `z` stays disjoint from nearby fibres.
 * `TauCeti.CoincidentBranchQuotient.continuous_curve`,
   `TauCeti.CoincidentBranchQuotient.curve_comp_mk`: `u` descends to a continuous map on `S / Γ`.
-* `TauCeti.CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage`: `B` is saturated.
+* `TauCeti.CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage`,
+  `TauCeti.CoincidentBranchQuotient.mk_mem_image_criticalValuePreimage_iff`: `B` is saturated.
 * `TauCeti.CoincidentBranchQuotient.isLocalHomeomorphOn_mk`: `π` is a local homeomorphism off `B`.
 * `TauCeti.CoincidentBranchQuotient.isCoveringMapOn_mk`: `π` is a covering map over the
   complement of `π(B)`.
@@ -366,6 +367,13 @@ theorem preimage_image_mk_criticalValuePreimage [T2Space N] (hu : Continuous u) 
   refine Subset.antisymm ?_ (subset_preimage_image _ _)
   rintro z ⟨b, hb, hbz⟩
   exact (mem_criticalValuePreimage_iff_of_apply_eq (apply_eq_of_mk_eq hu hbz)).1 hb
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+/-- **A point lies over the image of the critical values exactly when it is in `B`**, for a
+continuous map `u` into a Hausdorff space: `B = u⁻¹(u(Crit u))` is a union of fibres of `π`. -/
+theorem mk_mem_image_criticalValuePreimage_iff [T2Space N] (hu : Continuous u) {z : S} :
+    mk I u z ∈ mk I u '' criticalValuePreimage I u ↔ z ∈ criticalValuePreimage I u := by
+  rw [← mem_preimage, preimage_image_mk_criticalValuePreimage hu]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **`π` is injective near a point off the critical values.** For a `C¹` pseudoholomorphic map
