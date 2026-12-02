@@ -387,7 +387,9 @@ theorem eLpNorm_slowDecayFamily_apply_adjoint_apply_le {γ : ℝ} (hγ₀ : 0 �
   -- on a point both sides are `‖·‖ₑ`, and `U(s) U(t)* g = (1 + |s - t|)⁻¹ g`
   have hpair : ‖slowDecayFamily s (((slowDecayFamily t)†) g)‖ₑ =
       ‖(1 + |s - t|)⁻¹‖ₑ * ‖g‖ₑ := by
-    simp [eNorm_smul, mul_comm, Lp.eNorm_def g, eLpNorm_dirac _ _ two_ne_zero]
+    rw [slowDecayFamily_apply_adjoint_apply, eNorm_smul, eNorm_mul,
+      mul_comm ‖(g : Unit → ℝ) ()‖ₑ]
+    simp [Lp.eNorm_def g]
   rw [Lp.eLpNorm_dirac_eq_eNorm _ hp two_ne_zero, Lp.eLpNorm_dirac_eq_eNorm _ hp' two_ne_zero,
     hpair, one_mul]
   gcongr
@@ -450,13 +452,7 @@ theorem exists_enorm_integral_slowDecayFamily_adjoint_le {p b : ℝ≥0∞} (hp�
       two_ne_zero) G hG
   rw [ENNReal.one_rpow, mul_one, ENNReal.coe_toNNReal hp_top] at h
   -- on a point every exponent gives the same norm, so `b` may be replaced by `2`
-  have hGb : (fun t ↦ eLpNorm (G t) b (Measure.dirac ())) =
-      fun t ↦ eLpNorm (G t) 2 (Measure.dirac ()) := by
-    ext1 t
-    rw [Lp.eLpNorm_dirac_eq_eNorm _ hb two_ne_zero,
-      Lp.eLpNorm_dirac_eq_eNorm _ two_ne_zero two_ne_zero]
-  rw [hGb]
-  exact h
+  simpa only [eLpNorm_dirac _ _ hb, eLpNorm_dirac _ _ two_ne_zero] using h
 
 /-- **The endpoint dual estimate fails for `U(t)`**: no constant `C` gives
 `‖∫ U(t)* F(t) dt‖ ≤ C ‖F‖_{L²_t L¹_x}` for every integrable `F`. For `F = 1_{[0, N]}` the left
@@ -530,18 +526,13 @@ theorem not_forall_exists_enorm_integral_adjoint_le_of_decay_one {p b r' : ℝ�
   intro h
   obtain ⟨C, hC⟩ := h 1 1 K
   refine not_exists_enorm_integral_slowDecayFamily_adjoint_le ⟨C, fun F hF ↦ ?_⟩
-  -- on a point every exponent gives the same norm, so `r'` may be replaced by `1`
-  have hr'F : (fun t ↦ eLpNorm (F t) 1 (Measure.dirac ())) =
-      fun t ↦ eLpNorm (F t) r' (Measure.dirac ()) := by
-    ext1 t
-    rw [Lp.eLpNorm_dirac_eq_eNorm _ one_ne_zero two_ne_zero,
-      Lp.eLpNorm_dirac_eq_eNorm _ hr' two_ne_zero]
-  rw [hr'F]
-  refine hC slowDecayFamily (fun t ↦ ?_) (fun s t hst g ↦ ?_) (fun G hG _ ↦ hK G hG)
-    (fun G hG ↦ aestronglyMeasurable_slowDecayFamily_adjoint_apply hG) F hF
+  refine (hC slowDecayFamily (fun t ↦ ?_) (fun s t hst g ↦ ?_) (fun G hG _ ↦ hK G hG)
+    (fun G hG ↦ aestronglyMeasurable_slowDecayFamily_adjoint_apply hG) F hF).trans_eq ?_
   · rw [← ofReal_norm, norm_slowDecayFamily, ENNReal.ofReal_one, ENNReal.coe_one]
   · rw [ENNReal.coe_one]
     exact eLpNorm_slowDecayFamily_apply_adjoint_apply_le zero_le_one le_rfl hst g
       ENNReal.top_ne_zero one_ne_zero
+  · -- on a point every exponent gives the same norm, so `r'` may be replaced by `1`
+    simp only [eLpNorm_dirac _ _ hr', eLpNorm_dirac _ _ one_ne_zero]
 
 end TauCeti
