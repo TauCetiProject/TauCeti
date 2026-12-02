@@ -1263,9 +1263,10 @@ theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (hK : IsCompact K
 
 namespace IsNondegenerate
 
+omit [NormedSpace ℝ F] in
 /-- **The energy densities converge where maps into a closed manifold converge in `C¹`.** For a
 nondegenerate two-form `ω` on a compact manifold `M` and perturbation components `K_s`, `K_t`
-which are `C¹` jointly at every point of `U × M`, let `e : M → F` be differentiable and
+which are `C¹` jointly at every point of `U × M`, let `e : M → F` be continuous and
 injective. Let `uₙ` be differentiable and `v` be `C¹` on an open set `S ⊆ U`, such that `uₙ → v`
 on `S` locally uniformly through `e`, and such that for every `α ∈ M` the derivatives of the
 coordinate expressions `extChartAt I α ∘ uₙ` converge to that of `extChartAt I α ∘ v` locally
@@ -1276,7 +1277,7 @@ theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt [CompactSpac
     (hω : ω.IsNondegenerate)
     (hKs : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (z, x))
     (hKt : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt) (z, x))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
+    (he : Continuous e) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
     (hS : IsOpen S) (hSU : S ⊆ U) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
     (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
     (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
@@ -1289,7 +1290,7 @@ theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt [CompactSpac
       (hKs z hz x).of_le (by norm_num)) α).continuousOn)
     (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0) (fun z hz x ↦
       (hKt z hz x).of_le (by norm_num)) α).continuousOn)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS hSU hu
+    he.continuousOn he_inj.injOn hS hSU hu
     (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
 
 /-- **The energy of the limit and of the bubbling points.** In the situation of

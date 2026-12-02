@@ -361,6 +361,7 @@ theorem
     (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I) w
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
+  have hec : Continuous e := MDifferentiable.continuous he
   -- The energy accounting for the four pieces together. Its hypotheses are checked piece by
   -- piece: nonnegativity from the Floer equations, integrability and the joint bound from the
   -- energy of the solutions, and convergence from the `C¹` convergence.
@@ -399,14 +400,14 @@ theorem
         rintro (_ | q)
         · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
             (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x 1)
-            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x Complex.I) he
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs1 hz x Complex.I) hec
             he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans (hD₀T.trans
               (preimage_truncation_subset_thricePuncturedSphereReal T))))
             (fun n ↦ ((hu (Φ n)).mdifferentiable (by simp)).mdifferentiableOn) hvC hv hvd
         · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt (U := univ)
             (fun _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs1 1 0 1).contMDiffAt)
             (fun _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs1 1 0 Complex.I).contMDiffAt)
-            he he_inj ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
+            hec he_inj ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
             (fun n ↦ (((hu (Φ n)).comp (q.contDiff_realChart_endShift
               (R (Φ n) - 1)).contMDiff).mdifferentiable (by simp)).mdifferentiableOn)
             (hvC' q) (hv' q) (hvd' q))

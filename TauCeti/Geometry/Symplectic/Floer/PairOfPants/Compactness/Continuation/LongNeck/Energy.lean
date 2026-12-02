@@ -90,14 +90,6 @@ variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {e : M → F}
 
-/-- A point of signed longitudinal coordinate at least `2` on the end `q`, translated along `q` by
-`ℓ ≥ 0`, lies in `S`. -/
-private theorem realChart_endShift_mem_thricePuncturedSphereReal {q : Puncture} {ℓ : ℝ}
-    (hℓ : 0 ≤ ℓ) {w : ℝ × ℝ} (hw : 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) :
-    realChart (q.endShift ℓ) w ∈ thricePuncturedSphereReal := by
-  rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-  exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hℓ (two_pos.trans_le hw)
-
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The pieces of a solution at the long-neck end carry at most its energy.** Let `u` solve the
 Floer equation of the continuation family for neck positions `L` with `T ≤ L q`, `c ≤ L q` and
@@ -167,7 +159,8 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
     rcases i with _ | q
     · exact hΩT.trans (preimage_truncation_subset_thricePuncturedSphereReal T)
     · rintro _ ⟨w, hw, rfl⟩
-      exact realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc q)) (hΩ'q q w hw)
+      exact q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc q))
+        (two_pos.trans_le (hΩ'q q w hw))
   have hsplit := integral_iUnion_fintype hUm
     (pairwise_disjoint_elim_image_realChart_endShift (ℓ := fun q ↦ L q - c)
       (fun q ↦ sub_nonneg.2 (hLc q)) (fun q ↦ by linarith [hTc q]) hΩT hΩ'q)
@@ -255,8 +248,8 @@ private theorem nonneg_and_integrableOn_floerEnergyDensity_pantsContinuation_pie
       (sub_nonneg.2 (hLc q)) (hD q) (hDq q) hu).mono_set (hΩ'D q)⟩⟩
   -- On the neck, `u ∘ χ_q` solves the Floer equation of the datum with every neck at `c`.
   intro y hy
-  have hχ := realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc q))
-    (hDq q y (hΩ'D q hy))
+  have hχ := q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc q))
+    (two_pos.trans_le (hDq q y (hΩ'D q hy)))
   exact floerEnergyDensity_nonneg hω
     (hω.tames_iff.1 (h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) _)
     (σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH hGs hHs
@@ -477,9 +470,10 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
     (hGs r).of_le (by norm_num)
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
-  have hχS (k : ℕ) (q : Puncture) {w : ℝ × ℝ} (hw : w ∈ Ω' q) :
-      realChart (q.endShift (L k q - c)) w ∈ thricePuncturedSphereReal :=
-    realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc k q)) (hΩ'q q w hw)
+  have hec : Continuous e := MDifferentiable.continuous he
+  have hχS (k : ℕ) (q : Puncture) {w : ℝ × ℝ} (hw : w ∈ Ω' q) :=
+    q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc k q))
+      (two_pos.trans_le (hΩ'q q w hw))
   have hpieces (n : ℕ) :=
     nonneg_and_integrableOn_floerEnergyDensity_pantsContinuation_pieces h₀ J₁ J₂ hJ₁ hJ₂ hG hH
       hGs1 hHs1 (hLT (Φ n)) (hLc (Φ n)) hΩ.measurableSet (hΩD.trans hD₀T) hD hDq hΩ'D
@@ -507,7 +501,7 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
         rintro (_ | q)
         · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
             (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hG hGs1 hz x 1)
-            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hG hGs1 hz x Complex.I) he
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hG hGs1 hz x Complex.I) hec
             he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
             (fun n ↦ ((hu (Φ n)).mdifferentiableOn (by simp)).mono (sdiff_subset.trans hΩS)) hvC
             hv hvd
@@ -515,7 +509,7 @@ theorem exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_
             (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs1 hHs1
               (fun _ ↦ c) hz x 1)
             (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs1 hHs1
-              (fun _ ↦ c) hz x Complex.I) he he_inj
+              (fun _ ↦ c) hz x Complex.I) hec he_inj
             ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed)
             (fun w hw ↦ q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos
               (two_pos.trans_le (hΩ'q q w hw.1)))

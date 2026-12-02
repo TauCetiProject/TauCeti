@@ -452,10 +452,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endShift_off_finset_p
   have hΩS : Ω \ ↑Z ⊆ thricePuncturedSphereReal := fun w hw ↦
     q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq w (hΩD hw.1)))
   -- The translations `χₖ` carry `D` into `S`.
-  have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :
-      realChart (q.endShift (L k q - c)) w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, TauCeti.Complex.equivRealProdCLM_symm_realChart]
-    exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (sub_nonneg.2 (hcL k))
+  have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :=
+    q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hcL k))
       (two_pos.trans_le (hDq w hw))
   -- The translated solutions solve the Floer equation of the data with every neck at `c`, which do
   -- not depend on `k`, so the limit is a `C¹` solution of them.
