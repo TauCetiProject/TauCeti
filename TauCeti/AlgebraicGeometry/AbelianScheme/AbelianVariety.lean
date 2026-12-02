@@ -36,10 +36,9 @@ local rings is irreducible.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
   abelian schemes over `Spec K` and the category of abelian varieties over `K`; both categories
   have the homomorphisms of the underlying group schemes as morphisms.
-
-* `AbelianVariety.isIso_toSpec_of_relativeDimension_zero`: the structure morphism of an
-  abelian variety of relative dimension zero is an isomorphism by
-  `AbelianScheme.isIso_zeroSection_iff`, with inverse the zero section.
+* `AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero`: the structure
+  morphism of an abelian variety is invertible exactly when its relative dimension at the closed
+  point of `Spec K` is zero.
 
 ## References
 
@@ -253,26 +252,15 @@ lemma grpMk_ofAbelianVariety_toOver (A : AbelianVariety K) :
     Grp.mk (AbelianScheme.ofAbelianVariety A).toOver = Grp.mk A.toOver :=
   (rfl)
 
-/-- An abelian variety `A` of relative dimension zero at the unique point of `Spec K` has
-an invertible structure morphism. Its inverse is `A.zeroSection` by
-`IsIso.inv_eq_of_inv_hom_id` and `AbelianVariety.zeroSection_comp_toOver_hom`. -/
-lemma isIso_toSpec_of_relativeDimension_zero (A : AbelianVariety K)
-    (h : (AbelianScheme.ofAbelianVariety A).relativeDimension (IsLocalRing.closedPoint K) = 0) :
-    IsIso A.toOver.hom := by
-  have hdim (s : Spec (.of K)) : (AbelianScheme.ofAbelianVariety A).relativeDimension s = 0 := by
-    rw [Subsingleton.elim s (IsLocalRing.closedPoint K)]
-    exact h
-  have hzero : IsIso (AbelianScheme.ofAbelianVariety A).zeroSection :=
-    (AbelianScheme.isIso_zeroSection_iff _).mpr hdim
-  rw [← AbelianScheme.ofAbelianVariety_toOver A]
-  exact (AbelianScheme.isIso_zeroSection_iff_isIso_hom _).mp hzero
-
-/-- When the structure morphism of an abelian variety is invertible, its inverse is the
-zero section. -/
-@[simp] lemma inv_toOver_hom_eq_zeroSection (A : AbelianVariety K) [IsIso A.toOver.hom] :
-    inv A.toOver.hom = A.zeroSection := by
-  apply IsIso.inv_eq_of_inv_hom_id
-  exact AbelianVariety.zeroSection_comp_toOver_hom A
+/-- The structure morphism of an abelian variety `A` is an isomorphism exactly when the
+relative dimension of its associated abelian scheme at the closed point of `Spec K` is zero. -/
+lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVariety K) :
+    IsIso A.toOver.hom ↔
+      (AbelianScheme.ofAbelianVariety A).relativeDimension (IsLocalRing.closedPoint K) = 0 := by
+  rw [← AbelianScheme.ofAbelianVariety_toOver A,
+    ← AbelianScheme.isIso_zeroSection_iff_isIso_hom, AbelianScheme.isIso_zeroSection_iff]
+  exact ⟨fun h ↦ h (IsLocalRing.closedPoint K), fun h s ↦
+    (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
 
 end AbelianVariety
 
