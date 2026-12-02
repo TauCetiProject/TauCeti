@@ -71,9 +71,9 @@ with algebraic elliptic-curve endomorphisms is asserted here):
   `TauCeti.BinaryQuadraticForm.im_j_cmPointOfIndex`,
   `TauCeti.BinaryQuadraticForm.leftOrder_lattice_periodPair_cmPointOfIndex`: properties of
   `τ_D` and `f · τ_D`.
-* `TauCeti.BinaryQuadraticForm.map_intAddMulOrder_toSubmodule_eq_lattice_periodPair_cmPointOfIndex`,
-  `TauCeti.BinaryQuadraticForm.mul_mem_lattice_periodPair_cmPointOfIndex_iff`: for an imaginary
-  quadratic field `K` of discriminant `D`, every complex embedding maps `ℤ + f 𝓞_K` onto
+* `toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPointOfIndex` and
+  `mul_mem_lattice_periodPair_cmPointOfIndex_iff` (in `TauCeti.BinaryQuadraticForm`): for an
+  imaginary quadratic field `K` of discriminant `D`, every complex embedding maps `ℤ + f 𝓞_K` onto
   `ℤ · (f τ_D) + ℤ`, and the elements of `K` preserving this lattice are exactly `ℤ + f 𝓞_K`.
 
 ## References
@@ -588,7 +588,7 @@ theorem leftOrder_lattice_periodPair_cmPointOfIndex {D : ℤ} (hD0 : D < 0)
 
 /-- Under every complex embedding of an imaginary quadratic field `K` of discriminant `D`, the
 order `ℤ + f 𝓞_K` maps onto the period lattice `ℤ · (f τ_D) + ℤ`. -/
-theorem map_intAddMulOrder_toSubmodule_eq_lattice_periodPair_cmPointOfIndex
+theorem toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPointOfIndex
     {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 2)
     (hD0 : NumberField.discr K < 0) (f : ℕ) [NeZero f] (φ : K →+* ℂ) :
     Subalgebra.toSubmodule
