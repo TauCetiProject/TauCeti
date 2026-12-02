@@ -31,7 +31,7 @@ namespace TauCeti.OneSidedBound
 sum. Here `w` sends a place to its induced prime, `S` consists of the long places, and `f` bounds
 both the number of long places and the number of marks. The collision cutoff is `⌈2mfa/p⌉₊`.
 The estimate uses the base loss `fa(log b)²/p`, without any exceptional multiplier. -/
-theorem mul_sum_heckeScalingExponent_le_loss {Φ W : Type*} [DecidableEq W]
+theorem mul_sum_card_filter_div_add_ceil_div_le {Φ W : Type*} [DecidableEq W]
     {S : Finset Φ} {Λ : Finset W} (w : Φ → W) {m f a p : ℕ} {b : ℝ}
     (hS : #S ≤ f) (hΛ : #Λ ≤ f) (hp : p ≤ m * f * a) (hb : 15 ≤ (Real.log b) ^ 2) :
     (m : ℝ) * ∑ P ∈ Λ,
@@ -106,7 +106,7 @@ theorem isOntoUpToColength_marked_prod_pow {Φ W O V : Type*} [DecidableEq W]
     (fun P hP ↦ hY P (Finset.mem_toList.mp hP))
   refine (h.pow m).mono ?_
   rw [Finset.sum_map_toList, ← Finset.sum_mul, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (mul_sum_heckeScalingExponent_le_loss w hS hΛ hp hb)
+  exact mul_le_mul_of_nonneg_right (mul_sum_card_filter_div_add_ceil_div_le w hS hΛ hp hb)
     (Nat.cast_nonneg D)
 
 end TauCeti.OneSidedBound
