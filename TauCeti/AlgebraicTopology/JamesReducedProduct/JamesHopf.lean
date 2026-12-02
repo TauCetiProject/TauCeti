@@ -136,8 +136,7 @@ private theorem jamesHopfFun_letter_mul_of_ne {x : X} (hx : x ≠ x₀)
     (freeMonoidEquiv X x₀).injective <| by
       rw [freeMonoidEquiv_mk_coe, List.ofFn_get, FreeMonoid.ofList_toList]
   have hxw : (freeMonoidEquiv X x₀ (letter x * w)).toList = ⟨x, hx⟩ :: l := by
-    rw [map_mul, letter_of_ne hx, MulEquiv.apply_symm_apply, FreeMonoid.toList_mul,
-      FreeMonoid.toList_of, List.singleton_append]
+    simp [letter_of_ne hx, hl, -freeMonoidEquiv_symm_of]
   -- Stated for every list `l'` equal to `x :: l`, to avoid rewriting inside `Fin l'.length`.
   have hcons : ∀ l' : List {y : X // y ≠ x₀}, l' = ⟨x, hx⟩ :: l →
       (mk (jamesHopfWord x₀ fun i : Fin l'.length => (l'.get i : X)) :
@@ -155,8 +154,8 @@ private theorem jamesHopfFun_mk {n : ℕ} (v : Fin n → X) :
     jamesHopfFun (mk v : JamesReducedProduct X x₀) = mk (jamesHopfWord x₀ v) := by
   induction n with
   | zero =>
-    rw [mk_fin_zero, mk_jamesHopfWord_fin_zero, jamesHopfFun, mk_def,
-      List.ofFn_eq_nil_iff.2 (by simp), List.prod_nil]
+    rw [mk_fin_zero, mk_jamesHopfWord_fin_zero]
+    simp [jamesHopfFun, mk_def, List.ofFn_eq_nil_iff.2]
   | succ n ih =>
     rw [← Fin.cons_self_tail v, mk_cons, mk_jamesHopfWord_cons]
     by_cases hx : v 0 = x₀
@@ -220,15 +219,12 @@ theorem jamesHopf_letter_mul_letter_mul_letter (x y z : X) :
 @[simp]
 theorem length_jamesHopf (w : JamesReducedProduct X x₀) :
     length (jamesHopf x₀ w) = (length w).choose 2 := by
-  obtain ⟨n, v, rfl⟩ := exists_mk_eq w
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← Fin.cons_self_tail v, mk_cons, jamesHopf_letter_mul, length_mul, ih, length_mul]
-    by_cases hx : v 0 = x₀
-    · simp [hx, Function.comp_def]
-    · rw [length_map _ _ fun y hy => (smashMk_eq_basepoint_iff.1 hy).resolve_left hx,
-        length_letter_of_ne hx, add_comm 1, Nat.choose_succ_succ', Nat.choose_one_right]
+  induction w using induction_on with
+  | one => simp
+  | letter_mul x hx w ih =>
+    rw [jamesHopf_letter_mul, length_mul, ih, length_mul,
+      length_map _ _ fun y hy => (smashMk_eq_basepoint_iff.1 hy).resolve_left hx,
+      length_letter_of_ne hx, add_comm 1, Nat.choose_succ_succ', Nat.choose_one_right]
 
 /-- The James–Hopf map sends the stage `J_r X` of the word-length filtration into the stage
 `J_(r.choose 2)(X ∧ X)`. -/
@@ -268,13 +264,13 @@ theorem jamesHopf_map (f : C(X, Y)) (hf : f x₀ = y₀) (w : JamesReducedProduc
     jamesHopf y₀ (map f hf w) =
       map (TopPair.ordinaryPairQuotientMap (fatWedgePairMap f hf 2)).hom
         (TopPair.ordinaryPairQuotientMap_basepoint _) (jamesHopf x₀ w) := by
-  obtain ⟨n, v, rfl⟩ := exists_mk_eq w
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← Fin.cons_self_tail v, mk_cons, map_mul, map_letter, jamesHopf_letter_mul,
-      jamesHopf_letter_mul, ih, map_mul]
+  induction w using induction_on with
+  | one => simp
+  | letter_mul x _ w ih =>
+    rw [map_mul, map_letter, jamesHopf_letter_mul, jamesHopf_letter_mul, ih, map_mul]
     congr 1
+    -- Both sides smash `f x` with the image under `f` of each letter of `w`.
+    obtain ⟨n, v, rfl⟩ := exists_mk_eq w
     simp [Function.comp_def]
 
 end JamesReducedProduct
