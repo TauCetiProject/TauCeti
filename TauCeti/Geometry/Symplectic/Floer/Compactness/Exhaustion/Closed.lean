@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -41,6 +42,14 @@ a set meeting each compact subset of `Ω` in finitely many points, each carrying
 of energy (`TauCeti.exists_bubblingSet_of_forall_window`). Without an energy threshold uniform
 over `Ω`, which on cylindrical ends needs the translation invariance of the data there, this set is
 not shown to be finite.
+
+For smooth solutions the limit is a `C¹` Floer solution off the bubbling points, and the
+convergence holds in `C¹` there
+(`IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete`). Each point of
+`Ω` off the bubbling set has a closed disc about it, off the bubbling set, on which the energy
+densities are eventually bounded, so the elliptic `C¹` convergence theorem for fixed data
+(`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`) applies on the
+open disc to a tail of the subsequence.
 
 ## References
 
@@ -223,5 +232,145 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discret
       (hlim j).congr_right fun y hy ↦ by simp [hv j hy], fun y hy ↦ ?_⟩
   obtain ⟨j, hj⟩ := mem_iUnion.1 (hΩZ ▸ hy)
   exact hv j hj ▸ hpt j y hj
+
+/-- **`C¹` limits on a disc.** Let smooth maps `wₙ` into `M` eventually solve on a closed disc
+`D ⊆ Ω` the Floer equation for data that are `C²` on `Ω` in the charts of `M`, with structures
+tamed by `ω` on `Ω`, with energy densities eventually bounded on `D`, and let them converge on `D`
+to a map `v`, locally uniformly through an injective differentiable `e : M → F` and pointwise.
+Then on the open disc `v` is `C¹`, solves the same Floer equation, and the convergence holds in
+`C¹`. -/
+private theorem IsNondegenerate.regularity_ball (hω : ω.IsNondegenerate) {e : M → F}
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {Ω : Set (ℝ × ℝ)}
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {y : ℝ × ℝ} {ρ : ℝ}
+    (hDΩ : closedBall y ρ ⊆ Ω) {w : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hw : ∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (w n) (closedBall y ρ) ∧
+      ∀ z ∈ closedBall y ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (w n z))
+        (ω.perturbedMFDeriv Ks Kt (w n) z).toLinearMap)
+    (hbd : ∃ A, ∀ᶠ n in atTop, ∀ z ∈ closedBall y ρ, ω.floerEnergyDensity Ks Kt (w n) z ≤ A)
+    (hv : ContinuousOn v (closedBall y ρ))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ w n) (e ∘ v) atTop (closedBall y ρ))
+    (hpt : ∀ z ∈ closedBall y ρ, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z))) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (ball y ρ) ∧
+      (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ w n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (ball y ρ ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ z ∈ ball y ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
+        (ω.perturbedMFDeriv Ks Kt v z).toLinearMap := by
+  -- Pass to a tail `n ↦ w (n + N)` along which the hypotheses hold on the disc.
+  obtain ⟨A, hA⟩ := hbd
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hw.and hA)
+  have hBΩ : ball y ρ ⊆ Ω := ball_subset_closedBall.trans hDΩ
+  obtain ⟨hvC1, hdconv, hvfl⟩ :=
+    hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn isOpen_ball isCompact_univ
+      (fun α _ ↦ ((hJ α).mono (prod_mono hBΩ subset_rfl)).of_le one_le_two)
+      (fun α _ ↦ ((hXs α).mono (prod_mono hBΩ subset_rfl)).of_le one_le_two)
+      (fun α _ ↦ ((hXt α).mono (prod_mono hBΩ subset_rfl)).of_le one_le_two)
+      (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn
+      (fun z hz ↦ hJt z (hBΩ hz)) (u := fun n ↦ w (n + N))
+      (fun n ↦ (hN (n + N) (by omega)).1.1.mono ball_subset_closedBall)
+      (fun _ ↦ mapsTo_univ _ _)
+      (fun n z hz ↦ (hN (n + N) (by omega)).1.2 z (ball_subset_closedBall hz))
+      (fun _ _ hCB ↦ ⟨A, fun n z hz ↦ (hN (n + N) (by omega)).2 z
+        (ball_subset_closedBall (hCB hz))⟩)
+      (hv.mono ball_subset_closedBall) (mapsTo_univ _ _)
+      ((hconv.mono ball_subset_closedBall).comp_tendsto (tendsto_add_atTop_nat N))
+      (fun z hz ↦ (hpt z (ball_subset_closedBall hz)).comp (tendsto_add_atTop_nat N))
+  refine ⟨hvC1, fun α ↦ ?_, hvfl⟩
+  -- Convergence along the tail is convergence along the whole sequence.
+  have h := (tendstoLocallyUniformlyOn_map_iff
+    (F := fun n ↦ fderiv ℝ (extChartAt I α ∘ w n)) (g := (· + N))).2 (hdconv α (mem_univ α))
+  rwa [map_add_atTop_eq_nat] at h
+
+/-- **Smooth Floer solutions of bounded energy on a whole domain in a closed manifold converge in
+`C¹` off a discrete set.** Under the hypotheses of
+`IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete`, for solutions `uₖ`
+smooth on `Uₖ`, the subsequence `φ`, the set `Z ⊆ Ω` of bubbling points and the limit `v` can be
+chosen with all the conclusions of that theorem and moreover:
+
+* `v` is `C¹` on `Ω \ Z`;
+* the convergence holds in `C¹`: in the chart at every `α ∈ M`, the derivatives of the coordinate
+  expressions of the solutions converge to that of `v` locally uniformly where `v` lies in the
+  source of the chart;
+* `v` solves on `Ω \ Z` the Floer equation `(dv - X_K)^{0,1} = 0`. -/
+theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJc : ∀ C, IsCompact C → C ⊆ Ω → ∃ c > 0, ∀ z ∈ C, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hB : ∀ C, IsCompact C → C ⊆ Ω → ∃ B, ∀ z ∈ C, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
+        ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    {U : ℕ → Set (ℝ × ℝ)} {u : ℕ → ℝ × ℝ → M} {E₀ : ℝ}
+    (hU : ∀ k, IsOpen (U k)) (hUΩ : ∀ k, U k ⊆ Ω)
+    (hUC : ∀ C, IsCompact C → C ⊆ Ω → ∀ᶠ k in atTop, C ⊆ U k)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (U k))
+    (hfl : ∀ k, ∀ y ∈ U k, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u k y))
+      (ω.perturbedMFDeriv Ks Kt (u k) y).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity Ks Kt (u k)) (U k))
+    (hE : ∀ k, ∫ y in U k, ω.floerEnergyDensity Ks Kt (u k) y ≤ E₀) :
+    ∃ (φ : ℕ → ℕ) (Z : Set (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧ Z ⊆ Ω ∧
+      (∀ C, IsCompact C → C ⊆ Ω → (Z ∩ C).Finite) ∧
+      (∀ z ∈ Z, ∃ δ > 0, ∀ ε > 0, ∀ᶠ n in atTop,
+        δ ≤ ∫ y in ball z ε ∩ U (φ n), ω.floerEnergyDensity Ks Kt (u (φ n)) y) ∧
+      (∀ C, IsCompact C → C ⊆ Ω \ Z →
+        ∃ A, ∀ᶠ n in atTop, ∀ y ∈ C, ω.floerEnergyDensity Ks Kt (u (φ n)) y ≤ A) ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ Z) ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ Z) ∧
+      (∀ y ∈ Ω \ Z, Tendsto (fun n ↦ u (φ n) y) atTop (𝓝 (v y))) ∧
+      (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ω \ Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ y ∈ Ω \ Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+        (ω.perturbedMFDeriv Ks Kt v y).toLinearMap := by
+  obtain ⟨φ, Z, v, hφ, hZΩ, hZC, hconc, hbd, hvc, hlim, hpt⟩ :=
+    hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj hΩ hJ hXs hXt hJt hJc
+      hB hU hUΩ hUC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hE
+  -- `Ω \ Z` is open: a compact neighbourhood in `Ω` of a point of `Ω \ Z` meets `Z` in a finite
+  -- set, which misses the point.
+  have hΩZ : IsOpen (Ω \ Z) := by
+    refine isOpen_iff_mem_nhds.2 fun y hy ↦ ?_
+    obtain ⟨K, hK, hKΩ, hKc⟩ := local_compact_nhds (hΩ.mem_nhds hy.1)
+    filter_upwards [hK, (hZC K hKc hKΩ).isClosed.isOpen_compl.mem_nhds fun h ↦ hy.2 h.1]
+      with p hpK hpZ
+    exact ⟨hKΩ hpK, fun hp ↦ hpZ ⟨hp, hpK⟩⟩
+  -- On a closed disc about each point of `Ω \ Z`, eventually inside the domains of the solutions,
+  -- the convergence holds in `C¹`.
+  have hloc (y : ℝ × ℝ) (hy : y ∈ Ω \ Z) : ∃ ρ > 0,
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (ball y ρ) ∧
+      (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (ball y ρ ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ z ∈ ball y ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
+        (ω.perturbedMFDeriv Ks Kt v z).toLinearMap := by
+    obtain ⟨ρ, hρ, hρZ⟩ := nhds_basis_closedBall.mem_iff.1 (hΩZ.mem_nhds hy)
+    have hev := hφ.tendsto_atTop.eventually
+      (hUC _ (isCompact_closedBall y ρ) (hρZ.trans sdiff_subset))
+    exact ⟨ρ, hρ, hω.regularity_ball he he_inj hJ hXs hXt hJt (hρZ.trans sdiff_subset)
+      (hev.mono fun n hn ↦ ⟨(hu _).mono hn, fun z hz ↦ hfl _ z (hn hz)⟩)
+      (hbd _ (isCompact_closedBall y ρ) hρZ) (hvc.mono hρZ) (hlim.mono hρZ)
+      fun z hz ↦ hpt z (hρZ hz)⟩
+  refine ⟨φ, Z, v, hφ, hZΩ, hZC, hconc, hbd,
+    contMDiffOn_of_locally_contMDiffOn fun y hy ↦ ?_, hlim, hpt, fun α ↦ ?_, fun y hy ↦ ?_⟩
+  · obtain ⟨ρ, hρ, hvC1, -⟩ := hloc y hy
+    exact ⟨ball y ρ, isOpen_ball, mem_ball_self hρ, hvC1.mono inter_subset_right⟩
+  · -- Locally uniform convergence is local: near `y`, it holds on the disc about `y`.
+    refine tendstoLocallyUniformlyOn_iff_filter.2 fun y hy ↦ ?_
+    obtain ⟨ρ, hρ, -, hdconv, -⟩ := hloc y hy.1
+    refine (tendstoLocallyUniformlyOn_iff_filter.1 (hdconv α) y
+      ⟨mem_ball_self hρ, hy.2⟩).mono_right ?_
+    rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds y hρ))]
+    exact nhdsWithin_mono _ fun z hz ↦ ⟨hz.2, hz.1.2⟩
+  · obtain ⟨ρ, hρ, -, -, hvfl⟩ := hloc y hy
+    exact hvfl y (mem_ball_self hρ)
 
 end TauCeti.SmoothTwoForm
