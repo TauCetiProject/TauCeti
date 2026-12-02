@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Separable
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -125,13 +126,11 @@ private theorem exists_schwartzMap_rpow_mul_norm_toLp_eq_one [Nontrivial E] [Non
   choose g hg0 hg using exists_schwartzMap_ne_zero_inhomogeneousLittlewoodPaley_eq_ite (F := F) hφ
   have hgn (j : ℕ) : 0 < ‖(g j).toLp p‖ := by
     refine norm_pos_iff.2 fun h ↦ hg0 j (SchwartzMap.injective_toLp p volume ?_)
-    beta_reduce
-    rw [h, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_zero]
+    simpa using h
   refine ⟨fun j ↦ (((2 : ℝ) ^ (s * (j + 1 : ℕ)))⁻¹ / ‖(g j).toLp p‖ : ℝ) • g j, fun j ↦ ?_,
     fun j k ξ hξ ↦ hg j k ξ fun h ↦ hξ (by simp [h])⟩
-  rw [← SchwartzMap.toLpCLM_apply (𝕜 := ℝ), map_smul, SchwartzMap.toLpCLM_apply, norm_smul,
-    Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ (hgn j).ne',
-    mul_inv_cancel₀ (by positivity)]
+  rw [SchwartzMap.toLp_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+    div_mul_cancel₀ _ (hgn j).ne', mul_inv_cancel₀ (by positivity)]
 
 /-- **Blocks of a sum of single blocks.** If each `uⱼ ∈ B^s_{p,∞}` is a single block,
 `Δ_{j+1} uⱼ = gⱼ` and all its other blocks vanish, and the `uⱼ` with `j ∈ A` are summable, then
