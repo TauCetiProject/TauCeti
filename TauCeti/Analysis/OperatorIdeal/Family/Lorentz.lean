@@ -186,10 +186,7 @@ theorem lorentz_toOperatorIdealFamily (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (h
 
 /-- The symmetric Lorentz family at `p = 1` is the symmetric trace-class family. -/
 theorem lorentz_one (𝕜 : Type u) [RCLike 𝕜] : lorentz.{u, v} 𝕜 1 le_rfl = traceClass 𝕜 := by
-  ext E F _ _ _ _ _ _ T
-  have h := congrArg (fun Φ : OperatorIdealFamily.{u, v, v} 𝕜 ↦ Φ.gauge T)
-    (OperatorIdealFamily.lorentz_one 𝕜)
-  rwa [← lorentz_toOperatorIdealFamily, ← traceClass_toOperatorIdealFamily] at h
+  rw [lorentz, SymmetricGauge.lorentzGauge_one, ← schatten_def, schatten_one]
 
 end SymmetricOperatorIdealFamily
 
