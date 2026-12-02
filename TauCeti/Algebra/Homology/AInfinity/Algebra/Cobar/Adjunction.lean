@@ -176,6 +176,15 @@ theorem cobarBarCorepresentableBy_homEquiv_apply {D : DGAlgCat.{max uR uA} R}
     𝒜.cobarBarCorepresentableBy.homEquiv φ = (𝒜.cobarBarHomEquiv D.isDGAlgebra).symm φ.hom :=
   (rfl)
 
+/-- The inverse corepresenting bijection sends an `A∞` morphism `f : A ⟶ D` to the DG algebra
+morphism `cobarBarHomEquiv 𝒜 _ f : Ω Tᶜ(sA) ⟶ D`. -/
+@[simp]
+theorem cobarBarCorepresentableBy_homEquiv_symm_apply {D : DGAlgCat.{max uR uA} R}
+    (f : 𝒜.homDGAlgFunctor.obj D) :
+    𝒜.cobarBarCorepresentableBy.homEquiv.symm f =
+      DGAlgCat.ofHom (𝒜.cobarBarHomEquiv D.isDGAlgebra f) :=
+  (rfl)
+
 /-- The universal element of the corepresentation is the canonical morphism `A ⟶ Ω Tᶜ(sA)`. -/
 theorem cobarBarCorepresentableBy_homEquiv_id :
     𝒜.cobarBarCorepresentableBy.homEquiv (𝟙 _) = 𝒜.toCobarBar :=
