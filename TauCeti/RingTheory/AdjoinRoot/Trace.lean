@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 
@@ -37,6 +38,7 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 
 ## Main results
 
+* `AdjoinRoot.trace_algebraMap`: `Tr_g(x) = deg g · x` for a scalar `x`.
 * `AdjoinRoot.trace_mk_eq_sum`: `Tr_g(f) = ∑ f_i p_i`.
 * `AdjoinRoot.trace_root_pow_mul`, `AdjoinRoot.trace_mk_mul`: additivity along products of monic
   polynomials.
@@ -57,6 +59,14 @@ open Polynomial Finset
 namespace AdjoinRoot
 
 variable {R : Type*} [CommRing R]
+
+/-- For monic `g`, the trace of a scalar `x` in `AdjoinRoot g` is `deg g · x`, since `AdjoinRoot g`
+is free of rank `deg g`. -/
+theorem trace_algebraMap {g : R[X]} (hg : g.Monic) (x : R) :
+    Algebra.trace R (AdjoinRoot g) (algebraMap R (AdjoinRoot g) x) = g.natDegree • x := by
+  nontriviality R
+  have := hg.free_adjoinRoot
+  rw [Algebra.trace_algebraMap, (powerBasis' hg).finrank, powerBasis'_dim]
 
 /-- The trace of `f` in `AdjoinRoot g` is `∑ i, f_i · Tr(α ^ i)`, for any bound `N` on the number
 of coefficients of `f`. -/
@@ -87,12 +97,9 @@ theorem trace_root_pow_mul {g h : R[X]} (hg : g.Monic) (hh : h.Monic) (j : ℕ) 
       (A.prodMap B).charpoly := by
     rw [LinearMap.charpoly_prodMap, charpoly_lmul_root hg, charpoly_lmul_root hh,
       charpoly_lmul_root (hg.mul hh)]
-  have hpow : (A.prodMap B) ^ j = (A ^ j).prodMap (B ^ j) := by
-    induction j with
-    | zero => exact LinearMap.prodMap_one.symm
-    | succ j ih => rw [pow_succ, pow_succ, pow_succ, ih, LinearMap.prodMap_mul]
   simp only [Algebra.trace_apply, map_pow]
-  rw [LinearMap.trace_pow_eq_of_charpoly_eq hchar j, hpow, LinearMap.trace_prodMap']
+  rw [LinearMap.trace_pow_eq_of_charpoly_eq hchar j, Module.End.prodMap_pow,
+    LinearMap.trace_prodMap']
 
 /-- **Additivity of the trace along products.** For monic `g` and `h`, the trace of `f` in
 `AdjoinRoot (g * h)` is the sum of its traces in `AdjoinRoot g` and in `AdjoinRoot h`. -/
@@ -107,12 +114,10 @@ theorem trace_mk_mul {g h : R[X]} (hg : g.Monic) (hh : h.Monic) (f : R[X]) :
 theorem trace_mk_X_sub_C (c : R) (f : R[X]) :
     Algebra.trace R (AdjoinRoot (X - C c)) (mk (X - C c) f) = f.eval c := by
   nontriviality R
-  have := (monic_X_sub_C c).free_adjoinRoot
   have hmk : mk (X - C c) f = algebraMap R (AdjoinRoot (X - C c)) (f.eval c) := by
     rw [algebraMap_eq, ← mk_C, mk_eq_mk]
     exact X_sub_C_dvd_sub_C_eval
-  rw [hmk, Algebra.trace_algebraMap, (powerBasis' (monic_X_sub_C c)).finrank, powerBasis'_dim,
-    natDegree_X_sub_C, one_smul]
+  rw [hmk, trace_algebraMap (monic_X_sub_C c), natDegree_X_sub_C, one_smul]
 
 /-- **Newton's identities** for the traces `p_j = Tr(α ^ j)` in `AdjoinRoot g`, `g` monic of degree
 `e`: for `0 < r ≤ e`, the coefficients of `X ^ (e - i)` in `g` satisfy
@@ -146,12 +151,8 @@ theorem trace_root_pow_sub_trace_root_pow {g g' : R[X]} (hg : g.Monic) (hg' : g'
   | _ r ih =>
   obtain _ | s := r
   · -- `Tr(1)` is the rank `e` in both algebras.
-    nontriviality R
-    have := hg.free_adjoinRoot
-    have := hg'.free_adjoinRoot
     rw [pow_zero, pow_zero, ← map_one (algebraMap R (AdjoinRoot g')),
-      ← map_one (algebraMap R (AdjoinRoot g)), Algebra.trace_algebraMap, Algebra.trace_algebraMap,
-      (powerBasis' hg').finrank, (powerBasis' hg).finrank, powerBasis'_dim, powerBasis'_dim, hdeg]
+      ← map_one (algebraMap R (AdjoinRoot g)), trace_algebraMap hg', trace_algebraMap hg, hdeg]
     simp
   -- The traces of `α ^ (j + 1)`, `j < s`, agree by induction, and so do the coefficients of
   -- `X ^ (e - (s - j))` in Newton's identity of degree `s + 1`; its last term is `p_(s + 1)`.

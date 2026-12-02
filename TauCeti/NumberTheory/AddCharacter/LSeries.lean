@@ -112,9 +112,9 @@ theorem isMonicMultiplicative_traceWeight (ψ : AddChar F R) (f : F[X]) :
     ⟨ψ.traceWeight_one f, fun _ _ hg hh ↦ ψ.traceWeight_mul f hg hh⟩
 
 /-- At the minimal polynomial `P` of an element `α` of a finite extension of fields `E / F`,
-`μ_f(P) ^ ([E : F] / deg P) = ψ(Tr_{E/F}(f(α)))`. Summed over `α ∈ E`, the left sides form the
-lifted sum of `μ_f` attached to `E`, and the right sides the character sum
-`∑_{α ∈ E} ψ(Tr_{E/F}(f(α)))` over `E`. -/
+`μ_f(P) ^ ([E : F] / deg P) = ψ(Tr_{E/F}(f(α)))`. When `F` is finite, summing over `α ∈ E` gives
+`TauCeti.Polynomial.lSeriesPowerSum (ψ.traceWeight f) [E : F]` on the left and the character sum
+`∑_{α ∈ E} ψ(Tr_{E/F}(f(α)))` on the right. -/
 theorem traceWeight_minpoly_pow {F E R : Type*} [Field F] [Field E] [Algebra F E]
     [FiniteDimensional F E] [Monoid R] (ψ : AddChar F R) (f : F[X]) (α : E) :
     ψ.traceWeight f (minpoly F α) ^ (Module.finrank F E / (minpoly F α).natDegree) =
