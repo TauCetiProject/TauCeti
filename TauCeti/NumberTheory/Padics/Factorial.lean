@@ -37,8 +37,8 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `TauCeti.div_sub_log_le_multiplicity_factorial`: Legendre's lower bound with the number of
   base-`p` digits, `v_p(n!) ≥ n / (p - 1) - (⌊log_p n⌋ + 1)`, and its form in `ℕ`,
   `TauCeti.le_sub_one_mul_multiplicity_factorial_add_log`.
-* `TauCeti.padicValNat_factorial_bounds`: the two-sided real bound for `padicValNat p n!`,
-  combining the multiplicity bounds with the ceiling logarithm `⌈log_p(n + 1)⌉`.
+* `TauCeti.div_sub_ceil_logb_le_multiplicity_factorial`: the ceiling-log lower bound for
+  `multiplicity p n!`, alongside `TauCeti.multiplicity_factorial_le_div`.
 * `TauCeti.div_sub_log_le_multiplicity_prod_factorial`,
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
@@ -157,15 +157,13 @@ theorem div_sub_log_le_multiplicity_factorial (p : ℕ) [hp : Fact p.Prime] (n :
   rw [sub_le_iff_le_add, div_le_iff₀ hp1]
   linarith
 
-/-- For prime `p`, the valuation `v_p(n!)` is at most `n / (p - 1)` and falls short of
-that bound by at most `⌈log_p(n + 1)⌉`, including for `n = 0`.
+/-- For prime `p`, the valuation `multiplicity p n!` falls short of `n / (p - 1)` by at most
+`⌈log_p(n + 1)⌉`, including for `n = 0`. The corresponding upper bound is
+`multiplicity_factorial_le_div`; together these give the two-sided bound.
 Cf. Kedlaya, *Fourier transforms and p-adic Weil II*, Lemma 4.1.1. -/
-theorem padicValNat_factorial_bounds (p : ℕ) [Fact p.Prime] (n : ℕ) :
+theorem div_sub_ceil_logb_le_multiplicity_factorial (p : ℕ) [Fact p.Prime] (n : ℕ) :
     (n : ℝ) / ((p : ℝ) - 1) - (⌈Real.logb p (↑(n + 1) : ℝ)⌉ : ℝ) ≤
-      padicValNat p n.factorial ∧
-    (padicValNat p n.factorial : ℝ) ≤ (n : ℝ) / ((p : ℝ) - 1) := by
-  rw [Nat.padicValNat_def]
-  refine ⟨?_, multiplicity_factorial_le_div p n⟩
+      multiplicity p n.factorial := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   have hpow : p ^ Nat.log p n < n + 1 :=
