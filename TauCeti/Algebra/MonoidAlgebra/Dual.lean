@@ -289,7 +289,7 @@ theorem LinearMap.dualLinearEquiv_comp_lcomp (f : M →ₗ[MonoidAlgebra R G] N)
         (f.lcomp (MonoidAlgebra R G)ᵐᵒᵖ (MonoidAlgebra R G)) =
       (contragredientDualMap f).comp (dualLinearEquiv (G := G) (M := N)).toLinearMap := by
   ext ψ m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lcomp_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lcomp_apply,
     dualLinearEquiv_apply, contragredientDualMap_apply]
 
 /-- The coefficient-at-one duality carries the range of group-algebra precomposition to the

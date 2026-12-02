@@ -48,6 +48,8 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
   where `v` is the universe of the morphisms of `C`, by the Yoneda equivalence
   `ModCat.yonedaHomEquiv`.
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
+* `ModCat.preservesColimitsOfSize_of_evaluation`: a functor into modules preserves colimits if
+  each of its evaluations does.
 * `ModCat.exists_retract_coproduct_yoneda` shows that over an essentially small preadditive
   category, every projective module is a retract of a small coproduct of representable modules.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
@@ -61,7 +63,7 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
 
 public section
 
-universe w v u
+universe w v u w₁ w₂
 
 open CategoryTheory Limits Opposite
 
@@ -87,6 +89,18 @@ namespace ModCat
 /-- Finite products in the abelian category of additive modules are biproducts. -/
 instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
+
+variable {C} in
+/-- A functor into modules preserves colimits if each of its evaluations does: colimits of
+additive functors are created by the inclusion into all functors, where they are computed
+objectwise. -/
+theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
+    (h : ∀ c : C, PreservesColimitsOfSize.{w₁, w₂}
+      (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
+    PreservesColimitsOfSize.{w₁, w₂} G :=
+  have := preservesColimits_of_evaluation (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι)
+    fun c ↦ h c.unop
+  preservesColimits_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`

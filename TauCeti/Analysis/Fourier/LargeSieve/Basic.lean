@@ -204,9 +204,9 @@ theorem inner_taperedFourierVec (N L : ℕ) (x y : ℝ) :
           (N : ℝ) * fejerKernel N ((x - y : ℝ) : UnitAddCircle)) /
           (L : ℝ) : ℝ) : ℂ) := by
   have hchar : ∀ n : ℤ, (Real.fourierChar ((n : ℝ) * (x - y)) : ℂ) =
-      fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) := by
+      AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) := by
     intro n
-    rw [Real.fourierChar_apply, fourier_coe_apply]
+    rw [Real.fourierChar_apply, AddCircle.fourier_coe_apply]
     congr 1; push_cast; ring
   rw [inner_taperedFourierVec_eq_sum_taperWeight,
     ← Finset.sum_Icc_neg_eq_sum_fin (N + L) fun n ↦
@@ -214,12 +214,12 @@ theorem inner_taperedFourierVec (N L : ℕ) (x y : ℝ) :
   simp_rw [hchar]
   calc
     ∑ n ∈ Finset.Icc (-((N + L : ℕ) : ℤ)) (N + L : ℕ),
-        (taperWeight N L n : ℂ) * fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle)
+        (taperWeight N L n : ℂ) * AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle)
         = (∑ n ∈ Finset.Icc (-((N + L : ℕ) : ℤ)) (N + L : ℕ),
             (((max (0 : ℝ) (((N + L : ℕ) : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) *
-              fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) -
+              AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) -
             ((max (0 : ℝ) ((N : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) *
-              fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle))) / (L : ℂ) := by
+              AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle))) / (L : ℂ) := by
           rw [Finset.sum_div]
           refine Finset.sum_congr rfl fun n _ ↦ ?_
           simp only [taperWeight_def, Complex.ofReal_div, Complex.ofReal_sub,

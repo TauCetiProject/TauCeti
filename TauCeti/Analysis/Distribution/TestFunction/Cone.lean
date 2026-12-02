@@ -136,7 +136,7 @@ private theorem curryLeft_pullback_coneMap_apply (ω : 𝓓(Ω, E [⋀^Fin (k + 
   ext v
   have h := (ω (p + t • (x - p))).curryLeft (x - p) |>.map_smul_univ (fun _ ↦ t) v
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  simp only [ContinuousAlternatingMap.smul_apply, curryLeft_apply_apply,
+  simp only [smul_apply, curryLeft_apply_apply,
     compContinuousLinearMap_apply]
   rw [← curryLeft_apply_apply, ← h, curryLeft_apply_apply]
   congr 1
@@ -641,7 +641,7 @@ theorem cone_comp_evalCLM_apply (p : E) {x : E} (hx : x ∈ Ω)
     (singleton_subset_iff.2 hx)
   have hχx : χ x = 1 := hχ.self_of_nhdsSet x rfl
   rw [cone_apply (hχ.filter_mono (nhdsSet_mono hsub)) ω]
-  simp [δx, hχx]
+  simp [δx, hχx, TestFunction.coe_toBoundedContinuousFunction]
 
 /-- The cone with vertex `p ∈ Ω` over a point current at `p` itself vanishes. -/
 theorem cone_comp_evalCLM_self (hp : p ∈ Ω) (ℓ : (E [⋀^Fin k]→L[ℝ] F) →L[ℝ] G) :
@@ -663,7 +663,7 @@ theorem cone_comp_evalCLM_finZero_comp_extDerivCLM [IsTopologicalAddGroup G] (p 
   by_cases hE : FiniteDimensional ℝ E
   swap
   · ext ω
-    simp [eq_zero_of_not_finiteDimensional ω hE]
+    simp [eq_zero_of_not_finiteDimensional ω hE, TestFunction.coe_toBoundedContinuousFunction]
   set δx := ℓ ∘L BoundedContinuousFunction.evalCLM ℝ x ∘L
     (toBoundedContinuousFunctionCLM ℝ : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _)
   have hsub : dsupport δx ⊆ {x} :=
@@ -674,7 +674,7 @@ theorem cone_comp_evalCLM_finZero_comp_extDerivCLM [IsTopologicalAddGroup G] (p 
   ext ω
   rw [ContinuousLinearMap.comp_apply, cone_extDerivCLM_finZero δx hc hΩ ω,
     augmentation_comp_evalCLM_comp_toBoundedContinuousFunctionCLM hx ℓ (ω p)]
-  simp [δx]
+  simp [δx, TestFunction.coe_toBoundedContinuousFunction]
 
 /-- **Cone filling of an augmented-zero two-point difference**: for `x, y ∈ Ω` and any continuous
 linear map `ℓ` on `0`-forms, `∂ (δ_p × (δ_y - δ_x)) = δ_y - δ_x`. -/

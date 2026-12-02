@@ -101,7 +101,7 @@ theorem mdifferentiable_quotientConjHomeomorph [ProperlyDiscontinuousSMul Γ ℍ
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (quotientConjHomeomorph h) := fun p ↦ by
   have := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
-  induction p using Quotient.inductionOn' with | h z => ?_
+  induction p using Quotient.inductionOn with | h z => ?_
   refine mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk
     (.of_forall fun w ↦ ?_)
   have hcomp : quotientConjHomeomorph h ∘ Quotient.mk _ = Quotient.mk (orbitRel Γ' ℍ) ∘ (g • ·) :=

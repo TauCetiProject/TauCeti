@@ -293,7 +293,7 @@ theorem integralClosure_toSubring_le_iff [Algebra K L] (B : ValuationSubring L)
   have : IsIntegrallyClosedIn B.toSubring L := inferInstanceAs (IsIntegrallyClosedIn B L)
   rw [Subring.integralClosure_le_iff]
   simp only [mem_toSubring, IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
-    Subtype.forall, IsConcreteLE.le_iff]
+    Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
 /-- An element is integral over the base valuation subring exactly when it belongs to every
 valuation subring whose restriction contains the base. -/

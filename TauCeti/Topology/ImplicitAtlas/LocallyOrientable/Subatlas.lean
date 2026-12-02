@@ -82,7 +82,7 @@ theorem IsLocallyOrientable.relabel (h : 𝒜.IsLocallyOrientable) (f : A' ↪ A
     rwa [relabelAct_apply] at hg
   -- The map of local homology only depends on the homeomorphism, here given by two expressions.
   rw [localHomologyMap_congr _ (congrArg (fun φ : T (I.map f) ≃ₜ T (I.map f) ↦
-    (φ : C(T (I.map f), T (I.map f)))) (relabelAct_apply f act I g)) _ n, hdet]
+    φ.toContinuousMap) (relabelAct_apply f act I g)) _ n, hdet]
   exact h.localHomologyMap_eq (I := I.map f) hx
     ((𝒜.kuranishiZeroSet_relabel f hf ∅ I) ▸ hx₀) hg' (by rw [hn, sum_map])
 

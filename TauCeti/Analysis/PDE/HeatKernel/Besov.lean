@@ -183,7 +183,7 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le {σ : ℝ} (hσ : 0 
     exists_littlewoodPaleyBlock_heatSemigroup_eq_and_rpow_mul_norm_le (F := F) hσ φ
   refine ⟨C, hC0, fun {s s' p q} _ _ hs' t ht u ↦ ?_⟩
   choose g hg hgn using fun j ↦ hC hs' t ht j u.toDistr (u.block j) (coe_block u j).symm
-  exact exists_toDistr_eq_and_norm_le_of_block (by positivity) u g hg hgn
+  exact exists_toDistr_eq_and_norm_le_of_block u g hg hgn
 
 variable [Fact (1 ≤ q)]
 
@@ -195,7 +195,7 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le_self (t : ℝ≥0)
       v.toDistr = TemperedDistribution.heatSemigroup E F t u.toDistr ∧ ‖v‖ ≤ ‖u‖ := by
   choose g hg hgn using fun j ↦ exists_heatSemigroup_eq_and_norm_le t (u.block j)
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_block (s' := s)
-    (w := TemperedDistribution.heatSemigroup E F t u.toDistr) zero_le_one u g
+    (w := TemperedDistribution.heatSemigroup E F t u.toDistr) u g
     (fun j ↦ by rw [littlewoodPaleyBlock_heatSemigroup_comm, ← coe_block, hg j])
     (fun j ↦ by rw [one_mul]; exact mul_le_mul_of_nonneg_left (hgn j) (by positivity))
   exact ⟨v, hv, hvn.trans_eq (one_mul _)⟩

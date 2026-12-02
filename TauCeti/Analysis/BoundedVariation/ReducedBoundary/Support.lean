@@ -40,14 +40,8 @@ theorem reducedBoundary_subset_support_restrict (hn : 2 ≤ finrank ℝ E) :
   intro x hx
   rw [Metric.nhds_basis_closedBall.mem_measureSupport]
   intro r hr
-  have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
-    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
-  have h := variationMeasure_preimage_closedBall_ne_zero hx hr
-  rw [variationMeasure_eq_comap_restrict_reducedBoundary hn,
-    hemb.comap_apply, image_preimage_eq_inter_range, Subtype.range_coe,
-    Measure.restrict_apply (measurableSet_closedBall.inter Ω.isOpen.measurableSet)] at h
-  rw [Measure.restrict_apply measurableSet_closedBall, pos_iff_ne_zero]
-  exact fun h0 => h (measure_mono_null (inter_subset_inter_left _ inter_subset_left) h0)
+  rw [restrict_reducedBoundary_apply hn measurableSet_closedBall, pos_iff_ne_zero]
+  exact variationMeasure_preimage_closedBall_ne_zero hx hr
 
 /-- In dimension `n ≥ 2`, the reduced boundary `∂*s` lies in the closure of `∂*s ∩ T` for every
 set `T` containing `Hⁿ⁻¹`-almost every point of `∂*s`. -/

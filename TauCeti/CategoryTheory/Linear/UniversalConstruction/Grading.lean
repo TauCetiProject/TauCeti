@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.UniversalConstruction.Basic
 public import TauCeti.CategoryTheory.Linear.Grading
-public import TauCeti.Algebra.Category.GradedModuleCat.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
@@ -21,7 +21,8 @@ this gives a functor to graded modules, compatible with forgetting the grading.
 The coefficient ring may itself be graded: its homogeneous scalars act on states in their
 original degrees. In particular, the construction retains the full coefficient action rather
 than replacing it by the degree-zero subring. No finiteness or perfect-pairing assumption is
-needed. For a multiplicative normalized evaluation of degree zero, the state space of the
+needed. The identity-filling unit comparison is graded for an evaluation of any degree.
+For a multiplicative normalized evaluation of degree zero, the state space of the
 distinguished object is the regular graded coefficient module.
 
 The underlying universal construction follows C. Blanchet, N. Habegger, G. Masbaum and
@@ -121,7 +122,7 @@ theorem isHomogeneous_unitEquiv
       (stateGrading G U ev ℛ hev₀ U).piece ℛ 0 := by
   refine LinearMap.isHomogeneous_def.mpr fun p x hx => ?_
   obtain ⟨a, ha, rfl⟩ := (mem_stateGrading_piece_iff G U ev ℛ hev₀).mp hx
-  simpa only [LinearEquiv.coe_coe, unitEquiv_mk] using hev₀.map_mem ha
+  simpa only [LinearEquiv.coe_toLinearMap, unitEquiv_mk] using hev₀.map_mem ha
 
 end Grading
 
@@ -174,6 +175,68 @@ instance : (gradedStateFunctor G U ev ℛ hev).Linear k where
 theorem gradedStateFunctor_comp_toModuleCat :
     gradedStateFunctor G U ev ℛ hev ⋙ GradedModuleCat.toModuleCat =
       G.forget ⋙ stateFunctor U ev := (rfl)
+
+section Unit
+
+open MonoidalCategory
+
+-- The tensor unit uses the same universe for scalars and module carriers.
+variable {R : Type v} [CommRing R] [Algebra k R] [Linear R C]
+  [∀ X Y : C, IsScalarTower k R (X ⟶ Y)]
+  (ev : (U ⟶ U) →ₗ[R] R) (ℛ : ℤ → Submodule k R) [GradedAlgebra ℛ]
+  {e : ℤ} (hev : LinearMap.IsHomogeneous ev (G.hom U U).piece ℛ e)
+  [∀ X : C, SetLike.GradedSMul ℛ (G.hom U X).piece]
+
+/-- The identity filling gives a degree-preserving unit comparison, even for an evaluation
+whose degree is nonzero. -/
+def gradedUnitComparison : 𝟙_ (GradedModuleCat.{v} ℛ) ⟶
+    gradedState G U ev ℛ hev U :=
+  GradedModuleCat.ofHom (LinearMap.toSpanSingleton R _ (Submodule.Quotient.mk (𝟙 U))) <| by
+    refine LinearMap.isHomogeneous_def.mpr fun p r hr => ?_
+    rw [GradedModuleCat.tensorUnit_grading, InternalGrading.ofDecomposition_piece] at hr
+    rw [LinearMap.toSpanSingleton_apply R _ _ r, ← Submodule.Quotient.mk_smul, add_zero]
+    apply mk_mem_stateGrading_piece G U ev ℛ hev
+    simpa only [vadd_eq_add, add_zero] using SetLike.GradedSMul.smul_mem hr (G.id_mem U)
+
+/-- Forgetting grading gives the identity-filling map. -/
+@[simp] theorem gradedUnitComparison_hom :
+    (gradedUnitComparison G U ev ℛ hev).hom =
+      LinearMap.toSpanSingleton R _ (Submodule.Quotient.mk (𝟙 U)) := (rfl)
+
+/-- A multiplicative normalized evaluation of degree zero identifies states of the distinguished
+object with the regular graded coefficient module. -/
+def gradedUnitIso
+    (hev₀ : LinearMap.IsHomogeneous ev (G.hom U U).piece ℛ 0)
+    (hmul : ∀ a b : U ⟶ U, ev (a ≫ b) = ev a * ev b)
+    (hone : ev (𝟙 U) = 1) :
+    gradedState G U ev ℛ hev₀ U ≅ 𝟙_ (GradedModuleCat.{v} ℛ) :=
+  GradedModuleCat.isoMk (unitEquiv U ev hmul hone) fun p z ↦ by
+    simpa only [GradedModuleCat.tensorUnit_grading, InternalGrading.ofDecomposition_piece] using
+      (LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff
+        (isHomogeneous_unitEquiv G U ev ℛ hev₀ hmul hone) p z).symm
+
+/-- The unit isomorphism evaluates an endomorphism of the distinguished object. -/
+@[simp] theorem gradedUnitIso_hom_mk
+    (hev₀ : LinearMap.IsHomogeneous ev (G.hom U U).piece ℛ 0)
+    (hmul : ∀ a b : U ⟶ U, ev (a ≫ b) = ev a * ev b)
+    (hone : ev (𝟙 U) = 1) (a : U ⟶ U) :
+    (gradedUnitIso G U ev ℛ hev₀ hmul hone).hom.hom (Submodule.Quotient.mk a) = ev a := by
+  simpa only [gradedUnitIso, GradedModuleCat.isoMk_hom_hom, LinearEquiv.coe_toLinearMap] using
+    unitEquiv_mk U ev hmul hone a
+
+/-- The inverse unit isomorphism is the identity-filling comparison. -/
+@[simp] theorem gradedUnitIso_inv
+    (hev₀ : LinearMap.IsHomogeneous ev (G.hom U U).piece ℛ 0)
+    (hmul : ∀ a b : U ⟶ U, ev (a ≫ b) = ev a * ev b)
+    (hone : ev (𝟙 U) = 1) :
+    (gradedUnitIso G U ev ℛ hev₀ hmul hone).inv = gradedUnitComparison G U ev ℛ hev₀ := by
+  apply GradedModuleCat.hom_ext
+  apply LinearMap.ext
+  intro r
+  simp only [gradedUnitIso, GradedModuleCat.isoMk_inv_hom, LinearEquiv.coe_toLinearMap,
+    unitEquiv_symm_apply, gradedUnitComparison_hom, LinearMap.toSpanSingleton_apply R _ _ r]
+
+end Unit
 
 end Coefficients
 
