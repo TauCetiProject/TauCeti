@@ -63,14 +63,6 @@ open MonoidHom _root_.MulAction
 
 variable {g m : ℕ} {K : Type*} [CommGroup K] {χ : Orientable g m →* K}
 
-/-- A character takes the same value on a peripheral element and on its image under a pure
-automorphism. -/
-theorem apply_apply_peripheral_of_mem_pureMappingClassAut {φ : MulAut (Orientable g m)}
-    (hφ : φ ∈ pureMappingClassAut g m) (j : Fin m) :
-    χ (φ (peripheral g m j)) = χ (peripheral g m j) := by
-  obtain ⟨c, hc⟩ := isConj_iff.1 (mem_pureMappingClassAut.1 hφ j)
-  simpa [mul_inv_cancel_comm] using congrArg χ hc
-
 /-- If the powers of a pure automorphism `φ` move `χ y` by the powers of `χ z`, and `χ` has finite
 orbit, then `χ z` has finite order. -/
 private theorem isOfFinOrder_of_pow_apply
@@ -161,7 +153,9 @@ group exactly when its image is finite. -/
 theorem hasFiniteConjugacyOrbitUnder_iff_finite_range (hg : g ≠ 0) :
     HasFiniteConjugacyOrbitUnder (pureMappingClassAut g m) χ ↔ Finite χ.range := by
   refine ⟨finite_range_of_hasFiniteConjugacyOrbitUnder hg, fun h ↦ ?_⟩
-  have : Finite (MonoidHom.mrange χ) := h
+  have : Finite (MonoidHom.mrange χ) := by
+    rwa [← SetLike.coe_sort_coe, MonoidHom.coe_mrange, ← MonoidHom.coe_range,
+      SetLike.coe_sort_coe]
   exact hasFiniteConjugacyOrbitUnder_of_finite_range
 
 /-- In positive genus, the determinant of a representation of `S⁺(g, m)` with finite orbit under
@@ -184,8 +178,7 @@ theorem hasFiniteConjugacyOrbitUnder_of_genus_zero (χ : Orientable 0 m →* K) 
       ext j
       · exact j.elim0
       · exact j.elim0
-      · exact apply_apply_peripheral_of_mem_pureMappingClassAut
-          (inv_mem φ.property) j
+      · exact map_apply_of_mem_autFixingConjClasses χ (inv_mem φ.property) j
   rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex, htop]
   infer_instance
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SurfaceGroup.PureMappingClass
 import Mathlib.Tactic.Group
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Twists in the algebraic pure mapping class group
@@ -44,7 +45,8 @@ peripheral element to a conjugate, so all of them lie in the algebraic pure mapp
   `TauCeti.SurfaceGroup.Orientable.twistB_mem_pureMappingClassAut`,
   `TauCeti.SurfaceGroup.Orientable.handlePeripheralTwist_mem_pureMappingClassAut`: the twists are
   pure.
-* `TauCeti.SurfaceGroup.Orientable.twistA_pow` and its analogues: powers of a twist are twists.
+* `TauCeti.SurfaceGroup.Orientable.twistA_inv`, `TauCeti.SurfaceGroup.Orientable.twistA_pow` and
+  their analogues: inverses and powers of a twist are twists.
 
 ## References
 
@@ -66,34 +68,6 @@ namespace Orientable
 variable {g m : ℕ}
 
 /-! ### Twists inside a handle -/
-
-section Handle
-
-variable {G : Type*} [Group G]
-
-/-- Replacing `βᵢ` by `αᵢ ^ k * βᵢ` does not change the orientable surface word. -/
-private theorem orientableWord_update_right (α β : Fin g → G) (γ : Fin m → G) (i : Fin g)
-    (k : ℤ) : orientableWord α (Function.update β i (α i ^ k * β i)) γ = orientableWord α β γ := by
-  simp only [orientableWord_def]
-  congr 3
-  funext l
-  rcases eq_or_ne l i with rfl | hl
-  · rw [Function.update_self]
-    group
-  · rw [Function.update_of_ne hl]
-
-/-- Replacing `αᵢ` by `βᵢ ^ k * αᵢ` does not change the orientable surface word. -/
-private theorem orientableWord_update_left (α β : Fin g → G) (γ : Fin m → G) (i : Fin g)
-    (k : ℤ) : orientableWord (Function.update α i (β i ^ k * α i)) β γ = orientableWord α β γ := by
-  simp only [orientableWord_def]
-  congr 3
-  funext l
-  rcases eq_or_ne l i with rfl | hl
-  · rw [Function.update_self]
-    group
-  · rw [Function.update_of_ne hl]
-
-end Handle
 
 /-- The endomorphism of `S⁺(g, m)` sending `bᵢ` to `aᵢ ^ k * bᵢ` and fixing the other
 generators. -/
@@ -146,14 +120,14 @@ theorem twistA_mul (i : Fin g) (k l : ℤ) : twistA (m := m) i k * twistA i l = 
 theorem twistA_zero (i : Fin g) : twistA (m := m) i 0 = 1 :=
   MulEquiv.ext fun x ↦ DFunLike.congr_fun (twistAHom_zero i) x
 
+@[simp]
+theorem twistA_inv (i : Fin g) (k : ℤ) : (twistA (m := m) i k)⁻¹ = twistA i (-k) :=
+  inv_eq_of_mul_eq_one_right (by rw [twistA_mul, add_neg_cancel, twistA_zero])
+
 theorem twistA_pow (i : Fin g) (k : ℤ) (n : ℕ) : twistA (m := m) i k ^ n = twistA i (n * k) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ih, twistA_mul]
-    congr 1
-    push_cast
-    ring
+  simpa [mul_comm] using (map_pow (MonoidHom.mk'
+    (fun k : Multiplicative ℤ ↦ twistA (m := m) i k.toAdd) fun _ _ ↦ (twistA_mul i _ _).symm)
+    (.ofAdd k) n).symm
 
 /-- The twist about `aᵢ` fixes every peripheral element, so it is pure. -/
 theorem twistA_mem_pureMappingClassAut (i : Fin g) (k : ℤ) :
@@ -211,14 +185,14 @@ theorem twistB_mul (i : Fin g) (k l : ℤ) : twistB (m := m) i k * twistB i l = 
 theorem twistB_zero (i : Fin g) : twistB (m := m) i 0 = 1 :=
   MulEquiv.ext fun x ↦ DFunLike.congr_fun (twistBHom_zero i) x
 
+@[simp]
+theorem twistB_inv (i : Fin g) (k : ℤ) : (twistB (m := m) i k)⁻¹ = twistB i (-k) :=
+  inv_eq_of_mul_eq_one_right (by rw [twistB_mul, add_neg_cancel, twistB_zero])
+
 theorem twistB_pow (i : Fin g) (k : ℤ) (n : ℕ) : twistB (m := m) i k ^ n = twistB i (n * k) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ih, twistB_mul]
-    congr 1
-    push_cast
-    ring
+  simpa [mul_comm] using (map_pow (MonoidHom.mk'
+    (fun k : Multiplicative ℤ ↦ twistB (m := m) i k.toAdd) fun _ _ ↦ (twistB_mul i _ _).symm)
+    (.ofAdd k) n).symm
 
 /-- The twist about `bᵢ` fixes every peripheral element, so it is pure. -/
 theorem twistB_mem_pureMappingClassAut (i : Fin g) (k : ℤ) :
@@ -226,33 +200,6 @@ theorem twistB_mem_pureMappingClassAut (i : Fin g) (k : ℤ) :
   mem_pureMappingClassAut.2 fun j ↦ by rw [twistB_peripheral]
 
 /-! ### Coupling the last handle to the boundary components -/
-
-section Conj
-
-variable {G : Type*} [Group G]
-
-/-- Conjugating the first `j` entries of a list of group elements by `x` conjugates the product
-of those entries by `x`. -/
-private theorem prod_take_ofFn_conj (γ : Fin m → G) (x : G) (j : ℕ) :
-    ((List.ofFn fun l : Fin m ↦ if (l : ℕ) < j then x⁻¹ * γ l * x else γ l).take j).prod =
-      x⁻¹ * ((List.ofFn γ).take j).prod * x := by
-  have hmap : (List.ofFn fun l : Fin m ↦ if (l : ℕ) < j then x⁻¹ * γ l * x else γ l).take j =
-      ((List.ofFn γ).take j).map (MulAut.conj x⁻¹) := by
-    refine List.ext_getElem (by simp) fun l h₁ _ ↦ ?_
-    simp only [List.length_take, List.length_ofFn, lt_inf_iff] at h₁
-    simp [h₁.1]
-  rw [hmap, ← map_list_prod, MulAut.conj_apply, inv_inv]
-
-/-- Conjugating the first `j` entries of a list of group elements by `x` replaces the product of
-those entries by its conjugate. -/
-private theorem prod_ofFn_conj (γ : Fin m → G) (x : G) (j : ℕ) :
-    (List.ofFn fun l : Fin m ↦ if (l : ℕ) < j then x⁻¹ * γ l * x else γ l).prod =
-      x⁻¹ * ((List.ofFn γ).take j).prod * x * ((List.ofFn γ).drop j).prod := by
-  rw [← List.prod_take_mul_prod_drop _ j, prod_take_ofFn_conj]
-  congr 2
-  exact List.ext_getElem (by simp) fun l _ _ ↦ by simp
-
-end Conj
 
 /-- The element `b⁻¹ a b p₁ ⋯ pⱼ` of `S⁺(g + 1, m)`, for the last handle `(a, b)` and the first `j`
 peripheral elements. On the abelianization it is `[a] + [p₁] + ⋯ + [pⱼ]`. -/
@@ -275,17 +222,14 @@ private theorem orientableWord_handlePeripheral (j : ℕ) (k : ℤ) :
   have h := orientableWord_a_b_peripheral (g + 1) m
   rw [orientableWord_def, List.ofFn_succ', List.prod_concat,
     ← List.prod_take_mul_prod_drop (List.ofFn (peripheral (g + 1) m)) j] at h
-  rw [orientableWord_def, List.ofFn_succ', List.prod_concat, prod_ofFn_conj]
+  rw [orientableWord_def, List.ofFn_succ', List.prod_concat, List.prod_ofFn_conj]
   simp only [Function.update_self, ne_eq, Fin.castSucc_ne_last, not_false_eq_true,
     Function.update_of_ne]
   -- Write `t = b⁻¹ a b P` for the loop and `x = tᵏ`; the new word is the old one with `t`
   -- replaced by its conjugate `x⁻¹ t x = t`.
-  obtain ⟨x, hx⟩ : ∃ x, handlePeripheralLoop (g := g) (m := m) j ^ k = x := ⟨_, rfl⟩
-  have hxt : x⁻¹ * handlePeripheralLoop j * x = handlePeripheralLoop j := by
-    rw [← hx]
-    group
-  rw [hx]
-  rw [handlePeripheralLoop] at hxt
+  have hxt := (Commute.self_zpow (handlePeripheralLoop (g := g) (m := m) j) k).symm.inv_mul_cancel
+  generalize handlePeripheralLoop j ^ k = x at hxt ⊢
+  rw [handlePeripheralLoop_def] at hxt
   set C := (List.ofFn fun i : Fin g ↦ (a (g + 1) m i.castSucc)⁻¹ * (b (g + 1) m i.castSucc)⁻¹ *
     a (g + 1) m i.castSucc * b (g + 1) m i.castSucc).prod
   set A := a (g + 1) m (Fin.last g)
@@ -309,19 +253,27 @@ private def handlePeripheralTwistHom (j : ℕ) (k : ℤ) :
       else peripheral (g + 1) m l)
     (orientableWord_handlePeripheral j k)
 
+private theorem handlePeripheralTwistHom_b_last (j : ℕ) (k : ℤ) :
+    handlePeripheralTwistHom j k (b (g + 1) m (Fin.last g)) =
+      b (g + 1) m (Fin.last g) * handlePeripheralLoop j ^ k := by
+  simp [handlePeripheralTwistHom]
+
+private theorem handlePeripheralTwistHom_peripheral_of_lt {j : ℕ} (k : ℤ) {l : Fin m}
+    (hl : (l : ℕ) < j) :
+    handlePeripheralTwistHom (g := g) j k (peripheral (g + 1) m l) =
+      (handlePeripheralLoop j ^ k)⁻¹ * peripheral (g + 1) m l * handlePeripheralLoop j ^ k := by
+  simp [handlePeripheralTwistHom, hl]
+
 private theorem handlePeripheralTwistHom_loop (j : ℕ) (k : ℤ) :
     handlePeripheralTwistHom j k (handlePeripheralLoop (g := g) (m := m) j) =
       handlePeripheralLoop j := by
-  conv_lhs => rw [handlePeripheralLoop]
+  conv_lhs => rw [handlePeripheralLoop_def]
   simp only [handlePeripheralTwistHom, map_mul, map_inv, lift_a, lift_b, Function.update_self,
     map_list_prod, List.map_take, List.map_ofFn, Function.comp_def, lift_peripheral]
-  rw [prod_take_ofFn_conj]
-  obtain ⟨x, hx⟩ : ∃ x, handlePeripheralLoop (g := g) (m := m) j ^ k = x := ⟨_, rfl⟩
-  have hxt : x⁻¹ * handlePeripheralLoop j * x = handlePeripheralLoop j := by
-    rw [← hx]
-    group
-  rw [hx]
-  conv_rhs => rw [← hxt, handlePeripheralLoop]
+  rw [List.prod_take_ofFn_conj]
+  have hxt := (Commute.self_zpow (handlePeripheralLoop (g := g) (m := m) j) k).symm.inv_mul_cancel
+  generalize handlePeripheralLoop j ^ k = x at hxt ⊢
+  conv_rhs => rw [← hxt, handlePeripheralLoop_def]
   group
 
 private theorem handlePeripheralTwistHom_comp (j : ℕ) (k l : ℤ) :
@@ -330,15 +282,15 @@ private theorem handlePeripheralTwistHom_comp (j : ℕ) (k l : ℤ) :
   ext i
   · simp [handlePeripheralTwistHom]
   · rcases eq_or_ne i (Fin.last g) with rfl | hi
-    · simp only [MonoidHom.comp_apply]
-      simp only [handlePeripheralTwistHom, lift_b, Function.update_self, map_mul, map_zpow]
-      rw [← handlePeripheralTwistHom, handlePeripheralTwistHom_loop, mul_assoc, ← zpow_add]
+    · rw [MonoidHom.comp_apply, handlePeripheralTwistHom_b_last, map_mul, map_zpow,
+        handlePeripheralTwistHom_b_last, handlePeripheralTwistHom_loop, mul_assoc, ← zpow_add,
+        handlePeripheralTwistHom_b_last]
     · simp [handlePeripheralTwistHom, Function.update_of_ne hi]
   · by_cases hi : (i : ℕ) < j
-    · simp only [MonoidHom.comp_apply]
-      simp only [handlePeripheralTwistHom, lift_peripheral, hi, ite_true, map_mul, map_inv,
-        map_zpow]
-      rw [← handlePeripheralTwistHom, handlePeripheralTwistHom_loop]
+    · rw [MonoidHom.comp_apply, handlePeripheralTwistHom_peripheral_of_lt _ hi, map_mul, map_mul,
+        map_inv, map_zpow, handlePeripheralTwistHom_loop,
+        handlePeripheralTwistHom_peripheral_of_lt _ hi,
+        handlePeripheralTwistHom_peripheral_of_lt _ hi]
       group
     · simp [handlePeripheralTwistHom, hi]
 
@@ -397,15 +349,17 @@ theorem handlePeripheralTwist_mul (j : ℕ) (k l : ℤ) :
 theorem handlePeripheralTwist_zero (j : ℕ) : handlePeripheralTwist (g := g) (m := m) j 0 = 1 :=
   MulEquiv.ext fun x ↦ DFunLike.congr_fun (handlePeripheralTwistHom_zero j) x
 
+@[simp]
+theorem handlePeripheralTwist_inv (j : ℕ) (k : ℤ) :
+    (handlePeripheralTwist (g := g) (m := m) j k)⁻¹ = handlePeripheralTwist j (-k) :=
+  inv_eq_of_mul_eq_one_right (by
+    rw [handlePeripheralTwist_mul, add_neg_cancel, handlePeripheralTwist_zero])
+
 theorem handlePeripheralTwist_pow (j : ℕ) (k : ℤ) (n : ℕ) :
     handlePeripheralTwist (g := g) (m := m) j k ^ n = handlePeripheralTwist j (n * k) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ih, handlePeripheralTwist_mul]
-    congr 1
-    push_cast
-    ring
+  simpa [mul_comm] using (map_pow (MonoidHom.mk'
+    (fun k : Multiplicative ℤ ↦ handlePeripheralTwist (g := g) (m := m) j k.toAdd)
+    fun _ _ ↦ (handlePeripheralTwist_mul j _ _).symm) (.ofAdd k) n).symm
 
 /-- The twist coupling the last handle to the boundary components sends each peripheral element
 to a conjugate, so it is pure. -/
