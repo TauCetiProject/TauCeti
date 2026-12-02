@@ -196,9 +196,10 @@ def simplexChainMapsOpNatIso :
       -- Prove naturality with arbitrary object identifications, then specialize to the functor.
       have naturality (X Y : SSet.{v}) (hX : X = K.simplexChainMaps)
           (hY : Y = L.simplexChainMaps) (φ : X ⟶ Y)
-          (hφ : ∀ Δ (g : X.obj Δ), φ.app Δ g = (by
-            simp only [hX, hY] at g ⊢
-            exact g.postcomp f)) :
+          (hX' : ∀ Δ, X.obj Δ = K.SimplexChainMap Δ.unop.len)
+          (hY' : ∀ Δ, Y.obj Δ = L.SimplexChainMap Δ.unop.len)
+          (hφ : ∀ Δ (g : X.obj Δ),
+            φ.app Δ g = cast (hY' Δ).symm ((cast (hX' Δ) g).postcomp f)) :
           SSet.opFunctor.map φ ≫
               (SSet.opFunctor.mapIso (eqToIso hY) ≪≫ L.simplexChainMapsOpIso ≪≫
                 (eqToIso hY).symm).hom =
@@ -216,22 +217,69 @@ def simplexChainMapsOpNatIso :
           Equiv.apply_symm_apply, hφ, hφ, simplexChainMapsOpIso_hom_app_apply]
         exact SimplexChainMap.reverse_postcomp (SSet.opObjEquiv g) f
       exact naturality _ _ (simplexChainMapsFunctor_obj K) (simplexChainMapsFunctor_obj L)
-        ((simplexChainMapsFunctor R).map f) (simplexChainMapsFunctor_map_app_apply f)
+        ((simplexChainMapsFunctor R).map f) (simplexChainMapsFunctor_obj_obj K)
+        (simplexChainMapsFunctor_obj_obj L) (simplexChainMapsFunctor_map_app_apply f)
 
-/-- The forward component of the natural opposite comparison is signed vertex reversal. -/
-@[simp]
+/-- The forward component of the natural opposite comparison is `simplexChainMapsOpIso`, transported
+along the canonical object identifications. The simp normal form is the simplex-level formula
+`simplexChainMapsOpNatIso_hom_app_app_apply`. -/
 lemma simplexChainMapsOpNatIso_hom_app :
     (simplexChainMapsOpNatIso R).hom.app K =
       (SSet.opFunctor.mapIso (eqToIso (simplexChainMapsFunctor_obj K)) ≪≫
         K.simplexChainMapsOpIso ≪≫ (eqToIso (simplexChainMapsFunctor_obj K)).symm).hom :=
   (rfl)
 
-/-- The inverse component of the natural opposite comparison is signed vertex reversal. -/
-@[simp]
+/-- The inverse component of the natural opposite comparison is `simplexChainMapsOpIso`, transported
+along the canonical object identifications. The simp normal form is the simplex-level formula
+`simplexChainMapsOpNatIso_inv_app_app_apply`. -/
 lemma simplexChainMapsOpNatIso_inv_app :
     (simplexChainMapsOpNatIso R).inv.app K =
       (SSet.opFunctor.mapIso (eqToIso (simplexChainMapsFunctor_obj K)) ≪≫
         K.simplexChainMapsOpIso ≪≫ (eqToIso (simplexChainMapsFunctor_obj K)).symm).inv :=
   (rfl)
+
+/-- After the canonical identification of simplices, the natural opposite comparison sends a
+simplex to its signed vertex reversal. -/
+@[simp]
+lemma simplexChainMapsOpNatIso_hom_app_app_apply (Δ : SimplexCategoryᵒᵖ)
+    (g : ((simplexChainMapsFunctor R).obj K).op.obj Δ) :
+    (dsimp% ((simplexChainMapsOpNatIso R).hom.app K).app Δ) g =
+      cast (simplexChainMapsFunctor_obj_obj K Δ).symm
+        (cast (simplexChainMapsFunctor_obj_obj K Δ) (SSet.opObjEquiv g)).reverse := by
+  -- Prove the formula for an arbitrary object identification, then specialize to the functor.
+  have key (X : SSet.{v}) (hX : X = K.simplexChainMaps)
+      (h : X.obj Δ = K.SimplexChainMap Δ.unop.len) (x : X.op.obj Δ) :
+      (SSet.opFunctor.mapIso (eqToIso hX) ≪≫ K.simplexChainMapsOpIso ≪≫
+        (eqToIso hX).symm).hom.app Δ x =
+          cast h.symm (cast h (SSet.opObjEquiv x)).reverse := by
+    subst hX
+    simp only [eqToIso_refl, Functor.mapIso_refl, Iso.refl_symm, Iso.refl_trans, Iso.trans_refl,
+      simplexChainMapsOpIso_hom_app_apply]
+    -- The remaining casts are along the exposed model's definitional simplex type.
+    rfl
+  rw [simplexChainMapsOpNatIso_hom_app]
+  exact key _ (simplexChainMapsFunctor_obj K) _ g
+
+/-- After the canonical identification of simplices, the inverse natural opposite comparison is
+the same signed vertex reversal. -/
+@[simp]
+lemma simplexChainMapsOpNatIso_inv_app_app_apply (Δ : SimplexCategoryᵒᵖ)
+    (g : ((simplexChainMapsFunctor R).obj K).obj Δ) :
+    (dsimp% ((simplexChainMapsOpNatIso R).inv.app K).app Δ) g =
+      SSet.opObjEquiv.symm (cast (simplexChainMapsFunctor_obj_obj K Δ).symm
+        (cast (simplexChainMapsFunctor_obj_obj K Δ) g).reverse) := by
+  -- Prove the formula for an arbitrary object identification, then specialize to the functor.
+  have key (X : SSet.{v}) (hX : X = K.simplexChainMaps)
+      (h : X.obj Δ = K.SimplexChainMap Δ.unop.len) (x : X.obj Δ) :
+      (SSet.opFunctor.mapIso (eqToIso hX) ≪≫ K.simplexChainMapsOpIso ≪≫
+        (eqToIso hX).symm).inv.app Δ x =
+          SSet.opObjEquiv.symm (cast h.symm (cast h x).reverse) := by
+    subst hX
+    simp only [eqToIso_refl, Functor.mapIso_refl, Iso.refl_symm, Iso.refl_trans, Iso.trans_refl,
+      simplexChainMapsOpIso_inv_app_apply]
+    -- The remaining casts are along the exposed model's definitional simplex type.
+    rfl
+  rw [simplexChainMapsOpNatIso_inv_app]
+  exact key _ (simplexChainMapsFunctor_obj K) _ g
 
 end CochainComplex

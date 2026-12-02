@@ -94,13 +94,30 @@ lemma simplexChainMapsFunctor_obj (K : CochainComplex (ModuleCat.{v} R) ℤ) :
     (simplexChainMapsFunctor R).obj K = K.simplexChainMaps :=
   (rfl)
 
-/-- The functor acts by postcomposition on each simplex. -/
+/-- The simplices of a value of the functor are normalized simplex chain maps. Transport along
+this equality is the canonical identification used in the simplex-level formulas. -/
+lemma simplexChainMapsFunctor_obj_obj (K : CochainComplex (ModuleCat.{v} R) ℤ)
+    (Δ : SimplexCategoryᵒᵖ) :
+    ((simplexChainMapsFunctor R).obj K).obj Δ = K.SimplexChainMap Δ.unop.len :=
+  (rfl)
+
+/-- After the canonical identification of simplices, simplicial operators on a value of the
+functor act by `CochainComplex.SimplexChainMap.map`. -/
+@[simp]
+lemma simplexChainMapsFunctor_obj_map_apply {Δ Δ' : SimplexCategoryᵒᵖ} (θ : Δ ⟶ Δ')
+    (g : ((simplexChainMapsFunctor R).obj K).obj Δ) :
+    ((simplexChainMapsFunctor R).obj K).map θ g =
+      cast (simplexChainMapsFunctor_obj_obj K Δ').symm
+        ((cast (simplexChainMapsFunctor_obj_obj K Δ) g).map θ.unop.toOrderHom) :=
+  (rfl)
+
+/-- After the canonical identification of simplices, the functor acts by postcomposition. -/
 @[simp]
 lemma simplexChainMapsFunctor_map_app_apply (f : K ⟶ L) (Δ : SimplexCategoryᵒᵖ)
     (g : ((simplexChainMapsFunctor R).obj K).obj Δ) :
-    ((simplexChainMapsFunctor R).map f).app Δ g = (by
-      simp only [simplexChainMapsFunctor_obj] at g ⊢
-      exact g.postcomp f) :=
+    ((simplexChainMapsFunctor R).map f).app Δ g =
+      cast (simplexChainMapsFunctor_obj_obj L Δ).symm
+        ((cast (simplexChainMapsFunctor_obj_obj K Δ) g).postcomp f) :=
   (rfl)
 
 end CochainComplex
