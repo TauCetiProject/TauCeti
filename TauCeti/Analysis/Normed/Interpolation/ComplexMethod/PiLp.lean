@@ -192,7 +192,8 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_norm_toLp [Nonempty ι
         (fun k => C.sumSpaceEmbed (ComplexMethodSpace.toSum (u k))) ∧
         ‖v‖ ≤ ‖WithLp.toLp q c‖ := by
   have hc₀ (k : ι) : 0 < c k := (norm_nonneg _).trans_lt (hc k)
-  have hN : 0 < ‖WithLp.toLp q c‖ := PiLp.norm_toLp_pos (hc₀ (Classical.arbitrary ι))
+  have hN : 0 < ‖WithLp.toLp q c‖ := PiLp.norm_pos_of_norm_apply_pos
+    (x := WithLp.toLp q c) (norm_pos_iff.2 (hc₀ (Classical.arbitrary ι)).ne')
   by_cases hqt : q = ∞
   · -- all exponents are infinite: take `r₀ = r₁ = 1`
     obtain ⟨rfl, rfl⟩ := hq_top hqt
