@@ -48,6 +48,7 @@ lemma map_const_zero_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
     _ = x₀ := by rw [c.d₂, e₀₁.src_eq]
 
 /-- The vertex `1` of a composition triangle through `x₁` is `x₁`. -/
+@[simp]
 lemma map_const_one_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 1).op c.simplex = x₁ := by
   calc X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 1).op c.simplex = X.δ 0 (X.δ 2 c.simplex) := by
@@ -57,6 +58,7 @@ lemma map_const_one_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
     _ = x₁ := by rw [c.d₂, e₀₁.tgt_eq]
 
 /-- The vertex `2` of a composition triangle to `x₂` is `x₂`. -/
+@[simp]
 lemma map_const_two_simplex (c : CompStruct e₀₁ e₁₂ e₀₂) :
     X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 2).op c.simplex = x₂ := by
   calc X.map (SimplexCategory.const ⦋0⦌ ⦋2⦌ 2).op c.simplex = X.δ 0 (X.δ 0 c.simplex) := by

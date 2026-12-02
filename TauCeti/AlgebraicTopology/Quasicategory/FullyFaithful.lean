@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Isom
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
-public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
@@ -68,8 +67,6 @@ weak homotopy equivalences, or weak equivalences, of right mapping spaces togeth
   `SSet.IsFullyFaithful.full_mapHomotopyCategory`: a fully faithful map of quasicategories is fully
   faithful on homotopy categories, and `SSet.IsFullyFaithful.isEquivalence_mapHomotopyCategory`:
   it induces an equivalence of homotopy categories when it is also essentially surjective on them.
-* `SSet.Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff`: a full enhanced subcategory
-  reflects equivalences even in an arbitrary simplicial set.
 * `SSet.Edge.isEquivalence_map_iff_of_isFullyFaithful`: a fully faithful map of quasicategories
   reflects equivalences.
 * `SSet.rightMappingSpace.rlp_map`, `SSet.IsFullyFaithful.of_rlp_monomorphisms`: a trivial
@@ -431,36 +428,6 @@ theorem isFullyFaithful_iff_of_isEquivalence [Y.Quasicategory] {α : Edge F G}
     (h.weakEquivalence_map x y)⟩⟩
 
 end isom
-
-/-- A full enhanced subcategory reflects equivalences, without a quasicategory assumption. -/
-@[simp]
-theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ → Prop)
-    {x₀ x₁ : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} (e : Edge x₀ x₁) :
-    (e.map (X.fullEnhancedSubcategory P).ι).IsEquivalence ↔ e.IsEquivalence := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
-  let A := X.fullEnhancedSubcategory P
-  have mem {a b c : X _⦋0⦌} {f : Edge a b} {g : Edge b c} {k : Edge a c}
-      (t : Edge.CompStruct f g k) (ha : P a) (hb : P b) (hc : P c) :
-      t.simplex ∈ A.obj _ := by
-    rw [mem_fullEnhancedSubcategory_obj_iff_forall_fin]
-    intro i
-    fin_cases i
-    · convert ha using 1
-      exact t.map_const_zero_simplex
-    · convert hb using 1
-      exact t.map_const_one_simplex
-    · convert hc using 1
-      exact t.map_const_two_simplex
-  have h₀ : P x₀.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₀.property
-  have h₁ : P x₁.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₁.property
-  let I := h.invStruct
-  have hη := mem I.homInvId h₀ h₁ h₀
-  have hε := mem I.invHomId h₁ h₀ h₁
-  exact Edge.InvStruct.isEquivalence {
-    inv := (I.inv.toSubcomplex A (by rw [← I.homInvId.d₀]; exact A.map _ hη)).ofEq
-      (Subtype.ext rfl) (Subtype.ext rfl)
-    homInvId := (I.homInvId.toSubcomplex A hη).ofEq (Subtype.ext rfl) rfl (Subtype.ext rfl)
-    invHomId := (I.invHomId.toSubcomplex A hε).ofEq rfl (Subtype.ext rfl) (Subtype.ext rfl) }
 
 /-- **Fully faithful maps reflect equivalences**: for a fully faithful map `f` of quasicategories,
 an edge of the source is an equivalence exactly when its image under `f` is. -/

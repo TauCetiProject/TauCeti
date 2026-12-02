@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.CategoryWithFibrations
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.Core
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Full subcategories of quasicategories
@@ -33,6 +35,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 * `SSet.hasLiftingProperty_fullEnhancedSubcategory_ι`: the inclusion has the right lifting
   property against every map that is surjective on vertices. In particular it is an inner
   fibration, so the full enhanced subcategory of a quasicategory is a quasicategory.
+* `SSet.Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff`: a full enhanced subcategory
+  reflects equivalences even in an arbitrary simplicial set.
 * `CategoryTheory.ObjectProperty.nerveFullSubcategoryIso`: for the nerve of an ordinary
   category, the full enhanced subcategory is the nerve of the full subcategory.
 
@@ -199,6 +203,36 @@ instance : InnerFibration (X.fullEnhancedSubcategory P).ι where
 /-- The full enhanced subcategory of a quasicategory is a quasicategory. -/
 instance [Quasicategory X] : Quasicategory (X.fullEnhancedSubcategory P : SSet) :=
   quasicategory_of_innerFibration (X.fullEnhancedSubcategory P).ι
+
+/-- A full enhanced subcategory reflects equivalences, without a quasicategory assumption. -/
+@[simp]
+theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ → Prop)
+    {x₀ x₁ : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} (e : Edge x₀ x₁) :
+    (e.map (X.fullEnhancedSubcategory P).ι).IsEquivalence ↔ e.IsEquivalence := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
+  let A := X.fullEnhancedSubcategory P
+  have mem {a b c : X _⦋0⦌} {f : Edge a b} {g : Edge b c} {k : Edge a c}
+      (t : Edge.CompStruct f g k) (ha : P a) (hb : P b) (hc : P c) :
+      t.simplex ∈ A.obj _ := by
+    rw [mem_fullEnhancedSubcategory_obj_iff_forall_fin]
+    intro i
+    fin_cases i
+    · convert ha using 1
+      exact t.map_const_zero_simplex
+    · convert hb using 1
+      exact t.map_const_one_simplex
+    · convert hc using 1
+      exact t.map_const_two_simplex
+  have h₀ : P x₀.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₀.property
+  have h₁ : P x₁.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₁.property
+  let I := h.invStruct
+  have hη := mem I.homInvId h₀ h₁ h₀
+  have hε := mem I.invHomId h₁ h₀ h₁
+  exact Edge.InvStruct.isEquivalence {
+    inv := (I.inv.toSubcomplex A (by rw [← I.homInvId.d₀]; exact A.map _ hη)).ofEq
+      (Subtype.ext rfl) (Subtype.ext rfl)
+    homInvId := (I.homInvId.toSubcomplex A hη).ofEq (Subtype.ext rfl) rfl (Subtype.ext rfl)
+    invHomId := (I.invHomId.toSubcomplex A hε).ofEq rfl (Subtype.ext rfl) (Subtype.ext rfl) }
 
 end SSet
 
