@@ -59,35 +59,30 @@ theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
             if ι.primeIndex ∈ P then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1)
     (hy : ∀ i, y i ∈ ⋃ k ∈ s, (((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) '' X) :
     PrimePadicIso.IndexLe L.integralVectors y ((s.card : ℝ) * B) := by
-  classical
   have hsum : ∑ _ ∈ s, B = (s.card : ℝ) * B := by rw [Finset.sum_const, nsmul_eq_mul]
   rw [← hsum]
-  apply PrimePadicIso.indexLe_of_mem_biUnion s (d := fun _ ↦ B) _ hy
-  intro k hk K _ _ z hz
-  apply PrimePadicIso.indexLe_of_colengthDvd e hbudget
-  intro ι
+  refine PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd s
+    (fun k ↦ ((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) (fun _ ↦ e)
+    (fun _ _ ↦ hbudget) ?_ hy
+  intro k hk ι
   obtain ⟨M, N, hX, n, hn, hcol, htest⟩ := hlocal k hk ι
-  let F := (((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k).restrictScalars ι.integers
-  refine ⟨M.map F, fun i ↦ ?_, n, hn, hcol.map F le_sup_left ?_⟩
-  · obtain ⟨x, hx, heq⟩ := hz i
-    exact Submodule.mem_map.mpr ⟨x, hX hx, heq⟩
-  · intro v hv
-    obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hv
-    apply (L.mem_integralVectors_iff ι).mpr
-    intro t ht
-    apply hint t ι ht
-    intro j
-    have hj := htest x hx t ht j
-    simp only [F, LinearMap.restrictScalars_apply, LinearMap.smul_apply, map_smul, Pi.smul_apply,
-      smul_eq_mul]
-    have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
-      Subtype.ext ι.coe_primeIndex.symm
-    by_cases hp : ι.primeIndex ∈ P
-    · apply ι.inverseGainFactor_mul_mem_integers_of_norm_le P gain loss
-      · simp [hidx, hp]
-      · simpa only [hidx, ite_eq_left hp] using hj
-    · apply (ι.inverseGainFactor_mul_mem_integers_iff P gain loss).mpr
-      simpa only [hidx, ite_eq_right hp] using hj
+  refine ⟨M, hX, n, hn, hcol.mono le_rfl ?_⟩
+  intro x hx
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply]
+  apply (L.mem_integralVectors_iff ι).mpr
+  intro t ht
+  apply hint t ι ht
+  intro j
+  have hj := htest x hx t ht j
+  simp only [map_smul, Pi.smul_apply, smul_eq_mul]
+  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
+    Subtype.ext ι.coe_primeIndex.symm
+  by_cases hp : ι.primeIndex ∈ P
+  · apply ι.inverseGainFactor_mul_mem_integers_of_norm_le P gain loss
+    · simp [hidx, hp]
+    · simpa only [hidx, ite_eq_left hp] using hj
+  · apply (ι.inverseGainFactor_mul_mem_integers_iff P gain loss).mpr
+    simpa only [hidx, ite_eq_right hp] using hj
 
 /-- With the allowed losses of a theta-lift chain, the index of a family of normalized images
 is at most the number of translates times `R · F · (xb) · (log b)³`. Here `F` counts places,
