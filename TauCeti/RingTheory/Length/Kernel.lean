@@ -24,6 +24,15 @@ kernel in Levent Alpöge's Riemann hypothesis formalization (`UpperTheory.V.Odd.
 
 public section
 
+namespace Submodule
+
+/-- Length is monotone on submodules. -/
+theorem length_mono {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {p q : Submodule R M} (h : p ≤ q) : Module.length R p ≤ Module.length R q :=
+  Module.length_le_of_injective (inclusion h) (inclusion_injective h)
+
+end Submodule
+
 namespace LinearMap
 
 variable {R M N P : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -44,9 +53,7 @@ theorem length_ker_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
 theorem length_ker_comp_le (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     Module.length R (ker (g ∘ₗ f)) ≤ Module.length R (ker f) + Module.length R (ker g) := by
   rw [f.length_ker_comp g]
-  have h : ker g ⊓ range f ≤ ker g := inf_le_left
-  exact add_le_add le_rfl (Module.length_le_of_injective (Submodule.inclusion h)
-    (Submodule.inclusion_injective h))
+  exact add_le_add le_rfl (Submodule.length_mono inf_le_left)
 
 end LinearMap
 
@@ -58,32 +65,25 @@ theorem length_ker_pow_le {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     (f : End R M) (n : ℕ) :
     Module.length R (LinearMap.ker (f ^ n)) ≤ n * Module.length R (LinearMap.ker f) := by
   induction n with
-  | zero =>
-    rw [pow_zero, one_eq_id, LinearMap.ker_id, Module.length_eq_zero, Nat.cast_zero, zero_mul]
+  | zero => simp [subsingleton_iff]
   | succ n ih =>
     rw [pow_succ', mul_eq_comp, Nat.cast_succ, add_mul, one_mul]
     exact ((f ^ n).length_ker_comp_le f).trans (add_le_add ih le_rfl)
 
 end Module.End
 
-namespace TauCeti
+namespace Submodule
 
 /-- The elements killed by `a ^ n` have length at most `n` times the length of the elements
 killed by `a`, with lengths measured in `ℕ∞`. -/
 theorem length_torsionBy_pow_le {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (a : R) (n : ℕ) :
-    Module.length R (Submodule.torsionBy R M (a ^ n)) ≤
-      n * Module.length R (Submodule.torsionBy R M a) := by
-  have hker (r : R) : LinearMap.ker (algebraMap R (Module.End R M) r) =
-      Submodule.torsionBy R M r := by
+    Module.length R (torsionBy R M (a ^ n)) ≤ n * Module.length R (torsionBy R M a) := by
+  have hker (r : R) : LinearMap.ker (algebraMap R (Module.End R M) r) = torsionBy R M r := by
     ext x
-    simp [LinearMap.mem_ker, Submodule.mem_torsionBy_iff]
+    simp [LinearMap.mem_ker, mem_torsionBy_iff]
   rw [← hker, ← hker, map_pow]
   exact Module.End.length_ker_pow_le _ n
-
-end TauCeti
-
-namespace Submodule
 
 /-- A submodule of the `a ^ n`-torsion can be bounded using the `a`-torsion of the ambient
 module; the ambient module itself need not be torsion. -/
@@ -91,7 +91,6 @@ theorem length_le_mul_length_torsionBy_of_le {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (P : Submodule R M) {a : R} {n : ℕ}
     (hP : P ≤ torsionBy R M (a ^ n)) :
     Module.length R P ≤ n * Module.length R (torsionBy R M a) :=
-  (Module.length_le_of_injective (inclusion hP) (inclusion_injective hP)).trans
-    (TauCeti.length_torsionBy_pow_le a n)
+  (length_mono hP).trans (length_torsionBy_pow_le a n)
 
 end Submodule
