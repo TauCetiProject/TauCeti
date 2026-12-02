@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.MatlisDuality.Basic
 /-!
 # Dual Hom cokernels and the Auslander–Reiten translate
 
-For a map `f : P₁ →ₗ[A] P₀` between finite projective modules and a `k`-module `E`, write
+For a map `f : P₁ →ₗ[A] P₀` from a finite projective module to a projective module and a
+`k`-module `E`, write
 `D = Hom_k(-, E)`. Then `D coker(Hom_A(P₀,N) → Hom_A(P₁,N))` is canonically
 `Hom_A(N, D Tr(f))`, where `Tr(f)` is the transpose of `f`. The equivalence evaluates on elementary
 maps `x ↦ φ(x) • n` and is contravariantly natural in the coefficient module `N`. For `E = k`,
@@ -47,7 +48,7 @@ namespace LinearMap
 open TauCeti
 
 variable {k A P₀ P₁ N : Type*} [CommRing k] [Ring A] [Algebra k A]
-  [AddCommMonoid P₀] [Module A P₀] [Module.Finite A P₀] [Module.Projective A P₀]
+  [AddCommMonoid P₀] [Module A P₀] [Module.Projective A P₀]
   [AddCommMonoid P₁] [Module A P₁] [Module.Finite A P₁] [Module.Projective A P₁]
   [AddCommGroup N] [Module A N] [Module k N] [IsScalarTower k A N]
   {E : Type*} [AddCommGroup E] [Module k E]
@@ -116,8 +117,8 @@ private theorem translateToHomCokernelDual_apply (f : P₁ →ₗ[A] P₀)
         MatlisDual.equivLinearMap k E _ (g n) t := by
   simp [translateToHomCokernelDual]
 
-/-- The `E`-dual of the Hom cokernel of a map `f` between finite projectives is Hom into
-`D Tr(f) = Hom_k(Tr(f), E)`, which is the Auslander–Reiten translate when `E = k`. This is an
+/-- The `E`-dual of the Hom cokernel of a map `f` from a finite projective to a projective is
+Hom into `D Tr(f) = Hom_k(Tr(f), E)`, the Auslander–Reiten translate when `E = k`. This is an
 ordinary Hom space, before the injective stable quotient occurring in AR duality. -/
 noncomputable def auslanderReitenHomCokernelDualEquiv (f : P₁ →ₗ[A] P₀) :
     (((P₁ →ₗ[A] N) ⧸ range (f.lcomp k N)) →ₗ[k] E) ≃ₗ[k]
@@ -181,9 +182,9 @@ theorem auslanderReitenHomCokernelDualEquiv_map (f : P₁ →ₗ[A] P₀) (g : N
 `t₀ ∘ f = f' ∘ t₁`, precomposition with the map of Hom cokernels corresponds to postcomposition
 with the dual `D Tr(t) : D Tr f → D Tr f'` of the map of transposes. -/
 theorem auslanderReitenHomCokernelDualEquiv_comap {P₀ P₁ P₀' P₁' N : Type*} [AddCommGroup P₀]
-    [Module A P₀] [Module.Finite A P₀] [Module.Projective A P₀] [AddCommGroup P₁] [Module A P₁]
+    [Module A P₀] [Module.Projective A P₀] [AddCommGroup P₁] [Module A P₁]
     [Module.Finite A P₁] [Module.Projective A P₁] [AddCommGroup P₀'] [Module A P₀']
-    [Module.Finite A P₀'] [Module.Projective A P₀'] [AddCommGroup P₁'] [Module A P₁']
+    [Module.Projective A P₀'] [AddCommGroup P₁'] [Module A P₁']
     [Module.Finite A P₁'] [Module.Projective A P₁'] [AddCommGroup N] [Module A N] [Module k N]
     [IsScalarTower k A N] {E : Type*} [AddCommGroup E] [Module k E] {f : P₁ →ₗ[A] P₀}
     {f' : P₁' →ₗ[A] P₀'} {t₀ : P₀ →ₗ[A] P₀'} {t₁ : P₁ →ₗ[A] P₁'} (ht : t₀ ∘ₗ f = f' ∘ₗ t₁)

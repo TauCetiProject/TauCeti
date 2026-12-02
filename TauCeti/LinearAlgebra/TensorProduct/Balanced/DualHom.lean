@@ -166,21 +166,20 @@ open TauCeti
 
 variable {k A M P N : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommMonoid M] [Module A M] [Module.Finite A M]
-  [AddCommGroup P] [Module A P] [Module.Projective A P]
+  [AddCommMonoid P] [Module A P] [Module.Projective A P]
   [AddCommGroup N] [Module A N] [Module k N] [IsScalarTower k A N]
 
-/-- A map from a finitely generated module that factors through a projective module
-lies in the image of balanced tensor evaluation. The projective intermediate module
-need not be finitely generated. -/
-theorem comp_mem_range_balancedDualTensorHom (f : M →ₗ[A] P) (g : P →ₗ[A] N) :
-    g.comp f ∈ range (balancedDualTensorHom k A M N) := by
+/-- A map on a projective module, restricted to a finitely generated source, is a finite sum
+of evaluations of functionals on the projective module. -/
+theorem comp_mem_range_lcomp_balancedDualTensorHom (f : M →ₗ[A] P) (g : P →ₗ[A] N) :
+    g.comp f ∈ range ((f.lcomp k N).comp (balancedDualTensorHom k A P N)) := by
   classical
   obtain ⟨s, hs⟩ := (Module.projective_def (R := A) (P := P)).mp inferInstance
   obtain ⟨φ, hφ⟩ := (finsuppLinearMap_bijective_of_moduleFinite A M A P k).surjective
     (s.comp f)
-  refine ⟨φ.sum (fun p ψ ↦ BalancedTensorProduct.tmul k A ψ (g p)), ?_⟩
+  refine ⟨φ.sum (fun p _ ↦
+    BalancedTensorProduct.tmul k A ((Finsupp.lapply p).comp s) (g p)), ?_⟩
   ext x
-  -- Mathlib's map to finitely supported functions evaluates each coordinate functional.
   have hφx : Finsupp.mapRange (fun ψ : M →ₗ[A] A ↦ ψ x) (by simp) φ = s (f x) :=
     LinearMap.congr_fun hφ x
   have hsum : φ.sum (fun p ψ ↦ ψ x • p) = f x := by
@@ -190,6 +189,21 @@ theorem comp_mem_range_balancedDualTensorHom (f : M →ₗ[A] P) (g : P →ₗ[A
     rw [Finsupp.sum_mapRange_index (h := fun (p : P) (a : A) ↦ a • p)
       (fun p ↦ zero_smul A p)] at hx
     exact hx
-  simpa [Finsupp.sum, map_sum, map_smul] using congrArg g hsum
+  have hcoord (p : P) : s (f x) p = φ p x := by
+    rw [← hφx]
+    simp
+  simpa [Finsupp.sum, map_sum, map_smul, hcoord] using congrArg g hsum
+
+/-- A map from a finitely generated module that factors through a projective module
+lies in the image of balanced tensor evaluation. The projective intermediate module
+need not be finitely generated. -/
+theorem comp_mem_range_balancedDualTensorHom (f : M →ₗ[A] P) (g : P →ₗ[A] N) :
+    g.comp f ∈ range (balancedDualTensorHom k A M N) := by
+  obtain ⟨z, hz⟩ := comp_mem_range_lcomp_balancedDualTensorHom f g (k := k)
+  refine ⟨BalancedTensorProduct.map (f.lcomp k A) (LinearMap.id : N →ₗ[k] N)
+    (fun a ψ ↦ by ext x; simp [MulOpposite.smul_eq_mul_unop]) (fun _ _ ↦ rfl) z, ?_⟩
+  have h := LinearMap.congr_fun (balancedDualTensorHom_map k A f (LinearMap.id : N →ₗ[A] N)) z
+  simpa only [LinearMap.comp_apply, LinearMap.id_comp, LinearMap.restrictScalars_id]
+    using h.trans hz
 
 end LinearMap

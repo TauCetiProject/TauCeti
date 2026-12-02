@@ -189,7 +189,7 @@ theorem contravariantDefectEquivKer_comap (hfp : Exact f p) (hp : Surjective p)
       (by rw [← LinearMap.comp_assoc, hz, LinearMap.comp_assoc, ← ht₁, ← LinearMap.comp_assoc]),
     covariantDefectMap_mk]
 
-variable [Module.Finite A P₀] [Module.Finite A P₁] [Module.Projective A P₁]
+variable [Module.Finite A P₁] [Module.Projective A P₁]
   {E : Type w} [AddCommGroup E] [Module k E] [Small.{w} k] [Module.Injective k E]
 
 /-- **Auslander's defect formula.** Let `A` be a `k`-algebra, `E` an injective `k`-module and
@@ -235,7 +235,7 @@ theorem dualContravariantDefectEquivCovariantDefect_naturality (hfp : Exact f p)
     (contravariantDefectEquivKer_naturality hfp hp hφ hψ hφψ hφ' hψ' hφψ' h₁ h₂) hv, ← hv]
   simp [Submodule.Quotient.equiv_apply]
 
-variable [Module.Finite A P₀'] [Module.Finite A P₁'] [Module.Projective A P₁']
+variable [Module.Finite A P₁'] [Module.Projective A P₁']
 
 /-- **Naturality of Auslander's defect formula in the presented module.** For a map `t : X → X'`
 lifted by `(t₀, t₁)` to the presentations, the isomorphisms `D δ^*(X) ≅ δ_*(D Tr X)` and

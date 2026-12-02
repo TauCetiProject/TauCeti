@@ -12,8 +12,8 @@ import Mathlib.LinearAlgebra.Isomorphisms
 /-!
 # Tensoring the Auslander–Bridger transpose
 
-For a map `f : P₁ →ₗ[A] P₀` between finite projective left modules, tensoring its
-transpose with a left module `N` gives the cokernel of precomposition
+For a map `f : P₁ →ₗ[A] P₀` from a finite projective left module to a projective left module,
+tensoring its transpose with a left module `N` gives the cokernel of precomposition
 `Hom_A(P₀,N) → Hom_A(P₁,N)`. The equivalence sends `[φ] ⊗ n` to the class of
 `x ↦ φ(x) • n`, and is natural in `N`.
 
@@ -132,7 +132,7 @@ theorem homCokernelMap_comp (f : P₁ →ₗ[A] P₀) (g : N →ₗ[A] N') (g' :
 
 end HomCokernelMap
 
-variable [Module.Finite A P₀] [Module.Projective A P₀]
+variable [Module.Projective A P₀]
   [Module.Finite A P₁] [Module.Projective A P₁]
 
 private noncomputable def cokernelToTransposeTensor (f : P₁ →ₗ[A] P₀) :
@@ -145,7 +145,11 @@ private noncomputable def cokernelToTransposeTensor (f : P₁ →ₗ[A] P₀) :
   apply (range (f.lcomp k N)).liftQ
     (t.comp (balancedDualTensorHomEquiv k A P₁ N).symm.toLinearMap)
   rintro _ ⟨F, rfl⟩
-  obtain ⟨z, rfl⟩ := balancedDualTensorHom_bijective k A (P := P₀) (N := N) |>.surjective F
+  obtain ⟨z, hz⟩ := comp_mem_range_lcomp_balancedDualTensorHom f F (k := k)
+  -- The lift kills restrictions from P₀; factor only that restriction through finite evaluation.
+  change t ((balancedDualTensorHomEquiv k A P₁ N).symm (F.comp f)) = 0
+  rw [← hz]
+  clear hz F
   induction z using BalancedTensorProduct.induction_on with
   | ht ψ n =>
     have heq : f.lcomp k N
@@ -154,13 +158,13 @@ private noncomputable def cokernelToTransposeTensor (f : P₁ →ₗ[A] P₀) :
           (BalancedTensorProduct.tmul k A (f.lcomp Aᵐᵒᵖ A ψ) n) := by
       ext x
       simp
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, heq,
+    simp only [LinearMap.comp_apply, heq,
       balancedDualTensorHomEquiv_symm_balancedDualTensorHom]
     dsimp [t]
     rw [BalancedTensorProduct.map_tmul]
     simp
   | ha z w hz hw =>
-    simpa only [LinearMap.mem_ker, map_add, add_zero] using congrArg₂ (· + ·) hz hw
+    simpa only [map_add, add_zero] using congrArg₂ (· + ·) hz hw
 
 private theorem cokernelToTransposeTensor_mk (f : P₁ →ₗ[A] P₀) (F : P₁ →ₗ[A] N) :
     cokernelToTransposeTensor f (Submodule.Quotient.mk F) =
@@ -171,7 +175,7 @@ private theorem cokernelToTransposeTensor_mk (f : P₁ →ₗ[A] P₀) (F : P₁
         ((balancedDualTensorHomEquiv k A P₁ N).symm F) := by
   simp [cokernelToTransposeTensor]
 
-/-- Tensoring the transpose of a map between finite projectives identifies it with the
+/-- Tensoring the transpose of a map from a finite projective to a projective identifies it with the
 cokernel of precomposition on Hom spaces. The tensor product is balanced over the possibly
 noncommutative algebra `A`, and the equivalence is linear over the ground ring `k`. -/
 noncomputable def auslanderReitenTransposeTensorEquivCokernel (f : P₁ →ₗ[A] P₀) :
