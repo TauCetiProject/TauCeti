@@ -31,9 +31,10 @@ Fourier coefficients of integrable functions
 dense subspace, and `L²(AddCircle T, E)` is the Hilbert sum of the modes
 (`TauCeti.CircleSobolev.isHilbertSum_fourierModeₗᵢ`).
 
-The Hilbert sum identifies `L²(AddCircle T, E)` with `ℓ²(ℤ, E)`, which is `H⁰`. This identifies
-the `L²` function of the `ℓ²` coefficient sequences of `H⁰`-valued maps, such as the slices of
-sections of the cylinder `ℝ × S¹`.
+The Hilbert sum identifies `L²(AddCircle T, E)` with `ℓ²(ℤ, E)`, which is `H⁰`. Applied
+pointwise, this turns `H⁰`-valued maps into maps with values in `L²(AddCircle T, E)`; for example,
+it turns the slices of square-integrable sections of the cylinder `ℝ × S¹` into loops in `H⁰`
+(`TauCeti.CylinderSobolev.sliceLpₗᵢ`).
 
 ## Main definitions
 
@@ -111,6 +112,7 @@ private def fourierModeₗ (n : ℤ) : E →ₗ[ℂ] Lp E 2 (haarAddCircle (T :=
     rw [← map_smul]
     congr 1
     ext t
+    rw [ContinuousMap.smul_apply, fourierModeFun_apply, fourierModeFun_apply]
     exact smul_comm (fourier n t) c x
 
 /-- **The vector-valued Fourier modes.** The isometric embedding `x ↦ e_n x` of `E` into
@@ -138,19 +140,12 @@ theorem orthogonalFamily_fourierModeₗᵢ :
 
 variable [CompleteSpace E]
 
-omit [CompleteSpace E] in
-/-- `t ↦ fourier n t • f t` is integrable for `f ∈ L²(AddCircle T, E)`. -/
-private theorem integrable_fourier_smul (f : Lp E 2 (haarAddCircle (T := T))) (n : ℤ) :
-    Integrable (fun t ↦ fourier n t • f t) haarAddCircle :=
-  ((Lp.memLp f).integrable one_le_two).bdd_smul 1 (fourier n).continuous.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun t ↦ ((fourier n).norm_coe_le_norm t).trans
-      (fourier_norm n).le)
-
 /-- **Fourier coefficients as inner products.** The pairing of the Fourier mode `e_n x` with
 `f ∈ L²(AddCircle T, E)` is the pairing of `x` with the `n`-th Fourier coefficient of `f`. -/
 theorem inner_fourierModeₗᵢ_left (n : ℤ) (x : E) (f : Lp E 2 (haarAddCircle (T := T))) :
     ⟪fourierModeₗᵢ T n x, f⟫_ℂ = ⟪x, fourierCoeff f n⟫_ℂ := by
-  rw [L2.inner_def, fourierCoeff, ← integral_inner (integrable_fourier_smul T f (-n))]
+  rw [L2.inner_def, fourierCoeff, ←
+    integral_inner (((Lp.memLp f).integrable one_le_two).fourier_smul (-n))]
   refine integral_congr_ae ((coeFn_fourierModeₗᵢ T n x).mono fun t ht ↦ ?_)
   dsimp only at ht ⊢
   rw [ht, inner_smul_left, inner_smul_right, fourier_neg]
