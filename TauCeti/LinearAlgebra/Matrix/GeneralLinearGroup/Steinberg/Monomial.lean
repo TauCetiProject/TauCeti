@@ -187,8 +187,8 @@ private theorem exists_toGL_eq_and_mul_x_mul_inv {g : IndexedSteinbergGroup ι R
     obtain ⟨σ₂, v₂, h₂, hx₂⟩ := ih₂
     refine ⟨σ₁ * σ₂, (v₁ ∘ σ₂) * v₂, ?_, fun h3 k l hkl t ↦ ?_⟩
     · rw [map_mul, h₁, h₂, map_mul, map_mul, mul_assoc, ← mul_assoc (diagGL v₁),
-        ← permutationGL_mul_diagGL_comp]
-      simp only [mul_assoc]
+        diagGL_mul_permutationGL]
+      simp only [mul_assoc, Function.comp_def]
     · calc g₁ * g₂ * x hkl t * (g₁ * g₂)⁻¹ = g₁ * (g₂ * x hkl t * g₂⁻¹) * g₁⁻¹ := by group
         _ = _ := by
           rw [hx₂ h3 hkl, hx₁ h3]
@@ -272,14 +272,10 @@ theorem monomialKernel_le_center (hι : 3 ≤ Fintype.card ι) :
   rw [mem_monomialKernel_iff] at hg
   have hgσ : toGL g = permutationGL (1 : Equiv.Perm ι) * diagGL (1 : ι → Rˣ) := by
     simp [hg.2]
-  have htop : Subgroup.centralizer {g} = ⊤ := subgroup_eq_top_iff.2 fun k l hkl t ↦ by
-    have hconj : g * x hkl t * g⁻¹ = x hkl t :=
-      (mul_x_mul_inv_of_toGL_eq hι hg.1 hgσ hkl t).trans (x_congr rfl rfl (by simp))
-    rw [mul_inv_eq_iff_eq_mul] at hconj
-    exact Subgroup.mem_centralizer_singleton_iff.2 hconj.symm
-  refine Subgroup.mem_center_iff.2 fun z ↦ ?_
-  have hz : z ∈ Subgroup.centralizer {g} := htop ▸ Subgroup.mem_top z
-  exact Subgroup.mem_centralizer_singleton_iff.1 hz
+  refine mem_center_iff_forall_commute_x.2 fun k l hkl t ↦ ?_
+  have hconj : g * x hkl t * g⁻¹ = x hkl t :=
+    (mul_x_mul_inv_of_toGL_eq hι hg.1 hgσ hkl t).trans (x_congr rfl rfl (by simp))
+  exact mul_inv_eq_iff_eq_mul.1 hconj
 
 /-- The homomorphism `St_ι(R) →* St_ι(S)` induced by a ring homomorphism maps the monomial kernel
 into the monomial kernel. -/
@@ -346,13 +342,14 @@ theorem mem_map_toGL_monomialSubgroup_iff {g : GL ι R} :
     rw [det_diagGL] at hdet
     exact diagGL_mem_map_toGL_monomialSubgroup hdet
   | swap_mul τ a b hab ih =>
-    -- `P_{(a b)} = toGL (w_{ab}(1)) diag(c)⁻¹`, and `diag(c)⁻¹` moves past `P_τ`.
-    set c : ι → Rˣ := Pi.mulSingle a (-1⁻¹) * Pi.mulSingle b 1
+    -- `P_{(a b)} = toGL (w_{ab}(1)) diag(c)` with `c = Pi.mulSingle a (-1)`, and `diag(c)` moves
+    -- past `P_τ`.
     have hfac : permutationGL (k := R) (Equiv.swap a b * τ) * diagGL v =
-        toGL (w hab 1) * (permutationGL τ * diagGL ((c ∘ τ)⁻¹ * v)) := by
-      rw [toGL_w, map_mul, mul_assoc, mul_assoc, ← mul_assoc (diagGL _),
-        ← permutationGL_mul_diagGL_comp, mul_assoc,
-        ← map_mul, mul_inv_cancel_left]
+        toGL (w hab 1) *
+          (permutationGL τ * diagGL ((fun k ↦ (Pi.mulSingle a (-1) : ι → Rˣ) (τ k)) * v)) := by
+      rw [map_mul, permutationGL_swap_eq_toGL_w_mul hab, mul_assoc (toGL _),
+        diagGL_mul_permutationGL]
+      simp only [map_mul, mul_assoc]
     rw [hfac] at hdet ⊢
     rw [map_mul, det_toGL, one_mul] at hdet
     exact mul_mem ⟨w hab 1, w_mem_monomialSubgroup hab 1, rfl⟩ (ih _ hdet)

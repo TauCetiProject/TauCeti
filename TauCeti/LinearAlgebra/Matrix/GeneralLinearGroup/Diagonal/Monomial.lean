@@ -36,10 +36,6 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 
 * `TauCeti.monomialGL k n`: the monomial subgroup, with `TauCeti.mem_monomialGL_iff` and the
   entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`.
-* `TauCeti.coe_permutationGL_mul_diagGL_apply`, `TauCeti.permutationGL_mul_diagGL_comp`,
-  `TauCeti.permutationGL_mul_diagGL_inj`: over any finite index type, the entries of
-  `permutationGL σ * diagGL v`, the rule moving a diagonal matrix past a permutation matrix, and
-  the uniqueness of this factorization over a nontrivial semiring.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
   `TauCeti.monomialGL_le_normalizer`, `TauCeti.normalizer_diagonalTorus_eq_monomialGL`.
 * `TauCeti.natCard_monomialGL`, `TauCeti.relIndex_diagonalTorus_monomialGL`.
@@ -132,40 +128,6 @@ theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
     refine exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero
       fun i j l hj hl ↦ σ.injective ?_
     rw [← not_ne_iff.1 (mt (hσ i j) hj), ← not_ne_iff.1 (mt (hσ i l) hl)]
-
-/-- The `(a, b)` entry of the monomial matrix `permutationGL σ * diagGL v` is `v b` if `a = σ b`
-and `0` otherwise: the matrix sends the basis vector `e_b` to `v b • e_{σ b}`. -/
-theorem coe_permutationGL_mul_diagGL_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (σ : Equiv.Perm ι) (v : ι → kˣ) (a b : ι) :
-    ((permutationGL σ * diagGL v : GL ι k) : Matrix ι ι k) a b =
-      if a = σ b then (v b : k) else 0 := by
-  rw [Units.val_mul, permutationGL_coe, diagGL_coe, Matrix.mul_diagonal]
-  simp only [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def,
-    Option.some.injEq, Equiv.Perm.inv_eq_iff_eq]
-  split_ifs <;> simp_all
-
-/-- Moving a diagonal matrix past a permutation matrix relabels its entries:
-`permutationGL σ * diagGL (d ∘ σ) = diagGL d * permutationGL σ`, over any finite index type. -/
-theorem permutationGL_mul_diagGL_comp {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (σ : Equiv.Perm ι) (d : ι → kˣ) :
-    (permutationGL σ * diagGL (d ∘ σ) : GL ι k) = diagGL d * permutationGL σ := by
-  rw [mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ)]
-  congr 2
-  funext a
-  simp
-
-/-- **Uniqueness of the factorization `permutationGL σ * diagGL v`** over a nontrivial semiring
-and any finite index type: the permutation and diagonal factors are determined by the product. -/
-@[simp]
-theorem permutationGL_mul_diagGL_inj [Nontrivial k] {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {σ τ : Equiv.Perm ι} {v u : ι → kˣ} :
-    (permutationGL σ * diagGL v : GL ι k) = permutationGL τ * diagGL u ↔ σ = τ ∧ v = u := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.1 ▸ h.2 ▸ rfl⟩
-  obtain rfl : σ = τ := Equiv.ext fun b ↦ by
-    by_contra hne
-    have := congrArg (fun g : GL ι k ↦ (g : Matrix ι ι k) (σ b) b) h
-    simp [coe_permutationGL_mul_diagGL_apply, hne] at this
-  exact ⟨rfl, diagGL_injective (mul_left_cancel h)⟩
 
 end Semiring
 
