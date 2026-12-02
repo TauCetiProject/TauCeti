@@ -564,6 +564,37 @@ theorem quantumDividedPower_e_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
       (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * quantumDividedPower q' (e D q i) n) :=
   quantumDividedPower_mul_of_mul_eq_smul_mul q' (e_mul_k D q y i) n
 
+/-- `Kᵢ Eᵢ^(n) = qᵢ^(2n) Eᵢ^(n) Kᵢ`. -/
+theorem simpleK_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    simpleK D q i * quantumDividedPower q' (e D q i) n =
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n •
+        (quantumDividedPower q' (e D q i) n * simpleK D q i) := by
+  rw [simpleK_def, k_mul_quantumDividedPower_e, zpow_pairing_simpleTorus, D.cartan_apply_self]
+
+/-- `Kᵢ⁻¹ Eᵢ^(n) = qᵢ^(-2n) Eᵢ^(n) Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    simpleKInv D q i * quantumDividedPower q' (e D q i) n =
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n •
+        (quantumDividedPower q' (e D q i) n * simpleKInv D q i) := by
+  rw [simpleKInv_def, k_mul_quantumDividedPower_e, map_neg, zpow_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self, ← zpow_neg]
+
+/-- `Eᵢ^(n) Kᵢ = qᵢ^(-2n) Kᵢ Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_simpleK (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * simpleK D q i =
+      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n •
+        (simpleK D q i * quantumDividedPower q' (e D q i) n) := by
+  rw [simpleK_def, quantumDividedPower_e_mul_k, zpow_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self, ← zpow_neg]
+
+/-- `Eᵢ^(n) Kᵢ⁻¹ = qᵢ^(2n) Kᵢ⁻¹ Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_simpleKInv (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * simpleKInv D q i =
+      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n •
+        (simpleKInv D q i * quantumDividedPower q' (e D q i) n) := by
+  rw [simpleKInv_def, quantumDividedPower_e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus,
+    D.cartan_apply_self]
+
 /-- The rank-one commutator
 `Eᵢ^(m+1) Fᵢ - Fᵢ Eᵢ^(m+1) = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
 theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
@@ -585,14 +616,8 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
     have hE := mul_quantumDividedPower_self (e D q i) hm
     have hE' := mul_quantumDividedPower_self (q := qi) (e D q i)
       (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hm)
-    have hK : simpleK D q i * quantumDividedPower qi (e D q i) (m + 1) =
-        (qi ^ (2 : ℤ)) ^ (m + 1) • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i) := by
-      rw [simpleK_def, k_mul_quantumDividedPower_e, zpow_pairing_simpleTorus, D.cartan_apply_self]
-    have hK' : simpleKInv D q i * quantumDividedPower qi (e D q i) (m + 1) =
-        (qi ^ (-2 : ℤ)) ^ (m + 1) •
-          (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i) := by
-      rw [simpleKInv_def, k_mul_quantumDividedPower_e, map_neg, zpow_neg,
-        zpow_pairing_simpleTorus, D.cartan_apply_self, ← zpow_neg]
+    have hK := simpleK_mul_quantumDividedPower_e (D := D) (q := q) qi i (m + 1)
+    have hK' := simpleKInv_mul_quantumDividedPower_e (D := D) (q := q) qi i (m + 1)
     have hq1 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hm
     have hc1 := quantumInteger_succ_mul_zpow hq1 m
     have hc2 := quantumInteger_succ_mul_zpow_neg hq1 m

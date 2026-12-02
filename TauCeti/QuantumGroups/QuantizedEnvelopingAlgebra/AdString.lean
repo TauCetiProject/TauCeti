@@ -448,17 +448,8 @@ private theorem f_mul_k_toral_mul_sub (i j : ι) (s : ℤ) {m : ℕ}
           quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
   rw [← mul_assoc, f_mul_k_toral, smul_mul_assoc, mul_assoc, mul_assoc, ← smul_sub, ← mul_sub,
     ← neg_sub, quantumDividedPower_e_succ_mul_f_sub i m hm]
-  have hEK : quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleK D q i =
-      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m •
-        (simpleK D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-    rw [simpleK_def, quantumDividedPower_e_mul_k, zpow_neg, zpow_pairing_simpleTorus,
-      D.cartan_apply_self, ← zpow_neg]
-  have hEK' : quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleKInv D q i =
-      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m •
-        (simpleKInv D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-    rw [simpleKInv_def, quantumDividedPower_e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus,
-      D.cartan_apply_self]
-  simp only [mul_neg, smul_neg, mul_sub, mul_smul_comm, hEK, hEK', ← mul_assoc,
+  simp only [mul_neg, smul_neg, mul_sub, mul_smul_comm, quantumDividedPower_e_mul_simpleK,
+    quantumDividedPower_e_mul_simpleKInv, ← mul_assoc,
     k_toral_mul_simpleK, k_toral_mul_simpleKInv]
   module
 
@@ -491,8 +482,7 @@ private theorem k_toral_mul_dividedPower_mul_simpleKInv (i j : ι) (s : ℤ) (m 
       ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m •
         (k D q (D.simpleTorus j + (s - 1) • D.simpleTorus i) *
           quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-  rw [mul_assoc, simpleKInv_def, quantumDividedPower_e_mul_k, map_neg, neg_neg,
-    zpow_pairing_simpleTorus, D.cartan_apply_self, ← simpleKInv_def, mul_smul_comm, ← mul_assoc,
+  rw [mul_assoc, quantumDividedPower_e_mul_simpleKInv, mul_smul_comm, ← mul_assoc,
     k_toral_mul_simpleKInv]
 
 /-- Lowering the closed form by `Fᵢ`: the step `s → s + 1`.
