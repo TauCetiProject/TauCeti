@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Derivatives of fractional-linear maps
@@ -85,18 +86,14 @@ theorem hasDerivAt_deriv_comp_mul_add_div_mul_add {f : 𝕜 → 𝕜} (hz : m * 
       (deriv (deriv f) ((k * z + l) / (m * z + n)) * ((k * n - l * m) / (m * z + n) ^ 2) ^ 2 +
         deriv f ((k * z + l) / (m * z + n)) * (-2 * m * (k * n - l * m) / (m * z + n) ^ 3)) z := by
   have hT := hasDerivAt_mul_add_div_mul_add (k := k) (l := l) hz
-  -- Near `z` the denominator stays nonzero and `f` is differentiable at the image point.
-  have hopen : IsOpen {w : 𝕜 | m * w + n ≠ 0} :=
-    isOpen_ne_fun (continuous_const.mul continuous_id |>.add continuous_const) continuous_const
-  have hev : (fun w ↦ deriv f ((k * w + l) / (m * w + n)) *
-      deriv (fun w ↦ (k * w + l) / (m * w + n)) w) =ᶠ[𝓝 z]
-      deriv fun w ↦ f ((k * w + l) / (m * w + n)) := by
-    filter_upwards [hopen.mem_nhds hz, hT.continuousAt.tendsto.eventually hf] with w hw hfw
-    exact ((hfw.hasDerivAt.comp w (hasDerivAt_mul_add_div_mul_add hw)).deriv.trans
-      (by rw [(hasDerivAt_mul_add_div_mul_add hw).deriv])).symm
-  refine (((hf'.hasDerivAt.comp z hT).mul
-    (hasDerivAt_deriv_mul_add_div_mul_add hz)).congr_of_eventuallyEq hev.symm).congr_deriv ?_
-  rw [Function.comp_apply, hT.deriv]
-  ring
+  have hT' := hasDerivAt_deriv_mul_add_div_mul_add (k := k) (l := l) hz
+  -- The case `p = 1` of the second-order chain rule for `p · (f ∘ T)`.
+  have h := hasDerivAt_deriv_mul_comp (p := fun _ ↦ (1 : 𝕜))
+    (φ := fun w ↦ (k * w + l) / (m * w + n)) (F := f) (.of_forall fun _ ↦ differentiableAt_const _)
+    ((((continuous_const.mul continuous_id).add continuous_const).continuousAt.eventually_ne
+      hz).mono fun w hw ↦ (hasDerivAt_mul_add_div_mul_add hw).differentiableAt)
+    (hT.continuousAt.tendsto.eventually hf) (by simp) hT'.differentiableAt hf'
+  simpa only [one_mul, deriv_const', deriv_const, zero_mul, mul_zero, zero_add, hT.deriv,
+    hT'.deriv] using h
 
 end TauCeti

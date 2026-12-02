@@ -267,6 +267,24 @@ private theorem riemannPrefactor_mul_cpow_neg {α β γ a₁ b₁ z : ℂ}
   rw [cpow_neg, cpow_neg, ← mul_assoc, ← mul_inv, mul_inv_cancel₀ (riemannPrefactor_ne_zero hA hB),
     one_mul]
 
+/-- If `Q w = u ∘ ζ` on the open set `U`, for the reciprocal `Q` of the prefactor `P` of
+DLMF 15.11.7 and the Möbius variable `ζ`, then near each `z ∈ U` the function `P · (u ∘ ζ)` is
+`w`, and in particular its value at `z` is `w z`. -/
+private theorem riemannPrefactor_mul_comp_eventuallyEq {α β γ a₁ b₁ : ℂ} {U : Set ℂ}
+    (hU : IsOpen U)
+    (hUs : ∀ z ∈ U, (z - α) / (z - γ) ∈ slitPlane ∧ (z - β) / (z - γ) ∈ slitPlane)
+    {u w : ℂ → ℂ} (hwu : ∀ x ∈ U, ((x - α) / (x - γ)) ^ (-a₁) * ((x - β) / (x - γ)) ^ (-b₁) * w x =
+      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) {z : ℂ} (hz : z ∈ U) :
+    (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
+        u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) =ᶠ[𝓝 z] w ∧
+      ((z - α) / (z - γ)) ^ a₁ * ((z - β) / (z - γ)) ^ b₁ *
+        u ((z - α) * (β - γ) / ((z - γ) * (β - α))) = w z := by
+  have hev : (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
+      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) =ᶠ[𝓝 z] w :=
+    Filter.eventually_of_mem (hU.mem_nhds hz) fun x hx => by
+      simp only [← hwu x hx, riemannPrefactor_mul_cpow_neg (hUs x hx).1 (hUs x hx).2]
+  exact ⟨hev, hev.eq_of_nhds⟩
+
 /-- **DLMF 15.11.7**, from a solution `w` of Riemann's equation to a solution `u` of the
 hypergeometric equation: `u` is `w` divided by the prefactor, composed with the inverse of the
 Möbius variable. -/
@@ -326,14 +344,8 @@ private theorem exists_hypergeometricEquation_of_riemannEquation {α β γ a₁ 
   have h := riemannEquation_residual_eq_mul_hypergeometricEquation_residual hαβ hsum
     (hUs z hz).1 (hUs z hz).2 (crossRatio_def z β α γ ▸ hua z hz)
   simp only [crossRatio_def] at h
-  have hEq : Set.EqOn (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
-      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) w U := fun x hx => by
-    simp only [hu x hx, riemannPrefactor_mul_cpow_neg (hUs x hx).1 (hUs x hx).2]
-  have hev : (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
-      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) =ᶠ[𝓝 z] w :=
-    Filter.mem_of_superset (hU.mem_nhds hz) hEq
-  have hval : ((z - α) / (z - γ)) ^ a₁ * ((z - β) / (z - γ)) ^ b₁ *
-      u ((z - α) * (β - γ) / ((z - γ) * (β - α))) = w z := hEq hz
+  obtain ⟨hev, hval⟩ :=
+    riemannPrefactor_mul_comp_eventuallyEq hU hUs (fun x hx => (hu x hx).symm) hz
   rw [hev.deriv.deriv_eq, hev.deriv_eq, hval, hw' z hz] at h
   obtain ⟨h1, h2, h3⟩ := hne z hz
   exact (mul_eq_zero.mp h.symm).resolve_left (div_ne_zero (mul_ne_zero (mul_ne_zero
@@ -372,15 +384,9 @@ theorem riemannEquation_iff_hypergeometricEquation {α β γ a₁ a₂ b₁ b₂
   have h := analyticOnNhd_and_riemannEquation_of_hypergeometricEquation hαβ hsum hUs
     (fun z hz => crossRatio_def z β α γ ▸ Set.mem_image_of_mem _ hz) hu hu'
   simp only [crossRatio_def] at h
-  have hEq : Set.EqOn (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
-      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) w U := fun x hx => by
-    simp only [← hwu x hx, riemannPrefactor_mul_cpow_neg (hUs x hx).1 (hUs x hx).2]
-  refine ⟨h.1.differentiableOn.congr fun z hz => (hEq hz).symm, fun z hz => ?_⟩
-  have hev : (fun x => ((x - α) / (x - γ)) ^ a₁ * ((x - β) / (x - γ)) ^ b₁ *
-      u ((x - α) * (β - γ) / ((x - γ) * (β - α)))) =ᶠ[𝓝 z] w :=
-    Filter.mem_of_superset (hU.mem_nhds hz) hEq
-  have hval : ((z - α) / (z - γ)) ^ a₁ * ((z - β) / (z - γ)) ^ b₁ *
-      u ((z - α) * (β - γ) / ((z - γ) * (β - α))) = w z := hEq hz
+  refine ⟨h.1.differentiableOn.congr fun z hz =>
+    (riemannPrefactor_mul_comp_eventuallyEq hU hUs hwu hz).2.symm, fun z hz => ?_⟩
+  obtain ⟨hev, hval⟩ := riemannPrefactor_mul_comp_eventuallyEq hU hUs hwu hz
   have h2 := h.2 z hz
   rw [hev.deriv.deriv_eq, hev.deriv_eq, hval] at h2
   exact h2

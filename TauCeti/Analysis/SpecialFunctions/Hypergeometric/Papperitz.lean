@@ -126,10 +126,30 @@ theorem hypergeometricEquation_residual_eq_mul_riemannEquation_residual (a b c :
 /-! ### Möbius maps (DLMF 15.11.6) -/
 
 /-- Differences of images under the Möbius map `T(x) = (κx + ℓ)/(μx + ν)` with `κν − ℓμ = 1`. -/
-private theorem moebius_sub_moebius_of_det_eq_one {κ ℓ μ ν x y : ℂ} (hdet : κ * ν - ℓ * μ = 1)
+private theorem moebius_sub_moebius_of_det_eq_one {κ ℓ μ ν : ℂ} {T : ℂ → ℂ}
+    (hT : T = fun x => (κ * x + ℓ) / (μ * x + ν)) (hdet : κ * ν - ℓ * μ = 1) (x y : ℂ)
     (hx : μ * x + ν ≠ 0) (hy : μ * y + ν ≠ 0) :
-    (κ * x + ℓ) / (μ * x + ν) - (κ * y + ℓ) / (μ * y + ν) = (x - y) / ((μ * x + ν) * (μ * y + ν)) :=
-  by rw [moebius_sub_moebius hy hx, hdet, one_mul]
+    T x - T y = (x - y) / ((μ * x + ν) * (μ * y + ν)) := by
+  rw [hT, moebius_sub_moebius hy hx, hdet, one_mul]
+
+/-- **The first two derivatives of `f ∘ T`** for the Möbius map `T(x) = (κx + ℓ)/(μx + ν)` with
+`κν − ℓμ = 1`, at a point `z` off the pole of `T` where `f` is analytic at `T z`:
+`(f ∘ T)′(z) = f′(T z) (μz + ν)⁻²` and
+`(f ∘ T)′′(z) = f′′(T z) (μz + ν)⁻⁴ − 2μ f′(T z) (μz + ν)⁻³`. -/
+private theorem deriv_comp_moebius_of_det_eq_one {κ ℓ μ ν z : ℂ} {T f : ℂ → ℂ}
+    (hT : T = fun x => (κ * x + ℓ) / (μ * x + ν)) (hdet : κ * ν - ℓ * μ = 1)
+    (hz : μ * z + ν ≠ 0) (hf : AnalyticAt ℂ f (T z)) :
+    deriv (fun x => f (T x)) z = deriv f (T z) * ((μ * z + ν) ^ 2)⁻¹ ∧
+      deriv (deriv fun x => f (T x)) z = deriv (deriv f) (T z) * ((μ * z + ν) ^ 2)⁻¹ ^ 2 +
+        deriv f (T z) * (-2 * μ / (μ * z + ν) ^ 3) := by
+  subst hT
+  constructor
+  · have h := deriv_comp_mul_add_div_mul_add (k := κ) (l := ℓ) hz hf.differentiableAt
+    rwa [hdet, one_div] at h
+  · have h := (hasDerivAt_deriv_comp_mul_add_div_mul_add (k := κ) (l := ℓ) hz
+      (hf.eventually_analyticAt.mono fun _ h => h.differentiableAt)
+      hf.deriv.differentiableAt).deriv
+    rwa [hdet, one_div, mul_one] at h
 
 /-- The inverse `S(t) = (νt − ℓ)/(κ − μt)` of the Möbius map `T(z) = (κz + ℓ)/(μz + ν)` with
 `κν − ℓμ = 1` recovers `z` from `T z` off the pole of `T`. -/
@@ -145,6 +165,35 @@ private theorem moebiusInv_denom_ne_zero {κ ℓ μ ν z : ℂ} (hdet : κ * ν 
     (hz : μ * z + ν ≠ 0) : κ - μ * ((κ * z + ℓ) / (μ * z + ν)) ≠ 0 := by
   rw [sub_eq_neg_add, ← neg_mul]
   exact neg_mul_moebius_add_ne_zero (hdet ▸ one_ne_zero) hz
+
+/-- Off the pole of the inverse `S(t) = (νt − ℓ)/(κ − μt)` of `T(z) = (κz + ℓ)/(μz + ν)`, with
+`κν − ℓμ = 1`, the image `S t` is off the pole of `T`: `μ S(t) + ν = (κ − μt)⁻¹`. -/
+private theorem moebiusInv_denom_ne_zero' {κ ℓ μ ν t : ℂ} (hdet : κ * ν - ℓ * μ = 1)
+    (ht : κ - μ * t ≠ 0) : μ * ((ν * t - ℓ) / (κ - μ * t)) + ν ≠ 0 := by
+  have h : μ * ((ν * t - ℓ) / (κ - μ * t)) + ν = (κ - μ * t)⁻¹ := by
+    field_simp
+    linear_combination hdet
+  rw [h]
+  exact inv_ne_zero ht
+
+/-- The Möbius map `T(z) = (κz + ℓ)/(μz + ν)` with `κν − ℓμ = 1` recovers `t` from
+`S t = (νt − ℓ)/(κ − μt)` off the pole of `S`. -/
+private theorem moebius_moebiusInv {κ ℓ μ ν t : ℂ} (hdet : κ * ν - ℓ * μ = 1)
+    (ht : κ - μ * t ≠ 0) :
+    (κ * ((ν * t - ℓ) / (κ - μ * t)) + ℓ) / (μ * ((ν * t - ℓ) / (κ - μ * t)) + ν) = t := by
+  rw [div_eq_iff (moebiusInv_denom_ne_zero' hdet ht), mul_div_assoc', mul_div_assoc',
+    div_add' _ _ _ ht, div_add' _ _ _ ht, mul_div_assoc']
+  congr 1
+  ring
+
+/-- Near each point `z` off the pole of `T(x) = (κx + ℓ)/(μx + ν)`, with `κν − ℓμ = 1`, the
+composite `w ∘ S ∘ T` with the inverse `S(t) = (νt − ℓ)/(κ − μt)` is `w`. -/
+private theorem moebiusInv_comp_moebius_eventuallyEq {κ ℓ μ ν z : ℂ} (hdet : κ * ν - ℓ * μ = 1)
+    (hz : μ * z + ν ≠ 0) (w : ℂ → ℂ) :
+    (fun x => w ((ν * ((κ * x + ℓ) / (μ * x + ν)) - ℓ) / (κ - μ * ((κ * x + ℓ) / (μ * x + ν)))))
+      =ᶠ[𝓝 z] w :=
+  Filter.eventually_of_mem ((isOpen_ne_fun (by fun_prop : Continuous fun x : ℂ => μ * x + ν)
+    continuous_const).mem_nhds hz) fun x hx => congrArg w (moebiusInv_moebius hdet hx)
 
 /-- The set of `t` off the pole of `S(t) = (νt − ℓ)/(κ − μt)` with `S t ∈ U` is open for open
 `U`. -/
@@ -180,19 +229,9 @@ theorem riemannEquation_residual_comp_moebius {α β γ a₁ a₂ b₁ b₂ c₁
           (T γ - T α) * (T γ - T β) * c₁ * c₂ / (T z - T γ)) /
             ((T z - T α) * (T z - T β) * (T z - T γ)) * f (T z)) := by
   intro T
-  have h1 : deriv (fun x => f (T x)) z = deriv f (T z) * ((μ * z + ν) ^ 2)⁻¹ := by
-    have h := deriv_comp_mul_add_div_mul_add (k := κ) (l := ℓ) hz hf.differentiableAt
-    rwa [hdet, one_div] at h
-  have h2 : deriv (deriv fun x => f (T x)) z = deriv (deriv f) (T z) * ((μ * z + ν) ^ 2)⁻¹ ^ 2 +
-      deriv f (T z) * (-2 * μ / (μ * z + ν) ^ 3) := by
-    have h := (hasDerivAt_deriv_comp_mul_add_div_mul_add (k := κ) (l := ℓ) hz
-      (hf.eventually_analyticAt.mono fun _ h => h.differentiableAt)
-      hf.deriv.differentiableAt).deriv
-    rwa [hdet, one_div, mul_one] at h
+  obtain ⟨h1, h2⟩ := deriv_comp_moebius_of_det_eq_one (T := T) rfl hdet hz hf
   rw [h2, h1]
-  have hdiff (x y : ℂ) (hx : μ * x + ν ≠ 0) (hy : μ * y + ν ≠ 0) :
-      T x - T y = (x - y) / ((μ * x + ν) * (μ * y + ν)) :=
-    moebius_sub_moebius_of_det_eq_one hdet hx hy
+  have hdiff := moebius_sub_moebius_of_det_eq_one (T := T) rfl hdet
   rw [hdiff z α hz hα, hdiff z β hz hβ, hdiff z γ hz hγ, hdiff α β hα hβ, hdiff α γ hα hγ,
     hdiff β α hβ hα, hdiff β γ hβ hγ, hdiff γ α hγ hα, hdiff γ β hγ hβ]
   have hc2 : c₂ = 1 - a₁ - a₂ - b₁ - b₂ - c₁ := by linear_combination hsum
@@ -296,15 +335,12 @@ theorem riemannEquation_comp_moebius_iff {α β γ a₁ a₂ b₁ b₂ c₁ c₂
   · -- Pull back along `T`, and use `S ∘ T = id` near each point of `U`.
     intro hg
     have hTV (z : ℂ) (hz : z ∈ U) : T z ∈ {t | κ - μ * t ≠ 0 ∧ S t ∈ U} :=
-      ⟨by rw [sub_eq_neg_add, ← neg_mul]; exact hpole z (hUs z hz).1,
-        by rw [hST z (hUs z hz).1]; exact hz⟩
+      ⟨moebiusInv_denom_ne_zero hdet (hUs z hz).1, by rw [hST z (hUs z hz).1]; exact hz⟩
     have h := riemannEquation_comp_moebius (f := fun t => w (S t)) hdet hsum hα hβ hγ hV hUs hTV
     simp only [hTx] at h
     obtain ⟨h1, h2⟩ := h hg
     have hev (z : ℂ) (hz : z ∈ U) : (fun x => w (S (T x))) =ᶠ[𝓝 z] w :=
-      Filter.mem_of_superset ((isOpen_ne_fun (by fun_prop : Continuous fun x : ℂ => μ * x + ν)
-        continuous_const).mem_nhds
-        (hUs z hz).1) fun x hx => (congrArg w (hST x hx) : w (S (T x)) = w x)
+      moebiusInv_comp_moebius_eventuallyEq hdet (hUs z hz).1 w
     refine ⟨fun z hz => ((h1 z hz).differentiableAt (hU.mem_nhds hz)).congr_of_eventuallyEq
       (hev z hz).symm |>.differentiableWithinAt, fun z hz => ?_⟩
     have h3 := h2 z hz
@@ -333,19 +369,9 @@ theorem riemannEquation_residual_comp_moebius_of_pole {α β γ a₁ a₂ b₁ b
         ((T α - T β) * a₁ * a₂ / (T z - T α) + (T β - T α) * b₁ * b₂ / (T z - T β) + c₁ * c₂) /
           ((T z - T α) * (T z - T β)) * f (T z)) := by
   intro T
-  have h1 : deriv (fun x => f (T x)) z = deriv f (T z) * ((μ * z + ν) ^ 2)⁻¹ := by
-    have h := deriv_comp_mul_add_div_mul_add (k := κ) (l := ℓ) hz hf.differentiableAt
-    rwa [hdet, one_div] at h
-  have h2 : deriv (deriv fun x => f (T x)) z = deriv (deriv f) (T z) * ((μ * z + ν) ^ 2)⁻¹ ^ 2 +
-      deriv f (T z) * (-2 * μ / (μ * z + ν) ^ 3) := by
-    have h := (hasDerivAt_deriv_comp_mul_add_div_mul_add (k := κ) (l := ℓ) hz
-      (hf.eventually_analyticAt.mono fun _ h => h.differentiableAt)
-      hf.deriv.differentiableAt).deriv
-    rwa [hdet, one_div, mul_one] at h
+  obtain ⟨h1, h2⟩ := deriv_comp_moebius_of_det_eq_one (T := T) rfl hdet hz hf
   rw [h2, h1]
-  have hdiff (x y : ℂ) (hx : μ * x + ν ≠ 0) (hy : μ * y + ν ≠ 0) :
-      T x - T y = (x - y) / ((μ * x + ν) * (μ * y + ν)) :=
-    moebius_sub_moebius_of_det_eq_one hdet hx hy
+  have hdiff := moebius_sub_moebius_of_det_eq_one (T := T) rfl hdet
   rw [hdiff z α hz hα, hdiff z β hz hβ, hdiff α β hα hβ, hdiff β α hβ hα]
   have hc2 : c₂ = 1 - a₁ - a₂ - b₁ - b₂ - c₁ := by linear_combination hsum
   subst hc2
@@ -394,16 +420,8 @@ theorem riemannEquation_comp_moebius_iff_of_pole {α β γ a₁ a₂ b₁ b₂ c
   intro T S
   have hTx (z : ℂ) : (κ * z + ℓ) / (μ * z + ν) = T z := rfl
   have hST (z : ℂ) (hz : μ * z + ν ≠ 0) : S (T z) = z := moebiusInv_moebius hdet hz
-  have hS (t : ℂ) (ht : κ - μ * t ≠ 0) : -μ * t + κ ≠ 0 := by rwa [neg_mul, neg_add_eq_sub]
-  -- `T` inverts `S`, whose adjugate `T` has the same determinant `ν κ - (-ℓ)(-μ) = 1`
-  have hTS (t : ℂ) (ht : κ - μ * t ≠ 0) : T (S t) = t := by
-    have h := moebius_inv_moebius (a := ν) (b := -ℓ) (c := -μ) (d := κ) (t := t)
-      (by rw [show ν * κ - -ℓ * -μ = 1 by linear_combination hdet]; exact one_ne_zero) (hS t ht)
-    rwa [neg_mul, neg_add_eq_sub, neg_neg, ← sub_eq_add_neg, sub_neg_eq_add] at h
-  have hSz (t : ℂ) (ht : κ - μ * t ≠ 0) : μ * S t + ν ≠ 0 := by
-    have h := mul_moebius_inv_add (b := ℓ) (d := ν) (hS t ht)
-    rw [neg_mul, neg_add_eq_sub, hdet] at h
-    exact h ▸ one_div_ne_zero ht
+  have hTS (t : ℂ) (ht : κ - μ * t ≠ 0) : T (S t) = t := moebius_moebiusInv hdet ht
+  have hSz (t : ℂ) (ht : κ - μ * t ≠ 0) : μ * S t + ν ≠ 0 := moebiusInv_denom_ne_zero' hdet ht
   have hSd (t : ℂ) (ht : κ - μ * t ≠ 0) : AnalyticAt ℂ S t := by fun_prop (disch := exact ht)
   have hTd (z : ℂ) (hz : μ * z + ν ≠ 0) : AnalyticAt ℂ T z := by fun_prop (disch := exact hz)
   have hV : IsOpen {t | κ - μ * t ≠ 0 ∧ S t ∈ U} := isOpen_setOf_moebiusInv_mem hU
@@ -411,8 +429,7 @@ theorem riemannEquation_comp_moebius_iff_of_pole {α β γ a₁ a₂ b₁ b₂ c
     ⟨moebiusInv_denom_ne_zero hdet (hUs z hz).1, by rw [hST z (hUs z hz).1]; exact hz⟩
   -- Near each point of `U`, `(w ∘ S) ∘ T = w`.
   have hev (z : ℂ) (hz : z ∈ U) : (fun x => w (S (T x))) =ᶠ[𝓝 z] w :=
-    Filter.eventually_of_mem ((isOpen_ne_fun (by fun_prop : Continuous fun x : ℂ => μ * x + ν)
-      continuous_const).mem_nhds (hUs z hz).1) fun x hx => congrArg w (hST x hx)
+    moebiusInv_comp_moebius_eventuallyEq hdet (hUs z hz).1 w
   -- Both directions are the operator identity for `w ∘ S` at `z`, where `T z` is the point `t`.
   constructor
   · rintro ⟨hw, hw'⟩
