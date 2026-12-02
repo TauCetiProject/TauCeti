@@ -9,8 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBru
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.Topology.Algebra.Support
 
@@ -83,37 +85,8 @@ local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : Fract
 
 /-! ### Points of `K` -/
 
-/-- The trace dual of `I` is `𝔇⁻¹ I⁻¹`. -/
-private theorem coe_dual_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    ((𝔇⁻¹ * I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) := by
-  rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val,
-    ← FractionalIdeal.dual_eq_mul_inv]
-
-/-- `|d_K|^(1/2) ≠ 0`. -/
-private theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
-  (Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))).ne'
-
-open scoped Classical in
-/-- At a point of `K`, the indicator of an adelic ideal `I Ô` is the indicator of `I`. -/
-private theorem indicator_finiteAdelicIdeal_algebraMap (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (g : 𝔸f → ℂ) (γ : K) :
-    (finiteAdelicIdeal I : Set 𝔸f).indicator g (algebraMap K 𝔸f γ) =
-      ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator (fun x ↦ g (algebraMap K 𝔸f x)) γ := by
-  simp only [Set.indicator_apply, SetLike.mem_coe, algebraMap_mem_finiteAdelicIdeal_iff]
-
-open scoped Classical in
-/-- The indicator of a coset `y + I Ô` depends only on the coset. -/
-private theorem indicator_finiteAdelicIdeal_sub_congr (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    {y y' : 𝔸f} (h : y - y' ∈ finiteAdelicIdeal I) (x : 𝔸f) :
-    (finiteAdelicIdeal I : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - y') =
-      (finiteAdelicIdeal I : Set 𝔸f).indicator 1 (x - y) := by
-  have hiff : x - y' ∈ finiteAdelicIdeal I ↔ x - y ∈ finiteAdelicIdeal I := by
-    rw [← sub_add_sub_cancel x y y', add_mem_cancel_right h]
-  simp only [Set.indicator_apply, SetLike.mem_coe, Pi.one_apply, hiff]
-
 /-- On `K`, the finite character `ψ_f (-b γ)` is the phase `exp (2πi ⟨σ b, -T (σ γ)⟩)`. -/
-private theorem finiteAdeleAddChar_neg_algebraMap_mul (b γ : K) :
+theorem finiteAdeleAddChar_neg_algebraMap_mul (b γ : K) :
     (finiteAdeleAddChar K (-(algebraMap K 𝔸f b * algebraMap K 𝔸f γ)) : ℂ) =
       Complex.exp (2 * π * Complex.I * mixedInner K (mixedEmbedding K b)
         (-traceToEuclidean K (mixedEmbedding K γ))) := by
@@ -168,7 +141,8 @@ private theorem summable_mixedFourier_mul_mixedDual_idealLattice (φ : 𝓢(mixe
     (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (v : mixedSpace K) :
     Summable fun m : mixedDual K (idealLattice K I) ↦
       mixedFourier K φ m * Complex.exp (2 * π * Complex.I * mixedInner K v m) := by
-  let e := (idealLatticeEquivMixedDual (coe_dual_mul_inv I)).trans (Equiv.neg _)
+  let e := (idealLatticeEquivMixedDual (FractionalIdeal.coe_mk0_dual_one_mul_inv ℤ ℚ I)).trans
+    (Equiv.neg _)
   refine e.summable_iff.1 (Summable.of_norm_bounded (ZLattice.summable_norm_poisson_left
     (idealLattice K (𝔇⁻¹ * I⁻¹)) (mixedSchwartzFourier K φ) 0) fun ℓ ↦ ?_)
   have hphase (m : mixedSpace K) :
@@ -186,14 +160,14 @@ private theorem summable_mixedFourier_mul_mixedDual_idealLattice (φ : 𝓢(mixe
 open scoped Classical in
 /-- The constant of Poisson summation over `σ(I)`:
 `|d_K|^(1/2) covol(σ(I))⁻¹ = μ_f(I Ô) 2^{r₂}`. -/
-private theorem sqrt_abs_discr_mul_inv_covolume_idealLattice (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+theorem sqrt_abs_discr_mul_inv_covolume_idealLattice (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     (√|(discr K : ℝ)| : ℂ) * (ZLattice.covolume (idealLattice K I) : ℂ)⁻¹ =
       ((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℂ) * 2 ^ nrComplexPlaces K := by
   rw [covolume_idealLattice K I, finiteAdeleHaar_real_finiteAdelicIdeal I]
   -- With `√|d_K| ≠ 0` stated in `ℂ` and `(2⁻¹) ^ r` written as `(2 ^ r)⁻¹`, `field_simp`
   -- clears every factor and closes the goal.
   have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (sqrt_abs_discr_ne_zero (K := K))
+    Complex.ofReal_ne_zero.2 (sqrt_abs_cast_discr_pos K).ne'
   push_cast
   simp only [inv_pow]
   field_simp
@@ -229,7 +203,8 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
     simp only [adeleFourier_adeleTensor_indicator_algebraMap]
     rw [← hasSum_subtype_iff_indicator]
     let e := (coeIdealLatticeEquiv (𝔇⁻¹ * I⁻¹)).trans
-      ((idealLatticeEquivMixedDual (coe_dual_mul_inv I)).trans (Equiv.neg _))
+      ((idealLatticeEquivMixedDual (FractionalIdeal.coe_mk0_dual_one_mul_inv ℤ ℚ I)).trans
+        (Equiv.neg _))
     have h := ((summable_mixedFourier_mul_mixedDual_idealLattice φ I
       (mixedEmbedding K b)).hasSum.mul_left
         (((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℂ) * 2 ^ nrComplexPlaces K))
@@ -363,6 +338,6 @@ theorem tsum_algebraMap_eq_tsum_inv_sqrt_abs_discr_mul_adeleFourier {f : 𝔸[K]
     ∑' γ : K, f (algebraMap K 𝔸[K] γ) =
       ∑' γ : K, (√|(discr K : ℝ)| : ℂ)⁻¹ * adeleFourier K f (algebraMap K 𝔸[K] γ) := by
   rw [tsum_mul_left, tsum_adeleFourier_algebraMap hf,
-    inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 sqrt_abs_discr_ne_zero)]
+    inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 (sqrt_abs_cast_discr_pos K).ne')]
 
 end TauCeti.GlobalNumberFields
