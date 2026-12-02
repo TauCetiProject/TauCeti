@@ -329,6 +329,16 @@ theorem sectionEntry_smul
   ext f x
   simp [mul_left_comm]
 
+/-- The matrix entries of `s ↦ P (g · s)` are the matrix entries of `P` composed with the
+multiplication by `g`. -/
+theorem sectionEntry_comp_smul
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    sectionEntry t ψ hψ v t' χ hχ ℓ (P ∘ₗ (g • LinearMap.id)) =
+      sectionEntry t ψ hψ v t' χ hχ ℓ P ∘ₗ LinearMap.mulLeft ℂ g := by
+  ext f x
+  simp [mul_smul]
+
 /-- The matrix entry of `P` is `P` read along the cut-off frame section `ψ t⁻¹ v` and through the
 cut-off frame coefficient `χ ℓ(t' ·)`. -/
 theorem sectionEntry_eq_comp
@@ -548,11 +558,7 @@ theorem comp_smul_mem_sectionClassicalPseudodifferentialOperators
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     P ∘ₗ (g • LinearMap.id) ∈ sectionClassicalPseudodifferentialOperators m := by
   refine ⟨hP.1.comp (isSectionProperlySupported_id.smul_left g), fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (P ∘ₗ (g • LinearMap.id)) =
-      sectionEntry t ψ hψ v t' χ hχ ℓ P ∘ₗ LinearMap.mulLeft ℂ g := by
-    ext f x
-    simp [mul_smul]
-  rw [hentry]
+  rw [sectionEntry_comp_smul]
   exact comp_mulLeft_mem_classicalPseudodifferentialOperators (hP.2 t ψ hψ v t' χ hχ ℓ) g
 
 /-- **Membership is local.** A properly supported operator `P` between bundles is a classical
