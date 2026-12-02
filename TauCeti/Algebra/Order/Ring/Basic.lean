@@ -37,6 +37,10 @@ In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMo
 from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
 `a = b`.
 
+In a linearly ordered commutative ring, `s (n + 1) ≤ ε` with `n, s ≥ 0` and `ε > 0` gives
+`n s² < ε²`, turning a linear smallness bound into the quadratic one used for points near the
+faces of a Morse box, where `n` is the dimension.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -50,6 +54,8 @@ from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + 
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 * `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
+* `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
+  `ε > 0`.
 -/
 
 public section
@@ -153,5 +159,16 @@ theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrdere
       · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
   · rw [min_eq_right hyc]
     exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
+
+/-- In a linearly ordered commutative ring, a bound `s (n + 1) ≤ ε` with `n, s ≥ 0` and `ε > 0`
+gives `n s² < ε²`: indeed `n s² < (s (n + 1))²` unless `s = 0`. -/
+theorem mul_sq_lt_sq_of_mul_add_one_le {α : Type*} [CommRing α] [LinearOrder α]
+    [IsStrictOrderedRing α] {n s ε : α} (hn : 0 ≤ n) (hs : 0 ≤ s) (hε : 0 < ε)
+    (h : s * (n + 1) ≤ ε) : n * s ^ 2 < ε ^ 2 := by
+  have h₁ : (s * (n + 1)) ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ (mul_nonneg hs (by linarith)) h 2
+  rcases hs.eq_or_lt with rfl | hs'
+  · simpa using pow_pos hε 2
+  · nlinarith [mul_pos hs' hs', mul_nonneg hn (mul_nonneg hs hs),
+      mul_nonneg (mul_nonneg hn hn) (mul_nonneg hs hs)]
 
 end TauCeti
