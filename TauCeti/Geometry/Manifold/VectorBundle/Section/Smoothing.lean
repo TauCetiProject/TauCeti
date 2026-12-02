@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
@@ -21,11 +20,13 @@ for the compact derivative topology `ContMDiffSection.frameTopology` of these fr
 (`ContMDiffSection.dense_setOf_contMDiff`): every `C^N` section is a limit of smooth sections,
 with all chart derivatives of order at most `N` of its frame coefficients converging uniformly on
 compact sets. For a covering frame system this topology does not depend on the frames
-(`ContMDiffSection.frameTopology_eq_of_covers`). For finite `N = k` on a compact manifold it is
-the topology of the finite-atlas `C^k` norm (`ContMDiffSection.withSeminorms_finiteAtlasSeminorm`),
-so the smooth sections are dense in the Banach space of `C^k` sections. Examples are the `C^k`
-vector fields, the sections of the tangent bundle, and the `C^k` symmetric two-tensors, among
-which the Riemannian metrics form an open set.
+(`ContMDiffSection.frameTopology_eq_of_covers`). For a covering frame system and finite `N = k`
+on a compact manifold it is the topology of the finite-atlas `C^k` norm
+(`ContMDiffSection.withSeminorms_finiteAtlasSeminorm_of_cover`), so the smooth sections are dense
+in the Banach space of `C^k` sections. Examples are the `C^k` vector fields, the sections of the
+tangent bundle, and the `C^k` symmetric two-tensors, among which, on a compact manifold, the
+Riemannian metrics form an open set
+(`TauCeti.Manifold.isOpen_positiveDefiniteSymmetricSections_frameTopology`).
 
 This is the bundle version of the density of smooth maps,
 `ContMDiffMap.dense_setOf_contMDiff`, to which the proof reduces.
@@ -79,36 +80,19 @@ section Frame
 
 variable (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I] in
-/-- A section rebuilt from the coordinates `χ • g` in a trivialization, where the cutoff `χ` has
-support in the base set, is as regular as `χ` and `g`. -/
-private theorem contMDiff_sectionFromCoordinates_smul {n : ℕ∞ω} [ContMDiffVectorBundle n F V I]
-    {χ : M → ℝ} {g : M → F} (hχ : ContMDiff I 𝓘(ℝ) n χ) (hχt : _root_.tsupport χ ⊆ t.baseSet)
-    (hg : ContMDiff I 𝓘(ℝ, F) n g) :
-    ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
-      TotalSpace.mk' F x (t.sectionFromCoordinates (𝕜 := ℝ) (fun y ↦ χ y • g y) x) := by
-  intro x
-  by_cases hx : x ∈ t.baseSet
-  · exact (t.contMDiffOn_sectionFromCoordinates (𝕜 := ℝ) _ (hχ.smul hg).contMDiffOn).contMDiffAt
-      (t.open_baseSet.mem_nhds hx)
-  · -- Off the base set the cutoff vanishes near `x`, so the section is the zero section there.
-    refine (contMDiff_zeroSection ℝ V x).congr_of_eventuallyEq ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hx (hχt h)] with y hy
-    simp [Trivialization.sectionFromCoordinates_apply, hy, zeroSection]
-
 /-- The section `x ↦ t.symm x (χ x • g x)` built from a `C^N` map `g : M → F` and a smooth cutoff
 `χ` with support in the base set of `t`. -/
 private def cutoffSection {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ) ∞ χ)
     (hχt : _root_.tsupport χ ⊆ t.baseSet) (g : C^N⟮I, M; 𝓘(ℝ, F), F⟯) : Cₛ^N⟮I; F, V⟯ :=
-  ⟨t.sectionFromCoordinates (𝕜 := ℝ) (fun y ↦ χ y • g y),
-    contMDiff_sectionFromCoordinates_smul t (hχ.of_le (WithTop.coe_le_coe.2 le_top)) hχt
-      g.contMDiff⟩
+  ⟨fun x ↦ t.symmL ℝ x (χ x • g x),
+    t.contMDiff_section_symmL (𝕜 := ℝ) ((hχ.of_le (WithTop.coe_le_coe.2 le_top)).smul g.contMDiff)
+      ((tsupport_smul_subset_left _ _).trans hχt)⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 private theorem cutoffSection_apply {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ) ∞ χ)
     (hχt : _root_.tsupport χ ⊆ t.baseSet) (g : C^N⟮I, M; 𝓘(ℝ, F), F⟯) (x : M) :
     cutoffSection t hχ hχt g x = χ x • t.symmL ℝ x (g x) := by
-  simp [cutoffSection, Trivialization.sectionFromCoordinates_apply]
+  simp [cutoffSection]
 
 variable [LocallyCompactSpace E] {ι : Type*} (e : ι → Trivialization F (π F V))
   [∀ i, MemTrivializationAtlas (e i)] (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
@@ -138,16 +122,13 @@ private theorem continuous_cutoffSection {χ : M → ℝ} (hχ : ContMDiff I �
     congrFun (ContMDiffMap.coeFn_mk _ hA) x
   refine ((ContMDiffMap.continuous_clmApplyLinearMap A).comp
     (ContMDiffMap.continuous_restrict (U i))).congr fun g ↦ ContMDiffMap.ext fun x ↦ ?_
-  rw [comp_apply, ContMDiffMap.clmApplyLinearMap_apply, ContMDiffMap.restrict_apply,
-    Trivialization.frameCoordinates_apply, cutoffSection_apply, hAx]
-  simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearEquiv.coe_coe]
   by_cases hχx : χ x = 0
-  · simp only [hχx, zero_smul]
-    rw [← (e i).continuousLinearMapAt_apply_of_mem ℝ (hU i x.property), map_zero]
+  · simp [cutoffSection_apply, hAx, hχx,
+      ← (e i).continuousLinearMapAt_apply_of_mem ℝ (hU i x.property)]
   · have hx : (x : M) ∈ t.baseSet := hχt (subset_tsupport _ hχx)
-    rw [t.coordChangeL_apply (e i) ⟨hx, hU i x.property⟩, ← t.symmL_apply (R := ℝ) hx,
-      ← (e i).continuousLinearMapAt_apply_of_mem ℝ (hU i x.property),
-      ← (e i).continuousLinearMapAt_apply_of_mem ℝ (hU i x.property), map_smul]
+    simp [cutoffSection_apply, hAx, t.coordChangeL_apply (e i) ⟨hx, hU i x.property⟩,
+      ← t.symmL_apply (R := ℝ) hx,
+      ← (e i).continuousLinearMapAt_apply_of_mem ℝ (hU i x.property)]
 
 /-- **Smoothing in one frame.** The product `ψ • s` of a `C^N` section `s` with a `C^N` function
 `ψ` supported in the base set of a smooth trivialization is a limit of smooth sections, in every
@@ -175,13 +156,12 @@ private theorem smul_mem_closure_setOf_contMDiff_of_subset_baseSet [I.Boundaryle
     by_cases hψx : ψ x = 0
     · simp [c, hψx]
     · have hx : x ∈ _root_.tsupport ψ := subset_tsupport _ hψx
-      simp only [c, ContMDiffMap.coeFn_mk, (hχ1 x).1 hx, one_smul]
-      rw [← t.continuousLinearMapAt_apply_of_mem ℝ (hψt hx), map_smul,
-        t.symmL_continuousLinearMapAt (hψt hx)]
+      simp only [c, ContMDiffMap.coeFn_mk, (hχ1 x).1 hx, one_smul, map_smul]
+      simp [t.symmL_apply (R := ℝ) (hψt hx), hψt hx]
   rw [← hcs]
   exact map_mem_closure (continuous_cutoffSection t e U hU hχ hχt)
     (ContMDiffMap.dense_setOf_contMDiff c) fun g hg ↦
-      contMDiff_sectionFromCoordinates_smul t hχ hχt hg
+      t.contMDiff_section_symmL (𝕜 := ℝ) (hχ.smul hg) ((tsupport_smul_subset_left _ _).trans hχt)
 
 end Frame
 
@@ -236,9 +216,9 @@ theorem smul_mem_closure_setOf_contMDiff (s : Cₛ^N⟮I; F, V⟯) {ψ : C^N⟮I
 /-- **Smooth sections are dense in the `C^N` sections** of a smooth vector bundle over a
 σ-compact boundaryless manifold modelled on a finite-dimensional real space, for the frame
 topology of any specified family of smooth frames: every `C^N` section is a limit of smooth
-sections. For a covering frame system this topology does not depend on the frames, and for
-finite `N = k` on a compact manifold it is the topology of the finite-atlas `C^k` norm
-(`ContMDiffSection.withSeminorms_finiteAtlasSeminorm`). -/
+sections. For a covering frame system this topology does not depend on the frames, and for a
+covering frame system and finite `N = k` on a compact manifold it is the topology of the
+finite-atlas `C^k` norm (`ContMDiffSection.withSeminorms_finiteAtlasSeminorm_of_cover`). -/
 theorem dense_setOf_contMDiff :
     let _ := frameTopology (I := I) (n := N) e U hU
     Dense {s : Cₛ^N⟮I; F, V⟯ |
@@ -276,7 +256,6 @@ theorem dense_setOf_contMDiff :
     K.subset_interior_succ n (K.subset hn (hm (mem_image_of_mem _ hx)))
   filter_upwards [(isOpen_interior.preimage continuous_subtypeVal).mem_nhdsSet.2 hsub]
     with x hx
-  rw [comp_apply, TauCeti.Manifold.sectionFrameCoordinates_apply,
-    TauCeti.Manifold.sectionFrameCoordinates_apply, hψ', hψ1 n x (interior_subset hx), one_smul]
+  simp [hψ', hψ1 n x (interior_subset hx)]
 
 end ContMDiffSection
