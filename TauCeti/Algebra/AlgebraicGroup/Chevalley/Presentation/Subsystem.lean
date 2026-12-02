@@ -39,9 +39,9 @@ positive, and the generators commute. Grading the roots by degree, the generic c
 ordered products with their uniqueness in `G_sc(t)`,
 `TauCeti.DynkinType.ChevalleyDatum.list_prod_map_rootSubgroupPoints_inj_of_degree`.
 
-For every set `S` of roots and every root `ε` such that each root `jε + kγ` with `γ ∈ S` and
-`j, k > 0` lies in `S` again, the same commutator relations show that the generators at `ε`
-normalize `Û_S`.
+For every set `S` of roots and every root `ε` such that `ε + γ ≠ 0` for every `γ ∈ S` (that is,
+`-ε ∉ S`) and each root `jε + kγ` with `γ ∈ S` linearly independent from `ε` and `j, k > 0` lies
+in `S` again, the same commutator relations show that the generators at `ε` normalize `Û_S`.
 
 ## Main definitions
 
@@ -59,8 +59,8 @@ normalize `Û_S`.
   positive degree, Steinberg's homomorphism to `G_sc(t)` is injective on `Û_S`.
 
 * `TauCeti.DynkinType.range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup`: the
-  generators at a root `ε` normalize `Û_S` when `S` is closed under adding positive multiples of
-  `ε`.
+  generators at a root `ε` normalize `Û_S` when `-ε ∉ S` and `S` is closed under adding positive
+  multiples of `ε` to roots linearly independent from `ε`.
 
 ## References
 
