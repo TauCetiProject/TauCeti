@@ -54,8 +54,9 @@ theorem mul_completion_cost_le {n' d : ℕ} {x₁ b : ℝ}
     _ ≤ d * b := mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
 
 /-- The cost of the added basis vectors and the error in the determinant ratio fit within
-`3 d A (log b)^4`, where `A` is the product of the number of places and the large derivative
-order. The same bound works in dimension zero. -/
+`3 d A (log b)^4`, provided `b ≤ A * (log b)^4`, so this allowance absorbs the linear
+error in `b`. Here `A` is the product of the number of places and the large derivative order.
+The same bound works in dimension zero. -/
 theorem completion_cost_add_ratio_error_le {n' d : ℕ} {x₁ b A : ℝ}
     (hx₁ : 2 ≤ x₁) (hb : x₁ ^ 6 ≤ b) (hn' : (n' : ℝ) ≤ 4 / b ^ 2 * d)
     (herror : b ≤ A * Real.log b ^ 4) :
