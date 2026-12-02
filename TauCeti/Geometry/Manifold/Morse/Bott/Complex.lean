@@ -267,8 +267,9 @@ theorem negOnePow_bottCorrespondenceExponent_mul (C E D : ι) :
 `(-1)^λ_D (-1)^λ_C = -(-1)^d_CD`. -/
 theorem negOnePow_rank_mul_negOnePow_rank (C D : ι) :
     (rank D : ℤ).negOnePow * (rank C : ℤ).negOnePow = -(bottDegreeShift rank C D).negOnePow := by
-  rw [← neg_neg (rank C : ℤ).negOnePow, ← negOnePow_rank_mul_negOnePow_bottDegreeShift rank C D,
-    mul_neg, ← mul_assoc, Int.units_mul_self, one_mul]
+  -- every unit of `ℤ` is its own inverse, so writing products as quotients lets `simp` cancel
+  rw [← neg_eq_iff_eq_neg.2 (negOnePow_rank_mul_negOnePow_bottDegreeShift rank C D)]
+  simp [← Int.units_div_eq_mul]
 
 /-- The broken-face identity solved for the broken-face sign:
 `(-1)^λ_D (-1)^g_CD (-1)^g_CE (-1)^g_ED = -(-1)^s_CED`. -/
@@ -277,10 +278,9 @@ theorem negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul (C E D : ι)
         ((bottCorrespondenceExponent rank dim C E).negOnePow *
           (bottCorrespondenceExponent rank dim E D).negOnePow) =
       -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
-  rw [← neg_neg ((bottCorrespondenceExponent rank dim C E).negOnePow *
-      (bottCorrespondenceExponent rank dim E D).negOnePow),
-    ← negOnePow_bottCorrespondenceExponent_mul rank dim C E D, mul_neg, ← mul_assoc,
-    mul_comm (bottCorrespondenceExponent rank dim C D).negOnePow, Int.units_mul_self, one_mul]
+  -- every unit of `ℤ` is its own inverse, so writing products as quotients lets `simp` cancel
+  rw [← neg_eq_iff_eq_neg.2 (negOnePow_bottCorrespondenceExponent_mul rank dim C E D)]
+  simp [mul_comm, ← Int.units_div_eq_mul]
 
 /-- The chain-degree shift of a correspondence between components whose negative-normal ranks
 differ by one vanishes. -/
@@ -963,14 +963,14 @@ theorem boundary_comp_pushforward_of_comp_eq_zero
   have e₂ : (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
       ((bottCorrespondenceExponent rank dim C D).negOnePow * (rank C : ℤ).negOnePow) =
         -(bottDegreeShift rank C D).negOnePow := by
-    rw [mul_assoc, ← mul_assoc (bottCorrespondenceExponent rank dim C D).negOnePow,
-      Int.units_mul_self, one_mul, negOnePow_rank_mul_negOnePow_rank]
+    rw [← negOnePow_rank_mul_negOnePow_rank]
+    simp [← Int.units_div_eq_mul]
   have e₃ (E : ι) : (rank D : ℤ).negOnePow * (bottCorrespondenceExponent rank dim C D).negOnePow *
       ((bottCorrespondenceExponent rank dim E D).negOnePow *
         (bottCorrespondenceExponent rank dim C E).negOnePow) =
         -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
-    rw [mul_comm (bottCorrespondenceExponent rank dim E D).negOnePow,
-      negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul]
+    rw [← negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul]
+    simp [mul_comm]
   simp only [smul_add, Finset.smul_sum, smul_smul, smul_zero, Int.units_mul_self, one_smul, e₂,
     e₃, Units.neg_smul, Finset.sum_neg_distrib] at h
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply]
