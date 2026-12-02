@@ -33,7 +33,9 @@ carry the hypothesis, while the clopen-image statement is valid for an arbitrary
 ## Main results
 
 * `Subgroup.eq_iInf_sup_openNormalSubgroup`: a closed subgroup is the infimum of the
-  subgroups `N ⊔ U` with `U` open normal.
+  subgroups `N ⊔ U` with `U` open normal, and
+  `Subgroup.topologicalClosure_eq_iInf_sup_openNormalSubgroup`: the closure of any subgroup `H`
+  is the infimum of the `H ⊔ U`.
 * `Subgroup.exists_le_of_iInf_le_of_directed`: in a compact group, a directed family of closed
   subgroups whose infimum lies in an open subgroup has a member lying in it.
 * `Subgroup.exists_openSubgroup_le_subset_of_isClosed`: an open set containing a closed subgroup
@@ -102,6 +104,16 @@ theorem _root_.Subgroup.eq_iInf_sup_openNormalSubgroup (N : Subgroup G)
   obtain ⟨U₀, hU₀⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hKopen (Subgroup.one_mem K)
   exact hxK ((sup_le hKN fun y hy => hU₀ hy) (Subgroup.mem_iInf.mp hx U₀))
+
+/-- The closure of an arbitrary subgroup `H` of a profinite group is the infimum of the subgroups
+`H ⊔ U`, over the open normal subgroups `U` of `G`. -/
+theorem _root_.Subgroup.topologicalClosure_eq_iInf_sup_openNormalSubgroup (H : Subgroup G) :
+    H.topologicalClosure = ⨅ U : OpenNormalSubgroup G, H ⊔ U.toSubgroup := by
+  rw [Subgroup.eq_iInf_sup_openNormalSubgroup _ H.isClosed_topologicalClosure]
+  -- each `H ⊔ U` is open, hence closed, so it already contains the closure of `H`
+  refine iInf_congr fun U => le_antisymm (sup_le (H.topologicalClosure_minimal le_sup_left
+    (Subgroup.isClosed_of_isOpen _ (Subgroup.isOpen_mono le_sup_right
+      U.toOpenSubgroup.isOpen))) le_sup_right) (sup_le_sup_right H.le_topologicalClosure _)
 
 omit [IsTopologicalGroup G] [TotallyDisconnectedSpace G] in
 /-- **Compactness for directed families of closed subgroups.** In a compact group, if the
