@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 
+import Mathlib.Algebra.Homology.ShortComplex.Ab
+
 /-!
 # Degree zero Čech cohomology for a covering of a site
 
@@ -77,6 +79,17 @@ theorem quasiIsoAt_cechAugmentation_zero_of_coversTop {A : Type*} [Category* A] 
     [HasProducts.{w} A] [HasZeroObject A] [CategoryWithHomology A] (F : Sheaf J A) :
     QuasiIsoAt (cechAugmentation U hT F.obj) 0 :=
   (quasiIsoAt_cechAugmentation_zero_iff U hT F.obj).2 (isSheafFor_ofArrows_of_coversTop U hT hU F)
+
+/-- For a covering family, a degree-zero Čech cocycle of an abelian sheaf comes from a
+global section at the terminal object. -/
+theorem exists_global_of_cech_zero [HasProducts.{w} AddCommGrpCat.{w'}]
+    (F : Sheaf J AddCommGrpCat.{w'}) (x : ((cechComplexFunctor U).obj F.obj).X 0)
+    (hx : ((cechComplexFunctor U).obj F.obj).d 0 1 x = 0) :
+    ∃ s : F.obj.obj (op T), cechAugmentation₀ U hT F.obj s = x := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT F.obj).mp
+    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F)
+  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U hT F.obj)
+  exact (ShortComplex.ab_exact_iff S).mp (S.exact_of_f_is_kernel L) x hx
 
 variable [HasSheafify J AddCommGrpCat.{w'}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{w'})]
   [HasProducts.{w} AddCommGrpCat.{w'}]

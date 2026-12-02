@@ -24,6 +24,11 @@ measure hold for the restriction (`MeasureTheory.Measure.ae_le_ae_restrict_coe_o
 Spaces of functions on an open set `Ω` are built on `μ.restrict Ω`, so this identifies their
 whole-space instances with the spaces for `μ`.
 
+On a linearly ordered space with the order topology, a property of almost every point of
+`(a, b)` holds at almost every point close to `a` on the right: the filter `𝓝[>] a ⊓ ae μ` of
+essential right limits refines `ae (μ.restrict (Ioo a b))`
+(`TauCeti.nhdsGT_inf_ae_le_ae_restrict_Ioo`).
+
 On a finite type, the restriction of a measure to its points of finite mass is a finite measure
 (`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`).
 
@@ -42,7 +47,13 @@ into the first factor as `(s ∩ t) ∩ u` (`MeasureTheory.Measure.restrict_inte
 
 Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` cut out by a measurable label
 `a` into a countable type gives the measure of `S`
-(`MeasureTheory.tsum_measure_inter_preimage_singleton`).
+(`MeasureTheory.tsum_measure_inter_preimage_singleton`); for `S = univ`, summing the measures of
+the atoms `a ⁻¹' {i}` gives the total mass
+(`MeasureTheory.tsum_measure_preimage_singleton_eq_measure_univ`).
+
+Restricting the completion of a measure to any set gives the same value on every set as
+restricting the measure itself (`MeasureTheory.Measure.completion_restrict_apply`); no set needs to
+be null measurable.
 
 For a map `f` into a Lindelöf space, a measure is determined by its restrictions to the preimages
 of the sets of an open cover (`MeasureTheory.Measure.ext_of_restrict_preimage`).
@@ -101,6 +112,25 @@ theorem restrict_apply_le_restrict_inter_add_compl {α : Type*} [MeasurableSpace
     rw [restrict_apply_univ, Set.sdiff_eq, Set.inter_comm]
     exact le_restrict_apply _ _
 
+/-- Restricting the completion of `μ` to a set gives the same value on every set as restricting
+`μ` itself. Neither set needs to be measurable. -/
+@[simp]
+theorem completion_restrict_apply {α : Type*} [MeasurableSpace α] (μ : Measure α) (s t : Set α) :
+    μ.completion.restrict s t = μ.restrict s t := by
+  -- Both values are attained on measurable envelopes of `t`. A measurable envelope is null
+  -- measurable, and a null measurable envelope is measured as an intersection by both sides.
+  refine le_antisymm ?_ ?_
+  · obtain ⟨u, htu, hu, hut⟩ := exists_measurable_superset (μ.restrict s) t
+    have hu' : NullMeasurableSet u μ := hu.nullMeasurableSet
+    exact (measure_mono htu).trans_eq <| (restrict_apply (μ := μ.completion) hu').trans
+      ((restrict_apply hu).symm.trans hut)
+  · obtain ⟨u, htu, hu', hut⟩ : ∃ u : Set α, t ⊆ u ∧ NullMeasurableSet u μ ∧
+        μ.completion.restrict s u = μ.completion.restrict s t :=
+      exists_measurable_superset (μ.completion.restrict s) t
+    have hu : MeasurableSet[NullMeasurableSpace.instMeasurableSpace (μ := μ)] u := hu'
+    exact (measure_mono htu).trans_eq <| (restrict_apply₀ (hu'.mono restrict_le_self)).trans
+      ((restrict_apply (μ := μ.completion) hu).symm.trans hut)
+
 /-- **Locality of measures.** For a map `f` into a Lindelöf space, two measures that agree on the
 preimage of each set of an open cover are equal. -/
 theorem ext_of_restrict_preimage {α β ι : Type*} [MeasurableSpace α] [TopologicalSpace β]
@@ -124,6 +154,15 @@ theorem measure_preimage_inter_eq_of_map_restrict_eq_smul
     P (f ⁻¹' C ∩ H) = c * μ C := by
   simpa only [Measure.map_apply hf hC, Measure.restrict_apply (hf hC),
     smul_apply, smul_eq_mul] using congrArg (fun ν : Measure E ↦ ν C) h
+
+open Filter Topology in
+/-- Almost every point close to `a` on the right is almost every point of `(a, b)`: the filter
+`𝓝[>] a ⊓ ae μ` of essential right limits at `a` refines `ae (μ.restrict (Ioo a b))`. -/
+theorem nhdsGT_inf_ae_le_ae_restrict_Ioo {X : Type*} [TopologicalSpace X] [LinearOrder X]
+    [OrderTopology X] [MeasurableSpace X] {μ : Measure X} {a b : X} (hab : a < b) :
+    𝓝[>] a ⊓ ae μ ≤ ae (μ.restrict (Ioo a b)) :=
+  (le_inf inf_le_right (inf_le_left.trans (le_principal_iff.2 (Ioo_mem_nhdsGT hab)))).trans
+    le_ae_restrict
 
 end TauCeti
 
@@ -153,6 +192,13 @@ theorem tsum_measure_inter_preimage_singleton {α ι : Type*} [MeasurableSpace �
     fun i _ ↦ ha (measurableSet_singleton i)
   rw [tsum_univ (f := fun i ↦ μ.restrict S (a ⁻¹' {i}))] at this
   simpa [Measure.restrict_apply (ha (measurableSet_singleton _)), Set.inter_comm] using this
+
+/-- Summing the measures of the atoms `a ⁻¹' {i}` of a measurable label `a` into a countable type
+gives the total mass `μ univ`. -/
+theorem tsum_measure_preimage_singleton_eq_measure_univ {α ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] {μ : Measure α} {a : α → ι}
+    (ha : Measurable a) : ∑' i, μ (a ⁻¹' {i}) = μ univ := by
+  simpa using tsum_measure_inter_preimage_singleton (μ := μ) ha univ
 
 end MeasureTheory
 

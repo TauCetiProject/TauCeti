@@ -36,6 +36,18 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `Ideal.count_finprod_asIdeal_pow`: an ideal defined as a finite product `∏ᵥ 𝔭ᵥ ^ e v` has
   multiplicity `e v` at `v`. Mathlib's `FractionalIdeal.count_finprod` is the fractional-ideal form
   with integer exponents.
+* `IsDedekindDomain.HeightOneSpectrum.pairwise_isCoprime_pow`: powers of distinct height-one
+  primes are pairwise coprime.
+* `Ideal.count_prod_asIdeal_pow`: the multiplicity of a prime in a finite product of prime
+  powers is its exponent.
+* `Ideal.prod_asIdeal_pow_count_eq`: the prime-power factorisation over a finite set containing the
+  support.
+* `Ideal.prod_asIdeal_pow_eq_iff`: a finite product of prime powers over `S` equals a nonzero
+  ideal exactly when each exponent is its multiplicity in the ideal.
+* `Ideal.count_eq_zero_of_notMem_finite_factors`: primes outside the finite factor set have
+  multiplicity zero.
+* `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
+  any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -104,6 +116,12 @@ theorem le_count_associates_iff_le_pow {A : Type*} [CommRing A] [IsDedekindDomai
   rw [← Associates.prime_pow_dvd_iff_le (Associates.mk_ne_zero.mpr hJ) v.associates_irreducible,
     ← Associates.mk_pow, Associates.mk_le_mk_iff_dvd, Ideal.dvd_iff_le]
 
+/-- Powers of distinct height-one primes are pairwise coprime. -/
+theorem pairwise_isCoprime_pow {ι : Type*} (P : ι → HeightOneSpectrum R)
+    (hP : Function.Injective P) (a : ι → ℕ) :
+    Pairwise (Function.onFun IsCoprime fun k ↦ (P k).asIdeal ^ a k) :=
+  fun k l hkl ↦ (P k).isCoprime_pow_of_ne (P l) (fun h ↦ hkl (hP h)) _ _
+
 end IsDedekindDomain.HeightOneSpectrum
 
 namespace IsDedekindDomain
@@ -171,6 +189,75 @@ theorem count_finprod_asIdeal_pow {e : HeightOneSpectrum R → ℕ}
     FractionalIdeal.coeIdeal_finprod (nonZeroDivisors R) (FractionRing R) le_rfl]
   simp_rw [FractionalIdeal.coeIdeal_pow, ← zpow_natCast]
   exact FractionalIdeal.count_finprod (FractionRing R) v _ hexp
+
+/-- A nonzero ideal factors as the product of its prime powers over any finite set containing
+the primes with nonzero multiplicity. -/
+theorem prod_asIdeal_pow_count_eq {J : Ideal R} (hJ : J ≠ 0)
+    (S : Finset (HeightOneSpectrum R))
+    (hS : ∀ P ∉ S, (Associates.mk P.asIdeal).count (Associates.mk J).factors = 0) :
+    (∏ P : S, P.val.asIdeal ^ (Associates.mk P.val.asIdeal).count (Associates.mk J).factors) =
+      J := by
+  calc
+    _ = ∏ P ∈ S, P.asIdeal ^ (Associates.mk P.asIdeal).count (Associates.mk J).factors :=
+      Finset.prod_coe_sort _ _
+    _ = J := (finprod_eq_finsetProd_of_mulSupport_subset _ (by
+      intro P hP
+      by_contra hn
+      exact hP (by simp [hS P hn]))).symm.trans
+        (Ideal.finprod_heightOneSpectrum_factorization hJ)
+
+/-- In a finite product of powers of distinct height-one primes, the multiplicity of a prime
+in the indexing set is its given exponent. -/
+theorem count_prod_asIdeal_pow {S : Finset (HeightOneSpectrum R)} (e : S → ℕ) (P : S) :
+    (Associates.mk P.val.asIdeal).count
+      (Associates.mk (∏ Q : S, Q.val.asIdeal ^ e Q)).factors = e P := by
+  classical
+  let e' (Q : HeightOneSpectrum R) := if h : Q ∈ S then e ⟨Q, h⟩ else 0
+  have hS : (fun Q : HeightOneSpectrum R ↦ Q.asIdeal ^ e' Q).mulSupport ⊆ S := by
+    intro Q hQ
+    by_contra hn
+    exact hQ (by simp [e', Finset.mem_coe.not.mp hn])
+  have he := Ideal.count_finprod_asIdeal_pow (Set.Finite.subset S.finite_toSet hS) P.val
+  rw [finprod_eq_finsetProd_of_mulSupport_subset _ hS, ← Finset.prod_coe_sort] at he
+  have h (Q : S) : e' Q.val = e Q := dite_eq_left Q.property
+  simpa only [h] using he
+
+/-- A product of prime powers over a finite set equals a nonzero ideal exactly when its exponents
+are the multiplicities of that ideal. -/
+theorem prod_asIdeal_pow_eq_iff {S : Finset (HeightOneSpectrum R)} {J : Ideal R} (hJ : J ≠ 0)
+    (hS : ∀ P ∉ S, (Associates.mk P.asIdeal).count (Associates.mk J).factors = 0)
+    (e : S → ℕ) :
+    (∏ P : S, P.val.asIdeal ^ e P = J) ↔
+      ∀ P, e P = (Associates.mk P.val.asIdeal).count (Associates.mk J).factors := by
+  refine ⟨fun h P ↦ ?_, fun h ↦ ?_⟩
+  · rw [← h]
+    exact (count_prod_asIdeal_pow e P).symm
+  · rw [← prod_asIdeal_pow_count_eq hJ S hS]
+    exact Finset.prod_congr rfl fun P _ ↦ by rw [h P]
+
+/-- The multiplicity of a height-one prime outside the finite set of factors of a nonzero
+ideal is zero. -/
+theorem count_eq_zero_of_notMem_finite_factors {J : Ideal R} (hJ : J ≠ 0)
+    {P : HeightOneSpectrum R} (hP : P ∉ (Ideal.finite_factors hJ).toFinset) :
+    (Associates.mk P.asIdeal).count (Associates.mk J).factors = 0 := by
+  by_contra hne
+  exact hP ((Ideal.finite_factors hJ).mem_toFinset.mpr
+    ((Associates.count_ne_zero_iff_dvd hJ P.irreducible).mp hne))
+
+/-- **A nonzero ideal is the product of prime powers over the primes dividing it.** If `S` is the
+set of height-one primes dividing a nonzero ideal `I`, then `I = ∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` with every
+exponent nonzero. This is Mathlib's `Ideal.finprod_heightOneSpectrum_factorization` as a product
+over a prescribed `Finset` of primes. -/
+theorem exists_prod_asIdeal_pow_eq {I : Ideal R} (hI : I ≠ 0) {S : Finset (HeightOneSpectrum R)}
+    (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
+    ∃ e : HeightOneSpectrum R → ℕ, (∀ v ∈ S, e v ≠ 0) ∧ ∏ v ∈ S, v.asIdeal ^ e v = I := by
+  let e : HeightOneSpectrum R → ℕ := fun v ↦
+    (Associates.mk v.asIdeal).count (Associates.mk I).factors
+  have he (v : HeightOneSpectrum R) : e v ≠ 0 ↔ v ∈ S := by
+    rw [hS, Associates.count_ne_zero_iff_dvd hI v.irreducible]
+  refine ⟨e, fun v ↦ (he v).mpr, ?_⟩
+  exact (Finset.prod_coe_sort S (fun v ↦ v.asIdeal ^ e v)).symm.trans
+    (prod_asIdeal_pow_count_eq hI S (fun v hv ↦ not_ne_iff.mp ((he v).not.mpr hv)))
 
 end Ideal
 

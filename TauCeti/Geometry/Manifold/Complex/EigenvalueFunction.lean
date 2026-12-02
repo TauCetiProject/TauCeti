@@ -121,6 +121,19 @@ theorem Compatible.isRelEigenvalueVector_relEigenvalueFunction
   isRelEigenvalueVector_relEigenvalueVector_of_exists
     (hκ.exists_isRelEigenvalueVector_ddbarHermitianForm hα hφ)
 
+/-- A (1,1)-form with nonnegative values on complex lines has nonnegative relative eigenvalues. -/
+theorem Compatible.relEigenvalueFunction_zero_nonneg
+    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v])
+    (hpos : ∀ v : E, 0 ≤ α x ![v, I • v]) (i : Fin (finrank ℂ E)) :
+    0 ≤ relEigenvalueFunction E κ α 0 x i := by
+  obtain ⟨b, hb⟩ := (isRelEigenvalueVector_def _ _ _).mp
+    (hκ.isRelEigenvalueVector_relEigenvalueFunction (φ := (0 : X → ℝ)) hα contMDiffAt_const)
+  have hdiag := congrArg Complex.re (hb i i).2
+  simp only [ddbarHermitianForm_zero, twoFormHermitianForm_def, ite_true] at hdiag
+  -- The real part of the scalar embedded in `ℂ` is that scalar.
+  change α x ![b i, I • b i] = relEigenvalueFunction E κ α 0 x i at hdiag
+  exact hdiag ▸ hpos (b i)
+
 /-- **The eigenvalue function is the sorted eigenvalue vector.** Where `α` has type (1,1), an
 antitone eigenvalue vector of `H_{α + i ∂∂bar φ}(x)` relative to `h_x` is
 `λ_κ[α + i ∂∂bar φ](x)`. -/

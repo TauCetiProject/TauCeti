@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Product
 public import TauCeti.Geometry.ScatteringDiagram.Path.Subdivision
 public import Mathlib.GroupTheory.FreeGroup.Basic
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Signed crossing words through the walls of a polyhedral complex
@@ -28,9 +29,10 @@ that commute along common affine spans, evaluating the crossing word by `FreeGro
 the transport `Quiver.Path.wallPathProduct` (`Quiver.Path.lift_crossingWord`). Unlike that
 transport, the word imposes no relation between distinct walls, coplanar or not.
 
-The crossing word is multiplicative under concatenation, is inverted by reversal when the
-coorientations have the walls' directions as kernels, and is unchanged by positive rescaling of
-the coorientations and by subdivision of the path (`Quiver.Path.IsSubdivision.crossingWord_eq`).
+The crossing word is multiplicative under concatenation. When each coorientation's kernel lies
+in its wall's direction, reversal inverts the word, and nonzero signed rescaling is canceled
+by the generator map that inverts exactly the negatively rescaled generators. Positive rescaling
+and subdivision leave the word unchanged (`Quiver.Path.IsSubdivision.crossingWord_eq`).
 Passing to a complex with fewer walls keeps every admissible path admissible, and maps its
 crossing word by the homomorphism `TauCeti.FinitePolyhedralComplex.wallDeletion` killing the
 generators of the deleted walls (`Quiver.Path.crossingWord_restrictPrefunctor`).
@@ -221,6 +223,18 @@ theorem crossingLetter_smul (ν : C.walls → V →ₗ[ℝ] ℝ) (r : C.walls �
     C.crossingLetter (fun Q => r Q • ν Q) x y P = C.crossingLetter ν x y P := by
   simp [crossingLetter_def, mul_pos_iff_of_pos_left (hr P)]
 
+/-- Inverting a negatively rescaled generator recovers the original letter when the scale
+and the difference of the normal's endpoint evaluations are nonzero. -/
+@[simp]
+theorem lift_crossingLetter_smul_ite_inv (ν : C.walls → V →ₗ[ℝ] ℝ)
+    (r : C.walls → ℝ) (P : C.walls) (hν : ν P y.val - ν P x.val ≠ 0) (hr : r P ≠ 0) :
+    FreeGroup.lift (fun Q => if 0 < r Q then FreeGroup.of Q else (FreeGroup.of Q)⁻¹)
+        (C.crossingLetter (fun Q => r Q • ν Q) x y P) = C.crossingLetter ν x y P := by
+  have hv : ν P (y.val - x.val) ≠ 0 := by simpa only [map_sub] using hν
+  simp only [crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of, LinearMap.smul_apply,
+    smul_eq_mul]
+  exact ite_inv_zpow_ite_mul_pos hv hr (FreeGroup.of P)
+
 /-- Moving the end of a segment to an interior point at positive time preserves the crossing
 letters. -/
 theorem crossingLetter_subdivide_left (ν : C.walls → V →ₗ[ℝ] ℝ) {t : ℝ} (ht : 0 < t)
@@ -266,17 +280,17 @@ theorem segmentCrossingWord_self (ν : C.walls → V →ₗ[ℝ] ℝ) (e : x ⟶
     Set.eq_empty_iff_forall_notMem.mpr fun ⟨P, t⟩ hP =>
       x.notMem P (by simpa using ((mem_crossings x x P t).mp hP).2)
 
-/-- Reversing a segment inverts its crossing word, for coorientations whose kernels are the
-wall directions. -/
+/-- Reversing a segment inverts its crossing word if each coorientation's kernel lies in
+its wall's direction. -/
 @[simp]
 theorem segmentCrossingWord_reverse (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ P, LinearMap.ker (ν P) = (affineSpan ℝ (P : Set V)).direction) (e : x ⟶ y) :
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction) (e : x ⟶ y) :
     C.segmentCrossingWord ν (Quiver.reverse e) = (C.segmentCrossingWord ν e)⁻¹ := by
   have hl : (C.orderedCrossings e).map (fun a => C.crossingLetter ν y x a.1) =
       (C.orderedCrossings e).map (fun a => (C.crossingLetter ν x y a.1)⁻¹) := by
-    refine List.map_congr_left fun a ha => C.crossingLetter_swap ν a.1 fun hz => ?_
-    have ha := (mem_crossings x y a.1 a.2).mp ((C.mem_orderedCrossings e a).mp ha)
-    exact e.down.transverse a.1 ⟨a.2, ha.1, ha.2⟩ (hν a.1 ▸ hz)
+    refine List.map_congr_left fun a ha => C.crossingLetter_swap ν a.1 ?_
+    exact e.down.apply_sub_ne_zero_of_mem_crossings
+      ((C.mem_orderedCrossings e a).mp ha) (hν a.1)
   simp only [segmentCrossingWord_def, orderedCrossings_reverse, List.map_reverse,
     List.reverse_reverse, List.map_map, Function.comp_def]
   rw [hl, List.prod_inv_reverse]
@@ -288,6 +302,21 @@ theorem segmentCrossingWord_smul (ν : C.walls → V →ₗ[ℝ] ℝ) (r : C.wal
     (hr : ∀ P, 0 < r P) (e : x ⟶ y) :
     C.segmentCrossingWord (fun P => r P • ν P) e = C.segmentCrossingWord ν e := by
   simp only [segmentCrossingWord_def, crossingLetter_smul C ν r hr]
+
+/-- Inverting the negatively rescaled generators recovers the original segment word
+when all scales are nonzero and the normal kernels lie in their wall directions. -/
+@[simp]
+theorem lift_segmentCrossingWord_smul_ite_inv (ν : C.walls → V →ₗ[ℝ] ℝ)
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction)
+    (r : C.walls → ℝ) (hr : ∀ P, r P ≠ 0) (e : x ⟶ y) :
+    FreeGroup.lift (fun Q => if 0 < r Q then FreeGroup.of Q else (FreeGroup.of Q)⁻¹)
+        (C.segmentCrossingWord (fun Q => r Q • ν Q) e) = C.segmentCrossingWord ν e := by
+  simp only [segmentCrossingWord_def, map_list_prod, List.map_map, Function.comp_def]
+  congr 1
+  refine List.map_congr_left fun a ha =>
+    C.lift_crossingLetter_smul_ite_inv ν r a.1 ?_ (hr a.1)
+  simpa only [map_sub] using e.down.apply_sub_ne_zero_of_mem_crossings
+    ((C.mem_orderedCrossings e a).mp (List.mem_reverse.mp ha)) (hν a.1)
 
 /-- Inserting an allowed vertex at a time in `[0, 1]` splits a segment word into the words of
 the two subsegments, the later one on the left. -/
@@ -476,11 +505,11 @@ theorem crossingWord_comp (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z)
     (p.comp q).crossingWord ν = q.crossingWord ν * p.crossingWord ν := by
   simp only [crossingWord, weight_comp, MulOpposite.unop_mul]
 
-/-- Reversing a path inverts its crossing word, for coorientations whose kernels are the wall
-directions. -/
+/-- Reversing a path inverts its crossing word if each coorientation's kernel lies in
+its wall's direction. -/
 @[simp]
 theorem crossingWord_reverse (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ P, LinearMap.ker (ν P) = (affineSpan ℝ (P : Set V)).direction) :
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction) :
     p.reverse.crossingWord ν = (p.crossingWord ν)⁻¹ := by
   induction p with
   | nil => simp [Quiver.Path.reverse]
@@ -494,6 +523,21 @@ theorem crossingWord_smul (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[
   induction p with
   | nil => simp
   | cons p e ih => simp [ih, C.segmentCrossingWord_smul ν r hr]
+
+/-- Inverting the negatively rescaled generators recovers the original path word
+when all scales are nonzero and the normal kernels lie in their wall directions. -/
+@[simp]
+theorem lift_crossingWord_smul_ite_inv (p : AdmissiblePLPath x y)
+    (ν : C.walls → V →ₗ[ℝ] ℝ)
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction)
+    (r : C.walls → ℝ) (hr : ∀ P, r P ≠ 0) :
+    FreeGroup.lift (fun Q => if 0 < r Q then FreeGroup.of Q else (FreeGroup.of Q)⁻¹)
+        (p.crossingWord (fun Q => r Q • ν Q)) = p.crossingWord ν := by
+  induction p with
+  | nil => simp only [crossingWord_nil, map_one]
+  | cons p e ih =>
+    simp only [crossingWord_cons, map_mul, ih,
+      C.lift_segmentCrossingWord_smul_ite_inv ν hν r hr]
 
 /-- Subdividing a path by allowed interior vertices preserves its crossing word. -/
 theorem IsSubdivision.crossingWord_eq {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q)

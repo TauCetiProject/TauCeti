@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocallyFiniteSum
 
 /-!
 # Existence of formal adjoints
@@ -106,28 +107,13 @@ private theorem locallyFinite_glue (t : Cₛ^∞⟮I; F', W⟯) :
 
 /-- The operator `t ↦ ∑ᶠ i, Q i (ρ i • t)` glued from the operators `Q i` along a smooth
 partition of unity `ρ`. -/
-private def glue : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯ where
-  toFun t := ⟨fun y ↦ ∑ᶠ i, Q i (ρ i • t) y,
-    ContMDiff.finsum_section_of_locallyFinite (locallyFinite_glue ρ Q hQ t)
-      fun i ↦ (Q i (ρ i • t)).contMDiff⟩
-  map_add' t₁ t₂ := by
-    ext y
-    simp only [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.coeFn_mk]
-    rw [← finsum_add_distrib ((locallyFinite_glue ρ Q hQ t₁).point_finite y)
-      ((locallyFinite_glue ρ Q hQ t₂).point_finite y)]
-    exact finsum_congr fun i ↦ by
-      rw [smul_add (ρ i) t₁ t₂, map_add, ContMDiffSection.coe_add, Pi.add_apply]
-  map_smul' c t := by
-    ext y
-    simp only [ContMDiffSection.coe_smul, Pi.smul_apply, ContMDiffSection.coeFn_mk,
-      RingHom.id_apply]
-    rw [smul_finsum]
-    exact finsum_congr fun i ↦ by
-      rw [← smul_comm c (ρ i) t, map_smul, ContMDiffSection.coe_smul, Pi.smul_apply]
+private def glue : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯ :=
+  ContMDiffSection.locallyFiniteSum (fun i ↦ Q i ∘ₗ ContMDiffSection.smulLinearMap (ρ i))
+    (locallyFinite_glue ρ Q hQ)
 
 private theorem glue_apply (t : Cₛ^∞⟮I; F', W⟯) (y : M) :
     glue ρ Q hQ t y = ∑ᶠ i, Q i (ρ i • t) y :=
-  rfl
+  ContMDiffSection.locallyFiniteSum_apply _ _
 
 /-- Gluing operators of order at most `m` gives an operator of order at most `m`: if `t` lies in
 `I_x ^ (m + 1) Γ(W)`, so does each `ρ i • t`, and every piece vanishes at `x`. -/

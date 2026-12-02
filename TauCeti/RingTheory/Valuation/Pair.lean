@@ -31,6 +31,11 @@ valuation pair inside `F` (`ValuationSubring.isValuationPair_toSubring`).
 * `Subring.IsValuationPair.top_subring`: if `R ⊆ A` is a valuation pair, then `⊤ : Subring R` is a
   valuation pair.
 * `Subring.isValuationPair_top`: every `PreValuationRing A` is a valuation pair inside itself.
+* `Subring.IsValuationPair.pi`: the product `⨅ w, (R w).comap (Pi.evalRingHom B w)` of valuation
+  pairs `R w ⊆ B w` is a valuation pair in `∀ w, B w`.
+* `Subring.IsValuationPair.comap`: a valuation pair `R ⊆ B` pulls back along an injective ring
+  homomorphism `A →+* B` whose range contains `R`; for instance, the integral finite adeles of a
+  Dedekind domain form a valuation pair, as the pullback of the full product of local integers.
 * `ValuationSubring.isValuationPair_toSubring`: every valuation subring of a field is a valuation
   pair inside that field.
 
@@ -71,22 +76,6 @@ theorem isValuationPair_of_mem_or_mem {R : Subring A} (h : ∀ a b : A, a ∈ R 
   · refine ⟨0, IsIdempotentElem.zero, ?_⟩
     simpa [sup_le_iff, span_singleton_le_iff_mem] using hba
 
-/-- If `R ⊆ A` is a valuation pair, then `R` is a valuation pair inside itself. -/
-theorem IsValuationPair.top_subring {R : Subring A} (hR : R.IsValuationPair) :
-    (⊤ : Subring R).IsValuationPair := by
-  refine isValuationPair_iff.2 fun a b ↦ ?_
-  obtain ⟨e, he, hle⟩ := isValuationPair_iff.1 hR a.val b.val
-  let e' : (⊤ : Subring R) := ⟨e, trivial⟩
-  have lift_mem {x : R} (hx : x.val ∈ R ∙ (a.val - e * (a.val - b.val))) :
-      x ∈ (⊤ : Subring R) ∙ (a - e' * (a - b)) := by
-    obtain ⟨r, hr⟩ := mem_span_singleton.1 hx
-    exact mem_span_singleton.2
-      ⟨⟨r, trivial⟩, Subtype.ext (by simpa [Subring.smul_def, e'] using hr)⟩
-  refine ⟨e', Subtype.ext he.eq, sup_le ((span_singleton_le_iff_mem _ _).2 ?_)
-    ((span_singleton_le_iff_mem _ _).2 ?_)⟩
-  · exact lift_mem (le_sup_left.trans hle (mem_span_singleton_self _))
-  · exact lift_mem (le_sup_right.trans hle (mem_span_singleton_self _))
-
 /-- Every `PreValuationRing A` (in particular every `ValuationRing A`) is a valuation pair inside
 itself. -/
 theorem isValuationPair_top [PreValuationRing A] : (⊤ : Subring A).IsValuationPair :=
@@ -94,6 +83,72 @@ theorem isValuationPair_top [PreValuationRing A] : (⊤ : Subring A).IsValuation
     obtain ⟨c, hc | hc⟩ := PreValuationRing.cond a b
     · exact Or.inr (mem_span_singleton.2 ⟨⟨c, trivial⟩, by simp [Subring.smul_def, mul_comm, hc]⟩)
     · exact Or.inl (mem_span_singleton.2 ⟨⟨c, trivial⟩, by simp [Subring.smul_def, mul_comm, hc]⟩)
+
+section Pi
+
+variable {σ : Type*} {B : σ → Type*} [∀ w, CommRing (B w)]
+
+/-- If every `R w ⊆ B w` is a valuation pair, then so is the product subring
+`⨅ w, (R w).comap (Pi.evalRingHom B w)` of `∀ w, B w`, the families `x` with `x w ∈ R w` for all
+`w`. For instance, the integers `∏ w, O w` of a product of fields `∏ w, F w` with valuation
+subrings `O w` form a valuation pair (with `ValuationSubring.isValuationPair_toSubring`). -/
+theorem IsValuationPair.pi {R : ∀ w, Subring (B w)} (hR : ∀ w, (R w).IsValuationPair) :
+    (⨅ w, (R w).comap (Pi.evalRingHom B w)).IsValuationPair := by
+  set S := ⨅ w, (R w).comap (Pi.evalRingHom B w)
+  have hS (x : ∀ w, B w) : x ∈ S ↔ ∀ w, x w ∈ R w := by simp [S, mem_iInf]
+  refine isValuationPair_iff.2 fun a b ↦ ?_
+  choose e he hle using fun w ↦ isValuationPair_iff.1 (hR w) (a w) (b w)
+  have mul_mem {x : ∀ w, B w} (hx : ∀ w, x w ∈ R w ∙ (a w - e w * (a w - b w))) :
+      x ∈ S ∙ (a - (fun w ↦ (e w : B w)) * (a - b)) := by
+    choose r hr using fun w ↦ mem_span_singleton.1 (hx w)
+    refine mem_span_singleton.2
+      ⟨⟨fun w ↦ r w, (hS _).2 fun w ↦ (r w).property⟩, funext fun w ↦ ?_⟩
+    simpa [Subring.smul_def] using hr w
+  refine ⟨⟨fun w ↦ e w, (hS _).2 fun w ↦ (e w).property⟩,
+    Subtype.ext (funext fun w ↦ congrArg Subtype.val (he w).eq), sup_le ?_ ?_⟩ <;>
+    refine (span_singleton_le_iff_mem _ _).2 (mul_mem fun w ↦ ?_)
+  · exact le_sup_left.trans (hle w) (mem_span_singleton_self _)
+  · exact le_sup_right.trans (hle w) (mem_span_singleton_self _)
+
+end Pi
+
+section Comap
+
+variable {B : Type*} [CommRing B]
+
+/-- A valuation pair `R ⊆ B` pulls back along an injective ring homomorphism `f : A →+* B` whose
+range contains `R`: then `R.comap f` is a valuation pair in `A`. The idempotent and the
+multipliers that witness the condition in `B` lie in `R`, hence come from `A`. -/
+theorem IsValuationPair.comap {R : Subring B} (hR : R.IsValuationPair) {f : A →+* B}
+    (hf : Function.Injective f) (hRf : R ≤ f.range) : (R.comap f).IsValuationPair := by
+  have lift (x : R) : ∃ y : R.comap f, f y = x := by
+    obtain ⟨y, hy⟩ := hRf x.property
+    exact ⟨⟨y, by simp [hy]⟩, hy⟩
+  refine isValuationPair_iff.2 fun a b ↦ ?_
+  obtain ⟨e, he, hle⟩ := isValuationPair_iff.1 hR (f a) (f b)
+  obtain ⟨e', he'⟩ := lift e
+  -- a multiple in `B` of `f (a - e' * (a - b))` by an element of `R` is a multiple in `A`
+  have mem_of_mem {x : A} (hx : f x ∈ R ∙ (f a - e * (f a - f b))) :
+      x ∈ R.comap f ∙ (a - e' * (a - b)) := by
+    obtain ⟨r, hr⟩ := mem_span_singleton.1 hx
+    obtain ⟨r', hr'⟩ := lift r
+    refine mem_span_singleton.2 ⟨r', hf ?_⟩
+    simpa [Subring.smul_def, hr', he'] using hr
+  refine ⟨e', ?_, sup_le ((span_singleton_le_iff_mem _ _).2 ?_)
+    ((span_singleton_le_iff_mem _ _).2 ?_)⟩
+  · refine Subtype.ext (hf ?_)
+    simpa [he'] using congrArg Subtype.val he.eq
+  · exact mem_of_mem (le_sup_left.trans hle (mem_span_singleton_self _))
+  · exact mem_of_mem (le_sup_right.trans hle (mem_span_singleton_self _))
+
+/-- If `R ⊆ A` is a valuation pair, then `R` is a valuation pair inside itself: `⊤ : Subring R` is
+the pullback of `R` along the inclusion `R.subtype`. -/
+theorem IsValuationPair.top_subring {R : Subring A} (hR : R.IsValuationPair) :
+    (⊤ : Subring R).IsValuationPair := by
+  have h : R.comap R.subtype = ⊤ := eq_top_iff.2 fun x _ ↦ x.property
+  simpa [h] using hR.comap Subtype.coe_injective (range_subtype R).ge
+
+end Comap
 
 end Subring
 

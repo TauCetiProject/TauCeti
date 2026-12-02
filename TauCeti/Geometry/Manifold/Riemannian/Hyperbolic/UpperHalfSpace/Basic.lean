@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
@@ -52,6 +54,9 @@ this with completeness to construct a `TauCeti.HyperbolicMetric`.
   norm forms.
 * `TauCeti.UpperHalfSpace.contMDiff_coe_comp_iff`: a map into the upper half-space is `C^n` iff
   its composite with the inclusion into `E × ℝ` is.
+* `TauCeti.UpperHalfSpace.tangentSpaceCastModel_mfderiv` and
+  `TauCeti.UpperHalfSpace.tangentSpaceCastModel_curveVelocity`: differentials and curve velocities
+  can be computed in the ambient coordinates.
 * `TauCeti.UpperHalfSpace.isPretransitive_isom`: the isometry group of the upper half-space model
   acts transitively on it.
 
@@ -110,6 +115,12 @@ instance [SecondCountableTopology E] : SecondCountableTopology (UpperHalfSpace E
   inferInstanceAs (SecondCountableTopology (upperHalfSpaceOpens E))
 
 variable {E}
+
+instance instMeasurableSpace : MeasurableSpace (UpperHalfSpace E) :=
+  borel _
+
+instance instBorelSpace : BorelSpace (UpperHalfSpace E) :=
+  ⟨rfl⟩
 
 /-- The point of `E × ℝ` represented by a point of the upper half-space. -/
 @[coe]
@@ -260,6 +271,34 @@ theorem contMDiff_coe_comp_iff
   TauCeti.ContMDiff.subtypeVal_comp_iff (upperHalfSpaceOpens E)
     (f : M → upperHalfSpaceOpens E)
 
+/-- The differential of a map from a normed space into upper half-space is the derivative of
+its ambient coordinate map. -/
+theorem tangentSpaceCastModel_mfderiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : F → UpperHalfSpace E} {x : F} {L : F →L[ℝ] WithLp 2 (E × ℝ)}
+    (h : HasFDerivAt (fun y ↦ (f y : WithLp 2 (E × ℝ))) L x) (v : F) :
+    tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (f x)
+      (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, WithLp 2 (E × ℝ)) f x v) = L v := by
+  have h1 : mfderiv 𝓘(ℝ, F) 𝓘(ℝ, WithLp 2 (E × ℝ))
+      ((Subtype.val : upperHalfSpaceOpens E → WithLp 2 (E × ℝ)) ∘ f) x v =
+      mfderiv 𝓘(ℝ, F) 𝓘(ℝ, WithLp 2 (E × ℝ)) f x v :=
+    TauCeti.Manifold.mfderiv_subtype_val_comp_apply _
+  -- Unfold the composed subtype inclusion to the ambient coercion. simp cannot type-check
+  -- h1 at its default transparency because it must also unfold the model tangent spaces.
+  change (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, WithLp 2 (E × ℝ))
+    (fun y ↦ (f y : WithLp 2 (E × ℝ))) x v) = _ at h1
+  rw [mfderiv_eq_fderiv, h.fderiv] at h1
+  exact h1.symm
+
+/-- The velocity of a curve in upper half-space is the derivative of its ambient coordinate
+curve. -/
+theorem tangentSpaceCastModel_curveVelocity {γ : ℝ → UpperHalfSpace E} {t : ℝ}
+    {v : WithLp 2 (E × ℝ)} (h : HasDerivAt (fun s ↦ (γ s : WithLp 2 (E × ℝ))) v t) :
+    tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (γ t)
+      (TauCeti.Manifold.curveVelocity 𝓘(ℝ, WithLp 2 (E × ℝ)) γ t) = v := by
+  rw [TauCeti.Manifold.curveVelocity_apply]
+  refine (tangentSpaceCastModel_mfderiv h.hasFDerivAt 1).trans ?_
+  simp
+
 /-- The tangent trivializations of the upper half-space do not depend on the base point. -/
 theorem trivializationAt_eq (α x : UpperHalfSpace E) :
     trivializationAt (WithLp 2 (E × ℝ)) (TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ))) α =
@@ -285,21 +324,23 @@ theorem tangentSpaceCastModel_symm_trivializationAt (α x : UpperHalfSpace E)
     Bundle.Trivialization.symmL_apply _ (FiberBundle.mem_baseSet_trivializationAt' _)] at h
   exact h
 
-/-- If a self-map `f` of the upper half-space is the restriction of a map `A` of `E × ℝ` with
-derivative `L` at `x`, then the differential of `f` at `x` is `L`. -/
-theorem tangentSpaceCastModel_mfderiv_apply {f : UpperHalfSpace E → UpperHalfSpace E}
-    {A : WithLp 2 (E × ℝ) → WithLp 2 (E × ℝ)} {L : WithLp 2 (E × ℝ) →L[ℝ] WithLp 2 (E × ℝ)}
+/-- If a map `f` between upper half-spaces is the restriction of a map `A` from `E × ℝ` to
+`F × ℝ` with derivative `L` at `x`, then the differential of `f` at `x` is `L`. -/
+theorem tangentSpaceCastModel_mfderiv_apply
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : UpperHalfSpace E → UpperHalfSpace F}
+    {A : WithLp 2 (E × ℝ) → WithLp 2 (F × ℝ)} {L : WithLp 2 (E × ℝ) →L[ℝ] WithLp 2 (F × ℝ)}
     {x : UpperHalfSpace E}
     (hA : HasFDerivAt A L (x : WithLp 2 (E × ℝ))) (hcomp : coe ∘ f = A ∘ coe)
     (v : TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) x) :
-    tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) (f x)
-        (mfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (E × ℝ)) f x v) =
+    tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (F × ℝ)) (f x)
+        (mfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (F × ℝ)) f x v) =
       L (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x v) := by
   -- Read the base point of `hA` as a point of the open subset, as in the general lemma.
   have hA' : HasFDerivAt A L (show upperHalfSpaceOpens E from x).val := hA
   have h := TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq
-    (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (I' := 𝓘(ℝ, WithLp 2 (E × ℝ)))
-    (U := upperHalfSpaceOpens E) (V := upperHalfSpaceOpens E) (f := f) hcomp v
+    (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (I' := 𝓘(ℝ, WithLp 2 (F × ℝ)))
+    (U := upperHalfSpaceOpens E) (V := upperHalfSpaceOpens F) (f := f) hcomp v
   rw [hA'.hasMFDerivAt.mfderiv] at h
   -- `tangentSpaceCastModel` is the identity of the model.
   exact h

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # Conjugation on the Bessel-potential spaces
@@ -191,20 +192,16 @@ theorem MemSobolev.ofReal_compLp (hu : MemSobolev s p (u : 𝓢'(E, F))) (ℓ : 
   set L : F →L[ℂ] ℂ := StrongDual.extendRCLike ℓ
   have hL := hu.compLp L
   have hc := hL.compLp_conj (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+  rw [Lp.starL_compLp] at hc
   have heq : (Complex.ofRealCLM.compLp (ℓ.compLp u) : Lp ℂ p volume) =
-      (2⁻¹ : ℂ) • (L.compLp u + (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp
-        (L.compLp u)) := by
+      (2⁻¹ : ℂ) • (L.compLp u + star (L.compLp u)) := by
     refine Lp.ext ?_
     filter_upwards [Complex.ofRealCLM.coeFn_compLp (ℓ.compLp u), ℓ.coeFn_compLp u,
-      Lp.coeFn_smul (2⁻¹ : ℂ) (L.compLp u + (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp
-        (L.compLp u)),
-      Lp.coeFn_add (L.compLp u) ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp
-        (L.compLp u)),
-      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.coeFn_compLp (L.compLp u),
+      Lp.coeFn_smul (2⁻¹ : ℂ) (L.compLp u + star (L.compLp u)),
+      Lp.coeFn_add (L.compLp u) (star (L.compLp u)), Lp.coeFn_star (L.compLp u),
       L.coeFn_compLp u] with x h₁ h₂ h₃ h₄ h₅ h₆
-    rw [h₁, h₂, h₃, Pi.smul_apply, h₄, Pi.add_apply, h₅, h₆]
-    simp only [Complex.ofRealCLM_apply, ContinuousLinearEquiv.coe_coe, starL_apply,
-      RCLike.star_def, Complex.add_conj, smul_eq_mul]
+    rw [h₁, h₂, h₃, Pi.smul_apply, h₄, Pi.add_apply, h₅, Pi.star_apply, h₆]
+    simp only [Complex.ofRealCLM_apply, RCLike.star_def, Complex.add_conj, smul_eq_mul]
     have hre : (L (u x)).re = ℓ (u x) := StrongDual.re_extendRCLike_apply (𝕜 := ℂ) ℓ (u x)
     rw [hre]
     push_cast

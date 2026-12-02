@@ -92,7 +92,6 @@ def mulLeftCLM (A : E → F →L[ℂ] G) (hA : A.HasTemperateGrowth)
   ∑ k, postcomp φ s p q (Module.finBasis ℂ (F →L[ℂ] G) k) ∘L
     smulLeftCLM F φ s p q
       (LinearMap.toContinuousLinearMap ((Module.finBasis ℂ (F →L[ℂ] G)).coord k) ∘ A)
-      (hA.continuousLinearMap_comp _)
       (by
         obtain ⟨M, hM⟩ := exists_forall_norm_iteratedFDeriv_le_of_forall_exists hbd
         exact fun n hn ↦ ⟨_, ContinuousLinearMap.norm_iteratedFDeriv_comp_left_le_of_forall_le _
@@ -163,7 +162,7 @@ theorem exists_norm_mulLeftCLM_le (φ : ContDiffBump (0 : E)) {N : ℕ} (hN : |s
   calc _ ≤ ∑ k, ‖b k‖ * (C * (‖LinearMap.toContinuousLinearMap (b.coord k)‖ * M)) := by
         refine (norm_sum_le _ _).trans ?_
         refine Finset.sum_le_sum fun k _ ↦ (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-        exact mul_le_mul (norm_postcomp_le _) (hmul _ _
+        exact mul_le_mul (norm_postcomp_le _) (hmul _
           (ContinuousLinearMap.norm_iteratedFDeriv_comp_left_le_of_forall_le
             (LinearMap.toContinuousLinearMap (b.coord k)) (hA.1.of_le (mod_cast le_top)) hAM))
           (norm_nonneg _) (norm_nonneg _)
@@ -183,16 +182,27 @@ theorem mulLeftCLM_const (L : F →L[ℂ] G)
 omit [FiniteDimensional ℂ G] in
 /-- **Scalar functions.** Multiplication by `x ↦ g x • id` is the multiplication
 `TauCeti.BesovSpace.smulLeftCLM` by the scalar function `g`. -/
-theorem mulLeftCLM_smul_id {g : E → ℂ} (hg : g.HasTemperateGrowth)
+theorem mulLeftCLM_smul_id {g : E → ℂ}
     (hbdg : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     (hA : (fun x ↦ g x • ContinuousLinearMap.id ℂ F).HasTemperateGrowth)
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x,
       ‖iteratedFDeriv ℝ n (fun x ↦ g x • ContinuousLinearMap.id ℂ F) x‖ ≤ C) :
     mulLeftCLM φ s p q (fun x ↦ g x • ContinuousLinearMap.id ℂ F) hA hbd =
-      smulLeftCLM F φ s p q g hg hbdg := by
+      smulLeftCLM F φ s p q g hbdg := by
   ext1 u
   ext1
-  rw [toDistr_mulLeftCLM, TemperedDistribution.mulLeftCLM_smul_id hg, toDistr_smulLeftCLM]
+  rw [toDistr_mulLeftCLM, toDistr_smulLeftCLM]
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · ext
+    exact Subsingleton.elim _ _
+  -- For `F ≠ 0`, `g` is a coordinate of `x ↦ g x • id`, so it has temperate growth.
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℂ) hv
+  have hg : g.HasTemperateGrowth := by
+    convert hA.continuousLinearMap_comp (ℓ ∘L ContinuousLinearMap.apply ℂ F v) using 1
+    ext x
+    simp [hℓ]
+  rw [TemperedDistribution.mulLeftCLM_smul_id hg]
 
 /-- **Additivity.** Multiplication by `A + B` is the sum of the multiplications by `A` and by
 `B`. -/

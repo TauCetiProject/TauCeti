@@ -373,6 +373,14 @@ theorem sIntegralUnits_eq_units_sIntegralAdeles (S : Set (HeightOneSpectrum R)) 
   rw [mem_sIntegralUnits_iff_mem_sIntegralAdeles, Submonoid.mem_units_iff]
   exact Iff.rfl
 
+/-- Dividing a finite adele by an `S`-integral unit preserves and reflects `S`-integrality. -/
+theorem inv_mul_mem_sIntegralAdeles_iff {S : Set (HeightOneSpectrum R)} {u : 𝔸ᶠ[R, K]ˣ}
+    (hu : u ∈ sIntegralUnits R K S) (x : 𝔸ᶠ[R, K]) :
+    (↑u⁻¹ : 𝔸ᶠ[R, K]) * x ∈ sIntegralAdeles R K S ↔ x ∈ sIntegralAdeles R K S := by
+  obtain ⟨hu, hinv⟩ := mem_sIntegralUnits_iff_mem_sIntegralAdeles.mp hu
+  refine ⟨fun hx ↦ ?_, fun hx ↦ mul_mem hinv hx⟩
+  simpa only [← mul_assoc, Units.mul_inv, one_mul] using mul_mem hu hx
+
 /-- A finite idele is an everywhere-integral unit exactly when both it and its inverse are
 integral at every place. -/
 theorem mem_integralUnits_iff_forall_mem_adicCompletionIntegers {x : 𝔸ᶠ[R, K]ˣ} :

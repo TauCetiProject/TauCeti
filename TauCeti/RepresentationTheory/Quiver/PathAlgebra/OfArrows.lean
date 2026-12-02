@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Homomorphisms from a path algebra prescribed on arrows
@@ -184,7 +185,7 @@ theorem liftAlgHomOfArrows_unique (φ : pathAlgebra k Q →ₐ[k] A)
 theorem range_liftAlgHomOfArrows :
     (liftAlgHomOfArrows k e he f hl hr).range =
       Algebra.adjoin k (Set.range e ∪ Set.range fun a : Σ i j : Q, i ⟶ j => f a.2.2) := by
-  rw [← Algebra.map_top, ← adjoin_vertexIdempotents_union_arrows, AlgHom.map_adjoin]
+  rw [← Algebra.adjoin_image_eq_range _ adjoin_vertexIdempotents_union_arrows]
   congr 1
   simp [Set.image_union, ← Set.range_comp, Function.comp_def]
 

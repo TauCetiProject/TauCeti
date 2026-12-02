@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+public import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Positive cohomology assignments
@@ -57,6 +58,22 @@ that is constant near none of the points of a finite `σ⁻¹(Z)`, every local c
 `Z` (`TauCeti.PositiveCohomologyAssignment.charge_eq_zero_iff`). These are the multiplicities that
 the reconstruction attaches to the components of the curve.
 
+Positive cohomology assignments to closed sets can be added. A `J`-holomorphic disc has
+nonnegative integer (`TauCeti.PositiveCohomologyAssignment.charge_nonneg`). So the integers
+of assignments `A₁` and `A₂` to closed sets `Z₁` and `Z₂` add up to an assignment to `Z₁ ∪ Z₂`
+(`TauCeti.PositiveCohomologyAssignment.add`), and more generally those of finitely many
+assignments `A i` to closed sets `Zs i` to an assignment to `⋃ i, Zs i`
+(`TauCeti.PositiveCohomologyAssignment.sum`); closedness makes the preimage of each set compact
+when that of the union is. Multiplying the integers by a positive integer `m` gives an assignment
+`m • A` to the same set, an action of the monoid `ℕ+` that distributes over sums
+(`TauCeti.PositiveCohomologyAssignment.smul_add'`,
+`TauCeti.PositiveCohomologyAssignment.smul_sum`). These operations are intended to model the sum
+of two cycles of curves and the weighted cycle `∑ i, m i C i`. At isolated points, local charges
+add under sums and scale under positive multiples
+(`TauCeti.PositiveCohomologyAssignment.localCharge_add`,
+`TauCeti.PositiveCohomologyAssignment.localCharge_sum`,
+`TauCeti.PositiveCohomologyAssignment.localCharge_smul`).
+
 Positive cohomology assignments are natural. An injective pseudoholomorphic map
 `f : (Y', J') → (Y, J)` pulls a positive cohomology assignment to `Z` back to one to `f⁻¹(Z)`,
 giving a disc `σ` in `Y'` the integer of `f ∘ σ`
@@ -73,6 +90,9 @@ built.
 
 * `TauCeti.PositiveCohomologyAssignment J Z`: a positive cohomology assignment to `Z`.
 * `TauCeti.PositiveCohomologyAssignment.localCharge`: the local charge of a disc at a point.
+* `TauCeti.PositiveCohomologyAssignment.add`, `TauCeti.PositiveCohomologyAssignment.sum`: the sum
+  of assignments to closed sets, an assignment to their union.
+* `m • A`: the positive multiple of an assignment by `m : ℕ+`, an action of the monoid `ℕ+`.
 * `TauCeti.PositiveCohomologyAssignment.comap`: pullback along an injective pseudoholomorphic map.
 * `TauCeti.PositiveCohomologyAssignment.restrictOpen`: restriction to an open subset.
 * `TauCeti.PositiveCohomologyAssignment.pullback`: transport by a diffeomorphism.
@@ -93,6 +113,14 @@ built.
   is zero exactly when `σ` misses `Z`.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_pos_of_finite`: a `J`-holomorphic disc meeting
   `Z` in a finite set has positive local charge at each point of `σ⁻¹(Z)`.
+* `TauCeti.PositiveCohomologyAssignment.charge_nonneg`: a `J`-holomorphic disc has nonnegative
+  integer.
+* `TauCeti.PositiveCohomologyAssignment.localCharge_add`,
+  `TauCeti.PositiveCohomologyAssignment.localCharge_sum`,
+  `TauCeti.PositiveCohomologyAssignment.localCharge_smul`: local charges at isolated points add
+  under sums and scale under positive multiples.
+* `TauCeti.PositiveCohomologyAssignment.smul_add'`,
+  `TauCeti.PositiveCohomologyAssignment.smul_sum`: positive multiples distribute over sums.
 * `TauCeti.PositiveCohomologyAssignment.charge_restrictOpen`,
   `TauCeti.PositiveCohomologyAssignment.localCharge_restrictOpen`: a disc in an open subset `U` has
   the same integer and the same local charges for the restricted assignment as in `Y`.
@@ -455,6 +483,177 @@ theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : �
   by_cases hz : σ z ∈ Z
   · exact (A.localCharge_pos_of_finite s hs u hu hhol hz).le
   · exact (A.localCharge_eq_zero_of_notMem s hs fun hzs ↦ hz ((hs z).2 hzs)).ge
+
+/-! ### Sums and positive multiples -/
+
+/-- A `J`-holomorphic disc has nonnegative integer. A constant disc meeting `Z` cannot occur,
+since its preimage of `Z` would be the whole noncompact disc. -/
+theorem charge_nonneg (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) : 0 ≤ A.charge σ h := by
+  by_cases hZ : ∃ z, σ z ∈ Z
+  · by_cases hnc : ∃ z w, σ z ≠ σ w
+    · exact (A.charge_pos σ h u hu hhol hnc hZ).le
+    · obtain ⟨z, hz⟩ := hZ
+      refine absurd (h.of_isClosed_subset isClosed_univ fun w _ ↦ ?_) (noncompact_univ 𝔻)
+      by_contra hw
+      exact hnc ⟨z, w, fun e ↦ hw (show σ w ∈ Z from e ▸ hz)⟩
+  · exact (A.charge_eq_zero σ h fun z hz ↦ hZ ⟨z, hz⟩).ge
+
+/-- The **positive multiple** `m • A` of a positive cohomology assignment, giving a disc `m` times
+its integer for `A`. -/
+instance : SMul ℕ+ (PositiveCohomologyAssignment J Z) where
+  smul m A :=
+    { charge σ h := (m : ℕ) * A.charge σ h
+      charge_eq_zero σ h hZ := by rw [A.charge_eq_zero σ h hZ, mul_zero]
+      charge_eq_of_homotopy F hF h₀ h₁ := by rw [A.charge_eq_of_homotopy F hF h₀ h₁]
+      charge_comp o σ h θ hθ h' := by rw [A.charge_comp o σ h θ hθ h', mul_left_comm]
+      charge_eq_sum σ h c r hc hr hdisj hcov h' := by
+        rw [A.charge_eq_sum σ h c r hc hr hdisj hcov h', Finset.mul_sum]
+      charge_pos σ h u hu hhol hnc hZ :=
+        mul_pos (by exact_mod_cast m.pos) (A.charge_pos σ h u hu hhol hnc hZ) }
+
+/-- The integer of a disc for `m • A` is `m` times its integer for `A`. -/
+@[simp]
+theorem charge_smul (m : ℕ+) (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
+    (m • A).charge σ h = (m : ℕ) * A.charge σ h :=
+  (rfl)
+
+/-- Positive multiples of positive cohomology assignments form an action of the monoid `ℕ+`. -/
+instance : MulAction ℕ+ (PositiveCohomologyAssignment J Z) where
+  one_smul A := ext fun σ h ↦ by simp
+  mul_smul m n A := ext fun σ h ↦ by simp [mul_assoc]
+
+/-- At an isolated point `z` of a compact `σ⁻¹(Z)`, the local charge of `σ` for `m • A` is `m`
+times its local charge for `A`. -/
+theorem localCharge_smul (m : ℕ+) {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) {z : 𝔻} {R : ℝ}
+    (hR : 0 < R) (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
+    (m • A).localCharge σ z = (m : ℕ) * A.localCharge σ z := by
+  obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
+  rw [(m • A).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso,
+    A.localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso, charge_smul]
+
+/-- The **sum** of positive cohomology assignments `A₁` and `A₂` to closed sets `Z₁` and `Z₂`: the
+assignment to `Z₁ ∪ Z₂` giving a disc the sum of its integers for `A₁` and for `A₂`. It is intended
+to model the sum of two cycles of pseudoholomorphic curves. Since `Z₁` and `Z₂` are closed, a disc
+with compact preimage of `Z₁ ∪ Z₂` has compact preimages of `Z₁` and of `Z₂`. -/
+def add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
+    (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) :
+    PositiveCohomologyAssignment J (Z₁ ∪ Z₂) where
+  charge σ h :=
+    A₁.charge σ (h.preimage_of_isClosed_subset σ.continuous h₁ subset_union_left) +
+      A₂.charge σ (h.preimage_of_isClosed_subset σ.continuous h₂ subset_union_right)
+  charge_eq_zero σ _ hZ := by
+    rw [A₁.charge_eq_zero σ _ fun z hz ↦ hZ z (.inl hz),
+      A₂.charge_eq_zero σ _ fun z hz ↦ hZ z (.inr hz), add_zero]
+  charge_eq_of_homotopy F hF _ _ := by
+    rw [A₁.charge_eq_of_homotopy F (hF.preimage_of_isClosed_subset
+        F.continuous h₁ subset_union_left),
+      A₂.charge_eq_of_homotopy F (hF.preimage_of_isClosed_subset
+        F.continuous h₂ subset_union_right)]
+  charge_comp o σ _ θ hθ _ := by rw [A₁.charge_comp o σ _ θ hθ, A₂.charge_comp o σ _ θ hθ, mul_add]
+  charge_eq_sum σ _ c r hc hr hdisj hcov _ := by
+    rw [A₁.charge_eq_sum σ _ c r hc hr hdisj fun z hz ↦ hcov z (.inl hz),
+      A₂.charge_eq_sum σ _ c r hc hr hdisj fun z hz ↦ hcov z (.inr hz), Finset.sum_add_distrib]
+  charge_pos σ _ u hu hhol hnc hZ := by
+    obtain ⟨z, hz | hz⟩ := hZ
+    · exact add_pos_of_pos_of_nonneg (A₁.charge_pos σ _ u hu hhol hnc ⟨z, hz⟩)
+        (A₂.charge_nonneg σ _ u hu hhol)
+    · exact add_pos_of_nonneg_of_pos (A₁.charge_nonneg σ _ u hu hhol)
+        (A₂.charge_pos σ _ u hu hhol hnc ⟨z, hz⟩)
+
+/-- The integer of a disc for `A₁.add A₂` is the sum of its integers for `A₁` and for `A₂`. -/
+@[simp]
+theorem charge_add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
+    (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) (σ : C(𝔻, Y))
+    (h : IsCompact (σ ⁻¹' (Z₁ ∪ Z₂))) :
+    (A₁.add A₂ h₁ h₂).charge σ h =
+      A₁.charge σ (h.preimage_of_isClosed_subset σ.continuous h₁ subset_union_left) +
+        A₂.charge σ (h.preimage_of_isClosed_subset σ.continuous h₂ subset_union_right) :=
+  (rfl)
+
+/-- The positive multiple of a sum of assignments is the sum of the positive multiples. The prime
+keeps the root `smul_add` visible inside this namespace. -/
+theorem smul_add' (m : ℕ+) {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
+    (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) :
+    m • A₁.add A₂ h₁ h₂ = (m • A₁).add (m • A₂) h₁ h₂ :=
+  ext fun σ h ↦ by simp [mul_add]
+
+/-- **Local charges add.** At an isolated point `z` of a compact `σ⁻¹(Z₁ ∪ Z₂)`, the local charge
+of `σ` for `A₁.add A₂` is the sum of its local charges for `A₁` and for `A₂`. -/
+theorem localCharge_add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
+    (A₂ : PositiveCohomologyAssignment J Z₂) (h₁ : IsClosed Z₁) (h₂ : IsClosed Z₂) {σ : C(𝔻, Y)}
+    (hσ : IsCompact (σ ⁻¹' (Z₁ ∪ Z₂))) {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    (hiso : ∀ w, σ w ∈ Z₁ ∪ Z₂ → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
+    (A₁.add A₂ h₁ h₂).localCharge σ z = A₁.localCharge σ z + A₂.localCharge σ z := by
+  obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
+  have hiso₁ (w : 𝔻) (hw : σ w ∈ Z₁) := hiso w (.inl hw)
+  have hiso₂ (w : 𝔻) (hw : σ w ∈ Z₂) := hiso w (.inr hw)
+  rw [(A₁.add A₂ h₁ h₂).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso,
+    A₁.localCharge_eq_charge_comp_subdisc (hσ.preimage_of_isClosed_subset σ.continuous h₁
+      subset_union_left) hc hr hrR hiso₁,
+    A₂.localCharge_eq_charge_comp_subdisc (hσ.preimage_of_isClosed_subset σ.continuous h₂
+      subset_union_right) hc hr hrR hiso₂]
+  exact charge_add A₁ A₂ h₁ h₂ _ _
+
+/-- The **sum** of positive cohomology assignments `A i` to finitely many closed sets `Zs i`: the
+assignment to `⋃ i, Zs i` giving a disc the sum of its integers for the `A i`. With positive
+multiples `m i • A i`, it is intended to model the weighted cycle `∑ i, m i C i` of
+pseudoholomorphic curves. Since the `Zs i` are closed, a disc with compact preimage of their union
+has compact preimage of each of them. -/
+def sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y} (A : ∀ i, PositiveCohomologyAssignment J (Zs i))
+    (hZ : ∀ i, IsClosed (Zs i)) : PositiveCohomologyAssignment J (⋃ i, Zs i) where
+  charge σ h :=
+    ∑ i, (A i).charge σ (h.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i))
+  charge_eq_zero σ _ hZ' := Finset.sum_eq_zero fun i _ ↦
+    (A i).charge_eq_zero σ _ fun z hz ↦ hZ' z (mem_iUnion.2 ⟨i, hz⟩)
+  charge_eq_of_homotopy F hF _ _ := Finset.sum_congr rfl fun i _ ↦
+    (A i).charge_eq_of_homotopy F (hF.preimage_of_isClosed_subset
+      F.continuous (hZ i) (subset_iUnion Zs i)) _ _
+  charge_comp o σ _ θ hθ _ := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (A i).charge_comp o σ _ θ hθ _
+  charge_eq_sum σ _ c r hc hr hdisj hcov _ := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ (A i).charge_eq_sum σ _ c r hc hr hdisj
+      (fun z hz ↦ hcov z (mem_iUnion.2 ⟨i, hz⟩)) _
+  charge_pos σ _ u hu hhol hnc hZ' := by
+    obtain ⟨z, hz⟩ := hZ'
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hz
+    exact Finset.sum_pos' (fun j _ ↦ (A j).charge_nonneg σ _ u hu hhol)
+      ⟨i, Finset.mem_univ i, (A i).charge_pos σ _ u hu hhol hnc ⟨z, hi⟩⟩
+
+/-- The integer of a disc for the sum of the `A i` is the sum of its integers for the `A i`. -/
+@[simp]
+theorem charge_sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
+    (A : ∀ i, PositiveCohomologyAssignment J (Zs i)) (hZ : ∀ i, IsClosed (Zs i)) (σ : C(𝔻, Y))
+    (h : IsCompact (σ ⁻¹' ⋃ i, Zs i)) :
+    (sum A hZ).charge σ h =
+      ∑ i, (A i).charge σ
+        (h.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i)) :=
+  (rfl)
+
+/-- The positive multiple of a sum of assignments is the sum of the positive multiples. -/
+theorem smul_sum (m : ℕ+) {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
+    (A : ∀ i, PositiveCohomologyAssignment J (Zs i)) (hZ : ∀ i, IsClosed (Zs i)) :
+    m • sum A hZ = sum (fun i ↦ m • A i) hZ :=
+  ext fun σ h ↦ by simp [Finset.mul_sum]
+
+/-- **Local charges add.** At an isolated point `z` of a compact `σ⁻¹(⋃ i, Zs i)`, the local charge
+of `σ` for the sum of the `A i` is the sum of its local charges for the `A i`. -/
+theorem localCharge_sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
+    (A : ∀ i, PositiveCohomologyAssignment J (Zs i)) (hZ : ∀ i, IsClosed (Zs i)) {σ : C(𝔻, Y)}
+    (hσ : IsCompact (σ ⁻¹' ⋃ i, Zs i)) {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    (hiso : ∀ w, σ w ∈ ⋃ i, Zs i → (w : ℂ) ∈ ball (z : ℂ) R → w = z) :
+    (sum A hZ).localCharge σ z = ∑ i, (A i).localCharge σ z := by
+  obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
+  have hσi (i : ι) : IsCompact (σ ⁻¹' Zs i) :=
+    hσ.preimage_of_isClosed_subset σ.continuous (hZ i) (subset_iUnion Zs i)
+  have hisoi (i : ι) (w : 𝔻) (hw : σ w ∈ Zs i) := hiso w (mem_iUnion.2 ⟨i, hw⟩)
+  rw [(sum A hZ).localCharge_eq_charge_comp_subdisc hσ hc hr hrR hiso, charge_sum]
+  exact Finset.sum_congr rfl fun i _ ↦
+    ((A i).localCharge_eq_charge_comp_subdisc (hσi i) hc hr hrR (hisoi i)).symm
 
 /-! ### Naturality -/
 

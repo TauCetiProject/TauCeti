@@ -7,7 +7,13 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
+public import TauCeti.MeasureTheory.Constructions.Polish.Units
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Group.Units
+import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The multiplicative Haar measures of `ℝˣ` and `ℂˣ`
@@ -34,6 +40,24 @@ the annulus `a ≤ |z| ≤ b` mass `2 · 2π · (log b - log a)`
 (`TauCeti.complexMultHaar_setOf_norm_mem_Icc`). In particular `[1, e]` has mass one
 (`TauCeti.realMultHaar_Icc_one_exp_one`) and the annulus `1 ≤ |z| ≤ e` has mass `4π`
 (`TauCeti.complexMultHaar_setOf_norm_mem_Icc_one_exp_one`).
+
+Their pullbacks along `Units.val` are the Haar measures `TauCeti.realUnitsMultHaar` on `ℝˣ` and
+`TauCeti.complexUnitsMultHaar` on `ℂˣ`. Since `0` is null, integrals of functions of `x : ℝ` or
+`z : ℂ` over the units are the integrals over `ℝ` or `ℂ` (`TauCeti.integral_realUnitsMultHaar`,
+`TauCeti.integral_complexUnitsMultHaar`). Radial integrals reduce to `dt / t` on `(0, ∞)`: by
+`2` on `ℝ` (`TauCeti.integral_realMultHaar_comp_abs`) and by the annulus mass `4π` on `ℂ`
+(`TauCeti.integral_complexMultHaar_comp_norm`).
+
+For a finite type `Φ`, the product of the measures `2 dx dy / (x² + y²)` on `ℂ^Φ` is carried by
+its units `(ℂ^Φ)ˣ = (ℂˣ)^Φ` (`TauCeti.ae_isUnit_pi_complexMultHaar`).
+
+On `ℂ` there is more: in polar coordinates `2 dx dy / (x² + y²)` is `2 dr dθ / r`
+(`TauCeti.complexMultHaar_eq_smul_map_circleMap`), so, integrating out the angle, its image
+under `z ↦ |z|` is `4π dt / t`
+(`TauCeti.lintegral_complexMultHaar_comp_norm`, `TauCeti.map_norm_complexMultHaar`). So a radial
+function `z ↦ h |z|` is a.e. strongly measurable, or integrable, for it exactly when `h` is so
+for `dt / t` (`TauCeti.aestronglyMeasurable_complexMultHaar_comp_norm_iff`,
+`TauCeti.integrable_complexMultHaar_comp_norm_iff`).
 
 ## References
 
@@ -234,5 +258,249 @@ theorem complexMultHaar_setOf_norm_mem_Icc_one_exp_one :
     complexMultHaar {z | ‖z‖ ∈ Icc 1 (Real.exp 1)} = ENNReal.ofReal (4 * π) := by
   rw [complexMultHaar_setOf_norm_mem_Icc one_pos (Real.one_le_exp zero_le_one), Real.log_exp,
     Real.log_one, sub_zero, mul_one]
+
+/-! ### The multiplicative Haar measures on the units of `ℝ` and `ℂ` -/
+
+/-- The multiplicative Haar measure `dx / |x|` of `ℝˣ`: the pullback of `TauCeti.realMultHaar`
+along `ℝˣ → ℝ`. -/
+noncomputable def realUnitsMultHaar : Measure ℝˣ :=
+  realMultHaar.comap Units.val
+
+/-- The defining formula of `dx / |x|` on `ℝˣ`. -/
+theorem realUnitsMultHaar_def : realUnitsMultHaar = realMultHaar.comap Units.val := (rfl)
+
+/-- The pushforward of `dx / |x|` on `ℝˣ` to `ℝ` is `TauCeti.realMultHaar`. -/
+theorem map_val_realUnitsMultHaar : realUnitsMultHaar.map Units.val = realMultHaar :=
+  Units.map_val_comap_val
+
+/-- The multiplicative Haar measure `2 dx dy / |z|_ℂ` of `ℂˣ`: the pullback of
+`TauCeti.complexMultHaar` along `ℂˣ → ℂ`. -/
+noncomputable def complexUnitsMultHaar : Measure ℂˣ :=
+  complexMultHaar.comap Units.val
+
+/-- The defining formula of `2 dx dy / |z|_ℂ` on `ℂˣ`. -/
+theorem complexUnitsMultHaar_def : complexUnitsMultHaar = complexMultHaar.comap Units.val := (rfl)
+
+/-- The pushforward of `2 dx dy / |z|_ℂ` on `ℂˣ` to `ℂ` is `TauCeti.complexMultHaar`. -/
+theorem map_val_complexUnitsMultHaar : complexUnitsMultHaar.map Units.val = complexMultHaar :=
+  Units.map_val_comap_val
+
+/-- The product of the measures `2 dx dy / (x² + y²)` on `ℂ^Φ` is carried by its units
+`(ℂ^Φ)ˣ = (ℂˣ)^Φ`. -/
+theorem ae_isUnit_pi_complexMultHaar {Φ : Type*} [Fintype Φ] :
+    ∀ᵐ a ∂Measure.pi fun _ : Φ ↦ complexMultHaar, IsUnit a := by
+  filter_upwards [Filter.eventually_all.2 fun τ ↦ ae_eval_ne (fun _ : Φ ↦ complexMultHaar) τ 0]
+    with a ha
+  exact Pi.isUnit_iff.2 fun τ ↦ (ha τ).isUnit
+
+section UnitsIntegral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Integrating a function of `x : ℝ` against `dx / |x|` over `ℝˣ` is integrating it against
+`TauCeti.realMultHaar` over `ℝ`. -/
+theorem integral_realUnitsMultHaar (g : ℝ → E) :
+    ∫ x : ℝˣ, g x ∂realUnitsMultHaar = ∫ y, g y ∂realMultHaar :=
+  Units.integral_comap_val g
+
+omit [NormedSpace ℝ E] in
+/-- A function of `x : ℝ` is integrable against `dx / |x|` over `ℝˣ` exactly when it is
+integrable against `TauCeti.realMultHaar` over `ℝ`. -/
+theorem integrable_realUnitsMultHaar_iff {g : ℝ → E} :
+    Integrable (fun x : ℝˣ ↦ g x) realUnitsMultHaar ↔ Integrable g realMultHaar :=
+  Units.integrable_comap_val_iff
+
+/-- Integrating a function of `z : ℂ` against `2 dx dy / |z|_ℂ` over `ℂˣ` is integrating it
+against `TauCeti.complexMultHaar` over `ℂ`. -/
+theorem integral_complexUnitsMultHaar (g : ℂ → E) :
+    ∫ z : ℂˣ, g z ∂complexUnitsMultHaar = ∫ w, g w ∂complexMultHaar :=
+  Units.integral_comap_val g
+
+omit [NormedSpace ℝ E] in
+/-- A function of `z : ℂ` is integrable against `2 dx dy / |z|_ℂ` over `ℂˣ` exactly when it is
+integrable against `TauCeti.complexMultHaar` over `ℂ`. -/
+theorem integrable_complexUnitsMultHaar_iff {g : ℂ → E} :
+    Integrable (fun z : ℂˣ ↦ g z) complexUnitsMultHaar ↔ Integrable g complexMultHaar :=
+  Units.integrable_comap_val_iff
+
+end UnitsIntegral
+
+instance : realUnitsMultHaar.IsMulLeftInvariant :=
+  Units.isMulLeftInvariant_comap_val fun b ↦ map_realMultHaar_mul_left b.ne_zero
+
+instance : complexUnitsMultHaar.IsMulLeftInvariant :=
+  Units.isMulLeftInvariant_comap_val fun b ↦ map_complexMultHaar_mul_left b.ne_zero
+
+instance : realUnitsMultHaar.IsHaarMeasure := by
+  have : IsFiniteMeasureOnCompacts realUnitsMultHaar := by
+    rw [realUnitsMultHaar_def, realMultHaar_def]
+    exact Units.isFiniteMeasureOnCompacts_comap_val_withDensity volume
+      (continuous_abs.continuousOn.inv₀ fun x hx ↦ abs_ne_zero.2 hx)
+  have : realUnitsMultHaar.IsOpenPosMeasure := by
+    rw [realUnitsMultHaar_def, realMultHaar_def]
+    exact Units.isOpenPosMeasure_comap_val_withDensity volume continuous_abs.measurable.inv
+      fun x hx ↦ inv_pos.2 (abs_pos.2 hx)
+  exact {}
+
+instance : complexUnitsMultHaar.IsHaarMeasure := by
+  have : IsFiniteMeasureOnCompacts complexUnitsMultHaar := by
+    rw [complexUnitsMultHaar_def, complexMultHaar_def]
+    exact Units.isFiniteMeasureOnCompacts_comap_val_withDensity volume
+      (continuousOn_const.mul ((continuous_norm.pow 2).continuousOn.inv₀ fun z hz ↦
+        pow_ne_zero 2 (norm_ne_zero_iff.2 hz)))
+  have : complexUnitsMultHaar.IsOpenPosMeasure := by
+    rw [complexUnitsMultHaar_def, complexMultHaar_def]
+    exact Units.isOpenPosMeasure_comap_val_withDensity volume
+      (measurable_const.mul (measurable_norm.pow_const 2).inv)
+      fun z hz ↦ mul_pos two_pos (inv_pos.2 (pow_pos (norm_pos_iff.2 hz) 2))
+  exact {}
+
+/-! ### Radial integrals -/
+
+section Radial
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A radial integral against `dx / |x|` is twice the corresponding integral against `dt / t`. -/
+theorem integral_realMultHaar_comp_abs (G : ℝ → E) :
+    ∫ y, G |y| ∂realMultHaar = (2 : ℝ) • ∫ t, G t ∂multHaar := by
+  have h := integral_fun_norm_addHaar (volume : Measure ℝ) (fun r ↦ r⁻¹ • G r)
+  simp only [Real.norm_eq_abs, Module.finrank_self, one_smul, pow_zero, tsub_self] at h
+  rw [integral_realMultHaar, h, integral_multHaar_eq_setIntegral]
+  norm_num
+
+/-- A radial integral against `2 dx dy / |z|_ℂ` is `4π` times the corresponding integral against
+`dt / t`. -/
+theorem integral_complexMultHaar_comp_norm (G : ℝ → E) :
+    ∫ z, G ‖z‖ ∂complexMultHaar = (4 * π) • ∫ t, G t ∂multHaar := by
+  have h := integral_fun_norm_addHaar (volume : Measure ℂ) (fun r ↦ (2 * (r ^ 2)⁻¹) • G r)
+  have hint : ∫ y in Ioi (0 : ℝ), y ^ (2 - 1) • (2 * (y ^ 2)⁻¹) • G y =
+      (2 : ℝ) • ∫ y in Ioi (0 : ℝ), y⁻¹ • G y := by
+    rw [← integral_smul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+    simp only [smul_smul]
+    congr 1
+    field_simp
+    ring
+  rw [integral_complexMultHaar, h, integral_multHaar_eq_setIntegral, Complex.finrank_real_complex,
+    Complex.volume_real_ball 0 zero_le_one, hint]
+  module
+
+/-- Polar coordinates as a product: `2 dx dy / (x² + y²)` is twice the image of
+`dt / t ⊗ dθ` on `(0, ∞) × (-π, π)` under `(ρ, θ) ↦ ρ e^{iθ}`. -/
+private theorem lintegral_complexMultHaar_eq_lintegral_prod {g : ℂ → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ z, g z ∂complexMultHaar = ENNReal.ofReal 2 *
+      ∫⁻ p, g (circleMap 0 p.1 p.2) ∂(multHaar.prod (volume.restrict (Ioo (-π) π))) := by
+  have hc : Measurable fun p : ℝ × ℝ ↦ g (circleMap 0 p.1 p.2) :=
+    hg.comp (Real.circleMap.continuous (c := 0)).measurable
+  rw [lintegral_prod _ hc.aemeasurable, lintegral_multHaar_eq_setLIntegral,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_complexMultHaar,
+    ← lintegral_circleLIntegral_eq_lintegral (by fun_prop) 0]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
+  have hnorm : ∀ θ, ‖circleMap 0 ρ θ‖ = ρ := fun θ ↦ by rw [norm_circleMap_zero, abs_of_pos hρ]
+  simp only [circleLIntegral_def, hnorm]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc, ← mul_assoc,
+    ← ENNReal.ofReal_mul hρ.le, ← ENNReal.ofReal_mul zero_le_two]
+  congr 2
+  field_simp
+
+/-- **Polar coordinates for `2 dx dy / (x² + y²)`.** It is twice the image of the product measure
+`dt / t ⊗ dθ` on `(0, ∞) × (-π, π)` under `(ρ, θ) ↦ ρ e^{iθ}`. -/
+theorem complexMultHaar_eq_smul_map_circleMap :
+    complexMultHaar = ENNReal.ofReal 2 •
+      (multHaar.prod (volume.restrict (Ioo (-π) π))).map fun p ↦ circleMap 0 p.1 p.2 := by
+  refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
+  rw [lintegral_smul_measure, lintegral_map hg (Real.circleMap.continuous (c := 0)).measurable,
+    lintegral_complexMultHaar_eq_lintegral_prod hg, smul_eq_mul]
+
+/-- In polar coordinates the norm is the radius, almost everywhere. -/
+private theorem ae_norm_circleMap_eq_fst :
+    ∀ᵐ p ∂multHaar.prod (volume.restrict (Ioo (-π) π)), ‖circleMap 0 p.1 p.2‖ = p.1 := by
+  filter_upwards [quasiMeasurePreserving_fst.ae ae_pos_multHaar] with p hp
+  rw [norm_circleMap_zero, abs_of_pos hp]
+
+/-- `(ρ, θ) ↦ ρ e^{iθ}` is quasi-measure-preserving from `dt / t ⊗ dθ` on `(0, ∞) × (-π, π)`
+to `2 dx dy / (x² + y²)`: the preimage of a `complexMultHaar`-null set is null. -/
+private theorem quasiMeasurePreserving_circleMap_prod :
+    QuasiMeasurePreserving (fun p : ℝ × ℝ ↦ circleMap 0 p.1 p.2)
+      (multHaar.prod (volume.restrict (Ioo (-π) π))) complexMultHaar := by
+  rw [complexMultHaar_eq_smul_map_circleMap]
+  exact ((Real.circleMap.continuous (c := 0)).measurable.quasiMeasurePreserving _).mono_right
+    (absolutelyContinuous_smul (by norm_num))
+
+/-- **The radial part of `2 dx dy / (x² + y²)`.** Its image under `z ↦ |z|` is `4π dt / t`. -/
+theorem map_norm_complexMultHaar :
+    complexMultHaar.map (‖·‖) = ENNReal.ofReal (4 * π) • multHaar := by
+  rw [complexMultHaar_eq_smul_map_circleMap, Measure.map_smul,
+    map_map continuous_norm.measurable (Real.circleMap.continuous (c := 0)).measurable,
+    map_congr (f := (‖·‖) ∘ fun p : ℝ × ℝ ↦ circleMap 0 p.1 p.2) (g := Prod.fst)
+      ae_norm_circleMap_eq_fst, map_fst_prod, smul_smul,
+    Measure.restrict_apply_univ, Real.volume_Ioo, ← ENNReal.ofReal_mul zero_le_two]
+  · congr 2
+    ring
+  · exact continuous_norm.aemeasurable
+
+/-- **Polar coordinates for `2 dx dy / (x² + y²)`.** The lower integral of a radial function
+`z ↦ f |z|` is `4π` times the lower integral of `f` against `dt / t`. No measurability of `f` is
+required. -/
+theorem lintegral_complexMultHaar_comp_norm (f : ℝ → ℝ≥0∞) :
+    ∫⁻ z, f ‖z‖ ∂complexMultHaar = ENNReal.ofReal (4 * π) * ∫⁻ t, f t ∂multHaar := by
+  refine le_antisymm ?_ ?_
+  · -- Through polar coordinates, where the integrand is `f ρ`, constant in the angle.
+    calc ∫⁻ z, f ‖z‖ ∂complexMultHaar
+        ≤ ENNReal.ofReal 2 *
+          ∫⁻ p, f ‖circleMap 0 p.1 p.2‖ ∂(multHaar.prod (volume.restrict (Ioo (-π) π))) := by
+          conv_lhs => rw [complexMultHaar_eq_smul_map_circleMap]
+          rw [lintegral_smul_measure, smul_eq_mul]
+          gcongr
+          exact lintegral_map_le _ (Real.circleMap.continuous (c := 0)).measurable.aemeasurable
+      _ = ENNReal.ofReal 2 *
+          ∫⁻ p, f p.1 ∂(multHaar.prod (volume.restrict (Ioo (-π) π))) := by
+          congr 1
+          exact lintegral_congr_ae (ae_norm_circleMap_eq_fst.mono fun p hp ↦ by simp only [hp])
+      _ ≤ ENNReal.ofReal 2 * ∫⁻ ρ, (∫⁻ _ in Ioo (-π) π, f ρ) ∂multHaar := by
+          gcongr
+          exact lintegral_prod_le _
+      _ = ENNReal.ofReal (4 * π) * ∫⁻ t, f t ∂multHaar := by
+          simp only [lintegral_const, Measure.restrict_apply_univ, Real.volume_Ioo]
+          rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, mul_comm (∫⁻ t, f t ∂multHaar),
+            ← mul_assoc, ← ENNReal.ofReal_mul zero_le_two]
+          congr 2
+          ring
+  · rw [← smul_eq_mul, ← lintegral_smul_measure, ← map_norm_complexMultHaar]
+    exact lintegral_map_le _ continuous_norm.aemeasurable
+
+/-- A radial function `z ↦ h |z|` is a.e. strongly measurable for `2 dx dy / (x² + y²)` exactly
+when `h` is a.e. strongly measurable for `dt / t`. -/
+@[simp]
+theorem aestronglyMeasurable_complexMultHaar_comp_norm_iff {X : Type*} [TopologicalSpace X]
+    {h : ℝ → X} :
+    AEStronglyMeasurable (fun z ↦ h ‖z‖) complexMultHaar ↔ AEStronglyMeasurable h multHaar := by
+  refine ⟨fun hh ↦ ?_, fun hh ↦ ?_⟩
+  · -- In polar coordinates `(ρ, θ)` the function is `h ρ`, constant in the angle.
+    refine AEStronglyMeasurable.of_comp_fst
+      ((hh.comp_quasiMeasurePreserving quasiMeasurePreserving_circleMap_prod).congr
+        (ae_norm_circleMap_eq_fst.mono fun p hp ↦ by simp only [Function.comp_apply, hp]))
+      (by simp [Real.pi_pos])
+  · exact (map_norm_complexMultHaar ▸ hh.smul_measure _).comp_aemeasurable
+      continuous_norm.aemeasurable
+
+/-- A radial function `z ↦ h |z|` is integrable against `2 dx dy / (x² + y²)` exactly when `h` is
+integrable against `dt / t`. -/
+@[simp]
+theorem integrable_complexMultHaar_comp_norm_iff {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {h : ℝ → ε} :
+    Integrable (fun z ↦ h ‖z‖) complexMultHaar ↔ Integrable h multHaar := by
+  have hc : ENNReal.ofReal (4 * π) ≠ 0 := by positivity
+  rw [Integrable, Integrable, aestronglyMeasurable_complexMultHaar_comp_norm_iff,
+    hasFiniteIntegral_def, hasFiniteIntegral_def,
+    lintegral_complexMultHaar_comp_norm fun t ↦ ‖h t‖ₑ, ENNReal.mul_lt_top_iff]
+  simp only [ENNReal.ofReal_lt_top, true_and, hc, false_or]
+  -- A zero lower integral is finite.
+  refine and_congr_right fun _ ↦ or_iff_left_of_imp fun h0 ↦ ?_
+  rw [h0]
+  exact ENNReal.zero_lt_top
+
+end Radial
 
 end TauCeti

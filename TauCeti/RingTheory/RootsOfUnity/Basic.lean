@@ -310,11 +310,8 @@ theorem _root_.IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq {K : Type*} [Field K]
   simp_rw [hpow]
   rw [← Fintype.prod_sum (fun i (t : Fin m) ↦ (ζ ^ ((β i : ℤ) - α i)) ^ (t : ℕ))]
   simp_rw [hζ.sum_zpow_pow_eq]
-  have hdvd (i : ι) : ((m : ℤ) ∣ (β i : ℤ) - α i) ↔ β i = α i := by
-    refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-    have habs : |(β i : ℤ) - α i| < (m : ℤ) :=
-      abs_sub_lt_iff.2 ⟨by have := hβ i; omega, by have := hα i; omega⟩
-    exact_mod_cast sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd h habs)
+  have hdvd (i : ι) : ((m : ℤ) ∣ (β i : ℤ) - α i) ↔ β i = α i :=
+    ⟨fun h ↦ (Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt (hβ i) (hα i), fun h ↦ by simp [h]⟩
   simp_rw [hdvd]
   split_ifs with hβα
   · simp [hβα]

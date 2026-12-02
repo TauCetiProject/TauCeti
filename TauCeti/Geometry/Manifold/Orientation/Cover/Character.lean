@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Orientation.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Sign
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.LocalHomeomorph
 public import TauCeti.Geometry.Manifold.Orientation.Cover.FundamentalClass
-public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character
+public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 
 /-!
 # The homological orientation character is the orientation character of the tangent bundle
@@ -96,7 +96,7 @@ open scoped Manifold
 
 namespace TauCeti.Manifold.OrientationCover
 
-variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M] {n : ℕ}
   (hE : finrank ℝ E = n + 1)
 

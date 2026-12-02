@@ -161,9 +161,8 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- The pushforward by `e` of the Hamiltonian vector field of the zero Hamiltonian is bounded by
 `max B 0`, for every `B`. -/
 private theorem norm_mvfderiv_hamiltonianVectorField_zero_le (B : ℝ) (x : M) :
-    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun _ ↦ 0) x)‖ ≤ max B 0 := by
-  rw [hamiltonianVectorField_const, Pi.zero_apply, map_zero, norm_zero]
-  exact le_max_right B 0
+    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun _ ↦ 0) x)‖ ≤ max B 0 :=
+  (norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e x).trans (le_max_right B 0)
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold I (⊤ : ℕ∞) M] in
 /-- For `s₀ ∈ [a + 1, b - 1]`, the translation by `(s₀, 0)` maps the window
@@ -177,11 +176,11 @@ private theorem mapsTo_add_ball {a b s₀ : ℝ} (hs₀ : s₀ ∈ Icc (a + 1) (
   exact ⟨⟨by linarith [hs₀.1], by linarith [hs₀.2]⟩, by linarith, by linarith⟩
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
-/-- The Floer energy of the translate `(s, t) ↦ u(s + s₀, t)` of a cylinder of period one in `t`
-over the window `(-1, 1) × (-1/2, 3/2)` is at most three times the energy of `u` over
+/-- The Floer energy of the translate `(s, t) ↦ u(s + s₀, t)` of a map of period one in `t` on
+`(a, b) × ℝ` over the window `(-1, 1) × (-1/2, 3/2)` is at most three times the energy of `u` over
 `(a, b) × [0, 1]`, when `s₀ ∈ [a + 1, b - 1]`. -/
 private theorem lintegral_ball_floerEnergyDensity_comp_add_le (hHper : Periodic H 1)
-    {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) {a b s₀ : ℝ}
+    {u : ℝ × ℝ → M} {a b s₀ : ℝ} (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
     (hs₀ : s₀ ∈ Icc (a + 1) (b - 1)) :
     ∫⁻ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w) ≤
@@ -197,7 +196,10 @@ private theorem lintegral_ball_floerEnergyDensity_comp_add_le (hHper : Periodic 
   -- Restricted to `(a, b) × ℝ`, the energy density is still of period one in `t`.
   have hgper (s t : ℝ) : (Ioo a b ×ˢ univ).indicator g (s, t + 1) =
       (Ioo a b ×ˢ univ).indicator g (s, t) := by
-    simp only [indicator, mem_prod, mem_univ, and_true, g, ω.floerEnergyDensity_add_one hHper hper]
+    by_cases hs : s ∈ Ioo a b
+    · simp only [indicator, mem_prod, mem_univ, and_true, hs, ite_true, g,
+        ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Ioo hper hs]
+    · simp only [indicator, mem_prod, mem_univ, and_true, hs, ite_false]
   -- The window, translated by `(s₀, 0)`, lies in `(a, b) × [-1, 2]`.
   calc ∫⁻ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ENNReal.ofReal (ω.floerEnergyDensity
           (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w)
@@ -236,7 +238,7 @@ private theorem contMDiffOn_and_isComplexLinearMap_perturbedMFDeriv_comp_add
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- The Floer energy density of the translate `w ↦ u(w + (s₀, 0))` of a `C³` Floer cylinder `u` on
-`(a, b) × ℝ`, of period one in `t`, with `s₀ ∈ [a + 1, b - 1]`, is integrable on the window
+`(a, b) × ℝ`, of period one in `t` there, with `s₀ ∈ [a + 1, b - 1]`, is integrable on the window
 `(-1, 1) × (-1/2, 3/2)`, with integral at most three times the energy of `u` over
 `(a, b) × [0, 1]`. -/
 private theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_comp_add_le
@@ -245,7 +247,8 @@ private theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_
     (hX : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
       (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {u : ℝ × ℝ → M} {a b s₀ S : ℝ}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ)) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ))
+    (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
     (hfl : ∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
     (hS : 0 ≤ S) (hE : ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
@@ -265,7 +268,7 @@ private theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_
   exact integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
     ((ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball
       (hv.of_le (by norm_num))
-      (fun α ↦ by rw [hamiltonianVectorFieldInChartAt_zero]; exact continuousOn_const)
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
       (fun α ↦ (hX α).mono (prod_mono (subset_univ _) le_rfl))).aestronglyMeasurable
       measurableSet_ball) hnonneg subset_rfl (by positivity) hint
 
@@ -278,9 +281,9 @@ differential, with the structures uniformly tame with respect to `e`,
 `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`, and the pushforwards `d e (X_{H_t})` at most `B`.
 
 There are `δ > 0` and `A` with the following property. Let `u` be `C³` on a window `(a, b) × ℝ`,
-of period one in `t`, solving the Floer equation `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` there.
-If the energy of `u` over `(a, b) × [0, 1]` is at most `δ`, then the Floer energy density of `u`
-is at most `A` at every point `(s, t)` with `s ∈ [a + 1, b - 1]`. -/
+of period one in `t` there, solving the Floer equation `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0`
+there. If the energy of `u` over `(a, b) × [0, 1]` is at most `δ`, then the Floer energy density
+of `u` is at most `A` at every point `(s, t)` with `s ∈ [a + 1, b - 1]`. -/
 theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_le
     [CompactSpace M] [I.Boundaryless] (hω : ω.IsNondegenerate) (hHper : Periodic H 1)
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -293,7 +296,8 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hB : ∀ t x, ‖mvfderiv I e x (ω.hamiltonianVectorField (H t) x)‖ ≤ B) :
     ∃ δ > 0, ∃ A, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄,
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) → (∀ s t, u (s, t + 1) = u (s, t)) →
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
+      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
       (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
       ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
@@ -311,7 +315,7 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_
     isOpen_univ isCompact_univ (isCompact_closedBall ((0 : ℝ), (1 / 2 : ℝ)) 1) (subset_univ _)
     (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
-      (by rw [hamiltonianVectorFieldInChartAt_zero]; exact contDiffOn_const) (hπ α))
+      (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX α) (hπ α))
     (fun _ _ z _ x ↦ hJt z.2 x) hc (fun _ _ z _ x v ↦ hJc z.2 x v) (B := max B 0)
     (fun _ _ _ _ x ↦ norm_mvfderiv_hamiltonianVectorField_zero_le B x)
@@ -324,7 +328,8 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_
   -- By periodicity in `t`, the points can be taken in `{sₖ} × [0, 1)`.
   have hred (k : ℕ) : ∃ t ∈ Ico (0 : ℝ) 1, ρ k (z k) = ρ k ((z k).1, t) :=
     Periodic.exists_mem_Ico₀ (f := fun t ↦ ρ k ((z k).1, t))
-      (fun t ↦ ω.floerEnergyDensity_add_one hHper (hper k) (z k).1 t) one_pos (z k).2
+      (fun t ↦ ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Ioo (hper k)
+        ⟨by linarith [(hz k).1], by linarith [(hz k).2]⟩ t) one_pos (z k).2
   choose t ht htz using hred
   -- Translate each cylinder by `(sₖ, 0)`; the points become `wₖ = (0, tₖ)`, with a limit `w₀`.
   set v : ℕ → ℝ × ℝ → M := fun k w ↦ u k (w + ((z k).1, 0))
@@ -364,10 +369,10 @@ space, such as a Whitney embedding, with the structures uniformly tame with resp
 `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
 
 Then for every `ε > 0` there are `δ > 0` and `η > 0` with the following property. Let `u` be `C³`
-on a window `(a, b) × ℝ` with `a + η ≤ b - η`, of period one in `t`, solving the Floer equation
-`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` there. If the energy of `u` over `(a, b) × [0, 1]` is
-less than `δ`, then there is a `1`-periodic orbit `x` such that `e(u(s, t))` is within `ε` of
-`e(x(t))` for all `s ∈ [a + η, b - η]` and all `t`. -/
+on a window `(a, b) × ℝ` with `a + η ≤ b - η`, of period one in `t` there, solving the Floer
+equation `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` there. If the energy of `u` over
+`(a, b) × [0, 1]` is less than `δ`, then there is a `1`-periodic orbit `x` such that `e(u(s, t))`
+is within `ε` of `e(x(t))` for all `s ∈ [a + η, b - η]` and all `t`. -/
 theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer
     [CompactSpace M] [T2Space M] [I.Boundaryless] (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
@@ -384,7 +389,8 @@ theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_di
         (x 0))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∃ η > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + η ≤ b - η →
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) → (∀ s t, u (s, t + 1) = u (s, t)) →
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
+      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
       (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
       ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
@@ -417,7 +423,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_di
       ((hB z.2 (u z)).trans (le_max_left _ _))
       (hfl z ⟨hsub hz.1, mem_univ _⟩) (hρ z ⟨hz.1.1.le, hz.1.2.le⟩)
   obtain ⟨x, hx, -, hxd⟩ := hneck (a := a + 1) (b := b - 1) (by linarith)
-    ((hu.of_le (by norm_num)).mono (prod_mono hsub le_rfl)) (fun s _ t ↦ hper s t)
+    ((hu.of_le (by norm_num)).mono (prod_mono hsub le_rfl)) (fun s hs ↦ hper s (hsub hs))
     (fun _ _ _ ↦ mem_univ _) (fun z ↦ J z.2 (u z)) (fun z _ v ↦ hJc z.2 (u z) v)
     (fun z hz ↦ hfl z ⟨hsub hz.1, mem_univ _⟩) hderiv
     ((lintegral_mono_set (prod_mono hsub le_rfl)).trans_lt

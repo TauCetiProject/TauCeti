@@ -16,8 +16,9 @@ import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 # Consequences of Dedekind's independence of characters
 
 Distinct monoid homomorphisms from a monoid `G` into a domain `M` are linearly independent over
-`M`; that is Dedekind's theorem, Mathlib's `linearIndependent_monoidHom`. This file records
-three consequences of it.
+`M`; that is Dedekind's theorem, Mathlib's `linearIndependent_monoidHom`. Applied to the maps
+`n ↦ a ^ n` from `Multiplicative ℕ`, it gives linear independence of geometric sequences with
+distinct bases. This file also records three consequences for counting and comparing homomorphisms.
 
 The first is a count. When `G` is finite, the homomorphisms are linearly independent vectors of
 the `M`-module `G → M` of rank `#G`, so there are only finitely many of them, and at most `#G`.
@@ -41,6 +42,8 @@ sum. This is what makes the trace of a character over its Galois orbit determine
 
 ## Main results
 
+* `TauCeti.linearIndependent_geometric`: geometric sequences with distinct bases are linearly
+  independent, including when one base is zero.
 * `TauCeti.finite_monoidHom`, `TauCeti.natCard_monoidHom_le`, and
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
@@ -54,6 +57,20 @@ sum. This is what makes the trace of a character over its Galois orbit determine
 public section
 
 namespace TauCeti
+
+/-- Geometric sequences with distinct bases in an integral domain are linearly independent.
+The bases may include zero. -/
+theorem linearIndependent_geometric {R ι : Type*} [CommRing R] [IsDomain R] {a : ι → R}
+    (ha : Function.Injective a) : LinearIndependent R (fun i (n : ℕ) ↦ a i ^ n) := by
+  let reindex := LinearMap.funLeft R R (@Multiplicative.toAdd ℕ)
+  have heq : reindex ∘ (fun i (n : ℕ) ↦ a i ^ n) =
+      fun i (n : Multiplicative ℕ) ↦ powersHom R (a i) n := by
+    funext i n
+    simp only [reindex, Function.comp_apply, LinearMap.funLeft_apply, powersHom_apply]
+  apply LinearIndependent.of_comp reindex
+  rw [heq]
+  exact (linearIndependent_monoidHom (Multiplicative ℕ) R).comp
+    (fun i ↦ powersHom R (a i)) ((powersHom R).injective.comp ha)
 
 variable (G M : Type*) [MulOneClass G] [Finite G] [CommRing M] [IsDomain M]
 

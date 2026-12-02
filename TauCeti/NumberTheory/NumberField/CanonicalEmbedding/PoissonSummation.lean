@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import TauCeti.Algebra.Module.ZLattice.Covolume
-public import TauCeti.Analysis.Fourier.PoissonSummation
+public import TauCeti.Analysis.Fourier.Poisson.Lattice
 
 /-!
 # Poisson summation on the mixed space of a number field
@@ -222,6 +222,12 @@ theorem mixedInnerBilin_apply (x y : mixedSpace K) :
   obtain ⟨x, rfl⟩ := (euclidean.toMixed K).surjective x
   obtain ⟨y, rfl⟩ := (euclidean.toMixed K).surjective y
   simp [mixedInnerBilin]
+
+/-- The Euclidean pairing of the mixed space is negated with its second argument. -/
+@[simp]
+theorem mixedInner_neg_right (x y : mixedSpace K) :
+    mixedInner K x (-y) = -mixedInner K x y := by
+  rw [← mixedInnerBilin_apply, map_neg, mixedInnerBilin_apply]
 
 /-- Two points of the mixed space with the same Euclidean pairing against every vector of a basis
 are equal. -/

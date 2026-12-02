@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Moments.Chebyshev
@@ -55,14 +57,34 @@ between equivalent finite measures.
 
 ## Main results
 
+* `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
+  bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
+* `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
+  complements of measurable events containing almost every point eventually along a countably
+  generated filter have measure tending to zero.
+* `MeasureTheory.tendsto_measure_ge_of_ae_eventually_le`: fixed-threshold tail convergence to
+  zero of measurable `ℝ≥0∞`-valued errors transfers along a countably generated filter on a
+  finite measure space to a measurable family dominated eventually in the filter for almost every
+  sample point.
+* `MeasureTheory.tendsto_measure_lintegral_mono`,
+  `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
+  `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
+  and algebraic stability for convergence in measure of slice square lower integrals.
+* `MeasureTheory.tendsto_measure_ge_of_eventually_le`: tail-measure convergence transfers
+  along any filter from a dominating family to a family dominated outside exceptional sets of
+  vanishing measure.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
   in mean square has an almost everywhere convergent subsequence.
+* `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub`: the same for a
+  sequence converging in `L¹`; in particular an `L¹` limit of constants is almost everywhere
+  constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
-* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event covered by finitely many
-  events of vanishing measure has vanishing measure, along any filter and on varying spaces.
+* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
+  finitely many events of vanishing measure has vanishing measure, along any filter and on varying
+  spaces.
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
   can be checked on a family of metric-valued tests inducing the topology, even when the
   measure spaces vary with the index.
@@ -79,6 +101,11 @@ between equivalent finite measures.
   term tending to zero for every `δ > 0` tends to zero.
 * `TauCeti.tendsto_measure_lt_of_tendstoInMeasure`: real functions tending to zero in measure
   have upper tails of measure tending to zero.
+* `TauCeti.tendsto_measure_dist_ge_of_tendsto`: for a fixed threshold `ε > 0`, a vanishing
+  concentration tail at `ε / 2` around centers `a i` converging to `c` yields a vanishing tail
+  around `c` at `ε` on possibly varying measure spaces; applying this for every `ε > 0` gives
+  vanishing tails at every positive threshold on varying spaces, and gives
+  `MeasureTheory.TendstoInMeasure` when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
@@ -108,7 +135,7 @@ public section
 namespace TauCeti
 
 open Filter MeasureTheory
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 variable {α ι E : Type*} {m : MeasurableSpace α} {μ : Measure α} {l : Filter ι}
 
@@ -214,6 +241,34 @@ theorem tendsto_measure_lt_of_tendstoInMeasure {f : ι → α → ℝ}
     (fun _ ↦ zero_le) fun i ↦ measure_mono fun x hx ↦ by
       simp only [Set.mem_ofPred_eq] at hx ⊢
       exact hx.le.trans (le_abs_self _)
+
+end TauCeti
+
+namespace TauCeti
+
+open Filter MeasureTheory
+open scoped Topology
+
+/-- **Tail transfer from center convergence and concentration.** If deterministic centers
+`a : ι → E` converge to `c` along a filter `l` and, for a fixed threshold `0 < ε`, the measure of
+the concentration tail `ε / 2 ≤ dist (X i ω) (a i)` on possibly varying measure spaces tends to
+`0`, then the measure of `ε ≤ dist (X i ω) c` tends to `0` along `l`; applying this for every
+`0 < ε` gives vanishing tails at every positive threshold on varying spaces, and gives
+`MeasureTheory.TendstoInMeasure` to `c` when the domain and measure are fixed. -/
+theorem tendsto_measure_dist_ge_of_tendsto {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {P : (i : ι) → Measure (Ω i)}
+    {X : (i : ι) → Ω i → E} {a : ι → E} {c : E}
+    (ha : Tendsto a l (𝓝 c))
+    {ε : ℝ} (hε : 0 < ε)
+    (hfluc : Tendsto (fun i ↦ P i {ω | ε / 2 ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
+    Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hfluc
+    (.of_forall fun _ ↦ bot_le) ?_
+  filter_upwards [Metric.tendsto_nhds.1 ha (ε / 2) (half_pos hε)] with i hi
+  refine measure_mono fun ω hω ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  linarith [dist_triangle (X i ω) (a i) c]
 
 end TauCeti
 
@@ -387,6 +442,31 @@ theorem exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq {α E : Type*}
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
   (tendstoInMeasure_of_tendsto_integral_norm_sq hint h).exists_seq_tendsto_ae
 
+/-- **Convergence in `L¹` gives an almost everywhere convergent subsequence.** If the `f n` and
+`g` are almost everywhere strongly measurable and `∫⁻ ‖f n - g‖ₑ → 0`, then a subsequence of
+`f n` converges to `g` almost everywhere. -/
+theorem exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub {α E : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {f : ℕ → α → E} {g : α → E}
+    (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hg : AEStronglyMeasurable g μ)
+    (h : Tendsto (fun n ↦ ∫⁻ x, ‖f n x - g x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
+  (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero (h.congr fun n ↦
+    (eLpNorm_one_eq_lintegral_eNorm ((hf n).sub hg)).symm)).exists_seq_tendsto_ae
+
+/-- **An `L¹` limit of constants is almost everywhere constant.** If the constants `c n`
+converge in `L¹(μ)` to `v`, for a nonzero measure `μ`, then `v` agrees almost everywhere with a
+constant. -/
+theorem exists_ae_eq_const_of_tendsto_lintegral_enorm_sub {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] (hμ : μ ≠ 0) {v : α → E}
+    (hv : AEStronglyMeasurable v μ) {c : ℕ → E}
+    (hc : Tendsto (fun n ↦ ∫⁻ x, ‖c n - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ c₀ : E, ∀ᵐ x ∂μ, v x = c₀ := by
+  obtain ⟨ns, -, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+    (f := fun n _ ↦ c n) (fun _ ↦ aestronglyMeasurable_const) hv hc
+  have : (ae μ).NeBot := ae_neBot.2 hμ
+  obtain ⟨x₀, hx₀⟩ := hae.exists
+  exact ⟨v x₀, hae.mono fun x hx ↦ tendsto_nhds_unique hx hx₀⟩
+
 /-- **Pointwise bounds pass to limits in mean square.** If `‖f n - g‖²` is eventually integrable
 and `∫ ‖f n - g‖² → 0`, each `φ x` is continuous and `φ x (f n x) ≤ c n` almost everywhere with
 `c n → M`, then `φ x (g x) ≤ M` almost everywhere. -/
@@ -476,6 +556,21 @@ theorem TendstoInMeasure.const_smul [SMul 𝕜 E] [PseudoEMetricSpace E]
     (hf : TendstoInMeasure μ f l g) (c : 𝕜) :
     TendstoInMeasure μ (fun i x ↦ c • f i x) l (fun x ↦ c • g x) :=
   hf.uniformContinuous_comp (uniformContinuous_const_smul c)
+
+/-- Pointwise scalar multiplication by a uniformly bounded function preserves convergence in
+measure, with no measurability or finite-measure assumptions. -/
+theorem TendstoInMeasure.bdd_smul [SeminormedAddCommGroup 𝕜] [PseudoMetricSpace E] [Zero E]
+    [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] {c : α → 𝕜} {C : ℝ} {f : ι → α → E} {g : α → E}
+    (hc : ∀ x, ‖c x‖ ≤ C) (hf : TendstoInMeasure μ f l g) :
+    TendstoInMeasure μ (fun i x ↦ c x • f i x) l (fun x ↦ c x • g x) :=
+  tendstoInMeasure_iff_dist.2 fun ε hε ↦ by
+    have hM : 0 < max C 1 := zero_lt_one.trans_le (le_max_right C 1)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendstoInMeasure_iff_dist.1 hf (ε / max C 1) (div_pos hε hM))
+      (fun _ ↦ zero_le) fun i ↦ measure_mono fun x hx ↦ (div_le_iff₀' hM).2 <|
+        hx.trans ((dist_smul_pair (c x) (f i x) (g x)).trans <| by
+          rw [dist_zero_right]
+          exact mul_le_mul_of_nonneg_right ((hc x).trans (le_max_left C 1)) dist_nonneg)
 
 /-- Finite sums preserve convergence in measure in any uniform additive commutative group and on
 any measure space. -/
@@ -647,18 +742,161 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
 
 end Algebra
 
+/-- On a finite measure space, the complements of measurable events containing almost every point
+eventually along a countably generated filter have measure tending to `0`. -/
+theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
+    {G : ι → Set α} (hG : ∀ i, MeasurableSet (G i))
+    (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
+    Tendsto (fun i ↦ μ (G i)ᶜ) l (𝓝 0) := by
+  simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := fun i ↦ (G i)ᶜ) l
+    MeasurableSet.empty (fun i ↦ (hG i).compl) <| hmem.mono fun x hx ↦ hx.mono fun i hi ↦ by
+      simp [hi]
+
+/-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
+errors transfers along any countably generated filter to another measurable error family that is
+dominated by it eventually in the filter for almost every sample point. -/
+theorem tendsto_measure_ge_of_ae_eventually_le {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [IsFiniteMeasure μ] {l : Filter ι} [l.IsCountablyGenerated]
+    {E F : ι → α → ℝ≥0∞} (hE : ∀ i, Measurable (E i)) (hF : ∀ i, Measurable (F i))
+    {ε : ℝ≥0∞} (hlim : Tendsto (fun i ↦ μ {x | ε ≤ F i x}) l (𝓝 0))
+    (hle : ∀ᵐ x ∂μ, ∀ᶠ i in l, E i x ≤ F i x) :
+    Tendsto (fun i ↦ μ {x | ε ≤ E i x}) l (𝓝 0) := by
+  let B (i : ι) : Set α := {x | ε ≤ E i x} \ {x | ε ≤ F i x}
+  have hB : Tendsto (fun i ↦ μ (B i)) l (𝓝 0) := by
+    simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := B) l
+      MeasurableSet.empty
+      (fun i ↦ (measurableSet_le measurable_const (hE i)).diff
+        (measurableSet_le measurable_const (hF i)))
+      (hle.mono fun x hx ↦ hx.mono fun i hi ↦ by
+        simp only [B, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
+          not_and, not_not]
+        exact fun hεE ↦ hεE.trans hi)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [add_zero] using hlim.add hB) (fun _ ↦ zero_le) fun i ↦
+    (measure_mono fun x hx ↦ by simp only [B, Set.mem_union, Set.mem_sdiff]; tauto).trans
+      (measure_union_le _ _)
+
+/-- Monotonicity in the inner measure transfers convergence to `0` in `ν`-measure of lower
+integrals `y ↦ ∫⁻ x, f i x y ∂μ₂` to any dominated inner measure `μ₁ ≤ μ₂`, with no
+measurability or finiteness assumptions. -/
+theorem tendsto_measure_lintegral_mono {α β ι : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ₁ μ₂ : Measure α} {ν : Measure β}
+    (hμ : μ₁ ≤ μ₂) {l : Filter ι} {f : ι → α → β → ℝ≥0∞}
+    (he : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, f i x y ∂μ₂}) l (𝓝 0))
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, f i x y ∂μ₁}) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (he ε hε)
+    (fun _ ↦ zero_le) fun _ ↦ measure_mono fun _ hω ↦ hω.trans (lintegral_mono' hμ le_rfl)
+
+/-- If `‖f i x y‖ₑ ≤ ‖ξ y‖ₑ * ‖g i x y‖ₑ` with `ξ` uniformly norm-bounded and the slice square
+lower integrals `y ↦ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ` converge to `0` in `ν`-measure along `l`, then so
+do the slice square lower integrals of `f i`. Neither measurability nor finiteness of `μ` or `ν`
+is needed. -/
+theorem tendsto_measure_lintegral_enorm_sq_bdd_mul {α β ι E F G : Type*}
+    {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β}
+    [ENorm E] [ENorm F] [SeminormedAddCommGroup G] {l : Filter ι}
+    {f : ι → α → β → E} {g : ι → α → β → F} {ξ : β → G} {C : ℝ}
+    (hC : ∀ y, ‖ξ y‖ ≤ C)
+    (he : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0))
+    (hle : ∀ i x y, ‖f i x y‖ₑ ≤ ‖ξ y‖ₑ * ‖g i x y‖ₑ) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
+  let M : NNReal := ⟨max C 1, by positivity⟩
+  have hM0 : (M : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.mpr (NNReal.coe_pos.mp (lt_of_lt_of_le zero_lt_one (le_max_right _ _))).ne'
+  have hξM (y : β) : ‖ξ y‖ₑ ≤ M := by
+    rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]; exact (hC y).trans (le_max_left _ _)
+  have hM2_pos : (0 : ℝ≥0∞) < (M : ℝ≥0∞) ^ 2 := sq (M : ℝ≥0∞) ▸ ENNReal.mul_pos hM0 hM0
+  have hM2_top : (M : ℝ≥0∞) ^ 2 ≠ ∞ := ENNReal.pow_ne_top ENNReal.coe_ne_top
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (he (ε / (M : ℝ≥0∞) ^ 2) (ENNReal.div_pos hε.ne' hM2_top))
+    (fun _ ↦ zero_le) fun i ↦ measure_mono fun y hy ↦ ?_
+  rw [Set.mem_ofPred_eq, ENNReal.div_le_iff_le_mul (Or.inl hM2_pos.ne') (Or.inl hM2_top), mul_comm]
+  exact hy.trans <| (lintegral_mono fun x ↦ ((pow_le_pow_left' (hle i x y) 2).trans_eq
+    (mul_pow _ _ 2)).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left' (hξM y) 2)
+      zero_le)).trans_eq (lintegral_const_mul' _ _ hM2_top)
+
+/-- If eventually in `l`, for every `y`, the squared norm `x ↦ ‖f i x y‖ₑ ^ 2` of the first
+slice is `μ`-almost-everywhere measurable, and the slice square lower integrals
+`y ↦ ∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ` and `y ↦ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ` both converge to `0` in
+`ν`-measure along `l`, then so does the slice square lower integral of `f i + g i`. -/
+theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
+    {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β}
+    [SeminormedAddCommGroup E] {l : Filter ι} {f g : ι → α → β → E}
+    (hf : ∀ᶠ i in l, ∀ y, AEMeasurable (fun x ↦ ‖f i x y‖ₑ ^ 2) μ)
+    (he₁ : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0))
+    (he₂ : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0))
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖f i x y + g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
+  have hδ : 0 < ε / 4 := ENNReal.div_pos hε.ne' (by norm_num)
+  have hsum : Tendsto (fun i ↦ ν {y | ε / 4 ≤ ∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ} +
+      ν {y | ε / 4 ≤ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
+    simpa using (he₁ _ hδ).add (he₂ _ hδ)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
+    (.of_forall fun _ ↦ zero_le) (hf.mono fun i hi ↦ (measure_mono fun y hy ↦ ?_).trans
+      (measure_union_le _ _))
+  have hbd : (∫⁻ x, ‖f i x y + g i x y‖ₑ ^ 2 ∂μ) ≤
+      2 * ((∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ) := by
+    simpa only [Pi.zero_apply, sub_zero, sub_neg_eq_add, eNorm_neg] using
+      TauCeti.lintegral_enorm_sub_sq_le_two_mul (f := (f i · y)) (g := fun x ↦ -g i x y)
+        (h := 0) (by simpa only [Pi.zero_apply, sub_zero] using hi y)
+  by_contra hnot
+  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hnot
+  have h4 : (2 : ℝ≥0∞) * (ε / 4 + ε / 4) ≤ ε := by
+    calc (2 : ℝ≥0∞) * (ε / 4 + ε / 4) = 4 * (ε / 4) := by ring
+      _ ≤ ε := ENNReal.mul_div_le
+  exact (hy.trans hbd).not_gt <|
+    (ENNReal.mul_lt_mul_right (by norm_num) (by norm_num)
+      (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
+
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
-tending to zero along `l` and every `B i` is covered by them, then `P i (B i)` tends to zero. The
-sample spaces and measures may vary with the index, and no measurability is needed because the
-statement uses outer measures. -/
+tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.
+The sample spaces and measures may vary with the index, and no measurability is needed because
+the statement uses outer measures. -/
 theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Type*}
     [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι} (s : Finset J)
     {A : J → (i : ι) → Set (Ω i)} {B : (i : ι) → Set (Ω i)}
-    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0)) (hB : ∀ i, B i ⊆ ⋃ j ∈ s, A j i) :
+    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0))
+    (hB : ∀ᶠ i in l, B i ⊆ ⋃ j ∈ s, A j i) :
     Tendsto (fun i ↦ P i (B i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using tendsto_finsetSum s hA) (fun _ ↦ zero_le) fun i ↦ ?_
-  exact (measure_mono (hB i)).trans (measure_biUnion_finset_le s _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hB] with i hi
+  exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
+eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
+`μ {x | rate k ≤ F k x} → 0`, then `μ {x | δ k ≤ E k x} → 0`. No measurability of the functions
+or exceptional sets, nor finiteness of `μ`, is required. -/
+theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [Preorder β] {l : Filter ι}
+    {E F : ι → α → β} {rate δ : ι → β} {B : ι → Set α}
+    (hδ : ∀ᶠ k in l, rate k ≤ δ k)
+    (hB : Tendsto (fun k ↦ μ (B k)) l (𝓝 0))
+    (hF : Tendsto (fun k ↦ μ {x | rate k ≤ F k x}) l (𝓝 0))
+    (hdom : ∀ᶠ k in l, ∀ x, x ∉ B k → E k x ≤ F k x) :
+    Tendsto (fun k ↦ μ {x | δ k ≤ E k x}) l (𝓝 0) := by
+  refine tendsto_measure_of_subset_biUnion_finset (Finset.univ : Finset Bool)
+    (A := fun b k ↦ if b then B k else {x | rate k ≤ F k x})
+    (fun b _ ↦ Bool.rec hF hB b) ((hδ.and hdom).mono fun k ⟨hk, hdomk⟩ x hx ↦ ?_)
+  by_cases hxB : x ∈ B k
+  · exact Set.mem_biUnion (Finset.mem_univ true) hxB
+  · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
+
+/-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
+theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {p : ENNReal} [Fact (1 ≤ p)]
+    {u : ℕ → Lp E p μ} {v : Lp E p μ} {a : ℕ → ℝ} {t : ℝ} {w : α → ℝ}
+    (hu : Tendsto u atTop (𝓝 v)) (ha : Tendsto a atTop (𝓝 t))
+    (hs : ∀ n, ∀ᵐ ξ ∂μ, a n < w ξ → u n ξ = 0) :
+    ∀ᵐ ξ ∂μ, t < w ξ → v ξ = 0 := by
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hu).exists_seq_tendsto_ae
+  have hall : ∀ᵐ ξ ∂μ, ∀ n, a (ns n) < w ξ → u (ns n) ξ = 0 :=
+    ae_all_iff.mpr fun n ↦ hs (ns n)
+  filter_upwards [hae, hall] with ξ hξ hξn hx
+  have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
+    ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
+  exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
 
 end MeasureTheory
 
@@ -691,7 +929,7 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     obtain ⟨s, W, hW, hWV⟩ := hV
     choose δ hδ hδW using fun j ↦ Metric.mem_nhds_iff.1 (hW j)
     refine tendsto_measure_of_subset_biUnion_finset s (fun j _ ↦ h j (δ j) (hδ j))
-      fun i ω hω ↦ ?_
+      (Eventually.of_forall fun i ω hω ↦ ?_)
     simp only [mem_iUnion, mem_ofPred_eq]
     by_contra! hgood
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))

@@ -28,6 +28,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
   checked on the fibers of a countable-valued observation.
 - `condExp_ae_eq_of_le_of_le`: if conditioning on a σ-algebra agrees a.e. with conditioning on a
   coarser one, then so does conditioning on every σ-algebra between them.
+- `condExp_ae_eq_of_le_of_condExp_ae_eq`: if conditioning on a σ-algebra gives a.e. a function
+  measurable for a coarser one, then conditioning on the coarser one gives it too.
 - `condExp_ae_eq_of_forall_exists_ae_eq`: conditioning on two nested σ-algebras gives a.e. the
   same result when every set of the finer one agrees a.e. with a set of the coarser one.
 - `condExp_comap_ae_eq_of_injOn`: conditioning on a measurable observation from a standard Borel
@@ -50,6 +52,9 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
   over the events `{X ∈ A}`.
 - `integral_mul_sub_condExp`: the residual `g - μ[g | m]` of an integrable `g` is orthogonal to
   every a.e. `m`-measurable `f`, `∫ f * (g - μ[g | m]) = 0`.
+- `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
+  a.e. `m`-measurable Banach-valued `g` does not distinguish an integrable real function, or a
+  class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
 - `condExpLp`: for a finite measure and `1 ≤ p ≤ ∞`, conditional expectation as a contractive
   continuous linear operator on `Lᵖ`.
 
@@ -232,6 +237,17 @@ theorem condExp_ae_eq_of_le_of_le {Ω E : Type*} [NormedAddCommGroup E] [NormedS
   _ = μ[f | m₁] := condExp_of_stronglyMeasurable (h₂₃.trans h₃)
     (stronglyMeasurable_condExp.mono h₁₂) integrable_condExp
 
+/-- **Tower step for a measurable version.** If `g` is `m₁`-measurable and `μ[f | m₂] = g`
+almost everywhere for a larger sub-σ-algebra `m₂`, then also `μ[f | m₁] = g` almost everywhere,
+provided `μ` trimmed to `m₁` is σ-finite. -/
+theorem condExp_ae_eq_of_le_of_condExp_ae_eq {Ω E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {m₁ m₂ m₀ : MeasurableSpace Ω} {μ : Measure Ω}
+    {f g : Ω → E} (h₁₂ : m₁ ≤ m₂) (h₂ : m₂ ≤ m₀) [SigmaFinite (μ.trim (h₁₂.trans h₂))]
+    (hg : StronglyMeasurable[m₁] g) (hf : μ[f | m₂] =ᵐ[μ] g) : μ[f | m₁] =ᵐ[μ] g := by
+  have : SigmaFinite (μ.trim h₂) := sigmaFiniteTrim_mono h₂ h₁₂
+  refine (condExp_condExp_of_le h₁₂ h₂).symm.trans ((condExp_congr_ae hf).trans ?_)
+  rw [condExp_of_stronglyMeasurable (h₁₂.trans h₂) hg (integrable_condExp.congr hf)]
+
 /-- **Conditioning on σ-algebras that agree up to null sets.** If `m₁ ≤ m₂` and every
 `m₂`-measurable set agrees `μ`-almost everywhere with an `m₁`-measurable set, then conditioning on
 `m₂` gives a.e. the same result as conditioning on `m₁`: σ-algebras that differ only by `μ`-null
@@ -412,6 +428,30 @@ theorem integral_mul_sub_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
   calc ∫ ω, f ω * (g ω - μ[g | m] ω) ∂μ = ∫ ω, μ[f * (g - μ[g | m]) | m] ω ∂μ :=
         (integral_condExp hm).symm
     _ = 0 := by simp [integral_congr_ae hzero]
+
+/-- Integrating against an a.e. `m`-measurable function `g` does not distinguish an integrable real
+function `f` from its conditional expectation: `∫ μ[f | m] • g = ∫ f • g`. -/
+theorem integral_condExp_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
+    [SigmaFinite (μ.trim hm)] {f : Ω → ℝ} {g : Ω → E} (hf : Integrable f μ)
+    (hg : AEStronglyMeasurable[m] g μ) (hfg : Integrable (f • g) μ) :
+    ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ :=
+  calc ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, μ[f • g | m] ω ∂μ :=
+        integral_congr_ae (condExp_smul_of_aestronglyMeasurable_right hf hfg hg).symm
+    _ = ∫ ω, f ω • g ω ∂μ := integral_condExp hm
+
+/-- Integrating against an a.e. `m`-measurable function `g` does not distinguish a class
+`f ∈ L¹(μ)` from its conditional expectation `condExpL1CLM ℝ hm μ f`. -/
+theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
+    [SigmaFinite (μ.trim hm)] (f : Ω →₁[μ] ℝ) {g : Ω → E} (hg : AEStronglyMeasurable[m] g μ)
+    (hfg : Integrable (⇑f • g) μ) :
+    ∫ ω, condExpL1CLM ℝ hm μ f ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ := by
+  have hf := L1.integrable_coeFn f
+  rw [← integral_condExp_smul hm hf hg hfg]
+  refine integral_congr_ae ?_
+  filter_upwards [condExp_ae_eq_condExpL1CLM hm hf] with ω hω
+  rw [hω, Integrable.toL1_coeFn]
 
 section Lp
 

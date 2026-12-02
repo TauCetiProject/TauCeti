@@ -45,6 +45,8 @@ coordinates decides isomorphism once there are uncountably many relation symbols
   isomorphism on any set of configurations whose Scott heights are at most `β < ω₁` is Borel for
   the induced measurable structure. The variants ending in `_of_selfStabilizationOrdinal_le` and
   `_of_internalScottRank_le` bound the internal stabilization ordinals or internal Scott ranks.
+* `TauCeti.RelationalConfiguration.measurableSet_setOf_isoSetoid_left`: every isomorphism class
+  of configurations is Borel.
 * `TauCeti.RelationalConfiguration.measurableSet_iso_inter_of_scottHeight_le` and
   `TauCeti.RelationalConfiguration.measurableSet_iso_inter_of_selfStabilizationOrdinal_le`: the
   same in the ambient square, for a Borel class.
@@ -93,6 +95,19 @@ theorem measurableSet_setOf_comap_isoSetoid_of_scottHeight_le [Countable V]
   exact (measurableSet_setOf_bfEquivSetoid hβ).preimage
     ((measurable_subtypeVal.comp measurable_fst).prodMk
       (measurable_subtypeVal.comp measurable_snd))
+
+/-- **Isomorphism classes are Borel.** In a vocabulary with countably many relation symbols of
+each arity, on a countable carrier, the configurations isomorphic to `c` form a Borel set: the
+class of `c` for back-and-forth equivalence at the Scott height of `c`, a countable level. -/
+theorem measurableSet_setOf_isoSetoid_left [Countable V] [∀ n, Countable (L.Relations n)]
+    (c : RelationalConfiguration L V) : MeasurableSet {d | isoSetoid L V c d} := by
+  have h : {d | isoSetoid L V c d} =
+      {d | bfEquivSetoid L V (@scottHeight L _ V c.toStructure) c d} := by
+    ext d
+    exact isoSetoid_iff_bfEquivSetoid_of_scottHeight_le le_rfl
+  rw [h]
+  exact (measurableSet_setOf_bfEquivSetoid
+    (@scottHeight_lt_omega_one L _ V c.toStructure _)).preimage measurable_prodMk_left
 
 /-- A bound `β < ω₁` on the internal stabilization ordinals on `K` gives the bound `β + ω < ω₁` on
 the Scott heights on `K`. -/

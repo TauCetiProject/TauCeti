@@ -36,8 +36,12 @@ instance, and shows that instances commute with substitution of terms for free v
 
 * `FirstOrder.Language.BoundedFormula.realize_inst`: an instance holds under an assignment exactly
   when the formula holds with the values of the terms at the bound positions.
+* `FirstOrder.Language.BoundedFormula.realize_inst₁`: the same for an instance at a single term.
 * `FirstOrder.Language.BoundedFormula.subst_inst`: substituting terms for the free variables of
   an instance gives the instance of the substituted formula at the substituted terms.
+* `FirstOrder.Language.BoundedFormula.subst_inst₁`: the same for an instance at a single term.
+* `FirstOrder.Language.BoundedFormula.subst_update_inst_var`: substituting in the instance of a
+  formula at a variable that is not free in it, along a substitution updated at that variable.
 * `FirstOrder.Language.BoundedFormula.mem_freeVarFinset_inst`: the free variables of an instance
   are those of the formula together with those of the terms at the bound positions that occur in
   the formula.
@@ -78,6 +82,15 @@ theorem realize_inst {M : Type*} [L.Structure M] (φ : L.BoundedFormula α k)
     (φ.inst ts).Realize v ↔ φ.Realize v fun i => (ts i).realize v := by
   rw [inst_def, Formula.Realize, realize_subst, ← Formula.Realize, realize_toFormula]
   congr! with x
+
+/-- An instance at a single term holds exactly when the formula holds with the value of the term at
+its bound position. -/
+theorem realize_inst₁ {M : Type*} [L.Structure M] (φ : L.BoundedFormula α 1) (t : L.Term α)
+    (v : α → M) : (φ.inst ![t]).Realize v ↔ φ.Realize v ![t.realize v] := by
+  rw [realize_inst]
+  congr! with i
+  rw [Subsingleton.elim i 0]
+  simp
 
 @[simp]
 theorem inst_falsum (ts : Fin k → L.Term α) : (falsum : L.BoundedFormula α k).inst ts = falsum :=
@@ -148,6 +161,24 @@ theorem subst_inst (φ : L.BoundedFormula α k) (ts : Fin k → L.Term α) (f : 
   congr 1
   funext x
   rcases x with a | i <;> simp [Function.comp_def]
+
+/-- Substituting terms for the free variables of an instance at a single term gives the instance
+of the substituted formula at the substituted term. -/
+theorem subst_inst₁ (φ : L.BoundedFormula α 1) (t : L.Term α) (f : α → L.Term β) :
+    (φ.inst ![t]).subst f = (φ.subst f).inst ![t.subst f] := by
+  rw [subst_inst]
+  congr 1
+  funext i
+  rw [Subsingleton.elim i 0]
+  simp
+
+/-- Substituting along a substitution updated at a variable `a` that is not free in `φ` sends the
+instance of `φ` at `a` to the instance of the substituted formula at the new value of `a`. -/
+theorem subst_update_inst_var [DecidableEq α] {φ : L.BoundedFormula α 1} {f : α → L.Term β}
+    {a : α} (t : L.Term β) (h : a ∉ φ.freeVarFinset) :
+    (φ.inst ![Term.var a]).subst (Function.update f a t) = (φ.subst f).inst ![t] := by
+  rw [subst_inst₁, subst_update_of_notMem _ h]
+  simp [Term.subst]
 
 /-- The free variables of an instance are the free variables of the formula together with the
 variables of the terms at those bound positions that occur in the formula, that is, become free

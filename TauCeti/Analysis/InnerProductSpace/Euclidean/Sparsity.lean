@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
+public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Basic.Real.Sign
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -29,8 +31,21 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 ## Main results
 
 * `EuclideanSpace.restrictedL1Norm_add_le`, `EuclideanSpace.restrictedL1Norm_smul`: the
-  restricted norm is a seminorm in `x`; `EuclideanSpace.restrictedL1Norm_univ_eq_norm`: on
-  `Finset.univ` it is the norm of `PiLp 1`.
+  restricted norm is a seminorm in `x`, continuous (`EuclideanSpace.continuous_restrictedL1Norm`)
+  and convex (`EuclideanSpace.convexOn_restrictedL1Norm`);
+  `EuclideanSpace.restrictedL1Norm_univ_eq_norm`: on `Finset.univ` it is the norm of `PiLp 1`,
+  and it dominates the Euclidean norm (`EuclideanSpace.norm_le_restrictedL1Norm_univ`).
+* `EuclideanSpace.restrictedL1Norm_toLp_indicator`: on `T`, the restricted norm of the
+  truncation of `x` to `S` is the restricted norm of `x` on `T ∩ S`.
+* `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
+  outside `S`, `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`.
+* `EuclideanSpace.mem_subdifferential_restrictedL1Norm_iff`: the subdifferential
+  `TauCeti.subdifferential` of `λ ‖·‖₁` at `x` for `λ ≥ 0` and the inner product pairing,
+  computed coordinatewise: `cⱼ = λ sign xⱼ` where `xⱼ ≠ 0` and `|cⱼ| ≤ λ` where `xⱼ = 0`.
+  `EuclideanSpace.forall_sum_mul_sub_le_iff` is the same statement for the raw subgradient
+  inequality, and `EuclideanSpace.forall_sum_mul_sub_le_iff_forall_mul_sub_le` is the reduction
+  to one coordinate, valid for every `λ`; the scalar case is
+  `Real.forall_mul_sub_le_mul_abs_sub_abs_iff`.
 * `EuclideanSpace.bestSparseL1Error_le_restrictedL1Norm_sub`,
   `EuclideanSpace.le_bestSparseL1Error_iff_forall_sparse`: `σₛ(x)₁` is the greatest lower bound
   of the `ℓ¹` distances from `x` to `s`-sparse vectors.
@@ -58,6 +73,8 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 
 The definitions are adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Nonparametric/Basic.lean`; the proofs are new.
+`EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le` isolates a step of the proof
+of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`.
 -/
 
 public section
@@ -139,6 +156,23 @@ theorem restrictedL1Norm_smul (c : ℝ) (x : EuclideanSpace ℝ ι) (S : Finset 
   rw [restrictedL1Norm_def, restrictedL1Norm_def, mul_sum]
   simp only [PiLp.smul_apply, smul_eq_mul, abs_mul]
 
+/-- The restricted `ℓ¹` norm is continuous. -/
+@[fun_prop]
+theorem continuous_restrictedL1Norm (S : Finset ι) :
+    Continuous fun x : EuclideanSpace ℝ ι ↦ x.restrictedL1Norm S := by
+  simp only [restrictedL1Norm_def]
+  fun_prop
+
+/-- The restricted `ℓ¹` norm is convex. -/
+theorem convexOn_restrictedL1Norm (S : Finset ι) :
+    ConvexOn ℝ Set.univ fun x : EuclideanSpace ℝ ι ↦ x.restrictedL1Norm S := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
+  calc (a • x + b • y).restrictedL1Norm S
+      ≤ (a • x).restrictedL1Norm S + (b • y).restrictedL1Norm S := restrictedL1Norm_add_le _ _ S
+    _ = a • x.restrictedL1Norm S + b • y.restrictedL1Norm S := by
+      rw [restrictedL1Norm_smul, restrictedL1Norm_smul, abs_of_nonneg ha, abs_of_nonneg hb,
+        smul_eq_mul, smul_eq_mul]
+
 /-- If every coordinate of `|x|` in `S` dominates every coordinate outside `S`, then the
 restricted norm of `x` on any set `T` with at most as many elements as `S` is at most its
 restricted norm on `S`. -/
@@ -162,6 +196,16 @@ theorem restrictedL1Norm_le_of_card_le (x : EuclideanSpace ℝ ι)
   simp only [restrictedL1Norm_def] at hle ⊢
   linarith
 
+/-- The restricted `ℓ¹` norm on `T` of the truncation of `x` to `S`, which replaces the
+coordinates of `x` outside `S` by zero, is the restricted norm of `x` on `T ∩ S`. -/
+@[simp]
+theorem restrictedL1Norm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ ι)
+    (S T : Finset ι) :
+    restrictedL1Norm (WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp x))) T =
+      x.restrictedL1Norm (T ∩ S) := by
+  simp only [restrictedL1Norm_def, Set.indicator_apply, mem_coe, apply_ite,
+    abs_zero, sum_ite_mem]
+
 variable [Fintype ι]
 
 /-- On all coordinates, the restricted norm is the norm of `x` in `PiLp 1`. -/
@@ -170,11 +214,79 @@ theorem restrictedL1Norm_univ_eq_norm (x : EuclideanSpace ℝ ι) :
   rw [restrictedL1Norm_def, PiLp.norm_eq_of_L1]
   simp
 
+/-- The Euclidean norm is at most the `ℓ¹` norm. -/
+theorem norm_le_restrictedL1Norm_univ (x : EuclideanSpace ℝ ι) :
+    ‖x‖ ≤ x.restrictedL1Norm univ := by
+  rw [EuclideanSpace.norm_eq, Real.sqrt_le_left (x.restrictedL1Norm_nonneg univ),
+    restrictedL1Norm_def]
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    sum_sq_le_sq_sum_of_nonneg (s := univ) fun j _ ↦ abs_nonneg (x j)
+
 /-- The restricted `ℓ¹` norms on a set and on its complement add up to the `ℓ¹` norm. -/
 theorem restrictedL1Norm_add_restrictedL1Norm_compl [DecidableEq ι] (x : EuclideanSpace ℝ ι)
     (S : Finset ι) : x.restrictedL1Norm S + x.restrictedL1Norm Sᶜ = x.restrictedL1Norm univ := by
   simp only [restrictedL1Norm_def]
   exact sum_add_sum_compl S _
+
+/-- If `β` vanishes outside `S`, then perturbing it by `Δ` changes its `ℓ¹` norm by at least
+`‖Δ_{Sᶜ}‖₁ - ‖Δ_S‖₁`: `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`. -/
+theorem restrictedL1Norm_univ_add_restrictedL1Norm_compl_le [DecidableEq ι]
+    {β : EuclideanSpace ℝ ι} {S : Finset ι} (hβ : ∀ j ∉ S, β j = 0) (Δ : EuclideanSpace ℝ ι) :
+    β.restrictedL1Norm univ + Δ.restrictedL1Norm Sᶜ ≤
+      (β + Δ).restrictedL1Norm univ + Δ.restrictedL1Norm S := by
+  have hβc : β.restrictedL1Norm Sᶜ = 0 :=
+    restrictedL1Norm_eq_zero_iff.2 fun j hj ↦ hβ j (mem_compl.1 hj)
+  have hc : (β + Δ).restrictedL1Norm Sᶜ = Δ.restrictedL1Norm Sᶜ := by
+    rw [restrictedL1Norm_def, restrictedL1Norm_def]
+    exact sum_congr rfl fun j hj ↦ by simp [hβ j (mem_compl.1 hj)]
+  have hS : β.restrictedL1Norm S ≤ (β + Δ).restrictedL1Norm S + Δ.restrictedL1Norm S := by
+    simpa using (β + Δ).restrictedL1Norm_add_le (-Δ) S
+  have hβ' := β.restrictedL1Norm_add_restrictedL1Norm_compl S
+  have hβΔ := (β + Δ).restrictedL1Norm_add_restrictedL1Norm_compl S
+  linarith
+
+/-- The subgradient inequality of `λ‖·‖₁` at `x`, for the pairing `(c, d) ↦ ∑ⱼ cⱼ dⱼ`,
+separates over the coordinates: it holds for every `b` iff `cⱼ (t - xⱼ) ≤ λ (|t| - |xⱼ|)` for
+every coordinate `j` and every real `t`. -/
+theorem forall_sum_mul_sub_le_iff_forall_mul_sub_le (x : EuclideanSpace ℝ ι) (c : ι → ℝ)
+    (lam : ℝ) :
+    (∀ b : EuclideanSpace ℝ ι,
+        ∑ j, c j * (b j - x j) ≤ lam * (b.restrictedL1Norm univ - x.restrictedL1Norm univ)) ↔
+      ∀ j t, c j * (t - x j) ≤ lam * (|t| - |x j|) := by
+  classical
+  simp only [restrictedL1Norm_def, ← sum_sub_distrib, mul_sum]
+  refine ⟨fun H j t ↦ ?_, fun H b ↦ sum_le_sum fun j _ ↦ H j (b j)⟩
+  -- Test the inequality with the vector that agrees with `x` except at `j`, where it is `t`.
+  have hb := H (x + EuclideanSpace.single j (t - x j))
+  rw [sum_eq_single j (fun k _ hk ↦ by simp [hk]) (by simp),
+    sum_eq_single j (fun k _ hk ↦ by simp [hk]) (by simp)] at hb
+  simpa using hb
+
+/-- For `λ ≥ 0`, the subgradients of `λ‖·‖₁` at `x`, for the pairing `(c, d) ↦ ∑ⱼ cⱼ dⱼ`: the
+inequality `∑ⱼ cⱼ (bⱼ - xⱼ) ≤ λ (‖b‖₁ - ‖x‖₁)` holds for every `b` iff for every `j`,
+`cⱼ = λ sign xⱼ` when `xⱼ ≠ 0` and `|cⱼ| ≤ λ` when `xⱼ = 0`. -/
+theorem forall_sum_mul_sub_le_iff (x : EuclideanSpace ℝ ι) (c : ι → ℝ) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    (∀ b : EuclideanSpace ℝ ι,
+        ∑ j, c j * (b j - x j) ≤ lam * (b.restrictedL1Norm univ - x.restrictedL1Norm univ)) ↔
+      ∀ j, (x j ≠ 0 → c j = lam * Real.sign (x j)) ∧ (x j = 0 → |c j| ≤ lam) := by
+  rw [forall_sum_mul_sub_le_iff_forall_mul_sub_le]
+  exact forall_congr' fun j ↦ Real.forall_mul_sub_le_mul_abs_sub_abs_iff hlam
+
+/-- **The subdifferential of `λ‖·‖₁`**, for `λ ≥ 0` and the inner product pairing: `c` is a
+subgradient of `b ↦ λ ‖b‖₁` at `x` iff for every `j`, `cⱼ = λ sign xⱼ` when `xⱼ ≠ 0` and
+`|cⱼ| ≤ λ` when `xⱼ = 0`. -/
+theorem mem_subdifferential_restrictedL1Norm_iff (x c : EuclideanSpace ℝ ι) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    c ∈ TauCeti.subdifferential (innerₗ (EuclideanSpace ℝ ι))
+        (fun b ↦ ((lam * b.restrictedL1Norm univ : ℝ) : EReal)) x ↔
+      ∀ j, (x j ≠ 0 → c j = lam * Real.sign (x j)) ∧ (x j = 0 → |c j| ≤ lam) := by
+  rw [TauCeti.mem_subdifferential_coe_iff, ← forall_sum_mul_sub_le_iff x c hlam]
+  refine forall_congr' fun b ↦ ?_
+  have hinner : innerₗ (EuclideanSpace ℝ ι) (b - x) c = ∑ j, c j * (b j - x j) := by
+    simp [PiLp.inner_apply, mul_sub, sum_sub_distrib]
+  rw [hinner]
+  constructor <;> intro h <;> linarith
 
 /-! ### The best `s`-sparse `ℓ¹` error -/
 

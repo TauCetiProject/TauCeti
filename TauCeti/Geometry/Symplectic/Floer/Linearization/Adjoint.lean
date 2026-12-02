@@ -53,12 +53,15 @@ Integrating by parts against this pairing gives the **formal adjoint**
   (`norm_floerLinearizationAdjoint_sub_floerLinearizationAdjoint_le`), and translating the data,
   the map and `η` translates the adjoint (`floerLinearizationAdjoint_comp_add_right`). The adjoint
   on `η` only sees the data over the support of `η`: the structures near it and the perturbation
-  on it (`floerLinearizationAdjoint_congr_data_of_tsupport`).
+  on it (`floerLinearizationAdjoint_congr_data_of_tsupport`), and the map near it
+  (`floerLinearizationAdjoint_congr_map_of_tsupport`).
 * **Weights.** Multiplying `η` by a function `β(s)` gives `β D^* η - β' η`
   (`floerLinearizationAdjoint_smul_fst`); for a function `f` of both variables the derivative of
   `f` in `t` also enters, through `η ∘ J` (`floerLinearizationAdjoint_fun_smul`), so
   `‖D^* (f η)‖ ≤ |f| ‖D^* η‖ + ‖df‖ (1 + ‖J‖) ‖η‖`
-  (`norm_floerLinearizationAdjoint_fun_smul_le`), and for `|f| ≤ 1`, `‖df‖ ≤ M` and `‖J‖ ≤ B`,
+  (`norm_floerLinearizationAdjoint_fun_smul_le`), which is `‖df‖ (1 + ‖J‖) ‖η‖` when `D^* η = 0`
+  (`norm_floerLinearizationAdjoint_fun_smul_le_of_eq_zero`), and for `|f| ≤ 1`, `‖df‖ ≤ M` and
+  `‖J‖ ≤ B`,
   `‖D^* (f η)‖² ≤ 2 ‖D^* η‖² + 2 (M (1 + B))² ‖η‖²`
   (`norm_floerLinearizationAdjoint_fun_smul_sq_le`). In particular the weight `e^{δ s}` shifts
   the adjoint by `-δ` (`floerLinearizationAdjoint_exp_smul`). Since
@@ -256,6 +259,29 @@ theorem floerLinearizationAdjoint_congr_data_of_tsupport (ω : SymplecticForm V)
   · rw [floerLinearizationAdjoint_of_notMem_tsupport hz,
       floerLinearizationAdjoint_of_notMem_tsupport hz]
 
+/-- The formal adjoint at `z` depends only on the germ of the map at `z`. -/
+theorem floerLinearizationAdjoint_congr_map_of_eventuallyEq (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V}
+    (η : ℝ × ℝ → V →L[ℝ] ℝ) {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
+    ω.floerLinearizationAdjoint J Ks Kt u η z = ω.floerLinearizationAdjoint J Ks Kt u' η z := by
+  have hc : (fun w ↦ (η w).comp (J w (u w))) =ᶠ[𝓝 z] fun w ↦ (η w).comp (J w (u' w)) :=
+    h.mono fun w hw ↦ by simp only [hw]
+  rw [floerLinearizationAdjoint_def, floerLinearizationAdjoint_def, hc.fderiv_eq,
+    ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h]
+
+/-- The formal adjoint on a covector field `η` depends on the map only near the topological
+support of `η`. This is the counterpart for the map of
+`floerLinearizationAdjoint_congr_data_of_tsupport`. -/
+theorem floerLinearizationAdjoint_congr_map_of_tsupport (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V}
+    (η : ℝ × ℝ → V →L[ℝ] ℝ) (h : ∀ z ∈ tsupport η, u =ᶠ[𝓝 z] u') :
+    ω.floerLinearizationAdjoint J Ks Kt u η = ω.floerLinearizationAdjoint J Ks Kt u' η := by
+  funext z
+  by_cases hz : z ∈ tsupport η
+  · exact ω.floerLinearizationAdjoint_congr_map_of_eventuallyEq J Ks Kt η (h z hz)
+  · rw [floerLinearizationAdjoint_of_notMem_tsupport hz,
+      floerLinearizationAdjoint_of_notMem_tsupport hz]
+
 /-! ### The Cauchy–Riemann form and weights -/
 
 /-- **The formal adjoint as a Cauchy–Riemann operator.** For a covector field `η` and
@@ -409,6 +435,18 @@ theorem norm_floerLinearizationAdjoint_fun_smul_le {f : ℝ × ℝ → ℝ} (hf 
   have h₁ := mul_le_mul_of_nonneg_right hre (norm_nonneg (η z))
   have h₂ := mul_le_mul hJ him (norm_nonneg _) (by positivity)
   nlinarith [norm_nonneg (fderiv ℝ f z), norm_nonneg (η z), norm_nonneg (J z (u z))]
+
+/-- **The adjoint on a cut-off solution, pointwise.** If `D^* η = 0` at `z`, where `f`, `η` and
+`w ↦ J(w, u w)` are differentiable, then `‖D^* (f η)‖ ≤ ‖df‖ (1 + ‖J‖) ‖η‖`: the adjoint of `f η`
+only involves the derivative of `f`. -/
+theorem norm_floerLinearizationAdjoint_fun_smul_le_of_eq_zero {f : ℝ × ℝ → ℝ}
+    (hf : DifferentiableAt ℝ f z) (hη : DifferentiableAt ℝ η z)
+    (hJu : DifferentiableAt ℝ (fun w ↦ J w (u w)) z)
+    (hD : ω.floerLinearizationAdjoint J Ks Kt u η z = 0) :
+    ‖ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ f w • η w) z‖ ≤
+      ‖fderiv ℝ f z‖ * (1 + ‖J z (u z)‖) * ‖η z‖ :=
+  (ω.norm_floerLinearizationAdjoint_fun_smul_le hf hη hJu).trans_eq
+    (by rw [hD, norm_zero, mul_zero, zero_add])
 
 /-- **The formal adjoint on a cut-off covector field, pointwise.** If `|f| ≤ 1`, `‖df‖ ≤ M` and
 `‖J‖ ≤ B` at `z`, then `‖D^* (f η)‖² ≤ 2 ‖D^* η‖² + 2 (M (1 + B))² ‖η‖²` at `z`. This is the

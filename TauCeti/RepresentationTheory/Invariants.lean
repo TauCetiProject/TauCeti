@@ -11,16 +11,19 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
+public import Mathlib.RepresentationTheory.Subrepresentation
 import Mathlib.Algebra.Category.ModuleCat.Free
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.CategoryTheory.Filtered.Final
 import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Finsupp
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Invariants of group representations
@@ -130,6 +133,11 @@ first variable: its invariants are `Tor'ₙ(N, M^G)`.
   homomorphism gives the direct sum of the restrictions.
 * `Representation.map_subtype_invariants_subrepresentation`: the invariants of the restriction to
   a `G`-stable submodule `W` are `ρ.invariants ⊓ W`.
+* `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
+  which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
+  `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
+* `Representation.exists_isIrreducible_mem_of_mem_invariants`: over a field, every nonzero
+  invariant vector lies in an irreducible subrepresentation.
 * `Representation.tmul_mem_invariants_tprod`: the tensor product of invariant vectors is
   invariant.
 * `Representation.finrank_invariants_tprod_of_comp`: invariant dimensions of tensor products may
@@ -161,6 +169,8 @@ first variable: its invariants are `Tor'ₙ(N, M^G)`.
   epimorphisms, homology and finite colimits.
 * `Rep.preservesEpimorphisms_invariantsFunctor_iff`: for a finite group, taking invariants
   preserves epimorphisms if and only if `#G` is a unit in `k`.
+* `Rep.exists_map_apply_eq_of_isColimit`: if the image in a filtered colimit of a vector is
+  fixed by finitely many group elements, so is its image at some later stage.
 * An instance saying that invariants of a finitely generated group, in particular of a finite
   group, preserve filtered colimits.
 * `CategoryTheory.Functor.mapRepresentation`: the representation `g ↦ F(σ g)` on `F(M)`.
@@ -210,9 +220,7 @@ projection up to the unit `#G`, so the two have the same image. -/
 @[simp]
 theorem range_norm_eq_invariants : LinearMap.range ρ.norm = ρ.invariants := by
   rw [← ρ.isProj_averageMap.range, averageMap_eq_invOf_card_smul_norm]
-  refine le_antisymm ?_ (LinearMap.range_smul_le_range _ _)
-  convert LinearMap.range_smul_le_range (⅟(Fintype.card G : k) • ρ.norm) (Fintype.card G : k)
-  rw [smul_smul, mul_invOf_self, one_smul]
+  exact (ρ.norm.range_smul_of_isUnit (isUnit_of_invertible (⅟(Fintype.card G : k)))).symm
 
 end Representation
 
@@ -358,7 +366,55 @@ theorem map_subtype_invariants_subrepresentation :
   rintro ⟨x, hx, rfl⟩
   exact ⟨(ρ.mem_invariants_subrepresentation hW).1 hx, x.property⟩
 
+/-- The invariants `V^G` as a subrepresentation. -/
+noncomputable def invariantsSubrepresentation : Subrepresentation ρ where
+  toSubmodule := ρ.invariants
+  apply_mem_toSubmodule g v hv := by
+    rw [mem_invariants] at hv ⊢
+    intro h
+    rw [hv g, hv h]
+
+@[simp]
+theorem toSubmodule_invariantsSubrepresentation :
+    ρ.invariantsSubrepresentation.toSubmodule = ρ.invariants :=
+  (rfl)
+
+@[simp]
+theorem mem_invariantsSubrepresentation {v : V} :
+    v ∈ ρ.invariantsSubrepresentation ↔ ∀ g, ρ g v = v :=
+  Iff.rfl
+
+/-- The group acts trivially on the invariants subrepresentation. -/
+instance instIsTrivialToRepresentationInvariantsSubrepresentation :
+    ρ.invariantsSubrepresentation.toRepresentation.IsTrivial :=
+  ⟨fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [Subrepresentation.coe_toRepresentation_apply, LinearMap.id_apply]
+    exact ρ.mem_invariantsSubrepresentation.1 (Subrepresentation.mem_toSubmodule.1 v.property) g⟩
+
+/-- The invariants are the whole representation exactly when the action is trivial. -/
+theorem invariantsSubrepresentation_eq_top_iff :
+    ρ.invariantsSubrepresentation = ⊤ ↔ ρ = trivial k G V := by
+  refine ⟨fun h ↦ ?_, fun h ↦ eq_top_iff.2 fun v _ ↦
+    (ρ.mem_invariantsSubrepresentation).2 fun g ↦ by rw [h, trivial_apply]⟩
+  ext g v
+  have hv : v ∈ ρ.invariantsSubrepresentation := by
+    rw [h]
+    exact Submodule.mem_top
+  simpa using (ρ.mem_invariantsSubrepresentation).1 hv g
+
 end Subrepresentation
+
+/-- **Invariant vectors lie in irreducible subrepresentations.** Every nonzero invariant vector of
+a representation over a field lies in some irreducible subrepresentation. -/
+theorem exists_isIrreducible_mem_of_mem_invariants {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {v : V} (hv : v ∈ ρ.invariants)
+    (hv0 : v ≠ 0) :
+    ∃ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible ∧ v ∈ U.toSubmodule := by
+  let U : Subrepresentation ρ := Subrepresentation.spanSingleton v fun g ↦
+    ⟨1, by rw [one_smul]; exact (mem_invariants ρ v).1 hv g⟩
+  refine ⟨U, isIrreducible_of_finrank_eq_one _ ?_, Subrepresentation.self_mem_spanSingleton v _⟩
+  rw [Subrepresentation.toSubmodule_spanSingleton]
+  exact finrank_span_singleton hv0
 
 section Quotient
 
@@ -869,18 +925,45 @@ theorem preservesEpimorphisms_invariantsFunctor_iff {k : Type u} {G : Type v} [C
 
 section Filtered
 
-variable {k : Type u} {G : Type v} [CommRing k] [Group G] [IsMulFG G]
+variable {k : Type u} {G : Type v} [CommRing k] [Group G]
+
+open Types.FilteredColimit in
+/-- **Finitely many symmetries of a filtered colimit hold at some stage.** If the image in a
+filtered colimit of a vector `v` is fixed by every element of a finite set `s`, then so is the
+image of `v` under some map out of its stage: each equation `g • v = v` holds at a later stage, and
+one stage serves all of them. -/
+theorem exists_map_apply_eq_of_isColimit {J : Type u} [SmallCategory J] [IsFiltered J]
+    {D : J ⥤ Rep.{u} k G} {c : Cocone D} (hc : IsColimit c) {i : J} (v : D.obj i) (s : Finset G)
+    (hs : ∀ g ∈ s, c.pt.ρ g ((c.ι.app i).hom v) = (c.ι.app i).hom v) :
+    ∃ (j : J) (f : i ⟶ j), ∀ g ∈ s, (D.obj j).ρ g ((D.map f).hom v) = (D.map f).hom v := by
+  classical
+  -- Filtered colimits of representations are computed on underlying sets, where they are
+  -- described elementwise.
+  let hT := isColimitOfPreserves (forget₂ (Rep.{u} k G) (ModuleCat.{u} k) ⋙
+    forget (ModuleCat.{u} k)) hc
+  -- For each `g ∈ s` the vectors `g • v` and `v` have the same image, so they agree at a later
+  -- stage, recorded as an object of the filtered category `Under i`.
+  have hg (g : s) : ∃ X : Under i, (D.map X.hom).hom ((D.obj i).ρ g v) = (D.map X.hom).hom v := by
+    have h : (c.ι.app i).hom ((D.obj i).ρ g v) = (c.ι.app i).hom v := by
+      rw [hom_comm_apply]
+      exact hs g g.property
+    obtain ⟨j, f, hf⟩ := (isColimit_eq_iff' hT _ _).1 h
+    exact ⟨Under.mk f, hf⟩
+  choose X hX using hg
+  obtain ⟨S, hS⟩ := IsFiltered.sup_objs_exists (Finset.univ.image X)
+  refine ⟨S.right, S.hom, fun g hg ↦ ?_⟩
+  obtain ⟨m⟩ := hS (Finset.mem_image_of_mem X (Finset.mem_univ ⟨g, hg⟩))
+  rw [← Under.w m, Functor.map_comp]
+  simp only [hom_comp, Representation.IntertwiningMap.comp_apply, ← hom_comm_apply, hX]
 
 open Types.FilteredColimit in
 /-- **Invariants of a finitely generated group commute with filtered colimits.** An invariant of
 the colimit comes from a vector at some stage. It is invariant as soon as it is fixed by a finite
-generating set `s`; each of the finitely many equations `g • v = v` for `g ∈ s` holds at a later
-stage, hence all of them at a common later stage. In particular this applies to finite groups, and
-no invertibility of `#G` is needed. -/
-instance : PreservesFilteredColimits (invariantsFunctor.{u} k G) where
+generating set `s`, and the finitely many equations `g • v = v` for `g ∈ s` hold at a common later
+stage. In particular this applies to finite groups, and no invertibility of `#G` is needed. -/
+instance [IsMulFG G] : PreservesFilteredColimits (invariantsFunctor.{u} k G) where
   preserves_filtered_colimits J _ _ := ⟨fun {D} ↦ ⟨fun {c} hc ↦ by
     obtain ⟨s, hs⟩ := Group.exists_of_isMulFG G
-    classical
     -- Filtered colimits of representations are computed on underlying sets, where they are
     -- described elementwise.
     let hT := isColimitOfPreserves (forget₂ (Rep.{u} k G) (ModuleCat.{u} k) ⋙
@@ -891,27 +974,14 @@ instance : PreservesFilteredColimits (invariantsFunctor.{u} k G) where
       -- The underlying function of a morphism of representations, after `forget₂` and `forget`,
       -- is its `hom` by definition.
       replace hv : (c.ι.app i).hom v = x := hv
-      -- For each generator `g` the vectors `g • v` and `v` have the same image `x`, so they agree
-      -- at a later stage, recorded as an object of the filtered category `Under i`.
-      have hg (g : s) : ∃ X : Under i,
-          (D.map X.hom).hom ((D.obj i).ρ g v) = (D.map X.hom).hom v := by
-        have h : (c.ι.app i).hom ((D.obj i).ρ g v) = (c.ι.app i).hom v := by
-          rw [hom_comm_apply, hv]
-          exact hx g
-        obtain ⟨j, f, hf⟩ := (isColimit_eq_iff' hT _ _).1 h
-        exact ⟨Under.mk f, hf⟩
-      choose X hX using hg
-      obtain ⟨S, hS⟩ := IsFiltered.sup_objs_exists (Finset.univ.image X)
-      refine ⟨S.right, ⟨(D.map S.hom).hom v,
-        (Representation.mem_invariants_iff_of_closure_eq_top _ hs _).2 fun g hg ↦ ?_⟩, ?_⟩
-      · obtain ⟨m⟩ := hS (Finset.mem_image_of_mem X (Finset.mem_univ ⟨g, hg⟩))
-        rw [← Under.w m, Functor.map_comp]
-        simp only [hom_comp, Representation.IntertwiningMap.comp_apply, ← hom_comm_apply, hX]
-      · -- The image of `D.map S.hom v` in the colimit is that of `v`, by naturality of `c`.
-        refine Subtype.ext (hv.symm.trans ?_)
-        rw [← c.w S.hom, hom_comp, Representation.IntertwiningMap.comp_apply]
-        simp only [Functor.mapCocone_ι_app, TypeCat.ofHom_apply]
-        rw [invariantsFunctor_map_hom_apply_coe]
+      obtain ⟨j, f, hf⟩ := exists_map_apply_eq_of_isColimit hc v s fun g _ ↦ hv ▸ hx g
+      refine ⟨j, ⟨(D.map f).hom v,
+        (Representation.mem_invariants_iff_of_closure_eq_top _ hs _).2 hf⟩, ?_⟩
+      -- The image of `D.map f v` in the colimit is that of `v`, by naturality of `c`.
+      refine Subtype.ext (hv.symm.trans ?_)
+      rw [← c.w f, hom_comp, Representation.IntertwiningMap.comp_apply]
+      simp only [Functor.mapCocone_ι_app, TypeCat.ofHom_apply]
+      rw [invariantsFunctor_map_hom_apply_coe]
     · intro i j xi xj h
       obtain ⟨l, f, g, hfg⟩ := (isColimit_eq_iff _ hT).1 (congrArg Subtype.val h)
       exact ⟨l, f, g, Subtype.ext hfg⟩⟩⟩

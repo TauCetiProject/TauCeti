@@ -45,64 +45,39 @@ theorem norm_gradient_sub_le_of_tangent_growth {u : E → ℝ} (hconv : ConvexOn
       u z ≤ u x + inner ℝ (gradient u x) (z - x) + C * ‖z - x‖ ^ (1 + (α : ℝ)))
     (hy : ‖y - x‖ ≤ r₀ / 2) :
     ‖gradient u y - gradient u x‖ ≤ 2 ^ (1 + (α : ℝ)) * C * ‖y - x‖ ^ (α : ℝ) := by
-  have hC := C.coe_nonneg
-  have hα := α.coe_nonneg
-  set v : E := gradient u y - gradient u x with hvdef
-  set r : ℝ := ‖y - x‖ with hrdef
-  have hr0 : 0 ≤ r := norm_nonneg _
-  have hRHS : 0 ≤ 2 ^ (1 + (α : ℝ)) * (C : ℝ) * r ^ (α : ℝ) := by positivity
-  by_cases hv : v = 0
-  · rw [hv, norm_zero]; exact hRHS
-  have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
-  have hrpos : 0 < r := by
-    rcases hr0.lt_or_eq with h | h
-    · exact h
-    · exfalso
-      have : y = x := by rwa [hrdef, eq_comm, norm_eq_zero, sub_eq_zero] at h
-      exact
-        hv
-          (by rw [hvdef, this, sub_self])
-  -- the test point `z = y + w` with `w = (r/‖v‖) • v`, `‖w‖ = r`
-  set w : E := (r / ‖v‖) • v with hwdef
-  have hwnorm : ‖w‖ = r := by
-    rw [hwdef, norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos hrpos hvpos),
-      div_mul_cancel₀ _ hvpos.ne']
-  have hzx : ‖y + w - x‖ ≤ 2 * r := by
-    calc
-      ‖y + w - x‖ = ‖(y - x) + w‖ := by congr 1; abel
-      _ ≤ ‖y - x‖ + ‖w‖ := norm_add_le _ _
-      _ = 2 * r := by rw [← hrdef, hwnorm]; ring
-  have hzr₀ : ‖y + w - x‖ ≤ r₀ :=
-    hzx.trans
-      (by linarith)
-  -- supporting plane at `y`, supporting plane at `x`, growth at `x`
-  have h1 : ⟪gradient u y, w⟫ ≤ u (y + w) - u y := by
-    simpa only [add_sub_cancel_left] using hconv.inner_gradient_sub_le hdy (y + w)
-  have h2 := hconv.inner_gradient_sub_le hdx y
-  have h3 := hgrowth (y + w) hzr₀
-  have hsplit : ⟪gradient u x, y + w - x⟫ = ⟪gradient u x, y - x⟫ + ⟪gradient u x, w⟫ := by
-    rw [show y + w - x = (y - x) + w by abel, inner_add_right]
-  have hpow : ‖y + w - x‖ ^ (1 + (α : ℝ)) ≤ (2 * r) ^ (1 + (α : ℝ)) :=
-    Real.rpow_le_rpow (norm_nonneg _) hzx (by linarith)
-  have hkey : ⟪v, w⟫ ≤ (C : ℝ) * (2 * r) ^ (1 + (α : ℝ)) := by
-    have : ⟪v, w⟫ = ⟪gradient u y, w⟫ - ⟪gradient u x, w⟫ := by rw [hvdef, inner_sub_left]
-    rw [this]
-    have hC' : (C : ℝ) * ‖y + w - x‖ ^ (1 + (α : ℝ)) ≤ (C : ℝ) * (2 * r) ^ (1 + (α : ℝ)) :=
-      mul_le_mul_of_nonneg_left hpow hC
-    linarith
+  set v : E := gradient u y - gradient u x with hv_def
+  rcases eq_or_ne v 0 with hv | hv
+  · rw [hv, norm_zero]
+    positivity
+  have hvpos : 0 < ‖v‖ := norm_pos_iff.2 hv
+  have hrpos : 0 < ‖y - x‖ :=
+    norm_pos_iff.2 <| sub_ne_zero.2 fun h ↦ hv (by rw [hv_def, h, sub_self])
+  set r : ℝ := ‖y - x‖
+  -- test the change of gradient against the vector `w` of length `r` in the direction of `v`
+  set w : E := (r / ‖v‖) • v with hw_def
   have hvw : ⟪v, w⟫ = r * ‖v‖ := by
-    rw [hwdef, inner_smul_right, real_inner_self_eq_norm_sq]
+    rw [hw_def, inner_smul_right, real_inner_self_eq_norm_sq]
     field_simp
-  have h2r : (2 * r) ^ (1 + (α : ℝ)) = 2 ^ (1 + (α : ℝ)) * (r * r ^ (α : ℝ)) := by
-    rw [Real.mul_rpow (by norm_num) hr0, Real.rpow_add hrpos, Real.rpow_one]
-  rw [hvw,
-    h2r] at hkey
-  -- divide by `r > 0`
-  have : r * ‖v‖ ≤ r * (2 ^ (1 + (α : ℝ)) * (C : ℝ) * r ^ (α : ℝ)) := by
-    calc
-      r * ‖v‖ ≤ (C : ℝ) * (2 ^ (1 + (α : ℝ)) * (r * r ^ (α : ℝ))) := hkey
-      _ = r * (2 ^ (1 + (α : ℝ)) * (C : ℝ) * r ^ (α : ℝ)) := by ring
-  exact le_of_mul_le_mul_left this hrpos
+  have hyw : ‖y + w - x‖ ≤ 2 * r := by
+    rw [add_sub_right_comm, two_mul]
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [hw_def, norm_smul, Real.norm_of_nonneg (div_pos hrpos hvpos).le,
+      div_mul_cancel₀ _ hvpos.ne']
+  -- the tangent error at `y + w` bounds `⟪v, w⟫`, and the growth bound controls that error
+  refine le_of_mul_le_mul_left ?_ hrpos
+  calc r * ‖v‖ = ⟪v, w⟫ := hvw.symm
+    _ ≤ u (y + w) - u x - ⟪gradient u x, y + w - x⟫ := by
+      -- `u` lies above its tangent plane at `y` at the point `y + w`, and above that at `x` at `y`
+      have h := hconv.inner_gradient_sub_le hdy (y + w)
+      rw [add_sub_cancel_left] at h
+      rw [hv_def, inner_sub_left, add_sub_right_comm y w x, inner_add_right]
+      linarith only [h, hconv.inner_gradient_sub_le hdx y]
+    _ ≤ C * ‖y + w - x‖ ^ (1 + (α : ℝ)) := by
+      linarith only [hgrowth (y + w) (hyw.trans (by linarith only [hy]))]
+    _ ≤ C * (2 * r) ^ (1 + (α : ℝ)) := by gcongr
+    _ = r * (2 ^ (1 + (α : ℝ)) * C * r ^ (α : ℝ)) := by
+      rw [Real.mul_rpow zero_le_two hrpos.le, Real.rpow_add hrpos, Real.rpow_one]
+      ring
 
 /-- Uniform tangent growth and bounded gradients on a set give a Hölder bound for the gradient.
 Differentiability is required only at points of that set. -/

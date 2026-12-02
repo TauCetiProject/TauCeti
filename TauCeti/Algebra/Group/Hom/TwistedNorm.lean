@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
+-- `SubmonoidClass`, for `MonoidHom.twistedNorm_mem`.
+public import Mathlib.Algebra.Group.Submonoid.Defs
 import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Data.Finset.Range
 
 /-!
-# Twisted norms of monoid endomorphisms
+# Twisted norms
 
 For an endomorphism `τ : M →* M` of a (possibly noncommutative) monoid `M`, the `p`-th **twisted
 norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
@@ -21,8 +24,14 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
+* `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
+* `MonoidHom.iterate_mul_map_eq_twistedNorm_mul`: the iterates of `x ↦ c * τ x` are
+  `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
+* `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
+* `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
@@ -54,6 +63,23 @@ theorem twistedNorm_succ (τ : M →* M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) :=
   (rfl)
 
+/-- If a submonoid `H` is stable under the endomorphism `τ`, then every twisted norm
+`twistedNorm τ p δ` of an element `δ ∈ H` lies in `H`. -/
+theorem twistedNorm_mem (τ : M →* M) {S : Type*} [SetLike S M] [SubmonoidClass S M] {H : S}
+    (hτ : ∀ x ∈ H, τ x ∈ H) {δ : M} (hδ : δ ∈ H) (p : ℕ) : twistedNorm τ p δ ∈ H := by
+  induction p with
+  | zero => rw [twistedNorm_zero]; exact one_mem H
+  | succ p ih => rw [twistedNorm_succ]; exact mul_mem hδ (hτ _ ih)
+
+/-- The iterates of the twisted multiplication `x ↦ c * τ x` are given by the twisted norms of
+`c`: `(x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v`. -/
+theorem iterate_mul_map_eq_twistedNorm_mul (τ : M →* M) (c : M) (i : ℕ) (v : M) :
+    (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    simp [Function.iterate_succ_apply', ih, twistedNorm_succ, mul_assoc]
+
 /-- A monoid homomorphism `f : M →* N` intertwining `τ : M →* M` and `τ' : N →* N` carries
 `twistedNorm τ` to `twistedNorm τ'`. -/
 theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
@@ -62,6 +88,32 @@ theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
   induction p with
   | zero => simp
   | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
+
+/-- The twisted norm is the ordered product of the first `n` iterates. -/
+theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
+    τ.twistedNorm n δ = ((List.range n).map fun k ↦ (⇑τ)^[k] δ).prod := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [twistedNorm_succ, ih, map_list_prod, List.prod_range_succ', List.map_map]
+    simp only [Function.iterate_zero_apply, Function.iterate_succ_apply']
+    rfl
+
+/-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
+theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
+    τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [twistedNorm_succ, ih, Function.iterate_succ_apply', map_mul, map_inv]
+    simp [mul_assoc]
+
+/-- The twisted norm of the left Lang defect `x⁻¹ * τ x` telescopes to the defect for `τ^[n]`. -/
+@[simp] theorem twistedNorm_inv_mul_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (x : G) :
+    τ.twistedNorm n (x⁻¹ * τ x) = x⁻¹ * (⇑τ)^[n] x := by
+  rw [twistedNorm_eq_list_prod_iterate]
+  simpa only [div_eq_mul_inv, inv_inv, Function.iterate_zero_apply, Function.iterate_succ_apply,
+    iterate_map_mul, iterate_map_inv] using List.prod_range_div' n (fun k ↦ ((⇑τ)^[k] x)⁻¹)
 
 /-- In a commutative monoid, the twisted norm equals `∏ i ∈ range p, τ^[i] δ`. -/
 theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (p : ℕ) (δ : C) :

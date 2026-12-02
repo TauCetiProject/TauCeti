@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Support
 public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Lift
 
 /-!
@@ -66,8 +67,8 @@ operations of the chain systems of trajectory spaces in Morse theory.
 * `TauCeti.cubicalChainPoint_mul_cubicalChainSumMap`,
   `TauCeti.cubicalChainSumMap_mul_cubicalChainPoint`: multiplying a push-forward by a point chain
   on either side is the push-forward along the pointwise product.
-* `TauCeti.cubicalChainModuleEquiv_op_smul`: read in the direct sums, the right action is the
-  pairing induced by the action.
+* `TauCeti.cubicalChainModuleEquiv_smul`, `TauCeti.cubicalChainModuleEquiv_op_smul`: read in the
+  direct sums, the left and the right action are the pairings induced by the actions.
 * `TauCeti.cubicalChainModuleEquiv_op_smul_self`: the right action of the chains of a monoid on its
   own chains is the Pontryagin product.
 * `TauCeti.cubicalChainModuleEquiv_cubicalChainPairing`: the pairing of chain modules is the
@@ -637,6 +638,18 @@ theorem cubicalChainModuleEquiv_op_smul {G : Type*} [Monoid G] [TopologicalSpace
   rw [LinearEquiv.apply_symm_apply] at h
   rw [h, cubicalChainModuleEquiv_cubicalChainPairing, LinearEquiv.apply_symm_apply]
 
+/-- **The left action is a pairing of direct sums**: read through the equivalence with the direct
+sum, a chain `α` of `G` acts on the left by the pairing induced by the action `G × Y → Y`. -/
+theorem cubicalChainModuleEquiv_smul {G K : Type*} [Monoid G] [TopologicalSpace G]
+    [ContinuousMul G] [MulAction G Y] [ContinuousSMul G Y]
+    (α : normalizedCubicalChainAlgebra G R) (m : cubicalChainModule Y K R) :
+    cubicalChainModuleEquiv Y K R (α • m) =
+      cubicalChainSumPairing R (leftActMap G Y) α (cubicalChainModuleEquiv Y K R m) := by
+  have h := cubicalChainModuleEquiv_smul_eq_cubicalChainPairing (H := Unit)
+    ((cubicalChainModuleEquiv G Unit R).symm α) m
+  rw [LinearEquiv.apply_symm_apply] at h
+  rw [h, cubicalChainModuleEquiv_cubicalChainPairing, LinearEquiv.apply_symm_apply]
+
 /-- **The right action of the chains of a monoid on its own chains is the Pontryagin product**:
 read through the equivalence with the direct sum, `α · c = α * c`. -/
 theorem cubicalChainModuleEquiv_op_smul_self {G : Type*} [Monoid G] [TopologicalSpace G]
@@ -697,6 +710,22 @@ theorem cubicalChainPairing_cubicalChainModuleLinearMap_right (f : C(X × Y, Z))
       cubicalChainPairing H K R (f.comp ((ContinuousMap.id X).prodMap k)) m n := by
   rw [← cubicalChainPairing_cubicalChainModuleLinearMap, cubicalChainModuleLinearMap_id,
     LinearMap.id_apply]
+
+/-- **Pairing preserves support on the right**: if `f : X × Y → Z` sends `X × T` into `S`, then
+pairing by `f` with a chain supported in `T` gives a chain supported in `S`. -/
+theorem cubicalChainPairing_mem_cubicalChainModuleSupportedIn {f : C(X × Y, Z)} {T : Set Y}
+    {S : Set Z} (hf : ∀ x, ∀ y ∈ T, f (x, y) ∈ S) (m : cubicalChainModule X H R)
+    {n : cubicalChainModule Y K R} (hn : n ∈ cubicalChainModuleSupportedIn K R T) :
+    cubicalChainPairing H K R f m n ∈ cubicalChainModuleSupportedIn K R S := by
+  obtain ⟨n, rfl⟩ := mem_cubicalChainModuleSupportedIn_iff.1 hn
+  -- Pairing with the inclusion of `T` factors through the inclusion of `S`.
+  let g : C(X × T, S) := ⟨fun z ↦ ⟨f (z.1, z.2), hf z.1 z.2 z.2.property⟩, by fun_prop⟩
+  have hg : f.comp ((ContinuousMap.id X).prodMap (ContinuousMap.subtypeVal T)) =
+      (ContinuousMap.subtypeVal S).comp g :=
+    ContinuousMap.ext fun _ ↦ rfl
+  rw [cubicalChainPairing_cubicalChainModuleLinearMap_right, hg,
+    ← cubicalChainModuleLinearMap_cubicalChainPairing]
+  exact mem_cubicalChainModuleSupportedIn_iff.2 ⟨_, rfl⟩
 
 end Map
 

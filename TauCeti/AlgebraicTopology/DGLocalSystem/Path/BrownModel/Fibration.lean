@@ -97,6 +97,13 @@ def fibrationComparison (M : BrownModel B b H R P ind) (p : C(E, B)) :
       cubicalChainModule (MooreReplacement p) H R :=
   coefficientPairing M.comparison (MooreReplacement.Fiber.appendFromMap p b)
 
+/-- The fibration comparison is the pairing of coefficient vectors with the images of the
+generators along appending paths from `b` to the points of the fibre. -/
+theorem fibrationComparison_def (M : BrownModel B b H R P ind) (p : C(E, B)) :
+    M.fibrationComparison p =
+      coefficientPairing M.comparison (MooreReplacement.Fiber.appendFromMap p b) :=
+  (rfl)
+
 /-- The comparison of a coefficient `σ` at a single generator `x` appends the image of `x` to `σ`.
 -/
 @[simp]
@@ -117,9 +124,7 @@ theorem fibrationComparison_coefficientDifferential (M : BrownModel B b H R P in
           f) =
       cubicalChainModuleDifferential (MooreReplacement p) H R (M.fibrationComparison p f) :=
   coefficientPairing_coefficientDifferential M.cocycle M.linearCombination_comparison_m
-    (fun ω x δ ↦ by
-      rw [MooreReplacement.Fiber.appendFromMap_apply, MooreReplacement.Fiber.appendFromMap_apply,
-        MooreReplacement.Fiber.op_smul_eq_act, MooreReplacement.Fiber.act_appendFrom]) f
+    MooreReplacement.Fiber.appendFromMap_op_smul f
 
 /-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
 `B`, from `p` to `p''`. Followed by the projections of the total spaces of the replacements to

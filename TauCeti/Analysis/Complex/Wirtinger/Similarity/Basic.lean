@@ -21,11 +21,11 @@ nowhere-zero `Cᵏ` integrating factor depending on the point. On a preconnected
 a nonzero solution has isolated zeros and factors near each point as a nonnegative
 integral power of the complex coordinate times a factor `Cᵏ` at the point and nonzero
 there. The exponent of such a factorization is unique, already among factors that are only
-continuous at the point (`TauCeti.eq_of_eventually_sub_pow_mul_eq` in
-`TauCeti.Analysis.Analytic.Order`). For a solution on the plane that is nonzero outside a compact
-set, the zero set is finite, by the general finiteness criterion for local power factorizations
-`TauCeti.finite_setOfPred_eq_zero_of_eventually_eq_pow_mul`. No curvature equation or
-analyticity of the coefficient is needed.
+continuous at the point (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq` in
+`TauCeti.Topology.Algebra.Module.LocalFactorization`). For a solution on the plane that is
+nonzero outside a compact set, the zero set is finite, by the general finiteness criterion for
+local power factorizations `TauCeti.finite_setOfPred_eq_zero_of_eventually_eq_pow_mul`. No
+curvature equation or analyticity of the coefficient is needed.
 
 Every solution `g` of `bar∂ g = a` is an integrating factor: `exp (-g) f` is holomorphic
 (`TauCeti.differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul`). Locally such a

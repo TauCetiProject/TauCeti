@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Topology.FiberBundle.Countable
 public import TauCeti.Topology.FiberBundle.LocallyCompact
+public import TauCeti.Topology.VectorBundle.Dual
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
@@ -29,8 +30,8 @@ projection is a submersion by `Bundle.isSubmersion_proj`, the zero section is sm
 space structures of the fibres.
 
 This file computes the trivializations and charts in coordinates. The canonical trivialization at
-`x` reads a covector `p` at `y` as `p ∘ (dφ_y)⁻¹`, where `φ` is the extended chart at `x`
-(`TauCeti.CotangentBundle.trivializationAt_mk_snd`), and it is the identity over `x` itself
+`x` reads a covector `p` at `y` as `p ∘ (dφ_y)⁻¹`, where `φ` is the extended chart at `x` (the
+tangent case of `TauCeti.dual_trivializationAt_apply_snd`), and it is the identity over `x` itself
 (`TauCeti.CotangentBundle.inCoordinates_self`,
 `TauCeti.CotangentBundle.continuousLinearMapAt_trivializationAt_self`,
 `TauCeti.CotangentBundle.symmL_trivializationAt_self`). The preferred chart at a covector over
@@ -71,7 +72,9 @@ Pairing a covector field along a map `u` with the image of a tangent field under
 In a chart `c` into a normed space, differentiable with its inverse, a covector `ξ` at `x` is read
 as the covector `ξ ∘ D(c⁻¹)(c x)` of the model space, and this reading is a bijection
 (`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_symm_bijective`); in particular only the zero
-covector is read as zero (`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_symm_eq_zero_iff`).
+covector is read as zero (`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_symm_eq_zero_iff`),
+and only the zero covector of the model space pulls back along `c` to zero
+(`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_eq_zero_iff`).
 If charts `c` of `M` and `φ` of `N` read a map `ι : N → M` as a continuous linear map `L`, then by
 the chain rule a covector at `ι y` vanishes on the image of `dι_y` exactly when its reading in `c`
 vanishes on the range of `L` (`TauCeti.comp_mfderiv_eq_zero_iff_of_eq_linearMap`).
@@ -149,16 +152,6 @@ theorem contMDiff_mk (x : M) {n : WithTop ℕ∞} :
   rw [contMDiffAt_hom_bundle]
   exact ⟨contMDiffAt_const, contMDiffAt_id.congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun p ↦ inCoordinates_self x p)⟩
-
-/-- The canonical trivialization at `x` reads a covector at `y` as its precomposition with the
-inverse of the tangent trivialization at `x`, from model vectors to tangent vectors at `y`. -/
-theorem trivializationAt_mk_snd (x y : M) (p : TangentSpace I y →L[𝕜] 𝕜) :
-    (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x ⟨y, p⟩).2 =
-      p ∘L (trivializationAt E (TangentSpace I) x).symmL 𝕜 y := by
-  ext v
-  simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates,
-    Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
-    ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_apply]
 
 /-- The inverse of the canonical trivialization at `x` sends a model covector to itself, read as
 a covector at `x`. -/
@@ -522,12 +515,38 @@ theorem comp_mfderiv_symm_bijective (hc : c.MDifferentiable I 𝓘(𝕜, G)) {x 
     exact congr_arg η congr($(hc.comp_symm_deriv (c.map_source hx)) u)
 
 /-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
+`y` in its target, the covector `η ∘ Dc(c⁻¹ y)` at `c⁻¹ y` pulled back from a covector `η` of `G` is
+read in `c` as `η`: pulling back along `c` inverts the reading of covectors in `c`
+(`OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_symm_bijective`). -/
+theorem comp_mfderiv_comp_mfderiv_symm (hc : c.MDifferentiable I 𝓘(𝕜, G)) {y : G}
+    (hy : y ∈ c.target) (η : G →L[𝕜] 𝕜) :
+    (η ∘L mfderiv I 𝓘(𝕜, G) c (c.symm y)) ∘L mfderiv 𝓘(𝕜, G) I c.symm (c (c.symm y)) = η := by
+  ext u
+  have h := congr($(hc.comp_symm_deriv hy) u)
+  -- `c (c⁻¹ y) = y`, which identifies the two tangent spaces of `G`.
+  rw [c.right_inv hy] at *
+  exact congr_arg η h
+
+/-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
 `x` in its source, a covector `ξ` at `x` is read in `c` as the zero covector `ξ ∘ D(c⁻¹)(c x)`
 exactly when it is zero. -/
 theorem comp_mfderiv_symm_eq_zero_iff (hc : c.MDifferentiable I 𝓘(𝕜, G)) {x : M}
     (hx : x ∈ c.source) {ξ : TangentSpace I x →L[𝕜] 𝕜} :
     ξ ∘L mfderiv 𝓘(𝕜, G) I c.symm (c x) = 0 ↔ ξ = 0 :=
   (comp_mfderiv_symm_bijective hc hx).1.eq_iff' (ContinuousLinearMap.zero_comp _)
+
+/-- For an open partial homeomorphism `c` into a normed space, differentiable with its inverse, and
+`y` in its target, a covector `η` of `G` pulls back along `c` at `c⁻¹ y` to the zero covector
+`η ∘ Dc(c⁻¹ y)` exactly when it is zero, since `Dc(c⁻¹ y)` has the right inverse `D(c⁻¹)(y)`. -/
+theorem comp_mfderiv_eq_zero_iff (hc : c.MDifferentiable I 𝓘(𝕜, G)) {y : G}
+    (hy : y ∈ c.target) {η : G →L[𝕜] 𝕜} :
+    η ∘L mfderiv I 𝓘(𝕜, G) c (c.symm y) = 0 ↔ η = 0 := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun u ↦ ?_,
+    fun h ↦ h ▸ ContinuousLinearMap.zero_comp _⟩
+  have hu : mfderiv I 𝓘(𝕜, G) c (c.symm y) (mfderiv 𝓘(𝕜, G) I c.symm y u) = u :=
+    congr($(hc.comp_symm_deriv hy) u)
+  rw [zero_apply, ← hu]
+  exact congr($h (mfderiv 𝓘(𝕜, G) I c.symm y u))
 
 end OpenPartialHomeomorph.MDifferentiable
 

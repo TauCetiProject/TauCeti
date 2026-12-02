@@ -15,7 +15,10 @@ the scaled form `c e^{a u} → c`, which is how a discount factor `K e^{-r τ}` 
 undiscounted amount `K` as the time `τ` tends to `0`, and the first-order limit
 `(e^{a t} - 1) / t → a`, the difference quotient of `t ↦ e^{a t}` at zero, which identifies the
 generator of an exponentially rescaled semigroup. At infinity, it records that an exponentially
-decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`.
+decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`. Consequently a two-term bound
+`C (e^{-c v / u} + e^{-c √v})` with `c > 0` is below any `ε > 0` once `v ≥ L u` for a large
+enough `L`, uniformly in `u` bounded below. With `u = log q` and `v = log x` this is the
+relative error in Linnik's range, small once `x ≥ q ^ L`.
 
 ## Main declarations
 
@@ -27,6 +30,9 @@ decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`.
 * `Real.isBigO_exp_comp_sub_one`: if `f → 0` and `f = O(g)` along a filter, then
   `e^f - 1 = O(g)`.
 * `Real.tendsto_const_mul_exp_neg_mul_atTop`: `c e^{-κ s} → 0` as `s → ∞`, for `κ > 0`.
+* `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
+* `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
+  `L u ≤ v`, uniformly in `u ≥ δ > 0`.
 -/
 
 public section
@@ -78,5 +84,38 @@ theorem isBigO_exp_comp_sub_one {α F : Type*} [Norm F] {l : Filter α} {f : α 
 theorem tendsto_const_mul_exp_neg_mul_atTop (c : ℝ) {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun s => c * exp (-(κ * s))) atTop (𝓝 0) := by
   simpa using (tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ)).const_mul c
+
+/-- An exponentially decaying bound `c e^{κ s}` with `κ > 0` tends to zero as `s → -∞`. -/
+theorem tendsto_const_mul_exp_mul_atBot (c : ℝ) {κ : ℝ} (hκ : 0 < κ) :
+    Tendsto (fun s => c * exp (κ * s)) atBot (𝓝 0) := by
+  simpa using (tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul c
+
+/-- For `c > 0`, the two-term decay `C (e^{-c v / u} + e^{-c √v})` is at most `ε > 0` once
+`L u ≤ v`, for one `L` that works for every `u ≥ δ > 0`. With `u = log q` and `v = log x`, this
+makes the relative error in Linnik's range small once `x ≥ q ^ L`, uniformly in the modulus `q`. -/
+theorem exists_mul_exp_neg_div_add_exp_neg_sqrt_le (C : ℝ) {c δ ε : ℝ} (hc : 0 < c)
+    (hδ : 0 < δ) (hε : 0 < ε) :
+    ∃ L, ∀ {u v : ℝ}, δ ≤ u → L * u ≤ v → C * (exp (-c * (v / u)) + exp (-c * √v)) ≤ ε := by
+  have hM : 0 < max 1 C := zero_lt_one.trans_le (le_max_left ..)
+  obtain ⟨D, hD⟩ := eventually_atTop.mp
+    ((tendsto_const_mul_exp_neg_mul_atTop 1 hc).eventually_le_const
+      (by positivity : 0 < ε / (2 * max 1 C)))
+  refine ⟨max D (D ^ 2 / δ), fun {u v} hu hv ↦ ?_⟩
+  have hu₀ := hδ.trans_le hu
+  have hDv : D * u ≤ v := (mul_le_mul_of_nonneg_right (le_max_left ..) hu₀.le).trans hv
+  have hsq : D ^ 2 ≤ v := calc
+    D ^ 2 = D ^ 2 / δ * δ := (div_mul_cancel₀ _ hδ.ne').symm
+    _ ≤ max D (D ^ 2 / δ) * u :=
+      mul_le_mul (le_max_right ..) hu hδ.le
+        ((by positivity : 0 ≤ D ^ 2 / δ).trans (le_max_right ..))
+    _ ≤ v := hv
+  calc
+    _ ≤ max 1 C * (exp (-c * (v / u)) + exp (-c * √v)) :=
+      mul_le_mul_of_nonneg_right (le_max_right ..) (by positivity)
+    _ ≤ max 1 C * (ε / (2 * max 1 C) + ε / (2 * max 1 C)) := by
+      gcongr
+      · simpa only [one_mul, neg_mul] using hD _ ((le_div_iff₀ hu₀).mpr hDv)
+      · simpa only [one_mul, neg_mul] using hD _ (le_sqrt_of_sq_le hsq)
+    _ = ε := by field_simp [hM.ne']; ring
 
 end Real

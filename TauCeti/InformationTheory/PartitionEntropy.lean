@@ -44,7 +44,11 @@ of two labels `a`, `b` is the pair label `x ↦ (a x, b x)`.
 * `TauCeti.countablePartitionEntropy_comp_of_measurePreserving`,
   `TauCeti.conditionalPartitionEntropy_comp_of_measurePreserving`: pulling labels back along a
   measure-preserving map does not change their entropy or conditional entropy.
-* `TauCeti.countablePartitionEntropy_pair_of_indepFun`: independent labels have additive entropy.
+* `TauCeti.countablePartitionEntropy_pair_of_indepFun`: independent labels have additive entropy;
+  `TauCeti.countablePartitionEntropy_prod` is the case of a label on each factor of a product of
+  probability measures, `H_{μ × ν}((a, b)) = H_μ(a) + H_ν(b)`.
+* `TauCeti.countablePartitionEntropy_eq_zero_iff`: under a probability measure a measurable
+  countable label has entropy zero exactly when one of its atoms has full measure.
 * `TauCeti.countablePartitionEntropy_comp_of_injective`: relabeling by an injection, for instance
   embedding a countable alphabet into `ℕ`, does not change the entropy;
   `TauCeti.conditionalPartitionEntropy_comp_right_of_injective` is the same for the conditioning
@@ -285,6 +289,39 @@ private theorem ofReal_negMulLog_eq_add {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ 
     log_div hq0.ne' hp.ne', negMulLog]
   ring_nf
 
+/-- Under a probability measure, a measurable countable label has entropy zero exactly when one
+of its atoms has full measure: every atom mass is then `0` or `1`, and the masses sum to `1`. -/
+theorem countablePartitionEntropy_eq_zero_iff [IsProbabilityMeasure μ] {a : X → ι}
+    (ha : Measurable a) : countablePartitionEntropy μ a = 0 ↔ ∃ i, μ (a ⁻¹' {i}) = 1 := by
+  constructor
+  · intro h
+    -- Some atom has positive mass, since the atoms cover `X`.
+    obtain ⟨i, hi⟩ : ∃ i, μ (a ⁻¹' {i}) ≠ 0 := by
+      by_contra! h0
+      have := (measure_preimage_eq_zero_iff_of_countable (μ := μ) (f := a)
+        Set.countable_univ).mpr fun i _ ↦ h0 i
+      simp at this
+    refine ⟨i, ?_⟩
+    have hterm := tsum_eq_zero_iff.mp h i
+    rw [ENNReal.ofReal_eq_zero] at hterm
+    have hp0 : 0 ≤ μ.real (a ⁻¹' {i}) := measureReal_nonneg
+    have hp1 : μ.real (a ⁻¹' {i}) ≤ 1 := measureReal_le_one
+    have hpos : 0 < μ.real (a ⁻¹' {i}) :=
+      ENNReal.toReal_pos hi (measure_ne_top _ _)
+    have hlog : log (μ.real (a ⁻¹' {i})) = 0 := by
+      have := hterm.antisymm (negMulLog_nonneg hp0 hp1)
+      rw [negMulLog, neg_mul, neg_eq_zero, mul_eq_zero] at this
+      exact this.resolve_left hpos.ne'
+    rcases log_eq_zero.mp hlog with h0 | h1 | hm
+    · exact absurd h0 hpos.ne'
+    · rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
+    · linarith
+  · rintro ⟨i, hi⟩
+    have h : a =ᵐ[μ] fun _ ↦ i :=
+      (ae_iff_measure_eq (ha (measurableSet_singleton i)).nullMeasurableSet).mpr
+        (by rw [measure_univ]; exact hi)
+    rw [countablePartitionEntropy_congr_ae h, countablePartitionEntropy_const]
+
 section ChainRule
 
 variable [IsZeroOrProbabilityMeasure μ]
@@ -394,15 +431,10 @@ private theorem countablePartitionEntropy_pair_of_indepFun_of_isProbabilityMeasu
       (mul_nonneg measureReal_nonneg h2), ENNReal.ofReal_mul measureReal_nonneg,
       ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, ofReal_measureReal]
     ring
-  have hA : ∑' i, μ (a ⁻¹' {i}) = 1 := by
-    simpa using (tsum_univ (f := fun i ↦ μ (a ⁻¹' {i}))).symm.trans
-      (tsum_measure_preimage_singleton Set.countable_univ fun i _ ↦ ha (measurableSet_singleton i))
-  have hB : ∑' j, μ (b ⁻¹' {j}) = 1 := by
-    simpa using (tsum_univ (f := fun j ↦ μ (b ⁻¹' {j}))).symm.trans
-      (tsum_measure_preimage_singleton Set.countable_univ fun j _ ↦ hb (measurableSet_singleton j))
   rw [countablePartitionEntropy_pair]
-  simp only [hcell, tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, hA, hB, mul_one,
-    one_mul]
+  simp only [hcell, tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_right,
+    tsum_measure_preimage_singleton_eq_measure_univ ha,
+    tsum_measure_preimage_singleton_eq_measure_univ hb, measure_univ, mul_one, one_mul]
   simp only [countablePartitionEntropy_def]
 
 /-- **Independence.** If the measurable countable labels `a` and `b` are independent, the
@@ -494,5 +526,20 @@ theorem tendsto_conditionalPartitionEntropy_min [IsZeroOrProbabilityMeasure μ] 
   rw [countablePartitionEntropy_def] at hfin
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (ENNReal.tendsto_sum_nat_add g hfin) (fun _ ↦ zero_le) hbound
+
+/-- **Product labels.** Under a product of probability measures, the entropy of the product of a
+measurable countable label on each factor is the sum of their entropies. -/
+theorem countablePartitionEntropy_prod {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [Countable ι] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    [Countable κ] {a : X → ι} {b : Y → κ} (ha : Measurable a) (hb : Measurable b) :
+    countablePartitionEntropy (μ.prod ν) (fun p ↦ (a p.1, b p.2)) =
+      countablePartitionEntropy μ a + countablePartitionEntropy ν b := by
+  refine (countablePartitionEntropy_pair_of_indepFun (a := fun p : X × Y ↦ a p.1)
+    (b := fun p : X × Y ↦ b p.2) (ha.comp measurable_fst) (hb.comp measurable_snd)
+    (indepFun_prod ha hb)).trans ?_
+  exact congrArg₂ (· + ·)
+    (countablePartitionEntropy_comp_of_measurePreserving (measurePreserving_fst) ha)
+    (countablePartitionEntropy_comp_of_measurePreserving (measurePreserving_snd) hb)
 
 end TauCeti

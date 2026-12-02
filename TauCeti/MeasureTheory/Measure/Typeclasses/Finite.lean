@@ -20,9 +20,11 @@ A compact exhaustion also gives a countable criterion for local finiteness and f
 on compact sets. This criterion is useful when checking these properties simultaneously
 almost surely for a random measure.
 
-Finiteness on compact sets passes to smaller measures, a sum of two measures is finite on
-compact sets exactly when both summands are, and multiplication by a nonzero nonnegative real
-both preserves and reflects it.
+A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
+smaller measures, a sum of two measures is finite on compact sets exactly when both summands
+are, and multiplication by a nonzero nonnegative real both preserves and reflects it.
+Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
+set of an open cover.
 
 ## Main results
 
@@ -30,12 +32,15 @@ both preserves and reflects it.
 * `MeasureTheory.measure_Ici_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Iic_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top`
+* `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
 * `MeasureTheory.isFiniteMeasureOnCompacts_add_iff`: a sum is finite on compact sets if and only
   if both summands are.
 * `MeasureTheory.isFiniteMeasureOnCompacts_smul_nnreal_iff`: scaling by a nonzero scalar
   preserves and reflects finiteness on compact sets.
+* `MeasureTheory.isFiniteMeasureOnCompacts_of_iUnion_eq_univ`: a measure finite on the compact
+  subsets of each set of an open cover is finite on compact sets.
 -/
 
 public section
@@ -84,6 +89,18 @@ instance isLocallyFiniteMeasureSMulCoeNNReal {α : Type*} [TopologicalSpace α]
     IsLocallyFiniteMeasure ((c : ℝ≥0∞) • μ) :=
   μ.isLocallyFiniteMeasure_smul ENNReal.coe_ne_top
 
+/-- The sum of two locally finite measures is locally finite. -/
+instance IsLocallyFiniteMeasure.add {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    (μ ν : Measure α) [IsLocallyFiniteMeasure μ] [IsLocallyFiniteMeasure ν] :
+    IsLocallyFiniteMeasure (μ + ν) := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, hU, hμU⟩ := μ.finiteAt_nhds x
+  obtain ⟨W, hW, hνW⟩ := ν.finiteAt_nhds x
+  refine ⟨U ∩ W, Filter.inter_mem hU hW, ?_⟩
+  rw [add_apply]
+  exact ENNReal.add_lt_top.mpr ⟨(measure_mono inter_subset_left).trans_lt hμU,
+    (measure_mono inter_subset_right).trans_lt hνW⟩
+
 /-- The sum of two measures that are finite on compact sets is finite on compact sets. -/
 instance IsFiniteMeasureOnCompacts.add {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (μ ν : Measure α) [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν] :
@@ -110,6 +127,18 @@ theorem isFiniteMeasureOnCompacts_smul_nnreal_iff {α : Type*} [TopologicalSpace
     IsFiniteMeasureOnCompacts (c • μ) ↔ IsFiniteMeasureOnCompacts μ := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   simpa [smul_smul, inv_mul_cancel₀ hc] using IsFiniteMeasureOnCompacts.smul_nnreal (c • μ) c⁻¹
+
+/-- A measure that is finite on the compact subsets of each set of an open cover is finite on
+compact sets. -/
+theorem isFiniteMeasureOnCompacts_of_iUnion_eq_univ {α ι : Type*} [TopologicalSpace α] [R1Space α]
+    [MeasurableSpace α] {μ : Measure α} {V : ι → Set α} (hVo : ∀ i, IsOpen (V i))
+    (hVu : ⋃ i, V i = univ) (hfin : ∀ i K, IsCompact K → K ⊆ V i → μ K < ∞) :
+    IsFiniteMeasureOnCompacts μ := by
+  refine ⟨fun K hK ↦ ?_⟩
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover V hVo (hVu ▸ subset_univ K)
+  obtain ⟨K', hK'c, hK'V, rfl⟩ := hK.finite_compact_cover t V (fun i _ ↦ hVo i) ht
+  exact (measure_biUnion_finset_le t K').trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦
+    hfin i _ (hK'c i) (hK'V i))
 
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
   {m : MeasurableSpace α} {μ : Measure α} [IsLocallyFiniteMeasure μ] {a : α}
