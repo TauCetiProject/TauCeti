@@ -14,12 +14,14 @@ import Mathlib.RingTheory.Finiteness.Basic
 /-!
 # The carrier of a biproduct in `ModuleCat`
 
-Mathlib's `ModuleCat.biproductIsoPi` identifies a finite biproduct in `ModuleCat A` with the
-dependent function type `∀ i, P i`. Over a finite index type the external direct sum `⨁ i, P i` is
-the same module (`DirectSum.linearEquivFunOnFintype`), so a finite biproduct is also the external
-direct sum of the carriers of its summands. This file records that identification, together with
-the two lemmas that characterise it: its components are the biproduct projections, and it sends a
-biproduct inclusion to the corresponding direct-sum inclusion.
+A finite biproduct in `ModuleCat A` is the dependent function type `∀ i, P i`, through its
+biproduct projections (Mathlib's `ModuleCat.biproductIsoPi` records this for index types in
+`Type`). Over a finite index type the external direct sum `⨁ i, P i` is the same module
+(`DirectSum.linearEquivFunOnFintype`), so a finite biproduct, indexed by a finite type in any
+universe, is also the external direct sum of the carriers of its summands. This file records that
+identification, together with the two lemmas that characterise it: its components are the
+biproduct projections, and it sends a biproduct inclusion to the corresponding direct-sum
+inclusion.
 
 This is the transport along which results about `DirectSum` decompositions of a module — the
 Krull-Schmidt theorem among them — can be read as results about biproducts in `ModuleCat A`.
@@ -27,9 +29,10 @@ Krull-Schmidt theorem among them — can be read as results about biproducts in 
 For a binary biproduct, Mathlib's `ModuleCat.biprodIsoProd` identifies `M ⊞ N` with the product
 module `M × N`; this file also records that it reads off the two biproduct projections and
 carries the biproduct inclusions to `LinearMap.inl` and `LinearMap.inr`, and that the biproduct
-`biprod.map f g` of two bijective maps is bijective. A finite biproduct of finitely generated
-modules over an arbitrary ring is finitely generated (`ModuleCat.finite_biproduct`), and so is
-each summand of a finitely generated biproduct (`ModuleCat.finite_of_finite_biproduct`).
+`biprod.map f g` of two maps is bijective exactly when both maps are. A finite biproduct of
+finitely generated modules over an arbitrary ring is finitely generated
+(`ModuleCat.finite_biproduct`), and so is each summand of a finitely generated biproduct
+(`ModuleCat.finite_of_finite_biproduct`).
 
 ## Main definitions
 
@@ -50,7 +53,8 @@ each summand of a finitely generated biproduct (`ModuleCat.finite_of_finite_bipr
 * `ModuleCat.biprod_lift_comp_biprodIsoProd_hom`, `ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod`:
   under `ModuleCat.biprodIsoProd`, `biprod.lift f g` and `biprod.desc f g` are the pair map
   `f.hom.prod g.hom` and the sum map `f.hom.coprod g.hom`.
-* `ModuleCat.bijective_biprod_map`: `biprod.map f g` is bijective when `f` and `g` are.
+* `ModuleCat.bijective_biprod_map_iff`: `biprod.map f g` is bijective if and only if `f` and `g`
+  are.
 * `ModuleCat.finite_biproduct`: a finite biproduct of finitely generated modules is finitely
   generated.
 * `ModuleCat.finite_of_finite_biproduct`: the summands of a finitely generated biproduct are
@@ -77,35 +81,41 @@ open CategoryTheory CategoryTheory.Limits DirectSum
 
 universe u v
 
-variable {A : Type u} [Ring A] {ι : Type} [Fintype ι] (P : ι → ModuleCat.{v} A)
+variable {A : Type u} [Ring A] {ι : Type*} [Fintype ι] (P : ι → ModuleCat.{v} A)
 
 /-- **The carrier of a finite biproduct in `ModuleCat A` is the external direct sum of the carriers
 of the summands.** -/
 noncomputable def biproductDirectSumEquiv :
-    (biproduct P : ModuleCat.{v} A) ≃ₗ[A] ⨁ i, (P i : Type v) :=
-  (ModuleCat.biproductIsoPi P).toLinearEquiv.trans
+    (biproduct P : ModuleCat.{v} A) ≃ₗ[A] ⨁ i, (P i : Type v) := by
+  -- An element is sent to the family of its biproduct projections, and a family is reassembled
+  -- as the sum of the biproduct inclusions of its members.
+  refine (LinearEquiv.ofLinearMap (LinearMap.pi fun i ↦ (biproduct.π P i).hom)
+      (∑ i, (biproduct.ι P i).hom ∘ₗ LinearMap.proj i) ?_ ?_ :
+        (biproduct P : ModuleCat.{v} A) ≃ₗ[A] ∀ i, (P i : Type v)).trans
     (DirectSum.linearEquivFunOnFintype A ι fun i ↦ (P i : Type v)).symm
+  · refine LinearMap.ext fun x ↦ funext fun j ↦ ?_
+    simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.sum_apply, map_sum]
+    rw [Finset.sum_eq_single j (fun i _ hij ↦ by
+      simp [← ModuleCat.comp_apply, biproduct.ι_π_ne _ hij]) (by simp)]
+    simp [← ModuleCat.comp_apply]
+  · refine LinearMap.ext fun x ↦ ?_
+    have h := congrArg (fun φ ↦ φ.hom x) (biproduct.total (f := P))
+    simp only [ModuleCat.hom_sum, ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.sum_apply,
+      LinearMap.comp_apply, LinearMap.id_apply] at h
+    simpa using h
 
 /-- The `i`-th component of `TauCeti.biproductDirectSumEquiv` is the `i`-th biproduct projection. -/
 @[simp]
 theorem component_biproductDirectSumEquiv (x : (biproduct P : ModuleCat.{v} A)) (i : ι) :
     DirectSum.component A ι (fun i ↦ (P i : Type v)) i (biproductDirectSumEquiv P x) =
       (biproduct.π P i).hom x := by
-  -- Read through `ModuleCat.biproductIsoPi`, the `i`-th projection out of the dependent function
-  -- type is the `i`-th biproduct projection.
-  have key : (ModuleCat.biproductIsoPi P).hom ≫
-      ModuleCat.ofHom (LinearMap.proj i : (∀ j, (P j : Type v)) →ₗ[A] (P i : Type v)) =
-      biproduct.π P i := by
-    rw [← ModuleCat.biproductIsoPi_inv_comp_π P i, Iso.hom_inv_id_assoc]
-  -- The underlying function of `biproductDirectSumEquiv P x` is `(ModuleCat.biproductIsoPi P).hom`
-  -- applied to `x`, because the second factor of the composite is the inverse of
-  -- `DirectSum.linearEquivFunOnFintype`.
-  have hfun : (DirectSum.linearEquivFunOnFintype A ι fun j ↦ (P j : Type v))
-      (biproductDirectSumEquiv P x) = (ModuleCat.biproductIsoPi P).hom.hom x := by
-    unfold biproductDirectSumEquiv
-    rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, Iso.toLinearEquiv_apply]
-  rw [← key, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearMap.proj_apply,
-    ← hfun, DirectSum.linearEquivFunOnFintype_apply, ← DirectSum.apply_eq_component]
+  -- Applying `DirectSum.linearEquivFunOnFintype` undoes the last step of the construction, which
+  -- leaves the family of biproduct projections of `x`.
+  have hfun : DirectSum.linearEquivFunOnFintype A ι (fun j ↦ (P j : Type v))
+      (biproductDirectSumEquiv P x) = fun j ↦ (biproduct.π P j).hom x := by
+    rw [biproductDirectSumEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+    rfl
+  rw [← DirectSum.apply_eq_component, ← congr_fun hfun i, DirectSum.linearEquivFunOnFintype_apply]
 
 /-- `TauCeti.biproductDirectSumEquiv` carries the `i`-th biproduct inclusion to the `i`-th
 direct-sum inclusion. -/
@@ -172,13 +182,12 @@ theorem biprodIsoProd_hom_comp_ofHom_coprod {Z : ModuleCat.{v} R} (f : M ⟶ Z) 
   apply biprod.hom_ext' <;> ext x <;> simp
 
 variable {M N} in
-/-- The biproduct `biprod.map f g` of two bijective linear maps is bijective. -/
-theorem bijective_biprod_map {M' N' : ModuleCat.{v} R} (f : M ⟶ M') (g : N ⟶ N')
-    (hf : Function.Bijective f) (hg : Function.Bijective g) :
-    Function.Bijective (biprod.map f g) := by
-  have := (ConcreteCategory.isIso_iff_bijective f).2 hf
-  have := (ConcreteCategory.isIso_iff_bijective g).2 hg
-  exact (ConcreteCategory.isIso_iff_bijective _).1 (biprod.mapIso (asIso f) (asIso g)).isIso_hom
+/-- The biproduct `biprod.map f g` of two linear maps is bijective if and only if both maps are. -/
+theorem bijective_biprod_map_iff {M' N' : ModuleCat.{v} R} (f : M ⟶ M') (g : N ⟶ N') :
+    Function.Bijective (biprod.map f g) ↔ Function.Bijective f ∧ Function.Bijective g := by
+  simp only [← ConcreteCategory.isIso_iff_bijective]
+  exact ⟨fun _ ↦ ⟨isIso_left_of_isIso_biprod_map f g, isIso_right_of_isIso_biprod_map f g⟩,
+    fun ⟨_, _⟩ ↦ (biprod.mapIso (asIso f) (asIso g)).isIso_hom⟩
 
 variable {M N}
 
@@ -219,7 +228,7 @@ theorem finite_biproduct {ι : Type*} [Finite ι] (V : ι → ModuleCat.{v} R)
 
 /-- A summand of a finitely generated biproduct in `ModuleCat R` is finitely generated: it is the
 image of the projection onto it. -/
-theorem finite_of_finite_biproduct {ι : Type*} [Finite ι] (V : ι → ModuleCat.{v} R)
+theorem finite_of_finite_biproduct {ι : Type*} (V : ι → ModuleCat.{v} R) [HasBiproduct V]
     [Module.Finite R (⨁ V : ModuleCat.{v} R)] (i : ι) : Module.Finite R (V i) :=
   Module.Finite.of_surjective (biproduct.π V i).hom fun x ↦
     ⟨(biproduct.ι V i).hom x, by rw [← ConcreteCategory.comp_apply, biproduct.ι_π_self, id_apply]⟩

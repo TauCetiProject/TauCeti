@@ -298,7 +298,7 @@ theorem bijective_pullbackCup_union {p m : ℕ}
   subst h
   have hbiprod : ∀ q ≤ p, Function.Bijective
       (biprod.map (ΦU π hAU hBV hπU u q (q + n) rfl) (ΦV π hAU hBV hπV u q (q + n) rfl)) :=
-    fun q hq ↦ ModuleCat.bijective_biprod_map _ _ (hΦU q hq) (hΦV q hq)
+    fun q hq ↦ (ModuleCat.bijective_biprod_map_iff _ _).2 ⟨hΦU q hq, hΦV q hq⟩
   cases p with
   | zero =>
     exact bijective_pullbackCup_union_zero π hAU hBV hπU hπV u hU' hV' hA hB hU hV hUV hI₀ rfl
