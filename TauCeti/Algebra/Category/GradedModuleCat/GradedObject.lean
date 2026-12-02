@@ -287,15 +287,6 @@ instance : (toGradedObjectOverAlgebraFunctor (R := R) (A := A)).IsEquivalence :=
 
 end Trivial
 
-private theorem algebraModule_smul_eq_baseModule_smul
-    (M : GradedModuleCat.{v} (trivialGrading R R)) (r : R) (x : M) :
-    M.isModule.smul r x = M.isModuleBase.smul r x := by
-  -- Both actions are over R, so use the tower field to fix their roles.
-  have h := M.isScalarTower.smul_assoc r (1 : R) x
-  let := M.isModule
-  rw [smul_eq_mul, mul_one, one_smul R] at h
-  exact h
-
 /-- Over the trivially graded base ring, the two homogeneous-piece functors are naturally
 isomorphic by the identity on the underlying homogeneous elements. -/
 def toGradedObjectOverAlgebraFunctorIso :
@@ -449,13 +440,11 @@ theorem toGradedObjectFunctorTensorIso_hom_tmul {p q n : ℤ} (h : p + q = n)
 corresponding bidegree summand of the graded tensor product. -/
 -- The ambient tensor alone does not determine the two degrees, so this is a named rewrite.
 theorem toGradedObjectFunctorTensorIso_inv_tmul {p q n : ℤ} (h : p + q = n)
-    (x : M.grading.piece p) (y : N.grading.piece q) :
+    (x : M.grading.piece p) (y : N.grading.piece q)
+    (hxy : @TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val ∈
+      (M ⊗ N).grading.piece n) :
     (toGradedObjectFunctorTensorIso M N).inv n
-      ⟨@TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val,
-        toGradedObjectFunctorTensorIso_hom_tmul M N h x y ▸
-          ((toGradedObjectFunctorTensorIso M N).hom n
-            (ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
-              (x ⊗ₜ[R] y))).property⟩ =
+      ⟨@TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val, hxy⟩ =
       ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
         (x ⊗ₜ[R] y) := by
   let e := (GradedObject.eval n).mapIso (toGradedObjectFunctorTensorIso M N)
