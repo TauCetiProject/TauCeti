@@ -386,7 +386,8 @@ theorem signedHermitianHomAdjoint_standard_toLin' [RingHomInvPair σ σ] {m n : 
         (SignedHermitianSpace.standard σ m) (Matrix.toLin' A) =
       Matrix.toLin' (A.map σ).transpose := by
   refine signedHermitianHomAdjoint_unique _ _ fun v w ↦ ?_
-  simp only [SignedHermitianSpace.standard_form_apply, Matrix.toLin'_apply, Matrix.mulVec,
+  simp only [SignedHermitianSpace.standard_form_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+    Matrix.mulVec,
     dotProduct, map_sum, map_mul, Matrix.transpose_apply, Matrix.map_apply, Finset.sum_mul,
     Finset.mul_sum]
   rw [Finset.sum_comm]

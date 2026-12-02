@@ -213,12 +213,12 @@ theorem evensConj_eq_trivialF2Map (s : G) (hs : s ∉ U) (κ : U.toSubgroup →�
   have : U.toSubgroup.FiniteIndex := ⟨by omega⟩
   have : U.toSubgroup.Normal := Subgroup.normal_of_index_eq_two hU
   -- `κ` is the conjugation `u ↦ s⁻¹ u s` underlying `conjNormalMap`.
-  obtain rfl : κ = ContinuousMonoidHom.toContinuousMonoidHom
+  obtain rfl : κ = ContinuousMonoidHom.ofClass
       (ContinuousAut.conjNormal s⁻¹ : ContinuousAut U.toSubgroup) :=
     ContinuousMonoidHom.ext fun u => Subtype.ext ((hκ u).trans (by simp))
   -- Conjugation by `1⁻¹` is the identity of `U` as a continuous homomorphism (the form
   -- `trivialF2Map_id` rewrites).
-  have hid : ContinuousMonoidHom.toContinuousMonoidHom
+  have hid : ContinuousMonoidHom.ofClass
       (ContinuousAut.conjNormal (1 : G)⁻¹ : ContinuousAut U.toSubgroup) =
         ContinuousMonoidHom.id _ :=
     ContinuousMonoidHom.ext fun u => Subtype.ext (by simp)
@@ -233,7 +233,7 @@ theorem evensConj_eq_trivialF2Map (s : G) (hs : s ∉ U) (κ : U.toSubgroup →�
 /-- **`evensConj` is the conjugation `(s)_*` by any `s ∉ U`**, in every degree, stated with the
 canonical conjugation `ContinuousAut.conjNormal s⁻¹ : u ↦ s⁻¹ u s` of the normal subgroup `U`. -/
 theorem evensConj_eq_trivialF2Map_conjNormal [U.toSubgroup.Normal] (s : G) (hs : s ∉ U) (n : ℕ) :
-    U.evensConj hU n = trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom
+    U.evensConj hU n = trivialF2Map (ContinuousMonoidHom.ofClass
       (ContinuousAut.conjNormal s⁻¹ : ContinuousAut U.toSubgroup)) n :=
   evensConj_eq_trivialF2Map U hU s hs _ (fun u => by simp) n
 

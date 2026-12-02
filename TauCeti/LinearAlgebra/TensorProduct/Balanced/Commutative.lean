@@ -92,7 +92,7 @@ theorem tensorProductEquiv_comp_mkQ :
 theorem tensorProductEquiv_tmul (m : M) (n : N) :
     tensorProductEquiv R A M N (tmul R A m n) = m ⊗ₜ[A] n := by
   rw [← mkQ_tmul]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.mapOfCompatibleSMul_tmul] using
     LinearMap.congr_fun (tensorProductEquiv_comp_mkQ (R := R) (A := A)) (m ⊗ₜ[R] n)
 

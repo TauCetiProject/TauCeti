@@ -89,7 +89,7 @@ section Topology
 
 /-- Reading bundle tests of the trivial bundle as continuous maps, as a linear map. -/
 private def toContinuousMapₗ : BundleTest I F (Bundle.Trivial M F) →ₗ[ℝ] C(M, F) where
-  toFun s := (contMDiffMapEquiv I M F s : C(M, F))
+  toFun s := ContinuousMap.ofClass (contMDiffMapEquiv I M F s)
   map_add' s t := ContinuousMap.ext fun x ↦ by simp
   map_smul' a s := ContinuousMap.ext fun x ↦ by simp
 

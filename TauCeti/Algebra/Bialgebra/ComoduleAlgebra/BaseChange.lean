@@ -140,14 +140,14 @@ noncomputable abbrev baseChange (hB : ∀ b : B, algebraMap B A b ∈ coinvarian
           φ.rTensor (H ⊗[R] H) (TensorProduct.assoc R A H H s) := by
         intro s
         rw [LinearMap.rTensor_tensor, LinearMap.comp_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+          LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
       have hcomm : ∀ u, φ.rTensor (H ⊗[R] H) (Coalgebra.comul.lTensor A u) =
           Coalgebra.comul.lTensor (B' ⊗[B] A) (φ.rTensor H u) := by
         intro u
         rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.comp_apply,
           LinearMap.lTensor_comp_rTensor]
       have key := LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := A)) a
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe] at key ⊢
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap] at key ⊢
       have hρ : ρ' (b' ⊗ₜ a) = φ.rTensor H (Comodule.coact (R := R) (C := H) a) :=
         baseChangeCoact_tmul_eq_rTensor hB b' a
       rw [hρ, hφ, hassoc, key, hcomm]

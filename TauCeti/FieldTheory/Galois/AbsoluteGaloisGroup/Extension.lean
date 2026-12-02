@@ -121,8 +121,8 @@ It is named so that the structure field and the continuity proofs below refer to
 term rather than to separately built copies identified by definitional unfolding. -/
 private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange.fixingSubgroup where
   toFun g :=
-    ⟨AlgEquiv.ofRingEquiv (R := K)
-      (f := (separableClosureRingEquiv K L σ).symm.trans
+    ⟨AlgEquiv.ofCommutes (R := K)
+      (e := (separableClosureRingEquiv K L σ).symm.trans
         (g.toRingEquiv.trans (separableClosureRingEquiv K L σ)))
       fun c ↦ by
         simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
@@ -133,8 +133,8 @@ private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange
         rintro _ ⟨x, rfl⟩
         simp⟩
   invFun h :=
-    AlgEquiv.ofRingEquiv (R := L)
-      (f := (separableClosureRingEquiv K L σ).trans
+    AlgEquiv.ofCommutes (R := L)
+      (e := (separableClosureRingEquiv K L σ).trans
         ((h : AbsoluteGaloisGroup K).toRingEquiv.trans (separableClosureRingEquiv K L σ).symm))
       fun x ↦ by
         have hx : (h : AbsoluteGaloisGroup K) (σ x) = σ x :=
@@ -222,7 +222,7 @@ theorem absoluteGaloisGroupEquivFixingSubgroup_symm_apply (h : ↥σ.fieldRange.
 `absoluteGaloisGroupMap` realizes `G_L` as the subgroup of `G_K` fixing `σ(L)`
 (`absoluteGaloisGroupMap_separableClosureAlgEquiv`). -/
 def separableClosureAlgEquiv : SeparableClosure K ≃ₐ[K] SeparableClosure L :=
-  AlgEquiv.ofRingEquiv (f := (separableClosureRingEquiv K L σ).symm)
+  AlgEquiv.ofCommutes (e := (separableClosureRingEquiv K L σ).symm)
     (separableClosureRingEquiv_symm_algebraMap_base K L σ)
 
 /-- `separableClosureAlgEquiv K L σ` is the inverse of `separableClosureRingEquiv K L σ`. -/
@@ -237,8 +237,7 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
     absoluteGaloisGroupMap
         (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) =
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) :=
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
 
 end TauCeti

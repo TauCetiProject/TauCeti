@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Open subsets of schemes
@@ -105,11 +106,20 @@ universe u
 
 public section
 
-open CategoryTheory Opposite
+open _root_.CategoryTheory Opposite
 
 noncomputable section
 
 variable {X : Scheme.{u}} {U : X.Opens}
+
+/-- Pullback along an inclusion of open subschemes restricts the corresponding ambient
+structure-sheaf section. -/
+theorem _root_.AlgebraicGeometry.Scheme.homOfLE_appTop_topIso_inv
+    {U V : X.Opens} (h : U ≤ V) (a : Γ(X, V)) :
+    (X.homOfLE h).appTop (V.topIso.inv a) =
+      U.topIso.inv (X.presheaf.map (homOfLE h).op a) := by
+  simp only [Scheme.homOfLE_appTop, Scheme.Opens.topIso_inv]
+  exact X.presheaf.map_map_apply_eq_map_map_apply _ _ _ _ a
 
 /-- The preimages of two opens covering the target cover the source. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_sup_eq_top {Y : Scheme.{u}}

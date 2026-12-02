@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoria
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Functoriality of group cohomology
@@ -46,6 +47,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
   subgroup `S` iff a representing cocycle is a coboundary on `S`.
+* `groupCohomology.resNatTrans_app_map_conj_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero
+  on a conjugate `g S g⁻¹` iff it restricts to zero on `S`.
 * `groupCohomology.H1IsoOfIsTrivial_hom_map`: for trivial coefficients, the map on `H¹`
   induced by `f : G →* H` is precomposition of characters with `f`.
 * `groupCohomology.map₁_eq_zero_iff_of_isTrivial`: for trivial coefficients, a class maps
@@ -194,6 +197,28 @@ theorem resNatTrans_app_H1π_eq_zero_iff {S : Subgroup G} (A : Rep k G) (f : coc
     refine ⟨v, funext fun g ↦ ?_⟩
     rw [d₀₁_hom_apply, mapCocycles₁_apply]
     exact hv g g.property
+
+/-- A class in `H¹(G, A)` restricts to zero on the conjugate `g S g⁻¹` of a subgroup `S` iff it
+restricts to zero on `S`. -/
+theorem resNatTrans_app_map_conj_eq_zero_iff {S : Subgroup G} (A : Rep k G) (g : G) (x : H1 A) :
+    (resNatTrans k (S.map (MulAut.conj g).toMonoidHom).subtype 1).app A x = 0 ↔
+      (resNatTrans k S.subtype 1).app A x = 0 := by
+  suffices h : ∀ (g : G) (S : Subgroup G), (resNatTrans k S.subtype 1).app A x = 0 →
+      (resNatTrans k (S.map (MulAut.conj g).toMonoidHom).subtype 1).app A x = 0 by
+    refine ⟨fun hx ↦ ?_, h g S⟩
+    have hS : (S.map (MulAut.conj g).toMonoidHom).map (MulAut.conj g⁻¹).toMonoidHom = S := by
+      ext
+      simp [mul_assoc]
+    exact hS ▸ h g⁻¹ _ hx
+  intro g S hx
+  induction x using H1_induction_on with | h f => ?_
+  obtain ⟨v, hv⟩ := (resNatTrans_app_H1π_eq_zero_iff A f).1 hx
+  refine (resNatTrans_app_H1π_eq_zero_iff A f).2 ⟨A.ρ g v - f g, fun η hη ↦ ?_⟩
+  obtain ⟨η, hηS, rfl⟩ := Subgroup.mem_map.1 hη
+  rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, cocycles₁_map_mul, cocycles₁_map_mul,
+    cocycles₁_apply_inv, ← hv η hηS]
+  simp only [map_sub, map_neg, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
+  abel
 
 /-- For a trivial representation `A` of `H`, the map `H¹(H, A) → H¹(G, Res(f)(A))` induced by a
 group homomorphism `f : G →* H` is precomposition with `f` under the identifications
