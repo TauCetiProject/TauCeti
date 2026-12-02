@@ -86,10 +86,13 @@ lemma powMinor_eq_zero_iff_not_linearIndependent {K : Type*} [Field K] (y : Matr
       invFun f := of fun i j ↦ f (i, j)
       left_inv _ := rfl
       right_inv _ := rfl }
+  have he (A : Matrix N N K) (p : N × N) : e A p = A p.fst p.snd := rfl
   have h_eq (a : Fin m → N × N) :
       powMinor y m a = (of (flip (fun j : Fin m ↦ e (y ^ (j : ℕ))) ∘ a)).det := by
     rw [powMinor_def]
-    congr 1
+    refine congrArg Matrix.det ?_
+    ext i j
+    simp [flip, he]
   simp_rw [h_eq, TauCeti.det_eval_eq_zero_iff_not_linearIndependent]
   exact not_congr (e.toLinearMap.linearIndependent_iff e.ker)
 
