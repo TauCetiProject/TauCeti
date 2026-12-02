@@ -20,28 +20,41 @@ solution `TauCeti.Probability.steinSolution h` of the Stein equation
 `f′(w) - w f(w) = h(w) - ∫ h dγ`. If `h` is integrable against `γ` and `|h - ∫ h dγ| ≤ M`
 everywhere, then `f_h` is controlled by the Gaussian tail ratio:
 `|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`. Mills' ratio bounds this ratio by `√(π/2)`, and `|w|` times it
-by `1`, so `|f_h| ≤ M √(π/2)`, `|w f_h(w)| ≤ M`, and by the Stein equation in integrated form
-`f_h` is `2M`-Lipschitz. For an almost everywhere strongly measurable `h` with values in `[0, 1]`
-(which is then integrable) this is the bound `|f_h| ≤ √(π/2)` with the Lipschitz constant `2`.
+by `1` (`TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le` and
+`TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le`), so `|f_h| ≤ M √(π/2)`,
+`|w f_h(w)| ≤ M`, and by the Stein equation in integrated form `f_h` is `2M`-Lipschitz. For an
+almost everywhere strongly measurable `h` with values in `[0, 1]` (which is then integrable) this
+is the bound `|f_h| ≤ √(π/2)` with the Lipschitz constant `2`.
+
+For the indicator of a half-line `(-∞, z]` the solution has the closed form
+`f_z(w) = Φ(min(w, z)) (1 - Φ(max(w, z))) / φ(w)`. It is nonnegative, increasing up to `z` and
+decreasing after, so its maximum is `Φ(z) (1 - Φ(z)) / φ(z) ≤ √(2π)/4`, and the version
+`w f_z(w) + 1_{w ≤ z} - Φ(z)` of its derivative lies in `[-1, 1]`, so `f_z` is `1`-Lipschitz.
 
 ## Main results
 
-* `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le`: `(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`.
-* `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le`:
-  `|w| (1 - Φ(|w|)) / φ(w) ≤ 1`.
 * `TauCeti.Probability.abs_steinSolution_le_mul_one_sub_cdf_div`: if `h` is integrable against
   `γ` and `|h - ∫ h dγ| ≤ M`, then `|f_h(w)| ≤ M (1 - Φ(|w|)) / φ(w)`.
-* `TauCeti.Probability.abs_steinSolution_le_of_abs_sub_le`: under the same hypotheses,
+* `TauCeti.Probability.lipschitzWith_steinSolution_of_abs_le`: if `|w f_h(w) + h(w) - ∫ h dγ| ≤ C`
+  everywhere, then `f_h` is `C`-Lipschitz.
+* `TauCeti.Probability.abs_steinSolution_le_of_abs_sub_le`: under the same hypotheses as above,
   `|f_h| ≤ M √(π/2)`, `|w f_h(w)| ≤ M`, and `f_h` is `2M`-Lipschitz.
 * `TauCeti.Probability.abs_steinSolution_le_of_mem_Icc`: for an almost everywhere strongly
   measurable `h` with values in `[0, 1]`, `|f_h| ≤ √(π/2)` and `f_h` is `2`-Lipschitz.
+* `TauCeti.Probability.steinSolution_indicator_Iic_of_le`,
+  `TauCeti.Probability.steinSolution_indicator_Iic_of_lt`: the closed form of the Stein solution
+  of the indicator of `(-∞, z]`.
+* `TauCeti.Probability.steinSolution_indicator_Iic`: for the indicator of `(-∞, z]`,
+  `|f_z| ≤ √(2π)/4` and `f_z` is `1`-Lipschitz; `TauCeti.Probability.steinSolution_indicator_Ioi`
+  is the same for `(z, ∞)`.
 
 ## References
 
 * I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge
-  University Press, 2012, Theorem 3.3.1, p. 63, and its proof, p. 64.
+  University Press, 2012, Theorem 3.3.1, p. 63, and its proof, p. 64; Theorem 3.4.2 and (3.4.1),
+  p. 65.
 * L. H. Y. Chen, L. Goldstein and Q.-M. Shao, *Normal Approximation by Stein's Method*,
-  Springer, 2011, Lemma 2.4, p. 16.
+  Springer, 2011, Lemma 2.3, p. 16, and Lemma 2.4, p. 16.
 -/
 
 public section
@@ -50,34 +63,6 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal
 
 namespace TauCeti.Probability
-
-/-- **Mills' ratio bound at the mode.** The standard Gaussian tail ratio satisfies
-`(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`, with equality at `w = 0`. -/
-theorem one_sub_cdf_abs_div_gaussianPDFReal_le (w : ℝ) :
-    (1 - cdf (gaussianReal 0 1) |w|) / gaussianPDFReal 0 1 w ≤ √(π / 2) := by
-  have h := one_sub_cdf_gaussianReal_le_exp_div_two (abs_nonneg w)
-  rw [sq_abs, neg_div] at h
-  rw [div_le_iff₀ (gaussianPDFReal_pos 0 1 w one_ne_zero), gaussianPDFReal_zero_one]
-  -- `√(π/2) / √(2π) = 1/2`.
-  have hc : √(π / 2) * (√(2 * π))⁻¹ = 1 / 2 := by
-    have hsq : π / 2 * (2 * π)⁻¹ = (1 / 2) ^ 2 := by field_simp
-    rw [← Real.sqrt_inv, ← Real.sqrt_mul (by positivity), hsq]
-    exact Real.sqrt_sq (by norm_num)
-  calc 1 - cdf (gaussianReal 0 1) |w| ≤ exp (-(w ^ 2 / 2)) / 2 := h
-    _ = √(π / 2) * ((√(2 * π))⁻¹ * exp (-(w ^ 2 / 2))) := by rw [← mul_assoc, hc]; ring
-
-/-- **Mills' inequality.** The standard Gaussian tail ratio satisfies
-`|w| (1 - Φ(|w|)) / φ(w) ≤ 1`. -/
-theorem abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le (w : ℝ) :
-    |w| * ((1 - cdf (gaussianReal 0 1) |w|) / gaussianPDFReal 0 1 w) ≤ 1 := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp
-  have h := one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div (abs_pos.2 hw)
-  have hφ : gaussianPDFReal 0 1 |w| = gaussianPDFReal 0 1 w := by
-    rcases abs_choice w with h' | h' <;> simp [h', gaussianPDFReal_zero_neg]
-  rw [hφ, lt_div_iff₀ (abs_pos.2 hw)] at h
-  rw [mul_div_assoc', div_le_one (gaussianPDFReal_pos 0 1 w one_ne_zero)]
-  linarith
 
 /-- The integrand of the Stein solution of `h` with `|h - ∫ h dγ| ≤ M` is bounded on every set
 `S` by `M` times the integral of `exp (-(t ^ 2 / 2))` over `S`. -/
@@ -126,6 +111,18 @@ theorem abs_steinSolution_le_mul_one_sub_cdf_div {h : ℝ → ℝ}
     rw [integral_Ioi_gaussianPDFReal_eq_cdf 0 one_ne_zero, abs_of_nonneg hw]
     simp [cdf_gaussianReal_zero_one_neg]
 
+/-- **Lipschitz bound from the Stein equation.** If `h` is integrable against the standard normal
+law `γ` and the version `w f_h(w) + h(w) - ∫ h dγ` of `f_h′` is bounded by `C` everywhere, then
+`f_h` is `C`-Lipschitz. -/
+theorem lipschitzWith_steinSolution_of_abs_le {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
+    {C : ℝ≥0} (hC : ∀ w, |w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1| ≤ C) :
+    LipschitzWith C (steinSolution h) := by
+  refine LipschitzWith.of_dist_le_mul fun y x ↦ ?_
+  rw [Real.dist_eq, Real.dist_eq, steinSolution_sub_eq_integral hh x y, ← Real.norm_eq_abs]
+  exact intervalIntegral.norm_integral_le_of_norm_le_const fun w _ ↦ by
+    rw [Real.norm_eq_abs]
+    exact hC w
+
 /-- **Bounds for the Stein solution of a bounded test function.** If `h` is integrable against the
 standard normal law `γ` and `|h - ∫ h dγ| ≤ M` everywhere, then `|f_h| ≤ M √(π/2)`,
 `|w f_h(w)| ≤ M` for every `w`, and `f_h` is `2M`-Lipschitz. -/
@@ -146,16 +143,9 @@ theorem abs_steinSolution_le_of_abs_sub_le {h : ℝ → ℝ} (hh : Integrable h 
   refine ⟨fun w ↦ (hf w).trans (mul_le_mul_of_nonneg_left
     (one_sub_cdf_abs_div_gaussianPDFReal_le w) M.coe_nonneg), hwf, ?_⟩
   -- The version `w f_h(w) + h(w) - ∫ h dγ` of `f_h′` is bounded by `2M`.
-  refine LipschitzWith.of_dist_le_mul fun y x ↦ ?_
-  rw [Real.dist_eq, Real.dist_eq, steinSolution_sub_eq_integral hh x y, ← Real.norm_eq_abs]
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 2 * M) fun w _ ↦ ?_).trans_eq
-    ?_
-  · rw [Real.norm_eq_abs, add_sub_assoc]
-    refine (abs_add_le _ _).trans ?_
-    linarith [hwf w, hM w]
-  · rw [abs_sub_comm]
-    push_cast
-    ring
+  refine lipschitzWith_steinSolution_of_abs_le hh fun w ↦ ?_
+  rw [add_sub_assoc, NNReal.coe_mul, NNReal.coe_ofNat]
+  exact (abs_add_le _ _).trans (by linarith [hwf w, hM w])
 
 /-- **Indicator-type test functions.** For an `h` with values in `[0, 1]` that is almost everywhere
 strongly measurable for the standard normal law (for instance a measurable `h`), the Stein
@@ -176,5 +166,143 @@ theorem abs_steinSolution_le_of_mem_Icc {h : ℝ → ℝ} (hm : AEStronglyMeasur
     constructor <;> linarith [(hh t).1, (hh t).2, hc.1, hc.2]
   obtain ⟨hb, -, hL⟩ := abs_steinSolution_le_of_abs_sub_le hint hM
   exact ⟨fun x ↦ (hb x).trans_eq (by simp), by simpa using hL⟩
+
+/-! ### Half-lines -/
+
+/-- The indicator of a half-line `(-∞, z]` is integrable against the standard normal law, with
+integral `Φ(z)`. -/
+private theorem integrable_indicator_Iic_and_integral_eq_cdf (z : ℝ) :
+    Integrable ((Iic z).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) ∧
+      ∫ x, (Iic z).indicator (1 : ℝ → ℝ) x ∂gaussianReal 0 1 = cdf (gaussianReal 0 1) z :=
+  ⟨(integrable_const (1 : ℝ)).indicator measurableSet_Iic, by
+    rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]⟩
+
+/-- `e^{w²/2}` times the integral of `c e^{-t²/2}` over `S` is `c γ(S) / φ(w)`. -/
+private theorem exp_mul_setIntegral_const_mul_exp (w c : ℝ) (S : Set ℝ) :
+    exp (w ^ 2 / 2) * ∫ t in S, c * exp (-(t ^ 2 / 2)) =
+      c * (gaussianReal 0 1).real S / gaussianPDFReal 0 1 w := by
+  have hφ : exp (w ^ 2 / 2) * √(2 * π) = (gaussianPDFReal 0 1 w)⁻¹ := by
+    rw [gaussianPDFReal_zero_one, mul_inv, inv_inv, exp_neg, inv_inv, mul_comm]
+  have hS : ∫ t in S, c * exp (-(t ^ 2 / 2)) = c * √(2 * π) * ∫ t in S, gaussianPDFReal 0 1 t := by
+    rw [← integral_const_mul]
+    congr 1
+    ext t
+    rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
+    ring
+  rw [hS, measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero,
+    div_eq_mul_inv _ (gaussianPDFReal 0 1 w), ← hφ]
+  ring
+
+/-- The Stein solution of the indicator of `(-∞, z]` at `w ≤ z` is `(1 - Φ(z)) Φ(w) / φ(w)`. -/
+theorem steinSolution_indicator_Iic_of_le {z w : ℝ} (hwz : w ≤ z) :
+    steinSolution ((Iic z).indicator 1) w =
+      (1 - cdf (gaussianReal 0 1) z) * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w) := by
+  rw [steinSolution_def, (integrable_indicator_Iic_and_integral_eq_cdf z).2,
+    setIntegral_congr_fun measurableSet_Iic (g := fun t => (1 - cdf (gaussianReal 0 1) z) *
+      exp (-(t ^ 2 / 2))) fun t ht => ?_, exp_mul_setIntegral_const_mul_exp, ← cdf_eq_real]
+  · ring
+  · simp [indicator_of_mem (mem_Iic.2 (le_trans (mem_Iic.1 ht) hwz))]
+
+/-- The Stein solution of the indicator of `(-∞, z]` at `w > z` is `Φ(z) (1 - Φ(w)) / φ(w)`. -/
+theorem steinSolution_indicator_Iic_of_lt {z w : ℝ} (hzw : z < w) :
+    steinSolution ((Iic z).indicator 1) w =
+      cdf (gaussianReal 0 1) z * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w) := by
+  obtain ⟨hint, hmean⟩ := integrable_indicator_Iic_and_integral_eq_cdf z
+  rw [steinSolution_eq_neg_integral_Ioi hint, hmean,
+    setIntegral_congr_fun measurableSet_Ioi (g := fun t => -cdf (gaussianReal 0 1) z *
+      exp (-(t ^ 2 / 2))) fun t ht => ?_, exp_mul_setIntegral_const_mul_exp,
+    measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero,
+    integral_Ioi_gaussianPDFReal_eq_cdf 0 one_ne_zero]
+  · rw [NNReal.coe_one, Real.sqrt_one, div_one, zero_sub, cdf_gaussianReal_zero_one_neg]
+    ring
+  · simp [indicator_of_notMem (notMem_Iic.2 (hzw.trans (mem_Ioi.1 ht)))]
+
+/-- For `w ≤ z`, `0 ≤ (1 - Φ(z)) (1 + w Φ(w)/φ(w)) ≤ 1`. -/
+private theorem one_sub_cdf_mul_one_add_mul_mem_Icc {w z : ℝ} (hwz : w ≤ z) :
+    (1 - cdf (gaussianReal 0 1) z) *
+      (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) ∈ Icc (0 : ℝ) 1 := by
+  have hm := one_add_mul_cdf_div_gaussianPDFReal_nonneg w
+  have hΦz := cdf_le_one (gaussianReal 0 1) z
+  have hΦw := cdf_nonneg (gaussianReal 0 1) w
+  have hΦwz : cdf (gaussianReal 0 1) w ≤ cdf (gaussianReal 0 1) z := monotone_cdf _ hwz
+  refine ⟨mul_nonneg (by linarith) hm, ?_⟩
+  rcases le_total w 0 with hw | hw
+  · have : w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg hw (div_nonneg hΦw (gaussianPDFReal_nonneg 0 1 w))
+    nlinarith
+  · -- Mills: `w (1 - Φ(w)) / φ(w) ≤ 1`.
+    have hM := abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le w
+    rw [abs_of_nonneg hw] at hM
+    have hφ := gaussianPDFReal_pos 0 1 w one_ne_zero
+    have hk : 0 ≤ w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w) :=
+      mul_nonneg hw (div_nonneg hΦw hφ.le)
+    have e : (1 - cdf (gaussianReal 0 1) w) * (w * (cdf (gaussianReal 0 1) w /
+        gaussianPDFReal 0 1 w)) = cdf (gaussianReal 0 1) w * (w * ((1 - cdf (gaussianReal 0 1) w) /
+        gaussianPDFReal 0 1 w)) := by ring
+    nlinarith [mul_le_mul_of_nonneg_left hM hΦw, hk, e]
+
+/-- The Stein solution of the indicator of `(-∞, z]` takes values in
+`[0, Φ(z) (1 - Φ(z)) / φ(z)]`: it is nonnegative, increasing up to `z` and decreasing after. -/
+private theorem steinSolution_indicator_Iic_mem_Icc (z w : ℝ) :
+    steinSolution ((Iic z).indicator 1) w ∈ Icc 0
+      (cdf (gaussianReal 0 1) z * (1 - cdf (gaussianReal 0 1) z) / gaussianPDFReal 0 1 z) := by
+  have hΦz := cdf_le_one (gaussianReal 0 1) z
+  have hΦz' := cdf_nonneg (gaussianReal 0 1) z
+  have hF : ∀ x, 0 ≤ cdf (gaussianReal 0 1) x / gaussianPDFReal 0 1 x := fun x =>
+    div_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg 0 1 x)
+  rcases le_or_gt w z with hwz | hzw
+  · rw [steinSolution_indicator_Iic_of_le hwz]
+    refine ⟨mul_nonneg (by linarith) (hF w), ?_⟩
+    calc (1 - cdf (gaussianReal 0 1) z) * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)
+        ≤ (1 - cdf (gaussianReal 0 1) z) * (cdf (gaussianReal 0 1) z / gaussianPDFReal 0 1 z) :=
+          mul_le_mul_of_nonneg_left (monotone_cdf_div_gaussianPDFReal hwz) (by linarith)
+      _ = _ := by ring
+  · -- Reflect: `(1 - Φ(x)) / φ(x) = Φ(-x) / φ(-x)`.
+    have hr : ∀ x, (1 - cdf (gaussianReal 0 1) x) / gaussianPDFReal 0 1 x =
+        cdf (gaussianReal 0 1) (-x) / gaussianPDFReal 0 1 (-x) := fun x => by
+      rw [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg]
+    rw [steinSolution_indicator_Iic_of_lt hzw, hr w, mul_div_assoc, hr z]
+    refine ⟨mul_nonneg hΦz' (hF _), ?_⟩
+    exact mul_le_mul_of_nonneg_left (monotone_cdf_div_gaussianPDFReal (by linarith)) hΦz'
+
+/-- **Half-line test functions.** For the indicator of a half-line `(-∞, z]`, the Stein solution
+satisfies `|f_z| ≤ √(2π)/4` and is `1`-Lipschitz. -/
+theorem steinSolution_indicator_Iic (z : ℝ) :
+    (∀ x, |steinSolution ((Iic z).indicator 1) x| ≤ √(2 * π) / 4) ∧
+      LipschitzWith 1 (steinSolution ((Iic z).indicator 1)) := by
+  obtain ⟨hint, hmean⟩ := integrable_indicator_Iic_and_integral_eq_cdf z
+  refine ⟨fun x => ?_, lipschitzWith_steinSolution_of_abs_le hint fun w => ?_⟩
+  · obtain ⟨h0, h1⟩ := steinSolution_indicator_Iic_mem_Icc z x
+    rw [abs_of_nonneg h0]
+    refine h1.trans ?_
+    have hφ := gaussianPDFReal_pos 0 1 z one_ne_zero
+    rw [div_le_iff₀ hφ]
+    refine (cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four z).trans_eq ?_
+    rw [neg_div, exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
+    ring
+  · rw [hmean, NNReal.coe_one, abs_le]
+    rcases le_or_gt w z with hwz | hzw
+    · have h := one_sub_cdf_mul_one_add_mul_mem_Icc hwz
+      rw [steinSolution_indicator_Iic_of_le hwz, indicator_of_mem (mem_Iic.2 hwz), Pi.one_apply]
+      constructor <;> nlinarith [h.1, h.2]
+    · -- Reflect `w ↦ -w`, `z ↦ -z`.
+      have h := one_sub_cdf_mul_one_add_mul_mem_Icc (neg_le_neg hzw.le)
+      rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg,
+        gaussianPDFReal_zero_neg] at h
+      rw [steinSolution_indicator_Iic_of_lt hzw, indicator_of_notMem (notMem_Iic.2 hzw)]
+      constructor <;> nlinarith [h.1, h.2]
+
+/-- **Upper half-lines.** The Stein solution of the indicator of `(z, ∞)` is the negative of that
+of `(-∞, z]`, so it also satisfies `|f| ≤ √(2π)/4` and is `1`-Lipschitz. -/
+theorem steinSolution_indicator_Ioi (z : ℝ) :
+    (∀ x, |steinSolution ((Ioi z).indicator 1) x| ≤ √(2 * π) / 4) ∧
+      LipschitzWith 1 (steinSolution ((Ioi z).indicator 1)) := by
+  have he : steinSolution ((Ioi z).indicator 1) = -steinSolution ((Iic z).indicator 1) := by
+    rw [← compl_Iic, indicator_compl, steinSolution_sub (h₁ := 1) (integrable_const 1)
+      (integrable_indicator_Iic_and_integral_eq_cdf z).1, show steinSolution (1 : ℝ → ℝ) = 0 from
+      steinSolution_const 1, zero_sub]
+  obtain ⟨hb, hL⟩ := steinSolution_indicator_Iic z
+  rw [he]
+  exact ⟨fun x => by rw [Pi.neg_apply, abs_neg]; exact hb x, hL.neg⟩
 
 end TauCeti.Probability
