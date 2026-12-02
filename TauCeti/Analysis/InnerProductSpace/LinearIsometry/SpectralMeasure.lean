@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Bochner.Herglotz
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Pow
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry.Eigenspace
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pow
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Atoms
 
 /-!

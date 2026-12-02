@@ -8,12 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 /-!
-# Powers of a linear isometry
+# Inner products of powers of a linear isometry
 
-The powers of a linear isometry `U` of `E` are compatible with the coercions to linear and
-continuous linear endomorphisms of `E` (`LinearIsometry.toLinearMap_pow`,
-`LinearIsometry.toContinuousLinearMap_pow`). On an inner product space, the inner product
-`⟪Uᵐ f, Uⁿ g⟫` only depends on `n - m` (`LinearIsometry.inner_pow_apply_pow_apply`,
+For a linear isometry `U` of an inner product space, the inner product `⟪Uᵐ f, Uⁿ g⟫` only
+depends on `n - m` (`LinearIsometry.inner_pow_apply_pow_apply`,
 `LinearIsometry.inner_pow_apply_pow_apply_eq_toNat`).
 -/
 
@@ -22,26 +20,6 @@ public section
 open scoped InnerProductSpace
 
 namespace LinearIsometry
-
-section Seminormed
-
-variable {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E]
-
-/-- The linear endomorphism underlying a power of a linear isometry is the power of the linear
-endomorphism underlying it. -/
-@[simp]
-theorem toLinearMap_pow (U : E →ₗᵢ[R] E) (n : ℕ) : (U ^ n).toLinearMap = U.toLinearMap ^ n :=
-  LinearMap.ext fun x ↦ by simp [coe_pow, FunLike.coe_pow_eq_iterate]
-
-/-- The continuous linear endomorphism underlying a power of a linear isometry is the power of the
-continuous linear endomorphism underlying it. -/
-@[simp]
-theorem toContinuousLinearMap_pow (U : E →ₗᵢ[R] E) (n : ℕ) :
-    (U ^ n).toContinuousLinearMap = U.toContinuousLinearMap ^ n :=
-  ContinuousLinearMap.coe_injective <| by
-    simp [ContinuousLinearMap.toLinearMap_pow]
-
-end Seminormed
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
