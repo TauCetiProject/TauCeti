@@ -126,10 +126,8 @@ theorem norm_iteratedGradient_zero_sq_eq_sum_norm_lineDerivL_sq (b : Orthonormal
     (u : Wkp μ Ω 2 1) :
     ‖iteratedGradient 0 u‖ ^ 2 = ∑ i, ‖lineDerivL (b i) 0 u‖ ^ 2 := by
   -- The derivative along `bᵢ` is the `bᵢ`-component of the weak gradient.
-  have hd (i : ι) : (lineDerivL (b i) 0 u : Lp ℝ 2 (μ.restrict Ω)) =
-      (innerSL ℝ (b i)).compLp (iteratedGradient 0 u) := by
-    have h := value_lineDerivL (b i) 0 u
-    rwa [value_zero, ← iteratedGradient_zero (firstOrder 0 u), firstOrder_zero] at h
+  have hd (i : ι) : (lineDerivL (b i) 0 u : Lp ℝ 2 (μ.restrict Ω)) = _ :=
+    lineDerivL_zero_apply (b i) u
   simp only [hd, ← Lp.integral_norm_sq_eq_norm_sq]
   rw [← integral_finsetSum _ fun i _ ↦ (Lp.memLp _).integrable_norm_pow two_ne_zero]
   refine integral_congr_ae ?_
