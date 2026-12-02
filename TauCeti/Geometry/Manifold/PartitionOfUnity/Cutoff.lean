@@ -10,7 +10,13 @@ public import Mathlib.Topology.ShrinkingLemma
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
-# Smooth functions meeting every fiber of an open quotient map
+# Smooth cutoff functions
+
+On a Hausdorff σ-compact finite-dimensional real manifold, a closed set `s` contained in an open
+set `U` has a smooth cutoff function: it equals one near `s`, takes values in `[0, 1]`, and its
+topological support lies in `U`
+(`TauCeti.exists_contMDiffMap_one_nhds_tsupport_subset`). Multiplying by it extends a section that
+is smooth on `U` to a global smooth section which is unchanged near `s`.
 
 Let `π : M → Q` be an open quotient map from a Hausdorff σ-compact finite-dimensional real manifold
 onto a Hausdorff space. Then `M` has a nonnegative smooth function `β` which is nonzero somewhere
@@ -113,5 +119,32 @@ theorem exists_contMDiff_nonneg_isCompact_tsupport_inter_preimage {Q : Type*} [T
       subset_tsupport _ hy') fun y' ↦ (hb01 y' _).1
 
 end Proper
+
+section Closed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [SigmaCompactSpace M]
+
+/-- **Smooth cutoff functions with support in an open set.** On a Hausdorff σ-compact
+finite-dimensional manifold, for a closed set `s` contained in an open set `U`, there is a smooth
+function with values in `[0, 1]` which is equal to `1` in a neighbourhood of `s` and whose
+topological support is contained in `U`. -/
+theorem exists_contMDiffMap_one_nhds_tsupport_subset {n : ℕ∞} {s U : Set M} (hs : IsClosed s)
+    (hU : IsOpen U) (hsU : s ⊆ U) :
+    ∃ f : C^n⟮I, M; 𝓘(ℝ), ℝ⟯, (∀ᶠ x in 𝓝ˢ s, f x = 1) ∧ tsupport f ⊆ U ∧
+      ∀ x, f x ∈ Icc 0 1 := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  -- A closed neighbourhood `closure W` of `s` inside `U` carries the support of the cutoff.
+  obtain ⟨W, hW, hsW, hWU⟩ := normal_exists_closure_subset hs hU hsU
+  obtain ⟨f, hf1, hf0, hf⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := n) hs
+    (hW.interior_eq.symm ▸ hsW)
+  refine ⟨f, hf1, (closure_mono fun x hx ↦ ?_).trans hWU, hf⟩
+  by_contra hxW
+  exact hx (hf0 x hxW)
+
+end Closed
 
 end TauCeti
