@@ -57,10 +57,9 @@ abbrev sigmaDesc (s : Cofan F) : (sigmaCofan F).pt ⟶ s.pt :=
 families of strict morphisms out of the summands. -/
 def isColimitSigmaCofan : IsColimit (sigmaCofan F) :=
   Cofan.IsColimit.mk _ (sigmaDesc F)
-    (fun s k ↦ by ext; simp)
-    (fun s m hm ↦ by
-      ext ⟨k, y⟩
-      simpa using ConcreteCategory.congr_hom (hm k) y)
+    (fun s k ↦ hom_ext (StrictHom.sigmaElim_comp_sigmaMk _ k))
+    (fun s m hm ↦ hom_ext (StrictHom.sigma_ext fun k ↦ by
+      simpa using congrArg Hom.hom (hm k)))
 
 @[simp]
 theorem isColimitSigmaCofan_desc (s : Cofan F) :

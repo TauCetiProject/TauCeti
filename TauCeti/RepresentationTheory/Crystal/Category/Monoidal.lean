@@ -16,7 +16,10 @@ The tensor product of normal crystals (`TauCeti.NormalCrystal.tensor`, with Kash
 convention) makes `TauCeti.NormalCrystalCat P b` a monoidal category. The tensor product of
 morphisms is `TauCeti.NormalCrystal.StrictHom.tensor`, the associator is
 `TauCeti.NormalCrystal.tensorAssoc`, and the unit is the one-element crystal of weight `0`,
-`TauCeti.NormalCrystal.central 0`, whose unitors are the projections.
+`TauCeti.NormalCrystal.central 0`, whose unitors are the projections. Functoriality and the
+inverse laws of the associator are the universe-polymorphic lemmas
+`TauCeti.NormalCrystal.StrictHom.tensor_id`, `TauCeti.NormalCrystal.StrictHom.tensor_comp` and
+`TauCeti.NormalCrystal.tensorAssoc_comp_tensorAssocInv`.
 
 ## Main definitions
 
@@ -27,7 +30,7 @@ morphisms is `TauCeti.NormalCrystal.StrictHom.tensor`, the associator is
 
 ## Main results
 
-* `TauCeti.NormalCrystalCat.hom_tensorHom`, `TauCeti.NormalCrystalCat.hom_associator_hom` and
+* `TauCeti.NormalCrystalCat.hom_tensorHom`, `TauCeti.NormalCrystalCat.hom_hom_associator` and
   their companions: the tensor product of morphisms and the associator are those of
   `TauCeti.NormalCrystal`.
 
@@ -108,8 +111,8 @@ instance instMonoidalCategory : MonoidalCategory (NormalCrystalCat.{x} P b) wher
   associator c d e :=
     { hom := ofHom (c.crystal.tensorAssoc d.crystal e.crystal)
       inv := ofHom (c.crystal.tensorAssocInv d.crystal e.crystal)
-      hom_inv_id := by ext x : 2; simp
-      inv_hom_id := by ext x : 2; simp }
+      hom_inv_id := hom_ext (tensorAssocInv_comp_tensorAssoc ..)
+      inv_hom_id := hom_ext (tensorAssoc_comp_tensorAssocInv ..) }
   leftUnitor c :=
     { hom := ofHom (leftUnitorHom c)
       inv := ofHom (leftUnitorInv c)
@@ -121,8 +124,9 @@ instance instMonoidalCategory : MonoidalCategory (NormalCrystalCat.{x} P b) wher
       hom_inv_id := by ext x : 2; simp
       inv_hom_id := by ext x : 2; simp }
   tensorHom_def _ _ := by ext x : 2; simp
-  id_tensorHom_id _ _ := by ext x : 2; simp
-  tensorHom_comp_tensorHom _ _ _ _ := by ext x : 2; simp
+  id_tensorHom_id _ _ := hom_ext StrictHom.tensor_id
+  tensorHom_comp_tensorHom f₁ f₂ g₁ g₂ :=
+    hom_ext (StrictHom.tensor_comp f₁.hom g₁.hom f₂.hom g₂.hom).symm
   whiskerLeft_id _ _ := by ext x : 2; simp
   id_whiskerRight _ _ := by ext x : 2; simp
   associator_naturality _ _ _ := by ext x : 2; simp
@@ -145,23 +149,23 @@ theorem hom_whiskerRight (f : c ⟶ c') :
     (f ▷ d).hom = f.hom.tensor (StrictHom.id d.crystal) := rfl
 
 @[simp]
-theorem hom_associator_hom : (α_ c d e).hom.hom = c.crystal.tensorAssoc d.crystal e.crystal := rfl
+theorem hom_hom_associator : (α_ c d e).hom.hom = c.crystal.tensorAssoc d.crystal e.crystal := rfl
 
 @[simp]
-theorem hom_associator_inv :
+theorem hom_inv_associator :
     (α_ c d e).inv.hom = c.crystal.tensorAssocInv d.crystal e.crystal := rfl
 
 @[simp]
-theorem hom_leftUnitor_hom : (λ_ c).hom.hom = leftUnitorHom c := rfl
+theorem hom_hom_leftUnitor : (λ_ c).hom.hom = leftUnitorHom c := rfl
 
 @[simp]
-theorem hom_leftUnitor_inv : (λ_ c).inv.hom = leftUnitorInv c := rfl
+theorem hom_inv_leftUnitor : (λ_ c).inv.hom = leftUnitorInv c := rfl
 
 @[simp]
-theorem hom_rightUnitor_hom : (ρ_ c).hom.hom = rightUnitorHom c := rfl
+theorem hom_hom_rightUnitor : (ρ_ c).hom.hom = rightUnitorHom c := rfl
 
 @[simp]
-theorem hom_rightUnitor_inv : (ρ_ c).inv.hom = rightUnitorInv c := rfl
+theorem hom_inv_rightUnitor : (ρ_ c).inv.hom = rightUnitorInv c := rfl
 
 @[simp]
 theorem tensorObj_carrier (c d : NormalCrystalCat.{x} P b) :

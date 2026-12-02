@@ -50,11 +50,16 @@ and `φ i (x₁, x₂) = max (φ i x₂) (φ i x₁ + ⟨wt x₂, α_i^∨⟩)`;
 * `TauCeti.NormalCrystal.tensor_e_of_le`, `TauCeti.NormalCrystal.tensor_e_of_lt`,
   `TauCeti.NormalCrystal.tensor_f_of_lt`, `TauCeti.NormalCrystal.tensor_f_of_le`: the tensor
   product rule on each side of the tie.
+* `TauCeti.NormalCrystal.StrictHom.tensor_id`, `TauCeti.NormalCrystal.StrictHom.tensor_comp`:
+  functoriality of the tensor product in strict morphisms.
+* `TauCeti.NormalCrystal.tensorAssocInv_comp_tensorAssoc`,
+  `TauCeti.NormalCrystal.tensorAssoc_comp_tensorAssocInv`: associativity of the tensor product up
+  to strict isomorphism.
 * `TauCeti.NormalCrystal.dualTensorInv_comp_dualTensor`,
   `TauCeti.NormalCrystal.dualTensor_comp_dualTensorInv`: `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨`.
 
-Functoriality of the tensor product, associativity and unitality are the monoidal structure on
-`TauCeti.NormalCrystalCat` (`TauCeti.RepresentationTheory.Crystal.Category.Monoidal`).
+These laws make `TauCeti.NormalCrystalCat` a monoidal category
+(`TauCeti.RepresentationTheory.Crystal.Category.Monoidal`).
 
 ## References
 
@@ -71,7 +76,7 @@ namespace TauCeti
 
 namespace NormalCrystal
 
-universe u v w x₁ x₂ x₃ x₄ x₅
+universe u v w x₁ x₂ x₃ x₄ x₅ x₆
 
 variable {ι : Type u} {X : Type v} {Y : Type w} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base}
@@ -230,9 +235,9 @@ end Tensor
 
 namespace StrictHom
 
-variable {B₄ : Type x₄} {B₅ : Type x₅}
-  {c : NormalCrystal P b B₁} {c' : NormalCrystal P b B₂}
-  {d : NormalCrystal P b B₄} {d' : NormalCrystal P b B₅}
+variable {B₄ : Type x₄} {B₅ : Type x₅} {B₆ : Type x₆}
+  {c : NormalCrystal P b B₁} {c' : NormalCrystal P b B₂} {c'' : NormalCrystal P b B₃}
+  {d : NormalCrystal P b B₄} {d' : NormalCrystal P b B₅} {d'' : NormalCrystal P b B₆}
 
 /-- The tensor product `ψ ⊗ χ` of two strict morphisms, acting factorwise. -/
 def tensor (ψ : StrictHom c c') (χ : StrictHom d d') : StrictHom (c.tensor d) (c'.tensor d') where
@@ -247,6 +252,14 @@ def tensor (ψ : StrictHom c c') (χ : StrictHom d d') : StrictHom (c.tensor d) 
 theorem tensor_apply (ψ : StrictHom c c') (χ : StrictHom d d') (x : B₁ × B₄) :
     ψ.tensor χ x = (ψ x.1, χ x.2) := (rfl)
 
+@[simp]
+theorem tensor_id : (StrictHom.id c).tensor (StrictHom.id d) = StrictHom.id (c.tensor d) :=
+  StrictHom.ext fun _ => by simp
+
+theorem tensor_comp (ψ : StrictHom c c') (ψ' : StrictHom c' c'') (χ : StrictHom d d')
+    (χ' : StrictHom d' d'') : (ψ'.comp ψ).tensor (χ'.comp χ) = (ψ'.tensor χ').comp (ψ.tensor χ) :=
+  StrictHom.ext fun _ => by simp
+
 end StrictHom
 
 /-! ### Associativity -/
@@ -256,8 +269,7 @@ section Assoc
 variable (c : NormalCrystal P b B₁) (d : NormalCrystal P b B₂) (g : NormalCrystal P b B₃)
 
 /-- The **associator** `(B₁ ⊗ B₂) ⊗ B₃ → B₁ ⊗ (B₂ ⊗ B₃)` of the tensor product, a strict morphism
-with inverse `TauCeti.NormalCrystal.tensorAssocInv`; together they form the monoidal associator
-of `TauCeti.NormalCrystalCat`. -/
+with inverse `TauCeti.NormalCrystal.tensorAssocInv`. -/
 def tensorAssoc : StrictHom ((c.tensor d).tensor g) (c.tensor (d.tensor g)) where
   toFun := Equiv.prodAssoc B₁ B₂ B₃
   wt_toFun x := by simp [add_assoc]
@@ -283,6 +295,16 @@ theorem tensorAssoc_apply (x : (B₁ × B₂) × B₃) :
 @[simp]
 theorem tensorAssocInv_apply (x : B₁ × B₂ × B₃) :
     c.tensorAssocInv d g x = ((x.1, x.2.1), x.2.2) := (rfl)
+
+@[simp]
+theorem tensorAssocInv_comp_tensorAssoc :
+    (c.tensorAssocInv d g).comp (c.tensorAssoc d g) = StrictHom.id _ :=
+  StrictHom.ext fun _ => by simp
+
+@[simp]
+theorem tensorAssoc_comp_tensorAssocInv :
+    (c.tensorAssoc d g).comp (c.tensorAssocInv d g) = StrictHom.id _ :=
+  StrictHom.ext fun _ => by simp
 
 end Assoc
 
