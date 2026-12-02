@@ -26,8 +26,8 @@ critical points of adjacent indices is born or dies (`TauCeti.Analysis.Calculus.
 At a nondegenerate critical point of a jointly `C²` family both conditions hold automatically. A
 family **has only birth–death degeneracies** on a set `s ⊆ ℝ × E`
 (`TauCeti.HasBirthDeathCriticalPointsOn f s`) when both conditions hold at every critical point
-in `s`; in particular a family all of whose critical points in `s` are nondegenerate has only
-birth–death degeneracies there
+in `s`; in particular a family that is jointly `C²` at its critical points in `s`, all of which
+are nondegenerate, has only birth–death degeneracies there
 (`TauCeti.hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint`). The condition only
 depends on the germs of `(t, x) ↦ f t x` at the points of `s`
 (`TauCeti.HasBirthDeathCriticalPointsOn.congr_of_eventuallyEq`). If such a family is jointly `C³`
