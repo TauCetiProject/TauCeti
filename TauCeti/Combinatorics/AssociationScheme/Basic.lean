@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 
@@ -123,10 +124,20 @@ theorem adjMat_hadamard_adjMat (i j : Fin (d + 1)) :
 theorem adjMat_mem_bmAlgebra (i : Fin (d + 1)) : adjMat rel i ∈ bmAlgebra rel :=
   Submodule.subset_span (Set.mem_range_self i)
 
+/-- The Bose–Mesner algebra is the real span of the adjacency matrices. -/
+theorem bmAlgebra_eq_span : bmAlgebra rel = Submodule.span ℝ (Set.range (adjMat rel)) := by
+  rw [bmAlgebra]
+
+/-- A matrix lies in the Bose–Mesner algebra exactly when it is a linear combination of the
+adjacency matrices. -/
+theorem mem_bmAlgebra_iff_exists_sum {M : Matrix X X ℝ} :
+    M ∈ bmAlgebra rel ↔ ∃ c : Fin (d + 1) → ℝ, ∑ k, c k • adjMat rel k = M := by
+  rw [bmAlgebra_eq_span, Submodule.mem_span_range_iff_exists_fun]
+
 /-- A matrix lies in the Bose–Mesner algebra exactly when it is constant on every class. -/
 theorem mem_bmAlgebra_iff {M : Matrix X X ℝ} :
     M ∈ bmAlgebra rel ↔ ∀ x y x' y', rel x y = rel x' y' → M x y = M x' y' := by
-  rw [bmAlgebra, Submodule.mem_span_range_iff_exists_fun]
+  rw [mem_bmAlgebra_iff_exists_sum]
   constructor
   · rintro ⟨c, rfl⟩ x y x' y' h
     simp [h]
@@ -141,7 +152,7 @@ theorem mem_bmAlgebra_iff {M : Matrix X X ℝ} :
 
 /-- A matrix whose entry at `(x, y)` depends only on the class of `(x, y)` lies in the
 Bose–Mesner algebra; for instance the all-ones matrix `J`. -/
-theorem of_mem_bmAlgebra (c : Fin (d + 1) → ℝ) :
+theorem matrixOf_mem_bmAlgebra (c : Fin (d + 1) → ℝ) :
     (Matrix.of fun x y => c (rel x y)) ∈ bmAlgebra rel :=
   (mem_bmAlgebra_iff rel).2 fun x y x' y' h => by simp [h]
 
@@ -217,11 +228,22 @@ private theorem card_pairs_eq_sum (k : Fin (d + 1)) :
 
 /-- Counting the triples `(x, y, z)` with `(x, y)` in class `k` fibrewise over `(x, y)`. -/
 private theorem card_triples_eq_sum (i j k : Fin (d + 1)) :
-    #{t : X × X × X | rel t.1 t.2.1 = k ∧ rel t.1 t.2.2 = i ∧ rel t.2.2 t.2.1 = j} =
-      ∑ x, ∑ y, if rel x y = k then #{z | rel x z = i ∧ rel z y = j} else 0 := by
-  simp only [card_filter, Fintype.sum_prod_type]
+    (#{t : X × X × X | rel t.1 t.2.1 = k ∧ rel t.1 t.2.2 = i ∧ rel t.2.2 t.2.1 = j} : ℝ) =
+      ∑ x, ∑ y, adjMat rel k x y * #{z | rel x z = i ∧ rel z y = j} := by
+  simp only [card_filter, Fintype.sum_prod_type, Nat.cast_sum]
   refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-  split_ifs with h <;> simp [h]
+  by_cases h : rel x y = k <;> simp [h]
+
+/-- `#{(x, y) | rel x y = k} p^k_ij` is the number of triples `(x, y, z)` with `rel x y = k`,
+`rel x z = i` and `rel z y = j`. -/
+theorem card_mul_intersectionNumber (i j k : Fin (d + 1)) :
+    (#{p : X × X | rel p.1 p.2 = k} : ℝ) * intersectionNumber rel i j k =
+      #{t : X × X × X | rel t.1 t.2.1 = k ∧ rel t.1 t.2.2 = i ∧ rel t.2.2 t.2.1 = j} := by
+  rcases eq_or_ne #{p : X × X | rel p.1 p.2 = k} 0 with h0 | h0
+  · simp only [card_eq_zero, filter_eq_empty_iff, mem_univ, true_implies, Prod.forall] at h0
+    simp [h0]
+  · rw [intersectionNumber, mul_div_cancel₀]
+    exact_mod_cast h0
 
 /-- Summing a matrix that is constant on class `k` against `A_k`. -/
 private theorem sum_adjMat_mul_of_eq {k : Fin (d + 1)} {f : X → X → ℝ} {c : ℝ}
@@ -238,10 +260,15 @@ namespace IsAssocScheme
 
 variable {rel : X → X → Fin (d + 1)}
 
-/-- A scheme lives on a nonempty type, since class `0` has a pair. -/
+/-- The underlying type of a scheme is nonempty. -/
 theorem nonempty (h : IsAssocScheme rel) : Nonempty X := by
   obtain ⟨x, -, -⟩ := h.exists_rel_eq 0
   exact ⟨x⟩
+
+/-- The underlying type of a scheme has nonzero cardinality. -/
+theorem card_ne_zero (h : IsAssocScheme rel) : Fintype.card X ≠ 0 :=
+  have := h.nonempty
+  Fintype.card_ne_zero
 
 /-- Every point is in class `0` with itself. -/
 theorem rel_self (h : IsAssocScheme rel) (x : X) : rel x x = 0 :=
@@ -263,7 +290,7 @@ theorem transpose_adjMat (h : IsAssocScheme rel) (i : Fin (d + 1)) :
 theorem isSymm_adjMat (h : IsAssocScheme rel) (i : Fin (d + 1)) : (adjMat rel i).IsSymm :=
   h.transpose_adjMat i
 
-/-- Every adjacency matrix of a scheme is nonzero, since every class is nonempty. -/
+/-- Every adjacency matrix of a scheme is nonzero. -/
 theorem adjMat_ne_zero (h : IsAssocScheme rel) (i : Fin (d + 1)) : adjMat rel i ≠ 0 := by
   obtain ⟨x, y, hxy⟩ := h.exists_rel_eq i
   intro h0
@@ -279,7 +306,7 @@ theorem linearIndependent_adjMat (h : IsAssocScheme rel) : LinearIndependent ℝ
 
 /-- The Bose–Mesner algebra of a scheme with `d` classes has dimension `d + 1`. -/
 theorem finrank_bmAlgebra (h : IsAssocScheme rel) : Module.finrank ℝ (bmAlgebra rel) = d + 1 := by
-  rw [bmAlgebra, finrank_span_eq_card h.linearIndependent_adjMat, Fintype.card_fin]
+  rw [bmAlgebra_eq_span, finrank_span_eq_card h.linearIndependent_adjMat, Fintype.card_fin]
 
 /-- On a scheme, the valency `v_i` is the number of `y` with `rel x y = i`, for every `x`. -/
 theorem valency_eq_card (h : IsAssocScheme rel) (i : Fin (d + 1)) (x : X) :
@@ -288,27 +315,17 @@ theorem valency_eq_card (h : IsAssocScheme rel) (i : Fin (d + 1)) (x : X) :
     intro x'
     have hc := h.card_eq i i x' x' x x (by rw [h.rel_self, h.rel_self])
     simpa only [h.rel_comm _ x', h.rel_comm _ x, and_self] using hc
-  have hX : (Fintype.card X : ℝ) ≠ 0 := by
-    have := h.nonempty
-    exact_mod_cast Fintype.card_ne_zero
-  rw [← mul_right_inj' hX, card_mul_valency, card_pairs_eq_sum]
+  rw [← mul_right_inj' (Nat.cast_ne_zero.2 h.card_ne_zero), card_mul_valency, card_pairs_eq_sum]
   simp [hrow]
 
 /-- On a scheme, the intersection number `p^k_ij` is the number of `z` with `rel x z = i` and
 `rel z y = j`, for every pair `(x, y)` in class `k`. -/
 theorem intersectionNumber_eq_card (h : IsAssocScheme rel) {i j k : Fin (d + 1)} {x y : X}
     (hxy : rel x y = k) : intersectionNumber rel i j k = #{z | rel x z = i ∧ rel z y = j} := by
-  have hpos : (0 : ℝ) < #{p : X × X | rel p.1 p.2 = k} := by
-    exact_mod_cast card_pos.2 ⟨(x, y), by simp [hxy]⟩
-  rw [intersectionNumber, div_eq_iff hpos.ne', card_triples_eq_sum, card_pairs_eq_sum]
-  push_cast
-  rw [mul_sum]
-  refine sum_congr rfl fun x' _ => ?_
-  rw [← sum_boole (fun y' => rel x' y' = k) univ, mul_sum]
-  refine sum_congr rfl fun y' _ => ?_
-  split_ifs with h'
-  · rw [mul_one, h.card_eq i j x' y' x y (h'.trans hxy.symm)]
-  · rw [mul_zero]
+  have hpos : (#{p : X × X | rel p.1 p.2 = k} : ℝ) ≠ 0 := by
+    exact_mod_cast (card_pos.2 ⟨(x, y), by simp [hxy]⟩).ne'
+  rw [← mul_right_inj' hpos, card_mul_intersectionNumber, card_triples_eq_sum,
+    sum_adjMat_mul_of_eq rel fun x' y' h' => by rw [h.card_eq i j x' y' x y (h'.trans hxy.symm)]]
 
 /-- On a scheme, the `(x, y)` entry of `A_i A_j` is `p^k_ij` for the class `k` of `(x, y)`. -/
 theorem adjMat_mul_adjMat_apply (h : IsAssocScheme rel) (i j : Fin (d + 1)) (x y : X) :
@@ -353,15 +370,14 @@ theorem one_mem_bmAlgebra [DecidableEq X] (h : IsAssocScheme rel) : 1 ∈ bmAlge
 /-- The Bose–Mesner algebra of a scheme is closed under matrix multiplication. -/
 theorem mul_mem_bmAlgebra (h : IsAssocScheme rel) {M N : Matrix X X ℝ}
     (hM : M ∈ bmAlgebra rel) (hN : N ∈ bmAlgebra rel) : M * N ∈ bmAlgebra rel := by
-  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hM
-  obtain ⟨b, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hN
+  obtain ⟨a, rfl⟩ := (mem_bmAlgebra_iff_exists_sum rel).1 hM
+  obtain ⟨b, rfl⟩ := (mem_bmAlgebra_iff_exists_sum rel).1 hN
   simp only [sum_mul, mul_sum, smul_mul_smul_comm, h.adjMat_mul_adjMat]
   exact Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun j _ =>
     Submodule.smul_mem _ _ (Submodule.sum_mem _ fun k _ =>
       Submodule.smul_mem _ _ (adjMat_mem_bmAlgebra rel k))
 
-/-- The Bose–Mesner algebra of a scheme is commutative: a product of two of its elements lies in
-it, so is symmetric, and hence equals the product in the other order. -/
+/-- The Bose–Mesner algebra of a scheme is commutative: any two of its elements commute. -/
 theorem mul_comm_of_mem_bmAlgebra (h : IsAssocScheme rel) {M N : Matrix X X ℝ}
     (hM : M ∈ bmAlgebra rel) (hN : N ∈ bmAlgebra rel) : M * N = N * M := by
   rw [← h.transpose_eq_self_of_mem_bmAlgebra (h.mul_mem_bmAlgebra hM hN), transpose_mul,
@@ -386,7 +402,7 @@ theorem toSubmodule_bmSubalgebra [DecidableEq X] (h : IsAssocScheme rel) :
 @[simp]
 theorem mem_bmSubalgebra [DecidableEq X] (h : IsAssocScheme rel) {M : Matrix X X ℝ} :
     M ∈ h.bmSubalgebra ↔ M ∈ bmAlgebra rel :=
-  Iff.rfl
+  Submodule.mem_toSubalgebra
 
 /-! ### Identities between intersection numbers -/
 
@@ -436,15 +452,12 @@ theorem trace_adjMat_mul_adjMat_mul_adjMat (h : IsAssocScheme rel) (i j k : Fin 
 theorem intersectionNumber_mul_valency (h : IsAssocScheme rel) (i j k : Fin (d + 1)) :
     intersectionNumber rel i j k * valency rel k =
       intersectionNumber rel i k j * valency rel j := by
-  have hX : (Fintype.card X : ℝ) ≠ 0 := by
-    have := h.nonempty
-    exact_mod_cast Fintype.card_ne_zero
   have htr : (adjMat rel k * (adjMat rel i * adjMat rel j)).trace =
       (adjMat rel j * (adjMat rel i * adjMat rel k)).trace := by
     rw [← trace_transpose]
     simp only [transpose_mul, h.transpose_adjMat, Matrix.mul_assoc]
   rw [h.trace_adjMat_mul_adjMat_mul_adjMat, h.trace_adjMat_mul_adjMat_mul_adjMat] at htr
-  apply mul_left_cancel₀ hX
+  apply mul_left_cancel₀ (Nat.cast_ne_zero.2 h.card_ne_zero : (Fintype.card X : ℝ) ≠ 0)
   linear_combination htr
 
 end IsAssocScheme
@@ -470,9 +483,9 @@ theorem isAssocScheme_ite_eq [DecidableEq X] [Nontrivial X] :
         have : x' = y' := by simpa [eq_comm] using hxy
         exact ⟨Equiv.swap x x', by simp, by simp [this]⟩
       · have hx'y' : x' ≠ y' := by simpa [hxy'] using hxy
-        refine ⟨Equiv.swap (Equiv.swap x x' y) y' * Equiv.swap x x', ?_, by simp⟩
-        rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne _ hx'y']
-        exact fun h => hxy' ((Equiv.swap x x').injective ((Equiv.swap_apply_left x x').trans h))
+        obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair ![x, y] ![x', y']
+          (Matrix.injective_pair_iff_ne.2 hxy') (Matrix.injective_pair_iff_ne.2 hx'y')
+        exact ⟨σ, hσ 0, hσ 1⟩
     exact card_equiv σ fun z => by simp
 
 end TauCeti
