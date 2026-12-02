@@ -40,8 +40,8 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
     [IsTopologicalGroup G] {U : Subgroup G} (hc : IsCompact (U : Set G))
     (ho : IsOpen (U : Set G)) : IsHeckeTriple (⊤ : Submonoid G) U U :=
   .of_diagonal le_top (by
-    rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho]
-    rfl)
+    rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho,
+      Subgroup.top_toSubmonoid])
 
 /-- For `U` commensurated by `G`, the decomposition quotient `DecompQuotient U U g` is finite at
 every `g : G`. This restates the `IsHeckeTriple` instance, which is stated at `(x : G)` for
