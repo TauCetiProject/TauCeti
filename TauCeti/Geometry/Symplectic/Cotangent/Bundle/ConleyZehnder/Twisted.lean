@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ConleyZehnder
-public import TauCeti.Geometry.Symplectic.Lagrangian.HalfTurn
+public import TauCeti.Geometry.Symplectic.StandardRotation
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ApplyEq
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
@@ -140,7 +140,7 @@ private theorem frameConleyZehnderIndex_twisted_eq_of_unit {u : F} (hu : ‖u‖
     (stdRotation_pi_apply_stdRotation_pi_apply hu) hχT hχ'T SymplecticForm.isLagrangian_prod_bot_top
     (stdRotation_pi_mem_prod_bot_top hu) (fun t ↦ (hχ'L t).trans (hχL t).symm)
     (continuous_stdRotation_pi_mul hu) (fun _ ↦ stdSymplecticForm_stdRotation hu _)
-    (fun v ↦ by simp) (fun v ↦ by simp) hΦ hΦσ
+    (fun v ↦ by simp) (fun v ↦ by simp [stdRotation_apply]) hΦ hΦσ
 
 /-- **Twisted vertical frames give the same corrected index, whatever their model and unit
 vector.** A linear isometry `e : F ≃ F'` with `e u = u'` carries a twisted vertical frame for
@@ -198,9 +198,9 @@ private theorem frameConleyZehnderIndex_twisted_eq {F' : Type*} [NormedAddCommGr
         F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
         (χ' t : F' × F' →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) ∘ₗ
           LinearMap.prodMap (e : F →ₗ[ℝ] F') (e : F →ₗ[ℝ] F') :=
-      LinearMap.ext fun v ↦ rfl
-    rw [hcomp, Submodule.map_comp, LinearMap.prodMap_map_prod, Submodule.map_bot,
-      Submodule.map_top, LinearMap.range_eq_top_of_surjective (e : F →ₗ[ℝ] F') e.surjective, hχ'L t]
+      LinearMap.ext fun v ↦ by simp [Λ]
+    rw [hcomp, Submodule.map_comp, LinearMap.prodMap_map_prod]
+    simp [hχ'L t]
   rw [← frameConleyZehnderIndex_twisted_eq_of_unit hu hχ hχ₁ hχT hχ₁T hχL hχ₁L hΦ hΦσ,
     ← SmoothTwoForm.frameConleyZehnderIndex_trans (hχ'.trans_of_continuous
       (continuous_stdRotation_pi_mul hu') fun _ ↦ stdSymplecticForm_stdRotation hu' _) Λ hΛω]

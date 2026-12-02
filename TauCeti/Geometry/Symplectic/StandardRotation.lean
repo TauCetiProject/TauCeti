@@ -45,8 +45,8 @@ Linear isometries `e : F ≃ F'` intertwine the rotations in the lines of `u` an
 ## Main results
 
 * `TauCeti.stdSymplecticForm_stdRotation`: the rotations are symplectic.
-* `TauCeti.stdRotation_stdRotation`, `TauCeti.stdRotation_zero`, `TauCeti.stdRotation_symm`: they
-  form a one-parameter group.
+* `TauCeti.stdRotation_stdRotation`, `TauCeti.stdRotation_trans`, `TauCeti.stdRotation_zero`,
+  `TauCeti.stdRotation_symm`: they form a one-parameter group.
 * `TauCeti.stdRotation_pi_apply`: the half-turn is the reflection in `u^⊥` on both factors, and
   `TauCeti.stdRotation_pi_mem_prod_bot_top`: it maps `0 × F` into itself.
 * `TauCeti.continuous_stdRotation`: they depend continuously on the angle, and
@@ -106,7 +106,6 @@ def stdRotation (θ : ℝ) : (F × F) ≃L[ℝ] (F × F) :=
       simp)
 
 /-- The rotation by `θ` in the line of `u`, on a vector `(a, b)`. -/
-@[simp]
 theorem stdRotation_apply (θ : ℝ) (v : F × F) :
     stdRotation hu θ v =
       (v.1 + (cos θ - 1) • ⟪u, v.1⟫_ℝ • u - sin θ • ⟪u, v.2⟫_ℝ • u,
@@ -114,16 +113,24 @@ theorem stdRotation_apply (θ : ℝ) (v : F × F) :
   stdRotationCLM_apply u θ v
 
 /-- The rotations by `θ'` and `θ` compose to the rotation by `θ' + θ`. -/
+@[simp]
 theorem stdRotation_stdRotation (θ' θ : ℝ) (v : F × F) :
     stdRotation hu θ' (stdRotation hu θ v) = stdRotation hu (θ' + θ) v :=
   stdRotationCLM_apply_stdRotationCLM_apply hu θ' θ v
 
+/-- The rotations by `θ` and then `θ'` compose to the rotation by `θ' + θ`, as equivalences. -/
+@[simp]
+theorem stdRotation_trans (θ θ' : ℝ) :
+    (stdRotation hu θ).trans (stdRotation hu θ') = stdRotation hu (θ' + θ) :=
+  ContinuousLinearEquiv.ext <| funext <| stdRotation_stdRotation hu θ' θ
+
 /-- The rotation by the angle `0` is the identity. -/
 @[simp]
 theorem stdRotation_zero : stdRotation hu 0 = ContinuousLinearEquiv.refl ℝ (F × F) :=
-  ContinuousLinearEquiv.ext <| funext fun v ↦ by simp
+  ContinuousLinearEquiv.ext <| funext fun v ↦ by simp [stdRotation_apply]
 
 /-- The inverse of the rotation by `θ` is the rotation by `-θ`. -/
+@[simp]
 theorem stdRotation_symm (θ : ℝ) : (stdRotation hu θ).symm = stdRotation hu (-θ) :=
   ContinuousLinearEquiv.ext <| funext fun v ↦ (stdRotation hu θ).symm_apply_eq.2 <| by
     rw [stdRotation_stdRotation, add_neg_cancel, stdRotation_zero,
@@ -163,17 +170,19 @@ theorem stdRotation_pi_apply (v : F × F) :
     Submodule.reflection_singleton_apply, hu]
   ext <;> simp only <;> module
 
-/-- The half-turn is an involution. -/
+/-- The half-turn is an involution. Its priority is `high` so that `simp` uses it before the
+composition law `stdRotation_stdRotation`, which would leave the rotation by `π + π`. -/
+@[simp high]
 theorem stdRotation_pi_apply_stdRotation_pi_apply (v : F × F) :
     stdRotation hu π (stdRotation hu π v) = v := by
   rw [stdRotation_stdRotation]
-  simp
+  simp [stdRotation_apply]
 
 /-- **The half-turn preserves the coordinate Lagrangian `0 × F`**: it maps `0 × F` into itself. -/
 theorem stdRotation_pi_mem_prod_bot_top (v : F × F) (hv : v ∈ (⊥ : Submodule ℝ F).prod ⊤) :
     stdRotation hu π v ∈ (⊥ : Submodule ℝ F).prod ⊤ := by
   rw [Submodule.mem_prod] at hv ⊢
-  simp [(Submodule.mem_bot ℝ).1 hv.1]
+  simp [stdRotation_apply, (Submodule.mem_bot ℝ).1 hv.1]
 
 /-- **Isometries intertwine the rotations.** A linear isometry `e : F ≃ F'` carrying the unit vector
 `u` to `u'` carries the rotation by `θ` in the line of `u` to the rotation by `θ` in the line of
@@ -182,6 +191,6 @@ theorem stdRotation_map_apply {F' : Type*} [NormedAddCommGroup F'] [InnerProduct
     {u' : F'} (hu' : ‖u'‖ = 1) (e : F ≃ₗᵢ[ℝ] F') (he : e u = u') (θ : ℝ) (v : F × F) :
     stdRotation hu' θ (e v.1, e v.2) = (e (stdRotation hu θ v).1, e (stdRotation hu θ v).2) := by
   subst he
-  simp [LinearIsometryEquiv.inner_map_map]
+  simp [stdRotation_apply, LinearIsometryEquiv.inner_map_map]
 
 end TauCeti
