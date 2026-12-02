@@ -10,6 +10,7 @@ public import TauCeti.Topology.PL.Product
 public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Baire.Lemmas
 import TauCeti.Topology.Algebra.ContinuousAffineMap
 import TauCeti.Topology.Connected.FiniteFamily
@@ -18,8 +19,8 @@ import TauCeti.Topology.Connected.FiniteFamily
 # Algebraic, lattice, and selection properties of piecewise-affine maps
 
 Global piecewise affineness (`TauCeti.IsPiecewiseAffineOn`) is closed under vector-space
-operations, pointwise maxima and minima, finite maxima and minima of continuous affine
-functionals, and the coordinatewise rectifier on finite coordinate spaces.
+operations, pointwise maxima and minima, and finite maxima and minima of continuous affine
+functionals.
 
 On `ℝ`-valued functions over a real topological vector space, global piecewise affineness is
 characterized as continuity together with pointwise membership in a finite family of continuous
@@ -45,7 +46,7 @@ variable {E F : Type*}
 theorem IsPiecewiseAffineOn.neg [ContinuousNeg F] (hf : IsPiecewiseAffineOn f V) :
     IsPiecewiseAffineOn (-f) V :=
   (isPiecewiseAffineOn_continuousAffineMap
-    ({ toLinearMap := -LinearMap.id, cont := continuous_neg } : F →L[ℝ] F).toContinuousAffineMap
+    (ContinuousLinearEquiv.neg ℝ : F ≃L[ℝ] F).toContinuousLinearMap.toContinuousAffineMap
       univ).comp
     hf (mapsTo_univ _ _)
 
@@ -149,30 +150,6 @@ end Finset
 namespace TauCeti
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-
-/-- The coordinatewise rectifier `x ↦ (max 0 (x i))ᵢ` on a finite real coordinate space is
-piecewise affine on the whole space, with one orthant cell per sign pattern. -/
-theorem isPiecewiseAffineOn_pi_max_zero (ι : Type*) [Finite ι] :
-    IsPiecewiseAffineOn (fun (x : ι → ℝ) i => max 0 (x i)) (Set.univ : Set (ι → ℝ)) := by
-  let g : ι → ((ι → ℝ) →ᴬ[ℝ] ℝ) := fun i =>
-    (ContinuousLinearMap.proj (R := ℝ) i).toContinuousAffineMap
-  let A : (ι → SignType) → (ι → ℝ) →ᴬ[ℝ] (ι → ℝ) := fun σ =>
-    (ContinuousLinearMap.pi fun i =>
-      if σ i = .pos then ContinuousLinearMap.proj (R := ℝ) i else 0).toContinuousAffineMap
-  refine isPiecewiseAffineOn_of_finite (C := TauCeti.Convex.weakSignCell g) (A := A)
-    (fun σ => TauCeti.Convex.isConvexPolyhedron_weakSignCell g σ) ?_ ?_
-  · intro x _
-    exact mem_iUnion.mpr ⟨_, TauCeti.Convex.signCell_subset_weakSignCell g _
-      (TauCeti.Convex.mem_signCell_sign g x)⟩
-  · intro σ x hx
-    ext i
-    have hxi := TauCeti.Convex.mem_weakSignCell.mp hx.2 i
-    dsimp only [g, ContinuousLinearMap.coe_toContinuousAffineMap,
-      ContinuousLinearMap.proj_apply] at hxi
-    cases hsi : σ i with
-    | zero => simp [A, hsi, hxi.1 hsi]
-    | neg => simp [A, hsi, max_eq_left (hxi.2.1 hsi)]
-    | pos => simp [A, hsi, max_eq_right (hxi.2.2 hsi)]
 
 /-! ### Selection characterization -/
 
