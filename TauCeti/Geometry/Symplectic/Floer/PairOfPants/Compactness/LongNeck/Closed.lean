@@ -95,8 +95,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 In each case the parameters `Rₖ` need not be bounded. The cylindrical ends of the PSS planes below
 their caps, the bubbles at the bubbling points, the Floer cylinders that break off along the three
-necks and the pole `∞` are not treated here. For smooth solutions, the limits are Floer solutions of
-the limit data and the convergence holds in `C¹`, by
+necks and the pole `∞` are not treated here. The PSS plane pieces including their cylindrical
+ends are in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Plane`. For smooth
+solutions, the limits are Floer solutions of the limit data and the convergence holds in `C¹`, by
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Regularity`.
 
 ## References

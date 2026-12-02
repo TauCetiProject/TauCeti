@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -332,9 +333,9 @@ theorem exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add {α : Type*}
     ∃ v' : ℝ × ℝ → α, TendstoLocallyUniformlyOn f v' atTop
       ((fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' Ω \
         (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z) := by
-  have hinj : InjOn (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) Ω := fun a ha b hb hab ↦
-    add_right_cancel (injOn_positiveEndChart q t₀ ⟨mem_univ _, Ioo_subset_Ico_self (hΩT a ha).2⟩
-      ⟨mem_univ _, Ioo_subset_Ico_self (hΩT b hb).2⟩ hab)
+  have hinj : InjOn (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) Ω :=
+    (injOn_positiveEndChart_add q m t₀).mono fun z hz ↦
+      mem_prod.2 ⟨mem_univ _, by simpa using Ioo_subset_Ico_self (hΩT z hz).2⟩
   rw [← hinj.image_sdiff_subset hZ]
   exact ⟨_, hv.image_of_isOpenMap (hΩ.sdiff Z.finite_toSet.isClosed)
     ((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight _).isOpenMap)
