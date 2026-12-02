@@ -24,6 +24,10 @@ fix a filter `F` on `G`. Assuming every `F`-invariant fraction `b / c` of `B` sa
   factors as `b • a = w` with `a.support ⊆ w.support`.
 * `TauCeti.le_of_fixed_mem_of_saturated`: a saturated, `F`-stable submodule of `ι →₀ B` is
   contained in any submodule holding all its `F`-fixed elements.
+* `TauCeti.mem_range_of_smul_mem_range_of_leftInverse`: the range of a split linear injection
+  is closed under cancelling scalar multiplication by any regular element.
+* `TauCeti.span_fixed_eq_top_of_saturated_range`: closure of "spanned by `F`-fixed vectors"
+  under `F`-eventually equivariant embeddings with saturated range.
 * `TauCeti.span_fixed_eq_top_of_retraction`: closure of "spanned by `F`-fixed vectors" under
   retractions into finite products of torsion-free `B`-modules.
 
@@ -86,6 +90,11 @@ theorem le_of_fixed_mem_of_saturated
     (hfixed : ∀ w ∈ W, (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) w = w) → w ∈ W') :
     W ≤ W' := by
   classical
+  have hsupport_sub_erase {s : Finset ι} {k : ι} {x y : ι →₀ B}
+      (hx : x.support ⊆ s) (hy : y.support ⊆ s) (hxy : x k = y k) :
+      (x - y).support ⊆ s.erase k :=
+    Finset.subset_erase.mpr
+      ⟨Finsupp.support_sub.trans (Finset.union_subset hx hy), by simp [hxy]⟩
   intro v hv
   -- Strong induction on the support size `#v.support`.
   induction hn : v.support.card using Nat.strong_induction_on generalizing v with
@@ -97,13 +106,11 @@ theorem le_of_fixed_mem_of_saturated
   obtain ⟨k, hku⟩ := hu.support_nonempty
   have hk : u k ≠ 0 := Finsupp.mem_support_iff.mp hku
   -- By support minimality of `u`, any `w ∈ W` supported in `u.support` is proportional to `u`.
-  have hprop : ∀ w ∈ W, w.support ⊆ u.support → u k • w = w k • u := fun w hw hwsupp ↦ by
-    have hdsupp : (u k • w - w k • u).support ⊆ u.support.erase k :=
-      Finset.subset_erase.mpr ⟨Finsupp.support_sub.trans <| Finset.union_subset
-        (Finsupp.support_smul.trans hwsupp) Finsupp.support_smul, by simp [mul_comm]⟩
-    exact sub_eq_zero.mp <| hu.eq_zero_of_support_ssubset
+  have hprop : ∀ w ∈ W, w.support ⊆ u.support → u k • w = w k • u := fun w hw hwsupp ↦
+    sub_eq_zero.mp <| hu.eq_zero_of_support_ssubset
       (W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ hu.mem))
-      (hdsupp.trans_ssubset (Finset.erase_ssubset hku))
+      ((hsupport_sub_erase (Finsupp.support_smul.trans hwsupp) Finsupp.support_smul
+        (by simp [mul_comm])).trans_ssubset (Finset.erase_ssubset hku))
   -- Factor `u = u k • a` via `hfrac`; saturation gives `a ∈ W`, `a k = 1`, so `hprop` fixes `a`.
   have hratio : ∀ᶠ g in F, u k • Finsupp.mapRange (ρ g) (map_zero _) u = ρ g (u k) • u :=
     (hstable u hu.mem).mono fun g hg ↦ by
@@ -118,12 +125,65 @@ theorem le_of_fixed_mem_of_saturated
       simpa only [Finsupp.mapRange_apply, hak, map_one, one_smul, hua] using hga
   -- Subtracting `v k • a` cancels coordinate `k` inside `v.support`, so the IH applies.
   have hv'supp : (v - v k • a).support ⊆ v.support.erase k :=
-    Finset.subset_erase.mpr ⟨Finsupp.support_sub.trans <| Finset.union_subset Finset.Subset.rfl
-      (Finsupp.support_smul.trans (hasupp.trans husupp)), by simp [hak]⟩
+    hsupport_sub_erase Finset.Subset.rfl (Finsupp.support_smul.trans (hasupp.trans husupp))
+      (by simp [hak])
   have hv'W' : v - v k • a ∈ W' :=
     ih _ ((Finset.card_le_card hv'supp).trans_lt (hn ▸ Finset.card_erase_lt_of_mem (husupp hku)))
       (W.sub_mem hv (W.smul_mem _ haW)) rfl
   simpa only [sub_add_cancel] using W'.add_mem hv'W' (W'.smul_mem (v k) (hfixed a haW hafix))
+
+/-- If `f : W →ₗ[R] M` has an `R`-linear left inverse `g` and `r : R` acts regularly on `M`, then
+`LinearMap.range f` is closed under cancelling `r • ·`. -/
+theorem mem_range_of_smul_mem_range_of_leftInverse {R W M : Type*} [Semiring R]
+    [AddCommMonoid W] [Module R W] [AddCommMonoid M] [Module R M]
+    {f : W →ₗ[R] M} {g : M →ₗ[R] W} (hg : Function.LeftInverse g f)
+    {r : R} (hr : IsSMulRegular M r) {y : M} (hy : r • y ∈ LinearMap.range f) :
+    y ∈ LinearMap.range f := by
+  obtain ⟨w, hw⟩ := hy
+  refine ⟨g y, hr ?_⟩
+  calc r • f (g y) = f (g (r • y)) := by rw [map_smul, map_smul]
+    _ = f w := by rw [← hw, hg w]
+    _ = r • y := hw
+
+/-- **Descent along a saturated embedding.** Assuming every `F`-invariant fraction `b / c` (`c ≠ 0`)
+of `B` satisfies `c ∣ b` (`hfrac`), if `M` is a torsion-free `B`-module spanned by its `F`-fixed
+vectors and `f : W →ₗ[B] M` is an injective, pointwise `F`-eventually equivariant map with
+saturated range, then `W` is spanned by its `F`-fixed vectors. -/
+theorem span_fixed_eq_top_of_saturated_range {W M : Type*}
+    [AddCommMonoid W] [Module B W] {σ : (g : G) → W →ₛₗ[ρ g] W}
+    [AddCommGroup M] [Module B M] [IsTorsionFree B M] {τ : (g : G) → M →ₛₗ[ρ g] M}
+    (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in F, ρ g b * c = b * ρ g c) → c ∣ b)
+    (hM : span B {x : M | ∀ᶠ g in F, τ g x = x} = ⊤)
+    (f : W →ₗ[B] M) (hf_inj : Function.Injective f)
+    (hf_sat : ∀ ⦃r : B⦄, r ≠ 0 → ∀ ⦃y : M⦄, r • y ∈ LinearMap.range f → y ∈ LinearMap.range f)
+    (hf_eq : ∀ x : W, ∀ᶠ g in F, f (σ g x) = τ g (f x)) :
+    span B {x : W | ∀ᶠ g in F, σ g x = x} = ⊤ := by
+  obtain ⟨s, b, hb⟩ := exists_basis_forall_eventually_apply_eq hfrac hM
+  let Θ : W →ₗ[B] s →₀ B := b.repr.toLinearMap ∘ₗ f
+  have hΘ (x : W) : Θ x = b.repr (f x) := rfl
+  have hΘ_inj : Function.Injective Θ := b.repr.injective.comp hf_inj
+  have hΘ_smul (x : W) : ∀ᶠ g in F, Θ (σ g x) = Finsupp.mapRange (ρ g) (map_zero _) (Θ x) := by
+    filter_upwards [hf_eq x, b.eventually_repr_apply_eq_mapRange hb (f x)] with g hgf hgr
+    rw [hΘ, hgf, hgr, ← hΘ]
+  have hstable : ∀ y ∈ LinearMap.range Θ,
+      ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) y ∈ LinearMap.range Θ := by
+    rintro _ ⟨w, rfl⟩
+    exact (hΘ_smul w).mono fun g hg ↦ ⟨σ g w, hg⟩
+  have hfixed : ∀ y ∈ LinearMap.range Θ,
+      (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) y = y) →
+        y ∈ Submodule.map Θ (span B {x : W | ∀ᶠ g in F, σ g x = x}) := by
+    rintro _ ⟨w, rfl⟩ hwf
+    refine ⟨w, subset_span ?_, rfl⟩
+    exact ((hΘ_smul w).and hwf).mono fun g ⟨hg, hgf⟩ ↦ hΘ_inj (hg.trans hgf)
+  have hsat : ∀ ⦃r : B⦄, r ≠ 0 → ∀ ⦃y : s →₀ B⦄,
+      r • y ∈ LinearMap.range Θ → y ∈ LinearMap.range Θ := by
+    rintro r hr y ⟨w, hw⟩
+    obtain ⟨u, hu⟩ := hf_sat hr
+      ⟨w, b.repr.injective (by rw [map_smul, b.repr.apply_symm_apply, ← hw, hΘ])⟩
+    exact ⟨u, by rw [hΘ, hu, b.repr.apply_symm_apply]⟩
+  refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
+  rw [Submodule.map_top]
+  exact le_of_fixed_mem_of_saturated hfrac hsat hstable hfixed
 
 /-- **Closure under retractions into finite products.** Assuming every `F`-invariant fraction
 `b / c` (`c ≠ 0`) of `B` satisfies `c ∣ b` (`hfrac`), if finitely many torsion-free `B`-modules
@@ -139,49 +199,32 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
     (Φ : ∀ i, W →ₗ[B] M i) (hΦ : ∀ i x, ∀ᶠ g in F, Φ i (σ g x) = τ i g (Φ i x))
     (Ψ : (∀ i, M i) →ₗ[B] W) (hΨ : Function.LeftInverse Ψ (LinearMap.pi Φ)) :
     span B {x : W | ∀ᶠ g in F, σ g x = x} = ⊤ := by
+  classical
   cases nonempty_fintype κ
-  -- Pick `F`-fixed bases for each `M i` and embed `W` into coordinate space `(Σ i, s i) →₀ B`.
-  choose s b hb using fun i ↦ exists_basis_forall_eventually_apply_eq hfrac (hM i)
-  let e : Basis (Σ i : κ, s i) B (∀ i, M i) := Pi.basis b
-  let Θ : W →ₗ[B] (Σ i : κ, s i) →₀ B := e.repr.toLinearMap ∘ₗ LinearMap.pi Φ
-  have hΘ (x : W) : Θ x = e.repr (LinearMap.pi Φ x) := by
-    simp only [Θ, LinearMap.comp_apply, LinearEquiv.coe_coe]
-  have hΘ_inj : Function.Injective Θ := fun x y hxy ↦
-    hΨ.injective (e.repr.injective (((hΘ x).symm.trans hxy).trans (hΘ y)))
-  have hΘ_smul (x : W) : ∀ᶠ g in F, Θ (σ g x) = Finsupp.mapRange (ρ g) (map_zero _) (Θ x) := by
-    have hrepr : ∀ᶠ g in F, ∀ i,
-        (b i).repr (τ i g (Φ i x)) = Finsupp.mapRange (ρ g) (map_zero _) ((b i).repr (Φ i x)) :=
-      Filter.eventually_all.mpr fun i ↦ (b i).eventually_repr_apply_eq_mapRange (hb i) (Φ i x)
-    filter_upwards [Filter.eventually_all.mpr fun i ↦ hΦ i x, hrepr] with g hgΦ hgr
-    ext ⟨i, j⟩
-    simp only [hΘ, e, LinearMap.pi_apply, Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i]
-    exact DFunLike.congr_fun (hgr i) j
-  -- Reduce to `le_of_fixed_mem_of_saturated` on `LinearMap.range Θ = Submodule.map Θ ⊤`.
-  have hstable : ∀ y ∈ LinearMap.range Θ,
-      ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) y ∈ LinearMap.range Θ := by
-    rintro _ ⟨w, rfl⟩
-    exact (hΘ_smul w).mono fun g hg ↦ ⟨σ g w, hg⟩
-  have hfixed : ∀ y ∈ LinearMap.range Θ,
-      (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) y = y) →
-        y ∈ Submodule.map Θ (span B {x : W | ∀ᶠ g in F, σ g x = x}) := by
-    rintro _ ⟨w, rfl⟩ hwf
-    refine ⟨w, subset_span ?_, rfl⟩
-    exact ((hΘ_smul w).and hwf).mono fun g ⟨hg, hgf⟩ ↦ hΘ_inj (hg.trans hgf)
-  -- Saturation of `LinearMap.range Θ` via the retraction `Ψ`.
-  have hsat : ∀ ⦃r : B⦄, r ≠ 0 → ∀ ⦃y : (Σ i, s i) →₀ B⦄,
-      r • y ∈ LinearMap.range Θ → y ∈ LinearMap.range Θ := by
-    rintro r hr y ⟨w, hw⟩
-    let u : ∀ i, M i := e.repr.symm y
-    have hu : e.repr u = y := e.repr.apply_symm_apply y
-    have hbu : r • u = LinearMap.pi Φ w := e.repr.injective (by rw [map_smul, hu, ← hw, hΘ])
-    have hΨu : r • LinearMap.pi Φ (Ψ u) = r • u := by
-      calc r • LinearMap.pi Φ (Ψ u) = LinearMap.pi Φ (Ψ (r • u)) := by simp only [map_smul]
-        _ = LinearMap.pi Φ w := by rw [hbu, hΨ w]
-        _ = r • u := hbu.symm
-    exact ⟨Ψ u, by rw [hΘ, smul_right_injective _ hr hΨu, hu]⟩
-  refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
-  rw [Submodule.map_top]
-  exact le_of_fixed_mem_of_saturated hfrac hsat hstable hfixed
+  let τPi (g : G) : (∀ i, M i) →ₛₗ[ρ g] (∀ i, M i) :=
+    { toFun := fun x i ↦ τ i g (x i)
+      map_add' := fun x y ↦ by ext i; exact map_add (τ i g) (x i) (y i)
+      map_smul' := fun r x ↦ by ext i; exact (τ i g).map_smulₛₗ r (x i) }
+  have hMPi : span B {x : ∀ i, M i | ∀ᶠ g in F, τPi g x = x} = ⊤ := by
+    rw [eq_top_iff]
+    intro x _
+    rw [← Finset.univ_sum_single x]
+    refine sum_mem fun i _ ↦ ?_
+    have hle : Submodule.map (LinearMap.single B M i)
+        (span B {y : M i | ∀ᶠ g in F, τ i g y = y}) ≤
+        span B {z : ∀ j, M j | ∀ᶠ g in F, τPi g z = z} := by
+      rw [Submodule.map_span]
+      refine span_mono ?_
+      rintro _ ⟨y, hy, rfl⟩
+      refine hy.mono fun g hg ↦ funext fun j ↦ ?_
+      by_cases hji : j = i
+      · subst hji; simp [τPi, hg]
+      · simp [τPi, hji]
+    exact hle ⟨x i, by rw [hM i]; trivial, rfl⟩
+  exact span_fixed_eq_top_of_saturated_range (τ := τPi) hfrac hMPi (LinearMap.pi Φ)
+    hΨ.injective
+    (fun _ hr _ hy ↦ mem_range_of_smul_mem_range_of_leftInverse hΨ (smul_right_injective _ hr) hy)
+    (fun x ↦ (Filter.eventually_all.mpr fun i ↦ hΦ i x).mono fun g hg ↦ funext hg)
 
 end Saturated
 
