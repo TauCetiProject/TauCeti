@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
 public import TauCeti.AlgebraicTopology.Cohomology.Sphere.Basic
 
+import TauCeti.Algebra.Ring.Basic
+
 /-!
 # The middle cup pairing of a product of two spheres
 
@@ -236,20 +238,6 @@ private lemma two_mul_repr_mul_repr_eq_zero_of_singularCup_self_eq_zero {d : ℕ
   simp only [map_zero, ModuleCat.hom_zero, LinearMap.zero_apply, one_mul] at h
   linear_combination -h
 
-/-- If `p₀ p₁ = 0`, `q₀ q₁ = 0`, `p₀ + q₀ = 1` and `p₁ + q₁ = 1` in a ring without zero divisors,
-then `(p₀, p₁, q₀, q₁)` is `(1, 0, 0, 1)` or `(0, 1, 1, 0)`. -/
-private lemma eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero [NoZeroDivisors k]
-    {p₀ p₁ q₀ q₁ : k} (hp : p₀ * p₁ = 0) (hq : q₀ * q₁ = 0) (h₀ : p₀ + q₀ = 1)
-    (h₁ : p₁ + q₁ = 1) :
-    (p₀ = 1 ∧ p₁ = 0 ∧ q₀ = 0 ∧ q₁ = 1) ∨ (p₀ = 0 ∧ p₁ = 1 ∧ q₀ = 1 ∧ q₁ = 0) := by
-  rcases mul_eq_zero.1 hp with hp | hp
-  · obtain rfl : q₀ = 1 := by linear_combination h₀ - hp
-    obtain rfl : q₁ = 0 := by simpa using hq
-    exact Or.inr ⟨hp, by linear_combination h₁, rfl, rfl⟩
-  · obtain rfl : q₁ = 1 := by linear_combination h₁ - hp
-    obtain rfl : q₀ = 0 := by simpa using hq
-    exact Or.inl ⟨by linear_combination h₀, hp, rfl, rfl⟩
-
 /-- **Self-maps of `Sᵈ⁺¹ × Sᵈ⁺¹` fixing the diagonal class.** Let `d + 1` be even, `k` a ring
 without zero divisors in which `2 ≠ 0`, such as `ℤ` or `ℝ`, and `c ≠ 0`. A continuous self-map `f`
 of `Sᵈ⁺¹ × Sᵈ⁺¹` whose pullback fixes `c (a₀ + a₁)`, for the factor classes `a₀` and `a₁` of
@@ -284,7 +272,7 @@ theorem singularCohomologyMap_smul_add_sphereSelfProdBasis_eq_iff {d : ℕ} [NoZ
   refine ⟨fun hf ↦ ?_, ?_⟩
   swap
   · rintro (hf | hf) <;> rw [hf]
-    · rfl
+    · exact CategoryTheory.id_apply _
     · rw [map_smul, map_add, singularCohomologyMap_braiding_sphereSelfProdBasis_zero,
         singularCohomologyMap_braiding_sphereSelfProdBasis_one]
       exact congrArg (c • ·) (add_comm _ _)
