@@ -31,7 +31,9 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   `t`, the integer ambiguity of the angular coordinate is absorbed, and for `R ≥ 1` the pre-glued
   map read in `φ` is `y ↦ preglue x (u ∘ φ) v R (y - (R, 0))`
   (`TauCeti.Floer.preglueEndChart_comp_chart`); beyond the height `R + 1` it is `v(s - 2R, t)`
-  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`).
+  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`). At any point `φ(s, t)` with `s > 0` the
+  pre-glued map is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`
+  (`TauCeti.Floer.norm_preglueEndChart_chart_sub_le`).
 * **It is smooth.** Where `φ` is smooth with invertible derivative and `u ∘ φ` is `Cⁿ`, the
   pre-glued map of `Cⁿ` data is `Cⁿ` (`TauCeti.Floer.contDiffAt_preglueEndChart`): it is the
   translated pre-glued cylinder composed with a local inverse of `φ`.
@@ -151,6 +153,19 @@ theorem preglueEndChart_chart_of_add_one_le (hφ : IsEndChart φ e) (hx : Period
     preglueEndChart φ e x u v R (φ (s, t)) = v (s - 2 * R, t) := by
   rw [preglueEndChart_chart hφ hx hv (by linarith) t, preglue_of_one_le (by dsimp only; linarith),
     Prod.mk_sub_mk, sub_zero, sub_sub, ← two_mul]
+
+/-- **The pre-glued map stays near the orbit.** If the loop `x` and the map `v` have period one
+in `t`, then at the image under the end chart of a point `(s, t)` with `s > 0` the pre-glued map
+is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`. -/
+theorem norm_preglueEndChart_chart_sub_le (hφ : IsEndChart φ e) (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {s : ℝ} (hs : 0 < s) (t : ℝ) :
+    ‖preglueEndChart φ e x u v R (φ (s, t)) - x t‖ ≤
+      ‖u (φ (s, t)) - x t‖ + ‖v (s - 2 * R, t) - x t‖ := by
+  rw [preglueEndChart_chart hφ hx hv hs t]
+  have h₁ : (s - R, t) + (R, 0) = (s, t) := by ext <;> simp
+  have h₂ : (s - R, t) - (R, 0) = (s - 2 * R, t) := by ext <;> simp [sub_sub, two_mul]
+  simpa only [h₁, h₂, comp_apply] using
+    norm_preglue_sub_le (x := x) (u := u ∘ φ) (v := v) (R := R) (z := (s - R, t))
 
 /-- **The pre-glued map is smooth.** Let the end chart `φ` be smooth at `y` with invertible
 derivative there, `u ∘ φ` be `Cⁿ` at `y`, the loop `x` be `Cⁿ`, `x` and the map `v` have period

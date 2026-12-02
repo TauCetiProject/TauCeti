@@ -569,7 +569,7 @@ omit [FiniteDimensional ℝ V] in
 beyond the height `S₁` and `v` within `1 / 2` of `x` below `S₂`, uniformly in `t ∈ [0, 1]`, then
 on the neck `R - 1 ≤ ζ.1 ≤ R + 1` of a gluing parameter `R` with `S₁ ≤ R - 1` and `1 - R ≤ S₂`, the
 pre-glued map lies within `1` of `x` beyond the height `T₀ + 1`, for `T₀ ≥ 0`. -/
-private theorem norm_preglueEndChart_chart_sub_le {ψ e : ℝ × ℝ → ℝ × ℝ} (hψe : IsEndChart ψ e)
+private theorem norm_preglueEndChart_chart_sub_le_one {ψ e : ℝ × ℝ → ℝ × ℝ} (hψe : IsEndChart ψ e)
     {T₀ R S₁ S₂ : ℝ} (hT₀ : 0 ≤ T₀) {x : ℝ → V} {u v : ℝ × ℝ → V} (hxp : Periodic x 1)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hS₁ : ∀ s ≥ S₁, ∀ t ∈ Icc (0 : ℝ) 1, dist (x t) (endExtension ψ T₀ x u (s, t)) < 1 / 2)
@@ -577,14 +577,12 @@ private theorem norm_preglueEndChart_chart_sub_le {ψ e : ℝ × ℝ → ℝ × 
     (hRS₁ : S₁ + 1 ≤ R) (hRS₂ : 1 - S₂ ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ + 1 ≤ ζ.1)
     (hN : ζ.1 ∈ Icc (R - 1) (R + 1)) (hζt : ζ.2 ∈ Icc (0 : ℝ) 1) :
     ‖preglueEndChart ψ e x u v R (ψ ζ) - x ζ.2‖ ≤ 1 := by
-  rw [preglueEndChart_chart_eq hψe hT₀ hxp hvp hζ]
-  have h := norm_preglue_sub_le (x := x) (u := endExtension ψ T₀ x u) (v := v) (R := R)
-    (z := ζ - (R, 0))
-  have e : ζ - (R, 0) - (R, 0) = (ζ.1 - R - R, ζ.2) := by ext <;> simp
-  simp only [Prod.snd_sub, sub_zero, sub_add_cancel, e] at h
+  have h := norm_preglueEndChart_chart_sub_le (u := u) (R := R) hψe hxp hvp
+    (show 0 < ζ.1 by linarith) ζ.2
   have h₁ := hS₁ ζ.1 (by linarith [hN.1]) ζ.2 hζt
-  have h₂ := hS₂ (ζ.1 - R - R) (by linarith [hN.2]) ζ.2 hζt
-  rw [dist_comm, dist_eq_norm] at h₁ h₂
+  have h₂ := hS₂ (ζ.1 - 2 * R) (by linarith [hN.2]) ζ.2 hζt
+  rw [endExtension_of_le hζ, dist_comm, dist_eq_norm] at h₁
+  rw [dist_comm, dist_eq_norm] at h₂
   linarith
 
 /-- **The defect along the pre-glued map tends to zero.** Under the hypotheses of the end
@@ -646,7 +644,7 @@ private theorem exists_tendsto_eventually_forall_exists_mul_norm_floerOperator_l
     eventually_ge_atTop (1 - S₂)] with R hCFR hR hRS₁ hRS₂ ζ hζ hζt
   have hT₀ζ : T₀ < ζ.1 := by linarith
   refine exists_norm_fderiv_le_and_norm_le_and_mul_norm_floerOperator_le (R := R) hJeq ω hT₀ζ.le
-    hζt hM₀ hB₀ (by positivity) hMB (fun hN ↦ ⟨norm_preglueEndChart_chart_sub_le hψe hT₀ hxp
+    hζt hM₀ hB₀ (by positivity) hMB (fun hN ↦ ⟨norm_preglueEndChart_chart_sub_le_one hψe hT₀ hxp
       hvp hS₁ hS₂ hRS₁ hRS₂ (by linarith) hN hζt,
       (hCFR ζ ⟨hT₀ζ, hζt⟩).trans (by gcongr; exact le_max_left _ _)⟩)
     (ω.floerOperator_preglueEndChart_comp_eq_zero hψe
