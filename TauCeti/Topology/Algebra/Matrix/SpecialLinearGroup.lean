@@ -64,7 +64,9 @@ theorem RingHom.discreteTopology_range_specialLinearGroup_map
   let entries (A : m.range) (i j : n) : Set.range f :=
     ⟨A.val i j, by
       obtain ⟨B, hB⟩ := A.property
-      exact ⟨B i j, by rw [← hB]; rfl⟩⟩
+      refine ⟨B i j, ?_⟩
+      rw [← hB]
+      simp only [m, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply]⟩
   have hcoe : IsEmbedding
       (Pi.map fun _ : n ↦ Pi.map fun _ : n ↦ (Subtype.val : Set.range f → S)) :=
     .piMap fun _ ↦ .piMap fun _ ↦ .subtypeVal

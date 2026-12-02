@@ -32,42 +32,32 @@ namespace TauCeti
 /-- If `F` has only one infinite place, the subgroup `bianchi F ι` of `PSL(2, ℂ)` is discrete. -/
 theorem isDiscrete_bianchi {F : Type*} [Field F] [NumberField F]
     (ι : F →+* ℂ) (hF : Fintype.card (InfinitePlace F) = 1) :
-    IsDiscrete (bianchi F ι : Set PSL(2, ℂ)) := by
+    DiscreteTopology (bianchi F ι) := by
   classical
-  have hplace : ∀ w : InfinitePlace F, w = InfinitePlace.mk ι :=
-    let h := Fintype.card_le_one_iff_subsingleton.mp hF.le
-    fun w ↦ h.elim w _
+  have hplace : Subsingleton (InfinitePlace F) := Fintype.card_le_one_iff_subsingleton.mp hF.le
   let f : 𝓞 F →+* ℂ := ι.comp (algebraMap (𝓞 F) F)
   let m : SL(2, 𝓞 F) →* SL(2, ℂ) := SpecialLinearGroup.map f
   let q := QuotientGroup.mk' (Subgroup.center SL(2, ℂ))
-  have hnorm (a : 𝓞 F) (ha : ‖f a‖ < 1) : a = 0 := by
-    by_contra hne
-    have h : 1 ≤ InfinitePlace.mk ι (a : F) :=
-      InfinitePlace.one_le_of_lt_one hne (fun w hw ↦ (hw (hplace w)).elim)
-    exact ha.not_ge (by simpa only [InfinitePlace.apply, RingOfIntegers.coe_eq_algebraMap,
-      f, RingHom.comp_apply] using h)
+  have hnorm (a : 𝓞 F) (ha : a ≠ 0) : 1 ≤ ‖f a‖ := by
+    simpa only [InfinitePlace.apply, RingOfIntegers.coe_eq_algebraMap, f, RingHom.comp_apply]
+      using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk ι) ha
+        (fun w hw ↦ (hw (hplace.elim w _)).elim)
   have hf : DiscreteTopology (Set.range f) := by
-    have hrange : DiscreteTopology f.toAddMonoidHom.range := by
-      rw [discreteTopology_iff_isOpen_singleton_zero, Metric.isOpen_singleton_iff]
-      refine ⟨1, zero_lt_one, fun z hz ↦ ?_⟩
-      obtain ⟨a, ha⟩ := z.property
-      have hza : f a = (z : ℂ) := ha
-      have hdist : dist (z : ℂ) 0 < 1 := hz
-      have hsmall : ‖f a‖ < 1 := by
-        simpa only [← hza, dist_zero_right] using hdist
-      have hzero : f a = 0 := (congrArg f (hnorm a hsmall)).trans (map_zero f)
-      exact Subtype.ext (hza.symm.trans hzero)
-    exact hrange
+    have hset : (f.toAddMonoidHom.range : Set ℂ) = Set.range f :=
+      AddMonoidHom.coe_range f.toAddMonoidHom
+    rw [← hset]
+    refine .of_forall_le_norm (E := f.toAddMonoidHom.range) zero_lt_one fun z hz ↦ ?_
+    obtain ⟨a, ha⟩ := AddMonoidHom.mem_range.mp z.property
+    have hne : a ≠ 0 := fun h ↦
+      hz (Subtype.ext (by rw [← ha, h, map_zero, AddSubgroup.coe_zero]))
+    rw [AddSubgroup.coe_norm, ← ha]
+    exact hnorm a hne
   have hdiscrete : DiscreteTopology m.range := f.discreteTopology_range_specialLinearGroup_map hf
   have hpre : (bianchi F ι).comap q = m.range := by
     rw [bianchi_def, bianchiMap_def, MonoidHom.range_comp,
       QuotientGroup.comap_map_mk', sup_eq_right]
-    intro c hc
-    rcases SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp hc with rfl | rfl
-    · exact m.range.one_mem
-    · exact ⟨-1, SpecialLinearGroup.map_neg_one _⟩
+    exact SpecialLinearGroup.center_le_iff_neg_one_mem.mpr ⟨-1, SpecialLinearGroup.map_neg_one _⟩
   let : DiscreteTopology ((bianchi F ι).comap q) := hpre ▸ hdiscrete
-  exact isDiscrete_iff_discreteTopology.mpr
-    (IsOpenMap.discreteTopology_of_subgroup_comap (f := q) QuotientGroup.isOpenMap_coe)
+  exact IsOpenMap.discreteTopology_of_subgroup_comap (f := q) QuotientGroup.isOpenMap_coe
 
 end TauCeti
