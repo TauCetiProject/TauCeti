@@ -55,7 +55,7 @@ noncomputable def tildeDerivedAdjunction :
 the unit `K ⟶ Γ(K~)` of `M ↦ M~ ⊣ Γ` on homotopy categories followed by the comparison
 `Γ(K~) ⟶ RΓ(K~)`. -/
 @[reassoc]
-lemma tildeDerivedAdjunction_unit_app (K : HomotopyCategory (ModuleCat.{u} A) (.up ℤ)) :
+lemma tildeDerivedAdjunction_unit_fac_app (K : HomotopyCategory (ModuleCat.{u} A) (.up ℤ)) :
     (tildeDerivedAdjunction A).unit.app (Qh.obj K) ≫
       (derivedModuleSpecΓFunctor A).map ((tilde.functor A).mapDerivedCategoryFactorsh.hom.app K) =
       Qh.map ((tilde.adjunction.mapHomotopyCategory (.up ℤ)).unit.app K) ≫
@@ -67,7 +67,7 @@ lemma tildeDerivedAdjunction_unit_app (K : HomotopyCategory (ModuleCat.{u} A) (.
 counit is the identification of `M ↦ M~` on derived and homotopy categories followed by the
 counit `Γ(K)~ ⟶ K` on homotopy categories. -/
 @[reassoc]
-lemma tildeDerivedAdjunction_counit_app (K : HomotopyCategory (Spec A).Modules (.up ℤ)) :
+lemma tildeDerivedAdjunction_counit_fac_app (K : HomotopyCategory (Spec A).Modules (.up ℤ)) :
     (tilde.functor A).mapDerivedCategory.map
         ((moduleSpecΓFunctor (R := A)).rightDerivedFunctorUnith.app K) ≫
       (tildeDerivedAdjunction A).counit.app (Qh.obj K) =

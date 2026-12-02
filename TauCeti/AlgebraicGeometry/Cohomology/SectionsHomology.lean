@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
+public import TauCeti.Algebra.Homology.Boundaries
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.AlgebraicGeometry.Cohomology.Affine
@@ -137,15 +138,14 @@ theorem subsingleton_cohomology_cycles_and_image_toCycles (a : ℤ) [K.IsStrictl
     (hH : ∀ i p, Subsingleton (Cohomology (K.homology i) (p + 1))) (i : ℤ) :
     (∀ p, Subsingleton (Cohomology (K.cycles i) (p + 1))) ∧
       ∀ j, i + 1 = j → ∀ p, Subsingleton (Cohomology (image (K.toCycles i j)) (p + 1)) := by
-  -- the image of `Kⁱ ⟶ Zʲ` is acyclic as soon as the cycles `Zⁱ` are
-  have himage (i j : ℤ) (hij : i + 1 = j) (hZ : ∀ p, Subsingleton (Cohomology (K.cycles i) (p + 1)))
-      (p : ℕ) : Subsingleton (Cohomology (image (K.toCycles i j)) (p + 1)) := by
-    have : Subsingleton (Cohomology (kernel (K.toCycles i j)) (p + 1 + 1)) :=
-      have := hZ (p + 1)
-      subsingleton_cohomology_of_iso (K.kernelToCyclesIso i j (by simpa using hij)).symm _
-    exact subsingleton_cohomology_X₃
-      (ShortComplex.exact_kernel (K.toCycles i j)).shortExact_factorThruImage
-      (p + 1) (p + 1 + 1) rfl (hX i p) this
+  -- `0 ⟶ Zⁱ ⟶ Kⁱ ⟶ Bʲ ⟶ 0`: the boundaries `Bʲ` are acyclic as soon as the cycles `Zⁱ` are
+  have hB (i j : ℤ) (hij : i + 1 = j) (hZ : ∀ p, Subsingleton (Cohomology (K.cycles i) (p + 1)))
+      (p : ℕ) : Subsingleton (Cohomology (kernel (K.homologyπ j)) (p + 1)) := by
+    have := K.epi_toBoundaries (i := i) (j := j) (by simpa using hij)
+    have hS : (ShortComplex.mk _ _ (K.iCycles_toBoundaries i j)).ShortExact :=
+      { exact := ShortComplex.exact_of_g_is_cokernel _
+          (K.toBoundariesIsCokernel (by simpa using hij)) }
+    exact subsingleton_cohomology_X₃ hS (p + 1) (p + 1 + 1) rfl (hX i p) (hZ (p + 1))
   -- below `a` everything vanishes
   have hzero (i : ℤ) (hi : i < a) (p : ℕ) : Subsingleton (Cohomology (K.cycles i) (p + 1)) :=
     subsingleton_cohomology_of_isZero
@@ -156,36 +156,38 @@ theorem subsingleton_cohomology_cycles_and_image_toCycles (a : ℤ) [K.IsStrictl
       · obtain ⟨k, rfl⟩ : ∃ k : ℕ, i = a - 1 + k := ⟨(i - (a - 1)).toNat, by lia⟩
         exact h k
       · exact hzero i (by lia)
-    exact ⟨hZ i, fun j hij ↦ himage i j hij (hZ i)⟩
+    refine ⟨hZ i, fun j hij p ↦ ?_⟩
+    -- the boundaries are the image of `Kⁱ ⟶ Zʲ`
+    have := K.epi_toBoundaries (i := i) (j := j) (by simpa using hij)
+    have := strongEpi_of_epi (K.toBoundaries i j)
+    exact (_root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_congr
+      (image.isoStrongEpiMono (K.toBoundaries i j) (kernel.ι (K.homologyπ j))
+        (K.toBoundaries_ι i j)) _).mp (hB i j hij (hZ i) p)
   intro k
   induction k with
   | zero => exact hzero _ (by lia)
   | succ k ih =>
     rw [show a - 1 + ((k + 1 : ℕ) : ℤ) = a - 1 + k + 1 by push_cast; ring]
     set i := a - 1 + (k : ℤ)
-    -- `0 ⟶ Bⁱ⁺¹ ⟶ Zⁱ⁺¹ ⟶ Hⁱ⁺¹ ⟶ 0`, with `Hⁱ⁺¹` the cokernel of `Kⁱ ⟶ Zⁱ⁺¹`
+    -- `0 ⟶ Bⁱ⁺¹ ⟶ Zⁱ⁺¹ ⟶ Hⁱ⁺¹ ⟶ 0`
     intro p
-    have e : cokernel (K.toCycles i (i + 1)) ≅ K.homology (i + 1) :=
-      (cokernelIsCokernel _).coconePointUniqueUpToIso (K.homologyIsCokernel i (i + 1) (by simp))
-    have : Subsingleton (Cohomology (cokernel (K.toCycles i (i + 1))) (p + 1)) :=
-      have := hH (i + 1) p
-      subsingleton_cohomology_of_iso e.symm _
-    exact subsingleton_cohomology_X₂
-      (ShortComplex.shortExact_image_ι_cokernel_π (K.toCycles i (i + 1))) (p + 1)
-      (himage i (i + 1) rfl ih p) this
+    have hS : (ShortComplex.mk _ _ (kernel.condition (K.homologyπ (i + 1)))).ShortExact :=
+      { exact := ShortComplex.exact_kernel _ }
+    exact subsingleton_cohomology_X₂ hS (p + 1) (hB i (i + 1) rfl ih p) (hH (i + 1) p)
 
-/-- **Global sections commute with the cohomology of bounded below acyclic complexes.** If a
-complex `K` of `𝒪_X`-modules vanishes below some degree, and its terms and its cohomology sheaves
-have no higher cohomology, then global sections preserve the homology of `K` in every degree `j`:
-`Hʲ(Γ(X, K)) ≅ Γ(X, Hʲ(K))`, via `ShortComplex.mapHomologyIso`. -/
+/-- **Global sections commute with the cohomology of bounded below complexes with `Γ`-acyclic
+terms and cohomology sheaves.** If a complex `K` of `𝒪_X`-modules vanishes below some degree, and
+its terms and its cohomology sheaves have no higher cohomology, then global sections preserve the
+homology of `K` in every degree `j`: `Hʲ(Γ(X, K)) ≅ Γ(X, Hʲ(K))`, via
+`ShortComplex.mapHomologyIso`. -/
 theorem preservesLeftHomologyOf_sectionsFunctor_sc (a : ℤ) [K.IsStrictlyGE a]
     (hX : ∀ i p, Subsingleton (Cohomology (K.X i) (p + 1)))
     (hH : ∀ i p, Subsingleton (Cohomology (K.homology i) (p + 1))) (j : ℤ) :
     (Scheme.Modules.sectionsFunctor (⊤ : X.Opens)).PreservesLeftHomologyOf (K.sc j) := by
   have h := subsingleton_cohomology_cycles_and_image_toCycles K a hX hH ((ComplexShape.up ℤ).prev j)
-  have : Subsingleton (Cohomology (K.cycles ((ComplexShape.up ℤ).prev j)) (0 + 1)) := h.1 0
   exact preservesLeftHomologyOf_sectionsFunctor (K.sc j)
-    (subsingleton_cohomology_of_iso (K.kernelToCyclesIso _ j (by simp)).symm _) (h.2 j (by simp) 0)
+    ((_root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_congr
+      (K.kernelToCyclesIso _ j (by simp)) _).mpr (h.1 0)) (h.2 j (by simp) 0)
 
 end Complex
 

@@ -179,7 +179,8 @@ private lemma GoodTower.restrict {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmersi
     have := hD.isQuasicoherent k i
     (SheafOfModules.isQuasicoherent Y.ringCatSheaf).prop_of_iso
       (((D.obj (op k)).sc i).mapHomologyIso (Scheme.Modules.restrictFunctor f)).symm
-      (@_root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_restrictFunctor _ _ f _ _ this)
+      (_root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_restrictFunctor
+        (f := f) (M := (D.obj (op k)).homology i))
   isSplitEpi k i :=
     have := hD.isSplitEpi k i
     inferInstanceAs (IsSplitEpi ((Scheme.Modules.restrictFunctor f).map _))
@@ -197,12 +198,15 @@ private lemma goodTower_truncGETower (hK : ∀ i, (K.homology i).IsQuasicoherent
   isStrictlyGE k := ⟨-k - 1, inferInstance⟩
   injective k i := inferInstance
   isQuasicoherent k i := by
-    have hι := (quasiIsoAt_iff_isIso_homologyMap _ _).1 (QuasiIso.quasiIsoAt
-      (f := K.truncGETowerResolutionι k) i)
-    refine (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso (@asIso _ _ _ _ _ hι) ?_
+    have : IsIso (homologyMap (K.truncGETowerResolutionι k) i) :=
+      (quasiIsoAt_iff_isIso_homologyMap _ _).1 inferInstance
+    let eι := asIso (homologyMap (K.truncGETowerResolutionι k) i)
+    refine (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso eι ?_
     by_cases hi : -(k : ℤ) ≤ i
-    · have hπ := (quasiIsoAt_iff_isIso_homologyMap _ _).1 (K.quasiIsoAt_πTruncGE _ i hi)
-      exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso (@asIso _ _ _ _ _ hπ) (hK i)
+    · have : IsIso (homologyMap (K.πTruncGE (-(k : ℤ))) i) :=
+        (quasiIsoAt_iff_isIso_homologyMap _ _).1 (K.quasiIsoAt_πTruncGE _ i hi)
+      let eπ := asIso (homologyMap (K.πTruncGE (-(k : ℤ))) i)
+      exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso eπ (hK i)
     · have : (K.truncGE (-(k : ℤ))).ExactAt i := (K.truncGE _).exactAt_of_isGE (-(k : ℤ)) i
       exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_isZero this.isZero_homology
   isSplitEpi := K.isSplitEpi_truncGETower_map_f
@@ -261,12 +265,14 @@ private lemma quasiIsoAt_limitπ (j : ℤ) {n : ℕ} (hn : (2 - j).toNat ≤ n) 
       shortExact_map_sectionsFunctor
         (((hS.map_of_exact (R U)).map_of_exact (HomologicalComplex.eval _ _ i')))
         ((hD.restrict U.ι).surjective_π_app (hc U) n i')
-    exact hSU.exactAt_X₁ i
-      (@IsIso.mono_of_iso _ _ _ _ _ ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hq U hU i (by lia))))
+    have hiso (i' : ℤ) (hi' : j - 1 ≤ i') : IsIso (homologyMap ((S.map (R U)).map
+        ((Scheme.Modules.sectionsFunctor ⊤).mapHomologicalComplex _)).g i') :=
+      (quasiIsoAt_iff_isIso_homologyMap _ _).1 (hq U hU i' hi')
+    exact hSU.exactAt_X₁ i (have := hiso i (by lia); IsIso.mono_of_iso _)
       fun i' hi' ↦ by
         obtain rfl : i' = i - 1 := by simp at hi'; lia
-        exact @IsIso.epi_of_iso _ _ _ _ _
-          ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hq U hU (i - 1) (by lia)))
+        have := hiso (i - 1) (by lia)
+        exact IsIso.epi_of_iso _
   exact hS.quasiIsoAt_g j (hF j le_rfl) fun i hi ↦ hF i (by simp at hi; lia)
 
 end Limit

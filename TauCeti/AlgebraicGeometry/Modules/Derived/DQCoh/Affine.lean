@@ -99,8 +99,10 @@ private lemma quasiIso_map_moduleSpecΓFunctor_of_tilde (P : CochainComplex (Mod
       (inferInstanceAs ((tilde.functor A).obj _).IsQuasicoherent)
   · have h (i : ℤ) : ((((tilde.functor A).mapHomologicalComplex _).obj P).X i).IsQuasicoherent :=
       inferInstanceAs ((tilde.functor A).obj _).IsQuasicoherent
-    exact @Scheme.Modules.preservesLeftHomologyOf_sectionsFunctor_of_isQuasicoherent _ _ _
-      (h _) (h _)
+    let S := (((tilde.functor A).mapHomologicalComplex _).obj P).sc j
+    have : S.X₁.IsQuasicoherent := h _
+    have : S.X₂.IsQuasicoherent := h _
+    exact Scheme.Modules.preservesLeftHomologyOf_sectionsFunctor_of_isQuasicoherent S
 
 variable [HasDerivedCategory.{w} (Spec A).Modules] [HasDerivedCategory.{w'} (ModuleCat.{u} A)]
 
@@ -141,7 +143,7 @@ instance isIso_tildeDerivedAdjunction_unit_app (M : DerivedCategory (ModuleCat.{
     infer_instance
   have : IsIso ((tildeDerivedAdjunction A).unit.app (Qh.obj K) ≫ (derivedModuleSpecΓFunctor A).map
       ((tilde.functor A).mapDerivedCategoryFactorsh.hom.app K)) := by
-    rw [tildeDerivedAdjunction_unit_app]
+    rw [tildeDerivedAdjunction_unit_fac_app]
     infer_instance
   exact IsIso.of_isIso_comp_right _ ((derivedModuleSpecΓFunctor A).map
     ((tilde.functor A).mapDerivedCategoryFactorsh.hom.app K))

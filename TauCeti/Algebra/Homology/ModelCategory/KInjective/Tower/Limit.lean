@@ -57,10 +57,11 @@ theorem isKInjective_of_isLimit_ofOpSequence {X : ℕ → CochainComplex C ℤ}
     rw [HomotopicalAlgebra.isFibrant_iff, HomotopicalAlgebra.fibration_iff,
       modelCategoryInjective.fibrations_eq] at this
     exact this i hi
-  have := hasLiftingProperty_π_app_zero_of_isLimit i p hc
-  rw [show terminal.from c.pt = c.π.app (op 0) ≫ terminal.from (X 0) from terminal.hom_ext _ _]
-  exact @HasLiftingProperty.of_comp_right _ _ _ _ _ _ _ (terminal.from (X 0)) (c.π.app (op 0)) i
-    h₀ this
+  -- state the source and target of the projection as `c.pt` and `X 0`, for instance search
+  let q : c.pt ⟶ X 0 := c.π.app (op 0)
+  have : HasLiftingProperty i q := hasLiftingProperty_π_app_zero_of_isLimit i p hc
+  rw [show terminal.from c.pt = q ≫ terminal.from (X 0) from terminal.hom_ext _ _]
+  infer_instance
 
 section TowerResolution
 
