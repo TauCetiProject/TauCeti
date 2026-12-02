@@ -23,7 +23,7 @@ open Filter Real
 
 namespace TauCeti
 
-/-- Beyond `M`, coefficients bounded by `n^d` give an absolutely summable exponential tail,
+/-- Beyond `M`, coefficients bounded by `n^d` give a summable exponential tail,
 with a bound uniform in `M`, the coefficients and the positive scale `Y`. -/
 theorem exists_summable_and_norm_tsum_exp_smul_nat_add_le {d : ℝ} (hd : 0 ≤ d) :
     ∃ C > 0, ∀ {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]

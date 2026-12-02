@@ -64,13 +64,16 @@ theorem norm_sum_Ioc_exp_smul_term_add_le_of_prefix {a : ℕ → ℂ} {s : ℂ} 
     rw [_root_.LSeries.term_of_ne_zero hn, _root_.LSeries.term_of_ne_zero hn,
       Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr hn), Complex.real_smul, hpow, Complex.cpow_neg]
     ring
-  simpa only [n, smul_smul, mul_comm, Nat.cast_add, Nat.cast_one] using
-    congrArg (exp (-(n : ℝ) / Y) • ·) hterm
+  rw [hterm, smul_smul]
+  congr 1
+  dsimp only [n]
+  push_cast
+  ring
 
 /-- Suppose `0 < Y ≤ D^A` and the terms at `s + δ` beyond both cutoffs `X` and `⌊Y log² D⌋₊`
 are bounded by `n^d`. For large `D`, if the exponential sum over `n > X` at `s + δ` has norm
-greater than `B + η`, where `δ ≥ 0`, then an unweighted prefix at `s`, ending at or before
-`⌊Y log² D⌋₊`, has norm greater than `B`. The threshold in `D` is uniform in `Y`, the
+greater than `B + η`, where `δ ≥ 0` and `B ≥ 0`, then an unweighted prefix at `s`, ending at
+or before `⌊Y log² D⌋₊`, has norm greater than `B`. The threshold in `D` is uniform in `Y`, the
 coefficients, the lower cutoff, and `s, δ, B`. -/
 theorem eventually_exists_large_prefix_of_exponential_tail (d A : ℝ) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ D : ℝ in atTop, ∀ {Y : ℝ}, 0 < Y → Y ≤ D ^ A →
