@@ -30,8 +30,10 @@ Exact `K₀` is monotone in the exact structure: an exact structure with more co
 more relations, and `TauCeti.ExactK0.ofLE` is the resulting surjective comparison. The split
 exact structure is the smallest one (`TauCeti.ExactStructure.conflation_of_splitting`), so
 `TauCeti.ExactK0.fromSplit` compares `TauCeti.SplitK0 C` with the exact `K₀` of an arbitrary exact
-structure on the same category. Both maps are characterized by their values on object classes,
-and both are natural in conflation-exact functors.
+structure on the same category. The theorem
+`TauCeti.ExactK0.fromSplit_eq_ofLE_comp_splitExactK0Equiv` identifies this comparison with
+`ofLE` after identifying split `K₀` with the exact `K₀` of the split structure. Both maps
+are characterized by their values on object classes and are natural in conflation-exact functors.
 
 For an exact-additive invariant, this file also provides finite Euler sums of explicitly supported
 `ℤ`-graded object families, together with support independence, reindexing, pointwise isomorphism,
@@ -826,6 +828,20 @@ lemma fromSplitEquiv_symm_of
     (fromSplitEquiv h).symm (of X) = SplitK0.of X := by
   apply (fromSplitEquiv h).injective
   simp
+
+variable (E) in
+/-- After identifying split `K₀` with the exact `K₀` of `ExactStructure.split C`, the canonical
+comparison `fromSplit E` is the map `ofLE` induced by the identity functor. -/
+theorem fromSplit_eq_ofLE_comp_splitExactK0Equiv :
+    fromSplit E =
+      (ofLE fun _ hS => E.conflation_of_split_conflation hS).comp
+        (fromSplitEquiv (E := ExactStructure.split C)
+          (fun {S} hS => (ExactStructure.split_conflation S).mp hS)).toAddMonoidHom := by
+  symm
+  apply fromSplit_unique
+  intro X
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, fromSplitEquiv_apply,
+    fromSplit_of, ofLE_of]
 
 /-- The canonical comparison out of split `K₀` is natural in a conflation-exact functor: every
 additive functor is conflation-exact for the split exact structures. -/
