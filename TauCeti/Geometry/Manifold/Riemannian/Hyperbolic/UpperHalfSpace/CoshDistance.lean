@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Connection
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
-import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
 # The hyperbolic cosine of the distance to a base point
@@ -28,8 +27,8 @@ the hyperbolic cosine of the distance to the base point `(0, 1)`
 so that the gradient of `u` vanishes exactly at the base point
 (`TauCeti.UpperHalfSpace.mgradient_coshDistBase_eq_zero_iff`), and for `R ≠ 0` the value
 `cosh R` is a regular value of `u` with `|du| = sinh |R|` on its level set
-(`TauCeti.UpperHalfSpace.norm_mgradient_coshDistBase_of_eq_cosh`). These identities show that the
-hyperbolic balls `{u ≤ cosh R}` are strictly convex regular domains.
+(`TauCeti.UpperHalfSpace.norm_mgradient_coshDistBase_of_eq_cosh`). These identities are the input
+for showing that the hyperbolic balls `{u ≤ cosh R}` are strictly convex regular domains.
 
 The Hessian is computed on constant coordinate fields from the Levi-Civita connection
 `TauCeti.UpperHalfSpace.leviCivitaConnection_const_apply`.
@@ -134,10 +133,6 @@ private theorem modelDeriv_apply (p a : P) :
     modelDeriv p a = (inner ℝ p a - model p * a.snd) / p.snd := by
   simp [modelDeriv, div_eq_inv_mul]
 
-private theorem hasFDerivAt_inv_snd {p : P} (hp : p.snd ≠ 0) :
-    HasFDerivAt (fun q : P ↦ (q.snd)⁻¹) (-(p.snd ^ 2)⁻¹ • WithLp.sndL 2 ℝ E ℝ) p :=
-  (hasDerivAt_inv hp).comp_hasFDerivAt p (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
-
 private theorem hasFDerivAt_model {p : P} (hp : p.snd ≠ 0) :
     HasFDerivAt model (modelDeriv p) p := by
   have hc : HasFDerivAt (fun q : P ↦ (‖q‖ ^ 2 + 1) / 2) ((2 : ℝ)⁻¹ • 2 • innerSL ℝ p) p := by
@@ -149,10 +144,7 @@ private theorem hasFDerivAt_model {p : P} (hp : p.snd ≠ 0) :
     simp only [model, Pi.mul_apply]
     ring
   · ext a
-    simp only [modelDeriv, model, smul_apply, sub_apply, coe_innerSL_apply,
-      WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, RCLike.inner_apply, conj_trivial,
-      WithLp.sndL_apply, smul_eq_mul, add_apply, neg_mul, mul_neg, smul_add, nsmul_eq_mul,
-      Nat.cast_ofNat]
+    simp [modelDeriv, model]
     field_simp
     ring
 
@@ -179,9 +171,7 @@ private theorem hasFDerivAt_modelDeriv_apply {p : P} (hp : p.snd ≠ 0) (w : P) 
   · funext q
     rw [Pi.mul_apply, modelDeriv_apply, div_eq_inv_mul]
   · ext a
-    simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, RCLike.inner_apply,
-      conj_trivial, sub_apply, smul_apply, coe_innerSL_apply, smul_eq_mul, WithLp.sndL_apply,
-      add_apply, neg_mul, mul_neg]
+    simp
     ring
 
 /-- The model-space identity behind `Hess u = u g`: the derivative of `p ↦ du_p(b)` in the

@@ -127,7 +127,7 @@ private theorem map_coe_riemannianVolume_of_eq_borel [m : MeasurableSpace P] [Bo
   have hpos : MeasurableSet {p : P | 0 < p.snd} :=
     (isOpen_lt continuous_const (WithLp.continuous_snd 2 E ℝ)).measurableSet
   -- Every chart of the upper half-space is defined everywhere; use the one at `(0, 1)`.
-  let α : UpperHalfSpace E := mk (WithLp.toLp 2 (0, 1)) (by simp)
+  let α : UpperHalfSpace E := basePoint
   ext t ht
   rw [hemb.map_apply, withDensity_apply _ ht, Measure.restrict_restrict ht,
     riemannianVolume_apply_of_subset (α := α) (by simp), chartRiemannianVolume_apply _

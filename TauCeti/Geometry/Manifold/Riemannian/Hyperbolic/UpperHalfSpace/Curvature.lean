@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import all TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 import all TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
@@ -47,21 +46,13 @@ omit [FiniteDimensional ℝ E] in
 private theorem mvfderiv_inv_height (x : UpperHalfSpace E) (u : P) :
     mvfderiv J (fun y : UpperHalfSpace E => (height y)⁻¹) x (constantField u x) =
       -(height x)⁻¹ ^ 2 * u.snd := by
-  have hi : HasDerivAt (fun t : ℝ => t⁻¹) (-(height x ^ 2)⁻¹)
-      ((WithLp.sndL 2 ℝ E ℝ) (coe x)) := by
-    simpa using hasDerivAt_inv (height_pos x).ne'
-  have hs : HasFDerivAt (fun p : P => p.snd⁻¹)
-      (-(height x ^ 2)⁻¹ • WithLp.sndL 2 ℝ E ℝ) (coe x) := by
-    simpa only [Function.comp_def, WithLp.sndL_apply] using
-      hi.comp_hasFDerivAt (coe x) (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
+  have hs := hasFDerivAt_inv_snd (p := coe x) (by rw [snd_coe]; exact (height_pos x).ne')
   have heq : (fun y : UpperHalfSpace E => (height y)⁻¹) =
       (fun p : P => p.snd⁻¹) ∘ coe := by
     funext y
     simp
-  rw [heq, mvfderiv_comp_apply x hs.differentiableAt.mdifferentiableAt
-    (contMDiff_coe.mdifferentiableAt (by simp))]
-  rw [mfderiv_coe, mvfderiv_eq_fderiv, hs.fderiv]
-  simp [constantField_apply, inv_pow]
+  rw [heq, constantField_apply, mvfderiv_comp_coe_apply hs.differentiableAt, hs.fderiv]
+  simp [inv_pow]
 
 private def connectionNumerator (u v : P) : P :=
   inner ℝ u v • WithLp.toLp 2 (0, 1) - u.snd • v - v.snd • u

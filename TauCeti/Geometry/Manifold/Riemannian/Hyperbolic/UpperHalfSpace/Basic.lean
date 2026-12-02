@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
@@ -249,22 +250,6 @@ theorem contMDiff_height :
     ContMDiff 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ) ω (height : UpperHalfSpace E → ℝ) :=
   (WithLp.sndL 2 ℝ E ℝ).contDiff.contMDiff.comp contMDiff_coe
 
-/-- The differential of the height function is the last coordinate of a tangent vector. -/
-theorem mvfderiv_height_apply (x : UpperHalfSpace E)
-    (v : TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) x) :
-    mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) height x v =
-      (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x v).snd := by
-  -- By definition `height x = (coe x).snd`, which is `WithLp.sndL 2 ℝ E ℝ (coe x)`.
-  rw [show height = WithLp.sndL 2 ℝ E ℝ ∘ coe from rfl,
-    mvfderiv_comp_apply x (WithLp.sndL 2 ℝ E ℝ).differentiableAt.mdifferentiableAt
-      ((contMDiff_coe x).mdifferentiableAt (by simp)) v, mvfderiv_eq_fderiv,
-    ContinuousLinearMap.fderiv,
-    show mfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (E × ℝ)) coe x = _ from
-      TauCeti.Manifold.mfderiv_subtype_val (show upperHalfSpaceOpens E from x)]
-  -- The open-subset and model-space identifications of tangent vectors are both the identity.
-  exact congrArg (WithLp.sndL 2 ℝ E ℝ)
-    (TauCeti.Manifold.tangentSpaceOpenEquiv_apply (show upperHalfSpaceOpens E from x) v)
-
 /-- The differential of the inclusion of the upper half-space into `E × ℝ` is the identification
 of tangent spaces with the model space. -/
 theorem mfderiv_coe (x : UpperHalfSpace E) :
@@ -272,11 +257,9 @@ theorem mfderiv_coe (x : UpperHalfSpace E) :
       ((tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).trans
         (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap := by
   ext v
-  rw [show mfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (E × ℝ)) coe x = _ from
-      TauCeti.Manifold.mfderiv_subtype_val (show upperHalfSpaceOpens E from x),
-    ContinuousLinearEquiv.coe_coe]
   -- Both identifications of tangent vectors with the model space are the identity.
-  exact TauCeti.Manifold.tangentSpaceOpenEquiv_apply (show upperHalfSpaceOpens E from x) v
+  exact TauCeti.Manifold.mfderiv_subtype_val_apply (I := 𝓘(ℝ, WithLp 2 (E × ℝ)))
+    (U := upperHalfSpaceOpens E) x v
 
 /-- The manifold derivative of a function `h ∘ coe` in the direction of the tangent vector with
 model reading `a` is the Fréchet derivative of `h` at `coe x` applied to `a`. -/
@@ -289,6 +272,22 @@ theorem mvfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 
   rw [mvfderiv_comp_apply x hh.mdifferentiableAt (contMDiff_coe.mdifferentiable (by simp) x),
     mfderiv_coe, mvfderiv_eq_fderiv]
   simp
+
+/-- The differential of the height function is the last coordinate of a tangent vector. -/
+theorem mvfderiv_height_apply (x : UpperHalfSpace E)
+    (v : TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) x) :
+    mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) height x v =
+      (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x v).snd := by
+  -- By definition `height x = (coe x).snd`, which is `WithLp.sndL 2 ℝ E ℝ (coe x)`.
+  rw [show height = WithLp.sndL 2 ℝ E ℝ ∘ coe from rfl,
+    ← (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).symm_apply_apply v,
+    mvfderiv_comp_coe_apply (WithLp.sndL 2 ℝ E ℝ).differentiableAt,
+    ContinuousLinearMap.fderiv, ContinuousLinearEquiv.apply_symm_apply, WithLp.sndL_apply]
+
+/-- The derivative of the reciprocal height `p ↦ p.snd⁻¹` on `E × ℝ`, away from `p.snd = 0`. -/
+theorem hasFDerivAt_inv_snd {p : WithLp 2 (E × ℝ)} (hp : p.snd ≠ 0) :
+    HasFDerivAt (fun q : WithLp 2 (E × ℝ) ↦ (q.snd)⁻¹) (-(p.snd ^ 2)⁻¹ • WithLp.sndL 2 ℝ E ℝ) p :=
+  (hasDerivAt_inv hp).comp_hasFDerivAt p (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
 
 /-- The conformal factor `t⁻²` of the hyperbolic metric is analytic on the upper half-space. -/
 theorem contMDiff_inv_height_sq :
