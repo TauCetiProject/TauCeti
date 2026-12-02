@@ -10,6 +10,9 @@ public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
+public import TauCeti.Algebra.QuadraticAlgebra.RootsOfUnity
+import TauCeti.Algebra.Squarefree
+import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
 /-!
 # The ring of integers of the model `ℚ(√d)`
@@ -50,10 +53,13 @@ the lattice `ℤ + ℤ √(-d) i`, respectively `ℤ + ℤ (1 + √(-d) i)/2`.
   `ringOfIntegersEquiv_symm_omega`, `ringOfIntegersEquivHalf_symm_omega` identify the generators
   of the integral models with `NumberField.integralSqrt` and `NumberField.halfGen`.
 
-* `QuadraticAlgebra.unitsOmega` lifts `ω` to a unit when the constant parameter is `-1`;
-  `QuadraticAlgebra.isPrimitiveRoot_units_omega_neg_one_zero` and
-  `QuadraticAlgebra.isPrimitiveRoot_units_omega_neg_one_one` give its orders in the Gaussian
-  and Eisenstein integer models.
+* `QuadraticAlgebra.card_units_neg_one_zero` and `QuadraticAlgebra.card_units_neg_one_one` count
+  the units of the Gaussian and Eisenstein integer models using
+  `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`.
+* `QuadraticAlgebra.zpowers_unitsOmega_neg_one_zero` and
+  `QuadraticAlgebra.zpowers_unitsOmega_neg_one_one` show that every unit in these models is a power
+  of `QuadraticAlgebra.unitsOmega`, using its orders from
+  `TauCeti.Algebra.QuadraticAlgebra.RootsOfUnity`.
 
 ## References
 
@@ -288,72 +294,48 @@ theorem discr_eq_of_mod_four_eq_one : NumberField.discr (QuadraticAlgebra ℚ (d
 
 end ModFourEqOne
 
-section ExceptionalUnits
+/-- The Gaussian integer model has four units, by the unit count at discriminant `-4`. -/
+theorem card_units_neg_one_zero : Nat.card (QuadraticAlgebra ℤ (-1) 0)ˣ = 4 := by
+  let : Fact (¬ IsSquare (-1 : ℤ)) := ⟨not_isSquare_of_neg (by norm_num)⟩
+  let : IsTotallyComplex (QuadraticAlgebra ℚ ((-1 : ℤ) : ℚ) 0) :=
+    isTotallyComplex_iff.mpr (by norm_num)
+  have hsf : Squarefree (-1 : ℤ) := squarefree_one.neg
+  have hd4 : (-1 : ℤ) % 4 ≠ 1 := by decide
+  rw [← Nat.card_congr (Units.mapEquiv (ringOfIntegersEquiv hsf hd4).toMulEquiv).toEquiv,
+    TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr (finrank_eq_two _ _),
+    discr_eq_four_mul_of_mod_four_ne_one hsf hd4]
+  norm_num
 
-/-- The basis element `ω` in `QuadraticAlgebra R (-1) b`, viewed as a unit via its norm `1`. -/
-def unitsOmega {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
-  Unitary.toUnits ⟨ω, mem_unitary (by simp [norm_def])⟩
+/-- The Eisenstein integer model has six units, by the unit count at discriminant `-3`. -/
+theorem card_units_neg_one_one : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ = 6 := by
+  let : Fact (¬ IsSquare (-3 : ℤ)) := ⟨not_isSquare_of_neg (by norm_num)⟩
+  let : IsTotallyComplex (QuadraticAlgebra ℚ ((-3 : ℤ) : ℚ) 0) :=
+    isTotallyComplex_iff.mpr (by norm_num)
+  have hsf : Squarefree (-3 : ℤ) := Int.prime_three.squarefree.neg
+  have hd4 : (-3 : ℤ) % 4 = 1 := by decide
+  have e : 𝓞 (QuadraticAlgebra ℚ ((-3 : ℤ) : ℚ) 0) ≃ₐ[ℤ] QuadraticAlgebra ℤ (-1) 1 := by
+    simpa only [Int.reduceSub, Int.reduceDiv] using ringOfIntegersEquivHalf hsf hd4
+  rw [← Nat.card_congr (Units.mapEquiv e.toMulEquiv).toEquiv,
+    TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr (finrank_eq_two _ _),
+    discr_eq_of_mod_four_eq_one hsf hd4]
+  norm_num
 
-/-- The underlying element of `unitsOmega b` is the basis element `ω`. -/
-@[simp] theorem unitsOmega_coe {R : Type*} [CommRing R] (b : R) :
-    (↑(unitsOmega b) : QuadraticAlgebra R (-1) b) = ω := by
-  rfl
+/-- Every unit of the Gaussian integer model is an integer power of the unit `ω`. -/
+theorem zpowers_unitsOmega_neg_one_zero : Subgroup.zpowers (unitsOmega (0 : ℤ)) = ⊤ := by
+  have hcard : Nat.card (QuadraticAlgebra ℤ (-1) 0)ˣ ≠ 0 := by
+    rw [card_units_neg_one_zero]
+    decide
+  let := Nat.finite_of_card_ne_zero hcard
+  rw [← Subgroup.card_eq_iff_eq_top, Nat.card_zpowers,
+    IsPrimitiveRoot.iff_orderOf.mp isPrimitiveRoot_unitsOmega_neg_one_zero, card_units_neg_one_zero]
 
-/-- In a quadratic algebra over a commutative ring where `2 ≠ 0`, `-1` differs from `1`. -/
-theorem neg_one_ne_one {R : Type*} [AddGroupWithOne R] [NeZero (2 : R)] (b : R) :
-    (-1 : QuadraticAlgebra R (-1) b) ≠ 1 := by
-  intro h
-  have hre : (-1 : R) = 1 := congrArg re h
-  exact (two_ne_zero : (2 : R) ≠ 0)
-    (by simpa only [one_add_one_eq_two] using neg_eq_iff_add_eq_zero.mp hre)
-
-/-- In the Gaussian model over a commutative ring with `2 ≠ 0`, the unit `ω` is a primitive
-fourth root of unity. -/
-theorem isPrimitiveRoot_units_omega_neg_one_zero {R : Type*} [CommRing R] [NeZero (2 : R)] :
-    IsPrimitiveRoot (unitsOmega (0 : R)) 4 := by
-  rw [← IsPrimitiveRoot.coe_units_iff, unitsOmega_coe, IsPrimitiveRoot.iff_orderOf]
-  have hsq : (ω : QuadraticAlgebra R (-1) 0) ^ 2 = -1 := by
-    rw [sq, omega_mul_omega_eq_mk]
-    ext <;> norm_num
-  have hfour : (ω : QuadraticAlgebra R (-1) 0) ^ 4 = 1 := by
-    have he : (4 : ℕ) = 2 * 2 := by decide
-    rw [he, pow_mul, hsq]
-    simp
-  have hne : (ω : QuadraticAlgebra R (-1) 0) ^ 2 ≠ 1 := by
-    rw [hsq]
-    exact neg_one_ne_one 0
-  exact orderOf_eq_prime_pow (p := 2) (n := 1) hne hfour
-
-/-- In the Eisenstein model over a commutative ring with `2 ≠ 0`, the unit `ω` is a primitive
-sixth root of unity. -/
-theorem isPrimitiveRoot_units_omega_neg_one_one {R : Type*} [CommRing R] [NeZero (2 : R)] :
-    IsPrimitiveRoot (unitsOmega (1 : R)) 6 := by
-  rw [← IsPrimitiveRoot.coe_units_iff, unitsOmega_coe, IsPrimitiveRoot.iff_orderOf]
-  have hsq : (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ⟨-1, 1⟩ := by
-    rw [sq, omega_mul_omega_eq_mk]
-  have hcube : (ω : QuadraticAlgebra R (-1) 1) ^ 3 = -1 := by
-    rw [pow_succ', hsq, omega_mul_mk]
-    ext <;> norm_num
-  have hsix : (ω : QuadraticAlgebra R (-1) 1) ^ 6 = 1 := by
-    have he : (6 : ℕ) = 3 * 2 := by decide
-    rw [he, pow_mul, hcube]
-    simp
-  apply orderOf_eq_of_pow_and_pow_div_prime hsix
-  intro p hp hd
-  have hprod : p ∣ 2 * 3 := hd
-  have hdvd : p ∣ 2 ∨ p ∣ 3 := hp.dvd_mul.mp hprod
-  rcases hdvd with hdvd | hdvd
-  · have hp2 : p = 2 := ((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left hp.ne_one
-    subst p
-    rw [hcube]
-    exact neg_one_ne_one 1
-  · have hp3 : p = 3 := ((Nat.dvd_prime Nat.prime_three).mp hdvd).resolve_left hp.ne_one
-    subst p
-    rw [hsq]
-    intro h
-    have him : (1 : R) = 0 := congrArg im h
-    exact (two_ne_zero : (2 : R) ≠ 0) (by rw [← one_add_one_eq_two, him, zero_add])
-
-end ExceptionalUnits
+/-- Every unit of the Eisenstein integer model is an integer power of the unit `ω`. -/
+theorem zpowers_unitsOmega_neg_one_one : Subgroup.zpowers (unitsOmega (1 : ℤ)) = ⊤ := by
+  have hcard : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ ≠ 0 := by
+    rw [card_units_neg_one_one]
+    decide
+  let := Nat.finite_of_card_ne_zero hcard
+  rw [← Subgroup.card_eq_iff_eq_top, Nat.card_zpowers,
+    IsPrimitiveRoot.iff_orderOf.mp isPrimitiveRoot_unitsOmega_neg_one_one, card_units_neg_one_one]
 
 end QuadraticAlgebra
