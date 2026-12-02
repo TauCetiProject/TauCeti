@@ -38,8 +38,10 @@ end (`exists_mem_periodicSolutions_tendstoUniformly_of_floer_of_movingEnds`, in 
 `TauCeti.SmoothTwoForm.IsNondegenerate`). The structures need only be uniformly tame over the
 compact subsets of the plane minus the punctures and cylindrical on the ends.
 
-The bubbles at the points of `Z`, the convergence of the ends of the sequence to the Floer
-cylinders breaking off there, and the long-neck ends `L → ∞` are not treated here.
+The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`. The convergence
+of the ends of the sequence to the Floer cylinders breaking off there, and the long-neck ends
+`L → ∞`, are not treated here.
 
 ## Main results
 
