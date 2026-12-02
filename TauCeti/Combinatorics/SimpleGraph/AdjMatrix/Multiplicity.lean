@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
+
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+
+/-!
+# Adjacency eigenvalue multiplicities
+
+The multiplicity of a real adjacency eigenvalue is the dimension of its eigenspace and counts
+its occurrences in the sorted adjacency spectrum. In a regular graph, the multiplicity of the
+degree is the number of connected components, by the identification of its eigenspace with the
+kernel of the Laplacian.
+-/
+
+public section
+
+open Matrix
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The dimension of the eigenspace of `θ` for the real adjacency matrix of `G`. -/
+noncomputable def adjEigenMultiplicity (θ : ℝ) : ℕ :=
+  Module.finrank ℝ (Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin θ)
+
+/-- Adjacency eigenvalue multiplicity is the dimension of the ordinary eigenspace. -/
+theorem adjEigenMultiplicity_def (θ : ℝ) :
+    G.adjEigenMultiplicity θ =
+      Module.finrank ℝ (Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin θ) := (rfl)
+
+/-- The multiplicity of `θ` counts its entries in the sorted adjacency spectrum. -/
+theorem adjEigenMultiplicity_eq_card [DecidableEq V] (θ : ℝ) :
+    G.adjEigenMultiplicity θ = Nat.card {i // G.adjEigenvalues i = θ} := by
+  obtain ⟨u, hu⟩ :=
+    (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  let b := u.toBasis.map (WithLp.linearEquiv 2 ℝ (V → ℝ))
+  have hb (i : Fin (Fintype.card V)) :
+      (G.adjMatrix ℝ).mulVecLin (b i) = G.adjEigenvalues i • b i := by
+    simpa only [b, Module.Basis.map_apply, OrthonormalBasis.coe_toBasis,
+      WithLp.coe_linearEquiv, mulVecLin_apply, adjEigenvalues_def, RCLike.ofReal_real_eq_id,
+      id_eq] using hu i
+  rw [adjEigenMultiplicity_def, b.finrank_eigenspace_eq_card hb]
+
+/-- An adjacency eigenvalue has positive multiplicity exactly when it belongs to the spectrum. -/
+@[simp]
+theorem adjEigenMultiplicity_pos_iff [DecidableEq V] (θ : ℝ) :
+    0 < G.adjEigenMultiplicity θ ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+  rw [adjEigenMultiplicity_def, ← toLin'_apply', ← spectrum_toLin',
+    ← Module.End.hasEigenvalue_iff_mem_spectrum, Module.End.hasEigenvalue_iff, Nat.pos_iff_ne_zero]
+  exact Submodule.finrank_eq_zero.not
+
+variable {G}
+
+/-- In a regular graph the adjacency eigenvalue at the degree has multiplicity equal to the
+number of connected components. -/
+theorem IsRegularOfDegree.adjEigenMultiplicity_eq_card_connectedComponent {k : ℕ}
+    (h : G.IsRegularOfDegree k) :
+    G.adjEigenMultiplicity k = Nat.card G.ConnectedComponent := by
+  classical
+  have heq : Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ) =
+      (G.lapMatrix ℝ).toLin'.ker := by
+    ext x
+    rw [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply, toLin'_apply,
+      lapMatrix, h.degMatrix_eq ℝ, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
+  rw [adjEigenMultiplicity_def, heq, ← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix,
+    Nat.card_eq_fintype_card]
+
+end SimpleGraph
