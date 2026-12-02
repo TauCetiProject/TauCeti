@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
@@ -55,6 +56,9 @@ can be written on `κ → S` without tensor products, see
   tensors.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
+* `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
+  the scalar-extended coroots and roots are permuted by the scalar-extended coreflections, for any
+  `R`-algebra `S` and any coweight space.
 * `RootPairing.isValuedIn_baseChange` and `RootPairing.baseChange_pairingIn`: the extension of a
   pairing valued in `T` is valued in `T`, with the same values; in particular extension of scalars
   preserves being crystallographic.
@@ -88,6 +92,36 @@ theorem tensorProduct_mk_injective (P : RootPairing ι R M N) (S : Type*) [CommS
     [Algebra R S] [FaithfulSMul R S] : Function.Injective (TensorProduct.mk R S M 1) :=
   P.toLinearMap.tensorProduct_mk_injective_of_injective S
     (LinearMap.IsPerfPair.bijective_left _).injective
+
+section Reflection
+
+variable (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S]
+
+/-- The scalar-extended coroots are permuted by the scalar-extended coreflections. This holds for
+every `R`-algebra `S`, including those over which `P` has no extension of scalars as a root
+pairing. -/
+theorem tmul_coroot_reflectionPerm (i j : ι) (a : S) :
+    a ⊗ₜ[R] P.coroot (P.reflectionPerm i j) = a ⊗ₜ[R] P.coroot j -
+      (P.root' i).baseChange S (a ⊗ₜ[R] P.coroot j) • (1 : S) ⊗ₜ[R] P.coroot i := by
+  simp [coroot_reflectionPerm, coreflection_apply, tmul_sub, smul_tmul']
+
+/-- The scalar-extended roots are permuted by the scalar-extended coreflections. This holds for
+every `R`-algebra `S`, including those over which `P` has no extension of scalars as a root
+pairing. -/
+theorem root'_reflectionPerm_baseChange_apply (i j : ι) (y : S ⊗[R] N) :
+    (P.root' (P.reflectionPerm i j)).baseChange S y =
+      (P.root' j).baseChange S
+        (y - (P.root' i).baseChange S y • (1 : S) ⊗ₜ[R] P.coroot i) := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a y =>
+    simp [root', root_reflectionPerm, reflection_apply, Algebra.smul_def]
+    ring
+  | add y z hy hz =>
+    simp only [map_add, map_sub, map_smul, smul_eq_mul] at hy hz ⊢
+    rw [hy, hz]
+    ring
+
+end Reflection
 
 variable (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S] [FaithfulSMul R S]
   [Free R N] [Module.Finite R N]
