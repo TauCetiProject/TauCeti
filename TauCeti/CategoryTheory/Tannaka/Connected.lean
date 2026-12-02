@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Monoidal.SubquotientHull
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SubquotientHull
 public import TauCeti.Algebra.AlgebraicGroup.Connected.HopfSubalgebra
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
 
 /-!
 # The connectedness criterion in an equivalent tensor category
@@ -19,8 +18,6 @@ which is not a finite sum of tensor units has a finite-sum and subquotient hull 
 closed under tensor products. Over a perfect field, the hull condition still implies
 connectedness. Neither statement requires finite type or a tensor generator.
 
-The geometric forms use the identity point of `Spec B`: the Hopf counit is a section of its
-structure morphism. Thus ordinary connectedness here is already geometric connectedness.
 A neutral reconstruction theorem can supply the monoidal equivalence; the criterion itself
 needs neither a choice of fibre functor nor a separate notion of neutral Tannakian category.
 
@@ -74,50 +71,5 @@ theorem connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull [Per
     ConnectedSpace (PrimeSpectrum B) :=
   HopfAlgebra.connectedSpace_primeSpectrum_of_forall_isHopfSubalgebra_eq_bot
     ((forall_isHopfSubalgebra_eq_bot_iff_forall_not_tensorLE_subquotientHull K B E).2 h)
-
-/-- The characteristic-zero hull criterion in scheme-theoretic geometric form. -/
-theorem geometricallyConnected_hopfSpec_iff_forall_not_tensorLE_subquotientHull [CharZero K]
-    (E : C ≌ FGComoduleCat.{u, u, u} K B) [E.functor.Monoidal] :
-    AlgebraicGeometry.GeometricallyConnected
-        (((AlgebraicGeometry.hopfSpec (CommRingCat.of K)).obj
-          (Opposite.op (CommHopfAlgCat.of K B))).X.hom) ↔
-      ∀ X : C, ¬ IsSumOfUnits X →
-        ¬ (subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X) :=
-  (geometricallyConnected_hopfSpec_iff_connectedSpace K (CommHopfAlgCat.of K B)).trans
-    (connectedSpace_primeSpectrum_iff_forall_not_tensorLE_subquotientHull K B E)
-
-/-- The characteristic-zero hull criterion for the coordinate-algebra predicate of geometric
-connectedness. -/
-theorem geometricallyConnectedCommHopfAlgProperty_iff_forall_not_tensorLE_subquotientHull
-    [CharZero K]
-    (E : C ≌ FGComoduleCat.{u, u, u} K B) [E.functor.Monoidal] :
-    geometricallyConnectedCommHopfAlgProperty K (CommHopfAlgCat.of K B) ↔
-      ∀ X : C, ¬ IsSumOfUnits X →
-        ¬ (subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X) :=
-  (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace K (CommHopfAlgCat.of K B)).trans
-    (connectedSpace_primeSpectrum_iff_forall_not_tensorLE_subquotientHull K B E)
-
-/-- Over a perfect field, the hull criterion gives geometric connectedness of the Hopf
-spectrum, using its identity section. -/
-theorem geometricallyConnected_hopfSpec_of_forall_not_tensorLE_subquotientHull [PerfectField K]
-    (E : C ≌ FGComoduleCat.{u, u, u} K B) [E.functor.Monoidal]
-    (h : ∀ X : C, ¬ IsSumOfUnits X →
-      ¬ (subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X)) :
-    AlgebraicGeometry.GeometricallyConnected
-      (((AlgebraicGeometry.hopfSpec (CommRingCat.of K)).obj
-        (Opposite.op (CommHopfAlgCat.of K B))).X.hom) :=
-  (geometricallyConnected_hopfSpec_iff_connectedSpace K (CommHopfAlgCat.of K B)).2
-    (connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull K B E h)
-
-/-- Over a perfect field, the hull criterion gives the coordinate-algebra predicate of
-geometric connectedness. -/
-theorem geometricallyConnectedCommHopfAlgProperty_of_forall_not_tensorLE_subquotientHull
-    [PerfectField K]
-    (E : C ≌ FGComoduleCat.{u, u, u} K B) [E.functor.Monoidal]
-    (h : ∀ X : C, ¬ IsSumOfUnits X →
-      ¬ (subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X)) :
-    geometricallyConnectedCommHopfAlgProperty K (CommHopfAlgCat.of K B) :=
-  (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace K (CommHopfAlgCat.of K B)).2
-    (connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull K B E h)
 
 end TauCeti.Tannaka
