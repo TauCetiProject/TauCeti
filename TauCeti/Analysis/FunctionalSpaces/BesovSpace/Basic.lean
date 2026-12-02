@@ -56,7 +56,10 @@ both its tempered distribution and this `Lᵖ` data.
 * `TauCeti.BesovSpace.block`: the block `Δⱼ u` as an `Lᵖ` function (with linear-map form
   `TauCeti.BesovSpace.blockₗ`), with `TauCeti.BesovSpace.norm_eq_tsum_rpow` and
   `TauCeti.BesovSpace.hasSum_norm` (`q < ∞`) and `TauCeti.BesovSpace.norm_eq_ciSup` (`q = ∞`)
-  expressing the norm through the blocks, and the
+  expressing the norm through the blocks, with their forms
+  `TauCeti.BesovSpace.norm_eq_of_block_eq_zero` (a single nonzero block,
+  `‖u‖ = 2^{ms} ‖Δₘ u‖_p`), `TauCeti.BesovSpace.norm_rpow_eq_sum_of_block_eq_zero` and
+  `TauCeti.BesovSpace.norm_eq_sup'_of_block_eq_zero` (finitely many nonzero blocks), and the
   single-block bounds `TauCeti.BesovSpace.rpow_mul_norm_block_le` and
   `TauCeti.BesovSpace.norm_block_le`, and the block-norm sum at negative regularity
   `TauCeti.BesovSpace.sum_norm_block_le_of_neg`; conversely
@@ -791,6 +794,44 @@ theorem norm_eq_ciSup (u : BesovSpace F φ s p ∞) :
     ‖u‖ = ⨆ j : ℕ, 2 ^ (s * j) * ‖u.block j‖ := by
   rw [← norm_weightedBlocks, lp.norm_eq_ciSup]
   simp_rw [norm_weightedBlocks_apply]
+
+/-- **The norm of an element with a single block.** If every Littlewood–Paley block of `u` other
+than `Δₘ u` vanishes, then `‖u‖ = 2^{ms} ‖Δₘ u‖_p`, for every `q`. -/
+theorem norm_eq_of_block_eq_zero {u : BesovSpace F φ s p q} {m : ℕ}
+    (hu : ∀ k, k ≠ m → u.block k = 0) : ‖u‖ = 2 ^ (s * m) * ‖u.block m‖ := by
+  have h : u.weightedBlocks = lp.single q m (u.weightedBlocks m) := by
+    refine lp.ext (funext fun k ↦ ?_)
+    rcases eq_or_ne k m with rfl | hk
+    · rw [lp.single_apply_self]
+    · rw [lp.single_apply_ne _ _ _ hk, weightedBlocks_apply, hu k hk, smul_zero]
+  rw [← norm_weightedBlocks, h, lp.norm_single (zero_lt_one.trans_le Fact.out),
+    norm_weightedBlocks_apply]
+
+/-- **The norm of an element with finitely many blocks.** For `q < ∞`, if the Littlewood–Paley
+blocks of `u` vanish outside a finite set `t` of indices, then
+`‖u‖^q = ∑_{k ∈ t} (2^{ks} ‖Δₖ u‖_p)^q`. -/
+theorem norm_rpow_eq_sum_of_block_eq_zero (hq : q ≠ ∞) {u : BesovSpace F φ s p q}
+    {t : Finset ℕ} (hu : ∀ k ∉ t, u.block k = 0) :
+    ‖u‖ ^ q.toReal = ∑ k ∈ t, (2 ^ (s * k) * ‖u.block k‖) ^ q.toReal := by
+  refine (hasSum_norm hq u).unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_)
+  rw [hu k hk, norm_zero, mul_zero,
+    Real.zero_rpow (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq).ne']
+
+/-- **The norm of an element with finitely many blocks, for `q = ∞`.** If the Littlewood–Paley
+blocks of `u ∈ B^s_{p,∞}` vanish outside a nonempty finite set `t` of indices, then `‖u‖` is the
+largest of the weighted block norms `2^{ks} ‖Δₖ u‖_p`, `k ∈ t`. -/
+theorem norm_eq_sup'_of_block_eq_zero {u : BesovSpace F φ s p ∞} {t : Finset ℕ}
+    (ht : t.Nonempty) (hu : ∀ k ∉ t, u.block k = 0) :
+    ‖u‖ = t.sup' ht fun k : ℕ ↦ 2 ^ (s * k) * ‖u.block k‖ := by
+  refine le_antisymm ?_ (Finset.sup'_le ht _ fun k _ ↦ rpow_mul_norm_block_le u k)
+  rw [norm_eq_ciSup]
+  refine ciSup_le fun k ↦ ?_
+  by_cases hk : k ∈ t
+  · exact Finset.le_sup' (fun k : ℕ ↦ 2 ^ (s * k) * ‖u.block k‖) hk
+  · obtain ⟨i, hi⟩ := ht
+    rw [hu k hk, norm_zero, mul_zero]
+    exact (by positivity : (0 : ℝ) ≤ 2 ^ (s * i) * ‖u.block i‖).trans
+      (Finset.le_sup' (fun k : ℕ ↦ 2 ^ (s * k) * ‖u.block k‖) hi)
 
 /-- **Membership from a bound on the blocks.** If the blocks `Δⱼ u` of a tempered distribution
 are `Lᵖ` functions `gⱼ` with `2^{js} ‖gⱼ‖_p ≤ bⱼ` for a sequence `b ∈ ℓ^q`, then `u` is an element
