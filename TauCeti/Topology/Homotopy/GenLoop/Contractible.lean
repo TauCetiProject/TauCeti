@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.HomotopyGroup
@@ -20,9 +19,7 @@ compact-open topology (`GenLoop.contractibleSpace_of_homotopyRel`). The basepoin
 during the contraction: a homotopy that merely contracts `E` would move the loops off `e`.
 
 A real topological vector space contracts onto any of its points along straight lines, which fix
-that point, so its spaces of generalized loops are contractible. Its spaces of paths `Path a b`
-contract onto the segment from `a` to `b` along straight lines, which fix the end points, so they
-are contractible too; in particular so is its loop space `Ω E e = Path e e`.
+that point, so its spaces of generalized loops are contractible.
 
 ## Main declarations
 
@@ -30,8 +27,6 @@ are contractible too; in particular so is its loop space `Ω E e = Path e e`.
   is homotopic to the constant map at `e` relative to `{e}`.
 * The instance `GenLoop.contractibleSpace_of_module`: `Ω^ N E e` is contractible for a real
   topological vector space `E`.
-* The instance `Path.contractibleSpace_of_module`: the space `Path a b` of paths in a real
-  topological vector space is contractible; in particular so is the loop space `Ω E e`.
 -/
 
 public section
@@ -77,31 +72,3 @@ instance contractibleSpace_of_module : ContractibleSpace (Ω^ N E e) :=
         simp [hz, ← add_smul] }
 
 end GenLoop
-
-namespace Path
-
-variable {E : Type*} [TopologicalSpace E] [AddCommGroup E] [Module ℝ E] [ContinuousAdd E]
-  [ContinuousSMul ℝ E] {a b : E}
-
-/-- The paths between two points of a real topological vector space are contractible, through
-the straight-line homotopy onto the segment between them, which fixes the end points. For `a = b`
-this is the contractibility of the loop space `Ω E a`. -/
-instance contractibleSpace_of_module : ContractibleSpace (Path a b) := by
-  -- At time `s`, the point `(1 - s) γ + s [a, b]` of the straight line from `γ` to the segment.
-  let K : C(I × Path a b, Path a b) :=
-    { toFun := fun q =>
-        { toFun := fun t => (1 - (q.1 : ℝ)) • q.2 t + (q.1 : ℝ) • Path.segment a b t
-          continuous_toFun := by fun_prop
-          source' := by simp [← add_smul]
-          target' := by simp [← add_smul] }
-      continuous_toFun := continuous_uncurry_iff.1 <| by
-        change Continuous fun p : (I × Path a b) × I =>
-          (1 - (p.1.1 : ℝ)) • p.1.2 p.2 + (p.1.1 : ℝ) • Path.segment a b p.2
-        fun_prop }
-  refine (contractible_iff_id_nullhomotopic _).2 ⟨Path.segment a b, ⟨?_⟩⟩
-  exact
-    { toContinuousMap := K
-      map_zero_left := fun γ => Path.ext (funext fun t => by simp [K])
-      map_one_left := fun γ => Path.ext (funext fun t => by simp [K]) }
-
-end Path

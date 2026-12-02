@@ -17,6 +17,7 @@ import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Path.Extend.Basic
 import TauCeti.Topology.Path.Map
+import TauCeti.Topology.Path.Segment
 import TauCeti.Topology.PathSpace.Loop
 import TauCeti.Topology.PathSpace.Prepend
 
@@ -869,22 +870,16 @@ private def twistSeg (c d : ℝ) (m : Path ((c, 0) : ℝ × ℝ) (c, 1)) : Path 
 private def conjSeg (c d : ℝ) : Path ((d, 0) : ℝ × ℝ) (d, 1) :=
   twistSeg c d (Path.segment (c, 0) (c, 1))
 
-private theorem continuous_segment_family {Y : Type*} [TopologicalSpace Y] {f g : Y → ℝ × ℝ}
-    (hf : Continuous f) (hg : Continuous g) : Continuous ↿fun y => Path.segment (f y) (g y) := by
-  change Continuous fun q : Y × I => Path.segment (f q.1) (g q.1) q.2
-  simp only [Path.segment_apply, AffineMap.lineMap_apply_module]
-  fun_prop
-
 private theorem continuous_twistSeg_family {Y : Type*} [TopologicalSpace Y] {c d : Y → ℝ}
     (hc : Continuous c) (hd : Continuous d) (m : ∀ y, Path ((c y, 0) : ℝ × ℝ) (c y, 1))
     (hm : Continuous ↿m) : Continuous ↿fun y => twistSeg (c y) (d y) (m y) :=
   Path.trans_continuous_family _
-    (Path.symm_continuous_family _ (continuous_segment_family (by fun_prop) (by fun_prop))) _
-    (Path.trans_continuous_family _ hm _ (continuous_segment_family (by fun_prop) (by fun_prop)))
+    (Path.symm_continuous_family _ (segment_continuous_family (by fun_prop) (by fun_prop))) _
+    (Path.trans_continuous_family _ hm _ (segment_continuous_family (by fun_prop) (by fun_prop)))
 
 private theorem continuous_conjSeg_family {Y : Type*} [TopologicalSpace Y] {c d : Y → ℝ}
     (hc : Continuous c) (hd : Continuous d) : Continuous ↿fun y => conjSeg (c y) (d y) :=
-  continuous_twistSeg_family hc hd _ (continuous_segment_family (by fun_prop) (by fun_prop))
+  continuous_twistSeg_family hc hd _ (segment_continuous_family (by fun_prop) (by fun_prop))
 
 /-- The path in the space of paths traced by a continuous family of paths. -/
 private def ofFamily {a b : X} (f : I → Path a b) (hf : Continuous f) : Path (f 0) (f 1) :=
@@ -916,10 +911,6 @@ private theorem planeMap_segment_apply (H : C(I × I, X)) (a b : ℝ × ℝ) (u 
     AffineMap.lineMap_apply_module]
   congr 1
 
-private theorem comp_symm_eq_symm {Y : Type*} [TopologicalSpace Y] {f : Y → X} {a b : Y}
-    {a' b' : X} {Γ : Path a b} {γ : Path a' b'} (h : f ∘ Γ = γ) : f ∘ Γ.symm = γ.symm :=
-  funext fun t => congrFun h (σ t)
-
 /-- **The lift of a conjugated loop.** If the square takes the same values on its bottom and top
 edges, the bottom edge from `c` to `d` lifts a path `r` and `m` lifts a loop `ℓ` at its start,
 then `twistSeg c d m` lifts the conjugate `r⁻¹ ⬝ ℓ ⬝ r`. -/
@@ -932,7 +923,7 @@ private theorem planeMap_comp_twistSeg {H : C(I × I, X)} (hH : ∀ s, H (s, 1) 
     rw [← congrFun hr u, Function.comp_apply, Function.comp_apply, planeMap_segment_apply,
       planeMap_segment_apply]
     simp [hH]
-  exact comp_trans_eq_trans_iff.2 ⟨comp_symm_eq_symm hr, comp_trans_eq_trans_iff.2 ⟨hm, hr'⟩⟩
+  exact comp_trans_eq_trans_iff.2 ⟨comp_symm_eq_symm_iff.2 hr, comp_trans_eq_trans_iff.2 ⟨hm, hr'⟩⟩
 
 private theorem planeMap_comp_extend {H : C(I × I, X)} {a b : ℝ × ℝ} {a' b' : X}
     {Γ : Path a b} {γ : Path a' b'} (h : planeMap H ∘ Γ = γ) : planeMap H ∘ Γ.extend = γ.extend :=
@@ -945,17 +936,6 @@ private def planeLoopMap (H : C(I × I, X)) {z : X} (h₀ : z = planeMap H (1, 0
   toFun γ := (γ.map (planeMap H).continuous).cast h₀ h₁
   continuous_toFun := continuous_induced_rng.2 <|
     (ContinuousMap.continuous_postcomp (planeMap H)).comp continuous_induced_dom
-
-/-- A path of loops which is the image of a path `Λ` in a simply connected space has the path
-class of `Λ` inside the image, and runs between the images of the end points of `Λ`. -/
-private theorem heq_pathClass_and_mk_eq {Y Z : Type*} [TopologicalSpace Y] [SimplyConnectedSpace Y]
-    [TopologicalSpace Z] (L : C(Y, Z)) {a b : Z} {u v : Y} (A : Path a b) (Λ : Path u v)
-    (h : ∀ s, A s = L (Λ s)) :
-    FundamentalGroupoid.fromPath (Homotopic.Quotient.mk A) ≍ L.pathClass u v ∧
-      FundamentalGroupoid.mk a = .mk (L u) ∧ FundamentalGroupoid.mk b = .mk (L v) :=
-  ⟨L.fromPath_heq_pathClass Λ A h,
-    congrArg _ (A.source.symm.trans ((h 0).trans (congrArg L Λ.source))),
-    congrArg _ (A.target.symm.trans ((h 1).trans (congrArg L Λ.target)))⟩
 
 /-! The five paths in the space of paths in the plane from `(1, 0)` to `(1, 1)` which lift the
 paths of loops compared in `ContinuousMap.HomotopyWith.conjLoopHom_trans`. -/
@@ -1028,8 +1008,7 @@ private theorem liftConjLeft_target :
 private theorem liftRefl_target :
     twistSeg (1 / 2) 1 (reflReparamHomotopy.eval (σ 1)) =
       conjSeg ((1 + ((0 : I) : ℝ)) / 2) 1 := by
-  rw [unitInterval.symm_one, Homotopy.eval_zero, Set.Icc.coe_zero, add_zero]
-  rfl
+  rw [unitInterval.symm_one, Homotopy.eval_zero, Set.Icc.coe_zero, add_zero, conjSeg]
 
 private theorem liftConjRight_target :
     conjSeg ((1 + ((1 : I) : ℝ)) / 2) 1 = conjSeg ((1 : I) : ℝ) 1 := by
@@ -1097,10 +1076,6 @@ private theorem projIcc_eq_of_eq {r : ℝ} {v : I} (h : r = v) :
     Set.projIcc 0 1 zero_le_one r = v := by
   rw [h, Set.projIcc_val]
 
-private theorem subpath_apply' {a b : X} (γ : Path a b) (s t u : I) :
-    γ.subpath s t u = γ (Set.Icc.convexComb s t u) :=
-  (rfl)
-
 private theorem planeMap_segment_horizontal (c d : ℝ) (u : I) :
     Path.planeMap (transSquare F G) (Path.segment ((c, 0) : ℝ × ℝ) (d, 0) u) =
       F.trans G (Set.projIcc 0 1 zero_le_one ((1 - u) * c + u * d), 0) := by
@@ -1122,8 +1097,9 @@ private theorem planeMap_comp_segment_tail (a : I) :
     Path.planeMap (transSquare F G) ∘ Path.segment (((a : ℝ), 0) : ℝ × ℝ) (1, 0) =
       ((F.trans G).basepointPath.subpath a 1).cast rfl (F.trans G).basepointPath.target.symm := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, subpath_apply',
-    basepointPath_apply, projIcc_eq_of_eq (v := Set.Icc.convexComb a 1 u) (by simp)]
+  rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, Path.coe_subpath,
+    Function.comp_apply, basepointPath_apply,
+    projIcc_eq_of_eq (v := Set.Icc.convexComb a 1 u) (by simp)]
 
 private theorem planeMap_comp_segment_loop (a : I) :
     Path.planeMap (transSquare F G) ∘ Path.segment (((a : ℝ), 0) : ℝ × ℝ) ((a : ℝ), 1) =
@@ -1135,8 +1111,8 @@ private theorem planeMap_comp_segment_tail_left (a : I) :
     Path.planeMap (transSquare F G) ∘ Path.segment (((a : ℝ) / 2, 0) : ℝ × ℝ) (1 / 2, 0) =
       (F.basepointPath.subpath a 1).cast rfl F.basepointPath.target.symm := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, subpath_apply',
-    basepointPath_apply, ← trans_apply_projIcc_half F G]
+  rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, Path.coe_subpath,
+    Function.comp_apply, basepointPath_apply, ← trans_apply_projIcc_half F G]
   congr 3
   simp only [Set.Icc.coe_convexComb, Set.Icc.coe_one]
   ring
@@ -1151,8 +1127,8 @@ private theorem planeMap_comp_segment_tail_right (a : I) :
     Path.planeMap (transSquare F G) ∘ Path.segment (((1 + (a : ℝ)) / 2, 0) : ℝ × ℝ) (1, 0) =
       (G.basepointPath.subpath a 1).cast rfl G.basepointPath.target.symm := by
   refine funext fun u => ?_
-  rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, subpath_apply',
-    basepointPath_apply, ← trans_apply_projIcc_one_add_half F G]
+  rw [Function.comp_apply, planeMap_segment_horizontal, Path.cast_coe, Path.coe_subpath,
+    Function.comp_apply, basepointPath_apply, ← trans_apply_projIcc_one_add_half F G]
   congr 3
   simp only [Set.Icc.coe_convexComb, Set.Icc.coe_one]
   ring
@@ -1261,23 +1237,23 @@ private theorem fromPath_conjLoopPath_trans_heq :
     (γ₂.target.symm.trans ((F.trans G).apply_one 1).symm).trans (Path.planeMap_coe K 1 1).symm
   set L := Path.planeLoopMap K h₀ h₁
   -- the five paths of loops are the images under `L` of the lifted paths
-  obtain ⟨p₁, -⟩ := Path.heq_pathClass_and_mk_eq L _ Path.liftConj
+  obtain ⟨p₁, -⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftConj _
     fun a => Path.ext (planeMap_comp_conjSeg F G a).symm
-  obtain ⟨p₂, o₂⟩ := Path.heq_pathClass_and_mk_eq L
-    (Path.conjLoopTransPath F.basepointPath G.basepointPath γ₀) Path.liftTrans
+  obtain ⟨p₂, o₂⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftTrans
+    (Path.conjLoopTransPath F.basepointPath G.basepointPath γ₀)
     fun s => Path.ext <| funext fun t => by
       rw [Path.conjLoopTransPath_apply]
       exact (congrFun (Path.planeMap_comp_extend (planeMap_comp_conjSeg_zero F G)) _).symm.trans
         (congrArg (Path.planeMap K) (Path.Homotopy.reparam_apply (Path.conjSeg 0 1)
           Path.conjTransReparam.continuous Path.conjTransReparam.source
           Path.conjTransReparam.target (s, t)).symm)
-  obtain ⟨p₃, o₃⟩ := Path.heq_pathClass_and_mk_eq L
-    (F.conjLoopPath.map G.basepointPath.conjLoop.continuous) Path.liftConjLeft
+  obtain ⟨p₃, o₃⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftConjLeft
+    (F.conjLoopPath.map G.basepointPath.conjLoop.continuous)
     fun a => Path.ext (planeMap_comp_twistSeg_conjSeg F G a).symm
-  obtain ⟨p₄, o₄⟩ := Path.heq_pathClass_and_mk_eq L
-    ((Path.conjLoopReflPath γ₁).map G.basepointPath.conjLoop.continuous).symm Path.liftRefl
+  obtain ⟨p₄, o₄⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftRefl
+    ((Path.conjLoopReflPath γ₁).map G.basepointPath.conjLoop.continuous).symm
     fun a => Path.ext (planeMap_comp_twistSeg_reparam F G (σ a)).symm
-  obtain ⟨p₅, o₅⟩ := Path.heq_pathClass_and_mk_eq L G.conjLoopPath Path.liftConjRight
+  obtain ⟨p₅, o₅⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftConjRight G.conjLoopPath
     fun a => Path.ext (planeMap_comp_conjSeg_right F G a).symm
   -- consecutive lifted paths share their end points, so the classes compose
   have c₄₅ := L.comp_heq_pathClass
@@ -1310,6 +1286,8 @@ theorem conjLoopHom_trans :
       (Path.Homotopic.Quotient.mk P)) = FundamentalGroupoid.fromPath
         (Path.Homotopic.Quotient.mk P.symm) := fun P => by
     rw [← Groupoid.inv_eq_inv]
+    -- the groupoid inverse in the fundamental groupoid is defined on representatives as
+    -- `Path.symm`, so on the class of `P` it is the class of `P.symm` by definition
     rfl
   have hF : (FundamentalGroupoid.map G.basepointPath.conjLoop).map
       (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk F.conjLoopPath)) =

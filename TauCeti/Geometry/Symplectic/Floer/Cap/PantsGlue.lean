@@ -435,9 +435,10 @@ variable {X' : ℝ → (x : M) → TangentSpace I x} {x' : contractiblePeriodicS
 for cylinders `F` from `x₁` to `x'` and `G` from `x'` to `x₀`, such as two Floer cylinders into
 which a cylinder breaks at `x'`, lifting a cap class of `x₁` along the glued cylinder `F.trans G`
 is lifting it along `F` and then along `G`. -/
+@[simp]
 theorem transportAlong_trans (q : OrbitCapClass ω c x₁) :
     transportAlong (F.trans G) q = transportAlong G (transportAlong F q) :=
-  toSphericalCapClass.injective (by simp [SphericalCapClass.transportAlong_trans])
+  toSphericalCapClass.injective (by simp)
 
 variable [PathConnectedSpace M]
 

@@ -17,6 +17,8 @@ path, and records the coercion of the image path only for its continuous special
 It also records that a map carries the concatenation of two composable paths onto the
 concatenation of two composable paths exactly when it carries each path onto the corresponding
 one (`Path.comp_trans_eq_trans_iff`); unlike `Path.map_trans`, the map need not be continuous.
+Likewise it carries a reversed path onto a reversed path exactly when it carries the path onto the
+other one (`Path.comp_symm_eq_symm_iff`).
 Continuous multiplicative maps preserve pointwise path products, with endpoint transports, both
 for arbitrary paths and for loops at `1`.
 
@@ -25,6 +27,7 @@ for arbitrary paths and for loops at `1`.
 * `Path.map'_coe` -- the image path `γ.map' h` is the composite `f ∘ γ`.
 * `Path.comp_trans_eq_trans_iff` -- `f ∘ Γ.trans Γ' = γ.trans γ'` if and only if
   `f ∘ Γ = γ` and `f ∘ Γ' = γ'`.
+* `Path.comp_symm_eq_symm_iff` -- `f ∘ Γ.symm = γ.symm` if and only if `f ∘ Γ = γ`.
 * `Path.map_mul` -- mapping a pointwise product gives the pointwise product of the image paths.
 * `Path.cast_map_cast_mul` -- the based-loop form for a map preserving the unit.
 -/
@@ -61,6 +64,13 @@ theorem comp_trans_eq_trans_iff {z : X} {a b c : Y} {f : X → Y} {Γ : Path x y
         he ((t + 1) / 2)
   · funext t
     simp only [Function.comp_apply, trans_apply, apply_dite f, ← h, ← h']
+
+/-- A map `f` carries the reverse `Γ.symm` onto `γ.symm` if and only if it carries `Γ` onto
+`γ`. -/
+theorem comp_symm_eq_symm_iff {a b : Y} {f : X → Y} {Γ : Path x y} {γ : Path a b} :
+    f ∘ Γ.symm = γ.symm ↔ f ∘ Γ = γ :=
+  ⟨fun h ↦ funext fun t ↦ by simpa using congrFun h (unitInterval.symm t),
+    fun h ↦ funext fun t ↦ congrFun h (unitInterval.symm t)⟩
 
 /-- A continuous multiplicative map preserves pointwise path products, after transporting the
 endpoints along the multiplicativity equalities. -/

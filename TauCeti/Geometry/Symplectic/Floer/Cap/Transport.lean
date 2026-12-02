@@ -344,6 +344,7 @@ theorem transportAlong_refl {γ : Ω X x} (D : RawCap γ) :
 /-- **Transport along a concatenation of free homotopies of loops** is transport along the first
 and then along the second: following a cap along the cylinder glued from two cylinders at a
 common loop is following it along each of them in turn. -/
+@[simp]
 theorem transportAlong_trans {z : X} {γ₂ : Ω X z}
     (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
     (G : HomotopyWith (γ₁ : C(I, X)) γ₂ fun g => g 0 = g 1) (D : RawCap γ₀) :
@@ -531,6 +532,7 @@ theorem transportAlong_refl {γ : Ω X x} (q : SphericalCapClass ω c γ) :
 
 /-- **Transport of cap classes along a concatenation of free homotopies of loops** is transport
 along the first and then along the second. -/
+@[simp]
 theorem transportAlong_trans {z : X} {γ₂ : Ω X z}
     (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
     (G : HomotopyWith (γ₁ : C(I, X)) γ₂ fun g => g 0 = g 1) (q : SphericalCapClass ω c γ₀) :

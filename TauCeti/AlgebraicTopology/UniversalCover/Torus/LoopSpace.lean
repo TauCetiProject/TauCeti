@@ -12,6 +12,7 @@ public import TauCeti.Topology.Covering.Quotient
 public import TauCeti.Topology.Homotopy.GenLoop.Contractible
 public import TauCeti.Topology.Homotopy.GenLoop.Covering
 public import TauCeti.Topology.Homotopy.GenLoop.Loop
+public import TauCeti.Topology.Path.Segment
 public import TauCeti.Topology.PathSpace.Moore.Covering
 public import TauCeti.Topology.PathSpace.Moore.Homotopy
 public import Mathlib.Topology.Homotopy.Affine
