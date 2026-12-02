@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.NumberTheory.Padics.Factorial
 
 /-!
@@ -23,7 +22,8 @@ provided `2 ≤ x`, `x ^ 64 ≤ x₁ ≤ b`, `k ≤ 3 * x ^ 5`, and `s ≤ 32 * 
 
 The interval and the budget follow `New.Data.lossProduct` and
 `New.Data.error_le_padicValNat_lossProduct` in `grh/src/New/Derivatives/Sharpness/NearPairs.lean`.
-The three-factor factorial splitting estimate follows
+The generic three-factor factorial splitting estimate is provided by
+`TauCeti.multiplicity_factorial_add_add_le` in the imported Padics factorial module; its source is
 `New.Data.padicValNat_factorial_add_add_le` in that same file.
 
 The source is [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
@@ -56,13 +56,17 @@ theorem lossProduct_def (b k : ℝ) (l : ℕ) : lossProduct b k l =
   rw [lossProduct_def, Nat.sub_eq_zero_of_le hl]
   simp
 
+/-- The loss interval is a product of positive natural numbers. -/
+theorem lossProduct_pos (b k : ℝ) (l : ℕ) : 0 < lossProduct b k l := by
+  rw [lossProduct_def]
+  exact Nat.ascFactorial_pos (l - lossFactorCount b k) (lossFactorCount b k)
+
 /-- The multiplicity of `p` in the loss product is at least that in the factorial of its length. -/
 theorem multiplicity_factorial_lossFactorCount_le (p : ℕ) (b k : ℝ) (l : ℕ) :
     multiplicity p (lossFactorCount b k).factorial ≤ multiplicity p (lossProduct b k l) := by
   by_cases hp : p = 1
   · simp [hp]
-  have hloss : 0 < lossProduct b k l :=
-    Nat.ascFactorial_pos (l - lossFactorCount b k) (lossFactorCount b k)
+  have hloss : 0 < lossProduct b k l := lossProduct_pos b k l
   exact (Nat.finiteMultiplicity_iff.2 ⟨hp, hloss⟩).pow_dvd_iff_le_multiplicity.mp
     ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_ascFactorial _ _))
 
@@ -79,7 +83,7 @@ theorem multiplicity_factorial_le_add_lossProduct (p : ℕ) [Fact p.Prime] (b k 
     multiplicity p l.factorial ≤ multiplicity p (l - lossFactorCount b k).factorial +
       multiplicity p (lossProduct b k l) := by
   have hloss : lossProduct b k l ≠ 0 :=
-    (Nat.ascFactorial_pos (l - lossFactorCount b k) (lossFactorCount b k)).ne'
+    (lossProduct_pos b k l).ne'
   rw [← Nat.multiplicity_mul (Nat.factorial_ne_zero _) hloss, factorial_sub_mul_lossProduct]
   exact (multiplicity_dvd_iff_le (Nat.factorial_ne_zero _)).mp
     ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_factorial (le_max_left _ _)))
@@ -192,39 +196,5 @@ theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} (hp : 1 < p)
       linarith only [hfixed, hsmall]
     _ ≤ _ := by linarith only [hval, div_nonneg hb0.le hkp0.le]
 
-/-- Splitting a jet order into three degrees loses at most `3 (log b + 2)` from its factorial
-valuation when the total order is at most `2b`. This holds also at the prime `2`. -/
-theorem multiplicity_factorial_add_add_le {p b u v w : ℕ} [hp : Fact p.Prime]
-    (h : u + v + w ≤ 2 * b) :
-    (multiplicity p (u + v + w).factorial : ℝ) ≤
-      multiplicity p u.factorial + multiplicity p v.factorial +
-        multiplicity p w.factorial + 3 * (Real.log b + 2) := by
-  rcases b.eq_zero_or_pos with rfl | hb
-  · have hu : u = 0 := by omega
-    have hv : v = 0 := by omega
-    have hw : w = 0 := by omega
-    norm_num [hu, hv, hw]
-  have hsplit₃ : multiplicity p (u + v + w).factorial ≤
-      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * Nat.log p (2 * b) := by
-    have h₁ := Nat.log_mono_right (b := p) (show u + v ≤ 2 * b by omega)
-    have h₂ := Nat.log_mono_right (b := p) h
-    have huv := TauCeti.multiplicity_factorial_add_le (p := p) u v
-    have huvw := TauCeti.multiplicity_factorial_add_le (p := p) (u + v) w
-    omega
-  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
-  have hlogp : (2 / 3 : ℝ) < Real.log p :=
-    (by linarith [log_two_gt_d9] : (2 / 3 : ℝ) < Real.log 2).trans_le (log_le_log (by norm_num) hp')
-  have hℓ := Real.natLog_le_logb (2 * b) p
-  rw [Real.logb, le_div_iff₀ (by linarith : 0 < log (p : ℝ))] at hℓ
-  push_cast at hℓ
-  rw [log_mul (by norm_num) (by positivity)] at hℓ
-  have hbound : 2 * (Nat.log p (2 * b) : ℝ) ≤ 3 * (Real.log b + 2) := by
-    nlinarith only [hℓ, log_two_lt_d9, mul_le_mul_of_nonneg_left hlogp.le
-      (Nat.cast_nonneg (Nat.log p (2 * b)) : (0 : ℝ) ≤ Nat.log p (2 * b))]
-  have hreal : (multiplicity p (u + v + w).factorial : ℝ) ≤
-      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * (Nat.log p (2 * b) : ℝ) := by exact_mod_cast hsplit₃
-  linarith only [hreal, hbound]
 
 end TauCeti.OneSidedBound
