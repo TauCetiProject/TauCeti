@@ -17,10 +17,12 @@ Dimension-counting criteria for nontrivial submodule intersection: two subspaces
 finite-dimensional space whose dimensions sum to more than the ambient dimension meet
 nontrivially, as do three subspaces whose dimensions sum to more than twice the ambient dimension,
 and a subspace of rank greater than the rank of a linear map `f` meets `ker f`
-nontrivially. Dually, the preimage of a subspace `W` under a linear map out of an
-`m`-dimensional space has codimension at most the codimension of `W`; without finiteness, the
-codimension (the rank of the quotient) of a preimage is at most that of the submodule, and the
-codimension of an intersection is at most the sum of the codimensions. A set spans a subspace of
+nontrivially. Two distinct hyperplanes of a finite-dimensional space meet in a subspace of
+codimension two (`Submodule.finrank_inf_add_two_eq_of_ne`). Dually, the preimage of a subspace
+`W` under a linear map out of an `m`-dimensional space has codimension at most the codimension
+of `W`; without finiteness, the codimension (the rank of the quotient) of a preimage is at most
+that of the submodule, and the codimension of an intersection is at most the sum of the
+codimensions. A set spans a subspace of
 dimension at least `n` exactly when it contains `n` linearly independent vectors, and a subspace
 of rank at least `k` contains a subspace of rank exactly `k`; for `1 ≤ k ≤ rank E`, every
 vector lies in a subspace of rank exactly `k`. Two disjoint subspaces of a
@@ -100,6 +102,18 @@ theorem inf_ne_bot_of_finrank_lt [FiniteDimensional 𝕜 E] {V W : Submodule �
     (h : finrank 𝕜 E < finrank 𝕜 V + finrank 𝕜 W) : V ⊓ W ≠ ⊥ := fun hbot =>
   absurd (Submodule.finrank_add_finrank_le_of_disjoint (disjoint_iff.mpr hbot))
     (by omega)
+
+/-- Two distinct hyperplanes of a finite-dimensional space meet in a subspace of codimension
+two. -/
+theorem finrank_inf_add_two_eq_of_ne [FiniteDimensional 𝕜 E] {P Q : Submodule 𝕜 E}
+    (hP : finrank 𝕜 P + 1 = finrank 𝕜 E) (hQ : finrank 𝕜 Q + 1 = finrank 𝕜 E) (hPQ : P ≠ Q) :
+    finrank 𝕜 ↥(P ⊓ Q) + 2 = finrank 𝕜 E := by
+  have hlt : P < P ⊔ Q := lt_of_le_of_ne le_sup_left fun h ↦
+    hPQ (eq_of_le_of_finrank_eq (h ▸ le_sup_right) (by omega)).symm
+  have h₁ := finrank_lt_finrank_of_lt hlt
+  have h₂ := (P ⊔ Q).finrank_le
+  have h₃ := finrank_sup_add_finrank_inf_eq P Q
+  omega
 
 /-
 Call sites supply `E` explicitly. Leaving it to unification makes the elaborator look for an
