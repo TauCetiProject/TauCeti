@@ -67,6 +67,7 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 
 * `Matrix.mulVec_mulVec_eq_zero_of_sq_eq_zero`: a square-zero matrix annihilates every
   vector in two multiplications.
+* `Matrix.scalar_mulVec`: a scalar matrix acts on vectors by multiplication by the scalar.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
 * `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
@@ -113,6 +114,12 @@ variable {m n : Type*} [Fintype n]
 theorem mulVec_mulVec_eq_zero_of_sq_eq_zero [DecidableEq n] {R : Type*} [Semiring R]
     {M : Matrix n n R} (hM : M ^ 2 = 0) (v : n → R) : M *ᵥ M *ᵥ v = 0 := by
   rw [mulVec_mulVec, ← sq, hM, zero_mulVec]
+
+/-- A scalar matrix acts on vectors by multiplication by the scalar. This is
+`Matrix.diagonal_const_mulVec` for `Matrix.scalar`. -/
+theorem scalar_mulVec [DecidableEq n] {R : Type*} [Semiring R] (c : R) (v : n → R) :
+    scalar n c *ᵥ v = c • v := by
+  rw [scalar_apply, diagonal_const_mulVec]
 
 section NonUnitalNonAssocSemiring
 

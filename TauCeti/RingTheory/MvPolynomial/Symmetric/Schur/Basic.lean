@@ -59,7 +59,9 @@ involution, and it lives downstream in
 
 ## Main results
 
-* `TauCeti.coeff_diagramSchurPoly`: the coefficients of a Schur polynomial are the images of the
+* `TauCeti.BoundedSSYT.eq_highestWeight_of_weight_eq`: the highest-weight tableau is the only
+  bounded tableau of its weight.
+* `TauCeti.coeff_diagramSchurPoly`:the coefficients of a Schur polynomial are the images of the
   Kostka numbers, `TauCeti.coeff_schurPoly` is its form in an arbitrary finite alphabet, and
   `TauCeti.coeff_schurPoly_partWeight` reads it at the exponent of a partition.
 * `TauCeti.eval_diagramSchurPoly`: evaluating a Schur polynomial sums the monomials of its
@@ -117,6 +119,14 @@ alphabet occurs. -/
 theorem mapDomain_weight (T : BoundedSSYT N μ) :
     Finsupp.mapDomain Fin.val (weight T) = SemistandardYoungTableau.content T.val :=
   Finsupp.mapDomain_comapDomain _ Fin.val_injective _ (support_content_subset_range T)
+
+/-- **The highest-weight tableau is the only bounded tableau of its weight.** -/
+theorem eq_highestWeight_of_weight_eq (hμ : μ.colLen 0 ≤ N) {T : BoundedSSYT N μ}
+    (h : weight T = weight (highestWeight hμ)) : T = highestWeight hμ := by
+  refine Subtype.ext ((SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen ?_).trans
+    (val_highestWeight hμ).symm)
+  rw [← mapDomain_weight, h, mapDomain_weight, val_highestWeight,
+    SemistandardYoungTableau.content_highestWeight]
 
 /-- The sum of the weight of a bounded tableau of shape `μ` is the number of cells of `μ`: every
 cell carries exactly one letter. -/

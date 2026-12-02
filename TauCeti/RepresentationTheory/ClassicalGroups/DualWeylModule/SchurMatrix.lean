@@ -9,7 +9,10 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
+import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 
 /-!
@@ -80,8 +83,15 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector`: `S(z) *ᵥ ev_y = ev_{z * y}`.
+* `TauCeti.DualWeylModule.evalVector_submatrix_one` and
+  `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_submatrix_one`: for `μ` with at most `N`
+  rows, the evaluation vector at the identity frame `y₀`, the first `μ.colLen 0` columns of the
+  identity matrix, is the basis vector at the highest-weight tableau, and every evaluation vector
+  is one of its translates.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
+* `TauCeti.DualWeylModule.apply_eq_zero_of_commute_schurMatrix_diagonal`: over an infinite domain,
+  a matrix commuting with the Schur matrices of the diagonal matrices preserves the weight spaces.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
   `TauCeti.DualWeylModule.trace_schurMatrix_diagonal_mul_det`: the character is the Schur
   polynomial, and Weyl's character formula in the cross-multiplied form: the character times the
@@ -286,6 +296,75 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
 
+/-- **Every evaluation vector is a translate of the one at the identity frame** `y₀`, the first
+`μ.colLen 0` columns of the identity matrix: `S(y * y₀ᵀ) *ᵥ ev_{y₀} = ev_y`, since
+`y * y₀ᵀ * y₀ = y`. -/
+theorem schurMatrix_mulVec_evalVector_submatrix_one (hμ : μ.colLen 0 ≤ N)
+    (y : Matrix (Fin N') (Fin (μ.colLen 0)) R) :
+    schurMatrix μ (y * (1 : Matrix (Fin N) (Fin N) R).submatrix (Fin.castLE hμ) id) *ᵥ
+        evalVector μ le_rfl ((1 : Matrix (Fin N) (Fin N) R).submatrix id (Fin.castLE hμ)) =
+      evalVector μ le_rfl y := by
+  rw [schurMatrix_mulVec_evalVector, Matrix.mul_assoc, ← Fin.coe_castLEEmb hμ,
+    submatrix_one_mul_submatrix_one, Matrix.mul_one]
+
+/-- A tableau at which the evaluation vector of the identity frame is nonzero is the
+highest-weight tableau. -/
+private theorem eq_highestWeight_of_evalVector_submatrix_one_ne_zero (hμ : μ.colLen 0 ≤ N)
+    {U : BoundedSSYT N μ}
+    (hU : evalVector μ le_rfl ((1 : Matrix (Fin N) (Fin N) R).submatrix id (Fin.castLE hμ)) U ≠ 0) :
+    U = BoundedSSYT.highestWeight hμ := by
+  -- The entries of the identity frame, as a function of the pairs of indices.
+  have hy : (fun p : Fin N × Fin (μ.colLen 0) =>
+      (1 : Matrix (Fin N) (Fin N) R).submatrix id (Fin.castLE hμ) p.1 p.2) =
+      fun p => if (p.1 : ℕ) = p.2 then 1 else 0 := by
+    funext p
+    simp only [submatrix_apply]
+    -- `simp` does not see through the application of the matrix `1`, so rewrite its entry.
+    rw [Matrix.one_apply]
+    simp [Fin.ext_iff]
+  rw [evalVector_apply, hy, bideterminant_eq_prod_range _ _ _ _ le_rfl, map_prod] at hU
+  -- In each column `j`, the entry in row `a` is `a`: the column minor of the identity frame is
+  -- nonzero, so its rows are the first letters, and a strictly increasing column holding the
+  -- first `k` letters is `0, …, k - 1`.
+  have hcol (j : ℕ) (hj : j < μ.rowLen 0) (a : Fin (μ.colLen j)) : U.val a j = a := by
+    have h := mt (Finset.prod_eq_zero (Finset.mem_range.mpr hj)) hU
+    rw [columnMinor_def, mvPolynomialMinor_eq_det_submatrix, RingHom.map_det] at h
+    -- Every entry of the column is smaller than its length, otherwise a row of the minor is zero.
+    have hlt (b : Fin (μ.colLen j)) : U.val b j < μ.colLen j := by
+      by_contra! hb
+      refine h (det_eq_zero_of_row_eq_zero b fun c => ?_)
+      simp only [RingHom.mapMatrix_apply, map_apply, submatrix_apply, mvPolynomialX_apply,
+        eval_X, val_ssytFilling, Fin.val_castLE]
+      exact ite_eq_right_iff.mpr fun h => absurd h (by omega)
+    have hmono : StrictMono fun b : Fin (μ.colLen j) => (⟨U.val b j, hlt b⟩ : Fin (μ.colLen j)) :=
+      fun b c hbc => U.val.col_strict hbc (YoungDiagram.mem_iff_lt_colLen.mpr c.isLt)
+    exact congrArg Fin.val (congrFun hmono.eq_id a)
+  refine Subtype.ext (SemistandardYoungTableau.ext fun i j => ?_)
+  rw [BoundedSSYT.val_highestWeight, SemistandardYoungTableau.highestWeight_apply]
+  split_ifs with hij
+  · exact hcol j (YoungDiagram.mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le i) le_rfl hij))
+      ⟨i, YoungDiagram.mem_iff_lt_colLen.mp hij⟩
+  · exact U.val.zeros hij
+
+/-- **The evaluation vector at the identity frame** `y₀`, the first `μ.colLen 0` columns of the
+identity matrix, is the basis vector at the highest-weight tableau: the standard bideterminant of
+the highest-weight tableau is `1` at `y₀`, and every other one vanishes there. -/
+theorem evalVector_submatrix_one [DecidableEq (BoundedSSYT N μ)] (hμ : μ.colLen 0 ≤ N) :
+    evalVector μ le_rfl ((1 : Matrix (Fin N) (Fin N) R).submatrix id (Fin.castLE hμ)) =
+      Pi.single (BoundedSSYT.highestWeight hμ) 1 := by
+  ext U
+  by_cases hU : U = BoundedSSYT.highestWeight hμ
+  · subst hU
+    rw [Pi.single_eq_same, evalVector_apply, bideterminant_eq_prod_range _ _ _ _ le_rfl, map_prod]
+    refine Finset.prod_eq_one fun j _ => ?_
+    rw [columnMinor_def, mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
+    refine (congrArg det ?_).trans det_one
+    ext a b
+    simp [Matrix.one_apply, Fin.ext_iff, YoungDiagram.mem_iff_lt_colLen.mpr a.isLt]
+  · rw [Pi.single_eq_of_ne hU]
+    by_contra h
+    exact hU (eq_highestWeight_of_evalVector_submatrix_one_ne_zero μ hμ h)
+
 /-! ### Diagonal matrices and the character -/
 
 /-- **Diagonal matrices act diagonally.** The Schur matrix of `diagonal x` is diagonal, with entry
@@ -296,6 +375,29 @@ theorem schurMatrix_diagonal [DecidableEq (BoundedSSYT N μ)] (x : Fin N → R) 
   intro T
   rw [mvPolynomialMulLeft_diagonal_bideterminant]
   simp [diagonal_apply, ite_smul, BoundedSSYT.weight_apply]
+
+/-- Over an infinite domain, two tableaux of different weights are separated by a value of the
+corresponding monomials. -/
+private theorem exists_prod_pow_weight_ne [IsDomain R] [Infinite R] {T U : BoundedSSYT N μ}
+    (h : BoundedSSYT.weight T ≠ BoundedSSYT.weight U) :
+    ∃ x : Fin N → R, ∏ a, x a ^ BoundedSSYT.weight T a ≠ ∏ a, x a ^ BoundedSSYT.weight U a := by
+  by_contra! hx
+  refine h ((monomial_left_inj (R := R) one_ne_zero).mp (MvPolynomial.funext fun x => ?_))
+  simpa [eval_monomial, Finsupp.prod_fintype] using hx x
+
+/-- **Weight spaces.** Over an infinite domain, a matrix that commutes with the Schur matrices of
+all diagonal matrices has no entries between tableaux of different weights: by
+`TauCeti.DualWeylModule.schurMatrix_diagonal`, its entry at `T` and `U` is multiplied on both sides
+by the monomials of the weights of `T` and `U`. -/
+theorem apply_eq_zero_of_commute_schurMatrix_diagonal [IsDomain R] [Infinite R]
+    {A : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R}
+    (hA : ∀ x : Fin N → R, Commute A (schurMatrix μ (diagonal x))) {T U : BoundedSSYT N μ}
+    (h : BoundedSSYT.weight T ≠ BoundedSSYT.weight U) : A T U = 0 := by
+  classical
+  obtain ⟨x, hx⟩ := exists_prod_pow_weight_ne (R := R) μ h
+  have hc := (hA x).symm
+  rw [schurMatrix_diagonal] at hc
+  exact apply_eq_zero_of_commute_diagonal hc hx
 
 /-- **Homogeneity.** The Schur matrix of `t • z` is `t ^ |μ|` times that of `z`, `|μ|` the number
 of cells of `μ`. -/
