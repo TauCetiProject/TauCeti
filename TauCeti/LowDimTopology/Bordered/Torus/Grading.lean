@@ -187,12 +187,12 @@ theorem coeff_torusBoundedRho₁₂TypeD_mem_homogeneousMatrices {t : T}
       := by
     conv_rhs => rw [← ht]
     rw [grading_single_eq_mul (by decide : (0 : Fin 4) ≤ 1) (by decide : (1 : Fin 4) ≤ 2),
-      mul_smul, mul_smul, ← smul_lambda_inv_smul, inv_smul_smul, inv_smul_smul]
+      mul_smul, mul_smul, ← smul_lambda_inv_smul_comm, inv_smul_smul, inv_smul_smul]
   -- The arrow `x → y₂` labelled `ρ₁`.
   have h₁ : (single (0 : Fin 4) 1 (by decide)).grading •
       (lambda⁻¹ : StrandGradingGroup (Fin 4)) • (single (0 : Fin 4) 1 (by decide)).grading⁻¹ • t =
         (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t := by
-    rw [smul_lambda_inv_smul, smul_inv_smul]
+    rw [smul_lambda_inv_smul_comm, smul_inv_smul]
   refine mem_homogeneousMatrices_iff.2 fun x y ↦ ?_
   fin_cases x <;> fin_cases y <;>
     simp only [torusBoundedRho₁₂TypeD_coeff, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
@@ -241,13 +241,14 @@ theorem coeff_torusChainTypeD_mem_homogeneousMatrices (n : ℕ) {t : T}
     · -- The arrow `x → γ₀` labelled `ρ₁`.
       refine oneStrandChord_mem_iSup R _ ?_
       rw [torusChainGrading_some, torusChainGrading_none, hl, Fin.val_zero, pow_zero, one_mul,
-        mul_smul, smul_lambda_inv_smul, smul_inv_smul]
+        mul_smul, smul_lambda_inv_smul_comm, smul_inv_smul]
     · exact zero_mem _
     · -- The arrow `x → γₙ` labelled `ρ₃`, which closes the loop.
       refine oneStrandChord_mem_iSup R _ ?_
       rw [torusChainGrading_some, torusChainGrading_none, hl, Fin.val_last]
       conv_rhs => rw [← ht]
-      rw [mul_smul, mul_smul, smul_lambda_inv_smul, smul_lambda_inv_smul, mul_smul, mul_smul]
+      rw [mul_smul, mul_smul, smul_lambda_inv_smul_comm, smul_lambda_inv_smul_comm, mul_smul,
+        mul_smul]
     · exact zero_mem _
   · rw [torusChainTypeD_coeff_none_right]
     exact zero_mem _

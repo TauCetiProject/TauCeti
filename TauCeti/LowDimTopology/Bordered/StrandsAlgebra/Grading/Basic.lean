@@ -418,7 +418,7 @@ theorem commute_lambda (g : StrandGradingGroup α) : Commute lambda g :=
 
 /-- Since `λ` is central, the action of `λ⁻¹` commutes with the action of any element of the
 grading group. -/
-theorem smul_lambda_inv_smul {T : Type*} [MulAction (StrandGradingGroup α) T]
+theorem smul_lambda_inv_smul_comm {T : Type*} [MulAction (StrandGradingGroup α) T]
     (g : StrandGradingGroup α) (t : T) :
     g • (lambda⁻¹ : StrandGradingGroup α) • t = (lambda⁻¹ : StrandGradingGroup α) • g • t := by
   rw [smul_smul, smul_smul, (commute_lambda g).inv_left.symm.eq]
