@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.MayerVietoris.Pair
+public import TauCeti.Topology.MayerVietoris
 
 /-!
 # Mayer–Vietoris for local homology with local coefficients
@@ -138,50 +139,32 @@ theorem isZero_twistedHomology_ofSubset_compl_empty (k : ℕ) :
 /-- **Vanishing of local homology along finite unions, with local coefficients.** Let `𝒢` be a
 family of closed sets which is closed under binary intersections and along each of which local
 homology with coefficients in `L` vanishes above degree `n`. Then local homology with coefficients
-in `L` vanishes above degree `n` along every finite union of members of `𝒢`. -/
+in `L` vanishes above degree `n` along every finite union of members of `𝒢`, by induction along
+the Mayer–Vietoris sequence (`TauCeti.mayerVietoris_induction_biUnion`). -/
 theorem isZero_twistedHomology_ofSubset_compl_biUnion {n : ℕ} {𝒢 : Set (Set X)}
     (hc : ∀ G ∈ 𝒢, IsClosed G) (hi : ∀ G ∈ 𝒢, ∀ G' ∈ 𝒢, G ∩ G' ∈ 𝒢)
     (hz : ∀ G ∈ 𝒢, ∀ k, n < k → IsZero ((TopPair.ofSubset Gᶜ).twistedHomology L k))
     {ι : Type*} (s : Finset ι) {G : ι → Set X} (hG : ∀ i ∈ s, G i ∈ 𝒢) {k : ℕ} (hk : n < k) :
-    IsZero ((TopPair.ofSubset (⋃ i ∈ s, G i)ᶜ).twistedHomology L k) := by
-  classical
-  induction s using Finset.induction_on generalizing G k with
-  | empty =>
-    rw [show (⋃ i ∈ (∅ : Finset ι), G i) = ∅ by simp]
-    exact isZero_twistedHomology_ofSubset_compl_empty L k
-  | insert b s _ ih =>
-    have hb := hG b (Finset.mem_insert_self b s)
-    have hs (i) (hi : i ∈ s) : G i ∈ 𝒢 := hG i (Finset.mem_insert_of_mem hi)
-    rw [Finset.set_biUnion_insert]
-    refine isZero_twistedHomology_ofSubset_compl_union L (hc _ hb)
-      (isClosed_biUnion_finset fun i hi ↦ hc _ (hs i hi)) (hz _ hb k hk) (ih hs hk) ?_
-    -- The intersection of `G b` with the union is the union of the intersections `G b ∩ G i`.
-    rw [inter_iUnion₂]
-    exact ih (G := fun i ↦ G b ∩ G i) (fun i hi' ↦ hi _ hb _ (hs i hi')) (by lia)
+    IsZero ((TopPair.ofSubset (⋃ i ∈ s, G i)ᶜ).twistedHomology L k) :=
+  mayerVietoris_induction_biUnion
+    (P := fun S k ↦ IsZero ((TopPair.ofSubset Sᶜ).twistedHomology L k))
+    (fun k _ ↦ isZero_twistedHomology_ofSubset_compl_empty L k)
+    (fun _ _ hS hT _ _ ↦ isZero_twistedHomology_ofSubset_compl_union L hS hT) hc hi hz s hG hk
 
 /-- **Vanishing of local homology along compact sets is local, with local coefficients.** In a
 Hausdorff space, suppose every point has a neighbourhood `U` such that local homology with
 coefficients in `L` along every compact subset of `U` vanishes above degree `n`. Then local
 homology with coefficients in `L` along every compact set vanishes above degree `n`: a compact set
 is a finite union of compact pieces, each in such a neighbourhood, and the intersection of two
-pieces again lies in one. -/
+pieces again lies in one (`TauCeti.mayerVietoris_induction_isCompact`). -/
 theorem isZero_twistedHomology_ofSubset_compl_of_isCompact_of_forall_mem_nhds [T2Space X]
     {n : ℕ} (h : ∀ x : X, ∃ U ∈ 𝓝 x, ∀ B ⊆ U, IsCompact B → ∀ k, n < k →
       IsZero ((TopPair.ofSubset Bᶜ).twistedHomology L k))
     {A : Set X} (hA : IsCompact A) {k : ℕ} (hk : n < k) :
-    IsZero ((TopPair.ofSubset Aᶜ).twistedHomology L k) := by
-  choose U hU hUz using h
-  obtain ⟨t, -, hAt⟩ := hA.elim_nhds_subcover (fun x ↦ interior (U x))
-    fun x _ ↦ interior_mem_nhds.2 (hU x)
-  obtain ⟨K, hKc, hKU, rfl⟩ :=
-    hA.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) hAt
-  refine isZero_twistedHomology_ofSubset_compl_biUnion L
-    (𝒢 := {B | IsCompact B ∧ ∃ x, B ⊆ U x})
-    (fun B hB ↦ hB.1.isClosed) (fun B hB B' hB' ↦ ?_) (fun B hB ↦ ?_) t
-    (fun x _ ↦ ⟨hKc x, x, (hKU x).trans interior_subset⟩) hk
-  · obtain ⟨x, hx⟩ := hB.2
-    exact ⟨hB.1.inter_right hB'.1.isClosed, x, inter_subset_left.trans hx⟩
-  · obtain ⟨x, hx⟩ := hB.2
-    exact hUz x B hx hB.1
+    IsZero ((TopPair.ofSubset Aᶜ).twistedHomology L k) :=
+  mayerVietoris_induction_isCompact
+    (P := fun S k ↦ IsZero ((TopPair.ofSubset Sᶜ).twistedHomology L k))
+    (fun k _ ↦ isZero_twistedHomology_ofSubset_compl_empty L k)
+    (fun _ _ hS hT _ _ ↦ isZero_twistedHomology_ofSubset_compl_union L hS hT) h hA hk
 
 end TauCeti.LocalCoefficientSystem

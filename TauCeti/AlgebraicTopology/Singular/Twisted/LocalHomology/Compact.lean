@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
 public import TauCeti.AlgebraicTopology.Singular.Twisted.CompactSupport.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Ball
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # Local homology of a compact subset of a manifold with local coefficients
@@ -46,7 +47,9 @@ into `U`, so the restriction of `L` to `U` is the constant system with fibre `L_
 `OpenPartialHomeomorph.chartBallHomotopy`). Relative homology modulo the complement of `B` only sees
 the coefficients near `B` (`TopPair.twistedHomologyComplIsoOfRestrictIso`), so
 `Hₖ(M, M ∖ B; L) ≅ Hₖ(M, M ∖ B; L_x)`, which is local homology with constant coefficients and
-vanishes above the dimension.
+vanishes above the dimension. The constant-coefficient lemma asks for a model space in the
+universe of `M`, so the charts are first transported to `ULift (Fin n) → ℝ`
+(`ChartedSpace.ofFinrankEq`); the model space `E` itself may lie in any universe.
 
 Every class of `Hₖ(M; L)` comes from an open set `V` with compact closure, by compactness of the
 supports of singular chains
@@ -72,9 +75,13 @@ universe u
 
 namespace TauCeti.LocalCoefficientSystem
 
-variable {M : Type u} [TopologicalSpace M] [T2Space M] {E : Type u} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {R : Type u} [Ring R]
+variable {M : Type u} [TopologicalSpace M] [T2Space M] {R : Type u} [Ring R]
   (L : LocalCoefficientSystem.{u, u, u} R (TopCat.of M)) {n : ℕ}
+
+section SameUniverse
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [ChartedSpace E M]
 
 /-- **Local homology with local coefficients along a compact subset of a chart ball.** Let
 `U = chartBall φ x ε` be a chart ball about `x`, for an open partial homeomorphism `φ` of `M` into
@@ -100,6 +107,11 @@ private lemma isZero_twistedHomology_ofSubset_compl_of_subset_chartBall
     (TopPair.twistedHomologyComplIsoOfRestrictIso (φ.isOpen_chartBall x ε) hBc e k ≪≫
       (TopPair.ofSubset (Bᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N k)
 
+end SameUniverse
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [ChartedSpace E M]
+
 /-- **Local homology with local coefficients of a compact set vanishes above the dimension.** Let
 `M` be a Hausdorff space modelled on a real normed space of finite dimension `n`, and `L` a local
 coefficient system of modules on `M`. For every compact `A ⊆ M`, `Hₖ(M, M ∖ A; L) = 0` for
@@ -107,13 +119,16 @@ coefficient system of modules on `M`. For every compact `A ⊆ M`, `Hₖ(M, M �
 theorem isZero_twistedHomology_ofSubset_compl_of_isCompact (hn : finrank ℝ E = n) {A : Set M}
     (hA : IsCompact A) {k : ℕ} (hk : n < k) :
     IsZero ((TopPair.ofSubset (Aᶜ : Set (TopCat.of M))).twistedHomology L k) := by
+  -- Replace the model space by one of the same dimension in the universe of `M`.
+  let F := ULift.{u} (Fin n) → ℝ
+  let _ : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hn])
   refine isZero_twistedHomology_ofSubset_compl_of_isCompact_of_forall_mem_nhds L
     (X := TopCat.of M) (fun x ↦ ?_) hA hk
-  obtain ⟨ε, hε₀, hε⟩ := isOpen_iff.1 (chartAt E x).open_target _ (mem_chart_target E x)
-  exact ⟨_, ((chartAt E x).isOpen_chartBall x ε).mem_nhds
-    ((chartAt E x).mem_chartBall_self (mem_chart_source E x) hε₀),
-    fun B hBU hB k hk ↦ isZero_twistedHomology_ofSubset_compl_of_subset_chartBall L hn _
-      (mem_chart_source E x) hε hB hBU hk⟩
+  obtain ⟨ε, hε₀, hε⟩ := isOpen_iff.1 (chartAt F x).open_target _ (mem_chart_target F x)
+  exact ⟨_, ((chartAt F x).isOpen_chartBall x ε).mem_nhds
+    ((chartAt F x).mem_chartBall_self (mem_chart_source F x) hε₀),
+    fun B hBU hB k hk ↦ isZero_twistedHomology_ofSubset_compl_of_subset_chartBall L
+      (E := F) (by simp [F]) _ (mem_chart_source F x) hε hB hBU hk⟩
 
 /-- **Homology with local coefficients of an open set with compact closure vanishes above the
 dimension.** For `V ⊆ M` open with compact closure, `Hₖ(V; L) = 0` for `k > n`. -/
