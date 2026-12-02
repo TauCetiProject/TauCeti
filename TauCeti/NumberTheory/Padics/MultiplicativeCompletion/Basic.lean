@@ -26,7 +26,8 @@ preserve power subgroups and therefore act on the whole inverse limit.
 For a finite extension `L` of `ℚ_p`, this completed multiplicative module is the one used in
 local reciprocity and in the Galois-module theory of local units, where it is finitely generated
 over `ℤ_p`. This file imposes no such hypothesis and proves no finiteness statement: it supplies
-only the carrier, its `ℤ_p`-module structure, and its Galois action. Finite generation is proved in
+the carrier, its `ℤ_p`-module structure, its functoriality in monoid homomorphisms, and its
+Galois action. Finite generation is proved in
 `TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Finite`.
 
 ## Main declarations
@@ -218,7 +219,8 @@ section Functoriality
 
 variable {K L : Type*} [CommMonoid K] [CommMonoid L] (f : K →* L)
 
-/-- The homomorphism on power classes induced by a monoid homomorphism on units. -/
+/-- The homomorphism on `p^m`-power classes of units induced by a monoid homomorphism
+`K →* L`. -/
 def padicCompletionPowerClassHom (m : ℕ) :
     (Kˣ ⧸ (powMonoidHom (p ^ m) : Kˣ →* Kˣ).range) →*
       (Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) :=

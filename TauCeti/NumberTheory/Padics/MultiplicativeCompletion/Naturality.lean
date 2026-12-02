@@ -22,8 +22,11 @@ The resulting
 maps are linear for the intrinsic p-adic scalar actions. The restriction square needs no
 finiteness assumption on the extension.
 
-The norm after inclusion, and corestriction after restriction, are multiplication by the
-extension degree. All statements use algebraic inverse limits; no finiteness of the
+Corestriction after restriction is multiplication by the extension degree, in every
+characteristic. The corresponding norm-after-inclusion identity
+`padicCompletionUnitsNorm_map_algebraMap` is proved in
+`TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Norm.Basic`.
+All statements use algebraic inverse limits; no finiteness of the
 power-class groups or local-field topology is assumed.
 
 ## References
@@ -236,15 +239,34 @@ theorem padicKummerEquiv_symm_kummerH1LimitCor (hp : (p : K) ≠ 0) (y : kummerH
     ← kummerH1LimitCor_padicKummerMap p K L σ hp,
     ← padicKummerEquiv_apply, LinearEquiv.apply_symm_apply]
 
-/-- Corestriction after restriction on the Kummer limit is multiplication by the degree. -/
+omit [Fact p.Prime] in
+/-- Corestriction after restriction on the Kummer limit is multiplication by the degree,
+in every characteristic and for any natural number `p`. -/
 @[simp]
-theorem kummerH1LimitCor_kummerH1LimitRes (hp : (p : K) ≠ 0) (y : kummerH1Limit p K) :
+theorem kummerH1LimitCor_kummerH1LimitRes (y : kummerH1Limit p K) :
     kummerH1LimitCor p K L σ (kummerH1LimitRes p K L σ y) =
       Module.finrank K L • y := by
-  obtain ⟨x, rfl⟩ := padicKummerMap_surjective (isUnit_iff_ne_zero.mpr hp) y
-  rw [kummerH1LimitRes_padicKummerMap p K L σ hp,
-    kummerH1LimitCor_padicKummerMap p K L σ hp,
-    padicCompletionUnitsNorm_map_algebraMap, map_nsmul]
+  ext m
+  simp only [kummerH1LimitCor_apply, kummerH1LimitRes_apply,
+    toAdd_kummerCor, toAdd_kummerRes, toAdd_ofAdd, AddSubgroup.coe_nsmul, Pi.smul_apply]
+  rw [← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup,
+    ← explicitCor1_comp_res1 _ _ _ (isOpen_fixingSubgroup_fieldRange K L σ)]
+  apply congrArg (explicitCor1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))
+    σ.fieldRange.fixingSubgroup (isOpen_fixingSubgroup_fieldRange K L σ))
+  rw [← AddMonoidHom.comp_apply,
+    ← explicitMap1_comp (G := ↥σ.fieldRange.fixingSubgroup) (M := KummerCoeff K (p ^ m))
+      (H := AbsoluteGaloisGroup L) (N := KummerCoeff L (p ^ m))
+      (K := ↥σ.fieldRange.fixingSubgroup) (P := KummerCoeff K (p ^ m))]
+  have hφ : (absoluteGaloisGroupEquivFixingSubgroup K L σ :
+      AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup).comp
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm =
+      ContinuousMonoidHom.id _ := by ext g; simp
+  have hf : (kummerCoeffMapSymm K (p ^ m) L σ).comp (kummerCoeffMap K (p ^ m) L σ) =
+      AddMonoidHom.id _ := by ext z; simp
+  rw [explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ hφ hf
+    (hq := continuous_id) (hψ := fun _ _ ↦ rfl),
+    explicitMap1_id ↥σ.fieldRange.fixingSubgroup (KummerCoeff K (p ^ m)),
+    AddMonoidHom.id_apply]
 
 end Finite
 
