@@ -149,19 +149,7 @@ private theorem unique_decorationRelation (hN : 0 < N) :
   have hrel : decorationRelation R (n + 1) 1 0 =
       -complementaryCoefficient R (n + 1) 1 (n + 1) := by
     have hc : chernPolynomial (X : Fin 1 → DecorationPolynomial R (n + 1) 1) =
-        1 + Polynomial.C (X 0) * Polynomial.X := by
-      apply AddMonoidAlgebra.ext
-      apply Finsupp.ext
-      intro k
-      rcases k with _ | _ | k
-      · simp
-      · have hc1 : (chernPolynomial (X : Fin 1 → DecorationPolynomial R (n + 1) 1)).coeff 1 =
-            X 0 := chernPolynomial_coeff_succ _ (0 : Fin 1)
-        simp only [hc1, Polynomial.coeff_add,
-          Polynomial.coeff_one, Polynomial.coeff_C_mul, Polynomial.coeff_X_one,
-          mul_one, one_ne_zero, ite_false, zero_add]
-      · simp [chernPolynomial_coeff_eq_zero _ (by omega : 1 < k + 2),
-          Polynomial.coeff_one]
+        1 + Polynomial.C (X 0) * Polynomial.X := chernPolynomial_fin_one _
     have hb : (chernPolynomial (fun j : Fin n ↦
         complementaryCoefficient R (n + 1) 1 (j.val + 1))).coeff n =
         complementaryCoefficient R (n + 1) 1 n := by
@@ -314,6 +302,12 @@ def singleLabelSphereTrace (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
   (σ : MvPolynomial (Fin N) R) •
     ((AdjoinRoot.lastCoeff (singleLabelPolynomial_monic R N)).comp
       (singleLabelEquiv R N hN).toLinearMap)
+
+/-- Evaluate the normalized trace through the characteristic-polynomial quotient. -/
+theorem singleLabelSphereTrace_apply (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ)
+    (z : CircleAlgebra R N 1) :
+    singleLabelSphereTrace R N hN σ z = (σ : MvPolynomial (Fin N) R) *
+      AdjoinRoot.lastCoeff (singleLabelPolynomial_monic R N) (singleLabelEquiv R N hN z) := (rfl)
 
 /-- The sphere trace is `σ` on the top power and zero on all lower basis powers. -/
 @[simp] theorem singleLabelSphereTrace_pow (hN : 0 < N)
