@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Affinoid.Continuity
-import TauCeti.Analysis.Normed.Algebra.ContinuousAlgEquiv
+import TauCeti.Analysis.Normed.Space.ContinuousLinearEquiv
 
 /-!
 # Invariance of boundedness and power-boundedness under changes of affinoid norm
@@ -30,13 +30,12 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 norm-bounded sets when the source is also complete and the norms are ultrametric. -/
 theorem isBounded_image_iff (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B) {S : Set A} :
     Bornology.IsBounded (e '' S) ↔ Bornology.IsBounded S := by
-  simpa only [coe_toContinuousAlgEquiv] using
-    (hB.toContinuousAlgEquiv e).isBounded_image_iff (s := S)
+  simpa only [ContinuousAlgEquiv.coe_coeCLE, coe_toContinuousAlgEquiv] using
+    (hB.toContinuousAlgEquiv e : A ≃L[K] B).isBounded_image_iff (s := S)
 
 /-- An algebra isomorphism onto a completely normed affinoid algebra preserves and reflects
-power-bounded elements when the source is also complete and the norms are ultrametric.
-
-Not `@[simp]`: the target affinoid witness cannot be inferred from the expression. -/
+power-bounded elements when the source is also complete and the norms are ultrametric. -/
+-- Not @[simp] because the target affinoid witness cannot be inferred from the expression.
 theorem isPowerBounded_apply_iff (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B) {a : A} :
     Huber.IsPowerBounded (e a) ↔ Huber.IsPowerBounded a := by
   simpa only [coe_toContinuousAlgEquiv] using
