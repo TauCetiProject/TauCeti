@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
 # Cyclic groups
@@ -192,29 +193,18 @@ uniquely `ψ m * tⁱ` with `0 ≤ i < |d|`, where `t` is the element of `N` cor
 every integer is uniquely `d k + i`. -/
 theorem bijective_mul_symm_ofAdd (hd : d ≠ 0) (hψ : ∀ g, (WN (ψ g)).toAdd = d * (WM g).toAdd) :
     Function.Bijective fun im : Σ _ : Fin d.natAbs, M ↦ ψ im.2 * WN.symm (.ofAdd (im.1 : ℤ)) := by
-  refine ⟨fun ⟨i, m⟩ ⟨j, m'⟩ h ↦ ?_, fun n ↦ ?_⟩
-  · have h' := congrArg (fun n ↦ (WN n).toAdd) h
-    simp only [toAdd_mul_symm_ofAdd ψ WM WN hψ] at h'
-    have key (k : Fin d.natAbs) : ((k : ℕ) : ℤ) % d = k := by
-      rw [← Int.emod_abs]
-      exact Int.emod_eq_of_lt (by positivity) (by rw [Int.abs_eq_natAbs]; exact_mod_cast k.isLt)
-    have hij : (i : ℕ) = j := by
-      have := congrArg (· % d) h'
-      simp only [Int.mul_add_emod_self_left, key] at this
-      exact_mod_cast this
-    obtain rfl : i = j := Fin.ext hij
-    have hm : (WM m).toAdd = (WM m').toAdd := by
-      rw [hij] at h'
-      exact mul_left_cancel₀ hd (add_right_cancel h')
-    rw [WM.injective (Multiplicative.toAdd.injective hm)]
-  · set z := (WN n).toAdd
-    have h0 : 0 ≤ z % d := Int.emod_nonneg z hd
-    have hlt : (z % d).toNat < d.natAbs := by
-      rw [← Int.ofNat_lt, Int.toNat_of_nonneg h0]
-      exact Int.emod_lt z hd
-    refine ⟨⟨⟨(z % d).toNat, hlt⟩, WM.symm (.ofAdd (z / d))⟩, WN.injective ?_⟩
-    apply Multiplicative.toAdd.injective
-    rw [toAdd_mul_symm_ofAdd ψ WM WN hψ, MulEquiv.apply_symm_apply, toAdd_ofAdd,
-      Int.toNat_of_nonneg h0, Int.mul_ediv_add_emod]
+  have : NeZero d.natAbs := ⟨Int.natAbs_ne_zero.mpr hd⟩
+  have hs : IsUnit d.sign := Int.isUnit_iff.mpr (by rcases hd.lt_or_gt with h | h <;> simp [h])
+  -- `(i, m) ↦ d k + i` with `k` the integer of `m` is `(k', i) ↦ k' |d| + i` after `k ↦ sign d * k`
+  let e : (Σ _ : Fin d.natAbs, M) ≃ N :=
+    ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)).trans <|
+      (Equiv.prodCongr ((WM.toEquiv.trans Multiplicative.toAdd).trans hs.unit.mulLeft)
+        (Equiv.refl _)).trans <|
+      (Int.divModEquiv d.natAbs).symm.trans (Multiplicative.ofAdd.trans WN.symm.toEquiv)
+  convert e.bijective with im
+  apply WN.injective
+  apply Multiplicative.toAdd.injective
+  rw [toAdd_mul_symm_ofAdd ψ WM WN hψ]
+  simp [e, mul_right_comm _ _ |d|, Int.sign_mul_abs]
 
 end MonoidHom

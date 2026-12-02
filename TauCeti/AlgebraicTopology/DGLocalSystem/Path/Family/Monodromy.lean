@@ -25,9 +25,9 @@ local system at `y`. Its homology is `H(M)`, on which a class `g` of `π₁(B', 
 of `δ ⋆ f(g) ⋆ δ⁻¹` in `π₁(B, a)`: the image of `g` under `f_*`, moved back to `a` along `δ`
 (`TauCeti.DGLocalSystem.pullbackBasepointChangeCohomologyRepresentationEquiv`). The
 identification is the composite of the one for based maps,
-`TauCeti.DGLocalSystem.pullbackCohomologyEquiv`, with the inverse of the change of basepoint on
-homology, `TauCeti.tensorPathChainPointCohomologyEquiv`, which sends the class of a cycle `m` to
-the class of `m ⊗ [δ]`.
+`TauCeti.DGRightModuleCat.restrictScalarsCohomologyEquiv`, with the inverse of the change of
+basepoint on homology, `TauCeti.tensorPathChainPointCohomologyEquiv`, which sends the class of a
+cycle `m` to the class of `m ⊗ [δ]`.
 
 When `y` is the chosen basepoint of its path component and `a` the chosen basepoint of the path
 component of `f y`, the pulled-back system is the component at the path component of `y` of
@@ -78,13 +78,15 @@ def pullbackBasepointChangeCohomologyRepresentationEquiv (f : C(B', B)) (y : B')
       (M.isDGRightModule.cohomologyRepresentation.comp
         ((FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm.toMonoidHom.comp
           (FundamentalGroup.map f y))) :=
-  .mk (pullbackCohomologyEquiv f rfl (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) ≪≫ₗ
+  .mk (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R f rfl)
+        (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) ≪≫ₗ
       (tensorPathChainPointCohomologyEquiv M δ).symm) fun g ↦ LinearMap.ext fun x ↦ by
-    have h1 := pullbackCohomologyEquiv_cohomologyRepresentation f rfl
+    have h1 := restrictScalarsCohomologyEquiv_cohomologyRepresentation f rfl
       (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) g x
     have h2 := tensorPathChainPointCohomologyEquiv_symm_cohomologyRepresentation M δ
       (FundamentalGroup.mapOfEq f rfl g)
-      (pullbackCohomologyEquiv f rfl (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) x)
+      (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R f rfl)
+        (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) x)
     rw [FundamentalGroup.mapOfEq_rfl] at h1 h2
     exact (congrArg (tensorPathChainPointCohomologyEquiv M δ).symm h1).trans h2
 
@@ -97,7 +99,8 @@ theorem pullbackBasepointChangeCohomologyRepresentationEquiv_apply (f : C(B', B)
     (x : ((pullback R f rfl).obj ((basepointChange R a (f y)).obj M)).isDGRightModule.Cohomology) :
     pullbackBasepointChangeCohomologyRepresentationEquiv f y M δ x =
       (tensorPathChainPointCohomologyEquiv M δ).symm
-        (pullbackCohomologyEquiv f rfl (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) x) :=
+        (DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R f rfl)
+          (tensorBimoduleObj M (pathChainBimodule B a (f y) R)) x) :=
   (rfl)
 
 end DGLocalSystem
