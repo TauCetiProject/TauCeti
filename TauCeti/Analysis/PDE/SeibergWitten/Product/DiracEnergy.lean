@@ -242,8 +242,10 @@ private theorem integral_inner_clifford_sum_mextDeriv_eq {ds : RoughForm I M ℝ
   rw [SmoothForm.coe_wedge] at hcont
   rw [integral_congr_ae (.of_forall hpt), integral_const_mul,
     integralTopForm_smul_riemannianVolumeForm o hcont
-      (hasCompactSupport_alternatingFormInner_right _ ((mem_compactlySupportedForms I).mp
-        (SmoothForm.selfDualPart_mem_compactlySupportedForms o hF)))]
+      (by
+        simpa only [formMetric_inner] using (formMetric I M (1 + 1)).hasCompactSupport_inner
+          (ξ := RoughForm.wedge dsF.val ιF.val) (.inr ((mem_compactlySupportedForms I).mp
+            (SmoothForm.selfDualPart_mem_compactlySupportedForms o hF))))]
 
 include hc hskew hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar hT1 he hframe hbr hσ hσc hR hF hθF
   hq
@@ -271,9 +273,10 @@ theorem integral_norm_diracOperator_sq_eq_add_integralTopForm_wedge :
   -- `|ι_T F|²` is continuous and supported in the compact support of `F`.
   have hιs : IsSmoothForm I ∞ (RoughForm.interior T F.val) := F.isSmoothForm.interior hTs
   have hι := (hιs.contMDiff_alternatingFormInner hιs).continuous
-  have hιc := hasCompactSupport_alternatingFormInner_left
-    (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF))
-    (RoughForm.interior T F.val)
+  have hιc : HasCompactSupport fun x ↦ alternatingFormInner (TangentSpace I x) 1
+      (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) := by
+    simpa only [formMetric_inner] using (formMetric I M 1).hasCompactSupport_inner
+      (.inl (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))
   rw [IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq θ hc hskew
       hcomp hcov hcl hJs hJskew hJc hJpar hTs hTpar hT1 e he hframe hbr hσ hσc hR,
     integral_inner_clifford_sum_mextDeriv_eq θ hTs e hframe o hF hθF hq fun _ ↦ rfl,
