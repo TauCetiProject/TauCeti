@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.DetectionDual
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Dual
 
 import Mathlib.Data.List.FinRange
 import Mathlib.Logic.Equiv.Fin.Basic
@@ -13,9 +13,9 @@ import Mathlib.Logic.Equiv.Fin.Basic
 /-!
 # Coordinates and sections of detection tensors
 
-Matrix-unit contractions give a linear equivalence between the actual tensor
+Matrix-unit contractions give a linear equivalence between the tensor
 tower and its finite coefficient arrays. Keeping an arbitrary matrix index
-free in such an array defines a section with values in the actual degree-one
+free in such an array defines a section with values in the degree-one
 tensor. On an orthogonal layer every section comes from the first layer.
 -/
 
@@ -34,15 +34,11 @@ universe u
 variable {J : Type*} {V M : ModuleCat.{u} ℂ} [Module.Finite ℂ V]
 
 private def finTupleUncurry (J N : Type*) [AddCommGroup N] [Module ℂ N] (t : ℕ) :
-    (J → (Fin t → J) → N) ≃ₗ[ℂ] ((Fin (t + 1) → J) → N) where
-  toFun f w := f (w 0) (Fin.tail w)
-  invFun f p w := f (Fin.cons p w)
-  left_inv f := by ext p w; simp
-  right_inv f := by ext w; simp
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    (J → (Fin t → J) → N) ≃ₗ[ℂ] ((Fin (t + 1) → J) → N) :=
+  (LinearEquiv.curry ℂ N J (Fin t → J)).symm ≪≫ₗ
+    LinearEquiv.funCongrLeft ℂ N (Fin.consEquiv (fun _ : Fin (t + 1) ↦ J)).symm
 
-/-- Contraction against tuples of basis elements gives coordinates of the actual tensor tower. -/
+/-- Contraction against tuples of basis elements gives coordinates of the tensor tower. -/
 noncomputable def detectionTensorCoordinates (b : Module.Basis J ℂ V) :
     (t : ℕ) → detectionTensorSpace V M t ≃ₗ[ℂ] ((Fin t → J) → M)
   | 0 => (LinearEquiv.funUnique (Fin 0 → J) ℂ M).symm
@@ -86,7 +82,7 @@ private noncomputable def matrixUnitBasis :
     Module.Basis (n × n) ℂ (ULift.{uh} (Matrix n n ℂ)) :=
   (Matrix.stdBasis ℂ n n).map ULift.moduleEquiv.symm
 
-/-- The coefficient array of an actual detection tensor, with the lift removed from the
+/-- The coefficient array of an detection tensor, with the lift removed from the
 values in the cyclic span. The order of the coordinates is the order of contraction. -/
 noncomputable def glBlockDetectionCoordinates (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) :
@@ -120,7 +116,7 @@ theorem glBlockDetectionCoordinates_succ (t : ℕ)
   rw [Module.Basis.map_apply, Matrix.stdBasis_eq_single]
   rfl
 
-/-- The coordinates of the actual detector are the old word projections in reversed order. -/
+/-- The coordinates of the detector are the list-indexed word projections in reversed order. -/
 theorem glBlockDetectionCoordinates_projection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (t : ℕ) (w : Fin t → n × n) (y : H) :
     glBlockDetectionCoordinates ρ ε x t (glBlockDetection ρ ε x t y) w =
@@ -128,13 +124,42 @@ theorem glBlockDetectionCoordinates_projection [(glBlockSpan ρ ε x).HasOrthogo
   induction t generalizing y with
   | zero =>
     rw [glBlockDetectionCoordinates_zero, glBlockDetection_zero_apply, List.ofFn_zero,
-      List.reverse_nil, glBlockWordProjection_nil]
+      List.reverse_nil, glBlockWordProjectionList_nil]
   | succ t ih =>
     rw [glBlockDetectionCoordinates_succ, glBlockDetection_contract, ih, List.ofFn_succ,
-      List.reverse_cons, glBlockWordProjection_append_single]
+      List.reverse_cons, glBlockWordProjectionList_append_singleton]
     rfl
 
-/-- Reordering slots is a linear automorphism of the actual tensor tower. -/
+/-- Detection is injective on each positive-degree orthogonal layer. -/
+theorem injOn_glBlockDetection
+    [(glBlockSpan ρ ε x).HasOrthogonalProjection]
+    (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) (s : ℕ) :
+    Set.InjOn (glBlockDetection ρ ε x (s + 1))
+      (glBlockFiltration ρ ε x (s + 1) ⊓ (glBlockFiltration ρ ε x s)ᗮ : Submodule ℂ H) := by
+  intro u hu v hv h
+  apply injOn_glBlockWordProjection hρ s hu hv
+  funext w
+  have compare (t : ℕ) (w : {w : List (n × n) // w.length = t})
+      (he : glBlockDetection ρ ε x t u = glBlockDetection ρ ε x t v) :
+      glBlockWordProjection ρ ε x t u w = glBlockWordProjection ρ ε x t v w := by
+    obtain ⟨w, rfl⟩ := w
+    let coords : Fin w.length → n × n := fun i ↦ w.reverse.get (Fin.cast List.length_reverse.symm i)
+    have hword : List.ofFn coords = w.reverse := by
+      apply List.ext_get
+      · simp
+      · intro i hi hj
+        rw [List.get_ofFn]
+        rfl
+    have hh : glBlockDetectionCoordinates ρ ε x w.length
+          (glBlockDetection ρ ε x w.length u) coords =
+        glBlockDetectionCoordinates ρ ε x w.length
+          (glBlockDetection ρ ε x w.length v) coords :=
+      congrArg (fun z ↦ glBlockDetectionCoordinates ρ ε x w.length z coords) he
+    rw [glBlockDetectionCoordinates_projection, glBlockDetectionCoordinates_projection, hword] at hh
+    simpa only [List.reverse_reverse, glBlockWordProjectionList_apply] using hh
+  exact compare _ w h
+
+/-- Reordering slots is a linear automorphism of the tensor tower. -/
 noncomputable def glBlockDetectionPermute (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) {t : ℕ} (σ : Equiv.Perm (Fin t)) :
     glBlockDetectionSpace ρ ε x t ≃ₗ[ℂ] glBlockDetectionSpace ρ ε x t :=
@@ -143,6 +168,7 @@ noncomputable def glBlockDetectionPermute (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ M
     (glBlockDetectionCoordinates ρ ε x t).symm
 
 /-- Slot permutation acts by precomposition of the coordinate tuple. -/
+@[simp]
 theorem glBlockDetectionCoordinates_permute {t : ℕ} (σ : Equiv.Perm (Fin t))
     (z : glBlockDetectionSpace ρ ε x t) (w : Fin t → n × n) :
     glBlockDetectionCoordinates ρ ε x t (glBlockDetectionPermute ρ ε x σ z) w =
@@ -152,7 +178,7 @@ theorem glBlockDetectionCoordinates_permute {t : ℕ} (σ : Equiv.Perm (Fin t))
   rfl
 
 /-- Keep slot `i` free and fix the remaining matrix-unit coordinates to `w`.
-The result lies in the actual degree-one tensor space. -/
+The result lies in the degree-one tensor space. -/
 noncomputable def glBlockDetectionSection (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) {s : ℕ} (i : Fin (s + 1)) (w : Fin s → n × n) :
     glBlockDetectionSpace ρ ε x (s + 1) →ₗ[ℂ] glBlockDetectionSpace ρ ε x 1 :=
@@ -160,7 +186,8 @@ noncomputable def glBlockDetectionSection (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ M
     ((LinearMap.funLeft ℂ (glBlockSpan ρ ε x) (fun p : Fin 1 → n × n ↦
       i.insertNth (p 0) w)).comp (glBlockDetectionCoordinates ρ ε x (s + 1)).toLinearMap)
 
-/-- A covariance formula for a section: read its free slot in the input array. -/
+/-- The coordinates of a section insert its free slot into the input tuple. -/
+@[simp]
 theorem glBlockDetectionCoordinates_section {s : ℕ} (i : Fin (s + 1)) (w : Fin s → n × n)
     (z : glBlockDetectionSpace ρ ε x (s + 1)) (p : Fin 1 → n × n) :
     glBlockDetectionCoordinates ρ ε x 1 (glBlockDetectionSection ρ ε x i w z) p =
@@ -202,7 +229,7 @@ private theorem wordProjection_perm [(glBlockSpan ρ ε x).HasOrthogonalProjecti
     intro pre hy
     exact (ih pre hy).trans (ih' pre (by rwa [← h.length_eq]))
 
-/-- On the degree-`t` orthogonal layer the actual detection tensor is symmetric
+/-- On the degree-`t` orthogonal layer the detection tensor is symmetric
 in all matrix slots. -/
 theorem glBlockDetectionPermute_detection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {t : ℕ} {y : H}
@@ -236,7 +263,7 @@ theorem glBlockDetectionSection_permute {s : ℕ} (i j : Fin (s + 1)) (w : Fin s
     simp [Fin.removeNth]
 
 /-- Every one-slot section on a vector orthogonal to the preceding step comes
-from the first orthogonal layer via the actual degree-one detector. -/
+from the first orthogonal layer via the degree-one detector. -/
 theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     [(glBlockFiltration ρ ε x 1).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True))
@@ -265,7 +292,7 @@ theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrt
   exact he (p 0)
 
 /-- The single-slot contragredient matrix-unit operator, in the coordinate array
-of an actual detection tensor. -/
+of an detection tensor. -/
 def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
     {t : ℕ} (i : Fin t) (a b : n) : Module.End ℂ ((Fin t → n × n) → S) where
   toFun f w :=
@@ -290,7 +317,7 @@ theorem glDetectionSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : �
   unfold glDetectionSlot
   rfl
 
-/-- The actual diagonal action of a compact matrix unit is the cyclic-span action
+/-- The diagonal action of a compact matrix unit is the cyclic-span action
 plus the sum of the contragredient actions at all slots. -/
 theorem glBlockDetectionCoordinates_action_single (t : ℕ) (a b : n) (hab : ε a = ε b)
     (z : glBlockDetectionSpace ρ ε x t) (w : Fin t → n × n) :
@@ -342,6 +369,7 @@ theorem glBlockDetectionCoordinates_action_single (t : ℕ) (a b : n) (hab : ε 
       simp only [mul_one, map_sub, neg_sub, apply_ite contract, map_zero, contract_eq,
         glDetectionSlot_apply, eq_comm (a := b) (b := (w 0).1)]
     rw [coe_glCompactBlockSingle]
+    -- The composed map applies the same contraction and then evaluates at the tail coordinates.
     change _ - contract ⁅single a b (1 : ℂ), X⁆ = _
     rw [sub_eq_add_neg, hlead]
     abel
@@ -355,23 +383,6 @@ theorem glDetectionSlot_permute {S : Type*} [AddCommGroup S] [Module ℂ S] {t :
   simp only [glDetectionSlot_apply, Function.update_comp_equiv, Function.comp_apply,
     Equiv.apply_symm_apply]
 
-/-- Slot permutations commute with each compact matrix-unit action on the actual tensor. -/
-theorem glBlockDetectionPermute_action_single {t : ℕ} (σ : Equiv.Perm (Fin t))
-    (a b : n) (hab : ε a = ε b) (z : glBlockDetectionSpace ρ ε x t) :
-    glBlockDetectionPermute ρ ε x σ
-      (glBlockDetectionAction ρ ε x t (glCompactBlockSingle ε a b hab) z) =
-    glBlockDetectionAction ρ ε x t (glCompactBlockSingle ε a b hab)
-      (glBlockDetectionPermute ρ ε x σ z) := by
-  apply (glBlockDetectionCoordinates ρ ε x t).injective
-  funext w
-  rw [glBlockDetectionCoordinates_permute, glBlockDetectionCoordinates_action_single,
-    glBlockDetectionCoordinates_action_single, glBlockDetectionCoordinates_permute]
-  have h (q : Fin t → n × n) := glBlockDetectionCoordinates_permute σ z q
-  rw [funext h]
-  simp_rw [glDetectionSlot_permute]
-  congr 1
-  exact (Equiv.sum_comp σ.symm _).symm
-
 omit [Fintype n] in
 /-- A section restricts the action on its free slot and simply evaluates the other slots. -/
 theorem glDetectionSlot_insertNth {S : Type*} [AddCommGroup S] [Module ℂ S]
@@ -381,41 +392,6 @@ theorem glDetectionSlot_insertNth {S : Type*} [AddCommGroup S] [Module ℂ S]
       (if p.2 = a then f (i.insertNth (p.1, b) w) else 0) -
         if p.1 = b then f (i.insertNth (a, p.2) w) else 0 := by
   simp only [glDetectionSlot_apply, Fin.insertNth_apply_same, Fin.update_insertNth]
-
-omit [Fintype n] in
-/-- Matrix-unit actions on different slots commute, with the slots held fixed independently. -/
-theorem glDetectionSlot_commute {S : Type*} [AddCommGroup S] [Module ℂ S]
-    {t : ℕ} {i j : Fin t} (hij : i ≠ j) (a b c d : n) :
-    Commute (glDetectionSlot (S := S) i a b) (glDetectionSlot j c d) := by
-  ext f w
-  simp only [mul_apply_eq_comp, glDetectionSlot_apply,
-    Function.update_of_ne hij, Function.update_of_ne hij.symm, Function.update_comm hij]
-  split_ifs <;> abel
-
-/-- Slot permutations intertwine the diagonal action of every compact-block element. -/
-theorem glBlockDetectionPermute_action {t : ℕ} (σ : Equiv.Perm (Fin t))
-    (A : glCompactBlock ε) (z : glBlockDetectionSpace ρ ε x t) :
-    glBlockDetectionPermute ρ ε x σ (glBlockDetectionAction ρ ε x t A z) =
-      glBlockDetectionAction ρ ε x t A (glBlockDetectionPermute ρ ε x σ z) := by
-  let T : n → n → glCompactBlock ε := fun a b ↦
-    if hab : ε a = ε b then (A : Matrix n n ℂ) a b • glCompactBlockSingle ε a b hab else 0
-  have hA : A = ∑ a, ∑ b, T a b := by
-    apply Subtype.ext
-    change (A : Matrix n n ℂ) = (glCompactBlock ε).incl (∑ a, ∑ b, T a b)
-    simp only [map_sum]
-    conv_lhs => rw [matrix_eq_sum_single (A : Matrix n n ℂ)]
-    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    by_cases hab : ε a = ε b
-    · simp [T, hab, Matrix.smul_single]
-    · have ht := glCompactBlock_apply_eq_zero A hab
-      simp [T, hab, ht]
-  rw [hA]
-  simp only [map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-  by_cases hab : ε a = ε b
-  · simp only [T, dite_eq_left hab, map_smul, LinearMap.smul_apply]
-    rw [glBlockDetectionPermute_action_single]
-  · simp [T, hab]
 
 end MatrixSlots
 

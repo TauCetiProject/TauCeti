@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.DetectionSpectrum
-public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimirFirstLayer
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Spectrum
+public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimir.FirstLayer
 
 /-!
 # Successive-layer compact Casimir bounds for a large-gap lowest type
@@ -31,7 +31,7 @@ variable {n H : Type*} [Fintype n] [DecidableEq n]
 /-- In the positive-degree orthogonal layer of a large-gap lowest type, a compact Casimir
 eigenvalue is at least the lowest-type scalar plus twice the degree. The full-Casimir
 lower bound only needs to hold at nonzero highest vectors of the first orthogonal layer. -/
-theorem DiscreteSeries.HasGap.le_compactCasimir_of_mem_orthogonal_layer
+theorem DiscreteSeries.HasGap.le_glBlockCasimir_eigenvalue_of_mem_orthogonal_layer
     (hg : DiscreteSeries.HasGap gap σ l) (hgap : 500 * Fintype.card n ^ 3 ≤ gap)
     (hx : IsKHighest ρ (fun i ↦ decide (σ i = 1)) l (fun i ↦ (lowestKType σ l i : ℂ)) x)
     (hρ : IsSignatureAdjointOn ρ (fun i ↦ decide (σ i = 1)) (fun _ _ ↦ True))
@@ -55,9 +55,9 @@ theorem DiscreteSeries.HasGap.le_compactCasimir_of_mem_orthogonal_layer
     simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
   have hC : glBlockCasimir ρ ε x = (C : ℂ) • x := by
     rw [hx.glBlockCasimir_apply hl, hCcast]
-  refine le_compactCasimir_of_mem_orthogonal_layer_of_first hρ hC ?_ hy hy0 hyc
+  refine le_glBlockCasimir_eigenvalue_of_mem_orthogonal_layer_of_first hρ hC ?_ hy hy0 hyc
   intro u c hu hu0 huc
-  have h := hg.le_compactCasimir_of_mem_first_orthogonal_layer hgap hx hρK hat hu hu0 huc
+  have h := hg.le_glBlockCasimir_eigenvalue_of_mem_first_orthogonal_layer hgap hx hρK hat hu hu0 huc
   push_cast at h
   change C + (4 * (Fintype.card n : ℝ) + 2) ≤ c at h
   linarith only [h]

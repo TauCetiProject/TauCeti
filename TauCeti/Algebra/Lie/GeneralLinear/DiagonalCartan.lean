@@ -175,17 +175,6 @@ theorem lie_single_self_lie_single_eq_smul {mu : n → R} {v : M}
 
 end Raising
 
-/-- In a representation given by a Lie homomorphism, a matrix unit shifts a diagonal weight
-by its root. -/
-theorem map_single_self_map_single_eq_smul {M : Type*} [AddCommGroup M] [Module R M]
-    {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M} {μ : n → R} {y : M}
-    (hy : ∀ i, ρ (single i i 1) y = μ i • y) (a b i : n) :
-    ρ (single i i 1) (ρ (single a b 1) y) =
-      (μ + (Pi.single a 1 - Pi.single b 1) : n → R) i • ρ (single a b 1) y := by
-  let _ := LieRingModule.compLieHom M ρ
-  let _ := LieModule.compLieHom M ρ
-  exact lie_single_self_lie_single_eq_smul (R := R) (M := M) (mu := μ) (v := y) hy a b i
-
 /-! ### Self-normalizing, and the Cartan subalgebra instance -/
 
 variable (R n)

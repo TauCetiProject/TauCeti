@@ -5,7 +5,7 @@ Authors: AprilCrystal
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.DetectionTensor
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Tensor
 public import TauCeti.Algebra.Lie.Matrix.Single
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
@@ -28,7 +28,7 @@ universe u v
 
 variable {n : Type u} [Fintype n] [DecidableEq n]
 
-/-- The contragredient of the adjoint representation on the actual matrix dual
+/-- The contragredient of the adjoint representation on the matrix dual
 used in the detection tensor. -/
 def glDetectionDualAction :
     Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) := by
@@ -39,13 +39,14 @@ def glDetectionDualAction :
   exact LieModule.toEnd ℂ (Matrix n n ℂ) (Module.Dual ℂ (ULift.{v} (Matrix n n ℂ)))
 
 /-- The action on the dual evaluates by precomposing with the negative matrix bracket. -/
+@[simp]
 theorem glDetectionDualAction_apply (A : Matrix n n ℂ)
     (f : Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) (X : Matrix n n ℂ) :
     glDetectionDualAction A f ⟨X⟩ = -f ⟨⁅A, X⁆⟩ := by
   unfold glDetectionDualAction
   rfl
 
-/-- Evaluation on matrix units identifies the actual dual factor with its Euclidean
+/-- Evaluation on matrix units identifies the dual factor with its Euclidean
 coordinate space. -/
 noncomputable def glDetectionDualCoordinates :
     Module.Dual ℂ (ULift.{v} (Matrix n n ℂ)) ≃ₗ[ℂ] EuclideanSpace ℂ (n × n) :=
@@ -61,7 +62,7 @@ theorem glDetectionDualCoordinates_apply (f : Module.Dual ℂ (ULift.{v} (Matrix
   rw [Module.Basis.dualBasis_equivFun, Module.Basis.map_apply, Matrix.stdBasis_eq_single]
   rfl
 
-/-- The actual dual action transported to matrix-unit coordinates. -/
+/-- The dual action transported to matrix-unit coordinates. -/
 noncomputable def glDetectionDualCoordinateAction :
     Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (EuclideanSpace ℂ (n × n)) :=
   (glDetectionDualCoordinates.{u, 0} (n := n)).lieConj.toLieHom.comp glDetectionDualAction
@@ -83,7 +84,7 @@ theorem glDetectionDualCoordinateAction_single_apply (a b i j : n)
   simp only [mul_one, map_sub, neg_sub, apply_ite eval, map_zero,
     heval (i, b), heval (a, j), eq_comm (a := b) (b := i)]
 
-/-- The Hilbert-coordinate action agrees with the actual action for any universe lift
+/-- The Hilbert-coordinate action agrees with the action for any universe lift
 of the matrix factor. -/
 theorem glDetectionDualCoordinates_action (A : Matrix n n ℂ)
     (f : Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) :
@@ -108,7 +109,7 @@ theorem glDetectionDualCoordinates_action (A : Matrix n n ℂ)
     glDetectionDualCoordinates (glDetectionDualAction A g) p
   simp only [glDetectionDualCoordinates_apply, glDetectionDualAction_apply, h]
 
-/-- Transporting the actual block Casimir to matrix-unit Hilbert coordinates. -/
+/-- Transporting the block Casimir to matrix-unit Hilbert coordinates. -/
 theorem glDetectionDualCoordinates_glBlockCasimir (ε : n → Bool)
     (f : Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) :
     glDetectionDualCoordinates (glBlockCasimir glDetectionDualAction ε f) =
@@ -116,13 +117,12 @@ theorem glDetectionDualCoordinates_glBlockCasimir (ε : n → Bool)
   simp only [glBlockCasimir_def, glRelationCasimir_apply, map_sum,
     glDetectionDualCoordinates_action]
 
-/-- The dual matrix-unit operators are adjoint to their transposes for the coordinate
-Hilbert form, so in particular satisfy the signature pairing on the compact block. -/
-theorem glDetectionDualCoordinateAction_isSignatureAdjointOn (ε : n → Bool) :
-    IsSignatureAdjointOn glDetectionDualCoordinateAction ε (fun a b ↦ ε a = ε b) := by
-  rw [isSignatureAdjointOn_iff]
-  intro a b hab f g
-  simp only [ite_eq_left hab, one_mul, PiLp.inner_apply, Fintype.sum_prod_type,
+/-- In the Hilbert coordinates, each dual matrix unit is adjoint to its transpose. -/
+theorem inner_glDetectionDualCoordinateAction_single (a b : n)
+    (f g : EuclideanSpace ℂ (n × n)) :
+    ⟪glDetectionDualCoordinateAction (Matrix.single a b 1) f, g⟫_ℂ =
+      ⟪f, glDetectionDualCoordinateAction (Matrix.single b a 1) g⟫_ℂ := by
+  simp only [PiLp.inner_apply, Fintype.sum_prod_type,
     glDetectionDualCoordinateAction_single_apply, RCLike.inner_apply]
   simp only [map_sub, sub_mul, mul_sub, Finset.sum_sub_distrib]
   congr 1
@@ -132,15 +132,21 @@ theorem glDetectionDualCoordinateAction_isSignatureAdjointOn (ε : n → Bool) :
   · simp only [apply_ite (starRingEnd ℂ), map_zero, ite_mul, mul_ite, zero_mul, mul_zero]
     simp
 
+private theorem glDetectionDualCoordinateAction_isSignatureAdjointOn (ε : n → Bool) :
+    IsSignatureAdjointOn glDetectionDualCoordinateAction ε (fun a b ↦ ε a = ε b) := by
+  rw [isSignatureAdjointOn_iff]
+  intro a b hab f g
+  simpa only [ite_eq_left hab, one_mul] using inner_glDetectionDualCoordinateAction_single a b f g
+
 private theorem norm_sub_sq_le (x y : ℂ) : ‖x - y‖ ^ 2 ≤ 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
   calc
     ‖x - y‖ ^ 2 ≤ (‖x‖ + ‖y‖) ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le _ _) _
     _ ≤ _ := by nlinarith [sq_nonneg (‖x‖ - ‖y‖)]
 
-/-- The actual dual slot's block Casimir quadratic form is at most
+/-- The dual slot's block Casimir quadratic form is at most
 `4 * Fintype.card n` times its squared Hilbert norm. -/
-theorem re_inner_glBlockCasimir_detectionDual_le (ε : n → Bool)
+private theorem re_inner_glBlockCasimir_detectionDual_le (ε : n → Bool)
     (f : EuclideanSpace ℂ (n × n)) :
     (⟪f, glBlockCasimir glDetectionDualCoordinateAction ε f⟫_ℂ).re ≤
       4 * (Fintype.card n : ℝ) * ‖f‖ ^ 2 := by
@@ -178,8 +184,8 @@ theorem re_inner_glBlockCasimir_detectionDual_le (ε : n → Bool)
       rw [Finset.sum_comm (f := fun a i ↦ ‖f (i, a)‖ ^ 2)]
       ring
 
-/-- The block Casimir bound on the lifted algebraic dual factor itself, evaluated
-in its matrix-unit Hilbert coordinates. -/
+/-- The lifted algebraic dual has compact Casimir form bounded by four times the matrix size
+times its squared norm in matrix-unit coordinates. -/
 theorem re_inner_glBlockCasimir_detectionDualFactor_le (ε : n → Bool)
     (f : Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) :
     (⟪glDetectionDualCoordinates f,

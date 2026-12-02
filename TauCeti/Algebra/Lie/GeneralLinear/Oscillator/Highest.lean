@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
-public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
+public import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
 import TauCeti.Algebra.MvPolynomial.Supported
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal

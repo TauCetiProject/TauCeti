@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.FiltrationHighest
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Highest
 import TauCeti.Algebra.Lie.Matrix.Single
 
 /-!
@@ -237,14 +237,14 @@ theorem glBlockWordProjectionList_eq [(glBlockSpan ρ ε x).HasOrthogonalProject
   exact glBlockWordProjectionList_apply w y
 
 /-- The empty word coordinate is the projection itself. -/
-theorem glBlockWordProjection_nil [(glBlockSpan ρ ε x).HasOrthogonalProjection] (y : H) :
+theorem glBlockWordProjectionList_nil [(glBlockSpan ρ ε x).HasOrthogonalProjection] (y : H) :
     glBlockWordProjectionList ρ ε x [] y =
       (glBlockSpan ρ ε x).orthogonalProjectionOnto y := by
   change (glBlockSpan ρ ε x).orthogonalProjectionOnto (wordAction ρ [] y) = _
   simp only [wordAction, List.foldr_nil, one_apply_eq_self]
 
 /-- Appending a letter applies its matrix unit before the remaining word projection. -/
-theorem glBlockWordProjection_append_single [(glBlockSpan ρ ε x).HasOrthogonalProjection]
+theorem glBlockWordProjectionList_append_singleton [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (w : List (n × n)) (p : n × n) (y : H) :
     glBlockWordProjectionList ρ ε x (w ++ [p]) y =
       glBlockWordProjectionList ρ ε x w (ρ (single p.1 p.2 1) y) := by

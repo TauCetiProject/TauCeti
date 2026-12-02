@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
 
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
+import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Existence
 import TauCeti.Algebra.Lie.Matrix.Single
 
 /-!
@@ -123,16 +124,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 private def loweringWeight (ν : n → ℂ) (w : List (LoweringPair ε l)) : n → ℂ :=
   w.foldr (fun p μ ↦ μ + (Pi.single p.val.1 1 - Pi.single p.val.2 1)) ν
 
-private def realHeight (l : n → ℤ) (μ : n → ℂ) : ℝ :=
-  ∑ i, (l i : ℝ) * (μ i).re
-
-private theorem realHeight_shift (μ : n → ℂ) (a b : n) :
-    realHeight l (μ + (Pi.single a 1 - Pi.single b 1)) =
-      realHeight l μ + ((l a : ℝ) - l b) := by
-  simp [realHeight, Pi.add_apply, Pi.sub_apply, Complex.add_re, Complex.sub_re,
-    mul_add, mul_sub, sum_add_distrib, sum_sub_distrib, Pi.single_apply,
-    apply_ite Complex.re, mul_ite]
-
 private theorem norm_weight_le {y : H} {c : ℂ} {μ : n → ℂ}
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
     (hc : glBlockCasimir ρ ε y = c • y) (hy : y ≠ 0)
@@ -154,31 +145,37 @@ private theorem norm_weight_le {y : H} {c : ℂ} {μ : n → ℂ}
   have hsq := le_of_mul_le_mul_right hnorm (pow_pos (norm_pos_iff.mpr hy) 2)
   nlinarith [norm_nonneg (μ i), le_abs_self c.re, abs_nonneg c.re]
 
+private theorem loweringWeight_height_add_length_le {ν : n → ℂ} (w : List (LoweringPair ε l)) :
+    realWeightHeight l (loweringWeight ν w) + (w.length : ℝ) ≤ realWeightHeight l ν  := by
+  induction w with
+  | nil => simp [loweringWeight]
+  | cons p w ih =>
+    have hp : l p.val.1 + 1 ≤ l p.val.2 := p.property.2
+    have hp' : (l p.val.1 : ℝ) + 1 ≤ l p.val.2 := by exact_mod_cast hp
+    change realWeightHeight l (loweringWeight ν w + (Pi.single p.val.1 1 - Pi.single p.val.2 1)) +
+      ((w.length + 1 : ℕ) : ℝ) ≤ realWeightHeight l ν
+    rw [realWeightHeight_add_root, Nat.cast_add, Nat.cast_one]
+    linarith
+
 /-- With compact adjointness and a block-injective integer order, the compact cyclic span of a
 highest vector is finite-dimensional. The weight can have arbitrary complex coordinates. -/
 theorem IsKHighest.finite_glBlockSpan (hx : IsKHighest ρ ε l ν x)
     (hl : ∀ a b, ε a = ε b → l a = l b → a = b)
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) :
     Module.Finite ℂ (glBlockSpan ρ ε x) := by
+  -- Lowering words span the cyclic module. Their weights bound the lengths of nonzero words.
   let c := glBlockCasimirEigenvalue l ε ν
   have hweight (w : List (LoweringPair ε l)) :
       ∀ i, ρ (single i i 1) (loweringWord ρ x w) = loweringWeight ν w i • loweringWord ρ x w := by
     induction w with
     | nil => exact hx.map_single_self_apply
-    | cons p w ih => exact map_single_self_map_single_eq_smul ih p.val.1 p.val.2
-  have hheight (w : List (LoweringPair ε l)) :
-      realHeight l (loweringWeight ν w) + (w.length : ℝ) ≤ realHeight l ν := by
-    induction w with
-    | nil => simp [loweringWeight]
     | cons p w ih =>
-      have hp : l p.val.1 + 1 ≤ l p.val.2 := p.property.2
-      have hp' : (l p.val.1 : ℝ) + 1 ≤ l p.val.2 := by exact_mod_cast hp
-      change realHeight l (loweringWeight ν w + (Pi.single p.val.1 1 - Pi.single p.val.2 1)) +
-        ((w.length + 1 : ℕ) : ℝ) ≤ realHeight l ν
-      rw [realHeight_shift, Nat.cast_add, Nat.cast_one]
-      linarith
+      let _ := LieRingModule.compLieHom H ρ
+      let _ := LieModule.compLieHom H ρ
+      exact lie_single_self_lie_single_eq_smul (R := ℂ) (M := H)
+        (mu := loweringWeight ν w) (v := loweringWord ρ x w) ih p.val.1 p.val.2
   let B := ∑ i, |(l i : ℝ)| * (|c.re| + 1)
-  obtain ⟨N, hN⟩ := exists_nat_gt (realHeight l ν + B)
+  obtain ⟨N, hN⟩ := exists_nat_gt (realWeightHeight l ν + B)
   let S : Set H := loweringWord ρ x '' {w : List (LoweringPair ε l) | w.length ≤ N}
   have hS : S.Finite := (List.finite_length_le _ N).image _
   have hbound (w : List (LoweringPair ε l)) (hw : loweringWord ρ x w ≠ 0) :
@@ -187,14 +184,16 @@ theorem IsKHighest.finite_glBlockSpan (hx : IsKHighest ρ ε l ν x)
       (loweringWord_mem w)
     have hcoord (i : n) : ‖loweringWeight ν w i‖ ≤ |c.re| + 1 :=
       norm_weight_le hρ hc hw (hweight w) i
-    have hlow : -B ≤ realHeight l (loweringWeight ν w) := by
+    have hlow : -B ≤ realWeightHeight l (loweringWeight ν w) := by
       rw [show -B = ∑ i, -(|(l i : ℝ)| * (|c.re| + 1)) by simp [B, sum_neg_distrib],
-        realHeight]
+        realWeightHeight]
       refine sum_le_sum fun i _ ↦ (neg_abs_le _).trans' ?_
       rw [abs_mul, neg_le_neg_iff]
       exact mul_le_mul_of_nonneg_left
         ((Complex.abs_re_le_norm _).trans (hcoord i)) (abs_nonneg _)
-    exact_mod_cast (show (w.length : ℝ) ≤ N by linarith [hheight w])
+    have hlen : (w.length : ℝ) ≤ N := by
+      linarith [loweringWeight_height_add_length_le (ν := ν) w]
+    exact_mod_cast hlen
   have hle : glBlockSpan ρ ε x ≤ Submodule.span ℂ S :=
     (glBlockSpan_le_span_loweringWords hx hl).trans (Submodule.span_le.mpr (by
       rintro _ ⟨w, rfl⟩

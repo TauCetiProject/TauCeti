@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.FiltrationHighest
-public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimirGrowth
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Highest
+public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimir.Growth
 
 /-!
 # The first orthogonal layer has a compact Casimir gap
@@ -34,7 +34,7 @@ private abbrev signature (σ : n → ℤˣ) : n → Bool := fun i ↦ decide (σ
 /-- Every compact Casimir eigenvalue in the first orthogonal layer of a large-gap lowest
 type is at least the lowest-type eigenvalue plus `4 * card n + 2`. The full-Casimir lower bound
 is required only at the nonzero highest vectors of the first orthogonal layer. -/
-theorem DiscreteSeries.HasGap.le_compactCasimir_of_mem_first_orthogonal_layer
+theorem DiscreteSeries.HasGap.le_glBlockCasimir_eigenvalue_of_mem_first_orthogonal_layer
     (hg : DiscreteSeries.HasGap gap σ l) (hgap : 500 * Fintype.card n ^ 3 ≤ gap)
     (hx : IsKHighest ρ (fun i ↦ decide (σ i = 1)) l (fun i ↦ (lowestKType σ l i : ℂ)) x)
     (hρ : IsSignatureAdjointOn ρ (fun i ↦ decide (σ i = 1))
@@ -53,7 +53,7 @@ theorem DiscreteSeries.HasGap.le_compactCasimir_of_mem_first_orthogonal_layer
   have hym : y ∈ glBlockFiltration ρ ε x (0 + 1) ⊓ (glBlockFiltration ρ ε x 0)ᗮ := by
     simpa only [glBlockFiltration_zero] using hy
   obtain ⟨μ, z, hz, hz0, hzh, hzc⟩ :=
-    hx.exists_isKHighest_in_glBlockFiltration_eigenlayer hl hρ hym hy0 hyc
+    hx.exists_isKHighest_mem_orthogonal_layer_of_glBlockCasimir_eq_smul hl hρ hym hy0 hyc
   have hzm : z ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ := by
     simpa only [glBlockFiltration_zero] using hz
   obtain ⟨a, b, hab, rfl⟩ :=
@@ -63,8 +63,8 @@ theorem DiscreteSeries.HasGap.le_compactCasimir_of_mem_first_orthogonal_layer
     convert hzh using 1
     ext i
     simp [w, Pi.single_apply]
-  have hs : σ a ≠ σ b := fun h ↦ hab (congrArg (fun u : ℤˣ ↦ decide (u = 1)) h)
-  have hbound := hg.le_compactCasimir_root_shift hgap hs (hat _ z hzm hz0 hw) hw hz0
+  have hs : σ a ≠ σ b := fun h ↦ hab ((decide_intUnit_eq_one_eq_iff _ _).mpr h)
+  have hbound := hg.le_glBlockCasimirEigenvalue_add_root hgap hs (hat _ z hzm hz0 hw) hw hz0
   have hcast : glBlockCasimirEigenvalue l ε (fun i ↦ (w i : ℂ)) =
       (glBlockCasimirEigenvalue (R := ℤ) l ε w : ℂ) := by
     simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]

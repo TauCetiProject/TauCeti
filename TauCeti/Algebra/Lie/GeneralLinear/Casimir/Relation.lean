@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
+public import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 
 import TauCeti.Algebra.Lie.Matrix.Single
