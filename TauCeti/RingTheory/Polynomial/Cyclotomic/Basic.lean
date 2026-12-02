@@ -113,7 +113,7 @@ theorem natDegree_cyclotomic_comp_X_add_one [Nontrivial R] (n : ℕ) :
 `φ(n) ≠ 0` for `n ≠ 0`. -/
 @[simp]
 theorem cyclotomic_eq_one_iff [Nontrivial R] {n : ℕ} : cyclotomic n R = 1 ↔ n = 0 :=
-  ⟨fun h ↦ by simpa [h, eq_comm] using natDegree_cyclotomic n R, fun h ↦ h ▸ cyclotomic_zero R⟩
+  ⟨fun h ↦ by simpa [h] using (natDegree_cyclotomic n R).symm, fun h ↦ h ▸ cyclotomic_zero R⟩
 
 /-- An irreducible cyclotomic polynomial has nonzero order, since `Φ₀ = 1`. -/
 theorem ne_zero_of_irreducible_cyclotomic {n : ℕ} (h : Irreducible (cyclotomic n R)) : n ≠ 0 := by
