@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
+import TauCeti.Geometry.Manifold.Flow.Monodromy
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Return derivatives of closed suspension orbits
@@ -116,36 +118,6 @@ theorem flowOf_timeVectorField_mk_of_isPeriodicPt {d : ℕ} {x : M} (hx : IsPeri
 
 variable [FiniteDimensional ℝ E] {d : ℕ} {x : M} {t : ℝ} {g : SmoothMappingTorus φ → ℝ}
 
-/-- The return derivative of the closed orbit through a periodic point `x` of period `d`, on the
-fibre vector `d[t, ·]_x u`, is `d[t, ·]_x (dφ^d_x u)` up to a multiple of `T`: the return branch is
-the time-`d` map followed by a correction along the flow. -/
-private theorem exists_returnDerivative_timeVectorField_mfderiv_mk_eq
-    (hx : IsPeriodicPt φ d x) (hg : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 1 g (mk φ t x))
-    (hgT : mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) (timeVectorField φ (mk φ t x)) ≠ 0)
-    (u : TangentSpace I x) :
-    ∃ c : ℝ, returnDerivative (timeVectorField φ) g d (mk φ t x)
-        (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x u) =
-      c • timeVectorField φ (mk φ t x) +
-        mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I (⇑φ)^[d] x u) := by
-  have hret := flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t
-  -- The time-`d` map of the flow of `T` is the time-`d` map of the suspension flow, which moves
-  -- fibre vectors along the fibres and returns them by `dφ^d`.
-  have hflow : flowOf (timeVectorField φ) d = flow φ d := funext (flowOf_timeVectorField φ d)
-  have key : mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flowOf (timeVectorField φ) d) (mk φ t x)
-      (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x u) =
-        mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I (⇑φ)^[d] x u) := by
-    rw [hflow, mfderiv_flow_mfderiv_mk, mfderiv_mk_add_natCast φ (by simp), hx.eq]
-  have hT : timeVectorField φ (flowOf (timeVectorField φ) d (mk φ t x)) =
-      timeVectorField φ (mk φ t x) := by
-    rw [hret]
-  refine ⟨mvfderiv (𝓘(ℝ).prod I) (flowHittingTime (timeVectorField φ) g d (mk φ t x)) (mk φ t x)
-    (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x u), ?_⟩
-  rw [returnDerivative_apply, mfderiv_flowTransition_apply (contMDiff_one_timeVectorField φ)
-    (mem_flowDomain_timeVectorField φ _ _) (by rwa [hret]) (by rwa [hret]), key, hT]
-  -- The two sides differ only in the tangent space, at `flowOf T d [t, x]` or at `[t, x]`, in which
-  -- the sum is formed; both are the model space.
-  rfl
-
 /-- **The return map of a closed suspension orbit is the monodromy.** Let `x` be a periodic point
 of `φ` of period `d`, and let `g` be a `C¹` function near `p = [t, x]` with `dg_p(T) ≠ 0`, so that
 its level through `p` is a local section transverse to the suspension vector field `T`. Then the
@@ -165,48 +137,35 @@ theorem exists_linearEquiv_normalReturnDerivative_timeVectorField
         ∀ u, normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h (e u) =
           e (mfderiv I I (⇑φ)^[d] x u) := by
   set p := mk φ t x
-  set dg : TangentSpace (𝓘(ℝ).prod I) p →L[ℝ] ℝ := mvfderiv (𝓘(ℝ).prod I) g p
   set T := timeVectorField φ p
   set ι : TangentSpace I x →L[ℝ] TangentSpace (𝓘(ℝ).prod I) p := mfderiv I (𝓘(ℝ).prod I) (mk φ t) x
-  -- Two vectors of `ker dg` which differ by a multiple of `T` are equal.
-  have hdisjT : Disjoint (LinearMap.ker (dg : TangentSpace (𝓘(ℝ).prod I) p →ₗ[ℝ] ℝ)) (ℝ ∙ T) :=
-    (isCompl_ker_mvfderiv_span_singleton hgT).disjoint
-  have heq {a b : TangentSpace (𝓘(ℝ).prod I) p} (ha : dg a = 0) (hb : dg b = 0)
-      (hab : a - b ∈ ℝ ∙ T) : a = b :=
-    sub_eq_zero.1 (Submodule.disjoint_def.1 hdisjT _ (Submodule.sub_mem _ ha hb) hab)
-  -- `e` sends `u` to the projection of `ι u` onto `ker dg` along `T`: both the fibre vectors and
-  -- `ker dg` are complements of the line of `T`, so both are identified with the quotient by it.
-  have h₁ : IsCompl (ℝ ∙ T) (LinearMap.range (ι : TangentSpace I x →ₗ[ℝ] _)) := by
+  -- The fibre vectors form a complement `ξ` of the line of `T`, preserved by the time-`d` map,
+  -- which acts on them as `dφ^d_x`; projecting `ker dg_p` onto `ξ` along `T` conjugates the normal
+  -- return derivative to this restriction.
+  have hξ : IsCompl (LinearMap.range (ι : TangentSpace I x →ₗ[ℝ] _)) (ℝ ∙ T) := by
     have h := isCompl_span_timeVectorField_ker_mfderiv_proj φ p
-    rwa [← range_mfderiv_mk] at h
-  have h₂ := (isCompl_ker_mvfderiv_span_singleton hgT).symm
-  let e : TangentSpace I x ≃ₗ[ℝ] LinearMap.ker (dg : TangentSpace (𝓘(ℝ).prod I) p →ₗ[ℝ] ℝ) :=
-    (LinearEquiv.ofInjective _ (injective_mfderiv_mk φ (n := ∞) (by simp) t x)).trans
-      ((Submodule.quotientEquivOfIsCompl _ _ h₁).symm.trans
-        (Submodule.quotientEquivOfIsCompl _ _ h₂))
-  have hL (u : TangentSpace I x) : (e u : TangentSpace (𝓘(ℝ).prod I) p) - ι u ∈ ℝ ∙ T :=
-    (Submodule.Quotient.eq _).1 (Submodule.mk_quotientEquivOfIsCompl_apply h₂ _)
-  have hret := flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t
-  have hPT : returnDerivative (timeVectorField φ) g d p T = 0 := by
-    rw [returnDerivative_apply]
-    exact mfderiv_flowTransition_apply_eq_zero (contMDiff_one_timeVectorField φ)
-      (mem_flowDomain_timeVectorField φ d p) (by rwa [hret]) (by rwa [hret])
-  have hconj (u : TangentSpace I x) : normalReturnDerivative (timeVectorField φ) g d p h (e u) =
-      e (mfderiv I I (⇑φ)^[d] x u) := by
-    refine Subtype.ext ?_
-    rw [coe_normalReturnDerivative_apply]
-    refine heq (h (LinearMap.mem_range_self _ _)) (e _).property ?_
-    -- The return derivative kills `T`, so on `e u` it is its value on `ι u`.
-    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.1 (hL u)
-    have hP : returnDerivative (timeVectorField φ) g d p (e u) =
-        returnDerivative (timeVectorField φ) g d p (ι u) := by
-      rw [← sub_eq_zero, ← map_sub, ← hb, map_smul, hPT, smul_zero]
-    obtain ⟨c, hc⟩ := exists_returnDerivative_timeVectorField_mfderiv_mk_eq φ hx hg hgT u
-    rw [hP, hc]
-    convert Submodule.sub_mem _ (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self T))
-      (hL (mfderiv I I (⇑φ)^[d] x u)) using 1
-    abel
-  exact ⟨e, hL, hconj⟩
+    rw [← range_mfderiv_mk] at h
+    exact h.symm
+  let ι' := LinearEquiv.ofInjective _ (injective_mfderiv_mk φ (n := ∞) (by simp) t x)
+  -- Both tangent spaces of `M` at `x` and at `φ^d x` are the model space `E`.
+  let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
+  have hflow : flowOf (timeVectorField φ) d = flow φ d := funext (flowOf_timeVectorField φ d)
+  have hconj := equivOfIsCompl_conj_normalReturnDerivative (contMDiff_one_timeVectorField φ)
+    (mem_flowDomain_timeVectorField φ d p) (flowOf_timeVectorField_mk_of_isPeriodicPt φ hx t) hg
+    hgT (h := h) hξ (R := ι'.conj D) (by
+      rintro ⟨_, u, rfl⟩
+      change ((ι'.conj D (ι' u) : TangentSpace (𝓘(ℝ).prod I) p)) = _
+      rw [hflow, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+      exact (mfderiv_flow_natCast_mfderiv_mk_of_isPeriodicPt φ t hx u).symm)
+  set P := Submodule.equivOfIsCompl _ _ _ (isCompl_ker_mvfderiv_span_singleton hgT) hξ
+  refine ⟨ι'.trans P.symm, fun u ↦ ?_, fun u ↦ P.injective ?_⟩
+  · rw [LinearEquiv.trans_apply, Submodule.equivOfIsCompl_symm, Submodule.equivOfIsCompl_def,
+      LinearEquiv.trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply]
+    exact (Submodule.Quotient.eq _).1 (Submodule.mk_quotientEquivOfIsCompl_apply _ _)
+  · have := LinearMap.congr_fun hconj (ι' u)
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.conj_apply_apply,
+      LinearEquiv.symm_apply_apply] at this
+    exact this.trans (P.apply_symm_apply (ι' (D u))).symm
 
 /-- **The eigenvalues of the return map of a closed suspension orbit** are those of the
 monodromy: for a periodic point `x` of `φ` of period `d` and a section through `[t, x]` transverse
@@ -222,14 +181,15 @@ theorem hasEigenvalue_normalReturnDerivative_timeVectorField_iff
       ∃ u : TangentSpace I x, u ≠ 0 ∧ mfderiv I I (⇑φ)^[d] x u = μ • u := by
   obtain ⟨e, -, he⟩ := exists_linearEquiv_normalReturnDerivative_timeVectorField φ hx hg hgT
     (h := h)
-  refine ⟨fun hμ ↦ ?_, fun ⟨u, hu0, hu⟩ ↦ Module.End.hasEigenvalue_of_hasEigenvector (x := e u)
-    (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, by simpa using hu0⟩)⟩
-  · obtain ⟨w, hw⟩ := hμ.exists_hasEigenvector
-    obtain ⟨hwμ, hw0⟩ := Module.End.hasEigenvector_iff.1 hw
-    refine ⟨e.symm w, by simpa using hw0, e.injective ?_⟩
-    rw [← he, LinearEquiv.apply_symm_apply, map_smul, LinearEquiv.apply_symm_apply]
-    exact Module.End.mem_eigenspace_iff.1 hwμ
-  · rw [he, hu, map_smul]
+  let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
+  have hμ : D.HasEigenvalue μ ↔
+      (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue μ := by
+    rw [Module.End.hasEigenvalue_iff, Module.End.hasEigenvalue_iff,
+      eigenspace_eq_comap_of_intertwine (e := e) (f := D) (fun u ↦ (he u).symm) μ, ne_eq, ne_eq,
+      Submodule.comap_equiv_eq_map_symm, Submodule.map_eq_bot_iff]
+  rw [← hμ, Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
+  simp only [Module.End.mem_eigenspace_iff, and_comm]
+  rfl
 
 /-- **The eigenvalue-one test for a closed suspension orbit.** For a periodic point `x` of `φ` of
 period `d` and a section through `[t, x]` transverse to `T`, the normal return derivative at time
@@ -242,9 +202,8 @@ theorem not_hasEigenvalue_one_normalReturnDerivative_timeVectorField_iff
         TangentSpace (𝓘(ℝ).prod I) (mk φ t x) →ₗ[ℝ] ℝ)} :
     ¬ (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue 1 ↔
       IsNondegenerateFixedPt I (⇑φ)^[d] x := by
-  have hdiff : MDifferentiableAt I I (⇑φ)^[d] x := by
-    rw [← Diffeomorph.coe_pow]
-    exact (φ ^ d).mdifferentiable (by simp) x
+  have hdiff : MDifferentiableAt I I (⇑φ)^[d] x :=
+    (φ.contMDiff.iterate d x).mdifferentiableAt (by simp)
   rw [hasEigenvalue_normalReturnDerivative_timeVectorField_iff φ hx hg hgT]
   refine ⟨fun H ↦ isNondegenerateFixedPt_iff.2
       ⟨hx, hdiff, fun u hu ↦ by_contra fun hu0 ↦ H ⟨u, hu0, by rwa [one_smul]⟩⟩,
