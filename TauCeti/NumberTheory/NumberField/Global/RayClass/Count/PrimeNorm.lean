@@ -16,8 +16,9 @@ import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 Over a totally complex field, the prime norms of ideals in the trivial ray class are precisely
 the rational primes represented by the norm of an integer congruent to one. In a bounded
-interval, counting distinct rational primes rather than prime ideals costs at most the field
-degree. This transfers lower bounds for ray class counts to lower bounds for represented primes.
+interval, counting distinct represented rational primes rather than degree-one prime ideals of
+the trivial ray class costs at most the field degree. This transfers lower bounds for counts of
+degree-one primes in the trivial ray class to lower bounds for represented primes.
 
 The generator criterion is `idealClass_eq_one_iff_exists_generator`, and the bound on the number
 of ideals of a given prime norm comes from `card_absNormFiber_le_finrank_pow_cardFactors`.
