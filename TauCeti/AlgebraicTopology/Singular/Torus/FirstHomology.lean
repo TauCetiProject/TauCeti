@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Equiv.IntLinear
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.FundamentalGroup
 public import TauCeti.Topology.Circle.Loop
+public import TauCeti.Topology.Instances.AddCircle.GraphCircle
 
 /-!
 # The first homology of a torus, naturally in integer matrices
@@ -40,13 +42,27 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.torusFirstHomologyEquiv`: the isomorphism `H₁(Tⁱ; ℤ) ≃ₗ[ℤ] (ι → ℤ)`.
 * `TauCeti.torusFirstHomologyEquiv_loopClass`, `TauCeti.torusFirstHomologyEquiv_symm_apply`: the
   class of the straight loop of `n` corresponds to `n`.
+* `TauCeti.free_torusFirstHomology`: `H₁(Tⁱ; ℤ)` is a free `ℤ`-module.
+* `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`: a loop at `0` lifting to a path in `ι → ℝ`
+  from `0` to `fun i ↦ n i * p i` is homologous to the straight loop of `n`.
+* `TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`: the image of the segment from `0` to `u`
+  followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
+  loop of `k` when `u - t = fun i ↦ k i * p i`.
 * `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
+* `TauCeti.loopClass_graphCircleLoop`, `TauCeti.torusFirstHomologyEquiv_graphCircleLoop`: the graph
+  `t ↦ (t, g t)` of a continuous function on the circle with `g 0 = 0` is homologous to the straight
+  loop of direction `(1, 0)`, of class `(1, 0)`.
+* `TauCeti.torusFirstHomology_addMonoidHom_ext`, `TauCeti.torusFirstHomologyAddMonoidHomEquiv`:
+  a homomorphism out of `H₁(Tⁱ; ℤ)` is determined by its values on the classes of the coordinate
+  circles, and these values can be prescribed freely: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
   isomorphism `H₁(Y; ℤ) ≃ₗ[ℤ] ℤ²` of a space parametrized by `S¹ × S¹`, sending the class of the
   `(p, q)` curve `TauCeti.torusCurve p q` to `(p, q)`.
 
 * `TauCeti.torusClass`: the class of an integer-winding curve on `S¹ × S¹`, with its
   coordinates, decomposition into the coordinate curves, and induced-map formula.
+* `ContinuousMap.singularHomologyMap_torusClass_eq_of_apply_torusCurve`: maps agreeing along two
+  torus curves send their classes to the same class.
 * `ContinuousMap.exists_singularHomologyMap_prodMap_torusClass_zero_one`: reparametrizing the second
   circle keeps the `(0, 1)` curve a `(0, q)` curve.
 
@@ -98,6 +114,60 @@ theorem torusFirstHomologyEquiv_symm_apply (n : ι → ℤ) :
         (loopClass ℤ (X := TopCat.of (∀ i, AddCircle (p i))) (torusLoop p n)) := by
   rw [LinearEquiv.symm_apply_eq, torusFirstHomologyEquiv_loopClass]
 
+/-- The first integral homology of a torus with positive periods is a free `ℤ`-module. -/
+instance free_torusFirstHomology [Finite ι] [∀ i, Fact (0 < p i)] :
+    Module.Free ℤ (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :=
+  .of_equiv (torusFirstHomologyEquiv p fun i ↦ (Fact.out : 0 < p i).ne').symm
+
+variable {p} in
+/-- **A loop of the torus is homologous to the straight loop with the same lift.** A loop of the
+torus `∀ i, AddCircle (p i)` at `0` that lifts to a path in `ι → ℝ` from `0` to
+`fun i ↦ n i * p i` is homologous to the straight loop `TauCeti.torusLoop p n`: the two lifts are
+homotopic, since `ι → ℝ` is simply connected. -/
+theorem loopClass_eq_loopClass_torusLoop_of_lift (R : Type) [Ring R] {n : ι → ℤ}
+    {γ : Path (0 : ∀ i, AddCircle (p i)) 0} (L : Path (0 : ι → ℝ) fun i ↦ n i * p i)
+    (hL : ∀ s, γ s = fun i ↦ (L s i : AddCircle (p i))) :
+    loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) γ = loopClass R (torusLoop p n) := by
+  rw [loopClass_eq_iff]
+  let π : C(ι → ℝ, ∀ i, AddCircle (p i)) := ⟨fun u i ↦ (u i : AddCircle (p i)), by fun_prop⟩
+  let S := Path.segment (0 : ι → ℝ) fun i ↦ n i * p i
+  have hhom : Path.Homotopic (L.map π.continuous) (S.map π.continuous) :=
+    (SimplyConnectedSpace.paths_homotopic _ _).map π
+  have e₁ : γ.toContinuousMap = (L.map π.continuous).toContinuousMap := ContinuousMap.ext hL
+  have e₂ : (torusLoop p n).toContinuousMap = (S.map π.continuous).toContinuousMap := by
+    ext s i : 2
+    simp [π, S, Path.segment_apply, AffineMap.lineMap_apply_module, zsmul_eq_mul]
+  rw [e₁, e₂]
+  exact pathChain_sub_mem_boundaries₁_of_homotopy R hhom.some
+
+variable {p} in
+/-- **A loop made of two straight segments.** The loop of the torus `∀ i, AddCircle (p i)` that runs
+from `0` to `x` along the image `q'` of the segment from `0` to `u` and comes back along the image
+`q` of the segment from `0` to `t` is homologous to the straight loop `TauCeti.torusLoop p k` when
+`u - t = fun i ↦ k i * p i`: it lifts to the path in `ι → ℝ` from `0` to `u` and on to `u - t`. -/
+theorem loopClass_trans_symm_eq_loopClass_torusLoop (R : Type) [Ring R]
+    {x : ∀ i, AddCircle (p i)} (q q' : Path 0 x) {t u : ι → ℝ} {k : ι → ℤ}
+    (hq : ∀ s : unitInterval, q s = fun i ↦ ((s * t i : ℝ) : AddCircle (p i)))
+    (hq' : ∀ s : unitInterval, q' s = fun i ↦ ((s * u i : ℝ) : AddCircle (p i)))
+    (hk : u - t = fun i ↦ (k i : ℝ) * p i) :
+    loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) (q'.trans q.symm) =
+      loopClass R (torusLoop p k) := by
+  refine loopClass_eq_loopClass_torusLoop_of_lift R
+    (((Path.segment 0 u).trans (Path.segment u (u - t))).cast rfl hk.symm) fun s ↦ ?_
+  ext i
+  simp only [Path.cast_coe, Path.trans_apply, Path.symm_apply, Function.comp_apply]
+  split_ifs
+  · simp [hq', Path.segment_apply, AffineMap.lineMap_apply_module]
+  · -- the two points differ by `u - t = p k`
+    simp only [hq, Path.segment_apply, AffineMap.lineMap_apply_module,
+      unitInterval.coe_symm_eq, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+    refine ⟨-k i, ?_⟩
+    have hki := congrFun hk i
+    rw [Pi.sub_apply] at hki
+    rw [zsmul_eq_mul, Int.cast_neg]
+    linear_combination hki
+
 /-- **The first homology of a torus is natural in integer matrices.** Under the identifications
 `H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map induced on first homology by the
 map of tori `Matrix.smulVecHom A (AddCircle p)` is multiplication by the matrix `A`. -/
@@ -121,6 +191,78 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
       sub_eq_zero.2 (congrArg (pathChain ℤ) (smulVecHom_comp_torusLoop A p n))]
     exact zero_mem _
   rw [h, torusFirstHomologyEquiv_loopClass, torusFirstHomologyEquiv_loopClass]
+
+/-- **A graph loop is homologous to the straight loop of direction `(1, 0)`.** The graph
+`t ↦ (t, g t)` in `ℝ² / ℤ²` of a continuous function `g` on the circle with `g 0 = 0`
+(`TauCeti.graphCircleLoop`) lifts to the path `t ↦ (t, g t)` in `ℝ²` from `0` to `(1, 0)`. -/
+theorem loopClass_graphCircleLoop (R : Type) [Ring R] (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
+    loopClass R (X := TopCat.of (UnitAddTorus (Fin 2))) (graphCircleLoop g h0) =
+      loopClass R (torusLoop (fun _ : Fin 2 ↦ (1 : ℝ)) ![1, 0]) :=
+  loopClass_eq_loopClass_torusLoop_of_lift (p := fun _ ↦ 1) R (graphCircleLift g h0)
+    (graphCircleLoop_eq_coe_graphCircleLift g h0)
+
+/-- **The class of a graph loop.** Under `H₁(ℝ² / ℤ²; ℤ) ≅ ℤ²`, the graph `t ↦ (t, g t)` of a
+continuous function `g` on the circle with `g 0 = 0` has class `(1, 0)`, the class of the straight
+circle of direction `(1, 0)`. -/
+theorem torusFirstHomologyEquiv_graphCircleLoop (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
+    torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) (fun _ ↦ one_ne_zero)
+        (H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (UnitAddTorus (Fin 2)))
+          (graphCircleLoop g h0))) = ![1, 0] := by
+  rw [loopClass_graphCircleLoop, torusFirstHomologyEquiv_loopClass]
+
+/-! ### Homomorphisms out of the first homology of a torus -/
+
+section AddMonoidHom
+
+variable [DecidableEq ι] {R A : Type*} [Semiring R] [AddCommGroup A] [Module R A]
+
+/-- **A homomorphism out of the first homology of a torus is determined by the coordinate
+circles.** Two homomorphisms `H₁(Tⁱ; ℤ) → A` agree as soon as they agree on the classes of the
+straight loops `TauCeti.torusLoop p (Pi.single i 1)` around the coordinate circles. -/
+theorem torusFirstHomology_addMonoidHom_ext [Finite ι]
+    {f g : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A}
+    (h : ∀ i, f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) =
+      g ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1))) : f = g := by
+  -- Read `f` and `g` as `ℤ`-linear maps for the module structure of the homology group, and
+  -- compare them on the basis carried over from the standard basis of `ι → ℤ`.
+  exact intLinearMapAddEquivAddMonoidHom.symm.injective <|
+    ((Pi.basisFun ℤ ι).map (torusFirstHomologyEquiv p hp).symm).ext fun i ↦ by simpa using h i
+
+variable [Fintype ι]
+
+variable (R A) in
+/-- **The homomorphisms out of the first homology of a torus are the families of values on the
+coordinate circles**: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`, sending `f` to its values on the classes of the
+straight loops `TauCeti.torusLoop p (Pi.single i 1)`. It is `R`-linear for every `R`-module
+structure on `A`. -/
+def torusFirstHomologyAddMonoidHomEquiv :
+    (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) ≃ₗ[R]
+      (ι → A) where
+  toFun f i := f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1))
+  invFun v := ((Fintype.linearCombination ℤ v).comp
+    (torusFirstHomologyEquiv p hp).toLinearMap).toAddMonoidHom
+  left_inv f := torusFirstHomology_addMonoidHom_ext p hp fun i ↦ by simp
+  right_inv v := funext fun i ↦ by simp
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+
+@[simp]
+theorem torusFirstHomologyAddMonoidHomEquiv_apply
+    (f : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) (i : ι) :
+    torusFirstHomologyAddMonoidHomEquiv p hp R A f i =
+      f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) :=
+  (rfl)
+
+/-- The homomorphism with values `v` on the coordinate circles sends the class of `n` to
+`∑ i, n i • v i`. -/
+@[simp]
+theorem torusFirstHomologyAddMonoidHomEquiv_symm_apply (v : ι → A)
+    (x : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :
+    (torusFirstHomologyAddMonoidHomEquiv p hp R A).symm v x =
+      ∑ i, torusFirstHomologyEquiv p hp x i • v i :=
+  (rfl)
+
+end AddMonoidHom
 
 /-! ### Tori parametrized by `S¹ × S¹` -/
 
@@ -200,6 +342,15 @@ theorem singularHomologyMap_torusClass {Y : Type} [TopologicalSpace Y] (g : C(Ci
       H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ ((torusCurve p q).map g.continuous)) :=
   homologyMap_H₁AddEquivHomology_loopClass (TopCat.ofHom g) _
 
+/-- Two maps of the torus which agree along the `(a, b)` curve and the `(c, d)` curve respectively
+send the classes of these curves to the same class. -/
+theorem singularHomologyMap_torusClass_eq_of_apply_torusCurve {Y : Type} [TopologicalSpace Y]
+    (g g' : C(Circle × Circle, Y)) {a b c d : ℤ}
+    (hg : ∀ t, g (torusCurve a b t) = g' (torusCurve c d t)) :
+    singularHomologyMap ℤ 1 g (torusClass a b) = singularHomologyMap ℤ 1 g' (torusClass c d) := by
+  rw [singularHomologyMap_torusClass, singularHomologyMap_torusClass]
+  exact congrArg _ (loopClass_eq_of_apply_eq _ _ hg)
+
 end ContinuousMap
 
 namespace TauCeti
@@ -244,16 +395,22 @@ theorem torusClass_eq (p q : ℤ) :
   ext i
   fin_cases i <;> simp
 
-/-- Every first integral homology class of the torus is represented by a torus curve. -/
-theorem exists_eq_torusClass
+/-- Every first integral homology class of the torus is the class of the torus curve whose winding
+numbers are its coordinates. -/
+theorem torusClass_circleProdFirstHomologyEquiv
     (x : ((singularChains ℤ).obj (TopCat.of (Circle × Circle))).homology 1) :
-    ∃ p q : ℤ, x = torusClass p q := by
-  refine ⟨circleProdFirstHomologyEquiv (Homeomorph.refl _) x 0,
-    circleProdFirstHomologyEquiv (Homeomorph.refl _) x 1, ?_⟩
+    torusClass (circleProdFirstHomologyEquiv (Homeomorph.refl _) x 0)
+      (circleProdFirstHomologyEquiv (Homeomorph.refl _) x 1) = x := by
   apply (circleProdFirstHomologyEquiv (Homeomorph.refl (Circle × Circle))).injective
   rw [circleProdFirstHomologyEquiv_torusClass]
   ext i
   fin_cases i <;> rfl
+
+/-- Every first integral homology class of the torus is represented by a torus curve. -/
+theorem exists_eq_torusClass
+    (x : ((singularChains ℤ).obj (TopCat.of (Circle × Circle))).homology 1) :
+    ∃ p q : ℤ, x = torusClass p q :=
+  ⟨_, _, (torusClass_circleProdFirstHomologyEquiv x).symm⟩
 
 /-- A torus curve has zero first integral homology class exactly when both winding numbers
 vanish. -/
@@ -274,6 +431,16 @@ theorem singularHomologyMap_prodMk_const_torusClass (p q : ℤ) :
   rw [ContinuousMap.singularHomologyMap_torusClass, torusClass_def]
   congr 1
   refine loopClass_eq_of_apply_eq _ _ fun t ↦ ?_
+  rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
+  simp
+
+/-- Exchanging the two circles of the torus sends the class of the `(p, q)` curve to the class of
+the `(q, p)` curve. -/
+@[simp]
+theorem singularHomologyMap_prodSwap_torusClass (p q : ℤ) :
+    singularHomologyMap ℤ 1 ContinuousMap.prodSwap (torusClass p q) = torusClass q p := by
+  rw [ContinuousMap.singularHomologyMap_torusClass, torusClass_def]
+  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
   rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
   simp
 

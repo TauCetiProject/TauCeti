@@ -51,6 +51,9 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
   `Multiplicative (ZMod 12)`, with the class of `T` sent to `1`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv_of_S`, `_of_T`, `_of_neg_one`: the images
   `9`, `1` and `6` of `S`, `T` and `-1`.
+* `TauCeti.ModularGroup.sl2zAbelianization_pow_twelve_eq_one`, `apply_pow_twelve_eq_one`: every
+  element of the abelianization of `SL(2, ℤ)`, and so every value of a homomorphism from
+  `SL(2, ℤ)` to a commutative group, has order dividing `12`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv_of_of_isConj`,
   `sl2zAbelianizationMulEquiv_of_prod`: every conjugate of `T` goes to `1`, so a product of `n`
   conjugates of `T` goes to `n`.
@@ -292,6 +295,22 @@ theorem sl2zAbelianizationMulEquiv_of_neg_one :
   rw [← S_sq, map_pow, map_pow, sl2zAbelianizationMulEquiv_of_S,
     ← ofAdd_nsmul]
   decide
+
+/-- Every element of the abelianization of `SL(2, ℤ)` has order dividing `12`. -/
+theorem sl2zAbelianization_pow_twelve_eq_one (x : Group.Abelianization SL(2, ℤ)) :
+    x ^ 12 = 1 := by
+  refine sl2zAbelianizationMulEquiv.injective ?_
+  rw [map_pow, map_one]
+  generalize sl2zAbelianizationMulEquiv x = y
+  revert y
+  decide
+
+/-- Every homomorphism from `SL(2, ℤ)` to a commutative group takes values of order dividing
+`12`, since it factors through the abelianization `ℤ/12`. -/
+theorem apply_pow_twelve_eq_one {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G) (g : SL(2, ℤ)) :
+    f g ^ 12 = 1 := by
+  rw [← Group.Abelianization.lift_apply_of f, ← map_pow, sl2zAbelianization_pow_twelve_eq_one,
+    map_one]
 
 /-- Under the abelianization of `SL(2, ℤ)`, every conjugate of `T` goes to `1`. -/
 theorem sl2zAbelianizationMulEquiv_of_of_isConj {g : SL(2, ℤ)} (hg : IsConj T g) :

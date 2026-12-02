@@ -54,7 +54,10 @@ closure of the inverse image of `Z ∖ V(I)` is in
   is a closed immersion.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIso_blowupBaseChangeHom`: for flat `g` it is an
   isomorphism, and `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_blowupMap_of_flat`: the
-  square formed by the two blowups over `g` is cartesian.
+  square formed by the two blowups over `g` is cartesian;
+  `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_blowupMapOfEq_of_flat` gives the
+  cartesian square for `blowupMapOfEq` when the source centre is only propositionally equal
+  to the inverse-image centre.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isClosedImmersion_blowupMap`: for a closed immersion
   `g`, the morphism of blowups `Bl_{I.comap g} X' ⟶ Bl_I X` is a closed immersion;
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
@@ -107,11 +110,37 @@ open immersion when `g` is (`isOpenImmersion_blowupMap`). -/
 def blowupMap : (I.comap g).blowup ⟶ I.blowup :=
   I.blowupLift ((I.comap g).blowupToBase ≫ g) (I.isEffectiveCartier_comap_blowupToBase_comp g)
 
+variable {g} in
+/-- The morphism of blowups over `g` when the source centre `J` is identified with `I.comap g`. -/
+def blowupMapOfEq {J : X'.IdealSheafData} (h : J = I.comap g) : J.blowup ⟶ I.blowup :=
+  eqToHom (congrArg blowup h) ≫ I.blowupMap g
+
+/-- For the inverse-image centre itself, the morphism is `IdealSheafData.blowupMap`. -/
+@[simp]
+theorem blowupMapOfEq_rfl : I.blowupMapOfEq (g := g) rfl = I.blowupMap g :=
+  Category.id_comp _
+
 /-- The morphism of blowups lies over `g`. -/
 @[reassoc (attr := simp)]
 theorem blowupMap_blowupToBase :
     I.blowupMap g ≫ I.blowupToBase = (I.comap g).blowupToBase ≫ g :=
   I.blowupLift_blowupToBase _ _
+
+variable {g} in
+/-- The morphism `IdealSheafData.blowupMapOfEq` with source centre `J` lies over `g`. -/
+@[reassoc (attr := simp)]
+theorem blowupMapOfEq_blowupToBase {J : X'.IdealSheafData} (h : J = I.comap g) :
+    I.blowupMapOfEq h ≫ I.blowupToBase = J.blowupToBase ≫ g := by
+  subst J
+  simp only [blowupMapOfEq_rfl, blowupMap_blowupToBase]
+
+variable {g} in
+/-- Pointwise form of `blowupMapOfEq_blowupToBase`: a point of `Bl_J X'` maps to the same point of
+`X` through either side of the square. -/
+@[simp]
+theorem blowupMapOfEq_blowupToBase_apply {J : X'.IdealSheafData} (h : J = I.comap g)
+    (x : J.blowup) : I.blowupToBase (I.blowupMapOfEq h x) = g (J.blowupToBase x) := by
+  rw [← Scheme.Hom.comp_apply, blowupMapOfEq_blowupToBase, Scheme.Hom.comp_apply]
 
 /-- Every morphism `Bl_{I.comap g} X' ⟶ Bl_I X` over `g` is the morphism of blowups. -/
 theorem eq_blowupMap {h : (I.comap g).blowup ⟶ I.blowup}
@@ -198,6 +227,13 @@ theorem isPullback_blowupMap_of_flat :
   IsPullback.of_iso_pullback ⟨(I.blowupMap_blowupToBase g).symm⟩
     (asIso (I.blowupBaseChangeHom g)) (I.blowupBaseChangeHom_fst g)
     (I.blowupBaseChangeHom_snd g)
+
+variable {g} in
+/-- For flat `g`, a blowup whose centre `J` equals `I.comap g` is the pullback of `I.blowup`. -/
+theorem isPullback_blowupMapOfEq_of_flat {J : X'.IdealSheafData} (h : J = I.comap g) :
+    IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase := by
+  subst J
+  simpa only [blowupMapOfEq_rfl] using I.isPullback_blowupMap_of_flat g
 
 end Flat
 

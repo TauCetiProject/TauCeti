@@ -7,8 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
+import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Lattices in the finite adeles of a number field and sums over their sublattices
@@ -35,6 +40,13 @@ The discriminant of a lattice, for a CM field, is in
 
 ## Main declarations
 
+* `NumberField.FiniteAdeleRing.exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot`: a
+  submodule `N` of finite index of `Ô^ι` is `A Ô^ι` for a square matrix `A` over `Ô` with
+  `[det A] = [Ô^ι : N]`.
+* `NumberField.FiniteAdeleRing.cardQuot_range_mulVecLin_eq_genIndex_det`: `[Ô^n : C Ô^n] = [det C]`
+  for a square matrix `C` over `Ô` (both sides `0` when `det C` is not a unit of `𝔸_f`).
+* `NumberField.FiniteAdeleRing.relIndex_comap_mulVecLin_eq_genIndex_det`: for integral `F`, `k`,
+  `L` with `F = k (L F)`, the index of `Ô^α` in `{y : F y ∈ Ô^ν}` is `[det (L F)]`.
 * `NumberField.FiniteAdeleRing.exists_span_col_mul_eq`: a submodule of finite index of the span of
   the columns of `B` is spanned by the columns of `B A`, with `[det A]` its index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank`: lattices of rank `r` in `𝔸_f^κ`.
@@ -99,6 +111,128 @@ private theorem map_colMap_span_col (B : Matrix κ (Fin r) 𝔸ᶠ[E])
   congr 2
   exact funext (colMap_col B A)
 
+/-- `exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot` for `Fin r`, through a lower
+triangular basis. -/
+private theorem exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot_fin
+    {N : Submodule (integralAdeles (𝓞 E) E) (Fin r → integralAdeles (𝓞 E) E)}
+    (hN : N.cardQuot ≠ 0) :
+    ∃ A : Matrix (Fin r) (Fin r) (integralAdeles (𝓞 E) E), LinearMap.range A.mulVecLin = N ∧
+      IsUnit (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det ∧
+      genIndex E (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det = N.cardQuot := by
+  obtain ⟨A, hA_tri, hA_range, hA_index⟩ :=
+    Submodule.exists_isLowerTriangular_range_mulVecLin_eq
+      (fun I hI ↦ isPrincipal_of_cardQuot_ne_zero hI) _ hN
+  have h_entry (i : Fin r) : (Ideal.span {A i i}).cardQuot ≠ 0 :=
+    Finset.prod_ne_zero_iff.1 (hA_index ▸ hN) i (Finset.mem_univ i)
+  have h_det : (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det =
+      ∏ i, algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E] (A i i) := by
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_of_isLowerTriangular _ hA_tri, map_prod]
+  refine ⟨A, hA_range, ?_, ?_⟩
+  · rw [h_det]
+    exact IsUnit.prod_univ_iff.2 fun i ↦ isUnit_coe_of_cardQuot_span_singleton_ne_zero (h_entry i)
+  · rw [h_det, map_prod, hA_index, Nat.cast_prod]
+    exact Finset.prod_congr rfl fun i _ ↦
+      genIndex_eq_cardQuot (isUnit_coe_of_cardQuot_span_singleton_ne_zero (h_entry i))
+
+/-- **A basis of a submodule of finite index of `Ô^ι`.** For a finite type `ι`, an `Ô`-submodule
+`N` of finite index of `Ô^ι` is the image of a square matrix `A` over `Ô` whose determinant is a
+unit of `𝔸_f`, with `[det A] = [Ô^ι : N]`. -/
+theorem exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {N : Submodule (integralAdeles (𝓞 E) E) (ι → integralAdeles (𝓞 E) E)}
+    (hN : N.cardQuot ≠ 0) :
+    ∃ A : Matrix ι ι (integralAdeles (𝓞 E) E), LinearMap.range A.mulVecLin = N ∧
+      IsUnit (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det ∧
+      genIndex E (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det = N.cardQuot := by
+  -- transport `N` to `Ô^(Fin #ι)` along `e = Fintype.equivFin ι`, and transport the basis back
+  set e := Fintype.equivFin ι
+  set φ := LinearEquiv.funCongrLeft (integralAdeles (𝓞 E) E) (integralAdeles (𝓞 E) E) e.symm
+  obtain ⟨A, hA_range, hA_unit, hA_index⟩ :=
+    exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot_fin (N := N.map φ.toLinearMap)
+      (by rwa [Submodule.cardQuot_map_equiv])
+  have h_det : ((reindex e.symm e.symm A).map
+      (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det =
+      (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det := by
+    rw [← reindex_map, det_reindex_self]
+  refine ⟨reindex e.symm e.symm A, ?_, h_det ▸ hA_unit, ?_⟩
+  · rw [mulVecLin_reindex, LinearMap.range_comp, LinearMap.range_comp_of_range_eq_top _
+      (LinearEquiv.range _), hA_range, Equiv.symm_symm, ← Submodule.map_comp]
+    -- `funCongrLeft e` inverts `φ = funCongrLeft e.symm`
+    rw [← LinearEquiv.coe_trans, ← LinearEquiv.funCongrLeft_comp, Equiv.self_trans_symm,
+      LinearEquiv.funCongrLeft_id, LinearEquiv.refl_toLinearMap, Submodule.map_id]
+  · rw [h_det, hA_index, Submodule.cardQuot_map_equiv]
+
+/-- **The index of the image of a square matrix over `Ô`.** For a square matrix `C` over the
+integral finite adeles `Ô`, indexed by a finite type `n`, the index of the image `C Ô^n` in `Ô^n` is
+the generalised index of `det C`; both sides are `0` when `det C` is not a unit of the finite
+adeles. -/
+theorem cardQuot_range_mulVecLin_eq_genIndex_det {n : Type*} [Fintype n] [DecidableEq n]
+    {C : Matrix n n (integralAdeles (𝓞 E) E)} :
+    ((LinearMap.range C.mulVecLin).cardQuot : ℚ) =
+      genIndex E (C.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det := by
+  set ι := algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]
+  have hι : Function.Injective ι :=
+    FaithfulSMul.algebraMap_injective (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]
+  have hdet : (C.map ι).det = ι C.det := by rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  by_cases h0 : (LinearMap.range C.mulVecLin).cardQuot = 0
+  · -- infinite index: a unit determinant would make the index finite
+    rw [h0, Nat.cast_zero, eq_comm, genIndex_eq_zero_iff]
+    exact fun hC ↦ Matrix.cardQuot_range_mulVecLin_ne_zero
+      (cardQuot_span_singleton_ne_zero (by rwa [hdet] at hC)) h0
+  obtain ⟨A, hA_range, hA_unit, hA_index⟩ :=
+    exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot h0
+  -- `A = C V` and `C = A U`; `det C` is a unit as `det A` is, so `V U = 1`.
+  obtain ⟨U, hU⟩ := exists_mul_eq_of_range_le fun j ↦ hA_range ▸ col_mem_range_mulVecLin C j
+  obtain ⟨V, hV⟩ := exists_mul_eq_of_range_le fun j ↦ hA_range.symm ▸ col_mem_range_mulVecLin A j
+  have hC : IsUnit (C.map ι).det :=
+    isUnit_of_mul_isUnit_left (by rwa [← det_mul, ← Matrix.map_mul, hV])
+  have hVU : V * U = 1 := by
+    refine Matrix.map_injective hι ?_
+    dsimp only
+    rw [Matrix.map_mul, Matrix.map_one _ (map_zero ι) (map_one ι)]
+    refine ((Matrix.isUnit_iff_isUnit_det _).2 hC).mul_left_cancel ?_
+    rw [Matrix.mul_one, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.mul_assoc, hV, hU]
+  rw [← hA_index, ← hV, Matrix.map_mul, det_mul, map_mul, genIndex_det_map_eq_one hVU, mul_one]
+
+/-- **The index of the integral vectors in the preimage of `Ô^ν`.** Let `F` and `k` be `ν × α`
+matrices and `L` an `α × ν` matrix over `𝔸_f`, all with entries in `Ô`, with `F = k (L F)` and
+`det (L F)` a unit. Then the index of the integral vectors `Ô^α` in `{y : F y ∈ Ô^ν}` is
+`[det (L F)]`: that set is `{y : (L F) y ∈ Ô^α}`, and `L F` is the image of a square matrix `C`
+over `Ô`, with `[Ô^α : C Ô^α] = [det C]`. -/
+theorem relIndex_comap_mulVecLin_eq_genIndex_det {ν α : Type*} [Fintype ν] [Fintype α]
+    [DecidableEq α] {F k : Matrix ν α 𝔸ᶠ[E]} {L : Matrix α ν 𝔸ᶠ[E]}
+    (hk : ∀ i j, k i j ∈ integralAdeles (𝓞 E) E) (hL : ∀ i j, L i j ∈ integralAdeles (𝓞 E) E)
+    (hF : ∀ i j, F i j ∈ integralAdeles (𝓞 E) E) (hFk : F = k * (L * F))
+    (hC : IsUnit (L * F).det) :
+    ((piIntegralAdeles (𝓞 E) E α).relIndex
+      ((piIntegralAdeles (𝓞 E) E ν).comap F.mulVecLin.toAddMonoidHom) : ℚ) =
+      genIndex E (L * F).det := by
+  obtain ⟨C, hC_eq⟩ := Subalgebra.exists_map_algebraMap_eq (mul_apply_mem hL hF)
+  -- `{y : F y integral} = {y : (L F) y integral}`, as `F = k (L F)` with `k` and `L` integral
+  have h_Y : (LinearMap.range ((Algebra.linearMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]).compLeft ν)).comap
+      (F.mulVecLin.restrictScalars (integralAdeles (𝓞 E) E)) =
+      (LinearMap.range ((Algebra.linearMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]).compLeft α)).comap
+        ((L * F).mulVecLin.restrictScalars (integralAdeles (𝓞 E) E)) := by
+    ext y
+    simp only [Submodule.mem_comap, LinearMap.restrictScalars_apply, mulVecLin_apply,
+      Subalgebra.mem_range_compLeft_algebraLinearMap_iff]
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [← mulVec_mulVec]
+      exact mulVec_apply_mem hL h
+    · rw [hFk, ← mulVec_mulVec]
+      exact mulVec_apply_mem hk h
+  -- the comap of `Ô^ν` along `F` is the underlying subgroup of the comap of the `Ô`-module `Ô^ν`
+  have h_comap : (piIntegralAdeles (𝓞 E) E ν).comap F.mulVecLin.toAddMonoidHom =
+      ((LinearMap.range ((Algebra.linearMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]).compLeft ν)).comap
+        (F.mulVecLin.restrictScalars (integralAdeles (𝓞 E) E))).toAddSubgroup := by
+    ext y
+    rw [AddSubgroup.mem_comap, Submodule.mem_toAddSubgroup, Submodule.mem_comap,
+      ← Submodule.mem_toAddSubgroup, toAddSubgroup_range_compLeft_algebraLinearMap,
+      LinearMap.toAddMonoidHom_coe, LinearMap.restrictScalars_apply]
+  rw [h_comap, h_Y, ← toAddSubgroup_range_compLeft_algebraLinearMap, ← hC_eq,
+    relIndex_comap_mulVecLin_map_eq_cardQuot
+      (FaithfulSMul.algebraMap_injective (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) (hC_eq ▸ hC),
+    cardQuot_range_mulVecLin_eq_genIndex_det]
+
 /-- Let `B` be a matrix over the finite adeles, and `M` an `Ô`-submodule of finite index of the
 `Ô`-span of its columns. Then `M` is spanned by the columns of `B A` for a
 square matrix `A` with invertible determinant, and `[det A]` is the index of `M`. -/
@@ -116,21 +250,10 @@ theorem exists_span_col_mul_eq {B : Matrix κ (Fin r) 𝔸ᶠ[E]}
       (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)).toAddSubgroup := by
     rw [← range_colMap]
     exact M.toAddSubgroup.index_comap (colMap B).toAddMonoidHom
-  obtain ⟨A, hA_tri, hA_range, hA_index⟩ :=
-    Submodule.exists_isLowerTriangular_range_mulVecLin_eq
-      (fun I hI ↦ isPrincipal_of_cardQuot_ne_zero hI) _ (h_comap.trans_ne h_index)
-  have h_entry (i : Fin r) : (Ideal.span {A i i}).cardQuot ≠ 0 :=
-    Finset.prod_ne_zero_iff.1 (hA_index ▸ h_comap ▸ h_index) i (Finset.mem_univ i)
-  have h_det : (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det =
-      ∏ i, algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E] (A i i) := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_of_isLowerTriangular _ hA_tri, map_prod]
-  refine ⟨A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]), ?_, ?_, ?_⟩
-  · rw [h_det]
-    exact IsUnit.prod_univ_iff.2 fun i ↦ isUnit_coe_of_cardQuot_span_singleton_ne_zero (h_entry i)
-  · rw [← map_colMap_span_col, hA_range, Submodule.map_comap_eq_self (range_colMap B ▸ hM)]
-  · rw [h_det, map_prod, ← h_comap, hA_index, Nat.cast_prod]
-    exact Finset.prod_congr rfl fun i _ ↦
-      genIndex_eq_cardQuot (isUnit_coe_of_cardQuot_span_singleton_ne_zero (h_entry i))
+  obtain ⟨A, hA_range, hA_unit, hA_index⟩ :=
+    exists_range_mulVecLin_eq_and_genIndex_det_eq_cardQuot (h_comap.trans_ne h_index)
+  refine ⟨A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]), hA_unit, ?_, by rw [hA_index, h_comap]⟩
+  rw [← map_colMap_span_col, hA_range, Submodule.map_comap_eq_self (range_colMap B ▸ hM)]
 
 /-- An `Ô`-submodule `L` of `𝔸_f^κ` is a **lattice of rank `r`** if it is the `Ô`-span of the
 columns of `x a`, where `x` is a `κ × r` matrix over the number field `E` with independent columns

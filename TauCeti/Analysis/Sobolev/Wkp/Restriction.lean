@@ -172,6 +172,16 @@ theorem value_restrictL_ae (hU : U ≤ Omega) (k : ℕ) (u : Wkp mu Omega p k) :
     value k (restrictL hU k u) =ᵐ[mu.restrict U] value k u :=
   value_restrictAux_ae hU k u
 
+/-- A function agreeing almost everywhere on `Ω` with the value of an element of `W^{k,p}(Ω)` agrees
+almost everywhere on an open `U ⊆ Ω` with the value of an element of `W^{k,p}(U)`, its
+restriction. -/
+theorem exists_value_ae_eq_of_le (hU : U ≤ Omega) {k : ℕ} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    ∃ u : Wkp mu U p k, (value k u : E → ℝ) =ᵐ[mu.restrict U] f :=
+  let ⟨u, hu⟩ := h
+  ⟨restrictL hU k u, (value_restrictL_ae hU k u).trans
+    (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU) hu)⟩
+
 /-- A Sobolev function on `Omega` whose value agrees almost everywhere on the smaller open set `U`
 with the value of `u` restricts to `u` on `U`. -/
 theorem restrictL_eq_of_value_ae_eq (hU : U ≤ Omega) (k : ℕ) {u : Wkp mu U p k}

@@ -128,10 +128,7 @@ theorem indexSpectralSequenceFirstPageXIso_def [DecidableEq ι] (pq : ℤ × ℤ
         biproduct.whiskerEquiv
           (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
             ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-          (Equiv.subtypeEquivRight fun C ↦ by
-            rw [mem_Ioc]
-            norm_cast
-            lia)
+          (Equiv.subtypeEquivRight fun C ↦ B.natCast_rank_mem_indexBand_iff C pq.2)
           fun _ ↦ Iso.refl _ :=
   (rfl)
 

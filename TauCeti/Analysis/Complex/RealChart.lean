@@ -59,6 +59,12 @@ Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in rea
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
 large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
+The translated chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`) is a homeomorphism
+`ℂ ≃ ℝ × ℝ`, smooth with smooth inverse (`TauCeti.contDiff_translateChart`,
+`TauCeti.contDiff_translateChart_symm`). Read through it, the derivative of a map along `v` is its
+derivative along `(v.re, v.im)` (`TauCeti.fderiv_comp_translateChart_apply`); in particular its
+derivatives along `1` and `I` are its partial derivatives `∂s` and `∂t`
+(`TauCeti.fderiv_comp_translateChart_one`, `TauCeti.fderiv_comp_translateChart_I`).
 -/
 
 public section
@@ -362,5 +368,80 @@ theorem exists_le_exp_lt_norm_subset (T₀ r : ℝ) :
   have h := Real.tendsto_exp_atTop.comp (Filter.tendsto_id.const_mul_atTop Real.two_pi_pos)
   obtain ⟨a, ha, hr⟩ := ((Filter.eventually_ge_atTop T₀).and (h.eventually_ge_atTop r)).exists
   exact ⟨a, ha, fun _ hz ↦ hr.trans_lt hz⟩
+
+/-! ### The translated chart -/
+
+section TranslateChart
+
+/-- The identification `w ↦ (w.re + c, w.im)` of `ℂ` with the plane `ℝ × ℝ`, translated by `c`
+along the first coordinate. -/
+noncomputable def translateChart (c : ℝ) : ℂ ≃ₜ ℝ × ℝ :=
+  Complex.equivRealProdCLM.toHomeomorph.trans (Homeomorph.addRight ((c, 0) : ℝ × ℝ))
+
+/-- The translated chart sends `w` to `(w.re + c, w.im)`. -/
+@[simp]
+theorem translateChart_apply (c : ℝ) (w : ℂ) : translateChart c w = (w.re + c, w.im) := by
+  simp [translateChart]
+
+/-- The inverse of the translated chart sends `z` to the complex number with real coordinates
+`(z.1 - c, z.2)`. -/
+theorem translateChart_symm_apply (c : ℝ) (z : ℝ × ℝ) :
+    (translateChart c).symm z = Complex.equivRealProdCLM.symm (z - ((c, 0) : ℝ × ℝ)) := by
+  rw [Homeomorph.symm_apply_eq]
+  simp [translateChart]
+
+/-- The real part of the inverse of the translated chart at `z` is `z.1 - c`. -/
+@[simp]
+theorem translateChart_symm_apply_re (c : ℝ) (z : ℝ × ℝ) :
+    ((translateChart c).symm z).re = z.1 - c := by
+  simp [translateChart_symm_apply]
+
+/-- The imaginary part of the inverse of the translated chart at `z` is `z.2`. -/
+@[simp]
+theorem translateChart_symm_apply_im (c : ℝ) (z : ℝ × ℝ) :
+    ((translateChart c).symm z).im = z.2 := by
+  simp [translateChart_symm_apply]
+
+private theorem comp_translateChart_eq {X : Type*} (ξ : ℝ × ℝ → X) (c : ℝ) :
+    ξ ∘ translateChart c =
+      (fun z ↦ ξ (z + ((c, 0) : ℝ × ℝ))) ∘ Complex.equivRealProdCLM :=
+  funext fun w ↦ by simp
+
+/-- The translated chart `w ↦ (w.re + c, w.im)` is smooth. -/
+theorem contDiff_translateChart (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (translateChart c) := by
+  rw [← Function.id_comp (translateChart c), comp_translateChart_eq]
+  exact (contDiff_id.add contDiff_const).comp Complex.equivRealProdCLM.contDiff
+
+/-- The inverse `z ↦ (z.1 - c) + z.2 i` of the translated chart is smooth. -/
+theorem contDiff_translateChart_symm (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (translateChart c).symm := by
+  rw [funext (translateChart_symm_apply c)]
+  exact Complex.equivRealProdCLM.symm.contDiff.comp (contDiff_id.sub contDiff_const)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `v` is the
+derivative of `ξ` along `(v.re, v.im)`. -/
+theorem fderiv_comp_translateChart_apply (ξ : ℝ × ℝ → E) (c : ℝ) (w v : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w v = fderiv ℝ ξ (translateChart c w) (v.re, v.im) := by
+  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
+  simp
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `1` is its partial
+derivative `∂s ξ`. -/
+theorem fderiv_comp_translateChart_one (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w 1 = fderiv ℝ ξ (translateChart c w) (1, 0) := by
+  simp [fderiv_comp_translateChart_apply]
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `I` is its partial
+derivative `∂t ξ`. -/
+theorem fderiv_comp_translateChart_I (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w Complex.I =
+      fderiv ℝ ξ (translateChart c w) (0, 1) := by
+  simp [fderiv_comp_translateChart_apply]
+
+end TranslateChart
 
 end TauCeti

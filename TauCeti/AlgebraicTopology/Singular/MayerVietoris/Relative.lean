@@ -74,6 +74,8 @@ corner pair with `(A ∪ B, C ∪ D)`.
   `TopCat.relativeMayerVietorisFromBiprod_naturality`, `TopCat.relativeMayerVietorisδ_naturality`:
   the maps of the sequence are natural in maps `f : X ⟶ Y` carrying `U` into `U'` and `V` into
   `V'`.
+* `TopCat.relativeMayerVietorisδ_coefficient_naturality`: the connecting morphism is natural in
+  the coefficient object.
 * `TopCat.pairMayerVietorisToBiprod`, `TopCat.pairMayerVietorisFromBiprod`: the maps
   `Hₙ(A ∩ B, C ∩ D) ⟶ Hₙ(A, C) ⊞ Hₙ(B, D)` and `Hₙ(A, C) ⊞ Hₙ(B, D) ⟶ Hₙ(A ∪ B, C ∪ D)`.
 * `TopCat.pairMayerVietorisδ`: the connecting morphism
@@ -772,6 +774,27 @@ lemma relativeMayerVietorisδ_naturality (n m : ℕ) (h : m + 1 = n := by lia) :
     exact congrArg _ (ofSubsetMap_id_comp_ofSubsetMap f _ _ _ _)
   · exact toSmallPair_comp_smallPairMap f hfU hfV _ _ hfU
   · exact toSmallPair_comp_smallPairMap f hfU hfV _ _ hfV
+
+variable {R} in
+/-- **Naturality of the relative Mayer–Vietoris connecting morphism in the coefficients.** A
+morphism of coefficient objects `φ : R ⟶ R'` commutes with the connecting morphisms
+`Hₙ(X, U ∪ V) ⟶ Hₘ(X, U ∩ V)`. -/
+@[reassoc]
+lemma relativeMayerVietorisδ_coefficient_naturality {R' : C} (φ : R ⟶ R') (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    relativeMayerVietorisδ R hU hV n m h ≫
+        HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset (U ∩ V)))) m =
+      HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset (U ∪ V)))) n ≫
+        relativeMayerVietorisδ R' hU hV n m h := by
+  have := isIso_homologyMap_smallPairToUnion R U V hU hV n
+  have := isIso_homologyMap_smallPairToUnion R' U V hU hV n
+  rw [relativeMayerVietorisδ, relativeMayerVietorisδ, Category.assoc,
+    SSetPair.mayerVietorisδ_coefficient_naturality _ _ φ n m h, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv]
+  exact (SSetPair.homologyMap_coefficient_naturality _ φ n).symm
 
 /-! ### The Mayer–Vietoris sequence of two pairs -/
 

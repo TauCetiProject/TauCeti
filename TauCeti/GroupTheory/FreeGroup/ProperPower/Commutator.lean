@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.FreeGroup.Commuting
 public import TauCeti.Algebra.Group.ProperPower
-import TauCeti.GroupTheory.FreeGroup.Abelianization
+import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
 /-!

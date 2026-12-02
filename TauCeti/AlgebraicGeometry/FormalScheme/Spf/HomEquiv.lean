@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.SectionsTopology
 public import TauCeti.Topology.Category.TopCommRingCat.Adic
 
 import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
-import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Full faithfulness of `Spf` and automatic continuity

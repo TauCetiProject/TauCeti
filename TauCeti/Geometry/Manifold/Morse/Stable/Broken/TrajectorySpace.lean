@@ -63,6 +63,9 @@ empty unless `y` has smaller index than `x`
   critical points of consecutive index, a trajectory space is made of the records of unbroken
   trajectories, has empty boundary, is finite, and, when some level of `c` lies strictly between
   the values at its ends, has as many points as there are unparametrized trajectories.
+* `IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one`,
+  `IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one`:
+  the same finiteness and empty boundary, stated for points of `criticalPoints`.
 * `IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem`,
   `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem`,
   `IsAdaptedPseudoGradient.exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem`: when no
@@ -239,6 +242,27 @@ theorem IsMorseSmale.finite_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
         ((c ⁻¹' Ioo (f y) (f x)).domRestrict c i₀)).to_subtype
       .of_equiv _ Φ.toEquiv.symm
     exact Set.toFinite _
+
+/-- **Between consecutive indices a trajectory space of critical points is finite.** For critical
+points `x` and `z` with `ind x = ind z + 1`, the space `L(x, z)` is finite
+(`IsMorseSmale.finite_morseBrokenTrajectorySpace`). -/
+theorem IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    Finite (hX.morseBrokenTrajectorySpace c x z) :=
+  (h.finite_morseBrokenTrajectorySpace hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz).to_subtype
+
+/-- **Between consecutive indices nothing is broken.** For critical points `x` and `z` with
+`ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty
+(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`). -/
+theorem IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    hX.morseBrokenTrajectorySpaceBoundary c x z = ∅ :=
+  h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz
 
 /-- **Without an intermediate critical value a trajectory space is made of unbroken trajectories.**
 If no critical point of `f` takes a value strictly between `f y` and `f x`, the trajectory space

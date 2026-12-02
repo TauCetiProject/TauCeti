@@ -17,6 +17,9 @@ tilings to plane tilings, cylinders to cylinders and the windows of the cylinder
 windows, so it carries lozenge Gibbs measures to lozenge Gibbs measures
 (`TauCeti.IsLozengeGibbs.map_edgePermConfig`). The translations and the rotation `ρ` of order
 three are such permutations (`TauCeti.IsLozengeGibbs.map_vadd`, `TauCeti.IsLozengeGibbs.map_rot`).
+Since `ρ` commutes with the translations up to `ρ` on the translation vector, it also preserves
+translation invariance, hence `𝒢_inv`
+(`TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`).
 
 A measure whose cylinder masses are the limits of those of lozenge Gibbs measures is lozenge
 Gibbs (`TauCeti.isLozengeGibbs_of_tendsto`): the empty cylinder gives mass one, the cylinder
@@ -30,6 +33,13 @@ each null for every lozenge Gibbs measure.
   permutations of the edges that carry faces to faces.
 * `TauCeti.IsLozengeGibbs.map_vadd`, `TauCeti.IsLozengeGibbs.map_rot`: they are preserved by the
   translations and by `ρ`.
+* `TauCeti.vaddInvariantMeasure_map_edgePermConfig_rot`,
+  `TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`: `ρ` commutes with the translations
+  up to `ρ` on the translation vector (`TauCeti.edgePermConfig_rot_vadd`), so it preserves
+  translation invariance and the invariant lozenge Gibbs measures `𝒢_inv`.
+* `TauCeti.ergodicVAdd_map_edgePermConfig_rot`: `ρ` preserves ergodicity under the translations.
+* `TauCeti.edgePermConfig_rot_decide_k_eq`: `ρ` carries the frozen configuration of direction `k`
+  to that of direction `k + 1`.
 * `TauCeti.isLozengeGibbs_of_tendsto`: they are preserved by limits of cylinder probabilities.
 
 ## References
@@ -117,6 +127,64 @@ theorem IsLozengeGibbs.map_vadd {μ : Measure (TriEdge → Bool)} (h : IsLozenge
 theorem IsLozengeGibbs.map_rot {μ : Measure (TriEdge → Bool)} (h : IsLozengeGibbs μ) :
     IsLozengeGibbs (μ.map (edgePermConfig TriEdge.rot)) :=
   h.map_edgePermConfig (σ := TriFace.rot) fun _ _ => TriEdge.rot_mem_edges_rot
+
+/-- `ρ` commutes with the translations of configurations up to `ρ` on the translation vector. -/
+@[simp] theorem edgePermConfig_rot_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
+    edgePermConfig TriEdge.rot (w +ᵥ ω) = latticeRot w +ᵥ edgePermConfig TriEdge.rot ω := by
+  funext e
+  obtain ⟨e, rfl⟩ := TriEdge.rot.surjective e
+  simp only [edgePermConfig_apply, vadd_config_apply, Equiv.symm_apply_apply]
+  rw [← map_neg, ← TriEdge.rot_vadd, Equiv.symm_apply_apply]
+
+/-- `ρ` carries the frozen configuration of all edges of direction `k` to that of all edges of
+direction `k + 1`. -/
+@[simp] theorem edgePermConfig_rot_decide_k_eq (k : Fin 3) :
+    edgePermConfig TriEdge.rot (fun e => decide (e.k = k)) = fun e => decide (e.k = k + 1) := by
+  funext e
+  obtain ⟨e, rfl⟩ := TriEdge.rot.surjective e
+  simp
+
+/-- The rotation `ρ` carries translation-invariant measures to translation-invariant measures. -/
+instance vaddInvariantMeasure_map_edgePermConfig_rot (μ : Measure (TriEdge → Bool))
+    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] :
+    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (μ.map (edgePermConfig TriEdge.rot)) := by
+  refine ⟨fun w s hs => ?_⟩
+  have hpre : edgePermConfig TriEdge.rot ⁻¹' ((w +ᵥ ·) ⁻¹' s) =
+      (latticeRot.symm w +ᵥ ·) ⁻¹' (edgePermConfig TriEdge.rot ⁻¹' s) := by
+    ext ω
+    simp
+  rw [Measure.map_apply (edgePermConfig TriEdge.rot).measurable (measurable_const_vadd w hs),
+    hpre, VAddInvariantMeasure.measure_preimage_vadd _
+      ((edgePermConfig TriEdge.rot).measurable hs),
+    Measure.map_apply (edgePermConfig TriEdge.rot).measurable hs]
+
+/-- **The rotation preserves `𝒢_inv`.** -/
+theorem map_edgePermConfig_rot_mem_lozengeGibbsInvariant {μ : Measure (TriEdge → Bool)}
+    (hμ : μ ∈ lozengeGibbsInvariant) :
+    μ.map (edgePermConfig TriEdge.rot) ∈ lozengeGibbsInvariant := by
+  obtain ⟨hG, hinv⟩ := mem_lozengeGibbsInvariant_iff.1 hμ
+  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG.map_rot, inferInstance⟩
+
+/-- **The rotation preserves ergodicity.** If `μ` is ergodic under the translations, so is
+`ρ_* μ`: the preimage under `ρ` of a set invariant under the translations is invariant under the
+translations, `ρ` commuting with them up to `ρ` on the translation vector. -/
+theorem ergodicVAdd_map_edgePermConfig_rot {μ : Measure (TriEdge → Bool)}
+    (h : ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ) :
+    ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) (μ.map (edgePermConfig TriEdge.rot)) := by
+  have := h.toVAddInvariantMeasure
+  refine (ergodicVAdd_iff _ _ _).2 ⟨inferInstance, fun {s} hs hinv => ?_⟩
+  have hT : MeasurePreserving (edgePermConfig TriEdge.rot) μ
+      (μ.map (edgePermConfig TriEdge.rot)) :=
+    (edgePermConfig TriEdge.rot).measurable.measurePreserving μ
+  refine (hT.aeconst_preimage hs.nullMeasurableSet).1
+    (h.aeconst_of_forall_preimage_vadd_ae_eq ((edgePermConfig TriEdge.rot).measurable hs)
+      fun w => ?_)
+  have hpre : (w +ᵥ ·) ⁻¹' (edgePermConfig TriEdge.rot ⁻¹' s) =
+      edgePermConfig TriEdge.rot ⁻¹' ((latticeRot w +ᵥ ·) ⁻¹' s) := by
+    ext ω
+    simp
+  rw [hpre]
+  exact hT.quasiMeasurePreserving.preimage_ae_eq (hinv (latticeRot w))
 
 /-! ### Limits of cylinder probabilities -/
 

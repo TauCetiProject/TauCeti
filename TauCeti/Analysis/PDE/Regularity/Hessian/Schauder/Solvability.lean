@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Operator
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Holder.C2HolderBoundary.Extension
 import TauCeti.Analysis.Holder.Coefficient
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.BoundedDomain
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Kellogg
+import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -52,6 +54,14 @@ Theorem 6.8 for this setting.
 Together these are Gilbarg–Trudinger's Theorem 6.14: the unique solvability of the Dirichlet problem
 for `L` in `C^{2,α}(Ω)` with boundary values in `C^{2,α}(Ω)`.
 
+* **Classical solutions.** A function that is merely `C²` in `Ω`, with no bound on it or on its
+  derivatives, and solves `L u = f` in `Ω` with `u = φ` on `∂Ω` for `f ∈ C^{0,α}(Ω)` and
+  `φ ∈ C^{2,α}(Ω)`, agrees on `Ω` with an element of `C^{2,α}(Ω)`
+  (`exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq`, in the
+  `TauCeti.CkHolderSpaceOn` namespace). This is Gilbarg–Trudinger's Theorem 6.19 for `k = 0`,
+  under the sign condition `c ≤ 0`. It is how a solution obtained by other means, for instance a
+  weak solution shown to be `C²` in the interior, acquires `C^{2,α}` regularity up to the boundary.
+
 ## The argument
 
 * **The a priori estimate.** An element `u ∈ X` is the restriction of a function `w` that is `C²`
@@ -75,13 +85,19 @@ for `L` in `C^{2,α}(Ω)` with boundary values in `C^{2,α}(Ω)`.
 * **Boundary values.** For `φ ∈ C^{2,α}(Ω)`, `u = φ + v` with `v ∈ X` solving `L v = f - L φ`.
   Uniqueness is the maximum principle on `X`
   (`TauCeti.CkHolderSpaceOn.injOn_nonDivergenceOperatorL`).
+* **Classical solutions.** Let `w ∈ C^{2,α}(Ω)` be the solution with the same data. The difference
+  `u - w` is `C²` in `Ω`, solves `L (u - w) = 0` there and tends to `0` at `∂Ω`, so the maximum
+  principle for such functions
+  (`TauCeti.CkHolderSpaceOn.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le`)
+  makes it vanish. Without `c ≤ 0`, Gilbarg–Trudinger instead prove the regularity locally at the
+  boundary (Lemma 6.18), which is not done here.
 
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Theorem 5.2 (the method of continuity), Theorem 6.6 (the global Schauder estimate) and
-  Theorem 6.8 (solvability for `L` from solvability for `Δ`) and Theorem 6.14 (the Dirichlet
-  problem in `C^{2,α}`).
+  Theorem 6.8 (solvability for `L` from solvability for `Δ`), Theorem 6.14 (the Dirichlet
+  problem in `C^{2,α}`) and Theorem 6.19 (regularity of classical solutions).
 -/
 
 public section
@@ -432,5 +448,57 @@ theorem forall_exists_nonDivergenceOperatorL_eq_iff_laplacianL (hα₀ : 0 < α)
   rw [hI, PDE.toQuadraticForm'_one, one_mul]
 
 end MethodOfContinuity
+
+/-- **Classical solutions of the Dirichlet problem lie in `C^{2,α}(Ω)`** (Gilbarg–Trudinger,
+Theorem 6.19 for `k = 0`, here under the sign condition `c ≤ 0`). Let `0 < α < 1`, let
+`Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary, and let
+`L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + ∑ᵢ bⁱ ∂ᵢu + c u` have coefficients in `C^{0,α}(Ω)`, with `a` uniformly
+elliptic and `c ≤ 0`. Let `f ∈ C^{0,α}(Ω)` and `φ ∈ C^{2,α}(Ω)`, and let `u` be a function that is
+`C²` on `Ω`, solves `L u = f` in `Ω` and equals `φ` on `∂Ω`, in the sense that `u - φ` tends to `0`
+at every frontier point from inside `Ω`. Nothing else is assumed of `u`: no bound on it or on its
+derivatives. Then `u` agrees on `Ω` with an element of `C^{2,α}(Ω)`, so its derivatives through
+order two are bounded on `Ω` and its second derivative is `α`-Hölder on `Ω`. -/
+theorem exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq (hα₀ : 0 < α)
+    (hα₁ : α < 1) (hΩb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α)
+    {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {b : Fin (n + 1) → HolderSpace α Ω ℝ}
+    {c : HolderSpace α Ω ℝ} {lam : ℝ} (hlam : 0 < lam)
+    (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
+    (hc : ∀ x, c x ≤ 0) {f : HolderSpace α Ω ℝ} {φ : CkHolderSpaceOn 2 α Ω ℝ}
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hu : ContDiffOn ℝ 2 u Ω)
+    (hLu : ∀ x : Ω, ∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + ∑ i, b i x * fderiv ℝ u x (EuclideanSpace.single i 1) +
+          c x * u x = f x)
+    (huφ : ∀ z ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      Tendsto (u - φ.extend) (𝓝[Ω] z) (𝓝 0)) :
+    ∃ w : CkHolderSpaceOn 2 α Ω ℝ, ∀ x : Ω, w x = u x := by
+  have hΩ := hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (finrank_euclideanSpace_fin (𝕜 := ℝ))
+  obtain ⟨w, ⟨hwφ, hLw⟩, -⟩ :=
+    existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq hΩ hΩb hα₁ hα₀
+      hbdry (b := b) hlam ha hc f φ
+  refine ⟨w, fun x ↦ ?_⟩
+  -- `u - w` solves `L (u - w) = 0` and vanishes on `∂Ω`, so the maximum principle makes it `0`.
+  have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le (b := b)
+    (v := u - w.extend) hΩb hΩ.interior_closure hlam ha hc le_rfl (hu.sub w.contDiffOn_extend)
+    (fun z hz ↦ ?_) (fun y ↦ ?_) x
+  · rw [mul_zero, abs_nonpos_iff, Pi.sub_apply, sub_eq_zero, extend_apply] at h
+    exact h.symm
+  · have h := (huφ z hz).sub (mem_vanishingOnFrontierSubmodule_iff.1 hwφ z hz)
+    rw [sub_zero] at h
+    refine h.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    simp only [Pi.sub_apply, extend_apply_of_mem _ hy, coe_sub]
+    abel
+  · have hy := Ω.isOpen.mem_nhds y.property
+    have hLwy := nonDivergenceOperatorL_apply hΩ hΩb hα₁.le (a := a) (b := b) (c := c) w
+      w.extend_apply y
+    rw [hLw] at hLwy
+    rw [fderiv_fderiv_sub (hu.contDiffAt hy) (w.contDiffOn_extend.contDiffAt hy),
+      fderiv_sub ((hu.contDiffAt hy).differentiableAt (by norm_num))
+        (w.differentiableAt_extend y.property)]
+    simp only [sub_apply, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+    rw [abs_nonpos_iff]
+    linarith [hLu y]
 
 end TauCeti.CkHolderSpaceOn

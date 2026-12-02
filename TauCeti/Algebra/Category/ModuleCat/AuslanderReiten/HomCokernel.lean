@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.End
 public import TauCeti.CategoryTheory.Linear.HomCokernel.Basic
 public import Mathlib.Algebra.Module.ULift
 public import TauCeti.Algebra.Module.AuslanderReiten.DualPresentation
-import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect
+import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 
 /-!

@@ -17,7 +17,9 @@ import TauCeti.Topology.Separation.InvFunOn
 # Compactness utilities
 
 General lemmas about compact and σ-compact subsets of topological spaces, limits along
-ultrafilters of families eventually in a compact set, families whose values tend to the
+ultrafilters of families eventually in a compact set, cluster points over `b` of maps whose
+graph frequently meets a compact set along a filter `l ≤ 𝓝 b`
+(`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values tend to the
 cocompact filter, whose images therefore lie in no fixed compact set, and passing from constants
 valid near each point of a compact set to one constant valid on all of it, also for eventual
 bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
@@ -45,6 +47,11 @@ lie in any open set containing the points of `K` mapped to `y`
 
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
 points (`IsCompact.exists_forall_specializes`).
+
+The part of a compact set lying in one member of a cover by open sets meeting it in pairwise
+disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`); so is the preimage of the compact
+set under each member of a family of open embeddings whose ranges form such a cover
+(`IsCompact.preimage_of_subset_iUnion_range`).
 
 A continuous map from a compact space to a T1 space preserves nonempty downward directed
 intersections of closed sets (`Continuous.image_iInter_of_isClosed`).
@@ -238,6 +245,19 @@ theorem _root_.IsCompact.exists_tendsto_of_eventually_mem {ι : Type*} {s : Set 
   obtain ⟨x, hx, h⟩ := hs.ultrafilter_le_nhds' (U.map u) (Ultrafilter.mem_map.2 hu)
   exact ⟨x, hx, by rwa [Ultrafilter.coe_map] at h⟩
 
+/-- If the graph `t ↦ (t, γ t)` frequently meets a compact set `C` along a filter `l ≤ 𝓝 b` on a
+Hausdorff space, then `C` contains a point `(b, y)` at which `γ` accumulates along `l`. -/
+theorem _root_.IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem [T2Space X]
+    {Y : Type*} [TopologicalSpace Y] {C : Set (X × Y)} (hC : IsCompact C) {γ : X → Y}
+    {l : Filter X} {b : X} (hl : l ≤ 𝓝 b) (h : ∃ᶠ t in l, (t, γ t) ∈ C) :
+    ∃ y, (b, y) ∈ C ∧ MapClusterPt y l γ := by
+  obtain ⟨p, hpC, hp⟩ := hC.exists_mapClusterPt_of_frequently h
+  -- The cluster point lies over `b`, since the first coordinate tends to `b`.
+  have hb : ClusterPt p.1 (𝓝 b) :=
+    (hp.continuousAt_comp continuous_fst.continuousAt).clusterPt.mono (tendsto_id.mono_left hl)
+  have hp1 : p.1 = b := by_contra fun hne ↦ hb.ne (disjoint_nhds_nhds.2 hne).eq_bot
+  exact ⟨p.2, hp1 ▸ hpC, hp.continuousAt_comp (f := Prod.snd) continuous_snd.continuousAt⟩
+
 /-- If the values `u i z` at one point `z ∈ S` tend to the cocompact filter, then no compact set
 contains the images `u i '' S` for every `i`. -/
 theorem not_exists_isCompact_forall_mapsTo_of_tendsto_cocompact {ι α : Type*} {l : Filter ι}
@@ -315,6 +335,13 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
 
+/-- If the preimage of `K` under a continuous map is compact, so is the preimage of every closed
+`K' ⊆ K`. -/
+theorem _root_.IsCompact.preimage_of_isClosed_subset {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    {K K' : Set Y} (h : IsCompact (f ⁻¹' K)) (hf : Continuous f) (hK' : IsClosed K')
+    (hsub : K' ⊆ K) : IsCompact (f ⁻¹' K') :=
+  h.of_isClosed_subset (hK'.preimage hf) (preimage_mono hsub)
+
 /-- **Solutions on an isolating set are compact.** Let `Φ` be a continuous family of maps
 `X → Y` parametrized by a compact space `P`, and let `U` be a set with compact closure on whose
 frontier no map of the family takes the value `y`. Then the solutions in `P × U` of
@@ -347,17 +374,33 @@ theorem _root_.IsCompact.finite_of_forall_isClosed {K S : Set X}
       ⟨T, hS T hT, Set.inter_eq_left.2 hT⟩
   exact (hK.of_isClosed_subset (hS S subset_rfl) hSK).finite hd
 
-/-- The preimage of a compact set `K` under an inducing map `j` is compact when `K` lies in the
-union of the range of `j` and an open set `V` meeting no point of `K` in that range: it is the
-preimage of the compact set `K ∖ V`. -/
-theorem _root_.Topology.IsInducing.isCompact_preimage_of_subset_union {Y : Type*}
-    [TopologicalSpace Y] {j : X → Y} (hj : IsInducing j) {V : Set Y} (hV : IsOpen V) {K : Set Y}
-    (hK : IsCompact K) (hKV : K ⊆ range j ∪ V) (hdisj : Disjoint (K ∩ range j) V) :
-    IsCompact (j ⁻¹' K) := by
-  have h : j ⁻¹' (K \ V) = j ⁻¹' K :=
-    Set.ext fun z ↦ and_iff_left_of_imp fun hz ↦ hdisj.notMem_of_mem_left ⟨hz, mem_range_self z⟩
-  exact h ▸ (hj.isCompact_preimage_iff (K := K \ V) fun _ ⟨hz, hz'⟩ ↦
-    (hKV hz).resolve_right hz').2 (hK.diff hV)
+/-- If open sets `U i` cover a compact set `K` and meet it in pairwise disjoint sets, then each
+`K ∩ U i` is compact: it is `K` minus the open union of the other `U j`. -/
+theorem _root_.IsCompact.inter_of_subset_iUnion {ι : Type*} {K : Set X} {U : ι → Set X}
+    (hK : IsCompact K) (hU : ∀ i, IsOpen (U i))
+    (hdisj : Pairwise fun i j ↦ Disjoint (K ∩ U i) (K ∩ U j)) (hKU : K ⊆ ⋃ i, U i) (i : ι) :
+    IsCompact (K ∩ U i) := by
+  convert hK.diff (isOpen_iUnion fun j ↦ isOpen_iUnion fun (_ : j ≠ i) ↦ hU j) using 1
+  ext z
+  refine ⟨fun ⟨hz, hzi⟩ ↦ ⟨hz, fun hzV ↦ ?_⟩, fun ⟨hz, hzV⟩ ↦ ⟨hz, ?_⟩⟩
+  · obtain ⟨j, hji, hj⟩ := mem_iUnion₂.1 hzV
+    exact Set.disjoint_left.1 (hdisj hji) ⟨hz, hj⟩ ⟨hz, hzi⟩
+  · obtain ⟨j, hj⟩ := mem_iUnion.1 (hKU hz)
+    obtain rfl | hji := eq_or_ne j i
+    · exact hj
+    · exact absurd (mem_iUnion₂.2 ⟨j, hji, hj⟩) hzV
+
+/-- If open embeddings `e i` have ranges that cover a compact set `K` and meet it in pairwise
+disjoint sets, then each preimage `e i ⁻¹' K` is compact: it is the preimage of the compact set
+`K ∩ range (e i)` (`IsCompact.inter_of_subset_iUnion`). -/
+theorem _root_.IsCompact.preimage_of_subset_iUnion_range {ι Y : Type*} [TopologicalSpace Y]
+    {K : Set X} {e : ι → Y → X} (hK : IsCompact K) (he : ∀ i, IsOpenEmbedding (e i))
+    (hdisj : Pairwise fun i j ↦ Disjoint (K ∩ range (e i)) (K ∩ range (e j)))
+    (hKe : K ⊆ ⋃ i, range (e i)) (i : ι) :
+    IsCompact (e i ⁻¹' K) := by
+  rw [← preimage_inter_range]
+  exact (he i).isInducing.isCompact_preimage'
+    (hK.inter_of_subset_iUnion (fun j ↦ (he j).isOpen_range) hdisj hKe i) inter_subset_right
 
 /-- In a compact Hausdorff space `X`, the punctured space `{x : X // x ≠ x₀}` is compact if and
 only if `x₀` is an isolated point (`{x₀}` is open). -/

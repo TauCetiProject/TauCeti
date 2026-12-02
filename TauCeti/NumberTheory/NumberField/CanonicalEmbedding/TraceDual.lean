@@ -52,6 +52,8 @@ the Dedekind zeta function.
 * `TauCeti.NumberField.mixedEmbedding.comap_mixedDual_idealLattice`,
   `TauCeti.NumberField.mixedEmbedding.mixedDual_idealLattice`: the Euclidean dual of `σ(I)` is
   `traceToEuclidean K` applied to `σ(I^∨)`.
+* `TauCeti.NumberField.mixedEmbedding.idealLatticeEquivMixedDual`: the same identification as a
+  bijection `σ(I^∨) ≃ mixedDual K σ(I)`.
 * `TauCeti.NumberField.mixedEmbedding.covolume_idealLattice_dual`:
   `covol σ(I^∨) = (4 ^ r₂)⁻¹ * covol σ(I)⁻¹`.
 
@@ -258,6 +260,25 @@ theorem mixedDual_idealLattice {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
   exact (Submodule.map_comap_eq_of_surjective
     (f := (traceToEuclidean K).toLinearMap.restrictScalars ℤ) (traceToEuclidean K).surjective
     _).symm
+
+open scoped Classical in
+/-- `traceToEuclidean K` maps the lattice `σ(J)` of the trace dual `J = I^∨` bijectively onto the
+Euclidean dual `mixedDual K σ(I)` of the lattice of `I`. -/
+noncomputable def idealLatticeEquivMixedDual {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) =
+      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K)) :
+    idealLattice K J ≃ mixedDual K (idealLattice K I) :=
+  (traceToEuclidean K).toEquiv.subtypeEquiv fun y ↦ by
+    rw [← comap_mixedDual_idealLattice hJ, ZLattice.mem_comap, LinearEquiv.coe_coe,
+      LinearEquiv.coe_toEquiv]
+
+open scoped Classical in
+@[simp]
+theorem coe_idealLatticeEquivMixedDual {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) =
+      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K)) (y : idealLattice K J) :
+    (idealLatticeEquivMixedDual hJ y : mixedSpace K) = traceToEuclidean K y :=
+  (rfl)
 
 open scoped Classical in
 /-- **The covolume of the trace dual**: `covol σ(J) = (4 ^ r₂)⁻¹ * covol σ(I)⁻¹` for the trace

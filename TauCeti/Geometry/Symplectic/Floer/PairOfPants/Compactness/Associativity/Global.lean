@@ -53,8 +53,11 @@ namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, whose hypotheses are checked 
 
 The structures `J_τ` are taken cylindrical beyond some height `T₀` on each end, read through the
 end lift of each input end and through `φ_∞` on the output end, with end structures independent
-of `τ`. The bubbles at the points of `Z`, the regularity of the limit, the Floer cylinders breaking
-off along the three ends and the long-neck ends `L → ∞` are not treated here.
+of `τ`. For smooth solutions, the limit is a `C¹` solution of the Floer equation of the limit
+datum off `Z`, by
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Regularity`. The bubbles at
+the points of `Z`, the Floer cylinders breaking off along the four ends and the long-neck ends
+`L → ∞` are not treated here.
 
 ## Main results
 
@@ -204,11 +207,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
   -- The parameters and the domain points off the input punctures form an open set.
   set S := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠
     associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i}
-  have hSo : IsOpen S := by
-    simp only [S, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun (by fun_prop)
-      ((continuous_apply i).comp
-        ((contDiff_associativityCenter (n := 0) _).continuous.comp continuous_fst))
+  have hSo : IsOpen S := isOpen_setOf_forall_ne_associativityCenter _
   have hK (v : ℂ) (q : ℝ × (ℝ × ℝ)) (hq : q ∈ S) (x : M) :=
     contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG hGs hG' hG's hL v
       hq x

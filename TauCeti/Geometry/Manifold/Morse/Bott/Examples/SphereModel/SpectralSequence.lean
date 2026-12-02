@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
+public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration.Coordinate
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Data.Int.Interval
@@ -149,19 +150,6 @@ namespace BottChainData
 
 variable {R : Type*} [Ring R]
 
-/-- `TauCeti.intCast_mem_Ioc_sub_one_iff` for the band `q` of the cut values `q ↦ q - 1`, in the
-form in which the spectral sequence writes it. -/
-private theorem intCast_mem_band_iff {m q : ℤ} :
-    (m : ℝ) ∈ Ioc ((q : ℝ) - 1) (((q + 1 : ℤ) : ℝ) - 1) ↔ m = q := by
-  rw [Int.cast_add, Int.cast_one, add_sub_cancel_right, intCast_mem_Ioc_sub_one_iff]
-
-/-- Integers in the same band `(q - 1, q]` are equal. -/
-private theorem eq_of_intCast_mem_Ioc {ι : Type*} (f : ι → ℤ) (q : ℤ) (C D : ι)
-    (hC : (f C : ℝ) ∈ Ioc ((q : ℝ) - 1) (((q + 1 : ℤ) : ℝ) - 1))
-    (hD : (f D : ℝ) ∈ Ioc ((q : ℝ) - 1) (((q + 1 : ℤ) : ℝ) - 1)) : (f C : ℝ) = f D := by
-  rw [intCast_mem_band_iff] at hC hD
-  rw [hC, hD]
-
 /-! ### The two-cap sphere -/
 
 section TwoCap
@@ -201,7 +189,7 @@ noncomputable def twoCapSphereFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ) (hn : p
     twoCapSphere_pushforward_eq_zero_of_level_le twoCapSphere_boundary_mem
     twoCapSphere_pushforward_mem (monotone_intCast_sub 1)
     twoCapSphere_boundary pq n hn
-    (eq_of_intCast_mem_Ioc level pq.2)
+    (intCast_eq_intCast_of_mem_Ioc_sub_one level pq.2)
 
 /-- **The first page of the two-cap model vanishes off `(-3, 1)`, `(-1, 0)` and `(0, 0)`**, the
 positions of the poles, of `[C]` and of the point class of the equator. -/
@@ -210,21 +198,20 @@ theorem isZero_twoCapSphereSpectralSequence_page_two_X (pq : ℤ × ℤ) (h₁ :
     IsZero (((twoCapSphereSpectralSequence R).page 2).X pq) := by
   refine IsZero.of_iso (isZero_chainComplexOn_X_coordinateGrading _ fun C hC i ↦ ?_)
     (twoCapSphereFirstPageXIsoX R pq _ (neg_neg _).symm)
-  rw [intCast_mem_band_iff] at hC
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hC
   obtain ⟨p, q⟩ := pq
   simp only [Prod.mk.injEq, ne_eq, twoCapSphere_rank] at h₁ h₂ h₃ hC ⊢
   cases C <;> fin_cases i <;> simp at hC ⊢ <;> omega
 
 variable (R) in
 /-- **The chains of total degree `2` on the poles** are `R²`, by the coefficients of `N` and
-`S`. -/
-noncomputable def twoCapSpherePolesCoeffEquiv :
-    ((twoCapSphere R).restrict
-      (fun C ↦ (level C : ℝ) ∈ Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1))
-      ((twoCapSphere R).pushforward_comp_pushforward_eq_zero_of_ordConnected _
-        twoCapSphere_pushforward_eq_zero_of_level_le _)).totalDegree
-      (restrictGrading (fun C ↦ (level C : ℝ) ∈ Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1))
-        fun C ↦ coordinateGrading R (TwoCapSphereComponent.dim C)) 2 ≃ₗ[R]
+`S`, for any set `p` of components consisting of the two poles. -/
+noncomputable def twoCapSpherePolesCoeffEquiv (p : TwoCapSphereComponent → Prop) [DecidablePred p]
+    (hp : ∀ C E D, p C → p D → ¬p E →
+      (twoCapSphere R).pushforward E D ∘ₗ (twoCapSphere R).pushforward C E = 0)
+    (hpoles : ∀ D, p D ↔ D ≠ equator) :
+    ((twoCapSphere R).restrict p hp).totalDegree
+      (restrictGrading p fun C ↦ coordinateGrading R (TwoCapSphereComponent.dim C)) 2 ≃ₗ[R]
       R × R where
   toFun x := (x.val northPole 0, x.val southPole 0)
   map_add' _ _ := rfl
@@ -234,15 +221,13 @@ noncomputable def twoCapSpherePolesCoeffEquiv :
       cases C
       · simp
       all_goals
-        rw [restrictGrading_of_pos (p := fun C ↦ (level C : ℝ) ∈
-          Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1)) _ (intCast_mem_band_iff.2 rfl)]
+        rw [restrictGrading_of_pos (p := p) _ ((hpoles _).2 (by decide))]
         simp⟩
   left_inv x := by
     refine Subtype.ext (funext fun C ↦ funext fun i ↦ ?_)
     have hx := (mem_totalDegree_iff _ _).1 x.property C
     cases C
-    · simp [eq_zero_of_mem_restrictGrading _ hx fun h ↦ absurd
-        (intCast_mem_band_iff.1 h) (by simp)]
+    · simp [eq_zero_of_mem_restrictGrading _ hx fun h ↦ absurd rfl ((hpoles _).1 h)]
     · simp [Fin.fin_one_eq_zero i]
     · simp [Fin.fin_one_eq_zero i]
   right_inv r := by simp
@@ -250,17 +235,29 @@ noncomputable def twoCapSpherePolesCoeffEquiv :
 /-- The identification of the chains of total degree `2` on the poles with `R²` takes the
 coefficients of `N` and `S`. -/
 @[simp]
-theorem twoCapSpherePolesCoeffEquiv_apply (x) :
-    twoCapSpherePolesCoeffEquiv R x = (x.val northPole 0, x.val southPole 0) :=
+theorem twoCapSpherePolesCoeffEquiv_apply (p : TwoCapSphereComponent → Prop) [DecidablePred p]
+    (hp : ∀ C E D, p C → p D → ¬p E →
+      (twoCapSphere R).pushforward E D ∘ₗ (twoCapSphere R).pushforward C E = 0)
+    (hpoles : ∀ D, p D ↔ D ≠ equator) (x) :
+    twoCapSpherePolesCoeffEquiv R p hp hpoles x = (x.val northPole 0, x.val southPole 0) :=
   (rfl)
 
 /-- The inverse of the identification of the chains of total degree `2` on the poles with `R²` sends
 `(a, b)` to `a N + b S`. -/
 @[simp]
-theorem twoCapSpherePolesCoeffEquiv_symm_apply_coe (r : R × R) :
-    ((twoCapSpherePolesCoeffEquiv R).symm r).val =
+theorem twoCapSpherePolesCoeffEquiv_symm_apply_coe (p : TwoCapSphereComponent → Prop)
+    [DecidablePred p] (hp : ∀ C E D, p C → p D → ¬p E →
+      (twoCapSphere R).pushforward E D ∘ₗ (twoCapSphere R).pushforward C E = 0)
+    (hpoles : ∀ D, p D ↔ D ≠ equator) (r : R × R) :
+    ((twoCapSpherePolesCoeffEquiv R p hp hpoles).symm r).val =
       Pi.single northPole (fun _ ↦ r.1) + Pi.single southPole (fun _ ↦ r.2) :=
   (rfl)
+
+/-- The band of the poles consists of the poles. -/
+theorem twoCapSphere_mem_band_one_iff (D : TwoCapSphereComponent) :
+    (level D : ℝ) ∈ Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1) ↔ D ≠ equator := by
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff]
+  cases D <;> simp
 
 variable (R) in
 /-- **The first page of the two-cap model at the poles**, `E¹_(1,1) = R²`: the coefficients of `N`
@@ -268,7 +265,7 @@ and `S`. -/
 noncomputable def twoCapSpherePolesEquiv :
     ((twoCapSphereSpectralSequence R).page 2).X (-3, 1) ≃ₗ[R] R × R :=
   (twoCapSphereFirstPageXIsoX R (-3, 1) 2 (by norm_num)).toLinearEquiv ≪≫ₗ
-    twoCapSpherePolesCoeffEquiv R
+    twoCapSpherePolesCoeffEquiv R _ _ twoCapSphere_mem_band_one_iff
 
 /-- The identification of the first page of the two-cap model at the poles with `R²` takes the
 coefficients of `N` and `S` of the corresponding chain of the band. -/
@@ -283,13 +280,13 @@ sends `(a, b)` to the class of the chain `a N + b S`. -/
 theorem twoCapSpherePolesEquiv_symm_apply (r : R × R) :
     (twoCapSpherePolesEquiv R).symm r =
       (twoCapSphereFirstPageXIsoX R (-3, 1) 2 (by norm_num)).inv.hom
-        ((twoCapSpherePolesCoeffEquiv R).symm r) :=
+        ((twoCapSpherePolesCoeffEquiv R _ _ twoCapSphere_mem_band_one_iff).symm r) :=
   (rfl)
 
 /-- The band of the equator consists of the equator. -/
 theorem twoCapSphere_mem_band_zero_iff (D : TwoCapSphereComponent) :
     (level D : ℝ) ∈ Ioc (((0 : ℤ) : ℝ) - 1) (((0 + 1 : ℤ) : ℝ) - 1) ↔ D = equator := by
-  rw [intCast_mem_band_iff]
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff]
   cases D <;> simp
 
 variable (R) in
@@ -362,7 +359,8 @@ theorem twoCapSphereEquatorOneEquiv_page_two_d
     twoCapSphere_pushforward_mem (monotone_intCast_sub 1)
     twoCapSphere_boundary
     (pq := (-3, 1)) (pq' := (-1, 0)) (n := 2) (n' := 1) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (eq_of_intCast_mem_Ioc level _) (eq_of_intCast_mem_Ioc level _) x
+    (by norm_num) (intCast_eq_intCast_of_mem_Ioc_sub_one level _)
+    (intCast_eq_intCast_of_mem_Ioc_sub_one level _) x
   rw [twoCapSphereEquatorOneEquiv_apply, twoCapSpherePolesEquiv_apply]
   simp only [twoCapSphereFirstPageXIsoX] at h ⊢
   rw [h]
@@ -425,47 +423,18 @@ theorem isZero_twoCapSphereSpectralSequence_page_X (r : ℤ) (hr : 3 ≤ r) (pq 
       (isZero_twoCapSphereSpectralSequence_page_two_X pq h₁ h₃ h₂) 3 (by norm_num)
 
 variable (R) in
-/-- The coefficient of `N` of an element of the kernel of the first differential at the poles. -/
-private noncomputable def twoCapSphereKerCoeff :
-    LinearMap.ker (((twoCapSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0)).hom →ₗ[R] R :=
-  LinearMap.fst R R R ∘ₗ (twoCapSpherePolesEquiv R).toLinearMap ∘ₗ Submodule.subtype _
-
-private theorem twoCapSphereKerCoeff_surjective : Function.Surjective (twoCapSphereKerCoeff R) :=
-  fun a ↦ ⟨⟨(twoCapSpherePolesEquiv R).symm (a, -a), LinearMap.mem_ker.2
-    ((twoCapSphereSpectralSequence_page_two_d_eq_zero_iff _).2 (by simp))⟩, by
-      simp [twoCapSphereKerCoeff]⟩
-
-/-- The coefficient of `N` vanishes only at `0` on the kernel of the first differential, and
-nothing enters the poles. -/
-private theorem twoCapSphereKerCoeff_eq_zero_iff
-    (z : LinearMap.ker (((twoCapSphereSpectralSequence R).page 2 le_rfl).d (-3, 1) (-1, 0)).hom) :
-    twoCapSphereKerCoeff R z = 0 ↔
-      (z : ((twoCapSphereSpectralSequence R).page 2 le_rfl).X (-3, 1)) ∈
-        LinearMap.range
-          (((twoCapSphereSpectralSequence R).page 2 le_rfl).d (-5, 2) (-3, 1)).hom := by
-  have h₀ : ((twoCapSphereSpectralSequence R).page 2).d (-5, 2) (-3, 1) = 0 :=
-    (isZero_twoCapSphereSpectralSequence_page_two_X (-5, 2) (by simp) (by simp)
-      (by simp)).eq_of_src _ _
-  rw [h₀, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
-  have hz := (twoCapSphereSpectralSequence_page_two_d_eq_zero_iff (R := R) z.val).1
-    (LinearMap.mem_ker.1 z.property)
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [twoCapSphereKerCoeff, h]⟩
-  rw [twoCapSphereKerCoeff, LinearMap.comp_apply, LinearMap.comp_apply] at h
-  rw [← (twoCapSpherePolesEquiv R).map_eq_zero_iff]
-  simp only [LinearEquiv.coe_coe, Submodule.subtype_apply, LinearMap.fst_apply] at h
-  exact Prod.ext h (by simpa [h] using hz)
-
-variable (R) in
 /-- **`E²_(1,1) = R` for the two-cap model**: the second page (numbered `3`) at the poles is the
 kernel of the first differential, the multiples of `N - S`, identified with `R` by the coefficient
 of `N`. -/
 noncomputable def twoCapSpherePolesPageThreeEquiv :
     ((twoCapSphereSpectralSequence R).page 3).X (-3, 1) ≃ₗ[R] R :=
   ((twoCapSphereSpectralSequence R).iso 2 3 (-3, 1)).symm.toLinearEquiv ≪≫ₗ
-    ((twoCapSphereSpectralSequence R).page 2).homologyLinearEquivOfSurjective
+    ((twoCapSphereSpectralSequence R).page 2).homologyLinearEquivOfAddEqZero
       ((ComplexShape.up' _).next_eq' (by norm_num))
-      ((ComplexShape.up' _).prev_eq' (by norm_num)) (twoCapSphereKerCoeff R)
-      twoCapSphereKerCoeff_surjective twoCapSphereKerCoeff_eq_zero_iff
+      ((ComplexShape.up' _).prev_eq' (by norm_num))
+      (twoCapSpherePolesEquiv R) twoCapSphereSpectralSequence_page_two_d_eq_zero_iff
+      ((isZero_twoCapSphereSpectralSequence_page_two_X (-5, 2) (by simp) (by simp)
+        (by simp)).eq_of_src _ _)
 
 /-- The identification of the second page of the two-cap model at the poles with `R` sends the
 class of an element of the kernel of the first differential to its coefficient of `N`. -/
@@ -475,7 +444,7 @@ theorem twoCapSpherePolesPageThreeEquiv_iso_hom
     twoCapSpherePolesPageThreeEquiv R (((twoCapSphereSpectralSequence R).iso 2 3 (-3, 1)).hom.hom
       (((twoCapSphereSpectralSequence R).page 2).moduleCatKerHomologyClass
         ((ComplexShape.up' _).next_eq' (by norm_num)) z)) = (twoCapSpherePolesEquiv R z).1 := by
-  simp [twoCapSpherePolesPageThreeEquiv, twoCapSphereKerCoeff]
+  simp [twoCapSpherePolesPageThreeEquiv]
 
 variable (R) in
 /-- **The poles from the second page on.** On every page `r ≥ 3` the object of the two-cap model at
@@ -594,12 +563,12 @@ noncomputable def fourComponentSphereFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ)
     fourComponentSphere_pushforward_eq_zero_of_level_le fourComponentSphere_boundary_mem
     fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
     fourComponentSphere_boundary pq n
-    hn (eq_of_intCast_mem_Ioc level pq.2)
+    hn (intCast_eq_intCast_of_mem_Ioc_sub_one level pq.2)
 
 /-- The band of the level of a component of the four-component model consists of that component. -/
 theorem fourComponentSphere_mem_band_iff (C D : FourComponentSphereComponent) :
     (level D : ℝ) ∈ Ioc ((level C : ℝ) - 1) (((level C + 1 : ℤ) : ℝ) - 1) ↔ D = C := by
-  rw [intCast_mem_band_iff]
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff]
   cases C <;> cases D <;> simp
 
 /-- **The first page of the four-component model vanishes off the coordinates of the chains**: the
@@ -611,7 +580,7 @@ theorem isZero_fourComponentSphereSpectralSequence_page_two_X (pq : ℤ × ℤ)
     IsZero (((fourComponentSphereSpectralSequence R).page 2).X pq) := by
   refine IsZero.of_iso (isZero_chainComplexOn_X_coordinateGrading _ fun C hC i hi ↦ ?_)
     (fourComponentSphereFirstPageXIsoX R pq _ (neg_neg _).symm)
-  rw [intCast_mem_band_iff] at hC
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hC
   refine h C i (Prod.ext ?_ hC.symm)
   rw [fourComponentSphere_rank] at hi
   simp only
@@ -667,7 +636,8 @@ theorem fourComponentSphereFirstPageEquiv_page_two_d_neg_three_one
     fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
     fourComponentSphere_boundary
     (pq := (-3, 1)) (pq' := (-1, 0)) (n := 2) (n' := 1) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (eq_of_intCast_mem_Ioc level _) (eq_of_intCast_mem_Ioc level _) x
+    (by norm_num) (intCast_eq_intCast_of_mem_Ioc_sub_one level _)
+    (intCast_eq_intCast_of_mem_Ioc_sub_one level _) x
   -- the chain of `x` on the band of `S` vanishes on `C₃`
   have hC₃ := (fourComponentSphere R).apply_eq_zero_of_mem_restrict_totalDegree _ _
     ((fourComponentSphereFirstPageXIsoX R (-3, 1) 2 (by norm_num)).hom.hom x).property
@@ -690,7 +660,8 @@ theorem fourComponentSphereFirstPageEquiv_page_two_d_neg_four_three
     fourComponentSphere_pushforward_mem (monotone_intCast_sub 1)
     fourComponentSphere_boundary
     (pq := (-4, 3)) (pq' := (-2, 2)) (n := 1) (n' := 0) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (eq_of_intCast_mem_Ioc level _) (eq_of_intCast_mem_Ioc level _) x
+    (by norm_num) (intCast_eq_intCast_of_mem_Ioc_sub_one level _)
+    (intCast_eq_intCast_of_mem_Ioc_sub_one level _) x
   rw [fourComponentSphereFirstPageEquiv_apply, fourComponentSphereFirstPageEquiv_apply]
   simp only [fourComponentSphereFirstPageXIsoX] at h ⊢
   rw [h]

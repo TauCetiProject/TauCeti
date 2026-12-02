@@ -24,8 +24,11 @@ showing that the hypothesis of Theorems 5.15 and C of Barraud, Damian, Humilièr
 closed characteristics in cotangent bundles of non-orientable manifolds, that squaring is not
 surjective on some higher homotopy group, is needed: it fails for the Klein bottle, and so does
 their conclusion, since the flat unit cotangent bundle of the Klein bottle carries no contractible
-closed characteristic (a fact not proved here). For real projective space `RPⁿ` with `n ≥ 2`
-the hypothesis holds (`TauCeti.RealProjectiveSpace.not_surjective_pow_homotopyGroup`).
+closed characteristic. That fact is proved for the flat model `TauCeti.FlatKleinBottle`, not for
+`TauCeti.KleinBottle`, as
+`TauCeti.FlatKleinBottle.not_hasContractibleClosedCharacteristic_kineticEnergy`. For real
+projective space `RPⁿ` with `n ≥ 2` the hypothesis holds
+(`TauCeti.RealProjectiveSpace.not_surjective_pow_homotopyGroup`).
 
 ## Main results
 

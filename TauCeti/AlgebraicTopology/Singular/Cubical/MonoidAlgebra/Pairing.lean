@@ -67,8 +67,8 @@ operations of the chain systems of trajectory spaces in Morse theory.
 * `TauCeti.cubicalChainPoint_mul_cubicalChainSumMap`,
   `TauCeti.cubicalChainSumMap_mul_cubicalChainPoint`: multiplying a push-forward by a point chain
   on either side is the push-forward along the pointwise product.
-* `TauCeti.cubicalChainModuleEquiv_op_smul`: read in the direct sums, the right action is the
-  pairing induced by the action.
+* `TauCeti.cubicalChainModuleEquiv_smul`, `TauCeti.cubicalChainModuleEquiv_op_smul`: read in the
+  direct sums, the left and the right action are the pairings induced by the actions.
 * `TauCeti.cubicalChainModuleEquiv_op_smul_self`: the right action of the chains of a monoid on its
   own chains is the Pontryagin product.
 * `TauCeti.cubicalChainModuleEquiv_cubicalChainPairing`: the pairing of chain modules is the
@@ -635,6 +635,18 @@ theorem cubicalChainModuleEquiv_op_smul {G : Type*} [Monoid G] [TopologicalSpace
       cubicalChainSumPairing R (actMap Y G) (cubicalChainModuleEquiv Y G R m) α := by
   have h := op_cubicalChainModuleEquiv_smul_eq_cubicalChainPairing
     ((cubicalChainModuleEquiv G G R).symm α) m
+  rw [LinearEquiv.apply_symm_apply] at h
+  rw [h, cubicalChainModuleEquiv_cubicalChainPairing, LinearEquiv.apply_symm_apply]
+
+/-- **The left action is a pairing of direct sums**: read through the equivalence with the direct
+sum, a chain `α` of `G` acts on the left by the pairing induced by the action `G × Y → Y`. -/
+theorem cubicalChainModuleEquiv_smul {G K : Type*} [Monoid G] [TopologicalSpace G]
+    [ContinuousMul G] [MulAction G Y] [ContinuousSMul G Y]
+    (α : normalizedCubicalChainAlgebra G R) (m : cubicalChainModule Y K R) :
+    cubicalChainModuleEquiv Y K R (α • m) =
+      cubicalChainSumPairing R (leftActMap G Y) α (cubicalChainModuleEquiv Y K R m) := by
+  have h := cubicalChainModuleEquiv_smul_eq_cubicalChainPairing (H := Unit)
+    ((cubicalChainModuleEquiv G Unit R).symm α) m
   rw [LinearEquiv.apply_symm_apply] at h
   rw [h, cubicalChainModuleEquiv_cubicalChainPairing, LinearEquiv.apply_symm_apply]
 

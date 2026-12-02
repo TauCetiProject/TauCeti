@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Group.Pi.Units
@@ -49,6 +50,11 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
   `∀ i, B i` of finite `O`-algebras is a unit if and only if all of its coordinates are units.
 * `Subalgebra.isUnit_iff_isUnit_prod`: product criterion for units in a subalgebra of `ι → B` for
   a finite `O`-algebra `B` (in particular `ι → O`).
+* `Subalgebra.supportedIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
+  set `s`, with `Subalgebra.mem_supportedIdeal`, `Subalgebra.supportedIdeal_mono`,
+  `Subalgebra.supportedIdeal_empty`, and `Subalgebra.supportedIdeal_univ`.
+* `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
+  `i` is the scalar action of evaluation at `i`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
@@ -89,6 +95,107 @@ theorem isUnit_iff_isUnit_prod [Fintype ι] {B : Type*} [CommRing B] [Algebra O 
   rw [isUnit_iff_forall_isUnit_apply, IsUnit.prod_univ_iff]
 
 end IsUnit
+
+section SupportedIdeal
+
+variable {R ι : Type*} [CommSemiring R]
+
+/-- The ideal of elements of a subalgebra `A` of `ι → R` that vanish off the set `s`. -/
+def supportedIdeal (A : Subalgebra R (ι → R)) (s : Set ι) : Ideal A where
+  carrier := {f | ∀ i ∉ s, (f : ι → R) i = 0}
+  add_mem' {f g} hf hg i hi := by
+    rw [Subalgebra.coe_add, Pi.add_apply, hf i hi, hg i hi, add_zero]
+  zero_mem' i _ := by
+    rw [Subalgebra.coe_zero, Pi.zero_apply]
+  smul_mem' c f hf i hi := by
+    rw [smul_eq_mul, Subalgebra.coe_mul, Pi.mul_apply, hf i hi, mul_zero]
+
+variable {A : Subalgebra R (ι → R)}
+
+@[simp]
+theorem mem_supportedIdeal {s : Set ι} {f : A} :
+    f ∈ A.supportedIdeal s ↔ ∀ i ∉ s, (f : ι → R) i = 0 :=
+  Iff.rfl
+
+theorem coe_supportedIdeal (s : Set ι) :
+    (A.supportedIdeal s : Set A) = {f : A | ∀ i ∉ s, (f : ι → R) i = 0} :=
+  Set.ext fun _ ↦ mem_supportedIdeal
+
+theorem supportedIdeal_mono {s t : Set ι} (h : s ⊆ t) : A.supportedIdeal s ≤ A.supportedIdeal t :=
+  fun _ hf ↦ mem_supportedIdeal.mpr fun i hi ↦ mem_supportedIdeal.mp hf i fun hs ↦ hi (h hs)
+
+/-- Inserting a point leaves the supported ideal unchanged if every element supported on the
+enlarged set already vanishes at that point. -/
+theorem supportedIdeal_insert_eq_of_forall_eval_eq_zero {s : Set ι} {i : ι}
+    (h : ∀ f ∈ A.supportedIdeal (insert i s), (f : ι → R) i = 0) :
+    A.supportedIdeal (insert i s) = A.supportedIdeal s := by
+  refine le_antisymm (fun f hf ↦ mem_supportedIdeal.mpr fun j hj ↦ ?_)
+    (supportedIdeal_mono (Set.subset_insert i s))
+  rcases eq_or_ne j i with rfl | hji
+  · exact h f hf
+  · exact mem_supportedIdeal.mp hf j (by simp [hji, hj])
+
+@[simp]
+theorem supportedIdeal_empty : A.supportedIdeal ∅ = ⊥ := by
+  ext f
+  rw [mem_supportedIdeal, Submodule.mem_bot]
+  refine ⟨fun hf ↦ Subtype.ext (funext fun i ↦ ?_), ?_⟩
+  · rw [Subalgebra.coe_zero, Pi.zero_apply]
+    exact hf i (Set.notMem_empty i)
+  · rintro rfl i _
+    rw [Subalgebra.coe_zero, Pi.zero_apply]
+
+@[simp]
+theorem supportedIdeal_univ : A.supportedIdeal Set.univ = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ mem_supportedIdeal.mpr fun i hi ↦ absurd (Set.mem_univ i) hi
+
+/-- Multiplication by an element of a subalgebra of `ι → R` vanishing off `i` is scalar
+multiplication by evaluation at `i`. -/
+theorem mul_eq_smul_of_support_subset_singleton {R ι : Type*} [CommSemiring R]
+    (S : Subalgebra R (ι → R)) {i : ι} {b : S} (hb : ∀ j ≠ i, (b : ι → R) j = 0) (g : S) :
+    b * g = (g : ι → R) i • b := by
+  apply Subtype.ext
+  funext j
+  by_cases hj : j = i
+  · subst hj
+    simp [mul_comm]
+  · simp [hb j hj]
+
+variable {O X : Type*}
+
+variable [CommSemiring O] {A : Subalgebra O (X → O)} in
+/-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
+theorem supportedIdeal_compl_singleton_eq_ker (x : X) :
+    A.supportedIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+  ext f
+  simp [RingHom.mem_ker]
+
+variable [CommRing O] {A : Subalgebra O (X → O)} in
+/-- If `A` separates `x` from every other point of `X`, the elements of `A` vanishing off `x` are
+exactly the annihilator of the kernel of evaluation at `x`. -/
+theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
+    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    A.supportedIdeal {x} =
+      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
+  ext a
+  rw [mem_supportedIdeal, Submodule.mem_annihilator]
+  constructor
+  · intro ha b hb
+    have hbx : (b : X → O) x = 0 := by simpa using hb
+    rw [smul_eq_mul, A.mul_eq_smul_of_support_subset_singleton
+      (fun y hy ↦ ha y (Set.mem_singleton_iff.not.mpr hy)) b, hbx, zero_smul]
+  · intro ha y hy
+    obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
+    let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
+    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+      simp [c]
+    have hy' := congrArg ((Pi.evalAlgHom O (fun _ : X ↦ O) y).comp A.val) (ha c hc)
+    simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.coe_val, map_zero]
+      at hy'
+    exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
+
+end SupportedIdeal
 
 section SeparatesPoints
 

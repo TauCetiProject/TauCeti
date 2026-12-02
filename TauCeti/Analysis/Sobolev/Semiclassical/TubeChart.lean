@@ -142,12 +142,6 @@ theorem contDiff_comp_of_tsupport_subset_normalDilation_image (hf : ContDiff ℝ
     rw [V.coeFn_normalDilationEquiv hh]
     exact V.contDiff_comp_comp_normalDilation hf hh hΦ' hconj hsupp)
 
-omit [NormedSpace ℝ F] in
-/-- The dilated image of the whole space is the whole space. -/
-private theorem tsupport_subset_normalDilation_image_top (hh : h ≠ 0) (u : E → F) :
-    tsupport u ⊆ V.normalDilation h '' (⊤ : Opens E) := fun y _ ↦
-  ⟨V.normalDilation h⁻¹ y, by simp, V.normalDilation_normalDilation_inv hh y⟩
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Each derivative of order `n ≤ j` of the dilated field `(f ∘ Φ) ∘ N_h` is square integrable,
@@ -277,7 +271,7 @@ theorem mixedSemiclassicalSobolevNorm_comp_le (hf : ContDiff ℝ j f)
     V.mixedSemiclassicalSobolevNorm j h (f ∘ Φ) ≤
       (j + 1) * TauCeti.Wkp.compLBound 2 j L c * 2 ^ j * V.mixedSemiclassicalSobolevNorm j h f :=
   (V.memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le hf hfm hh hΦ'
-    (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _)).2
+    (fun x _ ↦ hconj x) ((Set.subset_univ _).trans (V.normalDilation_image_univ hh.ne').superset)).2
 
 /-- **Equivalence of the mixed norms under a change of tube chart.** If `Φ` is a chart as in
 `Submodule.mixedSemiclassicalSobolevNorm_comp_le`, read in the rescaled normal coordinate as
@@ -298,11 +292,13 @@ theorem mixedSemiclassicalSobolevNorm_le_mul_mixedSemiclassicalSobolevNorm_comp 
       (j + 1) * TauCeti.Wkp.compLBound 2 j L' c' * 2 ^ j *
         V.mixedSemiclassicalSobolevNorm j h (f ∘ Φ) := by
   have hfΦ : (f ∘ Φ) ∘ Ψ = f := funext fun y ↦ congrArg f (hΦΨ y)
+  have hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' (⊤ : Opens E) :=
+    (Set.subset_univ _).trans (V.normalDilation_image_univ hh.ne').superset
   have hle := V.mixedSemiclassicalSobolevNorm_comp_le
     (V.contDiff_comp_of_tsupport_subset_normalDilation_image hf hh.ne' hΦ'.contDiffOn
-      (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _))
+      (fun x _ ↦ hconj x) hsupp)
     (V.memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le hf hfm hh hΦ'
-      (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _)).1 hh hΨ' hconj'
+      (fun x _ ↦ hconj x) hsupp).1 hh hΨ' hconj'
   rwa [hfΦ] at hle
 
 end Submodule

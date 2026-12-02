@@ -32,7 +32,7 @@ The results below hold for the affine automorphisms `K ≃ᵃ[K] K` of any divis
 
 * **Stability of the stabilized domain.** The automorphisms of the sphere fixing `∞` and every
   point of `P`, and mapping a finite set `C` onto itself, form the subgroup
-  `TauCeti.markingStabilizer P C` of `AffineEquiv.fixingSubgroup K P`
+  `TauCeti.markingStabilizer P C` of the pointwise fixer `fixingSubgroup (K ≃ᵃ[K] K) P`
   (`TauCeti.markingStabilizer_le_fixingSubgroup`). Each of them permutes `C`
   (`TauCeti.markingPerm`), and when `P ∪ C` contains two distinct points this permutation
   determines it (`TauCeti.markingPerm_injective`), because an affine automorphism fixing two
@@ -72,7 +72,7 @@ stable pointed domain.
 public section
 
 open Set
-open scoped Nat
+open scoped Nat Pointwise
 
 namespace TauCeti
 
@@ -85,34 +85,25 @@ variable {K : Type*} [DivisionRing K] {P C : Set K} {f : K ≃ᵃ[K] K}
 /-- The automorphisms of the sphere `K ∪ {∞}` fixing `∞`, fixing each point of `P` and mapping
 the unordered marking `C` onto itself: the affine automorphisms `f` of `K` with `f p = p` for
 `p ∈ P` and `f '' C = C`. -/
-def markingStabilizer (P C : Set K) : Subgroup (K ≃ᵃ[K] K) where
-  carrier := {f | (∀ p ∈ P, f p = p) ∧ f '' C = C}
-  mul_mem' {f g} hf hg := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    mul_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1)
-      (AffineEquiv.mem_fixingSubgroup_iff.2 hg.1), by
-    rw [AffineEquiv.coe_mul, Set.image_comp, hg.2, hf.2]⟩
-  one_mem' := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 (one_mem _), by simp⟩
-  inv_mem' {f} hf := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    inv_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1),
-    by
-      calc (f⁻¹ : K ≃ᵃ[K] K) '' C = f.symm '' (f '' C) := by rw [hf.2, AffineEquiv.inv_def]
-        _ = C := by simp [Set.image_image]⟩
+def markingStabilizer (P C : Set K) : Subgroup (K ≃ᵃ[K] K) :=
+  fixingSubgroup (K ≃ᵃ[K] K) P ⊓ MulAction.stabilizer (K ≃ᵃ[K] K) C
 
 @[simp]
 theorem mem_markingStabilizer_iff :
-    f ∈ markingStabilizer P C ↔ (∀ p ∈ P, f p = p) ∧ f '' C = C :=
-  Iff.rfl
+    f ∈ markingStabilizer P C ↔ (∀ p ∈ P, f p = p) ∧ f '' C = C := by
+  simp only [markingStabilizer, Subgroup.mem_inf, mem_fixingSubgroup_iff,
+    MulAction.mem_stabilizer_iff, ← Set.image_smul, AffineEquiv.smul_def]
 
 /-- The stabilizer of a marking fixes each point of `P`. -/
 theorem markingStabilizer_le_fixingSubgroup :
-    markingStabilizer P C ≤ AffineEquiv.fixingSubgroup K P :=
-  fun _ hf ↦ AffineEquiv.mem_fixingSubgroup_iff.2 hf.1
+    markingStabilizer P C ≤ fixingSubgroup (K ≃ᵃ[K] K) P :=
+  inf_le_left
 
 /-- An element of the stabilizer of a marking maps marked points, and only those, to marked
 points. -/
 theorem apply_mem_iff_of_mem_markingStabilizer (hf : f ∈ markingStabilizer P C) {a : K} :
     f a ∈ C ↔ a ∈ C := by
-  conv_lhs => rw [← hf.2]
+  conv_lhs => rw [← (mem_markingStabilizer_iff.1 hf).2]
   exact f.injective.mem_set_image
 
 /-- The permutation of the marking `C` induced by an automorphism preserving it. -/
@@ -135,7 +126,7 @@ theorem markingPerm_injective (h : (P ∪ C).Nontrivial) :
   refine (injective_iff_map_eq_one _).2 fun f hf ↦ ?_
   have hfix : ∀ a ∈ P ∪ C, f.val a = a := by
     rintro a (ha | ha)
-    · exact f.property.1 a ha
+    · exact (mem_markingStabilizer_iff.1 f.property).1 a ha
     · simpa using congrArg Subtype.val (DFunLike.congr_fun hf ⟨a, ha⟩)
   obtain ⟨p, hp, q, hq, hpq⟩ := h
   exact Subtype.ext (AffineEquiv.toAffineMap_injective
@@ -170,26 +161,27 @@ variable {K : Type*} [DivisionRing K] {X : Type*} {u : K → X} {P : Set K} {f :
 /-- The isotropy group of a map `u` of the sphere `K ∪ {∞}` with the special point `∞` and the
 marked points `P`: the affine automorphisms `f` of `K` fixing each point of `P` with
 `u ∘ f = u`. -/
-def markedIsotropy (u : K → X) (P : Set K) : Subgroup (K ≃ᵃ[K] K) where
-  carrier := {f | (∀ p ∈ P, f p = p) ∧ u ∘ f = u}
-  mul_mem' {f g} hf hg := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    mul_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1)
-      (AffineEquiv.mem_fixingSubgroup_iff.2 hg.1), by
-    rw [AffineEquiv.coe_mul, ← Function.comp_assoc, hf.2, hg.2]⟩
-  one_mem' := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 (one_mem _), rfl⟩
-  inv_mem' {f} hf := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    inv_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1),
-    by
-      funext z
-      simpa [AffineEquiv.inv_def] using congrFun hf.2 (f.symm z) |>.symm⟩
+def markedIsotropy (u : K → X) (P : Set K) : Subgroup (K ≃ᵃ[K] K) :=
+  fixingSubgroup (K ≃ᵃ[K] K) P ⊓
+    { carrier := {f | u ∘ f = u}
+      mul_mem' := fun {f g} hf hg ↦ by
+        rw [Set.mem_ofPred_eq] at hf hg ⊢
+        rw [AffineEquiv.coe_mul, ← Function.comp_assoc, hf, hg]
+      one_mem' := by rw [Set.mem_ofPred_eq, AffineEquiv.coe_one, Function.comp_id]
+      inv_mem' := fun {f} hf ↦ by
+        rw [Set.mem_ofPred_eq] at hf ⊢
+        funext z
+        simpa [AffineEquiv.inv_def] using congrFun hf (f.symm z) |>.symm }
 
 @[simp]
-theorem mem_markedIsotropy_iff : f ∈ markedIsotropy u P ↔ (∀ p ∈ P, f p = p) ∧ u ∘ f = u :=
-  Iff.rfl
+theorem mem_markedIsotropy_iff : f ∈ markedIsotropy u P ↔ (∀ p ∈ P, f p = p) ∧ u ∘ f = u := by
+  simp only [markedIsotropy, Subgroup.mem_inf, mem_fixingSubgroup_iff, AffineEquiv.smul_def,
+    Subgroup.mem_mk, Submonoid.mem_mk, Subsemigroup.mem_mk, Set.mem_ofPred_eq]
 
 /-- The isotropy of `u` with the marked points `P` fixes each point of `P`. -/
-theorem markedIsotropy_le_fixingSubgroup : markedIsotropy u P ≤ AffineEquiv.fixingSubgroup K P :=
-  fun _ hf ↦ AffineEquiv.mem_fixingSubgroup_iff.2 hf.1
+theorem markedIsotropy_le_fixingSubgroup :
+    markedIsotropy u P ≤ fixingSubgroup (K ≃ᵃ[K] K) P :=
+  inf_le_left
 
 /-- Without marked points besides `∞`, the isotropy is the set of affine automorphisms `f` with
 `u ∘ f = u`. -/
@@ -202,7 +194,7 @@ theorem coe_markedIsotropy_empty :
 /-- An element of the isotropy of `u` maps the full preimage `u⁻¹(D)` of any set onto itself. -/
 theorem image_preimage_eq_of_mem_markedIsotropy (hf : f ∈ markedIsotropy u P) (D : Set X) :
     f '' (u ⁻¹' D) = u ⁻¹' D := by
-  have h : f ⁻¹' (u ⁻¹' D) = u ⁻¹' D := by rw [← Set.preimage_comp, hf.2]
+  have h : f ⁻¹' (u ⁻¹' D) = u ⁻¹' D := by rw [← Set.preimage_comp, (mem_markedIsotropy_iff.1 hf).2]
   conv_lhs => rw [← h]
   exact Set.image_preimage_eq _ f.surjective
 
@@ -210,7 +202,8 @@ theorem image_preimage_eq_of_mem_markedIsotropy (hf : f ∈ markedIsotropy u P) 
 preimage of any set `D`, so the isotropy of the map with this marking is the isotropy of `u`. -/
 theorem markedIsotropy_le_markingStabilizer (D : Set X) :
     markedIsotropy u P ≤ markingStabilizer P (u ⁻¹' D) :=
-  fun _ hf ↦ ⟨hf.1, image_preimage_eq_of_mem_markedIsotropy hf D⟩
+  fun _ hf ↦ mem_markingStabilizer_iff.2
+    ⟨(mem_markedIsotropy_iff.1 hf).1, image_preimage_eq_of_mem_markedIsotropy hf D⟩
 
 /-- **Stabilization bounds the isotropy.** If the full preimage `u⁻¹(D)` is finite and
 `P ∪ u⁻¹(D)` contains two distinct points, the isotropy of `u` is finite of order dividing

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
-public import TauCeti.MeasureTheory.Integral.LocallyConvex
+public import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 

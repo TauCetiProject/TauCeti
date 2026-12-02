@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Data.Finset.Max
 
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
@@ -20,6 +21,10 @@ The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCa
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
+
+`Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
+plus an upper bound on its diameter, including when that bound is measured in an ordered
+additive group with an integer cast.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -75,6 +80,30 @@ theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n +
 
 end Int
 
+/-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
+elements. -/
+theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] (s : Finset ℤ) {d : R} (hd : -1 ≤ d)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : R) - m ≤ d) : (#s : R) ≤ d + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simpa using add_le_add_left hd 1
+  have hlo := s.isLeast_min' hs
+  have hhi := s.isGreatest_max' hs
+  have hcard := card_le_card (t := Icc (s.min' hs) (s.max' hs))
+    (fun n hn ↦ mem_Icc.mpr ⟨hlo.2 hn, hhi.2 hn⟩)
+  have hendpoints : s.min' hs ≤ s.max' hs + 1 := by
+    have := hlo.2 hhi.1
+    omega
+  have hcast : (#s : ℤ) ≤ (#(Icc (s.min' hs) (s.max' hs)) : ℤ) := by exact_mod_cast hcard
+  rw [Int.card_Icc_of_le _ _ hendpoints] at hcast
+  have hspan := h _ hlo.1 _ hhi.1 (hlo.2 hhi.1)
+  calc
+    (#s : R) ≤ (s.max' hs : R) + 1 - s.min' hs := by
+      simpa only [Int.cast_natCast, Int.cast_add, Int.cast_one, Int.cast_sub] using
+        (Int.cast_mono (R := R) hcast)
+    _ = (s.max' hs : R) - s.min' hs + 1 := add_sub_right_comm ..
+    _ ≤ d + 1 := add_le_add_left hspan 1
+
 namespace TauCeti
 
 /-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
@@ -82,6 +111,23 @@ theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStri
     {m q : ℤ} : (m : K) ∈ Set.Ioc ((q : K) - 1) q ↔ m = q := by
   rw [Set.mem_Ioc, ← Int.cast_one, ← Int.cast_sub, Int.cast_lt, Int.cast_le]
   omega
+
+/-- `TauCeti.intCast_mem_Ioc_sub_one_iff` for the interval `(q - 1, (q + 1) - 1]`, the band `q` of
+the cut values `q ↦ q - 1` (`TauCeti.monotone_intCast_sub`) as a filtration indexed by `q` writes
+it. -/
+theorem intCast_mem_Ioc_sub_one_add_one_sub_one_iff {K : Type*} [Ring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m q : ℤ} :
+    (m : K) ∈ Set.Ioc ((q : K) - 1) (((q + 1 : ℤ) : K) - 1) ↔ m = q := by
+  rw [Int.cast_add, Int.cast_one, add_sub_cancel_right, intCast_mem_Ioc_sub_one_iff]
+
+/-- **Integers in the same band `(q - 1, q]` are equal**: if `f C` and `f D` both lie in the band
+`q` of the cut values `q ↦ q - 1`, their casts agree. -/
+theorem intCast_eq_intCast_of_mem_Ioc_sub_one {K : Type*} [Ring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {ι : Type*} (f : ι → ℤ) (q : ℤ) (C D : ι)
+    (hC : (f C : K) ∈ Set.Ioc ((q : K) - 1) (((q + 1 : ℤ) : K) - 1))
+    (hD : (f D : K) ∈ Set.Ioc ((q : K) - 1) (((q + 1 : ℤ) : K) - 1)) : (f C : K) = f D := by
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hC hD
+  rw [hC, hD]
 
 /-- **The only natural number in `(q, q + 1]` is `q + 1`**, in any strictly ordered ring. -/
 theorem natCast_mem_Ioc_intCast_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]

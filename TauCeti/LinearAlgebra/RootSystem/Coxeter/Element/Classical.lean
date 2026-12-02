@@ -255,7 +255,7 @@ theorem roots_charpoly_of_hasCartanType_B_of_actsBy {n : ℕ} (hn : 0 < n)
         Complex.exp (2 * Real.pi * Complex.I * (e / (2 * n : ℂ)))) := by
   have hmap : (W.map (Int.castRingHom ℂ)).charpoly = (X : ℂ[X]) ^ n + 1 := by
     rw [Matrix.charpoly_map, charpoly_of_hasCartanType_B_of_actsBy hn h hnd hall hW]; simp
-  rw [hmap, roots_X_pow_add_one hn (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
+  rw [hmap, roots_X_pow_add_one (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
   simp [bExponents, List.map_map, Function.comp_def, exp_two_pi_I_div_pow]
 
 /-- **Complex eigenvalue multiset of a Coxeter element of type `Cₙ` (`0 < n`) on the simple
@@ -268,7 +268,7 @@ theorem roots_charpoly_of_hasCartanType_C_of_actsBy {n : ℕ} (hn : 0 < n)
         Complex.exp (2 * Real.pi * Complex.I * (e / (2 * n : ℂ)))) := by
   have hmap : (W.map (Int.castRingHom ℂ)).charpoly = (X : ℂ[X]) ^ n + 1 := by
     rw [Matrix.charpoly_map, charpoly_of_hasCartanType_C_of_actsBy hn h hnd hall hW]; simp
-  rw [hmap, roots_X_pow_add_one hn (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
+  rw [hmap, roots_X_pow_add_one (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
   simp [cExponents, bExponents, List.map_map, Function.comp_def, exp_two_pi_I_div_pow]
 
 /-- **Complex eigenvalue multiset of a Coxeter element of type `Dₙ` (`2 ≤ n`) on the simple

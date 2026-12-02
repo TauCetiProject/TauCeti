@@ -31,7 +31,8 @@ More generally, a correction term `G(n)` converging to `L` may be subtracted on 
 giving `ENNReal.ofReal (A₂ - A₁ - L)` (`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub`);
 the correction term is typically the integral over `[-n, n] × T` of a function `g` integrable on
 the strip, and then `L` is the integral of `g` over the strip
-(`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral`).
+(`TauCeti.tendsto_setIntegral_Icc_neg_prod`,
+`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral`).
 Likewise the half-strip `[b, ∞) × T` is exhausted by the rectangles `[b, b + n] × T`: if the
 integral over `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))` and `F` tends to `L` at `∞`,
 then the integral over the half-strip is `ENNReal.ofReal (L - F(b))`
@@ -99,6 +100,18 @@ theorem tendsto_setLIntegral_Icc_neg_prod {β : Type*} [MeasurableSpace β]
   rw [← iUnion_Icc_neg_prod]
   exact tendsto_setLIntegral_of_monotone (monotone_Icc_neg_prod T)
 
+/-- The integrals of a function `g` integrable on the strip `ℝ × T`, for measurable `T`, over the
+rectangles `[-n, n] × T` converge to its integral over the strip. -/
+theorem tendsto_setIntegral_Icc_neg_prod {β E : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {T : Set β}
+    (hT : MeasurableSet T) {g : ℝ × β → E} (hg : IntegrableOn g ((univ : Set ℝ) ×ˢ T) μ) :
+    Tendsto (fun n : ℕ ↦ ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ∂μ) atTop
+      (𝓝 (∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ)) := by
+  have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g)
+    (fun _ ↦ measurableSet_Icc.prod hT) (monotone_Icc_neg_prod T)
+    (by rwa [iUnion_Icc_neg_prod])
+  rwa [iUnion_Icc_neg_prod] at h
+
 /-- **Integrals over a strip by exhaustion, with a correction term.** If the integral of `f` over
 each rectangle `[-n, n] × T` is `ENNReal.ofReal (F(n) - F(-n) - G(n))`, where `F` tends to `A₁` at
 `-∞` and to `A₂` at `∞` and `G(n)` tends to `L`, then the integral of `f` over the strip `ℝ × T` is
@@ -139,13 +152,9 @@ theorem setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [M
       ENNReal.ofReal (F n - F (-n) - ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ∂μ))
     (hbot : Tendsto F atBot (𝓝 A₁)) (htop : Tendsto F atTop (𝓝 A₂)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ =
-      ENNReal.ofReal (A₂ - A₁ - ∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ) := by
-  refine setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub hE hbot htop ?_
-  -- The integrals of `g` over the rectangles converge to its integral over the strip.
-  have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g)
-    (fun _ ↦ measurableSet_Icc.prod hT) (monotone_Icc_neg_prod T)
-    (by rwa [iUnion_Icc_neg_prod])
-  rwa [iUnion_Icc_neg_prod] at h
+      ENNReal.ofReal (A₂ - A₁ - ∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ) :=
+  setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub hE hbot htop
+    (tendsto_setIntegral_Icc_neg_prod hT hg)
 
 /-- **Integrals over a half-strip by exhaustion.** If the integral of `f` over each rectangle
 `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))`, where `F` tends to `L` at `∞`, then the

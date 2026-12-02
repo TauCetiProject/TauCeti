@@ -101,6 +101,55 @@ theorem nonempty_simplexChartCutoff [T2Space M]
   exact ⟨⟨⟨ψ, hψ⟩, L, mapsTo_image_iff.mpr
     ((extChartAt I x).mapsTo.mono hsource subset_rfl), fun _ hy ↦ mem_image_of_mem _ hy, h1⟩⟩
 
+/-- A chart cutoff for a simplex also serves as a cutoff for any simplex with smaller image. -/
+def SimplexChartCutoff.ofRangeSubset {m : ℕ}
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)}
+    {τ : (lipschitzSingularSubcomplex M).obj (.op ⦋m⦌)} {x : M}
+    (c : SimplexChartCutoff I σ x) (h : range (simplexOnFull τ) ⊆ range (simplexOnFull σ)) :
+    SimplexChartCutoff I τ x where
+  cutoff := c.cutoff
+  compact := c.compact
+  subset_target := c.subset_target
+  support_mapsTo := c.support_mapsTo
+  eq_one := c.eq_one.filter_mono (nhdsSet_mono h)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The inherited cutoff has the original cutoff function. -/
+@[simp]
+theorem SimplexChartCutoff.ofRangeSubset_cutoff {m : ℕ}
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)}
+    {τ : (lipschitzSingularSubcomplex M).obj (.op ⦋m⦌)} {x : M}
+    (c : SimplexChartCutoff I σ x) (h : range (simplexOnFull τ) ⊆ range (simplexOnFull σ)) :
+    (c.ofRangeSubset h).cutoff = c.cutoff := by
+  unfold ofRangeSubset
+  rfl
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The inherited cutoff has the original compact support bound. -/
+@[simp]
+theorem SimplexChartCutoff.ofRangeSubset_compact {m : ℕ}
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)}
+    {τ : (lipschitzSingularSubcomplex M).obj (.op ⦋m⦌)} {x : M}
+    (c : SimplexChartCutoff I σ x) (h : range (simplexOnFull τ) ⊆ range (simplexOnFull σ)) :
+    (c.ofRangeSubset h).compact = c.compact := by
+  unfold ofRangeSubset
+  rfl
+
+/-- Inheriting the cutoff preserves the localized chart pullback into whole-space test
+functions. -/
+theorem SimplexChartCutoff.ofSupportedInCLM_comp_chartPullbackCLM_ofRangeSubset {m k : ℕ}
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)}
+    {τ : (lipschitzSingularSubcomplex M).obj (.op ⦋m⦌)} {x : M}
+    (c : SimplexChartCutoff I σ x) (h : range (simplexOnFull τ) ⊆ range (simplexOnFull σ)) :
+    (TestFunction.ofSupportedInCLM ℝ (Ω := (⊤ : Opens E)) (by simp)).comp
+        (TestForm.chartPullbackCLM (k := k) x (c.ofRangeSubset h).cutoff
+          (c.ofRangeSubset h).compact (c.ofRangeSubset h).subset_target
+          (c.ofRangeSubset h).support_mapsTo) =
+      (TestFunction.ofSupportedInCLM ℝ (Ω := (⊤ : Opens E)) (by simp)).comp
+        (TestForm.chartPullbackCLM x c.cutoff c.compact c.subset_target c.support_mapsTo) := by
+  unfold ofRangeSubset
+  rfl
+
 /-- A chart-local simplex current obtained by testing the coordinate simplex current against
 the localized form. -/
 def simplexChartCurrentWith

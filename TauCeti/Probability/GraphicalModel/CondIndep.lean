@@ -36,10 +36,19 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
   variable is the total mass, and the margin on all variables is the law itself.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
   grows.
+* `TauCeti.GraphicalModel.margin_eq_zero_of_subset`: a margin that vanishes on `A` vanishes on
+  every larger set of variables.
+* `TauCeti.GraphicalModel.margin_union_eq_iff`: adding `A` to `T` does not change the margin at
+  `x` exactly when, given the variables in `T`, those in `A` almost surely take their values at
+  `x`.
+* `TauCeti.GraphicalModel.sum_margin_eq_margin_sdiff`: summing the margin on `T` over the values
+  of the variables in `A ⊆ T` gives the margin on `T \ A`.
 * `TauCeti.GraphicalModel.condIndep_comm`: `A ⊥ B | S` if and only if `B ⊥ A | S`.
 * `TauCeti.GraphicalModel.condIndep_of_subset`: if `A ⊆ S`, then `A ⊥ B | S` for every `B`.
 * `TauCeti.GraphicalModel.condIndep_of_subsingleton`: variables with at most one value are
   conditionally independent of all variables, given any set.
+* `TauCeti.GraphicalModel.condIndep_of_determined`: variables that are almost surely functions
+  of those in `S` are conditionally independent of all variables, given `S`.
 * `TauCeti.GraphicalModel.condIndep_smul_iff`: conditional independence does not change when the
   law is multiplied by a nonzero constant.
 * `TauCeti.GraphicalModel.condIndep_self_iff`: `A ⊥ A | S` holds if and only if at each
@@ -97,6 +106,10 @@ theorem dependsOn_margin : DependsOn (margin p A) (A : Set V) := fun x x' h => b
 theorem margin_anti (h : A ⊆ B) : margin p B x ≤ margin p A x :=
   sum_le_sum_of_subset (monotone_filter_right _ fun _ _ hy v hv => hy v (h hv))
 
+/-- A margin that vanishes on `A` vanishes on every larger set of variables. -/
+theorem margin_eq_zero_of_subset (h : A ⊆ B) (h0 : margin p A x = 0) : margin p B x = 0 :=
+  nonpos_iff_eq_zero.1 ((margin_anti h).trans_eq h0)
+
 /-- The law at `x` is at most each of its margins at `x`. -/
 theorem le_margin : p x ≤ margin p A x :=
   margin_univ (p := p) (x := x) ▸ margin_anti (subset_univ A)
@@ -120,6 +133,46 @@ theorem margin_union_of_subsingleton (h : ∀ v ∈ A, Subsingleton (X v)) :
   refine filter_congr fun y _ => ?_
   simp only [mem_union, or_imp, forall_and]
   exact and_iff_right fun v hv => @Subsingleton.elim _ (h v hv) _ _
+
+/-- The margin on `A ∪ T` is the margin on `T` exactly when every configuration of positive mass
+that agrees with `x` on `T` also agrees with `x` on `A`: given the variables in `T`, those in `A`
+almost surely take their values at `x`. -/
+theorem margin_union_eq_iff : margin p (A ∪ T) x = margin p T x ↔
+    ∀ y, (∀ v ∈ T, y v = x v) → p y ≠ 0 → ∀ v ∈ A, y v = x v := by
+  have hunion : margin p (A ∪ T) x =
+      ∑ y ∈ univ.filter (fun y => ∀ v ∈ T, y v = x v) with ∀ v ∈ A, y v = x v, p y := by
+    rw [margin_def, filter_filter]
+    simp only [forall_mem_union, and_comm]
+  rw [margin_def (A := T), ← sum_filter_add_sum_filter_not _ fun y => ∀ v ∈ A, y v = x v,
+    ← hunion, left_eq_add, sum_eq_zero_iff]
+  simp only [mem_filter, mem_univ, true_and, and_imp]
+  exact forall_congr' fun y => imp_congr_right fun _ => not_imp_comm
+
+/-- Summing out the variables in `A ⊆ T`: the sum of the margins on `T` over the configurations
+that agree with `x` outside `A` is the margin on `T \ A` at `x`. -/
+theorem sum_margin_eq_margin_sdiff (h : A ⊆ T) (x : ∀ v, X v) :
+    ∑ y ∈ univ.filter (fun y => ∀ v ∉ A, y v = x v), margin p T y = margin p (T \ A) x := by
+  -- Group the configurations agreeing with `x` on `T \ A` by their values on `A`.
+  rw [margin_def (A := T \ A), ← sum_fiberwise_of_maps_to
+    (s := univ.filter fun y : ∀ v, X v => ∀ v ∈ T \ A, y v = x v)
+    (t := univ.filter fun y : ∀ v, X v => ∀ v ∉ A, y v = x v)
+    (g := fun z v => if v ∈ A then z v else x v) (fun z _ => by simp +contextual) p]
+  refine sum_congr rfl fun y hy => ?_
+  rw [margin_def]
+  congr 1
+  ext z
+  simp only [mem_filter, mem_univ, true_and, mem_sdiff, and_imp] at hy ⊢
+  constructor
+  · intro hz
+    refine ⟨fun v hv _ => (hz v hv).trans (hy v ‹_›), funext fun v => ?_⟩
+    split_ifs with hvA
+    · exact hz v (h hvA)
+    · exact (hy v hvA).symm
+  · rintro ⟨hz, rfl⟩ v hv
+    dsimp only
+    split_ifs with hvA
+    · rfl
+    · exact hz v hv hvA
 
 /-! ### Conditional independence -/
 
@@ -161,6 +214,24 @@ set of variables. -/
 theorem condIndep_of_subsingleton (h : ∀ v ∈ A, Subsingleton (X v)) : CondIndep p A B S :=
   fun x => by
     rw [union_assoc, margin_union_of_subsingleton h, margin_union_of_subsingleton h]
+
+/-- If any two configurations of positive mass that agree on `S` agree on `A`, so that the
+variables in `A` are almost surely functions of those in `S`, then `A ⊥ B | S` for every `B`. -/
+theorem condIndep_of_determined
+    (h : ∀ y z, p y ≠ 0 → p z ≠ 0 → (∀ v ∈ S, y v = z v) → ∀ v ∈ A, y v = z v) :
+    CondIndep p A B S := fun x => by
+  rcases eq_or_ne (margin p (A ∪ S) x) 0 with h0 | h0
+  · rw [h0, margin_eq_zero_of_subset (union_subset_union_left subset_union_left) h0, mul_zero,
+      zero_mul]
+  · -- A configuration `z` of positive mass agreeing with `x` on `A ∪ S` pins down `x` on `A`.
+    rw [margin_def] at h0
+    obtain ⟨z, hz, hpz⟩ := exists_ne_zero_of_sum_ne_zero h0
+    simp only [mem_filter, mem_univ, true_and, forall_mem_union] at hz
+    have key : ∀ T, S ⊆ T → margin p (A ∪ T) x = margin p T x := fun T hST =>
+      margin_union_eq_iff.2 fun y hy hpy v hv =>
+        (h y z hpy hpz (fun w hw => (hy w (hST hw)).trans (hz.2 w hw).symm) v hv).trans
+          (hz.1 v hv)
+    rw [key S subset_rfl, union_assoc, key (B ∪ S) subset_union_right, mul_comm]
 
 /-- Conditional independence does not change when the law is multiplied by a nonzero
 constant. -/

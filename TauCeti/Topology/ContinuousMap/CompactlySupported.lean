@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import Mathlib.Analysis.RCLike.ContinuousMap
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Topology.Order.Compact
 
@@ -15,6 +16,9 @@ public import Mathlib.Topology.Order.Compact
 Order and `nnrealPart` lemmas for Mathlib's `CompactlySupportedContinuousMap.toReal`, the map
 `C_c(X, ℝ≥0) → C_c(X, ℝ)`: it sends `0` to `0`, it is an order embedding, and on nonnegative
 functions it is inverse to `CompactlySupportedContinuousMap.nnrealPart`.
+
+`CompactlySupportedContinuousMap.realToRCLike` views a compactly supported real function as a
+compactly supported `𝕜`-valued function, the `C_c` form of `ContinuousMap.realToRCLike`.
 
 The forgetful map from compactly supported to continuous functions preserves
 addition and constant scalar multiplication whenever those operations are defined.
@@ -77,6 +81,21 @@ lemma toReal_nnrealPart_of_nonneg {f : C_c(X, ℝ)} (hf : 0 ≤ f) :
     f.nnrealPart.toReal = f := by
   ext x
   simpa using le_def.1 hf x
+
+section RCLike
+
+variable (𝕜 : Type*) [RCLike 𝕜]
+
+/-- A compactly supported real function as a compactly supported `𝕜`-valued function. -/
+def realToRCLike (f : C_c(X, ℝ)) : C_c(X, 𝕜) where
+  toContinuousMap := ContinuousMap.realToRCLike 𝕜 f
+  hasCompactSupport' := f.hasCompactSupport.comp_left (g := ((↑) : ℝ → 𝕜)) RCLike.ofReal_zero
+
+@[simp]
+theorem realToRCLike_apply (f : C_c(X, ℝ)) (x : X) : realToRCLike 𝕜 f x = f x :=
+  (rfl)
+
+end RCLike
 
 section Order
 

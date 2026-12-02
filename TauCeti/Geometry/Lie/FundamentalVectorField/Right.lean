@@ -69,6 +69,8 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   `d(s · g) v = d(R_g) (ds v) + (d(L_{g⁻¹}) (dg v))♯` for the derivative of `y ↦ s y · g y`.
 * `TauCeti.mfderiv_op_smul_rightFundamentalVectorField`: right-translation equivariance
   `d(R_g)_x (ξ♯ x) = (Ad(g⁻¹) ξ)♯ (x · g)`.
+* `MonoidHom.mfderiv_rightFundamentalVectorField_of_map_op_smul`: a map with
+  `f (x · g) = f x · φ g` for a homomorphism `φ` carries `ξ♯` to `(dφ ξ)♯`.
 * `TauCeti.mlieBracket_rightFundamentalVectorField`: Lie bracket homomorphism
   `[ξ♯, η♯] = ⁅ξ, η⁆♯`.
 * `TauCeti.isMIntegralCurve_op_mulInvariantExp_smul`,
@@ -207,6 +209,29 @@ theorem mfderiv_rightFundamentalVectorField_of_map_op_smul {E'' : Type*} [Normed
   have hcomp : (f ∘ fun g : G => op g • x) = fun g : G => op g • f x := funext hfx
   rw [rightFundamentalVectorField_apply, rightFundamentalVectorField_apply, ← hcomp]
   exact (mfderiv_comp_apply_of_eq (1 : G) hf horbit (by simp) ξ).symm
+
+/-- **Naturality of fundamental vector fields along a homomorphism.** Let `f : M → N` intertwine
+right actions of `G` and `K` along a group homomorphism `φ : G →* K`, that is
+`f (x · g) = f x · φ g`. Then the differential of `f` carries the fundamental vector field of `ξ`
+at `x` to the fundamental vector field of `dφ ξ` at `f x`. -/
+theorem _root_.MonoidHom.mfderiv_rightFundamentalVectorField_of_map_op_smul
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H'']
+    {I'' : ModelWithCorners 𝕜 E'' H''} {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N]
+    {EK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] {HK : Type*} [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [MulAction Kᵐᵒᵖ N] (φ : G →* K) {f : M → N} {x : M} (hf : MDifferentiableAt I' I'' f x)
+    (hφ : MDifferentiableAt I J φ 1)
+    (horbit : MDifferentiableAt I I' (fun g : G => op g • x) 1)
+    (horbit' : MDifferentiableAt J I'' (fun k : K => op k • f x) 1)
+    (hfx : ∀ g : G, f (op g • x) = op (φ g) • f x) (ξ : GroupLieAlgebra I G) :
+    mfderiv I' I'' f x (rightFundamentalVectorField I' ξ x) =
+      rightFundamentalVectorField I'' (φ.groupLieAlgebraMap I J ξ) (f x) := by
+  -- Both sides differentiate the orbit map `g ↦ f (x · g) = f x · φ g` of `x` at `1`.
+  have hcomp : (f ∘ fun g : G => op g • x) = (fun k : K => op k • f x) ∘ φ := funext hfx
+  rw [rightFundamentalVectorField_apply, rightFundamentalVectorField_apply,
+    MonoidHom.groupLieAlgebraMap_apply, ← mfderiv_comp_apply_of_eq (1 : G) hf horbit (by simp) ξ,
+    hcomp]
+  exact mfderiv_comp_apply_of_eq (1 : G) horbit' hφ (map_one φ) ξ
 
 /-- For a jointly `C^n` right action `(x, g) ↦ op g • x`, the right fundamental vector field of `ξ`
 is a `C^m` vector field whenever `m + 1 ≤ n`. -/

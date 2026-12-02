@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Geometry.Lie.Exponential.LocalInverse
+public import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Geometry.Manifold.Algebra.Monoid
 
 /-!
 # Generation of a Lie group by its exponential image
@@ -72,82 +72,6 @@ theorem range_lieExp_mem_nhds_one : range (lieExp (I := I) (G := G)) ∈ 𝓝 (1
 
 /-! ### Generation by one-parameter subgroups -/
 
-/-- The product `lieExp (t 0 • v 0) * ⋯ * lieExp (t (n - 1) • v (n - 1))` of the one-parameter
-subgroups of `v 0, …, v (n - 1)` at independent times: coordinates of the second kind. -/
-private noncomputable def lieExpProd {n : ℕ} (v : Fin n → LeftInvariantDerivation I G)
-    (t : Fin n → ℝ) : G :=
-  ((List.finRange n).map fun i ↦ lieExp (t i • v i)).prod
-
-private theorem contMDiff_lieExpProd {n : ℕ} (v : Fin n → LeftInvariantDerivation I G) :
-    ContMDiff 𝓘(ℝ, Fin n → ℝ) I ∞ (lieExpProd v) := by
-  refine contMDiff_list_prod _ fun i _ ↦ ?_
-  have hline := (contMDiff_oneParameterSubgroup (I := I) (v i)).comp
-    (contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) i).contMDiff
-  simpa only [Function.comp_def, oneParameterSubgroup_apply] using hline
-
-/-- Along the `i`-th coordinate axis the product is the one-parameter subgroup of `v i`. -/
-private theorem lieExpProd_single {n : ℕ} (v : Fin n → LeftInvariantDerivation I G) (i : Fin n)
-    (s : ℝ) : lieExpProd v (Pi.single i s) = lieExp (s • v i) := by
-  rw [lieExpProd, List.prod_map_eq_pow_single i, List.count_finRange, pow_one, Pi.single_eq_same]
-  intro j hj _
-  rw [Pi.single_eq_of_ne hj, zero_smul, lieExp_zero]
-
-/-- The differential at `0` of the product sends the `i`-th coordinate vector to `v i`, read in
-the tangent space at the identity. -/
-private theorem mfderiv_lieExpProd_single {n : ℕ} (v : Fin n → LeftInvariantDerivation I G)
-    (i : Fin n) :
-    mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0 (Pi.single i 1) =
-      leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint (v i) := by
-  have hcomp := (((contMDiff_lieExpProd v).mdifferentiableAt (x := Pi.single i 0)
-    (by simp)).hasMFDerivAt).comp 0
-      (ContinuousLinearMap.single ℝ (fun _ : Fin n ↦ ℝ) i).hasMFDerivAt
-  have hfun : lieExpProd v ∘ Pi.single i = fun s : ℝ ↦ mulInvariantExp (I := I) (G := G)
-      (s • leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint (v i)) := by
-    funext s
-    simp only [Function.comp_apply, lieExpProd_single, lieExp_eq_mulInvariantExp, map_smul]
-  have hexp : HasMFDerivAt 𝓘(ℝ, ℝ) I (lieExpProd v ∘ Pi.single i) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint (v i))) := by
-    rw [hfun]
-    exact hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G) _
-  have h := congrArg (fun L : ℝ →L[ℝ] _ ↦ L 1) (hcomp.mfderiv.symm.trans hexp.mfderiv)
-  rw [Pi.single_zero] at h
-  -- The tangent space `TangentSpace I (lieExpProd v 0)` of the differential and the tangent space
-  -- `GroupLieAlgebra I G` at `1` of the exponential line are the model space `E` only by unfolding
-  -- `TangentSpace`, since `lieExpProd v 0 = 1` is not definitional. Rewriting with
-  -- `ContinuousLinearMap.comp_apply` or `ContinuousLinearMap.smulRight_apply` builds motives that
-  -- are not type correct across this identification, so both sides are evaluated by `change`:
-  -- `comp` and `smulRight` applied to a vector reduce to the application and to `1 • _`.
-  change mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0 (Pi.single i 1) =
-    (1 : ℝ) • leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint (v i) at h
-  rwa [one_smul] at h
-
-/-- The differential at `0` of the product of the one-parameter subgroups of a linearly
-independent family is injective. -/
-private theorem injective_mfderiv_lieExpProd {n : ℕ} {v : Fin n → LeftInvariantDerivation I G}
-    (hv : LinearIndependent ℝ v) :
-    Function.Injective (mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0) := by
-  let eG := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  have h : (mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0).toLinearMap =
-      eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v :=
-    (Pi.basisFun ℝ (Fin n)).ext fun i ↦ by
-      rw [Pi.basisFun_apply]
-      -- As in `mfderiv_lieExpProd_single`, the codomain `TangentSpace I (lieExpProd v 0)` is
-      -- `GroupLieAlgebra I G` only by unfolding `TangentSpace`, so `LinearMap.comp_apply` and
-      -- `ContinuousLinearMap.coe_coe` cannot rewrite here (their motives are not type correct);
-      -- the two linear-map applications are unfolded by `change`.
-      change mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0 (Pi.single i 1) =
-        eG (Fintype.linearCombination ℝ v (Pi.single i 1))
-      rw [Fintype.linearCombination_apply_single, one_smul]
-      exact mfderiv_lieExpProd_single v i
-  have hinj : Function.Injective (eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v) :=
-    eG.injective.comp (linearIndependent_iff_injective_fintypeLinearCombination.mp hv)
-  rwa [← h] at hinj
-
 /-- **A connected Lie group is generated by the one-parameter subgroups of a spanning set.** If
 `A` spans the Lie algebra, the subgroup generated by the one-parameter subgroups
 `t ↦ lieExp (t • X)`, `X ∈ A`, is the whole group: for a basis `X₁, …, Xₙ` chosen inside `A`, the
@@ -167,22 +91,11 @@ theorem closure_biUnion_range_lieExp_smul_eq_top [PreconnectedSpace G]
   set U := Subgroup.closure (⋃ X ∈ A, range fun t : ℝ ↦ lieExp (I := I) (t • X))
   have hsub : range (lieExpProd v) ⊆ U := by
     rintro _ ⟨t, rfl⟩
-    refine list_prod_mem fun g hg ↦ ?_
-    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hg
-    exact Subgroup.subset_closure (mem_biUnion (hvA i) ⟨t i, rfl⟩)
-  have hdim : Module.finrank ℝ (Fin (Module.finrank ℝ (LeftInvariantDerivation I G)) → ℝ) =
-      Module.finrank ℝ E := by
-    rw [Module.finrank_fin_fun]
-    exact (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
-      ).toLinearEquiv.finrank_eq
-  have hloc : IsLocalDiffeomorphAt _ I ∞ (lieExpProd v) 0 :=
-    TauCeti.isLocalDiffeomorphAt_of_injective_mfderiv (contMDiff_lieExpProd v).contMDiffOn
-      isOpen_univ (mem_univ 0) BoundarylessManifold.isInteriorPoint (by simp)
-      (injective_mfderiv_lieExpProd v.linearIndependent) hdim
-  have hone : lieExpProd v 0 = 1 := by simp [lieExpProd]
+    exact lieExpProd_mem fun i ↦ Subgroup.subset_closure (mem_biUnion (hvA i) ⟨t i, rfl⟩)
   have hnhds : range (lieExpProd v) ∈ 𝓝 (1 : G) := by
-    rw [← hone]
-    exact hloc.localInverse_eventuallyEq_right.mono fun y hy ↦ ⟨_, hy⟩
+    rw [← lieExpProd_zero v]
+    exact v.isLocalDiffeomorphAt_lieExpProd_zero.localInverse_eventuallyEq_right.mono
+      fun y hy ↦ ⟨_, hy⟩
   have hU := Subgroup.closure_eq_top_of_mem_nhds_one (mem_of_superset hnhds hsub)
   rwa [Subgroup.closure_eq] at hU
 

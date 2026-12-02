@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.LinearAlgebra.Projectivization.Independence
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Pi
 
@@ -109,6 +108,11 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   `span {v, w}`, which meets `ker φ` exactly in the span of the marked point `0`.
 * `TauCeti.existsUnique_markedLine`: there is exactly one line through `p` and `q` marked at its
   point on `H`.
+* `TauCeti.injective_of_mem_ker_of_ne`: a point of `H` and two distinct points off `H` are
+  pairwise distinct.
+* `TauCeti.markedLine_rep_injective`, `TauCeti.map_eq_map_markedLine`: the marked line built on the
+  representatives of `p` and `q` is a line, and every line through `p` and `q` marked at its point
+  on `H` is the map it induces.
 * `TauCeti.not_exists_markedLine_of_mem_projectivization`: there is none when `p` lies on `H` and
   `q` does not.
 
@@ -331,6 +335,51 @@ theorem mem_ker_markedLineIncidence_iff_map {p q : ℙ K V} {A : (Fin 2 → K) �
     LinearMap.mem_ker]
   conv_rhs => rw [← mk_rep p, ← mk_rep q, mk_eq_mk_iff_mem_span, mk_eq_mk_iff_mem_span]
 
+/-- **The three marked points are distinct.** A point of the hyperplane `ℙ(ker φ)` and two
+distinct points `p` and `q` off it are pairwise distinct: a triple `P` with `P 0` on the hyperplane,
+`P 1 = p` and `P 2 = q` is injective. -/
+theorem injective_of_mem_ker_of_ne {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {P : Fin 3 → ℙ K V} (h₀ : P 0 ∈ (LinearMap.ker φ).projectivization) (h₁ : P 1 = p)
+    (h₂ : P 2 = q) : Injective P := by
+  have h01 : P 0 ≠ P 1 := h₁ ▸ fun h ↦ hp (h ▸ h₀)
+  have h02 : P 0 ≠ P 2 := h₂ ▸ fun h ↦ hq (h ▸ h₀)
+  have h12 : P 1 ≠ P 2 := h₁ ▸ h₂ ▸ hpq
+  intro l l' hll'
+  match l, l', hll' with
+  | 0, 0, _ | 1, 1, _ | 2, 2, _ => rfl
+  | 0, 1, h => exact absurd h h01
+  | 1, 0, h => exact absurd h.symm h01
+  | 0, 2, h => exact absurd h h02
+  | 2, 0, h => exact absurd h.symm h02
+  | 1, 2, h => exact absurd h h12
+  | 2, 1, h => exact absurd h.symm h12
+
+/-- The marked line through two distinct points `p` and `q` of `ℙ(V)` off the hyperplane
+`ℙ(ker φ)`, built on their representatives, is injective, so it is a line of `ℙ(V)`. -/
+theorem markedLine_rep_injective {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization) :
+    Injective (markedLine φ p.rep q.rep) := by
+  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
+  exact markedLine_injective (linearIndependent_pair_iff_ne.2 hpq) hp hq
+
+/-- **Lines through two points marked on a hyperplane are the marked line.** Let `p ≠ q` be points
+of `ℙ(V)` off the hyperplane `ℙ(ker φ)`. A map `ℙ(K²) → ℙ(V)` induced by an injective linear map
+that sends `[0 : 1]` into the hyperplane, `[1 : 1]` to `p` and `[1 : 0]` to `q` is the map induced
+by the marked line `TauCeti.markedLine φ p.rep q.rep`. -/
+theorem map_eq_map_markedLine {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {A : (Fin 2 → K) →ₗ[K] V} (hA : Injective A)
+    (h₀ : map A hA (mk K (Pi.single 1 1) (by simp)) ∈ (LinearMap.ker φ).projectivization)
+    (h₁ : map A hA (mk K 1 one_ne_zero) = p) (h₂ : map A hA (mk K (Pi.single 0 1) (by simp)) = q) :
+    map A hA = map (markedLine φ p.rep q.rep) (markedLine_rep_injective hpq hp hq) := by
+  -- `A` solves the incidence conditions, so it is a nonzero multiple of the marked line.
+  have hker := (mem_ker_markedLineIncidence_iff_map hA).2 ⟨h₀, h₁, h₂⟩
+  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp
+  rw [ker_markedLineIncidence hp] at hker
+  obtain ⟨c, rfl⟩ := mem_span_singleton.1 hker
+  exact map_smul_eq_map _ hA
+
 /-- **The line through two points, marked at its point on a hyperplane.** Let `p ≠ q` be points of
 `ℙ(V)` off the hyperplane `ℙ(ker φ)`. Exactly one map `ℙ(K²) → ℙ(V)` induced by an injective
 linear map sends the marked point `[0 : 1]` into the hyperplane, the marked point `[1 : 1]` to `p`
@@ -344,19 +393,11 @@ theorem existsUnique_markedLine {p q : ℙ K V} (hpq : p ≠ q)
       (∃ (A : (Fin 2 → K) →ₗ[K] V) (hA : Injective A), map A hA = u) ∧
         u (mk K (Pi.single 1 1) (by simp)) ∈ (LinearMap.ker φ).projectivization ∧
         u (mk K 1 one_ne_zero) = p ∧ u (mk K (Pi.single 0 1) (by simp)) = q := by
-  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  have hpq' : LinearIndependent K ![p.rep, q.rep] := by
-    rw [← independent_mk_iff_LinearIndependent p.rep_ne_zero q.rep_ne_zero, mk_rep, mk_rep]
-    exact (independent_pair_iff_ne p q).2 hpq
-  have hM := markedLine_injective hpq' hp hq
+  have hM := markedLine_rep_injective hpq hp hq
   refine ⟨map _ hM, ⟨⟨_, hM, rfl⟩, (mem_ker_markedLineIncidence_iff_map hM).1
     (LinearMap.mem_ker.2 markedLineIncidence_markedLine)⟩, ?_⟩
-  · rintro u ⟨⟨A, hA, rfl⟩, h₀, h₁, h₂⟩
-    -- `A` solves the incidence conditions, so it is a nonzero multiple of the marked line.
-    have hker := (mem_ker_markedLineIncidence_iff_map hA).2 ⟨h₀, h₁, h₂⟩
-    rw [ker_markedLineIncidence hp] at hker
-    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hker
-    exact map_smul_eq_map hM hA
+  rintro u ⟨⟨A, hA, rfl⟩, h₀, h₁, h₂⟩
+  exact map_eq_map_markedLine hpq hp hq hA h₀ h₁ h₂
 
 /-- **No marked line through a point of the hyperplane.** If `p` lies on the hyperplane
 `ℙ(ker φ)` and `q` does not, no map `ℙ(K²) → ℙ(V)` induced by an injective linear map sends

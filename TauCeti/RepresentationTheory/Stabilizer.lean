@@ -161,6 +161,12 @@ theorem Equiv.stabilizer_apply (e : Equiv ρ σ) (v : V) : σ.stabilizer (e v) =
 theorem stabilizer_eq_top_of_forall {v : V} (hv : ∀ g, ρ g v = v) : ρ.stabilizer v = ⊤ :=
   eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)
 
+/-- Adding a vector fixed by every element of `G` does not change the stabilizer. -/
+theorem stabilizer_add_of_forall [IsRightCancelAdd V] {ν : V} (hν : ∀ g, ρ g ν = ν) (v : V) :
+    ρ.stabilizer (v + ν) = ρ.stabilizer v := by
+  ext g
+  rw [mem_stabilizer, mem_stabilizer, map_add, hν, add_left_inj]
+
 /-- Every vector in a trivial representation has stabilizer `⊤`. -/
 @[simp]
 theorem stabilizer_eq_top (ρ : Representation A G V) [ρ.IsTrivial] (v : V) :

@@ -61,17 +61,18 @@ theorem roots_sum_range_X_pow {K : Type*} [CommRing K] [IsDomain K] {ζ : K} {n 
   exact (add_left_cancel hroots).trans
     (congrArg Multiset.ofList (List.map_congr_left fun k _ => mul_one _))
 
-/-- In an integral domain `K` with a primitive `(2 * n)`-th root of unity `ζ` (`0 < n`), the root
-multiset of `X ^ n + 1` consists of the odd powers `ζ ^ 1, ζ ^ 3, …, ζ ^ (2n - 1)`, each with
-multiplicity one. -/
-theorem roots_X_pow_add_one {K : Type*} [CommRing K] [IsDomain K] {ζ : K} {n : ℕ} (hn : 0 < n)
+/-- In an integral domain `K` with a primitive `(2 * n)`-th root of unity `ζ`, the root multiset
+of `X ^ n + 1` consists of the odd powers `ζ ^ 1, ζ ^ 3, …, ζ ^ (2n - 1)`, each with multiplicity
+one. -/
+theorem roots_X_pow_add_one {K : Type*} [CommRing K] [IsDomain K] {ζ : K} {n : ℕ}
     (hζ : IsPrimitiveRoot ζ (2 * n)) :
     ((X : K[X]) ^ n + 1).roots =
       Multiset.ofList ((List.range n).map fun k => ζ ^ (2 * k + 1)) := by
-  have hneg : ζ ^ n = -1 :=
-    (Nat.mul_div_left 2 hn ▸ hζ.pow_of_dvd hn.ne' (dvd_mul_left n 2)).eq_neg_one_of_two_right
-  have hζ2 : IsPrimitiveRoot (ζ ^ 2) n := by
-    simpa [Nat.mul_div_cancel_left n two_pos] using hζ.pow_of_dvd two_ne_zero (dvd_mul_right 2 n)
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [pow_zero, ← C_1, ← C_add, roots_C]
+    simp
+  have hneg : ζ ^ n = -1 := (hζ.pow (by omega) (mul_comm 2 n)).eq_neg_one_of_two_right
+  have hζ2 : IsPrimitiveRoot (ζ ^ 2) n := hζ.pow (by omega) rfl
   have hx : (X : K[X]) ^ n + 1 = X ^ n - C (-1) := by simp [sub_neg_eq_add]
   rw [hx, ← nthRoots, hζ2.nthRoots_eq hneg, ← Multiset.coe_range, Multiset.map_coe]
   exact congrArg Multiset.ofList (List.map_congr_left fun k _ => by rw [← pow_mul, ← pow_succ])
@@ -86,11 +87,10 @@ theorem roots_X_pow_add_one_mul_X_add_one {K : Type*} [CommRing K] [IsDomain K] 
   have hm : 0 < n - 1 := by omega
   have hp1 : (X : K[X]) ^ (n - 1) + 1 ≠ 0 := by simpa using X_pow_add_C_ne_zero hm (1 : K)
   have hp2 : (X : K[X]) + 1 ≠ 0 := by simpa using X_pow_add_C_ne_zero zero_lt_one (1 : K)
-  have hneg : ζ ^ (n - 1) = -1 :=
-    (Nat.mul_div_left 2 hm ▸ hζ.pow_of_dvd hm.ne' (dvd_mul_left (n - 1) 2)).eq_neg_one_of_two_right
+  have hneg : ζ ^ (n - 1) = -1 := (hζ.pow (by omega) (mul_comm 2 (n - 1))).eq_neg_one_of_two_right
   have hx1 : (X + 1 : K[X]).roots = {ζ ^ (n - 1)} := by
     rw [← C_1, roots_X_add_C, hneg]
-  rw [roots_mul (mul_ne_zero hp1 hp2), roots_X_pow_add_one hm hζ, hx1, List.map_append,
+  rw [roots_mul (mul_ne_zero hp1 hp2), roots_X_pow_add_one hζ, hx1, List.map_append,
     List.map_map, List.map_singleton]
   rfl
 

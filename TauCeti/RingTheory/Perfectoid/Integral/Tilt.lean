@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Frobenius.RootClosure
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
+public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 
 /-!
 # An integral perfectoid ring and its tilt modulo divisors of `p`
@@ -38,6 +39,11 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
 
 ## Main results
 
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.surjective_fontaineThetaShifted`,
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineThetaShifted_eq_span_iff_isDistinguished`,
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineThetaShifted_eq_span`,
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.isPrincipal_ker_fontaineThetaShifted`:
+  surjectivity, distinguished-generator characterization, and principality of `ker θ_n`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_iff_isDistinguished`: an
   element of `ker θ` generates `ker θ` if and only if it is distinguished.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span`: every
@@ -144,6 +150,44 @@ theorem exists_isDistinguished_ker_fontaineTheta_eq_span :
   obtain ⟨g, hg⟩ := (isPrincipal_ker_fontaineTheta (p := p) (A := A)).principal
   rw [submodule_span_eq] at hg
   exact ⟨g, isDistinguished_of_ker_fontaineTheta_eq_span hg, hg⟩
+
+/-- The `n`-fold Frobenius-shifted Fontaine map `θ_n : W(A♭) → A` of an integral perfectoid ring is
+surjective. -/
+theorem surjective_fontaineThetaShifted (n : ℕ) :
+    Function.Surjective (TauCeti.WittVector.fontaineThetaShifted A p n) :=
+  (TauCeti.WittVector.surjective_fontaineThetaShifted_iff n).mpr surjective_fontaineTheta
+
+/-- **Generators of `ker θ_n` are the distinguished elements of `ker θ_n`.** For an integral
+perfectoid ring, an element of `ker θ_n` generates it if and only if its first Witt coordinate is
+a unit. -/
+theorem ker_fontaineThetaShifted_eq_span_iff_isDistinguished (n : ℕ)
+    {ξ : WittVector p (PreTilt A p)}
+    (hξ : ξ ∈ RingHom.ker (TauCeti.WittVector.fontaineThetaShifted A p n)) :
+    RingHom.ker (TauCeti.WittVector.fontaineThetaShifted A p n) = span {ξ} ↔
+      ξ.IsDistinguished := by
+  obtain ⟨η, rfl⟩ := (frobeniusEquiv p (PreTilt A p) ^ n).surjective ξ
+  rw [TauCeti.WittVector.frobeniusEquiv_pow_mem_ker_fontaineThetaShifted_iff] at hξ
+  rw [TauCeti.WittVector.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_iff,
+    isDistinguished_frobeniusEquiv_pow_iff,
+    ker_fontaineTheta_eq_span_iff_isDistinguished hξ]
+
+/-- `ker θ_n` has a distinguished generator, namely `φⁿ(ξ)` for a distinguished generator `ξ` of
+`ker θ`. -/
+theorem exists_isDistinguished_ker_fontaineThetaShifted_eq_span (n : ℕ) :
+    ∃ g : WittVector p (PreTilt A p),
+      g.IsDistinguished ∧
+        RingHom.ker (TauCeti.WittVector.fontaineThetaShifted A p n) = span {g} := by
+  obtain ⟨g, hg, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  exact ⟨(frobeniusEquiv p (PreTilt A p) ^ n) g,
+    (isDistinguished_frobeniusEquiv_pow_iff n).mpr hg,
+    TauCeti.WittVector.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow hker n⟩
+
+/-- The kernel of the `n`-fold Frobenius-shifted Fontaine map of an integral perfectoid ring is
+principal. -/
+theorem isPrincipal_ker_fontaineThetaShifted (n : ℕ) :
+    (RingHom.ker (TauCeti.WittVector.fontaineThetaShifted A p n)).IsPrincipal :=
+  have ⟨g, _, hg⟩ := exists_isDistinguished_ker_fontaineThetaShifted_eq_span (p := p) (A := A) n
+  ⟨⟨g, hg⟩⟩
 
 /-- **The zeroth Witt coordinate of a generator of `ker θ` is divisible by `t`** whenever
 `t♯ ∣ p`. For instance `(ϖ♭) ^ p ∣ ξ₀` for a generator `ξ` of `ker θ` when `((ϖ♭)♯) ^ p ∣ p`.

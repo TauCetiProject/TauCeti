@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import Mathlib.NumberTheory.DirichletCharacter.Bounds
 import TauCeti.Data.ZMod.ReductionFiber
 import TauCeti.NumberTheory.DirichletCharacter.FiberSum
+import TauCeti.NumberTheory.DirichletCharacter.ReductionFiber
 
 /-!
 # Character-weighted prime counts on reduced classes
@@ -42,42 +43,17 @@ theorem sum_primesLE_sdiff_filter_eq_sum_primeCountAP_sub {R : Type*} [CommRing 
       ∑ b with ZMod.unitsMap h b = a,
         ((Chebyshev.primeCountAP n b x : R) - (Chebyshev.primeCountAP n b y : R)) * χ b := by
   classical
-  let P := Nat.primesLE ⌊x⌋₊ \ Nat.primesLE ⌊y⌋₊
-  let Q := P.filter fun (p : ℕ) ↦ (p : ZMod m) = (a : ZMod m) ∧ IsUnit (p : ZMod n)
-  let B := (univ : Finset (ZMod n)ˣ).filter fun b ↦ ZMod.unitsMap h b = a
-  let e : (ZMod n)ˣ ↪ ZMod n := ⟨Units.val, Units.val_injective⟩
-  have hmaps (p : ℕ) (hp : p ∈ Q) : (p : ZMod n) ∈ B.map e := by
-    obtain ⟨_, hc, hu⟩ := mem_filter.mp hp
-    refine mem_map.mpr ⟨hu.unit, mem_filter.mpr ⟨mem_univ _, Units.ext ?_⟩, hu.unit_spec⟩
-    rw [ZMod.unitsMap_val, hu.unit_spec, ZMod.cast_natCast h, hc]
-  calc
-    _ = ∑ p ∈ Q, χ (p : ZMod n) := by
-      simp only [Q, P, sum_filter]
-      exact sum_congr rfl fun p _ ↦ by
-        by_cases hp : IsUnit (p : ZMod n) <;> simp [hp, χ.map_nonunit]
-    _ = ∑ b ∈ B.map e, ∑ p ∈ Q with ((p : ℕ) : ZMod n) = b, χ (p : ZMod n) :=
-      (sum_fiberwise_of_maps_to hmaps _).symm
-    _ = _ := by
-      rw [sum_map]
-      refine sum_congr rfl fun b hb ↦ ?_
-      have ha : (ZMod.unitsMap h) b = a := (mem_filter.mp hb).2
-      have hQ : Q.filter (fun (p : ℕ) ↦ (p : ZMod n) = e b) =
-          (Nat.primesLE ⌊x⌋₊).filter (fun (p : ℕ) ↦ (p : ZMod n) = b) \
-            (Nat.primesLE ⌊y⌋₊).filter (fun (p : ℕ) ↦ (p : ZMod n) = b) := by
-        ext p
-        simp only [Q, P, e, mem_filter, mem_sdiff, Function.Embedding.coeFn_mk]
-        constructor
-        · tauto
-        · rintro ⟨⟨hp, he⟩, hpy⟩
-          refine ⟨⟨⟨hp, fun hy ↦ hpy ⟨hy, he⟩⟩, ?_, he ▸ b.isUnit⟩, he⟩
-          exact (ZMod.cast_natCast (R := ZMod m) h p).symm.trans (by
-            rw [he, ← ZMod.unitsMap_val h, ha])
-      have hsub := filter_subset_filter (fun (p : ℕ) ↦ (p : ZMod n) = b)
-        (Nat.primesLE_mono hyx)
-      rw [hQ, sum_congr rfl (fun p hp ↦ congrArg χ (mem_filter.mp (mem_sdiff.mp hp).1).2),
-        sum_const, card_sdiff_of_subset hsub, ← Nat.cast_smul_eq_nsmul R,
-        smul_eq_mul, Nat.cast_sub (card_le_card hsub)]
-      simp only [Chebyshev.primeCountAP_def]
+  rw [χ.sum_filter_natCast_eq_sum_unitsMap_fiber h a]
+  refine sum_congr rfl fun b _ ↦ ?_
+  let C := fun (t : ℝ) ↦ (Nat.primesLE ⌊t⌋₊).filter fun p : ℕ ↦ (p : ZMod n) = b
+  have hfilter : ((Nat.primesLE ⌊x⌋₊ \ Nat.primesLE ⌊y⌋₊).filter
+      (fun p : ℕ ↦ (p : ZMod n) = b)) = C x \ C y := by
+    ext p
+    simp only [C, mem_filter, mem_sdiff]
+    tauto
+  have hsub : C y ⊆ C x := filter_subset_filter _ (Nat.primesLE_mono hyx)
+  rw [hfilter, card_sdiff_of_subset hsub, Nat.cast_sub (card_le_card hsub)]
+  simp only [C, Chebyshev.primeCountAP_def]
 
 open scoped Classical in
 /-- A real character `ψ` modulo `n` that does not factor through `m ∣ n`, summed over the primes

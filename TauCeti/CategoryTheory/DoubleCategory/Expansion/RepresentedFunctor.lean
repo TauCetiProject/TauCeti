@@ -102,7 +102,9 @@ theorem expand_preservesVerticalRepresentation (F : StrictDoubleFunctor D₁ D�
     (heq_of_eq (expand_transpose F))
 
 /-- Expansion as a functor preserving both chosen representations. Its underlying
-cell map is the ordinary expanded cell map. -/
+cell map is the ordinary expanded cell map. The body is exposed so that its object
+and generator maps compute in extracted square types. -/
+@[expose]
 def expandRepresented (F : StrictDoubleFunctor D₁ D₂) :
     RepresentedImplicitDoubleFunctor D₁.expandRepresentation D₂.expandRepresentation where
   toImplicitDoubleFunctor := F.expand

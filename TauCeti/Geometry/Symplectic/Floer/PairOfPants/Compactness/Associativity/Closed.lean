@@ -200,11 +200,7 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
   -- The parameters and the domain points off the input punctures form an open set.
   set S := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠
     associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i}
-  have hSo : IsOpen S := by
-    simp only [S, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun (by fun_prop)
-      ((continuous_apply i).comp
-        ((contDiff_associativityCenter (n := 0) _).continuous.comp continuous_fst))
+  have hSo : IsOpen S := isOpen_setOf_forall_ne_associativityCenter _
   have hCDS : C ×ˢ D ⊆ W ∩ S := fun q hq ↦ ⟨hCDW hq, hDc _ hq.1 _ hq.2⟩
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset

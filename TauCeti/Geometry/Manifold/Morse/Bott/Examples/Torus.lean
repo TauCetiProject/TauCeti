@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus
+public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus.Basic
 public import TauCeti.AlgebraicTopology.Singular.Torus.ZLattice
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
@@ -20,7 +20,7 @@ through each open semicircle of `θ`, end at the same angle `φ` with opposite s
 trajectory correspondence vanishes already on chains. The finite Bott model is therefore
 `TauCeti.BottChainData.circleMappingTorus` for the trivial monodromy `u = 1`: on each circle one
 vertex and one edge, with zero cellular boundary, and the Bott differential vanishes. Its homology
-is computed in `TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus`: `H₀ = R`,
+is computed in `TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus.Basic`: `H₀ = R`,
 `H₁ = R²` and `H₂ = R`.
 
 This file identifies these groups with the homology of the torus, generator by generator.

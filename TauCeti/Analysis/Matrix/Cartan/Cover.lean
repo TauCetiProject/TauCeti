@@ -38,7 +38,8 @@ matrix group, with `H = GL(n, 𝕜)`; the general mechanism is `TauCeti.cartanLi
 ## Main definitions and results
 
 * `Matrix.GeneralLinearGroup.coverExp`: the lift of `X ↦ exp X` along a covering homomorphism,
-  with `map_coverExp`, `coverExp_zero` and the uniqueness `eq_coverExp`.
+  an instance of `IsCoveringMap.cartanLift`, with `map_coverExp`, `coverExp_zero` and the
+  uniqueness `eq_coverExp`.
 * `Matrix.GeneralLinearGroup.coverCartanHomeomorph`: the lifted Cartan decomposition.
 * `Matrix.GeneralLinearGroup.coverCartanInvolution`: the lifted Cartan involution, with the
   formulas `coverCartanInvolution_mul_coverExp` and `coverCartanInvolution_coverExp`,
@@ -67,32 +68,28 @@ section Cover
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {π : G →* GL n 𝕜}
 
-private theorem exists_coverExp (hcov : IsCoveringMap π) :
-    ∃ ε : selfAdjoint (Matrix n n 𝕜) → G, Continuous ε ∧ ε 0 = 1 ∧
-      ∀ X, π (ε X) = unitaryCartanHomeomorph n 𝕜 (1, X) :=
-  hcov.exists_cartanLift <| Units.ext <| by simp [val_unitaryCartanHomeomorph_apply]
-
 /-- The lift `exp~` of the exponential `X ↦ exp X` of Hermitian matrices along a covering
 homomorphism `π : G →* GL n 𝕜`, normalized by `exp~ 0 = 1`. -/
 def coverExp (hcov : IsCoveringMap π) : selfAdjoint (Matrix n n 𝕜) → G :=
-  (exists_coverExp hcov).choose
+  hcov.cartanLift (unitaryCartanHomeomorph n 𝕜) (x₀ := 0) <| Units.ext <| by
+    simp [val_unitaryCartanHomeomorph_apply]
 
 variable (hcov : IsCoveringMap π)
 
 /-- The lifted exponential is continuous. -/
 theorem continuous_coverExp : Continuous (coverExp hcov) :=
-  (exists_coverExp hcov).choose_spec.1
+  hcov.continuous_cartanLift _
 
 /-- The lifted exponential sends `0` to `1`. -/
 @[simp]
 theorem coverExp_zero : coverExp hcov 0 = 1 :=
-  (exists_coverExp hcov).choose_spec.2.1
+  hcov.cartanLift_eq_one _
 
 /-- The lifted exponential lies over `exp X`. -/
 @[simp]
 theorem map_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
     π (coverExp hcov X) = unitaryCartanHomeomorph n 𝕜 (1, X) :=
-  (exists_coverExp hcov).choose_spec.2.2 X
+  hcov.map_cartanLift _ X
 
 /-- The lifted exponential lies over `exp X`, as matrices. -/
 theorem val_map_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
@@ -104,9 +101,7 @@ theorem val_map_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
 theorem eq_coverExp {ε : selfAdjoint (Matrix n n 𝕜) → G} (hεc : Continuous ε) (hε₀ : ε 0 = 1)
     (hε : ∀ X, (π (ε X) : Matrix n n 𝕜) = NormedSpace.exp (X : Matrix n n 𝕜)) :
     ε = coverExp hcov :=
-  hcov.eq_of_comp_eq hεc (continuous_coverExp hcov)
-    (funext fun X ↦ Units.ext <| by simp [hε]) 0
-    (hε₀.trans (coverExp_zero hcov).symm)
+  hcov.eq_cartanLift _ hεc hε₀ fun X ↦ Units.ext <| by simp [hε]
 
 variable [IsTopologicalGroup G]
 

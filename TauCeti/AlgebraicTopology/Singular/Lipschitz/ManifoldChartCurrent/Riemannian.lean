@@ -11,7 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 /-!
 # Chart-local simplex currents on Riemannian manifolds
 
-A chart-contained native Riemannian Lipschitz simplex has Lipschitz coordinates. The local
+A chart-contained native Riemannian Lipschitz simplex has Lipschitz coordinates, for any model
+with corners, including at boundary and corner points. On a boundaryless manifold, the local
 coordinate current therefore has the almost-everywhere pullback formula and is independent of
 the preferred chart containing the simplex image.
 -/
@@ -32,7 +33,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
   {n : ℕ}
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- A native Riemannian Lipschitz simplex has a Lipschitz coordinate representative in every
 preferred chart containing its image. -/
 theorem exists_lipschitzOnWith_simplexInChart_of_riemannian
@@ -52,8 +53,8 @@ theorem exists_lipschitzOnWith_simplexInChart_of_riemannian
     (y := ⟨b, hb⟩) (mem_univ _) (mem_univ _)
   exact hbound
 
-/-- The current of a chart-contained Riemannian Lipschitz simplex is independent of the preferred
-chart. -/
+/-- On a boundaryless Riemannian manifold, the current of a chart-contained Riemannian Lipschitz
+simplex is independent of the preferred chart. -/
 theorem simplexChartCurrent_eq_of_riemannian_overlap
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x y : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source)

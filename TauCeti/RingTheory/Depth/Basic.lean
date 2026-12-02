@@ -21,7 +21,7 @@ import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Data.ENat.Basic
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Localization.Module
 

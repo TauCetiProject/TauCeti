@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ChordDiagram
+public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
+public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -48,6 +50,9 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
   `reflect k * rotate k * reflect k = (rotate k)⁻¹`, and its form
   `TauCeti.PlanarMatching.reflect_mul_rotate_pow_mul_reflect` for powers of the rotation.
+* `TauCeti.PerfectMatching.noncrossingPairingEquiv_rotate`: the equivalence with noncrossing
+  pair partitions intertwines `PlanarMatching.rotate` and `NoncrossingPartition.rotate`, which
+  preserves the pair condition by `TauCeti.NoncrossingPartition.isPairing_rotate`.
 
 ## References
 
@@ -339,5 +344,30 @@ example (x : PlanarMatching 4) (hx : x.val.val = swap 0 3 * swap 1 2) :
     (PlanarMatching.rotate 4 x).val.val = swap 0 1 * swap 2 3 := by
   rw [PlanarMatching.coe_rotate_apply, PerfectMatching.congr_val, hx]
   decide
+
+namespace PerfectMatching
+
+/-- The equivalence `noncrossingPairingEquiv` takes rotation of a planar matching to rotation
+of its noncrossing pair partition. -/
+@[simp]
+theorem noncrossingPairingEquiv_rotate {k : ℕ} (D : PlanarMatching k) :
+    noncrossingPairingEquiv (PlanarMatching.rotate k D) =
+      ⟨NoncrossingPartition.rotate k (noncrossingPairingEquiv D).val,
+        NoncrossingPartition.isPairing_rotate (noncrossingPairingEquiv D).prop⟩ := by
+  apply Subtype.ext
+  apply Subtype.ext
+  apply Finpartition.ext_of_part
+  intro a _
+  apply Finset.ext
+  intro b
+  obtain ⟨i, rfl⟩ := (finRotate k).surjective a
+  obtain ⟨j, rfl⟩ := (finRotate k).surjective b
+  have h : (PlanarMatching.rotate k D).val.val (finRotate k i) = finRotate k (D.val.val i) :=
+    PlanarMatching.rotate_apply_val_apply D i
+  simp only [noncrossingPairingEquiv_apply_coe, NoncrossingPartition.mem_part_rotate,
+    Equiv.symm_apply_apply, part_toFinpartition, h, Finset.mem_insert, Finset.mem_singleton,
+    Equiv.apply_eq_iff_eq]
+
+end PerfectMatching
 
 end TauCeti

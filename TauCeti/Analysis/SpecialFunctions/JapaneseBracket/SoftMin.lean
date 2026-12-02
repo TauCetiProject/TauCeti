@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 
@@ -57,6 +57,10 @@ a quantity controlled by lower derivatives of `Φ` and `ρ_a`, so an induction o
 with no dependence on the number or position of the points. Hence the weight `exp (c Φ)` commutes
 with first-order differential operators up to multiplication by coefficients with bounded
 derivatives of every order, as weighted elliptic estimates need.
+
+Since the two weights are comparable, a weighted `Lᵖ` bound for `exp (c · infDist z s)` passes to
+the smooth weight `exp (c Φ)` at the cost of the factor `exp (|c| (√b + log m))²` for sets of at
+most `m` points (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`).
 -/
 
 public section
@@ -93,6 +97,14 @@ theorem softMinDist_singleton (b : ℝ) (a z : E) : softMinDist b {a} z = √(b 
 private theorem sum_exp_pos (hs : s.Nonempty) :
     0 < ∑ a ∈ s, Real.exp (-√(b + ‖z - a‖ ^ 2)) :=
   Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
+
+/-- The soft minimum is continuous for every `b`; for `b > 0` it is even smooth
+(`contDiff_softMinDist`). -/
+theorem continuous_softMinDist (b : ℝ) (s : Finset E) : Continuous (softMinDist b s) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simpa [funext fun z : E ↦ softMinDist_empty b z] using continuous_const (y := (0 : ℝ))
+  rw [funext (softMinDist_def b s)]
+  exact (Continuous.log (by fun_prop) fun t ↦ (sum_exp_pos hs).ne').neg
 
 /-- The weight `exp (Φ(z) - √(b + ‖z - a‖²))` of a center `a` is its exponential
 `exp (-√(b + ‖z - a‖²))` divided by the sum inside `softMinDist`. -/
@@ -155,8 +167,7 @@ theorem softMinDist_le_infDist_add_sqrt :
     (Finset.coe_nonempty.2 hs) z
   refine (softMinDist_le_sqrt (Finset.mem_coe.1 ha)).trans ?_
   rw [hd, dist_eq_norm]
-  calc √(b + ‖z - a‖ ^ 2) ≤ √b + √(‖z - a‖ ^ 2) := Real.sqrt_add_le_add_sqrt b _
-    _ = ‖z - a‖ + √b := by rw [Real.sqrt_sq (norm_nonneg _), add_comm]
+  exact sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt b a z
 
 /-- The soft minimum of the regularized distances to a set of at most `m` points is within
 `√b + log m` of the distance to the set. -/
@@ -196,6 +207,48 @@ theorem le_norm_sub_of_lt_abs_softMinDist_sub {m : ℕ} (hs : s.card ≤ m) {r :
   have hlm : 0 ≤ Real.log m := Real.log_natCast_nonneg m
   refine le_norm_sub_of_sqrt_add_le_softMinDist (b := b) ?_ ha
   rcases lt_abs.1 h with h | h <;> linarith
+
+/-! ### Weighted norms -/
+
+section Weighted
+
+open MeasureTheory
+open scoped NNReal ENNReal
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **From weights by the distance to weights by the soft minimum.** Let `s` be a set of at most
+`m` points and `b ≥ 0`. If `‖exp(c d_s) g‖_p ≤ K ‖exp(c d_s) f‖_p` for the distance `d_s` to `s`,
+then the same bound holds for the weight `exp(c Φ)`, `Φ = softMinDist b s`, with the
+constant `exp(|c| (√b + log m))² K`, since `|Φ - d_s| ≤ √b + log m`. Either side may be
+infinite. -/
+theorem eLpNorm_exp_mul_softMinDist_smul_le (hb : 0 ≤ b) {m : ℕ} (hs : s.card ≤ m) {c : ℝ}
+    {K : ℝ≥0} {f g : E → F} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
+    {p : ℝ≥0∞}
+    (h : eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • g z) p μ ≤
+      K * eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • f z) p μ) :
+    eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • g z) p μ ≤
+      (Real.toNNReal (Real.exp (|c| * (√b + Real.log m))) ^ 2 * K : ℝ≥0) *
+        eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • f z) p μ := by
+  have hcmp := abs_softMinDist_sub_infDist_le hb hs
+  calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) *
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • g z) p μ :=
+        eLpNorm_exp_mul_smul_le_of_abs_sub_le
+          (continuous_softMinDist b s).aestronglyMeasurable hg hcmp p
+    _ ≤ ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) * (K *
+        (ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) *
+          eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • f z) p μ)) := by
+        gcongr
+        refine h.trans ?_
+        gcongr
+        exact eLpNorm_exp_mul_smul_le_of_abs_sub_le (continuous_infDist_pt _).aestronglyMeasurable
+          hf (fun z ↦ by rw [abs_sub_comm]; exact hcmp z) p
+    _ = _ := by
+        simp only [ENNReal.ofReal, ENNReal.coe_mul, ENNReal.coe_pow]
+        ring
+
+end Weighted
 
 /-! ### The derivative -/
 

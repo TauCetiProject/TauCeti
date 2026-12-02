@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Derivatives and norms
@@ -47,8 +48,10 @@ origin. Over the open unit ball the height `√(1 - ‖x‖²)` of the unit hemi
 (`TauCeti.sqrt_one_sub_norm_sq_pos`). The regularized distance `y ↦ √(b + ‖y - x₀‖²)` to a point
 `x₀` has derivative `(√(b + ‖x - x₀‖²))⁻¹ ⟪x - x₀, ·⟫`, of norm `‖x - x₀‖ / √(b + ‖x - x₀‖²)`,
 wherever `b + ‖x - x₀‖² ≠ 0` (`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq`,
-`TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`), and for `b > 0` it is smooth
-(`TauCeti.contDiff_sqrt_add_norm_sub_sq`, `TauCeti.contDiff_sqrt_add_norm_sq`).
+`TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`). It exceeds `‖x - x₀‖` by at most `√b`
+(`TauCeti.sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt`), and for `b > 0` it is smooth with
+derivative of operator norm strictly less than `1` (`TauCeti.contDiff_sqrt_add_norm_sub_sq`,
+`TauCeti.contDiff_sqrt_add_norm_sq`, `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq_lt_one`).
 
 On a finite product `ι → ℝ` equipped with the supremum norm, `‖·‖` is Fréchet differentiable at
 any point `x` where a single nonzero coordinate strictly dominates (`|x j| < |x i|` for all
@@ -218,6 +221,18 @@ theorem hasFDerivAt_norm_sq_sub (x₀ x : F) :
     HasFDerivAt (fun y => ‖y - x₀‖ ^ 2) (2 • innerSL ℝ (x - x₀)) x := by
   simpa using ((hasFDerivAt_id x).sub_const x₀).norm_sq
 
+/-- The regularized distance `√(b + ‖x - x₀‖²)` exceeds `‖x - x₀‖` by at most `√b`. -/
+theorem sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt {G : Type*} [SeminormedAddCommGroup G]
+    (b : ℝ) (x₀ x : G) : √(b + ‖x - x₀‖ ^ 2) ≤ ‖x - x₀‖ + √b := by
+  calc √(b + ‖x - x₀‖ ^ 2) ≤ √b + √(‖x - x₀‖ ^ 2) := Real.sqrt_add_le_add_sqrt b _
+    _ = ‖x - x₀‖ + √b := by rw [Real.sqrt_sq (norm_nonneg _), add_comm]
+
+/-- For `b > 0` the factor `‖z‖ / √(b + ‖z‖²)` is strictly less than `1`. -/
+theorem norm_div_sqrt_add_norm_sq_lt_one {G : Type*} [SeminormedAddCommGroup G] {b : ℝ}
+    (hb : 0 < b) (z : G) : ‖z‖ / √(b + ‖z‖ ^ 2) < 1 :=
+  (div_lt_one (Real.sqrt_pos.2 (by positivity))).2
+    ((Real.lt_sqrt (norm_nonneg z)).2 (lt_add_of_pos_left _ hb))
+
 /-- The regularized distance `y ↦ √(b + ‖y - x₀‖²)` to a point `x₀` has derivative
 `(√(b + ‖x - x₀‖²))⁻¹ ⟪x - x₀, ·⟫` at every point `x` with `b + ‖x - x₀‖² ≠ 0`, in particular
 everywhere when `b > 0`. -/
@@ -245,6 +260,13 @@ theorem contDiff_sqrt_add_norm_sub_sq {b : ℝ} (hb : 0 < b) (a : F) {n : WithTo
 theorem contDiff_sqrt_add_norm_sq {b : ℝ} (hb : 0 < b) {n : WithTop ℕ∞} :
     ContDiff ℝ n fun t : F ↦ √(b + ‖t‖ ^ 2) :=
   (contDiff_const.add (contDiff_id.norm_sq ℝ)).sqrt fun t ↦ by positivity
+
+/-- For `b > 0` the derivative of the regularized distance `y ↦ √(b + ‖y - x₀‖²)` has operator
+norm strictly less than `1` everywhere. -/
+theorem norm_fderiv_sqrt_add_norm_sub_sq_lt_one {b : ℝ} (hb : 0 < b) (x₀ x : F) :
+    ‖fderiv ℝ (fun y : F ↦ √(b + ‖y - x₀‖ ^ 2)) x‖ < 1 := by
+  rw [norm_fderiv_sqrt_add_norm_sub_sq (by positivity)]
+  exact norm_div_sqrt_add_norm_sq_lt_one hb (x - x₀)
 
 /-- The radial directional derivative of `sphereExtend f` at `x` along `x` vanishes unconditionally,
 as `sphereExtend f` is constant on positive rays. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Homotopy
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Unsuspended
 
 /-!
@@ -20,6 +21,10 @@ For a cut after `k` of `n` algebra inputs, the target-module term has sign
 and a module operation has degree `1 - k`.  Terms in which an algebra operation collapses a block
 carry the same insertion sign as in the module Stasheff equation.
 
+The same expansion applies to a homotopy `h` from `f` to `g`, whose equation
+`F - G = b_N H + H b_M` becomes an expression of the difference of the components of `f` and `g`
+through the components of `h`, of degree `-k - 1` on `k` algebra inputs.
+
 ## Main results
 
 * `TauCeti.AInfinityRightModuleHom.barMap_tmul_of_tprod`: the bar map expanded over all cuts.
@@ -28,6 +33,9 @@ carry the same insertion sign as in the module Stasheff equation.
   Taylor map of a morphism on a cut of a homogeneous word, in unsuspended components.
 * `TauCeti.AInfinityRightModuleHom.componentEquation`: the full unsuspended component equation on
   homogeneous inputs.
+* `TauCeti.AInfinityRightModuleHom.Homotopy.suspendedComponentEquation` and
+  `TauCeti.AInfinityRightModuleHom.Homotopy.componentEquation`: the suspended and unsuspended
+  component equations of a homotopy.
 
 ## References
 
@@ -156,6 +164,102 @@ theorem componentEquation (f : AInfinityRightModuleHom MM NN) (n : ℕ)
   -- Both sides carry the global suspension sign, which is an involution.
   simpa only [add_zero, Nat.succ_eq_add_one, negOnePowCast_smul_negOnePowCast_smul] using
     congrArg (negOnePowCast R (n * e + suspExp n d) • ·) h
+
+/-! ### Homotopies -/
+
+namespace Homotopy
+
+variable {f g : AInfinityRightModuleHom MM NN}
+
+/-- On a pure word, the bar map of a module homotopy applies its Taylor map to every prefix and
+retains the corresponding suffix. -/
+theorem barMap_tmul_of_tprod (h : Homotopy f g) (n : ℕ) (x : M) (a : Fin n → A) :
+    h.barMap (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+      ∑ k ∈ Finset.range (n + 1),
+        h.taylor (x ⊗ₜ[R] TensorWords.subword R a 0 k) ⊗ₜ[R]
+          TensorWords.subword R a k (n - k) := by
+  rw [barMap_eq_cofreeLift, AInfinityRightModule.cofreeLift_tmul_of_tprod]
+
+/-- The suspended component equation of a module homotopy on a word with `n` algebra inputs: the
+difference of the Taylor maps of `f` and `g` is the target Taylor map after the homotopy bar map
+plus the homotopy Taylor map after the source bar differential. -/
+theorem suspendedComponentEquation (h : Homotopy f g) (n : ℕ) (x : M) (a : Fin n → A) :
+    f.taylor (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) -
+        g.taylor (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+      ∑ k ∈ Finset.range (n + 1),
+          NN.taylor (h.taylor (x ⊗ₜ[R] TensorWords.subword R a 0 k) ⊗ₜ[R]
+            TensorWords.subword R a k (n - k)) +
+        (∑ k ∈ Finset.range (n + 1),
+            h.taylor (MM.taylor (x ⊗ₜ[R] TensorWords.subword R a 0 k) ⊗ₜ[R]
+              TensorWords.subword R a k (n - k)) +
+          h.taylor ((MM.grading.shift 1).koszulTwist 1 x ⊗ₜ[R]
+            AA.coaugmentedBarDifferential
+              (TensorWords.of R A n (PiTensorProduct.tprod R a)))) := by
+  have e := LinearMap.congr_fun h.taylor_sub_taylor
+    (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a))
+  rw [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, barMap_tmul_of_tprod,
+    map_sum, LinearMap.comp_apply, AInfinityRightModule.barDifferential_eq,
+    AInfinityRightModule.gradedCoderiv_tmul_of_tprod, map_add, map_sum] at e
+  exact e
+
+/-- **The unsuspended homotopy equation** with `n` algebra inputs.  The module input `x` has
+degree `e`, and `a 0, …, a (n - 1)` have degrees `d 0, …, d (n - 1)`.
+
+The difference of the components of `f` and `g` is the sum of three families of terms.  The first
+applies a component of the homotopy and then an operation of the target module.  The second
+applies an operation of the source module and then a component of the homotopy.  The third
+applies an algebra operation to a nonempty block before applying a component of the homotopy.
+Its length-zero case is `TauCeti.AInfinityRightModuleHom.Homotopy.linearPart_sub_linearPart`. -/
+theorem componentEquation (h : Homotopy f g) (n : ℕ)
+    {x : M} {e : ℤ} (hx : x ∈ MM.grading.piece e) (d : ℕ → ℤ) (a : ℕ → A)
+    (ha : ∀ i < n, a i ∈ AA.grading.piece (d i)) :
+    evalNat (f.component n x) a - evalNat (g.component n x) a =
+      ∑ k ∈ Finset.range (n + 1),
+          negOnePowCast R (((k : ℤ) - 1) * ((n : ℤ) - k)) •
+            evalNat (NN.m (n - k + 1) (evalNat (h.component k x) a))
+              (fun j ↦ a (k + j)) +
+        (∑ k ∈ Finset.range (n + 1),
+            negOnePowCast R (((k : ℤ) + 1) * ((n : ℤ) - k)) •
+              evalNat (h.component (n - k) (evalNat (MM.m (k + 1) x) a))
+                (fun j ↦ a (k + j)) +
+          ∑ p ∈ Finset.range n, ∑ s ∈ Finset.Icc 1 (n - p),
+            negOnePowCast R ((p : ℤ) + 1 + s * ((n : ℤ) - p - s) +
+                (2 - s) * (e + ∑ i ∈ Finset.range p, d i)) •
+              evalNat (h.component (p + 1 + (n - p - s)) x)
+                (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j)))) := by
+  have hE := h.suspendedComponentEquation n x (fun i : Fin n ↦ a i)
+  rw [f.taylor_tmul_of_tprod_of_mem n hx d a ha, g.taylor_tmul_of_tprod_of_mem n hx d a ha,
+    Finset.sum_congr rfl fun k hk ↦
+      AInfinityRightModule.apply_comp_subword_of_mem
+        (f := fun r ↦ h.component r) (h := fun r ↦ NN.m (r + 1))
+        h.taylor_tmul_of_tprod
+        (fun r y p hy b db hb ↦ by
+          simpa only [sub_eq_add_neg, add_comm (-1 : ℤ), add_assoc] using
+            h.component_mem_piece r hy b db hb)
+        NN.taylor_tmul_of_tprod (q := -1)
+        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx d a ha,
+    Finset.sum_congr rfl fun k hk ↦
+      AInfinityRightModule.apply_comp_subword_of_mem
+        (f := fun r ↦ MM.m (r + 1)) (h := fun r ↦ h.component r)
+        MM.taylor_tmul_of_tprod
+        (fun r y p hy b db hb ↦ MM.m_mem_piece r hy b db hb)
+        h.taylor_tmul_of_tprod (q := 1)
+        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx d a ha,
+    AInfinityRightModule.apply_coaugmentedBarDifferential_of_tprod h.taylor n
+      ((MM.grading.shift 1).koszulTwist 1 x) (fun i : Fin n ↦ a i),
+    Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun s hs ↦
+      AInfinityRightModule.apply_algebra_splice_of_mem
+        (f := fun r ↦ h.component r) h.taylor_tmul_of_tprod
+        (by
+          have := (Finset.mem_Icc.1 hs).2
+          have := Finset.mem_range.1 hp
+          omega) hx d a ha] at hE
+  simp only [← Finset.smul_sum, ← smul_add, ← smul_sub] at hE
+  -- Both sides carry the global suspension sign, which is an involution.
+  simpa only [add_zero, Nat.succ_eq_add_one, negOnePowCast_smul_negOnePowCast_smul,
+    ← sub_eq_add_neg] using congrArg (negOnePowCast R (n * e + suspExp n d) • ·) hE
+
+end Homotopy
 
 end AInfinityRightModuleHom
 end TauCeti
