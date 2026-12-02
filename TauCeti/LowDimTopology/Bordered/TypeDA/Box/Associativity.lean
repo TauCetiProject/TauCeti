@@ -287,7 +287,11 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
   let e : (Z → Y → B) →ₗ[R] Y × Z → B :=
     ((LinearEquiv.curry R B Z Y).symm.trans
       (LinearEquiv.funCongrLeft R B (Equiv.prodComm Y Z))).toLinearMap
-  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := rfl
+  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := by
+    funext ⟨y₀, z₀⟩
+    simp only [e, LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.coe_curry_symm,
+      LinearEquiv.funCongrLeft_apply, Equiv.coe_prodComm, LinearMap.funLeft_apply,
+      Prod.swap_prod_mk, Function.uncurry_apply_pair]
   have hact (k : ℕ) (c : Fin k → C) (ψ : Z → Y → B) :
       ((P.boxTypeDA Q hdB hP).boxModule hB).act k c (e ψ) =
         e ((Q.typeABoxModule (P.boxModule hB) hPM).act k c ψ) := by
