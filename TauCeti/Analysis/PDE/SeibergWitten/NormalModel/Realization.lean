@@ -57,7 +57,11 @@ built from the realizations `TauCeti.Vortex.sobolevGaugeFixedOperator` of `L_x` 
   (`TauCeti.SeibergWitten.bijective_sobolevFrequencyNormalModel`), and its inverse
   `TauCeti.SeibergWitten.sobolevFrequencyNormalModelEquiv` satisfies
   `|ξ|² ‖(u, v)‖²_{L²} ≤ ‖f‖²` for `(u, v) = T_ξ⁻¹ f`
-  (`TauCeti.SeibergWitten.mul_norm_sq_add_norm_sq_sobolevFrequencyNormalModelEquiv_symm_le`).
+  (`TauCeti.SeibergWitten.mul_norm_sq_add_norm_sq_sobolevFrequencyNormalModelEquiv_symm_le`). So
+  `T_ξ` is invertible as a bounded operator
+  (`TauCeti.SeibergWitten.isInvertible_sobolevFrequencyNormalModel`), and
+  `ContinuousLinearMap.inverse` gives the same inverse
+  (`TauCeti.SeibergWitten.inverse_sobolevFrequencyNormalModel`).
 * **Smoothness.** `T_ξ` is affine in the `L∞` class `a` and real linear in `ξ`, so it is a smooth
   function of the pair `(a, ξ)` in operator norm
   (`TauCeti.SeibergWitten.contDiff_sobolevFrequencyNormalModel`).
@@ -485,6 +489,20 @@ theorem coe_sobolevFrequencyNormalModelEquiv (hξ : ξ ≠ 0) :
       sobolevFrequencyNormalModel a ξ :=
   ContinuousLinearEquiv.coeFn_ofBijective _ _ _
 
+/-- The isomorphism, as a bounded operator, is the realization. -/
+theorem toContinuousLinearMap_sobolevFrequencyNormalModelEquiv (hξ : ξ ≠ 0) :
+    (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ :
+      (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ]
+        WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)) =
+      sobolevFrequencyNormalModel a ξ :=
+  ContinuousLinearEquiv.coe_ofBijective _ _ _
+
+/-- **The realization is invertible at every nonzero frequency**, at a `C¹` vortex `x` with
+`|α| → 1` and `∇₁ α → 0` at infinity. -/
+theorem isInvertible_sobolevFrequencyNormalModel (hξ : ξ ≠ 0) :
+    (sobolevFrequencyNormalModel a ξ).IsInvertible :=
+  ⟨_, toContinuousLinearMap_sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ⟩
+
 /-- **The inverse of the realization at a nonzero frequency** is the inverse of the isomorphism
 `TauCeti.SeibergWitten.sobolevFrequencyNormalModelEquiv`. -/
 theorem inverse_sobolevFrequencyNormalModel (hξ : ξ ≠ 0) :
@@ -492,12 +510,8 @@ theorem inverse_sobolevFrequencyNormalModel (hξ : ξ ≠ 0) :
       ((sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm :
         WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) →L[ℝ]
           (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) := by
-  have h : (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ :
-      (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ]
-        WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)) =
-      sobolevFrequencyNormalModel a ξ :=
-    DFunLike.coe_injective (coe_sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ)
-  rw [← h, ContinuousLinearMap.inverse_equiv]
+  rw [← toContinuousLinearMap_sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ,
+    ContinuousLinearMap.inverse_equiv]
 
 /-- The realization undoes its inverse: `T_ξ (T_ξ⁻¹ f) = f`. -/
 theorem sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply (hξ : ξ ≠ 0)
