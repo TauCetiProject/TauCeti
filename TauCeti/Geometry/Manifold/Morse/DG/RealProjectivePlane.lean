@@ -35,7 +35,7 @@ namespace `TauCeti.IsAdaptedPseudoGradient`:
   and `0` in degree `-2`
   (`isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real`);
 * in every other degree it vanishes, with coefficients in any commutative ring and indeed in the
-  DG local system of any local system on `Y`
+  DG local system of any local system on `Y`, for every twisting chain system, signed or not
   (`isZero_homology_dgMorseComplex_projectiveMomentFunction_real_of_lt_neg_two_or_pos`).
 
 With trivial coefficients the DG Morse complex is the integral Morse complex extended along
@@ -123,22 +123,19 @@ theorem nonempty_linearEquiv_homology_zero_dgMorseComplex_projectiveMomentFuncti
       hdense hc S 𝔬 hS)
   exact ⟨(h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 0).toLinearEquiv.trans e⟩
 
-include hS in
 /-- **DG Morse homology of `ℝℙ²` vanishes outside the degrees `-2` to `0`.** For every
-pseudo-gradient adapted to the moment function on the real projective plane, and a twisting chain
-system giving each trajectory between consecutive indices its sign, the DG Morse homology with
-coefficients in the DG local system of any local system `L` on `Y`, for instance the trivial one
-with fibre `R`, vanishes in degrees below `-2` and in positive degrees, over any commutative ring
-`R`: `ℝℙ²` has dimension `2`. -/
+pseudo-gradient adapted to the moment function on the real projective plane, and every twisting
+chain system on its trajectory spaces, the DG Morse homology with coefficients in the DG local
+system of any local system `L` on `Y`, for instance the trivial one with fibre `R`, vanishes in
+degrees below `-2` and in positive degrees, over any commutative ring `R`: `ℝℙ²` has
+dimension `2`. -/
 theorem isZero_homology_dgMorseComplex_projectiveMomentFunction_real_of_lt_neg_two_or_pos
     (L : LocalCoefficientSystem.{u, u, w} R Y) {n : ℤ} (hn : n < -2 ∨ 0 < n) :
     IsZero ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology n) := by
-  have h := hX.isMorseSmale_projectiveMomentFunction_real
-    (isMorse_projectiveMomentFunction_iff.1 hf)
   rcases hn with hn | hn
-  · exact h.isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank hf hdense hθ hc S 𝔬 hS L
+  · exact isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank hf hdense hθ hc S L
       (by rw [Module.finrank_fin_fun]; omega)
-  · exact h.isZero_homology_dgMorseComplex_classical_of_pos hf hdense hθ hc S 𝔬 hS L hn
+  · exact isZero_homology_dgMorseComplex_classical_of_pos hf hdense hθ hc S L hn
 
 end CommRing
 
