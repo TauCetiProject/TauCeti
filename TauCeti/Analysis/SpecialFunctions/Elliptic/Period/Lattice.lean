@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Topology
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -30,10 +31,13 @@ The normalization `u = 1` is the one under which the invariant differential
 `z ↦ (℘(z), ℘'(z) / 2)` composed with the point isomorphism from `E_Λ` to `E` induced by
 the chosen change of variables with `u = 1`, so
 `E.periodLattice` is the lattice of periods of that differential; differentials themselves are not
-used here. The period lattice scales by `u` under a change of variables with scaling factor `u`
-(`WeierstrassCurve.variableChange_periodLattice`), so its complex scalar multiplier order
-`E.periodLattice.leftOrder` is invariant under coordinate changes and `j`-equivalence, and `E(ℂ)`
-is isomorphic as a topological group to `ℂ / E.periodLattice`.
+used here. A change of variables with `u = 1` preserves `c₄` and `c₆`, and `E_Λ` has
+`c₄ = 12 g₂(Λ)` and `c₆ = 216 g₃(Λ)`, so the period lattice is the unique lattice with
+`g₂ = c₄(E) / 12` and `g₃ = c₆(E) / 216`; its discriminant `g₂³ - 27 g₃²` is `Δ(E)`.
+The period lattice scales by `u` under a change of variables with scaling factor `u`
+(`WeierstrassCurve.variableChange_periodLattice`), and its covolume by `‖u‖²`; its complex scalar
+multiplier order `E.periodLattice.leftOrder` is invariant under coordinate changes and
+`j`-equivalence, and `E(ℂ)` is isomorphic as a topological group to `ℂ / E.periodLattice`.
 
 ## Main definitions
 
@@ -51,8 +55,17 @@ is isomorphic as a topological group to `ℂ / E.periodLattice`.
   to `E_{Λ'}` has `Λ' = C.u Λ`.
 * `WeierstrassCurve.periodLattice_eq_iff`: `E.periodLattice = Λ` exactly when `E` is the image of
   `E_Λ` under a change of variables with `u = 1`.
+* `WeierstrassCurve.periodLattice_eq_iff_g₂_eq_and_g₃_eq`: `E.periodLattice` is the lattice with
+  `g₂ = c₄(E) / 12` and `g₃ = c₆(E) / 216`.
+* `WeierstrassCurve.Δ_eq_of_periodLattice_eq`, `WeierstrassCurve.j_eq_of_periodLattice_eq`: the
+  discriminant `g₂³ - 27 g₃²` and the `j`-invariant `1728 g₂³ / (g₂³ - 27 g₃²)` of the period
+  lattice are those of `E`.
 * `WeierstrassCurve.variableChange_periodLattice`: rescaling naturality of the period
   lattice.
+* `WeierstrassCurve.covolume_periodLattice_eq_abs_im`,
+  `WeierstrassCurve.covolume_variableChange_periodLattice`: the covolume of the period lattice is
+  `|Im (conj ω₁ * ω₂)|` for a period pair spanning it, and a change of variables with scaling factor
+  `u` multiplies it by `‖u‖²`.
 * `WeierstrassCurve.leftOrder_variableChange_periodLattice`,
   `WeierstrassCurve.leftOrder_periodLattice_eq_of_j_eq`: coordinate-change and `j`-invariance of
   the complex scalar multiplier order `leftOrder` of a period lattice.
@@ -69,7 +82,7 @@ is isomorphic as a topological group to `ℂ / E.periodLattice`.
 public noncomputable section
 
 open Complex WeierstrassCurve
-open scoped Pointwise
+open scoped ComplexConjugate Pointwise
 
 /-! ### The period lattice of a complex elliptic curve -/
 
@@ -135,6 +148,64 @@ theorem variableChange_periodLattice (C : VariableChange ℂ) :
   refine ⟨C * C₀ * ⟨C.u, 0, 0, 0⟩⁻¹, ?_, ?_⟩
   · simp [VariableChange.mul_def, VariableChange.inv_def, hu₀]
   · rw [PeriodPair.weierstrassCurve_smul, mul_smul, inv_smul_smul, mul_smul, h₀]
+
+/-- **The period lattice is pinned by `g₂` and `g₃`**: `E.periodLattice` is the lattice `Λ` with
+`g₂(Λ) = c₄(E) / 12` and `g₃(Λ) = c₆(E) / 216`. -/
+theorem periodLattice_eq_iff_g₂_eq_and_g₃_eq {L : PeriodPair} :
+    E.periodLattice = L.lattice ↔ L.g₂ = E.c₄ / 12 ∧ L.g₃ = E.c₆ / 216 := by
+  obtain ⟨L₀, hL₀⟩ := E.exists_periodPair_lattice_eq_periodLattice
+  obtain ⟨C, hu, hC⟩ := periodLattice_eq_iff.mp hL₀.symm
+  -- A change of variables with `u = 1` preserves `c₄` and `c₆`.
+  have h₄ : E.c₄ / 12 = L₀.g₂ := by
+    rw [← hC, variableChange_c₄, hu, PeriodPair.weierstrassCurve_c₄]
+    simp only [inv_one, Units.val_one, one_pow, one_mul]
+    ring
+  have h₆ : E.c₆ / 216 = L₀.g₃ := by
+    rw [← hC, variableChange_c₆, hu, PeriodPair.weierstrassCurve_c₆]
+    simp only [inv_one, Units.val_one, one_pow, one_mul]
+    ring
+  rw [← hL₀, PeriodPair.lattice_eq_iff_g₂_eq_and_g₃_eq, h₄, h₆, eq_comm (a := L₀.g₂),
+    eq_comm (a := L₀.g₃)]
+
+/-- The discriminant of a complex elliptic curve is `g₂³ - 27 g₃²` for its period lattice. -/
+theorem Δ_eq_of_periodLattice_eq {L : PeriodPair} (h : E.periodLattice = L.lattice) :
+    E.Δ = L.g₂ ^ 3 - 27 * L.g₃ ^ 2 := by
+  obtain ⟨h₂, h₃⟩ := periodLattice_eq_iff_g₂_eq_and_g₃_eq.mp h
+  rw [h₂, h₃]
+  linear_combination E.c_relation / 1728
+
+/-- The `j`-invariant of a complex elliptic curve is `1728 g₂³ / (g₂³ - 27 g₃²)` for its period
+lattice. -/
+theorem j_eq_of_periodLattice_eq {L : PeriodPair} (h : E.periodLattice = L.lattice) :
+    E.j = 1728 * L.g₂ ^ 3 / (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) := by
+  have h₄ : E.c₄ = 12 * L.g₂ := by
+    rw [(periodLattice_eq_iff_g₂_eq_and_g₃_eq.mp h).1]
+    ring
+  rw [j_eq, ← Δ_eq_of_periodLattice_eq h, h₄]
+  ring
+
+/-- The covolume of the period lattice is `|Im (conj ω₁ * ω₂)|` for every period pair `(ω₁, ω₂)`
+spanning it. -/
+theorem covolume_periodLattice_eq_abs_im {L : PeriodPair} (h : E.periodLattice = L.lattice) :
+    ZLattice.covolume E.periodLattice = |(conj L.ω₁ * L.ω₂).im| := by
+  rw [ZLattice.covolume_eq_abs_im _ (L.latticeBasis.map (LinearEquiv.ofEq _ _ h.symm))]
+  simp
+
+/-- **Scaling law of the covolume**: a change of variables with scaling factor `u` multiplies the
+covolume of the period lattice by `‖u‖²`. -/
+theorem covolume_variableChange_periodLattice (C : VariableChange ℂ) :
+    ZLattice.covolume (C • E).periodLattice =
+      ‖(C.u : ℂ)‖ ^ 2 * ZLattice.covolume E.periodLattice := by
+  obtain ⟨L, hL⟩ := E.exists_periodPair_lattice_eq_periodLattice
+  have hC : (C • E).periodLattice = (C.u • L).lattice := by
+    rw [variableChange_periodLattice, ← hL, PeriodPair.lattice_smul]
+  have hu : conj ((C.u : ℂ) * L.ω₁) * (C.u * L.ω₂) =
+      ((‖(C.u : ℂ)‖ ^ 2 : ℝ) : ℂ) * (conj L.ω₁ * L.ω₂) := by
+    rw [map_mul, Complex.ofReal_pow, ← Complex.conj_mul']
+    ring
+  rw [covolume_periodLattice_eq_abs_im hC, covolume_periodLattice_eq_abs_im hL.symm,
+    PeriodPair.smul_ω₁, PeriodPair.smul_ω₂, hu, Complex.im_ofReal_mul, abs_mul,
+    abs_of_nonneg (by positivity)]
 
 /-- **Uniformization of a complex elliptic curve by its period lattice**: the points of an elliptic
 curve `E` over `ℂ` are isomorphic as a topological group to `ℂ / E.periodLattice`. -/
