@@ -93,6 +93,7 @@ theorem transpose_signedAdjMatrix : (G.signedAdjMatrix s)ᵀ = G.signedAdjMatrix
       signedAdjMatrix_apply_of_not_adj s fun h' ↦ h h'.symm]
 
 /-- Signed adjacency matrices are symmetric. -/
+@[simp]
 theorem isSymm_signedAdjMatrix : (G.signedAdjMatrix s).IsSymm :=
   transpose_signedAdjMatrix s
 
@@ -117,6 +118,7 @@ theorem signedAdjMatrix_mul :
 
 /-- The Hadamard square of a signed adjacency matrix is the adjacency matrix: every entry of a
 signed adjacency matrix squares to the corresponding entry of the adjacency matrix. -/
+@[simp]
 theorem signedAdjMatrix_hadamard_self :
     G.signedAdjMatrix s ⊙ G.signedAdjMatrix s = G.adjMatrix ℤ := by
   rw [← signedAdjMatrix_mul, show s * s = 1 from funext fun e ↦ Int.units_mul_self (s e),

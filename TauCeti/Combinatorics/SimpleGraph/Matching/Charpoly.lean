@@ -85,9 +85,19 @@ private def matchingOfPerm (G : SimpleGraph V) (σ : Perm V) : G.Subgraph where
     exact h.1.ne'
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.2, h.2.1⟩⟩
 
+private theorem mem_verts_matchingOfPerm {σ : Perm V} {i : V} :
+    i ∈ (matchingOfPerm G σ).verts ↔ σ i ≠ i :=
+  Iff.rfl
+
+private theorem matchingOfPerm_adj {σ : Perm V} {i j : V} :
+    (matchingOfPerm G σ).Adj i j ↔ G.Adj i j ∧ σ i = j ∧ σ j = i :=
+  Iff.rfl
+
 private theorem isMatching_matchingOfPerm {σ : Perm V} (hσ : IsMatchingPerm G σ) :
-    (matchingOfPerm G σ).IsMatching := fun i hi ↦
-  ⟨σ i, ⟨(hσ i hi).1.symm, rfl, (hσ i hi).2⟩, fun _ hj ↦ hj.2.1.symm⟩
+    (matchingOfPerm G σ).IsMatching := fun i hi ↦ by
+  rw [mem_verts_matchingOfPerm] at hi
+  exact ⟨σ i, matchingOfPerm_adj.2 ⟨(hσ i hi).1.symm, rfl, (hσ i hi).2⟩,
+    fun _ hj ↦ (matchingOfPerm_adj.1 hj).2.1.symm⟩
 
 /-- A permutation running along a matching is determined by the matching. -/
 private theorem IsMatchingPerm.eq_of_matchingOfPerm_eq {σ τ : Perm V} (hσ : IsMatchingPerm G σ)
@@ -95,11 +105,12 @@ private theorem IsMatchingPerm.eq_of_matchingOfPerm_eq {σ τ : Perm V} (hσ : I
   ext i
   by_cases hi : σ i = i
   · have hτi : i ∉ (matchingOfPerm G τ).verts := by
-      rw [← h]
-      exact not_not.2 hi
-    rw [hi, not_not.1 hτi]
-  · have hadj : (matchingOfPerm G σ).Adj i (σ i) := ⟨(hσ i hi).1.symm, rfl, (hσ i hi).2⟩
-    rw [h] at hadj
+      rwa [← h, mem_verts_matchingOfPerm, not_not]
+    rw [mem_verts_matchingOfPerm, not_not] at hτi
+    rw [hi, hτi]
+  · have hadj : (matchingOfPerm G σ).Adj i (σ i) :=
+      matchingOfPerm_adj.2 ⟨(hσ i hi).1.symm, rfl, (hσ i hi).2⟩
+    rw [h, matchingOfPerm_adj] at hadj
     exact hadj.2.1.symm
 
 /-- Every matching comes from the permutation swapping the ends of each of its edges. -/
@@ -123,9 +134,9 @@ private theorem exists_matchingOfPerm_eq {M : G.Subgraph} (hM : M.IsMatching) :
   · rw [Function.Involutive.coe_toPerm] at hi ⊢
     exact ⟨(M.adj_sub (hf i (hmem hi))).symm, hinv i⟩
   · refine Subgraph.ext (Set.ext fun i ↦ ?_) (funext₂ fun i j ↦ propext ?_)
-    · simp only [matchingOfPerm, Function.Involutive.coe_toPerm, Set.mem_ofPred_eq]
+    · rw [mem_verts_matchingOfPerm, Function.Involutive.coe_toPerm]
       exact ⟨hmem, fun h h' ↦ (hf i h).ne h'.symm⟩
-    · simp only [matchingOfPerm, Function.Involutive.coe_toPerm]
+    · rw [matchingOfPerm_adj, Function.Involutive.coe_toPerm]
       refine ⟨fun ⟨hij, hfi, _⟩ ↦ ?_, fun h ↦ ⟨M.adj_sub h, hf_eq h, hf_eq h.symm⟩⟩
       rw [← hfi]
       exact hf i (hmem (hfi.trans_ne hij.ne'))
@@ -138,7 +149,7 @@ private theorem card_support_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPe
   rw [← (isMatching_matchingOfPerm hσ).ncard_verts, ← Set.ncard_coe_finset]
   congr 1
   ext i
-  simp [matchingOfPerm]
+  simp [mem_verts_matchingOfPerm]
 
 /-- The term of a permutation running along a matching with `k` edges in the expansion of the
 determinant is `(-1)^k x^(n - 2k)`. -/
@@ -163,9 +174,8 @@ private theorem sign_smul_prod_of_isMatchingPerm {σ : Perm V} (hσ : IsMatching
     rw [sign_of_pow_two_eq_one hsq, Perm.card_fixedPoints, Perm.sum_cycleType, hk]
     congr 1
     omega
-  rw [prod_ite, prod_const, prod_const, hfix, hsupp, hk, pow_mul, neg_one_sq, one_pow, mul_one,
-    hsign, Units.smul_def, smul_eq_C_mul]
-  simp
+  rw [prod_ite, prod_const, prod_const, hfix, hsupp, hk, hsign]
+  simp [pow_mul, Units.smul_def, smul_eq_C_mul]
 
 variable (G) in
 /-- The matching polynomial as a sum over the permutations running along matchings. -/
@@ -211,7 +221,8 @@ private theorem prod_signedAdjMatrix_of_isMatchingPerm {σ : Perm V} (hσ : IsMa
   · simp [h]
   · have h' : σ (σ i) ≠ σ i := fun h'' ↦ h (σ.injective h'')
     rw [ite_eq_right h, ite_eq_right h', hσ.apply_apply, (isSymm_signedAdjMatrix s).apply,
-      ← hadamard_apply, signedAdjMatrix_hadamard_self, adjMatrix_apply, ite_eq_left (hσ i h).1.symm]
+      signedAdjMatrix_apply_of_adj s (hσ i h).1.symm]
+    exact Int.units_coe_mul_self _
 
 /-- If every point moved by `σ` is adjacent to its image but `σ (σ i) ≠ i`, the products of signs
 sum to zero over the signings: reversing the sign of the edge `{σ i, i}` negates each of them. -/
