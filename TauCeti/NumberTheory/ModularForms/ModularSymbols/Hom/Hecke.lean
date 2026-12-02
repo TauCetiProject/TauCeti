@@ -146,8 +146,8 @@ theorem slash_gamma0ToSigma0_eq_self (hact : IsSlashExtension act ρ) {φ : degr
   ext D
   have h := apply_degreeZeroRep hφ ⟨γ, hγ⟩ D
   rw [degreeZeroRep_apply] at h
-  rw [slash_apply, Sigma0.toGL_gamma0ToSigma0, h, hact.apply_gamma0ToSigma0 γ hγ,
-    ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+  rw [slash_apply, Sigma0.toGL_gamma0ToSigma0, h, hact.apply_gamma0ToSigma0 γ hγ]
+  simp [← mul_apply_eq_comp, ← map_mul]
 
 /-- **The modular symbols are the additive maps fixed by the slash of `Γ`**: for `Γ ≤ Γ₀(N)` and
 `act` extending `ρ`, `φ ∈ Symb_Γ(V)` if and only if `φ ∣ γ = φ` for every `γ ∈ Γ`. -/
@@ -158,8 +158,8 @@ theorem mem_symb_iff_slash_eq (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gam
   intro γ D
   have hD := DFunLike.congr_fun (h γ) D
   rw [slash_apply, Sigma0.toGL_gamma0ToSigma0, hact.apply_gamma0ToSigma0 _ γ.property] at hD
-  rw [degreeZeroRep_apply, ← hD, ← mul_apply_eq_comp, ← map_mul]
-  simp
+  rw [degreeZeroRep_apply, ← hD]
+  simp [← mul_apply_eq_comp, ← map_mul]
 
 /-- **On a modular symbol, the slash by `δ` depends only on the right coset `Γ δ`**: if
 `Γ δ = Γ δ'` in `GL(2, ℚ)`, then `φ ∣ δ = φ ∣ δ'`. -/
@@ -257,13 +257,11 @@ variable (act) in
 is the operator of the double coset `Γ₀(N) diag(1, q) Γ₀(N)` and preserves `Symb_{Γ₀(N)}(V)`
 (`heckeU_mem_symb`). -/
 noncomputable def heckeU (q : ℕ) : (degreeZero ℤ →+ V) →ₗ[R] (degreeZero ℤ →+ V) :=
-  slashSum act fun b : Fin q ↦
-    ⟨!![1, (b : ℤ); 0, (q : ℤ)], one_upperTriangular_mem_Sigma0 _ (by have := b.pos; omega)⟩
+  slashSum act (Sigma0.upperTri N q)
 
 /-- The defining equation of `heckeU`. -/
 theorem heckeU_def (q : ℕ) :
-    heckeU act q = slashSum act fun b : Fin q ↦
-      ⟨!![1, (b : ℤ); 0, (q : ℤ)], one_upperTriangular_mem_Sigma0 _ (by have := b.pos; omega)⟩ :=
+    heckeU act q = slashSum act (Sigma0.upperTri N q) :=
   (rfl)
 
 variable (act) in
@@ -272,26 +270,19 @@ variable (act) in
 the operator of the double coset `Γ₀(N) diag(1, p) Γ₀(N)` and preserves `Symb_{Γ₀(N)}(V)`
 (`heckeT_mem_symb`); for `p ∣ N` it is `U_p` (`heckeT_of_dvd`). -/
 noncomputable def heckeT (p : ℕ) : (degreeZero ℤ →+ V) →ₗ[R] (degreeZero ℤ →+ V) :=
-  (if h : 0 < p ∧ p.Coprime N then
-    slash act ⟨!![(p : ℤ), 0; 0, 1], (diagonal_mem_Sigma0_iff (by omega)).mpr (by simpa using h.2)⟩
-  else 0) + heckeU act p
+  (if h : 0 < p ∧ p.Coprime N then slash act (Sigma0.scale N p h.1 h.2) else 0) + heckeU act p
 
 /-- The defining equation of `heckeT`. -/
 theorem heckeT_def (p : ℕ) :
-    heckeT act p = (if h : 0 < p ∧ p.Coprime N then
-      slash act ⟨!![(p : ℤ), 0; 0, 1],
-        (diagonal_mem_Sigma0_iff (by omega)).mpr (by simpa using h.2)⟩
-    else 0) + heckeU act p :=
+    heckeT act p =
+      (if h : 0 < p ∧ p.Coprime N then slash act (Sigma0.scale N p h.1 h.2) else 0) +
+        heckeU act p :=
   (rfl)
 
 /-- The formula for `T_p` when `p` is positive and coprime to `N`. -/
-theorem heckeT_of_coprime {p : ℕ} (hmem : !![(p : ℤ), 0; 0, 1] ∈ Sigma0 N) :
-    heckeT act p = slash act ⟨!![(p : ℤ), 0; 0, 1], hmem⟩ + heckeU act p := by
-  have hp : (p : ℤ) ≠ 0 := by
-    have h := det_ne_zero_of_mem_Sigma0 hmem
-    rwa [det_fin_two_of, mul_one, mul_zero, sub_zero] at h
-  have hcop : p.Coprime N := by simpa using (diagonal_mem_Sigma0_iff hp).mp hmem
-  rw [heckeT_def, dite_eq_left (⟨by omega, hcop⟩ : 0 < p ∧ p.Coprime N)]
+theorem heckeT_of_coprime {p : ℕ} (hp : 0 < p) (hpN : p.Coprime N) :
+    heckeT act p = slash act (Sigma0.scale N p hp hpN) + heckeU act p := by
+  rw [heckeT_def, dite_eq_left (⟨hp, hpN⟩ : 0 < p ∧ p.Coprime N)]
 
 /-- **`T_p = U_p` for `p ∣ N`**, `p ≠ 1`: the diagonal term is absent. -/
 theorem heckeT_of_dvd {p : ℕ} (hp : p ≠ 1) (hpN : p ∣ N) : heckeT act p = heckeU act p := by
@@ -305,10 +296,10 @@ theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} (hq : q.Prime
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) : heckeU act q φ ∈ symb ρ := by
   refine slashSum_mem_symb hact le_rfl (g := natDiagGL 2 ![1, q]) ?_ ?_ hφ
   · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
-    simp only [Sigma0.toGL_eq_upperTriRep]
+    simp only [Sigma0.toGL_upperTri]
   · intro i j hij
     exact op_upperTriRep_smul_injective (G := Gamma0 N)
-      (by simpa only [Sigma0.toGL_eq_upperTriRep] using hij)
+      (by simpa only [Sigma0.toGL_upperTri] using hij)
 
 /-- **`T_p` preserves the modular symbols of level `Γ₀(N)`** for every prime `p`. -/
 theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} (hp : p.Prime)
@@ -317,15 +308,12 @@ theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} (hp : p.Prime
   · rw [heckeT_of_dvd hp.ne_one hpN]
     exact heckeU_mem_symb hact hp hpN hφ
   have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp).mpr hpN
-  have hmem : !![(p : ℤ), 0; 0, 1] ∈ Sigma0 N :=
-    (diagonal_mem_Sigma0_iff (by exact_mod_cast hp.ne_zero)).mpr (by simpa using hcop)
   -- `T_p` is the sum over the `p + 1` representatives, indexed by `Option (Fin p)`.
   let δ : Option (Fin p) → Sigma0 N
-    | none => ⟨!![(p : ℤ), 0; 0, 1], hmem⟩
-    | some b => ⟨!![1, (b : ℤ); 0, (p : ℤ)], one_upperTriangular_mem_Sigma0 _ (by
-        exact_mod_cast hp.ne_zero)⟩
+    | none => Sigma0.scale N p hp.pos hcop
+    | some b => Sigma0.upperTri N p b
   have hT : heckeT act p = slashSum act δ := by
-    rw [heckeT_of_coprime hmem, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
+    rw [heckeT_of_coprime hp.pos hcop, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
   -- Each coset `Γ₀(N) δᵢ` is the coset of the representative `primeRep σ p i` of
   -- `Γ₀(N) diag(1, p) Γ₀(N)`, where `σ ∈ Γ₀(N)` has bottom row `(N, p)`.
   set σ := gamma0Twist N p hcop
@@ -336,11 +324,11 @@ theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} (hp : p.Prime
     cases i with
     | none =>
       refine (rightCoset_eq_iff _).mpr ?_
-      rw [primeRep_none, Sigma0.toGL_eq_scaleRep hp.pos, mul_inv_cancel_right]
+      rw [primeRep_none, Sigma0.toGL_scale, mul_inv_cancel_right]
       exact Subgroup.mem_map_of_mem _ (gamma0Twist_mem_Gamma0 hcop)
     | some b =>
       rw [primeRep_some]
-      exact congrArg (op · • _) (Sigma0.toGL_eq_upperTriRep b _)
+      exact congrArg (op · • _) (Sigma0.toGL_upperTri p b)
   rw [hT]
   refine slashSum_mem_symb hact le_rfl (g := natDiagGL 2 ![1, p]) ?_ ?_ hφ
   · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_prime hp
