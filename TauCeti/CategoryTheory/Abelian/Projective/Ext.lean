@@ -11,14 +11,11 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Abelian.Projective.Ext
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import Mathlib.CategoryTheory.Linear.Yoneda
-public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Opposite
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 
-import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.LinearAlgebra.Isomorphisms
-import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # Computing Ext from projective resolutions
@@ -102,11 +99,11 @@ private lemma linearYonedaCycleExt_eq_zero_iff (n : ℕ)
     (z : LinearMap.ker ((R.linearYonedaComplex k Y).d n (n + 1)).hom) :
     R.linearYonedaCycleExt n z = 0 ↔
       (R.linearYonedaComplex k Y).moduleCatKerHomologyClass
-        (n := n) (m := n + 1) (TauCeti.down_symm_next n) z = 0 := by
+        (n := n) (m := n + 1) (CochainComplex.next ℕ n) z = 0 := by
   rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass,
     linearYonedaCycleExt_apply,
     (R.linearYonedaComplex k Y).moduleCatHomologyClass_eq_zero_iff
-      (TauCeti.down_symm_next n) (Submodule.subtype _) (fun z ↦ z.property) rfl z]
+      (CochainComplex.next ℕ n) (Submodule.subtype _) (fun z ↦ z.property) rfl z]
   cases n with
   | zero =>
     have h := R.extMk_eq_zero_iff_eq_zero z.val 1 rfl z.property
@@ -118,7 +115,8 @@ private lemma linearYonedaCycleExt_eq_zero_iff (n : ℕ)
     simp only [ModuleCat.hom_zero, LinearMap.zero_apply, exists_const, Submodule.subtype_apply]
     exact eq_comm
   | succ n =>
-    rw [TauCeti.down_symm_prev_succ]
+    have hprev : (ComplexShape.down ℕ).symm.prev (n + 1) = n := CochainComplex.prev_nat_succ n
+    rw [hprev]
     exact R.extMk_eq_zero_iff z.val (n + 1 + 1) rfl z.property n rfl
 
 /-- The cohomology of `Hom(P, Y)` for a projective resolution `P` of `X` is `Extⁿ(X, Y)`,
@@ -126,13 +124,13 @@ linearly over any ring making the category linear. -/
 noncomputable def homologyLinearYonedaEquiv (n : ℕ) :
     (R.linearYonedaComplex k Y).homology n ≃ₗ[k] Ext.{w} X Y n := by
   let a := (R.linearYonedaComplex k Y).moduleCatKerHomologyClass
-    (n := n) (m := n + 1) (TauCeti.down_symm_next n)
+    (n := n) (m := n + 1) (CochainComplex.next ℕ n)
   let b := R.linearYonedaCycleExt (k := k) (Y := Y) n
   have ha : Function.Surjective a := by
     dsimp only [a]
     rw [HomologicalComplex.moduleCatKerHomologyClass_eq_moduleCatHomologyClass]
     exact (R.linearYonedaComplex k Y).moduleCatHomologyClass_surjective
-      (TauCeti.down_symm_next n) (Submodule.subtype _) (fun z ↦ z.property)
+      (CochainComplex.next ℕ n) (Submodule.subtype _) (fun z ↦ z.property)
       (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)
   have hab : LinearMap.ker a = LinearMap.ker b := by
     ext z
@@ -169,7 +167,7 @@ lemma homologyLinearYonedaEquiv_naturality {X' : C} (R' : ProjectiveResolution X
       ((HomologicalComplex.opFunctor _ _).map φ.hom.op)
   obtain ⟨y, rfl⟩ := (R.linearYonedaComplex k Y).moduleCat_homologyπ_surjective n x
   rw [← (R.linearYonedaComplex k Y).moduleCatKerHomologyClass_moduleCatCyclesToKer
-    (m := n + 1) (TauCeti.down_symm_next n) y]
+    (m := n + 1) (CochainComplex.next ℕ n) y]
   let z := (R.linearYonedaComplex k Y).moduleCatCyclesToKer n (n + 1) y
   -- Fold the local abbreviation `ψ` back into the goal so the homology-map rewrite matches.
   change R'.homologyLinearYonedaEquiv n (HomologicalComplex.homologyMap ψ n _) = _
@@ -189,7 +187,7 @@ lemma homologyLinearYonedaEquiv_naturality_right {Y' : C} (g : Y ⟶ Y') (n : �
       (R.homologyLinearYonedaEquiv n x).comp (Ext.mk₀ g) (add_zero n) := by
   obtain ⟨y, rfl⟩ := (R.linearYonedaComplex k Y).moduleCat_homologyπ_surjective n x
   rw [← (R.linearYonedaComplex k Y).moduleCatKerHomologyClass_moduleCatCyclesToKer
-    (m := n + 1) (TauCeti.down_symm_next n) y]
+    (m := n + 1) (CochainComplex.next ℕ n) y]
   let z := (R.linearYonedaComplex k Y).moduleCatCyclesToKer n (n + 1) y
   rw [HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
     homologyLinearYonedaEquiv_moduleCatKerHomologyClass,
@@ -201,15 +199,6 @@ end HomologyLinearYoneda
 section HomologyDual
 
 open HomologicalComplex
-
-/-- For an injective `R`-module `E`, the universe-lifted linear Hom functor
-`Hom_R(-, E) ⋙ ulift` preserves homology. -/
-instance preservesHomology_linearYoneda_comp_ulift {R : Type*} [CommRing R]
-    (E : ModuleCat.{w} R) [Injective E] :
-    ((linearYoneda R (ModuleCat.{w} R)).obj E ⋙
-      ModuleCat.uliftFunctor.{u, w} R).PreservesHomology :=
-  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
-    (hS.map ((linearYoneda R (ModuleCat.{w} R)).obj E)).map (ModuleCat.uliftFunctor.{u, w} R)
 
 /-- For an injective `R`-module `E`, if a functor `M : A ⥤ ModuleCat R` satisfies
 `M.op ⋙ Hom_R(-, E) ⋙ ulift ≅ Hom_A(-, Y)`, then applying `Hom_R(-, E)` to any `T_obj`

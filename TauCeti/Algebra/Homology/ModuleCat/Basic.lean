@@ -104,8 +104,10 @@ complexes whose third term is exact, these maps form a sequence exact in the mid
 a chain map restricts from the preimage of the target boundaries
 (`HomologicalComplex.Hom.comapBoundaryMap`), and at a degree where `K ⟶ L ⟶ M` is exact,
 `HomologicalComplex.Hom.comapBoundaryMap` and `HomologicalComplex.Hom.boundaryMap` form an exact
-pair (`HomologicalComplex.Hom.exact_comapBoundaryMap_boundaryMap`).  A family of chain endomorphisms
-that is locally nilpotent on the degree-`n` term is locally nilpotent on the degree-`n` homology
+pair (`HomologicalComplex.Hom.exact_comapBoundaryMap_boundaryMap`).  A chain map of complexes of
+modules that acts by a scalar on the degree-`n` term acts by the same scalar on the degree-`n`
+homology (`HomologicalComplex.homologyMap_apply_eq_smul`).  A family of chain endomorphisms that is
+locally nilpotent on the degree-`n` term is locally nilpotent on the degree-`n` homology
 (`HomologicalComplex.iSup_wordKer_homologyMap_eq_top`), since the homology is a quotient of the
 cycles, a submodule of the term.
 
@@ -378,6 +380,16 @@ the image of `y`, on elements: the element form of `HomologicalComplex.toCycles_
 lemma moduleCat_cyclesMap_toCycles_apply {L : HomologicalComplex (ModuleCat R) c} (φ : K ⟶ L)
     (m : ι) (y : K.X m) : cyclesMap φ n (K.toCycles m n y) = L.toCycles m n (φ.f m y) :=
   ConcreteCategory.congr_hom (toCycles_cyclesMap φ m n) y
+
+/-- A chain endomorphism acting by a scalar on the degree-`n` term acts by that scalar on the
+degree-`n` homology. No condition in other degrees is needed. -/
+lemma homologyMap_apply_eq_smul (φ : K ⟶ K) (r : R)
+    (hφ : ∀ x : K.X n, φ.f n x = r • x) (x : K.homology n) :
+    homologyMap φ n x = r • x := by
+  obtain ⟨z, rfl⟩ := K.moduleCat_homologyπ_surjective n x
+  have hc : cyclesMap φ n z = r • z := K.moduleCat_iCycles_injective n <| by
+    rw [moduleCat_iCycles_cyclesMap_apply, hφ, map_smul]
+  rw [moduleCat_homologyMap_homologyπ, hc, map_smul]
 
 variable {n} in
 /-- A degree-`n` cycle of a homological complex of modules has zero homology class exactly when it

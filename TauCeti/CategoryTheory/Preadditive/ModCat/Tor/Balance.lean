@@ -49,10 +49,8 @@ transformation of the corresponding tensor map. -/
 @[simp]
 theorem torRight_map (n : ℕ) {F F' : ModCat.{w} C} (f : F ⟶ F') :
     (torRight n).map f = eqToHom (torRight_obj n F) ≫
-      NatTrans.leftDerived (tensor.flip.map f) n ≫ eqToHom (torRight_obj n F').symm := by
-  change NatTrans.leftDerived (tensor.flip.map f) n =
-    eqToHom rfl ≫ NatTrans.leftDerived (tensor.flip.map f) n ≫ eqToHom rfl
-  simp only [eqToHom_refl, id_comp, comp_id]
+      NatTrans.leftDerived (tensor.flip.map f) n ≫ eqToHom (torRight_obj n F').symm :=
+  (tensor (C := C)).flip.eqToHom_comp_leftDerivedLeft_map n f
 
 /-- The right-derived Tor bifunctor is additive in the left module. -/
 instance (n : ℕ) : (torRight (C := C) n).Additive := by
@@ -77,12 +75,18 @@ theorem torIsoTorRightFlip_app_app (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCa
         (projectiveResolution G) (projectiveResolution F) n
         (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) ≪≫
           eqToIso (congrArg (Functor.obj · G) (torRight_obj n F)).symm := by
-  apply Iso.ext
-  change ((((tensor (C := C)).leftDerivedBalanceNatIso (fun _ _ ↦ inferInstance)
-    (fun _ _ ↦ inferInstance) n).app G).app F).hom = _
-  rw [Functor.leftDerivedBalanceNatIso_app_app]
-  simp only [Iso.trans_hom, eqToIso.hom]
-  rfl
+  -- `torIsoTorRightFlip` is `tensor.leftDerivedBalanceNatIso`, whose leading `eqToIso` is
+  -- `Iso.refl` since `tor` and `leftDerivedLeft` unfold definitionally to `leftDerived`.
+  let lhs : ((tensor.obj G).leftDerived n).obj F ≅ ((torRight n).flip.obj G).obj F :=
+    ((torIsoTorRightFlip n).app G).app F
+  have h := (tensor (C := C)).leftDerivedBalanceNatIso_app_app (fun _ _ ↦ inferInstance)
+    (fun _ _ ↦ inferInstance) n G F
+  change lhs = eqToIso rfl ≪≫
+    ProjectiveResolution.leftDerivedBalanceIso tensor (projectiveResolution G)
+      (projectiveResolution F) n (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) ≪≫
+      eqToIso (congrArg (Functor.obj · G) (torRight_obj n F)).symm at h
+  rw [eqToIso_refl, Iso.refl_trans] at h
+  exact h
 
 /-- Compute Tor using any projective resolution of the right module and tensoring it with the
 fixed left module. -/
@@ -130,8 +134,7 @@ theorem torIsoHomologyRight_hom_naturality_right {G G' : ModCat.{w} Cᵒᵖ} (g 
 /-- Positive-degree Tor vanishes when the right module is projective. -/
 theorem isZero_tor_succ_of_projective_right (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
     [Projective G] (n : ℕ) : IsZero (((tor (n + 1)).obj G).obj F) :=
-  IsZero.of_iso ((tensor.flip.obj F).isZero_leftDerived_obj_projective_succ n G)
-    (((torIsoTorRightFlip (n + 1)).app G).app F ≪≫
-      eqToIso (congrArg (Functor.obj · G) (torRight_obj (n + 1) F)))
+  (tensor (C := C)).isZero_leftDerivedLeft_succ_of_projective_right
+    (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) G F n
 
 end TauCeti.ModCat

@@ -191,14 +191,26 @@ theorem leftDerivedBalanceNatIso_app_app [HasProjectiveResolutions A] [HasProjec
       eqToIso (congrArg (Functor.obj · Y) (T.leftDerivedLeft_obj n X)) ≪≫
         ProjectiveResolution.leftDerivedBalanceIso T
           (projectiveResolution X) (projectiveResolution Y) n h₁ h₂ ≪≫
-        eqToIso (congrArg (Functor.obj · X) (T.flip.leftDerivedLeft_obj n Y)).symm :=
-  let e := ProjectiveResolution.leftDerivedBalanceIso T
-    (projectiveResolution X) (projectiveResolution Y) n h₁ h₂
-  (Iso.refl_trans e).symm.trans <|
-    (congrArg (Iso.refl _ ≪≫ ·) (Iso.trans_refl e).symm).trans <|
-      congrArg₂ (fun a b ↦ a ≪≫ e ≪≫ b)
-        (eqToIso_refl (X := ((T.obj X).leftDerived n).obj Y) _).symm
-        (eqToIso_refl (X := ((T.flip.obj Y).leftDerived n).obj X) _).symm
+        eqToIso (congrArg (Functor.obj · X) (T.flip.leftDerivedLeft_obj n Y)).symm := by
+  ext
+  -- Both `eqToHom`s are identities because `leftDerivedLeft_obj` holds definitionally.
+  change (ProjectiveResolution.leftDerivedBalanceIso T
+      (projectiveResolution X) (projectiveResolution Y) n h₁ h₂).hom =
+    eqToHom rfl ≫ _ ≫ eqToHom rfl
+  simp only [eqToHom_refl, id_comp, comp_id]
+
+/-- Positive-degree `leftDerivedLeft` vanishes when the first argument is projective, via
+bifunctor balance. -/
+theorem isZero_leftDerivedLeft_succ_of_projective_right [HasProjectiveResolutions A]
+    [HasProjectiveResolutions B] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive]
+    [∀ Y, (T.flip.obj Y).Additive]
+    (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
+    (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology)
+    (X : A) (Y : B) [Projective X] (n : ℕ) :
+    Limits.IsZero (((T.leftDerivedLeft (n + 1)).obj X).obj Y) :=
+  Limits.IsZero.of_iso ((T.flip.obj Y).isZero_leftDerived_obj_projective_succ n X)
+    (((T.leftDerivedBalanceNatIso h₁ h₂ (n + 1)).app X).app Y ≪≫
+      eqToIso (congrArg (Functor.obj · X) (T.flip.leftDerivedLeft_obj (n + 1) Y)))
 
 end BifunctorBalance
 
@@ -228,8 +240,12 @@ theorem leftDerivedLeftIsoHomologyRight_hom {X : A} (P : ProjectiveResolution X)
       ((T.leftDerivedBalanceNatIso h₁ h₂ n).hom.app X).app Y ≫
         eqToHom (congrArg (Functor.obj · X) (T.flip.leftDerivedLeft_obj n Y)) ≫
         (P.isoLeftDerivedObj (T.flip.obj Y) n).hom := by
-  simp [leftDerivedLeftIsoHomologyRight, Functor.leftDerivedLeft, Iso.app_hom]
-  rfl
+  -- `T.flip.leftDerivedLeft_obj` holds definitionally, so the middle `eqToHom` is `𝟙`.
+  let f : ((T.leftDerivedLeft n).obj X).obj Y ⟶ ((T.flip.obj Y).leftDerived n).obj X :=
+    ((T.leftDerivedBalanceNatIso h₁ h₂ n).hom.app X).app Y
+  change f ≫ (P.isoLeftDerivedObj (T.flip.obj Y) n).hom =
+    f ≫ eqToHom rfl ≫ (P.isoLeftDerivedObj (T.flip.obj Y) n).hom
+  rw [eqToHom_refl, id_comp]
 
 /-- Naturality of `leftDerivedLeftIsoHomologyRight` in the second argument. -/
 @[reassoc]

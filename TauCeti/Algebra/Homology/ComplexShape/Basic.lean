@@ -24,17 +24,3 @@ theorem ChainComplex.next_nat (n : ℕ) : (ComplexShape.down ℕ).next n = n - 1
   cases n with
   | zero => exact ChainComplex.next_nat_zero
   | succ k => exact ChainComplex.next_nat_succ k
-
-namespace TauCeti
-
-/-- In the opposite of the chain complex shape on `ℕ`, the degree after `n` is `n + 1`. -/
-@[simp]
-theorem down_symm_next (n : ℕ) : (ComplexShape.down ℕ).symm.next n = n + 1 :=
-  ComplexShape.next_eq' (c := (ComplexShape.down ℕ).symm) (i := n) (j := n + 1) rfl
-
-/-- In the opposite of the chain complex shape on `ℕ`, the degree before `n + 1` is `n`. -/
-@[simp]
-theorem down_symm_prev_succ (n : ℕ) : (ComplexShape.down ℕ).symm.prev (n + 1) = n :=
-  ComplexShape.prev_eq' (c := (ComplexShape.down ℕ).symm) (i := n + 1) (j := n) rfl
-
-end TauCeti

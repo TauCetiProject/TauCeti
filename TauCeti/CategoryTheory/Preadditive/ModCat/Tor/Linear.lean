@@ -11,11 +11,11 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Balance
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
-import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
-import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Scalar-linear Tor over a linear preadditive category
@@ -57,31 +57,6 @@ namespace TauCeti.ModCat
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 variable (R : Type*) [Ring R] [Linear R C]
 
-/-- Tensoring over an `R`-linear category with a projective right module preserves homology. -/
-instance preservesHomology_linearTensor_obj_of_projective (G : ModCat.{w} Cᵒᵖ) [Projective G] :
-    ((linearTensor (C := C) R).obj G).PreservesHomology := by
-  apply Functor.preservesHomology_of_map_exact
-  intro S hS
-  refine (ShortComplex.exact_iff_exact_map_forget₂ _).2 ?_
-  have he : ((linearTensor (C := C) R).obj G) ⋙
-      forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅ tensor.obj G :=
-    (linearTensorForgetIso R).app G
-  exact ShortComplex.exact_of_iso (S.mapNatIso he).symm (hS.map (tensor.obj G))
-
-/-- Tensoring over an `R`-linear category with a projective left module preserves homology. -/
-instance preservesHomology_linearTensor_flip_obj_of_projective (F : ModCat.{w} C) [Projective F] :
-    ((linearTensor (C := C) R).flip.obj F).PreservesHomology := by
-  apply Functor.preservesHomology_of_map_exact
-  intro S hS
-  refine (ShortComplex.exact_iff_exact_map_forget₂ _).2 ?_
-  have he : ((linearTensor (C := C) R).flip.obj F) ⋙
-      forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅ tensor.flip.obj F :=
-    NatIso.ofComponents (fun G ↦ ((linearTensorForgetIso R).app G).app F)
-      (fun {G G'} g ↦ by
-        have h := NatTrans.congr_app ((linearTensorForgetIso R).hom.naturality g) F
-        simpa using h)
-  exact ShortComplex.exact_of_iso (S.mapNatIso he).symm (hS.map (tensor.flip.obj F))
-
 /-- The `R`-linear Tor bifunctor `Mod Cᵒᵖ ⥤ Mod C ⥤ ModuleCat R`, obtained by deriving the
 scalar-linear coend tensor product in the left module. -/
 def linearTor (n : ℕ) : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R :=
@@ -98,10 +73,8 @@ theorem linearTor_obj (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
 theorem linearTor_map (n : ℕ) {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') :
     (linearTor (C := C) R n).map g =
       eqToHom (linearTor_obj R n G) ≫ NatTrans.leftDerived ((linearTensor (C := C) R).map g) n ≫
-        eqToHom (linearTor_obj R n G').symm := by
-  change NatTrans.leftDerived ((linearTensor (C := C) R).map g) n =
-    eqToHom rfl ≫ NatTrans.leftDerived ((linearTensor (C := C) R).map g) n ≫ eqToHom rfl
-  simp only [eqToHom_refl, id_comp, comp_id]
+        eqToHom (linearTor_obj R n G').symm :=
+  (linearTensor (C := C) R).eqToHom_comp_leftDerivedLeft_map n g
 
 /-- For a fixed right module, `linearTor` is additive in the left module. -/
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((linearTor (C := C) R n).obj G).Additive :=
@@ -130,16 +103,9 @@ def linearTorForgetIso (n : ℕ) :
         ((linearTensor (C := C) R).map g) (tensor.map g)
         ((linearTensorForgetIso R).hom.naturality g) n) F
       simp only [NatTrans.comp_app, Functor.whiskerRight_app] at hnat
-      change U.map (((linearTor (C := C) R n).map g).app F) ≫
-          ((eqToIso (congrArg (· ⋙ U) (linearTor_obj R n G'))).hom.app F ≫
-            (((linearTensor (C := C) R).obj G').leftDerivedCompIso U (tensor.obj G')
-              ((linearTensorForgetIso R).app G') n).hom.app F) =
-        ((eqToIso (congrArg (· ⋙ U) (linearTor_obj R n G))).hom.app F ≫
-          (((linearTensor (C := C) R).obj G).leftDerivedCompIso U (tensor.obj G)
-            ((linearTensorForgetIso R).app G) n).hom.app F) ≫
-        ((tor (C := C) n).map g).app F
-      simp only [linearTor_map, tor_map, NatTrans.comp_app, eqToIso.hom, eqToHom_app,
-        Functor.map_comp, eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, id_comp, assoc]
+      simp only [Functor.comp_map, Functor.whiskeringRight_obj_map, Functor.whiskerRight_app,
+        NatTrans.comp_app, eqToHom_app, linearTor_map, tor_map, Functor.map_comp, eqToHom_map,
+        assoc]
       exact congrArg (eqToHom _ ≫ ·) hnat
 
 /-- On each right module `G`, `linearTorForgetIso` is `Functor.leftDerivedCompIso` applied to
@@ -176,7 +142,7 @@ theorem linearTorForgetIso_hom_app_app_comp_isoLeftDerivedObj_hom (n : ℕ)
           ((linearTensorForgetIso R).app G) n).hom.app F := by
     rw [← Iso.app_hom, linearTorForgetIso_app]
     simp only [U, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
-    rfl
+    congr 1
   dsimp only [tor, Functor.leftDerivedLeft, Functor.comp_obj,
     Functor.whiskeringRight_obj_obj] at h0 ⊢
   rw [h0, assoc, Functor.leftDerivedCompIso_hom_app_projectiveResolution, U.map_comp_assoc]
@@ -199,10 +165,8 @@ theorem linearTorRight_map (n : ℕ) {F F' : ModCat.{w} C} (f : F ⟶ F') :
     (linearTorRight (C := C) R n).map f =
       eqToHom (linearTorRight_obj R n F) ≫
         NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n ≫
-        eqToHom (linearTorRight_obj R n F').symm := by
-  change NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n =
-    eqToHom rfl ≫ NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n ≫ eqToHom rfl
-  simp only [eqToHom_refl, id_comp, comp_id]
+        eqToHom (linearTorRight_obj R n F').symm :=
+  (linearTensor (C := C) R).flip.eqToHom_comp_leftDerivedLeft_map n f
 
 /-- For a fixed left module, `linearTorRight` is additive in the right module. -/
 instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) R n).obj F).Additive :=
@@ -396,42 +360,30 @@ theorem linearTorIsoHomologyRight_hom_naturality_right {G G' : ModCat.{w} Cᵒ�
 
 /-- Positive-degree `linearTor` vanishes when the left module is projective. -/
 theorem isZero_linearTor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
-    [Projective F] (n : ℕ) : IsZero (((linearTor (C := C) R (n + 1)).obj G).obj F) := by
-  rw [linearTor_obj]
-  exact ((linearTensor (C := C) R).obj G).isZero_leftDerived_obj_projective_succ n F
+    [Projective F] (n : ℕ) : IsZero (((linearTor (C := C) R (n + 1)).obj G).obj F) :=
+  (linearTensor (C := C) R).isZero_leftDerivedLeft_succ_of_projective G F n
 
 /-- Positive-degree `linearTor` vanishes when the right module is projective. -/
 theorem isZero_linearTor_succ_of_projective_right (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
     [Projective G] (n : ℕ) : IsZero (((linearTor (C := C) R (n + 1)).obj G).obj F) :=
-  IsZero.of_iso (((linearTensor (C := C) R).flip.obj F).isZero_leftDerived_obj_projective_succ n G)
-    (((linearTorIsoLinearTorRightFlip R (n + 1)).app G).app F ≪≫
-      eqToIso (congrArg (Functor.obj · G) (linearTorRight_obj R (n + 1) F)))
+  (linearTensor (C := C) R).isZero_leftDerivedLeft_succ_of_projective_right
+    (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) G F n
 
 section ScalarAction
 
-private lemma homologyMap_apply_eq_smul {ι : Type*} {c : ComplexShape ι}
-    (K : HomologicalComplex (ModuleCat.{w} R) c) (ψ : K ⟶ K) (r : R)
-    (hψ : ∀ i (x : K.X i), ψ.f i x = r • x) (n : ι) (z : K.homology n) :
-    HomologicalComplex.homologyMap ψ n z = r • z := by
-  obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective (K.homologyπ n)).1 inferInstance z
-  have hcyc : HomologicalComplex.cyclesMap ψ n y = r • y := by
-    apply (ModuleCat.mono_iff_injective (K.iCycles n)).1 inferInstance
-    calc
-      K.iCycles n (HomologicalComplex.cyclesMap ψ n y)
-        = (HomologicalComplex.cyclesMap ψ n ≫ K.iCycles n) y := (ModuleCat.comp_apply _ _ y).symm
-      _ = (K.iCycles n ≫ ψ.f n) y := by rw [HomologicalComplex.cyclesMap_i]
-      _ = ψ.f n (K.iCycles n y) := ModuleCat.comp_apply _ _ y
-      _ = r • K.iCycles n y := hψ n _
-      _ = K.iCycles n (r • y) := ((K.iCycles n).hom.map_smul r y).symm
+-- Over a noncommutative ring `R`, `ModuleCat R` is not `R`-linear, so `Functor.linear_leftDerived`
+-- does not apply; we compute the scalar actions from `HomologicalComplex.homologyMap_apply_eq_smul`
+-- and transport them across isomorphisms.
+omit [Linear R C] in
+private lemma map_eq_smul_of_iso {M N : ModuleCat.{w} R} (e : M ≅ N) (f : M ⟶ M) (g : N ⟶ N)
+    (r : R) (hnat : f ≫ e.hom = e.hom ≫ g) (hg : ∀ y : N, g y = r • y) (z : M) :
+    f z = r • z := by
+  apply (ModuleCat.mono_iff_injective e.hom).1 inferInstance
   calc
-    HomologicalComplex.homologyMap ψ n (K.homologyπ n y)
-      = (K.homologyπ n ≫ HomologicalComplex.homologyMap ψ n) y :=
-        (ModuleCat.comp_apply _ _ y).symm
-    _ = (HomologicalComplex.cyclesMap ψ n ≫ K.homologyπ n) y := by
-      rw [HomologicalComplex.homologyπ_naturality]
-    _ = K.homologyπ n (HomologicalComplex.cyclesMap ψ n y) := ModuleCat.comp_apply _ _ y
-    _ = K.homologyπ n (r • y) := congrArg (K.homologyπ n) hcyc
-    _ = r • K.homologyπ n y := (K.homologyπ n).hom.map_smul r y
+    e.hom (f z) = (f ≫ e.hom) z := (ModuleCat.comp_apply _ _ z).symm
+    _ = g (e.hom z) := by rw [hnat, ModuleCat.comp_apply]
+    _ = r • e.hom z := hg (e.hom z)
+    _ = e.hom (r • z) := (e.hom.hom.map_smul r z).symm
 
 /-- On `linearTor`, the scalar endomorphism `smulEnd R r` of the left module acts as scalar
 multiplication by `r`. -/
@@ -455,32 +407,13 @@ theorem linearTor_map_smulEnd_right (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModC
     simp only [iso, Iso.trans_hom, eqToIso.hom, hmap, assoc, eqToHom_trans_assoc,
       eqToHom_refl, id_comp]
     exact congrArg (eqToHom _ ≫ ·) h
-  have hdeg : ∀ i (x : (((linearTensor (C := C) R).obj G).obj (P.complex.X i))),
-      ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).map φ).f i x =
-        r • x := by
-    intro i x
-    have hnatF := ConcreteCategory.congr_hom
-      (((linearTensorForgetIso R).hom.app G).naturality (smulEnd R r (P.complex.X i))) x
-    have hl : ((linearTensorForgetIso R).hom.app G).app (P.complex.X i)
-        (((linearTensor (C := C) R).obj G).map (smulEnd R r (P.complex.X i)) x) =
-        ((linearTensor (C := C) R).obj G).map (smulEnd R r (P.complex.X i)) x :=
-      linearTensorForgetIso_hom_app_app_apply R G (P.complex.X i) _
-    have hr : (tensor.obj G).map (smulEnd R r (P.complex.X i))
-        (((linearTensorForgetIso R).hom.app G).app (P.complex.X i) x) = r • x :=
-      (congrArg ((tensor.obj G).map (smulEnd R r (P.complex.X i)))
-        (linearTensorForgetIso_hom_app_app_apply R G (P.complex.X i) x)).trans
-        (linearTensor_smul R G (P.complex.X i) r x).symm
-    exact hl.symm.trans (hnatF.trans hr)
-  apply (ModuleCat.mono_iff_injective iso.hom).1 inferInstance
-  calc
-    iso.hom (((linearTor (C := C) R n).obj G).map (smulEnd R r F) z)
-      = (((linearTor (C := C) R n).obj G).map (smulEnd R r F) ≫ iso.hom) z :=
-        (ModuleCat.comp_apply _ _ z).symm
-    _ = HomologicalComplex.homologyMap
-          ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).map φ) n
-          (iso.hom z) := by rw [hnat, ModuleCat.comp_apply]
-    _ = r • iso.hom z := homologyMap_apply_eq_smul R _ _ r hdeg n (iso.hom z)
-    _ = iso.hom (r • z) := (iso.hom.hom.map_smul r z).symm
+  have hdeg (x : (((linearTensor (C := C) R).obj G).obj (P.complex.X n))) :
+      ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).map φ).f n x =
+        r • x :=
+    (linearTensor_obj_map_hom_apply R G (smulEnd R r (P.complex.X n)) x).trans
+      (linearTensor_smul R G (P.complex.X n) r x).symm
+  exact map_eq_smul_of_iso R iso _ _ r hnat
+    (HomologicalComplex.homologyMap_apply_eq_smul _ n _ r hdeg) z
 
 /-- On `linearTor`, the scalar endomorphism `smulEnd R r` of the right module acts as scalar
 multiplication by `r`. -/
@@ -499,24 +432,15 @@ theorem linearTor_map_smulEnd_left (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCa
     simp only [linearTor_map, iso, NatTrans.comp_app, Iso.trans_hom, eqToIso.hom, eqToHom_app,
       eqToHom_trans_assoc, eqToHom_refl, id_comp, assoc]
     exact congrArg (eqToHom _ ≫ ·) h
-  have hdeg : ∀ i (x : (((linearTensor (C := C) R).obj G).obj (P.complex.X i))),
+  have hdeg (x : (((linearTensor (C := C) R).obj G).obj (P.complex.X n))) :
       ((NatTrans.mapHomologicalComplex ((linearTensor (C := C) R).map (smulEnd R r G))
-        (.down ℕ)).app P.complex).f i x = r • x := by
-    intro i x
+        (.down ℕ)).app P.complex).f n x = r • x := by
     simp only [NatTrans.mapHomologicalComplex_app_f]
-    exact (linearTensor_flip_map_hom_apply R (P.complex.X i) (smulEnd R r G) x).trans <|
-      (ConcreteCategory.congr_hom (tensor_map_app_smulEnd R G (P.complex.X i) r) x).trans
-        (linearTensor_smul R G (P.complex.X i) r x).symm
-  apply (ModuleCat.mono_iff_injective iso.hom).1 inferInstance
-  calc
-    iso.hom (((linearTor (C := C) R n).map (smulEnd R r G)).app F z)
-      = (((linearTor (C := C) R n).map (smulEnd R r G)).app F ≫ iso.hom) z :=
-        (ModuleCat.comp_apply _ _ z).symm
-    _ = HomologicalComplex.homologyMap
-          ((NatTrans.mapHomologicalComplex ((linearTensor (C := C) R).map (smulEnd R r G))
-            (.down ℕ)).app P.complex) n (iso.hom z) := by rw [hnat, ModuleCat.comp_apply]
-    _ = r • iso.hom z := homologyMap_apply_eq_smul R _ _ r hdeg n (iso.hom z)
-    _ = iso.hom (r • z) := (iso.hom.hom.map_smul r z).symm
+    exact (linearTensor_flip_map_hom_apply R (P.complex.X n) (smulEnd R r G) x).trans <|
+      (ConcreteCategory.congr_hom (tensor_map_app_smulEnd R G (P.complex.X n) r) x).trans
+        (linearTensor_smul R G (P.complex.X n) r x).symm
+  exact map_eq_smul_of_iso R iso _ _ r hnat
+    (HomologicalComplex.homologyMap_apply_eq_smul _ n _ r hdeg) z
 
 /-- Through `linearTorForgetIso`, scalar multiplication by `r` on `linearTor` corresponds to the
 action of `smulEnd R r` on the left module variable of `ModCat.tor`. -/
@@ -546,21 +470,13 @@ theorem linearTorRight_map_smulEnd_left (n : ℕ) (F : ModCat.{w} C) (G : ModCat
     (z : ((linearTorRight (C := C) R n).obj F).obj G) :
     ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G) z = r • z := by
   let e := ((linearTorIsoLinearTorRightFlip (C := C) R n).app G).app F
-  have hnat := NatTrans.congr_app
-    ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.naturality (smulEnd R r G)) F
-  simp only [NatTrans.comp_app, Functor.flip_map_app] at hnat
-  calc
-    ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G) z
-      = (e.inv ≫ e.hom ≫ ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G)) z := by
-        rw [Iso.inv_hom_id_assoc]
-    _ = (e.inv ≫ ((linearTor (C := C) R n).map (smulEnd R r G)).app F ≫ e.hom) z := by
-      dsimp only [e]
-      rw [Iso.app_hom, Iso.app_hom, ← hnat]
-    _ = e.hom (((linearTor (C := C) R n).map (smulEnd R r G)).app F (e.inv z)) := by
-      simp only [ConcreteCategory.comp_apply]
-    _ = e.hom (r • e.inv z) := by rw [linearTor_map_smulEnd_left]
-    _ = r • (e.inv ≫ e.hom) z := by rw [e.hom.hom.map_smul, ModuleCat.comp_apply]
-    _ = r • z := by rw [Iso.inv_hom_id, ModuleCat.id_apply]
+  have hnat : ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G) ≫ e.inv =
+      e.inv ≫ ((linearTor (C := C) R n).map (smulEnd R r G)).app F := by
+    rw [Iso.comp_inv_eq, assoc, Iso.eq_inv_comp]
+    have h := NatTrans.congr_app
+      ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.naturality (smulEnd R r G)) F
+    simpa only [e, Iso.app_hom, NatTrans.comp_app, Functor.flip_map_app] using h.symm
+  exact map_eq_smul_of_iso R e.symm _ _ r hnat (linearTor_map_smulEnd_left R n G F r) z
 
 /-- On `linearTorRight`, the scalar endomorphism `smulEnd R r` of the left module acts as scalar
 multiplication by `r`. -/
@@ -568,20 +484,12 @@ theorem linearTorRight_map_smulEnd_right (n : ℕ) (F : ModCat.{w} C) (G : ModCa
     (z : ((linearTorRight (C := C) R n).obj F).obj G) :
     ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G z = r • z := by
   let e := ((linearTorIsoLinearTorRightFlip (C := C) R n).app G).app F
-  have hnat := ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.app G).naturality (smulEnd R r F)
-  simp only [Functor.flip_obj_map] at hnat
-  calc
-    ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G z
-      = (e.inv ≫ e.hom ≫ ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G) z := by
-        rw [Iso.inv_hom_id_assoc]
-    _ = (e.inv ≫ ((linearTor (C := C) R n).obj G).map (smulEnd R r F) ≫ e.hom) z := by
-      dsimp only [e]
-      rw [Iso.app_hom, Iso.app_hom, ← hnat]
-    _ = e.hom (((linearTor (C := C) R n).obj G).map (smulEnd R r F) (e.inv z)) := by
-      simp only [ConcreteCategory.comp_apply]
-    _ = e.hom (r • e.inv z) := by rw [linearTor_map_smulEnd_right]
-    _ = r • (e.inv ≫ e.hom) z := by rw [e.hom.hom.map_smul, ModuleCat.comp_apply]
-    _ = r • z := by rw [Iso.inv_hom_id, ModuleCat.id_apply]
+  have hnat : ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G ≫ e.inv =
+      e.inv ≫ ((linearTor (C := C) R n).obj G).map (smulEnd R r F) := by
+    rw [Iso.comp_inv_eq, assoc, Iso.eq_inv_comp]
+    have h := ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.app G).naturality (smulEnd R r F)
+    simpa only [e, Iso.app_hom, Functor.flip_obj_map] using h.symm
+  exact map_eq_smul_of_iso R e.symm _ _ r hnat (linearTor_map_smulEnd_right R n G F r) z
 
 end ScalarAction
 
@@ -593,49 +501,19 @@ attribute [local instance] AdditiveFunctor.sourceLinear
 
 /-- For a fixed right module, `linearTor` is `S`-linear in the left module. -/
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((linearTor (C := C) S n).obj G).Linear S :=
-  (Functor.linear_iff S _).2 fun F r ↦ by
-    apply ModuleCat.hom_ext
-    ext z
-    have h : r • 𝟙 F = smulEnd S r F := by
-      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
-    rw [h, ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
-    exact linearTor_map_smulEnd_right S n G F r z
+  inferInstanceAs ((((linearTensor (C := C) S).leftDerivedLeft n).obj G).Linear S)
 
 /-- `linearTor` is `S`-linear in the right module. -/
 instance (n : ℕ) : (linearTor (C := C) S n).Linear S :=
-  (Functor.linear_iff S _).2 fun G r ↦ by
-    apply NatTrans.ext
-    funext F
-    apply ModuleCat.hom_ext
-    ext z
-    have h : r • 𝟙 G = smulEnd S r G := by
-      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
-    rw [h, NatTrans.app_smul, NatTrans.id_app, ModuleCat.hom_smul, LinearMap.smul_apply,
-      ModuleCat.hom_id, LinearMap.id_apply]
-    exact linearTor_map_smulEnd_left S n G F r z
+  inferInstanceAs (((linearTensor (C := C) S).leftDerivedLeft n).Linear S)
 
 /-- For a fixed left module, `linearTorRight` is `S`-linear in the right module. -/
 instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) S n).obj F).Linear S :=
-  (Functor.linear_iff S _).2 fun G r ↦ by
-    apply ModuleCat.hom_ext
-    ext z
-    have h : r • 𝟙 G = smulEnd S r G := by
-      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
-    rw [h, ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
-    exact linearTorRight_map_smulEnd_left S n F G r z
+  inferInstanceAs ((((linearTensor (C := C) S).flip.leftDerivedLeft n).obj F).Linear S)
 
 /-- `linearTorRight` is `S`-linear in the left module. -/
 instance (n : ℕ) : (linearTorRight (C := C) S n).Linear S :=
-  (Functor.linear_iff S _).2 fun F r ↦ by
-    apply NatTrans.ext
-    funext G
-    apply ModuleCat.hom_ext
-    ext z
-    have h : r • 𝟙 F = smulEnd S r F := by
-      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
-    rw [h, NatTrans.app_smul, NatTrans.id_app, ModuleCat.hom_smul, LinearMap.smul_apply,
-      ModuleCat.hom_id, LinearMap.id_apply]
-    exact linearTorRight_map_smulEnd_right S n F G r z
+  inferInstanceAs (((linearTensor (C := C) S).flip.leftDerivedLeft n).Linear S)
 
 end CommRing
 

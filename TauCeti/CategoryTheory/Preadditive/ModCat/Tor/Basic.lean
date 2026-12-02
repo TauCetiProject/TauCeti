@@ -94,9 +94,8 @@ instance isIso_fromTorZero : IsIso (fromTorZero (C := C)) := by
 
 /-- Positive-degree Tor vanishes when the left module is projective. -/
 theorem isZero_tor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
-    [Projective F] (n : ℕ) : IsZero (((tor (n + 1)).obj G).obj F) := by
-  rw [tor_obj]
-  exact (tensor.obj G).isZero_leftDerived_obj_projective_succ n F
+    [Projective F] (n : ℕ) : IsZero (((tor (n + 1)).obj G).obj F) :=
+  (tensor (C := C)).isZero_leftDerivedLeft_succ_of_projective G F n
 
 /-- A morphism of right modules acts on Tor by the induced map on the homology of the
 tensor complexes of a fixed projective resolution. -/

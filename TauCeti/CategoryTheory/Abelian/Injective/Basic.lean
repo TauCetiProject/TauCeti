@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Linear.Yoneda
@@ -35,7 +36,9 @@ namespace TauCeti
 
 open CategoryTheory Limits
 
-universe v u
+universe w v u
+
+section
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
@@ -57,5 +60,16 @@ instance preservesHomology_linearYoneda_obj {k : Type*} [Ring k] [Linear k C]
   refine Functor.preservesHomology_of_map_exact _ fun S hS ↦
     (S.map ((linearYoneda k C).obj E)).exact_iff_exact_map_forget₂.2 ?_
   exact (hS.map (preadditiveYonedaObj E)).map (forget₂ (ModuleCat.{v} (End E)) AddCommGrpCat.{v})
+
+end
+
+/-- For an injective `R`-module `E`, the universe-lifted linear Hom functor
+`Hom_R(-, E) ⋙ ulift` preserves homology. -/
+instance preservesHomology_linearYoneda_comp_ulift {R : Type*} [CommRing R]
+    (E : ModuleCat.{w} R) [Injective E] :
+    ((linearYoneda R (ModuleCat.{w} R)).obj E ⋙
+      ModuleCat.uliftFunctor.{u, w} R).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _ fun _ hS ↦
+    (hS.map ((linearYoneda R (ModuleCat.{w} R)).obj E)).map (ModuleCat.uliftFunctor.{u, w} R)
 
 end TauCeti
