@@ -47,8 +47,9 @@ the Frobenius, and the action of `G` alone would not suffice. On the unit module
 `φ = σ` and `N = 0`, multiplication by `a` is an endomorphism exactly when `a` is fixed by `σ` and
 by `G` (`TauCeti.PhiNGModule.mulLeft_mem_endSubalgebra_tensorUnit_iff`). For `K` a quadratic
 unramified extension of `ℚ_p`, the elements of `ℚ_p^nr` fixed by `G_K` form `K`, of dimension
-`2` over `ℚ_p`, and only the condition with `σ` cuts them down to `ℚ_p`. In general the unit
-module has endomorphism algebra `F` (`TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`).
+`2` over `ℚ_p`, and only the condition with `σ` cuts them down to `ℚ_p`. When every element of
+`L` fixed by `σ` lies in `F`, the unit module has endomorphism algebra `F`
+(`TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`).
 
 A `(φ, N, G)`-module restricts along any monoid homomorphism `H →* G`, for instance to a subgroup
 of `G`, keeping its Frobenius and monodromy (`TauCeti.PhiNGModule.restrict`); morphisms restrict
@@ -73,8 +74,8 @@ to morphisms.
   `L ⊗[F] End(D) → End_L(D)`, by `TauCeti.PhiNGModule.endSubalgebra_toSubmodule`.
 * `TauCeti.PhiNGModule.finrank_homSubmodule_le`, `TauCeti.PhiNGModule.finrank_endSubalgebra_le`:
   `dim_F Hom(D, D') ≤ dim_L D · dim_L D'` and `dim_F End(D) ≤ (dim_L D)²`.
-* `TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`: the unit object has endomorphism
-  algebra `F`.
+* `TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`: if every element of `L` fixed by `σ`
+  lies in `F`, the unit object has endomorphism algebra `F`.
 
 ## References
 
