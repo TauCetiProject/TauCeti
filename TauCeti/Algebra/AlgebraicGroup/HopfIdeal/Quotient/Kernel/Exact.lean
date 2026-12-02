@@ -270,8 +270,8 @@ variable {p : Q ⟶ G} {i : G ⟶ N} {p' : Q' ⟶ G'} {i' : G' ⟶ N'}
 intertwining the two sequences. The two sequences may live in different universes. -/
 theorem IsShortExact.of_bialgEquiv (h : IsShortExact p i)
     (eQ : Q ≃ₐc[R] Q') (eG : G ≃ₐc[R] G') (eN : N ≃ₐc[R] N')
-    (hp : p'.hom.comp (eQ : Q →ₐc[R] Q') = (eG : G →ₐc[R] G').comp p.hom)
-    (hi : i'.hom.comp (eG : G →ₐc[R] G') = (eN : N →ₐc[R] N').comp i.hom) :
+    (hp : p'.hom.comp eQ.toBialgHom = eG.toBialgHom.comp p.hom)
+    (hi : i'.hom.comp eG.toBialgHom = eN.toBialgHom.comp i.hom) :
     IsShortExact p' i' := by
   have hp' (x : Q) : p'.hom (eQ x) = eG (p.hom x) := DFunLike.congr_fun hp x
   have hi' (x : G) : i'.hom (eG x) = eN (i.hom x) := DFunLike.congr_fun hi x
@@ -308,8 +308,8 @@ theorem IsShortExact.of_bialgEquiv (h : IsShortExact p i)
 bialgebra equivalences intertwining the two sequences, possibly in another universe. -/
 theorem isShortExact_iff_of_bialgEquiv
     (eQ : Q ≃ₐc[R] Q') (eG : G ≃ₐc[R] G') (eN : N ≃ₐc[R] N')
-    (hp : p'.hom.comp (eQ : Q →ₐc[R] Q') = (eG : G →ₐc[R] G').comp p.hom)
-    (hi : i'.hom.comp (eG : G →ₐc[R] G') = (eN : N →ₐc[R] N').comp i.hom) :
+    (hp : p'.hom.comp eQ.toBialgHom = eG.toBialgHom.comp p.hom)
+    (hi : i'.hom.comp eG.toBialgHom = eN.toBialgHom.comp i.hom) :
     IsShortExact p i ↔ IsShortExact p' i' := by
   refine ⟨fun h ↦ h.of_bialgEquiv eQ eG eN hp hi,
     fun h ↦ h.of_bialgEquiv eQ.symm eG.symm eN.symm ?_ ?_⟩

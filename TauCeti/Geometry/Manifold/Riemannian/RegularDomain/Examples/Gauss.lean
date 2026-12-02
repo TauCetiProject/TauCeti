@@ -122,8 +122,9 @@ theorem boundarySecondFundamentalForm_solidCylinder_mul_eq_sq
   let := solidCylinderRiemannianBundle
   have := isContMDiffRiemannianBundle_solidCylinder
   -- The axis `e₂`, read in `ℝ³`, is the image of a tangent vector `uz` of the boundary.
-  obtain ⟨uz, huz⟩ := (exists_mfderiv_boundary_starProjectionSublevel_eq_iff cylinderPlane one_pos
-    finrank_euclideanSpace_fin q (EuclideanSpace.single (2 : Fin 3) (1 : ℝ))).2 (by
+  obtain ⟨uz, huz⟩ := (exists_mfderiv_boundary_quadricSublevel_eq_iff
+    cylinderPlane.starProjection_isSymmetric one_ne_zero finrank_euclideanSpace_fin q
+    (EuclideanSpace.single (2 : Fin 3) (1 : ℝ))).2 (by
       rw [cylinderPlane_starProjection_apply]
       simp)
   have hax : EuclideanSpace.single (2 : Fin 3) (1 : ℝ) ∈ cylinderPlaneᗮ := by
@@ -199,10 +200,10 @@ theorem sectionalCurvature_boundary_solidCylinder
   let := g
   have := hg
   have := hcov
-  have hf := cylinderPlane.contMDiff_norm_sq_starProjection
-  have hreg := cylinderPlane.isRegularValue_norm_sq_starProjection (one_ne_zero (α := ℝ))
+  have hf := cylinderPlane.starProjection.contMDiff_inner_apply_self
+  have hreg := cylinderPlane.starProjection.isRegularValue_inner_apply_self (one_ne_zero (α := ℝ))
   rw [IsBoundaryDefiningFunctionOn.sectionalCurvature_eq_of_flat
-      (ρ := fun y : EuclideanSpace ℝ (Fin 3) ↦ 1 - ‖cylinderPlane.starProjection y‖ ^ 2)
+      (ρ := fun y : EuclideanSpace ℝ (Fin 3) ↦ 1 - ⟪cylinderPlane.starProjection y, y⟫_ℝ)
       (j := (Subtype.val : solidCylinder → EuclideanSpace ℝ (Fin 3))) h
       (isBoundaryDefiningFunctionOn_scalarRegularSublevel hf hreg finrank_euclideanSpace_fin)
       (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg

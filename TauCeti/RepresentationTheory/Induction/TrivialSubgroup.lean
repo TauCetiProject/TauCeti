@@ -50,6 +50,8 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
 * `Rep.indBotCounit`: the epimorphism `indBot k G A.V ⟶ A`.
 * `Rep.fromIndBot`: the morphism `indBot k G X ⟶ B`, `⟦g ⊗ₜ x⟧ ↦ g⁻¹ • s x`, attached to a
   `k`-linear map `s : X → B`.
+* `Rep.coindV_bot_eq_top`: every function `G → X` lies in the module coinduced from the trivial
+  subgroup.
 * `Rep.coindBotEquivPi`, `Rep.indBotEquivFinsupp`: the underlying modules as functions `G → X`
   and finitely supported functions `G →₀ X`.
 * `Rep.indBotIsoCoindBot`: for a finite group, `indBot k G X ≅ coindBot k G X`.
@@ -235,11 +237,18 @@ private theorem mem_coindV_bot {X : Type u} [AddCommGroup X] [Module k X] (f : G
   simp
 
 variable (k G) in
+/-- Every function `G → X` is equivariant for the trivial subgroup: the module coinduced from the
+trivial subgroup is the whole space of functions. -/
+theorem coindV_bot_eq_top (X : Type u) [AddCommGroup X] [Module k X] :
+    coindV (⊥ : Subgroup G).subtype (trivial k (⊥ : Subgroup G) X).ρ = ⊤ :=
+  eq_top_iff.2 fun f _ ↦ mem_coindV_bot k f
+
+variable (k G) in
 /-- The underlying module of the representation coinduced from the trivial subgroup is the module
 of all functions `G → X`. -/
 def coindBotEquivPi (X : Type u) [AddCommGroup X] [Module k X] :
     (coindBot k G X : Type u) ≃ₗ[k] (G → X) :=
-  LinearEquiv.ofTop _ <| eq_top_iff.2 fun f _ ↦ mem_coindV_bot k f
+  LinearEquiv.ofTop _ (coindV_bot_eq_top k G X)
 
 /-- The identification of the coinduced module with functions is the underlying function. -/
 @[simp]
@@ -620,7 +629,8 @@ def resIndBotIso (X : Type u) [AddCommGroup X] [Module k X] :
         -- through the coset decomposition of `G`; the action of `s` is right translation.
         rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
           indBotEquivFinsupp_ρ_apply]
-        simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+        simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+            LinearEquiv.apply_symm_apply,
           Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.curryLinearEquiv_apply,
           Finsupp.curry_apply, Finsupp.equivMapDomain_apply, Equiv.symm_trans_apply,
           Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap_prod_mk,

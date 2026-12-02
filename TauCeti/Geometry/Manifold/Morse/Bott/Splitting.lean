@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 public import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
@@ -379,10 +380,8 @@ positive normal space. -/
 theorem negativeNormalProjection_apply_eq_of_mem_of_sub_mem {s : S}
     {v x : i.isImmersion.NormalSpace s hn}
     (hx : x ∈ h.negativeNormalSpace hn g s) (hvx : v - x ∈ h.positiveNormalSpace hn g s) :
-    h.negativeNormalProjection hn g s v = x := by
-  conv_lhs => rw [← add_sub_cancel x v]
-  rw [map_add, h.negativeNormalProjection_apply_of_mem hn g hx,
-    h.negativeNormalProjection_apply_eq_zero_of_mem hn g hvx, add_zero]
+    h.negativeNormalProjection hn g s v = x :=
+  Submodule.projection_apply_eq_of_mem_of_sub_mem _ hx hvx
 
 /-- **The normal Hessian splits along the negative and positive normal spaces**: it is the sum of
 its values on the negative components and on the positive components, the cross terms vanishing

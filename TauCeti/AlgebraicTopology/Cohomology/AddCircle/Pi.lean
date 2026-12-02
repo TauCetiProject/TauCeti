@@ -36,10 +36,12 @@ products of classes of degree one span `H^q(Tⁿ⁺¹)`, since `pr₂^*` and the
 finite rank is bijective. The vanishing of the squares uses the same decomposition in degree one,
 where `c` is a multiple of the unit class, together with `θ_p ⌣ θ_p = 0`.
 
-These are linear isomorphisms, one in each degree; that together they are multiplicative, so
-that the cohomology ring of `Tⁿ` is the exterior algebra on `H¹(Tⁿ)`, is not proved here. Once it
-is, the divided powers `TauCeti.ExteriorAlgebra.evenDividedPowers` on the even part of the exterior
-algebra on a free `ℤ`-module can be transported to the cohomology of `Tⁿ`.
+These are linear isomorphisms, one in each degree, and together they are multiplicative: the
+cup product of `a ∈ H^q(Tⁿ)` and `b ∈ Hʳ(Tⁿ)` corresponds to the product, in the exterior algebra on
+`H¹(Tⁿ)`, of the elements corresponding to `a` and `b`
+(`AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup`). This is the statement
+that the cohomology ring of `Tⁿ` is the exterior algebra on `H¹(Tⁿ)`, read degree by degree; no
+ring structure on the direct sum of the cohomology groups is constructed here.
 
 ## Main results
 
@@ -52,6 +54,8 @@ algebra on a free `ℤ`-module can be transported to the cohomology of `Tⁿ`.
 * `AddCircle.bijective_singularCupExteriorPower_pi`,
   `AddCircle.singularCohomologyPiExteriorPowerEquiv`: the cup product identifies `⋀^q H¹(Tⁿ; ℤ)`
   with `H^q(Tⁿ; ℤ)` as `ℤ`-modules.
+* `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup`: these identifications
+  carry the cup product to the product of the exterior algebra.
 
 ## References
 
@@ -279,6 +283,31 @@ theorem singularCohomologyPiExteriorPowerEquiv_ιMulti (n q : ℕ)
     singularCohomologyPiExteriorPowerEquiv p n q (exteriorPower.ιMulti ℤ q v) =
       (TopCat.of (Fin n → AddCircle p)).singularCupMultilinear ℤ q v :=
   TopCat.singularCupExteriorPower_ιMulti _ q v
+
+/-- **The cup product on a torus is the exterior product**: under the equivalences
+`⋀ʲ H¹(Tⁿ; ℤ) ≃ Hʲ(Tⁿ; ℤ)`, the cup product `a ⌣ b` of `a ∈ H^q(Tⁿ; ℤ)` and `b ∈ Hʳ(Tⁿ; ℤ)`
+corresponds to the product, in the exterior algebra on `H¹(Tⁿ; ℤ)`, of the elements corresponding
+to `a` and `b`. Here `Tⁿ = Fin n → ℝ / pℤ`. -/
+@[simp]
+theorem coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup (n : ℕ) {q r s : ℕ}
+    (h : q + r = s)
+    (a : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) q)
+    (b : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) r) :
+    ((singularCohomologyPiExteriorPowerEquiv p n s).symm
+        ((TopCat.of (Fin n → AddCircle p)).singularCup ℤ (λ_ _).inv (λ_ _).hom q r s h a b) :
+        ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) =
+      ↑((singularCohomologyPiExteriorPowerEquiv p n q).symm a) *
+        ↑((singularCohomologyPiExteriorPowerEquiv p n r).symm b) := by
+  obtain ⟨x, rfl⟩ := (singularCohomologyPiExteriorPowerEquiv p n q).surjective a
+  obtain ⟨y, rfl⟩ := (singularCohomologyPiExteriorPowerEquiv p n r).surjective b
+  subst h
+  have key := TopCat.singularCupExteriorPower_wedge (singularCup_self_pi p n) x y
+  simp only [← coe_singularCohomologyPiExteriorPowerEquiv] at key
+  rw [← key, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply, exteriorPower.coe_wedge]
 
 end ExteriorPower
 

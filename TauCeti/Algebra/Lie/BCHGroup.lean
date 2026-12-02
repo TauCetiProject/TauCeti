@@ -491,19 +491,37 @@ theorem _root_.LieSubalgebra.mem_bchSubgroup {K : LieSubalgebra ℚ L} {a : BCHG
     a ∈ K.bchSubgroup ↔ log a ∈ K :=
   Iff.rfl
 
+/-- The kernel of the group homomorphism induced by a Lie homomorphism is the subgroup of
+exponentials of its Lie kernel. -/
+theorem ker_map {L' : Type*} [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpotent L']
+    (f : L →ₗ⁅ℚ⁆ L') : (map f).ker = (f.ker : LieSubalgebra ℚ L).bchSubgroup := by
+  ext a
+  rw [MonoidHom.mem_ker, LieSubalgebra.mem_bchSubgroup, ← exp_log a, map_exp, ← exp_zero,
+    Equiv.apply_eq_iff_eq, log_exp, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker]
+
 /-- The subgroup of exponentials of a Lie ideal is the kernel of the group homomorphism induced by
 the quotient map. -/
 theorem ker_map_mkQ (I : LieIdeal ℚ L) :
     (map I.mkQ).ker = (I : LieSubalgebra ℚ L).bchSubgroup := by
-  ext a
-  rw [MonoidHom.mem_ker, LieSubalgebra.mem_bchSubgroup, ← exp_log a, map_exp, ← exp_zero,
-    Equiv.apply_eq_iff_eq, LieIdeal.mkQ_apply, log_exp, LieSubmodule.Quotient.mk_eq_zero',
-    LieIdeal.mem_toLieSubalgebra]
+  rw [ker_map, LieIdeal.mkQ_ker]
 
 /-- The exponentials of a Lie ideal form a normal subgroup. -/
 instance _root_.LieIdeal.bchSubgroup_normal (I : LieIdeal ℚ L) :
     (I : LieSubalgebra ℚ L).bchSubgroup.Normal :=
   ker_map_mkQ I ▸ MonoidHom.normal_ker _
+
+/-- The commutator of the subgroups of exponentials of two Lie ideals lies in the subgroup of
+exponentials of their bracket. -/
+theorem _root_.LieIdeal.commutator_bchSubgroup_le (I J : LieIdeal ℚ L) :
+    ⁅(I : LieSubalgebra ℚ L).bchSubgroup, (J : LieSubalgebra ℚ L).bchSubgroup⁆ ≤
+      ((⁅I, J⁆ : LieIdeal ℚ L) : LieSubalgebra ℚ L).bchSubgroup := by
+  rw [← ker_map_mkQ ⁅I, J⁆, Subgroup.commutator_le]
+  intro a ha b hb
+  rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_commute,
+    ← exp_log a, ← exp_log b, map_exp, map_exp]
+  apply commute_exp_of_lie_eq_zero
+  rw [← LieHom.map_lie, LieIdeal.mkQ_apply, LieSubmodule.Quotient.mk_eq_zero']
+  exact LieSubmodule.lie_mem_lie ha hb
 
 /-- The quotient of the BCH group by the exponentials of a Lie ideal is the BCH group of the
 quotient Lie algebra. -/

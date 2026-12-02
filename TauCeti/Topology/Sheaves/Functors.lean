@@ -55,9 +55,8 @@ pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pu
   continuous map is left exact.
 * `TopCat.Hom.final_opensMap`: `Opens.map f` is final, so that the inverse image of a constant
   sheaf is constant (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`).
-* `TopCat.Hom.toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app`,
-  `TopCat.Hom.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv`: this identification
-  on global sections is the unit of the adjunction `f⁻¹ ⊣ f_*`.
+* `TopCat.Hom.toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app`: this
+  identification on global sections is the unit of the adjunction `f⁻¹ ⊣ f_*`.
 -/
 
 public section
@@ -215,33 +214,6 @@ lemma toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app (A : C) 
           ((constantSheaf (Opens.grothendieckTopology Y) C).obj A)).hom.app (op ⊤) :=
   congr_app (Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv
     (Opens.map f) C (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) A) (op ⊤)
-
-/-- Under the adjunctions between constant sheaves and global sections, precomposing with the
-inverse of the identification `f⁻¹ A_Y ≅ A_X` of `Functor.sheafPullbackConstantSheafIso`
-corresponds to composing with the unit `F ⟶ f_* f⁻¹ F` on global sections. -/
-lemma constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv
-    {A : C} {F : CategoryTheory.Sheaf (Opens.grothendieckTopology Y) C}
-    (a : (constantSheaf (Opens.grothendieckTopology Y) C).obj A ⟶ F) :
-    (constantSheafAdj (Opens.grothendieckTopology X) C isTerminalTop).homEquiv _ _
-        (((Opens.map f).sheafPullbackConstantSheafIso C _ _ A).inv ≫
-          ((Opens.map f).sheafPullback C _ _).map a) =
-      (constantSheafAdj (Opens.grothendieckTopology Y) C isTerminalTop).homEquiv _ _
-        a ≫ (((Opens.map f).sheafAdjunctionContinuous C
-          (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).unit.app F).hom.app
-            (op ⊤) := by
-  rw [constantSheafAdj_homEquiv_apply, constantSheafAdj_homEquiv_apply]
-  simp only [Adjunction.homEquiv_unit, sheafificationAdjunction_unit_app]
-  have hu := congr_app (congrArg (·.hom) (((Opens.map f).sheafAdjunctionContinuous C
-    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).unit.naturality a)) (op ⊤)
-  simp only [NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom, Functor.id_map,
-    Functor.comp_map, Functor.sheafPushforwardContinuous_map_hom_app] at hu
-  simp only [NatTrans.comp_app, ObjectProperty.ι_map, sheafToPresheaf,
-    ObjectProperty.FullSubcategory.comp_hom,
-    toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app_assoc]
-  rw [Category.assoc, hu]
-  -- The statement itself identifies `⊤ : Opens X` with `(Opens.map f).obj ⊤`, as the sections of
-  -- `f_* f⁻¹ F` over `⊤`; `hu` is stated over the latter.
-  exact Category.assoc _ _ _
 
 end
 

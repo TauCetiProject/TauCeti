@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Classification
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.GaussSum
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Relations
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import Mathlib.Data.ZMod.Units
 
 /-!
 # Classification of orthogonal sums of odd cyclic generators

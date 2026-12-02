@@ -20,8 +20,9 @@ lifts supplies a common refinement, so addition preserves this regularity.
 `TauCeti.Manifold.piecewiseContMDiffSectionAlong` is the real submodule of fields defined only
 on the closed parameter interval. Membership is witnessed by a piecewise smooth extension;
 neither that extension nor its partition is part of a field's identity. Thus pointwise equality
-on the interval is extensional, and no values outside the interval are retained. Evaluation
-and restriction are linear, and `PiecewiseContMDiffSectionAlong.endpointZero` is the kernel of
+on the interval is extensional, and no values outside the interval are retained. Evaluation,
+at one parameter or at a family of nodes (`PiecewiseContMDiffSectionAlong.nodeValues`), and
+restriction are linear, and `PiecewiseContMDiffSectionAlong.endpointZero` is the kernel of
 the two endpoint evaluations. This gives the ambient field space and its fixed-endpoint
 subspace for index forms; other endpoint conditions can be imposed on the same ambient space.
 
@@ -241,6 +242,28 @@ theorem mem_endpointZero_iff (W : PiecewiseContMDiffSectionAlong (F := F) (V := 
     W ∈ endpointZero ↔
       W.val ⟨a, le_rfl, hγ.lt.le⟩ = 0 ∧ W.val ⟨b, hγ.lt.le, le_rfl⟩ = 0 := by
   simp [endpointZero, Prod.ext_iff]
+
+/-- The values at a family of parameters in the interval, such as the points of a subdivision,
+as a real linear map. -/
+def nodeValues {ι : Type*} (τ : ι → ℝ) (hτ : ∀ i, τ i ∈ Icc a b) :
+    PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ →ₗ[ℝ] ∀ i, V (γ (τ i)) :=
+  LinearMap.pi fun i ↦ eval ⟨τ i, hτ i⟩
+
+/-- The node-value map evaluates the field at each of the given parameters. -/
+@[simp]
+theorem nodeValues_apply {ι : Type*} (τ : ι → ℝ) (hτ : ∀ i, τ i ∈ Icc a b)
+    (W : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ) (i : ι) :
+    nodeValues τ hτ W i = W.val ⟨τ i, hτ i⟩ :=
+  (rfl)
+
+/-- A field lies in the fixed-endpoint subspace exactly when its values vanish at two nodes
+placed at `a` and at `b`. -/
+theorem mem_endpointZero_iff_nodeValues {ι : Type*} (τ : ι → ℝ) (hτ : ∀ i, τ i ∈ Icc a b)
+    {i₀ i₁ : ι} (h₀ : τ i₀ = a) (h₁ : τ i₁ = b)
+    (W : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ) :
+    W ∈ endpointZero ↔ nodeValues τ hτ W i₀ = 0 ∧ nodeValues τ hτ W i₁ = 0 := by
+  subst h₀ h₁
+  simpa only [nodeValues_apply] using mem_endpointZero_iff W
 
 /-- Restrict a field linearly to a nondegenerate closed subinterval. The extension witnessing
 regularity can be retained, while its witnessing partition is restricted. -/

@@ -24,7 +24,8 @@ for cut-offs `δ n i < r` which grow from each stage to the next, `δ n i ≤ δ
 `i` and `j`. They form a sequence `𝓛⁰M → 𝓛¹M → ⋯` whose maps repeat the first vertex
 (`TauCeti.cyclicDistanceCutFunctor`), and the closed broken geodesics through the tuples,
 `geoⁿ : 𝓛ⁿM → 𝓛M`, are compatible with these maps, so they form a cocone over the sequence
-(`TauCeti.Manifold.cyclicDistanceCutCocone`).
+(`TauCeti.Manifold.cyclicDistanceCutCocone`): `geoᵐ ∘ ι = geoⁿ` for every map `ι : 𝓛ⁿM → 𝓛ᵐM` of
+the sequence (`TauCeti.Manifold.cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map`).
 
 If the first cut-off `δ 0 0` is positive, singular homology with coefficients in any module turns
 this cocone into a colimit cocone:
@@ -151,6 +152,16 @@ theorem cyclicDistanceCutCocone_ι_app_hom (hlt : ∀ n i, δ n i < r) (h0 : 0 �
     ((cyclicDistanceCutCocone hr hlt h0 hδ).ι.app n).hom =
       cyclicDistanceCutBrokenGeodesic hr (hlt n) :=
   (rfl)
+
+/-- **`geoᵐ ∘ ι = geoⁿ`** for every map `ι : 𝓛ⁿM → 𝓛ᵐM` of the sequence of distance cuts, which
+repeats the first vertex: the broken geodesics through a tuple and through its image are equal
+free Moore loops. -/
+theorem cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map (hlt : ∀ n i, δ n i < r)
+    (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n m : ℕ} (f : n ⟶ m)
+    (q : cyclicDistanceCut (X := M) (δ n)) :
+    cyclicDistanceCutBrokenGeodesic hr (hlt m) (((cyclicDistanceCutFunctor M h0 hδ).map f).hom q) =
+      cyclicDistanceCutBrokenGeodesic hr (hlt n) q :=
+  ConcreteCategory.congr_hom ((cyclicDistanceCutCocone hr hlt h0 hδ).w f) q
 
 include hr in
 /-- **Sampling, straightening and sliding at a common stage, keeping the base point.** Let the

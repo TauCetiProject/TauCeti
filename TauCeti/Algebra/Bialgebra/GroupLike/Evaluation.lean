@@ -167,7 +167,7 @@ theorem range_liftGroupLikeBialgHom_eq_groupLikeSetSpan_toSubmodule :
 group-like elements. -/
 theorem map_top_liftGroupLikeBialgHom :
     (Subcoalgebra.map
-        (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H) :
+        (CoalgHom.ofClass (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H)) :
           MonoidAlgebra R (_root_.GroupLike R H) →ₗc[R] H)
         (⊤ : Subcoalgebra R (MonoidAlgebra R (_root_.GroupLike R H)))) =
       Subcoalgebra.groupLikeSetSpan (R := R) (C := H) Set.univ := by
@@ -175,7 +175,7 @@ theorem map_top_liftGroupLikeBialgHom :
   intro h
   have hmap :
       (Subcoalgebra.map
-        (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H) :
+        (CoalgHom.ofClass (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H)) :
           MonoidAlgebra R (_root_.GroupLike R H) →ₗc[R] H)
         (⊤ : Subcoalgebra R (MonoidAlgebra R (_root_.GroupLike R H)))).toSubmodule =
         LinearMap.range
@@ -184,11 +184,11 @@ theorem map_top_liftGroupLikeBialgHom :
     Subcoalgebra.map_top_toSubmodule _
   calc
     h ∈ Subcoalgebra.map
-        (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H) :
+        (CoalgHom.ofClass (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H)) :
           MonoidAlgebra R (_root_.GroupLike R H) →ₗc[R] H)
         (⊤ : Subcoalgebra R (MonoidAlgebra R (_root_.GroupLike R H))) ↔
         h ∈ (Subcoalgebra.map
-          (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H) :
+          (CoalgHom.ofClass (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H)) :
             MonoidAlgebra R (_root_.GroupLike R H) →ₗc[R] H)
           (⊤ : Subcoalgebra R
             (MonoidAlgebra R (_root_.GroupLike R H)))).toSubmodule :=
@@ -289,7 +289,7 @@ theorem evaluationBialgEquivOfLinearIndependentOfSpanEqTop_toBialgHom
       (_root_.GroupLike.val (R := R) (A := H)))
     (hspan : Submodule.span R
       (Set.range (_root_.GroupLike.val (R := R) (A := H))) = ⊤) :
-    (evaluationBialgEquivOfLinearIndependentOfSpanEqTop R H hlinear hspan :
+    (BialgHom.ofClass (evaluationBialgEquivOfLinearIndependentOfSpanEqTop R H hlinear hspan) :
       MonoidAlgebra R (_root_.GroupLike R H) →ₐc[R] H) =
         MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H) := by
   apply BialgHom.ext
@@ -348,7 +348,7 @@ theorem evaluationBialgEquiv_apply
 theorem evaluationBialgEquiv_toBialgHom
     (hspan : Submodule.span R
       (Set.range (_root_.GroupLike.val (R := R) (A := H))) = ⊤) :
-    (evaluationBialgEquiv R H hspan :
+    (BialgHom.ofClass (evaluationBialgEquiv R H hspan) :
       MonoidAlgebra R (_root_.GroupLike R H) →ₐc[R] H) =
         MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H) :=
   evaluationBialgEquivOfLinearIndependentOfSpanEqTop_toBialgHom R H

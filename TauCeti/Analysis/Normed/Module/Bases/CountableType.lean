@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Normed.Module.Bases.TOrthogonal
 public import TauCeti.Analysis.Normed.Group.RieszLemma
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Closedness
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -118,7 +119,6 @@ theorem exists_isTOrthogonalFamily_span_image_Iio_eq (w : ℕ → E) {t : ℝ≥
   have hT' (n : ℕ) : 0 < T n ∧ t ≤ T n ∧ T n ≤ 1 :=
     ⟨zero_le.trans_lt (hTt n).1, (hTt n).1.le, (hTt n).2.le⟩
   have hF (n : ℕ) : IsClosed (span K ((q ∘ w) '' Iio n) : Set (SeparationQuotient E)) :=
-    have := FiniteDimensional.span_of_finite K ((finite_Iio n).image (q ∘ w))
     (span K ((q ∘ w) '' Iio n)).isClosed_of_finiteDimensional'
   -- Approximate `q (w n)` in the previous image span with ratio `T (n + 1) / T n < 1`.
   choose z hzF hz using fun n ↦
@@ -475,8 +475,6 @@ private theorem exists_countable_subset_closure_span_of_isClosed {v : ℕ → E}
   -- For each initial span `G n` of `v`, a finite-dimensional `W n ≤ D` approximating the points
   -- of `G n` as well as `D` does, up to the factor `2`; `s n` is a finite spanning set of `W n`.
   set G : ℕ → Submodule K E := fun n ↦ span K (v '' Iio n)
-  have (n : ℕ) : FiniteDimensional K (G n) :=
-    FiniteDimensional.span_of_finite K ((finite_Iio n).image v)
   choose W hWD hWfin hW using fun n ↦ D.exists_finiteDimensional_le_infDist_le (G n) hD one_lt_two
   choose s hs using fun n ↦ (fg_iff_finiteDimensional (W n)).2 (hWfin n)
   have hsW (n : ℕ) : (s n : Set E) ⊆ span K (⋃ n, (s n : Set E)) :=
