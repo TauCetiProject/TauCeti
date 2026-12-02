@@ -75,19 +75,33 @@ theorem isFaithfullyFlat_iff (f : Hom P Q) :
       IsCompletelyFaithfullyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) f.module :=
   Iff.rfl
 
+/-- `B` is flat as an `A`-module through a map of prisms `f` exactly when the underlying ring
+homomorphism is flat. This holds by `Iff.rfl`: the module structure that
+`ModuleCat.restrictScalars` puts on `B` is `Module.compHom B f`, which is definitionally the module
+structure of `f.toRingHom.toAlgebra` used in `RingHom.Flat`. -/
+theorem flat_module_iff (f : Hom P Q) : Module.Flat A f.module ↔ f.toRingHom.Flat :=
+  Iff.rfl
+
+/-- `B` is faithfully flat as an `A`-module through a map of prisms `f` exactly when the
+underlying ring homomorphism is faithfully flat. As for `flat_module_iff`, this holds by `Iff.rfl`
+because the two module structures on `B` agree definitionally. -/
+theorem faithfullyFlat_module_iff (f : Hom P Q) :
+    Module.FaithfullyFlat A f.module ↔ f.toRingHom.FaithfullyFlat :=
+  Iff.rfl
+
 /-- A faithfully flat map of prisms is flat. -/
 theorem IsFaithfullyFlat.isFlat {f : Hom P Q} (hf : f.IsFaithfullyFlat) : f.IsFlat :=
   IsCompletelyFaithfullyFlatModule.isCompletelyFlatModule hf
 
 /-- A map of prisms whose underlying ring homomorphism is flat is flat. -/
 theorem isFlat_of_flat (f : Hom P Q) (hf : f.toRingHom.Flat) : f.IsFlat := by
-  have : Module.Flat A f.module := hf
+  have := (flat_module_iff f).2 hf
   exact isCompletelyFlatModule_of_flat f.module
 
 /-- A map of prisms whose underlying ring homomorphism is faithfully flat is faithfully flat. -/
 theorem isFaithfullyFlat_of_faithfullyFlat (f : Hom P Q) (hf : f.toRingHom.FaithfullyFlat) :
     f.IsFaithfullyFlat := by
-  have : Module.FaithfullyFlat A f.module := hf
+  have := (faithfullyFlat_module_iff f).2 hf
   exact isCompletelyFaithfullyFlatModule_of_faithfullyFlat f.module
 
 /-- A map of prisms whose underlying ring homomorphism is bijective is faithfully flat. -/
@@ -97,9 +111,7 @@ theorem isFaithfullyFlat_of_bijective (f : Hom P Q) (hf : Function.Bijective f) 
 
 /-- The identity map of a prism is faithfully flat. -/
 theorem isFaithfullyFlat_id (P : Prism p A) : (Hom.id P).IsFaithfullyFlat :=
-  (Hom.id P).isFaithfullyFlat_of_bijective <| by
-    rw [show ⇑(Hom.id P) = id from funext (Hom.id_apply P)]
-    exact Function.bijective_id
+  (Hom.id P).isFaithfullyFlat_of_bijective (coe_id P ▸ Function.bijective_id)
 
 /-- The identity map of a prism is flat. -/
 theorem isFlat_id (P : Prism p A) : (Hom.id P).IsFlat :=
