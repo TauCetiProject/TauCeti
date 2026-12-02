@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Orthogonal.CrossProduct.Spectrum
 import TauCeti.Algebra.Lie.Sl2.WeightString
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Complex.Conjugation
-import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The real roots of a compact Lie algebra form a reduced root pairing
@@ -33,7 +33,7 @@ of `t` with root `α ∈ t*` is a pair `x, y` that every `H ∈ t` rotates by th
 pairing of the real roots (`TauCeti.IsRootPlaneDecomposition.rootPairing`), already known to be
 crystallographic, is therefore **reduced**
 (`TauCeti.IsRootPlaneDecomposition.isReduced_rootPairing`), by the criterion
-`RootPairing.isReduced_of_forall_root_ne_two_smul`; so are its coroots, by Mathlib's
+`RootPairing.isReduced_of_forall_isIndivisible`; so are its coroots, by Mathlib's
 `RootPairing.instFlipIsReduced`. This is the hypothesis under which the chamber, Weyl-group and
 length theorems for finite crystallographic reduced root pairings, such as
 `TauCeti.stabilizer_eq_closure_wallReflections` and
@@ -115,7 +115,7 @@ theorem lie_one_tmul_add_I_tmul_eq_smul {t : Submodule ℝ L} {β : Dual ℝ t} 
     ⁅(1 : ℂ) ⊗ₜ[ℝ] (H : L), (1 : ℂ) ⊗ₜ[ℝ] u + I ⊗ₜ[ℝ] w⁆ =
       (-(I * β H)) • ((1 : ℂ) ⊗ₜ[ℝ] u + I ⊗ₜ[ℝ] w) := by
   have hr (r : ℝ) (z : L) : (1 : ℂ) ⊗ₜ[ℝ] (r • z) = (r : ℂ) • ((1 : ℂ) ⊗ₜ[ℝ] z) := by
-    rw [tmul_smul, ← algebraMap_smul ℂ r]; rfl
+    rw [tmul_smul, ← algebraMap_smul ℂ r, Complex.coe_algebraMap]
   have hI (z : L) : I ⊗ₜ[ℝ] z = I • ((1 : ℂ) ⊗ₜ[ℝ] z) := by rw [smul_tmul', smul_eq_mul, mul_one]
   simp only [hI, lie_add (L := ℂ ⊗[ℝ] L) (M := ℂ ⊗[ℝ] L), lie_smul (L := ℂ ⊗[ℝ] L),
     LieAlgebra.ExtendScalars.bracket_tmul, mul_one, hu, hw, tmul_neg, hr]
@@ -147,7 +147,7 @@ theorem exists_isSl2Triple_of_lie_eq_smul (B : LinearMap.BilinForm ℝ L) (hBs :
     B.exists_soThree_triple_of_lie_eq_smul hBs hBp hB hα hx0 hx hy hxy
   -- The third basis vector `a 2` is the element `K` of `t` with `α K = 1`.
   let K : t := (c * c) • ⟨⁅x, y⁆, hxy⟩
-  have hKa : (K : L) = a 2 := by rw [ha2]; rfl
+  have hKa : (K : L) = a 2 := by rw [ha2, Submodule.coe_smul]
   have hαK : α K = 1 := by rw [map_smul, smul_eq_mul, hαa]
   have ha0' (H : t) : ⁅(H : L), a 0⁆ = α H • a 1 := by
     rw [ha0, ha1, lie_smul, hx, smul_comm]
@@ -247,7 +247,7 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
 /-- **A root plane of twice a root is zero.** For a symmetric positive definite invariant form and
 a subspace `t` containing every element commuting with it, if `E` is a nonzero root plane of `t`
 with nonzero root `α`, then every root plane of `t` with root `2 α` is zero. -/
-theorem eq_bot_of_two_smul (h : IsRootPlane B t α E J) (h' : IsRootPlane B t ((2 : ℝ) • α) E' J')
+theorem eq_bot_of_two_smul (h' : IsRootPlane B t ((2 : ℝ) • α) E' J') (h : IsRootPlane B t α E J)
     (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L)
     (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) (hα : α ≠ 0) (hE : E ≠ ⊥) : E' = ⊥ := by
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hE
@@ -280,7 +280,7 @@ theorem two_smul_notMem {γ : Dual ℝ t} (hγ : γ ∈ range α ∪ -range α) 
   obtain ⟨E', J', hE', hE'0⟩ := hD.exists_isRootPlane_of_mem hE h2
   have hγ0 : γ ≠ 0 := by
     simpa using (hD.rootPairing hBs hBp hB hE hα).ne_zero ⟨γ, hγ⟩
-  exact hE'0 (hEγ.eq_bot_of_two_smul hE' hBs hBp hB (fun _ hz ↦ hD.mem_of_forall_lie_eq_zero hα hz)
+  exact hE'0 (hE'.eq_bot_of_two_smul hEγ hBs hBp hB (fun _ hz ↦ hD.mem_of_forall_lie_eq_zero hα hz)
     hγ0 hEγ0)
 
 /-- **The root pairing of a compact Lie algebra is reduced**: the only real roots proportional to
@@ -289,9 +289,10 @@ the real roots form a finite crystallographic reduced root pairing, and so, by
 `RootPairing.instFlipIsReduced`, do their coroots. -/
 instance isReduced_rootPairing : (hD.rootPairing hBs hBp hB hE hα).IsReduced := by
   have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
-  exact RootPairing.isReduced_of_forall_root_ne_two_smul _ fun γ δ h ↦
-    hD.two_smul_notMem hBs hBp hB hE hα γ.property (by
-      rw [← rootPairing_root hD hBs hBp hB hE hα γ, ← h, rootPairing_root]
-      exact δ.property)
+  exact RootPairing.isReduced_of_forall_isIndivisible _ fun δ ↦
+    RootPairing.isIndivisible_iff.mpr fun γ h ↦
+      hD.two_smul_notMem hBs hBp hB hE hα γ.property (by
+        rw [← rootPairing_root hD hBs hBp hB hE hα γ, ← h, rootPairing_root]
+        exact δ.property)
 
 end TauCeti.IsRootPlaneDecomposition
