@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Indization.Category
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Presentable.Dense
 public import Mathlib.CategoryTheory.RestrictedYoneda
 public import TauCeti.CategoryTheory.Presentable.Ind
@@ -36,7 +37,7 @@ We also record general presentability helpers used along the way:
 ## Main definitions
 
 * `TauCeti.FinitelyPresented`: the full subcategory of finitely presentable objects of a
-  category.
+  category (with finite biproducts when the ambient category is additive).
 * `TauCeti.equivIndFinitelyPresented`: the equivalence
   `𝒜 ≌ Ind (SmallModel (FinitelyPresented 𝒜))` for a finitely accessible category `𝒜`.
 
@@ -127,6 +128,12 @@ namespace TauCeti
 abbrev FinitelyPresented (𝒜 : Type u) [Category.{v} 𝒜] : Type u :=
   (ObjectProperty.isFinitelyPresentable.{w} 𝒜).FullSubcategory
 
+/-- The full subcategory of finitely presentable objects of an additive category has finite
+biproducts. -/
+instance instHasFiniteBiproductsFinitelyPresented (𝒜 : Type u) [Category.{v} 𝒜] [Preadditive 𝒜]
+    [HasFiniteBiproducts 𝒜] : HasFiniteBiproducts (FinitelyPresented.{w} 𝒜) :=
+  HasFiniteBiproducts.of_hasFiniteCoproducts
+
 section EquivInd
 
 variable (𝒜 : Type u) [Category.{v} 𝒜] [IsFinitelyAccessibleCategory.{w} 𝒜]
@@ -206,10 +213,6 @@ noncomputable def equivIndFinitelyPresented :
   letI : (toIndFinitelyPresented.{w} 𝒜).IsEquivalence := {}
   (toIndFinitelyPresented.{w} 𝒜).asEquivalence
 
-private lemma equivIndFinitelyPresented_functor :
-    (equivIndFinitelyPresented.{w} 𝒜).functor = toIndFinitelyPresented.{w} 𝒜 :=
-  rfl
-
 /-- The equivalence `equivIndFinitelyPresented 𝒜` followed by the inclusion into presheaves is
 naturally isomorphic to the restricted shrunk Yoneda functor along a small model of
 `FinitelyPresented 𝒜`. -/
@@ -219,8 +222,8 @@ noncomputable def equivIndFinitelyPresentedCompInclusion :
       Presheaf.restrictedShrinkYoneda.{w}
         ((equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse ⋙
           (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι) :=
-  Functor.isoWhiskerRight (eqToIso (equivIndFinitelyPresented_functor.{w} 𝒜)) _ ≪≫
-    Functor.associator _ _ _ ≪≫
+  -- `(equivIndFinitelyPresented 𝒜).functor` is definitionally `toIndFinitelyPresented 𝒜`.
+  Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (ObjectProperty.lift _ _ _)
       (Iso.inverseCompIso (G := Ind.equivalence _) (Iso.refl (Ind.inclusion _))) ≪≫
     ObjectProperty.liftCompιIso _ _ _

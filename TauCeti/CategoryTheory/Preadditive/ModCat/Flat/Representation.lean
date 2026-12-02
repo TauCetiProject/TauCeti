@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.UnderlyingPresheaf
 public import TauCeti.CategoryTheory.Presentable.FinitelyAccessible
-import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.CategoryTheory.Preadditive.Transfer
 import Mathlib.CategoryTheory.Presentable.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
@@ -73,15 +72,14 @@ private abbrev finiteFreeInFlat (C : Type u) [Category.{v} C] [Preadditive C] :
 
 private instance [EssentiallySmall.{v} C] :
     ObjectProperty.EssentiallySmall.{v} (finiteFreeInFlat C) := by
-  let e := equivSmallModel.{v} C
-  let P := ObjectProperty.ofObj fun X : Σ n : ℕ, Fin n → SmallModel.{v} C ↦
-    ObjectProperty.FullSubcategory.mk (P := flat.{v} C)
-      (∐ fun j ↦ (yoneda C).obj (e.inverse.obj (X.2 j)))
-      ((flat.{v} C).prop_coproduct fun j ↦ flat_yoneda_obj _)
-  refine ⟨P, inferInstance, fun F hF ↦ ?_⟩
-  obtain ⟨n, X, ⟨hX⟩⟩ := isFiniteFree_def.mp hF
-  refine ⟨_, ⟨⟨n, e.functor.obj ∘ X⟩⟩, ⟨ObjectProperty.isoMk _ (hX ≪≫ ?_)⟩⟩
-  exact Sigma.mapIso fun j ↦ (yoneda C).mapIso (e.unitIso.app (X j))
+  obtain ⟨Q, _, hQle, hleQ⟩ := ObjectProperty.EssentiallySmall.exists_small_le.{v} (isFiniteFree C)
+  let Q' : ObjectProperty (flat.{v} C).FullSubcategory := Q.inverseImage (flat.{v} C).ι
+  have : ObjectProperty.Small.{v} Q' :=
+    small_of_injective (f := fun X : Subtype Q' ↦ (⟨X.val.obj, X.property⟩ : Subtype Q))
+      fun _ _ h ↦ Subtype.ext (ObjectProperty.FullSubcategory.ext (congrArg Subtype.val h))
+  refine ⟨Q', inferInstance, fun F hF ↦ ?_⟩
+  obtain ⟨G, hG, ⟨e⟩⟩ := hleQ F.obj hF
+  exact ⟨⟨G, flat_of_isFiniteFree (hQle G hG)⟩, hG, ⟨ObjectProperty.isoMk _ e⟩⟩
 
 private lemma isCardinalFilteredGenerator_finiteFreeInFlat [EssentiallySmall.{v} C] :
     (finiteFreeInFlat C).IsCardinalFilteredGenerator (ℵ₀ : Cardinal.{v}) where
@@ -117,8 +115,9 @@ instance instIsFinitelyAccessibleCategoryFlat [EssentiallySmall.{v} C] :
 theorem isFinitelyPresentable_flat_iff_proj [EssentiallySmall.{v} C]
     (F : (flat.{v} C).FullSubcategory) :
     IsFinitelyPresentable.{v} F ↔ proj C F.obj := by
-  rw [(isCardinalFilteredGenerator_finiteFreeInFlat
-      (C := C)).isFinitelyPresentable_iff_retractClosure,
+  dsimp only [IsFinitelyPresentable]
+  rw [← isCardinalPresentable_iff,
+    (isCardinalFilteredGenerator_finiteFreeInFlat (C := C)).isPresentable_eq_retractClosure,
     proj_iff_exists_retract_finiteFree]
   constructor
   · rintro ⟨G, hG, ⟨r⟩⟩
@@ -152,52 +151,31 @@ namespace TauCeti
 
 section Representation
 
-variable {𝒜 : Type u} [Category.{v} 𝒜] [Preadditive 𝒜] [HasFiniteBiproducts 𝒜]
+variable (𝒜 : Type u) [Category.{v} 𝒜] [Preadditive 𝒜] [HasFiniteBiproducts 𝒜]
 
-/-- The full subcategory of finitely presentable objects of an additive category has finite
-biproducts. -/
-instance : HasFiniteBiproducts (FinitelyPresented.{w} 𝒜) :=
-  HasFiniteBiproducts.of_hasFiniteCoproducts
-
-variable (𝒜)
-
-@[instance_reducible]
-private noncomputable def smallModelPreadditive [IsFinitelyAccessibleCategory.{w} 𝒜] :
+private noncomputable local instance smallModelPreadditive [IsFinitelyAccessibleCategory.{w} 𝒜] :
     Preadditive (SmallModel.{w} (FinitelyPresented.{w} 𝒜)) :=
   Preadditive.ofFullyFaithful
     (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.fullyFaithfulFunctor
 
-private lemma smallModelHasFiniteBiproducts [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    letI := smallModelPreadditive.{w} 𝒜
+private local instance smallModelHasFiniteBiproducts [IsFinitelyAccessibleCategory.{w} 𝒜] :
     HasFiniteBiproducts (SmallModel.{w} (FinitelyPresented.{w} 𝒜)) := by
-  let _ := smallModelPreadditive.{w} 𝒜
   have : HasFiniteCoproducts (SmallModel.{w} (FinitelyPresented.{w} 𝒜)) :=
     ⟨fun n ↦ Adjunction.hasColimitsOfShape_of_equivalence
       (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse⟩
   exact HasFiniteBiproducts.of_hasFiniteCoproducts
 
+private local instance smallModelEquivSymmAdditive [IsFinitelyAccessibleCategory.{w} 𝒜] :
+    (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.functor.Additive :=
+  (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.fullyFaithfulFunctor.additive_ofFullyFaithful
+
 /-- Crawley-Boevey's representation equivalence `𝒜 ≌ Flat(fp(𝒜))` for a finitely accessible
 additive category `𝒜`. -/
 noncomputable def restrictedYonedaEquivFlat [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    𝒜 ≌ (ModCat.flat.{w} (FinitelyPresented.{w} 𝒜)).FullSubcategory := by
-  letI := smallModelPreadditive.{w} 𝒜
-  haveI := smallModelHasFiniteBiproducts.{w} 𝒜
-  let eSmall := (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm
-  haveI : eSmall.functor.Additive := eSmall.fullyFaithfulFunctor.additive_ofFullyFaithful
-  exact (equivIndFinitelyPresented.{w} 𝒜).trans
+    𝒜 ≌ (ModCat.flat.{w} (FinitelyPresented.{w} 𝒜)).FullSubcategory :=
+  (equivIndFinitelyPresented.{w} 𝒜).trans
     ((ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).symm.trans
-      eSmall.restrictFlat.symm)
-
-private lemma restrictedYonedaEquivFlat_functor [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    letI := smallModelPreadditive.{w} 𝒜
-    haveI := smallModelHasFiniteBiproducts.{w} 𝒜
-    let eSmall := (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm
-    haveI : eSmall.functor.Additive := eSmall.fullyFaithfulFunctor.additive_ofFullyFaithful
-    (restrictedYonedaEquivFlat.{w} 𝒜).functor =
-      (equivIndFinitelyPresented.{w} 𝒜).functor ⋙
-        (ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).inverse ⋙
-        eSmall.restrictFlat.inverse :=
-  rfl
+      (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.restrictFlat.symm)
 
 private noncomputable def restrictedShrinkYonedaWhiskeringIso [IsFinitelyAccessibleCategory.{w} 𝒜] :
     Presheaf.restrictedShrinkYoneda.{w}
@@ -227,35 +205,32 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
         ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
       Presheaf.restrictedShrinkYoneda.{w}
         (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι :=
-  letI := smallModelPreadditive.{w} 𝒜
-  haveI := smallModelHasFiniteBiproducts.{w} 𝒜
   let e := equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)
-  let eSmall := e.symm
-  haveI : eSmall.functor.Additive := eSmall.fullyFaithfulFunctor.additive_ofFullyFaithful
   let eFlat := ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))
   let hFlat : eFlat.inverse ⋙ (ModCat.flat.{w} _).ι ⋙ ModCat.toPresheaf _ ≅
       Ind.inclusion _ :=
     (Functor.associator _ _ _).symm ≪≫
       Iso.inverseCompIso (G := eFlat) (ModCat.flatEquivIndCompInclusion _).symm
-  -- By `restrictModCat_inverse_obj_obj`, `eSmall.restrictModCat.inverse` precomposes with
+  -- By `restrictModCat_inverse_obj_obj`, `e.symm.restrictModCat.inverse` precomposes with
   -- `e.op.functor`, so composing with `ModCat.toPresheaf` is definitionally whiskering.
-  let hToPresheaf : eSmall.restrictModCat.inverse ⋙ ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
+  let hToPresheaf : e.symm.restrictModCat.inverse ⋙ ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
       ModCat.toPresheaf _ ⋙ (Functor.whiskeringLeft _ _ _).obj e.op.functor :=
     NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ by
       ext
       rfl)
-  let hRestr : eSmall.restrictFlat.inverse ⋙
+  let hRestr : e.symm.restrictFlat.inverse ⋙
         (ModCat.flat.{w} (FinitelyPresented.{w} 𝒜)).ι ⋙
         ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
       ((ModCat.flat.{w} _).ι ⋙ ModCat.toPresheaf _) ⋙
         (Functor.whiskeringLeft _ _ _).obj e.op.functor :=
     (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight eSmall.restrictFlatInverseCompιIso _ ≪≫
+      Functor.isoWhiskerRight e.symm.restrictFlatInverseCompιIso _ ≪≫
       Functor.associator _ _ _ ≪≫
       Functor.isoWhiskerLeft (ModCat.flat.{w} _).ι hToPresheaf ≪≫
       (Functor.associator _ _ _).symm
-  Functor.isoWhiskerRight (eqToIso (restrictedYonedaEquivFlat_functor.{w} 𝒜)) _ ≪≫
-    Functor.associator _ _ _ ≪≫
+  -- `(restrictedYonedaEquivFlat 𝒜).functor` unfolds definitionally to the composite functor
+  -- `(equivIndFinitelyPresented 𝒜).functor ⋙ eFlat.inverse ⋙ e.symm.restrictFlat.inverse`.
+  Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (equivIndFinitelyPresented.{w} 𝒜).functor
       (Functor.associator _ _ _ ≪≫
         Functor.isoWhiskerLeft eFlat.inverse hRestr ≪≫
@@ -279,8 +254,6 @@ theorem isFinitelyAccessibleCategory_iff_nonempty_equiv_flat :
         Nonempty (𝒜 ≌ (ModCat.flat.{w} C).FullSubcategory) := by
   constructor
   · intro _
-    let _ := smallModelPreadditive.{w} 𝒜
-    have := smallModelHasFiniteBiproducts.{w} 𝒜
     exact ⟨SmallModel.{w} (FinitelyPresented.{w} 𝒜), inferInstance, inferInstance, inferInstance,
       ⟨(equivIndFinitelyPresented.{w} 𝒜).trans
         (ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).symm⟩⟩

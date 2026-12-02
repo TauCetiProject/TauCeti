@@ -39,6 +39,12 @@ lemma restrictModCat_functor_obj_obj (F : TauCeti.ModCat.{w} C) :
     (e.restrictModCat.functor.obj F).obj = e.op.functor ⋙ F.obj :=
   (rfl)
 
+/-- Action of a restricted left module on a morphism. -/
+lemma restrictModCat_functor_obj_map_apply (F : TauCeti.ModCat.{w} C) {X Y : S} (g : X ⟶ Y)
+    (x : F.obj.obj (Opposite.op (e.functor.obj Y))) :
+    (e.restrictModCat.functor.obj F).obj.map g.op x = F.obj.map (e.functor.map g).op x :=
+  (rfl)
+
 /-- Restriction of a left module morphism whiskers its underlying natural transformation. -/
 @[simp]
 lemma restrictModCat_functor_map_hom {F F' : TauCeti.ModCat.{w} C} (f : F ⟶ F') :
@@ -49,6 +55,12 @@ lemma restrictModCat_functor_map_hom {F F' : TauCeti.ModCat.{w} C} (f : F ⟶ F'
 @[simp]
 lemma restrictModCat_inverse_obj_obj (F : TauCeti.ModCat.{w} S) :
     (e.restrictModCat.inverse.obj F).obj = e.op.inverse ⋙ F.obj :=
+  (rfl)
+
+/-- Action of an inverse-restricted left module on a morphism. -/
+lemma restrictModCat_inverse_obj_map_apply (F : TauCeti.ModCat.{w} S) {X Y : C} (g : X ⟶ Y)
+    (x : F.obj.obj (Opposite.op (e.inverse.obj Y))) :
+    (e.restrictModCat.inverse.obj F).obj.map g.op x = F.obj.map (e.inverse.map g).op x :=
   (rfl)
 
 /-- The inverse of restriction whiskers the underlying natural transformation by `e.op.inverse`. -/

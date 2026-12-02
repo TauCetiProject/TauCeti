@@ -48,17 +48,6 @@ open Limits Opposite Cardinal
 
 attribute [local instance] fact_isRegular_aleph0
 
-namespace ObjectProperty.IsCardinalFilteredGenerator
-
-/-- An `ℵ₀`-filtered generator determines the finitely presentable objects as its retract
-closure. -/
-theorem isFinitelyPresentable_iff_retractClosure {C : Type u} [Category.{v} C]
-    {P : ObjectProperty C} (h : P.IsCardinalFilteredGenerator (ℵ₀ : Cardinal.{w})) (X : C) :
-    IsFinitelyPresentable.{w} X ↔ P.retractClosure X :=
-  (congrFun h.isPresentable_eq_retractClosure X).to_iff
-
-end ObjectProperty.IsCardinalFilteredGenerator
-
 variable {C : Type u} [Category.{v} C]
 
 namespace Ind
@@ -99,7 +88,9 @@ theorem isCardinalFilteredGenerator_ofObj_yoneda :
 ind-object. -/
 theorem isFinitelyPresentable_iff (X : Ind C) :
     IsFinitelyPresentable.{v} X ↔ ∃ Y : C, Nonempty (Retract X (Ind.yoneda.obj Y)) := by
-  rw [(isCardinalFilteredGenerator_ofObj_yoneda (C := C)).isFinitelyPresentable_iff_retractClosure]
+  dsimp only [IsFinitelyPresentable]
+  rw [← isCardinalPresentable_iff,
+    (isCardinalFilteredGenerator_ofObj_yoneda (C := C)).isPresentable_eq_retractClosure]
   constructor
   · rintro ⟨_, ⟨Y⟩, ⟨r⟩⟩
     exact ⟨Y, ⟨r⟩⟩

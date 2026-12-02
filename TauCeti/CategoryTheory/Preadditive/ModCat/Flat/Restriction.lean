@@ -30,13 +30,6 @@ variable {S : Type u₁} [Category.{v₁} S] [Preadditive S]
   {C : Type u₂} [Category.{v₂} C] [Preadditive C]
   (e : S ≌ C) [e.functor.Additive]
 
-private lemma restrictModCat_functor_obj_map_apply (F : TauCeti.ModCat.{w} C) {X Y : S} (g : X ⟶ Y)
-    (x : F.obj.obj (Opposite.op (e.functor.obj Y))) :
-    (e.restrictModCat.functor.obj F).obj.map g.op x = F.obj.map (e.functor.map g).op x :=
-  -- Holds by `restrictModCat_functor_obj_obj`, since `(e.restrictModCat.functor.obj F).obj` is
-  -- definitionally `e.op.functor ⋙ F.obj`.
-  rfl
-
 private theorem flat_restrictModCat_functor (F : TauCeti.ModCat.{w} C) [F.Flat] :
     (e.restrictModCat.functor.obj F).Flat where
   isTrivialRelation {X n Y} β y h := by
@@ -57,9 +50,8 @@ private theorem flat_restrictModCat_functor (F : TauCeti.ModCat.{w} C) [F.Flat] 
     · rw [hy j]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [restrictModCat_functor_obj_map_apply]
-      dsimp only [z', α']
-      rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp,
-        e.functor.map_preimage, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+      simp [z', α', ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
+      rfl
     · apply e.functor.map_injective
       rw [Functor.map_sum, Functor.map_zero]
       have hsum : ∑ j, e.functor.map (β j ≫ α' i j) =
@@ -86,7 +78,7 @@ theorem flat_restrictModCat_inverse_iff (G : TauCeti.ModCat.{w} S) :
 
 /-- An additive equivalence `S ≌ C` induces an equivalence between flat `C`-modules and
 flat `S`-modules. -/
-@[expose] noncomputable def restrictFlat :
+noncomputable def restrictFlat :
     (TauCeti.ModCat.flat.{w} C).FullSubcategory ≌
       (TauCeti.ModCat.flat.{w} S).FullSubcategory :=
   e.restrictModCat.congrFullSubcategory (by
@@ -96,24 +88,30 @@ flat `S`-modules. -/
 @[simp]
 lemma restrictFlat_functor_obj_obj (F : (TauCeti.ModCat.flat.{w} C).FullSubcategory) :
     (e.restrictFlat.functor.obj F).obj = e.restrictModCat.functor.obj F.obj :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma restrictFlat_functor_map_hom {F F' : (TauCeti.ModCat.flat.{w} C).FullSubcategory}
     (f : F ⟶ F') :
-    (e.restrictFlat.functor.map f).hom = e.restrictModCat.functor.map f.hom :=
-  rfl
+    (e.restrictFlat.functor.map f).hom =
+      eqToHom (e.restrictFlat_functor_obj_obj F) ≫
+        e.restrictModCat.functor.map f.hom ≫
+        eqToHom (e.restrictFlat_functor_obj_obj F').symm :=
+  (rfl)
 
 @[simp]
 lemma restrictFlat_inverse_obj_obj (G : (TauCeti.ModCat.flat.{w} S).FullSubcategory) :
     (e.restrictFlat.inverse.obj G).obj = e.restrictModCat.inverse.obj G.obj :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma restrictFlat_inverse_map_hom {G G' : (TauCeti.ModCat.flat.{w} S).FullSubcategory}
     (g : G ⟶ G') :
-    (e.restrictFlat.inverse.map g).hom = e.restrictModCat.inverse.map g.hom :=
-  rfl
+    (e.restrictFlat.inverse.map g).hom =
+      eqToHom (e.restrictFlat_inverse_obj_obj G) ≫
+        e.restrictModCat.inverse.map g.hom ≫
+        eqToHom (e.restrictFlat_inverse_obj_obj G').symm :=
+  (rfl)
 
 /-- Restricting flat modules commutes with the full subcategory inclusions into `ModCat`. -/
 noncomputable def restrictFlatFunctorCompιIso :
