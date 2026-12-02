@@ -62,6 +62,11 @@ For `a = b` the pair degenerates to a single refresh because the second update o
 first. The distinctness hypothesis records the two-slot factorisation needed by consumers of this
 construction.
 
+**Splitting a box.** Cutting a closed box `Set.Icc a b` in a product of partial orders along
+coordinate `k` at `t` produces two sub-boxes that are almost-everywhere disjoint for any product
+measure whose `k`-th factor has no atoms, as their intersection lies in the coordinate hyperplane
+`x k = t`, which is null by Mathlib's `MeasureTheory.Measure.pi_hyperplane`.
+
 **Three and four coordinates.** Mathlib identifies `Fin 2 → β` with `β × β`
 (`MeasurableEquiv.finTwoArrow`, `measurePreserving_finTwoArrow`). `finThreeArrow`
 and `finFourArrow` are the next two cases, identifying `Fin 3 → β` and `Fin 4 → β`
@@ -108,6 +113,8 @@ product of a mixture of laws into products of its components.
 * `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate refresh is measure preserving;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
+* `TauCeti.aeDisjoint_Icc_update` — the two halves of a box cut along a coordinate hyperplane
+  are almost-everywhere disjoint;
 * `TauCeti.finThreeArrow` and `TauCeti.finFourArrow`, with
   `TauCeti.measurePreserving_finThreeArrow` and `TauCeti.measurePreserving_finFourArrow` — functions
   on `Fin 3` and `Fin 4` as iterated products, carrying `Measure.pi` to the iterated product
@@ -390,6 +397,15 @@ theorem measurePreserving_update_update (μ : ∀ i, Measure (α i))
     Function.updateFinset_updateFinset hdis]
   exact Finset.measurableEquiv_piEquivPiSubtypeProd_symm_apply_eq_updateFinset (s ∪ t) w.1
     (Equiv.piFinsetUnion α hdis (singleA w.2.1, singleB w.2.2))
+
+/-- The two sub-boxes obtained by splitting `Set.Icc a b` along coordinate `k` at `t` meet in the
+hyperplane slice `x k = t`, which is null for a product measure whose `k`-th factor has no atoms;
+hence they are almost-everywhere disjoint. -/
+theorem aeDisjoint_Icc_update [∀ i, PartialOrder (α i)] {μ : ∀ i, Measure (α i)}
+    [∀ i, SigmaFinite (μ i)] (a b : ∀ i, α i) (k : ι) [NullSingletonClass (μ k)] (t : α k) :
+    AEDisjoint (Measure.pi μ) (Icc a (update b k t)) (Icc (update a k t) b) :=
+  measure_mono_null (fun x ⟨⟨_, hx₁⟩, ⟨hx₂, _⟩⟩ =>
+    le_antisymm (by simpa using hx₁ k) (by simpa using hx₂ k)) (Measure.pi_hyperplane μ k t)
 
 section FinArrow
 
