@@ -85,29 +85,29 @@ theorem le_of_fixed_mem_of_saturated
     (hfixed : ∀ w ∈ W, (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) w = w) → w ∈ W') :
     W ≤ W' := by
   classical
-  have hsupp_erase {k : ι} {f : ι →₀ B} {s : Finset ι} (hf : f.support ⊆ s) (hfk : f k = 0) :
-      f.support ⊆ s.erase k := fun i hi ↦
-    Finset.mem_erase.mpr ⟨fun hik ↦ Finsupp.mem_support_iff.mp hi (hik ▸ hfk), hf hi⟩
   intro v hv
+  -- Strong induction on the support size `#v.support`.
   induction hn : v.support.card using Nat.strong_induction_on generalizing v with
   | ind n ih =>
   by_cases hv0 : v = 0
   · exact hv0 ▸ W'.zero_mem
+  -- Choose a nonzero `u ∈ W` of minimal support cardinality inside `v.support`.
   have hS : ∃ m : ℕ, ∃ u ∈ W, u ≠ 0 ∧ u.support ⊆ v.support ∧ u.support.card = m :=
     ⟨v.support.card, v, hv, hv0, Finset.Subset.rfl, rfl⟩
   obtain ⟨u, huW, hu0, husupp, hucard⟩ := Nat.find_spec hS
   obtain ⟨k, hk⟩ := Finsupp.ne_iff.mp hu0
   have hku : k ∈ u.support := Finsupp.mem_support_iff.mpr hk
+  -- By minimality of `u`, any `w ∈ W` supported in `u.support` is proportional to `u`.
   have hprop : ∀ w ∈ W, w.support ⊆ u.support → u k • w = w k • u := fun w hw hwsupp ↦ by
     have hdsupp : (u k • w - w k • u).support ⊆ u.support.erase k :=
-      hsupp_erase (Finsupp.support_sub.trans <|
-        Finset.union_subset (Finsupp.support_smul.trans hwsupp) Finsupp.support_smul)
-        (by simp [mul_comm])
+      Finset.subset_erase.mpr ⟨Finsupp.support_sub.trans <| Finset.union_subset
+        (Finsupp.support_smul.trans hwsupp) Finsupp.support_smul, by simp [mul_comm]⟩
     by_contra hne
     exact Nat.find_min hS
       ((Finset.card_le_card hdsupp).trans_lt (hucard ▸ Finset.card_erase_lt_of_mem hku))
       ⟨_, W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW), sub_ne_zero.mpr hne,
         hdsupp.trans ((Finset.erase_subset _ _).trans husupp), rfl⟩
+  -- Factor `u = u k • a` via `hfrac`; saturation gives `a ∈ W`, `a k = 1`, so `hprop` fixes `a`.
   have hratio : ∀ᶠ g in F, u k • Finsupp.mapRange (ρ g) (map_zero _) u = ρ g (u k) • u :=
     (hstable u huW).mono fun g hg ↦ by
       simpa only [Finsupp.mapRange_apply] using hprop _ hg Finsupp.support_mapRange
@@ -119,10 +119,10 @@ theorem le_of_fixed_mem_of_saturated
     (hstable a haW).mono fun g hg ↦ smul_right_injective (ι →₀ B) hk <| by
       have hga := hprop _ hg (Finsupp.support_mapRange.trans hasupp)
       simpa only [Finsupp.mapRange_apply, hak, map_one, one_smul, hua] using hga
+  -- Subtracting `v k • a` cancels coordinate `k` inside `v.support`, so the IH applies.
   have hv'supp : (v - v k • a).support ⊆ v.support.erase k :=
-    hsupp_erase (Finsupp.support_sub.trans <|
-      Finset.union_subset Finset.Subset.rfl (Finsupp.support_smul.trans (hasupp.trans husupp)))
-      (by simp [hak])
+    Finset.subset_erase.mpr ⟨Finsupp.support_sub.trans <| Finset.union_subset Finset.Subset.rfl
+      (Finsupp.support_smul.trans (hasupp.trans husupp)), by simp [hak]⟩
   have hv'W' : v - v k • a ∈ W' :=
     ih _ ((Finset.card_le_card hv'supp).trans_lt (hn ▸ Finset.card_erase_lt_of_mem (husupp hku)))
       (W.sub_mem hv (W.smul_mem _ haW)) rfl
@@ -143,6 +143,7 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
     (Ψ : (∀ i, M i) →ₗ[B] W) (hΨ : Function.LeftInverse Ψ (LinearMap.pi Φ)) :
     span B {x : W | ∀ᶠ g in F, σ g x = x} = ⊤ := by
   cases nonempty_fintype κ
+  -- Pick `F`-fixed bases for each `M i` and embed `W` into coordinate space `(Σ i, s i) →₀ B`.
   choose s b hb using fun i ↦ exists_basis_forall_eventually_apply_eq hfrac (hM i)
   let e : Basis (Σ i : κ, s i) B (∀ i, M i) := Pi.basis b
   let Θ : W →ₗ[B] (Σ i : κ, s i) →₀ B := e.repr.toLinearMap ∘ₗ LinearMap.pi Φ
@@ -156,19 +157,31 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
     simp only [Θ, e, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.pi_apply,
       Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i x]
     exact DFunLike.congr_fun (hgr i) j
+  -- Reduce to `le_of_fixed_mem_of_saturated` on `LinearMap.range Θ = Submodule.map Θ ⊤`.
+  have hstable : ∀ y ∈ LinearMap.range Θ,
+      ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) y ∈ LinearMap.range Θ := by
+    rintro _ ⟨w, rfl⟩
+    exact (hΘ_smul w).mono fun g hg ↦ ⟨σ g w, hg⟩
+  have hfixed : ∀ y ∈ LinearMap.range Θ,
+      (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) y = y) →
+        y ∈ Submodule.map Θ (span B {x : W | ∀ᶠ g in F, σ g x = x}) := by
+    rintro _ ⟨w, rfl⟩ hwf
+    refine ⟨w, subset_span ?_, rfl⟩
+    exact ((hΘ_smul w).and hwf).mono fun g ⟨hg, hgf⟩ ↦ hΘ_inj (hg.trans hgf)
+  -- Saturation of `LinearMap.range Θ` via the retraction `Ψ`.
+  have hsat : ∀ ⦃r : B⦄, r ≠ 0 → ∀ ⦃y : (Σ i, s i) →₀ B⦄,
+      r • y ∈ LinearMap.range Θ → y ∈ LinearMap.range Θ := by
+    rintro r hr y ⟨w, hw⟩
+    let u : ∀ i, M i := e.repr.symm y
+    have hbu : r • u = LinearMap.pi Φ w := e.repr.injective (by simpa [u, Θ] using hw.symm)
+    have hΨu : r • LinearMap.pi Φ (Ψ u) = r • u := by
+      calc r • LinearMap.pi Φ (Ψ u) = LinearMap.pi Φ (Ψ (r • u)) := by simp [map_smul]
+        _ = LinearMap.pi Φ w := by rw [hbu, hΨ w]
+        _ = r • u := hbu.symm
+    exact ⟨Ψ u, e.repr.symm.injective (by simpa [Θ, u] using smul_right_injective _ hr hΨu)⟩
   refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
   rw [Submodule.map_top]
-  refine le_of_fixed_mem_of_saturated hfrac ?_ (fun _ ⟨w, hw⟩ ↦ hw ▸ (hΘ_smul w).mono
-    fun g hg ↦ ⟨σ g w, hg⟩) (fun _ ⟨w, hw⟩ hwf ↦ ⟨w, subset_span
-      ((hΘ_smul w).and (hw ▸ hwf) |>.mono fun g ⟨hg, hgf⟩ ↦ hΘ_inj (hg.trans hgf)), hw⟩)
-  rintro r hr y ⟨w, hw⟩
-  let u : ∀ i, M i := e.repr.symm y
-  have hbu : r • u = LinearMap.pi Φ w := e.repr.injective (by simpa [u, Θ] using hw.symm)
-  have hΨu : r • LinearMap.pi Φ (Ψ u) = r • u := by
-    calc r • LinearMap.pi Φ (Ψ u) = LinearMap.pi Φ (Ψ (r • u)) := by simp [map_smul]
-      _ = LinearMap.pi Φ w := by rw [hbu, hΨ w]
-      _ = r • u := hbu.symm
-  exact ⟨Ψ u, e.repr.symm.injective (by simpa [Θ, u] using smul_right_injective _ hr hΨu)⟩
+  exact le_of_fixed_mem_of_saturated hfrac hsat hstable hfixed
 
 end Saturated
 
