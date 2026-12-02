@@ -126,11 +126,8 @@ theorem norm_cutoffCurrent_sub_compContinuousLinearMap_le (hα : ContDiffAt ℝ 
   refine opNorm_le_bound _ (by positivity) fun m ↦ ?_
   obtain ⟨v, w, rfl⟩ : ∃ v w, m = ![v, w] := ⟨m 0, m 1, by ext i; fin_cases i <;> rfl⟩
   have hF : |F ![v, w] - F ![L v, L w]| ≤ ‖F - F.compContinuousLinearMap L‖ * (‖v‖ * ‖w‖) := by
-    have hm : L ∘ ![v, w] = ![L v, L w] := by
-      ext i
-      fin_cases i <;> rfl
     have h := (F - F.compContinuousLinearMap L).le_opNorm ![v, w]
-    rw [ContinuousAlternatingMap.sub_apply, compContinuousLinearMap_apply, hm,
+    rw [ContinuousAlternatingMap.sub_apply, compContinuousLinearMap_apply_vecCons_two,
       Fin.prod_univ_two] at h
     simpa using h
   -- The derivative term: three mixed products, each bounded by the operator norms.
@@ -242,7 +239,9 @@ theorem norm_cutoffCurrent_sub_compContinuousLinearMap_le_of_norm_sub_le {α : E
       have hmδ := mul_le_mul hmax hδ (norm_nonneg _) hN
       refine h.trans ?_
       calc ‖F‖ * (2 : ℕ) * max ‖Jc‖ ‖L‖ ^ (2 - 1) * ‖L - Jc‖
-          = 2 * ‖F‖ * (max ‖Jc‖ ‖L‖ * ‖L - Jc‖) := by norm_num; ring
+          = 2 * ‖F‖ * (max ‖Jc‖ ‖L‖ * ‖L - Jc‖) := by
+            norm_num only [Nat.cast_ofNat, pow_one]
+            ring
         _ ≤ 2 * ‖F‖ * (N * δ) := by gcongr
         _ = 2 * N * δ * ‖F‖ := by ring
     calc ‖F - F.compContinuousLinearMap L‖
@@ -340,7 +339,7 @@ theorem norm_sum_newtonCoeff_sliceMoment_cutoffCurrent_smul_le (hα : ContDiff �
     have hB0 : 0 ≤ B := (integral_nonneg fun _ ↦ abs_nonneg _).trans hB
     positivity
   have hLc : Continuous fun w ↦ L (z, w) :=
-    (lipschitzWith_of_normalCauchyRiemann (L := fun w ↦ L (z, w)) hL₁ hL₂).continuous
+    (lipschitzWith_of_apply_eq (L := fun w ↦ L (z, w)) hL₁ hL₂).continuous
   have hg := continuous_defectBound (hα.of_le (by norm_num)) (hb.of_le (by norm_num))
     (hχ.of_le (by norm_num)) (z := z) hLc
   -- The integrand vanishes off `K`, where it is bounded by the pointwise bound.
@@ -402,8 +401,7 @@ theorem eLpNorm_sum_newtonCoeff_sliceMoment_cutoffCurrent_smul_le [MeasurableSpa
       (hL₁ z) (hL₂ z) (hB z hz) j))).trans_eq ?_
   -- The constant factor comes out of the `Lᵖ` norm as `‖c‖ₑ = c`.
   rw [← Real.eNorm_of_nonneg hc, ← eLpNorm_const_smul]
-  -- `c • g` is the function `z ↦ c * g z` (`Pi.smul_apply`, `smul_eq_mul`).
-  rfl
+  simp only [Pi.smul_def, smul_eq_mul, c]
 
 end Newton
 

@@ -123,7 +123,7 @@ private theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ
 
 /-- The complex structures `L w` of a normal Cauchy–Riemann operator are Lipschitz in the fibre
 coordinate `w`, with constant `2 (‖ν‖ + ‖μ‖)`. -/
-theorem lipschitzWith_of_normalCauchyRiemann {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
+theorem lipschitzWith_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) :
     LipschitzWith (2 * (‖ν‖₊ + ‖μ‖₊)) L :=
@@ -139,7 +139,7 @@ private theorem continuous_sub_compContinuousLinearMap (hTc : Continuous T) (z :
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) :
     Continuous fun w ↦ T (z, w) - (T (z, w)).compContinuousLinearMap (L w) := by
-  have hL : Continuous L := (lipschitzWith_of_normalCauchyRiemann hL₁ hL₂).continuous
+  have hL : Continuous L := (lipschitzWith_of_apply_eq hL₁ hL₂).continuous
   have hTz : Continuous fun w ↦ T (z, w) := hTc.comp (Continuous.prodMk_right z)
   refine hTz.sub ?_
   have := (ContinuousAlternatingMap.continuous_compContinuousLinearMapCLM.comp hL).clm_apply hTz
