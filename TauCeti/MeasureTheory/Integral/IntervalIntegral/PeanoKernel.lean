@@ -11,8 +11,10 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Polynomial
@@ -51,6 +53,8 @@ integral over `y` and the sum over the nodes with the integral over `t`.
 * `TauCeti.exists_integral_sub_sum_eq_of_peanoKernel_sign`: its mean value form, for a kernel of
   one sign.
 * `TauCeti.intervalIntegrable_peanoKernel`: the Peano kernel is integrable on `[a, b]`.
+* `TauCeti.peanoKernel_of_mem_Icc`: the Peano kernel on `[a, b]`, with its integral term
+  evaluated.
 
 ## References
 
@@ -207,6 +211,40 @@ theorem intervalIntegrable_peanoKernel {ι : Type*} [Fintype ι] (a b : ℝ) (w 
     rwa [Finset.sum_fn] at h
   rw [show peanoKernel a b w x m = _ from funext (peanoKernel_def a b w x m)]
   exact (intervalIntegrable_integral_truncatedPow m a b).sub hsum
+
+/-- The Peano kernel at a point `t ∈ [a, b]`: the integral of the truncated power `y ↦ (y - t)₊ᵐ`
+over `[a, b]` is `(b - t) ^ (m + 1) / (m + 1)`. -/
+theorem peanoKernel_of_mem_Icc {ι : Type*} [Fintype ι] {a b : ℝ} (w x : ι → ℝ) (m : ℕ)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    peanoKernel a b w x m t =
+      (b - t) ^ (m + 1) / (m + 1) - ∑ i, w i * if t < x i then (x i - t) ^ m else 0 := by
+  rw [peanoKernel_def]
+  congr 1
+  have hint (c d : ℝ) :
+      IntervalIntegrable (fun y ↦ if t < y then (y - t) ^ m else 0) volume c d := by
+    have h : (fun y ↦ if t < y then (y - t) ^ m else 0) =
+        (Ioi t).indicator fun y ↦ (y - t) ^ m := by
+      ext y
+      simp [indicator_apply]
+    rw [h, intervalIntegrable_iff]
+    exact ((continuous_id.sub continuous_const).pow m).integrableOn_uIoc.indicator
+      measurableSet_Ioi
+  -- The truncated power vanishes on `[a, t]` and is `(y - t) ^ m` on `(t, b]`.
+  rw [← integral_add_adjacent_intervals (hint a t) (hint t b)]
+  have hleft : ∫ y in a..t, (if t < y then (y - t) ^ m else 0) = 0 := by
+    refine (integral_congr fun y hy ↦ ?_).trans integral_zero
+    rw [uIcc_of_le ht.1] at hy
+    simp [not_lt.2 hy.2]
+  have hright : ∫ y in t..b, (if t < y then (y - t) ^ m else 0) = ∫ y in t..b, (y - t) ^ m := by
+    rw [integral_of_le ht.2, integral_of_le ht.2]
+    exact setIntegral_congr_fun measurableSet_Ioc fun y hy ↦ by simp [hy.1]
+  -- Integrate `(y - t) ^ m` over `[t, b]` with the antiderivative `(y - t) ^ (m + 1) / (m + 1)`.
+  rw [hleft, zero_add, hright, integral_eq_sub_of_hasDerivAt
+    (f := fun y ↦ (y - t) ^ (m + 1) / (m + 1)) (fun y _ ↦ ?_)
+    ((by fun_prop : Continuous fun y : ℝ ↦ (y - t) ^ m).intervalIntegrable _ _)]
+  · simp
+  · have h := (((hasDerivAt_id' y).sub_const t).pow (m + 1)).div_const ((m : ℝ) + 1)
+    rwa [Nat.add_sub_cancel, mul_one, Nat.cast_succ, mul_div_cancel_left₀ _ (by positivity)] at h
 
 /-- The error of the rule on the integral remainder `y ↦ ∫_a^b (y - t)₊ᵐ g t dt` is
 `∫_a^b K(t) g t dt`, `K = peanoKernel a b w x m`: the integral over `y` and the sum over the nodes
