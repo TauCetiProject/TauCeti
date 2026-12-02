@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.Data.Nat.GCD
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
-public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 import TauCeti.Data.Nat.Prime.Finset
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 
@@ -36,14 +35,13 @@ theorem LFunction_mul_jacobiChar_eq_legendreTwist {q d : ℕ} [NeZero q] [Fact d
     (χ.mul (TauCeti.jacobiChar ℂ d)).LFunction = (χ.legendreTwist d).LFunction := by
   let _ : NeZero d := ⟨(Fact.out : d.Prime).ne_zero⟩
   let _ : NeZero (q.lcm d) := ⟨Nat.lcm_ne_zero (NeZero.ne q) (NeZero.ne d)⟩
-  unfold DirichletCharacter.mul
-  -- Substitute in the common level before comparing the two products of induced characters.
-  suffices ∀ (m : ℕ) [NeZero m], m = q * d → ∀ (hq : q ∣ m) (hdm : d ∣ m),
-      (χ.changeLevel hq * (TauCeti.jacobiChar ℂ d).changeLevel hdm).LFunction =
-        (χ.legendreTwist d).LFunction by
-    exact this _ hqd.lcm_eq_mul (Nat.dvd_lcm_left ..) (Nat.dvd_lcm_right ..)
-  intro m _ rfl hq hdm
-  rw [TauCeti.jacobiChar_eq_ringHomComp_quadraticChar, legendreTwist_def]
+  rw [legendreTwist_eq_changeLevel_mul_jacobiChar]
+  -- Transport the character and the nonzero-level instance together before removing the lift.
+  have h {m : ℕ} [NeZero m] (hm : m = q * d) (ψ : DirichletCharacter ℂ m) (hd : m ∣ q * d) :
+      ψ.LFunction = (ψ.changeLevel hd).LFunction := by
+    subst m
+    rw [changeLevel_self]
+  exact h hqd.lcm_eq_mul _ _
 
 /-- The product-level Legendre twist and the common-level product with the Jacobi character
 have the same L-function away from the possible principal pole. No coprimality is required. -/
@@ -54,11 +52,7 @@ theorem LFunction_legendreTwist_eq_mul_jacobiChar {q d : ℕ} [NeZero q] [Fact d
   have hprimes : (q * d).primeFactors = (q.lcm d).primeFactors := by
     rw [Nat.primeFactors_mul (NeZero.ne q) (NeZero.ne d),
       Nat.primeFactors_lcm (NeZero.ne q) (NeZero.ne d)]
-  have htwist : (χ.mul (TauCeti.jacobiChar ℂ d)).changeLevel (Nat.lcm_dvd_mul q d) =
-      χ.legendreTwist d := by
-    rw [legendreTwist_def, TauCeti.jacobiChar_eq_ringHomComp_quadraticChar (R := ℂ) d]
-    simp only [DirichletCharacter.mul, map_mul, ← changeLevel_trans]
-  rw [← htwist]
+  rw [legendreTwist_eq_changeLevel_mul_jacobiChar]
   exact LFunction_changeLevel_eq_of_primeFactors_eq _ _ hprimes hs
 
 end DirichletCharacter
