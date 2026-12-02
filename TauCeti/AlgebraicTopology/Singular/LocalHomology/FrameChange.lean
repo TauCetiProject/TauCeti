@@ -188,13 +188,9 @@ theorem localIndex_apply_eq_sign_mul_of_eventually_eq_apply {F₁ F₂ : C(E, V)
   have h := o.localIndex_comp_eq_mul_sign_det o' hV (F := F₂) hφ hφ'
   rw [o.localIndex_eq_sign_det_mul_of_eventually_eq_apply o' hV (G' := F₂.comp φ) hrel hT
     (right_ne_zero_of_mul hdet) hF] at h
-  -- Divide by `sign (det φ') = ±1`.
-  calc o.localIndex o' F₂ (φ x)
-      = o.localIndex o' F₂ (φ x) * SignType.sign φ'.det * SignType.sign φ'.det := by
-        rw [mul_assoc, coe_sign_mul_coe_sign_of_ne_zero (α := ℤ) hφ', mul_one]
-    _ = SignType.sign (φ'.det * (T x).det) * o.localIndex o' F₁ x := by
-        rw [← h, sign_mul, SignType.coe_mul]
-        ring
+  -- Multiply `h` by `sign (det φ')`, whose square is `1`.
+  rw [sign_mul, SignType.coe_mul, mul_assoc, h, mul_left_comm,
+    coe_sign_mul_coe_sign_of_ne_zero hφ', mul_one]
 
 variable (hE : finrank ℝ E = n)
 
