@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.Algebra.DualNumber.TensorProduct
+public import TauCeti.Algebra.MvPolynomial.Lift
 public import TauCeti.RingTheory.WeilRestriction.Basic
 
 /-!
@@ -242,21 +243,13 @@ variable (A : Type u) [CommRing A]
 `T`-points of the Weil restriction of the affine line `h_{A[ε][X]}` along `A → A[ε]`: the pair
 `(t₀, t₁)` corresponds to the point `t = t₀ + t₁ε` of `A[ε] ⊗[A] T`. -/
 noncomputable def dualNumberAffineLineHomEquiv (T : Type*) [CommRing T] [Algebra A T] :
-    (MvPolynomial (Fin 2) A →ₐ[A] T) ≃ (A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T) where
-  toFun g := Polynomial.aeval
-    ((1 : A[ε]) ⊗ₜ g (MvPolynomial.X 0) + ε ⊗ₜ g (MvPolynomial.X 1))
-  invFun f :=
-    let t := TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
-      (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))
-    MvPolynomial.aeval ![t.fst, t.snd]
-  left_inv g := by
-    ext i
-    fin_cases i <;> simp
-  right_inv f := by
-    ext
-    apply ((Algebra.TensorProduct.comm A A[ε] T).trans
-      (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T)).injective
-    ext <;> simp
+    (MvPolynomial (Fin 2) A →ₐ[A] T) ≃ (A[ε][X] →ₐ[A[ε]] A[ε] ⊗[A] T) :=
+  (MvPolynomial.aevalEquiv (Fin 2) A T).symm.trans <| (piFinTwoEquiv fun _ => T).trans <|
+    -- `T[ε]` is `TrivSqZeroExt T T`, whose underlying type is `T × T`
+    (Equiv.refl (T × T) : T × T ≃ T[ε]).trans <|
+      ((Algebra.TensorProduct.comm A A[ε] T).trans
+        (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T)).symm.toEquiv.trans <|
+          Polynomial.aevalEquiv A[ε] (A[ε] ⊗[A] T)
 
 /-- The point of the Weil restriction of the affine line corresponding to `(t₀, t₁)` is
 `t = t₀ + t₁ε`. -/
@@ -265,7 +258,8 @@ lemma dualNumberAffineLineHomEquiv_apply_X (T : Type*) [CommRing T] [Algebra A T
     (g : MvPolynomial (Fin 2) A →ₐ[A] T) :
     dualNumberAffineLineHomEquiv A T g Polynomial.X =
       (1 : A[ε]) ⊗ₜ g (MvPolynomial.X 0) + ε ⊗ₜ g (MvPolynomial.X 1) := by
-  simp [dualNumberAffineLineHomEquiv]
+  refine (Polynomial.aeval_X (R := A[ε]) _).trans ((AlgEquiv.symm_apply_eq _).2 ?_)
+  ext <;> simp
 
 /-- Conversely, the first coordinate `t₀` of the pair attached to a point `f` of the Weil
 restriction of the affine line is the constant term of `f X` under `A[ε] ⊗[A] T ≃ T[ε]`. -/
@@ -276,6 +270,7 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type*) [CommRing T] [A
       (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).fst := by
   simp [dualNumberAffineLineHomEquiv]
+  rfl
 
 /-- Conversely, the second coordinate `t₁` of the pair attached to a point `f` of the Weil
 restriction of the affine line is the `ε`-coefficient of `f X` under `A[ε] ⊗[A] T ≃ T[ε]`. -/
@@ -286,6 +281,7 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type*) [CommRing T] [Al
       (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).snd := by
   simp [dualNumberAffineLineHomEquiv]
+  rfl
 
 variable {A} in
 /-- `dualNumberAffineLineHomEquiv` is natural in the `A`-algebra `T`. -/
