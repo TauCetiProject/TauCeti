@@ -60,7 +60,7 @@ give the same gluing isomorphism
 the sign of moving the new directions of `S₁'` past those of the second piece. The compatible
 `g'` is not constructed in this abstract setting. For the glued operator on a cylinder, where `g`
 is the gluing map of a right inverse `Q`, the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`
-supplies it (`TauCeti.CylinderSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`).
+supplies it (`TauCeti.StripSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`).
 
 Gluing in the opposite order is the same up to the exchange of the factors and the sign of
 exchanging the summands of a direct sum. If `D` is stabilized by `j'` on `S₂ × S₁` with

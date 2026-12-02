@@ -240,7 +240,8 @@ theorem unitsPseudomeasure_eq_zero_of_positive_moments (z : unitsPseudomeasures 
   have hn : numerator (diracHom (R := ℤ_[p])) _ a z = 0 := by
     refine units_eq_zero_of_positive_moments _ fun k hk => ?_
     have h := unitCharacterEval_spec _ (unitsPowCharacter_ne_one hk) a z
-    rwa [hz k hk, mul_zero, eq_comm, PadicInt.coe_eq_zero] at h
+    rw [hz k hk, mul_zero, eq_comm, PadicInt.coe_eq_zero] at h
+    simpa using h
   -- Since `δ_a - 1` is regular, it becomes a unit in the total quotient ring.
   have hz' := algebraMap_numerator a z
   rw [hn, map_zero, eq_comm, diracHom_apply,
