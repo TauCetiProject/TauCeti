@@ -324,10 +324,11 @@ private theorem nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiber
     {g₀ : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn}
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
     (hV : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g.toRiemannianMetric))
     (F₀ : Type*) {ε : ℝ} (hε : 0 < ε)
     {L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn}
     (hLc : Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
@@ -341,10 +342,10 @@ private theorem nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiber
     (hAc : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
       letI := subbundleTopology P (F' := F₀) (h.negativeNormalSpace hn g₀)
-      letI := subbundleTopology P (F' := Fin r → ℝ)
+      letI := subbundleTopology P (F' := κ → ℝ)
         (h.negativeNormalSpace hn g.toRiemannianMetric)
       Continuous fun v : TotalSpace F₀ (fun s ↦ h.negativeNormalSpace hn g₀ s) ↦
-        TotalSpace.mk' (Fin r → ℝ)
+        TotalSpace.mk' (κ → ℝ)
           (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) v.proj (A v.proj v.snd))
     (hA : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
@@ -355,22 +356,23 @@ private theorem nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiber
       IsFiberGauge (h.negativeNormalGauge hn g₀ F₀ ε))
     (hρ : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-      IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε)) :
+      letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+      IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (κ → ℝ) ε)) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
     letI := subbundleTopology P (F' := F₀) (h.negativeNormalSpace hn g₀)
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
     Nonempty (TopPair.Homotopy
       (gaugeDiscSpherePairMap hρ₀ ≫ thomPairMapOfFiberwise (g := ContinuousMap.id S) hAc)
-      (h.negativeDiscRescale hn hfs hdim g F₀ (Fin r → ℝ) hε
+      (h.negativeDiscRescale hn hfs hdim g F₀ (κ → ℝ) hε
         (T := fun v ↦ TotalSpace.mk' P v.proj (L v.proj v.snd)) hLc.continuousOn hTH ≫
           gaugeDiscSpherePairMap hρ)) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   let := subbundleTopology P (F' := F₀) (h.negativeNormalSpace hn g₀)
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
   let := hV.fiberBundle
+  have := Fintype.ofFinite κ
   have := hV.vectorBundle
   let Pm := h.negativeNormalProjection hn g.toRiemannianMetric
   let D := gaugeDiscBundle (h.negativeNormalGauge hn g₀ F₀ ε)
@@ -385,9 +387,9 @@ private theorem nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiber
         (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) _ _)
   · rw [TopPair.Hom.fst_comp, TopCat.comp_app]
     refine (gaugeDiscSpherePairMap_fst_apply hρ _).trans ?_
-    have := h.negativeDiscRescale_fst_apply hn hfs hdim g F₀ (Fin r → ℝ) hε hLc.continuousOn hTH x
+    have := h.negativeDiscRescale_fst_apply hn hfs hdim g F₀ (κ → ℝ) hε hLc.continuousOn hTH x
     rw [negativeComponentRescale_def] at this
-    refine injective_totalSpace_subbundle P (Fin r → ℝ) _ (this.trans ?_)
+    refine injective_totalSpace_subbundle P (κ → ℝ) _ (this.trans ?_)
     simp [Pm, hA, TotalSpace.mk']
   -- On the sphere bundle `Hessₛ (v, v) = -2ε < 0`, and `P⁻ (L v) = A v` is a nonzero negative
   -- normal vector, so `Hessₛ (P⁻ (L v), P⁻ (L v)) < 0` too.
@@ -540,10 +542,11 @@ private theorem exists_homotopy_negativeDiscCharacteristicMap_negativeNormalSpac
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
     (g g' : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
     (hV' : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g'.toRiemannianMetric))
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
     {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
     {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
     (hO : letI := i.normalSpaceFiberBundle hn hdim
@@ -554,8 +557,8 @@ private theorem exists_homotopy_negativeDiscCharacteristicMap_negativeNormalSpac
     (hΘf : ∀ x ∈ O, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
     ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O ∧
       h.negativeDiscBundle hn P g'.toRiemannianMetric δ ⊆ O ∧
       ∀ ε (hε : 0 < ε), ε ≤ δ →
@@ -565,25 +568,25 @@ private theorem exists_homotopy_negativeDiscCharacteristicMap_negativeNormalSpac
         (hΘc' : ContinuousOn Θ (h.negativeDiscBundle hn P g'.toRiemannianMetric ε))
         (hΘf' : ∀ x ∈ h.negativeDiscBundle hn P g'.toRiemannianMetric ε,
           f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε))
-        (hρ' : IsFiberGauge (h.negativeNormalGauge hn g'.toRiemannianMetric (Fin r → ℝ) ε)),
+        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (κ → ℝ) ε))
+        (hρ' : IsFiberGauge (h.negativeNormalGauge hn g'.toRiemannianMetric (κ → ℝ) ε)),
         letI := hV'.fiberBundle
+        haveI := Fintype.ofFinite κ
         haveI := hV'.vectorBundle
         haveI : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
         haveI : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
-        ∃ σ : gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ⟶
-            gaugeDiscSpherePair (h.negativeNormalGauge hn g'.toRiemannianMetric (Fin r → ℝ) ε),
+        ∃ σ : gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric (κ → ℝ) ε) ⟶
+            gaugeDiscSpherePair (h.negativeNormalGauge hn g'.toRiemannianMetric (κ → ℝ) ε),
           Nonempty (TopPair.Homotopy
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε hΘc hΘf)
-            (σ ≫ h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (Fin r → ℝ) hε hΘc'
+            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (κ → ℝ) hε hΘc hΘf)
+            (σ ≫ h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (κ → ℝ) hε hΘc'
               hΘf')) ∧
           Nonempty (TopPair.Homotopy
             (gaugeDiscSpherePairMap hρ ≫ thomPairMapOfFiberwise (g := ContinuousMap.id S)
               (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
                 g'.toRiemannianMetric s).toContinuousLinearEquiv)
-              (h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-                (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
-                (h.manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn _ hV')))
+              (h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g'
+                hV' _))
             (σ ≫ gaugeDiscSpherePairMap hρ')) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
@@ -606,16 +609,17 @@ private theorem exists_homotopy_negativeDiscCharacteristicMap_negativeNormalSpac
     (h.negativeDiscBundle_mono hn P g'.toRiemannianMetric (min_le_right _ _)).trans hδ₂O,
     fun ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ' ↦ ?_⟩
   obtain ⟨H, hH₀, hH₁, hHf⟩ := hH ε (hεδ.trans (min_le_left _ _))
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
   let := hV'.fiberBundle
+  have := Fintype.ofFinite κ
   have := hV'.vectorBundle
-  exact ⟨_, h.nonempty_homotopy_negativeDiscRescale_comp hn hfs hdim g' (Fin r → ℝ) (Fin r → ℝ)
+  exact ⟨_, h.nonempty_homotopy_negativeDiscRescale_comp hn hfs hdim g' (κ → ℝ) (κ → ℝ)
       hε (T := T) hLc.continuousOn (fun v _ ↦ by rw [hT]) hΘc' hΘf' _
       (IsCriticalSubmanifold.coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ hε hΘc hΘf₁)
       H hH₀ hH₁ hHf,
     h.nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiberwise hn hfs hdim g' hV'
-      (Fin r → ℝ) hε hLc (fun v _ ↦ by rw [hL]) _
+      (κ → ℝ) hε hLc (fun v _ ↦ by rw [hL]) _
       (fun s v ↦ h.coe_negativeNormalSpaceEquiv_apply hn _ _ v) hρ hρ'⟩
 
 /-- **Changing the fibre metric changes the characteristic map of a Morse–Bott normal form on
@@ -623,8 +627,9 @@ homology by the identification of the negative normal bundles.** Let `i` be a co
 nondegenerate critical submanifold of a smooth function `f` on a boundaryless manifold, and let `g`
 and `g'` be two smooth fibre metrics on its normal bundle, whose negative normal bundles `ν⁻_g` and
 `ν⁻_{g'}` are vector bundles of rank `r`: the negative normal spaces of `g'` have continuous local
-frames of size `r`, so `r` is the Morse index along `i`. Let `Θ` be a map from the total space of
-the normal bundle to `M`, continuous on an open neighbourhood `O` of the zero section, with
+frames indexed by a finite type `κ` with `r` elements, so `r` is the Morse index along `i`, and both
+negative normal bundles are read with the model fibre `κ → ℝ`. Let `Θ` be a map from the total
+space of the normal bundle to `M`, continuous on an open neighbourhood `O` of the zero section, with
 `f (Θ x) = c + ½ Hessₛ (x, x)` on `O`; this normal form does not involve the fibre metric. Let
 `B : ν⁻_g ≃ ν⁻_{g'}` be the projection onto `ν⁻_{g'}` along the positive normal bundle of `g'`
 (`negativeNormalSpaceEquiv`).
@@ -654,10 +659,11 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
     (g g' : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
     (hV' : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g'.toRiemannianMetric))
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
     {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
     {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
     (hO : letI := i.normalSpaceFiberBundle hn hdim
@@ -668,8 +674,8 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
     (hΘf : ∀ x ∈ O, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
     ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O ∧
       h.negativeDiscBundle hn P g'.toRiemannianMetric δ ⊆ O ∧
       ∀ ε (hε : 0 < ε), ε ≤ δ →
@@ -679,26 +685,26 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
         (hΘc' : ContinuousOn Θ (h.negativeDiscBundle hn P g'.toRiemannianMetric ε))
         (hΘf' : ∀ x ∈ h.negativeDiscBundle hn P g'.toRiemannianMetric ε,
           f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε))
-        (hρ' : IsFiberGauge (h.negativeNormalGauge hn g'.toRiemannianMetric (Fin r → ℝ) ε))
+        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (κ → ℝ) ε))
+        (hρ' : IsFiberGauge (h.negativeNormalGauge hn g'.toRiemannianMetric (κ → ℝ) ε))
         {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Abelian C] (R : C) (n : ℕ),
         letI := hV'.fiberBundle
+        haveI := Fintype.ofFinite κ
         haveI := hV'.vectorBundle
         haveI := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ' R n
         haveI : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
         haveI : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
         TopPair.singularHomologyMap
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε hΘc hΘf) R n =
+            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (κ → ℝ) hε hΘc hΘf) R n =
           TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n ≫
             TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S)
               (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
                 g'.toRiemannianMetric s).toContinuousLinearEquiv)
-              (h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-                (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
-                (h.manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn _ hV'))) R n ≫
+              (h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g'
+                hV' _)) R n ≫
               inv (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ') R n) ≫
                 TopPair.singularHomologyMap
-                  (h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (Fin r → ℝ) hε hΘc'
+                  (h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (κ → ℝ) hε hΘc'
                     hΘf') R n := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
@@ -707,9 +713,10 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
       hO hzO hΘ hΘf
   refine ⟨δ, hδ, hδO, hδO', fun ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ' C _ _ _ R n ↦ ?_⟩
   obtain ⟨σ, ⟨G₁⟩, ⟨G₂⟩⟩ := hmain ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ'
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
   let := hV'.fiberBundle
+  have := Fintype.ofFinite κ
   have := hV'.vectorBundle
   have := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ' R n
   have h₂ := G₂.congr_singularHomologyMap R n
@@ -738,10 +745,11 @@ theorem exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_negativeNo
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
     (g g' : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
     (hV' : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g'.toRiemannianMetric))
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
     {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
     {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
     (hO : letI := i.normalSpaceFiberBundle hn hdim
@@ -752,8 +760,8 @@ theorem exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_negativeNo
     (hΘf : ∀ x ∈ O, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
     ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O ∧
       h.negativeDiscBundle hn P g'.toRiemannianMetric δ ⊆ O ∧
       ∀ ε (hε : 0 < ε), ε ≤ δ →
@@ -763,28 +771,28 @@ theorem exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_negativeNo
         (hΘc' : ContinuousOn Θ (h.negativeDiscBundle hn P g'.toRiemannianMetric ε))
         (hΘf' : ∀ x ∈ h.negativeDiscBundle hn P g'.toRiemannianMetric ε,
           f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε))
-        (hρ' : IsFiberGauge (h.negativeNormalGauge hn g'.toRiemannianMetric (Fin r → ℝ) ε))
+        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (κ → ℝ) ε))
+        (hρ' : IsFiberGauge (h.negativeNormalGauge hn g'.toRiemannianMetric (κ → ℝ) ε))
         {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Abelian C] (R : C) (K : Type*)
         [Ring K] [Linear K C] (N : C) (k : ℕ),
         letI := hV'.fiberBundle
+        haveI := Fintype.ofFinite κ
         haveI := hV'.vectorBundle
         haveI := isIso_singularCohomologyMap_gaugeDiscSpherePairMap hρ' R K N k
         haveI : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
         haveI : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
         TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε hΘc hΘf) k =
+            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (κ → ℝ) hε hΘc hΘf) k =
           TopPair.singularCohomologyMap
-              (h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (Fin r → ℝ) hε hΘc'
+              (h.negativeDiscCharacteristicMap hn g'.toRiemannianMetric (κ → ℝ) hε hΘc'
                 hΘf') k ≫
             inv (TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
               (gaugeDiscSpherePairMap hρ') k) ≫
               TopPair.singularCohomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S)
                 (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
                   g'.toRiemannianMetric s).toContinuousLinearEquiv)
-                (h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
-                  (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
-                  (h.manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn _ hV'))) k ≫
+                (h.continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames hn hfs hdim g g'
+                  hV' _)) k ≫
                 TopPair.singularCohomologyMap (gaugeDiscSpherePairMap hρ) k := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
@@ -793,9 +801,10 @@ theorem exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_negativeNo
       hO hzO hΘ hΘf
   refine ⟨δ, hδ, hδO, hδO', fun ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ' C _ _ _ R K _ _ N k ↦ ?_⟩
   obtain ⟨σ, ⟨G₁⟩, ⟨G₂⟩⟩ := hmain ε hε hεδ hΘc hΘf₁ hΘc' hΘf' hρ hρ'
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
   let := hV'.fiberBundle
+  have := Fintype.ofFinite κ
   have := hV'.vectorBundle
   have := isIso_singularCohomologyMap_gaugeDiscSpherePairMap hρ' R K N k
   -- `B^* ≫ j^* = j'^* ≫ σ^*` and `(ψ_g)^* = (ψ_{g'})^* ≫ σ^*`.
