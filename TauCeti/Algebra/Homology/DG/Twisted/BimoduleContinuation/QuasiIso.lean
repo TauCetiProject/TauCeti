@@ -55,7 +55,7 @@ twisted cohomology.
 
 * `TauCeti.BimoduleContinuationCocycle.quasiIso_continuationHom`: a continuation cocycle through
   `N`, vanishing between distinct generators `x, y` with `ind x ≤ ind y` and with diagonal entries
-  along which tensoring is a homotopy equivalence, induces quasi-isomorphisms of twisted complexes.
+  along which tensoring has a homotopy inverse, induces quasi-isomorphisms of twisted complexes.
 * `TauCeti.BimoduleContinuationCocycle.quasiIso_continuationHom_of_nonpos`: over a nonpositively
   graded bimodule, it suffices that the cocycle vanishes between distinct generators of equal index.
 * `TauCeti.BimoduleContinuationCocycle.quasiIso_continuationHom_iff_of_eq`: being a
@@ -253,7 +253,7 @@ private theorem bimoduleContinuationMap_apply_of_subsingleton
     bimoduleContinuationMap M N ν.ν f p = tmul R A (f p) (ν.ν p p) := by
   rw [bimoduleContinuationMap_apply, Fintype.sum_subsingleton _ p]
 
-/-- On at most one generator, with diagonal entries along which tensoring is a homotopy equivalence,
+/-- On at most one generator, with diagonal entries along which tensoring has a homotopy inverse,
 every cycle `g` of the target is the image of the cycle `r ∘ g` up to the boundary of `-K' ∘ g`. -/
 private theorem exists_d_eq_sub_continuationHom_f_of_subsingleton
     (ν : BimoduleContinuationCocycle mP mQ N) (hdiag : ∀ x, IsHomotopyEquivTmul M N (ν.ν x x))
@@ -292,7 +292,7 @@ private theorem exists_d_eq_sub_continuationHom_f_of_subsingleton
       map_neg]
     abel
 
-/-- On at most one generator, with diagonal entries along which tensoring is a homotopy equivalence,
+/-- On at most one generator, with diagonal entries along which tensoring has a homotopy inverse,
 a cycle `f` of the source whose image is the boundary of `g` is the boundary of `r ∘ g - K ∘ f`. -/
 private theorem exists_d_eq_of_continuationHom_f_eq_d_of_subsingleton
     (ν : BimoduleContinuationCocycle mP mQ N) (hdiag : ∀ x, IsHomotopyEquivTmul M N (ν.ν x x))
@@ -327,8 +327,8 @@ private theorem exists_d_eq_of_continuationHom_f_eq_d_of_subsingleton
   funext p
   rw [map_sub, hdr, hdg, hK, hdf, map_zero, add_zero, add_sub_cancel_right]
 
-/-- On at most one generator, a continuation cocycle through `N` whose diagonal entries `ν x x` make
-tensoring a homotopy equivalence induces a quasi-isomorphism of twisted complexes. -/
+/-- On at most one generator, a continuation cocycle through `N` along whose diagonal entries
+`ν x x` tensoring has a homotopy inverse induces a quasi-isomorphism of twisted complexes. -/
 private theorem quasiIso_continuationHom_of_subsingleton (ν : BimoduleContinuationCocycle mP mQ N)
     (hdiag : ∀ x, IsHomotopyEquivTmul M N (ν.ν x x)) : QuasiIso (ν.continuationHom M) :=
   ⟨fun n ↦ (CochainComplex.moduleCat_quasiIsoAt_iff _ n).2
@@ -393,9 +393,9 @@ variable {P : Type uP} [Fintype P] {ind : P → ℤ} {mP : TwistingCocycle 𝒜 
 /-- **A continuation cocycle through `N` with homotopy-invertible diagonal induces
 quasi-isomorphisms.** Let `ν` be a continuation cocycle through `N` between twisting cocycles on the
 same generators `(P, ind)`, which vanishes between distinct generators `x ≠ y` with
-`ind x ≤ ind y`, and whose diagonal entries make tensoring a homotopy equivalence
-`ℳ → ℳ ⊗_𝒜 N`, `m ↦ m ⊗ ν x x`. Then its continuation map from the twisted complex of `ℳ` to the
-twisted complex of `ℳ ⊗_𝒜 N` is a quasi-isomorphism. -/
+`ind x ≤ ind y`, and along whose diagonal entries tensoring `ℳ → ℳ ⊗_𝒜 N`, `m ↦ m ⊗ ν x x`, has
+a homotopy inverse (`TauCeti.IsHomotopyEquivTmul`). Then its continuation map from the twisted
+complex of `ℳ` to the twisted complex of `ℳ ⊗_𝒜 N` is a quasi-isomorphism. -/
 theorem quasiIso_continuationHom (ν : BimoduleContinuationCocycle mP mQ N)
     (hν : ∀ x y, ind x ≤ ind y → x ≠ y → ν.ν x y = 0)
     (hdiag : ∀ x, IsHomotopyEquivTmul M N (ν.ν x x)) : QuasiIso (ν.continuationHom M) :=

@@ -28,8 +28,8 @@ input to a future derived construction using suitable resolutions and invariance
 
 * `TauCeti.DGRightModuleCat.tensorBimoduleObj`: the DG right module `M ⊗_B N`.
 * `TauCeti.DGRightModuleCat.tensorBimoduleFunctor`: the balanced tensor bifunctor.
-* `TauCeti.IsHomotopyEquivTmul M N n`: tensoring with `n : N` is a homotopy equivalence
-  `M → M ⊗_B N` of complexes over the ground ring.
+* `TauCeti.IsHomotopyEquivTmul M N n`: tensoring with `n : N`, `m ↦ m ⊗ n`, has a homotopy
+  inverse `M ⊗_B N → M` over the ground ring.
 
 ## References
 
@@ -258,10 +258,12 @@ variable {R : Type uR} {B : Type uB} {C : Type uC}
   {hB : IsDGAlgebra Bₙ dB} {hC : IsDGAlgebra Cₙ dC}
   {N : DGBimoduleCat.{uR, uB, uC, uN} hB hC}
 
-/-- **Tensoring with `n` is a homotopy equivalence** `M → M ⊗_B N`, `m ↦ m ⊗ n`, of complexes over
-the ground ring: there is a degree-preserving map `r` back, commuting with the differentials, such
-that both composites differ from the identities by `d K + K d`. The homotopies need not be
-homogeneous. -/
+/-- **Tensoring with `n` has a homotopy inverse**: there is a degree-preserving chain map
+`r : M ⊗_B N → M` over the ground ring with `r (m ⊗ n) = m + d K m + K d m` and
+`r t ⊗ n = t + d K' t + K' d t` for some linear maps `K` and `K'`. The homotopies need not be
+homogeneous. The map `m ↦ m ⊗ n` itself need not be a chain map or preserve degree, since `n` is
+not required to be a cycle of degree `0`; when it is, `m ↦ m ⊗ n` is a homotopy equivalence of
+complexes over the ground ring. -/
 def IsHomotopyEquivTmul (M : DGRightModuleCat.{uR, uB, uM} hB)
     (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC) (n : N) : Prop :=
   ∃ r : tensorBimoduleObj M N →ₗ[R] M,
