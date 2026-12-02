@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Dilation
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SelfDualHaar
 import TauCeti.Analysis.Fourier.Dilation
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 Let `K` be a number field with discriminant `d_K` and adeles `𝔸_K`, with standard character `ψ`.
 The adelic Fourier transform `adeleFourier` of
-`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat` is taken for the
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic` is taken for the
 normalized Haar measure `adeleHaar` and satisfies `𝓕 (𝓕 f) (x) = |d_K| • f (-x)` on the adelic
 Schwartz–Bruhat space `S(𝔸_K)`. This file takes the transform
 
@@ -55,6 +55,10 @@ in `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.ChangeOfCharacter`.
   `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualFourier_adeleSelfDualFourier`: Fourier inversion
   `𝓕_sd (𝓕_sd f) (x) = f (-x)` on `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier`,
+  `TauCeti.GlobalNumberFields.mul_finiteAdeleFourier_mul_finiteAdeleFourier`: the finite part of
+  the self-dual transform is `|d_K|^(-1/2) 𝓕_f`, and it satisfies Fourier inversion on test
+  functions of `𝔸_f`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualFourier_comp_mul`: for an idele `a`,
   `𝓕_sd (f (a ·)) (y) = ‖a‖⁻¹ • 𝓕_sd f (a⁻¹ y)`.
 * `TauCeti.GlobalNumberFields.adeleSchwartzBruhatSelfDualFourier_apply_apply`,
@@ -194,6 +198,38 @@ theorem adeleSelfDualFourier_comp_mul (a : IdeleGroup (𝓞 K) K) (f : 𝔸[K] �
       ((ideleNorm a : ℝ≥0) : ℝ)⁻¹ • adeleSelfDualFourier K f ((↑a⁻¹ : 𝔸[K]) * y) := by
   rw [adeleSelfDualFourier_apply_eq_smul, adeleFourier_comp_mul,
     adeleSelfDualFourier_apply_eq_smul, smul_comm]
+
+/-! ### The finite part of the self-dual transform -/
+
+/-- **The finite part of the self-dual transform**: the transform of `g` on `𝔸_f` for the standard
+character and the finite self-dual measure `finiteAdeleSelfDualHaar K` is `|d_K|^(-1/2)` times
+`finiteAdeleFourier K g`. -/
+theorem integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier (g : 𝔸f → ℂ) (y : 𝔸f) :
+    ∫ x, finiteAdeleAddChar K (-(x * y)) • g x ∂finiteAdeleSelfDualHaar K =
+      (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K g y := by
+  have h : (((NNReal.sqrt ‖discr K‖₊)⁻¹ : ℝ≥0) : ℝ) = (√|(discr K : ℝ)|)⁻¹ := by
+    rw [NNReal.coe_inv, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
+  rw [finiteAdeleSelfDualHaar_eq_smul, integral_smul_nnreal_measure, finiteAdeleFourier_apply,
+    NNReal.smul_def, h, Complex.real_smul]
+
+open scoped Classical in
+/-- **Fourier inversion for the finite self-dual transform**: the transform
+`g ↦ |d_K|^(-1/2) 𝓕_f g` of `integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier`
+satisfies `𝓕 (𝓕 g) (z) = g (-z)` for a test function `g` on `𝔸_f`. -/
+theorem mul_finiteAdeleFourier_mul_finiteAdeleFourier {g : 𝔸f → ℂ} (hg : IsLocallyConstant g)
+    (hgc : HasCompactSupport g) (z : 𝔸f) :
+    (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K
+      (fun w ↦ (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K g w) z = g (-z) := by
+  have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 := by exact_mod_cast (sqrt_abs_cast_discr_pos K).ne'
+  have hsq : ((|(discr K : ℝ)| : ℝ) : ℂ) = (√|(discr K : ℝ)| : ℂ) ^ 2 := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt (abs_nonneg _)]
+  have hsmul : (fun w ↦ (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K g w) =
+      (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) • finiteAdeleFourier K g :=
+    funext fun w ↦ by rw [Pi.smul_apply, smul_eq_mul]
+  rw [hsmul, finiteAdeleFourier_smul, Pi.smul_apply, finiteAdeleFourier_finiteAdeleFourier hg hgc,
+    smul_eq_mul, Complex.real_smul, hsq]
+  push_cast
+  field_simp
 
 variable (K) in
 /-- The self-dual transform on `S(𝔸_K)`, as a `ℂ`-linear endomorphism: `|d_K|^(-1/2)` times
