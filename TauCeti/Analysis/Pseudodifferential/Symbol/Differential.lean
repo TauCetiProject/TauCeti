@@ -108,12 +108,16 @@ For the differential symbol of order `m`:
 * `TauCeti.ClassicalSymbol.negLaplacian`: the classical symbol of the negative Laplacian
   `-∑ⱼ ∂ⱼ²`, with full symbol `‖ξ‖²` (`TauCeti.ClassicalSymbol.coefficient_toSymbol_negLaplacian`)
   and principal symbol `HomogeneousSymbol.normRpow _ _ V 2`
-  (`TauCeti.ClassicalSymbol.principal_negLaplacian`); it is elliptic
+  (`TauCeti.ClassicalSymbol.principal_negLaplacian`) and no further homogeneous terms
+  (`TauCeti.ClassicalSymbol.term_negLaplacian_succ`); it is elliptic
   (`TauCeti.ClassicalSymbol.isElliptic_negLaplacian`), and its quantization is Mathlib's `-Δ` on
   Schwartz input (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_negLaplacian`);
 * `TauCeti.ClassicalSymbol.ofLinear`: the classical symbol of order `1` of a first-order operator
   `u ↦ -i ∑ⱼ L(eⱼ) ∂ⱼ u` with constant coefficients, given by a real-linear `L` of the frequency,
-  with full and principal symbol `L ξ` (`TauCeti.ClassicalSymbol.principal_ofLinear`); its
+  with full and principal symbol `L ξ` (`TauCeti.ClassicalSymbol.principal_ofLinear`) and no
+  further homogeneous terms (`TauCeti.ClassicalSymbol.term_ofLinear_succ`), so that its
+  remainder after `N ≥ 1` terms is `(1 - χ(ξ)) L ξ`
+  (`TauCeti.ClassicalSymbol.coefficient_remainder_ofLinear`); its
   quantization is this operator on Schwartz input
   (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofLinear`), and it is elliptic exactly when `L ξ`
   is invertible at every nonzero frequency (`TauCeti.ClassicalSymbol.isElliptic_ofLinear_iff`).
@@ -204,6 +208,26 @@ theorem quantizeSchwartzValue_toSymbol_smul (c : ℂ) (a : ClassicalSymbol n V W
     quantizeSchwartzValue (c • a).toSymbol.coefficient u x =
       c • quantizeSchwartzValue a.toSymbol.coefficient u x := by
   rw [toSymbol_smul, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left]
+
+/-- After any positive number of terms, the remainder of the classical symbol
+`ClassicalSymbol.ofContDiffHomogeneous f` of a smooth coefficient `f`, homogeneous in the frequency,
+is `(1 - χ(ξ)) f(x, ξ)`, which vanishes at frequencies of norm at least `2`. -/
+theorem coefficient_remainder_ofContDiffHomogeneous
+    (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W) (hf : ContDiff ℝ ∞ f)
+    (hhom : ∀ x ξ, ξ ≠ 0 → ∀ t : ℝ, 0 < t → f (x, t • ξ) = t ^ m • f (x, ξ))
+    (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ} (hN : 1 ≤ N)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    ((ofContDiffHomogeneous f hf hhom).remainder χ N).coefficient p = (1 - χ p.2) • f p := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hN
+  rw [coefficient_remainder, Finset.sum_range_succ',
+    Finset.sum_eq_zero fun j _ ↦ by rw [term_ofContDiffHomogeneous_succ]; simp, zero_add,
+    ← coefficient_principal, principal_ofContDiffHomogeneous, toSymbol_ofContDiffHomogeneous,
+    Symbol.coefficient_ofContDiffHomogeneous, sub_smul, one_smul]
+  obtain ⟨x, ξ⟩ := p
+  -- At `ξ = 0` the cutoff vanishes; elsewhere the principal symbol is `f` itself.
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  · rw [coefficient_mk'_of_ne_zero _ _ _ hξ]
 
 variable {ι : Type*} {k : ι → ℕ}
 
@@ -474,6 +498,14 @@ theorem principal_negLaplacian :
       Finset.filter_true_of_mem fun _ _ ↦ rfl, differentialSymbol_negLaplacian,
       coefficient_normRpow_of_ne_zero _ _ _ hξ, Real.rpow_two]
 
+/-- The full symbol `‖ξ‖²` of the negative Laplacian is homogeneous, so all its homogeneous terms
+after the principal one vanish. -/
+@[simp]
+theorem term_negLaplacian_succ (j : ℕ) : (negLaplacian n V).term (j + 1) = 0 :=
+  ext_of_ne_zero fun x ξ hξ ↦ by
+    rw [negLaplacian, coefficient_term_ofDifferentialSymbol _ _ _ _ _ _ _ hξ,
+      Finset.filter_false_of_mem fun _ _ ↦ by omega, differentialSymbol_empty, coefficient_zero]
+
 /-- **The Laplacian is elliptic.** -/
 theorem isElliptic_negLaplacian : (negLaplacian n V).IsElliptic := by
   rw [isElliptic_def, principal_negLaplacian]
@@ -503,6 +535,21 @@ theorem principal_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W)) :
   HomogeneousSymbol.ext_of_ne_zero fun x ξ hξ ↦ by
     rw [ofLinear, principal_ofContDiffHomogeneous,
       HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, HomogeneousSymbol.coefficient_ofLinear]
+
+/-- The full symbol `L ξ` is homogeneous of degree `1`, so all homogeneous terms of
+`ClassicalSymbol.ofLinear L` after the principal one vanish. -/
+@[simp]
+theorem term_ofLinear_succ (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W)) (j : ℕ) :
+    (ofLinear L).term (j + 1) = 0 := by
+  rw [ofLinear, term_ofContDiffHomogeneous_succ]
+
+/-- After any positive number of terms, the remainder of `ClassicalSymbol.ofLinear L` is
+`(1 - χ(ξ)) L ξ`. -/
+theorem coefficient_remainder_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W))
+    (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ} (hN : 1 ≤ N)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    ((ofLinear L).remainder χ N).coefficient p = (1 - χ p.2) • L p.2 := by
+  rw [ofLinear, coefficient_remainder_ofContDiffHomogeneous _ _ _ χ hN]
 
 /-- The full symbol `L ξ` is the differential symbol of `u ↦ -i ∑ⱼ L(eⱼ) ∂ⱼ u`. -/
 private theorem differentialSymbol_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W))
