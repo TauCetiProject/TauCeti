@@ -161,15 +161,14 @@ theorem W1p.integrable_mul_inner_gradient (u : W1p mu Omega p)
     ((Lp.memLp (W1p.gradient u)).inner_const v)
 
 omit [FiniteDimensional ℝ E] in
-/-- The product of a continuous function `g` with compact support and the inner product of a
-vector with the weak gradient of an element of `W^{1,p}(Ω)` is integrable on `Ω`. -/
-theorem W1p.integrable_mul_const_inner_gradient (u : W1p mu Omega p)
-    (hg : Continuous g) (hgc : HasCompactSupport g) (v : E) :
-    Integrable (fun x => g x * ⟪v, W1p.gradient u x⟫_ℝ) (mu.restrict Omega) := by
-  let q := ENNReal.conjExponent p
-  let _ : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-  exact ((hg.memLp_of_hasCompactSupport (p := q) hgc).restrict _).integrable_mul
-    ((Lp.memLp (W1p.gradient u)).const_inner v)
+/-- The product of a directional derivative of a `C¹` function `χ` with compact support and an
+element of `W^{1,p}(Ω)` is integrable on `Ω`. -/
+theorem W1p.integrable_fderiv_apply_mul_value (u : W1p mu Omega p) {χ : E → ℝ}
+    (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (v : E) :
+    Integrable (fun x ↦ fderiv ℝ χ x v * W1p.value u x) (mu.restrict Omega) := by
+  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hχc hχ one_ne_zero
+  exact (W1p.integrable_lineDeriv_mul_value u hC hχc v).congr (.of_forall fun x ↦ by
+    simp only [(hχ.differentiable one_ne_zero x).lineDeriv_eq_fderiv])
 
 omit [FiniteDimensional ℝ E] in
 /-- The bulk side of the Gauss–Green formula is continuous in `w ∈ W^{1,p}(Ω)`. It pairs
@@ -188,16 +187,13 @@ theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
     ((hχ.continuous.smul continuous_const).memLp_of_hasCompactSupport hχc.smul_right).restrict _
   let D := (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p.conjExponent p (hD.toLp _)
   let G := (innerSL ℝ).lpPairing _ p.conjExponent p (hG.toLp _)
-  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hχc hχ one_ne_zero
   have hL (w : W1p mu Omega p) :
       ∫ x in (Omega : Set E),
           (fderiv ℝ χ x v * W1p.value w x + χ x * ⟪v, W1p.gradient w x⟫_ℝ) ∂mu =
         D (W1p.value w) + G (W1p.gradient w) := by
-    have hi₁ : Integrable (fun x ↦ fderiv ℝ χ x v * W1p.value w x) (mu.restrict Omega) :=
-      (W1p.integrable_lineDeriv_mul_value w hC hχc v).congr (.of_forall fun x ↦ by
-        simp only [(hχ.differentiable one_ne_zero x).lineDeriv_eq_fderiv])
-    refine (integral_add hi₁
-      (W1p.integrable_mul_const_inner_gradient w hχ.continuous hχc v)).trans ?_
+    refine (integral_add (W1p.integrable_fderiv_apply_mul_value w hχ hχc v)
+      ((W1p.integrable_mul_inner_gradient w hχ.continuous hχc v).congr
+        (.of_forall fun x ↦ by rw [real_inner_comm]))).trans ?_
     simp only [D, G, ContinuousLinearMap.lpPairing_eq_integral]
     congr 1 <;> apply integral_congr_ae
     · filter_upwards [hD.coeFn_toLp] with x h1
