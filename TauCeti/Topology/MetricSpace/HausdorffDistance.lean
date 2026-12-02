@@ -20,7 +20,10 @@ For a nonempty set in a pseudometric space, the extended distance `Metric.infEDi
 infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
-(`Metric.infDist_eq_iInf_norm_sub`).
+(`Metric.infDist_eq_iInf_norm_sub`). A bound `r ≤ C * dist x y` with `0 ≤ C` at every point `y`
+of a nonempty set passes to `r ≤ C * infDist x s` (`Metric.le_mul_infDist`); this is how
+quasi-optimality estimates against every element of a subspace become estimates against the
+distance to it.
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -93,6 +96,15 @@ theorem sInf_image_infDist_eq_toReal_biInf {X : Type*} [PseudoMetricSpace X] (S 
 theorem infDist_eq_iInf_norm_sub {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {x : E} :
     infDist x s = ⨅ y : s, ‖x - y‖ := by
   simp [infDist_eq_iInf, dist_eq_norm]
+
+/-- A bound `r ≤ C * dist x y` holding for every point `y` of a nonempty set `s`, with `0 ≤ C`,
+passes to the distance from `x` to `s`: `r ≤ C * infDist x s`. For `C = 1` this is one direction
+of Mathlib's `Metric.le_infDist`. -/
+theorem le_mul_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s : Set X} {r C : ℝ}
+    (hC : 0 ≤ C) (hs : s.Nonempty) (h : ∀ y ∈ s, r ≤ C * dist x y) : r ≤ C * infDist x s := by
+  have : Nonempty s := hs.to_subtype
+  rw [infDist_eq_iInf, Real.mul_iInf_of_nonneg hC]
+  exact le_ciInf fun y ↦ h y y.property
 
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
