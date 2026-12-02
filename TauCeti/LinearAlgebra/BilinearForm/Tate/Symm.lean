@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -134,13 +133,12 @@ modulo `2`. -/
 theorem polarBilin_symmDiagonal (B : symmSubmodule R M) :
     polarBilin (symmDiagonal R M B) = 0 := by
   have hB := mem_symmSubmodule.1 B.property
-  refine LinearMap.ext₂ fun x y => ?_
-  rw [polarBilin_apply_apply, polar, symmDiagonal_apply, symmDiagonal_apply, symmDiagonal_apply,
-    ← map_sub, ← map_sub, LinearMap.zero_apply, LinearMap.zero_apply,
-    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-  refine ⟨(B : BilinForm R M) x y, ?_⟩
-  simp only [map_add, LinearMap.add_apply, hB.eq y x]
-  ring
+  -- By definition `symmDiagonal R M B` is `B.toQuadraticMap` composed with reduction modulo `2`.
+  refine (LinearMap.compQuadraticMap_polarBilin (Ideal.span {(2 : R)}).mkQ
+    (B : BilinForm R M).toQuadraticMap).trans ?_
+  rw [BilinMap.polarBilin_toQuadraticMap]
+  ext x y
+  simp [hB.eq y x, ← two_mul]
 
 /-- On a free module every quadratic map to `R ⧸ 2R` with zero polar form is the Wu class of a
 diagonal symmetric form, whose diagonal entries lift the values on a basis. -/
