@@ -354,17 +354,8 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_zero (hsm : ContMDiffOn J I �
     have hdγ : (mextDerivₗ J 1 γV).val ⟨b, hb⟩ = 0 := by
       rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback_subtype_val_apply, hγ]
       exact (val_zero_opens (k := 1 + 1) ⟨b, hb⟩).symm
-    have hzero : (SmoothForm.mpullback m (h'.contMDiff_sectionMapGraph hσc' _ hsVm γV)
-        (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
-          contMDiff_subtypeVal σ)).val ⟨b, hb⟩ = 0 := by
-      rw [h'.mpullback_sectionMapGraph hσc' _ hsVm, AddSubgroupClass.coe_sub, Pi.sub_apply,
-        h.mpullback_restrictSection_apply_eq_zero hsm hs hL, hdγ, sub_zero]
-    have e2 (φ : SmoothForm J V ℝ 2) (hφ : φ.val ⟨b, hb⟩ = 0)
-        (v w : TangentSpace J (⟨b, hb⟩ : V)) : SmoothBundleForm.eval₂ φ ⟨b, hb⟩ v w = 0 := by
-      rw [SmoothBundleForm.eval₂_apply, hφ, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-    have e1 := (SmoothForm.eval₂_mpullback m (h'.contMDiff_sectionMapGraph hσc' _ hsVm γV)
-      (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
-        contMDiff_subtypeVal σ) ⟨b, hb⟩ v w).symm.trans (e2 _ hzero v w)
+    have e1 := h'.eval₂_mfderiv_sectionMapGraph_eq_zero hσc' (h.proj_restrictSection hs) hsVm γV
+      (hdγ.trans (h.mpullback_restrictSection_apply_eq_zero hsm hs hL ⟨b, hb⟩).symm) v w
     have key (u : TangentSpace J b) : mfderiv J I g b u = mfderiv J I m ⟨b, hb⟩ u :=
       (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := ⟨b, hb⟩) hm u).symm
     have hgb : g b = (m ⟨b, hb⟩ : M) := (congrFun hm ⟨b, hb⟩).symm
