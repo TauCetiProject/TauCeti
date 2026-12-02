@@ -30,17 +30,6 @@ open scoped TensorProduct
 
 namespace TauCeti.DualWeylModule
 
-/-- Scaling just row `j` acts diagonally on the Schur coordinates, with eigenvalue
-`z ^ weight T j` on the tableau `T`. -/
-theorem schurMatrix_diagonal_update {R : Type*} [CommRing R] {n : ℕ} (μ : YoungDiagram)
-    [DecidableEq (BoundedSSYT n μ)] (j : Fin n) (z : R) :
-    schurMatrix μ (diagonal (Function.update 1 j z)) =
-      diagonal fun T : BoundedSSYT n μ ↦ z ^ T.weight j := by
-  rw [schurMatrix_diagonal]
-  congr 1
-  funext T
-  simp [Function.update_apply]
-
 /-- The tensor of the Schur actions that scale one marked row in each factor. The shapes,
 marked rows and scalars may vary independently with the factor. -/
 def markedRowScale {R ι : Type*} [CommRing R] {n : ℕ} (μ : ι → YoungDiagram)
@@ -114,21 +103,17 @@ theorem repr_markedRowScale_mul_const (p : R) (u : ι → R)
   simp only [repr_markedRowScale, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
     mul_assoc]
 
-/-- The direct shift multiplies the marked row by `p` on `s`; the mirror shift multiplies it by
-`p⁻¹` on the complement. The tests below apply the inverse shifts. Integrality for the direct
-shift is exactly divisibility of each mirror coordinate by `p` to its total marked-row degree. -/
-theorem forall_repr_markedRowScale_inv_ite_mem_iff (O : Subsemiring R) (p : Rˣ) (s : ι → Bool)
+/-- The coordinates after scaling by `u` are integral exactly when each coordinate after
+scaling by `p * u` is a power of `p` times an integral scalar. The exponent is the total
+marked-row degree of that coordinate. -/
+theorem forall_repr_markedRowScale_mem_iff (O : Subsemiring R) (p : Rˣ) (u : ι → R)
     (x : ⨂[R] w, (BoundedSSYT n (μ w) → R)) :
     let b := Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))
-    (∀ T, b.repr (markedRowScale μ j (fun w ↦ if s w then (↑p⁻¹ : R) else 1) x) T ∈ O) ↔
+    (∀ T, b.repr (markedRowScale μ j u x) T ∈ O) ↔
       ∀ T, ∃ c : O,
-        b.repr (markedRowScale μ j (fun w ↦ if s w then 1 else (p : R)) x) T =
+        b.repr (markedRowScale μ j (fun w ↦ (p : R) * u w) x) T =
           (p : R) ^ (∑ w, (T w).weight (j w)) * (c : R) := by
-  let u : ι → R := fun w ↦ if s w then (↑p⁻¹ : R) else 1
-  have h : (fun w ↦ if s w then 1 else (p : R)) = fun w ↦ (p : R) * u w := by
-    funext w
-    by_cases hw : s w = true <;> simp [u, hw]
-  simp only [h, repr_markedRowScale_mul_const]
+  simp only [repr_markedRowScale_mul_const]
   constructor
   · intro hint T
     exact ⟨⟨_, hint T⟩, rfl⟩

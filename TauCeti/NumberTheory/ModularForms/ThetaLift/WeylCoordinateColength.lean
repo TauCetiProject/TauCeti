@@ -69,31 +69,33 @@ theorem markedRowIntegralVectors_one_le
 
 end Finite
 
-open scoped Classical in
-/-- The colength of the direct marked-row lattice in the mirror lattice divides `p` to the
-sum of the marked-row degrees of all class and tableau coordinates. The evaluations need
-not be independent or surjective. -/
-theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [Fintype C] [PreValuationRing O]
-    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (p : Kˣ) (hp : (p : K) ∈ O)
-    (s : ι → Bool) :
-    (markedRowIntegralVectors μ j O e (fun w ↦ if s w then 1 else (p : K))).ColengthDvd
-      (markedRowIntegralVectors μ j O e (fun w ↦ if s w then (↑p⁻¹ : K) else 1))
+/-- The colength of the marked-row lattice tested at `u` in the one tested at `p * u`
+divides `p` to the sum of the marked-row degrees over all evaluations and tableaux.
+The evaluations need not be independent or surjective. For complementary direct and mirror
+shifts, take `u w` to be `p⁻¹` on the direct factors and `1` on the others. -/
+theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fintype C]
+    [PreValuationRing O] (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K))
+    (p : Kˣ) (hp : (p : K) ∈ O)
+    (u : ι → K) :
+    (markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)).ColengthDvd
+      (markedRowIntegralVectors μ j O e u)
       ((⟨(p : K), hp⟩ : O) ^ ∑ a : C × (∀ w, BoundedSSYT n (μ w)), ∑ w, (a.2 w).weight (j w)) := by
-  classical
-  let M := markedRowIntegralVectors μ j O e (fun w ↦ if s w then 1 else (p : K))
+  let M := markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)
   let q : O := ⟨p, hp⟩
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup K
   let I := C × (∀ w, BoundedSSYT n (μ w))
   let b := Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))
   let f (a : I) : M →ₗ[O] O :=
-    { toFun := fun x ↦ ⟨b.repr (markedRowScale μ j (fun w ↦ if s w then 1 else (p : K))
-        (e a.1 (x : V))) a.2, (mem_markedRowIntegralVectors_iff μ j O e _).mp x.property a.1 a.2⟩
+    { toFun := fun x ↦ ⟨b.repr (markedRowScale μ j (fun w ↦ (p : K) * u w) (e a.1 (x : V))) a.2,
+        (mem_markedRowIntegralVectors_iff μ j O e _).mp x.property a.1 a.2⟩
       map_add' := fun x y ↦ Subtype.ext (by simp [Finsupp.add_apply])
       map_smul' := fun r x ↦ Subtype.ext (by
         simp [Subring.smul_def, Finsupp.smul_apply, smul_eq_mul]) }
   let degree (a : I) := ∑ w, (a.2 w).weight (j w)
   let L : Submodule O M := ⨅ a : I, Submodule.comap (f a) (Ideal.span {q ^ degree a})
   have hc : (⊤ : Submodule O M).ColengthDvd L (q ^ ∑ a : I, degree a) := by
+    -- The single-coordinate bound needs subtraction in `M`. The induced group extends
+    -- the existing additive monoid on `M` definitionally, and does not change `V`.
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup O
     rw [← Finset.prod_pow_eq_pow_sum]
     apply Submodule.ColengthDvd.iInf
     intro a
@@ -103,7 +105,7 @@ theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [Fintype C] [PreValuat
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
   apply (mem_markedRowIntegralVectors_iff μ j O e _).mpr
   intro c
-  apply (forall_repr_markedRowScale_inv_ite_mem_iff μ j O.toSubsemiring p s (e c y)).mpr
+  apply (forall_repr_markedRowScale_mem_iff μ j O.toSubsemiring p u (e c y)).mpr
   intro T
   have hdiv : q ^ degree (c, T) ∣ f (c, T) y :=
     Ideal.mem_span_singleton.mp ((Submodule.mem_iInf _).mp hy (c, T))

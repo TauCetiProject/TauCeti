@@ -305,6 +305,16 @@ theorem schurMatrix_diagonal [DecidableEq (BoundedSSYT N μ)] (x : Fin N → R) 
   rw [mvPolynomialMulLeft_diagonal_bideterminant]
   simp [diagonal_apply, ite_smul, BoundedSSYT.weight_apply]
 
+/-- Scaling just row `j` acts diagonally on the Schur coordinates, with eigenvalue
+`z ^ T.weight j` on the tableau `T`. -/
+theorem schurMatrix_diagonal_update [DecidableEq (BoundedSSYT N μ)] (j : Fin N) (z : R) :
+    schurMatrix μ (diagonal (Function.update 1 j z)) =
+      diagonal fun T : BoundedSSYT N μ ↦ z ^ T.weight j := by
+  rw [schurMatrix_diagonal]
+  congr 1
+  funext T
+  simp [Function.update_apply]
+
 /-- **Homogeneity.** The Schur matrix of `t • z` is `t ^ |μ|` times that of `z`, `|μ|` the number
 of cells of `μ`. -/
 @[simp]
