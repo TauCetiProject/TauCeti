@@ -81,6 +81,8 @@ Borel measurable structure on the scalar field.
   standard basis vectors has norm `√2`.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
+* `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
+  `𝕜 × 𝕜ⁿ` only sees the last `n` coordinates.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
   scalars acting on `𝕜`.
 * `EuclideanSpace.finTwoEquivProd`: the two coordinates identify `𝕜²` isometrically with the `L²`
@@ -482,6 +484,14 @@ theorem consEquivL_symm_single_succ {n : ℕ} (j : Fin n) (a : 𝕜) :
 theorem inner_consEquivL {n : ℕ} (z w : 𝕜 × EuclideanSpace 𝕜 (Fin n)) :
     inner 𝕜 (consEquivL 𝕜 n z) (consEquivL 𝕜 n w) = inner 𝕜 z.1 w.1 + inner 𝕜 z.2 w.2 := by
   simp [PiLp.inner_apply, Fin.sum_univ_succ]
+
+/-- The inner product of `y ∈ 𝕜ⁿ⁺¹ = 𝕜 × 𝕜ⁿ` with a vector `(0, ν)` only sees the last `n`
+coordinates of `y`. -/
+theorem inner_consEquivL_zero {n : ℕ} (y : EuclideanSpace 𝕜 (Fin (n + 1)))
+    (ν : EuclideanSpace 𝕜 (Fin n)) :
+    inner 𝕜 y (consEquivL 𝕜 n (0, ν)) = inner 𝕜 ((consEquivL 𝕜 n).symm y).2 ν := by
+  obtain ⟨z, rfl⟩ := (consEquivL 𝕜 n).surjective y
+  simp [inner_consEquivL]
 
 /-- The squared norm of `𝕜ⁿ⁺¹ = 𝕜 × 𝕜ⁿ` is the sum of the squared norms of the factors. -/
 theorem norm_consEquivL_sq {n : ℕ} (z : 𝕜 × EuclideanSpace 𝕜 (Fin n)) :
