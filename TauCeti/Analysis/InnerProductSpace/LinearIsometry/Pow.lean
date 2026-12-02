@@ -13,7 +13,8 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 The powers of a linear isometry `U` of `E` are compatible with the coercions to linear and
 continuous linear endomorphisms of `E` (`LinearIsometry.toLinearMap_pow`,
 `LinearIsometry.toContinuousLinearMap_pow`). On an inner product space, the inner product
-`⟪Uᵐ f, Uⁿ g⟫` only depends on `n - m` (`LinearIsometry.inner_pow_apply_pow_apply`).
+`⟪Uᵐ f, Uⁿ g⟫` only depends on `n - m` (`LinearIsometry.inner_pow_apply_pow_apply`,
+`LinearIsometry.inner_pow_apply_pow_apply_eq_toNat`).
 -/
 
 public section
@@ -51,5 +52,15 @@ theorem inner_pow_apply_pow_apply (U : E →ₗᵢ[𝕜] E) (f g : E) (m n : ℕ
     ⟪(U ^ m) f, (U ^ n) g⟫_𝕜 = ⟪(U ^ (m - n)) f, (U ^ (n - m)) g⟫_𝕜 := by
   rcases le_total m n with h | h <;> obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h <;>
     simp [pow_add, inner_map_map]
+
+/-- For a linear isometry `U`, the inner product `⟪Uᵐ f, Uⁿ g⟫` written in terms of the integer
+difference `n - m` of the exponents: it equals `⟪U^(m - n) f, U^(n - m) g⟫`, where the two powers
+are the positive and negative parts of `n - m`. -/
+theorem inner_pow_apply_pow_apply_eq_toNat (U : E →ₗᵢ[𝕜] E) (f g : E) (m n : ℕ) :
+    ⟪(U ^ m) f, (U ^ n) g⟫_𝕜 =
+      ⟪(U ^ (-((n : ℤ) - m)).toNat) f, (U ^ ((n : ℤ) - m).toNat) g⟫_𝕜 := by
+  have hmn : (-((n : ℤ) - m)).toNat = m - n := by omega
+  have hnm : ((n : ℤ) - m).toNat = n - m := by omega
+  rw [hmn, hnm, inner_pow_apply_pow_apply]
 
 end LinearIsometry

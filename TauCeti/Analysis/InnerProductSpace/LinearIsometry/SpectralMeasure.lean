@@ -84,10 +84,7 @@ theorem isPositiveDefiniteSub_inner_pow_apply :
   have hcorr (i j : Fin k) :
       ⟪(U ^ (-(v i - v j)).toNat) f, (U ^ (v i - v j).toNat) f⟫_ℂ =
         ⟪(U ^ w j) f, (U ^ w i) f⟫_ℂ := by
-    rw [U.inner_pow_apply_pow_apply f f (w j) (w i)]
-    have hi := hw i
-    have hj := hw j
-    congr 3 <;> omega
+    rw [U.inner_pow_apply_pow_apply_eq_toNat f f (w j) (w i), hw, hw, add_sub_add_right_eq_sub]
   -- The quadratic form is the squared norm of `∑ i, c i • U ^ w i f`.
   have hform : ∑ i, ∑ j, c i * conj (c j) * ⟪(U ^ w j) f, (U ^ w i) f⟫_ℂ =
       ⟪∑ j, c j • (U ^ w j) f, ∑ i, c i • (U ^ w i) f⟫_ℂ := by
@@ -125,8 +122,7 @@ theorem integral_pow_spectralMeasure (n : ℕ) :
 `⟪Uᵐ f, Uⁿ f⟫ = ∫ z^(n - m) dσ_f(z)`. -/
 theorem inner_pow_apply_pow_apply_eq_integral (m n : ℕ) :
     ⟪(U ^ m) f, (U ^ n) f⟫_ℂ = ∫ z : Circle, (z : ℂ) ^ ((n : ℤ) - m) ∂U.spectralMeasure f := by
-  rw [integral_zpow_spectralMeasure, U.inner_pow_apply_pow_apply f f m n]
-  congr 3 <;> omega
+  rw [integral_zpow_spectralMeasure, U.inner_pow_apply_pow_apply_eq_toNat]
 
 /-- The spectral measure is the unique finite measure on the circle whose moments are the
 correlations `⟪f, Uⁿ f⟫`, `n : ℕ`. -/
