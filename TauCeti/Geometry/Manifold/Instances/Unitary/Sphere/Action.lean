@@ -21,17 +21,18 @@ into `EuclideanSpace 𝕜 ι`.
 
 The special unitary group `specialUnitaryGroup ι 𝕜` acts on the unit sphere of `EuclideanSpace 𝕜 ι`
 by matrix-vector multiplication (`Matrix.instMulActionSpecialUnitaryGroupUnitSphere`); for `𝕜 = ℝ`
-this is the action of the special orthogonal group. For each point `x` of the sphere, the orbit
-map `g ↦ g • x` is smooth for the Lie group structure of the group and the manifold structure of
-the sphere (`Matrix.specialUnitaryGroup.contMDiff_smul_unitSphere`): it is the orbit map of the
-unitary group composed with the smooth inclusion of the special unitary group.
+this is the action of the special orthogonal group. The action is jointly smooth for the Lie group
+structure of the group and the manifold structure of the sphere
+(`Matrix.specialUnitaryGroup.instContMDiffSMulUnitSphere`): it is the action of the unitary group
+composed with the smooth inclusion of the special unitary group. In particular every orbit map
+`g ↦ g • x` is smooth (`ContMDiffSMul.contMDiff_smul_const`).
 
 ## Main results
 
 * `Matrix.UnitaryGroup.instContMDiffSMulUnitSphere`: the action of the unitary group on the unit
   sphere is smooth.
-* `Matrix.specialUnitaryGroup.contMDiff_smul_unitSphere`: the orbit map `g ↦ g • x` of a point of
-  the unit sphere under the special unitary group is smooth.
+* `Matrix.specialUnitaryGroup.instContMDiffSMulUnitSphere`: the action of the special unitary group
+  on the unit sphere is jointly smooth.
 -/
 
 public section
@@ -82,16 +83,17 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
-/-- The orbit map `g ↦ g • x` of a point `x` of the unit sphere of `EuclideanSpace 𝕜 ι` under the
-special unitary group is smooth: it is the orbit map of the unitary group, whose action is smooth
+/-- The action of the special unitary group on the unit sphere of `EuclideanSpace 𝕜 ι` is jointly
+smooth: it is the action of the unitary group, which is smooth
 (`Matrix.UnitaryGroup.instContMDiffSMulUnitSphere`), composed with the smooth inclusion of the
 special unitary group into the unitary group. -/
-theorem contMDiff_smul_unitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpace 𝕜 ι) = m + 1)]
-    (x : sphere (0 : EuclideanSpace 𝕜 ι) 1) :
-    ContMDiff (model ι 𝕜) (𝓡 m) ∞ fun g : specialUnitaryGroup ι 𝕜 ↦ g • x :=
-  have h : ContMDiff (Unitary.model (Matrix ι ι 𝕜)) (𝓡 m) ∞ fun A : unitaryGroup ι 𝕜 ↦ A • x :=
-    ContMDiffSMul.contMDiff_smul_const x
-  h.comp isSmoothEmbedding_inclusion_unitaryGroup.contMDiff
+instance instContMDiffSMulUnitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpace 𝕜 ι) = m + 1)] :
+    ContMDiffSMul (model ι 𝕜) (𝓡 m) ∞ (specialUnitaryGroup ι 𝕜)
+      (sphere (0 : EuclideanSpace 𝕜 ι) 1) where
+  contMDiff_smul :=
+    (ContMDiffSMul.contMDiff_smul (I := Unitary.model (Matrix ι ι 𝕜)) (I' := 𝓡 m) (n := ∞)
+      (G := unitaryGroup ι 𝕜) (M := sphere (0 : EuclideanSpace 𝕜 ι) 1)).comp
+      (isSmoothEmbedding_inclusion_unitaryGroup.contMDiff.prodMap contMDiff_id)
 
 end specialUnitaryGroup
 
