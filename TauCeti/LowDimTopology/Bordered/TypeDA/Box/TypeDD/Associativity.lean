@@ -34,10 +34,11 @@ The proof reduces to the associativity with type `D` structures,
 (`TauCeti.TypeDAStructure.reindex_boxTensorTypeD_boxTensorTypeDA`), through the compatibility
 of the box tensor product with the extension by `[I_E]`:
 
-* **`(P ⊠ Q) ⊗ [I_E] = (P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])`**
+* **The coefficients of `(P ⊠ Q) ⊗ [I_E]` are those of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])`**
   (`TauCeti.TypeDAStructure.rTensor_boxTypeDA_coeff_apply`). The coefficient of `(P ⊠ Q) ⊗ [I_E]`
   from `(y ⊗ z) ⊗ u` to `(y' ⊗ z') ⊗ u'` is that of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` from
-  `(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`. On pure tensors `aᵢ ⊗ eᵢ`, a term of the
+  `(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`, between generators carrying the same
+  idempotent of `E` in both factors. On pure tensors `aᵢ ⊗ eᵢ`, a term of the
   right side along a cut of the inputs into blocks and a path of generators `zₜ ⊗ vₜ` of
   `Q ⊗ [I_E]` is the term of `P ⊠ Q` along the same cut and the path `zₜ`, tensored with
   `ιE u (ιE v₀ ε₁ ιE v₁) ⋯ (ιE vₖ₋₁ εₖ ιE vₖ) ιE u'`, where `εₜ` is the ordered product of the
@@ -52,8 +53,9 @@ of the box tensor product with the extension by `[I_E]`:
 
 ## Main results
 
-* `TauCeti.TypeDAStructure.rTensor_boxTypeDA_coeff_apply`: the extension of `P ⊠ Q` by the
-  identity bimodule of `E` is the box tensor product of the extensions.
+* `TauCeti.TypeDAStructure.rTensor_boxTypeDA_coeff_apply`: the coefficients of the extension of
+  `P ⊠ Q` by the identity bimodule of `E` are those of the box tensor product of the extensions
+  on the generators `(y ⊗ u) ⊗ (z ⊗ u)` with matching idempotents of `E`.
 * `TauCeti.TypeDAStructure.reindex_boxTensorTypeDD_boxTensorTypeDA`: associativity
   `(P ⊠_I Q) ⊠ N = P ⊠ (Q ⊠ N)`.
 
@@ -110,12 +112,13 @@ private theorem coeff_blockMatrix_eq_zero_of_lt {n k : ℕ} (a : Fin n → C)
 variable (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0)
 
 include hιo in
-/-- **`(P ⊠ Q) ⊗ [I_E] = (P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])`.** Extending the box tensor product of type `DA`
-bimodules `^B P_A` and `^A Q_C` by the identity bimodule of a differential algebra `E`, whose
-idempotents are orthogonal cycles summing to `1`, gives the box tensor product of the extensions,
-when the operations of `P` vanish from some arity on: the coefficient of `(P ⊠ Q) ⊗ [I_E]` from
+/-- **The coefficients of `(P ⊠ Q) ⊗ [I_E]` are those of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` on
+generators with matching idempotents of `E`.** Let `^B P_A` and `^A Q_C` be type `DA` bimodules,
+where the operations of `P` vanish from some arity on, and let `E` be a differential algebra whose
+idempotents are orthogonal cycles summing to `1`. Then the coefficient of `(P ⊠ Q) ⊗ [I_E]` from
 `(y ⊗ z) ⊗ u` to `(y' ⊗ z') ⊗ u'` is that of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` from
-`(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`. -/
+`(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`, whose two factors carry the same idempotents
+`u` and `u'` of `E`. -/
 theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
     (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C ⊗[R] E) (y y' : Y) (z z' : Z)
     (u u' : U) :
@@ -153,8 +156,7 @@ theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
         rw [coeff_blockMatrix_eq_zero_of_lt P Q a x w (not_le.mp ht), Matrix.zero_apply,
           TensorProduct.zero_tmul, TensorProduct.zero_tmul]
     · rw [ite_eq_right hc, TensorProduct.zero_tmul]
-      refine (Finset.sum_eq_zero fun v _ => ite_eq_right fun h => hc ?_).symm
-      exact ⟨h.1, h.2.1, h.2.2.1.1, h.2.2.2.1⟩
+      exact (Finset.sum_eq_zero fun v _ => ite_eq_right fun h => hc (by tauto)).symm
   simpa only [Matrix.entryLinearMap_apply] using hext
 
 end RTensorBox

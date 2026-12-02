@@ -282,14 +282,9 @@ theorem prod_ofFn_prod_take_drop (l : List M) :
     simp only [Fin.castSucc_zero] at ih
     simp only [Fin.succ_castSucc, ih, Fin.succ_last, ← prod_append]
     -- The two windows are consecutive.
-    have hmono : ∀ t : Fin (k + 2), x 0 ≤ x t := by
-      intro t
-      induction t using Fin.induction with
-      | zero => exact le_rfl
-      | succ t iht => exact iht.trans (hx t)
     have hlast := hx (Fin.last k)
     rw [Fin.succ_last] at hlast
-    rw [take_drop_append_take_drop l (hmono _) hlast]
+    rw [take_drop_append_take_drop l (Fin.monotone_iff_le_succ.mpr hx (Fin.zero_le _)) hlast]
 
 /-- **The ordered product along a cut.** If `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts `b₀, …, bₙ₋₁` into
 the consecutive, possibly empty, blocks `b_{xₜ}, …, b_{xₜ₊₁ - 1}`, the ordered product of the
