@@ -77,8 +77,8 @@ private theorem hasSum_diagonal (z : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
   have h₂ : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
   rw [add_comm k n] at h₁ ⊢
   simp only [mul_pow, inv_pow]
-  field_simp
   rw [neg_pow]
+  field_simp
   ring
 
 /-- The generating function of the Bessel functions of integer order (DLMF 10.12.1): for every
@@ -109,7 +109,9 @@ theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
     simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, neg_neg,
       add_zero]
     simp_rw [mul_comm (x ^ _ / _)]
-    rw [h.tsum_eq, ← inv_zpow', zpow_natCast, Int.cast_neg, besselJ_neg_comm, Int.cast_natCast]
+    -- `J_{−n}(z) = J_n(−z)`, then normalize the powers and casts.
+    rw [h.tsum_eq, Int.cast_neg, besselJ_neg_comm]
+    simp only [inv_pow, zpow_neg, zpow_natCast, Int.cast_natCast]
 
 /-- The Bessel functions of integer order are absolutely summable: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`. -/
 theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ m z‖ :=
@@ -132,14 +134,14 @@ theorem hasSum_exp_mul_I_mul_besselJ (z θ : ℂ) :
 `e^{iz cos θ} = ∑_{m ∈ ℤ} iᵐ e^{imθ} J_m(z)`. -/
 theorem hasSum_I_zpow_mul_exp_mul_I_mul_besselJ (z θ : ℂ) :
     HasSum (fun m : ℤ => I ^ m * exp (m * θ * I) * besselJ m z) (exp (z * cos θ * I)) := by
-  have h := hasSum_besselJ_generating z (mul_ne_zero I_ne_zero (exp_ne_zero (θ * I)))
-  -- `i e^{iθ} + i e^{-iθ} = 2i cos θ`.
-  have harg : z / 2 * (I * exp (θ * I) - -I * exp (-(θ * I))) = z * cos θ * I := by
-    rw [← neg_mul]
-    linear_combination -(z / 2 * I) * two_cos θ
-  rw [mul_inv, inv_I, ← exp_neg, harg] at h
+  -- Shift the expansion in `sin` by `π/2`: `sin (θ + π/2) = cos θ` and
+  -- `e^{im(θ + π/2)} = iᵐ e^{imθ}`.
+  have h := hasSum_exp_mul_I_mul_besselJ z (θ + π / 2)
+  rw [sin_add_pi_div_two] at h
   refine h.congr_fun fun m => ?_
-  rw [mul_zpow, ← exp_intCast_mul, mul_assoc (m : ℂ)]
+  rw [show (m : ℂ) * (θ + π / 2) * I = m * θ * I + m * (π / 2 * I) by ring, exp_add,
+    exp_intCast_mul, exp_pi_div_two_mul_I]
+  ring
 
 /-- The bilateral cosine series `∑_{m ∈ ℤ} cos mθ J_m(z) = cos(z sin θ)`. -/
 private theorem hasSum_cos_mul_besselJ_int (z θ : ℂ) :
@@ -219,7 +221,9 @@ private theorem hasSum_besselJ_even_of_int {z s : ℂ} {c : ℤ → ℂ} (hc : �
   · funext k
     -- The order of the term `k + 1` is `2k + 2`.
     have hk : ((2 * (k + 1) + 0 : ℕ) : ℤ) = 2 * k + 2 := by push_cast; ring
-    rw [hk, Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+    rw [hk]
+    push_cast
+    ring
   · simp only [Finset.sum_range_one, mul_zero, add_zero, Nat.cast_zero, Int.cast_zero]
     ring
 
@@ -234,7 +238,9 @@ private theorem hasSum_besselJ_odd_of_int {z s : ℂ} {c : ℤ → ℂ} (hc : Fu
   convert h₁ using 3 with k
   -- The order of the term `k` is `2k + 1`.
   have hk : ((2 * k + 1 : ℕ) : ℤ) = 2 * k + 1 := by push_cast; ring
-  rw [hk, Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast, Int.cast_one]
+  rw [hk]
+  push_cast
+  ring
 
 /-- The Jacobi–Anger cosine series in `sin θ` (DLMF 10.12.2):
 `cos(z sin θ) = J₀(z) + 2 ∑_{k ≥ 1} cos 2kθ J_{2k}(z)`. At `θ = 0` it is DLMF 10.12.4,

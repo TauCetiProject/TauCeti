@@ -41,13 +41,13 @@ def subNatNatFiberEquiv (n : ℤ) : ℕ ≃ ((fun p : ℕ × ℕ => (p.1 : ℤ) 
     apply Prod.ext <;> dsimp <;> omega
 
 /-- The `k`-th pair with integer difference `n` is `(k + n.toNat, k + (-n).toNat)`. -/
-@[simp]
+@[simp, grind =]
 theorem subNatNatFiberEquiv_apply (n : ℤ) (k : ℕ) :
     (subNatNatFiberEquiv n k : ℕ × ℕ) = (k + n.toNat, k + (-n).toNat) :=
   (rfl)
 
 /-- The index of a pair with integer difference `n` is the smaller of its two entries. -/
-@[simp]
+@[simp, grind =]
 theorem subNatNatFiberEquiv_symm_apply (n : ℤ)
     (p : ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n})) :
     (subNatNatFiberEquiv n).symm p = min p.val.1 p.val.2 :=
