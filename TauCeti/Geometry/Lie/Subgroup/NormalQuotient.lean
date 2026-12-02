@@ -171,8 +171,13 @@ theorem injective_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N) :
     letI := quotientChartedSpaceOfIsClosed I hN
     Injective (quotientLiftSmoothHom hN φ hφ.ge) := by
-  subst hφ
-  exact QuotientGroup.kerLift_injective φ.toMonoidHom
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  intro x y h
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
+  rw [quotientLiftSmoothHom_mk, quotientLiftSmoothHom_mk] at h
+  rw [QuotientGroup.eq, ← hφ, MonoidHom.mem_ker]
+  simp [h]
 
 /-- **Uniqueness of the descended homomorphism.** A smooth homomorphism `G ⧸ N → G'` that sends
 the class of every `g` to `φ g` is `Subgroup.quotientLiftSmoothHom`. -/
@@ -386,7 +391,8 @@ theorem quotientKerDiffeomorph_mk [N.Normal] (hN : IsClosed (N : Set G))
     letI := quotientChartedSpaceOfIsClosed I hN
     quotientKerDiffeomorph I hN φ hφ hsurj hlie (g : G ⧸ N) = φ g := by
   let _ := quotientChartedSpaceOfIsClosed I hN
-  exact congrFun (IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _) (g : G ⧸ N)
+  exact (congrFun (IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _) (g : G ⧸ N)).trans
+    (quotientLiftSmoothHom_mk hN φ hφ.ge g)
 
 /-- The inverse of the first isomorphism theorem for Lie groups sends `φ g` to the class of `g`. -/
 @[simp]
