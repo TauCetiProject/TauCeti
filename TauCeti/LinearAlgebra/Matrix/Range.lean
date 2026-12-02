@@ -89,6 +89,8 @@ vanishing on the range is a dot product with such a `z`.
   supported on the top row.
 * `Matrix.mem_range_mulVecLin_iff_forall_vecMul_eq_zero`: over a field, `v` is in the column range
   of `A` if and only if `z ⬝ᵥ v = 0` whenever `z ᵥ* A = 0`.
+* `Matrix.mem_range_mulVecLin_transpose_iff`: over a field, the row space of `A` (the range of
+  `Aᵀ`) consists of the vectors orthogonal to the kernel of `A` for the dot product.
 * `Matrix.forall_mulVec_mem_span_singleton_iff`: the column range of `A` lies in the line spanned
   by `y` if and only if `A` is an outer product `vecMulVec y ξ`.
 -/
@@ -208,6 +210,15 @@ theorem mem_range_mulVecLin_iff_forall_vecMul_eq_zero (A : Matrix m n K) (v : m 
     have := (Submodule.mem_dualAnnihilator _).mp hφ _ (LinearMap.mem_range_self _ (Pi.single j 1))
     rwa [dotProductEquiv_apply_apply, mulVecLin_apply, dotProduct_mulVec,
       dotProduct_single_one] at this
+
+/-- **The row space is the orthogonal complement of the kernel.** Over a field, a vector lies in
+the range of `Aᵀ` exactly when its dot product with every vector of the kernel of `A` vanishes.
+This is the Fredholm alternative `Matrix.mem_range_mulVecLin_iff_forall_vecMul_eq_zero` for
+`Aᵀ`. -/
+theorem mem_range_mulVecLin_transpose_iff (A : Matrix m n K) (f : n → K) :
+    f ∈ LinearMap.range Aᵀ.mulVecLin ↔ ∀ g ∈ LinearMap.ker A.mulVecLin, f ⬝ᵥ g = 0 := by
+  simp_rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero, LinearMap.mem_ker, mulVecLin_apply,
+    vecMul_transpose, dotProduct_comm _ f]
 
 omit [Fintype n] in
 /-- A matrix over a field with linearly independent columns has a left inverse. -/
