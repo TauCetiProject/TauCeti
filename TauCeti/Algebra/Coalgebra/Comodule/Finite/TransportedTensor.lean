@@ -137,10 +137,8 @@ noncomputable def ofBifunctorIso : (ofBifunctor T e he).bifunctor ≅ T :=
   NatIso.ofComponents
     (fun P => FGComoduleCat.isoOfLinearEquiv (e P.1 P.2) (map_ofBifunctor_coact T e he P.1 P.2))
     fun g => by
-      apply ObjectProperty.hom_ext
-      apply Comodule.Hom.toLinearMap_injective
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        ComoduleCat.toLinearMap_comp, ComoduleCat.toLinearMap_comp, bifunctor_map_toLinearMap]
+      apply FGComoduleCat.hom_ext_toLinearMap
+      rw [FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_comp, bifunctor_map_toLinearMap]
       -- The linear maps underlying the components are the given `e`, by definition.
       exact (he g.1 g.2).symm
 
@@ -201,8 +199,7 @@ theorem map_transportedTensorEquiv {M M' N N' : FGComoduleCat.{u, u, u} k B}
       (E.functor.map (E.inverse.map f)).hom.toLinearMap ∘ₗ
           (E.counitInv.app M).hom.toLinearMap =
         (E.counitInv.app M').hom.toLinearMap ∘ₗ f.hom.toLinearMap := by
-    simpa only [Functor.id_map, Functor.comp_map, ObjectProperty.FullSubcategory.comp_hom,
-      ComoduleCat.toLinearMap_comp] using
+    simpa only [Functor.id_map, Functor.comp_map, FGComoduleCat.toLinearMap_comp] using
       congrArg (fun a => a.hom.toLinearMap) (E.counitInv.naturality f).symm
   rw [transportedTensorEquiv_toLinearMap, transportedTensorEquiv_toLinearMap,
     ← LinearMap.comp_assoc, E.functor.map_fiberTensorEquiv, LinearMap.comp_assoc,
@@ -245,8 +242,7 @@ theorem map_fiberTensorEquiv_coact (X Y : C) :
         E.functor.map (E.unitInv.app X ⊗ₘ E.unitInv.app Y) = 𝟙 _ := by
       rw [← Functor.map_comp, tensorHom_comp_tensorHom]
       simp
-    simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
-      ComoduleCat.toLinearMap_comp, ComoduleCat.toLinearMap_id] using
+    simpa only [FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id] using
       congrArg (fun a => a.hom.toLinearMap) h
   have hρ := E.map_transportedTensorEquiv_coact ω θ (E.functor.obj X) (E.functor.obj Y)
   have hk := (E.functor.map (E.unitInv.app X ⊗ₘ E.unitInv.app Y)).hom.map_coact
@@ -290,7 +286,7 @@ theorem transportedTensorCoaction_linearMap_unique (F : B ⊗[k] B →ₗ[k] B)
     Comodule.Hom k B M (E.functor.obj (E.inverse.obj M)) := (E.counitInv.app M).hom
   have hc (M : FGComoduleCat.{u, u, u} k B) (m : M) : c M (d M m) = m := by
     have h := congrArg (fun a => a.hom.toLinearMap) (E.counitIso.inv_hom_id_app M)
-    simp only [ObjectProperty.FullSubcategory.comp_hom, ComoduleCat.toLinearMap_comp] at h
+    rw [FGComoduleCat.toLinearMap_comp] at h
     exact LinearMap.congr_fun h m
   have hm := Comodule.matrixCoefficient_map (c M) φ (d M m)
   have hn := Comodule.matrixCoefficient_map (c N) ψ (d N n)
@@ -333,7 +329,7 @@ theorem transportedTensorIso_hom_app_toLinearMap
     ((E.transportedTensorIso ω θ).hom.app P).hom.toLinearMap =
       (E.transportedTensorEquiv ω θ P.1 P.2).symm.toLinearMap := by
   rw [transportedTensorIso, Iso.trans_hom, NatTrans.comp_app,
-    ObjectProperty.FullSubcategory.comp_hom, ComoduleCat.toLinearMap_comp, Iso.symm_hom,
+    FGComoduleCat.toLinearMap_comp, Iso.symm_hom,
     TensorCoaction.bifunctorIso_hom_app_toLinearMap,
     TensorCoaction.ofBifunctorIso_inv_app_toLinearMap]
   -- The identity is between two bundlings of the same space `P.1 ⊗ P.2`.
@@ -346,7 +342,7 @@ theorem transportedTensorIso_inv_app_toLinearMap
     ((E.transportedTensorIso ω θ).inv.app P).hom.toLinearMap =
       (E.transportedTensorEquiv ω θ P.1 P.2).toLinearMap := by
   rw [transportedTensorIso, Iso.trans_inv, NatTrans.comp_app,
-    ObjectProperty.FullSubcategory.comp_hom, ComoduleCat.toLinearMap_comp, Iso.symm_inv,
+    FGComoduleCat.toLinearMap_comp, Iso.symm_inv,
     TensorCoaction.bifunctorIso_inv_app_toLinearMap,
     TensorCoaction.ofBifunctorIso_hom_app_toLinearMap]
   -- The identity is between two bundlings of the same space `P.1 ⊗ P.2`.
