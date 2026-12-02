@@ -43,8 +43,10 @@ holomorphic spheres.
   (`TauCeti.ComplexProjectiveSpace.exists_sphereIntegral_fubiniStudyForm_eq_natCast`), at least
   `1` when the sphere is not constant
   (`TauCeti.ComplexProjectiveSpace.one_le_sphereIntegral_fubiniStudyForm`).
-* **The line class is indecomposable.** If the areas of finitely many holomorphic spheres add up
-  to `1`, exactly one of them is not constant
+* **The line class is indecomposable.** Since every nonconstant holomorphic sphere has area at
+  least `1`, the results on families of spheres of total area less than twice a minimal area
+  (`TauCeti.existsUnique_not_forall_eq_of_sum_sphereIntegral_lt`) apply with minimal area `1`: if
+  the areas of finitely many holomorphic spheres add up to `1`, exactly one of them is not constant
   (`TauCeti.ComplexProjectiveSpace.existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one`), and
   it has area `1`
   (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_one_of_sum_eq_one`), so it
@@ -246,59 +248,35 @@ variable {ι : Type*} [Fintype ι] {u : ι → OnePoint ℂ → ComplexProjectiv
       (ComplexProjectiveSpace (n + 1))) (u i))
 include hu hhol
 
-/-- The areas `kᵢ` of a family of holomorphic spheres of total area one, read in `ℕ`: exactly one
-of them is `1`, and the others vanish. -/
-private theorem exists_eq_one_and_forall_ne_eq_zero
-    (hsum : ∑ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u i OnePoint.infty)
-      (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1) :
-    ∃ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u i OnePoint.infty)
-        (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1 ∧
-      ∀ j ≠ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u j OnePoint.infty)
-        (HomotopyGroup.map ⟨u j, (hu j).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 0 := by
-  classical
-  choose k hk using fun i ↦ exists_sphereIntegral_fubiniStudyForm_eq_natCast (hu i) (hhol i)
-  simp_rw [hk] at hsum ⊢
-  rw [← Nat.cast_sum, Nat.cast_eq_one] at hsum
-  -- Some area is nonzero, hence it is the whole sum `1`, and the others vanish.
-  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (f := k)
-    (by rw [hsum]; exact one_ne_zero)
-  have hrest := Finset.add_sum_erase Finset.univ k (Finset.mem_univ i)
-  rw [hsum] at hrest
-  have hki : k i = 1 := by omega
-  rw [hki, add_eq_left, Finset.sum_eq_zero_iff] at hrest
-  exact ⟨i, by rw [hki, Nat.cast_one], fun j hj ↦ by
-    rw [hrest j (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩), Nat.cast_zero]⟩
-
 /-- **Exactly one sphere of a family of total area one is not constant.** If the Fubini–Study
 areas of finitely many smooth holomorphic maps `uᵢ` of the Riemann sphere to `CPⁿ⁺¹` add up to
 `1`, as for the components of a genus-zero stable map in the line class, exactly one `uᵢ` is not
-constant. -/
+constant. This is `TauCeti.existsUnique_not_forall_eq_of_sum_sphereIntegral_lt` for the minimal
+area `1` (`TauCeti.ComplexProjectiveSpace.one_le_sphereIntegral_fubiniStudyForm`). -/
 theorem existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one
     (hsum : ∑ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u i OnePoint.infty)
       (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1) :
-    ∃! i, ¬ ∀ z z', u i z = u i z' := by
-  have hzero (j : ι) := sphereIntegral_fubiniStudyForm_eq_zero_iff (hu j) (hhol j)
-  obtain ⟨i, hi, hj⟩ := exists_eq_one_and_forall_ne_eq_zero hu hhol hsum
-  refine ⟨i, fun h ↦ one_ne_zero (hi.symm.trans ((hzero i).2 h)), fun j hnc ↦ ?_⟩
-  by_contra hji
-  exact hnc ((hzero j).1 (hj j hji))
+    ∃! i, ¬ ∀ z z', u i z = u i z' :=
+  existsUnique_not_forall_eq_of_sum_sphereIntegral_lt hu hhol compatible_fubiniStudyForm.tames
+    (isSymplectic_fubiniStudyForm (n := n + 1)).isClosed
+    (fun _ hw hwhol hnc ↦ one_le_sphereIntegral_fubiniStudyForm hw hwhol hnc)
+    (by rw [hsum]; norm_num) (by rw [hsum]; exact one_pos)
 
 /-- **The nonconstant sphere of a family of total area one has area one.** If the Fubini–Study
 areas of finitely many smooth holomorphic maps `uᵢ` of the Riemann sphere to `CPⁿ⁺¹` add up to
 `1`, a nonconstant `uᵢ` has area `1`: by
 `TauCeti.ComplexProjectiveSpace.homotopyGroupTransport_eq_lineClass_iff`, it represents the line
-class. -/
+class. This is `TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt` for the minimal area `1`. -/
 theorem sphereIntegral_fubiniStudyForm_eq_one_of_sum_eq_one
     (hsum : ∑ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u i OnePoint.infty)
       (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1)
     {i : ι} (hi : ¬ ∀ z z', u i z = u i z') :
     sphereIntegral (fubiniStudyForm (n + 1)).val (u i OnePoint.infty)
-      (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1 := by
-  -- Every sphere other than the one of area `1` has area `0`, so it is constant.
-  obtain ⟨j, hj, h0⟩ := exists_eq_one_and_forall_ne_eq_zero hu hhol hsum
-  by_cases hij : i = j
-  · exact hij ▸ hj
-  · exact absurd ((sphereIntegral_fubiniStudyForm_eq_zero_iff (hu i) (hhol i)).1 (h0 i hij)) hi
+      (HomotopyGroup.map ⟨u i, (hu i).continuous⟩ rfl ⟦riemannSphereSquare⟧) = 1 :=
+  (sphereIntegral_eq_sum_of_sum_sphereIntegral_lt hu hhol compatible_fubiniStudyForm.tames
+    (isSymplectic_fubiniStudyForm (n := n + 1)).isClosed
+    (fun _ hw hwhol hnc ↦ one_le_sphereIntegral_fubiniStudyForm hw hwhol hnc)
+    (by rw [hsum]; norm_num) hi).trans hsum
 
 end Family
 

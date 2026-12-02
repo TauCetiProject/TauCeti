@@ -24,7 +24,9 @@ import TauCeti.Topology.MetricSpace.Holder
 For a real function `γ` on a real normed space `E` and a vector `ν`, the shear
 `TauCeti.shearAlong γ ν z = z + γ z • ν` moves each point along `ν` by the height `γ z`. When `γ`
 is invariant under translation along `ν`, the shear by `-γ` inverts it
-(`TauCeti.shearAlong_neg_shearAlong`, `TauCeti.shearAlong_shearAlong_neg`), and for a unit vector
+(`TauCeti.shearAlong_neg_shearAlong`, `TauCeti.shearAlong_shearAlong_neg`), so if `s` is the
+preimage of `t` under the shear, `t` is the preimage of `s` under the inverse shear
+(`TauCeti.eq_preimage_shearAlong_neg_of_eq_preimage`), and for a unit vector
 `ν` in an inner product space it raises the height `⟪y, ν⟫` by `γ y`
 (`TauCeti.real_inner_shearAlong`), so it carries the height `⟪y, ν⟫` to the height
 `⟪x, ν⟫ - γ x` above the graph of `γ` (`TauCeti.real_inner_shearAlong_sub`). So it flattens
@@ -101,6 +103,13 @@ theorem neg_apply_add_smul_eq (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x
 theorem injective_shearAlong (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
     Function.Injective (shearAlong γ ν) :=
   Function.LeftInverse.injective (g := shearAlong (-γ) ν) (shearAlong_neg_shearAlong hγν)
+
+/-- If `s` is the preimage of `t` under the shear by `γ`, then `t` is the preimage of `s` under the
+inverse shear by `-γ`, when `γ` is invariant along `ν`. -/
+theorem eq_preimage_shearAlong_neg_of_eq_preimage (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    {s t : Set E} (h : s = shearAlong γ ν ⁻¹' t) : t = shearAlong (-γ) ν ⁻¹' s := by
+  ext x
+  rw [h, mem_preimage, mem_preimage, shearAlong_shearAlong_neg hγν]
 
 end Module
 

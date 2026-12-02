@@ -22,6 +22,9 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 * `AddChar.map_sum_eq_prod`: an additive character turns finite sums into products.
 * `AddChar.apply_eq_prod_single`: an additive character of a finite product of additive monoids is
   the product of its values on the components.
+* `AddChar.map_mul_map_neg`, `AddChar.map_neg_mul_map`: `ψ a * ψ (-a) = 1` for a character of an
+  additive group with values in any monoid, where Mathlib's `AddChar.map_neg_eq_inv` needs a
+  division monoid.
 * `AddChar.map_eq_one_of_add_eq_zero`: an additive character trivial at `x` is trivial at every
   additive left inverse of `x`, even over a monoid.
 * `AddChar.pow_char_eq_one`: every additive character on a ring of characteristic `p`, such as
@@ -101,6 +104,18 @@ theorem AddChar.map_eq_one_of_add_eq_zero {A M : Type*} [AddMonoid A] [Monoid M]
     (ψ : AddChar A M) {x y : A} (hx : ψ x = 1) (hxy : y + x = 0) : ψ y = 1 :=
   calc ψ y = ψ y * ψ x := by rw [hx, mul_one]
     _ = 1 := by rw [← AddChar.map_add_eq_mul, hxy, AddChar.map_zero_eq_one]
+
+/-- The values of an additive character at `a` and `-a` multiply to `1`, in any monoid. -/
+@[simp]
+theorem AddChar.map_mul_map_neg {A M : Type*} [AddGroup A] [Monoid M] (ψ : AddChar A M) (a : A) :
+    ψ a * ψ (-a) = 1 := by
+  rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
+
+/-- The values of an additive character at `-a` and `a` multiply to `1`, in any monoid. -/
+@[simp]
+theorem AddChar.map_neg_mul_map {A M : Type*} [AddGroup A] [Monoid M] (ψ : AddChar A M) (a : A) :
+    ψ (-a) * ψ a = 1 := by
+  rw [← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one]
 
 /-- **The Galois action on an additive character.** If `ψ ^ n = 1` and a monoid endomorphism `σ`
 of a domain sends a primitive `n`-th root of unity `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`: every
