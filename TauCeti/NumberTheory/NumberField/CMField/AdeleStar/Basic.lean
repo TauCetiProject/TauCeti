@@ -161,6 +161,12 @@ theorem star_mem_integralAdeles_iff {a : 𝔸ᶠ[E]} :
   rw [← coe_finiteAdeleConj, finiteAdeleConj_def]
   exact finiteAdeleEquiv_mem_integralAdeles_iff _
 
+/-- Complex conjugation preserves the image of the integral finite adeles in the scalar module. -/
+theorem star_algebraMap_integralAdeles_mem_one (r : FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    star (algebraMap (FiniteAdeleRing.integralAdeles (𝓞 E) E) 𝔸ᶠ[E] r) ∈
+      (1 : Submodule (FiniteAdeleRing.integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) :=
+  Submodule.mem_one.mpr ⟨⟨_, star_mem_integralAdeles_iff.mpr r.property⟩, rfl⟩
+
 /-- If `q` clears a finite idele `u` and `a` clears its inverse, then `a * q` clears
 `star u / u`. -/
 theorem _root_.Units.natCast_mul_star_div_mem_integralAdeles (u : 𝔸ᶠ[E]ˣ) {a q : ℕ}

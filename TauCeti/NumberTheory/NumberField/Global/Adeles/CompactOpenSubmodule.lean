@@ -61,13 +61,12 @@ theorem exists_basis_span_eq_of_isCompact_of_isOpen {L : Submodule Ô (ι → �
   let e : (ι → 𝔸ᶠ[E]) ≃ₗ[𝔸ᶠ[E]] (ι → 𝔸ᶠ[E]) :=
     (Matrix.toLin'OfInv (Units.inv_mul g) (Units.mul_inv g)).trans
       (LinearEquiv.smulOfUnit (M := ι → 𝔸ᶠ[E]) u⁻¹)
+  have he (v : ι → 𝔸ᶠ[E]) : e v = (↑u⁻¹ : 𝔸ᶠ[E]) • ((g : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v) := rfl
   let b := (Pi.basisFun 𝔸ᶠ[E] ι).map e
   have hb (j : ι) : f (A.col j) = b j := by
-    apply funext
-    intro i
-    simp [b, e, hf, hg, Pi.basisFun_apply, Matrix.toLin'OfInv, LinearEquiv.smulOfUnit,
-      Matrix.toLin'_apply, Matrix.col_apply]
-    rfl
+    funext i
+    simp only [b, Basis.map_apply, Pi.basisFun_apply, he, mulVec_single_one, hg, Pi.smul_apply,
+      smul_eq_mul, hf, Matrix.col_apply, Matrix.map_apply, Subalgebra.algebraMap_apply]
   have hsurj : N.map f = L := by
     refine le_antisymm (Submodule.map_comap_le f L) fun x hx ↦ ?_
     let y : ι → Ô := fun i ↦ ⟨x i * ↑u, hu ▸ hden _ (Set.mem_iUnion.2 ⟨i, x, hx, rfl⟩)⟩
