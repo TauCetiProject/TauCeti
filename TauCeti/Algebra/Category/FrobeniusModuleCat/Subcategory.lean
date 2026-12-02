@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
+public import TauCeti.Algebra.Category.ModuleCat.FreeFinite
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import Mathlib.RingTheory.LocalRing.Module
@@ -19,7 +20,7 @@ Let `S` be a commutative ring with an endomorphism `σ : S →+* S`. This file d
 standard full subcategories of `TauCeti.FrobeniusModuleCat σ` determined by properties of the
 underlying `S`-module:
 
-* `TauCeti.FrobeniusModuleCat.isFinite σ`: finitely generated linearized Frobenius modules;
+* `TauCeti.FrobeniusModuleCat.isFG σ`: finitely generated linearized Frobenius modules;
 * `TauCeti.FrobeniusModuleCat.isFiniteProjective σ`: finite projective linearized Frobenius
   modules;
 * `TauCeti.FrobeniusModuleCat.isFiniteFree σ`: finite free linearized Frobenius modules.
@@ -33,7 +34,7 @@ projective (respectively finite free) linearized Frobenius module is again finit
 `(isFiniteFree σ).FullSubcategory` rigid symmetric monoidal categories.
 
 The forgetful functors to the corresponding subcategories of `ModuleCat S`
-(`TauCeti.FrobeniusModuleCat.forgetFinite` and `TauCeti.FrobeniusModuleCat.forgetFiniteProjective`)
+(`TauCeti.FrobeniusModuleCat.forgetFG` and `TauCeti.FrobeniusModuleCat.forgetFiniteProjective`)
 are faithful and reflect isomorphisms, and `forgetFiniteProjective` is braided monoidal.
 
 ## References
@@ -55,7 +56,7 @@ section Properties
 variable {S : Type u} [CommRing S] (σ : S →+* S)
 
 /-- The property of a linearized Frobenius module having a finitely generated underlying module. -/
-def isFinite : ObjectProperty (FrobeniusModuleCat σ) :=
+def isFG : ObjectProperty (FrobeniusModuleCat σ) :=
   fun M ↦ Module.Finite S M.carrier
 
 /-- The property of a linearized Frobenius module having a finite projective underlying module. -/
@@ -68,8 +69,8 @@ def isFiniteFree : ObjectProperty (FrobeniusModuleCat σ) :=
 
 variable {σ}
 
-@[simp] theorem isFinite_iff {M : FrobeniusModuleCat σ} :
-    isFinite σ M ↔ Module.Finite S M.carrier := Iff.rfl
+@[simp] theorem isFG_iff {M : FrobeniusModuleCat σ} :
+    isFG σ M ↔ Module.Finite S M.carrier := Iff.rfl
 
 @[simp] theorem isFiniteProjective_iff {M : FrobeniusModuleCat σ} :
     isFiniteProjective σ M ↔ Module.Finite S M.carrier ∧ Module.Projective S M.carrier := Iff.rfl
@@ -78,9 +79,9 @@ variable {σ}
     isFiniteFree σ M ↔ Module.Finite S M.carrier ∧ Module.Free S M.carrier := Iff.rfl
 
 variable (σ) in
-/-- `isFinite` is the inverse image of `ModuleCat.isFG` along the forgetful functor. -/
-theorem isFinite_eq_inverseImage :
-    isFinite σ = (ModuleCat.isFG S).inverseImage (forget σ) := by
+/-- `isFG` is the inverse image of `ModuleCat.isFG` along the forgetful functor. -/
+theorem isFG_eq_inverseImage :
+    isFG σ = (ModuleCat.isFG S).inverseImage (forget σ) := by
   ext M
   exact (ModuleCat.isFG_iff M.carrier).symm
 
@@ -92,8 +93,15 @@ theorem isFiniteProjective_eq_inverseImage :
   ext M
   exact (finiteProjectiveModules_iff).symm
 
-instance (M : (isFinite σ).FullSubcategory) : Module.Finite S M.obj.carrier :=
-  isFinite_iff.mp M.property
+variable (σ) in
+/-- Finite freeness is the inverse image of the corresponding module property under `forget σ`. -/
+theorem isFiniteFree_eq_inverseImage :
+    isFiniteFree σ = (isFreeFiniteModule S).inverseImage (forget σ) := by
+  ext M
+  exact and_comm.trans (isFreeFiniteModule_iff (M := M.carrier)).symm
+
+instance (M : (isFG σ).FullSubcategory) : Module.Finite S M.obj.carrier :=
+  isFG_iff.mp M.property
 
 instance (M : (isFiniteProjective σ).FullSubcategory) : Module.Finite S M.obj.carrier :=
   (isFiniteProjective_iff.mp M.property).1
@@ -107,9 +115,9 @@ instance (M : (isFiniteFree σ).FullSubcategory) : Module.Finite S M.obj.carrier
 instance (M : (isFiniteFree σ).FullSubcategory) : Module.Free S M.obj.carrier :=
   (isFiniteFree_iff.mp M.property).2
 
-instance : (isFinite σ).IsStableUnderRetracts where
+instance : (isFG σ).IsStableUnderRetracts where
   of_retract {M N} h hN := by
-    rw [isFinite_eq_inverseImage] at hN ⊢
+    rw [isFG_eq_inverseImage] at hN ⊢
     exact (ModuleCat.isFG S).prop_of_retract (h.map (forget σ)) hN
 
 instance : (isFiniteProjective σ).IsStableUnderRetracts where
@@ -117,12 +125,9 @@ instance : (isFiniteProjective σ).IsStableUnderRetracts where
     rw [isFiniteProjective_eq_inverseImage] at hN ⊢
     exact (finiteProjectiveModules S).prop_of_retract (h.map (forget σ)) hN
 
-instance : (isFiniteFree σ).IsClosedUnderIsomorphisms where
-  of_iso {M N} e hM := by
-    have : Module.Finite S M.carrier := (isFiniteFree_iff.mp hM).1
-    have : Module.Free S M.carrier := (isFiniteFree_iff.mp hM).2
-    let e' : M.carrier ≃ₗ[S] N.carrier := ((forget σ).mapIso e).toLinearEquiv
-    exact isFiniteFree_iff.mpr ⟨Module.Finite.equiv e', Module.Free.of_equiv e'⟩
+instance : (isFiniteFree σ).IsClosedUnderIsomorphisms := by
+  rw [isFiniteFree_eq_inverseImage]
+  infer_instance
 
 variable (σ) in
 /-- Every finite free linearized Frobenius module is finite projective. -/
@@ -133,13 +138,13 @@ theorem isFiniteFree_le_isFiniteProjective : isFiniteFree σ ≤ isFiniteProject
 
 variable (σ) in
 /-- Every finite projective linearized Frobenius module is finite. -/
-theorem isFiniteProjective_le_isFinite : isFiniteProjective σ ≤ isFinite σ :=
-  fun _ hM ↦ isFinite_iff.mpr (isFiniteProjective_iff.mp hM).1
+theorem isFiniteProjective_le_isFG : isFiniteProjective σ ≤ isFG σ :=
+  fun _ hM ↦ isFG_iff.mpr (isFiniteProjective_iff.mp hM).1
 
 variable (σ) in
 /-- Every finite free linearized Frobenius module is finite. -/
-theorem isFiniteFree_le_isFinite : isFiniteFree σ ≤ isFinite σ :=
-  (isFiniteFree_le_isFiniteProjective σ).trans (isFiniteProjective_le_isFinite σ)
+theorem isFiniteFree_le_isFG : isFiniteFree σ ≤ isFG σ :=
+  (isFiniteFree_le_isFiniteProjective σ).trans (isFiniteProjective_le_isFG σ)
 
 variable (σ) in
 /-- Over a local ring, finite projective linearized Frobenius modules are finite free. -/
@@ -155,13 +160,13 @@ section Field
 variable {K : Type u} [Field K] (σK : K →+* K)
 
 /-- Over a field, every finite linearized Frobenius module is finite projective. -/
-theorem isFinite_eq_isFiniteProjective : isFinite σK = isFiniteProjective σK := by
+theorem isFG_eq_isFiniteProjective : isFG σK = isFiniteProjective σK := by
   ext M
   exact ⟨fun h ↦ ⟨h, inferInstance⟩, fun h ↦ h.1⟩
 
 /-- Over a field, every finite linearized Frobenius module is finite free. -/
-theorem isFinite_eq_isFiniteFree : isFinite σK = isFiniteFree σK :=
-  (isFinite_eq_isFiniteProjective σK).trans (isFiniteProjective_eq_isFiniteFree σK)
+theorem isFG_eq_isFiniteFree : isFG σK = isFiniteFree σK :=
+  (isFG_eq_isFiniteProjective σK).trans (isFiniteProjective_eq_isFiniteFree σK)
 
 end Field
 
@@ -171,36 +176,24 @@ section Monoidal
 
 variable {S : Type u} [CommRing S] (σ : S →+* S)
 
-instance isMonoidal_isFinite : (isFinite σ).IsMonoidal where
-  prop_unit := isFinite_iff.mpr (Module.Finite.self S)
-  prop_tensor M N hM hN := by
-    have : Module.Finite S M.carrier := isFinite_iff.mp hM
-    have : Module.Finite S N.carrier := isFinite_iff.mp hN
-    exact isFinite_iff.mpr (Module.Finite.tensorProduct S M.carrier N.carrier)
+-- The forgetful functor sends the unit and tensor products to their underlying module objects.
+private theorem isMonoidal_inverseImage_forget (P : ObjectProperty (ModuleCat S)) [P.IsMonoidal] :
+    (P.inverseImage (forget σ)).IsMonoidal where
+  prop_unit := P.prop_unit
+  prop_tensor M N hM hN := ObjectProperty.prop_tensor (P₁ := P) (P₂ := P) (Q := P)
+    (X₁ := M.carrier) (X₂ := N.carrier) hM hN
 
-instance isMonoidal_isFiniteProjective : (isFiniteProjective σ).IsMonoidal where
-  prop_unit := by
-    rw [isFiniteProjective_iff, tensorUnit_carrier]
-    exact ⟨Module.Finite.self S, Module.Projective.of_free⟩
-  prop_tensor M N hM hN := by
-    have : Module.Finite S M.carrier := (isFiniteProjective_iff.mp hM).1
-    have : Module.Projective S M.carrier := (isFiniteProjective_iff.mp hM).2
-    have : Module.Finite S N.carrier := (isFiniteProjective_iff.mp hN).1
-    have : Module.Projective S N.carrier := (isFiniteProjective_iff.mp hN).2
-    rw [isFiniteProjective_iff, tensor_carrier]
-    exact ⟨Module.Finite.tensorProduct S M.carrier N.carrier, Module.Projective.tensorProduct⟩
+instance isMonoidal_isFG : (isFG σ).IsMonoidal := by
+  rw [isFG_eq_inverseImage]
+  exact isMonoidal_inverseImage_forget σ _
 
-instance isMonoidal_isFiniteFree : (isFiniteFree σ).IsMonoidal where
-  prop_unit := by
-    rw [isFiniteFree_iff, tensorUnit_carrier]
-    exact ⟨Module.Finite.self S, Module.Free.self S⟩
-  prop_tensor M N hM hN := by
-    have : Module.Finite S M.carrier := (isFiniteFree_iff.mp hM).1
-    have : Module.Free S M.carrier := (isFiniteFree_iff.mp hM).2
-    have : Module.Finite S N.carrier := (isFiniteFree_iff.mp hN).1
-    have : Module.Free S N.carrier := (isFiniteFree_iff.mp hN).2
-    rw [isFiniteFree_iff, tensor_carrier]
-    exact ⟨Module.Finite.tensorProduct S M.carrier N.carrier, Module.Free.tensor⟩
+instance isMonoidal_isFiniteProjective : (isFiniteProjective σ).IsMonoidal := by
+  rw [isFiniteProjective_eq_inverseImage]
+  exact isMonoidal_inverseImage_forget σ _
+
+instance isMonoidal_isFiniteFree : (isFiniteFree σ).IsMonoidal := by
+  rw [isFiniteFree_eq_inverseImage]
+  exact isMonoidal_inverseImage_forget σ _
 
 end Monoidal
 
@@ -313,10 +306,10 @@ variable {S : Type u} [CommRing S] (σ : S →+* S)
 
 /-- The forgetful functor from finite linearized Frobenius modules to finitely generated
 `S`-modules. -/
-noncomputable abbrev forgetFinite :
-    (isFinite σ).FullSubcategory ⥤ (ModuleCat.isFG S).FullSubcategory :=
-  (ModuleCat.isFG S).lift ((isFinite σ).ι ⋙ forget σ) fun M ↦
-    (ModuleCat.isFG_iff _).mpr (isFinite_iff.mp M.property)
+noncomputable abbrev forgetFG :
+    (isFG σ).FullSubcategory ⥤ (ModuleCat.isFG S).FullSubcategory :=
+  (ModuleCat.isFG S).lift ((isFG σ).ι ⋙ forget σ) fun M ↦
+    (ModuleCat.isFG_iff _).mpr (isFG_iff.mp M.property)
 
 /-- The forgetful functor from finite projective linearized Frobenius modules to finite projective
 `S`-modules. It is braided monoidal, faithful and reflects isomorphisms. -/
@@ -325,20 +318,15 @@ noncomputable abbrev forgetFiniteProjective :
   (finiteProjectiveModules S).lift ((isFiniteProjective σ).ι ⋙ forget σ) fun M ↦
     finiteProjectiveModules_iff.mpr (isFiniteProjective_iff.mp M.property)
 
-instance : (forgetFinite σ).ReflectsIsomorphisms where
-  reflects f _ := by
-    have : IsIso ((forget σ).map ((isFinite σ).ι.map f)) :=
-      inferInstanceAs (IsIso ((ModuleCat.isFG S).ι.map ((forgetFinite σ).map f)))
-    have : IsIso ((isFinite σ).ι.map f) := isIso_of_reflects_iso _ (forget σ)
-    exact isIso_of_reflects_iso f (isFinite σ).ι
+instance : (forgetFG σ).ReflectsIsomorphisms := by
+  have : (forgetFG σ ⋙ (ModuleCat.isFG S).ι).ReflectsIsomorphisms :=
+    inferInstanceAs ((isFG σ).ι ⋙ forget σ).ReflectsIsomorphisms
+  exact reflectsIsomorphisms_of_comp _ (ModuleCat.isFG S).ι
 
-instance : (forgetFiniteProjective σ).ReflectsIsomorphisms where
-  reflects f _ := by
-    have : IsIso ((forget σ).map ((isFiniteProjective σ).ι.map f)) :=
-      inferInstanceAs
-        (IsIso ((finiteProjectiveModules S).ι.map ((forgetFiniteProjective σ).map f)))
-    have : IsIso ((isFiniteProjective σ).ι.map f) := isIso_of_reflects_iso _ (forget σ)
-    exact isIso_of_reflects_iso f (isFiniteProjective σ).ι
+instance : (forgetFiniteProjective σ).ReflectsIsomorphisms := by
+  have : (forgetFiniteProjective σ ⋙ (finiteProjectiveModules S).ι).ReflectsIsomorphisms :=
+    inferInstanceAs ((isFiniteProjective σ).ι ⋙ forget σ).ReflectsIsomorphisms
+  exact reflectsIsomorphisms_of_comp _ (finiteProjectiveModules S).ι
 
 end Forget
 

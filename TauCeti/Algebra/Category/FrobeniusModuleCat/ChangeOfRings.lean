@@ -63,25 +63,27 @@ variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+*
 
 /-- Extension of scalars along a commuting ring homomorphism `f : R →+* S` (`τ ∘ f = f ∘ σ`) as a
 functor `TauCeti.FrobeniusModuleCat σ ⥤ TauCeti.FrobeniusModuleCat τ`. -/
-@[expose] noncomputable def extendScalars : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat τ where
-  obj := extendScalarsObj f h
-  map g := homMk ((ModuleCat.extendScalars f).map g.hom.f) <| by
-    have h₁ := (ModuleCat.extendScalarsComp f τ).inv.naturality g.hom.f
-    have h₂ := (ModuleCat.extendScalarsComp' σ f (τ.comp f) h).hom.naturality g.hom.f
-    have h₃ := congrArg (ModuleCat.extendScalars f).map (map_hom_f_comp_linearization_hom g)
-    simp only [Functor.comp_map] at h₁ h₂
-    simp only [Functor.map_comp] at h₃
-    simp only [extendScalarsObj, Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Functor.mapIso_hom,
-      Category.assoc]
-    rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
-  map_id M := hom_ext ((homMk_hom_f _ _).trans ((ModuleCat.extendScalars f).map_id M.carrier))
-  map_comp {M N P} g k := hom_ext <| by
-    simp only [comp_hom_f, Functor.map_comp]
-    erw [homMk_hom_f (M := extendScalarsObj f h M) (N := extendScalarsObj f h P),
-      homMk_hom_f (M := extendScalarsObj f h M) (N := extendScalarsObj f h N),
-      homMk_hom_f (M := extendScalarsObj f h N) (N := extendScalarsObj f h P)]
-    -- The extended objects have the scalar-extended modules as carriers by definition.
-    rfl
+@[expose] noncomputable def extendScalars : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat τ := by
+  let map {M N : FrobeniusModuleCat σ} (g : M ⟶ N) :
+      extendScalarsObj f h M ⟶ extendScalarsObj f h N :=
+    homMk ((ModuleCat.extendScalars f).map g.hom.f) <| by
+      have h₁ := (ModuleCat.extendScalarsComp f τ).inv.naturality g.hom.f
+      have h₂ := (ModuleCat.extendScalarsComp' σ f (τ.comp f) h).hom.naturality g.hom.f
+      have h₃ := congrArg (ModuleCat.extendScalars f).map (map_hom_f_comp_linearization_hom g)
+      simp only [Functor.comp_map] at h₁ h₂
+      simp only [Functor.map_comp] at h₃
+      simp only [extendScalarsObj, Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Functor.mapIso_hom,
+        Category.assoc]
+      rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
+  have map_hom_f {M N : FrobeniusModuleCat σ} (g : M ⟶ N) :
+      (map g).hom.f = (ModuleCat.extendScalars f).map g.hom.f := homMk_hom_f _ _
+  exact
+    { obj := extendScalarsObj f h
+      map := map
+      map_id M := hom_ext ((map_hom_f _).trans ((ModuleCat.extendScalars f).map_id M.carrier))
+      map_comp g k := hom_ext <| by
+        simp only [comp_hom_f, map_hom_f]
+        exact (ModuleCat.extendScalars f).map_comp g.hom.f k.hom.f }
 
 @[simp] theorem extendScalars_obj_carrier (M : FrobeniusModuleCat σ) :
     ((extendScalars f h).obj M).carrier = (ModuleCat.extendScalars f).obj M.carrier := (rfl)
@@ -138,7 +140,7 @@ section Monoidal
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
   (f : R →+* S) (h : τ.comp f = f.comp σ)
 
--- Check compatibility on pure tensors in each scalar-extended factor, then use additivity.
+-- The two semilinear composites agree on tensors of generators of the scalar extensions.
 private theorem extendScalars_μ_frobenius (M N : FrobeniusModuleCat σ)
     (x : ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).carrier) :
     (Functor.Monoidal.μIso (ModuleCat.extendScalars f) M.carrier N.carrier).hom
@@ -148,113 +150,83 @@ private theorem extendScalars_μ_frobenius (M N : FrobeniusModuleCat σ)
   let μMap : ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).carrier →ₗ[S]
       ((extendScalars f h).obj (M ⊗ N)).carrier :=
     (Functor.Monoidal.μIso (ModuleCat.extendScalars f) M.carrier N.carrier).hom.hom
-  refine LinearMap.congr_fun (TensorProduct.ext' (σ₁₂ := τ)
-    (g := μMap.comp ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).frobenius)
-    (h := (((extendScalars f h).obj (M ⊗ N)).frobenius).comp μMap) ?_) x
-  intro a b
-  change μMap (((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).frobenius (a ⊗ₜ[S] b)) =
-    ((extendScalars f h).obj (M ⊗ N)).frobenius (μMap (a ⊗ₜ[S] b))
-  refine (congrArg μMap (tensor_frobenius_tmul _ _ a b)).trans ?_
-  have hμ (s t : S) (m : M.carrier) (n : N.carrier) :
-      μMap (TensorProduct.tmul S (M := ((extendScalars f h).obj M).carrier)
-        (N := ((extendScalars f h).obj N).carrier) (s ⊗ₜ[R, f] m) (t ⊗ₜ[R, f] n)) =
-        (s * t) ⊗ₜ[R, f] (m ⊗ₜ[R] n : (M ⊗ N).carrier) :=
-    ModuleCat.extendScalars_μ_tmul f M.carrier N.carrier s t m n
-  induction a using TensorProduct.inductionOn with
-  | tmul s m =>
-    induction b using TensorProduct.inductionOn with
-    | tmul t n =>
-      erw [extendScalars_frobenius_tmul f h M (s : S) m,
-        extendScalars_frobenius_tmul f h N (t : S) n, hμ, hμ,
-        extendScalars_frobenius_tmul, map_mul, tensor_frobenius_tmul]
-      -- The tensor of the carriers is the carrier of the monoidal product.
-      rfl
-    | add b₁ b₂ hb₁ hb₂ =>
-      erw [map_add, tmul_add, map_add μMap, tmul_add, map_add μMap, map_add, hb₁, hb₂]
-  | add a₁ a₂ ha₁ ha₂ =>
-    erw [map_add, add_tmul, map_add μMap, add_tmul, map_add μMap, map_add, ha₁, ha₂]
+  let := f.toAlgebra
+  let lhs := μMap.comp ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).frobenius
+  let rhs := (((extendScalars f h).obj (M ⊗ N)).frobenius).comp μMap
+  refine LinearMap.congr_fun (TensorProduct.ext' (g := lhs) (h := rhs) fun a b ↦ ?_) x
+  -- With either factor fixed, the composites are semilinear on the other scalar extension.
+  let pair := TensorProduct.mk S
+    ((extendScalars f h).obj M).carrier ((extendScalars f h).obj N).carrier
+  refine LinearMap.congr_fun (LinearMap.ext_one_tmul (R := R) (S := S)
+    (g₁ := lhs.comp (pair.flip b)) (g₂ := rhs.comp (pair.flip b)) fun m ↦ ?_) a
+  refine LinearMap.congr_fun (LinearMap.ext_one_tmul (R := R) (S := S)
+    (g₁ := lhs.comp (pair ((1 : S) ⊗ₜ[R, f] m))) (g₂ := rhs.comp (pair ((1 : S) ⊗ₜ[R, f] m)))
+    fun n ↦ ?_) b
+  have hμ (m : M.carrier) (n : N.carrier) :
+      μMap (pair ((1 : S) ⊗ₜ[R, f] m) ((1 : S) ⊗ₜ[R, f] n)) =
+        (1 : S) ⊗ₜ[R, f] (m ⊗ₜ[R] n : (M ⊗ N).carrier) := by
+    have ht := ModuleCat.extendScalars_μ_tmul f M.carrier N.carrier 1 1 m n
+    rw [one_mul] at ht
+    exact ht
+  -- Evaluate the composites and the bilinear pairing on the two generators.
+  change μMap (((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).frobenius
+      (pair ((1 : S) ⊗ₜ[R, f] m) ((1 : S) ⊗ₜ[R, f] n))) =
+    ((extendScalars f h).obj (M ⊗ N)).frobenius
+      (μMap (pair ((1 : S) ⊗ₜ[R, f] m) ((1 : S) ⊗ₜ[R, f] n)))
+  rw [hμ]
+  refine Eq.trans ?_ (extendScalars_frobenius_one_tmul f h (M ⊗ N) _).symm
+  refine (congrArg μMap (tensor_frobenius_tmul _ _ _ _)).trans ?_
+  erw [extendScalars_frobenius_one_tmul f h M, extendScalars_frobenius_one_tmul f h N]
+  exact (hμ _ _).trans (congrArg (fun z : (M ⊗ N).carrier ↦ (1 : S) ⊗ₜ[R, f] z)
+    (tensor_frobenius_tmul M N m n).symm)
 
 /-- Scalar extension of linearized Frobenius modules is strong monoidal, with unit and tensor
 comparisons inherited from `ModuleCat.extendScalars`. -/
-noncomputable instance : (extendScalars f h).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := isoMkOfFrobenius (Functor.Monoidal.εIso (ModuleCat.extendScalars f)) fun (s : S) ↦ by
-        have hε (a : S) : (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).hom a =
-            a ⊗ₜ[R, f] (1 : R) :=
-          ModuleCat.extendScalars_ε_apply f a
-        have hf := extendScalars_frobenius_tmul f h (𝟙_ (FrobeniusModuleCat σ)) s (1 : R)
-        rw [tensorUnit_frobenius_apply, map_one] at hf
-        exact (congrArg (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).hom
-          (tensorUnit_frobenius_apply s)).trans
-            ((hε (τ s)).trans (hf.symm.trans (congrArg _ (hε s).symm)))
-      μIso M N := isoMkOfFrobenius
-        (Functor.Monoidal.μIso (ModuleCat.extendScalars f) M.carrier N.carrier)
-        (fun x ↦ by exact extendScalars_μ_frobenius f h M N x)
-      μIso_hom_natural_left {X Y} g N := hom_ext <| by
-        have hnat :=
-          Functor.LaxMonoidal.μ_natural_left (ModuleCat.extendScalars f) g.hom.f N.carrier
-        simp only [comp_hom_f, whiskerRight_hom_f, extendScalars_map_hom_f]
-        refine (congrArg (_ ≫ ·) (isoMkOfFrobenius_hom_hom_f
-          (M := (extendScalars f h).obj Y ⊗ (extendScalars f h).obj N)
-          (N := (extendScalars f h).obj (Y ⊗ N)) _ _)).trans ?_
-        exact hnat.trans (congrArg (· ≫ _) (isoMkOfFrobenius_hom_hom_f
-          (M := (extendScalars f h).obj X ⊗ (extendScalars f h).obj N)
-          (N := (extendScalars f h).obj (X ⊗ N)) _ _).symm)
-      μIso_hom_natural_right {X Y} M g := hom_ext <| by
-        have hnat :=
-          Functor.LaxMonoidal.μ_natural_right (ModuleCat.extendScalars f) M.carrier g.hom.f
-        simp only [comp_hom_f, whiskerLeft_hom_f, extendScalars_map_hom_f]
-        refine (congrArg (_ ≫ ·) (isoMkOfFrobenius_hom_hom_f
-          (M := (extendScalars f h).obj M ⊗ (extendScalars f h).obj Y)
-          (N := (extendScalars f h).obj (M ⊗ Y)) _ _)).trans ?_
-        exact hnat.trans (congrArg (· ≫ _) (isoMkOfFrobenius_hom_hom_f
-          (M := (extendScalars f h).obj M ⊗ (extendScalars f h).obj X)
-          (N := (extendScalars f h).obj (M ⊗ X)) _ _).symm)
+noncomputable instance : (extendScalars f h).Monoidal := by
+  let εIso :
+      𝟙_ (FrobeniusModuleCat τ) ≅ (extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ)) :=
+    isoMkOfFrobenius (Functor.Monoidal.εIso (ModuleCat.extendScalars f)) fun (s : S) ↦ by
+      have hε (a : S) : (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).hom a =
+          a ⊗ₜ[R, f] (1 : R) :=
+        ModuleCat.extendScalars_ε_apply f a
+      have hf := extendScalars_frobenius_tmul f h (𝟙_ (FrobeniusModuleCat σ)) s (1 : R)
+      rw [tensorUnit_frobenius_apply, map_one] at hf
+      exact (congrArg (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).hom
+        (tensorUnit_frobenius_apply s)).trans
+          ((hε (τ s)).trans (hf.symm.trans (congrArg _ (hε s).symm)))
+  have hεIso :
+      εIso.hom.hom.f = Functor.LaxMonoidal.ε (ModuleCat.extendScalars f) :=
+    isoMkOfFrobenius_hom_hom_f _ _
+  let μIso (M N : FrobeniusModuleCat σ) :
+      (extendScalars f h).obj M ⊗ (extendScalars f h).obj N ≅ (extendScalars f h).obj (M ⊗ N) :=
+    isoMkOfFrobenius (Functor.Monoidal.μIso (ModuleCat.extendScalars f) M.carrier N.carrier)
+      (fun x ↦ by exact extendScalars_μ_frobenius f h M N x)
+  have hμIso (M N : FrobeniusModuleCat σ) :
+      (μIso M N).hom.hom.f =
+        Functor.LaxMonoidal.μ (ModuleCat.extendScalars f) M.carrier N.carrier :=
+    isoMkOfFrobenius_hom_hom_f _ _
+  exact Functor.CoreMonoidal.toMonoidal
+    { εIso := εIso
+      μIso := μIso
+      μIso_hom_natural_left g N := hom_ext <| by
+        simp only [comp_hom_f, whiskerRight_hom_f, extendScalars_map_hom_f, hμIso]
+        exact Functor.LaxMonoidal.μ_natural_left (ModuleCat.extendScalars f) g.hom.f N.carrier
+      μIso_hom_natural_right M g := hom_ext <| by
+        simp only [comp_hom_f, whiskerLeft_hom_f, extendScalars_map_hom_f, hμIso]
+        exact Functor.LaxMonoidal.μ_natural_right (ModuleCat.extendScalars f) M.carrier g.hom.f
       associativity M N P := hom_ext <| by
-        have hassoc := Functor.LaxMonoidal.associativity (ModuleCat.extendScalars f)
-          M.carrier N.carrier P.carrier
         simp only [comp_hom_f, whiskerRight_hom_f, whiskerLeft_hom_f, associator_hom_hom_f,
-          extendScalars_map_hom_f]
-        refine Eq.trans ?_ (hassoc.trans ?_)
-        · refine congrArg₂ (· ≫ ·)
-            (congrArg (· ▷ ((extendScalars f h).obj P).carrier) (isoMkOfFrobenius_hom_hom_f
-              (M := (extendScalars f h).obj M ⊗ (extendScalars f h).obj N)
-              (N := (extendScalars f h).obj (M ⊗ N)) _ _))
-            (congrArg (· ≫ (ModuleCat.extendScalars f).map (α_ M.carrier N.carrier P.carrier).hom)
-              (isoMkOfFrobenius_hom_hom_f
-                (M := (extendScalars f h).obj (M ⊗ N) ⊗ (extendScalars f h).obj P)
-                (N := (extendScalars f h).obj ((M ⊗ N) ⊗ P)) _ _))
-        · refine congrArg ((α_ ((extendScalars f h).obj M).carrier
-              ((extendScalars f h).obj N).carrier ((extendScalars f h).obj P).carrier).hom ≫ ·) ?_
-          exact congrArg₂ (· ≫ ·)
-            (congrArg (((extendScalars f h).obj M).carrier ◁ ·) (isoMkOfFrobenius_hom_hom_f
-              (M := (extendScalars f h).obj N ⊗ (extendScalars f h).obj P)
-              (N := (extendScalars f h).obj (N ⊗ P)) _ _).symm)
-            (isoMkOfFrobenius_hom_hom_f
-              (M := (extendScalars f h).obj M ⊗ (extendScalars f h).obj (N ⊗ P))
-              (N := (extendScalars f h).obj (M ⊗ (N ⊗ P))) _ _).symm
+          extendScalars_map_hom_f, hμIso]
+        exact Functor.LaxMonoidal.associativity (ModuleCat.extendScalars f)
+          M.carrier N.carrier P.carrier
       left_unitality M := hom_ext <| by
-        have hlu := Functor.LaxMonoidal.left_unitality (ModuleCat.extendScalars f) M.carrier
-        simp only [comp_hom_f, whiskerRight_hom_f, leftUnitor_hom_hom_f, extendScalars_map_hom_f]
-        exact hlu.trans <| congrArg₂ (· ≫ ·)
-          (congrArg (· ▷ ((extendScalars f h).obj M).carrier) (isoMkOfFrobenius_hom_hom_f
-            (M := 𝟙_ (FrobeniusModuleCat τ))
-            (N := (extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ))) _ _).symm)
-          (congrArg (· ≫ (ModuleCat.extendScalars f).map (λ_ M.carrier).hom)
-            (isoMkOfFrobenius_hom_hom_f
-              (M := (extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ)) ⊗ (extendScalars f h).obj M)
-              (N := (extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ) ⊗ M)) _ _).symm)
+        simp only [comp_hom_f, whiskerRight_hom_f, leftUnitor_hom_hom_f, extendScalars_map_hom_f,
+          hεIso, hμIso]
+        exact Functor.LaxMonoidal.left_unitality (ModuleCat.extendScalars f) M.carrier
       right_unitality M := hom_ext <| by
-        have hru := Functor.LaxMonoidal.right_unitality (ModuleCat.extendScalars f) M.carrier
-        simp only [comp_hom_f, whiskerLeft_hom_f, rightUnitor_hom_hom_f, extendScalars_map_hom_f]
-        exact hru.trans <| congrArg₂ (· ≫ ·)
-          (congrArg (((extendScalars f h).obj M).carrier ◁ ·) (isoMkOfFrobenius_hom_hom_f
-            (M := 𝟙_ (FrobeniusModuleCat τ))
-            (N := (extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ))) _ _).symm)
-          (congrArg (· ≫ (ModuleCat.extendScalars f).map (ρ_ M.carrier).hom)
-            (isoMkOfFrobenius_hom_hom_f
-              (M := (extendScalars f h).obj M ⊗ (extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ)))
-              (N := (extendScalars f h).obj (M ⊗ 𝟙_ (FrobeniusModuleCat σ))) _ _).symm) }
+        simp only [comp_hom_f, whiskerLeft_hom_f, rightUnitor_hom_hom_f, extendScalars_map_hom_f,
+          hεIso, hμIso]
+        exact Functor.LaxMonoidal.right_unitality (ModuleCat.extendScalars f) M.carrier }
 
 @[simp] theorem extendScalars_ε_hom_f :
     (Functor.LaxMonoidal.ε (extendScalars f h)).hom.f =
@@ -331,6 +303,7 @@ instance {R : Type u} [CommRing R] (σ : R →+* R) :
     · refine ModuleCat.MonoidalCategory.tensor_ext fun m n ↦ ?_
       simp only [comp_hom_f, Functor.id_obj, Functor.LaxMonoidal.id_μ, tensorHom_hom_f,
         extendScalarsId_inv_app_hom_f, extendScalars_μ_hom_f]
+      -- Evaluate the composite of module morphisms and their tensor on a pure tensor.
       change (ModuleCat.extendScalarsId R).inv.app (M.carrier ⊗ N.carrier) (m ⊗ₜ[R] n) =
         Functor.LaxMonoidal.μ (ModuleCat.extendScalars (RingHom.id R)) M.carrier N.carrier
           (TensorProduct.tmul R
@@ -340,9 +313,10 @@ instance {R : Type u} [CommRing R] (σ : R →+* R) :
             ((ModuleCat.extendScalarsId R).inv.app N.carrier n))
       rw [ModuleCat.extendScalarsId_inv_app_apply, ModuleCat.extendScalarsId_inv_app_apply,
         ModuleCat.extendScalarsId_inv_app_apply]
-      erw [ModuleCat.extendScalars_μ_tmul (RingHom.id R) M.carrier N.carrier 1 1 m n, one_mul]
-      -- Restriction along the identity gives the usual module structure on the base ring.
-      rfl
+      have ht := ModuleCat.extendScalars_μ_tmul (RingHom.id R) M.carrier N.carrier 1 1 m n
+      rw [one_mul] at ht
+      exact ht.symm
+  -- Apply monoidality of the inverse to the symmetric iso, whose inverse is the original hom.
   have : NatTrans.IsMonoidal (extendScalarsId σ).symm.hom := hinv
   exact inferInstanceAs (NatTrans.IsMonoidal (extendScalarsId σ).symm.inv)
 
@@ -373,10 +347,6 @@ noncomputable def extendScalarsComp :
         (g₂ := (((extendScalars f₁₂ h₁₂ ⋙ extendScalars f₂₃ h₂₃).obj M).frobenius).comp compMap)
         ?_) x
       intro m
-      change compMap (((extendScalars (f₂₃.comp f₁₂) hcomp).obj M).frobenius
-          ((1 : R₃) ⊗ₜ[R₁, f₂₃.comp f₁₂] m)) =
-        ((extendScalars f₂₃ h₂₃).obj ((extendScalars f₁₂ h₁₂).obj M)).frobenius
-          (compMap ((1 : R₃) ⊗ₜ[R₁, f₂₃.comp f₁₂] m))
       have hc (z : M.carrier) := ModuleCat.extendScalarsComp_hom_app_one_tmul f₁₂ f₂₃ M.carrier z
       exact (congrArg compMap (extendScalars_frobenius_one_tmul _ hcomp M m)).trans <|
         (hc _).trans <| Eq.symm <| (congrArg _ (hc m)).trans <|
@@ -498,10 +468,10 @@ instance (M : FrobeniusModuleCat σ) [Module.Free R M.carrier] :
   ModuleCat.free_extendScalars_obj f M.carrier
 
 /-- Scalar extension preserves finitely generated linearized Frobenius modules. -/
-theorem isFinite_extendScalars :
-    isFinite σ ≤ (isFinite τ).inverseImage (extendScalars f h) := fun M hM ↦ by
-  have : Module.Finite R M.carrier := isFinite_iff.mp hM
-  exact isFinite_iff.mpr inferInstance
+theorem isFG_extendScalars :
+    isFG σ ≤ (isFG τ).inverseImage (extendScalars f h) := fun M hM ↦ by
+  have : Module.Finite R M.carrier := isFG_iff.mp hM
+  exact isFG_iff.mpr inferInstance
 
 /-- Scalar extension preserves finite projective linearized Frobenius modules. -/
 theorem isFiniteProjective_extendScalars :
@@ -519,10 +489,10 @@ theorem isFiniteFree_extendScalars :
   exact isFiniteFree_iff.mpr ⟨inferInstance, inferInstance⟩
 
 /-- Scalar extension restricted to finitely generated linearized Frobenius modules. -/
-noncomputable abbrev extendScalarsFinite :
-    (isFinite σ).FullSubcategory ⥤ (isFinite τ).FullSubcategory :=
-  (isFinite τ).lift ((isFinite σ).ι ⋙ extendScalars f h) fun M ↦
-    isFinite_extendScalars f h M.obj M.property
+noncomputable abbrev extendScalarsFG :
+    (isFG σ).FullSubcategory ⥤ (isFG τ).FullSubcategory :=
+  (isFG τ).lift ((isFG σ).ι ⋙ extendScalars f h) fun M ↦
+    isFG_extendScalars f h M.obj M.property
 
 /-- Scalar extension restricted to finite projective linearized Frobenius modules. It is braided
 monoidal. -/
