@@ -21,7 +21,11 @@ sides of the phase transition at `β = 1`.
 * For every real `β` the real solutions of `tanh (β m) = m` are exactly `-m*(β)`, `0` and `m*(β)`,
   where `m*(β)` is the spontaneous magnetisation (`TauCeti.CurieWeiss.setOf_tanh_mul_eq_self`).
   The free energy decreases on `[0, m*(β)]` and increases on `[m*(β), 1]`, so its minimisers on
-  `[-1, 1]` are exactly `±m*(β)` (`TauCeti.CurieWeiss.isMinOn_freeEnergy_iff`).
+  `[-1, 1]` are exactly `±m*(β)` (`TauCeti.CurieWeiss.isMinOn_freeEnergy_iff`). Hence the
+  pressure at zero field is `-f_β(m*(β))`
+  (`TauCeti.CurieWeiss.pressure_zero_right_eq_neg_freeEnergy`), and the rate function at zero
+  field is `f_β(m) - f_β(m*(β))` (`TauCeti.CurieWeiss.rateFunction_zero_middle`), vanishing on
+  `[-1, 1]` exactly at `±m*(β)` (`TauCeti.CurieWeiss.rateFunction_zero_middle_eq_zero_iff`).
 * *High temperature.* For `β ≤ 1`, `m*(β) = 0`: the only solution is `0`, which is the only
   minimiser of the free energy (`TauCeti.CurieWeiss.setOf_tanh_mul_eq_self_of_le_one`,
   `TauCeti.CurieWeiss.isMinOn_freeEnergy_iff_of_le_one`). The critical case `β = 1` is included.
@@ -57,13 +61,38 @@ variable {β : ℝ}
 
 /-! ### The solutions of the mean-field equation -/
 
+/-- A solution `m ∈ (0, 1)` of the mean-field equation satisfies `artanh m = β m`. -/
+private theorem artanh_eq_mul_of_tanh_mul_eq_self {m : ℝ} (hm : m ∈ Ioo 0 1)
+    (h : tanh (β * m) = m) : artanh m = β * m :=
+  ((tanh_eq_iff_eq_artanh ⟨by linarith [hm.1], hm.2⟩).1 h).symm
+
+/-- A solution `m ∈ (0, 1)` of the mean-field equation satisfies `artanh m / m = β`. -/
+private theorem artanh_div_eq_of_tanh_mul_eq_self {m : ℝ} (hm : m ∈ Ioo 0 1)
+    (h : tanh (β * m) = m) : artanh m / m = β := by
+  rw [div_eq_iff hm.1.ne', artanh_eq_mul_of_tanh_mul_eq_self hm h]
+
+/-- A positive spontaneous magnetisation lies in `(0, 1)`. -/
+private theorem spontaneousMagnetization_mem_Ioo (h : 0 < spontaneousMagnetization β) :
+    spontaneousMagnetization β ∈ Ioo 0 1 :=
+  ⟨h, spontaneousMagnetization_lt_one β⟩
+
 /-- A positive spontaneous magnetisation satisfies `artanh m*(β) / m*(β) = β`. -/
 private theorem artanh_div_spontaneousMagnetization (h : 0 < spontaneousMagnetization β) :
-    artanh (spontaneousMagnetization β) / spontaneousMagnetization β = β := by
-  have hmem : spontaneousMagnetization β ∈ Ioo (-1 : ℝ) 1 :=
-    ⟨by linarith, spontaneousMagnetization_lt_one β⟩
-  rw [← (tanh_eq_iff_eq_artanh hmem).1 (tanh_mul_spontaneousMagnetization β),
-    mul_div_assoc, div_self h.ne', mul_one]
+    artanh (spontaneousMagnetization β) / spontaneousMagnetization β = β :=
+  artanh_div_eq_of_tanh_mul_eq_self (spontaneousMagnetization_mem_Ioo h)
+    (tanh_mul_spontaneousMagnetization β)
+
+/-- A positive spontaneous magnetisation satisfies `artanh m*(β) = β m*(β)`. -/
+private theorem artanh_spontaneousMagnetization (h : 0 < spontaneousMagnetization β) :
+    artanh (spontaneousMagnetization β) = β * spontaneousMagnetization β :=
+  artanh_eq_mul_of_tanh_mul_eq_self (spontaneousMagnetization_mem_Ioo h)
+    (tanh_mul_spontaneousMagnetization β)
+
+/-- For `β ≤ 1` and `m ∈ (0, 1)`, `β m ≤ m < artanh m`. -/
+private theorem mul_lt_artanh_of_le_one (hβ : β ≤ 1) {m : ℝ} (hm : m ∈ Ioo 0 1) :
+    β * m < artanh m :=
+  calc β * m ≤ m := by simpa using mul_le_mul_of_nonneg_right hβ hm.1.le
+    _ < artanh m := self_lt_artanh hm.1 hm.2
 
 /-- The mean-field equation has at most one positive solution, so a positive solution is the
 spontaneous magnetisation. -/
@@ -71,9 +100,8 @@ theorem eq_spontaneousMagnetization_of_tanh_mul_eq_self {m : ℝ} (hm : 0 < m)
     (h : tanh (β * m) = m) : m = spontaneousMagnetization β := by
   have hm₁ : m < 1 := h ▸ tanh_lt_one _
   have hs : 0 < spontaneousMagnetization β := hm.trans_le (le_spontaneousMagnetization hm.le h)
-  refine strictMonoOn_artanh_div.injOn ⟨hm, hm₁⟩ ⟨hs, spontaneousMagnetization_lt_one β⟩ ?_
-  rw [artanh_div_spontaneousMagnetization hs, ← (tanh_eq_iff_eq_artanh ⟨by linarith, hm₁⟩).1 h,
-    mul_div_assoc, div_self hm.ne', mul_one]
+  refine strictMonoOn_artanh_div.injOn ⟨hm, hm₁⟩ (spontaneousMagnetization_mem_Ioo hs) ?_
+  rw [artanh_div_spontaneousMagnetization hs, artanh_div_eq_of_tanh_mul_eq_self ⟨hm, hm₁⟩ h]
 
 /-- **The solutions of the mean-field equation.** For every real `β`, the real solutions of
 `tanh (β m) = m` are exactly `-m*(β)`, `0` and `m*(β)`. -/
@@ -101,11 +129,8 @@ theorem setOf_tanh_mul_eq_self (β : ℝ) :
 solution `m` would give `artanh m = β m ≤ m < artanh m`. -/
 theorem spontaneousMagnetization_of_le_one (hβ : β ≤ 1) : spontaneousMagnetization β = 0 := by
   refine (spontaneousMagnetization_nonneg β).eq_or_lt'.resolve_right fun hs ↦ ?_
-  have h := artanh_div_spontaneousMagnetization hs
-  rw [div_eq_iff hs.ne'] at h
-  have hβm : β * spontaneousMagnetization β ≤ spontaneousMagnetization β := by
-    simpa using mul_le_mul_of_nonneg_right hβ hs.le
-  linarith [self_lt_artanh hs (spontaneousMagnetization_lt_one β)]
+  exact (mul_lt_artanh_of_le_one hβ (spontaneousMagnetization_mem_Ioo hs)).ne
+    (artanh_spontaneousMagnetization hs).symm
 
 /-- **Uniqueness of the solution of the mean-field equation at high temperature.** For `β ≤ 1`
 the only real solution of `tanh (β m) = m` is `m = 0`. -/
@@ -172,10 +197,8 @@ theorem spontaneousMagnetization_sq_le (hβ : 1 ≤ β) :
   rcases (spontaneousMagnetization_nonneg β).eq_or_lt' with h | h
   · rw [h]
     linarith
-  have hart := artanh_div_spontaneousMagnetization h
-  rw [div_eq_iff h.ne'] at hart
-  have hsum := sum_range_le_artanh h.le (spontaneousMagnetization_lt_one β) 2
-  norm_num [Finset.sum_range_succ] at hsum
+  have hart := artanh_spontaneousMagnetization h
+  have hcub := add_pow_three_div_three_le_artanh h.le (spontaneousMagnetization_lt_one β)
   nlinarith
 
 /-! ### The minimisers of the free energy -/
@@ -185,10 +208,9 @@ private theorem mul_lt_artanh {m : ℝ} (hm : m ∈ Ioo (spontaneousMagnetizatio
     β * m < artanh m := by
   have hm₀ : 0 < m := (spontaneousMagnetization_nonneg β).trans_lt hm.1
   rcases le_or_gt β 1 with hβ | hβ
-  · calc β * m ≤ m := by simpa using mul_le_mul_of_nonneg_right hβ hm₀.le
-      _ < artanh m := self_lt_artanh hm₀ hm.2
+  · exact mul_lt_artanh_of_le_one hβ ⟨hm₀, hm.2⟩
   · have hs := spontaneousMagnetization_pos hβ
-    have hlt := strictMonoOn_artanh_div ⟨hs, spontaneousMagnetization_lt_one β⟩ ⟨hm₀, hm.2⟩ hm.1
+    have hlt := strictMonoOn_artanh_div (spontaneousMagnetization_mem_Ioo hs) ⟨hm₀, hm.2⟩ hm.1
     beta_reduce at hlt
     rw [artanh_div_spontaneousMagnetization hs, lt_div_iff₀ hm₀] at hlt
     exact hlt
@@ -198,7 +220,7 @@ private theorem artanh_lt_mul {m : ℝ} (hm : m ∈ Ioo 0 (spontaneousMagnetizat
     artanh m < β * m := by
   have hs : 0 < spontaneousMagnetization β := hm.1.trans hm.2
   have hlt := strictMonoOn_artanh_div ⟨hm.1, hm.2.trans (spontaneousMagnetization_lt_one β)⟩
-    ⟨hs, spontaneousMagnetization_lt_one β⟩ hm.2
+    (spontaneousMagnetization_mem_Ioo hs) hm.2
   beta_reduce at hlt
   rw [artanh_div_spontaneousMagnetization hs, div_lt_iff₀ hm.1] at hlt
   exact hlt
@@ -255,5 +277,32 @@ minimiser of the free energy on `[-1, 1]`. -/
 theorem isMinOn_freeEnergy_iff_of_le_one (hβ : β ≤ 1) {m : ℝ} (hm : m ∈ Icc (-1) 1) :
     IsMinOn (freeEnergy β) (Icc (-1) 1) m ↔ m = 0 := by
   rw [isMinOn_freeEnergy_iff hm, spontaneousMagnetization_of_le_one hβ, neg_zero, or_self]
+
+/-! ### The pressure and the rate function at zero field -/
+
+/-- **The pressure at zero field** is minus the free energy at the spontaneous magnetisation,
+for every real `β`. -/
+theorem pressure_zero_right_eq_neg_freeEnergy (β : ℝ) :
+    pressure β 0 = -freeEnergy β (spontaneousMagnetization β) := by
+  have hs : spontaneousMagnetization β ∈ Icc (-1 : ℝ) 1 :=
+    ⟨by linarith [spontaneousMagnetization_nonneg β], (spontaneousMagnetization_mem_Icc β).2⟩
+  have hmin := (isMinOn_freeEnergy_iff hs).2 (Or.inl rfl)
+  rw [pressure_zero_right, IsLeast.csInf_eq ⟨mem_image_of_mem _ hs, ?_⟩]
+  rintro _ ⟨m, hm, rfl⟩
+  exact hmin hm
+
+/-- At zero field the rate function is the excess of the free energy over its minimum
+`f_β(m*(β))`. -/
+theorem rateFunction_zero_middle (β m : ℝ) :
+    rateFunction β 0 m = freeEnergy β m - freeEnergy β (spontaneousMagnetization β) := by
+  rw [rateFunction_def, pressure_zero_right_eq_neg_freeEnergy, zero_mul, sub_zero,
+    sub_eq_add_neg]
+
+/-- At zero field the rate function vanishes on `[-1, 1]` exactly at `±m*(β)`. -/
+theorem rateFunction_zero_middle_eq_zero_iff {m : ℝ} (hm : m ∈ Icc (-1) 1) :
+    rateFunction β 0 m = 0 ↔
+      m = spontaneousMagnetization β ∨ m = -spontaneousMagnetization β := by
+  rw [← isMinOn_freeEnergy_iff hm, rateFunction_eq_zero_iff β 0 hm]
+  simp only [zero_mul, zero_sub, isMaxOn_iff, isMinOn_iff, neg_le_neg_iff]
 
 end TauCeti.CurieWeiss

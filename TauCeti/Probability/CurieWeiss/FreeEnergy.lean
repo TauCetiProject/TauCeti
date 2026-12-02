@@ -215,6 +215,7 @@ private theorem mul_sub_freeEnergy_zero_left (h m : ℝ) :
 
 /-- **The pressure at infinite temperature.** At `β = 0` the spins are independent, and the
 pressure is `log (2 cosh h)`, attained at the magnetisation `m = tanh h`. -/
+@[simp]
 theorem pressure_zero_left (h : ℝ) : pressure 0 h = log (2 * cosh h) := by
   refine (isGreatest_pressure 0 h).unique ⟨⟨tanh h, ?_, ?_⟩, ?_⟩
   · exact ⟨(neg_one_lt_tanh h).le, (tanh_lt_one h).le⟩

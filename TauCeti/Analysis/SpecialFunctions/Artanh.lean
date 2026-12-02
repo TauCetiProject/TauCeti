@@ -58,7 +58,9 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.self_le_artanh` and `Real.artanh_le_self_div_one_sub_sq` — the two-sided comparison
   `x ≤ artanh x ≤ x / (1 - x ^ 2)` on `[0, 1)`, obtained by bounding that integrand between
   its values at the two endpoints.
-* `Real.self_lt_artanh` — the strict form `x < artanh x` of the lower bound on `(0, 1)`.
+* `Real.add_pow_three_div_three_le_artanh` and `Real.self_lt_artanh` — the cubic lower bound
+  `x + x ^ 3 / 3 ≤ artanh x` on `[0, 1)`, and the strict form `x < artanh x` of the lower bound
+  on `(0, 1)` that it gives.
 * `Real.strictConvexOn_artanh` and `Real.strictMonoOn_artanh_div` — `Real.artanh` is strictly
   convex on `[0, 1)`, so its slope `artanh x / x` from the origin is strictly increasing on
   `(0, 1)`.
@@ -315,12 +317,18 @@ theorem _root_.Real.self_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 1) : x 
         have hpos : (0 : ℝ) < 1 - t ^ 2 := by nlinarith [ht.1]
         exact (one_le_inv₀ hpos).2 (by nlinarith [ht.1])
 
-/-- **The strict lower bound `x < artanh x` on `(0, 1)`**, from the first two terms
-`x + x ^ 3 / 3` of the power series of `Real.artanh` (`Real.sum_range_le_artanh`). -/
-theorem _root_.Real.self_lt_artanh {x : ℝ} (hx : 0 < x) (hx₁ : x < 1) : x < Real.artanh x := by
-  have h := Real.sum_range_le_artanh hx.le hx₁ 2
+/-- **The cubic lower bound `x + x ^ 3 / 3 ≤ artanh x` on `[0, 1)`**: the first two terms of the
+power series of `Real.artanh` (`Real.sum_range_le_artanh`). -/
+theorem _root_.Real.add_pow_three_div_three_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 1) :
+    x + x ^ 3 / 3 ≤ Real.artanh x := by
+  have h := Real.sum_range_le_artanh hx hx₁ 2
   norm_num [Finset.sum_range_succ] at h
-  nlinarith [pow_pos hx 3]
+  exact h
+
+/-- **The strict lower bound `x < artanh x` on `(0, 1)`**, from the cubic lower bound
+`Real.add_pow_three_div_three_le_artanh`. -/
+theorem _root_.Real.self_lt_artanh {x : ℝ} (hx : 0 < x) (hx₁ : x < 1) : x < Real.artanh x := by
+  linarith [Real.add_pow_three_div_three_le_artanh hx.le hx₁, pow_pos hx 3]
 
 /-- **`Real.artanh` is strictly convex on `[0, 1)`**: its derivative `(1 - x ^ 2)⁻¹` is strictly
 increasing there. -/
