@@ -24,6 +24,8 @@ size `n`, once without replacement (`sampleWithoutReplacement`) and once with re
 
 The running example is `n = 3`, `m = 2`, with population indices `Fin 3 = {0, 1, 2}`:
 
+* The observed Boolean labels `(false, false, true)` have excess `2/9` and both total variation
+  distances `4/9`, by the formulas for one pair of equal labels.
 * The one-pair population `update id 1 0 : Fin 3 → Fin 3` takes the value `0` twice. The word
   `(0, 0)` is produced by two embeddings and four index maps, the word `(0, 2)` by two of each.
   Sampling without replacement gives `(0, 0)` and `(0, 2)` mass `1/3` each; sampling with
@@ -176,8 +178,8 @@ size `3` twice without and with replacement is `4/9`, twice the excess. -/
 theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_fin_three :
     etvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac (update id (1 : Fin 3) 0)))
       (sampleWithReplacement (ι := Fin 2) (Measure.dirac (update id (1 : Fin 3) 0))) = 4 / 9 := by
-  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq (by decide)
-    (by simp)]
+  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := (0 : Fin 3)) (b := 1) (by decide) (by decide) (by unfold Set.InjOn; decide) (by simp)]
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 
@@ -235,8 +237,8 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_f
     etvDist (sampleWithoutReplacement (ι := Fin 4) (Measure.dirac (update id (1 : Fin 4) 0)))
       (sampleWithReplacement (ι := Fin 4) (Measure.dirac (update id (1 : Fin 4) 0))) =
       13 / 8 := by
-  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq (by decide)
-    (by simp)]
+  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := (0 : Fin 4)) (b := 1) (by decide) (by decide) (by unfold Set.InjOn; decide) (by simp)]
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 

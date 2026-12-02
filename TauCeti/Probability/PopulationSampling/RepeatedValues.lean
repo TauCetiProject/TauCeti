@@ -143,7 +143,10 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_p
   rw [etvDist_eq_two_mul_iSup_sub (by rw [measure_univ, measure_univ]),
     iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair hab hxab hx hmn]
 
-/-- The real total variation distance for a labeled population with exactly one repeated pair. -/
+/-- For distinct indices `a ≠ b` with `x a = x b` and `x` injective on `{b}ᶜ`, the real
+total variation distance is `2 * (1 - p - t * min p (1 - p))` when singletons
+are measurable and `|ι| ≤ |κ|`. Here `p = |κ|.descFactorial |ι| / |κ| ^ |ι|` and
+`t = |ι|.descFactorial 2 / |κ|.descFactorial 2`. -/
 theorem tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
     [MeasurableSingletonClass α] {a b : κ} (hab : a ≠ b) (hxab : x a = x b)
     (hx : Set.InjOn x {b}ᶜ)
