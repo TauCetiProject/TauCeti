@@ -833,20 +833,16 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_co
         (hΘc j) (hΘf j))
       _ _ _ _ _ j hj _).trans ?_
   -- The summands meet the twisted homology of the piece in degree `(d - |κ j|) + |κ j|`, which is
-  -- `d` only propositionally; `hnat` carries the per-piece identity across that `eqToHom`.
-  have hnat {A : ModuleCat.{u} K} {X X' Y : ℕ → ModuleCat.{u} K} (z : ∀ m, X m ⟶ Y m)
-      (z' : ∀ m, X' m ⟶ Y m) {m m' : ℕ} (w : m = m') (u : A ⟶ X m) (v : A ⟶ X' m)
-      (huv : u ≫ z m = v ≫ z' m) :
-      u ≫ eqToHom (congrArg X w) ≫ z m' = v ≫ eqToHom (congrArg X' w) ≫ z' m' := by
-    subst w
-    simpa using huv
-  exact hnat (X := fun m ↦ TopPair.singularHomology _ (ModuleCat.of K K) m)
-    (X' := fun m ↦ TopPair.singularHomology _ (ModuleCat.of K K) m)
-    (fun m ↦ TopPair.singularHomologyMap _ (ModuleCat.of K K) m ≫
-      TopPair.singularHomologyMap _ (ModuleCat.of K K) m)
-    (fun m ↦ TopPair.singularHomologyMap _ (ModuleCat.of K K) m ≫
-      TopPair.singularHomologyMap _ (ModuleCat.of K K) m) hd _ _
-    (gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_inv_comp_negativeDiscCharacteristicMap
-      hk (hf j) (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) K (o j) (d - Fintype.card (κ j))).symm
+  -- `d` only propositionally; `eqToHom_naturality` moves each `eqToHom` past the composite of the
+  -- maps induced in homology, leaving the per-piece comparison.
+  have hpc :=
+    gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_inv_comp_negativeDiscCharacteristicMap
+      hk (hf j) (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) K (o j) (d - Fintype.card (κ j))
+  rw [← eqToHom_naturality (fun m ↦ TopPair.singularHomologyMap _ (ModuleCat.of K K) m ≫
+      TopPair.singularHomologyMap _ (ModuleCat.of K K) m) hd,
+    ← eqToHom_naturality (fun m ↦ TopPair.singularHomologyMap _ (ModuleCat.of K K) m ≫
+      TopPair.singularHomologyMap _ (ModuleCat.of K K) m) hd]
+  simp only [Category.assoc]
+  exact (reassoc_of% hpc.symm) _
 
 end TauCeti.SmoothEmbedding
