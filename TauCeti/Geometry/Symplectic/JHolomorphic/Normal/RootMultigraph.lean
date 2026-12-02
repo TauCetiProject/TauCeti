@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Hausdorff
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 
 /-!
-# The root multigraph of the Newton coefficient equation is a `J_N`-holomorphic curve
+# The Newton coefficient root multigraph is a `J_N`-holomorphic curve of locally finite area
 
 Let `b₁, …, b_m` be `C¹` functions on an open set `U` of the base `ℂ`, with `b_j(y) = e_j(R(y))`
 for the multiset `R(y)` of the `m` roots of
@@ -29,8 +29,8 @@ In Taubes's analysis of Seiberg–Witten solutions concentrating along a pseudoh
 current, and the root multigraph `{(y, w) : w ∈ R(y)}` in the normal bundle is the candidate for
 the limiting curve. This file shows that it is a curve for the almost complex structure
 `J_N = TauCeti.normalModelStructure` of the linear normal model, whose holomorphic sections are
-the solutions of `D_C`, and normalizes it by `J_N`-holomorphic discs across the collisions of its
-branches, with multiplicities.
+the solutions of `D_C`, normalizes it by `J_N`-holomorphic discs across the collisions of its
+branches, with multiplicities, and shows that it has locally finite area.
 
 * **Branches as discs.** For the substitution `y = x + tᵏ`, a branch `t ↦ (x + tᵏ, v(t))` is
   `J_N`-holomorphic at `t` exactly when `v` is differentiable at `t` and solves the pulled-back
@@ -47,6 +47,14 @@ branches, with multiplicities.
   point, they are simple off a discrete set, so the root multigraph has such a normalization by
   `J_N`-holomorphic discs at every point of `U`
   (`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`).
+* **Locally finite area.** Over a small disc about each point of `U` the root multigraph lies in
+  finitely many images of closed discs under these `C¹` normalizing discs, which are Lipschitz
+  there. So it has finite two-dimensional Hausdorff measure over every compact subset of `U`
+  (`TauCeti.hausdorffMeasure_setOf_mem_lt_top_of_isPreconnected`) and in a neighbourhood of every
+  point lying over `U`, collisions included
+  (`TauCeti.exists_mem_nhds_hausdorffMeasure_inter_lt_top_of_isPreconnected`). This is the
+  locally-finite-area hypothesis under which such a set is reconstructed as a pseudoholomorphic
+  curve.
 
 The analytic content is the regularity of the root branches across a collision
 (`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`) and the isolation of collisions
