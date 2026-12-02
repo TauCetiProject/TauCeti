@@ -76,12 +76,15 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.frobeniusModPow_injective`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.frobeniusModPow_bijective`: for `π ^ p ∣ p` with `A`
   `π`-adically complete, relative Frobenius `A ⧸ π → A ⧸ π ^ p` is bijective.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.isPRootClosed_bot`: if moreover `π` is a
+  nonzerodivisor, `A` is `p`-root closed in `A[1/π]`.
 
 ## References
 
 * B. Bhatt, M. Morrow, P. Scholze, *Integral `p`-adic Hodge theory*, Lemma 3.10(i) and its proof,
   and Remark 3.11.
-* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, (2.1.2.2) and Proposition 2.1.9.
+* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, (2.1.2.2), §2.1.7 and
+  Proposition 2.1.9.
 -/
 
 public section
@@ -410,6 +413,15 @@ complete, then Frobenius `A ⧸ (π) → A ⧸ (π ^ p)` is bijective. -/
 theorem frobeniusModPow_bijective {π : A} (h : π ^ p ∣ (p : A)) [IsAdicComplete (span {π}) A] :
     Function.Bijective (frobeniusModPow p h) :=
   ⟨frobeniusModPow_injective h, frobeniusModPow_surjective h⟩
+
+/-- **An integral perfectoid ring is `p`-root closed away from a regular divisor of `p`**
+(Česnavičius–Scholze, *Purity for flat cohomology*, §2.1.7). If `π ^ p ∣ p`, `A` is `π`-adically
+complete and `π` is a nonzerodivisor, then `A` is `p`-root closed in `B = A[1/π]`: every `s ∈ B`
+with `s ^ p ∈ A` already lies in `A`. -/
+theorem isPRootClosed_bot {π : A} (h : π ^ p ∣ (p : A)) [IsAdicComplete (span {π}) A]
+    (hπ : π ∈ A⁰) (B : Type*) [CommRing B] [Algebra A B] [IsLocalization.Away π B] :
+    (⊥ : Subalgebra A B).IsPRootClosed p :=
+  (frobeniusModPow_injective_iff_isPRootClosed h B hπ).mp (frobeniusModPow_injective h)
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid
 
