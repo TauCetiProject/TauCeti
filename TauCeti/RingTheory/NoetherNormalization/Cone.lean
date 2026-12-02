@@ -147,20 +147,18 @@ theorem LiesOnCone.aeval_eq_zero_of_transcendental {k ι A B L : Type*} [CommSem
     [Algebra A L] [IsScalarTower k A L] {g : ι → A} {v : ι → B} (hv : LiesOnCone k g v) {t : L}
     (ht : Transcendental A t) {P : MvPolynomial ι k}
     (hP : aeval (t • algebraMap A L ∘ g) P = 0) : aeval v P = 0 := by
-  let Q : A[X] := aeval (fun i ↦ Polynomial.C (g i) * Polynomial.X) (P.map (algebraMap k A))
+  set Q : A[X] :=
+    aeval (fun i ↦ Polynomial.C (g i) * Polynomial.X) (P.map (algebraMap k A)) with hQdef
   have hQ : Polynomial.aeval t Q = 0 := by
-    rw [← hP, comp_aeval_apply, aeval_map_algebraMap]
+    rw [hQdef, ← hP, comp_aeval_apply, aeval_map_algebraMap]
     congr 2
     ext i
-    simp only [Function.comp_apply, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Pi.smul_apply,
-      smul_eq_mul]
-    rw [mul_comm]
+    simp [smul_eq_mul, mul_comm t]
   have hQ0 : Q = 0 := transcendental_iff.mp ht Q hQ
   rw [← sum_homogeneousComponent P, map_sum]
   refine Finset.sum_eq_zero fun m _ ↦ hv _ m (homogeneousComponent_isHomogeneous m P) ?_
   have hm := coeff_aeval_C_mul_X (P.map (algebraMap k A)) g m
-  rw [show aeval (fun i ↦ Polynomial.C (g i) * Polynomial.X) (P.map (algebraMap k A)) = 0 from hQ0,
-    Polynomial.coeff_zero, ← map_homogeneousComponent, eval_map, ← aeval_def] at hm
+  rw [← hQdef, hQ0, Polynomial.coeff_zero, ← map_homogeneousComponent, eval_map, ← aeval_def] at hm
   exact hm.symm
 
 section NoetherNormalization
@@ -239,10 +237,10 @@ private theorem exists_linear_forms [Infinite k] (g : ι → L) :
     simp only [hy, hP.aeval_C_mul_X, h, map_zero, zero_mul]
   · let ψ := Ideal.Quotient.liftₐ I (aeval v) fun P hP ↦
       hv.aeval_eq_zero_of_transcendental (Polynomial.transcendental_X L) <| by
-        rwa [show Polynomial.X • algebraMap L L[X] ∘ g = x by
+        have hx : (Polynomial.X : L[X]) • algebraMap L L[X] ∘ g = x := by
           ext i
-          simp only [Pi.smul_apply, Function.comp_apply, Polynomial.algebraMap_eq, smul_eq_mul, x]
-          rw [mul_comm]]
+          simp [x, Polynomial.algebraMap_eq]
+        rwa [hx]
     have hψX (i : ι) : ψ (Ideal.Quotient.mkₐ k I (X i)) = v i := by
       rw [← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, aeval_X]
     have hψ : ψ.comp (aeval y) = aeval fun j ↦ ∑ i, Λ j i • v i := by
