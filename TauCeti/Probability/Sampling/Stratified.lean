@@ -123,13 +123,15 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
   · intro i _ j _ hij
     exact (hind hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hm i) (hm j)
 
-/-- Under proportional allocation, stratification has variance at most that of the ordinary
-sample mean at the same sample size. -/
-theorem variance_stratifiedEstimator_le_of_proportional [IsFiniteMeasure Q]
+/-- Under proportional allocation, the exact variance gain is the weighted sum of squared
+differences between stratum means and the population integral, divided by `N`. When `Q` is a
+probability measure, `N` is the total sample size. -/
+theorem variance_sub_variance_stratifiedEstimator_of_proportional [IsFiniteMeasure Q]
     [MeasurableSpace ι] [DiscreteMeasurableSpace ι] (hs : Measurable s) (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
     {N : ℕ} (hn : ∀ h, (n h : ℝ) = N * Q.real (s ⁻¹' {h})) :
-    variance (stratifiedEstimator Q s n X f) P ≤ variance f Q / N := by
+    variance f Q / N - variance (stratifiedEstimator Q s n X f) P =
+      (∑ h, Q.real (s ⁻¹' {h}) * ((∫ x, f x ∂cond Q (s ⁻¹' {h})) - ∫ x, f x ∂Q) ^ 2) / N := by
   let m := ∫ x, f x ∂Q
   let g := fun x ↦ f x - m
   have hi : Integrable (fun x ↦ g x ^ 2) Q := (hf.sub (memLp_const m)).integrable_sq
@@ -139,24 +141,38 @@ theorem variance_stratifiedEstimator_le_of_proportional [IsFiniteMeasure Q]
     by_cases hz : Q.real (s ⁻¹' {h}) = 0
     · simp [hz]
     · field_simp
-  have hv (h : ι) : Q.real (s ⁻¹' {h}) * variance f (cond Q (s ⁻¹' {h})) ≤
-      Q.real (s ⁻¹' {h}) * ∫ x, g x ^ 2 ∂cond Q (s ⁻¹' {h}) := by
+  have hv (h : ι) : Q.real (s ⁻¹' {h}) * ∫ x, g x ^ 2 ∂cond Q (s ⁻¹' {h}) -
+      Q.real (s ⁻¹' {h}) * variance f (cond Q (s ⁻¹' {h})) =
+      Q.real (s ⁻¹' {h}) * ((∫ x, f x ∂cond Q (s ⁻¹' {h})) - m) ^ 2 := by
     by_cases hz : Q (s ⁻¹' {h}) = 0
     · simp [measureReal_def, hz]
     have := cond_isProbabilityMeasure hz
-    have hfm : AEStronglyMeasurable f (cond Q (s ⁻¹' {h})) :=
-      (memLp_cond_of_memLp hf).aestronglyMeasurable
-    apply mul_le_mul_of_nonneg_left _ measureReal_nonneg
-    rw [← variance_sub_const hfm m]
-    exact variance_le_expectation_sq (hfm.sub aestronglyMeasurable_const)
+    have hc : MemLp f 2 (cond Q (s ⁻¹' {h})) := memLp_cond_of_memLp hf
+    have hg : MemLp g 2 (cond Q (s ⁻¹' {h})) := hc.sub (memLp_const m)
+    rw [← variance_sub_const hc.aestronglyMeasurable m, variance_eq_sub hg]
+    have hm : (∫ x, g x ∂cond Q (s ⁻¹' {h})) = (∫ x, f x ∂cond Q (s ⁻¹' {h})) - m := by
+      simp [g, integral_sub (hc.integrable (by norm_num)) (integrable_const m)]
+    rw [hm]
+    change _ * _ - _ * ((∫ x, g x ^ 2 ∂_) - _) = _
+    ring
   rw [variance_stratifiedEstimator hf hX hind]
   simp_rw [he]
-  rw [← Finset.sum_div]
-  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg N)
-  calc
-    _ ≤ _ := Finset.sum_le_sum (fun h _ ↦ hv h)
-    _ = _ := sum_integral_cond_fiber hs hi
-    _ = _ := (variance_eq_integral hf.aemeasurable).symm
+  rw [← Finset.sum_div, ← sub_div, variance_eq_integral hf.aemeasurable]
+  change ((∫ x, g x ^ 2 ∂Q) - _) / _ = _
+  rw [← sum_integral_cond_fiber hs hi, ← Finset.sum_sub_distrib]
+  exact congrArg (· / (N : ℝ)) (Finset.sum_congr rfl fun h _ ↦ hv h)
+
+/-- Under proportional allocation the variance is at most `variance f Q / N`. For a probability
+measure `Q`, this is the variance of an ordinary sample mean with the same total sample size. -/
+theorem variance_stratifiedEstimator_le_of_proportional [IsFiniteMeasure Q]
+    [MeasurableSpace ι] [DiscreteMeasurableSpace ι] (hs : Measurable s) (hf : MemLp f 2 Q)
+    (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
+    {N : ℕ} (hn : ∀ h, (n h : ℝ) = N * Q.real (s ⁻¹' {h})) :
+    variance (stratifiedEstimator Q s n X f) P ≤ variance f Q / N := by
+  apply sub_nonneg.mp
+  rw [variance_sub_variance_stratifiedEstimator_of_proportional hs hf hX hind hn]
+  exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ mul_nonneg measureReal_nonneg (sq_nonneg _))
+    (Nat.cast_nonneg N)
 
 /-- Neyman's lower bound for the variance at a given total sample size. -/
 theorem sq_sum_le_variance_stratifiedEstimator (hn : ∀ h, 0 < n h) (hf : MemLp f 2 Q)
