@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.UnitEquation.CenteredWeights
 
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.NumberTheory.NumberField.SUnits.Height
+import TauCeti.NumberTheory.UnitEquation.PerturbedConstants
 
 /-!
 # Twisted heights of large unit-equation solutions
@@ -147,19 +148,6 @@ private theorem twistedHeight_unitEquationForms_eq_prod
       simp only [unitEquationForms_dotProduct, hj, Equiv.swap_self, Equiv.refl_apply, Fin.cons_succ]
     simp only [twistedLocalHeight_def, hval, hone, hc, Pi.zero_apply, neg_zero, rpow_zero,
       mul_one, ciSup_const]
-
--- The threshold in the parametric cover uses δ = 1 / (2n(4n+1)).
-private theorem rpow_lt_exp_of_large_height (hn : 0 < n) {h : ℝ}
-    (hh : 4 * n * log n < h) :
-    (n : ℝ) ^ ((2 : ℝ) / (1 / (2 * n * (4 * n + 1)))) < exp ((4 * n + 1) * h) := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [rpow_def_of_pos hn', exp_lt_exp]
-  have hp : 0 < (4 * n + 1 : ℝ) := by positivity
-  have hexp : (2 : ℝ) / (1 / (2 * n * (4 * n + 1))) = (4 * n + 1) * (4 * n) := by
-    rw [one_div, div_inv_eq_mul]
-    ring
-  rw [hexp]
-  nlinarith only [mul_lt_mul_of_pos_left hh hp]
 
 /-- For a balanced logarithmic pattern of total absolute sum at most `2n`, there is a single
 choice of retained forms and centered weights that works for every large perturbed solution
