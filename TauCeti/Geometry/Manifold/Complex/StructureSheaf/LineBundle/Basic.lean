@@ -37,6 +37,9 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   model coordinate identify native bundle sections with native holomorphic functions inside
   its base set; this commutes with restriction and makes no integrability assertion.
 
+* `TauCeti.holomorphicSectionSheaf.extendSection`: extension by zero of a section over an open
+  set; `TauCeti.holomorphicSectionSheaf.contMDiff_mk_iff_extendSection` reads analyticity of the
+  section through it.
 * `TauCeti.holomorphicBundleSections`: the holomorphic sections of `V` over an open set, as a
   complex subspace of all sections.
 * `TauCeti.holomorphicBundleSections.topEquivContMDiffSection`: global holomorphic sections
@@ -118,45 +121,60 @@ theorem holomorphicSectionLocalPredicate_pred {U : Opens (TopCat.of X)} (s : (x 
 
 variable [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
 
+namespace holomorphicSectionSheaf
+
+variable {I F V}
+
+omit [∀ x, TopologicalSpace (V x)] [∀ x, Module ℂ (V x)] in
 /-- Extension by zero of a section over an open set, used to apply Mathlib's lemmas about
 sections defined on all of `X`. -/
-private def extendSection {U : Opens X} (s : (x : U) → V x) : (x : X) → V x :=
+def extendSection {U : Opens X} (s : (x : U) → V x) : (x : X) → V x :=
   open Classical in fun x ↦ if h : x ∈ U then s ⟨x, h⟩ else 0
 
-omit [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
-private theorem mk_extendSection {U : Opens X} (s : (x : U) → V x) :
-    (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) =
-      fun x : U ↦ TotalSpace.mk' F (x : X) (extendSection V s x) := by
-  funext x
-  simp [extendSection, x.property]
+omit [∀ x, TopologicalSpace (V x)] [∀ x, Module ℂ (V x)] in
+/-- On the open set, the extension by zero of a section is the section. -/
+theorem extendSection_of_mem {U : Opens X} (s : (x : U) → V x) {x : X} (hx : x ∈ U) :
+    extendSection s x = s ⟨x, hx⟩ := by
+  simp [extendSection, hx]
+
+omit [∀ x, TopologicalSpace (V x)] [∀ x, Module ℂ (V x)] in
+/-- Off the open set, the extension by zero of a section is zero. -/
+theorem extendSection_of_notMem {U : Opens X} (s : (x : U) → V x) {x : X} (hx : x ∉ U) :
+    extendSection s x = 0 := by
+  simp [extendSection, hx]
 
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- A section over an open set is analytic exactly when its extension by zero is analytic at
 every point of the open set. -/
-private theorem contMDiff_mk_iff {U : Opens X} (s : (x : U) → V x) :
+theorem contMDiff_mk_iff_extendSection {U : Opens X} (s : (x : U) → V x) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) ↔
       ∀ x : U, ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω
-        (fun y : X ↦ TotalSpace.mk' F y (extendSection V s y)) x := by
-  rw [mk_extendSection]
+        (fun y : X ↦ TotalSpace.mk' F y (extendSection s y)) x := by
+  have hs : (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) =
+      fun x : U ↦ TotalSpace.mk' F (x : X) (extendSection s x) :=
+    funext fun x ↦ by rw [extendSection_of_mem s x.property]
+  rw [hs]
   exact forall_congr' fun x ↦
-    contMDiffAt_subtype_iff (f := fun y : X ↦ TotalSpace.mk' F y (extendSection V s y))
+    contMDiffAt_subtype_iff (f := fun y : X ↦ TotalSpace.mk' F y (extendSection s y))
 
+end holomorphicSectionSheaf
+
+open holomorphicSectionSheaf in
 /-- The holomorphic sections of `V` over an open set `U`, as a complex subspace of all sections:
 those whose bundled map into the total space is complex analytic. -/
 def holomorphicBundleSections (U : Opens X) : Submodule ℂ ((x : U) → V x) where
   carrier := {s | ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))}
   zero_mem' := (contMDiff_zeroSection ℂ V).comp contMDiff_subtypeVal
   add_mem' {s t} hs ht := by
-    refine (contMDiff_mk_iff I F V _).2 fun x ↦ ?_
-    refine (((contMDiff_mk_iff I F V s).1 hs x).add_section
-      ((contMDiff_mk_iff I F V t).1 ht x)).congr_of_eventuallyEq ?_
+    refine (contMDiff_mk_iff_extendSection _).2 fun x ↦ ?_
+    refine (((contMDiff_mk_iff_extendSection s).1 hs x).add_section
+      ((contMDiff_mk_iff_extendSection t).1 ht x)).congr_of_eventuallyEq ?_
     filter_upwards [U.isOpen.mem_nhds x.property] with y (hy : y ∈ U)
     simp [extendSection, hy]
   smul_mem' c s hs := by
-    refine (contMDiff_mk_iff I F V _).2 fun x ↦ ?_
-    refine (((contMDiff_mk_iff I F V s).1 hs x).const_smul_section (a := c)).congr_of_eventuallyEq
-      ?_
+    refine (contMDiff_mk_iff_extendSection _).2 fun x ↦ ?_
+    refine (((contMDiff_mk_iff_extendSection s).1 hs x).const_smul_section
+      (a := c)).congr_of_eventuallyEq ?_
     filter_upwards [U.isOpen.mem_nhds x.property] with y (hy : y ∈ U)
     simp [extendSection, hy]
 
@@ -250,6 +268,13 @@ def ofContMDiff {U : Opens X} (s : (x : U) → V x)
 theorem ofContMDiff_apply {U : Opens X} (s : (x : U) → V x)
     (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) (x : U) :
     ofContMDiff s hs x = s x := (rfl)
+
+-- Not simp: `ofContMDiff_apply` already rewrites the applied form, and with this lemma in the simp
+-- set `ofContMDiff_apply` would become provable by simp.
+/-- The underlying section of `ofContMDiff s hs` is `s`. -/
+theorem toFun_ofContMDiff {U : Opens X} (s : (x : U) → V x)
+    (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) :
+    toFun I F V (ofContMDiff s hs) = s := (rfl)
 
 @[simp]
 theorem zero_apply {U : (Opens (TopCat.of X))ᵒᵖ} (x : ↥(unop U)) :
