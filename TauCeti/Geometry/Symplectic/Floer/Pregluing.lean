@@ -14,7 +14,6 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Sobolev.Strip.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Pre-gluing Floer cylinders broken at an orbit

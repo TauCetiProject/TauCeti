@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # The pre-gluing error of the pre-glued pair of pants in `L²`
