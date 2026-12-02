@@ -89,6 +89,7 @@ noncomputable def weightSpaceCoindClassSumInnerCore
       (mul_eq_zero.mp (hq q (Finset.mem_univ q))) (hw q).ne'))
 
 /-- The inner product of the core is the standard stabilizer-weighted class sum. -/
+@[simp]
 theorem weightSpaceCoindClassSumInnerCore_inner
     (hstab : ∀ q : C, Finite (mackeySubgroup q.out K φ.range)) (f g : S) :
     (weightSpaceCoindClassSumInnerCore ρ φ χ hstab).inner f g =
