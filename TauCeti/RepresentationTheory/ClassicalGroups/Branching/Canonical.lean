@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Decomposition
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
-import TauCeti.RepresentationTheory.Intertwining.DirectSum
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
+import TauCeti.RingTheory.Semisimple.HomDimension
 
 /-!
 # Canonical summands in the branching of rational Weyl modules
@@ -87,41 +87,25 @@ theorem finrank_intertwiningMap_from_rationalWeylRep_comp_glBlockSucc
     (l : DominantWeight (n + 1)) (m : DominantWeight n) :
     finrank ℂ (IntertwiningMap ((rationalWeylRep ℂ (n + 1) l).comp (glBlockSucc ℂ n))
       (rationalWeylRep ℂ n m)) = if m ∈ interlacingWeights l then 1 else 0 := by
-  classical
-  let _ (j : interlacingWeights l) :
-      AddCommGroup (weylModuleOfShape ℂ n (j : DominantWeight n).detShiftShape).toSubmodule :=
-    inferInstance
-  obtain ⟨br⟩ := nonempty_equiv_rationalWeylRep_comp_glBlockSucc n l
+  -- Fix the additive groups on both carriers for the semisimplicity comparison.
+  let _ : AddCommGroup (weylModuleOfShape ℂ (n + 1) l.detShiftShape).toSubmodule := inferInstance
   let _ : AddCommGroup (weylModuleOfShape ℂ n m.detShiftShape).toSubmodule := inferInstance
-  have := (isRationalRep_rationalWeylRep n m).finite
-  have (j : interlacingWeights l) :
-      Module.Finite ℂ (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) := by
-    have := (isRationalRep_rationalWeylRep n j).finite
-    infer_instance
-  have (j : interlacingWeights l) :
-      Module.Free ℂ (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) :=
-    Module.Free.of_divisionRing ℂ _
-  have hdim (j : interlacingWeights l) :
-      finrank ℂ (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) =
-        if m = (j : DominantWeight n) then 1 else 0 := by
-    by_cases h : m = (j : DominantWeight n)
-    · subst m
-      simp
-    · have hEmpty : IsEmpty ((rationalWeylRep ℂ n j).Equiv (rationalWeylRep ℂ n m)) :=
-        ⟨fun f ↦ h ((nonempty_equiv_rationalWeylRep_iff ℂ).mp ⟨f⟩).symm⟩
-      have := isIrreducible_rationalWeylRep ℂ n j
-      have := isIrreducible_rationalWeylRep ℂ n m
-      have : Subsingleton (IntertwiningMap (rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)) :=
-        inferInstance
-      simp only [ite_eq_right h, finrank_zero_of_subsingleton]
-  rw [(br.intertwiningMapCongr (Representation.Equiv.refl (rationalWeylRep ℂ n m))).finrank_eq,
-    (IntertwiningMap.fromDirectSumLinearEquiv
-      (fun j : interlacingWeights l ↦ rationalWeylRep ℂ n j) (rationalWeylRep ℂ n m)).finrank_eq,
-    Module.finrank_pi_fintype]
-  simp_rw [hdim]
-  rw [Finset.sum_coe_sort (interlacingWeights l)
-    (fun j : DominantWeight n ↦ if m = j then (1 : ℕ) else 0)]
-  simp
+  let ρ : Representation ℂ (GL (Fin n) ℂ)
+      (weylModuleOfShape ℂ (n + 1) l.detShiftShape).toSubmodule :=
+    (rationalWeylRep ℂ (n + 1) l).comp (glBlockSucc ℂ n)
+  let σ := rationalWeylRep ℂ n m
+  have hρ : IsRationalRep ρ := isRationalRep_rationalWeylRep_comp_glBlockSucc n l
+  have hσ : IsRationalRep σ := isRationalRep_rationalWeylRep n m
+  have := hρ.finite
+  have := hσ.finite
+  have hρss : ρ.IsSemisimpleRepresentation := hρ.isSemisimpleRepresentation
+  have hσss : σ.IsSemisimpleRepresentation := hσ.isSemisimpleRepresentation
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp hρss
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp hσss
+  rw [← finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc l m,
+    (IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
+    (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
+  exact finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule
 
 /-- An interlacing dominant weight specifies a unique subrepresentation of the restricted Weyl
 module isomorphic to its Weyl module. The subspace is independent of any branching equivalence. -/

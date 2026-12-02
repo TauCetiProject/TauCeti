@@ -51,9 +51,7 @@ theorem nonempty_equiv_schurRepresentation_comp_glBlockSucc {μ : YoungDiagram}
     let w : DominantWeight n := m
     have hw := nonempty_equiv_schurRepresentation_rationalWeylRep
       w.colLen_zero_detShiftShape_le w.detShift
-    exact Eq.mp (congrArg (fun v : DominantWeight n ↦ Nonempty
-      ((schurRepresentation (R := ℂ) w.detShiftShape w.detShift).Equiv
-        (rationalWeylRep ℂ n v))) w.shift_weightOfShape_detShiftShape) hw
+    rwa [w.shift_weightOfShape_detShiftShape] at hw
   exact ⟨((eqμ.res (glBlockSucc ℂ n)).trans br).trans
     (directSumEquivCongr fun m ↦ (h m).some.symm)⟩
 
