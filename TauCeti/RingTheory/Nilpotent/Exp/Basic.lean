@@ -174,6 +174,98 @@ end IsNilpotent
 
 namespace TauCeti
 
+open IsNilpotent
+
+variable {A : Type*} [Ring A] [Module ℚ A]
+
+/-! ## The homomorphism from scalars to units -/
+
+/-- The unit `exp x` attached to a nilpotent element `x`, with inverse `exp (-x)`.
+
+For a Chevalley root vector this is the root subgroup element `x_α (1)`. -/
+noncomputable def nilpotentExpUnit {x : A} (hx : IsNilpotent x) : Aˣ where
+  val := exp x
+  inv := exp (-x)
+  val_inv := exp_mul_exp_neg_self hx
+  inv_val := exp_neg_mul_exp_self hx
+
+/-- Coercing `nilpotentExpUnit hx` to `A` yields `exp x`. -/
+@[simp]
+theorem coe_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
+    ((nilpotentExpUnit hx : Aˣ) : A) = exp x :=
+  -- The parentheses opt out of the exported-theorem exposure check, so that `nilpotentExpUnit`
+  -- can stay sealed and this `@[simp]` lemma remain its public characterization.
+  (rfl)
+
+/-- Coercing the inverse of `nilpotentExpUnit hx` to `A` yields `exp (-x)`. -/
+@[simp]
+theorem coe_inv_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
+    (((nilpotentExpUnit hx)⁻¹ : Aˣ) : A) = exp (-x) :=
+  (rfl)
+
+/-- The homomorphism `t ↦ exp (t • x)` from the additive monoid of a commutative scalar semiring
+to the units, attached to a nilpotent element `x`. For scalars forming a ring this is the
+one-parameter group of units.
+
+The scalars can in particular be `ℤ`, giving the integral points of a root subgroup map. -/
+noncomputable def expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) : Multiplicative R →* Aˣ where
+  toFun t := nilpotentExpUnit (hx.smul (Multiplicative.toAdd t))
+  map_one' := by
+    apply Units.ext
+    simp
+  map_mul' t u := by
+    apply Units.ext
+    simpa only [coe_nilpotentExpUnit, Units.val_mul, toAdd_mul, add_smul] using
+      exp_add_of_commute
+        (((Commute.refl x).smul_left (Multiplicative.toAdd t)).smul_right
+          (Multiplicative.toAdd u)) (hx.smul _) (hx.smul _)
+
+/-- Applying the scalar-to-unit homomorphism gives the unit exponential of the scalar multiple. -/
+-- See note [hom simp lemma priority].
+@[simp low]
+theorem expSMulHom_apply (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) (t : Multiplicative R) :
+    expSMulHom R hx t = nilpotentExpUnit (hx.smul (Multiplicative.toAdd t)) :=
+  (rfl)
+
+/-- The scalar-to-unit homomorphism at parameter one is the original nilpotent exponential unit. -/
+@[simp]
+theorem expSMulHom_ofAdd_one (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) :
+    expSMulHom R hx (Multiplicative.ofAdd 1) = nilpotentExpUnit hx := by
+  apply Units.ext
+  simp [expSMulHom_apply]
+
+/-- The underlying value of the scalar-to-unit homomorphism is the finite exponential. -/
+theorem coe_expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) (t : Multiplicative R) :
+    (expSMulHom R hx t : A) = exp (Multiplicative.toAdd t • x) :=
+  (rfl)
+
+/-- A ring homomorphism compatible with a change of scalars preserves the exponential curve. -/
+theorem map_expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
+    {S B : Type*} [CommSemiring S] [Ring B] [Module ℚ B] [Algebra S B]
+    {x : A} (hx : IsNilpotent x) (f : A →+* B) (σ : R →+* S)
+    (hf : ∀ r a, f (r • a) = σ r • f a) (t : Multiplicative R) :
+    Units.map f.toMonoidHom (expSMulHom R hx t) =
+      expSMulHom S (hx.map f) (Multiplicative.ofAdd (σ (Multiplicative.toAdd t))) := by
+  apply Units.ext
+  simp only [Units.coe_map, coe_expSMulHom, toAdd_ofAdd]
+  exact (map_exp (hx.smul _) f).trans (congrArg exp (hf _ _))
+
+/-- Natural-number parameters give powers of the value at one. -/
+theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) (m : ℕ) :
+    expSMulHom R hx (Multiplicative.ofAdd (m : R)) =
+      nilpotentExpUnit hx ^ m := by
+  simpa only [← ofAdd_nsmul, nsmul_eq_mul, mul_one, expSMulHom_ofAdd_one] using
+    (expSMulHom R hx).map_pow (Multiplicative.ofAdd 1) m
+
+end TauCeti
+
+namespace TauCeti
+
 open Finset IsNilpotent
 
 variable {A : Type*} [Ring A] [Algebra ℚ A]
@@ -248,90 +340,6 @@ theorem exp_zsmul_smul_mem {x : A} {S : Type*} [SetLike S V]
       simp
 
 end Modules
-
-/-! ## The homomorphism from scalars to units -/
-
-/-- The unit `exp x` attached to a nilpotent element `x`, with inverse `exp (-x)`.
-
-For a Chevalley root vector this is the root subgroup element `x_α (1)`. -/
-noncomputable def nilpotentExpUnit {x : A} (hx : IsNilpotent x) : Aˣ where
-  val := exp x
-  inv := exp (-x)
-  val_inv := exp_mul_exp_neg_self hx
-  inv_val := exp_neg_mul_exp_self hx
-
-/-- Coercing `nilpotentExpUnit hx` to `A` yields `exp x`. -/
-@[simp]
-theorem coe_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
-    ((nilpotentExpUnit hx : Aˣ) : A) = exp x :=
-  -- The parentheses opt out of the exported-theorem exposure check, so that `nilpotentExpUnit`
-  -- can stay sealed and this `@[simp]` lemma remain its public characterization.
-  (rfl)
-
-/-- Coercing the inverse of `nilpotentExpUnit hx` to `A` yields `exp (-x)`. -/
-@[simp]
-theorem coe_inv_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
-    (((nilpotentExpUnit hx)⁻¹ : Aˣ) : A) = exp (-x) :=
-  (rfl)
-
-/-- The homomorphism `t ↦ exp (t • x)` from the additive monoid of a commutative scalar semiring
-to the units, attached to a nilpotent element `x`. For scalars forming a ring this is the
-one-parameter group of units.
-
-The scalars can in particular be `ℤ`, giving the integral points of a root subgroup map. -/
-noncomputable def expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
-    {x : A} (hx : IsNilpotent x) : Multiplicative R →* Aˣ where
-  toFun t := nilpotentExpUnit (hx.smul (Multiplicative.toAdd t))
-  map_one' := by
-    apply Units.ext
-    simp
-  map_mul' t u := by
-    apply Units.ext
-    simpa only [coe_nilpotentExpUnit, Units.val_mul, toAdd_mul, add_smul] using
-      exp_add_of_commute
-        (((Commute.refl x).smul_left (Multiplicative.toAdd t)).smul_right
-          (Multiplicative.toAdd u)) (hx.smul _) (hx.smul _)
-
-/-- Applying the scalar-to-unit homomorphism gives the unit exponential of the scalar multiple. -/
--- See note [hom simp lemma priority].
-@[simp low]
-theorem expSMulHom_apply (R : Type*) [CommSemiring R] [Algebra R A]
-    {x : A} (hx : IsNilpotent x) (t : Multiplicative R) :
-    expSMulHom R hx t = nilpotentExpUnit (hx.smul (Multiplicative.toAdd t)) :=
-  (rfl)
-
-/-- The scalar-to-unit homomorphism at parameter one is the original nilpotent exponential unit. -/
-@[simp]
-theorem expSMulHom_ofAdd_one (R : Type*) [CommSemiring R] [Algebra R A]
-    {x : A} (hx : IsNilpotent x) :
-    expSMulHom R hx (Multiplicative.ofAdd 1) = nilpotentExpUnit hx := by
-  apply Units.ext
-  simp [expSMulHom_apply]
-
-/-- The underlying value of the scalar-to-unit homomorphism is the finite exponential. -/
-theorem coe_expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
-    {x : A} (hx : IsNilpotent x) (t : Multiplicative R) :
-    (expSMulHom R hx t : A) = exp (Multiplicative.toAdd t • x) :=
-  (rfl)
-
-/-- A ring homomorphism compatible with a change of scalars preserves the exponential curve. -/
-theorem map_expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
-    {S B : Type*} [CommSemiring S] [Ring B] [Algebra ℚ B] [Algebra S B]
-    {x : A} (hx : IsNilpotent x) (f : A →+* B) (σ : R →+* S)
-    (hf : ∀ r a, f (r • a) = σ r • f a) (t : Multiplicative R) :
-    Units.map f.toMonoidHom (expSMulHom R hx t) =
-      expSMulHom S (hx.map f) (Multiplicative.ofAdd (σ (Multiplicative.toAdd t))) := by
-  apply Units.ext
-  simp only [Units.coe_map, coe_expSMulHom, toAdd_ofAdd]
-  exact (map_exp (hx.smul _) f).trans (congrArg exp (hf _ _))
-
-/-- Natural-number parameters give powers of the value at one. -/
-theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
-    {x : A} (hx : IsNilpotent x) (m : ℕ) :
-    expSMulHom R hx (Multiplicative.ofAdd (m : R)) =
-      nilpotentExpUnit hx ^ m := by
-  simpa only [← ofAdd_nsmul, nsmul_eq_mul, mul_one, expSMulHom_ofAdd_one] using
-    (expSMulHom R hx).map_pow (Multiplicative.ofAdd 1) m
 
 /-! ## The action on an invariant additive subgroup -/
 

@@ -138,7 +138,8 @@ theorem relativeEigenspace_compl₁₂ (e : W ≃ₗ[R] V) :
         (q.compl₁₂ (e : W →ₗ[R] V) (e : W →ₗ[R] V)) μ =
       (g.relativeEigenspace q μ).comap (e : W →ₗ[R] V) := by
   ext v
-  simp only [mem_relativeEigenspace_iff, compl₁₂_apply, LinearEquiv.coe_coe, Submodule.mem_comap]
+  simp only [mem_relativeEigenspace_iff, compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+      Submodule.mem_comap]
   exact ⟨fun h w ↦ by simpa using h (e.symm w), fun h w ↦ h (e w)⟩
 
 /-- **Naturality of relative spectral subspaces.** Pulling both forms back along a linear

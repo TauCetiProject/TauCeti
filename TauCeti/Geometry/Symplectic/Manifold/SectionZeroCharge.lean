@@ -44,8 +44,10 @@ cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) other than positi
   (`ContinuousMap.sectionZeroCharge_eq_of_homotopy`);
 * **degree**: it multiplies by the degree of a proper reparametrization `θ : 𝔻 → 𝔻`
   (`ContinuousMap.sectionZeroCharge_comp`);
-* **additivity**: it is the sum of the zero charges of finitely many disjoint round subdiscs
-  containing `σ⁻¹(Z)` (`ContinuousMap.sectionZeroCharge_eq_sum`).
+* **additivity**: it is the sum of the zero charges of finitely many disjoint subdiscs containing
+  `σ⁻¹(Z)`, parametrized by orientation-preserving open embeddings `𝔻 → 𝔻`
+  (`ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
+  (`ContinuousMap.sectionZeroCharge_eq_sum`).
 
 Each law is the law of `ContinuousMap.zeroCharge` for the coordinate functions, read in a frame
 along the whole homotopy, reparametrization or disc. These are the integers that a framing section
@@ -65,7 +67,8 @@ pseudoholomorphic curves from positive cohomology assignments.
   trivialization.
 * `ContinuousMap.sectionZeroCharge_eq_of_eq_smul`: invariance under nonvanishing rescaling.
 * `ContinuousMap.sectionZeroCharge_eq_of_homotopy`, `ContinuousMap.sectionZeroCharge_comp`,
-  `ContinuousMap.sectionZeroCharge_eq_sum`: the homotopy, degree and additivity laws.
+  `ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`: the homotopy, degree and additivity
+  laws; `ContinuousMap.sectionZeroCharge_eq_sum` is additivity over round subdiscs.
 * `ContinuousMap.exists_sectionZeroCharge_comp_eq_zeroCharge`: along a map from a contractible
   space, the zero charges are those of the coordinate function in a frame.
 
@@ -79,7 +82,7 @@ public section
 
 noncomputable section
 
-open Bundle Metric Set TauCeti
+open Bundle Metric Set Topology TauCeti
 open TauCeti.Complex.UnitDisc
 open scoped Complex.UnitDisc
 
@@ -217,7 +220,7 @@ theorem sectionZeroCharge_eq_of_homotopy {σ₀ σ₁ : C(𝔻, Y)} (F : σ₀.H
     α.sectionZeroCharge σ₀ = α.sectionZeroCharge σ₁ := by
   -- A frame along the whole homotopy, over the contractible paracompact `[0, 1] × 𝔻`.
   obtain ⟨Φ, C, hΦ, hC⟩ :=
-    exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp (F : C(unitInterval × 𝔻, Y)))
+    exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp F.toContinuousMap)
   -- The coordinate `C` is a homotopy between the coordinates of the two ends.
   let j (t : unitInterval) : C(𝔻, unitInterval × 𝔻) := ⟨fun z ↦ (t, z), by fun_prop⟩
   rw [α.sectionZeroCharge_eq_comp hΦ hC (j 0) F.apply_zero,
@@ -240,6 +243,28 @@ theorem sectionZeroCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(�
     α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id]
   exact zeroCharge_comp o ((preimage_coordinate_zero α hC).symm ▸ h) hθ
 
+/-- **Additivity over embedded subdiscs.** If finitely many orientation-preserving open embeddings
+`eᵢ : 𝔻 → 𝔻` with pairwise disjoint images contain every zero of `α ∘ σ`, and the zeros of `α ∘ σ`
+form a compact set, the zero charge of `σ` is the sum of the zero charges of the restrictions
+`σ ∘ eᵢ`. Orientation-preserving means that `eᵢ` read in `ℂ` pulls the canonical orientation of
+`ℂ` back to its restriction to `𝔻`. -/
+theorem sectionZeroCharge_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' {y | (α y).snd = 0})) (e : ι → C(𝔻, 𝔻))
+    (he : ∀ i, IsOpenEmbedding (e i))
+    (ho : ∀ i, (complexHomologicalOrientation ℂ).comap
+      (Complex.UnitDisc.isOpenEmbedding_coe.comp (he i)) =
+        (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe)
+    (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
+    (hcov : ∀ z, (α (σ z)).snd = 0 → ∃ i, z ∈ range (e i)) :
+    α.sectionZeroCharge σ = ∑ i, α.sectionZeroCharge (σ.comp (e i)) := by
+  obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
+  have hZ := preimage_coordinate_zero α hC
+  rw [α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id,
+    zeroCharge_eq_sum_of_isOpenEmbedding (hZ.symm ▸ h) e he ho hdisj fun z hz ↦ hcov z ?_]
+  · exact Finset.sum_congr rfl fun i _ ↦
+      (α.sectionZeroCharge_eq_comp hΦ hC (e i) fun _ ↦ rfl).symm
+  · exact (Set.ext_iff.1 hZ z).1 hz
+
 /-- **Additivity.** If finitely many disjoint round subdiscs `B(cᵢ, rᵢ) ⊆ 𝔻` contain every zero
 of `α ∘ σ`, and the zeros of `α ∘ σ` form a compact set, the zero charge of `σ` is the sum of the
 zero charges of the restrictions of `σ` to these subdiscs. -/
@@ -249,14 +274,11 @@ theorem sectionZeroCharge_eq_sum {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
     (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
     (hcov : ∀ z, (α (σ z)).snd = 0 → ∃ i, (z : ℂ) ∈ ball (c i) (r i)) :
     α.sectionZeroCharge σ =
-      ∑ i, α.sectionZeroCharge (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) := by
-  obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
-  have hZ := preimage_coordinate_zero α hC
-  rw [α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id,
-    zeroCharge_eq_sum (hZ.symm ▸ h) c r hc hr hdisj fun z hz ↦ hcov z ?_]
-  · exact Finset.sum_congr rfl fun i _ ↦
-      (α.sectionZeroCharge_eq_comp hΦ hC (subdisc (c i) (r i) (hc i) (hr i)) fun _ ↦ rfl).symm
-  · exact (Set.ext_iff.1 hZ z).1 hz
+      ∑ i, α.sectionZeroCharge (σ.comp (subdisc (c i) (r i) (hc i) (hr i))) :=
+  α.sectionZeroCharge_eq_sum_of_isOpenEmbedding h _ (fun _ ↦ isOpenEmbedding_subdisc)
+    (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
+    (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij)) fun z hz ↦
+      (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
 
 /-- **The zero charges along a map are those of a function.** Along a continuous map `G : B → Y`
 from a contractible paracompact R₁ space, for instance the disc `𝔻` or the cylinder

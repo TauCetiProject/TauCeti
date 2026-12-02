@@ -7,27 +7,24 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.PrincipalCurvatures
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
-public import TauCeti.Geometry.Manifold.RegularValue.NormSq
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Quadric
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
 /-!
 # Projected-norm sublevels as regular domains, and the solid cylinder
 
 Let `E` be a finite-dimensional real inner product space with its flat metric, `K ⊆ E` a subspace
-with orthogonal projection `P`, and `c > 0`. The set `D = {x | ‖P x‖² ≤ c}` is the regular sublevel
-of `ρ = ‖P ·‖²` at its regular value `c` (`Submodule.isRegularValue_norm_sq_starProjection`): `ρ`
-has gradient `2 P x` (`Submodule.fromTangentSpace_mgradient_norm_sq_starProjection`) and Hessian
-`2 ⟪P v, w⟫` (`Submodule.hessian_norm_sq_starProjection`). With the metric pulled back along the
-inclusion `j : D → E`, the formulas of `TauCeti.mfderiv_inwardUnitNormal_scalarRegularSublevel` and
-`TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_apply` give, at a boundary point `q`
-(where `‖P q‖ = √c`) and writing `U = dj dι u` for the inclusion `ι : ∂D → D`:
+with orthogonal projection `P`, and `c > 0`. Since `‖P x‖² = ⟪P x, x⟫`
+(`Submodule.norm_sq_starProjection_eq_inner`), the set `D = {x | ‖P x‖² ≤ c}` is the quadric
+sublevel `{⟪P x, x⟫ ≤ c}` of the symmetric operator `P`, a regular domain with the metric pulled
+back along the inclusion `j : D → E` (`TauCeti.quadricSublevelChartedSpace`,
+`TauCeti.quadricSublevelRiemannianBundle`). At a boundary point `q` we have `‖P q‖ = √c`
+(`TauCeti.norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel`), so the quadric
+formulas give, writing `U = dj dι u` for the inclusion `ι : ∂D → D`:
 
 * `dj(ν_in) = -P q / √c` (`TauCeti.mfderiv_inwardUnitNormal_starProjectionSublevel`);
 * the vectors `U` are exactly those orthogonal to `P q`
-  (`TauCeti.exists_mfderiv_boundary_starProjectionSublevel_eq_iff`);
+  (`TauCeti.exists_mfderiv_boundary_quadricSublevel_eq_iff`);
 * `II_q(u, w) = ⟪P U, W⟫ / √c`
   (`TauCeti.boundarySecondFundamentalForm_starProjectionSublevel_apply`);
 * the Weingarten map is `P / √c` read through `dj dι`:
@@ -43,9 +40,7 @@ mean curvature is `1/2` (`TauCeti.boundaryMeanCurvature_solidCylinder`). Hence t
 is convex but nowhere strictly convex (`TauCeti.isConvexAt_solidCylinder`,
 `TauCeti.not_isStrictlyConvexAt_solidCylinder`).
 
-The sets are written `{x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}`: with an unannotated exponent, a
-numeral whose type is still pending inside a binder type blocks the instance search for the tangent
-bundle.
+The sets are written `{x : E | ⟪K.starProjection x, x⟫ ≤ c}`, the form of the quadric sublevel.
 
 ## References
 
@@ -70,206 +65,87 @@ section Sublevel
 
 variable {n : ℕ} {c : ℝ} (hc : 0 < c) (hn : finrank ℝ E = n + 1)
 
-/-- The half-space atlas of `{‖P x‖² ≤ c}`: `TauCeti.scalarRegularSublevelChartedSpace` for the
-squared norm of the projection onto `K` at its regular value `c`. -/
-abbrev starProjectionSublevelChartedSpace :
-    ChartedSpace (EuclideanHalfSpace (n + 1)) {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} :=
-  scalarRegularSublevelChartedSpace (K.contMDiff_norm_sq_starProjection.of_le ENat.LEInfty.out)
-    (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-
-/-- The flat metric of `E` pulled back to `{‖P x‖² ≤ c}` along its inclusion:
-`TauCeti.scalarRegularSublevelMetric` for `x ↦ ‖P x‖²` at its regular value `c`. -/
-abbrev starProjectionSublevelMetric :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    ContMDiffRiemannianMetric (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
-      (fun x : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-  scalarRegularSublevelMetric K.contMDiff_norm_sq_starProjection
-    (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-
-/-- The Riemannian structure of `{‖P x‖² ≤ c}` given by `TauCeti.starProjectionSublevelMetric`. -/
-abbrev starProjectionSublevelRiemannianBundle :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    RiemannianBundle
-      (fun x : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-  letI := starProjectionSublevelChartedSpace K hc hn
-  haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  ⟨(starProjectionSublevelMetric K hc hn).toRiemannianMetric⟩
-
-/-- The metric `TauCeti.starProjectionSublevelMetric` of `{‖P x‖² ≤ c}` is smooth. -/
-theorem isContMDiffRiemannianBundle_starProjectionSublevel :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
-      (fun x : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-  letI := starProjectionSublevelChartedSpace K hc hn
-  haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  letI := starProjectionSublevelRiemannianBundle K hc hn
-  ⟨(starProjectionSublevelMetric K hc hn).inner, (starProjectionSublevelMetric K hc hn).contMDiff,
-    fun _ _ _ ↦ rfl⟩
-
 /-- A boundary point `q` of `{‖P x‖² ≤ c}` satisfies `‖P q‖ = √c`. -/
 theorem norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) :
-    ‖K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)‖ = √c := by
-  have h := (Set.ext_iff.1 (boundary_scalarRegularSublevel
-    (K.isRegularValue_norm_sq_starProjection hc.ne') hn le_rfl
-    (K.contMDiff_norm_sq_starProjection.of_le ENat.LEInfty.out)) q).1 q.property
-  have h' :
-      ‖K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)‖ ^ 2 = c := by
-    simpa only [Set.mem_ofPred_eq] using h
-  rw [← Real.sqrt_sq (norm_nonneg _), h']
-
-/-- The gradient of `x ↦ ‖P x‖²` has length `2 √c` at a boundary point of `{‖P x‖² ≤ c}`. -/
-private theorem norm_mgradient_of_mem_boundary
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) :
-    ‖Manifold.mgradient 𝓘(ℝ, E) (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ))
-        ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)‖ = 2 * √c := by
-  rw [norm_tangentSpace_vectorSpace, Submodule.fromTangentSpace_mgradient_norm_sq_starProjection,
-    norm_smul, Real.norm_two,
-    norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel K hc hn q]
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c}) :
+    ‖K.starProjection ((q : {x : E | ⟪K.starProjection x, x⟫ ≤ c}) : E)‖ = √c := by
+  rw [← Real.sqrt_sq (norm_nonneg _), K.norm_sq_starProjection_eq_inner,
+    inner_apply_self_eq_of_mem_boundary_quadricSublevel K.starProjection hc.ne' hn q]
 
 /-- **The inward unit normal of `{‖P x‖² ≤ c}`.** The differential of the inclusion `j` maps the
 inward unit normal at a boundary point `q` to `-P q / √c`. -/
 theorem mfderiv_inwardUnitNormal_starProjectionSublevel
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c}) :
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
     mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-        (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q (inwardUnitNormal q) =
-      -((√c)⁻¹ • K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)) := by
-  rw [mfderiv_inwardUnitNormal_scalarRegularSublevel K.contMDiff_norm_sq_starProjection
-    (K.isRegularValue_norm_sq_starProjection hc.ne') hn q, norm_mgradient_of_mem_boundary K hc hn q]
-  congr 1
-  apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).injective
-  rw [map_smul, Submodule.fromTangentSpace_mgradient_norm_sq_starProjection, smul_smul]
-  refine Eq.trans ?_ (NormedSpace.fromTangentSpace_apply _ _).symm
-  have : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
-  congr 1
-  field_simp
-
-/-- **The tangent space of the boundary of `{‖P x‖² ≤ c}`.** Read in `E` through the inclusions
-`ι : ∂D → D` and `j : D → E`, the tangent vectors of the boundary at `q` are exactly the vectors
-orthogonal to `P q`. -/
-theorem exists_mfderiv_boundary_starProjectionSublevel_eq_iff
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) (U : E) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    (∃ u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q,
-        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) 
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
-            (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E) = U) ↔
-      ⟪U, K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)⟫ = 0 := by
-  let := starProjectionSublevelChartedSpace K hc hn
-  have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  let := starProjectionSublevelRiemannianBundle K hc hn
-  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
-    K.contMDiff_norm_sq_starProjection (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-  have hs : (√c)⁻¹ ≠ 0 := inv_ne_zero (Real.sqrt_pos.2 hc).ne'
-  -- A tangent vector `V` of `D` is tangent to the boundary iff `dj V ⊥ P q`.
-  have key (V : TangentSpace (𝓡∂ (n + 1)) (q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})) :
-      @inner ℝ E _
-        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-          (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q V)
-        (K.starProjection q.val.val) = 0 ↔ V ∈ boundaryTangentSpace q := by
-    rw [mem_boundaryTangentSpace_iff_inner_inwardUnitNormal_eq_zero, ← hj.inner_mfderiv,
-      mfderiv_inwardUnitNormal_starProjectionSublevel K hc hn q]
-    -- Stated over `E`, so that it applies to the vectors `dj V : TangentSpace 𝓘(ℝ, E) q`, which
-    -- are reducibly vectors of `E`; `inner_smul_right` does not rewrite through the tangent space.
-    have aux (X y : E) : ⟪X, y⟫ = 0 ↔ ⟪X, -((√c)⁻¹ • y)⟫ = 0 := by
-      rw [inner_neg_right, inner_smul_right, neg_eq_zero, mul_eq_zero, or_iff_right hs]
-    exact aux _ _
-  constructor
-  · rintro ⟨u, rfl⟩
-    exact (key _).2 (mfderiv_subtypeVal_mem_boundaryTangentSpace q u)
-  · intro hU
-    obtain ⟨V, hV'⟩ := hj.mfderiv_surjective q U
-    rw [← hV', key, boundaryTangentSpace_def, LinearMap.mem_range] at hU
-    obtain ⟨u, hu⟩ := hU
-    exact ⟨u, by rw [← hV']; exact congrArg _ hu⟩
+        (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q (inwardUnitNormal q) =
+      -((√c)⁻¹ • K.starProjection ((q : {x : E | ⟪K.starProjection x, x⟫ ≤ c}) : E)) := by
+  rw [mfderiv_inwardUnitNormal_quadricSublevel K.starProjection_isSymmetric hc.ne' hn q,
+    norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel K hc hn q]
 
 /-- **The second fundamental form of `{‖P x‖² ≤ c}`.** At a boundary point `q`,
 `II_q(u, w) = ⟪P U, W⟫ / √c`, where `U = dj dι u`, `W = dj dι w` for the inclusions `ι : ∂D → D`
 and `j : D → E`. -/
 theorem boundarySecondFundamentalForm_starProjectionSublevel_apply
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    haveI := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
     boundarySecondFundamentalForm q u w =
-      ⟪K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) 
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+      ⟪K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E),
-        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) 
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E),
+        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q w) : E)⟫ / √c := by
-  rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply
-    K.contMDiff_norm_sq_starProjection (K.isRegularValue_norm_sq_starProjection hc.ne') hn q u w,
-    Submodule.hessian_norm_sq_starProjection, norm_mgradient_of_mem_boundary K hc hn q,
-    mul_div_mul_left _ _ two_ne_zero, NormedSpace.fromTangentSpace_apply,
-    NormedSpace.fromTangentSpace_apply]
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q w) : E)⟫ / √c := by
+  rw [boundarySecondFundamentalForm_quadricSublevel_apply K.starProjection_isSymmetric hc.ne' hn
+    q u w, norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel K hc hn q]
 
 /-- **The Weingarten map of `{‖P x‖² ≤ c}`** is `P / √c` read through the inclusions: at a
 boundary point `q`, `dj dι (S_q u) = P (dj dι u) / √c`. -/
 theorem mfderiv_boundaryWeingarten_starProjectionSublevel
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c})
     (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    haveI := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
-    (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) 
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
+    (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q (boundaryWeingarten q u)) : E) =
-      (√c)⁻¹ • K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) 
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q (boundaryWeingarten q u)) : E) =
+      (√c)⁻¹ • K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E) := by
-  let := starProjectionSublevelChartedSpace K hc hn
-  have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  let := starProjectionSublevelRiemannianBundle K hc hn
-  have := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
-  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
-    K.contMDiff_norm_sq_starProjection (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-  have hU := (exists_mfderiv_boundary_starProjectionSublevel_eq_iff K hc hn q _).1 ⟨u, rfl⟩
-  obtain ⟨b, hb⟩ := (exists_mfderiv_boundary_starProjectionSublevel_eq_iff K hc hn q
-    ((√c)⁻¹ • K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) 
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E) := by
+  let := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+  have := isManifold_quadricSublevel K.starProjection hc.ne' hn
+  let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+  have := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
+  have hU := inner_mfderiv_boundary_quadricSublevel_eq_zero K.starProjection_isSymmetric hc.ne' hn
+    q u
+  obtain ⟨b, hb⟩ := (exists_mfderiv_boundary_quadricSublevel_eq_iff K.starProjection_isSymmetric
+    hc.ne' hn q
+    ((√c)⁻¹ • K.starProjection (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E))).2 (by
-      -- Stated over `E`, so that it applies to the tangent vector `dj dι u`, as in `key` of
-      -- `TauCeti.exists_mfderiv_boundary_starProjectionSublevel_eq_iff`.
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E))).2 (by
+      -- Stated over `E`, so that it applies to the tangent vector `dj dι u`.
       have aux (X z : E) (hX : ⟪X, K.starProjection z⟫ = 0) :
           ⟪(√c)⁻¹ • K.starProjection X, K.starProjection z⟫ = 0 := by
         rw [inner_smul_left, K.inner_starProjection_left_eq_right,
@@ -281,7 +157,7 @@ theorem mfderiv_boundaryWeingarten_starProjectionSublevel
     refine (boundaryInducedForm_nondegenerate q).1 _ fun w ↦ ?_
     rw [LinearMap.map_sub₂, boundaryInducedForm_boundaryWeingarten,
       boundarySecondFundamentalForm_starProjectionSublevel_apply K hc hn q u w,
-      boundaryInducedForm_apply, ← hj.inner_mfderiv]
+      boundaryInducedForm_quadricSublevel_apply K.starProjection hc.ne' hn q _ w]
     -- Stated over `E`, so that it applies to the tangent vectors `dj dι u` and `dj dι w`.
     have aux (X W : E) :
         ⟪K.starProjection X, W⟫ / √c - ⟪(√c)⁻¹ • K.starProjection X, W⟫ = 0 := by
@@ -292,47 +168,44 @@ theorem mfderiv_boundaryWeingarten_starProjectionSublevel
 
 /-- The differential of the composite inclusion `∂D → D → E` of `D = {‖P x‖² ≤ c}` is injective. -/
 theorem injective_mfderiv_boundary_starProjectionSublevel
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c}) :
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
     Function.Injective ((mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-        (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q) ∘
+        (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q) ∘
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-        (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-          {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q)) := by
-  let := starProjectionSublevelChartedSpace K hc hn
-  have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  let := starProjectionSublevelRiemannianBundle K hc hn
+        (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+          {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q)) := by
+  let := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+  have := isManifold_quadricSublevel K.starProjection hc.ne' hn
+  let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
   exact ((isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
-    K.contMDiff_norm_sq_starProjection (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ).mfderiv_injective q).comp (injective_mfderiv_subtypeVal_boundary q)
+    K.starProjection.contMDiff_inner_apply_self
+    (K.starProjection.isRegularValue_inner_apply_self hc.ne') hn).mfderiv_injective q).comp
+    (injective_mfderiv_subtypeVal_boundary q)
 
 /-- **Principal directions along `K`.** At a boundary point `q` of `{‖P x‖² ≤ c}`, a tangent vector
 `u` of the boundary with `U = dj dι u ∈ K` is an eigenvector of the Weingarten map with eigenvalue
 `1 / √c`. -/
 theorem boundaryWeingarten_starProjectionSublevel_eq_smul_of_mem
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c})
     (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    haveI := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
     (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E) ∈ K →
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E) ∈ K →
       boundaryWeingarten q u = (√c)⁻¹ • u := by
-  let := starProjectionSublevelChartedSpace K hc hn
-  have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  let := starProjectionSublevelRiemannianBundle K hc hn
-  have := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+  let := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+  have := isManifold_quadricSublevel K.starProjection hc.ne' hn
+  let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+  have := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
   intro hu
   apply injective_mfderiv_boundary_starProjectionSublevel K hc hn q
   rw [Function.comp_apply, Function.comp_apply, map_smul, map_smul,
@@ -345,25 +218,23 @@ theorem boundaryWeingarten_starProjectionSublevel_eq_smul_of_mem
 vector `u` of the boundary with `U = dj dι u ∈ Kᗮ` is an eigenvector of the Weingarten map with
 eigenvalue `0`. -/
 theorem boundaryWeingarten_starProjectionSublevel_eq_zero_of_mem_orthogonal
-    (q : letI := starProjectionSublevelChartedSpace K hc hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c})
+    (q : letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c})
     (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := starProjectionSublevelChartedSpace K hc hn
-    haveI := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-      ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-    letI := starProjectionSublevelRiemannianBundle K hc hn
-    haveI := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+    letI := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+    haveI := isManifold_quadricSublevel K.starProjection hc.ne' hn
+    letI := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+    haveI := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
     (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-            (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
+            (Subtype.val : {x : E | ⟪K.starProjection x, x⟫ ≤ c} → E) q
             (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-                {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E) ∈ Kᗮ →
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪K.starProjection x, x⟫ ≤ c} →
+                {x : E | ⟪K.starProjection x, x⟫ ≤ c}) q u) : E) ∈ Kᗮ →
       boundaryWeingarten q u = 0 := by
-  let := starProjectionSublevelChartedSpace K hc hn
-  have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
-    ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  let := starProjectionSublevelRiemannianBundle K hc hn
-  have := isContMDiffRiemannianBundle_starProjectionSublevel K hc hn
+  let := quadricSublevelChartedSpace K.starProjection hc.ne' hn
+  have := isManifold_quadricSublevel K.starProjection hc.ne' hn
+  let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
+  have := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
   intro hu
   apply injective_mfderiv_boundary_starProjectionSublevel K hc hn q
   rw [Function.comp_apply, Function.comp_apply, map_zero, map_zero,
@@ -396,33 +267,33 @@ private theorem norm_cylinderPlane_starProjection_sq (x : EuclideanSpace ℝ (Fi
   simp [Fin.sum_univ_three]
 
 /-- The solid cylinder `{x₀² + x₁² ≤ 1} ⊆ ℝ³`, as the sublevel `{‖P x‖² ≤ 1}` for the projection
-`P` onto `e₂ᗮ`. -/
+`P` onto `e₂ᗮ`, written as the quadric sublevel `{⟪P x, x⟫ ≤ 1}`. -/
 abbrev solidCylinder : Set (EuclideanSpace ℝ (Fin 3)) :=
-  {x : EuclideanSpace ℝ (Fin 3) | ‖cylinderPlane.starProjection x‖ ^ (2 : ℕ) ≤ 1}
+  {x : EuclideanSpace ℝ (Fin 3) | ⟪cylinderPlane.starProjection x, x⟫ ≤ 1}
 
 /-- A point of `ℝ³` lies in the solid cylinder iff `x₀² + x₁² ≤ 1`. -/
 theorem mem_solidCylinder_iff {x : EuclideanSpace ℝ (Fin 3)} :
     x ∈ solidCylinder ↔ x 0 ^ 2 + x 1 ^ 2 ≤ 1 := by
-  rw [Set.mem_ofPred_eq, norm_cylinderPlane_starProjection_sq]
+  rw [Set.mem_ofPred_eq, ← Submodule.norm_sq_starProjection_eq_inner,
+    norm_cylinderPlane_starProjection_sq]
 
-/-- The half-space atlas of the solid cylinder, `TauCeti.starProjectionSublevelChartedSpace`. -/
+/-- The half-space atlas of the solid cylinder, `TauCeti.quadricSublevelChartedSpace`. -/
 abbrev solidCylinderChartedSpace : ChartedSpace (EuclideanHalfSpace (2 + 1)) solidCylinder :=
-  starProjectionSublevelChartedSpace cylinderPlane one_pos finrank_euclideanSpace_fin
+  quadricSublevelChartedSpace cylinderPlane.starProjection one_ne_zero finrank_euclideanSpace_fin
 
 /-- The solid cylinder is a smooth manifold with boundary. -/
 theorem isManifold_solidCylinder :
     letI := solidCylinderChartedSpace
     IsManifold (𝓡∂ (2 + 1)) ∞ solidCylinder :=
-  isManifold_scalarRegularSublevel
-    (cylinderPlane.isRegularValue_norm_sq_starProjection one_ne_zero)
-    finrank_euclideanSpace_fin ENat.LEInfty.out cylinderPlane.contMDiff_norm_sq_starProjection
+  isManifold_quadricSublevel cylinderPlane.starProjection one_ne_zero finrank_euclideanSpace_fin
 
 /-- The flat metric of `ℝ³` restricted to the solid cylinder,
-`TauCeti.starProjectionSublevelRiemannianBundle`. -/
+`TauCeti.quadricSublevelRiemannianBundle`. -/
 abbrev solidCylinderRiemannianBundle :
     letI := solidCylinderChartedSpace
     RiemannianBundle (fun x : solidCylinder ↦ TangentSpace (𝓡∂ (2 + 1)) x) :=
-  starProjectionSublevelRiemannianBundle cylinderPlane one_pos finrank_euclideanSpace_fin
+  quadricSublevelRiemannianBundle cylinderPlane.starProjection one_ne_zero
+    finrank_euclideanSpace_fin
 
 /-- The metric `TauCeti.solidCylinderRiemannianBundle` of the solid cylinder is smooth. -/
 theorem isContMDiffRiemannianBundle_solidCylinder :
@@ -431,7 +302,7 @@ theorem isContMDiffRiemannianBundle_solidCylinder :
     letI := solidCylinderRiemannianBundle
     IsContMDiffRiemannianBundle (𝓡∂ (2 + 1)) ∞ (EuclideanSpace ℝ (Fin (2 + 1)))
       (fun x : solidCylinder ↦ TangentSpace (𝓡∂ (2 + 1)) x) :=
-  isContMDiffRiemannianBundle_starProjectionSublevel cylinderPlane one_pos
+  isContMDiffRiemannianBundle_quadricSublevel cylinderPlane.starProjection one_ne_zero
     finrank_euclideanSpace_fin
 
 /-- A boundary point `x` of the solid cylinder lies on the unit cylinder: `x₀² + x₁² = 1`. -/
@@ -493,13 +364,13 @@ theorem boundaryPrincipalCurvatures_solidCylinder
   set p : EuclideanSpace ℝ (Fin 3) := q.val.val
   -- The circle direction `(-x₁, x₀, 0)` and the axis `e₂`, read in `ℝ³`, lie in the tangent space
   -- of the boundary.
-  obtain ⟨uθ, huθ⟩ := (exists_mfderiv_boundary_starProjectionSublevel_eq_iff cylinderPlane one_pos
-    finrank_euclideanSpace_fin q !₂[-p 1, p 0, 0]).2 (by
+  have key := exists_mfderiv_boundary_quadricSublevel_eq_iff
+    cylinderPlane.starProjection_isSymmetric one_ne_zero finrank_euclideanSpace_fin q
+  obtain ⟨uθ, huθ⟩ := (key !₂[-p 1, p 0, 0]).2 (by
       rw [cylinderPlane_starProjection_apply]
       simp [Fin.sum_univ_three, EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
       ring)
-  obtain ⟨uz, huz⟩ := (exists_mfderiv_boundary_starProjectionSublevel_eq_iff cylinderPlane one_pos
-    finrank_euclideanSpace_fin q (EuclideanSpace.single (2 : Fin 3) (1 : ℝ))).2 (by
+  obtain ⟨uz, huz⟩ := (key (EuclideanSpace.single (2 : Fin 3) (1 : ℝ))).2 (by
       rw [cylinderPlane_starProjection_apply]
       simp)
   have hSθ : boundaryWeingarten q uθ = (1 : ℝ) • uθ := by

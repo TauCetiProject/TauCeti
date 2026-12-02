@@ -55,6 +55,9 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   reconstruction is scalar multiplication.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
+* `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
+  `ContinuousLinearMap.compLp_smul`: composition with a continuous semilinear map is semilinear
+  on `Lp` classes.
 * `ContinuousLinearMap.compLp_compLp`, `ContinuousLinearMap.compLpL_comp_compLpL`,
   `ContinuousLinearMap.compLpL_compLpL`: composition laws for `compLp` and `compLpL`.
 * `ContinuousLinearMap.compLpL_comp_compLpL_eq`: two composites of `compLpL` operators agree when
@@ -160,6 +163,23 @@ theorem zero_compLp (f : Lp E p μ) : (0 : E →SL[σ] F).compLp f = 0 := by
   ext1
   filter_upwards [(0 : E →SL[σ] F).coeFn_compLp f, Lp.coeFn_zero F p μ] with x hx h0
   rw [hx, h0, zero_apply, Pi.zero_apply]
+
+/-- Composing the zero `Lp` class with a continuous semilinear map gives zero. -/
+@[simp]
+theorem compLp_zero (L : E →SL[σ] F) : L.compLp (0 : Lp E p μ) = 0 :=
+  map_zero (L.compLpₗ p μ)
+
+/-- Composition with a continuous semilinear map is additive on `Lp` classes. -/
+@[simp]
+theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f + g) = L.compLp f + L.compLp g :=
+  map_add (L.compLpₗ p μ) f g
+
+/-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
+@[simp]
+theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
+    L.compLp (c • f) = σ c • L.compLp f :=
+  map_smulₛₗ (L.compLpₗ p μ) c f
 
 end Apply
 

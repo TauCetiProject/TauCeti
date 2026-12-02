@@ -38,7 +38,8 @@ theorem eq_sum_smul_const {X R M ι : Type*} [TopologicalSpace X]
     [Module R M] [ContinuousSMul R M] [Module.Finite R M] [Fintype ι]
     (f : C(X, M)) (b : Module.Basis ι R M) :
     f = ∑ i : ι,
-      (((b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace : C(M, R)).comp f) •
+      ((ContinuousMap.ofClass (b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace :
+        C(M, R)).comp f) •
         ContinuousMap.const X (b i) := by
   ext x
   simp only [coe_sum, Finset.sum_apply, smul_apply', comp_apply, ContinuousMap.coe_ofClass,
@@ -56,8 +57,9 @@ theorem eq_sum_smul_algebraMapCLM_comp {X R A ι : Type*} [TopologicalSpace X]
     [Algebra R A] [ContinuousSMul R A] [Module.Finite R A] [Fintype ι]
     (f : C(X, A)) (b : Module.Basis ι R A) :
     f = ∑ i : ι, b i •
-      (algebraMapCLM R A : C(R, A)).comp
-        (((b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace : C(A, R)).comp f) := by
+      (ContinuousMap.ofClass (algebraMapCLM R A) : C(R, A)).comp
+        ((ContinuousMap.ofClass (b.coord i).toContinuousLinearMapOfFiniteOfCompactSpace :
+          C(A, R)).comp f) := by
   ext x
   simp only [coe_sum, coe_smul, Finset.sum_apply, Pi.smul_apply, comp_apply,
     ContinuousMap.coe_ofClass, algebraMapCLM_apply,

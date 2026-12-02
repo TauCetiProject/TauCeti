@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Pigeonhole.Scales
 
 /-!
@@ -30,7 +29,7 @@ namespace Finset
 sense that every `x` in the window separates each `e ∈ T` into `x < e` or `e ≤ x ^ (1 / B)`. -/
 theorem exists_forall_mem_Icc_lt_or_le_rpow (T : Finset ℝ) {R : ℕ} (hT : T.card ≤ R)
     {X B : ℝ} (hX : 1 ≤ X) (hB : 1 ≤ 2 * B) :
-    ∃ Y ∈ Set.Icc (X ^ (1 / (2 ^ (R + 2) * B ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
+    ∃ Y ∈ Set.Icc (X ^ (1 / (2 * (2 * B) ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
       ∀ x ∈ Set.Icc Y (Y ^ 2), ∀ e ∈ T, x < e ∨ e ≤ x ^ (1 / B) := by
   classical
   have hX₀ : 0 < X := zero_lt_one.trans_le hX
@@ -59,13 +58,11 @@ theorem exists_forall_mem_Icc_lt_or_le_rpow (T : Finset ℝ) {R : ℕ} (hT : T.c
 this gives a smaller cutoff. -/
 theorem exists_forall_mem_Icc_lt_rpow_or_le_rpow (T : Finset ℝ) {R : ℕ} (hT : T.card ≤ R)
     {X B κ : ℝ} (hX : 1 ≤ X) (hB : 1 ≤ 2 * B) (hκ : 0 ≤ κ) :
-    ∃ Y ∈ Set.Icc (X ^ (1 / (4 * (2 * B) ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
+    ∃ Y ∈ Set.Icc (X ^ (1 / (2 * (2 * B) ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
       ∀ x ∈ Set.Icc Y (Y ^ 2), ∀ e ∈ T, x ^ κ < e ∨ e ≤ x ^ (κ / B) := by
   classical
   let U := T.image fun e ↦ e ^ κ⁻¹
   obtain ⟨Y, hY, hsep⟩ := U.exists_forall_mem_Icc_lt_or_le_rpow (card_image_le.trans hT) hX hB
-  have hden : (2 : ℝ) ^ (R + 2) * B ^ R = 4 * (2 * B) ^ R := by ring
-  rw [hden] at hY
   have hY₁ : 1 ≤ Y := (one_le_rpow hX (by positivity)).trans hY.1
   refine ⟨Y, hY, ?_⟩
   intro x hx e he

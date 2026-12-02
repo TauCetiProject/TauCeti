@@ -88,7 +88,7 @@ theorem charpoly_eq_mul_restrict_of_isCompl
   have he : e.conj ((f.restrict hU).prodMap (f.restrict hW)) = f := by
     ext x
     obtain ⟨y, rfl⟩ := e.surjective x
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply]
     simp only [e, Submodule.coe_prodEquivOfIsCompl', LinearMap.prodMap_apply,
       LinearMap.coe_restrict_apply, map_add]

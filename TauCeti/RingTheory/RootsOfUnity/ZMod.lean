@@ -53,6 +53,8 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast`: it sends `i` to `ζ ^ i`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
+* `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
+  monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
 
 ## Provenance
 
@@ -204,6 +206,17 @@ theorem zmodEquivRootsOfUnity_symm_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ
     h.zmodEquivRootsOfUnity.symm (Additive.ofMul ⟨ζ ^ i, hi⟩) = (i : ZMod k) :=
   (AddEquiv.symm_apply_eq _).2 (Additive.toMul.injective (Subtype.ext
     (coe_zmodEquivRootsOfUnity_apply_natCast h i).symm))
+
+end IsPrimitiveRoot
+
+namespace IsPrimitiveRoot
+
+/-- For a primitive `k`-th root of unity `ζ` in a commutative monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b`
+holds if and only if `(a : ZMod k) = (b : ZMod k)`. -/
+theorem pow_eq_pow_iff_natCast_eq {M : Type*} [CommMonoid M] {k : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℕ) :
+    ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
+  rw [(hζ.isOfFinOrder hk).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf, ZMod.natCast_eq_natCast_iff]
 
 end IsPrimitiveRoot
 

@@ -142,7 +142,7 @@ theorem holderOnWith_fderiv_planarNewtonianKernel_convolution_apply_one_and_appl
   have hfC : HolderWith H α (fun z ↦ (f z : ℂ)) := by
     simpa only [RCLike.ofReal_eq_complex_ofReal, Function.comp_def, one_mul,
       NNReal.one_rpow, mul_one, NNReal.coe_one, NNReal.rpow_one] using
-        (RCLike.lipschitzWith_ofReal (K := ℂ)).holderWith.comp hf
+        (RCLike.lipschitzWith_one_ofReal (K := ℂ)).holderWith.comp hf
   have hsC : Function.support (fun z ↦ (f z : ℂ)) ⊆ Metric.closedBall c r :=
     (Function.support_comp_subset Complex.ofReal_zero f).trans hs
   have hT := holderOnWith_pi_inv_smul_integral_sub_inv_smul hα hfC hr hR hsC
