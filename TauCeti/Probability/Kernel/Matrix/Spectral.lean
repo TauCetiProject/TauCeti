@@ -19,7 +19,7 @@ Let `κ` be a Markov kernel on a finite state space, reversible with respect to 
 measure `π`, with real transition matrix `P x y = κ x {y}`. Detailed balance
 `π {x} · P x y = π {y} · P y x` makes `P` self-adjoint for the weighted inner product
 `⟨f, g⟩_π = Σ_x f x · g x · π {x}` (`Kernel.IsReversible.sum_transitionMatrix_mulVec_mul`).
-Reversibility also makes the conjugate matrix `A x y = √(π {x}) · P x y / √(π {y})`
+Reversibility also makes the symmetrized matrix `A x y = √(π {x}) · P x y / √(π {y})`
 (`Kernel.symmetrizedTransitionMatrix`) symmetric
 (`Kernel.IsReversible.isSymm_symmetrizedTransitionMatrix`); this holds also where `π` has zeros,
 since then both entries are `0`.
@@ -53,10 +53,11 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [MeasurableSpace S]
 
 /-- The symmetrized transition matrix `A x y = √(π {x}) · P x y / √(π {y})` of a kernel `κ` and a
-measure `π`. It is the transition matrix conjugated by the diagonal matrix of the square roots of
-the masses, and it is symmetric when `κ` is reversible for `π`
-(`Kernel.IsReversible.isSymm_symmetrizedTransitionMatrix`). Where `π` has zeros the entries in the
-corresponding rows and columns are `0`. -/
+measure `π`, defined entrywise. It is symmetric when `κ` is reversible for `π`
+(`Kernel.IsReversible.isSymm_symmetrizedTransitionMatrix`). When every state has positive finite
+mass, `A = D P D⁻¹` is the transition matrix conjugated by the invertible diagonal matrix `D` of
+the square roots of the masses. Otherwise `D` is singular, and the entries of `A` in the rows and
+columns of the states with real mass `0` are `0`, by division by zero. -/
 def symmetrizedTransitionMatrix (κ : Kernel S S) (π : Measure S) : Matrix S S ℝ :=
   Matrix.of fun x y => √(π.real {x}) * κ.transitionMatrix x y / √(π.real {y})
 
