@@ -41,6 +41,7 @@ extend continuously to `t = 1`.
 
 * `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
   everywhere with subtracting `c` pointwise.
+* `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -72,6 +73,12 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
     ⇑(f - Lp.const p μ c) =ᵐ[μ] fun x ↦ f x - c := by
   filter_upwards [Lp.coeFn_sub f (Lp.const p μ c), Lp.coeFn_const p μ c] with x hx hc
   rw [hx, Pi.sub_apply, hc, Function.const_apply]
+
+/-- On a finite measure space, the squared `L²` norm of the constant class `c` is
+`‖c‖ ^ 2 * μ.real univ`. -/
+theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ.real Set.univ := by
+  rw [Lp.norm_const' _ _ _ two_ne_zero ENNReal.ofNat_ne_top, mul_pow, ENNReal.toReal_ofNat,
+    ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
 
 end MeasureTheory.Lp
 
