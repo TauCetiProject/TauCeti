@@ -20,9 +20,9 @@ transversality condition for two maps with a common target. Extending a map by t
 second factor only sees the first component (`ContinuousLinearMap.coprod_zero_right`), so a right
 inverse `g` of `f` pads to the right inverse `x ↦ (g x, 0)` of the extended map
 (`ContinuousLinearMap.coprod_zero_comp_prod_zero`). Since the first projection is surjective, the
-extended map vanishes only when `f` does (`ContinuousLinearMap.comp_fst_eq_zero_iff`). Changing
-the first component of a coproduct changes it by the change composed with the first projection
-(`ContinuousLinearMap.coprod_sub_coprod`).
+extended map vanishes only when `f` does (`ContinuousLinearMap.comp_fst_eq_zero_iff`). Like
+addition (Mathlib's `ContinuousLinearMap.coprod_add`), subtraction of coproducts is componentwise
+(`ContinuousLinearMap.coprod_sub`).
 
 ## Main results
 
@@ -34,8 +34,7 @@ the first component of a coproduct changes it by the change composed with the fi
 * `ContinuousLinearMap.coprod_zero_comp_prod_zero`: `(f.coprod 0).comp (g.prod 0) = f.comp g`.
 * `ContinuousLinearMap.comp_fst_eq_zero_iff`: a map vanishes once its pullback along the first
   projection does, `f.comp (fst R M₁ M₂) = 0 ↔ f = 0`.
-* `ContinuousLinearMap.coprod_sub_coprod`: coproducts with a common second component differ by
-  `(f - f').comp (fst R M₁ M₂)`.
+* `ContinuousLinearMap.coprod_sub`: `(f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂`.
 -/
 
 public section
@@ -109,10 +108,10 @@ variable {R M M₁ M₂ : Type*} [Ring R]
   [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
   [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
 
-/-- Two coproducts with the same second component differ by the difference of their first
-components, composed with the first projection. -/
-theorem coprod_sub_coprod (f f' : M₁ →L[R] M) (g : M₂ →L[R] M) :
-    f.coprod g - f'.coprod g = (f - f').comp (fst R M₁ M₂) := by
+/-- The coproduct of differences is the difference of the coproducts. -/
+@[simp]
+theorem coprod_sub (f₁ g₁ : M₁ →L[R] M) (f₂ g₂ : M₂ →L[R] M) :
+    (f₁ - g₁).coprod (f₂ - g₂) = f₁.coprod f₂ - g₁.coprod g₂ := by
   ext <;> simp
 
 end Sub

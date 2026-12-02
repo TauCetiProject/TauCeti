@@ -58,7 +58,7 @@ theorem opNorm_coprod_le (f : E →L[𝕜] G) (g : F →L[𝕜] G) : ‖f.coprod
 of their first components. -/
 theorem norm_coprod_sub_coprod_le (f f' : E →L[𝕜] G) (g : F →L[𝕜] G) :
     ‖f.coprod g - f'.coprod g‖ ≤ ‖f - f'‖ := by
-  rw [coprod_sub_coprod]
+  rw [← coprod_sub, sub_self, coprod_zero_right]
   exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le _ _ _))
 
 /-- The operator norm of `f` is at most that of `(x, y) ↦ f x + g y`, its restriction to the
