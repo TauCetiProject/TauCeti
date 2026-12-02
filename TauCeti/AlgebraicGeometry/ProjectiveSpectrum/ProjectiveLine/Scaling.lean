@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
 public import Mathlib.Algebra.Polynomial.Laurent
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.GlobalCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -30,6 +31,14 @@ projective line.
 * `projectiveLine.scaling`: the Laurent-parameter scaling family.
 * `projectiveLine.scaling_at_unit`, `scaling_fixes_infinity`, `scaling_at_one`: its three slices.
 * `projectiveLine.torusInclusion`: the schematically dense open torus chart.
+* `projectiveLine.polynomialPoint_zero_comp_scalingBy`: a unit scaling `[x₀ : x₁] ↦ [t x₀ : x₁]`
+  divides the affine coordinate of the first chart by `t`; with
+  `projectiveLine.polynomialPoint_comp_scalingBy` it fixes `[1 : 0]` and `[0 : 1]`
+  (`projectiveLine.scalingBy_fixes_polynomialPoint_zero`).
+* `projectiveLine.scalingBy_hom_ne_id`: a scaling by a unit other than `1` is not the identity.
+* `projectiveLine.comp_scalingBy_eq_self`: a scaling by a unit of an `R`-algebra `S` with residue
+  `1` under a retraction `S → R` fixes the special fibre `ℙ¹_R ⟶ ℙ¹_S`; for `S = R[ε]` and
+  `t = 1 + ε` this is a first-order automorphism of `ℙ¹_R` reducing to the identity.
 
 ## References
 
@@ -117,6 +126,72 @@ lemma polynomialPoint_comp_scalingBy (f : R →+* A) (a : A) (t : Rˣ) :
     Proj.fromOfGlobalSections_map]
   simp only [RingHom.comp_assoc, pointCoordinates_comp_diagonal]
   exact (polynomialPoint_eq_fromGlobalSections R _ 1 _).symm
+
+/-- On forms of degree `n`, scaling the first coordinate by `t` and evaluating at `[1 : a]` is
+`f tⁿ` times evaluation at `[1 : f t⁻¹ * a]`. -/
+lemma pointCoordinates_zero_gradedMap_diagonal (f : R →+* A) (a : A) (t : Rˣ) {n : ℕ}
+    {x : _root_.SymmetricAlgebra R (Fin 2 → R)} (hx : x ∈ 𝒜 n) :
+    pointCoordinates R f 0 a
+        (_root_.SymmetricAlgebra.gradedMap R (diagonal R t).toLinearMap x) =
+      f t ^ n * pointCoordinates R f 0 (f ↑t⁻¹ * a) x := by
+  have hcoord (b : A) : pointCoordinates R f 0 b (coord R 1) = b := by
+    simpa using pointCoordinates_coord_rev R f 0 b
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap r =>
+    simp [_root_.SymmetricAlgebra.gradedMap_apply]
+  | add x y _ _ _ ihx ihy => rw [map_add, map_add, ihx, ihy, map_add, mul_add]
+  | mem_mul m hm i x _ ih =>
+    obtain ⟨y, rfl⟩ := hm
+    rw [map_mul, map_mul, ih, map_mul, pow_succ]
+    simp only [_root_.SymmetricAlgebra.gradedMap_apply, _root_.SymmetricAlgebra.map_apply_ι]
+    have hrev : (0 : Fin 2).rev = 1 := rfl
+    rw [ι_eq_smul_coord_add_smul_coord R 0, ι_eq_smul_coord_add_smul_coord R 0, hrev]
+    simp only [Algebra.smul_def, map_add, map_mul, pointCoordinates_algebraMap,
+      pointCoordinates_coord_self, hcoord, LinearEquiv.coe_toLinearMap, diagonal_apply]
+    simp only [ite_true, one_ne_zero, ite_false, map_one, one_mul, mul_one]
+    have ht : f ↑t * f ↑t⁻¹ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+    linear_combination (-f (y 1) * a * f ↑t ^ i * pointCoordinates R f 0 (f ↑t⁻¹ * a) x) * ht
+
+/-- A unit scaling divides the affine coordinate in the first polynomial chart by the unit:
+`[1 : a] ↦ [t : a] = [1 : t⁻¹ a]`. -/
+lemma polynomialPoint_zero_comp_scalingBy (f : R →+* A) (a : A) (t : Rˣ) :
+    polynomialPoint R f 0 a ≫ (scalingBy R t).hom =
+      polynomialPoint R f 0 (f ↑t⁻¹ * a) := by
+  rw [scalingBy, Proj.symmetricAlgebraMapIso_hom, polynomialPoint_eq_fromGlobalSections,
+    Proj.fromOfGlobalSections_map, polynomialPoint_eq_fromGlobalSections]
+  exact TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling _ _ _
+    (Units.map ((Scheme.ΓSpecIso (.of A)).inv.hom.comp f).toMonoidHom t) (fun n x hx ↦ by
+      simp only [RingHom.comp_apply, Units.coe_map, GradedRingHom.coe_toRingHom]
+      rw [pointCoordinates_zero_gradedMap_diagonal R f a t hx, map_mul, map_pow]
+      rfl) _
+
+/-- A unit scaling fixes the point with coordinate zero in either chart: `[1 : 0]` and
+`[0 : 1]`. -/
+@[reassoc]
+lemma scalingBy_fixes_polynomialPoint_zero (f : R →+* A) (i : Fin 2) (t : Rˣ) :
+    polynomialPoint R f i 0 ≫ (scalingBy R t).hom = polynomialPoint R f i 0 := by
+  fin_cases i
+  · simpa using polynomialPoint_zero_comp_scalingBy R f 0 t
+  · simpa using polynomialPoint_comp_scalingBy R f 0 t
+
+/-- A unit scaling fixes the infinity section `[0 : 1]`. -/
+@[reassoc (attr := simp)]
+lemma infinitySection_comp_scalingBy (t : Rˣ) :
+    infinitySection R ≫ (scalingBy R t).hom = infinitySection R := by
+  rw [← polynomialPoint_zero, polynomialPoint_comp_scalingBy, mul_zero]
+
+/-- The point with normalized coordinate `a` in a polynomial chart determines `a`. -/
+lemma polynomialPoint_injective (f : R →+* A) (i : Fin 2) :
+    Function.Injective (polynomialPoint R f i) := fun a b h ↦ by
+  rw [polynomialPoint_def, polynomialPoint_def, cancel_mono] at h
+  simpa using congr(($(Spec.map_injective h)).hom Polynomial.X)
+
+/-- Scaling by a unit other than `1` is not the identity: it moves the point `[1 : 1]`. -/
+lemma scalingBy_hom_ne_id {t : Rˣ} (ht : (t : R) ≠ 1) : (scalingBy R t).hom ≠ 𝟙 _ := by
+  intro h
+  have h' := polynomialPoint_comp_scalingBy R (RingHom.id R) 1 t
+  rw [h, Category.comp_id, mul_one] at h'
+  exact ht (polynomialPoint_injective R _ 1 h').symm
 
 /-- The Laurent-parameter scheme for scaling the projective line. -/
 noncomputable abbrev scalingBase := Spec (.of (LaurentPolynomial R))
@@ -303,5 +378,29 @@ lemma scaling_at_unit :
         rfl
     rw [← Category.assoc, hlift, polynomialPoint_scaling, hf]
     simp [f, e, LaurentPolynomial.eval₂_T]
+
+/-- **Scaling by a unit with residue one is trivial on the special fibre.** Let `ρ : S → R` be a
+retraction of `R → S` and `t` a unit of `S` with `ρ t = 1`. A morphism `j : ℙ¹_R ⟶ ℙ¹_S` over
+`Spec ρ` that is a section of the projection `ℙ¹_S ⟶ ℙ¹_R`, the inclusion of the fibre over
+`Spec ρ`, is fixed by the scaling by `t`. -/
+lemma comp_scalingBy_eq_self {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+    (ρ : S →+* R) (hρ : ρ.comp (algebraMap R S) = RingHom.id R)
+    (t : Sˣ) (ht : ρ t = 1) (j : projectiveLine R ⟶ projectiveLine S)
+    (hj : j ≫ baseChangeProjection R S = 𝟙 _)
+    (hj' : j ≫ (projectiveLine S ↘ Spec (.of S)) =
+      (projectiveLine R ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom ρ)) :
+    j ≫ (scalingBy S t).hom = j := by
+  have key : polynomialChartι R 1 ≫ j = polynomialPoint S (Polynomial.C.comp ρ) 1 Polynomial.X := by
+    apply (isPullback_baseChangeProjection R S).hom_ext
+    · rw [Category.assoc, hj, Category.comp_id, polynomialPoint_comp_baseChangeProjection,
+        RingHom.comp_assoc, hρ, RingHom.comp_id, polynomialPoint_X]
+    · rw [Category.assoc, hj', polynomialPoint_over, polynomialChartι_over_assoc,
+        ← Spec.map_comp]
+      rfl
+  apply ext_of_isSchemeTheoreticallyDominant (polynomialChartι R 1)
+    (projectiveLine S ↘ Spec (.of S))
+  · simp
+  · rw [reassoc_of% key, polynomialPoint_comp_scalingBy, RingHom.comp_apply, ht, map_one,
+      one_mul, key]
 
 end TauCeti.AlgebraicGeometry.projectiveLine

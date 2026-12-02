@@ -52,6 +52,8 @@ automorphisms, and, under a generic separability hypothesis, no infinitesimal on
 * `TauCeti.AlgebraicGeometry.PrestableMap.infinitesimalAutToTotal`: forgetting the map and the
   markings, an infinitesimal automorphism of `F` is one of its total space,
   `TauCeti.AlgebraicGeometry.infinitesimalAut`.
+* `TauCeti.AlgebraicGeometry.PrestableMap.autPullbackConstMulEquiv`: the automorphisms of the
+  base change of a constant map are those of the base change of its source curve.
 
 ## Main results
 
@@ -67,6 +69,9 @@ automorphisms, and, under a generic separability hypothesis, no infinitesimal on
   infinitesimal automorphisms.
 * `TauCeti.AlgebraicGeometry.PrestableMap.infinitesimalAutToTotal_injective`: an infinitesimal
   automorphism of a prestable map is determined by the one of its total space.
+* `TauCeti.AlgebraicGeometry.PrestableMap.autPullbackConstMulEquiv_symm_mem_infinitesimalAut_iff`:
+  the infinitesimal automorphisms of a constant map are the automorphisms of the trivial
+  first-order deformation of its source curve that reduce to the identity modulo `ε`.
 
 ## References
 
@@ -393,6 +398,55 @@ theorem infinitesimalAutToTotal_injective (F : PrestableMap q n) :
     congr(Subtype.val $h)))
 
 end Infinitesimal
+
+/-! ### Constant maps -/
+
+section Const
+
+/-- Every automorphism of the source curve of the base change of a constant map commutes with the
+map. -/
+theorem autToCurve_pullback_const_surjective (P : PointedPrestableFamily S n) (σ : S ⟶ V)
+    (hσ : σ ≫ q = 𝟙 S) (g : T ⟶ S) :
+    Function.Surjective (autToCurve ((const P σ hσ).pullback g)) := by
+  rw [pullback_const]
+  exact autToCurve_const_surjective _ _ _
+
+/-- **The automorphisms of the base change of a constant prestable map are those of the base
+change of its source curve.** -/
+def autPullbackConstMulEquiv (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S)
+    (g : T ⟶ S) : Aut ((const P σ hσ).pullback g) ≃* Aut (P.pullback g) :=
+  MulEquiv.ofBijective (autToCurve _)
+    ⟨autToCurve_injective _, autToCurve_pullback_const_surjective P σ hσ g⟩
+
+/-- `autPullbackConstMulEquiv` keeps the automorphism of the source curve. -/
+@[simp]
+theorem autPullbackConstMulEquiv_apply_asIso_hom (P : PointedPrestableFamily S n) (σ : S ⟶ V)
+    (hσ : σ ≫ q = 𝟙 S) (g : T ⟶ S) (e : Aut ((const P σ hσ).pullback g)) :
+    (autPullbackConstMulEquiv P σ hσ g e).asIso.hom = e.asIso.hom.curve :=
+  autToCurve_apply_asIso_hom e
+
+/-- The inverse of `autPullbackConstMulEquiv` keeps the automorphism of the source curve. -/
+@[simp]
+theorem autPullbackConstMulEquiv_symm_apply_asIso_hom_curve (P : PointedPrestableFamily S n)
+    (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S) (g : T ⟶ S) (e : Aut (P.pullback g)) :
+    ((autPullbackConstMulEquiv P σ hσ g).symm e).asIso.hom.curve = e.asIso.hom := by
+  rw [← autPullbackConstMulEquiv_apply_asIso_hom, MulEquiv.apply_symm_apply]
+
+/-- **Infinitesimal automorphisms of a constant map.** An automorphism of the base change of the
+source curve to the dual numbers is an infinitesimal automorphism of the constant map exactly when
+it reduces to the identity modulo `ε`. -/
+theorem autPullbackConstMulEquiv_symm_mem_infinitesimalAut_iff {R : Type u} [CommRing R]
+    {q : V ⟶ Spec (.of R)} (P : PointedPrestableFamily (Spec (.of R)) n)
+    (σ : Spec (.of R) ⟶ V) (hσ : σ ≫ q = 𝟙 _)
+    (e : Aut (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap R (DualNumber R)))))) :
+    (autPullbackConstMulEquiv P σ hσ _).symm e ∈ (const P σ hσ).infinitesimalAut ↔
+      dualNumberDeformationι P.toBase ≫ e.asIso.hom.hom = dualNumberDeformationι P.toBase := by
+  rw [mem_infinitesimalAut_iff, pullbackSectionι_fstHom_specSplitEpi]
+  exact Iff.of_eq (congrArg (fun f ↦ dualNumberDeformationι P.toBase ≫ f.hom =
+    dualNumberDeformationι P.toBase)
+      (autPullbackConstMulEquiv_symm_apply_asIso_hom_curve P σ hσ _ e))
+
+end Const
 
 end PrestableMap
 
