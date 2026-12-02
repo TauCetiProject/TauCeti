@@ -52,9 +52,10 @@ quadratic field extension `E/F` — its centralizer is that subalgebra's unit gr
   (`TauCeti.GL2NonSplitTorus.centralizer_gl2NonSplitTorusHom`), of order `q² - 1`, so its
   conjugacy class has `q (q - 1)` elements.
 
-The split computation needs no commutant: a matrix commuting with a diagonal matrix of distinct
-entries is diagonal (`TauCeti.isDiag_of_commute_diagonal`), and the torus is commutative. The same
-is true of the non-semisimple case below, where two entry equations do the work. It is the
+The split computation works in every finite dimension (`TauCeti.centralizer_diagGL_of_injective`):
+a matrix commuting with a diagonal matrix of distinct entries is diagonal
+(`TauCeti.isDiag_of_commute_diagonal`), and the torus is commutative. The non-semisimple case below
+also needs no commutant: two entry equations do the work. It is the
 non-split case, and the abelianness of a general non-central centralizer, that consume
 `TauCeti.commute_fin_two_iff`.
 
@@ -157,7 +158,25 @@ section SplitTorus
 
 section CommSemiring
 
-variable {k : Type*} [CommSemiring k] [IsCancelMulZero k] {t : Fin 2 → kˣ}
+variable {k : Type*} [CommSemiring k] [IsCancelMulZero k]
+
+/-- Over a commutative semiring with cancellation by nonzero scalars, the centralizer of
+`diagGL t` with pairwise distinct diagonal entries is the `diagonalTorus k n`. -/
+theorem centralizer_diagGL_of_injective {n : ℕ} {t : Fin n → kˣ}
+    (ht : Function.Injective t) : Subgroup.centralizer {diagGL t} = diagonalTorus k n := by
+  have htVal : Function.Injective fun i => (t i : k) := Units.val_injective.comp ht
+  have htTorus : diagGL t ∈ diagonalTorus k n :=
+    mem_diagonalTorus_iff_exists_diagGL.mpr ⟨t, rfl⟩
+  refine le_antisymm (fun g hg => mem_diagonalTorus_iff.mpr ?_) ?_
+  · have hcomm : Commute (diagGL t : Matrix (Fin n) (Fin n) k)
+        (g : Matrix (Fin n) (Fin n) k) :=
+      mem_centralizer_singleton_iff_commute_val.mp hg
+    rw [diagGL_coe] at hcomm
+    exact isDiag_of_commute_diagonal htVal hcomm
+  · exact (Subgroup.le_centralizer (diagonalTorus k n)).trans
+      (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr htTorus))
+
+variable {t : Fin 2 → kˣ}
 
 /-- **The centralizer of an invertible diagonal matrix with distinct entries.** Over a commutative
 semiring in which every nonzero element cancels, such a matrix has, as its centralizer, exactly the
@@ -175,17 +194,9 @@ semisimple element of `GL₂`**: a diagonal matrix with distinct entries is then
 of the element is the maximal torus containing it. -/
 theorem centralizer_diagGL (ht : t 0 ≠ t 1) :
     Subgroup.centralizer {diagGL t} = diagonalTorus k 2 := by
-  have hne : (t 0 : k) ≠ (t 1 : k) := fun h => ht (Units.ext h)
-  have hinj : Function.Injective fun i => (t i : k) := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
-  refine le_antisymm (fun h hh => mem_diagonalTorus_iff.mpr ?_) ?_
-  · refine isDiag_of_commute_diagonal hinj ?_
-    have hcomm := mem_centralizer_singleton_iff_commute_val.mp hh
-    rwa [diagGL_coe] at hcomm
-  · exact (Subgroup.le_centralizer (diagonalTorus k 2)).trans
-      (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr
-        (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨t, rfl⟩)))
+  apply centralizer_diagGL_of_injective
+  intro i j hij
+  fin_cases i <;> fin_cases j <;> simp_all
 
 end CommSemiring
 
