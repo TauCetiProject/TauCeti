@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
@@ -95,6 +96,25 @@ instance [IsEmpty k] : Unique (unimodularFrames R n k) where
   uniq _ := Subtype.ext (Subsingleton.elim _ _)
 
 end Ring
+
+/-- Over a field, a matrix is a unimodular frame exactly when its linear map is injective. -/
+theorem mem_unimodularFrames_iff_injective_mulVecLin
+    {K n r : Type*} [Field K] [Fintype n] [Fintype r] [DecidableEq r]
+    {A : Matrix n r K} :
+    A ∈ unimodularFrames K n r ↔ Function.Injective A.mulVecLin := by
+  classical
+  constructor
+  · rintro ⟨B, hB⟩
+    have hcomp : B.mulVecLin.comp A.mulVecLin = LinearMap.id := by
+      rw [← Matrix.mulVecLin_mul, hB, Matrix.mulVecLin_one]
+    have hleft : Function.LeftInverse B.mulVecLin A.mulVecLin :=
+      fun v ↦ LinearMap.congr_fun hcomp v
+    exact hleft.injective
+  · intro hA
+    obtain ⟨B, hB⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
+    exact ⟨B.toMatrix', by
+      simpa [LinearMap.toMatrix'_comp, ← Matrix.toLin'_apply'] using
+        congrArg LinearMap.toMatrix' hB⟩
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {k : Type*} [DecidableEq k]
