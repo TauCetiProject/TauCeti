@@ -30,7 +30,8 @@ criterion Hoshino uses to prove left-right symmetry for flat dominant dimension.
 Over a left Artinian ring of positive dominant dimension, along a short exact sequence
 `0 → X → I → Z → 0` with `I` finitely generated and projective-injective, the bound `n + 1` for
 `X` is the bound `n` for `Z` (`ModuleCat.natCast_add_one_le_dominantDimension_iff_of_shortExact`).
-The implication from `Z` to `X` holds over any ring.
+The implication from `Z` to `X` holds over any ring
+(`CategoryTheory.ShortComplex.ShortExact.natCast_add_one_le_dominantDimension`).
 
 ## References
 
@@ -129,7 +130,8 @@ theorem natCast_le_dominantDimension_iff_forall_subsingleton_ext [IsArtinianRing
 /-- **Dominant dimension along a projective-injective extension.** Over a left Artinian ring `A` of
 positive dominant dimension, let `0 → X → I → Z → 0` be short exact with `I` finitely generated,
 projective and injective. Then `X` has dominant dimension at least `n + 1` exactly when `Z` has
-dominant dimension at least `n`. The backward implication holds over any ring. -/
+dominant dimension at least `n`. The backward implication holds over any ring
+(`CategoryTheory.ShortComplex.ShortExact.natCast_add_one_le_dominantDimension`). -/
 theorem natCast_add_one_le_dominantDimension_iff_of_shortExact [IsArtinianRing A]
     (hA : 1 ≤ TauCeti.dominantDimension A) {S : ShortComplex (ModuleCat.{u} A)}
     (hS : S.ShortExact) [Projective S.X₂] [Injective S.X₂] [Module.Finite A S.X₂] (n : ℕ) :
@@ -141,10 +143,7 @@ theorem natCast_add_one_le_dominantDimension_iff_of_shortExact [IsArtinianRing A
     intro T _ hT i hi
     exact (subsingleton_ext_iff_of_shortExact hS hT i).2
       (subsingleton_ext_of_natCast_le_dominantDimension S.X₁ h T hT (i + 1) (by omega))
-  · rw [CategoryTheory.natCast_le_dominantDimension_iff,
-      hasProjectiveInjectiveCoresolution_iff_isSyzygy] at h ⊢
-    exact (ObjectProperty.isSyzygy_succ_iff _ n S.X₁).2
-      ⟨S, hS, ⟨Iso.refl _⟩, ⟨inferInstance, inferInstance⟩, h⟩
+  · exact hS.natCast_add_one_le_dominantDimension h
 
 end ModuleCat
 
