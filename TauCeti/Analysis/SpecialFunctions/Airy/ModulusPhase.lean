@@ -92,12 +92,14 @@ theorem _root_.Real.airyDerivModulus_def (x : ℝ) :
     Real.airyDerivModulus x = √(deriv Real.airyAi x ^ 2 + deriv Real.airyBi x ^ 2) := (rfl)
 
 /-- `M² = Ai² + Bi²`. -/
+@[simp]
 theorem _root_.Real.airyModulus_sq (x : ℝ) :
     Real.airyModulus x ^ 2 = Real.airyAi x ^ 2 + Real.airyBi x ^ 2 := by
   rw [Real.airyModulus_def]
   exact Real.sq_sqrt (by positivity)
 
 /-- `N² = Ai′² + Bi′²`. -/
+@[simp]
 theorem _root_.Real.airyDerivModulus_sq (x : ℝ) :
     Real.airyDerivModulus x ^ 2 = deriv Real.airyAi x ^ 2 + deriv Real.airyBi x ^ 2 := by
   rw [Real.airyDerivModulus_def]

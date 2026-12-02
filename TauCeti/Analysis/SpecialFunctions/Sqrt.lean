@@ -17,10 +17,10 @@ import TauCeti.Analysis.Real.Sqrt
 
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
-`t ↦ √(f(t)² + g(t)²)`, `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))`
-and `y ↦ √(a / y)`, that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth with
-explicit first two derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most
-`|δ|`, that the radial
+`t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `x ↦ β x + √(x² + p)`,
+`t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`, that `1 / √(1 + f²)` is as
+smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first two derivatives and graph
+curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
 Gaussian normalization `√(4 / π) = 2 / √π`. The elementary square-root bounds, identities and
 limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
@@ -36,8 +36,9 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `t ↦ ψ (√t) / (√t) ^ n` is `C^k`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
-* `HasDerivAt.sqrt_sq_add_sq`: the derivative of `t ↦ √(f(t)² + g(t)²)` wherever
-  `f(x)² + g(x)² ≠ 0`.
+* `HasDerivAt.sqrt_sq_add_sq`: if `f` and `g` have derivatives `f'` and `g'` at `x` and
+  `f(x)² + g(x)² ≠ 0`, then `t ↦ √(f(t)² + g(t)²)` has derivative
+  `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`.
 * `Real.hasDerivAt_sqrt_one_add_sq`, `Real.iter_deriv_two_sqrt_one_add_sq`: the first and second
   derivatives `x / √(1 + x²)` and `(1 + x²)^{-3/2}` of `x ↦ √(1 + x²)`.
 * `Real.curvature_sqrt_one_add_sq`: the curvature `w'' / (1 + w'²)^{3/2}` of the graph of
@@ -152,7 +153,8 @@ theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
   (((hasDerivAt_pow 2 t).add_const p).sqrt h).congr_deriv
     (by norm_num [mul_div_mul_left _ _ (two_ne_zero' ℝ)])
 
-/-- The derivative of `t ↦ √(f(t)² + g(t)²)` at a point `x` where `f(x)² + g(x)² ≠ 0`. -/
+/-- If `f` and `g` have derivatives `f'` and `g'` at `x` and `f(x)² + g(x)² ≠ 0`, then
+`t ↦ √(f(t)² + g(t)²)` has derivative `(f(x) f' + g(x) g') / √(f(x)² + g(x)²)` at `x`. -/
 theorem _root_.HasDerivAt.sqrt_sq_add_sq {f g : ℝ → ℝ} {f' g' x : ℝ} (hf : HasDerivAt f f' x)
     (hg : HasDerivAt g g' x) (h : f x ^ 2 + g x ^ 2 ≠ 0) :
     HasDerivAt (fun t ↦ √(f t ^ 2 + g t ^ 2))

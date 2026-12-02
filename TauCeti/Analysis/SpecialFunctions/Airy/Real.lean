@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer
 import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -231,22 +232,20 @@ theorem deriv_realAiryAi_zero_neg : deriv Real.airyAi 0 < 0 := by
   rw [deriv_realAiryAi_zero, neg_lt_zero]
   positivity
 
-/-- `√3` cast to `ℂ` is the principal power `3 ^ (1/2)`. -/
-private theorem ofReal_sqrt_three : ((√3 : ℝ) : ℂ) = (3 : ℂ) ^ (1 / 2 : ℂ) := by
-  rw [Real.sqrt_eq_rpow, ofReal_cpow (by norm_num)]
-  norm_num
-
 /-- `Bi(0) = √3 Ai(0)` for the real restrictions of the Airy functions. -/
+@[simp]
 theorem realAiryBi_zero : Real.airyBi 0 = √3 * Real.airyAi 0 := by
   apply ofReal_injective
   rw [ofReal_mul, Real.ofReal_real_airyBi, Real.ofReal_real_airyAi, ofReal_zero,
-    ofReal_sqrt_three, airyBi_zero_eq_cpow_mul_airyAi_zero]
+    ofReal_sqrt_eq_cpow zero_le_three, ofReal_ofNat, airyBi_zero_eq_cpow_mul_airyAi_zero]
 
 /-- `Bi′(0) = −√3 Ai′(0)` for the real restrictions of the Airy functions. -/
+@[simp]
 theorem deriv_realAiryBi_zero : deriv Real.airyBi 0 = -√3 * deriv Real.airyAi 0 := by
   apply ofReal_injective
   rw [ofReal_mul, ofReal_neg, Real.ofReal_deriv_real_airyBi, Real.ofReal_deriv_real_airyAi,
-    ofReal_zero, ofReal_sqrt_three, deriv_airyBi_zero_eq_neg_cpow_mul_deriv_airyAi_zero]
+    ofReal_zero, ofReal_sqrt_eq_cpow zero_le_three, ofReal_ofNat,
+    deriv_airyBi_zero_eq_neg_cpow_mul_deriv_airyAi_zero]
 
 /-! ### Positivity and growth of `Bi` -/
 
