@@ -262,6 +262,22 @@ theorem IsAcyclic.exists_adj_pair_of_isBlock (hG : G.IsAcyclic) (hB : G.IsBlock 
   exact ⟨u, x, hadj,
     (hpair.eq_of_subset hB.connected hB.not_isCutVertex hpairB).symm⟩
 
+/-- The blocks of an acyclic graph are exactly its isolated vertices and the endpoint sets of
+its edges. -/
+theorem IsAcyclic.isBlock_iff_exists_isIsolated_or_adj (hG : G.IsAcyclic) :
+    G.IsBlock B ↔
+      (∃ v, G.IsIsolated v ∧ B = {v}) ∨ ∃ u v, G.Adj u v ∧ B = {u, v} := by
+  constructor
+  · intro hB
+    by_cases hB' : B.Nontrivial
+    · exact Or.inr (hG.exists_adj_pair_of_isBlock hB hB')
+    · obtain ⟨v, hvB⟩ := hB.nonempty
+      have hBv : B = {v} := (Set.not_nontrivial_iff.mp hB').eq_singleton_of_mem hvB
+      exact Or.inl ⟨v, (G.isBlock_singleton_iff_isIsolated v).mp (hBv ▸ hB), hBv⟩
+  · rintro (⟨v, hv, rfl⟩ | ⟨u, v, huv, rfl⟩)
+    · exact (G.isBlock_singleton_iff_isIsolated v).mpr hv
+    · exact hG.isBlock_pair huv
+
 /-! ### Intersections and edge uniqueness -/
 
 private theorem IsBlock.not_isCutVertex_induce_union (hB : G.IsBlock B)

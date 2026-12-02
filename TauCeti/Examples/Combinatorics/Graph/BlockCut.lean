@@ -9,8 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Graph.Connectivity.Block
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Examples
 public import TauCeti.Combinatorics.Graph.Union
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.BlockCut.Basic
-import Mathlib.Tactic.FinCases
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.BlockCut.TwoBlocks
 
 /-!
 # The block–cut tree of two triangles sharing a vertex
@@ -202,44 +201,36 @@ theorem coe_secondBlock : (secondBlock : Set V(graph)) = secondTriangle :=
 theorem coe_sharedCutVertex : (sharedCutVertex : V(graph)) = vertex 0 :=
   (rfl)
 
-private def blockCutVertexOfFin : Fin 3 → graph.toSimpleGraph.BlockCutVertex
-  | 0 => .inl firstBlock
-  | 1 => .inr sharedCutVertex
-  | 2 => .inl secondBlock
-
-private theorem blockCutVertexOfFin_bijective : Function.Bijective blockCutVertexOfFin := by
-  have hne : firstBlock ≠ secondBlock := fun h ↦
-    firstTriangle_ne_secondTriangle (congrArg Subtype.val h)
-  refine ⟨fun a b hab ↦ ?_, ?_⟩
-  · fin_cases a <;> fin_cases b <;> simp_all [blockCutVertexOfFin, hne.symm]
-  · rintro (⟨B, hB⟩ | ⟨⟨v, hv⟩, hcut⟩)
-    · rcases isBlock_iff.mp hB with rfl | rfl
-      exacts [⟨0, rfl⟩, ⟨2, rfl⟩]
-    · rw [← Graph.isCutVertex_iff_toSimpleGraph_isCutVertex, isCutVertex_iff] at hcut
-      subst hcut
-      exact ⟨1, rfl⟩
-
 /-- **The block–cut tree of `graph`** is the path `firstBlock — sharedCutVertex — secondBlock`:
 the path graph on three vertices is isomorphic to the block–cut graph, sending `0`, `1`, `2` to
 the first triangle, the shared vertex `0` and the second triangle. -/
 noncomputable def pathGraphIsoBlockCutGraph :
-    pathGraph 3 ≃g graph.toSimpleGraph.blockCutGraph where
-  toEquiv := .ofBijective _ blockCutVertexOfFin_bijective
-  map_rel_iff' {a b} := by
-    fin_cases a <;> fin_cases b <;>
-      simp [blockCutVertexOfFin, pathGraph_adj]
+    pathGraph 3 ≃g graph.toSimpleGraph.blockCutGraph :=
+  pathGraphThreeIsoBlockCutGraph firstBlock secondBlock sharedCutVertex
+    (fun h ↦ firstTriangle_ne_secondTriangle (congrArg Subtype.val h))
+    (fun B ↦ by
+      rcases isBlock_iff.mp B.property with h | h
+      · exact Or.inl (Subtype.ext h)
+      · exact Or.inr (Subtype.ext h))
+    (fun v ↦ by
+      rcases v with ⟨⟨i, hi⟩, hcut⟩
+      apply Subtype.ext
+      rw [← Graph.isCutVertex_iff_toSimpleGraph_isCutVertex, isCutVertex_iff] at hcut
+      subst i
+      rfl)
+    (by simp) (by simp)
 
 @[simp]
 theorem pathGraphIsoBlockCutGraph_zero : pathGraphIsoBlockCutGraph 0 = .inl firstBlock :=
-  (rfl)
+  by simp [pathGraphIsoBlockCutGraph]
 
 @[simp]
 theorem pathGraphIsoBlockCutGraph_one : pathGraphIsoBlockCutGraph 1 = .inr sharedCutVertex :=
-  (rfl)
+  by simp [pathGraphIsoBlockCutGraph]
 
 @[simp]
 theorem pathGraphIsoBlockCutGraph_two : pathGraphIsoBlockCutGraph 2 = .inl secondBlock :=
-  (rfl)
+  by simp [pathGraphIsoBlockCutGraph]
 
 /-- The block–cut graph of `graph` is a tree. -/
 theorem blockCutGraph_isTree : graph.toSimpleGraph.blockCutGraph.IsTree :=
