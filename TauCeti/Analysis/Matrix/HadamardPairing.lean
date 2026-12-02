@@ -74,8 +74,8 @@ noncomputable def hadamardPairingLinear {ι : Type*} [Fintype ι] (G : Matrix ι
 
 /-- If `⟪v p, v q⟫ = K p q * G p q`, the square root of the pairing restricted along `g` is the
 norm of `∑ x, v (g x)` divided by `√w`. -/
-theorem sqrt_hadamardPairing_submatrix_eq_norm {ι X : Type*} [Fintype X] {G K : Matrix ι ι 𝕜}
-    {w : ℝ} {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+theorem sqrt_hadamardPairing_submatrix_eq_norm_div_sqrt {ι X : Type*} [Fintype X]
+    {G K : Matrix ι ι 𝕜} {w : ℝ} {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     (v : ι → F) (hv : ∀ p q, ⟪v p, v q⟫_𝕜 = K p q * G p q) (g : X → ι) :
     √(hadamardPairing (G.submatrix g g) (K.submatrix g g) w) = ‖∑ x, v (g x)‖ / √w := by
   have heq : hadamardPairing (G.submatrix g g) (K.submatrix g g) w = ‖∑ x, v (g x)‖ ^ 2 / w := by
@@ -98,10 +98,10 @@ theorem sqrt_hadamardPairing_le_sum {ι A : Type*} {B : A → Type*} [Fintype ι
     rw [← hadamard_apply]
     rw [hM, EuclideanSpace.inner_toLp_toLp]
     simp only [dotProduct, Matrix.mul_apply, Matrix.conjTranspose_apply, Pi.star_apply, mul_comm]
-  have hid := sqrt_hadamardPairing_submatrix_eq_norm (w := w) v hv (id : ι → ι)
+  have hid := sqrt_hadamardPairing_submatrix_eq_norm_div_sqrt (w := w) v hv (id : ι → ι)
   simp only [submatrix_id_id, id_eq] at hid
   rw [hid]
-  simp_rw [sqrt_hadamardPairing_submatrix_eq_norm v hv, ← Finset.sum_div]
+  simp_rw [sqrt_hadamardPairing_submatrix_eq_norm_div_sqrt v hv, ← Finset.sum_div]
   apply div_le_div_of_nonneg_right _ (Real.sqrt_nonneg _)
   rw [← e.symm.sum_comp v, Fintype.sum_sigma]
   exact norm_sum_le _ _

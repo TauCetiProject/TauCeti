@@ -356,8 +356,9 @@ theorem volume_of_notMem {b k : ℕ}
   unfold frequency
   rw [dite_eq_left ⟨ε.property, i.property, hκ, hx'⟩]
 
-theorem frequency_of_not {ε : ℝ} {i : ℕ} (h : ¬(0 < ε ∧ i ∈ Set.Icc 1 (L + 1))) (w : W)
-    (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) (x : E) : D.frequency ε i w Y κ x = 0 := by
+theorem frequency_eq_zero_of_not_pos_and_mem_Icc {ε : ℝ} {i : ℕ}
+    (h : ¬(0 < ε ∧ i ∈ Set.Icc 1 (L + 1))) (w : W) (Y : Finset (Point Eˣ (i - 1)))
+    (κ : Matrix Y Y ℂ) (x : E) : D.frequency ε i w Y κ x = 0 := by
   unfold frequency
   exact dite_eq_right fun h' => h ⟨h'.1, h'.2.1⟩
 
