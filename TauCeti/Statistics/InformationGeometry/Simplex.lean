@@ -438,12 +438,13 @@ def ofPerm (σ : Equiv.Perm (Fin m)) : CongruentEmbedding m m where
 @[simp]
 theorem ofPerm_block (σ : Equiv.Perm (Fin m)) : (ofPerm σ).block = σ := (rfl)
 
-/-- The weights of the embedding of a permutation. -/
-@[simp]
+/-- The weights of the embedding of a permutation. Not `@[simp]`: `q_eq_one` covers every
+congruent self-embedding. -/
 theorem ofPerm_q (σ : Equiv.Perm (Fin m)) : (ofPerm σ).q = 1 := (rfl)
 
-/-- The embedding of a permutation `σ` permutes the coordinates: `p ↦ p ∘ σ`. -/
-@[simp]
+/-- The embedding of a permutation `σ` permutes the coordinates: `p ↦ p ∘ σ`. Not `@[simp]`:
+rewriting images to compositions would keep the membership and invariance lemmas for
+`toLinearMap` from applying; use it as an explicit rewrite. -/
 theorem toLinearMap_ofPerm_apply (σ : Equiv.Perm (Fin m)) (p : Fin m → ℝ) :
     (ofPerm σ).toLinearMap p = p ∘ σ := by
   ext j
@@ -455,6 +456,7 @@ theorem injective_block (e : CongruentEmbedding m m) : Function.Injective e.bloc
   Finite.injective_iff_surjective.2 e.surjective
 
 /-- A congruent self-embedding has unit weights: each of its blocks is a single coordinate. -/
+@[simp]
 theorem q_eq_one (e : CongruentEmbedding m m) : e.q = 1 := by
   funext j
   have h : univ.filter (fun k ↦ e.block k = e.block j) = {j} := by
@@ -474,15 +476,15 @@ theorem exists_eq_ofPerm (e : CongruentEmbedding m m) : ∃ σ : Equiv.Perm (Fin
 /-- The congruent embedding of the identity permutation has the identity map. -/
 @[simp]
 theorem toLinearMap_ofPerm_refl : (ofPerm (Equiv.refl (Fin m))).toLinearMap = LinearMap.id :=
-  LinearMap.ext fun p ↦ by simp
+  LinearMap.ext fun p ↦ by simp [toLinearMap_ofPerm_apply]
 
 end CongruentEmbedding
 
 /-! ### Invariance -/
 
 /-- **Invariance of the Fisher–Rao metric** under congruent embeddings, at every `p` and for all
-`u`, `v`. Tagged `simp↓` so that it fires before `toLinearMap_ofPerm_apply` rewrites the
-arguments of a permutation embedding. -/
+`u`, `v`. Tagged `simp↓` so that it fires before `toLinearMap_apply` expands the coordinates
+of the arguments. -/
 @[simp↓]
 theorem fisherRao_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n) (p u v : Fin m → ℝ) :
     fisherRao (e.toLinearMap p) (e.toLinearMap u) (e.toLinearMap v) = fisherRao p u v := by
@@ -496,8 +498,8 @@ theorem fisherRao_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n) (p
   exact e.sum_comp_block_mul_q fun i ↦ u i * v i / p i
 
 /-- **Invariance of the Amari–Chentsov tensor** under congruent embeddings, at every `p` and for
-all `u`, `v`, `w`. Tagged `simp↓` so that it fires before `toLinearMap_ofPerm_apply` rewrites
-the arguments of a permutation embedding. -/
+all `u`, `v`, `w`. Tagged `simp↓` so that it fires before `toLinearMap_apply` expands the
+coordinates of the arguments. -/
 @[simp↓]
 theorem amariChentsov_congruentEmbedding {m n : ℕ} (e : CongruentEmbedding m n)
     (p u v w : Fin m → ℝ) :
