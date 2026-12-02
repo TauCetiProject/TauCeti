@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Complex.Laurent.Series
 
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Complex.Laurent.Expansion
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Data.Nat.DiffMin
 
 /-!
 # The Laurent expansion of `exp (u z + v / z)`
@@ -64,13 +66,22 @@ theorem expLaurentCoeff_def (u v : ℂ) (n : ℤ) :
     expLaurentCoeff u v n = ∑' s : ℕ, u ^ (s + n.toNat) * v ^ (s + (-n).toNat) /
       (((s + n.toNat)! : ℂ) * ((s + (-n).toNat)! : ℂ)) := (rfl)
 
-/-- `(n, s) ↦ (s + n⁺, s + n⁻)` enumerates `ℕ × ℕ` by the difference `n` and the minimum `s` of
-the two coordinates. -/
-private def diffMinEquiv : ℤ × ℕ ≃ ℕ × ℕ where
-  toFun x := (x.2 + x.1.toNat, x.2 + (-x.1).toNat)
-  invFun p := ((p.1 : ℤ) - p.2, min p.1 p.2)
-  left_inv x := by ext <;> simp; omega
-  right_inv p := by ext <;> simp <;> omega
+/-- For `t ≠ 0`, `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`. -/
+private lemma zpow_eq_pow_toNat_div {t : ℂ} (ht : t ≠ 0) (n : ℤ) (s : ℕ) :
+    t ^ n = t ^ (s + n.toNat) / t ^ (s + (-n).toNat) := by
+  rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ ht]
+  congr 1
+  push_cast
+  omega
+
+/-- A Laurent series centred at `0` converging at every `w ≠ 0` is a Laurent series on the
+punctured plane `ℂ \ {0}`. -/
+private lemma hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → ℂ} {a : ℤ → ℂ}
+    (h : ∀ {w : ℂ}, w ≠ 0 → HasSum (fun n : ℤ => a n * w ^ n) (f w)) :
+    HasLaurentSeriesOnAnnulus f a 0 0 ⊤ := by
+  refine ⟨le_rfl, by simp, fun {w} hw => ?_⟩
+  simp only [sub_zero, smul_eq_mul]
+  exact (h (by simpa using hw.2)).congr_fun fun n => mul_comm _ _
 
 /-- The term `(u z) ^ p / p! * (v / z) ^ q / q!` at `(p, q) = (s + n⁺, s + n⁻)` is the
 `s`-th summand of `expLaurentCoeff u v n` times `z ^ n`. -/
@@ -80,12 +91,7 @@ private lemma pow_div_factorial_mul_pow_div_factorial (u v : ℂ) {z : ℂ} (hz 
         ((v / z) ^ (s + (-n).toNat) / ((s + (-n).toNat)! : ℂ)) =
       u ^ (s + n.toNat) * v ^ (s + (-n).toNat) /
         (((s + n.toNat)! : ℂ) * ((s + (-n).toNat)! : ℂ)) * z ^ n := by
-  have hzn : z ^ n = z ^ (s + n.toNat) / z ^ (s + (-n).toNat) := by
-    rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ hz]
-    congr 1
-    push_cast
-    omega
-  rw [hzn, mul_pow, div_pow]
+  rw [zpow_eq_pow_toNat_div hz n s, mul_pow, div_pow]
   field_simp
 
 /-- The double series of `(u z) ^ p / p! * (v / z) ^ q / q!`, reindexed by `diffMinEquiv`, sums
@@ -102,8 +108,9 @@ private lemma hasSum_prod (u v : ℂ) {z : ℂ} (hz : z ≠ 0) :
       ((NormedSpace.norm_expSeries_div_summable (u * z)).mul_norm
         (NormedSpace.norm_expSeries_div_summable (v / z))).of_norm
   have hpt : ∀ x : ℤ × ℕ, F (diffMinEquiv x) = u ^ (x.2 + x.1.toNat) * v ^ (x.2 + (-x.1).toNat) /
-      (((x.2 + x.1.toNat)! : ℂ) * ((x.2 + (-x.1).toNat)! : ℂ)) * z ^ x.1 :=
-    fun x => pow_div_factorial_mul_pow_div_factorial u v hz x.1 x.2
+      (((x.2 + x.1.toNat)! : ℂ) * ((x.2 + (-x.1).toNat)! : ℂ)) * z ^ x.1 := fun x => by
+    rw [diffMinEquiv_apply]
+    exact pow_div_factorial_mul_pow_div_factorial u v hz x.1 x.2
   simpa only [Function.comp_def, hpt] using diffMinEquiv.hasSum_iff.2 hF
 
 /-- The Laurent expansion of `exp (u z + v / z)` on `ℂ \ {0}`. -/
@@ -117,11 +124,8 @@ theorem hasSum_expLaurentCoeff_mul_zpow (u v : ℂ) {z : ℂ} (hz : z ≠ 0) :
 /-- The coefficients `expLaurentCoeff u v` are the Laurent coefficients of `exp (u z + v / z)` on
 the punctured plane `ℂ \ {0}`. -/
 theorem hasLaurentSeriesOnAnnulus_expLaurentCoeff (u v : ℂ) :
-    HasLaurentSeriesOnAnnulus (fun z => exp (u * z + v / z)) (expLaurentCoeff u v) 0 0 ⊤ := by
-  refine ⟨le_rfl, by simp, fun {w} hw => ?_⟩
-  have hw0 : w ≠ 0 := by simpa using hw.2
-  simp only [sub_zero, smul_eq_mul]
-  exact (hasSum_expLaurentCoeff_mul_zpow u v hw0).congr_fun fun n => mul_comm _ _
+    HasLaurentSeriesOnAnnulus (fun z => exp (u * z + v / z)) (expLaurentCoeff u v) 0 0 ⊤ :=
+  hasLaurentSeriesOnAnnulus_of_hasSum fun hw => hasSum_expLaurentCoeff_mul_zpow u v hw
 
 /-- The Laurent expansion of `exp (u z + v / z)` converges absolutely on `ℂ \ {0}`. -/
 theorem summable_norm_expLaurentCoeff_mul_zpow (u v : ℂ) {z : ℂ} (hz : z ≠ 0) :
@@ -137,12 +141,7 @@ theorem expLaurentCoeff_mul_mul_inv (u v : ℂ) {t : ℂ} (ht : t ≠ 0) (n : �
   rw [expLaurentCoeff_def, expLaurentCoeff_def, ← tsum_mul_left]
   congr 1
   ext s
-  have htn : t ^ n = t ^ (s + n.toNat) / t ^ (s + (-n).toNat) := by
-    rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ ht]
-    congr 1
-    push_cast
-    omega
-  rw [htn, mul_pow, mul_pow, inv_pow]
+  rw [zpow_eq_pow_toNat_div ht n s, mul_pow, mul_pow, inv_pow]
   field_simp
 
 /-- **Addition formula for the Laurent coefficients.** The coefficients of
@@ -151,8 +150,8 @@ and `exp (u' z + v' / z)`. -/
 theorem hasSum_expLaurentCoeff_mul_expLaurentCoeff (u v u' v' : ℂ) (n : ℤ) :
     HasSum (fun m : ℤ => expLaurentCoeff u v (n - m) * expLaurentCoeff u' v' m)
       (expLaurentCoeff (u + u') (v + v') n) := by
-  /- The shear `(n, m) ↦ (n - m, m)` turns the product of two series over `ℤ` into a series
-  whose fibres over `n` are the convolution sums. -/
+  /- The shear `(k, m) ↦ (k - m, m)` turns the product of the two absolutely summable
+  coefficient sequences into a series over `ℤ × ℤ` whose fibres are the convolution sums. -/
   let e : ℤ × ℤ ≃ ℤ × ℤ :=
     { toFun := fun x => (x.1 - x.2, x.2)
       invFun := fun x => (x.1 + x.2, x.2)
@@ -168,24 +167,16 @@ theorem hasSum_expLaurentCoeff_mul_expLaurentCoeff (u v u' v' : ℂ) (n : ℤ) :
       expLaurentCoeff (u + u') (v + v') by
     rw [← hc]
     exact (hconv n).hasSum
-  refine HasLaurentSeriesOnAnnulus.coeff_unique ⟨le_rfl, by simp, fun {w} hw => ?_⟩
+  refine HasLaurentSeriesOnAnnulus.coeff_unique
+    (hasLaurentSeriesOnAnnulus_of_hasSum fun {w} hw => ?_)
     (hasLaurentSeriesOnAnnulus_expLaurentCoeff (u + u') (v + v'))
-  have hw0 : w ≠ 0 := by simpa using hw.2
-  simp only [sub_zero, smul_eq_mul]
-  have hprod := (hasSum_expLaurentCoeff_mul_zpow u v hw0).mul
-    (hasSum_expLaurentCoeff_mul_zpow u' v' hw0)
-    (summable_mul_of_summable_norm (summable_norm_expLaurentCoeff_mul_zpow u v hw0)
-      (summable_norm_expLaurentCoeff_mul_zpow u' v' hw0))
-  rw [← exp_add, show u * w + v / w + (u' * w + v' / w) = (u + u') * w + (v + v') / w by ring,
-    ← e.hasSum_iff] at hprod
-  refine hprod.prod_fiberwise fun k => ?_
-  have hterm : ∀ m : ℤ, expLaurentCoeff u v (k - m) * w ^ (k - m) *
-      (expLaurentCoeff u' v' m * w ^ m) =
-        w ^ k * (expLaurentCoeff u v (k - m) * expLaurentCoeff u' v' m) := fun m => by
-    rw [show w ^ k = w ^ (k - m) * w ^ m by rw [← zpow_add₀ hw0, sub_add_cancel]]
-    ring
-  simpa only [Function.comp_apply, e, Equiv.coe_fn_mk, hterm] using
-    (hconv k).hasSum.mul_left (w ^ k)
+  have h := hasSum_laurent_mul_of_summable_norm hw
+    (summable_norm_expLaurentCoeff_mul_zpow u' v' hw)
+    (summable_norm_expLaurentCoeff_mul_zpow u v hw)
+  rw [(hasSum_expLaurentCoeff_mul_zpow u' v' hw).tsum_eq,
+    (hasSum_expLaurentCoeff_mul_zpow u v hw).tsum_eq, ← exp_add,
+    show u' * w + v' / w + (u * w + v / w) = (u + u') * w + (v + v') / w by ring] at h
+  simpa only [mul_comm (expLaurentCoeff u' v' _)] using h
 
 /-- For `n : ℕ` the `n`-th Laurent coefficient of `exp (u z + v / z)` is
 `u ^ n ₀F₁(; n + 1; u v) / n!`, with the regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`

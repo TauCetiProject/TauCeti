@@ -130,9 +130,9 @@ theorem millerMatrix_eq_exp_mul_expLaurentCoeff (ω m₀ : ℂ) (l k : ℤ) (g :
       exp ((k + m₀) * g.τ) * expLaurentCoeff (ω * g.b) (ω * g.c) (l - k) := by
   rw [millerMatrix, expLaurentCoeff_def, neg_sub]
 
-/-- Miller's `₀F₁` form of the matrix elements below the diagonal (Miller (3.12)): for `l ≤ k`,
-`A_{lk}(g) = e^{(k + m₀) τ} (ω c) ^ (k - l) ₀F₁(; k - l + 1; ω² b c) / (k - l)!`, with Mathlib's
-regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
+/-- Miller's `₀F₁` form of the matrix elements on and above the diagonal (Miller (3.12)): for
+`l ≤ k`, `A_{lk}(g) = e^{(k + m₀) τ} (ω c) ^ (k - l) ₀F₁(; k - l + 1; ω² b c) / (k - l)!`,
+with Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
 theorem millerMatrix_eq_mul_regularizedHGFun_of_le (ω m₀ : ℂ) {l k : ℤ} (h : l ≤ k) (g : T3) :
     millerMatrix ω m₀ l k g = exp ((k + m₀) * g.τ) * (ω * g.c) ^ (k - l).toNat *
       regularizedHGFun 0 {((k - l).toNat : ℂ) + 1} (ω ^ 2 * g.b * g.c) := by
@@ -142,9 +142,9 @@ theorem millerMatrix_eq_mul_regularizedHGFun_of_le (ω m₀ : ℂ) {l k : ℤ} (
     show ω * g.b * (ω * g.c) = ω ^ 2 * g.b * g.c by ring]
   ring
 
-/-- Miller's `₀F₁` form of the matrix elements above the diagonal (Miller (3.12)): for `k ≤ l`,
-`A_{lk}(g) = e^{(k + m₀) τ} (ω b) ^ (l - k) ₀F₁(; l - k + 1; ω² b c) / (l - k)!`, with Mathlib's
-regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
+/-- Miller's `₀F₁` form of the matrix elements on and below the diagonal (Miller (3.12)): for
+`k ≤ l`, `A_{lk}(g) = e^{(k + m₀) τ} (ω b) ^ (l - k) ₀F₁(; l - k + 1; ω² b c) / (l - k)!`,
+with Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
 theorem millerMatrix_eq_mul_regularizedHGFun_of_ge (ω m₀ : ℂ) {l k : ℤ} (h : k ≤ l) (g : T3) :
     millerMatrix ω m₀ l k g = exp ((k + m₀) * g.τ) * (ω * g.b) ^ (l - k).toNat *
       regularizedHGFun 0 {((l - k).toNat : ℂ) + 1} (ω ^ 2 * g.b * g.c) := by
@@ -187,7 +187,8 @@ theorem hasSum_millerMatrix (ω m₀ : ℂ) (k : ℤ) (g : T3) {z : ℂ} (hz : z
     rw [Function.comp_apply, Equiv.subRight_apply, millerMatrix_eq_exp_mul_expLaurentCoeff,
       mul_assoc]
   · rw [← exp_add]
-    ring_nf
+    congr 1
+    ring
 
 /-- Miller's matrix elements are the matrix of `A(g)` on the Laurent monomials `f_k(z) = z ^ k`:
 `A(g) f_k = ∑_l A_{lk}(g) f_l` on `ℂ \ {0}` (Miller (3.8)–(3.9)). -/
@@ -200,7 +201,8 @@ theorem hasSum_millerAction_zpow (ω m₀ : ℂ) (k : ℤ) (g : T3) {z : ℂ} (h
   simp only [mul_assoc, hz'] at h
   convert h using 1
   rw [millerAction_apply, mul_zpow, ← exp_intCast_mul, ← mul_assoc, ← exp_add]
-  ring_nf
+  congr 2
+  ring
 
 /-- **Addition theorem for Miller's matrix elements** (Miller (3.10)):
 `A_{lk}(g h) = ∑_j A_{lj}(g) A_{jk}(h)`. -/
@@ -226,7 +228,8 @@ theorem hasSum_millerMatrix_mul (ω m₀ : ℂ) (l k : ℤ) (g h : T3) :
       exp ((k + m₀) * (g.τ + h.τ)) * exp (((j - k : ℤ) : ℂ) * g.τ) := by
     rw [← exp_add, ← exp_add]
     push_cast
-    ring_nf
+    congr 1
+    ring
   simp only [Function.comp_apply, Equiv.subRight_apply, millerMatrix_eq_exp_mul_expLaurentCoeff,
     expLaurentCoeff_mul_mul_inv _ _ (exp_ne_zero g.τ), show l - k - (j - k) = l - j by ring,
     ← exp_intCast_mul]
