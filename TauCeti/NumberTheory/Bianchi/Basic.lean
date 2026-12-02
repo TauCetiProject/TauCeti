@@ -9,7 +9,6 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.GaussianEisenstein
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
