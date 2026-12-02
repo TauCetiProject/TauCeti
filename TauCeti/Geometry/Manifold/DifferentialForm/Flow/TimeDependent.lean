@@ -93,6 +93,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I 2 M] i
 variable (X) in
 /-- The time-dependent flow from a time to itself is the identity, so it pulls every form back to
 itself: `φ_{s,s}^* α = α`. -/
+@[simp]
 theorem mpullback_timeDependentFlowOf_self (s : ℝ) (α : RoughForm I M F k) :
     mpullback I I (timeDependentFlowOf X s s) α = α := by
   rw [funext (timeDependentFlowOf_self X s)]

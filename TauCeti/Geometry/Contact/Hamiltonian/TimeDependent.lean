@@ -25,8 +25,8 @@ defined; no completeness is assumed.
   (`TauCeti.SmoothForm.IsContactForm.contMDiff_contactHamiltonianVectorField_uncurry`, in
   `TauCeti.Geometry.Contact.Hamiltonian`).
 * **Rescaling.** Since `L_{X_{G_u}} α = (R_α G_u) α`, the flow rescales the contact form along each
-  trajectory: `(φ_{s,t}^* α)ₓ = exp (∫ₛᵗ (R_α G_u)(φ_{s,u} x) du) αₓ`. So every time map is a
-  coorientation-preserving contactomorphism between open subsets of `M`.
+  trajectory: `(φ_{s,t}^* α)ₓ = exp (∫ₛᵗ (R_α G_u)(φ_{s,u} x) du) αₓ`. So each time map pulls `α`
+  back to a positive multiple of itself wherever it is defined.
 * **Second-order zeros.** At a point `p` where every `G_u` vanishes together with its
   differential, every `X_{G_u}` vanishes, so the flow fixes `p` for all times. The rescaling
   factor at `p` is `1`, since `R_α G_u` vanishes there, so the differential of `φ_{s,t}` at `p`
