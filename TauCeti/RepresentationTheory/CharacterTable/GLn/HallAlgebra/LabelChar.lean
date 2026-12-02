@@ -8,13 +8,16 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau
 
 /-!
-# Green's characters `Ξ_c` attached to polynomials
+# Green's class functions `Ξ_c` attached to polynomials
 
 Let `k` be a finite field, `K` a field extension of `k` and `T : MulChar K ℂ` a multiplicative
-character. The **label character** `Ξ_c ∈ HallAlgebra k` of a polynomial `c ∈ k[X]` is the product,
-under parabolic induction, of Green's cuspidal functions `τ_P` (`TauCeti.HallAlgebra.greenTau`) over
-the monic irreducible factors `P` of `c`, counted with multiplicity; `Ξ_0 = 0`. Since `τ_P` lives
-in dimension `deg P`, the function `Ξ_c` lives in dimension `deg c`.
+character. **Green's class function** `Ξ_c ∈ HallAlgebra k` of a polynomial `c ∈ k[X]` is the
+product, under parabolic induction, of Green's cuspidal functions `τ_P`
+(`TauCeti.HallAlgebra.greenTau`) over the monic irreducible factors `P` of `c`, counted with
+multiplicity, with `Ξ_0 = 0`. This is meaningful when `K` is algebraically closed so that each
+`τ_P` is well defined (`TauCeti.HallAlgebra.greenTau_eq`); `Ξ_c` is an irreducible character when
+`c` is a label. Since `τ_P` lives in dimension `deg P`, the function `Ξ_c` lives in dimension
+`deg c`.
 
 ## Main definitions
 
@@ -22,12 +25,13 @@ in dimension `deg P`, the function `Ξ_c` lives in dimension `deg c`.
 
 ## Main results
 
+* `TauCeti.HallAlgebra.labelChar_apply_of_ne_zero`, `TauCeti.HallAlgebra.labelChar_zero`:
+  unfolding of `Ξ_c` for `c ≠ 0` and `c = 0`.
+* `TauCeti.HallAlgebra.labelChar_C`, `TauCeti.HallAlgebra.labelChar_C_mul`: `Ξ_c` sends nonzero
+  constants to `1` and is invariant under nonzero scalar multiples.
 * `TauCeti.HallAlgebra.labelChar_eq_greenTau`: for monic irreducible `P`, `Ξ_P = τ_P`.
-* `TauCeti.HallAlgebra.labelChar_zero`, `TauCeti.HallAlgebra.labelChar_apply_of_ne_zero`:
-  unfolding of `Ξ_c` for `c = 0` and `c ≠ 0`.
-* `TauCeti.HallAlgebra.rankPart_greenTau`: `τ_P` is supported on the classes of dimension `deg P`.
-* `TauCeti.HallAlgebra.rankPart_labelChar`: `Ξ_c` is supported on the classes of dimension
-  `deg c`.
+* `TauCeti.HallAlgebra.rankPart_labelChar`, `TauCeti.HallAlgebra.labelChar_eq_zero_of_dim_ne`:
+  `Ξ_c` is supported on the classes of dimension `deg c` and vanishes off that dimension.
 
 ## References
 
@@ -54,9 +58,10 @@ open TauCeti.SimilarityClass
 variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K]
 
 open scoped Classical in
-/-- Green's character `Ξ_c` of a polynomial `c ∈ k[X]`: the product in `HallAlgebra k` of
+/-- Green's class function `Ξ_c` of a polynomial `c ∈ k[X]`: the product in `HallAlgebra k` of
 `greenTau T P` over the monic irreducible factors `P` of `c` with multiplicity, and `0` for
-`c = 0`. -/
+`c = 0`. Meaningful when `K` is algebraically closed (so each `τ_P` is well defined by
+`greenTau_eq`); yields an irreducible character when `c` is a label. -/
 noncomputable def labelChar (T : MulChar K ℂ) : k[X] →* HallAlgebra k where
   toFun c := if c = 0 then 0 else ((normalizedFactors c).map (greenTau T)).prod
   map_one' := by simp
@@ -70,15 +75,29 @@ noncomputable def labelChar (T : MulChar K ℂ) : k[X] →* HallAlgebra k where
 variable (T : MulChar K ℂ)
 
 open scoped Classical in
+/-- For `c ≠ 0`, `Ξ_c` is the product of `τ_P` over `normalizedFactors c`. -/
 theorem labelChar_apply_of_ne_zero {c : k[X]} (hc : c ≠ 0) :
     labelChar T c = ((normalizedFactors c).map (greenTau T)).prod :=
   by simp [labelChar, hc]
 
+/-- For `c = 0`, `Ξ_0 = 0`. -/
 @[simp]
 theorem labelChar_zero : labelChar T (0 : k[X]) = 0 :=
   by simp [labelChar]
 
-/-- For a monic irreducible `P`, the label character `Ξ_P` is Green's function `τ_P`. -/
+/-- On a nonzero constant polynomial, `Ξ_{C a} = 1`. -/
+@[simp]
+theorem labelChar_C {a : k} (ha : a ≠ 0) : labelChar T (C a) = 1 := by
+  classical
+  have h : IsUnit (C a) := isUnit_C.mpr ha.isUnit
+  simp [labelChar_apply_of_ne_zero T h.ne_zero, normalizedFactors_of_isUnit h]
+
+/-- Scaling a polynomial by a nonzero constant does not change `Ξ_c`. -/
+theorem labelChar_C_mul {a : k} (ha : a ≠ 0) (c : k[X]) :
+    labelChar T (C a * c) = labelChar T c := by
+  rw [map_mul, labelChar_C T ha, one_mul]
+
+/-- For a monic irreducible `P`, Green's class function `Ξ_P` equals `τ_P`. -/
 @[simp]
 theorem labelChar_eq_greenTau {P : k[X]} (hP : Irreducible P) (hP_monic : P.Monic) :
     labelChar T P = greenTau T P := by
@@ -86,12 +105,9 @@ theorem labelChar_eq_greenTau {P : k[X]} (hP : Irreducible P) (hP_monic : P.Moni
   simp [labelChar_apply_of_ne_zero T hP.ne_zero, normalizedFactors_irreducible hP,
     hP_monic.normalize_eq_self]
 
-/-- Green's function `τ_P` is supported on the classes of dimension `deg P`. -/
-theorem rankPart_greenTau (P : k[X]) : rankPart P.natDegree (greenTau T P) = greenTau T P :=
-  (rankPart_eq_self_iff _ _).mpr fun _ hc ↦ greenTau_eq_zero_of_dim_ne T P hc
-
-/-- Green's character `Ξ_c` of a polynomial `c` is supported on the classes of dimension
+/-- Green's class function `Ξ_c` of a polynomial `c` is supported on the classes of dimension
 `deg c`. -/
+@[simp]
 theorem rankPart_labelChar (c : k[X]) : rankPart c.natDegree (labelChar T c) = labelChar T c := by
   classical
   obtain rfl | hc := eq_or_ne c 0
@@ -108,5 +124,11 @@ theorem rankPart_labelChar (c : k[X]) : rankPart c.natDegree (labelChar T c) = l
           ((s.map (greenTau T)).prod)
   rw [labelChar_apply_of_ne_zero T hc, ← sum_natDegree_normalizedFactors c]
   exact h_prod _
+
+/-- Green's class function `Ξ_c` vanishes on classes whose dimension differs from `deg c`. -/
+@[simp]
+theorem labelChar_eq_zero_of_dim_ne (c : k[X]) {x : SimilarityClass k}
+    (hx : x.dim ≠ c.natDegree) : labelChar T c x = 0 :=
+  (rankPart_eq_self_iff _ _).mp (rankPart_labelChar T c) x hx
 
 end TauCeti.HallAlgebra
