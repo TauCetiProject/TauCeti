@@ -374,12 +374,9 @@ theorem index_sectionChartSobolevExtension_eq_of_segment
     Fin.forall_fin_two.2 ⟨hP, hR⟩
   have hsum : ∀ τ, ∑ k, f k τ • A k = (1 - ((τ : ℝ) : ℂ)) • P + ((τ : ℝ) : ℂ) • R := fun τ ↦ by
     simp [Fin.sum_univ_two, f, A]
-  have hAe : ∀ τ, IsSectionClassicalElliptic m (∑ k, f k τ • A k) := fun τ ↦
-    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
-      rw [hsum, sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ _ hP)
-        (Submodule.smul_mem _ _ hR), sectionClassicalPrincipalSymbol_smul hP,
-        sectionClassicalPrincipalSymbol_smul hR]
-      exact h τ τ.property x ξ hξ
+  have hAe : ∀ τ, IsSectionClassicalElliptic m (∑ k, f k τ • A k) := fun τ ↦ by
+    rw [hsum]
+    exact (isSectionClassicalElliptic_smul_add_smul_iff hP hR _ _).2 (h τ τ.property)
   have hf : ∀ k, Continuous (f k) := Fin.forall_fin_two.2
     ⟨by simp only [f, Matrix.cons_val_zero]; fun_prop,
       by simp only [f, Matrix.cons_val_one, Matrix.cons_val_fin_one]; fun_prop⟩
