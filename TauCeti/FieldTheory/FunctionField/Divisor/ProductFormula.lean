@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.AffineModel.Place
 public import TauCeti.AlgebraicGeometry.WeilDivisor.PicZeroQuotient
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
+import TauCeti.Algebra.Group.Hom.Int
 import TauCeti.Data.Nat.MulSucc
 
 /-!
@@ -47,7 +48,8 @@ also cover algebraic functions, where the degree is `0` by convention.
   `Pic⁰`, and `TauCeti.Divisor.degree_eq_of_linearlyEquivalent` records invariance under linear
   equivalence.
 * `TauCeti.Divisor.exists_degreeClass_mem_Ico_and_sub_mem_zmultiples` bounds the degree of a
-  representative modulo the class of a place.
+  representative modulo the class of a place, using the integer-character lemma
+  `AddMonoidHom.exists_apply_mem_Ico_and_sub_mem_zmultiples`.
 * `TauCeti.riemannRochSpace_eq_bot_of_degree_neg` and
   `TauCeti.Divisor.dim_eq_zero_of_degree_neg` are the negative-degree consequence, and
   `TauCeti.Divisor.dim_le_degree_add_finrank_of_riemannRochSpace_ne_bot` bounds `ℓ(D)` by
@@ -322,21 +324,6 @@ theorem degreeClass_divisorClass (hF : IsFunctionField k F) (D : Divisor k F) :
   rw [degreeClass, (Place.orderSystem hF).weightedDegreeClass_divisorClass,
     weightedDegree_placeDegree_eq_degree]
 
-/-- In an additive group, subtracting an integer multiple of an element of positive image reduces
-its image to the half-open interval from zero to the image of that element. -/
-theorem exists_addSubgroup_zmultiples_remainder {G : Type*} [AddCommGroup G]
-    (f : G →+ ℤ) (p c : G) (hp : 0 < f p) :
-    ∃ c', f c' ∈ Set.Ico (0 : ℤ) (f p) ∧ c - c' ∈ AddSubgroup.zmultiples p := by
-  let n := f c / f p
-  have hmod : f (c - n • p) = f c % f p := by
-    rw [map_sub, map_zsmul, smul_eq_mul]
-    exact (eq_sub_of_add_eq (Int.emod_add_ediv_mul _ _)).symm
-  refine ⟨c - n • p, ?_, ?_⟩
-  · rw [hmod]
-    exact ⟨Int.emod_nonneg _ hp.ne', Int.emod_lt_of_pos _ hp⟩
-  · rw [sub_sub_cancel]
-    exact AddSubgroup.zsmul_mem_zmultiples p n
-
 /-- Every divisor class can be shifted by a multiple of the class of `P` to have degree in
 `[0, deg P)`. -/
 theorem exists_degreeClass_mem_Ico_and_sub_mem_zmultiples (hF : IsFunctionField k F)
@@ -349,9 +336,10 @@ theorem exists_degreeClass_mem_Ico_and_sub_mem_zmultiples (hF : IsFunctionField 
   have hp : degreeClass hF ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) =
       (P.degree : ℤ) :=
     (degreeClass_divisorClass hF _).trans (degree_ofPoint P)
-  obtain ⟨c', hc, hdiff⟩ := exists_addSubgroup_zmultiples_remainder
-    (degreeClass hF) _ c (hp ▸ hd)
-  exact ⟨c', hp ▸ hc, hdiff⟩
+  obtain ⟨c', hc, hdiff⟩ :=
+    (degreeClass hF).exists_apply_mem_Ico_and_sub_mem_zmultiples _ c (hp ▸ hd) 0
+  rw [zero_add, hp] at hc
+  exact ⟨c', hc, hdiff⟩
 
 /-- **`Cl⁰(F)` is the abstract `Pic⁰` of the function-field order system**: the kernel of the
 degree map on divisor classes is the weighted-degree-zero part of the class group, for the

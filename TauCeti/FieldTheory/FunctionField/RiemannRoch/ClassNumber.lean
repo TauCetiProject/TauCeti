@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
+import TauCeti.Algebra.Group.Hom.Int
 
 /-!
 # The class number of a function field with a finite constant field
@@ -206,17 +207,11 @@ theorem finite_quotient_zmultiples_divisorClass_ofPoint (hF : IsFunctionField k 
     (P : Place k F) (hker : Finite (degreeClass hF).ker) :
     Finite ((Place.orderSystem hF).ClassGroup ⧸ AddSubgroup.zmultiples
       ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P))) := by
-  let S := (degreeClass hF) ⁻¹' Set.Ico (0 : ℤ) (P.degree : ℤ)
-  have hS : Finite S :=
-    (finite_preimage_degreeClass hF hker (Set.finite_Ico _ _)).to_subtype
-  let q := QuotientAddGroup.mk' (AddSubgroup.zmultiples
-    ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)))
-  refine Finite.of_surjective (fun c : S ↦ q c) ?_
-  intro x
-  obtain ⟨c, rfl⟩ := QuotientAddGroup.mk'_surjective _ x
-  obtain ⟨c', hdeg, hdiff⟩ := exists_degreeClass_mem_Ico_and_sub_mem_zmultiples hF P c
-  have heq : q c = q c' := QuotientAddGroup.eq_iff_sub_mem.mpr hdiff
-  exact ⟨⟨c', hdeg⟩, heq.symm⟩
+  have hd : (0 : ℤ) < (P.degree : ℤ) := by
+    exact_mod_cast P.one_le_degree_of_isFunctionField hF
+  exact (degreeClass hF).finite_quotient_zmultiples_of_finite_ker hker _ (by
+    rw [degreeClass_divisorClass, degree_ofPoint]
+    exact hd.ne')
 
 /-- The **class number** `h_F = #Cl⁰(F)` of an algebraic function field: the cardinality of its
 degree-zero divisor class group.  Over a finite constant field this is a positive integer
