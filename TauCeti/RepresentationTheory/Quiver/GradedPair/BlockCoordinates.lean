@@ -204,7 +204,7 @@ theorem commute_standardBlock {i j : Fin m.card}
       rw [standardBasis_eq_standardVector, mul_apply_eq_comp, mul_apply_eq_comp]
       exact hk x.1 x.2 x.mem_occurrenceInterval
   intro k a hka
-  rw [standardPair_operator_standardVector .up hka, StepDirection.step_up,
+  rw [standardPair_up_operator_standardVector hka,
     standardBlock_standardVector i j hka]
   rw [IntInterval.precedes_def] at h
   have hka' := NonemptyInterval.mem_def.1 hka
@@ -214,7 +214,7 @@ theorem commute_standardBlock {i j : Fin m.card}
     by_cases hu : a + 1 ∈ occurrenceInterval m k
     · rw [standardBlock_standardVector i k hu, ite_eq_left rfl, add_sub_cancel_right]
       by_cases hv : a - 1 ∈ occurrenceInterval m i
-      · rw [standardPair_operator_standardVector .up hv, StepDirection.step_up, sub_add_cancel]
+      · rw [standardPair_up_operator_standardVector hv, sub_add_cancel]
       · -- Then `a - 1` lies past the end of the target block, and so does `a`.
         rw [standardVector_of_notMem hv, map_zero, standardVector_eq_zero_iff]
         rw [NonemptyInterval.mem_def] at hv ⊢
@@ -222,7 +222,7 @@ theorem commute_standardBlock {i j : Fin m.card}
     · -- Past the end of the source block, the target block has ended as well.
       rw [standardVector_of_notMem hu, map_zero]
       by_cases hv : a - 1 ∈ occurrenceInterval m i
-      · rw [standardPair_operator_standardVector .up hv, StepDirection.step_up, sub_add_cancel,
+      · rw [standardPair_up_operator_standardVector hv, sub_add_cancel,
           eq_comm, standardVector_eq_zero_iff]
         rw [NonemptyInterval.mem_def] at hu ⊢
         omega
@@ -250,34 +250,9 @@ private theorem standardCoord_apply_standardVector_add_one
     (hj : a ∈ occurrenceInterval m j) (hi : a ∈ occurrenceInterval m i) :
     standardCoord m i (a - 1) (L (standardVector m j a)) =
       standardCoord m i (a + 1 - 1) (L (standardVector m j (a + 1))) := by
-  have hN := standardPair_operator_standardVector .up hj
-  rw [StepDirection.step_up] at hN
-  rw [add_sub_cancel_right, ← hN, GradedPair.apply_operator_of_mem_centralizer hL,
-    standardCoord_standardPair_up_operator, ite_eq_left hi]
-
-/-- A function on the integers which vanishes outside `[t, u] ∩ [s + 1, v + 1]` and is invariant
-under the step `b ↦ b + 1` at every `b ∈ [t, u] ∩ [s, v]` is constant on `[t, v + 1]` when
-`s < t ≤ v + 1 ≤ u`, and vanishes identically otherwise. -/
-private theorem eq_ite_of_forall_eq_add_one {φ : ℤ → ℂ} {s v t u : ℤ}
-    (hsupp : ∀ b, φ b ≠ 0 → (t ≤ b ∧ b ≤ u) ∧ s ≤ b - 1 ∧ b - 1 ≤ v)
-    (hstep : ∀ b, t ≤ b → b ≤ u → s ≤ b → b ≤ v → φ b = φ (b + 1)) (a : ℤ) :
-    φ a = if (s < t ∧ t ≤ v + 1 ∧ v < u) ∧ (t ≤ a ∧ a ≤ u) ∧ s ≤ a - 1 ∧ a - 1 ≤ v then φ t
-      else 0 := by
-  -- `φ` is constant on the window `[max s t, min u v + 1]`.
-  have hconst : ∀ b, max s t ≤ b → b ≤ min u v + 1 → φ b = φ (max s t) := fun b ↦
-    eq_of_forall_eq_add_one fun c hc hc' ↦ hstep c (by omega) (by omega) (by omega) (by omega)
-  split_ifs with h
-  · rw [hconst a (by omega) (by omega), max_eq_right (by omega)]
-  · -- If `φ a ≠ 0` then `a` lies in the window, at one of whose ends `φ` vanishes: at `s` when
-    -- `t ≤ s`, and at `u + 1` when `u ≤ v`.
-    by_contra ha
-    have := hsupp a ha
-    have hz : ∃ z, max s t ≤ z ∧ z ≤ min u v + 1 ∧ φ z = 0 := by
-      by_cases hst : t ≤ s
-      · exact ⟨s, by omega, by omega, by_contra fun hz ↦ by have := hsupp s hz; omega⟩
-      · exact ⟨u + 1, by omega, by omega, by_contra fun hz ↦ by have := hsupp (u + 1) hz; omega⟩
-    obtain ⟨z, hz₁, hz₂, hz₃⟩ := hz
-    exact ha (by rw [hconst a (by omega) (by omega), ← hconst z hz₁ hz₂, hz₃])
+  rw [add_sub_cancel_right, ← standardPair_up_operator_standardVector hj,
+    GradedPair.apply_operator_of_mem_centralizer hL, standardCoord_standardPair_up_operator,
+    ite_eq_left hi]
 
 /-- At every degree `a`, the coefficient of a commuting lowering operator `L` at `(i, a - 1)` on the
 standard vector of `(j, a)` is the coefficient on the first vector of the block `j` when the pair
@@ -411,7 +386,7 @@ theorem standardCoord_apply_standardVector_of_mem_centralizer
           centralizerCoeffEquiv m L ⟨(i, j), h⟩ else 0 := by
   rw [standardCoord_apply_standardVector_eq L.property]
   split_ifs with h₁ h₂ h₂
-  · rfl
+  · rw [centralizerCoeffEquiv_apply]
   · exact absurd h₁.1 h₂
   · exact absurd ⟨h₂, hj, hi⟩ h₁
   · rfl
