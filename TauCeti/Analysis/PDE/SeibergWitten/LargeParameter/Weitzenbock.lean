@@ -68,6 +68,9 @@ All in the namespace `TauCeti.SeibergWitten`:
 * `re_inner_cliffordRestriction_quadraticTwoForm_sqrt_smul_sub_smul_apply_canonical` and
   `re_inner_cliffordRestriction_quadraticTwoForm_sqrt_smul_sub_smul_apply_complement`: the
   pairings with `φ` and `β`.
+* `cliffordRestriction_apply_of_add_hodgeStar_eq`: the curvature term
+  `C(iG) χ = (r / 4) (‖χ‖² - 1) χ + (r / 2) P_β χ + (1 / 2) C(iη) χ` for a two-form `G` satisfying
+  the curvature equation `G + ⋆G = r q(χ) - (r / 4) ω + η`.
 * `inv_two_smul_cliffordRestriction_quadraticTwoForm_sqrt_smul_sub_smul_add_apply`: the
   Ginzburg–Landau form of half the perturbed curvature acting on `χ`, and
   `neg_le_re_inner_smul_add_inv_two_smul_cliffordRestriction_apply`: the lower bound on the
@@ -207,6 +210,35 @@ theorem inv_two_smul_cliffordRestriction_quadraticTwoForm_sqrt_smul_sub_smul_add
         ((r / 2) • β + (2⁻¹ : ℝ) • cliffordRestriction o ρ μ (φ + β)) := by
   rw [(cliffordRestriction o ρ).map_add, add_apply,
     cliffordRestriction_quadraticTwoForm_sqrt_smul_sub_smul_apply o hQ hkl hρ h₂ hφ hβ hr]
+  module
+
+/-- **The curvature term under Taubes's curvature equation.** If the two-form `G`, which indexes
+`F_A - F_{A₀}` in the Weitzenböck formula for the normalized spinor `χ`, satisfies the
+large-parameter curvature equation `G + ⋆G = r q(χ) - (r / 4) ω + η`, then
+
+`C(iG) χ = (r / 4) (‖χ‖² - 1) χ + (r / 2) P_β χ + (1 / 2) C(iη) χ`,
+
+where `P_β = P(-ω)` projects onto the complementary line. Only the self-dual part
+`(G + ⋆G) / 2` of `G` acts on `W⁺` (`TauCeti.SeibergWitten.cliffordRestriction_hodgeStar`), so the
+anti-self-dual part of the curvature does not enter. -/
+theorem cliffordRestriction_apply_of_add_hodgeStar_eq {G η : ⋀[ℝ]^2 V} {r : ℝ}
+    (χ : positiveHalfSpinors o ρ)
+    (hG : G + o.hodgeStar hkl G =
+      r • (quadraticTwoForm o ρ hkl χ : ⋀[ℝ]^2 V) - (r / 4) • ω + η) :
+    cliffordRestriction o ρ G χ = (r / 4 * (‖χ‖ ^ 2 - 1)) • χ +
+      ((r / 2) • cliffordProjection o ρ (-ω) χ + (2⁻¹ : ℝ) • cliffordRestriction o ρ η χ) := by
+  -- `C` sees only the self-dual part, so `2 C(G) = C(G + ⋆G)`.
+  have h2 : (2 : ℝ) • cliffordRestriction o ρ G χ =
+      cliffordRestriction o ρ (G + o.hodgeStar hkl G) χ := by
+    rw [map_add, add_apply, cliffordRestriction_hodgeStar o ρ hQ hkl, two_smul]
+  rw [hG] at h2
+  simp only [map_add, map_sub, map_smul, add_apply, sub_apply, smul_apply,
+    cliffordRestriction_quadraticTwoForm_apply_self o hQ hkl hρ h₂,
+    cliffordRestriction_eq_cliffordProjection o ρ ω, one_apply_eq_self] at h2
+  rw [cliffordProjection_neg_apply]
+  refine smul_right_injective _ (two_ne_zero (α := ℝ)) ?_
+  simp only [h2, smul_add, smul_sub, ← Complex.coe_smul]
+  push_cast
   module
 
 omit h₂ in

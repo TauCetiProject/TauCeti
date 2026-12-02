@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # Clifford bivectors in an orthonormal basis
@@ -22,6 +23,8 @@ antisymmetric part is `⟪F, eⱼ ∧ eₖ⟫ z`, the algebraic step of the Weit
 
 * `CliffordAlgebra.two_smul_bivectorExterior_eq_sum`: the basis expansion of `2 c₂(x)`.
 * `CliffordAlgebra.sum_ι_sum_ι_apply`: the Clifford contraction of a two-index family.
+* `CliffordAlgebra.sum_sum_inner_smul_ι_apply_ι_apply`: the Clifford action of a two-vector as a
+  double sum over an orthonormal basis.
 
 ## References
 
@@ -100,5 +103,19 @@ theorem sum_ι_sum_ι_apply (hQ : ∀ v, Q v = -‖v‖ ^ 2) {κ : Type*} [Finty
   have hSF : S = ρ (bivectorExterior Q F) z := smul_right_injective W two_ne_zero h2
   simp only [map_sum, hcc, Finset.sum_sub_distrib, ← hS, hsym, hSF]
   abel
+
+/-- **The Clifford action of a two-vector as a double sum.** For a Clifford module of
+`Q v = -‖v‖²`, `∑ⱼ ∑ₖ ⟪x, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) z = 2 c₂(x) z`. Read with `⟪x, eⱼ ∧ eₖ⟫ = F(eⱼ, eₖ)`
+for the two-form `F` of `x`, this identifies the curvature term
+`(1 / 2) ∑ⱼ ∑ₖ F(eⱼ, eₖ) c(eⱼ) c(eₖ)` of a Weitzenböck formula with the Clifford action `c₂(x)`. -/
+theorem sum_sum_inner_smul_ι_apply_ι_apply (hQ : ∀ v, Q v = -‖v‖ ^ 2) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) (x : ⋀[ℝ]^2 V) (z : W) :
+    ∑ j, ∑ k, ⟪x, exteriorPower.ιMulti ℝ 2 ![e j, e k]⟫ • ρ (ι Q (e j)) (ρ (ι Q (e k)) z) =
+      (2 : ℝ) • ρ (bivectorExterior Q x) z := by
+  have h := sum_ι_sum_ι_apply ρ hQ e x ((2 : ℝ) • z)
+    (fun j k ↦ ⟪x, exteriorPower.ιMulti ℝ 2 ![e j, e k]⟫ • z) fun j k ↦ by
+      rw [exteriorPower.ιMulti_two_swap (e j) (e k), inner_neg_right]
+      module
+  simpa [map_sum, LinearMap.map_smul_of_tower] using h
 
 end CliffordAlgebra
