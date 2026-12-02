@@ -10,6 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
@@ -18,8 +19,8 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average.Comparison
-import TauCeti.MeasureTheory.Integral.Average.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -128,23 +129,11 @@ private theorem columnsL_apply (τ : Fin (n + 1) → E) (S : E →L[ℝ] E) (j :
     columnsL τ S j = S (τ j) := by
   simp [columnsL]
 
-/-- The `ℓ²` norm is at most the sum of the norms of the components. -/
-private theorem norm_le_sum_norm_apply (v : V) : ‖v‖ ≤ ∑ j, ‖v j‖ := by
-  have h0 : 0 ≤ ∑ j, ‖v j‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
-  refine (sq_le_sq₀ (norm_nonneg _) h0).1 ?_
-  rw [PiLp.norm_sq_eq_of_L2]
-  exact Finset.sum_sq_le_sq_sum_of_nonneg fun j _ => norm_nonneg (v j)
-
-/-- The `ℓ²` norm of the columns is at most the sum of their norms. -/
-private theorem norm_columnsL_le_sum (τ : Fin (n + 1) → E) (S : E →L[ℝ] E) :
-    ‖columnsL τ S‖ ≤ ∑ j, ‖S (τ j)‖ := by
-  simpa only [columnsL_apply] using norm_le_sum_norm_apply (columnsL τ S)
-
 /-- With `‖τⱼ‖ ≤ 2`, the columns have norm at most `2 (n + 1) ‖S‖`. -/
 private theorem norm_columnsL_le {τ : Fin (n + 1) → E} (hτ2 : ∀ j, ‖τ j‖ ≤ 2) (S : E →L[ℝ] E) :
     ‖columnsL τ S‖ ≤ 2 * (n + 1) * ‖S‖ := by
-  refine (norm_columnsL_le_sum τ S).trans ?_
-  calc ∑ j, ‖S (τ j)‖ ≤ ∑ _j : Fin (n + 1), 2 * ‖S‖ := Finset.sum_le_sum fun j _ =>
+  calc ‖columnsL τ S‖ ≤ ∑ j, ‖columnsL τ S j‖ := PiLp.norm_le_sum_norm _
+    _ ≤ ∑ _j : Fin (n + 1), 2 * ‖S‖ := Finset.sum_le_sum fun j _ => columnsL_apply τ S j ▸
         (S.le_opNorm (τ j)).trans (by nlinarith [hτ2 j, norm_nonneg S])
     _ = 2 * (n + 1) * ‖S‖ := by simp; ring
 
@@ -545,7 +534,7 @@ private theorem setAverage_norm_sub_rpow_le_sum {s : ℝ≥0∞} [Fact (1 ≤ s)
   filter_upwards [ae_restrict_mem hSm] with x hx
   have hle : ‖g x - WithLp.toLp 2 fun j => t j • ν‖ ≤
       ∑ j, ‖Wkp.iteratedGradient 1 u x (τ j) - t j • ν‖ := by
-    refine (norm_le_sum_norm_apply _).trans_eq ?_
+    refine (PiLp.norm_le_sum_norm _).trans_eq ?_
     simp [hgH x (hSH hx), columnsL_apply]
   have hpow := Real.rpow_sum_le_const_mul_sum_rpow (s := Finset.univ)
     (f := fun j => ‖Wkp.iteratedGradient 1 u x (τ j) - t j • ν‖) hγ
