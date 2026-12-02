@@ -79,6 +79,23 @@ theorem ideleNormMap_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
   rw [← ideleNormMap_comp K F L]
   simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, hσ, hF]
 
+/-- The quotient of an idele by its Galois translate has relative norm one. -/
+theorem _root_.AlgEquiv.div_smul_mem_normOneIdeles (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    x / σ • x ∈ normOneIdeles K L := by
+  simp [map_div]
+
+/-- The homomorphism `x ↦ x / σ(x)` from the ideles to the relative norm-one ideles. -/
+noncomputable def _root_.AlgEquiv.normOneIdeleDivSmul (σ : L ≃ₐ[K] L) :
+    IdeleGroup (𝓞 L) L →* normOneIdeles K L :=
+  (MonoidHom.id (IdeleGroup (𝓞 L) L) /
+    MulDistribMulAction.toMonoidHom (IdeleGroup (𝓞 L) L) σ).codRestrict _
+    σ.div_smul_mem_normOneIdeles
+
+/-- The underlying idele of the image of `x` is `x / σ(x)`. -/
+@[simp]
+theorem _root_.AlgEquiv.coe_normOneIdeleDivSmul_apply (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    (σ.normOneIdeleDivSmul x : IdeleGroup (𝓞 L) L) = x / σ • x := (rfl)
+
 /-- **The idele norm is invariant under automorphisms**: for an extension of number fields `L/K`
 and `σ ∈ Aut(L/K)`, the idele norm of `σ • x` is that of `x`. For a CM field and complex
 conjugation, this says that an idele and its complex conjugate have the same module. -/
