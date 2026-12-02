@@ -140,9 +140,10 @@ theorem conj_coind_range_subtype (g : G) :
     (LinearEquiv.ofEq _ _ (coindV_range_subtype ι hι ρ)).symm.conj (coind ι ρ g) =
       coind ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) g := by
   ext f x
-  rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply, coind_apply_coe_apply]
-  simp only [LinearEquiv.coe_coe, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
-  rw [coind_apply_coe_apply, LinearEquiv.coe_ofEq_apply]
+  -- Both sides evaluate to `f.val (x * g)`; a plain `simp` would first unfold `coind` through
+  -- `Representation.coind_apply` and miss `coind_apply_coe_apply`.
+  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coind_apply_coe_apply]
 
 end Range
 

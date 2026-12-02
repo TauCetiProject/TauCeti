@@ -100,6 +100,7 @@ theorem coe_detChar_apply (D : WeilDeligneParameter E W V deg q) (w : W) :
 
 /-- The determinant character of a parameter is the determinant character of its underlying
 representation. -/
+@[simp]
 theorem detChar_r (D : WeilDeligneParameter E W V deg q) : D.r.detChar = D.detChar :=
   (rfl)
 
