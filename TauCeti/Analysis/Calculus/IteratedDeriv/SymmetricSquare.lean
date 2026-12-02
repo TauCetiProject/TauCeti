@@ -21,9 +21,9 @@ This is a polynomial identity in the values of `f`, `g` and their first two deri
 the second-order product rule `(f g)'' = f'' g + 2 f' g' + f g''`; no differential equation is
 involved.
 
-When `2 ≠ 0` in the scalar field and `f g' - f' g ≠ 0` at `x`, the matrix is therefore
-invertible, so a linear combination of `f²`, `f g` and `g²` takes any prescribed value and first
-two derivatives at `x`.
+When `f`, `g` take values in the scalar field `𝕜`, `2 ≠ 0` in `𝕜` and `f g' - f' g ≠ 0` at
+`x`, the matrix is invertible, so a linear combination of `f²`, `f g` and `g²` takes any
+prescribed value and first two derivatives at `x`.
 
 Independently of this identity, if `f` and `g` take values in a normed field and are
 differentiable at a point where `f g' - f' g` does not vanish, then `f²`, `f g` and `g²` are
@@ -40,9 +40,9 @@ whose Wronskian at the origin is nonzero.
 
 * `TauCeti.det_iteratedDeriv_sq_mul_sq`: `𝒲{f², f g, g²} = 2 (f g' - f' g)³`, through the
   second-order product rule `TauCeti.iteratedDeriv_two_fun_mul`.
-* `TauCeti.exists_iteratedDeriv_sq_mul_sq_combination_eq`: if `2 ≠ 0`, `f`, `g` are `C²` at `x`
-  and `f g' - f' g ≠ 0` there, a combination of `f²`, `f g` and `g²` takes any prescribed value
-  and first two derivatives at `x`.
+* `TauCeti.exists_iteratedDeriv_sq_mul_sq_combination_eq`: for `f g : 𝕜 → 𝕜`, if `2 ≠ 0`, `f`,
+  `g` are `C²` at `x` and `f g' - f' g ≠ 0` there, a combination of `f²`, `f g` and `g²` takes
+  any prescribed value and first two derivatives at `x`.
 * `TauCeti.linearIndependent_sq_mul_sq`: if `f`, `g` are differentiable at a point where
   `f g' - f' g ≠ 0`, then `f²`, `f g` and `g²` are linearly independent.
 
@@ -85,7 +85,7 @@ theorem det_iteratedDeriv_sq_mul_sq (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffA
 
 end CommRing
 
-/-- **Matching initial values.** Suppose `2 ≠ 0` in `𝕜`. If `f` and `g` are `C²` at `x` and
+/-- **Matching initial values.** Suppose `2 ≠ 0` in `𝕜`. If `f g : 𝕜 → 𝕜` are `C²` at `x` and
 their Wronskian `f g' - f' g` does not vanish at `x`, then for every prescribed value, first and
 second derivative at `x`, given as `v : Fin 3 → 𝕜`, some linear combination of `f²`, `f g` and
 `g²` takes them at `x`. -/
