@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.Realify
+import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # The unitary group as the intersection of the symplectic, orthogonal and complex groups
@@ -37,6 +38,8 @@ group is this range, which is the centralizer of `J`
 * `Matrix.symplecticGroup_inf_orthogonalGroup`, `Matrix.symplecticGroup_inf_centralizer_J` and
   `Matrix.orthogonalGroup_inf_centralizer_J`: each pairwise intersection of the matrix submonoids
   is the realification of the unitary group.
+* `Matrix.map_realifyAlgHom_unitaryGroup_eq_specialOrthogonalGroup`: in rank one the realified
+  unitary group is `SO(2)`.
 * `Matrix.GeneralLinearGroup.mem_range_realify_iff`: the realified general linear group is the
   centralizer of `J` in `GL (n ⊕ n) ℝ`.
 * `Matrix.GeneralLinearGroup.star_mem_range_realify`: the realified general linear group is closed
@@ -143,6 +146,17 @@ theorem orthogonalGroup_inf_centralizer_J :
   ext M
   rw [Submonoid.mem_inf, mem_centralizer_J_iff, mem_map_realifyAlgHom_unitaryGroup_iff]
   exact and_comm
+
+/-- **`U(1) = SO(2)`**: in rank one the realified unitary matrices are exactly the rotations, the
+orthogonal `2 × 2` matrices of determinant one. Realifying `e^(iθ)` gives the rotation by `θ`,
+`cos θ • 1 + sin θ • J` (`Matrix.realify_smul_one`). By the three identities above, each pairwise
+intersection of `Sp(2, ℝ)`, `O(2)` and `GL(1, ℂ)` is therefore `SO(2)`; in rank one the symplectic
+condition is just `det = 1` (`Matrix.mem_symplecticGroup_iff_det_eq_one`). -/
+theorem map_realifyAlgHom_unitaryGroup_eq_specialOrthogonalGroup [Unique n] :
+    (unitaryGroup n ℂ).map (realifyAlgHom n ℂ) = specialOrthogonalGroup (n ⊕ n) ℝ := by
+  ext M
+  rw [← symplecticGroup_inf_orthogonalGroup, Submonoid.mem_inf,
+    mem_symplecticGroup_iff_det_eq_one, mem_specialUnitaryGroup_iff, and_comm]
 
 namespace GeneralLinearGroup
 

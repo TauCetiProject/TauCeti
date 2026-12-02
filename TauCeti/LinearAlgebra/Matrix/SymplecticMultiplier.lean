@@ -52,6 +52,8 @@ symplectic similitude group.
 * `Matrix.transpose_mul_J_mul_eq_smul_iff`: the multiplier is the determinant.
 * `Matrix.det_eq_of_symplectic_adjoint_of_mul_eq_smul_one`: the same, from an adjoint `B` with
   `Aᵀ J = J B` and `B A = d • 1`.
+* `Matrix.mem_symplecticGroup_iff_det_eq_one`: in rank two the symplectic matrices are the
+  matrices of determinant one, `Sp(2, R) = SL(2, R)`.
 
 ## Provenance
 
@@ -166,6 +168,12 @@ theorem transpose_mul_J_mul_eq_smul_iff {A : Matrix (l ⊕ l) (l ⊕ l) R} {d : 
   rw [transpose_mul_J_mul_eq_det_smul]
   refine ⟨fun h => ?_, by rintro rfl; rfl⟩
   simpa [J] using congrFun₂ h (Sum.inr default) (Sum.inl default)
+
+/-- **`Sp(2, R) = SL(2, R)`**: a rank-two matrix is symplectic exactly when its determinant is
+one. In higher rank only the forward implication holds (`SymplecticGroup.det_eq_one`). -/
+theorem mem_symplecticGroup_iff_det_eq_one {A : Matrix (l ⊕ l) (l ⊕ l) R} :
+    A ∈ symplecticGroup l R ↔ A.det = 1 := by
+  rw [SymplecticGroup.mem_iff', ← transpose_mul_J_mul_eq_smul_iff, one_smul]
 
 /-- **The determinant from a symplectic adjoint.** If `B` is adjoint to `A` for the form, meaning
 `Aᵀ J = J B`, and `B A = d • 1`, then `det A = d`. -/
