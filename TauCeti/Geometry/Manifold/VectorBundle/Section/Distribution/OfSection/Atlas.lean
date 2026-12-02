@@ -113,12 +113,9 @@ theorem exists_abs_ofSection_apply_le (φ : DualDensityTest 𝓘(ℝ, E) M F V) 
     ∃ C, ∀ {s : ∀ x, V x} {K : ℝ}, LocallyIntegrableSection 𝓘(ℝ, E) F s →
       (∀ i, ∀ y ∈ A.image i, ‖A.coord i s y‖ ≤ K) →
         |BundleDistribution.ofSection 𝓘(ℝ, E) F s φ| ≤ C * K := by
-  obtain ⟨C, hC⟩ := A.exists_chartCutoffs_dualDensityDomChart
+  obtain ⟨C, -, ht, hcα, htgt⟩ := A.exists_chartCutoffs_dualDensityDomChart
   set t := fun i : Fin A.n ↦
     trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)
-  have ht (i : Fin A.n) : (C.chart i).source ⊆ (t i).baseSet := by
-    rw [hC]
-    exact A.dualDensityDomChart_source_subset_baseSet i
   set ψ := fun i ↦ C.localize t ht i φ
   refine ⟨∑ i ∈ C.meeting _ (BundleTest.isCompact_tsupport φ),
     ∫ y, ‖ψ i y‖ ∂(finBasis ℝ E).addHaar, fun {s K} hs hK ↦ ?_⟩
@@ -127,12 +124,9 @@ theorem exists_abs_ofSection_apply_le (φ : DualDensityTest 𝓘(ℝ, E) M F V) 
   rw [map_sum, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   -- Each extension pairs with `s` as the integral of `ψᵢ` against the reading of `s` in chart `i`.
-  have hcα : ∀ x ∈ (C.chart i).source, C.chart i x = extChartAt 𝓘(ℝ, E) (A.center i) x :=
-    fun x _ ↦ by rw [hC, dualDensityDomChart_apply]
-  have htgt : (C.chart i).target = A.image i := by rw [hC, dualDensityDomChart_target]
-  have hu := hs.locallyIntegrableOn_target (C.chart i) (ht i) hcα
+  have hu := hs.locallyIntegrableOn_target (C.chart i) (ht i) (hcα i)
   rw [BundleDistribution.ofSection_apply hs,
-    integralDensity_chartTestCLM _ (C.contMDiffOn_chart i) (ht i) hcα hu,
+    integralDensity_chartTestCLM _ (C.contMDiffOn_chart i) (ht i) (hcα i) hu,
     TestFunction.integralAgainstBilinCLM_eq_integral hu, ← Real.norm_eq_abs,
     ← integral_mul_const]
   refine norm_integral_le_of_norm_le
@@ -141,7 +135,7 @@ theorem exists_abs_ofSection_apply_le (φ : DualDensityTest 𝓘(ℝ, E) M F V) 
   by_cases hy : y ∈ (C.chart i).target
   · rw [ContinuousLinearMap.id_apply, A.localRep_center]
     exact ((ψ i y).le_opNorm _).trans (mul_le_mul_of_nonneg_left
-      (hK i y (by rwa [htgt] at hy)) (norm_nonneg _))
+      (hK i y (by rwa [htgt i] at hy)) (norm_nonneg _))
   · rw [(ψ i).zero_on_compl hy]
     simp
 

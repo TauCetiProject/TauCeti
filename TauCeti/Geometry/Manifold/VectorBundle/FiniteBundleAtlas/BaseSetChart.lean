@@ -149,10 +149,16 @@ theorem dualDensityDomChart_source_subset_baseSet (i : Fin A.n) :
   exact (A.dom_subset_baseSetChart_source i).trans (baseSetChart_source_subset _ _)
 
 /-- Chart cutoffs along the restricted center charts, from a smooth partition of unity subordinate
-to the chart domains of `A`. -/
+to the chart domains of `A`. Each chart lies over the base set of the preferred frame of the
+dual-density bundle at the center of chart `i`, agrees there with the preferred extended chart, and
+has target the image of chart `i`. -/
 theorem exists_chartCutoffs_dualDensityDomChart [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
     [SigmaCompactSpace M] :
-    ∃ C : ChartCutoffs 𝓘(ℝ, E) M ⊤ (Fin A.n), ∀ i, C.chart i = A.dualDensityDomChart i := by
+    ∃ C : ChartCutoffs 𝓘(ℝ, E) M ⊤ (Fin A.n), (∀ i, C.chart i = A.dualDensityDomChart i) ∧
+      (∀ i, (C.chart i).source ⊆ (trivializationAt (F →L[ℝ] ℝ)
+        (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).baseSet) ∧
+      (∀ i, ∀ x ∈ (C.chart i).source, C.chart i x = extChartAt 𝓘(ℝ, E) (A.center i) x) ∧
+      ∀ i, (C.chart i).target = A.image i := by
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
     A.isOpen_dom fun x _ ↦ by rw [A.iUnion_dom]; exact mem_univ x
   exact ⟨{
@@ -170,7 +176,9 @@ theorem exists_chartCutoffs_dualDensityDomChart [IsManifold 𝓘(ℝ, E) ∞ M] 
     isCompact_tsupport := fun i ↦ (A.isCompact_closure_dom i).of_isClosed_subset
       (isClosed_tsupport _) ((hρ i).trans subset_closure)
     finite := fun _ _ ↦ toFinite _
-    sum_eq_one := fun z ↦ ρ.sum_eq_one (mem_univ z) }, fun _ ↦ rfl⟩
+    sum_eq_one := fun z ↦ ρ.sum_eq_one (mem_univ z) }, fun _ ↦ rfl,
+    A.dualDensityDomChart_source_subset_baseSet, fun i x _ ↦ A.dualDensityDomChart_apply i x,
+    A.dualDensityDomChart_target⟩
 
 /-- The square chart partition of the dual-density bundle given by the dual-density center
 charts and preferred frames at the centres of `A`, with cutoffs the normalized square roots of a

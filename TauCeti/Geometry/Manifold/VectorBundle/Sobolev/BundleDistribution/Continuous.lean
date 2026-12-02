@@ -147,24 +147,17 @@ evaluation `w ↦ toBundleDistribution w φ` is continuous on `W^{k,p}(V)`. -/
 theorem continuous_toBundleDistribution_apply (φ : DualDensityTest 𝓘(ℝ, E) M F V) :
     Continuous fun w : SobolevSection A μ p k ↦ toBundleDistribution A μ p k w φ := by
   have := A.compactSpace
-  obtain ⟨C, hC⟩ := A.exists_chartCutoffs_dualDensityDomChart
+  obtain ⟨C, -, ht, happly, htarget⟩ := A.exists_chartCutoffs_dualDensityDomChart
   obtain ⟨c₀, hc₀⟩ : ∃ c₀ : ℝ≥0, (Module.finBasis ℝ E).addHaar = c₀ • μ :=
     ⟨_, Measure.isAddLeftInvariant_eq_smul (Module.finBasis ℝ E).addHaar μ⟩
-  have ht (i : Fin A.n) : (C.chart i).source ⊆ (𝒯 i).baseSet := by
-    rw [hC]
-    exact A.dualDensityDomChart_source_subset_baseSet i
   rw [← C.sum_chartTestCLM_localize (fun i ↦ 𝒯 i) ht (BundleTest.isCompact_tsupport φ)
     subset_rfl]
   simp_rw [map_sum]
   refine continuous_finsetSum _ fun i _ ↦ ?_
   refine ((continuous_const (y := (c₀ : ℝ))).mul (pairingCLM (A := A) (μ := μ) (p := p) (k := k) i
     (C.localize (fun i ↦ 𝒯 i) ht i φ)).continuous).congr fun w ↦ ?_
-  have happly : ∀ x ∈ (C.chart i).source, C.chart i x = extChartAt 𝓘(ℝ, E) (A.center i) x :=
-    fun x _ ↦ by rw [hC, FiniteBundleAtlas.dualDensityDomChart_apply]
-  have htarget : (C.chart i).target = A.image i := by
-    rw [hC, FiniteBundleAtlas.dualDensityDomChart_target]
   exact ((toBundleDistribution_chartTestCLM i (C.chart i) (C.contMDiffOn_chart i) (ht i)
-    happly htarget _ c₀ hc₀ w).trans (congrArg _ (pairingCLM_apply i _ w).symm)).symm
+    (happly i) (htarget i) _ c₀ hc₀ w).trans (congrArg _ (pairingCLM_apply i _ w).symm)).symm
 
 end SobolevSection
 
