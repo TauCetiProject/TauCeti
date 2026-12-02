@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.Analysis.Normed.Field.Ultra
-public import Mathlib.Data.Finset.Basic
+public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 
