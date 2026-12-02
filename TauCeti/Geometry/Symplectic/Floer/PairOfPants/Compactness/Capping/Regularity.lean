@@ -100,19 +100,19 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ} {e : M → F}
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `(L, z) ↦ K_L(z)(w)` of the capping family is `C³` jointly in the neck length
-`L > 4`, the point `z` of the capped plane `S₀ = ℂ ∖ {0}` and the target point, so its Hamiltonian
-vector field is `C²` in every chart of `M`. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_capping (hω : ω.IsNondegenerate)
+/-- For `C^(n+1)` Hamiltonians, each component `(L, z) ↦ K_L(z)(w)` of the capping family is
+`C^(n+1)` jointly in the neck length `L > 4`, the point `z` of the capped plane `S₀ = ℂ ∖ {0}` and
+the target point, so its Hamiltonian vector field is `Cⁿ` in every chart of `M`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_capping (hω : ω.IsNondegenerate) {n : ℕ∞}
     (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (Hb r))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
       (uncurry fun L z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
         (equivRealProdCLM.symm z) x w))
       ((Ioi 4 ×ˢ {z | equivRealProdCLM.symm z ≠ 0}) ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt
     (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ Ioi 4 ×ˢ {z | equivRealProdCLM.symm z ≠ 0}) x ↦
-      contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (n := (2 : ℕ∞) + 1) (q := one)
+      contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (n := n + 1) (q := one)
         (by simp) hHb hHbs w hp.1 (eq_endCenter_one_or_of_ne_zero hp.2) x) α
 
 /-- **Solutions of the capping family in a closed manifold converge in `C¹` off finitely many
@@ -220,7 +220,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_ne
               v y).toLinearMap := by
   set S₀ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0}
   have hS₀ : IsOpen S₀ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping hω hHb hHbs
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 2) hω hHb hHbs
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_capping_ne_zero hHb hHbs hBb hW hC
       hC₄ hCW hJ hJt hJc hJe he he_inj
@@ -362,7 +362,7 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
           A + Bb one + ∑ r, Bb r := by
   set S₀ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0}
   have hS₀ : IsOpen S₀ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping hω hHb hHbs
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 2) hω hHb hHbs
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_ne_zero hHb hHbs hBb
       hW hC hC₄ hCW hJ hJt hJc hJe he he_inj
