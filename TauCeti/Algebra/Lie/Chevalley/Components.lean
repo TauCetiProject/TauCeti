@@ -49,6 +49,10 @@ private noncomputable def componentTable (C : P.Component) :
     (P.ambientComponentPairing C).ChevalleyConstants :=
   (c C).reindex (e C).symm fun i j ↦ by simpa using (he C ((e C).symm i) ((e C).symm j)).symm
 
+@[simp] private theorem componentTable_structConst (C : P.Component) (i j : C.supp) :
+    (componentTable Q e he c C).structConst i j = (c C).structConst (e C i) (e C j) := by
+  simp only [componentTable, reindex_structConst_apply, Equiv.symm_symm]
+
 open Classical in
 private noncomputable def componentConst (i j : ι) : ℤ :=
   if h : P.componentOf j = P.componentOf i then
@@ -77,7 +81,7 @@ private theorem componentConst_eq_zero_of_notMem {i j : ι}
     let i' : C.supp := ⟨i, rfl⟩
     let j' : C.supp := ⟨j, hij⟩
     rw [componentConst_of_mem Q e c C i' j']
-    simpa only [componentTable, reindex_structConst_apply, Equiv.symm_symm] using
+    simpa only [componentTable_structConst] using
       (componentTable Q e he c C).structConst_eq_zero_of_notMem_range i' j'
         (mt (P.ambientComponentPairing_root_add_mem_range_iff C i' j').mp h)
   · exact componentConst_of_ne Q e c (Ne.symm hij)
@@ -101,8 +105,7 @@ private theorem natAbs_componentConst {i j k : ι} (hk : P.root k = P.root i + P
   let j' : C.supp := ⟨j, (P.componentOf_eq_of_root_eq_add hk).symm⟩
   let k' : C.supp := ⟨k, P.componentOf_eq_left_of_root_eq_add hk⟩
   rw [componentConst_of_mem Q e c C i' j']
-  simpa only [componentTable, reindex_structConst_apply, Equiv.symm_symm,
-    ambientComponentPairing_chainBotCoeff] using
+  simpa only [componentTable_structConst, ambientComponentPairing_chainBotCoeff] using
     (componentTable Q e he c C).natAbs_structConst (i := i') (j := j') (k := k')
       (by simpa only [ambientComponentPairing_root] using hk)
 
@@ -117,7 +120,7 @@ private theorem componentConst_reflectionPerm (i j : ι) :
     rw [← P.coe_ambientComponentPairing_reflectionPerm C i' i',
       ← P.coe_ambientComponentPairing_reflectionPerm C j' j',
       componentConst_of_mem Q e c C _ _, componentConst_of_mem Q e c C i' j']
-    simpa only [componentTable, reindex_structConst_apply, Equiv.symm_symm] using
+    simpa only [componentTable_structConst] using
       (componentTable Q e he c C).structConst_reflectionPerm i' j'
   · rw [componentConst_of_ne Q e c (by
       simpa only [P.componentOf_reflectionPerm] using Ne.symm hij),
@@ -138,8 +141,7 @@ private theorem componentConst_coroot_jacobi {i j k : ι}
   let k' : C.supp := ⟨k, hjk.symm.trans hji⟩
   rw [componentConst_of_mem Q e c C j' k', componentConst_of_mem Q e c C k' i',
     componentConst_of_mem Q e c C i' j']
-  simpa only [componentTable, reindex_structConst_apply, Equiv.symm_symm,
-    ambientComponentPairing_coroot] using
+  simpa only [componentTable_structConst, ambientComponentPairing_coroot] using
     (componentTable Q e he c C).coroot_jacobi (i := i') (j := j') (k := k')
       (by simpa only [ambientComponentPairing_root] using h)
 
@@ -183,8 +185,7 @@ private theorem tripleRootCoeff_componentConst (C : P.Component) (i j k l : C.su
         A.tripleRootCoeff_of_root_eq_add _ (j := j) (k := k) (m := m')
           (by simpa only [A, ambientComponentPairing_root] using hm),
         componentConst_of_mem Q e c C i m', componentConst_of_mem Q e c C j k]
-      simp only [A, ambientComponentPairing_root, m', componentTable, reindex_structConst_apply,
-        Equiv.symm_symm]
+      simp only [A, ambientComponentPairing_root, m', componentTable_structConst]
     · rw [P.tripleRootCoeff_of_notMem_of_add_ne_zero _ hmem hjk0,
         A.tripleRootCoeff_of_notMem_of_add_ne_zero _
           (mt (P.ambientComponentPairing_root_add_mem_range_iff C j k).mp hmem)

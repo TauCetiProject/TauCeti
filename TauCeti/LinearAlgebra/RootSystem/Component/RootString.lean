@@ -81,9 +81,10 @@ theorem ambientComponentPairing_root_add_zsmul_mem_range_iff
       P.root j + z • P.root i ∈ range P.root := by
   constructor
   · rintro ⟨k, hk⟩
-    exact ⟨k, hk⟩
+    exact ⟨k, by simpa only [ambientComponentPairing_root] using hk⟩
   · rintro ⟨k, hk⟩
-    exact ⟨⟨k, (componentOf_eq_of_root_eq_add_zsmul hk).trans j.property⟩, hk⟩
+    exact ⟨⟨k, (componentOf_eq_of_root_eq_add_zsmul hk).trans j.property⟩,
+      by simpa only [ambientComponentPairing_root] using hk⟩
 
 /-- Restricting root indices to a component preserves membership of root sums. -/
 theorem ambientComponentPairing_root_add_mem_range_iff (i j : C.supp) :
@@ -101,12 +102,14 @@ variable [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic]
 @[simp] theorem ambientComponentPairing_chainTopCoeff (i j : C.supp) :
     (P.ambientComponentPairing C).chainTopCoeff i j = P.chainTopCoeff i j := by
   by_cases h : LinearIndependent R ![P.root i, P.root j]
-  · rw [(P.ambientComponentPairing C).chainTopCoeff_eq_sSup h, P.chainTopCoeff_eq_sSup h]
+  · rw [(P.ambientComponentPairing C).chainTopCoeff_eq_sSup
+        (by simpa only [ambientComponentPairing_root] using h), P.chainTopCoeff_eq_sSup h]
     congr 1
     ext n
     simpa only [mem_ofPred_eq, ← natCast_zsmul] using
       P.ambientComponentPairing_root_add_zsmul_mem_range_iff C i j n
-  · rw [(P.ambientComponentPairing C).chainTopCoeff_of_not_linearIndependent h,
+  · rw [(P.ambientComponentPairing C).chainTopCoeff_of_not_linearIndependent
+        (by simpa only [ambientComponentPairing_root] using h),
       P.chainTopCoeff_of_not_linearIndependent h]
 
 /-- Restricting root indices to a component preserves descending string lengths. -/
