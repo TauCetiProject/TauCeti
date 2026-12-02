@@ -351,14 +351,12 @@ under every `ρ g` lies in the `χ`-eigensubmodule of some linear character `χ`
 the line `K v` through `χ`. -/
 theorem exists_mem_charEigenspace_of_apply_mem_span {v : V} (hv : v ≠ 0)
     (h : ∀ g, ρ g v ∈ Submodule.span K {v}) : ∃ χ : G →* Kˣ, v ∈ ρ.charEigenspace χ := by
-  have htop : ρ.eigenSubgroup v = ⊤ := eq_top_iff.mpr fun g _ ↦
+  let f : G →* ρ.eigenSubgroup v := (MonoidHom.id G).codRestrict (ρ.eigenSubgroup v) fun g ↦
     ρ.mem_eigenSubgroup_iff_exists_smul.mpr <|
       (Submodule.mem_span_singleton.mp (h g)).imp fun _ hc ↦ hc.symm
-  let e : G ≃* ρ.eigenSubgroup v :=
-    Subgroup.topEquiv.symm.trans (MulEquiv.subgroupCongr htop).symm
-  refine ⟨(ρ.eigenCharacter (smul_left_injective K hv)).comp e.toMonoidHom, ?_⟩
-  exact (mem_charEigenspace_iff _ _).mpr fun g ↦
-    (ρ.eigenCharacter_apply_smul (smul_left_injective K hv) (e g)).symm
+  refine ⟨(ρ.eigenCharacter (smul_left_injective K hv)).comp f, (mem_charEigenspace_iff _ _).mpr ?_⟩
+  intro g
+  simpa [f] using (ρ.eigenCharacter_apply_smul (smul_left_injective K hv) (f g)).symm
 
 end StableLine
 
