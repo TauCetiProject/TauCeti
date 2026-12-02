@@ -11,9 +11,11 @@ public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.Basic
-public import TauCeti.LinearAlgebra.Unimodular
+public import TauCeti.RingTheory.Ideal.Maps
+public import TauCeti.RingTheory.Ideal.Span
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.Data.SubtypeNeLift
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # The functor of unimodular rows modulo units and its standard affine charts
@@ -33,7 +35,7 @@ rescaling (`TauCeti.projSpace.mk_eq_mk_iff_exists_units`) and vanishing of `2 ×
 (`TauCeti.projSpace.exists_map_mem_stdChart_iff_isUnit`) and Zariski-open
 (`TauCeti.projSpace.exists_ideal_map_mem_stdChart_iff_map_eq_top`), parametrized bijectively by
 `TauCeti.projSpace.affinePoint i` (`TauCeti.projSpace.affinePoint_eq_mk`,
-`TauCeti.projSpace.affinePoint_injective`,
+`TauCeti.projSpace.affinePoint_injective`, `TauCeti.projSpace.affinePoint_inj`,
 `TauCeti.projSpace.mem_stdChart_iff_exists_affinePoint`), and the charts cover every local-ring
 point (`TauCeti.projSpace.exists_mem_stdChart_of_isLocalRing`).
 
@@ -222,6 +224,12 @@ theorem affinePoint_injective {A : CommRingCat.{u}} (i : ι) :
   rw [affinePoint_eq_mk, affinePoint_eq_mk, mk_eq_mk_iff_cross_mul] at h
   simpa [Function.subtypeNeLift_self, Function.subtypeNeLift_of_neq _ _ _ _ j.property] using
     h j.val i
+
+/-- Two affine points in `stdChart i` are equal iff their affine coordinates agree. -/
+@[simp]
+theorem affinePoint_inj {A : CommRingCat.{u}} {i : ι} {x y : {j : ι // j ≠ i} → A} :
+    affinePoint i x = affinePoint i y ↔ x = y :=
+  (affinePoint_injective i).eq_iff
 
 /-- A point lies in `stdChart i` iff it is of the form `affinePoint i x` for some affine coordinate
 vector `x : {j : ι // j ≠ i} → A`. -/

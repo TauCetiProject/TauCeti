@@ -44,7 +44,8 @@ finite product is the product of its component extensions.
 
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
-of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
+of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime. Applying a
+ring homomorphism preserves the condition that a family of elements generates the unit ideal.
 -/
 
 public section
@@ -284,6 +285,13 @@ theorem isPrime_of_isGreatest_comap_le {V W : Type*} [CommSemiring V] [CommSemir
   isPrime_of_maximally_disjoint q (p.primeCompl.map f)
     (disjoint_map_primeCompl_iff_comap_le.mpr hq.1)
     fun _ hJ hdisj ↦ hJ.not_ge (hq.2 (disjoint_map_primeCompl_iff_comap_le.mp hdisj))
+
+/-- Applying a ring homomorphism preserves the condition that a family of elements generates the
+unit ideal. -/
+theorem span_range_comp_eq_top {R S ι : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) {v : ι → R} (hv : span (Set.range v) = ⊤) :
+    span (Set.range (f ∘ v)) = ⊤ := by
+  rw [Set.range_comp, ← map_span, hv, map_top]
 
 end Ideal
 
