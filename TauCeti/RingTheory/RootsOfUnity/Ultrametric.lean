@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+public import Mathlib.Data.Nat.Factorization.Defs
 public import TauCeti.Analysis.Normed.Ring.Ultra
+import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
 # Distance from `1` of primitive roots of unity in ultrametric fields
@@ -32,6 +34,8 @@ from `Algebra.norm`, which the unprimed names `IsPrimitiveRoot.norm_sub_one_*` r
   distance from `1`.
 * `IsPrimitiveRoot.norm'_sub_one_pow_totient`: `‖ζ - 1‖ ^ φ(k) = ‖Φ_k(1)‖`.
 * `IsPrimitiveRoot.norm'_sub_one_pow_totient_prime_pow`: `‖ζ - 1‖ ^ φ(p ^ (n + 1)) = ‖p‖`.
+* `IsPrimitiveRoot.norm'_pow_sub_one_eq_pow`: `‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p)`
+  for a primitive `p ^ (h + 1)`-th root `ζ` (`p` prime), `j ≠ 0`, and `j.factorization p ≤ h`.
 
 ## References
 
@@ -75,5 +79,34 @@ theorem norm'_sub_one_pow_totient_prime_pow {p n : ℕ} [Fact p.Prime]
     ‖ζ - 1‖ ^ (p ^ (n + 1)).totient = ‖(p : K)‖ := by
   rw [hζ.norm'_sub_one_pow_totient (pow_ne_zero _ (Fact.out : p.Prime).ne_zero),
     eval_one_cyclotomic_prime_pow]
+
+/-- In an ultrametric normed field, if `ζ` is a primitive `p ^ (h + 1)`-th root of unity (`p` prime)
+and `j ≠ 0` has `j.factorization p ≤ h`, then `‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p)`. -/
+theorem norm'_pow_sub_one_eq_pow {p h j : ℕ} (hp : p.Prime)
+    (hζ : IsPrimitiveRoot ζ (p ^ (h + 1))) (hj : j ≠ 0) (hjh : j.factorization p ≤ h) :
+    ‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p) := by
+  have : Fact p.Prime := ⟨hp⟩
+  set t := j.factorization p
+  set j' := j / p ^ t
+  have hj_eq : p ^ t * j' = j := Nat.ordProj_mul_ordCompl_eq_self j p
+  have hj' : ¬ p ∣ j' := Nat.not_dvd_ordCompl hp hj
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hjh
+  have hord : IsPrimitiveRoot ((ζ ^ p ^ t) ^ j') (p ^ (k + 1)) :=
+    (hζ.pow (pow_pos hp.pos _) (by ring)).pow_of_coprime j'
+      ((hp.coprime_iff_not_dvd.2 hj').pow_left _).symm
+  have hφ : (p ^ (t + k + 1)).totient = p ^ t * (p ^ (k + 1)).totient := by
+    simp only [Nat.totient_prime_pow_succ hp, pow_add p t k, mul_assoc]
+  have hpow : ‖ζ ^ j - 1‖ ^ (p ^ (t + k + 1)).totient =
+      (‖ζ - 1‖ ^ (p ^ t)) ^ (p ^ (t + k + 1)).totient :=
+    -- both sides equal `‖p‖ ^ p ^ t`
+    calc ‖ζ ^ j - 1‖ ^ (p ^ (t + k + 1)).totient
+        _ = (‖(ζ ^ p ^ t) ^ j' - 1‖ ^ (p ^ (k + 1)).totient) ^ p ^ t := by
+          rw [← hj_eq, pow_mul, hφ, pow_mul']
+        _ = ‖(p : K)‖ ^ p ^ t := by rw [hord.norm'_sub_one_pow_totient_prime_pow]
+        _ = (‖ζ - 1‖ ^ (p ^ (t + k + 1)).totient) ^ p ^ t := by
+          rw [hζ.norm'_sub_one_pow_totient_prime_pow]
+        _ = (‖ζ - 1‖ ^ p ^ t) ^ (p ^ (t + k + 1)).totient := pow_right_comm _ _ _
+  exact (pow_left_inj₀ (norm_nonneg _) (by positivity)
+    (Nat.totient_pos.2 (pow_pos hp.pos _)).ne').1 hpow
 
 end IsPrimitiveRoot

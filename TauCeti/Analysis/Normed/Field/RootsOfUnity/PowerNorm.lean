@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
@@ -30,9 +29,6 @@ formulation for `AddValuation.ofNorm` (`AddValuation.ofNorm_pow_sub_one_le`).
 
 ## Main results
 
-* `IsPrimitiveRoot.norm'_pow_sub_one_eq_pow`:
-  `‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p)` for a primitive `p ^ (h + 1)`-th root `ζ`
-  (`p` prime), `j ≠ 0`, and `j.factorization p ≤ h`.
 * `TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one`:
   `c ≤ ‖ζ ^ j - 1‖` whenever `p` is prime, `ζ ^ p ^ h = 1`, `1 ≤ j ≤ m`, and
   `‖(p : K)‖ < c ≤ ‖ζ - 1‖ ^ m`.
@@ -53,31 +49,6 @@ normed fields `K` and formulated both directly in terms of norms and via `AddVal
 public section
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
-
-/-- In an ultrametric normed field, if `ζ` is a primitive `p ^ (h + 1)`-th root of unity (`p` prime)
-and `j ≠ 0` has `j.factorization p ≤ h`, then `‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p)`. -/
-theorem IsPrimitiveRoot.norm'_pow_sub_one_eq_pow {p h j : ℕ} (hp : p.Prime) {ζ : K}
-    (hζ : IsPrimitiveRoot ζ (p ^ (h + 1))) (hj : j ≠ 0) (hjh : j.factorization p ≤ h) :
-    ‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p) := by
-  have : Fact p.Prime := ⟨hp⟩
-  set t := j.factorization p
-  set j' := j / p ^ t
-  have hj_eq : p ^ t * j' = j := Nat.ordProj_mul_ordCompl_eq_self j p
-  have hj' : ¬ p ∣ j' := Nat.not_dvd_ordCompl hp hj
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hjh
-  have hord : IsPrimitiveRoot ((ζ ^ p ^ t) ^ j') (p ^ (k + 1)) :=
-    (hζ.pow (pow_pos hp.pos _) (by ring)).pow_of_coprime j'
-      ((hp.coprime_iff_not_dvd.2 hj').pow_left _).symm
-  have hφ : (p ^ (t + k + 1)).totient = p ^ t * (p ^ (k + 1)).totient := by
-    simp only [Nat.totient_prime_pow_succ hp, pow_add p t k, mul_assoc]
-  have hpow : ‖ζ ^ j - 1‖ ^ (p ^ (t + k + 1)).totient =
-      (‖ζ - 1‖ ^ (p ^ t)) ^ (p ^ (t + k + 1)).totient := by
-    rw [← hj_eq, pow_mul, hφ, mul_comm (p ^ t), pow_mul, hord.norm'_sub_one_pow_totient_prime_pow]
-    rw [← hζ.norm'_sub_one_pow_totient_prime_pow, ← pow_mul, ← pow_mul, hφ]
-    congr 1
-    ring
-  exact (pow_left_inj₀ (norm_nonneg _) (by positivity)
-    (Nat.totient_pos.2 (pow_pos hp.pos _)).ne').1 hpow
 
 /-- In an ultrametric normed field, if `ζ ^ p ^ h = 1` (`p` prime) and
 `‖(p : K)‖ < c ≤ ‖ζ - 1‖ ^ m`, then `c ≤ ‖ζ ^ j - 1‖` for every `1 ≤ j ≤ m`. -/
