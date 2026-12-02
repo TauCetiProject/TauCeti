@@ -51,7 +51,7 @@ transformations over the identity of `𝒮` are Mathlib's `BasedNatTrans`.
   theory*][vistoli2004]
 -/
 
-@[expose] public section
+public section
 
 universe v₁ v₂ u₁ u₂
 
@@ -77,11 +77,25 @@ structure Cleavage where
 
 variable (p) in
 /-- The cleavage of a prefibred functor given by `IsPreFibered.pullbackObj` and
-`IsPreFibered.pullbackMap`. -/
+`IsPreFibered.pullbackMap`. Its body is exposed so that `IsPreFibered.cleavage_hom` can be
+stated. -/
+@[expose]
 noncomputable def IsPreFibered.cleavage [p.IsPreFibered] : p.Cleavage where
   obj f a := Fiber.mk (IsPreFibered.pullbackObj_proj a.property f)
   hom f a := IsPreFibered.pullbackMap a.property f
   isCartesian f a := inferInstanceAs (IsCartesian p f (IsPreFibered.pullbackMap a.property f))
+
+@[simp]
+lemma IsPreFibered.fiberInclusion_obj_cleavage_obj [p.IsPreFibered] {R S : 𝒮} (f : R ⟶ S)
+    (a : Fiber p S) :
+    fiberInclusion.obj ((IsPreFibered.cleavage p).obj f a) =
+      IsPreFibered.pullbackObj a.property f :=
+  rfl
+
+@[simp]
+lemma IsPreFibered.cleavage_hom [p.IsPreFibered] {R S : 𝒮} (f : R ⟶ S) (a : Fiber p S) :
+    (IsPreFibered.cleavage p).hom f a = IsPreFibered.pullbackMap a.property f :=
+  rfl
 
 namespace Cleavage
 
@@ -144,7 +158,7 @@ lemma homEquiv_symm_apply
 end lift
 
 /-- The pullback functor `Fiber p S ⥤ Fiber p R` along `f : R ⟶ S` determined by a cleavage. -/
-@[implicit_reducible]
+@[expose, implicit_reducible]
 noncomputable def pullback {R S : 𝒮} (f : R ⟶ S) : Fiber p S ⥤ Fiber p R where
   obj := L.obj f
   map {a _} φ := L.lift f (L.hom f a ≫ fiberInclusion.map φ)
