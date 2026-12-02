@@ -41,25 +41,32 @@ same formula computes its coefficients.
   `a₀ (-1)ᵏ e_k(roots)`.
 
 Evaluated at a point `v`, the product `P(v) = ∏_{w ∈ s} (v - w)` of a multiset `s` of `m` elements
-is `vᵐ + ∑_{j=1}^{m} (-1)ʲ e_j(s) v^(m-j)`, and its derivative at a root `v ∈ s` is
-`P'(v) = ∏_{w ∈ s ∖ v} (v - w)`. Two further identities hold at a root, the first being Euler's
-identity `v P'(v) = m P(v) - ∑ (-1)ʲ j e_j(s) v^(m-j)` with `P(v) = 0`. They express a combination
-of the coefficients of `P` with the weights `(-1)^(j-1) v^(m-j)` through `P'(v)`, which is how
-first-order equations for the coefficients of `P` become equations for its simple roots.
+is `vᵐ + ∑_{j=1}^{m} (-1)ʲ e_j(s) v^(m-j)`, its derivative is
+`P'(v) = ∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u)`, and at a root `v ∈ s` this is
+`P'(v) = ∏_{w ∈ s ∖ v} (v - w)`. Two further identities express a combination of the coefficients
+of `P` with the weights `(-1)^(j-1) v^(m-j)` through `P(v)` and the Lagrange products
+`∏_{u ∈ s ∖ w} (v - u)`, the first being Euler's identity
+`∑ (-1)^(j-1) j e_j(s) v^(m-j) = v P'(v) - m P(v)`. This is how first-order equations for the
+coefficients of `P` become equations for `P` along a curve, and, at a root, for its simple roots.
 
 * `Multiset.prod_map_sub_eq_pow_add_sum_esymm`: `∏_{w ∈ s} (v - w) = vᵐ + ∑ (-1)ʲ e_j(s) v^(m-j)`.
 * `Multiset.prod_map_sub_eq_zero_iff`: over a domain, `v` is a root of `∏_{w ∈ s} (W - w)` exactly
   when `v ∈ s`.
 * `Multiset.eq_zero_of_mem_of_forall_esymm_eq_zero`: over a reduced ring, a multiset whose
   elementary symmetric functions of positive degree vanish consists of zeros.
+* `Multiset.sum_map_prod_map_sub_erase_eq_sum_esymm`: the derivative,
+  `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
 * `Multiset.prod_map_sub_erase_eq_sum_esymm`: the derivative at a root,
   `∏_{w ∈ s ∖ v} (v - w) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
 * `Multiset.prod_map_sub_erase_ne_zero`: it is nonzero at a simple root of a multiset over a
   domain.
-* `Multiset.sum_mul_esymm_eq_mul_prod_map_sub_erase`:
+* `Multiset.sum_mul_esymm_eq_mul_sum_sub_mul_prod`: Euler's identity,
+  `∑ (-1)^(j-1) v^(m-j) j e_j(s) = v P'(v) - m P(v)`, and
+  `Multiset.sum_mul_esymm_eq_mul_prod_map_sub_erase`, its form
   `∑ (-1)^(j-1) v^(m-j) j e_j(s) = v ∏_{w ∈ s ∖ v} (v - w)` at a root.
-* `Multiset.sum_mul_sum_map_mul_esymm_erase`: for any weights `f`,
-  `∑ (-1)^(j-1) v^(m-j) ∑_{w ∈ s} f(w) e_{j-1}(s ∖ w) = f(v) ∏_{w ∈ s ∖ v} (v - w)` at a root.
+* `Multiset.sum_mul_sum_map_mul_esymm_erase_eq_sum_map`: for any weights `f`,
+  `∑ (-1)^(j-1) v^(m-j) ∑_{w ∈ s} f(w) e_{j-1}(s ∖ w) = ∑_{w ∈ s} f(w) ∏_{u ∈ s ∖ w} (v - u)`, and
+  `Multiset.sum_mul_sum_map_mul_esymm_erase`, its form `f(v) ∏_{w ∈ s ∖ v} (v - w)` at a root.
 
 The weighted sums `∑_{w ∈ s} f(w) e_k(s ∖ w)` change in a simple way when an element `a` is
 adjoined to `s`: the new term `f(a) e_k(s)` appears, and every old term gains
@@ -190,16 +197,13 @@ theorem eq_zero_of_mem_of_forall_esymm_eq_zero [IsReduced R] (h : ∀ j, j ≠ 0
     add_zero] at hP
   exact IsNilpotent.eq_zero ⟨_, hP.symm⟩
 
-variable [DecidableEq R]
-
-/-- **The derivative at a root.** If `v ∈ s` and `s` has `m` elements, the derivative
-`m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) e_j(s) v^(m-j-1)` of `∏_{w ∈ s} (W - w)` at `W = v` is
-`∏_{w ∈ s ∖ v} (v - w)`. -/
-theorem prod_map_sub_erase_eq_sum_esymm (hs : card s = m) (hv : v ∈ s) :
-    ((s.erase v).map fun w ↦ v - w).prod =
+/-- The derivative of `∏_{w ∈ s} (W - w)` at `W = v`, read off the coefficients
+`(-1)ʲ e_j(s)` of the product. -/
+private theorem eval_derivative_prod_X_sub_C_eq_sum_esymm (hs : card s = m) (v : R) :
+    Polynomial.eval v (Polynomial.derivative (s.map fun a ↦ Polynomial.X - Polynomial.C a).prod) =
       m * v ^ (m - 1) +
         ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1)) := by
-  rw [← Polynomial.eval_multiset_prod_X_sub_C_derivative hv, prod_X_sub_X_eq_sum_esymm s, hs]
+  rw [prod_X_sub_X_eq_sum_esymm s, hs]
   simp only [Polynomial.derivative_sum, Polynomial.derivative_mul, Polynomial.derivative_pow,
     Polynomial.derivative_neg, Polynomial.derivative_one, Polynomial.derivative_C,
     Polynomial.derivative_X, Polynomial.eval_finsetSum, Polynomial.eval_add, Polynomial.eval_mul,
@@ -212,6 +216,28 @@ theorem prod_map_sub_erase_eq_sum_esymm (hs : card s = m) (hv : v ∈ s) :
   · simp
   · exact Finset.sum_congr rfl fun i _ ↦ by ring
 
+variable [DecidableEq R]
+
+/-- **The derivative at a root.** If `v ∈ s` and `s` has `m` elements, the derivative
+`m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) e_j(s) v^(m-j-1)` of `∏_{w ∈ s} (W - w)` at `W = v` is
+`∏_{w ∈ s ∖ v} (v - w)`. -/
+theorem prod_map_sub_erase_eq_sum_esymm (hs : card s = m) (hv : v ∈ s) :
+    ((s.erase v).map fun w ↦ v - w).prod =
+      m * v ^ (m - 1) +
+        ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1)) := by
+  rw [← Polynomial.eval_multiset_prod_X_sub_C_derivative hv,
+    eval_derivative_prod_X_sub_C_eq_sum_esymm hs]
+
+/-- **The derivative at any point.** If `s` has `m` elements, the derivative
+`∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u)` of `∏_{w ∈ s} (W - w)` at `W = v` is
+`m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) e_j(s) v^(m-j-1)`. -/
+theorem sum_map_prod_map_sub_erase_eq_sum_esymm (hs : card s = m) (v : R) :
+    (s.map fun w ↦ ((s.erase w).map fun u ↦ v - u).prod).sum =
+      m * v ^ (m - 1) +
+        ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1)) := by
+  rw [← eval_derivative_prod_X_sub_C_eq_sum_esymm hs, Polynomial.derivative_prod]
+  simp [Polynomial.eval_multisetSum, Polynomial.eval_multiset_prod]
+
 /-- At a simple root `v` of `∏_{w ∈ s} (W - w)`, over a domain, the derivative
 `∏_{w ∈ s ∖ v} (v - w)` is nonzero. -/
 theorem prod_map_sub_erase_ne_zero [IsDomain R] (hv : s.count v = 1) :
@@ -223,41 +249,6 @@ theorem prod_map_sub_erase_ne_zero [IsDomain R] (hv : s.count v = 1) :
   rw [sub_eq_zero] at hw0
   subst hw0
   exact hnot hw
-
-/-- **Euler's identity at a root.** If `v ∈ s` and `s` has `m` elements, then
-`∑_{j=1}^{m} (-1)^(j-1) v^(m-j) j e_j(s) = v ∏_{w ∈ s ∖ v} (v - w)`: at a zero `v` of
-`P = ∏_{w ∈ s} (W - w)`, `v P'(v) = m P(v) - ∑ (-1)ʲ j e_j(s) v^(m-j)`. -/
-theorem sum_mul_esymm_eq_mul_prod_map_sub_erase (hs : card s = m) (hv : v ∈ s) :
-    ∑ j ∈ Finset.Icc 1 m, (-1) ^ (j - 1) * v ^ (m - j) * (j * s.esymm j) =
-      v * ((s.erase v).map fun w ↦ v - w).prod := by
-  have hP : v ^ m + ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * v ^ (m - j) = 0 := by
-    rw [← prod_map_sub_eq_pow_add_sum_esymm hs]
-    exact prod_eq_zero (mem_map.2 ⟨v, hv, sub_self v⟩)
-  rw [prod_map_sub_erase_eq_sum_esymm hs hv, mul_add, Finset.mul_sum]
-  -- `v · (m - j) v^(m-j-1) = (m - j) v^(m-j)`, and the terms with `m` are `m P(v) = 0`.
-  have hterm : ∀ j ∈ Finset.Icc 1 m, v * ((-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1))) =
-      m * ((-1) ^ j * s.esymm j * v ^ (m - j)) -
-        (-1) ^ (j - 1) * v ^ (m - j) * (j * s.esymm j) * (-1) := by
-    intro j hj
-    rw [Finset.mem_Icc] at hj
-    have hsign : ((-1 : R) ^ j) = (-1) ^ (j - 1) * (-1) := by
-      rw [← pow_succ, Nat.sub_add_cancel hj.1]
-    rcases Nat.lt_or_ge j m with hjm | hjm
-    · have hpow : v * v ^ (m - j - 1) = v ^ (m - j) := by
-        rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ m - j)]
-      rw [Nat.cast_sub hj.2, hsign]
-      linear_combination ((-1) ^ (j - 1) * (-1) * s.esymm j * (m - j)) * hpow
-    · have hjm : j = m := le_antisymm hj.2 hjm
-      subst hjm
-      rw [Nat.sub_self, hsign]
-      simp only [Nat.cast_zero, zero_mul, mul_zero, pow_zero]
-      ring
-  rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
-  have hm : (m : R) * v ^ (m - 1) * v = m * v ^ m := by
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · simp
-    · rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel hm]
-  linear_combination (-(m : R)) * hP - hm
 
 /-- At a root `v ∈ s`, a weighted sum `∑_{w ∈ s} f(w) ∏_{u ∈ s ∖ w} (v - u)` of the Lagrange
 products reduces to its terms with `w = v`: every other product contains the factor `v - v`. -/
@@ -275,17 +266,63 @@ theorem sum_map_mul_prod_map_sub_erase (f : R → R) (hv : v ∈ s) :
     · exact (mem_erase_of_ne (Ne.symm h)).2 hv
   rw [prod_eq_zero (mem_map.2 ⟨v, hvw, sub_self v⟩), mul_zero]
 
-/-- At a root `v ∈ s` of `∏_{w ∈ s} (W - w)`, with `s` of `m` elements, for any weights `f`,
-`∑_{j=1}^{m} (-1)^(j-1) v^(m-j) ∑_{w ∈ s} f(w) e_{j-1}(s ∖ w) = f(v) ∏_{w ∈ s ∖ v} (v - w)`. -/
-theorem sum_mul_sum_map_mul_esymm_erase (hs : card s = m) (hv : v ∈ s) (f : R → R) :
+/-- **Euler's identity.** If `s` has `m` elements, then for every `v`,
+`∑_{j=1}^{m} (-1)^(j-1) v^(m-j) j e_j(s) = v P'(v) - m P(v)`, where `P = ∏_{w ∈ s} (W - w)`, so
+that `P(v) = ∏_{w ∈ s} (v - w)` and `P'(v) = ∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u)`. -/
+theorem sum_mul_esymm_eq_mul_sum_sub_mul_prod (hs : card s = m) (v : R) :
+    ∑ j ∈ Finset.Icc 1 m, (-1) ^ (j - 1) * v ^ (m - j) * (j * s.esymm j) =
+      v * (s.map fun w ↦ ((s.erase w).map fun u ↦ v - u).prod).sum -
+        m * (s.map fun w ↦ v - w).prod := by
+  rw [sum_map_prod_map_sub_erase_eq_sum_esymm hs, prod_map_sub_eq_pow_add_sum_esymm hs, mul_add,
+    Finset.mul_sum, mul_add, Finset.mul_sum]
+  -- `v · (m - j) v^(m-j-1) = (m - j) v^(m-j)`, and the terms with `m` cancel.
+  have hterm : ∀ j ∈ Finset.Icc 1 m, v * ((-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1))) =
+      m * ((-1) ^ j * s.esymm j * v ^ (m - j)) -
+        (-1) ^ (j - 1) * v ^ (m - j) * (j * s.esymm j) * (-1) := by
+    intro j hj
+    rw [Finset.mem_Icc] at hj
+    have hsign : ((-1 : R) ^ j) = (-1) ^ (j - 1) * (-1) := by
+      rw [← pow_succ, Nat.sub_add_cancel hj.1]
+    rcases Nat.lt_or_ge j m with hjm | hjm
+    · have hpow : v * v ^ (m - j - 1) = v ^ (m - j) := by
+        rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ m - j)]
+      rw [Nat.cast_sub hj.2, hsign]
+      linear_combination ((-1) ^ (j - 1) * (-1) * s.esymm j * (m - j)) * hpow
+    · have hjm : j = m := le_antisymm hj.2 hjm
+      subst hjm
+      rw [Nat.sub_self, hsign]
+      simp only [Nat.cast_zero, zero_mul, mul_zero, pow_zero]
+      ring
+  rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, ← Finset.sum_mul]
+  have hm : v * ((m : R) * v ^ (m - 1)) = m * v ^ m := by
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · simp
+    · rw [mul_left_comm, ← pow_succ', Nat.sub_add_cancel hm]
+  linear_combination -hm
+
+/-- **Euler's identity at a root.** If `v ∈ s` and `s` has `m` elements, then
+`∑_{j=1}^{m} (-1)^(j-1) v^(m-j) j e_j(s) = v ∏_{w ∈ s ∖ v} (v - w)`: at a zero `v` of
+`P = ∏_{w ∈ s} (W - w)`, `v P'(v) = m P(v) - ∑ (-1)ʲ j e_j(s) v^(m-j)`. -/
+theorem sum_mul_esymm_eq_mul_prod_map_sub_erase (hs : card s = m) (hv : v ∈ s) :
+    ∑ j ∈ Finset.Icc 1 m, (-1) ^ (j - 1) * v ^ (m - j) * (j * s.esymm j) =
+      v * ((s.erase v).map fun w ↦ v - w).prod := by
+  have h := sum_map_mul_prod_map_sub_erase (fun _ ↦ (1 : R)) hv
+  simp only [one_mul] at h
+  rw [sum_mul_esymm_eq_mul_sum_sub_mul_prod hs, prod_eq_zero (mem_map.2 ⟨v, hv, sub_self v⟩),
+    mul_zero, sub_zero, h]
+
+/-- For any weights `f` and any `v`, with `s` of `m` elements,
+`∑_{j=1}^{m} (-1)^(j-1) v^(m-j) ∑_{w ∈ s} f(w) e_{j-1}(s ∖ w)` is the weighted sum
+`∑_{w ∈ s} f(w) ∏_{u ∈ s ∖ w} (v - u)` of the Lagrange products, each expanded by Vieta's
+formula. -/
+theorem sum_mul_sum_map_mul_esymm_erase_eq_sum_map (hs : card s = m) (f : R → R) (v : R) :
     ∑ j ∈ Finset.Icc 1 m, (-1) ^ (j - 1) * v ^ (m - j) *
         (s.map fun w ↦ f w * (s.erase w).esymm (j - 1)).sum =
-      f v * ((s.erase v).map fun w ↦ v - w).prod := by
-  have hm : 1 ≤ m := hs ▸ card_pos_iff_exists_mem.2 ⟨v, hv⟩
-  rw [← sum_map_mul_prod_map_sub_erase f hv]
+      (s.map fun w ↦ f w * ((s.erase w).map fun u ↦ v - u).prod).sum := by
   simp_rw [← sum_map_mul_left]
   rw [← sum_map_sum]
   refine congrArg sum (map_congr rfl fun w hw ↦ ?_)
+  have hm : 1 ≤ m := hs ▸ card_pos_iff_exists_mem.2 ⟨w, hw⟩
   have hcard : card (s.erase w) = m - 1 := by
     rw [card_erase_of_mem hw, hs, Nat.pred_eq_sub_one]
   rw [prod_map_sub_eq_sum_esymm, hcard, Nat.sub_add_cancel hm, Finset.mul_sum,
@@ -293,6 +330,15 @@ theorem sum_mul_sum_map_mul_esymm_erase (hs : card s = m) (hv : v ∈ s) (f : R 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Nat.add_sub_cancel, Nat.sub_sub, add_comm 1 i]
   ring
+
+/-- At a root `v ∈ s` of `∏_{w ∈ s} (W - w)`, with `s` of `m` elements, for any weights `f`,
+`∑_{j=1}^{m} (-1)^(j-1) v^(m-j) ∑_{w ∈ s} f(w) e_{j-1}(s ∖ w) = f(v) ∏_{w ∈ s ∖ v} (v - w)`. -/
+theorem sum_mul_sum_map_mul_esymm_erase (hs : card s = m) (hv : v ∈ s) (f : R → R) :
+    ∑ j ∈ Finset.Icc 1 m, (-1) ^ (j - 1) * v ^ (m - j) *
+        (s.map fun w ↦ f w * (s.erase w).esymm (j - 1)).sum =
+      f v * ((s.erase v).map fun w ↦ v - w).prod := by
+  rw [← sum_map_mul_prod_map_sub_erase f hv]
+  exact sum_mul_sum_map_mul_esymm_erase_eq_sum_map hs f v
 
 end Multiset
 
