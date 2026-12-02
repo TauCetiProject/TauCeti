@@ -68,7 +68,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^u(p)`.
 * `exists_mem_morseBrokenUnstableRecords`: every broken half-trajectory has a record on regular
   levels.
-* `chain_snoc`: a broken trajectory followed by a trajectory is a broken trajectory.
 * `apply_flow_le_of_chain`: the orbit of the end of a broken half-trajectory stays below its chain.
 * `value_fst_le_of_mem_morseBrokenUnstableRecords`: the end of a broken half-trajectory lies below
   its start.
@@ -348,25 +347,6 @@ theorem tendsto_upperLevelPoint_of_tendsto_broken {p : M} {c : ι → ℝ}
     rw [ht, hwi] at hval
     exact hX.tendsto_upperLevelPoint_of_tendsto_flow hyr hval.1 hval.2 (hc i) ht hwi hu
       (s := fun _ ↦ 0) (by simpa only [Flow.map_zero_apply] using hlim) hbelow
-
-/-- **Prolonging a broken trajectory by one trajectory.** A chain `x` joined by trajectories
-through the components `z j`, followed by a trajectory through `y` from its last point `x k` to a
-point `r ≠ x k`, is the chain `Fin.snoc x r` joined by the components `Fin.snoc z y`. -/
-theorem chain_snoc {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M} {r y : M}
-    (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
-    (hz : ∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
-    (hxr : x (Fin.last k) ≠ r)
-    (hyr : y ∈ hX.flow.unstableSet (x (Fin.last k)) ∩ hX.flow.stableSet r) :
-    (∀ j : Fin (k + 1), (Fin.snoc x r : Fin (k + 2) → M) j.castSucc ≠
-      (Fin.snoc x r : Fin (k + 2) → M) j.succ) ∧
-      ∀ j : Fin (k + 1), (Fin.snoc z y : Fin (k + 1) → M) j ∈
-        hX.flow.unstableSet ((Fin.snoc x r : Fin (k + 2) → M) j.castSucc) ∩
-          hX.flow.stableSet ((Fin.snoc x r : Fin (k + 2) → M) j.succ) := by
-  refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> induction j using Fin.lastCases with
-  | last => simpa only [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc]
-  | cast j =>
-    simp only [Fin.succ_castSucc, Fin.snoc_castSucc]
-    first | exact hxne j | exact hz j
 
 /-! ### The compactified unstable manifold -/
 
