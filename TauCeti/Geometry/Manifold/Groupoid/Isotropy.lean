@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Geometry.Manifold.ConstantRank.Level
 public import TauCeti.Geometry.Manifold.Groupoid.Fibers
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
+public import TauCeti.Topology.CategoryTheory.Groupoid.Isotropy
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
@@ -17,9 +17,9 @@ import TauCeti.LinearAlgebra.Dimension.RankNullity
 # Isotropy Lie groups of a Lie groupoid
 
 The isotropy group `TauCeti.Isotropy C x` of a groupoid `C` at an object `x` consists of the total
-arrows with source and target `x`. Its product `g * h` is `h ≫ g`, first `h` and then `g`, so that
-it is isomorphic to Mathlib's automorphism group `CategoryTheory.Aut x`
-(`TauCeti.Isotropy.mulEquivAut`). It carries the subspace topology of the total arrows.
+arrows with source and target `x`, with product `g * h = h ≫ g` (see
+`TauCeti.CategoryTheory.Groupoid.Isotropy`) and the subspace topology of the total arrows (see
+`TauCeti.Topology.CategoryTheory.Groupoid.Isotropy`).
 
 For a Lie groupoid `C` with object model `I` and arrow model `J`, the isotropy group at `x` is the
 level over `x` of the target map `t` restricted to the source fibre `s⁻¹(x)`. This restriction has
@@ -31,8 +31,8 @@ diffeomorphically onto the target fibre through `g` and preserves sources. So th
 rank at `1_x`, the **anchor rank** `TauCeti.IsLieGroupoid.anchorRank I J x`, the dimension of
 `dt(ker ds)` at `1_x` (`TauCeti.IsLieGroupoid.mfderivRank_target_sourceFiber_eq_anchorRank`).
 Right translation by `g` then shows that the anchor rank is constant along orbits
-(`TauCeti.IsLieGroupoid.anchorRank_eq_of_hom`). The anchor rank and the dimension of
-`ker ds ⊓ ker dt` at `1_x` add up to the dimension of the source fibres
+(`TauCeti.IsLieGroupoid.anchorRank_eq_of_hom`). At every arrow `a`, the anchor rank at its source
+and the dimension of `ker ds_a ⊓ ker dt_a` add up to the dimension of the source fibres
 (`TauCeti.IsLieGroupoid.anchorRank_add_finrank_ker_inf_ker`).
 
 The constant-rank level theorem `TauCeti.exists_constantRankFiber_smoothEmbedding` therefore makes
@@ -51,8 +51,6 @@ definition.
 
 ## Main definitions
 
-* `TauCeti.Isotropy C x`: the isotropy group of `C` at `x`, with its group structure and topology.
-* `TauCeti.Isotropy.mulEquivAut`: its isomorphism with `CategoryTheory.Aut x`.
 * `TauCeti.IsLieGroupoid.anchorRank I J x`: the dimension of `dt(ker ds)` at the unit `1_x`.
 * `TauCeti.IsLieGroupoid.isotropyChartedSpace I J x`: the constant-rank level atlas on the isotropy
   group at `x`.
@@ -69,137 +67,6 @@ open CategoryTheory Function Module Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti
-
-/-! ### The isotropy group of a groupoid at an object -/
-
-/-- The **isotropy group** of a category `C` at an object `x`: the total arrows of `C` whose
-source and target are both `x`. Its product `g * h` is `h ≫ g`, first `h` and then `g`, as in
-`CategoryTheory.Aut x`; Mathlib's `CategoryTheory.Groupoid.vertexGroup` on `x ⟶ x` uses the
-opposite product. -/
-@[ext]
-structure Isotropy (C : Type*) [Category C] (x : C) where
-  /-- The underlying total arrow. -/
-  arrow : Quiver.Total C
-  /-- The source of the arrow is `x`. -/
-  left_eq : arrow.left = x
-  /-- The target of the arrow is `x`. -/
-  right_eq : arrow.right = x
-
-namespace Isotropy
-
-variable {C : Type*} [Category C] {x : C}
-
-instance : One (Isotropy C x) :=
-  ⟨⟨⟨x, x, 𝟙 x⟩, rfl, rfl⟩⟩
-
-instance : Mul (Isotropy C x) :=
-  ⟨fun g h ↦ ⟨h.arrow.comp g.arrow (h.right_eq.trans g.left_eq.symm),
-    (Quiver.Total.comp_left _ _ _).trans h.left_eq,
-    (Quiver.Total.comp_right _ _ _).trans g.right_eq⟩⟩
-
-@[simp]
-theorem arrow_one : (1 : Isotropy C x).arrow = ⟨x, x, 𝟙 x⟩ :=
-  (rfl)
-
-/-- The product `g * h` in the isotropy group is the composite `h ≫ g`. -/
-@[simp]
-theorem arrow_mul (g h : Isotropy C x) :
-    (g * h).arrow = h.arrow.comp g.arrow (h.right_eq.trans g.left_eq.symm) :=
-  (rfl)
-
-variable [IsGroupoid C]
-
-noncomputable instance : Inv (Isotropy C x) :=
-  ⟨fun g ↦ ⟨⟨g.arrow.right, g.arrow.left, inv g.arrow.hom⟩, g.right_eq, g.left_eq⟩⟩
-
-@[simp]
-theorem arrow_inv (g : Isotropy C x) :
-    g⁻¹.arrow = ⟨g.arrow.right, g.arrow.left, inv g.arrow.hom⟩ :=
-  (rfl)
-
-noncomputable instance : Group (Isotropy C x) where
-  mul_assoc g h k := Isotropy.ext (Quiver.Total.comp_assoc _ _ _ _ _ _ _).symm
-  one_mul g := by
-    obtain ⟨⟨y, z, f⟩, hy, hz⟩ := g
-    dsimp only at hy hz
-    subst hy hz
-    exact Isotropy.ext (by simp)
-  mul_one g := by
-    obtain ⟨⟨y, z, f⟩, hy, hz⟩ := g
-    dsimp only at hy hz
-    subst hy hz
-    exact Isotropy.ext (by simp)
-  inv_mul_cancel g := by
-    obtain ⟨⟨y, z, f⟩, hy, hz⟩ := g
-    dsimp only at hy hz
-    subst hy hz
-    exact Isotropy.ext (by simp)
-
-/-- The isotropy group at `x` is the automorphism group `Aut x`: an arrow `g` with source and
-target `x` is read as the automorphism `g : x ⟶ x`. -/
-noncomputable def mulEquivAut (x : C) : Isotropy C x ≃* Aut x where
-  toFun g := .of (asIso (Quiver.homOfEq g.arrow.hom g.left_eq g.right_eq))
-  invFun e := ⟨⟨x, x, e.asIso.hom⟩, rfl, rfl⟩
-  left_inv g := Isotropy.ext (Quiver.Total.mk_homOfEq _ _ _)
-  right_inv e := by
-    ext : 2
-    simp
-  map_mul' g h := by
-    -- Compare both automorphisms as total arrows `x ⟶ x`.
-    have key : (⟨x, x, Quiver.homOfEq (g * h).arrow.hom (g * h).left_eq (g * h).right_eq⟩ :
-          Quiver.Total C) =
-        ⟨x, x, Quiver.homOfEq h.arrow.hom h.left_eq h.right_eq ≫
-          Quiver.homOfEq g.arrow.hom g.left_eq g.right_eq⟩ := by
-      rw [Quiver.Total.mk_homOfEq, Quiver.Total.mk_homOfEq_comp_homOfEq, arrow_mul]
-    refine Aut.ext (Iso.ext ?_)
-    rw [Aut.mul_asIso, Iso.trans_hom]
-    exact eq_of_heq (Quiver.Total.mk.inj key).2.2
-
-@[simp]
-theorem mulEquivAut_apply_asIso_hom (g : Isotropy C x) :
-    (mulEquivAut x g).asIso.hom = Quiver.homOfEq g.arrow.hom g.left_eq g.right_eq :=
-  (rfl)
-
-@[simp]
-theorem arrow_mulEquivAut_symm_apply (e : Aut x) :
-    ((mulEquivAut x).symm e).arrow = ⟨x, x, e.asIso.hom⟩ :=
-  (rfl)
-
-end Isotropy
-
-/-- The isotropy group carries the subspace topology of the total arrows. -/
-instance {C : Type*} [Category C] [TopologicalSpace (Quiver.Total C)] {x : C} :
-    TopologicalSpace (Isotropy C x) :=
-  .induced Isotropy.arrow ‹_›
-
-/-- The underlying arrow map embeds the isotropy group topologically into the total arrows. -/
-theorem Isotropy.isEmbedding_arrow {C : Type*} [Category C] [TopologicalSpace (Quiver.Total C)]
-    {x : C} : IsEmbedding (Isotropy.arrow : Isotropy C x → Quiver.Total C) :=
-  ⟨⟨rfl⟩, fun _ _ ↦ Isotropy.ext⟩
-
-/-- An isotropy arrow at `x`, as an arrow of the source fibre over `x`. -/
-def Isotropy.toSourceFiber {C : Type*} [Category C] {x : C} (g : Isotropy C x) :
-    {a : Quiver.Total C // a.left = x} :=
-  ⟨g.arrow, g.left_eq⟩
-
-@[simp]
-theorem Isotropy.coe_toSourceFiber {C : Type*} [Category C] {x : C} (g : Isotropy C x) :
-    (g.toSourceFiber : Quiver.Total C) = g.arrow :=
-  (rfl)
-
-/-- The isotropy group at `x` is homeomorphic to the level over `x` of the target map on the source
-fibre over `x`. -/
-private def Isotropy.homeomorphLevel {C : Type*} [Category C] [TopologicalSpace (Quiver.Total C)]
-    (x : C) : Isotropy C x ≃ₜ
-      {a : {a : Quiver.Total C // a.left = x} // (fun a : {a : Quiver.Total C // a.left = x} ↦
-        a.val.right) a = x} where
-  toFun g := ⟨g.toSourceFiber, g.right_eq⟩
-  invFun a := ⟨a.val.val, a.val.property, a.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := (Isotropy.isEmbedding_arrow.continuous.subtype_mk _).subtype_mk _
-  continuous_invFun := Isotropy.isEmbedding_arrow.continuous_iff.2
-    (continuous_subtypeVal.comp continuous_subtypeVal)
 
 /-! ### The rank of the target map on source fibres -/
 
@@ -224,6 +91,14 @@ the rank at `x` of the anchor `dt : ker ds → TC` of the Lie algebroid of `C`. 
 noncomputable def anchorRank (x : C) : ℕ :=
   finrank ℝ ((mfderiv J I (Quiver.Total.left : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).ker.map
     (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).toLinearMap)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ E'] [J.Boundaryless]
+  [IsGroupoid C] [IsManifold I ∞ C] [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C] in
+theorem anchorRank_def (x : C) :
+    anchorRank I J x =
+      finrank ℝ ((mfderiv J I (Quiver.Total.left : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).ker.map
+        (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).toLinearMap) :=
+  (rfl)
 
 /-- At every arrow `a` of a Lie groupoid, the image of `ker ds_a` under `dt_a` and the image of
 `ker dt_a` under `ds_a` have the same dimension, because `ker ds_a` and `ker dt_a` do. -/
@@ -302,7 +177,7 @@ theorem mfderivRank_target_sourceFiber_eq_anchorRank (x : C)
     (fun b : {b : Quiver.Total C // b.right = a.right} ↦ b.val.left)
     ⟨⟨a.left, a.left, 𝟙 a.left⟩, rfl⟩
   rw [hcomp, hunit, mfderivRank_source_targetFiber, mfderivRank_source_targetFiber] at h
-  rw [mfderivRank_target_sourceFiber, finrank_map_ker_mfderiv_source_eq, ← h, anchorRank,
+  rw [mfderivRank_target_sourceFiber, finrank_map_ker_mfderiv_source_eq, ← h, anchorRank_def,
     finrank_map_ker_mfderiv_source_eq]
 
 /-- **The anchor rank is constant along orbits**: an arrow `x ⟶ y` forces equal anchor ranks at
@@ -325,20 +200,37 @@ theorem anchorRank_eq_of_hom {x y : C} (f : x ⟶ y) : anchorRank I J y = anchor
     mfderivRank_target_sourceFiber_eq_anchorRank] at h
   exact h
 
-/-- The anchor rank at `x` and the dimension of `ker ds ⊓ ker dt` at the unit `1_x` add up to
-`dim(arrows) - dim(objects)`, the dimension of the source fibres. -/
-theorem anchorRank_add_finrank_ker_inf_ker (x : C) :
-    anchorRank I J x +
-        finrank ℝ ((mfderiv J I (Quiver.Total.left : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).ker ⊓
-          (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).ker :
-            Submodule ℝ (TangentSpace J (⟨x, x, 𝟙 x⟩ : Quiver.Total C))) =
+/-- At every arrow `a` of a Lie groupoid, the dimension of the image of `ker ds_a` under `dt_a`
+and the dimension of `ker ds_a ⊓ ker dt_a` add up to `dim(arrows) - dim(objects)`, the dimension of
+the source fibres. -/
+theorem finrank_map_ker_mfderiv_source_add_finrank_ker_inf_ker (a : Quiver.Total C) :
+    finrank ℝ ((mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker.map
+        (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) a).toLinearMap) +
+        finrank ℝ ((mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker ⊓
+          (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) a).ker :
+            Submodule ℝ (TangentSpace J a)) =
       finrank ℝ E' - finrank ℝ E := by
   have h₁ := LinearMap.finrank_map_add_finrank_inf_ker
-    (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).toLinearMap
-    (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩).ker
-  have h₂ := finrank_ker_mfderiv_source_add I J (⟨x, x, 𝟙 x⟩ : Quiver.Total C)
-  rw [anchorRank]
+    (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) a).toLinearMap
+    (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker
+  have h₂ := finrank_ker_mfderiv_source_add I J a
   omega
+
+/-- At every arrow `a` of a Lie groupoid, the anchor rank at the source of `a` and the dimension of
+`ker ds_a ⊓ ker dt_a` add up to `dim(arrows) - dim(objects)`, the dimension of the source fibres.
+At an isotropy arrow `a` at `x` the intersection is the tangent space of the isotropy group
+(`TauCeti.IsLieGroupoid.range_mfderiv_isotropyArrow`); at the unit `1_x` it is the kernel of the
+anchor. -/
+theorem anchorRank_add_finrank_ker_inf_ker (a : Quiver.Total C) :
+    anchorRank I J a.left +
+        finrank ℝ ((mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker ⊓
+          (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) a).ker :
+            Submodule ℝ (TangentSpace J a)) =
+      finrank ℝ E' - finrank ℝ E := by
+  let := sourceFiberChartedSpace I J a.left
+  rw [← finrank_map_ker_mfderiv_source_add_finrank_ker_inf_ker I J a,
+    ← mfderivRank_target_sourceFiber_eq_anchorRank I J a.left ⟨a, rfl⟩,
+    mfderivRank_target_sourceFiber]
 
 /-! ### The isotropy Lie group -/
 
@@ -474,7 +366,7 @@ theorem contMDiff_isotropy_iff (x : C) {F G X : Type*} [NormedAddCommGroup F] [N
   let := sourceFiberChartedSpace I J x
   rw [(isSmoothEmbedding_isotropyToSourceFiber I J x).contMDiff_iff_comp,
     (isSmoothEmbedding_coe_sourceFiber I J x).contMDiff_iff_comp]
-  rfl
+  simp only [Function.comp_def, Isotropy.coe_toSourceFiber]
 
 /-- The underlying arrow map of the isotropy group at `x` is smooth. -/
 theorem contMDiff_isotropyArrow (x : C) :
@@ -536,29 +428,14 @@ theorem range_mfderiv_isotropyArrow (x : C) (g : Isotropy C x) :
       (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g.arrow).ker :=
     range_mfderiv_coe_sourceFiber I J x g.toSourceFiber
   have hsfr := range_mfderiv_isotropyToSourceFiber I J x g
-  rw [harrow]
-  ext v
-  rw [LinearMap.mem_range, Submodule.mem_inf]
-  constructor
-  · rintro ⟨u, rfl⟩
-    have hu := hsfr ▸ LinearMap.mem_range_self (mfderiv
-      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J x) → ℝ)
-      𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) Isotropy.toSourceFiber g).toLinearMap u
-    rw [LinearMap.mem_ker, hT] at hu
-    refine ⟨?_, hu⟩
-    rw [← hrange]
-    exact LinearMap.mem_range_self (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J
-      Subtype.val g.toSourceFiber).toLinearMap _
-  · rintro ⟨hs, ht⟩
-    rw [← hrange] at hs
-    obtain ⟨w, rfl⟩ := hs
-    have hw : w ∈ (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) I
-        (fun a : {a : Quiver.Total C // a.left = x} ↦ a.val.right) g.toSourceFiber).ker := by
-      rw [LinearMap.mem_ker, hT]
-      exact ht
-    rw [← hsfr] at hw
-    obtain ⟨u, rfl⟩ := hw
-    exact ⟨u, rfl⟩
+  rw [harrow, ContinuousLinearMap.toLinearMap_comp]
+  refine (LinearMap.range_comp _ _).trans ?_
+  rw [hsfr, hT]
+  -- `ker (dt ∘ d(val))` is `comap d(val) (ker dt)` (`LinearMap.ker_comp`), up to identifying the
+  -- tangent spaces at `g.toSourceFiber` and `g.arrow`, which `rw` cannot see through.
+  exact (Submodule.map_comap_eq _
+    (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) g.arrow).ker).trans
+      (congrArg (· ⊓ _) hrange)
 
 include I J in
 /-- The isotropy group at `x` is Hausdorff, as a subspace of the Hausdorff source fibre over `x`. -/
