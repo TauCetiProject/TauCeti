@@ -98,12 +98,15 @@ theorem isOpen_L : IsOpen (L : Set (Fin 1 → ℚ_[2])) := by
   rw [this]
   exact (IsUltrametricDist.isOpen_closedBall 0 one_ne_zero).preimage (continuous_apply 0)
 
+/-- `ℤ₂` is closed under squaring. -/
+private theorem norm_mul_self_le_one {z : ℚ_[2]} (h : ‖z‖ ≤ 1) : ‖z * z‖ ≤ 1 :=
+  (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) h).trans h)
+
 /-- `ψ₂ ∘ Q` is trivial on `L`. -/
 theorem ψ_Q_eq_one_of_mem_L {x : Fin 1 → ℚ_[2]} (hx : x ∈ L) : ψ (Q x) = 1 := by
   rw [Q_apply]
   have h := mem_L.mp hx
-  exact ψ_apply_of_norm_le_one <|
-    (norm_mul _ _).trans_le ((mul_le_of_le_one_left (norm_nonneg _) h).trans h)
+  exact ψ_apply_of_norm_le_one (norm_mul_self_le_one h)
 
 /-- The dual lattice `L'` of `L` for `ψ₂ ∘ B_Q`. -/
 abbrev L' : AddSubgroup (Fin 1 → ℚ_[2]) :=
@@ -148,7 +151,7 @@ theorem ψ_Q_eq_neg_I_of_mem_L'_of_notMem_L {x : Fin 1 → ℚ_[2]} (hx : x ∈ 
     ring
   have hzz : ‖z + z * z‖ ≤ 1 :=
     (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le hz ((norm_mul _ _).trans_le ((mul_le_of_le_one_left (norm_nonneg _) hz).trans hz)))
+      (max_le hz (norm_mul_self_le_one hz))
   rw [hQ, AddChar.map_add_eq_mul, ψ_apply_of_norm_le_one hzz, mul_one, ψ_one_div_four]
 
 /-- A class of `L'/L` is zero exactly when its representative lies in `L`. -/

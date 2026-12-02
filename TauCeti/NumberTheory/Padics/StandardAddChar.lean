@@ -32,6 +32,7 @@ convention: on a rational number `a / p ^ k` it is `exp (2πi a / p ^ k)`, so `�
 * `TauCeti.padicAddChar_apply_of_norm_le_one`: `ψ_p` is trivial on `ℤ_p`.
 * `TauCeti.forall_padicAddChar_mul_eq_one_iff`: the annihilator of `ℤ_p` under
   `(x, y) ↦ ψ_p (x y)` is `ℤ_p`.
+* `TauCeti.valuation_intCast_div_pow_le_one`: `a / p ^ k` is integral away from `p`.
 * `TauCeti.padicAddChar_intCast_div_pow`: `ψ_p (a / p ^ k) = exp (2πi a / p ^ k)`.
 -/
 
@@ -100,9 +101,21 @@ theorem padicAddChar_ne_one : padicAddChar p ≠ 1 := fun h ↦ by
   simp only [norm_inv, Padic.norm_p, inv_inv, Nat.cast_le_one] at this
   exact (Fact.out : p.Prime).one_lt.not_ge this
 
+/-- The rational number `a / p ^ k` is integral at every place of `ℚ` other than that of `p`. -/
+theorem valuation_intCast_div_pow_le_one (a : ℤ) (k : ℕ) {w : HeightOneSpectrum (𝓞 ℚ)}
+    (hw : w ≠ primesEquiv.symm ⟨p, Fact.out⟩) : w.valuation ℚ (a / p ^ k) ≤ 1 := by
+  have : Fact (primesEquiv w : ℕ).Prime := ⟨(primesEquiv w).property⟩
+  -- the prime `ℓ` of `w` is not `p`, so `p` is an `ℓ`-adic unit
+  have hp : ¬((primesEquiv w : ℕ) : ℤ) ∣ p := fun h ↦ hw <|
+    (Equiv.eq_symm_apply _).mpr <| Subtype.ext <|
+      (Nat.prime_dvd_prime_iff_eq (primesEquiv w).property Fact.out).mp
+        (Int.natCast_dvd_natCast.mp h)
+  rw [(valuation_equiv_padicValuation w).le_one_iff_le_one, ← Int.cast_natCast (R := ℚ) p]
+  simp [Rat.padicValuation_cast, Int.padicValuation_eq_one_iff.mpr hp, Int.padicValuation_le_one]
+
 /-- **`ψ_p (a / p ^ k) = exp (2πi a / p ^ k)`** for `a ∈ ℤ`: the rational number `a / p ^ k` is
-integral at every other prime, so the standard character of the finite adeles takes the value
-`exp (2πi a / p ^ k)` on it. -/
+integral at every other prime (`valuation_intCast_div_pow_le_one`), so the standard character of
+the finite adeles takes the value `exp (2πi a / p ^ k)` on it. -/
 theorem padicAddChar_intCast_div_pow (a : ℤ) (k : ℕ) :
     padicAddChar p (a / p ^ k) = Real.fourierChar (a / p ^ k : ℝ) := by
   set q : ℚ := a / p ^ k
@@ -111,27 +124,15 @@ theorem padicAddChar_intCast_div_pow (a : ℤ) (k : ℕ) :
     finiteAdeleAddChar_apply_of_sub_mem (x := q)]
   · simp [numberFieldTraceChar_apply, q]
   refine mem_integralAdeles.mpr fun w ↦ ?_
-  set P : Nat.Primes := ⟨p, Fact.out⟩
   rw [FiniteAdeleRing.sub_apply]
-  by_cases hw : w = primesEquiv.symm P
+  by_cases hw : w = primesEquiv.symm ⟨p, Fact.out⟩
   · rw [hw, single_apply_self]
     rw [FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.algebraMap_adicCompletion,
       Function.comp_apply, Algebra.algebraMap_self_apply, sub_self]
     exact zero_mem _
-  · have : Fact (primesEquiv w : ℕ).Prime := ⟨(primesEquiv w).property⟩
-    rw [single_apply_of_ne hw, zero_sub]
-    refine neg_mem ?_
-    rw [FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.mem_adicCompletionIntegers,
-      HeightOneSpectrum.valuedAdicCompletion_eq_valuation',
-      (valuation_equiv_padicValuation w).le_one_iff_le_one]
-    -- the prime `ℓ` of `w` is not `p`, so `p` is an `ℓ`-adic unit
-    have hp : ¬((primesEquiv w : ℕ) : ℤ) ∣ p := fun h ↦ hw <|
-      (Equiv.eq_symm_apply _).mpr <| Subtype.ext <|
-        (Nat.prime_dvd_prime_iff_eq (primesEquiv w).property Fact.out).mp
-          (Int.natCast_dvd_natCast.mp h)
-    simp only [q, map_div₀, map_pow]
-    rw [← Int.cast_natCast (R := ℚ) p, Rat.padicValuation_cast, Rat.padicValuation_cast,
-      Int.padicValuation_eq_one_iff.mpr hp, one_pow, div_one]
-    exact Int.padicValuation_le_one _ _
+  · rw [single_apply_of_ne hw, zero_sub, neg_mem_iff, FiniteAdeleRing.algebraMap_apply,
+      HeightOneSpectrum.mem_adicCompletionIntegers,
+      HeightOneSpectrum.valuedAdicCompletion_eq_valuation']
+    exact valuation_intCast_div_pow_le_one a k hw
 
 end TauCeti
