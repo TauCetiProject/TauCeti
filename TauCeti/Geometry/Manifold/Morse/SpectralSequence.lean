@@ -160,11 +160,13 @@ variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 /-! ### The first page -/
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
-/-- In a band `f⁻¹[s, t]` whose only critical value is `c`, strictly between `s` and `t`, the
-critical points of the level `c` are the critical points with values in `(s, t]`. -/
-private theorem criticalPoints_inter_preimage_singleton_eq {c s t : ℝ} (hc : c ∈ Ioo s t)
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :
-    criticalPoints I f ∩ f ⁻¹' {c} = criticalPoints I f ∩ f ⁻¹' Ioc s t := by
+/-- In a band `f⁻¹[a q, a (q + 1)]` whose only critical value is `c`, strictly between `a q` and
+`a (q + 1)`, the critical points of the level `c` are the critical points with values in
+`(a q, a (q + 1)]`. -/
+private theorem criticalPoints_inter_preimage_singleton_eq {c : ℝ} {q : ℤ}
+    (hc : c ∈ Ioo (a q) (a (q + 1)))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc (a q) (a (q + 1)) → f x = c) :
+    criticalPoints I f ∩ f ⁻¹' {c} = criticalPoints I f ∩ f ⁻¹' Ioc (a q) (a (q + 1)) := by
   ext x
   refine ⟨fun ⟨hx, hfx⟩ ↦ ⟨hx, ?_⟩, fun ⟨hx, hfx⟩ ↦ ⟨hx, hcrit x hx (Ioc_subset_Icc_self hfx)⟩⟩
   rw [mem_preimage, mem_singleton_iff.1 hfx]
@@ -465,17 +467,13 @@ theorem IsMorse.nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso
         ((sublevel_mono f).comp ha)).page 1).X (p, q) ≅
       ∐ fun _ : {x : ↥(criticalPoints I f ∩ f ⁻¹' Ioc (a (p - 1)) (a p)) //
         manifoldMorseIndex I f x = n} ↦ R) := by
-  obtain ⟨c, hc, hcrit⟩ := hband.exists_mem_Ioo_forall_eq
-  obtain ⟨e⟩ := hf.nonempty_singularHomology_sublevelPair_iso_sigma hc.1 hc.2 hband.isCompact
-    hcrit R n
-  -- Reindex the critical points of the level `c` by those of the band.
-  let σ : {x : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f x = n} ≃
-      {x : ↥(criticalPoints I f ∩ f ⁻¹' Ioc (a (p - 1)) (a p)) //
-        manifoldMorseIndex I f x = n} :=
-    (Set.equivOfEq (criticalPoints_inter_preimage_singleton_eq hc hcrit)).subtypeEquiv
-      fun _ ↦ Iff.rfl
-  exact ⟨filteredSpaceHomologicalSpectralSequenceFirstPageXIso R ((sublevel_mono f).comp ha) p q
-    (p - 1) p rfl rfl n hn ≪≫ e ≪≫ Sigma.whiskerEquiv σ fun _ ↦ Iso.refl R⟩
+  -- `E¹_{p,q}` is the object at `(1 - 2p - q, p - 1)` on the first page of
+  -- `TauCeti.filteredSpaceSpectralSequence`.
+  obtain ⟨e⟩ := hf.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma R ha (q := p - 1)
+    (by rwa [sub_add_cancel]) (1 - 2 * p - q, p - 1) rfl n (by dsimp; lia)
+  rw [sub_add_cancel] at e
+  exact ⟨CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 1 2 le_rfl rfl p q _ _ rfl
+    rfl ≪≫ e⟩
 
 /-- **Vanishing on the first page.** Under the hypotheses of
 `TauCeti.IsMorse.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma`, if no critical point

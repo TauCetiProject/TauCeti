@@ -62,9 +62,9 @@ twisted Thom isomorphism does so: the object at `(p, q)` is the coproduct of the
 coefficients in the orientation local systems `o(ν⁻ j)` of their negative normal bundles
 (`nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma_twistedHomology`, in the namespace
 `TauCeti.IsMorseBottFamily`). In the homological indexing
-(`TauCeti.filteredSpaceHomologicalSpectralSequence`), for a critical-band cut `a`, the object
-`E¹_{p,q}` is the coproduct of the groups `H_{p + q - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with
-values in `(a (p - 1), a p]` of index `r j ≤ p + q`
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), when `f⁻¹[a (p - 1), a p]` is a critical
+band, the object `E¹_{p,q}` is the coproduct of the groups `H_{p + q - r j}(S j; o(ν⁻ j) ⊗ K)`
+over the pieces with values in `(a (p - 1), a p]` of index `r j ≤ p + q`
 (`nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma_twistedHomology`, in the
 namespace `TauCeti.IsMorseBottFamily`): the relative homology of the attachment across the `p`th
 critical level is `E¹` at the position `p` of its band, and its total degree is the degree of the
@@ -182,6 +182,9 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   coproduct over the critical submanifolds on the level `c` of index at most `n` of their
   homologies in degree `n - r j` with coefficients in the orientation local systems of their
   negative normal bundles.
+* `nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCriticalBand`: for a
+  critical band `f⁻¹[s, t]`, the relative homology `Hₙ({f ≤ t}, {f ≤ s}; K)` is the same coproduct,
+  indexed by the pieces with values in `(s, t]`.
 * The same for the `q`th band of a critical-band cut, indexed by the pieces with values in
   `(a q, a (q + 1)]`, is
   `nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma_twistedHomology_of_isCriticalBandCut`
@@ -997,6 +1000,55 @@ variable [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless]
       ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
   (K : Type u) [CommRing K] {a : ℤ → ℝ}
 
+/-- **The relative homology of a critical band over any ring.** Let the family `i j : S j → M`
+exhibit `f` as a Morse–Bott function on a Hausdorff second-countable boundaryless manifold, with
+pieces modelled on boundaryless models, let `g j` be smooth fibre metrics on the normal bundles of
+the pieces, and let the negative normal spaces relative to `g j` have continuous local frames
+indexed by a finite type `κ j`, so that they form the negative normal bundle `ν⁻ j` of rank `|κ j|`.
+Let `K` be a commutative ring and `f⁻¹[s, t]` a critical band of `f`. Then `Hₙ({f ≤ t}, {f ≤ s}; K)`
+is the coproduct of the twisted homologies `H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K)` over the pieces with
+values in `(s, t]` of index at most `n`. -/
+theorem nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCriticalBand
+    {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
+        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s) :=
+      fun j ↦ subbundleTopology (P j)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
+    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).fiberBundle
+    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
+        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g j).toRiemannianMetric s :=
+      fun j ↦ (hV j).vectorBundle
+    -- The pieces in the compact band are finitely many, so the coproduct exists.
+    haveI : Finite {j // (∀ x, f (i j x) ∈ Ioc s t) ∧ Fintype.card (κ j) ≤ n} :=
+      h.finite_subtype_of_forall_mem_Icc hst.isCompact fun _ hj x ↦ Ioc_subset_Icc_self (hj.1 x)
+    Nonempty ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n ≅
+      (∐ fun j : {j // (∀ x, f (i j x) ∈ Ioc s t) ∧ Fintype.card (κ j) ≤ n} ↦
+        twistedHomology (signLocalSystem (κ j → ℝ)
+          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+            (g j).toRiemannianMetric s) K
+          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+          (n - Fintype.card (κ j)))) := by
+  obtain ⟨c, hc, hcrit⟩ := hst.exists_mem_Ioo_forall_eq
+  obtain ⟨e⟩ := h.nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology hn hc.1 hc.2
+    hst.isCompact hcrit hdim g hV K n
+  -- In the band, the pieces with values in `(s, t]` are those on the level `c`.
+  let ε := Equiv.subtypeEquivRight fun j ↦
+    and_congr_left' (c := Fintype.card (κ j) ≤ n) (h.forall_mem_Ioc_iff_forall_eq hc hcrit j).symm
+  have : Finite {j // (∀ x, f (i j x) = c) ∧ Fintype.card (κ j) ≤ n} :=
+    h.finite_subtype_of_forall_apply_eq hst.isCompact (Ioo_subset_Icc_self hc) fun _ ↦ And.left
+  have := Finite.of_equiv _ ε
+  refine ⟨e ≪≫ Sigma.whiskerEquiv ε fun _ ↦ ?_⟩
+  exact Iso.refl _
+
 /-- **The first page of a critical-band cut over any ring.** Let the family `i j : S j → M` exhibit
 `f` as a Morse–Bott function on a Hausdorff second-countable boundaryless manifold, with pieces
 modelled on boundaryless models, let `g j` be smooth fibre metrics on the normal bundles of the
@@ -1041,32 +1093,26 @@ theorem
             (g j).toRiemannianMetric s) K
           ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
           (n - Fintype.card (κ j)))) := by
-  obtain ⟨c, hc, hcrit⟩ := (ha.isCriticalBand pq.2).exists_mem_Ioo_forall_eq
-  obtain ⟨e₂⟩ := h.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_sigma_twistedHomology hn
-    ha.monotone hc (ha.isCriticalBand pq.2).isCompact hcrit hdim g hV K pq rfl n hpq
-  -- In the band, the pieces with values in `(a q, a (q + 1)]` are those on the level `c`.
-  let ε := Equiv.subtypeEquivRight fun j ↦
-    and_congr_left' (c := Fintype.card (κ j) ≤ n) (h.forall_mem_Ioc_iff_forall_eq hc hcrit j).symm
-  have : Finite {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n} :=
-    h.finite_subtype_of_forall_apply_eq (ha.isCriticalBand pq.2).isCompact (Ioo_subset_Icc_self hc)
-      fun _ ↦ And.left
-  have := Finite.of_equiv _ ε
-  refine ⟨e₂ ≪≫ Sigma.whiskerEquiv ε fun _ ↦ ?_⟩
-  exact Iso.refl _
+  obtain ⟨e⟩ :=
+    nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCriticalBand hn h hdim g
+      hV K (ha.isCriticalBand pq.2) n
+  exact ⟨filteredSpaceSpectralSequenceFirstPageXIso (Y := TopCat.of M) (ModuleCat.of K K)
+    ((sublevel_mono f).comp ha.monotone) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hpq ≪≫ e⟩
 
-/-- **The homological first page of a critical-band cut over any ring.** Let the family
+/-- **The homological first page of a critical band over any ring.** Let the family
 `i j : S j → M` exhibit `f` as a Morse–Bott function on a Hausdorff second-countable boundaryless
 manifold, with pieces modelled on boundaryless models, let `g j` be smooth fibre metrics on the
 normal bundles of the pieces, and let the negative normal spaces relative to `g j` have continuous
 local frames indexed by a finite type `κ j`, so that they form the negative normal bundle `ν⁻ j` of
-rank `|κ j|`. Let `K` be a commutative ring and `a : ℤ → ℝ` a critical-band cut of `f`. Then in the
-homological spectral sequence of the filtration `p ↦ {f ≤ a p}` with coefficients in `K`
-(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is the coproduct of the
-twisted homologies `H_{p + q - |κ j|}(S j; o(ν⁻ j) ⊗ K)` over the pieces with values in
-`(a (p - 1), a p]` of index at most `p + q`. So the first index `p` is the position of the band in
-the filtration, not the index of the pieces. -/
+rank `|κ j|`. Let `K` be a commutative ring, `a : ℤ → ℝ` monotone and `f⁻¹[a (p - 1), a p]` a
+critical band of `f`. Then in the homological spectral sequence of the filtration `p ↦ {f ≤ a p}`
+with coefficients in `K` (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object
+`E¹_{p,q}` is the coproduct of the twisted homologies `H_{p + q - |κ j|}(S j; o(ν⁻ j) ⊗ K)` over
+the pieces with values in `(a (p - 1), a p]` of index at most `p + q`. So the first index `p` is
+the position of the band in the filtration, not the index of the pieces. -/
 theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma_twistedHomology
-    (ha : IsCriticalBandCut I f a) (p q : ℤ) (n : ℕ) (hpq : p + q = n) :
+    (ha : Monotone a) {p : ℤ} (hband : IsCriticalBand I f (a (p - 1)) (a p)) (q : ℤ) (n : ℕ)
+    (hpq : p + q = n) :
     letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
       fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
     letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -1086,30 +1132,20 @@ theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_iso_sigma_t
       fun j ↦ (hV j).vectorBundle
     -- The pieces in the compact band are finitely many, so the coproduct exists.
     haveI : Finite {j // (∀ s, f (i j s) ∈ Ioc (a (p - 1)) (a p)) ∧ Fintype.card (κ j) ≤ n} :=
-      h.finite_subtype_of_forall_mem_Icc (by simpa using (ha.isCriticalBand (p - 1)).isCompact)
-        fun _ hj s ↦ Ioc_subset_Icc_self (hj.1 s)
+      h.finite_subtype_of_forall_mem_Icc hband.isCompact fun _ hj s ↦ Ioc_subset_Icc_self (hj.1 s)
     Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) (ModuleCat.of K K)
-        ((sublevel_mono f).comp ha.monotone)).page 1).X (p, q) ≅
+        ((sublevel_mono f).comp ha)).page 1).X (p, q) ≅
       (∐ fun j : {j // (∀ s, f (i j s) ∈ Ioc (a (p - 1)) (a p)) ∧ Fintype.card (κ j) ≤ n} ↦
         twistedHomology (signLocalSystem (κ j → ℝ)
           (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
             (g j).toRiemannianMetric s) K
           ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
           (n - Fintype.card (κ j)))) := by
-  have hband : IsCriticalBand I f (a (p - 1)) (a p) := by simpa using ha.isCriticalBand (p - 1)
-  obtain ⟨c, hc, hcrit⟩ := hband.exists_mem_Ioo_forall_eq
-  obtain ⟨e⟩ := h.nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology hn hc.1 hc.2
-    hband.isCompact hcrit hdim g hV K n
-  -- In the band, the pieces with values in `(a (p - 1), a p]` are those on the level `c`.
-  let ε := Equiv.subtypeEquivRight fun j ↦
-    and_congr_left' (c := Fintype.card (κ j) ≤ n) (h.forall_mem_Ioc_iff_forall_eq hc hcrit j).symm
-  have : Finite {j // (∀ s, f (i j s) = c) ∧ Fintype.card (κ j) ≤ n} :=
-    h.finite_subtype_of_forall_apply_eq hband.isCompact (Ioo_subset_Icc_self hc) fun _ ↦ And.left
-  have := Finite.of_equiv _ ε
-  refine ⟨filteredSpaceHomologicalSpectralSequenceFirstPageXIso (Y := TopCat.of M)
-    (ModuleCat.of K K) ((sublevel_mono f).comp ha.monotone) p q (p - 1) p rfl rfl n hpq ≪≫ e ≪≫
-      Sigma.whiskerEquiv ε fun _ ↦ ?_⟩
-  exact Iso.refl _
+  obtain ⟨e⟩ :=
+    nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCriticalBand hn h hdim g
+      hV K hband n
+  exact ⟨filteredSpaceHomologicalSpectralSequenceFirstPageXIso (Y := TopCat.of M)
+    (ModuleCat.of K K) ((sublevel_mono f).comp ha) p q (p - 1) p rfl rfl n hpq ≪≫ e⟩
 
 open Abelian in
 /-- **The graded homology of a Morse–Bott function over any ring.** Let the family
