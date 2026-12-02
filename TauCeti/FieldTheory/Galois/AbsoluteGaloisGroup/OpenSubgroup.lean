@@ -14,7 +14,9 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 In a normal extension `Ω/K`, a separable intermediate field has an open fixing subgroup
 exactly when it is finite over `K`, and its degree is the index of that subgroup. Hence the
 finite intermediate fields of a separable `L/K` inside `Ω` correspond, reversing inclusion,
-to the open subgroups of `Gal(Ω/K)` containing `L.fixingSubgroup`.
+to the open subgroups of `Gal(Ω/K)` containing `L.fixingSubgroup`, and in particular when `Ω/K`
+is Galois (`TauCeti.finiteIntermediateFieldEquivOpenSubgroup`) all finite intermediate
+fields correspond to all open subgroups of `Gal(Ω/K)`.
 
 The inverse takes the separable part of the fixed field. This is essential over an imperfect
 base: the full fixed field in an algebraic closure can contain purely inseparable elements.
@@ -68,6 +70,8 @@ theorem finiteDimensional_fixedField_inf_separableClosure_of_isOpen
     TauCeti.fixingSubgroup_fixedField (Subgroup.isClosed_of_isOpen H hH)]
   exact hH
 
+section Subextension
+
 variable (L : IntermediateField K Ω) [Algebra.IsSeparable K L]
 
 /-- Finite intermediate fields contained in a separable `L/K` correspond, reversing inclusion,
@@ -115,4 +119,59 @@ theorem finiteSubextensionEquivOpenSubgroup_symm_apply
       fixedField U.val.toSubgroup ⊓ separableClosure K Ω :=
   (rfl)
 
+end Subextension
+
 end IntermediateField
+
+namespace TauCeti
+
+section Galois
+
+open IntermediateField
+
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω] [Algebra.IsSeparable K Ω]
+
+/-- Finite intermediate fields of a separable normal extension `Ω / K` correspond, reversing
+inclusion, to the open subgroups of `Gal(Ω/K)`. -/
+def finiteIntermediateFieldEquivOpenSubgroup :
+    {M : IntermediateField K Ω // FiniteDimensional K M} ≃o (OpenSubgroup Gal(Ω/K))ᵒᵈ :=
+  letI : Algebra.IsSeparable K (⊤ : IntermediateField K Ω) :=
+    (isSeparable_top K Ω).mpr inferInstance
+  let subIso : {M : IntermediateField K Ω // FiniteDimensional K M} ≃o
+      {M : IntermediateField K Ω // M ≤ (⊤ : IntermediateField K Ω) ∧ FiniteDimensional K M} :=
+    { toFun := fun M ↦ ⟨M.val, le_top, M.prop⟩
+      invFun := fun M ↦ ⟨M.val, M.prop.2⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_rel_iff' := Iff.rfl }
+  let openIso :
+      {U : OpenSubgroup Gal(Ω/K) // (⊤ : IntermediateField K Ω).fixingSubgroup ≤ U.toSubgroup} ≃o
+        OpenSubgroup Gal(Ω/K) :=
+    { toFun := fun U ↦ U.val
+      invFun := fun U ↦ ⟨U, by rw [fixingSubgroup_top]; exact bot_le⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_rel_iff' := Iff.rfl }
+  (subIso.trans (finiteSubextensionEquivOpenSubgroup (⊤ : IntermediateField K Ω))).trans
+    openIso.dual
+
+/-- The finite-intermediate-field correspondence sends a field to its pointwise fixing
+subgroup. -/
+@[simp]
+theorem finiteIntermediateFieldEquivOpenSubgroup_apply
+    (M : {M : IntermediateField K Ω // FiniteDimensional K M}) :
+    (OrderDual.ofDual (finiteIntermediateFieldEquivOpenSubgroup (K := K) (Ω := Ω) M)).toSubgroup =
+      M.val.fixingSubgroup := by
+  rfl
+
+/-- The inverse correspondence sends an open subgroup to its fixed field. -/
+@[simp]
+theorem finiteIntermediateFieldEquivOpenSubgroup_symm_apply (U : OpenSubgroup Gal(Ω/K)) :
+    ((finiteIntermediateFieldEquivOpenSubgroup (K := K) (Ω := Ω)).symm (OrderDual.toDual U)).val =
+      fixedField U.toSubgroup := by
+  have hsep : separableClosure K Ω = ⊤ := eq_top_iff.mpr (le_separableClosure K Ω ⊤)
+  simp [finiteIntermediateFieldEquivOpenSubgroup, hsep]
+
+end Galois
+
+end TauCeti

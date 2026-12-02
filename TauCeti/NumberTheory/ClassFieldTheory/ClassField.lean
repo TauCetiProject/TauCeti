@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbelianLayer
+import TauCeti.FieldTheory.Galois.FiniteIndex
+import TauCeti.NumberTheory.NumberField.FixedField
 
 /-!
 # The field cut out by an open normal subgroup of the absolute Galois group
@@ -127,9 +129,10 @@ theorem classField_eq_bot_iff {V : OpenNormalSubgroup (AbsoluteGaloisGroup F)} :
 
 /-- The class field of `V` is finite over `F`, because `V` is open. -/
 instance finiteDimensional_classField (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
-    FiniteDimensional F (classField F V) :=
+    FiniteDimensional F (classField F V) := by
   -- `classField F V` is defined as the fixed field of `V`.
-  finiteDimensional_fixedField_toSubgroup V.toOpenSubgroup
+  rw [classField]
+  infer_instance
 
 /-- The class field of `V` is Galois over `F`, because `V` is normal. -/
 instance isGalois_classField (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
@@ -140,8 +143,9 @@ instance isGalois_classField (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
 /-- The class field of an open normal subgroup of `G_F` is a number field when `F` is, being a
 finite extension of `F`. -/
 instance numberField_classField [NumberField F] (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
-    NumberField (classField F V) :=
-  .of_module_finite F _
+    NumberField (classField F V) := by
+  rw [classField]
+  infer_instance
 
 /-- Cutting out the class field of `V` and then taking the open normal subgroup that fixes it
 recovers `V`. -/

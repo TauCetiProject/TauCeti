@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ArtinMap
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.ArtinMap
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ClassFormation
 
@@ -298,7 +299,8 @@ theorem exists_subgroupInvMap_characterCarryCocycle_eq (H : Subgroup (AbsoluteGa
   obtain ⟨E, _, rfl⟩ : ∃ E : IntermediateField K (SeparableClosure K),
       FiniteDimensional K E ∧ E.val.fieldRange.fixingSubgroup = H := by
     let U : OpenSubgroup (AbsoluteGaloisGroup K) := ⟨H, hH⟩
-    refine ⟨_, finiteDimensional_fixedField_toSubgroup U, ?_⟩
+    refine ⟨IntermediateField.fixedField U.toSubgroup,
+      OpenSubgroup.finiteDimensional_fixedField U, ?_⟩
     rw [IntermediateField.fieldRange_val, ← toSubgroup_eq_fixingSubgroup_of_fixedField_eq rfl]
   let T := absoluteGaloisGroupEquivFixingSubgroup K E E.val
   let e := absoluteGaloisGroupRestrictEquiv E

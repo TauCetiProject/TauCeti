@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.CategoryTheory.Action.Basic
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # Smooth `G`-sets
@@ -20,7 +21,8 @@ orbit of a smooth `G`-set is finite.
 
 * `Action.isSmooth G`: the `G`-sets whose stabilizers are open.
 * `Action.SmoothSet G`: the category of smooth `G`-sets.
-* `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
+* `Action.isSmooth.finite_orbit`: for compact `G` with continuous left multiplication, orbits in a
+  smooth `G`-set are finite.
 -/
 
 public section
@@ -48,10 +50,9 @@ theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   Iff.rfl
 
-/-- For compact `G`, orbits in a smooth `G`-set are finite. -/
-theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]
+/-- For compact `G` with continuous left multiplication, orbits in a smooth `G`-set are finite. -/
+theorem isSmooth.finite_orbit [ContinuousConstSMul G G] [CompactSpace G]
     {X : Action (Type u) G} (hX : isSmooth G X) (x : X.V) : Finite (MulAction.orbit G x) :=
-  have := Subgroup.quotient_finite_of_isOpen _ (hX x)
-  (MulAction.orbitEquivQuotientStabilizer G x).finite_iff.2 this
+  Set.finite_coe_iff.mp (MulAction.finite_orbit_of_isOpen_stabilizer (hX x))
 
 end Action

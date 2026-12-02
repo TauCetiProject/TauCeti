@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.GaloisModule
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -232,8 +233,9 @@ theorem cocharacterFieldOfDefinition_le_iff {F : IntermediateField k (AlgebraicC
 
 /-- The field of definition of a geometric cocharacter is a finite extension of the base. -/
 instance instFiniteDimensionalCocharacterFieldOfDefinition (μ : cocharacterLattice T) :
-    FiniteDimensional k (cocharacterFieldOfDefinition T μ) :=
-  IntermediateField.finiteDimensional_fixedField_of_isOpen (isOpen_cocharacterStabilizer μ)
+    FiniteDimensional k (cocharacterFieldOfDefinition T μ) := by
+  rw [cocharacterFieldOfDefinition_def]
+  exact OpenSubgroup.finiteDimensional_fixedField ⟨_, isOpen_cocharacterStabilizer μ⟩
 
 /-- **The degree of the field of definition is the size of the Galois orbit** of the
 cocharacter. -/
@@ -241,7 +243,7 @@ theorem finrank_cocharacterFieldOfDefinition (μ : cocharacterLattice T) :
     Module.finrank k (cocharacterFieldOfDefinition T μ) =
       Nat.card (MulAction.orbit (Field.absoluteGaloisGroup k) μ) := by
   rw [cocharacterFieldOfDefinition_def,
-    IntermediateField.finrank_fixedField_of_isOpen (isOpen_cocharacterStabilizer μ)]
+    OpenSubgroup.finrank_fixedField ⟨_, isOpen_cocharacterStabilizer μ⟩]
   -- `cocharacterStabilizer T μ` is by definition the stabilizer of `μ` in
   -- `Field.absoluteGaloisGroup k`, Mathlib's named copy of `Gal(AlgebraicClosure k/k)` with no
   -- bridge lemma, so Mathlib's index formula for that stabilizer is this goal.

@@ -13,6 +13,8 @@ public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Continuous actions on discrete spaces
@@ -51,9 +53,28 @@ act faithfully, a compatible homomorphism is a closed embedding
 `New.isClosedEmbedding_of_smul_eq_smul` in the same file). Fixing subgroups of sets of points with
 closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stabilizer`).
 
+When left multiplication in `G` is continuous (`ContinuousConstSMul G G`) and a point stabilizer
+is open, the orbit map `g ↦ g • x` is locally constant (`TauCeti.isLocallyConstant_smul`), so when
+`G` is compact the orbit of `x` is finite (`MulAction.finite_orbit_of_isOpen_stabilizer`). Under
+compactness, faithful actions with locally constant orbit maps on both sides, separate continuity
+of multiplication in `G`, and finite index of `φ.range`, a compatible homomorphism `φ : G' →* G` is
+an open embedding (`MonoidHom.isOpenEmbedding_of_isLocallyConstant_smul`).
+
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
 We use its fixed-point objects throughout.
+
+## Provenance
+
+The locally constant orbit-map section (`TauCeti.isLocallyConstant_smul`,
+`MulAction.finite_orbit_of_isOpen_stabilizer`, and
+`MonoidHom.isOpenEmbedding_of_isLocallyConstant_smul`) is adapted from the formalization by Levent
+Alpöge (with Luke Sernau) in `lsernau/grh-lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together with path, module, and import
+updates from `leanprover-community/riemann-hypothesis` (`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`,
+`dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`, `481bcab76c4f9e841bf6d88b2a21ab93098e69ee`,
+`5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and `b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section
@@ -267,6 +288,44 @@ theorem iSup_fixedPoints_openNormal_eq_top :
 
 end Exhaustion
 
+section LocallyConstant
+
+/-- An orbit map `g ↦ g • x` is locally constant when left multiplication in `G` is continuous and
+the stabilizer of `x` is open. -/
+theorem isLocallyConstant_smul {G X : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousConstSMul G G] [MulAction G X] {x : X}
+    (hx : IsOpen (MulAction.stabilizer G x : Set G)) :
+    IsLocallyConstant fun g : G ↦ g • x := by
+  refine isLocallyConstant_of_isOpen_rightTranslationStabilizer ?_
+  convert hx using 2
+  ext g
+  simp only [mem_rightTranslationStabilizer, MulAction.mem_stabilizer_iff]
+  exact ⟨fun h ↦ by simpa using h 1, fun h y ↦ by rw [mul_smul, h]⟩
+
+/-- In a compact group with continuous left multiplication, any point whose stabilizer is open has
+a finite orbit. -/
+theorem _root_.MulAction.finite_orbit_of_isOpen_stabilizer {G X : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousConstSMul G G] [CompactSpace G] [MulAction G X] {x : X}
+    (hx : IsOpen (MulAction.stabilizer G x : Set G)) :
+    (MulAction.orbit G x).Finite :=
+  (isLocallyConstant_smul hx).range_finite
+
+/-- A group homomorphism with finite-index range between compact groups acting faithfully with
+locally constant orbit maps on both sides that intertwines the actions is an open embedding when
+multiplication in the target is separately continuous. -/
+theorem _root_.MonoidHom.isOpenEmbedding_of_isLocallyConstant_smul {G G' X : Type*} [Group G]
+    [TopologicalSpace G] [CompactSpace G] [SeparatelyContinuousMul G] [SMul G X]
+    [FaithfulSMul G X] [Group G'] [TopologicalSpace G'] [CompactSpace G'] [SMul G' X]
+    [FaithfulSMul G' X] (φ : G' →* G) [φ.range.FiniteIndex]
+    (hG : ∀ x : X, IsLocallyConstant fun g : G ↦ g • x)
+    (hG' : ∀ x : X, IsLocallyConstant fun g : G' ↦ g • x)
+    (hφ : ∀ (g : G') (x : X), φ g • x = g • x) :
+    Topology.IsOpenEmbedding φ :=
+  have h_closed := isClosedEmbedding_of_smul_eq_smul hG hG' φ hφ
+  ⟨h_closed.isEmbedding, Subgroup.isOpen_of_isClosed_of_finiteIndex φ.range h_closed.isClosed_range⟩
+
+end LocallyConstant
+
 section StabilizerOrbits
 
 open _root_.MulAction
@@ -280,9 +339,10 @@ theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [M
   finite_orbit x y := by
     let K := stabilizer G x
     have : CompactSpace K := isCompact_iff_compactSpace.mp (hc x)
-    have hopen : IsOpen (stabilizer K y : Set K) := (ho y).preimage continuous_subtypeVal
-    have : Finite (K ⧸ stabilizer K y) := (stabilizer K y).quotient_finite_of_isOpen hopen
-    exact Set.finite_coe_iff.mp (.of_equiv _ (orbitEquivQuotientStabilizer K y).symm)
+    have hopen : IsOpen (stabilizer K y : Set K) := by
+      rw [SetLike.coe_set_eq.mpr (stabilizer_subgroupOf K y).symm]
+      exact K.subgroupOf_isOpen _ (ho y)
+    exact Set.finite_coe_iff.mp (finite_orbit_of_isOpen_stabilizer hopen)
 
 end StabilizerOrbits
 

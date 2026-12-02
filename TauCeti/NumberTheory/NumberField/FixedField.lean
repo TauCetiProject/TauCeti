@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.Galois.IsGaloisGroup
+import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.NumberTheory.RamificationInertia.Galois
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
@@ -47,6 +50,10 @@ Uniqueness is not inertness — it excludes splitting, not ramification.
 * `NumberField.stabilizer_fixedField_zpowers_eq_top`: over `L ^ ⟨σ⟩`, every automorphism fixes `Q`.
 * `NumberField.isGaloisGroup_ringOfIntegers_fixedField`: `H` is a Galois group of `𝓞 L` over
   `𝓞 (L ^ H)`.
+* `OpenSubgroup.numberField_fixedPoints`: the fixed field of an open subgroup of a compact
+  Galois group with separately continuous multiplication over a number field is a number field.
+* `OpenSubgroup.numberField_fixedField`: for a Galois extension `Ω / K` of a number field `K`, the
+  `IntermediateField.fixedField` instance form for open subgroups of `Gal(Ω/K)`.
 * `Ideal.eq_of_smul_eq_of_liesOver_under_fixedField`: `Q` is the only prime of `𝓞 L` lying over
   its contraction to `𝓞 (L ^ ⟨σ⟩)`.
 
@@ -61,6 +68,17 @@ threaded through the signature; neither the hypotheses nor the instances are nee
 uniqueness statement is the private declaration `eq_of_liesOver_under_E_of_frobenius` in the same
 file, likewise stated there for a Frobenius at an unramified prime; here it needs only that `σ`
 fixes `Q`.
+
+## Provenance
+
+`OpenSubgroup.numberField_fixedPoints` (and its specialization `OpenSubgroup.numberField_fixedField`
+for `Gal(Ω/K)`) is adapted and generalized from the open-subgroup number-field instance in the
+formalization by Levent Alpöge (with Luke Sernau) in `lsernau/grh-lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together with path, module, and import
+updates from `leanprover-community/riemann-hypothesis` (`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`,
+`dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`, `481bcab76c4f9e841bf6d88b2a21ab93098e69ee`,
+`5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and `b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section
@@ -138,6 +156,26 @@ instance isGaloisGroup_ringOfIntegers_fixedField [NumberField K] [NumberField L]
   instIsGaloisGroupRingOfIntegersOfNumberField ↥(fixedField H) L H
 
 end NumberField
+
+namespace OpenSubgroup
+
+/-- The fixed field of an open subgroup of a compact Galois group with separately continuous
+multiplication over a number field `K` is a number field. -/
+instance numberField_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
+    [SeparatelyContinuousMul Γ] [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :
+    NumberField (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) :=
+  .of_module_finite K _
+
+/-- For a Galois extension `Ω / K` of a number field `K`, the fixed field of an open subgroup of
+`Gal(Ω/K)` is a number field. -/
+instance numberField_fixedField {K Ω : Type*} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
+    [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
+    NumberField (fixedField U.toSubgroup) := by
+  rw [fixedField_eq_fixedPoints]
+  exact numberField_fixedPoints U
+
+end OpenSubgroup
 
 namespace Ideal
 

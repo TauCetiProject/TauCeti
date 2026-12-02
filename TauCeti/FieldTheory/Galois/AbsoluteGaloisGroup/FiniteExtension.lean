@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.FiniteIndex
 
 /-!
 # The absolute Galois group of a finite separable extension as an open subgroup
@@ -105,9 +105,8 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   `TauCeti.absoluteGaloisGroupExtendQuotientEquiv_mk`: the three quotient isomorphisms send the
   class of `g` to its restriction along `σ`.
 * `TauCeti.toSubgroup_eq_fixingSubgroup_of_fixedField_eq`: an open subgroup of `G_K` is the
-  subgroup fixing its fixed field, which is finite over `K`
-  (`TauCeti.finiteDimensional_fixedField_toSubgroup`); `TauCeti.fixedField_toSubgroup_top`: the
-  fixed field of `G_K` is `K`.
+  subgroup fixing its fixed field; `TauCeti.fixedField_toSubgroup_top`: the fixed field of `G_K`
+  is `K`.
 * `TauCeti.prod_restrictNormal_out`: if the fixed field `E` of an open subgroup `U` is normal over
   `K`, then a product over `G_K ⧸ U` of a function of the restricted coset representatives is the
   product over `Gal(E/K)`.
@@ -518,13 +517,6 @@ theorem toSubgroup_eq_fixingSubgroup_of_fixedField_eq {U : OpenSubgroup (Absolut
     U.toSubgroup = E.fixingSubgroup := by
   rw [← hU]
   exact (InfiniteGalois.fixingSubgroup_fixedField ⟨U.toSubgroup, U.isClosed⟩).symm
-
-variable {K} in
-/-- **The fixed field of an open subgroup of `G_K` is a finite extension of `K`**: the subgroup
-fixing it is the open subgroup itself. -/
-instance finiteDimensional_fixedField_toSubgroup (U : OpenSubgroup (AbsoluteGaloisGroup K)) :
-    FiniteDimensional K (fixedField U.toSubgroup) :=
-  IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
 
 variable {K} in
 /-- Below every open subgroup `W` of `G_K` lies an open subgroup whose fixed field contains the

@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.FieldTheory.Relrank
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.FixedField
+import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Fixed fields of subgroups of finite index
@@ -27,10 +32,16 @@ then a finite separable extension whose degree divides `[U : V]`. The degree equ
 when `V` is closed, meaning that `V` is the full group of automorphisms fixing `M^V`; this case
 needs no finiteness hypothesis, an infinite index giving an infinite extension.
 
-No normality of `V` and no topology on `U` is assumed. The results therefore apply to subgroups of
-the abstract group `Aut(ℂ)`, whose finite-index subgroups need not be closed. This is how fields
-of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a finite orbit of
-`Aut(ℂ)` has finite index, and its fixed field is then a finite extension of `ℚ`.
+In the abstract finite-index results above, no normality of `V` and no topology on `U` is assumed.
+The results therefore apply to subgroups of the abstract group `Aut(ℂ)`, whose finite-index
+subgroups need not be closed. This is how fields of moduli are shown to be finite over `ℚ`: the
+stabilizer of an object in a finite orbit of `Aut(ℂ)` has finite index, and its fixed field is then
+a finite extension of `ℚ`. For a Galois group `Γ` of `Ω / K` (`IsGaloisGroup Γ K Ω`) with
+`CompactSpace Γ` and `SeparatelyContinuousMul Γ`, these results yield finiteness of fixed fields of
+open subgroups (`OpenSubgroup.finiteDimensional_fixedPoints`, specializing to
+`OpenSubgroup.finiteDimensional_fixedField` for `Gal(Ω/K)` when `IsGalois K Ω`). For open subgroups
+of `Gal(Ω/K)` in the Krull topology under `IsGalois K Ω`, `OpenSubgroup.finrank_fixedField` also
+identifies that degree with the index.
 
 ## Main results
 
@@ -56,6 +67,16 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   `[U : V]`.
 * `IntermediateField.relfinrank_fixedField_eq_relIndex`: for closed `V ≤ U`, the degree is
   `[U : V]`.
+* `IsGaloisGroup.isGalois_of_isAlgebraic`: an algebraic extension with a Galois group action is
+  Galois.
+* `Subgroup.finiteDimensional_fixedPoints_of_finiteIndex`: the fixed field of a finite-index
+  subgroup of a Galois group `Γ` of `Ω / K` is finite-dimensional over `K`.
+* `OpenSubgroup.finiteDimensional_fixedPoints`: for a compact Galois group `Γ` of `Ω / K` with
+  separately continuous multiplication (`[CompactSpace Γ] [SeparatelyContinuousMul Γ]`), the
+  fixed field of an open subgroup is finite-dimensional over `K`.
+* `OpenSubgroup.finiteDimensional_fixedField` and `OpenSubgroup.finrank_fixedField`: for a Galois
+  extension `Ω / K` (`[IsGalois K Ω]`), the fixed field of an open subgroup of `Gal(Ω/K)` is
+  finite-dimensional over `K` of degree equal to its index.
 
 ## References
 
@@ -66,6 +87,18 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 * The minimal-polynomial argument follows the shape of
   `TauCeti.FiniteField.map_minpoly_eq_prod_orbit` in `TauCeti/FieldTheory/Finite/MinpolyOrbit.lean`,
   which treats the Frobenius orbit over a finite base field.
+
+## Provenance
+
+`IsGaloisGroup.isGalois_of_isAlgebraic`, `Subgroup.finiteDimensional_fixedPoints_of_finiteIndex`,
+and `OpenSubgroup.finiteDimensional_fixedPoints` are adapted and generalized from the Galoisness
+and open-subgroup fixed-field finiteness results in the formalization by Levent Alpöge (with Luke
+Sernau) in `lsernau/grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), files `grh/src/Lib/ClassField/Places/GaloisDefs.lean` and
+`grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together with path, module, and import updates
+from `leanprover-community/riemann-hypothesis` (`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`,
+`dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`, `481bcab76c4f9e841bf6d88b2a21ab93098e69ee`,
+`5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and `b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section
@@ -364,3 +397,84 @@ theorem relfinrank_fixedField_eq_relIndex (hVU : V ≤ U) (hV : (fixedField V).f
 end FiniteIndex
 
 end IntermediateField
+
+namespace IsGaloisGroup
+
+/-- If `Γ` acts as a Galois group on an algebraic field extension `Ω / K`, then `Ω / K` is
+Galois. -/
+theorem isGalois_of_isAlgebraic (Γ K Ω : Type*) [Group Γ] [Field K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] [Algebra.IsAlgebraic K Ω] :
+    IsGalois K Ω := by
+  let H : Subgroup Gal(Ω/K) := (MulSemiringAction.toAlgAut Γ K Ω).range
+  have hbot : IntermediateField.fixedField H = ⊥ := fixedField_range_toAlgAut_eq_bot Γ K Ω
+  have : Algebra.IsAlgebraic (IntermediateField.fixedField H) Ω :=
+    Algebra.IsAlgebraic.tower_top (K := K) _
+  have hgal : IsGalois (IntermediateField.fixedField H) Ω :=
+    IntermediateField.isGalois_fixedField_of_isAlgebraic H
+  rw [← isGalois_iff_isGalois_bot, ← hbot]
+  exact hgal
+
+end IsGaloisGroup
+
+namespace Subgroup
+
+/-- The fixed field of a finite-index subgroup of a Galois group `Γ` of `Ω / K` is finite over
+`K`. -/
+theorem finiteDimensional_fixedPoints_of_finiteIndex {Γ K Ω : Type*} [Group Γ] [Field K] [Field Ω]
+    [Algebra K Ω] [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : Subgroup Γ) [U.FiniteIndex] :
+    FiniteDimensional K (FixedPoints.intermediateField (F := K) U : IntermediateField K Ω) := by
+  let H : Subgroup Gal(Ω/K) := (MulSemiringAction.toAlgAut Γ K Ω).range
+  let V : Subgroup Gal(Ω/K) := U.map (MulSemiringAction.toAlgAut Γ K Ω)
+  have hVH : V ≤ H := Subgroup.map_le_range _ U
+  have hrel_inst : V.IsFiniteRelIndex H := by
+    have : U.IsFiniteRelIndex ⊤ := Subgroup.isFiniteRelIndex_of_finiteIndex
+    have hmap := this.map (MulSemiringAction.toAlgAut Γ K Ω)
+    rwa [Subgroup.map_top] at hmap
+  have hrel : V.relIndex H ≠ 0 := hrel_inst.relIndex_ne_zero
+  have : FiniteDimensional (IntermediateField.fixedField H)
+      (IntermediateField.extendScalars (IntermediateField.fixedField_le hVH)) :=
+    IntermediateField.finiteDimensional_fixedField_of_relIndex_ne_zero hVH hrel
+  have hbot : IntermediateField.fixedField H = ⊥ :=
+    IsGaloisGroup.fixedField_range_toAlgAut_eq_bot Γ K Ω
+  have : FiniteDimensional K (IntermediateField.fixedField H) := by
+    rw [hbot]
+    infer_instance
+  have hfin : FiniteDimensional K
+      (IntermediateField.extendScalars (IntermediateField.fixedField_le hVH)) :=
+    Module.Finite.trans (IntermediateField.fixedField H) _
+  have hVU : IntermediateField.fixedField V = FixedPoints.intermediateField (F := K) U := by
+    ext x
+    simp [IntermediateField.mem_fixedField_iff, FixedPoints.mem_intermediateField_iff, V]
+  rw [← hVU]
+  exact hfin
+
+end Subgroup
+
+namespace OpenSubgroup
+
+/-- The fixed field of an open subgroup of a compact Galois group `Γ` of `Ω / K` with separately
+continuous multiplication is finite over `K`. -/
+instance finiteDimensional_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ]
+    [CompactSpace Γ] [SeparatelyContinuousMul Γ] [Field K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :
+    FiniteDimensional K
+      (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) :=
+  U.toSubgroup.finiteDimensional_fixedPoints_of_finiteIndex
+
+/-- For a Galois extension `Ω / K`, the fixed field of an open subgroup of `Gal(Ω/K)` is finite
+over `K`. -/
+instance finiteDimensional_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
+    [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
+    FiniteDimensional K (IntermediateField.fixedField U.toSubgroup) := by
+  rw [IntermediateField.fixedField_eq_fixedPoints]
+  exact U.finiteDimensional_fixedPoints
+
+/-- For a Galois extension `Ω / K`, the fixed field of an open subgroup of `Gal(Ω/K)` has degree
+`U.toSubgroup.index` over `K`. -/
+theorem finrank_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω]
+    (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
+    Module.finrank K (IntermediateField.fixedField U.toSubgroup) = U.toSubgroup.index := by
+  rw [IntermediateField.finrank_eq_fixingSubgroup_index,
+    IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen]
+
+end OpenSubgroup

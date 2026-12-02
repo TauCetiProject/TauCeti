@@ -25,6 +25,8 @@ form, which Mathlib's ring-of-integers instance then lifts to `𝓞 (M ^ H) ⊆ 
 
 * `IsGaloisGroup.index_eq_finrank`: `H.index = Module.finrank E F`.
 * `IsGaloisGroup.fixedField`: `H` is a Galois group of `M` over `IntermediateField.fixedField H`.
+* `IsGaloisGroup.fixedField_range_toAlgAut_eq_bot`: the image of `Γ` in `Gal(Ω/K)` has fixed
+  field `⊥`.
 * `IsGaloisGroup.range_restrictScalarsHom`: the image of `Gal(M/L)` in `Gal(M/K)` under
   restriction of scalars is a Galois group of `M / L`.
 * `TauCeti.comap_toAlgAut_fixingSubgroup_fieldRange`: for a tower `K ⊆ L ⊆ Ω` and a group `Γ`
@@ -35,6 +37,14 @@ form, which Mathlib's ring-of-integers instance then lifts to `𝓞 (M ^ H) ⊆ 
 
 Built directly on Mathlib's `IsGaloisGroup.card_eq_finrank` and `Module.finrank_mul_finrank`,
 and on the faithful subgroup action and the definition of `IntermediateField.fixedField`.
+`IsGaloisGroup.fixedField_range_toAlgAut_eq_bot` is extracted from the proof of Galoisness for
+profinite Galois groups in the formalization by Levent Alpöge (with Luke Sernau) in
+`lsernau/grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026
+Anthropic, PBC), file `grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together with path,
+module, and import updates from `leanprover-community/riemann-hypothesis`
+(`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`, `dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`,
+`481bcab76c4f9e841bf6d88b2a21ab93098e69ee`, `5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and
+`b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section
@@ -79,6 +89,15 @@ theorem range_restrictScalarsHom (K L M : Type*) [Field K] [Field L] [Field M]
   exact of_mulEquiv_algEquiv (MonoidHom.ofInjective hf).symm fun h x ↦ by
     rw [Subgroup.smul_def, AlgEquiv.smul_def, ← MonoidHom.apply_ofInjective_symm hf h,
       AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
+
+/-- **The image of a Galois group fixes only the base field.** If `Γ` acts on `Ω / K` as a Galois
+group, the image of `Γ` in `Gal(Ω/K)` has fixed field `⊥`. -/
+theorem fixedField_range_toAlgAut_eq_bot (Γ K Ω : Type*) [Group Γ] [Field K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] :
+    IntermediateField.fixedField (MulSemiringAction.toAlgAut Γ K Ω).range = ⊥ := by
+  rw [← IsGaloisGroup.fixedPoints_eq_bot Γ K Ω]
+  ext x
+  simp [IntermediateField.mem_fixedField_iff, FixedPoints.mem_intermediateField_iff]
 
 end IsGaloisGroup
 

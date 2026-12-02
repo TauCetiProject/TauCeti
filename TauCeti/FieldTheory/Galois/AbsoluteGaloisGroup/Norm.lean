@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.FieldTheory.Galois.FiniteIndex
 
 /-!
 # The norm of a finite subextension as a product over the absolute Galois group

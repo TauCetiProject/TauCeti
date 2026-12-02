@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
+import TauCeti.NumberTheory.NumberField.FixedField
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Colimit
 
 /-!
@@ -96,8 +97,7 @@ theorem eventually_explicitMap1_mem_unramifiedH1
           unramifiedH1 (v.adicCompletion K) (N v) := by
   obtain ⟨U, hU⟩ := exists_openNormalSubgroup_explicitRes1_eq_zero c
   let E := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K E := finiteDimensional_fixedField_toSubgroup U.toOpenSubgroup
-  have : NumberField E := _root_.NumberField.of_module_finite K E
+  have : NumberField E := OpenSubgroup.numberField_fixedField U.toOpenSubgroup
   have hfix : U.toSubgroup = E.fixingSubgroup :=
     toSubgroup_eq_fixingSubgroup_of_fixedField_eq (U := U.toOpenSubgroup) rfl
   rw [hfix] at hU

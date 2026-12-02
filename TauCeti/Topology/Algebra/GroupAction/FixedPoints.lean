@@ -61,6 +61,18 @@ connected component of the fixed set onto the component through the image point.
   subgroup into the ambient coefficient group is continuous.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
   connected component of the fixed set onto the connected component through the image point.
+* `TauCeti.isClosed_fixingSubgroup`: the subgroup fixing a set `s` pointwise is closed whenever
+  every point in `s` has closed stabilizer.
+
+## Provenance
+
+`TauCeti.isClosed_fixingSubgroup` is extracted and generalized from the closedness of fixing
+subgroups in the formalization by Levent Alpöge (with Luke Sernau) in `lsernau/grh-lean` at
+commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC),
+file `grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together with path, module, and import
+updates from `leanprover-community/riemann-hypothesis` (`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`,
+`dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`, `481bcab76c4f9e841bf6d88b2a21ab93098e69ee`,
+`5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and `b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section
@@ -257,3 +269,18 @@ theorem image_connectedComponentIn_fixedPoints {K M N : Type*} [Monoid K] [Topol
   exact ψ.image_connectedComponentIn hx
 
 end Homeomorph
+
+namespace TauCeti
+
+/-- The subgroup fixing a set `s` pointwise is closed whenever the stabilizer of every point in `s`
+is closed. -/
+theorem isClosed_fixingSubgroup {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
+    {s : Set X} (hs : ∀ x ∈ s, IsClosed (MulAction.stabilizer G x : Set G)) :
+    IsClosed (fixingSubgroup G s : Set G) := by
+  have h_eq : (fixingSubgroup G s : Set G) = ⋂ x : s, (MulAction.stabilizer G (x : X) : Set G) := by
+    ext g
+    simp [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
+  rw [h_eq]
+  exact isClosed_iInter fun x ↦ hs x.val x.property
+
+end TauCeti

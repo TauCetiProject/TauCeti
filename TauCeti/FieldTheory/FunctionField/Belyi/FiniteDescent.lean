@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Belyi.Model.Basic
 import TauCeti.FieldTheory.FunctionField.Belyi.BaseChange
 import TauCeti.FieldTheory.Galois.ClosedSubgroup
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
@@ -248,8 +249,9 @@ theorem finiteDimensional_fieldOfModuli [IsGalois ℚ k] (c : IsoClass k) :
 moduli of a class over `ℚ` is its true orbit size. -/
 theorem finrank_fieldOfModuli_eq_trueOrbitSize [IsGalois ℚ k] (c : IsoClass k) :
     Module.finrank ℚ c.fieldOfModuli = c.trueOrbitSize := by
-  rw [fieldOfModuli_def, IntermediateField.finrank_fixedField_of_isOpen c.isOpen_stabilizer,
-    trueOrbitSize_eq_index]
+  rw [fieldOfModuli_def]
+  exact (OpenSubgroup.finrank_fixedField ⟨_, c.isOpen_stabilizer⟩).trans
+    c.trueOrbitSize_eq_index.symm
 
 /-- **Galois orbits are finite**: over a field `k` algebraic over `ℚ`, such as
 `AlgebraicClosure ℚ`, the orbit of an isomorphism class of algebraic Belyi pairs under

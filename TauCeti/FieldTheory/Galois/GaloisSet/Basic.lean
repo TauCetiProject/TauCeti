@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Transitive
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Logic.Equiv.Basic
@@ -152,9 +153,9 @@ theorem fixingSubgroup_fixedField_stabilizer (ρ : GaloisSet K n) (i : Fin n) :
 theorem finiteDimensional_fixedField_stabilizer (ρ : GaloisSet K n) (i : Fin n) :
     letI := ρ.mulAction
     FiniteDimensional K (IntermediateField.fixedField
-      (MulAction.stabilizer (SeparableClosure K ≃ₐ[K] SeparableClosure K) i)) := by
+      (MulAction.stabilizer (SeparableClosure K ≃ₐ[K] SeparableClosure K) i)) :=
   let := ρ.mulAction
-  exact IntermediateField.finiteDimensional_fixedField_of_isOpen (ρ.isOpen_stabilizer i)
+  OpenSubgroup.finiteDimensional_fixedField ⟨_, ρ.isOpen_stabilizer i⟩
 
 /-- The degree of the fixed field of a point stabilizer is the size of its orbit. -/
 theorem finrank_fixedField_stabilizer (ρ : GaloisSet K n) (i : Fin n) :
