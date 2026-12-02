@@ -58,14 +58,14 @@ inertia,
 
 The index formula `index_p(f_X) = 2 #{α ∈ Φ⁺ | α(p) ≠ 0, α(X) α(p) > 0}` is the one behind Bott's
 computation of the homology of flag manifolds. The decomposition, its positivity and the dimension
-of the planes are hypotheses here; the formulas themselves are linear algebra over an ordered
-field and use neither the invariance nor the symmetry of `B`.
+of the planes are hypotheses here; the height-Hessian formulas themselves are linear algebra over
+an ordered field and use neither the invariance nor the symmetry of `B`.
 
-The same decomposition computes the Kirillov form `(Z, Z') ↦ B p ⁅Z, Z'⁆` of `B p`, `p ∈ t`, on
-the sum of the root planes: it is `Σ α_i(p) B(J_i u_i, v_i)` on `Σ u_i` and `Σ v_i`
-(`TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`), it pairs `t` with the planes to zero
-(`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`), and it is nondegenerate on the
-planes when `p` is regular, `α_i(p) ≠ 0` for every `i`
+For an invariant `B`, the same decomposition computes the Kirillov form `(Z, Z') ↦ B p ⁅Z, Z'⁆`
+of `B p`, `p ∈ t`, on the sum of the root planes: it is `Σ α_i(p) B(J_i u_i, v_i)` on `Σ u_i` and
+`Σ v_i` (`TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`), it pairs `t` with the planes to
+zero (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`), and it is nondegenerate on
+the planes when `p` is regular, `α_i(p) ≠ 0` for every `i`
 (`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`). This is the linear
 algebra of the symplectic cross-section of a Hamiltonian action, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection`.
@@ -281,10 +281,12 @@ planes, which a nonzero root makes orthogonal to `p`, while a zero root kills `Z
 theorem apply_lie_eq_zero_of_mem_iSup [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
     (hB : B.lieInvariant L) (p : t) {H : L} (hH : H ∈ t) {Z : L}
     (hZ : Z ∈ ⨆ i, E i) : B p ⁅H, Z⁆ = 0 := by
-  refine Submodule.iSup_induction E (motive := fun Z ↦ B p ⁅H, Z⁆ = 0) hZ (fun i v hv ↦ ?_)
-    (by rw [lie_zero, map_zero]) fun Z Z' hZ hZ' ↦ by rw [lie_add, map_add, hZ, hZ', add_zero]
-  rw [show ⁅H, v⁆ = α i ⟨H, hH⟩ • (J i ⟨v, hv⟩ : L) from (hD.isRootPlane i).lie_apply ⟨H, hH⟩
-    ⟨v, hv⟩, map_smul]
+  lift H to t using hH
+  refine Submodule.iSup_induction E (motive := fun Z ↦ B p ⁅(H : L), Z⁆ = 0) hZ
+    (fun i v hv ↦ ?_) (by rw [lie_zero, map_zero])
+    fun Z Z' hZ hZ' ↦ by rw [lie_add, map_add, hZ, hZ', add_zero]
+  lift v to E i using hv
+  rw [(hD.isRootPlane i).lie_apply H v, map_smul]
   rcases eq_or_ne (α i) 0 with hα | hα
   · rw [hα, LinearMap.zero_apply, zero_smul]
   · rw [(hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB hα
@@ -518,16 +520,12 @@ theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecompo
   have hval := h (∑ i, (v i : L))
     (Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i (v i).property)
   rw [hD.apply_lie_sum_sum hB] at hval
-  simp only [v, SetLike.val_smul, map_smul, smul_eq_mul, (hD.isRootPlane _).apply_map_map]
-    at hval
-  have hnonneg (i : ι) : 0 ≤ α i p * (α i p * B (u i) (u i)) := by
-    rw [← mul_assoc, ← pow_two]
-    exact mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)
-  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnonneg i] at hval
-  refine Finset.sum_eq_zero fun i _ ↦ hD.eq_zero_of_apply_self_eq_zero (u i).property ?_
-  have hi := hval i (Finset.mem_univ i)
-  rw [← mul_assoc, ← pow_two] at hi
-  exact (mul_eq_zero.1 hi).resolve_left (pow_ne_zero 2 (hp i))
+  simp only [v, SetLike.val_smul, map_smul, smul_eq_mul, (hD.isRootPlane _).apply_map_map,
+    ← mul_assoc, ← pow_two] at hval
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+    mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)] at hval
+  exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (u i).property <|
+    (mul_eq_zero.1 (hval i hi)).resolve_left (pow_ne_zero 2 (hp i))
 
 end IsRootPlaneDecomposition
 
