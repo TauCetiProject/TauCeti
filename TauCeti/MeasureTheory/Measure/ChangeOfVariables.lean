@@ -212,7 +212,7 @@ theorem lintegral_comp_rnDeriv_map_restrict [SigmaFinite ρ] [SigmaFinite σ] {T
 /-- If `T` is measurable on a measurable set `S` and every measurable `s ⊆ S` has image of
 `σ`-measure `∫⁻ x in s, J x ∂ρ`, then `T` pushes `ρ` restricted to `S` with density `J` forward to
 `σ` restricted to `T '' S`. -/
-theorem map_withDensity_eq_restrict_image [SFinite ρ] {T : X → Y} {S : Set X} {J : X → ℝ≥0∞}
+theorem map_withDensity_eq_restrict_image {T : X → Y} {S : Set X} {J : X → ℝ≥0∞}
     (hSm : MeasurableSet S) (hT : Measurable (S.domRestrict T))
     (hcov : ∀ s, MeasurableSet s → s ⊆ S → σ (T '' s) = ∫⁻ x in s, J x ∂ρ) :
     ((ρ.restrict S).withDensity J).map T = σ.restrict (T '' S) := by
@@ -225,8 +225,8 @@ theorem map_withDensity_eq_restrict_image [SFinite ρ] {T : X → Y} {S : Set X}
     rw [Set.domRestrict_eq, Set.preimage_comp] at hTA
     rw [inter_comm, ← Subtype.image_preimage_coe]
     exact hSm.subtype_image hTA
-  rw [map_apply_of_aemeasurable hTa hA, withDensity_apply', restrict_restrict' hSm,
-    restrict_apply hA, ← image_preimage_inter]
+  rw [map_apply_of_aemeasurable hTa hA, ← restrict_withDensity hSm, restrict_apply' hSm,
+    withDensity_apply _ hpre, restrict_apply hA, ← image_preimage_inter]
   exact (hcov _ hpre inter_subset_right).symm
 
 end MeasureTheory.Measure
