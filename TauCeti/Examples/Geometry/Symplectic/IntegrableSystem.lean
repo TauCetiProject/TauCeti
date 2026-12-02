@@ -15,12 +15,11 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 On `ℝ⁴ = (ℝ × ℝ) × (ℝ × ℝ)`, with coordinates `((q₁, p₁), (q₂, p₂))` and the symplectic form
 `ω = dq₁ ∧ dp₁ + dq₂ ∧ dp₂`
 (`TauCeti.Examples.HamiltonianVectorField.prodStdSymplecticForm`), the Hamiltonian vector fields
-of the first coordinates are `X_{q₁} = -∂_{p₁}` and `X_{p₁} = ∂_{q₁}`
-(`hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst`,
-`hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst`), and `{q₁, p₁} = 1`
-(`poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst`). These coordinates show that
-two hypotheses of the theory of integrable systems cannot be dropped. All declarations are in the
-namespace `TauCeti.Examples.IntegrableSystem`.
+of the first coordinates are `X_{q₁} = -∂_{p₁}` and `X_{p₁} = ∂_{q₁}`, and `{q₁, p₁} = 1`
+(`poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst`, in the namespace
+`TauCeti.Examples.HamiltonianVectorField`). These coordinates show that two hypotheses of the
+theory of integrable systems cannot be dropped. All declarations of this file are in the namespace
+`TauCeti.Examples.IntegrableSystem`.
 
 * **The dimension clause of an integrable system.** The single function `F = q₁`
   (`firstPosition`) is smooth, Poisson-commutes with itself and is regular at every point
@@ -36,10 +35,10 @@ namespace `TauCeti.Examples.IntegrableSystem`.
   `p₁` (`firstPair`) have independent differentials at every point (`isRegularPoint_firstPair`),
   but they do not Poisson-commute. Momenta of a Darboux chart Poisson-commute
   (`TauCeti.SmoothTwoForm.IsDarbouxChart.poissonBracket_eq_zero_of_eqOn_snd`), so `q₁` and `p₁`
-  are never both momenta of a Darboux chart (`not_eqOn_snd_fst_of_eqOn_fst_fst`). In particular no
-  Darboux chart has momenta `(q₁, p₁)` (`not_exists_isDarbouxChart_snd_eq_firstPair`): the
-  hypothesis of `TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_snd_castAdd_eq` that the
-  functions Poisson-commute is not removable.
+  are never both momenta of a Darboux chart (`not_eqOn_snd_comp_fst_of_eqOn_fst_comp_fst`). In
+  particular no Darboux chart has momenta `(q₁, p₁)` (`not_exists_isDarbouxChart_snd_eq_firstPair`):
+  the hypothesis of `TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_snd_castAdd_eq` that
+  the functions Poisson-commute is not removable.
 
 ## References
 
@@ -62,49 +61,6 @@ open HamiltonianVectorField
 
 /-- The phase space `ℝ⁴ = (ℝ × ℝ) × (ℝ × ℝ)`, with coordinates `((q₁, p₁), (q₂, p₂))`. -/
 local notation "ℝ⁴" => (ℝ × ℝ) × (ℝ × ℝ)
-
-/-! ### The Hamiltonian vector fields of the first coordinates -/
-
-/-- The form `dq₁ ∧ dp₁ + dq₂ ∧ dp₂` on `ℝ⁴` is nondegenerate. -/
-theorem isNondegenerate_prodStdSymplecticForm : prodStdSymplecticForm.IsNondegenerate :=
-  SymplecticForm.isNondegenerate_constSmooth _
-
-/-- The Hamiltonian vector field of the position `q₁` on `ℝ⁴` is `X_{q₁} = -∂_{p₁}`. -/
-theorem hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst :
-    prodStdSymplecticForm.hamiltonianVectorField (fun y : ℝ⁴ ↦ y.1.1) =
-      fun _ ↦ (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
-  -- The position `q₁` is the linear function `ω(-∂_{p₁}, ·)`.
-  have h : (fun y : ℝ⁴ ↦ y.1.1) = fun y ↦ (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm
-      (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
-    funext y
-    simp
-  rw [SymplecticForm.hamiltonianVectorField_constSmooth, h]
-  exact funext fun x ↦ SymplecticForm.hamiltonianVectorField_apply_left _ _ x
-
-/-- The Hamiltonian vector field of the momentum `p₁` on `ℝ⁴` is `X_{p₁} = ∂_{q₁}`. -/
-theorem hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst :
-    prodStdSymplecticForm.hamiltonianVectorField (fun y : ℝ⁴ ↦ y.1.2) =
-      fun _ ↦ (((1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
-  -- The momentum `p₁` is the linear function `ω(∂_{q₁}, ·)`.
-  have h : (fun y : ℝ⁴ ↦ y.1.2) = fun y ↦ (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm
-      (((1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
-    funext y
-    simp
-  rw [SymplecticForm.hamiltonianVectorField_constSmooth, h]
-  exact funext fun x ↦ SymplecticForm.hamiltonianVectorField_apply_left _ _ x
-
-/-- **The canonical relation on `ℝ⁴`.** The Poisson bracket of the first position and momentum is
-`{q₁, p₁} = 1`. -/
-theorem poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst (x : ℝ⁴) :
-    prodStdSymplecticForm.poissonBracket (fun y : ℝ⁴ ↦ y.1.1) (fun y ↦ y.1.2) x = 1 := by
-  have hd : fderiv ℝ (fun y : ℝ⁴ ↦ y.1.1) x = (fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ)) :=
-    ((fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ))).fderiv
-  rw [SmoothTwoForm.poissonBracket_eq_mvfderiv,
-    hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst]
-  -- `{q₁, p₁} = dq₁(X_{p₁}) = dq₁(∂_{q₁})`.
-  refine (mvfderiv_eq_fderiv_apply (fun y : ℝ⁴ ↦ y.1.1) x _).trans ?_
-  rw [hd]
-  simp
 
 /-! ### One integral in two degrees of freedom -/
 
@@ -167,6 +123,8 @@ theorem orthogonal_ker_mfderiv_firstPosition (x : ℝ⁴) :
     (contMDiff_firstPosition.mdifferentiableAt (by simp)), Set.range_unique]
   simp only [firstPosition_apply]
   rw [hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst]
+  -- The constant field evaluated at `x` is `-∂_{p₁}`, and the tangent space
+  -- `TangentSpace 𝓘(ℝ, ℝ⁴) x` is `ℝ⁴` itself, so both sides are the same span.
   rfl
 
 /-- **The levels of `q₁` are coisotropic.** -/
@@ -207,7 +165,7 @@ theorem fderiv_firstPair (x : ℝ⁴) :
   convert (ContinuousLinearMap.pi ![(fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ)),
     (snd ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ))]).fderiv using 2
   funext y i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [ContinuousLinearMap.pi_apply]
 
 /-- The pair `(q₁, p₁)` is smooth. -/
 theorem contMDiff_firstPair : ContMDiff 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, Fin 2 → ℝ) ∞ firstPair := by
@@ -226,7 +184,7 @@ theorem isRegularPoint_firstPair (x : ℝ⁴) :
 /-- **`q₁` and `p₁` are never both momenta of a Darboux chart.** If, on the source of a Darboux
 chart of `ℝ⁴` containing a point, `q₁` is the momentum `pᵢ`, then `p₁` is not the momentum `pⱼ`:
 momenta Poisson-commute, while `{q₁, p₁} = 1`. -/
-theorem not_eqOn_snd_fst_of_eqOn_fst_fst {ι : Type*} [Fintype ι]
+theorem not_eqOn_snd_comp_fst_of_eqOn_fst_comp_fst {ι : Type*} [Fintype ι]
     {chart : PartialDiffeomorph 𝓘(ℝ, ℝ⁴) 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) ℝ⁴ ((ι → ℝ) × (ι → ℝ)) ∞}
     (hform : prodStdSymplecticForm.IsDarbouxChart chart) {x : ℝ⁴} (hx : x ∈ chart.source)
     {i j : ι} (hq : EqOn (fun y : ℝ⁴ ↦ y.1.1) (fun z ↦ (chart z).2 i) chart.source) :
@@ -244,7 +202,7 @@ theorem not_exists_isDarbouxChart_snd_eq_firstPair (x : ℝ⁴) :
       x ∈ chart.source ∧ (∀ y ∈ chart.source, ∀ i, (chart y).2 i = firstPair y i) ∧
         prodStdSymplecticForm.IsDarbouxChart chart := by
   rintro ⟨chart, hx, hsnd, hform⟩
-  exact not_eqOn_snd_fst_of_eqOn_fst_fst hform hx (i := 0) (j := 1)
+  exact not_eqOn_snd_comp_fst_of_eqOn_fst_comp_fst hform hx (i := 0) (j := 1)
     (fun y hy ↦ ((hsnd y hy 0).trans (firstPair_zero y)).symm)
     (fun y hy ↦ ((hsnd y hy 1).trans (firstPair_one y)).symm)
 
