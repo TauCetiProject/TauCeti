@@ -186,13 +186,9 @@ theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type v} [NormedAddCommGroup 
       (∀ x ∈ K, ‖Complex.exp (q (s, x) / a)‖ ≤ D) →
       (‖a‖ * (1 + ‖b‖)) ^ M *
         ‖𝓕 (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
-  let down : ULift.{u} T →L[ℝ] T :=
-    { toFun := ULift.down
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      cont := continuous_uliftDown }
   have hproj : ContDiff ℝ ∞ (fun p : ULift.{u} T × E ↦ (p.1.down, p.2)) :=
-    (down.contDiff.comp contDiff_fst).prodMk contDiff_snd
+    (((ContinuousLinearEquiv.ulift : ULift.{u} T ≃L[ℝ] T).toContinuousLinearMap).contDiff.comp
+      contDiff_fst).prodMk contDiff_snd
   obtain ⟨C, hC_nonneg, hC⟩ := exists_pow_mul_norm_fourier_exp_div_le_aux (E := E)
     (T := ULift.{u} T) (hS.image continuous_uliftUp) hA hK M (hc.comp hproj) (hq.comp hproj)
     (by rintro _ ⟨s, hs, rfl⟩ x hx; exact h_zero s hs x hx)
