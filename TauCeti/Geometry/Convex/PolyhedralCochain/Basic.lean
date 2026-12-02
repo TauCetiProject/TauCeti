@@ -428,14 +428,6 @@ theorem map_comp (g : E' →ₗ[R] E'') (f : E →ₗ[R] E') :
   ext σ c
   simp
 
-/-- A surjective coefficient map lifts every cochain along a finite presentation. -/
-theorem map_surjective (f : E →ₗ[R] E') (hf : Function.Surjective f) :
-    Function.Surjective (map (h := h) (k := k) f) := by
-  intro x
-  obtain ⟨a, rfl⟩ := ofFinsupp_surjective x
-  obtain ⟨b, hb⟩ := Finsupp.mapRange_surjective f f.map_zero hf a
-  exact ⟨ofFinsupp b, by rw [map_ofFinsupp]; exact congrArg ofFinsupp hb⟩
-
 /-- A linear equivalence of coefficients induces a linear equivalence of cochains. -/
 def mapEquiv (e : E ≃ₗ[R] E') :
     PolyhedralCochain R h E k ≃ₗ[R] PolyhedralCochain R h E' k :=
@@ -446,14 +438,13 @@ def mapEquiv (e : E ≃ₗ[R] E') :
 @[simp]
 theorem mapEquiv_apply (e : E ≃ₗ[R] E') (x : PolyhedralCochain R h E k) :
     mapEquiv e x = map e.toLinearMap x := by
-  unfold mapEquiv
-  rfl
+  rw [mapEquiv, LinearEquiv.coe_ofLinearMap]
 
 @[simp]
 theorem mapEquiv_symm (e : E ≃ₗ[R] E') :
     (mapEquiv (h := h) (k := k) e).symm = mapEquiv e.symm := by
-  unfold mapEquiv
-  rfl
+  ext x
+  rw [mapEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, mapEquiv_apply]
 
 end map
 
