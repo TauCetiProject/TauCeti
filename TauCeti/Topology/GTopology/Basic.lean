@@ -260,15 +260,20 @@ theorem coverPreserving_functor_iff {φ : B' → B} (hφ : Monotone φ) :
     CoverPreserving G'.grothendieckTopology G.grothendieckTopology hφ.functor ↔
       ∀ {V S}, G'.Covers V S → ∃ T, G.Covers (φ V) T ∧ ∀ Z ∈ T, ∃ W ∈ S, Z ≤ φ W := by
   refine ⟨fun h {V S} hS ↦ ?_, fun h ↦ ⟨fun {V R} hR ↦ ?_⟩⟩
-  · obtain ⟨T, hT, hTS⟩ := h.cover_preserve ⟨S, hS, Sieve.le_generate _⟩
+  · obtain ⟨T, hT, hTS⟩ := (mem_grothendieckTopology_iff G).mp <|
+      h.cover_preserve ((mem_grothendieckTopology_iff G').mpr ⟨S, hS, Sieve.le_generate _⟩)
     refine ⟨T, hT, fun Z hZ ↦ ?_⟩
-    obtain ⟨W', _, k, ⟨W, i, _, hW, -⟩, -⟩ := hTS _ (homOfLE (G.subset hT Z hZ)) hZ
+    obtain ⟨W', _, k, hW', -⟩ :=
+      hTS _ (homOfLE (G.subset hT Z hZ)) ((coverPresieve_apply _ _).mpr hZ)
+    simp only [Sieve.generate_apply, coverPresieve_apply] at hW'
+    obtain ⟨W, i, _, hW, -⟩ := hW'
     exact ⟨W, hW, (leOfHom k).trans (hφ (leOfHom i))⟩
-  · obtain ⟨S, hS, hSR⟩ := hR
+  · obtain ⟨S, hS, hSR⟩ := (mem_grothendieckTopology_iff G').mp hR
     obtain ⟨T, hT, hTS⟩ := h hS
-    refine ⟨T, hT, fun Z _ hZ ↦ ?_⟩
-    obtain ⟨W, hW, hZW⟩ := hTS Z hZ
-    exact ⟨W, homOfLE (G'.subset hS W hW), homOfLE hZW, hSR _ _ hW, Subsingleton.elim _ _⟩
+    refine (mem_grothendieckTopology_iff G).mpr ⟨T, hT, fun Z _ hZ ↦ ?_⟩
+    obtain ⟨W, hW, hZW⟩ := hTS Z ((coverPresieve_apply _ _).mp hZ)
+    exact ⟨W, homOfLE (G'.subset hS W hW), homOfLE hZW,
+      hSR _ _ ((coverPresieve_apply _ _).mpr hW), Subsingleton.elim _ _⟩
 
 end CoverPreserving
 
