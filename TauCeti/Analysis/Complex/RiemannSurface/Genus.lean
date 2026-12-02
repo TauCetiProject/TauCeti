@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -26,7 +25,8 @@ the finite-CW Euler-characteristic library. This file connects it to the complex
 Given `χ = 2 - 2 · genus` on both sides, the branched-cover formula
 `χ(X) = deg f · χ(Y) - R(f)` becomes the Riemann–Hurwitz formula in genus form
 `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`
-(`TauCeti.RiemannSurface.FiniteHolomorphicMap.two_mul_genus_sub_two_eq_of_eulerChar_eq`).
+(`TauCeti.RiemannSurface.FiniteHolomorphicMap.two_mul_genus_sub_two_eq_of_eulerChar_eq`, in
+`TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic`).
 
 Every compact connected Hausdorff Riemann surface satisfies `χ(X) = 2 - 2 · genus X`
 (`TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`). For `X : Type` this is read off a
@@ -60,8 +60,6 @@ the topological Riemann–Hurwitz formula over the sphere gives `χ(X) = 2` and 
 
 ## Main results
 
-* `TauCeti.RiemannSurface.FiniteHolomorphicMap.two_mul_genus_sub_two_eq_of_eulerChar_eq`:
-  Riemann–Hurwitz in genus form, for surfaces satisfying `χ = 2 - 2 · genus`.
 * `TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`: `χ(X) = 2 - 2 · genus X` for a
   compact connected Riemann surface.
 * `TauCeti.RiemannSurface.riemannHurwitz`: the Riemann–Hurwitz formula
@@ -81,9 +79,9 @@ the topological Riemann–Hurwitz formula over the sphere gives `χ(X) = 2` and 
 
 ## Checks
 
-* `TauCeti.RiemannSurface.genus_onePoint_complex`: the Riemann sphere has genus `0`.
-
-The level-one modular curve has genus `0`: see
+The Riemann sphere and the level-one modular curve have genus `0`: see
+`TauCeti.RiemannSurface.genus_onePoint_complex` (in
+`TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus`) and
 `TauCeti.ModularGroup.genus_compactifiedQuotient`.
 
 ## References
@@ -105,34 +103,6 @@ universe u
 namespace TauCeti
 
 namespace RiemannSurface
-
-namespace FiniteHolomorphicMap
-
-variable {X Y : Type u} [TopologicalSpace X] [ChartedSpace ℂ X]
-  [TopologicalSpace Y] [ChartedSpace ℂ Y]
-  [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
-  [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
-  (f : FiniteHolomorphicMap X Y)
-
-/-- **Riemann--Hurwitz in genus form**, for compact Riemann surfaces whose Euler numbers are
-`2 - 2 · genus`: if `χ(X) = 2 - 2 · genus X` and `χ(Y) = 2 - 2 · genus Y`, then
-`2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`, where `R(f)` is the ramification degree. The
-two Euler-number hypotheses hold for every compact connected Riemann surface
-(`TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`), which gives
-`TauCeti.RiemannSurface.riemannHurwitz`; here `X` need not be connected. -/
-theorem two_mul_genus_sub_two_eq_of_eulerChar_eq (hX : eulerChar X = 2 - 2 * genus X)
-    (hY : @eulerChar Y _ f.finiteCWType_codomain = 2 - 2 * @genus Y _ f.finiteCWType_codomain) :
-    2 * (genus X : ℤ) - 2 =
-      degree f * (2 * (@genus Y _ f.finiteCWType_codomain : ℤ) - 2) + ramificationDegree f := by
-  linear_combination -f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree + hX -
-    (degree f : ℤ) * hY
-
-end FiniteHolomorphicMap
-
-/-- **The Riemann sphere has genus `0`**: its Euler characteristic is `2`. -/
-@[simp]
-theorem genus_onePoint_complex : genus (OnePoint ℂ) = 0 :=
-  genus_eq_of_eulerChar_eq (by rw [eulerChar_onePoint, Complex.finrank_real_complex]; norm_num)
 
 section AnalyticGenus
 

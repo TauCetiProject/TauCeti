@@ -25,6 +25,8 @@ condition on the flat segment.
 * `TauCeti.euclideanHausdorffMeasure_halfDiscFlatSegment`: the flat segment has length `2 r`.
 * `TauCeti.eqOn_halfDiscFlatSegment_of_ae_eq`: continuous functions that agree almost everywhere
   on the flat segment agree on it.
+* `TauCeti.measurePreserving_toLp_zero_halfDiscFlatSegment`: the parametrization of the flat
+  segment preserves its measure from the Lebesgue diameter interval.
 * `TauCeti.restrict_frontier_restrict_halfDiscFlatSegment`: surface measure on the frontier of
   the half-disc, restricted to the flat segment, is surface measure on the flat segment.
 -/
@@ -53,6 +55,15 @@ theorem euclideanHausdorffMeasure_restrict_halfDiscFlatSegment (r : ℝ) :
     Measure.restrict_restrict (measurableSet_halfDiscFlatSegment r), inter_eq_left.2]
   rw [← image_Icc_eq_halfDiscFlatSegment]
   exact image_subset_range _ _
+
+/-- Parametrizing the flat segment by its tangential coordinate sends Lebesgue measure on the
+closed diameter interval to the restricted Hausdorff surface measure. -/
+theorem measurePreserving_toLp_zero_halfDiscFlatSegment (r : ℝ) :
+    MeasurePreserving (fun t : ℝ ↦ WithLp.toLp 2 ((0 : ℝ), t))
+      (volume.restrict (Icc (-r) r))
+      ((μHE[1] : Measure (WithLp 2 (ℝ × ℝ))).restrict (halfDiscFlatSegment r)) := by
+  refine ⟨(WithLp.isometry_toLp_prodMk_left 2 (β := ℝ) (0 : ℝ)).continuous.measurable, ?_⟩
+  rw [euclideanHausdorffMeasure_restrict_halfDiscFlatSegment]
 
 /-- The flat segment of the half-disc of radius `r` has length `2 r`. -/
 theorem euclideanHausdorffMeasure_halfDiscFlatSegment (r : ℝ) :

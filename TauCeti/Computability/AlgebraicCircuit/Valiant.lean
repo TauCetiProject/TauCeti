@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MvPolynomial.Rename
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import TauCeti.Computability.AlgebraicCircuit.Basic
+
+/-!
+# Valiant's classes VP and VNP
+
+A family of polynomials `f : PolyFamily R` has, for each `n : ℕ`, a number of variables
+`f.nvars n` and a polynomial `f.poly n` in the variables `Fin (f.nvars n)`. Valiant's class
+`VP R` consists of the families for which one polynomial `p` with natural coefficients bounds,
+at every `n`, the number of variables, the total degree, and the number of gates of a circuit
+computing the `n`-th member. The bounds by a `Polynomial ℕ` follow Mathlib's polynomial-time
+Turing machines (`Turing.TM2ComputableInPolyTime`).
+
+The class `VNP R` consists of the families obtained from one in `VP R` by a subset sum: the
+`n`-th member is `subsetSum g` for the `n`-th member `g` of the family in `VP R`, in
+`f.nvars n + r` variables. For each subset `S` of the last `r` variables, `subsetSum g` sets the
+variables of `S` to `1` and the other `r - |S|` to `0`, and it adds the `2 ^ r` results. This is
+a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subsetSum`.
+
+## Main declarations
+
+* `TauCeti.subsetSum`: the sum of the substitutions of the `0`/`1` values for the last `r`
+  variables, as an `R`-linear map.
+* `TauCeti.PolyFamily`: families of polynomials indexed by `ℕ`.
+* `TauCeti.VP`, `TauCeti.VNP`: Valiant's classes.
+* `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
+
+## References
+
+* P. Bürgisser, *Completeness classes in algebraic complexity theory*, arXiv:2406.06217v1
+  (2024), Def. 2.9, p. 6, and Def. 2.25, p. 12 (over a field).
+* R. Saptharishi, *A survey of lower bounds in arithmetic circuit complexity*, version 9.0.3,
+  Def. 3.1, p. 25, and Def. 3.2, p. 27.
+-/
+
+public section
+
+noncomputable section
+
+open MvPolynomial
+
+namespace TauCeti
+
+universe v
+
+variable {R : Type v} [CommSemiring R]
+
+section SubsetSum
+
+variable {m r : ℕ}
+
+/-- The subset sum of a polynomial in `m + r` variables: for every subset `S` of the last `r`
+variables, those in `S` are set to `1` and the other `r - |S|` to `0`, and the `2 ^ r` results,
+polynomials in the first `m` variables, are added. -/
+def subsetSum : MvPolynomial (Fin (m + r)) R →ₗ[R] MvPolynomial (Fin m) R :=
+  ∑ S : Finset (Fin r), (aeval (Fin.append X fun i ↦ if i ∈ S then 1 else 0)).toLinearMap
+
+theorem subsetSum_apply (g : MvPolynomial (Fin (m + r)) R) :
+    subsetSum g = ∑ S : Finset (Fin r), aeval (Fin.append X fun i ↦ if i ∈ S then 1 else 0) g := by
+  simp [subsetSum]
+
+/-- With no summed variables the subset sum is the identity. -/
+@[simp]
+theorem subsetSum_eq_self (g : MvPolynomial (Fin (m + 0)) R) : subsetSum g = g := by
+  rw [subsetSum_apply, Fintype.sum_unique]
+  convert aeval_X_left_apply g
+  exact Fin.append_right_nil _ _ rfl
+
+/-- The subset sum of a constant `a` is `2 ^ r * C a`, one copy of `C a` for each subset of the
+summed variables. -/
+@[simp]
+theorem subsetSum_C (a : R) : subsetSum (C a : MvPolynomial (Fin (m + r)) R) = 2 ^ r * C a := by
+  simp [subsetSum_apply, Fintype.card_finset]
+
+/-- The subset sum of `1` is `2 ^ r`, the number of subsets of the summed variables. -/
+@[simp]
+theorem subsetSum_one : subsetSum (1 : MvPolynomial (Fin (m + r)) R) = 2 ^ r := by
+  simpa using subsetSum_C (m := m) (r := r) (1 : R)
+
+end SubsetSum
+
+/-- A family of polynomials over `R`: for each `n : ℕ`, a number `nvars n` of variables and a
+polynomial `poly n` in the variables `Fin (nvars n)`. -/
+structure PolyFamily (R : Type v) [CommSemiring R] where
+  /-- The number of variables of the `n`-th member. -/
+  nvars : ℕ → ℕ
+  /-- The `n`-th member. -/
+  poly : ∀ n, MvPolynomial (Fin (nvars n)) R
+
+/-- Valiant's class `VP R`: one polynomial `p` with natural coefficients bounds, at every `n`,
+the number of variables of the `n`-th member, its total degree, and the number of gates of a
+circuit computing it. -/
+def VP (R : Type v) [CommSemiring R] : Set (PolyFamily R) :=
+  {f | ∃ p : Polynomial ℕ, ∀ n, f.nvars n ≤ p.eval n ∧ (f.poly n).totalDegree ≤ p.eval n ∧
+    Computes (f.poly n) (p.eval n)}
+
+/-- Valiant's class `VNP R`: the families `f` for which some family `g` in `VP R` has, at every
+`n`, `f.nvars n + r` variables for some `r`, and the subset sum of its `n`-th member over the last
+`r` variables is the `n`-th member of `f`. -/
+def VNP (R : Type v) [CommSemiring R] : Set (PolyFamily R) :=
+  {f | ∃ g ∈ VP R, ∀ n, ∃ (r : ℕ) (h : g.nvars n = f.nvars n + r),
+    f.poly n = subsetSum (rename (finCongr h) (g.poly n))}
+
+theorem mem_VP_iff {f : PolyFamily R} :
+    f ∈ VP R ↔ ∃ p : Polynomial ℕ, ∀ n, f.nvars n ≤ p.eval n ∧
+      (f.poly n).totalDegree ≤ p.eval n ∧ Computes (f.poly n) (p.eval n) :=
+  Iff.rfl
+
+theorem mem_VNP_iff {f : PolyFamily R} :
+    f ∈ VNP R ↔ ∃ g ∈ VP R, ∀ n, ∃ (r : ℕ) (h : g.nvars n = f.nvars n + r),
+      f.poly n = subsetSum (rename (finCongr h) (g.poly n)) :=
+  Iff.rfl
+
+/-- Every family in `VP R` is in `VNP R`: it is its own subset sum over no variables. -/
+theorem VP_subset_VNP : VP R ⊆ VNP R :=
+  fun f hf ↦ ⟨f, hf, fun n ↦ ⟨0, rfl, by simp [finCongr_refl, rename_id]⟩⟩
+
+end TauCeti
