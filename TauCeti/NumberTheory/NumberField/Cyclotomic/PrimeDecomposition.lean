@@ -16,8 +16,7 @@ import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.Quadratic.Frobenius
-import TauCeti.NumberTheory.NumberField.RamifiedPrimes
-import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.NumberTheory.NumberField.Quadratic.Inert
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -61,10 +60,9 @@ theorem smul_eq_self_iff_exists_pow_restrictNormal_and_autToPow (hζ : IsPrimiti
     IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension ℚ K E {n}
   have hQ : Q ≠ ⊥ := ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)})
     (by simpa using hp.ne_zero) Q
-  have : (Q.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
-    ⟨by rw [under_under, ← Q.over_def (span {(p : ℤ)})]⟩
   have hun : (Q.under (𝓞 K)).ramificationIdx ℤ = 1 :=
-    ((coprime_natAbs_discr_iff_isUnramifiedIn (K := K) hp).mp hdisc).ramificationIdx_eq_one ‹_›
+    ((coprime_natAbs_discr_iff_isUnramifiedIn (K := K) hp).mp hdisc).ramificationIdx_eq_one
+      inferInstance
   have : Algebra.IsUnramifiedAt ℤ (Q.under (𝓞 K)) := ramificationIdx_eq_one_iff.mp hun
   have : Algebra.IsUnramifiedAt (𝓞 ℚ) (Q.under (𝓞 K)) :=
     ramificationIdx_eq_one_iff.mp (by rwa [ramificationIdx_ringOfIntegers_rat_eq_int])
@@ -105,7 +103,7 @@ theorem smul_eq_complexConjugationAt_pow_smul_iff_of_inert (hζ : IsPrimitiveRoo
     σ • Q = (complexConjugationAt ℚ w hw) ^ i • Q ↔
       ∃ j : ℕ, j ≡ i [MOD 2] ∧ hζ.autToPow ℚ (σ.restrictScalars ℚ) =
         (-ZMod.unitOfCoprime p hn) ^ j := by
-  set c := complexConjugationAt ℚ w hw
+  set c := complexConjugationAt ℚ w hw with hc_def
   let r := AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := E) K
   set g := σ.restrictScalars ℚ
   have hrg : r g = 1 := (AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one
@@ -113,24 +111,17 @@ theorem smul_eq_complexConjugationAt_pow_smul_iff_of_inert (hζ : IsPrimitiveRoo
   have hr (a : E ≃ₐ[ℚ] E) : r a = a.restrictNormal K :=
     AlgEquiv.restrictNormalHom_apply_eq_restrictNormal ℚ K E a
   have hrc : orderOf (r c) = 2 := by
-    rw [hr, complexConjugationAt_restrictNormal_of_isComplex ℚ w hw hv,
+    rw [hr, hc_def, complexConjugationAt_restrictNormal_of_isComplex ℚ w hw hv,
       orderOf_complexConjugationAt]
   have hc : hζ.autToPow ℚ c = -1 := hζ.autToPow_complexConjugationAt w hw
   have hact : g • Q = σ • Q := AlgEquiv.restrictScalars_smul_ideal σ Q
   have hdisc : (discr K).natAbs.Coprime p := by
-    have : (Q.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
-      ⟨by rw [under_under, ← Q.over_def (span {(p : ℤ)})]⟩
-    have hle := TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank
-      ℤ (Q.under (𝓞 K))
-    rw [hdeg, RingOfIntegers.rank, Algebra.IsQuadraticExtension.finrank_eq_two ℚ K] at hle
-    have hpos := Ideal.ramificationIdx_pos ℤ (Q.under (𝓞 K))
     apply (coprime_natAbs_discr_iff_isUnramifiedIn hp).mpr
-    rw [Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one]
-    intro P _ hP
-    rw [ramificationIdx_eq_of_isGaloisGroup (span {(p : ℤ)}) P (Q.under (𝓞 K)) Gal(K/ℚ)]
-    omega
+    rw [(Q.under (𝓞 K)).over_def (span {(p : ℤ)})]
+    exact (Q.under (𝓞 K)).isUnramifiedIn_of_inertiaDeg_eq_two
+      (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K) hdeg
   have hfrob : IsArithFrobAt ℤ (c.restrictNormal K) (Q.under (𝓞 K)) := by
-    rw [show c = complexConjugationAt ℚ w hw from rfl,
+    rw [hc_def,
       complexConjugationAt_restrictNormal_of_isComplex ℚ w hw hv]
     exact (Q.under (𝓞 K)).isArithFrobAt_complexConjugationAt_of_inert
       (IsIntegral.under_ne_bot _ (ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)})
