@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Extend
 public import TauCeti.RingTheory.MennickeSymbol.Matrix
+import Mathlib.SetTheory.Cardinal.Embedding
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 
 /-!
@@ -30,8 +32,8 @@ how Bass, Milnor and Serre compute these groups.
 
 The argument only uses three-by-three products.
 
-* `κ` kills every transvection `eᵢⱼ(t)` of `SLₙ(A, I)`: it is the commutator of `eᵢₗ(t)`, for a
-  third index `l`, with the elementary matrix `eₗⱼ(1)`.
+* `κ` kills every transvection `eᵢⱼ(t)` of `SLₙ(A, I)` (`TauCeti.map_transvectionKer_eq_one`): it
+  is the commutator of `eᵢₗ(t)`, for a third index `l`, with the elementary matrix `eₗⱼ(1)`.
 * Two matrices of `SL₂(A, I)` with the same first row differ by a lower transvection with parameter
   in `I` (`Ideal.MennickePair.ofSL_eq_ofSL_iff`), so the value does not depend on the completion.
 * The first Mennicke move `(a, b) ↦ (a, b + t a)`, `t ∈ I`, is right multiplication by `e₀₁(t)`; the
@@ -49,7 +51,6 @@ The argument only uses three-by-three products.
 
 ## Main results
 
-* `Ideal.map_eq_one_of_coe_eq_transvection`: `κ` kills the transvections of `SLₙ(A, I)`.
 * `Ideal.mennickeSymbolOfSL_ofSL`: the symbol does not depend on the completion.
 * `Ideal.eq_mennickeSymbolOfSL`: it is the only function on `W(A, I)` with these values.
 * `Ideal.isMennickeSymbol_mennickeSymbolOfSL`: it is a Mennicke symbol (Bass–Milnor–Serre,
@@ -65,101 +66,13 @@ The argument only uses three-by-three products.
 public section
 
 open Matrix (SpecialLinearGroup GeneralLinearGroup)
+open Matrix.SpecialLinearGroup (apply_mem_of_mem_ker_map_quotientMk
+  apply_self_sub_one_mem_of_mem_ker_map_quotientMk coe_transvectionKer transvectionKer)
 open TauCeti
 
 namespace Ideal
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {C : Type*} [Group C]
-
-/-! ### Transvections in `SLι(A, I)` -/
-
-section Transvection
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- An off-diagonal entry of a matrix of `SLι(A, I)` lies in `I`. -/
-private theorem apply_mem_of_ne (g : (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker)
-    {i j : ι} (hij : i ≠ j) : (g : SpecialLinearGroup ι A) i j ∈ I := by
-  simpa [Matrix.one_apply_ne hij] using
-    SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 g.property i j
-
-/-- A diagonal entry of a matrix of `SLι(A, I)` is congruent to `1` modulo `I`. -/
-private theorem apply_self_sub_one_mem
-    (g : (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker) (i : ι) :
-    (g : SpecialLinearGroup ι A) i i - 1 ∈ I := by
-  simpa using SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 g.property i i
-
-/-- The transvection `eᵢⱼ(t) = 1 + t Eᵢⱼ` with `t ∈ I`, as an element of `SLι(A, I)`. -/
-private def transvectionKer {i j : ι} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
-    (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker :=
-  ⟨SpecialLinearGroup.transvection hij t, SpecialLinearGroup.mem_ker_map_quotientMk_iff.2
-    fun a b ↦ by
-      rw [SpecialLinearGroup.transvection_coe, Matrix.add_apply, add_sub_cancel_left,
-        Matrix.single_apply]
-      split_ifs
-      exacts [ht, I.zero_mem]⟩
-
-private theorem coe_transvectionKer {i j : ι} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
-    ((transvectionKer hij ht : (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker) :
-      SpecialLinearGroup ι A) = SpecialLinearGroup.transvection hij t :=
-  (rfl)
-
-private theorem map_transvectionKer_eq_one
-    {κ : (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker →* C}
-    (hκ : ∀ x : SpecialLinearGroup ι A, SpecialLinearGroup.toGL x ∈ elementarySubgroup ι A →
-      ∀ g, κ (MulAut.conjNormal x g) = κ g)
-    {i j l : ι} (hij : i ≠ j) (hil : i ≠ l) (hlj : l ≠ j) {t : A} (ht : t ∈ I) :
-    κ (transvectionKer hij ht) = 1 := by
-  have hy : SpecialLinearGroup.toGL (SpecialLinearGroup.transvection hlj (1 : A)) ∈
-      elementarySubgroup ι A := by
-    rw [toGL_transvection_eq_transvectionUnit]
-    exact transvectionUnit_mem_elementarySubgroup _ _
-  -- `eᵢⱼ(t) = ⁅eᵢₗ(t), eₗⱼ(1)⁆ = eᵢₗ(t) · (eₗⱼ(1) eᵢₗ(t)⁻¹ eₗⱼ(1)⁻¹)`
-  have h : transvectionKer hij ht = transvectionKer hil ht *
-      MulAut.conjNormal (SpecialLinearGroup.transvection hlj (1 : A))
-        (transvectionKer hil ht)⁻¹ := by
-    refine Subtype.ext (SpecialLinearGroup.toGL_injective ?_)
-    simp only [Subgroup.coe_mul, MulAut.conjNormal_apply, Subgroup.coe_inv, map_mul, map_inv,
-      coe_transvectionKer, toGL_transvection_eq_transvectionUnit]
-    rw [← mul_one t, ← commutatorElement_transvectionUnit hil hlj hij, mul_one,
-      commutatorElement_def]
-    group
-  rw [h, map_mul, hκ _ hy, map_inv, mul_inv_cancel]
-
-/-- **Relative elementary matrices are killed.** A homomorphism on `SLι(A, I)` invariant under
-conjugation by elementary matrices kills every transvection `eᵢⱼ(t)` of `SLι(A, I)` (so `t ∈ I`),
-provided there is a third index `l`. -/
-theorem map_eq_one_of_coe_eq_transvection
-    {κ : (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker →* C}
-    (hκ : ∀ x : SpecialLinearGroup ι A, SpecialLinearGroup.toGL x ∈ elementarySubgroup ι A →
-      ∀ g, κ (MulAut.conjNormal x g) = κ g)
-    {i j l : ι} (hij : i ≠ j) (hil : i ≠ l) (hlj : l ≠ j) {t : A}
-    {g : (SpecialLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker}
-    (hg : (g : SpecialLinearGroup ι A) = SpecialLinearGroup.transvection hij t) : κ g = 1 := by
-  have ht : t ∈ I := by
-    simpa [hg, SpecialLinearGroup.transvection_coe, Matrix.one_apply_ne hij] using
-      apply_mem_of_ne g hij
-  rw [show g = transvectionKer hij ht from Subtype.ext hg]
-  exact map_transvectionKer_eq_one hκ hij hil hlj ht
-
-/-- Extension by the identity sends a transvection of `SLι(A, I)` to the transvection at the image
-indices. -/
-private theorem extendSLKer_transvectionKer {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ↪ κ)
-    {i j : ι} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
-    e.extendSLKer (Ideal.Quotient.mk I) (transvectionKer hij ht) =
-      transvectionKer (e.injective.ne hij) ht :=
-  Subtype.ext <| by
-    rw [Function.Embedding.coe_extendSLKer, coe_transvectionKer, coe_transvectionKer]
-    exact Function.Embedding.extendSL_transvection hij t
-
-/-- Extension by the identity preserves having an elementary image in `GL`. -/
-private theorem toGL_extendSL_mem {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ↪ κ)
-    {x : SpecialLinearGroup ι A} (hx : SpecialLinearGroup.toGL x ∈ elementarySubgroup ι A) :
-    SpecialLinearGroup.toGL (e.extendSL A x) ∈ elementarySubgroup κ A := by
-  rw [Function.Embedding.toGL_extendSL]
-  exact Function.Embedding.map_extendGL_elementarySubgroup_le e A (Subgroup.mem_map_of_mem _ hx)
-
-end Transvection
 
 /-! ### The block computation in `SL₃` -/
 
@@ -258,12 +171,16 @@ private def mulSndSL (α₁ α₂ : (SpecialLinearGroup.map (n := Fin 2) (Ideal.
       (α₂ : SpecialLinearGroup (Fin 2) A) 1 0 * d₁ + (α₂ : SpecialLinearGroup (Fin 2) A) 1 1 * h⟩,
     SpecialLinearGroup.mem_ker_map_quotientMk_iff.2 fun i j ↦ by
       fin_cases i <;> fin_cases j
-      · simpa using apply_self_sub_one_mem α₁ 0
-      · simpa using I.mul_mem_right _ (apply_mem_of_ne α₁ zero_ne_one)
-      · simpa using I.neg_mem (I.mul_mem_right _ (apply_mem_of_ne α₁ one_ne_zero))
+      · simpa using apply_self_sub_one_mem_of_mem_ker_map_quotientMk α₁.property 0
+      · simpa using I.mul_mem_right _
+          (apply_mem_of_mem_ker_map_quotientMk α₁.property zero_ne_one)
+      · simpa using I.neg_mem (I.mul_mem_right _
+          (apply_mem_of_mem_ker_map_quotientMk α₁.property one_ne_zero))
       · -- `d₂ - c₂ d₁ b₂ - 1 = (d₂ - 1) - c₂ d₁ b₂`
-        simpa [sub_right_comm] using I.sub_mem (apply_self_sub_one_mem α₂ 1)
-          (I.mul_mem_right _ (I.mul_mem_right _ (apply_mem_of_ne α₂ one_ne_zero)))⟩
+        simpa [sub_right_comm] using
+          I.sub_mem (apply_self_sub_one_mem_of_mem_ker_map_quotientMk α₂.property 1)
+            (I.mul_mem_right _ (I.mul_mem_right _
+              (apply_mem_of_mem_ker_map_quotientMk α₂.property one_ne_zero)))⟩
 
 private theorem coe_mulSndSL
     (α₁ α₂ : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
@@ -285,13 +202,16 @@ private theorem mulSndSL_identity
     (h : (α₁ : SpecialLinearGroup (Fin 2) A) 0 0 = (α₂ : SpecialLinearGroup (Fin 2) A) 0 0) :
     incl.extendSLKer (Ideal.Quotient.mk I) α₁ *
         MulAut.conjNormal cycleSL (incl.extendSLKer (Ideal.Quotient.mk I) α₂) =
-      transvectionKer (show (2 : Fin 3) ≠ 1 by decide) (apply_mem_of_ne α₂ one_ne_zero) *
+      transvectionKer (show (2 : Fin 3) ≠ 1 by decide)
+          (apply_mem_of_mem_ker_map_quotientMk α₂.property one_ne_zero) *
         MulAut.conjNormal swapSL (incl.extendSLKer (Ideal.Quotient.mk I) (mulSndSL α₁ α₂ h)) *
-        transvectionKer (show (1 : Fin 3) ≠ 0 by decide) (apply_mem_of_ne α₁ one_ne_zero) *
+        transvectionKer (show (1 : Fin 3) ≠ 0 by decide)
+          (apply_mem_of_mem_ker_map_quotientMk α₁.property one_ne_zero) *
         transvectionKer (show (1 : Fin 3) ≠ 2 by decide)
           (I.mul_mem_left ((α₁ : SpecialLinearGroup (Fin 2) A) 1 1)
-            (apply_mem_of_ne α₂ zero_ne_one)) *
-        transvectionKer (show (0 : Fin 3) ≠ 1 by decide) (apply_mem_of_ne α₁ zero_ne_one) := by
+            (apply_mem_of_mem_ker_map_quotientMk α₂.property zero_ne_one)) *
+        transvectionKer (show (0 : Fin 3) ≠ 1 by decide)
+          (apply_mem_of_mem_ker_map_quotientMk α₁.property zero_ne_one) := by
   have d₁ := (α₁ : SpecialLinearGroup (Fin 2) A).det_coe
   rw [Matrix.det_fin_two] at d₁
   refine Subtype.ext (Subtype.ext ?_)
@@ -314,19 +234,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
 /-- An embedding of `Fin 2` into an index type with at least three elements extends to an
-embedding of `Fin 3`. -/
+embedding of `Fin 3` (`Fin.Embedding.restrictSurjective_of_le_natCard`). -/
 private theorem exists_trans_eq (hn : 3 ≤ Fintype.card n) (e : Fin 2 ↪ n) :
-    ∃ f : Fin 3 ↪ n, incl.trans f = e := by
-  obtain ⟨l, hl⟩ : ∃ l, l ∉ Set.range e := by
-    by_contra! h
-    have := Fintype.card_le_of_surjective e h
-    simp only [Fintype.card_fin] at this
-    omega
-  simp only [Set.mem_range, not_exists] at hl
-  refine ⟨⟨![e 0, e 1, l], fun i j hij ↦ ?_⟩, ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp_all [e.injective.eq_iff, eq_comm (a := l)]
-  · ext i
-    fin_cases i <;> rfl
+    ∃ f : Fin 3 ↪ n, incl.trans f = e :=
+  Fin.Embedding.restrictSurjective_of_le_natCard (by decide)
+    (by rwa [Nat.card_eq_fintype_card]) e
 
 variable (I) in
 /-- **The first-row symbol of a homomorphism on `SLₙ(A, I)`.** For an embedding `e : Fin 2 ↪ n`
@@ -356,19 +268,17 @@ theorem mennickeSymbolOfSL_ofSL (hn : 3 ≤ Fintype.card n)
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     I.mennickeSymbolOfSL e κ (MennickePair.ofSL g) =
       κ (e.extendSLKer (Ideal.Quotient.mk I) g) := by
-  obtain ⟨f, rfl⟩ := exists_trans_eq hn e
   -- `g = τ c` for the chosen completion `c` and a lower transvection `τ` at level `I`
   obtain ⟨t, ht, hτ⟩ := MennickePair.mem_stabilizerSL_iff.1
     (MennickePair.ofSL_eq_ofSL_iff.1 (MennickePair.ofSL_toSL (MennickePair.ofSL g)))
-  have hτ' : g * (MennickePair.ofSL g).toSL⁻¹ = transvectionKer one_ne_zero ht := Subtype.ext hτ
+  have hτ' : g * (MennickePair.ofSL g).toSL⁻¹ = transvectionKer one_ne_zero ht :=
+    Subtype.ext (hτ.trans (coe_transvectionKer _ ht).symm)
   have hg : g = transvectionKer one_ne_zero ht * (MennickePair.ofSL g).toSL := by
     rw [← hτ', inv_mul_cancel_right]
   rw [mennickeSymbolOfSL_def]
   conv_rhs => rw [hg]
-  rw [map_mul, map_mul, extendSLKer_transvectionKer, map_transvectionKer_eq_one hκ (l := f 2),
-    one_mul]
-  exacts [f.injective.ne (show (1 : Fin 3) ≠ 2 by decide),
-    f.injective.ne (show (2 : Fin 3) ≠ 0 by decide)]
+  rw [map_mul, map_mul, Function.Embedding.extendSLKer_transvectionKer,
+    map_transvectionKer_eq_one_of_three_le_card hn hκ, one_mul]
 
 /-- **Uniqueness of the first-row symbol.** A function on `W(A, I)` taking the value `κ (g ⊕ 1)`
 on the first row of every `g ∈ SL₂(A, I)` is the first-row symbol of `κ`. -/
@@ -384,15 +294,13 @@ private theorem mennickeSymbolOfSL_shiftSnd (hn : 3 ≤ Fintype.card n)
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) (t : A) (ht : t ∈ I) :
     I.mennickeSymbolOfSL e κ ((MennickePair.ofSL g).shiftSnd t ht) =
       I.mennickeSymbolOfSL e κ (MennickePair.ofSL g) := by
-  obtain ⟨f, rfl⟩ := exists_trans_eq hn e
   have hrow : MennickePair.ofSL (g * transvectionKer zero_ne_one ht) =
       (MennickePair.ofSL g).shiftSnd t ht := by
     ext <;> simp [coe_transvectionKer, SpecialLinearGroup.transvection_coe, Matrix.mul_apply,
       Fin.sum_univ_two, add_comm, mul_comm]
   rw [← hrow, mennickeSymbolOfSL_ofSL hn hκ, mennickeSymbolOfSL_ofSL hn hκ, map_mul, map_mul,
-    extendSLKer_transvectionKer, map_transvectionKer_eq_one hκ (l := f 2), mul_one]
-  exacts [f.injective.ne (show (0 : Fin 3) ≠ 2 by decide),
-    f.injective.ne (show (2 : Fin 3) ≠ 1 by decide)]
+    Function.Embedding.extendSLKer_transvectionKer,
+    map_transvectionKer_eq_one_of_three_le_card hn hκ, mul_one]
 
 /-- The second Mennicke move: `(a + t b, b)` is the first row of `e₁₀(-t) g e₁₀(-t)⁻¹`. -/
 private theorem mennickeSymbolOfSL_shiftFst (hn : 3 ≤ Fintype.card n)
@@ -410,7 +318,8 @@ private theorem mennickeSymbolOfSL_shiftFst (hn : 3 ≤ Fintype.card n)
     ext <;> simp [SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
       SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_two, mul_comm]
   rw [← hrow, mennickeSymbolOfSL_ofSL hn hκ, mennickeSymbolOfSL_ofSL hn hκ,
-    Function.Embedding.extendSLKer_conjNormal, hκ _ (toGL_extendSL_mem _ hL)]
+    Function.Embedding.extendSLKer_conjNormal,
+    hκ _ (Function.Embedding.toGL_extendSL_mem_elementarySubgroup _ hL)]
 
 /-- Multiplicativity in the second entry, from the block identity `Ideal.mulSndSL_identity`. -/
 private theorem mennickeSymbolOfSL_mulSnd (hn : 3 ≤ Fintype.card n)
@@ -429,17 +338,11 @@ private theorem mennickeSymbolOfSL_mulSnd (hn : 3 ≤ Fintype.card n)
     ext <;> simp [coe_mulSndSL]
   have key := congrArg (κ ∘ f.extendSLKer (Ideal.Quotient.mk I)) (mulSndSL_identity g₁ g₂ h')
   simp only [Function.comp_apply, map_mul, Function.Embedding.extendSLKer_conjNormal,
-    hκ _ (toGL_extendSL_mem f toGL_cycleSL_mem), hκ _ (toGL_extendSL_mem f toGL_swapSL_mem),
-    extendSLKer_transvectionKer,
-    map_transvectionKer_eq_one hκ _ (f.injective.ne (show (2 : Fin 3) ≠ 0 by decide))
-      (f.injective.ne (show (0 : Fin 3) ≠ 1 by decide)),
-    map_transvectionKer_eq_one hκ _ (f.injective.ne (show (1 : Fin 3) ≠ 2 by decide))
-      (f.injective.ne (show (2 : Fin 3) ≠ 0 by decide)),
-    map_transvectionKer_eq_one hκ _ (f.injective.ne (show (1 : Fin 3) ≠ 0 by decide))
-      (f.injective.ne (show (0 : Fin 3) ≠ 2 by decide)),
-    map_transvectionKer_eq_one hκ _ (f.injective.ne (show (0 : Fin 3) ≠ 2 by decide))
-      (f.injective.ne (show (2 : Fin 3) ≠ 1 by decide)),
-    one_mul, mul_one, Function.Embedding.extendSLKer_extendSLKer] at key
+    hκ _ (Function.Embedding.toGL_extendSL_mem_elementarySubgroup f toGL_cycleSL_mem),
+    hκ _ (Function.Embedding.toGL_extendSL_mem_elementarySubgroup f toGL_swapSL_mem),
+    Function.Embedding.extendSLKer_transvectionKer,
+    map_transvectionKer_eq_one_of_three_le_card hn hκ, one_mul, mul_one,
+    Function.Embedding.extendSLKer_extendSLKer] at key
   rw [← hrow, mennickeSymbolOfSL_ofSL hn hκ, mennickeSymbolOfSL_ofSL hn hκ,
     mennickeSymbolOfSL_ofSL hn hκ, key]
 
