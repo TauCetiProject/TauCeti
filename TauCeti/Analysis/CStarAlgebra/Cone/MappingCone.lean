@@ -147,8 +147,8 @@ def inr : CStarSuspension B →⋆ₙₐ[ℂ] CStarMappingCone φ :=
   simp [inr]
 
 @[simp] theorem fstHom_comp_inr : (CStarPullback.fstHom φ CStarCone.evalOne).comp (inr φ) = 0 := by
-  rw [inr, ← NonUnitalStarAlgHom.comp_assoc, CStarPullback.fstHom_comp_inr]
-  rfl
+  ext g
+  simp
 
 theorem inr_injective : Function.Injective (inr φ) :=
   (CStarPullback.inr_injective φ _).comp CStarSuspension.equivKerEvalOne.injective
@@ -219,11 +219,6 @@ theorem isometry_sectionCLM : Isometry (sectionCLM φ) :=
 
 theorem norm_sectionCLM_le_one : ‖sectionCLM φ‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => by simp
-
-/-- `sectionCLM φ` is a right inverse of the projection of the mapping cone onto `A`. -/
-theorem fstHom_sectionCLM_apply (a : A) :
-    CStarPullback.fstHom φ CStarCone.evalOne (sectionCLM φ a) = a := by
-  simp
 
 /-- The square-root cone element `t ↦ √t • b`, used to write the image of `star R * R` under the
 section as `star S * S`. -/
