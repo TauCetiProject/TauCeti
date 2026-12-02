@@ -132,9 +132,11 @@ theorem irreducible_X_sq_sub_eighteen : Irreducible (X ^ 2 - C 18 : ℚ_[3][X]) 
     rw [← hx, norm_pow] at h18
     rw [norm_div, h3, div_le_one (by norm_num)]
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).mp h18
+  -- `ℤ_[3]` is by definition the subring `PadicInt.subring 3`, so the coercion of `⟨a, h⟩`
+  -- is `a` by `rfl`.
   obtain ⟨y, hy3⟩ : ∃ y : ℤ_[3], (y : ℚ_[3]) = x / 3 :=
     ⟨⟨x / 3, (PadicInt.mem_subring_iff 3).mpr hnorm⟩, rfl⟩
-  have hy : y ^ 2 = ((2 : ℕ) : ℤ_[3]) := Subtype.ext <| by
+  have hy : y ^ 2 = ((2 : ℕ) : ℤ_[3]) := PadicInt.ext <| by
     rw [PadicInt.coe_pow, PadicInt.coe_natCast, hy3, div_pow, hx]
     norm_num
   have hz := congrArg PadicInt.toZMod hy
