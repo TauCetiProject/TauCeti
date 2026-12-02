@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Baire.MontgomeryNovikov
 public import Mathlib.GroupTheory.GroupAction.Blocks
 public import Mathlib.MeasureTheory.Group.Arithmetic
-public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.Monoid.Defs
 
 /-!
@@ -18,7 +17,7 @@ Let a topological group `G` act on a set `X`. The **Vaught transform** of a set 
 set `U ⊆ G` is the set `A^{ΔU}` of points `x` such that `g • x ∈ A` for non-meagrely many
 `g ∈ U` (`Set.vaughtTransform`). Vaught transforms are the category quantifiers of the theory of
 Borel actions of Polish groups: for a jointly measurable action of a second countable group with
-its Borel σ-algebra, the Vaught transform of a Borel set over an open set is Borel, by the
+its Borel σ-algebra, the Vaught transform of a Borel set over a Borel set is Borel, by the
 Montgomery–Novikov theorem (`MeasurableSet.vaughtTransform`). Becker and Kechris build a Polish
 topology in which a Borel action of a Polish group becomes continuous from a countable family of
 Borel sets closed under Boolean operations and Vaught transforms over basic open sets; this file
@@ -41,7 +40,7 @@ proves the identities that make such a family manageable.
 
 ## Main results
 
-* `MeasurableSet.vaughtTransform`: the Vaught transform of a Borel set over an open set is Borel.
+* `MeasurableSet.vaughtTransform`: the Vaught transform of a Borel set over a Borel set is Borel.
 * `Set.vaughtTransform_compl_left`: the complement identity.
 * `Set.vaughtTransform_iUnion_left`: the countable union identity.
 * `Set.smul_vaughtTransform`, `Set.vaughtTransform_smul_set_left`: the translation identities.
@@ -98,16 +97,14 @@ the Vaught transforms. -/
 theorem vaughtTransform_iUnion_left {ι : Sort*} [Countable ι] (A : ι → Set X) (U : Set G) :
     (⋃ i, A i).vaughtTransform U = ⋃ i, (A i).vaughtTransform U := by
   ext x
-  simp only [mem_vaughtTransform, preimage_iUnion, inter_iUnion, mem_iUnion]
-  exact isMeagre_iUnion_iff.not.trans not_forall
+  simp [inter_iUnion]
 
 /-- The Vaught transform over a countable union of sets of `G` is the union of the Vaught
 transforms. -/
 theorem vaughtTransform_iUnion_right {ι : Sort*} [Countable ι] (A : Set X) (U : ι → Set G) :
     A.vaughtTransform (⋃ i, U i) = ⋃ i, A.vaughtTransform (U i) := by
   ext x
-  simp only [mem_vaughtTransform, iUnion_inter, mem_iUnion]
-  exact isMeagre_iUnion_iff.not.trans not_forall
+  simp [iUnion_inter]
 
 /-- **The complement identity.** If `b` is a countable basis of `G`, `U` is open and every set
 `{g | g • x ∈ A}` has the Baire property (for instance, `A` is Borel and the action is measurable),
@@ -115,20 +112,17 @@ then `g • x ∉ A` for non-meagrely many `g ∈ U` exactly when, for some non-
 `V ⊆ U`, `g • x ∈ A` for only meagrely many `g ∈ V`. -/
 theorem vaughtTransform_compl_left (hA : ∀ x : X, BaireMeasurableSet ((· • x : G → X) ⁻¹' A))
     (hU : IsOpen U) {b : Set (Set G)} (hb : IsTopologicalBasis b) (hbc : b.Countable) :
-    Aᶜ.vaughtTransform U = ⋃ V ∈ {V ∈ b | V ⊆ U ∧ ¬ IsMeagre V}, (A.vaughtTransform V)ᶜ := by
-  ext x
-  simp only [mem_vaughtTransform, preimage_compl, mem_iUnion, mem_compl_iff, not_not, exists_prop,
-    mem_ofPred_eq, and_assoc]
-  exact (hA x).not_isMeagre_inter_compl_iff hU hb hbc
+    Aᶜ.vaughtTransform U = ⋃ V ∈ {V ∈ b | V ⊆ U ∧ ¬ IsMeagre V}, (A.vaughtTransform V)ᶜ :=
+  TauCeti.setOf_not_isMeagre_inter_compl_eq_biUnion hA hU hb hbc
 
-/-- **The Vaught transform of a Borel set over an open set is Borel**, for a jointly measurable
+/-- **The Vaught transform of a Borel set over a Borel set is Borel**, for a jointly measurable
 action of a second countable group with its Borel σ-algebra. -/
 theorem _root_.MeasurableSet.vaughtTransform [MeasurableSpace G] [BorelSpace G]
     [SecondCountableTopology G] [MeasurableSpace X] [MeasurableSMul₂ G X] (hA : MeasurableSet A)
-    (hU : IsOpen U) : MeasurableSet (A.vaughtTransform U) :=
+    (hU : MeasurableSet U) : MeasurableSet (A.vaughtTransform U) :=
   -- The Montgomery–Novikov theorem for `{(x, g) | g • x ∈ A}`, whose section at `x` is
   -- `(· • x) ⁻¹' A` by definition.
-  MeasurableSet.setOf_not_isMeagre_inter_curry_left
+  MeasurableSet.setOf_not_isMeagre_inter_prodMk_left
     (s := {p : X × G | p.2 • p.1 ∈ A}) ((measurable_snd.smul measurable_fst) hA) hU
 
 end SMul
@@ -157,7 +151,7 @@ theorem smul_vaughtTransform (g : G) (A : Set X) (U : Set G) :
 /-- The Vaught transform over the whole group is invariant. -/
 theorem smul_vaughtTransform_univ (g : G) (A : Set X) :
     g • A.vaughtTransform (univ : Set G) = A.vaughtTransform (univ : Set G) := by
-  rw [smul_vaughtTransform, mul_singleton, image_mul_right, preimage_univ]
+  simp [smul_vaughtTransform, (mul_right_surjective _).range_eq]
 
 /-- **Translating the set**: the Vaught transform of `g • A` over `U` is the Vaught transform of
 `A` over the left translate `g⁻¹ • U`. -/

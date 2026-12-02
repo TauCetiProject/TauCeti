@@ -24,7 +24,7 @@ property holding at every point of an open set to an open subset where it holds 
 
 * `IsMeagre.congr`: if `s` is meagre and `s =ᶠ[residual X] t`, then `t` is meagre.
 * `TauCeti.isMeagre_congr`: if `s =ᶠ[residual X] t`, then `IsMeagre s ↔ IsMeagre t`.
-* `isMeagre_iUnion_iff`: a countable union is meagre exactly when each member is.
+* `TauCeti.isMeagre_iUnion_iff`: a countable union is meagre exactly when each member is.
 * `Homeomorph.isMeagre_preimage`, `Homeomorph.isMeagre_image`: meagreness is invariant under
   homeomorphisms.
 * `IsOpen.exists_inter_interior_nonempty_of_subset_iUnion`: a countable closed cover of a nonempty
@@ -41,18 +41,15 @@ theorem IsMeagre.congr {X : Type*} [TopologicalSpace X] {s t : Set X} (hs : IsMe
   rw [IsMeagre, ← eventually_mem_set] at hs ⊢
   exact hs.mp (h.compl.mem_iff.mono fun _ hiff hx => hiff.1 hx)
 
-/-- A countable union is meagre exactly when each member is. -/
-theorem isMeagre_iUnion_iff {X : Type*} [TopologicalSpace X] {ι : Sort*} [Countable ι]
-    {s : ι → Set X} : IsMeagre (⋃ i, s i) ↔ ∀ i, IsMeagre (s i) := by
-  simp only [IsMeagre, compl_iUnion, countable_iInter_mem]
-
 /-- A preimage under a homeomorphism is meagre exactly when the set is. -/
+@[simp]
 theorem Homeomorph.isMeagre_preimage {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) {s : Set Y} : IsMeagre (e ⁻¹' s) ↔ IsMeagre s :=
   ⟨fun h => by simpa only [e.image_preimage] using e.isInducing.isMeagre_image h,
     fun h => by simpa only [e.image_symm] using e.symm.isInducing.isMeagre_image h⟩
 
 /-- An image under a homeomorphism is meagre exactly when the set is. -/
+@[simp]
 theorem Homeomorph.isMeagre_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (e : X ≃ₜ Y) {s : Set X} : IsMeagre (e '' s) ↔ IsMeagre s := by
   rw [← e.preimage_symm, e.symm.isMeagre_preimage]
@@ -85,5 +82,11 @@ namespace TauCeti
 theorem isMeagre_congr {X : Type*} [TopologicalSpace X] {s t : Set X}
     (h : s =ᶠ[residual X] t) : IsMeagre s ↔ IsMeagre t :=
   ⟨fun hs => hs.congr h, fun ht => ht.congr h.symm⟩
+
+/-- A countable union is meagre exactly when each member is. -/
+@[simp]
+theorem isMeagre_iUnion_iff {X : Type*} [TopologicalSpace X] {ι : Sort*} [Countable ι]
+    {s : ι → Set X} : IsMeagre (⋃ i, s i) ↔ ∀ i, IsMeagre (s i) := by
+  simp only [IsMeagre, compl_iUnion, countable_iInter_mem]
 
 end TauCeti
