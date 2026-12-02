@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Pi
-public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.Order.Filter.Germ
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Data.List.Intervals
@@ -53,7 +52,9 @@ instance instPreValuationRingGerm {α U : Type*} [Mul U] [PreValuationRing U]
     classical
     choose c hc using fun i ↦ PreValuationRing.cond (a i) (b i)
     exact ⟨(c : (φ : Filter α).Germ U),
-      (φ.eventually_or.mp (Eventually.of_forall hc)).imp Germ.coe_eq.mpr Germ.coe_eq.mpr⟩⟩
+      (φ.eventually_or.mp (Eventually.of_forall hc)).imp
+        (fun h ↦ by rw [← Germ.coe_mul]; exact Germ.coe_eq.mpr h)
+        (fun h ↦ by rw [← Germ.coe_mul]; exact Germ.coe_eq.mpr h)⟩⟩
 
 /-- The germ ring of an absolutely integrally closed commutative ring along any filter is
 absolutely integrally closed. -/
@@ -65,33 +66,42 @@ instance instIsAbsolutelyIntegrallyClosedGerm {α U : Type*} [CommRing U]
 
 /-- The constant germ of a regular element is regular along any filter. -/
 theorem isRegular_germ_const {α U : Type*} [Mul U] {l : Filter α} {u : U} (hu : IsRegular u) :
-    IsRegular (u : l.Germ U) :=
-  ⟨fun x y hxy ↦ Germ.inductionOn₂ x y (fun _ _ hab ↦
-      Germ.coe_eq.mpr ((Germ.coe_eq.mp hab).mono fun _ h ↦ hu.left h)) hxy,
-   fun x y hxy ↦ Germ.inductionOn₂ x y (fun _ _ hab ↦
-      Germ.coe_eq.mpr ((Germ.coe_eq.mp hab).mono fun _ h ↦ hu.right h)) hxy⟩
+    IsRegular (u : l.Germ U) := by
+  have hu_eq : (u : l.Germ U) = ((fun _ : α ↦ u) : l.Germ U) := rfl
+  refine ⟨fun x y hxy ↦ Germ.inductionOn₂ x y (fun a b hab ↦ ?_) hxy,
+    fun x y hxy ↦ Germ.inductionOn₂ x y (fun a b hab ↦ ?_) hxy⟩
+  · dsimp only at hab
+    rw [hu_eq, ← Germ.coe_mul, ← Germ.coe_mul] at hab
+    exact Germ.coe_eq.mpr ((Germ.coe_eq.mp hab).mono fun _ h ↦ hu.left h)
+  · dsimp only at hab
+    rw [hu_eq, ← Germ.coe_mul, ← Germ.coe_mul] at hab
+    exact Germ.coe_eq.mpr ((Germ.coe_eq.mp hab).mono fun _ h ↦ hu.right h)
 
-/-- The constant-germ ring homomorphism `U →+* l.Germ U` is a local homomorphism whenever `l` is
+/-- The canonical algebra map `U →+* l.Germ U` is a local homomorphism whenever `l` is
 nontrivial. -/
-theorem isLocalHom_germ_const {α U : Type*} [Semiring U] {l : Filter α} [l.NeBot] :
-    IsLocalHom ((Germ.coeRingHom l).comp (Pi.constRingHom α U)) :=
+theorem isLocalHom_algebraMap_germ {α U : Type*} [CommSemiring U] {l : Filter α} [l.NeBot] :
+    IsLocalHom (algebraMap U (l.Germ U)) :=
   ⟨fun z ⟨v, hv⟩ ↦ by
     obtain ⟨w, hw⟩ : ∃ w : α → U, (w : l.Germ U) = v.inv :=
       Germ.inductionOn v.inv fun w ↦ ⟨w, rfl⟩
-    have hv' : (v : l.Germ U) = (fun _ ↦ z : α → U) := hv
+    have hv' : (v : l.Germ U) = ((fun _ : α ↦ z) : l.Germ U) := by
+      simpa [Germ.algebraMap_eq] using hv
     have h1 : ∀ᶠ i in l, z * w i = 1 :=
-      Germ.coe_eq.mp ((Germ.coe_mul (fun _ ↦ z) w).trans <| by rw [hw, ← hv']; exact v.val_inv)
+      Germ.coe_eq.mp ((Germ.coe_mul (fun _ ↦ z) w).trans <| by
+        rw [hw, ← hv', v.val_inv]; exact Germ.coe_one.symm)
     have h2 : ∀ᶠ i in l, w i * z = 1 :=
-      Germ.coe_eq.mp ((Germ.coe_mul w (fun _ ↦ z)).trans <| by rw [hw, ← hv']; exact v.inv_val)
+      Germ.coe_eq.mp ((Germ.coe_mul w (fun _ ↦ z)).trans <| by
+        rw [hw, ← hv', v.inv_val]; exact Germ.coe_one.symm)
     obtain ⟨i, hi1, hi2⟩ := (h1.and h2).exists
     exact ⟨⟨z, w i, hi1, hi2⟩, rfl⟩⟩
 
-/-- For any commutative ring `U` and `u : U`, the countable ultrapower `(hyperfilter ℕ).Germ U` is
-`(u)`-adically precomplete. -/
-theorem isPrecomplete_hyperfilter_germ {U : Type*} [CommRing U] (u : U) :
-    IsPrecomplete (span {(u : (hyperfilter ℕ).Germ U)}) ((hyperfilter ℕ).Germ U) := ⟨fun f hf ↦ by
+/-- For any commutative ring `U`, `u : U`, and filter `l ≤ atTop` on `ℕ`, the germ ring `l.Germ U`
+is `(u)`-adically precomplete. -/
+theorem isPrecomplete_germ_of_le_atTop {U : Type*} [CommRing U] {l : Filter ℕ} (hl : l ≤ atTop)
+    (u : U) : IsPrecomplete (span {(u : l.Germ U)}) (l.Germ U) := ⟨fun f hf ↦ by
   classical
-  let G := (hyperfilter ℕ).Germ U
+  let G := l.Germ U
+  have hu_eq : (u : G) = ((fun _ : ℕ ↦ u) : G) := rfl
   have hstep (n : ℕ) : ∃ c : G, (u : G) ^ n * c = f (n + 1) - f n :=
     ((Ideal.mem_span_singleton_pow_smul_top_iff (u : G) (f (n + 1) - f n) n).mp
       (SModEq.sub_mem.mp (hf (Nat.le_succ n)).symm)).imp fun _ ↦ Eq.symm
@@ -99,8 +109,8 @@ theorem isPrecomplete_hyperfilter_germ {U : Type*} [CommRing U] (u : U) :
   choose c₀ hc₀ using fun j ↦ (Germ.inductionOn (c j) fun g ↦ ⟨g, rfl⟩ : ∃ g : ℕ → U, (g : G) = c j)
   let x : ℕ → ℕ → U := fun j k ↦ (List.Ico j k).foldr (fun i z ↦ c₀ i k + u * z) 0
   have hx (j : ℕ) : (x j : G) - (u : G) * (x (j + 1) : G) = c j := by
-    rw [← hc₀ j]
-    exact Germ.coe_eq.mpr (Nat.hyperfilter_le_atTop <|
+    rw [← hc₀ j, hu_eq, ← Germ.coe_mul, ← Germ.coe_sub]
+    exact Germ.coe_eq.mpr (hl <|
       (eventually_gt_atTop j).mono fun k hk ↦ by simp [x, List.Ico.eq_cons hk])
   refine ⟨f 0 + (x 0 : G), fun n ↦ ?_⟩
   have htel : ∑ j ∈ Finset.range n, (u : G) ^ j * c j = (x 0 : G) - (u : G) ^ n * (x n : G) := by
@@ -138,10 +148,13 @@ closed `PreValuationRing` `G` in the same universe such that `ι u` is regular. 
 theorem exists_isPrecomplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
     [IsAbsolutelyIntegrallyClosed U] {u : U} (hu_reg : IsRegular u) :
     ∃ (G : Type u) (_ : CommRing G) (_ : PreValuationRing G) (_ : IsAbsolutelyIntegrallyClosed G)
-      (ι : U →+* G), IsPrecomplete (span {ι u}) G ∧ IsRegular (ι u) ∧ IsLocalHom ι :=
-  ⟨(hyperfilter ℕ).Germ U, inferInstance, inferInstance, inferInstance,
-    (Germ.coeRingHom _).comp (Pi.constRingHom ℕ U),
-    isPrecomplete_hyperfilter_germ u, isRegular_germ_const hu_reg, isLocalHom_germ_const⟩
+      (ι : U →+* G), IsPrecomplete (span {ι u}) G ∧ IsRegular (ι u) ∧ IsLocalHom ι := by
+  have hι : algebraMap U ((hyperfilter ℕ).Germ U) u = (u : (hyperfilter ℕ).Germ U) := by
+    simp [Germ.algebraMap_eq, Germ.const]
+  exact ⟨(hyperfilter ℕ).Germ U, inferInstance, inferInstance, inferInstance,
+    algebraMap U ((hyperfilter ℕ).Germ U),
+    hι ▸ isPrecomplete_germ_of_le_atTop Nat.hyperfilter_le_atTop u,
+    hι ▸ isRegular_germ_const hu_reg, isLocalHom_algebraMap_germ⟩
 
 /-- Any absolutely integrally closed `PreValuationRing` `U` with a regular non-unit `u` admits a
 local ring homomorphism `φ : U →+* W` into a `(φ u)`-adically complete, absolutely integrally
@@ -194,9 +207,15 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
     (algebraMap P.ResidueField _).comp ((algebraMap A P.ResidueField).comp (algebraMap L A))
   obtain ⟨U, hU, hU_loc⟩ := IsLocalRing.exists_factor_valuationRing fLK
   let φ₀ : B →+* U := (fLK.codRestrict U.toSubring hU).comp (algebraMap B L)
-  have hφ₀_ne : φ₀ a ≠ 0 := fun h0 ↦ (((IsLocalization.Away.algebraMap_isUnit (S := A)
-    (algebraMap B L a)).map (algebraMap A P.ResidueField)).map
-    (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField))).ne_zero (congrArg Subtype.val h0)
+  have hφ₀_ne : φ₀ a ≠ 0 := fun h0 ↦ by
+    have h1 : fLK (algebraMap B L a) = 0 := by
+      simpa [φ₀, RingHom.comp_apply, RingHom.codRestrict_apply] using congrArg Subtype.val h0
+    have h2 : IsUnit (fLK (algebraMap B L a)) := by
+      simpa [fLK, RingHom.comp_apply] using
+        ((IsLocalization.Away.algebraMap_isUnit (S := A) (algebraMap B L a)).map
+          (algebraMap A P.ResidueField)).map
+          (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField))
+    exact h2.ne_zero h1
   have hφ₀_nu (z : B) (hz : z ∈ q) : ¬IsUnit (φ₀ z) := fun hu ↦
     (IsLocalization.AtPrime.isUnit_to_map_iff L q z).mp (hU_loc.map_nonunit _ hu) hz
   obtain ⟨W, _, _, _, _, ψ, hcomp, hne, _⟩ :=
