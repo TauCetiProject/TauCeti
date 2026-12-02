@@ -37,7 +37,7 @@ because, by rigidity, the source ideal generates the target ideal.
   Definition 3.2.
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -96,7 +96,7 @@ theorem comp_toRingHom (f : X ⟶ Y) (g : Y ⟶ Z) :
   Prism.Hom.comp_toRingHom g f
 
 /-- The forgetful functor from prisms to commutative rings. -/
-def forgetToCommRingCat : PrismCat.{u} p ⥤ CommRingCat.{u} where
+@[expose] def forgetToCommRingCat : PrismCat.{u} p ⥤ CommRingCat.{u} where
   obj X := CommRingCat.of X
   map f := CommRingCat.ofHom (Prism.Hom.toRingHom f)
 
@@ -115,36 +115,59 @@ ring homomorphism. -/
 instance faithful_forgetToCommRingCat : (forgetToCommRingCat (p := p)).Faithful where
   map_injective h := hom_ext (congrArg CommRingCat.Hom.hom h)
 
+section invOfBijective
+
+variable (f : X ⟶ Y) (hf : Function.Bijective (Prism.Hom.toRingHom f))
+
+/-- The ring inverse of a bijective map of prisms, after the map, is the identity. -/
+private theorem symm_comp_toRingHom :
+    (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom.comp
+      (Prism.Hom.toRingHom f) = RingHom.id X :=
+  (RingEquiv.ofBijective _ hf).symm_toRingHom_comp_toRingHom
+
+/-- A bijective map of prisms, after its ring inverse, is the identity. -/
+private theorem toRingHom_comp_symm :
+    (Prism.Hom.toRingHom f).comp
+      (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom = RingHom.id Y :=
+  (RingEquiv.ofBijective _ hf).toRingHom_comp_symm_toRingHom
+
 /-- The inverse of a map of prisms whose underlying ring homomorphism is bijective. It carries
 the target ideal into the source ideal by rigidity, `I B = J`. -/
-noncomputable def invOfBijective (f : X ⟶ Y) (hf : Function.Bijective (Prism.Hom.toRingHom f)) :
-    Y ⟶ X where
+noncomputable def invOfBijective : Y ⟶ X where
   toRingHom := (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom
-  isDeltaMap := ⟨fun y ↦ hf.1 (by
-    have h := (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).apply_symm_apply
-    simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, Prism.Hom.coe_toRingHom,
-      RingEquiv.ofBijective_apply] at h ⊢
-    rw [h, Prism.Hom.map_delta, h])⟩
+  isDeltaMap := (f.isDeltaMap.comp_iff_of_surjective hf.2).1 <| by
+    rw [symm_comp_toRingHom]
+    exact DeltaRing.isDeltaMap_id p X
   map_ideal_le := by
-    rw [← Prism.Hom.map_ideal_eq f, Ideal.map_map]
-    refine le_of_eq ?_
-    convert Ideal.map_id X.prism.ideal
-    ext x
-    exact (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm_apply_apply x
+    rw [← Prism.Hom.map_ideal_eq f, Ideal.map_map, symm_comp_toRingHom, Ideal.map_id]
+
+/-- The ring homomorphism underlying `invOfBijective f hf` is the inverse ring isomorphism. -/
+@[simp]
+theorem invOfBijective_toRingHom :
+    Prism.Hom.toRingHom (invOfBijective f hf) =
+      (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm.toRingHom :=
+  (rfl)
+
+/-- A bijective map of prisms, followed by its inverse, is the identity. -/
+@[simp]
+theorem comp_invOfBijective : f ≫ invOfBijective f hf = 𝟙 X :=
+  hom_ext (by rw [comp_toRingHom, invOfBijective_toRingHom, id_toRingHom, symm_comp_toRingHom])
+
+/-- The inverse of a bijective map of prisms, followed by the map, is the identity. -/
+@[simp]
+theorem invOfBijective_comp : invOfBijective f hf ≫ f = 𝟙 Y :=
+  hom_ext (by rw [comp_toRingHom, invOfBijective_toRingHom, id_toRingHom, toRingHom_comp_symm])
+
+end invOfBijective
 
 /-- **Isomorphisms of prisms.** A map of prisms is an isomorphism exactly when its underlying ring
 homomorphism is bijective. -/
 theorem isIso_iff_bijective (f : X ⟶ Y) :
     IsIso f ↔ Function.Bijective (Prism.Hom.toRingHom f) := by
-  refine ⟨fun _ ↦ ?_, fun hf ↦ ⟨invOfBijective f hf, ?_, ?_⟩⟩
-  · have : IsIso (forgetToCommRingCat.map f) := inferInstance
-    exact (ConcreteCategory.bijective_of_isIso (forgetToCommRingCat.map f) :)
-  · ext x
-    rw [comp_toRingHom, id_toRingHom, RingHom.comp_apply, RingHom.id_apply]
-    exact (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).symm_apply_apply x
-  · ext y
-    rw [comp_toRingHom, id_toRingHom, RingHom.comp_apply, RingHom.id_apply]
-    exact (RingEquiv.ofBijective (Prism.Hom.toRingHom f) hf).apply_symm_apply y
+  refine ⟨fun _ ↦ ?_, fun hf ↦ ⟨invOfBijective f hf, comp_invOfBijective f hf,
+    invOfBijective_comp f hf⟩⟩
+  rw [← CommRingCat.hom_ofHom (Prism.Hom.toRingHom f), ← forgetToCommRingCat_map]
+  exact ConcreteCategory.bijective_of_isIso (forgetToCommRingCat.map f)
 
 end PrismCat
 
