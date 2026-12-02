@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.CompLinear
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.InnerProductSpace.NormPow

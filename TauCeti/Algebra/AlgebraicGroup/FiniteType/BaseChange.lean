@@ -134,7 +134,7 @@ theorem toBialgHom_baseChangeTensorProductIso_hom
     (K : Type w) [CommRing K] [Algebra k K]
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     toBialgHom (baseChangeTensorProductIso K H L).hom =
-      Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L := by
+      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).toBialgHom := by
   simp only [baseChangeTensorProductIso, ObjectProperty.isoMk_hom,
     _root_.CommHopfAlgCat.isoMk_hom, toBialgHom_ofHom]
 
@@ -145,7 +145,7 @@ theorem toBialgHom_baseChangeTensorProductIso_inv
     (K : Type w) [CommRing K] [Algebra k K]
     (H L : FiniteTypeCommHopfAlgCat.{u, v} k) :
     toBialgHom (baseChangeTensorProductIso K H L).inv =
-      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).symm := by
+      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).symm.toBialgHom := by
   simp only [baseChangeTensorProductIso, ObjectProperty.isoMk_inv,
     _root_.CommHopfAlgCat.isoMk_inv, toBialgHom_ofHom]
 

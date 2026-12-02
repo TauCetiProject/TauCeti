@@ -233,7 +233,8 @@ theorem exists_pow_finrank_eq_algebraMap
   -- `s ^ m` is fixed by the generator `g` of `Gal(L/K)`, hence lies in `K`
   have hζm : (ζ ^ (n / m)) ^ m = 1 := by rw [← pow_mul, Nat.div_mul_cancel hdvd, hζ.pow_eq_one]
   have hfix : g ∈ MulAction.stabilizer (L ≃ₐ[K] L) (s ^ m) := by
-    simp [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, hgs, mul_pow, ← map_pow, hζm]
+    rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_pow, hgs, mul_pow, ← map_pow, hζm,
+      map_one, one_mul]
   obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (s ^ m)).2 fun σ ↦
     Subgroup.zpowers_le.2 hfix (hg σ)
   refine ⟨c, hc.symm, (algebraMap K L).injective ?_⟩

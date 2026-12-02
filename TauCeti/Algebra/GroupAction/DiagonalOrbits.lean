@@ -155,7 +155,7 @@ theorem orbitRelQuotientProdComm_mk (p : X × Y) :
 @[simp]
 theorem orbitRelQuotientProdComm_symm :
     (orbitRelQuotientProdComm G X Y).symm = orbitRelQuotientProdComm G Y X :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ by rw [Equiv.symm_apply_eq]; simp
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by rw [Equiv.symm_apply_eq]; simp
 
 end TauCeti.MulAction
 

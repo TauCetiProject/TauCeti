@@ -111,15 +111,15 @@ theorem IsUnipotentPoint.mapDomain {H' : Type w} [Semiring H'] [_root_.HopfAlgeb
 /-- Unipotence of a point is invariant under precomposition by a bialgebra isomorphism. -/
 theorem isUnipotentPoint_mapDomain_iff {H' : Type w} [Semiring H']
     [_root_.HopfAlgebra k H'] (e : H ≃ₐc[k] H') (g : WithConv (H' →ₐ[k] K)) :
-    IsUnipotentPoint (BialgHom.mapDomain (e : H →ₐc[k] H') g) ↔ IsUnipotentPoint g := by
+    IsUnipotentPoint (BialgHom.mapDomain e.toBialgHom g) ↔ IsUnipotentPoint g := by
   constructor
   · intro hg
-    have h := hg.mapDomain (e.symm : H' →ₐc[k] H)
+    have h := hg.mapDomain e.symm.toBialgHom
     rw [← BialgEquiv.mapDomainMulEquiv_symm_apply e,
       ← BialgEquiv.mapDomainMulEquiv_apply e] at h
     simpa only [MulEquiv.symm_apply_apply] using h
   · intro hg
-    exact hg.mapDomain (e : H →ₐc[k] H')
+    exact hg.mapDomain e.toBialgHom
 
 /-- The identity point is unipotent. -/
 @[simp]

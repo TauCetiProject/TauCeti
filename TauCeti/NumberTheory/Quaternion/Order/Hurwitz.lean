@@ -169,7 +169,7 @@ theorem standardOrder_le_hurwitzOrder :
 /-- The Lipschitz order `ℤ⟨i, j⟩` is properly contained in the Hurwitz order. -/
 theorem standardOrder_lt_hurwitzOrder :
     standardOrder ℤ (-1 : ℚ) 0 (-1) < hurwitzOrder :=
-  IsConcreteLE.lt_iff_le_and_exists.2
+  lt_iff_le_and_exists_mem_notMem.2
     ⟨standardOrder_le_hurwitzOrder, _, omega_mem_hurwitzOrder, omega_notMem_standardOrder⟩
 
 /-- **The Lipschitz order has index `2` in the Hurwitz order**: every Hurwitz quaternion lies in
@@ -225,7 +225,7 @@ theorem le_hurwitzOrder_of_standardOrder_le {Λ : Subalgebra ℤ ℍ[ℚ,-1,-1]}
 theorem eq_hurwitzOrder_of_standardOrder_lt {Λ : Subalgebra ℤ ℍ[ℚ,-1,-1]} (hΛ : IsOrder ℚ Λ)
     (hlt : standardOrder ℤ (-1 : ℚ) 0 (-1) < Λ) : Λ = hurwitzOrder := by
   refine le_antisymm (le_hurwitzOrder_of_standardOrder_le hΛ hlt.le) ?_
-  obtain ⟨x, hxΛ, hxL⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨x, hxΛ, hxL⟩ := exists_mem_notMem_of_lt hlt
   -- `x` has half-integral coordinates, so `ω` differs from `x` by a Lipschitz quaternion
   rcases mem_hurwitzOrder_iff.1 (le_hurwitzOrder_of_standardOrder_le hΛ hlt.le hxΛ) with
     ⟨a, b, c, d, rfl⟩ | ⟨a, b, c, d, rfl⟩

@@ -199,7 +199,7 @@ private def moserField (σ₀ σ₁ : SmoothTwoForm I M) (β : SmoothForm I M �
 private theorem moserField_eq_zero {σ₀ σ₁ : SmoothTwoForm I M} {β : SmoothForm I M ℝ 1}
     (ρ : M → ℝ) {x : M} (hx : β.val x = 0) (t : ℝ) : moserField σ₀ σ₁ β ρ t x = 0 := by
   have h : SmoothForm.degreeOneEquiv β x = 0 := ContinuousLinearMap.ext fun v ↦ by
-    rw [SmoothForm.degreeOneEquiv_apply_apply_vec, hx, ContinuousAlternatingMap.coe_zero,
+    rw [SmoothForm.degreeOneEquiv_apply_apply_vec, hx, FunLike.coe_zero,
       Pi.zero_apply, zero_apply]
   simp [moserField, h]
 

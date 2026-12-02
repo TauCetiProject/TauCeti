@@ -299,7 +299,7 @@ theorem baseChangeEquiv_tmul_normMap [Module B' L'] [IsScalarTower A' B' L']
     simp [hfB]
   have := LinearMap.congr_fun (hB.exteriorPowerEquiv_naturality hf d _ _ h) (1 ⊗ₜ x)
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
-    LinearEquiv.coe_coe, LinearMap.baseChange_tmul] at this ⊢
+    LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul] at this ⊢
   rw [toHom_baseChangeEquiv_tmul_apply, map_smul, toHom_normMap, toHom_normMap,
     LinearMap.smul_apply, ← this]
 

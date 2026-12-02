@@ -381,7 +381,7 @@ noncomputable def pontryaginThomSphereMap {k : ℕ} [CompactSpace S] [T2Space M]
     {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ)
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     C(M, Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
-  (onePointHomeomorphSphere k s₀ : C(OnePoint (Fin k → ℝ), _)).comp
+  (onePointHomeomorphSphere k s₀).toContinuousMap.comp
     (pontryaginThomCollapseMap hτ)
 
 /-- The collapse onto the sphere is the Pontryagin–Thom collapse followed by the homeomorphism
@@ -398,7 +398,7 @@ theorem pontryaginThomSphereMap_eq_comp {k : ℕ} [CompactSpace S] [T2Space M]
     {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ)
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     pontryaginThomSphereMap hτ s₀ =
-      (onePointHomeomorphSphere k s₀ : C(OnePoint (Fin k → ℝ), _)).comp
+      (onePointHomeomorphSphere k s₀).toContinuousMap.comp
         (pontryaginThomCollapseMap hτ) :=
   (rfl)
 
@@ -438,15 +438,15 @@ theorem pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const {k : ℕ} [Compac
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     pontryaginThomSphereMap
         (hτ.comp (prodUnitsHomeomorph (fun _ : S ↦ A) continuous_const).isOpenEmbedding) s₀ =
-      ((ContinuousLinearEquiv.unitsEquiv ℝ (Fin k → ℝ) A⁻¹).onePointSphereHomeomorph s₀ :
-        C(_, _)).comp (pontryaginThomSphereMap hτ s₀) := by
+      ((ContinuousLinearEquiv.unitsEquiv ℝ (Fin k → ℝ) A⁻¹).onePointSphereHomeomorph
+        s₀).toContinuousMap.comp (pontryaginThomSphereMap hτ s₀) := by
   -- The automorphism `unitsEquiv A⁻¹` is the unit `A⁻¹` itself, as a function.
   have hA : ⇑(ContinuousLinearEquiv.unitsEquiv ℝ (Fin k → ℝ) A⁻¹) =
       ⇑(↑A⁻¹ : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)) :=
     funext (ContinuousLinearEquiv.unitsEquiv_apply ℝ (Fin k → ℝ) A⁻¹)
   ext1 m
-  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap,
-    ContinuousMap.coe_ofClass, Function.comp_apply,
+  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, Homeomorph.coe_toContinuousMap,
+    Function.comp_apply,
     pontryaginThomCollapse_comp_prodUnitsHomeomorph_const hτ.injective,
     ContinuousLinearEquiv.onePointSphereHomeomorph_onePointHomeomorphSphere, hA]
 
@@ -460,12 +460,12 @@ theorem pontryaginThomSphereMap_homeomorph_comp {M' : Type*} [TopologicalSpace S
     {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ) (e : M ≃ₜ M')
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     pontryaginThomSphereMap (e.isOpenEmbedding.comp hτ) s₀ =
-      (pontryaginThomSphereMap hτ s₀).comp (e.symm : C(M', M)) := by
+      (pontryaginThomSphereMap hτ s₀).comp e.symm.toContinuousMap := by
   have h := onePointCollapse_equiv_comp (g := Prod.snd) hτ.injective e.toEquiv
   rw [Homeomorph.coe_toEquiv, ← pontryaginThomCollapse_eq_onePointCollapse,
     ← pontryaginThomCollapse_eq_onePointCollapse] at h
   ext1 m
-  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, ContinuousMap.coe_ofClass,
+  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, Homeomorph.coe_toContinuousMap,
     comp_apply, h, Homeomorph.coe_symm_toEquiv]
 
 end TauCeti

@@ -202,10 +202,10 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv (hB : ∀ u v, B u v = B v u)
         SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
     refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
     simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_add, Pi.add_apply,
-      ContinuousAlternatingMap.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
+      _root_.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero, RoughForm.wedgeWith_apply_zero_right,
       RoughForm.wedgeWith_apply_one_one, gaugeCovariantExtDeriv_val, Submodule.coe_neg,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply, LinearMap.neg_apply,
+      Pi.neg_apply, _root_.neg_apply, LinearMap.neg_apply,
       gaugeCovariantDeriv_val, map_add, map_sub, map_neg, add_apply, sub_apply, hBβ,
       hβ (ξ.val x 0)]
     linear_combination hB (b.val x ![v]) (mextDeriv ξ.val x ![w]) -
@@ -264,7 +264,7 @@ theorem atiyahBottFormWith_neg_gaugeCovariantDeriv_neg_gaugeCovariantDeriv
       SmoothForm.wedgeWith B (gaugeCurvature β A) (SmoothForm.wedgeWith β ξ η) :=
     SmoothBundleForm.ext_eval₂ fun x v w ↦ by
       simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_neg, Pi.neg_apply,
-        ContinuousAlternatingMap.neg_apply, SmoothForm.wedgeWith_apply_zero_right, hBβ,
+        _root_.neg_apply, SmoothForm.wedgeWith_apply_zero_right, hBβ,
         hβ (η.val x 0), map_neg, neg_neg]
       rw [SmoothForm.wedgeWith_apply_zero_right, SmoothForm.wedgeWith_apply_zero_right]
   rw [map_neg, atiyahBottFormWith_neg_gaugeCovariantDeriv β B o hB hBβ hβ,

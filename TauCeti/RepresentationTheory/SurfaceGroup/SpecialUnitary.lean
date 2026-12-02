@@ -290,7 +290,7 @@ private theorem entryRep_apply {r g : ℕ}
     entryRep x u =
       Matrix.toLin' ((u : Matrix.specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) :=
   LinearMap.ext fun v => by
-    simp [entryRep, Matrix.toLinAlgEquiv'_apply, Matrix.toLin'_apply]
+    simp [entryRep, Matrix.toLinAlgEquiv'_apply]
 
 private theorem isIrreducible_entryRep {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r)
     (hr : 0 < r) {g : ℕ}
@@ -356,7 +356,7 @@ theorem exists_eq_smul_one_of_commute_relationSet {r : ℕ} {ζ : ℂ}
       · exact (hM j).2)
   obtain ⟨c, hc⟩ := Representation.IsIrreducible.exists_forall_apply_eq_smul (ρ := entryRep x)
     (Matrix.toLin' M) fun u v => by
-      simp [entryRep_apply, Matrix.toLin'_apply, Matrix.mulVec_mulVec, (hcomm u u.property).eq]
+      simp [entryRep_apply, Matrix.mulVec_mulVec, (hcomm u u.property).eq]
   exact ⟨c, Matrix.toLin'.injective <| LinearMap.ext fun v => by simpa using hc v⟩
 
 /-- **Vanishing of the trace-free infinitesimal stabilizer.** For a primitive `r`-th root of unity

@@ -162,14 +162,14 @@ theorem const_eq_mk (r : ℝ) :
   have hconst : LocallyConstant.constₗ ℝ r = LocallyConstant.const M r := by
     ext x
     exact LocallyConstant.constₗ_apply_apply ℝ r x
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, hconst,
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hconst,
     deRhamCohomologyZeroEquiv_symm_apply]
 
 /-- The degree-zero identification takes a constant class to its constant function. -/
 @[simp]
 theorem deRhamCohomologyZeroEquiv_const (r : ℝ) :
     deRhamCohomologyZeroEquiv I M (const I M r) = LocallyConstant.const M r := by
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   ext x
   exact LocallyConstant.constₗ_apply_apply ℝ r x
 
@@ -232,7 +232,7 @@ theorem eq_zero_of_mem_compactlySupportedClosedForms_zero [PreconnectedSpace M]
     simp
   · refine absurd (hφ.1.of_isClosed_subset isClosed_univ fun x _ ↦ ?_) (noncompact_univ M)
     refine subset_tsupport _ (RoughForm.mem_support_iff.mpr fun h ↦ h0 ?_)
-    rw [← hφc x, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← hφc x, h, FunLike.coe_zero, Pi.zero_apply]
 
 variable (M) in
 /-- **Compactly supported cohomology in degree zero.** On a preconnected noncompact manifold,

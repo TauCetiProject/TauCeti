@@ -195,7 +195,7 @@ private def constInclFamily : TopCat.of {x : M | f x ≤ c - ε} ⟶
     TopCat.of C(P, fiberwiseCellAttachment (constAttachingMap (P := P) φ k hk hε hball hf)) :=
   TopCat.ofHom (ContinuousMap.curry ((fiberwiseCellAttachmentIncl _).hom.comp
     ((ContinuousMap.snd : C({x : M | f x ≤ c - ε} × P, P)).prodMk
-      ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith) : C(_, _)).comp
+      ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).toContinuousMap.comp
         ContinuousMap.fst))))
 
 /-- The map sending a point `w` of the `i`-th disc to `p ↦ (p, w)`. -/

@@ -169,7 +169,7 @@ theorem contactHamiltonianVectorField_two_smul_standardContactForm_two_mul_x :
 theorem two_smul_standardContactForm_apply_contactHamiltonianVectorField_x (p : ℝ × ℝ × ℝ) :
     ((2 : ℝ) • standardContactForm).val p
         ![standardContactForm.contactHamiltonianVectorField (fun q ↦ q.1) p] = 2 * p.1 := by
-  rw [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [Submodule.coe_smul, Pi.smul_apply, smul_apply,
     standardContactForm_apply]
   simp
 

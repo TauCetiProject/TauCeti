@@ -89,7 +89,7 @@ theorem lipschitzPushforward_simplexCurrent_apply
       atTop (𝓝 (∫ x in fullSimplex p,
         ω (f x) (fderiv ℝ f x ∘ EuclideanSpace.basisFun (Fin p) ℝ))) by
     exact tendsto_nhds_unique hlim hconv
-  let ωb : F →ᵇ (F [⋀^Fin p]→L[ℝ] ℝ) := ω
+  let ωb : F →ᵇ (F [⋀^Fin p]→L[ℝ] ℝ) := ω.toBoundedContinuousFunction
   have hfinite : IsFiniteMeasure (volume.restrict (fullSimplex p)) :=
     isFiniteMeasure_restrict.2 hs.measure_ne_top
   refine tendsto_integral_of_dominated_convergence (fun _ ↦ ‖ωb‖ * (K : ℝ) ^ p)
@@ -104,7 +104,7 @@ theorem lipschitzPushforward_simplexCurrent_apply
         exact norm_fderiv_le_of_lipschitz ℝ (hgLip n))
     · simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
       gcongr
-      exact ωb.norm_coe_le_norm (g n x)
+      simpa [ωb, TestFunction.coe_toBoundedContinuousFunction] using ωb.norm_coe_le_norm (g n x)
   · have hmeasure : (volume : Measure E) ≪ Measure.addHaar :=
       Measure.absolutelyContinuous_isAddHaarMeasure _ _
     filter_upwards [(Measure.ae_le_iff_absolutelyContinuous.2 (hmeasure.restrict _) hD)] with x hx

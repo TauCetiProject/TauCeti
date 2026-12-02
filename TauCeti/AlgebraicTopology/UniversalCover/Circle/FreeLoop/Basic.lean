@@ -78,7 +78,7 @@ theorem _root_.ContinuousMap.circleDegree_zpow (n : ℤ) :
 circle, is the case `n = -1` of `ContinuousMap.circleDegree_zpow`. -/
 @[simp]
 theorem _root_.ContinuousMap.circleDegree_inv :
-    (Homeomorph.inv Circle : C(Circle, Circle)).circleDegree = -1 := by
+    (Homeomorph.inv Circle).toContinuousMap.circleDegree = -1 := by
   rw [← ContinuousMap.circleDegree_zpow (-1)]
   congr 1
   ext z

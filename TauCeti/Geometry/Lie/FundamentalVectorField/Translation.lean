@@ -72,7 +72,7 @@ theorem InfinitesimalAction.fundamental_multiplicative {V : Type*} [NormedAddCom
         (tangentSpaceCastModel 𝓘(ℝ, V) (1 : Multiplicative V)).toLinearMap := by
   ext ξ x
   rw [InfinitesimalAction.fundamental_apply, fundamentalVectorField_multiplicative,
-    InfinitesimalAction.translation_apply, LinearEquiv.coe_coe,
+    InfinitesimalAction.translation_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv]
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {V : Type*} [NormedAddCommGroup V]

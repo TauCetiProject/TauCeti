@@ -127,7 +127,7 @@ private theorem coordinateRing_baseChangeIso_inv_apply
       MonoidAlgebra.scalarTensorBialgEquiv k (AlgebraicClosure k) x := by
   simp only [CategoryTheory.Iso.symm_inv, CategoryTheory.ObjectProperty.isoMk_hom,
     CategoryTheory.ObjectProperty.homMk_hom, _root_.CommHopfAlgCat.isoMk_hom,
-    _root_.CommHopfAlgCat.hom_ofHom, BialgEquiv.coe_coe]
+    _root_.CommHopfAlgCat.hom_ofHom, BialgEquiv.coe_toBialgHom]
 
 /-- A geometric character corresponds to `g` exactly when base change identifies its underlying
 group-like element with the standard monomial indexed by `g`. -/

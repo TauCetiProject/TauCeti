@@ -136,12 +136,16 @@ end IndEtale
 noncomputable example (p : Ideal ℤ) [p.IsMaximal] :
     algebra p ≃ₐ[ℤ] algebra (p.map (algebraMap ℤ (Localization.AtPrime p))) :=
   -- The scalar tower is stated with the `ℤ`-actions of the `ℤ`-algebra structures, so it is
-  -- passed explicitly rather than found by instance search.
-  @mapAlgEquivOfIndEtale ℤ _ p (Localization.AtPrime p) _ _ _ _
+  -- passed explicitly rather than found by instance search. The resulting equivalence is
+  -- `ℤ`-linear for the `ℤ`-actions of the henselizations as `ℤ`-algebras, which are not the
+  -- `ZSMul` actions syntactically, so it is rebuilt from its underlying ring isomorphism.
+  let e := @mapAlgEquivOfIndEtale ℤ _ p (Localization.AtPrime p) _ _ _ _
     (.of_algebraMap_eq' (RingHom.ext_int _ _)) <|
     reducedMap_bijective_of_isLocalization _ p.primeCompl _ <| by
       let := Ideal.Quotient.field p
       rintro _ ⟨x, hx, rfl⟩
       exact isUnit_iff_ne_zero.mpr fun h ↦ hx (Ideal.Quotient.eq_zero_iff_mem.mp h)
+  let f : algebra p ≃+* algebra (p.map (algebraMap ℤ (Localization.AtPrime p))) := { e with }
+  { f with map_smul' := map_zsmul f }
 
 end TauCeti.Henselization

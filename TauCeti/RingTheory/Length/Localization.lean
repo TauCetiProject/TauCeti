@@ -159,10 +159,10 @@ theorem length_localization_quotient (J : Ideal B) (q : Ideal (B ⧸ J)) [q.IsPr
     ψ.toAlgebra
   let e : (Localization.AtPrime (q.comap (Quotient.mk J)) ⧸ RingHom.ker ψ)
       ≃ₐ[Localization.AtPrime (q.comap (Quotient.mk J))] Localization.AtPrime q :=
-    AlgEquiv.ofRingEquiv (f := RingHom.quotientKerEquivOfSurjective hψ) (by
+    AlgEquiv.ofCommutes (e := RingHom.quotientKerEquivOfSurjective hψ) (by
       simp [RingHom.algebraMap_toAlgebra])
   rw [← Module.length_eq_of_surjective (S := Localization.AtPrime (q.comap (Quotient.mk J))) hψ,
-    ← e.toLinearEquiv.length_eq, (quotientEquivAlgOfEq _ hker).toLinearEquiv.length_eq]
+    ← e.toLinearEquiv.length_eq, (Submodule.quotEquivOfEq _ _ hker).length_eq]
 
 variable [IsLocalRing A] [Algebra.IsIntegral A B]
 

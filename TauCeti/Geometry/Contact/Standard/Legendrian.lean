@@ -245,7 +245,7 @@ theorem mpullback_swap_apply_of_eq_smul_standardContactForm
         (innerProductContactForm ℝ).val x ![v] := by
     rw [mpullback_standardContactForm_swap]
   rw [mpullback_apply_one] at h ⊢
-  rw [hβ, ContinuousAlternatingMap.smul_apply, smul_eq_mul, h]
+  rw [hβ, _root_.smul_apply, smul_eq_mul, h]
 
 /-- For the contact form `β = eˣ (dz - x dy)`, the coordinate swap `(q, p, z) ↦ (p, q, z)` is a
 contactomorphism of the kernels which is not strict: it does not pull `β` back to `dz - p dq`.

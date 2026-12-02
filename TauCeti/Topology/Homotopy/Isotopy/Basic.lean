@@ -243,7 +243,7 @@ theorem finalHomeomorph_apply (y : Y) : Φ.finalHomeomorph y = Φ.final y :=
 
 /-- The continuous map underlying the final homeomorphism is the final map. -/
 @[simp]
-theorem ofClass_finalHomeomorph : (Φ.finalHomeomorph : C(Y, Y)) = Φ.final :=
+theorem ofClass_finalHomeomorph : Φ.finalHomeomorph.toContinuousMap = Φ.final :=
   ContinuousMap.ext Φ.finalHomeomorph_apply
 
 /-- An ambient isotopy is a homotopy from the identity of `Y` to its final map. -/
@@ -455,7 +455,7 @@ section OfHomeomorph
 
 open Function
 
-variable (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
+variable (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy f₀.toContinuousMap f₁)
 
 namespace Isotopy
 

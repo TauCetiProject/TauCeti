@@ -152,7 +152,7 @@ theorem torusFamilyMarking_apply
       (LinearEquiv.ofInjective (P y) (hinj y)).symm
         ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
           (ContinuousMap.singularHomologyMap ℤ 1
-            ((torusFamilyFiberHomeomorph P y hcont).symm : C(_, _)) c)) := by
+            (torusFamilyFiberHomeomorph P y hcont).symm.toContinuousMap c)) := by
   rw [torusFamilyMarking, LinearEquiv.trans_apply]
   refine congrArg _ ((LinearEquiv.trans_apply c).trans (congrArg _ ?_))
   exact congrArg (fun f ↦ ModuleCat.Hom.hom f c)
@@ -163,7 +163,7 @@ theorem torusFamilyMarking_apply
 `P y l`, carried into the fibre by the fibre homeomorphism. -/
 theorem torusFamilyMarking_symm_apply (l : Λ) :
     (torusFamilyMarking P hcont hinj y).symm l =
-      ContinuousMap.singularHomologyMap ℤ 1 (torusFamilyFiberHomeomorph P y hcont : C(_, _))
+      ContinuousMap.singularHomologyMap ℤ 1 (torusFamilyFiberHomeomorph P y hcont).toContinuousMap
         ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm
           (LinearEquiv.ofInjective (P y) (hinj y) l)) := by
   rw [torusFamilyMarking, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
@@ -181,7 +181,7 @@ private theorem period_torusFamilyMarking
     P y (torusFamilyMarking P hcont hinj y c) =
       (LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
         (ContinuousMap.singularHomologyMap ℤ 1
-          ((torusFamilyFiberHomeomorph P y hcont).symm : C(_, _)) c) := by
+          (torusFamilyFiberHomeomorph P y hcont).symm.toContinuousMap c) := by
   rw [torusFamilyMarking_apply, ← LinearEquiv.ofInjective_apply (h := hinj y),
     LinearEquiv.apply_symm_apply]
 
@@ -194,7 +194,7 @@ theorem torusFamilyMarking_singularHomologyMap
     (c : ((singularChains ℤ).obj (TopCat.of
       (AddAction.orbitRel.Quotient (LinearMap.range (P y)) E))).homology 1) :
     P y (torusFamilyMarking P hcont hinj y (ContinuousMap.singularHomologyMap ℤ 1
-      (torusFamilyFiberHomeomorph P y hcont : C(_, _)) c)) =
+      (torusFamilyFiberHomeomorph P y hcont).toContinuousMap c)) =
       ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : E) := by
   let _ := periodAddAction P
   rw [period_torusFamilyMarking, ← ContinuousMap.singularHomologyMap_comp]
@@ -216,7 +216,9 @@ theorem torusFamilyMarking_loopClass
   let _ := periodAddAction P
   rw [period_torusFamilyMarking, ContinuousMap.singularHomologyMap_loopClass]
   refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
-  simp only [Function.comp_apply, Path.map_coe, ContinuousMap.coe_ofClass]
+  simp only [Function.comp_apply]
+  erw [Path.map_coe]
+  simp only [Function.comp_apply, Homeomorph.coe_toContinuousMap]
   rw [eq_comm, Homeomorph.symm_apply_eq]
   ext
   rw [hΓ]
@@ -254,7 +256,7 @@ private theorem exists_loopClass_eq (y : Y)
     torusFamilyFiberHomeomorph P y hcont
   let x : AddAction.orbitRel.Quotient L E := Quotient.mk _ 0
   obtain ⟨a, ha⟩ := (hurewiczHomologyAddEquiv (X := TopCat.of (AddAction.orbitRel.Quotient L E))
-    x (.refl ℤ)).surjective (ContinuousMap.singularHomologyMap ℤ 1 (h.symm : C(_, _)) c)
+    x (.refl ℤ)).surjective (ContinuousMap.singularHomologyMap ℤ 1 h.symm.toContinuousMap c)
   obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
   -- `Group.Abelianization G` is the quotient of `G` by its commutator subgroup and
   -- `Group.Abelianization.of`
@@ -272,9 +274,7 @@ private theorem exists_loopClass_eq (y : Y)
     rw [Path.map_coe, Function.comp_apply, ← hΓt]
     exact congrArg Subtype.val (torusFamilyFiberHomeomorph_mk P y hcont (Γ t))
   · have hc : ContinuousMap.singularHomologyMap ℤ 1
-        (h : C(_, {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}))
-        (ContinuousMap.singularHomologyMap ℤ 1 (h.symm : C(_, AddAction.orbitRel.Quotient L E))
-          c) = c := by
+        h.toContinuousMap (ContinuousMap.singularHomologyMap ℤ 1 h.symm.toContinuousMap c) = c := by
       rw [← ContinuousMap.singularHomologyMap_comp, Homeomorph.toContinuousMap_comp_symm,
         ContinuousMap.singularHomologyMap_id]
     rw [← hc, ← ha]

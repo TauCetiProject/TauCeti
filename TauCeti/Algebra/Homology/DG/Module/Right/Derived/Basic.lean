@@ -47,7 +47,7 @@ namespace DerivedCategory
 variable (h : IsDGAlgebra 𝒜 d)
 
 /-- The canonical functor from right DG modules to their derived category. -/
-abbrev Q : DGRightModuleCat.{uR, uA, uM} h ⥤ DerivedCategory h :=
+noncomputable abbrev Q : DGRightModuleCat.{uR, uA, uM} h ⥤ DerivedCategory h :=
   (quasiIsos h).Q
 
 /-- Total cohomology on the derived category, retaining the right action of the cohomology

@@ -116,7 +116,7 @@ theorem homologicallyTrivialStabilizer_lt_diffeomorphStabilizer_prod_self
     (σ : SmoothTwoForm 𝓘(ℝ, E) M) :
     (σ.prod σ).homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) n <
       SmoothForm.diffeomorphStabilizer (σ.prod σ) :=
-  IsConcreteLE.lt_iff_le_and_exists.2
+  lt_iff_le_and_exists_mem_notMem.2
     ⟨SmoothForm.homologicallyTrivialStabilizer_le_diffeomorphStabilizer, _,
       SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self σ,
       o.prodComm_notMem_homologicallyTrivialStabilizer hn hn0 _⟩

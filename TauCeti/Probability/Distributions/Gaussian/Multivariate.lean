@@ -243,10 +243,10 @@ theorem covariance_inner_matrix_multivariateGaussian
   rw [hL, hK, ← covarianceBilin_apply_eq_cov,
     covarianceBilin_multivariateGaussian hS]
   · have hLapply : (L.transpose.toEuclideanLin x).ofLp = L.transpose.mulVec x.ofLp := by
-      simpa only [Matrix.toLin'_apply] using
+      simpa only [Matrix.mulVecLin_apply] using
         Matrix.ofLp_toLpLin (p := 2) (q := 2) L.transpose x
     have hKapply : (K.transpose.toEuclideanLin y).ofLp = K.transpose.mulVec y.ofLp := by
-      simpa only [Matrix.toLin'_apply] using
+      simpa only [Matrix.mulVecLin_apply] using
         Matrix.ofLp_toLpLin (p := 2) (q := 2) K.transpose y
     rw [hLapply, hKapply, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
     calc

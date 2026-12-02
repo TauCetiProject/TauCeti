@@ -71,7 +71,8 @@ theorem baseChange_comul :
         (Coalgebra.comul (R := R) (A := H)).baseChange A := by
   ext h
   simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap,
     LinearMap.baseChange_tmul]
   exact baseChange_comul_tmul A 1 h
 
@@ -183,7 +184,7 @@ theorem of_baseChange [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
     induction Coalgebra.comul (R := k) x using TensorProduct.inductionOn with
     | add a b ha hb => simp only [map_add, TensorProduct.tmul_add, ha, hb]
     | tmul a b => simp [e]
-  simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, he_comul,
+  simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_comul,
     Coalgebra.comm_comul]
     using he_comm
 

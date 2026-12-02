@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.DiscreteQuotient
 public import Mathlib.Topology.LocallyConstant.Algebra
+import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Scalar towers and precomposition for locally constant functions

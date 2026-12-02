@@ -159,7 +159,7 @@ private def restrictionIso :
       exact shiftedModuleComplexXEquiv_d _ 0 i x
     have hd' := hd (-((n + 1 : ℕ) : ℤ)) (-(n : ℤ)) (by push_cast; ring)
     simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
-      LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       HomologicalComplex.restriction_d, ComplexShape.embeddingDownNat_f]
     rw [hd', coe_shiftedModuleComplexXEquiv_shiftedXEquiv,
       coe_shiftedModuleComplexXEquiv_shiftedXEquiv]

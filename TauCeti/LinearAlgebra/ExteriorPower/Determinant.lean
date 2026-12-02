@@ -204,7 +204,7 @@ theorem projectiveDet_exteriorPower_map [Module.Finite R M] [Module.Projective R
       (e : _ →ₗ[A] _) ∘ₗ exteriorPower.map r (f.baseChange A) ∘ₗ (e.symm : _ →ₗ[A] _) := by
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨y, rfl⟩ := e.surjective x
-    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
       TauCeti.exteriorPower.equivBaseChange_map]
   simp only [Algebra.linearMap_apply, map_pow, ← projectiveDet_baseChange]
   rw [hconj, projectiveDet_conj, projectiveDet_eq_det, projectiveDet_eq_det,

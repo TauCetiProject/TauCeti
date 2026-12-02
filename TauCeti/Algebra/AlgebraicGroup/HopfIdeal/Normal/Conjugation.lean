@@ -170,9 +170,9 @@ theorem IsNormal.conjLinearAut_apply (hI : I.IsNormal)
     (e : SymmetricAlgebra R M ≃ₐc[R] H ⧸ I.toIdeal) (A : Type x) [CommRing A] [Algebra R A]
     (g : WithConv (H →ₐ[R] A)) (n : WithConv ((H ⧸ I.toIdeal) →ₐ[R] A)) :
     hI.conjLinearAut e A g
-        ((BialgHom.mapDomain (e : SymmetricAlgebra R M →ₐc[R] H ⧸ I.toIdeal) n).ofConv.toLinearMap
+        ((BialgHom.mapDomain e.toBialgHom n).ofConv.toLinearMap
           ∘ₗ SymmetricAlgebra.ι R M) =
-      (BialgHom.mapDomain (e : SymmetricAlgebra R M →ₐc[R] H ⧸ I.toIdeal)
+      (BialgHom.mapDomain e.toBialgHom
         (hI.conjPoints A g n)).ofConv.toLinearMap ∘ₗ SymmetricAlgebra.ι R M := by
   have h := AdditiveGroup.linearAutOfNaturality_apply (vectorConjPoints hI e)
     (vectorConjPoints_mapValue hI e) A g (e.mapDomainMulEquiv n)

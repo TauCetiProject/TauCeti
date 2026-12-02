@@ -127,7 +127,7 @@ def correlationMatrix :
         by_cases h : ij.val.1 < ij.val.2 <;> simp [h] }
   map_vadd' x v := by
     simp only [vadd_eq_add, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_mk,
-      AddHom.coe_mk, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+      AddHom.coe_mk, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
     rw [← map_add]
     congr 1
     funext ij

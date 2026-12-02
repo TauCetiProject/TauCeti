@@ -223,7 +223,7 @@ private theorem embeddingOrbitCount_eq_intermediateField
     ((IntermediateField.inclusion hFN).commutes x).symm
   have : IsScalarTower L F N := IsScalarTower.of_algebraMap_eq fun x ↦
     Subtype.ext ((hLN x).trans (ι.commutes x).symm)
-  rw [embeddingOrbitCount_eq_of_algEquiv K L M ({ eK with commutes' := fun _ ↦ rfl }) u,
+  rw [embeddingOrbitCount_eq_of_algEquiv K L M (.ofCommutes eK.toRingEquiv fun _ ↦ rfl) u,
     ← embeddingOrbitCount_tower_eq K L F N u]
 
 /-- **Independence of the finite Galois overfield.** For any two finite Galois extensions `M/K`

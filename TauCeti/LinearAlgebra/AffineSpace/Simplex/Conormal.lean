@@ -63,7 +63,7 @@ theorem conormal_apply_ne_zero (s : Simplex R P n) {W : Submodule R V}
   have hb := (β.map_basis_ne_zero_iff b).mpr hβ
   have he (j : Fin n) : b j = W.mkQ (v j) := by
     simp only [b, Basis.map_apply, Basis.span_apply, e,
-      ← LinearEquiv.coe_coe,
+      ← LinearEquiv.coe_toLinearMap,
       Submodule.toLinearMap_symm_quotientEquivOfIsCompl,
       LinearMap.comp_apply, Submodule.subtype_apply]
   have hefun : (b : Fin n → V ⧸ W) = fun j => Submodule.Quotient.mk (v j) := by

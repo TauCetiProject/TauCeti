@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
+import Mathlib.LinearAlgebra.DirectSum.Finite
 
 /-!
 # Rational and polynomial representations of the general linear group
