@@ -44,19 +44,29 @@ universe u v
 variable (R : Type u) [CommRing R]
 variable {M N : Type v} [CommGroup M] [CommGroup N] (p : M →* N)
 
-/-- The ideal defining the kernel of `D(N) → D(M)` is the kernel of the coordinate
-map from `R[N]` to the group algebra of the character cokernel. -/
-theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal :
+/-- If `range p = ker q` for `q : N →* Q`, the ideal defining the kernel of `D(N) → D(M)` is
+the kernel of the coordinate map `R[N] → R[Q]` induced by `q`. -/
+theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker {Q : Type v} [CommGroup Q]
+    (q : N →* Q) (hpq : p.range = q.ker) :
     (CommHopfAlgCat.kernelHopfIdeal
       (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal =
-        RingHom.ker (MonoidAlgebra.mapDomainRingHom R (QuotientGroup.mk' p.range)) := by
+        RingHom.ker (MonoidAlgebra.mapDomainRingHom R q) := by
   rw [CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal]
   -- The categorical carrier and the coercion of `counitAlgHom` hide the underlying ring maps.
   change Ideal.map (MonoidAlgebra.mapDomainRingHom R p)
     (RingHom.ker (Bialgebra.counitAlgHom R (MonoidAlgebra R M)).toRingHom) = _
   simp only [AlgHom.toRingHom_eq_coe, MonoidAlgebra.counitAlgHom_toRingHom]
-  apply MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom
-  exact congrArg Subgroup.toSubmonoid (QuotientGroup.ker_mk' p.range).symm
+  exact MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom R p q
+    (congrArg Subgroup.toSubmonoid hpq)
+
+/-- The ideal defining the kernel of `D(N) → D(M)` is the kernel of the coordinate
+map from `R[N]` to the group algebra of the character cokernel. -/
+theorem kernelHopfIdeal_mapDomainBialgHom_toIdeal :
+    (CommHopfAlgCat.kernelHopfIdeal
+      (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal =
+        RingHom.ker (MonoidAlgebra.mapDomainRingHom R (QuotientGroup.mk' p.range)) :=
+  kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p _
+    (QuotientGroup.ker_mk' p.range).symm
 
 /-- The Hopf ideal defining a diagonalizable-group kernel agrees with the Hopf kernel
 of the surjective map onto the character-cokernel group algebra. -/
