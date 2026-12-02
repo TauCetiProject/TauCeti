@@ -13,8 +13,17 @@ import TauCeti.RepresentationTheory.Irreducible
 # Absolute irreducibility of representations
 
 `Representation.IsAbsolutelyIrreducible` expresses absolute irreducibility by Burnside's
-span criterion. The theorem `Representation.isAbsolutelyIrreducible_of_finrank_eq_one`
-uses `Representation.span_range_eq_top_of_finrank_eq_one` to verify it on a line.
+span criterion, avoiding extension of scalars. In finite dimension, the criterion is equivalent
+to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
+`Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
+on a one-dimensional space is absolutely irreducible.
+
+## References
+
+* J.-P. Serre, *Sur les représentations modulaires de degré 2 de Gal(ℚ-bar/ℚ)*,
+  Duke Math. J. 54 (1987), 179–230, §1.1, p. 180.
+* F. Calegari and D. Geraghty, *Minimal modularity lifting for nonregular symplectic
+  representations*, Duke Math. J. 169 (2020), 801–896, §4, p. 812.
 -/
 
 public section
@@ -32,11 +41,17 @@ structure IsAbsolutelyIrreducible (ρ : Representation k G V) : Prop where
   /-- The operators `ρ g` span `Module.End k V`. -/
   span_range_eq_top : Submodule.span k (Set.range ρ) = ⊤
 
+/-- Absolute irreducibility is equivalent to positive `Module.finrank` and full image span. -/
+@[simp] theorem isAbsolutelyIrreducible_iff {ρ : Representation k G V} :
+    ρ.IsAbsolutelyIrreducible ↔
+      0 < Module.finrank k V ∧ Submodule.span k (Set.range ρ) = ⊤ :=
+  ⟨fun h => ⟨h.finrank_pos, h.span_range_eq_top⟩, fun h => ⟨h.1, h.2⟩⟩
+
 /-- A representation on a one-dimensional vector space `V` is absolutely irreducible. -/
 theorem isAbsolutelyIrreducible_of_finrank_eq_one (ρ : Representation k G V)
     (h : Module.finrank k V = 1) : ρ.IsAbsolutelyIrreducible := by
   have hpos : 0 < Module.finrank k V := h.symm ▸ Nat.zero_lt_one
   have hspan : Submodule.span k (Set.range ρ) = ⊤ := span_range_eq_top_of_finrank_eq_one ρ h
-  exact ⟨hpos, hspan⟩
+  exact isAbsolutelyIrreducible_iff.mpr ⟨hpos, hspan⟩
 
 end Representation
