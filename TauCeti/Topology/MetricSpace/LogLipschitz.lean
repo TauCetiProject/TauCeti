@@ -136,9 +136,9 @@ theorem dist_le_mul_add_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   set p : ℕ → E := fun k ↦ AffineMap.lineMap x y ((k : ℝ) / n)
   have hp (k : ℕ) : dist (p k) (p (k + 1)) ≤ 1 := by
-    simp only [p, dist_lineMap_lineMap]
-    rw [Real.dist_eq, ← sub_div, Nat.cast_succ, sub_add_cancel_left, abs_div, abs_neg, abs_one,
-      abs_of_pos hn', one_div, inv_mul_le_iff₀ hn', mul_one]
+    have hk : dist ((k : ℝ) / n) ((k + 1 : ℕ) / n) = 1 / n := by
+      simp [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hn']
+    rw [dist_lineMap_lineMap, hk, one_div_mul_eq_div, div_le_one hn']
     exact Nat.le_ceil _
   have h := dist_le_range_sum_of_dist_le (f := fun k ↦ f (p k)) (d := fun _ ↦ (C : ℝ)) n
     fun {k} _ ↦ by simpa using hf.dist_le_of_dist_le (hp k) le_rfl

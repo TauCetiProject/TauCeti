@@ -15,8 +15,6 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.ODE.Gronwall.LogLipschitz
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.Order.ProjIcc
 
@@ -277,14 +275,10 @@ private theorem uniformCauchySeqOn_of_tendsto_defect {γ u : ℕ → ℝ → E} 
     (fun s hs ↦ hdef p.1 s (hsub (Ioo_subset_Icc_self hs)))
     (fun s hs ↦ hdef p.2 s (hsub (Ioo_subset_Icc_self hs))) (by
       rw [hd, zero_add]
-      refine h₃.trans_le ?_
-      gcongr
-      exact ht.2)
+      exact h₃.trans_le (antitone_exp_one_sub_exp_mul_sub (by positivity) a ht.2))
   rw [hd, zero_add] at h
-  refine hηU (h.trans_lt (lt_of_le_of_lt 
-    (monotone_exp_one_sub_exp_neg_mul_rpow (by positivity) h₂.le ?_) h₁))
-  gcongr
-  exact ht.2
+  exact hηU (h.trans_lt (lt_of_le_of_lt (monotone_exp_one_sub_exp_neg_mul_sub_mul_rpow
+    (by positivity) a (by positivity) h₂.le ht.2) h₁))
 
 /-- **Forward existence.** Approximate integral curves with defects tending to `0` converge
 uniformly, and their limit is an integral curve. -/

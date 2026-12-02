@@ -124,13 +124,10 @@ theorem uniformEquicontinuous_of_logLipschitzWith :
     (Real.exp_pos (-(C * (b - a)))) fun s x y hxy ↦ ?_
   obtain ⟨s, hs⟩ := s
   refine (hφ.dist_le_exp_mul_dist_rpow hLL hs ?_).trans
-    (Real.monotone_exp_one_sub_exp_neg_mul_rpow dist_nonneg (hxy.le.trans (min_le_right _ _)) ?_)
-  · refine hxy.trans_le ((min_le_left _ _).trans ?_)
-    dsimp only [θ]
-    gcongr
-    exact hs.2
-  · gcongr
-    exact hs.2
+    (Real.monotone_exp_one_sub_exp_neg_mul_sub_mul_rpow C.coe_nonneg a dist_nonneg
+      (hxy.le.trans (min_le_right _ _)) hs.2)
+  exact hxy.trans_le
+    ((min_le_left _ _).trans (Real.antitone_exp_one_sub_exp_mul_sub C.coe_nonneg a hs.2))
 
 /-- A flow of a log-Lipschitz field is jointly continuous on `[a, b] × E`. -/
 theorem continuousOn_of_logLipschitzWith : ContinuousOn (uncurry φ) (Icc a b ×ˢ univ) :=
@@ -178,17 +175,13 @@ theorem tendstoUniformlyOn_of_logLipschitzWith {ι : Type*} {l : Filter ι} {w �
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hw ε (NNReal.coe_pos.2 hε)] with i hi
   rintro ⟨s, x⟩ ⟨hs, -⟩
   rw [dist_comm]
-  refine (hφ.dist_le_exp_mul_rpow_of_dist_le hLL (hΨ i) (fun r hr y ↦ ?_) hs ?_ x).trans_lt
-    (lt_of_le_of_lt (Real.monotone_exp_one_sub_exp_neg_mul_rpow ε.coe_nonneg
-      (hεθ.le.trans (min_le_right _ _)) ?_) hεη)
-  · rw [dist_comm]
-    exact (hi (r, y) ⟨hr, mem_univ _⟩).le
-  · refine hεθ.trans_le ((min_le_left _ _).trans ?_)
-    dsimp only [θ]
-    gcongr
-    exact hs.2
-  · gcongr
-    exact hs.2
+  refine (hφ.dist_le_exp_mul_rpow_of_dist_le hLL (hΨ i) (fun r hr y ↦ ?_) hs
+    (hεθ.trans_le ((min_le_left _ _).trans
+      (Real.antitone_exp_one_sub_exp_mul_sub (by positivity) a hs.2))) x).trans_lt
+    (lt_of_le_of_lt (Real.monotone_exp_one_sub_exp_neg_mul_sub_mul_rpow (by positivity) a
+      ε.coe_nonneg (hεθ.le.trans (min_le_right _ _)) hs.2) hεη)
+  rw [dist_comm]
+  exact (hi (r, y) ⟨hr, mem_univ _⟩).le
 
 end Estimates
 

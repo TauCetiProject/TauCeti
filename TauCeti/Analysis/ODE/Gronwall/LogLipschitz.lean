@@ -91,6 +91,20 @@ theorem Real.monotone_exp_one_sub_exp_neg_mul_rpow {r : ℝ} (hr₀ : 0 ≤ r) (
   · gcongr
   · exact rpow_le_rpow_of_exponent_ge' hr₀ hr₁ (exp_nonneg _) (by gcongr)
 
+/-- For `C ≥ 0` and `r ∈ [0, 1]`, the Hölder bound
+`exp (1 - exp (-C (t - a))) * r ^ exp (-C (t - a))` of
+`IsIntegralCurveOn.dist_le_exp_mul_dist_rpow` increases with the time `t`. -/
+theorem Real.monotone_exp_one_sub_exp_neg_mul_sub_mul_rpow {C r : ℝ} (hC : 0 ≤ C) (a : ℝ)
+    (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) :
+    Monotone fun t : ℝ ↦ exp (1 - exp (-(C * (t - a)))) * r ^ exp (-(C * (t - a))) :=
+  fun _ _ hst ↦ monotone_exp_one_sub_exp_neg_mul_rpow hr₀ hr₁ (by gcongr)
+
+/-- For `C ≥ 0`, the threshold `exp (1 - exp (C (t - a)))` of
+`IsIntegralCurveOn.dist_le_exp_mul_dist_rpow` decreases with the time `t`. -/
+theorem Real.antitone_exp_one_sub_exp_mul_sub {C : ℝ} (hC : 0 ≤ C) (a : ℝ) :
+    Antitone fun t : ℝ ↦ exp (1 - exp (C * (t - a))) :=
+  fun _ _ hst ↦ by beta_reduce; gcongr
+
 /-- **Barrier step.** For `c > C`, `c ≥ 0` and `x > 0` with `dist (γ₁ a) (γ₂ a) + δ ≤ x`, the
 distance of the two curves, increased by `δ`, stays below the solution `exp (1 - s) * x ^ s`,
 `s = exp (-c (t - a))`, of `B' = c B (1 - log B)`, as long as that solution stays below `1`. -/
