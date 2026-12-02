@@ -355,8 +355,7 @@ hat differential. -/
 theorem aevalFullDifferential_zero (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
     H.aevalFullDifferential χ (0 : Basepoint → ZMod 2) = H.hatDifferential χ :=
   Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
-    rw [aevalFullDifferential_single_apply, hatDifferential_single_apply, aeval_zero,
-      Algebra.algebraMap_self, RingHom.id_apply, constantCoeff_fullCoefficient (hfin x y)]
+    simp [hatDifferential_single_apply, constantCoeff_fullCoefficient (hfin x y)]
 
 end Specialization
 
