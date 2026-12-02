@@ -48,8 +48,10 @@ normalized positive-definite function `Φ = exp (-t * ψ)` whose GNS representat
 
 ## Main statements
 
-* `Subgroup.HasUniformPosSemidefApprox` and `Subgroup.hasUniformPosSemidefApprox_def`: uniform
-  quantitative positive-definite approximation on a subgroup.
+* `Subgroup.HasUniformPosSemidefApprox`, `Subgroup.hasUniformPosSemidefApprox_def`,
+  `Subgroup.HasUniformPosSemidefApprox.exists_invariant_norm_sub_lt`, and
+  `Subgroup.HasUniformPosSemidefApprox.tendstoUniformlyOn`: uniform quantitative positive-definite
+  approximation on a subgroup and its invariant-vector and uniform-convergence consequences.
 * `Subgroup.RelativePropertyT.exists_forall_norm_sub_one_lt`,
   `Subgroup.RelativePropertyT.tendstoUniformlyOn_of_normal`,
   `Subgroup.relativePropertyT_iff_hasUniformPosSemidefApprox_of_normal`, and
@@ -111,7 +113,7 @@ theorem hasUniformPosSemidefApprox_def (Λ : Subgroup Γ) :
 
 /-- Quantitative positive-definite approximation on `Λ` yields `ε`-close `Λ`-invariant vectors in
 every Hilbert-space universe `u`, via the Alaoglu–Birkhoff orbit projection. -/
-private theorem approx_invariant_of_posSemidef_approx {Λ : Subgroup Γ}
+theorem HasUniformPosSemidefApprox.exists_invariant_norm_sub_lt {Λ : Subgroup Γ}
     (hpd_approx : Λ.HasUniformPosSemidefApprox) {ε : ℝ} (hε : 0 < ε) :
     ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧
       ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -142,7 +144,7 @@ private theorem approx_invariant_of_posSemidef_approx {Λ : Subgroup Γ}
 
 /-- Quantitative positive-definite approximation on `Λ` implies uniform convergence on `Λ` along
 any filter of normalized positive-definite functions converging pointwise to `1`. -/
-private theorem tendstoUniformlyOn_of_posSemidef_approx {Λ : Subgroup Γ}
+theorem HasUniformPosSemidefApprox.tendstoUniformlyOn {Λ : Subgroup Γ}
     (hpd_approx : Λ.HasUniformPosSemidefApprox) {ι : Type w} {l : Filter ι} {φ : ι → Γ → ℂ}
     (hpd : ∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef)
     (h1 : ∀ i, φ i 1 = 1) (hpt : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) :
@@ -393,7 +395,7 @@ theorem RelativePropertyT.tendstoUniformlyOn_of_normal [Λ.Normal] (hΛ : Λ.Rel
     (hφ : ∀ i, (Matrix.of fun g h ↦ φ i (g⁻¹ * h)).PosSemidef) (hφ1 : ∀ i, φ i 1 = 1)
     (hlim : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) :
     TendstoUniformlyOn φ 1 l Λ :=
-  tendstoUniformlyOn_of_posSemidef_approx
+  HasUniformPosSemidefApprox.tendstoUniformlyOn
     (fun _ hε ↦ hΛ.exists_forall_norm_sub_one_lt hε) hφ hφ1 hlim
 
 /-- **Relative property (T) from positive-definite functions, uniform form.** Let `ε < 1`. If there
@@ -474,8 +476,9 @@ theorem relativePropertyT_iff_forall_exists_invariant_norm_sub_lt (Λ : Subgroup
             (ρ : ContRepresentation ℂ Γ H), ρ.IsUnitary →
               ∀ ξ : H, ‖ξ‖ = 1 → (∀ g ∈ F, ‖ρ g ξ - ξ‖ < δ) →
                 ∃ v ∈ (ρ.restrict Λ.subtype).invariants, ‖v - ξ‖ < ε := by
-  refine ⟨fun hΛ ε hε ↦ approx_invariant_of_posSemidef_approx
-    (posSemidef_approx_of_relativePropertyT hΛ.of_universe) hε, fun hinv ↦ ?_⟩
+  refine ⟨fun hΛ ε hε ↦
+    (posSemidef_approx_of_relativePropertyT hΛ.of_universe).exists_invariant_norm_sub_lt hε,
+    fun hinv ↦ ?_⟩
   obtain ⟨F, δ, hδ, hF⟩ := hinv 1 zero_lt_one
   exact (isKazhdanPair_of_exists_invariant_norm_sub_lt_one hF).relativePropertyT hδ
 
@@ -496,8 +499,7 @@ theorem RelativePropertyT.tendstoUniformlyOn {Λ : Subgroup Γ}
     (hpd : ∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef)
     (h1 : ∀ i, φ i 1 = 1) (hpt : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) :
     TendstoUniformlyOn φ 1 l Λ :=
-  tendstoUniformlyOn_of_posSemidef_approx
-    ((Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mp hΛ) hpd h1 hpt
+  ((Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mp hΛ).tendstoUniformlyOn hpd h1 hpt
 
 /-- **Sequential positive-definite characterization of relative property (T).** A subgroup `Λ` of a
 countable discrete group `Γ` has relative property (T) if and only if every sequence of normalized
