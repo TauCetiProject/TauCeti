@@ -20,6 +20,8 @@ between two objects, which then are equal.
 * `CategoryTheory.IsDiscrete.naturality`, `CategoryTheory.IsDiscrete.natIso`: every family of
   morphisms between two functors out of a discrete category is natural, so a family of
   isomorphisms is a natural isomorphism.
+* `CategoryTheory.IsDiscrete.equivalenceOfEquiv`: a discrete category whose objects are in
+  bijection with a type `α` is equivalent to `Discrete α`.
 * `CategoryTheory.isDiscrete_ulift`: lifting the objects of a discrete category to a larger
   universe gives a discrete category.
 -/
@@ -62,6 +64,28 @@ lemma IsDiscrete.natIso_inv_app {D E : Type*} [Category* D] [Category* E] [IsDis
     {G H : D ⥤ E} (app : ∀ a, G.obj a ≅ H.obj a) (a : D) :
     (IsDiscrete.natIso app).inv.app a = (app a).inv := by
   simp [IsDiscrete.natIso]
+
+/-- A discrete category whose objects are in bijection with a type `α` is equivalent to
+`Discrete α`. The functor sends `⟨a⟩` to `e a` and the inverse sends `d` to `⟨e.symm d⟩`. -/
+@[expose] def IsDiscrete.equivalenceOfEquiv {α D : Type*} [Category* D] [IsDiscrete D]
+    (e : α ≃ D) : Discrete α ≌ D where
+  functor := Discrete.functor e
+  inverse :=
+    { obj d := ⟨e.symm d⟩
+      map f := eqToHom (congrArg (Discrete.mk ∘ e.symm) (IsDiscrete.eq_of_hom f)) }
+  unitIso := IsDiscrete.natIso fun a ↦ eqToIso (congrArg Discrete.mk (e.symm_apply_apply a.as).symm)
+  counitIso := IsDiscrete.natIso fun d ↦ eqToIso (e.apply_symm_apply d)
+  functor_unitIso_comp _ := Subsingleton.elim _ _
+
+@[simp]
+lemma IsDiscrete.equivalenceOfEquiv_functor_obj {α D : Type*} [Category* D] [IsDiscrete D]
+    (e : α ≃ D) (a : α) : (IsDiscrete.equivalenceOfEquiv e).functor.obj ⟨a⟩ = e a :=
+  rfl
+
+@[simp]
+lemma IsDiscrete.equivalenceOfEquiv_inverse_obj {α D : Type*} [Category* D] [IsDiscrete D]
+    (e : α ≃ D) (d : D) : (IsDiscrete.equivalenceOfEquiv e).inverse.obj d = ⟨e.symm d⟩ :=
+  rfl
 
 attribute [local instance] uliftCategory
 

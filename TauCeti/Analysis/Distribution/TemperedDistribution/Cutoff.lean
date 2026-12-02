@@ -600,6 +600,22 @@ theorem exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero
     (h.hasCompactSupport.hasTemperateGrowth h.contDiff) hhχ]
   exact hP _ h hT
 
+/-- If `P` is preserved by multiplication with test functions, then where a smooth function `g`
+does not vanish, the cut-off distributions of the smooth multiple `g T` satisfy `P` near `x`
+exactly when those of `T` do. -/
+theorem exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff [FiniteDimensional ℝ E]
+    (hP : ∀ u (ψ : 𝓓(Ω, ℂ)), P u → P (TemperedDistribution.smulLeftCLM ℂ (ψ : E → ℂ) u))
+    {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
+    (∃ U ∈ 𝓝 x, U ⊆ Ω ∧
+        ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U → P ((smulLeftCLM hg T).cutoffTempered ψ)) ↔
+      ∃ U ∈ 𝓝 x, U ⊆ Ω ∧ ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U → P (T.cutoffTempered ψ) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ exists_mem_nhds_forall_cutoffTempered_smulLeftCLM h hg⟩
+  -- A cutoff `χ` for `g T` gives the cutoff `g χ` for `T`, which does not vanish at `x`.
+  obtain ⟨χ, hχx, hχ⟩ := (exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero hP).1 h
+  refine (exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero hP).2
+    ⟨TestFunction.smulLeftCLM hg χ, by simp [hx, hχx], ?_⟩
+  rwa [← cutoffTempered_smulLeftCLM]
+
 /-- If `P` holds for a tempered distribution `u` and is preserved by multiplication with test
 functions, then the cut-off distributions of `u`, as a distribution on `Ω`, satisfy `P` near every
 point of `Ω`. -/

@@ -344,9 +344,7 @@ private theorem comp_cycleStep_eq [MeasurableSingletonClass α] (κ : Kernel α 
             Measure.dirac x := by
   set P := markovChainLaw (Measure.dirac x) κ
   set τ := hittingAfter (fun k (w : ℕ → α) => w k) {x} 1
-  have hτ : Measurable τ :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => α)) (measurableSet_singleton x)).measurable'
+  have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton x) 1
   set E₁ : Set (ℕ → α) := {w | ((n + 1 : ℕ) : WithTop ℕ) < τ w}
   set F : Set (ℕ → α) := {w | τ w = ((n + 1 : ℕ) : WithTop ℕ)}
   have hF : MeasurableSet F := (measurableSet_singleton _).preimage hτ
@@ -419,9 +417,7 @@ theorem comp_cycleOccupation_eq [MeasurableSingletonClass α] (κ : Kernel α α
         (κ.cycleOccupation x).restrict {x}ᶜ := by
   set P := markovChainLaw (Measure.dirac x) κ
   set τ := hittingAfter (fun k (w : ℕ → α) => w k) {x} 1
-  have hτ : Measurable τ :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-      (f := Filtration.piLE (X := fun _ : ℕ => α)) (measurableSet_singleton x)).measurable'
+  have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton x) 1
   set F : ℕ → Set (ℕ → α) := fun n => {w | τ w = ((n + 1 : ℕ) : WithTop ℕ)}
   have hFm : ∀ n, MeasurableSet (F n) := fun n => (measurableSet_singleton _).preimage hτ
   have hdisj : Pairwise (Function.onFun Disjoint F) := fun m n hmn =>

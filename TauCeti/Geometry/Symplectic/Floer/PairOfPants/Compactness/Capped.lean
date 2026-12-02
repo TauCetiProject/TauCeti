@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.SemiFredholm
 
 /-!
 # Compactness of the capped comparison family
@@ -98,8 +99,9 @@ compactness theorem in a closed manifold over a compact parameter window (in the
 `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`)
 applies to the family: the Hamiltonian vector fields of `K_R`, read in the charts of `M`, are `C²`
-jointly in `(R, z)` and the chart coordinate
-(`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`), and the
+jointly in `(R, z)` and the chart coordinate (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation`), and the
 structures read in the charts are assumed `C²`, as for a single datum. The result (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison`)
@@ -216,22 +218,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
       (hint k) (harea k) Ω
   exact hconv hΩ hΩD hRC (fun k ↦ (hu k).contDiffOn) (fun k z _ ↦ hfl k z) huK
     (fun k ↦ (hint k).integrableOn) hE
-
-/-- Over a compact window `C` of parameters, the data of the capped comparison family are standard
-outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R` vanishes and the
-structures `J_R` are `J₀`. -/
-theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (ω : SymplecticForm V)
-    (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x)) {C : Set ℝ} (hC : IsCompact C) :
-    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
-      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
-        ∀ x, cappedComparisonAlmostComplex h₀ J hJ R w x = J₀ := by
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
-  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-  rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
-  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
-    cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hw⟩
 
 /-- **Solutions of the capped comparison family near the pole `∞`.** Let `H_q` be period-one `C¹`
 Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatible and let `J_q(t, x)` be `ω`-tame end
@@ -455,6 +441,20 @@ variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V} {H : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
 
+/-- **The Hamiltonian vector fields of the capped comparison family are `C²` in every chart.** For
+period-one `C³` Hamiltonians `H_q`, the Hamiltonian vector field of each component
+`(R, z) ↦ K_R(z)(w)` of the family, read in the real coordinates `(R, z) ∈ ℝ × (ℝ × ℝ)` and in the
+chart of `M` at `α`, is `C²` on the whole parameter space times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun (p : ℝ × (ℝ × ℝ)) y ↦
+      cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+    (fun _ _ _ ↦ (contMDiff_cappedComparisonPerturbation_apply (n := 3) hH hHs w
+      ).contMDiffAt) α
+
 /-- **Solutions of the capped comparison family in a symplectic chart of a manifold converge off
 finitely many bubbling points.** Let `ω` be a nondegenerate two-form on `M`, let `H_q` be
 period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatible and let `J_q(t)` be
@@ -644,16 +644,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  -- Each component `(R, z) ↦ K_R(z)(w)` of the family is `C³` jointly in the parameter, the
-  -- domain point and the target point, so its Hamiltonian vector field is `C²` in every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1) (uncurry fun p x ↦
-        cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    (((contMDiff_cappedComparisonPerturbation (n := (2 : ℕ∞) + 1) hH
-      fun q ↦ (hHs q).of_le (by norm_num)).comp
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))).clm_apply
-      contMDiff_const).contMDiffAt
+  -- The Hamiltonian vector fields of the family are `C²` in every chart, over all parameters.
+  have hX (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α).mono
+      (prod_mono (subset_univ W) subset_rfl)
   have hJt (R : ℝ) (w : ℂ) (x : M) :=
     h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R w x
   obtain ⟨δ, hδ, hconv⟩ :=
@@ -663,8 +657,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (J := fun R z ↦ (h₀.cappedComparisonAlmostComplex J hJ R
         (equivRealProdCLM.symm z)).almostComplexStructureAt)
       he he_inj hW hC hD hCDW hJR
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun p _ x ↦ hK 1 p x)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun p _ x ↦ hK Complex.I p x)
+      (hX 1) (hX Complex.I)
       (fun R _ z _ x ↦ hJt R _ x) hc hJc hLs hLt
   refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl hint hcurv harea ↦ ?_⟩
   -- The Floer energy over `Ω` is at most the energy over the plane, which exceeds the area by at
