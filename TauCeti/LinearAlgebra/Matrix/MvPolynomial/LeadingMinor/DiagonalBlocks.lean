@@ -121,23 +121,13 @@ theorem map_diagonalBlocksLeadingMinorProd {S : Type*} [CommRing S] (φ : R →+
       diagonalBlocksLeadingMinorProd S e f := by
   simp [diagonalBlocksLeadingMinorProd, map_rename]
 
-/-- Restricting the entries of the identity matrix along an injective map of indices gives the
-entries of the identity matrix. -/
-private theorem one_apply_comp_prodMap {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] {e : ι → κ}
-    (he : Function.Injective e) :
-    (fun ij : κ × κ ↦ (1 : Matrix κ κ R) ij.1 ij.2) ∘ Prod.map e e =
-      fun ij : ι × ι ↦ (1 : Matrix ι ι R) ij.1 ij.2 := by
-  funext ij
-  exact congrFun (congrFun (submatrix_one e he) ij.1) ij.2
-
 /-- The product of leading principal minors of the two blocks takes the value `1` at the identity
 matrix, whose diagonal blocks are identity matrices. -/
 @[simp]
 theorem eval_diagonalBlocksLeadingMinorProd_one (e : a → ℕ) (f : b → ℕ) :
     eval (fun ij : (a ⊕ b) × (a ⊕ b) ↦ (1 : Matrix (a ⊕ b) (a ⊕ b) R) ij.1 ij.2)
       (diagonalBlocksLeadingMinorProd R e f) = 1 := by
-  simp [diagonalBlocksLeadingMinorProd, eval_rename, one_apply_comp_prodMap Sum.inl_injective,
-    one_apply_comp_prodMap Sum.inr_injective]
+  simp [diagonalBlocksLeadingMinorProd, eval_rename, Function.comp_def, ← fromBlocks_one]
 
 /-- Over a nontrivial ring the product of leading principal minors of the two blocks is nonzero. -/
 theorem diagonalBlocksLeadingMinorProd_ne_zero [Nontrivial R] (e : a → ℕ) (f : b → ℕ) :

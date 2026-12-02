@@ -90,15 +90,16 @@ theorem mem_upperRightBlockSubalgebra {A : Matrix (m ⊕ n) (m ⊕ n) R} :
 @[simp]
 theorem fromBlocks_mem_upperRightBlockSubalgebra (X : Matrix m n R) :
     fromBlocks 0 X 0 0 ∈ upperRightBlockSubalgebra R m n :=
-  ⟨X, rfl⟩
+  mem_upperRightBlockSubalgebra.mpr ⟨X, rfl⟩
 
 /-- A matrix lies in the upper right block subalgebra exactly when its upper left, lower left and
 lower right blocks vanish. -/
 theorem mem_upperRightBlockSubalgebra_iff_toBlocks_eq_zero {A : Matrix (m ⊕ n) (m ⊕ n) R} :
     A ∈ upperRightBlockSubalgebra R m n ↔
       A.toBlocks₁₁ = 0 ∧ A.toBlocks₂₁ = 0 ∧ A.toBlocks₂₂ = 0 := by
-  refine ⟨?_, fun ⟨h₁₁, h₂₁, h₂₂⟩ ↦ ⟨A.toBlocks₁₂, ?_⟩⟩
-  · rintro ⟨X, rfl⟩
+  refine ⟨?_, fun ⟨h₁₁, h₂₁, h₂₂⟩ ↦ mem_upperRightBlockSubalgebra.mpr ⟨A.toBlocks₁₂, ?_⟩⟩
+  · intro hA
+    obtain ⟨X, rfl⟩ := mem_upperRightBlockSubalgebra.mp hA
     simp
   · calc fromBlocks 0 A.toBlocks₁₂ 0 0
         = fromBlocks A.toBlocks₁₁ A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ := by rw [h₁₁, h₂₁, h₂₂]
@@ -108,8 +109,8 @@ theorem mem_upperRightBlockSubalgebra_iff_toBlocks_eq_zero {A : Matrix (m ⊕ n)
 theorem mul_eq_zero_of_mem_upperRightBlockSubalgebra {A B : Matrix (m ⊕ n) (m ⊕ n) R}
     (hA : A ∈ upperRightBlockSubalgebra R m n) (hB : B ∈ upperRightBlockSubalgebra R m n) :
     A * B = 0 := by
-  obtain ⟨X, rfl⟩ := hA
-  obtain ⟨Y, rfl⟩ := hB
+  obtain ⟨X, rfl⟩ := mem_upperRightBlockSubalgebra.mp hA
+  obtain ⟨Y, rfl⟩ := mem_upperRightBlockSubalgebra.mp hB
   simp [fromBlocks_multiply]
 
 instance : IsLieAbelian (upperRightBlockSubalgebra R m n) where
@@ -129,7 +130,7 @@ noncomputable def upperRightBlockEquiv : Matrix m n R ≃ₗ[R] upperRightBlockS
   map_smul' c X := Subtype.ext <| by simp [fromBlocks_smul]
   left_inv X := toBlocks_fromBlocks₁₂ 0 X 0 0
   right_inv A := Subtype.ext <| by
-    obtain ⟨X, hX⟩ := A.property
+    obtain ⟨X, hX⟩ := mem_upperRightBlockSubalgebra.mp A.property
     simp only [← hX, toBlocks_fromBlocks₁₂]
 
 variable {R m n}
