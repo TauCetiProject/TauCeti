@@ -22,9 +22,11 @@ This file compares that transport with the harmonic model through which a homolo
 orients these determinant lines.
 
 Let `H₀ ⊆ Ω⁰` and `Hplus ⊆ Ω⁺` be finite-dimensional subspaces such that `H₀ ⊕ Hplus` is a
-complement of the range of `δ₀`. On a closed manifold, Hodge theory provides one: the kernel of the
+complement of the range of `δ₀`. On a closed manifold the expected complement is the kernel of the
 formal adjoint `δ₀*`, that is the closed functions and the closed self-dual forms, which represent
-`H⁰ ⊕ H⁺` (`TauCeti.SeibergWitten.ker_asdDeformationFormalAdjoint`). Since `R` preserves
+`H⁰ ⊕ H⁺` (`TauCeti.SeibergWitten.ker_asdDeformationFormalAdjoint` identifies this kernel). Its
+complementarity to the range of `δ₀`, the Hodge decomposition, is not proved here: the theorems
+below take complementarity as the hypothesis `hH`. Since `R` preserves
 `H₀ ⊕ Hplus` (`TauCeti.SeibergWitten.map_deformationTargetRescale_prod`), the same space is a
 complement of the range of `T`
 (`TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), and the kernels agree
@@ -102,14 +104,8 @@ it. -/
 theorem isCompl_range_abelianDeformationOperator_iff :
     IsCompl (range (abelianDeformationOperator o)) (H₀.prod Hplus) ↔
       IsCompl (range (asdDeformationOperator o)) (H₀.prod Hplus) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h' := Submodule.isCompl_map (deformationTargetRescale o).symm h
-    rwa [range_abelianDeformationOperator, ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-      LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap, Submodule.map_id,
-      ← map_deformationTargetRescale_prod o, ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-      LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap, Submodule.map_id] at h'
-  · have h' := Submodule.isCompl_map (deformationTargetRescale o) h
-    rwa [← range_abelianDeformationOperator, map_deformationTargetRescale_prod] at h'
+  conv_lhs => rw [range_abelianDeformationOperator, ← map_deformationTargetRescale_prod o]
+  exact (Submodule.orderIsoMapComap (deformationTargetRescale o)).isCompl_iff.symm
 
 /-- The kernels of `δ₀ = (-d*, √2 d⁺)` and of `T = (-2 d*, d⁺)` agree, on every oriented
 Riemannian four-manifold. -/
@@ -132,10 +128,11 @@ private theorem det_ofSubmodules_deformationTargetRescale_symm [FiniteDimensiona
 
 /-- **The target rescaling in the harmonic model.** Let `H₀ ⊕ Hplus` be a finite-dimensional
 complement of the range of `δ₀ = (-d*, √2 d⁺)`, such as the closed functions and closed self-dual
-forms on a closed manifold. Identify the determinant lines of `δ₀` and of `T = (-2 d*, d⁺)` with
-`det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*` through this complement, using `ker T = ker δ₀`. Then the
-transport of determinant lines along the rescaling `(g, η) ↦ (2 g, (√2 / 2) η)` is multiplication
-by `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
+forms on a closed manifold once the Hodge decomposition of `δ₀` is established (it is not proved
+here, so complementarity is the hypothesis `hH`). Identify the determinant lines of `δ₀` and of
+`T = (-2 d*, d⁺)` with `det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*` through this complement, using
+`ker T = ker δ₀`. Then the transport of determinant lines along the rescaling
+`(g, η) ↦ (2 g, (√2 / 2) η)` is multiplication by `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
 theorem detLineEquivOfIsCompl_asdDeformationDetLineEquiv [FiniteDimensional ℝ H₀]
     [FiniteDimensional ℝ Hplus] (hH : IsCompl (range (asdDeformationOperator o)) (H₀.prod Hplus))
     (z : (asdDeformationOperator o).detLine) :

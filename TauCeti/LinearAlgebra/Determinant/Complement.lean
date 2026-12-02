@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.LinearAlgebra.Determinant.Line
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Determinant lines through a complement of the range
@@ -87,22 +88,6 @@ theorem detLineEquivOfIsCompl_symm_tmul (hH : IsCompl (range f) H)
   rw [LinearEquiv.symm_apply_eq, detLineEquivOfIsCompl_tmul, comp_assoc, ← LinearEquiv.coe_trans,
     LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap, comp_id]
 
-/-- The map of cokernels induced by `e₂`, read through complements `H` of `range f` and `H'` of
-`range g` with `e₂ (H) = H'`, is the restriction of `e₂` to `H`. -/
-private theorem quotientEquiv_trans_quotientEquivOfIsCompl {g : M' →ₗ[R] N'}
-    {H' : Submodule R N'} (e₂ : N ≃ₗ[R] N') (hR : (range f).map (e₂ : N →ₗ[R] N') = range g)
-    (hH : IsCompl (range f) H) (hH' : IsCompl (range g) H')
-    (hHH' : H.map (e₂ : N →ₗ[R] N') = H') :
-    (Submodule.Quotient.equiv _ _ e₂ hR).trans (Submodule.quotientEquivOfIsCompl _ _ hH') =
-      (Submodule.quotientEquivOfIsCompl _ _ hH).trans (e₂.ofSubmodules H H' hHH') := by
-  ext x
-  obtain ⟨y, rfl⟩ := (Submodule.quotientEquivOfIsCompl _ _ hH).symm.surjective x
-  simp only [LinearEquiv.trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
-  rw [← LinearEquiv.ofSubmodules_apply (h := hHH'),
-    Submodule.quotientEquivOfIsCompl_apply_mk_right,
-    Submodule.quotientEquivOfIsCompl_apply_mk_right]
-
 /-- **Transport of determinant lines through complements of the ranges.** Let `g ∘ e₁ = e₂ ∘ f`
 with `e₁`, `e₂` linear isomorphisms, and let `H` and `H'` be complements of `range f` and
 `range g` with `e₂ (H) = H'`. Read through `H` and `H'`, transport of determinant lines along the
@@ -119,7 +104,7 @@ theorem detLineEquivOfIsCompl_detLineCongr {g : M' →ₗ[R] N'} {H' : Submodule
         (LinearEquiv.detLineCongr (e₂.ofSubmodules H H' hHH')).symm.dualMap
         (detLineEquivOfIsCompl hH z) := by
   have key := congrArg (fun e ↦ (LinearEquiv.detLineCongr (R := R) e).symm.toLinearMap)
-    (quotientEquiv_trans_quotientEquivOfIsCompl e₂
+    (Submodule.quotientEquiv_trans_quotientEquivOfIsCompl e₂
       (f.map_range_eq_range_of_comp_eq e₁.surjective h) hH hH' hHH')
   simp only [LinearEquiv.detLineCongr_trans, LinearEquiv.trans_symm, LinearEquiv.coe_trans] at key
   induction z using TensorProduct.inductionOn with
@@ -128,7 +113,8 @@ theorem detLineEquivOfIsCompl_detLineCongr {g : M' →ₗ[R] N'} {H' : Submodule
       TensorProduct.congr_tmul]
     congr 1
     rw [comp_assoc, key]
-    rfl
+    refine LinearMap.ext fun y ↦ ?_
+    simp only [LinearEquiv.dualMap_apply, comp_apply, LinearEquiv.coe_coe]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **An automorphism of the target preserving the complement.** If `g ∘ e₁ = e₂ ∘ f` for an
@@ -145,9 +131,7 @@ theorem detLineEquivOfIsCompl_detLineCongr_of_map_eq_self [Module.Free R H] {g :
           (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h))).rTensor
           _ (detLineEquivOfIsCompl hH z) := by
   rw [detLineEquivOfIsCompl_detLineCongr e₁ e₂ h hH hH' hHH, ← map_smul,
-    ← LinearEquiv.lTensor_detLineCongr_symm_dualMap_apply]
-  induction detLineEquivOfIsCompl hH z using TensorProduct.inductionOn with
-  | tmul x φ => rfl
-  | add x y hx hy => simp only [map_add, hx, hy]
+    ← LinearEquiv.lTensor_detLineCongr_symm_dualMap_apply, ← LinearEquiv.lTensor_trans_rTensor,
+    LinearEquiv.trans_apply]
 
 end LinearMap
