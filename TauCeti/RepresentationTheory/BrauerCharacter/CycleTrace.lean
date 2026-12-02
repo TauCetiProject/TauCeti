@@ -45,7 +45,7 @@ public section
 namespace TauCeti
 
 private theorem brauerLiftedRootSum_cycle_eq_zero
-    {k L V α : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
+    {k L V α : Type*} [Field k] [CommRing L] [IsDomain L] [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] [Finite α] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (p : Equiv.Perm α) (hp : p ^ m = 1)
     (a : α) (ha : p a ≠ a) (A : α → Module.End k V)
@@ -78,8 +78,8 @@ open Equiv.Perm (SameCycleQuotient CycleCarrier cycleCoordinates cycleCoordinate
   cycleCoordinates_symm_apply equivSigmaCycleCarrier)
 
 section
-variable {α k L V : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
-  [FiniteDimensional k V] [Fintype α]
+variable {α k L V : Type*} [Field k] [CommRing L] [IsDomain L] [AddCommGroup V]
+  [Module k V] [FiniteDimensional k V] [Fintype α]
 
 private def cycleBlock (p : Equiv.Perm α) (A : α → Module.End k V)
     (q : SameCycleQuotient p) : Module.End k (CycleCarrier p q → V) where
