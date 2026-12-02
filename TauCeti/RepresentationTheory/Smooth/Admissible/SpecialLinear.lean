@@ -88,7 +88,7 @@ theorem IsAdmissible.comp_toGL {A : Type*} [CommRing A] [IsNoetherianRing A] [Mo
         (TauCeti.nhds_one_le_map_pow hn) (TauCeti.unitFiltration_mem_nhds_one i)
         J.mem_nhds_one) ?_)
     rintro _ ⟨_, ⟨z, hz, rfl⟩, _, ⟨s, hs, rfl⟩, rfl⟩
-    exact ⟨(z, s), ⟨hz, hs⟩, rfl⟩
+    exact ⟨(z, s), ⟨hz, hs⟩, hφp _⟩
   refine ⟨⟨U, hU⟩, ?_, ?_⟩
   · exact ((TauCeti.isCompact_unitFiltration i).prod hJ).image hφ
   · rintro _ ⟨_, ⟨⟨z, s⟩, ⟨hz, hs⟩, rfl⟩, rfl⟩

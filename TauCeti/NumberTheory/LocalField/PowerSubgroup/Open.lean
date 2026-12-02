@@ -65,7 +65,8 @@ theorem nhds_one_le_map_pow {n : ℕ} (hn : (n : K) ≠ 0) :
   refine Filter.mem_of_superset (unitFiltration_mem_nhds_one (j + natCastValuation K n hn)) ?_
   rw [← hj]
   rintro _ ⟨x, hx, rfl⟩
-  exact hi (unitFiltration_antitone (le_max_left _ _) hx)
+  simpa only [powMonoidHom_apply, Set.mem_preimage] using
+    hi (unitFiltration_antitone (le_max_left _ _) hx)
 
 /-- The subgroup of `n`-th powers is closed whenever `(n : K) ≠ 0`. -/
 theorem isClosed_range_powMonoidHom {n : ℕ} (hn : (n : K) ≠ 0) :
