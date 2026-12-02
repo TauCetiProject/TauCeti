@@ -30,11 +30,10 @@ is preserved by the action, such as the Riemannian volume of an invariant metric
 
 * `TauCeti.exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`:
   **the Haar average of an operator of order `-∞` is an operator of order `-∞`.**
-* `TauCeti.pushforwardOperator_eq_of_forall_apply_eq_integral`: for a left-invariant measure `ν`,
-  the Haar average of any operator commutes with the action, `(ρ h)_* avg(P) = avg(P)`.
-* `TauCeti.integral_pushforwardOperator_apply_of_forall_eq`: for a probability measure `ν`, the
-  Haar average of an invariant operator is the operator itself; in particular, for the trivial
-  action, averaging does nothing.
+
+The invariance of the Haar average of any operator under the action, and the fact that averaging
+fixes invariant operators, hold for any manifold and are in
+`TauCeti.Geometry.Diffeomorphism.HaarAverage`.
 
 ## The argument
 
@@ -50,8 +49,6 @@ theorem gives the kernel of the average,
 the integral over the compact parameter manifold `G` (`TauCeti.contMDiff_integral_symm_symm`,
 from `ContMDiff.parametric_integral`), so the average is the integral operator of a smooth kernel,
 which has order `-∞` (`TauCeti.smoothKernelOperator_mem_smoothingPseudodifferentialOperators`).
-The invariance of the average under the action is the left invariance of `ν`, through
-`(ρ h)_* (ρ g)_* = (ρ (h g))_*`.
 
 A Lie group acting smoothly on `M` satisfies the smoothness hypothesis on the inverse action, since
 `(ρ g)⁻¹ = ρ g⁻¹` and inversion is smooth.
@@ -77,12 +74,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {G : Type*} [Group G]
   {ρ : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
-  {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+  {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-
-/-! ### The averaged kernel -/
-
-section Kernel
 
 variable [TopologicalSpace G] [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
   (ν : Measure G) [IsFiniteMeasure ν] {K : M × M → ℂ}
@@ -105,9 +98,10 @@ theorem contMDiff_integral_symm_symm [IsManifold 𝓘(ℝ, CoordinateSpace n) �
 variable [T2Space M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
 
 /-- **The kernel of the Haar average.** Let `P u (x) = ∫ K(x, y) u(y) dμ(y)` be an integral
-operator with a continuous kernel on a compact manifold `M` with a finite measure `μ`, and let
-every `ρ g` preserve `μ`. Then the Haar average of `P` is the integral operator with the averaged
-kernel:
+operator with a continuous kernel on a compact manifold `M` with a finite measure `μ`. Let a
+compact space `G` act on `M` by diffeomorphisms `ρ g` preserving `μ`, with continuous inverse
+action `(g, x) ↦ (ρ g)⁻¹ x` on `G × M`, and let `ν` be a finite measure on `G`. Then the Haar
+average of `P` is the integral operator with the averaged kernel:
 
 `∫ ((ρ g)_* P) u (x) dν(g) = ∫ (∫ K((ρ g)⁻¹ x, (ρ g)⁻¹ y) dν(g)) u(y) dμ(y)`. -/
 theorem integral_pushforwardOperator_apply_eq_integral [CompactSpace M] [IsFiniteMeasure μ]
@@ -161,43 +155,5 @@ theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushfo
       (fun e he ↦ (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩) hKν hKνc, fun u x ↦ ?_⟩
   rw [smoothKernelOperator_apply, integral_pushforwardOperator_apply_eq_integral ν hμρ
     hK.continuous hρ.continuous hPK]
-
-end Kernel
-
-/-! ### Invariance of the average -/
-
-section Invariance
-
-variable [MeasurableSpace G] {ν : Measure G}
-
-/-- **The Haar average is invariant.** If `ν` is left-invariant and `Q` is the Haar average of
-`P`, that is `Q u (x) = ∫ ((ρ g)_* P) u (x) dν(g)` for all `u` and `x`, then `Q` commutes with the
-action: `(ρ h)_* Q = Q` for every `h ∈ G`. -/
-theorem pushforwardOperator_eq_of_forall_apply_eq_integral [MeasurableMul G]
-    [ν.IsMulLeftInvariant]
-    (hQ : ∀ u x, Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν) (h : G) :
-    (ρ h).pushforwardOperator Q = Q := by
-  ext u x
-  rw [pushforwardOperator_apply_apply, hQ, hQ]
-  refine Eq.trans ?_ (integral_mul_left_eq_self
-    (fun g ↦ (ρ g).pushforwardOperator P u x) h)
-  congr 1
-  ext g
-  have hmul : (ρ h * ρ g).pushforwardOperator P =
-      (ρ h).pushforwardOperator ((ρ g).pushforwardOperator P) := by
-    simpa using DFunLike.congr_fun
-      (map_mul (pushforwardOperatorHom 𝓘(ℝ, CoordinateSpace n) M ∞) (ρ h) (ρ g)) P
-  rw [map_mul, hmul, pushforwardOperator_apply_apply (ρ h)]
-
-/-- **Averaging fixes invariant operators.** For a probability measure `ν`, the Haar average
-`u ↦ ∫ ((ρ g)_* P) u dν(g)` of an operator `P` with `(ρ g)_* P = P` for every `g` is `P`. In
-particular averaging over the trivial action does nothing. -/
-theorem integral_pushforwardOperator_apply_of_forall_eq [IsProbabilityMeasure ν]
-    (hP : ∀ g, (ρ g).pushforwardOperator P = P)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
-    ∫ g, (ρ g).pushforwardOperator P u x ∂ν = P u x := by
-  simp [hP]
-
-end Invariance
 
 end TauCeti
