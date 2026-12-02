@@ -95,28 +95,28 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
 omit [I.Boundaryless] in
-/-- Over a compact window of parameters and a compact part of the plane chart, the pushforwards
-through `e` of the Hamiltonian vector fields of the two components of the comparison family are
-bounded. -/
-private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le
+/-- Over a compact set `D` of pairs `(R, z)` of a parameter and a point of the plane chart, the
+pushforwards through `e` of the Hamiltonian vector fields of the two components of the comparison
+family are bounded. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le
     (hω : σ.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) {C : Set ℝ}
-    {D : Set (ℝ × ℝ)} (hC : IsCompact C) (hD : IsCompact D) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    ∃ L, ∀ R ∈ C, ∀ z ∈ D, ∀ x,
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ L, ∀ q ∈ D, ∀ x,
       ‖mvfderiv I e x (σ.hamiltonianVectorField
-        (fun y ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) y 1) x)‖ ≤ L ∧
+        (fun y ↦ cappedComparisonPerturbation H q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ L ∧
       ‖mvfderiv I e x (σ.hamiltonianVectorField
-        (fun y ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤
-        L := by
+        (fun y ↦ cappedComparisonPerturbation H q.1 (equivRealProdCLM.symm q.2) y Complex.I)
+          x)‖ ≤ L := by
   have hL (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
-    (hC.prod hD) he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
+    hD he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
       cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
     fun _ _ _ ↦ (contMDiff_cappedComparisonPerturbation_apply (n := 1) hH
       (fun q ↦ (hHs q).of_le (by norm_num)) w).contMDiffAt
   obtain ⟨Ls, hLs⟩ := hL 1
   obtain ⟨Lt, hLt⟩ := hL Complex.I
-  exact ⟨max Ls Lt, fun R hR z hz x ↦ ⟨(hLs (R, z) ⟨hR, hz⟩ x).trans (le_max_left _ _),
-    (hLt (R, z) ⟨hR, hz⟩ x).trans (le_max_right _ _)⟩⟩
+  exact ⟨max Ls Lt, fun q hq x ↦ ⟨(hLs q hq x).trans (le_max_left _ _),
+    (hLt q hq x).trans (le_max_right _ _)⟩⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- If the structures of the comparison family over a nonempty window of parameters are uniformly
@@ -192,12 +192,12 @@ private theorem exists_pos_forall_subseq_ball_cappedComparison (h₀ : σ.Compat
   have hD : IsCompact (equivRealProdCLM.symm ⁻¹' closedBall (0 : ℂ) (r + 1)) :=
     equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
   obtain ⟨L, hL⟩ := exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le
-    h₀.isNondegenerate hH hHs hC hD he
+    h₀.isNondegenerate hH hHs (hC.prod hD) he
   obtain ⟨δ, hδ, hdisc⟩ :=
     exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison h₀
       J hJ hJp hJs hH hHs hB (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hC hC₀ hD hc
-      (fun R hR z _ x v ↦ hJc R hR _ x v) (fun R hR z hz x ↦ (hL R hR z hz x).1)
-      fun R hR z hz x ↦ (hL R hR z hz x).2
+      (fun R hR z _ x v ↦ hJc R hR _ x v) (fun R hR z hz x ↦ (hL (R, z) ⟨hR, hz⟩ x).1)
+      fun R hR z hz x ↦ (hL (R, z) ⟨hR, hz⟩ x).2
   refine ⟨δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
   have hU : IsOpen (equivRealProdCLM.symm ⁻¹' ball (0 : ℂ) (r + 1)) :=
     isOpen_ball.preimage equivRealProdCLM.symm.continuous

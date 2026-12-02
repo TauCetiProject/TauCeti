@@ -63,8 +63,9 @@ finite-energy hypothesis under which its punctures and its ends are analysed. In
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`.
 
 The pole `∞` is not a point of the plane chart, and its treatment needs the removal of the
-singularity of `uₖ` at `∞` for manifold targets. The bubbles at the points of `Z` and the long-neck
-end `R → ∞` are not treated here either.
+singularity of `uₖ` at `∞` for manifold targets. The long-neck end `R → ∞` is not treated here
+either. The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Bubble`.
 
 ## Main results
 
@@ -100,6 +101,30 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The structures of the capped comparison family are `C²` in every chart.** For end structures
+`J q t` of period one in `t` and jointly `C²` on `ℝ × M`, the structures `J_R(z, ·)` of the family,
+read in the real coordinates `(R, z) ∈ ℝ × (ℝ × ℝ)` and in the chart of `M` at `α`, are `C²` on the
+whole parameter space times the chart target. -/
+theorem contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2))) (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun q : ℝ × (ℝ × ℝ) ↦
+      (h₀.cappedComparisonAlmostComplex J hJ q.1
+        (equivRealProdCLM.symm q.2)).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+  contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+    (J := fun q : ℝ × (ℝ × ℝ) ↦
+      h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2))
+    (fun _ _ _ ↦ (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
+      (contDiff_fst.contMDiff.comp contMDiff_fst)
+      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
+      contMDiff_snd).contMDiffAt) α
 
 /-- **Solutions of the capped comparison family in a closed manifold converge in `C¹` off finitely
 many bubbling points of the plane chart, to a solution for the limit parameter.** Let `σ` be a
@@ -184,13 +209,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
             v y).toLinearMap := by
   have hω := h₀.isNondegenerate
   -- The structures of the family are `C²` jointly in `(R, z, x)`, so `C²` in every chart of `M`.
-  have hJ' (α : M) := contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2)
-    (U := univ) (J := fun q : ℝ × (ℝ × ℝ) ↦
-      h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2))
-    (fun _ _ _ ↦ (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
-      (contDiff_fst.contMDiff.comp contMDiff_fst)
-      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
-      contMDiff_snd).contMDiffAt) α
+  have hJ' := contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex h₀ J hJ hJp hJs
   have hX (w : ℂ) (α : M) :=
     hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
