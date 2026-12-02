@@ -62,7 +62,8 @@ which `Z` is replaced by `Y →L[ℝ] Z`.
 ## Main declarations
 
 * `TauCeti.HolderSpace.compLeft`: postcomposition by a Lipschitz map.
-* `TauCeti.HolderSpace.hasFDerivAt_compLeft`: its derivative.
+* `TauCeti.HolderSpace.hasFDerivAt_compLeft`, `TauCeti.HolderSpace.fderiv_compLeft`: its
+  derivative.
 * `TauCeti.HolderSpace.contDiff_compLeft`: its `C^n` regularity.
 
 ## References
@@ -91,15 +92,6 @@ section Lipschitz
 variable {α : ℝ≥0} {X : Type*} [MetricSpace X] {Y Z : Type*} [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-omit [NormedSpace ℝ Z] in
-/-- Postcomposing an `α`-Hölder function with a `K`-Lipschitz map multiplies its Hölder constant
-by `K`. -/
-private theorem holderWith_comp {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G)
-    (f : HolderSpace α X Y) : HolderWith (K * nnHolderNorm α (f : X → Y)) α (G ∘ f) :=
-  fun x y ↦ by
-    rw [Function.comp_apply, Function.comp_apply, ENNReal.coe_mul, mul_assoc]
-    exact (hG.edist_le_mul _ _).trans (by gcongr; exact f.holderWith x y)
-
 /-- **Postcomposition** by a `K`-Lipschitz map `G`: the superposition operator `f ↦ G ∘ f` on
 bounded `α`-Hölder functions. The composite is bounded and continuous because `G` is Lipschitz,
 and `α`-Hölder with `K` times the Hölder constant of `f`. -/
@@ -107,13 +99,12 @@ def compLeft {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G) (f : HolderSpa
     HolderSpace α X Z :=
   ofBoundedContinuousFunction (f.toBoundedContinuousFunction.comp G hG) (by
     rw [show ⇑(f.toBoundedContinuousFunction.comp G hG) = G ∘ f from funext fun x ↦ by simp]
-    exact (holderWith_comp G hG f).memHolder)
+    simpa using (hG.holderWith.comp f.holderWith).memHolder)
 
 @[simp]
 theorem compLeft_apply {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G) (f : HolderSpace α X Y)
     (x : X) : compLeft G hG f x = G (f x) := by
-  rw [compLeft, ofBoundedContinuousFunction_apply, BoundedContinuousFunction.comp_apply,
-    toBoundedContinuousFunction_apply]
+  simp [compLeft]
 
 theorem coe_compLeft {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G) (f : HolderSpace α X Y) :
     ⇑(compLeft G hG f) = G ∘ f :=
@@ -123,7 +114,7 @@ theorem coe_compLeft {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G) (f : H
 theorem holderWith_compLeft {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G)
     (f : HolderSpace α X Y) : HolderWith (K * nnHolderNorm α (f : X → Y)) α (compLeft G hG f) := by
   rw [coe_compLeft]
-  exact holderWith_comp G hG f
+  simpa using hG.holderWith.comp f.holderWith
 
 /-- Postcomposition by a `K`-Lipschitz map `G` has norm at most `‖G 0‖ + K ‖f‖`. -/
 theorem norm_compLeft_le {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G)
@@ -151,16 +142,15 @@ theorem norm_compLeft_add_sub_compLeft_le {K L : ℝ≥0} {G : Y → Z} (hG : Li
     ‖compLeft G hG (f + v) - compLeft G hG f‖ ≤ (2 * K + L * ‖f‖) * ‖v‖ := by
   have hw : ∀ x, (compLeft G hG (f + v) - compLeft G hG f) x = G (f x + v x) - G (f x) :=
     fun x ↦ by simp
-  refine (norm_le_of_norm_le_of_holderWith (M := K * ‖v‖)
-    (K := L * ‖v‖₊ * ‖f‖₊ + K * ‖v‖₊) (by positivity) (fun x ↦ ?_)
-    (holderOnWith_univ.mp (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_))).trans_eq ?_
+  refine (norm_le_of_norm_le_of_norm_sub_le (M := K * ‖v‖) (C := L * ‖v‖ * ‖f‖ + K * ‖v‖)
+    (by positivity) (by positivity) (fun x ↦ ?_) (fun x y ↦ ?_)).trans_eq (by ring)
   · rw [hw]
     calc ‖G (f x + v x) - G (f x)‖ ≤ K * ‖v x‖ := by
           simpa [dist_eq_norm] using hG.dist_le_mul (f x + v x) (f x)
       _ ≤ K * ‖v‖ := by gcongr; exact v.norm_apply_le x
   · have hf := f.holderWith_nnnorm.dist_le x y
     have hv := v.holderWith_nnnorm.dist_le x y
-    rw [dist_eq_norm, hw, hw]
+    rw [hw, hw]
     calc ‖G (f x + v x) - G (f x) - (G (f y + v y) - G (f y))‖
         = ‖(G (f x + v x) - G (f x) - (G (f y + v x) - G (f y))) +
             (G (f y + v x) - G (f y + v y))‖ := by congr 1; abel
@@ -174,9 +164,7 @@ theorem norm_compLeft_add_sub_compLeft_le {K L : ℝ≥0} {G : Y → Z} (hG : Li
           · exact v.norm_apply_le x
           · simpa using hf
           · simpa using hv
-      _ = _ := by push_cast; ring
-  · push_cast
-    ring
+      _ = _ := by ring
 
 /-- **Continuity of postcomposition.** Postcomposition by a `K`-Lipschitz differentiable map
 whose derivative is Lipschitz is continuous on bounded Hölder functions. -/
@@ -201,9 +189,9 @@ theorem norm_compLeft_add_sub_compLeft_sub_le {K K' L : ℝ≥0} {G : Y → Z}
   have hw : ∀ x, (compLeft G hG (f + v) - compLeft G hG f -
       (ContinuousLinearMap.id ℝ (Y →L[ℝ] Z)).compHolder₂ (compLeft (fderiv ℝ G) hG' f) v) x =
         G (f x + v x) - G (f x) - fderiv ℝ G (f x) (v x) := fun x ↦ by simp
-  refine (norm_le_of_norm_le_of_holderWith (M := K' * ‖v‖ ^ 2)
-    (K := L * ‖v‖₊ ^ 2 * ‖f‖₊ + K' * ‖v‖₊ ^ 2) (by positivity) (fun x ↦ ?_)
-    (holderOnWith_univ.mp (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_))).trans_eq ?_
+  refine (norm_le_of_norm_le_of_norm_sub_le (M := K' * ‖v‖ ^ 2)
+    (C := L * ‖v‖ ^ 2 * ‖f‖ + K' * ‖v‖ ^ 2) (by positivity) (by positivity) (fun x ↦ ?_)
+    (fun x y ↦ ?_)).trans_eq (by ring)
   · rw [hw]
     calc ‖G (f x + v x) - G (f x) - fderiv ℝ G (f x) (v x)‖ ≤ K' * ‖v x‖ * ‖v x‖ :=
           hG'.norm_add_sub_sub_fderiv_le hGd _ _
@@ -212,7 +200,7 @@ theorem norm_compLeft_add_sub_compLeft_sub_le {K K' L : ℝ≥0} {G : Y → Z}
   · have hf := f.holderWith_nnnorm.dist_le x y
     have hv := v.holderWith_nnnorm.dist_le x y
     have hvx : ‖v x‖ ≤ ‖v‖ := v.norm_apply_le x
-    rw [dist_eq_norm, hw, hw]
+    rw [hw, hw]
     calc ‖G (f x + v x) - G (f x) - fderiv ℝ G (f x) (v x) -
           (G (f y + v y) - G (f y) - fderiv ℝ G (f y) (v y))‖
         = ‖(G (f x + v x) - G (f x) - fderiv ℝ G (f x) (v x) -
@@ -231,9 +219,7 @@ theorem norm_compLeft_add_sub_compLeft_sub_le {K K' L : ℝ≥0} {G : Y → Z}
           gcongr
           · simpa using hf
           · simpa using hv
-      _ = _ := by push_cast; ring
-  · push_cast
-    ring
+      _ = _ := by ring
 
 /-- **The derivative of postcomposition.** If `G` is `C²`, its derivative is Lipschitz and its
 second derivative is Lipschitz, then postcomposition by `G` is differentiable on bounded Hölder
@@ -249,6 +235,23 @@ theorem hasFDerivAt_compLeft {K K' L : ℝ≥0} {G : Y → Z} (hG : LipschitzWit
     (isLittleO_norm_pow_id one_lt_two)
   simpa using norm_compLeft_add_sub_compLeft_sub_le hG hG2 hG' hL f v
 
+/-- Postcomposition by a `C²` map with Lipschitz first and second derivatives is differentiable
+on bounded Hölder functions. -/
+theorem differentiable_compLeft {K K' L : ℝ≥0} {G : Y → Z} (hG : LipschitzWith K G)
+    (hG2 : ContDiff ℝ 2 G) (hG' : LipschitzWith K' (fderiv ℝ G))
+    (hL : LipschitzWith L (fderiv ℝ (fderiv ℝ G))) :
+    Differentiable ℝ (compLeft (α := α) (X := X) G hG) :=
+  fun f ↦ (hasFDerivAt_compLeft hG hG2 hG' hL f).differentiableAt
+
+/-- The derivative of postcomposition by `G` at `f` is the pointwise application of the Hölder
+field `DG ∘ f`. -/
+theorem fderiv_compLeft {K K' L : ℝ≥0} {G : Y → Z} (hG : LipschitzWith K G)
+    (hG2 : ContDiff ℝ 2 G) (hG' : LipschitzWith K' (fderiv ℝ G))
+    (hL : LipschitzWith L (fderiv ℝ (fderiv ℝ G))) :
+    fderiv ℝ (compLeft (α := α) (X := X) G hG) = fun f ↦
+      (ContinuousLinearMap.id ℝ (Y →L[ℝ] Z)).compHolder₂ (compLeft (fderiv ℝ G) hG' f) :=
+  funext fun f ↦ (hasFDerivAt_compLeft hG hG2 hG' hL f).fderiv
+
 end Lipschitz
 
 /-! ### Smoothness of postcomposition -/
@@ -260,16 +263,6 @@ universe u
 variable {α : ℝ≥0} {X : Type*} [MetricSpace X] {Y Z : Type u} [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-/-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
-private theorem exists_lipschitzWith_fderiv {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {g : E → F} (hg : ContDiff ℝ 2 g)
-    (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L, LipschitzWith L (fderiv ℝ g) := by
-  obtain ⟨C, hC⟩ := hb
-  refine ⟨C.toNNReal, lipschitzWith_of_nnNorm_fderiv_le
-    ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) fun y ↦ ?_⟩
-  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-  exact (hC y).trans (Real.le_coe_toNNReal C)
-
 /-- **Postcomposition is `C^n`.** If `G` is `C^(n+2)` and its iterated derivatives of orders
 `2, …, n + 2` are bounded, then postcomposition by `G` is a `C^n` map of bounded Hölder
 functions. -/
@@ -279,21 +272,18 @@ theorem contDiff_compLeft {n : ℕ} {K : ℝ≥0} {G : Y → Z} (hG : LipschitzW
     ContDiff ℝ n (compLeft (α := α) (X := X) G hG) := by
   induction n generalizing Z K with
   | zero =>
-    obtain ⟨L, hL⟩ := exists_lipschitzWith_fderiv (by simpa using hGn) (hbdd 2 le_rfl le_rfl)
+    obtain ⟨L, hL⟩ := ContDiff.exists_lipschitzWith_fderiv (by simpa using hGn)
+      (hbdd 2 le_rfl le_rfl)
     exact contDiff_zero.2 (continuous_compLeft hG (hGn.differentiable (by simp)) hL)
   | succ n ih =>
     have hG2 : ContDiff ℝ 2 G := hGn.of_le (by norm_cast; omega)
-    obtain ⟨K', hG'⟩ := exists_lipschitzWith_fderiv hG2 (hbdd 2 le_rfl (by omega))
+    obtain ⟨K', hG'⟩ := hG2.exists_lipschitzWith_fderiv (hbdd 2 le_rfl (by omega))
     have hG3 : ContDiff ℝ 2 (fderiv ℝ G) := hGn.fderiv_right (by norm_cast; omega)
-    obtain ⟨L, hL⟩ := exists_lipschitzWith_fderiv hG3 (by
+    obtain ⟨L, hL⟩ := hG3.exists_lipschitzWith_fderiv (by
       simpa only [norm_iteratedFDeriv_fderiv] using hbdd 3 (by omega) (by omega))
-    have hfd : fderiv ℝ (compLeft (α := α) (X := X) G hG) = fun f ↦
-        (ContinuousLinearMap.id ℝ (Y →L[ℝ] Z)).compHolder₂ (compLeft (fderiv ℝ G) hG' f) :=
-      funext fun f ↦ (hasFDerivAt_compLeft hG hG2 hG' hL f).fderiv
     rw [Nat.cast_succ, contDiff_succ_iff_fderiv]
-    refine ⟨fun f ↦ (hasFDerivAt_compLeft hG hG2 hG' hL f).differentiableAt,
-      fun h ↦ absurd h (by simp), ?_⟩
-    rw [hfd]
+    refine ⟨differentiable_compLeft hG hG2 hG' hL, fun h ↦ absurd h (by simp), ?_⟩
+    rw [fderiv_compLeft hG hG2 hG' hL]
     refine (ContinuousLinearMap.compHolder₂ _).contDiff.comp (ih hG'
       (hGn.fderiv_right (by norm_cast)) fun i hi hin ↦ ?_)
     simpa only [norm_iteratedFDeriv_fderiv] using hbdd (i + 1) (by omega) (by omega)

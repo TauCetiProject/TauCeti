@@ -51,7 +51,9 @@ For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder
 globally, with explicit constants: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
 (`LipschitzWith.norm_add_sub_sub_fderiv_le`), the increment `p ↦ g (p + b) - g p` is
 `L ‖b‖`-Lipschitz (`LipschitzWith.norm_add_sub_sub_add_sub_le`), and `q ↦ g (a + q) - Dg(a) q` is
-`L r`-Lipschitz on the ball of radius `r` (`LipschitzWith.norm_add_sub_add_sub_fderiv_le`). If `g`
+`L r`-Lipschitz on the ball of radius `r` (`LipschitzWith.norm_add_sub_add_sub_fderiv_le`). A `C²`
+map with bounded second derivative has a Lipschitz derivative
+(`ContDiff.exists_lipschitzWith_fderiv`). If `g`
 is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
 (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`). These are the estimates that
@@ -321,6 +323,15 @@ theorem LipschitzWith.norm_add_sub_add_sub_fderiv_le (hL : LipschitzWith L (fder
   · calc ‖fderiv ℝ g (a + q) - fderiv ℝ g a‖ ≤ L * ‖q‖ := by
           simpa [dist_eq_norm] using hL.dist_le_mul (a + q) a
       _ ≤ L * r := by gcongr; simpa using hq
+
+/-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
+theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)
+    (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) := by
+  obtain ⟨C, hC⟩ := hb
+  refine ⟨C.toNNReal, lipschitzWith_of_nnNorm_fderiv_le
+    ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) fun y ↦ ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+  exact (hC y).trans (Real.le_coe_toNNReal C)
 
 /-- For a `C²` map whose second derivative is `L`-Lipschitz, the first-order Taylor remainder
 `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz. -/
