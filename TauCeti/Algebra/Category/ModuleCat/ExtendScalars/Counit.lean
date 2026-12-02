@@ -14,7 +14,7 @@ For a morphism of commutative rings `f : R →+* S`, the monoidal counit
 `Functor.OplaxMonoidal.η (extendScalars f) : S ⊗_R R ⟶ S` sends `s ⊗ r` to `f r * s`
 (`ModuleCat.extendScalars_η_tmul`). Along a ring morphism `f₁₃ = f₂₃.comp f₁₂`, this counit is the
 composite of the counits of the two extensions of scalars through `ModuleCat.extendScalarsComp'`
-(`ModuleCat.η_extendScalars_eq_comp`), by the monoidality of `extendScalarsComp'`.
+(`ModuleCat.extendScalars_η_eq_comp`), by the monoidality of `extendScalarsComp'`.
 
 The components of `ModuleCat.extendScalarsComp'` and `ModuleCat.extendScalarsId'` are those of
 Mathlib's `ModuleCat.extendScalarsComp` and `ModuleCat.extendScalarsId` after transport along the
@@ -67,7 +67,7 @@ theorem extendScalarsId'_hom_app {f₂₂ : R₂ →+* R₂} (hf₂₂ : f₂₂
 
 /-- The counit `S ⊗_R R ⟶ S` of extension of scalars along `f₁₃ = f₂₃.comp f₁₂` is the composite
 of the counits of the two extensions of scalars, through `extendScalarsComp'`. -/
-theorem η_extendScalars_eq_comp :
+theorem extendScalars_η_eq_comp :
     η (extendScalars f₁₃) = (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app (𝟙_ _) ≫
       (extendScalars f₂₃).map (η (extendScalars f₁₂)) ≫ η (extendScalars f₂₃) := by
   have hε := NatTrans.IsMonoidal.unit (τ := (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom)

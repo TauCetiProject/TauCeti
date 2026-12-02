@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Elements
+public import TauCeti.Algebra.Category.AlgCat.Sections
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Counit
 
@@ -42,9 +44,10 @@ through. Since `F.map (𝟙 _) x` and `F.map (φ ≫ ψ) x` are only proposition
 
 The structure sheaf uses the unit isomorphism of the monoidal functor `ModuleCat.extendScalars`
 as its base change isomorphism; its cocycle condition is the monoidality of
-`ModuleCat.extendScalarsComp'`. Its ring of global sections `Γ(F, 𝒪)` is `sectionsSubring F`, a
-subring of the product of all the test algebras, with the same elements as
-`sections (structureSheaf F)`.
+`ModuleCat.extendScalarsComp'`. Its `R`-algebra of global sections `Γ(F, 𝒪)` is
+`sectionsSubalgebra F`, Mathlib's flat sections `AlgCat.sectionsSubalgebra` of the functor
+`(A, x) ↦ A` on the category of elements of `F`; these are the global sections of
+`structureSheaf F` (`mem_sectionsSubalgebra_iff`).
 
 Global sections are indexed by all points of `F`, so they live in `Type (u + 1)`; no limit over
 the large category of points is formed.
@@ -143,6 +146,7 @@ lemma comp_app {M N P : Module F} (f : M ⟶ N) (g : N ⟶ P) {A : CommAlgCat.{u
 
 /-- Build an isomorphism of modules from isomorphisms at every point commuting with base
 change. -/
+@[simps]
 def isoMk {M N : Module F}
     (e : ∀ {A : CommAlgCat.{u} R} (x : F.obj (op (op A))), M.obj x ≅ N.obj x)
     (he : ∀ {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj (op (op A))),
@@ -161,18 +165,22 @@ section structureSheaf
 variable (F) in
 /-- The structure sheaf of `F`, sending a point `x ∈ F(A)` to `A`. Its base change isomorphisms
 `B ⊗_A A ≅ B` are the unit isomorphisms of the monoidal functor `ModuleCat.extendScalars`. -/
+@[simps]
 noncomputable def structureSheaf : Module F where
   obj {A} _ := 𝟙_ (ModuleCat.{u} A)
   baseChange {A B} φ _ := (Functor.Monoidal.εIso (ModuleCat.extendScalars (φ.hom : A →+* B))).symm
   baseChange_id x := by
     ext a
     simp only [Iso.symm_hom, Functor.Monoidal.εIso_inv, eqToHom_refl, Category.comp_id]
+    -- `erw`: the element `1 ⊗ₜ a` is typed in `ModuleCat.extendScalars (𝟙 A).hom` applied to
+    -- `𝟙_ (ModuleCat A)`, while the lemmas are stated for `RingHom.id` and for `A` itself; the
+    -- two agree only up to unfolding `(𝟙 A).hom` and the monoidal unit.
     erw [ModuleCat.extendScalars_η_tmul, ModuleCat.extendScalarsId'_hom_app, comp_apply]
     exact (mul_one _).trans
       (ModuleCat.extendScalarsId_hom_app_one_tmul (𝟙_ (ModuleCat.{u} _)) a).symm
   baseChange_comp {A B C} φ ψ x := by
     simp only [Iso.symm_hom, Functor.Monoidal.εIso_inv, eqToHom_refl, Category.comp_id]
-    exact ModuleCat.η_extendScalars_eq_comp _ _ _ rfl
+    exact ModuleCat.extendScalars_η_eq_comp _ _ _ rfl
 
 end structureSheaf
 
@@ -202,17 +210,25 @@ noncomputable def pullback (α : F ⟶ G) : Module G ⥤ Module F where
 
 variable (F) in
 /-- Pullback along the identity is the identity. -/
+@[simps! hom_app_app inv_app_app]
 noncomputable def pullbackId : pullback (𝟙 F) ≅ 𝟭 (Module F) :=
   NatIso.ofComponents (fun M ↦ isoMk (fun _ ↦ Iso.refl (M.obj _))
     (fun _ _ ↦ by
+      -- `erw`: `((pullback (𝟙 F)).obj M).obj x` is `M.obj x` only up to unfolding `pullbackObj`
+      -- and `(𝟙 F).app _ x`, so `simp` cannot match `Functor.map_id` here.
       erw [CategoryTheory.Functor.map_id, Category.id_comp]))
     (fun _ ↦ hom_ext fun _ ↦ rfl)
 
 /-- Pullback along a composite is the composite of pullbacks. -/
+@[simps! hom_app_app inv_app_app]
 noncomputable def pullbackComp (α : F ⟶ G) (β : G ⟶ H) :
     pullback (α ≫ β) ≅ pullback β ⋙ pullback α :=
   NatIso.ofComponents (fun M ↦ isoMk (fun _ ↦ Iso.refl (M.obj _))
     (fun _ _ ↦ by
+      -- `erw` and an explicit term: both sides are `M.baseChange` followed by `eqToHom`s, but the
+      -- intermediate objects `((pullback (α ≫ β)).obj M).obj x` and
+      -- `((pullback α).obj ((pullback β).obj M)).obj x` agree only up to unfolding, which makes the
+      -- goal ill-typed for `simp` and `rw` at reducible transparency.
       erw [CategoryTheory.Functor.map_id, Category.id_comp, Iso.refl_hom, Category.comp_id]
       exact (Category.assoc _ _ _).trans (whisker_eq _ (eqToHom_trans
         (by simp only [pullback_obj, pullbackObj_obj, NatTrans.naturality_apply])
@@ -263,47 +279,65 @@ lemma structureSheaf_baseChangeSemilinearMap_apply {A B : CommAlgCat.{u} R} (φ 
     ((ModuleCat.extendScalars_η_tmul (φ.hom : A →+* B) 1 a).trans (mul_one _))
 
 variable (F) in
-/-- The ring `Γ(F, 𝒪)` of global sections of the structure sheaf: the families `(a_x ∈ A)_x`
-indexed by all points `x ∈ F(A)` with `φ (a_x) = a_{F(φ) x}`. Its underlying set is that of
-`sections (structureSheaf F)` (`mem_sectionsSubring_iff_mem_sections`). -/
-def sectionsSubring : Subring (∀ (A : CommAlgCat.{u} R) (_ : F.obj (op (op A))), A) where
-  carrier := {a | ∀ {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj (op (op A))),
-    φ.hom (a A x) = a B (F.map φ.op.op x)}
-  add_mem' {a b} ha hb _ _ φ x := by simp only [Pi.add_apply, map_add, ha φ x, hb φ x]
-  zero_mem' φ x := by simp only [Pi.zero_apply, map_zero]
-  neg_mem' {a} ha _ _ φ x := by simp only [Pi.neg_apply, map_neg, ha φ x]
-  mul_mem' {a b} ha hb _ _ φ x := by simp only [Pi.mul_apply, map_mul, ha φ x, hb φ x]
-  one_mem' φ x := by simp only [Pi.one_apply, map_one]
+/-- The functor on the category of elements of `F` sending a point `x ∈ F(A)` to the algebra
+`A`. -/
+noncomputable def pointAlgebraFunctor : F.Elements ⥤ AlgCat.{u} R :=
+  Functor.Elements.π F ⋙ unopUnop _ ⋙ forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R)
 
-lemma mem_sectionsSubring_iff (a : ∀ (A : CommAlgCat.{u} R) (_ : F.obj (op (op A))), A) :
-    a ∈ sectionsSubring F ↔ ∀ {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (x : F.obj (op (op A))),
-      φ.hom (a A x) = a B (F.map φ.op.op x) :=
-  Iff.rfl
+variable (F) in
+/-- The `R`-algebra `Γ(F, 𝒪)` of global sections of the structure sheaf: the flat sections of
+`pointAlgebraFunctor F`, that is the families `(a_x ∈ A)_x` indexed by all points `x ∈ F(A)` with
+`φ (a_x) = a_{F(φ) x}`. These are the global sections of `structureSheaf F`
+(`mem_sectionsSubalgebra_iff`). -/
+noncomputable abbrev sectionsSubalgebra : Subalgebra R (∀ j, (pointAlgebraFunctor F).obj j) :=
+  AlgCat.sectionsSubalgebra (pointAlgebraFunctor F)
 
-/-- `Γ(F, 𝒪)` and the global sections of the structure sheaf have the same elements. -/
-lemma mem_sectionsSubring_iff_mem_sections
-    (a : ∀ (A : CommAlgCat.{u} R) (_ : F.obj (op (op A))), A) :
-    a ∈ sectionsSubring F ↔ a ∈ (structureSheaf F).sections :=
-  ⟨fun h _ _ φ x ↦ (structureSheaf_baseChangeSemilinearMap_apply φ x _).trans (h φ x),
-    fun h _ _ φ x ↦ (structureSheaf_baseChangeSemilinearMap_apply φ x _).symm.trans (h φ x)⟩
+/-- The value at a point `x ∈ F(A)` of a global section of the structure sheaf, as an element
+of `A`. -/
+noncomputable def sectionsApply (a : sectionsSubalgebra F) {A : CommAlgCat.{u} R}
+    (x : F.obj (op (op A))) : A :=
+  a.val (F.elementsMk (op (op A)) x)
 
-noncomputable instance (M : Module F) : SMul (sectionsSubring F) M.sections where
-  smul a s := ⟨fun A x ↦ (a : ∀ (A : CommAlgCat.{u} R) (_ : F.obj (op (op A))), A) A x •
-      (s : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), M.obj x) A x, fun φ x ↦ by
+lemma map_sectionsApply (a : sectionsSubalgebra F) {A B : CommAlgCat.{u} R}
+    (φ : A ⟶ B) (x : F.obj (op (op A))) :
+    φ.hom (sectionsApply a x) = sectionsApply a (F.map φ.op.op x) :=
+  AlgCat.mem_sectionsSubalgebra.1 a.property
+    (show F.elementsMk (op (op A)) x ⟶ F.elementsMk (op (op B)) (F.map φ.op.op x) from
+      ⟨φ.op.op, rfl⟩)
+
+/-- `Γ(F, 𝒪)` consists of the global sections of the structure sheaf. -/
+lemma mem_sectionsSubalgebra_iff (a : ∀ j, (pointAlgebraFunctor F).obj j) :
+    a ∈ sectionsSubalgebra F ↔
+      (fun (A : CommAlgCat.{u} R) (x : F.obj (op (op A))) ↦ a (F.elementsMk (op (op A)) x)) ∈
+        (structureSheaf F).sections := by
+  refine AlgCat.mem_sectionsSubalgebra.trans ⟨fun h A B φ x ↦ ?_, ?_⟩
+  · exact (structureSheaf_baseChangeSemilinearMap_apply φ x _).trans
+      (h (show F.elementsMk (op (op A)) x ⟶ F.elementsMk (op (op B)) (F.map φ.op.op x) from
+        ⟨φ.op.op, rfl⟩))
+  · intro h j j' f
+    obtain @⟨Y, y⟩ := j'
+    -- The type of `a ⟨z⟩` does not depend on `z`, so `a` can be transported along `f.map_val`.
+    have hy := congrArg (fun z : F.obj Y ↦
+      (show (pointAlgebraFunctor F).obj (F.elementsMk Y y) from a ⟨z⟩)) f.map_val
+    exact ((structureSheaf_baseChangeSemilinearMap_apply f.hom.unop.unop j.val _).symm.trans
+      (h f.hom.unop.unop j.val)).trans hy
+
+noncomputable instance (M : Module F) : SMul (sectionsSubalgebra F) M.sections where
+  smul a s := ⟨fun _ x ↦ sectionsApply a x •
+      (s : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), M.obj x) _ x, fun φ x ↦ by
     rw [map_smulₛₗ, (mem_sections_iff M _).1 s.property φ x]
-    exact congrArg (· • _) ((mem_sectionsSubring_iff _).1 a.property φ x)⟩
+    exact congrArg (· • _) (map_sectionsApply a φ x)⟩
 
 @[simp]
-lemma coe_smul (M : Module F) (a : sectionsSubring F) (s : M.sections) {A : CommAlgCat.{u} R}
+lemma coe_smul (M : Module F) (a : sectionsSubalgebra F) (s : M.sections) {A : CommAlgCat.{u} R}
     (x : F.obj (op (op A))) :
     ((a • s : M.sections) : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), M.obj x) A x =
-      (a : ∀ (A : CommAlgCat.{u} R) (_ : F.obj (op (op A))), A) A x •
-        (s : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), M.obj x) A x :=
+      sectionsApply a x • (s : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), M.obj x) A x :=
   rfl
 
-/-- The global sections of a module over `F` form a module over the ring `Γ(F, 𝒪)` of global
-sections of the structure sheaf. -/
-noncomputable instance (M : Module F) : _root_.Module (sectionsSubring F) M.sections where
+/-- The global sections of a module over `F` form a module over the `R`-algebra `Γ(F, 𝒪)` of
+global sections of the structure sheaf. -/
+noncomputable instance (M : Module F) : _root_.Module (sectionsSubalgebra F) M.sections where
   one_smul _ := Subtype.ext <| funext₂ fun _ _ ↦ one_smul _ _
   mul_smul _ _ _ := Subtype.ext <| funext₂ fun _ _ ↦ mul_smul _ _ _
   smul_zero _ := Subtype.ext <| funext₂ fun _ _ ↦ smul_zero _
