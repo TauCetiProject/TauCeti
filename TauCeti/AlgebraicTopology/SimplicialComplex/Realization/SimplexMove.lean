@@ -42,11 +42,6 @@ namespace AbstractSimplicialComplex
 
 variable {ι : Type*} (K : AbstractSimplicialComplex ι)
 
-/-- Any realization point whose support equals `σ` witnesses that `σ` is nonempty. -/
-theorem Realization.nonempty_of_support_eq {σ : Finset ι} (b : Realization K)
-    (hb : b.val.support = σ) : σ.Nonempty :=
-  hb ▸ K.isRelLowerSet_faces.prop_of_mem (support_mem K b)
-
 private theorem val_eq_zero_of_notMem {σ : Finset ι} {b : Realization K}
     (hb : b.val.support = σ) {i : ι} (hi : i ∉ σ) : b.val i = 0 :=
   Finsupp.notMem_support_iff.mp (hb ▸ hi)
@@ -86,6 +81,18 @@ private theorem simplexMoveFactor_mul_le {σ : Finset ι} (b : Realization K)
     Realization.pos_of_mem_support K b (hb.symm ▸ hi)
   exact (le_div_iff₀ hbpos).mp (Finset.inf'_le _ hi)
 
+private theorem simplexMoveVec_support_subset {σ : Finset ι}
+    (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
+    (y : Realization K) :
+    (y.val + simplexMoveFactor K b hb y • (x.val - b.val)).support ⊆ y.val.support := by
+  by_cases hsub : σ ⊆ y.val.support
+  · intro i hi
+    rw [Finsupp.mem_support_iff] at hi ⊢
+    by_cases hiσ : i ∈ σ
+    · exact Finsupp.mem_support_iff.mp (hsub hiσ)
+    · simpa [val_eq_zero_of_notMem K hb hiσ, val_eq_zero_of_notMem K hx hiσ] using hi
+  · rw [simplexMoveFactor_eq_zero_of_not_subset K b hb hsub, zero_smul, add_zero]
+
 private theorem simplexMoveFun_mem {σ : Finset ι}
     (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
     (y : Realization K) :
@@ -95,8 +102,7 @@ private theorem simplexMoveFun_mem {σ : Finset ι}
   have hα : 0 ≤ α := simplexMoveFactor_nonneg K b hb y
   have hcoord : ∀ i, 0 ≤ (y.val + α • (x.val - b.val)) i := by
     intro i
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_sub, Pi.add_apply,
-      Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.sub_apply, smul_eq_mul]
     by_cases hi : i ∈ σ
     · have hle := simplexMoveFactor_mul_le K b hb y hi
       have hxi : 0 ≤ x.val i := Realization.nonneg K x i
@@ -109,18 +115,10 @@ private theorem simplexMoveFun_mem {σ : Finset ι}
     rw [← hS, map_add, map_smul, map_sub, hS, hS, hS,
       Realization.sum_eq_one K y, Realization.sum_eq_one K x, Realization.sum_eq_one K b]
     simp
-  have hsup : (y.val + α • (x.val - b.val)).support ∈ K := by
-    by_cases hsub : σ ⊆ y.val.support
-    · have hle : (y.val + α • (x.val - b.val)).support ⊆ y.val.support := by
-        intro i hi
-        rw [Finsupp.mem_support_iff] at hi ⊢
-        by_cases hiσ : i ∈ σ
-        · exact Finsupp.mem_support_iff.mp (hsub hiσ)
-        · simpa [val_eq_zero_of_notMem K hb hiσ, val_eq_zero_of_notMem K hx hiσ] using hi
-      exact K.isRelLowerSet_faces.mem_of_le (support_mem K y) hle
-        (Finsupp.support_nonempty_iff.mpr fun h0 => by simp [h0] at hsum)
-    · have hα0 : α = 0 := simplexMoveFactor_eq_zero_of_not_subset K b hb hsub
-      simpa [α, hα0] using support_mem K y
+  have hsup : (y.val + α • (x.val - b.val)).support ∈ K :=
+    K.isRelLowerSet_faces.mem_of_le (support_mem K y)
+      (simplexMoveVec_support_subset K b x hb hx y)
+      (Finsupp.support_nonempty_iff.mpr fun h0 => by simp [h0] at hsum)
   exact TauCeti.mem_standardGeometricComplex_space_iff.mpr ⟨hcoord, hsum, hsup⟩
 
 private def simplexMoveFun {σ : Finset ι}
@@ -135,6 +133,13 @@ private theorem simplexMoveFun_val {σ : Finset ι}
     (simplexMoveFun K b x hb hx y).val =
       y.val + simplexMoveFactor K b hb y • (x.val - b.val) :=
   rfl
+
+private theorem simplexMoveFun_val_apply {σ : Finset ι}
+    (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
+    (y : Realization K) (i : ι) :
+    (simplexMoveFun K b x hb hx y).val i =
+      y.val i + simplexMoveFactor K b hb y * (x.val i - b.val i) := by
+  simp [simplexMoveFun_val]
 
 private theorem simplexMoveFun_of_not_subset {σ : Finset ι}
     (b x : Realization K) (hb : b.val.support = σ) (hx : x.val.support = σ)
@@ -158,8 +163,7 @@ private theorem simplexMoveFactor_comp {σ : Finset ι}
       rw [simplexMoveFactor_def, hjmin, div_mul_cancel₀ _ hbj.ne']
     have hzxj : (simplexMoveFun K b x hb hx y).val j / x.val j =
         simplexMoveFactor K b hb y := by
-      rw [simplexMoveFun_val, Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_sub,
-        Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, hyj]
+      rw [simplexMoveFun_val_apply, hyj]
       field_simp [hxj.ne']
       ring
     refine le_antisymm ?_ ((Finset.le_inf'_iff _ _).mpr fun i hi => ?_)
@@ -168,8 +172,7 @@ private theorem simplexMoveFactor_comp {σ : Finset ι}
     · have hxi : 0 < x.val i := Realization.pos_of_mem_support K x (hx ▸ hi)
       have hle := simplexMoveFactor_mul_le K b hb y hi
       have hzi : simplexMoveFactor K b hb y * x.val i ≤ (simplexMoveFun K b x hb hx y).val i := by
-        rw [simplexMoveFun_val, Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_sub,
-          Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+        rw [simplexMoveFun_val_apply]
         linarith
       exact (le_div_iff₀ hxi).mpr hzi
   · rw [simplexMoveFun_of_not_subset K b x hb hx hsub,
@@ -181,10 +184,8 @@ private theorem simplexMoveFun_left_inv {σ : Finset ι}
     (y : Realization K) :
     simplexMoveFun K x b hx hb (simplexMoveFun K b x hb hx y) = y := by
   apply Subtype.ext
-  rw [simplexMoveFun_val, simplexMoveFun_val, simplexMoveFactor_comp K b x hb hx y]
   ext i
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_sub, Pi.add_apply,
-    Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+  simp only [simplexMoveFun_val_apply, simplexMoveFactor_comp]
   ring
 
 private theorem continuous_simplexMoveFun {σ : Finset ι}
@@ -192,20 +193,9 @@ private theorem continuous_simplexMoveFun {σ : Finset ι}
     Continuous (simplexMoveFun K b x hb hx) := by
   refine continuous_iff_faceInclusion.mpr fun τ => ?_
   have hsub (y : StandardSimplex τ.val) :
-      (simplexMoveFun K b x hb hx (faceInclusion K τ y)).val.support ⊆ τ.val := by
-    let fy := faceInclusion K τ y
-    by_cases hσf : σ ⊆ fy.val.support
-    · intro i hi
-      rw [simplexMoveFun_val, Finsupp.mem_support_iff] at hi
-      by_cases hiσ : i ∈ σ
-      · exact StandardSimplex.support_subset y
-          (by simpa [fy, faceInclusion_val] using hσf hiσ)
-      · have hyi : fy.val i ≠ 0 := by
-          simpa [fy, val_eq_zero_of_notMem K hb hiσ, val_eq_zero_of_notMem K hx hiσ] using hi
-        exact StandardSimplex.support_subset y
-          (by simpa [fy, faceInclusion_val, Finsupp.mem_support_iff] using hyi)
-    · rw [simplexMoveFun_of_not_subset K b x hb hx hσf]
-      simpa [fy, faceInclusion_val] using StandardSimplex.support_subset y
+      (simplexMoveFun K b x hb hx (faceInclusion K τ y)).val.support ⊆ τ.val :=
+    (simplexMoveVec_support_subset K b x hb hx (faceInclusion K τ y)).trans
+      (by simpa [faceInclusion_val] using StandardSimplex.support_subset y)
   let g : StandardSimplex τ.val → StandardSimplex τ.val := fun y =>
     ⟨(simplexMoveFun K b x hb hx (faceInclusion K τ y)).val,
       Realization.mem_convexHull_of_support_subset K _ (hsub y)⟩

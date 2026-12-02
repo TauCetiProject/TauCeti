@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.ChartedSpace
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
-public import TauCeti.Geometry.Manifold.Boundary.Homeomorph
+public import TauCeti.Geometry.Manifold.Boundary.Invariance
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
 

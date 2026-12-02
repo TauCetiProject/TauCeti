@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplexMov
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Homeomorph
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Relabel
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 
 /-!
 # Placing vertices at arbitrary points via stellar subdivision
@@ -45,6 +46,8 @@ of `S` is a vertex image.
 * `AbstractSimplicialComplex.exists_homeomorph_finset_vertex_image` and
   `AbstractSimplicialComplex.exists_homeomorph_vertex_image_of_finite`: finite-set vertex
   placement.
+* `AbstractSimplicialComplex.exists_vertex_image_of_compactSpace`: finite-set vertex placement
+  in a finite triangulation of any compact triangulated space.
 
 ## References
 
@@ -359,6 +362,31 @@ theorem exists_homeomorph_vertex_image_of_finite {ι : Type u} [DecidableEq ι]
   · intro hs
     obtain ⟨u, hu⟩ := hvert s (hS.mem_toFinset.mpr hs)
     exact ⟨K'.vertex u, ⟨u, by simpa [hu] using hs, rfl⟩, hu⟩
+
+/-- Given a triangulation `e : Realization K ≃ₜ X` of a compact space `X` and a finite subset
+`S : Set X`, there exist a finite complex `K'`, a homeomorphism `e' : Realization K' ≃ₜ X`, and a
+vertex subset `V` whose vertex image under `e'` equals `S`, preserving combinatorial manifold
+dimension. -/
+theorem exists_vertex_image_of_compactSpace
+    {X : Type*} [TopologicalSpace X] [CompactSpace X] {ι : Type u}
+    (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
+    ∃ (ι' : Type u) (K' : AbstractSimplicialComplex ι')
+      (e' : Realization K' ≃ₜ X) (V : Set ι'),
+      Finite ι' ∧
+      (∀ n, @PreAbstractSimplicialComplex.IsCombinatorialManifold ι (Classical.decEq ι)
+          K.toPreAbstractSimplicialComplex n →
+        @PreAbstractSimplicialComplex.IsCombinatorialManifold ι' (Classical.decEq ι')
+          K'.toPreAbstractSimplicialComplex n) ∧
+      e' '' (K'.vertex '' V) = S := by
+  classical
+  have := e.symm.compactSpace
+  have hfin : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
+  obtain ⟨ι', K', e₀, V, hfin', hman', hV⟩ :=
+    K.exists_homeomorph_vertex_image_of_finite (hS.preimage e.injective.injOn)
+  refine ⟨ι', K', e₀.trans e, V, hfin' hfin, hman', ?_⟩
+  rw [← Set.image_preimage_eq S e.surjective, ← hV]
+  ext y
+  simp [Homeomorph.trans_apply]
 
 end VertexPlacement
 

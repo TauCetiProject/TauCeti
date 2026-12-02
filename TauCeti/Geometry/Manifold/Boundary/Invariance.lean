@@ -39,9 +39,14 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
-* `Homeomorph.isInteriorPoint_iff` and `Homeomorph.restrictInterior`: a homeomorphism between
-  charted spaces modelled with corners on finite-dimensional spaces preserves interior points, so
-  it restricts to a homeomorphism of the interiors.
+* `Homeomorph.isInteriorPoint_iff`, `Homeomorph.restrictInterior`,
+  `Homeomorph.isBoundaryPoint_iff`, `Homeomorph.preimage_manifoldInterior`,
+  `Homeomorph.image_manifoldInterior`, `Homeomorph.preimage_boundary`,
+  `Homeomorph.image_boundary`, `Homeomorph.mapsTo_boundary`, `Homeomorph.boundary_eq_empty_iff`,
+  `Homeomorph.boundarylessManifold`, `Homeomorph.boundarylessManifold_iff`, and
+  `Homeomorph.boundaryHomeomorph`: a homeomorphism between charted spaces modelled with corners on
+  finite-dimensional spaces preserves interior and boundary points, so it preserves boundarylessness
+  and restricts to homeomorphisms of the interiors and of the boundaries.
 
 As a consequence, let `A` be a subset of a finite-dimensional real normed space `E`, and let `φ` be
 a homeomorphism from an open subset of `A` onto an open subset of the half-space model
@@ -318,6 +323,86 @@ theorem coe_restrictInterior_apply (x : I.interior M) : (e.restrictInterior I I'
 @[simp]
 theorem coe_restrictInterior_symm_apply (y : I'.interior N) :
     ((e.restrictInterior I I').symm y : M) = e.symm y :=
+  (rfl)
+
+/-- **Topological invariance of boundary points under homeomorphisms.** A homeomorphism between
+charted spaces modelled with corners on finite-dimensional normed spaces preserves boundary
+points. -/
+theorem isBoundaryPoint_iff (x : M) :
+    I'.IsBoundaryPoint (e x) ↔ I.IsBoundaryPoint x := by
+  rw [I'.isBoundaryPoint_iff_not_isInteriorPoint, I.isBoundaryPoint_iff_not_isInteriorPoint]
+  exact not_congr (e.isInteriorPoint_iff I I' x)
+
+/-- The preimage of the manifold interior under a homeomorphism is the manifold interior of the
+domain. -/
+theorem preimage_manifoldInterior :
+    e ⁻¹' I'.interior N = I.interior M := by
+  ext x
+  exact e.isInteriorPoint_iff I I' x
+
+/-- The image of the manifold interior under a homeomorphism is the manifold interior of the
+codomain. -/
+theorem image_manifoldInterior :
+    e '' I.interior M = I'.interior N :=
+  (e.eq_preimage_iff_image_eq _ _).1 (e.preimage_manifoldInterior I I').symm
+
+/-- The preimage of the manifold boundary under a homeomorphism is the manifold boundary of the
+domain. -/
+theorem preimage_boundary :
+    e ⁻¹' I'.boundary N = I.boundary M := by
+  ext x
+  exact e.isBoundaryPoint_iff I I' x
+
+/-- The image of the manifold boundary under a homeomorphism is the manifold boundary of the
+codomain. -/
+theorem image_boundary :
+    e '' I.boundary M = I'.boundary N :=
+  (e.eq_preimage_iff_image_eq _ _).1 (e.preimage_boundary I I').symm
+
+/-- A homeomorphism maps the manifold boundary of its domain into the manifold boundary of its
+codomain. -/
+theorem mapsTo_boundary :
+    MapsTo e (I.boundary M) (I'.boundary N) := by
+  rw [← e.image_boundary I I']
+  exact mapsTo_image e (I.boundary M)
+
+include e in
+/-- A homeomorphism between charted spaces modelled on finite-dimensional normed spaces has
+empty boundary in the domain if and only if it has empty boundary in the codomain. -/
+theorem boundary_eq_empty_iff :
+    I.boundary M = ∅ ↔ I'.boundary N = ∅ := by
+  rw [← e.image_boundary I I', image_eq_empty]
+
+include e in
+/-- If the domain of a homeomorphism is boundaryless, so is its codomain. -/
+theorem boundarylessManifold
+    [BoundarylessManifold I M] : BoundarylessManifold I' N := by
+  rw [← ModelWithCorners.Boundaryless.iff_boundary_eq_empty,
+    ← e.boundary_eq_empty_iff I I', ModelWithCorners.Boundaryless.boundary_eq_empty]
+
+include e in
+/-- Being a boundaryless manifold is invariant under homeomorphism between finite-dimensional
+models. -/
+theorem boundarylessManifold_iff :
+    BoundarylessManifold I M ↔ BoundarylessManifold I' N :=
+  ⟨fun _ => e.boundarylessManifold I I',
+    fun _ => e.symm.boundarylessManifold I' I⟩
+
+/-- The restriction of a homeomorphism to the manifold boundaries of its domain and codomain. -/
+def boundaryHomeomorph :
+    I.boundary M ≃ₜ I'.boundary N :=
+  e.subtype fun x => (e.isBoundaryPoint_iff I I' x).symm
+
+/-- The underlying map of `Homeomorph.boundaryHomeomorph` agrees with `e`. -/
+@[simp]
+theorem coe_boundaryHomeomorph_apply
+    (x : I.boundary M) : (e.boundaryHomeomorph I I' x : N) = e x :=
+  (rfl)
+
+/-- The inverse of `Homeomorph.boundaryHomeomorph` agrees with `e.symm`. -/
+@[simp]
+theorem coe_boundaryHomeomorph_symm_apply
+    (y : I'.boundary N) : ((e.boundaryHomeomorph I I').symm y : M) = e.symm y :=
   (rfl)
 
 end Homeomorph

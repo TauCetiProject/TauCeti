@@ -202,8 +202,9 @@ theorem coe_openStarHomeomorphHalfBallOfLink_apply_zero
       (linkBallToOrthogonalBall n (a ry)).val.property
   have hpp : ⟪(unitAxisZero n : E), (unitAxisZero n : E)⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere (unitAxisZero n), one_pow]
-  rw [coe_linkToHemisphere_apply, inner_add_left, real_inner_smul_left, horth, hpp, zero_add,
-    mul_one, norm_linkBallToOrthogonalBall]
+  rw [coe_linkToHemisphere_apply, inner_add_left, real_inner_smul_left, horth, hpp,
+    norm_linkBallToOrthogonalBall]
+  simp [ry]
 
 /-- Away from the vertex `v`, `openStarHomeomorphHalfBallOfLink` hits the boundary hyperplane
 `z 0 = 0` iff the link projection maps to the boundary sphere `‖a (starLinkProjection x)‖ = 1`. -/
@@ -224,7 +225,7 @@ theorem openStarHomeomorphHalfBallOfLink_apply_zero_eq_zero_iff
   have hle : ‖(u : EuclideanSpace ℝ (Fin n))‖ ≤ 1 := mem_closedBall_zero_iff.mp u.property
   have hnonneg : 0 ≤ 1 - ‖(u : EuclideanSpace ℝ (Fin n))‖ ^ 2 := by
     nlinarith [norm_nonneg (u : EuclideanSpace ℝ (Fin n))]
-  rw [or_iff_right hpos.ne', Real.sqrt_eq_zero hnonneg, sub_eq_zero, eq_comm,
+  simp [hpos.ne', hnonneg, sub_eq_zero, eq_comm (a := (1 : ℝ)),
     pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
 
 /-- Given a link-to-ball homeomorphism `a` at `v`, build a half-space chart on `Realization K`

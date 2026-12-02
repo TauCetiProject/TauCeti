@@ -27,8 +27,6 @@ model in the barycentric subdivision shows that deleting any finite subset prese
 ## Main results
 
 * `TauCeti.IsTriangulable.finiteCWType`: a compact triangulable space has finite CW type.
-* `AbstractSimplicialComplex.exists_vertex_image_of_compactSpace`: every finite subset of a
-  compact space triangulated by `K` is a vertex image in a finite triangulation.
 * `TauCeti.IsTriangulable.finiteCWType_compl`: removing any finite subset from a compact
   triangulable space leaves a space of finite CW type.
 
@@ -60,28 +58,6 @@ theorem IsTriangulable.finiteCWType {X : Type u} [TopologicalSpace X] [CompactSp
   have := e.symm.compactSpace
   have : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
   exact e.symm.finiteCWType
-
-/-- Given a triangulation `e : Realization K ≃ₜ X` of a compact space `X` and a finite subset
-`S : Set X`, there exist a finite complex `K'`, a homeomorphism `e' : Realization K' ≃ₜ X`, and a
-vertex subset `V` whose vertex image under `e'` equals `S`, preserving combinatorial manifold
-dimension. -/
-theorem _root_.AbstractSimplicialComplex.exists_vertex_image_of_compactSpace
-    {X : Type u} [TopologicalSpace X] [CompactSpace X] {ι : Type w}
-    (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
-    ∃ (ι' : Type w) (K' : AbstractSimplicialComplex ι')
-      (e' : Realization K' ≃ₜ X) (V : Set ι'),
-      Finite ι' ∧
-      (∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
-        K'.toPreAbstractSimplicialComplex.IsCombinatorialManifold n) ∧
-      e' '' (K'.vertex '' V) = S := by
-  have := e.symm.compactSpace
-  have hfin : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
-  obtain ⟨ι', K', e₀, V, hfin', hman', hV⟩ :=
-    K.exists_homeomorph_vertex_image_of_finite (hS.preimage e.injective.injOn)
-  refine ⟨ι', K', e₀.trans e, V, hfin' hfin, hman', ?_⟩
-  rw [← Set.image_preimage_eq S e.surjective, ← hV]
-  ext y
-  simp [Homeomorph.trans_apply]
 
 /-- Removing any finite subset from a compact triangulable space leaves a space of finite CW type.
 No manifold, smoothness, connectedness, or dimension lower bound is needed. -/
