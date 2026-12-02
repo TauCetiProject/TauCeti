@@ -94,17 +94,16 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 
 /-- **A map is deformed to the cone over its direction map.** Let `f : E → E` be continuous with no
 zero at distance at least `r > 0` from `p`, let `u` be its direction map on the sphere of radius `r`
-about `p`, `v ↦ f (p + r v) / ‖f (p + r v)‖`, and let `C` be the cone `z ↦ ‖z‖ u(z / ‖z‖)` over
-`u` (`TauCeti.sphereCone`). Then `f` and `C` have the same local degree at `0`. -/
+about `p`, `v ↦ f (p + r v) / ‖f (p + r v)‖`. Then `f` and the cone `z ↦ ‖z‖ u(z / ‖z‖)` over `u`
+(`ContinuousMap.sphereCone`) have the same local degree at `0`. -/
 theorem localDegree_eq_localDegree_sphereCone (o : HomologicalOrientation E E n)
     (hE : finrank ℝ E = n) {f : C(E, E)} {p : E} {r : ℝ} (hr : 0 < r)
-    (hf : ∀ z, r ≤ ‖z - p‖ → f z ≠ 0) {u : sphere (0 : E) 1 → sphere (0 : E) 1}
-    (hu : ∀ v, (u v : E) = NormedSpace.normalize (f (p + r • (v : E))))
-    {C : C(E, E)} (hC : ⇑C = sphereCone fun v ↦ (u v : E)) :
-    o.localDegree o hE f 0 = o.localDegree o hE C 0 := by
+    (hf : ∀ z, r ≤ ‖z - p‖ → f z ≠ 0) {u : C(sphere (0 : E) 1, sphere (0 : E) 1)}
+    (hu : ∀ v, (u v : E) = NormedSpace.normalize (f (p + r • (v : E)))) :
+    o.localDegree o hE f 0 = o.localDegree o hE u.sphereCone 0 := by
+  set C := u.sphereCone
   rcases subsingleton_or_nontrivial E with _ | _
-  · obtain rfl : f = C := ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _
-    rfl
+  · exact congrArg (o.localDegree o hE · 0) (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
   obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
     (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
   have hπ : Continuous (centeredRadialRetraction p r) :=
@@ -142,13 +141,13 @@ theorem localDegree_eq_localDegree_sphereCone (o : HomologicalOrientation E E n)
           simp [norm_smul, abs_of_pos hr, norm_eq_of_mem_sphere d])
         refine ⟨by simpa [f₁, hπz] using hne, ‖z - p‖ * ‖f (p + r • (d : E))‖⁻¹,
           mul_pos (hr.trans hw) (inv_pos.2 (norm_pos_iff.2 hne)), ?_⟩
-        simp only [Cp, f₁, ContinuousMap.comp_apply, ContinuousMap.coe_mk, hC,
-          sphereCone_eq_norm_smul_sphereDirection e, hu, hπz,
-          NormedSpace.normalize, smul_smul, d]
+        simp only [Cp, f₁, C, ContinuousMap.comp_apply, ContinuousMap.coe_mk, hu, hπz, d,
+          ContinuousMap.coe_sphereCone, sphereCone_eq_norm_smul_sphereDirection e,
+          Function.comp_apply, NormedSpace.normalize, smul_smul]
     _ = o.localDegree o hE C 0 :=
         o.localDegree_eq_of_homotopy_of_norm_le o hE hE H₃ ‖p‖ fun ⟨t, z⟩ htz ↦ by
           have hz : z = (1 - (t : ℝ)) • p := sub_eq_zero.1 <|
-            (sphereCone_eq_zero_iff fun v ↦ norm_eq_of_mem_sphere (u v)).1 (hC ▸ htz)
+            u.sphereCone_apply_eq_zero_iff.1 htz
           rw [hz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 t.property.2)]
           exact mul_le_of_le_one_left (norm_nonneg p) (by linarith [t.property.1])
 
@@ -160,24 +159,14 @@ section Sphere
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The cone `z ↦ ‖z‖ u(z / ‖z‖)` over a map `u` of the unit sphere (`TauCeti.sphereCone`), as a
-continuous map. -/
-private def cone (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) : C(E, E) :=
-  ⟨sphereCone fun v ↦ (u v : E), continuous_sphereCone (continuous_subtypeVal.comp u.continuous)
-    (c := 1) fun v ↦ (norm_eq_of_mem_sphere (u v)).le⟩
-
-private theorem cone_apply (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) (e : sphere (0 : E) 1)
-    (z : E) : cone u z = ‖z‖ • (u (sphereDirection e z) : E) :=
-  sphereCone_eq_norm_smul_sphereDirection e z
-
 variable {n : ℕ} [Fact (finrank ℝ E = n + 1)]
 
 /-- Radial projection onto the unit sphere carries the cone over `u` to `u`. -/
 private theorem snd_ofSubsetMap_cone_comp_complSingletonHomotopyEquivSphere
     (u : C(sphere (0 : E) 1, sphere (0 : E) 1))
-    (h : cone u ⁻¹' {0} ⊆ {0}) :
+    (h : u.sphereCone ⁻¹' {0} ⊆ {0}) :
     TopPair.Hom.snd (TopPair.ofSubsetMap (X := TopCat.of E) (Y := TopCat.of E)
-        (TopCat.ofHom (cone u)) (B := {0}ᶜ) (B' := {0}ᶜ)
+        (TopCat.ofHom u.sphereCone) (B := {0}ᶜ) (B' := {0}ᶜ)
         ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) ≫
       TopCat.ofHom (complSingletonHomotopyEquivSphere (0 : E)).toFun =
       TopCat.ofHom (complSingletonHomotopyEquivSphere (0 : E)).toFun ≫ TopCat.ofHom u := by
@@ -192,7 +181,8 @@ private theorem snd_ofSubsetMap_cone_comp_complSingletonHomotopyEquivSphere
   have hρ : (complSingletonHomotopyEquivSphere (0 : E)).toFun z = sphereDirection e (z.val : E) :=
     Subtype.ext ((coe_complSingletonHomotopyEquivSphere_apply 0 z).trans (by
       rw [coe_sphereDirection_of_ne_zero e hz, sub_zero, NormedSpace.normalize]))
-  simp only [TopCat.hom_ofHom, sub_zero, cone_apply u e, norm_smul, norm_norm,
+  simp only [TopCat.hom_ofHom, sub_zero, ContinuousMap.coe_sphereCone, Function.comp_apply,
+    sphereCone_eq_norm_smul_sphereDirection e, norm_smul, norm_norm,
     norm_eq_of_mem_sphere, mul_one, smul_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hz), one_smul]
   exact congrArg (fun v ↦ (u v : E)) hρ.symm
 
@@ -201,8 +191,8 @@ degree of `u`: read through the connecting morphism and radial projection, it is
 on `Hₙ(Sⁿ; ℤ)`. -/
 private theorem localHomologyMap_cone [NeZero n]
     (oS : HomologicalOrientation (sphere (0 : E) 1) (EuclideanSpace ℝ (Fin n)) n)
-    (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) (h : cone u ⁻¹' {0} ⊆ {0}) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (cone u) h (n + 1) =
+    (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) (h : u.sphereCone ⁻¹' {0} ⊆ {0}) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) u.sphereCone h (n + 1) =
       oS.degree oS finrank_euclideanSpace_fin u • 𝟙 _ := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, (Nat.succ_pred_eq_of_ne_zero (NeZero.ne n)).symm⟩
   have := connectedSpace_sphere (E := E) (m + 1)
@@ -210,7 +200,7 @@ private theorem localHomologyMap_cone [NeZero n]
   set R := ModuleCat.of ℤ (ULift.{0} ℤ)
   let e := singularHomologyComplSingletonIso R (OpenPartialHomeomorph.refl E)
     (OpenPartialHomeomorph.mem_refl_source (0 : E)) (m + 1)
-  have key : localHomologyMap R (cone u) h (m + 1 + 1) ≫ e.hom =
+  have key : localHomologyMap R u.sphereCone h (m + 1 + 1) ≫ e.hom =
       e.hom ≫ (reducedSingularHomologyFunctor R (m + 1)).map (TopCat.ofHom u) := by
     simp only [e, singularHomologyComplSingletonIso_hom,
       singularHomologyComplSingletonIsoOfChart_refl, Iso.refl_hom]
@@ -240,14 +230,14 @@ private theorem localDegree_cone [NeZero n] [FiniteDimensional ℝ E]
     (o : HomologicalOrientation E E (n + 1))
     (oS : HomologicalOrientation (sphere (0 : E) 1) (EuclideanSpace ℝ (Fin n)) n)
     (u : C(sphere (0 : E) 1, sphere (0 : E) 1)) :
-    o.localDegree o Fact.out (cone u) 0 = oS.degree oS finrank_euclideanSpace_fin u := by
-  have hC : cone u ⁻¹' {0} = {0} := by
+    o.localDegree o Fact.out u.sphereCone 0 = oS.degree oS finrank_euclideanSpace_fin u := by
+  have hC : u.sphereCone ⁻¹' {0} = {0} := by
     ext z
-    exact sphereCone_eq_zero_iff fun v ↦ norm_eq_of_mem_sphere (u v)
+    exact u.sphereCone_apply_eq_zero_iff
   rw [localDegree_eq_iff o o Fact.out Fact.out _ (by rw [hC]; exact isCompact_singleton)]
   -- The fibre over `0` is `{0}`, along which the fundamental class is the local orientation.
-  suffices ∀ (S : Set E) (_ : S = {0}) (h : cone u ⁻¹' {0} ⊆ S) (hc : IsCompact S),
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (cone u) h (n + 1)
+  suffices ∀ (S : Set E) (_ : S = {0}) (h : u.sphereCone ⁻¹' {0} ⊆ S) (hc : IsCompact S),
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) u.sphereCone h (n + 1)
         (o.fundamentalClassOn Fact.out hc) = oS.degree oS finrank_euclideanSpace_fin u • (o 0).val
     from this _ hC _ _
   rintro S rfl h hc
@@ -267,7 +257,7 @@ theorem localDegree_eq_degree_of_forall_sphere_eq [NeZero n] [FiniteDimensional 
     {u : C(sphere (0 : E) 1, sphere (0 : E) 1)}
     (hu : ∀ v : sphere (0 : E) 1, (u v : E) = NormedSpace.normalize (f (p + r • (v : E)))) :
     o.localDegree o Fact.out f 0 = oS.degree oS finrank_euclideanSpace_fin u :=
-  (o.localDegree_eq_localDegree_sphereCone Fact.out hr hf (u := u) hu rfl).trans
+  (o.localDegree_eq_localDegree_sphereCone Fact.out hr hf hu).trans
     (localDegree_cone o oS u)
 
 end Sphere

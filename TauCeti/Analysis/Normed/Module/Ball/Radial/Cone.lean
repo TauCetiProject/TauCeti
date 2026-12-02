@@ -33,11 +33,15 @@ cones is compatible with composition (`TauCeti.sphereCone_sphereCone`). So a hom
 between the unit spheres has as cone a norm-preserving, positively homogeneous homeomorphism
 `Homeomorph.sphereCone σ : E ≃ₜ F`, whose inverse is the cone of `σ.symm`; this is the radial
 extension used in the Alexander trick.
+The cone over a continuous map `u` of unit spheres is likewise bundled as a continuous map
+`ContinuousMap.sphereCone u : C(E, F)`.
 
 ## Main definitions
 
 * `TauCeti.sphereExtend f`: the `0`-homogeneous extension `x ↦ f (‖x‖⁻¹ • x)` (`0 ↦ 0`) of `f`.
 * `TauCeti.sphereCone f`: the cone `x ↦ ‖x‖ • f (‖x‖⁻¹ • x)` over a map `f` on the unit sphere.
+* `ContinuousMap.sphereCone u`: the cone over a continuous map of unit spheres, a continuous map
+  of the ambient spaces.
 * `Homeomorph.sphereCone σ`: the cone over a homeomorphism of unit spheres, a homeomorphism of
   the ambient spaces.
 
@@ -55,8 +59,9 @@ extension used in the Alexander trick.
 * `LipschitzWith.sphereCone`: the cone over an `L`-Lipschitz map bounded by `M` is
   `(M + 2L)`-Lipschitz.
 * `TauCeti.lipschitzWith_sphereCone`: the cone over a bounded Lipschitz map is Lipschitz.
-* `TauCeti.norm_sphereCone`, `TauCeti.sphereCone_eq_zero_iff`: the cone over a map into the unit
-  sphere preserves norms, so it vanishes only at the origin.
+* `TauCeti.norm_sphereCone`, `TauCeti.sphereCone_eq_zero_iff`,
+  `ContinuousMap.norm_sphereCone_apply`, `ContinuousMap.sphereCone_apply_eq_zero_iff`: the cone
+  over a map into the unit sphere preserves norms, so it vanishes only at the origin.
 * `TauCeti.sphereCone_sphereCone`, `Homeomorph.sphereCone_trans`: the cone over a composite is the
   composite of the cones.
 * `Homeomorph.bijOn_sphereCone_closedBall`, `Homeomorph.image_sphereCone_closedBall`,
@@ -390,6 +395,37 @@ theorem sphereCone_eq_norm_smul_sphereExtend (f : sphere (0 : E) 1 → F) (x : E
     simp only [homeomorphUnitSphereProd_apply_fst_coe, NormedSpace.normalize]
 
 end TauCeti
+
+namespace ContinuousMap
+
+open TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The **cone over a continuous map of unit spheres**: the continuous, norm-preserving, positively
+homogeneous map `x ↦ ‖x‖ • u (‖x‖⁻¹ • x)` of the ambient spaces, sending the origin to the
+origin. -/
+def sphereCone (u : C(sphere (0 : E) 1, sphere (0 : F) 1)) : C(E, F) :=
+  ⟨TauCeti.sphereCone ((↑) ∘ u), continuous_sphereCone (by fun_prop)
+    fun v => (norm_eq_of_mem_sphere (u v)).le⟩
+
+variable (u : C(sphere (0 : E) 1, sphere (0 : F) 1))
+
+/-- The bundled cone is the cone `TauCeti.sphereCone` over `u`, read as a map into `F`. -/
+@[simp]
+theorem coe_sphereCone : ⇑u.sphereCone = TauCeti.sphereCone ((↑) ∘ u) :=
+  (rfl)
+
+/-- The cone over a continuous map of unit spheres preserves norms. -/
+theorem norm_sphereCone_apply (x : E) : ‖u.sphereCone x‖ = ‖x‖ :=
+  norm_sphereCone (fun v => norm_eq_of_mem_sphere (u v)) x
+
+/-- The cone over a continuous map of unit spheres vanishes only at the origin. -/
+theorem sphereCone_apply_eq_zero_iff {x : E} : u.sphereCone x = 0 ↔ x = 0 :=
+  sphereCone_eq_zero_iff fun v => norm_eq_of_mem_sphere (u v)
+
+end ContinuousMap
 
 namespace Homeomorph
 

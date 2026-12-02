@@ -215,13 +215,16 @@ private theorem localDegree_eq_localDegree_cone {f : C(ℂ, ℂ)} {r : ℝ} (hr 
     (hf : ∀ z, r ≤ ‖z‖ → f z ≠ 0) {u : C(Circle, Circle)}
     (hu : ∀ ζ : Circle, (u ζ : ℂ) = f (r * ζ) / ‖f (r * ζ)‖) :
     o.localDegree o finrank_real_complex f 0 =
-      o.localDegree o finrank_real_complex (cone u) 0 :=
-  o.localDegree_eq_localDegree_sphereCone finrank_real_complex (p := 0) hr (by simpa using hf)
-    (u := fun v ↦ ⟨u ⟨v, v.property⟩, (u ⟨v, v.property⟩).property⟩)
-    (fun v ↦ (hu ⟨v, v.property⟩).trans (by
+      o.localDegree o finrank_real_complex (cone u) 0 := by
+  let u' : C(Metric.sphere (0 : ℂ) 1, Metric.sphere (0 : ℂ) 1) :=
+    ⟨fun v ↦ ⟨u ⟨v, v.property⟩, (u ⟨v, v.property⟩).property⟩, by fun_prop⟩
+  have hcone : cone u = u'.sphereCone :=
+    DFunLike.coe_injective ((coe_cone u).trans u'.coe_sphereCone.symm)
+  rw [hcone]
+  exact o.localDegree_eq_localDegree_sphereCone finrank_real_complex (p := 0) hr
+    (by simpa using hf) (u := u') fun v ↦ (hu ⟨v, v.property⟩).trans (by
       rw [NormedSpace.normalize, zero_add, Complex.real_smul, Complex.real_smul, div_eq_inv_mul,
-        ofReal_inv]))
-    (coe_cone u)
+        ofReal_inv])
 
 /-- Cones over joined maps `S¹ → S¹` are joined through cones, which vanish only at `0`, so they
 have the same local degree at `0`. -/
