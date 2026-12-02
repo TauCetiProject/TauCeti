@@ -8,21 +8,15 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Adjugate
-
 /-!
 # Parahoric and Iwahori column-lifting lemmas for `GL_n`
 
-This file collects matrix-subgroup lemmas for the upper-triangular congruence subgroup
-`upperTriangularCongruenceSubgroup n I`, the Iwahori subgroup `iwahori n A`, and the maximal
+This file collects matrix-subgroup lemmas for the Iwahori subgroup `iwahori n A` and the maximal
 parahoric subgroup `P_m := parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) I` of `GL_n`,
 together with its refinement `P'_m` where row `m` also lies in `I` off the diagonal.
 
 ## Main results
 
-* `TauCeti.exists_mem_upperTriangularCongruenceSubgroup_updateCol_one`: replacing column `j` of
-  the identity matrix by a column `c` with a unit at `j` and entries in `I` below `j` gives an
-  element of `upperTriangularCongruenceSubgroup n I`.
 * `TauCeti.permutationGL_swap_mem_parahoricSubgroup_min`: for `m ≤ j`, the transposition matrix
   `permutationGL (Equiv.swap m j)` lies in `P_m`.
 * `TauCeti.parahoricSubgroup_update_bot_le_min`: `P'_m ≤ P_m`.
@@ -44,22 +38,6 @@ public section
 open Finset Matrix
 
 namespace TauCeti
-
-/-- Over a commutative ring `A` with an ideal `I`, replacing column `j` of the identity matrix by
-a column `c` whose `j`-th entry is a unit and whose entries below `j` lie in `I` produces an
-element of `upperTriangularCongruenceSubgroup n I`. -/
-theorem exists_mem_upperTriangularCongruenceSubgroup_updateCol_one {A n : Type*} [CommRing A]
-    [Fintype n] [LinearOrder n] (I : Ideal A) {c : n → A} {j : n} (hcj : IsUnit (c j))
-    (hc_below : ∀ r > j, c r ∈ I) :
-    ∃ u ∈ upperTriangularCongruenceSubgroup n I, (u : Matrix n n A) = Matrix.updateCol 1 j c := by
-  have hdet : IsUnit (Matrix.updateCol (1 : Matrix n n A) j c).det := by
-    simpa [← Matrix.cramer_apply, Matrix.one_apply] using hcj
-  refine ⟨GeneralLinearGroup.mk'' (Matrix.updateCol 1 j c) hdet, ?_, rfl⟩
-  rw [mem_upperTriangularCongruenceSubgroup_iff]
-  intro i l hli
-  by_cases hlj : l = j
-  · subst hlj; simpa [Matrix.updateCol_self] using hc_below i hli
-  · simp [Matrix.updateCol_ne hlj, Matrix.one_apply_ne hli.ne']
 
 /-- For `m ≤ j`, the transposition matrix `permutationGL (Equiv.swap m j)` lies in the parahoric
 subgroup `parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) I`. -/
@@ -108,8 +86,7 @@ theorem exists_mem_iwahori_mul_swap_residue_col_eq {A n : Type*} [CommRing A] [I
     IsLocalRing.notMem_maximalIdeal.mp fun h ↦ hcj ((IsLocalRing.residue_eq_zero_iff _).mpr h)
   have hmem : ∀ r > j, c' r ∈ IsLocalRing.maximalIdeal A := fun r hr ↦
     (IsLocalRing.residue_eq_zero_iff _).mp (hbelow r hr)
-  obtain ⟨u, hu, hu_eq⟩ := exists_mem_upperTriangularCongruenceSubgroup_updateCol_one
-    (IsLocalRing.maximalIdeal A) hunit hmem
+  obtain ⟨u, hu, hu_eq⟩ := exists_mem_upperTriangularCongruenceSubgroup_updateCol_one hunit hmem
   refine ⟨u, hu, ?_⟩
   ext r
   rw [Matrix.col_apply, GeneralLinearGroup.map_apply, coe_mul_permutationGL_apply, hu_eq]
