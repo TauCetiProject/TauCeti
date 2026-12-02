@@ -69,9 +69,9 @@ not treated here.
 * `TauCeti.eq_metricGradient_iff` and `TauCeti.inner_apply_metricGradient`: its characterization
   `⟪G y (metricGradient G f y), v⟫ = df_y v`.
 * `TauCeti.metricGradient_eq_zero_iff`: its zeros are the critical points of `f`.
-* `ContDiffAt.metricGradient` and `TauCeti.hasFDerivAt_metricGradient`: its regularity and its
-  derivative; `TauCeti.hasFDerivAt_metricGradient_of_fderiv_eq_zero`: its derivative at a critical
-  point.
+* `ContDiffAt.metricGradient`, `ContDiff.metricGradient` and
+  `TauCeti.hasFDerivAt_metricGradient`: its regularity and its derivative;
+  `TauCeti.hasFDerivAt_metricGradient_of_fderiv_eq_zero`: its derivative at a critical point.
 * `TauCeti.tendstoUniformlyOn_fderiv_metricGradient`: its derivative depends continuously on the
   metric in `C¹`, uniformly on compact sets.
 * `TauCeti.IsNondegenerateCriticalPoint.hasLyapunovForm_neg_inverse_comp_hessianOperator`: the
@@ -79,7 +79,10 @@ not treated here.
 * `TauCeti.IsNondegenerateCriticalPoint.finrank_unstableSubspace_neg_inverse_comp_hessianOperator`:
   its unstable dimension is the Morse index;
   `TauCeti.IsNondegenerateCriticalPoint.finrank_stableSubspace_neg_inverse_comp_hessianOperator`:
-  its stable dimension is the complementary one.
+  its stable dimension is the complementary one;
+  `TauCeti.IsNondegenerateCriticalPoint.finrank_stableSubspace_inverse_comp_hessianOperator`: the
+  stable dimension of the linearization `(G x)⁻¹ ∘ Hess f(x)` of `metricGradient G f` itself is the
+  Morse index.
 * `TauCeti.IsNondegenerateCriticalPoint.exists_localStableGraph_neg_metricGradient` and
   `TauCeti.IsNondegenerateCriticalPoint.exists_localUnstableGraph_neg_metricGradient`: the local
   stable and unstable manifolds of the negative gradient flow of `g` are `C^n` graphs over the
@@ -163,6 +166,21 @@ theorem _root_.ContDiffAt.metricGradient {n : WithTop ℕ∞} (hf : ContDiffAt �
     ContDiffAt ℝ n (metricGradient G f) y := by
   rw [funext (metricGradient_apply G f)]
   exact (hGy.contDiffAt_map_inverse.comp y hG).clm_apply (hf.gradient_right le_rfl)
+
+/-- **Regularity of the metric gradient of a metric field.** If `f` is `C^(n+1)` and the metric
+field `G` is `C^n`, with `G y` invertible at every point, then the metric gradient of `f` is
+`C^n`. -/
+theorem _root_.ContDiff.metricGradient {n : WithTop ℕ∞} (hf : ContDiff ℝ (n + 1) f)
+    (hG : ContDiff ℝ n G) (hGinv : ∀ y, (G y).IsInvertible) :
+    ContDiff ℝ n (metricGradient G f) :=
+  contDiff_iff_contDiffAt.2 fun y ↦ hf.contDiffAt.metricGradient hG.contDiffAt (hGinv y)
+
+/-- The negative metric gradient of a `C²` function for a `C¹` metric field, invertible at every
+point, is `C¹`, hence locally Lipschitz. -/
+theorem _root_.ContDiff.locallyLipschitz_neg_metricGradient (hf : ContDiff ℝ 2 f)
+    (hG : ContDiff ℝ 1 G) (hGinv : ∀ y, (G y).IsInvertible) :
+    LocallyLipschitz (-metricGradient G f) :=
+  ((hf.of_le one_add_one_eq_two.le).metricGradient hG hGinv).neg.locallyLipschitz
 
 /-- **The derivative of the metric gradient.** If `f` is `C²` at `y` and the metric field `G` is
 differentiable at `y`, with `G y` invertible, then the derivative of the metric gradient at `y` is
@@ -303,6 +321,16 @@ theorem IsNondegenerateCriticalPoint.finrank_stableSubspace_neg_inverse_comp_hes
     ContinuousLinearMap.toLinearMap_neg, Module.End.pointSpectralSubspace_neg, neg_Iio, neg_zero,
     ← h.contDiffAt.stableLinearSubspace_eq_pointSpectralSubspace,
     ← h.finrank_stableLinearSubspace_add_morseIndex, Nat.add_sub_cancel]
+
+/-- **The stable dimension of the metric gradient is the Morse index.** At a nondegenerate critical
+point `x`, for every coercive `g`, the stable subspace of `g⁻¹ ∘ Hess f(x)`, the derivative of
+`metricGradient G f` at `x` when `G x = g`, has dimension the Morse index of `f` at `x`. -/
+theorem IsNondegenerateCriticalPoint.finrank_stableSubspace_inverse_comp_hessianOperator
+    (h : IsNondegenerateCriticalPoint f x) {g : E →L[ℝ] E} {c : ℝ} (hc : 0 < c)
+    (hg : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪g v, v⟫_ℝ) :
+    finrank ℝ (g.inverse ∘L hessianOperator f x).stableSubspace = morseIndex f x := by
+  rw [← neg_neg (g.inverse ∘L hessianOperator f x), ContinuousLinearMap.stableSubspace_neg]
+  exact h.finrank_unstableSubspace_neg_inverse_comp_hessianOperator hc hg
 
 variable {G : E → E →L[ℝ] E} {n : ℕ}
 
