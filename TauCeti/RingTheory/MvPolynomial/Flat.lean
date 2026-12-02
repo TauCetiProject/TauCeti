@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
+public import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.Variables
-import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -34,6 +34,9 @@ Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
 * `MvPolynomial.faithfullyFlat_rename`, `MvPolynomial.flat_rename`: for any injective map
   `f : τ → σ`, renaming variables gives a faithfully flat ring homomorphism
   `MvPolynomial τ R →+* MvPolynomial σ R`.
+* `MvPolynomial.adjoinRootEquivOfNotMemVars`: for `i ∉ w.vars`, the ring isomorphism
+  `R'[T] ⧸ (T ^ n + w - X i) ≃+* MvPolynomial σ R` over `R' = MvPolynomial σ R` sending `T` to
+  `X i`, under which the structure map is the substitution of `X i ^ n + w` for `X i`.
 * `MvPolynomial.faithfullyFlat_aeval_update_X_pow_add`: substituting `X i ^ n + w` for `X i`, with
   `0 < n` and `i ∉ w.vars`, is a faithfully flat endomorphism of `MvPolynomial σ R`.
 -/
@@ -74,56 +77,105 @@ theorem flat_rename {R σ τ : Type*} [CommRing R] {f : τ → σ} (hf : Functio
     (MvPolynomial.rename f : MvPolynomial τ R →ₐ[R] MvPolynomial σ R).toRingHom.Flat :=
   (faithfullyFlat_rename hf).flat
 
-/-- If `w` does not involve the variable `X i`, then substituting `X i ^ n + w` for `X i` is,
-up to a ring isomorphism, the structure map of `R'[T] ⧸ (T ^ n + w - X i)` over
-`R' = MvPolynomial σ R`; the isomorphism sends `T` to `X i`. -/
-private theorem exists_ringEquiv_adjoinRoot {R σ : Type*} [CommRing R] [DecidableEq σ] {i : σ}
-    {w : MvPolynomial σ R} (hw : i ∉ w.vars) (n : ℕ) :
-    ∃ e : AdjoinRoot (Polynomial.X ^ n + Polynomial.C (w - X i)) ≃+* MvPolynomial σ R,
-      e.toRingHom.comp (algebraMap _ _) =
-        (aeval (Function.update X i (X i ^ n + w)) :
-          MvPolynomial σ R →ₐ[R] MvPolynomial σ R).toRingHom := by
-  set φ := (aeval (Function.update X i (X i ^ n + w)) :
-    MvPolynomial σ R →ₐ[R] MvPolynomial σ R).toRingHom
-  have hφX (j : σ) (hj : j ≠ i) : φ (X j) = X j := by
-    simp [φ, Function.update_of_ne hj]
-  have hφi : φ (X i) = X i ^ n + w := by simp [φ]
-  have hφw : φ w = w := by
-    simpa using hom_congr_vars (f₁ := φ) (f₂ := RingHom.id _) (by ext; simp [φ])
-      (fun j hj _ ↦ hφX j fun h ↦ hw (h ▸ hj)) rfl
-  set g : Polynomial (MvPolynomial σ R) := Polynomial.X ^ n + Polynomial.C (w - X i)
-  have hgφ : g.eval₂ φ (X i) = 0 := by simp [g, hφw, hφi]
-  let ofP : MvPolynomial σ R →+* AdjoinRoot g :=
-    eval₂Hom ((AdjoinRoot.of g).comp C)
-      (Function.update (fun j ↦ AdjoinRoot.of g (X j)) i (AdjoinRoot.root g))
-  have hofX (j : σ) (hj : j ≠ i) : ofP (X j) = AdjoinRoot.of g (X j) := by
-    simp [ofP, Function.update_of_ne hj]
-  have hofw : ofP w = AdjoinRoot.of g w :=
-    hom_congr_vars (by ext; simp [ofP]) (fun j hj _ ↦ hofX j fun h ↦ hw (h ▸ hj)) rfl
-  have hofi : ofP (X i) = AdjoinRoot.root g := by simp [ofP]
-  have hroot : AdjoinRoot.root g ^ n + AdjoinRoot.of g w = AdjoinRoot.of g (X i) := by
-    -- `g` is a local definition, so `AdjoinRoot.eval₂_root g` is this evaluation by definition.
-    have h : (Polynomial.X ^ n + Polynomial.C (w - X i)).eval₂ (AdjoinRoot.of g)
-        (AdjoinRoot.root g) = 0 := AdjoinRoot.eval₂_root g
-    rw [Polynomial.eval₂_add, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, map_sub] at h
-    linear_combination h
-  have h₁ : (AdjoinRoot.lift φ (X i) hgφ).comp ofP = RingHom.id _ := by
-    refine ringHom_ext (fun r ↦ by simp [ofP, φ]) fun j ↦ ?_
-    by_cases hj : j = i
-    · subst hj
-      simp [hofi]
-    · simp [hofX j hj, hφX j hj]
-  have h₂ : ofP.comp (AdjoinRoot.lift φ (X i) hgφ) = RingHom.id _ := by
-    refine AdjoinRoot.ringHom_ext ?_ (by simp [ofP])
-    rw [RingHom.comp_assoc, AdjoinRoot.lift_comp_of, RingHom.id_comp]
-    refine ringHom_ext (fun r ↦ by simp [ofP, φ]) fun j ↦ ?_
-    by_cases hj : j = i
-    · subst hj
-      rw [RingHom.comp_apply, hφi, map_add, map_pow, hofw, hofi, hroot]
-    · rw [RingHom.comp_apply, hφX j hj, hofX j hj]
-  refine ⟨RingEquiv.ofRingHom _ ofP h₁ h₂, ?_⟩
-  rw [AdjoinRoot.algebraMap_eq]
-  exact AdjoinRoot.lift_comp_of hgφ
+section AdjoinRoot
+
+variable {R σ : Type*} [CommRing R] [DecidableEq σ] {i : σ} {w : MvPolynomial σ R}
+
+/-- If `w` does not involve the variable `X i`, then substituting any `v` for `X i` fixes `w`. -/
+private theorem aeval_update_eq_self (hw : i ∉ w.vars) (v : MvPolynomial σ R) :
+    aeval (Function.update X i v) w = w := by
+  simpa using hom_congr_vars (f₁ := (aeval (Function.update X i v)).toRingHom)
+    (f₂ := RingHom.id _) (by ext; simp)
+    (fun j hj _ ↦ by simp [Function.update_of_ne (show j ≠ i from fun h ↦ hw (h ▸ hj))]) rfl
+
+/-- `X i` is a root of `T ^ n + (w - X i)` after substituting `X i ^ n + w` for `X i`. -/
+private theorem eval₂_aeval_update_X_pow_add (hw : i ∉ w.vars) (n : ℕ) :
+    (Polynomial.X ^ n + Polynomial.C (w - X i)).eval₂
+      (aeval (Function.update X i (X i ^ n + w))).toRingHom (X i) = 0 := by
+  simp [aeval_update_eq_self hw]
+
+/-- The ring homomorphism `MvPolynomial σ R →+* R'[T] ⧸ (T ^ n + w - X i)` over
+`R' = MvPolynomial σ R` sending `X i` to `T` and every other variable `X j` to `X j`. -/
+private noncomputable def toAdjoinRoot (i : σ) (w : MvPolynomial σ R) (n : ℕ) :
+    MvPolynomial σ R →+* AdjoinRoot (Polynomial.X ^ n + Polynomial.C (w - X i)) :=
+  eval₂Hom ((AdjoinRoot.of _).comp C) (Function.update (fun j ↦ AdjoinRoot.of _ (X j)) i
+    (AdjoinRoot.root _))
+
+private theorem toAdjoinRoot_X_of_ne (n : ℕ) {j : σ} (hj : j ≠ i) :
+    toAdjoinRoot i w n (X j) = AdjoinRoot.of _ (X j) := by
+  simp [toAdjoinRoot, Function.update_of_ne hj]
+
+private theorem toAdjoinRoot_X_self (n : ℕ) :
+    toAdjoinRoot i w n (X i) = AdjoinRoot.root _ := by
+  simp [toAdjoinRoot]
+
+private theorem lift_comp_toAdjoinRoot (hw : i ∉ w.vars) (n : ℕ) :
+    (AdjoinRoot.lift _ (X i) (eval₂_aeval_update_X_pow_add hw n)).comp (toAdjoinRoot i w n) =
+      RingHom.id _ := by
+  refine ringHom_ext (fun r ↦ by simp [toAdjoinRoot]) fun j ↦ ?_
+  by_cases hj : j = i
+  · subst hj
+    simp [toAdjoinRoot_X_self]
+  · simp [toAdjoinRoot_X_of_ne n hj, Function.update_of_ne hj]
+
+/-- In `S[T] ⧸ (T ^ n + (a - b))`, the class of `T` satisfies `T ^ n + a = b`. -/
+private theorem root_pow_add_of {S : Type*} [CommRing S] (a b : S) (n : ℕ) :
+    AdjoinRoot.root (Polynomial.X ^ n + Polynomial.C (a - b)) ^ n + AdjoinRoot.of _ a =
+      AdjoinRoot.of _ b := by
+  set g : Polynomial S := Polynomial.X ^ n + Polynomial.C (a - b)
+  -- `g` is a local definition, so `AdjoinRoot.eval₂_root g` is this evaluation by definition.
+  have h : (Polynomial.X ^ n + Polynomial.C (a - b)).eval₂ (AdjoinRoot.of g)
+      (AdjoinRoot.root g) = 0 := AdjoinRoot.eval₂_root g
+  rw [Polynomial.eval₂_add, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, map_sub] at h
+  linear_combination h
+
+private theorem toAdjoinRoot_comp_lift (hw : i ∉ w.vars) (n : ℕ) :
+    (toAdjoinRoot i w n).comp (AdjoinRoot.lift _ (X i) (eval₂_aeval_update_X_pow_add hw n)) =
+      RingHom.id _ := by
+  have hofw : toAdjoinRoot i w n w =
+      AdjoinRoot.of (Polynomial.X ^ n + Polynomial.C (w - X i)) w :=
+    hom_congr_vars (by ext; simp [toAdjoinRoot])
+      (fun j hj _ ↦ toAdjoinRoot_X_of_ne n fun h ↦ hw (h ▸ hj)) rfl
+  refine AdjoinRoot.ringHom_ext ?_ (by simp [toAdjoinRoot_X_self])
+  rw [RingHom.comp_assoc, AdjoinRoot.lift_comp_of, RingHom.id_comp]
+  refine ringHom_ext (fun r ↦ by simp [toAdjoinRoot]) fun j ↦ ?_
+  by_cases hj : j = i
+  · subst hj
+    simp [hofw, toAdjoinRoot_X_self, root_pow_add_of]
+  · simp [Function.update_of_ne hj, toAdjoinRoot_X_of_ne n hj]
+
+/-- If `w` does not involve the variable `X i`, then `MvPolynomial σ R` is isomorphic to
+`R'[T] ⧸ (T ^ n + w - X i)` over `R' = MvPolynomial σ R`, with `T` sent to `X i`, where
+`MvPolynomial σ R` is an `R'`-algebra by substituting `X i ^ n + w` for `X i`
+(`MvPolynomial.adjoinRootEquivOfNotMemVars_of`). -/
+noncomputable def adjoinRootEquivOfNotMemVars (hw : i ∉ w.vars) (n : ℕ) :
+    AdjoinRoot (Polynomial.X ^ n + Polynomial.C (w - X i)) ≃+* MvPolynomial σ R :=
+  RingEquiv.ofRingHom _ _ (lift_comp_toAdjoinRoot hw n) (toAdjoinRoot_comp_lift hw n)
+
+/-- `MvPolynomial.adjoinRootEquivOfNotMemVars` sends the adjoined root `T` to `X i`. -/
+@[simp]
+theorem adjoinRootEquivOfNotMemVars_root (hw : i ∉ w.vars) (n : ℕ) :
+    adjoinRootEquivOfNotMemVars hw n (AdjoinRoot.root _) = X i :=
+  AdjoinRoot.lift_root (eval₂_aeval_update_X_pow_add hw n)
+
+/-- `MvPolynomial.adjoinRootEquivOfNotMemVars` sends the class of a constant `q` to the result of
+substituting `X i ^ n + w` for `X i` in `q`. -/
+@[simp]
+theorem adjoinRootEquivOfNotMemVars_of (hw : i ∉ w.vars) (n : ℕ) (q : MvPolynomial σ R) :
+    adjoinRootEquivOfNotMemVars hw n (AdjoinRoot.of _ q) =
+      aeval (Function.update X i (X i ^ n + w)) q :=
+  AdjoinRoot.lift_of (eval₂_aeval_update_X_pow_add hw n)
+
+/-- Through `MvPolynomial.adjoinRootEquivOfNotMemVars`, the structure map of
+`R'[T] ⧸ (T ^ n + w - X i)` over `R' = MvPolynomial σ R` is the substitution of `X i ^ n + w` for
+`X i`. -/
+theorem adjoinRootEquivOfNotMemVars_comp_algebraMap (hw : i ∉ w.vars) (n : ℕ) :
+    (adjoinRootEquivOfNotMemVars hw n).toRingHom.comp (algebraMap _ _) =
+      (aeval (Function.update X i (X i ^ n + w)) :
+        MvPolynomial σ R →ₐ[R] MvPolynomial σ R).toRingHom :=
+  RingHom.ext (adjoinRootEquivOfNotMemVars_of hw n)
+
+end AdjoinRoot
 
 /-- Let `w` be a polynomial not involving the variable `X i`, and let `0 < n`. Substituting
 `X i ^ n + w` for `X i` is a faithfully flat endomorphism of `MvPolynomial σ R`. -/
@@ -134,11 +186,11 @@ theorem faithfullyFlat_aeval_update_X_pow_add {R σ : Type*} [CommRing R] [Decid
   cases subsingleton_or_nontrivial R
   · exact .of_bijective ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   -- The relation `T ^ n + w - X i` is monic in `T`, so `R'[T] ⧸ (T ^ n + w - X i)` is free.
-  obtain ⟨e, he⟩ := exists_ringEquiv_adjoinRoot hw n
+  let e := adjoinRootEquivOfNotMemVars hw n
   have := (Polynomial.monic_X_pow_add_C (w - X i) hn).free_adjoinRoot
   have : Nontrivial (AdjoinRoot (Polynomial.X ^ n + Polynomial.C (w - X i))) :=
     e.toEquiv.nontrivial
-  rw [← he]
+  rw [← adjoinRootEquivOfNotMemVars_comp_algebraMap hw n]
   exact (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).comp (.of_bijective e.bijective)
 
 end MvPolynomial
