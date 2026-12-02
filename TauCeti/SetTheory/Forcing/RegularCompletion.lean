@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Hom.CompleteLattice
 public import TauCeti.Order.Heyting.Regular
+public import TauCeti.Order.Monotone.Basic
 public import TauCeti.Order.UpperLower
 
 /-!
@@ -67,13 +68,6 @@ section Preorder
 
 variable [Preorder P] {p q r : P} {b : RegularCompletion P}
 
-/-- A monotone map sending every condition to a nonzero element sends compatible conditions to
-elements that meet. -/
-theorem inf_ne_bot_of_exists_le_le {α : Type*} [SemilatticeInf α] [OrderBot α] {f : P → α}
-    (hf : Monotone f) (hf₀ : ∀ p, f p ≠ ⊥) (h : ∃ r, r ≤ p ∧ r ≤ q) : f p ⊓ f q ≠ ⊥ := by
-  obtain ⟨r, hrp, hrq⟩ := h
-  exact fun h' ↦ hf₀ r (le_bot_iff.1 (h' ▸ le_inf (hf hrp) (hf hrq)))
-
 /-- The canonical map `P → RO(P)`: the regularization of the principal lower set of a
 condition. -/
 def regularCondition (p : P) : RegularCompletion P :=
@@ -132,7 +126,7 @@ theorem exists_regularCondition_le (hb : b ≠ ⊥) : ∃ p, regularCondition p 
 /-- Two conditions are compatible if and only if their images in `RO(P)` meet. -/
 theorem regularCondition_inf_regularCondition_ne_bot_iff :
     regularCondition p ⊓ regularCondition q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q := by
-  refine ⟨fun h ↦ ?_, inf_ne_bot_of_exists_le_le regularCondition_mono regularCondition_ne_bot⟩
+  refine ⟨fun h ↦ ?_, regularCondition_mono.inf_ne_bot_of_exists_le_le regularCondition_ne_bot⟩
   obtain ⟨r, hr⟩ := exists_regularCondition_le h
   rw [le_inf_iff, regularCondition_le_iff, regularCondition_le_iff] at hr
   obtain ⟨t, htr, htp⟩ := mem_regularCondition_iff.1 hr.1 r le_rfl
@@ -249,7 +243,7 @@ theorem exists_le (hb : b ≠ ⊥) : ∃ p, e p ≤ b :=
 
 /-- Two conditions are compatible if and only if their images meet. -/
 theorem inf_ne_bot_iff : e p ⊓ e q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q :=
-  ⟨e.exists_le_le_of_inf_ne_bot' p q, inf_ne_bot_of_exists_le_le (OrderHomClass.mono e) e.ne_bot⟩
+  ⟨e.exists_le_le_of_inf_ne_bot' p q, (OrderHomClass.mono e).inf_ne_bot_of_exists_le_le e.ne_bot⟩
 
 /-- If `c` does not lie below `b`, some condition has its image below `c` and disjoint from `b`. -/
 theorem exists_le_le_compl_of_not_le (h : ¬c ≤ b) : ∃ p, e p ≤ c ∧ e p ≤ bᶜ := by
