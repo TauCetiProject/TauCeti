@@ -662,6 +662,7 @@ theorem TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM
 /-- **Fibre integrals along a projection.** Integrating a test function `φ` on `V ⊆ E × D` over the
 fibres of the projection `(x, y) ↦ x`, with the product measure `μ.prod ν` on `E × D` and `μ` on
 `E`, gives the partial integral `x ↦ ∫ φ (x, y) dν(y)`. -/
+@[simp]
 theorem TestFunction.fiberIntegralCLM_fst_apply (μ : Measure E) [μ.IsAddHaarMeasure]
     (ν : Measure D) [ν.IsAddHaarMeasure] {hf : ContDiffOn ℝ ∞ (Prod.fst : E × D → E) V}
     {hfΩ : MapsTo Prod.fst (V : Set (E × D)) (Ω : Set E)}

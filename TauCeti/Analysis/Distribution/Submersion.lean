@@ -333,10 +333,10 @@ theorem compCLMOfSubmersion_fst_eq_tensorProduct (ν₂ : Measure D) [ν₂.IsAd
   have hφψ : fiberIntegralCLM (μ.prod ν₂) μ Prod.fst hp hpΩ hps
       (prodSMulCLM ψ hV.symm.subset φ) = (∫ y, ψ y ∂ν₂) • φ := by
     ext x
-    simp [fiberIntegralCLM_fst_apply, integral_mul_const]
+    simp [integral_mul_const]
   rw [compCLMOfSubmersion_apply, hφψ, map_smul,
-    ofFun_apply (locallyIntegrableOn_const _ (μ := ν₂)), integral_smul_const, Complex.real_smul,
-    Complex.real_smul, mul_one, mul_comm]
+    ofFun_apply (locallyIntegrableOn_const _ (μ := ν₂))]
+  simp [integral_complex_ofReal, mul_comm]
 
 /-- **Example: the pullback of a point mass along a projection.** Pulling `δ_{x₀}` back along the
 projection `(x, y) ↦ x` gives the distribution `φ ↦ ∫ φ (x₀, y) dν₂(y)`, the integral over the
