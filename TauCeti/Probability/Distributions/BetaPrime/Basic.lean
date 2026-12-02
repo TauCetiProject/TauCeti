@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.FisherSnedecor.Cdf
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.HasLaw
 
 /-!
 # The beta-prime distribution
@@ -32,6 +33,9 @@ rescaling lets the density calculation reuse the existing beta-to-F change of va
   forms of these constructions;
 * `TauCeti.Probability.betaPrimeMeasure_eq_withDensity` — the Lebesgue-density representation;
 * `TauCeti.Probability.cdf_betaPrimeMeasure_eq` — the regularized-incomplete-Beta cdf.
+* `ProbabilityTheory.HasLaw.ae_mem_Ioi_betaPrimeMeasure` and
+  `ProbabilityTheory.HasLaw.measureReal_le_betaPrimeMeasure` — the almost-sure carrier and cdf for
+  random variables with a beta-prime law.
 
 ## References
 
@@ -302,3 +306,28 @@ theorem cdf_betaPrimeMeasure_eq (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
     rw [ha2, hb2, harg]
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory Set TauCeti.Probability
+
+variable {a b : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A random variable with a beta-prime law is almost surely positive. This includes invalid
+parameters, where the totalized law is the zero measure. -/
+theorem ae_mem_Ioi_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P) :
+    ∀ᵐ ω ∂P, X ω ∈ Ioi 0 :=
+  hX.ae (TauCeti.Probability.ae_mem_Ioi_betaPrimeMeasure a b)
+
+/-- The threshold probability of a beta-prime random variable is zero at nonpositive thresholds
+and otherwise is the regularized incomplete Beta function under the odds inverse. -/
+theorem measureReal_le_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
+    (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x ≤ 0 then 0 else TauCeti.regularizedIncompleteBeta a b (x / (1 + x)) := by
+  have : IsProbabilityMeasure (betaPrimeMeasure a b) :=
+    TauCeti.Probability.isProbabilityMeasure_betaPrimeMeasure ha hb
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_betaPrimeMeasure_eq ha hb]
+
+end ProbabilityTheory.HasLaw

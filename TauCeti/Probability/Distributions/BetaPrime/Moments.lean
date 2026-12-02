@@ -9,6 +9,8 @@ public import TauCeti.Probability.Distributions.BetaPrime.Basic
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Distributions.FisherSnedecor.Moments
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Moments of the beta-prime distribution
@@ -22,6 +24,8 @@ exponential-integrability domain `Iic 0`.
 The beta-prime law is the odds-map image of `betaMeasure a b`, and equals the law of
 `(a / b) * Y` for `Y` with law `fisherSnedecorMeasure (2 * a) (2 * b)`. These
 integrability criteria identify which powers and exponentials have finite expectation.
+The final section transfers every moment and exponential-integrability statement to random
+variables carrying the beta-prime law.
 
 ## References
 
@@ -162,40 +166,94 @@ theorem integrableExpSet_id_betaPrimeMeasure (ha : 0 < a) (hb : 0 < b) :
   ext t
   simpa [integrableExpSet, id_eq] using integrable_exp_mul_id_betaPrimeMeasure_iff ha hb t
 
-section RandomVariables
+end TauCeti.Probability
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+namespace ProbabilityTheory.HasLaw
 
-/-- A beta-prime random variable has the same sharp real-power integrability thresholds. -/
-theorem integrable_rpow_iff_of_hasLaw_betaPrimeMeasure
+open MeasureTheory Set TauCeti.Probability
+
+variable {a b q : ℝ} {n : ℕ} {Ω : Type*} [MeasurableSpace Ω]
+  {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A beta-prime random variable has the same sharp real-power integrability thresholds as its
+law: the exponent lies strictly between the negative first shape and the second shape. -/
+theorem integrable_rpow_betaPrimeMeasure_iff
     (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) (q : ℝ) :
     Integrable (fun ω ↦ X ω ^ q) P ↔ -a < q ∧ q < b := by
-  rw [← integrable_rpow_betaPrimeMeasure_iff ha hb, ← hX.map_eq,
-    integrable_map_measure (by fun_prop) hX.aemeasurable]
-  simp only [Function.comp_def]
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ q) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_rpow_betaPrimeMeasure_iff ha hb q)
 
-/-- Real-power moments of a random variable with a beta-prime law. -/
-theorem integral_rpow_of_hasLaw_betaPrimeMeasure
-    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) {q : ℝ}
+/-- The real-power moment of a beta-prime random variable on its exact integrability domain. -/
+theorem integral_rpow_betaPrimeMeasure
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b)
     (hqa : -a < q) (hqb : q < b) :
     ∫ ω, X ω ^ q ∂P = beta (a + q) (b - q) / beta a b := by
-  calc
-    _ = ∫ x, x ^ q ∂betaPrimeMeasure a b :=
-      hX.integral_comp (f := fun x : ℝ ↦ x ^ q) (by fun_prop)
-    _ = _ := integral_rpow_betaPrimeMeasure ha hb hqa hqb
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ q), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_rpow_betaPrimeMeasure ha hb hqa hqb]
+
+/-- A natural power of a beta-prime random variable is integrable exactly below the second
+shape parameter. -/
+theorem integrable_pow_betaPrimeMeasure_iff
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P ↔ (n : ℝ) < b := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ n) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_pow_betaPrimeMeasure_iff ha hb n)
+
+/-- The natural raw moment of a beta-prime random variable below the second shape parameter. -/
+theorem integral_pow_betaPrimeMeasure
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hn : (n : ℝ) < b) :
+    ∫ ω, X ω ^ n ∂P = beta (a + n) (b - n) / beta a b := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_betaPrimeMeasure ha n hn]
+
+/-- A beta-prime random variable is integrable exactly when its second shape exceeds one. -/
+theorem integrable_betaPrimeMeasure_iff
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) :
+    Integrable X P ↔ 1 < b := by
+  simpa only [pow_one, Nat.cast_one] using hX.integrable_pow_betaPrimeMeasure_iff ha hb 1
 
 /-- The expectation of a beta-prime random variable with finite first moment. -/
-theorem integral_of_hasLaw_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
+theorem integral_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
     (ha : 0 < a) (hb : 1 < b) :
     ∫ ω, X ω ∂P = a / (b - 1) := by
-  rw [hX.integral_eq, integral_id_betaPrimeMeasure ha hb]
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_betaPrimeMeasure ha hb]
+
+/-- The square of a beta-prime random variable is integrable exactly when its second shape
+exceeds two. -/
+theorem integrable_sq_betaPrimeMeasure_iff
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) :
+    Integrable (fun ω ↦ X ω ^ 2) P ↔ 2 < b := by
+  simpa only [Nat.cast_ofNat] using hX.integrable_pow_betaPrimeMeasure_iff ha hb 2
+
+/-- The second raw moment of a beta-prime random variable with finite second moment. -/
+theorem integral_sq_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
+    (ha : 0 < a) (hb : 2 < b) :
+    ∫ ω, X ω ^ 2 ∂P = a * (a + 1) / ((b - 1) * (b - 2)) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_betaPrimeMeasure ha hb]
 
 /-- The variance of a beta-prime random variable with finite second moment. -/
-theorem variance_of_hasLaw_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
+theorem variance_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P)
     (ha : 0 < a) (hb : 2 < b) :
     variance X P = a * (a + b - 1) / ((b - 2) * (b - 1) ^ 2) := by
-  rw [hX.variance_eq, variance_id_betaPrimeMeasure ha hb]
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_betaPrimeMeasure ha hb]
 
-end RandomVariables
+/-- A beta-prime random variable has a finite exponential moment exactly at nonpositive rates. -/
+theorem integrable_exp_mul_betaPrimeMeasure_iff
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) (t : ℝ) :
+    Integrable (fun ω ↦ exp (t * X ω)) P ↔ t ≤ 0 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_betaPrimeMeasure_iff ha hb t)
 
-end TauCeti.Probability
+/-- The exact exponential-integrability domain of a beta-prime random variable is the
+nonpositive half-line. -/
+theorem integrableExpSet_betaPrimeMeasure
+    (hX : HasLaw X (betaPrimeMeasure a b) P) (ha : 0 < a) (hb : 0 < b) :
+    integrableExpSet X P = Iic 0 := by
+  exact hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_betaPrimeMeasure ha hb)
+
+end ProbabilityTheory.HasLaw
