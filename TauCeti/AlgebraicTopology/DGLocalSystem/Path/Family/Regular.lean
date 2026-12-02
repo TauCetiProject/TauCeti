@@ -128,6 +128,17 @@ def pullbackBasepointChangeLeftRegularEquiv
       fun g ↦ σ.isIntertwining' (ψ g)).trans
     (pullbackBasepointChangeCohomologyRepresentationEquiv f y M δ).symm
 
+/-- The equivalence is `σ` followed by the inverse of
+`TauCeti.DGLocalSystem.pullbackBasepointChangeCohomologyRepresentationEquiv`. -/
+@[simp]
+theorem pullbackBasepointChangeLeftRegularEquiv_apply
+    (σ : (Representation.leftRegular R (FundamentalGroup B a)).Equiv
+      M.isDGRightModule.cohomologyRepresentation)
+    (x : MonoidAlgebra R (FundamentalGroup B a)) :
+    pullbackBasepointChangeLeftRegularEquiv f y M δ σ x =
+      (pullbackBasepointChangeCohomologyRepresentationEquiv f y M δ).symm (σ x) :=
+  (rfl)
+
 /-- **The pullback of a DG local system with regular homology along a `π₁`-injective map is
 free.** With the notation of `TauCeti.DGLocalSystem.pullbackBasepointChangeLeftRegularEquiv`, if
 `ψ : π₁(B', y) → π₁(B, a)` is injective, the homology of the pullback is the free representation
@@ -144,6 +155,25 @@ def pullbackBasepointChangeFreeEquiv
         ((basepointChange R a (f y)).obj M)).isDGRightModule).cohomologyRepresentation :=
   (Representation.freeEquivLeftRegularComp R _ hψ).trans
     (pullbackBasepointChangeLeftRegularEquiv f y M δ σ)
+
+/-- The generator `single q (single g r)` of the free representation on the cosets corresponds to
+the monomial `single (ψ g * q.out⁻¹) r` of `R[π₁(B, a)]`, where
+`ψ = (δ-conjugation) ∘ f_*`. -/
+theorem pullbackBasepointChangeFreeEquiv_single
+    (σ : (Representation.leftRegular R (FundamentalGroup B a)).Equiv
+      M.isDGRightModule.cohomologyRepresentation)
+    (hψ : Function.Injective ((FundamentalGroup.fundamentalGroupMulEquivOfPath
+      δ.toPath).symm.toMonoidHom.comp (FundamentalGroup.map f y)))
+    (q : FundamentalGroup B a ⧸
+      ((FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm.toMonoidHom.comp
+        (FundamentalGroup.map f y)).range)
+    (g : FundamentalGroup B' y) (r : R) :
+    pullbackBasepointChangeFreeEquiv f y M δ σ hψ (Finsupp.single q (single g r)) =
+      pullbackBasepointChangeLeftRegularEquiv f y M δ σ
+        (single ((FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm
+          (FundamentalGroup.map f y g) * q.out⁻¹) r) :=
+  congrArg (pullbackBasepointChangeLeftRegularEquiv f y M δ σ)
+    (Representation.freeEquivLeftRegularComp_single R _ hψ q g r)
 
 variable (R) in
 /-- **The pullback of the regular DG local system along a `π₁`-injective map is free.** Let `B` be
@@ -162,6 +192,25 @@ def pullbackBasepointChangeRegularFreeEquiv (hB : ∀ n : ℕ, Subsingleton (π_
         ((basepointChange R a (f y)).obj (DGRightModuleCat.of
           (loopChain_isDGAlgebra B a R).isDGRightModule))).isDGRightModule) :=
   pullbackBasepointChangeFreeEquiv f y _ δ (regularCohomologyRepresentationEquiv R hB) hψ
+
+variable (R) in
+/-- The generator `single q (single g r)` of the free representation on the cosets corresponds to
+the monomial `single (ψ g * q.out⁻¹) r` of `R[π₁(B, a)]`, where `ψ = (δ-conjugation) ∘ f_*`; by
+`TauCeti.regularCohomologyRepresentationEquiv_single`, it is `r` times the homology class of a
+loop of class `q.out * (ψ g)⁻¹`. -/
+theorem pullbackBasepointChangeRegularFreeEquiv_single
+    (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B a))
+    (hψ : Function.Injective ((FundamentalGroup.fundamentalGroupMulEquivOfPath
+      δ.toPath).symm.toMonoidHom.comp (FundamentalGroup.map f y)))
+    (q : FundamentalGroup B a ⧸
+      ((FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm.toMonoidHom.comp
+        (FundamentalGroup.map f y)).range)
+    (g : FundamentalGroup B' y) (r : R) :
+    pullbackBasepointChangeRegularFreeEquiv R f y δ hB hψ (Finsupp.single q (single g r)) =
+      pullbackBasepointChangeLeftRegularEquiv f y _ δ (regularCohomologyRepresentationEquiv R hB)
+        (single ((FundamentalGroup.fundamentalGroupMulEquivOfPath δ.toPath).symm
+          (FundamentalGroup.map f y g) * q.out⁻¹) r) :=
+  pullbackBasepointChangeFreeEquiv_single f y _ δ _ hψ q g r
 
 end DGLocalSystem
 
