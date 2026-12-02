@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Ideal.Operations
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Factorial series in an adic ring
@@ -43,5 +44,19 @@ theorem summable_natCast_factorial_mul [UniformSpace R] [IsUniformAddGroup R]
   have : NonarchimedeanRing R := hI ▸ I.nonarchimedean
   exact NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
     (Nat.cofinite_eq_atTop ▸ hI.tendsto_natCast_factorial_mul hq hqI a)
+
+/-- A summable factorial-weighted series is represented modulo `I^k` by any partial sum
+containing at least `q^k` terms, when the nonzero natural number `q` belongs to `I`. -/
+theorem tsum_natCast_factorial_mul_sub_sum_mem [TopologicalSpace R] [T2Space R]
+    (hI : IsAdic I) {q : ℕ} (hq : q ≠ 0) (hqI : (q : R) ∈ I) (a : ℕ → R)
+    (hs : Summable (fun n ↦ (n.factorial : R) * a n)) {k N : ℕ} (hN : q ^ k ≤ N) :
+    (∑' n : ℕ, (n.factorial : R) * a n) -
+      ∑ n ∈ Finset.range N, (n.factorial : R) * a n ∈ I ^ k := by
+  have : NonarchimedeanRing R := hI ▸ I.nonarchimedean
+  rw [← hs.sum_add_tsum_nat_add N, add_sub_cancel_left]
+  apply tsum_mem (s := (I ^ k).toAddSubgroup) (hI.isClosed_pow k)
+  intro n
+  exact (I ^ k).mul_mem_right _
+    (I.natCast_factorial_mem_pow hq hqI (hN.trans (Nat.le_add_left N n)))
 
 end IsAdic
