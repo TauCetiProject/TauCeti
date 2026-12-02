@@ -40,6 +40,8 @@ composing with a fixed `C^n` map preserves `C^n` convergence on open sets
 * `TauCeti.TendstoContDiffAt.comp_tendsto`: reindexing along a convergent parameter map.
 * `TauCeti.tendstoLocallyUniformlyOn_iteratedFDeriv_comp`: composing a family converging in `C^n`
   on an open set with a fixed `C^n` map.
+* `TauCeti.TendstoContDiffAt.comp_prodMk_of_contDiffOn`: precomposing a converging family with a
+  fixed map and postcomposing with a fixed `C^n` map of the point and the value.
 * `TauCeti.tendstoContDiffAt_iff_tendstoLocallyUniformlyOn`: the comparison with locally uniform
   convergence of the derivatives.
 -/
@@ -249,5 +251,35 @@ theorem tendstoLocallyUniformlyOn_iteratedFDeriv_comp {f : ι → F → G} {f₀
   · filter_upwards [tendsto_fst.eventually hf, tendsto_snd.eventually hnx] with p hp hpt
     exact hp.contDiffAt (hs.mem_nhds (hgst hpt))
   · filter_upwards [tendsto_snd.eventually hnx] with p hpt using hg.contDiffAt (ht.mem_nhds hpt)
+
+/-- **Composing a `C^n`-convergent family with fixed smooth maps.** Precompose a converging family
+by a fixed map `r`, then apply a fixed `C^n` map `g` to the original point and the family value.
+The precomposition only needs to be `C^n` on an open domain `S` that it maps into the open set `T`
+where the family is `C^n`. This gives joint derivative convergence for charts rebuilt from a
+converging family through fixed smooth coordinate changes. -/
+theorem TendstoContDiffAt.comp_prodMk_of_contDiffOn {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] {f : ι → F → G} {f₀ : F → G} {S : Set E} {T : Set F} {x : E}
+    {r : E → F} {g : E × G → W} (h : TendstoContDiffAt 𝕜 n f f₀ l (r x))
+    (hS : IsOpen S) (hT : IsOpen T) (hx : x ∈ S)
+    (hr : ContDiffOn 𝕜 n r S) (hg : ContDiff 𝕜 n g) (hrT : MapsTo r S T)
+    (h₀ : ContDiffOn 𝕜 n f₀ T) (hf : ∀ᶠ i in l, ContDiffOn 𝕜 n (f i) T) :
+    TendstoContDiffAt 𝕜 n (fun i y ↦ g (y, f i (r y))) (fun y ↦ g (y, f₀ (r y))) l x := by
+  have hSx : ∀ᶠ q : ι × E in l ×ˢ 𝓝 x, q.2 ∈ S := tendsto_snd.eventually (hS.mem_nhds hx)
+  have hfd : ∀ᶠ q : ι × E in l ×ˢ 𝓝 x, ContDiffAt 𝕜 n (f q.1) (r q.2) := by
+    filter_upwards [tendsto_fst.eventually hf, hSx] with q hq hy
+    exact hq.contDiffAt (hT.mem_nhds (hrT hy))
+  have hrq := hSx.mono fun _ hq ↦ hr.contDiffAt (hS.mem_nhds hq)
+  have hrx := hr.contDiffAt (hS.mem_nhds hx)
+  have h₀x := h₀.contDiffAt (hT.mem_nhds (hrT hx))
+  have hfx : TendstoContDiffAt 𝕜 n (fun i ↦ f i ∘ r) (f₀ ∘ r) l x :=
+    h.comp hrx.tendstoContDiffAt_const hfd hrq h₀x hrx
+  have hcomp : ∀ᶠ q : ι × E in l ×ˢ 𝓝 x, ContDiffAt 𝕜 n (f q.1 ∘ r) q.2 := by
+    filter_upwards [hfd, hrq] with q hqF hqR using hqF.comp q.2 hqR
+  have hPair := (contDiffAt_id (𝕜 := 𝕜) (n := n) (x := x)).tendstoContDiffAt_const.prodMk
+    hfx (Eventually.of_forall fun _ ↦ contDiffAt_id) hcomp contDiffAt_id (h₀x.comp x hrx)
+  exact hg.contDiffAt.tendstoContDiffAt_const.comp hPair
+    (Eventually.of_forall fun _ ↦ hg.contDiffAt)
+    (hcomp.mono fun _ hq ↦ contDiffAt_id.prodMk hq) hg.contDiffAt
+    (contDiffAt_id.prodMk (h₀x.comp x hrx))
 
 end TauCeti
