@@ -14,7 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Action
 The action on homogeneous polynomials given by `P(Z) ↦ P(g⁻¹ * Z * h)` is obtained
 from the transpose-left action by precomposing its first factor with inverse transpose.
 The generic-matrix formula describes this action even when evaluation at points is not
-injective on polynomials.
+injective on polynomials; `eval_rectangularHomogeneousMatrixRepInvLeft` gives the pointwise
+formula.
 -/
 
 public section
@@ -49,5 +50,15 @@ theorem rectangularHomogeneousMatrixRepInvLeft_def (d : ℕ) :
           (g.2 : Matrix n n R).map C : Matrix m n (MvPolynomial (m × n) R)) p.1 p.2)
         (P : MvPolynomial (m × n) R) := by
   simp [rectangularHomogeneousMatrixRepInvLeft_def, polynomialAction_kronecker]
+
+/-- Evaluating the inverse-left action at a matrix `Z` evaluates the original form at
+`g⁻¹ * Z * h`. -/
+theorem eval_rectangularHomogeneousMatrixRepInvLeft {d : ℕ} (g : GL m R × GL n R)
+    (P : homogeneousSubmodule (m × n) R d) (Z : Matrix m n R) :
+    eval (Function.uncurry Z) (rectangularHomogeneousMatrixRepInvLeft d g P) =
+      eval (Function.uncurry (((g.1⁻¹ : GL m R) : Matrix m m R) * Z * (g.2 : Matrix n n R))) P := by
+  rw [rectangularHomogeneousMatrixRepInvLeft_def, MonoidHom.comp_apply,
+    eval_rectangularHomogeneousMatrixRep]
+  simp
 
 end TauCeti

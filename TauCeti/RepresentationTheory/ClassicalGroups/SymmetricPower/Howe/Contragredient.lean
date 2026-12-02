@@ -58,9 +58,8 @@ theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft_unitary (m n d : �
   let shape := YoungDiagram.ofPartition μ.val
   let ρ := weylRepOfShape ℂ m shape
   have hρ : IsRationalRep ρ := (isPolynomialRep_weylRepOfShape m shape).isRationalRep
-  letI := @IsRationalRep.isSemisimpleRepresentation m (weylModuleOfShape ℂ m shape).toSubmodule
-    _ _ ρ hρ
-  let f := (nonempty_equiv_comp_inverseTranspose_dual (n := Fin m) (F := ℂ) (k := ℂ)
+  have := hρ.isSemisimpleRepresentation (W := (weylModuleOfShape ℂ m shape).toSubmodule)
+  let f := (nonempty_equiv_comp_inverseTranspose_dual
     (V := (weylModuleOfShape ℂ m shape).toSubmodule) ρ).some
   have hright : (unitaryHoweSummand m n shape).comp α = externalTensor
       ((ρ.comp GeneralLinearGroup.inverseTranspose.toMonoidHom).comp Unitary.toUnits)
