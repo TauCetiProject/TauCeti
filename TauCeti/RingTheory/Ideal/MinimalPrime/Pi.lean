@@ -118,20 +118,20 @@ theorem eq_of_mem_minimalPrimes_of_le_of_isLocalization {R : Type*} [CommSemirin
     (hq : q ∈ minimalPrimes R) (hpP : p ≤ P) (hqP : q ≤ P) : p = q := by
   have hmin : minimalPrimes A = Ideal.under R ⁻¹' minimalPrimes R := by
     simpa [Ideal.map_bot] using IsLocalization.minimalPrimes_map S A (⊥ : Ideal R)
-  have hp' := Ideal.IsMinimalPrime.isPrime hp
-  have hq' := Ideal.IsMinimalPrime.isPrime hq
-  have hpS : Disjoint (S : Set R) p := hPS.mono_right hpP
-  have hqS : Disjoint (S : Set R) q := hPS.mono_right hqP
-  have hpA : p.map (algebraMap R A) ∈ minimalPrimes A := by
-    rw [hmin, Set.mem_preimage, IsLocalization.under_map_of_isPrime_disjoint S A hp' hpS]
-    exact hp
-  have hqA : q.map (algebraMap R A) ∈ minimalPrimes A := by
-    rw [hmin, Set.mem_preimage, IsLocalization.under_map_of_isPrime_disjoint S A hq' hqS]
-    exact hq
+  -- A minimal prime of `R` below `P` is disjoint from `S`, so it is recovered from its image in
+  -- `A`, and that image is a minimal prime of `A`.
+  have key : ∀ p' ∈ minimalPrimes R, p' ≤ P →
+      p'.map (algebraMap R A) ∈ minimalPrimes A ∧ (p'.map (algebraMap R A)).under R = p' := by
+    intro p' hp' hp'P
+    have h := IsLocalization.under_map_of_isPrime_disjoint S A
+      (Ideal.IsMinimalPrime.isPrime hp') (hPS.mono_right hp'P)
+    refine ⟨?_, h⟩
+    rw [hmin, Set.mem_preimage, h]
+    exact hp'
+  obtain ⟨hpA, hpR⟩ := key p hp hpP
+  obtain ⟨hqA, hqR⟩ := key q hq hqP
   have := IsLocalization.isPrime_of_isPrime_disjoint S A P ‹_› hPS
-  have h := e.eq_of_mem_minimalPrimes_of_le hpA hqA (Ideal.map_mono hpP)
-    (Ideal.map_mono hqP)
-  rw [← IsLocalization.under_map_of_isPrime_disjoint S A hp' hpS,
-    ← IsLocalization.under_map_of_isPrime_disjoint S A hq' hqS, h]
+  rw [← hpR, ← hqR,
+    e.eq_of_mem_minimalPrimes_of_le hpA hqA (Ideal.map_mono hpP) (Ideal.map_mono hqP)]
 
 end RingEquiv
