@@ -25,7 +25,7 @@ generated (`AdicCompletion.map_apply_mem_smul_top`): the submodule `I • ⊤` o
 
 Finally, any `I`-adically continuous linear map `g : F →ₗ[S] C` into an `I`-adically complete
 module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
-(`TauCeti.exists_linearMap_comp_eq_of_comap_le`), which supplies coordinate functionals in
+(`Ideal.exists_linearMap_comp_eq_of_comap_le`), which supplies coordinate functionals in
 `TauCeti/RingTheory/AdicCompletion/TopologicalBasis.lean`.
 
 ## Main definitions
@@ -38,12 +38,12 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
   with `(f + g)² = f²`.
 * `AdicCompletion.map_apply_mem_smul_top`: completion preserves maps with values in `I • ⊤`, for
   finitely generated `I`.
-* `TauCeti.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
+* `Ideal.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
   map into an `I`-adically complete module along an `I`-adically dense linear map (`G ∘ₗ β = g`).
 
 ## Provenance
 
-`TauCeti.exists_linearMap_comp_eq_of_comap_le` is adapted from `New.exists_adic_extension` in
+`Ideal.exists_linearMap_comp_eq_of_comap_le` is adapted from `New.exists_adic_extension` in
 `src/Lib/General/Algebra/AdicCompletion.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -89,7 +89,7 @@ theorem map_apply_mem_smul_top (hI : I.FG) {f : M →ₗ[R] N}
 
 end AdicCompletion
 
-namespace TauCeti
+namespace Ideal
 
 open AdicCompletion Submodule
 
@@ -122,4 +122,4 @@ theorem exists_linearMap_comp_eq_of_comap_le {S F M C : Type*} [CommRing S]
   ext f
   simp [G, ← map_of, LinearEquiv.symm_apply_eq]
 
-end TauCeti
+end Ideal

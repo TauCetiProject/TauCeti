@@ -25,13 +25,13 @@ These results supply torsion-freeness of principal-adic completions, patching ov
 
 This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
 of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
-`TauCeti.comap_span_pow_pair_smul_top_le` (lifting `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` to
+`LinearMap.comap_span_pow_pair_smul_top_le` (lifting `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` to
 `comap β ((tⁿ, a) • ⊤) ≤ (tⁿ, a) • ⊤` under regularity of `t` on `M ⧸ a M`), which supply
 `TauCeti.exists_adicBasis` in `TauCeti/RingTheory/AdicCompletion/TopologicalBasis.lean`.
 
 ## Provenance
 
-`TauCeti.comap_span_pow_pair_smul_top_le` is adapted from `New.comap_span_pow_smul_le` in
+`LinearMap.comap_span_pow_pair_smul_top_le` is adapted from `New.comap_span_pow_smul_le` in
 `src/Lib/General/Algebra/AdicCompletion.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
@@ -146,7 +146,7 @@ theorem TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow {p z : R}
 
 /-- If `β : F →ₗ[R] M` satisfies `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` and `t` is either zero or
 regular on `M ⧸ a M`, then `comap β ((t ^ n, a) • ⊤) ≤ (t ^ n, a) • ⊤` for all `n`. -/
-theorem TauCeti.comap_span_pow_pair_smul_top_le {F : Type*} [AddCommGroup F] [Module R F]
+theorem LinearMap.comap_span_pow_pair_smul_top_le {F : Type*} [AddCommGroup F] [Module R F]
     (β : F →ₗ[R] M) {a : R} (t : R)
     (hone : Submodule.comap β (Ideal.span {a, t} • ⊤) ≤ Ideal.span {a, t} • ⊤)
     (hreg : t = 0 ∨ IsSMulRegular (QuotSMulTop a M) t) (n : ℕ) :

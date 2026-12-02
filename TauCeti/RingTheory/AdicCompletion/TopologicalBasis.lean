@@ -32,11 +32,9 @@ finite coordinate sums (`TauCeti.AdicBasis.eventually_sub_sum_mem`), so any subm
 functionals are uniquely determined by `b` (`TauCeti.AdicBasis.eq_coord_of_apply_b`,
 `TauCeti.AdicBasis.ext`).
 
-To construct the coordinate functionals `coord : M →ₗ[S] S`, we first prove the adic extension
-lemma `TauCeti.exists_linearMap_comp_eq_of_comap_le`: given an `I`-adically complete `S`-module
-`C` and an `I`-adically dense linear map `β : F →ₗ[S] M`, any `S`-linear map `g : F →ₗ[S] C`
-satisfying the `I`-adic continuity condition `∀ n, ∃ k, β⁻¹(I ^ k • M) ≤ g⁻¹(I ^ n • C)` extends
-to `G : M →ₗ[S] C` with `G ∘ₗ β = g`.
+The coordinate functionals of `TauCeti.exists_adicBasis` are obtained from the adic extension
+lemma `Ideal.exists_linearMap_comp_eq_of_comap_le` in
+`TauCeti/RingTheory/AdicCompletion/Map.lean`.
 
 When `S` is complete for a maximal ideal `I = (p, z)`, `p` is zero or regular on `M`, and `z` is
 regular on `M / p M`, any set `t ⊆ M` linearly independent modulo `I M` extends to an `I`-adic
@@ -251,9 +249,9 @@ theorem exists_adicBasis {S : Type*} {M : Type v} [CommRing S] [AddCommGroup M] 
     rw [← mul_one (x i), ← smul_eq_mul, ← Finsupp.smul_single]
     exact smul_mem_smul (Ideal.Quotient.eq_zero_iff_mem.mp (hcoef i)) mem_top
   have hcoef₂ (n : ℕ) : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_pair_smul_top_le β z hcoef₁ (.inr hz) n
+    LinearMap.comap_span_pow_pair_smul_top_le β z hcoef₁ (.inr hz) n
   have hcoef₃ (n : ℕ) : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_pair_smul_top_le β p (hcoef₂ n)
+    LinearMap.comap_span_pow_pair_smul_top_le β p (hcoef₂ n)
       (eq_zero_or_isSMulRegular_quotSMulTop_pow hp hz n) n
   have hcont (i : s) (n : ℕ) : ∃ k : ℕ,
       comap β (I ^ k • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
