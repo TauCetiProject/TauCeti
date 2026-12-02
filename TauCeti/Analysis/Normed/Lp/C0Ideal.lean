@@ -85,7 +85,7 @@ variable (A) in
 infinity vanishes at infinity. -/
 theorem isClosed_c0Ideal : IsClosed (c0Ideal A : Set (lp A ∞)) := by
   simpa only [← mem_c0Ideal, SetLike.setOfPred_mem_eq] using
-    (isClosed_setOf_tendsto_cofinite (E := A))
+    (isClosed_setOf_tendsto_norm (E := A) cofinite)
 
 /-- The closedness of the `c₀` ideal as an instance, so that the quotient
 `lp A ∞ ⧸ c0Ideal A` is a normed ring, and a C⋆-algebra when the factors are. -/
