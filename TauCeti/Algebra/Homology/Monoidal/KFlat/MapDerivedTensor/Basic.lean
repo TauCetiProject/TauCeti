@@ -15,8 +15,12 @@ An exact additive functor equipped with a comparison for unbounded cochain tenso
 has a canonical morphism from the derived tensor of its images to the image of the derived
 tensor. The universal property of the absolute left derived tensor defines this morphism
 without choosing resolutions. The supplied cochain comparison has components
-`F(K) ⊗ F(L) ⟶ F(K ⊗ L)` and need not be invertible. Quasi-isomorphic components on
-compatible K-flat replacements suffice for the derived comparison to be invertible.
+`F(K) ⊗ F(L) ⟶ F(K ⊗ L)` and need not be invertible.
+
+For the derived comparison to be invertible, it suffices to choose, for each left input, a
+quasi-isomorphic replacement `P` such that `F(P)` is K-flat and the component map
+`F(P) ⊗ F(L) ⟶ F(P ⊗ L)` is a quasi-isomorphism for every K-flat second input `L`. The complex
+`P` itself need not be K-flat.
 
 ## References
 
@@ -70,7 +74,7 @@ abbrev derivedTensorOfMap :=
   (((whiskeringLeft₂ (DerivedCategory D)).obj F.mapDerivedCategory).obj
     F.mapDerivedCategory).obj (TauCeti.derivedTensor D)
 
-/-- The common cochain bifunctor used to compare the two tensor counits. -/
+/-- The cochain bifunctor through which the comparison is characterized. -/
 abbrev mapDerivedTensorCochain := MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
   (whiskeringRight _ _ _).obj (DerivedCategory.Q ⋙ F.mapDerivedCategory)
 
@@ -114,7 +118,7 @@ variable (χ :
 /-- The derived tensor counit of the target category `D`, evaluated on the images and
 transported using the cochain tensor map `χ` to the cochain bifunctor of
 `mapDerivedTensorCounit`. -/
-def derivedTensorOfMapCounit :
+def derivedTensorOfMapToCochain :
     (((whiskeringLeft₂ (DerivedCategory D)).obj DerivedCategory.Q).obj
       DerivedCategory.Q).obj (derivedTensorOfMap F) ⟶ mapDerivedTensorCochain F := by
   let e := F.mapDerivedCategoryFactors.{w₁, w₂}
@@ -132,16 +136,16 @@ def derivedTensorOfMapCounit :
 
 omit [BraidedCategory C]
   [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure] in
-/-- Component formula for the transported tensor counit. -/
+/-- Component formula for `derivedTensorOfMapToCochain`. -/
 @[simp]
-lemma derivedTensorOfMapCounit_app_app (K L : CochainComplex C ℤ) :
-    ((derivedTensorOfMapCounit F χ).app K).app L =
+lemma derivedTensorOfMapToCochain_app_app (K L : CochainComplex C ℤ) :
+    ((derivedTensorOfMapToCochain F χ).app K).app L =
       ((TauCeti.derivedTensor D).map (F.mapDerivedCategoryFactors.hom.app K)).app _ ≫
       ((TauCeti.derivedTensor D).obj _).map (F.mapDerivedCategoryFactors.hom.app L) ≫
       ((TauCeti.derivedTensorCounit D).app _).app _ ≫
       DerivedCategory.Q.map ((χ.app K).app L) ≫
       F.mapDerivedCategoryFactors.inv.app (K ⊗ L) := by
-  simp [derivedTensorOfMapCounit]
+  simp [derivedTensorOfMapToCochain]
 
 /-- The canonical comparison from the derived tensor of the images to the image of the
 unbounded derived tensor. The cochain map `χ` has components
@@ -149,23 +153,26 @@ unbounded derived tensor. The cochain map `χ` has components
 replacement is needed to define the comparison. -/
 def mapDerivedTensorComparison : derivedTensorOfMap F ⟶ mapDerivedTensor F :=
   leftDerived₂Lift (mapDerivedTensor F) (mapDerivedTensorCounit F)
-    (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) (derivedTensorOfMap F) (derivedTensorOfMapCounit F χ)
+    (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) (derivedTensorOfMap F)
+    (derivedTensorOfMapToCochain F χ)
 
-/-- Whiskering the comparison by `Q` in both variables intertwines the two tensor counits. -/
+/-- Whiskering the comparison by `Q` in both variables and composing with the source tensor
+counit gives `derivedTensorOfMapToCochain`. -/
 @[reassoc (attr := simp)]
 lemma mapDerivedTensorComparison_fac :
     (((whiskeringLeft₂ (DerivedCategory D)).obj DerivedCategory.Q).obj
       DerivedCategory.Q).map (F.mapDerivedTensorComparison χ) ≫
-        F.mapDerivedTensorCounit = F.derivedTensorOfMapCounit χ :=
+        F.mapDerivedTensorCounit = F.derivedTensorOfMapToCochain χ :=
   leftDerived₂_fac _ _ _ _ _ _
 
-/-- The canonical comparison intertwines the two tensor counits. -/
+/-- On localized complexes, the canonical comparison followed by the image of the source tensor
+counit is the component of `derivedTensorOfMapToCochain`. -/
 @[reassoc (attr := simp)]
 lemma mapDerivedTensorComparison_fac_app_app (K L : CochainComplex C ℤ) :
     ((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
       (DerivedCategory.Q.obj L) ≫ F.mapDerivedCategory.map
         (((TauCeti.derivedTensorCounit C).app K).app L) =
-      ((derivedTensorOfMapCounit F χ).app K).app L := by
+      ((derivedTensorOfMapToCochain F χ).app K).app L := by
   simpa only [NatTrans.comp_app, whiskeringLeft₂_obj_obj_map_app_app,
     mapDerivedTensorCounit_app_app] using
       congr(($(F.mapDerivedTensorComparison_fac χ).app K).app L)
@@ -175,12 +182,23 @@ lemma mapDerivedTensorComparison_unique (γ : derivedTensorOfMap F ⟶ mapDerive
     (hγ : ∀ K L : CochainComplex C ℤ,
       (γ.app (DerivedCategory.Q.obj K)).app (DerivedCategory.Q.obj L) ≫
         F.mapDerivedCategory.map (((TauCeti.derivedTensorCounit C).app K).app L) =
-      ((derivedTensorOfMapCounit F χ).app K).app L) : γ = F.mapDerivedTensorComparison χ := by
+      ((derivedTensorOfMapToCochain F χ).app K).app L) : γ = F.mapDerivedTensorComparison χ := by
   refine leftDerived₂_ext (LF := mapDerivedTensor F) (L₁ := DerivedCategory.Q)
     (L₂ := DerivedCategory.Q) (α := mapDerivedTensorCounit F) (W₁ := quasiIso C (.up ℤ))
     (W₂ := quasiIso C (.up ℤ)) ?_
   ext K L
   exact (hγ K L).trans (F.mapDerivedTensorComparison_fac_app_app χ K L).symm
+
+/-- Where the source tensor counit is invertible, the comparison is the supplied map to the
+cochain tensor followed by the inverse of the image of that counit. -/
+lemma mapDerivedTensorComparison_app_app_of_isIso_derivedTensorCounit
+    (K L : CochainComplex C ℤ) [IsIso (((TauCeti.derivedTensorCounit C).app K).app L)] :
+    ((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
+      (DerivedCategory.Q.obj L) =
+      ((derivedTensorOfMapToCochain F χ).app K).app L ≫
+        CategoryTheory.inv (F.mapDerivedCategory.map
+          (((TauCeti.derivedTensorCounit C).app K).app L)) := by
+  rw [IsIso.eq_comp_inv, mapDerivedTensorComparison_fac_app_app]
 
 /-- On a K-flat left model whose image is K-flat, the comparison is the composite of
 ordinary cochain compatibility with the two K-flat tensor computation isomorphisms. -/
@@ -198,38 +216,45 @@ lemma mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map
         DerivedCategory.Q.map ((χ.app K).app L) ≫
         F.mapDerivedCategoryFactors.inv.app (K ⊗ L) ≫
         (F.mapDerivedCategory.mapIso (CochainComplex.derivedTensorKFlatLeftIso K L)).inv := by
-  rw [← cancel_mono (F.mapDerivedCategory.map
-    (((TauCeti.derivedTensorCounit C).app K).app L)), mapDerivedTensorComparison_fac_app_app]
+  rw [mapDerivedTensorComparison_app_app_of_isIso_derivedTensorCounit]
   simp [Category.assoc]
 
-/-- A quasi-isomorphic cochain tensor component and K-flatness of the left complex and its
-image make the canonical component invertible. -/
-instance isIso_mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map
+/-- If the component map of `χ` is a quasi-isomorphism and the source and target tensor counits
+are invertible, then the canonical component is invertible. The counit instances for K-flat
+complexes supply the last two hypotheses when either factor is K-flat before applying `F` and
+either factor, possibly the other one, is K-flat after applying `F`. -/
+instance isIso_mapDerivedTensorComparison_app_app
     (K L : CochainComplex C ℤ) [QuasiIso ((χ.app K).app L)]
-    [K.IsKFlat] [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
+    [IsIso (((TauCeti.derivedTensorCounit C).app K).app L)]
+    [IsIso (((TauCeti.derivedTensorCounit D).app
+      ((F.mapHomologicalComplex (.up ℤ)).obj K)).app
+        ((F.mapHomologicalComplex (.up ℤ)).obj L))] :
     IsIso (((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
       (DerivedCategory.Q.obj L)) := by
-  rw [F.mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map χ K L]
+  rw [mapDerivedTensorComparison_app_app_of_isIso_derivedTensorCounit,
+    derivedTensorOfMapToCochain_app_app]
   infer_instance
 
-/-- Pointwise compatible K-flat replacements, on which the cochain tensor maps are
-quasi-isomorphisms for every second input, make the derived comparison an isomorphism.
-Neither functorial replacements nor K-flatness of the second input are required. -/
-theorem isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_and_isKFlat_map
+/-- Suppose every left input has a replacement whose image under `F` is K-flat, and for which the
+component map of `χ` is a quasi-isomorphism for every K-flat second input. Then the derived
+comparison is an isomorphism. The replacements need neither be functorial nor K-flat before
+applying `F`, and the images of the second inputs need not be K-flat. -/
+theorem isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
     (h : ∀ K : CochainComplex C ℤ, ∃ (P : CochainComplex C ℤ) (f : P ⟶ K),
-      QuasiIso f ∧ P.IsKFlat ∧
+      QuasiIso f ∧
         CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P) ∧
-        ∀ L, QuasiIso ((χ.app P).app L)) :
+        ∀ L : CochainComplex C ℤ, L.IsKFlat → QuasiIso ((χ.app P).app L)) :
     IsIso (F.mapDerivedTensorComparison χ) := by
   have hmodels (K L : CochainComplex C ℤ) :
       IsIso (((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
         (DerivedCategory.Q.obj L)) := by
-    obtain ⟨P, f, hf, hP, hFP, hχ⟩ := h K
-    have := hχ L
-    let e := (asIso (DerivedCategory.Q.map f)).prod (Iso.refl (DerivedCategory.Q.obj L))
+    obtain ⟨P, f, hf, hFP, hχ⟩ := h K
+    obtain ⟨R, g, hg, hR⟩ := L.exists_quasiIso_isKFlat_of_hasLeftResolutions
+    have := hχ R hR
+    let e := (asIso (DerivedCategory.Q.map f)).prod (asIso (DerivedCategory.Q.map g))
     exact (NatTrans.isIso_app_iff_of_iso
       (uncurry.map (F.mapDerivedTensorComparison χ)) e).1
-      (isIso_mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map F χ P L)
+      (isIso_mapDerivedTensorComparison_app_app F χ P R)
   have hderived (X Y : DerivedCategory C) :
       IsIso (((F.mapDerivedTensorComparison χ).app X).app Y) := by
     let e := (DerivedCategory.Q.objObjPreimageIso X).prod

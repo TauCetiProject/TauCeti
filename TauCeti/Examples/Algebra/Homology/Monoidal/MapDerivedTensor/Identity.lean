@@ -10,9 +10,11 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Identity
 /-!
 # Identity check for the canonical derived tensor comparison
 
-The identity functor's canonical comparison agrees with the identifications induced by
-`mapDerivedCategoryIdIso`, using the named library identity law. Pointwise K-flat replacements,
-without a functorial choice, also verify its invertibility. The replacement check adapts
+All three examples take the structural cochain comparison
+`TauCeti.identityCochainComparison.inv` as input. For this input, the identity functor's canonical
+comparison agrees with the identifications induced by `mapDerivedCategoryIdIso`, using the named
+library identity law. Pointwise K-flat replacements, without a functorial choice, also verify its
+invertibility. The replacement check adapts
 [Tau Ceti PR #47483](https://github.com/TauCetiProject/TauCeti/pull/47483).
 -/
 
@@ -40,10 +42,10 @@ namespace TauCeti.Examples.DerivedTensorComparison
 
 example : IsIso ((𝟭 C).mapDerivedTensorComparison
     (TauCeti.identityCochainComparison (C := C)).inv) := by
-  apply isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_and_isKFlat_map
+  apply isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
   intro K
   obtain ⟨P, f, hf, hP⟩ := K.exists_quasiIso_isKFlat_of_hasLeftResolutions
-  refine ⟨P, f, hf, hP, ?_, fun L ↦ inferInstance⟩
+  refine ⟨P, f, hf, ?_, fun L _ ↦ inferInstance⟩
   exact CochainComplex.isKFlat_of_iso (K := P)
     ((mapHomologicalComplexIdIso C (.up ℤ)).app P).symm
 

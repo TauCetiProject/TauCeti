@@ -11,8 +11,10 @@ public import TauCeti.Algebra.Homology.Monoidal.Tensor.Identity
 /-!
 # The canonical derived tensor comparison for the identity functor
 
-The canonical comparison for the identity functor equals the structural comparison induced
-by `mapDerivedCategoryIdIso`. In particular, it is invertible without any chosen resolution.
+For the structural cochain comparison `TauCeti.identityCochainComparison.inv`, the canonical
+comparison for the identity functor equals the structural comparison induced by
+`mapDerivedCategoryIdIso`. In particular, for this choice of cochain comparison it is invertible
+without any chosen resolution.
 Both the cochain and derived structural comparisons specialize
 `Functor.bifunctorCompIsoOfIsoId`.
 
@@ -69,7 +71,9 @@ end TauCeti
 
 namespace CategoryTheory.Functor
 
-/-- The canonical comparison for the identity functor is the structural identity comparison. -/
+/-- The canonical comparison for the identity functor and the structural cochain comparison
+`TauCeti.identityCochainComparison.inv` is the structural identity comparison on the derived
+category. -/
 @[simp]
 lemma mapDerivedTensorComparison_id :
     (𝟭 C).mapDerivedTensorComparison (TauCeti.identityCochainComparison (C := C)).inv =
@@ -88,40 +92,19 @@ lemma mapDerivedTensorComparison_id :
           ((T.obj (DerivedCategory.Q.obj K)).obj (DerivedCategory.Q.obj L)) ≫
           (ε.app K).app L :=
     (mapDerivedCategoryIdIso C).hom.naturality ((ε.app K).app L)
-  -- Then apply tensor counit naturality in each cochain variable.
-  have h₂ :
-      (T.map (DerivedCategory.Q.map (e.hom.app K))).app _ ≫
-          (ε.app K).app (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj L) =
-        (ε.app (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj K)).app _ ≫
-          DerivedCategory.Q.map (e.hom.app K ▷ _) :=
-    NatTrans.congr_app (ε.naturality (e.hom.app K))
-      (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj L)
-  have h₃ :
-      (T.obj (DerivedCategory.Q.obj K)).map (DerivedCategory.Q.map (e.hom.app L)) ≫
-          (ε.app K).app L =
-        (ε.app K).app (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj L) ≫
-          DerivedCategory.Q.map (K ◁ e.hom.app L) :=
-    (ε.app K).naturality (e.hom.app L)
-  have hc :
-      (T.map (DerivedCategory.Q.map (e.hom.app K))).app _ ≫
-          (T.obj (DerivedCategory.Q.obj K)).map (DerivedCategory.Q.map (e.hom.app L)) ≫
-          (ε.app K).app L =
-        (ε.app (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj K)).app _ ≫
-          DerivedCategory.Q.map (e.hom.app K ⊗ₘ e.hom.app L) := by
-    calc
-      _ = (T.map (DerivedCategory.Q.map (e.hom.app K))).app _ ≫
-          (ε.app K).app _ ≫ DerivedCategory.Q.map (K ◁ e.hom.app L) := by rw [h₃]
-      _ = _ := by rw [← Category.assoc, h₂]; simp [Category.assoc, ← Functor.map_comp,
-        MonoidalCategory.tensorHom_def]
-  dsimp only [T, ε, e] at h₁ hc
+  -- Then apply tensor counit naturality in both cochain variables.
+  have h₂ := TauCeti.derivedTensorCounit_naturality (K' := K) (L' := L)
+    (e.hom.app K) (e.hom.app L)
+  dsimp only [T, ε, e] at h₁ h₂
   rw [← cancel_mono ((mapDerivedCategoryIdIso C).hom.app
     (DerivedCategory.Q.obj (K ⊗ L)))]
   simp only [TauCeti.identityDerivedComparison_hom_app_app, Category.assoc]
   rw [h₁]
-  simp [Category.assoc, derivedTensorOfMapCounit_app_app, mapDerivedCategoryIdIso_hom_app,
-    TauCeti.identityCochainComparison_inv_app_app, ← NatTrans.naturality_assoc, hc]
+  simp [Category.assoc, derivedTensorOfMapToCochain_app_app, mapDerivedCategoryIdIso_hom_app,
+    TauCeti.identityCochainComparison_inv_app_app, ← NatTrans.naturality_assoc, h₂]
 
-/-- The canonical identity comparison is invertible on the entire derived category. -/
+/-- The canonical comparison for the identity functor and the structural cochain comparison
+`TauCeti.identityCochainComparison.inv` is invertible on the entire derived category. -/
 instance isIso_mapDerivedTensorComparison_id : IsIso ((𝟭 C).mapDerivedTensorComparison
     (TauCeti.identityCochainComparison (C := C)).inv) := by
   rw [mapDerivedTensorComparison_id]
