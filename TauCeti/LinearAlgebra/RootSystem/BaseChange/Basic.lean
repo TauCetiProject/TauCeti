@@ -154,6 +154,13 @@ theorem baseChange_pairing (i j : ι) :
   simp only [baseChange_toLinearMap, baseChange_root, baseChange_coroot,
     LinearMap.baseChangePairing_tmul_tmul, one_mul]
 
+/-- Injective extension of scalars preserves and reflects orthogonality of roots. -/
+@[simp]
+theorem isOrthogonal_baseChange_iff (i j : ι) :
+    (P.baseChange S).IsOrthogonal i j ↔ P.IsOrthogonal i j := by
+  simp only [IsOrthogonal, baseChange_pairing,
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)]
+
 -- Not `@[simp]`: `coroot'` is `abbrev` for `toLinearMap.flip ∘ coroot`, so `LinearMap.flip_apply`
 -- and `LinearMap.baseChangePairing_tmul_tmul` already simplify the left-hand side (`simpNF`).
 theorem baseChange_coroot'_tmul (i : ι) (a : S) (x : M) :
