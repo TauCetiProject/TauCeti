@@ -78,11 +78,9 @@ No `φ`-invariant structure on `M` is needed, and the prescribed data need not e
 ## Implementation notes
 
 The fibre and vector bundle structures of `V_Y` come from its smooth distribution structure, which
-chooses local frames. They are declared once, as the local instances
-`TauCeti.SmoothMappingTorus.instFiberBundleKerMfderivProj` and
-`TauCeti.SmoothMappingTorus.instVectorBundleKerMfderivProj`, definitionally the structures in the
-statement of
-`TauCeti.SmoothMappingTorus.exists_compatible_restrictSymplecticForm_fiberForm_contMDiff`.
+chooses local frames, so they are not instances. The statements bind them with `letI`, exactly as
+`TauCeti.SmoothMappingTorus.exists_compatible_restrictSymplecticForm_fiberForm_contMDiff` does, so
+that its output can be passed to them directly.
 
 ## References
 
@@ -135,13 +133,6 @@ theorem mfderiv_mk_verticalPullback_apply (t : ℝ) (x : M) (v : TangentSpace I 
     mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (verticalPullback J (t, x) v) =
       J (mk φ t x) (mfderivMkEquiv φ t x v) := by
   rw [← coe_mfderivMkEquiv_apply, mfderivMkEquiv_verticalPullback_apply]
-
-/-- The pullbacks at `(t, x)` and `(t', x)` agree when `t = t'`. This is stated for the dependent
-family, so that it applies when `t` and `t'` are only propositionally equal. -/
-private theorem verticalPullback_congr_fst {t t' : ℝ} (h : t = t') (x : M) :
-    verticalPullback J (t, x) = verticalPullback J (t', x) := by
-  subst h
-  rfl
 
 /-- **The pullback is characterized by the fibre inclusions.** The pullback of `J` is the only
 family of complex structures on the tangent spaces of `M` for which every differential of a fibre
@@ -225,24 +216,6 @@ section Smooth
 
 variable [FiniteDimensional ℝ E]
 
-variable (φ) in
-/-- The vertical tangent bundle `ker dp` of the mapping torus as a fibre bundle with fibre
-`ℝ^{dim M}`, through its smooth distribution structure
-(`TauCeti.IsContMDiffDistribution.fiberBundle`). It chooses local frames, so it is only a local
-instance, fixed once for the statements of this file. -/
-local instance instFiberBundleKerMfderivProj :
-    FiberBundle (Fin (Module.finrank ℝ E) → ℝ)
-      fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker :=
-  (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
-
-variable (φ) in
-/-- The vertical tangent bundle of the mapping torus is a vector bundle for
-`TauCeti.SmoothMappingTorus.instFiberBundleKerMfderivProj`. -/
-local instance instVectorBundleKerMfderivProj :
-    VectorBundle ℝ (Fin (Module.finrank ℝ E) → ℝ)
-      fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker :=
-  (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-
 variable {EΛ HΛ Λ : Type*} [NormedAddCommGroup EΛ] [NormedSpace ℝ EΛ] [TopologicalSpace HΛ]
   {IΛ : ModelWithCorners ℝ EΛ HΛ} [TopologicalSpace Λ] [ChartedSpace HΛ Λ]
 
@@ -250,12 +223,14 @@ variable (φ) in
 /-- The differentials `dι_t v` of the fibre inclusions `ι_t : x ↦ [t, x]` depend smoothly on `t`
 and on the tangent vector `v` of `M`, as points of the total space of the vertical bundle. -/
 theorem contMDiff_totalSpace_mfderivMkEquiv :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
     ContMDiff (𝓘(ℝ).prod I.tangent) ((𝓘(ℝ).prod I).prod 𝓘(ℝ, Fin (Module.finrank ℝ E) → ℝ)) ∞
       (fun r : ℝ × TangentBundle I M ↦
         (⟨mk φ r.1 r.2.proj, mfderivMkEquiv φ r.1 r.2.proj r.2.snd⟩ :
           TotalSpace (Fin (Module.finrank ℝ E) → ℝ)
             fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)) := by
   have hD := isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)
+  let := hD.fiberBundle
   -- In `T Y_φ`, `dι_t v` is the image of `(0, v)` at `(t, x)` under the differential of
   -- `(t, x) ↦ [t, x]`.
   have hA : ContMDiff (𝓘(ℝ).prod I.tangent) (𝓘(ℝ).prod I).tangent ∞
@@ -288,21 +263,26 @@ private theorem contMDiffAt_verticalPullback_prod
     {J : Λ → ∀ y : SmoothMappingTorus φ,
       AlmostComplexStructure (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker}
     {l : Λ} {t₀ : ℝ} {x₀ : M}
-    (hJ : ContMDiffAt (IΛ.prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod I).prod
-        𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
-      (fun r : Λ × SmoothMappingTorus φ ↦
-        TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
-          (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
-            (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
-          r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap)
-      (l, mk φ t₀ x₀)) :
+    (hJ :
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+      ContMDiffAt (IΛ.prod (𝓘(ℝ).prod I))
+        ((𝓘(ℝ).prod I).prod
+          𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
+        (fun r : Λ × SmoothMappingTorus φ ↦
+          TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
+            (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+              (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+            r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap)
+        (l, mk φ t₀ x₀)) :
     ContMDiffAt ((IΛ.prod 𝓘(ℝ)).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun r : (Λ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         r.2 (verticalPullback (J r.1.1) (r.1.2, r.2)).toLinearMap.toContinuousLinearMap)
       ((l, t₀), x₀) := by
   have hD := isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)
+  let := hD.fiberBundle
+  let := hD.vectorBundle
   refine (TauCeti.contMDiffAt_hom_bundle_prod_iff _ ((l, t₀), x₀)).2 fun v₀ ↦ ?_
   have hloc := isLocalDiffeomorph_uncurry_mk φ (n := ∞) (t₀, x₀)
   -- The vertical vector `dι_t v` at `[t, x]`, as a point of the vertical bundle.
@@ -360,15 +340,18 @@ theorem contMDiffAt_verticalPullback
     {J : Λ → ∀ y : SmoothMappingTorus φ,
       AlmostComplexStructure (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker}
     {l : Λ} {p : ℝ × M}
-    (hJ : ContMDiffAt (IΛ.prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod I).prod
-        𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
-      (fun r : Λ × SmoothMappingTorus φ ↦
-        TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
-          (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
-            (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
-          r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap)
-      (l, mk φ p.1 p.2)) :
+    (hJ :
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+      ContMDiffAt (IΛ.prod (𝓘(ℝ).prod I))
+        ((𝓘(ℝ).prod I).prod
+          𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
+        (fun r : Λ × SmoothMappingTorus φ ↦
+          TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
+            (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+              (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+            r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap)
+        (l, mk φ p.1 p.2)) :
     ContMDiffAt (IΛ.prod (𝓘(ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun r : Λ × (ℝ × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
@@ -388,19 +371,24 @@ private theorem contMDiffOn_verticalPullback_comp
     {J : Λ → ∀ y : SmoothMappingTorus φ,
       AlmostComplexStructure (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker}
     {W : Set (Λ × SmoothMappingTorus φ)} (hW : IsOpen W)
-    (hJ : ContMDiffOn (IΛ.prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod I).prod
-        𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
-      (fun r : Λ × SmoothMappingTorus φ ↦
-        TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
-          (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
-            (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
-          r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap) W) :
+    (hJ :
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+      ContMDiffOn (IΛ.prod (𝓘(ℝ).prod I))
+        ((𝓘(ℝ).prod I).prod
+          𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
+        (fun r : Λ × SmoothMappingTorus φ ↦
+          TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
+            (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+              (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+            r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap) W) :
     ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         r.2.2 (verticalPullback (J r.1) (r.2.1.2, r.2.2)).toLinearMap.toContinuousLinearMap)
       {r | (r.1, mk φ r.2.1.2 r.2.2) ∈ W} := by
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   rintro ⟨l, ⟨s, t⟩, x⟩ (hr : (l, mk φ t x) ∈ W)
   have hK := contMDiffAt_verticalPullback (p := (t, x))
     ((hJ (l, mk φ t x) hr).contMDiffAt (hW.mem_nhds hr))
@@ -444,14 +432,17 @@ theorem exists_suspensionAlmostComplexStructure_eqOn_verticalPullback [IsManifol
     (hW : IsOpen W)
     {J : Λ → ∀ y : SmoothMappingTorus φ,
       AlmostComplexStructure (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker}
-    (hJ : ContMDiffOn (IΛ.prod (𝓘(ℝ).prod I))
-      ((𝓘(ℝ).prod I).prod
-        𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
-      (fun r : Λ × SmoothMappingTorus φ ↦
-        TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
-          (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
-            (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
-          r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap) W)
+    (hJ :
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+      ContMDiffOn (IΛ.prod (𝓘(ℝ).prod I))
+        ((𝓘(ℝ).prod I).prod
+          𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
+        (fun r : Λ × SmoothMappingTorus φ ↦
+          TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
+            (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+              (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+            r.2 (J r.1 r.2).toLinearMap.toContinuousLinearMap) W)
     (hJc : ∀ l y, (l, y) ∈ W →
       (SmoothTwoForm.restrictSymplecticForm (fiberForm φ σ hσ) y _
         (nondegenerate_restrict_bilinFormAt_fiberForm hσn y)).Compatible (J l y))
@@ -498,7 +489,7 @@ theorem exists_suspensionAlmostComplexStructure_eqOn_verticalPullback [IsManifol
   obtain ⟨J', hJ', hc, hs, hA, hbg, -⟩ := exists_suspensionAlmostComplexStructure_eqOn hσn hK₀ hs₀
     ht₀ hK₀c hU (K₁ := fun l p ↦ verticalPullback (J l) (p.1.2, p.2))
     ((contMDiffOn_verticalPullback_comp hW hJ).mono fun r hr ↦ (hmem r.1 r.2).1 hr)
-    (fun l p _ ↦ verticalPullback_congr_fst (J l) (by simp) p.2)
+    (fun l p _ ↦ by rw [Prod.snd_add, add_zero])
     (fun l p _ v ↦ by
       simpa only [Prod.snd_add] using mfderiv_symm_verticalPullback (J l) p.1.2 p.2 v)
     (fun l p hp ↦ (compatible_verticalPullback_iff (J l) hσn p.1.2 p.2).2
