@@ -11,10 +11,10 @@ public import Mathlib.LinearAlgebra.RootSystem.Chain
 /-!
 # Root relations inside an irreducible component
 
-Root strings stay in a single irreducible component. A bijection from that component to the
-roots of a crystallographic root pairing which preserves integer Cartan pairings therefore
-preserves integer root relations and root-string lengths via the existing pairing-invariance API.
-`RootPairing.ambientComponentPairing` restricts root indices while retaining the ambient modules.
+Root strings stay in a single irreducible component.
+`RootPairing.ambientComponentPairing` restricts root indices while retaining the ambient modules
+and pairing. For roots in the component, membership in integer root strings and both ascending
+and descending root-string lengths agree with those in the original root pairing.
 These comparisons do not require an integral splitting of the ambient weight or coweight lattice.
 
 ## References
