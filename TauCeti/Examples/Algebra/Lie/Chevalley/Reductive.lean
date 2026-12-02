@@ -29,11 +29,10 @@ noncomputable section
 section RootFree
 
 variable {ι X Y : Type*} [IsEmpty ι] [AddCommGroup X] [AddCommGroup Y]
-  [Module.Finite ℤ Y] (P : RootPairing ι ℤ X Y)
+  (P : RootPairing ι ℤ X Y)
 
 example (x : ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) :
     x ∈ LieAlgebra.center ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) := by
-  let : Invertible (2 : ℚ) := invertibleOfNonzero two_ne_zero
   apply (mem_center_baseChange_iff _ ℚ x).mpr
   exact ⟨by ext i; exact isEmptyElim i, isEmptyElim⟩
 
