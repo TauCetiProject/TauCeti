@@ -255,7 +255,7 @@ include hm in
 /-- Just below the top index `q + 1` of a vector `f` of total degree `n`, the twisted differential
 only involves the generators of index `q + 1`, with the Koszul sign of their degree `n + (q + 1)`
 in `ℳ`. -/
-theorem twistedDifferential_apply_of_eq {n q : ℤ} {f : P → M}
+theorem twistedDifferential_apply_eq_add_sum_of_forall_lt_eq_zero {n q : ℤ} {f : P → M}
     (hfn : f ∈ twistedTotalGrading ℳ ind n) (hf : ∀ x, q + 1 < ind x → f x = 0) {y : P}
     (hy : ind y = q) :
     twistedDifferential m ℳ dM f y =

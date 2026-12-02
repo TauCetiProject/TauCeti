@@ -129,7 +129,8 @@ private theorem indexCohomologyD_leadingFamily {n q : ℤ} {f : P → M}
   funext y
   refine Subtype.ext ?_
   have hy := congrFun hDf y
-  rw [twistedDifferential_apply_of_eq m.m (fun _ _ ↦ m.m_eq_zero_of_le) dM hfn hf y.property,
+  rw [twistedDifferential_apply_eq_add_sum_of_forall_lt_eq_zero m.m
+      (fun _ _ ↦ m.m_eq_zero_of_le) dM hfn hf y.property,
     Pi.zero_apply, ← Finset.smul_sum,
     add_eq_zero_iff_neg_eq] at hy
   simp only [indexCohomologyD_apply, Submodule.coe_sum, coe_indexCohomologyEntry_apply,
@@ -236,7 +237,8 @@ private theorem exists_sub_twistedDifferential_apply_mem_range {n q : ℤ} {f : 
     coe_leadingFamily_apply, indexClassicalClass_def, ← hwe, ← Finset.smul_sum,
     hM.sum_cohomologyAction_mk_quotientMk] at hy
   rw [← Submodule.Quotient.mk_smul, eq_comm, Submodule.Quotient.eq] at hy
-  rw [twistedDifferential_apply_of_eq m.m (fun _ _ ↦ m.m_eq_zero_of_le) dM hgn hg y.property,
+  rw [twistedDifferential_apply_eq_add_sum_of_forall_lt_eq_zero m.m
+      (fun _ _ ↦ m.m_eq_zero_of_le) dM hgn hg y.property,
     hg0 y (by have := y.property; lia), map_zero, zero_add,
     show n - 1 + (q + 1 + 1) = n + (q + 1) by lia]
   convert hM.mem_boundaries.1 hy using 1
