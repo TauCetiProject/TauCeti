@@ -22,7 +22,8 @@ morphisms defined over `ℤ`.
 The category is preadditive. Its integral realization is a faithful additive functor to
 `ModuleCat ℤ`, and its complex realization is an additive functor to `ModuleCat ℂ`. Operations
 on Hodge structures that act on integral morphisms, such as the Tate twist
-`TauCeti.Hodge.HodgeStructureCat.tateTwist`, are functors out of this category.
+`TauCeti.Hodge.HodgeStructureCat.tateTwist` in `TauCeti.Geometry.Hodge.Tate.Category`, are
+functors out of this category.
 
 ## Main declarations
 
@@ -32,8 +33,10 @@ on Hodge structures that act on integral morphisms, such as the Tate twist
 
 ## References
 
-Voisin, *Hodge Theory and Complex Algebraic Geometry I*, §7.1; Deligne, *Théorie de Hodge II*,
-§2.1.
+The formal construction follows `TauCeti.Geometry.Hodge.Mixed.Category`, in particular
+`TauCeti.Hodge.MixedHodgeStructureCat`, with integral rather than rational morphisms. For the
+mathematics, see Voisin, *Hodge Theory and Complex Algebraic Geometry I*, §7.1, and Deligne,
+*Théorie de Hodge II*, §2.1.
 -/
 
 public section
@@ -149,13 +152,13 @@ noncomputable def integral : HodgeStructureCat.{u} n ⥤ ModuleCat.{u} ℤ where
 /-- The integral realization sends a Hodge structure to its lattice. -/
 @[simp]
 theorem integral_obj (X : HodgeStructureCat.{u} n) : integral.obj X = X.lattice :=
-  rfl
+  (rfl)
 
 /-- The integral realization sends a morphism to its underlying integral linear map. -/
 @[simp]
 theorem integral_map_hom {X Y : HodgeStructureCat.{u} n} (f : X ⟶ Y) :
     (integral.map f).hom = f.toIntLinearMap :=
-  rfl
+  (rfl)
 
 noncomputable instance : (integral (n := n)).Faithful where
   map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
@@ -175,13 +178,13 @@ noncomputable def complex : HodgeStructureCat.{u} n ⥤ ModuleCat.{u} ℂ where
 /-- The complex realization sends a Hodge structure to its complex vector space. -/
 @[simp]
 theorem complex_obj (X : HodgeStructureCat.{u} n) : complex.obj X = X.complexSpace :=
-  rfl
+  (rfl)
 
 /-- The complex realization sends a morphism to its complexification. -/
 @[simp]
 theorem complex_map_hom {X Y : HodgeStructureCat.{u} n} (f : X ⟶ Y) :
     (complex.map f).hom = f.toLinearMap :=
-  rfl
+  (rfl)
 
 noncomputable instance : (complex (n := n)).Additive where
   map_add {_ _ f g} := ModuleCat.hom_ext (LinearMap.ext fun x ↦ HodgeStructure.Hom.add_apply f g x)
