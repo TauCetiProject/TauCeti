@@ -25,6 +25,7 @@ at the denominator `-1` is the sign factor of the numerator.
 * `Int.sign_sub_mul_add_sign`: for `0 ≤ a < M`, the signs of `a - m M` and `m` cancel, except
   at `m = 0`.
 * `Int.units_eq_one_of_ne_neg_one`: a unit of `ℤ` other than `-1` is `1`.
+* `Int.decide_units_eq_one_eq_iff`: deciding whether an integer unit is `1` distinguishes the units.
 -/
 
 public section
@@ -61,6 +62,12 @@ theorem sign_sub_mul_add_sign {a M : ℤ} (ha₀ : 0 ≤ a) (ha : a < M) (m : �
 /-- A unit of `ℤ` other than `-1` is `1`. -/
 theorem units_eq_one_of_ne_neg_one {u : ℤˣ} (h : u ≠ -1) : u = 1 :=
   (units_eq_one_or u).resolve_right h
+
+/-- Two integer units agree if and only if their decisions for equality to `1` agree. -/
+theorem decide_units_eq_one_eq_iff (u v : ℤˣ) :
+    decide (u = 1) = decide (v = 1) ↔ u = v := by
+  rcases units_eq_one_or u with hu | hu <;>
+    rcases units_eq_one_or v with hv | hv <;> simp [hu, hv, eq_comm]
 
 end Int
 

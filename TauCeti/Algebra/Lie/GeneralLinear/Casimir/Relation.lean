@@ -31,6 +31,7 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
 
 ## Main definitions
 
+* `TauCeti.relationCasimirOf`: the Casimir-type sum of an arbitrary family over a relation.
 * `TauCeti.glRelationCasimir`: the Casimir-type sum `∑ a, ∑ b with r a b, ρ (E a b) * ρ (E b a)`.
 * `TauCeti.glBlockCasimir`: the block-diagonal Casimir operator for a signature `ε : n → Bool`.
 * `TauCeti.glBlockCasimirEigenvalue`: the compact Casimir scalar
@@ -68,6 +69,42 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 section RelationCasimir
 
+/-- The Casimir-type sum of ordered products from an indexed family. The relation selects
+the pairs in the sum. -/
+def relationCasimirOf {n A : Type*} [Fintype n] [AddCommMonoid A] [Mul A]
+    (r : n → n → Prop) [DecidableRel r] (T : n → n → A) : A :=
+  ∑ a, ∑ b ∈ univ.filter (r a), T a b * T b a
+
+/-- Expand a family Casimir as a filtered sum of products. -/
+theorem relationCasimirOf_def {n A : Type*} [Fintype n] [AddCommMonoid A] [Mul A]
+    (r : n → n → Prop) [DecidableRel r] (T : n → n → A) :
+    relationCasimirOf r T = ∑ a, ∑ b ∈ univ.filter (r a), T a b * T b a :=
+  (rfl)
+
+section LinearAction
+variable {R n M N : Type*} [Semiring R] [Fintype n]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- Apply the family Casimir of endomorphisms by composing their actions in each summand. -/
+@[simp]
+theorem relationCasimirOf_apply (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End R M) (x : M) :
+    relationCasimirOf r T x = ∑ a, ∑ b ∈ univ.filter (r a), T a b (T b a x) := by
+  simp only [relationCasimirOf_def, LinearMap.sum_apply, mul_apply_eq_comp]
+
+/-- A linear map intertwining the family on the selected pairs and their transposes
+also intertwines the Casimir. -/
+theorem relationCasimirOf_intertwines (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End R M) (U : n → n → Module.End R N) (P : M →ₗ[R] N)
+    (h : ∀ a b, r a b ∨ r b a → ∀ x, P (T a b x) = U a b (P x)) (x : M) :
+    P (relationCasimirOf r T x) = relationCasimirOf r U (P x) := by
+  simp only [relationCasimirOf_apply, map_sum]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  rw [h a b (Or.inl hab), h b a (Or.inr hab)]
+
+end LinearAction
+
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [Module R M]
 
@@ -75,21 +112,27 @@ variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
 relation `r` on `n`, given by `∑ a, ∑ b with r a b, ρ (E a b) * ρ (E b a)`. -/
 def glRelationCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] : Module.End R M :=
-  ∑ a : n, ∑ b ∈ Finset.univ.filter (r a), ρ (single a b 1) * ρ (single b a 1)
+  relationCasimirOf r (fun a b ↦ ρ (single a b 1))
+
+/-- A representation's relation Casimir is the family Casimir of its matrix-unit actions. -/
+theorem glRelationCasimir_eq_relationCasimirOf
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop) [DecidableRel r] :
+    glRelationCasimir ρ r = relationCasimirOf r (fun a b ↦ ρ (single a b 1)) :=
+  (rfl)
 
 /-- The defining matrix-unit sum of `glRelationCasimir`. -/
 theorem glRelationCasimir_def (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] :
     glRelationCasimir ρ r =
       ∑ a : n, ∑ b ∈ Finset.univ.filter (r a), ρ (single a b 1) * ρ (single b a 1) :=
-  (rfl)
+  (glRelationCasimir_eq_relationCasimirOf ρ r).trans (relationCasimirOf_def r _)
 
 /-- Applying `glRelationCasimir` to a vector expands to the double sum of matrix-unit actions. -/
 theorem glRelationCasimir_apply (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] (x : M) :
     glRelationCasimir ρ r x =
       ∑ a : n, ∑ b ∈ Finset.univ.filter (r a), ρ (single a b 1) (ρ (single b a 1) x) := by
-  simp [glRelationCasimir_def, LinearMap.sum_apply]
+  rw [glRelationCasimir_eq_relationCasimirOf, relationCasimirOf_apply]
 
 /-- For the universal relation, `glRelationCasimir` agrees with the image of `TauCeti.glCasimir`
 under the universal enveloping algebra lift. -/
