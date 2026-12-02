@@ -169,13 +169,13 @@ private theorem two_add_I_ne_zero : (2 + I : ℂ) ≠ 0 := fun h ↦ by
   simpa using congrArg Complex.im h
 
 /-- `(2 - i)⁻¹ ∈ R`. -/
-theorem inv_two_sub_I_mem : (2 - I : ℂ)⁻¹ ∈ locRing :=
+theorem inv_two_sub_I_mem_locRing : (2 - I : ℂ)⁻¹ ∈ locRing :=
   mem_locRing_iff.mpr ⟨1, ⟨2, -1⟩, residue_two_sub_i_ne_zero, by
     rw [map_one, show toComplex ⟨2, -1⟩ = 2 - I by simp [toComplex_def', sub_eq_add_neg],
       inv_mul_cancel₀ two_sub_I_ne_zero]⟩
 
 /-- `(2 + i)⁻¹ ∉ R`, so `R` is not stable under the conjugation. -/
-theorem inv_two_add_I_notMem : (2 + I : ℂ)⁻¹ ∉ locRing := by
+theorem inv_two_add_I_notMem_locRing : (2 + I : ℂ)⁻¹ ∉ locRing := by
   rw [mem_locRing_iff]
   rintro ⟨a, b, hb, h⟩
   -- `b = (2 + i) a` would lie in the kernel `(2 + i)` of `residue`.
@@ -206,7 +206,7 @@ theorem one_mem_locDual : (1 : ℂ) ∈ locDual := by
 `(2 - i)⁻¹ · 1 ∉ L^∨`. -/
 theorem inv_two_sub_I_mul_one_notMem_locDual : (2 - I : ℂ)⁻¹ * 1 ∉ locDual := by
   rw [mul_one, mem_locDual_iff, conj_inv_two_sub_I]
-  exact inv_two_add_I_notMem
+  exact inv_two_add_I_notMem_locRing
 
 end Conjugation
 
