@@ -20,6 +20,7 @@ public import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Sigma
+import TauCeti.Topology.FiberBundle.TotalSpace
 import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.Topology.VectorBundle.IsEmpty
 import TauCeti.Topology.VectorBundle.Smul
@@ -464,9 +465,7 @@ def isoOfHomeomorph (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x)
     (hfwd : ∀ p : TotalSpace Unit E.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) : E ≅ F :=
   isoMk e
     (h.continuous.congr hfwd)
-    (h.symm.continuous.congr fun q ↦ h.injective <| by
-      rw [h.apply_symm_apply, hfwd]
-      exact congrArg (TotalSpace.mk q.proj) ((e q.proj).apply_symm_apply q.snd).symm)
+    (continuous_totalSpace_symm_of_homeomorph (fun x ↦ (e x).toEquiv) h hfwd)
 
 @[simp] theorem fiberMap_isoOfHomeomorph_hom (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x)
     (h : TotalSpace Unit E.Fiber ≃ₜ TotalSpace Unit F.Fiber)
@@ -869,9 +868,9 @@ noncomputable def ofBundleIsoOfRankEq (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ
     ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))).trans
     (E.totalSpaceHomeomorphOfRankEq n hn)
   isoOfHomeomorph (fun x ↦ LinearEquiv.refl 𝕜 (E.Fiber x)) h fun p ↦ by
-    simp [h]
-    -- Align `(ofBundle 𝕜 n _).Fiber` with `E.Fiber`.
-    rfl
+    simp only [h, Homeomorph.trans_apply, ofBundleHomeomorph_apply,
+      totalSpaceHomeomorphOfRankEq_apply]
+    exact congrArg (TotalSpace.mk p.proj) (LinearEquiv.refl_apply (p.snd : E.Fiber p.proj)).symm
 
 @[simp] theorem fiberMap_ofBundleIsoOfRankEq_hom (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
     (hn : E.rank = LocallyConstant.const X n) (x : X) :

@@ -100,7 +100,7 @@ noncomputable def uliftTotalSpaceHomeomorph :
 end ULift
 
 /-- Continuity on total spaces of a bundle morphism lifted along `ULift`. -/
-theorem continuous_totalSpaceMap_uliftFunctor_map
+private theorem continuous_totalSpaceMap_uliftFunctor_map
     {V W : FiniteRankBundle.{w} 𝕜 X} (f : V ⟶ W) :
     Continuous fun p : TotalSpace Unit (V.ulift : FiniteRankBundle.{max w w'} 𝕜 X).Fiber ↦
       (⟨p.proj, (LinearEquiv.arrowCongr
@@ -132,7 +132,7 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
         (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm.toLinearEquiv
         (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).symm.toLinearEquiv
         (f.fiberMap x)
-      continuous_totalSpaceMap := continuous_totalSpaceMap_uliftFunctor_map f }
+      continuous_totalSpaceMap := by exact continuous_totalSpaceMap_uliftFunctor_map f }
   map_id V := hom_ext fun x ↦ LinearMap.ext fun v ↦ by simp
   map_comp {V W Z} f g := hom_ext fun x ↦
     LinearEquiv.arrowCongr_comp

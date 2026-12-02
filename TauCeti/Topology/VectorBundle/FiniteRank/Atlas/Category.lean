@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
+import TauCeti.Topology.FiberBundle.TotalSpace
+
 /-!
 # Morphisms of variable-rank bundle atlases
 
@@ -227,9 +229,7 @@ def isoOfHomeomorph (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
     (hfwd : ∀ p : TotalSpace Unit A.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) : A ≅ D :=
   isoMk e
     (h.continuous.congr hfwd)
-    (h.symm.continuous.congr fun q ↦ h.injective <| by
-      rw [h.apply_symm_apply, hfwd]
-      exact congrArg (TotalSpace.mk q.proj) ((e q.proj).apply_symm_apply q.snd).symm)
+    (continuous_totalSpace_symm_of_homeomorph (fun x ↦ (e x).toEquiv) h hfwd)
 
 @[simp] theorem fiberMap_isoOfHomeomorph_hom (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
     (h : TotalSpace Unit A.Fiber ≃ₜ TotalSpace Unit D.Fiber)

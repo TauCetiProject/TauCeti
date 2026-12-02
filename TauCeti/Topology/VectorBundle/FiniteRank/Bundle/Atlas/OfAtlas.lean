@@ -115,7 +115,7 @@ section ToBundleFunctor
 variable [∀ (A : FiniteRankAtlas 𝕜 X) (x : X), Small.{w} (A.Fiber x)]
 
 /-- Continuity on total spaces of an atlas morphism transported to `toBundle` via `Shrink`. -/
-theorem continuous_totalSpaceMap_toBundleFunctor_map
+private theorem continuous_totalSpaceMap_toBundleFunctor_map
     {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
     Continuous fun p : TotalSpace Unit (A.toBundle : FiniteRankBundle.{w} 𝕜 X).Fiber ↦
       (⟨p.proj, (LinearEquiv.arrowCongr
@@ -145,7 +145,7 @@ whenever every coordinate fibre is `Small.{w}`. On morphisms, each coordinate fi
         (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).symm.toLinearEquiv
         (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).symm.toLinearEquiv
         (f.fiberMap x)
-      continuous_totalSpaceMap := continuous_totalSpaceMap_toBundleFunctor_map f }
+      continuous_totalSpaceMap := by exact continuous_totalSpaceMap_toBundleFunctor_map f }
   map_id A := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun v ↦ by simp
   map_comp {A B D} f g := FiniteRankBundle.hom_ext fun x ↦
     LinearEquiv.arrowCongr_comp

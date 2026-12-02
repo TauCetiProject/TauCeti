@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Bundle
 public import Mathlib.Topology.Continuous
+public import Mathlib.Topology.Homeomorph.Defs
 
 /-!
 # Continuity of fibrewise maps conjugated by continuous maps of total spaces
@@ -15,8 +16,10 @@ A fibrewise map `g` from the total space of `E₂` to that of `F₂` over a base
 from a continuous fibrewise map `f` from the total space of `E₁` to that of `F₁` by reading it
 through maps of total spaces, for instance through chosen charts or a change of fibre universe.
 When those maps are continuous, lie over `B` and act fibrewise,
-`TauCeti.continuous_totalSpace_conj` shows that `g` is continuous. The total spaces carry
-arbitrary topologies: no fibre bundle structure is assumed.
+`TauCeti.continuous_totalSpace_conj` shows that `g` is continuous. Similarly, if a homeomorphism
+of total spaces over `B` acts fibrewise via equivalences,
+`TauCeti.continuous_totalSpace_symm_of_homeomorph` gives continuity of the fibrewise inverse map.
+The total spaces carry arbitrary topologies: no fibre bundle structure is assumed.
 -/
 
 public section
@@ -43,5 +46,16 @@ theorem continuous_totalSpace_conj
     Continuous fun p : TotalSpace M₂ E₂ ↦ (⟨p.proj, g p⟩ : TotalSpace N₂ F₂) :=
   (he'c.comp (hf.comp hec)).congr fun p ↦ by
     rw [Function.comp_apply, Function.comp_apply, he, he', hg]
+
+/-- If a homeomorphism `h` of total spaces over `B` acts fibrewise via equivalences `e`, then
+the inverse fibrewise map `q ↦ ⟨q.proj, (e q.proj).symm q.snd⟩` is continuous. -/
+theorem continuous_totalSpace_symm_of_homeomorph
+    (e : ∀ x, E₁ x ≃ E₂ x) (h : TotalSpace M₁ E₁ ≃ₜ TotalSpace M₂ E₂)
+    (hfwd : ∀ p : TotalSpace M₁ E₁, h p = ⟨p.proj, e p.proj p.snd⟩) :
+    Continuous fun q : TotalSpace M₂ E₂ ↦
+      (⟨q.proj, (e q.proj).symm q.snd⟩ : TotalSpace M₁ E₁) :=
+  h.symm.continuous.congr fun q ↦ h.injective <| by
+    rw [h.apply_symm_apply, hfwd]
+    exact congrArg (TotalSpace.mk q.proj) ((e q.proj).apply_symm_apply q.snd).symm
 
 end TauCeti
