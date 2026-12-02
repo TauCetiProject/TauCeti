@@ -17,6 +17,8 @@ domain of the multiplicative `U_t` operator homomorphism on pro-`p` Iwahori inva
 
 * `TauCeti.dominantTorus`: the submonoid `{t : m → Rˣ | Monotone fun i ↦ v (t i : R)}`.
 * `TauCeti.mem_dominantTorus_iff`: membership characterization.
+* `TauCeti.comp_swap_mem_dominantTorus_of_valuation_eq`: invariance under swapping equal-valuation
+  entries.
 
 ## References
 
@@ -31,6 +33,8 @@ domain of the multiplicative `U_t` operator homomorphism on pro-`p` Iwahori inva
 public section
 
 namespace TauCeti
+
+section
 
 variable (m : Type*) [Preorder m] {R Γ₀ : Type*} [Ring R]
   [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀)
@@ -47,5 +51,21 @@ def dominantTorus : Submonoid (m → Rˣ) where
 theorem mem_dominantTorus_iff {t : m → Rˣ} :
     t ∈ dominantTorus m v ↔ Monotone fun i ↦ v (t i : R) :=
   Iff.rfl
+
+end
+
+/-- Swapping two equal-valuation entries preserves membership in `dominantTorus m v`. -/
+theorem comp_swap_mem_dominantTorus_of_valuation_eq {m R Γ₀ : Type*} [Preorder m] [DecidableEq m]
+    [Ring R] [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation R Γ₀} {t : m → Rˣ}
+    (ht : t ∈ dominantTorus m v) {i j : m} (hv : v (t i : R) = v (t j : R)) :
+    t ∘ Equiv.swap i j ∈ dominantTorus m v := by
+  have hval (a : m) : v (t (Equiv.swap i j a) : R) = v (t a : R) := by
+    rcases eq_or_ne a i with rfl | hai
+    · simp [hv]
+    · rcases eq_or_ne a j with rfl | haj
+      · simp [hv]
+      · simp [Equiv.swap_apply_of_ne_of_ne hai haj]
+  rw [mem_dominantTorus_iff] at ht ⊢
+  exact fun a b hab ↦ by simpa [Function.comp_apply, hval] using ht hab
 
 end TauCeti
