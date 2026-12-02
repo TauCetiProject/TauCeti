@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Rat
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 
@@ -44,6 +45,8 @@ maps and their detection at maximal ideals are in
 * `TauCeti.SplitAlgebra.of_algHom`: if `T` is split over `R`, so is every `R`-algebra mapping to
   `T`.
 * `TauCeti.SplitAlgebra.baseChange`: splittings are stable under base change.
+* `TauCeti.SplitAlgebra.quotient`: splittings pass to quotients, `S ⧸ I S` being split over
+  `R ⧸ I` for every ideal `I` of `R`.
 * `TauCeti.SplitAlgebra.algebraMap_injective`: the unit map of a split algebra is injective.
 * `TauCeti.splitAlgebra_of_free`: a nontrivial algebra that is free as a module is split.
 * `TauCeti.SplitAlgebra.comap_map_eq_self`: every ideal `I` of `R` is contracted from a split
@@ -212,6 +215,29 @@ theorem SplitAlgebra.tmul_one_injective (h : SplitAlgebra R S) (M : Type*) [AddC
   simp [hρ]
 
 end BaseChange
+
+section Quotient
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- Splittings pass to quotients: if `S` is split over `R`, then `S ⧸ I S` is split over `R ⧸ I`
+for every ideal `I` of `R`. A splitting maps `I S` into `I`, so it descends to the quotients. -/
+theorem SplitAlgebra.quotient (h : SplitAlgebra R S) (I : Ideal R) :
+    SplitAlgebra (R ⧸ I) (S ⧸ I.map (algebraMap R S)) := by
+  obtain ⟨ρ, hρ⟩ := h
+  have hle : (I.map (algebraMap R S)).restrictScalars R ≤ Submodule.comap ρ I := by
+    rw [← Ideal.smul_top_eq_map, Submodule.smul_le]
+    intro a ha s _
+    simpa using I.mul_mem_right (ρ s) ha
+  let σ : S ⧸ I.map (algebraMap R S) →ₗ[R] R ⧸ I :=
+    Submodule.mapQ _ I ρ hle ∘ₗ (Submodule.Quotient.restrictScalarsEquiv R _).symm.toLinearMap
+  refine ⟨σ.extendScalarsOfSurjective Ideal.Quotient.mk_surjective, ?_⟩
+  rw [LinearMap.extendScalarsOfSurjective_apply, ← map_one (Ideal.Quotient.mk _),
+    ← Ideal.Quotient.mk_eq_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply, hρ,
+    Ideal.Quotient.mk_eq_mk, map_one]
+
+end Quotient
 
 section Examples
 
