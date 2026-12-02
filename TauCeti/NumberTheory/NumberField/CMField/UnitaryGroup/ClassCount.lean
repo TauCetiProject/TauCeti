@@ -14,9 +14,9 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 /-!
 # Class counts at adelic unitary levels
 
-Passing from the integral unitary group to a smaller level increases the number of classes by
-at most the index of the level. If the level contains a principal congruence subgroup, the
-absolute norm of the level ideal gives an explicit bound for this index. This is the
+Passing to a smaller level increases the class count by at most a factor of the index of
+that level in the integral unitary group. If the level contains a principal congruence subgroup,
+the absolute norm of the level ideal gives an explicit bound for this index. This is the
 change-of-level step of `New.Data.card_stdClasses_le_exp_mul_log` in
 `grh/src/New/UpperBound/Size/Estimates.lean` of lsernau/grh-lean (revision `72fead1`).
 -/

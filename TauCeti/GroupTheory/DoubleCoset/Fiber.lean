@@ -114,8 +114,8 @@ theorem finite_orbitRelQuotient_of_le {H K : Subgroup G} (h : H ≤ K) [H.IsFini
   Finite.of_equiv _ (Equiv.sigmaFiberEquiv
     (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h)))
 
-/-- Restricting the action from `K` to `J` increases the orbit count by at most `[K : J]`.
-The inequality uses the convention `Nat.card = 0` for infinite types. -/
+/-- Restricting the action from `K` to `J` increases the orbit count by at most a factor
+of `[K : J]`. The inequality uses the convention `Nat.card = 0` for infinite types. -/
 theorem natCard_orbitRelQuotient_le_mul_relIndex {J K : Subgroup G} (hJK : J ≤ K)
     [J.IsFiniteRelIndex K] :
     Nat.card (orbitRel.Quotient J X) ≤ Nat.card (orbitRel.Quotient K X) * J.relIndex K := by
