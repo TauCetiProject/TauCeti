@@ -174,13 +174,9 @@ theorem map_leadingMinorProd {S : Type*} [CommRing S] (f : R →+* S) (m : ι �
 @[simp]
 theorem eval_leadingMinorProd_one (m : ι → ℕ) :
     eval (fun ij : ι × ι ↦ (1 : Matrix ι ι R) ij.1 ij.2) (leadingMinorProd R m) = 1 := by
-  rw [leadingMinorProd, map_prod]
-  refine prod_eq_one fun a _ ↦ ?_
-  have h := aeval_mvPolynomialMinor R (1 : Matrix ι ι R) (Subtype.val : {j // j ≤ a} → ι)
-    Subtype.val
-  rw [submatrix_one _ Subtype.val_injective, det_one] at h
-  rw [map_pow, ← coe_aeval_eq_eval]
-  exact (congrArg (· ^ m a) h).trans (one_pow _)
+  simp only [leadingMinorProd, map_prod, map_pow, ← coe_aeval_eq_eval, RingHom.coe_coe,
+    aeval_mvPolynomialMinor, submatrix_one _ Subtype.val_injective, det_one, one_pow,
+    prod_const_one]
 
 /-- With all exponents zero, the weight is zero. -/
 @[simp]
