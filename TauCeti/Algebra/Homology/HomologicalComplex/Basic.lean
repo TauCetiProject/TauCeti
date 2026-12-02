@@ -66,9 +66,9 @@ projection onto the opcycles in degree `j` (`HomologicalComplex.fromOpcycles_pOp
 when `c.Rel i j`, that is, when the complex shape permits a differential from `i` to `j`, and `K`
 is exact in degree `i`, the sequence `0 ⟶ K.opcycles i ⟶ K.X j ⟶ K.opcycles j ⟶ 0` is short exact
 (`HomologicalComplex.shortExact_mk_fromOpcycles_pOpcycles`).
-In an abelian category, the map from the opcycles in degree `i` to the cycles in degree `j` is an
-isomorphism when the complex is exact in both degrees (`HomologicalComplex.isIso_opcyclesToCycles`).
-More generally, the lemma holds in any balanced preadditive category with homology.
+In a balanced preadditive category with homology, for instance an abelian category, the map from
+the opcycles in degree `i` to the cycles in degree `j` is an isomorphism when the complex is exact
+in both degrees (`HomologicalComplex.isIso_opcyclesToCycles`).
 For chain complexes indexed by the natural numbers, the identification of zero chains with
 cycles is natural (`ChainComplex.cycles₀Iso_inv_naturality`), and so is the passage from zero
 chains to zeroth homology (`ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap`).
