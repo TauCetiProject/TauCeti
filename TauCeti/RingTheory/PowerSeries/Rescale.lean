@@ -47,8 +47,9 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
   multiplies the coefficient of `tᵏ` in `∏_{x ∈ s} Q(x t)` by `a ^ |s| bᵏ`.
 * `PowerSeries.norm_coeff_rescale_mul_pow`: rescaling by an element `u` scaling all norms by
   `‖u‖`, with `‖u‖ s = r`, identifies `‖coeff n (rescale u f)‖ sⁿ` with `‖coeff n f‖ rⁿ`.
-* `PowerSeries.eq_one_of_rescale_eq_pow`: a series `q` with `q(0) = 1` and `q(ω X) = q(X) ^ N` is
-  `1` when `ω ^ n ≠ N` for every `n ≠ 0`.
+* `PowerSeries.eq_one_of_rescale_eq_pow`: over a commutative semiring in which nonzero elements
+  cancel, a series `q` with `q(0) = 1` and `q(ω X) = q(X) ^ N` is `1` when `ω ^ n ≠ N` for every
+  `n ≠ 0`.
 
 ## Provenance
 
@@ -153,27 +154,34 @@ theorem norm_coeff_rescale_mul_pow {R : Type*} [CommSemiring R] [Norm R] (f : R�
   simpa only [smul_eq_mul] using
     TauCeti.norm_pow_smul_mul_pow (TauCeti.norm_smul_mul_of_norm_mul hu hrs) n (coeff n f)
 
-/-- A power series `q` with constant term `1` and `q(ω X) = q(X) ^ N` is `1`, provided no positive
-power of `ω` equals `N`. If `q ≠ 1`, write `q = 1 + X ^ n W` with `n ≥ 1` and `W(0) ≠ 0`: the
-coefficient of `X ^ n` is `ω ^ n W(0)` in `q(ω X)` and `N W(0)` in `q ^ N`. -/
+/-- Over a commutative semiring in which nonzero elements cancel, a power series `q` with constant
+term `1` and `q(ω X) = q(X) ^ N` is `1`, provided no positive power of `ω` equals `N`. -/
 theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R] {ω : R}
     {N : ℕ} (hω : ∀ n ≠ 0, ω ^ n ≠ N) {q : R⟦X⟧} (hq : constantCoeff q = 1)
     (h : rescale ω q = q ^ N) : q = 1 := by
-  -- Write `q = f + 1` with `f = X ^ n * W` and `W(0) ≠ 0`.
+  -- Write `q = f + 1` with `f(0) = 0`, so that `q ^ N = (∑_{i < N} q ^ i) f + 1`.
   set f : R⟦X⟧ := X * mk fun p ↦ coeff (p + 1) q
   have hqf : q = f + 1 := by
     conv_lhs => rw [eq_X_mul_shift_add_const q]
     rw [hq, map_one]
+  have hf0 : constantCoeff f = 0 := by simp [f]
+  have hgeom : q ^ N = (∑ i ∈ Finset.range N, q ^ i) * f + 1 := by
+    rw [hqf]
+    exact (geom_sum_mul_add f N).symm
   by_contra hne
   have hf : f ≠ 0 := fun hf ↦ hne (by rw [hqf, hf, zero_add])
-  obtain ⟨n, W, hn, hW, hfW⟩ : ∃ (n : ℕ) (W : R⟦X⟧), n ≠ 0 ∧ constantCoeff W ≠ 0 ∧ f = X ^ n * W :=
-    ⟨f.order.toNat, divXPowOrder f, fun h0 ↦ by simpa [h0, f] using coeff_order hf,
-      by simpa [constantCoeff_divXPowOrder] using coeff_order hf, X_pow_order_mul_divXPowOrder.symm⟩
-  -- In degree `n`, `q(ω X) = q ^ N = (∑_{i < N} q ^ i) f + 1` reads `ω ^ n W(0) = N W(0)`.
-  have h_coeff := congrArg (coeff n) h
-  rw [hqf, map_add, map_one, ← geom_sum_mul_add, ← hqf, hfW, mul_left_comm, map_add,
-    coeff_rescale] at h_coeff
-  simp [coeff_one, hn, coeff_X_pow_mul', hq] at h_coeff
+  -- Split `f = X ^ n * W` with `n ≠ 0` and `W(0) ≠ 0`.
+  obtain ⟨n, W, hn, hW, hfW⟩ :
+      ∃ (n : ℕ) (W : R⟦X⟧), n ≠ 0 ∧ constantCoeff W ≠ 0 ∧ f = X ^ n * W := by
+    refine ⟨f.order.toNat, divXPowOrder f, ?_, ?_, X_pow_order_mul_divXPowOrder.symm⟩
+    · rw [Ne, ENat.toNat_eq_zero, not_or]
+      exact ⟨order_ne_zero_iff_constCoeff_eq_zero.2 hf0, order_eq_top.not.2 hf⟩
+    · rw [constantCoeff_divXPowOrder]
+      exact coeff_order hf
+  -- In degree `n`, `q(ω X) = q ^ N` reads `ω ^ n W(0) = N W(0)`.
+  have h_coeff := congrArg (coeff n) (h.trans hgeom)
+  rw [coeff_rescale, hqf, hfW] at h_coeff
+  simp [coeff_X_pow_mul', coeff_one, hn, mul_left_comm] at h_coeff
   exact hω n hn (h_coeff.resolve_right hW)
 
 end PowerSeries
