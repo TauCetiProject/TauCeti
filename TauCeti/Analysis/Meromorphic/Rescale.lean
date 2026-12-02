@@ -63,9 +63,7 @@ theorem rescale_mk (q : 𝕜ˣ) (f : 𝕜 → 𝕜) (hf : MeromorphicAt f 0) :
 @[simp]
 theorem rescale_coordinate (q : 𝕜ˣ) :
     rescale q (coordinate (0 : 𝕜)) = algebraMap 𝕜 _ (q : 𝕜) * coordinate 0 := by
-  have he : coordinate (0 : 𝕜) = mk (fun z ↦ z - 0) ((MeromorphicAt.id 0).sub (.const 0 0)) :=
-    Subtype.ext (by rw [coe_coordinate, coe_mk])
-  rw [he, rescale_mk, ← mk_const, ← mk_mul, mk_eq_mk_iff]
+  rw [coordinate_eq_mk 0, rescale_mk, ← mk_const, ← mk_mul, mk_eq_mk_iff]
   exact .of_forall fun z ↦ by simp
 
 /-- Laurent expansion at zero intertwines analytic and formal rescaling. -/
@@ -73,16 +71,16 @@ theorem rescale_coordinate (q : 𝕜ˣ) :
 theorem laurentSeries_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
     laurentSeries 0 (rescale q φ) = LaurentSeries.rescale q (laurentSeries 0 φ) := by
   obtain ⟨N, h, hh, hrep⟩ := exists_eq_inv_pow_mul φ
-  have he : φ = coordinate 0 ^ (-(N : ℤ)) * mk h hh.meromorphicAt := by
-    rw [coordinate_zpow_eq_mk, ← mk_mul]
-    exact Subtype.ext (by rw [coe_mk, hrep]; congr 1; funext z; simp)
   have hc : AnalyticAt 𝕜 h ((q : 𝕜) * 0) := by simpa using hh
   have hhq : AnalyticAt 𝕜 (fun z : 𝕜 ↦ h (q * z)) 0 := hc.comp (by fun_prop)
-  simp only [he, map_mul, map_zpow₀, rescale_coordinate, AlgHom.commutes,
-    laurentSeries_coordinate, rescale_mk, laurentSeries_mk_of_analyticAt hhq,
-    laurentSeries_mk_of_analyticAt hh, taylorSeries_comp_mul_left hc, mul_zero]
-  simp [LaurentSeries.rescale_coe, _root_.LaurentSeries.algebraMap_apply,
-    C_apply, single_mul_single]
+  have hp : (rescale q φ : Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
+      (fun z ↦ ((z - 0) ^ N)⁻¹ * (((q : 𝕜) ^ N)⁻¹ * h (q * z)) : 𝕜 → 𝕜) := by
+    rw [rescale, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
+    simp [pullbackMulHom, pullbackMul, hrep, Germ.coe_compTendsto, Function.comp_def,
+      mul_pow, mul_assoc]
+  rw [laurentSeries_eq (analyticAt_const.mul hhq) hp, laurentSeries_eq hh hrep,
+    taylorSeries_mul analyticAt_const hhq, taylorSeries_comp_mul_left hc]
+  simp [-single_zero_mul_eq_smul, ← mul_assoc, single_mul_single]
 
 /-- Rescaling preserves the meromorphic order, including for the zero germ. -/
 @[simp]

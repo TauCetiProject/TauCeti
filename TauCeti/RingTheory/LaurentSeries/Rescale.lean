@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.LaurentSeries.Ramified
 
 For a unit `a` of a commutative semiring `R`, the substitution `f (X) ↦ f (a X)` is an
 `R`-algebra automorphism of `R⸨X⸩`. It multiplies the coefficient of `Xⁿ` by the unit `a ^ n`,
-for every integer `n`, and extends `PowerSeries.rescale` on power series.
+for every integer `n`, and extends `PowerSeries.rescale` on power series. When nonzero
+coefficients can be cancelled and `a` has infinite order, a fixed series vanishes outside degree
+zero.
 
 The construction is the twist `HahnSeries.twistEquiv` by the character `n ↦ a ^ n`.
 This makes rescaling available without a fraction field or a field of coefficients.
@@ -29,6 +31,8 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 ## Main results
 
 * `TauCeti.LaurentSeries.coeff_rescale`: rescaling multiplies coefficients by powers of `a`.
+* `TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C`: under multiplicative cancellation,
+  the fixed series for an infinite-order unit are exactly the constants.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
   rescaling preserves the order and multiplies the leading coefficient by `a` to the power of the

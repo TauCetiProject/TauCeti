@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Rescale
-public import TauCeti.FieldTheory.RatFunc.Rescale
+public import TauCeti.RingTheory.LaurentSeries.RatFunc
 
 /-!
 # Rational functions in the local coordinate
