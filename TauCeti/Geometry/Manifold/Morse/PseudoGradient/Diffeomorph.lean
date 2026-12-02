@@ -28,6 +28,8 @@ of one end of a slab back to the other end through the transition diffeomorphism
 
 * `TauCeti.IsAdaptedPseudoGradient.mpullback`: the pullback of an adapted pseudo-gradient along a
   diffeomorphism is adapted to the pulled-back function.
+* `TauCeti.IsAdaptedPseudoGradient.manifoldMorseIndex_criticalPointsEquivOfComp`: the bijection of
+  critical points preserves Morse indices.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_diffeomorph`,
   `TauCeti.IsAdaptedPseudoGradient.flow_apply_diffeomorph_eq_apply_iff`: the diffeomorphism
   conjugates the flows.
@@ -87,6 +89,19 @@ theorem mpullback [CompleteSpace E] (hX' : IsAdaptedPseudoGradient f' X')
     obtain ⟨φ, hφ⟩ := hX'.exists_morseChart (σ x) hx'
     exact ⟨φ.pullback rfl, MorseChart.coord_mfderiv_pullback rfl
       (σ.mfderiv_apply_mpullback (by simp) X') hφ⟩
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- **The bijection of critical points preserves Morse indices** for a function with an adapted
+pseudo-gradient: if `f' ∘ σ = f`, the Morse index of `f'` at the critical point matched with a
+critical point `x` of `f` is the Morse index of `f` at `x`. The Morse charts of `X'` supply the
+regularity of `f'` that `TauCeti.manifoldMorseIndex_criticalPointsEquivOfComp` asks for. -/
+theorem manifoldMorseIndex_criticalPointsEquivOfComp (hX' : IsAdaptedPseudoGradient f' X')
+    (hf : f' ∘ σ = f) (x : criticalPoints 𝓘(ℝ, E) f) :
+    manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp hf x) =
+      manifoldMorseIndex 𝓘(ℝ, E) f x :=
+  TauCeti.manifoldMorseIndex_criticalPointsEquivOfComp hf x
+    ((hX'.contMDiffAt_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (criticalPointsEquivOfComp hf x).property)).of_le (by simp))
 
 variable [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] [CompactSpace M'] [T2Space M']
   (hX : IsAdaptedPseudoGradient f X) (hX' : IsAdaptedPseudoGradient f' X')

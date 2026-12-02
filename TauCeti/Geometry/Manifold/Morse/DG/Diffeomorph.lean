@@ -21,7 +21,7 @@ through which trajectories are evaluated into Moore loops. This file transports 
 
 `σ` matches the critical points of `f' ∘ σ` with those of `f'`
 (`TauCeti.criticalPointsEquivOfComp`), preserving the Morse indices
-(`TauCeti.manifoldMorseIndex_criticalPointsEquivOfComp`), and carries the
+(`TauCeti.IsAdaptedPseudoGradient.manifoldMorseIndex_criticalPointsEquivOfComp`), and carries the
 trajectory spaces of `X` homeomorphically onto those of `X'`, compatibly with the composition maps
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph`).
 So `S'`, reindexed along the bijection of critical points and pushed forward along the inverse
@@ -138,9 +138,7 @@ def chainSystemPullback
       (manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ))
         (hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc)) R :=
   (S'.reindex (criticalPointsEquivOfComp rfl)
-      fun x ↦ congrArg Nat.cast (manifoldMorseIndex_criticalPointsEquivOfComp rfl x
-        ((hX'.contMDiffAt_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
-          (criticalPointsEquivOfComp rfl x).property)).of_le (by simp)))).map
+      fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x)).map
     (fun x y ↦
       (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm)
     fun x z y u v ↦ by
@@ -197,9 +195,7 @@ def dgMorseComplexChainSystemPullbackIso
         (ne_apply_of_comp rfl hc) (hX.chainSystemPullback hX' hσX hc S') 𝓕 ≅
       hX'.dgMorseComplex hf hdense hθ hc S' 𝓕 :=
   TwistingCocycle.twistedCochainComplexIsoOfEquiv (criticalPointsEquivOfComp rfl)
-    (fun x ↦ congrArg Nat.cast (manifoldMorseIndex_criticalPointsEquivOfComp rfl x
-      ((hX'.contMDiffAt_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
-        (criticalPointsEquivOfComp rfl x).property)).of_le (by simp))))
+    (fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x))
     (fun x y ↦ (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
     𝓕.isDGRightModule
 
@@ -212,9 +208,7 @@ theorem dgMorseComplexChainSystemPullbackIso_hom
     (𝓕 : DGLocalSystem Y y₀ R) :
     (hX.dgMorseComplexChainSystemPullbackIso hX' hσX hf hdense hc hθ S' 𝓕).hom =
       (TwistingCocycle.twistedCochainComplexIsoOfEquiv (criticalPointsEquivOfComp rfl)
-        (fun x ↦ congrArg Nat.cast (manifoldMorseIndex_criticalPointsEquivOfComp rfl x
-          ((hX'.contMDiffAt_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
-            (criticalPointsEquivOfComp rfl x).property)).of_le (by simp))))
+        (fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x))
         (fun x y ↦
           (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
         𝓕.isDGRightModule).hom :=
@@ -229,9 +223,7 @@ theorem dgMorseComplexChainSystemPullbackIso_inv
     (𝓕 : DGLocalSystem Y y₀ R) :
     (hX.dgMorseComplexChainSystemPullbackIso hX' hσX hf hdense hc hθ S' 𝓕).inv =
       (TwistingCocycle.twistedCochainComplexIsoOfEquiv (criticalPointsEquivOfComp rfl)
-        (fun x ↦ congrArg Nat.cast (manifoldMorseIndex_criticalPointsEquivOfComp rfl x
-          ((hX'.contMDiffAt_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
-            (criticalPointsEquivOfComp rfl x).property)).of_le (by simp))))
+        (fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x))
         (fun x y ↦
           (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
         𝓕.isDGRightModule).inv :=
