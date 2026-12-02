@@ -23,6 +23,11 @@ congruence subgroups of `GL_n(O)` can be computed over `O ⧸ I`.
 
 * `Matrix.GeneralLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply`: in `GL_n(R)` over a commutative
+  local ring `R`, every column `i` has a row `r` where both `g⁻¹ i r` and `g r i` are units
+  (adapted from `New.exists_v_entry_eq_one_of_mem_intGL` in
+  `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean,
+  https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -43,5 +48,14 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
     exact (Matrix.isUnit_iff_isUnit_det _).mp g.isUnit)
   refine ⟨mk'' (Matrix.of a) hunit, ext fun i j ↦ ?_⟩
   simp [ha]
+
+/-- For an invertible matrix `g : GL n R` over a commutative local ring `R` and any index `i : n`,
+there is an index `r : n` such that both `(g⁻¹) i r` and `g r i` are units. -/
+theorem exists_isUnit_inv_apply_and_apply [IsLocalRing R] (g : GL n R) (i : n) :
+    ∃ r : n, IsUnit (((g⁻¹ : GL n R) : Matrix n n R) i r) ∧ IsUnit ((g : Matrix n n R) r i) := by
+  have h1 : ∑ r : n, ((g⁻¹ : GL n R) : Matrix n n R) i r * (g : Matrix n n R) r i = 1 := by
+    rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_apply_eq]
+  obtain ⟨r, -, hr⟩ := IsLocalRing.exists_of_isUnit_sum (s := Finset.univ) (h1 ▸ isUnit_one)
+  exact ⟨r, isUnit_of_mul_isUnit_left hr, isUnit_of_mul_isUnit_right hr⟩
 
 end Matrix.GeneralLinearGroup

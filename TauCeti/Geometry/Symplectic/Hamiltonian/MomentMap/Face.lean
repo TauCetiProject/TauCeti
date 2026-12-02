@@ -322,7 +322,6 @@ theorem exists_pos_add_smul_mem_range_of_mem_dualAnnihilator [I.Boundaryless] [P
     (hv : v ∈ Submodule.dualAnnihilator
       ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule) :
     ∃ ε : ℝ, 0 < ε ∧ μ x + ε • v ∈ range μ := by
-  have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
   have hrange := h.range_eq_convexHull_image_fixedPoints hσ hG
   rw [hrange]
   refine (h.finite_image_fixedPoints.exists_pos_add_smul_mem_convexHull_iff
@@ -385,7 +384,6 @@ theorem mem_dualAnnihilator_isotropy_iff [I.Boundaryless] [PreconnectedSpace G] 
     obtain ⟨ε₂, hε₂, h₂⟩ :=
       h.exists_pos_add_smul_mem_range_of_mem_dualAnnihilator hσ hG (neg_mem hv)
     -- Shrink both steps to the smaller one, inside the convex image.
-    have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
     have hstar := (h.convex_range hσ hG).starConvex (mem_range_self x)
     have hm := (lt_min hε₁ hε₂).le
     refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂,

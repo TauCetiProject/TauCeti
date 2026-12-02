@@ -138,7 +138,7 @@ theorem covolume_eq_pi_div_three_iff (hΓ : Γ.IsCofinite) [Nonempty Γ.CuspOrbi
   -- an elliptic orbit has a nontrivial stabilizer, so its order is not `1`
   have hell : ∀ e ∈ Γ.ellipticOrbits, cardStabilizerOnOrbit e ≠ 1 := by
     intro e he
-    induction e using Quotient.inductionOn' with | h z => ?_
+    induction e using Quotient.inductionOn with | h z => ?_
     rw [cardStabilizerOnOrbit_mk, Ne, Subgroup.card_eq_one, ← mem_freeLocus]
     exact (Γ.quotientMk_mem_ellipticOrbits_iff z).mp he
   rw [hΓ.covolume_eq_two_pi_mul_signature, ENNReal.ofReal_eq_ofReal_iff

@@ -233,7 +233,7 @@ private def representationEquiv :
     | add a c ha hc => simp only [map_add, ha, hc]
     | single f r =>
       rw [cubicalChainModuleFinsuppEquiv_symm_single, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, map_smul, map_smul, map_smul, map_smul,
+        LinearEquiv.coe_toLinearMap, map_smul, map_smul, map_smul, map_smul,
         representation_liftingLocalSystem_lof_ofCube_point hp R Φ b, chainEquiv_lof_ofCube_point,
         chainEquiv_lof_ofCube_point]
       exact congrArg (r • ·) ((LocalCoefficientSystem.monodromyRepresentation_apply _ b g _).trans

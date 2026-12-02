@@ -39,7 +39,9 @@ divides `f` (`Polynomial.sum_rootMultiplicity_le_natDegree_of_pairwise_isUnit_su
 Finally, a nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a`
 occurs at least `k` times in `E` (`Polynomial.X_sub_C_pow_dvd_smul_multiset_prod_iff`), the root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
-its factors (`Polynomial.rootMultiplicity_multiset_prod`), and pushing a factorization
+its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
+nonzero polynomials is the sum of the mapped root sums of the factors
+(`Polynomial.sum_map_roots_prod`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`.
@@ -190,6 +192,14 @@ theorem rootMultiplicity_multiset_prod (a : R) (s : Multiset R[X]) (hs : ∀ p �
   classical
   rw [← count_roots, roots_multiset_prod s fun h0 ↦ hs 0 h0 rfl, Multiset.count_bind]
   simp [count_roots]
+
+/-- Over an integral domain, mapping the roots of a finite product of nonzero polynomials into an
+additive monoid and summing splits as the sum of the corresponding sums over the factors. -/
+theorem sum_map_roots_prod {ι M : Type*} [AddCommMonoid M] (s : Finset ι) (f : ι → R[X])
+    (hf : ∀ i ∈ s, f i ≠ 0) (g : R → M) :
+    ((∏ i ∈ s, f i).roots.map g).sum = ∑ i ∈ s, ((f i).roots.map g).sum := by
+  rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Multiset.map_bind, Multiset.sum_bind,
+    Finset.sum_eq_multiset_sum]
 
 /-- A nonzero multiple of `∏_{b ∈ E} (X - b)` is divisible by `(X - a)^k` exactly when `a` occurs
 at least `k` times in `E`. -/

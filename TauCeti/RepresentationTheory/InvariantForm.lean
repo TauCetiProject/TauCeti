@@ -276,7 +276,7 @@ theorem IsInvariantForm.comp_equiv_symm {H W : Type*} [Monoid H] [AddCommMonoid 
     have hE (v : V) : σ (f g) (E.toLinearEquiv v) = E.toLinearEquiv (ρ g v) := by
       rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.toLinearEquiv_apply]
       exact (Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g v).symm
-    simp only [BilinForm.comp_apply, LinearEquiv.coe_coe, hE, LinearEquiv.symm_apply_apply]
+    simp only [BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, hE, LinearEquiv.symm_apply_apply]
     exact hB.apply g s t
 
 /-- **An invariant form that every invariant form is a multiple of spans them all**: if each

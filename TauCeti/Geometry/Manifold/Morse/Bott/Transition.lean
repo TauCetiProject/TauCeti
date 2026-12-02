@@ -30,16 +30,18 @@ along which `f` is constant at each point:
 `f (H (t, v)) = f (Θ₁ v)` for all `t`
 (`exists_homotopy_normalForm_verticalLinearization`, in the namespace
 `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`). In particular the negative sphere bundle stays on
-the level `c - ε` and the negative disc bundle stays below the level `c`. This file does not state
-the consequence for the attaching maps, which needs further hypotheses: when the submanifold is
-compact and nondegenerate, `f` is smooth and the normal bundle carries a fibre metric, the small
-negative disc bundles lie in `W`
+the level `c - ε` and the negative disc bundle stays below the level `c`. The consequence for the
+attaching maps needs further hypotheses: when the submanifold is compact and nondegenerate, `f` is
+smooth and the normal bundle carries a fibre metric, the small negative disc bundles lie in `W`
 (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.exists_pos_negativeDiscBundle_subset`),
 so the homotopy restricts to a homotopy of the maps of pairs
 `(D_ε(ν⁻), S_ε(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` through which `Θ₁` and `Θ₀ ∘ L` attach the
-negative disc bundle. The vertical linearization preserves the normal Hessian
-(`normalHessian_verticalLinearization`, in the same namespace), so it maps the negative normal
-spaces to subspaces on which the normal Hessian is negative definite.
+negative disc bundle (`exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization`, in the
+namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`, in
+`TauCeti.Geometry.Manifold.Morse.Bott.Thom.Transition`). The vertical linearization preserves the
+normal Hessian (`normalHessian_verticalLinearization`, in the namespace
+`TauCeti.SmoothEmbedding.IsCriticalSubmanifold`), so it maps the negative normal spaces to
+subspaces on which the normal Hessian is negative definite.
 
 ## Main results
 

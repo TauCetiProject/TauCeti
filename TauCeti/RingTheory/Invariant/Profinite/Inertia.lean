@@ -85,12 +85,11 @@ theorem map_inertia_of_surjective_of_profinite (hf_surj : Function.Surjective f)
     obtain ⟨g, rfl⟩ : ∃ g' : stabilizer G q, f g' = g := by
       simpa using h_stab.ge (p.inertia_le_stabilizer hg)
     let φ : (S ⧸ q) ≃ₐ[R ⧸ p] (S ⧸ q) :=
-    { __ := Quotient.stabilizerHom q (q.under ℤ) G g
-      commutes' x := by
+    .ofCommutes (Quotient.stabilizerHom q (q.under ℤ) G g).toRingEquiv fun x ↦ by
         obtain ⟨x, rfl⟩ := Quotient.mk_surjective x
         specialize hg x
         rw [Submodule.mem_toAddSubgroup, over_def q p, mem_under, map_sub, hf, ← Quotient.eq] at hg
-        simpa }
+        simpa
     obtain ⟨g', hg'⟩ := Quotient.stabilizerHom_surjective_of_profinite (G := H) p q φ
     let v : stabilizer G q := ⟨g', g'.property⟩⁻¹ * g
     refine ⟨v, ?_, by simp [v, hf_ker]⟩
