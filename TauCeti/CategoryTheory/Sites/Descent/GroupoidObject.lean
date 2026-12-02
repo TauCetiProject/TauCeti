@@ -23,12 +23,13 @@ the sections of `R` over `U`, and whose pullback along `V ⟶ U` restricts secti
 the functor `GroupoidObject.fiberFunctor G : Cᵒᵖ ⥤ Cat`, so its comparison isomorphisms are given
 by equalities of functors.
 
-Its fibres are groupoids, and it is a prestack for a topology `J` whenever `R` is a sheaf and `X` is
-separated, in particular for a groupoid object in `J`-sheaves: for objects `x` and `y` over `S`, the
-presheaf of morphisms from `x` to `y` on `Over S` sends `T ⟶ S` to the sections `r` of `R` over
-`T` with `s r = x|_T` and `t r = y|_T`, the fibre of `(s, t) : R ⟶ X × X` over `(x, y)`.
-For sheaves `X` and `R`, its stackification is the quotient stack
-`[X/R]` (Stacks, Definition 78.20.1 (044Q), there for groupoids in algebraic spaces).
+Its fibres are groupoids, and it is a prestack for a topology `J` whenever `R` is a sheaf, in
+particular for a groupoid object in `J`-sheaves: for objects `x` and `y` over `S`, the presheaf of
+morphisms from `x` to `y` on `Over S` sends `T ⟶ S` to the sections `r` of `R` over `T` with
+`s r = x|_T` and `t r = y|_T`, the fibre of `(s, t) : R ⟶ X × X` over `(x, y)`. This is a sheaf
+because `X` is separated if `R` is (`GroupoidObject.isSeparated_X`). The stackification of the
+prestack is the quotient stack `[X/R]` (Stacks, Definition 78.20.1 (044Q), there for groupoids in
+algebraic spaces).
 
 The construction follows the discrete pseudofunctor `CategoryTheory.Pseudofunctor.ofPresheaf` of
 a presheaf of types (`TauCeti.CategoryTheory.Sites.Descent.Discrete`), which is likewise the
@@ -52,7 +53,7 @@ sheaves that need not be representable. For the action groupoid, `homEquiv_toPse
 * `TauCeti.CategoryTheory.GroupoidObject.presheafHomIso`: the presheaf of morphisms between two
   objects is the fibre of `(s, t)` over them.
 * `TauCeti.CategoryTheory.GroupoidObject.isPrestack_toPseudofunctor`: the pseudofunctor of a
-  groupoid object is a prestack if `X` is separated and `R` is a sheaf.
+  groupoid object is a prestack if `R` is a sheaf.
 * `CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid.homEquiv_toPseudofunctor_map`,
   `CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid.homEquiv_pullHom`: for the action groupoid of
   a sheaf of groups `G` acting on a sheaf of sets, pulling back a morphism restricts the section of
@@ -260,11 +261,11 @@ lemma presheafHomIso_inv_app_arr {S : C} (x y : (toPseudofunctor.{w'} G).obj (.m
     ((presheafHomIso x y).inv.app T r).arr = r.val :=
   (rfl)
 
-/-- The pseudofunctor of a groupoid object `(X, R)` is a prestack for `J` if `X` is separated and
-`R` is a sheaf, in particular for a groupoid object in `J`-sheaves of sets: the presheaves of
-morphisms are the fibres of `(s, t) : R ⟶ X × X`, which are then sheaves. -/
-theorem isPrestack_toPseudofunctor {J : GrothendieckTopology C} (hX : Presieve.IsSeparated J G.X)
-    (hR : Presieve.IsSheaf J G.R) : (toPseudofunctor.{w'} G).IsPrestack J where
+/-- The pseudofunctor of a groupoid object `(X, R)` is a prestack for `J` if `R` is a sheaf, in
+particular for a groupoid object in `J`-sheaves of sets: the presheaves of morphisms are the fibres
+of `(s, t) : R ⟶ X × X`, which are then sheaves because `X` is separated (`isSeparated_X`). -/
+theorem isPrestack_toPseudofunctor {J : GrothendieckTopology C} (hR : Presieve.IsSheaf J G.R) :
+    (toPseudofunctor.{w'} G).IsPrestack J where
   isSheaf {S} x y := by
     rw [isSheaf_iff_isSheaf_of_type]
     refine Presieve.isSheaf_iso (J.over S) (presheafHomIso x y).symm ?_
@@ -272,7 +273,7 @@ theorem isPrestack_toPseudofunctor {J : GrothendieckTopology C} (hX : Presieve.I
       (isSheaf_iff_isSheaf_of_type _ _).1
         (Sheaf.over ⟨G.R, (isSheaf_iff_isSheaf_of_type _ _).2 hR⟩ S).property
     refine (Subfunctor.isSheaf_iff _ hR').2 fun T r hr ↦ ?_
-    have hsep := hX _ ((J.mem_over_iff _).1 hr)
+    have hsep := isSeparated_X hR.isSeparated _ ((J.mem_over_iff _).1 hr)
     refine ⟨hsep.ext fun Y f hf ↦ ?_, hsep.ext fun Y f hf ↦ ?_⟩
     · exact (NatTrans.naturality_apply G.s f.op r).symm.trans
         (((Sieve.overEquiv_iff _ f).1 hf).1.trans
@@ -293,7 +294,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J
 /-- The pseudofunctor of the action groupoid of a sheaf of groups acting on a sheaf of sets is a
 prestack. -/
 instance isPrestack_toPseudofunctor : (toPseudofunctor.{w'} X.actionGroupoid).IsPrestack J :=
-  GroupoidObject.isPrestack_toPseudofunctor (isSheaf_X X).isSeparated (isSheaf_R X)
+  GroupoidObject.isPrestack_toPseudofunctor (isSheaf_R X)
 
 /-- Restricting a morphism of the groupoid of sections of the action groupoid restricts the
 corresponding section of the group. -/

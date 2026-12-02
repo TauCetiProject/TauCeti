@@ -28,8 +28,8 @@ The groupoid of sections over `U` is `GroupoidObject.Fiber G U`, with objects th
 over `U` and morphisms `x ⟶ y` the sections `r` of `R` over `U` with `s r = x` and `t r = y`.
 These fibres are the fibres of the pseudofunctor of `G`
 (`TauCeti.CategoryTheory.GroupoidObject.toPseudofunctor`, in
-`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject`). When `X` and `R` are sheaves it is a
-prestack, whose stackification is the quotient stack `[X/R]`.
+`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject`). When `R` is a sheaf it is a prestack,
+whose stackification is the quotient stack `[X/R]`.
 
 The basic example is the action groupoid `MulActionSheaf.actionGroupoid` of a sheaf of groups `G`
 acting on a sheaf of sets `X`: its presheaf of arrows is the sheaf `G × X`, with `(g, x)` an
@@ -38,12 +38,13 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
+* `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
 * `CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid X`: the action groupoid of a sheaf of sets
   with an action of a sheaf of groups, with `actionGroupoid.homEquiv` identifying its morphisms
-  `x ⟶ y` over `U` with the sections `g` of the group with `g • x = y`, and `isSheaf_X`,
-  `isSheaf_R` the sheaf conditions.
+  `x ⟶ y` over `U` with the sections `g` of the group with `g • x = y`, and `isSheaf_R` the sheaf
+  condition for its presheaf of arrows.
 
 ## References
 
@@ -134,6 +135,14 @@ lemma c_e' {U : Cᵒᵖ} (f : G.R.obj U) (y : G.X.obj U)
     (h : G.t.app U f = G.s.app U (G.e.app U y)) : G.c f (G.e.app U y) h = f := by
   obtain rfl : y = G.t.app U f := (G.s_e y).symm.trans h.symm
   exact G.c_e f
+
+variable {G} in
+/-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities
+`e : X ⟶ R` are a section of the source `s : R ⟶ X`. -/
+lemma isSeparated_X {J : GrothendieckTopology C} (hR : Presieve.IsSeparated J G.R) :
+    Presieve.IsSeparated J G.X := by
+  have : IsSplitMono G.e := .mk' ⟨G.s, by ext U x; simp⟩
+  exact fun _ S hS ↦ (hR S hS).of_mono G.e
 
 /-- The objects of the groupoid of sections of `G` over `U`: the sections of the presheaf of objects
 over `U`, lifted to the universe `max w w'` so that the groupoids can be the fibres of a
@@ -228,7 +237,7 @@ end TauCeti.CategoryTheory
 
 namespace CategoryTheory.Sheaf.MulActionSheaf
 
-open TauCeti.CategoryTheory
+open TauCeti.CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J GrpCat.{w}}
   (X : MulActionSheaf G)
@@ -288,17 +297,6 @@ variable {X}
 
 namespace actionGroupoid
 
-variable (X) in
-/-- The presheaf of objects of the action groupoid is a sheaf. -/
-lemma isSheaf_X : Presieve.IsSheaf J X.actionGroupoid.X :=
-  (isSheaf_iff_isSheaf_of_type _ _).1 X.sheaf.property
-
-variable (X) in
-/-- The presheaf of arrows of the action groupoid is a sheaf. -/
-lemma isSheaf_R : Presieve.IsSheaf J X.actionGroupoid.R :=
-  (isSheaf_iff_isSheaf_of_type _ _).1
-    (tensorProd_isSheaf J ((sheafCompose J (forget GrpCat.{w})).obj G) X.sheaf)
-
 /-- Restricting an arrow `(g, x)` of the action groupoid restricts both components. This lemma and
 the following ones, for the structure maps, are not `simp` lemmas because `simp` already proves
 them by unfolding the abbreviation `actionGroupoid`; use them with `rw`. -/
@@ -332,6 +330,19 @@ lemma c_apply {U : Cᵒᵖ} (a b : G.obj.obj U × X.sheaf.obj.obj U)
     (h : X.actionGroupoid.t.app U a = X.actionGroupoid.s.app U b) :
     X.actionGroupoid.c a b h = (b.1 * a.1, a.2) :=
   (rfl)
+
+variable (X) in
+/-- The presheaf of arrows of the action groupoid is a sheaf: it is isomorphic to the product of
+the underlying sheaf of sets of `G` and `X`. -/
+lemma isSheaf_R : Presieve.IsSheaf J X.actionGroupoid.R := by
+  -- The isomorphism is the identity on sections, since `A ⊗ B` is `A × B` for types `A` and `B`
+  -- (`types_tensorObj_def`); it is natural since both restriction maps are componentwise.
+  let i : ((sheafCompose J (forget GrpCat.{w})).obj G).obj ⊗ X.sheaf.obj ≅ X.actionGroupoid.R :=
+    NatIso.ofComponents (fun U ↦ Equiv.toIso (Equiv.refl (G.obj.obj U × X.sheaf.obj.obj U)))
+      (fun f ↦ by
+        refine ConcreteCategory.hom_ext _ _ fun a ↦ ?_
+        exact (tensor_apply _ _ a).trans (R_map_apply f a).symm)
+  exact Presieve.isSheaf_iso J i ((isSheaf_iff_isSheaf_of_type _ _).1 (tensorProd_isSheaf J _ _))
 
 /-- A morphism `x ⟶ y` of the groupoid of sections of the action groupoid over `U` is a section
 `g` of the group over `U` with `g • x = y`. -/
