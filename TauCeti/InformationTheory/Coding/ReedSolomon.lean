@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.InformationTheory.Coding.Basic
+public import TauCeti.InformationTheory.Coding.EuclideanDual
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
-import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -24,6 +25,13 @@ of degree less than `k` vanishes at fewer than `k` of the points. So the evaluat
 on these polynomials when some `k` coordinates have distinct points and nonzero multipliers, and
 for `1 ≤ k ≤ n` every nonzero word of the code has weight at least `n - k + 1`. Over a field the
 code with `n ≤ k` is the whole space.
+
+Over a field, with distinct points and nonzero multipliers, the Euclidean dual of `grsCode a v k`
+is the generalized Reed–Solomon code on the same points with parameter `n - k` and multipliers
+`u i = (v i * ∏_{j ≠ i} (a i - a j))⁻¹`, that is `(v i)⁻¹` times the nodal weight
+`Lagrange.nodalWeight univ a i`. For `p` of degree less than `k` and `r` of degree less than
+`n - k` the coefficient of `X ^ (n - 1)` in `p * r` vanishes, and by Lagrange interpolation
+(`Lagrange.coeff_eq_sum`) it is the dot product of the two words; the dimensions then agree.
 
 ## Main results
 
@@ -43,11 +51,16 @@ code with `n ≤ k` is the whole space.
 * `TauCeti.le_hammingMinDist_grsCode`: for `1 ≤ k ≤ n` the minimum distance is at least
   `n - k + 1`.
 * `TauCeti.grsCode_eq_top`: over a field, for `n ≤ k` the code is the whole space.
+* `TauCeti.grsCode_le_euclideanDual`: the code with parameter `n - k` and the dual multipliers is
+  orthogonal to the code with parameter `k`.
+* `TauCeti.euclideanDual_grsCode`: the Euclidean dual of a generalized Reed–Solomon code is the
+  generalized Reed–Solomon code on the same points with parameter `n - k` and the dual
+  multipliers.
 
 ## References
 
 * V. Guruswami, A. Rudra and M. Sudan, *Essential Coding Theory*, Definition 5.2.1,
-  Theorem 5.2.4 and Exercise 5.10.
+  Theorem 5.2.4 and Exercise 5.10 (part 2 for the dual).
 -/
 
 public section
@@ -184,5 +197,61 @@ theorem grsCode_eq_top {F ι : Type*} [Field F] [Fintype ι] {a v : ι → F}
     rw [finrank_grsCode ha hv le_rfl, Module.finrank_fintype_fun_eq_card]
   rw [eq_top_iff, ← hn]
   exact grsCode_mono hk
+
+section Dual
+
+variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι] {a v : ι → F}
+
+/-- The generalized Reed–Solomon code with points `a`, parameter `n - k` and multipliers
+`u i = (v i)⁻¹ * Lagrange.nodalWeight univ a i = (v i * ∏_{j ≠ i} (a i - a j))⁻¹` is orthogonal
+to the code with points `a`, parameter `k` and multipliers `v`, when the points are distinct and
+the multipliers `v i` nonzero. -/
+theorem grsCode_le_euclideanDual (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0) (k : ℕ) :
+    grsCode a (fun i ↦ (v i)⁻¹ * Lagrange.nodalWeight Finset.univ a i) (Fintype.card ι - k) ≤
+      (grsCode a v k).euclideanDual := by
+  rintro _ hx
+  obtain ⟨r, hr, rfl⟩ := mem_grsCode_iff.1 hx
+  refine Submodule.mem_euclideanDual.2 fun _ hy ↦ ?_
+  obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 hy
+  -- The product `p * r` has degree less than `n - 1`.
+  have hpr : p * r ∈ degreeLT F (Fintype.card ι - 1) := by
+    rcases eq_or_ne p 0 with rfl | hp0
+    · simp
+    rcases eq_or_ne r 0 with rfl | hr0
+    · simp
+    have hpk := (natDegree_lt_iff_degree_lt hp0).2 (mem_degreeLT.1 hp)
+    have hrk := (natDegree_lt_iff_degree_lt hr0).2 (mem_degreeLT.1 hr)
+    exact mul_mem_degreeLT_of_natDegree_le (k := k - 1) (by omega) (by omega)
+      (by rwa [show Fintype.card ι - 1 - (k - 1) = Fintype.card ι - k by omega])
+  -- By Lagrange interpolation at the `n` distinct points, its coefficient of `X ^ (n - 1)`, which
+  -- is `0`, is the dot product of the two words.
+  have hcoeff := Lagrange.coeff_eq_sum (s := Finset.univ) ha.injOn
+    ((mem_degreeLT.1 hpr).trans_le (by exact_mod_cast Nat.sub_le _ _))
+  rw [Finset.card_univ, coeff_eq_zero_of_degree_lt (mem_degreeLT.1 hpr)] at hcoeff
+  rw [hcoeff, dotProduct]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [grsEval_apply, grsEval_apply, eval_mul, Lagrange.nodalWeight, Finset.prod_inv_distrib]
+  field_simp [hv i]
+
+/-- The Euclidean dual of the generalized Reed–Solomon code with distinct points `a`, nonzero
+multipliers `v` and parameter `k` is the generalized Reed–Solomon code with the same points,
+parameter `n - k` and multipliers
+`u i = (v i)⁻¹ * Lagrange.nodalWeight univ a i = (v i * ∏_{j ≠ i} (a i - a j))⁻¹`. -/
+theorem euclideanDual_grsCode (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0) (k : ℕ) :
+    (grsCode a v k).euclideanDual =
+      grsCode a (fun i ↦ (v i)⁻¹ * Lagrange.nodalWeight Finset.univ a i) (Fintype.card ι - k) := by
+  rcases le_total (Fintype.card ι) k with hk | hk
+  · -- The code is the whole space, its dual is zero and `n - k = 0`.
+    rw [grsCode_eq_top ha hv hk, Submodule.euclideanDual_top_eq_bot, Nat.sub_eq_zero_of_le hk,
+      grsCode_zero]
+  -- Both codes have dimension `n - k`.
+  refine (Submodule.eq_of_le_of_finrank_eq (grsCode_le_euclideanDual ha hv k) ?_).symm
+  have := Submodule.finrank_add_finrank_euclideanDual (grsCode a v k)
+  rw [finrank_grsCode ha hv hk] at this
+  rw [finrank_grsCode ha (fun i ↦ mul_ne_zero (inv_ne_zero (hv i))
+    (Lagrange.nodalWeight_ne_zero ha.injOn (Finset.mem_univ i))) (Nat.sub_le _ _)]
+  omega
+
+end Dual
 
 end TauCeti
