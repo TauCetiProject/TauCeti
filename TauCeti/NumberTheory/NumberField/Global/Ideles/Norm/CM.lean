@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
@@ -45,47 +44,14 @@ open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
 
-/-- The ideles of relative norm one over the maximal real subfield. For a CM field this is the
-subgroup of adelic points of its norm-one torus. -/
-noncomputable def cmNormOneIdeles (E : Type) [Field E] [NumberField E] :
-    Subgroup (IdeleGroup (𝓞 E) E) := normOneIdeles (maximalRealSubfield E) E
-
-variable {E : Type} [Field E] [NumberField E]
-
-/-- An idele belongs to `cmNormOneIdeles` exactly when its relative norm is one. -/
-theorem mem_cmNormOneIdeles_iff_ideleNormMap_eq_one {x : IdeleGroup (𝓞 E) E} :
-    x ∈ cmNormOneIdeles E ↔ ideleNormMap (maximalRealSubfield E) E x = 1 :=
-  mem_normOneIdeles_iff
-
-variable [IsCMField E]
-
-/-- The adelic points of the CM norm-one torus are exactly the ideles with `x * conj(x) = 1`. -/
-@[simp]
-theorem mem_cmNormOneIdeles_iff {x : IdeleGroup (𝓞 E) E} :
-    x ∈ cmNormOneIdeles E ↔ x * (complexConj E • x) = 1 := by
-  rw [mem_cmNormOneIdeles_iff_ideleNormMap_eq_one]
-  have h := ideleExtension_ideleNormMap_of_algebraMap_norm_eq_prod (maximalRealSubfield E) E E
-    ![RingEquiv.refl E, (complexConj E).toRingEquiv]
-    (fun a ↦ by simpa [Fin.prod_univ_two] using algebraMap_norm_eq_mul_complexConj a) x
-  rw [← (ideleExtension_injective (maximalRealSubfield E) E).eq_iff, map_one, h]
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    ideleExtension_self, MonoidHom.id_apply, adeleEquiv_refl]
-  have hone : Units.map (RingEquiv.refl (AdeleRing (𝓞 E) E)).toMonoidHom x = x :=
-    Units.ext (RingEquiv.refl_apply _ _)
-  have hconj : Units.map (adeleEquiv E E (complexConj E).toRingEquiv).toMonoidHom x =
-      complexConj E • x := by
-    apply Units.ext
-    rw [coe_idele_smul, adeleGaloisAction_apply]
-    rfl
-  rw [hone, hconj]
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- **Norm-one ideles have module one.** An idele `x` of a CM field with `x * conj(x) = 1` has
 idele norm `1`: its relative norm to the maximal real subfield is `1`, and the relative norm
 preserves the idele norm. -/
 theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E) E}
     (hx : x * (complexConj E • x) = 1) : ideleNorm x = 1 := by
-  have h : ideleNormMap (maximalRealSubfield E) E x = 1 :=
-    mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp (mem_cmNormOneIdeles_iff.mpr hx)
+  have h := (ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) x).mpr hx
   rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
 
 /-- **The finite part of a CM idele norm.** For an idele `y` of a CM field `L`, the finite part of
@@ -108,7 +74,8 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
 
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/
-noncomputable def ideleDivConj : IdeleGroup (𝓞 E) E →ₜ* cmNormOneIdeles E where
+noncomputable def ideleDivConj :
+    IdeleGroup (𝓞 E) E →ₜ* normOneIdeles (maximalRealSubfield E) E where
   toMonoidHom := normOneIdeleDivSmul (complexConj E)
   continuous_toFun := continuous_induced_rng.2 <|
     (continuous_id.div' (continuous_idele_smul (complexConj E))).congr
@@ -125,12 +92,13 @@ theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) :=
   intro ⟨x, hx⟩
   obtain ⟨y, hy⟩ := (ideleNormMap_eq_one_iff_exists_div_smul (σ := complexConj E)
     (fun τ ↦ by simp [zpowers_complexConj_eq_top]) x).1
-      (mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.1 hx)
+      (mem_normOneIdeles_iff.mp hx)
   exact ⟨y, Subtype.ext ((coe_ideleDivConj_apply y).trans hy)⟩
 
 /-- Pullback along `ideleDivConj` distinguishes continuous characters of the norm-one torus. -/
 theorem injective_comp_ideleDivConj {A : Type*} [Monoid A] [TopologicalSpace A] :
-    Function.Injective fun χ : cmNormOneIdeles E →ₜ* A ↦ χ.comp ideleDivConj := by
+    Function.Injective fun χ : normOneIdeles (maximalRealSubfield E) E →ₜ* A ↦
+      χ.comp ideleDivConj := by
   intro χ ψ h
   ext x
   obtain ⟨y, rfl⟩ := ideleDivConj_surjective x
@@ -138,7 +106,7 @@ theorem injective_comp_ideleDivConj {A : Type*} [Monoid A] [TopologicalSpace A] 
 
 /-- To obtain the finite part of an adelic point of the norm-one torus, it suffices to divide
 a finite idele by its conjugate. -/
-theorem exists_finiteIdele_div_conj_eq (x : cmNormOneIdeles E) :
+theorem exists_finiteIdele_div_conj_eq (x : normOneIdeles (maximalRealSubfield E) E) :
     ∃ y : (FiniteAdeleRing (𝓞 E) E)ˣ,
       y / Units.map (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) y =
         IdeleGroup.toFiniteIdele (𝓞 E) E x := by

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.FiniteAdele
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.GaloisAction
-public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Algebra.Algebra.Equiv
 
@@ -485,40 +484,6 @@ private theorem valued_ideleFiniteCoord_smul [NumberField K] (σ : L ≃ₐ[K] L
     semilocalEquiv_finiteAdeleSemilocalHom] at hw
   rw [coe_ideleFiniteCoord, coe_idele_smul, adeleGaloisAction_apply, adeleEquiv_snd,
     ← hw, valued_completionCongr, coe_ideleFiniteCoord]
-
-/-- The order of the finite component of `σ • x` at `w` is the order of `x` at `σ⁻¹ • w`. -/
-@[simp]
-theorem adicOrd_toFiniteIdele_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L)
-    (w : HeightOneSpectrum (𝓞 L)) :
-    FiniteAdeleRing.adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L (σ • x)) w =
-      FiniteAdeleRing.adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L x) (σ⁻¹ • w) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
-  let v := w.under (𝓞 K)
-  have hv : (σ⁻¹ • w).under (𝓞 K) = v := under_smul _ _
-  let w' : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} :=
-    ⟨σ⁻¹ • w, hv ▸ inferInstance⟩
-  have h := valued_ideleFiniteCoord_smul σ x ⟨w, inferInstance⟩ w' (by
-    simp [w', ← asIdeal_smul, smul_inv_smul])
-  rw [IdeleGroup.adicOrd_toFiniteIdele, IdeleGroup.adicOrd_toFiniteIdele]
-  exact congrArg (fun a ↦ -WithZero.log a) h
-
-open IsDedekindDomain.FiniteAdeleRing in
-/-- An idele with opposite orders at Galois-translated places is a quotient by a Galois
-translate modulo ideles that are units at every finite place. Only the finite orders are
-constrained, not the idele itself. -/
-theorem exists_div_smul_div_mem_sIdeles_empty (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L)
-    (hx : ∀ w, adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L x) w +
-      adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L x) (σ⁻¹ • w) = 0) :
-    ∃ y : IdeleGroup (𝓞 L) L, x / (y / σ • y) ∈ sIdeles L (∅ : Set (HeightOneSpectrum (𝓞 K))) := by
-  obtain ⟨y, hy⟩ := x.exists_adicOrd_toFiniteIdele_eq_max
-  refine ⟨y, mem_sIdeles_iff.mpr fun w _ ↦ ?_⟩
-  have hz : adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L (x / (y / σ • y))) w = 0 := by
-    simp only [div_eq_mul_inv, map_mul, map_inv, adicOrd_mul, adicOrd_inv,
-      adicOrd_toFiniteIdele_smul, hy]
-    have := hx w
-    omega
-  exact (IdeleGroup.adicOrd_toFiniteIdele_eq_zero_iff _ w).mp hz
 
 /-- **The `S`-ideles are stable under the Galois action.** Since `S` is a set of places of `K`,
 the places of `L` not above `S` are permuted by `Aut(L/K)`. -/

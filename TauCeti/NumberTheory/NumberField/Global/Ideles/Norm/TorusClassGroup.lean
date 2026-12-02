@@ -9,19 +9,19 @@ public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 
 /-!
 # Unramified classes of norm-one ideles in a quadratic extension
 
 The unramified class group of the norm-one torus is a quotient of the ordinary ideal
-class group of the quadratic field. The needed surjectivity modulo integral ideles
-can be seen directly on divisors: the norm-one condition pairs opposite valuations
-at conjugate places, and the positive part of the divisor gives a preimage.
+class group of the quadratic field. Hilbert 90 on finite ideles supplies a preimage
+of the finite component of a norm-one idele, which suffices modulo integral ideles.
 
 The class-group comparison is that of `New.card_u1_classGroup_dvd_classNumber` in
 `Lib/ClassField/HeckeCharacter/Basic` of [grh-lean](https://github.com/lsernau/grh-lean)
-at revision `72fead1`. The proof here uses valuations in place of idelic Hilbert 90.
+at revision `72fead1`.
 -/
 
 public section
@@ -123,16 +123,25 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   have hx := (ideleNormMap_eq_one_iff_mul_smul_eq_one hσ (x : I)).mp
     (mem_normOneIdeles_iff.mp x.property)
-  obtain ⟨y, hy⟩ := exists_div_smul_div_mem_sIdeles_empty σ x fun w ↦ by
-    simpa only [map_mul, adicOrd_mul, adicOrd_toFiniteIdele_smul, map_one, adicOrd_one] using
-      congrArg (fun z : I ↦ adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L z) w) hx
+  let f := IdeleGroup.toFiniteIdele (𝓞 L) L
+  obtain ⟨a, ha⟩ := (σ.exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_prod_range_orderOf
+      (f x)).mpr (by
+    rw [Algebra.IsQuadraticExtension.orderOf_algEquiv_eq_two K L hσ,
+      Finset.prod_range_succ, Finset.prod_range_one, pow_zero, pow_one,
+      ← toFiniteIdele_smul, ← toFiniteIdele_smul, one_smul, ← map_mul, hx, map_one])
+  let y := IdeleGroup.ofFiniteIdele (𝓞 L) L a
   refine ⟨classOfIdele y, ?_⟩
   rw [MonoidHom.comp_apply, toClassGroup_apply, normOneClassGroupHom_apply]
   apply QuotientGroup.eq.mpr
   apply mem_normOneClassSubgroup_of_mem_sIdeles
-  rw [Subgroup.coe_mul, Subgroup.coe_inv, coe_normOneIdeleDivSmul_apply]
-  rw [mul_comm]
-  simpa only [div_eq_mul_inv] using hy
+  -- Agreement of the finite parts makes the quotient a unit at every finite place.
+  have hy : f (y / σ • y) = f x := by
+    rw [map_div, toFiniteIdele_smul, IdeleGroup.toFiniteIdele_ofFiniteIdele (a := a)]
+    exact ha
+  refine mem_sIdeles_iff.mpr fun w _ ↦ ?_
+  rw [coe_ideleFiniteCoord, ← IdeleGroup.coe_toFiniteIdele, Subgroup.coe_mul, Subgroup.coe_inv,
+    coe_normOneIdeleDivSmul_apply, map_mul, map_inv, hy, inv_mul_cancel, Units.val_one]
+  exact map_one _
 
 /-- The unramified norm-one class group of a quadratic extension is finite. -/
 instance [Algebra.IsQuadraticExtension K L] : Finite (N ⧸ normOneClassSubgroup K L) := by
