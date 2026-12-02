@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Exp.RadialProfile
+public import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Conformal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.CentredBall.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Norm
@@ -35,7 +35,7 @@ sphere `{|x - c| = R}` is strictly convex for `ĝ` exactly when `b′(R) > 0`
 `{|x - c| = r}`, `0 < r ≤ 1`, is strictly convex exactly when `b′ > 0` on `(0, 1]`, the
 Herglotz condition. A sphere with `b′(R) = 0` has `II^ĝ = 0`: for `φ(s) = s² - 2s` the sphere
 of radius `1/√2`
-(`TauCeti.boundarySecondFundamentalForm_closedBallSublevel_rescale_sq_sub_two_mul_eq_zero`).
+(`TauCeti.boundarySecondFundamentalForm_closedBallSublevel_rescale_radial_sq_sub_two_mul_eq_zero`).
 
 ## References
 
@@ -212,7 +212,7 @@ theorem isStrictlyConvexAt_closedBallSublevel_rescale_radial_iff [NeZero n] {φ 
 /-- **Check: a totally geodesic inner sphere.** For `φ(s) = s² - 2s`, `b′(r) = e^{r⁴ - 2r²}
 (2r² - 1)²` vanishes at `r = 1/√2`, and the sphere of radius `1/√2` about `c` has `II^ĝ = 0` for
 `ĝ = e^{2φ(|x - c|²)} g`. -/
-theorem boundarySecondFundamentalForm_closedBallSublevel_rescale_sq_sub_two_mul_eq_zero
+theorem boundarySecondFundamentalForm_closedBallSublevel_rescale_radial_sq_sub_two_mul_eq_zero
     (hR' : R = 1 / √2)
     (q : letI := closedBallSublevelChartedSpace c hR hn
       (𝓡∂ (n + 1)).boundary {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)})
@@ -221,19 +221,19 @@ theorem boundarySecondFundamentalForm_closedBallSublevel_rescale_sq_sub_two_mul_
     haveI := isManifold_closedBallSublevel c hR hn
     have hN : ContDiff ℝ ∞ fun y : E ↦ ‖y - c‖ ^ 2 := (contDiff_id.sub contDiff_const).norm_sq ℝ
     have hΦ : ContDiff ℝ ∞
-        fun y : E ↦ Real.exp (2 * (‖y - c‖ ^ 2 * ‖y - c‖ ^ 2 - 2 * ‖y - c‖ ^ 2)) :=
-      (contDiff_const.mul ((hN.mul hN).sub (contDiff_const.mul hN))).exp
+        fun y : E ↦ Real.exp (2 * ((‖y - c‖ ^ 2) ^ 2 - 2 * ‖y - c‖ ^ 2)) :=
+      (contDiff_const.mul ((hN.pow 2).sub (contDiff_const.mul hN))).exp
     letI := closedBallSublevelRescaledRiemannianBundle c hR hn hΦ fun _ _ ↦ Real.exp_pos _
     haveI := isContMDiffRiemannianBundle_closedBallSublevelRescaled c hR hn hΦ
       fun _ _ ↦ Real.exp_pos _
     boundarySecondFundamentalForm q u w) = 0 := by
-  have hφ : DifferentiableAt ℝ (fun s : ℝ ↦ s * s - 2 * s) (R ^ 2) := by fun_prop
+  have hφ : DifferentiableAt ℝ (fun s : ℝ ↦ s ^ 2 - 2 * s) (R ^ 2) := by fun_prop
   refine (boundarySecondFundamentalForm_closedBallSublevel_rescale_radial c hR hn _ hφ
     (fun _ ↦ rfl) q u w).trans ?_
   have hR2 : R ^ 2 = 1 / 2 := by rw [hR', div_pow, Real.sq_sqrt (by norm_num), one_pow]
-  have hd : deriv (fun s : ℝ ↦ s * s - 2 * s) (R ^ 2) = -1 := by
-    have : HasDerivAt (fun s : ℝ ↦ s * s - 2 * s) (1 * (R ^ 2) + (R ^ 2) * 1 - 2 * 1) (R ^ 2) :=
-      ((hasDerivAt_id' _).mul (hasDerivAt_id' _)).sub ((hasDerivAt_id' _).const_mul 2)
+  have hd : deriv (fun s : ℝ ↦ s ^ 2 - 2 * s) (R ^ 2) = -1 := by
+    have : HasDerivAt (fun s : ℝ ↦ s ^ 2 - 2 * s) (↑2 * (R ^ 2) ^ (2 - 1) - 2 * 1) (R ^ 2) :=
+      (hasDerivAt_pow 2 _).sub ((hasDerivAt_id' _).const_mul 2)
     rw [this.deriv, hR2]
     norm_num
   have h0 : (1 + 2 * R ^ 2 * -1 : ℝ) = 0 := by
