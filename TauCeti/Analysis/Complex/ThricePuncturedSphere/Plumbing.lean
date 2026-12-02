@@ -63,6 +63,9 @@ maps on the plumbed sphere is computed.
 * `TauCeti.ThricePuncturedSphere.Puncture.aedisjoint_truncation_inter_image`: in real coordinates,
   the part `s_q ≤ L/2` of the truncation `S_R` of `S` and the image under the plumbing map of the
   part `-s_∞ ≤ L/2` of the truncation `S_R` of `S'` meet only in the null circle `s_q = L/2`.
+* `TauCeti.ThricePuncturedSphere.Puncture.disjoint_truncation_image_plumbingMap_closedBall`: for
+  `R + ρ < L` the truncation `S_R` of `S` and the image of the disc `‖w‖ ≤ 2 exp (2πρ)` of the
+  plane are disjoint.
 
 * `TauCeti.ThricePuncturedSphere.Puncture.contDiff_plumbingMap`,
   `TauCeti.ThricePuncturedSphere.Puncture.contDiff_realChart_plumbingMap`: the plumbing map is
@@ -345,6 +348,26 @@ theorem re_endCoord_inf_sub_endCenter_div (q : Puncture) (L : ℝ) {w : ℂ}
     (inf.endCoord ((w - q.endCenter) / q.plumbingFactor L)).re = (q.endCoord w).re - L := by
   have h := re_endCoord_plumbingMap q L (q.sub_endCenter_div_plumbingFactor_ne_zero L hw)
   rw [plumbingMap_sub_endCenter_div] at h
+  linarith
+
+/-- **A truncation and a plumbed disc are disjoint.** For a finite end `q` and `R + ρ < L`, the
+truncation `S_R` of the receiving thrice-punctured sphere and the image under the plumbing map of
+the closed disc `‖w‖ ≤ 2 exp (2πρ)` of the inserted plane are disjoint. The center `0` of the disc
+goes to the puncture `c_q`, which is not in `S_R`. Any other point of the disc lies outside the
+circle `s = -ρ` of the end at `∞` (`lt_neg_re_endCoord_inf_iff`), so its image has longitudinal
+coordinate at least `L - ρ > R` on the end `q` (`re_endCoord_plumbingMap`). -/
+theorem disjoint_truncation_image_plumbingMap_closedBall {q : Puncture} (hq : q ≠ inf)
+    {R ρ L : ℝ} (hRL : R + ρ < L) :
+    Disjoint (truncation R) (q.plumbingMap L '' Metric.closedBall 0 (2 * exp (2 * π * ρ))) := by
+  refine Set.disjoint_left.2 fun w hw ⟨w', hw', hww'⟩ ↦ ?_
+  obtain ⟨hw0, hw1, hR⟩ := mem_truncation.1 hw
+  rcases eq_or_ne w' 0 with rfl | hw'0
+  · exact ne_endCenter ⟨hw0, hw1⟩ q (by rw [← hww', plumbingMap_zero])
+  have hρ : -(inf.endCoord w').re ≤ ρ :=
+    not_lt.1 fun h ↦ (not_lt.2 (mem_closedBall_zero_iff.1 hw'))
+      ((lt_neg_re_endCoord_inf_iff hw'0).1 h)
+  have h := hR q
+  rw [endSign_eq_one hq, one_mul, ← hww', re_endCoord_plumbingMap q L hw'0] at h
   linarith
 
 /-- **The plumbing map on discs.** At a positive end `q`, undoing the plumbing map of neck length
