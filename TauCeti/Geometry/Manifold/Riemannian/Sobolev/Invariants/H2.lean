@@ -8,22 +8,15 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H2
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Invariants
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.CompLp
 
 /-!
-# Isometries and the `H²` realization of the Laplacian
+# Group actions by isometries and the `H²` realization of the Laplacian
 
-Let `M` and `N` be closed manifolds modelled on `ℝⁿ`, `n ≠ 0`, with smooth Riemannian metrics, and
-write `Δ_M` and `Δ_N` for the `H²` realizations of the complexified operators `-Δ` on complex
-`L²` (`TauCeti.chartSobolevRealization`), with domains the Sobolev spaces `H²(M)` and `H²(N)` of
-arbitrary chart partitions. This file shows that they are natural under Riemannian isometries, and
-that the invariant functions of a finite group of isometries reduce them.
+Let `M` be a closed manifold modelled on `ℝⁿ`, `n ≠ 0`, with a smooth Riemannian metric, and write
+`Δ_M` for the `H²` realization of the complexified operator `-Δ` on complex `L²`
+(`TauCeti.chartSobolevRealization`), with domain the Sobolev space `H²(M)` of an arbitrary chart
+partition. This file shows that the invariant functions of a finite group of isometries reduce it.
 
-* A Riemannian isometry `Φ : M → N` transports `Δ_N` to `Δ_M`: `(f ∘ Φ, g ∘ Φ)` lies on the graph
-  of `Δ_M` exactly when `(f, g)` lies on the graph of `Δ_N`
-  (`TauCeti.Manifold.SobolevH1.mem_graph_chartSobolevRealization_compMeasurePreserving_iff`). So
-  `f ∘ Φ ∈ H²(M)` exactly when `f ∈ H²(N)`
-  (`TauCeti.Manifold.SobolevH1.compMeasurePreserving_mem_domain_chartSobolevRealization_iff`).
 * For a group `G` acting on `M` by smooth maps preserving the metric, each unitary
   `f ↦ f (g⁻¹ • ·)` of `L²(M)` (`TauCeti.lpKoopman`) preserves `H²(M)` and commutes with `Δ_M`
   (`TauCeti.Manifold.SobolevH1.intertwines_chartSobolevRealization_lpKoopman`).
@@ -33,12 +26,8 @@ that the invariant functions of a finite group of isometries reduce them.
   part, the restriction of `Δ_M` to `L²(M)^G`, has compact resolvent
   (`TauCeti.Manifold.SobolevH1.hasCompactResolvent_chartSobolevRealization_restrict_invariants`).
 
-All of this is deduced from the corresponding statements for the form realization `Δ⁺` on real
-`L²` (`TauCeti.Manifold.SobolevH1.mem_graph_negLaplacian_compMeasurePreserving_iff`), since `Δ_M` is
-its complexification
-(`TauCeti.Manifold.SobolevH1.mem_graph_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp`) and
-composition with an isometry commutes with taking real and imaginary parts
-(`ContinuousLinearMap.compLp_compMeasurePreserving`).
+The first statement follows from the naturality of `Δ_M` under Riemannian isometries
+(`TauCeti.Manifold.SobolevH1.mem_graph_chartSobolevRealization_compMeasurePreserving_iff`).
 
 ## References
 
@@ -68,56 +57,6 @@ variable {n : ℕ} [NeZero n]
   (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
 
 attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
-
-section Isometry
-
-variable {N : Type*} [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N] [T2Space N]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N] [CompactSpace N] [MeasurableSpace N] [BorelSpace N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) y)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun y : N ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) y)]
-  {ι' : Type*} [Fintype ι'] {c' : ι' → OpenPartialHomeomorph N (CoordinateSpace n)}
-  (hc' : ∀ i, c' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ N)
-  (ψ' : ∀ i, 𝓓(⟨(c' i).target, (c' i).open_target⟩, ℝ))
-  (hψ' : ∀ y, ∑ i, (c' i).cutoffPullback (hc' i) (ψ' i) 1 y = 1)
-
-/-- **Isometries transport the `H²` realization of the Laplacian.** For a Riemannian isometry
-`Φ : M → N` and complex `f, g ∈ L²(N)`, the pair `(f ∘ Φ, g ∘ Φ)` lies on the graph of the `H²`
-realization `Δ_M` of the complexified operator `-Δ` exactly when `(f, g)` lies on the graph of
-`Δ_N`. -/
-theorem mem_graph_chartSobolevRealization_compMeasurePreserving_iff
-    (Φ : RiemannianIsometry 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) M N)
-    {f g : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) N)} :
-    (Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume f,
-        Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume g) ∈
-          (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-            (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-            zero_le_two).graph ↔
-      (f, g) ∈ (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc' ψ' hψ'
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) N))
-        zero_le_two).graph := by
-  simp only [mem_graph_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp,
-    ContinuousLinearMap.compLp_compMeasurePreserving,
-    mem_graph_negLaplacian_compMeasurePreserving_iff]
-
-/-- **Isometries preserve `H²`.** For a Riemannian isometry `Φ : M → N` and complex `f ∈ L²(N)`,
-`f ∘ Φ` lies in the domain `H²(M)` of the `H²` realization of the complexified operator `-Δ` on `M`
-exactly when `f` lies in `H²(N)`. -/
-theorem compMeasurePreserving_mem_domain_chartSobolevRealization_iff
-    (Φ : RiemannianIsometry 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) M N)
-    {f : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) N)} :
-    Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume f ∈
-        (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-          (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-          zero_le_two).domain ↔
-      f ∈ (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc' ψ' hψ'
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) N))
-        zero_le_two).domain := by
-  simp only [mem_domain_chartSobolevRealization_iff_reCLM_compLp_imCLM_compLp,
-    ContinuousLinearMap.compLp_compMeasurePreserving,
-    compMeasurePreserving_mem_domain_negLaplacian_iff]
-
-end Isometry
 
 section Group
 
