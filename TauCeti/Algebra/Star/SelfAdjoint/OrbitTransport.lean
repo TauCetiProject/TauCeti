@@ -21,9 +21,8 @@ the remaining points of each orbit.
 
 Concretely, using the periodic-orbit representative/index parameterization
 `Function.exists_periodicOrbit_representative_index`,
-`TauCeti.exists_isSelfAdjoint_along_periodicOrbits` (and its finite-permutation specialization
-`Equiv.exists_isSelfAdjoint_along_orbits`) handles any family of maps `θ a : B → A a` into star
-monoids intertwining `T : B → B` with unit-preserving transition maps `φ a : A a → A (f a)`.
+`TauCeti.exists_isSelfAdjoint_along_periodicOrbits` handles any family of maps `θ a : B → A a` into
+star monoids intertwining `T : B → B` with unit-preserving transition maps `φ a : A a → A (f a)`.
 Given a full-period witness `y : Y a`, `b : B` at every `a` with `θ a b` a unit and
 `star (θ a b) * ((ι a y).val * θ a (T^[minimalPeriod f a] b))` self-adjoint, the construction
 uses the witness and multiplier `y` only at the chosen representative of each orbit and sets the
@@ -91,24 +90,3 @@ theorem exists_isSelfAdjoint_along_periodicOrbits {α B : Type*} {A Y : α → T
     exact .star_mul_self _
 
 end TauCeti
-
-namespace Equiv
-
-/-- Specialization of `TauCeti.exists_isSelfAdjoint_along_periodicOrbits` to a permutation
-`τ : α ≃ α` of a finite type and affine-multiplicative transition maps
-`θ (τ a) (T b) = u (τ a) * g a (θ a b)`. -/
-theorem exists_isSelfAdjoint_along_orbits {α B : Type*} [Finite α] {A Y : α → Type*}
-    [∀ a : α, Monoid (A a)] [∀ a : α, StarMul (A a)] [∀ a : α, MulOneClass (Y a)]
-    (τ : α ≃ α) (θ : ∀ a : α, B → A a) (ι : ∀ a : α, Y a →* (A a)ˣ)
-    (g : ∀ a : α, A a →* A (τ a)) {u : ∀ a : α, A a} (hu : ∀ a : α, IsUnit (u a))
-    {T : B → B} (hT : ∀ (a : α) (b : B), θ (τ a) (T b) = u (τ a) * g a (θ a b))
-    (h_period : ∀ a : α, ∃ (y : Y a) (b : B), IsUnit (θ a b) ∧
-      IsSelfAdjoint (star (θ a b) * ((ι a y).val * θ a (T^[Function.minimalPeriod τ a] b)))) :
-    ∃ (y : ∀ a : α, Y a) (c : α → B), ∀ b : B, (∀ a : α, θ a b = θ a (c a)) → ∀ a : α,
-      IsUnit ((ι a (y a)).val * θ a (T b)) ∧
-        IsSelfAdjoint (star (θ a b) * ((ι a (y a)).val * θ a (T b))) :=
-  TauCeti.exists_isSelfAdjoint_along_periodicOrbits
-    (fun a ↦ τ.injective.mem_periodicPts a) θ ι (fun a x ↦ u (τ a) * g a x)
-    (fun a _ hx ↦ (hu (τ a)).mul (hx.map (g a))) hT h_period
-
-end Equiv
