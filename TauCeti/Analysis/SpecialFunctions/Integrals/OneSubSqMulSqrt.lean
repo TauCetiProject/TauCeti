@@ -19,7 +19,10 @@ proportional to `(A - κ y²)^(3/2)`.
 ## Main results
 
 * `TauCeti.integral_one_sub_sq_mul_sqrt_one_sub_sq`: the integral over `[-1, 1]`;
-* `TauCeti.integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq`: the integral over `[0, 1]`.
+* `TauCeti.integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq`: the integral over `[0, 1]`;
+* `TauCeti.integral_mul_sqrt_sub_mul_sq`: the volume `π A² / (4 √(a κ))` under
+  `A - a u² - κ y²` over the half-ellipse `a u² + κ y² ≤ A`, `y ≥ 0`, as an integral of its
+  slices in `y`.
 -/
 
 public section
@@ -58,5 +61,39 @@ theorem integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq :
   rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0) (hc.intervalIntegrable _ _)
     (hc.intervalIntegrable _ _), hsym] at hfull
   linarith
+
+/-- The volume under `A - a u² - κ y²` over the half-ellipse `a u² + κ y² ≤ A`, `y ≥ 0`, computed
+slice by slice: the slice at height `y` has area `(4 / 3) (A - κ y²) √((A - κ y²) / a)`, and the
+integral of these areas over `y ∈ [0, √(A / κ)]` is `π A² / (4 √(a κ))`. -/
+theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hA : 0 ≤ A) :
+    ∫ y in (0 : ℝ)..√(A / κ), 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a) =
+      π * A ^ 2 / (4 * √(a * κ)) := by
+  rcases hA.eq_or_lt with rfl | hA
+  · simp
+  -- rescale `y = Y s` with `κ Y² = A`
+  set Y := √(A / κ) with hY
+  have hY0 : 0 < Y := Real.sqrt_pos.2 (div_pos hA hκ)
+  have hκY : κ * Y ^ 2 = A := by
+    rw [hY, Real.sq_sqrt (div_nonneg hA.le hκ.le)]
+    field_simp
+  have hscale := intervalIntegral.integral_comp_mul_left
+    (fun y : ℝ ↦ 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a)) hY0.ne' (a := 0) (b := 1)
+  rw [mul_zero, mul_one] at hscale
+  have hfun : (fun s : ℝ ↦ 4 / 3 * (A - κ * (Y * s) ^ 2) * √((A - κ * (Y * s) ^ 2) / a)) =
+      fun s ↦ 4 / 3 * A * √(A / a) * ((1 - s ^ 2) * √(1 - s ^ 2)) := by
+    funext s
+    have h1 : A - κ * (Y * s) ^ 2 = A * (1 - s ^ 2) := by
+      rw [← hκY]
+      ring
+    rw [h1, mul_div_right_comm, Real.sqrt_mul (div_nonneg hA.le ha.le)]
+    ring
+  rw [hfun, intervalIntegral.integral_const_mul, integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq,
+    smul_eq_mul, eq_inv_mul_iff_mul_eq₀ hY0.ne'] at hscale
+  rw [← hscale]
+  have hsq : √(A / a) * Y = A / √(a * κ) := by
+    rw [hY, ← Real.sqrt_mul (div_nonneg hA.le ha.le), div_mul_div_comm,
+      Real.sqrt_div' _ (by positivity), ← sq, Real.sqrt_sq hA.le]
+  rw [show Y * (4 / 3 * A * √(A / a) * (3 * π / 16)) = π * A / 4 * (√(A / a) * Y) by ring, hsq]
+  field_simp
 
 end TauCeti

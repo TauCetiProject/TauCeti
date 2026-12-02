@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Int.Interval
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Basic
 import TauCeti.Algebra.QuadraticDiscriminant
@@ -40,6 +41,7 @@ decidable. Weighted, it counts the Hurwitz class number `TauCeti.hurwitzClassNum
 * `TauCeti.IsReducedForm.three_mul_a_sq_le_neg_discrim` and
   `TauCeti.IsReducedForm.neg_discrim_le_four_mul_c_sq`: the coefficients of a reduced form of
   discriminant `-D` satisfy `3 a² ≤ D ≤ 4 c²`.
+* `TauCeti.IsReducedForm.sqrt_div_two_le_c`: the real form `√D / 2 ≤ c` of the last bound.
 
 ## Implementation notes
 
@@ -183,13 +185,28 @@ theorem IsReducedForm.three_mul_a_sq_le_neg_discrim {f : BinaryQuadraticForm ℤ
   nlinarith [sq_le_sq' (abs_le.1 hba).1 (abs_le.1 hba).2, abs_nonneg f.b]
 
 /-- **The last coefficient of a reduced form**: if `f = a x² + b x y + c y²` is reduced, then
-`-disc f ≤ 4 c²`; for discriminant `-d < 0` this says `c ≥ √d / 2`. Equality needs `b = 0` and
-`a = c`; see `IsReducedForm.neg_discrim_lt_four_mul_c_sq` for the strict bound of a primitive
-form. -/
+`-disc f ≤ 4 c²`; for discriminant `-d < 0` this says `c ≥ √d / 2`
+(`IsReducedForm.sqrt_div_two_le_c`). Equality needs `b = 0` and `a = c`; see
+`IsReducedForm.neg_discrim_lt_four_mul_c_sq` for the strict bound of a primitive form. -/
 theorem IsReducedForm.neg_discrim_le_four_mul_c_sq {f : BinaryQuadraticForm ℤ}
     (hf : IsReducedForm f) : -f.discrim ≤ 4 * f.c ^ 2 := by
   obtain ⟨hba, hac, -⟩ := hf
   rw [BinaryQuadraticForm.discrim_def, discrim]
   nlinarith [abs_nonneg f.b, sq_nonneg f.b]
+
+/-- For a reduced form `f` of discriminant `-d`, `√d / 2 ≤ c`: the real form of
+`IsReducedForm.neg_discrim_le_four_mul_c_sq`. -/
+theorem IsReducedForm.sqrt_div_two_le_c {f : BinaryQuadraticForm ℤ} (hf : IsReducedForm f)
+    {d : ℕ} (hd : f.discrim = -d) : √d / 2 ≤ f.c := by
+  have h := hf.neg_discrim_le_four_mul_c_sq
+  rw [hd, neg_neg] at h
+  have hc : (0 : ℝ) ≤ f.c := by
+    exact_mod_cast (abs_nonneg f.b).trans (hf.1.trans hf.2.1)
+  have h' : (d : ℝ) ≤ (2 * f.c) ^ 2 := by
+    rw [mul_pow]
+    exact_mod_cast (by lia : (d : ℤ) ≤ 2 ^ 2 * f.c ^ 2)
+  have := Real.sqrt_le_sqrt h'
+  rw [Real.sqrt_sq (by positivity)] at this
+  linarith
 
 end TauCeti

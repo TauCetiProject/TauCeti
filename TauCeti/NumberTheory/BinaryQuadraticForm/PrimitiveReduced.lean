@@ -116,7 +116,7 @@ theorem IsReducedForm.neg_discrim_lt_four_mul_c_sq {f : BinaryQuadraticForm ℤ}
   · rw [hc, show f.a = 0 by lia] at hp
     simp at hp
   · rw [show f.c = f.a by lia, Int.gcd_zero_left] at hp
-    simp only [Int.gcd, Int.natAbs_natCast, Nat.gcd_self] at hp
+    rw [Int.gcd_def, Int.natAbs_natCast, Nat.gcd_self] at hp
     rw [hb, show f.c = f.a by lia, show f.a = 1 by omega]
     norm_num
 

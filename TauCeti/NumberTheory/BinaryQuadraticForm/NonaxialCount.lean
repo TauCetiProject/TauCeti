@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.SpecialFunctions.Integrals.OneSubSqMulSqrt
+import TauCeti.Analysis.SpecialFunctions.Integrals.ParabolaMidpointSum
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
 # The integrated nonaxial lattice-point count of a reduced form
@@ -33,9 +35,6 @@ that a positive Mellin comparison turns into a bound for the Epstein sums of `q`
 
 ## Main results
 
-* `TauCeti.sum_sub_mul_sq_add_le`: at points `x_i` that are pairwise at least `1` apart, the
-  values `R - a (x_i² + 1 / 12)` (the means of the parabola `R - a u²` over the unit intervals
-  centred at the `x_i`) sum to at most `(4 / 3) R √(R / a)`, the area under the parabola.
 * `TauCeti.BinaryQuadraticForm.finite_setOf_nonaxial`,
   `TauCeti.BinaryQuadraticForm.nonaxialCount_mono` and
   `TauCeti.BinaryQuadraticForm.intervalIntegrable_nonaxialCount`: for a positive definite form the
@@ -69,104 +68,6 @@ public section
 open MeasureTheory Set Real
 
 namespace TauCeti
-
-/-- `∫_{u₀}^{u₁} (R - a u²) du = R (u₁ - u₀) - a (u₁³ - u₀³) / 3`. -/
-private theorem integral_sub_mul_sq (R a u₀ u₁ : ℝ) :
-    ∫ u in u₀..u₁, (R - a * u ^ 2) = R * (u₁ - u₀) - a * (u₁ ^ 3 - u₀ ^ 3) / 3 := by
-  rw [intervalIntegral.integral_sub intervalIntegrable_const
-    ((by fun_prop : Continuous fun u : ℝ ↦ a * u ^ 2).intervalIntegrable _ _),
-    intervalIntegral.integral_const_mul]
-  simp only [intervalIntegral.integral_const, integral_pow, smul_eq_mul]
-  ring
-
-/-- **Midpoint sums under a parabola.** If the points `x i` are pairwise at least `1` apart, then
-`∑ i, (R - a (x i² + 1 / 12)) ≤ (4 / 3) R √(R / a)`. The summand is the mean of the parabola
-`R - a u²` over the unit interval centred at `x i`, and the right side is the area between the
-parabola and the axis (zero when `R ≤ 0`). -/
-theorem sum_sub_mul_sq_add_le {ι : Type*} (s : Finset ι) (x : ι → ℝ)
-    (hx : (s : Set ι).Pairwise fun i j ↦ 1 ≤ |x i - x j|) {a : ℝ} (ha : 0 < a) (R : ℝ) :
-    ∑ i ∈ s, (R - a * (x i ^ 2 + 1 / 12)) ≤ 4 / 3 * R * √(R / a) := by
-  rcases le_or_gt R 0 with hR | hR
-  · rw [Real.sqrt_eq_zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg hR ha.le), mul_zero]
-    exact Finset.sum_nonpos fun i _ ↦ by nlinarith [sq_nonneg (x i)]
-  set r := √(R / a) with hr
-  have har : a * r ^ 2 = R := by
-    rw [hr, Real.sq_sqrt (div_nonneg hR.le ha.le)]
-    field_simp
-  -- `g = (R - a u²)₊` is continuous with support in `[-r, r]`
-  set g : ℝ → ℝ := fun u ↦ max (R - a * u ^ 2) 0
-  have hgc : Continuous g := by fun_prop
-  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
-  have hg0 : ∀ u, u ∉ Icc (-r) r → g u = 0 := fun u hu ↦ max_eq_right <| by
-    have : r ^ 2 < u ^ 2 := by
-      rw [mem_Icc, not_and_or, not_le, not_le] at hu
-      rcases hu with hu | hu <;> nlinarith
-    nlinarith
-  have hgi : Integrable g :=
-    hgc.integrable_of_hasCompactSupport (HasCompactSupport.intro isCompact_Icc hg0)
-  -- each summand is the integral of the parabola over a unit interval, so at most that of `g`
-  have hterm : ∀ i ∈ s,
-      R - a * (x i ^ 2 + 1 / 12) ≤ ∫ u in Ioc (x i - 1 / 2) (x i + 1 / 2), g u := fun i _ ↦ by
-    rw [← intervalIntegral.integral_of_le (by linarith)]
-    refine le_of_eq_of_le (by rw [integral_sub_mul_sq]; ring) (intervalIntegral.integral_mono_on
-      (by linarith) (intervalIntegrable_const.sub ((by fun_prop : Continuous fun u : ℝ ↦
-        a * u ^ 2).intervalIntegrable _ _)) (hgc.intervalIntegrable _ _) fun u _ ↦ le_max_left _ _)
-  have hdisj : (s : Set ι).Pairwise
-      (Function.onFun Disjoint fun i ↦ Ioc (x i - 1 / 2) (x i + 1 / 2)) := by
-    intro i hi j hj hij
-    rw [Function.onFun, Ioc_disjoint_Ioc]
-    rcases le_abs'.1 (hx hi hj hij) with h | h
-    · exact (min_le_left _ _).trans (le_trans (by linarith) (le_max_right _ _))
-    · exact (min_le_right _ _).trans (le_trans (by linarith) (le_max_left _ _))
-  calc ∑ i ∈ s, (R - a * (x i ^ 2 + 1 / 12))
-      ≤ ∑ i ∈ s, ∫ u in Ioc (x i - 1 / 2) (x i + 1 / 2), g u := Finset.sum_le_sum hterm
-    _ = ∫ u in ⋃ i ∈ s, Ioc (x i - 1 / 2) (x i + 1 / 2), g u :=
-        (integral_biUnion_finset s (fun _ _ ↦ measurableSet_Ioc) hdisj
-          fun _ _ ↦ hgi.integrableOn).symm
-    _ ≤ ∫ u, g u :=
-        setIntegral_le_integral hgi (Filter.Eventually.of_forall fun _ ↦ le_max_right _ _)
-    _ = ∫ u in (-r)..r, (R - a * u ^ 2) := by
-        rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hg0, integral_Icc_eq_integral_Ioc,
-          ← intervalIntegral.integral_of_le (by linarith)]
-        refine intervalIntegral.integral_congr fun u hu ↦ max_eq_left ?_
-        rw [uIcc_of_le (by linarith), mem_Icc] at hu
-        nlinarith [mul_nonneg (mul_nonneg ha.le (sub_nonneg.2 hu.2)) (neg_le_iff_add_nonneg.1 hu.1)]
-    _ = 4 / 3 * R * r := by
-        rw [integral_sub_mul_sq, ← har]
-        ring
-
-/-- The area `∫_{[0, √(A / κ)]} (4 / 3) (A - κ y²) √((A - κ y²) / a) dy` of the quarter-ellipsoid
-`a u² + κ y² ≤ A`, `y ≥ 0`, under `A - a u² - κ y²`: it is `π A² / (4 √(a κ))`. -/
-private theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hA : 0 ≤ A) :
-    ∫ y in (0 : ℝ)..√(A / κ), 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a) =
-      π * A ^ 2 / (4 * √(a * κ)) := by
-  rcases hA.eq_or_lt with rfl | hA
-  · simp
-  -- rescale `y = Y s` with `κ Y² = A`
-  set Y := √(A / κ) with hY
-  have hY0 : 0 < Y := Real.sqrt_pos.2 (div_pos hA hκ)
-  have hκY : κ * Y ^ 2 = A := by
-    rw [hY, Real.sq_sqrt (div_nonneg hA.le hκ.le)]
-    field_simp
-  have hscale := intervalIntegral.integral_comp_mul_left
-    (fun y : ℝ ↦ 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a)) hY0.ne' (a := 0) (b := 1)
-  rw [mul_zero, mul_one] at hscale
-  have hfun : (fun s : ℝ ↦ 4 / 3 * (A - κ * (Y * s) ^ 2) * √((A - κ * (Y * s) ^ 2) / a)) =
-      fun s ↦ 4 / 3 * A * √(A / a) * ((1 - s ^ 2) * √(1 - s ^ 2)) := by
-    funext s
-    have h1 : A - κ * (Y * s) ^ 2 = A * (1 - s ^ 2) := by
-      rw [← hκY]
-      ring
-    rw [h1, mul_div_right_comm, Real.sqrt_mul (div_nonneg hA.le ha.le)]
-    ring
-  rw [hfun, intervalIntegral.integral_const_mul, integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq,
-    smul_eq_mul, eq_inv_mul_iff_mul_eq₀ hY0.ne'] at hscale
-  rw [← hscale]
-  have hsq : √(A / a) * Y = A / √(a * κ) := by
-    rw [hY, ← Real.sqrt_mul (div_nonneg hA.le ha.le), div_mul_div_comm,
-      Real.sqrt_div' _ (by positivity), ← sq, Real.sqrt_sq hA.le]
-  rw [show Y * (4 / 3 * A * √(A / a) * (3 * π / 16)) = π * A / 4 * (√(A / a) * Y) by ring, hsq]
-  field_simp
 
 /-- One row of cells: if the points `x v`, `v ∈ Q`, are pairwise at least `1` apart, then the
 integrals over `y ∈ [k, k + 1]` of `A - κ y² - a (x v² + 1/12)` sum to at most the integral of
@@ -236,65 +137,17 @@ private theorem sum_integral_cell_le {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) 
           (hfc.intervalIntegrable _ _)
     _ = π * A ^ 2 / (4 * √(a * κ)) := integral_mul_sqrt_sub_mul_sq ha hκ hA
 
-/-- The indicator `t ↦ 1_{[x, ∞)}(t)` is monotone. -/
-private theorem monotone_ite_le_one (x : ℝ) :
-    Monotone fun t : ℝ ↦ if x ≤ t then (1 : ℝ) else 0 := by
-  intro s t hst
-  dsimp only
-  split_ifs with h₁ h₂
-  · exact le_rfl
-  · exact absurd (h₁.trans hst) h₂
-  · exact zero_le_one
-  · exact le_rfl
-
-/-- `∫₀^A 1_{[x, ∞)}(t) dt = A - x` for `0 ≤ x ≤ A`. -/
-private theorem integral_ite_le_one {x A : ℝ} (hx : 0 ≤ x) (hxA : x ≤ A) :
-    ∫ t in (0 : ℝ)..A, (if x ≤ t then (1 : ℝ) else 0) = A - x := by
-  have hmono := monotone_ite_le_one x
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := x) hmono.intervalIntegrable
-    hmono.intervalIntegrable]
-  have hne : ∀ᵐ t ∂volume, t ≠ x := by
-    rw [ae_iff]
-    simp
-  rw [intervalIntegral.integral_zero_ae (by
-      filter_upwards [hne] with t ht hmem
-      rw [uIoc_of_le hx] at hmem
-      exact ite_eq_right (not_le.2 (lt_of_le_of_ne hmem.2 ht))),
-    intervalIntegral.integral_congr (g := fun _ ↦ (1 : ℝ)) fun t ht ↦ by
-      rw [uIcc_of_le hxA] at ht
-      exact ite_eq_left ht.1]
-  simp
-
-/-- For `0 < d` and `√d / 2 ≤ A`, the integral `∫₀^A (π t / √d) · 1_{[√d/2, ∞)}(t) dt` is at
-least `π (A² - (√d / 2)²) / (2 √d)` (in fact equal to it). -/
-private theorem le_integral_ite_sqrt_div_two_le {d : ℕ} (hd : 0 < d) {A : ℝ} (hA : √d / 2 ≤ A) :
-    π * (A ^ 2 - (√d / 2) ^ 2) / (2 * √d) ≤
-      ∫ t in (0 : ℝ)..A, if √d / 2 ≤ t then π * t / √d else 0 := by
+/-- For `0 < d` and `√d / 2 ≤ A`, `∫₀^A (π t / √d) · 1_{[√d/2, ∞)}(t) dt` is
+`π (A² - (√d / 2)²) / (2 √d)`. -/
+private theorem integral_ite_sqrt_div_two_le {d : ℕ} (hd : 0 < d) {A : ℝ} (hA : √d / 2 ≤ A) :
+    ∫ t in (0 : ℝ)..A, (if √d / 2 ≤ t then π * t / √d else 0) =
+      π * (A ^ 2 - (√d / 2) ^ 2) / (2 * √d) := by
   have hsd : 0 < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hd)
-  have hf0 : ∀ t, 0 ≤ t → 0 ≤ π * t / √d := fun t ht ↦ div_nonneg (mul_nonneg pi_pos.le ht) hsd.le
-  have hmono : Monotone fun t ↦ if √d / 2 ≤ t then π * t / √d else 0 := by
-    intro u t hut
-    dsimp only
-    split_ifs with h₁ h₂ h₂
-    · gcongr
-    · exact absurd (h₁.trans hut) h₂
-    · exact hf0 t ((half_pos hsd).le.trans h₂)
-    · exact le_rfl
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := √d / 2) hmono.intervalIntegrable
-    hmono.intervalIntegrable, intervalIntegral.integral_congr (g := fun t ↦ π / √d * t)
-      (a := √d / 2) fun t ht ↦ by
-        rw [uIcc_of_le hA] at ht
-        rw [ite_eq_left ht.1]
-        ring]
-  have h0 : 0 ≤ ∫ t in (0 : ℝ)..(√d / 2), if √d / 2 ≤ t then π * t / √d else 0 :=
-    intervalIntegral.integral_nonneg (half_pos hsd).le fun t ht ↦ by
-      split_ifs
-      · exact hf0 t ht.1
-      · exact le_rfl
-  rw [intervalIntegral.integral_const_mul, integral_id]
-  have : π / √d * ((A ^ 2 - (√d / 2) ^ 2) / 2) = π * (A ^ 2 - (√d / 2) ^ 2) / (2 * √d) := by
-    field_simp
-  linarith
+  simp_rw [← mem_Ici, ← indicator_apply (Ici (√d / 2)) fun t ↦ π * t / √d]
+  rw [intervalIntegral.integral_indicator_Ici_eq_integral_max ((half_pos hsd).le.trans hA) hA
+    (.inr Real.volume_singleton), max_eq_right (half_pos hsd).le, intervalIntegral.integral_div,
+    intervalIntegral.integral_const_mul, integral_id]
+  field_simp
 
 /-- For `0 < √d / 2 ≤ A`, `A - √d / 2 ≤ π (A² - (√d / 2)²) / (2 √d)`, as `A + √d / 2 ≥ √d`
 and `π ≥ 2`. -/
@@ -387,34 +240,23 @@ theorem intervalIntegrable_nonaxialCount (ha : 0 < q.a) (hD : q.discrim < 0) (s 
     IntervalIntegrable (fun t ↦ (q.nonaxialCount t : ℝ)) volume s t :=
   (Nat.mono_cast.comp (nonaxialCount_mono ha hD)).intervalIntegrable
 
+/-- The values of a reduced form at the counted points are at least `c`, as reals. -/
+private theorem c_le_eval_of_one_le (hq : IsReducedForm q) {v : ℤ × ℤ} (hv : 1 ≤ v.2) :
+    (q.c : ℝ) ≤ q.eval v.1 v.2 := by
+  exact_mod_cast hq.c_le_eval v.1 (by lia : v.2 ≠ 0)
+
 /-- For a reduced form, `N_q(t) = 0` when `t < c`: every value `q(m, n)` with `n ≠ 0` is at
 least `c` (`IsReducedForm.c_le_eval`). -/
 theorem nonaxialCount_eq_zero_of_lt (hq : IsReducedForm q) {t : ℝ} (ht : t < q.c) :
     q.nonaxialCount t = 0 := by
   refine (congrArg Set.ncard (Set.eq_empty_of_forall_notMem fun v hv ↦ ?_)).trans
     (Set.ncard_empty _)
-  have hv1 : 1 ≤ v.2 := hv.1
-  have hc : (q.c : ℝ) ≤ q.eval v.1 v.2 := by exact_mod_cast hq.c_le_eval v.1 (by lia : v.2 ≠ 0)
-  exact (hc.trans hv.2).not_gt ht
-
-/-- For a reduced form of discriminant `-d`, `√d / 2 ≤ c`. -/
-private theorem sqrt_div_two_le_c (hq : IsReducedForm q) {d : ℕ} (hdiscr : q.discrim = -d) :
-    √d / 2 ≤ q.c := by
-  have h := hq.neg_discrim_le_four_mul_c_sq
-  rw [hdiscr, neg_neg] at h
-  have hc : (0 : ℝ) ≤ q.c := by
-    exact_mod_cast (abs_nonneg q.b).trans (hq.1.trans hq.2.1)
-  have h' : (d : ℝ) ≤ (2 * q.c) ^ 2 := by
-    rw [mul_pow]
-    exact_mod_cast (by lia : (d : ℤ) ≤ 2 ^ 2 * q.c ^ 2)
-  have := Real.sqrt_le_sqrt h'
-  rw [Real.sqrt_sq (by positivity)] at this
-  linarith
+  exact ((c_le_eval_of_one_le hq hv.1).trans hv.2).not_gt ht
 
 /-- For a reduced form of discriminant `-d`, `N_q(t) = 0` when `t < √d / 2`, as `√d / 2 ≤ c`. -/
 theorem nonaxialCount_eq_zero_of_lt_sqrt_div_two (hq : IsReducedForm q) {d : ℕ}
     (hdiscr : q.discrim = -d) {t : ℝ} (ht : t < √d / 2) : q.nonaxialCount t = 0 :=
-  nonaxialCount_eq_zero_of_lt hq (ht.trans_le (sqrt_div_two_le_c hq hdiscr))
+  nonaxialCount_eq_zero_of_lt hq (ht.trans_le (hq.sqrt_div_two_le_c hdiscr))
 
 /-- `∫₀^A N_q(t) dt = ∑ (A - q(m, n))`, the sum over the counted points with `q(m, n) ≤ A`. -/
 private theorem integral_nonaxialCount_eq_sum (hq : IsReducedForm q) (ha : 0 < q.a)
@@ -423,9 +265,10 @@ private theorem integral_nonaxialCount_eq_sum (hq : IsReducedForm q) (ha : 0 < q
       ∑ v ∈ (finite_setOf_nonaxial ha hD A).toFinset, (A - q.eval v.1 v.2) := by
   set P := (finite_setOf_nonaxial ha hD A).toFinset
   have hN : ∀ t ∈ uIcc 0 A, (q.nonaxialCount t : ℝ) =
-      ∑ v ∈ P, if (q.eval v.1 v.2 : ℝ) ≤ t then (1 : ℝ) else 0 := by
+      ∑ v ∈ P, (Ici (q.eval v.1 v.2 : ℝ)).indicator 1 t := by
     intro t ht
     rw [uIcc_of_le hA, mem_Icc] at ht
+    simp only [indicator_apply, mem_Ici, Pi.one_apply]
     rw [Finset.sum_boole, nonaxialCount_def, ← Set.ncard_coe_finset]
     congr 2
     ext v
@@ -434,24 +277,23 @@ private theorem integral_nonaxialCount_eq_sum (hq : IsReducedForm q) (ha : 0 < q
   rw [intervalIntegral.integral_congr hN, intervalIntegral.integral_finsetSum]
   · refine Finset.sum_congr rfl fun v hv ↦ ?_
     simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv
-    have hc : (q.c : ℝ) ≤ q.eval v.1 v.2 := by exact_mod_cast hq.c_le_eval v.1 (by lia : v.2 ≠ 0)
     have hc0 : (0 : ℝ) ≤ q.c := by exact_mod_cast ha.le.trans hq.2.1
-    exact integral_ite_le_one (hc0.trans hc) hv.2
-  · intro v _
-    exact (monotone_ite_le_one _).intervalIntegrable (μ := volume)
+    have hv0 := hc0.trans (c_le_eval_of_one_le hq hv.1)
+    rw [intervalIntegral.integral_indicator_Ici_eq_integral_max (hv0.trans hv.2) hv.2
+      (.inr Real.volume_singleton), max_eq_right hv0]
+    simp
+  · exact fun v _ ↦ intervalIntegrable_indicator_one measurableSet_Ici.nullMeasurableSet _ _
 
 /-- The lattice estimate behind `integral_nonaxialCount_le`: for counted points `(m, n)` with
 `q(m, n) ≤ A`, the sum of `A - q(m, n) + δ_n`, where `δ_n = (d / (4 a)) (n - 1/3) - a / 12`, is at
 most `π A² / (2 √d)`. Each summand is the integral of `A - a u² - κ y²` over the cell
 `[u - 1/2, u + 1/2] × [n - 1, n]` of the point, in coordinates where `q = a u² + κ y²`. -/
-private theorem sum_sub_eval_add_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
+private theorem sum_sub_eval_add_le (hqa : 0 < q.a) {d : ℕ} (hd : 0 < d)
     (hdiscr : q.discrim = -d) {A : ℝ} (P : Finset (ℤ × ℤ))
     (hP : ∀ v ∈ P, 1 ≤ v.2 ∧ (q.eval v.1 v.2 : ℝ) ≤ A) :
     ∑ v ∈ P, (A - q.eval v.1 v.2 + (d / (4 * q.a) * (v.2 - 1 / 3) - q.a / 12)) ≤
       π * A ^ 2 / (2 * √d) := by
-  have ha : (0 : ℝ) < q.a := by
-    exact_mod_cast pos_of_nonneg_of_discrim_lt_zero (b := q.b) (c := q.c)
-      ((abs_nonneg q.b).trans hq.1) (by rw [← discrim_def, hdiscr]; lia)
+  have ha : (0 : ℝ) < q.a := by exact_mod_cast hqa
   have hdR : (d : ℝ) = 4 * q.a * q.c - q.b ^ 2 := by
     have h : (q.b ^ 2 - 4 * q.a * q.c : ℝ) = -d := by
       exact_mod_cast (show q.b ^ 2 - 4 * q.a * q.c = -(d : ℤ) by rw [← hdiscr, discrim_def]; rfl)
@@ -508,7 +350,7 @@ theorem integral_nonaxialCount_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
     lia
   have ha : 0 < q.a :=
     pos_of_nonneg_of_discrim_lt_zero ((abs_nonneg q.b).trans hq.1) (by rwa [← discrim_def])
-  have hcs := sqrt_div_two_le_c hq hdiscr
+  have hcs := hq.sqrt_div_two_le_c hdiscr
   have hsd : 0 < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hd)
   rcases lt_or_ge A (√d / 2) with hAs | hAs
   · -- both integrands vanish between `0` and `A < √d / 2`
@@ -517,7 +359,7 @@ theorem integral_nonaxialCount_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
         simp [nonaxialCount_eq_zero_of_lt hq ((hlt t ht).trans_le hcs)],
       intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun t ht ↦
         ite_eq_right (not_le.2 (hlt t ht))]
-  refine le_trans ?_ (le_integral_ite_sqrt_div_two_le hd hAs)
+  rw [integral_ite_sqrt_div_two_le hd hAs]
   rw [integral_nonaxialCount_eq_sum hq ha hD ((half_pos hsd).le.trans hAs)]
   set P := (finite_setOf_nonaxial ha hD A).toFinset
   have hP : ∀ v ∈ P, 1 ≤ v.2 ∧ (q.eval v.1 v.2 : ℝ) ≤ A := fun v hv ↦ by
@@ -525,10 +367,7 @@ theorem integral_nonaxialCount_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
   rcases Nat.lt_or_ge P.card 2 with hP2 | hP2
   · -- at most one point: `A - q(m, n) ≤ A - √d / 2 ≤ π (A² - d / 4) / (2 √d)`
     calc ∑ v ∈ P, (A - q.eval v.1 v.2) ≤ ∑ _v ∈ P, (A - √d / 2) :=
-          Finset.sum_le_sum fun v hv ↦ by
-            have := hq.c_le_eval v.1 (by have := (hP v hv).1; lia : v.2 ≠ 0)
-            have : (q.c : ℝ) ≤ q.eval v.1 v.2 := by exact_mod_cast this
-            linarith
+          Finset.sum_le_sum fun v hv ↦ by linarith [c_le_eval_of_one_le hq (hP v hv).1]
       _ = P.card * (A - √d / 2) := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ 1 * (A - √d / 2) :=
           mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.lt_succ_iff.1 hP2) (by linarith)
@@ -538,7 +377,7 @@ theorem integral_nonaxialCount_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
     have h3a : 3 * (q.a : ℝ) ^ 2 ≤ d := by
       exact_mod_cast (show 3 * q.a ^ 2 ≤ (d : ℤ) by
         simpa [hdiscr] using hq.three_mul_a_sq_le_neg_discrim)
-    have hmain := sum_sub_eval_add_le hq hd hdiscr P hP
+    have hmain := sum_sub_eval_add_le ha hd hdiscr P hP
     rw [Finset.sum_add_distrib] at hmain
     have hsum : P.card * (π * √d / 16) ≤
         ∑ v ∈ P, (d / (4 * q.a) * (v.2 - 1 / 3) - q.a / 12 : ℝ) := by
