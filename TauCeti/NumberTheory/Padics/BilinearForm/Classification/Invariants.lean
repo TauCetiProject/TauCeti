@@ -40,16 +40,16 @@ with respect to `2`, each constituent `N i` has a unique unimodular rescaling `C
 
 ## Main definitions and results
 
-In `LinearMap.BilinForm.IsJordanSplitting`:
-
-* `equivalent_two_pow_smul_constituentForm_of_forall_ne_eq_bot`: the scaled constituent
-  recovers the form when the splitting is supported at one index.
-* `equivalent_iff_constituentForm_equivalent_of_forall_ne_eq_bot`: at a common index,
-  equivalence reduces to equivalence of the unimodular rescalings.
 * `LinearMap.BilinForm.IsJordanSplitting.constituentForm`, `two_pow_smul_constituentForm`,
   `eq_constituentForm_iff`, `isPerfPair_constituentForm`, `isSymm_constituentForm`,
   `constituentCharVec`, `isCharacteristic_constituentCharVec`: canonical unimodular rescaling and
   characteristic vector for each Jordan constituent.
+* `
+LinearMap.BilinForm.IsJordanSplitting.equivalent_two_pow_smul_constituentForm_of_forall_ne_eq_bot
+  `: the scaled constituent recovers the form when the splitting is supported at one index.
+* `
+LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_constituentForm_equivalent_of_forall_ne_eq_bot
+  `: at a common index, equivalence reduces to equivalence of the unimodular rescalings.
 * `LinearMap.BilinForm.IsJordanSplitting.finrank_eq_of_isJordanSplitting_two`,
   `forall_two_mul_pow_dvd_iff_of_isJordanSplitting_two`:
   rank and parity-type invariance across dyadic Jordan splittings of `B`.
