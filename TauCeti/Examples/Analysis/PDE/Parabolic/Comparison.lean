@@ -12,7 +12,8 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 # The comparison bound on a growing plane wave
 
 On the slab `[0, T] × ℝⁿ` let `P u = ∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u`. For coefficients with
-`c ≤ γ`, `0 ≤ γ`, a bounded classical solution of `P u ≤ F` with `u(·, 0) ≤ M`, where `0 ≤ M` and
+`0 ≤ ξᵀ a ξ`, `tr a ≤ Λ (1 + ‖x‖²)`, `‖b‖ ≤ β (1 + ‖x‖)` and `c ≤ γ` for `0 < t < T`, where
+`0 ≤ γ`, a classical solution, bounded above, of `P u ≤ F` with `u(·, 0) ≤ M`, where `0 ≤ M` and
 `0 ≤ F`, satisfies `u ≤ exp (γ t) (M + t F)`
 (`TauCeti.PDE.le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_mul_add`).
 This file tests the bound on the explicit function
