@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Segment
 public import TauCeti.Analysis.Complex.UpperHalfPlane.IdealRegion
+import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bisector.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.FromTo
@@ -21,7 +22,9 @@ left half-plane consists of the points at least as close to `p`, and its line co
 points equidistant from the two centres. In particular, distance dominance regions are
 geodesically convex, the geometric ingredient in convexity of Dirichlet domains. The
 equidistant locus has zero invariant area (`volume_setOf_dist_eq_dist`), as every geodesic
-line does.
+line does. A closed geodesically convex set can be separated from an exterior point by
+the bisector between the point and its nearest point in the set
+(`exists_subset_closure_leftHalfPlane_of_isClosed`).
 
 The closed Euclidean half-planes `{z | a ≤ Re z}` and `{z | Re z ≤ b}` bounded by vertical lines,
 and the closed exteriors `{z | ρ ≤ |z - c|²}` of discs centred on the real axis, are such
@@ -251,5 +254,23 @@ theorem notMem_leftHalfPlane_of_range_eq_perpBisector {p q : ℍ} {k : PSL(2, �
   · rw [leftHalfPlane_mul_dilation, leftHalfPlane_mul_pslS,
       mem_rightHalfPlane_perpBisector_iff hpq, dist_self] at hp
     exact absurd hp dist_nonneg.not_gt
+
+/-- A point outside a closed geodesically convex set is separated from it by a closed
+geodesic half-plane. -/
+theorem exists_subset_closure_leftHalfPlane_of_isClosed {C : Set ℍ} (hC : IsClosed C)
+    (hconv : ∀ ⦃p q⦄, p ∈ C → q ∈ C → geodesicSegment p q ⊆ C) {x : ℍ} (hx : x ∉ C) :
+    ∃ g : PSL(2, ℝ), C ⊆ closure (leftHalfPlane g) ∧ x ∉ closure (leftHalfPlane g) := by
+  have exclude {p : ℍ} (hpx : p ≠ x) : x ∉ closure (leftHalfPlane (perpBisector p x)) := by
+    rw [mem_closure_leftHalfPlane_perpBisector_iff hpx, dist_self, not_le]
+    exact dist_pos.2 hpx.symm
+  rcases C.eq_empty_or_nonempty with rfl | hne
+  · obtain ⟨p, hp⟩ := exists_ne x
+    exact ⟨perpBisector p x, empty_subset _, exclude hp⟩
+  obtain ⟨p, hp, hpdist⟩ := hC.exists_infDist_eq_dist hne x
+  have hpx : p ≠ x := fun e ↦ hx (e ▸ hp)
+  refine ⟨perpBisector p x, fun q hq ↦ ?_, exclude hpx⟩
+  rw [mem_closure_leftHalfPlane_perpBisector_iff hpx]
+  exact dist_le_dist_of_forall_mem_geodesicSegment fun z hz ↦
+    hpdist ▸ Metric.infDist_le_dist_of_mem (hconv hp hq hz)
 
 end TauCeti.UpperHalfPlane

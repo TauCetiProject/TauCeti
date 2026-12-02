@@ -19,7 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import Mathlib.MeasureTheory.Integral.CircleAverage
 
 /-!
 # Stokes' formula for one-forms on rectangles and annuli
@@ -309,8 +309,10 @@ theorem extDeriv_pullback_polarCoord_symm_apply
       (![(1, 0), (0, 1)] i)) = ![exp (p.2 * I), circleMap 0 p.1 p.2 * I] := by
     funext i
     rw [(hasFDerivAt_add_polarCoord_symm p z₀).fderiv]
-    fin_cases i <;> simp [equivRealProd_symm_fderivPolarCoordSymm_apply_one_zero,
-      equivRealProd_symm_fderivPolarCoordSymm_apply_zero_one]
+    -- At each Fin index, both length-two vectors reduce definitionally to their entries.
+    fin_cases i
+    · exact fderivComplexPolarCoordSymm_apply_one_zero p
+    · exact fderivComplexPolarCoordSymm_apply_zero_one p
   simp only [Function.comp_def, hvec]
   -- Convert the derivative of the one-form to a bilinear map for the polar Jacobian identity.
   let C : (ℂ [⋀^Fin 1]→L[ℝ] F) →L[ℝ] ℂ →L[ℝ] F :=
@@ -335,8 +337,8 @@ private noncomputable def polarPullback (ω : ℂ → ℂ [⋀^Fin 1]→L[ℝ] F
 private theorem polarPullback_apply_radial (ω : ℂ → ℂ [⋀^Fin 1]→L[ℝ] F) (z₀ : ℂ) (r θ : ℝ) :
     polarPullback ω z₀ (r, θ) (fun _ ↦ (1, 0)) = ω (circleMap z₀ r θ) (fun _ ↦ exp (θ * I)) := by
   have hd : fderiv ℝ (fun q ↦ z₀ + Complex.polarCoord.symm q) (r, θ) (1, 0) = exp (θ * I) := by
-    simp only [(hasFDerivAt_add_polarCoord_symm (r, θ) z₀).fderiv, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, equivRealProd_symm_fderivPolarCoordSymm_apply_one_zero]
+    simp only [(hasFDerivAt_add_polarCoord_symm (r, θ) z₀).fderiv,
+      fderivComplexPolarCoordSymm_apply_one_zero]
   simp only [polarPullback, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     Function.comp_def, hd]
   rw [add_polarCoord_symm_eq_circleMap]
@@ -347,8 +349,8 @@ private theorem polarPullback_apply_angular (ω : ℂ → ℂ [⋀^Fin 1]→L[�
       ω (circleMap z₀ r θ) (fun _ ↦ circleMap 0 r θ * I) := by
   have hd : fderiv ℝ (fun q ↦ z₀ + Complex.polarCoord.symm q) (r, θ) (0, 1) =
       circleMap 0 r θ * I := by
-    simp only [(hasFDerivAt_add_polarCoord_symm (r, θ) z₀).fderiv, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, equivRealProd_symm_fderivPolarCoordSymm_apply_zero_one]
+    simp only [(hasFDerivAt_add_polarCoord_symm (r, θ) z₀).fderiv,
+      fderivComplexPolarCoordSymm_apply_zero_one]
   simp only [polarPullback, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     Function.comp_def, hd]
   rw [add_polarCoord_symm_eq_circleMap]
@@ -428,11 +430,12 @@ theorem integral_extDeriv_ball
   have hcont : ContinuousOn
       (fun s ↦ ∫ θ in -π..π, ω (circleMap z₀ s θ) (fun _ ↦ circleMap 0 s θ * I)) (Icc 0 r) :=
     continuousOn_parametric_intervalIntegral_of_continuousOn <|
-      (hωc.comp (continuous_circleMap_uncurry z₀).continuousOn
+      (hωc.comp (Real.circleMap.continuous (c := z₀)).continuousOn
         fun (p : ℝ × ℝ) (hp : p ∈ Icc 0 r ×ˢ uIcc (-π) π) ↦
         Metric.closedBall_subset_closedBall hp.1.2
         (circleMap_mem_closedBall z₀ hp.1.1 p.2)).eval
-        (continuous_pi fun _ ↦ (continuous_circleMap_uncurry 0).mul continuous_const).continuousOn
+        (continuous_pi fun _ ↦
+          (Real.circleMap.continuous (c := 0)).mul continuous_const).continuousOn
   exact tendsto_nhds_unique_of_eventuallyEq hint.tendsto_integral_ball_nhdsLT
     ((hcont r ⟨hr.le, le_rfl⟩).tendsto.mono_left
       (nhdsWithin_le_of_mem (Filter.mem_of_superset (Ioo_mem_nhdsLT hr) Ioo_subset_Icc_self)))

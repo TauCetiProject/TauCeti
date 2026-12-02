@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import TauCeti.Data.ZMod.IntCast
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Algebra.BigOperators.Fin
@@ -201,12 +202,8 @@ has weighted sum `q` times the total coefficient of `c`, since the arc starting 
 boundary `x_{j+q} - x_j`. -/
 private theorem sum_betaArcBoundary_mul (c : ZMod p → ℤ) :
     ∑ j, ((lensSpace p q r).betaArcBoundary c j : ZMod p) * j = q * ∑ j, (c j : ZMod p) := by
-  have h : ∑ j, (c (j - q) : ZMod p) * j = ∑ j, (c j : ZMod p) * (j + q) :=
-    Fintype.sum_equiv (Equiv.subRight (q : ZMod p)) _ _ fun j => by simp
-  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub, sub_mul,
-    Finset.sum_sub_distrib, h]
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => by ring
+  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub]
+  exact ZMod.sum_intCast_sub_mul (q : ZMod p) c
 
 variable (p q) in
 /-- The total coefficient of the `β`-part of a `1`-chain, multiplied by `-q`, in `ZMod p`. On a
@@ -385,6 +382,16 @@ theorem periodicDomains_lensSpace : (lensSpace p q r).periodicDomains = ⊥ := b
       rw [hb0, add_sub_cancel_right, sub_eq_zero] at this
       simpa using this.symm
   simpa [hconst] using hz ()
+
+/-- In the genus-one diagram of `L(p, q)` the only domain between two generators avoiding the
+basepoint is zero: a domain joins only a generator to itself, and the only periodic domain is zero.
+-/
+theorem eq_zero_of_isDomainBetween_lensSpace {x y : (lensSpace p q r).Generator}
+    {E : ZMod p → ℤ} (hE : (lensSpace p q r).IsDomainBetween x y E)
+    (hz : ∀ z, E ((lensSpace p q r).basepoint z) = 0) : E = 0 := by
+  obtain rfl := exists_isDomainBetween_lensSpace_iff.mp ⟨E, hE⟩
+  have hP : E ∈ (lensSpace p q r).periodicDomains := isDomainBetween_self_iff.mp ⟨hE, hz⟩
+  rwa [periodicDomains_lensSpace, AddSubgroup.mem_bot] at hP
 
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=

@@ -10,8 +10,10 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Analysis.Calculus.Jet.FirstOrder
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # The first-jet bundle of a vector bundle
@@ -40,7 +42,8 @@ change of charts.
   and the change of charts (`TauCeti.FirstJetBundle.localRep_eventuallyEq_fiberCoordChange`), and
   near the image of the base point it is linear in the section
   (`TauCeti.FirstJetBundle.localRep_add_eventuallyEq`,
-  `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`).
+  `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`). The local representatives of a continuous
+  section are continuous where they are defined (`Continuous.continuousOn_localRep`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -68,6 +71,11 @@ change of charts.
   (`TauCeti.FirstJetBundle.ofDeriv_trivial`).
 * `TauCeti.FirstJetBundle.exists_contMDiffAt_jet_eq`: every first jet is the first jet of a
   section that is `C^n` at the base point.
+
+* `TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target`: pulling a section back
+  along an open inclusion leaves its local representative unchanged on the inherited chart target.
+  Use this equality to compare the first jets of the original and restricted sections: first
+  identify their local representatives on that target, then compare their derivatives.
 
 The construction follows Mathlib's `tangentBundleCore`: the bundle is indexed by the points of `M`,
 and derivatives in charts are taken within `range I`, so manifolds with boundary are allowed.
@@ -527,11 +535,49 @@ theorem localRep_apply (s : ∀ x, V x) (i : M) (z : E) :
       (trivializationAt F V i ⟨(extChartAt I i).symm z, s ((extChartAt I i).symm z)⟩).2 :=
   (rfl)
 
+variable {I F} in
+/-- Restricting a section by pullback along an open inclusion preserves its local representative
+on the inherited extended chart target. To compare the local first jets, use this equality to
+identify the representatives on that target before taking derivatives. -/
+theorem _root_.TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target
+    (U : TopologicalSpace.Opens M) (s : ∀ y, V y) (x : U)
+    {z : E} (hz : z ∈ (extChartAt I x).target) :
+    haveI : ∀ y, Nonempty (V y) := fun y ↦ ⟨s y⟩
+    localRep I F (V := (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)
+        (fun y : U ↦ s (y : M)) x z = localRep I F s (x : M) z := by
+  let : ∀ y, Nonempty (V y) := fun y ↦ ⟨s y⟩
+  let f : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  let t : ∀ y : U, (f *ᵖ V) y := fun y ↦ s (y : M)
+  let y := (extChartAt I x).symm z
+  have h := Pullback.trivializationAt_snd f x (⟨y, t y⟩ : TotalSpace F (f *ᵖ V))
+  rw [Pullback.lift_mk] at h
+  calc
+    localRep I F t x z = (trivializationAt F (f *ᵖ V) x ⟨y, t y⟩).2 :=
+      localRep_apply I F t x z
+    _ = (trivializationAt F V (x : M) ⟨(y : M), s (y : M)⟩).2 := h
+    _ = localRep I F s (x : M) z :=
+      (congrArg (fun w : M ↦ (trivializationAt F V (x : M) ⟨w, s w⟩).2)
+        (U.coe_extChartAt_symm_apply x hz)).trans (localRep_apply I F s (x : M) z).symm
+
 /-- At the image of a point of the chart domain, the local representative is the trivialized
 value of the section. -/
 theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i).source) :
     localRep I F s i (extChartAt I i y) = (trivializationAt F V i ⟨y, s y⟩).2 := by
   rw [localRep_apply, (extChartAt I i).left_inv (by rwa [extChartAt_source])]
+
+variable {F} in
+/-- The readings of a continuous section in the preferred charts are continuous where they are
+defined. -/
+theorem _root_.Continuous.continuousOn_localRep {s : ∀ x, V x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) (i : M) :
+    ContinuousOn (localRep I F s i)
+      ((extChartAt I i).target ∩ (extChartAt I i).symm ⁻¹' (trivializationAt F V i).baseSet) := by
+  have hs' : ContinuousOn (fun x ↦ (trivializationAt F V i ⟨x, s x⟩).2)
+      (trivializationAt F V i).baseSet :=
+    continuous_snd.comp_continuousOn ((trivializationAt F V i).continuousOn.comp
+      hs.continuousOn fun _ hy ↦ (trivializationAt F V i).mem_source.2 hy)
+  exact (hs'.comp ((continuousOn_extChartAt_symm i).mono inter_subset_left)
+    fun _ hy ↦ hy.2).congr fun z _ ↦ localRep_apply I F s i z
 
 end
 
@@ -656,6 +702,34 @@ at `x`. -/
 @[simp]
 theorem jet_snd (s : ∀ x, V x) (x : M) :
     (jet I F s x).2 = fderivWithin 𝕜 (localRep I F s x) (range I) (extChartAt I x x) := (rfl)
+
+variable {I F} in
+/-- First jets are additive on differentiable sections. -/
+theorem jet_add {s t : ∀ x, V x} {x : M}
+    (hs : MDiffAt (T% s) x) (ht : MDiffAt (T% t) x) :
+    jet I F (s + t) x = jet I F s x + jet I F t x := by
+  have hx := mem_baseSet_self (H := H) F V x
+  have hmem := extChartAt_target_subset_range x (mem_extChartAt_target (I := I) x)
+  apply Prod.ext
+  · simp only [fst_add, jet_fst, Pi.add_apply]
+    exact (trivializationAt F V x).linear 𝕜 hx.1 |>.map_add (s x) (t x)
+  · rw [snd_add, jet_snd, jet_snd, jet_snd,
+      (localRep_add_eventuallyEq I F s t hx).fderivWithin_eq_of_nhds]
+    exact fderivWithin_add (I.uniqueDiffOn _ hmem)
+      (differentiableWithinAt_localRep I F hs hx) (differentiableWithinAt_localRep I F ht hx)
+
+variable {I F} in
+/-- First jets commute with constant scalar multiplication, even for nondifferentiable sections. -/
+theorem jet_const_smul (c : 𝕜) (s : ∀ x, V x) (x : M) :
+    jet I F (c • s) x = c • jet I F s x := by
+  have hx := mem_baseSet_self (H := H) F V x
+  apply Prod.ext
+  · simp only [smul_fst, jet_fst, Pi.smul_apply]
+    exact (trivializationAt F V x).linear 𝕜 hx.1 |>.map_smul c (s x)
+  · have hmem := extChartAt_target_subset_range x (mem_extChartAt_target (I := I) x)
+    rw [smul_snd, jet_snd, jet_snd,
+      (localRep_const_smul_eventuallyEq I F c s hx).fderivWithin_eq_of_nhds]
+    exact fderivWithin_const_smul_field c (I.uniqueDiffOn _ hmem)
 
 /-- **The first jet in an arbitrary chart.** In the chart and trivialization at `i`, the first jet
 of a section differentiable at `y` consists of the value and the chart derivative of the local
@@ -906,6 +980,45 @@ theorem ofDeriv_fst (x : M) (L : TangentSpace I x →L[𝕜] V x) : (ofDeriv I F
 theorem ofDeriv_snd (x : M) (L : TangentSpace I x →L[𝕜] V x) :
     (ofDeriv I F x L).2 = ((trivializationAt F V x).continuousLinearMapAt 𝕜 x).comp L :=
   (rfl)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] in
+variable {I F} in
+/-- The first-jet Leibniz rule; the derivative term lies in the kernel of the value projection. -/
+theorem jet_smul {f : M → 𝕜} {s : ∀ x, V x} {x : M}
+    (hf : MDiffAt f x) (hs : MDiffAt (T% s) x) :
+    letI := VectorBundle.isTopologicalAddGroup 𝕜 F V
+    letI := VectorBundle.continuousSMul 𝕜 F V
+    jet I F (f • s) x = f x • jet I F s x +
+      ofDeriv I F x ((mvfderiv I f x).smulRight (s x)) := by
+  have hx := mem_baseSet_self (H := H) F V x
+  have hrep : writtenInExtChartAt I 𝓘(𝕜) x f = f ∘ (extChartAt I x).symm :=
+    writtenInExtChartAt_modelWithCornersSelf f x
+  have hf' : DifferentiableWithinAt 𝕜 (f ∘ (extChartAt I x).symm)
+      (range I) (extChartAt I x x) := by
+    rw [← hrep]
+    exact hf.differentiableWithinAt_writtenInExtChartAt
+  have hdf : fderivWithin 𝕜 (f ∘ (extChartAt I x).symm) (range I) (extChartAt I x x) =
+      mvfderiv I f x := by
+    rw [hf.mvfderiv, hrep]
+  have hmem := extChartAt_target_subset_range x (mem_extChartAt_target (I := I) x)
+  apply Prod.ext
+  · rw [fst_add, smul_fst, jet_fst, jet_fst, ofDeriv_fst, add_zero]
+    exact (trivializationAt F V x).linear 𝕜 hx.1 |>.map_smul (f x) (s x)
+  · have hrep_smul : localRep I F (f • s) x =ᶠ[𝓝 (extChartAt I x x)]
+        (f ∘ (extChartAt I x).symm) • localRep I F s x :=
+      localRep_smul_eventuallyEq I F f s hx
+    rw [snd_add, smul_snd, jet_snd, jet_snd, ofDeriv_snd, hrep_smul.fderivWithin_eq_of_nhds,
+      fderivWithin_smul (I.uniqueDiffOn _ hmem) hf'
+        (differentiableWithinAt_localRep I F hs hx), hdf,
+      Function.comp_apply, (extChartAt I x).left_inv (mem_extChartAt_source x),
+      localRep_extChartAt I F s hx.2]
+    congr 1
+    ext v
+    -- The domain is the tangent-space type synonym; evaluating both linear maps
+    -- exposes the scalar multiplication in the fibre.
+    change mvfderiv I f x v • (trivializationAt F V x ⟨x, s x⟩).2 =
+      (trivializationAt F V x).continuousLinearMapAt 𝕜 x (mvfderiv I f x v • s x)
+    rw [map_smul, Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hx.1]
 
 /-- The inclusion of `Hom(TₓM, Vₓ)` into the first jets is injective. -/
 theorem ofDeriv_injective (x : M) : Function.Injective (ofDeriv I F (V := V) x) := by

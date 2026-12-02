@@ -220,12 +220,10 @@ theorem
       pairOfPantsContinuationPerturbation G H (L p.1) (equivRealProdCLM.symm p.2.1) p.2.2 v)
       (U ×ˢ (thricePuncturedSphereReal ×ˢ univ)) := by
     rintro ⟨p, z, x⟩ ⟨-, hz, -⟩
-    have h := contMDiffAt_pairOfPantsContinuationPerturbation (I := 𝓘(ℝ, V)) hG hH
-      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hGs q).contMDiff)
-      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) (L p) ⟨_, hz⟩ x
-    exact ((contMDiffAt_iff_contDiffAt.1 (h.comp (p, (z, x))
-      (contMDiff_neckPositions_realCoordinates hL).contMDiffAt)).clm_apply
-        contDiffAt_const).contDiffWithinAt
+    exact ((contDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp hG hH hGs hHs
+      hL.contDiffAt hz x v).comp (p, (z, x))
+        ((contDiff_fst.prodMk contDiff_snd.fst).prodMk contDiff_snd.snd).contDiffAt)
+      |>.contDiffWithinAt
   obtain ⟨δ, hδ, hconv⟩ := ω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset
     (Ks := fun p z x ↦ pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x 1)
     (Kt := fun p z x ↦ pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x I)
@@ -444,19 +442,11 @@ theorem
   have hΩS : Ω ⊆ S := hΩD.trans hDS
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `∑ q, (B_q + Δ_q)`, whatever the neck positions.
-  have hE (k : ℕ) : ∫ z in Ω, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦
-        pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x Complex.I)
-      (u k) z ≤ A + ∑ q, (B q + Δ q) := by
-    have habs := hω.abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le hG hH
-      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-      ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
-    refine (hω.setIntegral_floerEnergyDensity_mono_set hΩS
-      isOpen_thricePuncturedSphereReal.measurableSet (hint k) (fun z hz ↦ hJt _ (hpC k) z hz _)
-      (hfl k)).trans ?_
-    linarith [(abs_sub_le_iff.1 habs).1, htop k]
   exact hconv hΩ hΩD hpC (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz)) huK
-    (fun k ↦ (hint k).mono_set hΩS) hE
+    (fun k ↦ (hint k).mono_set hΩS) fun k ↦
+      hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
+        (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
+        ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+        (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) hΩS
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

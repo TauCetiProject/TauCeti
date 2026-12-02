@@ -24,6 +24,8 @@ on tensor products to be read as membership statements in extended ideals.
 A two-sided ideal with flat quotient is recovered by contracting its scalar extension along an
 injective scalar map (`Ideal.comap_map_includeRight_of_flat_quotient_of_injective`). In particular,
 a flat closed subscheme over a domain is the schematic closure of its generic fibre.
+Contraction of a two-sided ideal to the coefficients commutes with flat scalar extension
+(`Ideal.map_comap_algebraMap_eq_of_flat`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
 scalar extension, without a flatness hypothesis. The coefficient algebra `S` need not be
 commutative; extended ideals are left ideals.
@@ -40,7 +42,9 @@ of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without fla
 commutative `S`, the map `S ⊗[R] I → I S` is still surjective
 (`Ideal.liftBaseChange_idealMap_surjective`), hence bijective when `I` and `I S` are invertible
 (`Ideal.liftBaseChange_idealMap_bijective_of_invertible`), and its kernel
-is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an `S`-module `M`
+is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an invertible ideal
+`I` over a commutative ring, `I S` is invertible exactly when `S` has no `I`-torsion
+(`Ideal.invertible_map_iff`). For an `S`-module `M`
 which is flat over `R`, it follows that `I S ⊗[S] M → M` is injective, that is
 `Tor₁ˢ(S ⧸ I S, M) = 0` (`Module.Flat.map_subtype_rTensor_injective`). For an idempotent ideal
 `I`, `I S • (S ⊗[R] I) = S ⊗[R] I` (`Ideal.smul_top_baseChange_eq_top`), and it follows that
@@ -106,6 +110,36 @@ theorem mem_map_ker_iff_of_flat [Module.Flat R S] (f : R →ₗ[R] M) (s : S) :
     Submodule.mem_map_equiv, AlgebraTensorModule.rid_symm_apply, mem_ker]
 
 end LinearMap
+
+namespace Ideal
+
+variable {R S T : Type*} [CommRing R] [Ring S] [Ring T]
+  [Algebra R S] [Algebra R T]
+
+/-- Extension along a flat coefficient algebra commutes with contracting a two-sided ideal to
+the coefficient ring. The ideal of `T` is extended along the right tensor inclusion and
+contracted along the left tensor inclusion. -/
+theorem map_comap_algebraMap_eq_of_flat [Module.Flat R S] (I : Ideal T) [I.IsTwoSided] :
+    (I.comap (algebraMap R T)).map (algebraMap R S) =
+      (I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T)).comap
+        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T) := by
+  let f := (Algebra.ofId R (T ⧸ I)).toLinearMap
+  have hf : LinearMap.ker f = I.comap (algebraMap R T) := by
+    ext r
+    rw [LinearMap.mem_ker, Ideal.mem_comap]
+    exact Ideal.Quotient.eq_zero_iff_mem
+  let q := Ideal.Quotient.mkₐ R I
+  have hq : RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) q) =
+      I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T) := by
+    simpa only [q, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
+      Algebra.TensorProduct.lTensor_ker (A := S) q (Ideal.Quotient.mkₐ_surjective R I)
+  ext s
+  simp only [← hf, LinearMap.mem_map_ker_iff_of_flat, Ideal.mem_comap, ← hq,
+    RingHom.mem_ker, LinearMap.baseChange_tmul,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    f, AlgHom.toLinearMap_apply, map_one]
+
+end Ideal
 
 namespace TauCeti
 
@@ -371,6 +405,32 @@ theorem baseChangeTensorSelfEquiv_tmul (hI : IsIdempotentElem I) (s : S) (a b : 
     baseChangeTensorSelfEquiv S hI (s ⊗ₜ (a ⊗ₜ b)) =
       s • (Algebra.idealMap S I a ⊗ₜ[S] Algebra.idealMap S I b) := by
   simp [baseChangeTensorSelfEquiv, TensorProduct.smul_tmul']
+
+/-- For an invertible ideal `I`, if `S` has no `I`-torsion, then `S ⊗[R] I → I S` is injective. -/
+theorem liftBaseChange_idealMap_injective_of_invertible [Module.Invertible R I]
+    (h : ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0) :
+    Function.Injective ((Algebra.idealMap S I).liftBaseChange S) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  -- For a linear form `φ` and `a ∈ I`, `a φ(x) = φ(a x) = 0` since `I S` kills the kernel.
+  refine (Module.forall_dual_apply_eq_zero_iff S x).mp fun φ ↦ h _ fun a ha ↦ ?_
+  have key := congrArg (φ ∘ Subtype.val) (isTorsionBySet_ker_liftBaseChange_idealMap S I
+    (x := ⟨x, hx⟩) (a := ⟨algebraMap R S a, mem_map_of_mem _ ha⟩))
+  simpa [Algebra.smul_def] using key
+
+/-- **The extension of an invertible ideal is invertible exactly when there is no torsion**: for an
+invertible ideal `I` of `R`, the extended ideal `I S` is an invertible `S`-module if and only if no
+nonzero `s : S` is killed by `I`. -/
+theorem invertible_map_iff [Module.Invertible R I] :
+    Module.Invertible S (I.map (algebraMap R S)) ↔
+      ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0 := by
+  refine ⟨fun _ s hs ↦ ?_, fun h ↦ ?_⟩
+  · have hle : I.map (algebraMap R S) ≤ LinearMap.ker (LinearMap.mulLeft S s) :=
+      Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by simp [mul_comm s, hs a ha]
+    refine FaithfulSMul.eq_of_smul_eq_smul (M := S) (α := I.map (algebraMap R S))
+      (m₂ := 0) fun m ↦ Subtype.ext ?_
+    simpa using hle m.property
+  · exact .congr (.ofBijective _ ⟨liftBaseChange_idealMap_injective_of_invertible S h,
+      liftBaseChange_idealMap_surjective S I⟩)
 
 end Ideal
 

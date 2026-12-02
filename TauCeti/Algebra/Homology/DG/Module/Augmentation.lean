@@ -34,7 +34,18 @@ The same element form of quasi-isomorphisms is stable under composition
 (`TauCeti.exists_differential_eq_and_comp_add_eq`): if the relative cycles of `g : K → M` and of
 `f : M → N` are relative boundaries, so are those of `f ∘ g`. This is how a resolution compared
 quasi-isomorphically with the chains on the based path space becomes, through the augmentation of
-those chains, a resolution of the ground ring.
+those chains, a resolution of the ground ring. It also cancels
+(`TauCeti.exists_differential_eq_and_add_eq_of_comp`): if the relative cycles of `g` and of
+`f ∘ g` are relative boundaries, so are those of `f`. This is the two-out-of-three property of
+quasi-isomorphisms that lets a map be compared with a known quasi-isomorphism through a
+quasi-isomorphism into its source.
+
+The element form only depends on the chain homotopy class of a map
+(`TauCeti.exists_differential_eq_and_add_eq_of_homotopy`): if `f₁ - f₂ = dN k + k dM` and the
+relative cycles of `f₂` are relative boundaries, so are those of `f₁`. A map with a homotopy
+inverse has relative cycles that are relative boundaries
+(`TauCeti.exists_differential_eq_and_add_eq_of_homotopyInverse`), the element form of the fact
+that a homotopy equivalence is a quasi-isomorphism.
 
 ## Main results
 
@@ -43,6 +54,12 @@ those chains, a resolution of the ground ring.
   that are relative boundaries.
 * `TauCeti.exists_differential_eq_and_comp_add_eq`: if the relative cycles of two composable maps
   of complexes are relative boundaries, so are those of their composite.
+* `TauCeti.exists_differential_eq_and_add_eq_of_comp`: if the relative cycles of `g` and of
+  `f ∘ g` are relative boundaries, so are those of `f`.
+* `TauCeti.exists_differential_eq_and_add_eq_of_homotopy`: chain homotopic maps have the same
+  property.
+* `TauCeti.exists_differential_eq_and_add_eq_of_homotopyInverse`: a map with a homotopy inverse
+  has relative cycles that are relative boundaries.
 
 ## References
 
@@ -98,5 +115,74 @@ theorem exists_differential_eq_and_comp_add_eq {K : Type*} [AddCommGroup K] [Mod
   obtain ⟨u', v', hu', hv'⟩ := hgrel u y hu hy.symm
   refine ⟨u', f v' + v, hu', ?_⟩
   rw [map_add, ← hf, ← add_assoc, ← map_add, hv', hv]
+
+/-- **Relative cycles cancel.** Let `g : K → M` and `f : M → N` commute with the differentials.
+If every relative cycle of `g` and every relative cycle of `f ∘ g` is a relative boundary, then so
+is every relative cycle `(u, w)` of `f`, with `dM u = 0` and `f u = dN w`: when `g` and `f ∘ g` are
+quasi-isomorphisms, so is `f`. -/
+theorem exists_differential_eq_and_add_eq_of_comp {K : Type*} [AddCommGroup K] [Module R K]
+    {dK : K →ₗ[R] K} {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {g : K →ₗ[R] M} {f : M →ₗ[R] N}
+    (hg : ∀ x, g (dK x) = dM (g x)) (hf : ∀ x, f (dM x) = dN (f x))
+    (hgrel : ∀ u w, dK u = 0 → g u = dM w → ∃ u' w', dK u' = u ∧ g u' + dM w' = w)
+    (hfgrel : ∀ u w, dK u = 0 → f (g u) = dN w → ∃ u' w', dK u' = u ∧ f (g u') + dN w' = w)
+    (u : M) (w : N) (hu : dM u = 0) (hw : f u = dN w) :
+    ∃ u' w', dM u' = u ∧ f u' + dN w' = w := by
+  -- The cycle `u` is homologous to the image `g v` of a cycle `v`.
+  obtain ⟨v, y, hv, hy⟩ := hgrel 0 u (map_zero dK) (by rw [map_zero, hu])
+  -- Then `(v, w - f y)` is a relative cycle of the composite.
+  obtain ⟨v', y', hv', hy'⟩ := hfgrel v (w - f y) hv
+    (by rw [map_sub, ← hf, ← hw, ← hy, map_add, add_sub_cancel_right])
+  refine ⟨g v' + y, y', ?_, ?_⟩
+  · rw [map_add, ← hg, hv', hy]
+  · rw [map_add, add_right_comm, hy', sub_add_cancel]
+
+/-- **Relative cycles only depend on the homotopy class.** Let `f₁, f₂ : M → N` be chain
+homotopic, `f₁ x - f₂ x = dN (k x) + k (dM x)`. If every relative cycle of `f₂` is a relative
+boundary, then so is every relative cycle `(u, w)` of `f₁`, with `dM u = 0` and `f₁ u = dN w`. -/
+theorem exists_differential_eq_and_add_eq_of_homotopy {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
+    {f₁ f₂ k : M →ₗ[R] N} (hk : ∀ x, f₁ x - f₂ x = dN (k x) + k (dM x))
+    (hf₂ : ∀ u w, dM u = 0 → f₂ u = dN w → ∃ u' w', dM u' = u ∧ f₂ u' + dN w' = w)
+    (u : M) (w : N) (hu : dM u = 0) (hw : f₁ u = dN w) :
+    ∃ u' w', dM u' = u ∧ f₁ u' + dN w' = w := by
+  have e := sub_eq_iff_eq_add'.1 (hk u)
+  rw [hu, map_zero, add_zero] at e
+  -- `(u, w - k u)` is a relative cycle of `f₂`.
+  obtain ⟨u', w', hu', hw'⟩ := hf₂ u (w - k u) hu (by rw [map_sub, ← hw, e]; abel)
+  have e' := sub_eq_iff_eq_add'.1 (hk u')
+  rw [hu'] at e'
+  have hw'' : w = f₂ u' + dN w' + k u := by rw [hw', sub_add_cancel]
+  refine ⟨u', w' - k u', hu', ?_⟩
+  rw [e', map_sub, hw'']
+  abel
+
+/-- **A map with a homotopy inverse has relative cycles that are relative boundaries.** Let
+`g : K → M` and `g' : M → K` commute with the differentials, with `g' ∘ g` and `g ∘ g'` chain
+homotopic to the identities through `h` and `h'`. Then every relative cycle `(u, w)` of `g`, with
+`dK u = 0` and `g u = dM w`, is a relative boundary `(dK u', g u' + dM w')`: a homotopy
+equivalence is a quasi-isomorphism. -/
+theorem exists_differential_eq_and_add_eq_of_homotopyInverse {K : Type*} [AddCommGroup K]
+    [Module R K] {dK : K →ₗ[R] K} {dM : M →ₗ[R] M} {g : K →ₗ[R] M} {g' : M →ₗ[R] K}
+    {h : K →ₗ[R] K} {h' : M →ₗ[R] M} (hg : ∀ x, g (dK x) = dM (g x))
+    (hg' : ∀ y, g' (dM y) = dK (g' y)) (hh : ∀ x, g' (g x) - x = dK (h x) + h (dK x))
+    (hh' : ∀ y, g (g' y) - y = dM (h' y) + h' (dM y)) (u : K) (w : M) (hu : dK u = 0)
+    (hw : g u = dM w) : ∃ u' w', dK u' = u ∧ g u' + dM w' = w := by
+  have e₂ := sub_eq_iff_eq_add'.1 (hh u)
+  rw [hu, map_zero, add_zero] at e₂
+  have e₁ := sub_eq_iff_eq_add'.1 (hh' (g u))
+  rw [← hg, hu, map_zero, map_zero, add_zero] at e₁
+  -- The defect `y = h' (g u) - g (h u)` is a cycle of `M`.
+  set y := h' (g u) - g (h u) with hy
+  have hdy : dM y = 0 := by
+    rw [hy, map_sub, ← hg, show dK (h u) = g' (g u) - u by rw [e₂]; abel,
+      show dM (h' (g u)) = g (g' (g u)) - g u by rw [e₁]; abel, map_sub, sub_self]
+  have e₃ := sub_eq_iff_eq_add'.1 (hh' w)
+  have e₄ := sub_eq_iff_eq_add'.1 (hh' y)
+  rw [hdy, map_zero, add_zero] at e₄
+  -- Correcting `g' w - h u` by the cycle `g' y` gives the required primitive of `u`.
+  refine ⟨g' w - h u - g' y, h' y - h' w, ?_, ?_⟩
+  · rw [map_sub, map_sub, ← hg', ← hg', hdy, map_zero, sub_zero, ← hw, e₂]
+    abel
+  · rw [map_sub g, map_sub g, e₃, e₄, map_sub dM, hy, ← hw]
+    abel
 
 end TauCeti

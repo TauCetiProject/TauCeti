@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -21,6 +22,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
@@ -61,6 +63,9 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.conjWirtingerDeriv_ofReal_comp_apply`: for real-valued `f`, `\bar∂f = conj ∂f`;
   `TauCeti.conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv` writes `\bar∂f` with directional
   derivatives.
+* `TauCeti.wirtingerDeriv_conj_comp_apply`, `TauCeti.conjWirtingerDeriv_conj_comp_apply`, and
+  `DifferentiableAt.wirtingerDeriv_conj_comp_eq_zero`: post-composing with conjugation swaps `∂`
+  and `\bar∂` up to conjugation, so `conj ∘ g` has vanishing `∂` whenever `g` is holomorphic.
 * `TauCeti.wirtingerDeriv_smul_apply`, `TauCeti.conjWirtingerDeriv_smul_apply`: the product rules
   `∂(c g) = c ∂g + (∂c) g` and `\bar∂(c g) = c \bar∂g + (\bar∂c) g` for a complex-valued factor `c`.
 * `TauCeti.norm_wirtingerDeriv_smul_sub_smul_le`,
@@ -100,6 +105,12 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.conjWirtingerDeriv_finsetProd`, `TauCeti.norm_conjWirtingerDeriv_finsetProd_le`: the
   Leibniz rule for a finite product, and the consequence that bounds
   `‖\bar∂ (f i)(x)‖ ≤ K |f i (x)|` on the factors give `‖\bar∂ (∏ f i)(x)‖ ≤ #s K |∏ f i (x)|`.
+* `TauCeti.smul_conjWirtingerDeriv_apply_one_eq_sub`,
+  `TauCeti.smul_wirtingerDeriv_apply_one_eq_sub`: in one variable, for all `ω₁`, `ω₂`,
+  `2 i Im (conj ω₁ ω₂) \bar∂f = ω₂ Df ω₁ - ω₁ Df ω₂` and
+  `2 i Im (conj ω₁ ω₂) ∂f = conj ω₁ Df ω₂ - conj ω₂ Df ω₁`.
+* `TauCeti.conjWirtingerDeriv_apply_one_eq_inv_smul_sub`: hence `\bar∂f` is determined by
+  `Df ω₁` and `Df ω₂` for `ℝ`-linearly independent `ω₁`, `ω₂`.
 * `TauCeti.conjWirtingerDeriv_apply_eq_conjWirtingerDeriv_line`: `\bar∂g(x) v` is the
   one-variable conjugate Wirtinger derivative of the restriction of `g` to the complex line
   `t ↦ x + t • v`.
@@ -108,6 +119,9 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   `exp (a z - conj a conj z)` has `∂ = a ·` and `\bar∂ = -conj a ·`.
   Translation by `w` multiplies it by `exp (2πiθ)` when `Im (a w) = π (k + θ)` for an integer `k`
   (`TauCeti.cexp_mul_add_sub_conj_mul_conj_add_of_im_mul_eq`).
+* `TauCeti.exists_eq_wirtingerPartsCLM`: every real-linear map `ℂ →L[ℝ] W` is
+  `v ↦ v • a + conj v • b`; `TauCeti.smulRight_id_eq_wirtingerPartsCLM` and
+  `TauCeti.smulRight_conjCLE_eq_wirtingerPartsCLM` give `v ↦ v • c` and `v ↦ conj v • c`.
 * `TauCeti.fderiv_eq_wirtingerPartsCLM`, `TauCeti.wirtingerPartsCLM_inj`: in one variable the
   real derivative is `wirtingerPartsCLM` of its two Wirtinger parts, which it determines; the
   Wirtinger parts of `wirtingerPartsCLM a b` are `a` and `b`
@@ -308,6 +322,12 @@ theorem conjWirtingerDeriv_add_const (g : V → W) (c : W) (x : V) :
   rw [conjWirtingerDeriv_eq_complexAntilinearPart, fderiv_add_const,
     conjWirtingerDeriv_eq_complexAntilinearPart]
 
+/-- The conjugate Wirtinger derivative commutes with translations of the source. -/
+theorem conjWirtingerDeriv_comp_add_right (g : V → W) (a x : V) :
+    conjWirtingerDeriv (fun y ↦ g (y + a)) x = conjWirtingerDeriv g (x + a) := by
+  rw [conjWirtingerDeriv_eq_complexAntilinearPart, fderiv_comp_add_right,
+    conjWirtingerDeriv_eq_complexAntilinearPart]
+
 /-- The conjugate Wirtinger derivative commutes with multiplication by a complex constant. -/
 theorem conjWirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :
     conjWirtingerDeriv (c • g) x = c • conjWirtingerDeriv g x := by
@@ -442,6 +462,35 @@ theorem conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv {f : V → ℝ} {x : V
       (2 : ℂ)⁻¹ * (((lineDeriv ℝ f x v : ℝ) : ℂ) + I * ((lineDeriv ℝ f x (I • v) : ℝ) : ℂ)) := by
   simp [conjWirtingerDeriv_apply, hf.lineDeriv_eq_fderiv]
 
+/-- Post-composing `g : V → ℂ` with complex conjugation turns its complex-linear Wirtinger
+derivative into the conjugate of its conjugate Wirtinger derivative:
+`∂(conj ∘ g)(x) v = conj (\bar∂g(x) v)`. -/
+theorem wirtingerDeriv_conj_comp_apply (g : V → ℂ) (x v : V) :
+    wirtingerDeriv (fun y ↦ conj (g y)) x v = conj (conjWirtingerDeriv g x v) := by
+  have hcomp : (fun y ↦ conj (g y)) = (Complex.conjCLE : ℂ ≃L[ℝ] ℂ) ∘ g :=
+    funext fun y ↦ (Complex.conjCLE_apply (g y)).symm
+  rw [wirtingerDeriv_apply, conjWirtingerDeriv_apply, hcomp, Complex.conjCLE.comp_fderiv]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
+    smul_eq_mul, map_mul, map_add, conj_I, map_inv₀, map_ofNat]
+  ring
+
+/-- Post-composing `g : V → ℂ` with complex conjugation turns its conjugate Wirtinger derivative
+into the conjugate of its complex-linear Wirtinger derivative:
+`\bar∂(conj ∘ g)(x) v = conj (∂g(x) v)`. -/
+theorem conjWirtingerDeriv_conj_comp_apply (g : V → ℂ) (x v : V) :
+    conjWirtingerDeriv (fun y ↦ conj (g y)) x v = conj (wirtingerDeriv g x v) := by
+  have h := congrArg conj (wirtingerDeriv_conj_comp_apply (fun y ↦ conj (g y)) x v)
+  simpa only [starRingEnd_self_apply] using h.symm
+
+/-- If `g : V → ℂ` is complex differentiable at `x`, then the complex-linear Wirtinger derivative
+`∂(conj ∘ g)` vanishes at `x`. -/
+@[simp]
+theorem _root_.DifferentiableAt.wirtingerDeriv_conj_comp_eq_zero {g : V → ℂ} {x : V}
+    (hg : DifferentiableAt ℂ g x) : wirtingerDeriv (fun y ↦ conj (g y)) x = 0 := by
+  ext v
+  rw [wirtingerDeriv_conj_comp_apply, hg.conjWirtingerDeriv_eq_zero,
+    zero_apply, map_zero, zero_apply]
+
 end Wirtinger
 
 /-- **The product rule for the Wirtinger derivative**: for a complex-valued factor `c`,
@@ -573,7 +622,46 @@ theorem _root_.ContinuousLinearEquiv.conjWirtingerDeriv_comp_left_apply {X : Typ
   rw [ContinuousLinearEquiv.coe_restrictScalars', Function.comp_def] at h
   rw [conjWirtingerDeriv_apply, h, ContinuousLinearMap.complexAntilinearPartL_apply_apply,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (E := X), e.map_smul, e.map_add, e.map_smul]
-  simp [ContinuousLinearEquiv.coe_restrictScalars']
+  simp
+
+open ContinuousLinearMap in
+/-- The conjugate Wirtinger derivative obeys the Leibniz rule for evaluation of
+a varying complex-linear map on a varying vector. -/
+theorem conjWirtingerDeriv_clm_apply {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {T : ℂ → E →L[ℂ] F} {u : ℂ → E} {z w : ℂ}
+    (hT : DifferentiableAt ℝ T z) (hu : DifferentiableAt ℝ u z) :
+    conjWirtingerDeriv (fun y ↦ T y (u y)) z w =
+      T z (conjWirtingerDeriv u z w) + conjWirtingerDeriv T z w (u z) := by
+  let R := (restrictScalarsL ℂ E F ℝ ℂ).restrictScalars ℝ
+  have hR (L : E →L[ℂ] F) (v : E) : R L v = L v := rfl
+  have hRT : DifferentiableAt ℝ (R ∘ T) z := R.differentiableAt.comp z hT
+  have hEq : (fun y ↦ T y (u y)) = fun y ↦ (R ∘ T) y (u y) := rfl
+  rw [hEq, conjWirtingerDeriv_apply, fderiv_clm_apply hRT hu,
+    fderiv_comp z R.differentiableAt hT, R.fderiv]
+  simp only [conjWirtingerDeriv_apply, add_apply, comp_apply, flip_apply, Function.comp_apply,
+    hR, smul_apply, map_add, map_smul, smul_add]
+  abel
+
+open ContinuousLinearMap in
+/-- If a section and its imaginary multiple solve a real-linear Cauchy–Riemann equation,
+the real-linear coefficient acts on that section through its complex-linear part. -/
+theorem conjWirtingerDeriv_add_complexLinearPart_eq_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {C : ℂ → E →L[ℝ] E}
+    {u : ℂ → E} {z : ℂ}
+    (h : conjWirtingerDeriv u z 1 + C z (u z) = 0)
+    (hI : conjWirtingerDeriv (Complex.I • u) z 1 + C z (Complex.I • u z) = 0) :
+    conjWirtingerDeriv u z 1 + (C z).complexLinearPart (u z) = 0 := by
+  rw [conjWirtingerDeriv_const_smul, smul_apply] at hI
+  have h₂ := congrArg (fun x : E ↦ Complex.I • x) hI
+  simp only [smul_add, smul_smul, I_mul_I, neg_one_smul, smul_zero] at h₂
+  have hC : (C z).complexLinearPart (u z) = -conjWirtingerDeriv u z 1 := by
+    have hh : I • C z (I • u z) = conjWirtingerDeriv u z 1 :=
+      (eq_of_neg_add_eq_zero h₂).symm
+    rw [ContinuousLinearMap.complexLinearPart_apply,
+      eq_neg_of_add_eq_zero_right h, hh, sub_eq_add_neg, ← two_smul ℝ, smul_smul,
+      inv_mul_cancel₀ (by norm_num : (2 : ℝ) ≠ 0), one_smul]
+  rw [hC, add_neg_cancel]
 
 section Mul
 
@@ -645,6 +733,35 @@ theorem fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv {f : ℂ
       v • wirtingerDeriv f x 1 + conj v • conjWirtingerDeriv f x 1 := by
   rw [← wirtingerDeriv_add_conjWirtingerDeriv f x v,
     wirtingerDeriv_apply_eq_smul_apply_one, conjWirtingerDeriv_apply_eq_conj_smul_apply_one]
+
+/-- In one variable, for any two directions `ω₁`, `ω₂`,
+`2 i Im (conj ω₁ ω₂) \bar∂f(x) = ω₂ Df(x) ω₁ - ω₁ Df(x) ω₂`. -/
+theorem smul_conjWirtingerDeriv_apply_one_eq_sub (f : ℂ → W) (ω₁ ω₂ x : ℂ) :
+    (2 * I * (conj ω₁ * ω₂).im : ℂ) • conjWirtingerDeriv f x 1 =
+      ω₂ • fderiv ℝ f x ω₁ - ω₁ • fderiv ℝ f x ω₂ := by
+  rw [fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv,
+    fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv, two_mul_I_mul_im_conj_mul]
+  module
+
+/-- In one variable, for any two directions `ω₁`, `ω₂`,
+`2 i Im (conj ω₁ ω₂) ∂f(x) = conj ω₁ Df(x) ω₂ - conj ω₂ Df(x) ω₁`. -/
+theorem smul_wirtingerDeriv_apply_one_eq_sub (f : ℂ → W) (ω₁ ω₂ x : ℂ) :
+    (2 * I * (conj ω₁ * ω₂).im : ℂ) • wirtingerDeriv f x 1 =
+      conj ω₁ • fderiv ℝ f x ω₂ - conj ω₂ • fderiv ℝ f x ω₁ := by
+  rw [fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv,
+    fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv, two_mul_I_mul_im_conj_mul]
+  module
+
+/-- In one variable, `\bar∂f` is determined by the real derivatives along two `ℝ`-linearly
+independent directions `ω₁`, `ω₂`:
+`\bar∂f(x) = (2 i Im (conj ω₁ ω₂))⁻¹ (ω₂ Df(x) ω₁ - ω₁ Df(x) ω₂)`. -/
+theorem conjWirtingerDeriv_apply_one_eq_inv_smul_sub {f : ℂ → W} {ω₁ ω₂ : ℂ}
+    (hω : (conj ω₁ * ω₂).im ≠ 0) (x : ℂ) :
+    conjWirtingerDeriv f x 1 = (2 * I * (conj ω₁ * ω₂).im : ℂ)⁻¹ •
+      (ω₂ • fderiv ℝ f x ω₁ - ω₁ • fderiv ℝ f x ω₂) := by
+  have hne : (2 * I * (conj ω₁ * ω₂).im : ℂ) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero I_ne_zero) (mod_cast hω)
+  rw [eq_inv_smul_iff₀ hne, smul_conjWirtingerDeriv_apply_one_eq_sub]
 
 /-- In one variable the conjugate Wirtinger derivative vanishes exactly when its value
 at `1` vanishes, since it is complex-antilinear. -/
@@ -871,6 +988,22 @@ theorem fderiv_eq_wirtingerPartsCLM (f : ℂ → W) (x : ℂ) :
     fderiv ℝ f x = wirtingerPartsCLM (wirtingerDeriv f x 1) (conjWirtingerDeriv f x 1) := by
   ext v
   rw [fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv, wirtingerPartsCLM_apply]
+
+/-- Every real-linear map `D : ℂ →L[ℝ] W` is `v ↦ v • a + conj v • b` for some `a b : W`. -/
+theorem exists_eq_wirtingerPartsCLM (D : ℂ →L[ℝ] W) : ∃ a b : W, D = wirtingerPartsCLM a b :=
+  ⟨_, _, by simpa only [ContinuousLinearMap.fderiv] using fderiv_eq_wirtingerPartsCLM D 0⟩
+
+/-- The map `v ↦ v • c` is the real-linear map with Wirtinger parts `c` and `0`. -/
+theorem smulRight_id_eq_wirtingerPartsCLM (c : W) :
+    (ContinuousLinearMap.id ℝ ℂ).smulRight c = wirtingerPartsCLM c 0 := by
+  ext v
+  simp
+
+/-- The map `v ↦ conj v • c` is the real-linear map with Wirtinger parts `0` and `c`. -/
+theorem smulRight_conjCLE_eq_wirtingerPartsCLM (c : W) :
+    conjCLE.toContinuousLinearMap.smulRight c = wirtingerPartsCLM 0 c := by
+  ext v
+  simp
 
 /-- In one variable the real derivative is controlled by its two Wirtinger parts:
 `‖Df(x)‖ ≤ ‖∂f(x)‖ + ‖bar∂f(x)‖`. -/

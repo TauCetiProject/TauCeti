@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.LocalRegularity
+public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfVariables
@@ -51,6 +52,10 @@ follows as for any such notion, by pulling back along `e⁻¹`.
   `Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt`: being `B^s_{p,q}` near a point
   is a notion of local regularity (`Distribution.IsLocalRegularity`), invariant for `1 ≤ q`
   (`Distribution.IsInvariantLocalRegularity`).
+* `Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt`: read as a notion of
+  microlocal regularity independent of the covector, it is invariant as well
+  (`Distribution.IsInvariantMicrolocalRegularity`), so the constructions for microlocal
+  regularity on vector bundles apply to it.
 
 ## References
 
@@ -108,6 +113,24 @@ theorem isInvariantLocalRegularity_isLocallyMemBesovAt (s : ℝ) :
   smulLeftCLM hg hT := hT.smulLeftCLM hg
   restrictCLM_iff h _ _ hx := isLocallyMemBesovAt_restrictCLM_iff h hx
   compCLMOfOpenPartialHomeomorph _ _ _ _ _ _ hx hT := hT.compCLMOfOpenPartialHomeomorph hx
+
+variable (φ p q) in
+/-- For `1 ≤ q`, being `B^s_{p,q}` near a point, read as a notion of microlocal regularity which
+does not depend on the covector, is invariant. So the constructions for invariant notions of
+microlocal regularity, such as their transfer to vector bundles over manifolds, apply to local
+Besov regularity. -/
+theorem isInvariantMicrolocalRegularity_isLocallyMemBesovAt (s : ℝ) :
+    IsInvariantMicrolocalRegularity
+      fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x (_ : E) ↦ T.IsLocallyMemBesovAt φ s p q x where
+  isOpen_setOf _ T := (isOpen_setOf_isLocallyMemBesovAt φ s p q T).preimage continuous_fst
+  zero hx _ := isLocallyMemBesovAt_zero_iff.2 hx
+  add hS hT := hS.add hT
+  smul c hT := hT.smul c
+  smul_covector _ hT := hT
+  smulLeftCLM hg hT := hT.smulLeftCLM hg
+  smulLeftCLM_iff hg hx := isLocallyMemBesovAt_smulLeftCLM_iff hg hx
+  restrictCLM_iff h _ _ hx _ := isLocallyMemBesovAt_restrictCLM_iff h hx
+  compCLMOfOpenPartialHomeomorph _ _ _ _ _ _ _ hx hT := hT.compCLMOfOpenPartialHomeomorph hx
 
 /-- **Local Besov regularity is invariant under changes of variables.** The pullback `e^* T` of
 a distribution `T` along `e` is `B^s_{p,q}` near a point `x ∈ U` exactly when `T` is

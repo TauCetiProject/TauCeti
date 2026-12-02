@@ -39,6 +39,8 @@ The construction follows Rourke--Sanderson, *Introduction to Piecewise-Linear To
   maps to the barycenter of the face it represents.
 * `AbstractSimplicialComplex.barycentricSubdivisionLinearMap_apply`: the coordinates of a linear
   combination of face barycenters.
+* `AbstractSimplicialComplex.support_barycentricSubdivisionRealizationMap_subset`: the realization
+  map sends the closed simplex of a chain of faces of `σ` into the closed simplex of `σ`.
 * `AbstractSimplicialComplex.barycentricSubdivisionFaceMap_apply`: the coordinates of the face map.
 * `AbstractSimplicialComplex.continuous_barycentricSubdivisionFaceMap`: the face map is continuous.
 * `AbstractSimplicialComplex.barycentricSubdivisionRealizationMap_comp_faceInclusion`: on a
@@ -185,6 +187,57 @@ theorem barycentricSubdivisionRealizationMap_vertex (K : AbstractSimplicialCompl
         K.toPreAbstractSimplicialComplex) σ) : ι →₀ ℝ) = faceBarycenter K σ := by
   rw [barycentricSubdivisionRealizationMap_val, vertex_val,
     barycentricSubdivisionLinearMap_single]
+
+/-- The coordinates of the image in `|K|` of a point of the closed simplex of `sd K` spanned by
+`ρ`: the weighted sum of the coordinates of the barycenters of the faces in `ρ`. -/
+theorem barycentricSubdivisionRealizationMap_apply_eq_sum (K : AbstractSimplicialComplex ι)
+    {ρ : Finset (Face K)}
+    {x : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+      K.toPreAbstractSimplicialComplex)} (hx : x.val.support ⊆ ρ) (v : ι) :
+    (barycentricSubdivisionRealizationMap K x : ι →₀ ℝ) v =
+      ∑ τ ∈ ρ, x.val τ * faceBarycenter K τ v := by
+  rw [barycentricSubdivisionRealizationMap_val, barycentricSubdivisionLinearMap_apply]
+  simp only [← faceBarycenter_apply]
+  exact Finset.sum_subset hx fun τ _ hτ => by simp [Finsupp.notMem_support_iff.mp hτ]
+
+/-- The image in `|K|` of the closed simplex of `sd K` spanned by `ρ` lies in the closed simplex of
+every finite set `σ` containing all faces in `ρ`. -/
+theorem support_barycentricSubdivisionRealizationMap_subset (K : AbstractSimplicialComplex ι)
+    {ρ : Finset (Face K)} {σ : Finset ι} (hρσ : ∀ τ ∈ ρ, τ.val ⊆ σ)
+    {x : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+      K.toPreAbstractSimplicialComplex)} (hx : x.val.support ⊆ ρ) :
+    (barycentricSubdivisionRealizationMap K x : ι →₀ ℝ).support ⊆ σ := by
+  intro v hv
+  by_contra hvσ
+  refine Finsupp.mem_support_iff.mp hv
+    ((barycentricSubdivisionRealizationMap_apply_eq_sum K hx v).trans
+      (Finset.sum_eq_zero fun τ hτ => ?_))
+  have hvτ : v ∉ τ.val := fun h => hvσ (hρσ τ hτ h)
+  simp [hvτ]
+
+/-- A vertex `v` of `K` carries positive weight in the image in `|K|` of a point `x` of `|sd K|`
+exactly when it lies in one of the faces of `K` carrying positive weight in `x`: the support of
+the image is the union of the faces in the support of `x`. -/
+theorem mem_support_barycentricSubdivisionRealizationMap (K : AbstractSimplicialComplex ι)
+    (x : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+      K.toPreAbstractSimplicialComplex)) {v : ι} :
+    v ∈ (barycentricSubdivisionRealizationMap K x : ι →₀ ℝ).support ↔
+      ∃ τ ∈ x.val.support, v ∈ τ.val := by
+  constructor
+  · intro hv
+    by_contra! h
+    exact Finsupp.mem_support_iff.mp hv
+      ((barycentricSubdivisionRealizationMap_apply_eq_sum K subset_rfl v).trans
+        (Finset.sum_eq_zero fun τ hτ => by simp [h τ hτ]))
+  · rintro ⟨τ, hτ, hvτ⟩
+    rw [Finsupp.mem_support_iff, barycentricSubdivisionRealizationMap_apply_eq_sum K subset_rfl]
+    refine (lt_of_lt_of_le ?_ (Finset.single_le_sum (fun σ _ =>
+      mul_nonneg (Realization.nonneg _ x σ) ?_) hτ)).ne'
+    · simp only [faceBarycenter_apply, hvτ, ↓reduceIte]
+      exact mul_pos (Realization.pos_of_mem_support _ x hτ)
+        (inv_pos.2 (Nat.cast_pos.2 (Finset.card_pos.2 ⟨v, hvτ⟩)))
+    · rw [faceBarycenter_apply]
+      split_ifs <;> positivity
 
 /-- Restriction of the barycentric-subdivision realization map to a simplex `ρ` of the
 subdivision, a family of faces of `σ`, is the barycentric-subdivision face map followed by the

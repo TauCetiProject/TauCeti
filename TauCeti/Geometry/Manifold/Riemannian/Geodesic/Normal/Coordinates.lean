@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
-public import TauCeti.Geometry.Manifold.VectorField.ModelChart
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
 
 /-!

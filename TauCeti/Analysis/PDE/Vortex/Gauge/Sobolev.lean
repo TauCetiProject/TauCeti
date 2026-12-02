@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Vortex.Dilation.Basic
 public import TauCeti.Analysis.PDE.Vortex.EquationMap
+import TauCeti.Analysis.PDE.Vortex.Dilation.GaugeAdjoint
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -25,15 +27,19 @@ of variations. This file realizes the rest of the complex, for every integer `k 
 * `sobolevGaugeDirection f m hk y : H^(k+2)(ℂ) → H^(k+1)(ℂ)⁴`, the infinitesimal gauge action at
   `x_m + y`. Its zeroth-order part multiplies by the coordinates of `x_m + y` without losing a
   derivative (`TauCeti.Vortex.fieldMulOrderPreservingCLM`), because `H^(k+1)(ℂ)` is an algebra.
-* `sobolevGaugeAdjoint f m hk y : H^(k+1)(ℂ)⁴ → H^k(ℂ)`, its formal adjoint.
+* `sobolevCoupledGaugeAdjoint f m c hk y : H^(k+1)(ℂ)⁴ → H^k(ℂ)`, the gauge-fixing row
+  `∂₁ h₀ + ∂₂ h₁ + c ((x_m + y)₂ h₃ - (x_m + y)₃ h₂)` at coupling `c` (row `0` of
+  `TauCeti.Vortex.coupledGaugeFixedOperator c`), and its case `c = 1`,
+  `sobolevGaugeAdjoint f m hk y`, the formal adjoint of `d₀`.
 * `sobolevScaleGaugeFixedOperator f m hk y : H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`, the gauge-fixed operator
   `d₀* ⊕ d₁`. This is not `TauCeti.Vortex.sobolevGaugeFixedOperator` of
-  `TauCeti.Analysis.PDE.Vortex.SobolevRealization`, the realization `H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` with an
+  `TauCeti.Analysis.PDE.Vortex.Sobolev.Realization`, the realization `H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` with an
   `L∞` coefficient whose kernel is finite-dimensional with closed range at a vortex; no such
   Fredholm property is proved here for the operator on the Sobolev scale.
 
 On complexified coordinates of real fields these compute the pointwise operators almost everywhere
-(`coeFn_inclusionLp_sobolevGaugeDirection_ae_eq`, `coeFn_inclusionLp_sobolevGaugeAdjoint_ae_eq`,
+(`coeFn_inclusionLp_sobolevGaugeDirection_ae_eq`,
+`coeFn_inclusionLp_sobolevCoupledGaugeAdjoint_ae_eq`, `coeFn_inclusionLp_sobolevGaugeAdjoint_ae_eq`,
 `coeFn_inclusionLp_sobolevScaleGaugeFixedOperator_ae_eq`), as `sobolevLinearizedEquation` does.
 
 **The complex.** At a vortex the two maps compose to zero: if the coordinates `y` of a `C¹` field
@@ -163,18 +169,71 @@ theorem coeFn_inclusionLp_sobolevGaugeDirection_ae_eq (hk : 1 ≤ k)
 /-! ### The adjoint of the gauge action and the gauge-fixed operator -/
 
 variable (f m) in
-/-- **The adjoint of the gauge action between Sobolev spaces.** For `k ≥ 1` and complexified
-coordinates `y ∈ H^(k+1)(ℂ)⁴`, the complexified formal adjoint `d₀*`
-(`TauCeti.Vortex.gaugeAdjoint`) of the infinitesimal gauge action at `x_m + y`, as a bounded
-operator `H^(k+1)(ℂ)⁴ → H^k(ℂ)`: a variation `h` goes to
-`∂₁ h₀ + ∂₂ h₁ + (x_m + y)₂ h₃ - (x_m + y)₃ h₂`. -/
-def sobolevGaugeAdjoint (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+/-- **The gauge-fixing row at coupling `c` between Sobolev spaces.** For `k ≥ 1` and complexified
+coordinates `y ∈ H^(k+1)(ℂ)⁴`, the complexified row `d₀*_c` of
+`TauCeti.Vortex.coupledGaugeFixedOperator c` at `x_m + y`, as a bounded operator
+`H^(k+1)(ℂ)⁴ → H^k(ℂ)`: a variation `h` goes to `∂₁ h₀ + ∂₂ h₁ + c ((x_m + y)₂ h₃ - (x_m + y)₃ h₂)`.
+At `c = 1` it is `sobolevGaugeAdjoint`. -/
+def sobolevCoupledGaugeAdjoint (c : ℝ) (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
     (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
   let D (v : ℂ) (b : Fin 4) : (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v).comp (proj b)
   let X (a b : Fin 4) : (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (fieldMulCLM f m hk y a).comp (proj b)
-  D 1 0 + D I 1 + X 2 3 - X 3 2
+  D 1 0 + D I 1 + (c : ℂ) • (X 2 3 - X 3 2)
+
+/-- The defining formula of `sobolevCoupledGaugeAdjoint`. -/
+@[simp]
+theorem sobolevCoupledGaugeAdjoint_apply (c : ℝ) (hk : 1 ≤ k) (y h : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+    sobolevCoupledGaugeAdjoint f m c hk y h =
+      lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top 1 (h 0) +
+        lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top I (h 1) +
+        (c : ℂ) • (fieldMulCLM f m hk y 2 (h 3) - fieldMulCLM f m hk y 3 (h 2)) :=
+  (rfl)
+
+/-- **The Sobolev gauge-fixing row at coupling `c` computes the pointwise one.** If the
+coordinates of `u` and `w` are almost everywhere those of the real fields `y` and `h`, with the
+connection components `h₀` and `h₁` of class `C¹`, then `sobolevCoupledGaugeAdjoint f m c hk u w`
+is almost everywhere the row `0` of `coupledGaugeFixedOperator c (x_m + y) h`. -/
+theorem coeFn_inclusionLp_sobolevCoupledGaugeAdjoint_ae_eq (c : ℝ) (hk : 1 ≤ k)
+    {u w : Fin 4 → H^{(k : ℝ) + 1}(ℂ)} {y h : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ))
+    (hw : ∀ a, ⇑(inclusionLp (by positivity) (w a)) =ᵐ[volume] fun z ↦ (h z a : ℂ))
+    (hh₀ : ContDiff ℝ 1 fun z ↦ h z 0) (hh₁ : ContDiff ℝ 1 fun z ↦ h z 1) :
+    ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevCoupledGaugeAdjoint f m c hk u w))
+      =ᵐ[volume] fun z ↦
+        (coupledGaugeFixedOperator c (referenceField f m + y) h z 0 : ℂ) := by
+  have hd₀ := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top
+    k.cast_nonneg hh₀ (hw 0) 1
+  have hd₁ := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top
+    k.cast_nonneg hh₁ (hw 1) I
+  have hX (a b : Fin 4) := coeFn_inclusionLp_fieldMulCLM_ae_eq (f := f) (m := m) hk hu a (hw b)
+  rw [sobolevCoupledGaugeAdjoint_apply, map_add, map_add, map_smul, map_sub]
+  filter_upwards [Lp.coeFn_add_ae_eq_of_ae_eq (Lp.coeFn_add_ae_eq_of_ae_eq hd₀ hd₁)
+    (Lp.coeFn_smul_ae_eq_of_ae_eq (c : ℂ)
+      (Lp.coeFn_sub_ae_eq_of_ae_eq (hX 2 3) (hX 3 2)))] with z hz
+  rw [hz, coupledGaugeFixedOperator_apply_zero]
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  push_cast
+  ring
+
+variable (f m) in
+/-- **The adjoint of the gauge action between Sobolev spaces.** For `k ≥ 1` and complexified
+coordinates `y ∈ H^(k+1)(ℂ)⁴`, the complexified formal adjoint `d₀*`
+(`TauCeti.Vortex.gaugeAdjoint`) of the infinitesimal gauge action at `x_m + y`, as a bounded
+operator `H^(k+1)(ℂ)⁴ → H^k(ℂ)`: a variation `h` goes to
+`∂₁ h₀ + ∂₂ h₁ + (x_m + y)₂ h₃ - (x_m + y)₃ h₂`. It is the gauge-fixing row
+`sobolevCoupledGaugeAdjoint` at coupling `1`. -/
+def sobolevGaugeAdjoint (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+    (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
+  sobolevCoupledGaugeAdjoint f m 1 hk y
+
+/-- At coupling one the gauge-fixing row is the adjoint `sobolevGaugeAdjoint` of the gauge
+action. -/
+@[simp]
+theorem sobolevCoupledGaugeAdjoint_one (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+    sobolevCoupledGaugeAdjoint f m 1 hk y = sobolevGaugeAdjoint f m hk y :=
+  (rfl)
 
 /-- The defining formula of `sobolevGaugeAdjoint`. -/
 @[simp]
@@ -182,8 +241,9 @@ theorem sobolevGaugeAdjoint_apply (hk : 1 ≤ k) (y h : Fin 4 → H^{(k : ℝ) +
     sobolevGaugeAdjoint f m hk y h =
       lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top 1 (h 0) +
         lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top I (h 1) +
-        fieldMulCLM f m hk y 2 (h 3) - fieldMulCLM f m hk y 3 (h 2) :=
-  (rfl)
+        fieldMulCLM f m hk y 2 (h 3) - fieldMulCLM f m hk y 3 (h 2) := by
+  rw [← sobolevCoupledGaugeAdjoint_one, sobolevCoupledGaugeAdjoint_apply, ofReal_one, one_smul,
+    add_sub_assoc]
 
 /-- **The Sobolev adjoint gauge action computes the pointwise one.** If the coordinates of `u`
 and `w` are almost everywhere those of the real fields `y` and `h`, with the connection components
@@ -196,17 +256,9 @@ theorem coeFn_inclusionLp_sobolevGaugeAdjoint_ae_eq (hk : 1 ≤ k)
     (hh₀ : ContDiff ℝ 1 fun z ↦ h z 0) (hh₁ : ContDiff ℝ 1 fun z ↦ h z 1) :
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevGaugeAdjoint f m hk u w))
       =ᵐ[volume] fun z ↦ (gaugeAdjoint (referenceField f m + y) h z : ℂ) := by
-  have hd₀ := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top
-    k.cast_nonneg hh₀ (hw 0) 1
-  have hd₁ := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top
-    k.cast_nonneg hh₁ (hw 1) I
-  have hX (a b : Fin 4) := coeFn_inclusionLp_fieldMulCLM_ae_eq (f := f) (m := m) hk hu a (hw b)
-  rw [sobolevGaugeAdjoint_apply, map_sub, map_add, map_add]
-  filter_upwards [Lp.coeFn_sub_ae_eq_of_ae_eq (Lp.coeFn_add_ae_eq_of_ae_eq
-    (Lp.coeFn_add_ae_eq_of_ae_eq hd₀ hd₁) (hX 2 3)) (hX 3 2)] with z hz
-  rw [hz]
-  simp only [Pi.add_apply, Pi.sub_apply, gaugeAdjoint_def, Complex.ofReal_add,
-    Complex.ofReal_sub]
+  simpa only [sobolevCoupledGaugeAdjoint_one, coupledGaugeFixedOperator_one,
+    gaugeFixedOperator_apply_zero] using
+    coeFn_inclusionLp_sobolevCoupledGaugeAdjoint_ae_eq 1 hk hu hw hh₀ hh₁
 
 variable (f m) in
 /-- **The gauge-fixed vortex operator between Sobolev spaces.** For `k ≥ 1` and complexified
@@ -298,22 +350,28 @@ theorem contDiff_sobolevGaugeDirection (hk : 1 ≤ k) :
   · exact ((contDiff_fieldMulOrderPreservingCLM hk 3).clm_comp contDiff_const).neg
   · exact (contDiff_fieldMulOrderPreservingCLM hk 2).clm_comp contDiff_const
 
-/-- **The adjoint gauge action depends analytically on the field.** -/
-theorem contDiff_sobolevGaugeAdjoint (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevGaugeAdjoint f m hk) := by
+/-- **The gauge-fixing row at coupling `c` depends analytically on the field.** -/
+theorem contDiff_sobolevCoupledGaugeAdjoint (c : ℝ) (hk : 1 ≤ k) :
+    ContDiff ℂ ω (sobolevCoupledGaugeAdjoint f m c hk) := by
   let D (v : ℂ) (b : Fin 4) : (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v).comp (proj b)
   let X (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) (a b : Fin 4) :
       (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (fieldMulCLM f m hk y a).comp (proj b)
   -- The derivative terms do not depend on the field; the multiplication terms do.
-  have hA : sobolevGaugeAdjoint f m hk = fun y ↦ D 1 0 + D I 1 + X y 2 3 - X y 3 2 := by
+  have hA : sobolevCoupledGaugeAdjoint f m c hk =
+      fun y ↦ D 1 0 + D I 1 + (c : ℂ) • (X y 2 3 - X y 3 2) := by
     funext y
     ext h
     simp [D, X]
   have hX (a b : Fin 4) : ContDiff ℂ ω fun y ↦ X y a b :=
     (contDiff_fieldMulCLM hk a).clm_comp contDiff_const
   rw [hA]
-  exact ((contDiff_const.add contDiff_const).add (hX 2 3)).sub (hX 3 2)
+  exact (contDiff_const.add contDiff_const).add (((hX 2 3).sub (hX 3 2)).const_smul _)
+
+/-- **The adjoint gauge action depends analytically on the field.** -/
+theorem contDiff_sobolevGaugeAdjoint (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevGaugeAdjoint f m hk) :=
+  contDiff_sobolevCoupledGaugeAdjoint 1 hk
 
 /-- **The gauge-fixed operator depends analytically on the field.** As a map from the
 coordinates `y ∈ H^(k+1)(ℂ)⁴` of `x_m + y` to the bounded operators `H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`,

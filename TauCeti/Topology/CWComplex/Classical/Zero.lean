@@ -11,9 +11,11 @@ public import Mathlib.Topology.CWComplex.Classical.Subcomplex
 # The zero-skeleton of a CW complex
 
 The points of the zero-skeleton correspond to zero-cells. Its topology is discrete, while the
-preceding skeleton is empty. A point of the zero-skeleton is a subcomplex by itself
-(`TauCeti.singletonSubcomplex`), whose only cell is the zero-cell at that point; this is how a
-CW complex based at a zero-cell is regarded as a CW complex relative to its basepoint.
+preceding skeleton is empty, so a map from a connected space into the zero-skeleton is constant
+at the point of a single zero-cell (`TauCeti.exists_forall_eq_zeroCellPoint`). A point of the
+zero-skeleton is a subcomplex by itself (`TauCeti.singletonSubcomplex`), whose only cell is the
+zero-cell at that point; this is how a CW complex based at a zero-cell is regarded as a CW complex
+relative to its basepoint.
 -/
 
 public section
@@ -68,6 +70,19 @@ instance zeroSkeletonDiscreteTopology :
       rw [closedCell_zero_eq_singleton]
       exact ((Set.finite_singleton _).subset Set.inter_subset_right).isClosed
   exact Subtype.val_injective.preimage_image A ▸ hc.preimage continuous_subtypeVal
+
+variable {C} in
+/-- **A map from a preconnected space into the zero-skeleton is constant**, at the point of a
+single zero-cell, since the zero-skeleton is discrete. -/
+theorem exists_forall_eq_zeroCellPoint {Z : Type*} [TopologicalSpace Z] [PreconnectedSpace Z]
+    [Nonempty Z] {g : Z → X} (hg : Continuous g)
+    (hgC : ∀ z, g z ∈ skeletonLT C ((1 : ℕ) : ℕ∞)) :
+    ∃ i : cell C 0, ∀ z, g z = zeroCellPoint C i := by
+  let e : Z → skeletonLT C ((1 : ℕ) : ℕ∞) := fun z ↦ ⟨g z, hgC z⟩
+  have he : Continuous e := hg.subtype_mk _
+  obtain ⟨z₀⟩ := ‹Nonempty Z›
+  refine ⟨(zeroCellEquiv C).symm (e z₀), fun z ↦ ?_⟩
+  rw [← zeroCellEquiv_apply, Equiv.apply_symm_apply, ← he.isConst_of_preconnectedSpace z z₀]
 
 variable {C} in
 /-- An open cell containing a point of the zero-skeleton is a zero-cell. -/

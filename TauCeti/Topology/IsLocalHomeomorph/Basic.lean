@@ -63,6 +63,8 @@ groupoid.
 * `IsLocalHomeomorph.localInverseAt_comp_eventuallyEq`: near `z`, a local inverse composed with
   `p` agrees with any continuous local deck transformation sending `z` into the target of that
   local inverse.
+* `IsLocalHomeomorph.continuousOn_of_comp`: a function on the base is continuous on a subset of the
+  range as soon as its composite with the local homeomorphism is continuous on the preimage.
 * `IsLocalHomeomorph.eventually_finsum_mem_preimage_singleton_eq_sum`: if the support of `f`
   meets the preimage of each compact set in a compact set, then near each point of the base the
   sum of `f` over the fibers is a fixed finite sum of `f` composed with local sections.
@@ -73,6 +75,9 @@ groupoid.
   pullback square of embeddings, such as the restriction to the full preimage of any subspace.
 * `IsLocalHomeomorph.of_comp_of_surjective`: if `g ∘ f` and a surjective `f` are local
   homeomorphisms, so is `g`.
+* `IsLocalHomeomorph.isClosedEmbedding_of_injective`: an injective local homeomorphism with closed
+  range is a closed embedding. `IsLocalHomeomorph.isClosedEmbedding_of_isCompl_range` gets the
+  closed range from an open map with complementary range.
 * `TauCeti.isLocalHomeomorph_of_discreteTopology`: every map between discrete spaces is a local
   homeomorphism.
 -/
@@ -187,6 +192,11 @@ theorem locallyPathConnectedSpace [LocallyPathConnectedSpace B]
   exact .of_bases hb fun e _ ⟨_, hs, hsub⟩ ↦
     hs.image' ((hp.localInverseAt e).continuousOn.mono hsub)
 
+/-- A point in the target of the local inverse of `p` at `e` is sent by `p` into its source. -/
+theorem apply_mem_localInverseAt_source_of_mem_target {p : E → B} (hp : IsLocalHomeomorph p)
+    {e y : E} (h : y ∈ (hp.localInverseAt e).target) : p y ∈ (hp.localInverseAt e).source := by
+  simpa only [localInverseAt_symm] using (hp.localInverseAt e).map_target h
+
 /-- Let `L` be a local inverse of a local homeomorphism `p` at `e`. If `φ` is continuous at `z`,
 satisfies `p ∘ φ = p` near `z`, and sends `z` into the target of `L`, then `L ∘ p` agrees with `φ`
 near `z`. -/
@@ -198,6 +208,25 @@ theorem localInverseAt_comp_eventuallyEq {p : E → B}
     with w hw hpw
   rw [Function.comp_apply, ← hpw]
   simpa using (hp.localInverseAt e).right_inv hw
+
+open Set in
+/-- **Continuity descends along a local homeomorphism.** Let `p : E → B` be a local homeomorphism
+and let `s` lie in the range of `p`. If `g ∘ p` is continuous on `p⁻¹(s)`, then `g` is continuous
+on `s`: near each point of `s` it is `g ∘ p` composed with a local inverse of `p`. -/
+theorem continuousOn_of_comp {X : Type*} [TopologicalSpace X] {p : E → B}
+    (hp : IsLocalHomeomorph p) {g : B → X} {s : Set B} (hs : s ⊆ range p)
+    (hg : ContinuousOn (g ∘ p) (p ⁻¹' s)) : ContinuousOn g s := by
+  rintro _ hy
+  obtain ⟨x, rfl⟩ := hs hy
+  obtain ⟨e, hxe, rfl⟩ := hp x
+  have hx : e.symm (e x) = x := e.left_inv hxe
+  have hcomp : ContinuousWithinAt ((g ∘ e) ∘ e.symm) (s ∩ e.target) (e x) :=
+    (hx ▸ hg x hy).comp (e.continuousAt_symm (e.map_source hxe)).continuousWithinAt
+      fun y hy' ↦ by
+        rw [mem_preimage, e.right_inv hy'.2]
+        exact hy'.1
+  rw [← continuousWithinAt_inter (e.open_target.mem_nhds (e.map_source hxe))]
+  exact hcomp.congr (fun y hy' ↦ by simp [e.right_inv hy'.2]) (by simp [hx])
 
 section FiberSum
 
@@ -384,6 +413,21 @@ theorem of_comp_of_surjective {X Y Z : Type*}
   have h := hgf.isLocalHomeomorphOn.of_comp_right hf.isLocalHomeomorphOn
     (s := Set.univ)
   rwa [Set.image_univ, hsurj.range_eq, ← isLocalHomeomorph_iff_isLocalHomeomorphOn_univ] at h
+
+/-- An injective local homeomorphism with closed range is a closed embedding. -/
+theorem isClosedEmbedding_of_injective {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} (hf : IsLocalHomeomorph f) (hi : Function.Injective f)
+    (hc : IsClosed (Set.range f)) : IsClosedEmbedding f where
+  toIsEmbedding := (hf.isOpenEmbedding_of_injective hi).isEmbedding
+  isClosed_range := hc
+
+/-- If an injective local homeomorphism and an open map have complementary ranges, the first is a
+closed embedding: the range of the open map is open, so the range of the first is closed. -/
+theorem isClosedEmbedding_of_isCompl_range {X X' Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace X'] [TopologicalSpace Y] {f : X → Y} {g : X' → Y} (hf : IsLocalHomeomorph f)
+    (hi : Function.Injective f) (hg : IsOpenMap g)
+    (hc : IsCompl (Set.range f) (Set.range g)) : IsClosedEmbedding f :=
+  hf.isClosedEmbedding_of_injective hi (hc.eq_compl ▸ hg.isOpen_range.isClosed_compl)
 
 /-- Every map between discrete spaces is a local homeomorphism. -/
 theorem _root_.TauCeti.isLocalHomeomorph_of_discreteTopology {X Y : Type*} [TopologicalSpace X]

@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Counting the cells of a Young diagram by rows
@@ -41,7 +42,18 @@ row lengths of its Young diagram.
 Reading the rows also describes containment: one diagram is contained in another exactly when
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`).  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).
+containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
+positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
+are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
+(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`).
+
+Rows also describe prepending full columns.  If `μ` and `ν` have at most `N` rows and
+`ν.rowLen i = μ.rowLen i + d` for every `i < N`, then `ν` is `μ` with `d` columns of the full
+height `N` prepended: its cells are those of `μ` shifted `d` columns to the right
+(`YoungDiagram.add_mem_iff_of_rowLen_eq_add`) together with the first `d` columns
+(`YoungDiagram.mem_of_rowLen_eq_add`), which have height `N`
+(`YoungDiagram.colLen_eq_of_rowLen_eq_add`), followed by the columns of `μ`
+(`YoungDiagram.colLen_add_of_rowLen_eq_add`).
 
 The file closes with the two degenerate shapes, at the bottom and at the top of the dominance
 order.  A diagram with at most one column has its cells described one row at a time by
@@ -283,6 +295,42 @@ theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :
   ⟨fun h _ hj => mem_iff_lt_rowLen.mpr (hj.trans_le h),
     fun h => le_of_forall_lt fun j hj => mem_iff_lt_rowLen.mp (h j hj)⟩
 
+open Finset in
+/-- Every column of a Young diagram has positive height. -/
+@[simp]
+theorem card_filter_colLen_eq_zero (μ : YoungDiagram) :
+    #{j : Fin (μ.rowLen 0) | μ.colLen j = 0} = 0 := by
+  refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j _ => ?_)
+  have h0 : (0, (j : ℕ)) ∈ μ := mem_iff_lt_rowLen.mpr j.isLt
+  rw [mem_iff_lt_colLen] at h0
+  omega
+
+open Finset in
+/-- **The columns of a given height.** The columns of height `m + 1` of a Young diagram `μ` are
+the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`, so there are
+`μ.rowLen m - μ.rowLen (m + 1)` of them. -/
+@[simp]
+theorem card_filter_colLen_eq_rowLen_sub (μ : YoungDiagram) (m : ℕ) :
+    #{j : Fin (μ.rowLen 0) | μ.colLen j = m + 1} = μ.rowLen m - μ.rowLen (m + 1) := by
+  -- the columns of height `m + 1` are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
+  rw [← card_map Fin.valEmbedding, ← Nat.card_Ico]
+  congr 1
+  ext c
+  simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    have h1 : (m, (j : ℕ)) ∈ μ := mem_iff_lt_colLen.mpr (by omega)
+    have h2 : (m + 1, (j : ℕ)) ∉ μ := fun h => by rw [mem_iff_lt_colLen] at h; omega
+    rw [mem_iff_lt_rowLen] at h1 h2
+    exact ⟨not_lt.mp h2, h1⟩
+  · rintro ⟨h1, h2⟩
+    refine ⟨⟨c, h2.trans_le (μ.rowLen_anti 0 m (Nat.zero_le m))⟩, ?_, rfl⟩
+    have h1' : (m + 1, c) ∉ μ := fun h => by rw [mem_iff_lt_rowLen] at h; omega
+    have h2' : (m, c) ∈ μ := mem_iff_lt_rowLen.mpr h2
+    rw [mem_iff_lt_colLen] at h1' h2'
+    have hc : μ.colLen c = m + 1 := by omega
+    simpa only [Fin.val_mk] using hc
+
 /-- A Young diagram has finitely many sub-diagrams, each being determined by its set of cells. -/
 theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
   have hinj : Set.InjOn cells (Set.Iic μ) := fun _ _ _ _ h => YoungDiagram.ext h
@@ -290,6 +338,45 @@ theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
   refine Set.Finite.subset (μ.cells.powerset : Finset (Finset (ℕ × ℕ))).finite_toSet ?_
   rintro s ⟨ξ, hξ, rfl⟩
   exact Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun c hc => Set.mem_Iic.mp hξ hc)
+
+section FullColumns
+
+variable {N d : ℕ} {μ ν : YoungDiagram}
+
+/-- Let `ν` be `μ` with `d` columns of the full height `N` prepended, both with at most `N` rows.
+Shifting a cell of `μ` by the `d` prepended columns gives a cell of `ν`, and conversely. -/
+theorem add_mem_iff_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) {i j : ℕ} : (i, j + d) ∈ ν ↔ (i, j) ∈ μ := by
+  rcases lt_or_ge i N with hi | hi
+  · rw [mem_iff_lt_rowLen, mem_iff_lt_rowLen, h i hi]
+    omega
+  · exact iff_of_false (fun hc => absurd ((lt_colLen_zero_of_mem hc).trans_le hν) (not_lt.mpr hi))
+      fun hc => absurd ((lt_colLen_zero_of_mem hc).trans_le hμ) (not_lt.mpr hi)
+
+/-- If the first `N` rows of `ν` are `d` cells longer than those of `μ`, the first `d` columns of
+`ν` contain the full height `N`. -/
+theorem mem_of_rowLen_eq_add (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) {i j : ℕ}
+    (hi : i < N) (hj : j < d) : (i, j) ∈ ν := by
+  rw [mem_iff_lt_rowLen, h i hi]
+  omega
+
+/-- If `ν` is `μ` with `d` columns of the full height `N` prepended, these columns have height
+`N`. -/
+theorem colLen_eq_of_rowLen_eq_add (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) {j : ℕ} (hj : j < d) : ν.colLen j = N :=
+  eq_of_forall_lt_iff fun i => by
+    rw [← mem_iff_lt_colLen]
+    exact ⟨fun hc => (lt_colLen_zero_of_mem hc).trans_le hν, fun hi => mem_of_rowLen_eq_add h hi hj⟩
+
+/-- If `ν` is `μ` with `d` columns of the full height `N` prepended (both with at most `N` rows),
+the column `j + d` of `ν` is the column `j` of `μ`. -/
+theorem colLen_add_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) (j : ℕ) : ν.colLen (j + d) = μ.colLen j :=
+  eq_of_forall_lt_iff fun i => by
+    rw [← mem_iff_lt_colLen, ← mem_iff_lt_colLen]
+    exact add_mem_iff_of_rowLen_eq_add hμ hν h
+
+end FullColumns
 
 /-- **The cells of a Young diagram with at most one column.**  Every row is then either empty or
 the single cell in column `0`, so a cell is a cell of the first column, and the diagram reaches

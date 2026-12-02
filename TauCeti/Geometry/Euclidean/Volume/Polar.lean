@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -34,6 +36,10 @@ differentiation theorem on the line
 
 `m'(r) = μHE[n - 1] (s ∩ sphere c r)` for almost every `r`.
 
+The mean of a function over `sphere c r` is its integral divided by the area `n ω_n rⁿ⁻¹` of the
+sphere, where `ω_n` is the volume of the unit ball. Locally integrable functions on `E` have locally
+integrable spherical means on `(0, ∞)`.
+
 More generally, the integral of a locally integrable function over `ball c r` has derivative its
 integral over `sphere c r` at almost every radius. This identifies the growth rate of the volume in
 balls appearing in density estimates for sets of finite perimeter with a boundary measure.
@@ -51,11 +57,18 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 
 ## Main results
 
+* `TauCeti.setIntegral_sphere_eq_smul_integral_toSphere`: integration against Hausdorff measure on
+  `sphere c r` is integration against `volume.toSphere` on the unit sphere, scaled by
+  `r ^ (n - 1)`.
 * `TauCeti.lintegral_eq_lintegral_Ioi_setLIntegral_sphere`,
   `TauCeti.setLIntegral_ball_eq_lintegral_Ioo_setLIntegral_sphere`: nonnegative polar integration
   over the whole space and over balls.
 * `TauCeti.ae_integrableOn_sphere`, `TauCeti.integrableOn_Ioi_setIntegral_sphere`: integrability on
   almost every sphere and of the sphere integrals.
+* `TauCeti.setAverage_sphere_eq`: the mean over `sphere c r` is the integral divided by the area
+  of the sphere.
+* `TauCeti.locallyIntegrableOn_Ioi_setAverage_sphere`: local integrability in the radius of the
+  spherical means of a locally integrable function.
 * `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`,
   `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`: Bochner polar integration over
   the whole space and over balls.
@@ -92,7 +105,7 @@ private lemma setLIntegral_sphere_eq_mul_lintegral_toSphere (c : E) {r : ℝ} (h
 
 /-- Integration against Mathlib's surface measure on the unit sphere, transported to the sphere
 `sphere c r` by `u ↦ c + r • u`, is integration against Hausdorff measure on `sphere c r`. -/
-private lemma setIntegral_sphere_eq_smul_integral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
+theorem setIntegral_sphere_eq_smul_integral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
     (f : E → F) :
     ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] = r ^ (finrank ℝ E - 1) •
       ∫ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
@@ -348,5 +361,38 @@ theorem ae_hasDerivAt_measureReal_inter_ball (c : E) {s : Set E}
   rw [hm, measureReal_def, hr', ← measureReal_def, ← measureReal_restrict_apply ht,
     ← integral_indicator_one ht]
   exact hr
+
+/-! ### Spherical means -/
+
+/-- The mean over `sphere c r` against `(n - 1)`-dimensional Hausdorff measure is the integral
+divided by the area `n ω_n rⁿ⁻¹` of the sphere, where `ω_n` is the volume of the unit ball. -/
+theorem setAverage_sphere_eq (c : E) (f : E → F) {r : ℝ} (hr : 0 < r) :
+    ⨍ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
+      (finrank ℝ E * volume.real (ball (0 : E) 1) * r ^ (finrank ℝ E - 1))⁻¹ •
+        ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
+  simp [setAverage_eq, measureReal_def, euclideanHausdorffMeasure_sphere c hr, hr.le]
+
+/-- For a locally integrable function, the means against `(n - 1)`-dimensional Hausdorff measure
+over the spheres `sphere c r` are locally integrable in the radius `r ∈ (0, ∞)`. -/
+theorem locallyIntegrableOn_Ioi_setAverage_sphere [Nontrivial E] (c : E) {f : E → F}
+    (hf : LocallyIntegrable f volume) :
+    LocallyIntegrableOn (fun r ↦ ⨍ y in sphere c r, f y ∂μHE[finrank ℝ E - 1]) (Ioi 0) := by
+  refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
+  obtain ⟨b, hb⟩ := hKc.bddAbove
+  -- Cut `f` off outside `closedBall c b`, which contains every sphere meeting `K`, to apply polar
+  -- integration to an integrable function.
+  have hf' : Integrable ((closedBall c b).indicator f) :=
+    (hf.integrableOn_isCompact (isCompact_closedBall c b)).integrable_indicator
+      measurableSet_closedBall
+  have hT : IntegrableOn (fun r ↦ ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1]) K := by
+    refine ((integrableOn_Ioi_setIntegral_sphere c hf').mono_set hK).congr_fun
+      (fun r hr ↦ setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦ ?_)
+      hKc.measurableSet
+    rw [indicator_of_mem (by rw [mem_closedBall, mem_sphere.1 hy]; exact hb hr)]
+  refine (hT.continuousOn_smul ((continuousOn_const.mul (continuousOn_id.pow _)).inv₀
+    fun r hr ↦ ?_) hKc).congr_fun (fun r hr ↦ (setAverage_sphere_eq c f (hK hr)).symm)
+    hKc.measurableSet
+  exact mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne')
+    (Metric.measureReal_ball_pos volume 0 one_pos).ne') (pow_ne_zero _ (hK hr).ne')
 
 end TauCeti

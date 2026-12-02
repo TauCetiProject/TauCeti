@@ -53,6 +53,12 @@ theorem coe_intervalBox (a b : ℝ) (hab : a < b) :
   ext x
   simp [MeasurableEquiv.piUnique]
 
+/-- The interval box `(a, b]` has volume `b - a`. -/
+@[simp]
+theorem volume_real_intervalBox (a b : ℝ) (hab : a < b) :
+    volume.real (intervalBox a b hab : Set (Fin 1 → ℝ)) = b - a := by
+  simp [measureReal_def]
+
 /-- Almost-everywhere equality on a real interval pulls back to its one-dimensional box. -/
 theorem ae_eq_intervalBox {E : Type*} {a b : ℝ} (hab : a < b) {f g : ℝ → E}
     (h : f =ᵐ[volume.restrict (Ioc a b)] g) :

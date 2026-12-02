@@ -204,6 +204,13 @@ theorem connectionShift_fst_snd_apply (a : SmoothForm I M ℝ 1) (w : CotangentB
   rw [connectionShift_apply]
   simp
 
+/-- The connection shift fixes the zero section `(0_q, 0)` of the one-jet space. -/
+theorem connectionShift_zeroSection (a : SmoothForm I M ℝ 1) (q : M) :
+    connectionShift I a (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q, 0) =
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q, 0) := by
+  rw [connectionShift_apply]
+  exact Prod.ext (ext rfl fun v ↦ by rw [zeroSection_snd, zero_smul, sub_zero]) rfl
+
 /-- The inverse of the connection shift by `a` is the shift by `-a`. -/
 @[simp]
 theorem connectionShift_symm (a : SmoothForm I M ℝ 1) :
@@ -339,6 +346,15 @@ theorem connectionFrameChange_apply {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) 
         g w.1.proj * w.2) :=
   (rfl)
 
+/-- The frame change fixes the zero section `(0_q, 0)` of the one-jet space. -/
+theorem connectionFrameChange_zeroSection {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) ∞ g)
+    (hg₀ : ∀ x, g x ≠ 0) (q : M) :
+    connectionFrameChange I hg hg₀
+        (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q, 0) =
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q, 0) := by
+  rw [connectionFrameChange_apply]
+  exact Prod.ext (ext rfl fun v ↦ by rw [zeroSection_snd, smul_zero]) (mul_zero _)
+
 /-- The inverse of the frame change by `g` is the frame change by `g⁻¹`. -/
 @[simp]
 theorem connectionFrameChange_symm {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) ∞ g)
@@ -450,6 +466,23 @@ theorem kerDistribution_mpullback_connectionFrameChange_connectionOneJetForm {g 
       (connectionOneJetForm a).kerDistribution :=
   SmoothForm.kerDistribution_of_eq_smul (f := fun w ↦ g w.1.proj) (fun w ↦ hg₀ w.1.proj)
     (mpullback_connectionFrameChange_connectionOneJetForm hg hg₀ ha')
+
+/-- **Rescaling the one-jet form.** Let `g` be a smooth nowhere vanishing function on `M` and let
+`a = -g⁻¹ dg`. The frame change `(q, p, z) ↦ (q, g q p, g q z)` followed by the connection shift by
+`a` pulls the contact form `dz - λ` back to `g (dz - λ)`, where `g` is read at the base point. Both
+maps fix the zero section `(0_q, 0)`, so this is a contactomorphism of `J¹M` fixing the zero
+section which induces multiplication by `g` on the contact line along it. -/
+theorem mpullback_connectionFrameChange_trans_connectionShift_contactization_liouvilleForm
+    {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) ∞ g) (hg₀ : ∀ x, g x ≠ 0) {a : SmoothForm I M ℝ 1}
+    (ha : a.val = -fun x ↦ (g x)⁻¹ • mextDeriv (RoughForm.ofFunction I g) x)
+    (w : CotangentBundle I M × ℝ) :
+    (SmoothForm.mpullback ((connectionFrameChange I hg hg₀).trans (connectionShift I a))
+        ((connectionFrameChange I hg hg₀).trans (connectionShift I a)).contMDiff
+        (liouvilleForm I M).contactization).val w =
+      g w.1.proj • (liouvilleForm I M).contactization.val w := by
+  rw [SmoothForm.mpullback_trans, mpullback_connectionShift_contactization_liouvilleForm,
+    mpullback_connectionFrameChange_connectionOneJetForm hg hg₀ (a := 0)
+      (by rw [ha, ZeroMemClass.coe_zero, zero_sub]), connectionOneJetForm_zero]
 
 /-! ### Covariant one-jets -/
 

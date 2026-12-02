@@ -49,11 +49,14 @@ on matrices entrywise.
   `φ ⬝ F = TauCeti.continuationMap R M F φ` is the action of a matrix on row vectors. It squares to
   zero, and preserves `M ⊗ N` when the idempotents are cycles. Taking `M = A` gives the
   differential left module `A ⊠ N` induced by `N`.
-* **Functoriality.** A morphism `F` acts on box tensor products by `φ ↦ φ ⬝ F`, and
-  `∂ (φ ⬝ F) + (∂ φ) ⬝ F = φ ⬝ ∂F` (`TauCeti.TypeDStructure.boxDifferential_continuationMap`). So
-  homomorphisms induce chain maps, a morphism `H` with `∂H = F + G` induces a chain homotopy
-  between the maps of `F` and `G`, composition is preserved
-  (`TauCeti.continuationMap_matMul`), and the identity morphism acts as the identity on `M ⊗ N`.
+* **Functoriality.** An equivariant map `f : M → M'` acts on box tensor products entrywise,
+  `(f ⊠ 1) φ = f ∘ φ` (`TauCeti.TypeDStructure.boxTensorMap`), and `f ⊠ 1` is a chain map when
+  `f` commutes with the differentials. A morphism `F` acts on box tensor products by
+  `φ ↦ φ ⬝ F`, and `∂ (φ ⬝ F) + (∂ φ) ⬝ F = φ ⬝ ∂F`
+  (`TauCeti.TypeDStructure.boxDifferential_continuationMap`). So homomorphisms induce chain maps,
+  a morphism `H` with `∂H = F + G` induces a chain homotopy between the maps of `F` and `G`,
+  composition is preserved (`TauCeti.continuationMap_matMul`), and the identity morphism acts as
+  the identity on `M ⊗ N`.
 * **Mapping cones.** A homomorphism `F` from `N` to `N'` has a mapping cone
   (`TauCeti.TypeDStructure.cone`), the type `D` structure on the generators `X ⊕ X'` with
   coefficient matrix `fromBlocks δ F 0 δ'`; a morphism `fromCols G H` into it has differential
@@ -61,7 +64,13 @@ on matrices entrywise.
 * **Restriction.** The generators satisfying a predicate `p` span a type `D` structure with the
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
-  idempotents is cut out of the one over the ground ring.
+  idempotents is cut out of the one over the ground ring. Between such generators its iterates are
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+* **Relabelling.** The generators can be relabelled along an equivalence
+  (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
+  morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
+  (`TauCeti.TypeDStructure.idMorphism_reindex`) and the differential of morphisms
+  (`TauCeti.TypeDStructure.morphismDifferential_reindex`).
 * **Iterates of `δ¹`.** The coefficient of `z` in `δᵏ x` is the sum over the paths
   `x = r 0, …, r k = z` of `coeff (r 0) (r 1) ⊗ ⋯ ⊗ coeff (r (k-1)) (r k)` in the `k`-th tensor
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
@@ -85,14 +94,19 @@ one and so does not apply to an ungraded differential algebra.
 
 * `TauCeti.TypeDStructure`: a type `D` structure, given by its generators, their idempotents and
   its coefficient matrix.
+* `TauCeti.TypeDStructure.ofIdem`: the type `D` structure with given idempotents and vanishing
+  structure map.
 * `TauCeti.TypeDStructure.morphisms`, `TauCeti.TypeDStructure.morphismDifferential`,
   `TauCeti.TypeDStructure.idMorphism`: morphisms of type `D` structures, their differential and the
   identity morphism.
 * `TauCeti.TypeDStructure.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDStructure.restrict`: the restriction to generators closed under `δ¹`.
+* `TauCeti.TypeDStructure.reindex`: the relabelling of the generators along an equivalence.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorMap`: the map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an
+  equivariant map `f : M → M'`.
 * `TauCeti.TypeDStructure.iteratedCoeff`: the iterates `δᵏ` of a type `D` structure.
 * `TauCeti.TypeDStructure.IsBounded`: the iterates of a type `D` structure vanish eventually.
 
@@ -100,6 +114,8 @@ one and so does not apply to an ungraded differential algebra.
 
 * `TauCeti.TypeDStructure.boxDifferential_boxDifferential`: `∂ ∘ ∂ = 0` on `M ⊠ N`.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxTensor`: `∂` preserves `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
+  `f` is.
 * `TauCeti.TypeDStructure.boxDifferential_smul`: `A ⊠ N` is a differential left module.
 * `TauCeti.TypeDStructure.morphismDifferential_morphismDifferential`,
   `TauCeti.TypeDStructure.morphismDifferential_mul`: the morphisms form a differential category.
@@ -113,10 +129,20 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.iteratedCoeff_eq_zero_of_lt` and
   `TauCeti.TypeDStructure.isBounded_of_lt`: a type `D` structure whose coefficients increase a
   height function is bounded.
+* `TauCeti.TypeDStructure.iteratedCoeff_eq_tprod_of_coeff_eq_zero`: along a path of generators
+  each of which has no coefficient except to the next, `δᵏ` is the tensor product of the
+  coefficients along the path.
+* `TauCeti.TypeDStructure.not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero`: such an infinite
+  path with nonzero tensor products of coefficients makes a type `D` structure unbounded.
 * `TauCeti.TypeDStructure.not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero` and
   `TauCeti.TypeDStructure.not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero`: a generator whose only
   coefficient is a coefficient of itself, with nonzero tensor powers, makes a type `D` structure
   unbounded.
+* `TauCeti.TypeDStructure.iteratedCoeff_reindex`, `TauCeti.TypeDStructure.isBounded_reindex_iff`:
+  relabelling the generators relabels the iterates and preserves boundedness.
+* `TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`,
+  `TauCeti.TypeDStructure.morphismDifferential_reindex`: relabelling the generators relabels the
+  morphisms and their differential.
 
 ## References
 
@@ -155,7 +181,29 @@ structure TypeDStructure where
 
 namespace TypeDStructure
 
+/-- The type `D` structure on the generators `X` with idempotents `idem` and vanishing structure
+map, `δ¹ = 0`. Its induced module `A ⊗_I ⟨X⟩` (`TauCeti.TypeDStructure.inducedModule`) depends
+only on the idempotents, and when `d` makes `A` a differential algebra and the `ι s` are
+idempotent cycles, every square-zero Leibniz differential on it is the box tensor differential of a
+type `D` structure (`TauCeti.TypeDStructure.ofInducedDifferential`). -/
+def ofIdem {X : Type*} [Fintype X] (idem : X → S) : TypeDStructure d ι X where
+  idem := idem
+  coeff := 0
+  idem_mul_coeff _ _ := mul_zero _
+  coeff_mul_idem _ _ := zero_mul _
+  map_coeff_add_coeff_mul_coeff := by
+    ext x y
+    simp
+
 variable {d ι X} {X' X'' : Type*} [Fintype X'] [Fintype X'']
+
+@[simp]
+theorem ofIdem_idem (idem : X → S) : (ofIdem d ι idem).idem = idem :=
+  (rfl)
+
+@[simp]
+theorem ofIdem_coeff (idem : X → S) : (ofIdem d ι idem).coeff = 0 :=
+  (rfl)
 
 /-! ### Morphisms -/
 
@@ -387,6 +435,49 @@ theorem morphismDifferential_cone_fromCols (G : Matrix X'' X A) (H : Matrix X'' 
   · simp only [Matrix.add_apply, Matrix.fromCols_apply_inr]
     abel
 
+/-- The differential of a morphism `fromBlocks K₁₁ K₁₂ K₂₁ K₂₂` from the mapping cone of `F` to
+itself: its diagonal blocks are `∂K₁₁ + F * K₂₁` and `∂K₂₂ + K₂₁ * F`, and its off-diagonal blocks
+are `∂K₁₂ + K₁₁ * F + F * K₂₂` and `∂K₂₁`. -/
+theorem morphismDifferential_cone_fromBlocks (K₁₁ : Matrix X X A) (K₁₂ : Matrix X X' A)
+    (K₂₁ : Matrix X' X A) (K₂₂ : Matrix X' X' A) :
+    morphismDifferential (cone N N' F hF hF') (cone N N' F hF hF')
+        (Matrix.fromBlocks K₁₁ K₁₂ K₂₁ K₂₂) =
+      Matrix.fromBlocks (morphismDifferential N N K₁₁ + F * K₂₁)
+        (morphismDifferential N N' K₁₂ + K₁₁ * F + F * K₂₂) (morphismDifferential N' N K₂₁)
+        (morphismDifferential N' N' K₂₂ + K₂₁ * F) := by
+  simp only [morphismDifferential_apply, cone_coeff, Matrix.fromBlocks_map,
+    Matrix.fromBlocks_multiply, Matrix.fromBlocks_add, Matrix.mul_zero, Matrix.zero_mul, add_zero,
+    zero_add]
+  congr 1 <;> abel
+
+/-- The identity morphism of the mapping cone is block diagonal, with the identity morphisms of
+`N` and `N'` as its blocks. -/
+@[simp]
+theorem idMorphism_cone [DecidableEq X] [DecidableEq X'] :
+    (cone N N' F hF hF').idMorphism = Matrix.fromBlocks N.idMorphism 0 0 N'.idMorphism := by
+  rw [idMorphism_def, idMorphism_def, idMorphism_def, Matrix.fromBlocks_diagonal, cone_idem]
+  congr 1
+  ext (x | x)
+  · simp only [Sum.elim_inl]
+  · simp only [Sum.elim_inr]
+
+/-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
+increase heights `h` and `h'` has coefficients strictly increasing the height that is `h` on `N`
+and `h'` shifted above every value of `h` on `N'`. -/
+theorem lt_of_cone_coeff_ne_zero {h : X → ℕ} {h' : X' → ℕ}
+    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y)
+    (a b : X ⊕ X') (hab : (cone N N' F hF hF').coeff a b ≠ 0) :
+    Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) a <
+      Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) b := by
+  rw [cone_coeff] at hab
+  rcases a with x | x <;> rcases b with y | y
+  · exact hh x y hab
+  · have := Finset.le_sup (f := h) (Finset.mem_univ x)
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    omega
+  · simp at hab
+  · simpa using hh' x y hab
+
 end Cone
 
 /-! ### Restriction to generators closed under the structure map -/
@@ -472,6 +563,64 @@ theorem morphismDifferential_submatrix {p' : X' → Prop} [DecidablePred p']
 
 end Restrict
 
+/-! ### Relabelling the generators -/
+
+section Reindex
+
+variable (N) (e : X ≃ X')
+
+/-- The type `D` structure `N` with its generators relabelled along an equivalence `e : X ≃ X'`:
+the generator `x'` has the idempotent and the coefficients of `e.symm x'`. -/
+def reindex : TypeDStructure d ι X' where
+  idem := N.idem ∘ e.symm
+  coeff := Matrix.reindex e e N.coeff
+  idem_mul_coeff x y := N.idem_mul_coeff (e.symm x) (e.symm y)
+  coeff_mul_idem x y := N.coeff_mul_idem (e.symm x) (e.symm y)
+  map_coeff_add_coeff_mul_coeff := by
+    rw [Matrix.reindex_apply, Matrix.submatrix_mul_equiv N.coeff N.coeff _ e.symm,
+      ← Matrix.submatrix_map]
+    ext x y
+    simpa using congrFun (congrFun N.map_coeff_add_coeff_mul_coeff (e.symm x)) (e.symm y)
+
+@[simp]
+theorem reindex_idem (x : X') : (N.reindex e).idem x = N.idem (e.symm x) :=
+  (rfl)
+
+@[simp]
+theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) (e.symm y) :=
+  (rfl)
+
+/-- The coefficient matrix of the relabelled structure is the relabelled coefficient matrix. -/
+private theorem coeff_reindex : (N.reindex e).coeff = Matrix.reindex e e N.coeff :=
+  (rfl)
+
+/-- The identity morphism of the relabelled structure is the relabelled identity morphism. -/
+theorem idMorphism_reindex [DecidableEq X] [DecidableEq X'] :
+    (N.reindex e).idMorphism = Matrix.reindex e e N.idMorphism := by
+  ext x y
+  simp only [idMorphism_apply, reindex_idem, Matrix.reindex_apply, Matrix.submatrix_apply,
+    e.symm.injective.eq_iff]
+
+variable {N} {Z Z' : Type*} [Fintype Z] [Fintype Z'] {N₁ : TypeDStructure d ι Z}
+
+/-- **Relabelling morphisms.** A matrix `F` is a morphism from `N` to `N₁` exactly when its
+relabelling along `e` and `e₁` is a morphism between the relabelled structures. -/
+theorem reindex_mem_morphisms_reindex_iff (e₁ : Z ≃ Z') {F : Matrix X Z A} :
+    Matrix.reindex e e₁ F ∈ morphisms (N.reindex e) (N₁.reindex e₁) ↔ F ∈ morphisms N N₁ := by
+  simp only [mem_morphisms_iff, Matrix.reindex_apply, Matrix.submatrix_apply, reindex_idem]
+  exact ⟨fun h x z => by simpa using h (e x) (e₁ z), fun h x z => h (e.symm x) (e₁.symm z)⟩
+
+variable (N₁) in
+/-- **Relabelling commutes with the differential of morphisms**: the differential of the
+relabelling of `F` is the relabelling of `∂F`. -/
+theorem morphismDifferential_reindex (e₁ : Z ≃ Z') (F : Matrix X Z A) :
+    morphismDifferential (N.reindex e) (N₁.reindex e₁) (Matrix.reindex e e₁ F) =
+      Matrix.reindex e e₁ (morphismDifferential N N₁ F) := by
+  simp only [morphismDifferential_apply, coeff_reindex, Matrix.reindex_apply,
+    Matrix.submatrix_mul_equiv, ← Matrix.submatrix_map, Matrix.submatrix_add, Pi.add_apply]
+
+end Reindex
+
 /-! ### The box tensor product -/
 
 section BoxTensor
@@ -525,6 +674,22 @@ theorem boxDifferential_apply (dM : M →ₗ[R] M) (φ : X → M) :
     N.boxDifferential dM φ = (fun x => dM (φ x)) + continuationMap R M N.coeff φ :=
   (rfl)
 
+omit [Fintype X'] in
+/-- The box differential of `A ⊠ N` on the row of a matrix `G` at `x` is the row at `x` of
+`d G + G * δ`. -/
+theorem boxDifferential_row (G : Matrix X' X A) (x : X') :
+    N.boxDifferential d (G x) = (G.map d + G * N.coeff) x := by
+  funext y
+  simp [boxDifferential_apply, continuationMap_apply (R := R) (M := A) N.coeff, Matrix.mul_apply]
+
+/-- The row of the morphism differential `∂K = d K + K * δ' + δ * K` at `x` is the box
+differential of the row `K x` plus the row of `δ * K` at `x`. -/
+theorem morphismDifferential_row (K : Matrix X X' A) (x : X) :
+    morphismDifferential N N' K x = N'.boxDifferential d (K x) + (N.coeff * K) x := by
+  rw [boxDifferential_row, morphismDifferential_apply]
+  funext y
+  simp only [Matrix.add_apply, Pi.add_apply]
+
 /-- **The box tensor differential squares to zero.** This uses only the structure equation of `N`
 and the axioms of the differential module `M`. -/
 @[simp]
@@ -575,6 +740,72 @@ theorem boxTensorDifferential_boxTensorDifferential [CharP R 2] (hι : ∀ s, d 
   ext1
   simp [hM]
 
+section BoxTensorMap
+
+open LinearMap
+
+variable {M' M'' : Type*} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M']
+  [SMulCommClass R Aᵐᵒᵖ M'] [AddCommGroup M''] [Module R M''] [Module Aᵐᵒᵖ M'']
+  [SMulCommClass R Aᵐᵒᵖ M'']
+
+variable (N) in
+/-- The map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an equivariant map `f : M → M'`, acting on row
+vectors entrywise: `(f ⊠ 1) φ = f ∘ φ`, that is `(f ⊠ 1) (m ⊗ x) = f m ⊗ x`. -/
+def boxTensorMap (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a • m) = op a • f m) :
+    N.boxTensor M →ₗ[R] N.boxTensor M' :=
+  (f.compLeft X).restrict fun φ hφ => mem_boxTensor_iff.mpr fun x => by
+    rw [compLeft_apply, Function.comp_apply, ← hf, mem_boxTensor_iff.mp hφ x]
+
+@[simp]
+theorem coe_boxTensorMap_apply (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
+    (φ : N.boxTensor M) :
+    (N.boxTensorMap f hf φ : X → M') = fun x => f ((φ : X → M) x) :=
+  (rfl)
+
+variable (N) in
+/-- The identity of `M` induces the identity of `M ⊠ N`. -/
+@[simp]
+theorem boxTensorMap_id :
+    N.boxTensorMap (LinearMap.id : M →ₗ[R] M) (fun _ _ => rfl) = LinearMap.id :=
+  (rfl)
+
+variable (N) in
+/-- The map induced by a composite is the composite of the induced maps. -/
+theorem boxTensorMap_comp (g : M' →ₗ[R] M'') (f : M →ₗ[R] M')
+    (hg : ∀ (a : A) m, g (op a • m) = op a • g m) (hf : ∀ (a : A) m, f (op a • m) = op a • f m) :
+    N.boxTensorMap (g ∘ₗ f) (fun a m => by rw [comp_apply, hf, hg, comp_apply]) =
+      N.boxTensorMap g hg ∘ₗ N.boxTensorMap f hf :=
+  (rfl)
+
+/-- An equivariant map `f` commuting with the differentials commutes with the box tensor
+differentials on row vectors: `∂ (f ∘ φ) = f ∘ ∂ φ`. -/
+theorem boxDifferential_compLeft {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'} (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) (φ : X → M) :
+    N.boxDifferential dM' (f.compLeft X φ) = f.compLeft X (N.boxDifferential dM φ) := by
+  ext y
+  simp only [compLeft_apply, Function.comp_apply, boxDifferential_apply, Pi.add_apply,
+    continuationMap_apply (R := R) N.coeff, map_add, map_sum, hf, ← comp_apply dM' f, ← hfd,
+    comp_apply]
+
+/-- **`f ⊠ 1` is a chain map** when `f` is an equivariant map commuting with the differentials. -/
+theorem boxTensorMap_comp_boxTensorDifferential (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M}
+    {dM' : M' →ₗ[R] M'} (hM : IsUngradedDGRightModule d dM)
+    (hM' : IsUngradedDGRightModule d dM') (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) :
+    N.boxTensorMap f hf ∘ₗ N.boxTensorDifferential hι hM =
+      N.boxTensorDifferential hι hM' ∘ₗ N.boxTensorMap f hf :=
+  LinearMap.ext fun φ => Subtype.ext <| by
+    simp only [comp_apply, coe_boxTensorMap_apply, coe_boxTensorDifferential_apply]
+    exact (boxDifferential_compLeft f hf hfd (φ : X → M)).symm
+
+/-- The differential of `M ⊠ N` squares to zero, as an equation of linear maps. -/
+theorem boxTensorDifferential_comp_self [CharP R 2] (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M}
+    (hM : IsUngradedDGRightModule d dM) :
+    N.boxTensorDifferential hι hM ∘ₗ N.boxTensorDifferential hι hM = 0 :=
+  LinearMap.ext (N.boxTensorDifferential_boxTensorDifferential hι hM)
+
+end BoxTensorMap
+
 /-- **Morphisms act on box tensor products compatibly with the differentials:**
 `∂ (φ ⬝ F) + (∂ φ) ⬝ F = φ ⬝ ∂F`. So a homomorphism `F` (`∂F = 0`) induces a chain map
 `φ ↦ φ ⬝ F` from `M ⊠ N` to `M ⊠ N'`, and a morphism `H` with `∂H = F + G` induces a chain
@@ -604,6 +835,36 @@ theorem boxDifferential_continuationMap_of_morphismDifferential_eq_zero [CharP R
   have h := boxDifferential_continuationMap (N := N) (N' := N') hM F φ
   rw [hF, continuationMap_zero, LinearMap.zero_apply] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
+
+section Cone
+
+variable {F : Matrix X X' A} {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0}
+
+/-- The box differential of the mapping cone of `F` on a row vector `Φ : X ⊕ X' → M`, at a
+generator of `N`: the box differential of `N` on the components of `Φ` along `N`. -/
+@[simp]
+theorem boxDifferential_cone_apply_inl (dM : M →ₗ[R] M) (Φ : X ⊕ X' → M) (y : X) :
+    (cone N N' F hF hF').boxDifferential dM Φ (Sum.inl y) =
+      N.boxDifferential dM (fun x => Φ (Sum.inl x)) y := by
+  simp [boxDifferential_apply, continuationMap_apply (R := R) (M := M) N.coeff,
+    continuationMap_apply (R := R) (M := M) (Matrix.fromBlocks N.coeff F 0 N'.coeff),
+    Fintype.sum_sum_type]
+
+/-- The box differential of the mapping cone of `F` on a row vector `Φ : X ⊕ X' → M`, at a
+generator of `N'`: the image under `F` of the components of `Φ` along `N` plus the box differential
+of `N'` on the components of `Φ` along `N'`. -/
+@[simp]
+theorem boxDifferential_cone_apply_inr (dM : M →ₗ[R] M) (Φ : X ⊕ X' → M) (y : X') :
+    (cone N N' F hF hF').boxDifferential dM Φ (Sum.inr y) =
+      continuationMap R M F (fun x => Φ (Sum.inl x)) y +
+        N'.boxDifferential dM (fun x => Φ (Sum.inr x)) y := by
+  simp only [boxDifferential_apply, Pi.add_apply, cone_coeff,
+    continuationMap_apply (R := R) (M := M) (Matrix.fromBlocks N.coeff F 0 N'.coeff),
+    continuationMap_apply (R := R) (M := M) F, continuationMap_apply (R := R) (M := M) N'.coeff,
+    Fintype.sum_sum_type, Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂]
+  abel
+
+end Cone
 
 end BoxTensor
 
@@ -742,23 +1003,45 @@ theorem isBounded_iff :
 theorem isBounded_of_lt (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) : N.IsBounded :=
   ⟨Finset.univ.sup h + 1, fun _ hk => N.iteratedCoeff_eq_zero_of_lt h hh hk⟩
 
-/-- If the only coefficient out of the generator `x` is the coefficient `coeff x x` of `x` itself,
-the only path from `x` stays at `x`, and `δᵏ x` has the `k`-th tensor power of `coeff x x` as its
-coefficient of `x`. -/
-theorem iteratedCoeff_self_of_coeff_eq_zero {x : X} (hx : ∀ y, y ≠ x → N.coeff x y = 0) (k : ℕ) :
-    N.iteratedCoeff k x x = PiTensorProduct.tprod R fun _ => N.coeff x x := by
-  rw [iteratedCoeff_def, Finset.sum_eq_single_of_mem (fun _ => x) (by simp)]
+/-- **The iterates along a forced path.** If, for each `i`, the only coefficient out of `p i` is
+the coefficient to `p (i + 1)`, then the only path of nonzero coefficients from `p 0` follows `p`,
+and `δᵏ (p 0)` has as its coefficient of `p k` the tensor product of the coefficients along `p`. -/
+theorem iteratedCoeff_eq_tprod_of_coeff_eq_zero (p : ℕ → X)
+    (hp : ∀ i y, y ≠ p (i + 1) → N.coeff (p i) y = 0) (k : ℕ) :
+    N.iteratedCoeff k (p 0) (p k) =
+      PiTensorProduct.tprod R fun t : Fin k => N.coeff (p t) (p (t + 1)) := by
+  rw [iteratedCoeff_def, Finset.sum_eq_single_of_mem (fun i : Fin (k + 1) => p i) (by simp)]
+  · simp
   intro r hr' hr
   have hr₀ := (Finset.mem_filter.1 hr').2.1
   by_contra hne
   have hnz (t : Fin k) : N.coeff (r t.castSucc) (r t.succ) ≠ 0 := fun h0 =>
     hne (MultilinearMap.map_coord_zero _ t h0)
-  -- Along a path of nonzero coefficients from `x`, every step stays at `x`.
-  have hrx (i : Fin (k + 1)) : r i = x := by
+  -- Along a path of nonzero coefficients from `p 0`, every step follows `p`.
+  have hrp (i : Fin (k + 1)) : r i = p i := by
     induction i using Fin.induction with
     | zero => exact hr₀
-    | succ t ih => exact not_not.1 fun h => hnz t (by rw [ih]; exact hx _ h)
-  exact hr (funext hrx)
+    | succ t ih =>
+      refine not_not.1 fun h => hnz t ?_
+      rw [ih, Fin.val_castSucc]
+      exact hp t _ (by simpa using h)
+  exact hr (funext hrp)
+
+/-- If the only coefficient out of the generator `x` is the coefficient `coeff x x` of `x` itself,
+the only path from `x` stays at `x`, and `δᵏ x` has the `k`-th tensor power of `coeff x x` as its
+coefficient of `x`. -/
+theorem iteratedCoeff_self_of_coeff_eq_zero {x : X} (hx : ∀ y, y ≠ x → N.coeff x y = 0) (k : ℕ) :
+    N.iteratedCoeff k x x = PiTensorProduct.tprod R fun _ => N.coeff x x :=
+  N.iteratedCoeff_eq_tprod_of_coeff_eq_zero (fun _ => x) (fun _ => hx) k
+
+/-- **A forced infinite path makes a type `D` structure unbounded.** If, for each `i`, the only
+coefficient out of `p i` is the coefficient to `p (i + 1)`, and the tensor products of these
+coefficients along `p` never vanish, then the iterates `δᵏ (p 0)` never vanish. -/
+theorem not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero (p : ℕ → X)
+    (hp : ∀ i y, y ≠ p (i + 1) → N.coeff (p i) y = 0)
+    (hne : ∀ k, (PiTensorProduct.tprod R fun t : Fin k => N.coeff (p t) (p (t + 1))) ≠ 0) :
+    ¬N.IsBounded :=
+  fun ⟨K, hK⟩ => hne K (N.iteratedCoeff_eq_tprod_of_coeff_eq_zero p hp K ▸ hK K le_rfl _ _)
 
 /-- **A loop with no exits makes a type `D` structure unbounded.** If the only coefficient out of
 the generator `x` is its own coefficient `coeff x x`, and every tensor power of `coeff x x` is
@@ -767,7 +1050,7 @@ a type `D` structure bounded. -/
 theorem not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero {x : X}
     (hx : ∀ y, y ≠ x → N.coeff x y = 0)
     (hxx : ∀ k, (PiTensorProduct.tprod R fun _ : Fin k => N.coeff x x) ≠ 0) : ¬N.IsBounded :=
-  fun ⟨K, hK⟩ => hxx K (N.iteratedCoeff_self_of_coeff_eq_zero hx K ▸ hK K le_rfl x x)
+  N.not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero (fun _ => x) (fun _ => hx) hxx
 
 /-- Over an integral domain, with `A` projective over `R` (for instance over a field), a generator
 `x` whose only coefficient is a nonzero coefficient `coeff x x` of `x` itself makes a type `D`
@@ -777,7 +1060,57 @@ theorem not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero [IsDomain R] [Module.Pro
   N.not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero hx fun _ =>
     PiTensorProduct.tprod_ne_zero fun _ => hxx
 
+/-- **The iterates of a restriction.** If no coefficient of `N` leads from a generator satisfying
+`p` to one that does not, then between generators satisfying `p` the iterates `δᵏ` of the
+restriction `N.restrict p hp` are those of `N`: a path of `N` which leaves the generators
+satisfying `p` carries a zero coefficient. -/
+@[simp]
+theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
+    (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0) (k : ℕ) (x z : {x // p x}) :
+    (N.restrict p hp).iteratedCoeff k x z = N.iteratedCoeff k x z := by
+  -- Compare the two iterates under the multilinear maps to a fixed tensor power, along the
+  -- recursion `δᵏ⁺¹ = (1 ⊗ δᵏ) ∘ δ¹`; for `f = tprod` this is the equality itself.
+  suffices h : ∀ (m k : ℕ) (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => A)
+      (PiTensorProduct R fun _ : Fin m => A)) (x : {x // p x}),
+      PiTensorProduct.lift f ((N.restrict p hp).iteratedCoeff k x z) =
+        PiTensorProduct.lift f (N.iteratedCoeff k x z) by
+    simpa only [PiTensorProduct.lift_tprod, LinearMap.id_apply] using
+      h k k (PiTensorProduct.tprod R) x
+  intro m k
+  induction k with
+  | zero => simp only [iteratedCoeff_zero, Subtype.ext_iff, implies_true]
+  | succ k ih =>
+    intro f x
+    rw [lift_iteratedCoeff_succ, lift_iteratedCoeff_succ, ← Fintype.sum_subtype_add_sum_subtype p,
+      Finset.sum_eq_zero (s := Finset.univ (α := {y // ¬p y})) fun y _ => by
+        rw [hp x y x.property y.property, map_zero, map_zero, LinearMap.zero_apply], add_zero]
+    exact Finset.sum_congr rfl fun y _ => ih _ y
+
+/-- Relabelling the generators along `e` relabels the iterates: `δᵏ` of `N.reindex e` from `x` to
+`z` is `δᵏ` of `N` from `e.symm x` to `e.symm z`. -/
+@[simp]
+theorem iteratedCoeff_reindex [DecidableEq X'] (e : X ≃ X') (k : ℕ) (x z : X') :
+    (N.reindex e).iteratedCoeff k x z = N.iteratedCoeff k (e.symm x) (e.symm z) := by
+  rw [iteratedCoeff_def, iteratedCoeff_def]
+  -- A path of generators of `N.reindex e` is relabelled by `e.symm` to a path of `N`.
+  exact Finset.sum_equiv (Equiv.piCongrRight fun _ => e.symm) (by simp) fun _ _ => rfl
+
+/-- Relabelling the generators does not change boundedness. -/
+@[simp]
+theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
+    (N.reindex e).IsBounded ↔ N.IsBounded := by
+  simp only [isBounded_iff, iteratedCoeff_reindex, e.symm.forall_congr_left, Equiv.symm_symm,
+    Equiv.symm_apply_apply]
+
 end Iterates
+
+/-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
+increase heights on their generators is bounded. -/
+theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} {h : X → ℕ} {h' : X' → ℕ}
+    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) :
+    (cone N N' F hF hF').IsBounded :=
+  isBounded_of_lt _ _ (lt_of_cone_coeff_ne_zero hh hh')
 
 end TypeDStructure
 

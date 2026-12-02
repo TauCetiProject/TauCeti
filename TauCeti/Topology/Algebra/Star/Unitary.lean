@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Star.Unitary
-public import TauCeti.Algebra.Star.Unitary
+public import TauCeti.Algebra.Star.Unitary.Basic
 
 /-!
 # The unitary subgroup of units
@@ -25,23 +26,32 @@ of `unitary M` under `Unitary.toUnits`, which is continuous into `Mˣ` because t
 is continuous; this needs only `ContinuousStar M`, and no `T1Space` or `ContinuousMul`.  The
 converse holds because `unitary M` is the image of the subgroup under the continuous `Units.val`.
 
-The canonical equivalence between `unitarySubgroup Mˣ` and `unitary M` is a homeomorphism.
-It needs only `ContinuousStar M` beyond a topological star monoid, with no separation or
-continuity-of-multiplication assumption.
+The canonical group isomorphism between `unitarySubgroup Mˣ` and `unitary M` is an isomorphism
+of topological groups. It needs only `ContinuousStar M` beyond a topological star monoid, with no
+separation or continuity-of-multiplication assumption.
 
 This is the closedness hypothesis that the Lie algebra of a closed subgroup of `Mˣ` is computed
 from; see `TauCeti/Geometry/Lie/Subgroup/Unitary/Basic.lean`.
 
 ## Main results
 
-* `TauCeti.unitarySubgroupUnitsHomeomorph`: the unitary subgroup of the units is homeomorphic
-  to the unitary elements; `TauCeti.unitarySubgroupUnitsHomeomorph_apply` and
-  `TauCeti.unitarySubgroupUnitsHomeomorph_symm_apply` identify its maps.
+* `TauCeti.unitarySubgroupUnitsContinuousMulEquiv`: the unitary subgroup of the units is
+  isomorphic, as a topological group, to the unitary elements;
+  `TauCeti.unitarySubgroupUnitsContinuousMulEquiv_apply` and
+  `TauCeti.unitarySubgroupUnitsContinuousMulEquiv_symm_apply` identify its maps.
 * `Unitary.continuous_toUnits`: the unitary-to-units homomorphism is continuous.
 * `TauCeti.mem_unitary_units_iff`: a unit is unitary exactly when its underlying element is.
 * `TauCeti.isClosed_unitarySubgroup_units`: the unitary subgroup of `Mˣ` is closed.
 * `TauCeti.isCompact_unitarySubgroup_units_iff`: the unitary subgroup of `Mˣ` is compact exactly
   when `unitary M` is.
+* `TauCeti.continuous_starInv`: the automorphism `g ↦ (star g)⁻¹` of a topological star group is
+  continuous.
+* `Subgroup.isClosed_unitaryPart`: the unitary part of a closed subgroup of `Mˣ` is closed in
+  `unitary M`.
+* `Subgroup.isCompact_unitaryPart`: the unitary part of a closed subgroup of `Mˣ` is compact when
+  `unitary M` is.
+* `Subgroup.unitarySubgroupSubgroupOfContinuousMulEquiv`: the unitary elements of a subgroup `H`
+  of `Mˣ`, a subgroup of `H`, are isomorphic as topological groups to the unitary part of `H`.
 -/
 
 public section
@@ -62,9 +72,10 @@ end Unitary
 
 namespace TauCeti
 
-/-- The unitary subgroup of the units is homeomorphic to the unitary elements of the monoid. -/
-def unitarySubgroupUnitsHomeomorph (M : Type*) [Monoid M] [StarMul M] [TopologicalSpace M]
-    [ContinuousStar M] : unitarySubgroup Mˣ ≃ₜ unitary M := by
+/-- The unitary subgroup of the units is isomorphic, as a topological group, to the unitary
+elements of the monoid. -/
+def unitarySubgroupUnitsContinuousMulEquiv (M : Type*) [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] : unitarySubgroup Mˣ ≃ₜ* unitary M := by
   have hc : Continuous (unitarySubgroupUnitsEquiv : unitarySubgroup Mˣ → unitary M) := by
     apply continuous_induced_rng.mpr
     simpa only [Function.comp_def, unitarySubgroupUnitsEquiv_apply_coe] using
@@ -74,22 +85,23 @@ def unitarySubgroupUnitsHomeomorph (M : Type*) [Monoid M] [StarMul M] [Topologic
     simpa only [Function.comp_def, coe_unitarySubgroupUnitsEquiv_symm_apply] using
       (Unitary.continuous_toUnits (M := M))
   exact
-    { toEquiv := unitarySubgroupUnitsEquiv.toEquiv
+    { toMulEquiv := unitarySubgroupUnitsEquiv
       continuous_toFun := hc
       continuous_invFun := hc' }
 
-/-- The unitary homeomorphism agrees with the canonical group isomorphism. -/
+/-- The unitary topological group isomorphism agrees with the canonical group isomorphism. -/
 @[simp]
-theorem unitarySubgroupUnitsHomeomorph_apply {M : Type*} [Monoid M] [StarMul M]
+theorem unitarySubgroupUnitsContinuousMulEquiv_apply {M : Type*} [Monoid M] [StarMul M]
     [TopologicalSpace M] [ContinuousStar M] (u : unitarySubgroup Mˣ) :
-    unitarySubgroupUnitsHomeomorph M u = unitarySubgroupUnitsEquiv u := by
+    unitarySubgroupUnitsContinuousMulEquiv M u = unitarySubgroupUnitsEquiv u := by
   rfl
 
-/-- The inverse unitary homeomorphism agrees with the inverse group isomorphism. -/
+/-- The inverse unitary topological group isomorphism agrees with the inverse group
+isomorphism. -/
 @[simp]
-theorem unitarySubgroupUnitsHomeomorph_symm_apply {M : Type*} [Monoid M] [StarMul M]
+theorem unitarySubgroupUnitsContinuousMulEquiv_symm_apply {M : Type*} [Monoid M] [StarMul M]
     [TopologicalSpace M] [ContinuousStar M] (u : unitary M) :
-    (unitarySubgroupUnitsHomeomorph M).symm u = unitarySubgroupUnitsEquiv.symm u := by
+    (unitarySubgroupUnitsContinuousMulEquiv M).symm u = unitarySubgroupUnitsEquiv.symm u := by
   rfl
 
 /-- A unit of a star monoid is unitary exactly when its underlying element is unitary. -/
@@ -126,4 +138,63 @@ theorem isCompact_unitarySubgroup_units_iff {M : Type*} [Monoid M] [StarMul M]
   · have : CompactSpace (unitary M) := isCompact_iff_compactSpace.mp h
     exact isCompact_range Unitary.continuous_toUnits
 
+/-- The automorphism `g ↦ (star g)⁻¹` of a topological star group is continuous. -/
+theorem continuous_starInv {G : Type*} [Group G] [StarMul G] [TopologicalSpace G]
+    [ContinuousStar G] [ContinuousInv G] : Continuous (starInv G) := by
+  rw [funext starInv_apply]
+  fun_prop
+
 end TauCeti
+
+namespace Subgroup
+
+/-- The unitary part of a closed subgroup `H` of the units of a topological star monoid is closed
+in `unitary M`: it is the preimage of `H` under the continuous map `Unitary.toUnits`. -/
+theorem isClosed_unitaryPart {M : Type*} [Monoid M] [StarMul M] [TopologicalSpace M]
+    [ContinuousStar M] {H : Subgroup Mˣ} (hH : IsClosed (H : Set Mˣ)) :
+    IsClosed (H.unitaryPart : Set (unitary M)) := by
+  rw [coe_unitaryPart]
+  exact hH.preimage Unitary.continuous_toUnits
+
+/-- The unitary part of a closed subgroup `H` of the units of a topological star monoid with
+compact unitary elements is compact. For a closed subgroup `H` of `GL n 𝕜` this is the compact
+factor `K_H` of its Cartan decomposition. -/
+theorem isCompact_unitaryPart {M : Type*} [Monoid M] [StarMul M] [TopologicalSpace M]
+    [ContinuousStar M] [CompactSpace (unitary M)] {H : Subgroup Mˣ}
+    (hH : IsClosed (H : Set Mˣ)) : IsCompact (H.unitaryPart : Set (unitary M)) :=
+  (isClosed_unitaryPart hH).isCompact
+
+/-- `Subgroup.unitarySubgroupSubgroupOfEquiv` as an isomorphism of topological groups: the unitary
+elements of a subgroup `H` of the units of a topological star monoid, a subgroup of `H`, are
+isomorphic as topological groups to the unitary part of `H`, keeping the underlying elements. -/
+def unitarySubgroupSubgroupOfContinuousMulEquiv {M : Type*} [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] (H : Subgroup Mˣ) :
+    (unitarySubgroup Mˣ).subgroupOf H ≃ₜ* H.unitaryPart where
+  toMulEquiv := H.unitarySubgroupSubgroupOfEquiv
+  continuous_toFun := by
+    refine continuous_induced_rng.2 (continuous_induced_rng.2 ?_)
+    simpa [Function.comp_def] using
+      Units.continuous_val.comp (continuous_subtypeVal.comp (continuous_subtypeVal (X := H)))
+  continuous_invFun := by
+    refine continuous_induced_rng.2 (continuous_induced_rng.2 ?_)
+    simpa [Function.comp_def] using Unitary.continuous_toUnits.comp continuous_subtypeVal
+
+/-- The topological isomorphism `unitarySubgroupSubgroupOfContinuousMulEquiv` agrees with the
+group isomorphism `unitarySubgroupSubgroupOfEquiv`. -/
+@[simp]
+theorem unitarySubgroupSubgroupOfContinuousMulEquiv_apply {M : Type*} [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] {H : Subgroup Mˣ}
+    (k : (unitarySubgroup Mˣ).subgroupOf H) :
+    H.unitarySubgroupSubgroupOfContinuousMulEquiv k = H.unitarySubgroupSubgroupOfEquiv k := by
+  rfl
+
+/-- The inverse of `unitarySubgroupSubgroupOfContinuousMulEquiv` agrees with the inverse of
+`unitarySubgroupSubgroupOfEquiv`. -/
+@[simp]
+theorem unitarySubgroupSubgroupOfContinuousMulEquiv_symm_apply {M : Type*} [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] {H : Subgroup Mˣ} (u : H.unitaryPart) :
+    H.unitarySubgroupSubgroupOfContinuousMulEquiv.symm u =
+      H.unitarySubgroupSubgroupOfEquiv.symm u := by
+  rfl
+
+end Subgroup

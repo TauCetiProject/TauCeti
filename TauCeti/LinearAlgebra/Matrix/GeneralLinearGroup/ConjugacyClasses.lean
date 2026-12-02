@@ -16,7 +16,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 -- `ConjClasses` occurs in the statements below.
 public import Mathlib.Algebra.Group.Conj
 -- `TauCeti.GL2NonSplitTorusHom` occurs in the elliptic conjugacy criterion below.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
 -- Non-public: `Nat.card_units`, `Nat.card_sum` and `Nat.card_prod` are used only in the final
 -- count.
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
@@ -272,11 +272,15 @@ theorem isConj_gl2NonSplitTorusHom_iff (hu : (u : E) ∉ Set.range (algebraMap F
         (notMem_range_scalar_gl2NonSplitTorusHom hupow)).mpr ⟨?_, ?_⟩
       · rw [trace_gl2NonSplitTorusHom, trace_gl2NonSplitTorusHom]
         refine FaithfulSMul.algebraMap_injective F E ?_
-        rw [htr, htr, Units.val_pow_eq_pow_val, FiniteField.pow_natCard_pow_natCard, add_comm]
+        rw [htr, htr, Units.val_pow_eq_pow_val,
+          FiniteField.pow_natCard_pow_natCard (Algebra.IsQuadraticExtension.finrank_eq_two F E).le,
+          add_comm]
       · rw [← Matrix.GeneralLinearGroup.val_det_apply, ← Matrix.GeneralLinearGroup.val_det_apply,
           val_det_gl2NonSplitTorusHom, val_det_gl2NonSplitTorusHom]
         refine FaithfulSMul.algebraMap_injective F E ?_
-        rw [hnm, hnm, Units.val_pow_eq_pow_val, FiniteField.pow_natCard_pow_natCard, mul_comm]
+        rw [hnm, hnm, Units.val_pow_eq_pow_val,
+          FiniteField.pow_natCard_pow_natCard (Algebra.IsQuadraticExtension.finrank_eq_two F E).le,
+          mul_comm]
 
 end GL2NonSplitTorus
 

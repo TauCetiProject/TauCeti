@@ -15,14 +15,15 @@ public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 This file packages the action of an element of a group with a `ContMDiffConstSMul` instance as a
 self-diffeomorphism. Unlike `Diffeomorph.smul`, this construction does not require a manifold
 structure on the acting group or joint smoothness of the action. Smooth multiplication supplies
-the required smoothness of individual left translations via a self-action instance, as does
-smooth addition for additive translations.
+the required smoothness of individual left and right translations via self-action instances, as does
+smooth addition for additive translations, and a jointly `C^n` right action `(x, g) ↦ op g • x`
+likewise induces `ContMDiffConstSMul I' n Gᵐᵒᵖ M`.
 
 It also records that pointwise smoothness of the action of an element of finite order passes to
 the finite cyclic group it generates, since every element of that group acts by an iterate.
 
 Finally, an action by `C^n` maps stays one after a continuous linear change of the model vector
-space, and after restricting the scalars of a self-modelled manifold. Both operations keep the
+space, and after restricting the scalars of a boundaryless model. Both operations keep the
 charted space, so the quotient atlas of a free, properly discontinuous action
 (`MulAction.instChartedSpaceQuotient`) is literally the same atlas for the new model. The quotient
 manifold theorem `TauCeti.instIsManifoldQuotient` and the local diffeomorphism
@@ -34,25 +35,35 @@ underlying real manifold.
 
 ## Main declarations
 
-* `ContMDiffMul.contMDiffConstSMul`: smooth multiplication gives smooth left translations.
+* `ContMDiffMul.contMDiffConstSMul`, `ContMDiffMul.contMDiffConstSMul_op`: smooth multiplication
+  gives smooth left and right translations.
+* `ContMDiff.contMDiffConstSMul_op`: a jointly `C^n` right action `(x, g) ↦ op g • x` gives
+  pointwise `C^n` right translations (`ContMDiffConstSMul`).
 * `SetLike.contMDiffConstSMul`: a subobject, such as a submonoid, a subgroup or a submodule, of
   a type acting by `C^n` maps also acts by `C^n` maps.
+* `Submodule.contMDiffVAdd`: a submodule of a normed space acts on it by `C^n` translations.
 * `ContMDiffSMul.contMDiffConstSMul`: a `C^n` action is by `C^n` maps.
 * `ContMDiffSMul.contMDiff_smul_const`: the orbit maps `g ↦ g • x` of a `C^n` action are `C^n`.
-* `Subgroup.contMDiff_subtypeVal_of_contMDiffSMul`: a subgroup whose left multiplication on the
-  ambient group is a `C^n` action has a `C^n` inclusion.
-* `ContMDiffSMul.mdifferentiableAt_smul_const`: the orbit maps of a `C^1` action are
-  differentiable.
+* `SetLike.contMDiff_subtypeVal_of_contMDiffSMul`: a subobject, such as a submonoid or a subgroup,
+  whose left multiplication on the ambient type is a `C^n` action has a `C^n` inclusion.
+* `ContMDiffSMul.mdifferentiableAt_smul_const`: the orbit maps of a `C^n` action, with `n ≠ 0`,
+  are differentiable.
 * `ContMDiffConstSMul.mdifferentiable_const_smul`, `ContMDiffSMul.mdifferentiable_const_smul`: the
   translations `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, are differentiable.
-* `ContMDiffSMul.prod_of_smul_eq`: an action on `M × N` through `C^n` maps to groups acting by
+* `ContMDiffConstSMul.mfderiv_const_smul_comp`, `ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul`,
+  `ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul`,
+  `ContMDiffConstSMul.injective_mfderiv_const_smul`: the differentials of these translations
+  satisfy the chain rule `d(g •) ∘ d(h •) = d((g * h) •)`, the differentials of the translations
+  by `g` and `g⁻¹` are inverse to each other, and each of them is injective.
+* `ContMDiffSMul.prod_of_smul_eq`: an action on `M × N` through `C^n` maps to types acting by
   `C^n` actions on `M` and on `N`, such as the factorwise action of a product group, is `C^n`.
 * `ContMDiffSMul.contMDiffOn_comp_smul_symm`: in the coordinates `(w, g) ↦ e (g • e.symm w)` of
   a `C^n` partial homeomorphism `e` with `C^n` inverse, a `C^n` action is jointly `C^n`.
 * `ContinuousLinearEquiv.contMDiffConstSMul_transContinuousLinearEquiv_iff`: a linear change of
   the model vector space does not change whether an action is by `C^n` maps.
-* `ContMDiffConstSMul.restrictScalars`: an action by maps that are `C^n` over `𝕜'` is by maps that
-  are `C^n` over a smaller field `𝕜`; for instance, biholomorphisms are diffeomorphisms.
+* `ContMDiffConstSMul.restrictScalars`: an action by maps that are `C^n` for a boundaryless model
+  over `𝕜'` is by maps that are `C^n` for its scalar restriction to a smaller field `𝕜`; for
+  instance, biholomorphisms are diffeomorphisms.
 * `Diffeomorph.constSmul`: the diffeomorphism given by a fixed element of a pointwise-smooth
   group action. It sends the identity element to the identity diffeomorphism and products to
   composites (`Diffeomorph.constSmul_one`, `Diffeomorph.constSmul_mul`).
@@ -76,6 +87,31 @@ instance ContMDiffMul.contMDiffConstSMul {𝕜 : Type*} [NontriviallyNormedField
     {n : ℕ∞ω} [ContMDiffMul I n G] : ContMDiffConstSMul I n G G where
   contMDiff_const_smul _ := contMDiff_mul_left
 
+/-- Smooth multiplication makes each right translation smooth. -/
+@[to_additive /-- Smooth addition makes each right translation smooth. -/]
+instance ContMDiffMul.contMDiffConstSMul_op {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {G : Type*} [Mul G] [TopologicalSpace G] [ChartedSpace H G]
+    {n : ℕ∞ω} [ContMDiffMul I n G] : ContMDiffConstSMul I n Gᵐᵒᵖ G where
+  contMDiff_const_smul _ := contMDiff_mul_right
+
+/-- A jointly `C^n` right action `(x, g) ↦ MulOpposite.op g • x` acts by `C^n` maps
+(`ContMDiffConstSMul`), without requiring a manifold structure on `Gᵐᵒᵖ`. -/
+@[to_additive /-- A jointly `C^n` right additive action `(x, g) ↦ AddOpposite.op g +ᵥ x` acts by
+`C^n` maps (`ContMDiffConstVAdd`), without requiring a manifold structure on `Gᵃᵒᵖ`. -/]
+theorem ContMDiff.contMDiffConstSMul_op {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [SMul Gᵐᵒᵖ M] {n : ℕ∞ω}
+    (hsmul : ContMDiff (I'.prod I) I' n fun q : M × G ↦ MulOpposite.op q.2 • q.1) :
+    ContMDiffConstSMul I' n Gᵐᵒᵖ M :=
+  ⟨fun γ ↦ (hsmul.comp (contMDiff_id.prodMk (contMDiff_const (c := MulOpposite.unop γ)))).congr
+    fun _ ↦ by simp⟩
+
 /-- A subobject `s` of a type `G` acting on `M` by `C^n` maps, such as a submonoid, a subgroup or a
 submodule of `G`, also acts on `M` by `C^n` maps. -/
 @[to_additive /-- A subobject `s` of a type `G` acting additively on `M` by `C^n` maps, such as an
@@ -86,6 +122,13 @@ instance SetLike.contMDiffConstSMul {𝕜 : Type*} [NontriviallyNormedField 𝕜
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {G S : Type*} [SetLike S G] [SMul G M]
     [ContMDiffConstSMul I n G M] (s : S) : ContMDiffConstSMul I n s M where
   contMDiff_const_smul g := contMDiff_const_smul (g : G)
+
+/-- A submodule `W` of a normed space `V` acts on `V` by `C^n` translations, for the model `W` of
+`W` itself. -/
+instance Submodule.contMDiffVAdd {𝕜 : Type*} [NontriviallyNormedField 𝕜] {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] (W : Submodule 𝕜 V) {n : ℕ∞ω} :
+    ContMDiffVAdd 𝓘(𝕜, W) 𝓘(𝕜, V) n W V where
+  contMDiff_vadd := (W.subtypeL.contMDiff.comp contMDiff_fst).add contMDiff_snd
 
 /-- A `C^n` action is by `C^n` maps. This has to be a theorem instead of an instance because
 `ContMDiffSMul` depends on the model `I` of the acting type, which `ContMDiffConstSMul` doesn't. -/
@@ -114,29 +157,36 @@ theorem ContMDiffSMul.contMDiff_smul_const {𝕜 : Type*} [NontriviallyNormedFie
     [ContMDiffSMul I I' n G M] (x : M) : ContMDiff I I' n fun g : G ↦ g • x :=
   contMDiff_id.smul contMDiff_const
 
-/-- The inclusion of a subgroup acting smoothly on the ambient group by left multiplication is
-smooth, since it is the action on `1`. -/
-theorem Subgroup.contMDiff_subtypeVal_of_contMDiffSMul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+/-- The inclusion of a subobject `K` of a type `G` with a unit, such as a submonoid or a subgroup,
+acting smoothly on `G` by left multiplication is smooth, since it is the action on `1`. -/
+@[to_additive /-- The inclusion of a subobject `K` of a type `G` with a zero, such as an additive
+submonoid or an additive subgroup, acting smoothly on `G` by left addition is smooth, since it is
+the action on `0`. -/]
+theorem SetLike.contMDiff_subtypeVal_of_contMDiffSMul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H G] {n : ℕ∞ω} (K : Subgroup G)
-    [ChartedSpace H' K] [ContMDiffSMul I' I n K G] : ContMDiff I' I n (fun h : K ↦ (h : G)) := by
-  simpa [Subgroup.smul_def] using ContMDiffSMul.contMDiff_smul_const (I := I') (I' := I) (n := n)
-    (G := K) (1 : G)
+    {G : Type*} [MulOneClass G] [TopologicalSpace G] [ChartedSpace H G] {n : ℕ∞ω}
+    {S : Type*} [SetLike S G] (K : S) [ChartedSpace H' K] [ContMDiffSMul I' I n K G] :
+    ContMDiff I' I n (fun h : K ↦ (h : G)) :=
+  -- A subobject acts through its coercion, so `h • 1` is `(h : G) * 1` by definition.
+  (ContMDiffSMul.contMDiff_smul_const (I := I') (I' := I) (n := n) (G := K) (1 : G)).congr
+    fun h ↦ (mul_one (h : G)).symm
 
-/-- The orbit map `g ↦ g • x` of a `C^1` action is differentiable. -/
-@[to_additive /-- The orbit map `g ↦ g +ᵥ x` of a `C^1` additive action is differentiable. -/]
+/-- The orbit map `g ↦ g • x` of a `C^n` action, with `n ≠ 0`, is differentiable. -/
+@[to_additive /-- The orbit map `g ↦ g +ᵥ x` of a `C^n` additive action, with `n ≠ 0`, is
+differentiable. -/]
 theorem ContMDiffSMul.mdifferentiableAt_smul_const {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [SMul G M]
-    [ContMDiffSMul I I' 1 G M] (x : M) (g : G) : MDifferentiableAt I I' (fun h : G ↦ h • x) g :=
-  (contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [SMul G M] {n : ℕ∞ω}
+    [ContMDiffSMul I I' n G M] (hn : n ≠ 0) (x : M) (g : G) :
+    MDifferentiableAt I I' (fun h : G ↦ h • x) g :=
+  (contMDiff_smul_const (n := n) x).mdifferentiableAt hn
 
 /-- Each translation `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, is differentiable. -/
 @[to_additive /-- Each translation `y ↦ g +ᵥ y` of an additive action by `C^n` maps, with
@@ -161,8 +211,81 @@ theorem ContMDiffSMul.mdifferentiable_const_smul {𝕜 : Type*} [NontriviallyNor
     [ContMDiffSMul I I' n G M] (hn : n ≠ 0) (g : G) : MDifferentiable I' I' fun y : M ↦ g • y :=
   (ContMDiffSMul.contMDiff_const_smul (I := I) (n := n) g).mdifferentiable hn
 
+/-- **Chain rule for translations.** For an action by `C^n` maps, with `n ≠ 0`, the differential
+of the translation by `h` at `x`, followed by that of the translation by `g` at `y = h • x`, is the
+differential of the translation by `c = g * h` at `x`. -/
+@[to_additive /-- **Chain rule for additive translations.** For an additive action by `C^n` maps,
+with `n ≠ 0`, the differential of the translation by `h` at `x`, followed by that of the
+translation by `g` at `y = h +ᵥ x`, is the differential of the translation by `c = g + h` at
+`x`. -/]
+theorem ContMDiffConstSMul.mfderiv_const_smul_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {G : Type*} [Monoid G] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MulAction G M]
+    {n : ℕ∞ω} [ContMDiffConstSMul I n G M] (hn : n ≠ 0) (g h : G) (x : M) {y : M}
+    (hy : h • x = y) {c : G} (hc : g * h = c) (v : TangentSpace I x) :
+    mfderiv I I (fun z : M ↦ g • z) y (mfderiv I I (fun z : M ↦ h • z) x v) =
+      mfderiv I I (fun z : M ↦ c • z) x v := by
+  subst hc
+  have hd := ContMDiffConstSMul.mdifferentiable_const_smul (I := I) (G := G) (M := M) hn
+  have hfun : (fun z : M ↦ (g * h) • z) = (fun z ↦ g • z) ∘ fun z ↦ h • z :=
+    funext fun z ↦ mul_smul g h z
+  rw [hfun]
+  exact (mfderiv_comp_apply_of_eq x (hd g y) (hd h x) hy v).symm
+
+/-- For an action of a group by `C^n` maps, with `n ≠ 0`, the differential of the translation by
+`g⁻¹` at `y = g • x` inverts the differential of the translation by `g` at `x`. -/
+@[to_additive /-- For an additive action of an additive group by `C^n` maps, with `n ≠ 0`, the
+differential of the translation by `-g` at `y = g +ᵥ x` inverts the differential of the
+translation by `g` at `x`. -/]
+theorem ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {G : Type*} [Group G] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MulAction G M]
+    {n : ℕ∞ω} [ContMDiffConstSMul I n G M] (hn : n ≠ 0) (g : G) (x : M) {y : M}
+    (hy : g • x = y) (v : TangentSpace I x) :
+    mfderiv I I (fun z : M ↦ g⁻¹ • z) y (mfderiv I I (fun z : M ↦ g • z) x v) = v := by
+  rw [mfderiv_const_smul_comp hn g⁻¹ g x hy (inv_mul_cancel g) v]
+  have hid : (fun z : M ↦ (1 : G) • z) = id := funext (one_smul G)
+  rw [hid, mfderiv_id]
+  -- `ContinuousLinearMap.id` is stated in the fibre at `x` but applied in the fibre at `1 • x`;
+  -- the two fibres coincide only up to defeq, so `id_apply` closes the goal by `exact`, not `rw`.
+  exact ContinuousLinearMap.id_apply v
+
+/-- For an action of a group by `C^n` maps, with `n ≠ 0`, the differential of the translation by
+`g` at `x` inverts the differential of the translation by `g⁻¹` at `y = g • x`. -/
+@[to_additive /-- For an additive action of an additive group by `C^n` maps, with `n ≠ 0`, the
+differential of the translation by `g` at `x` inverts the differential of the translation by `-g`
+at `y = g +ᵥ x`. -/]
+theorem ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {G : Type*} [Group G] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MulAction G M]
+    {n : ℕ∞ω} [ContMDiffConstSMul I n G M] (hn : n ≠ 0) (g : G) (x : M) {y : M}
+    (hy : g • x = y) (w : TangentSpace I y) :
+    mfderiv I I (fun z : M ↦ g • z) x (mfderiv I I (fun z : M ↦ g⁻¹ • z) y w) = w := by
+  subst hy
+  rw [mfderiv_const_smul_comp hn g g⁻¹ (g • x) (inv_smul_smul g x) (mul_inv_cancel g) w]
+  have hid : (fun z : M ↦ (1 : G) • z) = id := funext (one_smul G)
+  rw [hid, mfderiv_id]
+  -- `ContinuousLinearMap.id` is stated in the fibre at `g • x` but applied in the fibre at
+  -- `1 • g • x`; these fibres coincide only up to defeq, so `id_apply` closes it by `exact`.
+  exact ContinuousLinearMap.id_apply w
+
+/-- For an action of a group by `C^n` maps, with `n ≠ 0`, the differential of each translation is
+injective. -/
+@[to_additive /-- For an additive action of an additive group by `C^n` maps, with `n ≠ 0`, the
+differential of each translation is injective. -/]
+theorem ContMDiffConstSMul.injective_mfderiv_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {G : Type*} [Group G] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MulAction G M]
+    {n : ℕ∞ω} [ContMDiffConstSMul I n G M] (hn : n ≠ 0) (g : G) (x : M) :
+    Function.Injective (mfderiv I I (fun y : M ↦ g • y) x) :=
+  Function.LeftInverse.injective (mfderiv_inv_smul_mfderiv_smul hn g x rfl)
+
 /-- **Factorwise actions on products.** Let `K` act on `M × N` through `C^n` maps `φ : K → G` and
-`ψ : K → G'` into groups acting by `C^n` actions on `M` and on `N`,
+`ψ : K → G'` into types acting by `C^n` actions on `M` and on `N`,
 `k • (x, y) = (φ k • x, ψ k • y)`. Then the action of `K` is `C^n`. For instance, `G × G'` acting
 factorwise on `M × N`, with `φ` and `ψ` the two projections. -/
 @[to_additive prod_of_vadd_eq
@@ -252,17 +375,20 @@ namespace ContMDiffConstSMul
 
 variable (𝕜 : Type*) {𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   [NormedAlgebra 𝕜 𝕜'] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E]
-  [IsScalarTower 𝕜 𝕜' E] {G M : Type*} [TopologicalSpace M] [ChartedSpace E M] [SMul G M]
-  {n : ℕ∞ω}
+  [IsScalarTower 𝕜 𝕜' E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜' E H}
+  [I.Boundaryless] {G M : Type*} [TopologicalSpace M] [ChartedSpace H M] [SMul G M] {n : ℕ∞ω}
 
-/-- An action by maps which are `C^n` over `𝕜'` is an action by maps which are `C^n` over the
-smaller field `𝕜`, for the same charts. For instance, an action by biholomorphisms of a complex
-manifold is an action by diffeomorphisms of the underlying real manifold. -/
-@[to_additive (dont_translate := 𝕜 𝕜') /-- An additive action by maps which are `C^n` over `𝕜'`
-is an additive action by maps which are `C^n` over the smaller field `𝕜`, for the same charts. -/]
-theorem restrictScalars (h : ContMDiffConstSMul 𝓘(𝕜', E) n G M) :
-    ContMDiffConstSMul 𝓘(𝕜, E) n G M :=
-  ⟨fun g ↦ by simpa using (h.contMDiff_const_smul g).restrictScalars 𝕜⟩
+/-- An action by maps which are `C^n` for a boundaryless model `I` over `𝕜'` is an action by maps
+which are `C^n` for its scalar restriction `I.restrictScalars 𝕜` to the smaller field `𝕜`, for the
+same charts. For instance, an action by biholomorphisms of a complex manifold is an action by
+diffeomorphisms of the underlying real manifold; for the self-model `𝓘(𝕜', E)`, the restricted
+model is `𝓘(𝕜, E)` (`modelWithCornersSelf_restrictScalars`). -/
+@[to_additive (dont_translate := 𝕜 𝕜') /-- An additive action by maps which are `C^n` for a
+boundaryless model `I` over `𝕜'` is an additive action by maps which are `C^n` for its scalar
+restriction `I.restrictScalars 𝕜` to the smaller field `𝕜`, for the same charts. -/]
+theorem restrictScalars (h : ContMDiffConstSMul I n G M) :
+    ContMDiffConstSMul (I.restrictScalars 𝕜) n G M :=
+  ⟨fun g ↦ (h.contMDiff_const_smul g).restrictScalars 𝕜⟩
 
 end ContMDiffConstSMul
 

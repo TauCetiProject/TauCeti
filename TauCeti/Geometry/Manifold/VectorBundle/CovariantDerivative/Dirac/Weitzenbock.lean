@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
@@ -51,6 +52,19 @@ the antisymmetric part is the curvature by the Ricci identity
 curvature term is the sum `∑_{i < j} c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ` over unordered pairs
 (`CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt`).
 
+A section with `D σ = 0` near `x` therefore satisfies
+`∇*∇ σ + (1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ = 0` at `x`
+(`CovariantDerivative.roughLaplacian_add_eq_zero_of_diracOperator_eq_zero`). For a metric
+connection `∇` and the Levi-Civita connection `∇ᵀ`, pairing with `σ` and using
+`Δ |σ|² = 2 ∑ᵢ |∇_{eᵢ} σ|² - 2 ⟪∇*∇ σ, σ⟫`
+(`CovariantDerivative.IsMetricCompatible.laplaceBeltrami_norm_sq`) gives the Bochner identity
+
+`Δ |σ|² / 2 = ∑ᵢ |∇_{eᵢ} σ|² + ⟪(1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ, σ⟫`
+
+(`CovariantDerivative.IsMetricCompatible.`
+`laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero`), the pointwise identity to which
+the maximum principle is applied to bound `|σ|`.
+
 This is the formula for the Dirac operator induced by the connection: adding a term of order
 zero to `D` changes its square by terms of order one and zero which do not have this form. Its
 curvature term is the one computed by the Lichnerowicz formula `D² = ∇*∇ + Scal / 4` of a spin
@@ -75,6 +89,11 @@ at `x`, such as a geodesic frame: there the Clifford multiplications `c(eᵢ)` p
   formula, in every orthonormal basis.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt`: the same, with
   the curvature term summed over pairs `i < j`.
+* `CovariantDerivative.roughLaplacian_add_eq_zero_of_diracOperator_eq_zero`: a section with
+  `D σ = 0` near `x` satisfies `∇*∇ σ + (1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ = 0` at `x`.
+* `IsMetricCompatible.laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero`, in the
+  namespace `CovariantDerivative`: for such a section and a metric connection, the Bochner identity
+  `Δ |σ|² / 2 = ∑ᵢ |∇_{eᵢ} σ|² + ⟪(1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ, σ⟫`.
 * `CovariantDerivative.diracOperator_diracOperator_eq_sum_sum_secondCovariantDerivative`:
   `D² σ = ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) ∇²σ(eᵢ, eⱼ)` in an orthonormal frame parallel at the point.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_of_frame`: the
@@ -117,16 +136,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (cov : _root_.CovariantDerivative I F V)
   (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x)
   {σ : Π y : M, V y}
-
-/-- The polarized Clifford relation `c(u) c(v) + c(v) c(u) = -2 ⟪u, v⟫` for the Clifford
-multiplication at `x`, from `c(v)² = -⟪v, v⟫` there. -/
-private theorem apply_apply_add_swap_eq_neg_two_inner
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {x : M}
-    (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
-    (u v : TangentSpace I x) (s : V x) :
-    c x u (c x v s) + c x v (c x u s) = -(2 * ⟪u, v⟫) • s := by
-  simpa using LinearMap.apply_apply_add_swap_eq_neg_two_inner
-    ((ContinuousLinearMap.coeLM ℝ).comp (c x).toLinearMap) (by simpa using hcl) u v s
 
 section ParallelFrame
 
@@ -199,7 +208,7 @@ private theorem sum_sum_secondCovariantDerivative_eq (hσ : CMDiff ∞ (T% σ)) 
   -- The Clifford multiplications by the basis vectors satisfy the Clifford relations.
   have hγ (i j : ι) (s : V x) : c x (b i) (c x (b j) s) + c x (b j) (c x (b i) s) =
       if i = j then -(2 • s) else 0 := by
-    rw [apply_apply_add_swap_eq_neg_two_inner c hcl, b.inner_eq_ite]
+    rw [(c x).apply_apply_add_swap_eq_neg_two_inner hcl, b.inner_eq_ite]
     split_ifs <;> simp [two_smul]
   -- The symmetric part contracts to the trace, the antisymmetric part to the curvature.
   have h := TauCeti.two_nsmul_sum_sum_apply_apply_eq (fun i ↦ c x (b i)) hγ
@@ -417,6 +426,21 @@ theorem diracOperator_diracOperator_eq_roughLaplacian_add {ι : Type*} [Fintype 
   simp only [covariantDerivative_diracOperator_apply cov c covT hcovT hσ hcd hcomp b, map_sum]
   exact sum_sum_secondCovariantDerivative_eq cov c covT hσ htor hcl b
 
+/-- **The Weitzenböck equation of a solution of the Dirac equation.** Under the hypotheses of
+`CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add`, if the Dirac operator
+`D σ` vanishes near `x`, then `∇*∇ σ + (1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ = 0` at `x` for every
+orthonormal basis `eᵢ` of `T_x M`. -/
+theorem roughLaplacian_add_eq_zero_of_diracOperator_eq_zero {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (hD : ∀ᶠ y in 𝓝 x, cov.diracOperator c σ y = 0) :
+    cov.roughLaplacian covT σ x +
+        (2 : ℝ)⁻¹ • ∑ i, ∑ j, c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) (σ x))) =
+      0 := by
+  rw [← diracOperator_diracOperator_eq_roughLaplacian_add cov c covT hcovT hσ hcd hcomp htor hcl b,
+    diracOperator_congr_of_eventuallyEq cov c (mdifferentiableAt_diracOperator cov c hσ hcd)
+      (mdifferentiableAt_zeroSection ..) hD]
+  exact diracOperator_zero cov c x
+
 /-- **The Weitzenböck formula for the Dirac operator.** Let `∇ᵀ` be metric on all of `M` with
 torsion vanishing at `x` (for instance, the Levi-Civita connection), and let the Clifford
 multiplication `c` satisfy `c(v)² = -⟪v, v⟫` at `x` and be differentiable and compatible with `∇`
@@ -437,7 +461,7 @@ theorem diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt {ι : Type*} [F
     have h : c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) (σ x))) +
         c x (b j) (c x (b i) (cov.curvatureTensor x (b i) (b j) (σ x))) =
           -(2 * ⟪b i, b j⟫) • cov.curvatureTensor x (b i) (b j) (σ x) :=
-      apply_apply_add_swap_eq_neg_two_inner c hcl _ _ _
+      (c x).apply_apply_add_swap_eq_neg_two_inner hcl _ _ _
     simp only [b.inner_eq_ite, hij, ite_false, mul_zero, neg_zero, zero_smul] at h
     simp only [hf, cov.curvatureTensor_antisymm x (b j) (b i), LinearMap.neg_apply, map_neg]
     linear_combination (norm := module) -h
@@ -453,3 +477,50 @@ theorem diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt {ι : Type*} [F
   · exact smul_zero _
 
 end CovariantDerivative
+
+namespace CovariantDerivative.IsMetricCompatible
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+
+/-- **The Bochner identity for a solution of the Dirac equation.** Let `∇` be a smooth metric
+connection and `c` a Clifford multiplication satisfying `c(v)² = -⟪v, v⟫` at `x`, differentiable
+there and compatible with `∇` and the Levi-Civita connection. If the Dirac operator `D` of `∇`
+annihilates the smooth section `σ` near `x`, then for every orthonormal basis `eᵢ` of `T_x M`
+
+`Δ |σ|² / 2 = ∑ᵢ |∇_{eᵢ} σ|² + ⟪(1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) σ, σ⟫`
+
+at `x`, where `Δ = div ∘ grad` is the Laplace–Beltrami operator and `R` the curvature of `∇`. This
+is the pointwise identity to which the maximum principle is applied to bound `|σ|`. -/
+theorem laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero
+    (hcov : cov.IsMetricCompatible) (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x)
+    {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) {x : M}
+    (hcd : ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
+      CMDiff ∞ (T% s) → MDiffAt (T% (fun y ↦ c y (v y) (s y))) x)
+    (hcomp : ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
+      CMDiff ∞ (T% s) → ∀ w, cov (fun y ↦ c y (v y) (s y)) x w =
+        c x (leviCivitaConnection I M v x w) (s x) + c x (v x) (cov s x w))
+    (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (hD : ∀ᶠ y in 𝓝 x, cov.diracOperator c σ y = 0) :
+    TauCeti.Manifold.laplaceBeltrami I (fun y ↦ ‖σ y‖ ^ 2) x / 2 =
+      ∑ i, ‖cov σ x (b i)‖ ^ 2 +
+        ⟪(2 : ℝ)⁻¹ • ∑ i, ∑ j, c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) (σ x))),
+          σ x⟫ := by
+  have h := roughLaplacian_add_eq_zero_of_diracOperator_eq_zero cov c
+    (leviCivitaConnection I M) (isMetricCompatible_leviCivitaConnection I) hσ hcd hcomp
+    (by rw [torsion_leviCivitaConnection_eq_zero]; rfl) hcl b hD
+  rw [add_eq_zero_iff_eq_neg] at h
+  rw [hcov.laplaceBeltrami_norm_sq hσ x b, h, inner_neg_left]
+  ring
+
+end CovariantDerivative.IsMetricCompatible

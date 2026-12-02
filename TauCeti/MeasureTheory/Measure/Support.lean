@@ -14,14 +14,16 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 This file characterizes support by singleton masses at isolated points, and identifies the support
 of restriction to an open set (inside that set, and everywhere for a measure positive on nonempty
 open sets), the support of a
-nonzero scalar multiple of a measure, and the support of a pushforward by a continuous map. It also
+nonzero scalar multiple of a measure, the support of a pullback along an open embedding, and the
+support of a pushforward by a continuous map. It also
 shows that pushing a measure forward along an inducing map with closed range, such as a closed
 embedding or a homeomorphism, transports its topological support onto the image of the original
 support.
 Finite sums have the union of their summands' supports, and finite products have the product
 of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
-global continuity is unnecessary for this inclusion.
+global continuity is unnecessary for this inclusion. Two continuous functions that agree almost
+everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
 
 ## Main results
 
@@ -35,6 +37,8 @@ global continuity is unnecessary for this inclusion.
   nonempty open sets to an open set gives support equal to that set's closure.
 * `MeasureTheory.Measure.support_restrict_inter_of_isOpen` — restricting a measure to an open set
   does not change its support inside that set.
+* `MeasureTheory.Measure.support_comap_of_isOpenEmbedding` — the support of a pullback along an
+  open embedding is the preimage of the original support.
 * `MeasureTheory.Measure.support_map_eq_closure_image` — a continuous pushforward has support
   equal to the closure of the image of the support, when the source support has full measure.
 * `MeasureTheory.Measure.support_map_eq_closure_range` — a continuous image of a full-support
@@ -44,6 +48,10 @@ global continuity is unnecessary for this inclusion.
   the original support.
 * `MeasureTheory.Measure.support_map_homeomorph` — the support of a pushforward by a homeomorphism
   is the image of the original support.
+* `MeasureTheory.Measure.eqOn_support_of_ae_eq` — continuous functions that agree almost
+  everywhere agree on the support.
+* `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
+  functions agree almost everywhere exactly when they agree on the support.
 -/
 
 public section
@@ -139,6 +147,41 @@ theorem support_restrict_inter_of_isOpen {X : Type*} [TopologicalSpace X] [Measu
     fun x hx ↦ ⟨interior_inter_support ⟨?_, hx.1⟩, hx.2⟩
   rw [hs.interior_eq]
   exact hx.2
+
+/-- The support of a measure pulled back along an open embedding is the preimage of the support. -/
+theorem support_comap_of_isOpenEmbedding {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [MeasurableSpace X] [MeasurableSpace Y]
+    {f : X → Y} (hf : IsOpenEmbedding f) (hf' : MeasurableEmbedding f) (μ : Measure Y) :
+    (μ.comap f).support = f ⁻¹' μ.support := by
+  ext x
+  rw [mem_preimage, mem_support_iff_forall, mem_support_iff_forall]
+  constructor
+  · intro h U hU
+    obtain ⟨V, hVU, hV, hxV⟩ := mem_nhds_iff.1 (hf.continuous.continuousAt.preimage_mem_nhds hU)
+    have := h V (hV.mem_nhds hxV)
+    rw [hf'.comap_apply] at this
+    exact this.trans_le (measure_mono ((image_mono hVU).trans (image_preimage_subset f U)))
+  · intro h U hU
+    obtain ⟨V, hVU, hV, hxV⟩ := mem_nhds_iff.1 hU
+    have := h (f '' V) ((hf.isOpenMap V hV).mem_nhds (mem_image_of_mem f hxV))
+    rw [← hf'.comap_apply] at this
+    exact this.trans_le (measure_mono hVU)
+
+/-- Two continuous functions to a Hausdorff space that agree almost everywhere agree on the support
+of the measure. -/
+theorem eqOn_support_of_ae_eq {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [T2Space Y] {μ : Measure X} {f g : X → Y} (hf : Continuous f)
+    (hg : Continuous g) (h : f =ᵐ[μ] g) : EqOn f g μ.support := fun x hx ↦ by_contra fun hne ↦
+  -- the open set where `f` and `g` differ is a null neighbourhood of the support point `x`
+  ((mem_support_iff_forall x).mp hx _ ((isOpen_ne_fun hf hg).mem_nhds hne)).ne' (ae_iff.mp h)
+
+/-- In a hereditarily Lindelöf space, such as `ℝ`, two continuous functions to a Hausdorff space
+agree almost everywhere exactly when they agree on the support of the measure. -/
+theorem ae_eq_iff_eqOn_support {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [HereditarilyLindelofSpace X] [TopologicalSpace Y] [T2Space Y] (μ : Measure X) {f g : X → Y}
+    (hf : Continuous f) (hg : Continuous g) :
+    f =ᵐ[μ] g ↔ EqOn f g μ.support :=
+  ⟨eqOn_support_of_ae_eq hf hg, fun h ↦ Filter.mem_of_superset support_mem_ae h⟩
 
 variable {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]

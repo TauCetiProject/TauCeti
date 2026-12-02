@@ -16,6 +16,7 @@ import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # The Jacobi polynomials
@@ -38,7 +39,16 @@ orthogonality theory consumes.
 
 ## Main definitions and results
 
-* `Polynomial.jacobi α β n`: the Jacobi polynomial `Pₙ^{(α,β)}`.
+* `Polynomial.jacobiCoeff α β i k`: the coefficient of `(X - 1)^i (X + 1)^k` in `2ⁿ Pₙ^{(α,β)}`,
+  `i + k = n`, with the formula `Polynomial.jacobiCoeff_def`, the symmetry
+  `Polynomial.jacobiCoeff_swap` and the values `Polynomial.jacobiCoeff_zero_fst`,
+  `Polynomial.jacobiCoeff_zero_snd` when one index is `0`.
+  `Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd` and
+  `Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_fst` relate the coefficients at the
+  parameters `(α + 1, β + 1)` to those at `(α, β)` with `k`, respectively `i`, raised by one;
+  identities between Jacobi polynomials of neighbouring indices and parameters reduce to them.
+* `Polynomial.jacobi α β n`: the Jacobi polynomial `Pₙ^{(α,β)}`, with the defining sum
+  `Polynomial.jacobi_def`.
 * `Polynomial.coeff_jacobi_self`: the coefficient of `X^n` is `(n + α + β + 1)_n / (2ⁿ n!)`,
   by the Chu–Vandermonde identity `Ring.descPochhammer_smeval_add`.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
@@ -62,23 +72,86 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
+/-! ### The coefficients of the defining sum -/
+
+/-- The coefficient of `(X - 1)^i (X + 1)^k` in `2ⁿ Pₙ^{(α,β)}`, for `i + k = n`:
+`(β + k + 1)_i (α + i + 1)_k / (i! k!)`. The factor `(β + k + 1)_i / i!` is `(n+β).choose i` and
+`(α + i + 1)_k / k!` is `(n+α).choose k`. -/
+noncomputable def jacobiCoeff (α β : R) (i k : ℕ) : R :=
+  ((1 : ℚ) / (i.factorial * k.factorial)) •
+    ((ascPochhammer R i).smeval (β + k + 1) * (ascPochhammer R k).smeval (α + i + 1))
+
+/-- The defining formula of `Polynomial.jacobiCoeff`: a product of two rising factorials divided
+by two factorials. -/
+theorem jacobiCoeff_def (α β : R) (i k : ℕ) :
+    jacobiCoeff α β i k = ((1 : ℚ) / (i.factorial * k.factorial)) •
+      ((ascPochhammer R i).smeval (β + k + 1) * (ascPochhammer R k).smeval (α + i + 1)) := by
+  rw [jacobiCoeff]
+
+/-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
+the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and
+`X + 1` up to sign. -/
+theorem jacobiCoeff_swap (α β : R) (i k : ℕ) : jacobiCoeff α β i k = jacobiCoeff β α k i := by
+  rw [jacobiCoeff_def, jacobiCoeff_def, mul_comm (i.factorial : ℚ),
+    mul_comm ((ascPochhammer R i).smeval _)]
+
+/-- The coefficient of `(X + 1)^k` alone, the only term of the defining sum of `Pₖ^{(α,β)}` that
+does not vanish at `1`: `(α + 1)_k / k!`. -/
+@[simp]
+theorem jacobiCoeff_zero_fst (α β : R) (k : ℕ) :
+    jacobiCoeff α β 0 k = ((1 : ℚ) / k.factorial) • (ascPochhammer R k).smeval (α + 1) := by
+  simp [jacobiCoeff_def]
+
+/-- The coefficient of `(X - 1)^i` alone, the only term of the defining sum of `Pᵢ^{(α,β)}` that
+does not vanish at `-1`: `(β + 1)_i / i!`. -/
+@[simp]
+theorem jacobiCoeff_zero_snd (α β : R) (i : ℕ) :
+    jacobiCoeff α β i 0 = ((1 : ℚ) / i.factorial) • (ascPochhammer R i).smeval (β + 1) := by
+  rw [jacobiCoeff_swap, jacobiCoeff_zero_fst]
+
+/-- Raising the second index of `Polynomial.jacobiCoeff` by one: the coefficient at the parameters
+`(α + 1, β + 1)` and the indices `(i, k)`, times `α + 1 + i`, is `k + 1` times the coefficient at
+the parameters `(α, β)` and the indices `(i, k + 1)`. This is the rising factorial identity
+`(x)ₖ₊₁ = x (x + 1)ₖ` at `x = α + i + 1`. -/
+theorem jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd (α β : R) (i k : ℕ) :
+    jacobiCoeff (α + 1) (β + 1) i k * (α + 1 + i) = (k + 1) * jacobiCoeff α β i (k + 1) := by
+  have hq : algebraMap ℚ R (1 / (i.factorial * k.factorial)) =
+      algebraMap ℚ R (1 / (i.factorial * (k + 1).factorial)) * (k + 1) := by
+    rw [Nat.one_div_factorial_mul_factorial_succ_right, map_mul, map_add, map_natCast, map_one]
+  have hp : (ascPochhammer R (k + 1)).eval (α + i + 1) =
+      (α + i + 1) * (ascPochhammer R k).eval (α + 1 + i + 1) := by
+    rw [ascPochhammer_succ_eval, ← ascPochhammer_eval_succ]
+    ring_nf
+  simp only [jacobiCoeff_def, ← eval_eq_smeval, Algebra.smul_def, hq, hp, Nat.cast_add,
+    Nat.cast_one]
+  ring_nf
+
+/-- Raising the first index of `Polynomial.jacobiCoeff` by one: the coefficient at the parameters
+`(α + 1, β + 1)` and the indices `(i, k)`, times `β + 1 + k`, is `i + 1` times the coefficient at
+the parameters `(α, β)` and the indices `(i + 1, k)`. It is
+`Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd` with the parameters and the indices
+exchanged by `Polynomial.jacobiCoeff_swap`. -/
+theorem jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_fst (α β : R) (i k : ℕ) :
+    jacobiCoeff (α + 1) (β + 1) i k * (β + 1 + k) = (i + 1) * jacobiCoeff α β (i + 1) k := by
+  rw [jacobiCoeff_swap (α + 1), jacobiCoeff_swap α]
+  exact jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd β α k i
+
+/-! ### The polynomials -/
+
 /-- The Jacobi polynomial `Pₙ^{(α,β)}` over a commutative `ℚ`-algebra (DLMF 18.5.8):
-`2⁻ⁿ ∑ k ≤ n, ((β + k + 1)_{n-k} (α + n - k + 1)_k / ((n-k)! k!)) (X - 1)^{n-k} (X + 1)^k`.
+`2⁻ⁿ ∑ k ≤ n, ((β + k + 1)_{n-k} (α + n - k + 1)_k / ((n-k)! k!)) (X - 1)^{n-k} (X + 1)^k`,
+with the coefficients `Polynomial.jacobiCoeff α β (n - k) k`.
 The factor `(β + k + 1)_{n-k} / (n-k)!` is `(n+β).choose (n-k)` and `(α + n - k + 1)_k / k!` is
 `(n+α).choose k`, so `β` travels with `X - 1` and `α` with `X + 1`. -/
 noncomputable def jacobi (α β : R) (n : ℕ) : R[X] :=
   ((1 : ℚ) / 2 ^ n) • ∑ k ∈ Finset.range (n + 1),
-    (((1 : ℚ) / ((n - k).factorial * k.factorial)) •
-      ((ascPochhammer R (n - k)).smeval (β + k + 1) *
-        (ascPochhammer R k).smeval (α + (n - k : ℕ) + 1))) • ((X - 1) ^ (n - k) * (X + 1) ^ k)
+    jacobiCoeff α β (n - k) k • ((X - 1) ^ (n - k) * (X + 1) ^ k)
 
-/-- The defining explicit sum of the Jacobi polynomial `Pₙ^{(α,β)}`. -/
+/-- The defining explicit sum of the Jacobi polynomial `Pₙ^{(α,β)}`, with the coefficients
+`Polynomial.jacobiCoeff`; their formula is `Polynomial.jacobiCoeff_def`. -/
 theorem jacobi_def (α β : R) (n : ℕ) :
     jacobi α β n = ((1 : ℚ) / 2 ^ n) • ∑ k ∈ Finset.range (n + 1),
-      (((1 : ℚ) / ((n - k).factorial * k.factorial)) •
-        ((ascPochhammer R (n - k)).smeval (β + k + 1) *
-          (ascPochhammer R k).smeval (α + (n - k : ℕ) + 1))) •
-        ((X - 1) ^ (n - k) * (X + 1) ^ k) := by
+      jacobiCoeff α β (n - k) k • ((X - 1) ^ (n - k) * (X + 1) ^ k) := by
   rw [jacobi]
 
 omit [Algebra ℚ R] in
@@ -117,7 +190,7 @@ theorem coeff_jacobi_self (α β : R) (n : ℕ) :
   have hkn : k ≤ n := by simpa [Nat.lt_succ_iff] using hk
   have hc := coeff_X_sub_one_pow_mul_X_add_one_pow (R := R) (n - k) k
   rw [Nat.sub_add_cancel hkn] at hc
-  rw [AddMonoidAlgebra.coeff_smul_apply, hc, smul_eq_mul, mul_one,
+  rw [AddMonoidAlgebra.coeff_smul_apply, hc, smul_eq_mul, mul_one, jacobiCoeff_def,
     ascPochhammer_smeval_eq_descPochhammer (β + n) _ _ (by push_cast [Nat.cast_sub hkn]; ring),
     ascPochhammer_smeval_eq_descPochhammer (α + n) _ _ (by push_cast [Nat.cast_sub hkn]; ring),
     mul_comm (descPochhammer ℤ (n - k) |>.smeval _), smul_smul]
@@ -179,11 +252,11 @@ theorem jacobi_one (α β : R) :
     jacobi α β 1 = C (α + 1) + ((1 : ℚ) / 2) • (C (α + β + 2) * (X - 1)) := by
   have h : C (algebraMap ℚ R 2⁻¹) * 2 = (1 : R[X]) := by
     rw [← C_ofNat, ← C_mul, TauCeti.algebraMap_inv_mul_ofNat two_ne_zero, C_1]
-  simp only [jacobi_def, pow_one, one_div, Nat.reduceAdd, mul_inv_rev, ascPochhammer_smeval_cast,
-    smul_assoc, sum_range_succ, range_one, sum_singleton, Nat.factorial_zero, Nat.cast_one, inv_one,
-    tsub_zero, Nat.factorial_one, mul_one, ascPochhammer_one, Nat.cast_zero, add_zero, smeval_X,
-    ascPochhammer_zero, smeval_one, pow_zero, one_smul, tsub_self, one_mul, smul_add, map_add,
-    map_one]
+  simp only [jacobi_def, jacobiCoeff_def, pow_one, one_div, Nat.reduceAdd, mul_inv_rev,
+    ascPochhammer_smeval_cast, smul_assoc, sum_range_succ, range_one, sum_singleton,
+    Nat.factorial_zero, Nat.cast_one, inv_one, tsub_zero, Nat.factorial_one, mul_one,
+    ascPochhammer_one, Nat.cast_zero, add_zero, smeval_X, ascPochhammer_zero, smeval_one, pow_zero,
+    one_smul, tsub_self, one_mul, smul_add, map_add, map_one]
   simp only [Algebra.smul_def, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, C_add,
     C_1, C_ofNat]
   linear_combination (C α + 1) * h
@@ -196,9 +269,8 @@ theorem eval_one_jacobi (α β : R) (n : ℕ) :
   rw [jacobi_def, eval_smul, eval_finsetSum, sum_range_succ, sum_eq_zero fun k hk => ?_]
   · have h2 : ((1 : R) + 1) ^ n = algebraMap ℚ R (2 ^ n) := by
       rw [one_add_one_eq_two, map_pow, map_ofNat]
-    simp only [eval_smul, eval_pow, eval_add, eval_X, eval_one,
-      Nat.sub_self, pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul, ascPochhammer_zero,
-      smeval_one, one_smul, Nat.cast_zero, add_zero, zero_add, smul_eq_mul, h2]
+    simp only [eval_smul, eval_pow, eval_add, eval_X, eval_one, Nat.sub_self, pow_zero, one_mul,
+      jacobiCoeff_zero_fst, zero_add, smul_eq_mul, h2]
     rw [mul_comm _ (algebraMap ℚ R _), ← Algebra.smul_def, smul_smul]
     simp
   · have hk : n - k ≠ 0 := Nat.sub_ne_zero_of_lt (mem_range.1 hk)
@@ -215,7 +287,7 @@ theorem jacobi_comp_neg_X (α β : R) (n : ℕ) :
   refine sum_congr rfl fun k hk => ?_
   have hkn : k ≤ n := by simpa [Nat.lt_succ_iff] using hk
   rw [Nat.add_sub_cancel, Nat.sub_sub_self hkn, smul_comp, smul_comm ((-1 : R) ^ n),
-    mul_comm (k.factorial : ℚ), mul_comm (ascPochhammer R k |>.smeval _)]
+    jacobiCoeff_swap β α]
   congr 1
   have h3 : (-1 : R[X]) ^ n = (-1) ^ (n - k) * (-1) ^ k := by
     rw [← pow_add, Nat.sub_add_cancel hkn]

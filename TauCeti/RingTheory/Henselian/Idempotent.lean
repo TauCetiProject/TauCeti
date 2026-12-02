@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
-import Mathlib.RingTheory.Nakayama
 import TauCeti.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Defs
@@ -28,7 +27,7 @@ Commuting idempotents congruent modulo the Jacobson radical are equal
 (`IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`), so in a commutative ring lifts of
 idempotents are unique modulo any ideal in the Jacobson radical. Along an integral ring map the
 extension of an ideal in the Jacobson radical stays in the Jacobson radical
-(`Ideal.map_le_jacobson_of_isIntegral`). Since a Henselian ideal lies in the Jacobson radical,
+(`Ideal.map_le_ringJacobson_of_isIntegral`). Since a Henselian ideal lies in the Jacobson radical,
 lifts are unique over a Henselian pair and in every commutative integral, in particular every
 commutative finite, algebra over it.
 
@@ -171,11 +170,7 @@ ideal `J` with `S ⧸ J` Artinian, and whose only idempotents are `0` and `1`, i
 theorem isLocalRing_of_forall_isIdempotentElem [Nontrivial S] (J : Ideal S) [HenselianRing S J]
     [IsArtinianRing (S ⧸ J)] (h : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) :
     IsLocalRing S := by
-  have hJ : J ≠ ⊤ := fun hJ ↦ by
-    have hjac : J ≤ Ideal.jacobson ⊥ := by
-      simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := S) (I := J))
-    rw [hJ, top_le_iff, Ideal.jacobson_eq_top_iff] at hjac
-    exact bot_ne_top hjac
+  have hJ : J ≠ ⊤ := ((HenselianRing.jac (I := J)).trans_lt (Ring.jacobson_lt_top S)).ne
   have : IsLocalHom (Ideal.Quotient.mk J) := _root_.isLocalHom_of_le_jacobson (I :=
     J) HenselianRing.jac
   have : Nontrivial (S ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
@@ -218,41 +213,15 @@ is a commutative integral `S`-algebra, for instance a commutative finite one, th
 theorem injOn_quotient_mk_map_isIdempotentElem {T : Type*} [CommRing T] [Algebra S T]
     [Algebra.IsIntegral S T] (J : Ideal S) [HenselianRing S J] :
     Set.InjOn (Ideal.Quotient.mk (J.map (algebraMap S T))) {e | IsIdempotentElem e} :=
-  Ideal.injOn_quotient_mk_isIdempotentElem <| (Ideal.map_le_jacobson_of_isIntegral bot_le
-    (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := S) (I := J)))).trans_eq
-      Ideal.jacobson_bot
-
-/-- If `γ` is idempotent modulo `JT` and `γ T ⊆ S γ + JT`, with `J` in the Jacobson radical,
-then `γ` together with `(1 - γ) gᵢ` spans `T` whenever the `gᵢ` do. -/
-private theorem span_range_option_elim_eq_top {J : Ideal S} (hjac : J ≤ Ideal.jacobson ⊥)
-    {T : Type*} [CommRing T] [Algebra S T] [Module.Finite S T] {γ : T}
-    (hcyc : ∀ c : T, ∃ s : S, γ * c - s • γ ∈ J.map (algebraMap S T)) {n : ℕ} {g : Fin n → T}
-    (hg : Submodule.span S (Set.range g) = ⊤) :
-    Submodule.span S (Set.range fun i : Option (Fin n) ↦ i.elim γ fun j ↦ (1 - γ) * g j) = ⊤ := by
-  refine top_le_iff.mp (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
-    (by simpa only [Ideal.jacobson_bot] using hjac)
-    fun c _ ↦ ?_)
-  obtain ⟨s, hs⟩ := hcyc c
-  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun S).mp (hg ▸ Submodule.mem_top :
-    c ∈ Submodule.span S (Set.range g))
-  have h1 : (1 - γ) * c ∈
-      Submodule.span S (Set.range fun i : Option (Fin n) ↦ i.elim γ fun j ↦ (1 - γ) * g j) := by
-    rw [← ha, Finset.mul_sum]
-    refine Submodule.sum_mem _ fun j _ ↦ ?_
-    rw [mul_smul_comm]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨some j, rfl⟩)
-  have h2 : s • γ ∈
-      Submodule.span S (Set.range fun i : Option (Fin n) ↦ i.elim γ fun j ↦ (1 - γ) * g j) :=
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨none, rfl⟩)
-  have h3 : γ * c - s • γ ∈ J • (⊤ : Submodule S T) := by simpa using hs
-  have : c = ((1 - γ) * c + s • γ) + (γ * c - s • γ) := by ring
-  rw [this]
-  exact Submodule.add_mem_sup (Submodule.add_mem _ h1 h2) h3
+  Ideal.injOn_quotient_mk_isIdempotentElem <|
+    Ideal.map_le_ringJacobson_of_isIntegral (HenselianRing.jac (I := J))
 
 /-- Under the hypotheses of `exists_isIdempotentElem_sub_mem_map`, `γ` is a root of a monic
-polynomial congruent to `(X - 1) Xⁿ` modulo `J`: the characteristic polynomial of a matrix
-representing multiplication by `γ` and congruent to `diag(1, 0, …, 0)` modulo `J`. -/
-private theorem exists_monic_aeval_eq_zero_map_eq {J : Ideal S} (hjac : J ≤ Ideal.jacobson ⊥)
+polynomial congruent to `(X - 1) Xⁿ` modulo `J`. Take generators `gⱼ` of `T` and `sⱼ` with
+`γ gⱼ ≡ sⱼ γ` modulo `JT`; on the generators `γ`, `(1 - γ) gⱼ` and `γ gⱼ - sⱼ γ` of `T`,
+multiplication by `γ` is represented by a matrix congruent to `diag(1, 0, …, 0)` modulo `J`, and
+its characteristic polynomial works. No hypothesis on `J` is needed. -/
+private theorem exists_monic_aeval_eq_zero_map_eq {J : Ideal S}
     {T : Type*} [CommRing T] [Algebra S T] [Module.Finite S T] {γ : T}
     (hγ : γ * γ - γ ∈ J.map (algebraMap S T))
     (hcyc : ∀ c : T, ∃ s : S, γ * c - s • γ ∈ J.map (algebraMap S T)) :
@@ -260,20 +229,28 @@ private theorem exists_monic_aeval_eq_zero_map_eq {J : Ideal S} (hjac : J ≤ Id
       p.map (Ideal.Quotient.mk J) = (X - 1) * X ^ n := by
   classical
   obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := S) (M := T)
-  let b : Option (Fin n) → T := fun i ↦ i.elim γ fun j ↦ (1 - γ) * g j
-  have hb : Submodule.span S (Set.range b) = ⊤ := span_range_option_elim_eq_top hjac hcyc hg
+  choose s hs using fun j ↦ hcyc (g j)
+  let b : Option (Fin n ⊕ Fin n) → T := fun i ↦ i.elim γ fun j ↦
+    j.elim (fun k ↦ (1 - γ) * g k) fun k ↦ γ * g k - s k • γ
+  have hb : Submodule.span S (Set.range b) = ⊤ := by
+    refine top_le_iff.mp (hg ▸ Submodule.span_le.mpr ?_)
+    rintro _ ⟨k, rfl⟩
+    have : g k = b (some (.inl k)) + b (some (.inr k)) + s k • b none := by simp [b]; ring
+    rw [SetLike.mem_coe, this]
+    exact add_mem (add_mem (Submodule.subset_span ⟨_, rfl⟩) (Submodule.subset_span ⟨_, rfl⟩))
+      (Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩))
   -- Multiplication by `γ` sends `b i` to `b i` or `0` according as `i = none` or not, modulo `J`.
-  let d : Option (Fin n) → S := fun i ↦ if i = none then 1 else 0
+  let d : Option (Fin n ⊕ Fin n) → S := fun i ↦ if i = none then 1 else 0
   have hcol : ∀ j, γ * b j - d j • b j ∈ J • Submodule.span S (Set.range b) := by
     intro j
     rw [hb, Ideal.smul_top_eq_map, Submodule.restrictScalars_mem]
-    cases j with
-    | none => simpa [b, d] using hγ
-    | some k =>
-      have : γ * ((1 - γ) * g k) = -((γ * γ - γ) * g k) := by ring
+    rcases j with _ | k | k
+    · simpa [b, d] using hγ
+    · have : γ * ((1 - γ) * g k) = -((γ * γ - γ) * g k) := by ring
       simpa [b, d, this] using Ideal.mul_mem_right (g k) _ hγ
+    · simpa [b, d] using Ideal.mul_mem_left _ γ (hs k)
   choose a ha hsum using fun j ↦ (Submodule.mem_ideal_smul_span_iff_exists_sum J b _).mp (hcol j)
-  let A : Matrix (Option (Fin n)) (Option (Fin n)) S :=
+  let A : Matrix (Option (Fin n ⊕ Fin n)) (Option (Fin n ⊕ Fin n)) S :=
     Matrix.diagonal d + Matrix.of fun i j ↦ a j i
   have hrep : A.Represents b (Algebra.lmul S T γ) := by
     rw [Matrix.represents_iff']
@@ -284,7 +261,7 @@ private theorem exists_monic_aeval_eq_zero_map_eq {J : Ideal S} (hjac : J ≤ Id
       Matrix.diagonal_apply, ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
       this, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
     abel
-  refine ⟨A.charpoly, n, A.charpoly_monic, ?_, ?_⟩
+  refine ⟨A.charpoly, n + n, A.charpoly_monic, ?_, ?_⟩
   · -- Cayley–Hamilton, transported along the representation.
     have := congr($(hrep.aeval_charpoly_eq_zero hb) 1)
     rw [Polynomial.aeval_algHom_apply] at this
@@ -355,9 +332,8 @@ theorem exists_isIdempotentElem_sub_mem_map (J : Ideal S) [HenselianRing S J]
     (hγ : γ * γ - γ ∈ J.map (algebraMap S T))
     (hcyc : ∀ c : T, ∃ s : S, γ * c - s • γ ∈ J.map (algebraMap S T)) :
     ∃ e : T, IsIdempotentElem e ∧ e - γ ∈ J.map (algebraMap S T) := by
-  have hjac : J ≤ Ideal.jacobson ⊥ := by
-    simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := S) (I := J))
-  obtain ⟨p, n, hmonic, hpγ, hpmap⟩ := exists_monic_aeval_eq_zero_map_eq hjac hγ hcyc
+  have hjac : J ≤ Ring.jacobson S := HenselianRing.jac
+  obtain ⟨p, n, hmonic, hpγ, hpmap⟩ := exists_monic_aeval_eq_zero_map_eq hγ hcyc
   -- `1` is a simple root of `p` modulo `J`, so it lifts to a root `α ≡ 1` of `p`.
   have hp1 : p.eval 1 ∈ J := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← Polynomial.eval_map_apply, map_one, hpmap]
@@ -373,8 +349,7 @@ theorem exists_isIdempotentElem_sub_mem_map (J : Ideal S) [HenselianRing S J]
       rw [← Ideal.Quotient.eq, map_one] at this
       rw [this]; exact isUnit_one)
   exact exists_isIdempotentElem_sub_mem_of_isRoot hγ hpγ hα hα1
-    (Ideal.isUnit_of_sub_one_mem_jacobson _
-      (by simpa only [Ideal.jacobson_bot] using hjac (hdp α hα1)))
+    (Ideal.isUnit_of_sub_one_mem_jacobson _ (hjac (hdp α hα1)))
 
 end HenselianRing
 

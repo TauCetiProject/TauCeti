@@ -13,7 +13,8 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 Mathlib's `Metric.measure_ball_pos` says that a measure positive on nonempty open sets gives
 positive measure to every ball of positive radius. In a proper space, where balls are bounded and
 so have finite measure under a measure finite on compact sets, the same holds for the real-valued
-measure `μ.real`, and likewise for closed balls. For a locally finite measure, closed balls of
+measure `μ.real`, and likewise for closed balls; so a set `S` with density at least `c` in a ball,
+`c μ(ball x R) ≤ μ(ball x R ∩ S)`, has `c ≤ 1`. For a locally finite measure, closed balls of
 small positive radius around a point have positive finite measure, so proportions of sets in
 shrinking balls are well behaved. Since a property holding almost everywhere holds on a dense
 set, an almost everywhere inequality between continuous functions holds everywhere. On a linear
@@ -24,7 +25,8 @@ An almost-everywhere inclusion of an open set in another set implies inclusion i
 In particular, two almost-everywhere equal open sets have the same closure. Taking interiors
 then shows that regular open sets are determined by their almost-everywhere classes. Likewise a
 continuous function on the closure of an open set is determined by its values almost everywhere on
-the set.
+the set, and two functions continuous on `closure U ∩ V`, for open `U` and `V`, which agree almost
+everywhere on `U ∩ V` agree on `closure U ∩ V`.
 
 On a discrete space, such a measure charges every point, so the only null set is empty and
 almost everywhere means everywhere. If such a measure gives every point measure zero, on the other
@@ -36,8 +38,14 @@ set whose closure contains the point, for any measure positive on nonempty open 
 
 * `IsOpen.subset_closure_of_ae_le`: an open set lies in the closure of any set containing it a.e.
 * `IsOpen.closure_eq_of_ae_eq`: a.e. equal open sets have equal closures.
+* `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
+  closure of an open set `s` is nontrivial.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
   by its values at almost every point of the set.
+* `IsOpen.eqOn_closure_inter_of_ae_eq`: two functions continuous on `closure U ∩ V` that agree
+  almost everywhere on `U ∩ V` agree on `closure U ∩ V`.
+* `IsOpen.eqOn_diag_of_forall_ae_eq`: local continuous representatives of one function on balls
+  around the points of `closure U` glue along the diagonal.
 * `TauCeti.eq_of_ae_eq_of_interior_closure_eq`: a.e. equal regular open sets are equal.
 * `Metric.measureReal_ball_pos`: a ball of positive radius has positive real measure.
 * `Metric.measureReal_closedBall_pos`: a closed ball of positive radius has positive real
@@ -46,6 +54,10 @@ set whose closure contains the point, for any measure positive on nonempty open 
   have positive finite measure.
 * `MeasureTheory.Measure.restrict_closedBall_ne_zero_of_mul_le`: a closed ball of positive radius
   in which a set has positive density charges the restriction of the measure to that set.
+* `MeasureTheory.Measure.pos_of_lt_mul_measure_ball`: a quantity below `ε μ(ball x R)` forces
+  `R > 0`, since the ball is empty otherwise.
+* `MeasureTheory.Measure.le_one_of_mul_measure_ball_le`: in a proper space, a lower density
+  bound `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius forces `c ≤ 1`.
 * `Continuous.ae_le_iff_le`: continuous functions satisfy `f ≤ᵐ[μ] g` if and only if `f ≤ g`.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
@@ -75,6 +87,20 @@ No measurability assumption on either set is needed. -/
 theorem subset_closure_of_ae_le (hs : IsOpen s) (hst : s ≤ᵐ[μ] t) : s ⊆ closure t :=
   ((Measure.dense_of_ae hst).open_subset_closure_inter hs).trans <|
     closure_mono fun _ hx => hx.2 hx.1
+
+/-- **Essential limits within an open set are nontrivial.** If `x` lies in the closure of an open
+set `s` and `μ` is positive on nonempty open sets, then the filter `𝓝[s] x ⊓ ae μ` of points of `s`
+near `x` outside a null set is nontrivial. For `s = Ioi a` on `ℝ` this is the filter of essential
+right limits. -/
+theorem neBot_nhdsWithin_inf_ae (hs : IsOpen s) {x : X} (hx : x ∈ closure s) :
+    (𝓝[s] x ⊓ ae μ).NeBot := by
+  refine inf_neBot_iff.2 fun o ho o' ho' ↦ ?_
+  obtain ⟨v, hv, hxv, hvo⟩ := mem_nhdsWithin.1 ho
+  by_contra hempty
+  have hsub : v ∩ s ⊆ o'ᶜ := fun y hy hy' ↦ hempty ⟨y, hvo hy, hy'⟩
+  -- Every neighbourhood of `x` meets `s` in a nonempty open set, which is not null.
+  exact ((hv.inter hs).measure_pos μ (mem_closure_iff.1 hx v hv hxv)).ne'
+    (measure_mono_null hsub (mem_ae_iff.1 ho'))
 
 /-- Almost-everywhere equal open sets have the same closure for a measure positive on nonempty
 open sets. The open sets themselves need not be equal. -/
@@ -107,7 +133,44 @@ theorem ext_closure_of_ae_eq {Y : Type*} [TopologicalSpace Y] [T2Space Y] {U : S
     exact this
   exact hpos.ne' hnull
 
+/-- Two functions continuous on `closure U ∩ V`, for open sets `U` and `V`, that agree almost
+everywhere on `U ∩ V` agree on `closure U ∩ V`, for a measure which charges every nonempty open
+set. -/
+theorem eqOn_closure_inter_of_ae_eq {Y : Type*} [TopologicalSpace Y] [T2Space Y] {U V : Set X}
+    (hU : IsOpen U) (hV : IsOpen V) {f g : X → Y} (hf : ContinuousOn f (closure U ∩ V))
+    (hg : ContinuousOn g (closure U ∩ V)) (h : f =ᵐ[μ.restrict (U ∩ V)] g) :
+    EqOn f g (closure U ∩ V) := by
+  have hUV : U ∩ V ⊆ closure U ∩ V := inter_subset_inter_left _ subset_closure
+  refine (Measure.eqOn_open_of_ae_eq h (hU.inter hV) (hf.mono hUV) (hg.mono hUV)).of_subset_closure
+    hf hg hUV fun x hx => ?_
+  rw [inter_comm]
+  exact hV.inter_closure ⟨hx.2, hx.1⟩
+
 end IsOpen
+
+/-- **Gluing local continuous representatives.** Let `U` be an open set in a metric space and, for
+each `x ∈ closure U`, let `g x` be continuous on `closure U ∩ B(x, ρ x)` and agree with a fixed
+function `w` almost everywhere on `U ∩ B(x, ρ x)`. Then the diagonal `y ↦ g y y` agrees with
+`g x` on `closure U ∩ B(x, ρ x)`: two such representatives agree almost everywhere on `U` where
+their balls meet, so by continuity they agree on `closure U` there. -/
+theorem IsOpen.eqOn_diag_of_forall_ae_eq {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    {μ : Measure X} [μ.IsOpenPosMeasure] [TopologicalSpace Y] [T2Space Y] {U : Set X}
+    (hU : IsOpen U) {ρ : X → ℝ} (hρ : ∀ x ∈ closure U, 0 < ρ x) {w : X → Y} {g : X → X → Y}
+    (hae : ∀ x ∈ closure U, w =ᵐ[μ.restrict (U ∩ Metric.ball x (ρ x))] g x)
+    (hc : ∀ x ∈ closure U, ContinuousOn (g x) (closure U ∩ Metric.ball x (ρ x))) :
+    ∀ x ∈ closure U, EqOn (fun y => g y y) (g x) (closure U ∩ Metric.ball x (ρ x)) := by
+  intro x hx y hy
+  -- Both representatives live on `closure U ∩ V`, where `V` is the intersection of the balls.
+  have hsub : ∀ z ∈ closure U, ∀ {V : Set X}, V ⊆ Metric.ball z (ρ z) →
+      ContinuousOn (g z) (closure U ∩ V) ∧ w =ᵐ[μ.restrict (U ∩ V)] g z := fun z hz V hV =>
+    ⟨(hc z hz).mono (inter_subset_inter_right _ hV),
+      ae_restrict_of_ae_restrict_of_subset (inter_subset_inter_right _ hV) (hae z hz)⟩
+  obtain ⟨hcy, hay⟩ := hsub y hy.1 (V := Metric.ball x (ρ x) ∩ Metric.ball y (ρ y))
+    inter_subset_right
+  obtain ⟨hcx, hax⟩ := hsub x hx (V := Metric.ball x (ρ x) ∩ Metric.ball y (ρ y))
+    inter_subset_left
+  exact hU.eqOn_closure_inter_of_ae_eq (Metric.isOpen_ball.inter Metric.isOpen_ball) hcy hcx
+    (hay.symm.trans hax) ⟨hy.1, hy.2, Metric.mem_ball_self (hρ y hy.1)⟩
 
 namespace TauCeti
 
@@ -158,6 +221,25 @@ theorem _root_.MeasureTheory.Measure.restrict_closedBall_ne_zero_of_mul_le
   exact ((ENNReal.mul_pos (by exact_mod_cast hc.ne')
     (Metric.measure_closedBall_pos μ y hε).ne').trans_le hd).ne'
 
+/-- A quantity below `ε μ(ball x R)` forces `R > 0`, since the ball is empty otherwise. -/
+theorem _root_.MeasureTheory.Measure.pos_of_lt_mul_measure_ball {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] (μ : Measure X) {a ε : ℝ≥0∞} {x : X} {R : ℝ}
+    (h : a < ε * μ (Metric.ball x R)) : 0 < R := by
+  by_contra! hR
+  simp [Metric.ball_eq_empty.2 hR] at h
+
+/-- A density constant is at most `1`: if `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius,
+for a measure positive on nonempty open sets and finite on compact sets of a proper space, then
+`c ≤ 1`, since the ball has positive finite measure. -/
+theorem _root_.MeasureTheory.Measure.le_one_of_mul_measure_ball_le {X : Type*}
+    [PseudoMetricSpace X] [ProperSpace X] [MeasurableSpace X] (μ : Measure X) [μ.IsOpenPosMeasure]
+    [IsFiniteMeasureOnCompacts μ] {S : Set X} {x : X} {R : ℝ} {c : ℝ≥0∞} (hR : 0 < R)
+    (h : c * μ (Metric.ball x R) ≤ μ (Metric.ball x R ∩ S)) : c ≤ 1 := by
+  have h0 := (Metric.measure_ball_pos μ x hR).ne'
+  have ht := (measure_ball_lt_top (μ := μ) (x := x) (r := R)).ne
+  simpa [ENNReal.div_self h0 ht] using (ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ht)).2
+    (h.trans (measure_mono Set.inter_subset_left))
+
 /-- Under a measure positive on nonempty open sets, an almost everywhere inequality on an open set
 `U` between functions continuous on `U` into an order-closed space holds at every point of `U`. -/
 theorem _root_.ContinuousOn.le_of_ae_le {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
@@ -173,6 +255,24 @@ theorem _root_.ContinuousOn.le_of_ae_le {X Y : Type*} [TopologicalSpace X] [Meas
   intro x hx
   by_contra hfg
   exact (hW.eq_empty_of_measure_zero hnull).subset ⟨hx, hfg⟩
+
+/-- An almost-everywhere pairwise comparison for a representative of a continuous real-valued
+function on an open set holds at every pair of points of that set, for a measure positive on
+nonempty open sets. -/
+theorem _root_.ContinuousOn.forall_le_mul_of_ae_ae {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} [μ.IsOpenPosMeasure] {B : Set X}
+    {f g : X → ℝ} {C : ℝ} (hg : ContinuousOn g B) (hB : IsOpen B)
+    (hval : f =ᵐ[μ.restrict B] g)
+    (hae : ∀ᵐ x ∂μ.restrict B, ∀ᵐ y ∂μ.restrict B, f y ≤ C * f x) :
+    ∀ y ∈ B, ∀ x ∈ B, g y ≤ C * g x := by
+  have hall : ∀ᵐ x ∂μ.restrict B, ∀ y ∈ B, g y ≤ C * g x := by
+    filter_upwards [hae, hval] with x hx hx'
+    refine ContinuousOn.le_of_ae_le (μ := μ) hB hg continuousOn_const ?_
+    filter_upwards [hx, hval] with y hy hy'
+    simpa only [hy', hx'] using hy
+  intro y hy
+  exact ContinuousOn.le_of_ae_le (μ := μ) hB continuousOn_const (continuousOn_const.mul hg)
+    (hall.mono fun _ hx ↦ hx y hy)
 
 /-- Under a measure positive on nonempty open sets, an almost everywhere inequality between
 continuous functions into an order-closed space holds everywhere. -/

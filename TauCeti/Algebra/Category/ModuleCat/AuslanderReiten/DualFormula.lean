@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Formula
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.StableEquivalence
 
@@ -21,7 +21,7 @@ projectives, write `τX = D Tr X`. Then for every module `M`
 This is Auslander's defect formula `D δ^*(X) ≅ δ_*(τX)` for a short exact sequence `K ⟶ Q ⟶ M` with
 `Q` projective: its contravariant defect at `X` is the stable `Hom` from `X` to `M`, and its
 covariant defect at `τX` is `Ext¹(M, τX)`
-(`TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Defect.lean`). Here `Mod A / 𝒫` is the
+(`TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Defect/Basic.lean`). Here `Mod A / 𝒫` is the
 category of all modules modulo the maps through projectives.
 
 Over an Artin algebra, with `hE : Hom_R(R ⧸ 𝔪, E)` of length one for every maximal ideal `𝔪` of

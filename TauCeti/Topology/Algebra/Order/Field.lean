@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Order.Field
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Ratios, reciprocals of vanishing powers, one-sided bounds and eventual positivity
@@ -27,7 +28,9 @@ the right neighbourhoods of `0` into themselves, and `r * c` tends to `0` as `r`
 above. It records the one-sided bound `x ^ 2 < 1` for `x` sufficiently close to `1` from below.
 Finally, it records that `t f + g` is
 eventually positive on a compact set when `f ≥ 0` there and `g > 0` at the zeros of `f`, the
-scalar form of the case of Finsler's lemma where the first form is positive semidefinite.
+scalar form of the case of Finsler's lemma where the first form is positive semidefinite, and
+that positive multipliers `c` with `c g ≤ h` near each point of a compact set can be replaced by
+one multiplier on a neighbourhood of the set.
 
 ## Main results
 
@@ -43,12 +46,15 @@ scalar form of the case of Finsler's lemma where the first form is positive semi
   from the left.
 
 * `TauCeti.eventually_sq_lt_one_nhdsLT_one` — eventually `x ^ 2 < 1` along `𝓝[<] 1`.
-* `TauCeti.tendsto_const_mul_nhdsGT_zero` — `x ↦ c x` maps `𝓝[>] 0` into itself for `c > 0`.
+* `TauCeti.tendsto_const_mul_nhdsGT_zero` — `x ↦ c x` maps `𝓝[>] 0` into itself for `c > 0`, in an
+  ordered field and in `ℝ≥0` alike.
 * `TauCeti.tendsto_mul_const_nhdsGT_zero` — `r * c` tends to `0` as `r` tends to `0` from
   above.
 * `IsCompact.eventually_forall_mul_add_pos` — if `f` and `g` are continuous on a compact set `K`,
   `f ≥ 0` on `K` and `g > 0` at the zeros of `f` in `K`, then for every sufficiently large `t`,
   `t f + g` is positive on `K`.
+* `IsCompact.exists_pos_eventually_nhdsSet_mul_le` — if `g ≥ 0` and near each point of a compact
+  set `K` some `c > 0` gives `c * g ≤ h`, then one `c > 0` gives `c * g ≤ h` near `K`.
 
 ## Implementation notes
 
@@ -138,6 +144,22 @@ theorem _root_.IsCompact.eventually_forall_mul_add_pos {X 𝕜 : Type*} [Topolog
     have h₂ : T * (f p / 2) ≤ z.1 * (f p / 2) := mul_le_mul_of_nonneg_right hz₁ (by positivity)
     linarith [neg_abs_le (g p)]
 
+/-- **A positive multiplier valid near each point of a compact set is uniform near the set.** If
+`g ≥ 0` and near each point of a compact set `K` some `c > 0` gives `c * g ≤ h`, then a single
+`c > 0` gives `c * g ≤ h` on a neighbourhood of `K`. -/
+theorem _root_.IsCompact.exists_pos_eventually_nhdsSet_mul_le {X 𝕜 : Type*} [TopologicalSpace X]
+    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+    {K : Set X} (hK : IsCompact K) {g h : X → 𝕜} (hg : ∀ x, 0 ≤ g x)
+    (hloc : ∀ x ∈ K, ∃ c > 0, ∀ᶠ y in 𝓝 x, c * g y ≤ h y) :
+    ∃ c > 0, ∀ᶠ y in 𝓝ˢ K, c * g y ≤ h y := by
+  -- Every multiplier below a local one works locally, so the multipliers near `0` work near `K`.
+  have hc : ∀ᶠ q : 𝕜 × X in 𝓝 0 ×ˢ 𝓝ˢ K, q.1 * g q.2 ≤ h q.2 := by
+    refine hK.mem_prod_nhdsSet_of_forall fun x hx ↦ ?_
+    obtain ⟨c, hc, hx⟩ := hloc x hx
+    filter_upwards [(eventually_lt_nhds hc).prod_mk hx] with q hq
+    exact (mul_le_mul_of_nonneg_right hq.1.le (hg q.2)).trans hq.2
+  exact hc.curry.exists_gt
+
 section InvPow
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
@@ -171,10 +193,13 @@ theorem tendsto_div_one_sub_nhdsLT_one :
 end InvPow
 
 /-- Multiplication by a constant `c > 0` maps the right neighbourhoods of `0` into themselves. This
-is the `Tendsto` form of Mathlib's `eventually_nhdsGT_zero_mul_left`. -/
-theorem tendsto_const_mul_nhdsGT_zero {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
+is the `Tendsto` form of Mathlib's `eventually_nhdsGT_zero_mul_left`, stated for any ordered type
+with a continuous strictly monotone multiplication, such as an ordered field or `ℝ≥0`. -/
+theorem tendsto_const_mul_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preorder 𝕜]
+    [PosMulStrictMono 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜] {c : 𝕜} (hc : 0 < c) :
     Tendsto (c * ·) (𝓝[>] 0) (𝓝[>] 0) :=
-  tendsto_comap.mono_left (comap_mulLeft_nhdsGT_zero hc).ge
+  tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+    (((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero c)).mono_left nhdsWithin_le_nhds)
+    (eventually_nhdsWithin_of_forall fun _ hx ↦ mul_pos hc hx)
 
 end TauCeti

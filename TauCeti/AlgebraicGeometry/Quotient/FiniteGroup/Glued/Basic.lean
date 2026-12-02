@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.GroupAction.InvariantOpen
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
+import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 
 /-!
 # Quotients of schemes by finite groups with an invariant affine open cover
@@ -297,9 +298,8 @@ theorem isLocalization_resFixedPoints {U V : X.Opens} (hU : IsAffineOpen U)
   let := Scheme.sectionsMulSemiringAction σ hVσ
   let := (resFixedPoints hUσ hVσ h).toAlgebra
   let := (X.presheaf.map (homOfLE h).op).hom.toAlgebra
-  have : IsLocalization (Algebra.algebraMapSubmonoid Γ(X, U) (.powers r)) Γ(X, V) := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    exact hU.isLocalization_of_eq_basicOpen _ (homOfLE h) hV
+  have : IsLocalization.Away (algebraMap _ Γ(X, U) r) Γ(X, V) :=
+    hU.isLocalization_of_eq_basicOpen _ (homOfLE h) hV
   -- The images of the invariant sections are the sections fixed by every `g`.
   have hfix {W : X.Opens} (hW : W.IsInvariant σ) (a : Γ(X, W)) :
       letI := Scheme.sectionsMulSemiringAction σ hW
@@ -711,8 +711,6 @@ theorem projection_of_forall_exists (hσ : HasInvariantAffineCover σ)
 /-- The quotient projection is integral, since sections are integral over invariant sections for
 a finite group. -/
 instance (hσ : HasInvariantAffineCover σ) : IsIntegralHom (projection σ hσ) := by
-  have : IsZariskiLocalAtTarget @IsIntegralHom.{u} :=
-    @HasAffineProperty.instIsZariskiLocalAtTarget _ _ IsIntegralHom.hasAffineProperty
   refine (projection_iff hσ (P := @IsIntegralHom)).mpr fun U ↦ ?_
   let := Scheme.sectionsMulSemiringAction σ U.property.2
   infer_instance

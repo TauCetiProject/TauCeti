@@ -85,6 +85,8 @@ off-diagonal entries of the intersection matrix.
 * `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`: every class has intersection number
   zero with a curve contracted to a point; combined with `intersectionNumber_pullback` applied to
   `ι ≫ g`, so does every pullback along a morphism `g` contracting the curve;
+* `LineBundleClass.intersectionNumber_eq_zero_of_isEmpty`: every class has intersection number
+  zero with an empty scheme;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf`: `(-D · C) = -dim_k Γ(D ∩ C)` for an
   effective Cartier divisor `D` meeting a proper curve `C` properly;
 * `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum`: `(D · C)` is the sum
@@ -122,7 +124,9 @@ off-diagonal entries of the intersection matrix.
   `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_comm`: `(-D · E) = (-E · D)` and
   `(D · E) = (E · D)` for effective Cartier divisors `D` and `E` meeting properly;
 * `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne`: distinct prime
-  divisors on a regular surface have nonnegative intersection number.
+  divisors on a locally Noetherian scheme with factorial domain stalks have nonnegative
+  intersection number when the tested divisor is a proper curve with finite-dimensional `H⁰`
+  and `H¹` of its structure sheaf.
 
 ## References
 
@@ -204,6 +208,16 @@ theorem intersectionNumber_eq_zero_of_eq_comp {T : Scheme.{u}} (h : C ⟶ T) (j 
     intersectionNumber k ι a = 0 := by
   rw [intersectionNumber_def, w, ← pullback_comp, eq_one_of_forall_specializes ht (pullback j a),
     pullback_one, eulerDegree_one]
+
+/-- **Empty curves.** Every class has intersection number zero with an empty scheme, on which every
+sheaf of modules has trivial cohomology. -/
+@[simp]
+theorem intersectionNumber_eq_zero_of_isEmpty [IsEmpty C] (a : LineBundleClass X) :
+    intersectionNumber k ι a = 0 := by
+  have (M : C.Modules) (j : ℕ) := M.subsingleton_cohomology_of_isEmpty j
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  rw [intersectionNumber_mk, InvertibleSheaf.eulerDegree_eq_finrank_sub]
+  simp only [Module.finrank_zero_of_subsingleton, Nat.cast_zero, sub_self]
 
 section Effective
 
@@ -605,16 +619,17 @@ section PrimeDivisor
 
 open Order
 open _root_.AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
-  isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-  isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton_of_isRegular)
+  isEffectiveCartier_vanishingIdeal_closure_singleton
+  isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton)
 
-/-- **Distinct prime divisors on a regular surface meet nonnegatively.** On a regular scheme `X`
-all of whose points have codimension at most two, let `η ≠ η'` be codimension-one points, and
+/-- **Distinct prime divisors meet nonnegatively.** Let `η ≠ η'` be codimension-one points of a
+locally Noetherian scheme `X` with factorial domain stalks, and
 suppose that the closure `C` of `η`, with its reduced structure, is a proper curve over a field `k`
 with finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)`. Then the intersection number of the prime
 divisor `C'`, the closure of `η'`, with `C` is nonnegative: `(C' · C) = dim_k Γ(C' ∩ C) ≥ 0`. -/
 theorem intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne
-    [TauCeti.AlgebraicGeometry.IsRegular X] (hX : ∀ x : X, coheight x ≤ 2)
+    [IsLocallyNoetherian X] [∀ x : X, IsDomain (X.presheaf.stalk x)]
+    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
     {η η' : CodimensionOnePoint X} (hne : η ≠ η')
     [(vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme.Over (Spec (.of k))]
     [IsProper ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘ Spec (.of k))]
@@ -625,10 +640,10 @@ theorem intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne
     [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial
       (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme).obj 1)] :
     0 ≤ intersectionNumber k (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subschemeι
-      (mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-        hX η'.property).toInvertibleSheaf)⁻¹ :=
+      (mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+        η'.property).toInvertibleSheaf)⁻¹ :=
   intersectionNumber_inv_mk_toInvertibleSheaf_nonneg k _ _
-    (isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton_of_isRegular hX hne)
+    (isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton hne)
 
 end PrimeDivisor
 

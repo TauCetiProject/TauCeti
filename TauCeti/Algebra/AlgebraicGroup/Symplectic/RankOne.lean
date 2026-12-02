@@ -8,24 +8,19 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 
-import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 
 /-!
 # `Sp₂ = SL₂`
 
 For `2 × 2` matrices, `X J Xᵀ = det(X) J`
-(`TauCeti.mul_JFin_one_mul_transpose_eq_det_smul`), where `J = JFin 1` is the standard
+(`Matrix.mul_JFin_one_mul_transpose_eq_det_smul`), where `J = JFin 1` is the standard
 alternating form. So the entries of `X J Xᵀ - J` generate the same ideal of the coordinate algebra
 of `GL₂` as `det X - 1`, and the symplectic subgroup scheme `Sp₂` of `GL₂` is the special linear
 group scheme `SL₂`, as subgroup schemes of `GL₂`.
 
 ## Main declarations
 
-* `TauCeti.JFin_one_eq`: the alternating form `JFin 1` written out.
-* `TauCeti.submatrix_mul_JFin_mul_transpose`: reindexing `M J Mᵀ` along `finSumFinEquiv` gives the
-  same product with Mathlib's `Matrix.J`.
-* `TauCeti.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
-  `M J Mᵀ = det(M) J`.
 * `TauCeti.Symplectic.definingHopfIdeal_one`: the defining Hopf ideal of `Sp₂` in `GL₂` is that
   of `SL₂`, so the two closed subgroup schemes of `GL₂` agree.
 -/
@@ -38,43 +33,6 @@ namespace TauCeti
 
 universe u
 
-section JFin
-
-variable (R : Type u) [CommRing R]
-
-/-- The transported alternating form of `Sp₂`, written out. -/
-theorem JFin_one_eq : JFin 1 R = !![0, -1; 1, 0] := by
-  rw [JFin_eq_submatrix]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.J, finSumFinEquiv, Fin.addCases, Matrix.fromBlocks]
-
-variable {R} in
-/-- Reindexing `M J Mᵀ` along `finSumFinEquiv` gives the same product for the reindexed `M` and
-Mathlib's `Matrix.J`. -/
-theorem submatrix_mul_JFin_mul_transpose {m : ℕ} (M : Matrix (Fin (m + m)) (Fin (m + m)) R) :
-    (M * JFin m R * Mᵀ).submatrix finSumFinEquiv finSumFinEquiv =
-      M.submatrix finSumFinEquiv finSumFinEquiv * J (Fin m) R *
-        Mᵀ.submatrix finSumFinEquiv finSumFinEquiv := by
-  rw [← JFin_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
-
-variable {R} in
-/-- A `2 × 2` matrix scales the transported alternating form by its determinant:
-`M J Mᵀ = det(M) J`. This is `Matrix.transpose_mul_J_mul_eq_det_smul` read through the
-reindexing. -/
-theorem mul_JFin_one_mul_transpose_eq_det_smul (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
-    M * JFin 1 R * Mᵀ = M.det • JFin 1 R := by
-  -- Apply the `Fin 1 ⊕ Fin 1` statement to `Mᵀ` read in those coordinates, then compare both
-  -- sides after reindexing along `finSumFinEquiv`.
-  apply (reindex finSumFinEquiv.symm finSumFinEquiv.symm).injective
-  have h := transpose_mul_J_mul_eq_det_smul (Mᵀ.submatrix finSumFinEquiv finSumFinEquiv)
-  rw [transpose_submatrix, transpose_transpose, det_submatrix_equiv_self, det_transpose] at h
-  rw [reindex_apply, reindex_apply, Equiv.symm_symm, submatrix_mul_JFin_mul_transpose, h,
-    ← JFin_submatrix]
-  exact (congrFun₂ (submatrix_smul M.det (JFin 1 R)) _ _).symm
-
-end JFin
-
 namespace Symplectic
 
 variable (R : Type u) [CommRing R]
@@ -85,7 +43,7 @@ theorem definingHopfIdeal_one : definingHopfIdeal R 1 = SpecialLinear.definingHo
   have hrel : ConstantForm.relationMatrix R (1 + 1) (JFin 1 R) =
       ((GeneralLinear.determinantGroupLike R 2 : GeneralLinear.coordinateHopfAlgebra R 2) - 1) •
         JFin 1 (GeneralLinear.coordinateHopfAlgebra R 2) := by
-    rw [ConstantForm.relationMatrix_def, JFin_map, mul_JFin_one_mul_transpose_eq_det_smul,
+    rw [ConstantForm.relationMatrix_def, JFin_map, Matrix.mul_JFin_one_mul_transpose_eq_det_smul,
       GeneralLinear.det_genericMatrix, sub_smul, one_smul]
   have hspan : (definingHopfIdeal R 1).toIdeal = (SpecialLinear.definingHopfIdeal R 2).toIdeal := by
     rw [ConstantForm.definingHopfIdeal_toIdeal, SpecialLinear.definingHopfIdeal_toIdeal]

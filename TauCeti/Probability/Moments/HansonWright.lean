@@ -492,16 +492,11 @@ theorem measureReal_norm_star_dotProduct_mulVec_sub_integral_gt_le
       (Complex.reCLM.integral_comp_comm hQ_int).symm
     have him_q : (∫ ω', Q ω' ∂P).im = ∫ ω', (Q ω').im ∂P :=
       (Complex.imCLM.integral_comp_comm hQ_int).symm
-    simp only [Set.mem_union, Set.mem_ofPred_eq, hAI_re]; by_contra! h
-    have hre : ((Q ω - ∫ ω', Q ω' ∂P).re) ^ 2 ≤ (t / 2) ^ 2 := by
-      rw [Complex.sub_re, hre_q, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h.1 2
-    have him : ((Q ω - ∫ ω', Q ω' ∂P).im) ^ 2 ≤ (t / 2) ^ 2 := by
-      rw [Complex.sub_im, him_q, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h.2 2
-    have hns : ‖Q ω - ∫ ω', Q ω' ∂P‖ ^ 2 =
-        ((Q ω - ∫ ω', Q ω' ∂P).re) ^ 2 + ((Q ω - ∫ ω', Q ω' ∂P).im) ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]; ring
-    have hω_lt : t < ‖Q ω - ∫ ω', Q ω' ∂P‖ := hω
-    nlinarith [pow_lt_pow_left₀ hω_lt ht (by norm_num : 2 ≠ 0)]
+    simp only [Set.mem_union, Set.mem_ofPred_eq, hAI_re] at hω ⊢; by_contra! h
+    -- The norm is at most the sum of the absolute real and imaginary parts.
+    have hle := Complex.norm_le_abs_re_add_abs_im (Q ω - ∫ ω', Q ω' ∂P)
+    rw [Complex.sub_re, Complex.sub_im, hre_q, him_q] at hle
+    linarith [h.1, h.2, hω]
   set F := (K : ℝ) ^ 2 * ∑ i, ∑ j, ‖A i j‖ ^ 2; set op := (K : ℝ) * ‖A‖
   set m : ℝ := min (t ^ 2 / F) (t / op)
   have hsq_div : (t / 2) ^ 2 / F = (t ^ 2 / F) / 4 := by ring

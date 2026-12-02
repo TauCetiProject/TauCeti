@@ -98,12 +98,40 @@ theorem differentialSymbol_add (s : Finset ι) (v : ∀ i, Fin (k i) → E)
       differentialSymbol s v b p + differentialSymbol s v c p := by
   simp [differentialSymbol, smul_add, Finset.sum_add_distrib]
 
+/-- The symbol of a differential expression of order at most `N` is the sum over `j ≤ N` of the
+symbols of its summands of order `j`. -/
+theorem differentialSymbol_eq_sum_range_filter (N : ℕ) (s : Finset ι)
+    (v : ∀ i, Fin (k i) → E) (b : ι → E → V →L[ℂ] W) (hk : ∀ i ∈ s, k i ≤ N) (p : E × E) :
+    differentialSymbol s v b p =
+      ∑ j ∈ Finset.range (N + 1), differentialSymbol {i ∈ s | k i = j} v b p := by
+  simp only [differentialSymbol_def]
+  exact (Finset.sum_fiberwise_of_maps_to
+    (fun i hi => Finset.mem_range_succ_iff.2 (hk i hi)) _).symm
+
 @[simp]
 theorem differentialSymbol_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E)
     (z : ℂ) (b : ι → E → V →L[ℂ] W) :
     differentialSymbol s v (z • b) = z • differentialSymbol s v b := by
   funext p
   simp [differentialSymbol, smul_comm _ z, Finset.smul_sum]
+
+/-- Multiplying every coefficient by a scalar function `c` of the position multiplies the symbol by
+`c(x)`. -/
+@[simp]
+theorem differentialSymbol_fun_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E) (c : E → ℂ)
+    (b : ι → E → V →L[ℂ] W) (p : E × E) :
+    differentialSymbol s v (fun i x ↦ c x • b i x) p = c p.1 • differentialSymbol s v b p := by
+  simp [differentialSymbol, smul_comm _ (c p.1), Finset.smul_sum]
+
+/-- The symbol of a differential expression indexed by a disjoint union `s ⊕ t` is the sum of the
+symbols of its two parts. -/
+@[simp]
+theorem differentialSymbol_disjSum {κ : Type*} {l : ι ⊕ κ → ℕ} (s : Finset ι) (t : Finset κ)
+    (v : ∀ i, Fin (l i) → E) (b : ι ⊕ κ → E → V →L[ℂ] W) (p : E × E) :
+    differentialSymbol (s.disjSum t) v b p =
+      differentialSymbol s (fun i ↦ v (.inl i)) (fun i ↦ b (.inl i)) p +
+        differentialSymbol t (fun j ↦ v (.inr j)) (fun j ↦ b (.inr j)) p :=
+  Finset.sum_disjSum ..
 
 /-- The norm of a polynomial differential symbol is at most the sum over its summands of
 `‖ξ‖ ^ order` times the norms of the derivative directions and of the coefficient. -/
@@ -256,5 +284,29 @@ theorem support_quantizeSchwartzValue_differentialSymbol_subset (s : Finset ι)
     image_eq_zero_of_notMem_tsupport fun hx' ↦
       h (SchwartzMap.tsupport_iteratedLineDerivOp_subset (v i) u hx')
   simp [hzero]
+
+
+/-- **Second-order symbols on the line.** The quantization of `c₂(x) ξ² + c₁(x) i ξ` on `ℝ` is the
+differential operator `-c₂ ∂² + c₁ ∂`; it is the explicit one-dimensional case of
+`quantizeSchwartzValue_differentialSymbol_eq_sum_iteratedFDeriv`. -/
+theorem quantizeSchwartzValue_mul_sq_add_mul_I_mul (c₂ c₁ : ℝ → ℂ) (u : 𝓢(ℝ, ℂ)) (x : ℝ) :
+    quantizeSchwartzValue (fun p : ℝ × ℝ ↦
+      (c₂ p.1 * (p.2 : ℂ) ^ 2 + c₁ p.1 * (Complex.I * p.2)) • (1 : ℂ →L[ℂ] ℂ)) u x =
+      -c₂ x * deriv (deriv u) x + c₁ x * deriv u x := by
+  have hsym : (fun p : ℝ × ℝ ↦ (c₂ p.1 * (p.2 : ℂ) ^ 2 + c₁ p.1 * (Complex.I * p.2)) •
+      (1 : ℂ →L[ℂ] ℂ)) = differentialSymbol (ι := Fin 2) (k := ![2, 1]) Finset.univ
+      (fun _ _ ↦ (1 : ℝ))
+      ![fun y ↦ (-c₂ y) • (1 : ℂ →L[ℂ] ℂ), fun y ↦ c₁ y • (1 : ℂ →L[ℂ] ℂ)] := by
+    funext p
+    simp [differentialSymbol_def, Fin.sum_univ_two, Complex.I_sq, mul_pow]
+    module
+  rw [hsym, quantizeSchwartzValue_differentialSymbol_eq_sum_iteratedFDeriv]
+  simp [Fin.sum_univ_two, iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, iteratedDeriv_succ]
+
+/-- The quantization of `c(x) ξ²` on `ℝ` is the differential operator `-c ∂²`. -/
+theorem quantizeSchwartzValue_mul_sq (c : ℝ → ℂ) (u : 𝓢(ℝ, ℂ)) (x : ℝ) :
+    quantizeSchwartzValue (fun p : ℝ × ℝ ↦ (c p.1 * (p.2 : ℂ) ^ 2) • (1 : ℂ →L[ℂ] ℂ)) u x =
+      -c x * deriv (deriv u) x := by
+  simpa using quantizeSchwartzValue_mul_sq_add_mul_I_mul c 0 u x
 
 end TauCeti

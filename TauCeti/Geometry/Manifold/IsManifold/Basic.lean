@@ -28,11 +28,13 @@ by `tangentSpaceCast`.
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
 * `TauCeti.isManifold_natCast_zero`: every charted space is a `C⁰` manifold for the order `0`
   written as the cast of the natural number `0`.
-* `TauCeti.finrank_tangentSpace`: the tangent space at any point has the dimension of the model
-  vector space.
+* `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
+  point has the dimension of the model vector space.
 * `TauCeti.heq_tangentSpaceCast`: over equal base points, `tangentSpaceCast` is heterogeneously
   the identity.
 * `TauCeti.tangentSpaceCast_self`: identifying a tangent space with itself is the identity.
+* `TauCeti.apply_eq_of_tangentSpaceCast`: evaluating a basepoint-dependent expression at equal
+  base points and `tangentSpaceCast`-related tangent vectors gives equal values.
 * `TauCeti.tangentSpaceCast_trans`: composing two `tangentSpaceCast` identifications across equal
   base points gives the direct identification.
 * `TauCeti.eq_tangentSpaceCast_iff_tangentSpaceCast_eq`: tangent vectors over base points equal to
@@ -93,6 +95,11 @@ instance isManifold_natCast_zero (I : ModelWithCorners 𝕜 E H) (M : Type*) [To
 theorem finrank_tangentSpace (x : M) : Module.finrank 𝕜 (TangentSpace I x) = Module.finrank 𝕜 E :=
   (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq
 
+/-- The dimension `m` of the model space, as a `Fact`, is the dimension of every tangent space. -/
+theorem fact_finrank_tangentSpace {m : ℕ} [Fact (Module.finrank 𝕜 E = m)] (x : M) :
+    Fact (Module.finrank 𝕜 (TangentSpace I x) = m) :=
+  ⟨(finrank_tangentSpace x).trans Fact.out⟩
+
 /-- Over equal base points, `tangentSpaceCast` is heterogeneously the identity. This identifies
 tangent vectors over base points that agree only propositionally, for instance when comparing
 points of tangent bundles with `Bundle.TotalSpace.ext`. -/
@@ -106,6 +113,16 @@ theorem heq_tangentSpaceCast {x y : M} (hxy : x = y) (w : TangentSpace I x) :
 theorem tangentSpaceCast_self {x : M} (w : TangentSpace I x) :
     tangentSpaceCast I x x w = w :=
   (rfl)
+
+/-- Evaluating a basepoint-dependent expression at equal base points and `tangentSpaceCast`-related
+tangent vectors gives equal values. -/
+theorem apply_eq_of_tangentSpaceCast {β : Sort*} (P : ∀ y : M, TangentSpace I y → β)
+    {y₁ y₂ : M} (hy : y₁ = y₂) {v₁ : TangentSpace I y₁} {v₂ : TangentSpace I y₂}
+    (hv : tangentSpaceCast I y₁ y₂ v₁ = v₂) : P y₁ v₁ = P y₂ v₂ := by
+  subst hy
+  rw [tangentSpaceCast_self] at hv
+  subst hv
+  rfl
 
 /-- Composing two `tangentSpaceCast` identifications across equal base points gives the direct
 identification. -/

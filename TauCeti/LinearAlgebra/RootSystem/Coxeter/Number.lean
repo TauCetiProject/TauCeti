@@ -7,29 +7,31 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Classical
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Eigen
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
-public import TauCeti.LinearAlgebra.RootSystem.NumberOfRoots
-public import TauCeti.LinearAlgebra.RootSystem.Positive
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Exponents
+import TauCeti.RingTheory.Polynomial.Vieta
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The Coxeter number, exponents, root counts, and coprime-exponent Galois conjugacy
 
-This file packages the Coxeter number `TauCeti.DynkinType.coxeterNumber` and the exponent list
-`TauCeti.DynkinType.exponents` across all crystallographic `DynkinType`s, proves the combinatorial
-identities relating `numRoots`, `rank`, `coxeterNumber`, and `exponents`, transfers the root count
-to any reduced crystallographic root pairing with a base of valid Cartan type (with no spanning
-hypothesis), and combines the Cartan–Killing classification with the classical and exceptional
-Coxeter calculations into uniform theorems for irreducible reduced crystallographic finite root
-systems:
+This file packages the Coxeter number `TauCeti.DynkinType.coxeterNumber`, the exponent list
+`TauCeti.DynkinType.exponents`, and the fundamental degrees `TauCeti.DynkinType.degrees` across all
+crystallographic `DynkinType`s, proves the combinatorial identities relating `numRoots`, `rank`,
+`coxeterNumber`, `exponents`, and `degrees`, and combines
+`TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots` and the Cartan–Killing classification
+with the classical and exceptional Coxeter calculations into uniform theorems for irreducible
+reduced crystallographic finite root systems:
 
 * **Order of any Coxeter element**:
   `orderOf (wordProd P b l) = (classifiedDynkinType b).coxeterNumber`, independent of both the base
   `b` and the ordering `l` of its simple reflections.
-* **Root-count formula `|Φ| = r * h`**: `Nat.card ι = b.support.card * orderOf (wordProd P b l)`,
-  and `2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l)`.
+* **Root-count and exponent-sum formulas**: `Nat.card ι = b.support.card * orderOf (wordProd P b l)`
+  (`orderOf (wordProd P b l) = Nat.card ι / b.support.card`),
+  `2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l)`, and
+  `(classifiedDynkinType b).exponents.sum = (posRoots P b).ncard`.
 * **Eigenvalues with multiplicity**: over `ℂ`, the root multiset of
   `(P.weylGroupRootRep (wordProd P b l)).charpoly` consists of `exp (2πi e / h)` as `e` runs over
   `(classifiedDynkinType b).exponents`.
@@ -42,20 +44,43 @@ systems:
 
 * `TauCeti.DynkinType.coxeterNumber`: the Coxeter number `h` of a `DynkinType`.
 * `TauCeti.DynkinType.exponents`: the list of exponents `m₁, …, mᵣ` of a `DynkinType`.
+* `TauCeti.DynkinType.degrees`: the list of fundamental invariant degrees `dᵢ = mᵢ + 1`.
 
 ## Main results
 
 * `TauCeti.DynkinType.numRoots_eq_rank_mul_coxeterNumber`,
-  `TauCeti.DynkinType.two_mul_sum_exponents_eq_numRoots`, and
-  `TauCeti.DynkinType.perm_map_sub_exponents`: `|Φ| = r * h`, `2 * ∑ mᵢ = |Φ|`, and the duality
-  permutation `mᵢ ↦ h - mᵢ`.
-* `TauCeti.HasCartanType.natCard_eq_numRoots` and
-  `TauCeti.HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd`: `|Φ| = t.numRoots = r * h`
-  for any reduced crystallographic root pairing with a base of valid Cartan type `t`.
+  `TauCeti.DynkinType.coxeterNumber_eq_numRoots_div_rank`,
+  `TauCeti.DynkinType.two_mul_sum_exponents_eq_numRoots`,
+  `TauCeti.DynkinType.sum_exponents`, `TauCeti.DynkinType.sum_degrees`,
+  `TauCeti.DynkinType.perm_map_sub_exponents`, and
+  `TauCeti.DynkinType.coxeterNumber_sub_one_mem_exponents`: `|Φ| = r * h`, `h = |Φ| / r`,
+  `2 * ∑ mᵢ = |Φ|`, `∑ dᵢ = |Φ⁺| + r`, the duality permutation `mᵢ ↦ h - mᵢ`, and
+  `h - 1 ∈ exponents`.
+* `TauCeti.HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd`,
+  `TauCeti.HasCartanType.orderOf_wordProd_eq_natCard_div_card_support`,
+  `TauCeti.HasCartanType.sum_exponents_eq_ncard_posRoots`,
+  `TauCeti.HasCartanType.sum_degrees_eq_ncard_posRoots_add_card_support`,
+  `TauCeti.HasCartanType.natCard_eq_card_support_mul_coxeterNumber`, and
+  `TauCeti.HasCartanType.coxeterNumber_eq_natCard_div_card_support`: root-count and degree-sum
+  identities for any reduced crystallographic root pairing with a base of valid Cartan type `t`.
 * `TauCeti.DynkinType.mem_exponents_of_coprime`: every natural number `a < h` coprime to `h` is an
   exponent of a valid `DynkinType`.
+* `TauCeti.Coxeter.roots_charpoly_coxeterElement`,
+  `TauCeti.Coxeter.map_charpoly_coxeterElement_eq_prod`,
+  `TauCeti.Coxeter.mem_roots_charpoly_coxeterElement_of_coprime`, and
+  `TauCeti.HasCartanType.mem_roots_charpoly_of_actsBy_of_coprime`: complex eigenvalue multisets,
+  linear factorizations over rational domains, and primitive-root containment for canonical Cartan
+  Coxeter matrices and `ActsBy` matrices.
 * `RootPairing.Base.orderOf_wordProd_eq_orderOf_wordProd`,
-  `RootPairing.Base.natCard_eq_card_support_mul_orderOf_wordProd`, and
+  `RootPairing.Base.two_le_orderOf_wordProd`,
+  `RootPairing.Base.natCard_eq_card_support_mul_orderOf_wordProd`,
+  `RootPairing.Base.orderOf_wordProd_eq_natCard_div_card_support`,
+  `RootPairing.Base.sum_exponents_eq_ncard_posRoots`,
+  `RootPairing.Base.sum_degrees_classifiedDynkinType_eq_ncard_posRoots_add_card_support`,
+  `RootPairing.Base.coxeterNumber_classifiedDynkinType_eq_natCard_div_card_support`,
+  `RootPairing.Base.roots_charpoly_of_actsBy`,
+  `RootPairing.Base.mem_roots_charpoly_of_actsBy_of_coprime`,
+  `RootPairing.Base.exp_two_pi_I_div_orderOf_mem_roots_charpoly_of_actsBy`, and
   `RootPairing.Base.roots_charpoly_weylGroupRootRep_wordProd`: unconditional theorems for any
   irreducible reduced crystallographic finite root system.
 
@@ -124,6 +149,11 @@ theorem numRoots_eq_rank_mul_coxeterNumber (t : DynkinType) :
   | B n | C n | D n => simp; ring
   | E6 | E7 | E8 | F4 | G2 => decide
 
+/-- For a valid Dynkin type, `coxeterNumber = numRoots / rank` (`h = |Φ| / r`). -/
+theorem coxeterNumber_eq_numRoots_div_rank {t : DynkinType} (ht : t.Valid) :
+    t.coxeterNumber = t.numRoots / t.rank := by
+  rw [numRoots_eq_rank_mul_coxeterNumber, Nat.mul_div_right _ (rank_pos ht)]
+
 /-- The **exponents** `m₁, …, mᵣ` of a `DynkinType`, with multiplicity (so `n - 1` appears twice in
 even type `Dₙ`). -/
 def exponents : DynkinType → List ℕ
@@ -181,6 +211,16 @@ theorem pos_of_mem_exponents {t : DynkinType} (ht : t.Valid) {e : ℕ} (he : e �
     have hn := valid_D.mp ht
     simp only [exponents_D, Coxeter.mem_dExponents] at he
     rcases he with ⟨⟨k, rfl⟩, -⟩ | ⟨-, rfl⟩ <;> omega
+  | E6 | E7 | E8 | F4 | G2 => revert e; decide
+
+/-- Every exponent of any Dynkin type is bounded above by its Coxeter number. -/
+theorem le_coxeterNumber_of_mem_exponents {t : DynkinType} {e : ℕ} (he : e ∈ t.exponents) :
+    e ≤ t.coxeterNumber := by
+  cases t with
+  | A n | B n | C n => simp at he ⊢; omega
+  | D n =>
+    simp only [exponents_D, coxeterNumber_D, Coxeter.mem_dExponents] at he ⊢
+    rcases he with ⟨⟨k, rfl⟩, _⟩ | ⟨_, rfl⟩ <;> omega
   | E6 | E7 | E8 | F4 | G2 => revert e; decide
 
 /-- Every exponent of a valid Dynkin type is strictly less than the Coxeter number. -/
@@ -257,6 +297,62 @@ theorem perm_map_sub_exponents (t : DynkinType) :
       exact (perm_map_two_mul_sub m).append_right [m]
   | E6 | E7 | E8 | F4 | G2 => decide
 
+/-- **`h - 1` is an exponent of every valid Dynkin type.** -/
+theorem coxeterNumber_sub_one_mem_exponents {t : DynkinType} (ht : t.Valid) :
+    t.coxeterNumber - 1 ∈ t.exponents :=
+  (t.perm_map_sub_exponents).mem_iff.mp
+    (List.mem_map_of_mem (f := (t.coxeterNumber - ·)) (t.one_mem_exponents ht))
+
+/-- The **fundamental invariant degrees** `dᵢ = mᵢ + 1` of a Dynkin type. -/
+def degrees (t : DynkinType) : List ℕ :=
+  t.exponents.map (· + 1)
+
+/-- Unfolded characterization of `TauCeti.DynkinType.degrees` as `t.exponents.map (· + 1)`. -/
+theorem degrees_def (t : DynkinType) : t.degrees = t.exponents.map (· + 1) := (rfl)
+
+/-- Membership in `t.degrees` in terms of `t.exponents`. -/
+@[simp] theorem mem_degrees_iff {t : DynkinType} {d : ℕ} :
+    d ∈ t.degrees ↔ ∃ e ∈ t.exponents, e + 1 = d := by
+  rw [degrees_def, List.mem_map]
+
+/-- The number of fundamental invariant degrees (counted with multiplicity) equals the rank. -/
+@[simp] theorem length_degrees (t : DynkinType) : t.degrees.length = t.rank := by
+  simp [degrees_def]
+
+/-- The sum of the exponents of any Dynkin type is half its number of roots (`|Φ| / 2`, equal to
+`|Φ⁺|` for valid types). -/
+theorem sum_exponents (t : DynkinType) : t.exponents.sum = t.numRoots / 2 := by
+  rw [← t.two_mul_sum_exponents_eq_numRoots, Nat.mul_div_right _ (by norm_num)]
+
+/-- The sum of the fundamental degrees of any Dynkin type is `|Φ| / 2 + r` (`|Φ⁺| + r` for valid
+types). -/
+theorem sum_degrees (t : DynkinType) : t.degrees.sum = t.numRoots / 2 + t.rank := by
+  simp [degrees_def, List.sum_map_add, sum_exponents]
+
+/-- Every fundamental degree of a valid Dynkin type is at least `2`. -/
+theorem two_le_of_mem_degrees {t : DynkinType} (ht : t.Valid) {d : ℕ} (hd : d ∈ t.degrees) :
+    2 ≤ d := by
+  obtain ⟨e, he, rfl⟩ := mem_degrees_iff.mp hd
+  have := pos_of_mem_exponents ht he
+  omega
+
+/-- Every fundamental degree of a valid Dynkin type is at most its Coxeter number. -/
+theorem le_coxeterNumber_of_mem_degrees {t : DynkinType} (ht : t.Valid) {d : ℕ}
+    (hd : d ∈ t.degrees) : d ≤ t.coxeterNumber := by
+  obtain ⟨e, he, rfl⟩ := mem_degrees_iff.mp hd
+  exact lt_coxeterNumber_of_mem_exponents ht he
+
+/-- `2` is always a fundamental degree of a valid Dynkin type (corresponding to the invariant
+quadratic form). -/
+@[simp high] theorem two_mem_degrees {t : DynkinType} (ht : t.Valid) : 2 ∈ t.degrees :=
+  mem_degrees_iff.mpr ⟨1, one_mem_exponents ht, rfl⟩
+
+/-- The Coxeter number `h` is always a fundamental degree of a valid Dynkin type. -/
+@[simp high] theorem coxeterNumber_mem_degrees {t : DynkinType} (ht : t.Valid) :
+    t.coxeterNumber ∈ t.degrees := by
+  have h2 := two_le_coxeterNumber ht
+  exact mem_degrees_iff.mpr ⟨t.coxeterNumber - 1, coxeterNumber_sub_one_mem_exponents ht, by omega⟩
+
 end DynkinType
 
 /-! ### Uniform theorems for a base of valid Cartan type -/
@@ -265,49 +361,6 @@ section HasCartanType
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N}
-
-/-- **A reduced crystallographic finite root pairing over a characteristic-zero domain whose base
-has valid Cartan type `t` has `t.numRoots` roots** (with no `[P.IsRootSystem]` spanning
-hypothesis). -/
-theorem HasCartanType.natCard_eq_numRoots [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType} (h : HasCartanType P b t)
-    (ht : t.Valid) : Nat.card ι = t.numRoots := by
-  classical
-  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
-  have himg : (fun c : b.support → ℤ => c ∘ e.symm) '' range b.rootCoefficients =
-      range (t.simpleRootCoefficients ht) := by
-    rw [← b.iUnion_orbit_single_eq_range_rootCoefficients,
-      ← t.iUnion_orbit_single_eq_range_simpleRootCoefficients ht]
-    refine subset_antisymm ?_ ?_
-    · rintro _ ⟨c, hc, rfl⟩
-      obtain ⟨k, hk⟩ := mem_iUnion.mp hc
-      refine mem_iUnion.mpr ⟨e k, ?_⟩
-      have horb := Matrix.comp_equiv_mem_orbit b.cartanMatrix b.cartanMatrix_apply_same
-        t.cartanMatrix_apply_same e.symm
-        (fun i j => by rw [he, Equiv.apply_symm_apply, Equiv.apply_symm_apply]) hk
-      have hs : (Pi.single k 1 : b.support → ℤ) ∘ e.symm = Pi.single (e k) 1 := by
-        ext i; simp [Pi.single_apply, Equiv.symm_apply_eq]
-      rwa [hs] at horb
-    · rintro d hd
-      obtain ⟨i, hi⟩ := mem_iUnion.mp hd
-      refine ⟨d ∘ e, mem_iUnion.mpr ⟨e.symm i, ?_⟩, by ext j; simp⟩
-      have horb := Matrix.comp_equiv_mem_orbit t.cartanMatrix t.cartanMatrix_apply_same
-        b.cartanMatrix_apply_same e he hi
-      have hs : (Pi.single i 1 : Fin t.rank → ℤ) ∘ e = Pi.single (e.symm i) 1 := by
-        ext k; simp [Pi.single_apply, Equiv.eq_symm_apply]
-      rwa [hs] at horb
-  have hinj : Injective (fun c : b.support → ℤ => c ∘ e.symm) := fun c₁ c₂ hc =>
-    funext fun k => by simpa using congrFun hc (e k)
-  rw [← Set.ncard_univ ι, ← Set.ncard_image_of_injective univ b.rootCoefficients_injective,
-    image_univ, ← Set.ncard_image_of_injective _ hinj, himg, ← image_univ,
-    Set.ncard_image_of_injective _ (t.simpleRootCoefficients_injective ht), Set.ncard_univ,
-    Nat.card_fin]
-
-/-- Twice the number of positive roots of a base of valid Cartan type `t` equals `t.numRoots`. -/
-theorem HasCartanType.two_mul_ncard_posRoots_eq_numRoots [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType} (h : HasCartanType P b t)
-    (ht : t.Valid) : 2 * (posRoots P b).ncard = t.numRoots :=
-  (two_mul_ncard_posRoots P b).trans (h.natCard_eq_numRoots ht)
 
 /-- **Every Coxeter element of a base of valid Cartan type `t` has order `t.coxeterNumber`.** -/
 theorem HasCartanType.orderOf_wordProd [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
@@ -330,14 +383,39 @@ theorem HasCartanType.orderOf_wordProd [Finite ι] [CharZero R] [IsDomain R] [P.
   | F4 => exact Coxeter.orderOf_wordProd_of_hasCartanType_F4 h hnd hall
   | G2 => exact Coxeter.orderOf_wordProd_of_hasCartanType_G2 h hnd hall
 
+/-- **For a base `b` of valid Cartan type `t`, `|Φ| = r * h`**, where `r = b.support.card` is the
+rank and `h = t.coxeterNumber` is the Coxeter number. -/
+theorem HasCartanType.natCard_eq_card_support_mul_coxeterNumber [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) :
+    Nat.card ι = b.support.card * t.coxeterNumber := by
+  rw [h.natCard_eq_numRoots ht, h.card_support, t.numRoots_eq_rank_mul_coxeterNumber]
+
+/-- **For a base `b` of valid Cartan type `t`, `h = |Φ| / r`**, where `r = b.support.card`. -/
+theorem HasCartanType.coxeterNumber_eq_natCard_div_card_support [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) :
+    t.coxeterNumber = Nat.card ι / b.support.card := by
+  rw [h.natCard_eq_numRoots ht, h.card_support]
+  exact t.coxeterNumber_eq_numRoots_div_rank ht
+
 /-- **Root-count formula `|Φ| = r * h`** for a base of valid Cartan type `t`. -/
 theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [CharZero R]
     [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
     (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
     (hall : ∀ i, i ∈ l) :
     Nat.card ι = b.support.card * orderOf (wordProd P b l) := by
-  rw [h.natCard_eq_numRoots ht, t.numRoots_eq_rank_mul_coxeterNumber, h.card_support,
-    h.orderOf_wordProd ht hnd hall]
+  rw [h.orderOf_wordProd ht hnd hall]
+  exact h.natCard_eq_card_support_mul_coxeterNumber ht
+
+/-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
+theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    orderOf (wordProd P b l) = Nat.card ι / b.support.card := by
+  rw [h.orderOf_wordProd ht hnd hall]
+  exact h.coxeterNumber_eq_natCard_div_card_support ht
 
 /-- **Positive-root count `2 * |Φ⁺| = r * h`** for a base of valid Cartan type `t`. -/
 theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd [Finite ι]
@@ -346,6 +424,23 @@ theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordPro
     (hall : ∀ i, i ∈ l) :
     2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
   (two_mul_ncard_posRoots P b).trans (h.natCard_eq_card_support_mul_orderOf_wordProd ht hnd hall)
+
+/-- **The exponents of a base of valid Cartan type `t` sum to its number of positive roots**:
+`∑ mᵢ = |Φ⁺|`. -/
+theorem HasCartanType.sum_exponents_eq_ncard_posRoots [Finite ι] [CharZero R] [IsDomain R]
+    [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType} (h : HasCartanType P b t)
+    (ht : t.Valid) : t.exponents.sum = (posRoots P b).ncard := by
+  have := t.two_mul_sum_exponents_eq_numRoots
+  have := h.two_mul_ncard_posRoots_eq_numRoots ht
+  omega
+
+/-- **The sum of the fundamental degrees of `t` equals `|Φ⁺| + r`** for any base `b` of valid
+Cartan type `t`. -/
+theorem HasCartanType.sum_degrees_eq_ncard_posRoots_add_card_support [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) :
+    t.degrees.sum = (posRoots P b).ncard + b.support.card := by
+  rw [t.sum_degrees, ← t.sum_exponents, h.sum_exponents_eq_ncard_posRoots ht, h.card_support]
 
 /-- **Uniform complex eigenvalue multiset on the simple roots** for any base of valid Cartan type
 `t`: `exp (2πi e / h)` as `e` runs over `t.exponents`, retaining multiplicity. -/
@@ -392,44 +487,108 @@ end HasCartanType
 
 /-! ### Galois conjugacy: every coprime residue `< h` is an exponent -/
 
+namespace Coxeter
+
+/-- **Complex eigenvalue multiset of the canonical Coxeter matrix `Matrix.coxeterElement
+t.cartanMatrix`** for any valid Dynkin type `t`: counted with multiplicity, the eigenvalues are
+`exp (2πi e / h)` as `e` runs over `t.exponents`, where `h = t.coxeterNumber`. -/
+theorem roots_charpoly_coxeterElement {t : DynkinType} (ht : t.Valid) :
+    ((coxeterElement t.cartanMatrix).map (Int.castRingHom ℂ)).charpoly.roots =
+      Multiset.ofList (t.exponents.map fun e : ℕ =>
+        Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (t.coxeterNumber : ℂ)))) := by
+  let b₀ := t.simplyConnectedBase ht
+  let l₀ : List b₀.support := Finset.univ.toList
+  have hct := t.hasCartanType_simplyConnectedRootDatum ht
+  have hcp := charpoly_of_hasCartanType_of_actsBy hct (Finset.nodup_toList _)
+    (fun i => Finset.mem_toList.mpr (Finset.mem_univ i)) (b₀.actsBy_wordProd l₀)
+  have hroots := hct.roots_charpoly_of_actsBy ht (Finset.nodup_toList _)
+    (fun i => Finset.mem_toList.mpr (Finset.mem_univ i)) (b₀.actsBy_wordProd l₀)
+  rw [Matrix.charpoly_map, ← hcp, ← Matrix.charpoly_map]
+  exact hroots
+
+/-- **Linear factorization of the characteristic polynomial of `Matrix.coxeterElement
+t.cartanMatrix`** over any rational domain `K` containing a primitive `h`-th root of unity `ζ`. -/
+theorem map_charpoly_coxeterElement_eq_prod {K : Type*} [CommRing K] [IsDomain K] [Algebra ℚ K]
+    {t : DynkinType} (ht : t.Valid) {ζ : K} (hζ : IsPrimitiveRoot ζ t.coxeterNumber) :
+    (coxeterElement t.cartanMatrix).charpoly.map (Int.castRingHom K) =
+      ∏ i : Fin t.exponents.length, (X - Polynomial.C (ζ ^ t.exponents[i])) := by
+  set h := t.coxeterNumber
+  have hh : 0 < h := t.coxeterNumber_pos ht
+  set ζ₀ : ℂ := Complex.exp (2 * Real.pi * Complex.I / (h : ℂ))
+  have hζ₀ : IsPrimitiveRoot ζ₀ h := Complex.isPrimitiveRoot_exp h hh.ne'
+  set p : ℚ[X] := (coxeterElement t.cartanMatrix).charpoly.map (Int.castRingHom ℚ)
+  have hp_mapℂ : p.map (algebraMap ℚ ℂ) =
+      ((coxeterElement t.cartanMatrix).map (Int.castRingHom ℂ)).charpoly := by
+    rw [Matrix.charpoly_map]
+    simpa [p, Polynomial.mapAlg_eq_map, algebraMap_int_eq] using
+      (Polynomial.mapAlg_comp ℚ ℂ (coxeterElement t.cartanMatrix).charpoly).symm
+  have hp_mapK : p.map (algebraMap ℚ K) =
+      (coxeterElement t.cartanMatrix).charpoly.map (Int.castRingHom K) := by
+    simpa [p, Polynomial.mapAlg_eq_map, algebraMap_int_eq] using
+      (Polynomial.mapAlg_comp ℚ K (coxeterElement t.cartanMatrix).charpoly).symm
+  have hprodℂ : p.map (algebraMap ℚ ℂ) =
+      ∏ i : Fin t.exponents.length, (X - Polynomial.C (ζ₀ ^ t.exponents[i])) := by
+    have hroots := roots_charpoly_coxeterElement ht
+    simp_rw [← exp_two_pi_I_div_pow (t.coxeterNumber : ℂ)] at hroots
+    rw [hp_mapℂ]
+    refine Polynomial.eq_prod_X_sub_C_of_monic_of_roots_eq (Matrix.charpoly_monic _) ?_ ?_
+    · simp [Matrix.charpoly_natDegree_eq_dim, t.length_exponents]
+    · rw [hroots, Fin.univ_val_map]
+      conv_lhs => rw [← List.ofFn_getElem (xs := t.exponents), List.map_ofFn]
+      rfl
+  rw [← hp_mapK]
+  exact hζ₀.map_eq_prod_of_map_eq_prod hh hζ hprodℂ
+
+end Coxeter
+
 /-- **Every natural number `a < h` coprime to the Coxeter number `h` is an exponent** of a valid
 `DynkinType`. -/
 theorem DynkinType.mem_exponents_of_coprime {t : DynkinType} (ht : t.Valid) {a : ℕ}
     (ha : a < t.coxeterNumber) (hcop : a.Coprime t.coxeterNumber) : a ∈ t.exponents := by
-  let b₀ := t.simplyConnectedBase ht
-  let l₀ : List b₀.support := Finset.univ.toList
-  let W₀ : Matrix b₀.support b₀.support ℤ := (l₀.map (reflMatrix b₀.cartanMatrix)).prod
-  have hct := t.hasCartanType_simplyConnectedRootDatum ht
-  have hroots := hct.roots_charpoly_of_actsBy ht (Finset.nodup_toList _)
-    (fun i => Finset.mem_toList.mpr (Finset.mem_univ i)) (b₀.actsBy_wordProd l₀)
   set h := t.coxeterNumber
   have hh : 0 < h := t.coxeterNumber_pos ht
-  simp_rw [← exp_two_pi_I_div_pow (h : ℂ)] at hroots
   set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / (h : ℂ))
   have hζ : IsPrimitiveRoot ζ h := Complex.isPrimitiveRoot_exp h hh.ne'
-  set p : ℚ[X] := W₀.charpoly.map (Int.castRingHom ℚ)
-  have hp_map : p.map (algebraMap ℚ ℂ) = (W₀.map (Int.castRingHom ℂ)).charpoly := by
-    rw [Polynomial.map_map,
-      Subsingleton.elim ((algebraMap ℚ ℂ).comp (Int.castRingHom ℚ)) (Int.castRingHom ℂ),
-      Matrix.charpoly_map]
-  have hcard : (W₀.map (Int.castRingHom ℂ)).charpoly.roots.card =
-      (W₀.map (Int.castRingHom ℂ)).charpoly.natDegree := by
-    rw [hroots, Multiset.coe_card, List.length_map, t.length_exponents,
-      Matrix.charpoly_natDegree_eq_dim]
-    exact hct.card_support.symm.trans (Fintype.card_coe b₀.support).symm
+  set p : ℚ[X] := (coxeterElement t.cartanMatrix).charpoly.map (Int.castRingHom ℚ)
   have hprod : p.map (algebraMap ℚ ℂ) =
       ∏ i : Fin t.exponents.length, (X - Polynomial.C (ζ ^ t.exponents[i])) := by
-    rw [hp_map, ← prod_multiset_X_sub_C_of_monic_of_roots_card_eq (Matrix.charpoly_monic _) hcard,
-      hroots, Multiset.map_coe, Multiset.prod_coe, List.map_map]
-    conv_lhs => rw [← List.ofFn_getElem (xs := t.exponents), List.map_ofFn, Fin.prod_ofFn]
-    rfl
+    simpa [p, Polynomial.mapAlg_eq_map, algebraMap_int_eq] using
+      (Polynomial.mapAlg_comp ℚ ℂ (coxeterElement t.cartanMatrix).charpoly).symm.trans
+        (Coxeter.map_charpoly_coxeterElement_eq_prod ht hζ)
   have hp1 : (p.map (algebraMap ℚ ℂ)).IsRoot ζ := by
-    rw [hp_map, ← mem_roots (Matrix.charpoly_monic _).ne_zero, hroots, Multiset.mem_coe,
-      List.mem_map]
-    exact ⟨1, t.one_mem_exponents ht, pow_one ζ⟩
+    obtain ⟨i, hlt, hi⟩ := List.mem_iff_getElem.mp (t.one_mem_exponents ht)
+    rw [hprod, IsRoot.def, eval_prod]
+    exact Finset.prod_eq_zero (Finset.mem_univ ⟨i, hlt⟩) (by simp [hi])
   obtain ⟨i, hi⟩ := IsPrimitiveRoot.exists_eq_of_isRoot_of_map_eq_prod hζ hζ hp1
     (fun i => t.lt_coxeterNumber_of_mem_exponents ht (List.getElem_mem _)) hprod ha hcop
   exact hi ▸ List.getElem_mem _
+
+namespace Coxeter
+
+/-- **Every primitive `h`-th root of unity `exp (2πi e / h)` (`e < h`, `gcd(e, h) = 1`) is an
+eigenvalue of `Matrix.coxeterElement t.cartanMatrix`** for any valid Dynkin type `t`. -/
+theorem mem_roots_charpoly_coxeterElement_of_coprime {t : DynkinType} (ht : t.Valid) {e : ℕ}
+    (he : e < t.coxeterNumber) (hcop : e.Coprime t.coxeterNumber) :
+    Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (t.coxeterNumber : ℂ))) ∈
+      ((coxeterElement t.cartanMatrix).map (Int.castRingHom ℂ)).charpoly.roots := by
+  rw [roots_charpoly_coxeterElement ht, Multiset.mem_coe, List.mem_map]
+  exact ⟨e, t.mem_exponents_of_coprime ht he hcop, rfl⟩
+
+end Coxeter
+
+/-- **Every primitive `h`-th root of unity `exp (2πi e / h)` (`e < h`, `gcd(e, h) = 1`) is an
+eigenvalue of every Coxeter element of a base of valid Cartan type `t`.** -/
+theorem HasCartanType.mem_roots_charpoly_of_actsBy_of_coprime {ι R M N : Type*} [DecidableEq ι]
+    [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] {P : RootPairing ι R M N} [P.IsCrystallographic] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) {W : Matrix b.support b.support ℤ} (hW : b.ActsBy (wordProd P b l) W)
+    {e : ℕ} (he : e < t.coxeterNumber) (hcop : e.Coprime t.coxeterNumber) :
+    Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (t.coxeterNumber : ℂ))) ∈
+      (W.map (Int.castRingHom ℂ)).charpoly.roots := by
+  rw [Matrix.charpoly_map, Coxeter.charpoly_of_hasCartanType_of_actsBy h hnd hall hW,
+    ← Matrix.charpoly_map]
+  exact Coxeter.mem_roots_charpoly_coxeterElement_of_coprime ht he hcop
 
 end TauCeti
 
@@ -450,6 +609,13 @@ theorem orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType (b : P.Base) {l :
     orderOf (wordProd P b l) = (classifiedDynkinType b).coxeterNumber :=
   (hasCartanType_classifiedDynkinType b).orderOf_wordProd (valid_classifiedDynkinType b) hnd hall
 
+/-- **Every Coxeter element of a finite irreducible reduced crystallographic root system has order
+at least `2`.** -/
+theorem two_le_orderOf_wordProd (b : P.Base) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) : 2 ≤ orderOf (wordProd P b l) := by
+  rw [b.orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType hnd hall]
+  exact (classifiedDynkinType b).two_le_coxeterNumber (valid_classifiedDynkinType b)
+
 /-- **All Coxeter elements of an irreducible reduced crystallographic finite root system — across
 all bases `b, b'` and all orderings `l, l'` of their simple reflections — have the same order.** -/
 theorem orderOf_wordProd_eq_orderOf_wordProd (b b' : P.Base) {l : List b.support}
@@ -467,6 +633,14 @@ theorem natCard_eq_card_support_mul_orderOf_wordProd (b : P.Base) {l : List b.su
   (hasCartanType_classifiedDynkinType b).natCard_eq_card_support_mul_orderOf_wordProd
     (valid_classifiedDynkinType b) hnd hall
 
+/-- **The order of any Coxeter element of an irreducible reduced crystallographic finite root system
+equals `|Φ| / r`.** -/
+theorem orderOf_wordProd_eq_natCard_div_card_support (b : P.Base) {l : List b.support}
+    (hnd : l.Nodup) (hall : ∀ i, i ∈ l) :
+    orderOf (wordProd P b l) = Nat.card ι / b.support.card :=
+  (hasCartanType_classifiedDynkinType b).orderOf_wordProd_eq_natCard_div_card_support
+    (valid_classifiedDynkinType b) hnd hall
+
 /-- **The positive-root count `2 * |Φ⁺| = r * h`** for an irreducible reduced crystallographic
 finite root system. -/
 theorem two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd (b : P.Base)
@@ -474,6 +648,63 @@ theorem two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd (b : P.Base)
     2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
   (hasCartanType_classifiedDynkinType b).two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd
     (valid_classifiedDynkinType b) hnd hall
+
+/-- **The exponents of an irreducible reduced crystallographic finite root system sum to its number
+of positive roots**: `∑ mᵢ = |Φ⁺|`. -/
+theorem sum_exponents_eq_ncard_posRoots (b : P.Base) :
+    (classifiedDynkinType b).exponents.sum = (posRoots P b).ncard :=
+  (hasCartanType_classifiedDynkinType b).sum_exponents_eq_ncard_posRoots
+    (valid_classifiedDynkinType b)
+
+/-- The sum of fundamental degrees of `classifiedDynkinType b` equals `|Φ⁺| + r`. -/
+theorem sum_degrees_classifiedDynkinType_eq_ncard_posRoots_add_card_support (b : P.Base) :
+    (classifiedDynkinType b).degrees.sum = (posRoots P b).ncard + b.support.card :=
+  (hasCartanType_classifiedDynkinType b).sum_degrees_eq_ncard_posRoots_add_card_support
+    (valid_classifiedDynkinType b)
+
+/-- The Coxeter number of `classifiedDynkinType b` is `|Φ| / r`. -/
+theorem coxeterNumber_classifiedDynkinType_eq_natCard_div_card_support (b : P.Base) :
+    (classifiedDynkinType b).coxeterNumber = Nat.card ι / b.support.card :=
+  (hasCartanType_classifiedDynkinType b).coxeterNumber_eq_natCard_div_card_support
+    (valid_classifiedDynkinType b)
+
+/-- **Complex eigenvalue multiset of any Coxeter element on the simple roots** of a finite
+irreducible reduced crystallographic root system: `exp (2πi e / h)` as `e` runs over the exponents
+of `classifiedDynkinType b`, where `h = orderOf (wordProd P b l)`. -/
+theorem roots_charpoly_of_actsBy [DecidableEq ι] (b : P.Base) {l : List b.support}
+    (hnd : l.Nodup) (hall : ∀ i, i ∈ l) {W : Matrix b.support b.support ℤ}
+    (hW : b.ActsBy (wordProd P b l) W) :
+    (W.map (Int.castRingHom ℂ)).charpoly.roots =
+      Multiset.ofList ((classifiedDynkinType b).exponents.map fun e : ℕ =>
+        Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (orderOf (wordProd P b l) : ℂ)))) := by
+  rw [b.orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType hnd hall]
+  exact (hasCartanType_classifiedDynkinType b).roots_charpoly_of_actsBy
+    (valid_classifiedDynkinType b) hnd hall hW
+
+/-- **Every primitive `h`-th root of unity is an eigenvalue of every Coxeter element** of a finite
+irreducible reduced crystallographic root system on the simple roots, where
+`h = orderOf (wordProd P b l)`. -/
+theorem mem_roots_charpoly_of_actsBy_of_coprime [DecidableEq ι] (b : P.Base) {l : List b.support}
+    (hnd : l.Nodup) (hall : ∀ i, i ∈ l) {W : Matrix b.support b.support ℤ}
+    (hW : b.ActsBy (wordProd P b l) W) {e : ℕ} (he : e < orderOf (wordProd P b l))
+    (hcop : e.Coprime (orderOf (wordProd P b l))) :
+    Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (orderOf (wordProd P b l) : ℂ))) ∈
+      (W.map (Int.castRingHom ℂ)).charpoly.roots := by
+  rw [b.orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType hnd hall] at he hcop ⊢
+  exact (hasCartanType_classifiedDynkinType b).mem_roots_charpoly_of_actsBy_of_coprime
+    (valid_classifiedDynkinType b) hnd hall hW he hcop
+
+/-- **The primitive root `exp (2πi / h)` (`e = 1`) is an eigenvalue of every Coxeter element** of a
+finite irreducible reduced crystallographic root system on the simple roots. -/
+theorem exp_two_pi_I_div_orderOf_mem_roots_charpoly_of_actsBy [DecidableEq ι] (b : P.Base)
+    {l : List b.support} (hnd : l.Nodup) (hall : ∀ i, i ∈ l) {W : Matrix b.support b.support ℤ}
+    (hW : b.ActsBy (wordProd P b l) W) :
+    Complex.exp (2 * Real.pi * Complex.I / (orderOf (wordProd P b l) : ℂ)) ∈
+      (W.map (Int.castRingHom ℂ)).charpoly.roots := by
+  have hmem := b.mem_roots_charpoly_of_actsBy_of_coprime hnd hall hW (e := 1)
+    (b.two_le_orderOf_wordProd hnd hall) (Nat.coprime_one_left _)
+  rw [Nat.cast_one, mul_one_div] at hmem
+  exact hmem
 
 end Irreducible
 

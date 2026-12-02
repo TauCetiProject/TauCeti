@@ -65,6 +65,8 @@ each summand of a finitely generated biproduct (`ModuleCat.finite_of_finite_bipr
   element of `F.obj (⨁ f)` is the sum of the images of its components.
 * `CategoryTheory.Functor.finite_obj_biproduct`: such a functor has finitely generated value on a
   finite biproduct of objects with finitely generated values.
+* `CategoryTheory.Functor.map_biproductDesc_map_ι_apply`: for a functor to modules,
+  `biproduct.desc g` after the `j`-th inclusion acts on values as `g j`.
 -/
 
 public section
@@ -222,6 +224,23 @@ theorem finite_of_finite_biproduct {ι : Type*} [Finite ι] (V : ι → ModuleCa
   Module.Finite.of_surjective (biproduct.π V i).hom fun x ↦
     ⟨(biproduct.ι V i).hom x, by rw [← ConcreteCategory.comp_apply, biproduct.ι_π_self, id_apply]⟩
 
+/-- The `j`-th biproduct injection, followed by the comparison `biproductIsoPi f` with the product
+module, is the inclusion `LinearMap.single` of the `j`-th coordinate. -/
+@[simp]
+theorem ι_biproductIsoPi_hom {J : Type} [Finite J] [DecidableEq J] (f : J → ModuleCat.{v} R)
+    (j : J) :
+    biproduct.ι f j ≫ (biproductIsoPi f).hom = ofHom (LinearMap.single R (fun j ↦ f j) j) := by
+  rw [← Iso.eq_comp_inv]
+  apply biproduct.hom_ext
+  intro i
+  rw [Category.assoc, biproductIsoPi_inv_comp_π]
+  by_cases h : i = j
+  · subst i
+    rw [biproduct.ι_π_self, ← ofHom_comp, LinearMap.proj_comp_single_same]
+    rfl
+  · rw [biproduct.ι_π_ne _ (Ne.symm h), ← ofHom_comp, LinearMap.proj_comp_single_ne _ _ _ _ h]
+    rfl
+
 end ModuleCat
 
 namespace CategoryTheory.Functor
@@ -251,5 +270,21 @@ instance finite_obj_biproduct {ι : Type*} [Finite ι] (f : ι → C) [HasBiprod
     (∑ j, (F.map (biproduct.ι f j)).hom ∘ₗ LinearMap.proj (R := R) j) fun v ↦ ?_
   refine ⟨fun j ↦ (F.map (biproduct.π f j)).hom v, ?_⟩
   simpa using F.sum_map_ι_map_π_apply f v
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+open CategoryTheory.Limits
+
+variable {C : Type*} [Category* C] {R : Type*} [Ring R] (F : C ⥤ ModuleCat R)
+
+/-- For a functor to modules, a morphism out of a biproduct, applied after the `j`-th inclusion on
+values, acts as its `j`-th component. -/
+@[simp]
+theorem map_biproductDesc_map_ι_apply [HasZeroMorphisms C] {ι : Type*} {f : ι → C}
+    [HasBiproduct f] {Y : C} (g : ∀ j, f j ⟶ Y) (j : ι) (v : F.obj (f j)) :
+    (F.map (biproduct.desc g)).hom ((F.map (biproduct.ι f j)).hom v) = (F.map (g j)).hom v := by
+  rw [← ModuleCat.comp_apply, ← F.map_comp, biproduct.ι_desc]
 
 end CategoryTheory.Functor

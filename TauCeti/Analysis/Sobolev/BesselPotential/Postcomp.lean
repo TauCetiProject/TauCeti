@@ -27,7 +27,8 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
 ## Main declarations
 
 * `BesselPotentialSpace.postcomp`: the operator `H^{s,p}(E, F) →L[ℂ] H^{s,p}(E, G)` induced by
-  `L : F →L[ℂ] G`, of norm at most `‖L‖` (`BesselPotentialSpace.norm_postcomp_le`).
+  `L : F →L[ℂ] G`, of norm at most `‖L‖` (`BesselPotentialSpace.norm_postcomp_le`); the identity
+  induces the identity (`BesselPotentialSpace.postcomp_id`).
 * `SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM`: on Schwartz functions it is
   `u ↦ L ∘ u`, and `BesselPotentialSpace.toDistr_postcomp`: on tempered distributions it applies
   `L` to the values.
@@ -39,7 +40,9 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
 * `TemperedDistribution.MemSobolev.postcomp`: applying `L` to the values of a tempered
   distribution in `H^{s,p}(E, F)` gives one in `H^{s,p}(E, G)`.
 * `TemperedDistribution.memSobolev_iff_forall_postcomp_coord`: for finite-dimensional `F`,
-  membership in `H^{s,p}(E, F)` is tested on the coordinates in a basis.
+  membership in `H^{s,p}(E, F)` is tested on the coordinates in a basis, and
+  `TemperedDistribution.postcomp_coord_sum_postcomp_toSpanSingleton`: the coordinates of
+  `∑ᵢ e_i u_i` are the `u_i`.
 * `TemperedDistribution.MemSobolev.compLp`: applying `L` to the values of an `Lᵖ` function in
   `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`.
 -/
@@ -105,6 +108,11 @@ theorem toLp_postcomp (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
     (postcomp E s p L f).toLp = L.compLp f.toLp :=
   (rfl)
 
+/-- The identity of the values induces the identity of `H^{s,p}`. -/
+@[simp]
+theorem postcomp_id : postcomp E s p (ContinuousLinearMap.id ℂ F) = ContinuousLinearMap.id ℂ _ :=
+  ContinuousLinearMap.ext fun f ↦ ext <| by ext φ; simp
+
 /-- The operator induced by `L` on `H^{s,p}` has norm at most `‖L‖`. -/
 theorem norm_postcomp_le (L : F →L[ℂ] G) : ‖postcomp E s p L‖ ≤ ‖L‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg L) _
@@ -145,17 +153,24 @@ theorem TemperedDistribution.memSobolev_iff_forall_postcomp_coord [FiniteDimensi
         (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap f) := by
   refine ⟨fun hf j ↦ hf.postcomp _, fun h ↦ ?_⟩
   have := FiniteDimensional.fintypeBasisIndex b
-  -- `f` is the sum of its coordinates times the basis vectors.
-  have hf : f = ∑ j, PointwiseConvergenceCLM.postcomp _
-      (ContinuousLinearMap.toSpanSingleton ℂ (b j))
-        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap f) := by
-    ext φ
-    simp only [_root_.sum_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-      ContinuousLinearMap.toSpanSingleton_apply]
-    exact (b.sum_repr (f φ)).symm
-  rw [hf]
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b f]
   exact Finset.sum_induction _ (MemSobolev s p) (fun _ _ ↦ MemSobolev.add)
     (memSobolev_fun_zero E _ s p) fun j _ ↦ (h j).postcomp _
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] in
+/-- **Assembling coordinates.** For a basis `(e_j)` of `F` with coordinate functionals `(c_j)` and
+complex tempered distributions `u_j`, the coordinates `φ ↦ c_j (f φ)` of `f = ∑ᵢ e_i u_i` are the
+`u_j`. -/
+theorem TemperedDistribution.postcomp_coord_sum_postcomp_toSpanSingleton [FiniteDimensional ℂ F]
+    {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ F) (u : ι → 𝓢'(E, ℂ)) (j : ι) :
+    PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap
+      (∑ i, PointwiseConvergenceCLM.postcomp _ (ContinuousLinearMap.toSpanSingleton ℂ (b i))
+        (u i)) = u j := by
+  classical
+  ext φ
+  simp only [PointwiseConvergenceCLM.postcomp_apply_apply, _root_.sum_apply, map_sum,
+    ContinuousLinearMap.toSpanSingleton_apply, map_smul]
+  simp [Finsupp.single_apply]
 
 /-- On Schwartz functions, the operator induced by `L` on `H^{s,p}` is `u ↦ L ∘ u`. -/
 theorem SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]

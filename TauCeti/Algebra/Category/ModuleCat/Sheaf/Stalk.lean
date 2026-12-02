@@ -39,7 +39,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits TopologicalSpace Opposite TopCat.Presheaf
 
-universe u
+universe u w
 
 noncomputable section
 
@@ -88,19 +88,16 @@ private lemma sheafificationStalkMap_germ (U : Opens X) (hx : x ∈ U) (m : P.ob
 
 private lemma sheafificationStalkMap_bijective :
     Function.Bijective (sheafificationStalkMap S P x) := by
-  -- `sheafificationStalkMap S P x` is by definition the stalk map of the unit.
-  have h : ⇑(sheafificationStalkMap S P x) = _ :=
-    coe_stalkMapCommRing (S := S.obj) x (sheafificationUnit S P)
-  rw [h]
+  refine (bijective_stalkMapCommRing_iff_isIso (S := S.obj) x
+    (sheafificationUnit S P)).mpr ?_
   have hunit : (toPresheaf _).map (sheafificationUnit S P) =
       CategoryTheory.toSheafify (Opens.grothendieckTopology X) P.presheaf := by
     exact toPresheaf_map_sheafificationAdjunction_unit_app
       (R := TauCeti.SheafOfModules.ringCatSheaf S)
       (𝟙 (TauCeti.SheafOfModules.ringCatSheaf S).obj) P
-  erw [hunit]
-  have hIso := TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso x AddCommGrpCat.{u}
+  rw [hunit]
+  exact TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso x AddCommGrpCat.{u}
     P.presheaf
-  exact (ConcreteCategory.isIso_iff_bijective _).mp hIso
 
 /-- Sheafification preserves module stalks, linearly over the original commutative-ring stalk.
 The equivalence is induced by the unit of the sheafification adjunction. -/
@@ -112,6 +109,30 @@ def sheafificationStalkEquiv :
           (𝟙 (TauCeti.SheafOfModules.ringCatSheaf S).obj)).obj P).val.presheaf x) :=
   LinearEquiv.ofBijective (sheafificationStalkMap S P x)
     (sheafificationStalkMap_bijective S P x)
+
+/-- The forward map of the sheafification stalk equivalence is the stalk map of the unit. -/
+theorem sheafificationStalkEquiv_toLinearMap :
+    (P.sheafificationStalkEquiv S x).toLinearMap =
+      stalkMapCommRing (S := S.obj) x
+        ((sheafificationAdjunction
+          (𝟙 (TauCeti.SheafOfModules.ringCatSheaf S).obj)).unit.app P) :=
+  (rfl)
+
+/-- The equivalence between the stalks before and after sheafification is natural in the
+module presheaf. -/
+theorem sheafificationStalkEquiv_naturality
+    {Q : PresheafOfModules.{u} (S.obj ⋙ forget₂ CommRingCat RingCat.{u})} (g : P ⟶ Q) :
+    (Q.sheafificationStalkEquiv S x).toLinearMap ∘ₗ stalkMapCommRing (S := S.obj) x g =
+      stalkMapCommRing (S := S.obj) x
+          ((sheafification (R := TauCeti.SheafOfModules.ringCatSheaf S)
+            (𝟙 (TauCeti.SheafOfModules.ringCatSheaf S).obj)).map g).val ∘ₗ
+        (P.sheafificationStalkEquiv S x).toLinearMap := by
+  rw [sheafificationStalkEquiv_toLinearMap, sheafificationStalkEquiv_toLinearMap]
+  -- The unit target includes restriction along the identity ring map.
+  erw [← stalkMapCommRing_comp, ← stalkMapCommRing_comp]
+  exact congrArg (stalkMapCommRing (S := S.obj) x)
+    ((sheafificationAdjunction (R := TauCeti.SheafOfModules.ringCatSheaf S)
+      (𝟙 (TauCeti.SheafOfModules.ringCatSheaf S).obj)).unit.naturality g)
 
 /-- The sheafification stalk equivalence sends a germ to the germ of its unit image. -/
 theorem sheafificationStalkEquiv_germ (U : Opens X) (hx : x ∈ U) (m : P.obj (op U)) :
@@ -178,6 +199,17 @@ theorem GeneratingSections.span_germ_eq_top {U : Opens X} (G : (M.over U).Genera
   erw [M.val.germ_smul (R := R.obj) x V hxV (a k), he,
     germ_res_apply M.val.presheaf (f ≫ homOfLE hWU) x hxV]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+
+/-- A morphism of module sheaves over a sheaf of rings is an isomorphism exactly when
+all its underlying additive stalk maps are bijective. -/
+theorem isIso_iff_forall_bijective_stalkMap
+    {R : Sheaf (Opens.grothendieckTopology X) RingCat.{w}}
+    {M N : SheafOfModules.{u} R} (g : M ⟶ N) :
+    IsIso g ↔ ∀ x : X, Function.Bijective
+      ((stalkFunctor AddCommGrpCat x).map ((PresheafOfModules.toPresheaf R.obj).map g.val)) := by
+  rw [← isIso_iff_of_reflects_iso g (toSheaf R),
+    TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso]
+  exact forall_congr' fun x ↦ ConcreteCategory.isIso_iff_bijective _
 
 /-- A morphism of sheaves of modules over a sheaf of commutative rings on a topological space is
 a monomorphism exactly when all its stalk maps are injective. -/

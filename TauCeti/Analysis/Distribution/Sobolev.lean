@@ -41,8 +41,14 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
 
 * `TemperedDistribution.besselPotential_two_eq_sub_laplacian`: the Bessel potential of order `2`
   is `1 - (2π)⁻² Δ`.
+* `TemperedDistribution.sub_besselPotential_neg_two_mul_eq_sum`: the difference `f - J^{-2n} f` as
+  a finite sum of Bessel potentials of `Δf`.
+* `TemperedDistribution.besselPotential_two_smulLeftCLM`,
+  `TemperedDistribution.smulLeftCLM_besselPotential_two`: the commutator of `J²` with
+  multiplication by a Schwartz function, with the derivatives on the distribution or outside.
 * `TemperedDistribution.besselPotential_eq_id_of_subsingleton`: on a zero-dimensional space every
   Bessel potential is the identity.
+* `TemperedDistribution.besselPotential_injective`: every Bessel potential is injective.
 * `TemperedDistribution.MemSobolev.sum`: `H^{s,p}` is closed under finite sums.
 * `TemperedDistribution.MemSobolev.smul_of_tower`: `H^{s,p}` is closed under scalar
   multiplication by scalars acting through `ℂ`, such as real numbers.
@@ -146,12 +152,68 @@ theorem besselPotential_two_eq_sub_laplacian (f : 𝓢'(E, F)) :
       inv_mul_cancel₀ (by positivity), neg_one_smul]
   rw [hsplit, hΔ, sub_neg_eq_add]
 
+/-- **Iterating `f - J⁻² f = -(2π)⁻² J⁻² Δf`.** For every `n`,
+`f - J^{-2n} f = -(2π)⁻² ∑_{i < n} J^{-2(i+1)} Δf`, where `J^s` is the Bessel potential of order
+`s`. -/
+theorem sub_besselPotential_neg_two_mul_eq_sum (n : ℕ) (f : 𝓢'(E, F)) :
+    f - besselPotential E F (-(2 * n)) f =
+      -((2 * π) ^ 2)⁻¹ • ∑ i ∈ Finset.range n, besselPotential E F (-(2 * (i + 1))) (Δ f) := by
+  have hstep (i : ℕ) : besselPotential E F (-(2 * i)) f - besselPotential E F (-(2 * (i + 1))) f =
+      -((2 * π) ^ 2)⁻¹ • besselPotential E F (-(2 * (i + 1))) (Δ f) := by
+    have h := congrArg (besselPotential E F (-(2 * (i + 1))))
+      (besselPotential_two_eq_sub_laplacian f)
+    rw [besselPotential_besselPotential_apply, map_sub, ContinuousLinearMap.map_smul_of_tower,
+      show (2 : ℝ) + -(2 * (i + 1)) = -(2 * i) by ring] at h
+    rw [h, neg_smul]
+    abel
+  have hsum := Finset.sum_range_sub' (fun i : ℕ ↦ besselPotential E F (-(2 * i)) f) n
+  simp only [Nat.cast_add, Nat.cast_one, hstep, Nat.cast_zero, mul_zero, neg_zero,
+    besselPotential_zero, ContinuousLinearMap.id_apply] at hsum
+  rw [← hsum, Finset.smul_sum]
+
+/-- The commutator of `J² = 1 - (2π)⁻² Δ` with multiplication by a Schwartz function `φ`, with
+the derivatives on `u`: `J² (φ u) = φ J² u - (2π)⁻² ∑ᵢ (∂ᵢ² φ u + 2 ∂ᵢ φ ∂ᵢ u)` for an
+orthonormal basis of `E`. -/
+theorem besselPotential_two_smulLeftCLM {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (φ : 𝓢(E, ℂ)) (u : 𝓢'(E, F)) :
+    besselPotential E F 2 (smulLeftCLM F (φ : E → ℂ) u) =
+      smulLeftCLM F (φ : E → ℂ) (besselPotential E F 2 u) - ((((2 * π) ^ 2)⁻¹ : ℝ) : ℂ) •
+        ∑ i, (smulLeftCLM F ((∂_{b i} (∂_{b i} φ) : 𝓢(E, ℂ)) : E → ℂ) u +
+          (smulLeftCLM F ((∂_{b i} φ : 𝓢(E, ℂ)) : E → ℂ) (∂_{b i} u) +
+            smulLeftCLM F ((∂_{b i} φ : 𝓢(E, ℂ)) : E → ℂ) (∂_{b i} u))) := by
+  rw [besselPotential_two_eq_sub_laplacian, besselPotential_two_eq_sub_laplacian,
+    RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ)]
+  simp only [laplacian_eq_sum b, map_sub, map_smul, map_sum,
+    lineDerivOp_smulLeftCLM_schwartzMap, LineDeriv.lineDerivOp_add, Finset.sum_add_distrib,
+    smul_add]
+  module
+
+/-- The commutator of `J² = 1 - (2π)⁻² Δ` with multiplication by a Schwartz function `φ`, with
+the derivatives outside: `φ J² w = J² (φ w) + (2π)⁻² ∑ᵢ (2 ∂ᵢ (∂ᵢ φ w) - ∂ᵢ² φ w)` for an
+orthonormal basis of `E`. -/
+theorem smulLeftCLM_besselPotential_two {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (φ : 𝓢(E, ℂ)) (w : 𝓢'(E, F)) :
+    smulLeftCLM F (φ : E → ℂ) (besselPotential E F 2 w) =
+      besselPotential E F 2 (smulLeftCLM F (φ : E → ℂ) w) + ((((2 * π) ^ 2)⁻¹ : ℝ) : ℂ) •
+        ∑ i, ((∂_{b i} (smulLeftCLM F ((∂_{b i} φ : 𝓢(E, ℂ)) : E → ℂ) w) +
+          ∂_{b i} (smulLeftCLM F ((∂_{b i} φ : 𝓢(E, ℂ)) : E → ℂ) w)) -
+          smulLeftCLM F ((∂_{b i} (∂_{b i} φ) : 𝓢(E, ℂ)) : E → ℂ) w) := by
+  rw [besselPotential_two_smulLeftCLM b]
+  simp only [lineDerivOp_smulLeftCLM_schwartzMap, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    smul_sub, smul_add]
+  abel
+
 /-- On a zero-dimensional space every Bessel potential is the identity: its symbol
 `(1 + ‖ξ‖²) ^ (s / 2)` is `1` at the only frequency `ξ = 0`. -/
 theorem besselPotential_eq_id_of_subsingleton [Subsingleton E] (s : ℝ) :
     besselPotential E F s = ContinuousLinearMap.id ℂ _ := by
   rw [besselPotential, show (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) = fun _ ↦ 1 from
     funext fun x ↦ by simp [Subsingleton.elim x 0], fourierMultiplierCLM_const, one_smul]
+
+/-- The Bessel potential `J^s` is injective on the tempered distributions, with left inverse
+`J^{-s}`. -/
+theorem besselPotential_injective (s : ℝ) : Function.Injective (besselPotential E F s) :=
+  fun f g h ↦ by simpa using congrArg (besselPotential E F (-s)) h
 
 /-- Fourier multipliers whose symbols have temperate growth commute with the Bessel potentials. -/
 theorem besselPotential_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperateGrowth) (s : ℝ)
@@ -410,7 +472,8 @@ theorem MemSobolev.fourierMultiplierCLM_ofReal_of_norm_iteratedFDeriv_le_one_add
     _ ≤ _ := by
         gcongr
         simpa [add_comm, one_div] using
-          TauCeti.norm_sq_add_rpow_div_two_le zero_le_one hξ (neg_nonpos.2 (Nat.cast_nonneg k))
+          TauCeti.norm_sq_add_rpow_div_two_le zero_le_one (norm_ne_zero_iff.2 hξ)
+            (neg_nonpos.2 (Nat.cast_nonneg k))
 
 /-- For `1 < p < ∞`, `H^{s,p}` is contained in `H^{s',p}` whenever `s' ≤ s`. For `p = 2` this is
 `MemSobolev.mono`. -/

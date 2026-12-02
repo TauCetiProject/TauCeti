@@ -243,37 +243,18 @@ theorem isBasic_mpullback_coe_delzantLevel :
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffSMul_kernelTorus hi
-  -- Vertical vectors are null directions of the restricted form.
-  have hnull (z : delzantLevel i u c) (v w : TangentSpace
-      𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) z)
-      (hv : mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
-          (Fin (Fintype.card ι + finrank ℝ V) → ℝ))
-        (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c) z v = 0) :
-      SmoothBundleForm.eval₂ (SmoothForm.mpullback
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth) z v w = 0 := by
-    have hv' : v ∈ LinearMap.ker ((SmoothForm.mpullback
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth).bilinFormAt z) := by
-      rw [hΔ.ker_bilinFormAt_mpullback_coe_delzantLevel hi z,
-        ← hΔ.ker_mfderiv_delzantQuotientMk_eq_comap hi z]
-      exact hv
-    rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 hv', LinearMap.zero_apply]
   refine RoughForm.isBasic_of_mpullback_eq (σ := fun (k : kernelTorus i u) z ↦ k • z)
     ((hΔ.isSubmersion_delzantQuotientMk hi).contMDiff.mdifferentiable (by simp))
     (fun k ↦ (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) k
       (n := ∞)).mdifferentiable (by simp))
     (fun k ↦ funext fun z ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.2 ⟨k, rfl⟩)
     (fun z z' h ↦ .inr (DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm))
-    (fun z v j hj ↦ ?_) fun k ↦ by
+    -- Vertical vectors are null directions of the restricted form.
+    (fun z v _ hj ↦ SmoothTwoForm.apply_eq_zero_of_ker_mfderiv_le
+      ((hΔ.ker_bilinFormAt_mpullback_coe_delzantLevel hi z).trans
+        (hΔ.ker_mfderiv_delzantQuotientMk_eq_comap hi z).symm).ge v hj) fun k ↦ by
       simpa only [SmoothForm.coe_mpullback] using
         congrArg Subtype.val (hΔ.mpullback_smul_mpullback_coe_delzantLevel hi k)
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ← SmoothBundleForm.eval₂_apply]
-  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-  · exact hnull _ _ _ hj
-  · rw [SmoothBundleForm.eval₂_swap, hnull _ _ _ hj, neg_zero]
 
 /-! ### The symplectic form of the Delzant quotient -/
 

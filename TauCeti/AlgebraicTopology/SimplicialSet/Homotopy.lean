@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.SSetPair
-public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 
 /-!
 # Homotopies of simplicial sets and of pairs of simplicial sets
@@ -33,11 +33,12 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
 * `SSet.Homotopy.precomp`, `SSet.Homotopy.postcomp`: composition of a homotopy with a map.
 * `SSet.Homotopy.curry`, `SSet.Homotopy.uncurry`: homotopies correspond under the tensor-hom
   adjunction.
+* `SSet.Homotopy.op`: opposite reverses a simplicial homotopy.
 * `SSet.Homotopy.ulift`, `SSet.Homotopy.ofUlift`, `SSet.Homotopy.uliftEquiv`: homotopies
   transport bijectively along `SSet.uliftFunctor`.
 * `SSet.ihomEdgeEquiv`: the vertices of the simplicial set `Fun(X, Z) = (ihom X).obj Z` are the
   maps `X ⟶ Z` (`SSet.ihomObj₀Equiv`, from
-  `TauCeti/AlgebraicTopology/SimplicialSet/InternalHom.lean`), and its edges between two such
+  `TauCeti/AlgebraicTopology/SimplicialSet/InternalHom/Basic.lean`), and its edges between two such
   vertices are the homotopies between them.
 
 ## The combinatorial homotopy
@@ -141,6 +142,14 @@ lemma verticalEdge_fst {X : SSet.{w}} (v : X _⦋0⦌) : (verticalEdge v).1 = X.
 /-- The component of `verticalEdge v` in `Δ[1]` is the edge from `0` to `1`. -/
 lemma verticalEdge_snd {X : SSet.{w}} (v : X _⦋0⦌) :
     (verticalEdge v).2 = stdSimplex.edge 1 0 1 (by decide) := (rfl)
+
+/-- A map of cylinders sends a vertical edge to the vertical edge of the image vertex. -/
+lemma whiskerRight_app_verticalEdge {X Y : SSet.{w}} (f : X ⟶ Y) (v : X _⦋0⦌) :
+    (f ▷ Δ[1]).app _ (verticalEdge v) = verticalEdge (f.app _ v) := by
+  -- Put the pointwise cylinder map in product form before comparing its coordinates.
+  change (f.app _ (verticalEdge v).1, (verticalEdge v).2) = verticalEdge (f.app _ v)
+  simp only [verticalEdge_fst, verticalEdge_snd]
+  exact Prod.ext (NatTrans.naturality_apply f (SimplexCategory.σ (n := 0) 0).op v) rfl
 
 /-- The vertical edge over `v` starts at `(v, 0)`. -/
 lemma δ_one_verticalEdge {X : SSet.{w}} (v : X _⦋0⦌) :
@@ -407,6 +416,37 @@ lemma map_mkOfLe_toSimplicialObjectHomotopy_h_zero (H : SSet.Homotopy f g) {n : 
     fin_cases k <;> rfl
   · ext k : 1
     fin_cases k <;> rfl
+
+/-- Opposite reverses the direction of a simplicial homotopy. -/
+noncomputable def op (H : SSet.Homotopy f g) :
+    SSet.Homotopy (SSet.opFunctor.map g) (SSet.opFunctor.map f) := by
+  -- Tensor products are pointwise, so opposite commutes definitionally with the cylinder product.
+  have he (i : Fin 2) : lift (𝟙 X.op) (SSet.const (SSet.stdSimplex.obj₀Equiv.symm i)) ≫
+      X.op ◁ (SSet.stdSimplex.opIso ⦋1⦌).inv =
+      SSet.opFunctor.map (lift (𝟙 X) (SSet.const (SSet.stdSimplex.obj₀Equiv.symm i.rev))) := by
+    apply NatTrans.ext
+    funext ⟨m⟩
+    apply ConcreteCategory.hom_ext
+    intro x
+    induction m using SimplexCategory.rec with | _ m
+    apply Prod.ext
+    · rfl
+    · apply SSet.opObjEquiv.injective
+      ext j
+      fin_cases i <;> rfl
+  refine mk' (X.op ◁ (SSet.stdSimplex.opIso ⦋1⦌).inv ≫ SSet.opFunctor.map H.h) ?_ ?_
+  · exact (Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ SSet.opFunctor.map H.h) (he 0)).trans
+        ((SSet.opFunctor.map_comp _ _).symm.trans (congrArg _ H.h₁)))
+  · exact (Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ SSet.opFunctor.map H.h) (he 1)).trans
+        ((SSet.opFunctor.map_comp _ _).symm.trans (congrArg _ H.h₀)))
+
+/-- The opposite homotopy is obtained by reversing the interval in the opposite cylinder. -/
+@[simp]
+lemma op_h (H : SSet.Homotopy f g) :
+    H.op.h = X.op ◁ (SSet.stdSimplex.opIso ⦋1⦌).inv ≫ SSet.opFunctor.map H.h :=
+  (rfl)
 
 end SSet.Homotopy
 

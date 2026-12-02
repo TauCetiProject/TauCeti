@@ -26,6 +26,8 @@ a complex torus `E ⧸ Λ` is attached to a compact connected commutative comple
 ## Main results
 
 * `TauCeti.mulInvariantExpAddMonoidHom`: `mulInvariantExp` as a homomorphism `E →+ Additive G`.
+* `TauCeti.mulInvariantExp_sum_zsmul_eq_one`: `mulInvariantExp` kills integer combinations of
+  vectors in its kernel.
 * `TauCeti.discreteTopology_ker_mulInvariantExpAddMonoidHom`: its kernel is discrete.
 * `TauCeti.isZLattice_ker_mulInvariantExpAddMonoidHom`: for compact `G` its kernel is a full
   lattice.
@@ -87,6 +89,15 @@ theorem mem_ker_mulInvariantExpAddMonoidHom {v : E} :
   -- `mulInvariantExpAddMonoidHom_apply` and `ofMul_eq_zero`.
   rw [AddMonoidHom.mem_ker, mulInvariantExpAddMonoidHom_apply, ofMul_eq_zero]
 
+/-- `mulInvariantExp` kills integer combinations of vectors that it sends to `1`, such as
+periods. -/
+theorem mulInvariantExp_sum_zsmul_eq_one {ι : Type*} (s : Finset ι) {v : ι → E}
+    (hv : ∀ i ∈ s, mulInvariantExp (I := I) (G := G) (v i : GroupLieAlgebra I G) = 1)
+    (k : ι → ℤ) :
+    mulInvariantExp (I := I) (G := G) (∑ i ∈ s, k i • v i : GroupLieAlgebra I G) = 1 :=
+  mem_ker_mulInvariantExpAddMonoidHom.1 <| AddSubgroup.sum_mem _ fun i hi ↦
+    AddSubgroup.zsmul_mem _ (mem_ker_mulInvariantExpAddMonoidHom.2 (hv i hi)) _
+
 /-- `mulInvariantExp` is continuous. -/
 @[fun_prop]
 theorem continuous_mulInvariantExpAddMonoidHom :
@@ -98,7 +109,7 @@ theorem continuous_mulInvariantExpAddMonoidHom :
 the identification of `E` with left-invariant derivations. -/
 private theorem toIntSubmodule_ker_mulInvariantExpAddMonoidHom :
     (mulInvariantExpAddMonoidHom I G).ker.toIntSubmodule =
-      ZLattice.comap ℝ (lieExpAddMonoidHom (I := I) (G := G)).ker.toIntSubmodule
+      ZLattice.comap ℝ (lieExpLattice (I := I) (G := G))
         (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I)
           (G := G)).symm.toContinuousLinearEquiv.toLinearMap := by
   apply Submodule.toAddSubgroup_injective

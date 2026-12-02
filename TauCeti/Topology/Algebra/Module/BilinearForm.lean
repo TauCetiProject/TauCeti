@@ -14,6 +14,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Matrix.PosDef
 -- Private: `ContinuousLinearMap.dual_finrank_eq` is used only inside proofs.
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+-- Private: `TauCeti.ModuleTopology.t2Space` is used only inside a proof.
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -48,6 +50,10 @@ use.
   the dual is symmetric if and only if the map takes symmetric values.
 * `ContinuousLinearMap.ker_toBilinForm`: the kernel of the bilinear form of a continuous linear
   map into the dual is the kernel of the map.
+* `ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton`: a vector spanning the kernel of a
+  continuous linear map is killed by it; and
+  `ContinuousLinearMap.eq_zero_of_forall_apply_eq_zero_of_ker_eq_span_singleton`: a symmetric form
+  with kernel `𝕜 ∙ v` is nondegenerate on the kernel of a functional `ℓ` with `ℓ v = 1`.
 * `ContinuousLinearMap.exists_apply_self_eq_sum_mul_sq`: a weighted sum of squares of finitely
   many continuous linear functionals is the diagonal `x ↦ Q x x` of a continuous bilinear form.
 * `ContinuousLinearMap.isInvertible_of_injective` and
@@ -70,6 +76,8 @@ use.
 * `TauCeti.isInvertible_toContinuousBilinearMap_iff_separatingLeft`:
   contraction with a bilinear form is invertible exactly when it is left-separating in
   finite dimensions, identifying covectors with vectors for local contraction equations.
+* `LinearMap.SeparatingLeft.isClosedEmbedding`: in finite dimensions, a left-separating form is a
+  closed embedding into the algebraic dual with its module topology.
 * `ContinuousLinearMap.isInvertible_iff_separatingLeft` and
   `ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm`: in finite dimensions, a map
   into the dual is invertible exactly when its bilinear form is left-separating, respectively
@@ -87,7 +95,9 @@ use.
 * `ContinuousLinearMap.apply_self_eq_norm_sq_mul_apply_inv_norm_smul`: the diagonal of a
   continuous bilinear form at `v` is `‖v‖²` times its value at the unit vector `‖v‖⁻¹ • v`.
 * `TauCeti.mul_norm_sq_le_of_forall_mem_sphere`: a lower bound `c` for the diagonal of a
-  continuous bilinear form on the unit sphere gives `c ‖v‖² ≤ b v v` for every `v`.
+  continuous bilinear form on the unit sphere gives `c ‖v‖² ≤ b v v` for every `v`;
+  `LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere` is the same for a bilinear form on a
+  finite-dimensional space.
 * `IsCompact.exists_pos_forall_mul_norm_sq_le`: in finite dimensions, a family of continuous
   bilinear forms, continuous on a compact set and positive on nonzero diagonal vectors, is bounded
   below on the diagonal by one positive multiple of the squared norm.
@@ -107,6 +117,10 @@ use.
 * `ContinuousLinearEquiv.mem_setOfPred_symm_pos_isVonNBounded_of_inner`: a form reading as an inner
   product through a continuous linear equivalence satisfies these conditions; this supplies the
   local metrics that are glued.
+* `LinearMap.continuous_apply_self`: the diagonal `v ↦ B v v` of a bilinear map on a
+  finite-dimensional Hausdorff topological vector space over a complete field is continuous.
+* `ContinuousLinearMap.map_nsmul_nsmul`: scaling both arguments of a continuous bilinear map by
+  natural numbers `m` and `n` multiplies its value by `m * n`.
 -/
 
 public section
@@ -149,6 +163,29 @@ the map takes symmetric values. -/
 theorem _root_.ContinuousLinearMap.isSymm_toBilinForm_iff {L : E →L[𝕜] E →L[𝕜] 𝕜} :
     L.toBilinForm.IsSymm ↔ ∀ v w, L v w = L w v :=
   LinearMap.BilinForm.isSymm_def
+
+/-- A vector spanning the kernel of a continuous linear map is killed by it. -/
+theorem _root_.ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton {F : Type*}
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] {H : E →L[𝕜] F} {v : E}
+    (hker : H.ker = 𝕜 ∙ v) : H v = 0 :=
+  LinearMap.mem_ker.1 (hker.ge (Submodule.mem_span_singleton_self v))
+
+/-- A symmetric continuous bilinear form `H` whose kernel is the line `𝕜 ∙ v` is nondegenerate on
+the kernel of a functional `ℓ` with `ℓ v = 1`: a vector `w` with `ℓ w = 0` that is `H`-orthogonal
+to the kernel of `ℓ` is `0`. -/
+theorem _root_.ContinuousLinearMap.eq_zero_of_forall_apply_eq_zero_of_ker_eq_span_singleton
+    {H : E →L[𝕜] E →L[𝕜] 𝕜} {v : E} {ℓ : E →L[𝕜] 𝕜} (hsymm : ∀ u w, H u w = H w u)
+    (hker : H.ker = 𝕜 ∙ v) (hℓ : ℓ v = 1) {w : E} (hw : ℓ w = 0)
+    (hH : ∀ u, ℓ u = 0 → H w u = 0) : w = 0 := by
+  have hv : H v = 0 := H.apply_eq_zero_of_ker_eq_span_singleton hker
+  have hHw : H w = 0 := by
+    ext y
+    have hy : y = ℓ y • v + (y - ℓ y • v) := by abel
+    rw [hy, map_add, map_smul, hsymm w v, hv, hH _ (by simp [hℓ])]
+    simp
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hker.le (LinearMap.mem_ker.2 hHw))
+  rw [map_smul, hℓ, smul_eq_mul, mul_one] at hw
+  simp [hw]
 
 /-- A weighted sum of squares `∑ⱼ c j (ℓ j x)²` of finitely many continuous linear functionals
 `ℓ j` is the diagonal `x ↦ Q x x` of a continuous bilinear form `Q`, namely
@@ -217,6 +254,18 @@ theorem isInvertible_toContinuousBilinearMap_iff_separatingLeft
     b.toContinuousBilinearMap.IsInvertible ↔ b.SeparatingLeft := by
   rw [ContinuousLinearMap.isInvertible_iff_separatingLeft,
     LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap]
+
+/-- **A left-separating form is a closed embedding into the dual.** For a form `B` with trivial
+left radical on a finite-dimensional Hausdorff topological vector space over a complete field, the
+covector map `E → Dual 𝕜 E`, `v ↦ B v`, is a closed embedding for the module topology on the
+algebraic dual: it is an injective linear map out of a finite-dimensional space. Composing with
+the inclusion of a subspace, which is closed, gives the same for the restriction to a subspace. -/
+theorem _root_.LinearMap.SeparatingLeft.isClosedEmbedding [TopologicalSpace (Module.Dual 𝕜 E)]
+    [IsModuleTopology 𝕜 (Module.Dual 𝕜 E)] {B : LinearMap.BilinForm 𝕜 E}
+    (hsep : B.SeparatingLeft) : Topology.IsClosedEmbedding B :=
+  have := IsModuleTopology.isTopologicalAddGroup 𝕜 (Module.Dual 𝕜 E)
+  have := ModuleTopology.t2Space (Module.finBasis 𝕜 (Module.Dual 𝕜 E))
+  LinearMap.isClosedEmbedding_of_injective (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
 
 end FiniteDimensional
 
@@ -318,16 +367,12 @@ theorem convex_setOfPred_symm_pos_isVonNBounded :
     rcases eq_or_ne v 0 with rfl | hv
     · simp
     · exact (hg v hv).le
-  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', hgb'⟩ a b ha hb hab
+  rw [convex_iff_forall_pos]
+  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', -⟩ a b ha hb hab
   have hab' (v : V) : (a • g + b • g') v v = a * g v v + b * g' v v := by simp
-  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha hb hab
-  refine ⟨hs, hp, ?_⟩
-  -- One of the two coefficients is at least `1 / 2`, and that term dominates.
-  rcases le_total (1 / 2 : ℝ) a with ha' | hb'
-  · exact isVonNBounded_setOfPred_lt_one_of_le one_half_pos (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp v, mul_nonneg hb (nonneg hgp' v)]) hgb
-  · exact isVonNBounded_setOfPred_lt_one_of_le one_half_pos (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp' v, mul_nonneg ha (nonneg hgp v)]) hgb'
+  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha.le hb.le hab
+  exact ⟨hs, hp, isVonNBounded_setOfPred_lt_one_of_le ha (fun v ↦ by
+    rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as the inner product of a real inner product space
@@ -419,6 +464,15 @@ theorem mul_norm_sq_le_of_forall_mem_sphere {E : Type*} [NormedAddCommGroup E]
   · simp
   rw [ContinuousLinearMap.apply_self_eq_norm_sq_mul_apply_inv_norm_smul, mul_comm]
   exact mul_le_mul_of_nonneg_left (h _ (by simp [norm_smul, hv])) (by positivity)
+
+/-- On a finite-dimensional real normed space, a bilinear form `B` with `c ≤ B u u` on the unit
+sphere satisfies `c ‖v‖² ≤ B v v` for every `v`. -/
+theorem _root_.LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (B : LinearMap.BilinForm ℝ E) {c : ℝ} (h : ∀ u ∈ Metric.sphere (0 : E) 1, c ≤ B u u)
+    (v : E) : c * ‖v‖ ^ 2 ≤ B v v := by
+  simpa using TauCeti.mul_norm_sq_le_of_forall_mem_sphere (b := B.toContinuousBilinearMap)
+    (fun u hu ↦ by simpa using h u hu) v
 
 /-- **Uniform coercivity over a compact family.** On a finite-dimensional real normed space, let
 `b x` be a family of continuous bilinear forms, continuous on a compact set `K`, such that
@@ -554,6 +608,35 @@ theorem _root_.ContinuousLinearMap.isVonNBounded_setOf_lt_one_of_pos
   refine ⟨Real.sqrt c⁻¹, fun v hv ↦ Real.le_sqrt_of_sq_le ?_⟩
   rw [inv_eq_one_div, le_div_iff₀ hc]
   linarith [hbound () rfl v, show b v v < 1 from hv]
+
+/-- On a finite-dimensional Hausdorff topological vector space over a complete nontrivially normed
+field `𝕜`, the diagonal `v ↦ B v v` of a bilinear map `B : E →ₗ[𝕜] E →ₗ[𝕜] F` is continuous. -/
+theorem _root_.LinearMap.continuous_apply_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {E : Type*} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E] [T2Space E]
+    {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul 𝕜 F] (B : E →ₗ[𝕜] E →ₗ[𝕜] F) :
+    Continuous fun v : E ↦ B v v := by
+  -- Expand the first argument in a basis: `B v v = ∑ i, b.equivFun v i • B (b i) v`.
+  let b := Module.finBasis 𝕜 E
+  have hB (v : E) : B v v = ∑ i, b.equivFun v i • B (b i) v := by
+    calc B v v = B (∑ i, b.equivFun v i • b i) v := by rw [b.sum_equivFun]
+      _ = ∑ i, b.equivFun v i • B (b i) v := by
+        simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
+  simp only [hB]
+  exact continuous_finsetSum _ fun i _ ↦ ((continuous_apply i).comp
+    (continuous_equivFun_basis b)).smul (B (b i)).continuous_of_finiteDimensional
+
+/-- Scaling the two arguments of a continuous bilinear map `B : M →L[R] N →L[S] P` by natural
+numbers `m` and `n` multiplies its value by `m * n`. -/
+theorem _root_.ContinuousLinearMap.map_nsmul_nsmul {R S M N P : Type*}
+    [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
+    [Module R M] [Module S N] [Module R P] [Module S P] [SMulCommClass S R P]
+    [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
+    [ContinuousConstSMul R P] [ContinuousAdd P] [TopologicalSpace (N →L[S] P)]
+    (m n : ℕ) (B : M →L[R] N →L[S] P) (u : M) (v : N) :
+    B (m • u) (n • v) = (m * n) • B u v := by
+  rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), mul_nsmul']
 
 end TauCeti
 
