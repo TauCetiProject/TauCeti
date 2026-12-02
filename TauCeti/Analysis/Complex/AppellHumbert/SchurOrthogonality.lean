@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
-import Mathlib.GroupTheory.Schreier
 import Mathlib.LinearAlgebra.Trace
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -374,17 +373,7 @@ theorem IsPositive.exists_ne_zero_forall_mem_iff_forall_smul_mem (hD : D.IsPosit
     ∃ γ : ℂ, γ ≠ 0 ∧ ∀ M : Submodule O (V → ℂ),
       (∀ a ∈ D.riemannForm.dualSubmodule L, ∀ x ∈ M, c a • D.twistedTranslate a x ∈ M) →
         ((∀ k, g k ∈ M) ↔ ∀ i, γ • f i ∈ M) := by
-  have := D.finite_dualQuotient hD.nondegenerate
-  -- `N` kills `L^⊥ / L`, so its order divides a power of `N` and is a unit of `O`
-  have hcard : IsUnit (Nat.card D.DualQuotient : O) := by
-    refine isUnit_of_dvd_unit (Nat.cast_dvd_cast (card_dvd_exponent_nsmul_rank' _ fun q ↦ ?_))
-      (by rw [Nat.cast_pow]; exact hN.pow _)
-    induction q using QuotientAddGroup.induction_on with
-    | H a =>
-      rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff, Submodule.mem_toAddSubgroup,
-        Submodule.submoduleOf, Submodule.mem_comap, Submodule.subtype_apply,
-        Submodule.coe_smul_of_tower]
-      exact hNL a a.property
+  have hcard := isUnit_natCard_dualQuotient_of_nsmul_mem hD.nondegenerate hN hNL
   have hc₀ (q : D.DualQuotient) : c (-(q.out : V)) ≠ 0 := by
     obtain ⟨e, he⟩ := hc q.out q.out.property
     exact right_ne_zero_of_mul (right_ne_zero_of_mul_eq_one he)

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.Central.End
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.MulLeftRight
@@ -50,7 +51,9 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
   `TauCeti.AppellHumbertData.IsPositive.exists_eq_smul_one_of_commute`);
 * some `N ≥ 1`, for example `[L^⊥ : L]`, has `N L^⊥ ⊆ L`, again for any nondegenerate Riemann form
-  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any datum `D'` and
+  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any such `N` the
+  order of `L^⊥ / L` is a unit of every commutative semiring in which `N` is one
+  (`TauCeti.AppellHumbertData.isUnit_natCard_dualQuotient_of_nsmul_mem`); for any datum `D'` and
   torsion point `t`, some torsion point `u` has `D.riemannForm u = D'.riemannForm t`
   (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
 * for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
@@ -607,6 +610,20 @@ theorem relIndex_ne_zero_and_nsmul_relIndex_mem (hE : D.riemannForm.Nondegenerat
         L.toAddSubgroup.relIndex (D.riemannForm.dualSubmodule L).toAddSubgroup • a ∈ L :=
   ⟨D.riemannForm.relIndex_dualSubmodule_ne_zero hE L D.le_dualSubmodule,
     fun _ ha ↦ L.toAddSubgroup.nsmul_relIndex_mem ha⟩
+
+/-- For a nondegenerate Riemann form, if `N L^⊥ ⊆ L` and `N` is a unit of `O`, then so is the
+order of `L^⊥ / L`, which divides a power of `N`. -/
+theorem isUnit_natCard_dualQuotient_of_nsmul_mem (hE : D.riemannForm.Nondegenerate)
+    {O : Type*} [CommSemiring O] {N : ℕ} (hN : IsUnit (N : O))
+    (hNL : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L) :
+    IsUnit (Nat.card D.DualQuotient : O) := by
+  have := finite_dualQuotient hE
+  refine isUnit_of_dvd_unit (Nat.cast_dvd_cast (card_dvd_exponent_nsmul_rank' _ fun q ↦ ?_))
+    (by rw [Nat.cast_pow]; exact hN.pow _)
+  induction q using QuotientAddGroup.induction_on with
+  | H a =>
+    rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]
+    simpa [Submodule.submoduleOf] using hNL a a.property
 
 /-- For a datum `D` with nondegenerate Riemann form on a full lattice, any datum `D'` and a torsion
 point `t`, there is a torsion point `u` with `D.riemannForm u = D'.riemannForm t`. -/
