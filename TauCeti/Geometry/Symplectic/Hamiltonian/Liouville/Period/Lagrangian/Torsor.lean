@@ -146,6 +146,18 @@ abbrev fiberAddTorsor (b : B) :
     exact (congrArg Neg.neg ((h.quotientPeriodLatticeHomeomorph hσc b x).symm_apply_apply _)).trans
       (neg_neg q)
 
+/-- For `fiberAddTorsor`, the class `[ξ]` moves a point `x` of the fibre to `(-ξ) • x`. -/
+@[simp]
+theorem fiberAddTorsor_vadd_mk (ξ : TangentSpace J b →L[ℝ] ℝ) (x : π ⁻¹' {b}) :
+    (letI := h.fiberAddTorsor hσc b;
+      (QuotientAddGroup.mk ξ : (TangentSpace J b →L[ℝ] ℝ) ⧸ h.periodLatticeFamily hσc b) +ᵥ x) =
+      h.fiberAction hσc b (-ξ) x := by
+  -- The same statement in `(F →L[ℝ] ℝ) ⧸ Λ_b`, the type of the identification with the fibre.
+  have key (η : F →L[ℝ] ℝ) : h.quotientPeriodLatticeHomeomorph hσc b x
+      (-(η : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b)) = h.fiberAction hσc b (-η) x := by
+    rw [← QuotientAddGroup.mk_neg, quotientPeriodLatticeHomeomorph_mk]
+  exact key ξ
+
 /-- The difference of two points for `fiberAddTorsor` is `fiberVSub`. -/
 @[simp]
 theorem fiberAddTorsor_vsub (x' x : π ⁻¹' {b}) :
@@ -214,7 +226,8 @@ private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b)
           contMDiff_subtypeVal σ) (h.restrictSection hs b)
         (mfderiv J I (h.restrictSection hs) b v) (mfderiv J I (h.restrictSection hs) b w) =
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) := by
-  have hcomp : Subtype.val ∘ h.restrictSection hs = s ∘ Subtype.val := funext fun _ ↦ rfl
+  have hcomp : Subtype.val ∘ h.restrictSection hs = s ∘ Subtype.val :=
+    funext fun b ↦ h.coe_restrictSection hs b
   rw [SmoothTwoForm.eval₂_mpullback_subtype_val,
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp,
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp, coe_restrictSection]
@@ -276,12 +289,16 @@ private theorem exists_eventually_fiberVSub_eq_mk {s' : B → M} (hsm : ContMDif
         ((SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
           (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val).symm.trans
           (SmoothForm.degreeOneEquiv_apply_inj.2 hyγ')
-      -- Over `V`, `s' y` is `(-a_y) • s y`.
+      -- Over `V`, `s' y` is `(-a_y) • s y`; `coe_restrictSection` reads the restricted sections
+      -- as `s` and `s'`.
       have hy1 : (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ :
           M) = s' y :=
-        (h.coe_fiberAction_restrictPreimage hσc V y _ _).symm.trans (congrArg Subtype.val
-          ((h'.sectionMap_mk hσc' (h.proj_restrictSection hs) y _).symm.trans
-            ((h'.sectionMapGraph_apply hσc' (h.proj_restrictSection hs) a y).symm.trans hy.1)))
+        (congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
+          (Subtype.ext (h.coe_restrictSection hs y))).symm.trans <|
+        (h.coe_fiberAction_restrictPreimage hσc V y _ _).symm.trans <|
+          (congrArg Subtype.val ((h'.sectionMap_mk hσc' (h.proj_restrictSection hs) y _).symm.trans
+            ((h'.sectionMapGraph_apply hσc' (h.proj_restrictSection hs) a y).symm.trans
+              hy.1))).trans (h.coe_restrictSection hs' y)
       refine (h.fiberVSub_eq_mk_iff hσc).2 (Subtype.ext ?_)
       rw [hγa]
       exact hy1

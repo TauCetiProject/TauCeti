@@ -129,7 +129,7 @@ variable {V : Opens B} {s : B → M}
 /-- **A section of `π` over `V` as a section of the restriction.** A map `s` with `π (s b) = b` for
 `b ∈ V`, read as a map `V → π⁻¹(V)`, a section of the restriction `π⁻¹(V) → V` of `π`
 (`IsLagrangianTorusFibration.restrictPreimage`). -/
-@[expose] def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     V.comap ⟨π, h.contMDiff.continuous⟩ :=
   ⟨s b, Opens.mem_comap.2 (by rw [ContinuousMap.coe_mk, hs b b.property]; exact b.property)⟩
 
@@ -138,7 +138,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsMan
 @[simp]
 theorem coe_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
     (h.restrictSection hs b : M) = s b :=
-  rfl
+  (rfl)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
 /-- `restrictSection hs` is a section of the restriction `π⁻¹(V) → V` of `π`. -/
