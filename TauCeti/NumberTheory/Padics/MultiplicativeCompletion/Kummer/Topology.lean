@@ -82,7 +82,8 @@ is determined by its discrete cohomology coordinate. -/
 theorem continuous_padicKummerEquiv_symm (hp : IsUnit (p : K)) :
     Continuous (padicKummerEquiv p K hp).symm := by
   suffices hc : Continuous (fun y : kummerH1Limit p K ↦
-      ((padicKummerEquiv p K hp).symm y).toMul.val) from continuous_induced_rng.2 hc
+      ((padicKummerEquiv p K hp).symm y).toMul.val) from
+    continuous_ofMul.comp (continuous_induced_rng.2 hc)
   apply continuous_pi
   intro m
   have hc : Continuous fun y : kummerH1Limit p K ↦ y.val m :=

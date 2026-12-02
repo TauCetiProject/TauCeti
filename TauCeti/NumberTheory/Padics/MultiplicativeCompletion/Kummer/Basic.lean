@@ -54,7 +54,7 @@ cohomology of `ℤ_p(1) = lim_m μ_{p^m}` to the inverse limit of the finite-lev
 
 ## Main results
 
-* `TauCeti.discreteH1Equiv_comp_kummerH1Transition`: the transition maps are induced by the
+* `TauCeti.discreteH1Equiv_kummerH1Transition`: the transition maps are induced by the
   power maps on coefficients.
 * `TauCeti.kummerH1Transition_kummerMap`: the transition maps change the level of Kummer
   classes.
@@ -109,12 +109,13 @@ abbrev kummerH1Limit :
 
 /-- The transition map `TauCeti.kummerH1Transition` is the map induced on `H¹` by the power map
 `TauCeti.kummerCoeffPow` on coefficients. -/
-theorem discreteH1Equiv_comp_kummerH1Transition (m : ℕ) :
-    (discreteH1Equiv _ _).toAddMonoidHom.comp (kummerH1Transition p K m) =
-      (explicitCoeff1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))
-        (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology).comp
-          (discreteH1Equiv _ _).toAddMonoidHom := by
-  ext x
+@[simp]
+theorem discreteH1Equiv_kummerH1Transition (m : ℕ)
+    (x : DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))) :
+    discreteH1Equiv _ _ (kummerH1Transition p K m x) =
+      explicitCoeff1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))
+        (kummerCoeffPow K (pow_dvd_pow p m.le_succ)) continuous_of_discreteTopology
+          (discreteH1Equiv _ _ x) := by
   simp only [AddMonoidHom.comp_apply, kummerH1Transition, AddEquiv.toAddMonoidHom_eq_coe,
     AddMonoidHom.coe_ofClass, AddEquiv.apply_symm_apply]
 
@@ -128,9 +129,9 @@ theorem kummerH1Transition_kummerMap (hp : IsUnit (p : K)) (m : ℕ) (a : Kˣ) :
           (Multiplicative.toAdd (kummerMap K (p ^ (m + 1)) (hp.natCast_pow (m + 1)) a))) =
       (discreteH1Equiv _ _).symm
         (Multiplicative.toAdd (kummerMap K (p ^ m) (hp.natCast_pow m) a)) := by
-  simp only [kummerH1Transition, AddMonoidHom.comp_apply, AddEquiv.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_ofClass, AddEquiv.apply_symm_apply]
-  exact congrArg (discreteH1Equiv _ _).symm (explicitCoeff1_kummerCoeffPow_kummerMap _ _ a)
+  apply (discreteH1Equiv _ _).injective
+  simp only [discreteH1Equiv_kummerH1Transition, AddEquiv.apply_symm_apply]
+  exact explicitCoeff1_kummerCoeffPow_kummerMap _ _ a
 
 /-! ### The limit Kummer map -/
 
