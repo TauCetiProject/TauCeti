@@ -177,6 +177,7 @@ theorem sum_standardWeights : ∑ y ∈ standardWeights.{u} n, y = 0 := by
     sum_signedCoordinateVectors, map_zero]
 
 /-- **The Weyl group of `Sp₂ₙ` permutes the weights of its standard representation.** -/
+@[simp]
 theorem weylGroup_smul_mem_standardWeights_iff (w : (diagonalRootDatum.{u} n).weylGroup)
     {y : ULift.{u} (Fin n) →₀ ℤ} :
     w • y ∈ standardWeights.{u} n ↔ y ∈ standardWeights.{u} n := by
@@ -196,6 +197,12 @@ lattice of its diagonal torus. This lattice is the cocharacter lattice of the di
 `Sp₂ₙ`, of which `SO_{2n+1}` is the dual group. -/
 def soOddStandardWeights : Finset (ULift.{u} (Fin n) → ℤ) :=
   insert 0 (signedCoordinateVectors (ULift.{u} (Fin n)))
+
+variable (n) in
+/-- The standard weights of `SO_{2n+1}` are `0` together with the signed coordinate vectors. -/
+theorem soOddStandardWeights_def :
+    soOddStandardWeights.{u} n = insert 0 (signedCoordinateVectors (ULift.{u} (Fin n))) :=
+  (rfl)
 
 /-- The zero character is a standard weight of `SO_{2n+1}`. -/
 @[simp]
@@ -242,6 +249,7 @@ theorem sum_soOddStandardWeights : ∑ y ∈ soOddStandardWeights.{u} n, y = 0 :
 
 /-- **The Weyl group of `SO_{2n+1}` permutes the weights of its standard representation.** Its
 reflections are the coreflections of `Sp₂ₙ`. -/
+@[simp]
 theorem weylGroup_smul_mem_soOddStandardWeights_iff (w : (soOddRootDatum.{u} n).weylGroup)
     {y : ULift.{u} (Fin n) → ℤ} :
     w • y ∈ soOddStandardWeights.{u} n ↔ y ∈ soOddStandardWeights.{u} n := by

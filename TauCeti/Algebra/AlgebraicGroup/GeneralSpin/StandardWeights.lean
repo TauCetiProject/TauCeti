@@ -226,6 +226,7 @@ theorem gspRootDatum_reflection_fst (i : GLSymplecticFin.RootSubgroupIndex n)
     flip_soOddRootDatum]
 
 /-- **The Weyl group of `GSp₂ₙ` permutes the weights of its standard representation.** -/
+@[simp]
 theorem weylGroup_smul_mem_gspStandardWeights_iff (w : (gspRootDatum.{u} n).weylGroup)
     {x : (ULift.{u} (Fin n) →₀ ℤ) × ℤ} :
     w • x ∈ gspStandardWeights.{u} n ↔ x ∈ gspStandardWeights.{u} n := by
@@ -245,6 +246,12 @@ variable (n) in
 being `ℤε₀`: the weights `TauCeti.similitudeStandardWeights` for `ι = Fin n`. -/
 def gsoStandardWeights : Finset ((Fin n → ℤ) × ℤ) :=
   similitudeStandardWeights (Fin n)
+
+variable (n) in
+/-- The standard weights of `GSO₂ₙ` are the weights `TauCeti.similitudeStandardWeights` for
+`ι = Fin n`. -/
+theorem gsoStandardWeights_def : gsoStandardWeights n = similitudeStandardWeights (Fin n) :=
+  (rfl)
 
 /-- The standard weights of `GSO₂ₙ` are the characters `(εₐ, 0)` and `(-εₐ, 1)`. -/
 theorem mem_gsoStandardWeights {x : (Fin n → ℤ) × ℤ} :
@@ -291,6 +298,7 @@ theorem gsoRootDatum_reflection_fst (x : DynkinType.TypeDRoot n) (y : (Fin n →
     DynkinType.flip_typeDClassicalRootDatum]
 
 /-- **The Weyl group of `GSO₂ₙ` permutes the weights of its standard representation.** -/
+@[simp]
 theorem weylGroup_smul_mem_gsoStandardWeights_iff (w : (gsoRootDatum n).weylGroup)
     {x : (Fin n → ℤ) × ℤ} :
     w • x ∈ gsoStandardWeights n ↔ x ∈ gsoStandardWeights n := by

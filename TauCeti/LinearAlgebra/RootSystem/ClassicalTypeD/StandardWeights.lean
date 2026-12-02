@@ -60,6 +60,11 @@ variable (n : ℕ)
 def typeDClassicalStandardWeights : Finset (Fin n → ℤ) :=
   signedCoordinateVectors (Fin n)
 
+/-- The standard weights of `SO_{2n}` are the signed coordinate vectors. -/
+theorem typeDClassicalStandardWeights_def :
+    typeDClassicalStandardWeights n = signedCoordinateVectors (Fin n) :=
+  (rfl)
+
 variable {n}
 
 /-- The standard weights of `SO_{2n}` are the vectors `eₐ` and `-eₐ`. -/
@@ -110,6 +115,7 @@ theorem dotProduct_self_typeDClassicalRootDatum_reflection (x : TypeDRoot n) (y 
   simpa only [vecMul_one, typeDClassicalRootDatum_reflection_apply] using h
 
 /-- **The Weyl group of `SO_{2n}` permutes the weights of its standard representation.** -/
+@[simp]
 theorem weylGroup_smul_mem_typeDClassicalStandardWeights_iff
     (w : (typeDClassicalRootDatum n).weylGroup) {y : Fin n → ℤ} :
     w • y ∈ typeDClassicalStandardWeights n ↔ y ∈ typeDClassicalStandardWeights n := by
