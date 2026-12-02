@@ -31,7 +31,8 @@ almost complex structure `J_N = TauCeti.normalModelStructure` of `D_C` is the ca
 curve. Over `U`, its integers are the zero charges `ContinuousMap.zeroCharge` of the
 function `(y, w) ↦ P_y(w)` on `U × ℂ`, whose zero set is `Z ∩ (U × ℂ)`: the number of zeros of
 `P_y(w)` along a disc, counted with their topological multiplicities. This file proves that these
-integers are positive on `J_N`-holomorphic discs meeting `Z`, collisions of the roots included.
+integers are positive on `C¹` `J_N`-holomorphic discs meeting `Z` with compact preimage of `Z`,
+collisions of the roots included.
 
 **The `\bar∂`-equation along a disc.** Let `u = (f, g)` be a `J_N`-holomorphic disc, so that `f` is
 holomorphic and `\bar∂ g + \bar f' (ν(f) g + μ(f) \bar g) = 0`. Then `Φ(z) = P_{f(z)}(g(z))`
