@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Discrete
 
 import Mathlib.RingTheory.RingHom.FiniteType
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyOfFiniteType.Local
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 
 /-!
@@ -31,7 +32,8 @@ restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves
 * `LocallyOfFiniteType.exists_complete_openImmersion_chart`,
   `locallyOfFiniteType_of_forall_openImmersion_sq`,
   `LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization`.
-* `LocallyOfFiniteType.comp`, `.isMultiplicative`, `.of_comp`, `.restrict`.
+* `LocallyOfFiniteType.comp`, `.isMultiplicative`, `.of_comp`, `.restrict`,
+  `locallyOfFiniteType_iff_of_iSup_eq_top_source`.
 * `locallyOfFiniteType_comapOfPresentation`, `locallyOfFiniteType_comapOfPair`,
   `LocallyOfFiniteType.finiteType_of_discreteTopology`,
   `locallyOfFiniteType_comapOfPair_discrete_iff`.
@@ -194,6 +196,13 @@ theorem LocallyOfFiniteType.restrict {U V : AdicSpace.{u}} {iU : U ⟶ X} {iV : 
     (hcomm : g ≫ iV = iU ≫ f) (hf : LocallyOfFiniteType f) : LocallyOfFiniteType g :=
   LocallyOfFiniteType.of_comp (g := iV)
     (hcomm ▸ (LocallyOfFiniteType.of_isOpenImmersion iU).comp hf)
+
+/-- **Open-cover descent on the source for `LocallyOfFiniteType`**. -/
+theorem locallyOfFiniteType_iff_of_iSup_eq_top_source {f : X ⟶ Y} {ι : Type*}
+    (U : ι → Opens X.obj) (hU : iSup U = ⊤) :
+    LocallyOfFiniteType f ↔ ∀ i, LocallyOfFiniteType (X.ofRestrict (U i) ≫ f) := by
+  simp only [locallyOfFiniteType_iff, ObjectProperty.FullSubcategory.comp_hom, ofRestrict_hom]
+  exact PreAdicSpace.locallyOfFiniteType_iff_of_iSup_eq_top_source U hU
 
 end OpenImmersionCharts
 

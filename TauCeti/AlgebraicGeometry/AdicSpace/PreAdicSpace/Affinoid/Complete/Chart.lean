@@ -89,13 +89,6 @@ theorem ofCompletion_pair_plus :
       P.completedPlusSubring S.plus ({1} : Finset A) 1 L hden :=
   ofRationalLocalization_pair_plus ..
 
-/-- The structure morphism of `ofCompletion` is surjective on underlying points. -/
-@[simp] theorem range_ofCompletion_hom_base :
-    Set.range (ofCompletion P hP hsheaf).hom.base = Set.univ := by
-  rw [ofCompletion_hom]
-  exact (range_toRationalLocalizationComap_base P hP hsheaf (𝟙 _) ({1} : Finset A) 1
-    (by simp)).trans (by rw [spaBasicOpen_singleton_one, Opens.coe_top]; rfl)
-
 /-- The structure morphism of `ofCompletion` is an isomorphism of pre-adic spaces. -/
 instance isIso_ofCompletion_hom : IsIso (ofCompletion P hP hsheaf).hom := by
   let L := Localization.Away (1 : A)

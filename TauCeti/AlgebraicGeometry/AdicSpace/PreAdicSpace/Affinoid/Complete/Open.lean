@@ -249,12 +249,6 @@ theorem compOpenImmersion_hom_base {X Y : PreAdicSpace.{u}} (C : CompleteAffinoi
   (congrArg (fun m : C.space ⟶ Y ↦ m.base x) (compOpenImmersion_hom C g)).trans
     (PreAdicSpace.comp_base_apply C.hom g x)
 
-/-- Postcomposing the target chart with an open immersion `g` leaves `pairComap` unchanged. -/
-theorem compOpenImmersion_pairComap_left {X Y Y' : PreAdicSpace.{u}}
-    (CY : CompleteAffinoidOpen Y) (CX : CompleteAffinoidOpen X) (g : Y ⟶ Y')
-    [IsOpenImmersion g] (φ : Pair.Hom CY.pair CX.pair) :
-    (CY.compOpenImmersion g).pairComap CX φ = CY.pairComap CX φ := rfl
-
 /-- A commuting square with source chart `CX.compOpenImmersion g` and morphism `f : X' ⟶ Z`
 is equivalent to the corresponding square for `CX` and `g ≫ f`. -/
 theorem pairComap_compOpenImmersion_right_eq_comp_iff {X X' Y Z : PreAdicSpace.{u}}
