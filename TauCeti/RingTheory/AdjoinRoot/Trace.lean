@@ -1,0 +1,198 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Trace.Defs
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
+import TauCeti.RingTheory.AdjoinRoot.Charpoly
+
+/-!
+# Traces in the algebra of an adjoined root
+
+Let `g` be a monic polynomial of degree `e` over a commutative ring `R`. The algebra
+`AdjoinRoot g = R[X] ⧸ (g)` is free of rank `e` over `R`, and multiplication by its root `α` has
+characteristic polynomial `g`. Over a field in which `g` splits, the trace of `f(α)` is therefore
+the sum `∑ f(β)` over the roots `β` of `g`, counted with multiplicity, and the traces
+`p_j = Tr(α ^ j)` are the power sums of those roots. This file proves the consequences of that
+description directly over `R`, through the characteristic polynomial, without choosing roots:
+
+* the trace is additive along products, `Tr_{gh}(f) = Tr_g(f) + Tr_h(f)` for monic `g` and `h`,
+  because multiplication by the root of `g h` and the direct sum of the multiplications by the
+  roots of `g` and of `h` have the same characteristic polynomial `g h`;
+* `Tr_{X - c}(f) = f(c)`;
+* **Newton's identities** determine `p_r` from the coefficients of `X ^ (e - 1), …, X ^ (e - r)` in
+  `g`, and `p_r` depends on the last of them through the term `-r · g_(e - r)`. So if two monic
+  polynomials of degree `e` agree in the coefficients of `X ^ (e - i)` for `0 < i < r`, their
+  traces `p_j` agree for `j < r`, and their traces `p_r` differ by `-r` times the difference of
+  their coefficients of `X ^ (e - r)`.
+
+The last statement is what makes the sums of an additive character over the traces `Tr_g(f)`,
+for `g` running through the monic polynomials of a fixed large degree, vanish when the degree of
+`f` is prime to the characteristic: changing one coefficient of `g` translates the trace.
+
+## Main results
+
+* `AdjoinRoot.trace_mk_eq_sum`: `Tr_g(f) = ∑ f_i p_i`.
+* `AdjoinRoot.trace_root_pow_mul`, `AdjoinRoot.trace_mk_mul`: additivity along products of monic
+  polynomials.
+* `AdjoinRoot.trace_mk_X_sub_C`: `Tr_{X - c}(f) = f(c)`.
+* `AdjoinRoot.trace_root_pow_sub_trace_root_pow`, `AdjoinRoot.trace_mk_sub_trace_mk`: the change
+  of the traces under a change of the coefficient of `X ^ (e - r)`.
+
+## References
+
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford (1995), Ch. I,
+  §2 (Newton's identities).
+-/
+
+public section
+
+open Polynomial Finset
+
+namespace AdjoinRoot
+
+variable {R : Type*} [CommRing R]
+
+/-- The trace of `f` in `AdjoinRoot g` is `∑ i, f_i · Tr(α ^ i)`, for any bound `N` on the number
+of coefficients of `f`. -/
+theorem trace_mk_eq_sum (g : R[X]) {f : R[X]} {N : ℕ} (hN : f.natDegree < N) :
+    Algebra.trace R (AdjoinRoot g) (mk g f) =
+      ∑ i ∈ range N, f.coeff i * Algebra.trace R (AdjoinRoot g) (root g ^ i) := by
+  rw [← aeval_eq, aeval_eq_sum_range' hN, map_sum]
+  simp [smul_eq_mul]
+
+/-- The traces of the powers of the adjoined root are additive along products of monic
+polynomials: `Tr_{gh}(α ^ j) = Tr_g(α ^ j) + Tr_h(α ^ j)`. -/
+theorem trace_root_pow_mul {g h : R[X]} (hg : g.Monic) (hh : h.Monic) (j : ℕ) :
+    Algebra.trace R (AdjoinRoot (g * h)) (root (g * h) ^ j) =
+      Algebra.trace R (AdjoinRoot g) (root g ^ j) +
+        Algebra.trace R (AdjoinRoot h) (root h ^ j) := by
+  have := hg.free_adjoinRoot
+  have := hg.finite_adjoinRoot
+  have := hh.free_adjoinRoot
+  have := hh.finite_adjoinRoot
+  have := (hg.mul hh).free_adjoinRoot
+  have := (hg.mul hh).finite_adjoinRoot
+  -- Multiplication by the root of `g * h` and the direct sum `A ⊕ B` of the multiplications by the
+  -- roots of `g` and of `h` both have characteristic polynomial `g * h`, so the traces of their
+  -- powers agree.
+  set A := Algebra.lmul R (AdjoinRoot g) (root g)
+  set B := Algebra.lmul R (AdjoinRoot h) (root h)
+  have hchar : (Algebra.lmul R (AdjoinRoot (g * h)) (root (g * h))).charpoly =
+      (A.prodMap B).charpoly := by
+    rw [LinearMap.charpoly_prodMap, charpoly_lmul_root hg, charpoly_lmul_root hh,
+      charpoly_lmul_root (hg.mul hh)]
+  have hpow : (A.prodMap B) ^ j = (A ^ j).prodMap (B ^ j) := by
+    induction j with
+    | zero => exact LinearMap.prodMap_one.symm
+    | succ j ih => rw [pow_succ, pow_succ, pow_succ, ih, LinearMap.prodMap_mul]
+  simp only [Algebra.trace_apply, map_pow]
+  rw [LinearMap.trace_pow_eq_of_charpoly_eq hchar j, hpow, LinearMap.trace_prodMap']
+
+/-- **Additivity of the trace along products.** For monic `g` and `h`, the trace of `f` in
+`AdjoinRoot (g * h)` is the sum of its traces in `AdjoinRoot g` and in `AdjoinRoot h`. -/
+theorem trace_mk_mul {g h : R[X]} (hg : g.Monic) (hh : h.Monic) (f : R[X]) :
+    Algebra.trace R (AdjoinRoot (g * h)) (mk (g * h) f) =
+      Algebra.trace R (AdjoinRoot g) (mk g f) + Algebra.trace R (AdjoinRoot h) (mk h f) := by
+  simp only [trace_mk_eq_sum _ (Nat.lt_succ_self f.natDegree), trace_root_pow_mul hg hh, mul_add,
+    sum_add_distrib]
+
+/-- The trace of `f` in `AdjoinRoot (X - C c) ≅ R` is `f(c)`. -/
+@[simp]
+theorem trace_mk_X_sub_C (c : R) (f : R[X]) :
+    Algebra.trace R (AdjoinRoot (X - C c)) (mk (X - C c) f) = f.eval c := by
+  nontriviality R
+  have := (monic_X_sub_C c).free_adjoinRoot
+  have hmk : mk (X - C c) f = algebraMap R (AdjoinRoot (X - C c)) (f.eval c) := by
+    rw [algebraMap_eq, ← mk_C, mk_eq_mk]
+    exact X_sub_C_dvd_sub_C_eval
+  rw [hmk, Algebra.trace_algebraMap, (powerBasis' (monic_X_sub_C c)).finrank, powerBasis'_dim,
+    natDegree_X_sub_C, one_smul]
+
+/-- **Newton's identities** for the traces `p_j = Tr(α ^ j)` in `AdjoinRoot g`, `g` monic of degree
+`e`: for `0 < r ≤ e`, the coefficients of `X ^ (e - i)` in `g` satisfy
+`r · g_(e - r) = -(g_(e - r + 1) p_1 + ⋯ + g_(e - 1) p_(r - 1) + p_r)`. -/
+theorem mul_coeff_natDegree_sub_eq_neg_sum_trace {g : R[X]} (hg : g.Monic) {r : ℕ}
+    (hr : r ≤ g.natDegree) :
+    (r : R) * g.coeff (g.natDegree - r) =
+      -∑ j ∈ range r, g.coeff (g.natDegree - (r - (j + 1))) *
+        Algebra.trace R (AdjoinRoot g) (root g ^ (j + 1)) := by
+  have := hg.free_adjoinRoot
+  have := hg.finite_adjoinRoot
+  have h := LinearMap.mul_coeff_reverse_charpoly_eq_neg_sum
+    (Algebra.lmul R (AdjoinRoot g) (root g)) r
+  simp only [charpoly_lmul_root hg, coeff_reverse, revAt_le hr, ← map_pow,
+    ← Algebra.trace_apply] at h
+  rw [h]
+  congr 1
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [revAt_le (by omega)]
+
+/-- **The variation of the traces of the powers of the root.** Let `g` and `g'` be monic of the
+same degree `e`, and `r ≤ e`. If they have the same coefficients of `X ^ (e - i)` for `0 < i < r`,
+then `Tr_{g'}(α ^ r) - Tr_g(α ^ r) = -r (g'_(e - r) - g_(e - r))`. In particular the traces of
+`α ^ j` agree for `j < r`. -/
+theorem trace_root_pow_sub_trace_root_pow {g g' : R[X]} (hg : g.Monic) (hg' : g'.Monic)
+    (hdeg : g'.natDegree = g.natDegree) {r : ℕ} (hr : r ≤ g.natDegree)
+    (hcoeff : ∀ i, 0 < i → i < r → g'.coeff (g.natDegree - i) = g.coeff (g.natDegree - i)) :
+    Algebra.trace R (AdjoinRoot g') (root g' ^ r) - Algebra.trace R (AdjoinRoot g) (root g ^ r) =
+      -r * (g'.coeff (g.natDegree - r) - g.coeff (g.natDegree - r)) := by
+  induction r using Nat.strong_induction_on with
+  | _ r ih =>
+  obtain _ | s := r
+  · -- `Tr(1)` is the rank `e` in both algebras.
+    nontriviality R
+    have := hg.free_adjoinRoot
+    have := hg'.free_adjoinRoot
+    rw [pow_zero, pow_zero, ← map_one (algebraMap R (AdjoinRoot g')),
+      ← map_one (algebraMap R (AdjoinRoot g)), Algebra.trace_algebraMap, Algebra.trace_algebraMap,
+      (powerBasis' hg').finrank, (powerBasis' hg).finrank, powerBasis'_dim, powerBasis'_dim, hdeg]
+    simp
+  -- The traces of `α ^ (j + 1)`, `j < s`, agree by induction, and so do the coefficients of
+  -- `X ^ (e - (s - j))` in Newton's identity of degree `s + 1`; its last term is `p_(s + 1)`.
+  have hlow : ∀ j ∈ range s, g'.coeff (g.natDegree - (s + 1 - (j + 1))) *
+      Algebra.trace R (AdjoinRoot g') (root g' ^ (j + 1)) =
+      g.coeff (g.natDegree - (s + 1 - (j + 1))) *
+        Algebra.trace R (AdjoinRoot g) (root g ^ (j + 1)) := by
+    intro j hj
+    have hj := mem_range.1 hj
+    have hrec := ih (j + 1) (by omega) (by omega) fun i hi hij ↦ hcoeff i hi (by omega)
+    rw [hcoeff (j + 1) (by omega) (by omega), sub_self, mul_zero, sub_eq_zero] at hrec
+    rw [hrec, hcoeff (s + 1 - (j + 1)) (by omega) (by omega)]
+  have h := mul_coeff_natDegree_sub_eq_neg_sum_trace hg hr
+  have h' := mul_coeff_natDegree_sub_eq_neg_sum_trace hg' (hdeg ▸ hr)
+  rw [hdeg, sum_range_succ, sum_congr rfl hlow] at h'
+  rw [sum_range_succ] at h
+  simp only [Nat.sub_self, Nat.sub_zero, ← hdeg, coeff_natDegree, hg'.leadingCoeff] at h'
+  simp only [Nat.sub_self, Nat.sub_zero, coeff_natDegree, hg.leadingCoeff] at h
+  rw [hdeg] at h'
+  linear_combination h' - h
+
+/-- **The variation of the trace of `f`.** Let `g` and `g'` be monic of the same degree `e`, let
+`n ≤ e`, and let `f` have degree at most `n`. If `g` and `g'` have the same coefficients of
+`X ^ (e - i)` for `0 < i < n`, then
+`Tr_{g'}(f) - Tr_g(f) = -(n f_n) (g'_(e - n) - g_(e - n))`. -/
+theorem trace_mk_sub_trace_mk {g g' : R[X]} (hg : g.Monic) (hg' : g'.Monic)
+    (hdeg : g'.natDegree = g.natDegree) {f : R[X]} {n : ℕ} (hn : n ≤ g.natDegree)
+    (hf : f.natDegree ≤ n)
+    (hcoeff : ∀ i, 0 < i → i < n → g'.coeff (g.natDegree - i) = g.coeff (g.natDegree - i)) :
+    Algebra.trace R (AdjoinRoot g') (mk g' f) - Algebra.trace R (AdjoinRoot g) (mk g f) =
+      -(n * f.coeff n) * (g'.coeff (g.natDegree - n) - g.coeff (g.natDegree - n)) := by
+  have hN : f.natDegree < n + 1 := Nat.lt_succ_of_le hf
+  rw [trace_mk_eq_sum g' hN, trace_mk_eq_sum g hN, ← sum_sub_distrib, sum_range_succ,
+    sum_eq_zero fun i hi ↦ ?_]
+  · rw [← mul_sub, trace_root_pow_sub_trace_root_pow hg hg' hdeg hn hcoeff]
+    ring
+  · have hi := mem_range.1 hi
+    rw [← mul_sub, trace_root_pow_sub_trace_root_pow hg hg' hdeg (by omega)
+      fun j hj hji ↦ hcoeff j hj (by omega)]
+    rcases Nat.eq_zero_or_pos i with rfl | hi0
+    · simp
+    · rw [hcoeff i hi0 hi, sub_self, mul_zero, mul_zero]
+
+end AdjoinRoot
