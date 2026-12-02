@@ -11,21 +11,24 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 /-!
 # Double counting of weighted sample totals
 
-A value `a` in a semiring `R` is a **weighted sample total** (`TauCeti.IsWeightedSampleTotal`)
-for `F : P → R` and a kernel `K : P → P → R` with weight `c : R` if there is `w : P →₀ R` such
-that `a = Finsupp.linearCombination R F w` and `Finsupp.linearCombination R (K · y) w = c` for
-every `y : P` satisfying `∀ x, K x y ≠ 0 → F x ≠ 0`.
+In trace-identity and base-change arguments, one often compares a total `a` on a space `P` with a
+total `b` on a space `Q` without constructing a direct bijection between `P` and `Q`. Instead, one
+introduces a finitely supported **weight function** `w : P →₀ R` whose `K`-marginals are equal to a
+constant `c` (the **marginal constant**) on all admissible targets `y`, and records the `F`-total
+`a = Finsupp.linearCombination R F w`. Such a pair `(c, a)` satisfies
+`TauCeti.IsWeightedSampleTotal K F c a`.
 
-Over a commutative semiring `R`, if `(K, F, c, a)` on `P` and `(K', F', d, b)` on `Q` are related
-by `m : P → Q` such that `F' y = F x` whenever `F x ≠ 0` and `K' y (m x) ≠ 0`, and every `y` with
-`F' y ≠ 0` has some `z : P` with `K x z = K' y (m x)` for `F x ≠ 0` and `K x z = 0` for
-`F x = 0`, then double counting yields `b * c = d * a`.
+Over a commutative semiring `R`, if `(K, F, c, a)` on `P` and `(K', F', d, b)` on `Q` are linked
+by a map `m : P → Q` such that `F' y = F x` whenever `F x ≠ 0` and `K' y (m x) ≠ 0`, and every `y`
+with `F' y ≠ 0` has some `z : P` with `K x z = K' y (m x)` for `F x ≠ 0` and `K x z = 0` for
+`F x = 0`, then double counting (`TauCeti.IsWeightedSampleTotal.mul_eq_mul`) yields `b * c = d * a`,
+allowing downstream proofs to deduce equality of totals (or of normalized totals) across `m`.
 
 ## Main definitions and results
 
 * `TauCeti.IsWeightedSampleTotal`, `TauCeti.isWeightedSampleTotal_iff`,
-  `TauCeti.IsWeightedSampleTotal.intro`: weighted sample total of `F` with kernel `K` and weight
-  `c`, its unfolding equivalence, and constructor.
+  `TauCeti.IsWeightedSampleTotal.intro`: weighted sample total of `F` with kernel `K` and marginal
+  constant `c`, its unfolding equivalence, and constructor.
 * `TauCeti.IsWeightedSampleTotal.zero`, `add`, `mul_left`: closure properties.
 * `TauCeti.IsWeightedSampleTotal.mul_eq_mul`: double counting identity `b * c = d * a`.
 * `TauCeti.IsWeightedSampleTotal.mul_eq_mul_of_bijOn`: `Set.ncard` / `Set.BijOn` specialization.
@@ -48,9 +51,9 @@ section Semiring
 variable {P R : Type*} [Semiring R]
 
 /-- A value `a : R` is a weighted sample total for `F : P → R` and a kernel `K : P → P → R` with
-weight `c : R` if some `w : P →₀ R` satisfies `a = Finsupp.linearCombination R F w` and
-`Finsupp.linearCombination R (K · y) w = c` for every `y : P` with
-`∀ x, K x y ≠ 0 → F x ≠ 0`. -/
+marginal constant `c : R` if some weight function `w : P →₀ R` satisfies
+`a = Finsupp.linearCombination R F w` and `Finsupp.linearCombination R (K · y) w = c` for every
+`y : P` with `∀ x, K x y ≠ 0 → F x ≠ 0`. -/
 def IsWeightedSampleTotal (K : P → P → R) (F : P → R) (c a : R) : Prop :=
   ∃ w : P →₀ R,
     a = Finsupp.linearCombination R F w ∧
@@ -71,13 +74,14 @@ theorem IsWeightedSampleTotal.intro {K : P → P → R} {F : P → R} {c a : R} 
     IsWeightedSampleTotal K F c a :=
   ⟨w, ha, hc⟩
 
-/-- Zero is a weighted sample total with weight `0`, witnessed by the zero weight function. -/
+/-- Zero is a weighted sample total with marginal constant `0`, witnessed by the zero weight
+function. -/
 @[simp]
 theorem IsWeightedSampleTotal.zero (K : P → P → R) (F : P → R) :
     IsWeightedSampleTotal K F 0 0 :=
   ⟨0, by simp, fun _ _ ↦ by simp⟩
 
-/-- Weighted sample totals are closed under addition of weights and totals. -/
+/-- Weighted sample totals are closed under addition of marginal constants and totals. -/
 theorem IsWeightedSampleTotal.add {K : P → P → R} {F : P → R} {c₁ c₂ a₁ a₂ : R}
     (h₁ : IsWeightedSampleTotal K F c₁ a₁) (h₂ : IsWeightedSampleTotal K F c₂ a₂) :
     IsWeightedSampleTotal K F (c₁ + c₂) (a₁ + a₂) := by
@@ -85,7 +89,7 @@ theorem IsWeightedSampleTotal.add {K : P → P → R} {F : P → R} {c₁ c₂ a
   obtain ⟨w₂, rfl, hw₂⟩ := h₂
   exact ⟨w₁ + w₂, by simp [map_add], fun y hy ↦ by simp [map_add, hw₁ y hy, hw₂ y hy]⟩
 
-/-- Left multiplication by `r : R` scales both the weight and the total. -/
+/-- Left multiplication by `r : R` scales both the marginal constant and the total. -/
 theorem IsWeightedSampleTotal.mul_left {K : P → P → R} {F : P → R} {c a : R}
     (h : IsWeightedSampleTotal K F c a) (r : R) :
     IsWeightedSampleTotal K F (r * c) (r * a) := by
