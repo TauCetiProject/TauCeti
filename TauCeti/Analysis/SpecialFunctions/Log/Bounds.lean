@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Elementary bounds for the real logarithm
@@ -65,6 +67,11 @@ In base two, the concave function `t ↦ logb 2 (1 + t)` lies above its chord fr
 base above `2`. It pays for the new edges when two fibres merge in the edge-isoperimetric
 inequality on the Boolean cube.
 
+For `x ≥ 0`, `log (1 + x)` lies below its cubic Taylor polynomial `x - x² / 2 + x³ / 3`
+(`Real.log_one_add_le_cubic`): the difference vanishes at `0` and has derivative
+`x³ / (1 + x) ≥ 0`. It turns the rate `x - log (1 + x)` of the upper chi-squared tail into the
+polynomial rate `x² / 2 - x³ / 3`.
+
 ## Main results
 
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
@@ -72,6 +79,7 @@ inequality on the Boolean cube.
 * `Real.two_fifths_lt_log_three_halves`: `2 / 5 < log (3 / 2)`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
 * `Real.log_le_mul_sub_log_sub_one`: `log x ≤ η * x - log η - 1` for `x > 0` and `η > 0`.
+* `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
 * `TauCeti.lt_log_three_halves`: `0.4054 < log (3 / 2)`.
 * `TauCeti.le_log_log_two` and `TauCeti.log_log_two_le`: `-0.366513 ≤ log (log 2) ≤ -0.366512`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
@@ -133,6 +141,30 @@ theorem log_le_mul_sub_log_sub_one {x η : ℝ} (hx : 0 < x) (hη : 0 < η) :
     log x ≤ η * x - log η - 1 := by
   have h := log_le_sub_one_of_pos (mul_pos hη hx)
   rw [log_mul hη.ne' hx.ne'] at h
+  linarith
+
+/-- For `x ≥ 0`, `log (1 + x)` is at most its cubic Taylor polynomial `x - x² / 2 + x³ / 3`. -/
+theorem log_one_add_le_cubic {x : ℝ} (hx : 0 ≤ x) :
+    log (1 + x) ≤ x - x ^ 2 / 2 + x ^ 3 / 3 := by
+  -- The difference vanishes at `0` and has derivative `t ^ 3 / (1 + t) ≥ 0` for `t ≥ 0`.
+  have hmono : MonotoneOn (fun t ↦ t - t ^ 2 / 2 + t ^ 3 / 3 - log (1 + t)) (Set.Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t ↦ t ^ 3 / (1 + t)) (convex_Ici 0)
+      (fun t ht ↦ ?_) (fun t ht ↦ ?_) (fun t ht ↦ ?_)
+    · have : 1 + t ≠ 0 := by linarith [Set.mem_Ici.1 ht]
+      fun_prop (disch := assumption)
+    · rw [interior_Ici] at ht
+      have h1 : 0 < 1 + t := by linarith [Set.mem_Ioi.1 ht]
+      have hd := ((((hasDerivAt_id' t).fun_sub ((hasDerivAt_pow 2 t).div_const 2)).fun_add
+        ((hasDerivAt_pow 3 t).div_const 3)).fun_sub (((hasDerivAt_id' t).const_add 1).log h1.ne'))
+      convert hd.hasDerivWithinAt using 1
+      field_simp
+      push_cast
+      ring
+    · rw [interior_Ici] at ht
+      have := Set.mem_Ioi.1 ht
+      positivity
+  have := hmono Set.self_mem_Ici hx hx
+  norm_num at this
   linarith
 
 /-- Near `1` from below the logarithm is controlled by the distance to `1`: for `1 / 2 ≤ x ≤ 1`,

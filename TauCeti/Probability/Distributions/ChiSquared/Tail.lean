@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.ChiSquared.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # Chi-squared tail bounds
@@ -43,6 +45,13 @@ Chernoff bound at `s = (1 - 1/β)/2`. These are the bounds behind the Johnson–
 in the proof of Dasgupta and Gupta, Lemma 2.2, where they are optimised in the same way. For
 `β ≤ 0` and `k > 0` the lower event is null; there the right-hand side involves Mathlib's
 conventions for `log`, and the bound carries no information.
+
+With the Johnson–Lindenstrauss exponent `g(ε) = ε² / 2 - ε³ / 3`, these give, for every `ε ≥ 0`,
+
+* `P(Z ≥ (1 + ε) k) ≤ exp (-k g(ε) / 2)` (`TauCeti.Probability.chiSquared_tail_upper_jl`);
+* `P(Z < (1 - ε) k) ≤ exp (-k g(ε) / 2)` (`TauCeti.Probability.chiSquared_tail_lower_jl`),
+
+by the estimates `ε - log (1 + ε) ≥ g(ε)` and `-ε - log (1 - ε) ≥ ε² / 2`.
 
 ## References
 
@@ -222,5 +231,48 @@ theorem chiSquared_tail_lower_rate {k β : ℝ} (hβ : β ≤ 1) :
     linarith
   rw [← chernoff_exponent_chiSquaredMeasure hk0 hβ0]
   exact measure_le_le_exp_cgf (X := id) _ hs hint
+
+/-- The upper chi-squared tail with the Johnson–Lindenstrauss exponent: for `Z` of law `χ²ₖ` and
+`ε ≥ 0`, `P(Z ≥ (1 + ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. The bound holds for every real `k`,
+trivially for `k < 0`. -/
+theorem chiSquared_tail_upper_jl {k ε : ℝ} (hε : 0 ≤ ε) :
+    (chiSquaredMeasure k).real {z | (1 + ε) * k ≤ z} ≤
+      exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp only [chiSquaredMeasure_of_neg hk, measureReal_zero]
+    positivity
+  refine (chiSquared_tail_upper_rate (by linarith)).trans (exp_le_exp.2 ?_)
+  -- `ε - log (1 + ε) ≥ ε² / 2 - ε³ / 3`.
+  have := log_one_add_le_cubic hε
+  have : k * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k * ((1 + ε) - 1 - log (1 + ε)) :=
+    mul_le_mul_of_nonneg_left (by linarith) hk
+  linarith
+
+/-- The lower chi-squared tail with the Johnson–Lindenstrauss exponent: for `Z` of law `χ²ₖ` and
+`ε ≥ 0`, `P(Z < (1 - ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. The bound holds for every real `k`,
+trivially for `k < 0`; for `ε ≥ 1` the event is null, since `Z ≥ 0` almost surely. -/
+theorem chiSquared_tail_lower_jl {k ε : ℝ} (hε : 0 ≤ ε) :
+    (chiSquaredMeasure k).real {z | z < (1 - ε) * k} ≤
+      exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp only [chiSquaredMeasure_of_neg hk, measureReal_zero]
+    positivity
+  have := isProbabilityMeasure_chiSquaredMeasure hk
+  rcases lt_or_ge ε 1 with hε1 | hε1
+  · refine (measureReal_mono fun z hz ↦ le_of_lt hz.out).trans
+      ((chiSquared_tail_lower_rate (β := 1 - ε) (by linarith)).trans (exp_le_exp.2 ?_))
+    -- `-ε - log (1 - ε) ≥ ε² / 2 ≥ ε² / 2 - ε³ / 3`.
+    have := Real.neg_log_one_sub_sub_sum_Icc_nonneg hε hε1 2
+    norm_num [Finset.sum_Icc_succ_top] at this
+    have : k * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k * ((1 - ε) - 1 - log (1 - ε)) :=
+      mul_le_mul_of_nonneg_left (by nlinarith [pow_nonneg hε 3]) hk
+    linarith
+  · -- The event lies in the null half-line `z < 0`.
+    have hnull : (chiSquaredMeasure k).real {z | z < (1 - ε) * k} = 0 := by
+      refine (measureReal_eq_zero_iff (measure_ne_top _ _)).2 <| measure_mono_null (fun z hz ↦ ?_)
+        (ae_iff.1 (ae_nonneg_chiSquaredMeasure k))
+      exact not_le.2 (hz.out.trans_le (mul_nonpos_of_nonpos_of_nonneg (by linarith) hk))
+    rw [hnull]
+    positivity
 
 end TauCeti.Probability
