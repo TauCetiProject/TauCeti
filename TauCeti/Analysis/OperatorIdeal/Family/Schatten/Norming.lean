@@ -75,6 +75,15 @@ theorem enorm_trace_comp_le_mul_nuclearENorm (X : F →L[𝕜] E) (B : E →L[�
     ‖(X ∘L B).trace‖ₑ ≤ ‖X‖ₑ * B.nuclearENorm :=
   (enorm_trace_le _).trans (by simpa using schattenGauge_comp_le_left 1 X B)
 
+omit [CompleteSpace F] in
+/-- A finite-rank `B` satisfying `p` contributes `|Tr (X B)|` to the supremum of `|Tr (X B)|`
+over finite-rank `B` satisfying `p`. -/
+private theorem enorm_trace_comp_le_iSup (X : F →L[𝕜] E) {p : (E →L[𝕜] F) → Prop}
+    {B : E →L[𝕜] F} (hrank : ∃ k : ℕ, B.rank ≤ k) (hB : p B) :
+    ‖(X ∘L B).trace‖ₑ ≤ ⨆ (B : E →L[𝕜] F) (_ : ∃ k : ℕ, B.rank ≤ k) (_ : p B),
+      ‖(X ∘L B).trace‖ₑ :=
+  le_iSup_of_le B (le_iSup_of_le hrank (le_iSup_of_le hB le_rfl))
+
 /-- **Norming the operator norm.** For a bounded `X`,
 `‖X‖ = sup { |Tr (X B)| : B of finite rank, ‖B‖₁ ≤ 1 }`. -/
 theorem enorm_eq_iSup_trace_comp (X : F →L[𝕜] E) :
@@ -102,16 +111,15 @@ theorem enorm_eq_iSup_trace_comp (X : F →L[𝕜] E) :
       rw [← ofReal_norm, norm_smul_inv_norm (norm_pos_iff.1 hXx), ENNReal.ofReal_one]
     rw [nuclearENorm_rankOne, hv, mul_one]
     simpa [← ofReal_norm] using hx.le
+  have hXv : ‖(X ∘L rankOne 𝕜 x v).trace‖ₑ = ENNReal.ofReal ‖X x‖ := by
+    simp [htrace, ← ofReal_norm]
   calc ‖X‖ₑ = ENNReal.ofReal ‖X‖ := (ofReal_norm X).symm
     _ ≤ ENNReal.ofReal (‖X x‖ + ε) := ENNReal.ofReal_le_ofReal (by linarith)
     _ = ‖(X ∘L rankOne 𝕜 x v).trace‖ₑ + ε := by
-        rw [ENNReal.ofReal_add hXx.le (NNReal.coe_nonneg ε), ENNReal.ofReal_coe_nnreal, htrace,
-          ← ofReal_norm,
-          RCLike.norm_ofReal, abs_of_pos hXx]
+        rw [ENNReal.ofReal_add hXx.le (NNReal.coe_nonneg ε), ENNReal.ofReal_coe_nnreal, hXv]
     _ ≤ _ := by
         gcongr
-        refine le_iSup_of_le (rankOne 𝕜 x v) (le_iSup_of_le ⟨1, ?_⟩ (le_iSup_of_le hB le_rfl))
-        exact_mod_cast rank_rankOne_le x v
+        exact enorm_trace_comp_le_iSup X ⟨1, by exact_mod_cast rank_rankOne_le x v⟩ hB
 
 /-- **Trace-norm bound for compact operators.** For a compact `T`, `‖T‖₁` is at most the
 supremum of `|Tr (T B)|` over finite-rank `B` with `‖B‖ ≤ 1`. -/
@@ -139,11 +147,11 @@ theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : F →L[𝕜] E
     rw [hTY, trace_eq_tsum_of_hasSum_rankOne (Summable.of_finite) (hasSum_fintype _),
       tsum_fintype, Finset.sum_coe_sort s (fun i ↦ ⟪f i, (σ i : 𝕜) • f i⟫_𝕜)]
     simp [inner_smul_right, inner_self_eq_norm_sq_to_K, hf.1]
-  refine le_iSup_of_le Y (le_iSup_of_le ⟨s.card, rank_sum_rankOne_le s e f⟩
-    (le_iSup_of_le (he.norm_sum_rankOne_le_one hf s) ?_))
-  rw [htrace, ← ofReal_norm, RCLike.norm_ofReal,
-    abs_of_nonneg (Finset.sum_nonneg fun i _ ↦ (hσ0 i).le),
-    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ (hσ0 i).le]
+  refine le_of_eq_of_le ?_ (enorm_trace_comp_le_iSup T ⟨s.card, rank_sum_rankOne_le s e f⟩
+    (he.norm_sum_rankOne_le_one hf s))
+  have hσ : ∀ i ∈ s, 0 ≤ σ i := fun i _ ↦ (hσ0 i).le
+  rw [htrace]
+  simp [-map_sum, Real.eNorm_of_nonneg (Finset.sum_nonneg hσ), ENNReal.ofReal_sum_of_nonneg hσ]
 
 /-- The trace norm of a compression `X P` to a finite-dimensional subspace is at most the
 supremum of `|Tr (X B)|` over finite-rank contractions `B`. -/
@@ -163,7 +171,7 @@ private theorem nuclearENorm_comp_starProjection_le (X : F →L[𝕜] E) (U : Su
   have hnorm : ‖P ∘L B‖ ≤ 1 := (opNorm_comp_le _ _).trans <| by
     simpa using mul_le_mul (Submodule.starProjection_norm_le U) hB (norm_nonneg _) zero_le_one
   rw [comp_assoc]
-  exact le_iSup_of_le (P ∘L B) (le_iSup_of_le ⟨k, hrank⟩ (le_iSup_of_le hnorm le_rfl))
+  exact enorm_trace_comp_le_iSup X ⟨k, hrank⟩ hnorm
 
 /-- **Norming the trace norm.** For a bounded `X`,
 `‖X‖₁ = sup { |Tr (X B)| : B of finite rank, ‖B‖ ≤ 1 }` in `[0, ∞]`; in particular `X` is trace

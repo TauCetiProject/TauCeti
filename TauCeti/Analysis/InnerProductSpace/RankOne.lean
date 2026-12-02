@@ -164,11 +164,8 @@ theorem norm_sum_rankOne_le_one {𝕜 E F ι : Type*} [RCLike 𝕜]
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
   have hY : (∑ i ∈ s, rankOne 𝕜 (e i) (f i)) x = ∑ i ∈ s, ⟪f i, x⟫_𝕜 • e i := by simp
   have hsq : ‖(∑ i ∈ s, rankOne 𝕜 (e i) (f i)) x‖ ^ 2 = ∑ i ∈ s, ‖⟪f i, x⟫_𝕜‖ ^ 2 := by
-    rw [hY, ← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K,
-      he.inner_sum, RCLike.ofReal_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [RCLike.conj_mul]
-    simp
+    rw [hY, ← RCLike.ofReal_inj (K := 𝕜)]
+    simp [← inner_self_eq_norm_sq_to_K, he.inner_sum, RCLike.conj_mul, -inner_conj_symm]
   rw [one_mul]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
     (hsq ▸ hf.sum_inner_products_le x)
