@@ -58,7 +58,9 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
   the Morse–Smale condition this quotient is a manifold of dimension `ind x - ind y - 1`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isManifold_orbitQuotient`), so the
   unbroken trajectories form a topological manifold modelled on `ℝ^(ind x - ind y - 1)`
-  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`).
+  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). When
+  `ind x ≤ ind y + 1` nothing is broken and this manifold has dimension zero, so `L(x, y)` is
+  discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
 
 ## Main results
 
@@ -81,6 +83,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   subspace, the complement of the boundary.
 * `IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken
   trajectories form a manifold of dimension `ind x - ind y - 1`.
+* `IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`: between consecutive indices the
+  space of broken trajectories is discrete.
 
 ## References
 
@@ -429,6 +433,23 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
           hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 w.property)
         exact ⟨v, hv⟩
     exact ⟨ChartedSpace.empty _ _⟩
+
+/-- **Between consecutive indices the trajectory space is discrete.** For critical points `x` and
+`y` with `ind x ≤ ind y + 1`, no trajectory of `L(x, y)` is broken
+(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one`), and the unbroken
+trajectories form a manifold of dimension zero. So `L(x, y)` is discrete: in index difference one
+it is the finite set of rigid trajectories. -/
+theorem discreteTopology_morseBrokenTrajectorySpace [Countable ι]
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
+    DiscreteTopology (hX.morseBrokenTrajectorySpace c x y) := by
+  obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
+    (x := x) (y := y) (d := 0) fun _ ↦ by omega
+  have := ChartedSpace.discreteTopology (H := EuclideanSpace ℝ (Fin 0))
+    (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ)
+  exact ((Homeomorph.setCongr (s := (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) (t := univ)
+    (by rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy, compl_empty])).trans
+    (Homeomorph.Set.univ _)).discreteTopology
 
 end IsMorseSmale
 
