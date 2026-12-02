@@ -127,11 +127,9 @@ private theorem coe_eq_preimage_modelDomain (Omega : Opens E) :
   simp [modelDomain]
 
 private theorem isBounded_modelDomain {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E)) :
-    Bornology.IsBounded (modelDomain Omega : Set G) := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
-  exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by
-    simpa using
-      hR ((euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin).symm y) hy⟩
+    Bornology.IsBounded (modelDomain Omega : Set G) :=
+  (euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin).symm.antilipschitzWith
+    |>.isBounded_preimage hΩ
 
 /-- The `C^{1,1}` graph charts of `Ω`, composed with `g⁻¹`, are boundary charts of `g Ω` in the form
 of the `W^{2,p}` theory for continuous coefficients. -/
@@ -143,18 +141,11 @@ private theorem exists_chart_of_mem_frontier_modelDomain {Omega : Opens E}
           LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ modelDomain Omega ↔ φ z.snd < z.fst) := by
   intro y hy
-  set g := euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin
-  have hy' : g.symm y ∈ frontier (Omega : Set E) := by
-    have h := g.symm.toHomeomorph.preimage_frontier (Omega : Set E)
-    rw [LinearIsometryEquiv.coe_toHomeomorph] at h
-    rw [← mem_preimage, h]
-    exact hy
+  refine exists_affineIsometryEquiv_of_mem_frontier_preimage
+    (euclideanSpaceIsometryWithLpProd (n := n) finrank_euclideanSpace_fin) (fun x hx => ?_) hy
   obtain ⟨e, φ, h₀, r₀, K, hey, hh₀, hr₀, hφ0, hφ, hK, hgraph⟩ :=
-    hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hy'
-  refine ⟨g.symm.toAffineIsometryEquiv.trans e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ,
-    hK.locallyLipschitz, fun z hz => ?_⟩
-  rw [← hgraph z hz]
-  exact iff_of_eq (congrArg (· ∈ Omega) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
+    hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
+  exact ⟨e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hK.locallyLipschitz, hgraph⟩
 
 /-- **The Laplacian is onto.** On a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
 and for `1 < p < ∞`, every `f ∈ Lᵖ(Ω)` is `Δu` for some `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`:

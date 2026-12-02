@@ -76,22 +76,24 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Omega : Opens (WithLp 2 (ℝ × E))}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C^{1,1}` boundary charts of `Ω ⊆ ℝ × E`, composed with a linear isometry `g`, are
-`C^{1,1}` boundary charts of the isometric copy `g Ω = g⁻¹⁻¹(Ω)`. -/
-private theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (g : WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] F)
-    (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
-      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+/-- The `C^{1,1}` boundary charts of a set `Ω` in a real inner product space `D`, onto `ℝ × E`,
+composed with a linear isometry `g : D ≃ F`, are `C^{1,1}` boundary charts of the isometric copy
+`g Ω = g⁻¹⁻¹(Ω)` in `F`. -/
+theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {D F : Type*}
+    [NormedAddCommGroup D] [InnerProductSpace ℝ D] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (g : D ≃ₗᵢ[ℝ] F) {Ω : Set D}
+    (hbdry : ∀ x ∈ frontier Ω,
+      ∃ (e : D ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
         e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
           LocallyLipschitz (fderiv ℝ φ) ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
-    {y : F} (hy : y ∈ frontier (g.symm ⁻¹' (Omega : Set (WithLp 2 (ℝ × E))))) :
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ φ z.snd < z.fst))
+    {y : F} (hy : y ∈ frontier (g.symm ⁻¹' Ω)) :
     ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
       e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
         LocallyLipschitz (fderiv ℝ γ) ∧
-        ∀ z ∈ normalCylinder h₀ r₀, (g.symm (e.symm z) ∈ Omega ↔ γ z.snd < z.fst) := by
-  have hy' : g.symm y ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))) := by
-    have h := g.symm.toHomeomorph.preimage_frontier (Omega : Set (WithLp 2 (ℝ × E)))
+        ∀ z ∈ normalCylinder h₀ r₀, (g.symm (e.symm z) ∈ Ω ↔ γ z.snd < z.fst) := by
+  have hy' : g.symm y ∈ frontier Ω := by
+    have h := g.symm.toHomeomorph.preimage_frontier Ω
     rw [LinearIsometryEquiv.coe_toHomeomorph] at h
     rw [← mem_preimage, h]
     exact hy
@@ -99,7 +101,7 @@ private theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {F : Type*}
   refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ,
     fun z hz => ?_⟩
   rw [← hgraph z hz]
-  exact iff_of_eq (congrArg (· ∈ Omega) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
+  exact iff_of_eq (congrArg (· ∈ Ω) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C^{1,1}` boundary, the Dirichlet problem `Δu = f`,
@@ -180,10 +182,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   have hg' : MeasurePreserving g.symm (volume.restrict (Ω' : Set _))
       (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
     g.symm.measurePreserving.restrict_preimage Omega.isOpen.measurableSet
-  have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) := by
-    obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hΩ
-    exact isBounded_iff_forall_norm_le.2 ⟨R, fun y hy => by
-      simpa using hR (g.symm y) (by simpa [Ω'] using hy)⟩
+  have hΩ'b : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1)))) :=
+    g.symm.antilipschitzWith.isBounded_preimage hΩ
   -- The carrier of `Ω'` is `g⁻¹⁻¹(Ω)` by definition, so the charts of `Ω` transport to `Ω'`.
   obtain ⟨w, hw0, hw⟩ :=
     exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_euclidean hΩ'b
