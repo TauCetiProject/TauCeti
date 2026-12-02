@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Base
 public import TauCeti.LinearAlgebra.RootSystem.CentralExtension
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.RootDatum
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # The based root data of the general spin and similitude groups
@@ -299,9 +300,9 @@ theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection
     (i : GLSymplecticFin.RootSubgroupIndex n) (y : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
     (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n)
         ((gspinOddRootDatum.{u} n).coreflection i y) =
-      (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n) y := by
-  rw [RootPairing.coreflection_apply, map_sub, map_smul,
-    gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coroot, smul_zero, sub_zero]
+      (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n) y :=
+  RootPairing.toLinearMap_coreflection_of_mem_corootKer
+    (RootPairing.mem_corootKer.2 (gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coroot n)) i y
 
 /-- **The base of `GSpin_{2n+1}`**: simple roots `εᵢ - εᵢ₊₁` and `εₙ`, with simple coroots
 `εᵢ∨ - εᵢ₊₁∨` and `2εₙ∨ - ε₀∨`: the extension of the base `TauCeti.soOddBase` of `SO_{2n+1}`. -/
@@ -480,9 +481,9 @@ theorem gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coreflection (x : TypeDR
     (y : (Fin n → ℤ) × ℤ) :
     (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n)
         ((gspinEvenRootDatum n).coreflection x y) =
-      (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n) y := by
-  rw [RootPairing.coreflection_apply, map_sub, map_smul,
-    gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coroot, smul_zero, sub_zero]
+      (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n) y :=
+  RootPairing.toLinearMap_coreflection_of_mem_corootKer
+    (RootPairing.mem_corootKer.2 (gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coroot n)) x y
 
 variable {n} (hn : 2 ≤ n)
 

@@ -203,21 +203,17 @@ theorem disjoint_image_single_image_neg_single :
 /-- There are `2 |ι|` signed coordinate vectors. -/
 @[simp]
 theorem card_signedCoordinateVectors : #(signedCoordinateVectors ι) = 2 * Fintype.card ι := by
-  have hinj : Function.Injective (Pi.single · 1 : ι → ι → ℤ) :=
-    Pi.single_left_injective one_ne_zero
-  rw [signedCoordinateVectors, card_union_of_disjoint disjoint_image_single_image_neg_single,
-    card_image_of_injective _ hinj,
-    card_image_of_injective (f := fun a ↦ -Pi.single a 1) _ fun a b h ↦ hinj (neg_injective h),
-    card_univ, two_mul]
+  rw [signedCoordinateVectors, card_union_of_disjoint disjoint_image_single_image_neg_single]
+  simp [card_image_of_injective _ (Pi.single_left_injective one_ne_zero),
+    card_image_of_injective _ (neg_single_left_injective (one_ne_zero (α := ℤ))), two_mul]
 
 /-- The signed coordinate vectors sum to zero. -/
 @[simp]
 theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 0 := by
-  have hinj : Function.Injective (Pi.single · 1 : ι → ι → ℤ) :=
-    Pi.single_left_injective one_ne_zero
   rw [signedCoordinateVectors, sum_union disjoint_image_single_image_neg_single,
-    sum_image fun a _ b _ h ↦ hinj h, sum_image fun a _ b _ h ↦ hinj (neg_injective h),
-    sum_neg_distrib, add_neg_cancel]
+    sum_image (Pi.single_left_injective one_ne_zero).injOn,
+    sum_image (neg_single_left_injective one_ne_zero).injOn]
+  simp
 
 end TauCeti
 

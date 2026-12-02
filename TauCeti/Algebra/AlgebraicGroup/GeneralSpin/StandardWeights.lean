@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.StandardWeights
 public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.StandardWeights
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -132,29 +133,18 @@ private theorem disjoint_image_prod_zero_image_prod_one :
 @[simp]
 theorem card_similitudeStandardWeights :
     #(similitudeStandardWeights ι) = 2 * Fintype.card ι := by
-  have hinj : Function.Injective (Pi.single · 1 : ι → ι → ℤ) :=
-    Pi.single_left_injective one_ne_zero
-  rw [similitudeStandardWeights, card_union_of_disjoint disjoint_image_prod_zero_image_prod_one,
-    card_product, card_product, card_singleton, card_singleton, mul_one, mul_one,
-    card_image_of_injective _ hinj,
-    card_image_of_injective (f := fun a ↦ -Pi.single a 1) _ fun a b h ↦ hinj (neg_injective h),
-    card_univ, two_mul]
+  rw [similitudeStandardWeights, card_union_of_disjoint disjoint_image_prod_zero_image_prod_one]
+  simp [card_image_of_injective _ (Pi.single_left_injective one_ne_zero),
+    card_image_of_injective _ (neg_single_left_injective (one_ne_zero (α := ℤ))), two_mul]
 
 /-- The weights `εₐ` and `ε₀ - εₐ` sum to `|ι| ε₀`: the `εₐ` cancel. -/
 @[simp]
 theorem sum_similitudeStandardWeights :
     ∑ x ∈ similitudeStandardWeights ι, x = Fintype.card ι • (0, 1) := by
-  have hinj : Function.Injective (Pi.single · 1 : ι → ι → ℤ) :=
-    Pi.single_left_injective one_ne_zero
   rw [similitudeStandardWeights, sum_union disjoint_image_prod_zero_image_prod_one, sum_product,
-    sum_product]
-  ext
-  · simp only [sum_singleton, Prod.fst_add, Prod.fst_sum, Prod.smul_fst, smul_zero]
-    rw [sum_image fun a _ b _ h ↦ hinj h, sum_image fun a _ b _ h ↦ hinj (neg_injective h),
-      sum_neg_distrib, add_neg_cancel]
-  · simp only [sum_singleton, Prod.snd_add, Prod.snd_sum, sum_const_zero, zero_add, sum_const,
-      Prod.smul_snd]
-    rw [card_image_of_injective _ fun a b h ↦ hinj (neg_injective h), card_univ]
+    sum_product, sum_image (Pi.single_left_injective one_ne_zero).injOn,
+    sum_image (neg_single_left_injective one_ne_zero).injOn]
+  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
 
 end Similitude
 
@@ -222,8 +212,8 @@ theorem card_gspStandardWeights : #(gspStandardWeights.{u} n) = 2 * n := by
 @[simp]
 theorem sum_gspStandardWeights : ∑ x ∈ gspStandardWeights.{u} n, x = n • (0, 1) := by
   rw [gspStandardWeights, sum_map, Equiv.coe_toEmbedding, LinearEquiv.coe_toEquiv, ← map_sum,
-    sum_similitudeStandardWeights, Fintype.card_ulift, Fintype.card_fin, map_nsmul,
-    LinearEquiv.prodCongr_apply, map_zero, LinearEquiv.refl_apply]
+    sum_similitudeStandardWeights]
+  simp
 
 /-- On the first factor, the reflections of `GSp₂ₙ` are those of `Sp₂ₙ`. -/
 @[simp]

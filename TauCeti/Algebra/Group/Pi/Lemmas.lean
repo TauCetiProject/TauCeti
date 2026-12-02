@@ -25,6 +25,7 @@ range of `f`.
 * `TauCeti.map_comp_mulSingle`, `TauCeti.map_comp_single`: composing a `1`- or `0`-preserving map
   with a one-point family gives the mapped one-point family.
 * `TauCeti.single_ne_neg_single`: if `x ≠ -x`, then `Pi.single a x ≠ -Pi.single b x`.
+* `TauCeti.neg_single_left_injective`: if `x ≠ 0`, then `a ↦ -Pi.single a x` is injective.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
@@ -57,6 +58,11 @@ theorem single_ne_neg_single {ι M : Type*} [DecidableEq ι] [NegZeroClass M] {x
   · exact hx (by simpa using this)
   · rw [Pi.neg_apply, Pi.single_eq_same, Pi.single_eq_of_ne hab, neg_zero] at this
     exact hx (by rw [this, neg_zero])
+
+/-- If `x ≠ 0`, the negated one-point families `a ↦ -Pi.single a x` are pairwise distinct. -/
+theorem neg_single_left_injective {ι M : Type*} [DecidableEq ι] [AddGroup M] {x : M}
+    (hx : x ≠ 0) : Function.Injective (fun a ↦ -Pi.single a x : ι → ι → M) :=
+  neg_injective.comp (Pi.single_left_injective hx)
 
 end TauCeti
 

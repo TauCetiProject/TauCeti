@@ -14,9 +14,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 # The weights of the standard representation of `SO_{2n}`
 
 The split group `SO_{2n}`, with root datum `TauCeti.DynkinType.typeDClassicalRootDatum` on
-`ℤⁿ × ℤⁿ`, is its own dual. Its standard representation, on the `2n`-dimensional quadratic space
-in which the diagonal torus `diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)` acts, has the weights `±eₐ`, each
-once (`TauCeti.DynkinType.typeDClassicalStandardWeights`). These are the integral vectors of norm
+`X = X^∨ = ℤⁿ` (`Fin n → ℤ`), paired by the dot product, is its own dual. Its standard
+representation, on the `2n`-dimensional quadratic space in which the diagonal torus
+`diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)` acts, has the weights `±eₐ`, each once
+(`TauCeti.DynkinType.typeDClassicalStandardWeights`). These are the integral vectors of norm
 one, so they are permuted by the Weyl group, whose reflections `y ↦ y - (y ⬝ᵥ x) x` in the roots
 `x` of norm two preserve the dot product. They number `2n`, the degree of the standard
 representation, and they sum to zero: the determinant of the standard representation is trivial
@@ -32,7 +33,9 @@ orbits.
 
 ## Main results
 
-* `TauCeti.DynkinType.mem_typeDClassicalStandardWeights_iff`: they are the vectors of norm one.
+* `TauCeti.DynkinType.mem_typeDClassicalStandardWeights`: they are the vectors `±eₐ`.
+* `TauCeti.DynkinType.mem_typeDClassicalStandardWeights_iff_dotProduct_self_eq_one`: they are the
+  vectors of norm one.
 * `TauCeti.DynkinType.weylGroup_smul_mem_typeDClassicalStandardWeights_iff`: they are permuted by
   the Weyl group.
 * `TauCeti.DynkinType.card_typeDClassicalStandardWeights`: there are `2n` of them.
@@ -59,10 +62,27 @@ def typeDClassicalStandardWeights : Finset (Fin n → ℤ) :=
 
 variable {n}
 
+/-- The standard weights of `SO_{2n}` are the vectors `eₐ` and `-eₐ`. -/
+theorem mem_typeDClassicalStandardWeights {y : Fin n → ℤ} :
+    y ∈ typeDClassicalStandardWeights n ↔ ∃ a, y = Pi.single a 1 ∨ y = -Pi.single a 1 :=
+  mem_signedCoordinateVectors
+
 /-- The standard weights of `SO_{2n}` are the integral vectors of norm one. -/
-theorem mem_typeDClassicalStandardWeights_iff {y : Fin n → ℤ} :
+theorem mem_typeDClassicalStandardWeights_iff_dotProduct_self_eq_one {y : Fin n → ℤ} :
     y ∈ typeDClassicalStandardWeights n ↔ y ⬝ᵥ y = 1 :=
   mem_signedCoordinateVectors_iff_dotProduct_self_eq_one
+
+/-- The vector `eₐ` is a standard weight of `SO_{2n}`. -/
+@[simp]
+theorem single_mem_typeDClassicalStandardWeights (a : Fin n) :
+    Pi.single a 1 ∈ typeDClassicalStandardWeights n :=
+  mem_typeDClassicalStandardWeights.2 ⟨a, .inl rfl⟩
+
+/-- The vector `-eₐ` is a standard weight of `SO_{2n}`. -/
+@[simp]
+theorem neg_single_mem_typeDClassicalStandardWeights (a : Fin n) :
+    -Pi.single a 1 ∈ typeDClassicalStandardWeights n :=
+  mem_typeDClassicalStandardWeights.2 ⟨a, .inr rfl⟩
 
 /-- **The degree of the standard representation of `SO_{2n}` is `2n`.** -/
 @[simp]
@@ -96,7 +116,7 @@ theorem weylGroup_smul_mem_typeDClassicalStandardWeights_iff
   refine RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo
     (S := (typeDClassicalStandardWeights n : Set (Fin n → ℤ)))
     (fun x y hy ↦ ?_) w
-  simp only [mem_coe, mem_typeDClassicalStandardWeights_iff,
+  simp only [mem_coe, mem_typeDClassicalStandardWeights_iff_dotProduct_self_eq_one,
     dotProduct_self_typeDClassicalRootDatum_reflection] at hy ⊢
   exact hy
 
@@ -107,7 +127,7 @@ example : #(typeDClassicalStandardWeights 2) = 4 := by simp
 
 /-- The weight `e₀ + e₁` is not a standard weight of `SO₄`: it has norm two, it is a root. -/
 example : (Pi.single 0 1 + Pi.single 1 1 : Fin 2 → ℤ) ∉ typeDClassicalStandardWeights 2 := by
-  rw [mem_typeDClassicalStandardWeights_iff]
+  rw [mem_typeDClassicalStandardWeights_iff_dotProduct_self_eq_one]
   decide
 
 end TauCeti.DynkinType

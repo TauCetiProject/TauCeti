@@ -46,10 +46,11 @@ with `0` for `SO_{2n+1}`, so the Weyl group permutes them.
 * `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_reflection` and
   `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_coreflection`: the reflections and the
   coreflections of `Sp₂ₙ` preserve the dot product.
-* `TauCeti.Symplectic.mem_standardWeights`: the weights of `Sp₂ₙ` are `±εₐ`; with
+* `TauCeti.Symplectic.mem_standardWeights` and `TauCeti.mem_soOddStandardWeights`: the weights
+  are `±εₐ`, with `0` added for `SO_{2n+1}`; with
   `TauCeti.Symplectic.mem_standardWeights_iff_dotProduct_self_eq_one` and
-  `TauCeti.mem_soOddStandardWeights_iff`, the weights are the vectors of norm one, with `0` added
-  for `SO_{2n+1}`.
+  `TauCeti.mem_soOddStandardWeights_iff_dotProduct_self_le_one`, they are the vectors of norm one,
+  together with `0` for `SO_{2n+1}`.
 * `TauCeti.Symplectic.weylGroup_smul_mem_standardWeights_iff` and
   `TauCeti.weylGroup_smul_mem_soOddStandardWeights_iff`: the Weyl groups permute the weights.
 * `TauCeti.Symplectic.card_standardWeights` and `TauCeti.card_soOddStandardWeights`: the degrees
@@ -201,8 +202,25 @@ def soOddStandardWeights : Finset (ULift.{u} (Fin n) → ℤ) :=
 theorem zero_mem_soOddStandardWeights : (0 : ULift.{u} (Fin n) → ℤ) ∈ soOddStandardWeights.{u} n :=
   mem_insert_self _ _
 
+/-- The standard weights of `SO_{2n+1}` are `0` and the vectors `εₐ` and `-εₐ`. -/
+theorem mem_soOddStandardWeights {y : ULift.{u} (Fin n) → ℤ} :
+    y ∈ soOddStandardWeights.{u} n ↔ y = 0 ∨ ∃ a, y = Pi.single a 1 ∨ y = -Pi.single a 1 := by
+  rw [soOddStandardWeights, mem_insert, mem_signedCoordinateVectors]
+
+/-- The vector `εₐ` is a standard weight of `SO_{2n+1}`. -/
+@[simp]
+theorem single_mem_soOddStandardWeights (a : ULift.{u} (Fin n)) :
+    Pi.single a 1 ∈ soOddStandardWeights.{u} n :=
+  mem_soOddStandardWeights.2 (.inr ⟨a, .inl rfl⟩)
+
+/-- The vector `-εₐ` is a standard weight of `SO_{2n+1}`. -/
+@[simp]
+theorem neg_single_mem_soOddStandardWeights (a : ULift.{u} (Fin n)) :
+    -Pi.single a 1 ∈ soOddStandardWeights.{u} n :=
+  mem_soOddStandardWeights.2 (.inr ⟨a, .inr rfl⟩)
+
 /-- The standard weights of `SO_{2n+1}` are the vectors of norm at most one. -/
-theorem mem_soOddStandardWeights_iff {y : ULift.{u} (Fin n) → ℤ} :
+theorem mem_soOddStandardWeights_iff_dotProduct_self_le_one {y : ULift.{u} (Fin n) → ℤ} :
     y ∈ soOddStandardWeights.{u} n ↔ y ⬝ᵥ y ≤ 1 := by
   rw [soOddStandardWeights, mem_insert, mem_signedCoordinateVectors_iff_dotProduct_self_eq_one,
     ← dotProduct_self_eq_zero]
@@ -230,7 +248,7 @@ theorem weylGroup_smul_mem_soOddStandardWeights_iff (w : (soOddRootDatum.{u} n).
   refine RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo
     (S := (soOddStandardWeights.{u} n : Set (ULift.{u} (Fin n) → ℤ))) (fun p y hy ↦ ?_) w
   rw [← Symplectic.flip_diagonalRootDatum, ← RootPairing.coreflection_eq_flip_reflection]
-  simp only [mem_coe, mem_soOddStandardWeights_iff,
+  simp only [mem_coe, mem_soOddStandardWeights_iff_dotProduct_self_le_one,
     Symplectic.dotProduct_self_diagonalRootDatum_coreflection] at hy ⊢
   exact hy
 
