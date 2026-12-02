@@ -490,6 +490,7 @@ theorem curvature_circle (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) :
 
 /-- A convex table is a strictly convex billiard table, of period `ℓ`, for the standard orientation
 of `ℂ`, whose area form is the cross product `(a, b) ↦ Im (conj a * b)`. -/
+@[expose]
 def toStrictConvexBilliardTable : StrictConvexBilliardTable Complex.orientation where
   toFun := T
   period := ℓ
