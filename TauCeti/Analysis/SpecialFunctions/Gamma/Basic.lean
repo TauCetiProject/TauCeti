@@ -65,6 +65,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_three_halves` — the complex value `Γ(3 / 2) = √π / 2`.
 * `Complex.Gamma_natCast_add_three_halves` — `Γ(k + 3 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`.
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
@@ -310,6 +311,11 @@ theorem Gamma_natCast_add_three_halves (k : ℕ) :
   rw [hcast, Gamma_ofReal, Real.Gamma_nat_add_one_add_half]
   push_cast
   ring
+
+open scoped Real in
+/-- The complex value `Γ(3 / 2) = √π / 2`, the complex cast of `Real.Gamma_three_halves`. -/
+theorem Gamma_three_halves : Gamma (3 / 2) = (√π : ℝ) / 2 := by
+  simpa [Nat.doubleFactorial] using Gamma_natCast_add_three_halves 0
 
 /-- `Γ(c + k) = (c)ₖ Γ(c)` for `c` off the poles of `Γ`. -/
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :

@@ -138,20 +138,6 @@ theorem hasSum_struveL (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveL ν z) := by
   simpa [struveL_def] using hasSum_cpow_mul_regularizedHGFun ν 1 hz
 
-/-- `(√π)² = π`, with the square root taken in `ℝ` and cast to `ℂ`. -/
-private theorem ofReal_sqrt_pi_sq : ((√π : ℝ) : ℂ) ^ 2 = π := by
-  exact_mod_cast Real.sq_sqrt Real.pi_pos.le
-
-/-- `Γ(3/2) Γ(1/2) = π/2`, the reciprocal of the core `𝐅₁₂(3/2, 1/2; 0)` of `𝐇₋₁` and `𝐋₋₁`. -/
-private theorem Gamma_three_halves_mul_Gamma_one_half : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
-  have h32 : Gamma (3 / 2) = (√π : ℝ) / 2 := by
-    simpa [Nat.doubleFactorial] using Gamma_natCast_add_three_halves 0
-  have h12 : Gamma (1 / 2) = (√π : ℝ) := by
-    rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; rfl, Gamma_ofReal,
-      Real.Gamma_one_half_eq]
-  rw [h32, h12, ← ofReal_sqrt_pi_sq]
-  ring
-
 /-- The common series of `𝐇₀` (`c = -1`) and `𝐋₀` (`c = 1`). -/
 private theorem hasSum_mul_regularizedHGFun_three_halves (c z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * (c ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2))
@@ -160,7 +146,8 @@ private theorem hasSum_mul_regularizedHGFun_three_halves (c z : ℂ) :
   have hd : ((2 * k + 1)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
   have hΓsq : Gamma (k + 3 / 2) * Gamma (k + 3 / 2) =
       ((2 * k + 1)‼ : ℂ) ^ 2 * π / (2 ^ (k + 1)) ^ 2 := by
-    rw [Gamma_natCast_add_three_halves, ← ofReal_sqrt_pi_sq]
+    have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
+    rw [Gamma_natCast_add_three_halves, ← hπ]
     ring
   -- The scaled power `(z/2) (c z²/4)^k = 2 c^k z^{2k+1} / (2^{k+1})²`, through `(z/2)²` so that
   -- only powers of `2` appear in the denominators.
@@ -196,9 +183,14 @@ private theorem zero_cpow_mul_regularizedHGFun_zero (ν : ℂ) :
       if ν = -1 then (2 / π : ℂ) else 0 := by
   split_ifs with h
   · subst h
+    -- `Γ(3/2) Γ(1/2) = (√π / 2) π^(1/2) = π / 2`.
+    have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
+      rw [Gamma_three_halves, Gamma_one_half_eq, Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le,
+        mul_comm, ← mul_div_assoc, ofReal_div, ofReal_one, ofReal_ofNat,
+        ← cpow_add _ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
+      norm_num
     rw [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, Nat.cast_zero, zero_add, zero_add,
-      neg_add_cancel, cpow_zero, one_mul, show (-1 : ℂ) + 3 / 2 = 1 / 2 by norm_num,
-      Gamma_three_halves_mul_Gamma_one_half, inv_div]
+      neg_add_cancel, cpow_zero, one_mul, show (-1 : ℂ) + 3 / 2 = 1 / 2 by norm_num, hΓ, inv_div]
   · rw [zero_cpow fun h' => h (by linear_combination h'), zero_mul]
 
 /-- `𝐇_ν(0)` is `2/π` for `ν = -1` and `0` otherwise. -/
