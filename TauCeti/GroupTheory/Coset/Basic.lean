@@ -72,8 +72,9 @@ a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
 `Subgroup.sum_twisted_eq_card_nsmul` reindexes a sum of `g ↦ f ((σ g)⁻¹ * g)` over the right
 cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
 `QuotientGroup.eq_of_out_inv_mul_out_mem`, `QuotientGroup.exists_out_inv_mul_mem`, and
-`QuotientGroup.eq_of_inv_mul_mem` (all with additive versions) record coset equality in
-`U ⧸ K.subgroupOf U`, membership in `U * K`, and right-`K`-invariance.
+`QuotientGroup.apply_eq_apply_of_inv_mul_mem` (all with additive versions) record coset equality
+in `U ⧸ K.subgroupOf U`, membership in `U * K`, and equality of values of a right-`K`-invariant
+function on a left coset of `K`.
 -/
 
 public section
@@ -386,8 +387,8 @@ theorem apply_out_mk {X : Type*} {f : G → X} (hf : ∀ g, ∀ h ∈ H, f (g * 
 /-- A right-`H`-invariant function takes equal values at elements in the same left coset of `H`. -/
 @[to_additive /-- A right-`H`-invariant function takes equal values at elements in the same left
 coset of `H`. -/]
-theorem eq_of_inv_mul_mem {X : Type*} {f : G → X} (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g)
-    {y z : G} (hyz : y⁻¹ * z ∈ H) : f z = f y := by
+theorem apply_eq_apply_of_inv_mul_mem {X : Type*} {f : G → X}
+    (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) {y z : G} (hyz : y⁻¹ * z ∈ H) : f z = f y := by
   simpa [mul_inv_cancel_left] using hf y _ hyz
 
 /-- Two cosets in `U ⧸ (H ∩ U)` whose chosen representatives lie in the same left coset of `H`

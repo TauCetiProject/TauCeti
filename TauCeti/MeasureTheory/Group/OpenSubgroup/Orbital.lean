@@ -20,6 +20,9 @@ finite-dimensional real non-unital normed ring `A`) and `s ∈ Subgroup.normaliz
 * `QuotientGroup.orbitalKloostermanSum K U χ₁ χ₂ x s`: the Kloosterman-type sum over
   `(w, w') ∈ (U ⧸ (K ∩ U)) × (U ⧸ (K ∩ U))` satisfying `s⁻¹ * (w⁻¹ * x * w') ∈ K` of
   `χ₁ w * χ₂ w'` (on chosen representatives).
+* `QuotientGroup.orbitalKloostermanSum_summand_mk` and
+  `QuotientGroup.orbitalKloostermanSum_eq_tsum_of_section`: for right-`K`-invariant `χ₁, χ₂`, the
+  summands do not depend on the chosen representatives, so the sum may be computed at any lifts.
 * `QuotientGroup.tsum_mul_inv_eq_orbitalKloostermanSum`: reindexes the coset sum
   `∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as `orbitalKloostermanSum K U χ₁ χ₂ x s`.
 * `MeasureTheory.integral_mul_inv_eq_measureReal_smul_orbitalKloostermanSum_of_isOpen`: the
@@ -68,6 +71,52 @@ theorem orbitalKloostermanSum_def {G A : Type*} [Group G] [NonUnitalNonAssocSemi
           χ₁ (w.1.out : G) * χ₂ (w.2.out : G) else 0 :=
   (rfl)
 
+/-- Each summand of `QuotientGroup.orbitalKloostermanSum` is independent of the chosen
+representatives: for right-`K`-invariant `χ₁, χ₂` and `s ∈ Subgroup.normalizer (K : Set G)`, the
+summand at the cosets of `u, u' ∈ U` may be computed at `u, u'` themselves. -/
+theorem orbitalKloostermanSum_summand_mk {G A : Type*} [Group G] [NonUnitalNonAssocSemiring A]
+    {K U : Subgroup G} [DecidablePred (· ∈ K)] {χ₁ χ₂ : G → A}
+    (hχ₁ : ∀ y : G, ∀ k ∈ K, χ₁ (y * k) = χ₁ y) (hχ₂ : ∀ y : G, ∀ k ∈ K, χ₂ (y * k) = χ₂ y)
+    (x : G) {s : G} (hs : s ∈ Subgroup.normalizer (K : Set G)) (u u' : U) :
+    (if s⁻¹ * ((((u : U ⧸ K.subgroupOf U).out : U) : G)⁻¹ * x *
+        (((u' : U ⧸ K.subgroupOf U).out : U) : G)) ∈ K then
+      χ₁ (((u : U ⧸ K.subgroupOf U).out : U) : G) *
+        χ₂ (((u' : U ⧸ K.subgroupOf U).out : U) : G) else 0) =
+      if s⁻¹ * ((u : G)⁻¹ * x * (u' : G)) ∈ K then χ₁ u * χ₂ u' else 0 := by
+  obtain ⟨c, hc⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf U) u
+  obtain ⟨c', hc'⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf U) u'
+  have hcK : ((c : U) : G) ∈ K := Subgroup.mem_subgroupOf.1 c.property
+  have hc'K : ((c' : U) : G) ∈ K := Subgroup.mem_subgroupOf.1 c'.property
+  have hconj : s⁻¹ * ((c : U) : G)⁻¹ * s ∈ K := by
+    simpa using (Subgroup.mem_normalizer_iff.mp (inv_mem hs) _).mp (K.inv_mem hcK)
+  have hcond : s⁻¹ * (((u : G) * c)⁻¹ * x * ((u' : G) * c')) ∈ K ↔
+      s⁻¹ * ((u : G)⁻¹ * x * (u' : G)) ∈ K := by
+    rw [show s⁻¹ * (((u : G) * c)⁻¹ * x * ((u' : G) * c')) =
+        s⁻¹ * ((c : U) : G)⁻¹ * s * (s⁻¹ * ((u : G)⁻¹ * x * (u' : G))) * c' by group,
+      K.mul_mem_cancel_right hc'K, K.mul_mem_cancel_left hconj]
+  rw [hc, hc']
+  simp only [Subgroup.coe_mul]
+  rw [hχ₁ _ _ hcK, hχ₂ _ _ hc'K]
+  exact if_congr hcond rfl rfl
+
+/-- `QuotientGroup.orbitalKloostermanSum` may be computed with any section `σ` of the projection
+`U → U ⧸ K.subgroupOf U` in place of the chosen representatives, when `χ₁, χ₂` are
+right-`K`-invariant and `s ∈ Subgroup.normalizer (K : Set G)`. -/
+theorem orbitalKloostermanSum_eq_tsum_of_section {G A : Type*} [Group G]
+    [NonUnitalNonAssocSemiring A] [TopologicalSpace A] {K U : Subgroup G} [DecidablePred (· ∈ K)]
+    {χ₁ χ₂ : G → A}
+    (hχ₁ : ∀ y : G, ∀ k ∈ K, χ₁ (y * k) = χ₁ y) (hχ₂ : ∀ y : G, ∀ k ∈ K, χ₂ (y * k) = χ₂ y)
+    (x : G) {s : G} (hs : s ∈ Subgroup.normalizer (K : Set G))
+    (σ : U ⧸ K.subgroupOf U → U) (hσ : ∀ w, (σ w : U ⧸ K.subgroupOf U) = w) :
+    orbitalKloostermanSum K U χ₁ χ₂ x s =
+      ∑' w : (U ⧸ K.subgroupOf U) × (U ⧸ K.subgroupOf U),
+        if s⁻¹ * ((σ w.1 : G)⁻¹ * x * (σ w.2 : G)) ∈ K then
+          χ₁ (σ w.1 : G) * χ₂ (σ w.2 : G) else 0 := by
+  rw [orbitalKloostermanSum_def]
+  refine tsum_congr fun w ↦ ?_
+  have h := orbitalKloostermanSum_summand_mk hχ₁ hχ₂ x hs (σ w.1) (σ w.2)
+  rwa [hσ, hσ] at h
+
 /-- Reindexing of a coset sum `∑' q : G ⧸ K, χ₁ (q.out * s⁻¹) * χ₂ (x⁻¹ * q.out)` as the
 Kloosterman-type sum `orbitalKloostermanSum K U χ₁ χ₂ x s` when `χ₁, χ₂` are right-`K`-invariant
 and supported in `(U : Set G) * K`, and `s ∈ Subgroup.normalizer (K : Set G)`. -/
@@ -100,8 +149,8 @@ theorem tsum_mul_inv_eq_orbitalKloostermanSum {G A : Type*} [Group G]
       simpa [mul_assoc] using K.mul_mem hleft (K.inv_mem hright)
     refine ⟨⟨(w, w'), ?_⟩,
       (QuotientGroup.eq.2 (by simpa [mul_assoc] using hright)).trans q.out_eq'⟩
-    rwa [Function.mem_support, ite_eq_left hcond, ← eq_of_inv_mul_mem hχ₁ hleft,
-      ← eq_of_inv_mul_mem hχ₂ hright]
+    rwa [Function.mem_support, ite_eq_left hcond, ← apply_eq_apply_of_inv_mul_mem hχ₁ hleft,
+      ← apply_eq_apply_of_inv_mul_mem hχ₂ hright]
   · rintro ⟨⟨w, w'⟩, hw⟩
     have hcond : s⁻¹ * ((w.out : G)⁻¹ * x * (w'.out : G)) ∈ K := (ite_ne_right_iff.1 hw).1
     have hright : (w'.out : G)⁻¹ * (x⁻¹ * ((x * (w'.out : G) : G) : G ⧸ K).out) ∈ K := by
@@ -109,7 +158,8 @@ theorem tsum_mul_inv_eq_orbitalKloostermanSum {G A : Type*} [Group G]
     have hleft : (w.out : G)⁻¹ * (((x * (w'.out : G) : G) : G ⧸ K).out * s⁻¹) ∈ K := by
       rw [← mul_assoc, Subgroup.mem_normalizer_iff'.mp (inv_mem hs)]
       simpa [mul_assoc] using K.mul_mem hcond hright
-    rw [ite_eq_left hcond, eq_of_inv_mul_mem hχ₁ hleft, eq_of_inv_mul_mem hχ₂ hright]
+    rw [ite_eq_left hcond, apply_eq_apply_of_inv_mul_mem hχ₁ hleft,
+      apply_eq_apply_of_inv_mul_mem hχ₂ hright]
 
 end QuotientGroup
 
