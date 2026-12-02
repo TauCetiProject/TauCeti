@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Topology.Algebra.Ring.OpenAddSubgroup

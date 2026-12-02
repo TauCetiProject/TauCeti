@@ -68,7 +68,7 @@ open CategoryTheory AlgebraicGeometry IsLocalRing
 open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.LineBundleClass (intersectionNumber)
 open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
-  isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular)
+  isEffectiveCartier_vanishingIdeal_closure_singleton)
 
 universe u
 
@@ -400,11 +400,10 @@ theorem intersectionNumber_subschemeι_ker_specialFiberι_eq_sum [IsProper toBas
             ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subschemeι a := by
   let S := (toBase.finite_setOf_base_eq_closedPoint
     (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset
-  have := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   exact (intersectionNumber_subschemeι_prod_pow_aux toBase (ι := S)
     (fun i ↦ vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩)
     (fun i ↦ toBase.specialFiberMultiplicity π i)
-    (fun i ↦ isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular hX
+    (fun i ↦ isEffectiveCartier_vanishingIdeal_closure_singleton
       (i : CodimensionOnePoint X).property)
     (fun i ↦ toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
       ((Set.Finite.mem_toFinset _).mp i.property))

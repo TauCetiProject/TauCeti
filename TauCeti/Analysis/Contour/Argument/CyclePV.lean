@@ -108,7 +108,8 @@ theorem hasCauchyPV_logDeriv_nullHomologous {f : ℂ → ℂ} {S : Finset ℂ} {
       · rw [isNullHomologous_iff.mp hnull s hsU, zero_mul, zero_mul]
   rw [← hsum]
   exact hungerbuhlerWasem_residueTheorem_of_simple_poles hU S γ a b hγ_imm hclosed hγa hγU hdiff
-    hmeroL hnull fun s hs hsU => neg_one_le_meromorphicOrderAt_logDeriv (hmero s hs hsU)
+    hmeroL hnull fun s hs ⟨t, ht, hts⟩ ↦
+      neg_one_le_meromorphicOrderAt_logDeriv (hmero s hs (hts ▸ hγU t ht))
 
 end TauCeti.Contour
 
