@@ -62,6 +62,12 @@ theorem smallEtaleCoverRepresentation_apply (n : ℕ) (g : G)
     (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
     p.smallEtaleCoverRepresentation F ρ n g x =
       p.smallEtaleCoverAction (ρ g).asIso.inv.left (Over.w (ρ g).asIso.inv) F n x := by
+  simp only [smallEtaleCoverRepresentation, RingEquiv.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe,
+    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp, MonoidHom.coe_ofClass, RingHom.coe_coe,
+    MulEquiv.inv'_apply, Function.comp_apply]
+  -- `addMonoidEndRingEquivInt` is the identity on underlying maps, but Mathlib's
+  -- `addMonoidEndRingEquivInt_apply` is stated for `A →+ A` and `rw` does not match it on an
+  -- argument in `AddMonoid.End A`, so this last unfolding is by definition.
   change p.smallEtaleCoverActionHom F n (MulOpposite.op (ρ g)⁻¹) x = _
   rw [smallEtaleCoverActionHom_apply, MulOpposite.unop_op, Aut.inv_asIso, Iso.symm_hom]
 
