@@ -18,6 +18,7 @@ most twice its first term. In Roth's lemma this bounds the sum of the weights `r
 
 The partial products of a sequence of terms at least `1`, and the partial sums of a nonnegative
 sequence, are monotone, so each partial product through an entry is at most the full product.
+For terms greater than `1` (positive terms) they are strictly monotone.
 
 A nonnegative monotone sequence of length `D * k` bounds the `D`-th power of the product of `k`
 of its terms, the `j`-th of which is taken no later than position `D * j`. This converts bounds
@@ -32,6 +33,8 @@ of the whole sequence.
   `∑ᵢ rᵢ ≤ 2 r₀`.
 * `Fin.monotone_partialProd`, `Fin.monotone_partialSum`: the partial products of entries at least
   `1` (the partial sums of nonnegative entries) are monotone.
+* `Fin.strictMono_partialProd`, `Fin.strictMono_partialSum`: the partial products of entries
+  greater than `1` (the partial sums of positive entries) are strictly monotone.
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
@@ -95,6 +98,14 @@ theorem monotone_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M]
   monotone_iff_le_succ.2 fun i ↦ by
     rw [partialProd_succ]
     exact le_mul_of_one_le_right' (hf i)
+
+/-- The partial products of entries greater than `1` are strictly monotone. -/
+@[to_additive /-- The partial sums of positive entries are strictly monotone. -/]
+theorem strictMono_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftStrictMono M] {n : ℕ}
+    {f : Fin n → M} (hf : ∀ i, 1 < f i) : StrictMono (partialProd f) :=
+  strictMono_iff_lt_succ.2 fun i ↦ by
+    rw [partialProd_succ]
+    exact lt_mul_of_one_lt_right' _ (hf i)
 
 /-- For entries at least `1`, the partial product through the `i`-th entry is at most the full
 product. -/

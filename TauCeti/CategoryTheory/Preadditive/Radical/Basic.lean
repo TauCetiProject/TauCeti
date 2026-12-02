@@ -58,8 +58,8 @@ sense in which the quotient `rad(X, Y) / rad²(X, Y)` is the space of irreducibl
 of the Auslander-Reiten quiver is a basis vector of that quotient over the residue division rings
 `End X / rad(End X)` and `End Y / rad(End Y)`, a bimodule structure that is not built here; this
 file supplies the two subgroups, their ideal properties and, over a linear category, their submodule
-views, and `TauCeti.CategoryTheory.Preadditive.Radical.Quotient` forms the underlying quotient on
-top of them.
+views, and `TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic` forms the underlying
+quotient on top of them.
 
 The engine of the whole development is **Jacobson's lemma** in its categorical form
 (`CategoryTheory.isIso_id_sub_comp_comm`): for `a : X ⟶ Y` and `b : Y ⟶ X`, the endomorphism
