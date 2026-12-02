@@ -162,10 +162,7 @@ theorem coe_leviDecompositionTangentEquiv_apply (l : H →ₐc[R] LaurentPolynom
       ((leviDefiningHopfIdeal l).lieSubalgebra (B := B))) :
     (leviDecompositionTangentEquiv l x : Derivation R H (Bialgebra.CounitAlgebra R H B)) =
       x.1.val + x.2.val := by
-  rw [leviDecompositionTangentEquiv]
-  exact Submodule.coe_prodEquivSupOfDisjoint_apply
-    (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B)).toSubmodule
-    ((leviDefiningHopfIdeal l).lieSubalgebra (B := B)).toSubmodule
-    (disjoint_lieSubalgebra_unipotent_levi (B := B) l) x
+  rw [leviDecompositionTangentEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_prodEquivSupOfDisjoint_apply]
 
 end BialgHom
