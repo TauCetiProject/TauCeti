@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Finite cokernels of the linearized operator
@@ -49,6 +50,25 @@ the namespace `TauCeti.SymplecticForm`).
   family. An infinite-dimensional cokernel would contain a sequence of vectors of norm at most `R`
   at mutual distance at least one, two of which are close on `K_b`, hence everywhere by the
   hypothesis.
+
+The bound `∫_U ‖η‖² ≤ A ∫_{K_b} ‖η‖²` itself follows from an a priori estimate
+`∫_U ‖g‖² ≤ A (∫ ρ⁻¹ ‖D_u^* g‖² + ∫_{K_b} ‖g‖²)` on compactly supported covector fields `g`, given
+cutoffs `χ_n` equal to `1` where a height function is less than `n`, with `ρ^{-1/2} |dχ_n|`
+bounded uniformly and supported where the height is at least `n`
+(`setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff`, in the namespace
+`TauCeti.SymplecticForm`). Applied to `χ_n η`, the estimate bounds `∫_U ‖η‖²` up to the `L²` norm
+of `η` where the height is at least `n`, which tends to zero; when `J` is bounded along `u`,
+`D_u^* (χ_n η)` only involves `dχ_n` since `D_u^* η = 0`.
+
+On the plane minus finitely many points, the cutoffs are those of
+`TauCeti.exists_cutoff_puncturedPlaneHeight`, with the height
+`|w| + ∑ i 2 / |w - c i|` (`TauCeti.puncturedPlaneHeight`). One more fact shared by the domains
+feeds the bound, in the namespace `TauCeti.Floer`.
+
+* **The a priori estimate from the semi-Fredholm estimate.** If `∫_U ‖g‖² ≤ b E + D` for the
+  energies `E` on the ends and `D` on a truncation, and the semi-Fredholm estimate of `D_u^*` with
+  the weight `k ρ⁻¹` bounds `E + D` by `C (k W + P)`, then `∫_U ‖g‖² ≤ A (W + P)` with
+  `A = max 1 b max C 0 max k 1` (`TauCeti.Floer.le_max_mul_max_mul_max_mul_add_of_le`).
 
 ## References
 
@@ -347,4 +367,234 @@ theorem finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setI
   have := hsep hkl.ne
   nlinarith [mul_abs_mul_inv_sq_lt_one (B := B') (le_max_right A 0)]
 
+/-! ### Cokernel elements are controlled on a compact set, from cutoffs -/
+
+/-- **The weighted adjoint of a cut-off cokernel element, pointwise.** Let `J` be `C¹` along a map
+`u` that is `C¹` on `U`, with `‖J(z, u z)‖ ≤ B` there, let `η` be `C¹` on `U` with `D_u^* η = 0`
+there, and let `χ` be a `C¹` cutoff supported in `U` with `ρ^{-1/2} |dχ| ≤ M` on `S ∩ U` and
+`dχ = 0` on `U \ S`. Then `ρ⁻¹ ‖D_u^* (χ η)‖² ≤ M² (1 + B)² ‖η‖²` on `S ∩ U`, and the left side
+vanishes off `S ∩ U`. -/
+private theorem inv_mul_norm_floerLinearizationAdjoint_smul_sq_le (ω : SymplecticForm V)
+    (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} (hρ : ∀ z ∈ U, 0 < ρ z)
+    (hJ : ∀ z ∈ U, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hu : ∀ z ∈ U, ContDiffAt ℝ 1 u z) {B : ℝ}
+    (hB : ∀ z ∈ U, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiffOn ℝ 1 η U)
+    (hD : ∀ z ∈ U, ω.floerLinearizationAdjoint
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z = 0)
+    {χ : ℝ × ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (hχU : tsupport χ ⊆ U) {S : Set (ℝ × ℝ)} {M : ℝ}
+    (hχd : ∀ z ∈ U, (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ ≤ S.indicator (fun _ ↦ M) z) (z : ℝ × ℝ) :
+    (ρ z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u
+        (fun z ↦ χ z • η z) z‖ ^ 2 ≤
+      M ^ 2 * (1 + B) ^ 2 * S.indicator (U.indicator fun z ↦ ‖η z‖ ^ 2) z := by
+  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
+  set D := ‖ω.floerLinearizationAdjoint J' Ks Kt u (fun z ↦ χ z • η z) z‖ with hDdef
+  have hR0 : 0 ≤ M ^ 2 * (1 + B) ^ 2 * S.indicator (U.indicator fun z ↦ ‖η z‖ ^ 2) z :=
+    mul_nonneg (by positivity)
+      (indicator_nonneg (fun _ _ ↦ indicator_nonneg (fun _ _ ↦ by positivity) _) _)
+  by_cases hz : z ∈ U
+  · have hJd : DifferentiableAt ℝ (fun w ↦ J' w (u w)) z :=
+      ((hJ z hz).comp₂ contDiffAt_id (hu z hz)).differentiableAt one_ne_zero
+    have hle := ω.norm_floerLinearizationAdjoint_fun_smul_le_of_eq_zero (Ks := Ks) (Kt := Kt)
+      ((hχ.differentiable one_ne_zero) z)
+      ((hη.differentiableOn one_ne_zero).differentiableAt (hU.mem_nhds hz)) hJd (hD z hz)
+    set s := (√(ρ z))⁻¹
+    have hs0 : 0 ≤ s := by positivity
+    have hs : (ρ z)⁻¹ = s ^ 2 := by rw [inv_pow, Real.sq_sqrt (hρ z hz).le]
+    have hB1 : 0 ≤ 1 + B := by
+      linarith [hB z hz, norm_nonneg (J z (u z)).toLinearMap.toContinuousLinearMap]
+    -- `s ‖D_u^* (χ η)‖ ≤ s ‖dχ‖ (1 + B) ‖η‖`.
+    have h1 : s * D ≤ s * ‖fderiv ℝ χ z‖ * ((1 + B) * ‖η z‖) :=
+      calc s * D ≤ s * (‖fderiv ℝ χ z‖ * (1 + ‖J' z (u z)‖) * ‖η z‖) :=
+            mul_le_mul_of_nonneg_left hle hs0
+        _ ≤ s * (‖fderiv ℝ χ z‖ * (1 + B) * ‖η z‖) := by
+            gcongr
+            exact hB z hz
+        _ = _ := by ring
+    have h2 := hχd z hz
+    have hsD : 0 ≤ s * D := by positivity
+    rw [hs, show s ^ 2 * D ^ 2 = (s * D) ^ 2 by ring]
+    by_cases hn : z ∈ S
+    · rw [indicator_of_mem hn, indicator_of_mem hz]
+      rw [indicator_of_mem hn] at h2
+      have h3 : s * D ≤ M * ((1 + B) * ‖η z‖) :=
+        h1.trans (mul_le_mul_of_nonneg_right h2 (by positivity))
+      calc (s * D) ^ 2 ≤ (M * ((1 + B) * ‖η z‖)) ^ 2 := pow_le_pow_left₀ hsD h3 2
+        _ = _ := by ring
+    · rw [indicator_of_notMem hn] at h2
+      have h0 : s * ‖fderiv ℝ χ z‖ = 0 := le_antisymm h2 (by positivity)
+      rw [h0, zero_mul] at h1
+      rw [le_antisymm h1 hsD]
+      simpa using hR0
+  · have hz' : z ∉ tsupport fun z ↦ χ z • η z :=
+      fun h ↦ hz (hχU (tsupport_smul_subset_left χ η h))
+    rw [hDdef, floerLinearizationAdjoint_of_notMem_tsupport hz', norm_zero]
+    simpa using hR0
+
+/-- **The weighted adjoint of a cut-off cokernel element, integrated.** Under the hypotheses of
+`inv_mul_norm_floerLinearizationAdjoint_smul_sq_le`, for a measurable set `S`,
+`∫ ρ⁻¹ ‖D_u^* (χ η)‖² ≤ M² (1 + B)² ∫_S ‖η‖²`, the integral on the right over the points of `S` in
+`U`, when `‖η‖²` is integrable on `U`. -/
+private theorem integral_inv_mul_norm_floerLinearizationAdjoint_smul_sq_le (ω : SymplecticForm V)
+    (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} (hρ : ∀ z ∈ U, 0 < ρ z)
+    (hJ : ∀ z ∈ U, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hu : ∀ z ∈ U, ContDiffAt ℝ 1 u z) {B : ℝ}
+    (hB : ∀ z ∈ U, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiffOn ℝ 1 η U)
+    (hD : ∀ z ∈ U, ω.floerLinearizationAdjoint
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z = 0)
+    (hηi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) U)
+    {χ : ℝ × ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (hχU : tsupport χ ⊆ U) {S : Set (ℝ × ℝ)}
+    (hS : MeasurableSet S) {M : ℝ}
+    (hχd : ∀ z ∈ U, (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ ≤ S.indicator (fun _ ↦ M) z) :
+    ∫ z, (ρ z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u
+        (fun z ↦ χ z • η z) z‖ ^ 2 ≤
+      M ^ 2 * (1 + B) ^ 2 * ∫ z in S, U.indicator (fun z ↦ ‖η z‖ ^ 2) z := by
+  refine (integral_mono_of_nonneg (ae_of_all _ fun z ↦ ?_)
+    (((hηi.integrable_indicator hU.measurableSet).indicator hS).const_mul _)
+    (ae_of_all _ fun z ↦ inv_mul_norm_floerLinearizationAdjoint_smul_sq_le ω hU hρ hJ hu hB hη hD
+      hχ hχU hχd z)).trans_eq ?_
+  · by_cases hz : z ∈ U
+    · have := hρ z hz
+      positivity
+    · rw [floerLinearizationAdjoint_of_notMem_tsupport
+        fun h ↦ hz (hχU (tsupport_smul_subset_left χ η h)), norm_zero]
+      simp
+  · rw [integral_const_mul, integral_indicator hS]
+
+omit [FiniteDimensional ℝ V] in
+/-- Where a cutoff `χ` is `1` at the points of `U` of height less than `n`, `∫_U ‖η‖²` is at most
+`∫_U ‖χ η‖²` plus the `L²` norm of `η` at the points of `U` of height at least `n`. -/
+private theorem setIntegral_norm_sq_le_setIntegral_norm_smul_sq_add {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hUm : MeasurableSet U) (hηi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) U) {χ : ℝ × ℝ → ℝ}
+    (hgi : Integrable fun z ↦ ‖χ z • η z‖ ^ 2) {h : ℝ × ℝ → ℝ} (hh : Measurable h) {n : ℝ}
+    (hχ1 : ∀ z ∈ U, h z < n → χ z = 1) :
+    ∫ z in U, ‖η z‖ ^ 2 ≤
+      (∫ z in U, ‖χ z • η z‖ ^ 2) + ∫ z in {z | n ≤ h z}, U.indicator (fun z ↦ ‖η z‖ ^ 2) z := by
+  set F := U.indicator fun z ↦ ‖η z‖ ^ 2
+  have hHn : MeasurableSet {z | n ≤ h z} := measurableSet_le measurable_const hh
+  have hind : Integrable ({z | n ≤ h z}.indicator F) :=
+    (hηi.integrable_indicator hUm).indicator hHn
+  have hF0 (z : ℝ × ℝ) : 0 ≤ F z := indicator_nonneg (fun z _ ↦ sq_nonneg ‖η z‖) z
+  calc ∫ z in U, ‖η z‖ ^ 2 ≤ ∫ z in U, (‖χ z • η z‖ ^ 2 + {z | n ≤ h z}.indicator F z) := by
+        refine setIntegral_mono_on hηi (hgi.integrableOn.add hind.integrableOn) hUm
+          fun z hz ↦ ?_
+        by_cases hν : n ≤ h z
+        · have hFz : F z = ‖η z‖ ^ 2 := indicator_of_mem hz _
+          rw [indicator_of_mem (s := {z | n ≤ h z}) hν, hFz]
+          linarith [sq_nonneg ‖χ z • η z‖]
+        · simp only [hχ1 z hz (not_le.1 hν), one_smul]
+          linarith [indicator_nonneg (fun z (_ : z ∈ {z | n ≤ h z}) ↦ hF0 z) z]
+    _ = (∫ z in U, ‖χ z • η z‖ ^ 2) + ∫ z in U, {z | n ≤ h z}.indicator F z :=
+        integral_add hgi.integrableOn hind.integrableOn
+    _ ≤ _ := by
+        gcongr
+        exact (setIntegral_le_integral hind (ae_of_all _ (indicator_nonneg fun z _ ↦
+          hF0 z))).trans_eq (integral_indicator hHn)
+
+/-- **Cokernel elements are controlled on a compact set, from cutoffs.** Let `ρ` be positive on an
+open set `U` of the plane, let `J` be `C¹` along a map `u` that is `C¹` on `U`, with
+`‖J(z, u z)‖ ≤ B` there, and let `h` be a measurable height on the plane, bounded above on a
+measurable subset `K_b` of `U`. Suppose that for every large `n` there is a `C²` cutoff `χ` with
+compact support in `U`, equal to `1` at the points of `U` of height less than `n`, with
+`ρ^{-1/2} |dχ| ≤ M` at the points of `U` of height at least `n` and `dχ = 0` at the other points
+of `U`. Suppose also the a priori estimate
+`∫_U ‖g‖² ≤ A (∫ ρ⁻¹ ‖D_u^* g‖² + ∫_{K_b} ‖g‖²)`, with `A ≥ 0`, for every `C²` covector field
+`g` with compact support in `U`. Then every covector field `η`, `C²` on `U`, with `D_u^* η = 0` on
+`U` and `‖η‖²` integrable on `U`, satisfies `∫_U ‖η‖² ≤ A ∫_{K_b} ‖η‖²`.
+
+This is the hypothesis of
+`finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setIntegral_norm_sq_le` for
+a compact `K_b`. The estimate is applied to the cut-off fields `χ_n η`; the terms coming from the
+cutoff are controlled by the `L²` norm of `η` where the height is at least `n`, which tends to
+zero. -/
+theorem setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff
+    (ω : SymplecticForm V) (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} (hρ : ∀ z ∈ U, 0 < ρ z)
+    (hJ : ∀ z ∈ U, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hu : ∀ z ∈ U, ContDiffAt ℝ 1 u z) {B : ℝ}
+    (hB : ∀ z ∈ U, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
+    {h : ℝ × ℝ → ℝ} (hh : Measurable h) {M : ℝ}
+    (hcut : ∀ᶠ n : ℕ in atTop, ∃ χ : ℝ × ℝ → ℝ, ContDiff ℝ 2 χ ∧ HasCompactSupport χ ∧
+      tsupport χ ⊆ U ∧ (∀ z ∈ U, h z < n → χ z = 1) ∧
+      ∀ z ∈ U, (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ ≤ {z | (n : ℝ) ≤ h z}.indicator (fun _ ↦ M) z)
+    {Kb : Set (ℝ × ℝ)} (hKb : MeasurableSet Kb) (hKbU : Kb ⊆ U) {N : ℝ}
+    (hN : ∀ z ∈ Kb, h z ≤ N) {A : ℝ} (hA : 0 ≤ A)
+    (hest : ∀ ⦃g : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 g → HasCompactSupport g → tsupport g ⊆ U →
+      ∫ z in U, ‖g z‖ ^ 2 ≤ A * ((∫ z, (ρ z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u g z‖ ^ 2) +
+          ∫ z in Kb, ‖g z‖ ^ 2))
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiffOn ℝ 2 η U)
+    (hD : ∀ z ∈ U, ω.floerLinearizationAdjoint
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z = 0)
+    (hηi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) U) :
+    ∫ z in U, ‖η z‖ ^ 2 ≤ A * ∫ z in Kb, ‖η z‖ ^ 2 := by
+  have hUm : MeasurableSet U := hU.measurableSet
+  set F := U.indicator fun z ↦ ‖η z‖ ^ 2 with hF
+  have hFi : Integrable F := hηi.integrable_indicator hUm
+  set tail : ℕ → ℝ := fun n ↦ ∫ z in {z | (n : ℝ) ≤ h z}, F z with htail_def
+  have htail : Tendsto tail atTop (𝓝 0) :=
+    (tendsto_setIntegral_setOf_le hFi hh).comp tendsto_natCast_atTop_atTop
+  set P := ∫ z in Kb, ‖η z‖ ^ 2
+  set c₀ := M ^ 2 * (1 + B) ^ 2 with hc₀
+  -- For every large `n`, the estimate of `χ_n η` bounds `∫_U ‖η‖²` by `A (c₀ tail_n + P) + tail_n`;
+  -- letting `n → ∞` gives the claim.
+  have hlim : Tendsto (fun n ↦ A * (c₀ * tail n + P) + tail n) atTop (𝓝 (A * P)) := by
+    simpa using (((htail.const_mul c₀).add_const P).const_mul A).add htail
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [hcut, eventually_gt_atTop ⌈N⌉₊] with n ⟨χ, hχs, hχc, hχU, hχ1, hχd⟩ hn
+  have hNn : N < n := (Nat.le_ceil N).trans_lt (by exact_mod_cast hn)
+  set g : ℝ × ℝ → V →L[ℝ] ℝ := fun z ↦ χ z • η z
+  have hg : ContDiff ℝ 2 g := hη.contDiff_smul_of_tsupport_subset hU hχs.contDiffOn hχU
+  have hgU : tsupport g ⊆ U := (tsupport_smul_subset_left χ η).trans hχU
+  -- On `K_b` the cutoff is `1`.
+  have hP : ∫ z in Kb, ‖g z‖ ^ 2 = P :=
+    setIntegral_congr_fun hKb fun z hz ↦ by
+      simp only [g, hχ1 z (hKbU hz) ((hN z hz).trans_lt hNn), one_smul]
+  have hest' := hest hg hχc.smul_right hgU
+  rw [hP] at hest'
+  -- The cutoff costs at most `c₀ tail_n` in the weighted norm of the adjoint.
+  have hHn : MeasurableSet {z | (n : ℝ) ≤ h z} := measurableSet_le measurable_const hh
+  have hW := integral_inv_mul_norm_floerLinearizationAdjoint_smul_sq_le ω hU hρ hJ hu hB
+    (hη.of_le one_le_two) hD hηi (hχs.of_le one_le_two) hχU hHn hχd
+  -- `∫_U ‖η‖² ≤ ∫_U ‖g‖² + tail_n`, since `g = η` at the points of `U` of height less than `n`.
+  have hgi : Integrable fun z ↦ ‖g z‖ ^ 2 := (memLp_two_iff_integrable_sq_norm
+    hg.continuous.aestronglyMeasurable).1 (hg.continuous.memLp_of_hasCompactSupport hχc.smul_right)
+  have hηg := setIntegral_norm_sq_le_setIntegral_norm_smul_sq_add hUm hηi hgi hh hχ1
+  -- Name the bounds through the defining equations of `c₀`, `F` and `tail`.
+  have htn : tail n = ∫ z in {z | (n : ℝ) ≤ h z}, F z := by rw [htail_def]
+  rw [← hc₀, ← hF, ← htn] at hW
+  rw [← hF, ← htn] at hηg
+  nlinarith [mul_le_mul_of_nonneg_left hW hA]
+
 end TauCeti.SymplecticForm
+
+namespace TauCeti.Floer
+
+/-! ### The a priori estimate from the semi-Fredholm estimate -/
+
+/-- **The a priori estimate from the semi-Fredholm estimate, arithmetically.** If
+`X ≤ b E + D` with `E, D ≥ 0`, and `E + D ≤ C (k W + P)` with `k, W, P ≥ 0`, then
+`X ≤ max 1 b max C 0 max k 1 (W + P)`. Here `X = ∫_U ‖g‖²` is bounded by the energies `E` on the
+ends and `D` on a truncation, with `b = (1 + B)²` for a bound `B` of `J` along `u`, and the
+semi-Fredholm estimate of the formal adjoint, for the weight `k ρ⁻¹`, bounds these energies by
+`C (k ∫ ρ⁻¹ ‖D_u^* g‖² + ∫_{K_b} ‖g‖²)`. This gives the a priori estimate of
+`TauCeti.SymplecticForm.setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff`. -/
+theorem le_max_mul_max_mul_max_mul_add_of_le {X b E D C k W P : ℝ} (hX : X ≤ b * E + D)
+    (hE : 0 ≤ E) (hD : 0 ≤ D) (hk : 0 ≤ k) (hW : 0 ≤ W) (hP : 0 ≤ P)
+    (hest : E + D ≤ C * (k * W + P)) :
+    X ≤ max 1 b * max C 0 * max k 1 * (W + P) := by
+  have hm1 : 1 ≤ max 1 b := le_max_left _ _
+  have hmb : b ≤ max 1 b := le_max_right _ _
+  have hC : C * (k * W + P) ≤ max C 0 * (max k 1 * (W + P)) :=
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)).trans
+      (mul_le_mul_of_nonneg_left (by nlinarith [le_max_left k 1, le_max_right k 1])
+        (le_max_right _ _))
+  nlinarith [mul_le_mul_of_nonneg_right hmb hE, mul_le_mul_of_nonneg_right hm1 hD,
+    mul_le_mul_of_nonneg_left (hest.trans hC) (by positivity : (0 : ℝ) ≤ max 1 b)]
+
+end TauCeti.Floer
