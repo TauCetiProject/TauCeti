@@ -17,6 +17,8 @@ import Mathlib.Tactic.Module
 # Real-linear evaluation and scalar multiplication on the complex plane
 
 A real-linear map out of the complex plane is determined by its values at `1` and `I`.
+It lifts to a complex-linear map exactly when it sends `I` to `I • L 1`
+(`LinearMap.exists_restrictScalars_eq_iff_map_I`).
 In particular, a complex scalar action decomposes into its real and imaginary parts.
 This decomposition applies to any real module structure compatible with the complex action.
 
@@ -87,6 +89,24 @@ theorem apply_eq_re_smul_one_add_im_smul_I {F : Type*} [AddCommMonoid F] [Module
   -- Fold the right side into `L` of the real-basis expansion `z.re • 1 + z.im • I = z`.
   rw [← map_smul, ← map_smul, ← map_add]
   simp
+
+/-- A real-linear map out of `ℂ` is the restriction of a complex-linear map exactly when
+it sends `I` to `I • ℓ 1`. -/
+theorem exists_restrictScalars_eq_iff_map_I {E : Type*} [AddCommMonoid E] [Module ℝ E]
+    [Module ℂ E] [CompatibleSMul ℂ E ℝ ℂ] (ℓ : ℂ →ₗ[ℝ] E) :
+    (∃ L : ℂ →ₗ[ℂ] E, L.restrictScalars ℝ = ℓ) ↔ ℓ Complex.I = Complex.I • ℓ 1 := by
+  constructor
+  · rintro ⟨L, rfl⟩
+    simpa only [smul_eq_mul, mul_one, restrictScalars_apply] using L.map_smul Complex.I (1 : ℂ)
+  · intro h
+    let L := toSpanSingleton ℂ E (ℓ 1)
+    have h₁ : L.restrictScalars ℝ 1 = ℓ 1 := by
+      rw [restrictScalars_apply, toSpanSingleton_apply_one]
+    have hI : L.restrictScalars ℝ Complex.I = ℓ Complex.I := by
+      simpa only [L, restrictScalars_apply, toSpanSingleton_apply] using h.symm
+    refine ⟨L, ext fun z ↦ ?_⟩
+    rw [(L.restrictScalars ℝ).apply_eq_re_smul_one_add_im_smul_I,
+      ℓ.apply_eq_re_smul_one_add_im_smul_I, h₁, hI]
 
 end LinearMap
 
