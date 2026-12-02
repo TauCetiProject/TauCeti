@@ -58,9 +58,16 @@ The two results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
   the case of Floer trajectories, `K = H_t dt` with `J_t` depending on `t` only, both of period
   one; the constants then come from the compactness of `M`.
 
+The data `J_t` and `H_t dt` of a Floer cylinder are `C²` in the charts of `M`
+(`contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical`,
+in the same namespace).
+
 The convergence is locally uniform. Energy may escape along the cylinder as `s → ±∞`, which is how
-broken trajectories arise; that, the bubbles at the points of `Z` and the regularity of the limit
-are not treated here.
+broken trajectories arise; that is not treated here. For smooth solutions, the regularity of the
+limit (it is a `C¹` Floer cylinder off the translates of `Z`, and the solutions converge to it in
+`C¹`) and the energy accounting at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity`; the bubbles at the points of
+`Z` are not treated.
 
 ## References
 
@@ -278,6 +285,26 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_pe
   simp only [comp_apply, hvv hy]
   exact (hev hy).symm
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- The data `J_t` and `H_t dt` of a Floer cylinder, read in the chart at `α` as functions of
+`(s, t)`, are `C²`. -/
+theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target)) (α : M) :
+    ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target) ∧
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target) := by
+  have hp : ContDiff ℝ 2 fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2) :=
+    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
+  refine ⟨?_, hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ (hH.comp
+    ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α⟩
+  rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
+  exact (hJ α).comp hp.contDiffOn fun p hp ↦ ⟨mem_univ _, hp.2⟩
+
 /-- **Floer trajectories in a closed manifold converge off finitely many bubbling points.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C³` Hamiltonian
 of period one in time, and let `J_t(x)` be almost complex structures on the tangent spaces of `M`,
@@ -322,16 +349,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   -- The data `J_t`, `H_t dt` as functions of `(s, t)`, read in the charts of `M`.
-  have hp : ContDiff ℝ 2 fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
-  have hJ' (α : M) : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-    rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
-    exact (hJ α).comp hp.contDiffOn fun p hp ↦ ⟨mem_univ _, hp.2⟩
-  have hX (α : M) : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ (hH.comp
-      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
+  have hJ' (α : M) :=
+    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α).1
+  have hX (α : M) :=
+    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α).2
   -- One tameness constant serves the circle `{0} × [0, 1]`, hence every `t` by periodicity.
   obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
     (J := fun z : ℝ × ℝ ↦ J z.2) (isCompact_singleton.prod (isCompact_Icc (a := 0) (b := 1)))

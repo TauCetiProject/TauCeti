@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ConvexDetection
+import TauCeti.MeasureTheory.Integral.Bochner.RelativelyCompact
 
 /-!
 # Operators on scalar `L¹` represented by essentially bounded densities
@@ -29,16 +30,30 @@ support-restricted space `L∞_σ(μ; X)` (`TauCeti.linftySigma`). For the lower
 unique as a class. Without semifiniteness the map need not be
 injective: on a single point of infinite measure, scalar `L¹` is zero while `L∞` is not.
 
+If the density `g` is moreover integrable, for instance on a finite measure space, the images
+`T_g 𝟙_A = ∫_A g` of the indicators of measurable sets of finite measure form a relatively compact
+set,
+because the set integrals of an integrable function do
+(`MeasureTheory.Integrable.isCompact_closure_range_setIntegral`). Without integrability this
+fails: for counting measure on `ℕ` and a constant density `x ≠ 0`, `T_g 𝟙_A = |A| • x` is
+unbounded over finite sets `A`.
+
 ## Main declarations
 
 * `TauCeti.representableOperatorMap`: the contraction `g ↦ T_g`.
 * `TauCeti.representableOperatorMap_apply`: `T_g φ = ∫ φ • g dμ`.
 * `TauCeti.representableOperatorMap_indicatorConstLp`: `T_g (c 𝟙_A) = c • ∫_A g`.
 * `TauCeti.norm_setIntegral_le_norm_representableOperatorMap_mul`: `‖∫_A g‖ ≤ ‖T_g‖ μ(A)`.
+* `TauCeti.isCompact_closure_representableOperatorMap_indicatorConstLp`: for an integrable
+  density, the images of indicators of measurable sets of finite measure form a relatively compact
+  set.
 * `ContinuousLinearMap.representableOperatorMap_compLp`: a bounded operator `L` on the target
   satisfies `T_{L ∘ g} = L ∘ T_g`.
 * `TauCeti.norm_representableOperatorMap`: `‖T_g‖ = ‖g‖_∞` for a semifinite measure, and
   `TauCeti.representableOperatorMap_injective`.
+* `TauCeti.representableOperatorEquivOfSurjective`: for a semifinite measure, a surjective map
+  `g ↦ T_g` is a linear isometric equivalence `L∞(μ; X) ≃ₗᵢ 𝓛(L¹(μ), X)`, whose inverse sends an
+  operator to its representing density.
 * `TauCeti.norm_representableOperatorMap_of_mem_linftySigma`: `‖T_g‖ = ‖g‖_∞` for `g ∈ L∞_σ`
   and an arbitrary measure, and `TauCeti.representableOperatorMap_injOn_linftySigma`.
 
@@ -101,6 +116,19 @@ theorem norm_setIntegral_le_norm_representableOperatorMap_mul (g : Lp X ∞ μ) 
   simpa [norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top] using
     (representableOperatorMap 𝕜 g).le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
 
+variable (𝕜) in
+/-- **Relative compactness of the indicator images of a representable operator.** If the density
+`g` is integrable, for instance on a finite measure space, the images `T_g 𝟙_A = ∫_A g` of the
+indicators of measurable sets `A` of finite measure form a relatively compact set. -/
+theorem isCompact_closure_representableOperatorMap_indicatorConstLp (g : Lp X ∞ μ)
+    (hg : Integrable g μ) :
+    IsCompact (closure {x | ∃ (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞),
+      representableOperatorMap 𝕜 g (indicatorConstLp 1 hA hμA (1 : 𝕜)) = x}) := by
+  refine hg.isCompact_closure_range_setIntegral.of_isClosed_subset isClosed_closure
+    (closure_mono ?_)
+  rintro - ⟨A, hA, hμA, rfl⟩
+  exact ⟨A, by simp⟩
+
 /-- The operator represented by `g` has norm `‖T_g‖ = ‖g‖_∞` if `g` vanishes almost everywhere
 off a measurable set `t` on which `μ` is semifinite: every measurable subset of `t` of positive
 measure contains a measurable subset of finite positive measure. -/
@@ -161,6 +189,62 @@ theorem representableOperatorMap_injective
     Function.Injective (representableOperatorMap 𝕜 (X := X) (μ := μ)) := by
   refine (injective_iff_map_eq_zero _).2 fun g hg ↦ norm_eq_zero.1 ?_
   rw [← norm_representableOperatorMap (𝕜 := 𝕜) hμ g, hg, norm_zero]
+
+variable (𝕜) in
+/-- **Operators on `L¹` represented by essentially bounded densities.** For a semifinite measure
+`μ`, if every bounded operator on scalar `L¹(μ)` is represented by a density in `L∞(μ; X)`, then
+`g ↦ T_g`, `T_g φ = ∫ φ • g dμ`, is a linear isometric equivalence between `L∞(μ; X)` and the
+bounded operators on scalar `L¹(μ)`. Its inverse sends an operator to its unique representing
+density (`TauCeti.apply_eq_integral_smul_representableOperatorEquivOfSurjective_symm`). For a
+σ-finite measure, surjectivity holds exactly under the Radon–Nikodým property
+(`TauCeti.representableOperatorMap_surjective_iff`). The construction follows
+`TauCeti.bochnerDualEquivOfAtoms`, which bundles the integral pairing in the same way. -/
+noncomputable def representableOperatorEquivOfSurjective
+    (hμ : ∀ u, MeasurableSet u → μ u ≠ 0 → ∃ v ⊆ u, MeasurableSet v ∧ μ v ≠ 0 ∧ μ v < ∞)
+    (h : Function.Surjective (representableOperatorMap 𝕜 (X := X) (μ := μ))) :
+    Lp X ∞ μ ≃ₗᵢ[𝕜] (Lp 𝕜 1 μ →L[𝕜] X) :=
+  LinearIsometryEquiv.ofSurjective
+    ⟨(representableOperatorMap 𝕜).toLinearMap, fun g ↦ by
+      rw [ContinuousLinearMap.coe_coe]
+      exact norm_representableOperatorMap hμ g⟩
+    (by rwa [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe])
+
+@[simp]
+theorem representableOperatorEquivOfSurjective_apply
+    (hμ : ∀ u, MeasurableSet u → μ u ≠ 0 → ∃ v ⊆ u, MeasurableSet v ∧ μ v ≠ 0 ∧ μ v < ∞)
+    (h : Function.Surjective (representableOperatorMap 𝕜 (X := X) (μ := μ))) (g : Lp X ∞ μ) :
+    representableOperatorEquivOfSurjective 𝕜 hμ h g = representableOperatorMap 𝕜 g := by
+  rw [representableOperatorEquivOfSurjective, LinearIsometryEquiv.coe_ofSurjective,
+    LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
+
+/-- The density `(representableOperatorEquivOfSurjective 𝕜 hμ h).symm T` represents `T`. -/
+@[simp]
+theorem representableOperatorMap_representableOperatorEquivOfSurjective_symm
+    (hμ : ∀ u, MeasurableSet u → μ u ≠ 0 → ∃ v ⊆ u, MeasurableSet v ∧ μ v ≠ 0 ∧ μ v < ∞)
+    (h : Function.Surjective (representableOperatorMap 𝕜 (X := X) (μ := μ)))
+    (T : Lp 𝕜 1 μ →L[𝕜] X) :
+    representableOperatorMap 𝕜 ((representableOperatorEquivOfSurjective 𝕜 hμ h).symm T) = T := by
+  rw [← representableOperatorEquivOfSurjective_apply hμ h, LinearIsometryEquiv.apply_symm_apply]
+
+/-- The inverse of `TauCeti.representableOperatorEquivOfSurjective` recovers the density
+representing `T_g`. -/
+@[simp]
+theorem representableOperatorEquivOfSurjective_symm_representableOperatorMap
+    (hμ : ∀ u, MeasurableSet u → μ u ≠ 0 → ∃ v ⊆ u, MeasurableSet v ∧ μ v ≠ 0 ∧ μ v < ∞)
+    (h : Function.Surjective (representableOperatorMap 𝕜 (X := X) (μ := μ))) (g : Lp X ∞ μ) :
+    (representableOperatorEquivOfSurjective 𝕜 hμ h).symm (representableOperatorMap 𝕜 g) = g := by
+  rw [← representableOperatorEquivOfSurjective_apply hμ h, LinearIsometryEquiv.symm_apply_apply]
+
+/-- The inverse of `TauCeti.representableOperatorEquivOfSurjective` sends an operator `T` on
+scalar `L¹(μ)` to a density representing it: `T φ = ∫ φ • g dμ` with
+`g = (representableOperatorEquivOfSurjective 𝕜 hμ h).symm T`. -/
+theorem apply_eq_integral_smul_representableOperatorEquivOfSurjective_symm
+    (hμ : ∀ u, MeasurableSet u → μ u ≠ 0 → ∃ v ⊆ u, MeasurableSet v ∧ μ v ≠ 0 ∧ μ v < ∞)
+    (h : Function.Surjective (representableOperatorMap 𝕜 (X := X) (μ := μ)))
+    (T : Lp 𝕜 1 μ →L[𝕜] X) (φ : Lp 𝕜 1 μ) :
+    T φ = ∫ s, φ s • (representableOperatorEquivOfSurjective 𝕜 hμ h).symm T s ∂μ := by
+  rw [← representableOperatorMap_apply,
+    representableOperatorMap_representableOperatorEquivOfSurjective_symm]
 
 /-- **Representing densities in `L∞_σ` are isometric** for an arbitrary measure: `‖T_g‖ = ‖g‖_∞`
 for every `g` in the support-restricted space `L∞_σ(μ; X)`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Data.Matrix.Mul
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.LinearIndependent
 
@@ -22,8 +23,15 @@ This is the decomposition in which a generalized matrix algebra is written as a 
 and in which the trace of a block matrix is read off from the diagonal. The one-sided version, the
 decomposition `M = ⨁ᵢ eᵢ M` of a module, is `TauCeti.isInternal_smul_top`.
 
+## Main definitions
+
+* `TauCeti.blockLinear`: the linear map `x ↦ (eᵢ x eⱼ)_{i, j}` cutting an element into the matrix of
+  its blocks.
+
 ## Main results
 
+* `TauCeti.blockLinear_mul_blockLinear`: for idempotents summing to `1`, cutting into blocks turns
+  multiplication in `A` into matrix multiplication.
 * `OrthogonalIdempotents.mul_coeLinearMap_cornerSubmodule_mul`: cutting a sum of elements
   `zᵢⱼ ∈ eᵢ A eⱼ` down by `eₖ` on the left and `eₗ` on the right recovers `zₖₗ`.
 * `CompleteOrthogonalIdempotents.isInternal_cornerSubmodule`: **the two-sided Peirce
@@ -128,3 +136,36 @@ theorem coe_ofBijective_coeLinearMap_cornerSubmodule_symm_apply
   rw [← he.toOrthogonalIdempotents.mul_coeLinearMap_cornerSubmodule_mul _ p.1 p.2, h]
 
 end CompleteOrthogonalIdempotents
+
+/-! ### The matrix of blocks -/
+
+namespace TauCeti
+
+variable {R A S : Type*} [Semiring R] [Semiring A] [Module R A] [SMulCommClass R A A]
+  [IsScalarTower R A A] {ι : S → A}
+
+variable (ι) in
+/-- The map `a ↦ (ι s * a * ι t)_{s, t}` cutting an element of `A` into its idempotent blocks. -/
+noncomputable def blockLinear : A →ₗ[R] Matrix S S A where
+  toFun a := Matrix.of fun s t => ι s * a * ι t
+  map_add' a b := by ext; simp [mul_add, add_mul]
+  map_smul' r a := by ext; simp [mul_smul_comm, smul_mul_assoc]
+
+variable (ι) in
+@[simp]
+theorem blockLinear_apply (a : A) (s t : S) : blockLinear (R := R) ι a s t = ι s * a * ι t :=
+  (rfl)
+
+/-- **Products of blocks.** For idempotents `ι s` summing to `1`,
+`∑ u, (ι s * a * ι u) * (ι u * a' * ι t) = ι s * (a * a') * ι t`. -/
+theorem blockLinear_mul_blockLinear [Fintype S] (hιι : ∀ s, ι s * ι s = ι s)
+    (hsum : ∑ s, ι s = 1) (a a' : A) :
+    blockLinear (R := R) ι a * blockLinear (R := R) ι a' = blockLinear (R := R) ι (a * a') := by
+  ext s t
+  simp only [Matrix.mul_apply, blockLinear_apply]
+  calc ∑ u, ι s * a * ι u * (ι u * a' * ι t)
+      = ι s * a * (∑ u, ι u * ι u) * a' * ι t := by
+        simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
+    _ = ι s * (a * a') * ι t := by simp only [hιι, hsum, mul_one, mul_assoc]
+
+end TauCeti

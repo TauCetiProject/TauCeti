@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Conjugates
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.IntermediateField.ConjugateFields
+public import TauCeti.FieldTheory.IntermediateField.SubfieldMultiset
 import Mathlib.FieldTheory.Galois.Infinite
 
 /-!
@@ -47,6 +48,11 @@ isomorphic subgroups need not have isomorphic fixed fields.
 * `Subgroup.nonempty_fixedField_algEquiv_iff_exists_map_conj_eq`: two finite subgroups of the
   automorphism group of a normal extension have isomorphic fixed fields exactly when they are
   conjugate.
+* `IntermediateField.count_mk_subfieldMultiset_of_isGalois`: in a finite Galois extension, the
+  class of a proper intermediate field occurs in the subfield multiset as often as the index of
+  the normalizer of its fixing subgroup.
+* `IntermediateField.card_subfieldMultiset_of_isGalois`: in a finite Galois extension, the subfield
+  multiset has one entry for each subgroup of the Galois group other than `⊥` and `⊤`.
 -/
 
 public section
@@ -191,6 +197,38 @@ theorem ncard_conjugateFields (E : IntermediateField K L) :
       AlgEquiv.smul_intermediateField_def]
   rw [hcard, ← MulAction.index_stabilizer,
     stabilizer_eq_normalizer_fixingSubgroup]
+
+/-- **Multiplicities in the subfield multiset of a Galois extension.** In a finite Galois
+extension, the class of a proper intermediate field `E` occurs in the subfield multiset as often as
+the index of the normalizer of its fixing subgroup: the intermediate fields `K`-isomorphic to `E`
+are its conjugates. -/
+theorem count_mk_subfieldMultiset_of_isGalois [FiniteDimensional K L]
+    [DecidableEq (Quotient (algEquivSetoid K L))] {E : IntermediateField K L} (hbot : E ≠ ⊥)
+    (htop : E ≠ ⊤) :
+    (subfieldMultiset K L).count (Quotient.mk _ E) =
+      (Subgroup.normalizer (E.fixingSubgroup : Set (L ≃ₐ[K] L))).index := by
+  rw [count_mk_subfieldMultiset_of_ne_bot_of_ne_top hbot htop, ← ncard_conjugateFields]
+  congr 1
+  ext F
+  exact nonempty_algEquiv_iff_mem_conjugateFields
+
+variable (K L) in
+/-- In a finite Galois extension, the subfield multiset has one entry for each subgroup of the
+Galois group other than `⊥` and `⊤`. -/
+theorem card_subfieldMultiset_of_isGalois [FiniteDimensional K L] :
+    Multiset.card (subfieldMultiset K L) =
+      {H : Subgroup (L ≃ₐ[K] L) | H ≠ ⊥ ∧ H ≠ ⊤}.ncard := by
+  rw [card_subfieldMultiset]
+  refine Set.ncard_congr (fun E _ ↦ E.fixingSubgroup) (fun E hE ↦ ?_) (fun E F _ _ h ↦ ?_)
+    (fun H hH ↦ ?_)
+  · exact ⟨fixingSubgroup_eq_bot_iff.not.2 hE.2, fixingSubgroup_eq_top_iff.not.2 hE.1⟩
+  · rw [← IsGalois.fixedField_fixingSubgroup E, h, IsGalois.fixedField_fixingSubgroup]
+  · have hH' := fixingSubgroup_fixedField H
+    refine ⟨fixedField H, ⟨?_, ?_⟩, hH'⟩
+    · rw [Ne, ← fixingSubgroup_eq_top_iff, hH']
+      exact hH.2
+    · rw [Ne, ← fixingSubgroup_eq_bot_iff, hH']
+      exact hH.1
 
 end Galois
 
