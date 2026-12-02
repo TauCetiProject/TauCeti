@@ -225,6 +225,7 @@ theorem twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv (n : ℕ)
 
 /-- At a critical point of index `n`, the function corresponding to a chain of degree `-n` with
 constant coefficients is the value of the chain. -/
+@[simp]
 theorem twistedMorseComplexConstantXEquiv_symm_apply (n : ℕ)
     (x : (hX.twistedMorseComplex 𝔬
       ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
@@ -319,6 +320,7 @@ noncomputable def twistedMorseComplexConstantIso :
 /-- In degree `-n`, the isomorphism `twistedMorseComplexConstantIso` sends the chain of a function
 on the critical points of index `n` (`twistedMorseComplexConstantXEquiv`) to that function, in the
 term of degree `-n` of the extended integral Morse complex. -/
+@[simp]
 theorem twistedMorseComplexConstantIso_hom_f (n : ℕ)
     (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
     ((h.twistedMorseComplexConstantIso hsq).hom.f (-(n : ℤ))).hom
@@ -335,11 +337,12 @@ theorem twistedMorseComplexConstantIso_hom_f (n : ℕ)
 /-- In degree `-n`, the inverse of `twistedMorseComplexConstantIso` sends a function on the
 critical points of index `n`, in the term of degree `-n` of the extended integral Morse complex, to
 its chain (`twistedMorseComplexConstantXEquiv`). -/
+@[simp]
 theorem twistedMorseComplexConstantIso_inv_f (n : ℕ)
     (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
     ((h.twistedMorseComplexConstantIso hsq).inv.f (-(n : ℤ))).hom
         ((((hX.signedMorseComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingDownNat
-          (i := n) rfl).inv).hom g) =
+          (i' := -(n : ℤ)) (i := n) rfl).inv).hom g) =
       h.twistedMorseComplexConstantXEquiv hsq n g := by
   rw [← h.twistedMorseComplexConstantIso_hom_f hsq n g, ← ModuleCat.comp_apply,
     ← HomologicalComplex.comp_f, Iso.hom_inv_id, HomologicalComplex.id_f, ModuleCat.id_apply]
