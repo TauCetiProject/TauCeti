@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Comma.StructuredArrow.Small
 public import Mathlib.CategoryTheory.Limits.EssentiallySmall
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Sites.Subcanonical
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Continuous
 import TauCeti.CategoryTheory.Adjunction.Representable
 
@@ -27,8 +28,10 @@ This file develops basic properties of Mathlib's `CategoryTheory.Functor.sheafPu
 * **Functoriality**: mate transport yields `sheafPullbackId`, `sheafPullbackComp`,
   `sheafPullbackIso`, `sheafPullbackId'`, `sheafPullbackComp'`, and the coherence laws
   `sheafPullback_id_comp`, `sheafPullback_comp_id`, and `sheafPullback_assoc`, with
-  `sheafPullbackComp'_assoc` and `sheafPullbackComp'_eq_isoWhiskerLeft_sheafPullbackId'` for
-  arbitrary composites;
+  `sheafPullbackComp'_assoc`, `sheafPullbackComp'_eq_isoWhiskerLeft_sheafPullbackId'` and
+  `sheafPullbackComp'_eq_isoWhiskerRight_sheafPullbackId'` for arbitrary composites;
+  `sheafPullbackId'_hom_app_constantSheaf` identifies `sheafPullbackId'` on a constant sheaf with
+  the constant-sheaf comparison `sheafPullbackConstantSheafHom`;
   `sheafAdjunctionContinuous_comp_unit_app` writes the unit of the adjunction for a composite
   through `sheafPullbackComp`.
 * **Representables**: for a continuous functor `u : C ⥤ D` between subcanonical sites whose
@@ -201,6 +204,30 @@ lemma conjugateEquiv_sheafPullbackId'_hom :
     conjugateEquiv .id (u₀.sheafAdjunctionContinuous A J J) (sheafPullbackId' e A J).hom =
       (sheafPushforwardContinuousId' e A J).inv := by
   simp [sheafPullbackId']
+
+/-- On a constant sheaf, the isomorphism `u₀^* ≅ 𝟭` induced by `e : u₀ ≅ 𝟭 C` is the comparison
+`sheafPullbackConstantSheafHom` of the pullback of a constant sheaf with the constant sheaf. -/
+lemma sheafPullbackId'_hom_app_constantSheaf [HasWeakSheafify J A] (X : A) :
+    (sheafPullbackId' e A J).hom.app ((presheafToSheaf J A).obj ((Functor.const Cᵒᵖ).obj X)) =
+      u₀.sheafPullbackConstantSheafHom A J J X := by
+  let adj := (sheafificationAdjunction J A).comp (u₀.sheafAdjunctionContinuous A J J)
+  apply (adj.homEquiv _ _).injective
+  rw [← Category.comp_id (u₀.sheafPullbackConstantSheafHom A J J X),
+    homEquiv_sheafPullbackConstantSheafHom_comp, Adjunction.comp_homEquiv]
+  dsimp only [Equiv.trans_apply]
+  rw [sheafPullbackId', Adjunction.leftAdjointIdIso_hom_app, ← Adjunction.homEquiv_counit]
+  -- The adjunction is stated for `𝟭.obj`, which `rw` does not match syntactically.
+  erw [Equiv.apply_symm_apply]
+  ext U
+  simp only [Adjunction.homEquiv_unit, sheafificationAdjunction_unit_app, NatTrans.comp_app,
+    whiskerLeft_app]
+  -- The target is type-correct only after unfolding the `(𝟭 (Sheaf J A)).obj` objects coming from
+  -- the adjunction, so plain `rw [Category.comp_id]` cannot match `_ ≫ 𝟙 _` here.
+  erw [Functor.map_id, NatTrans.id_app, Category.comp_id]
+  -- Restriction along `e` fixes the image of `X` in the constant sheaf.
+  exact (congrArg ((toSheafify J ((Functor.const Cᵒᵖ).obj X)).app U ≫ ·)
+    (sheafPushforwardContinuousId'_inv_app_hom_app e A J _ U)).trans
+      (toSheafify_app_const_comp_map J X (e.hom.app U.unop).op)
 
 end Id'
 
@@ -422,6 +449,27 @@ lemma sheafPullbackComp'_eq_isoWhiskerLeft_sheafPullbackId' {u : C ⥤ D} {v : D
       Category.comp_id, sheafPushforwardContinuous_map_hom_app,
       sheafPushforwardContinuousId'_hom_app_hom_app]
     rw [(Iso.comp_hom_eq_id (e'.app _)).mp (h X.unop), Iso.app_inv])
+
+/-- Left-unit coherence for `sheafPullbackComp'`: if `e : u ⋙ v ≅ v` is induced by an
+isomorphism `e' : u ≅ 𝟭 C`, then `sheafPullbackComp' e` is induced by `sheafPullbackId' e'`. -/
+lemma sheafPullbackComp'_eq_isoWhiskerRight_sheafPullbackId' {u : C ⥤ C} {v : C ⥤ D}
+    (e : u ⋙ v ≅ v) (e' : u ≅ 𝟭 C) (A : Type*) [Category* A]
+    (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+    [u.IsContinuous J J] [v.IsContinuous J K]
+    [(u.sheafPushforwardContinuous A J J).IsRightAdjoint]
+    [(v.sheafPushforwardContinuous A J K).IsRightAdjoint]
+    (h : ∀ X : C, e.inv.app X ≫ v.map (e'.hom.app X) = 𝟙 _) :
+    sheafPullbackComp' e A J J K =
+      isoWhiskerRight (sheafPullbackId' e' A J) (v.sheafPullback A J K) ≪≫ leftUnitor _ :=
+  Adjunction.leftAdjointCompIso_id_comp _ _ _ _ (by
+    ext F X
+    simp only [comp_obj, sheafPushforwardContinuousComp'_hom_app_hom_app, Iso.trans_hom,
+      isoWhiskerLeft_hom, NatTrans.comp_app, id_obj, whiskerLeft_app, rightUnitor_hom_app,
+      Category.comp_id, sheafPushforwardContinuous_obj_obj_map,
+      sheafPushforwardContinuousId'_hom_app_hom_app]
+    have he : e.inv.app X.unop = v.map (e'.inv.app X.unop) :=
+      (Iso.comp_hom_eq_id (v.mapIso (e'.app _))).mp (h X.unop)
+    rw [he, Quiver.Hom.unop_op])
 
 end Functoriality
 

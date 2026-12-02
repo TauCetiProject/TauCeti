@@ -68,7 +68,7 @@ theorem isProperMap_norm_sq_sub_toLp_affineZeroLocus {𝕜 σ ι : Type*} [RCLik
     (p : ι → MvPolynomial σ 𝕜) (a : EuclideanSpace 𝕜 σ) :
     IsProperMap fun x : affineZeroLocus p ↦ ‖WithLp.toLp 2 (x : σ → 𝕜) - a‖ ^ 2 :=
   isProperMap_norm_sq_sub_comp ((EuclideanSpace.equiv σ 𝕜).symm.toHomeomorph.isClosedEmbedding.comp
-    (isClosed_affineZeroLocus p).isClosedEmbedding_subtypeVal) a
+    (isClosed_affineZeroLocus p isClosed_singleton).isClosedEmbedding_subtypeVal) a
 
 section Field
 
