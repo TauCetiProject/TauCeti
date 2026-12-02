@@ -18,6 +18,8 @@ infinity. The single edge has both connectivities equal to one.
 
 These examples distinguish the two numerical conventions on a subsingleton actual vertex set and
 check that the size condition in vertex connectivity gives the expected value on a single edge.
+The complete graph on four vertices then checks the other end of the size convention: its vertex
+connectivity is three, and it is not four-vertex-connected.
 -/
 
 open Set
@@ -66,3 +68,15 @@ example :
 example :
     (Graph.banana false true Set.univ : Graph Bool Unit).vertexConnectivity = 1 :=
   Graph.vertexConnectivity_banana Bool.false_ne_true Set.univ_nonempty
+
+/-! ### The complete graph on four vertices -/
+
+-- The complete graph on four vertices is three-vertex-connected but not four-vertex-connected.
+example :
+    (SimpleGraph.completeGraph (Fin 4)).vertexConnectivity = 3 ∧
+      (SimpleGraph.completeGraph (Fin 4)).IsVertexConnected 3 ∧
+      ¬(SimpleGraph.completeGraph (Fin 4)).IsVertexConnected 4 := by
+  rw [SimpleGraph.vertexConnectivity_top]
+  simp only [SimpleGraph.isVertexConnected_top_iff, ENat.card_eq_coe_fintype_card,
+    Fintype.card_fin]
+  decide

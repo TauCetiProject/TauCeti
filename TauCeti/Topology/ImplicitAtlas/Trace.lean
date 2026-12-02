@@ -96,8 +96,8 @@ def deformationPairToObstructionPair (I : Finset A) {J B : Finset A} (hJB : J �
     -- both composites send `(e, t, x)` to `g • e`
     refine TopPair.ofSubsetMap_comp_ofSubsetMap_eq (h := ConcreteCategory.hom_ext _ _ fun p ↦ ?_) ..
     simp only [deformationSpace_smul_def, ConcreteCategory.comp_apply, TopCat.hom_ofHom,
-      ContinuousMap.coe_mk, val_deformationAction_apply, ContinuousLinearEquiv.coe_coe,
-      Representation.toContinuousLinearEquiv_apply]
+      ContinuousMap.coe_mk, val_deformationAction_apply, ContinuousMap.coe_ofClass,
+      ContinuousLinearEquiv.coe_coe, Representation.toContinuousLinearEquiv_apply]
     ext α
     rw [Representation.externalPi_apply]
 

@@ -119,8 +119,8 @@ of `a` composed with `φ`. -/
 theorem coeff_precomp (hφ : Measurable φ) (hC : C ≠ ∞)
     (hmap : (haarAddCircle : Measure (AddCircle T)).map φ ≤ C • haarAddCircle)
     (a : CircleSobolev 0 ℂ) (n : ℤ) :
-    (precomp T hφ hC hmap a).coeff n = fourierCoeff (toLpₗᵢ T a ∘ φ) n := by
-  rw [← fourierCoeff_toLpₗᵢ T, fourierCoeff, fourierCoeff]
+    (precomp T hφ hC hmap a).coeff n = AddCircle.fourierCoeff (toLpₗᵢ T a ∘ φ) n := by
+  rw [← fourierCoeff_toLpₗᵢ T, AddCircle.fourierCoeff, AddCircle.fourierCoeff]
   exact integral_congr_ae ((toLpₗᵢ_precomp hφ hC hmap a).mono fun x hx ↦ by simp only [hx])
 
 /-- **The norm of precomposition.** If `φ` pushes Haar measure forward to at most `C` times Haar

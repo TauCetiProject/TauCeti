@@ -104,7 +104,7 @@ namespace Topology.IsGeneratedBy
 @[simp]
 theorem toContinuousMap_homeomorph {ι : Type*} {G : ι → Type*} [∀ i, TopologicalSpace (G i)]
     {X : Type*} [TopologicalSpace X] [IsGeneratedBy G X] :
-    (homeomorph (X := G) (Y := X) : C(WithGeneratedByTopology G X, X)) =
+    (homeomorph (X := G) (Y := X)).toContinuousMap =
       WithGeneratedByTopology.counit G X := (rfl)
 
 end Topology.IsGeneratedBy

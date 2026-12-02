@@ -224,7 +224,7 @@ private theorem mpullback_smulTimeForm_eq_zero (F : M × unitInterval → ℝ) (
     mpullback J (J.prod (𝓡∂ 1)) (fun x ↦ (x, c)) (smulTimeForm J F) = 0 := by
   funext x
   ext v
-  rw [mpullback_apply, smulTimeForm, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
+  rw [mpullback_apply, smulTimeForm, _root_.smul_apply, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_timeCoord, mfderiv_prod_left]
   exact (congrArg (F (x, c) • ·) (map_zero (mvfderiv (𝓡∂ 1)
     (Subtype.val : unitInterval → ℝ) c))).trans (mul_zero (F (x, c)))
@@ -242,7 +242,7 @@ private theorem mextDeriv_smulTimeForm_apply (hF : ContMDiff (J.prod (𝓡∂ 1)
     (isSmoothForm_mextDeriv_timeCoord.contMDiff.mdifferentiableAt (by simp)),
     mextDeriv_mextDeriv_ofFunction (contMDiff_timeCoord.of_le (by simp))]
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    Matrix.cons_val_zero, mvfderiv_timeCoord, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    Matrix.cons_val_zero, mvfderiv_timeCoord, Pi.zero_apply, FunLike.coe_zero,
     mul_zero, add_zero]
 
 /-- **The flux form of a Hamiltonian diffeotopy.** If `φ_t` has a Hamiltonian `F` for `σ`, read
@@ -262,7 +262,7 @@ theorem HasHamiltonian.exists_fluxForm_eq_mextDerivₗ (h : Φ.HasHamiltonian σ
     (Subtype.ext ?_).symm⟩
   · -- Over such a point the one-form `F dt` vanishes at every time.
     refine homotopyOperator_apply_eq_zero fun t v ↦ ?_
-    rw [smulTimeForm, hx t, zero_smul, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [smulTimeForm, hx t, zero_smul, FunLike.coe_zero, Pi.zero_apply]
   rw [mextDerivₗ_apply, coe_fluxForm, ← neg_eq_iff_eq_neg.mpr key,
     ← neg_one_smul ℝ (homotopyOperator (mextDeriv (smulTimeForm J F))), ← homotopyOperator_smul]
   -- The integrands of the two homotopy operators agree: both are `dF` on spatial vectors.
@@ -439,7 +439,7 @@ theorem HasHamiltonian.add {τ : SmoothForm J M ℝ 2} (hF : Φ.HasHamiltonian �
     (hG : Φ.HasHamiltonian τ G) : Φ.HasHamiltonian (σ + τ) (fun p ↦ F p + G p) := by
   refine ⟨hF.1.add hG.1, fun p v ↦ ?_⟩
   rw [SmoothForm.add_toRoughForm, mpullback_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, hF.2 p v, hG.2 p v]
+    _root_.add_apply, hF.2 p v, hG.2 p v]
   exact (DFunLike.congr_fun (mvfderiv_fun_add (g := F) (g' := G) (x := p)
     (hF.1.mdifferentiableAt (by simp)) (hG.1.mdifferentiableAt (by simp))) _).symm
 

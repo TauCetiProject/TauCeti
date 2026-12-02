@@ -49,7 +49,7 @@ order `p ^ (2 * m + 1)`.
 
 The family names and parameter conventions, including the small isomorphism exclusions, follow
 Gorenstein--Lyons--Solomon, *The Classification of the Finite Simple Groups*, and Conway et al.,
-*Atlas of Finite Groups*. The underlying diagrams are the Bourbaki-numbered `TauCeti.DynkinType`.
+*Atlas of Finite Groups*. The underlying diagrams are the numbered `TauCeti.DynkinType`.
 
 For the two families on the rank-two diagram `B₂`, the names `B₂(q)` and `²B₂(2^(2m+1))`, the
 retention of the rank-two symplectic family under the `B` name, and the isomorphisms that exclude
@@ -406,7 +406,7 @@ entry for each prime power. -/
 theorem valid_trialityD4 (q : PrimePower) : (trialityD4 q).Valid := by simp
 
 /-- The underlying untwisted Dynkin diagram. Twisted types map to the diagram from which they are
-constructed, so all later root indices use the Bourbaki numbering of `TauCeti.DynkinType`.
+constructed, so all later root indices use the node numbering of `TauCeti.DynkinType`.
 
 This is exposed because it appears in the *types* of the numbered data attached to an index: for
 `TauCeti.GraphTwistedIndex.diagramPerm` on the `²Aₙ` branch to be `TauCeti.graphPermA n`, the type

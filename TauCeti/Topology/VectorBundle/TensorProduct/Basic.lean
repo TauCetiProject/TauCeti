@@ -68,7 +68,7 @@ theorem inCoordinates_eq {x₀ x : B₁} {y₀ y : B₂} (hx : x ∈ (trivializa
     inCoordinates F₁ E₁ F₂ E₂ x₀ x y₀ y u =
       ⟨_root_.TensorProduct.map ((trivializationAt F₁ E₁ x₀).linearEquivAt 𝕜 x hx).toLinearMap
         ((trivializationAt F₂ E₂ y₀).linearEquivAt 𝕜 y hy).toLinearMap u⟩ := by
-  simp only [inCoordinates, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [inCoordinates, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.ProjectiveTensor.linearEquiv_symm_apply,
     Trivialization.linearMapAt_def_of_mem _ hx, Trivialization.linearMapAt_def_of_mem _ hy]
 

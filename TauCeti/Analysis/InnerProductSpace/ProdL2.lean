@@ -189,7 +189,7 @@ theorem _root_.Submodule.map_inrL2_eq_comap_bot_prod (q : Submodule 𝕜 F) :
       ((⊥ : Submodule 𝕜 E).prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap := by
   ext x
   simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.mem_prod, Submodule.mem_bot,
-    ContinuousLinearMap.coe_coe, inrL2_apply, LinearEquiv.coe_coe, WithLp.linearEquiv_apply]
+    ContinuousLinearMap.coe_coe, inrL2_apply, LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_apply]
   constructor
   · rintro ⟨y, hy, rfl⟩
     exact ⟨rfl, hy⟩

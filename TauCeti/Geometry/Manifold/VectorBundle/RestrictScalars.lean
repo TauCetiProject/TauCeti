@@ -28,6 +28,9 @@ the scalar-restricted operator-valued transition function with the continuous li
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
 section is smooth.
+For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
+bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
+(`VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`).
 
 The groupoid inclusion `TauCeti.contMDiffFiberwiseLinear_le_restrictScalars` also shows
 that every compatible complex-linear bundle chart remains compatible over the smaller
@@ -114,6 +117,34 @@ theorem restrictScalars_modelWithCornersSelf
   simpa only [modelWithCornersSelf_restrictScalars] using h.restrictScalars 𝕜
 
 end ContMDiffVectorBundle
+
+namespace VectorBundleCore
+
+variable {E H M ι : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  (Z : VectorBundleCore 𝕜' M F ι)
+
+attribute [local instance low] moduleFiberRestrictScalars vectorBundleRestrictScalars
+attribute [local instance] scalarTowerFiberRestrictScalars
+
+variable (𝕜) in
+/-- If the core transitions are `C^n` over the smaller field, the native bundle with restricted
+scalars is a `C^n` vector bundle. -/
+theorem contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange
+    (hZ : ∀ i j, ContMDiffOn I 𝓘(𝕜, F →L[𝕜'] F) n (Z.coordChange i j)
+      (Z.baseSet i ∩ Z.baseSet j)) :
+    ContMDiffVectorBundle n F Z.Fiber I := by
+  constructor
+  rintro - - ⟨i, rfl⟩ ⟨j, rfl⟩
+  let L := ContinuousLinearMap.restrictScalarsL 𝕜' F F 𝕜 𝕜
+  -- The atlas of `Z.Fiber` consists of the `FiberBundleCore` trivializations
+  -- `Z.toFiberBundleCore.localTriv i`, and `VectorBundleCore.localTriv` is defined as exactly
+  -- these; unfolding `localTriv` matches the goal with the transition lemma.
+  refine (L.contMDiff.comp_contMDiffOn (hZ i j)).congr fun x hx ↦ ?_
+  simpa only [L, ContinuousLinearMap.coe_restrict_scalarsL', Function.comp_apply, localTriv] using
+    Z.localTriv_coordChangeL_restrictScalars 𝕜 hx
+
+end VectorBundleCore
 
 namespace ContMDiffSection
 

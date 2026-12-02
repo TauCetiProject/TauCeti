@@ -241,7 +241,7 @@ theorem rectangleIntegral_add {φ ψ : RoughForm I M F 2} {u : ℝ × ℝ → M}
       mpullback 𝓘(ℝ, ℝ × ℝ) I u ψ (s, t) ![(1, 0), (0, 1)]) volume a.1 b.1) :
     rectangleIntegral (φ + ψ) u a b = rectangleIntegral φ u a b + rectangleIntegral ψ u a b := by
   simp only [rectangleIntegral_def, mpullback_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply]
+    _root_.add_apply]
   rw [← intervalIntegral.integral_add hφ' hψ']
   exact intervalIntegral.integral_congr fun s hs ↦ intervalIntegral.integral_add (hφ s hs) (hψ s hs)
 

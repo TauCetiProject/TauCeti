@@ -358,7 +358,7 @@ noncomputable def shearedTorusComplexIso (hP : boundary ∘ₗ P + P ∘ₗ boun
         simpa using hPS _ _ h
       rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
         mem_totalDegree_shearedTorus_iff, mem_totalDegree_shearedTorus_iff]
-      simp only [LinearEquiv.coe_coe, shearedTorusShear_symm_apply_zero,
+      simp only [LinearEquiv.coe_toLinearMap, shearedTorusShear_symm_apply_zero,
         shearedTorusShear_symm_apply_one]
       constructor
       · rintro ⟨h0, h1⟩

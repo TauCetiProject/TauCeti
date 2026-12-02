@@ -288,7 +288,7 @@ theorem affineIsometryEquiv_comp_comp {F : Type*} [NormedAddCommGroup F] [InnerP
       ext y
       simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_comp,
         ContinuousLinearMap.coe_coe, Function.comp_apply, LinearIsometryEquiv.toLinearEquiv_symm,
-        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_coe,
+        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_toLinearMap,
         LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.coe_toLinearEquiv,
         LinearEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, hA, hB, w]
     have hw : |LinearMap.det (w.toLinearEquiv : E →ₗ[ℝ] E)| = 1 := by
@@ -333,6 +333,17 @@ theorem exists_of_isCompact_closure {n : WithTop ℕ∞} {Ω : Set E}
       norm_iteratedFDeriv_le := fun i _ hik x hx ↦ hL i hik x (subset_closure hx)
       pos := hc
       le_abs_det := fun x hx ↦ hcdet x (subset_closure hx) }⟩
+
+/-- A homeomorphism of class `Cⁿ` with differentiable inverse is a change of variables
+of every order `k ≤ n` on any patch with compact closure, provided `1 ≤ n`. -/
+theorem exists_of_contDiff_homeomorph {e : E ≃ₜ E} {n : WithTop ℕ∞}
+    (he : ContDiff ℝ n e) (he' : Differentiable ℝ e.symm) (hk : k ≤ n) (hn : 1 ≤ n)
+    (hUc : IsCompact (closure (U : Set E))) (hUV : MapsTo e U V) :
+    ∃ L c, IsChangeOfVariables k U V e L c :=
+  exists_of_isCompact_closure isOpen_univ he.contDiffOn hk hn e.injective.injOn
+    (fun _ _ ↦ e.symm.toEquiv.det_fderiv_symm_ne_zero he'.differentiableAt
+      (he.differentiable (ne_of_gt (zero_lt_one.trans_le hn))).differentiableAt)
+    hUc (subset_univ _) hUV
 
 /-- The identity map is a change of variables of every order from `U` to itself, with constants
 `1` and `1`. -/

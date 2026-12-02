@@ -240,7 +240,7 @@ instance [Finite K] (p : poles K) : IsCyclic (stabilizer K p) := by
 rotations: the stabilizer of a pole contains a nonidentity rotation. -/
 theorem one_lt_cardStabilizerOnOrbit_poles [Finite K] (ω : orbitRel.Quotient K (poles K)) :
     1 < cardStabilizerOnOrbit ω := by
-  induction ω using Quotient.inductionOn' with | h p => ?_
+  induction ω using Quotient.inductionOn with | h p => ?_
   rw [cardStabilizerOnOrbit_mk]
   exact Finite.one_lt_card
 

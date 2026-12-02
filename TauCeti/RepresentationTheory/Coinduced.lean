@@ -142,7 +142,7 @@ theorem conj_coind_range_subtype (g : G) :
   ext f x
   -- Both sides evaluate to `f.val (x * g)`; a plain `simp` would first unfold `coind` through
   -- `Representation.coind_apply` and miss `coind_apply_coe_apply`.
-  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coind_apply_coe_apply]
 
 end Range
@@ -296,7 +296,7 @@ theorem coind'_asAlgebraHom_hom_apply (A : Rep k H) (r : k[G])
       Rep.hom_comp, IntertwiningMap.comp_apply]
     apply congrArg f.hom
     rw [← IntertwiningMap.toLinearMap_apply, Rep.resMap_hom_toLinearMap,
-      IntertwiningMap.toLinearMap_apply, LinearEquiv.coe_coe,
+      IntertwiningMap.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       Rep.leftRegularHomEquiv_symm_apply]
   | add r r' hr hr' => simp [Rep.add_hom, hr, hr', mul_add]
   | smul c r hr =>

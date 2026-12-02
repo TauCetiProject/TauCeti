@@ -91,6 +91,38 @@ namespace FrobeniusRiesz
 
 open TauCeti.IsCyclotomicExtension.Rat
 
+/-- The real degree of a dyadic host is divisible by the degree `2 ^ n` of its real dyadic
+layer. This does not require the base and auxiliary levels to be coprime. -/
+theorem two_pow_dvd_finrank_maximalRealSubfield_dyadicHost {N n : ℕ} [NeZero N] {L : Type*}
+    [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L] (M : IntermediateField ℚ L)
+    (Q : Finset ℕ) (h₂ : 2 ^ (n + 2) ∣ N) (hQ : ∀ p : Q, p.val ∣ N) :
+    2 ^ n ∣ finrank ℚ (maximalRealSubfield (dyadicHost M Q h₂ hQ)) := by
+  let E := dyadicHost M Q h₂ hQ
+  let z := IsCyclotomicExtension.zeta N ℚ L ^ (N / 2 ^ (n + 2))
+  have hz : IsPrimitiveRoot z (2 ^ (n + 2)) := (IsCyclotomicExtension.zeta_spec N ℚ L).pow
+    (NeZero.pos N) (Nat.div_mul_cancel h₂).symm
+  let K := ℚ⟮z⟯
+  let : IsCyclotomicExtension {2 ^ (n + 2)} ℚ K :=
+    hz.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have hRE : realCyclotomicSubfield h₂ ≤ E := (realCyclotomicSubfield_le_iff h₂ E).mpr fun σ hσ ↦ by
+    rw [fixingSubgroup_dyadicHost, Subgroup.mem_comap] at hσ
+    exact ((mem_dyadicHostSubgroup_iff M Q h₂ hQ _).mp hσ).2.1
+  let R := (maximalRealSubfield K).toIntermediateField (K := ℚ)
+    fun x ↦ SubfieldClass.ratCast_mem _ x
+  let e := (R.equivMap (IsScalarTower.toAlgHom ℚ K L)).toAlgHom
+  have hmap := realCyclotomicSubfield_eq_map_maximalRealSubfield h₂ K
+  let i : R →ₐ[ℚ] E := (IntermediateField.inclusion (hmap ▸ hRE)).comp e
+  have : IsTotallyReal i.fieldRange.toSubfield :=
+    IsTotallyReal.ofRingEquiv i.equivFieldRange.toRingEquiv
+  let F := (maximalRealSubfield E).toIntermediateField (K := ℚ)
+    fun x ↦ SubfieldClass.ratCast_mem _ x
+  have hi : i.fieldRange ≤ F := IsTotallyReal.le_maximalRealSubfield i.fieldRange.toSubfield
+  have hdeg := IntermediateField.finrank_dvd_of_le_right hi
+  have hR : finrank ℚ R = 2 ^ n := (Subfield.finrank_rat_toIntermediateField _ _).trans
+    (finrank_rat_maximalRealSubfield_two_pow n K)
+  rwa [← i.equivFieldRange.toLinearEquiv.finrank_eq, hR,
+    Subfield.finrank_rat_toIntermediateField] at hdeg
+
 private theorem exists_map_dyadicHost_pair_eq {N n q d : ℕ} [NeZero N]
     {M : IntermediateField ℚ ℂ} (hM : M ≤ complexField N) (h₂ : 2 ^ (n + 2) ∣ N)
     (hqdN : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N)

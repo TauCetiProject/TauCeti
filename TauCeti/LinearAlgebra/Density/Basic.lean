@@ -258,7 +258,7 @@ theorem map_apply_basis_map (e : V ≃ₗ[ℝ] V') (μ : Density V m) (b : Modul
 theorem map_eq_abs_det_inv_smul (f : V ≃ₗ[ℝ] V) (μ : Density V m) :
     map f μ = |LinearMap.det (f : V →ₗ[ℝ] V)|⁻¹ • μ := by
   ext v
-  rw [map_apply, smul_apply, smul_eq_mul, ← LinearEquiv.coe_coe, comp_apply,
+  rw [map_apply, smul_apply, smul_eq_mul, ← LinearEquiv.coe_toLinearMap, comp_apply,
     LinearEquiv.det_coe_symm, abs_inv]
 
 end TauCeti.Density

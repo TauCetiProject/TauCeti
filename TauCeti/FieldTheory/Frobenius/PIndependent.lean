@@ -228,7 +228,7 @@ theorem isPIndependent_iff_finset (b : ι → k) :
   have : NeZero p := ⟨expChar_ne_zero k p⟩
   refine ⟨fun hb s ↦ hb.comp Subtype.val_injective, fun h ↦ ?_⟩
   classical
-  rw [IsPIndependent, linearIndependent_iff_finset_linearIndependent]
+  rw [IsPIndependent, linearIndependent_iff_linearIndepOn_finset]
   intro t
   let s : Finset ι := t.biUnion Finsupp.support
   have hs : ∀ f ∈ t, (↑f.support : Set ι) ⊆ (s : Set ι) := fun f hf _ ha ↦
@@ -243,6 +243,7 @@ theorem isPIndependent_iff_finset (b : ι → k) :
     have hpm : pMonomial p (fun i : s ↦ b i) (proj f.val) = pMonomial p b (emb (proj f.val)) :=
       pMonomial_comp_of_injective p b Subtype.val_injective (proj f.val)
     rw [Function.comp_apply, Function.comp_apply, hpm, hsect f.val f.property]
+  change LinearIndependent _ (pMonomial p b ∘ (Subtype.val : t → ι →₀ Fin p))
   rw [hsub]
   refine (h s).linearIndependent.comp _ fun f₁ f₂ heq ↦ Subtype.ext ?_
   rw [← hsect f₁.val f₁.property, ← hsect f₂.val f₂.property, heq]
