@@ -50,6 +50,8 @@ identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
 * `TauCeti.SolenoidalW1p.toLpL`: the embedding into `Lᵖ_σ(E)`, which is injective
   (`TauCeti.SolenoidalW1p.toLpL_injective`) and has dense range for `p < ∞`
   (`TauCeti.SolenoidalW1p.denseRange_toLpL`).
+* `TauCeti.SolenoidalW1p.exists_toLpL_eq_and_weakFDerivL_eq`: every solenoidal field in `Lᵖ` with a
+  weak derivative in `Lᵖ` is the field of an element of `W^{1,p}_σ(E)`.
 * `TauCeti.SolenoidalW1p.weakFDerivL`: the weak derivative as a class in `Lᵖ(μ; E →L[ℝ] E)`. The
   squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its weak
   derivative (`TauCeti.SolenoidalW1p.norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq`). For
@@ -196,6 +198,39 @@ def weakFDerivL : SolenoidalW1p E p μ →L[ℝ] Lp (E →L[ℝ] E) p μ :=
 theorem weakFDerivL_apply (u : SolenoidalW1p E p μ) :
     weakFDerivL E p μ u = WeakDerivStep.topWeakFDerivL _ (subtypeₗᵢ E p μ u) :=
   (rfl)
+
+/-- A field of `W^{1,p}_σ(E)` has the weak derivative `TauCeti.SolenoidalW1p.weakFDerivL` on the
+whole space. -/
+theorem hasWeakFDerivOn [IsLocallyFiniteMeasure μ] (u : SolenoidalW1p E p μ) :
+    HasWeakFDerivOn μ ⊤ (toLpL E p μ u : Lp E p μ) (weakFDerivL E p μ u) := by
+  rw [coe_toLpL_apply, weakFDerivL_apply, WeakDerivStep.coeFn_topBaseL,
+    WeakDerivStep.coeFn_topWeakFDerivL, ContinuousLinearMap.id_apply]
+  exact WeakDerivStep.hasWeakFDerivOn_base_prev _ (subtypeₗᵢ E p μ u)
+
+/-- **Elements of `W^{1,p}_σ(E)` from solenoidal fields.** A solenoidal field `g ∈ Lᵖ` with a weak
+derivative `D ∈ Lᵖ` on the whole space is the field of an element of `W^{1,p}_σ(E)` whose weak
+derivative is `D`. -/
+theorem exists_toLpL_eq_and_weakFDerivL_eq {g : Lp E p μ}
+    (hg : g ∈ solenoidalLp E p μ) {D : Lp (E →L[ℝ] E) p μ} (h : HasWeakFDerivOn μ ⊤ g D) :
+    ∃ v : SolenoidalW1p E p μ, (toLpL E p μ v : Lp E p μ) = g ∧ weakFDerivL E p μ v = D := by
+  -- Transport `g` and `D` from `μ` to `μ.restrict ⊤`, where the graph space lives.
+  set c := castLpₗᵢ (𝕜 := ℝ) (E := E) (p := p) (Measure.restrict_coe_opens_top μ)
+  set c' := castLpₗᵢ (𝕜 := ℝ) (E := E →L[ℝ] E) (p := p) (Measure.restrict_coe_opens_top μ)
+  have hxD : HasWeakFDerivOn μ ⊤
+      (ContinuousLinearMap.id ℝ (Lp E p (μ.restrict (⊤ : Opens E))) (c.symm g)) (c'.symm D) := by
+    have hx : ⇑(c.symm g) = ⇑g := funext fun _ ↦ by simp only [c, castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+    have hD : ⇑(c'.symm D) = ⇑D := funext fun _ ↦ by simp only [c', castLpₗᵢ_symm, coeFn_castLpₗᵢ]
+    rw [ContinuousLinearMap.id_apply, hx, hD]
+    exact h
+  have hw : WeakDerivStep.topBaseL _
+      (WeakDerivStep.mk (ContinuousLinearMap.id ℝ _) (c.symm g) (c'.symm D) hxD) = g := by
+    rw [WeakDerivStep.topBaseL_apply, WeakDerivStep.prev_mk, ContinuousLinearMap.id_apply,
+      LinearIsometryEquiv.apply_symm_apply]
+  refine ⟨mk (WeakDerivStep.mk _ (c.symm g) (c'.symm D) hxD)
+    (mem_solenoidalW1pSubmodule_iff.2 (by rw [hw]; exact hg)), ?_, ?_⟩
+  · rw [coe_toLpL_apply, subtypeₗᵢ_mk, hw]
+  · rw [weakFDerivL_apply, subtypeₗᵢ_mk, WeakDerivStep.topWeakFDerivL_apply,
+      WeakDerivStep.weakFDeriv_mk, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The squared norm of `W^{1,p}_σ(E)` is the sum of the squared `Lᵖ` norms of the field and of its
 weak derivative, the latter with pointwise operator norms. -/
