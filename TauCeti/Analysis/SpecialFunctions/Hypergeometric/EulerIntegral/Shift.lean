@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Holomorphy
-import TauCeti.Analysis.Complex.CutPlaneIdentity
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -240,8 +239,8 @@ theorem eulerIntegralShift_eq_eulerIntegralShift {p q p' q' : ℕ} {a b c z : �
     (hx' : (a, b, c, z) ∈ eulerIntegralShiftRegion p' q') :
     eulerIntegralShift p q a b c z = eulerIntegralShift p' q' a b c z := by
   have hι : AnalyticOnNhd ℂ (fun w : ℂ ↦ (a, b, c, w)) {w | 1 - w ∈ slitPlane} := by fun_prop
-  exact ((analyticOnNhd_eulerIntegralShift p q).comp hι fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩
-    ).eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+  exact eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    ((analyticOnNhd_eulerIntegralShift p q).comp hι fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩)
     ((analyticOnNhd_eulerIntegralShift p' q').comp hι fun _ hw ↦ ⟨hx'.1, hx'.2.1, hw⟩)
     (fun _ hw ↦ (eulerIntegralShift_eq_regularizedGaussHGFun hx.1 hx.2.1
       (mem_ball_zero_iff.mp hw)).trans
