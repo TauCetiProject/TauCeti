@@ -183,6 +183,15 @@ theorem injective_singularCohomologyMap_excisionMap_of_isClosed_subset {U K : Se
   have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
   exact ConcreteCategory.injective_of_mono_of_preservesPullback _
 
+/-- **Excision onto a neighbourhood is surjective.** If `U` is open and contains the closed set
+`K`, every class of `Hⁿ(U, U ∖ K)` is the restriction of a class of `Hⁿ(X, X ∖ K)`. -/
+theorem surjective_singularCohomologyMap_excisionMap_of_isClosed_subset {U K : Set X}
+    (hU : IsOpen U) (hK : IsClosed K) (hKU : K ⊆ U) (n : ℕ) :
+    Function.Surjective
+      (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (excisionMap U Kᶜ) n) := by
+  have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
+  exact (ConcreteCategory.bijective_of_isIso _).2
+
 variable (R k M) in
 /-- **Excision is compatible with shrinking the excised set.** Let `U` be open and let
 `L₂ ⊆ L₁ ⊆ U` be closed. The restriction `Hⁿ(U, U ∖ L₂) ⟶ Hⁿ(U, U ∖ L₁)` is an isomorphism
