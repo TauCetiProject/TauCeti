@@ -70,7 +70,9 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_zero`) and under every
   pushforward (`TauCeti.SmoothTwoForm.norm_mvfderiv_hamiltonianVectorField_zero_le_zero`). The
   Hamiltonian vector field in the chart of the rescaled family `ε K(c + ε w)` is `ε` times that of
-  `K` at `c + ε w` (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_rescale`).
+  `K` at `c + ε w` (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_rescale`), and that of
+  `-K(f(w))` is minus that of `K` at `f(w)`
+  (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_neg_comp`).
 * `TauCeti.SmoothTwoForm.associatedBilinFormInChartAt ω α J` is the bilinear form
   `ω(·, J(z, x) ·)` read in the chart, at `x = (extChartAt I α).symm y` and on tangent coordinates
   (`TauCeti.SmoothTwoForm.associatedBilinFormInChartAt_extChartAt`), that is, the coordinate
@@ -508,6 +510,17 @@ theorem hamiltonianVectorFieldInChartAt_rescale (ω : SmoothTwoForm I M) (α : M
       ε • ω.hamiltonianVectorFieldInChartAt α K (c + ε • w, y) := by
   rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_smul]
   exact congrArg _ (ω.hamiltonianVectorField_const_smul (f := K (c + ε • w)) ε _)
+
+omit [FiniteDimensional ℝ E] in
+/-- The Hamiltonian vector field of the family `-K(f(w))`, read in a chart, is minus that of `K` at
+`f(w)`. For the reflection `f(s, t) = (s, -t)` this reads the vector fields of the reflected
+Hamiltonian `-H_{-t}` off those of `H_t`. -/
+theorem hamiltonianVectorFieldInChartAt_neg_comp (ω : SmoothTwoForm I M) (α : M) {P Q : Type*}
+    (K : Q → M → ℝ) (f : P → Q) (w : P) (y : E) :
+    ω.hamiltonianVectorFieldInChartAt α (fun w x ↦ -K (f w) x) (w, y) =
+      -ω.hamiltonianVectorFieldInChartAt α K (f w, y) := by
+  rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_neg]
+  exact congrArg _ (ω.hamiltonianVectorField_neg (f := K (f w)) _)
 
 /-- The bilinear forms `ω(·, J(z, x) ·)` of the structures `J(z, x)`, read in the chart at `α`: at
 `(z, y)`, the form at the point `x = (extChartAt I α).symm y` with both arguments in the tangent
