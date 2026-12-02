@@ -9,9 +9,12 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Odd reflection of second-order Sobolev functions across a hyperplane
@@ -64,12 +67,23 @@ hyperplane, using the symmetry of the weak Hessian of `u`
   in `W^{2,p}(H)` with first-order part in `W^{1,p}_0(H)` lies in `W^{2,p}(ℝ × E)`.
 * `TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`: the same across an arbitrary
   hyperplane of a finite-dimensional real inner product space.
+* `TauCeti.Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le`: the odd
+  reflection restricts to `u` on the half-space, and its value and weak Hessian have at most twice
+  the `Lᵖ` norms of those of `u`.
+* `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt`: the interpolation inequality
+  `‖∇u‖_p ≤ ε ‖D²u‖_p + (4 n² / ε) ‖u‖_p` on a half-space `H = {x | c < ⟪x, ν⟫}` for
+  `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane. The whole-space inequality
+  `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le` is applied to the odd reflection of `u`, whose
+  value and Hessian have at most twice the norms of those of `u` on `H`, and whose gradient agrees
+  with that of `u` on `H`.
 
 ## References
 
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
   Lemma 9.2 (extension by reflection across a hyperplane).
 * L. C. Evans, *Partial Differential Equations*, §5.4 (extension by reflection).
+* D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Theorem 7.28 (interpolation inequalities).
 -/
 
 public section
@@ -648,6 +662,119 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
     simp only [sub_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hR,
       LinearIsometryEquiv.symm_apply_apply, ← map_sub]
+
+omit [Fact (1 ≤ p)] in
+/-- An `Lᵖ` class on the whole space, represented by `f'`, whose `eLpNorm` is at most twice that of
+an `Lᵖ` class `g` on `H` has at most twice the norm of `g`. -/
+private theorem norm_le_two_mul_of_eLpNorm_le {G : Type*} [NormedAddCommGroup G] {H : Opens F}
+    {f : Lp G p (volume.restrict ((⊤ : Opens F) : Set F))}
+    {g : Lp G p (volume.restrict (H : Set F))}
+    {f' : F → G} (hf : f =ᵐ[volume] f')
+    (h : eLpNorm f' p volume ≤ 2 * eLpNorm g p (volume.restrict (H : Set F))) :
+    ‖f‖ ≤ 2 * ‖g‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hf]
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
+    (Lp.eLpNorm_ne_top _)) h).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+
+/-- If the weak Hessian of `w` is the odd reflection `1_H D²u - R ∘ (1_H D²u) ∘ ρ ∘ R` of that of
+`u`, its `Lᵖ` norm is at most twice that of `D²u` on `H`. -/
+private theorem norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection {ν : F} {c : ℝ}
+    {H : Opens F} (u : Wkp (volume : Measure F) H p 2)
+    {w : Wkp (volume : Measure F) ⊤ p 2}
+    (hwD : Wkp.iteratedGradient 1 w =ᵐ[volume] fun x =>
+      (H : Set F).indicator (Wkp.iteratedGradient 1 u) x -
+        ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F) ∘L
+          (H : Set F).indicator (Wkp.iteratedGradient 1 u) (hyperplaneReflection ν c x) ∘L
+          ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F)) :
+    ‖Wkp.iteratedGradient 1 w‖ ≤ 2 * ‖Wkp.iteratedGradient 1 u‖ := by
+  have hHm : MeasurableSet (H : Set F) := H.isOpen.measurableSet
+  set R : F →L[ℝ] F := ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F)
+  -- The Hessian of `w` is the odd reflection of `D²u` conjugated by `R`.
+  have hwD' : (Wkp.iteratedGradient 1 w : F → F →L[ℝ] F) =ᵐ[volume] fun x =>
+      (H : Set F).indicator (Wkp.iteratedGradient 1 u) x -
+        (H : Set F).indicator (fun y => R ∘L Wkp.iteratedGradient 1 u y ∘L R)
+          (hyperplaneReflection ν c x) := by
+    filter_upwards [hwD] with x hx
+    rw [hx]
+    by_cases hρ : hyperplaneReflection ν c x ∈ (H : Set F)
+    · rw [indicator_of_mem hρ, indicator_of_mem hρ]
+    · rw [indicator_of_notMem hρ, indicator_of_notMem hρ, ContinuousLinearMap.zero_comp,
+        ContinuousLinearMap.comp_zero]
+  have h := eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (μ := volume)
+    (f := Wkp.iteratedGradient 1 u) (g := fun y => R ∘L Wkp.iteratedGradient 1 u y ∘L R)
+    (p := p) (ν := ν) (c := c) Fact.out hHm MeasurableSet.univ (mapsTo_univ _ _)
+  rw [Measure.restrict_univ, univ_inter] at h
+  have hRD : eLpNorm (fun y => R ∘L Wkp.iteratedGradient 1 u y ∘L R) p
+      (volume.restrict (H : Set F)) ≤ eLpNorm (Wkp.iteratedGradient 1 u) p
+        (volume.restrict (H : Set F)) :=
+    eLpNorm_mono ((show Continuous fun M : F →L[ℝ] F => R ∘L M ∘L R from
+      continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
+        ).comp_aestronglyMeasurable (Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 u)))
+      fun y => ((ContinuousLinearMap.opNorm_linearIsometryEquiv_comp _ _).trans
+        (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ _)).le
+  exact norm_le_two_mul_of_eLpNorm_le hwD'
+    ((h.trans (add_le_add_right hRD _)).trans_eq (two_mul _).symm)
+
+/-- **The odd reflection and its norms.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`. Every
+`u ∈ W^{2,p}(H)` whose first-order part lies in `W^{1,p}_0(H)` is the restriction to `H` of some
+`w ∈ W^{2,p}` of the whole space, its odd reflection, whose value and weak Hessian have at most
+twice the `Lᵖ` norms of those of `u`. -/
+theorem Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le {ν : F}
+    (hν : ν ≠ 0) {c : ℝ} {H : Opens F} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ)
+    (u : Wkp (volume : Measure F) H p 2) (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) :
+    ∃ w : Wkp (volume : Measure F) ⊤ p 2, Wkp.restrictL le_top 2 w = u ∧
+      ‖Wkp.value 2 w‖ ≤ 2 * ‖Wkp.value 2 u‖ ∧
+      ‖Wkp.iteratedGradient 1 w‖ ≤ 2 * ‖Wkp.iteratedGradient 1 u‖ := by
+  obtain ⟨w, hwv, hwD⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH u hu
+  have hHm : MeasurableSet (H : Set F) := H.isOpen.measurableSet
+  refine ⟨w, Wkp.restrictL_eq_of_value_ae_eq _ 2 ?_, ?_, ?_⟩
+  · -- On `H`, the value of `w` is that of `u`, since `ρ` maps `H` off itself.
+    filter_upwards [ae_restrict_of_ae hwv, ae_restrict_mem hHm] with x hx hxH
+    have hρ : hyperplaneReflection ν c x ∉ (H : Set F) := fun h =>
+      lt_asymm ((hH _).1 h) ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hxH))
+    rw [hx, indicator_of_mem hxH, indicator_of_notMem hρ, sub_zero]
+  · have h := eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (μ := volume)
+      (f := Wkp.value 2 u) (g := Wkp.value 2 u) (p := p) (ν := ν) (c := c) Fact.out hHm
+      MeasurableSet.univ (mapsTo_univ _ _)
+    rw [Measure.restrict_univ, univ_inter, ← two_mul] at h
+    exact norm_le_two_mul_of_eLpNorm_le hwv h
+  · exact norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection u hwD
+
+/-- **The interpolation inequality on a half-space.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`, let
+`1 ≤ p < ∞` and `ε > 0`. Every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense
+that its first-order part lies in `W^{1,p}_0(H)`, satisfies
+
+`‖∇u‖_p ≤ ε ‖D²u‖_p + (4 n² / ε) ‖u‖_p`, `n = dim F`,
+
+where `∇u` is the weak gradient `TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)`,
+`D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u`, and all norms are taken on `H`. -/
+theorem Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt (hp : p ≠ ∞) {ν : F} (hν : ν ≠ 0)
+    {c : ℝ} {H : Opens F} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {u : Wkp (volume : Measure F) H p 2}
+    (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) {ε : ℝ} (hε : 0 < ε) :
+    ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
+      ε * ‖Wkp.iteratedGradient 1 u‖ + 4 * (Module.finrank ℝ F) ^ 2 / ε * ‖Wkp.value 2 u‖ := by
+  -- The odd reflection `w` of `u` lies in `W^{2,p}(F)` and restricts to `u` on `H`, so their weak
+  -- gradients agree there.
+  obtain ⟨w, hres, h₂, h₃⟩ :=
+    Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le hν hH u hu
+  have hg : (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) : F → F) =ᵐ[volume.restrict (H : Set F)]
+      Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w) := by
+    rw [← hres, Wkp.lowerOrder_restrictL]
+    exact Wkp.iteratedGradient_restrictL_ae _ 0 (Wkp.lowerOrder 1 w)
+  have h₁ : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
+      ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖ :=
+    (Lp.norm_eq_lpNorm_of_ae_eq hg).trans_le
+      (lpNorm_le_norm_of_ae_eq_of_le (Measure.restrict_mono (le_top : H ≤ ⊤) le_rfl) .rfl)
+  -- The whole-space inequality for `w`, with the step `ε / 2`.
+  have hw := Wkp.norm_iteratedGradient_lowerOrder_le hp w (half_pos hε)
+  calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
+      ≤ ε / 2 * ‖Wkp.iteratedGradient 1 w‖ +
+          (Module.finrank ℝ F) ^ 2 / (ε / 2) * ‖Wkp.value 2 w‖ :=
+        h₁.trans hw
+    _ ≤ ε / 2 * (2 * ‖Wkp.iteratedGradient 1 u‖) +
+          (Module.finrank ℝ F) ^ 2 / (ε / 2) * (2 * ‖Wkp.value 2 u‖) := by gcongr
+    _ = _ := by field_simp; ring
 
 end Hyperplane
 

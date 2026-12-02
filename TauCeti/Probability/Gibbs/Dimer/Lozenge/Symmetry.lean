@@ -37,6 +37,7 @@ each null for every lozenge Gibbs measure.
   `TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`: `ρ` commutes with the translations
   up to `ρ` on the translation vector (`TauCeti.edgePermConfig_rot_vadd`), so it preserves
   translation invariance and the invariant lozenge Gibbs measures `𝒢_inv`.
+* `TauCeti.ergodicVAdd_map_edgePermConfig_rot`: `ρ` preserves ergodicity under the translations.
 * `TauCeti.edgePermConfig_rot_decide_k_eq`: `ρ` carries the frozen configuration of direction `k`
   to that of direction `k + 1`.
 * `TauCeti.isLozengeGibbs_of_tendsto`: they are preserved by limits of cylinder probabilities.
@@ -163,6 +164,27 @@ theorem map_edgePermConfig_rot_mem_lozengeGibbsInvariant {μ : Measure (TriEdge 
     μ.map (edgePermConfig TriEdge.rot) ∈ lozengeGibbsInvariant := by
   obtain ⟨hG, hinv⟩ := mem_lozengeGibbsInvariant_iff.1 hμ
   exact mem_lozengeGibbsInvariant_iff.2 ⟨hG.map_rot, inferInstance⟩
+
+/-- **The rotation preserves ergodicity.** If `μ` is ergodic under the translations, so is
+`ρ_* μ`: the preimage under `ρ` of a set invariant under the translations is invariant under the
+translations, `ρ` commuting with them up to `ρ` on the translation vector. -/
+theorem ergodicVAdd_map_edgePermConfig_rot {μ : Measure (TriEdge → Bool)}
+    (h : ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ) :
+    ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) (μ.map (edgePermConfig TriEdge.rot)) := by
+  have := h.toVAddInvariantMeasure
+  refine (ergodicVAdd_iff _ _ _).2 ⟨inferInstance, fun {s} hs hinv => ?_⟩
+  have hT : MeasurePreserving (edgePermConfig TriEdge.rot) μ
+      (μ.map (edgePermConfig TriEdge.rot)) :=
+    (edgePermConfig TriEdge.rot).measurable.measurePreserving μ
+  refine (hT.aeconst_preimage hs.nullMeasurableSet).1
+    (h.aeconst_of_forall_preimage_vadd_ae_eq ((edgePermConfig TriEdge.rot).measurable hs)
+      fun w => ?_)
+  have hpre : (w +ᵥ ·) ⁻¹' (edgePermConfig TriEdge.rot ⁻¹' s) =
+      edgePermConfig TriEdge.rot ⁻¹' ((latticeRot w +ᵥ ·) ⁻¹' s) := by
+    ext ω
+    simp
+  rw [hpre]
+  exact hT.quasiMeasurePreserving.preimage_ae_eq (hinv (latticeRot w))
 
 /-! ### Limits of cylinder probabilities -/
 

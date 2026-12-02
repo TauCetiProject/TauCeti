@@ -310,8 +310,8 @@ theorem invariants_directSum {k G ι : Type*} [CommRing k] [Group G] [Fintype ι
       (DirectSum.linearEquivFunOnFintype k ι V).toLinearMap := by
   ext x
   simp only [mem_invariants, directSum_apply, Submodule.mem_comap, Submodule.mem_pi, Set.mem_univ,
-    true_implies, LinearEquiv.coe_coe, DirectSum.linearEquivFunOnFintype_apply, DirectSum.ext_iff,
-    DirectSum.lmap_apply]
+    true_implies, LinearEquiv.coe_toLinearMap, DirectSum.linearEquivFunOnFintype_apply,
+    DirectSum.ext_iff, DirectSum.lmap_apply]
   exact forall_comm
 
 /-- Restricting a direct sum along a homomorphism gives the direct sum of the restrictions. -/

@@ -67,6 +67,7 @@ Not named `algebraMap_smul`: that is Mathlib's unrelated `algebraMap R A r • m
     algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z) :=
   -- `integralClosure.coe_smul` proves this up to two definitional identifications:
   -- `RingOfIntegers.val` is an `abbrev` for `algebraMap`, and `AlgEquiv.smul_def` is `rfl`.
+  haveI : SMulCommClass (K ≃ₐ[R] K) ℤ K := ⟨fun σ n x ↦ map_zsmul σ n x⟩
   integralClosure.coe_smul σ z
 
 variable {M L : Type*} [Field M] [Field L] [Algebra K M] [Algebra M L] [Algebra K L]

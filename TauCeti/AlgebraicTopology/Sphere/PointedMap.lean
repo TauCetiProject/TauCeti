@@ -138,9 +138,9 @@ theorem homotopicRel_comp_self_id_of_surjective_singularHomologyMap
   -- the north pole `N`, still of degree `±1`, so `ε ∘ ε ≃ id` relative to `N`.
   obtain ⟨a, ha⟩ := Sphere.exists_homeomorph_apply_eq (sphereNorthPole (n + 2)) y
   let A : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1,
-    sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) := a
+    sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) := a.toContinuousMap
   let A' : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1,
-    sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) := a.symm
+    sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) := a.symm.toContinuousMap
   obtain ⟨ε, hεdef⟩ : ∃ ε, ε = A'.comp (δ.comp A) := ⟨_, rfl⟩
   have hεε := homotopicRel_comp_self_id_of_surjective_singularHomologyMap_northPole
     (δ := ε) (by simp [hεdef, A, A', ha, hδ, a.symm_apply_eq]) (by

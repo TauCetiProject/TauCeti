@@ -20,6 +20,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # First-order weak Sobolev spaces
@@ -67,6 +68,8 @@ space. The inner product is needed to interpret the gradient as a weak derivativ
 * `TauCeti.W1p.valueL` and `TauCeti.W1p.gradientL`: the two components as continuous linear
   projections from the Sobolev space, with `TauCeti.W1p.value_coe` and
   `TauCeti.W1p.gradient_coe` identifying them with the components of the ambient jet.
+* `TauCeti.W1p.directionalGradientL`: the directional weak derivative `⟪v, ∇u⟫` as a continuous
+  linear map to `Lᵖ`.
 * `TauCeti.W1p.coe_ae_eq_toLp_value_gradient`: the ambient jet of a Sobolev function is almost
   everywhere its value-gradient pair.
 * `TauCeti.W1p.inner_eq_inner_value_add_inner_gradient`: at `p = 2` the inner product is
@@ -641,6 +644,18 @@ theorem W1p.gradient_apply_ae (u : W1p mu Omega p) :
   rw [W1p.gradient_coe]
   exact Sobolev1JetLp.gradient_apply_ae (u : Sobolev1JetLp mu Omega p)
 
+/-- The directional weak derivative `x ↦ ⟪v, ∇u x⟫` as a continuous linear map from `W1p` to
+real `Lᵖ`. -/
+def W1p.directionalGradientL (v : E) : W1p mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
+  ((innerSL ℝ v).compLpL p (mu.restrict Omega)).comp W1p.gradientL
+
+/-- The directional weak derivative is almost everywhere the inner product of the direction with
+the weak gradient. -/
+theorem W1p.coeFn_directionalGradientL (v : E) (u : W1p mu Omega p) :
+    W1p.directionalGradientL v u =ᵐ[mu.restrict Omega] fun x ↦ ⟪v, W1p.gradient u x⟫_ℝ := by
+  simpa only [W1p.directionalGradientL, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
+    innerSL_apply_apply] using (innerSL ℝ v).coeFn_compLpL (W1p.gradient u)
+
 /-- On the whole space, the weak gradient of a Sobolev function is in `Lᵖ(μ)`. -/
 theorem W1p.memLp_gradient (u : W1p mu ⊤ p) : MemLp (W1p.gradient u : E → E) p mu :=
   Lp.memLp_of_restrict_coe_opens_top (W1p.gradient u)
@@ -1034,6 +1049,12 @@ theorem W1p.ext_value {u v : W1p mu Omega p} (hvalue : W1p.value u = W1p.value v
     simpa only [hvalue] using W1p.hasWeakFDerivOn v
   filter_upwards [hderiv] with x hx
   exact innerSL_inj.mp hx
+
+/-- On the whole space, two Sobolev functions are equal when their values agree almost everywhere
+for the ambient measure. -/
+theorem W1p.ext_value_ae_top {u v : W1p mu (⊤ : Opens E) p}
+    (hvalue : W1p.value u =ᵐ[mu] W1p.value v) : u = v :=
+  W1p.ext_value (Lp.ext (by rwa [Measure.ae_restrict_coe_opens_top]))
 
 /-- The `Lᵖ` value projection of `W^{1,p}(Ω)` is injective. -/
 theorem W1p.valueL_injective :

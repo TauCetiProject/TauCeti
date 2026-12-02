@@ -15,8 +15,8 @@ gives a bordered three-manifold whose type `DA` bimodule is the box tensor produ
 theirs over the idempotents of the algebra of the glued boundary. The box tensor product `P ⊠ Q`
 of `TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA` is taken over `R` on all the generator pairs
 `y ⊗ z`; this file passes to the tensor product over the idempotents, proves that the identity
-bimodule is a left unit for it, and proves the associativity `(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)`
-for a type `D` structure `N`.
+bimodule is a left unit for it, and a right unit for the bimodules balanced over the idempotents,
+and proves the associativity `(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)` for a type `D` structure `N`.
 
 Let `^B P_A` and `^A Q_C` be type `DA` bimodules (`TauCeti.TypeDAStructure`) over ungraded
 differential algebras and a ring of characteristic two, the operations of `P` vanishing from some
@@ -49,6 +49,18 @@ orthogonal. Each generator `z` of `Q` lies on the left in the summand of its ide
   the pairs `(idem z, z)`, and `p ↦ p.1.2` carries its idempotents and operations to those of `Q`
   (`TauCeti.TypeDAStructure.boxTensorTypeDA_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`).
+* **The right identity law.** On the other side, only the operation `δ¹₂` of `[I]` feeds `P`, one
+  input at a time, so the coefficient of `P ⊠ [I]` from `(y, s)` to `(y', s')` is the sum, over the
+  paths `s = w₀, w₁, …, wₙ = s'` of idempotents, of the coefficient of `P` on the inputs
+  `ιA wᵢ₋₁ * cᵢ * ιA wᵢ` (`TauCeti.TypeDAStructure.boxTypeDACoeff_identity_right`). When the
+  operations of `P` are moreover balanced over the idempotents
+  (`TauCeti.TypeDAStructure.IsIdemBalanced`), as maps out of `P ⊗_I A ⊗_I ⋯ ⊗_I A` are, this sum
+  collapses to the coefficient of `P` on `c₁, …, cₙ` on the generators `(y, idemA y)`. So
+  `P ⊠_I [I]` is `P`: `p ↦ p.1.1` carries its idempotents
+  (`TauCeti.TypeDAStructure.boxTensorTypeDA_idem`) and its operations
+  (`TauCeti.TypeDAStructure.boxTensorTypeDA_identity_right_coeff`) to those of `P`.
+  Compatibility with the right idempotents constrains only the last input, while the paths of
+  idempotents pass between every two consecutive inputs; balancing handles those.
 * **Coefficients of `(P ⊠_I Q) ⊠ N` and `P ⊠ (Q ⊠_I N)` on matching generators.** For a type `D`
   structure `N` over `C` and `Q` compatible with right idempotents `idemC` of `C`, the coefficient
   of `(P ⊠_I Q) ⊠ N` from `((y, z), x)` to `((y', z'), x')` is the coefficient of `P ⊠ (Q ⊠_I N)`
@@ -65,10 +77,6 @@ orthogonal. Each generator `z` of `Q` lies on the left in the summand of its ide
   Under it the two type `D` structures over `B` coincide
   (`TauCeti.TypeDAStructure.reindex_boxTensorTypeD_boxTensorTypeDA`): they have the idempotents of
   `P`, and their coefficients are those compared above.
-
-The right identity law `P ⊠_I [I] = P` is not proved here: it needs the operations of `P` to be
-balanced over the idempotents of `A` at every input, not only at the last one, which
-`TauCeti.TypeDAStructure.IsRightIdemCompatible` does not record.
 
 ## Main definitions
 
@@ -88,6 +96,9 @@ balanced over the idempotents of `A` at every input, not only at the last one, w
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`: `[I] ⊠_I Q` is `Q`.
 * `TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTensorTypeDA`: `P ⊠_I Q` is compatible with
   the right idempotents of `Q`.
+* `TauCeti.TypeDAStructure.boxTypeDACoeff_identity_right`: the coefficients of `P ⊠ [I]`.
+* `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_right_coeff`: `P ⊠_I [I]` is `P` for a
+  bimodule balanced over the idempotents.
 * `TauCeti.TypeDAStructure.boxCoeff_boxTensorTypeDA`: the coefficients of `(P ⊠_I Q) ⊠ N` and
   `P ⊠ (Q ⊠_I N)` agree on the generators whose idempotents match over `A` and over `C`.
 * `TauCeti.TypeDAStructure.reindex_boxTensorTypeD_boxTensorTypeDA`: associativity
@@ -98,7 +109,7 @@ balanced over the idempotents of `A` at every input, not only at the last one, w
 * R. Lipshitz, P. S. Ozsváth and D. P. Thurston, *Bimodules in bordered Heegaard Floer homology*,
   Geom. Topol. **19** (2015), 525–724, [arXiv:1003.0598](https://arxiv.org/abs/1003.0598), §2.2
   (the identity type `DA` bimodule) and §2.3 (box tensor products of type `DA` bimodules over the
-  idempotents and their associativity).
+  idempotents, their associativity, and the identity bimodule as their unit).
 -/
 
 public section
@@ -284,6 +295,90 @@ theorem boxTensorTypeDA_identity_idem (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
         (exists_forall_ge_identity_coeff_eq_zero hdA hι hιι hsum)).idem p =
       Q.idem p.val.2 := by
   rw [boxTensorTypeDA_idem, identity_idem, p.property]
+
+omit [DecidableEq T] in
+/-- The entries of the block matrix of the identity bimodule: only a block of a single input `cₓ`
+carries a nonzero matrix, with entry `ιA u * cₓ * ιA v` from `u` to `v`. -/
+private theorem identity_blockMatrix_apply (hdA : IsUngradedDGAlgebra dA)
+    (hι : ∀ s, dA (ιA s) = 0) (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1) {n : ℕ}
+    (c : Fin n → A) (x x' : Fin (n + 1)) (u v : T) :
+    (identity ιA hdA hι hιι hsum).blockMatrix c x x' u v =
+      if h : (x' : ℕ) = x + 1 then ιA u * c ⟨x, by omega⟩ * ιA v else 0 := by
+  rw [blockMatrix_apply]
+  split_ifs with hle h h
+  · rw [(identity ιA hdA hι hιι hsum).coeff_congr (show (x' : ℕ) - x = 1 by omega)
+      (a := fun _ => c ⟨x, by omega⟩) fun l => congrArg c (Fin.ext (by
+        have := l.isLt
+        dsimp only
+        omega)), identity_coeff_one_apply]
+  · rw [identity_coeff_eq_zero hdA hι hιι hsum (by omega), zero_apply, Matrix.zero_apply]
+  · omega
+  · rw [Matrix.zero_apply]
+
+/-- **The coefficients of `P ⊠ [I]`.** For the identity bimodule `[I]` of `A`, whose idempotents
+are cycles summing to `1`, the coefficient of the operation `δ_n(c₁, …, cₙ)` of `P ⊠ [I]` from
+`(y, s)` to `(y', s')` is the sum, over the paths `s = w₀, w₁, …, wₙ = s'` of idempotents, of the
+coefficient of `P` from `y` to `y'` on the inputs `ιA wᵢ₋₁ * cᵢ * ιA wᵢ`. Only the operation `δ¹₂`
+of `[I]` is nonzero, so the only cut of `c₁, …, cₙ` that contributes is the cut into single
+inputs. -/
+theorem boxTypeDACoeff_identity_right (hdA : IsUngradedDGAlgebra dA) (hι : ∀ s, dA (ιA s) = 0)
+    (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1) (hdB : IsUngradedDGAlgebra dB)
+    (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → A) (p q : Y × T) :
+    P.boxTypeDACoeff (identity ιA hdA hι hιι hsum) hdB n c p q =
+      ∑ w : Fin (n + 1) → T, if w 0 = p.2 ∧ w (Fin.last n) = q.2 then
+        P.coeff n (fun t => ιA (w t.castSucc) * c t * ιA (w t.succ)) p.1 q.1 else 0 := by
+  obtain ⟨K, hK⟩ := hK
+  rw [P.boxTypeDACoeff_eq_sum _ hdB (K := max K (n + 1)) fun k hk => hK k (le_of_max_le_left hk)]
+  -- A cut with a block other than a single input meets a zero entry of `[I]`.
+  have hzero {k : ℕ} (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → T)
+      (hx : ¬∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) :
+      P.coeff k (fun t => (identity ιA hdA hι hιι hsum).blockMatrix c (x t.castSucc) (x t.succ)
+        (w t.castSucc) (w t.succ)) p.1 q.1 = 0 := by
+    obtain ⟨t, ht⟩ := not_forall.mp hx
+    rw [MultilinearMap.map_coord_zero _ t (by simp [identity_blockMatrix_apply, ht]),
+      Matrix.zero_apply]
+  -- A cut into single inputs starting at `0` is the identity of its indices.
+  have hval {k : ℕ} {x : Fin (k + 1) → Fin (n + 1)} (h₀ : x 0 = 0)
+      (h : ∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) (t : Fin (k + 1)) : (x t : ℕ) = t := by
+    induction t using Fin.induction with
+    | zero => simp [h₀]
+    | succ t ih => rw [h t, ih, Fin.val_castSucc, Fin.val_succ]
+  -- So only the cut of length `n` into single inputs contributes.
+  rw [Finset.sum_eq_single n (fun k _ hk => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
+      fun w _ => ite_eq_right_iff.mpr fun hxw => hzero x w fun h => hk (by
+        have := hval hxw.1 h (Fin.last k)
+        rw [hxw.2.1, Fin.val_last, Fin.val_last] at this
+        exact this.symm))
+      fun h => (h (Finset.mem_range.mpr (by omega))).elim,
+    Fintype.sum_eq_single (fun t => t) fun x hx => Finset.sum_eq_zero fun w _ =>
+      ite_eq_right_iff.mpr fun hxw => hzero x w fun h =>
+        hx (funext fun t => Fin.ext (hval hxw.1 h t))]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  have hblock : (fun t : Fin n => (identity ιA hdA hι hιι hsum).blockMatrix c t.castSucc t.succ
+      (w t.castSucc) (w t.succ)) = fun t => ιA (w t.castSucc) * c t * ιA (w t.succ) :=
+    funext fun t => by simp [identity_blockMatrix_apply]
+  simp only [hblock, true_and]
+
+/-- **`P ⊠_I [I]` is `P`.** For a type `DA` bimodule `^B P_A` balanced over and compatible with
+the right idempotents `idemA` of `A` (`TauCeti.TypeDAStructure.IsIdemBalanced`,
+`TauCeti.TypeDAStructure.IsRightIdemCompatible`), whose idempotents are orthogonal cycles summing
+to `1`, the generators of the box tensor product over the idempotents `P ⊠_I [I]` with the identity
+bimodule of `A` are the pairs `(y, idemA y)`, identified with the generators `y` of `P` by
+`p ↦ p.1.1`, and this identification carries the operations of `P ⊠_I [I]` to those of `P`. It
+also carries the idempotents (`TauCeti.TypeDAStructure.boxTensorTypeDA_idem`), so it is an
+isomorphism of type `DA` bimodules. -/
+theorem boxTensorTypeDA_identity_right_coeff {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) (hb : P.IsIdemBalanced ιA idemA)
+    (hdA : IsUngradedDGAlgebra dA) (hι : ∀ s, dA (ιA s) = 0) (hιι : ∀ s, ιA s * ιA s = ιA s)
+    (hsum : ∑ s, ιA s = 1) (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hdB : IsUngradedDGAlgebra dB) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
+    (c : Fin n → A) (p q : {p : Y × T // idemA p.1 = (identity ιA hdA hι hιι hsum).idem p.2}) :
+    (P.boxTensorTypeDA (identity ιA hdA hι hιι hsum) hP hιo hdB hK).coeff n c p q =
+      P.coeff n c p.val.1 q.val.1 := by
+  have hp : idemA p.val.1 = p.val.2 := p.property.trans (identity_idem hdA hι hιι hsum _)
+  have hq : idemA q.val.1 = q.val.2 := q.property.trans (identity_idem hdA hι hιι hsum _)
+  rw [boxTensorTypeDA_coeff, P.boxTypeDACoeff_identity_right hdA hι hιι hsum hdB hK, ← hp, ← hq]
+  exact hb.sum_coeff_idem_mul_mul_idem hP hιι hsum hιo n c p.val.1 q.val.1
 
 end Identity
 

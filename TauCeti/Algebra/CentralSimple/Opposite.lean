@@ -24,6 +24,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToLin
 -- so downstream importers do not pay for them.
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # The opposite isomorphism `A ⊗[K] Aᵐᵒᵖ ≃ₐ[K] Mₙ(K)`

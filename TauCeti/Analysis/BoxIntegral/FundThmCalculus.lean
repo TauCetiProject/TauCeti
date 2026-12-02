@@ -40,9 +40,9 @@ namespace TauCeti.BoxIntegral
 theorem _root_.BoxIntegral.Box.distortion_of_unique {ι : Type*} [Fintype ι] [Unique ι] (I : Box ι) :
     I.distortion = 1 := by
   simp only [Box.distortion, Finset.univ_unique, Finset.sup_singleton]
-  have hx : nndist (I.lower default) (I.upper default) ≠ 0 :=
-    fun h ↦ I.lower_ne_upper default (eq_of_nndist_eq_zero h)
-  simp only [nndist_pi_def, Finset.univ_unique, Finset.sup_singleton]
+  have hx : nnDist (I.lower default) (I.upper default) ≠ 0 :=
+    fun h ↦ I.lower_ne_upper default (eq_of_nnDist_eq_zero h)
+  simp only [nnDist_pi_def, Finset.univ_unique, Finset.sup_singleton]
   exact div_self hx
 
 /-- On a finite unique-coordinate box the `GP` distortion restriction imposes no extra condition. -/

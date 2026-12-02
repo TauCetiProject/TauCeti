@@ -304,7 +304,7 @@ def zeroEquiv : hochschildBimoduleCohomology L R hL hR hLR 0 ≃ₗ[𝕜] (L - R
       (hochschildBimoduleCocycles L R 0) (L - R).flip.ker (by
         rw [Submodule.map_equiv_eq_comap_symm]
         ext x
-        simp only [Submodule.mem_comap, LinearEquiv.coe_coe,
+        simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
           LinearIsometryEquiv.coe_symm_toLinearEquiv,
           continuousMultilinearCurryFin0_symm_apply, ContinuousMultilinearMap.uncurry0,
           mem_hochschildBimoduleCocycles_iff,

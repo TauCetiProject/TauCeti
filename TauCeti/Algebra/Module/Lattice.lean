@@ -379,7 +379,7 @@ theorem isBaseChange_subtype (S : Submodule R V') [Module.Free R S] [S.IsFullLat
     apply b.ext
     intro i
     simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
-      LinearEquiv.coe_coe, Submodule.subtype_apply]
+      LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
     rw [← Module.Basis.baseChange_apply K b i, Basis.equiv_apply,
       Basis.extendOfIsFullLattice_apply, Equiv.refl_apply]
   exact IsBaseChange.of_equiv e fun x ↦ DFunLike.congr_fun hmap x
@@ -692,13 +692,13 @@ noncomputable def stabilizerMulEquiv :
       -- The image of `L` under `g` is the pointwise translate `g • L`, which is `L`.
       have h := MulAction.mem_stabilizer_iff.mp g.property
       simp only [← Set.image_smul, LinearEquiv.smul_def] at h
-      simpa only [Submodule.map_coe, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply]
+      simpa only [Submodule.map_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
         using h))
   invFun e := ⟨LinearEquiv.extendOfIsFullLattice (K := K) e, by
     -- The extension maps `L` onto `L`, and its image of `L` is its pointwise translate of `L`.
     rw [MulAction.mem_stabilizer_iff, ← Set.image_smul]
     have h := congrArg SetLike.coe (LinearEquiv.extendOfIsFullLattice_map (K := K) e)
-    simpa only [Submodule.map_coe, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+    simpa only [Submodule.map_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
       LinearEquiv.smul_def] using h⟩
   left_inv g := Subtype.ext (LinearEquiv.eq_extendOfIsFullLattice _ _ fun _ => rfl).symm
   right_inv e := LinearEquiv.ext fun x => Subtype.ext (LinearEquiv.extendOfIsFullLattice_apply e x)

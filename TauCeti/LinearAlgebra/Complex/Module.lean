@@ -29,7 +29,10 @@ squaring to `-1`, satisfies `L (b * I) = A (L b)` for every `b`
 (`LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero`), and a real-linear map intertwines
 multiplication by `I` with such an `A` exactly when `L I = A (L 1)`
 (`LinearMap.forall_apply_I_mul_eq_iff_apply_I_eq`), or equivalently when
-`L 1 + A (L I) = 0` (`LinearMap.forall_apply_I_mul_eq_iff`).
+`L 1 + A (L I) = 0` (`LinearMap.forall_apply_I_mul_eq_iff`). Two real-linear maps that
+anticommute with such structures agree once they agree at one frame vector
+(`LinearMap.eq_of_apply_eq_of_anticommute`), so a two-sided Cauchy–Riemann identity is tested at
+that vector (`LinearMap.add_comp_comp_eq_smul_iff_apply_one`).
 A real linear functional on `ℂ` killing a unit vector `τ` is a multiple of the cross product
 `w ↦ (conj τ * w).im` with `τ` (`LinearMap.apply_eq_mul_im_conj_mul`), and this cross product,
 measured from a base point, commutes with affine combinations
@@ -88,6 +91,49 @@ theorem apply_eq_re_smul_one_add_im_smul_I {F : Type*} [AddCommMonoid F] [Module
   rw [← map_smul, ← map_smul, ← map_add]
   simp
 
+/-- Let `a : ℂ → T` be a surjective real-linear map carrying multiplication by `I` to `j`, in the
+sense that `a I = j (a 1)`. Two real-linear maps `P Q : T → U` that both anticommute with `j` and
+`J`, `P ∘ j = -J ∘ P`, agree as soon as they agree at `a 1`. -/
+theorem eq_of_apply_eq_of_anticommute {T U : Type*} [AddCommGroup T] [Module ℝ T]
+    [AddCommGroup U] [Module ℝ U] (a : ℂ →ₗ[ℝ] T) (ha : Function.Surjective a)
+    (j : T →ₗ[ℝ] T) (J : U →ₗ[ℝ] U) (haI : a Complex.I = j (a 1)) {P Q : T →ₗ[ℝ] U}
+    (hP : ∀ w, P (j w) = -J (P w)) (hQ : ∀ w, Q (j w) = -J (Q w)) (h : P (a 1) = Q (a 1)) :
+    P = Q := by
+  have hI : P (a Complex.I) = Q (a Complex.I) := by rw [haI, hP, hQ, h]
+  ext w
+  obtain ⟨z, rfl⟩ := ha w
+  rw [← comp_apply, ← comp_apply, apply_eq_re_smul_one_add_im_smul_I (P ∘ₗ a),
+    apply_eq_re_smul_one_add_im_smul_I (Q ∘ₗ a), comp_apply, comp_apply, comp_apply, comp_apply,
+    h, hI]
+
+/-- **A two-sided Cauchy–Riemann identity is tested at one frame vector.** Let `a : ℂ → T` be a
+surjective real-linear map with `a I = j (a 1)`, where `j² = -1` on `T` and `J² = -1` on `U`, and
+let `N : T → U` anticommute with `j` and `J`. For an injective real-linear `b : U → E` carrying
+`J` to `K`, the identity `L + J ∘ L ∘ j = 2 • N` holds exactly when its image under `b` holds at
+the frame vector `a 1`, written as `b (L (a 1)) + K (b (L (a I))) = 2 • b (N (a 1))`. -/
+theorem add_comp_comp_eq_smul_iff_apply_one {T U E : Type*} [AddCommGroup T] [Module ℝ T]
+    [AddCommGroup U] [Module ℝ U] [AddCommGroup E] [Module ℝ E]
+    (a : ℂ →ₗ[ℝ] T) (ha : Function.Surjective a) (b : U →ₗ[ℝ] E) (hb : Function.Injective b)
+    (j : T →ₗ[ℝ] T) (J : U →ₗ[ℝ] U) (K : E →ₗ[ℝ] E) (L N : T →ₗ[ℝ] U)
+    (hj : ∀ w, j (j w) = -w) (hJ : ∀ v, J (J v) = -v)
+    (hN : ∀ w, N (j w) = -J (N w)) (haI : a Complex.I = j (a 1))
+    (hbJ : ∀ w, b (J w) = K (b w)) :
+    L + J ∘ₗ L ∘ₗ j = (2 : ℝ) • N ↔
+      b (L (a 1)) + K (b (L (a Complex.I))) = (2 : ℝ) • b (N (a 1)) := by
+  have hP (w : T) : (L + J ∘ₗ L ∘ₗ j) (j w) = -J ((L + J ∘ₗ L ∘ₗ j) w) := by
+    simp only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply, hj, map_neg,
+      map_add, hJ]
+    abel
+  have hQ (w : T) : ((2 : ℝ) • N) (j w) = -J (((2 : ℝ) • N) w) := by
+    simp only [LinearMap.smul_apply, hN, map_smul, smul_neg]
+  refine ⟨fun h ↦ ?_, fun h ↦ eq_of_apply_eq_of_anticommute a ha j J haI hP hQ ?_⟩
+  · have h1 := congrArg b (LinearMap.congr_fun h (a 1))
+    simpa only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
+      LinearMap.smul_apply, map_add, map_smul, ← haI, hbJ] using h1
+  · apply hb
+    simpa only [LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
+      LinearMap.smul_apply, map_add, map_smul, ← haI, hbJ] using h
+
 end LinearMap
 
 namespace Complex
@@ -122,6 +168,30 @@ lemma re_smul_add_im_smul {V : Type*} [AddCommGroup V] [Module ℝ V] [Module �
       ((LinearMap.toSpanSingleton ℂ V v).restrictScalars ℝ) z).symm
 
 end Complex
+
+namespace Submodule
+
+/-- A real submodule of a complex module is the restriction of scalars of a complex submodule
+exactly when it is closed under multiplication by `Complex.I`. -/
+theorem exists_restrictScalars_eq_iff_I_smul_mem {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [Module ℂ V] [IsScalarTower ℝ ℂ V] (P : Submodule ℝ V) :
+    (∃ Q : Submodule ℂ V, Q.restrictScalars ℝ = P) ↔ ∀ z ∈ P, Complex.I • z ∈ P := by
+  constructor
+  · rintro ⟨Q, rfl⟩ z hz
+    simpa only [restrictScalars_mem] using Q.smul_mem Complex.I
+      ((restrictScalars_mem ℝ Q z).1 hz)
+  · intro h
+    let Q : Submodule ℂ V :=
+      { P.toAddSubmonoid with
+        smul_mem' := fun c z hz ↦ by
+          rw [← Complex.re_smul_add_im_smul c z]
+          exact P.add_mem (P.smul_mem c.re hz) (P.smul_mem c.im (h z hz)) }
+    refine ⟨Q, Submodule.ext fun z ↦ ?_⟩
+    -- Q and P have the same underlying additive submonoid.
+    rw [restrictScalars_mem]
+    rfl
+
+end Submodule
 
 namespace Module.Basis
 
