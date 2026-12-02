@@ -260,20 +260,10 @@ theorem shriek_map_eq_zero_of_homotopic {g : C(S, M)}
     h.shriek L hf hr o ho q n hn
         (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)).map
           (TopCat.ofHom ⟨f, h.continuous⟩) x) = 0 := by
-  let P := TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ
-  let F := (singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k) ⊗ L)
-  let g' : TopCat.of S ⟶ P.snd :=
-    TopCat.ofHom ⟨fun s ↦ ⟨g s, hg s⟩, g.continuous.subtype_mk _⟩
-  -- `g` factors through the complement of `f(S)`, so its classes vanish relative to it.
-  have h₀ : (P.singularHomologyπ (C := ModuleCat.{w} k) (𝟙_ _ ⊗ L) n).hom
-      ((F.map (g' ≫ P.map)).hom x) = 0 :=
-    (congrArg (fun φ ↦ (P.singularHomologyπ (C := ModuleCat.{w} k) (𝟙_ _ ⊗ L) n).hom
-      (φ.hom x)) (F.map_comp g' P.map)).trans <|
-      (congrArg (fun φ ↦ φ.hom ((F.map g').hom x))
-        (TopPair.homologyMap_comp_singularHomologyπ P (𝟙_ (ModuleCat.{w} k) ⊗ L) n)).trans
-        (LinearMap.zero_apply _)
-  rw [shriek_apply, ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n H]
-  exact (congrArg _ h₀).trans (map_zero _)
+  rw [shriek_apply]
+  exact (congrArg _ ((ConcreteCategory.comp_apply _ _ x).symm.trans
+    ((ConcreteCategory.congr_hom (h.map_comp_singularHomologyπ_eq_zero_of_homotopic H hg
+      (𝟙_ (ModuleCat.{w} k) ⊗ L) n) x).trans (LinearMap.zero_apply _)))).trans (map_zero _)
 
 end ShriekMap
 

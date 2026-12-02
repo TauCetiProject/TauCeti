@@ -637,36 +637,11 @@ theorem shriek_map_torusFiberCircle (y₀ : ℝ) (x₀ : 𝕋) :
 
 /-! ### The Kronecker values of the pulled-back class -/
 
-/-- The class `β = c^* u` pulled back by the collapse evaluates on a class `z` of the torus as `u`
-evaluates on the image of `z` in `H₁(T², T² ∖ N)`, pushed forward by the collapse as a map of pairs
-`(T², T² ∖ N) → (ℝ⁺, ℝ⁺ ∖ 0)`. -/
-private lemma singularKronecker_pontryaginThomCollapse_torusTube (y₀ : ℝ)
-    (u : (onePointThomPair ℝ).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ _) 1)
-    (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).obj (TopCat.of (𝕋 × 𝕋))) :
-    (TopCat.of (𝕋 × 𝕋)).singularKronecker ℤ 1 (TopCat.singularCohomologyMap (TopCat.ofHom
-        (pontryaginThomCollapseMap (isFramedTube_torusTube y₀).isOpenEmbedding)) 1
-        ((onePointThomPair ℝ).singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ _) 1 u)) z =
-      (onePointThomPair ℝ).singularKronecker ℤ 1 u
-        (TopPair.singularHomologyMap (isFramedTube_torusTube y₀).pontryaginThomCollapsePairMap
-          (𝟙_ (ModuleCat.{0} ℤ)) 1
-          ((TopPair.ofSubset (X := TopCat.of (𝕋 × 𝕋)) (range (torusCore y₀))ᶜ).singularHomologyπ
-            (𝟙_ (ModuleCat.{0} ℤ)) 1 z)) := by
-  have hπ := ConcreteCategory.congr_hom (TopPair.singularHomologyπ_naturality
-    (isFramedTube_torusTube y₀).pontryaginThomCollapsePairMap (𝟙_ (ModuleCat.{0} ℤ)) 1) z
-  rw [IsFramedTube.pontryaginThomCollapsePairMap_fst] at hπ
-  -- The ambient space of `(ℝ⁺, ℝ⁺ ∖ 0)` is `ℝ⁺` only up to unfolding, so the equations are chained
-  -- by unification rather than by `rw`.
-  refine (ConcreteCategory.congr_hom (TopCat.singularKronecker_naturality _ ℤ 1 _) z).trans
-    ((ConcreteCategory.comp_apply _ _ _).trans ?_)
-  refine (ConcreteCategory.congr_hom (TopPair.singularKronecker_singularCohomologyπ _ ℤ 1 u)
-    _).trans ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _ ?_))
-  exact (ConcreteCategory.comp_apply _ _ _).symm.trans
-    (hπ.trans (ConcreteCategory.comp_apply _ _ _))
-
 /-- **The pulled-back class vanishes on the core**: `⟨c^* u, i_* x⟩ = 0` for every
 `x ∈ H₁(S¹; ℤ)`, in particular `β(a) = 0` for `a = [S¹ × pt]`. The parallel copy
 `x ↦ (x, y₀ + 1/2)` of the core is homotopic to it and misses it, so `i_* x` vanishes in the
-homology of the torus relative to the complement of the core, through which the collapse factors. -/
+homology of the torus relative to the complement of the core, through which the collapse factors
+(`TauCeti.IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic`). -/
 theorem singularKronecker_pontryaginThomCollapse_torusTube_map_torusCore (y₀ : ℝ)
     (u : (onePointThomPair ℝ).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ _) 1)
     (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).obj (TopCat.of 𝕋)) :
@@ -674,22 +649,11 @@ theorem singularKronecker_pontryaginThomCollapse_torusTube_map_torusCore (y₀ :
         (pontryaginThomCollapseMap (isFramedTube_torusTube y₀).isOpenEmbedding)) 1
         ((onePointThomPair ℝ).singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ _) 1 u))
         (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).map
-          (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩) x) = 0 := by
-  let Q := TopPair.ofSubset (X := TopCat.of (𝕋 × 𝕋)) (range (torusCore y₀))ᶜ
-  let F := (singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))
-  let g : TopCat.of 𝕋 ⟶ Q.snd := TopCat.ofHom ⟨fun s ↦ ⟨torusCore (y₀ + 1 / 2) s,
-    torusCore_add_half_notMem_range y₀ s⟩, (isFramedTube_torusTube _).continuous.subtype_mk _⟩
-  -- The parallel copy factors through the complement of the core, so its classes vanish there.
-  have h₀ : (Q.singularHomologyπ (C := ModuleCat.{0} ℤ) (𝟙_ _) 1).hom ((F.map (g ≫ Q.map)).hom x) =
-      0 :=
-    (congrArg (fun φ ↦ (Q.singularHomologyπ (C := ModuleCat.{0} ℤ) (𝟙_ _) 1).hom (φ.hom x))
-      (F.map_comp g Q.map)).trans <|
-      (congrArg (fun φ ↦ φ.hom ((F.map g).hom x))
-        (TopPair.homologyMap_comp_singularHomologyπ Q (𝟙_ (ModuleCat.{0} ℤ)) 1)).trans
-        (LinearMap.zero_apply _)
-  rw [singularKronecker_pontryaginThomCollapse_torusTube,
-    ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ 1 ⟨torusCoreHomotopy y₀⟩]
-  exact (congrArg _ ((congrArg _ h₀).trans (map_zero _))).trans (map_zero _)
+          (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩) x) = 0 :=
+  (ConcreteCategory.comp_apply _ _ x).symm.trans ((ConcreteCategory.congr_hom
+    (IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic ℤ
+      (isFramedTube_torusTube y₀) ⟨torusCoreHomotopy y₀⟩ (torusCore_add_half_notMem_range y₀) u)
+    x).trans (LinearMap.zero_apply _))
 
 /-- The fibre circle as a map of pairs `(S¹, S¹ ∖ y₀) → (T², T² ∖ N)`: it meets the core only at
 `y₀`. -/
@@ -700,6 +664,11 @@ private def torusFiberCirclePairMap (y₀ : ℝ) (x₀ : 𝕋) :
     rintro y hy ⟨_, hx⟩
     exact hy (congrArg Prod.snd hx).symm
 
+/-- The fibre circle as a map of pairs is the fibre circle on the ambient spaces. -/
+private lemma torusFiberCirclePairMap_fst (y₀ : ℝ) (x₀ : 𝕋) :
+    TopPair.Hom.fst (torusFiberCirclePairMap y₀ x₀) = TopCat.ofHom (torusFiberCircle x₀) :=
+  TopPair.ofSubsetMap_fst _ _
+
 /-- Along the fibre chart and the fibre circle, the collapse is the inclusion of `(ℝ, ℝ ∖ 0)` into
 `(ℝ⁺, ℝ⁺ ∖ 0)`. -/
 private lemma ofSubsetMap_torusFiberChart_comp_pontryaginThomCollapsePairMap (y₀ : ℝ) (x₀ : 𝕋) :
@@ -708,13 +677,10 @@ private lemma ofSubsetMap_torusFiberChart_comp_pontryaginThomCollapsePairMap (y�
       torusFiberCirclePairMap y₀ x₀ ≫ (isFramedTube_torusTube y₀).pontryaginThomCollapsePairMap =
       onePointThomPairIncl ℝ :=
   TopPair.hom_ext_of_fst _ <| ConcreteCategory.hom_ext _ _ fun v ↦ by
-    have h₁ : TopPair.Hom.fst (torusFiberCirclePairMap y₀ x₀) =
-        TopCat.ofHom (torusFiberCircle x₀) :=
-      TopPair.ofSubsetMap_fst _ _
     have h₂ : TopPair.Hom.fst (onePointThomPairIncl ℝ) v = (show ℝ from v : OnePoint ℝ) :=
       TopPair.ofSubsetMap_fst_apply _ _ _
-    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst, h₁,
-      IsFramedTube.pontryaginThomCollapsePairMap_fst, h₂]
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst,
+      torusFiberCirclePairMap_fst, IsFramedTube.pontryaginThomCollapsePairMap_fst, h₂]
     -- The point `(x₀, chart v)` is `τ (x₀, v)` by definition of the tube.
     exact (congrFun (coe_pontryaginThomCollapseMap _) _).trans
       (pontryaginThomCollapse_apply (isFramedTube_torusTube y₀).isOpenEmbedding.injective x₀ v)
@@ -736,14 +702,14 @@ theorem singularKronecker_pontryaginThomCollapse_torusTube_map_torusFiberCircle 
   -- The class of the fibre circle relative to the complement of the core is the image of `o`.
   have hπ := ConcreteCategory.congr_hom (TopPair.singularHomologyπ_naturality
     (torusFiberCirclePairMap y₀ x₀) (𝟙_ (ModuleCat.{0} ℤ)) 1) (AddCircle.fundamentalClass 1)
-  have hfst : TopPair.Hom.fst (torusFiberCirclePairMap y₀ x₀) =
-      TopCat.ofHom (torusFiberCircle x₀) :=
-    TopPair.ofSubsetMap_fst _ _
-  rw [hfst] at hπ
+  rw [torusFiberCirclePairMap_fst] at hπ
   have hw := (localHomologyMap_torusFiberClass y₀).trans
     (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ (AddCircle.fundamentalClass 1))
   rw [localHomologyMap_def] at hw
-  rw [singularKronecker_pontryaginThomCollapse_torusTube, TopPair.singularKronecker_naturality,
+  refine (ConcreteCategory.congr_hom
+    ((isFramedTube_torusTube y₀).singularKronecker_pontryaginThomCollapse ℤ u) _).trans
+    ((ConcreteCategory.comp_apply _ _ _).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_))
+  rw [TopPair.singularKronecker_naturality,
     ConcreteCategory.comp_apply, ← ofSubsetMap_torusFiberChart_comp_pontryaginThomCollapsePairMap
       y₀ x₀, TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp]
   refine congrArg _ ?_
