@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Horner
 For a monic polynomial `g` of degree `d`, the basis dual to `1, x, …, x^(d-1)`
 under the last-coefficient pairing consists of the Horner tails
 `g.coeff (i+1) + g.coeff (i+2) * x + ⋯ + x^(d-i-1)`.
-These formulas give a computable coproduct over every commutative ring, including
+These formulas give an explicit coproduct formula over every commutative ring, including
 inseparable quotients and rings with zero divisors. No division by a derivative
 or by a scalar is involved.
 
@@ -40,7 +40,7 @@ namespace AdjoinRoot
 
 variable {R : Type*} [CommRing R] {g : R[X]}
 
-private theorem lastCoeff_tail (hg : g.Monic) (hd : 0 < g.natDegree) (i : ℕ) :
+private theorem lastCoeff_mk_iterate_divX (hg : g.Monic) (hd : 0 < g.natDegree) (i : ℕ) :
     lastCoeff hg (mk g (divX^[i + 1] g)) = if i = 0 then 1 else 0 := by
   nontriviality R
   have hdeg : (divX^[i + 1] g).degree < g.degree := by
@@ -56,28 +56,26 @@ private theorem lastCoeff_tail (hg : g.Monic) (hd : 0 < g.natDegree) (i : ℕ) :
 
 /-- Pairing a Horner tail with a power of the root gives the Kronecker delta.
 This is valid over arbitrary commutative rings, without separability assumptions. -/
-@[simp] theorem lastCoeff_tail_mul_root_pow (hg : g.Monic) (i : ℕ) {k : ℕ}
+@[simp] theorem lastCoeff_mk_iterate_divX_mul_root_pow (hg : g.Monic) (i : ℕ) {k : ℕ}
     (hk : k < g.natDegree) :
     lastCoeff hg (mk g (divX^[i] g.divX) * root g ^ k) = if i = k then 1 else 0 := by
   rw [← Function.iterate_succ_apply]
   induction k generalizing i with
-  | zero => simpa using lastCoeff_tail hg (by omega) i
+  | zero => simpa using lastCoeff_mk_iterate_divX hg (by omega) i
   | succ k ih =>
     have hk0 : lastCoeff hg (root g ^ k) = 0 := by
       rw [lastCoeff_root_pow hg (by omega), ite_eq_right (by omega)]
     cases i with
     | zero =>
-      rw [pow_succ', ← mul_assoc, mk_iterate_divX_mul_root, Function.iterate_zero_apply, mk_self,
-        zero_sub, neg_mul, map_neg, ← Algebra.smul_def, map_smul, hk0]
-      simp
+      rw [pow_succ', ← mul_assoc, mk_iterate_divX_mul_root]
+      simp [-algebraMap_eq, ← Algebra.smul_def, hk0]
     | succ i =>
-      rw [pow_succ', ← mul_assoc, mk_iterate_divX_mul_root, sub_mul, map_sub,
-        ← Algebra.smul_def, map_smul, hk0, smul_zero, sub_zero]
-      simpa only [Nat.succ.injEq] using ih i (by omega)
+      rw [pow_succ', ← mul_assoc, mk_iterate_divX_mul_root]
+      simpa [sub_mul, -algebraMap_eq, ← Algebra.smul_def, hk0] using ih i (by omega)
 
 /-- The trace-dual of the `i`-th power-basis vector is the class of the polynomial
 obtained by dropping the lowest `i+1` coefficients of the monic relator.
-In particular its leading coefficient is one, and all equivariant corrections are retained. -/
+In particular its leading coefficient is one. -/
 @[simp] theorem traceDualBasis_lastCoeff (hg : g.Monic) (i : Fin g.natDegree) :
     (lastCoeff hg).traceDualBasis (powerBasisAux' hg) i = mk g (divX^[i.val + 1] g) := by
   let := hg.free_adjoinRoot
@@ -87,8 +85,9 @@ In particular its leading coefficient is one, and all equivariant corrections ar
   intro j
   simp only [LinearMap.toPerfPair_apply, LinearMap.compr₂_apply, LinearMap.mul_apply_apply]
   rw [LinearMap.traceDualBasis_mul, Module.Basis.repr_self]
+  -- Mathlib defines the basis and generator of powerBasis' as powerBasisAux' and root.
   have hpow : (powerBasisAux' hg) j = root g ^ j.val := (powerBasis' hg).basis_eq_pow j
-  rw [hpow, Function.iterate_succ_apply, lastCoeff_tail_mul_root_pow hg i.val j.isLt]
+  rw [hpow, Function.iterate_succ_apply, lastCoeff_mk_iterate_divX_mul_root_pow hg i.val j.isLt]
   simp only [Finsupp.single_apply]
   grind
 
@@ -101,6 +100,7 @@ theorem frobeniusCoalgebra_lastCoeff_comul (hg : g.Monic) (a : AdjoinRoot g) :
       ∑ i : Fin g.natDegree, (root g ^ i.val) ⊗ₜ[R] (mk g (divX^[i.val + 1] g) * a) := by
   let := hg.free_adjoinRoot
   let := hg.finite_adjoinRoot
+  -- The basis and generator fields of powerBasis' are powerBasisAux' and root.
   have hpow (i : Fin g.natDegree) : (powerBasisAux' hg) i = root g ^ i.val :=
     (powerBasis' hg).basis_eq_pow i
   simpa only [hpow, traceDualBasis_lastCoeff] using
