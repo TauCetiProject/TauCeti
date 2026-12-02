@@ -49,6 +49,8 @@ primitive `n`-th root of unity. So `f` acts on torsion units modulo `n`-th power
   order is `2`.
 * `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two`: with torsion
   order `2`, every torsion unit is `1` or `-1`.
+* `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff_coprime`: every torsion unit is an
+  `n`-th power in `(𝓞 K)ˣ` iff `n` is coprime to `torsionOrder K`.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff`: for a prime `p`, every torsion
   unit is a `p`-th power in `(𝓞 K)ˣ` iff `K` contains no primitive `p`-th root of unity.
 * `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion` (in the same
@@ -131,24 +133,37 @@ theorem torsion_eq_one_or_neg_one_of_torsionOrder_eq_two (h : torsionOrder K = 2
   · exact .inl (Units.ext hx)
   · exact .inr (Units.ext hx)
 
+/-- Every torsion unit of `𝓞 K` is an `n`-th power in `(𝓞 K)ˣ` if and only if `n` is coprime to
+the torsion order of `K`. -/
+theorem torsion_le_range_powMonoidHom_iff_coprime {n : ℕ} :
+    torsion K ≤ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔ n.Coprime (torsionOrder K) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- Both sides fail: only `1` is a `0`-th power, while the torsion order is even.
+    have h1 : torsionOrder K ≠ 1 := fun h ↦ by simpa [h] using even_torsionOrder (K := K)
+    refine iff_of_false (fun h ↦ h1 ?_) (by rwa [Nat.coprime_zero_left])
+    rw [torsionOrder, Subgroup.card_eq_one]
+    refine eq_bot_iff.2 fun ζ hζ ↦ ?_
+    obtain ⟨w, rfl⟩ := h hζ
+    simp
+  have hle : torsion K ≤ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
+      (powMonoidHom n : torsion K →* torsion K).range = ⊤ := by
+    refine ⟨fun h ↦ MonoidHom.range_eq_top.2 fun ζ ↦ ?_, fun h ζ hζ ↦ ?_⟩
+    · obtain ⟨w, hw⟩ := h ζ.property
+      rw [powMonoidHom_apply] at hw
+      have hwt : w ∈ torsion K := (CommGroup.mem_torsion w).2 <|
+        ((CommGroup.mem_torsion _).1 (hw ▸ ζ.property)).of_pow hn
+      exact ⟨⟨w, hwt⟩, Subtype.ext hw⟩
+    · obtain ⟨w, hw⟩ := MonoidHom.range_eq_top.1 h ⟨ζ, hζ⟩
+      exact ⟨w, congrArg Subtype.val hw⟩
+  rw [hle, powMonoidHom_range_eq_top_iff_coprime, ← torsionOrder, Nat.coprime_comm]
+
 /-- For a prime `p`, every torsion unit of `𝓞 K` is a `p`-th power in `(𝓞 K)ˣ` if and only if
 `K` contains no primitive `p`-th root of unity. -/
 theorem torsion_le_range_powMonoidHom_iff {p : ℕ} (hp : p.Prime) :
     torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
       ¬ ∃ ζ : K, IsPrimitiveRoot ζ p := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  have hle : torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
-      (powMonoidHom p : torsion K →* torsion K).range = ⊤ := by
-    refine ⟨fun h ↦ MonoidHom.range_eq_top.2 fun ζ ↦ ?_, fun h ζ hζ ↦ ?_⟩
-    · obtain ⟨w, hw⟩ := h ζ.property
-      rw [powMonoidHom_apply] at hw
-      have hwt : w ∈ torsion K := (CommGroup.mem_torsion w).2 <|
-        ((CommGroup.mem_torsion _).1 (hw ▸ ζ.property)).of_pow hp.ne_zero
-      exact ⟨⟨w, hwt⟩, Subtype.ext hw⟩
-    · obtain ⟨w, hw⟩ := MonoidHom.range_eq_top.1 h ⟨ζ, hζ⟩
-      exact ⟨w, congrArg Subtype.val hw⟩
-  rw [hle, powMonoidHom_range_eq_top_iff_coprime, ← torsionOrder, Nat.coprime_comm,
-    hp.coprime_iff_not_dvd, not_iff_not]
+  rw [torsion_le_range_powMonoidHom_iff_coprime, hp.coprime_iff_not_dvd, not_iff_not]
   refine ⟨fun h ↦ ?_, fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ⟩
   obtain ⟨μ, hμ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
   exact ⟨_, hμ.pow (torsionOrder_pos K) (Nat.div_mul_cancel h).symm⟩
