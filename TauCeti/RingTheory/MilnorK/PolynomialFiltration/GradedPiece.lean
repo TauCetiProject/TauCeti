@@ -233,13 +233,9 @@ abbrev polynomialFiltrationGradedPiece (n d : ℕ) : Type _ :=
   polynomialFiltration F n (d + 1) ⧸
     (polynomialFiltration F n d).submoduleOf (polynomialFiltration F n (d + 1))
 
-/-- The unit `π` of `F(t)`. -/
-private def polyUnit (hm : π.Monic) : (RatFunc F)ˣ :=
-  Units.mk0 (algebraMap F[X] (RatFunc F) π) (RatFunc.algebraMap_ne_zero hm.ne_zero)
-
 private theorem symbol_ofFn_append_mem (hm : π.Monic) (hd : π.natDegree = d + 1) {n : ℕ}
     (g : Fin n → (F[X] ⧸ Ideal.span {π})ˣ) :
-    symbol (List.ofFn (fun i ↦ repUnit hm hd (g i)) ++ [polyUnit hm]) ∈
+    symbol (List.ofFn (fun i ↦ repUnit hm hd (g i)) ++ [RatFunc.polyUnit π hm.ne_zero]) ∈
       polynomialFiltration F (n + 1) (d + 1) := by
   refine symbol_mem_polynomialFiltration (by simp) fun u hu ↦ ?_
   simp only [List.mem_append, List.mem_ofFn, List.mem_singleton] at hu
@@ -323,10 +319,19 @@ theorem polynomialFiltrationSection_symbol (hm : π.Monic) (hd : π.natDegree = 
   rw [polynomialFiltrationSection, degreeLift_symbol, sectionFun]
   have hu' : (fun i ↦ repUnit hm hd (g i)) = u :=
     funext fun i ↦ Units.ext (by rw [coe_repUnit, ← hu, ← hag, rep_mk hm hd (ha i)])
-  have ht' : polyUnit hm = t := Units.ext ht
+  have ht' : RatFunc.polyUnit π hm.ne_zero = t := Units.ext ht
   congr 1
   ext
   simp only [hx, hu', ht']
+
+/-- `h_π{g₀, …, g_{n-1}}` is the class of `{a₀, …, a_{n-1}, π}` for the representatives
+`aᵢ = gᵢ %ₘ π`. -/
+private theorem polynomialFiltrationSection_symbol_repUnit (hm : π.Monic)
+    (hd : π.natDegree = d + 1) {n : ℕ} (g : Fin n → (F[X] ⧸ Ideal.span {π})ˣ) :
+    polynomialFiltrationSection F hm hd n
+        ⟨symbol (List.ofFn g), by simpa using symbol_mem_degree (List.ofFn g)⟩ =
+      Submodule.Quotient.mk ⟨_, symbol_ofFn_append_mem hm hd g⟩ :=
+  degreeLift_symbol _ _ _ g
 
 /-- A nonzero polynomial of degree less than `deg π` is a unit at the place of `π`. -/
 private theorem ord_eq_zero_of_mem_degreeLEUnits (hi : Irreducible π) {u : (RatFunc F)ˣ}
@@ -336,8 +341,8 @@ private theorem ord_eq_zero_of_mem_degreeLEUnits (hi : Irreducible π) {u : (Rat
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact u.ne_zero (by simp [← hpu])
-  rw [← hpu, Place.ord_adicOfIrreducible_algebraMap hi]
-  exact_mod_cast multiplicity_eq_zero_of_not_dvd fun h ↦ by
+  rw [← hpu]
+  exact Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd hi fun h ↦ by
     have := natDegree_le_of_dvd h hp0
     omega
 
@@ -369,8 +374,9 @@ def polynomialFiltrationResidue (hi : Irreducible π) (hd : d < π.natDegree) (n
 theorem coe_polynomialFiltrationResidue_mk (hi : Irreducible π) (hd : d < π.natDegree)
     {n : ℕ} (x : polynomialFiltration F (n + 1) (d + 1)) :
     (polynomialFiltrationResidue F hi hd n (Submodule.Quotient.mk x) :
-        MilnorK (F[X] ⧸ Ideal.span {π})) = ratFuncResidue F hi x :=
-  (rfl)
+        MilnorK (F[X] ⧸ Ideal.span {π})) = ratFuncResidue F hi x := by
+  rw [polynomialFiltrationResidue, Submodule.liftQ_apply]
+  exact LinearMap.codRestrict_apply _ _ x
 
 /-- **The residue is a left inverse of the section**: `∂_π ∘ h_π` is the identity of
 `K_nᴹ(F[t]/(π))` for a monic irreducible `π` of degree `d + 1`. -/
@@ -379,13 +385,10 @@ theorem polynomialFiltrationResidue_comp_polynomialFiltrationSection (hm : π.Mo
     polynomialFiltrationResidue F hi (by omega) n ∘ₗ polynomialFiltrationSection F hm hd n =
       LinearMap.id := by
   refine degree_linearMap_ext fun g ↦ Subtype.ext ?_
-  rw [LinearMap.comp_apply, polynomialFiltrationSection_symbol hm hd g
-    (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π}))
-    (fun i ↦ natDegree_rep_le hm hd _) (fun i ↦ mk_rep hm _) (fun i ↦ repUnit hm hd (g i))
-    (fun i ↦ rfl) (polyUnit hm) rfl ⟨_, symbol_ofFn_append_mem hm hd g⟩ rfl,
+  rw [LinearMap.comp_apply, polynomialFiltrationSection_symbol_repUnit,
     coe_polynomialFiltrationResidue_mk, ratFuncResidue_symbol_ofFn_append hi g
-      (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π})) (fun i ↦ mk_rep hm _) _ (fun i ↦ rfl) _ rfl]
-  rfl
+      (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π})) (fun i ↦ mk_rep hm _) _ (fun i ↦ rfl) _ rfl,
+    LinearMap.id_apply]
 
 /-- For a monic `π` of degree `d + 1` and a different monic irreducible `π'` of degree greater than
 `d`, the residue at `π'` kills the image of the section `h_π`. -/
@@ -394,18 +397,15 @@ theorem polynomialFiltrationResidue_comp_polynomialFiltrationSection_of_ne {π' 
     (hd' : d < π'.natDegree) (hne : π ≠ π') (n : ℕ) :
     polynomialFiltrationResidue F hi' hd' n ∘ₗ polynomialFiltrationSection F hm hd n = 0 := by
   refine degree_linearMap_ext fun g ↦ Subtype.ext ?_
-  rw [LinearMap.comp_apply, polynomialFiltrationSection_symbol hm hd g
-    (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π}))
-    (fun i ↦ natDegree_rep_le hm hd _) (fun i ↦ mk_rep hm _) (fun i ↦ repUnit hm hd (g i))
-    (fun i ↦ rfl) (polyUnit hm) rfl ⟨_, symbol_ofFn_append_mem hm hd g⟩ rfl,
+  rw [LinearMap.comp_apply, polynomialFiltrationSection_symbol_repUnit,
     coe_polynomialFiltrationResidue_mk, LinearMap.zero_apply, ZeroMemClass.coe_zero]
   refine ratFuncResidue_symbol_of_forall_ord_eq_zero hi' fun u hu ↦ ?_
   simp only [List.mem_append, List.mem_ofFn, List.mem_singleton] at hu
   rcases hu with ⟨i, rfl⟩ | rfl
   · exact ord_eq_zero_of_mem_degreeLEUnits hi' (repUnit_mem hm hd _) (by omega)
   · -- Distinct monic irreducible polynomials are not associated.
-    rw [polyUnit, Units.val_mk0, Place.ord_adicOfIrreducible_algebraMap hi']
-    exact_mod_cast multiplicity_eq_zero_of_not_dvd fun h ↦
+    rw [RatFunc.coe_polyUnit]
+    exact Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd hi' fun h ↦
       hne (eq_of_monic_of_dvd_of_natDegree_le hm' hm h (by omega))
 
 /-! ### The graded pieces -/
@@ -443,16 +443,6 @@ private theorem sumSection_injective (n d : ℕ) : Function.Injective (sumSectio
   rw [LinearMap.comp_apply, hx, map_zero, ← DirectSum.apply_eq_component] at h
   rw [← h, DirectSum.zero_apply]
 
-/-- The class modulo an irreducible `π` of a nonzero polynomial of smaller degree is a unit. -/
-private theorem isUnit_mk_of_natDegree_lt (hi : Irreducible π) {a : F[X]} (ha : a ≠ 0)
-    (hd : a.natDegree < π.natDegree) : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) a) := by
-  have := PrincipalIdealRing.isMaximal_of_irreducible hi
-  let := Ideal.Quotient.field (Ideal.span {π})
-  refine isUnit_iff_ne_zero.2 fun h ↦ ?_
-  rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at h
-  have := natDegree_le_of_dvd h ha
-  omega
-
 /-- A generator `{a₁, …, aₙ, π}` of `L_{d+1}` modulo `L_d` is the image of a symbol under `h_π`. -/
 private theorem mk_symbol_mem_range_sumSection (n d : ℕ) {l : List (RatFunc F)ˣ}
     (hl : l.length = n) (hlu : ∀ u ∈ l, u ∈ degreeLEUnits F d) {u : (RatFunc F)ˣ}
@@ -466,8 +456,12 @@ private theorem mk_symbol_mem_range_sumSection (n d : ℕ) {l : List (RatFunc F)
   have ha0 (i : Fin l.length) : a i ≠ 0 := by
     rintro h
     exact (l.get i).ne_zero (by rw [← hau, h, map_zero])
-  let g (i : Fin l.length) : (F[X] ⧸ Ideal.span {π})ˣ :=
-    (isUnit_mk_of_natDegree_lt hi (ha0 i) (by have := ha i; omega)).unit
+  -- `F[X] ⧸ (π)` is `AdjoinRoot π`, a field, in which the class of `a i` is nonzero.
+  have : Fact (Irreducible π) := ⟨hi⟩
+  have hg (i : Fin l.length) : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (a i)) :=
+    (isUnit_iff_ne_zero (G₀ := AdjoinRoot π)).2
+      (AdjoinRoot.mk_ne_zero_of_natDegree_lt hm (ha0 i) (by have := ha i; omega))
+  let g (i : Fin l.length) : (F[X] ⧸ Ideal.span {π})ˣ := (hg i).unit
   refine ⟨DirectSum.lof ℤ _
     (fun π : {π : F[X] // π.Monic ∧ Irreducible π ∧ π.natDegree = d + 1} ↦
       degree (F[X] ⧸ Ideal.span {(π : F[X])}) l.length) ⟨π, hm, hi, hd⟩
@@ -525,6 +519,8 @@ theorem polynomialFiltrationGradedEquiv_lof {n d : ℕ}
         degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) π x) =
       polynomialFiltrationSection F π.property.1 π.property.2.2 n x := by
   simp only [polynomialFiltrationGradedEquiv, LinearEquiv.ofBijective_apply, sumSection]
+  -- `sumSection` uses the classical `DecidableEq` instance; `convert` only identifies it with the
+  -- given one, which is a subsingleton.
   convert DirectSum.toModule_lof ℤ (N := polynomialFiltrationGradedPiece F (n + 1) d)
     (M := fun π : {π : F[X] // π.Monic ∧ Irreducible π ∧ π.natDegree = d + 1} ↦
       degree (F[X] ⧸ Ideal.span {(π : F[X])}) n)

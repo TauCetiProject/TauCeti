@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import TauCeti.FieldTheory.RatFunc.Basic
 
 /-!
 # The polynomial filtration of Milnor K-groups of a rational function field
@@ -170,10 +171,6 @@ theorem polynomialFiltration_le_degree (n d : ℕ) :
   rw [degree_eq_span]
   exact Submodule.span_mono <| Set.image_mono fun _ hl ↦ hl.1
 
-/-- The unit of `F(t)` given by a nonzero polynomial. -/
-private def polyUnit (p : F[X]) (hp : p ≠ 0) : (RatFunc F)ˣ :=
-  Units.mk0 (algebraMap F[X] (RatFunc F) p) (RatFunc.algebraMap_ne_zero hp)
-
 private theorem ofUnit_mem_span_degreeLEUnits {d : ℕ} {u : (RatFunc F)ˣ}
     (hu : u ∈ degreeLEUnits F d) : ofUnit u ∈ Submodule.span ℤ (ofUnit '' degreeLEUnits F d) :=
   Submodule.subset_span ⟨u, hu, rfl⟩
@@ -204,9 +201,9 @@ private theorem span_degreeLEUnits_succ (d : ℕ) :
     have hc : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hp0
     have hC : C p.leadingCoeff ≠ 0 := C_ne_zero.2 hc
     have hπ : p * C p.leadingCoeff⁻¹ ≠ 0 := (monic_mul_leadingCoeff_inv hp0).ne_zero
-    have hu : u = polyUnit _ hC * polyUnit _ hπ := by
+    have hu : u = RatFunc.polyUnit _ hC * RatFunc.polyUnit _ hπ := by
       ext
-      simp only [polyUnit, Units.val_mul, Units.val_mk0, ← map_mul, ← hpu]
+      simp only [RatFunc.coe_polyUnit, Units.val_mul, ← map_mul, ← hpu]
       rw [mul_left_comm, ← C_mul, mul_inv_cancel₀ hc, C_1, mul_one]
     rw [hu, ofUnit_mul]
     refine add_mem (Submodule.mem_sup_left (ofUnit_mem_span_degreeLEUnits
@@ -226,9 +223,9 @@ private theorem span_degreeLEUnits_succ (d : ℕ) :
       natDegree_pos_iff_degree_pos.2 (degree_pos_of_ne_zero_of_nonunit ha0 ha)
     have hb1 : 0 < b.natDegree :=
       natDegree_pos_iff_degree_pos.2 (degree_pos_of_ne_zero_of_nonunit hb0 hb)
-    have hu : u = polyUnit a ha0 * polyUnit b hb0 := by
+    have hu : u = RatFunc.polyUnit a ha0 * RatFunc.polyUnit b hb0 := by
       ext
-      simp [polyUnit, ← hpu]
+      simp [← hpu]
     rw [hu, ofUnit_mul]
     exact Submodule.mem_sup_left (add_mem
       (ofUnit_mem_span_degreeLEUnits (mk0_algebraMap_mem_degreeLEUnits ha0 (by omega)))
@@ -284,8 +281,8 @@ private theorem span_monicIrreducibleUnits_mul_self_le (d : ℕ) :
       hm₁.ne_zero
       (by rw [hm₁.leadingCoeff, hm₂.leadingCoeff]))
     omega
-  have hsub : (u₁ : RatFunc F) - u₂ = polyUnit _ hπ := by
-    simp [polyUnit, ← hπ₁, ← hπ₂]
+  have hsub : (u₁ : RatFunc F) - u₂ = RatFunc.polyUnit _ hπ := by
+    simp [← hπ₁, ← hπ₂]
   rw [ofUnit_mul_ofUnit_eq_of_sub_eq hsub]
   exact add_mem
     (sub_mem (hmem (mk0_algebraMap_mem_degreeLEUnits hπ hdeg) ⟨π₂, hm₂, hi₂, hd₂, hπ₂⟩)
@@ -304,9 +301,10 @@ theorem iSup_polynomialFiltration (n : ℕ) :
     | cons a l ih =>
       obtain ⟨D, hD⟩ := ih
       have hnum : (a : RatFunc F).num ≠ 0 := RatFunc.num_ne_zero a.ne_zero
-      have ha : a = polyUnit _ hnum / polyUnit _ (a : RatFunc F).denom_ne_zero := by
+      have ha : a =
+          RatFunc.polyUnit _ hnum / RatFunc.polyUnit _ (a : RatFunc F).denom_ne_zero := by
         ext
-        simp [polyUnit, RatFunc.num_div_denom]
+        simp [RatFunc.num_div_denom]
       refine ⟨max D (max (a : RatFunc F).num.natDegree (a : RatFunc F).denom.natDegree),
         fun d hd ↦ ?_⟩
       rw [symbol_cons, List.length_cons, pow_succ']

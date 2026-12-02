@@ -201,15 +201,10 @@ theorem leadingCoeffSpecialization_mem_degree {n : ℕ} {x : MilnorK (RatFunc F)
 
 variable {π : F[X]}
 
-/-- The unit `π` of `F(t)`, for an irreducible polynomial `π`. -/
-private noncomputable def irreducibleUnit (hi : Irreducible π) : (RatFunc F)ˣ :=
-  Units.mk0 (algebraMap F[X] (RatFunc F) π) (RatFunc.algebraMap_ne_zero hi.ne_zero)
-
 /-- An irreducible polynomial has order one at its own place. -/
-private theorem ord_irreducibleUnit (hi : Irreducible π) :
-    (adicOfIrreducible hi).valuation.ord (irreducibleUnit hi : RatFunc F) = 1 := by
-  rw [Place.ord_valuation, irreducibleUnit, Units.val_mk0,
-    ord_adicOfIrreducible_algebraMap_irreducible hi hi]
+private theorem ord_polyUnit_self (hi : Irreducible π) :
+    (adicOfIrreducible hi).valuation.ord (RatFunc.polyUnit π hi.ne_zero : RatFunc F) = 1 := by
+  rw [Place.ord_valuation, RatFunc.coe_polyUnit, ord_adicOfIrreducible_algebraMap_irreducible hi hi]
   simp
 
 /-- The identification of `F[t]/(π)` with the residue field at `π`, in the form on which the
@@ -253,7 +248,8 @@ prime to `π` (`TauCeti.MilnorK.ratFuncResidue_symbol_ofFn_append`). -/
 noncomputable def ratFuncResidue (hi : Irreducible π) :
     MilnorK (RatFunc F) →+ MilnorK (F[X] ⧸ Ideal.span {π}) :=
   (map (residueFieldToQuotient hi).toRingHom).toAddMonoidHom.comp
-    ((adicOfIrreducible hi).valuation.milnorResidue (irreducibleUnit hi) (ord_irreducibleUnit hi))
+    ((adicOfIrreducible hi).valuation.milnorResidue (RatFunc.polyUnit π hi.ne_zero)
+      (ord_polyUnit_self hi))
 
 /-- The residue at `π` kills the symbols of units at `π`. -/
 theorem ratFuncResidue_symbol_of_forall_ord_eq_zero (hi : Irreducible π) {l : List (RatFunc F)ˣ}
@@ -275,15 +271,15 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
   have : Nontrivial (F[X] ⧸ Ideal.span {π}) :=
     Ideal.Quotient.nontrivial_iff.2 (by rw [Ne, Ideal.span_singleton_eq_top]; exact hi.not_isUnit)
   have hord (i : Fin n) : (adicOfIrreducible hi).valuation.ord (u i : RatFunc F) = 0 := by
-    rw [Place.ord_valuation, ← hu, ord_adicOfIrreducible_algebraMap hi]
-    refine Nat.cast_eq_zero.2 (multiplicity_eq_zero_of_not_dvd fun h ↦ (g i).ne_zero ?_)
+    rw [Place.ord_valuation, ← hu]
+    refine ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd hi fun h ↦ (g i).ne_zero ?_
     rw [← hag, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
     exact h
   have hl : ∀ f ∈ List.ofFn u, (adicOfIrreducible hi).valuation.ord (f : RatFunc F) = 0 := by
     simp only [List.mem_ofFn]
     rintro _ ⟨i, rfl⟩
     exact hord i
-  obtain rfl : t = irreducibleUnit hi := Units.ext ht.symm
+  obtain rfl : t = RatFunc.polyUnit π hi.ne_zero := Units.ext ht.symm
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply]
   rw [Valuation.milnorResidue_symbol_append_singleton _ _ _ hl]
   simp only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_symbol, List.map_ofFn]
