@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeSumBounds
 
 /-!
 # Capped prime sums at cyclotomic places
@@ -25,8 +27,10 @@ at the full order and at smaller derivative orders.
 The sum is nonnegative for arbitrary real orders and caps.
 `Parameters.placePrimeSum_mem_Icc` applies `sum_prime_weight_mul_max_mem_Icc` to bound
 both the full order and smaller nonnegative derivative orders by the order times the scale.
-In §4.2(c) of `OneSidedPrimeSumBoundsAndAdmissibleData`, the cap lower bound `a / x₁`
-works for every order `y ≤ a`, and `4 * log x₁ ≤ log b` supplies the scale comparison.
+For admissible data, `Parameters.primeSum` uses the full cutoff `x * b`.
+The two-cutoff estimate `sum_primeWeight_mul_max_mem_Icc_of_two_cutoffs` gives
+`Parameters.primeSum_le_log_bound`, and `AdmissibleData.four_mul_log_x₁_le_log_b`
+compares the two logarithmic scales.
 
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -36,6 +40,7 @@ The convention is that of `New.Data.primeSum` in
 public section
 
 open Finset
+open scoped NNReal
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -125,4 +130,48 @@ theorem placePrimeSum_mem_Icc (P : Parameters) {s N : ℕ}
     4 * y * Real.log X = y * (4 * Real.log X) := by ring
     _ ≤ y * c := mul_le_mul_of_nonneg_left hc hy
 
+/-- The finite prime sum at order `y` for admissible data, with cutoff `x * b`.
+The cap is `b` on the sparse places and `(x * b) / x₁` elsewhere. -/
+noncomputable def primeSum (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℝ :=
+  P.placePrimeSum (22 * D.e) (x * D.b)
+    (fun σ ↦ ↑(if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ)) y τ
+
+/-- The finite prime sum for admissible data is nonnegative, even without restricting `y`. -/
+@[simp] theorem primeSum_nonneg (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    0 ≤ P.primeSum D y τ :=
+  P.placePrimeSum_nonneg _ _ _ _
+
+/-- For admissible data and orders `0 ≤ y ≤ x * b`, the finite prime sum is bounded by
+`4 * y * Real.log x₁`. -/
+theorem primeSum_le_log_bound (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {y : ℝ} (τ : (ZMod (P.q₁ (22 * D.e)))ˣ)
+    (hy : 0 ≤ y) (hyA : y ≤ (x : ℝ) * D.b) :
+    P.primeSum D y τ ≤ 4 * y * Real.log D.x₁ := by
+  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hdiv : D.x₁ ∣ x * D.b :=
+    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+  have hyA' : y ≤ ((x * D.b : ℕ) : ℝ) := by simpa only [Nat.cast_mul] using hyA
+  have hbound := sum_primeWeight_mul_max_mem_Icc_of_two_cutoffs P.d D.bPlaces
+    (fun n σ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * σ) τ hxx₁ hdiv hy hyA'
+  have hI : Icc (1 : ℕ) (x * D.b) = Ioc 0 (x * D.b) := by
+    rw [← Icc_add_one_left_eq_Ioc, zero_add]
+  rw [primeSum, placePrimeSum_def, hI]
+  exact hbound.2
+
 end TauCeti.OneSidedBound.Parameters
+
+namespace TauCeti.OneSidedBound.AdmissibleData
+
+/-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
+theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
+  have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
+  have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
+    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+  calc
+    4 * Real.log D.x₁ = Real.log ((D.x₁ : ℝ) ^ 4) := by rw [Real.log_pow]; norm_num
+    _ ≤ Real.log D.b := Real.log_le_log (pow_pos hx₁ _) hpow
+
+end TauCeti.OneSidedBound.AdmissibleData
