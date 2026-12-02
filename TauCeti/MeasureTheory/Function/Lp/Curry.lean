@@ -74,6 +74,8 @@ continuous linear map with its rectangle formula.
   `MeasureTheory.Lp.eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp`: uniqueness of
   `Lp.curryₗᵢ` and of the inverse of `Lp.curryEquiv` as continuous linear maps with the
   rectangle formula.
+* `MeasureTheory.MemLp.exists_memLp_prod_ae_ae_eq`: a function in `Lᵖ(μ; Lᵖ(ν; E))` with values
+  represented by functions `g x` comes from a function in `Lᵖ(μ ⊗ ν; E)` with sections `g x`.
 
 ## References
 
@@ -603,5 +605,27 @@ theorem eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp [CompleteSpace E
 end Uniqueness
 
 end Lp
+
+/-- **A function of two variables from an `Lᵖ(ν; E)`-valued function.** Let `1 ≤ p < ∞`, let `ν` be
+σ-finite and `E` complete, and let `G ∈ Lᵖ(μ; Lᵖ(ν; E))`. Suppose that `G x` is the class of `g x`
+for almost every `x`. Then some `f ∈ Lᵖ(μ ⊗ ν; E)` has sections `f (x, ·) = g x` for almost every
+`x`, and its norm is the iterated norm of `g`. Nothing is assumed about the measurability of `g` as
+a function of two variables; for `g x = G x` this says that `G` is represented by `f`. -/
+theorem MemLp.exists_memLp_prod_ae_ae_eq {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure α} {ν : Measure β}
+    [SigmaFinite ν] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {G : α → Lp E p ν}
+    (hG : MemLp G p μ) {g : α → β → E} (hg : ∀ᵐ x ∂μ, G x =ᵐ[ν] g x) :
+    ∃ f : α × β → E, MemLp f p (μ.prod ν) ∧ (∀ᵐ x ∂μ, (fun y ↦ f (x, y)) =ᵐ[ν] g x) ∧
+      eLpNorm f p (μ.prod ν) = eLpNorm (fun x ↦ eLpNorm (g x) p ν) p μ := by
+  set F := (Lp.curryEquiv ℝ E μ ν hp).symm (hG.toLp G)
+  have hF : ∀ᵐ x ∂μ, (fun y ↦ F (x, y)) =ᵐ[ν] g x := by
+    filter_upwards [Lp.ae_ae_curryEquiv_symm_apply ℝ hp (hG.toLp G), hG.coeFn_toLp, hg]
+      with x hx hGx hgx
+    rw [hGx] at hx
+    filter_upwards [hx, hgx] with y hy hgy
+    rw [← hy, hgy]
+  refine ⟨F, Lp.memLp F, hF, ?_⟩
+  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (Lp.aestronglyMeasurable F),
+    eLpNorm_congr_ae (hF.mono fun x hx ↦ eLpNorm_congr_ae hx)]
 
 end MeasureTheory
