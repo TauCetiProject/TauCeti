@@ -98,8 +98,7 @@ private def deckMap : C(VectorBundleOrientationCover F E ι, VectorBundleOrienta
 
 private theorem deckMap_eq :
     (deckMap : C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)) =
-      (deck (F := F) (E := E) (ι := ι) :
-        C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)) :=
+      (deck (F := F) (E := E) (ι := ι)).toContinuousMap :=
   ContinuousMap.ext fun q ↦ (deck_apply q).symm
 
 /-- Over a point `q` of the cover, the lift of the deck involution is the identity of the fibre
@@ -135,8 +134,7 @@ theorem deckThomPairMap_fst_comp_thomPairProj :
     TopPair.Hom.fst (deckThomPairMap F E ι) ≫
         thomPairProj F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) =
       thomPairProj F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) ≫
-        TopCat.ofHom (deck (F := F) (E := E) (ι := ι) :
-          C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)) := by
+        TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap := by
   rw [← deckMap_eq]
   exact thomPairMapOfFiberwise_fst_comp_thomPairProj (φ := deckFiberEquiv)
     (continuous_totalSpaceMk_deckMap F E ι)
@@ -326,8 +324,7 @@ theorem singularHomologyMap_deckThomPairMap_comp_homologyThomMap (A : ModuleCat.
           (finrank ℝ F) p m h
           ((tautologicalOrientation (F := F) (E := E) (ι := ι)).thomClassOfModel hι ω g) ≫
         ((singularHomologyFunctor (ModuleCat.{w} K) p).obj A).map
-          (TopCat.ofHom (deck (F := F) (E := E) (ι := ι) :
-            C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)))) := by
+          (TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap)) := by
   rw [← homologyThomMap_naturality F _ _ _ (deckThomPairMap_fst_comp_thomPairProj F E ι),
     singularCohomologyMap_deckThomPairMap_thomClassOfModel, map_neg, Preadditive.neg_comp]
 
@@ -342,8 +339,7 @@ theorem thomMap_singularCohomologyMap_deck {M : ModuleCat.{w} K} {p m : ℕ}
     thomMap F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) M (finrank ℝ F) p m h
         ((tautologicalOrientation (F := F) (E := E) (ι := ι)).thomClassOfModel hι ω g)
         (TopCat.singularCohomologyMap
-          (TopCat.ofHom (deck (F := F) (E := E) (ι := ι) :
-            C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι))) p a) =
+          (TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap) p a) =
       -TopPair.singularCohomologyMap (deckThomPairMap F E ι) m
         (thomMap F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) M (finrank ℝ F)
           p m h ((tautologicalOrientation (F := F) (E := E) (ι := ι)).thomClassOfModel hι ω g)
@@ -383,8 +379,7 @@ def homologyThomMapDeckEquiv :
         LinearMap.id) ≃ₗ[K]
       LinearMap.ker ((((singularHomologyFunctor (ModuleCat.{w} K) p).obj
           (ModuleCat.of K K)).map
-        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι) :
-          C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)))).hom +
+        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap)).hom +
         LinearMap.id) := by
   let Φ := LinearEquiv.ofBijective _
     (bijective_homologyThomMap_tautological (F := F) (E := E) (ι := ι) hι ω hg h)
@@ -393,13 +388,12 @@ def homologyThomMapDeckEquiv :
   -- fixed points of `S` onto the classes negated by `T`.
   have hrel (x) : Φ ((TopPair.singularHomologyMap (deckThomPairMap F E ι) (ModuleCat.of K K) m).hom
       x) = -(((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
-        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι) :
-          C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)))).hom (Φ x) :=
+        (TopCat.ofHom (deck (F := F) (E := E) (ι := ι)).toContinuousMap)).hom (Φ x) :=
     congr($(singularHomologyMap_deckThomPairMap_comp_homologyThomMap hι ω g
       (ModuleCat.of K K) h).hom x)
   ext w
   simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.add_apply,
-    LinearMap.id_apply, sub_eq_zero, LinearEquiv.coe_coe]
+    LinearMap.id_apply, sub_eq_zero, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨x, hx, rfl⟩
     rw [← neg_eq_iff_add_eq_zero, ← hrel, hx]
@@ -426,23 +420,33 @@ section UnitsAction
 
 /-! ### The action of `ℤˣ` on the Thom pair of the pull-back -/
 
+omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
 of `E` to the orientation cover. -/
-local instance : MulAction ℤˣ
+local instance instMulActionUnitsIntThomPairFst : MulAction ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
   thomPairFstMulAction
 
+omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The action `thomPairSndMulAction` of `ℤˣ` on the nonzero vectors of the Thom pair of the
 pull-back of `E` to the orientation cover. -/
-local instance : MulAction ℤˣ
+local instance instMulActionUnitsIntThomPairSnd : MulAction ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
   thomPairSndMulAction
 
+omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The action of `ℤˣ` on the total space of the Thom pair of the pull-back is continuous
 (`thomPairFstMulAction_continuousConstSMul`). -/
-local instance : ContinuousConstSMul ℤˣ
+local instance instContinuousConstSMulUnitsIntThomPairFst : ContinuousConstSMul ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
   thomPairFstMulAction_continuousConstSMul
+
+omit [Fintype ι] [FiniteDimensional ℝ F] in
+/-- The action of `ℤˣ` on the nonzero vectors of the Thom pair of the pull-back is continuous
+(`thomPairSndMulAction_continuousConstSMul`). -/
+local instance instContinuousConstSMulUnitsIntThomPairSnd : ContinuousConstSMul ℤˣ
+    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
+  thomPairSndMulAction_continuousConstSMul
 
 omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The unit `-1` acts on the total space of the Thom pair of the pull-back of `E` to the

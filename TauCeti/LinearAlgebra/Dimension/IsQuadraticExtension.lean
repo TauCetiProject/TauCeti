@@ -27,6 +27,8 @@ generator the `θ`-coefficient is nonzero, so any two generators differ by `θ' 
 characterises the elements `θ` making `1, θ` linearly independent as exactly the non-scalar ones.
 `TauCeti.quadraticExtensionBasis` makes `(1, x)` a basis for any non-scalar `x` in a
 degree-two algebra over a field, with evaluation lemmas for its two basis vectors.
+`Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank`: a vector space over a quadratic field
+extension `L/K` has twice its `L`-dimension over `K`.
 
 None asks for a field on `L`: each theorem needs only a semiring, with the ring structure required
 by linear independence obtained locally through `Algebra.semiringToRing`. Non-scalar existence is
@@ -132,5 +134,12 @@ theorem Algebra.IsQuadraticExtension.exists_ne_zero_eq_algebraMap_add_algebraMap
   refine ⟨a, b, ?_, hab⟩
   rintro rfl
   exact hθ' ⟨b, by simp [hab]⟩
+
+/-- A vector space over a quadratic field extension `L/K` has twice its `L`-dimension over `K`.
+For instance, an `n`-dimensional Hermitian space over `L` is a `2n`-dimensional `K`-space. -/
+theorem Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank (V : Type*) [Field L] [Algebra K L]
+    [Algebra.IsQuadraticExtension K L] [AddCommGroup V] [Module L V] [Module K V]
+    [IsScalarTower K L V] : Module.finrank K V = 2 * Module.finrank L V := by
+  rw [← Module.finrank_mul_finrank K L V, Algebra.IsQuadraticExtension.finrank_eq_two K L]
 
 end

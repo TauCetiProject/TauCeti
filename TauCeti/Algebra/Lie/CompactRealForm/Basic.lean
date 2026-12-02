@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.Algebra.Lie.BaseChange.Hom
+public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.LinearAlgebra.Complex.RealForm
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
@@ -53,12 +54,18 @@ complex subalgebra, and `-B(x, ω y)` is bilinear rather than Hermitian.
 * `TauCeti.IsLieConjugation.complexificationEquiv`: real-form descent `ℂ ⊗[ℝ] 𝔲 ≃ₗ⁅ℂ⁆ L`.
 * `LinearMap.killingHermitianForm`: the Hermitian form `H_τ(x, y) = -B(x, τ y)`.
 * `TauCeti.IsCompactConjugation`: a conjugation with positive definite `H_τ`.
+* `TauCeti.complexificationRealFormEquiv`: a real Lie algebra `L₀` is the real form of
+  `ℂ ⊗[ℝ] L₀` fixed by `tmulConj`.
 
 ## Main results
 
 * `TauCeti.IsLieConjugation.killingForm_map`: `B(τ x, τ y) = conj B(x, y)`.
 * `TauCeti.IsLieConjugation.killingHermitianForm_conj_symm`: `H_τ(y, x) = conj H_τ(x, y)`, and
   `TauCeti.IsLieConjugation.killingHermitianForm_lie_left`: `H_τ(⁅z, x⁆, y) = -H_τ(x, ⁅τ z, y⁆)`.
+* `TauCeti.IsLieConjugation.killingHermitianForm_comp_apply_left`: for conjugations `σ` and `τ`,
+  `στ` is self-adjoint for `H_τ`.
+* `TauCeti.IsLieConjugation.comp_map_lie`: for conjugations `σ` and `τ`, `στ` preserves
+  brackets.
 * `TauCeti.IsLieConjugation.killingForm_realForm`: the Killing form of the real form is the
   restriction of the Killing form of `L`.
 * `TauCeti.IsCompactConjugation.killingForm_realForm_neg`: `B(X, τ X) < 0` for `X ≠ 0` with `X`
@@ -70,6 +77,10 @@ complex subalgebra, and `-B(x, ω y)` is bilinear rather than Hermitian.
 * `TauCeti.IsCompactConjugation.isKilling` and `TauCeti.IsCompactConjugation.finiteDimensional`:
   a complex Lie algebra with a compact conjugation is finite-dimensional with nondegenerate Killing
   form.
+* `TauCeti.IsLieConjugation.conjSemilinear` and `TauCeti.IsCompactConjugation.conjSemilinear`: the
+  conjugate of a (compact) conjugation by a Lie automorphism is a (compact) conjugation.
+* `TauCeti.isLieConjugation_tmulConj`: the conjugation of a complexification `ℂ ⊗[ℝ] L₀` is a
+  conjugation of Lie algebras.
 
 ## References
 
@@ -227,13 +238,13 @@ theorem complexBasis_repr_coe (y : hτ.realForm) (i : ι) :
 form. -/
 theorem eq_coordConj_complexBasis : τ = (hτ.complexBasis b).coordConj.toLinearMap :=
   (hτ.complexBasis b).ext fun i ↦ by
-    rw [apply_complexBasis, LinearEquiv.coe_coe, Module.Basis.coordConj_self]
+    rw [apply_complexBasis, LinearEquiv.coe_toLinearMap, Module.Basis.coordConj_self]
 
 /-- `τ` conjugates the coordinates in the complex basis built from a basis of the real form. -/
 @[simp]
 theorem complexBasis_repr_map (x : L) (i : ι) :
     (hτ.complexBasis b).repr (τ x) i = star ((hτ.complexBasis b).repr x i) := by
-  rw [LinearMap.congr_fun (hτ.eq_coordConj_complexBasis b) x, LinearEquiv.coe_coe,
+  rw [LinearMap.congr_fun (hτ.eq_coordConj_complexBasis b) x, LinearEquiv.coe_toLinearMap,
     Module.Basis.repr_coordConj]
 
 /-- **The Killing form of the real form is the restriction of the Killing form of `L`.** In a
@@ -281,6 +292,25 @@ theorem IsLieConjugation.killingHermitianForm_lie_left (hτ : IsLieConjugation �
   rw [LinearMap.killingHermitianForm_def, LinearMap.killingHermitianForm_def, hτ.map_lie,
     hτ.apply_apply, neg_neg, ← lie_skew, map_neg, LinearMap.neg_apply, neg_neg,
     LieModule.traceForm_apply_lie_apply]
+
+/-- **`στ` is self-adjoint for the Hermitian Killing form of `τ`**:
+`H_τ(στ x, y) = H_τ(x, στ y)`. -/
+theorem IsLieConjugation.killingHermitianForm_comp_apply_left {σ : L →ₛₗ[starRingEnd ℂ] L}
+    (hσ : IsLieConjugation σ) (hτ : IsLieConjugation τ) (x y : L) :
+    τ.killingHermitianForm ((σ ∘ₛₗ τ : L →ₗ[ℂ] L) x) y =
+      τ.killingHermitianForm x ((σ ∘ₛₗ τ : L →ₗ[ℂ] L) y) := by
+  rw [LinearMap.comp_apply, LinearMap.comp_apply]
+  have h1 := hσ.killingForm_map (τ x) (σ (τ y))
+  have h2 := hτ.killingForm_map x (τ (σ (τ y)))
+  rw [hσ.apply_apply] at h1
+  rw [hτ.apply_apply] at h2
+  rw [LinearMap.killingHermitianForm_def, LinearMap.killingHermitianForm_def, h1, h2, star_star]
+
+/-- The composite `στ` of two conjugations preserves brackets. -/
+theorem IsLieConjugation.comp_map_lie {σ : L →ₛₗ[starRingEnd ℂ] L} (hσ : IsLieConjugation σ)
+    (hτ : IsLieConjugation τ) (x y : L) :
+    (σ ∘ₛₗ τ : L →ₗ[ℂ] L) ⁅x, y⁆ = ⁅(σ ∘ₛₗ τ : L →ₗ[ℂ] L) x, (σ ∘ₛₗ τ : L →ₗ[ℂ] L) y⁆ := by
+  simp only [LinearMap.comp_apply, hσ.map_lie, hτ.map_lie]
 
 /-- A conjugation is compact exactly when its Hermitian Killing form is positive definite. -/
 theorem isCompactConjugation_iff :
@@ -347,6 +377,90 @@ theorem killingForm_realForm_self_neg (x : hτ.realForm) (hx : x ≠ 0) :
 
 end IsCompactConjugation
 
+/-! ### Conjugating a conjugation by an automorphism -/
+
+/-- The conjugate of a conjugation by a Lie automorphism is a conjugation. -/
+theorem IsLieConjugation.conjSemilinear (hτ : IsLieConjugation τ) (φ : L ≃ₗ⁅ℂ⁆ L) :
+    IsLieConjugation (φ.conjSemilinear τ) where
+  map_lie x y := by
+    simp only [LieEquiv.conjSemilinear_apply]
+    rw [LieEquiv.map_lie, hτ.map_lie, LieEquiv.map_lie]
+  involutive x := by simp [hτ.apply_apply]
+
+/-- The Hermitian Killing form of a conjugate `φ τ φ⁻¹` is the pullback of that of `τ` along
+`φ⁻¹`. -/
+theorem _root_.LinearMap.killingHermitianForm_conjSemilinear (τ : L →ₛₗ[starRingEnd ℂ] L)
+    (φ : L ≃ₗ⁅ℂ⁆ L) (x y : L) :
+    (φ.conjSemilinear τ).killingHermitianForm x y =
+      τ.killingHermitianForm (φ.symm x) (φ.symm y) := by
+  rw [LinearMap.killingHermitianForm_def, LinearMap.killingHermitianForm_def,
+    LieEquiv.conjSemilinear_apply, ← LieAlgebra.killingForm_of_equiv_apply φ.symm,
+    LieEquiv.symm_apply_apply]
+
+/-- **The conjugate of a compact conjugation by a Lie automorphism is a compact conjugation.** -/
+theorem IsCompactConjugation.conjSemilinear (hτ : IsCompactConjugation τ) (φ : L ≃ₗ⁅ℂ⁆ L) :
+    IsCompactConjugation (φ.conjSemilinear τ) where
+  toIsLieConjugation := hτ.toIsLieConjugation.conjSemilinear φ
+  pos x hx := by
+    rw [LinearMap.killingHermitianForm_conjSemilinear]
+    exact hτ.pos _ fun h ↦ hx (by simpa using congrArg φ h)
+
+/-! ### The complexification of a real Lie algebra -/
+
+section Complexification
+
+variable (L₀ : Type*) [LieRing L₀] [LieAlgebra ℝ L₀]
+
+/-- **The conjugation `tmulConj` of the complexification `ℂ ⊗[ℝ] L₀` is a conjugation of Lie
+algebras.** -/
+theorem isLieConjugation_tmulConj : IsLieConjugation (tmulConj L₀) where
+  map_lie u v := by
+    induction u with
+    | add u u' hu hu' => rw [add_lie, map_add, hu, hu', map_add, add_lie]
+    | tmul c x =>
+      induction v with
+      | add v v' hv hv' => rw [lie_add, map_add, hv, hv', map_add, lie_add]
+      | tmul d y =>
+        rw [LieAlgebra.ExtendScalars.bracket_tmul, tmulConj_tmul, tmulConj_tmul, tmulConj_tmul,
+          LieAlgebra.ExtendScalars.bracket_tmul, map_mul]
+  involutive := tmulConj_involutive L₀
+
+/-- **A real Lie algebra is the real form of its complexification fixed by `tmulConj`**, through
+`x ↦ 1 ⊗ x`, with inverse the real part. -/
+noncomputable def complexificationRealFormEquiv :
+    L₀ ≃ₗ⁅ℝ⁆ (isLieConjugation_tmulConj L₀).realForm where
+  toFun x := ⟨complexificationRealPointsEquiv L₀ x, map_coe_realPoints _⟩
+  map_add' x y := Subtype.ext <| by
+    simp only [AddMemClass.coe_add, map_add]
+  map_smul' r x := Subtype.ext <| by
+    simp only [SetLike.val_smul, map_smul, RingHom.id_apply]
+    -- the two sides use the restriction to `ℝ` of the complex action on `ℂ ⊗[ℝ] L₀` and the real
+    -- action of the tensor product; the scalar tower `ℝ ℂ (ℂ ⊗[ℝ] L₀)` identifies them
+    rw [← Complex.coe_smul, ← Complex.coe_algebraMap, algebraMap_smul]
+  map_lie' {x y} := Subtype.ext <| by
+    simp only [LieSubalgebra.coe_bracket, coe_complexificationRealPointsEquiv_apply,
+      LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
+  invFun u := (complexificationRealPointsEquiv L₀).symm ⟨u, mem_realPoints.mpr u.property⟩
+  left_inv := (complexificationRealPointsEquiv L₀).symm_apply_apply
+  right_inv u := Subtype.ext <| by
+    simp only [LinearEquiv.apply_symm_apply]
+
+/-- The identification of a real Lie algebra with the real form of its complexification sends `x`
+to `1 ⊗ x`. -/
+@[simp]
+theorem coe_complexificationRealFormEquiv_apply (x : L₀) :
+    (complexificationRealFormEquiv L₀ x : ℂ ⊗[ℝ] L₀) = 1 ⊗ₜ x :=
+  coe_complexificationRealPointsEquiv_apply x
+
+/-- The inverse of the identification of a real Lie algebra with the real form of its
+complexification is the real part. -/
+@[simp]
+theorem complexificationRealFormEquiv_symm_apply (u : (isLieConjugation_tmulConj L₀).realForm) :
+    (complexificationRealFormEquiv L₀).symm u = realPart L₀ u :=
+  complexificationRealPointsEquiv_symm_apply _
+
+end Complexification
+
 end TauCeti
 
 namespace Module.Basis
@@ -366,7 +480,7 @@ theorem isLieConjugation_coordConj (h : ∀ i j, c.coordConj ⁅c i, c j⁆ = �
       induction hy using Submodule.span_induction with
       | mem y hy =>
         obtain ⟨j, rfl⟩ := hy
-        rw [LinearEquiv.coe_coe, h, coordConj_self, coordConj_self]
+        rw [LinearEquiv.coe_toLinearMap, h, coordConj_self, coordConj_self]
       | zero => simp
       | add y y' _ _ hy hy' => rw [lie_add, map_add, hy, hy', map_add, lie_add]
       | smul a y _ hy => rw [lie_smul, LinearMap.map_smulₛₗ, hy, LinearMap.map_smulₛₗ, lie_smul]

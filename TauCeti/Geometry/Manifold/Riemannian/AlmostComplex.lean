@@ -144,7 +144,7 @@ theorem alternatingFormEquiv_symm_neg_realAlternatingDerivation_two
   rw [inner_alternatingFormEquiv_symm_ιMulti, inner_lieMap_left hskew,
     lieMap_two_apply_ιMulti, inner_add_right, inner_alternatingFormEquiv_symm_ιMulti,
     inner_alternatingFormEquiv_symm_ιMulti, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, ContMDiffSection.realAlternatingDerivation_apply,
+    _root_.neg_apply, ContMDiffSection.realAlternatingDerivation_apply,
     Fin.sum_univ_two]
   have hu0 : Function.update ![u, w] 0 (J.toEndomorphism x (![u, w] 0)) = ![J x u, w] :=
     funext fun i ↦ by fin_cases i <;> rfl

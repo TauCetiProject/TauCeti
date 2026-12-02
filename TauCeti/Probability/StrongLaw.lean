@@ -14,6 +14,7 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Data.Nat.Pairing.Square
 
 /-!
 # Strong laws of large numbers
@@ -31,8 +32,10 @@ threshold tending to infinity still tends almost surely to zero. The event is si
 all diverging thresholds; this is useful for removing large entries by rank bounds.
 
 For an array indexed by the strictly increasing pairs of natural numbers, the strictly upper
-entries of an `n × n` corner form an initial segment of length `n.choose 2` in column order. The
-strong law then controls the averages over these corners.
+entries of an `n × n` corner form an initial segment of length `n.choose 2` in column order. For an
+array indexed by `ℕ × ℕ`, the entries of the square corner `Fin n × Fin n` form the initial
+segment of length `n ^ 2` of the shell-by-shell enumeration `Nat.unpair`. In both cases the strong
+law then controls the averages over these corners.
 
 ## Main results
 
@@ -50,6 +53,8 @@ strong law then controls the averages over these corners.
 * `TauCeti.Probability.ae_tendsto_inv_smul_sum_finStrictUpper` — the averages of a pairwise
   independent, identically distributed Banach-valued array over the strictly upper corners
   `FinStrictUpper n` converge almost surely to the common mean.
+* `TauCeti.Probability.ae_tendsto_inv_smul_sum_fin_prod_fin` — the same for the averages of an
+  array indexed by `ℕ × ℕ` over its square corners `Fin n × Fin n`.
 
 ## Implementation
 
@@ -337,6 +342,30 @@ theorem ae_tendsto_inv_smul_sum_finStrictUpper {Ω F : Type*} [MeasurableSpace �
     hω.comp (tendsto_choose_atTop two_ne_zero)
 
 end StrictUpper
+
+section SquareCorner
+
+/-- Strong law for the arithmetic means of the square corners of an identically distributed,
+pairwise independent array indexed by `ℕ × ℕ` with values in a Banach space. -/
+theorem ae_tendsto_inv_smul_sum_fin_prod_fin {Ω F : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [MeasurableSpace F] [BorelSpace F]
+    {X : ℕ × ℕ → Ω → F} (hInt : Integrable (X (0, 0)) P)
+    (hind : Pairwise fun ij kl ↦ IndepFun (X ij) (X kl) P)
+    (hid : ∀ ij, IdentDistrib (X ij) (X (0, 0)) P P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦
+      ((n : ℝ) ^ 2)⁻¹ • ∑ ij : Fin n × Fin n, X (ij.1, ij.2) ω)
+      atTop (𝓝 (∫ ω, X (0, 0) ω ∂P)) := by
+  let Y (k : ℕ) := X k.unpair
+  have hY0 : Y 0 = X (0, 0) := by simp only [Y, Nat.unpair_zero, Prod.mk_zero_zero]
+  have hY := strong_law_ae Y (by rwa [hY0])
+    (fun i j hij ↦ hind (Nat.pairEquiv.symm.injective.ne hij))
+    (fun i ↦ by rw [hY0]; exact hid _)
+  filter_upwards [hY] with ω hω
+  simp_rw [Nat.sum_fin_prod_fin_eq_sum_range_sq _ (fun ij ↦ X ij ω)]
+  simpa only [Function.comp_def, Y, Nat.cast_pow, hY0] using
+    hω.comp (tendsto_pow_atTop two_ne_zero)
+
+end SquareCorner
 
 end Probability
 

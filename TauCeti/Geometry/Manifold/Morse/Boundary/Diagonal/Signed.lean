@@ -93,6 +93,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseYSign_eq_one_or_eq_neg_one_of_bijective`, `intCast_signedMorseYCount`: the signs are
   `±1` where the comparison map is an isomorphism, and the signed count of a finite transversal
   Y-slice reduces modulo two to its number of points.
+* `manifoldMorseIndex_eq_add_of_bijective_morseYComparison`: the comparison map is an isomorphism
+  only if `ind p = ind q + ind r`.
 * `exists_morseYSign_eq_and_map_eq`, `morseYSign_eq_of_map_eq`: where the comparison map is an
   isomorphism, the sign is the unit by which it scales the product orientation.
 * `morseYSign_neg_root`, `morseYSign_neg_firstLeaf`, `morseYSign_neg_secondLeaf`: reversing an
@@ -243,6 +245,17 @@ theorem morseYSign_of_not_bijective {y : M}
     (h : ¬Bijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y)) :
     hX₀.morseYSign hX₁ hX₂ φp φq φr o₀ o₁ o₂ hpqr y = 0 :=
   Orientation.linearMapSign_of_not_bijective h
+
+/-- **A comparison map between spaces of the wrong dimensions is not an isomorphism.** If the
+comparison map at a point of a Y-slice from `p` to `q` and `r` is an isomorphism, then
+`ind p = ind q + ind r`. -/
+theorem manifoldMorseIndex_eq_add_of_bijective_morseYComparison {y : M}
+    (h : Bijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y)) :
+    manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
+  rw [← φp.finrank_negativeWeight_fun, ← φq.finrank_negativeWeight_fun,
+    ← φr.finrank_negativeWeight_fun, ← Module.finrank_prod]
+  exact (LinearEquiv.ofBijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap h).finrank_eq
 
 /-- **The sign of a point is `±1`** wherever the comparison map is an isomorphism. -/
 theorem morseYSign_eq_one_or_eq_neg_one_of_bijective {y : M}
@@ -518,7 +531,7 @@ theorem finsuppTensorFinsupp'_signedMorseDiagonalMap_apply (c : criticalPoints �
       c.sum fun p a ↦ a * (hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r : R) := by
   have := hf₁.finite_criticalPoints.to_subtype
   have := hf₂.finite_criticalPoints.to_subtype
-  rw [signedMorseDiagonalMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [signedMorseDiagonalMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Finsupp.intMatrixMap_apply]
 
 /-- The coefficient of `q ⊗ r` in the integral Morse diagonal of `a • p` is `a` times the
@@ -546,7 +559,7 @@ theorem signedMorseDiagonalMap_reverse (S₀ : Set (criticalPoints 𝓘(ℝ, E) 
   refine Finsupp.lhom_ext fun p a ↦
     (finsuppTensorFinsupp' R _ _).injective <| Finsupp.ext fun ⟨q, r⟩ ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, finsuppTensorFinsupp'_map_signReversal_apply,
-    LinearEquiv.coe_coe, Finsupp.signReversal_single,
+    LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_single_apply,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_single_apply, signedMorseDiagonalCoeff_reverse]
   by_cases hp : p ∈ S₀ <;> by_cases hq : q ∈ S₁ <;> by_cases hr : r ∈ S₂ <;> simp [hp, hq, hr]

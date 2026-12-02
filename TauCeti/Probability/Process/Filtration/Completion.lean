@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
+public import Mathlib.Probability.Process.Predictable
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
 
 /-!
@@ -51,6 +52,12 @@ theorem monoAmbient_trans (ℱ : Filtration ι m₁) (h₁ : m₁ ≤ m₂) (h�
   apply Filtration.ext
   rfl
 
+/-- Enlarging the ambient measurable space does not change the predictable σ-algebra. -/
+@[simp]
+theorem predictable_monoAmbient [OrderBot ι] (ℱ : Filtration ι m₁) (h : m₁ ≤ m₂) :
+    (ℱ.monoAmbient h).predictable = ℱ.predictable := by
+  simp only [Filtration.predictable]
+
 end MeasureTheory.Filtration
 
 namespace MeasureTheory
@@ -63,6 +70,12 @@ variable {Ω ι E : Type*} [Preorder ι] {m m' : MeasurableSpace Ω}
 theorem stronglyAdapted_monoAmbient_iff [TopologicalSpace E] (h : m ≤ m')
     {X : ι → Ω → E} : StronglyAdapted (ℱ.monoAmbient h) X ↔ StronglyAdapted ℱ X :=
   (Iff.rfl)
+
+/-- Strong predictability depends only on the time slices, not on the ambient space. -/
+@[simp]
+theorem isStronglyPredictable_monoAmbient_iff [OrderBot ι] [TopologicalSpace E] (h : m ≤ m')
+    {X : ι → Ω → E} : IsStronglyPredictable (ℱ.monoAmbient h) X ↔ IsStronglyPredictable ℱ X := by
+  simp [IsStronglyPredictable]
 
 /-- Enlarging the ambient measurable space does not change raw stopping times. -/
 @[simp]

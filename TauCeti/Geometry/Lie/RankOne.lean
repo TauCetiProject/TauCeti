@@ -46,9 +46,15 @@ cocharacter**. If `v ≠ 0`, then `φ` is not trivial, and its kernel lies in th
 
 ## Main results
 
+* `TauCeti.IsRankOneMorphism`: a smooth homomorphism `SU(2) → G` with injective differential,
+  calibrated by the coroot of a root and sending the real root vectors of `𝔰𝔲(2)` to the same
+  positive multiple of two given vectors.
 * `LinearMap.BilinForm.exists_contMDiffMonoidMorphism_of_lie_eq_smul`,
   `TauCeti.IsRootPlane.exists_contMDiffMonoidMorphism`: the rank-one homomorphism of a root, with
   its coroot calibration.
+* `TauCeti.coroot_map_iff`, `TauCeti.IsRankOneMorphism.map`: a linear isomorphism `t ≃ t'` carrying
+  `B` to `B'` transports the coroot conditions, and with them rank-one homomorphisms whose
+  differentials it intertwines.
 
 ## References
 
@@ -68,6 +74,103 @@ open scoped ContDiff Manifold
 open TauCeti
 
 open LieAlgebra.Orthogonal
+
+namespace TauCeti
+
+-- Use the operator-norm topology under which `GL(2, ℂ)` is a Lie group, as in
+-- `TauCeti.RepresentationTheory.SU2.LieGroup`.
+attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContinuousStar
+  TauCeti.normedAlgebraRatOfReal
+
+open scoped Matrix.Norms.Operator
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+/-- **A rank-one homomorphism of a root.** For a form `B` on the Lie algebra `𝔤` of `G`, a subspace
+`t ⊆ 𝔤`, a functional `α` on `t` and vectors `u, w ∈ 𝔤`, the smooth homomorphism
+`φ : SU(2) → G` is a rank-one homomorphism of `α` with root vectors `u, w` if its differential is
+injective, sends `diag(i, -i)` to the coroot `α∨` of `α` (an element of `t` with `α(α∨) = 2`,
+`B`-orthogonal to the kernel of `α`), and sends the real root vectors `-iσ₁/2` and `-iσ₂/2` of
+`𝔰𝔲(2)` to the same positive multiple of `u` and `w`. -/
+structure IsRankOneMorphism (B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G))
+    (t : Submodule ℝ (LeftInvariantDerivation I G)) (α : Dual ℝ t)
+    (u w : LeftInvariantDerivation I G)
+    (φ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I ∞
+      (GLSpecialUnitary (Fin 2) ℂ) G) : Prop where
+  /-- The differential of `φ` is injective. -/
+  injective_lieMap : Function.Injective (lieMap φ)
+  /-- The image `α∨` of `diag(i, -i)` lies in `t`. -/
+  torusGenerator_mem : lieMap φ SU2.torusGenerator ∈ t
+  /-- `α(α∨) = 2`. -/
+  apply_torusGenerator : α ⟨_, torusGenerator_mem⟩ = 2
+  /-- `α∨` is `B`-orthogonal to the kernel of `α`. -/
+  orthogonal_torusGenerator : ∀ H : t, α H = 0 → B H (lieMap φ SU2.torusGenerator) = 0
+  /-- The real root vectors of `𝔰𝔲(2)` go to the same positive multiple of `u` and `w`. -/
+  exists_pos_smul : ∃ c : ℝ, 0 < c ∧
+    lieMap φ (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 0 1))) = c • u ∧
+    lieMap φ (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 1 1))) = c • w
+
+/-- **Coroots along a linear isomorphism.** Let `e : t ≃ t'` be a linear isomorphism of subspaces
+carrying the form `B` on `t` to `B'`. Then `e c` satisfies the coroot conditions for `α ∘ e⁻¹` and
+`B'`, value `2` and orthogonality to the kernel, exactly when `c` satisfies them for `α` and `B`. -/
+theorem coroot_map_iff {R L L' : Type*} [CommRing R] [AddCommGroup L] [Module R L]
+    [AddCommGroup L'] [Module R L'] {B : LinearMap.BilinForm R L} {B' : LinearMap.BilinForm R L'}
+    {t : Submodule R L} {t' : Submodule R L'} (e : t ≃ₗ[R] t')
+    (hB : ∀ X Y : t, B' (e X) (e Y) = B X Y) (α : Dual R t) (c : t) :
+    ((α ∘ₗ e.symm.toLinearMap) (e c) = 2 ∧
+        ∀ X : t', (α ∘ₗ e.symm.toLinearMap) X = 0 → B' X (e c) = 0) ↔
+      α c = 2 ∧ ∀ X : t, α X = 0 → B X c = 0 := by
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  refine and_congr_right fun _ ↦ ⟨fun hc X hX ↦ ?_, fun hc X hX ↦ ?_⟩
+  · rw [← hB]
+    exact hc (e X) (by rwa [LinearEquiv.symm_apply_apply])
+  · obtain ⟨X, rfl⟩ := e.surjective X
+    rw [LinearEquiv.symm_apply_apply] at hX
+    rw [hB]
+    exact hc X hX
+
+namespace IsRankOneMorphism
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+  {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
+  {B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I' G')}
+  {t : Submodule ℝ (LeftInvariantDerivation I G)} {t' : Submodule ℝ (LeftInvariantDerivation I' G')}
+  {α : Dual ℝ t} {u w : LeftInvariantDerivation I G}
+  {φ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I ∞ (GLSpecialUnitary (Fin 2) ℂ) G}
+
+/-- **Transport of a rank-one homomorphism.** Let `φ : SU(2) → G` be a rank-one homomorphism of
+the root `α` of `t` with root vectors `u, w`, and let `ψ : SU(2) → G'` have differential `σ ∘ dφ`
+for an injective linear map `σ : 𝔤 → 𝔤'`. If `σ` restricts to a linear isomorphism `e : t ≃ t'`
+carrying `B` on `t` to `B'`, then `ψ` is a rank-one homomorphism of the root `α ∘ e⁻¹` of `t'`
+with root vectors `σ u, σ w`. -/
+theorem map (hφ : IsRankOneMorphism B t α u w φ)
+    (ψ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I' ∞
+      (GLSpecialUnitary (Fin 2) ℂ) G')
+    (σ : LeftInvariantDerivation I G →ₗ[ℝ] LeftInvariantDerivation I' G')
+    (hσ : Function.Injective σ) (hψ : ∀ X, lieMap ψ X = σ (lieMap φ X)) (e : t ≃ₗ[ℝ] t')
+    (he : ∀ X, (e X : LeftInvariantDerivation I' G') = σ X)
+    (hB : ∀ X Y : t, B' (e X) (e Y) = B X Y) :
+    IsRankOneMorphism B' t' (α ∘ₗ e.symm.toLinearMap) (σ u) (σ w) ψ := by
+  have hψt : lieMap ψ SU2.torusGenerator = e ⟨_, hφ.torusGenerator_mem⟩ := by
+    rw [hψ, he]
+  have hmem := hψt ▸ (e ⟨_, hφ.torusGenerator_mem⟩).property
+  have hc : (⟨_, hmem⟩ : t') = e ⟨_, hφ.torusGenerator_mem⟩ := Subtype.ext hψt
+  obtain ⟨h₂, hB'⟩ := (coroot_map_iff e hB α ⟨_, hφ.torusGenerator_mem⟩).2
+    ⟨hφ.apply_torusGenerator, hφ.orthogonal_torusGenerator⟩
+  obtain ⟨c, hc₀, h₀, h₁⟩ := hφ.exists_pos_smul
+  refine ⟨fun X Y hXY ↦ hφ.injective_lieMap (hσ (by simpa only [hψ] using hXY)),
+    hmem, hc ▸ h₂, fun H hH ↦ hψt ▸ hB' H hH, c, hc₀, ?_, ?_⟩
+  · rw [hψ, h₀, map_smul]
+  · rw [hψ, h₁, map_smul]
+
+end IsRankOneMorphism
+
+end TauCeti
 
 namespace LinearMap.BilinForm
 
@@ -95,6 +198,7 @@ differential sends
 * the real root vectors `-iσ₁/2` and `-iσ₂/2` of `𝔰𝔲(2)` to the same positive multiple of `y` and
   `x`.
 
+That is, `φ` is a rank-one homomorphism of `α` with root vectors `y, x` (`IsRankOneMorphism`).
 By `ContMDiffMonoidMorphism.map_torusExp` it sends `diag(e^{is}, e^{-is})` to `exp_G(s α∨)`, so
 `exp_G(2π α∨) = 1`, and its kernel lies in `{1, -1}`. -/
 theorem exists_contMDiffMonoidMorphism_of_lie_eq_smul (B : LinearMap.BilinForm ℝ
@@ -106,13 +210,7 @@ theorem exists_contMDiffMonoidMorphism_of_lie_eq_smul (B : LinearMap.BilinForm �
     (hx : ∀ H : t, ⁅(H : LeftInvariantDerivation I G), x⁆ = α H • y)
     (hy : ∀ H : t, ⁅(H : LeftInvariantDerivation I G), y⁆ = -(α H • x)) (hxy : ⁅x, y⁆ ∈ t) :
     ∃ φ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I ∞
-        (GLSpecialUnitary (Fin 2) ℂ) G,
-      Function.Injective (lieMap φ) ∧
-      (∃ h : lieMap φ SU2.torusGenerator ∈ t, α ⟨_, h⟩ = 2 ∧
-        ∀ H : t, α H = 0 → B H (lieMap φ SU2.torusGenerator) = 0) ∧
-      ∃ c : ℝ, 0 < c ∧
-        lieMap φ (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 0 1))) = c • y ∧
-        lieMap φ (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 1 1))) = c • x := by
+        (GLSpecialUnitary (Fin 2) ℂ) G, IsRankOneMorphism B t α y x φ := by
   -- The pair `y, x` is a root pair of the root `-α`, which is nonzero.
   have hy0 : y ≠ 0 := by
     rintro rfl
@@ -140,7 +238,7 @@ theorem exists_contMDiffMonoidMorphism_of_lie_eq_smul (B : LinearMap.BilinForm �
   have hmem : ψ SU2.torusGenerator ∈ t := by
     rw [hcoroot]
     exact t.smul_mem _ hf₂
-  refine ⟨ψ.integrate, ?_, ⟨?_, ?_, ?_⟩, c, hc, ?_, ?_⟩
+  refine ⟨ψ.integrate, ?_, ?_, ?_, ?_, c, hc, ?_, ?_⟩
   · rw [LieHom.lieMap_integrate]
     exact hf.comp ((suTwoLieEquivSoThree.injective).comp SU2.nativeLieEquiv.injective)
   · rwa [LieHom.lieMap_integrate]
@@ -184,21 +282,13 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 root `α` and rotation `J`, and `v ≠ 0` in `V` with `⁅v, J v⁆ ∈ t`, there is a smooth homomorphism
 `φ : SU(2) → G` with injective differential whose differential sends `diag(i, -i)` to the coroot
 `α∨ ∈ t`, with `α(α∨) = 2` and `α∨` orthogonal to `ker α`, and the real root vectors `-iσ₁/2` and
-`-iσ₂/2` to the same positive multiple of `J v` and `v`. -/
+`-iσ₂/2` to the same positive multiple of `J v` and `v` (`IsRankOneMorphism`). -/
 theorem exists_contMDiffMonoidMorphism (h : IsRootPlane B t α V J) (hBs : B.IsSymm)
     (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant (LeftInvariantDerivation I G))
     (hα : α ≠ 0) {v : V} (hv : v ≠ 0)
     (hvt : ⁅(v : LeftInvariantDerivation I G), (J v : LeftInvariantDerivation I G)⁆ ∈ t) :
     ∃ φ : ContMDiffMonoidMorphism 𝓘(ℝ, SU2.lieAlgebra.toSubmodule) I ∞
-        (GLSpecialUnitary (Fin 2) ℂ) G,
-      Function.Injective (lieMap φ) ∧
-      (∃ h : lieMap φ SU2.torusGenerator ∈ t, α ⟨_, h⟩ = 2 ∧
-        ∀ H : t, α H = 0 → B H (lieMap φ SU2.torusGenerator) = 0) ∧
-      ∃ c : ℝ, 0 < c ∧
-        lieMap φ (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 0 1))) =
-          c • (J v : LeftInvariantDerivation I G) ∧
-        lieMap φ (SU2.nativeLieEquiv.symm (suTwoEquiv (Pi.single 1 1))) =
-          c • (v : LeftInvariantDerivation I G) :=
+        (GLSpecialUnitary (Fin 2) ℂ) G, IsRankOneMorphism B t α (J v) v φ :=
   B.exists_contMDiffMonoidMorphism_of_lie_eq_smul hBs hBp hB hα (fun h' ↦ hv (Subtype.ext h'))
     (fun H ↦ h.lie_apply H v) (fun H ↦ by
       rw [h.lie_apply, h.apply_apply, Submodule.coe_neg, smul_neg]) hvt

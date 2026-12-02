@@ -14,6 +14,8 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Data.Fin.Rev
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Finite partial sums
@@ -28,7 +30,8 @@ This file contains basic facts about finite partial sums.
 
 * `TauCeti.prefixSum_succ`, `TauCeti.prefixSum_of_le`: the recurrence for prefix sums, and the
   prefix sum of full length is the total sum.
-* `TauCeti.sum_sub_prefixSum`: successive differences of a function of the prefix sums
+* `TauCeti.sum_sub_prefixSum`, `TauCeti.sum_sub_sum_filter_le_filter_lt`: successive differences
+  of a function of the prefix sums (or of initial-segment sums along an injective ranking)
   telescope.
 * `TauCeti.eq_of_forall_prefixSum_eq`, `TauCeti.monotone_prefixSum`: a tuple is determined by its
   prefix sums, which are monotone in the length for nonnegative tuples.
@@ -53,6 +56,8 @@ This file contains basic facts about finite partial sums.
   prefix sums.
 * `TauCeti.eq_zero_of_forall_sum_Iic_eq_zero`: a function on a locally finite order whose sums
   over all lower intervals `Iic k` vanish is zero.
+* `TauCeti.sum_range_ite_sum_le_le`: stopping a sum of nonnegative terms before its partial sums
+  first exceed `δ ≥ 0` gives at most `δ`.
 -/
 
 public section
@@ -117,6 +122,44 @@ theorem sum_sub_prefixSum {G : Type*} [AddCommGroup G] (F : M → G) (k : ℕ) (
       exact sub_add_sub_cancel' _ _ _
     · rw [filter_congr (q := fun i : Fin n ↦ i.val < k) (fun i _ ↦ by omega), ih,
         prefixSum_of_le (by omega), prefixSum_of_le (by omega)]
+
+/-- Ranking-indexed telescoping sum: for an injective ranking `o : ι → α` into a linear order and
+a down-closed finset `T : Finset ι`, the sum over `k ∈ T` of
+`F (∑ l with o l ≤ o k, x l) - F (∑ l with o l < o k, x l)` telescopes to
+`F (∑ k ∈ T, x k) - F 0`. -/
+theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
+    [LinearOrder α] [AddCommGroup G] (F : M → G) {o : ι → α} (ho : Function.Injective o)
+    (x : ι → M) (T : Finset ι) (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
+    ∑ k ∈ T, (F (∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
+        F (∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l)) =
+      F (∑ k ∈ T, x k) - F 0 := by
+  classical
+  let _ : LinearOrder ι := LinearOrder.lift' o ho
+  -- Under `LinearOrder.lift' o ho`, `≤` and `<` on `ι` are `o · ≤ o ·` and `o · < o ·`.
+  have hlt_iff (a b : ι) : a < b ↔ o a < o b := Iff.rfl
+  have hle_iff (a b : ι) : a ≤ b ↔ o a ≤ o b := Iff.rfl
+  let e : ι ≃o Fin (Fintype.card ι) := (Fintype.orderIsoFinOfCardEq (α := ι) rfl).symm
+  let y : Fin (Fintype.card ι) → M := x ∘ e.symm
+  have hlt_eq (k : ι) :
+      ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l = prefixSum (e k).val y := by
+    rw [prefixSum_def]
+    refine Finset.sum_equiv e.toEquiv (fun l ↦ ?_) (fun l _ ↦ by simp [y])
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact (hlt_iff l k).symm.trans e.lt_iff_lt.symm
+  have hle_eq (k : ι) :
+      ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l = prefixSum ((e k).val + 1) y := by
+    rw [prefixSum_succ (e k).isLt, ← hlt_eq k, Finset.filter_le_eq_insert_filter_lt ho k,
+      Finset.sum_insert (by simp), add_comm]
+    simp [y]
+  have hT_down : ∀ a b : ι, a ≤ b → b ∈ T → a ∈ T := fun a b hab hb ↦
+    by_contra fun ha ↦ ((hle_iff a b).mp hab |>.trans_lt (hT a ha b hb)).false
+  have hT_eq := T.image_orderIso_eq_filter_lt e hT_down
+  have hsumT : ∑ k ∈ T, x k = prefixSum T.card y := by
+    rw [prefixSum_def, ← hT_eq, Finset.sum_image (fun _ _ _ _ h ↦ e.injective h)]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [y]
+  have htelesc := sum_sub_prefixSum F T.card y
+  rw [← hsumT, ← hT_eq, Finset.sum_image (fun _ _ _ _ h ↦ e.injective h)] at htelesc
+  exact (Finset.sum_congr rfl fun k _ ↦ by rw [hle_eq k, hlt_eq k]).trans htelesc
 
 /-- A tuple is determined by its prefix sums. -/
 theorem eq_of_forall_prefixSum_eq [IsLeftCancelAdd M] {x y : Fin n → M}
@@ -349,5 +392,22 @@ theorem eq_zero_of_forall_sum_Iic_eq_zero {ι M : Type*} [PartialOrder ι] [Loca
     have h := hy k
     rw [Iic_eq_cons_Iio, sum_cons, sum_eq_zero fun j hj ↦ ih j (mem_Iio.mp hj), add_zero] at h
     exact h
+
+/-- **A stopped sum is at most its threshold.** For nonnegative terms `p j` and `0 ≤ δ`, the terms
+whose partial sum `∑_{i ≤ j} p i` is still at most `δ` add up to at most `δ`. -/
+theorem sum_range_ite_sum_le_le {M : Type*} [AddCommMonoid M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {p : ℕ → M} {δ : M} (hp : ∀ j, 0 ≤ p j) (hδ : 0 ≤ δ) (N : ℕ) :
+    ∑ j ∈ range N, (if ∑ i ∈ range (j + 1), p i ≤ δ then p j else 0) ≤ δ := by
+  induction N with
+  | zero => simpa using hδ
+  | succ N ih =>
+    rw [sum_range_succ]
+    split_ifs with h
+    · calc _ ≤ ∑ j ∈ range N, p j + p N := by
+            gcongr with j
+            split_ifs
+            exacts [le_rfl, hp j]
+        _ ≤ δ := by rwa [← sum_range_succ]
+    · simpa using ih
 
 end TauCeti

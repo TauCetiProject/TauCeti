@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Data.List.FinRange
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
@@ -32,10 +33,13 @@ evaluated on the directions.
 ## Main declarations
 
 * `TauCeti.iteratedFDerivAlong`: the iterated directional derivative along a list of directions.
-* `ContDiff.iteratedFDerivAlong`: differentiating a `C^n` map along `k` directions gives a map
-  which is `C^m` whenever `m + k ≤ n`.
+* `ContDiffAt.iteratedFDerivAlong`, `ContDiff.iteratedFDerivAlong`: differentiating a `C^n` map
+  along `k` directions gives a map which is `C^m` whenever `m + k ≤ n`.
 * `ContDiffOn.iteratedFDerivAlong`, `TauCeti.iteratedFDerivAlong_add_apply_of_isOpen`: the
   same smoothness, and additivity, for maps which are only `C^n` on an open set.
+* `ContDiffAt.eventually_hasDerivAt_deriv_slice_right_left`: near a point where a map on
+  `E × 𝕜 × F` is `C²`, its second partial derivative in the scalar middle variable is its
+  iterated directional derivative along `[(0, 1, 0), (0, 1, 0)]`.
 * `TauCeti.tsupport_iteratedFDerivAlong_subset`, `HasCompactSupport.iteratedFDerivAlong`:
   differentiating along a list of directions does not enlarge `tsupport` and preserves compact
   support.
@@ -151,16 +155,26 @@ theorem _root_.HasCompactSupport.iteratedFDerivAlong {f : E → F} (hf : HasComp
 
 variable {n : ℕ∞ω}
 
+/-- Differentiating a map which is `C^n` at `x` along `k` directions gives a map which is `C^m`
+at `x` whenever `m + k ≤ n`. -/
+theorem _root_.ContDiffAt.iteratedFDerivAlong {m : ℕ∞ω} {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : m + vs.length ≤ n) :
+    ContDiffAt 𝕜 m (iteratedFDerivAlong 𝕜 vs f) x := by
+  induction vs generalizing m with
+  | nil =>
+    rw [iteratedFDerivAlong_nil]
+    exact hf.of_le (by simpa using hvs)
+  | cons v vs ih =>
+    rw [iteratedFDerivAlong_cons]
+    refine ((ih (m := m + 1) ?_).fderiv_right le_rfl).clm_apply contDiffAt_const
+    rwa [List.length_cons, Nat.cast_succ, add_comm (vs.length : ℕ∞ω), ← add_assoc] at hvs
+
 /-- Differentiating a map which is `C^n` on an open set `s` along `k` directions gives a map which
 is `C^m` on `s` whenever `m + k ≤ n`. -/
 theorem _root_.ContDiffOn.iteratedFDerivAlong {m : ℕ∞ω} {f : E → F} {s : Set E}
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (vs : List E) (hvs : m + vs.length ≤ n) :
-    ContDiffOn 𝕜 m (iteratedFDerivAlong 𝕜 vs f) s := by
-  induction vs generalizing m with
-  | nil => exact hf.of_le (by simpa using hvs)
-  | cons v vs ih =>
-    refine ((ih (m := m + 1) ?_).fderiv_of_isOpen hs le_rfl).clm_apply contDiffOn_const
-    rwa [List.length_cons, Nat.cast_succ, add_comm (vs.length : ℕ∞ω), ← add_assoc] at hvs
+    ContDiffOn 𝕜 m (iteratedFDerivAlong 𝕜 vs f) s :=
+  fun _ hx => ((hf.contDiffAt (hs.mem_nhds hx)).iteratedFDerivAlong vs hvs).contDiffWithinAt
 
 theorem _root_.ContDiffOn.differentiableOn_iteratedFDerivAlong {f : E → F} {s : Set E}
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (vs : List E) (hvs : vs.length < n) :
@@ -199,6 +213,25 @@ theorem _root_.ContDiff.iteratedFDerivAlong {m : ℕ∞ω} {f : E → F} (hf : C
 theorem _root_.ContDiff.differentiable_iteratedFDerivAlong {f : E → F} (hf : ContDiff 𝕜 n f)
     (vs : List E) (hvs : vs.length < n) : Differentiable 𝕜 (iteratedFDerivAlong 𝕜 vs f) :=
   differentiableOn_univ.1 (hf.contDiffOn.differentiableOn_iteratedFDerivAlong isOpen_univ vs hvs)
+
+/-- Near a point where `u` is `C²` on a triple product `E × 𝕜 × F`, the second partial derivative
+of `u` in its scalar middle variable is its iterated directional derivative along
+`[(0, 1, 0), (0, 1, 0)]`. -/
+theorem _root_.ContDiffAt.eventually_hasDerivAt_deriv_slice_right_left {u : E × 𝕜 × F → G}
+    {p : E × 𝕜 × F} (hu : ContDiffAt 𝕜 2 u p) :
+    ∀ᶠ q in 𝓝 p, HasDerivAt (deriv fun t ↦ u (q.1, t, q.2.2))
+      (iteratedFDerivAlong 𝕜 [(0, 1, 0), (0, 1, 0)] u q) q.2.1 := by
+  have hd : ∀ᶠ q in 𝓝 p, DifferentiableAt 𝕜 u q ∧
+      DifferentiableAt 𝕜 (iteratedFDerivAlong 𝕜 [(0, 1, 0)] u) q := by
+    filter_upwards [hu.eventually (by simp)] with q hq
+    exact ⟨hq.differentiableAt (by simp),
+      (hq.iteratedFDerivAlong (m := 1) _ (by norm_num)).differentiableAt one_ne_zero⟩
+  filter_upwards [hd, hd.eventually_nhds] with ⟨a, t, c⟩ ⟨_, hq⟩ hnear
+  rw [iteratedFDerivAlong_cons_apply]
+  refine (hasDerivAt_slice_right_left hq).congr_of_eventuallyEq ?_
+  filter_upwards [((by fun_prop : Continuous fun t' : 𝕜 ↦ (a, t', c)).tendsto t).eventually hnear]
+    with t' ht'
+  simpa using (hasDerivAt_slice_right_left ht'.1).deriv
 
 theorem iteratedFDerivAlong_add {f g : E → F} (hf : ContDiff 𝕜 n f) (hg : ContDiff 𝕜 n g)
     (vs : List E) (hvs : vs.length ≤ n) :

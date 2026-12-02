@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -25,6 +26,9 @@ measure, they preserve the integrated quantities.
   preserve the curvature allowance along a map.
 * `SmoothTwoForm.lintegral_floerEnergyDensity_comp_add_right`: translations of the domain preserve
   the energy along a map, over corresponding sets.
+* `SmoothTwoForm.floerEnergyDensity_add_one_of_isOpen`: for a Hamiltonian of period one in time,
+  the energy density has period one in `t` on every open band `S × ℝ` on which the map has period
+  one in `t`, such as a half-cylinder `(a, ∞) × ℝ`.
 * `SmoothTwoForm.floerEnergyDensity_add_one`: the energy density of a cylinder of period one in
   `t`, for a Hamiltonian of period one in time, has period one in `t`.
 
@@ -34,8 +38,8 @@ statements for a symplectic vector space.
 
 public section
 
-open Function MeasureTheory
-open scoped Manifold
+open Function MeasureTheory Set
+open scoped Manifold Topology
 
 namespace TauCeti.SmoothTwoForm
 
@@ -67,18 +71,30 @@ theorem lintegral_floerEnergyDensity_comp_add_right (ω : SmoothTwoForm I M)
     (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) S
 
 /-- For a Hamiltonian `H` of period one in time, the Floer energy density of `H_t dt` along a map
-`u` of period one in `t` has period one in `t`. -/
-theorem floerEnergyDensity_add_one (ω : SmoothTwoForm I M) {H : ℝ → M → ℝ}
-    (hHper : Periodic H 1) {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) (s t : ℝ) :
+`u` has period one in `t` on every open band `S × ℝ` on which `u` has period one in `t`, such as
+a half-cylinder `(a, ∞) × ℝ` or a window `(a, b) × ℝ`. -/
+theorem floerEnergyDensity_add_one_of_isOpen (ω : SmoothTwoForm I M) {H : ℝ → M → ℝ}
+    (hHper : Periodic H 1) {u : ℝ × ℝ → M} {S : Set ℝ} (hS : IsOpen S)
+    (hper : ∀ s ∈ S, Periodic (fun t ↦ u (s, t)) 1) {s : ℝ} (hs : s ∈ S) (t : ℝ) :
     ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + 1) =
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
-  have hu1 : (fun w ↦ u (w + ((0 : ℝ), (1 : ℝ)))) = u :=
-    funext fun ⟨s, t⟩ ↦ by simpa using hper s t
+  -- Near `(s, t)` the map agrees with its translate by `(0, 1)`, which has the translated density.
+  have hu1 : (fun w ↦ u (w + ((0 : ℝ), (1 : ℝ)))) =ᶠ[𝓝 (s, t)] u :=
+    Filter.eventually_of_mem ((hS.prod isOpen_univ).mem_nhds (mk_mem_prod hs (mem_univ t)))
+      fun ⟨s', t'⟩ hw ↦ by simpa using hper s' hw.1 t'
   have hH1 : (fun w : ℝ × ℝ ↦ H (w + ((0 : ℝ), (1 : ℝ))).2) = fun w ↦ H w.2 :=
     funext fun w ↦ by simpa using hHper w.2
   have h := ω.floerEnergyDensity_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u
     ((0 : ℝ), (1 : ℝ)) (s, t)
-  simp only [hu1, hH1, Prod.mk_add_mk, add_zero] at h
-  exact h.symm
+  simp only [hH1, Prod.mk_add_mk, add_zero] at h
+  rw [← h, ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hu1]
+
+/-- For a Hamiltonian `H` of period one in time, the Floer energy density of `H_t dt` along a map
+`u` of period one in `t` has period one in `t`. -/
+theorem floerEnergyDensity_add_one (ω : SmoothTwoForm I M) {H : ℝ → M → ℝ}
+    (hHper : Periodic H 1) {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) (s t : ℝ) :
+    ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + 1) =
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) :=
+  ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_univ (fun s _ ↦ hper s) (mem_univ s) t
 
 end TauCeti.SmoothTwoForm

@@ -9,8 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import TauCeti.Algebra.Group.AddChar.Prod
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.ZMod.Count
 
@@ -18,20 +21,34 @@ import TauCeti.Data.ZMod.Count
 # Values of the standard circle character of `ZMod N`
 
 Mathlib's `ZMod.toCircle` sends `j : ZMod N` to `exp (2πij/N)`. At level `2n` it sends `n`
-to `exp (πi) = -1`. The distance from `1` to a character value is bounded below using the distance
-of the corresponding residue to zero around the circle. The resulting reciprocal-chord and
-geometric-sum bounds give `N` times the harmonic number `H_{N-1}`, and hence a logarithmic
-estimate, after summing over nonzero frequencies.
+to `exp (πi) = -1`, giving conversions between products of `{±1}`-signs and `ZMod (2 * n)`
+half-level shifts under `ZMod.stdAddChar`. The distance from `1` to a character value is bounded
+below using the distance of the corresponding residue to zero around the circle. The resulting
+reciprocal-chord and geometric-sum bounds give `N` times the harmonic number `H_{N-1}`, and hence a
+logarithmic estimate, after summing over nonzero frequencies.
 
 ## Main results
 
 * `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
+* `ZMod.stdAddChar_natCast_self`: `ZMod.stdAddChar (n : ZMod (2n)) = -1`.
+* `ZMod.prod_pow_mul_stdAddChar_eq_stdAddChar_add_ite`: absorbing a product of `{±1}` powers into
+  a `ZMod (2n)` shift inside `stdAddChar`.
+* `ZMod.stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar`: expanding a sum of conditional `n`
+  shifts inside `stdAddChar` into a product of `{±1}` powers.
 * `ZMod.le_norm_stdAddChar_sub_one`: a lower bound for the distance to `1`.
 * `ZMod.map_stdAddChar_of_map_stdAddChar_one`: a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
 * `ZMod.isPrimitiveRoot_stdAddChar_one`: `ζ_N = stdAddChar 1` is a primitive `N`-th root of unity.
 * `ZMod.exists_map_stdAddChar_one_eq`: every ring endomorphism of `ℂ` sends `ζ_N` to `ζ_N^d` for
   a unit `d` of `ZMod N`.
+* `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
+  `n x` is the standard character modulo `m` at `x`.
+* `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
+  `e(k / (m n)) = e(u k / m) e(v k / n)` for every integer `k`.
+* `ZMod.stdAddChar_eq_mul_of_coprime`: for coprime `c₁, c₂`, the standard character modulo
+  `c₁ c₂` is `e(c₂' x / c₁) e(c₁' x / c₂)` with `c₂' c₂ ≡ 1 (mod c₁)` and `c₁' c₁ ≡ 1 (mod c₂)`.
+* `ZMod.stdAddChar_compAddMonoidHom_chineseRemainder_symm`: the same statement for characters,
+  along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le_harmonic`: the summed geometric-sum bound,
@@ -55,6 +72,45 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
   have : 2 * π * Complex.I * n / (2 * n) = π * Complex.I := by
     field_simp
   rw [this, Complex.exp_pi_mul_I]
+
+/-- The standard additive character of `ZMod (2 * n)` sends `n` to `-1`. -/
+@[simp]
+theorem stdAddChar_natCast_self (n : ℕ) [NeZero n] :
+    stdAddChar ((n : ℕ) : ZMod (2 * n)) = -1 := by
+  rw [stdAddChar_apply, coe_toCircle_natCast_self]
+
+/-- Multiplying `stdAddChar x` on `ZMod (2 * n)` by a product of `{±1}` powers shifts `x` by `n`
+whenever the product is `-1`. -/
+theorem prod_pow_mul_stdAddChar_eq_stdAddChar_add_ite {ι : Type*} {n : ℕ} [NeZero n]
+    {u : Finset ι} {s : ι → ℤ} (hs : ∀ i ∈ u, s i = 1 ∨ s i = -1)
+    (x : ZMod (2 * n)) (e : ι → ℕ) :
+    (∏ i ∈ u, (s i : ℂ) ^ e i) * stdAddChar x =
+      stdAddChar (x + if ∏ i ∈ u, s i ^ e i = -1 then (n : ZMod (2 * n)) else 0) := by
+  have hprod : (∏ i ∈ u, s i ^ e i) = 1 ∨ (∏ i ∈ u, s i ^ e i) = -1 :=
+    Finset.prod_eq_one_or_neg_one u fun i hi ↦
+      (hs i hi).elim (fun h ↦ .inl (by rw [h, one_pow]))
+        (fun h ↦ by rw [h]; exact neg_one_pow_eq_or ℤ (e i))
+  have hcast : (∏ i ∈ u, (s i : ℂ) ^ e i) = ((∏ i ∈ u, s i ^ e i : ℤ) : ℂ) := by
+    simp only [Int.cast_prod, Int.cast_pow]
+  rw [hcast]
+  rcases hprod with h | h <;> simp [h, AddChar.map_add_eq_mul]
+
+/-- Evaluating `stdAddChar` on a sum of `ZMod (2 * n)` terms shifted by `n` when `Odd (e i)` and
+`s i = -1` factors out the product of `(s i : ℂ) ^ e i`. -/
+theorem stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar {ι : Type*} {n : ℕ} [NeZero n]
+    {u : Finset ι} {s : ι → ℤ} (hs : ∀ i ∈ u, s i = 1 ∨ s i = -1)
+    (t : ι → ZMod (2 * n)) (e : ι → ℕ) :
+    stdAddChar (∑ i ∈ u, (t i + if Odd (e i) ∧ s i = -1 then (n : ZMod (2 * n)) else 0)) =
+      (∏ i ∈ u, (s i : ℂ) ^ e i) * stdAddChar (∑ i ∈ u, t i) := by
+  rw [Finset.sum_add_distrib, AddChar.map_add_eq_mul, mul_comm, AddChar.map_sum_eq_prod]
+  congr 1
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rcases hs i hi with hsi | hsi
+  · simp [hsi]
+  · rcases Nat.even_or_odd (e i) with hm | hm
+    · simp [hsi, hm.neg_one_pow, Nat.not_odd_iff_even.mpr hm]
+    · simp only [hsi, hm, hm.neg_one_pow, and_self, ↓reduceIte, Int.cast_neg, Int.cast_one]
+      exact stdAddChar_natCast_self n
 
 /-- The chord from `1` to the standard character at `k` has length at least four times
 the absolute value of the centered residue divided by the modulus. -/
@@ -116,6 +172,72 @@ theorem exists_map_stdAddChar_one_eq {F : Type*} [FunLike F ℂ ℂ] [RingHomCla
   obtain ⟨i, -, hi⟩ := hζ.eq_pow_of_pow_eq_one hσ.pow_eq_one
   refine ⟨unitOfCoprime i ((hζ.pow_iff_coprime (NeZero.pos N) i).mp (hi ▸ hσ)), ?_⟩
   rw [coe_unitOfCoprime, ← hi, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one]
+
+/-- **The standard additive character at a multiple.** For `N = m n`, the standard additive
+character modulo `N` at `n x` is the standard additive character modulo `m` at `x`: both are
+`e^(2π i x / m)`. -/
+theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN : N = m * n)
+    (x : ℤ) : stdAddChar (((n * x : ℤ) : ZMod N)) = stdAddChar (x : ZMod m) := by
+  subst hN
+  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (right_ne_zero_of_mul (NeZero.ne (m * n)))
+  rw [stdAddChar_coe, stdAddChar_coe]
+  congr 1
+  push_cast
+  field_simp
+
+/-- **The standard character at an integer, for coprime moduli.** If `u n + v m = 1`, then
+`e(k / (m n)) = e(u k / m) e(v k / n)`, where `e(t) = exp (2πi t)`. In the Gauss sum of an
+integer quadratic form modulo coprime `m` and `n`, this identity splits the character at the
+value `k` of the quadratic form into one factor modulo each of `m` and `n`. -/
+theorem stdAddChar_intCast_eq_mul_of_add_eq_one {m n : ℕ} [NeZero m] [NeZero n] {u v : ℤ}
+    (huv : u * n + v * m = 1) (k : ℤ) :
+    stdAddChar (k : ZMod (m * n)) =
+      stdAddChar ((u * k : ℤ) : ZMod m) * stdAddChar ((v * k : ℤ) : ZMod n) := by
+  -- The computation is adapted from the coprime case of the quadratic Gauss sum,
+  -- `Matrix.sum_stdAddChar_dotProduct_mulVec_mul`.
+  have hk : k = n * (u * k) + m * (v * k) := by linear_combination (-k) * huv
+  conv_lhs => rw [hk]
+  rw [Int.cast_add, AddChar.map_add_eq_mul, stdAddChar_intCast_natCast_mul rfl,
+    stdAddChar_intCast_natCast_mul (mul_comm m n)]
+
+/-- **The standard character modulo a product of coprime moduli** is the product of two standard
+characters, one modulo each factor: `e(x / (c₁ c₂)) = e(c₂' x₁ / c₁) e(c₁' x₂ / c₂)`, where
+`e(t) = exp (2πi t)`. For the factor modulo `c₁`, reduce `x` modulo `c₁` to `x₁`, multiply by
+`c₂' = c₂⁻¹` modulo `c₁`, and evaluate the standard character modulo `c₁`. The factor modulo `c₂`
+uses `x₂`, the reduction of `x` modulo `c₂`, and `c₁' = c₁⁻¹` modulo `c₂`. -/
+theorem stdAddChar_eq_mul_of_coprime {c₁ c₂ : ℕ} [NeZero c₁] [NeZero c₂] (h : c₁.Coprime c₂)
+    (x : ZMod (c₁ * c₂)) :
+    stdAddChar x =
+      stdAddChar ((c₂ : ZMod c₁)⁻¹ * castHom (Nat.dvd_mul_right c₁ c₂) (ZMod c₁) x) *
+        stdAddChar ((c₁ : ZMod c₂)⁻¹ * castHom (Nat.dvd_mul_left c₂ c₁) (ZMod c₂) x) := by
+  set u := Nat.gcdA c₁ c₂
+  set v := Nat.gcdB c₁ c₂
+  have huv : (c₁ : ℤ) * u + c₂ * v = 1 := by
+    rw [← Nat.gcd_eq_gcd_ab, h.gcd_eq_one, Nat.cast_one]
+  -- The two inverses are `v` modulo `c₁` and `u` modulo `c₂`.
+  have hv : (c₂ : ZMod c₁)⁻¹ = v :=
+    ZMod.inv_eq_of_mul_eq_one _ _ _ (by simpa using congrArg (Int.cast : ℤ → ZMod c₁) huv)
+  have hu : (c₁ : ZMod c₂)⁻¹ = u :=
+    ZMod.inv_eq_of_mul_eq_one _ _ _ (by simpa using congrArg (Int.cast : ℤ → ZMod c₂) huv)
+  obtain ⟨k, rfl⟩ := ZMod.intCast_surjective x
+  rw [hv, hu]
+  simp only [map_intCast, ← Int.cast_mul]
+  exact stdAddChar_intCast_eq_mul_of_add_eq_one (by linear_combination huv) k
+
+/-- **The Chinese remainder theorem for the standard character.** The standard character modulo
+`c₁ c₂`, composed with the inverse of `ZMod.chineseRemainder`, is the character
+`(x₁, x₂) ↦ e(c₂' x₁ / c₁) e(c₁' x₂ / c₂)` of `ZMod c₁ × ZMod c₂`: the image under
+`AddChar.coprodEquiv` of the standard characters shifted by `c₂' = c₂⁻¹` modulo `c₁` and by
+`c₁' = c₁⁻¹` modulo `c₂`. -/
+theorem stdAddChar_compAddMonoidHom_chineseRemainder_symm {c₁ c₂ : ℕ} [NeZero c₁] [NeZero c₂]
+    (h : c₁.Coprime c₂) :
+    stdAddChar.compAddMonoidHom (chineseRemainder h).symm.toAddEquiv.toAddMonoidHom =
+      AddChar.coprodEquiv
+        (stdAddChar.mulShift (c₂ : ZMod c₁)⁻¹, stdAddChar.mulShift (c₁ : ZMod c₂)⁻¹) := by
+  ext x
+  obtain ⟨y, rfl⟩ := (chineseRemainder h).surjective x
+  obtain ⟨k, rfl⟩ := ZMod.intCast_surjective y
+  simp [stdAddChar_eq_mul_of_coprime h, map_intCast]
 
 /-- The reciprocal chord bound in terms of the least nonnegative representatives of a
 nonzero residue and its negative. -/

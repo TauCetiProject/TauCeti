@@ -45,6 +45,8 @@ when `k` is algebraically closed.
 
 ## Main results
 
+* `TauCeti.isNilpotent_single_sub_single_pFreePart`: in characteristic `p`, an element of `G` and
+  its `p`-regular part differ by a nilpotent element of `k[G]`.
 * `TauCeti.commutatorSubmodule_le_ker_classCoeff`: every coefficient sum over a conjugacy class
   (`TauCeti.classCoeff k c`) kills the commutators of `k[G]`.
 * `TauCeti.finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra`: `dim_k k[G] / T(k[G])` is
@@ -104,11 +106,11 @@ theorem single_sub_single_mem_commutatorSubmodule_of_isConj {g h : G} (hgh : IsC
 variable [hp : Fact p.Prime] [CharP k p]
 
 include hp in
-/-- Every element of `G` is congruent to its `p`-regular part modulo the `p`-power commutator
-subspace of `k[G]`: their difference is nilpotent. -/
-theorem single_sub_single_pFreePart_mem_pPowerCommutatorSubmodule (g : G) (r : k) :
-    single g r - single (pFreePart p g) r ∈
-      pPowerCommutatorSubmodule p k (MonoidAlgebra k G) := by
+/-- **An element and its `p`-regular part differ by a nilpotent.** In characteristic `p`, with
+`s = pFreePart p g` and `q = pPart p g`, the difference `g - s = (q - 1) s` in `k[G]` is nilpotent,
+since `q - 1` is nilpotent and commutes with `s`. -/
+theorem isNilpotent_single_sub_single_pFreePart (g : G) (r : k) :
+    IsNilpotent (single g r - single (pFreePart p g) r) := by
   set s := pFreePart p g
   set q := pPart p g
   have hsq : Commute q s := (commute_pFreePart_pPart p g).symm
@@ -120,7 +122,16 @@ theorem single_sub_single_pFreePart_mem_pPowerCommutatorSubmodule (g : G) (r : k
     isNilpotent_single_sub_one p (n := (orderOf g).factorization p) <| by
       rw [← orderOf_pPart, pow_orderOf_eq_one]
   rw [hdiff]
-  exact mem_pPowerCommutatorSubmodule_of_isNilpotent p k (hcomm.isNilpotent_mul_right hnil)
+  exact hcomm.isNilpotent_mul_right hnil
+
+include hp in
+/-- Every element of `G` is congruent to its `p`-regular part modulo the `p`-power commutator
+subspace of `k[G]`: their difference is nilpotent. -/
+theorem single_sub_single_pFreePart_mem_pPowerCommutatorSubmodule (g : G) (r : k) :
+    single g r - single (pFreePart p g) r ∈
+      pPowerCommutatorSubmodule p k (MonoidAlgebra k G) :=
+  mem_pPowerCommutatorSubmodule_of_isNilpotent p k
+    (isNilpotent_single_sub_single_pFreePart p k g r)
 
 include hp in
 /-- Every element of `G` is congruent modulo `T(k[G])` to the chosen representative of the class of
@@ -210,10 +221,11 @@ Proposition 9.3.3): if `k` is a field of characteristic `p` and
 `k[G] / rad k[G] ≅ ∏_{i ∈ ι} M_{n_i}(k)` with every `n_i` nonempty, then `|ι|` is the number of
 `p`-regular conjugacy classes of `G`. -/
 theorem card_eq_card_pRegularConjClasses_of_algEquiv_pi_matrix [Finite G] {ι : Type*} [Fintype ι]
-    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, Nonempty (n i)]
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, Nonempty (n i)]
     (e : (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) ≃ₐ[k]
       Π i, Matrix (n i) (n i) k) :
     Fintype.card ι = Nat.card (pRegularConjClasses p G) := by
+  classical
   rw [← finrank_quotient_pPowerCommutatorSubmodule_of_algEquiv_pi_matrix p k e,
     finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra]
 

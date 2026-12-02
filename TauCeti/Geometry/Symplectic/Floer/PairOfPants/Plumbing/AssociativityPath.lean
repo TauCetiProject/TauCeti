@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.MovingEnds
+public import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # A path of moving-end configurations between the two associativity compositions
@@ -45,7 +46,8 @@ discs `‖w - c_i‖ < ‖a_i‖ / 2` of the three input ends are pairwise disjo
 `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` on which the input data are supported
 (`TauCeti.Floer.pairwise_mul_exp_add_le_norm_associativityCenter_sub`,
 `TauCeti.Floer.norm_associativityCenter_add_mul_exp_le`), the separation hypotheses of the data
-on spheres with moving input ends. Therefore the data
+on spheres with moving input ends. The pairs `(τ, z)` with `z` off the centers form an open set
+(`TauCeti.Floer.isOpen_setOf_forall_ne_associativityCenter`). Therefore the data
 `K_τ = puncturedSpherePerturbation (associativityCenter f τ) (associativityScale f τ) H Hout`
 form a family that is smooth jointly in `f` and `τ`
 (`TauCeti.Floer.contMDiffAt_puncturedSpherePerturbation_associativity`), which is `H_i(t) dt` far
@@ -258,6 +260,15 @@ theorem contDiff_uncurry_associativityScale {n : ℕ∞} :
 /-- **The path of scales is smooth.** -/
 theorem contDiff_associativityScale {n : ℕ∞} (f : ℝ) : ContDiff ℝ n (associativityScale f) :=
   contDiff_uncurry_associativityScale.comp (contDiff_const.prodMk contDiff_id)
+
+/-- **The parameters and the points off the centers form an open set.** The pairs `(τ, z)` with `z`,
+in real coordinates, off the three centers `associativityCenter f τ i` form an open subset of
+`ℝ × (ℝ × ℝ)`: the set over which the data of the associativity family are smooth. -/
+theorem isOpen_setOf_forall_ne_associativityCenter (f : ℝ) :
+    IsOpen {q : ℝ × (ℝ × ℝ) |
+      ∀ i, Complex.equivRealProdCLM.symm q.2 ≠ associativityCenter f q.1 i} :=
+  isOpen_forall_ne_fun (by fun_prop)
+    ((contDiff_associativityCenter (n := 0) f).continuous.comp continuous_fst)
 
 /-! #### Norm estimates along the path -/
 

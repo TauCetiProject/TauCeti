@@ -29,7 +29,7 @@ the walk equivalence preserves paths and internal disjointness.
 
 ## Main results
 
-* `Graph.card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts`: weak duality.
+* `Graph.card_le_card_add_card_of_isVertexSeparator_deleteEdges`: weak duality.
 * `Graph.exists_paths_vertexSeparator_card_add_card_eq`: adjacent-terminal Menger in witness form.
 * `Graph.forall_reachable_deleteEdges_deleteVerts_iff_exists_paths`: the predicate form.
 
@@ -82,13 +82,12 @@ private theorem not_reachable_deleteEdges_deleteVerts_of_isMixedSeparator
 Let `X` be a finite set of points avoiding `s` and `t`.  If deleting `X` and every edge
 joining `s` to `t` separates the terminals, then a finite family of distinct internally disjoint
 `s`–`t` paths has at most `#X` plus the number of direct edge identities members. -/
-theorem card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts
+theorem card_le_card_add_card_of_isVertexSeparator_deleteEdges
     [Fintype {e : β // G.IsLink e s t}] {I : Type*} [Fintype I] {P : I → G.Walk s t}
     (hinj : Function.Injective P) (hP : ∀ i, (P i).IsPath)
     (hdisj : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) (hs : s ∈ V(G))
-    {X : Finset α} (hsX : s ∉ X) (htX : t ∉ X)
-    (hX : ¬((G.deleteEdges {e | G.IsLink e s t}).deleteVerts
-      (X : Set α)).Reachable s t) :
+    {X : Finset α}
+    (hX : (G.deleteEdges {e | G.IsLink e s t}).IsVertexSeparator X s t) :
     Fintype.card I ≤ #X + Fintype.card {e : β // G.IsLink e s t} := by
   classical
   let avoidsDirect (i : I) : Prop := ∀ e ∈ (P i).edges, ¬G.IsLink e s t
@@ -97,12 +96,12 @@ theorem card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts
       (P i.val).transfer G.deleteEdges_le fun e he ↦ by
         rw [edgeSet_deleteEdges]
         exact ⟨(P i.val).edges_subset_edgeSet he, i.property e he⟩
-    have hle := card_le_encard_of_not_reachable_deleteVerts
+    have hle := card_le_encard_of_isVertexSeparator
       (G := G.deleteEdges {e | G.IsLink e s t}) (P := Q)
       (fun i j hij ↦ by
         simpa [Q, Walk.internallyDisjoint_def] using
           hdisj (fun h ↦ hij (Subtype.ext h)))
-      (by simpa using hs) hsX htX hX
+      (by simpa using hs) hX
     rw [ENat.card_eq_coe_fintype_card, Set.encard_coe_eq_coe_finsetCard, Nat.cast_le] at hle
     exact hle
   have hdirect : Fintype.card {i // ¬avoidsDirect i} ≤
@@ -135,17 +134,16 @@ theorem exists_paths_vertexSeparator_card_add_card_eq [Finite V(G)]
     ∃ (k : ℕ) (P : Fin k ⊕ {e : β // G.IsLink e s t} → G.Walk s t) (X : Finset α),
       Function.Injective P ∧ (∀ i, (P i).IsPath) ∧
       (Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) ∧
-      (∀ e, P (.inr e) = e.property.toWalk) ∧ (X : Set α) ⊆ V(G) ∧ s ∉ X ∧ t ∉ X ∧
-      ¬((G.deleteEdges {e | G.IsLink e s t}).deleteVerts
-        (X : Set α)).Reachable s t ∧ #X = k := by
+      (∀ e, P (.inr e) = e.property.toWalk) ∧ (X : Set α) ⊆ V(G) ∧
+      (G.deleteEdges {e | G.IsLink e s t}).IsVertexSeparator X s t ∧ #X = k := by
   let _ := Fintype.ofFinite {e : β // G.IsLink e s t}
   by_cases hverts : s ∈ V(G) ∧ t ∈ V(G)
   swap
   · let _ : IsEmpty {e : β // G.IsLink e s t} :=
       ⟨fun e ↦ hverts ⟨e.property.left_mem, e.property.right_mem⟩⟩
     exact ⟨0, isEmptyElim, ∅, isEmptyElim, isEmptyElim, isEmptyElim, isEmptyElim,
-      by simp, by simp, by simp,
-      fun h ↦ hverts (by simpa using mem_vertexSet_of_reachable_deleteVerts h), by simp⟩
+      by simp, isVertexSeparator_def.mpr ⟨by simp, by simp,
+        fun h ↦ hverts (by simpa using mem_vertexSet_of_reachable_deleteVerts h)⟩, by simp⟩
   obtain ⟨hs, ht⟩ := hverts
   obtain ⟨k, P, X, hinj, hP, hdisj, hdirect, hX, hk⟩ :=
     TauCeti.exists_paths_isMixedSeparator_card_eq
@@ -155,7 +153,7 @@ theorem exists_paths_vertexSeparator_card_add_card_eq [Finite V(G)]
     ArrowWalk.toGraphWalk_injective.comp hinj,
     fun i ↦ (P i).isPath_toGraphWalk_iff.2 (hP i),
     fun i j hij ↦ by simpa using hdisj hij, ?_, map_subtype_subset X,
-    (by
+    isVertexSeparator_def.mpr ⟨(by
       intro hsmem
       obtain ⟨x, hx, hxs⟩ := mem_map.1 hsmem
       rw [Function.Embedding.subtype_apply] at hxs
@@ -166,7 +164,7 @@ theorem exists_paths_vertexSeparator_card_add_card_eq [Finite V(G)]
       rw [Function.Embedding.subtype_apply] at hxt
       have hxsub : x = ⟨t, ht⟩ := Subtype.ext hxt
       exact hX.target_notMem (hxsub ▸ hx)),
-    not_reachable_deleteEdges_deleteVerts_of_isMixedSeparator hs ht hX, by simpa using hk⟩
+    not_reachable_deleteEdges_deleteVerts_of_isMixedSeparator hs ht hX⟩, by simpa using hk⟩
   intro e
   have he := congrArg ArrowWalk.toGraphWalk (hdirect e)
   simpa using he
@@ -184,9 +182,10 @@ theorem forall_reachable_deleteEdges_deleteVerts_iff_exists_paths [Finite V(G)]
         (∀ i, (P i).IsPath) ∧ Pairwise fun i j ↦ (P i).InternallyDisjoint (P j) := by
   let _ := Fintype.ofFinite {e : β // G.IsLink e s t}
   refine ⟨fun h ↦ ?_, fun ⟨P, hinj, hP, hdisj⟩ X hsX htX hX ↦ ?_⟩
-  · obtain ⟨m, P, X, hinj, hP, hdisj, -, -, hsX, htX, hX, rfl⟩ :=
+  · obtain ⟨m, P, X, hinj, hP, hdisj, -, -, hX, rfl⟩ :=
       exists_paths_vertexSeparator_card_add_card_eq (G := G) hst
-    have hkm : k ≤ #X := not_lt.1 fun hlt ↦ hX (h X hsX htX hlt)
+    have hkm : k ≤ #X := not_lt.1 fun hlt ↦
+      hX.not_reachable (h X hX.left_notMem hX.right_notMem hlt)
     have hf : Function.Injective
         (Sum.map (Fin.castLE hkm) (id : {e : β // G.IsLink e s t} → _)) :=
       Sum.map_injective.2 ⟨Fin.castLE_injective hkm, Function.injective_id⟩
@@ -195,8 +194,8 @@ theorem forall_reachable_deleteEdges_deleteVerts_iff_exists_paths [Finite V(G)]
   · by_contra hreach
     have hs : s ∈ V(G) := (P (.inl ⟨0, by omega⟩)).support_subset_vertexSet_of_pos
       (Nat.pos_of_ne_zero fun h ↦ hst (Walk.eq_of_length_eq_zero h)) s (Walk.start_mem_support _)
-    have hle := card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts
-      hinj hP hdisj hs hsX htX hreach
+    have hle := card_le_card_add_card_of_isVertexSeparator_deleteEdges
+      hinj hP hdisj hs (isVertexSeparator_def.mpr ⟨hsX, htX, hreach⟩)
     simp only [Fintype.card_sum, Fintype.card_fin] at hle
     omega
 

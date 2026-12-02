@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Taubes's monotonicity inequality for the defect energy
@@ -159,7 +160,7 @@ private lemma trace_fderiv_fluxField (hF : DifferentiableAt ℝ F x) (hdF : extD
       ((((h 1 2 1).add (h 0 2 0)).add (h 0 1 3)).smul_const (e 3))).const_smul (2 : ℝ)⁻¹
   have hd : ∀ i j k, fderiv ℝ F x (e i) ![e j, e k] - fderiv ℝ F x (e j) ![e i, e k] +
       fderiv ℝ F x (e k) ![e i, e j] = 0 := fun i j k ↦ by
-    rw [← extDeriv_apply_triple, hdF, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← extDeriv_apply_triple, hdF, FunLike.coe_zero, Pi.zero_apply]
   rw [hV.fderiv]
   simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_add,
     ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.coe_smulRight, map_smul, map_add,
@@ -245,8 +246,8 @@ private lemma integral_inner_fluxField_le {J : AlmostComplexStructure E}
     ∫ θ : sphere (0 : E) 1, ⟪fluxField e c F (c + σ • (θ : E)), θ⟫ ∂μ.toSphere ≤
       σ / 2 * (1 + κ) * ∫ θ : sphere (0 : E) 1, δ (c + σ • (θ : E)) ∂μ.toSphere +
         σ / 2 * K * μ.toSphere.real univ := by
-  have hnorm : ∀ θ : sphere (0 : E) 1, ‖σ • (θ : E)‖ = σ := fun θ ↦ by
-    rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hσ.le]
+  have hnorm : ∀ θ : sphere (0 : E) 1, ‖σ • (θ : E)‖ = σ := fun θ ↦
+    norm_smul_of_mem_sphere hσ.le θ
   -- Pointwise, `σ ⟪V (c + σ θ), θ⟫ = F(w, J w) / 2` with `‖w‖ = σ`.
   have hbdry : ∀ θ : sphere (0 : E) 1, ⟪fluxField e c F (c + σ • (θ : E)), θ⟫ ≤
       σ / 2 * ((1 + κ) * δ (c + σ • (θ : E)) + K) := fun θ ↦ by

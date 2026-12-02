@@ -53,6 +53,9 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
 * `TauCeti.blockCongruenceSubgroup_top_left_eq_parahoricSubgroup`: `P_lev(⊤, K)` is the parahoric
   congruence subgroup `TauCeti.parahoricSubgroup` of the dual ranking.
 * `TauCeti.blockCongruenceSubgroup_id_eq_inf`: the identity ranking gives the Iwahori levels.
+* `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`: the Iwahori decomposition of `P_lev(⊤, K)`
+  for `K` in the Jacobson radical, as block upper unitriangular, block diagonal, and block lower
+  unitriangular factors, the last one congruent to the identity modulo `K`.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -144,19 +147,33 @@ theorem blockCongruenceSubgroup_top_top : blockCongruenceSubgroup lev (⊤ : Ide
   ext g
   simp
 
+/-- Every invertible block upper triangular matrix lies in `P_lev(⊤, K)`. -/
+theorem blockTriangularGroup_le_blockCongruenceSubgroup :
+    blockTriangularGroup R lev ≤ blockCongruenceSubgroup lev ⊤ K := fun _ hg ↦
+  (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
+    ⟨fun _ _ h ↦ by
+      rw [mem_blockTriangularGroup_iff.mp hg h]
+      exact zero_mem K, fun _ _ _ ↦ Submodule.mem_top⟩
+
 /-! ### The diagonal blocks modulo `J` -/
 
 namespace BlockCongruenceSubgroup
+
+/-- For `K ≤ J`, the reduction modulo `J` of an element of `P_lev(⊤, K)` is block upper triangular
+for `lev`. -/
+theorem blockTriangular_map_mk (hKJ : K ≤ J) {g : GL m R}
+    (hg : g ∈ blockCongruenceSubgroup lev ⊤ K) :
+    ((g : Matrix m m R).map (Ideal.Quotient.mk J)).BlockTriangular lev := fun i j h ↦ by
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using
+    hKJ ((mem_blockCongruenceSubgroup_iff_of_le le_top).mp hg |>.1 h)
 
 /-- For `K ≤ J`, reduction modulo `J` maps `P_lev(⊤, K)` into the block triangular matrices over
 `R ⧸ J`. -/
 private theorem map_mem_blockTriangularGroup (hKJ : K ≤ J)
     (g : blockCongruenceSubgroup lev ⊤ K) :
     GeneralLinearGroup.map (Ideal.Quotient.mk J) (g : GL m R) ∈
-      blockTriangularGroup (R ⧸ J) lev := by
-  have hg := (mem_blockCongruenceSubgroup_iff_of_le le_top).mp g.property
-  exact mem_blockTriangularGroup_iff.mpr fun i j h ↦ by
-    simpa [Ideal.Quotient.eq_zero_iff_mem] using hKJ (hg.1 h)
+      blockTriangularGroup (R ⧸ J) lev :=
+  mem_blockTriangularGroup_iff.mpr (blockTriangular_map_mk hKJ g.property)
 
 variable (lev) in
 /-- The **diagonal blocks modulo `J`** of an element of `P_lev(⊤, K)`, for `K ≤ J`: the projection
@@ -210,17 +227,13 @@ theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacob
     GeneralLinearGroup.map_surjective (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective (h a)
   set x := BlockTriangularGroup.blockDiagonalHom R lev l
   have hx : (x : GL m R) ∈ blockCongruenceSubgroup lev ⊤ K :=
-    (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
-      ⟨fun i j hij ↦ by
-        rw [mem_blockTriangularGroup_iff.mp x.property hij]
-        exact zero_mem K,
-        fun _ _ _ ↦ Submodule.mem_top⟩
+    blockTriangularGroup_le_blockCongruenceSubgroup x.property
   refine ⟨⟨x, hx⟩, funext fun a ↦ Units.ext ?_⟩
   have hxa := congrFun (BlockTriangularGroup.diagBlocks_blockDiagonalHom l) a
   rw [BlockTriangularGroup.diagBlocks_apply] at hxa
   rw [coe_diagBlocks_apply, ← hl a, ← hxa]
   ext i j
-  simp [toSquareBlock_def, x]
+  simp [x]
 
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the diagonal blocks modulo `J` identify the
 quotient of `P_lev(⊤, K)` by `P_lev(J, K)` with the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`.
@@ -254,6 +267,64 @@ theorem relIndex_blockCongruenceSubgroup [Finite α] (hKJ : K ≤ J) (hJ : J ≤
       Nat.card ((a : α) → GL {i // lev i = a} (R ⧸ J)) := by
   rw [Subgroup.relIndex, ← ker_diagBlocks hKJ, Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr (diagBlocks_surjective hKJ hJ), Subgroup.card_top]
+
+/-! ### The Iwahori decomposition -/
+
+namespace BlockCongruenceSubgroup
+
+/-- **Iwahori decomposition of `P_lev(⊤, K)`.** If `K` lies in the Jacobson radical, every element
+of `P_lev(⊤, K)` is a product `U * D * N` of a block upper unitriangular matrix `U`, a block
+diagonal matrix `D` with unit determinant, and a block lower unitriangular matrix `N` whose entries
+below the diagonal blocks lie in `K`. For the identity ranking, this refines the two-factor
+Iwahori factorization `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul`. -/
+theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
+    (hq : q ∈ blockCongruenceSubgroup lev ⊤ K) :
+    ∃ U D N : Matrix m m R, U.BlockUnitriangular lev ∧ D.BlockTriangular lev ∧
+      D.BlockTriangular (OrderDual.toDual ∘ lev) ∧ N.BlockUnitriangular (OrderDual.toDual ∘ lev) ∧
+      (∀ ⦃i j⦄, lev j < lev i → N i j ∈ K) ∧ IsUnit D.det ∧ (q : Matrix m m R) = U * D * N := by
+  have := isLocalHom_of_le_jacobson hK
+  set f := (Ideal.Quotient.mk K).mapMatrix (m := m)
+  -- Modulo `K`, `q` is block upper triangular for `lev`, with unit determinant.
+  have hqK : (f q).BlockTriangular lev := blockTriangular_map_mk le_rfl hq
+  have hqdet : IsUnit (f q).det := by
+    rw [← RingHom.map_det]
+    exact (isUnits_det_units q).map _
+  -- The ranking `toDual ∘ toDual ∘ lev` orders blocks as `lev` does.
+  have hlt {i j : m} :
+      (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) j <
+        (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) i ↔ lev j < lev i :=
+    OrderDual.toDual_lt_toDual.trans OrderDual.toDual_lt_toDual
+  -- The block `LDU` factorization for the dual ranking is a `UDN` factorization for `lev`. Its
+  -- trailing blocks are units modulo `K`, hence units, since `K` is in the Jacobson radical.
+  obtain ⟨U, D, N, hU, hD, hD', hN, hUDN⟩ :=
+    exists_blockLDU (b := OrderDual.toDual ∘ lev) (q : Matrix m m R) fun i ↦ by
+      refine isUnit_of_map_unit (Ideal.Quotient.mk K) _ ?_
+      rw [RingHom.map_det, RingHom.mapMatrix_apply, ← map_toSquareBlockProp]
+      exact BlockTriangular.isUnit_det_toSquareBlockProp_of_toDual
+        (b := OrderDual.toDual ∘ lev) (fun _ _ h ↦ hqK (hlt.mp h)) hqdet
+        fun _ _ h₁ h₂ ↦ h₁.trans_lt h₂
+  have hU' : U.BlockUnitriangular lev := blockUnitriangular_iff.mpr
+    ⟨fun _ _ h ↦ hU.blockTriangular (hlt.mpr h), fun _ _ h ↦ hU.apply_of_eq (by simp [h])⟩
+  have hDlev : D.BlockTriangular lev := fun _ _ h ↦ hD' (hlt.mpr h)
+  have hDdet : IsUnit D.det := by
+    have := isUnits_det_units q
+    rwa [hUDN, det_mul, det_mul, hU'.det_eq_one, hN.det_eq_one, one_mul, mul_one] at this
+  refine ⟨U, D, N, hU', hDlev, hD, hN, fun i j hij ↦ ?_, hDdet, hUDN⟩
+  -- Modulo `K`, `N = (U * D)⁻¹ * q` is block upper triangular for `lev`.
+  have hX : (f (U * D)).BlockTriangular lev := by
+    rw [map_mul]
+    exact (hU'.map (Ideal.Quotient.mk K)).blockTriangular.mul fun _ _ h ↦ by simp [f, hDlev h]
+  have hXdet : IsUnit (f (U * D)).det := by
+    rw [← RingHom.map_det, det_mul, hU'.det_eq_one, one_mul]
+    exact hDdet.map _
+  have hfN : f N = (f (U * D))⁻¹ * f q := by
+    rw [hUDN, map_mul (f := f) (U * D), nonsing_inv_mul_cancel_left _ _ hXdet]
+  let := (f (U * D)).invertibleOfIsUnitDet hXdet
+  have hNij := congrFun (congrFun hfN i) j
+  rw [((blockTriangular_inv_of_blockTriangular hX).mul hqK) hij] at hNij
+  simpa [f, Ideal.Quotient.eq_zero_iff_mem] using hNij
+
+end BlockCongruenceSubgroup
 
 end Ranking
 

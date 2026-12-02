@@ -31,6 +31,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.one_sub_one_div_toReal_nonneg`: for `1 ≤ p`, the Hölder exponent `1 - 1 / p.toReal`
   is nonnegative.
 * `ENNReal.one_le_toReal_sub_one`: a finite exponent `2 ≤ r` has `1 ≤ r.toReal - 1`.
+* `ENNReal.one_le_coe_of_two_le`: an exponent `2 ≤ q` in `ℝ≥0` satisfies `1 ≤ q` in `ℝ≥0∞`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`: for `0 < p ≤ q`, the exponent
   `1 / p.toReal - 1 / q.toReal` is nonnegative.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
@@ -57,10 +58,13 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul`: the cancellation
   `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
   nonzero.
+* `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
+  of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
 
 public section
@@ -125,6 +129,11 @@ theorem one_le_toReal_sub_one {r : ℝ≥0∞} (hr : r ≠ ∞) (hr2 : 2 ≤ r) 
   have := toReal_mono hr hr2
   simp only [toReal_ofNat] at this
   linarith
+
+/-- If `2 ≤ q` in `ℝ≥0`, then `1 ≤ q` in `ℝ≥0∞`. This gives the `Fact (1 ≤ q)` instance that `L^q`
+needs in order to be a normed space. -/
+theorem one_le_coe_of_two_le {q : ℝ≥0} (hq : 2 ≤ q) : (1 : ℝ≥0∞) ≤ q :=
+  one_le_coe_iff.2 (one_le_two.trans hq)
 
 /-- For `0 < p ≤ q`, the difference `1 / p - 1 / q` of reciprocal exponents is nonnegative (with
 `1 / ∞` read as `0`). It is the exponent of the measure factor in the inclusion `L^q ⊆ Lᵖ` on a
@@ -302,6 +311,12 @@ theorem ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul {n : ℕ} {d a : ℝ} 
   congr 1
   field_simp
 
+/-- Two reciprocal exponents `1/4` add up to `1/2`: the Hölder exponents of a product of two `L⁴`
+functions in `L²`. Compare Mathlib's `ENNReal.inv_two_add_inv_two`. -/
+theorem inv_four_add_inv_four : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ = 2⁻¹ := by
+  rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
+  norm_num
+
 /-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
 `(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/
 theorem inv_mul_inv_mul_cancel {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (p : ℝ≥0∞) :
@@ -316,5 +331,18 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
+`Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of
+`ENNReal.exists_mem_Ioc_zpow`; Mathlib's `exists_nat_pow_near` needs an Archimedean semiring. -/
+theorem exists_pow_lt_le_pow_succ {N t : ℝ≥0∞} (hN : 1 < N) (ht : 1 < t) (htop : t ≠ ∞) :
+    ∃ k : ℕ, N ^ k < t ∧ t ≤ N ^ (k + 1) := by
+  obtain ⟨n, hlt, hle⟩ := exists_mem_Ioc_zpow (zero_lt_one.trans ht).ne' htop hN
+  -- The integer exponent is nonnegative, since `N ^ (n + 1) ≥ t > 1 = N ^ 0`.
+  have hn : 0 ≤ n := by
+    by_contra! hn
+    exact (hle.trans (zpow_le_of_le hN.le (show n + 1 ≤ 0 by omega))).not_gt (by simpa using ht)
+  lift n to ℕ using hn
+  exact ⟨n, by simpa using hlt, by simpa [← zpow_natCast] using hle⟩
 
 end ENNReal

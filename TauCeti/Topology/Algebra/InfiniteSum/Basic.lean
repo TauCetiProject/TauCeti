@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 
 /-!
-# Products and sums over subtypes and cosets
+# Products and sums over subtypes, cosets and disjoint indicators
 
 Mathlib's `tprod_subtype` rewrites a product over a subtype `{b // p b}` as a product over the
 whole type of the multiplicative indicator. Two products over different subtypes therefore agree
@@ -20,11 +20,30 @@ the defining predicates.
 
 * `tprod_subtype_eq_of_mulIndicator_eq`, `tsum_subtype_eq_of_indicator_eq`: products (sums)
   over two subtypes agree when the factors (summands), extended by one (zero), agree.
+* `hasProd_map_ite_mem`, `hasSum_map_ite_mem`: a family supported in a finite set `s` and given
+  there by a homomorphism `φ` applied to `f m` has product (sum) `φ (∏ m ∈ s, f m)`
+  (`φ (∑ m ∈ s, f m)`).
+* `tprod_subtype_ite`, `tsum_subtype_ite`: restricting a product (sum) over a set `A` by
+  `if p x.val then g x.val else 1` (`0`).
+* `Pairwise.hasProd_mulIndicator_apply_of_mem`, `Pairwise.tprod_mulIndicator_apply_of_mem`
+  (additive: `Pairwise.hasSum_indicator_apply_of_mem`, `Pairwise.tsum_indicator_apply_of_mem`):
+  over a pairwise disjoint family of sets, at a point of the `i`-th set, the product of the
+  multiplicative indicators (the sum of the indicators) reduces to the `i`-th factor (summand).
+  This evaluates countably-valued functions written as `∑ₙ 𝟙_{Aₙ} cₙ` with disjoint `Aₙ`.
+* `Pairwise.hasProd_mulIndicator_apply`, `Pairwise.tprod_mulIndicator_apply_mem`
+  (additive: `Pairwise.hasSum_indicator_apply`, `Pairwise.tsum_indicator_apply_mem`): at any
+  point, such a product (sum) converges unconditionally, and its value is one (zero) or one of
+  the factors (summands).
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
+* `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
+  infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
+  fibers `a ∈ F`.
 -/
 
 public section
+
+open Function
 
 namespace TauCeti
 
@@ -35,6 +54,32 @@ theorem tprod_subtype_eq_of_mulIndicator_eq {α β : Type*} [CommMonoid α] [Top
     (h : ∀ b, {b | p b}.mulIndicator g b = {b | q b}.mulIndicator g' b) :
     ∏' b : {b // p b}, g b = ∏' b : {b // q b}, g' b :=
   (tprod_subtype {b | p b} g).trans <| (tprod_congr h).trans (tprod_subtype {b | q b} g').symm
+
+/-- A family supported in a finite set `s` and given there by `φ (f m)` has product
+`φ (∏ m ∈ s, f m)` for any monoid homomorphism `φ`. -/
+@[to_additive /-- A family supported in a finite set `s` and given there by `φ (f m)` sums to
+`φ (∑ m ∈ s, f m)` for any additive monoid homomorphism `φ`. -/]
+theorem hasProd_map_ite_mem {ι α β F : Type*} [CommMonoid α] [CommMonoid β]
+    [TopologicalSpace β] [FunLike F α β] [MonoidHomClass F α β] [DecidableEq ι]
+    (φ : F) (s : Finset ι) (f : ι → α)
+    (L : SummationFilter ι := SummationFilter.unconditional ι) [L.LeAtTop] :
+    HasProd (fun m ↦ φ (if m ∈ s then f m else 1)) (φ (∏ m ∈ s, f m)) L := by
+  have h : HasProd (fun m ↦ φ (if m ∈ s then f m else 1))
+      (∏ m ∈ s, φ (if m ∈ s then f m else 1)) L :=
+    hasProd_prod_of_ne_finset_one fun m hm ↦ by simp [hm]
+  rwa [← map_prod, Finset.prod_ite_mem, Finset.inter_self] at h
+
+/-- Restricting a product over a set `A` by `if p x.val then g x.val else 1` equals the product
+over `{x ∈ A | p x}`. -/
+@[to_additive /-- Restricting a sum over a set `A` by `if p x.val then g x.val else 0` equals the
+sum over `{x ∈ A | p x}`. -/]
+theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
+    (A : Set α) (p : α → Prop) [DecidablePred p] (g : α → β) :
+    (∏' x : A, if p x.val then g x.val else 1) = ∏' x : {x ∈ A | p x}, g x.val := by
+  refine Eq.trans ?_ ((_root_.tprod_subtype {x : A | p x.val} (fun x : A ↦ g x.val)).symm.trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) p).tprod_eq fun x ↦ g x.val))
+  refine tprod_congr fun x ↦ ?_
+  by_cases h : p x.val <;> simp [Set.mulIndicator, h]
 
 open scoped Pointwise in
 /-- A product over the union of a subgroup `s` and its left coset `g • s`, for `g ∉ s`, is the
@@ -53,3 +98,78 @@ theorem hasProd_union_leftCoset {α G : Type*} [CommMonoid α] [TopologicalSpace
   exact ha.mul_disjoint hdisj ((Subgroup.leftCosetEquivSubgroup g).symm.hasProd_iff.mp hb)
 
 end TauCeti
+
+namespace Finset
+
+/-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is multipliable for
+`a ∈ F`, the infinite product over `χ ⁻¹' F` decomposes as the finite product over `a ∈ F` of the
+fiber products. -/
+@[to_additive /-- For a finite subset `F : Finset α`, when each fiber `i : χ ⁻¹' {a} ↦ f i` is
+summable for `a ∈ F`, the infinite sum over `χ ⁻¹' F` decomposes as the finite sum over `a ∈ F` of
+the fiber sums. -/]
+theorem tprod_preimage_fiberwise {ι α E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] [T2Space E] {χ : ι → α} {f : ι → E} (F : Finset α)
+    (hm : ∀ a ∈ F, Multipliable fun i : χ ⁻¹' {a} ↦ f i) :
+    ∏' i : χ ⁻¹' (F : Set α), f i = ∏ a ∈ F, ∏' i : χ ⁻¹' {a}, f i := by
+  rw [← Finset.set_biUnion_preimage_singleton χ F]
+  exact Multipliable.tprod_finset_bUnion_disjoint
+    (fun _ _ _ _ h ↦ Disjoint.preimage χ (Set.disjoint_singleton.mpr h)) hm
+
+end Finset
+
+namespace Pairwise
+
+/-- At a point of the `i`-th set of a pairwise disjoint family, the product of the multiplicative
+indicators has the `i`-th factor as its value. -/
+@[to_additive /-- At a point of the `i`-th set of a pairwise disjoint family, the sum of the
+indicators has the `i`-th summand as its value. -/]
+theorem hasProd_mulIndicator_apply_of_mem {ι α β : Type*} [CommMonoid α] [TopologicalSpace α]
+    {s : ι → Set β} (hs : Pairwise (Disjoint on s)) (f : ι → β → α) {i : ι} {x : β}
+    (hx : x ∈ s i) : HasProd (fun j ↦ (s j).mulIndicator (f j) x) (f i x) := by
+  convert hasProd_single i fun j hj ↦
+    Set.mulIndicator_of_notMem (fun hxj ↦ Set.disjoint_left.1 (hs hj) hxj hx) (f j)
+  exact (Set.mulIndicator_of_mem hx (f i)).symm
+
+/-- At a point of the `i`-th set of a pairwise disjoint family, the product of the multiplicative
+indicators is the `i`-th factor. -/
+@[to_additive /-- At a point of the `i`-th set of a pairwise disjoint family, the sum of the
+indicators is the `i`-th summand. -/]
+theorem tprod_mulIndicator_apply_of_mem {ι α β : Type*} [CommMonoid α] [TopologicalSpace α]
+    {s : ι → Set β} (hs : Pairwise (Disjoint on s)) (f : ι → β → α) {i : ι} {x : β}
+    (hx : x ∈ s i) : ∏' j, (s j).mulIndicator (f j) x = f i x := by
+  rw [tprod_eq_mulSingle i fun j hj ↦
+    Set.mulIndicator_of_notMem (fun hxj ↦ Set.disjoint_left.1 (hs hj) hxj hx) (f j)]
+  exact Set.mulIndicator_of_mem hx (f i)
+
+/-- Over a pairwise disjoint family of sets, the multiplicative indicators at any point are
+unconditionally multipliable: the product is the factor of the set containing the point, or one
+if there is none. -/
+@[to_additive /-- Over a pairwise disjoint family of sets, the indicators at any point are
+unconditionally summable: the sum is the summand of the set containing the point, or zero if
+there is none. -/]
+theorem hasProd_mulIndicator_apply {ι α β : Type*} [CommMonoid α] [TopologicalSpace α]
+    {s : ι → Set β} (hs : Pairwise (Disjoint on s)) (f : ι → β → α) (x : β) :
+    HasProd (fun j ↦ (s j).mulIndicator (f j) x) (∏' j, (s j).mulIndicator (f j) x) := by
+  by_cases hx : ∃ i, x ∈ s i
+  · obtain ⟨i, hi⟩ := hx
+    rw [hs.tprod_mulIndicator_apply_of_mem f hi]
+    exact hs.hasProd_mulIndicator_apply_of_mem f hi
+  · have h1 (j : ι) : (s j).mulIndicator (f j) x = 1 :=
+      Set.mulIndicator_of_notMem (fun hj ↦ hx ⟨j, hj⟩) (f j)
+    simpa only [h1, tprod_one] using hasProd_one
+
+/-- Over a pairwise disjoint family of sets, the product of the multiplicative indicators at a
+point is one or one of the factors at that point. -/
+@[to_additive /-- Over a pairwise disjoint family of sets, the sum of the indicators at a point
+is zero or one of the summands at that point. -/]
+theorem tprod_mulIndicator_apply_mem {ι α β : Type*} [CommMonoid α] [TopologicalSpace α]
+    {s : ι → Set β} (hs : Pairwise (Disjoint on s)) (f : ι → β → α) (x : β) :
+    ∏' j, (s j).mulIndicator (f j) x ∈ insert 1 (Set.range fun j ↦ f j x) := by
+  by_cases hx : ∃ i, x ∈ s i
+  · obtain ⟨i, hi⟩ := hx
+    exact Or.inr ⟨i, (hs.tprod_mulIndicator_apply_of_mem f hi).symm⟩
+  · have h1 (j : ι) : (s j).mulIndicator (f j) x = 1 :=
+      Set.mulIndicator_of_notMem (fun hj ↦ hx ⟨j, hj⟩) (f j)
+    exact Or.inl (by simp only [h1, tprod_one])
+
+end Pairwise

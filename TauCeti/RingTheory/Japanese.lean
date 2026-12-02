@@ -477,9 +477,10 @@ theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, f ≠ 0 → IsN1 (Localization.Away f)) : IsN1 R := by
   -- Only the nonzero `f ∈ t` matter, and for those `R_f` is a subring of `FractionRing R`.
   let K := FractionRing R
-  let (f : ↥(t \ {0})) := Localization.Away.algebraOfIsFractionRing K f.property.2
-  have (f : ↥(t \ {0})) := Localization.Away.isScalarTower_of_isFractionRing K f.property.2
-  have (f : ↥(t \ {0})) := Localization.Away.isFractionRing K f.property.2
+  have hf (f : ↥(t \ {0})) := mem_nonZeroDivisors_of_ne_zero f.property.2
+  let (f : ↥(t \ {0})) := Localization.Away.algebraOfIsFractionRing K (hf f)
+  have (f : ↥(t \ {0})) := Localization.Away.isScalarTower_of_isFractionRing K (hf f)
+  have (f : ↥(t \ {0})) := Localization.Away.isFractionRing K (hf f)
   have (f : ↥(t \ {0})) := H f.val f.property.1 f.property.2
   exact ⟨finite_integralClosure_of_span_eq_top K (Ideal.span_sdiff_singleton_zero.trans ht)
     fun f ↦ IsN1.finite_integralClosure (R := Localization.Away f.val) K⟩
@@ -495,9 +496,10 @@ theorem IsJapanese.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = 
   -- Only the nonzero `f ∈ t` matter, and for those `R_f` is a subring of `FractionRing R`, whose
   -- finite extension `L` is a finite extension of the fraction field of `R_f`.
   let K := FractionRing R
-  let (f : ↥(t \ {0})) := Localization.Away.algebraOfIsFractionRing K f.property.2
-  have (f : ↥(t \ {0})) := Localization.Away.isScalarTower_of_isFractionRing K f.property.2
-  have (f : ↥(t \ {0})) := Localization.Away.isFractionRing K f.property.2
+  have hf (f : ↥(t \ {0})) := mem_nonZeroDivisors_of_ne_zero f.property.2
+  let (f : ↥(t \ {0})) := Localization.Away.algebraOfIsFractionRing K (hf f)
+  have (f : ↥(t \ {0})) := Localization.Away.isScalarTower_of_isFractionRing K (hf f)
+  have (f : ↥(t \ {0})) := Localization.Away.isFractionRing K (hf f)
   let (f : ↥(t \ {0})) : Algebra (Localization.Away f.val) L :=
     ((algebraMap K L).comp (algebraMap (Localization.Away f.val) K)).toAlgebra
   have (f : ↥(t \ {0})) : IsScalarTower (Localization.Away f.val) K L := .of_algebraMap_eq' rfl
@@ -520,9 +522,9 @@ theorem IsN1.exists_isIntegrallyClosed_localization_away [IsDomain R] [IsN1 R] :
   obtain ⟨f, hf, hint⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors R) hfg
   have hf0 : f ≠ 0 := nonZeroDivisors.ne_zero hf
   refine ⟨f, hf0, ?_⟩
-  let := Localization.Away.algebraOfIsFractionRing K hf0
-  have := Localization.Away.isScalarTower_of_isFractionRing K hf0
-  have := Localization.Away.isFractionRing K hf0
+  let := Localization.Away.algebraOfIsFractionRing K hf
+  have := Localization.Away.isScalarTower_of_isFractionRing K hf
+  have := Localization.Away.isFractionRing K hf
   refine (isIntegrallyClosed_iff K).mpr fun {x} hx ↦ ?_
   -- Some `y = f ^ n` makes `y • x` integral over `R`, and then `f • y • x = z` lies in `R`.
   obtain ⟨⟨y, hy⟩, hyx⟩ := hx.exists_multiple_integral_of_isLocalization (Submonoid.powers f) _
@@ -665,9 +667,10 @@ theorem IsN1.of_isIntegrallyClosed_localization_away_of_isN1_localization_atPrim
   let K := FractionRing R
   -- Every element of `K` integral over `R` lies in `R_f`, so a power of `f` carries it into `R`.
   have hfK (x : K) (hx : IsIntegral R x) : ∃ n, x ∈ integralPow f n := by
-    let := Localization.Away.algebraOfIsFractionRing K hf
-    have := Localization.Away.isScalarTower_of_isFractionRing K hf
-    have := Localization.Away.isFractionRing K hf
+    have hf' := mem_nonZeroDivisors_of_ne_zero hf
+    let := Localization.Away.algebraOfIsFractionRing K hf'
+    have := Localization.Away.isScalarTower_of_isFractionRing K hf'
+    have := Localization.Away.isFractionRing K hf'
     obtain ⟨y, rfl⟩ :=
       (IsIntegrallyClosed.isIntegral_iff (R := Localization.Away f) (K := K)).mp hx.tower_top
     obtain ⟨⟨r, s⟩, hy⟩ := IsLocalization.surj (Submonoid.powers f) y

@@ -5,112 +5,64 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
-import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
-import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
+import TauCeti.Analysis.PDE.MaximumPrinciple.LpDrift
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Annulus
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
+import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.MaximumPrinciple.HopfLemma
 import TauCeti.Analysis.PDE.Regularity.Classical
-import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
-import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
-import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
-import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Hopf's boundary-point lemma for divergence-form equations with Hölder coefficients
+# Hopf's boundary-point lemma on the unit annulus
 
-Let `B = ball y R` be a ball in an open set `Ω ⊆ ℝ^{n+1}` and let `x₀` lie on its bounding sphere.
-Let `a` be uniformly elliptic on `B` with constants `0 < λ ≤ Λ`, not necessarily symmetric, and
-`α`-Hölder on `closedBall y R` for some `α > 0`, and let `b` be a measurable drift, bounded on `B`.
-Let `u ∈ H¹(Ω)` be a weak supersolution of
+This file proves Hopf's boundary-point lemma for divergence-form weak supersolutions in a normal
+form, on the annulus `D = {1/2 < ‖z‖ < 1}` of `ℝ^{n+1}` (`TauCeti.PDE.unitAnnulus`), with
+coefficients close to a constant matrix and small lower-order terms. The general lemma at a point
+of the sphere of an interior ball, in
+`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Ball`, is reduced to it by rescaling.
 
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu ≥ 0` in `Ω`,
-
-that is `a(u, v) + ∫ (b · ∇u) v ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`, and suppose that `u`
-agrees almost everywhere on `B` with a function `g` continuous on `closedBall y R` that attains a
-strict minimum over `B` at `x₀`: `g x₀ < g x` for `x ∈ B`. **Hopf's lemma**
-(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg`) says that `g` leaves `x₀` at a
-positive linear rate along the inward normal: with `ν = (x₀ - y) / R`,
-
-`ε t ≤ g (x₀ - t ν) - g x₀` for some `ε > 0` and all small `t > 0`.
-
-In particular an inward derivative of `g` at `x₀`, if it exists, is positive. In Rosales's sign
-convention the drift is the term `cⁱ Dᵢu` with `cⁱ = -bⁱ`, here bounded.
-
-The same conclusion holds with a zeroth-order term
-(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_nonpos`): for a weak
-supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≥ 0` with `c` measurable and `0 ≤ c ≤ M` on `B`,
-provided `g x₀ ≤ 0`. In Rosales's sign convention this is the term `d u` with `d ≤ 0` bounded.
-When `g x₀ = 0` a bounded `c` of either sign is allowed, since then `u ≥ 0` on `B` and the negative
-part of `c` may be dropped. The sign condition on `g x₀` is needed: on the interval `(0, 2)`,
-`cosh` solves `-u'' + u = 0`, and its minimum `cosh 0 = 1 > 0` over `[0, 2)` is attained only at
-the boundary point `0`, where its derivative vanishes.
-
-The Hölder continuity of `a` cannot be dropped: for measurable coefficients the lemma fails, by
-Meyers' example (`TauCeti.Analysis.PDE.MaximumPrinciple.HalfDisk`). The lemma for operators in
-non-divergence form, which needs no regularity of the coefficients, is
-`TauCeti.PDE.exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`.
+Let `b` be uniformly elliptic and `α`-Hölder, `0 < α < 1`, close to a matrix `A`, let `β ∈ L^q(D)`
+be a drift and `0 ≤ c ∈ L^{q/2}(D)` a mass coefficient in the Morrey space `L^{1, n + α}(D)`,
+`q > max 2 (n + 1)`, with all three small. Let `uε` be a weak supersolution of
+`-div (b ∇uε) + β · ∇uε + c uε ≥ 0` on `D` with a continuous representative `ĝ` such that
+`ĝ ≥ s₀` on the outer sphere, `ĝ ≥ s₀ + θ Φ` on the inner sphere and `c s₀ ≤ 0`, where
+`Φ(z) = e^{-κ‖z‖²} - e^{-κ}` is the Gaussian barrier (`TauCeti.PDE.gaussBarrier`). Then `ĝ` grows
+linearly into `D` at every point `ν` of the outer sphere:
+`s₀ + θ κ e^{-κ} t / 2 ≤ ĝ ((1 - t) ν)` for `0 < t < 1/2`
+(`TauCeti.PDE.exists_add_mul_le_of_forall_energyFormH1_nonneg_unitAnnulus`).
 
 ## The argument
 
-The proof follows Rosales: freeze the coefficients at `x₀`, rescale, and compare `u` with a
-barrier for the frozen operator, corrected by the solution of a Dirichlet problem whose gradient is
-small by the global `C^{1,β}` estimate.
-
-* **Rescaling.** For `0 < ε ≤ R` the homothety `T z = ε z + y + (R - ε) ν` maps the closed unit ball
-  into `closedBall y R`, the open unit ball into `ball y R`, and `ν` to `x₀`. The composition
-  `u ∘ T` is a weak supersolution on the annulus `D = {1/2 < ‖z‖ < 1}` for the coefficients
-  `a' = a ∘ T`, which are `α`-Hölder with constant `K_a ε^α` and within `K_a (2 ε)^α` of the frozen
-  matrix `A = a x₀`, the drift `ε b ∘ T` and the mass coefficient `ε² c ∘ T`.
-* **The barrier.** The Gaussian `Φ(z) = e^{-κ‖z‖²} - e^{-κ}` vanishes on the unit sphere, is a
-  strict classical subsolution of `div (A ∇·)` on `D`, `div (A ∇Φ) ≥ λ κ e^{-κ}`, once `κ` is large
-  compared with `tr A / λ`, and grows like `κ e^{-κ} t` along the inward normal at `ν`. Unlike
-  Rosales, who solves the frozen Dirichlet problem and appeals to the classical Hopf lemma, we use
-  this explicit barrier, so `A` need not be symmetric.
-* **The correction.** Lax–Milgram gives `ψ ∈ H¹₀` of the unit ball with
-  `-div (a' ∇ψ) = div ((a' - A) ∇Φ)`, so that `Φ + ψ` is a weak subsolution for `a'` on `D` up to
-  the lower-order terms. Its `H¹` norm and the Hölder constant of `(a' - A) ∇Φ` are of order
-  `‖a' - A‖ + [a']_α`. The global `C^{1,β}` estimate on the unit ball
-  (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`), whose boundary charts are
-  `TauCeti.exists_affineIsometryEquiv_unitSphereGraph_chart`, bounds `∇ψ` by the same order on the
-  whole ball, and gives `ψ` a representative that is Lipschitz with that constant on the closed
-  ball and vanishes on the unit sphere
-  (`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`).
-* **The lower-order terms.** After rescaling, the drift is at most `ε ‖b‖` and the mass coefficient
-  at most `ε² M`. Since `Φ`, `∇Φ`, `ψ` and `∇ψ` are bounded, for `ε` small the terms
-  `ε b ∘ T · ∇(Φ + ψ)` and `ε² c ∘ T (Φ + ψ)` are absorbed by the margin `λ κ e^{-κ}` of the
-  barrier, and the term `ε² c g x₀` is nonpositive.
-* **Comparison.** On the boundary of `D`, `u ∘ T ≥ g x₀` on the outer sphere, where `Φ + ψ`
-  vanishes, and `u ∘ T ≥ g x₀ + θ Φ` on the inner one for some `θ > 0`, which exceeds
-  `g x₀ + θ (Φ + ψ) / 2` since `ψ` is small. So `g x₀ + θ (Φ + ψ) / 2` is a weak subsolution below
-  `u ∘ T` on the boundary, and the weak comparison principle with a small drift
-  (`TauCeti.PDE.UniformlyEllipticOn.value_le_of_small_drift_of_subset_ball`) gives
-  `g x₀ + θ (Φ + ψ) / 2 ≤ u ∘ T` on `D`; along the normal at `ν` the left-hand side grows like
-  `θ κ e^{-κ} t / 4`.
-
-## Main declarations
-
-* `TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg`: Hopf's boundary-point lemma
-  for weak supersolutions of divergence-form equations with Hölder coefficients and a bounded drift.
-* `TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_nonpos`: the same with a
-  bounded zeroth-order term, nonnegative at a minimum `g x₀ < 0` and of either sign at a minimum
-  `g x₀ = 0`.
+For `κ` large, `Φ` is a strict classical subsolution of `div (A ∇·)` with margin `λ κ e^{-κ}`;
+unlike Rosales we use this explicit barrier, so `A` need not be symmetric. Lax–Milgram gives
+corrections `ψ, χ ∈ H¹₀(D)` with `-div (b ∇ψ) = div ((b - A) ∇Φ)` and
+`-div (b ∇χ) = -((B + 2) |β| + 2 c)`, where `B` bounds `|∇Φ|`. Morrey's global `C^{1,α}` estimate
+on `D` with data in `L^q` and in the Morrey space
+(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le`), fed by the
+energy bounds, makes `∇ψ` and `∇χ` small, so that `s₀ + θ (Φ + ψ + χ)` is a weak subsolution:
+`χ` absorbs the drift term `β · ∇(Φ + ψ + χ)` and the mass term `c (Φ + ψ + χ)`. The weak
+comparison principle with a drift in `L^q` and an unbounded nonnegative mass coefficient
+(`TauCeti.PDE.UniformlyEllipticOn.value_le_of_memLp_drift_of_nonneg_of_measure_ne_top`) gives
+`s₀ + θ (Φ + ψ + χ) ≤ ĝ` on `D`, and the corrections have Lipschitz representatives vanishing at `ν`
+with small constants.
 
 ## References
 
-* L. Rosales, *Generalizing Hopf's boundary point lemma*,
-  arXiv:1806.07003, Theorem 4.1.
+* L. Rosales, *Generalizing Hopf's boundary point lemma*, Canad. Math. Bull. **62** (2019),
+  arXiv:1806.07003, Lemmas 3.1 and 3.2 and the proof of Theorem 4.1.
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Lemma 3.4 (the classical boundary-point lemma), Theorem 8.1 (the weak maximum principle) and
-  Theorem 8.33 (the global `C^{1,α}` estimate).
+  Lemma 3.4 (the classical barrier), Theorem 8.1 and the remark after Theorem 8.16 (the weak
+  maximum principle with drifts in `L^q`) and Theorem 8.33 (the global `C^{1,α}` estimate).
 -/
 
 public section
@@ -128,21 +80,26 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-! ### The unit annulus and the unit ball -/
+/-! ### The unit annulus and its boundary chart at a point of the outer sphere -/
 
-/-- The open annulus `{z | 1/2 < ‖z‖ < 1}`. -/
-private def unitAnnulus : Opens E :=
+/-- The open annulus `{z | 1/2 < ‖z‖ < 1}` of `ℝⁿ⁺¹`, on which Hopf's lemma is proved in normal
+form. -/
+def unitAnnulus : Opens E :=
   ⟨ball 0 1 ∩ (closedBall 0 (1 / 2))ᶜ, isOpen_ball.inter isClosed_closedBall.isOpen_compl⟩
 
-private theorem coe_unitAnnulus :
+/-- The unit annulus as a set. -/
+@[simp]
+theorem coe_unitAnnulus :
     (unitAnnulus (n := n) : Set E) = ball 0 1 ∩ (closedBall 0 (1 / 2))ᶜ :=
-  rfl
+  (rfl)
 
-private theorem mem_unitAnnulus {z : E} :
+/-- A point lies in the unit annulus exactly when its norm lies in `(1/2, 1)`. -/
+theorem mem_unitAnnulus {z : E} :
     z ∈ (unitAnnulus (n := n) : Set E) ↔ ‖z‖ < 1 ∧ 1 / 2 < ‖z‖ := by
   simp [coe_unitAnnulus]
 
-private theorem unitAnnulus_subset_ball : (unitAnnulus (n := n) : Set E) ⊆ ball 0 1 :=
+/-- The unit annulus lies in the open unit ball. -/
+theorem unitAnnulus_subset_ball : (unitAnnulus (n := n) : Set E) ⊆ ball 0 1 :=
   fun _ hz => mem_ball_zero_iff.2 (mem_unitAnnulus.1 hz).1
 
 private theorem unitAnnulus_subset_closedBall : (unitAnnulus (n := n) : Set E) ⊆ closedBall 0 1 :=
@@ -152,44 +109,30 @@ private theorem closure_unitAnnulus_subset :
     closure (unitAnnulus (n := n) : Set E) ⊆ closedBall 0 1 :=
   (closure_mono unitAnnulus_subset_ball).trans closure_ball_subset_closedBall
 
-private theorem frontier_unitAnnulus_subset :
-    frontier (unitAnnulus (n := n) : Set E) ⊆ sphere 0 1 ∪ sphere 0 (1 / 2) := by
-  rw [coe_unitAnnulus]
-  exact (frontier_inter_subset _ _).trans (union_subset_union
-    (inter_subset_left.trans frontier_ball_subset_sphere)
-    (inter_subset_right.trans ((frontier_compl _).subset.trans frontier_closedBall_subset_sphere)))
+private theorem volume_unitAnnulus_ne_top : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ :=
+  measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne
 
 private instance : IsFiniteMeasure (volume.restrict (unitAnnulus (n := n) : Set E)) :=
-  isFiniteMeasure_restrict.2 (measure_ne_top_of_subset unitAnnulus_subset_ball
-    measure_ball_lt_top.ne)
+  isFiniteMeasure_restrict.2 volume_unitAnnulus_ne_top
 
-/-- The open unit ball, on which the correction of the barrier is solved. -/
-private def unitBall : Opens E :=
-  ⟨ball 0 1, isOpen_ball⟩
-
-private theorem coe_unitBall : (unitBall (n := n) : Set E) = ball 0 1 :=
-  rfl
-
-private theorem unitAnnulus_le_unitBall : unitAnnulus (n := n) ≤ unitBall :=
-  fun _ hz => unitAnnulus_subset_ball hz
-
-private theorem closure_unitBall : closure (unitBall (n := n) : Set E) = closedBall 0 1 :=
-  closure_ball 0 one_ne_zero
-
-private instance : IsFiniteMeasure (volume.restrict (unitBall (n := n) : Set E)) :=
-  isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-
-private theorem aestronglyMeasurable_restrict_of_subset_closedBall {Ω : Opens E}
-    (hΩ : (Ω : Set E) ⊆ closedBall 0 1) {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hbc : ContinuousOn b (closedBall 0 1)) :
-    AEStronglyMeasurable b (volume.restrict (Ω : Set E)) :=
-  (hbc.mono hΩ).aestronglyMeasurable Ω.isOpen.measurableSet
+private theorem aestronglyMeasurable_restrict_unitAnnulus
+    {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hbc : ContinuousOn b (closedBall 0 1)) :
+    AEStronglyMeasurable b (volume.restrict (unitAnnulus (n := n) : Set E)) :=
+  (hbc.mono unitAnnulus_subset_closedBall).aestronglyMeasurable unitAnnulus.isOpen.measurableSet
 
 /-! ### The Gaussian barrier on the annulus -/
 
-/-- The Gaussian barrier `exp (-κ ‖z‖²) - exp (-κ)`, which vanishes on the unit sphere. -/
-private def gaussBarrier (κ : ℝ) (z : E) : ℝ :=
+/-- The Gaussian barrier `exp (-κ ‖z‖²) - exp (-κ)`, which vanishes on the unit sphere. For each
+constant matrix `A` elliptic with constant `λ > 0` and trace at most `T`, it is a strict
+subsolution of `div (A ∇·)` on the annulus `unitAnnulus` once `κ ≥ 1` and
+`2 |T| + λ ≤ λ κ`; so the required `κ` depends on `λ` and `T`. -/
+def gaussBarrier (κ : ℝ) (z : E) : ℝ :=
   Real.exp (-κ * ‖z‖ ^ 2) - Real.exp (-κ)
+
+/-- The defining formula of `gaussBarrier`. -/
+theorem gaussBarrier_apply (κ : ℝ) (z : E) :
+    gaussBarrier κ z = Real.exp (-κ * ‖z‖ ^ 2) - Real.exp (-κ) :=
+  (rfl)
 
 private theorem contDiff_gaussBarrier (κ : ℝ) {k : WithTop ℕ∞} :
     ContDiff ℝ k (gaussBarrier (n := n) κ) := by
@@ -351,16 +294,17 @@ private theorem holderOnWith_correctionField {b : E → Matrix (Fin (n + 1)) (Fi
     rw [hnorm, matrixBilinearForm_sub]
     exact mul_le_mul (hbA z hz) (hB z hz) (norm_nonneg _) hη
 
-/-- The energy form of coefficients uniformly elliptic on an open subset of the unit ball is
-coercive on `H¹₀`, with constant `λ / 10` from the Poincaré inequality in the unit ball. -/
-private theorem div_ten_mul_norm_sq_le_energyFormH1 {Ω : Opens E} (hΩ : (Ω : Set E) ⊆ ball 0 1)
-    {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (hb : UniformlyEllipticOn (Ω : Set E) b lam Lam)
-    (hm : AEStronglyMeasurable b (volume.restrict (Ω : Set E))) (w : W1p0 volume Ω 2) :
-    lam / 10 * ‖w‖ ^ 2 ≤ energyFormH1 b 0 0 (w : W1p volume Ω 2) (w : W1p volume Ω 2) := by
+/-- The energy form of coefficients uniformly elliptic on the annulus is coercive on `H¹₀`, with
+constant `λ / 10` from the Poincaré inequality in the unit ball. -/
+private theorem div_ten_mul_norm_sq_le_energyFormH1 {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {lam Lam : ℝ} (hb : UniformlyEllipticOn (unitAnnulus (n := n) : Set E) b lam Lam)
+    (hm : AEStronglyMeasurable b (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (w : W1p0 volume (unitAnnulus (n := n)) 2) :
+    lam / 10 * ‖w‖ ^ 2 ≤
+      energyFormH1 b 0 0 (w : W1p volume unitAnnulus 2) (w : W1p volume unitAnnulus 2) := by
   have h := hb.mul_norm_sq_le_energyFormH1_self_of_subset_ball (b := 0) (c := 0) (beta := 0)
     (gamma := 0) hm aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
-    (fun _ _ => by simp) (fun _ _ => le_rfl) hΩ w.property
+    (fun _ _ => by simp) (fun _ _ => le_rfl) unitAnnulus_subset_ball w.property
   refine (le_of_eq ?_).trans h
   have := hb.pos
   congr 1
@@ -368,166 +312,523 @@ private theorem div_ten_mul_norm_sq_le_energyFormH1 {Ω : Opens E} (hΩ : (Ω : 
   ring
 
 /-- **The correction.** For coefficients `b`, uniformly elliptic and continuous on the closed unit
-ball, there is `ψ ∈ H¹₀` of the unit ball solving `-div (b ∇ψ) = div ((b - A) ∇Φ)`, with
+ball, there is `ψ ∈ H¹₀` of the annulus solving `-div (b ∇ψ) = div ((b - A) ∇Φ)`, with
 `‖ψ‖ ≤ (λ / 10)⁻¹ ‖(b - A) ∇Φ‖_{L²}`. -/
 private theorem exists_correction_of_uniformlyEllipticOn
     {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {κ lam Lam : ℝ} (hb : UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam)
     (hbc : ContinuousOn b (closedBall 0 1))
     (hH : ContinuousOn (correctionField b A κ) (closedBall 0 1)) :
-    ∃ ψ : W1p0 volume (unitBall (n := n)) 2,
-      (∀ v : W1p0 volume (unitBall (n := n)) 2,
-        energyFormH1 b 0 0 (ψ : W1p volume unitBall 2) (v : W1p volume unitBall 2) =
-          -∫ z in (unitBall (n := n) : Set E),
-            ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitBall 2) z⟫_ℝ) ∧
+    ∃ ψ : W1p0 volume (unitAnnulus (n := n)) 2,
+      (∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+        energyFormH1 b 0 0 (ψ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+          -∫ z in (unitAnnulus (n := n) : Set E),
+            ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitAnnulus 2) z⟫_ℝ) ∧
       ∀ M : ℝ, 0 ≤ M → (∀ z ∈ closedBall (0 : E) 1, ‖correctionField b A κ z‖ ≤ M) →
-        ‖ψ‖ ≤ 10 / lam * ((measureUnivNNReal (volume.restrict (unitBall (n := n) : Set E)) : ℝ) ^
+        ‖ψ‖ ≤ 10 / lam * ((measureUnivNNReal (volume.restrict (unitAnnulus (n := n) : Set E)) : ℝ) ^
           ((2 : ℝ≥0∞).toReal⁻¹) * M) := by
-  have hbD := hb.mono_set (ball_subset_closedBall : (unitBall (n := n) : Set E) ⊆ closedBall 0 1)
-  have hm := aestronglyMeasurable_restrict_of_subset_closedBall (Ω := unitBall)
-    ball_subset_closedBall hbc
-  have hHL : MemLp (correctionField b A κ) 2 (volume.restrict (unitBall (n := n) : Set E)) :=
+  have hbD := hb.mono_set unitAnnulus_subset_closedBall
+  have hm := aestronglyMeasurable_restrict_unitAnnulus hbc
+  have hHL : MemLp (correctionField b A κ) 2 (volume.restrict (unitAnnulus (n := n) : Set E)) :=
     hH.memLp_restrict_of_subset_isCompact (isCompact_closedBall 0 1)
-      unitBall.isOpen.measurableSet ball_subset_closedBall 2
+      unitAnnulus.isOpen.measurableSet unitAnnulus_subset_closedBall 2
   obtain ⟨ψ, hψ⟩ := hbD.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top hm
-    measure_ball_lt_top.ne hHL
+    volume_unitAnnulus_ne_top hHL
   refine ⟨ψ, hψ, fun M hM hHM => ?_⟩
   have := hb.pos
-  -- The `L²` norm of the field is at most `V M`, and `(λ / 10) ‖ψ‖² ≤ a(ψ, ψ) ≤ ‖H‖_{L²} ‖ψ‖`.
+  -- The `L²` norm of the field is at most `V M`; the energy estimate then gives
+  -- `(λ / 10) ‖ψ‖ ≤ ‖H‖_{L²}`.
   have hL2 : ‖hHL.toLp (correctionField b A κ)‖ ≤
-      (measureUnivNNReal (volume.restrict (unitBall (n := n) : Set E)) : ℝ) ^
+      (measureUnivNNReal (volume.restrict (unitAnnulus (n := n) : Set E)) : ℝ) ^
         ((2 : ℝ≥0∞).toReal⁻¹) * M := by
     refine Lp.norm_le_of_ae_bound hM ?_
-    filter_upwards [hHL.coeFn_toLp, ae_restrict_mem unitBall.isOpen.measurableSet] with z h1 h2
+    filter_upwards [hHL.coeFn_toLp, ae_restrict_mem unitAnnulus.isOpen.measurableSet]
+      with z h1 h2
     rw [h1]
-    exact hHM z (ball_subset_closedBall h2)
-  have hcoer := div_ten_mul_norm_sq_le_energyFormH1 subset_rfl hbD hm ψ
-  have henergy : energyFormH1 b 0 0 (ψ : W1p volume unitBall 2) (ψ : W1p volume unitBall 2)
-      ≤ ‖hHL.toLp (correctionField b A κ)‖ * ‖ψ‖ := by
-    rw [hψ ψ, ← divergenceForcing_toLp_apply hHL ψ]
-    exact (le_abs_self _).trans (norm_divergenceForcing_apply_le _ ψ)
-  have hX : lam / 10 * ‖ψ‖ ≤ (measureUnivNNReal (volume.restrict (unitBall (n := n) : Set E)) :
-      ℝ) ^ ((2 : ℝ≥0∞).toReal⁻¹) * M := by
-    rcases (norm_nonneg ψ).eq_or_lt with h0 | hpos
-    · rw [← h0, mul_zero]
-      positivity
-    · nlinarith [hcoer.trans henergy]
-  calc ‖ψ‖ = 10 / lam * (lam / 10 * ‖ψ‖) := by field_simp
-    _ ≤ _ := mul_le_mul_of_nonneg_left hX (by positivity)
+    exact hHM z (unitAnnulus_subset_closedBall h2)
+  have h := norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
+    (hbD.memLp_energyIntegrand_zero_zero hm) (by positivity : 0 < lam / 10)
+    (div_ten_mul_norm_sq_le_energyFormH1 hbD hm) (b := 0) (c := 0) (g := 0)
+    (ℓ := divergenceForcing (hHL.toLp (correctionField b A κ)))
+    (by rw [sub_zero]; exact ψ.property)
+    fun v => by rw [hψ v, divergenceForcing_toLp_apply]
+  rw [sub_zero, norm_zero, mul_zero, add_zero, Submodule.norm_coe] at h
+  calc ‖ψ‖ ≤ ‖hHL.toLp (correctionField b A κ)‖ / (lam / 10) :=
+        h.trans (div_le_div_of_nonneg_right (norm_divergenceForcing_le _) (by positivity))
+    _ = 10 / lam * ‖hHL.toLp (correctionField b A κ)‖ := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hL2 (by positivity)
 
-/-- **Lipschitz representatives vanish on the unit sphere.** If the gradient of `ψ ∈ H¹₀` of the
-unit ball is bounded by `M`, then `ψ` has a representative that is `M`-Lipschitz on the closed unit
-ball and vanishes on the unit sphere. -/
-private theorem exists_lipschitzOnWith_closedBall_of_ae_norm_gradient_le
-    (ψ : W1p0 volume (unitBall (n := n)) 2) {M : ℝ≥0}
-    (hM : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-      ‖W1p.gradient (ψ : W1p volume unitBall 2) z‖ ≤ M) :
-    ∃ ψ' : E → ℝ,
-      W1p.value (ψ : W1p volume unitBall 2) =ᵐ[volume.restrict (unitBall (n := n) : Set E)] ψ' ∧
-        LipschitzOnWith M ψ' (closedBall 0 1) ∧ ∀ z ∈ sphere (0 : E) 1, ψ' z = 0 := by
-  have hM' : ∀ x : E, ∀ᵐ z ∂volume, z ∈ (unitBall (n := n) : Set E) ∩ ball x 3 →
-      ‖W1p.gradient (ψ : W1p volume unitBall 2) z‖ ≤ M := fun x => by
-    filter_upwards [(ae_restrict_iff' unitBall.isOpen.measurableSet).1 hM] with z hz hzB
-    exact hz hzB.1
-  -- At each point `x` of the sphere, a representative vanishing at `x`, Lipschitz on `B(x, 3)`.
-  have hrep : ∀ x ∈ sphere (0 : E) 1, ∃ ψ' : E → ℝ,
-      W1p.value (ψ : W1p volume unitBall 2) =ᵐ[volume.restrict (unitBall (n := n) : Set E)] ψ' ∧
-        LipschitzOnWith M ψ' (closedBall 0 1) ∧ ψ' x = 0 := fun x hx => by
-    obtain ⟨ψ', hae, hLip, h0⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le
-      isClosed_closedBall ball_subset_closedBall ψ (x := x)
-      (by rw [closure_compl, interior_closedBall _ one_ne_zero]; simpa using hx.ge) three_pos
-      (hM' x)
-    refine ⟨ψ', hae, hLip.mono fun z hz => ?_, h0⟩
-    rw [mem_ball, dist_comm]
-    calc dist x z ≤ ‖x‖ + ‖z‖ := dist_le_norm_add_norm x z
-      _ < 3 := by rw [mem_sphere_zero_iff_norm.1 hx]; linarith [mem_closedBall_zero_iff.1 hz]
-  obtain ⟨ψ', hae, hLip, -⟩ := hrep (EuclideanSpace.single 0 1) (by simp)
-  refine ⟨ψ', hae, hLip, fun x hx => ?_⟩
-  obtain ⟨ψx, haex, hLipx, h0x⟩ := hrep x hx
-  -- Two representatives continuous on the closed ball agree there.
-  have hEq : EqOn ψ' ψx (closedBall 0 1) :=
-    (Measure.eqOn_open_of_ae_eq (μ := volume) (hae.symm.trans haex) isOpen_ball
-      (hLip.continuousOn.mono ball_subset_closedBall)
-      (hLipx.continuousOn.mono ball_subset_closedBall)).of_subset_closure hLip.continuousOn
-      hLipx.continuousOn ball_subset_closedBall (closure_ball 0 one_ne_zero).ge
-  rw [hEq (sphere_subset_closedBall hx), h0x]
+/-- **The `C^{1,β}` estimate on the annulus.** For exponents as in
+`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`, there is `C ≥ 0` such that for
+coefficients `b`, uniformly elliptic on the closed unit ball and `α`-Hölder there with constant at
+most one, every solution `w ∈ H¹₀` on the annulus of `-div (b ∇w) = f - div G`, with `G`
+`α`-Hölder with constant `K_G` on the closed unit ball and `f ∈ L^q`, has gradient bounded by
+`C (K_G + ‖f‖_{L^q} + ‖w‖)` almost everywhere. The annulus has smooth boundary
+(`TauCeti.exists_affineIsometryEquiv_graph_of_mem_frontier_annulus`), so this is the global
+estimate on a domain with `C^{1,α}` boundary. -/
+private theorem exists_ae_norm_gradient_le {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α)
+    (hα1 : α ≤ 1) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (lam Lam : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {w : W1p0 volume (unitAnnulus (n := n)) 2}
+      {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {G : E → E} {f : E → ℝ} {Kb KG : ℝ≥0},
+      UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam →
+      HolderOnWith Kb α (fun z => matrixBilinearForm (b z)) (closedBall 0 1) → (Kb : ℝ) ≤ 1 →
+      HolderOnWith KG α G (closedBall 0 1) →
+      MemLp f q (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (∀ φ : 𝓓(unitAnnulus (n := n), ℝ), energyFormH1 b 0 0 (w : W1p volume unitAnnulus 2)
+          (W1p.ofTestFunctionₗ volume unitAnnulus 2 φ) =
+        (∫ z in (unitAnnulus (n := n) : Set E), ⟪G z, ∇ (φ : E → ℝ) z⟫_ℝ) +
+          ∫ z in (unitAnnulus (n := n) : Set E), f z * φ z) →
+      ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+        ‖W1p.gradient (w : W1p volume unitAnnulus 2) z‖ ≤
+          C * (KG + (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+            ‖w‖) := by
+  obtain ⟨C, hC, H⟩ := exists_holderOnWith_gradient_closure_of_isBounded hβ hβ1 hβα hq hβq
+    (Ω := unitAnnulus (n := n)) (isBounded_ball.subset unitAnnulus_subset_ball)
+    (fun x hx => by
+      rw [coe_unitAnnulus] at hx
+      simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+          hα1) lam Lam 1
+  refine ⟨C, hC, fun {w b G f Kb KG} hb hbh hKb hG hf hw => ?_⟩
+  obtain ⟨g, hg, -, hgb⟩ := H (hb.mono_set closure_unitAnnulus_subset)
+    (hbh.mono closure_unitAnnulus_subset) hKb (hG.mono closure_unitAnnulus_subset) hf hw
+  filter_upwards [hg, ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z hz hzD
+  rw [hz]
+  exact hgb z (subset_closure hzD)
 
-/-- **The correction is small.** Fix an exponent `0 < α ≤ 1`, ellipticity constants and `κ`. There
-is `C ≥ 0` such that for every coefficient field `b`, uniformly elliptic on the closed unit ball
-with these constants and `α`-Hölder there with constant at most `η ≤ 1`, and every matrix `A` with
-`‖b - A‖ ≤ η` there, the correction `ψ ∈ H¹₀` of the unit ball of
-`exists_correction_of_uniformlyEllipticOn` has gradient bounded by `C η` almost everywhere, and a
-representative that is `C η`-Lipschitz on the closed unit ball and vanishes on the unit sphere.
-This is the global `C^{1,β}` estimate on the unit ball applied to the correction. -/
-private theorem exists_correction {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) {lam : ℝ} (hlam : 0 < lam)
-    (Lam κ : ℝ) :
+/-- A function `w ∈ H¹₀` of the annulus with gradient bounded by `L` has a representative that is
+`L`-Lipschitz on `B(ν, 3)`, which contains the closed unit ball, vanishes at the point `ν` of the
+unit sphere, and is therefore bounded by `2 L` on the closed unit ball. -/
+private theorem exists_lipschitzOnWith_of_ae_norm_gradient_le (ν : E) (hν : ‖ν‖ = 1) {L : ℝ}
+    (hL : 0 ≤ L) (w : W1p0 volume (unitAnnulus (n := n)) 2)
+    (hw : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (w : W1p volume unitAnnulus 2) z‖ ≤ L) :
+    ∃ w' : E → ℝ, W1p.value (w : W1p volume unitAnnulus 2) =ᵐ[volume.restrict
+        (unitAnnulus (n := n) : Set E)] w' ∧ LipschitzOnWith L.toNNReal w' (ball ν 3) ∧
+      w' ν = 0 ∧ ∀ z ∈ closedBall (0 : E) 1, |w' z| ≤ 2 * L := by
+  obtain ⟨w', hae, hLip, h0⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le
+    isClosed_closedBall unitAnnulus_subset_closedBall w (x := ν)
+    (by rw [closure_compl, interior_closedBall _ one_ne_zero]; simp [hν])
+    (by norm_num : (0 : ℝ) < 3) (M := L.toNNReal) (by
+      filter_upwards [(ae_restrict_iff' unitAnnulus.isOpen.measurableSet).1 hw] with z hz hzD
+      exact (hz hzD.1).trans (Real.le_coe_toNNReal _))
+  refine ⟨w', hae, hLip, h0, fun z hz => ?_⟩
+  have hzν : dist z ν ≤ 2 := (dist_le_norm_add_norm z ν).trans (by
+    rw [mem_closedBall_zero_iff] at hz
+    linarith)
+  have hd := hLip.dist_le_mul z (mem_ball.2 (by linarith)) ν (mem_ball_self (by norm_num))
+  rw [h0, dist_zero_right, Real.norm_eq_abs, Real.coe_toNNReal _ hL] at hd
+  nlinarith
+
+/-- **The correction of the barrier.** Fix a point `ν` of the unit sphere, an exponent
+`0 < α ≤ 1`, ellipticity constants and `κ`. There is `C ≥ 0` such that for every coefficient field
+`b`, uniformly elliptic on the closed unit ball with these constants and `α`-Hölder there with
+constant at most `η ≤ 1`, and every matrix `A` with `‖b - A‖ ≤ η` there, the correction
+`ψ ∈ H¹₀` of `exists_correction_of_uniformlyEllipticOn` has gradient bounded by `C η` almost
+everywhere, and a representative that is `C η`-Lipschitz on `B(ν, 3)`, vanishes at `ν`, and is
+bounded by `C η` on the closed unit ball. This combines the energy bound for `ψ` with the
+`C^{1,β}` estimate on the annulus. -/
+private theorem exists_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
+    {lam : ℝ} (hlam : 0 < lam) (Lam κ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
       {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Kb : ℝ≥0} {η : ℝ},
       UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam →
       HolderOnWith Kb α (fun z => matrixBilinearForm (b z)) (closedBall 0 1) → (Kb : ℝ) ≤ η →
       η ≤ 1 → (∀ z ∈ closedBall (0 : E) 1,
         ‖matrixBilinearForm (b z) - matrixBilinearForm A‖ ≤ η) →
-      ∃ ψ : W1p0 volume (unitBall (n := n)) 2, ∃ ψ' : E → ℝ,
-        (∀ v : W1p0 volume (unitBall (n := n)) 2,
-          energyFormH1 b 0 0 (ψ : W1p volume unitBall 2) (v : W1p volume unitBall 2) =
-            -∫ z in (unitBall (n := n) : Set E),
-              ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitBall 2) z⟫_ℝ) ∧
-        (∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-          ‖W1p.gradient (ψ : W1p volume unitBall 2) z‖ ≤ C * η) ∧
-        W1p.value (ψ : W1p volume unitBall 2) =ᵐ[volume.restrict (unitBall (n := n) : Set E)]
-          ψ' ∧ LipschitzOnWith (C * η).toNNReal ψ' (closedBall 0 1) ∧
-        ∀ z ∈ sphere (0 : E) 1, ψ' z = 0 := by
+      ∃ ψ : W1p0 volume (unitAnnulus (n := n)) 2, ∃ ψ' : E → ℝ,
+        (∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+          energyFormH1 b 0 0 (ψ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+            -∫ z in (unitAnnulus (n := n) : Set E),
+              ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitAnnulus 2) z⟫_ℝ) ∧
+        W1p.value (ψ : W1p volume unitAnnulus 2) =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+          ψ' ∧ LipschitzOnWith (C * η).toNNReal ψ' (ball ν 3) ∧ ψ' ν = 0 ∧
+        (∀ z ∈ closedBall (0 : E) 1, |ψ' z| ≤ C * η) ∧
+        ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+          ‖W1p.gradient (ψ : W1p volume unitAnnulus 2) z‖ ≤ C * η := by
   obtain ⟨K, B, hK, hB⟩ := exists_holderOnWith_gradient_gaussBarrier (n := n) κ hα1
-  have he₀ : ‖(EuclideanSpace.single 0 1 : E)‖ = 1 := by simp
-  obtain ⟨Kγ, hγK⟩ := exists_holderWith_fderiv_unitSphereGraph
-    (K := (ℝ ∙ (EuclideanSpace.single 0 1 : E))ᗮ) hα1
   set β : ℝ≥0 := min α (1 / 2)
   have hβ : 0 < β := lt_min hα (by norm_num)
   have hβ1 : β < 1 := (min_le_right _ _).trans_lt (by norm_num)
-  -- The global `C^{1,β}` estimate on the unit ball, with the sphere charts of one model space.
-  obtain ⟨C₀, hC₀, H⟩ := exists_holderOnWith_gradient_closure_of_isBounded (n := n) hβ hβ1
-    (min_le_left _ _) (q := ⊤) le_top (by simp [hβ1.le]) (Ω := unitBall) isBounded_ball
-    (fun x hx => by
-      rw [coe_unitBall, frontier_ball 0 one_ne_zero, mem_sphere_zero_iff_norm] at hx
-      obtain ⟨e, hex, hiff⟩ := exists_affineIsometryEquiv_unitSphereGraph_chart he₀ hx
-      exact ⟨e, unitSphereGraph, 1 / 4, 1 / 4, Kγ, hex, by norm_num, by norm_num,
-        unitSphereGraph_zero, contDiff_unitSphereGraph, hγK, hiff⟩) lam Lam 1
+  obtain ⟨κ', hκ', H⟩ := exists_ae_norm_gradient_le (n := n) hβ hβ1 (min_le_left _ _) hα1
+    (q := ⊤) le_top (by simp [hβ1.le]) lam Lam
   -- The volume factor in the `L²` bound of the correction field.
-  set V : ℝ := (measureUnivNNReal (volume.restrict (unitBall (n := n) : Set E)) : ℝ) ^
+  set V : ℝ := (measureUnivNNReal (volume.restrict (unitAnnulus (n := n) : Set E)) : ℝ) ^
     ((2 : ℝ≥0∞).toReal⁻¹)
   have : 0 ≤ V := by positivity
-  set C := C₀ * ((K + B) + 10 / lam * (V * B))
-  refine ⟨C, by positivity, fun {b A Kb η} hb hbh hKb hη1 hbA => ?_⟩
+  set C₁ := κ' * ((K + B) + 10 / lam * (V * B))
+  refine ⟨2 * C₁, by positivity, fun {b A Kb η} hb hbh hKb hη1 hbA => ?_⟩
   have hη : 0 ≤ η := Kb.coe_nonneg.trans hKb
   obtain ⟨hHh, hHb⟩ := holderOnWith_correctionField (κ := κ) hK hB hbh hKb hbA
   obtain ⟨ψ, hψ, hψn⟩ := exists_correction_of_uniformlyEllipticOn hb
     (continuousOn_of_continuousOn_matrixBilinearForm (hbh.continuousOn hα)) (hHh.continuousOn hα)
   have hψb := hψn (η * B) (by positivity) hHb
-  -- The estimate for the equation `-div (b ∇ψ) = -div (-(b - A) ∇Φ)`.
-  obtain ⟨g, hg, -, hgb⟩ := H (u := ψ) (a := b) (G := -correctionField b A κ) (f := 0)
-    (Ka := Kb) (KG := (η * (K + B)).toNNReal) (by rw [closure_unitBall]; exact hb)
-    (by rw [closure_unitBall]; exact hbh) (hKb.trans hη1)
-    (by rw [closure_unitBall]; exact hHh.neg) MemLp.zero (fun φ => by
-      rw [hψ ⟨W1p.ofTestFunctionₗ volume unitBall 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
+  -- The `C^{1,β}` estimate on the annulus for `-div (b ∇ψ) = -div (-(b - A) ∇Φ)`.
+  have hgrad := H (w := ψ) (b := b) (G := -correctionField b A κ) (f := 0)
+    (Kb := Kb) (KG := (η * (K + B)).toNNReal) hb hbh (hKb.trans hη1) hHh.neg MemLp.zero
+    (fun φ => by
+      rw [hψ ⟨W1p.ofTestFunctionₗ volume unitAnnulus 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
       simp only [Pi.neg_apply, inner_neg_left, integral_neg, Pi.zero_apply, zero_mul,
         integral_zero, add_zero]
       congr 1
       refine integral_congr_ae ?_
       filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 φ] with z hz
       rw [W1p.gradient_ofTestFunctionₗ, hz])
-  have hgrad : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-      ‖W1p.gradient (ψ : W1p volume unitBall 2) z‖ ≤ C * η := by
-    filter_upwards [hg, ae_restrict_mem unitBall.isOpen.measurableSet] with z hz hzB
-    rw [hz]
-    refine (hgb z (subset_closure hzB)).trans ?_
+  have hC₁ : 0 ≤ C₁ * η := mul_nonneg (by positivity) hη
+  have hgrad' : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (ψ : W1p volume unitAnnulus 2) z‖ ≤ C₁ * η := by
+    filter_upwards [hgrad] with z hz
+    refine hz.trans ?_
     rw [Real.coe_toNNReal _ (by positivity), eLpNorm_zero, ENNReal.toReal_zero, add_zero]
-    calc C₀ * (η * (K + B) + ‖ψ‖) ≤ C₀ * (η * (K + B) + 10 / lam * (V * (η * B))) := by gcongr
-      _ = C * η := by ring
-  obtain ⟨ψ', hae, hLip, h0⟩ := exists_lipschitzOnWith_closedBall_of_ae_norm_gradient_le ψ
-    (M := (C * η).toNNReal) (by
-      filter_upwards [hgrad] with z hz
-      exact hz.trans (Real.le_coe_toNNReal _))
-  exact ⟨ψ, ψ', hψ, hgrad, hae, hLip, h0⟩
+    calc κ' * (η * (K + B) + ‖ψ‖) ≤ κ' * (η * (K + B) + 10 / lam * (V * (η * B))) := by
+          gcongr
+      _ = C₁ * η := by ring
+  obtain ⟨ψ', hae, hLip, h0, hbd⟩ := exists_lipschitzOnWith_of_ae_norm_gradient_le ν hν hC₁ ψ hgrad'
+  refine ⟨ψ, ψ', hψ, hae, hLip.weaken (Real.toNNReal_le_toNNReal (by linarith)), h0,
+    fun z hz => (hbd z hz).trans_eq (by ring), ?_⟩
+  filter_upwards [hgrad'] with z hz
+  linarith
+
+/-- The exponent `q / 2` of the mass coefficient, for `q > max 2 (n + 1)`: it is finite, larger than
+one, and larger than the dual Sobolev exponent `2 (n + 1) / (n + 3)`, so that `L^{q/2}` functions
+act on `H¹₀`. -/
+theorem coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt {q : ℝ≥0∞} (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal) :
+    ((q / 2).toNNReal : ℝ≥0∞) = q / 2 ∧ 1 < (q / 2).toNNReal ∧
+      (Module.finrank ℝ E : ℝ) * (2 - (q / 2).toNNReal) < 2 * (q / 2).toNNReal := by
+  have hq0 : 0 < q.toReal := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  have hqtop : q ≠ ⊤ := (ENNReal.toReal_pos_iff.1 hq0).2.ne
+  have hq2r : 2 < q.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.ofNat_ne_top hqtop).2 hq2
+  have hr : (((q / 2).toNNReal : ℝ≥0) : ℝ) = q.toReal / 2 := by
+    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_div, ENNReal.toReal_ofNat]
+  refine ⟨ENNReal.coe_toNNReal (ENNReal.div_ne_top hqtop two_ne_zero), ?_, ?_⟩
+  · rw [← NNReal.coe_lt_coe, hr, NNReal.coe_one]
+    linarith
+  · rw [hr, finrank_euclideanSpace_fin]
+    push_cast
+    exact mul_two_sub_lt_two_mul_of_lt_two_mul (by positivity) (by linarith) (by linarith)
+
+/-- The cast form `card (Fin (n + 1)) < q` of `n + 1 < q`, as the comparison principle and the
+Sobolev embedding state it. -/
+private theorem card_fin_lt_toReal {q : ℝ≥0∞} (hqn : (n : ℝ) + 1 < q.toReal) :
+    ((Fintype.card (Fin (n + 1)) : ℕ) : ℝ) < q.toReal := by
+  rw [Fintype.card_fin]; push_cast; exact hqn
+
+/-- For `c ∈ L^{q/2}` of the annulus, `q > max 2 (n + 1)`, an essentially bounded `u` and
+`v ∈ H¹₀` of the annulus, the mass pairing `c u v` is integrable. -/
+private theorem integrable_mul_mul_value {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal)
+    {c u : E → ℝ} (hc : MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (hu : MemLp u ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (v : W1p0 volume (unitAnnulus (n := n)) 2) :
+    Integrable (fun z => c z * u z * W1p.value (v : W1p volume unitAnnulus 2) z)
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
+  have hcu : MemLp (fun z => c z * u z) ((q / 2).toNNReal)
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+    rw [hr]
+    exact hc.fun_mul hu
+  exact W1p0.integrable_mul_value_of_memLp volume_unitAnnulus_ne_top hr1 hrn hcu v
+
+/-- On the annulus, for `q > max 2 (n + 1)`, there is `V ≥ 0` with
+`‖f + h‖_{L^{q/2}} ≤ V ‖f‖_{L^q} + ‖h‖_{L^{q/2}}` for all `f ∈ L^q` and `h ∈ L^{q/2}`. -/
+private theorem exists_toReal_eLpNorm_add_le {q : ℝ≥0∞} (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal) :
+    ∃ V : ℝ, 0 ≤ V ∧ ∀ {f h : E → ℝ},
+      MemLp f q (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      MemLp h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (eLpNorm (fun z => f z + h z) (q / 2)
+        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal ≤
+        V * (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+          (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal := by
+  have hq0 : 0 < q.toReal := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  obtain ⟨hr, hr1, -⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
+  have hq2le : (1 : ℝ≥0∞) ≤ q / 2 := by
+    rw [← hr]
+    exact_mod_cast hr1.le
+  set μ := volume.restrict (unitAnnulus (n := n) : Set E)
+  have hVt : μ univ ^ (1 / (q / 2).toReal - 1 / q.toReal) ≠ ⊤ := by
+    refine ENNReal.rpow_ne_top_of_nonneg ?_ (measure_ne_top _ _)
+    rw [ENNReal.toReal_div, ENNReal.toReal_ofNat, sub_nonneg]
+    exact one_div_le_one_div_of_le (half_pos hq0) (half_le_self hq0.le)
+  refine ⟨(μ univ ^ (1 / (q / 2).toReal - 1 / q.toReal)).toReal, ENNReal.toReal_nonneg,
+    fun {f h} hf hh => ?_⟩
+  have hfq : MemLp f (q / 2) μ := hf.mono_exponent ENNReal.half_le_self
+  -- Minkowski's inequality in `L^{q/2}`, then Hölder's inequality `‖f‖_{q/2} ≤ V ‖f‖_q`.
+  calc (eLpNorm (fun z => f z + h z) (q / 2) μ).toReal
+      ≤ (eLpNorm f (q / 2) μ + eLpNorm h (q / 2) μ).toReal :=
+        ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfq.eLpNorm_ne_top, hh.eLpNorm_ne_top⟩)
+          (eLpNorm_add_le (f := f) (g := h) hq2le)
+    _ = (eLpNorm f (q / 2) μ).toReal + (eLpNorm h (q / 2) μ).toReal :=
+        ENNReal.toReal_add hfq.eLpNorm_ne_top hh.eLpNorm_ne_top
+    _ ≤ _ := by
+        gcongr
+        calc (eLpNorm f (q / 2) μ).toReal
+            ≤ (eLpNorm f q μ * μ univ ^ (1 / (q / 2).toReal - 1 / q.toReal)).toReal :=
+              ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hVt)
+                (eLpNorm_le_eLpNorm_mul_rpow_measure_univ ENNReal.half_le_self
+                  hf.aestronglyMeasurable)
+          _ = _ := by rw [ENNReal.toReal_mul, mul_comm]
+
+/-- **The solution with a nonnegative datum in `L^q + L^{q/2}`.** Fix ellipticity constants and
+an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that for coefficients `b`, uniformly
+elliptic and continuous on the closed unit ball, and nonnegative `f ∈ L^q`, `h ∈ L^{q/2}` of the
+annulus, the solution `χ ∈ H¹₀` of `-div (b ∇χ) = -(f + h)` on the annulus is nonpositive and has
+`‖χ‖ ≤ C (‖f‖_{L^q} + ‖h‖_{L^{q/2}})`. -/
+private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal)
+    {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f h : E → ℝ},
+      UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam → ContinuousOn b (closedBall 0 1) →
+      MemLp f q (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), 0 ≤ f z) →
+      MemLp h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), 0 ≤ h z) →
+      ∃ χ : W1p0 volume (unitAnnulus (n := n)) 2,
+        (∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+          energyFormH1 b 0 0 (χ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+            -∫ z in (unitAnnulus (n := n) : Set E),
+              (f z + h z) * W1p.value (v : W1p volume unitAnnulus 2) z) ∧
+        (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+          W1p.value (χ : W1p volume unitAnnulus 2) z ≤ 0) ∧
+        ‖χ‖ ≤ C * ((eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+          (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
+  obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1 hrn
+  obtain ⟨V, hV, HV⟩ := exists_toReal_eLpNorm_add_le (n := n) hq2 hqn
+  refine ⟨10 / lam * CP * (V + 1), by positivity, fun {b f h} hb hbc hf hf0 hh hh0 => ?_⟩
+  have hbD := hb.mono_set unitAnnulus_subset_closedBall
+  have hm := aestronglyMeasurable_restrict_unitAnnulus hbc
+  have hF : MemLp (fun z => f z + h z) ((q / 2).toNNReal)
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+    rw [hr]
+    exact (hf.mono_exponent ENNReal.half_le_self).add hh
+  obtain ⟨χ, hχ, -⟩ := hbD.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp (c := 0)
+    (gamma := 0) hm aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hfin hr1
+    (by simpa using hrn) hF.neg
+  have hχ' : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+      energyFormH1 b 0 0 (χ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+        -∫ z in (unitAnnulus (n := n) : Set E),
+          (f z + h z) * W1p.value (v : W1p volume unitAnnulus 2) z :=
+    fun v => by
+      rw [hχ v, ← integral_neg]
+      simp only [Pi.neg_apply, neg_mul]
+  have hcoer := div_ten_mul_norm_sq_le_energyFormH1 hbD hm
+  -- `χ ≤ 0`, since `-div (b ∇χ) = -(f + h) ≤ 0` and `χ` vanishes on the boundary.
+  have hneg : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      W1p.value (χ : W1p volume unitAnnulus 2) z ≤ 0 :=
+    value_nonpos_of_energyFormH1_nonpos (W1p.posPart_mem_w1p0Submodule (by norm_num) χ.property)
+      (C := lam / 10) (by positivity) hcoer fun v hv => by
+        rw [hχ' v, neg_nonpos]
+        exact integral_nonneg_of_ae (by
+          filter_upwards [hf0, hh0, hv] with z h1 h2 h3
+          positivity)
+  -- The energy bound `(λ / 10) ‖χ‖² ≤ -∫ (f + h) χ ≤ C_P ‖f + h‖_{L^{q/2}} ‖χ‖`.
+  have hen : lam / 10 * ‖χ‖ ^ 2 ≤ CP * (eLpNorm (fun z => f z + h z) ((q / 2).toNNReal)
+      (volume.restrict (unitAnnulus (n := n) : Set E))).toReal * ‖χ‖ := by
+    refine (hcoer χ).trans ?_
+    rw [hχ' χ]
+    exact (neg_le_abs _).trans ((Real.norm_eq_abs _).symm.trans_le (HP hF χ))
+  rw [hr] at hen
+  have hFn := HV hf hh
+  refine ⟨χ, hχ', hneg, ?_⟩
+  set a := (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  set e := (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  calc ‖χ‖ ≤ CP * (eLpNorm (fun z => f z + h z) (q / 2)
+        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal / (lam / 10) :=
+        le_div_of_mul_sq_le_mul (by positivity) (by positivity) (norm_nonneg χ) hen
+    _ = 10 / lam * (CP * (eLpNorm (fun z => f z + h z) (q / 2)
+        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by field_simp
+    _ ≤ 10 / lam * CP * (V + 1) * (a + e) := by
+        rw [mul_assoc (10 / lam * CP), ← mul_assoc (10 / lam)]
+        gcongr
+        nlinarith [hFn, (by positivity : 0 ≤ V * e), (by positivity : 0 ≤ a)]
+
+/-- **The correction for the drift and the mass.** Fix a point `ν` of the unit sphere, an exponent
+`0 < α < 1`, ellipticity constants and an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that
+for every coefficient field `b`, uniformly elliptic on the closed unit ball with these constants
+and `α`-Hölder there with constant at most one, every nonnegative `f ∈ L^q` of the annulus and
+every nonnegative `h ∈ L^{q/2}` of the annulus with Morrey norm `‖h‖_{L^{1, n + α}} ≤ K_h`, the
+solution `χ ∈ H¹₀` of `-div (b ∇χ) = -(f + h)` on the annulus is nonpositive, has gradient bounded
+by `L = C (‖f‖_{L^q} + ‖h‖_{L^{q/2}} + K_h)` almost everywhere, and has a representative that is
+`L`-Lipschitz on `B(ν, 3)`, vanishes at `ν` and is bounded by `2 L` on the closed unit ball. -/
+private theorem exists_drift_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ≥0} (hα : 0 < α)
+    (hα1 : α < 1) {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal) {lam : ℝ}
+    (hlam : 0 < lam) (Lam : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Kb Kh : ℝ≥0}
+      {f h : E → ℝ},
+      UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam →
+      HolderOnWith Kb α (fun z => matrixBilinearForm (b z)) (closedBall 0 1) → (Kb : ℝ) ≤ 1 →
+      MemLp f q (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), 0 ≤ f z) →
+      MemLp h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), 0 ≤ h z) →
+      morreyNormPow volume (unitAnnulus (n := n) : Set E) 1 (n + α) h ≤ Kh →
+      ∃ χ : W1p0 volume (unitAnnulus (n := n)) 2, ∃ χ' : E → ℝ,
+        (∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+          energyFormH1 b 0 0 (χ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+            -∫ z in (unitAnnulus (n := n) : Set E),
+              (f z + h z) * W1p.value (v : W1p volume unitAnnulus 2) z) ∧
+        (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+          W1p.value (χ : W1p volume unitAnnulus 2) z ≤ 0) ∧
+        (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+          ‖W1p.gradient (χ : W1p volume unitAnnulus 2) z‖ ≤
+            C * ((eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+              (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+              Kh)) ∧
+        W1p.value (χ : W1p volume unitAnnulus 2) =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+          χ' ∧ LipschitzOnWith (C * ((eLpNorm f q
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + (eLpNorm h (q / 2)
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + Kh)).toNNReal χ'
+            (ball ν 3) ∧ χ' ν = 0 ∧
+        ∀ z ∈ closedBall (0 : E) 1, |χ' z| ≤ 2 * (C * ((eLpNorm f q
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + (eLpNorm h (q / 2)
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + Kh)) := by
+  have hq0 : 0 < q.toReal := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  have hδ : 0 < 1 - ((n : ℝ) + 1) / q.toReal := by rw [sub_pos, div_lt_one hq0]; exact hqn
+  set β : ℝ≥0 := min α (1 - ((n : ℝ) + 1) / q.toReal).toNNReal
+  have hβ : 0 < β := lt_min hα (Real.toNNReal_pos.2 hδ)
+  have hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal :=
+    (NNReal.coe_le_coe.2 (min_le_right _ _)).trans (Real.coe_toNNReal _ hδ.le).le
+  -- Morrey's `C^{1,β}` estimate on the annulus, which has smooth boundary.
+  obtain ⟨κ', hκ', H⟩ := exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le
+    hβ (min_le_left _ _) hα1 hq2.le hβq (Ω := unitAnnulus (n := n))
+    (isBounded_ball.subset unitAnnulus_subset_ball)
+    (fun x hx => by
+      rw [coe_unitAnnulus] at hx
+      simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+          hα1.le) lam Lam 1
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
+  obtain ⟨C₀, hC₀, H₀⟩ := exists_nonpos_solution (n := n) hq2 hqn hlam Lam
+  set C₁ := κ' * (1 + C₀)
+  refine ⟨C₁, by positivity, fun {b Kb Kh f h} hb hbh hKb hf hf0 hh hh0 hhM => ?_⟩
+  obtain ⟨χ, hχ', hneg, hχn⟩ := H₀ hb
+    (continuousOn_of_continuousOn_matrixBilinearForm (hbh.continuousOn hα)) hf hf0 hh hh0
+  have hfq : MemLp f (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) :=
+    hf.mono_exponent ENNReal.half_le_self
+  -- Morrey's `C^{1,β}` estimate on the annulus for `-div (b ∇χ) = -f - h`.
+  have hint : ∀ {k : E → ℝ}, MemLp k (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      ∀ φ : 𝓓(unitAnnulus (n := n), ℝ), Integrable (fun z => k z * φ z)
+        (volume.restrict (unitAnnulus (n := n) : Set E)) := fun {k} hk φ => by
+    refine (W1p0.integrable_mul_value_of_memLp hfin hr1 hrn (by rw [hr]; exact hk)
+      ⟨W1p.ofTestFunctionₗ volume unitAnnulus 2 φ,
+        W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩).congr ?_
+    filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ] with z hz
+    rw [hz]
+  obtain ⟨g, hg, -, hgb⟩ := H (u := χ) (a := b) (G := 0) (f := fun z => -f z)
+    (h := fun z => -h z) (Ka := Kb) (KG := 0) (Kh := Kh)
+    (hb.mono_set closure_unitAnnulus_subset) (hbh.mono closure_unitAnnulus_subset) hKb
+    (HolderWith.zero.holderOnWith _) hf.neg hh.aestronglyMeasurable.neg
+    (morreyNormPow_neg.trans_le hhM) (fun φ => by
+      rw [hχ' ⟨W1p.ofTestFunctionₗ volume unitAnnulus 2 φ,
+        W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
+      simp only [Pi.zero_apply, inner_zero_left, integral_zero, zero_add]
+      rw [← integral_add (hint (k := fun z => -f z) hfq.neg φ) (hint (k := fun z => -h z) hh.neg φ),
+        ← integral_neg]
+      refine integral_congr_ae ?_
+      filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) φ] with z hz
+      simp only [hz]
+      ring)
+  set a := (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  set e := (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  have hgrad : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (χ : W1p volume unitAnnulus 2) z‖ ≤ C₁ * (a + e + Kh) := by
+    filter_upwards [hg, ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z hz hzD
+    rw [hz]
+    refine (hgb z (subset_closure hzD)).trans ?_
+    have ha : (eLpNorm (fun z => -f z) q
+        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal = a := by
+      simp only [a]
+      exact congrArg ENNReal.toReal (eLpNorm_neg f q _)
+    rw [ha, NNReal.coe_zero, zero_add]
+    -- `κ' (a + K_h + C₀ (a + e)) ≤ κ' (1 + C₀) (a + e + K_h)`.
+    calc κ' * (a + Kh + ‖χ‖) ≤ κ' * (a + Kh + C₀ * (a + e)) := by gcongr
+      _ ≤ C₁ * (a + e + Kh) := by
+        rw [mul_assoc]
+        gcongr
+        nlinarith [(by positivity : 0 ≤ e), (by positivity : 0 ≤ C₀ * (Kh : ℝ))]
+  obtain ⟨χ', hae, hLip, h0, hbd⟩ := exists_lipschitzOnWith_of_ae_norm_gradient_le ν hν
+    (by positivity) χ hgrad
+  exact ⟨χ, χ', hχ', hneg, hgrad, hae, hLip, h0, hbd⟩
+
+/-- **The correction for a drift and a mass coefficient.** In the setting of
+`exists_drift_correction`, fix `B ≥ 0`. There is `C ≥ 0` such that for every drift `β ∈ L^q` and
+every mass coefficient `0 ≤ c ∈ L^{q/2}` of the annulus with Morrey norm `‖c‖_{L^{1, n + α}} ≤ K_c`,
+the correction `χ` for the weight `(B + 2) |β| + 2 c` has the conclusions of
+`exists_drift_correction` with `L = C (B + 2) (‖β‖_{L^q} + ‖c‖_{L^{q/2}} + K_c)`. -/
+private theorem exists_drift_mass_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ≥0} (hα : 0 < α)
+    (hα1 : α < 1) {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal) {lam : ℝ}
+    (hlam : 0 < lam) (Lam : ℝ) {B : ℝ} (hB0 : 0 ≤ B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Kb Kc : ℝ≥0} {β : E → E}
+      {c : E → ℝ},
+      UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam →
+      HolderOnWith Kb α (fun z => matrixBilinearForm (b z)) (closedBall 0 1) → (Kb : ℝ) ≤ 1 →
+      MemLp β q (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      (∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ c z) →
+      morreyNormPow volume (unitAnnulus (n := n) : Set E) 1 (n + α) c ≤ Kc →
+      ∃ χ : W1p0 volume (unitAnnulus (n := n)) 2, ∃ χ' : E → ℝ,
+        (∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+          energyFormH1 b 0 0 (χ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+            -∫ z in (unitAnnulus (n := n) : Set E),
+              ((B + 2) * ‖β z‖ + 2 * c z) * W1p.value (v : W1p volume unitAnnulus 2) z) ∧
+        (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+          W1p.value (χ : W1p volume unitAnnulus 2) z ≤ 0) ∧
+        (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+          ‖W1p.gradient (χ : W1p volume unitAnnulus 2) z‖ ≤
+            C * (B + 2) * ((eLpNorm β q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+              (eLpNorm c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+              Kc)) ∧
+        W1p.value (χ : W1p volume unitAnnulus 2) =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+          χ' ∧ LipschitzOnWith (C * (B + 2) * ((eLpNorm β q
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + (eLpNorm c (q / 2)
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + Kc)).toNNReal χ'
+            (ball ν 3) ∧ χ' ν = 0 ∧
+        ∀ z ∈ closedBall (0 : E) 1, |χ' z| ≤ 2 * (C * (B + 2) * ((eLpNorm β q
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + (eLpNorm c (q / 2)
+            (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + Kc)) := by
+  obtain ⟨C₂, hC₂, Hχ⟩ := exists_drift_correction (n := n) ν hν hα hα1 hq2 hqn hlam Lam
+  refine ⟨C₂, hC₂, fun {b Kb Kc β c} hb hbh hKb hβ hcq hc0 hcM => ?_⟩
+  have hf : MemLp (fun z => (B + 2) * ‖β z‖) q
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := hβ.norm.const_mul (B + 2)
+  set Nβ := (eLpNorm β q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  set Nc := (eLpNorm c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  -- The weight has `L^q`, `L^{q/2}` and Morrey norms `(B + 2) ‖β‖_{L^q}`, `2 ‖c‖_{L^{q/2}}` and at
+  -- most `2 K_c`.
+  have hsmul : (fun z => 2 * c z) = (2 : ℝ) • c := funext fun z => (smul_eq_mul _ _).symm
+  have hNβ : (eLpNorm (fun z => (B + 2) * ‖β z‖) q
+      (volume.restrict (unitAnnulus (n := n) : Set E))).toReal = (B + 2) * Nβ := by
+    rw [show (fun z => (B + 2) * ‖β z‖) = (B + 2) • fun z => ‖β z‖ from
+        funext fun z => (smul_eq_mul _ _).symm, eLpNorm_const_smul,
+      eLpNorm_norm _ hβ.aestronglyMeasurable, ENNReal.toReal_mul,
+      toReal_eNorm, Real.norm_of_nonneg (by positivity)]
+  have hNc : (eLpNorm (fun z => 2 * c z) (q / 2)
+      (volume.restrict (unitAnnulus (n := n) : Set E))).toReal = 2 * Nc := by
+    rw [hsmul, eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
+      Real.norm_of_nonneg zero_le_two]
+  have hfn : C₂ * ((eLpNorm (fun z => (B + 2) * ‖β z‖) q
+      (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + (eLpNorm (fun z => 2 * c z)
+        (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+        ((2 * Kc : ℝ≥0) : ℝ)) ≤ C₂ * (B + 2) * (Nβ + Nc + Kc) := by
+    rw [hNβ, hNc, NNReal.coe_mul, NNReal.coe_two, mul_assoc]
+    have hNc0 : 0 ≤ Nc := ENNReal.toReal_nonneg
+    gcongr C₂ * ?_
+    nlinarith [mul_nonneg hB0 hNc0, mul_nonneg hB0 Kc.coe_nonneg, Kc.coe_nonneg]
+  have hM : morreyNormPow volume (unitAnnulus (n := n) : Set E) 1 (n + α) (fun z => 2 * c z) ≤
+      ((2 * Kc : ℝ≥0) : ℝ≥0∞) := by
+    rw [hsmul, morreyNormPow_smul zero_le_one, ENNReal.rpow_one, ENNReal.coe_mul]
+    gcongr
+    rw [Real.eNorm_eq_ofReal zero_le_two, ENNReal.ofReal_ofNat, ENNReal.coe_ofNat]
+  obtain ⟨χ, χ', hχ, hχ0, hχg, hχae, hχLip, hχ0', hχb⟩ := Hχ hb hbh hKb hf
+    (ae_of_all _ fun z => by positivity) (hcq.const_mul 2)
+    ((ae_restrict_iff' unitAnnulus.isOpen.measurableSet).2 (ae_of_all _ fun z hz =>
+      mul_nonneg zero_le_two (hc0 z hz))) hM
+  refine ⟨χ, χ', hχ, hχ0, ?_, hχae, hχLip.weaken (Real.toNNReal_le_toNNReal hfn), hχ0',
+    fun z hz => (hχb z hz).trans (by linarith)⟩
+  filter_upwards [hχg] with z hz using hz.trans hfn
 
 /-! ### The comparison -/
 
@@ -536,24 +837,26 @@ has for the frozen matrix `A`. -/
 private theorem energyFormH1_add_correction {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ}
     (hcb : MemLp (fun z => energyIntegrand (b z) ((0 : E → E) z) ((0 : E → ℝ) z)) ⊤
-      (volume.restrict (unitBall (n := n) : Set E)))
-    {W : W1p volume (unitBall (n := n)) 2}
-    (hWg : W1p.gradient W =ᵐ[volume.restrict (unitBall (n := n) : Set E)] ∇ (gaussBarrier κ))
-    {ψ : W1p volume (unitBall (n := n)) 2}
-    (hψ : ∀ v : W1p0 volume (unitBall (n := n)) 2,
-      energyFormH1 b 0 0 ψ (v : W1p volume unitBall 2) =
-        -∫ z in (unitBall (n := n) : Set E),
-          ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitBall 2) z⟫_ℝ)
-    (v : W1p0 volume (unitBall (n := n)) 2) :
-    energyFormH1 b 0 0 (W + ψ) (v : W1p volume unitBall 2) =
-      energyFormH1 (fun _ => A) 0 0 W (v : W1p volume unitBall 2) := by
-  have hcA := memLp_energyIntegrand_const_zero_zero (mu := volume) (Omega := unitBall (n := n)) A
-  have hsub := energyFormH1_sub hcb hcA W (v : W1p volume unitBall 2)
+      (volume.restrict (unitAnnulus (n := n) : Set E)))
+    {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWg : W1p.gradient W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+      ∇ (gaussBarrier κ))
+    {ψ : W1p volume (unitAnnulus (n := n)) 2}
+    (hψ : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+      energyFormH1 b 0 0 ψ (v : W1p volume unitAnnulus 2) =
+        -∫ z in (unitAnnulus (n := n) : Set E),
+          ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitAnnulus 2) z⟫_ℝ)
+    (v : W1p0 volume (unitAnnulus (n := n)) 2) :
+    energyFormH1 b 0 0 (W + ψ) (v : W1p volume unitAnnulus 2) =
+      energyFormH1 (fun _ => A) 0 0 W (v : W1p volume unitAnnulus 2) := by
+  have hcA := memLp_energyIntegrand_const_zero_zero (mu := volume)
+    (Omega := unitAnnulus (n := n)) A
+  have hsub := energyFormH1_sub hcb hcA W (v : W1p volume unitAnnulus 2)
   simp only [sub_self] at hsub
   -- The energy of `W` for `b - A` is the pairing of the correction field with `∇v`.
-  have hpair : energyFormH1 (b - fun _ => A) 0 0 W (v : W1p volume unitBall 2) =
-      ∫ z in (unitBall (n := n) : Set E),
-        ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitBall 2) z⟫_ℝ := by
+  have hpair : energyFormH1 (b - fun _ => A) 0 0 W (v : W1p volume unitAnnulus 2) =
+      ∫ z in (unitAnnulus (n := n) : Set E),
+        ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitAnnulus 2) z⟫_ℝ := by
     rw [energyFormH1_zero_zero_eq_setIntegral]
     refine integral_congr_ae ?_
     filter_upwards [hWg] with z hz
@@ -575,802 +878,573 @@ private theorem gaussBarrier_le_one {κ : ℝ} (hκ : 0 ≤ κ) (z : E) : gaussB
   rw [gaussBarrier]
   linarith
 
-/-- The comparison function `s₀ + θ (W + ψ)` on the annulus, for a Sobolev representative `W` of
-the Gaussian barrier `Φ` and the correction `ψ` on the unit ball, is almost everywhere
-`s₀ + θ (Φ + ψ)`, and its gradient is almost everywhere `θ (∇Φ + ∇ψ)`. -/
-private theorem value_gradient_smul_restrictL_add_add_const_ae {κ : ℝ}
-    {W : W1p volume (unitBall (n := n)) 2}
-    (hWv : W1p.value W =ᵐ[volume.restrict (unitBall (n := n) : Set E)] gaussBarrier κ)
-    (hWg : W1p.gradient W =ᵐ[volume.restrict (unitBall (n := n) : Set E)] ∇ (gaussBarrier κ))
-    (θ : ℝ) (ψ : W1p volume (unitBall (n := n)) 2) (s₀ : ℝ) :
-    (W1p.value (θ • W1p.restrictL unitAnnulus_le_unitBall (W + ψ) + W1p.const s₀)
-        =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => θ * (gaussBarrier κ z + W1p.value ψ z) + s₀) ∧
-    W1p.gradient (θ • W1p.restrictL unitAnnulus_le_unitBall (W + ψ) + W1p.const s₀)
-        =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => θ • (∇ (gaussBarrier κ) z + W1p.gradient ψ z) := by
-  have hsub {p : E → Prop} (h : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E), p z) :
-      ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), p z :=
-    ae_restrict_of_ae_restrict_of_subset unitAnnulus_subset_ball h
-  constructor
-  · filter_upwards [W1p.value_add_const_ae (θ • W1p.restrictL unitAnnulus_le_unitBall (W + ψ)) s₀,
-      W1p.value_smul_ae θ (W1p.restrictL unitAnnulus_le_unitBall (W + ψ)),
-      W1p.value_restrictL_ae unitAnnulus_le_unitBall (W + ψ), hsub (W1p.value_add_ae W ψ),
-      hsub hWv] with z e1 e2 e3 e4 e5
-    simp only [e1, e2, Pi.smul_apply, smul_eq_mul, e3, e4, Pi.add_apply, e5]
-  · rw [W1p.gradient_add_const]
-    filter_upwards [W1p.gradient_smul_ae θ (W1p.restrictL unitAnnulus_le_unitBall (W + ψ)),
-      W1p.gradient_restrictL_ae unitAnnulus_le_unitBall (W + ψ),
-      hsub (W1p.gradient_add_ae W ψ), hsub hWg] with z e1 e2 e3 e4
-    simp only [e1, Pi.smul_apply, e2, e3, Pi.add_apply, e4]
+/-- The value of the corrected barrier `θ (W + ψ + χ) + s₀` on the annulus. -/
+private theorem value_smul_add_add_const_ae {κ : ℝ} {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWv : W1p.value W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] gaussBarrier κ)
+    (θ : ℝ) (ψ χ : W1p volume (unitAnnulus (n := n)) 2) (s₀ : ℝ) :
+    W1p.value (θ • (W + ψ + χ) + W1p.const s₀) =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+      fun z => θ * (gaussBarrier κ z + W1p.value ψ z + W1p.value χ z) + s₀ := by
+  filter_upwards [W1p.value_add_const_ae (θ • (W + ψ + χ)) s₀, W1p.value_smul_ae θ (W + ψ + χ),
+    W1p.value_add_ae (W + ψ) χ, W1p.value_add_ae W ψ, hWv] with z e1 e2 e3 e4 e5
+  simp only [e1, e2, Pi.smul_apply, smul_eq_mul, e3, Pi.add_apply, e4, e5]
 
-/-- **The lower-order terms at the corrected barrier.** For a drift `‖β‖ ≤ δ`, a mass coefficient
-`0 ≤ c ≤ γ` with `c s₀ ≤ 0`, and `|ψ|`, `‖∇ψ‖` and `‖∇Φ‖` bounded by `Ψ`, the lower-order terms
-of `s₀ + θ (Φ + ψ)`, `θ ≥ 0`, are at most `θ (δ + γ) (1 + 2 Ψ)`. -/
-private theorem inner_add_mul_le {κ δ γ Ψ θ s₀ : ℝ} (hκ : 0 ≤ κ) (hθ : 0 ≤ θ) {β ζ : E}
-    {c ψ : ℝ} {z : E} (hβ : ‖β‖ ≤ δ) (hc0 : 0 ≤ c) (hcγ : c ≤ γ) (hcs : c * s₀ ≤ 0)
-    (hψ : |ψ| ≤ Ψ) (hζ : ‖ζ‖ ≤ Ψ) (hΦ : ‖∇ (gaussBarrier κ) z‖ ≤ Ψ) :
-    ⟪β, θ • (∇ (gaussBarrier κ) z + ζ)⟫_ℝ + c * (θ * (gaussBarrier κ z + ψ) + s₀) ≤
-      θ * ((δ + γ) * (1 + 2 * Ψ)) := by
-  have hΨ : 0 ≤ Ψ := (abs_nonneg _).trans hψ
-  have hδ : 0 ≤ δ := (norm_nonneg _).trans hβ
-  -- The drift term is at most `θ δ 2Ψ`.
-  have hdrift : ⟪β, θ • (∇ (gaussBarrier κ) z + ζ)⟫_ℝ ≤ θ * (δ * (2 * Ψ)) := by
-    rw [inner_smul_right]
-    refine mul_le_mul_of_nonneg_left ((real_inner_le_norm _ _).trans ?_) hθ
-    exact mul_le_mul hβ ((norm_add_le _ _).trans (by linarith)) (norm_nonneg _) hδ
-  -- The mass term is at most `θ γ (1 + Ψ)`.
-  have hmass : c * (θ * (gaussBarrier κ z + ψ) + s₀) ≤ θ * (γ * (1 + Ψ)) := by
-    have h3 : c * (gaussBarrier κ z + ψ) ≤ γ * (1 + Ψ) :=
-      (mul_le_mul_of_nonneg_left (by linarith [gaussBarrier_le_one hκ z, le_abs_self ψ]) hc0).trans
-        (mul_le_mul_of_nonneg_right hcγ (by linarith))
-    nlinarith [mul_le_mul_of_nonneg_left h3 hθ]
-  nlinarith [mul_nonneg hθ (mul_nonneg hδ hΨ), mul_nonneg hθ (mul_nonneg (hc0.trans hcγ) hΨ)]
+/-- The gradient of the corrected barrier `θ (W + ψ + χ) + s₀` on the annulus. -/
+private theorem gradient_smul_add_add_const_ae {κ : ℝ} {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWg : W1p.gradient W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+      ∇ (gaussBarrier κ)) (θ : ℝ) (ψ χ : W1p volume (unitAnnulus (n := n)) 2) (s₀ : ℝ) :
+    W1p.gradient (θ • (W + ψ + χ) + W1p.const s₀) =ᵐ[volume.restrict
+      (unitAnnulus (n := n) : Set E)]
+      fun z => θ • (∇ (gaussBarrier κ) z + W1p.gradient ψ z + W1p.gradient χ z) := by
+  rw [W1p.gradient_add_const]
+  filter_upwards [W1p.gradient_smul_ae θ (W + ψ + χ), W1p.gradient_add_ae (W + ψ) χ,
+    W1p.gradient_add_ae W ψ, hWg] with z e1 e2 e3 e4
+  simp only [e1, Pi.smul_apply, e2, Pi.add_apply, e3, e4]
 
-/-- **The lower-order terms at the corrected barrier, integrated.** If `V ∈ H¹` of the annulus has
-value `s₀ + θ (Φ + ψ)` and gradient `θ (∇Φ + ∇ψ)`, with `|ψ|`, `‖∇ψ‖` and `‖∇Φ‖` bounded by `Ψ`,
-then for a drift `‖β‖ ≤ δ` and a mass coefficient `0 ≤ c ≤ γ` with `c s₀ ≤ 0` the lower-order terms
-`∫ c V w + ∫ (β · ∇V) w` are at most `θ (δ + γ) (1 + 2 Ψ) ∫ w` for every nonnegative `w`. -/
-private theorem setIntegral_mul_add_setIntegral_inner_le {β : E → E} {c : E → ℝ}
-    {κ δ γ Ψ θ s₀ : ℝ} (hκ : 0 ≤ κ) (hθ : 0 ≤ θ)
-    (hβL : MemLp β ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)))
-    (hcL : MemLp c ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)))
-    (hβδ : ∀ z ∈ (unitAnnulus (n := n) : Set E), ‖β z‖ ≤ δ)
-    (hc0 : ∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ c z)
-    (hcγ : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z ≤ γ)
-    (hcs : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z * s₀ ≤ 0)
-    (hΦg : ∀ z ∈ closedBall (0 : E) 1, ‖∇ (gaussBarrier κ) z‖ ≤ Ψ)
-    {V : W1p volume (unitAnnulus (n := n)) 2} {ψv : E → ℝ} {ψg : E → E}
-    (hVv : W1p.value V =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => θ * (gaussBarrier κ z + ψv z) + s₀)
-    (hVg : W1p.gradient V =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => θ • (∇ (gaussBarrier κ) z + ψg z))
-    (hψv : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), |ψv z| ≤ Ψ)
-    (hψg : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), ‖ψg z‖ ≤ Ψ)
+/-- On the closed unit ball the Gaussian barrier lies between `-1` and `1`. -/
+private theorem abs_gaussBarrier_le_one {κ : ℝ} (hκ : 0 ≤ κ) (z : E) : |gaussBarrier κ z| ≤ 1 := by
+  refine abs_le.2 ⟨?_, gaussBarrier_le_one hκ z⟩
+  have h1 := Real.exp_pos (-κ * ‖z‖ ^ 2)
+  have h2 : Real.exp (-κ) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  rw [gaussBarrier]
+  linarith
+
+/-- The corrected barrier `θ (W + ψ + χ) + s₀` is essentially bounded when `|ψ| ≤ 1` and
+`|χ| ≤ 2`. -/
+private theorem memLp_top_value_smul_add_add_const {κ : ℝ} (hκ : 0 ≤ κ)
+    {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWv : W1p.value W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] gaussBarrier κ)
+    {θ : ℝ} (hθ : 0 ≤ θ) {ψ χ : W1p volume (unitAnnulus (n := n)) 2}
+    (hψb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), |W1p.value ψ z| ≤ 1)
+    (hχb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), |W1p.value χ z| ≤ 2)
+    (s₀ : ℝ) :
+    MemLp (W1p.value (θ • (W + ψ + χ) + W1p.const s₀)) ⊤
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+  refine memLp_top_of_bound (Lp.aestronglyMeasurable _) (θ * 4 + |s₀|) ?_
+  filter_upwards [value_smul_add_add_const_ae hWv θ ψ χ s₀, hψb, hχb] with z e1 e2 e3
+  rw [e1, Real.norm_eq_abs]
+  have hΦ := abs_gaussBarrier_le_one hκ z
+  calc |θ * (gaussBarrier κ z + W1p.value ψ z + W1p.value χ z) + s₀|
+      ≤ |θ * (gaussBarrier κ z + W1p.value ψ z + W1p.value χ z)| + |s₀| := abs_add_le _ _
+    _ = θ * |gaussBarrier κ z + W1p.value ψ z + W1p.value χ z| + |s₀| := by
+        rw [abs_mul, abs_of_nonneg hθ]
+    _ ≤ θ * 4 + |s₀| := by
+        gcongr
+        exact (abs_add_three _ _ _).trans (by linarith)
+
+/-- **The drift term.** For a drift `β ∈ L^q`, `q ≥ 2`, and `V` with `|∇V| ≤ θ K` almost everywhere,
+the drift pairing of `V` against `w ≥ 0` in `H¹₀` is integrable and at most `θ ∫ K |β| w`. -/
+private theorem integrable_and_setIntegral_inner_le {β : E → E} {q : ℝ≥0∞}
+    (hβ : MemLp β q (volume.restrict (unitAnnulus (n := n) : Set E))) (hq2 : 2 ≤ q)
+    {V : W1p volume (unitAnnulus (n := n)) 2} {θ K : ℝ}
+    (hV : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), ‖W1p.gradient V z‖ ≤ θ * K)
     (w : W1p0 volume (unitAnnulus (n := n)) 2)
     (hw : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-      0 ≤ W1p.value (w : W1p volume unitAnnulus 2) z) :
-    (∫ z in (unitAnnulus (n := n) : Set E),
-      c z * W1p.value V z * W1p.value (w : W1p volume unitAnnulus 2) z) +
-      ∫ z in (unitAnnulus (n := n) : Set E),
-        ⟪β z, W1p.gradient V z⟫_ℝ * W1p.value (w : W1p volume unitAnnulus 2) z ≤
-      θ * ((δ + γ) * (1 + 2 * Ψ)) * ∫ z in (unitAnnulus (n := n) : Set E),
-        W1p.value (w : W1p volume unitAnnulus 2) z := by
-  have hcV : MemLp (fun z => c z * W1p.value V z) 2
-      (volume.restrict (unitAnnulus (n := n) : Set E)) := hcL.fun_mul (Lp.memLp _)
-  have hint1 : Integrable
-      (fun z => c z * W1p.value V z * W1p.value (w : W1p volume unitAnnulus 2) z)
+      0 ≤ W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) :
+    Integrable (fun z => K * ‖β z‖ * W1p.value (w : W1p volume unitAnnulus 2) z)
+        (volume.restrict (unitAnnulus (n := n) : Set E)) ∧
+      Integrable (fun z => ⟪β z, W1p.gradient V z⟫_ℝ *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z)
+        (volume.restrict (unitAnnulus (n := n) : Set E)) ∧
+      ∫ z in (unitAnnulus (n := n) : Set E), ⟪β z, W1p.gradient V z⟫_ℝ *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z ≤
+      θ * ∫ z in (unitAnnulus (n := n) : Set E), K * ‖β z‖ *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z := by
+  have hweight : Integrable (fun z => K * ‖β z‖ * W1p.value (w : W1p volume unitAnnulus 2) z)
       (volume.restrict (unitAnnulus (n := n) : Set E)) :=
-    hcV.integrable_mul (Lp.memLp _)
-  have hint2 : Integrable (fun z => ⟪β z, W1p.gradient V z⟫_ℝ *
-      W1p.value (w : W1p volume unitAnnulus 2) z)
-      (volume.restrict (unitAnnulus (n := n) : Set E)) :=
-    (memLp_inner_gradient hβL V).integrable_mul (Lp.memLp _)
-  rw [← integral_add hint1 hint2, ← integral_const_mul]
-  refine integral_mono_ae (hint1.add hint2)
-    (((Lp.memLp _).integrable one_le_two).const_mul _) ?_
-  filter_upwards [hVv, hVg, hψv, hψg, hw, ae_restrict_mem unitAnnulus.isOpen.measurableSet]
-    with z e1 e2 e3 e4 e5 hz
-  rw [e1, e2]
-  have hpt := inner_add_mul_le hκ hθ (hβδ z hz) (hc0 z hz) (hcγ z hz) (hcs z hz) e3 e4
-    (hΦg z (unitAnnulus_subset_closedBall hz))
-  linear_combination mul_le_mul_of_nonneg_right hpt e5
+    ((hβ.mono_exponent hq2).norm.const_mul K).integrable_mul (Lp.memLp _)
+  -- Pointwise, `⟪β, ∇V⟫ w ≤ |β| θ K w`.
+  have hpt : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖⟪β z, W1p.gradient V z⟫_ℝ‖ * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z ≤
+        θ * (K * ‖β z‖ * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) := by
+    filter_upwards [hV, hw] with z h1 h2
+    calc ‖⟪β z, W1p.gradient V z⟫_ℝ‖ * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z ≤
+          ‖β z‖ * (θ * K) * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z :=
+        mul_le_mul_of_nonneg_right ((norm_inner_le_norm _ _).trans
+          (mul_le_mul_of_nonneg_left h1 (norm_nonneg _))) h2
+      _ = _ := by ring
+  have hint : Integrable (fun z => ⟪β z, W1p.gradient V z⟫_ℝ *
+      W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z)
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+    refine (hweight.const_mul θ).mono' ((hβ.aestronglyMeasurable.inner
+      (Lp.aestronglyMeasurable _)).mul (Lp.aestronglyMeasurable _)) ?_
+    filter_upwards [hpt, hw] with z h1 h2
+    rwa [norm_mul, Real.norm_of_nonneg h2]
+  refine ⟨hweight, hint, ?_⟩
+  rw [← integral_const_mul]
+  refine integral_mono_ae hint (hweight.const_mul θ) ?_
+  filter_upwards [hpt, hw] with z h1 h2
+  exact (mul_le_mul_of_nonneg_right (Real.le_norm_self _) h2).trans h1
 
-/-- **The corrected barrier is a weak subsolution with lower-order terms.** Let `W ∈ H¹` of the
-unit ball represent the Gaussian barrier `Φ` and let `ψ` be its correction, with `|ψ|`, `‖∇ψ‖` and
-`‖∇Φ‖` bounded by `Ψ`. For a drift `‖β‖ ≤ δ`, a mass coefficient `0 ≤ c ≤ γ` with `c s₀ ≤ 0` and
-`(δ + γ) (1 + 2 Ψ) ≤ λ κ e^{-κ}`, the function `s₀ + θ (W + ψ)`, `θ ≥ 0`, restricted to the annulus
-satisfies `-div (b ∇·) + β · ∇· + c · ≤ 0` weakly there: the strict margin `λ κ e^{-κ}` of the
-barrier absorbs the lower-order terms. -/
+/-- **The mass term.** For `0 ≤ c ∈ L^{q/2}` and the corrected barrier
+`V = s₀ + θ (Φ + ψ + χ)` with `θ ≥ 0`, `|ψ| ≤ 1`, `-2 ≤ χ ≤ 0` and `c s₀ ≤ 0`, the pairings
+`c w` and `c V w` against `w ≥ 0` in `H¹₀` are integrable and `∫ c V w ≤ 2 θ ∫ c w`, since
+`Φ ≤ 1`. -/
+private theorem integrable_and_setIntegral_mass_le {c : E → ℝ} {q : ℝ≥0∞} (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal)
+    (hcq : MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (hc0 : ∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ c z) {κ : ℝ} (hκ : 1 ≤ κ)
+    {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWv : W1p.value W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] gaussBarrier κ)
+    {θ : ℝ} (hθ : 0 ≤ θ) {ψ χ : W1p volume (unitAnnulus (n := n)) 2}
+    (hψb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), |W1p.value ψ z| ≤ 1)
+    (hχ0 : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), W1p.value χ z ≤ 0)
+    (hχb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E), |W1p.value χ z| ≤ 2) {s₀ : ℝ}
+    (hcs : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z * s₀ ≤ 0)
+    (w : W1p0 volume (unitAnnulus (n := n)) 2)
+    (hw : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      0 ≤ W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) :
+    Integrable (fun z => c z * W1p.value (w : W1p volume unitAnnulus 2) z)
+        (volume.restrict (unitAnnulus (n := n) : Set E)) ∧
+      Integrable (fun z => c z * W1p.value (θ • (W + ψ + χ) + W1p.const s₀) z *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z)
+        (volume.restrict (unitAnnulus (n := n) : Set E)) ∧
+      ∫ z in (unitAnnulus (n := n) : Set E), c z * W1p.value (θ • (W + ψ + χ) + W1p.const s₀) z *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z ≤
+      θ * (2 * ∫ z in (unitAnnulus (n := n) : Set E),
+        c z * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) := by
+  have hcw : Integrable (fun z => c z * W1p.value (w : W1p volume unitAnnulus 2) z)
+      (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+    simpa only [mul_one] using integrable_mul_mul_value hq2 hqn hcq (memLp_top_const (1 : ℝ)) w
+  have hint := integrable_mul_mul_value hq2 hqn hcq
+    (memLp_top_value_smul_add_add_const (zero_le_one.trans hκ) hWv hθ hψb hχb s₀) w
+  refine ⟨hcw, hint, ?_⟩
+  rw [← integral_const_mul, ← integral_const_mul]
+  refine integral_mono_ae hint ((hcw.const_mul 2).const_mul θ) ?_
+  filter_upwards [value_smul_add_add_const_ae hWv θ ψ χ s₀, hψb, hχ0, hw,
+    ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z e1 e6 e8 e7 hz
+  rw [e1]
+  have hΦ1 := gaussBarrier_le_one (zero_le_one.trans hκ) z
+  have hψz := (le_abs_self _).trans e6
+  -- `c (θ (Φ + ψ + χ) + s₀) ≤ 2 θ c`, tested against `w ≥ 0`.
+  have h3 : c z * (gaussBarrier κ z + W1p.value ψ z + W1p.value χ z) ≤ c z * 2 :=
+    mul_le_mul_of_nonneg_left (by linarith) (hc0 z hz)
+  have hpt : c z * (θ * (gaussBarrier κ z + W1p.value ψ z + W1p.value χ z) + s₀) ≤
+      θ * (2 * c z) := by
+    nlinarith [mul_le_mul_of_nonneg_left h3 hθ, hcs z hz]
+  calc c z * (θ * (gaussBarrier κ z + W1p.value ψ z + W1p.value χ z) + s₀) *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z ≤
+        θ * (2 * c z) * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z :=
+      mul_le_mul_of_nonneg_right hpt e7
+    _ = _ := by ring
+
+/-- **The corrected barrier is a weak subsolution with a drift and a mass term.** Let `|∇Φ| ≤ B`
+on the closed unit ball, and let the corrections satisfy `|ψ| ≤ 1`, `|∇ψ| ≤ 1`, `|χ| ≤ 2` and
+`|∇χ| ≤ 1`, where `χ ≤ 0` solves `-div (b ∇χ) = -((B + 2) |β| + 2 c)`. For a drift `β ∈ L^q` and a
+mass coefficient `0 ≤ c ∈ L^{q/2}`, `q > max 2 (n + 1)`, with `c s₀ ≤ 0`, the function
+`s₀ + θ (Φ + ψ + χ)`, `θ ≥ 0`, satisfies `-div (b ∇·) + β · ∇· + c · ≤ 0` weakly on the annulus.
+The correction `χ` absorbs the drift, since `|β · ∇(Φ + ψ + χ)| ≤ (B + 2) |β|`, and the mass,
+since `c (Φ + ψ + χ) ≤ 2 c`. -/
 private theorem energyFormH1_add_mul_correction_nonpos
     {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {β : E → E} {c : E → ℝ} {κ lam Lam T δ γ Ψ : ℝ}
+    {β : E → E} {c : E → ℝ} {κ lam Lam T B : ℝ} {q : ℝ≥0∞}
     (hb : UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam)
-    (hbc : ContinuousOn b (closedBall 0 1))
     (hA : ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) (hT : A.trace ≤ T) (hκ : 1 ≤ κ)
     (hκT : 2 * |T| + lam ≤ lam * κ)
-    (hβm : AEStronglyMeasurable β (volume.restrict (unitAnnulus (n := n) : Set E)))
-    (hβδ : ∀ z ∈ (unitAnnulus (n := n) : Set E), ‖β z‖ ≤ δ)
-    (hcm : AEStronglyMeasurable c (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (hcb : MemLp (fun z => energyIntegrand (b z) ((0 : E → E) z) ((0 : E → ℝ) z)) ⊤
+      (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (hβ : MemLp β q (volume.restrict (unitAnnulus (n := n) : Set E))) (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal)
+    (hcq : MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)))
     (hc0 : ∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ c z)
-    (hcγ : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z ≤ γ)
-    (hγ : (δ + γ) * (1 + 2 * Ψ) ≤ lam * κ * Real.exp (-κ))
-    (hΦg : ∀ z ∈ closedBall (0 : E) 1, ‖∇ (gaussBarrier κ) z‖ ≤ Ψ)
-    {ψ : W1p0 volume (unitBall (n := n)) 2}
-    (hψ : ∀ v : W1p0 volume (unitBall (n := n)) 2,
-      energyFormH1 b 0 0 (ψ : W1p volume unitBall 2) (v : W1p volume unitBall 2) =
-        -∫ z in (unitBall (n := n) : Set E),
-          ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitBall 2) z⟫_ℝ)
-    (hψb : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-      |W1p.value (ψ : W1p volume unitBall 2) z| ≤ Ψ)
-    (hψg : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-      ‖W1p.gradient (ψ : W1p volume unitBall 2) z‖ ≤ Ψ)
-    {W : W1p volume (unitBall (n := n)) 2}
-    (hWv : W1p.value W =ᵐ[volume.restrict (unitBall (n := n) : Set E)] gaussBarrier κ)
-    (hWg : W1p.gradient W =ᵐ[volume.restrict (unitBall (n := n) : Set E)] ∇ (gaussBarrier κ))
-    {s₀ θ : ℝ} (hcs : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z * s₀ ≤ 0) (hθ : 0 ≤ θ)
+    (hB : ∀ z ∈ closedBall (0 : E) 1, ‖∇ (gaussBarrier κ) z‖ ≤ B)
+    {ψ χ : W1p0 volume (unitAnnulus (n := n)) 2}
+    (hψ : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+      energyFormH1 b 0 0 (ψ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+        -∫ z in (unitAnnulus (n := n) : Set E),
+          ⟪correctionField b A κ z, W1p.gradient (v : W1p volume (unitAnnulus (n := n)) 2) z⟫_ℝ)
+    (hψb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      |W1p.value (ψ : W1p volume (unitAnnulus (n := n)) 2) z| ≤ 1)
+    (hψg : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (ψ : W1p volume (unitAnnulus (n := n)) 2) z‖ ≤ 1)
+    (hχ : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+      energyFormH1 b 0 0 (χ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+        -∫ z in (unitAnnulus (n := n) : Set E),
+          ((B + 2) * ‖β z‖ + 2 * c z) * W1p.value (v : W1p volume (unitAnnulus (n := n)) 2) z)
+    (hχ0 : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      W1p.value (χ : W1p volume (unitAnnulus (n := n)) 2) z ≤ 0)
+    (hχb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      |W1p.value (χ : W1p volume (unitAnnulus (n := n)) 2) z| ≤ 2)
+    (hχg : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (χ : W1p volume (unitAnnulus (n := n)) 2) z‖ ≤ 1)
+    {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWv : W1p.value W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] gaussBarrier κ)
+    (hWg : W1p.gradient W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
+      ∇ (gaussBarrier κ)) {s₀ θ : ℝ}
+    (hcs : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z * s₀ ≤ 0) (hθ : 0 ≤ θ)
     (w : W1p0 volume (unitAnnulus (n := n)) 2)
     (hw : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-      0 ≤ W1p.value (w : W1p volume unitAnnulus 2) z) :
-    energyFormH1 b β c (θ • W1p.restrictL unitAnnulus_le_unitBall
-      (W + (ψ : W1p volume unitBall 2)) + W1p.const s₀) (w : W1p volume unitAnnulus 2) ≤ 0 := by
-  set Vf := θ • W1p.restrictL unitAnnulus_le_unitBall (W + (ψ : W1p volume unitBall 2)) +
-    W1p.const s₀
-  have hD : MeasurableSet (unitAnnulus (n := n) : Set E) := unitAnnulus.isOpen.measurableSet
-  have hm := aestronglyMeasurable_restrict_of_subset_closedBall unitAnnulus_subset_closedBall hbc
-  have hbD := hb.mono_set unitAnnulus_subset_closedBall
-  have hcb := hbD.memLp_energyIntegrand_zero_zero hm
-  have hbB := hb.mono_set (ball_subset_closedBall : (unitBall (n := n) : Set E) ⊆ closedBall 0 1)
-  have hcbB := hbB.memLp_energyIntegrand_zero_zero
-    (aestronglyMeasurable_restrict_of_subset_closedBall (Ω := unitBall) ball_subset_closedBall hbc)
-  have hβL : MemLp β ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)) :=
-    memLp_top_of_bound hβm δ ((ae_restrict_iff' hD).2 (ae_of_all _ hβδ))
-  have hcL : MemLp c ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)) :=
-    memLp_top_of_bound hcm γ ((ae_restrict_iff' hD).2 (ae_of_all _ fun z hz => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hc0 z hz)]
-      exact hcγ z hz))
-  -- The principal part is the energy of the barrier for the frozen matrix.
-  have hWv' : W1p.value (W1p.restrictL unitAnnulus_le_unitBall W) =ᵐ[volume.restrict
-      (unitAnnulus (n := n) : Set E)] gaussBarrier κ :=
-    (W1p.value_restrictL_ae unitAnnulus_le_unitBall W).trans
-      (ae_restrict_of_ae_restrict_of_subset unitAnnulus_subset_ball hWv)
-  have hprin : energyFormH1 b 0 0 Vf (w : W1p volume unitAnnulus 2) = θ *
-      energyFormH1 (fun _ => A) 0 0 (W1p.restrictL unitAnnulus_le_unitBall W) w := by
-    rw [energyFormH1_add_const_left, energyFormH1_smul_left, energyFormH1_restrictL,
-      energyFormH1_add_correction hcbB hWg hψ, ← energyFormH1_restrictL]
-  have hΦ := energyFormH1_gaussBarrier_le hb.pos.le hA hT hκ hκT hWv' w hw
-  -- The lower-order terms are at most `θ λ κ e^{-κ} ∫ w`.
-  obtain ⟨hVv, hVg⟩ := value_gradient_smul_restrictL_add_add_const_ae hWv hWg θ
-    (ψ : W1p volume unitBall 2) s₀
-  have hlow := setIntegral_mul_add_setIntegral_inner_le (zero_le_one.trans hκ) hθ hβL hcL hβδ hc0
-    hcγ hcs hΦg hVv hVg (ae_restrict_of_ae_restrict_of_subset unitAnnulus_subset_ball hψb)
-    (ae_restrict_of_ae_restrict_of_subset unitAnnulus_subset_ball hψg) w hw
-  have hint : 0 ≤ ∫ z in (unitAnnulus (n := n) : Set E),
-      W1p.value (w : W1p volume unitAnnulus 2) z :=
-    integral_nonneg_of_ae hw
-  rw [energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner hcb hβL hcL,
-    energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) hcb hcL, hprin]
-  nlinarith [mul_le_mul_of_nonneg_left hΦ hθ, mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hγ hθ) hint]
+      0 ≤ W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) :
+    energyFormH1 b β c
+      (θ • (W + (ψ : W1p volume (unitAnnulus (n := n)) 2) +
+        (χ : W1p volume (unitAnnulus (n := n)) 2)) + W1p.const s₀) (w : W1p volume unitAnnulus 2)
+      ≤ 0 := by
+  obtain ⟨hcw, hmassInt, hmass⟩ :=
+    integrable_and_setIntegral_mass_le hq2 hqn hcq hc0 hκ hWv hθ hψb hχ0 hχb hcs w hw
+  obtain ⟨Vf, hVf⟩ : ∃ Vf : W1p volume (unitAnnulus (n := n)) 2, Vf = θ • (W +
+      (ψ : W1p volume (unitAnnulus (n := n)) 2) + (χ : W1p volume (unitAnnulus (n := n)) 2)) +
+        W1p.const s₀ :=
+    ⟨_, rfl⟩
+  rw [← hVf]
+  rw [← hVf] at hmassInt hmass
+  -- The gradient of `Vf` is at most `θ (B + 2)`, so the drift term is at most `θ (B + 2) |β| w`.
+  have hgV : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient Vf z‖ ≤ θ * (B + 2) := by
+    rw [hVf]
+    filter_upwards [gradient_smul_add_add_const_ae hWg θ (ψ : W1p volume unitAnnulus 2)
+      (χ : W1p volume unitAnnulus 2) s₀, hψg, hχg,
+      ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z h1 h2 h3 hz
+    rw [h1, norm_smul, Real.norm_of_nonneg hθ]
+    refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add
+      ((norm_add_le _ _).trans (add_le_add (hB z (unitAnnulus_subset_closedBall hz)) h2)) h3)
+      |>.trans_eq (by ring)) hθ
+  obtain ⟨hweight, hdriftInt, hdrift⟩ := integrable_and_setIntegral_inner_le hβ hq2.le hgV w hw
+  -- The principal part: the barrier for `A`, and `-div (b ∇χ) = -((B + 2) |β| + 2 c)`.
+  have hprin : energyFormH1 b 0 0 Vf (w : W1p volume (unitAnnulus (n := n)) 2) =
+      θ * energyFormH1 (fun _ => A) 0 0 W (w : W1p volume (unitAnnulus (n := n)) 2) -
+        θ * (∫ z in (unitAnnulus (n := n) : Set E), (B + 2) * ‖β z‖ *
+          W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) -
+        θ * (2 * ∫ z in (unitAnnulus (n := n) : Set E),
+          c z * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) := by
+    have hsum : ∫ z in (unitAnnulus (n := n) : Set E), ((B + 2) * ‖β z‖ + 2 * c z) *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z =
+        (∫ z in (unitAnnulus (n := n) : Set E), (B + 2) * ‖β z‖ *
+          W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) +
+        2 * ∫ z in (unitAnnulus (n := n) : Set E),
+          c z * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z := by
+      rw [← integral_const_mul, ← integral_add hweight (hcw.const_mul 2)]
+      exact integral_congr_ae (.of_forall fun z => by ring)
+    rw [hVf, energyFormH1_add_const_left, energyFormH1_smul_left, energyFormH1_add_left hcb,
+      energyFormH1_add_correction hcb hWg hψ w, hχ w, hsum]
+    ring
+  have hE : energyFormH1 (fun _ => A) 0 0 W (w : W1p volume (unitAnnulus (n := n)) 2) ≤ 0 :=
+    (energyFormH1_gaussBarrier_le hb.pos.le hA hT hκ hκT hWv w hw).trans
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (by
+        have := hb.pos
+        positivity)) (integral_nonneg_of_ae hw))
+  have hsplit : ∫ z in (unitAnnulus (n := n) : Set E),
+      (⟪β z, W1p.gradient Vf z⟫_ℝ + c z * W1p.value Vf z) *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z =
+      (∫ z in (unitAnnulus (n := n) : Set E), ⟪β z, W1p.gradient Vf z⟫_ℝ *
+        W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z) +
+      ∫ z in (unitAnnulus (n := n) : Set E),
+        c z * W1p.value Vf z * W1p.value (w : W1p volume (unitAnnulus (n := n)) 2) z := by
+    rw [← integral_add hdriftInt hmassInt]
+    exact integral_congr_ae (.of_forall fun z => by ring)
+  rw [energyFormH1_eq_principal_add_setIntegral_of_integrable hcb hdriftInt hmassInt, hsplit, hprin]
+  linarith [mul_nonpos_of_nonneg_of_nonpos hθ hE]
 
-/-- **Boundary values of the comparison.** If `V ∈ H¹` of the annulus has value
-`s₀ + θ (Φ + ψ')`, for `ψ'` continuous on the closed unit ball and vanishing on the unit sphere,
-and `uε` has value `ĝ`, continuous on the closed unit ball, with `s₀ ≤ ĝ` on the outer sphere and
-`s₀ + θ (Φ + ψ') ≤ ĝ` on the inner one, then `(V - uε)⁺ ∈ H¹₀` of the annulus. -/
-private theorem posPart_sub_mem_w1p0Submodule {κ θ s₀ : ℝ} {ψ' ĝ : E → ℝ}
-    (hψ'c : ContinuousOn ψ' (closedBall 0 1)) (hψ'0 : ∀ z ∈ sphere (0 : E) 1, ψ' z = 0)
-    (hĝ : ContinuousOn ĝ (closedBall 0 1)) (h1 : ∀ z ∈ sphere (0 : E) 1, s₀ ≤ ĝ z)
-    (h2 : ∀ z ∈ sphere (0 : E) (1 / 2), s₀ + θ * (gaussBarrier κ z + ψ' z) ≤ ĝ z)
-    {V uε : W1p volume (unitAnnulus (n := n)) 2}
-    (hV : W1p.value V =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => s₀ + θ * (gaussBarrier κ z + ψ' z))
-    (huĝ : W1p.value uε =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] ĝ) :
-    W1p.posPart (by norm_num) (V - uε) ∈ w1p0Submodule volume unitAnnulus 2 := by
-  have h := W1p.posPart_add_mem_w1p0Submodule (ψ := 0) (G := V - uε) (by norm_num)
-    (isBounded_ball.subset unitAnnulus_subset_ball) (zero_mem _)
-    (g := fun z => s₀ + θ * (gaussBarrier κ z + ψ' z) - ĝ z)
+/-- Under the hypotheses of `energyFormH1_add_mul_correction_nonpos`, the energy form of an
+essentially bounded `u` splits into its principal part, the drift pairing and the mass pairing, as
+the comparison principle with an unbounded mass coefficient takes it. -/
+private theorem energyFormH1_eq_split {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {β : E → E}
+    {c : E → ℝ} {q : ℝ≥0∞}
+    (hcb : MemLp (fun z => energyIntegrand (b z) ((0 : E → E) z) ((0 : E → ℝ) z)) ⊤
+      (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (hβ : MemLp β q (volume.restrict (unitAnnulus (n := n) : Set E))) (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal)
+    (hcq : MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)))
+    {u : W1p volume (unitAnnulus (n := n)) 2}
+    (hu : MemLp (W1p.value u) ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (φ : W1p0 volume (unitAnnulus (n := n)) 2) :
+    energyFormH1 b 0 0 u (φ : W1p volume (unitAnnulus (n := n)) 2) +
+        (∫ z in (unitAnnulus (n := n) : Set E), W1p.value u z *
+          ⟪(0 : E → E) z, W1p.gradient (φ : W1p volume (unitAnnulus (n := n)) 2) z⟫_ℝ) +
+        (∫ z in (unitAnnulus (n := n) : Set E), ⟪β z, W1p.gradient u z⟫_ℝ *
+          W1p.value (φ : W1p volume (unitAnnulus (n := n)) 2) z) +
+        ∫ z in (unitAnnulus (n := n) : Set E),
+          c z * W1p.value u z * W1p.value (φ : W1p volume (unitAnnulus (n := n)) 2) z =
+      energyFormH1 b β c u (φ : W1p volume (unitAnnulus (n := n)) 2) := by
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
+  have hcard := card_fin_lt_toReal hqn
+  obtain ⟨qs, hpq, S, hsob⟩ :=
+    exists_inv_add_inv_eq_and_forall_eLpNorm_value_le_of_measure_ne_top (mu := volume)
+      (Omega := unitAnnulus (n := n)) hfin hq2 hcard
+  have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun z => ‖β z‖)
+    hβ.aestronglyMeasurable hβ.norm (fun z _ => by simp) hpq u
+    (W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property))
+  have hmass := integrable_mul_mul_value hq2 hqn hcq hu φ
+  have hsum : ∫ z in (unitAnnulus (n := n) : Set E),
+      (⟪β z, W1p.gradient u z⟫_ℝ + c z * W1p.value u z) *
+        W1p.value (φ : W1p volume (unitAnnulus (n := n)) 2) z =
+      (∫ z in (unitAnnulus (n := n) : Set E), ⟪β z, W1p.gradient u z⟫_ℝ *
+        W1p.value (φ : W1p volume (unitAnnulus (n := n)) 2) z) +
+      ∫ z in (unitAnnulus (n := n) : Set E),
+        c z * W1p.value u z * W1p.value (φ : W1p volume (unitAnnulus (n := n)) 2) z := by
+    rw [← integral_add hdrift hmass]
+    exact integral_congr_ae (.of_forall fun z => by ring)
+  rw [energyFormH1_eq_principal_add_setIntegral_of_integrable hcb hdrift hmass, hsum]
+  simp only [Pi.zero_apply, inner_zero_left, mul_zero, integral_zero, add_zero, add_assoc]
+
+/-- **Boundary values of the comparison.** If `ĝ ≥ s₀` on the outer sphere and `ĝ ≥ s₀ + θ Φ` on
+the inner sphere, then `(s₀ + θ (Φ + ψ + χ) - uε)⁺` vanishes on the boundary of the annulus in the
+Sobolev sense, since the corrections `ψ, χ ∈ H¹₀` do. -/
+private theorem posPart_sub_mem_w1p0Submodule {κ : ℝ} {W : W1p volume (unitAnnulus (n := n)) 2}
+    (hWv : W1p.value W =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] gaussBarrier κ)
+    (θ : ℝ) (ψ χ : W1p0 volume (unitAnnulus (n := n)) 2) (s₀ : ℝ)
+    {uε : W1p volume (unitAnnulus (n := n)) 2} {ĝ : E → ℝ} (hĝ : ContinuousOn ĝ (closedBall 0 1))
+    (huĝ : W1p.value uε =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] ĝ)
+    (h1 : ∀ z ∈ sphere (0 : E) 1, s₀ ≤ ĝ z)
+    (h2 : ∀ z ∈ sphere (0 : E) (1 / 2), s₀ + θ * gaussBarrier κ z ≤ ĝ z) :
+    W1p.posPart (by norm_num) (θ • (W + (ψ : W1p volume (unitAnnulus (n := n)) 2) +
+      (χ : W1p volume (unitAnnulus (n := n)) 2)) + W1p.const s₀ - uε) ∈
+      w1p0Submodule volume (unitAnnulus (n := n)) 2 := by
+  have hrw : θ • (W + (ψ : W1p volume (unitAnnulus (n := n)) 2) +
+      (χ : W1p volume (unitAnnulus (n := n)) 2)) + W1p.const s₀ - uε =
+      θ • ((ψ : W1p volume (unitAnnulus (n := n)) 2) +
+        (χ : W1p volume (unitAnnulus (n := n)) 2)) + (θ • W + W1p.const s₀ - uε) := by
+    simp only [smul_add]
+    abel
+  rw [hrw]
+  refine W1p.posPart_add_mem_w1p0Submodule _ (isBounded_ball.subset unitAnnulus_subset_ball)
+    (Submodule.smul_mem _ θ (add_mem ψ.property χ.property))
+    (g := fun z => s₀ + θ * gaussBarrier κ z - ĝ z)
     (((continuousOn_const.add (continuousOn_const.mul
-      ((contDiff_gaussBarrier κ (k := 0)).continuous.continuousOn.add hψ'c))).sub hĝ).mono
+      (contDiff_gaussBarrier κ (k := 0)).continuous.continuousOn)).sub hĝ).mono
       closure_unitAnnulus_subset) (fun z hz => ?_) ?_
-  · rwa [zero_add] at h
-  · -- On the outer sphere `Φ` and `ψ'` vanish.
-    rcases frontier_unitAnnulus_subset hz with h | h
+  · rcases frontier_ball_inter_compl_closedBall_subset (0 : E) (1 / 2) 1 hz with h | h
     · have h0 : gaussBarrier κ z = 0 := by
         rw [gaussBarrier, mem_sphere_zero_iff_norm.1 h]
         simp
-      rw [h0, hψ'0 z h, add_zero, mul_zero, add_zero]
+      rw [h0, mul_zero, add_zero]
       linarith [h1 z h]
     · linarith [h2 z h]
-  · filter_upwards [W1p.value_sub_ae V uε, hV, huĝ] with z e1 e2 e3
-    rw [e1, Pi.sub_apply, e2, e3]
+  · filter_upwards [W1p.value_sub_ae (θ • W + W1p.const s₀) uε,
+      W1p.value_add_ae (θ • W) (W1p.const s₀), W1p.value_smul_ae θ W,
+      W1p.value_const_ae (mu := volume) (Omega := unitAnnulus (n := n)) (p := 2) s₀,
+      hWv, huĝ] with z e1 e2 e3 e4 e5 e6
+    simp only [e1, Pi.sub_apply, e2, Pi.add_apply, e3, e4, Pi.smul_apply, smul_eq_mul, e5, e6]
+    ring
 
 /-- **The comparison on the annulus.** Let `uε ∈ H¹` of the annulus be a weak supersolution of
 `-div (b ∇uε) + β · ∇uε + c uε ≥ 0` for coefficients `b`, uniformly elliptic and continuous on the
-closed unit ball, a measurable drift `‖β‖ ≤ δ` with `2 δ < λ` and a measurable mass coefficient
-`0 ≤ c ≤ γ`, and let `uε` equal almost everywhere a function `ĝ` continuous there. Let `ψ` be the
-correction of the Gaussian barrier `Φ` on the unit ball, with a representative `ψ'` continuous on
-the closed unit ball and vanishing on the unit sphere, and with `|ψ'|`, `‖∇ψ‖` and `‖∇Φ‖` bounded
-by `Ψ`, where `(δ + γ) (1 + 2 Ψ) ≤ λ κ e^{-κ}`. If `ĝ ≥ s₀` on the outer sphere and
-`ĝ ≥ s₀ + θ (Φ + ψ')` on the inner sphere, with `θ ≥ 0` and `c s₀ ≤ 0`, then
-`s₀ + θ (Φ + ψ') ≤ ĝ` almost everywhere on the annulus. -/
+closed unit ball, a drift `β ∈ L^q` with `q > max 2 (n + 1)` and a mass coefficient
+`0 ≤ c ∈ L^{q/2}`, and let `uε` equal almost everywhere a function `ĝ` continuous there. If
+`ĝ ≥ s₀` on the outer sphere and `ĝ ≥ s₀ + θ Φ` on the inner sphere, with `θ ≥ 0` and `c s₀ ≤ 0`,
+then `s₀ + θ (Φ + ψ + χ) ≤ ĝ` almost everywhere on the annulus, for corrections `ψ` and `χ` as in
+`energyFormH1_add_mul_correction_nonpos`. This is the weak comparison principle with a drift in
+`L^q` and an unbounded nonnegative mass coefficient. -/
 private theorem ae_add_mul_le_of_supersolution {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {β : E → E} {c : E → ℝ} {κ lam Lam T δ γ Ψ : ℝ}
-    (hb : UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam)
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {β : E → E} {c : E → ℝ} {κ lam Lam T B : ℝ}
+    {q : ℝ≥0∞} (hb : UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam)
     (hbc : ContinuousOn b (closedBall 0 1)) (hA : ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
     (hT : A.trace ≤ T) (hκ : 1 ≤ κ) (hκT : 2 * |T| + lam ≤ lam * κ)
-    (hβm : AEStronglyMeasurable β (volume.restrict (unitAnnulus (n := n) : Set E)))
-    (hβδ : ∀ z ∈ (unitAnnulus (n := n) : Set E), ‖β z‖ ≤ δ) (hδ : δ * 2 < lam)
-    (hcm : AEStronglyMeasurable c (volume.restrict (unitAnnulus (n := n) : Set E)))
+    (hcq : MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)))
     (hc0 : ∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ c z)
-    (hcγ : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z ≤ γ)
-    (hγ : (δ + γ) * (1 + 2 * Ψ) ≤ lam * κ * Real.exp (-κ))
-    (hΦg : ∀ z ∈ closedBall (0 : E) 1, ‖∇ (gaussBarrier κ) z‖ ≤ Ψ)
-    {ψ : W1p0 volume (unitBall (n := n)) 2}
-    (hψ : ∀ v : W1p0 volume (unitBall (n := n)) 2,
-      energyFormH1 b 0 0 (ψ : W1p volume unitBall 2) (v : W1p volume unitBall 2) =
-        -∫ z in (unitBall (n := n) : Set E),
-          ⟪correctionField b A κ z, W1p.gradient (v : W1p volume unitBall 2) z⟫_ℝ)
-    {ψ' : E → ℝ}
-    (hψ' : W1p.value (ψ : W1p volume unitBall 2) =ᵐ[volume.restrict (unitBall (n := n) : Set E)]
-      ψ')
-    (hψ'c : ContinuousOn ψ' (closedBall 0 1)) (hψ'0 : ∀ z ∈ sphere (0 : E) 1, ψ' z = 0)
-    (hψ'b : ∀ z ∈ closedBall (0 : E) 1, |ψ' z| ≤ Ψ)
-    (hψg : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-      ‖W1p.gradient (ψ : W1p volume unitBall 2) z‖ ≤ Ψ)
+    (hβ : MemLp β q (volume.restrict (unitAnnulus (n := n) : Set E))) (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal)
+    (hB : ∀ z ∈ closedBall (0 : E) 1, ‖∇ (gaussBarrier κ) z‖ ≤ B)
+    {ψ χ : W1p0 volume (unitAnnulus (n := n)) 2}
+    (hψ : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+      energyFormH1 b 0 0 (ψ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+        -∫ z in (unitAnnulus (n := n) : Set E),
+          ⟪correctionField b A κ z, W1p.gradient (v : W1p volume (unitAnnulus (n := n)) 2) z⟫_ℝ)
+    (hψb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      |W1p.value (ψ : W1p volume (unitAnnulus (n := n)) 2) z| ≤ 1)
+    (hψg : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (ψ : W1p volume (unitAnnulus (n := n)) 2) z‖ ≤ 1)
+    (hχ : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
+      energyFormH1 b 0 0 (χ : W1p volume unitAnnulus 2) (v : W1p volume unitAnnulus 2) =
+        -∫ z in (unitAnnulus (n := n) : Set E),
+          ((B + 2) * ‖β z‖ + 2 * c z) * W1p.value (v : W1p volume (unitAnnulus (n := n)) 2) z)
+    (hχ0 : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      W1p.value (χ : W1p volume (unitAnnulus (n := n)) 2) z ≤ 0)
+    (hχb : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      |W1p.value (χ : W1p volume (unitAnnulus (n := n)) 2) z| ≤ 2)
+    (hχg : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      ‖W1p.gradient (χ : W1p volume (unitAnnulus (n := n)) 2) z‖ ≤ 1)
     {uε : W1p volume (unitAnnulus (n := n)) 2}
     (huε : ∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
       (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-        0 ≤ W1p.value (v : W1p volume unitAnnulus 2) z) →
-      0 ≤ energyFormH1 b β c uε (v : W1p volume unitAnnulus 2))
+        0 ≤ W1p.value (v : W1p volume (unitAnnulus (n := n)) 2) z) →
+      0 ≤ energyFormH1 b β c uε (v : W1p volume (unitAnnulus (n := n)) 2))
     {ĝ : E → ℝ} (hĝ : ContinuousOn ĝ (closedBall 0 1))
     (huĝ : W1p.value uε =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] ĝ) {s₀ θ : ℝ}
     (hcs : ∀ z ∈ (unitAnnulus (n := n) : Set E), c z * s₀ ≤ 0)
     (hθ : 0 ≤ θ) (h1 : ∀ z ∈ sphere (0 : E) 1, s₀ ≤ ĝ z)
-    (h2 : ∀ z ∈ sphere (0 : E) (1 / 2), s₀ + θ * (gaussBarrier κ z + ψ' z) ≤ ĝ z) :
+    (h2 : ∀ z ∈ sphere (0 : E) (1 / 2), s₀ + θ * gaussBarrier κ z ≤ ĝ z) :
     ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-      s₀ + θ * (gaussBarrier κ z + ψ' z) ≤ ĝ z := by
+      s₀ + θ * (gaussBarrier κ z + W1p.value (ψ : W1p volume (unitAnnulus (n := n)) 2) z +
+        W1p.value (χ : W1p volume (unitAnnulus (n := n)) 2) z) ≤ ĝ z := by
   obtain ⟨W, hWv, hWg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
-    (Omega := unitBall (n := n)) (mu := volume) (p := 2) isOpen_univ
-    (contDiff_gaussBarrier κ).contDiffOn (isCompact_closedBall 0 1) ball_subset_closedBall
+    (Omega := unitAnnulus (n := n)) (mu := volume) (p := 2) isOpen_univ
+    (contDiff_gaussBarrier κ).contDiffOn (isCompact_closedBall 0 1) unitAnnulus_subset_closedBall
     (subset_univ _)
   have hbD := hb.mono_set unitAnnulus_subset_closedBall
-  have hm := aestronglyMeasurable_restrict_of_subset_closedBall unitAnnulus_subset_closedBall hbc
-  have hcbd : ∀ z ∈ (unitAnnulus (n := n) : Set E), ‖c z‖ ≤ γ := fun z hz => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (hc0 z hz)]
-    exact hcγ z hz
-  have hψb : ∀ᵐ z ∂volume.restrict (unitBall (n := n) : Set E),
-      |W1p.value (ψ : W1p volume unitBall 2) z| ≤ Ψ := by
-    filter_upwards [hψ', ae_restrict_mem unitBall.isOpen.measurableSet] with z h hz
+  have hm := aestronglyMeasurable_restrict_unitAnnulus hbc
+  have hcb := hbD.memLp_energyIntegrand_zero_zero hm
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
+  have hcard := card_fin_lt_toReal hqn
+  obtain ⟨Vf, hVf⟩ : ∃ Vf : W1p volume (unitAnnulus (n := n)) 2, Vf = θ • (W +
+      (ψ : W1p volume (unitAnnulus (n := n)) 2) + (χ : W1p volume (unitAnnulus (n := n)) 2)) +
+        W1p.const s₀ :=
+    ⟨_, rfl⟩
+  -- Both sides are essentially bounded: the barrier by construction, `uε` by continuity of `ĝ`.
+  have hVtop : MemLp (W1p.value Vf) ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+    rw [hVf]
+    exact memLp_top_value_smul_add_add_const (zero_le_one.trans hκ) hWv hθ hψb hχb s₀
+  have huεtop : MemLp (W1p.value uε) ⊤ (volume.restrict (unitAnnulus (n := n) : Set E)) := by
+    obtain ⟨Mg, hMg⟩ := (isCompact_closedBall (0 : E) 1).exists_bound_of_continuousOn hĝ
+    refine memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg ?_
+    filter_upwards [huĝ, ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z h hz
     rw [h]
-    exact hψ'b z (ball_subset_closedBall hz)
-  set Vf := θ • W1p.restrictL unitAnnulus_le_unitBall (W + (ψ : W1p volume unitBall 2)) +
-    W1p.const s₀
-  have huv : ∀ w : W1p0 volume (unitAnnulus (n := n)) 2,
-      (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-        0 ≤ W1p.value (w : W1p volume unitAnnulus 2) z) →
-      energyFormH1 b β c Vf (w : W1p volume unitAnnulus 2) ≤
-        energyFormH1 b β c uε (w : W1p volume unitAnnulus 2) := fun w hw =>
-    (energyFormH1_add_mul_correction_nonpos hb hbc hA hT hκ hκT hβm hβδ hcm hc0 hcγ hγ hΦg hψ hψb
-      hψg hWv hWg hcs hθ w hw).trans (huε w hw)
-  have hVf : W1p.value Vf =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => s₀ + θ * (gaussBarrier κ z + ψ' z) := by
-    filter_upwards [(value_gradient_smul_restrictL_add_add_const_ae hWv hWg θ
-      (ψ : W1p volume unitBall 2) s₀).1,
-      ae_restrict_of_ae_restrict_of_subset unitAnnulus_subset_ball hψ'] with z e1 e2
-    rw [e1, e2]
-    ring
-  have hbd := posPart_sub_mem_w1p0Submodule hψ'c hψ'0 hĝ h1 h2 hVf huĝ
-  have hcomp := hbD.value_le_of_small_drift_of_subset_ball hm hβm hcm hβδ hcbd hc0 (z := 0)
-    (R := 1) unitAnnulus_subset_ball (by linarith) hbd huv
-  filter_upwards [hcomp, hVf, huĝ] with z h e1 e2
-  rwa [e1, e2] at h
+    exact hMg z (unitAnnulus_subset_closedBall hz)
+  have hbd : W1p.posPart (by norm_num) (Vf - uε) ∈
+      w1p0Submodule volume (unitAnnulus (n := n)) 2 := by
+    rw [hVf]
+    exact posPart_sub_mem_w1p0Submodule hWv θ ψ χ s₀ hĝ huĝ h1 h2
+  -- The comparison principle with the unbounded mass coefficient `c ∈ L^{q/2} ⊆ L^r`,
+  -- `1/r = 1/2 + 1/q`, tested on essentially bounded functions.
+  have hrq : ((2 : ℝ≥0∞)⁻¹ + q⁻¹)⁻¹ ≤ q / 2 := by
+    rw [← ENNReal.inv_le_inv, inv_inv, ENNReal.inv_div (Or.inl ENNReal.ofNat_ne_top)
+      (Or.inl two_ne_zero), div_eq_mul_inv, two_mul]
+    exact add_le_add (ENNReal.inv_le_inv.2 hq2.le) le_rfl
+  have hcomp := hbD.value_le_of_memLp_drift_of_nonneg_of_measure_ne_top hm hβ hq2 hcard
+    (c := 0) (e := 0) aestronglyMeasurable_const aestronglyMeasurable_const
+    (gamma := 0) (sigma := 0) (fun _ _ => by simp) (fun _ _ => by simp)
+    (fun φ _ => by simp) hc0 (hcq.mono_exponent hrq) (s := ⊤)
+    (by rw [inv_inv, ENNReal.inv_top, add_zero]) hfin hVtop huεtop hbd fun φ hφ => by
+      rw [energyFormH1_eq_split hcb hβ hq2 hqn hcq hVtop φ,
+        energyFormH1_eq_split hcb hβ hq2 hqn hcq huεtop φ, hVf]
+      exact (energyFormH1_add_mul_correction_nonpos hb hA hT hκ hκT hcb hβ hq2 hqn hcq hc0 hB hψ
+        hψb hψg hχ hχ0 hχb hχg hWv hWg hcs hθ φ hφ).trans (huε φ hφ)
+  have hV := value_smul_add_add_const_ae hWv θ (ψ : W1p volume (unitAnnulus (n := n)) 2)
+    (χ : W1p volume (unitAnnulus (n := n)) 2) s₀
+  rw [← hVf] at hV
+  filter_upwards [hcomp, hV, huĝ] with z h e2 e7
+  rw [e2, e7] at h
+  linarith
 
-/-- The Gaussian barrier depends only on the norm. -/
-private theorem gaussBarrier_eq_of_norm_eq {κ : ℝ} {z w : E} (h : ‖z‖ = ‖w‖) :
-    gaussBarrier κ z = gaussBarrier κ w := by
-  rw [gaussBarrier, gaussBarrier, h]
-
-/-- **From the comparison on the annulus to growth along the normal.** Let `ĝ` be continuous on
-the closed unit ball and let `ψ'` be `L`-Lipschitz there, with `ψ' ν = 0` at a point `ν` of the
-unit sphere and `L ≤ κ e^{-κ} / 4`. If `s₀ + θ (Φ + ψ') ≤ ĝ` almost everywhere on the annulus,
-`θ ≥ 0`, then `s₀ + θ κ e^{-κ} t / 2 ≤ ĝ ((1 - t) ν)` for `0 < t < 1/2`: the barrier grows like
-`κ e^{-κ} t` along the inward normal and the correction decreases at most like `L t`. -/
-private theorem add_mul_le_of_ae_add_mul_le {ν : E} (hν : ‖ν‖ = 1) {κ θ s₀ : ℝ} (hκ : 0 ≤ κ)
-    (hθ : 0 ≤ θ) {ψ' ĝ : E → ℝ} (hĝ : ContinuousOn ĝ (closedBall 0 1)) {L : ℝ≥0}
-    (hLip : LipschitzOnWith L ψ' (closedBall 0 1)) (hψ'ν : ψ' ν = 0)
-    (hL : (L : ℝ) ≤ κ * Real.exp (-κ) / 4)
-    (hcomp : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-      s₀ + θ * (gaussBarrier κ z + ψ' z) ≤ ĝ z) :
-    ∀ t ∈ Ioo 0 (1 / 2), s₀ + θ * (κ * Real.exp (-κ) / 2) * t ≤ ĝ ((1 - t) • ν) := by
+/-- **From the comparison to linear growth.** Let `ĝ` be continuous on the closed unit ball, let
+`ψ'` and `χ'` be Lipschitz on `B(ν, 3)` with constants `L₁, L₂ ≥ 0`, `L₁ + L₂ ≤ κ e^{-κ} / 2`, and
+vanish at the point `ν` of the unit sphere, and let `s₀ + θ (Φ + ψ' + χ') ≤ ĝ` almost everywhere on
+the annulus, `θ ≥ 0`. Then `s₀ + θ κ e^{-κ} t / 2 ≤ ĝ ((1 - t) ν)` for `0 < t < 1/2`: the
+inequality holds everywhere on the annulus by continuity, the barrier grows like `κ e^{-κ} t`
+along the inward normal, and the corrections lose at most `(L₁ + L₂) t`. -/
+private theorem add_mul_le_of_ae_add_mul_le (ν : E) (hν : ‖ν‖ = 1) {κ : ℝ} (hκ : 1 ≤ κ)
+    {ψ' χ' ĝ : E → ℝ} {L₁ L₂ s₀ θ : ℝ} (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
+    (hL : L₁ + L₂ ≤ κ * Real.exp (-κ) / 2) (hψ : LipschitzOnWith L₁.toNNReal ψ' (ball ν 3))
+    (hψ0 : ψ' ν = 0) (hχ : LipschitzOnWith L₂.toNNReal χ' (ball ν 3)) (hχ0 : χ' ν = 0)
+    (hĝ : ContinuousOn ĝ (closedBall 0 1)) (hθ : 0 ≤ θ)
+    (h : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      s₀ + θ * (gaussBarrier κ z + ψ' z + χ' z) ≤ ĝ z) :
+    ∀ t ∈ Ioo (0 : ℝ) (1 / 2), s₀ + θ * (κ * Real.exp (-κ) / 2) * t ≤ ĝ ((1 - t) • ν) := by
   intro t ht
-  -- On the open annulus the comparison holds pointwise, by continuity.
-  set F : E → ℝ := fun z => max (s₀ + θ * (gaussBarrier κ z + ψ' z) - ĝ z) 0
-  have hF : ContinuousOn F (unitAnnulus (n := n) : Set E) :=
-    (((continuousOn_const.add (continuousOn_const.mul
-      ((contDiff_gaussBarrier κ (k := 0)).continuous.continuousOn.add hLip.continuousOn))).sub
-      hĝ).mono unitAnnulus_subset_closedBall).sup continuousOn_const
-  have hF0 : EqOn F 0 (unitAnnulus (n := n) : Set E) := by
+  set O : Set E := (unitAnnulus (n := n) : Set E)
+  have hOb : O ⊆ ball ν 3 := fun z hz => mem_ball.2 ((dist_le_norm_add_norm z ν).trans_lt (by
+    rw [hν]
+    linarith [(mem_unitAnnulus.1 hz).1]))
+  -- On the annulus the inequality holds pointwise, by continuity.
+  set F : E → ℝ := fun z => max (s₀ + θ * (gaussBarrier κ z + ψ' z + χ' z) - ĝ z) 0
+  have hF : ContinuousOn F O :=
+    ((continuousOn_const.add (continuousOn_const.mul
+      ((((contDiff_gaussBarrier κ (k := 0)).continuous.continuousOn).add
+        (hψ.continuousOn.mono hOb)).add (hχ.continuousOn.mono hOb)))).sub
+      (hĝ.mono unitAnnulus_subset_closedBall)).sup continuousOn_const
+  have hF0 : EqOn F 0 O := by
     refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ unitAnnulus.isOpen hF continuousOn_const
-    filter_upwards [hcomp] with z h
+    filter_upwards [h] with z hz
     exact max_eq_right (by linarith)
   have ht0 := ht.1
-  have hzt : (1 - t) • ν ∈ (unitAnnulus (n := n) : Set E) := by
+  have hdist : dist ((1 - t) • ν) ν = t := by
+    rw [dist_eq_norm, sub_smul, one_smul, sub_sub_cancel_left, norm_neg, norm_smul, hν, mul_one,
+      Real.norm_eq_abs, abs_of_pos ht0]
+  have hzt : (1 - t) • ν ∈ O := by
     refine mem_unitAnnulus.2 ?_
     rw [norm_smul, hν, mul_one, Real.norm_eq_abs, abs_of_pos (by linarith [ht.2])]
     constructor <;> linarith [ht.2]
   have hFz := hF0 hzt
   simp only [F, Pi.zero_apply, max_eq_right_iff, sub_nonpos] at hFz
-  -- The barrier grows like `κ e^{-κ} t`; the correction is `L`-Lipschitz and vanishes at `ν`.
-  have hΦ := mul_le_gaussBarrier_smul hκ hν ht0.le (by linarith [ht.2])
-  have hdist : dist ((1 - t) • ν) ν = t := by
-    rw [dist_eq_norm, sub_smul, one_smul, sub_sub_cancel_left, norm_neg, norm_smul, hν, mul_one,
-      Real.norm_eq_abs, abs_of_pos ht0]
-  have hψ' : -(L * t) ≤ ψ' ((1 - t) • ν) := by
-    have hd := hLip.dist_le_mul ((1 - t) • ν) (unitAnnulus_subset_closedBall hzt) ν
-      (by rw [mem_closedBall_zero_iff, hν])
-    rw [hψ'ν, dist_zero_right, Real.norm_eq_abs, hdist] at hd
-    linarith [neg_abs_le (ψ' ((1 - t) • ν))]
-  have hLt : L * t ≤ κ * Real.exp (-κ) / 4 * t := mul_le_mul_of_nonneg_right hL ht0.le
-  have hpos : 0 ≤ κ * Real.exp (-κ) * t := mul_nonneg (mul_nonneg hκ (Real.exp_pos _).le) ht0.le
-  nlinarith [mul_le_mul_of_nonneg_left (show κ * Real.exp (-κ) / 2 * t ≤
-    gaussBarrier κ ((1 - t) • ν) + ψ' ((1 - t) • ν) by linarith) hθ]
+  -- The barrier grows like `κ e^{-κ} t`; the corrections are Lipschitz and vanish at `ν`.
+  have hΦ := mul_le_gaussBarrier_smul (zero_le_one.trans hκ) hν ht0.le (by linarith [ht.2])
+  have hlip {w : E → ℝ} {L : ℝ} (hL0 : 0 ≤ L) (hw : LipschitzOnWith L.toNNReal w (ball ν 3))
+      (hw0 : w ν = 0) : -(L * t) ≤ w ((1 - t) • ν) := by
+    have hd := hw.dist_le_mul ((1 - t) • ν) (hOb hzt) ν (mem_ball_self (by norm_num))
+    rw [hw0, dist_zero_right, Real.norm_eq_abs, hdist, Real.coe_toNNReal _ hL0] at hd
+    linarith [neg_abs_le (w ((1 - t) • ν))]
+  have hψ' := hlip hL₁ hψ hψ0
+  have hχ' := hlip hL₂ hχ hχ0
+  have hsum : L₁ * t + L₂ * t ≤ κ * Real.exp (-κ) / 2 * t := by nlinarith
+  have hgrow : κ * Real.exp (-κ) / 2 * t ≤
+      gaussBarrier κ ((1 - t) • ν) + ψ' ((1 - t) • ν) + χ' ((1 - t) • ν) := by linarith
+  linarith [mul_le_mul_of_nonneg_left hgrow hθ]
 
-/-- **Linear growth along the normal on the annulus.** For coefficients close to a frozen matrix
-`A` in the sense of `exists_correction`, closely enough that `C η ≤ κ e^{-κ} / 2`, a drift
-`‖β‖ ≤ δ` with `2 δ < λ` and a mass coefficient `0 ≤ c ≤ γ` small enough that
-`(δ + γ) (1 + 2 C) ≤ λ κ e^{-κ}`, a weak supersolution of `-div (b ∇uε) + β · ∇uε + c uε ≥ 0` on
-the annulus whose continuous representative `ĝ` is at least `s₀` on the outer sphere and at least
-`s₀ + θ Φ` on the inner sphere, with `c s₀ ≤ 0`, grows linearly into the annulus along the inward
-normal at `ν`: `s₀ + θ κ e^{-κ} t / 4 ≤ ĝ ((1 - t) ν)` for `0 < t < 1/2`. -/
-private theorem exists_add_mul_le_of_supersolution (ν : E) (hν : ‖ν‖ = 1) {α : ℝ≥0} (hα : 0 < α)
-    (hα1 : α ≤ 1) {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {κ : ℝ} (hκ : 1 ≤ κ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-      {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {β : E → E} {c : E → ℝ} {Kb : ℝ≥0}
-      {η T δ γ : ℝ} {uε : W1p volume (unitAnnulus (n := n)) 2} {ĝ : E → ℝ} {s₀ θ : ℝ},
+/-- **Hopf's lemma on the annulus.** Fix a point `ν` of the unit sphere, an exponent `0 < α < 1`,
+an exponent `q > max 2 (n + 1)`, ellipticity constants `λ > 0`, `Λ` and `κ ≥ 1`. There are
+`C, D ≥ 0` with the following property. On the annulus `{1/2 < ‖z‖ < 1}`, let `b` be uniformly
+elliptic and `α`-Hölder with constant `K_b ≤ η ≤ 1` on the closed unit ball, with `‖b - A‖ ≤ η`
+for a matrix `A` elliptic with constant `λ`, `tr A ≤ T` and `2 |T| + λ ≤ λ κ`, closely enough that
+`C η ≤ min 1 (κ e^{-κ} / 4)`. Let `β ∈ L^q` be a drift and `0 ≤ c ∈ L^{q/2}` a mass coefficient
+with Morrey norm `‖c‖_{L^{1, n + α}} ≤ K_c`, small in the sense
+`D (‖β‖_{L^q} + ‖c‖_{L^{q/2}} + K_c) ≤ min 1 (κ e^{-κ} / 4)`. Then a weak supersolution of
+`-div (b ∇uε) + β · ∇uε + c uε ≥ 0` on the annulus whose continuous representative `ĝ` is at least
+`s₀` on the outer sphere and at least `s₀ + θ Φ` on the inner sphere, with `θ ≥ 0`, `c s₀ ≤ 0`
+and `Φ = gaussBarrier κ`, grows linearly into the annulus along the inward normal at `ν`:
+`s₀ + θ κ e^{-κ} t / 2 ≤ ĝ ((1 - t) ν)` for `0 < t < 1/2`. -/
+theorem exists_add_mul_le_of_forall_energyFormH1_nonneg_unitAnnulus (ν : E) (hν : ‖ν‖ = 1)
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {q : ℝ≥0∞} (hq2 : 2 < q)
+    (hqn : (n : ℝ) + 1 < q.toReal) {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {κ : ℝ} (hκ : 1 ≤ κ) :
+    ∃ C D : ℝ, 0 ≤ C ∧ 0 ≤ D ∧ ∀ {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {β : E → E} {c : E → ℝ} {Kb Kc : ℝ≥0}
+      {η T : ℝ} {uε : W1p volume (unitAnnulus (n := n)) 2} {ĝ : E → ℝ} {s₀ θ : ℝ},
       UniformlyEllipticOn (closedBall (0 : E) 1) b lam Lam →
       HolderOnWith Kb α (fun z => matrixBilinearForm (b z)) (closedBall 0 1) → (Kb : ℝ) ≤ η →
       η ≤ 1 → (∀ z ∈ closedBall (0 : E) 1,
         ‖matrixBilinearForm (b z) - matrixBilinearForm A‖ ≤ η) →
-      C * η ≤ κ * Real.exp (-κ) / 2 → (∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
-      A.trace ≤ T → 2 * |T| + lam ≤ lam * κ →
-      AEStronglyMeasurable β (volume.restrict (unitAnnulus (n := n) : Set E)) →
-      (∀ z ∈ (unitAnnulus (n := n) : Set E), ‖β z‖ ≤ δ) → δ * 2 < lam →
-      AEStronglyMeasurable c (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      C * η ≤ min 1 (κ * Real.exp (-κ) / 4) →
+      MemLp β q (volume.restrict (unitAnnulus (n := n) : Set E)) →
+      MemLp c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E)) →
       (∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ c z) →
-      (∀ z ∈ (unitAnnulus (n := n) : Set E), c z ≤ γ) →
-      (δ + γ) * (1 + 2 * C) ≤ lam * κ * Real.exp (-κ) →
+      morreyNormPow volume (unitAnnulus (n := n) : Set E) 1 (n + α) c ≤ Kc →
+      D * ((eLpNorm β q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+        (eLpNorm c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + Kc) ≤
+        min 1 (κ * Real.exp (-κ) / 4) →
+      (∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      A.trace ≤ T → 2 * |T| + lam ≤ lam * κ →
       (∀ v : W1p0 volume (unitAnnulus (n := n)) 2,
         (∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
-          0 ≤ W1p.value (v : W1p volume unitAnnulus 2) z) →
-        0 ≤ energyFormH1 b β c uε (v : W1p volume unitAnnulus 2)) →
+          0 ≤ W1p.value (v : W1p volume (unitAnnulus (n := n)) 2) z) →
+        0 ≤ energyFormH1 b β c uε (v : W1p volume (unitAnnulus (n := n)) 2)) →
       ContinuousOn ĝ (closedBall 0 1) →
       W1p.value uε =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)] ĝ →
       (∀ z ∈ (unitAnnulus (n := n) : Set E), c z * s₀ ≤ 0) → 0 ≤ θ →
       (∀ z ∈ sphere (0 : E) 1, s₀ ≤ ĝ z) →
       (∀ z ∈ sphere (0 : E) (1 / 2), s₀ + θ * gaussBarrier κ z ≤ ĝ z) →
-      ∀ t ∈ Ioo 0 (1 / 2), s₀ + θ * (κ * Real.exp (-κ) / 4) * t ≤ ĝ ((1 - t) • ν) := by
-  obtain ⟨C₀, hC₀, H⟩ := exists_correction (n := n) hα hα1 hlam Lam κ
-  obtain ⟨-, B, -, hB⟩ := exists_holderOnWith_gradient_gaussBarrier (n := n) κ hα1
-  refine ⟨2 * C₀ + B, by positivity, fun {b A β c Kb η T δ γ uε ĝ s₀ θ} hb hbh hKb hη1 hbA hCη
-    hA hT hκT hβm hβδ hδ hcm hc0 hcγ hγ huε hĝ huĝ hcs hθ h1 h2 t ht => ?_⟩
+      ∀ t ∈ Ioo (0 : ℝ) (1 / 2), s₀ + θ * (κ * Real.exp (-κ) / 2) * t ≤ ĝ ((1 - t) • ν) := by
+  obtain ⟨K, B, -, hB⟩ := exists_holderOnWith_gradient_gaussBarrier (n := n) κ hα1.le
+  obtain ⟨C, hC, Hψ⟩ := exists_correction (n := n) ν hν hα hα1.le hlam Lam κ
+  obtain ⟨C₂, hC₂, Hχ⟩ := exists_drift_mass_correction (n := n) ν hν hα hα1 hq2 hqn hlam Lam
+    B.coe_nonneg
+  refine ⟨C, C₂ * (B + 2), hC, by positivity, fun {b A β c Kb Kc η T uε ĝ s₀ θ} hb hbh hKb hη1
+    hbA hCη hβ hcq hc0 hcM hDβ hA hT hκT huε hĝ huĝ hcs hθ h1 h2 t ht => ?_⟩
   have hη : 0 ≤ η := Kb.coe_nonneg.trans hKb
-  have hκ0 : 0 ≤ κ := zero_le_one.trans hκ
-  obtain ⟨ψ, ψ', hψ, hgrad, hae, hLip, h0⟩ := H hb hbh hKb hη1 hbA
-  -- The correction is at most `2 C₀ η` on the closed unit ball, since it vanishes at `ν`.
-  have hν1 : ν ∈ closedBall (0 : E) 1 := by rw [mem_closedBall_zero_iff, hν]
-  have hψ'ν : ψ' ν = 0 := h0 ν (mem_sphere_zero_iff_norm.2 hν)
-  have hψ'b : ∀ z ∈ closedBall (0 : E) 1, |ψ' z| ≤ 2 * C₀ * η := fun z hz => by
-    have hd := hLip.dist_le_mul z hz ν hν1
-    rw [hψ'ν, dist_zero_right, Real.norm_eq_abs, Real.coe_toNNReal _ (mul_nonneg hC₀ hη)] at hd
-    have hzν : dist z ν ≤ 2 := (dist_le_norm_add_norm z ν).trans (by
-      rw [hν]
-      linarith [mem_closedBall_zero_iff.1 hz])
-    nlinarith [mul_nonneg hC₀ hη]
-  have hB0 : 0 ≤ (B : ℝ) := B.coe_nonneg
-  have h2C : 2 * C₀ * η ≤ (2 * C₀ + B) * η := by nlinarith
-  -- On the inner sphere `ψ' ≤ κ e^{-κ} / 2 ≤ Φ`, so `s₀ + (θ / 2) (Φ + ψ') ≤ s₀ + θ Φ ≤ ĝ`.
-  have h2' : ∀ z ∈ sphere (0 : E) (1 / 2),
-      s₀ + θ / 2 * (gaussBarrier κ z + ψ' z) ≤ ĝ z := fun z hz => by
-    have hΦz : κ * Real.exp (-κ) * (1 / 2) ≤ gaussBarrier κ z := by
-      have hnorm : ‖z‖ = ‖((1 : ℝ) - 1 / 2) • ν‖ := by
-        rw [mem_sphere_zero_iff_norm.1 hz, norm_smul, hν]
-        norm_num
-      rw [gaussBarrier_eq_of_norm_eq hnorm]
-      exact mul_le_gaussBarrier_smul hκ0 hν (by norm_num) (by norm_num)
-    have hψz := (le_abs_self _).trans (hψ'b z (sphere_subset_closedBall.trans
-      (closedBall_subset_closedBall (by norm_num)) hz))
-    nlinarith [h2 z hz]
-  have hcomp := ae_add_mul_le_of_supersolution (Ψ := 2 * C₀ + B) hb
-    (continuousOn_of_continuousOn_matrixBilinearForm (hbh.continuousOn hα)) hA hT hκ hκT hβm hβδ
-    hδ hcm hc0 hcγ hγ (fun z hz => (hB z hz).trans (by nlinarith)) hψ hae hLip.continuousOn h0
-    (fun z hz => (hψ'b z hz).trans (by nlinarith)) (by
-      filter_upwards [hgrad] with z hz
-      exact hz.trans (by nlinarith)) huε hĝ huĝ hcs (by positivity) h1 h2'
-  have hL : (((C₀ * η).toNNReal : ℝ≥0) : ℝ) ≤ κ * Real.exp (-κ) / 4 := by
-    rw [Real.coe_toNNReal _ (mul_nonneg hC₀ hη)]
-    nlinarith
-  have h := add_mul_le_of_ae_add_mul_le hν hκ0 (by positivity : 0 ≤ θ / 2) hĝ hLip hψ'ν hL
-    hcomp t ht
-  linarith
-
-/-! ### Hopf's lemma -/
-
-/-- **Rescaled coefficients.** For a point `y + R ν` of the sphere `∂B(y, R)` and `0 < ε ≤ R`, the
-homothety `T z = ε z + y + (R - ε) ν` maps the closed unit ball into `closedBall y R`, with
-`T ν = y + R ν`, and the open unit ball into `ball y R`. The coefficients `a ∘ T` keep the
-ellipticity constants, are `α`-Hölder with constant `K_a ε^α ≤ K_a (2 ε)^α`, and stay within
-`K_a (2 ε)^α` of the frozen coefficient `a (y + R ν)`. -/
-private theorem rescaled_coefficient {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {y ν : E}
-    {R lam Lam : ℝ} {α Ka : ℝ≥0} (hν : ‖ν‖ = 1)
-    (hell : UniformlyEllipticOn (closedBall y R) a lam Lam)
-    (hhol : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closedBall y R)) {ε : ℝ}
-    (hε : 0 < ε) (hεR : ε ≤ R) :
-    MapsTo (fun z : E => ε • z + (y + (R - ε) • ν)) (closedBall 0 1) (closedBall y R) ∧
-      MapsTo (fun z : E => ε • z + (y + (R - ε) • ν)) (ball 0 1) (ball y R) ∧
-      UniformlyEllipticOn (closedBall (0 : E) 1) (fun z => a (ε • z + (y + (R - ε) • ν))) lam
-        Lam ∧
-      HolderOnWith (Ka * ε.toNNReal ^ (α : ℝ)) α
-        (fun z => matrixBilinearForm (a (ε • z + (y + (R - ε) • ν)))) (closedBall 0 1) ∧
-      ((Ka * ε.toNNReal ^ (α : ℝ) : ℝ≥0) : ℝ) ≤ Ka * (2 * ε) ^ (α : ℝ) ∧
-      ∀ z ∈ closedBall (0 : E) 1, ‖matrixBilinearForm (a (ε • z + (y + (R - ε) • ν))) -
-        matrixBilinearForm (a (y + R • ν))‖ ≤ Ka * (2 * ε) ^ (α : ℝ) := by
-  -- `‖T z - y‖ ≤ ε ‖z‖ + (R - ε)`.
-  have hnorm : ∀ z : E, dist (ε • z + (y + (R - ε) • ν)) y ≤ ε * ‖z‖ + (R - ε) := fun z => by
-    rw [dist_eq_norm, show ε • z + (y + (R - ε) • ν) - y = ε • z + (R - ε) • ν by abel]
-    refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_smul, norm_smul, hν, mul_one, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos hε, abs_of_nonneg (by linarith)]
-  have hmaps : MapsTo (fun z : E => ε • z + (y + (R - ε) • ν)) (closedBall 0 1)
-      (closedBall y R) := fun z hz => by
-    rw [mem_closedBall_zero_iff] at hz
-    exact (hnorm z).trans (by nlinarith)
-  have hmapsO : MapsTo (fun z : E => ε • z + (y + (R - ε) • ν)) (ball 0 1) (ball y R) :=
-    fun z hz => by
-      rw [mem_ball_zero_iff] at hz
-      exact (hnorm z).trans_lt (by nlinarith)
-  have hdist : ∀ z w : E, dist (ε • z + (y + (R - ε) • ν)) (ε • w + (y + (R - ε) • ν)) =
-      ε * dist z w := fun z w => by
-    rw [dist_add_right, dist_smul₀, Real.norm_eq_abs, abs_of_pos hε]
-  obtain ⟨he1, he2, he3⟩ := uniformlyEllipticOn_iff.1 hell
-  refine ⟨hmaps, hmapsO, uniformlyEllipticOn_iff.2 ⟨he1, he2, fun z hz => he3 (hmaps hz)⟩,
-    HolderOnWith.of_dist_le fun z hz w hw => ?_, ?_, fun z hz => ?_⟩
-  · refine (hhol.dist_le (hmaps hz) (hmaps hw)).trans_eq ?_
-    rw [hdist, Real.mul_rpow hε.le dist_nonneg, NNReal.coe_mul, NNReal.coe_rpow,
-      Real.coe_toNNReal _ hε.le, mul_assoc]
-  · rw [NNReal.coe_mul, NNReal.coe_rpow, Real.coe_toNNReal _ hε.le]
-    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hε.le (by linarith) α.coe_nonneg)
-      Ka.coe_nonneg
-  · have hν1 : ν ∈ closedBall (0 : E) 1 := by rw [mem_closedBall_zero_iff, hν]
-    have hTν : ε • ν + (y + (R - ε) • ν) = y + R • ν := by
-      rw [sub_smul]
-      abel
-    have h := hhol.dist_le (hmaps hz) (hmaps hν1)
-    simp only at h
-    rw [dist_eq_norm, hdist, hTν] at h
-    refine h.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) ?_ α.coe_nonneg)
-      Ka.coe_nonneg)
-    have hzν : dist z ν ≤ 2 := (dist_le_norm_add_norm z ν).trans (by
-      rw [mem_closedBall_zero_iff] at hz
-      linarith)
-    nlinarith
-
-/-- **Rescaled mass coefficient.** If `c` is measurable on `ball y R` with `0 ≤ c ≤ M` and
-`c s₀ ≤ 0` there, and the homothety `T z = ε z + p`, `ε > 0`, maps the annulus into `ball y R`,
-then `ε² c ∘ T` is measurable on the annulus, with `0 ≤ ε² c ∘ T ≤ ε² |M|` and
-`ε² (c ∘ T) s₀ ≤ 0` there. -/
-private theorem rescaled_mass {c : E → ℝ} {y p : E} {R M ε s₀ : ℝ}
-    (hcm : AEStronglyMeasurable c (volume.restrict (ball y R)))
-    (hc0 : ∀ x ∈ ball y R, 0 ≤ c x) (hcM : ∀ x ∈ ball y R, c x ≤ M)
-    (hcs : ∀ x ∈ ball y R, c x * s₀ ≤ 0) (hε : 0 < ε)
-    (hmaps : MapsTo (fun z : E => ε • z + p) (unitAnnulus (n := n) : Set E) (ball y R)) :
-    AEStronglyMeasurable (fun z => ε ^ 2 * c (ε • z + p))
-        (volume.restrict (unitAnnulus (n := n) : Set E)) ∧
-      (∀ z ∈ (unitAnnulus (n := n) : Set E), 0 ≤ ε ^ 2 * c (ε • z + p)) ∧
-      (∀ z ∈ (unitAnnulus (n := n) : Set E), ε ^ 2 * c (ε • z + p) ≤ ε ^ 2 * |M|) ∧
-      ∀ z ∈ (unitAnnulus (n := n) : Set E), ε ^ 2 * c (ε • z + p) * s₀ ≤ 0 := by
-  have hcov := Wkp.IsChangeOfVariables.smul_add_const (k := 1) hε p (U := unitAnnulus)
-    (V := ⟨ball y R, isOpen_ball⟩) hmaps
-  refine ⟨((hcm.mono_ac (Measure.absolutelyContinuous_of_le_smul
-      (hcov.map_restrict_le volume))).comp_aemeasurable hcov.aemeasurable).const_mul _,
-    fun z hz => mul_nonneg (sq_nonneg ε) (hc0 _ (hmaps hz)),
-    fun z hz => mul_le_mul_of_nonneg_left ((hcM _ (hmaps hz)).trans (le_abs_self M))
-      (sq_nonneg ε), fun z hz => ?_⟩
-  rw [mul_assoc]
-  exact mul_nonpos_of_nonneg_of_nonpos (sq_nonneg ε) (hcs _ (hmaps hz))
-
-/-- **Rescaled drift.** If `β` is measurable on `ball y R` with `‖β‖ ≤ Bβ` there, and the
-homothety `T z = ε z + p`, `ε > 0`, maps the annulus into `ball y R`, then `ε β ∘ T` is measurable
-on the annulus, with `‖ε β ∘ T‖ ≤ ε |Bβ|` there. -/
-private theorem rescaled_drift {β : E → E} {y p : E} {R Bβ ε : ℝ}
-    (hβm : AEStronglyMeasurable β (volume.restrict (ball y R)))
-    (hβB : ∀ x ∈ ball y R, ‖β x‖ ≤ Bβ) (hε : 0 < ε)
-    (hmaps : MapsTo (fun z : E => ε • z + p) (unitAnnulus (n := n) : Set E) (ball y R)) :
-    AEStronglyMeasurable (fun z => ε • β (ε • z + p))
-        (volume.restrict (unitAnnulus (n := n) : Set E)) ∧
-      ∀ z ∈ (unitAnnulus (n := n) : Set E), ‖ε • β (ε • z + p)‖ ≤ ε * |Bβ| := by
-  have hcov := Wkp.IsChangeOfVariables.smul_add_const (k := 1) hε p (U := unitAnnulus)
-    (V := ⟨ball y R, isOpen_ball⟩) hmaps
-  refine ⟨((hβm.mono_ac (Measure.absolutelyContinuous_of_le_smul
-      (hcov.map_restrict_le volume))).comp_aemeasurable hcov.aemeasurable).const_smul ε,
-    fun z hz => ?_⟩
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos hε]
-  exact mul_le_mul_of_nonneg_left ((hβB _ (hmaps hz)).trans (le_abs_self _)) hε.le
-
-/-- A scale `ε ∈ (0, R]` at which `η = K (2 ε)^α` satisfies `η ≤ 1` and `C η ≤ m / 2`. -/
-private theorem exists_scale {K C m R α : ℝ} (hK : 0 ≤ K) (hC : 0 ≤ C) (hm : 0 < m) (hR : 0 < R)
-    (hα : 0 < α) : ∃ ε, 0 < ε ∧ ε ≤ R ∧ K * (2 * ε) ^ α ≤ 1 ∧ C * (K * (2 * ε) ^ α) ≤ m / 2 := by
-  set δ := min 1 (m / (2 * (C + 1)))
-  have hδ : 0 < δ := by positivity
-  set r := (δ / (K + 1)) ^ α⁻¹
-  refine ⟨min R (r / 2), lt_min hR (by positivity), min_le_left _ _, ?_⟩
-  have hpow : (2 * min R (r / 2)) ^ α ≤ δ / (K + 1) :=
-    (Real.rpow_le_rpow (by positivity) (by linarith [min_le_right R (r / 2)]) hα.le).trans
-      (Real.rpow_inv_rpow (by positivity) hα.ne').le
-  have hη : K * (2 * min R (r / 2)) ^ α ≤ δ :=
-    calc K * (2 * min R (r / 2)) ^ α ≤ K * (δ / (K + 1)) := mul_le_mul_of_nonneg_left hpow hK
-      _ ≤ δ := by
-        rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-        nlinarith
-  have h2 := hη.trans (min_le_right _ _)
-  rw [le_div_iff₀ (by positivity)] at h2
-  exact ⟨hη.trans (min_le_left _ _), by nlinarith [mul_nonneg hK (Real.rpow_nonneg
-    (by positivity : (0 : ℝ) ≤ 2 * min R (r / 2)) α)]⟩
-
-/-- **The scale of the rescaling.** A scale `ε ∈ (0, R]` as in `exists_scale` at which moreover the
-rescaled lower-order terms `ε |B_b|` and `ε² |M|` satisfy `(ε |B_b| + ε² |M|) (1 + 2 C) ≤ m'`, and
-at which the rescaled drift is small, `2 ε |B_b| < λ`. -/
-private theorem exists_scale_of_lowerOrder {K C m m' R α lam Bb M : ℝ} (hK : 0 ≤ K) (hC : 0 ≤ C)
-    (hm : 0 < m) (hm' : 0 < m') (hR : 0 < R) (hα : 0 < α) (hlam : 0 < lam) :
-    ∃ ε, 0 < ε ∧ ε ≤ R ∧ K * (2 * ε) ^ α ≤ 1 ∧ C * (K * (2 * ε) ^ α) ≤ m / 2 ∧
-      (ε * |Bb| + ε ^ 2 * |M|) * (1 + 2 * C) ≤ m' ∧ ε * |Bb| * 2 < lam := by
-  set N₁ := (|Bb| + |M|) * (1 + 2 * C) / m'
-  set N₂ := (2 * |Bb| + 1) / lam
-  have hN₁ : 0 ≤ N₁ := by positivity
-  have hN₂ : 0 ≤ N₂ := by positivity
-  obtain ⟨ε, hε, hεR, h1, h2⟩ :=
-    exists_scale hK hC hm (lt_min hR (inv_pos.2 (by positivity : 0 < N₁ + N₂ + 1))) hα
-  have hεN : ε * (N₁ + N₂ + 1) ≤ 1 := by
-    have h := mul_le_mul_of_nonneg_right (hεR.trans (min_le_right _ _))
-      (by positivity : (0 : ℝ) ≤ N₁ + N₂ + 1)
-    rwa [inv_mul_cancel₀ (by positivity)] at h
-  have hε1 : ε ≤ 1 := by nlinarith [mul_nonneg hε.le hN₁, mul_nonneg hε.le hN₂]
-  -- `ε N₁ ≤ 1` and `ε N₂ ≤ 1` are the two conditions on the lower-order terms.
-  have hεlow : ε * ((|Bb| + |M|) * (1 + 2 * C)) ≤ m' := by
-    have h : ε * N₁ ≤ 1 := by nlinarith [mul_nonneg hε.le hN₂]
-    rwa [mul_div_assoc', div_le_one hm'] at h
-  have hεdrift : ε * (2 * |Bb| + 1) ≤ lam := by
-    have h : ε * N₂ ≤ 1 := by nlinarith [mul_nonneg hε.le hN₁]
-    rwa [mul_div_assoc', div_le_one hlam] at h
-  have hε2 : ε ^ 2 * |M| ≤ ε * |M| := by
-    rw [sq, mul_assoc]
-    exact mul_le_of_le_one_left (by positivity) hε1
-  refine ⟨ε, hε, hεR.trans (min_le_left _ _), h1, h2, ?_, by nlinarith⟩
-  calc (ε * |Bb| + ε ^ 2 * |M|) * (1 + 2 * C) ≤ (ε * |Bb| + ε * |M|) * (1 + 2 * C) := by gcongr
-    _ = ε * ((|Bb| + |M|) * (1 + 2 * C)) := by ring
-    _ ≤ m' := hεlow
-
-/-- **Undoing the rescaling.** Linear growth of `g` along `t ↦ x₀ - ε t ν` for `0 < t < τ` is linear
-growth along `s ↦ x₀ - s ν` for `0 < s < ε τ`. -/
-private theorem exists_pos_mul_le_sub_of_rescaled {g : E → ℝ} {x₀ ν : E} {ε τ c : ℝ}
-    (hε : 0 < ε) (hτ : 0 < τ) (hc : 0 < c)
-    (h : ∀ t ∈ Ioo 0 τ, g x₀ + c * t ≤ g (x₀ - (ε * t) • ν)) :
-    ∃ ε' > 0, ∃ δ > 0, ∀ s ∈ Ioo 0 δ, ε' * s ≤ g (x₀ - s • ν) - g x₀ := by
-  refine ⟨c / ε, div_pos hc hε, ε * τ, mul_pos hε hτ, fun s hs => ?_⟩
-  have ht := h (s / ε) ⟨div_pos hs.1 hε, (div_lt_iff₀' hε).2 hs.2⟩
-  rw [mul_div_cancel₀ _ hε.ne'] at ht
-  have hrw : c / ε * s = c * (s / ε) := by ring
-  linarith
-
-/-- **Boundary values on the annulus.** If `g` is continuous on `closedBall y R`, larger on
-`ball y R` than at the point `y + R ν` of its sphere, and `T` maps the closed unit ball into
-`closedBall y R` and the open unit ball into `ball y R`, then `g ∘ T` is at least `g (y + R ν)` on
-the unit sphere, and at least `g (y + R ν) + θ Φ` on the sphere of radius `1/2`, for some `θ > 0`
-and every `κ > 0`. -/
-private theorem exists_pos_add_mul_gaussBarrier_le {g : E → ℝ} {y x₀ : E} {R : ℝ} (hR : 0 < R)
-    (hg : ContinuousOn g (closedBall y R)) (hmin : ∀ x ∈ ball y R, g x₀ < g x) {T : E → E}
-    (hT : Continuous T) (hTc : MapsTo T (closedBall 0 1) (closedBall y R))
-    (hTo : MapsTo T (ball 0 1) (ball y R)) {κ : ℝ} (hκ : 0 < κ) :
-    ∃ θ > 0, (∀ z ∈ sphere (0 : E) 1, g x₀ ≤ g (T z)) ∧
-      ∀ z ∈ sphere (0 : E) (1 / 2), g x₀ + θ * gaussBarrier κ z ≤ g (T z) := by
-  have hge : ∀ x ∈ closedBall y R, g x₀ ≤ g x := by
-    rw [← closure_ball y hR.ne']
-    exact le_on_closure (fun x hx => (hmin x hx).le) continuousOn_const
-      (by rwa [closure_ball y hR.ne'])
-  have hgT : ContinuousOn (fun z => g (T z)) (sphere (0 : E) (1 / 2)) :=
-    hg.comp hT.continuousOn fun z hz => hTc (sphere_subset_closedBall.trans
-      (closedBall_subset_closedBall (by norm_num)) hz)
-  obtain ⟨z₀, hz₀, hmin₀⟩ := (isCompact_sphere (0 : E) (1 / 2)).exists_isMinOn
-    (NormedSpace.sphere_nonempty.2 (by norm_num)) hgT
-  have hz₀b : T z₀ ∈ ball y R :=
-    hTo (sphere_subset_closedBall.trans (closedBall_subset_ball (by norm_num)) hz₀)
-  set m₀ := Real.exp (-κ * (1 / 2) ^ 2) - Real.exp (-κ)
-  have hm₀ : 0 < m₀ := sub_pos.2 (Real.exp_lt_exp.2 (by nlinarith))
-  refine ⟨(g (T z₀) - g x₀) / m₀, div_pos (sub_pos.2 (hmin _ hz₀b)) hm₀,
-    fun z hz => hge _ (hTc (sphere_subset_closedBall hz)), fun z hz => ?_⟩
-  have hΦ : gaussBarrier κ z = m₀ := by rw [gaussBarrier, mem_sphere_zero_iff_norm.1 hz]
-  rw [hΦ, div_mul_cancel₀ _ hm₀.ne']
-  linarith [isMinOn_iff.1 hmin₀ z hz]
-
-/-- **Normalizing the coefficients.** Coefficients uniformly elliptic on `ball y R` and
-`α`-Hölder on `closedBall y R`, `α > 0`, are uniformly elliptic on `closedBall y R`, by continuity,
-and `min α 1`-Hölder there, since they are bounded. -/
-private theorem uniformlyEllipticOn_closedBall_and_exists_holderOnWith
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {y : E} {R lam Lam : ℝ} {α Ka : ℝ≥0}
-    (hα : 0 < α) (hR : 0 < R) (hell : UniformlyEllipticOn (ball y R) a lam Lam)
-    (hhol : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closedBall y R)) :
-    UniformlyEllipticOn (closedBall y R) a lam Lam ∧ ∃ K₁ : ℝ≥0,
-      HolderOnWith K₁ (min α 1) (fun x => matrixBilinearForm (a x)) (closedBall y R) := by
-  have hell' : UniformlyEllipticOn (closedBall y R) a lam Lam := by
-    have h := hell.closure_of_continuousOn
-      (by rw [closure_ball y hR.ne']; exact hhol.continuousOn hα)
-    rwa [closure_ball y hR.ne'] at h
-  exact ⟨hell', _, hhol.of_le_of_norm_le (D := Lam.toNNReal) (fun x hx =>
-    (hell'.opNorm_matrixBilinearForm_le hx).trans (Real.le_coe_toNNReal _)) (min_le_left _ _)
-    one_pos⟩
-
-/-- **Hopf's lemma with a drift and a mass term, under the sign condition `c g(x₀) ≤ 0`.** This is
-the common form of `exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg` (no mass term, no sign
-condition on `g x₀`) and `exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_nonpos` (`c ≥ 0`
-and `g x₀ ≤ 0`). -/
-private theorem exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_mul_nonpos {Ω : Opens E}
-    {u : W1p volume Ω 2} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E}
-    {c g : E → ℝ} {y x₀ : E} {R lam Lam Bb M : ℝ} {α Ka : ℝ≥0} (hα : 0 < α) (hR : 0 < R)
-    (hx₀ : x₀ ∈ sphere y R) (hB : ball y R ⊆ Ω) (hell : UniformlyEllipticOn (ball y R) a lam Lam)
-    (hhol : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closedBall y R))
-    (hbm : AEStronglyMeasurable b (volume.restrict (ball y R)))
-    (hbB : ∀ x ∈ ball y R, ‖b x‖ ≤ Bb)
-    (hcm : AEStronglyMeasurable c (volume.restrict (ball y R)))
-    (hc0 : ∀ x ∈ ball y R, 0 ≤ c x) (hcM : ∀ x ∈ ball y R, c x ≤ M)
-    (hu : ∀ v : W1p0 volume Ω 2, (∀ᵐ x ∂volume.restrict (Ω : Set E),
-      0 ≤ W1p.value (v : W1p volume Ω 2) x) → 0 ≤ energyFormH1 a b c u (v : W1p volume Ω 2))
-    (hg : ContinuousOn g (closedBall y R))
-    (hug : W1p.value u =ᵐ[volume.restrict (ball y R)] g)
-    (hmin : ∀ x ∈ ball y R, g x₀ < g x) (hcg : ∀ x ∈ ball y R, c x * g x₀ ≤ 0) :
-    ∃ ε > 0, ∃ δ > 0, ∀ t ∈ Ioo 0 δ, ε * t ≤ g (x₀ - t • (R⁻¹ • (x₀ - y))) - g x₀ := by
-  set α₁ := min α 1
-  have hα₁ : 0 < α₁ := lt_min hα one_pos
-  obtain ⟨hell, K₁, hhol₁⟩ := uniformlyEllipticOn_closedBall_and_exists_holderOnWith hα hR hell hhol
-  -- The normal, the frozen matrix and the exponent of the barrier.
-  set ν : E := R⁻¹ • (x₀ - y)
-  have hxy : ‖x₀ - y‖ = R := by rw [← dist_eq_norm]; exact hx₀
-  have hν : ‖ν‖ = 1 := by
-    rw [norm_smul, hxy, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hR), inv_mul_cancel₀ hR.ne']
-  have hx₀ν : y + R • ν = x₀ := by
-    rw [smul_smul, mul_inv_cancel₀ hR.ne', one_smul, add_sub_cancel]
-  obtain ⟨hlam, -, hell₃⟩ := uniformlyEllipticOn_iff.1 hell
-  have hA := (hell₃ (sphere_subset_closedBall hx₀)).1
-  set κ := 2 * |(a x₀).trace| / lam + 1
-  have hκ : 0 < κ := by positivity
-  have hκ1 : 1 ≤ κ := le_add_of_nonneg_left (by positivity)
-  have hκT : 2 * |(a x₀).trace| + lam ≤ lam * κ := by
-    rw [mul_add, mul_div_cancel₀ _ hlam.ne', mul_one]
-  obtain ⟨C, hC, HF⟩ := exists_add_mul_le_of_supersolution (n := n) ν hν hα₁ (min_le_right _ _)
-    hlam Lam hκ1
-  -- A scale `ε` at which the rescaled coefficients are close enough to the frozen matrix, and at
-  -- which the rescaled lower-order terms `ε b` and `ε² c` are absorbed by the margin
-  -- `λ κ e^{-κ}` of the barrier and the drift is small for the comparison principle.
-  obtain ⟨ε, hε, hεR, hη1, hCη, hγ, hδ⟩ := exists_scale_of_lowerOrder (Bb := Bb) (M := M)
-    (m := κ * Real.exp (-κ)) (m' := lam * κ * Real.exp (-κ)) K₁.coe_nonneg hC (by positivity)
-    (by positivity) hR (NNReal.coe_pos.2 hα₁) hlam
-  set p : E := y + (R - ε) • ν
-  obtain ⟨hmaps, hmapsO, hbell, hbh, hKb, hbA⟩ := rescaled_coefficient hν hell hhol₁ hε hεR
-  have hT : Continuous fun z : E => ε • z + p := (continuous_id.const_smul ε).add continuous_const
-  have hcov := Wkp.IsChangeOfVariables.smul_add_const (k := 1) hε p (U := unitAnnulus)
-    (V := ⟨ball y R, isOpen_ball⟩) (fun z hz => hmapsO (unitAnnulus_subset_ball hz))
-  -- The rescaled supersolution on the annulus, its continuous representative and boundary values.
-  obtain ⟨uε, huεv, huε⟩ := exists_supersolution_comp_smul_add_const hu hε p unitAnnulus
-    (fun z hz => hB (hmapsO (unitAnnulus_subset_ball hz)))
-  have huĝ : W1p.value uε =ᵐ[volume.restrict (unitAnnulus (n := n) : Set E)]
-      fun z => g (ε • z + p) := by
-    filter_upwards [huεv, hcov.ae_comp hug] with z h1 h2
-    rw [h1, h2]
-  obtain ⟨θ, hθ, h1, h2⟩ := exists_pos_add_mul_gaussBarrier_le hR hg hmin hT hmaps hmapsO hκ
-  -- The rescaled drift `ε b ∘ T` and mass coefficient `ε² c ∘ T`.
-  obtain ⟨hbm', hbB'⟩ := rescaled_drift hbm hbB hε
-    (fun z hz => hmapsO (unitAnnulus_subset_ball hz))
-  obtain ⟨hcm', hc0', hcM', hcs⟩ := rescaled_mass hcm hc0 hcM hcg hε
-    (fun z hz => hmapsO (unitAnnulus_subset_ball hz))
-  have hlin := HF hbell hbh hKb hη1 (by rw [hx₀ν] at hbA; exact hbA) hCη hA (le_abs_self _)
-    (by rwa [abs_abs]) hbm' hbB' hδ hcm' hc0' hcM' hγ huε (hg.comp hT.continuousOn hmaps) huĝ hcs
-    hθ.le h1 h2
-  -- Undo the rescaling: the point `(1 - t) ν` of the annulus is `x₀ - ε t ν`.
-  refine exists_pos_mul_le_sub_of_rescaled (c := θ * (κ * Real.exp (-κ) / 4))
-    (τ := 1 / 2) hε (by norm_num) (by positivity) fun t ht => ?_
-  have hpt : ε • ((1 - t) • ν) + p = x₀ - (ε * t) • ν := by
-    rw [← hx₀ν, smul_smul, mul_sub, mul_one]
-    simp only [p, sub_smul]
-    abel
-  have h := hlin t ht
-  rwa [Function.comp_apply, hpt] at h
-
-/-- **Hopf's boundary-point lemma for divergence-form equations with Hölder coefficients.** Let
-`B = ball y R ⊆ Ω` and let `x₀` lie on its bounding sphere. Let `a` be uniformly elliptic on `B`
-with constants `λ, Λ`, not necessarily symmetric, and `α`-Hölder on `closedBall y R`, `α > 0`, and
-let `b` be a measurable drift with `‖b‖ ≤ B_b` on `B`. Let `u ∈ H¹(Ω)` be a weak supersolution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu ≥ 0` in `Ω`, that is `a(u, v) + ∫ (b · ∇u) v ≥ 0` for every nonnegative
-`v ∈ H¹₀(Ω)`, equal almost everywhere on `B` to a function `g` continuous on `closedBall y R` with
-`g x₀ < g x` for every `x ∈ B`. Then `g` leaves its minimum `x₀` at a positive linear rate along
-the inward normal: with `ν = (x₀ - y) / R` the outer unit normal of `B` at `x₀`,
-`ε t ≤ g (x₀ - t ν) - g x₀` for some `ε > 0` and all small `t > 0`. -/
-theorem exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg {Ω : Opens E}
-    {u : W1p volume Ω 2} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {g : E → ℝ}
-    {y x₀ : E} {R lam Lam Bb : ℝ} {α Ka : ℝ≥0} (hα : 0 < α) (hR : 0 < R) (hx₀ : x₀ ∈ sphere y R)
-    (hB : ball y R ⊆ Ω) (hell : UniformlyEllipticOn (ball y R) a lam Lam)
-    (hhol : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closedBall y R))
-    (hbm : AEStronglyMeasurable b (volume.restrict (ball y R)))
-    (hbB : ∀ x ∈ ball y R, ‖b x‖ ≤ Bb)
-    (hu : ∀ v : W1p0 volume Ω 2, (∀ᵐ x ∂volume.restrict (Ω : Set E),
-      0 ≤ W1p.value (v : W1p volume Ω 2) x) → 0 ≤ energyFormH1 a b 0 u (v : W1p volume Ω 2))
-    (hg : ContinuousOn g (closedBall y R))
-    (hug : W1p.value u =ᵐ[volume.restrict (ball y R)] g)
-    (hmin : ∀ x ∈ ball y R, g x₀ < g x) :
-    ∃ ε > 0, ∃ δ > 0, ∀ t ∈ Ioo 0 δ, ε * t ≤ g (x₀ - t • (R⁻¹ • (x₀ - y))) - g x₀ :=
-  exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_mul_nonpos (M := 0) hα hR hx₀ hB hell hhol
-    hbm hbB aestronglyMeasurable_const (fun _ _ => le_rfl) (fun _ _ => le_rfl) hu hg hug hmin
-    (fun _ _ => by simp)
-
-/-- **Hopf's boundary-point lemma for divergence-form equations with a drift and a mass term.**
-Let `B = ball y R ⊆ Ω` and let `x₀` lie on its bounding sphere. Let `a` be uniformly elliptic on
-`B` with constants `λ, Λ`, not necessarily symmetric, and `α`-Hölder on `closedBall y R`, `α > 0`,
-let `b` be a measurable drift with `‖b‖ ≤ B_b` on `B`, and let `c` be measurable with `|c| ≤ M` on
-`B`. Let `u ∈ H¹(Ω)` be a weak supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≥ 0` in `Ω`, that is
-`a(u, v) + ∫ (b · ∇u) v + ∫ c u v ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`, equal almost everywhere
-on `B` to a function `g` continuous on `closedBall y R` with `g x₀ < g x` for every `x ∈ B` and
-`g x₀ ≤ 0`. Suppose moreover that `c ≥ 0` on `B` or `g x₀ = 0`. Then, with `ν = (x₀ - y) / R` the
-outer unit normal of `B` at `x₀`, `ε t ≤ g (x₀ - t ν) - g x₀` for some `ε > 0` and all small
-`t > 0`.
-
-When `g x₀ = 0`, `u ≥ 0` on `B`, so the negative part of `c` may be dropped and `c` may have
-either sign. The sign condition `g x₀ ≤ 0` cannot be dropped: on the interval `(0, 2)`, `cosh`
-solves `-u'' + u = 0`, and its minimum `cosh 0 = 1` over `[0, 2)` is attained only at the boundary
-point `0`, where its derivative vanishes. -/
-theorem exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_nonpos {Ω : Opens E}
-    {u : W1p volume Ω 2} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E}
-    {c g : E → ℝ} {y x₀ : E} {R lam Lam Bb M : ℝ} {α Ka : ℝ≥0} (hα : 0 < α) (hR : 0 < R)
-    (hx₀ : x₀ ∈ sphere y R) (hB : ball y R ⊆ Ω) (hell : UniformlyEllipticOn (ball y R) a lam Lam)
-    (hhol : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closedBall y R))
-    (hbm : AEStronglyMeasurable b (volume.restrict (ball y R)))
-    (hbB : ∀ x ∈ ball y R, ‖b x‖ ≤ Bb)
-    (hcm : AEStronglyMeasurable c (volume.restrict (ball y R)))
-    (hcM : ∀ x ∈ ball y R, |c x| ≤ M)
-    (hu : ∀ v : W1p0 volume Ω 2, (∀ᵐ x ∂volume.restrict (Ω : Set E),
-      0 ≤ W1p.value (v : W1p volume Ω 2) x) → 0 ≤ energyFormH1 a b c u (v : W1p volume Ω 2))
-    (hg : ContinuousOn g (closedBall y R))
-    (hug : W1p.value u =ᵐ[volume.restrict (ball y R)] g)
-    (hmin : ∀ x ∈ ball y R, g x₀ < g x) (hg₀ : g x₀ ≤ 0)
-    (hsign : (∀ x ∈ ball y R, 0 ≤ c x) ∨ g x₀ = 0) :
-    ∃ ε > 0, ∃ δ > 0, ∀ t ∈ Ioo 0 δ, ε * t ≤ g (x₀ - t • (R⁻¹ • (x₀ - y))) - g x₀ := by
-  rcases hsign with hc0 | hg0
-  · exact exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_mul_nonpos hα hR hx₀ hB hell hhol
-      hbm hbB hcm hc0 (fun x hx => (le_abs_self _).trans (hcM x hx)) hu hg hug hmin
-      fun x hx => mul_nonpos_of_nonneg_of_nonpos (hc0 x hx) hg₀
-  -- When `g x₀ = 0`, `u ≥ 0` on `B`, so on `B` the mass coefficient may be replaced by `c⁺`.
-  set U : Opens E := ⟨ball y R, isOpen_ball⟩
-  have hU : U ≤ Ω := hB
-  have hcm' : AEStronglyMeasurable (fun x => max (c x) 0) (volume.restrict (ball y R)) :=
-    hcm.sup aestronglyMeasurable_const
-  have hcM' : ∀ x ∈ ball y R, ‖max (c x) 0‖ ≤ M := fun x hx => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-    exact max_le ((le_abs_self _).trans (hcM x hx)) ((abs_nonneg _).trans (hcM x hx))
-  have hbd {f : E → ℝ} (hf : AEStronglyMeasurable f (volume.restrict (ball y R)))
-      (hfM : ∀ x ∈ ball y R, ‖f x‖ ≤ M) : MemLp f ⊤ (volume.restrict (ball y R)) :=
-    memLp_top_of_bound hf M ((ae_restrict_iff' measurableSet_ball).2 (ae_of_all _ hfM))
-  have ham : AEStronglyMeasurable a (volume.restrict (ball y R)) :=
-    ((continuousOn_of_continuousOn_matrixBilinearForm (hhol.continuousOn hα)).mono
-      ball_subset_closedBall).aestronglyMeasurable measurableSet_ball
-  have ha := memLp_energyIntegrand_of_bounds (b := b) (c := 0) (beta := Bb) (gamma := 0)
-    (Omega := U) hell.upper_nonneg ham hbm aestronglyMeasurable_const
-    (fun _x hx eta xi => hell.upper_bound hx eta xi) hbB (fun _ _ => by simp)
-  have hu0 : ∀ᵐ x ∂volume.restrict (ball y R), 0 ≤ W1p.value u x := by
-    filter_upwards [hug, ae_restrict_mem measurableSet_ball] with x h hx
-    rw [h, ← hg0]
-    exact (hmin x hx).le
-  exact exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_mul_nonpos (Ω := U) hα hR hx₀
-    le_rfl hell hhol hbm hbB hcm' (fun _ _ => le_max_right _ _)
-    (fun x hx => (le_abs_self _).trans ((Real.norm_eq_abs _).symm.trans_le (hcM' x hx)))
-    (energyFormH1_restrictL_max_nonneg hU ha
-      (hbd hcm fun x hx => (Real.norm_eq_abs _).trans_le (hcM x hx)) hu hu0) hg
-    ((W1p.value_restrictL_ae hU u).trans hug) hmin fun x _ => by rw [hg0, mul_zero]
+  have hm1 : min 1 (κ * Real.exp (-κ) / 4) ≤ 1 := min_le_left _ _
+  have hm2 : min 1 (κ * Real.exp (-κ) / 4) ≤ κ * Real.exp (-κ) / 4 := min_le_right _ _
+  obtain ⟨ψ, ψ', hψ, hae, hLip, h0, hψ'b, hψg⟩ := Hψ hb hbh hKb hη1 hbA
+  -- The correction for the weight `(B + 2) |β| + 2 c`.
+  obtain ⟨χ, χ', hχ, hχ0, hχg, hχae, hχLip, hχ0', hχb⟩ :=
+    Hχ hb hbh (hKb.trans hη1) hβ hcq hc0 hcM
+  set Lχ := C₂ * (B + 2) * ((eLpNorm β q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
+    (eLpNorm c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + Kc)
+  have hL : Lχ ≤ min 1 (κ * Real.exp (-κ) / 4) := hDβ
+  have hcomp := ae_add_mul_le_of_supersolution hb
+    (continuousOn_of_continuousOn_matrixBilinearForm (hbh.continuousOn hα)) hA hT hκ hκT hcq hc0
+    hβ hq2 hqn hB hψ
+    (by filter_upwards [hae, ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z h hz
+        rw [h]
+        exact (hψ'b z (unitAnnulus_subset_closedBall hz)).trans (hCη.trans hm1))
+    (by filter_upwards [hψg] with z hz; linarith) hχ hχ0
+    (by filter_upwards [hχae, ae_restrict_mem unitAnnulus.isOpen.measurableSet] with z h hz
+        rw [h]
+        exact (hχb z (unitAnnulus_subset_closedBall hz)).trans (by linarith))
+    (by filter_upwards [hχg] with z hz; linarith) huε hĝ huĝ hcs hθ h1 h2
+  -- The comparison holds for the Lipschitz representatives of the corrections.
+  have hcomp' : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
+      s₀ + θ * (gaussBarrier κ z + ψ' z + χ' z) ≤ ĝ z := by
+    filter_upwards [hcomp, hae, hχae] with z h1 h2 h3
+    rwa [← h2, ← h3]
+  have hLχ : 0 ≤ Lχ := mul_nonneg (mul_nonneg hC₂ (by positivity)) (by positivity)
+  exact add_mul_le_of_ae_add_mul_le ν hν hκ (mul_nonneg hC hη) hLχ
+    (by linarith only [hCη.trans hm2, hL.trans hm2]) hLip h0 hχLip hχ0' hĝ hθ hcomp' t ht
 
 end PDE
 

@@ -481,8 +481,8 @@ private theorem energyFormH1_sub_compHyperplaneReflectionL_eq_zero (hν : ν ≠
     simp only [hint, Pi.zero_apply]
   have hr := energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL (mu := volume)
     (U := ⟨ball z R, isOpen_ball⟩) (H := H) hν hH (mapsTo_hyperplaneReflection_ball hz R) hcoeff
-    hvan (ℓ := 0) (fun v => (heq v).trans (zero_apply _).symm) v
-  exact (congrFun (congrFun he _) _).symm.trans (hr.trans (zero_apply _))
+    hvan (ℓ := 0) heq v
+  exact (congrFun (congrFun he _) _).symm.trans hr
 
 /-- **Back to `u`.** If `∇h = K (∇u ∘ P)` on `B(z, r / κ)` for the shear `P` and its transpose
 `K`, both of norm at most `κ`, then for every real `t`,
@@ -587,33 +587,6 @@ private theorem setIntegral_ball_inter_norm_gradient_sub_sq_le_of_boundaryShear
           (Filter.Eventually.of_forall fun _ => by positivity)
           (Filter.Eventually.of_forall (hpre.trans inter_subset_left))) (by positivity)
 
-/-- The constants of the shear: for `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0`, the
-conormal shear vector is orthogonal to `ν`, and the shear, its inverse and their transposes have
-norm at most `1 + Λ / λ`. -/
-private theorem boundaryShear_constants {lam Lam : ℝ} (hlam : 0 < lam) (hν : ν ≠ 0)
-    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
-    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
-    ⟪ν, conormalShearVector A ν⟫_ℝ = 0 ∧ matrixBilinearForm A ν ν ≠ 0 ∧ 0 ≤ Lam ∧
-      ‖transvectionL ν (conormalShearVector A ν)‖ ≤ 1 + Lam / lam ∧
-      ‖transvectionL ν (-conormalShearVector A ν)‖ ≤ 1 + Lam / lam ∧
-      ‖transvectionL (conormalShearVector A ν) ν‖ ≤ 1 + Lam / lam ∧
-      ‖transvectionL (conormalShearVector A ν) (-ν)‖ ≤ 1 + Lam / lam := by
-  have hq : 0 < matrixBilinearForm A ν ν := by
-    have h := hA ν
-    rw [toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
-    exact lt_of_lt_of_le (by have := norm_pos_iff.2 hν; positivity) h
-  have hN := norm_mul_norm_conormalShearVector_le hlam hν hA hA'
-  have h0 : 0 ≤ Lam / lam := (by positivity : (0 : ℝ) ≤ ‖ν‖ * _).trans hN
-  have hN' : 1 + ‖conormalShearVector A ν‖ * ‖ν‖ ≤ 1 + Lam / lam := by
-    rw [mul_comm]; linarith
-  refine ⟨inner_conormalShearVector_right_eq_zero hν hq.ne', hq.ne', ?_, ?_, ?_, ?_, ?_⟩
-  · have h := mul_nonneg h0 hlam.le
-    rwa [div_mul_cancel₀ _ hlam.ne'] at h
-  · exact (norm_transvectionL_le _ _).trans (by linarith)
-  · exact (norm_transvectionL_le _ _).trans (by rw [norm_neg]; linarith)
-  · exact (norm_transvectionL_le _ _).trans hN'
-  · exact (norm_transvectionL_le _ _).trans (by rw [norm_neg]; exact hN')
-
 /-- **The reflected sheared solution.** With `κ = 1 + Λ / λ`, there are a constant matrix `B` with
 ellipticity constants `λ / κ²` and `Λ κ²`, a linear map `M` fixing `ν` and a weak solution `w` of
 `-div(B ∇w) = 0` on `B(z, r / κ)`, odd under the reflection, whose ball integrals control the
@@ -647,7 +620,14 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
   · exact this (by simpa using hA) (abs_dotProduct_coefficientSymmetricPart_mulVec_le hA')
       (fun v => (energyFormH1_const_coefficientSymmetricPart A _ v).trans (hu v))
       (coefficientSymmetricPart_isSymm A)
-  obtain ⟨hs, hq, hLam, hL, hL', hK, hK'⟩ := boundaryShear_constants hlam hν hA hA'
+  have hq := (matrixBilinearForm_self_pos hlam hν hA).ne'
+  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hA hA'
+  have hL' := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hA hA'
+  have hK := norm_transvectionL_conormalShearVector_left_le hlam hν hA hA'
+  have hK' := norm_transvectionL_neg_conormalShearVector_left_le hlam hν hA hA'
+  rw [transvectionL_neg_left] at hK'
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   set κ := 1 + Lam / lam
   have hκ : 0 < κ := by positivity
   have hAs' : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η :=
@@ -752,7 +732,7 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sq_le {lam Lam : ℝ} (hlam 
   set D := 2 ^ n * √(Lam * κ ^ 2 / (lam / κ ^ 2)) ^ n
   refine ⟨2 * (κ ^ 2) ^ (n + 2) * D + (κ ^ 2) ^ n + 1, by positivity, ?_⟩
   intro U H A ν z c₀ r ρ u hA hA' hν hH hz hball hu0 hu hρ hρr
-  obtain ⟨-, -, hLam, -⟩ := boundaryShear_constants hlam hν hA hA'
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   have hI : 0 ≤ ∫ x in ball z r ∩ H, ‖W1p.gradient u x‖ ^ 2 :=
     setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet) fun _ _ => by positivity
   rcases hρ.eq_or_lt with rfl | hρ0
@@ -815,7 +795,7 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sub_inner_setAverage_div_smu
   set D := 2 ^ (3 * n + 10) * (n + 1) ^ 2 * √(Lam * κ ^ 2 / (lam / κ ^ 2)) ^ (n + 2)
   refine ⟨2 * (κ ^ 2) ^ (n + 2 + 2) * D + (κ ^ 2) ^ (n + 2) + 1, by positivity, ?_⟩
   intro U H A ν z c₀ r ρ u hA hA' hν hH hz hball hu0 hu hρ hρr t
-  obtain ⟨-, -, hLam, -⟩ := boundaryShear_constants hlam hν hA hA'
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   have hI : 0 ≤ ∫ x in ball z r ∩ H, ‖W1p.gradient u x - t • ν‖ ^ 2 :=
     setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet) fun _ _ => by positivity
   rcases hρ.eq_or_lt with rfl | hρ0

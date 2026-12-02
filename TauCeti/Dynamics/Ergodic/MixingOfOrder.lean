@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Order.Filter.Pi
+public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.MeasureTheory.Measure.Real
+public import TauCeti.Dynamics.Ergodic.Action.Mixing
+
+/-!
+# Mixing of higher order for a map
+
+Let `T` preserve a probability measure `μ`. For `k : ℕ`, `T` is *mixing of order `k`*
+(`TauCeti.IsMixingOfOrder T μ k`) when for all measurable `A₀, …, A_k`,
+
+`μ.real (⋂ i, T^[n_i] ⁻¹' A_i) → ∏ i, μ.real A_i`
+
+as `n_0 = 0` and the gaps `n_(i+1) - n_i` all tend to infinity. The times are the partial sums
+`n_i = Fin.partialSum g i` of a gap vector `g : Fin k → ℕ`, and the limit is taken along the
+product `Filter.pi (fun _ ↦ atTop)` of the `atTop` filters on the gaps. Order `1` is strong
+mixing, `TauCeti.MixingAlong` for the iterates of `T` along `atTop`
+(`TauCeti.isMixingOfOrder_one_iff`), and order `0` holds for every measure-preserving map.
+Mixing of order `k + 1` implies mixing of order `k` (`TauCeti.IsMixingOfOrder.of_succ`), so the
+orders form a decreasing chain of conditions (`TauCeti.IsMixingOfOrder.mono`).
+
+## Main definitions
+
+* `TauCeti.IsMixingOfOrder T μ k`: `T` preserves `μ` and is mixing of order `k`.
+
+## Main results
+
+* `TauCeti.isMixingOfOrder_zero_iff`: order `0` is measure preservation.
+* `TauCeti.isMixingOfOrder_one_iff`: order `1` is strong mixing.
+* `TauCeti.IsMixingOfOrder.of_succ`, `TauCeti.IsMixingOfOrder.mono`: for a probability measure,
+  mixing of order `m` implies mixing of every order `k ≤ m`.
+-/
+
+public section
+
+namespace TauCeti
+
+open MeasureTheory Filter Topology
+
+variable {X : Type*} [MeasurableSpace X] {T : X → X} {μ : Measure X} {k : ℕ}
+
+/-- A measure-preserving map `T` is *mixing of order `k`* if for all measurable sets
+`A₀, …, A_k`, the measure of `⋂ i, T^[n_i] ⁻¹' A_i` tends to `∏ i, μ.real A_i` as `n_0 = 0` and
+the gaps `n_(i+1) - n_i` tend to infinity. The times are the partial sums
+`n_i = Fin.partialSum g i` of the gap vector `g : Fin k → ℕ`, along the product of the `atTop`
+filters on the gaps. -/
+structure IsMixingOfOrder (T : X → X) (μ : Measure X) (k : ℕ) : Prop
+    extends MeasurePreserving T μ μ where
+  /-- The correlations of `k + 1` measurable sets at times with gaps tending to infinity tend to
+  the product of their measures. -/
+  tendsto_measureReal_iInter : ∀ ⦃A : Fin (k + 1) → Set X⦄, (∀ i, MeasurableSet (A i)) →
+    Tendsto (fun g : Fin k → ℕ ↦ μ.real (⋂ i, T^[Fin.partialSum g i] ⁻¹' A i))
+      (Filter.pi fun _ ↦ atTop) (𝓝 (∏ i, μ.real (A i)))
+
+/-- Every measure-preserving map is mixing of order `0`. -/
+@[simp]
+theorem isMixingOfOrder_zero_iff : IsMixingOfOrder T μ 0 ↔ MeasurePreserving T μ μ := by
+  refine ⟨fun h ↦ h.toMeasurePreserving, fun h ↦ ⟨h, fun A _ ↦ ?_⟩⟩
+  have hA (g : Fin 0 → ℕ) : μ.real (⋂ i, T^[Fin.partialSum g i] ⁻¹' A i) = ∏ i, μ.real (A i) := by
+    have : ⋂ i, T^[Fin.partialSum g i] ⁻¹' A i = A 0 := by
+      ext x
+      simp [Fin.forall_fin_one]
+    rw [this, Fin.prod_univ_one]
+  simp only [hA]
+  exact tendsto_const_nhds
+
+/-- **Order one is strong mixing.** `T` is mixing of order `1` exactly when it preserves `μ` and
+the action of its iterates is mixing along `atTop`, that is,
+`μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` for all measurable `A`, `B`
+(`TauCeti.mixingAlong_iterateMulAct_iff`). -/
+theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T μ μ ∧
+    MixingAlong (IterateMulAct T) X μ (map IterateMulAct.mk atTop) := by
+  rw [mixingAlong_iterateMulAct_iff]
+  have hpi : (Filter.pi fun _ : Fin 1 ↦ (atTop : Filter ℕ)) = comap (fun g ↦ g 0) atTop := by
+    simp only [Filter.pi, iInf_unique, Fin.default_eq_zero]
+  have hset (A : Fin 2 → Set X) (g : Fin 1 → ℕ) :
+      ⋂ i, T^[Fin.partialSum g i] ⁻¹' A i = A 0 ∩ T^[g 0] ⁻¹' A 1 := by
+    have h₁ : Fin.partialSum g 1 = g 0 := by simpa using Fin.partialSum_succ g 0
+    ext x
+    simp [Fin.forall_fin_two, h₁]
+  have htend {F : ℕ → ℝ} {y : ℝ} :
+      Tendsto (fun g : Fin 1 → ℕ ↦ F (g 0)) (Filter.pi fun _ ↦ atTop) (𝓝 y) ↔
+        Tendsto F atTop (𝓝 y) := by
+    rw [hpi]
+    exact tendsto_comap'_iff (by
+      rw [Set.range_eq_univ.2 fun n ↦ ⟨fun _ ↦ n, rfl⟩]
+      exact univ_mem)
+  constructor
+  · rintro ⟨hT, h⟩
+    refine ⟨hT, fun A B hA hB ↦ ?_⟩
+    have := h (A := ![A, B]) (Fin.forall_fin_two.2 ⟨hA, hB⟩)
+    rw [Fin.prod_univ_two] at this
+    simp only [hset, Matrix.cons_val_zero, Matrix.cons_val_one] at this
+    exact htend.1 this
+  · rintro ⟨hT, h⟩
+    refine ⟨hT, fun A hA ↦ ?_⟩
+    rw [Fin.prod_univ_two]
+    simp only [hset]
+    exact htend.2 (h (hA 0) (hA 1))
+
+/-- **Order `k + 1` implies order `k`.** For a probability measure, mixing of order `k + 1`
+implies mixing of order `k`. -/
+theorem IsMixingOfOrder.of_succ [IsProbabilityMeasure μ] (h : IsMixingOfOrder T μ (k + 1)) :
+    IsMixingOfOrder T μ k := by
+  rcases k with _ | k
+  · exact isMixingOfOrder_zero_iff.2 h.toMeasurePreserving
+  refine ⟨h.toMeasurePreserving, fun A hA ↦ ?_⟩
+  -- Extend the gap vector by repeating its first gap, and the sets by the whole space.
+  let φ : (Fin (k + 1) → ℕ) → Fin (k + 2) → ℕ := fun g ↦ Fin.snoc g (g 0)
+  have hφ : Tendsto φ (Filter.pi fun _ ↦ atTop) (Filter.pi fun _ ↦ atTop) := by
+    refine tendsto_pi.2 fun i ↦ ?_
+    induction i using Fin.lastCases with
+    | last => simpa [φ] using tendsto_eval_pi (fun _ : Fin (k + 1) ↦ (atTop : Filter ℕ)) 0
+    | cast i => simpa [φ] using tendsto_eval_pi (fun _ : Fin (k + 1) ↦ (atTop : Filter ℕ)) i
+  have hA' : ∀ i, MeasurableSet ((Fin.snoc A Set.univ : Fin (k + 3) → Set X) i) := by
+    intro i
+    induction i using Fin.lastCases with
+    | last => simp
+    | cast i => simpa using hA i
+  have key := (h.tendsto_measureReal_iInter hA').comp hφ
+  have hset (g : Fin (k + 1) → ℕ) :
+      ⋂ i, T^[Fin.partialSum (φ g) i] ⁻¹' (Fin.snoc A Set.univ : Fin (k + 3) → Set X) i =
+        ⋂ i, T^[Fin.partialSum g i] ⁻¹' A i := by
+    ext x
+    simp only [Set.mem_iInter, Set.mem_preimage]
+    rw [Fin.forall_fin_succ']
+    simp [φ, ← Fin.partialSum_init, Fin.init_snoc]
+  rw [Fin.prod_univ_castSucc] at key
+  simp only [Function.comp_def, hset, Fin.snoc_castSucc, Fin.snoc_last, probReal_univ,
+    mul_one] at key
+  exact key
+
+/-- **Lower orders.** For a probability measure, mixing of order `m` implies mixing of every
+order `k ≤ m`. -/
+theorem IsMixingOfOrder.mono [IsProbabilityMeasure μ] {m : ℕ} (h : IsMixingOfOrder T μ m)
+    (hkm : k ≤ m) : IsMixingOfOrder T μ k := by
+  induction m, hkm using Nat.le_induction with
+  | base => exact h
+  | succ m _ ih => exact ih h.of_succ
+
+end TauCeti

@@ -45,6 +45,27 @@ theorem bilinFormAt_mpullback_subtype_val {U : Opens M} (x : U) :
     SmoothForm.coe_mpullback_subtype_val_apply]
   exact ((SmoothForm.bilinFormAt_apply σ x v w).trans (SmoothBundleForm.eval₂_apply σ x v w)).symm
 
+/-- Restricting a two-form to an open submanifold does not change its value on a pair of tangent
+vectors at any point. -/
+theorem eval₂_mpullback_subtype_val {U : Opens M} (x : U) (v w : TangentSpace I x) :
+    SmoothBundleForm.eval₂ (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) x
+      v w = SmoothBundleForm.eval₂ σ (x : M) v w :=
+  (SmoothBundleForm.eval₂_apply _ _ _ _).trans ((congrArg (fun φ ↦ φ ![v, w])
+    (SmoothForm.coe_mpullback_subtype_val_apply σ x)).trans
+      (SmoothBundleForm.eval₂_apply σ (x : M) _ _).symm)
+
+/-- Pulling a two-form back along a map restricted to an open submanifold evaluates, at a point of
+the submanifold, as the two-form at the image point through the differential of the map. -/
+theorem eval₂_mpullback_comp_subtype_val {F HN N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace HN] {K : ModelWithCorners ℝ F HN} [TopologicalSpace N]
+    [ChartedSpace HN N] [IsManifold K ∞ N] {U : Opens M} {g : M → N}
+    (hg : ContMDiff I K ∞ (g ∘ (Subtype.val : U → M))) (τ : SmoothTwoForm K N) (x : U)
+    (v w : TangentSpace I x) :
+    SmoothBundleForm.eval₂ (SmoothForm.mpullback _ hg τ) x v w =
+      SmoothBundleForm.eval₂ τ (g x) (mfderiv I K g x v) (mfderiv I K g x w) := by
+  rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_comp_subtype_val_apply,
+    Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
+
 /-- A two-form restricted to an open submanifold is nondegenerate at a point exactly when the
 two-form is nondegenerate there. -/
 theorem nondegenerate_bilinFormAt_mpullback_subtype_val_iff {U : Opens M} (x : U) :

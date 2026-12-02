@@ -315,7 +315,7 @@ theorem map_piLpCongrRight_span_image_single (e : ι → 𝕜 ≃ₗᵢ[𝕜] �
     rw [LinearIsometryEquiv.piLpCongrRight_single]
     ext j
     by_cases hj : j = i <;> simp [hj]
-  simp only [Set.mem_preimage, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [Set.mem_preimage, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, hsingle]
   exact smul_mem _ _ (subset_span ⟨i, hi, rfl⟩)
 

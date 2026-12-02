@@ -115,7 +115,6 @@ private theorem fourThirds_ne_top : (4 / 3 : ℝ≥0∞) ≠ ∞ :=
   ENNReal.div_ne_top (by norm_num) (by norm_num)
 
 local instance fourThirdsFact : Fact (1 ≤ (4 / 3 : ℝ≥0∞)) := ⟨one_lt_fourThirds.le⟩
-local instance twoFact : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
 local instance threeFact : Fact (1 ≤ (3 : ℝ≥0∞)) := ⟨by norm_num⟩
 
 /-- The operators handle p=4/3, p=2 and p=3 with the same indicator source. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ParameterTorus
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SweptTorus
+public import TauCeti.Topology.MappingTorus.Symm
 
 /-!
 # Torus classes of loops of seamed paths
@@ -41,6 +42,14 @@ the mapping-torus boundary of the torus class of a loop is the class of its loop
 `ε • ∂ [(t, s) ↦ mk φ (γ_s t) t] = [s ↦ γ_s(0)]`
 (`TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`).
 
+Reversing time, `γ ↦ γ(1 - ·)`, turns `φ`-seamed paths into `φ⁻¹`-seamed paths
+(`TauCeti.SeamedPath.symmHomeomorph`), and the mapping tori of `φ` and `φ⁻¹` are homeomorphic by
+`[x, t] ↦ [x, 1 - t]` (`TauCeti.MappingTorus.symmHomeomorph`). A reversed loop of seamed paths
+sweeps out the image of the torus swept out by the loop, with the circle coordinate of the sections
+reversed, so its torus class is minus the image of the torus class of the loop
+(`TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`). This is the sign by which the
+periods of the Floer theory of `φ⁻¹` are read from those of `φ`.
+
 ## Main definitions
 
 * `TauCeti.SeamedPath.torusClassHom φ γ`: the torus class `π₁(SeamedPath φ, γ) → H₂(Y_φ; ℤ)` of
@@ -55,6 +64,8 @@ the mapping-torus boundary of the torus class of a loop is the class of its loop
   of a torus swept out by a circle of seamed paths.
 * `TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`: the mapping-torus boundary
   of the torus class of a loop of seamed paths is the class of its loop of start points.
+* `TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`: reversing time in a loop of
+  seamed paths negates its torus class, read through `Y_φ ≃ₜ Y_{φ⁻¹}`.
 
 ## References
 
@@ -149,5 +160,46 @@ theorem torusWangSign_smul_wangδ_torusClassHom_ofMul_mk {γ : SeamedPath φ}
       ContinuousMap.singularHomologyMap ℤ 1 g (AddCircle.fundamentalClass 1) := by
   rw [torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ]
   exact torusWangSign_smul_wangδ_singularHomologyMap_sectionFamily_comp_prodSwap φ ℓ g hg
+
+/-- **The torus class of a reversed loop of seamed paths.** Reversing time turns a loop of
+`φ`-seamed paths at `γ` into a loop of `φ⁻¹`-seamed paths at the reversed path `γ⁻`
+(`TauCeti.SeamedPath.symmHomeomorph`). The torus that it sweeps out in `Y_{φ⁻¹}` is the image
+under `Y_φ ≃ₜ Y_{φ⁻¹}` (`TauCeti.MappingTorus.symmHomeomorph`) of the torus swept out by the loop,
+with the circle coordinate of the sections reversed, so its torus class is the negative of the
+image of the torus class of the loop. -/
+theorem torusClassHom_symm_ofMul_map_symmHomeomorph (γ : SeamedPath φ)
+    (a : Additive (HomotopyGroup (Fin 1) (SeamedPath φ) γ)) :
+    torusClassHom φ.symm (symmHomeomorph φ γ) (Additive.ofMul (HomotopyGroup.map
+        (symmHomeomorph φ).toContinuousMap rfl a.toMul)) =
+      -ContinuousMap.singularHomologyMap ℤ 2
+        (MappingTorus.symmHomeomorph φ).toContinuousMap
+        (torusClassHom φ γ a) := by
+  induction a using Additive.rec with | ofMul a =>
+  induction a using Quotient.inductionOn with | h p =>
+  obtain ⟨ℓ, hℓ⟩ := GenLoop.exists_unitAddCircle_apply_eq p
+  -- The reversed loop is traced by the reversed circle of seamed paths.
+  have hℓ' : ∀ t : unitInterval,
+      ((symmHomeomorph φ).toContinuousMap.comp ℓ) (t : ℝ) =
+        GenLoop.map (symmHomeomorph φ).toContinuousMap rfl p
+          (fun _ ↦ t) := fun t ↦ by
+    rw [ContinuousMap.comp_apply, hℓ, GenLoop.map_apply]
+  -- Its swept torus is the swept torus of `ℓ` with the first circle reversed, carried to `Y_{φ⁻¹}`.
+  have hswept : (sectionFamily φ.symm
+      ((symmHomeomorph φ).toContinuousMap.comp ℓ)).comp
+        ContinuousMap.prodSwap =
+      ((MappingTorus.symmHomeomorph φ).toContinuousMap.comp
+        ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap)).comp
+          ((Homeomorph.neg UnitAddCircle).toContinuousMap.prodMap
+            (ContinuousMap.id UnitAddCircle)) := by
+    rw [sectionFamily_symmHomeomorph_comp]
+    ext ⟨t, s⟩
+    simp
+  have hmap := torusClassHom_ofMul_mk_eq_singularHomologyMap φ.symm _ _ hℓ'
+  rw [hswept, ContinuousMap.singularHomologyMap_comp,
+    singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass, map_neg,
+    ContinuousMap.singularHomologyMap_comp,
+    ← torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ] at hmap
+  -- The class of the image loop is the image of the class (`HomotopyGroup.map_mk`).
+  exact hmap
 
 end TauCeti.SeamedPath

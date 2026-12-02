@@ -45,7 +45,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 ## Main results
 
-* `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`.
+* `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
+  restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
   over `f`.
 * `SSet.ihomOver.obj₀Equiv`: the vertices of `Fun_B(K, E)` are the maps `K ⟶ E` over `f`.
@@ -210,6 +211,14 @@ lemma curry_braiding_comp_app_ihomObj₀Equiv_symm {Y : SSet.{u}} (f : X ⟶ Y) 
   rw [ihomObj₀Equiv_symm_eq_unitHomEquiv, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
     curry'_comp_curry_braiding_comp]
 
+/-- Internal precomposition evaluated at any vertex is precomposition by its corresponding
+map of simplicial sets. -/
+lemma curry_braiding_comp_app {Y : SSet.{u}} (v : ((ihom X).obj Y) _⦋0⦌) :
+    (curry ((β_ _ _).hom ≫ MonoidalClosed.comp X Y Z)).app _ v =
+      (ihomObj₀Equiv _ _).symm ((pre (ihomObj₀Equiv X Y v)).app Z) := by
+  rw [← (ihomObj₀Equiv X Y).symm_apply_apply v,
+    curry_braiding_comp_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply]
+
 /-- Restricting the homotopy defined by a `1`-simplex `s` of `Fun(X, Z)` to an end of the cylinder
 gives the map corresponding to the matching face of `s`. -/
 lemma whiskerLeft_δ_uncurry_yonedaEquiv_symm (s : ((ihom X).obj Z) _⦋1⦌) (i : Fin 2) :
@@ -369,6 +378,66 @@ lemma homEquiv_comp_coe {Z Z' : SSet.{u}} (h : Z' ⟶ Z) (φ : Z ⟶ ihomOver p 
     (homEquiv (h ≫ φ)).val = K ◁ h ≫ (homEquiv φ).val := by
   rw [homEquiv_apply_coe, homEquiv_apply_coe, Category.assoc, uncurry_natural_left]
 
+/-- Restriction `Fun_B(K, E) ⟶ Fun_B(L, E)` of functors over `f` along a map `i : L ⟶ K`, to
+functors over `i ≫ f`. -/
+noncomputable def pre {L : SSet.{u}} (i : L ⟶ K) :
+    (ihomOver p f : SSet) ⟶ ihomOver p (i ≫ f) :=
+  Subcomplex.lift ((ihomOver p f).ι ≫ (MonoidalClosed.pre i).app E) (by
+    rw [range_le_ihomOver_iff, uncurry_pre_app, Category.assoc,
+      (range_le_ihomOver_iff (p := p) (f := f) (ihomOver p f).ι).1 (by simp),
+      whiskerRight_fst_assoc])
+
+@[reassoc (attr := simp)]
+lemma pre_ι {L : SSet.{u}} (i : L ⟶ K) :
+    pre i ≫ (ihomOver p (i ≫ f)).ι = (ihomOver p f).ι ≫ (MonoidalClosed.pre i).app E :=
+  (rfl)
+
+/-- Under the universal property, restriction along `i : L ⟶ K` restricts a map `K ⊗ Z ⟶ E`
+along `i ▷ Z`. -/
+lemma homEquiv_comp_pre_coe {Z L : SSet.{u}} (φ : Z ⟶ ihomOver p f) (i : L ⟶ K) :
+    (homEquiv (φ ≫ pre i)).val = i ▷ Z ≫ (homEquiv φ).val := by
+  rw [homEquiv_apply_coe, homEquiv_apply_coe, Category.assoc, pre_ι, ← Category.assoc,
+    uncurry_pre_app]
+
+/-- Restricting relative functors along a monomorphism is an inner fibration when the
+map to the base is an inner fibration. -/
+instance innerFibration_pre {L : SSet.{u}} (i : L ⟶ K) [Mono i] [InnerFibration p] :
+    InnerFibration (pre (p := p) (f := f) i) := by
+  let sq := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
+  have hconst : (ihomOver p (i ≫ f)).ι ≫ (ihom L).map p =
+      const ((ihomObj₀Equiv K B).symm f) ≫ (MonoidalClosed.pre i).app B := by
+    rw [const_comp, pre_app_app_ihomObj₀Equiv_symm]
+    exact fiber.ι_comp _ _
+  let b := sq.isPullback.lift (ihomOver p (i ≫ f)).ι
+    (const ((ihomObj₀Equiv K B).symm f)) hconst
+  have hb₁ : b ≫ sq.fst = (ihomOver p (i ≫ f)).ι := sq.isPullback.lift_fst _ _ _
+  have hb₂ : b ≫ sq.snd = const ((ihomObj₀Equiv K B).symm f) :=
+    sq.isPullback.lift_snd _ _ _
+  -- Present the bifunctor projection using `ihom`, as in the relative inclusions.
+  let π : (ihom K).obj E ⟶ sq.pt := sq.π
+  have hπ₁ : π ≫ sq.fst = (MonoidalClosed.pre i).app E := sq.π_fst
+  have hπ₂ : π ≫ sq.snd = (ihom K).map p := sq.π_snd
+  have hpb : IsPullback (ihomOver p f).ι (pre i) π b := by
+    refine IsPullback.mk' ?_ (fun _ _ _ h _ ↦ (cancel_mono _).1 h) ?_
+    · apply sq.hom_ext
+      · rw [Category.assoc, hπ₁, Category.assoc, hb₁]
+        exact (pre_ι i).symm
+      · rw [Category.assoc, hπ₂, Category.assoc, hb₂]
+        exact (fiber.ι_comp _ _).trans (comp_const _ _).symm
+    · intro T g a h
+      have hg : g ≫ (ihom K).map p = const ((ihomObj₀Equiv K B).symm f) := by
+        have hh := congrArg (fun k ↦ k ≫ sq.snd) h
+        rw [Category.assoc, hπ₂, Category.assoc, hb₂] at hh
+        exact hh.trans (comp_const _ _)
+      refine ⟨Subcomplex.lift g (by rw [ihomOver, range_le_fiber_iff]; exact hg),
+        Subcomplex.lift_ι _ _, ?_⟩
+      rw [← cancel_mono (ihomOver p (i ≫ f)).ι]
+      rw [Category.assoc, pre_ι, Subcomplex.lift_ι_assoc]
+      have hh := congrArg (fun k ↦ k ≫ sq.fst) h
+      rwa [Category.assoc, hπ₁, Category.assoc, hb₁] at hh
+  have : InnerFibration π := innerFibration_pullbackObjObjπ sq
+  exact ⟨innerFibrations.of_isPullback hpb (mem_innerFibrations π)⟩
+
 /-- **The relative simplex description of `Fun_B(K, E)`**: its `n`-simplices are the maps
 `K ⊗ Δ[n] ⟶ E` over `f`, that is, whose composite with `p` is the projection to `K` followed
 by `f`. -/
@@ -389,6 +458,41 @@ def obj₀Equiv : (ihomOver p f : SSet) _⦋0⦌ ≃ {g : K ⟶ E // g ≫ p = f
 lemma obj₀Equiv_apply_coe (σ : (ihomOver p f : SSet) _⦋0⦌) :
     dsimp% (obj₀Equiv σ).val = ihomObj₀Equiv K E σ.val :=
   (rfl)
+
+/-- Forgetting the equation over the base in the vertex represented by a relative map
+recovers its vertex in the ordinary internal hom. -/
+@[simp]
+lemma obj₀Equiv_symm_apply_coe (g : {g : K ⟶ E // g ≫ p = f}) :
+    dsimp% (obj₀Equiv.symm g).val = (ihomObj₀Equiv K E).symm g.val :=
+  (rfl)
+
+/-- A constant family of relative functors is the projection followed by its fixed functor. -/
+@[simp]
+lemma homEquiv_const_coe {Z : SSet.{u}} (g : {g : K ⟶ E // g ≫ p = f}) :
+    dsimp% (homEquiv (const (obj₀Equiv.symm g) : Z ⟶ ihomOver p f)).val = fst K Z ≫ g.val := by
+  rw [homEquiv_apply_coe, const_comp]
+  have h : (ihomOver p f).ι.app _ (obj₀Equiv.symm g) = (ihomObj₀Equiv K E).symm g.val :=
+    obj₀Equiv_symm_apply_coe g
+  rw [h, const_ihomObj₀Equiv_symm, uncurry_curry]
+
+/-- The functor over `f` corresponding to the image of a vertex `z` under
+`φ : Z ⟶ Fun_B(K, E)` is the restriction of the uncurried form of `φ` to `K ⊗ {z}`. -/
+lemma obj₀Equiv_app_coe {Z : SSet.{u}} (φ : Z ⟶ ihomOver p f) (z : Z _⦋0⦌) :
+    (obj₀Equiv (φ.app _ z)).val = lift (𝟙 _) (const z) ≫ (homEquiv φ).val := by
+  rw [obj₀Equiv_apply_coe, homEquiv_apply_coe, ← ihomObj₀Equiv_app, NatTrans.comp_app_apply]
+  -- The inclusion `(ihomOver p f).ι` sends a simplex to its underlying simplex, by definition.
+  rfl
+
+/-- Restriction along `i : L ⟶ K` acts on vertices of `Fun_B(K, E)` by precomposition with `i`. -/
+lemma obj₀Equiv_pre_app_coe {L : SSet.{u}} (i : L ⟶ K) (v : (ihomOver p f : SSet) _⦋0⦌) :
+    (obj₀Equiv ((pre i).app _ v)).val = i ≫ (obj₀Equiv v).val := by
+  obtain ⟨g, hg⟩ := (ihomObj₀Equiv K E).symm.surjective v.val
+  -- The underlying vertex of `(pre i).app _ v` is the image of `v` under the inclusion
+  -- `(ihomOver p (i ≫ f)).ι`, which sends a simplex to its underlying simplex by definition.
+  have h : ((pre i).app _ v).val = ((MonoidalClosed.pre i).app E).app _ v.val :=
+    congrArg (fun φ ↦ φ.app _ v) (pre_ι (p := p) i)
+  rw [obj₀Equiv_apply_coe, obj₀Equiv_apply_coe, h, ← hg, pre_app_app_ihomObj₀Equiv_symm,
+    Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- Restricting a relative simplex to a parameter vertex precomposes its corresponding map
 with the inclusion of that vertex, identifying `K ⊗ Δ[0]` with `K`. This formula rewrites

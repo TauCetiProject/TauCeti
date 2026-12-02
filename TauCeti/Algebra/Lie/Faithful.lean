@@ -46,6 +46,7 @@ the adjoint representation of `sl₂` in characteristic two
 * `LieRingModule.compLieHom_toEnd`: pulling the tautological action back along the representation
   of a Lie module recovers its Lie module structure.
 * `LieModule.ker_compLieHom_moduleEnd`: the kernel of the action through `ρ` is `ρ.ker`.
+* `LieHom.mem_ker_iff_forall_apply_eq_zero`: membership in `ρ.ker` can be tested pointwise.
 * `LieModule.isFaithful_compLieHom_moduleEnd_iff` and
   `LieModule.isFaithful_compLieHom_moduleEnd_iff_ker_eq_bot`: the action through `ρ` is faithful
   exactly when `ρ` is injective, exactly when `ρ.ker = ⊥`.
@@ -56,6 +57,21 @@ public section
 universe u v w w₁
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+namespace LieHom
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M]
+
+/-- An element lies in the kernel of an explicit Lie representation `ρ` if and only if its
+endomorphism vanishes on every vector. For a Lie module action, the corresponding criterion is
+`LieModule.mem_ker`. -/
+theorem mem_ker_iff_forall_apply_eq_zero (ρ : L →ₗ⁅R⁆ Module.End R M) (x : L) :
+    x ∈ ρ.ker ↔ ∀ m : M, ρ x m = 0 := by
+  rw [LieHom.mem_ker, LinearMap.ext_iff]
+  simp only [LinearMap.zero_apply]
+
+end LieHom
 
 namespace LieModule
 

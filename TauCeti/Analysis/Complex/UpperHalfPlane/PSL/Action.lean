@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- supplies the `FaithfulSMul PGL(2, ℝ) ℍ` instance behind the projective faithfulness
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.Algebra.Group.Subgroup.Pointwise
@@ -44,12 +45,13 @@ Mathlib's `GL(2, ℝ)`-invariance).
   actions factor through the `PSL(2, ℝ)`-action along `psl2zToPSL2R` and `sl2zToPSL2R`.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
-* `UpperHalfPlane.glPosToPSL2R_smul` — the det-normalized projective representative of a
-  `GL(2, ℝ)⁺` element (multiplicative by `Real.sqrt_mul` together with the centrality of
-  positive scalars) acts on `ℍ` exactly as the original element.
+* `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
+  `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
+* `TauCeti.UpperHalfPlane.exists_psl_smul_eq_iff_mem_range`: an element of `PGL(2, ℝ)` acts on
+  `ℍ` as an element of `PSL(2, ℝ)` exactly when it lies in the image of `toPGL`.
 
 Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/PSL2Action.lean`); the AINTLIB Jacobian computation of
@@ -216,31 +218,17 @@ instance : FaithfulSMul PSL(2, ℤ) ℍ where
     psl2zToPSL2R_injective <| eq_of_smul_eq_smul
       fun τ : ℍ ↦ by rw [psl2zToPSL2R_smul, psl2zToPSL2R_smul, h τ]
 
-/-- Action equivariance: the projective representative `glPosToPSL2R g` acts on
-`ℍ` exactly as `g` does, even though `det g` need not be `1`. -/
--- not `@[simp]`: `glPosToPSL2R_apply` rewrites the left-hand side out of simp normal
--- form first (simp-NF lint)
-theorem glPosToPSL2R_smul (g : GL(2, ℝ)⁺) (τ : ℍ) :
-    glPosToPSL2R g • τ = g • τ := by
-  rw [glPosToPSL2R_apply, pslMk_smul]
-  -- the `SL(2, ℝ)`-action is definitionally the `GL(2, ℝ)`-action of the `mapGL ℝ` image
-  change (mapGL ℝ (glPosToSL2R g) : GL (Fin 2) ℝ) • τ = (g : GL (Fin 2) ℝ) • τ
-  refine smul_eq_smul_of_coe_eq_smul (c := (Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹) ?_ τ
-  -- read off the matrix of the normalized representative through `mapGL`
-  change ((mapGL ℝ (glPosToSL2R g) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
-    (Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹ •
-      ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ)
-  rw [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  -- `algebraMap ℝ ℝ` is the identity, so the `map` leaves the matrix unchanged
-  have hmap : (((Matrix.SpecialLinearGroup.map (algebraMap ℝ ℝ)) (glPosToSL2R g) :
-      SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
-      ((glPosToSL2R g : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) := by
-    ext i j
-    simp [Algebra.algebraMap_self]
-  rw [hmap]
-  exact glPosToSL2R_coe_matrix g
-
 end UpperHalfPlane
+
+namespace Matrix.GLPos
+
+/-- Action equivariance: the projective representative `toPSL g` acts on `ℍ` exactly as `g` does,
+even though `det g` need not be `1`. -/
+@[simp]
+theorem toPSL_smul (g : GL(2, ℝ)⁺) (τ : ℍ) : toPSL g • τ = g • τ := by
+  rw [← UpperHalfPlane.toPGL_smul, toPGL_toPSL, UpperHalfPlane.pglMk_smul, Subgroup.mk_smul]
+
+end Matrix.GLPos
 
 namespace TauCeti.UpperHalfPlane
 
@@ -257,5 +245,16 @@ and divides it by `normSq w`: `((g * pslS)⁻¹ • z).re = -w.re / normSq w`. -
 theorem re_mul_pslS_inv_smul (g : PSL(2, ℝ)) (z : ℍ) :
     ((g * pslS)⁻¹ • z : ℍ).re = -(g⁻¹ • z : ℍ).re / Complex.normSq ((g⁻¹ • z : ℍ) : ℂ) := by
   rw [mul_inv_rev, pslS_inv, mul_smul, re_pslS_smul]
+
+/-- The action of `c : PGL(2, ℝ)` on `ℍ` is the action of an element of `PSL(2, ℝ)` exactly when
+`c` lies in the image of `PSL(2, ℝ)`, the action of `PGL(2, ℝ)` being faithful. -/
+theorem exists_psl_smul_eq_iff_mem_range (c : PGL(2, ℝ)) :
+    (∃ q : PSL(2, ℝ), ∀ z : ℍ, q • z = c • z) ↔
+      c ∈ (Matrix.ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range := by
+  constructor
+  · rintro ⟨q, hq⟩
+    exact ⟨q, eq_of_smul_eq_smul fun z : ℍ ↦ by rw [toPGL_smul, hq]⟩
+  · rintro ⟨q, rfl⟩
+    exact ⟨q, fun z ↦ (toPGL_smul q z).symm⟩
 
 end TauCeti.UpperHalfPlane

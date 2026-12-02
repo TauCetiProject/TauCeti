@@ -34,11 +34,11 @@ open Ideal
 zero, and whose quotient by every nonzero principal ideal is a Jacobson ring, is a Jacobson
 ring. -/
 theorem isJacobsonRing_of_quotient_span_singleton {R : Type*} [CommRing R]
-    (hR : (⊥ : Ideal R).jacobson = ⊥)
+    (hR : Ring.jacobson R = ⊥)
     (h : ∀ x : R, x ≠ 0 → IsJacobsonRing (R ⧸ span {x})) : IsJacobsonRing R := by
   refine isJacobsonRing_iff_prime_eq.mpr fun P hP ↦ ?_
   rcases eq_or_ne P ⊥ with rfl | hP0
-  · exact hR
+  · exact jacobson_bot.trans hR
   obtain ⟨x, hxP, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hP0
   have hxP' : span {x} ≤ P := (span_singleton_le_iff_mem P).mpr hxP
   -- `P` is the preimage of its image in `R ⧸ (x)`, which is prime there.

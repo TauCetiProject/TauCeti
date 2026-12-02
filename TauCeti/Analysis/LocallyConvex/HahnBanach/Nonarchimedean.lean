@@ -133,7 +133,7 @@ theorem exists_extension_norm_le_of_isNonarchimedean {U : Submodule K V} (f : U 
   obtain ⟨q, hfq, hqS, hqmax⟩ := zorn_le_nonempty₀ S hSc ⟨U, f⟩ hfp
   have htop : q.domain = ⊤ := by
     by_contra hne
-    obtain ⟨v, -, hv⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.2 hne)
+    obtain ⟨v, -, hv⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.2 hne)
     obtain ⟨q', hqq', hq'S⟩ := exists_supSpanSingleton_norm_le hp q hqS hv
     exact hqq'.ne' ((hqmax hq'S hqq'.le).antisymm hqq'.le)
   rcases q with ⟨qdom, qfun⟩

@@ -13,13 +13,15 @@ import TauCeti.LinearAlgebra.Eigenspace.Transport
 # Eigenvectors of matrices, the spectrum and conjugation
 
 Mathlib identifies the spectrum of a square matrix with that of the endomorphism `Matrix.toLin'`
-it defines (`Matrix.spectrum_toLin'`), and the spectrum of an endomorphism of a finite-dimensional
-vector space with its eigenvalues (`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
+it defines (`Matrix.spectrum_mulVecLin`), and the spectrum of an endomorphism of a
+finite-dimensional vector space with its eigenvalues
+(`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
 when the matrix has a nonzero eigenvector for it, and the eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
 the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
-dimension.
+dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
+the kernel of its matrix minus `μ • 1`.
 
 ## Main results
 
@@ -31,6 +33,11 @@ dimension.
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
   matrix in a basis have the same dimension.
+
+## Main definitions
+
+* `Module.Basis.eigenspaceEquivKer`: the coordinates of a basis `b` identify the eigenspace of an
+  endomorphism `f` at `μ` with the kernel of `[f]_b - μ • 1`.
 -/
 
 public section
@@ -45,15 +52,15 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 nonzero eigenvector for `μ`. -/
 theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
     μ ∈ spectrum K A ↔ ∃ v : n → K, v ≠ 0 ∧ A *ᵥ v = μ • v := by
-  rw [← spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum,
+  rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
-  simp only [Module.End.mem_eigenspace_iff, toLin'_apply, and_comm]
+  simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, and_comm]
 
 /-- If `A - μ • 1` is invertible, the eigenspace of the square matrix `A` at `μ` is trivial. -/
 theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUnit (A - μ • 1)) :
     Module.finrank K (Module.End.eigenspace (toLin' A) μ) = 0 := by
   refine Submodule.finrank_eq_zero.2 ((Submodule.eq_bot_iff _).2 fun v hv ↦ ?_)
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hv
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hv
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
 
@@ -90,8 +97,42 @@ theorem finrank_eigenspace_toLin'_toMatrix (b : Module.Basis n R M) (f : Module.
       Module.finrank R (Module.End.eigenspace f μ) := by
   rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := b.equivFun)
     (g := Matrix.toLin' (LinearMap.toMatrix b b f)) (fun x ↦ by
-      rw [Matrix.toLin'_apply, Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply,
+          Module.Basis.equivFun_apply,
         LinearMap.toMatrix_mulVec_repr]) μ,
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 
 end LinearMap
+
+namespace Module.Basis
+
+variable {n R M : Type*} [Fintype n] [DecidableEq n] [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The coordinates of a basis `b` carry the eigenspace of an endomorphism `f` at `μ` onto the
+kernel of `[f]_b - μ • 1`, the eigenvectors of the matrix of `f` in `b`. -/
+noncomputable def eigenspaceEquivKer (b : Basis n R M) (f : Module.End R M) (μ : R) :
+    Module.End.eigenspace f μ ≃ₗ[R]
+      LinearMap.ker (LinearMap.toMatrix b b f - μ • 1).mulVecLin :=
+  b.equivFun.ofSubmodules _ _ <| by
+    rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := b.equivFun)
+      (g := Matrix.toLin' (LinearMap.toMatrix b b f))
+      (fun x ↦ by simp [LinearMap.toMatrix_mulVec_repr]) μ,
+      Submodule.map_comap_eq_of_surjective b.equivFun.surjective]
+    ext x
+    simp [sub_eq_zero]
+
+/-- `Module.Basis.eigenspaceEquivKer` takes an eigenvector to its coordinates. -/
+@[simp]
+theorem coe_eigenspaceEquivKer_apply (b : Basis n R M) (f : Module.End R M) (μ : R)
+    (v : Module.End.eigenspace f μ) : (b.eigenspaceEquivKer f μ v : n → R) = b.repr v :=
+  (rfl)
+
+/-- The inverse of `Module.Basis.eigenspaceEquivKer` takes coordinates to the corresponding linear
+combination of the basis vectors. -/
+@[simp]
+theorem coe_eigenspaceEquivKer_symm_apply (b : Basis n R M) (f : Module.End R M) (μ : R)
+    (x : LinearMap.ker (LinearMap.toMatrix b b f - μ • 1).mulVecLin) :
+    ((b.eigenspaceEquivKer f μ).symm x : M) = ∑ i, (x : n → R) i • b i :=
+  b.equivFun_symm_apply x
+
+end Module.Basis

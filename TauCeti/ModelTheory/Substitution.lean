@@ -27,6 +27,11 @@ already computed.
   `subst_all`: substitution on each constructor.
 * `FirstOrder.Language.BoundedFormula.subst_not`, `subst_bot`, `subst_top`, `subst_inf`,
   `subst_sup` and `subst_ex`: substitution on Mathlib's defined connectives.
+* `FirstOrder.Language.BoundedFormula.subst_var`: substituting each free variable by itself.
+* `FirstOrder.Language.BoundedFormula.subst_congr`: substitutions agreeing on the free variables
+  of a formula agree on the formula; `subst_update_of_notMem` is the case of an update at a
+  variable that is not free.
+* `FirstOrder.Language.Formula.subst_equal`: substitution into an equation of terms.
 * `FirstOrder.Language.BoundedFormula.subst_subst`: two substitutions compose to one.
 * `FirstOrder.Language.BoundedFormula.relabel_subst_eq_subst_relabel`: substitution commutes with
   relabelling when the two agree on each variable.
@@ -36,6 +41,8 @@ already computed.
   substitution are the variables of the terms substituted for the free variables.
 * `FirstOrder.Language.BoundedFormula.mem_freeVarFinset_relabel`: the free variables after a
   relabelling.
+* `FirstOrder.Language.BoundedFormula.exists_forall_notMem_freeVarFinset`: a finite set of
+  formulas over infinitely many variables leaves a variable free in none of them.
 * `FirstOrder.Language.BoundedFormula.inl_mem_freeVarFinset_toFormula`: opening the bound
   positions keeps the free variables, as the left summand.
 -/
@@ -105,6 +112,49 @@ theorem subst_ex (φ : L.BoundedFormula α (n + 1)) (f : α → L.Term β) :
   (rfl)
 
 /-! ### Composition laws -/
+
+/-- Substituting each free variable by itself leaves a formula unchanged. -/
+@[simp]
+theorem subst_var (φ : L.BoundedFormula α n) : φ.subst Term.var = φ := by
+  -- Under the bound positions, the term map is the identity, so this is `mapTermRel_id_id_id`.
+  have h : (fun k (t : L.Term (α ⊕ Fin k)) =>
+      t.subst (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr))) =
+        fun _ => id := by
+    funext k t
+    rw [show (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr) :
+        α ⊕ Fin k → L.Term (α ⊕ Fin k)) = Term.var from
+          funext fun x => by rcases x with a | i <;> rfl,
+      Term.subst_var]
+    rfl
+  simp only [subst, h, mapTermRel_id_id_id]
+
+/-- Two substitutions that agree on the free variables of a formula agree on the formula. -/
+theorem subst_congr [DecidableEq α] {φ : L.BoundedFormula α n} {f g : α → L.Term β}
+    (h : ∀ a ∈ φ.freeVarFinset, f a = g a) : φ.subst f = φ.subst g := by
+  -- On a term under the bound positions, the substitutions agree on the left variables.
+  have ht {k : ℕ} (t : L.Term (α ⊕ Fin k)) (ht : ∀ a ∈ t.varFinsetLeft, f a = g a) :
+      t.subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)) =
+        t.subst (Sum.elim (Term.relabel Sum.inl ∘ g) (Term.var ∘ Sum.inr)) := by
+    refine Term.subst_congr fun x hx => ?_
+    rcases x with a | i
+    · simp [ht a (Term.mem_varFinsetLeft_iff.2 hx)]
+    · rfl
+  induction φ with
+  | falsum => rfl
+  | equal t₁ t₂ =>
+    simp only [freeVarFinset, Finset.mem_union] at h
+    simp only [subst_equal]
+    rw [ht t₁ fun a ha => h a (Or.inl ha), ht t₂ fun a ha => h a (Or.inr ha)]
+  | rel R ts =>
+    simp only [freeVarFinset, Finset.mem_biUnion, Finset.mem_univ, true_and] at h
+    simp only [subst_rel]
+    congr 1
+    funext i
+    exact ht (ts i) fun a ha => h a ⟨i, ha⟩
+  | imp φ ψ ihφ ihψ =>
+    simp only [freeVarFinset, Finset.mem_union] at h
+    rw [subst_imp, subst_imp, ihφ fun a ha => h a (Or.inl ha), ihψ fun a ha => h a (Or.inr ha)]
+  | all φ ih => rw [subst_all, subst_all, ih h]
 
 /-- Two successive substitutions of terms for the free variables are one substitution, by the
 substituted terms. -/
@@ -184,6 +234,20 @@ theorem mem_freeVarFinset_relabel [DecidableEq α] [DecidableEq β] {m : ℕ} (g
     freeVarSupport_toInf]
   simp
 
+/-- Updating a substitution at a variable that is not free in a formula does not change the result
+of substituting in that formula. -/
+theorem subst_update_of_notMem [DecidableEq α] {φ : L.BoundedFormula α n} {f : α → L.Term β}
+    {a : α} (t : L.Term β) (h : a ∉ φ.freeVarFinset) :
+    φ.subst (Function.update f a t) = φ.subst f :=
+  subst_congr fun _ hb => Function.update_of_ne (ne_of_mem_of_not_mem hb h) _ _
+
+/-- A finite set of formulas over an infinite type of variables leaves some variable free in none
+of them. -/
+theorem exists_forall_notMem_freeVarFinset [DecidableEq α] [Infinite α]
+    (s : Finset (L.BoundedFormula α n)) : ∃ a, ∀ φ ∈ s, a ∉ φ.freeVarFinset := by
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset (s.biUnion freeVarFinset)
+  exact ⟨a, fun φ hφ h => ha (Finset.mem_biUnion.2 ⟨φ, hφ, h⟩)⟩
+
 /-- Opening the bound positions of a formula keeps its free variables, as the left summand. -/
 @[simp]
 theorem inl_mem_freeVarFinset_toFormula [DecidableEq α] (φ : L.BoundedFormula α n) {a : α} :
@@ -211,3 +275,16 @@ theorem inl_mem_freeVarFinset_toFormula [DecidableEq α] (φ : L.BoundedFormula 
       exact ⟨Sum.inl a, ih.2 ha, rfl⟩
 
 end FirstOrder.Language.BoundedFormula
+
+namespace FirstOrder.Language.Formula
+
+variable {L : Language} {α β : Type*}
+
+/-- Substituting terms for the free variables of an equation of terms substitutes in both
+sides. -/
+@[simp]
+theorem subst_equal (t₁ t₂ : L.Term α) (f : α → L.Term β) :
+    (t₁.equal t₂).subst f = (t₁.subst f).equal (t₂.subst f) := by
+  simp [Term.equal, Term.bdEqual, Function.comp_def]
+
+end FirstOrder.Language.Formula

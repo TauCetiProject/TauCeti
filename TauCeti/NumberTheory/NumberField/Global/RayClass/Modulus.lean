@@ -182,9 +182,9 @@ theorem wellFounded_dvd_and_ne : WellFounded fun 𝔪 𝔫 : Modulus K ↦ 𝔪 
   obtain ⟨⟨⟨L, hL⟩, hinf⟩, hne⟩ := h
   have hnorm : Ideal.absNorm 𝔫.finitePart = Ideal.absNorm 𝔪.finitePart * Ideal.absNorm L := by
     rw [hL, map_mul]
-  have h𝔫 : Ideal.absNorm 𝔫.finitePart ≠ 0 := Ideal.absNorm_eq_zero_iff.not.mpr 𝔫.finitePart_ne_bot
+  have h𝔫 : Ideal.absNorm 𝔫.finitePart ≠ 0 := NeZero.ne _
   have hL0 : Ideal.absNorm L ≠ 0 := fun h0 ↦ h𝔫 (by rw [hnorm, h0, mul_zero])
-  have h𝔪 : Ideal.absNorm 𝔪.finitePart ≠ 0 := fun h0 ↦ h𝔫 (by rw [hnorm, h0, zero_mul])
+  have h𝔪 : Ideal.absNorm 𝔪.finitePart ≠ 0 := NeZero.ne _
   have hcard := Finset.card_le_card hinf
   have hle : Ideal.absNorm 𝔪.finitePart ≤ Ideal.absNorm 𝔫.finitePart :=
     hnorm ▸ Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hL0)
@@ -255,7 +255,8 @@ theorem mem_finitePart_of_forall_mem_pow_exponent (𝔪 : Modulus K) {y : 𝓞 K
   rw [← Ideal.iInf_maxPowDividing_eq 𝔪.finitePart_ne_zero, Submodule.mem_iInf]
   intro v
   -- `maxPowDividing` is, by definition, the prime power recorded by `exponent`.
-  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := rfl
+  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := by
+    rw [maxPowDividing, exponent_def, Ideal.count_associates_factors_eq_multiplicity]
   rw [hmax]
   by_cases hv : v.asIdeal ∣ 𝔪.finitePart
   · exact h v hv
@@ -270,14 +271,13 @@ Mathlib's `multiplicity`, which `Ideal.finprod_heightOneSpectrum_pow_multiplicit
 an ideal from its prime factors. -/
 theorem exponent_eq_multiplicity (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     𝔪.exponent v = multiplicity v.asIdeal 𝔪.finitePart := by
-  rw [exponent_def, Ideal.count_associates_factors_eq 𝔪.finitePart_ne_zero v.isPrime v.ne_bot,
-    v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_def, Ideal.count_associates_factors_eq_multiplicity]
 
 /-- **The exponent counts the prime in the factorization of the finite part**: it is the number of
 times `v` occurs in Mathlib's `normalizedFactors` of the finite part. -/
 theorem count_normalizedFactors_finitePart (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     (UniqueFactorizationMonoid.normalizedFactors 𝔪.finitePart).count v.asIdeal = 𝔪.exponent v := by
-  rw [exponent_eq_multiplicity, v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_eq_multiplicity, Ideal.count_normalizedFactors_eq_multiplicity]
 
 /-- **Changing the exponent at one place.** For a modulus `𝔪`, a finite place `v` and `n : ℕ`,
 there is a modulus with the infinite part of `𝔪`, with exponent `n` at `v`, and with the exponents

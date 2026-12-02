@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
@@ -19,7 +20,10 @@ exhaust the manifold. No compactness or boundaryless-model hypothesis is needed.
 The construction can be controlled by any specified `CompactExhaustion K`: the function
 dominates the first index at which a point enters `K`. Consequently its sublevel at height
 `n : ℕ` is contained in `K n`. This control is useful when choosing perturbations on successive
-compact sets.
+compact sets. Composing with a smooth truncation, the function can moreover be chosen to vanish on
+a prescribed compact set (`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero`), so that
+adding it to a function bounded below changes nothing there while making the sublevel sets
+compact.
 
 The construction uses Mathlib's
 `exists_contMDiffMap_forall_mem_convex_of_local_const`, which glues locally constant upper
@@ -92,5 +96,33 @@ theorem exists_contMDiffMap_isProperMap_nonneg (I : ModelWithCorners ℝ E H) [I
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   obtain ⟨f, hp, hf⟩ := (CompactExhaustion.choice M).exists_contMDiffMap_isProperMap I
   exact ⟨f, hp, fun x ↦ (Nat.cast_nonneg _).trans (hf x)⟩
+
+/-- A finite-dimensional sigma-compact Hausdorff smooth manifold has a nonnegative smooth proper
+function vanishing on a prescribed compact set `K`. -/
+theorem exists_contMDiffMap_isProperMap_nonneg_eqOn_zero (I : ModelWithCorners ℝ E H)
+    [IsManifold I ∞ M] [SigmaCompactSpace M] {K : Set M} (hK : IsCompact K) :
+    ∃ f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, IsProperMap f ∧ (∀ x, 0 ≤ f x) ∧ EqOn f 0 K := by
+  obtain ⟨P, hP, hP₀⟩ := exists_contMDiffMap_isProperMap_nonneg I (M := M)
+  obtain ⟨p, hp⟩ := (hK.image P.contMDiff.continuous).bddAbove
+  -- `ψ(y) = τ(y) - p` for the smooth lower truncation `τ` at `p < p + 1` vanishes on `(-∞, p]`
+  -- and is `y - p` on `[p + 1, ∞)`.
+  set ψ : ℝ → ℝ := fun y ↦ smoothLowerTruncation p (p + 1) y - p
+  have hψ : ContDiff ℝ ∞ ψ := (contDiff_smoothLowerTruncation p (p + 1)).sub contDiff_const
+  have hψ₀ (y : ℝ) : 0 ≤ ψ y := sub_nonneg.2 (le_smoothLowerTruncation (lt_add_one p).le y)
+  have hψP (y : ℝ) : y - p - 1 ≤ ψ y := by
+    rcases le_or_gt (p + 1) y with hy | hy
+    · simp only [ψ, smoothLowerTruncation_of_right_le (lt_add_one p) hy]
+      linarith
+    · linarith [hψ₀ y]
+  have hψP' : ContMDiff I 𝓘(ℝ) ∞ (ψ ∘ P) := hψ.comp_contMDiff P.contMDiff
+  refine ⟨⟨ψ ∘ P, hψP'⟩, isProperMap_iff_isCompact_preimage.mpr ⟨hψP'.continuous, fun A hA ↦ ?_⟩,
+    fun x ↦ hψ₀ (P x), fun x hx ↦ ?_⟩
+  · -- A compact set of values is bounded above by some `r`, and `ψ (P x) ≤ r` bounds `P x`.
+    obtain ⟨r, hr⟩ := hA.bddAbove
+    refine (hP.isCompact_preimage (isCompact_Icc (a := 0) (b := r + p + 1))).of_isClosed_subset
+      (hA.isClosed.preimage hψP'.continuous) fun x hx ↦ ⟨hP₀ x, ?_⟩
+    have hx' : ψ (P x) ≤ r := hr hx
+    linarith [hψP (P x)]
+  · simp [ψ, smoothLowerTruncation_of_le_left (lt_add_one p).le (hp (mem_image_of_mem P hx))]
 
 end TauCeti

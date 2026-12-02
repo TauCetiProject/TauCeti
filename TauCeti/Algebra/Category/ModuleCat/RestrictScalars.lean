@@ -79,6 +79,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   scalars along a ring homomorphism `f : R →+* S` making `S` a projective `R`-module.
 * `RingEquiv.projective_restrictScalars_iff`: projectivity is invariant under restriction of
   scalars along a ring isomorphism.
+* `RingHom.exists_restrictScalars_linearEquiv_quotient`: a quotient of the regular module
+  remains a quotient of the regular module after restriction along a surjective ring homomorphism.
 * `Function.Exact.smul_mem_range`: if `P → Q → M` is exact with `M` a module with scalars
   restricted along `φ`, then every scalar killed by `φ` multiplies `Q` into the image of `P`.
 * `ModuleCat.preservesColimitsOfShape_restrictScalars`: restriction of scalars preserves colimits
@@ -412,6 +414,22 @@ end OpOp
 
 end ModuleCat
 
+/-- A quotient of the regular `S`-module, after restriction along a surjective ring homomorphism
+`f : R →+* S`, is linearly equivalent to `R ⧸ I` for some left ideal `I` of `R`. -/
+theorem RingHom.exists_restrictScalars_linearEquiv_quotient (f : R →+* S)
+    (hf : Function.Surjective f) {Y : ModuleCat.{v} S}
+    (q : S →ₗ[S] Y) (hq : Function.Surjective q) :
+    ∃ I : Ideal R, Nonempty ((R ⧸ I) ≃ₗ[R] (ModuleCat.restrictScalars f).obj Y) := by
+  let i := (ModuleCat.restrictScalarsId R).app (ModuleCat.of R R)
+  let g : R →ₗ[R] (ModuleCat.restrictScalars f).obj Y :=
+    (ModuleCat.restrictScalarsLinearMap (M₁ := ModuleCat.of R R) (M₂ := Y)
+      (RingHom.id R) f (q.comp f.toSemilinearMap) (fun _ ↦ rfl)).comp i.inv.hom
+  have hi : Function.Surjective i.inv := (ModuleCat.epi_iff_surjective _).mp inferInstance
+  have hg : Function.Surjective g := by
+    simpa only [g, LinearMap.coe_comp, Function.comp_def, ModuleCat.restrictScalarsLinearMap_apply,
+      RingHom.coe_toSemilinearMap] using! (hq.comp hf).comp hi
+  exact ⟨LinearMap.ker g, ⟨g.quotKerEquivOfSurjective hg⟩⟩
+
 section Iso
 
 /-! ### Isomorphisms and endomorphisms under restriction of scalars -/
@@ -459,24 +477,25 @@ endomorphism algebra: an additive endomorphism of `W` commutes with `σ γ` for 
 it commutes with every element of `Γ'`. -/
 noncomputable def moduleEndRestrictScalarsAlgEquiv :
     Module.End Γ ((ModuleCat.restrictScalars (σ : Γ →+* Γ')).obj (ModuleCat.of Γ' W)) ≃ₐ[R]
-      Module.End Γ' W where
-  -- The restricted module has carrier `W` and action `γ • w = σ γ • w`, by definition.
-  toFun φ :=
-    { toFun w := φ w
-      map_add' := φ.map_add
-      map_smul' γ w := by
-        obtain ⟨γ, rfl⟩ := hσ γ
-        exact φ.map_smul γ w }
-  -- The same definitional carrier and action, read in the other direction.
-  invFun ψ :=
-    { toFun w := ψ w
-      map_add' := ψ.map_add
-      map_smul' γ w := ψ.map_smul (σ γ) w }
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  commutes' r := LinearMap.ext fun w ↦
+      Module.End Γ' W :=
+  AlgEquiv.ofCommutes
+  { -- The restricted module has carrier `W` and action `γ • w = σ γ • w`, by definition.
+    toFun φ :=
+      { toFun w := φ w
+        map_add' := φ.map_add
+        map_smul' γ w := by
+          obtain ⟨γ, rfl⟩ := hσ γ
+          exact φ.map_smul γ w }
+    -- The same definitional carrier and action, read in the other direction.
+    invFun ψ :=
+      { toFun w := ψ w
+        map_add' := ψ.map_add
+        map_smul' γ w := ψ.map_smul (σ γ) w }
+    left_inv _ := rfl
+    right_inv _ := rfl
+    map_mul' _ _ := rfl
+    map_add' _ _ := rfl }
+  fun r ↦ LinearMap.ext fun w ↦
     -- `smul_def` unfolds the action on the restricted module, whose carrier is `W`.
     (ModuleCat.restrictScalars.smul_def (M := ModuleCat.of Γ' W) (σ : Γ →+* Γ')
       (algebraMap R Γ r) w).trans <| by

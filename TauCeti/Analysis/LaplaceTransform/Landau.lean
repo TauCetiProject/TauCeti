@@ -48,9 +48,9 @@ pointwise sum is integrable (`TauCeti.integrable_exp_mul_of_summable_integral`).
 
 * E. Landau, *Über einen Satz von Tschebyschef*, Math. Ann. 61 (1905).
 * D. V. Widder, *The Laplace Transform*, Chapter II, Theorem 5b.
-* `TauCeti.LSeries.landau` in `TauCeti.NumberTheory.LSeries.Landau` is the corresponding theorem for
-  Dirichlet series with nonnegative coefficients, proved by the same Taylor-series argument; there
-  the Taylor coefficients are series rather than integrals.
+* `TauCeti.LSeries.landau` in `TauCeti.NumberTheory.LSeries.Landau.Basic` is the corresponding
+  theorem for Dirichlet series with nonnegative coefficients, proved by the same Taylor-series
+  argument; there the Taylor coefficients are series rather than integrals.
 -/
 
 public section

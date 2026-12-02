@@ -373,7 +373,8 @@ private def preimagePointPairIso (y : p ⁻¹' Z) :
 
 private lemma fst_preimagePointPairIso_hom (y : p ⁻¹' Z) :
     TopPair.Hom.fst (preimagePointPairIso hZ hZW y).hom =
-      _root_.TopCat.ofHom (normalCoordinateProjFiberHomeomorph (p := p) hZ hZW) := by
+      _root_.TopCat.ofHom
+        (normalCoordinateProjFiberHomeomorph (p := p) hZ hZW).toContinuousMap := by
   simp only [preimagePointPairIso, TopPair.ofSubsetIso_hom]
   exact TopPair.ofSubsetMap_fst _ _
 

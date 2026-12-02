@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
-# Schwartz functions in `Lᵖ`: extension of functionals, `L^∞` and uniform approximation
+# Schwartz functions in `Lᵖ`: extension of functionals, `L^∞`, uniform approximation, pairings
 
 A Schwartz function is bounded and continuous, so it has two canonical embeddings into `L^∞(μ)` for
 any measure `μ` of temperate growth: directly via `SchwartzMap.toLp ∞ μ` and via
@@ -33,8 +35,13 @@ Schwartz functions vanish at infinity, and conversely cutting off a function van
 by a smooth bump and taking a support-preserving smooth approximation produces a Schwartz uniform
 approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 
+In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the `L²` inner product
+`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`).
+
 ## Main declarations
 
+* `SchwartzMap.toLp_zero`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
+  commutes with scalar multiplication, for every exponent `p`.
 * `SchwartzMap.toLp_top_eq_toLpTop`: `g.toLp ∞ μ` agrees with
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
 * `SchwartzMap.exists_strongDual_apply_toLp_eq_and_norm_le`: a linear functional on the Schwartz
@@ -43,6 +50,8 @@ approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
   uniformly approximated by Schwartz functions.
 * `BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff`: a bounded continuous
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
+* `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
+  `h ∈ L²` is the `L²` inner product.
 
 ## References
 
@@ -59,6 +68,23 @@ open MeasureTheory Filter
 open scoped ENNReal SchwartzMap Topology
 
 namespace SchwartzMap
+
+section Linear
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither E F]
+  {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
+
+/-- The `Lᵖ` class of the zero Schwartz function is zero, for every exponent `p`. -/
+@[simp] theorem toLp_zero : (0 : 𝓢(E, F)).toLp p μ = 0 :=
+  MemLp.toLp_zero _
+
+/-- `SchwartzMap.toLp` commutes with scalar multiplication, for every exponent `p`. -/
+@[simp] theorem toLp_smul [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] (c : 𝕜)
+    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ :=
+  MemLp.toLp_const_smul c _
+
+end Linear
 
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither E F]
@@ -178,3 +204,21 @@ theorem toLpTop_mem_closure_range_schwartz_toLp_top_iff {μ : Measure E}
     exact hpt x
 
 end BoundedContinuousFunction
+
+/-! ### Pairing Schwartz functions with `L²` functions -/
+
+namespace SchwartzMap
+
+open scoped ComplexInnerProductSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F] [SecondCountableTopologyEither E F]
+  {μ : Measure E} [μ.HasTemperateGrowth]
+
+/-- The pairing `∫ ⟪χ(x), h(x)⟫ dμ` of a Schwartz function `χ` with `h ∈ L²(μ)` is the `L²` inner
+product `⟪χ, h⟫`. -/
+theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
+    ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
+  (L2.toLp_inner_of_ae_eq (χ.memLp 2 μ) (EventuallyEq.refl _ _)).symm
+
+end SchwartzMap

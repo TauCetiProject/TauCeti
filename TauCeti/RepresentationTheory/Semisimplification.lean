@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.CompositionSeries.Semisimplification.Charpoly
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -29,6 +30,7 @@ and determinant on `V^ss` as on `V`.
 * `Representation.isSemisimpleRepresentation_semisimplification`: `V^ss` is semisimple.
 * `Representation.nonempty_equiv_semisimplification_iff`: `V^ss ≅ V` exactly when `ρ` is
   semisimple.
+* `Representation.finrank_semisimplification`: `V^ss` has the dimension of `V`.
 * `Representation.charpoly_semisimplification_apply`,
   `Representation.trace_semisimplification_apply`, `Representation.char_semisimplification`,
   `Representation.det_semisimplification_apply`: `V^ss` and `V` have the same characteristic
@@ -122,6 +124,13 @@ theorem charpoly_semisimplification_apply (g : G) :
   rw [semisimplification_apply_eq_lsmul, ← charpoly_lsmul_asModule_of ρ g,
     TauCeti.charpoly_lsmul_semisimplification]
 
+/-- Semisimplification preserves the dimension of the representation space. -/
+@[simp]
+theorem finrank_semisimplification :
+    Module.finrank k (TauCeti.semisimplification k[G] ρ.asModule) = Module.finrank k V := by
+  simpa only [LinearMap.charpoly_natDegree] using
+    congrArg Polynomial.natDegree (ρ.charpoly_semisimplification_apply 1)
+
 /-- The semisimplification has the traces of `ρ`. -/
 @[simp]
 theorem trace_semisimplification_apply (g : G) :
@@ -196,8 +205,7 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fin
 theorem nonempty_equiv_semisimplification_prod_quotient (W : Subrepresentation ρ) :
     Nonempty (ρ.semisimplification.Equiv
       (W.toRepresentation.semisimplification.prod W.quotient.semisimplification)) :=
-  nonempty_equiv_semisimplification_prod_of_exact W.subtype
-    ⟨W.toSubmodule.mkQ, fun g ↦ by ext; rfl⟩ W.subtype_injective W.toSubmodule.mkQ_surjective
-    (by rw [coe_subtype]; exact LinearMap.exact_subtype_mkQ W.toSubmodule)
+  nonempty_equiv_semisimplification_prod_of_exact W.subtype W.mkQ W.subtype_injective
+    W.mkQ_surjective W.exact_subtype_mkQ
 
 end Subrepresentation

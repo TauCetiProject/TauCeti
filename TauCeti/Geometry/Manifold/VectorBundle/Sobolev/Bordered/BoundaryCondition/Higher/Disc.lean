@@ -54,7 +54,8 @@ theorem exists_mem_higherWithBoundaryIn_toSection_eq_iff_of_unitClosedDisc (hp :
     (L : 𝕔𝔻 → Submodule ℝ (Fin n → ℂ)) (k : ℕ) {f : 𝕔𝔻 → Fin n → ℂ}
     (hf : ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, Fin n → ℂ) (1 + k : ℕ) f) :
     (∃ w ∈ higherWithBoundaryIn A hp L k,
-      toSection hp (A.halfSectionChartData.lowerOrdersL volume p 1 k w) = f) ↔
+      toSection (two_lt_natCast_one_mul hp)
+        (A.halfSectionChartData.lowerOrdersL volume p 1 k w) = f) ↔
       ∀ ζ : 𝕔𝔻, ‖(ζ : ℂ)‖ = 1 → f ζ ∈ L ζ := by
   -- `f` as a `C^{1+k}` section of the trivial bundle.
   have h := exists_mem_higherWithBoundaryIn_toSection_eq_iff (A := A) (hp := hp) (L := L)
@@ -74,7 +75,7 @@ theorem exists_mem_higherWithBoundaryIn_real_toSection_eq_single_one [NeZero n] 
     (k : ℕ) :
     ∃ w ∈ higherWithBoundaryIn A hp
       (fun _ ↦ LinearMap.ker (LinearMap.pi fun j : Fin n ↦ imLm.comp (LinearMap.proj j))) k,
-      toSection hp (A.halfSectionChartData.lowerOrdersL volume p 1 k w) =
+      toSection (two_lt_natCast_one_mul hp) (A.halfSectionChartData.lowerOrdersL volume p 1 k w) =
         fun _ ↦ Pi.single 0 1 :=
   (exists_mem_higherWithBoundaryIn_toSection_eq_iff_of_unitClosedDisc hp _ k
     contMDiff_const).2 fun _ _ ↦ by
@@ -90,7 +91,7 @@ theorem not_exists_mem_higherWithBoundaryIn_real_toSection_eq_single_I [NeZero n
     (k : ℕ) :
     ¬∃ w ∈ higherWithBoundaryIn A hp
       (fun _ ↦ LinearMap.ker (LinearMap.pi fun j : Fin n ↦ imLm.comp (LinearMap.proj j))) k,
-      toSection hp (A.halfSectionChartData.lowerOrdersL volume p 1 k w) =
+      toSection (two_lt_natCast_one_mul hp) (A.halfSectionChartData.lowerOrdersL volume p 1 k w) =
         fun _ ↦ Pi.single 0 I := by
   rw [exists_mem_higherWithBoundaryIn_toSection_eq_iff_of_unitClosedDisc hp _ k contMDiff_const]
   intro h

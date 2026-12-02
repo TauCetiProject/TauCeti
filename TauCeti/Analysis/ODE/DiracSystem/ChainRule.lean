@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Basic
 import TauCeti.Analysis.ODE.Propagator.Translate
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The chain rule and locality of the Dirac fundamental matrix
@@ -49,6 +50,19 @@ theorem diracFundamentalMatrix_congr_ae (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q'
   filter_upwards [h] with u hu hmem
   simp [diracCoeff_def, hu hmem]
 
+/-- Cutting off the potential on a set containing the time interval preserves the fundamental
+matrix at the endpoint. -/
+theorem diracFundamentalMatrix_indicator_of_uIoc_subset {S : Set ℝ} (hS : Ι 0 t ⊆ S)
+    (z : ℂ) : diracFundamentalMatrix (S.indicator q) t z = diracFundamentalMatrix q t z :=
+  diracFundamentalMatrix_congr_ae (.of_forall fun _ hu ↦ indicator_of_mem (hS hu) q) z
+
+/-- Truncating the potential to `[0, t]` preserves its fundamental matrix
+at time `t ≥ 0`. -/
+theorem diracFundamentalMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracFundamentalMatrix ((Icc 0 t).indicator q) t z = diracFundamentalMatrix q t z :=
+  diracFundamentalMatrix_indicator_of_uIoc_subset
+    (uIoc_of_le ht ▸ Ioc_subset_Icc_self) z
+
 /-- **The chain rule.** If `q` is integrable on `[a, b]` and `0, s, t ∈ [a, b]`, then
 `M_q(t, z) = M_{q(s + ·)}(t - s, z) M_q(s, z)`. -/
 theorem diracFundamentalMatrix_eq_mul (hq : IntegrableOn q (Icc a b)) (h0 : 0 ∈ Icc a b)
@@ -67,5 +81,18 @@ theorem diracFundamentalMatrix_eq_mul (hq : IntegrableOn q (Icc a b)) (h0 : 0 �
   simp only [map_mul, toEuclideanCLM_diracFundamentalMatrix]
   rw [hshift, propagator_comp_add_right hP h0' ht', sub_add_cancel, zero_add,
     ContinuousLinearMap.mul_def, propagator_comp_propagator hP hs h0 ht]
+
+/-- The transfer matrix from `s` to `t` is the fundamental matrix at time `t - s`
+for the translated potential. -/
+theorem diracFundamentalMatrix_comp_add_eq_mul_inv
+    (hq : IntegrableOn q (Icc a b)) (h0 : 0 ∈ Icc a b) (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) (z : ℂ) :
+    diracFundamentalMatrix (fun u ↦ q (s + u)) (t - s) z =
+      diracFundamentalMatrix q t z * (diracFundamentalMatrix q s z)⁻¹ := by
+  have hdet : IsUnit (diracFundamentalMatrix q s z).det := by
+    rw [det_diracFundamentalMatrix (hq.mono_set (uIcc_subset_Icc h0 hs))]
+    exact isUnit_one
+  rw [diracFundamentalMatrix_eq_mul hq h0 hs ht z, mul_assoc,
+    Matrix.mul_nonsing_inv _ hdet, mul_one]
 
 end TauCeti
