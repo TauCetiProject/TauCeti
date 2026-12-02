@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.LinearEstimate
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.PhysicalScale
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
 
 /-!
-# Moving vortex families vary on the scale `h`
+# The physical section at moving vortex families
 
 Near a pseudoholomorphic curve, Taubes's approximate Seiberg–Witten solutions in a flat chart
 `V = ℂ_base × ℂ_normal` are moving families of plane vortices: for a family `Φ : ℂ × ℂ → ℝ⁴` of
@@ -25,18 +24,10 @@ pair `(b, χ)` that varies on the scale `h`:
 
 `h^(i+1) ‖Dⁱ b‖ ≤ M`, `hⁱ ‖Dⁱ χ‖ ≤ M` for `i ≤ k`.
 
-This file shows that the pair at scale `h ∈ (0, 1]` of a family with bounded derivatives varies
-on the scale `h`, with `M` independent of `h`, and so supplies these estimates at moving vortex
-families.
-
-**The bounds.** The vortex coordinates `y ↦ (w(y), z(y) / h)` are linear of norm at most `h⁻¹`
-when `h ≤ 1`: they dilate only the normal plane. The pair at scale `h` is a fixed linear map of
-`Φ` read through them, times `h⁻¹` for the connection, the factor of a one-form under the
-dilation. So a derivative of order `i` costs at most `h⁻ⁱ`, and if `Φ` has derivatives bounded by
-`B` through order `k`, then `h^(i+1) ‖Dⁱ b‖` and `hⁱ ‖Dⁱ χ‖` are bounded by a constant times `B`
-(`TauCeti.SeibergWitten.exists_pow_succ_mul_norm_iteratedFDeriv_scaledFamilyConnection_le`,
-`TauCeti.SeibergWitten.exists_pow_mul_norm_iteratedFDeriv_scaledFamilySpinor_le`). The bound
-fails for `h > 1`, where the base derivatives are not absorbed by the weights `hⁱ`.
+The pair at scale `h ∈ (0, 1]` of a family with derivatives bounded by `B` through order `k`
+varies on the scale `h`, with `M` depending only on `B`, `u₀` and the frame
+(`TauCeti.SeibergWitten.exists_pow_mul_norm_iteratedFDeriv_scaledFamily_le`, next to the
+definitions of the pair). This file supplies these estimates at moving vortex families.
 
 **The physical section at a moving family.** Consequently the linear part of the physical section
 at the pair of `Φ` is bounded from `E_(r,k+1)` to `F_(r,k)`, and the section maps `E_(r,k+1)` into
@@ -56,9 +47,6 @@ and the cutoffs, which enter the section on a four-manifold, are not treated her
 
 ## Main results
 
-* `TauCeti.SeibergWitten.exists_pow_succ_mul_norm_iteratedFDeriv_scaledFamilyConnection_le`,
-  `TauCeti.SeibergWitten.exists_pow_mul_norm_iteratedFDeriv_scaledFamilySpinor_le`: the pair of a
-  family with bounded derivatives varies on the scale `h`.
 * `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatDeformation_scaledFamily_le`: the
   linear estimate of the physical section at a moving family.
 * `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_scaledFamily_sub_le`,
@@ -88,147 +76,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
 attribute [local instance] finiteDimensional_of_finrank_four
-
-/-! ### The pair at scale `h` through the vortex coordinates -/
-
-section Coordinates
-
-/-- The vortex coordinates `y ↦ (w(y), z(y) / h)` of the pair at scale `h`. -/
-private def scaledCoord (h : ℝ) : V →L[ℝ] ℂ × ℂ :=
-  (baseCoord e).prod (h⁻¹ • normalCoord e)
-
-private theorem scaledCoord_apply (h : ℝ) (y : V) :
-    scaledCoord e h y = (baseCoord e y, h⁻¹ • normalCoord e y) :=
-  (rfl)
-
-/-- For `0 < h ≤ 1` the vortex coordinates at scale `h` have norm at most `h⁻¹`: the normal
-coordinate is dilated by `h⁻¹` and the base coordinate is not. -/
-private theorem norm_scaledCoord_le {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
-    ‖scaledCoord e h‖ ≤ h⁻¹ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 hh.le) fun y ↦ ?_
-  have hy := norm_baseCoord_sq_add_norm_normalCoord_sq (e := e) y
-  have hb : ‖baseCoord e y‖ ≤ ‖y‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-    two_ne_zero).1 (by nlinarith [sq_nonneg ‖normalCoord e y‖])
-  have hz : ‖normalCoord e y‖ ≤ ‖y‖ := (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-    two_ne_zero).1 (by nlinarith [sq_nonneg ‖baseCoord e y‖])
-  rw [scaledCoord_apply, Prod.norm_def, norm_smul, norm_inv, Real.norm_of_nonneg hh.le]
-  exact max_le (hb.trans (le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv₀ hh).2 hh₁)))
-    (mul_le_mul_of_nonneg_left hz (inv_nonneg.2 hh.le))
-
-/-- The covector `x₀ ⟪e₂, ·⟫ + x₁ ⟪e₃, ·⟫` of the connection coefficients of a plane field value
-`x`, as a one-form. -/
-private def connectionL : EuclideanSpace ℝ (Fin 4) →L[ℝ] V [⋀^Fin 1]→L[ℝ] ℝ :=
-  ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ) (0 : Fin 1) :
-      (V →L[ℝ] ℝ) ≃L[ℝ] V [⋀^Fin 1]→L[ℝ] ℝ) : (V →L[ℝ] ℝ) →L[ℝ] V [⋀^Fin 1]→L[ℝ] ℝ).comp
-    ((EuclideanSpace.proj (0 : Fin 4)).smulRight (innerSL ℝ (e 2)) +
-      (EuclideanSpace.proj (1 : Fin 4)).smulRight (innerSL ℝ (e 3)))
-
-/-- The connection of the pair at scale `h` is `h⁻¹` times the covector of the connection
-coefficients of `Φ`, read in the vortex coordinates. -/
-private theorem scaledFamilyConnection_eq_comp (h : ℝ) (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
-    scaledFamilyConnection e h Φ = (h⁻¹ • connectionL e) ∘ Φ ∘ scaledCoord e h := by
-  funext y
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-  simp [connectionL, scaledCoord_apply, mul_add]
-
-variable [Fact (finrank ℝ V = 4)]
-
-/-- The spinor `α u₀ = 2 (x₂ + i x₃) u₀` of the section of a plane field value `x`. -/
-private def spinorL (u₀ : positiveHalfSpinors o ρ) :
-    EuclideanSpace ℝ (Fin 4) →L[ℝ] positiveHalfSpinors o ρ :=
-  ContinuousLinearMap.smulRight ((2 : ℝ) • ((EuclideanSpace.proj (2 : Fin 4)).smulRight (1 : ℂ) +
-    (EuclideanSpace.proj (3 : Fin 4)).smulRight I) : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ) u₀
-
-/-- The spinor of the pair at scale `h ≠ 0` is the spinor of the section of `Φ`, read in the
-vortex coordinates. -/
-private theorem scaledFamilySpinor_eq_comp {h : ℝ} (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ)
-    (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
-    scaledFamilySpinor e u₀ h Φ = spinorL u₀ ∘ Φ ∘ scaledCoord e h := by
-  funext y
-  rw [scaledFamilySpinor_apply hh]
-  simp [spinorL, scaledCoord_apply, Vortex.sectionValue_apply, mul_add]
-
-end Coordinates
-
-/-! ### Derivative bounds at scale `h` -/
-
-section Bounds
-
-/-- A family with bounded derivatives, read through a linear map `L` in the vortex coordinates
-at scale `h ∈ (0, 1]`, has its `i`-th derivative bounded by `‖L‖ B h⁻ⁱ`. -/
-private theorem norm_iteratedFDeriv_comp_scaledCoord_le {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] (L : EuclideanSpace ℝ (Fin 4) →L[ℝ] G) {k : ℕ} {B h : ℝ} (hh : 0 < h)
-    (hh₁ : h ≤ 1) {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} (hΦ : ContDiff ℝ k Φ)
-    (hB : ∀ i ≤ k, ∀ p, ‖iteratedFDeriv ℝ i Φ p‖ ≤ B) {i : ℕ} (hi : i ≤ k) (y : V) :
-    h ^ i * ‖iteratedFDeriv ℝ i (L ∘ Φ ∘ scaledCoord e h) y‖ ≤ ‖L‖ * B := by
-  have hik : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hi
-  have hLΦ : ContDiff ℝ k (L ∘ Φ) := L.contDiff.comp hΦ
-  have h₁ := (scaledCoord e h).norm_iteratedFDeriv_comp_right_le hLΦ y hik
-  have h₂ := L.norm_iteratedFDeriv_comp_left (hΦ.contDiffAt (x := scaledCoord e h y)) hik
-  have hA : h * ‖scaledCoord e h‖ ≤ 1 := by
-    calc h * ‖scaledCoord e h‖ ≤ h * h⁻¹ := by gcongr; exact norm_scaledCoord_le e hh hh₁
-      _ = 1 := mul_inv_cancel₀ hh.ne'
-  have hAi : h ^ i * ‖scaledCoord e h‖ ^ i ≤ 1 := by
-    rw [← mul_pow]
-    exact pow_le_one₀ (by positivity) hA
-  have hLB : ‖L‖ * ‖iteratedFDeriv ℝ i Φ (scaledCoord e h y)‖ ≤ ‖L‖ * B :=
-    mul_le_mul_of_nonneg_left (hB i hi _) (norm_nonneg _)
-  calc h ^ i * ‖iteratedFDeriv ℝ i (L ∘ Φ ∘ scaledCoord e h) y‖
-      ≤ h ^ i * (‖L‖ * ‖iteratedFDeriv ℝ i Φ (scaledCoord e h y)‖ * ‖scaledCoord e h‖ ^ i) := by
-        gcongr
-        exact h₁.trans (mul_le_mul_of_nonneg_right h₂ (by positivity))
-    _ = (h ^ i * ‖scaledCoord e h‖ ^ i) *
-          (‖L‖ * ‖iteratedFDeriv ℝ i Φ (scaledCoord e h y)‖) := by ring
-    _ ≤ 1 * (‖L‖ * B) := mul_le_mul hAi hLB (by positivity) zero_le_one
-    _ = ‖L‖ * B := one_mul _
-
-/-- The connection of the pair at scale `h` of a `Cⁿ` family is `Cⁿ`. -/
-theorem contDiff_scaledFamilyConnection {n : WithTop ℕ∞} {h : ℝ}
-    {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} (hΦ : ContDiff ℝ n Φ) :
-    ContDiff ℝ n (scaledFamilyConnection e h Φ) := by
-  rw [scaledFamilyConnection_eq_comp]
-  exact (h⁻¹ • connectionL e).contDiff.comp (hΦ.comp (scaledCoord e h).contDiff)
-
-/-- **The connection of a moving family varies on the scale `h`.** If a family `Φ` of plane fields
-over the base has derivatives bounded by `B` through order `k`, then for `0 < h ≤ 1` the
-connection `b` of the pair at scale `h` satisfies `h^(i+1) ‖Dⁱ b‖ ≤ M` for `i ≤ k`, with `M`
-depending only on `B` (and the frame), not on `h` or `Φ`. The normal derivatives cost `h⁻¹` each,
-the base derivatives nothing, and the connection carries the factor `h⁻¹` of a one-form. -/
-theorem exists_pow_succ_mul_norm_iteratedFDeriv_scaledFamilyConnection_le (k : ℕ) (B : ℝ) :
-    ∃ M, ∀ h : ℝ, 0 < h → h ≤ 1 → ∀ Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ k Φ →
-      (∀ i ≤ k, ∀ p, ‖iteratedFDeriv ℝ i Φ p‖ ≤ B) →
-      ∀ i ≤ k, ∀ y, h ^ (i + 1) * ‖iteratedFDeriv ℝ i (scaledFamilyConnection e h Φ) y‖ ≤ M := by
-  refine ⟨‖connectionL e‖ * B, fun h hh hh₁ Φ hΦ hB i hi y ↦ ?_⟩
-  have := norm_iteratedFDeriv_comp_scaledCoord_le e (h⁻¹ • connectionL e) hh hh₁ hΦ hB hi y
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg hh.le] at this
-  rw [scaledFamilyConnection_eq_comp, pow_succ, mul_comm (h ^ i) h, mul_assoc]
-  calc _ ≤ h * (h⁻¹ * ‖connectionL e‖ * B) := mul_le_mul_of_nonneg_left this hh.le
-    _ = ‖connectionL e‖ * B := by field_simp
-
-variable [Fact (finrank ℝ V = 4)]
-
-/-- The spinor of the pair at scale `h ≠ 0` of a `Cⁿ` family is `Cⁿ`. -/
-theorem contDiff_scaledFamilySpinor {n : WithTop ℕ∞} {h : ℝ} (hh : h ≠ 0)
-    (u₀ : positiveHalfSpinors o ρ) {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hΦ : ContDiff ℝ n Φ) : ContDiff ℝ n (scaledFamilySpinor e u₀ h Φ) := by
-  rw [scaledFamilySpinor_eq_comp e hh]
-  exact (spinorL u₀).contDiff.comp (hΦ.comp (scaledCoord e h).contDiff)
-
-/-- **The spinor of a moving family varies on the scale `h`.** If a family `Φ` of plane fields over
-the base has derivatives bounded by `B` through order `k`, then for `0 < h ≤ 1` the spinor `χ` of
-the pair at scale `h` satisfies `hⁱ ‖Dⁱ χ‖ ≤ M` for `i ≤ k`, with `M` depending only on `B` and
-`u₀`, not on `h` or `Φ`. -/
-theorem exists_pow_mul_norm_iteratedFDeriv_scaledFamilySpinor_le (u₀ : positiveHalfSpinors o ρ)
-    (k : ℕ) (B : ℝ) :
-    ∃ M, ∀ h : ℝ, 0 < h → h ≤ 1 → ∀ Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ k Φ →
-      (∀ i ≤ k, ∀ p, ‖iteratedFDeriv ℝ i Φ p‖ ≤ B) →
-      ∀ i ≤ k, ∀ y, h ^ i * ‖iteratedFDeriv ℝ i (scaledFamilySpinor e u₀ h Φ) y‖ ≤ M := by
-  refine ⟨‖spinorL u₀‖ * B, fun h hh hh₁ Φ hΦ hB i hi y ↦ ?_⟩
-  rw [scaledFamilySpinor_eq_comp e hh.ne']
-  exact norm_iteratedFDeriv_comp_scaledCoord_le e (spinorL u₀) hh hh₁ hΦ hB hi y
-
-end Bounds
 
 /-! ### The physical section at a moving family -/
 
@@ -265,13 +112,10 @@ theorem exists_sqrt_rescaledTargetNormSq_flatDeformation_scaledFamily_le
               (h : ℂ) • flatDeformationDirac e (scaledFamilyConnection e h Φ) b'
                 (scaledFamilySpinor e u₀ h Φ) ζ y)) ≤
           C * √(rescaledFieldNormSq (k + 1) h b' ζ) := by
-  obtain ⟨M₁, hM₁⟩ := exists_pow_succ_mul_norm_iteratedFDeriv_scaledFamilyConnection_le e k B
-  obtain ⟨M₂, hM₂⟩ := exists_pow_mul_norm_iteratedFDeriv_scaledFamilySpinor_le e u₀ k B
-  obtain ⟨C, hC, hL⟩ := exists_sqrt_rescaledTargetNormSq_flatDeformation_le o ρ e hkl k (max M₁ M₂)
+  obtain ⟨M, hM⟩ := exists_pow_mul_norm_iteratedFDeriv_scaledFamily_le e u₀ k B
+  obtain ⟨C, hC, hL⟩ := exists_sqrt_rescaledTargetNormSq_flatDeformation_le o ρ e hkl k M
   exact ⟨C, hC, fun h hh hh₁ Φ hΦ hB b' ζ ↦ hL h hh _ b' _ ζ (contDiff_scaledFamilyConnection e hΦ)
-    (contDiff_scaledFamilySpinor e hh.ne' u₀ hΦ)
-    (fun i hi y ↦ (hM₁ h hh hh₁ Φ hΦ hB i hi y).trans (le_max_left _ _))
-    (fun i hi y ↦ (hM₂ h hh hh₁ Φ hΦ hB i hi y).trans (le_max_right _ _))⟩
+    (contDiff_scaledFamilySpinor e hh.ne' u₀ hΦ) (hM h hh hh₁ Φ hΦ hB).1 (hM h hh hh₁ Φ hΦ hB).2⟩
 
 variable (o ρ) in
 /-- **The physical section at a moving family maps `E_(r,k+1)` into `F_(r,k)`.** Let `k ≥ 3`, let
@@ -305,14 +149,11 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_scaledFamily_sub_le
                 (scaledFamilySpinor e u₀ h Φ) 0 0 y) ≤
           C * √(rescaledFieldNormSq (k + 1) h b' ζ) +
             C / h ^ 2 * rescaledFieldNormSq (k + 1) h b' ζ := by
-  obtain ⟨M₁, hM₁⟩ := exists_pow_succ_mul_norm_iteratedFDeriv_scaledFamilyConnection_le e k B
-  obtain ⟨M₂, hM₂⟩ := exists_pow_mul_norm_iteratedFDeriv_scaledFamilySpinor_le e u₀ k B
-  obtain ⟨C, hC, hS⟩ :=
-    exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_le o ρ e hkl hk (max M₁ M₂)
+  obtain ⟨M, hM⟩ := exists_pow_mul_norm_iteratedFDeriv_scaledFamily_le e u₀ k B
+  obtain ⟨C, hC, hS⟩ := exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_le o ρ e hkl hk M
   exact ⟨C, hC, fun h hh hh₁ ω η Φ hΦ hB b' ζ ↦ hS h hh ω η _ b' _ ζ
     (contDiff_scaledFamilyConnection e hΦ) (contDiff_scaledFamilySpinor e hh.ne' u₀ hΦ)
-    (fun i hi y ↦ (hM₁ h hh hh₁ Φ hΦ hB i hi y).trans (le_max_left _ _))
-    (fun i hi y ↦ (hM₂ h hh hh₁ Φ hΦ hB i hi y).trans (le_max_right _ _))⟩
+    (hM h hh hh₁ Φ hΦ hB).1 (hM h hh hh₁ Φ hΦ hB).2⟩
 
 variable (o ρ) in
 /-- **The physical section at moving normalized vortices maps `E_(r,k+1)` into `F_(r,k)`.** Let

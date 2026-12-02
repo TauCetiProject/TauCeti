@@ -37,21 +37,8 @@ in `Sym ℂ m`, collisions of zeros included, and over the whole plane:
   every order `n` and rate `0 ≤ c < 1 / 2` there is `K ≥ 0` with
   `‖Dⁿ (y_a - x_ref) (z)‖ ≤ K exp (-c |z|)` for all `a` in the window and all `z ∈ ℂ`.
 
-Since the reference field has bounded derivatives
-(`TauCeti.Vortex.exists_norm_iteratedFDeriv_referenceField_apply_le`), the normalized vortices
-have uniformly bounded coordinates with all derivatives of bounded order:
-
-* `exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded` and
-  `exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isCompact`: for every order `k` there is
-  `B` with `‖Dⁿ (y_a)ᵢ (z)‖ ≤ B` for every coordinate `i`, every `n ≤ k`, every `a` in the window
-  and every `z ∈ ℂ`.
-
-The zeroth-order coefficients of the gauge-fixed operator `L_{y_a}` are built from the
-coordinates of `y_a`, so these bounds control the coefficients of `L_{y_a}` uniformly over a
-compact window of divisors, as elliptic estimates with window-uniform constants require.
-
 The proof splits the plane. On a disc, `(a, z) ↦ y_a z` is jointly smooth
-(`TauCeti.Vortex.contDiff_normalizedVortex_uncurry`), so its spatial
+(`TauCeti.Vortex.contDiff_normalizedVortex_uncurry`), so its
 derivatives are bounded on the product of the closure of the window with the disc. Outside the
 disc, `y_a - x_ref` is the end trivialization `u⁻¹ · y_a - (0, 1)`, `u` the winding phase, with its
 section part multiplied by the reference section (`TauCeti.Vortex.sub_referenceField_apply_eq`);
@@ -79,6 +66,18 @@ with bounded derivatives, by the Faà di Bruno bound (`norm_iteratedFDeriv_comp_
 
 These are the bounds that make the moving vortex families of Taubes's gluing vary on the vortex
 scale after dilation of the normal plane.
+
+**Coordinates.** Restricting the joint bounds to a fixed `a`, along `z ↦ (a, z)`, the normalized
+vortices have uniformly bounded coordinates with all derivatives of bounded order:
+
+* `exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded` and
+  `exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isCompact`: for every order `k` there is
+  `B` with `‖Dⁿ (y_a)ᵢ (z)‖ ≤ B` for every coordinate `i`, every `n ≤ k`, every `a` in the window
+  and every `z ∈ ℂ`.
+
+The zeroth-order coefficients of the gauge-fixed operator `L_{y_a}` are built from the
+coordinates of `y_a`, so these bounds control the coefficients of `L_{y_a}` uniformly over a
+compact window of divisors, as elliptic estimates with window-uniform constants require.
 
 ## References
 
@@ -183,69 +182,6 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_referenceField_le_mul_exp_
   refine ⟨K, hK, fun D hD z ↦ ?_⟩
   rw [Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
   exact h _ ⟨D, hD, rfl⟩ z
-
-/-! ### Uniform bounds on the coordinates -/
-
-/-- **Uniform bounds on the normalized vortices over a bounded window of coefficients.** For
-`m ≥ 1`, a bounded set `S` of coefficients and an order `k`, there is `B` such that every
-coordinate of every normalized vortex `y_a = g_a · x_a`, `a ∈ S`, has all derivatives of order at
-most `k` bounded by `B` on the whole plane. -/
-theorem exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded {m : ℕ} (hm : 0 < m)
-    {S : Set (Fin m → ℂ)} (hS : Bornology.IsBounded S) (k : ℕ) :
-    ∃ B, ∀ a ∈ S, ∀ i : Fin 4, ∀ n ≤ k, ∀ z : ℂ,
-      ‖iteratedFDeriv ℝ n (fun z ↦ gaugeTransform (polynomialGauge a)
-          (polynomialVortex (monicOfCoeff a)) z i) z‖ ≤ B := by
-  set f : ContDiffBump (0 : ℝ) := default
-  set y : (Fin m → ℂ) → ℂ → EuclideanSpace ℝ (Fin 4) := fun a ↦
-    gaugeTransform (polynomialGauge a) (polynomialVortex (monicOfCoeff a))
-  have hY : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ y p.1 p.2 :=
-    by simpa only [normalizedVortex_def] using contDiff_normalizedVortex_uncurry
-  -- Bounds for `y_a - x_ref` (rate `0`) and for the reference field, order by order.
-  choose K _ hK using fun n : ℕ ↦
-    exists_norm_iteratedFDeriv_gaugeTransform_sub_referenceField_le_mul_exp_of_isBounded hm f hS n
-      le_rfl (by norm_num)
-  choose Cr hCr using fun (i : Fin 4) (n : ℕ) ↦
-    exists_norm_iteratedFDeriv_referenceField_apply_le f m i n
-  obtain ⟨B, hB⟩ := Finite.exists_le fun p : Fin (k + 1) × Fin 4 ↦
-    ‖EuclideanSpace.proj (𝕜 := ℝ) p.2‖ * K p.1 + Cr p.2 p.1
-  refine ⟨B, fun a ha i n hn z ↦ ?_⟩
-  have hya : ContDiff ℝ ∞ (y a) := hY.comp (contDiff_const.prodMk contDiff_id)
-  have hd : ContDiff ℝ ∞ (y a - referenceField f m) := hya.sub (contDiff_referenceField f m)
-  have hr : ContDiff ℝ ∞ fun z ↦ referenceField f m z i :=
-    contDiff_euclidean.1 (contDiff_referenceField f m) i
-  have hsplit : (fun z ↦ y a z i) =
-      fun z ↦ EuclideanSpace.proj (𝕜 := ℝ) i ((y a - referenceField f m) z) +
-        referenceField f m z i := by
-    ext z
-    simp
-  have hp : ContDiff ℝ ∞ fun z ↦ EuclideanSpace.proj (𝕜 := ℝ) i ((y a - referenceField f m) z) :=
-    (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hd
-  rw [hsplit, fun_iteratedFDeriv_add_apply (hp.contDiffAt.of_le (by exact_mod_cast le_top))
-    (hr.contDiffAt.of_le (by exact_mod_cast le_top))]
-  have h₁ := ((EuclideanSpace.proj (𝕜 := ℝ) i).norm_iteratedFDeriv_comp_left hd.contDiffAt
-    (n := n) (by exact_mod_cast le_top)).trans
-    (mul_le_mul_of_nonneg_left (hK n a ha z) (norm_nonneg _))
-  rw [zero_mul, neg_zero, Real.exp_zero, mul_one] at h₁
-  calc _ ≤ ‖EuclideanSpace.proj (𝕜 := ℝ) i‖ * K n + Cr i n :=
-        (norm_add_le _ _).trans (add_le_add h₁ (hCr i n z))
-    _ ≤ B := hB (⟨n, Nat.lt_succ_iff.2 hn⟩, i)
-
-/-- **Uniform bounds on the normalized vortices over a compact window of divisors.** For `m ≥ 1`,
-a compact set `S` of divisors in `Sym ℂ m`, collisions of zeros included, and an order `k`, there
-is `B` such that every coordinate of every normalized vortex `y_D`, `D ∈ S`, has all derivatives
-of order at most `k` bounded by `B` on the whole plane. -/
-theorem exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isCompact {m : ℕ} (hm : 0 < m)
-    {S : Set (Sym ℂ m)} (hS : IsCompact S) (k : ℕ) :
-    ∃ B, ∀ D ∈ S, ∀ i : Fin 4, ∀ n ≤ k, ∀ z : ℂ,
-      ‖iteratedFDeriv ℝ n (fun z ↦ gaugeTransform (polynomialGauge (Sym.coeffEquiv ℂ m D))
-          (polynomialVortex (Sym.toMonic D : ℂ[X])) z i) z‖ ≤ B := by
-  have hS' : IsCompact (Sym.coeffEquiv ℂ m '' S) := by
-    simpa only [Sym.coeffHomeomorph_apply] using hS.image (Sym.coeffHomeomorph ℂ m).continuous
-  obtain ⟨B, h⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
-    hS'.isBounded k
-  refine ⟨B, fun D hD i n hn z ↦ ?_⟩
-  rw [Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
-  exact h _ ⟨D, hD, rfl⟩ i n hn z
 
 /-! ### Joint bounds in the coefficients and the point -/
 
@@ -382,5 +318,64 @@ theorem exists_norm_iteratedFDeriv_normalizedVortex_comp_le {m : ℕ} (hm : 0 < 
   gcongr
 
 end Joint
+
+/-! ### Uniform bounds on the coordinates -/
+
+/-- **Uniform bounds on the normalized vortices over a bounded window of coefficients.** For
+`m ≥ 1`, a bounded set `S` of coefficients and an order `k`, there is `B` such that every
+coordinate of every normalized vortex `y_a = g_a · x_a`, `a ∈ S`, has all derivatives of order at
+most `k` bounded by `B` on the whole plane. -/
+theorem exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded {m : ℕ} (hm : 0 < m)
+    {S : Set (Fin m → ℂ)} (hS : Bornology.IsBounded S) (k : ℕ) :
+    ∃ B, ∀ a ∈ S, ∀ i : Fin 4, ∀ n ≤ k, ∀ z : ℂ,
+      ‖iteratedFDeriv ℝ n (fun z ↦ gaugeTransform (polynomialGauge a)
+          (polynomialVortex (monicOfCoeff a)) z i) z‖ ≤ B := by
+  have hY : ContDiff ℝ ∞ fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2 :=
+    contDiff_normalizedVortex_uncurry
+  -- The joint bounds, order by order.
+  choose C hC using fun n : ℕ ↦
+    exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded hm hS n
+  obtain ⟨B, hB⟩ := Finite.exists_le fun p : Fin (k + 1) × Fin 4 ↦
+    ‖EuclideanSpace.proj (𝕜 := ℝ) p.2‖ * C p.1
+  refine ⟨B, fun a ha i n hn z ↦ ?_⟩
+  have hn' : ((n : ℕ) : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
+  -- The coordinate `z ↦ y_a(z) i` reads the joint map along `z ↦ (a, 0) + (0, z)`.
+  set H := EuclideanSpace.proj (𝕜 := ℝ) i ∘ fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2
+  have hH : ContDiff ℝ ∞ fun q ↦ H ((a, 0) + q) :=
+    ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hY).comp
+      ((contDiff_const (c := ((a, 0) : (Fin m → ℂ) × ℂ))).add contDiff_id)
+  have heq : (fun z ↦ gaugeTransform (polynomialGauge a) (polynomialVortex (monicOfCoeff a)) z i) =
+      (fun q ↦ H ((a, 0) + q)) ∘ ContinuousLinearMap.inr ℝ (Fin m → ℂ) ℂ := by
+    funext z
+    simp [H, normalizedVortex_def]
+  have hinr : ‖ContinuousLinearMap.inr ℝ (Fin m → ℂ) ℂ‖ ^ n ≤ 1 :=
+    pow_le_one₀ (norm_nonneg _) (ContinuousLinearMap.norm_inr_le_one ℝ _ _)
+  have h₁ := (ContinuousLinearMap.inr ℝ (Fin m → ℂ) ℂ).norm_iteratedFDeriv_comp_right_le hH z hn'
+  rw [ContinuousLinearMap.inr_apply, iteratedFDeriv_comp_add_left, Prod.mk_add_mk, add_zero,
+    zero_add] at h₁
+  have h₂ := (EuclideanSpace.proj (𝕜 := ℝ) i).norm_iteratedFDeriv_comp_left
+    (hY.contDiffAt (x := (a, z))) hn'
+  rw [heq]
+  calc _ ≤ ‖iteratedFDeriv ℝ n H (a, z)‖ := h₁.trans (mul_le_of_le_one_right (norm_nonneg _) hinr)
+    _ ≤ ‖EuclideanSpace.proj (𝕜 := ℝ) i‖ * C n :=
+        h₂.trans (mul_le_mul_of_nonneg_left (hC n a ha z) (norm_nonneg _))
+    _ ≤ B := hB (⟨n, Nat.lt_succ_iff.2 hn⟩, i)
+
+/-- **Uniform bounds on the normalized vortices over a compact window of divisors.** For `m ≥ 1`,
+a compact set `S` of divisors in `Sym ℂ m`, collisions of zeros included, and an order `k`, there
+is `B` such that every coordinate of every normalized vortex `y_D`, `D ∈ S`, has all derivatives
+of order at most `k` bounded by `B` on the whole plane. -/
+theorem exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isCompact {m : ℕ} (hm : 0 < m)
+    {S : Set (Sym ℂ m)} (hS : IsCompact S) (k : ℕ) :
+    ∃ B, ∀ D ∈ S, ∀ i : Fin 4, ∀ n ≤ k, ∀ z : ℂ,
+      ‖iteratedFDeriv ℝ n (fun z ↦ gaugeTransform (polynomialGauge (Sym.coeffEquiv ℂ m D))
+          (polynomialVortex (Sym.toMonic D : ℂ[X])) z i) z‖ ≤ B := by
+  have hS' : IsCompact (Sym.coeffEquiv ℂ m '' S) := by
+    simpa only [Sym.coeffHomeomorph_apply] using hS.image (Sym.coeffHomeomorph ℂ m).continuous
+  obtain ⟨B, h⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
+    hS'.isBounded k
+  refine ⟨B, fun D hD i n hn z ↦ ?_⟩
+  rw [Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
+  exact h _ ⟨D, hD, rfl⟩ i n hn z
 
 end TauCeti.Vortex

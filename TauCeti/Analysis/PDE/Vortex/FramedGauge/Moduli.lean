@@ -141,8 +141,8 @@ theorem exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul {P : Type*}
       fun q ↦ Pr (G q) + J (B (s q) (Q (G q))) := by
     filter_upwards [(isOpen_lt continuous_const
       ((continuous_norm.comp continuous_snd).pow 2)).mem_nhds hz] with q hq
-    rw [sub_referenceField_apply_eq f hq.le (g := G q) rfl,
-      show s q = referenceSection f m q.2 from rfl]
+    rw [sub_referenceField_apply_eq f hq.le (g := G q) rfl]
+    simp only [s, Function.comp_apply]
     generalize referenceSection f m q.2 = σ
     generalize G q = v
     ext i
