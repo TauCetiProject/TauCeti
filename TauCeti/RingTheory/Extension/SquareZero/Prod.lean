@@ -5,30 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Prod
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.RingTheory.Extension.SquareZero.Basic
 
 /-!
 # Fibre products of square-zero extensions
 
 Given two square-zero extensions `E → B` (kernel `M`) and `F → B` (kernel `N`) over a commutative
-ring `A`, their fibre product `E ×_B F` is a square-zero extension of `B` by `M × N`
-(`TauCeti.SquareZeroExtension.prod`). Taking `F = squareZero A B N` yields `E ×_B (B ⊕ N)` as a
-square-zero extension of `B` by `M × N`, so `E ×_B (B ⊕ N) → B` is surjective with square-zero
-kernel.
+ring `A`, their fibre product `E ×_B F` (`TauCeti.SquareZeroExtension.fiberProduct`) is a
+square-zero extension of `B` by `M × N` (`TauCeti.SquareZeroExtension.prod`). Taking
+`F = squareZero A B N` yields `E ×_B (B ⊕ N)` as a square-zero extension of `B` by `M × N`, so
+`E ×_B (B ⊕ N) → B` is surjective with square-zero kernel.
 
 ## Main definitions
 
-* `TauCeti.SquareZeroExtension.prod`, `prodFst`, `prodSnd`, `prodLift`: fibre product `E ×_B F` as
-  a square-zero extension of `B` by `M × N`, its projections, and its universal property.
+* `TauCeti.SquareZeroExtension.fiberProduct`, `fiberProductLift`: the fibre product subalgebra
+  `E ×_B F ⊆ E × F` and its universal property.
+* `TauCeti.SquareZeroExtension.prod`, `prodMk`, `prodFst`, `prodSnd`: the fibre product `E ×_B F`
+  as a square-zero extension of `B` by `M × N`, its element constructor, and its projections.
 * `TauCeti.SquareZeroExtension.prodMap`: functoriality of `prod` on morphisms of extensions.
 * `TauCeti.SquareZeroExtension.Splitting.prod`: product of splittings of `E` and `F`.
 
 ## Main results
 
-* `TauCeti.SquareZeroExtension.π_prodFst`, `π_prodSnd`, `prodFst_ι`, `prodSnd_ι`, `prod_ring_ext`,
-  `prodFst_prodLift`, `prodSnd_prodLift`, `π_prodLift`: projection, kernel, and lifting lemmas.
+* `TauCeti.SquareZeroExtension.mem_fiberProduct`, `coe_fiberProductLift_apply`,
+  `prodFst_fiberProductLift`, `prodSnd_fiberProductLift`, `π_fiberProductLift`: membership and
+  universal-property lemmas for `fiberProduct` and `fiberProductLift`.
+* `TauCeti.SquareZeroExtension.prodFst_prodMk`, `prodSnd_prodMk`, `π_prodMk`,
+  `prodMk_prodFst_prodSnd`, `π_prodFst`, `π_prodSnd`, `prodFst_ι`, `prodSnd_ι`, `prod_ring_ext`:
+  constructor, projection, kernel, and extensionality lemmas.
 * `TauCeti.SquareZeroExtension.prodFst_prodMap`, `prodSnd_prodMap`, `prodMap_id`, `prodMap_comp`:
   functoriality laws for `prodMap`.
 * `TauCeti.SquareZeroExtension.Splitting.prodFst_prod`, `Splitting.prodSnd_prod`: projections of
@@ -60,11 +64,21 @@ section Prod
 
 variable (E : SquareZeroExtension.{w} A B M) (F : SquareZeroExtension.{w'} A B N)
 
+/-- The fibre product `E ×_B F` of two square-zero extensions of `B`: the pairs `(x, y)` with
+`π_E x = π_F y`. -/
+@[expose] def fiberProduct : Subalgebra A (E.Ring × F.Ring) :=
+  AlgHom.equalizer (E.π.comp (AlgHom.fst A E.Ring F.Ring)) (F.π.comp (AlgHom.snd A E.Ring F.Ring))
+
+variable {E F} in
+@[simp] theorem mem_fiberProduct {p : E.Ring × F.Ring} :
+    p ∈ fiberProduct E F ↔ E.π p.fst = F.π p.snd :=
+  Iff.rfl
+
 /-- The fibre product `E ×_B F` of two square-zero extensions of `B` by `M` and `N`. -/
-def prod : SquareZeroExtension.{max w w'} A B (M × N) where
-  Ring := AlgHom.equalizer (E.π.comp (AlgHom.fst A E.Ring F.Ring))
-    (F.π.comp (AlgHom.snd A E.Ring F.Ring))
-  π := E.π.comp ((AlgHom.fst A E.Ring F.Ring).comp (Subalgebra.val _))
+-- The body is exposed so that the ring of `E.prod F` is known to be `fiberProduct E F`.
+@[expose] def prod : SquareZeroExtension.{max w w'} A B (M × N) where
+  Ring := fiberProduct E F
+  π := E.π.comp ((AlgHom.fst A E.Ring F.Ring).comp (fiberProduct E F).val)
   π_surjective b := by
     obtain ⟨x, hx⟩ := E.π_surjective b
     obtain ⟨y, hy⟩ := F.π_surjective b
@@ -77,44 +91,74 @@ def prod : SquareZeroExtension.{max w w'} A B (M × N) where
     (F.ι_injective (congrArg (fun x ↦ x.val.snd) h))
   exact x := by
     refine ⟨fun hx ↦ ?_, fun ⟨p, hp⟩ ↦ hp ▸ E.π_ι p.fst⟩
-    have heq : E.π x.val.fst = F.π x.val.snd := (AlgHom.mem_equalizer _ _ _).mp x.property
+    have heq : E.π x.val.fst = F.π x.val.snd := mem_fiberProduct.mp x.property
     obtain ⟨m, hm⟩ := (E.exact x.val.fst).mp hx
     obtain ⟨n, hn⟩ := (F.exact x.val.snd).mp (heq.symm.trans hx)
     exact ⟨(m, n), Subtype.ext (Prod.ext hm hn)⟩
   mul_ι x p := Subtype.ext <| Prod.ext (E.mul_ι x.val.fst p.fst) <|
     (F.mul_ι x.val.snd p.snd).trans <| by
-      have heq : E.π x.val.fst = F.π x.val.snd := (AlgHom.mem_equalizer _ _ _).mp x.property
+      have heq : E.π x.val.fst = F.π x.val.snd := mem_fiberProduct.mp x.property
       rw [← heq]; rfl
 
+/-- Construct an element of the fibre product `E ×_B F` from compatible elements of `E` and `F`. -/
+def prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) : (E.prod F).Ring := ⟨(x, y), h⟩
+
 /-- The first projection `(E ×_B F) →ₐ[A] E`. -/
-def prodFst : (E.prod F).Ring →ₐ[A] E.Ring := (AlgHom.fst A E.Ring F.Ring).comp (Subalgebra.val _)
+def prodFst : (E.prod F).Ring →ₐ[A] E.Ring :=
+  (AlgHom.fst A E.Ring F.Ring).comp (fiberProduct E F).val
 
 /-- The second projection `(E ×_B F) →ₐ[A] F`. -/
-def prodSnd : (E.prod F).Ring →ₐ[A] F.Ring := (AlgHom.snd A E.Ring F.Ring).comp (Subalgebra.val _)
+def prodSnd : (E.prod F).Ring →ₐ[A] F.Ring :=
+  (AlgHom.snd A E.Ring F.Ring).comp (fiberProduct E F).val
 
-@[simp] theorem π_prodFst (x : (E.prod F).Ring) : E.π (prodFst E F x) = (E.prod F).π x := by rfl
-@[simp] theorem π_prodSnd (x : (E.prod F).Ring) : F.π (prodSnd E F x) = (E.prod F).π x := by
-  exact ((AlgHom.mem_equalizer _ _ _).mp x.property).symm
-@[simp] theorem prodFst_ι (p : M × N) : prodFst E F ((E.prod F).ι p) = E.ι p.fst := by rfl
-@[simp] theorem prodSnd_ι (p : M × N) : prodSnd E F ((E.prod F).ι p) = F.ι p.snd := by rfl
+@[simp] theorem prodFst_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+    prodFst E F (prodMk E F x y h) = x := (rfl)
+@[simp] theorem prodSnd_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+    prodSnd E F (prodMk E F x y h) = y := (rfl)
+@[simp] theorem π_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+    (E.prod F).π (prodMk E F x y h) = E.π x := (rfl)
+@[simp] theorem prodMk_prodFst_prodSnd (z : (E.prod F).Ring)
+    (h : E.π (prodFst E F z) = F.π (prodSnd E F z)) :
+    prodMk E F (prodFst E F z) (prodSnd E F z) h = z := (rfl)
+
+@[simp] theorem π_prodFst (x : (E.prod F).Ring) : E.π (prodFst E F x) = (E.prod F).π x := (rfl)
+@[simp] theorem π_prodSnd (x : (E.prod F).Ring) : F.π (prodSnd E F x) = (E.prod F).π x :=
+  (mem_fiberProduct.mp x.property).symm
+@[simp] theorem prodFst_ι (p : M × N) : prodFst E F ((E.prod F).ι p) = E.ι p.fst := (rfl)
+@[simp] theorem prodSnd_ι (p : M × N) : prodSnd E F ((E.prod F).ι p) = F.ι p.snd := (rfl)
 
 @[ext]
 theorem prod_ring_ext {E : SquareZeroExtension.{w} A B M} {F : SquareZeroExtension.{w'} A B N}
     {x y : (E.prod F).Ring} (h₁ : prodFst E F x = prodFst E F y)
-    (h₂ : prodSnd E F x = prodSnd E F y) : x = y := by exact Subtype.ext (Prod.ext h₁ h₂)
+    (h₂ : prodSnd E F x = prodSnd E F y) : x = y :=
+  Subtype.ext (Prod.ext h₁ h₂)
 
 section Lift
 
-variable {C : Type c} [Semiring C] [Algebra A C] (f : C →ₐ[A] E.Ring) (g : C →ₐ[A] F.Ring)
+variable {E F} {C : Type c} [Semiring C] [Algebra A C] (f : C →ₐ[A] E.Ring) (g : C →ₐ[A] F.Ring)
   (h : ∀ x, E.π (f x) = F.π (g x))
 
-/-- Universal property of `E ×_B F`: compatible `A`-algebra maps into `E` and `F` lift uniquely. -/
-def prodLift : C →ₐ[A] (E.prod F).Ring :=
-  AlgHom.codRestrict (f.prod g) _ fun x ↦ (AlgHom.mem_equalizer _ _ _).mpr (h x)
+/-- The universal property of the fibre product: two algebra maps to `E` and `F` that agree after
+projecting to `B` define an algebra map to `E ×_B F`. -/
+@[expose] def fiberProductLift : C →ₐ[A] fiberProduct E F :=
+  (f.prod g).codRestrict _ h
 
-@[simp] theorem prodFst_prodLift (x : C) : prodFst E F (prodLift E F f g h x) = f x := by rfl
-@[simp] theorem prodSnd_prodLift (x : C) : prodSnd E F (prodLift E F f g h x) = g x := by rfl
-@[simp] theorem π_prodLift (x : C) : (E.prod F).π (prodLift E F f g h x) = E.π (f x) := by rfl
+@[simp]
+theorem coe_fiberProductLift_apply (x : C) :
+    (fiberProductLift f g h x : E.Ring × F.Ring) = (f x, g x) :=
+  (rfl)
+
+@[simp]
+theorem prodFst_fiberProductLift (x : C) : prodFst E F (fiberProductLift f g h x) = f x :=
+  (rfl)
+
+@[simp]
+theorem prodSnd_fiberProductLift (x : C) : prodSnd E F (fiberProductLift f g h x) = g x :=
+  (rfl)
+
+@[simp]
+theorem π_fiberProductLift (x : C) : (E.prod F).π (fiberProductLift f g h x) = E.π (f x) :=
+  (rfl)
 
 end Lift
 
@@ -127,14 +171,19 @@ variable {E : SquareZeroExtension.{w} A B M} {F : SquareZeroExtension.{w'} A B N
 
 /-- Product of splittings of `E` and `F`, giving a splitting of `E ×_B F`. -/
 def Splitting.prod : (E.prod F).Splitting where
-  toAlgHom := prodLift E F s.toAlgHom t.toAlgHom
+  toAlgHom := fiberProductLift s.toAlgHom t.toAlgHom
     fun b ↦ (s.π_toAlgHom b).trans (t.π_toAlgHom b).symm
-  π_toAlgHom b := s.π_toAlgHom b
+  π_toAlgHom b := (π_fiberProductLift _ _ _ b).trans (s.π_toAlgHom b)
 
-@[simp] theorem Splitting.prodFst_prod (b : B) :
-    prodFst E F ((s.prod t).toAlgHom b) = s.toAlgHom b := by rfl
-@[simp] theorem Splitting.prodSnd_prod (b : B) :
-    prodSnd E F ((s.prod t).toAlgHom b) = t.toAlgHom b := by rfl
+@[simp]
+theorem Splitting.prodFst_prod (b : B) :
+    prodFst E F ((s.prod t).toAlgHom b) = s.toAlgHom b :=
+  prodFst_fiberProductLift _ _ _ b
+
+@[simp]
+theorem Splitting.prodSnd_prod (b : B) :
+    prodSnd E F ((s.prod t).toAlgHom b) = t.toAlgHom b :=
+  prodSnd_fiberProductLift _ _ _ b
 
 end Splitting
 
@@ -145,34 +194,43 @@ variable {E E' : SquareZeroExtension.{w} A B M} {F F' : SquareZeroExtension.{w'}
 
 /-- Functoriality of `prod` on morphisms of square-zero extensions. -/
 def prodMap : E.prod F ⟶ E'.prod F' where
-  toAlgHom := prodLift E' F' (e.toAlgHom.comp (prodFst E F)) (f.toAlgHom.comp (prodSnd E F))
+  toAlgHom := fiberProductLift (e.toAlgHom.comp (prodFst E F)) (f.toAlgHom.comp (prodSnd E F))
     fun x ↦ by
       rw [AlgHom.comp_apply, AlgHom.comp_apply, e.π_toAlgHom, f.π_toAlgHom, π_prodFst, π_prodSnd]
-  π_toAlgHom x := by rw [π_prodLift, AlgHom.comp_apply, e.π_toAlgHom, π_prodFst]
+  π_toAlgHom x := (π_fiberProductLift _ _ _ x).trans <| by
+    rw [AlgHom.comp_apply, e.π_toAlgHom, π_prodFst]
   toAlgHom_ι p := by
     ext
-    · rw [prodFst_prodLift, AlgHom.comp_apply, prodFst_ι, e.toAlgHom_ι, prodFst_ι]
-    · rw [prodSnd_prodLift, AlgHom.comp_apply, prodSnd_ι, f.toAlgHom_ι, prodSnd_ι]
+    · exact (prodFst_fiberProductLift _ _ _ _).trans <| by
+        rw [AlgHom.comp_apply, prodFst_ι, e.toAlgHom_ι, prodFst_ι]
+    · exact (prodSnd_fiberProductLift _ _ _ _).trans <| by
+        rw [AlgHom.comp_apply, prodSnd_ι, f.toAlgHom_ι, prodSnd_ι]
 
-@[simp] theorem prodFst_prodMap (x : (E.prod F).Ring) :
-    prodFst E' F' ((prodMap e f).toAlgHom x) = e.toAlgHom (prodFst E F x) := by rfl
-@[simp] theorem prodSnd_prodMap (x : (E.prod F).Ring) :
-    prodSnd E' F' ((prodMap e f).toAlgHom x) = f.toAlgHom (prodSnd E F x) := by rfl
+@[simp]
+theorem prodFst_prodMap (x : (E.prod F).Ring) :
+    prodFst E' F' ((prodMap e f).toAlgHom x) = e.toAlgHom (prodFst E F x) :=
+  prodFst_fiberProductLift _ _ _ x
+
+@[simp]
+theorem prodSnd_prodMap (x : (E.prod F).Ring) :
+    prodSnd E' F' ((prodMap e f).toAlgHom x) = f.toAlgHom (prodSnd E F x) :=
+  prodSnd_fiberProductLift _ _ _ x
 
 end Map
 
-@[simp] theorem prodMap_id (E : SquareZeroExtension.{w} A B M)
-    (F : SquareZeroExtension.{w'} A B N) : prodMap (𝟙 E) (𝟙 F) = 𝟙 (E.prod F) := by
-  ext x <;> [exact prodFst_prodMap (𝟙 E) (𝟙 F) x; exact prodSnd_prodMap (𝟙 E) (𝟙 F) x]
+@[simp]
+theorem prodMap_id (E : SquareZeroExtension.{w} A B M) (F : SquareZeroExtension.{w'} A B N) :
+    prodMap (𝟙 E) (𝟙 F) = 𝟙 (E.prod F) := by
+  ext x
+  · simp only [prodFst_prodMap, id_toAlgHom, AlgHom.id_apply]
+  · simp only [prodSnd_prodMap, id_toAlgHom, AlgHom.id_apply]
 
 theorem prodMap_comp {E E' E'' : SquareZeroExtension.{w} A B M}
     {F F' F'' : SquareZeroExtension.{w'} A B N}
     (e : E ⟶ E') (e' : E' ⟶ E'') (f : F ⟶ F') (f' : F' ⟶ F'') :
     prodMap (e ≫ e') (f ≫ f') = prodMap e f ≫ prodMap e' f' := by
   ext x
-  · exact (prodFst_prodMap (e ≫ e') (f ≫ f') x).trans
-      (prodFst_prodMap e' f' ((prodMap e f).toAlgHom x)).symm
-  · exact (prodSnd_prodMap (e ≫ e') (f ≫ f') x).trans
-      (prodSnd_prodMap e' f' ((prodMap e f).toAlgHom x)).symm
+  · simp only [prodFst_prodMap, comp_toAlgHom, AlgHom.comp_apply]
+  · simp only [prodSnd_prodMap, comp_toAlgHom, AlgHom.comp_apply]
 
 end TauCeti.SquareZeroExtension
