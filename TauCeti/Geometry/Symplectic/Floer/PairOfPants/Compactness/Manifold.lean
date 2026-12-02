@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 import TauCeti.Order.Interval.Set.Prod
@@ -74,6 +75,13 @@ limit is a `C¹` solution of the Floer equation of the positive end with energy 
 (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_comp_positiveEndChart` in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), by the `C¹` compactness theorem in a symplectic
 chart.
+
+The theorems on closed manifolds read the data in the charts at every point of `M`. There the
+Hamiltonian vector fields of the perturbation
+(`contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`) and the pair-of-pants structure
+(`TauCeti.SmoothTwoForm.Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex`) are
+`C²` on `S` times the chart target.
 
 Here the image of `Ω`, or of the translated window, is assumed to stay in one chart. On a closed
 manifold this assumption is removed in
@@ -171,6 +179,61 @@ private theorem contMDiffOn_comp_positiveEndChart_add {n : WithTop ℕ∞} {q : 
     (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z hz ↦ haU _ (hΩT z hz).1
 
 end Floer
+
+namespace SmoothTwoForm.Compatible
+
+open Floer
+
+variable [FiniteDimensional ℝ E] [IsManifold I ⊤ M] {σ : SmoothTwoForm I M}
+  {J₀ : SmoothAlmostComplexStructure I M}
+
+open Bundle in
+/-- **The pair-of-pants structure is `C²` in the charts of `M`.** A family of structures on the
+plane chart which agrees on the pair of pants `S` with the pair-of-pants structure
+`TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`, read in the chart at every
+point of `M`, is `C²` on `S` times the chart target, for period-one end structures which are `C²` on
+`ℝ × M`. -/
+theorem contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex (h₀ : σ.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, σ.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
+      (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
+    (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) := by
+  classical
+  -- Extend the structures off `S` by `J₀`; on the open set `U` of points `(z, x)` with `z ∈ S` the
+  -- extension is the family of `contMDiff_pairOfPantsAlmostComplex`.
+  set Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
+    if hz : z ∈ thricePuncturedSphereReal then
+      h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩
+    else J₀
+  let U : TopologicalSpace.Opens ((ℝ × ℝ) × M) :=
+    ⟨{y | y.1 ∈ thricePuncturedSphereReal},
+      isOpen_thricePuncturedSphereReal.preimage continuous_fst⟩
+  have hU : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun y : U ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) y.val.2
+        ((Jf y.val.1).toEndomorphism y.val.2)) :=
+    (h₀.contMDiff_pairOfPantsAlmostComplex J hJ hJp hJs
+      (f := fun y : U ↦ equivRealProdCLM.symm y.val.1) (b := fun y : U ↦ y.val.2)
+      ((equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).comp contMDiff_subtypeVal)
+      (contMDiff_snd.comp contMDiff_subtypeVal) fun y ↦ y.property).congr fun y ↦ by
+        have hy : (y : (ℝ × ℝ) × M).1 ∈ thricePuncturedSphereReal := y.property
+        simp only [Jf, hy, ↓reduceDIte]
+  refine (contDiffOn_almostComplexInChartAt_almostComplexStructureAt
+    (U := thricePuncturedSphereReal) (J := Jf)
+    (fun z hz x ↦ (contMDiffAt_subtype_iff (U := U) (x := ⟨(z, x), hz⟩)).1 (hU _)) α).congr
+    fun ⟨z, y⟩ hp ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply, hJ' z hp.1]
+  simp only [Jf, hp.1, ↓reduceDIte]
+
+end SmoothTwoForm.Compatible
 
 namespace SmoothTwoForm.IsNondegenerate
 

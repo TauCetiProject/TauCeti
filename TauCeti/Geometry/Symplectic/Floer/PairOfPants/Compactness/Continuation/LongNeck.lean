@@ -39,7 +39,10 @@ the namespace `TauCeti.SmoothTwoForm.Compatible`, applies:
   the pair-of-pants data of `G` and `J₁`
   (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_le`,
   and `pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le` in the
-  namespace `TauCeti.SmoothTwoForm.Compatible`), as are the data with every neck at `T` there.
+  namespace `TauCeti.SmoothTwoForm.Compatible`), as are the data with every neck at `T` there. So
+  there a solution of the family is a Floer pair of pants of `G` and `J₁`
+  (`isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation` in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`).
 * **The necks.** Let `χ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (L_q - c)` be the
   translation along the end `q` which moves the neck at `L_q` to a fixed position `c ≤ L_q`. At the
   points whose signed longitudinal coordinate on `q` is at least `2`, the pullback of `K_L` along
@@ -308,6 +311,36 @@ theorem pairOfPantsContinuationAlmostComplex_realChart_endShift (h₀ : σ.Compa
     (by simpa only [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart] using hχ)]
   exact congrArg _ (Subtype.ext (equivRealProdCLM_symm_realChart _ _))
 
+/-- **On a truncation, the continuation family is the pair of pants of the inner data.** At a point
+`z` of the truncation `S_T`, once every neck is at `T` or beyond, a map `u : ℝ × ℝ → M` solves the
+Floer equation of the continuation family at `z` if and only if it solves there the Floer equation
+of the pair-of-pants datum of the inner Hamiltonians `G` for the pair-of-pants structure of `J₁`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) {T : ℝ} (hL : ∀ q, T ≤ L q)
+    (u : ℝ × ℝ → M) {z : ℝ × ℝ} (hz : equivRealProdCLM.symm z ∈ truncation T)
+    (hzS : z ∈ thricePuncturedSphereReal) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hzS⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+            (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
+          ⟨equivRealProdCLM.symm z, hzS⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap := by
+  rw [h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁
+    hJ₂ fun q ↦ ((mem_truncation.1 hz).2.2 q).trans (hL q),
+    σ.perturbedMFDeriv_congr_perturbation u
+      (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+      (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation hL hz 1)
+      (pairOfPantsContinuationPerturbation_components_eq_of_mem_truncation hL hz Complex.I)]
+
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
 
 /-- **Solutions of the continuation family in a closed manifold converge on the pair of pants,
@@ -408,6 +441,10 @@ theorem
   have hρ {L : Puncture → ℝ} (hL : ∀ q, T ≤ L q) (w : ℝ × ℝ → M) {z : ℝ × ℝ} (hz : z ∈ D) :=
     σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
       (H := H) hL w (hDT hz)
+  have hfl' {L : Puncture → ℝ} (hL : ∀ q, T ≤ L q) {z : ℝ × ℝ} (hz : z ∈ D)
+      (hz' : z ∈ thricePuncturedSphereReal) (w : ℝ × ℝ → M) :=
+    h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation (G := G)
+      (H := H) J₁ J₂ hJ₁ hJ₂ hL w (hDT hz) hz'
   have hT : ∀ q : Puncture, T ≤ (fun _ ↦ T : Puncture → ℝ) q := fun _ ↦ le_rfl
   -- Compactness for the fixed data with every neck at `T`, which agree with the family on `D`.
   obtain ⟨δ, hδ, hconv⟩ :=
@@ -421,15 +458,8 @@ theorem
   have hΩS := hΩD.trans hDS
   obtain ⟨φ, hφ, -, -, -, Z, hZΩ, hcard, hZ, hbd, v, hv, hconv', hpt⟩ :=
     hconv (p := fun _ ↦ fun _ ↦ T) (E₀ := A + ∑ q, (B q + Δ q)) hΩ hΩD (fun _ ↦ mem_singleton _)
-      (fun k ↦ (hu k).mono hΩS) (fun k z hz hzΩ ↦ by
-        have h := hfl k z hz
-        rwa [hJ (hL k) (hΩD hzΩ) hz, ← hJ hT (hΩD hzΩ) hz, σ.perturbedMFDeriv_congr_perturbation _
-          (Ks' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ T)
-            (equivRealProdCLM.symm z) x Complex.I)
-          ((hK (hL k) (hΩD hzΩ) 1).trans (hK hT (hΩD hzΩ) 1).symm)
-          ((hK (hL k) (hΩD hzΩ) Complex.I).trans (hK hT (hΩD hzΩ) Complex.I).symm)] at h)
+      (fun k ↦ (hu k).mono hΩS) (fun k z hz hzΩ ↦
+        (hfl' hT (hΩD hzΩ) hz (u k)).2 ((hfl' (hL k) (hΩD hzΩ) hz (u k)).1 (hfl k z hz)))
       (fun k ↦ ((hint k).mono_set hΩS).congr_fun
         (fun z hz ↦ (hρ (hL k) _ (hΩD hz)).trans (hρ hT _ (hΩD hz)).symm) hΩ.measurableSet)
       (fun k ↦ by
