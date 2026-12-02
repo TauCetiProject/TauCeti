@@ -167,19 +167,16 @@ theorem periodLattice_eq_iff_g₂_eq_and_g₃_eq {L : PeriodPair} :
 /-- The discriminant of a complex elliptic curve is `g₂³ - 27 g₃²` for its period lattice. -/
 theorem Δ_eq_of_periodLattice_eq {L : PeriodPair} (h : E.periodLattice = L.lattice) :
     E.Δ = L.g₂ ^ 3 - 27 * L.g₃ ^ 2 := by
-  obtain ⟨h₂, h₃⟩ := periodLattice_eq_iff_g₂_eq_and_g₃_eq.mp h
-  rw [h₂, h₃]
-  linear_combination E.c_relation / 1728
+  obtain ⟨C, hu, rfl⟩ := periodLattice_eq_iff.mp h
+  rw [variableChange_Δ, hu, PeriodPair.weierstrassCurve_Δ]
+  simp
 
 /-- The `j`-invariant of a complex elliptic curve is `1728 g₂³ / (g₂³ - 27 g₃²)` for its period
 lattice. -/
 theorem j_eq_of_periodLattice_eq {L : PeriodPair} (h : E.periodLattice = L.lattice) :
     E.j = 1728 * L.g₂ ^ 3 / (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) := by
-  have h₄ : E.c₄ = 12 * L.g₂ := by
-    rw [(periodLattice_eq_iff_g₂_eq_and_g₃_eq.mp h).1]
-    ring
-  rw [j_eq, ← Δ_eq_of_periodLattice_eq h, h₄]
-  ring
+  obtain ⟨C, -, rfl⟩ := periodLattice_eq_iff.mp h
+  rw [variableChange_j, PeriodPair.weierstrassCurve_j]
 
 /-- **Scaling law of the covolume**: a change of variables with scaling factor `u` multiplies the
 covolume of the period lattice by `‖u‖²`. -/
