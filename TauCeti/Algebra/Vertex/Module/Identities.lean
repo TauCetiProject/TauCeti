@@ -61,9 +61,8 @@ theorem lie_ncoeff_field_eq_sum (B : A.WeakModule M) (a b : V) (m n : ℤ) {N : 
         (B.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]] := by
   apply LinearMap.ext
   intro x
-  change ((B.field a)[[m]]) (((B.field b)[[n]]) x) -
-    ((B.field b)[[n]]) (((B.field a)[[m]]) x) = _
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply]
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, Module.End.mul_apply,
+    LinearMap.sum_apply, LinearMap.smul_apply]
   rw [ncoeff_field_comp_apply_sub_eq_finsum]
   exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := N) (fun i hi ↦ by
     simp [hN i hi])
@@ -112,10 +111,8 @@ theorem lie_ncoeff_one_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
         (B.field (((A.field a)[[1]]) b))[[n]] := by
   apply LinearMap.ext
   intro x
-  change ((B.field a)[[1]]) (((B.field b)[[n]]) x) -
-    ((B.field b)[[n]]) (((B.field a)[[1]]) x) =
-      ((B.field (((A.field a)[[0]]) b))[[1 + n]]) x +
-        ((B.field (((A.field a)[[1]]) b))[[n]]) x
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, Module.End.mul_apply,
+    LinearMap.add_apply]
   rw [ncoeff_field_comp_apply_sub_eq_finsum B a b x 1 n,
     finsum_eq_sum_of_support_subset _ (s := ({0, 1} : Finset ℕ)) (by
       intro i hi
