@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Sheaves.Cech.Cocycle
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
@@ -19,8 +19,8 @@ cover (`TauCeti.Topology.CechOne.toHomology`), and through the structure map
 `TauCeti.Topology.toCechCohomology` a class in the Čech cohomology `H¹(X, P)`, the colimit of the
 `H¹(U, P)` over all open covers. This file describes when that class vanishes.
 
-* The colimit is filtered, so the class of `c` in `H¹(X, P)` vanishes exactly when the restriction
-  of `c` to some point-neighbourhood refinement of `U` is a coboundary
+* The colimit is filtered, so if the class of `c` in `H¹(X, P)` vanishes, then the restriction of
+  `c` to some point-neighbourhood refinement of `U` is a coboundary
   (`TauCeti.Topology.CechOne.exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero`).
 * For a sheaf `F`, a cocycle which becomes a coboundary on a refinement is already a coboundary
   (`TauCeti.Topology.CechOne.exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁`). Hence the map

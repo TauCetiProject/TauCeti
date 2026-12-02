@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
-public import TauCeti.Topology.Sheaves.Cech.CocycleClass
-import Mathlib.Topology.Sheaves.LocalPredicate
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # The Čech class of a closed two-form in `H¹(B; Z¹/Λ)`
@@ -21,21 +21,20 @@ members of an open cover `(U i)` of `B`, and the classes `[α j - α i]` form it
 not depend on the primitives. This file shows that its image in the Čech cohomology `H¹(B; Z¹/Λ)`
 of `B`, the colimit over all open covers, does not depend on the cover either.
 
-* **`Z¹/Λ` is a sheaf** (`TauCeti.closedFormModPresheaf.isSheaf`): its sections are the families
-  of classes which near every point are the classes of a closed one-form, a local condition.
 * **The class of `η`.** The class `[η]_Λ ∈ H¹(B; Z¹/Λ)` (`TauCeti.primitiveCechClass Λ η hη`) is
   the image of the class of the primitive cocycle of `η` on any open cover of `B` carrying local
   primitives, with any choice of primitives
   (`TauCeti.toCechCohomology_toHomology_primitiveCocycle`). Two such covers have a common
   refinement by the pairwise intersections, along which the primitive cocycles restrict to
   primitive cocycles (`TauCeti.cochainsMap₁_primitiveCochain`).
-* **Vanishing.** Since `Z¹/Λ` is a sheaf, the map `H¹(U; Z¹/Λ) → H¹(B; Z¹/Λ)` is injective, so
-  `[η]_Λ` vanishes exactly when the primitive cocycle of `η` on one, or any, cover is a coboundary
-  (`TauCeti.primitiveCechClass_eq_zero_iff`).
+* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.closedFormModPresheaf.isSheaf`), the map
+  `H¹(U; Z¹/Λ) → H¹(B; Z¹/Λ)` is injective, so `[η]_Λ` vanishes exactly when the primitive cocycle
+  of `η` on one, or any, cover is a coboundary (`TauCeti.primitiveCechClass_eq_zero_iff`).
 * **Dependence on `η` and `Λ`.** The class is additive in `η`
-  (`TauCeti.primitiveCechClass_add`), depends only on the de Rham class of `η`
-  (`TauCeti.primitiveCechClass_eq_of_sub_mem_exactForms`), and is natural in `Λ`: for `Λ ≤ Λ'`
-  the map induced by `Z¹/Λ → Z¹/Λ'` sends `[η]_Λ` to `[η]_Λ'`
+  (`TauCeti.primitiveCechClass_add`, `TauCeti.primitiveCechClass_zero`,
+  `TauCeti.primitiveCechClass_neg`, `TauCeti.primitiveCechClass_sub`), depends only on the de Rham
+  class of `η` (`TauCeti.primitiveCechClass_eq_of_sub_mem_exactForms`), and is natural in `Λ`:
+  for `Λ ≤ Λ'` the map induced by `Z¹/Λ → Z¹/Λ'` sends `[η]_Λ` to `[η]_Λ'`
   (`TauCeti.cechCohomology_map_primitiveCechClass`).
 * **Injectivity of the Čech–de Rham map.** With `Λ = 0`, `Z¹/0` is the sheaf `Z¹` of closed
   one-forms, and `[η]_0 ∈ H¹(B; Z¹)` vanishes exactly when `η` is exact
@@ -51,7 +50,6 @@ element of `H¹(B; Z¹/Λ)`.
 
 ## Main results
 
-* `TauCeti.closedFormModPresheaf.isSheaf`: `Z¹/Λ` is a sheaf.
 * `TauCeti.toCechCohomology_toHomology_primitiveCocycle`: every cover with local primitives
   computes the class.
 * `TauCeti.primitiveCechClass_eq_zero_iff`: the class vanishes exactly when the primitive cocycle
@@ -83,60 +81,6 @@ namespace TauCeti
 variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
   {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
   [IsManifold J ∞ B] (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
-
-/-! ### The sheaf property -/
-
-namespace closedFormModPresheaf
-
-/-- Lying in `TauCeti.closedFormModSections`, as a local predicate on families of classes. -/
-private def localPredicate :
-    TopCat.LocalPredicate fun b : TopCat.of B ↦ (TangentSpace J (b : B) →L[ℝ] ℝ) ⧸ Λ b where
-  pred {V} τ := τ ∈ closedFormModSections J Λ (V : Set B)
-  res {W V} i τ hτ := mem_closedFormModSections_iff.2 fun b ↦ by
-    obtain ⟨α, hα, hτα⟩ := mem_closedFormModSections_iff.1 hτ ⟨b, i.le b.property⟩
-    exact ⟨α, hα, (continuous_inclusion i.le).continuousAt.eventually hτα⟩
-  locality {V} τ hτ := mem_closedFormModSections_iff.2 fun b ↦ by
-    -- near `b`, the family is the restriction of a section over a smaller open `W`
-    obtain ⟨W, hbW, i, hW⟩ := hτ b
-    obtain ⟨α, hα, hτα⟩ := mem_closedFormModSections_iff.1 hW ⟨b, hbW⟩
-    refine ⟨α, hα, ?_⟩
-    rw [← (Opens.isOpenEmbedding_of_le i.le).map_nhds_eq ⟨b, hbW⟩, eventually_map]
-    exact hτα
-
-/-- The sections of `Z¹/Λ` over `V` are the families of classes satisfying the local
-predicate. -/
-private def sectionsEquiv (V : (Opens (TopCat.of B))ᵒᵖ) :
-    (TopCat.subpresheafToTypes (localPredicate (J := J) Λ).toPrelocalPredicate).obj V ≃
-      (closedFormModPresheaf J Λ ⋙ forget (ModuleCat.{max u v} ℤ)).obj V where
-  toFun τ := mk τ.val τ.property
-  invFun τ := ⟨val τ, mem_closedFormModSections_iff.2 (exists_eventually_val_eq τ)⟩
-  left_inv _ := Subtype.ext (funext fun y ↦ val_mk _ _ y)
-  right_inv _ := ext fun y ↦ val_mk _ _ y
-
-private theorem val_sectionsEquiv {V : (Opens (TopCat.of B))ᵒᵖ}
-    (τ : (TopCat.subpresheafToTypes (localPredicate (J := J) Λ).toPrelocalPredicate).obj V)
-    (y : (V.unop : Set B)) : val (sectionsEquiv Λ V τ) y = τ.val y :=
-  val_mk _ _ y
-
-variable (J) in
-/-- **`Z¹/Λ` is a sheaf**: its sections are the families of classes which near every point are
-classes of a closed one-form, a local condition. -/
-theorem isSheaf : TopCat.Presheaf.IsSheaf (closedFormModPresheaf J Λ) := by
-  have : Limits.HasLimitsOfSize.{u, u} (ModuleCat.{max u v} ℤ) :=
-    ModuleCat.hasLimitsOfSize.{u, u, max u v}
-  have : Limits.ReflectsLimitsOfSize.{u, u} (forget (ModuleCat.{max u v} ℤ)) :=
-    Limits.reflectsLimits_of_reflectsIsomorphisms
-  refine Presheaf.isSheaf_of_isSheaf_comp _ _ (forget (ModuleCat.{max u v} ℤ)) ?_
-  -- the underlying presheaf of sets is the subsheaf cut out by the local predicate
-  refine TopCat.Presheaf.isSheaf_of_iso (NatIso.ofComponents (fun V ↦ (sectionsEquiv Λ V).toIso)
-    fun f ↦ ?_) (TopCat.subsheafToTypes (localPredicate Λ)).property
-  refine ConcreteCategory.hom_ext _ _ fun τ ↦ ?_
-  rw [types_comp_apply, types_comp_apply]
-  -- both sides are the class of `τ` at the point `y` of the smaller open
-  exact ext fun y ↦ (val_sectionsEquiv Λ _ y).trans ((val_sectionsEquiv Λ τ _).symm.trans
-    (closedFormModPresheaf_map_apply J Λ f _ y).symm)
-
-end closedFormModPresheaf
 
 /-! ### Refining the primitive cocycle -/
 
@@ -196,11 +140,7 @@ private theorem toCechCohomology_toHomology_primitiveCocycle_eq {ι κ : Type u}
       (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app (closedFormModPresheaf J Λ)
         (Topology.CechOne.toHomology _ V (primitiveCocycle Λ hβ)) := by
   -- the cover by the pairwise intersections refines both covers
-  have hW : IsOpenCover fun p : ι × κ ↦ U p.1 ⊓ V p.2 := IsOpenCover.mk <| top_unique
-    fun x _ ↦ by
-      obtain ⟨i, hi⟩ := hU.exists_mem x
-      obtain ⟨k, hk⟩ := hV.exists_mem x
-      exact Opens.mem_iSup.2 ⟨(i, k), hi, hk⟩
+  have hW := hU.inf hV
   let φ : Limits.FormalCoproduct.mk _ (fun p : ι × κ ↦ U p.1 ⊓ V p.2) ⟶
       Limits.FormalCoproduct.mk _ U :=
     ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩
@@ -215,13 +155,6 @@ private theorem toCechCohomology_toHomology_primitiveCocycle_eq {ι κ : Type u}
     toHomology_primitiveCocycle_eq]
 
 variable [FiniteDimensional ℝ F] [T2Space B]
-
-/-- A closed two-form has local primitives on an open cover of `B` indexed by its points. -/
-private theorem exists_isOpenCover_primitive (hη : η.IsClosed) :
-    ∃ (U : B → Opens (TopCat.of B)) (α : B → SmoothForm J B ℝ 1), IsOpenCover U ∧
-      ∀ b, ∀ y ∈ U b, (mextDerivₗ J 1 (α b)).val y = η.val y := by
-  obtain ⟨U, α, hU, hα⟩ := exists_primitiveCover hη
-  exact ⟨U, α, IsOpenCover.mk (top_unique fun b _ ↦ Opens.mem_iSup.mpr ⟨b, hU b⟩), hα⟩
 
 variable (Λ) in
 /-- **The class of a closed two-form `η` in `H¹(B; Z¹/Λ)`**: the image in the Čech cohomology of
@@ -266,10 +199,9 @@ private theorem exists_primitiveCover₂ (hη : η.IsClosed) (hη' : η'.IsClose
     ∃ (U : B × B → Opens (TopCat.of B)) (α α' : B × B → SmoothForm J B ℝ 1), IsOpenCover U ∧
       (∀ p, ∀ y ∈ U p, (mextDerivₗ J 1 (α p)).val y = η.val y) ∧
         ∀ p, ∀ y ∈ U p, (mextDerivₗ J 1 (α' p)).val y = η'.val y := by
-  obtain ⟨U, α, hU, hα⟩ := exists_primitiveCover hη
-  obtain ⟨U', α', hU', hα'⟩ := exists_primitiveCover hη'
-  exact ⟨fun p ↦ U p.1 ⊓ U' p.2, fun p ↦ α p.1, fun p ↦ α' p.2,
-    IsOpenCover.mk (top_unique fun b _ ↦ Opens.mem_iSup.mpr ⟨(b, b), hU b, hU' b⟩),
+  obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive hη
+  obtain ⟨U', α', hU', hα'⟩ := exists_isOpenCover_primitive hη'
+  exact ⟨fun p ↦ U p.1 ⊓ U' p.2, fun p ↦ α p.1, fun p ↦ α' p.2, hU.inf hU',
     fun p y hy ↦ hα p.1 y hy.1, fun p y hy ↦ hα' p.2 y hy.2⟩
 
 variable (Λ) in
@@ -300,6 +232,31 @@ theorem primitiveCechClass_eq_zero_of_mem_exactForms (hη : η.IsClosed)
   obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive hη
   rw [primitiveCechClass_eq_zero_iff hU hα]
   exact toHomology_primitiveCocycle_eq_zero_of_mem_exactForms Λ hα h
+
+variable (Λ) in
+/-- The class of the zero two-form vanishes. -/
+@[simp]
+theorem primitiveCechClass_zero :
+    primitiveCechClass Λ (0 : SmoothForm J B ℝ 2) SmoothForm.isClosed_zero = 0 :=
+  primitiveCechClass_eq_zero_of_mem_exactForms Λ _ (zero_mem _)
+
+variable (Λ) in
+/-- The class of `-η` is the negative of the class of `η`. -/
+theorem primitiveCechClass_neg (hη : η.IsClosed) :
+    primitiveCechClass Λ (-η) hη.neg = -primitiveCechClass Λ η hη := by
+  refine eq_neg_of_add_eq_zero_left ?_
+  rw [← primitiveCechClass_add]
+  exact primitiveCechClass_eq_zero_of_mem_exactForms Λ _
+    (by rw [neg_add_cancel]; exact zero_mem _)
+
+variable (Λ) in
+/-- The class of `η - η'` is the difference of the classes. -/
+theorem primitiveCechClass_sub (hη : η.IsClosed) (hη' : η'.IsClosed) :
+    primitiveCechClass Λ (η - η') (hη.sub hη') =
+      primitiveCechClass Λ η hη - primitiveCechClass Λ η' hη' := by
+  rw [eq_sub_iff_add_eq, ← primitiveCechClass_add]
+  exact primitiveCechClass_eq_of_sub_mem_exactForms Λ _ _
+    (by rw [sub_add_cancel, sub_self]; exact zero_mem _)
 
 variable (Λ) in
 /-- **The class is natural in the subgroups.** For `Λ ≤ Λ'`, the map `H¹(B; Z¹/Λ) → H¹(B; Z¹/Λ')`

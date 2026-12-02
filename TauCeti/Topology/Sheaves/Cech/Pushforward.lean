@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Sheaves.Cech.CocycleClass
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 
 /-!
 # Degree one Čech cohomology of direct images
@@ -88,8 +88,10 @@ theorem exists_d₀₁_eq_cochainsMap₁_of_isZero_cechCohomology_one
     ∃ (V : PointOpenCover X) (φ : V.toFormalCoproduct ⟶ FormalCoproduct.mk ι U)
       (b : ∀ x, P.obj (op (V.opens x))), d₀₁ P V.opens b = cochainsMap₁ φ c :=
   -- the class of `c` in the vanishing Čech cohomology of `X` is zero
-  exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero (c := ⟨c, hc⟩) hU
-    ((ConcreteCategory.congr_hom (h.eq_of_tgt _ 0) _).trans rfl)
+  exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero (c := ⟨c, hc⟩) hU <| by
+    rw [h.eq_of_tgt ((toCechCohomology _ 1 U hU).app P) 0]
+    -- the zero morphism of modules vanishes on elements
+    rfl
 
 /-- **Vanishing degree one Čech cohomology kills the cohomology of every cover.** If the degree one
 Čech cohomology of a sheaf of modules `F` on `X` vanishes, then every cocycle of `F` for an open

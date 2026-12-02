@@ -353,10 +353,9 @@ theorem exists_isLagrangianMap_iff_primitiveCechClass_eq_zero :
       primitiveCechClass (h.periodLattice hσc) (SmoothForm.mpullback s hsm σ)
         (hσc.mpullback s hsm) = 0 := by
   -- the class vanishes exactly when its representative on a cover with primitives does
-  obtain ⟨U, α, hU, hα⟩ := exists_primitiveCover (hσc.mpullback s hsm)
+  obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s hsm)
   exact (h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm
-    (fun b ↦ ⟨b, hU b⟩) hα).trans (primitiveCechClass_eq_zero_iff
-      (IsOpenCover.mk (top_unique fun b _ ↦ Opens.mem_iSup.mpr ⟨b, hU b⟩)) hα _).symm
+    hU.exists_mem hα).trans (primitiveCechClass_eq_zero_iff hU hα _).symm
 
 include hs in
 /-- **The Lagrangian class in `H¹(B; Z¹/Λ)` vanishes exactly when the fibration is its model
@@ -372,10 +371,9 @@ theorem exists_periodTorusBundle_iff_primitiveCechClass_eq_zero :
       primitiveCechClass (h.periodLattice hσc) (SmoothForm.mpullback s hsm σ)
         (hσc.mpullback s hsm) = 0 := by
   -- the class vanishes exactly when its representative on a cover with primitives does
-  obtain ⟨U, α, hU, hα⟩ := exists_primitiveCover (hσc.mpullback s hsm)
+  obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s hsm)
   exact (h.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm
-    (fun b ↦ ⟨b, hU b⟩) hα).trans (primitiveCechClass_eq_zero_iff
-      (IsOpenCover.mk (top_unique fun b _ ↦ Opens.mem_iSup.mpr ⟨b, hU b⟩)) hα _).symm
+    hU.exists_mem hα).trans (primitiveCechClass_eq_zero_iff hU hα _).symm
 
 end CechCohomology
 
