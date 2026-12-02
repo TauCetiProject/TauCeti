@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Integrals of additive characters over cosets
@@ -29,6 +30,8 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
   of an absolutely summable Banach-space series.
 * `AddChar.integral_smul_eq_zero_of_smul_comp_add`: vanishing of `∫ y, (ψ y : ℂ) • f y ∂μ` when
   `f` has a quasi-period `c • f (x + a) = f x` with `(ψ a : ℂ) ≠ c`.
+* `AddChar.isOpenPosMeasure_of_separates`: a nonzero right-invariant measure on a compact additive
+  group with a point-separating family of continuous characters is open-positive.
 
 ## References
 
@@ -153,5 +156,31 @@ theorem integral_smul_eq_zero_of_smul_comp_add {E : Type*} [NormedAddCommGroup E
   have hsub : ((ψ a : ℂ) - c) • ∫ y, (ψ y : ℂ) • f y ∂μ = 0 := by
     rw [sub_smul, hcmul, sub_self]
   exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hψ)
+
+/-- On a compact additive group `G` with a nonzero right-invariant measure `μ`, if a family of
+continuous additive characters into a Hausdorff topological group `M` separates points of `G`,
+then `μ` assigns positive measure to every nonempty open set. -/
+theorem isOpenPosMeasure_of_separates {I M : Type*} [TopologicalSpace G] [CompactSpace G]
+    [Group M] [TopologicalSpace M] [T2Space M] [ContinuousMul M] [NeZero μ]
+    {ψ : I → AddChar G M} (hcont : ∀ i : I, Continuous (ψ i))
+    (hsep : ∀ x : G, (∀ i : I, ψ i x = 1) → x = 0) :
+    μ.IsOpenPosMeasure := by
+  refine ⟨fun U hU hUne ↦ ?_⟩
+  obtain ⟨x₀, hx₀⟩ := hUne
+  have hopen (x : G) : IsOpen ((· + (-x + x₀)) ⁻¹' U) :=
+    hU.preimage (AddChar.continuous_add_right_of_separates hcont hsep (-x + x₀))
+  have hcov : (Set.univ : Set G) ⊆ ⋃ x : G, (· + (-x + x₀)) ⁻¹' U := fun x _ ↦
+    Set.mem_iUnion.mpr ⟨x, by simpa [← add_assoc] using hx₀⟩
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x : G ↦ (· + (-x + x₀)) ⁻¹' U)
+    hopen hcov
+  intro hμU
+  have h0 : μ Set.univ = 0 := by
+    refine nonpos_iff_eq_zero.mp ?_
+    calc μ Set.univ
+        ≤ μ (⋃ x ∈ s, (· + (-x + x₀)) ⁻¹' U) := measure_mono hs
+      _ ≤ ∑ x ∈ s, μ ((· + (-x + x₀)) ⁻¹' U) := measure_biUnion_finset_le s _
+      _ = ∑ _x ∈ s, μ U := Finset.sum_congr rfl fun x _ ↦ measure_preimage_add_right μ (-x + x₀) U
+      _ = 0 := by simp [hμU]
+  exact NeZero.ne μ (Measure.measure_univ_eq_zero.mp h0)
 
 end AddChar

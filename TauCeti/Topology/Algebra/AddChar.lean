@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -37,6 +38,8 @@ a continuous character is continuous.
 * `AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero`: a character of an additive group with
   continuous translations which is trivial on a neighbourhood of `0` is locally constant.
 * `AddChar.continuous_inv`: the inverse `x ↦ ψ (-x)` of a continuous character is continuous.
+* `AddChar.continuous_add_right_of_separates`: right translation is continuous on a compact
+  additive group admitting a point-separating family of continuous additive characters.
 -/
 
 public section
@@ -84,5 +87,27 @@ theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [Cont
     [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} (hψ : Continuous ψ) :
     Continuous ⇑ψ⁻¹ :=
   (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
+
+/-- On a compact additive group `G`, if a family of continuous additive characters into a Hausdorff
+topological group `M` separates points of `G`, then right translation `(· + a)` is continuous for
+every `a : G`. -/
+theorem continuous_add_right_of_separates {G I M : Type*} [AddGroup G] [TopologicalSpace G]
+    [CompactSpace G] [Group M] [TopologicalSpace M] [T2Space M] [ContinuousMul M]
+    {χ : I → AddChar G M} (hcont : ∀ i : I, Continuous (χ i))
+    (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) (a : G) :
+    Continuous (· + a) := by
+  let φ : G → I → M := fun x i ↦ χ i x
+  have hφ_cont : Continuous φ := continuous_pi hcont
+  have hφ_inj : Function.Injective φ := fun x y hxy ↦ by
+    by_contra hne
+    obtain ⟨i, hi⟩ := AddChar.exists_ne_of_separates hsep hne
+    exact hi (congrFun hxy i)
+  have hφ_ind : Topology.IsInducing φ := (hφ_cont.isClosedEmbedding hφ_inj).isInducing
+  rw [hφ_ind.continuous_iff]
+  have hcomp : φ ∘ (· + a) = (· * φ a) ∘ φ := by
+    funext x i
+    exact AddChar.map_add_eq_mul (χ i) x a
+  rw [hcomp]
+  exact (continuous_id.mul continuous_const).comp hφ_cont
 
 end AddChar

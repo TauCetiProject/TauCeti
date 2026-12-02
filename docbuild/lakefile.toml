@@ -21,7 +21,7 @@ packagesDir = "../.lake/packages"
 [[require]]
 name = "doc-gen4"
 git = "https://github.com/kim-em/doc-gen4"
-rev = "dd217c73eca6f008d2d3987f9cc8677d4046c3f2"
+rev = "c66ba1e8276072d55365646d6453f47cd786464f"
 
 [[require]]
 name = "TauCeti"

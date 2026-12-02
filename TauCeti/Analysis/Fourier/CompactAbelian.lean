@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Algebra.Group.AddChar.Basic
@@ -116,46 +116,6 @@ section CompactAbelian
 
 variable {G I : Type*} [AddGroup G] [TopologicalSpace G]
 
-private theorem continuous_add_right_of_separates [CompactSpace G] {χ : I → AddChar G Circle}
-    (hcont : ∀ i : I, Continuous (χ i)) (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) (a : G) :
-    Continuous (· + a) := by
-  let φ : G → I → Circle := fun x i ↦ χ i x
-  have hφ_cont : Continuous φ := continuous_pi hcont
-  have hφ_inj : Function.Injective φ := fun x y hxy ↦ by
-    by_contra hne
-    obtain ⟨i, hi⟩ := AddChar.exists_ne_of_separates hsep hne
-    exact hi (congrFun hxy i)
-  have hφ_ind : Topology.IsInducing φ := (hφ_cont.isClosedEmbedding hφ_inj).isInducing
-  rw [hφ_ind.continuous_iff]
-  have hcomp : φ ∘ (· + a) = (· * φ a) ∘ φ := by
-    funext x i
-    exact AddChar.map_add_eq_mul (χ i) x a
-  rw [hcomp]
-  exact (continuous_id.mul continuous_const).comp hφ_cont
-
-private theorem isOpenPosMeasure_of_separates [CompactSpace G] [MeasurableSpace G]
-    [MeasurableAdd G] (μ : Measure G) [μ.IsAddRightInvariant] [NeZero μ]
-    {χ : I → AddChar G Circle} (hcont : ∀ i : I, Continuous (χ i))
-    (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
-    μ.IsOpenPosMeasure := by
-  refine ⟨fun U hU hUne ↦ ?_⟩
-  obtain ⟨x₀, hx₀⟩ := hUne
-  have hopen (x : G) : IsOpen ((· + (-x + x₀)) ⁻¹' U) :=
-    hU.preimage (continuous_add_right_of_separates hcont hsep (-x + x₀))
-  have hcov : (univ : Set G) ⊆ ⋃ x : G, (· + (-x + x₀)) ⁻¹' U := fun x _ ↦
-    mem_iUnion.mpr ⟨x, by simpa [← add_assoc] using hx₀⟩
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x : G ↦ (· + (-x + x₀)) ⁻¹' U)
-    hopen hcov
-  intro hμU
-  have h0 : μ univ = 0 := by
-    refine nonpos_iff_eq_zero.mp ?_
-    calc μ univ
-        ≤ μ (⋃ x ∈ s, (· + (-x + x₀)) ⁻¹' U) := measure_mono hs
-      _ ≤ ∑ x ∈ s, μ ((· + (-x + x₀)) ⁻¹' U) := measure_biUnion_finset_le s _
-      _ = ∑ _x ∈ s, μ U := Finset.sum_congr rfl fun x _ ↦ measure_preimage_add_right μ (-x + x₀) U
-      _ = 0 := by simp [hμU]
-  exact NeZero.ne μ (Measure.measure_univ_eq_zero.mp h0)
-
 /-- **Stone–Weierstrass density for a separating character family.** On a compact topological
 additive group `G`, if an additive family `χ : AddChar I (AddChar G Circle)` of continuous
 characters separates points of `G`, then the `ℂ`-linear span of `{x ↦ (χ i x : ℂ) | i : I}` is
@@ -219,9 +179,9 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
   have htop : (span ℂ (range (addCharContinuousMap χ hcont))).topologicalClosure = ⊤ :=
     Submodule.dense_iff_topologicalClosure_eq_top.mp
       (dense_span_range_addCharContinuousMap χ hcont hsep)
-  have : μ.IsOpenPosMeasure := isOpenPosMeasure_of_separates μ hcont hsep
+  have : μ.IsOpenPosMeasure := AddChar.isOpenPosMeasure_of_separates μ hcont hsep
   funext x
-  obtain ⟨L, -, hLx⟩ := exists_dual_vector'' ℂ (f x)
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun L ↦ ?_
   have hint_f (i : I) : Integrable (fun y : G ↦ (χ i y : ℂ) • f y) μ :=
     ((continuous_subtypeVal.comp (hcont i)).smul hf).integrable_of_hasCompactSupport
       (.of_compactSpace _)
@@ -236,9 +196,7 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
   have hLf_eq : (fun y : G ↦ L (f y)) = 0 :=
     (L.continuous.comp hf).eq_zero_of_forall_integral_smul_eq_zero
       (hLf_int.integral_smul_eq_zero_of_span_closure_eq_top htop hLf_zero)
-  have h0 : L (f x) = 0 := congrFun hLf_eq x
-  rw [h0] at hLx
-  exact norm_eq_zero.mp (Complex.ofReal_eq_zero.mp hLx.symm)
+  exact congrFun hLf_eq x
 
 /-- **Uniform Fourier inversion on a compact additive group.** Let `f : C(G, ℂ)` be a continuous
 function on a compact topological additive group `G` with a right-invariant probability measure

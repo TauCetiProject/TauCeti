@@ -41,8 +41,8 @@ regularity of the moduli space of lines and the count of lines through two point
   (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`).
 
 The areas of the components add up to the area `1` of `v`
-(`TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq`). Each is a natural number, and zero
-only for a constant component
+(`TauCeti.sum_sphereIntegral_comp_eq_of_normalizationClass_eq`). Each is zero for a constant
+component and at least `1` otherwise, so exactly one component is not constant
 (`TauCeti.ComplexProjectiveSpace.existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one`), and a
 holomorphic sphere of area `1` is a line
 (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_one_iff`). The absence of
@@ -110,33 +110,10 @@ private theorem isPseudoholomorphic_comp (i : ι) :
         (ComplexProjectiveSpace (n + 1))) fun x : OnePoint ℂ ↦ u ⟨i, e i x⟩ :=
   isPseudoholomorphic_ofComplexManifold_iff.2 (mdifferentiable_comp e hu i)
 
-/-- The sphere `(u ∘ ι_i) ∘ e i` is the component `x ↦ u ⟨i, e i x⟩` of `u` read on the Riemann
-sphere, the form in which the results on families of holomorphic spheres take it. -/
-private theorem comp_sigmaMk_comp_toHomeomorph (i : ι) :
-    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
-      ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ :=
-  ContinuousMap.ext fun _ ↦ by
-    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
-
 end Components
 
 variable [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)]
   [NeZero k] {v : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
-
-/-- The areas of the components of `u`, read on the Riemann sphere through `e`, add up to `1` when
-`u` has the class of a sphere `v` of area `1`. -/
-private theorem sum_sphereIntegral_comp_eq_one [Fintype ι]
-    (hu : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) fun z : C i ↦ u ⟨i, z⟩)
-    (hv : sphereIntegral (fubiniStudyForm (n + 1)).val (v OnePoint.infty)
-      (map v rfl ⟦riemannSphereSquare⟧) = 1)
-    (h : normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
-      Complex.finrank_real_complex v) :
-    ∑ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u ⟨i, e i OnePoint.infty⟩)
-      (map ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ rfl
-        ⟦riemannSphereSquare⟧) = 1 := by
-  simpa only [comp_sigmaMk_comp_toHomeomorph e hu] using
-    (sum_sphereIntegral_eq_of_normalizationClass_eq (isSmoothForm_fubiniStudyForm (n + 1))
-      (mextDeriv_fubiniStudyForm (n + 1)) e h).trans hv
 
 variable [Finite ι] (hu : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) fun z : C i ↦ u ⟨i, z⟩)
   (hv : sphereIntegral (fubiniStudyForm (n + 1)).val (v OnePoint.infty)
@@ -155,7 +132,8 @@ theorem existsUnique_not_forall_eq_of_normalizationClass_eq :
   cases nonempty_fintype ι
   simp_rw [(e _).surjective.forall₂]
   exact existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one (contMDiff_comp e hu)
-    (isPseudoholomorphic_comp e hu) (sum_sphereIntegral_comp_eq_one e hu hv h)
+    (isPseudoholomorphic_comp e hu) ((sum_sphereIntegral_comp_eq_of_normalizationClass_eq
+      (isSmoothForm_fubiniStudyForm (n + 1)) (mextDeriv_fubiniStudyForm (n + 1)) e h).trans hv)
 
 include e hu hv h in
 /-- **The nonconstant component of a genus-zero holomorphic map in the line class of `CPⁿ⁺¹` is a
@@ -175,7 +153,9 @@ theorem exists_eq_map_of_normalizationClass_eq {i : ι}
   rw [(e i).surjective.forall₂] at hi
   exact (sphereIntegral_fubiniStudyForm_eq_one_iff (isPseudoholomorphic_comp e hu i)).1
     (sphereIntegral_fubiniStudyForm_eq_one_of_sum_eq_one (contMDiff_comp e hu)
-      (isPseudoholomorphic_comp e hu) (sum_sphereIntegral_comp_eq_one e hu hv h) hi)
+      (isPseudoholomorphic_comp e hu) ((sum_sphereIntegral_comp_eq_of_normalizationClass_eq
+        (isSmoothForm_fubiniStudyForm (n + 1)) (mextDeriv_fubiniStudyForm (n + 1)) e h).trans hv)
+      hi)
 
 include e hu hv h in
 /-- **A genus-zero holomorphic map in the line class of `CPⁿ⁺¹` is injective on one component and
