@@ -44,13 +44,16 @@ namespace TauCeti
 
 variable {F R : Type*} [Field F] [Fintype F] [CommRing R]
 
+private theorem salie_four_ne_zero {K : Type*} [Field K] (hF : ringChar K ≠ 2) : (4 : K) ≠ 0 := by
+  simpa only [show (4 : K) = 2 * 2 by norm_num] using
+    mul_ne_zero (Ring.two_ne_zero hF) (Ring.two_ne_zero hF)
+
 /-- Complete the square in the Fourier coefficient of the square-root condition. -/
 private theorem salie_complete_square (hF : ringChar F ≠ 2) (ψ : AddChar F R)
     (a : F) (b x : Fˣ) :
     ∑ y : F, ψ (y + x * (a - y ^ 2 / (4 * b))) =
       ψ (a * x + b * ↑x⁻¹) * quadraticExpSum ψ (-(b : F) * x) := by
   have h₂ : (2 : F) ≠ 0 := Ring.two_ne_zero hF
-  have h₄ : (4 : F) ≠ 0 := by convert mul_ne_zero h₂ h₂ using 1; norm_num
   let e := (Equiv.addRight ((x : F)⁻¹)).trans
     (Equiv.mulLeft₀ (2 * (b : F)) (mul_ne_zero h₂ b.ne_zero))
   rw [quadraticExpSum_def, mul_sum]
@@ -61,7 +64,7 @@ private theorem salie_complete_square (hF : ringChar F ≠ 2) (ψ : AddChar F R)
   rw [Units.val_inv_eq_inv_val]
   have he (t : F) : e t = 2 * (b : F) * (t + (x : F)⁻¹) := rfl
   rw [he]
-  field_simp [b.ne_zero, x.ne_zero, h₄]
+  field_simp [b.ne_zero, x.ne_zero, salie_four_ne_zero hF]
   ring
 
 variable [DecidableEq F]
@@ -94,17 +97,10 @@ private theorem salie_complex (hF : ringChar F ≠ 2) (ψ : AddChar F ℂ)
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) ψ a b =
       (quadraticChar F b : ℂ) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) ψ *
         ∑ y ∈ univ.filter (fun y : F ↦ y ^ 2 = 4 * a * b), ψ y := by
-  have h₂ : (2 : F) ≠ 0 := Ring.two_ne_zero hF
-  have h₄ : (4 : F) ≠ 0 := by convert mul_ne_zero h₂ h₂ using 1; norm_num
   rcases eq_or_ne ψ 1 with rfl | hψ
-  · have hg : gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) 1 = 0 := by
-      simpa [gaussSum, MulChar.ringHomComp_apply, ← Int.cast_sum] using
-        congrArg (Int.cast : ℤ → ℂ) (quadraticChar_sum_zero hF)
-    have hk := kloostermanSum_zero_right
-      ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) (1 : AddChar F ℂ) 0
-    simp only [kloostermanSum_addChar_one, AddChar.mulShift_zero] at hk ⊢
-    rw [hk, hg, mul_zero, zero_mul]
-  have hden := mul_ne_zero h₄ b.ne_zero
+  · have hχ := quadraticChar_ringHomComp_ne_one (R := ℂ) hF (by norm_num)
+    rw [kloostermanSum_addChar_one_eq_zero hχ, gaussSum_one_right hχ, mul_zero, zero_mul]
+  have hden := mul_ne_zero (salie_four_ne_zero hF) b.ne_zero
   rw [← quadraticExpSum_one_eq_gaussSum hF hψ, kloostermanSum_def]
   apply mul_left_cancel₀ (AddChar.natCast_card_ne_zero_of_ne_one hψ)
   simp only [mul_sum, MulChar.ringHomComp_apply, eq_intCast]
@@ -118,8 +114,7 @@ private theorem salie_complex (hF : ringChar F ≠ 2) (ψ : AddChar F ℂ)
     AddChar.sum_mulShift _ (AddChar.IsPrimitive.of_ne_one hψ)]
   have hcond (y : F) : a - y ^ 2 / (4 * b) = 0 ↔ y ^ 2 = 4 * a * b := by
     rw [sub_eq_zero, eq_div_iff hden]
-    ring_nf
-    exact eq_comm
+    constructor <;> intro h <;> linear_combination -h
   simp_rw [hcond]
   rw [sum_filter, mul_left_comm (Fintype.card F : ℂ) _]
   congr 1
@@ -136,7 +131,7 @@ private theorem characterEval_eq_sum {A : Type*} [AddMonoid A] [Fintype A]
     (ψ : AddChar A ℂ) (u : AddMonoidAlgebra ℤ A) :
     characterEval ψ u = ∑ x, (u.coeff x : ℂ) * ψ x := by
   rw [AddMonoidAlgebra.lift_apply', Finsupp.sum_fintype _ _ (by simp)]
-  rfl
+  simp only [algebraMap_int_eq, eq_intCast, AddChar.toMonoidHom_apply, toAdd_ofAdd]
 
 /-- Fourier inversion separates the integral coefficients of two group ring elements. -/
 private theorem groupRing_ext_of_eval {A : Type*} [AddCommGroup A] [Finite A]
@@ -156,10 +151,15 @@ private noncomputable def universalChar (A : Type*) [AddMonoid A] :
     AddChar A (AddMonoidAlgebra ℤ A) :=
   AddChar.toMonoidHomEquiv.symm (AddMonoidAlgebra.of ℤ A)
 
+private theorem universalChar_apply {B : Type*} [AddMonoid B] (a : B) :
+    universalChar B a = AddMonoidAlgebra.of ℤ B (Multiplicative.ofAdd a) :=
+  AddChar.toMonoidHomEquiv_symm_apply _ _
+
 private theorem characterEval_universalChar {B S : Type*} [AddMonoid B] [Ring S]
     (ψ : AddChar B S) (a : B) :
-    characterEval ψ (universalChar B a) = ψ a :=
-  AddMonoidAlgebra.lift_of _ _
+    characterEval ψ (universalChar B a) = ψ a := by
+  rw [universalChar_apply, characterEval, AddMonoidAlgebra.lift_of, AddChar.toMonoidHom_apply,
+    toAdd_ofAdd]
 
 private theorem characterEval_weighted_sum {ι B S : Type*} [AddMonoid B] [Ring S]
     (ψ : AddChar B S)
@@ -224,20 +224,22 @@ theorem kloostermanSum_quadraticChar_eq_zero_of_not_isSquare (hF : ringChar F �
   field_simp [Ring.two_ne_zero hF]
   linear_combination -hy
 
+private theorem salie_filter_sq_eq_pair {y c : F} (hy : y ^ 2 = c) :
+    univ.filter (fun z : F ↦ z ^ 2 = c) = {y, -y} := by
+  ext z
+  simp [← hy, sq_eq_sq_iff_eq_or_eq_neg]
+
 /-- A nonzero square root of the discriminant gives the two terms of Salié's formula. -/
 theorem kloostermanSum_quadraticChar_eq_of_sq_eq (hF : ringChar F ≠ 2) (ψ : AddChar F R)
     (a : F) (b : Fˣ) {y : F} (hy : y ^ 2 = 4 * a * b) (hy₀ : y ≠ 0) :
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
       (quadraticChar F b : R) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ *
         (ψ y + ψ (-y)) := by
-  have hroots : univ.filter (fun z : F ↦ z ^ 2 = 4 * a * b) = {y, -y} := by
-    ext z
-    simp [← hy, sq_eq_sq_iff_eq_or_eq_neg]
   have hne : y ≠ -y := by
     intro h
     apply mul_ne_zero (Ring.two_ne_zero hF) hy₀
     linear_combination h
-  rw [kloostermanSum_quadraticChar_eq hF, hroots, sum_pair hne]
+  rw [kloostermanSum_quadraticChar_eq hF, salie_filter_sq_eq_pair hy, sum_pair hne]
 
 /-- For complex values the quadratic Kloosterman sum has absolute value at most twice the
 square root of the size of the field. -/
@@ -267,9 +269,9 @@ theorem norm_kloostermanSum_quadraticChar_le (hF : ringChar F ≠ 2) (ψ : AddCh
   have hcard : s.card ≤ 2 := by
     rcases s.eq_empty_or_nonempty with h | ⟨y, hy⟩
     · simp [h]
-    refine (card_le_card (t := {y, -y}) fun z hz ↦ ?_).trans card_le_two
-    have heq := (mem_filter.mp hz).2.trans (mem_filter.mp hy).2.symm
-    simpa using sq_eq_sq_iff_eq_or_eq_neg.mp heq
+    have hroots := salie_filter_sq_eq_pair (mem_filter.mp hy).2
+    rw [show s = {y, -y} from hroots]
+    exact card_le_two
   calc
     ‖∑ y ∈ s, ψ y‖ ≤ ∑ y ∈ s, ‖ψ y‖ := norm_sum_le _ _
     _ = s.card := by
