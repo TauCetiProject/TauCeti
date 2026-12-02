@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.Bennett
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -177,9 +178,8 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
   · simp [measureReal_le_one]
   by_cases h1u : 0 < 1 + b * ε / v
   · have ht : 0 ≤ Real.log (1 + b * ε / v) / b := by
-      rw [mul_div_assoc]
-      exact Real.log_one_add_mul_div_nonneg (div_nonneg hεpos.le hvpos.le)
-        (by rw [← mul_div_assoc]; exact h1u.le)
+      simpa [div_eq_inv_mul, mul_comm] using Real.mul_log_sub_log_nonneg zero_lt_one h1u (c := b⁻¹)
+        (by rw [add_sub_cancel_left, mul_div_assoc, inv_mul_cancel_left₀ hb]; positivity)
     set t : ℝ := Real.log (1 + b * ε / v) / b
     have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) ≤
         ∑ i ∈ s, (b - ∫ ω', X i ω' ∂μ) := by

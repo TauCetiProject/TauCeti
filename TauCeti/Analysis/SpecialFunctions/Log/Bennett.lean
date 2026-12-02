@@ -23,9 +23,7 @@ and `-1`, nonnegativity on `[-1, ∞)`, and the Bernstein comparison
 * `Real.bennettH_zero`, `Real.bennettH_neg_one`, and `Real.bennettH_nonneg`: boundary values and
   nonnegativity on `[-1, ∞)`;
 * `Real.sq_div_le_bennettH`: Bernstein comparison `u² / (2 * (1 + u / 3)) ≤ u.bennettH` for
-  `u ≥ -1`;
-* `Real.log_one_add_mul_div_nonneg`: nonnegativity of `log (1 + b * a) / b` for `0 ≤ a` and
-  `0 ≤ 1 + b * a` (applied to the Bennett Chernoff optimizer `log (1 + b * ε / v) / b`).
+  `u ≥ -1`.
 
 ## References
 
@@ -164,16 +162,5 @@ theorem sq_div_le_bennettH {u : ℝ} (hu : -1 ≤ u) :
     have hf0 : 0 ≤ f u := by
       simpa [f] using hf_mono (by simp : (0 : ℝ) ∈ Ici 0) hu0.le hu0.le
     linarith
-
-/-- Nonnegativity of `log (1 + b * a) / b` for `0 ≤ a` and `0 ≤ 1 + b * a`. -/
-theorem log_one_add_mul_div_nonneg {b a : ℝ} (ha : 0 ≤ a) (h1u : 0 ≤ 1 + b * a) :
-    0 ≤ log (1 + b * a) / b := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp
-  rcases hb.lt_or_gt with hbneg | hbpos
-  · have hle1 : 1 + b * a ≤ 1 := by linarith [mul_nonpos_of_nonpos_of_nonneg hbneg.le ha]
-    exact div_nonneg_of_nonpos (log_nonpos h1u hle1) hbneg.le
-  · have h1le : 1 ≤ 1 + b * a := by linarith [mul_nonneg hbpos.le ha]
-    exact div_nonneg (log_nonneg h1le) hbpos.le
 
 end Real
