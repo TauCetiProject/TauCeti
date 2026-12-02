@@ -50,6 +50,7 @@ Adjoining a universal vertex then gives the Hamiltonian path version of Ore’s 
 * J. A. Bondy and V. Chvátal, *A method in graph theory*, Discrete Math. 15 (1976).
 * O. Ore, *Note on Hamilton circuits*, Amer. Math. Monthly 67 (1960).
 * G. A. Dirac, *Some theorems on abstract graphs*, Proc. London Math. Soc. 2 (1952).
+* R. Diestel, *Graph Theory*, Corollary 10.2.2.
 -/
 
 public section
@@ -241,8 +242,7 @@ theorem isHamiltonian_of_dirac (hn : 3 ≤ Fintype.card V)
 end Hamiltonian
 
 /-- **Ore’s condition for a Hamiltonian path.** A nonempty graph on `n` vertices in which
-every distinct nonadjacent pair has degree sum at least `n - 1` has a Hamiltonian path.
-The universal-vertex reduction is as in Diestel, *Graph Theory*, Corollary 10.2.2. -/
+every distinct nonadjacent pair has degree sum at least `n - 1` has a Hamiltonian path. -/
 theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
     [DecidableEq V] [DecidableRel G.Adj]
     (h : ∀ u v, u ≠ v → ¬G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v + 1) :
@@ -252,6 +252,7 @@ theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
   · obtain ⟨v⟩ := ‹Nonempty V›
     have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp hn
     exact ⟨v, v, .nil, Walk.IsHamiltonian.of_subsingleton⟩
+  -- Adjoin a universal vertex as in Diestel, *Graph Theory*, Corollary 10.2.2.
   let H := G.map (Function.Embedding.inl : V ↪ V ⊕ Unit) ⊔ completeBipartiteGraph V Unit
   let : DecidableRel H.Adj := Classical.decRel _
   have hadj (u v : V) : H.Adj (.inl u) (.inl v) ↔ G.Adj u v := by
@@ -277,7 +278,9 @@ theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
     rcases w with v | ⟨⟩ <;> simp
   let e : G ≃g H.induce {w | w ≠ .inr ()} :=
     ⟨(Equiv.ofInjective Sum.inl Sum.inl_injective).trans (Equiv.subtypeEquivRight hrange),
-      fun {u v} ↦ hadj u v⟩
+      fun {u v} ↦ by
+        simpa only [induce_adj, Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
+          Equiv.ofInjective_apply] using hadj u v⟩
   exact ⟨e.symm a, e.symm b, q.map e.symm.toHom, hq.map e.symm.bijective⟩
 
 end SimpleGraph
