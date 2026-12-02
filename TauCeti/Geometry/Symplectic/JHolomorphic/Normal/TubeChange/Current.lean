@@ -39,9 +39,9 @@ as `a → 0`, uniformly over normal currents supported in a fixed compact set `K
   (`TauCeti.eventually_dsupport_lipschitzPushforward_normalDilationMap_subset_thickening`).
 
 Here `T (ω)` is read as the pushforward `id_# T` along the identity, a current on the same open
-set `Ω'` of `E × N` as `(g_a)_# T`. Statements proved for the currents of one fixed tube, such as
-those of the foliation by pseudoholomorphic normal discs, therefore hold in the limit for every
-tube with the same first jet.
+set `Ω'` of `E × N` as `(g_a)_# T`. So for currents supported in `K` with bounded masses and
+boundary masses, the weak limits on each test form are the same in the dilated coordinates of both
+tubes, and their supports agree up to an arbitrarily small thickening.
 
 The estimates are the homotopy estimate for pushforwards of normal currents
 (`Distribution.norm_lipschitzPushforward_sub_le`), applied to `g_a` and the identity: on `K` the
@@ -71,26 +71,6 @@ variable {E N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {Ω₀ Ω' : Opens (E × N)} {k : ℕ} {g : E × N → E × N} {Ω K : Set (E × N)}
 
 /-! ### The normal dilations near a compact set -/
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ N] in
-/-- If `g` is `Cⁿ` on an open set `Ω` containing `(z, 0)` for every `(z, W)` in a compact set `K`,
-then for small `a` the normal dilation `g_a` is `Cⁿ` on an open set containing `K`. -/
-private theorem eventually_exists_isOpen_contDiffOn_normalDilationMap {n : WithTop ℕ∞}
-    (hΩ : IsOpen Ω) (hg : ContDiffOn ℝ n g Ω) (hK : IsCompact K)
-    (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
-    ∀ᶠ a in 𝓝 (0 : ℝ), ∃ U, IsOpen U ∧ K ⊆ U ∧ ContDiffOn ℝ n (normalDilationMap g a) U := by
-  have hc : Continuous fun q : ℝ × (E × N) ↦ (q.2.1, q.1 • q.2.2) := by fun_prop
-  -- For small `a` the dilated points `(z, a W)` of `K` stay in `Ω`.
-  have hev := hK.eventually_forall_of_forall_eventually (x₀ := (0 : ℝ))
-    (P := fun a p ↦ (p.1, a • p.2) ∈ Ω) fun p hp ↦
-      hc.continuousAt.preimage_mem_nhds (hΩ.mem_nhds (by simpa using hKΩ p hp))
-  filter_upwards [hev] with a ha
-  have hlin : ContDiff ℝ n fun p : E × N ↦ (p.1, a • p.2) := by fun_prop
-  have hcomp : ContDiffOn ℝ n (fun p : E × N ↦ g (p.1, a • p.2))
-      ((fun p : E × N ↦ (p.1, a • p.2)) ⁻¹' Ω) :=
-    hg.comp hlin.contDiffOn fun _ hp ↦ hp
-  exact ⟨_, hΩ.preimage (by fun_prop), ha, (hcomp.fst.prodMk (hcomp.snd.const_smul a⁻¹)).congr
-    fun p _ ↦ normalDilationMap_apply g a p⟩
 
 variable (hΩ : IsOpen Ω) (hg₀ : ∀ z, (z, 0) ∈ Ω → g (z, 0) = (z, 0))
   (hg₁ : ∀ z, (z, 0) ∈ Ω → ∀ ξ, fderiv ℝ g (z, 0) (0, ξ) = (0, ξ)) (hK : IsCompact K)
@@ -197,27 +177,23 @@ theorem tendsto_lipschitzPushforward_normalDilationMap_sub (hg : ContDiffOn ℝ 
     (ω : 𝓓(Ω', (E × N) [⋀^Fin (k + 1)]→L[ℝ] F)) :
     Tendsto (fun i ↦ lipschitzPushforward (T i) (normalDilationMap g (a i)) ω -
       lipschitzPushforward (T i) id ω) l (𝓝 0) := by
-  set C : ℝ := 2 ^ (k + 1) * M * ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1 + 1)]→L[ℝ] F)‖ +
-    2 ^ k * M * ‖(ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1)]→L[ℝ] F)‖ with hCdef
-  refine Metric.tendsto_nhds.2 fun e he ↦ ?_
-  have hC : 0 < |C| + 1 := by positivity
-  filter_upwards [ha.eventually (eventually_norm_lipschitzPushforward_normalDilationMap_sub_le
-      hΩ hg₀ hg₁ hK hKΩ hg (Ω₀ := Ω₀) (Ω' := Ω') (F := F)
-      (div_pos he (mul_pos two_pos hC))), hT, hM]
-    with i hi ⟨hTn, hTΩ₀, hTK⟩ ⟨hMT, hMb⟩
-  rw [dist_zero_right]
-  refine (hi (T i) hTn hTΩ₀ hTK ω).trans_lt ?_
-  -- The bound is at most `e / (2 (|C| + 1))` times `C ≤ |C| + 1`.
-  have hle : 2 ^ (k + 1) * (mass (T i)).toReal *
+  -- The differences are `o` of the mass bound, which stays bounded.
+  refine (Asymptotics.isLittleO_one_iff ℝ).1 <| Asymptotics.IsLittleO.trans_isBigO
+    (g := fun i ↦ 2 ^ (k + 1) * (mass (T i)).toReal *
         ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1 + 1)]→L[ℝ] F)‖ +
       2 ^ k * (mass (T i ∘L extDerivCLM)).toReal *
-        ‖(ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1)]→L[ℝ] F)‖ ≤ |C| + 1 := by
-    refine le_trans ?_ ((le_abs_self C).trans (le_add_of_nonneg_right zero_le_one))
-    rw [hCdef]
+        ‖(ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1)]→L[ℝ] F)‖)
+    (Asymptotics.IsLittleO.of_bound fun c hc ↦ ?_) (IsBoundedUnder.isBigO_one ℝ ?_)
+  · filter_upwards [ha.eventually (eventually_norm_lipschitzPushforward_normalDilationMap_sub_le
+        hΩ hg₀ hg₁ hK hKΩ hg (Ω₀ := Ω₀) (Ω' := Ω') (F := F) hc), hT]
+      with i hi ⟨hTn, hTΩ₀, hTK⟩
+    exact (hi (T i) hTn hTΩ₀ hTK ω).trans (by gcongr; exact Real.le_norm_self _)
+  · refine isBoundedUnder_of_eventually_le (a := 2 ^ (k + 1) * M *
+        ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1 + 1)]→L[ℝ] F)‖ +
+      2 ^ k * M * ‖(ω : E × N →ᵇ (E × N) [⋀^Fin (k + 1)]→L[ℝ] F)‖) ?_
+    filter_upwards [hM] with i ⟨hMT, hMb⟩
+    rw [Real.norm_of_nonneg (by positivity)]
     gcongr
-  calc e / (2 * (|C| + 1)) * _ ≤ e / (2 * (|C| + 1)) * (|C| + 1) := by gcongr
-    _ = e / 2 := by field_simp
-    _ < e := half_lt_self he
 
 /-- **Weak transport of currents of degree zero under a first-jet identical change of tube.**
 Under the hypotheses of `TauCeti.eventually_norm_lipschitzPushforward_normalDilationMap_sub_le`,
@@ -230,26 +206,22 @@ theorem tendsto_lipschitzPushforward_normalDilationMap_sub_finZero
     (hM : ∀ᶠ i in l, (mass (T i)).toReal ≤ M) (ω : 𝓓(Ω', (E × N) [⋀^Fin 0]→L[ℝ] F)) :
     Tendsto (fun i ↦ lipschitzPushforward (T i) (normalDilationMap g (a i)) ω -
       lipschitzPushforward (T i) id ω) l (𝓝 0) := by
-  set C : ℝ := M * ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (0 + 1)]→L[ℝ] F)‖ with hCdef
-  refine Metric.tendsto_nhds.2 fun e he ↦ ?_
-  have hC : 0 < |C| + 1 := by positivity
-  filter_upwards [ha.eventually
-      (eventually_norm_lipschitzPushforward_normalDilationMap_sub_le_finZero
-      hΩ hg₀ hg₁ hK hKΩ hg (Ω₀ := Ω₀) (Ω' := Ω') (F := F)
-      (div_pos he (mul_pos two_pos hC))), hT, hM]
-    with i hi ⟨hTn, hTΩ₀, hTK⟩ hMT
-  rw [dist_zero_right]
-  refine (hi (T i) hTn hTΩ₀ hTK ω).trans_lt ?_
-  have hle : (mass (T i)).toReal *
-      ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (0 + 1)]→L[ℝ] F)‖ ≤ |C| + 1 := by
-    refine le_trans ?_ ((le_abs_self C).trans (le_add_of_nonneg_right zero_le_one))
-    rw [hCdef]
+  -- The differences are `o` of the mass bound, which stays bounded.
+  refine (Asymptotics.isLittleO_one_iff ℝ).1 <| Asymptotics.IsLittleO.trans_isBigO
+    (g := fun i ↦ (mass (T i)).toReal *
+      ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (0 + 1)]→L[ℝ] F)‖)
+    (Asymptotics.IsLittleO.of_bound fun c hc ↦ ?_) (IsBoundedUnder.isBigO_one ℝ ?_)
+  · filter_upwards [ha.eventually
+        (eventually_norm_lipschitzPushforward_normalDilationMap_sub_le_finZero
+        hΩ hg₀ hg₁ hK hKΩ hg (Ω₀ := Ω₀) (Ω' := Ω') (F := F) hc), hT]
+      with i hi ⟨hTn, hTΩ₀, hTK⟩
+    exact (hi (T i) hTn hTΩ₀ hTK ω).trans_eq <| by
+      rw [mul_assoc, Real.norm_of_nonneg (by positivity)]
+  · refine isBoundedUnder_of_eventually_le
+      (a := M * ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (0 + 1)]→L[ℝ] F)‖) ?_
+    filter_upwards [hM] with i hMT
+    rw [Real.norm_of_nonneg (by positivity)]
     gcongr
-  calc e / (2 * (|C| + 1)) * (mass (T i)).toReal *
-        ‖(extDerivCLM ω : E × N →ᵇ (E × N) [⋀^Fin (0 + 1)]→L[ℝ] F)‖
-      ≤ e / (2 * (|C| + 1)) * (|C| + 1) := by rw [mul_assoc]; gcongr
-    _ = e / 2 := by field_simp
-    _ < e := half_lt_self he
 
 /-- **The currents read in two first-jet identical tubes have the same weak limits.** Under the
 hypotheses of `TauCeti.tendsto_lipschitzPushforward_normalDilationMap_sub`, the values

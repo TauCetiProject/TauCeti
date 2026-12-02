@@ -46,6 +46,9 @@ zero set of a Seiberg–Witten section, is asymptotically the same in both tubes
 
 * `TauCeti.normalDilationMap_normalDilationMap`, `TauCeti.normalDilationMap_comp`: the dilations
   form an action of the multiplicative monoid, and conjugation respects composition for `a ≠ 0`.
+* `TauCeti.eventually_exists_isOpen_contDiffOn_normalDilationMap`: if `g` is `Cⁿ` on an open set
+  `Ω`, then for small `a` the dilations are `Cⁿ` on a neighbourhood of every compact set over the
+  zero section in `Ω`.
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen`: if `g` is `C^(i+1)`
   on an open set `Ω` and maps the zero section into itself, the `i`-th derivatives of the
   dilations converge to those of `g_N`, uniformly on compact sets over the zero section in `Ω`.
@@ -143,6 +146,26 @@ theorem normalLinearizationMap_eq_self {g : E × N → E × N} {p : E × N}
     (h₀ : g (p.1, 0) = (p.1, 0)) (h₁ : ∀ ξ, fderiv ℝ g (p.1, 0) (0, ξ) = (0, ξ)) :
     normalLinearizationMap g p = p := by
   simp [h₀, h₁]
+
+/-- **The normal dilations are smooth near a compact set.** If `g` is `Cⁿ` on an open set `Ω`
+containing `(z, 0)` for every `(z, W)` in a compact set `K`, then for small `a` the normal dilation
+`δ_a⁻¹ ∘ g ∘ δ_a` is `Cⁿ` on an open set containing `K`. -/
+theorem eventually_exists_isOpen_contDiffOn_normalDilationMap {g : E × N → E × N}
+    {Ω K : Set (E × N)} {n : WithTop ℕ∞} (hΩ : IsOpen Ω) (hg : ContDiffOn ℝ n g Ω)
+    (hK : IsCompact K) (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    ∀ᶠ a in 𝓝 (0 : ℝ), ∃ U, IsOpen U ∧ K ⊆ U ∧ ContDiffOn ℝ n (normalDilationMap g a) U := by
+  have hc : Continuous fun q : ℝ × (E × N) ↦ (q.2.1, q.1 • q.2.2) := by fun_prop
+  -- For small `a` the dilated points `(z, a W)` of `K` stay in `Ω`.
+  have hev := hK.eventually_forall_of_forall_eventually (x₀ := (0 : ℝ))
+    (P := fun a p ↦ (p.1, a • p.2) ∈ Ω) fun p hp ↦
+      hc.continuousAt.preimage_mem_nhds (hΩ.mem_nhds (by simpa using hKΩ p hp))
+  filter_upwards [hev] with a ha
+  have hlin : ContDiff ℝ n fun p : E × N ↦ (p.1, a • p.2) := by fun_prop
+  have hcomp : ContDiffOn ℝ n (fun p : E × N ↦ g (p.1, a • p.2))
+      ((fun p : E × N ↦ (p.1, a • p.2)) ⁻¹' Ω) :=
+    hg.comp hlin.contDiffOn fun _ hp ↦ hp
+  exact ⟨_, hΩ.preimage (by fun_prop), ha, (hcomp.fst.prodMk (hcomp.snd.const_smul a⁻¹)).congr
+    fun p _ ↦ normalDilationMap_apply g a p⟩
 
 /-! ### Convergence of the normal dilations -/
 
