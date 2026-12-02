@@ -37,9 +37,9 @@ that the extended operators form a continuous family of operators between fixed 
   continuously on `x ∈ S`. So do the extended operators
   `(ξ, v) ↦ D_{A x - w' ι} ξ + endTailL w χ ι (A x) (P x v)` when the weighted coefficients depend
   continuously on `x` in `L∞`
-  (`TauCeti.WeakDerivStep.continuous_coprod_endTailL_comp_piMap_rangeRestrict`). Their Fredholm
-  property and index are then locally constant on `S`, by
-  `ContinuousLinearMap.IsFredholm.eventually_isFredholm_and_index_eq`.
+  (`TauCeti.WeakDerivStep.continuous_coprod_endTailL_comp_piMap_rangeRestrict`). The parameters
+  in `S` where they are Fredholm then form a relatively open set, on which the index is locally
+  constant, by `ContinuousLinearMap.IsFredholm.eventually_isFredholm_and_index_eq`.
 * **The kernel bundle of the asymptotic operators.** If the asymptotic operators `A₀ x i` are
   Fredholm at `x₀` and continuous in `x`, then near `x₀` there are continuous parametrizations
   `P x i : ker A₀ x₀ i →L[ℝ] D`, injective with range `ker A₀ x i` wherever the kernel has the

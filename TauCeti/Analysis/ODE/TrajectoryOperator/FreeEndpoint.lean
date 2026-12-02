@@ -203,7 +203,7 @@ theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1
   ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p).mul_const ‖v‖).of_le
     (continuous_endTail hw hχ hA v).aestronglyMeasurable (.of_forall fun s ↦
       (norm_endTail_le hv ((htail s).trans (by gcongr; exact le_abs_self C))).trans
-        (le_abs_self _))
+        (Real.le_norm_self _))
 
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
 `χ` with `|χ| ≤ 1`, the weight grows at most like `δ |s| + c` and `‖A - A₀‖` decays like
