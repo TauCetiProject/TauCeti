@@ -43,9 +43,9 @@ and `D k = D (some (some k))`.
 
   `R[E, H, D k] ⧸ (I_SR + J) ≃ R[x, y] ⧸ (x y, (x - y) ^ n)`
 
-  (`TauCeti.Toric.facetRingSimplexCornerChopEquiv`), the cohomology ring of `ℂPⁿ` blown up at a
-  point. Since `x y = 0`, for `n ≥ 1` the second relation says `(-y) ^ n = -xⁿ`, the case `r = 0`,
-  `s = 1` of the power formula below: `Eⁿ = (-1)ⁿ⁻¹ Hⁿ`.
+  (`TauCeti.Toric.facetRingSimplexCornerChopEquiv`). For `n ≥ 1` this is the cohomology ring of
+  `ℂPⁿ` blown up at a point, and since `x y = 0` the second relation says `(-y) ^ n = -xⁿ`, the
+  case `r = 0`, `s = 1` of the power formula below: `Eⁿ = (-1)ⁿ⁻¹ Hⁿ`.
 * **The support class.** The class `-∑ j, c j D j` of the support constants is `a x - ε y`
   (`TauCeti.Toric.facetRingSimplexCornerChopEquiv_mk_neg_supportClass`), so the class
   `-2π ∑ j, c j D j` of the reduced symplectic form is `2π (a H - ε E)`: the pullback of the class
@@ -233,9 +233,9 @@ theorem linearRelationIdeal_simplex_cornerChop :
 
 /-! ### The facet ring -/
 
-/-- The ideal `(x y, (x - y) ^ n)` of `R[x, y]`, writing `x = X 0` and `y = X 1`. The quotient by it
-is the cohomology ring of `ℂPⁿ` blown up at a point, with `x` the pullback of the hyperplane class
-and `y` the class of the exceptional divisor. -/
+/-- The ideal `(x y, (x - y) ^ n)` of `R[x, y]`, writing `x = X 0` and `y = X 1`. For `n ≥ 1` the
+quotient by it is the cohomology ring of `ℂPⁿ` blown up at a point, with `x` the pullback of the
+hyperplane class and `y` the class of the exceptional divisor; for `n = 0` it is the zero ring. -/
 def simplexCornerChopIdeal (n : ℕ) : Ideal (MvPolynomial (Fin 2) R) :=
   Ideal.span {X 0 * X 1, (X 0 - X 1) ^ n}
 
@@ -356,9 +356,9 @@ private theorem simplexCornerChopFacetRingHom_mk (hε : 0 < ε) (hεa : ε < a)
 
 /-- **The facet ring of `ℂPⁿ` blown up at a point.** For `0 < ε < a`, the facet presentation ring
 of the simplex of size `a` in `ℝ^κ` with the corner `0` chopped at depth `ε` is
-`R[x, y] ⧸ (x y, (x - y) ^ #κ)`, the cohomology ring of `ℂPⁿ` blown up at a point, `n = #κ`. The
-generators `E = D none`, `H = D (some none)` and `D k = D (some (some k))` go to `y`, `x` and
-`x - y`. -/
+`R[x, y] ⧸ (x y, (x - y) ^ #κ)`; for `n = #κ ≥ 1` this is the cohomology ring of `ℂPⁿ` blown up at
+a point, and for `n = 0` both rings are zero. The generators `E = D none`, `H = D (some none)` and
+`D k = D (some (some k))` go to `y`, `x` and `x - y`. -/
 def facetRingSimplexCornerChopEquiv (hε : 0 < ε) (hεa : ε < a) :
     FacetRing ((Int.castAddHom ℝ).compLeft κ)
         (cornerChopNormal (simplexNormal κ) (Finset.univ.map .some))
