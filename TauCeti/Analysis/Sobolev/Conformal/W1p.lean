@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
+import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Measure.Haar.Prod
 
 /-!
@@ -50,7 +52,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `2 < p < ∞` (`TauCeti.ConformalSobolev.continuousValue_toW1p`), and it is the continuous
   representative of the value of every element: the first component of its `Lᵖ` jet agrees with
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
-  `W^{1,p}` implies uniform convergence of the continuous representatives.
+  `W^{1,p}` implies uniform convergence of the continuous representatives. The construction
+  follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
+  `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
+  representative is `TauCeti.ae_comp_eq_of_denseRange`.
 
 ## References
 
@@ -144,19 +149,23 @@ theorem norm_fderiv_le_two_mul_sqrt_mul_norm_orthonormalJet {z : ℝ × ℝ} (hz
 
 /-! ### Orthonormal jets of test sections -/
 
+/-- The orthonormal jet of a map that is `C¹` on `U` is continuous on `U`. -/
+theorem continuousOn_orthonormalJet (hρ : IsWeight U ρ) (hξ : ContDiffOn ℝ 1 ξ U) :
+    ContinuousOn (orthonormalJet ρ ξ) U := by
+  have hd := hξ.continuousOn_fderiv_of_isOpen hρ.isOpen le_rfl
+  have hs : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) U :=
+    hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
+  exact hξ.continuousOn.prodMk ((hs.smul (hd.clm_apply continuousOn_const)).prodMk
+    (hs.smul (hd.clm_apply continuousOn_const)))
+
 /-- The orthonormal jet of a test section is continuous. -/
 theorem continuous_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) :
     Continuous (orthonormalJet ρ ξ) := by
   obtain ⟨hξ2, -, hξU⟩ := mem_testSection_iff.1 hξ
-  have hd := hξ2.continuous_fderiv (by norm_num)
-  have hs : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) U :=
-    hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
-  refine ContinuousOn.continuous_of_tsupport_subset ?_ hρ.isOpen
-    ((closure_mono (support_orthonormalJet_subset ρ ξ)).trans
-      (closure_closure (s := Function.support ξ)).subset |>.trans hξU)
-  exact hξ2.continuous.continuousOn.prodMk
-    ((hs.smul (hd.clm_apply continuous_const).continuousOn).prodMk
-      (hs.smul (hd.clm_apply continuous_const).continuousOn))
+  exact (continuousOn_orthonormalJet hρ (hξ2.of_le (by norm_num)).contDiffOn)
+    |>.continuous_of_tsupport_subset hρ.isOpen
+      ((closure_mono (support_orthonormalJet_subset ρ ξ)).trans
+        (closure_closure (s := Function.support ξ)).subset |>.trans hξU)
 
 /-- A compact subset of `U` has finite area. -/
 theorem IsWeight.areaMeasure_lt_top (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
@@ -181,15 +190,6 @@ theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U
   rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hc.aestronglyMeasurable
     (support_orthonormalJet_subset ρ ξ)]
   exact MemLp.of_bound hc.aestronglyMeasurable M (Eventually.of_forall hM)
-
-/-- The orthonormal jet of a map that is `C¹` on `U` is continuous on `U`. -/
-theorem continuousOn_orthonormalJet (hρ : IsWeight U ρ) (hξ : ContDiffOn ℝ 1 ξ U) :
-    ContinuousOn (orthonormalJet ρ ξ) U := by
-  have hd := hξ.continuousOn_fderiv_of_isOpen hρ.isOpen le_rfl
-  have hs : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) U :=
-    hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
-  exact hξ.continuousOn.prodMk ((hs.smul (hd.clm_apply continuousOn_const)).prodMk
-    (hs.smul (hd.clm_apply continuousOn_const)))
 
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 
@@ -281,12 +281,8 @@ constant `K` such that every map `ξ` that is `C¹` on `U` satisfies, at every p
 
 `‖ξ z‖ ≤ K ‖(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)‖_{Lᵖ(ρ ds dt)}`,
 
-the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`. On the ball `B` of radius
-`r = c / √(ρ z)` about `z`, Morrey's bound with its scaling in the radius
-(`TauCeti.exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball`) bounds `ξ z` by
-`r ^ (-2 / p) ‖ξ‖_{Lᵖ(B)} + r ^ (1 - 2 / p) ‖Dξ‖_{Lᵖ(B)}`, and since `ρ` is comparable to `ρ z` on
-`B`, both terms are bounded by constants times the norm of the orthonormal jet: the powers of
-`ρ z` cancel. -/
+the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`. The constant `K` is uniform in `ξ` and
+in `z`. -/
 theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet [CompleteSpace V]
     (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0} (hp : 2 < p) :
     ∃ K : ℝ≥0, ∀ ξ : ℝ × ℝ → V, ContDiffOn ℝ 1 ξ U → ∀ z ∈ U,
@@ -336,9 +332,8 @@ theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet [CompleteS
         ENNReal.ofReal_mul (by positivity : 0 ≤ (c / s) ^ (1 - 2 / (p : ℝ)))]
       ring
     _ = ↑(M * (K₀ + K₁).toNNReal) * J := by
-      -- `ENNReal.ofReal x` is by definition the coercion of `x.toNNReal`.
-      rw [ENNReal.coe_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
-      rfl
+      rw [ENNReal.coe_mul, ← ENNReal.ofReal_add (by positivity) (by positivity),
+        ENNReal.coe_nnreal_eq (K₀ + K₁).toNNReal, Real.coe_toNNReal _ (by positivity)]
 
 /-! ### The Sobolev space -/
 
@@ -423,6 +418,20 @@ theorem denseRange_toW1p (hρ : IsWeight U ρ) : DenseRange (toW1p (V := V) p h�
   rw [DenseRange, Subtype.dense_iff, ← range_comp]
   exact (coe_W1p p hρ).subset
 
+/-- A closed subset of `W1p` containing the jets of all test sections is everything. -/
+@[elab_as_elim]
+theorem W1p_induction (hρ : IsWeight U ρ) {P : W1p V U ρ p → Prop} (hP : IsClosed {x | P x})
+    (h : ∀ ξ : testSection V U, P (toW1p p hρ ξ)) (x : W1p V U ρ p) : P x :=
+  (denseRange_toW1p p hρ).induction_on x hP h
+
+/-- A closed relation on `W1p` holding for the jets of all pairs of test sections holds for all
+pairs. -/
+theorem W1p_induction₂ (hρ : IsWeight U ρ) {P : W1p V U ρ p → W1p V U ρ p → Prop}
+    (hP : IsClosed {x : W1p V U ρ p × W1p V U ρ p | P x.1 x.2})
+    (h : ∀ ξ η : testSection V U, P (toW1p p hρ ξ) (toW1p p hρ η)) (x y : W1p V U ρ p) :
+    P x y :=
+  (denseRange_toW1p p hρ).induction_on₂ hP h x y
+
 end Space
 
 /-! ### The Sobolev embedding for `p > 2` -/
@@ -431,12 +440,8 @@ section Embedding
 
 /-- A test section, as a bounded continuous function on the plane. -/
 def testSectionToBCF : testSection V U →ₗ[ℝ] (ℝ × ℝ →ᵇ V) where
-  toFun ξ := BoundedContinuousFunction.ofNormedAddCommGroup (ξ : ℝ × ℝ → V)
-    (mem_testSection_iff.1 ξ.property).1.continuous
-    ((mem_testSection_iff.1 ξ.property).1.continuous.bounded_above_of_compact_support
-      (mem_testSection_iff.1 ξ.property).2.1).choose
-    ((mem_testSection_iff.1 ξ.property).1.continuous.bounded_above_of_compact_support
-      (mem_testSection_iff.1 ξ.property).2.1).choose_spec
+  toFun ξ := CompactlySupportedContinuousMap.toBoundedContinuousFunction
+    ⟨⟨ξ, (mem_testSection_iff.1 ξ.property).1.continuous⟩, (mem_testSection_iff.1 ξ.property).2.1⟩
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
 
@@ -472,8 +477,8 @@ variable (p) in
 `2 < p < ∞`: the continuous linear map from `W^{1,p}_0(U, V)` to the bounded continuous functions
 on the plane extending the inclusion of the test sections
 (`TauCeti.ConformalSobolev.continuousValue_toW1p`). It is the continuous representative of the
-value of an element (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). For `p ≤ 2` or
-`p = ∞` it is `0`, by the convention of `LinearMap.extendOfNorm`. -/
+value of an element (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). For `p ≤ 2` it is
+`0`, by the convention of `LinearMap.extendOfNorm`; the results here do not cover `p = ∞`. -/
 def continuousValue (hρ : HasBoundedGeometry U ρ) : W1p V U ρ p →L[ℝ] (ℝ × ℝ →ᵇ V) :=
   testSectionToBCF.extendOfNorm (toW1p p hρ.isWeight)
 
@@ -488,6 +493,12 @@ theorem continuousValue_toW1p (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt 
     (hρ.exists_norm_testSectionToBCF_le hp hpt) ξ
   exact h
 
+/-- The Sobolev embedding sends the jet of a test section to the test section, as a function. -/
+theorem coe_continuousValue_toW1p (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    (ξ : testSection V U) :
+    ⇑(continuousValue p hρ (toW1p p hρ.isWeight ξ)) = (ξ : ℝ × ℝ → V) := by
+  rw [continuousValue_toW1p hρ hp hpt, coe_testSectionToBCF]
+
 /-- **The continuous representative.** For a weight of bounded geometry and `2 < p < ∞`, the
 value of an element of `W^{1,p}_0(U, V)`, the first component of its `Lᵖ` jet, agrees almost
 everywhere with its image under the Sobolev embedding, a bounded continuous function. -/
@@ -495,20 +506,10 @@ theorem fst_ae_eq_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     (x : W1p V U ρ p) :
     ∀ᵐ z ∂(areaMeasure U ρ),
       ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = continuousValue p hρ x z := by
-  obtain ⟨y, hy, hlim⟩ := mem_closure_iff_seq_limit.1 (denseRange_toW1p p hρ.isWeight x)
-  choose ξ hξ using hy
-  have hx : Tendsto (fun n ↦ toW1p p hρ.isWeight (ξ n)) atTop (𝓝 x) := by
-    simpa only [hξ] using hlim
-  -- The jets converge in `Lᵖ`, so a subsequence converges almost everywhere.
-  obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((continuous_subtypeVal.tendsto x).comp hx)).exists_seq_tendsto_ae
-  -- Their continuous representatives converge uniformly, so pointwise.
-  have hT := (((continuousValue p hρ).continuous.tendsto x).comp hx).comp hmono.tendsto_atTop
-  filter_upwards [hns, ae_all_iff.2 fun n ↦ coeFn_jetLp p hρ.isWeight (ξ (ns n))] with z hz hzn
-  refine tendsto_nhds_unique ((continuous_fst.tendsto _).comp hz) ?_
-  refine (((continuous_eval_const z).tendsto _).comp hT).congr fun n ↦ ?_
-  simp only [Function.comp_apply, continuousValue_toW1p hρ hp hpt, coe_testSectionToBCF,
-    coe_toW1p, hzn n, orthonormalJet_apply]
+  refine ae_comp_eq_of_denseRange (denseRange_toW1p p hρ.isWeight) continuous_subtypeVal
+    (continuousValue p hρ).continuous continuous_fst (φ := id) (fun ξ ↦ ?_) x
+  filter_upwards [coeFn_jetLp p hρ.isWeight ξ] with z hz
+  simp only [coe_toW1p, hz, orthonormalJet_apply, id, coe_continuousValue_toW1p hρ hp hpt]
 
 end Embedding
 

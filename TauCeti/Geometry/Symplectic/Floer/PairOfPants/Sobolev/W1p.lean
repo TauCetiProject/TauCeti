@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 
 /-!
 # The Sobolev spaces `W^{1,p}` of the pair of pants and their Sobolev embedding
@@ -45,27 +46,6 @@ open scoped ENNReal
 
 namespace TauCeti.Floer
 
-/-- If `w'` is within `‖w‖ / 2` of a point `w` of positive norm, then `w'` has positive norm and the
-inverse squares of the two norms are within the factor `4` of each other. -/
-private theorem pos_and_inv_sq_norm_le_and_le {E : Type*} [SeminormedAddCommGroup E] {w w' : E}
-    (hw : 0 < ‖w‖) (h : ‖w' - w‖ ≤ ‖w‖ / 2) :
-    0 < ‖w'‖ ∧ (‖w'‖ ^ 2)⁻¹ ≤ 4 * (‖w‖ ^ 2)⁻¹ ∧ (‖w‖ ^ 2)⁻¹ ≤ 4 * (‖w'‖ ^ 2)⁻¹ := by
-  have h₁ : ‖w‖ / 2 ≤ ‖w'‖ := by
-    have := norm_sub_norm_le w w'
-    rw [norm_sub_rev] at this
-    linarith
-  have h₂ : ‖w'‖ ≤ 2 * ‖w‖ := by
-    have := norm_le_norm_add_norm_sub' w' w
-    linarith
-  have hw' : 0 < ‖w'‖ := (half_pos hw).trans_le h₁
-  refine ⟨hw', ?_, ?_⟩
-  · calc (‖w'‖ ^ 2)⁻¹ ≤ ((‖w‖ / 2) ^ 2)⁻¹ :=
-          inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) h₁ 2)
-      _ = 4 * (‖w‖ ^ 2)⁻¹ := by rw [div_pow, inv_div]; ring
-  · calc (‖w‖ ^ 2)⁻¹ ≤ ((‖w'‖ / 2) ^ 2)⁻¹ :=
-          inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) (by linarith) 2)
-      _ = 4 * (‖w'‖ ^ 2)⁻¹ := by rw [div_pow, inv_div]; ring
-
 /-- **The cylindrical weight of the pair of pants has bounded geometry**: the ball of radius
 `1 / (4 √(ρ z))` about a point `z` of `S = ℂ ∖ {0, 1}` lies in `S`, and on it the weight
 `ρ(w) = |w|⁻² + |w - 1|⁻²` stays within the factor `4` of `ρ z`. -/
@@ -96,10 +76,16 @@ theorem hasBoundedGeometry_cylindricalWeight :
       simpa only [endCenter_one] using
         inv_sqrt_cylindricalWeight_le_norm_sub_endCenter one (z := z)
           (by rw [endCenter_one]; exact h₁)
-    obtain ⟨hp₀, a₁, a₂⟩ := pos_and_inv_sq_norm_le_and_le (norm_pos_iff.2 h₀)
-      (by linarith : ‖w' - w‖ ≤ ‖w‖ / 2)
-    obtain ⟨hp₁, b₁, b₂⟩ := pos_and_inv_sq_norm_le_and_le (w := w - 1) (w' := w' - 1)
-      (norm_pos_iff.2 (sub_ne_zero.2 h₁)) (by rw [sub_sub_sub_cancel_right]; linarith)
+    have hw₀ : 0 < ‖w‖ := norm_pos_iff.2 h₀
+    have hw₁ : 0 < ‖w - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 h₁)
+    have hd₀ : ‖w' - w‖ ≤ ‖w‖ / 2 := by linarith
+    have hd₁ : ‖(w' - 1) - (w - 1)‖ ≤ ‖w - 1‖ / 2 := by rw [sub_sub_sub_cancel_right]; linarith
+    have := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hw₀ hd₀
+    have := inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half hw₀ hd₀
+    have := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half hw₁ hd₁
+    have := inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half hw₁ hd₁
+    have hp₀ := (half_pos hw₀).trans_le (half_norm_le_norm_of_norm_sub_le_half hd₀)
+    have hp₁ := (half_pos hw₁).trans_le (half_norm_le_norm_of_norm_sub_le_half hd₁)
     refine ⟨mem_thricePuncturedSphereReal_iff.2 ⟨norm_pos_iff.1 hp₀,
       sub_ne_zero.1 (norm_pos_iff.1 hp₁)⟩, ?_, ?_⟩ <;>
     · simp only [cylindricalWeight_apply, Complex.normSq_eq_norm_sq]

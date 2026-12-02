@@ -24,6 +24,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Topology.Compactness.Normed
+import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -856,17 +857,9 @@ theorem fst_ae_eq_of_forall_toJetClosure {X : Type*} [TopologicalSpace X]
     (h : ∀ ξ : S, (fun z ↦ ((toJetClosure p S ξ : Lp (V × V × V) p stripMeasure) z).1)
       =ᵐ[stripMeasure] fun z ↦ T (toJetClosure p S ξ) (φ z))
     (x : jetClosure p S) :
-    (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) := by
-  obtain ⟨ξ, hξ⟩ := exists_seq_tendsto_toJetClosure x
-  -- The jets converge in `Lᵖ`, so a subsequence converges almost everywhere.
-  obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((continuous_subtypeVal.tendsto x).comp hξ)).exists_seq_tendsto_ae
-  -- The functions `T` of the jets converge uniformly, so pointwise.
-  have hT' := ((hT.tendsto x).comp hξ).comp hmono.tendsto_atTop
-  filter_upwards [hns, ae_all_iff.2 fun n ↦ h (ξ (ns n))] with z hz hzn
-  refine tendsto_nhds_unique ((continuous_fst.tendsto _).comp hz) ?_
-  exact (((continuous_eval_const (φ z)).tendsto _).comp hT').congr
-    fun n ↦ (hzn n).symm
+    (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) :=
+  ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal hT continuous_fst
+    h x
 
 end JetLp
 
