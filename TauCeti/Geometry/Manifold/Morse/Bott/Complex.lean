@@ -267,8 +267,8 @@ theorem negOnePow_bottCorrespondenceExponent_mul (C E D : ι) :
 `(-1)^λ_D (-1)^λ_C = -(-1)^d_CD`. -/
 theorem negOnePow_rank_mul_negOnePow_rank (C D : ι) :
     (rank D : ℤ).negOnePow * (rank C : ℤ).negOnePow = -(bottDegreeShift rank C D).negOnePow := by
-  rw [← Int.negOnePow_add, ← Int.negOnePow_succ, Int.negOnePow_eq_iff, bottDegreeShift_def]
-  exact ⟨rank D, by ring⟩
+  rw [← neg_neg (rank C : ℤ).negOnePow, ← negOnePow_rank_mul_negOnePow_bottDegreeShift rank C D,
+    mul_neg, ← mul_assoc, Int.units_mul_self, one_mul]
 
 /-- The broken-face identity solved for the broken-face sign:
 `(-1)^λ_D (-1)^g_CD (-1)^g_CE (-1)^g_ED = -(-1)^s_CED`. -/
@@ -277,17 +277,10 @@ theorem negOnePow_rank_mul_negOnePow_bottCorrespondenceExponent_mul (C E D : ι)
         ((bottCorrespondenceExponent rank dim C E).negOnePow *
           (bottCorrespondenceExponent rank dim E D).negOnePow) =
       -(bottBrokenFaceExponent rank dim C E D).negOnePow := by
-  rw [← Int.negOnePow_add, ← Int.negOnePow_add, ← Int.negOnePow_add, ← Int.negOnePow_succ,
-    Int.negOnePow_eq_iff]
-  -- the exponents differ by an even number, by the broken-face parity identity
-  set a := bottTrajectoryDim rank dim C E
-  set b := bottTrajectoryDim rank dim E D
-  have h := (even_iff_two_dvd.2 (bottCorrespondenceExponent_add_modEq rank dim C E D).symm.dvd).add
-    (even_two_mul (bottCorrespondenceExponent rank dim C E +
-      bottCorrespondenceExponent rank dim E D - a - dim E * rank E))
-  convert h using 1
-  simp only [bottBrokenFaceExponent]
-  ring
+  rw [← neg_neg ((bottCorrespondenceExponent rank dim C E).negOnePow *
+      (bottCorrespondenceExponent rank dim E D).negOnePow),
+    ← negOnePow_bottCorrespondenceExponent_mul rank dim C E D, mul_neg, ← mul_assoc,
+    mul_comm (bottCorrespondenceExponent rank dim C D).negOnePow, Int.units_mul_self, one_mul]
 
 /-- The chain-degree shift of a correspondence between components whose negative-normal ranks
 differ by one vanishes. -/

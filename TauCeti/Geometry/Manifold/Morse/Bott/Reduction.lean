@@ -402,6 +402,22 @@ components emitting some trajectory and `0` on the others. It is lowered by the 
 noncomputable def emitValue (E : ι) : ℕ :=
   open scoped Classical in if ∀ D, B.pushforward E D = 0 then 0 else 1
 
+omit [DecidableEq ι] in
+/-- `TauCeti.BottChainData.emitValue` vanishes exactly on the components emitting no
+trajectories. -/
+@[simp]
+theorem emitValue_eq_zero_iff {E : ι} : B.emitValue E = 0 ↔ ∀ D, B.pushforward E D = 0 := by
+  rw [emitValue]
+  split_ifs with h <;> simp_all
+
+omit [DecidableEq ι] in
+/-- `TauCeti.BottChainData.emitValue` is `1` exactly on the components emitting some
+trajectory. -/
+@[simp]
+theorem emitValue_eq_one_iff {E : ι} : B.emitValue E = 1 ↔ ∃ D, B.pushforward E D ≠ 0 := by
+  rw [emitValue]
+  split_ifs with h <;> simp_all
+
 variable (hE : ∀ E, (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0)
 include hE
 
@@ -414,7 +430,8 @@ theorem pushforward_eq_zero_of_emitValue_le (C D : ι) (h : B.emitValue C ≤ B.
   by_cases hC : ∀ D, B.pushforward C D = 0
   · exact hC D
   · have hD : ¬∀ D', B.pushforward D D' = 0 := fun hD ↦ by
-      simp [emitValue, hC, hD] at h
+      rw [← emitValue_eq_zero_iff] at hC hD
+      omega
     exact (hE D).resolve_right hD C
 
 /-- **No higher transfer corrections.** If no component both receives and emits trajectories,

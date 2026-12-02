@@ -17,18 +17,22 @@ negative-normal ranks `0, 2, 0, 1`. Its finite Bott model
 (`TauCeti.BottChainData.fourComponentSphere`) has the homology of each component as chains, with
 the correspondences `C₃ → C₀`, `C₃ → N` and `S → C₀`.
 
-This file reduces Bott data `B` of geometric chains for this function to the finite model. The
-trajectories run only out of `S` and `C₃` and only into `C₀` and `N`: `S` is a local maximum and
-`C₃` is the top level, so nothing flows into them, while `C₀` is the bottom level and `N` is a local
-minimum, so nothing flows out of them. Hence no component both receives and emits trajectories,
-and the homological perturbation of `TauCeti.Geometry.Manifold.Morse.Bott.Reduction` introduces no
-higher transfer corrections: given contractions of the chains on the components onto their
-homology under which the pushforwards of `B` compress to those of the model, the transferred Bott
-data are exactly the finite model (`TauCeti.BottChainData.transfer_eq_fourComponentSphere`), and
-the total Bott differential of `B` on `∏_C M C` has a special contraction onto the Bott
-differential of the finite model (`TauCeti.BottChainData.fourComponentSphereReduction`). This is a
-contraction of ungraded endomorphisms: its compatibility with the total-degree grading of the Bott
-complexes is not established here.
+This file takes Bott data `B` with the ranks and dimensions of the sphere's components
+(`hrank`, `hdim`) whose pushforwards are assumed to vanish outside the expected trajectory
+pattern: nothing flows into `S` or `C₃` (`hreceive`) and nothing flows out of `C₀` or `N`
+(`hemit`). Geometrically this is the pattern of the trajectories of `f`, which motivates these
+hypotheses: `S` is a local maximum and `C₃` is the top level, while `C₀` is the bottom level and
+`N` is a local minimum. The file does not prove that Bott data of geometric chains satisfy them.
+
+Under these hypotheses no component both receives and emits trajectories, so the homological
+perturbation of `TauCeti.Geometry.Manifold.Morse.Bott.Reduction` introduces no higher transfer
+corrections. Given contractions of the chains on the components onto their homology under which
+the pushforwards of `B` compress to those of the model (`hcomp`), the transferred Bott data are
+exactly the finite model (`TauCeti.BottChainData.transfer_eq_fourComponentSphere`), and the total
+Bott differential of `B` on `∏_C M C` has a special contraction onto the Bott differential of the
+finite model (`TauCeti.BottChainData.fourComponentSphereReduction`). This is a contraction of
+ungraded endomorphisms: its compatibility with the total-degree grading of the Bott complexes is
+not established here.
 
 ## Main definitions
 
@@ -61,16 +65,18 @@ variable {R : Type*} [Ring R] {M : FourComponentSphereComponent → Type*}
 
 include hreceive hemit
 
-/-- No component both receives and emits trajectories. -/
+/-- Under `hreceive` and `hemit`, no component both receives and emits trajectories. -/
 private theorem receive_or_emit_eq_zero (E : FourComponentSphereComponent) :
     (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0 := by
   cases E <;> simp_all
 
 include hrank hdim hcomp
 
-/-- **The transferred Bott data of the four-component sphere are its finite model.** Since no
-component both receives and emits trajectories, the reduction introduces no higher transfer
-corrections, and the transferred pushforwards are the compressions of those of `B`. -/
+/-- **The transferred Bott data of the four-component sphere are its finite model.** If `B` has the
+sphere's ranks and dimensions, its pushforwards vanish outside the sphere's trajectory pattern
+(`hreceive`, `hemit`) and compress to those of the model under `c` (`hcomp`), then the transferred
+Bott data are the finite model: no component both receives and emits trajectories, so the
+reduction introduces no higher transfer corrections. -/
 theorem transfer_eq_fourComponentSphere : B.transfer c = fourComponentSphere R := by
   ext : 1
   · rw [transfer_rank, hrank, fourComponentSphere_rank]
@@ -80,10 +86,11 @@ theorem transfer_eq_fourComponentSphere : B.transfer c = fourComponentSphere R :
   · funext C D
     rw [B.transfer_pushforward_eq_comp c (B.receive_or_emit_eq_zero hreceive hemit), hcomp]
 
-/-- **The reduction of the four-component sphere to its finite model**: a special contraction of
-the total Bott differential of geometric chains on `∏_C M C` onto the Bott differential of the
-finite model. It is a contraction of ungraded endomorphisms; compatibility with the total-degree
-grading is not established here. -/
+/-- **The reduction of the four-component sphere to its finite model**: under the hypotheses of
+`TauCeti.BottChainData.transfer_eq_fourComponentSphere`, a special contraction of the total Bott
+differential of `B` on `∏_C M C` onto the Bott differential of the finite model. It is a
+contraction of ungraded endomorphisms; compatibility with the total-degree grading is not
+established here. -/
 noncomputable def fourComponentSphereReduction :
     LinearSpecialContraction B.differential (fourComponentSphere R).differential :=
   (B.reduction c B.emitValue
