@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Commutativity
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.RankTwo
 
 /-!
 # Examples of the local Hecke ring of `GL_n`
@@ -21,6 +22,9 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 * At `j = 0` the double coset is `K` itself.
 * In rank one, `η₁ = π` and `[K π⁻¹ K]` is the inverse of `[K π K]`: the inversion formula gives
   `T^{(1)} [K η₁⁻¹ K] = T^{(0)} = 1`.
+* In rank two over a nonarchimedean local field, `T² = T(ϖ²) + (q + 1) S` with
+  `T = [K diag(ϖ, 1) K]`, `T(ϖ²) = [K diag(ϖ², 1) K]` and `S = [K ϖ K]`. For residue field `𝔽₃` the
+  three double cosets are unions of `4`, `12` and `1` left cosets, and `4² = 12 + 4 · 1`.
 -/
 
 public section
@@ -74,3 +78,22 @@ example (π : Kˣ) :
           ⟨(minusculeDiag π 1 1)⁻¹, Submonoid.mem_top _⟩) 1 =
       single ℤ (minusculeCoset R π 1 0) 1 :=
   single_minusculeCoset_self_mul_single_inv ℤ π le_rfl
+
+-- `n = 2`: `T² = T(ϖ²) + (q + 1) S` over a nonarchimedean local field.
+example (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    {ϖ : 𝒪[L]} (hϖ : Irreducible ϖ) :
+    single ℤ (minusculeCoset 𝒪[L] (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 1) 1 *
+        single ℤ (minusculeCoset 𝒪[L] (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 1) 1 =
+      single ℤ (HeckeCoset.mk (integralGL 𝒪[L] L (Fin 2)) (integralGL 𝒪[L] L (Fin 2))
+          ⟨minusculeDiag (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 1 ^ 2,
+            Submonoid.mem_top _⟩) 1 +
+        single ℤ (minusculeCoset 𝒪[L] (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 2)
+          (Nat.card 𝓀[L] + 1 : ℤ) :=
+  single_minusculeCoset_two_one_mul_self ℤ hϖ rfl
+
+-- `n = 2`, `q = 3`: `T(ϖ²)` has `q² + q = 12` cosets.
+example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
+    (HeckeCoset.mk (integralGL R K (Fin 2)) (integralGL R K (Fin 2))
+      ⟨minusculeDiag π 2 1 ^ 2, Submonoid.mem_top _⟩).degree = 12 := by
+  rw [degree_mk_minusculeDiag_two_one_sq hϖ hπ, hq]
+  norm_num
