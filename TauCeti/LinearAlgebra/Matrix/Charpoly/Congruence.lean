@@ -62,7 +62,7 @@ theorem charpoly_map_eq_self_of_map_eq_smul_sub_one {O R n : Type*} [CommRing O]
   have hsub : (g - 1).charpoly = g.charpoly.comp (X + 1) := by
     simpa using g.charpoly_sub_scalar 1
   have hshift : ((g - 1).map σ).charpoly = (g - 1).charpoly := by
-    rw [charpoly_map, hsub, Polynomial.map_comp, hg, Polynomial.map_add, map_X, Polynomial.map_one]
+    simp [charpoly_map, hsub, Polynomial.map_comp, hg]
   have hrev_sub : ((g - 1).map σ).charpolyRev = (g - 1).charpolyRev :=
     (charpolyRev_eq_charpolyRev_iff rfl).mpr hshift
   have hmap_smul : (v • (g - 1)).map σ = v • (g - 1).map σ := by
@@ -101,7 +101,7 @@ theorem exists_det_one_sub_smul_eq_one_add_mul {O R k : Type*} [CommRing O] [Com
   have h_int : C.charpoly.reverse ∈ lifts (algebraMap O R) := by
     refine C.charpoly.reverse.lifts_iff_coeff_lifts.mpr fun i ↦
       (IsIntegralClosure.isIntegral_iff (A := O) (R := O)).mp ?_
-    simpa [reverse] using
+    simpa [coeff_reverse] using
       isIntegral_coeff_of_dvd _ _ (hF.pow _) C.charpoly_monic h_dvd _
   obtain ⟨Q, hQ⟩ := (mem_lifts _).mp h_int
   obtain ⟨w, hw⟩ : m ∣ Q.eval m - Q.eval 0 := by

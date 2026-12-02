@@ -24,7 +24,8 @@ permutation matrices over a possibly noncommutative star semiring are unitary. A
 transpose over any star semiring, and `Matrix.conjTranspose_mul_mul_mem_unitary` transfers
 unitarity along a possibly rectangular matrix whose conjugate transpose is a two-sided inverse.
 `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
-`Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`.
+`Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
+`a * v * v = v`, and `star v = v`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
 unitary matrices.
 
