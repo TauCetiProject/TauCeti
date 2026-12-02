@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Exponent
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 
 /-!
@@ -22,7 +22,8 @@ almost complex structure `TauCeti.zeroOneSobolevSections.almostComplexStructure 
 In every chart it acts on the chart data by multiplication by `i` in the model fibre `F`
 (`TauCeti.zeroOneSobolevSections.chartValueL_complexStructureL_ae`): it is the constant fibre map
 `TauCeti.SectionChartData.constMapL` of the reading
-`TauCeti.FiniteBundleAtlas.coord_tangentHom_smul`.
+`TauCeti.FiniteBundleAtlas.coord_tangentHom_smul`. It commutes with lowering the exponent
+(`TauCeti.zeroOneSobolevSections.zeroOneOfExponentLEL_complexStructureL`).
 
 ## Main definitions
 
@@ -134,6 +135,19 @@ theorem almostComplexStructure_apply (w : zeroOneSobolevSections A μ p k) :
 /-- The complex structure of Sobolev `(0,1)`-forms is continuous. -/
 theorem continuous_almostComplexStructure : Continuous (almostComplexStructure A μ p k) :=
   (complexStructureL A μ p k).continuous
+
+/-- **Lowering the exponent commutes with multiplication by `i`.** For `p ≤ q`, the `W^{k,p}`
+copy of the `(0,1)`-form `i • η` is `i` times the `W^{k,p}` copy of `η`. -/
+theorem zeroOneOfExponentLEL_complexStructureL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : zeroOneSobolevSections A μ q k) :
+    zeroOneOfExponentLEL A μ k hpq (complexStructureL A μ q k w) =
+      complexStructureL A μ p k (zeroOneOfExponentLEL A μ k hpq w) := by
+  refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun i ↦
+    (ae_image_tangentHom_iff A μ i).2 ?_)
+  filter_upwards [chartValueL_complexStructureL_ae w i,
+    chartValueL_complexStructureL_ae (zeroOneOfExponentLEL A μ k hpq w) i] with y h₁ h₂
+  rw [coe_zeroOneOfExponentLEL, SectionChartData.coeFn_chartValueL_ofExponentLEL, h₁, h₂,
+    coe_zeroOneOfExponentLEL, SectionChartData.coeFn_chartValueL_ofExponentLEL]
 
 end zeroOneSobolevSections
 

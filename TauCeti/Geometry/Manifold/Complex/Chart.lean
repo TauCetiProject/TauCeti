@@ -40,6 +40,8 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
 
 * `TauCeti.analyticAt_symm_trans`: on a complex curve, the transition between two charts of the
   maximal atlas is analytic at the coordinates of every point of both chart sources.
+* `TauCeti.exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas`: near a point in two chart
+  sources, the displacement in one chart is bounded by a constant times that in the other.
 * `TauCeti.deriv_symm_trans_ne_zero`: the derivative of such a transition vanishes nowhere.
 * `TauCeti.analyticAt_chart_comp_comp_symm`: a map holomorphic near `x` has an analytic
   representative in any charts of the maximal atlases at `x` and `f x`;
@@ -94,6 +96,19 @@ theorem analyticAt_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     AnalyticAt ℂ (e' ∘ e.symm) (e x) :=
   (differentiableOn_symm_trans he he').analyticAt <|
     (e.symm ≫ₕ e').open_source.mem_nhds (e.toPartialEquiv.mem_symm_trans_source hx hx')
+
+/-- Near a point `x` in two holomorphic charts, the norm of the displacement from `x` in one
+chart is bounded by a positive constant times the norm of the displacement in the other. -/
+theorem exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 x, ‖e y - e x‖ ≤ C * ‖e' y - e' x‖ := by
+  have hd := (analyticAt_symm_trans he' he hx' hx).differentiableAt.isBigO_sub
+  obtain ⟨C, hC, hbound⟩ := Asymptotics.isBigO_iff'.1 hd
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [(e'.continuousAt hx').tendsto.eventually hbound,
+    e'.open_source.mem_nhds hx'] with y hy hy'
+  simpa only [Function.comp_apply, e'.left_inv hy', e'.left_inv hx'] using hy
 
 /-- The derivative of a transition map between two charts of the maximal atlas vanishes nowhere:
 a transition map is a holomorphic injection of an open set. -/

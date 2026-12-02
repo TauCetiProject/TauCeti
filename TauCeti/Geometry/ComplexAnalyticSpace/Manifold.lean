@@ -268,35 +268,13 @@ theorem uliftMap_chartImmersion_comp_hom (x : X) :
     LocallyRingedSpace.uliftMap.{u} (chartImmersion I x) ≫ (toOver.{u} I X).hom =
       (closedAnalyticSubspace.toOver.{u} (⊥ : Ideal ((holomorphicStructureSheaf
         𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) (chartTargetOpens I x)).presheaf.obj (op ⊤)))).hom := by
-  have hnat : LocallyRingedSpace.uliftMap.{u} (chartImmersion I x) ≫
-      (locallyRingedSpace I X).ulift.{u}.toΓSpec =
-      (closedAnalyticSubspace (chartIdeal I x)).ulift.{u}.toΓSpec ≫
-        Spec.locallyRingedSpaceMap
-          (LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} (chartImmersion I x)).op) :=
-    identityToΓSpec.naturality _
-  have hconst : CommRingCat.ofHom
-      (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))) ≫
-        LocallyRingedSpace.Γ.map (chartImmersion I x).op =
-      CommRingCat.ofHom (closedAnalyticSubspace.constRingHom (chartIdeal I x)) := by
-    ext c
-    exact chartImmersion_c_app_top_algebraMap I x c
-  have hring : CommRingCat.ofHom
-      (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))).ulift ≫
-        ((locallyRingedSpace I X).uliftΓIso.{u}).inv ≫
-          LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} (chartImmersion I x)).op =
-      CommRingCat.ofHom (closedAnalyticSubspace.constRingHom (chartIdeal I x)).ulift ≫
-        ((closedAnalyticSubspace (chartIdeal I x)).uliftΓIso.{u}).inv := by
-    -- The constant functions are typed through the sections of the structure sheaf, and the
-    -- universe lift of the global sections through `Γ`; the two agree only up to unfolding.
-    erw [LocallyRingedSpace.uliftΓIso_inv_comp_Γ_map_uliftMap]
-    exact congrArg (· ≫ ((closedAnalyticSubspace (chartIdeal I x)).uliftΓIso.{u}).inv)
-      ((CommRingCat.uliftFunctor.{u}.map_comp _ _).symm.trans
-        (congrArg CommRingCat.uliftFunctor.{u}.map hconst))
   rw [toOver_hom, closedAnalyticSubspace.toOver_hom]
-  -- As above, the structure morphisms are typed only up to unfolding `Γ`.
-  erw [reassoc_of% hnat, ← Spec.locallyRingedSpaceMap_comp, Category.assoc, hring]
-  -- The two sides now differ only in how the global sections of the local model are typed.
-  rfl
+  -- `CommRingCat.ofHom φ.ulift` is the image of `CommRingCat.ofHom φ` under
+  -- `CommRingCat.uliftFunctor` (`CommRingCat.uliftFunctor_map_hom`).
+  exact LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap (chartImmersion I x)
+    (CommRingCat.ofHom (closedAnalyticSubspace.constRingHom (chartIdeal I x)))
+    (CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))))
+    (by ext c; exact chartImmersion_c_app_top_algebraMap I x c)
 
 /-- **The chart at `x` over `Spec (ULift ℂ)`.** The universe lift of the open immersion of the chart
 at `x` (`chartImmersion`), as a morphism over `Spec (ULift ℂ)` from the local model of the zero
@@ -318,28 +296,12 @@ theorem chartImmersionOver_left (x : X) :
 finite-dimensional complex manifold without boundary is isomorphic over `Spec (ULift ℂ)` to the
 local model of the zero ideal on an open subset of `ℂⁿ`, through the chart at that point. -/
 theorem isComplexAnalyticSpace_toOver : IsComplexAnalyticSpace (toOver.{u} I X) := by
-  refine (isComplexAnalyticSpace_iff _).mpr fun ⟨(x : X)⟩ ↦ ?_
-  let F : (closedAnalyticSubspace.toOver.{u} (chartIdeal I x)).left ⟶ (toOver.{u} I X).left :=
-    LocallyRingedSpace.uliftMap.{u} (chartImmersion I x)
-  have hF : LocallyRingedSpace.IsOpenImmersion F :=
-    inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-      (LocallyRingedSpace.uliftMap.{u} (chartImmersion I x)))
-  let W : Opens (toOver.{u} I X).left := ⟨Set.range F.base, hF.base_open.isOpen_range⟩
-  let R := (toOver.{u} I X).left.ofRestrict W.isOpenEmbedding
-  have hR : Set.range R.base = Set.range F.base := Subtype.range_coe
+  refine (isComplexAnalyticSpace_iff_exists_isOpenImmersion _).mpr fun ⟨(x : X)⟩ ↦ ?_
   obtain ⟨z, hz⟩ := mem_range_chartImmersion I x
-  let e : (toOver.{u} I X).left.restrict W.isOpenEmbedding ≅
-      (closedAnalyticSubspace.toOver.{u} (chartIdeal I x)).left :=
-    LocallyRingedSpace.isoOfSheafedSpaceIso
-      (SheafedSpace.isoMk (PresheafedSpace.IsOpenImmersion.isoOfRangeEq R.toHom F.toHom hR))
-  have he : e.hom ≫ F = R :=
-    LocallyRingedSpace.Hom.ext' (PresheafedSpace.IsOpenImmersion.lift_fac F.toHom R.toHom hR.le)
-  refine ⟨W, ⟨ULift.up z, congrArg ULift.up hz⟩, _, chartTargetOpens I x, chartIdeal I x,
-    Submodule.fg_bot, ⟨Over.isoMk e ?_⟩⟩
-  -- Unfold the structure morphisms of the two objects of `Over.mk` and of the local model.
-  change e.hom ≫ (closedAnalyticSubspace.toOver.{u} (chartIdeal I x)).hom = R ≫ (toOver.{u} I X).hom
-  rw [← uliftMap_chartImmersion_comp_hom I X x]
-  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ (toOver.{u} I X).hom) he)
+  exact ⟨_, chartTargetOpens I x, chartIdeal I x, Submodule.fg_bot, chartImmersionOver I X x,
+    inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
+      (LocallyRingedSpace.uliftMap.{u} (chartImmersion I x))),
+    ULift.up z, congrArg ULift.up hz⟩
 
 end TauCeti.holomorphicStructureSheaf
 
