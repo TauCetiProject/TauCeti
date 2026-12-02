@@ -152,6 +152,16 @@ noncomputable def signedMorseCohomologyCoeffMap (n : ℕ) :
   HomologicalComplex.homologyMap (hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ) n ≫
     ((ModuleCat.restrictScalars φ).mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app _
 
+/-- The change of coefficients is the map induced on cohomology by the cochain map
+`signedMorseCochainComplexCoeffMap`, followed by the identification of the cohomology of the
+restriction of scalars of `C^*_M(f; S)` with the restriction of scalars of its cohomology. -/
+theorem signedMorseCohomologyCoeffMap_apply {n : ℕ}
+    (y : (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology n) :
+    hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq φ n y =
+      ((ModuleCat.restrictScalars φ).mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app _
+        (HomologicalComplex.homologyMap (hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ) n y) :=
+  (rfl)
+
 /-- **Change of coefficients on classes.** If the cocycle `z'` with coefficients in `S` is the
 cocycle `z` with coefficients in `R` composed with `φ`, the change of coefficients sends the class
 of `z` to the class of `z'`. -/
@@ -302,32 +312,17 @@ theorem signedMorseBockstein_homologyπ {i j : ℕ} (hij : i + 1 = j)
     ((hX.shortExact_signedMorseBocksteinShortComplex hsq n).moduleCat_δ_homologyπ i j hij _ a
       (ha.trans h₂.symm) b hb)
 
-/-- The identification of the cohomology of the restriction of scalars of `C^*_M(f; ℤ/n)` with the
-restriction of scalars of its cohomology, as a linear equivalence of abelian groups. -/
-private noncomputable abbrev restrictScalarsHomologyEquiv (i : ℕ) :=
-  ((Functor.mapHomologicalComplexCompHomologyFunctorIso
-    (ModuleCat.restrictScalars.{u} (Int.castRingHom (ZMod n))) (ComplexShape.up ℕ) i).app
-      (hX.signedMorseCochainComplex 𝔬 hf (ZMod n) hsq)).toLinearEquiv
-
-omit [NeZero n] in
-/-- The change of coefficients modulo `n` is the map induced by the reduction, followed by the
-identification `restrictScalarsHomologyEquiv`. -/
-private theorem signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv {i : ℕ}
-    (y : (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology i) :
-    hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod n)) i y =
-      restrictScalarsHomologyEquiv hsq n i
-        (HomologicalComplex.homologyMap (hX.signedMorseBocksteinShortComplex 𝔬 hf hsq n).g i y) :=
-  rfl
-
-/-- The Bockstein map is the connecting map after the inverse of the identification
-`restrictScalarsHomologyEquiv`. -/
-private theorem signedMorseBockstein_eq_δ {i j : ℕ} (hij : i + 1 = j)
+/-- The Bockstein map is the connecting map of the Bockstein sequence after the identification of
+the restriction of scalars of the cohomology of `C^*_M(f; ℤ/n)` with the cohomology of its
+restriction of scalars. -/
+theorem signedMorseBockstein_eq_δ {i j : ℕ} (hij : i + 1 = j)
     (x : (ModuleCat.restrictScalars (Int.castRingHom (ZMod n))).obj
       ((hX.signedMorseCochainComplex 𝔬 hf (ZMod n) hsq).homology i)) :
     hX.signedMorseBockstein 𝔬 hf hsq n i j hij x =
       (hX.shortExact_signedMorseBocksteinShortComplex hsq n).δ i j hij
-        ((restrictScalarsHomologyEquiv hsq n i).symm x) :=
-  rfl
+        ((Functor.mapHomologicalComplexCompHomologyFunctorIso
+          (ModuleCat.restrictScalars (Int.castRingHom (ZMod n))) _ i).inv.app _ x) :=
+  (rfl)
 
 /-- **Exactness at `H^i_M(f; ℤ)` after multiplication by `n`.** An integral class reduces to zero
 modulo `n` exactly when it is divisible by `n`. -/
@@ -337,12 +332,14 @@ theorem signedMorseCohomologyCoeffMap_eq_zero_iff {i : ℕ}
       ∃ y', n • y' = y := by
   have hex := (ShortComplex.moduleCat_exact_iff _).1
     ((hX.shortExact_signedMorseBocksteinShortComplex hsq n).homology_exact₂ i)
-  rw [signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv]
+  rw [signedMorseCohomologyCoeffMap_apply]
   constructor
   · intro h
-    obtain ⟨y', hy'⟩ := hex y ((LinearEquiv.map_eq_zero_iff _).1 h)
+    obtain ⟨y', hy'⟩ := hex y ((ModuleCat.mono_iff_injective _).1 inferInstance
+      (h.trans (map_zero _).symm))
     exact ⟨y', (homologyMap_signedMorseBocksteinShortComplex_f_apply hsq n y').symm.trans hy'⟩
   · rintro ⟨y', rfl⟩
+    refine (congrArg _ ?_).trans (map_zero _)
     rw [← homologyMap_signedMorseBocksteinShortComplex_f_apply, ← ModuleCat.comp_apply,
       ← HomologicalComplex.homologyMap_comp, ShortComplex.zero,
       HomologicalComplex.homologyMap_zero]
@@ -361,11 +358,11 @@ theorem signedMorseBockstein_eq_zero_iff {i j : ℕ} (hij : i + 1 = j)
     obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).1 (hS.homology_exact₃ i j hij) _
       ((signedMorseBockstein_eq_δ hsq n hij x).symm.trans h)
     refine ⟨y, ?_⟩
-    rw [signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv, hy,
-      LinearEquiv.apply_symm_apply]
+    rw [signedMorseCohomologyCoeffMap_apply]
+    exact (congrArg _ hy).trans (Iso.inv_hom_id_app_apply _ _ _)
   · rintro ⟨y, rfl⟩
-    rw [signedMorseBockstein_eq_δ, signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv,
-      LinearEquiv.symm_apply_apply, ← ModuleCat.comp_apply, hS.comp_δ]
+    rw [signedMorseBockstein_eq_δ, signedMorseCohomologyCoeffMap_apply, Iso.hom_inv_id_app_apply,
+      ← ModuleCat.comp_apply, hS.comp_δ]
     simp
 
 /-- **Exactness at `H^j_M(f; ℤ)` before multiplication by `n`.** The Bocksteins of classes modulo
@@ -382,8 +379,9 @@ theorem exists_signedMorseBockstein_eq_iff {i j : ℕ} (hij : i + 1 = j)
   · intro h
     obtain ⟨x, hx⟩ := (ShortComplex.moduleCat_exact_iff _).1 (hS.homology_exact₁ i j hij) y
       ((homologyMap_signedMorseBocksteinShortComplex_f_apply hsq n y).trans h)
-    refine ⟨restrictScalarsHomologyEquiv hsq n i x, ?_⟩
-    rw [signedMorseBockstein_eq_δ, LinearEquiv.symm_apply_apply]
+    refine ⟨(Functor.mapHomologicalComplexCompHomologyFunctorIso
+      (ModuleCat.restrictScalars (Int.castRingHom (ZMod n))) _ i).hom.app _ x, ?_⟩
+    rw [signedMorseBockstein_eq_δ, Iso.hom_inv_id_app_apply]
     exact hx
 
 end Bockstein
