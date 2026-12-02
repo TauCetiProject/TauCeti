@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+
+/-!
+# Squarefree congruences on integral finite adeles
+
+Reduction of an integral adele at a place has kernel the completion of the corresponding prime
+ideal. Thus congruence modulo a squarefree product of primes can be tested in the individual
+residue fields.
+-/
+
+public section
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open FiniteAdeleRing
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
+  [Algebra R K] [IsFractionRing R K]
+
+/-- An integral adele lies in the completed prime ideal precisely when its local residue is zero. -/
+theorem residue_integralProj_eq_zero_iff (v : HeightOneSpectrum R) (x : integralAdeles R K) :
+    IsLocalRing.residue _ (integralProj K v x) = 0 ↔ x ∈ completedIdeal K v.asIdeal := by
+  have hzero (y : integralAdeles R K) (hy : y ∈ completedIdeal K v.asIdeal) :
+      IsLocalRing.residue _ (integralProj K v y) = 0 := by
+    rw [IsLocalRing.residue_eq_zero_iff, ← pow_one (IsLocalRing.maximalIdeal _),
+      v.mem_maximalIdeal_pow_iff, coe_integralProj_apply]
+    exact valued_le_of_mem_completedIdeal (by rw [pow_one]) hy
+  refine ⟨fun hx ↦ ?_, hzero x⟩
+  -- Replace the adele modulo the completed ideal by a diagonal integer, whose residue is known.
+  obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal v.ne_bot x
+  have hdiag : integralProj K v (algebraMap R (integralAdeles R K) r) =
+      algebraMap R (v.adicCompletionIntegers K) r := by
+    apply Subtype.ext
+    rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
+      FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
+      v.algebraMap_adicCompletionIntegers_apply (K := K)]
+  have he := hzero _ hr
+  rw [map_sub, map_sub, hx, zero_sub, neg_eq_zero, hdiag] at he
+  have hr' : r ∈ v.asIdeal := by
+    simpa only [map_zero, sub_zero] using
+      (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K) (x := r) (y := 0)).mp
+        (by simpa only [map_zero] using he)
+  simpa using add_mem hr (algebraMap_mem_completedIdeal (K := K) hr')
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+/-- An integral adele belongs to the completion of a squarefree product of prime ideals
+if and only if its residue at each specified place is zero. -/
+theorem mem_completedIdeal_prod_asIdeal_iff {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Field K] [Algebra R K] [IsFractionRing R K] (S : Finset (HeightOneSpectrum R))
+    (x : integralAdeles R K) :
+    x ∈ completedIdeal K (∏ v ∈ S, v.asIdeal) ↔
+      ∀ v ∈ S, IsLocalRing.residue _ (integralProj K v x) = 0 := by
+  rw [completedIdeal_prod_eq_iInf K (fun v _ w _ hvw ↦ v.isCoprime_of_ne w hvw)]
+  simp only [Submodule.mem_iInf, HeightOneSpectrum.residue_integralProj_eq_zero_iff]
+
+end IsDedekindDomain.FiniteAdeleRing
