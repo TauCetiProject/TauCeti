@@ -20,7 +20,9 @@ The composition maps choose sections of trivial fibrations, following
 `SSet.rightMappingSpace.postcomp` for the right-fibration construction and its left-fibration
 dual. These sections are chosen independently; any other section gives a homotopic map.
 
-For a quasicategory base, these maps detect terminal and initial vertices of `E`.
+When the projection from the slice over (coslice under) a vertex of `E` is a right (left)
+fibration, as over a quasicategory base, these maps detect whether the vertex is terminal
+(initial).
 Taking `q` to be a diagram's slice or coslice projection gives composition with cones and
 cocones and the mapping-space criteria for limits and colimits.
 
@@ -259,12 +261,13 @@ theorem exists_homotopy_postcomp
   exact nonempty_homotopy_comp_section_comp (postcompSpace.rlp_src q y c)
     _ s (section_ _) hs (IsSplitEpi.id _)
 
-/-- For a right fibration over a quasicategory, composition with a vertex detects
-whether that vertex is terminal: all the induced maps to the base fibres must be
-weak homotopy equivalences. -/
-theorem isTerminalVertex_iff_forall_isWeakHomotopyEquivalence_postcomp [Quasicategory C] :
+/-- For a right fibration `q : E ⟶ C` and a vertex `c` whose slice projection `E_{/c} ⟶ E` is a
+right fibration, composition with `c` detects whether `c` is terminal: all the induced maps to
+the fibres of `q` must be weak homotopy equivalences. The hypothesis on the slice projection
+holds when `C`, and hence `E`, is a quasicategory. -/
+theorem isTerminalVertex_iff_forall_isWeakHomotopyEquivalence_postcomp
+    [RightFibration (π (yonedaEquiv.symm c))] :
     E.IsTerminalVertex c ↔ ∀ y : C _⦋0⦌, IsWeakHomotopyEquivalence (postcomp q y c) := by
-  have : Quasicategory E := quasicategory_of_innerFibration q
   rw [isTerminalVertex_iff_rlp_monomorphisms_π,
     RightFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
   refine forall_isWeaklyContractible_fiber_iff q (π (yonedaEquiv.symm c))
@@ -466,12 +469,13 @@ theorem exists_homotopy_precomp
   exact nonempty_homotopy_comp_section_comp (precompSpace.rlp_src q c y)
     _ s (section_ _) hs (IsSplitEpi.id _)
 
-/-- For a left fibration over a quasicategory, composition with a vertex detects
-whether that vertex is initial: all the induced maps to the base fibres must be
-weak homotopy equivalences. -/
-theorem isInitialVertex_iff_forall_isWeakHomotopyEquivalence_precomp [Quasicategory C] :
+/-- For a left fibration `q : E ⟶ C` and a vertex `c` whose coslice projection `E_{c/} ⟶ E` is a
+left fibration, composition with `c` detects whether `c` is initial: all the induced maps to
+the fibres of `q` must be weak homotopy equivalences. The hypothesis on the coslice projection
+holds when `C`, and hence `E`, is a quasicategory. -/
+theorem isInitialVertex_iff_forall_isWeakHomotopyEquivalence_precomp
+    [LeftFibration (π (yonedaEquiv.symm c))] :
     E.IsInitialVertex c ↔ ∀ y : C _⦋0⦌, IsWeakHomotopyEquivalence (precomp q c y) := by
-  have : Quasicategory E := quasicategory_of_innerFibration q
   rw [isInitialVertex_iff_rlp_monomorphisms_π,
     LeftFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
   refine forall_isWeaklyContractible_fiber_iff q (π (yonedaEquiv.symm c))
