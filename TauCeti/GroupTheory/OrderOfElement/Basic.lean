@@ -59,6 +59,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
+* `Nat.Coprime.dvd_orderOf_pow`, and its additive counterpart: a divisor of the order still
+  divides the order of a power with coprime exponent.
 * `IsOfFinOrder.dvd_orderOf_pow_iff`, and its additive counterpart: divisibility of the order of
   a power as non-divisibility of its exponent by a prime power at each prime of `f`.
 * `IsConj.orderOf_eq`, and its additive counterpart: conjugate elements of a monoid have the same
@@ -149,6 +151,15 @@ theorem Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one {M : Type*} [Monoid M] {p n
   rw [ne_eq, ← orderOf_dvd_iff_pow_eq_one, hj, Nat.pow_dvd_pow_iff_le_right hp.one_lt] at hne
   rw [hj]
   exact pow_dvd_pow p (by omega)
+
+/-- A divisor of the order of `g` still divides the order of `g ^ k` if it is coprime to `k`. -/
+@[to_additive /-- A divisor of the additive order of `g` still divides the order of `k • g` if
+it is coprime to `k`. -/]
+theorem Nat.Coprime.dvd_orderOf_pow {G : Type*} [Monoid G] {g : G} {f k : ℕ}
+    (hk : f.Coprime k) (hf : f ∣ orderOf g) : f ∣ orderOf (g ^ k) := by
+  have h : orderOf g ∣ k * orderOf (g ^ k) :=
+    orderOf_dvd_of_pow_eq_one (by rw [pow_mul, pow_orderOf_eq_one])
+  exact hk.dvd_of_dvd_mul_left (hf.trans h)
 
 namespace IsOfFinOrder
 
