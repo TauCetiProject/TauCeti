@@ -262,8 +262,10 @@ theorem majorizes_iff_prefixSum (x y : Fin n → M) :
 the dominance order. -/
 theorem majorizes_iff_dominates (x y : Fin n → M) :
     Majorizes x y ↔ Dominates (x ∘ Tuple.sortDesc x) (y ∘ Tuple.sortDesc y) := by
-  simp only [majorizes_iff_prefixSum, dominates_iff_forall_prefixSum_le, Function.comp_apply,
-    Equiv.sum_comp, and_comm, eq_comm]
+  rw [majorizes_iff_prefixSum, dominates_iff_forall_prefixSum_le, and_comm]
+  -- The totals of the rearrangements are the totals of `x` and `y`, in the other order.
+  simp only [Function.comp_apply, Equiv.sum_comp]
+  exact and_congr_left' eq_comm
 
 end Ordered
 
@@ -293,8 +295,8 @@ theorem majorizes_const_sum_div_card {K : Type*} [Semifield K] [LinearOrder K]
   have hcard : (0 : K) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
   refine ⟨by simp [sum_const, card_univ, nsmul_eq_mul, mul_div_cancel₀ _ hcard.ne'], fun i ↦ ?_⟩
   have h := nsmul_sum_le_card_nsmul_maxSubsetSum i b
-  rw [maxSubsetSum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀ hcard]
-  simpa [nsmul_eq_mul, mul_comm] using h
+  rw [maxSubsetSum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀' hcard]
+  rwa [nsmul_eq_mul, nsmul_eq_mul] at h
 
 end Majorizes
 
