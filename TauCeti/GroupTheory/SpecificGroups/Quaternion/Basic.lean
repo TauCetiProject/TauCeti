@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Quaternion-group infrastructure
@@ -49,6 +50,7 @@ form used by its explicit Dixon-prime certificate.
 * `TauCeti.quaternionRotations`: the cyclic subgroup consisting of the elements `a i`.
 * `TauCeti.quaternionRotationsMulEquiv`: its coordinate equivalence with
   `Multiplicative (ZMod (2 * n))`.
+* `TauCeti.quaternionQuotientEquiv`: the quotient identification with `Multiplicative (ZMod 2)`.
 
 ## Main results
 
@@ -255,6 +257,28 @@ theorem coe_quaternionRotationsMulEquiv_symm (i : Multiplicative (ZMod (2 * n)))
 /-- The rotation subgroup is cyclic, `Multiplicative (ZMod (2 * n))` being so. -/
 instance isCyclic_quaternionRotations (n : ℕ) : IsCyclic (quaternionRotations n) :=
   isCyclic_of_surjective _ (quaternionRotationsMulEquiv n).symm.surjective
+
+/-- The quotient of `QuaternionGroup n` by its rotation subgroup is `Multiplicative (ZMod 2)`,
+via the coset parity homomorphism. -/
+noncomputable def quaternionQuotientEquiv (n : ℕ) :
+    QuaternionGroup n ⧸ quaternionRotations n ≃* Multiplicative (ZMod 2) :=
+  QuotientGroup.quotientKerEquivOfSurjective (quaternionCosetParity n)
+    (quaternionCosetParity_surjective n)
+
+/-- On a coset representative `g`, `TauCeti.quaternionQuotientEquiv` is the coset parity of `g`. -/
+@[simp]
+theorem quaternionQuotientEquiv_mk (n : ℕ) (g : QuaternionGroup n) :
+    quaternionQuotientEquiv n (g : QuaternionGroup n ⧸ quaternionRotations n) =
+      quaternionCosetParity n g :=
+  TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ g
+
+/-- Under `(quaternionQuotientEquiv n).symm`, the nontrivial residue `ofAdd 1` maps to the coset of
+`xa 0`. -/
+@[simp]
+theorem quaternionQuotientEquiv_symm_ofAdd_one (n : ℕ) :
+    (quaternionQuotientEquiv n).symm (Multiplicative.ofAdd 1) =
+      ((QuaternionGroup.xa 0 : QuaternionGroup n) : QuaternionGroup n ⧸ quaternionRotations n) :=
+  (MulEquiv.symm_apply_eq _).2 (by simp)
 
 /-- The quaternion group of order eight has exponent four. -/
 @[simp]

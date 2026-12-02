@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Cohomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.FiniteCyclic
 
 /-!
