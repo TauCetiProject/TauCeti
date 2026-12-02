@@ -90,18 +90,13 @@ theorem intCast_mem_orbitMarks_thickLetters_iff_of_snd_snd_ne_one
       (i : ZMod N) ∈ orbitMarks N y.1 φ.1 S ∧
         ((i : ZMod 2) = 1 ↔ y.2.2 = 1) := by
   rw [intCast_mem_orbitMarks_thickLetters_iff hN]
-  have hbit : φ.2.2.toAdd = 1 := ZMod.ne_zero_iff_eq_one.mp
-    ((not_congr (_root_.toAdd_eq_zero (x := φ.2.2))).mpr hφ)
-  have hcoord : (y.2.2 * φ.2.2 ^ i).toAdd = y.2.2.toAdd + (i : ZMod 2) := by
-    calc
-      _ = y.2.2.toAdd + i • φ.2.2.toAdd := by
-        rw [toAdd_mul, toAdd_zpow]
-      _ = _ := by rw [← Int.cast_smul_eq_zsmul (ZMod 2), hbit, smul_eq_mul, mul_one]
-  have hparity (b k : ZMod 2) : (b + k ≠ 0) ↔ (k = 1 ↔ b = 0) := by decide +revert
-  refine and_congr_right fun _ ↦ ?_
-  have hprod : y.2.2 * φ.2.2 ^ i ≠ 1 ↔ (y.2.2 * φ.2.2 ^ i).toAdd ≠ 0 :=
-    (not_congr (_root_.toAdd_eq_zero (x := y.2.2 * φ.2.2 ^ i))).symm
-  rw [hprod, hcoord, hparity, _root_.toAdd_eq_zero (x := y.2.2)]
+  have hφ' : φ.2.2 = ε₂ :=
+    (Multiplicative.eq_one_or_eq_ofAdd_one _).resolve_left hφ
+  rcases Multiplicative.eq_one_or_eq_ofAdd_one y.2.2 with hy | hy
+  · have hparity (k : ZMod 2) : (ofAdd k ≠ 1) ↔ k = 1 := by decide +revert
+    simp [hφ', hy, ← ofAdd_zsmul, hparity]
+  · have hparity (k : ZMod 2) : (ε₂ * ofAdd k ≠ 1) ↔ k ≠ 1 := by decide +revert
+    simp [hφ', hy, ← ofAdd_zsmul, hparity]
 
 /-- If Frobenius changes the inertia coordinate, a thick letter cannot have a thick
 immediate predecessor. -/
@@ -161,10 +156,8 @@ theorem NoRelation.sub_two_notMem_orbitMarks_thickLetters (hT : NoRelation L T)
     · have hf : φ.2.1 ≠ 1 := by
         intro hf
         exact hne (Prod.ext hh (Prod.ext hf hm))
-      have hbit : φ.2.1.toAdd = 1 := ZMod.ne_zero_iff_eq_one.mp
-        ((not_congr (_root_.toAdd_eq_zero (x := φ.2.1))).mpr hf)
-      have hcoord : φ.2.1 = ε₂ := by
-        simpa only [ofAdd_toAdd] using congrArg ofAdd hbit
+      have hcoord : φ.2.1 = ε₂ :=
+        (Multiplicative.eq_one_or_eq_ofAdd_one _).resolve_left hf
       have hφ : φ = (1, ε₂, 1) := Prod.ext hh (Prod.ext hcoord hm)
       have hy := not_and.mp hex hφ
       have hperiod : 2 ∣ N := by simpa only [hφ, orderOf_conjugation] using hN
