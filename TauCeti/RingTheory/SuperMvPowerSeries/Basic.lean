@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Data.Finsupp.Antidiagonal
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.ZMod.IntUnitsPower
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Formal power series in supercommuting variables
@@ -167,6 +168,14 @@ theorem koszulExponent_single_single (γ η : Γ) (m n : ℕ) :
       if η < γ ∧ par γ = 1 ∧ par η = 1 then n * m else 0 := by
   simp only [koszulExponent, Finsupp.liftAddHom_apply_single, AddMonoidHom.flip_apply]
   split_ifs <;> simp
+
+/-- Swapping two distinct variables changes their Koszul sign by `(-1) ^ (par γ * par η)`. -/
+theorem neg_one_pow_koszulExponent_single_single_swap {γ η : Γ} (h : γ ≠ η) :
+    (-1 : ℤˣ) ^ koszulExponent par (Finsupp.single γ 1) (Finsupp.single η 1) =
+      (-1) ^ (par γ * par η) *
+        (-1) ^ koszulExponent par (Finsupp.single η 1) (Finsupp.single γ 1) := by
+  rcases h.lt_or_gt with h | h <;> rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
+    rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [h, h.not_gt, hγ, hη]
 
 end koszulExponent
 
@@ -547,16 +556,12 @@ theorem X_mul_self {γ : Γ} (hγ : par γ = 1) : X par σ γ * X par σ γ = 0 
 /-- **The variables supercommute**: `p_γ p_η = (-1) ^ (par γ * par η) p_η p_γ`. -/
 theorem X_mul_X (γ η : Γ) :
     X par σ γ * X par σ η = ((-1 : ℤˣ) ^ (par γ * par η)) • (X par σ η * X par σ γ) := by
-  have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
   rcases eq_or_ne γ η with rfl | hne
-  · rcases h2 (par γ) with hγ | hγ
+  · rcases (par γ).eq_zero_or_eq_one with hγ | hγ
     · simp [hγ]
     · simp [X_mul_self hγ]
   · simp only [X_def, monomial_mul_monomial, one_mul, map_one, smul_smul,
-      add_comm (Finsupp.single η 1), koszulExponent_single_single]
-    congr 1
-    rcases hne.lt_or_gt with h | h <;> rcases h2 (par γ) with hγ | hγ <;>
-      rcases h2 (par η) with hη | hη <;> simp [h, h.not_gt, hγ, hη]
+      add_comm (Finsupp.single η 1), neg_one_pow_koszulExponent_single_single_swap par hne]
 
 /-! #### The parity twist -/
 

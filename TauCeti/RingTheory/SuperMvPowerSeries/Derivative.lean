@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.SuperMvPowerSeries.Basic
 import TauCeti.Data.Finsupp.Antidiagonal
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Partial derivatives of power series in supercommuting variables
@@ -40,6 +41,11 @@ curves. Their right derivatives enter the Poisson bracket of rational SFT, and t
 `q_γ ↦ κ_γ ℏ ∂/∂p_γ` of the variables of a positive end on the potential of a cobordism
 (Eliashberg–Givental–Hofer, §2.2, the two representations of the Weyl algebra on p. 49;
 Latschev, §2.1).
+
+The construction and its API are modelled on Mathlib's commutative `MvPowerSeries.pderiv`
+(`Mathlib/RingTheory/MvPowerSeries/Derivative.lean`), with the same coefficient shape
+`(n i + 1) * f_(n + single i 1)` and lemma names, generalized here by the Koszul signs and the
+twisted Leibniz rule.
 
 ## Main definitions
 
@@ -93,7 +99,6 @@ private theorem koszulExponent_single_add_koszulExponent_single (γ : Γ) (L : �
     koszulExponent par L (single γ 1) + koszulExponent par (single γ 1) L +
         oddDegree par (single γ 1) * L γ =
       oddDegree par (single γ 1) * oddDegree par L := by
-  have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
   induction L using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg =>
@@ -102,11 +107,11 @@ private theorem koszulExponent_single_add_koszulExponent_single (γ : Γ) (L : �
   | single η n =>
     simp only [koszulExponent_single_single, oddDegree_single, single_apply]
     rcases lt_trichotomy η γ with h | rfl | h
-    · rcases h2 (par γ) with hγ | hγ <;> rcases h2 (par η) with hη | hη <;>
-        simp [hγ, hη, h, h.ne, h.not_gt]
-    · rcases h2 (par η) with hη | hη <;> simp [hη]
-    · rcases h2 (par γ) with hγ | hγ <;> rcases h2 (par η) with hη | hη <;>
-        simp [hγ, hη, h, h.ne', h.not_gt]
+    · rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
+        rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hγ, hη, h, h.ne, h.not_gt]
+    · rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hη]
+    · rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
+        rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [hγ, hη, h, h.ne', h.not_gt]
 
 /-- The sign for removing `p_γ` from the right of `p^(K + γ) p^L`, read through `p^K`. -/
 private theorem neg_one_pow_koszulExponent_add_single_fst (K L : Γ →₀ ℕ) (γ : Γ) :
@@ -320,16 +325,10 @@ theorem pderiv_pderiv_self_of_odd {γ : Γ} (hγ : par γ = 1) (x : SuperMvPower
 theorem pderiv_pderiv_comm (γ η : Γ) (x : SuperMvPowerSeries par σ) :
     pderiv par σ γ (pderiv par σ η x) =
       ((-1 : ℤˣ) ^ (par γ * par η)) • pderiv par σ η (pderiv par σ γ x) := by
-  have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
   rcases eq_or_ne γ η with rfl | hne
-  · rcases h2 (par γ) with hγ | hγ
+  · rcases (par γ).eq_zero_or_eq_one with hγ | hγ
     · simp [hγ]
     · simp [pderiv_pderiv_self_of_odd hγ]
-  -- The Koszul exponents of `p_γ` past `p_η` and of `p_η` past `p_γ` differ by `par γ * par η`.
-  have hsign : (-1 : ℤˣ) ^ koszulExponent par (single γ 1) (single η 1) =
-      (-1) ^ (par γ * par η) * (-1) ^ koszulExponent par (single η 1) (single γ 1) := by
-    rcases hne.lt_or_gt with h | h <;> rcases h2 (par γ) with hγ | hγ <;>
-      rcases h2 (par η) with hη | hη <;> simp [h, h.not_gt, hγ, hη]
   ext J
   simp only [coeff_pderiv, coeff_smul, Finsupp.add_apply, Finsupp.single_eq_of_ne' hne,
     Finsupp.single_eq_of_ne' hne.symm, add_zero, add_right_comm J (single γ 1), mul_smul_comm,
@@ -338,18 +337,18 @@ theorem pderiv_pderiv_comm (γ η : Γ) (x : SuperMvPowerSeries par σ) :
     rw [← Nat.cast_add_one, ← Nat.cast_add_one, ← Nat.cast_mul, ← Nat.cast_mul, mul_comm]
   rw [hcast]
   congr 1
-  simp only [map_add, AddMonoidHom.add_apply, pow_add, hsign]
+  simp only [map_add, AddMonoidHom.add_apply, pow_add,
+    neg_one_pow_koszulExponent_single_single_swap par hne]
   simp only [mul_left_comm, mul_assoc]
 
 /-- The derivative in `p_γ` has parity `par γ` for the parity twist. -/
 theorem pderiv_twist (γ : Γ) (x : SuperMvPowerSeries par σ) :
     pderiv par σ γ (twist par σ x) = ((-1 : ℤˣ) ^ par γ) • twist par σ (pderiv par σ γ x) := by
-  have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
   ext J
   simp only [coeff_pderiv, coeff_twist, coeff_smul, map_mul, map_add, map_natCast, map_one,
     map_zsmul_unit, mul_smul_comm, smul_smul]
   congr 1
-  rcases h2 (par γ) with hγ | hγ <;> simp [hγ, pow_add, mul_comm]
+  rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;> simp [hγ, pow_add, mul_comm]
 
 end SuperMvPowerSeries
 
