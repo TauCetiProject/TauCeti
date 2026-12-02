@@ -554,16 +554,16 @@ theorem norm_cosh_mul_le (z w : ℂ) : ‖cosh z * w‖ ≤ (‖exp z * w‖ + �
 /-- `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`, that is `sinh² (Re w) + sin² (Im w)`. -/
 theorem norm_sq_sinh_eq (w : ℂ) :
     ‖sinh w‖ ^ 2 = (Real.cosh (2 * w.re) - Real.cos (2 * w.im)) / 2 := by
-  obtain ⟨x, y, rfl⟩ : ∃ x y : ℝ, w = x + y * I := ⟨w.re, w.im, (re_add_im w).symm⟩
   rw [← ofReal_inj, ofReal_pow, ← mul_conj', ← sinh_conj]
-  simp only [map_add, map_mul, conj_ofReal, conj_I, mul_neg, sinh_add, sinh_neg, cosh_neg,
-    sinh_mul_I, cosh_mul_I, add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im,
-    mul_zero, mul_one, zero_add, add_zero, sub_self, ofReal_div, ofReal_sub,
-    ofReal_cosh, ofReal_cos, ofReal_mul, ofReal_ofNat]
-  -- Expand both products and use `I² = -1`, `cosh² - sinh² = 1` and `sin² + cos² = 1`.
-  linear_combination (-(cosh x ^ 2 * sin y ^ 2)) * I_sq - 1 / 2 * cosh_two_mul (x : ℂ) +
-    1 / 2 * cos_two_mul (y : ℂ) + (sin y ^ 2 - 1 / 2) * cosh_sq_sub_sinh_sq (x : ℂ) +
-    (sinh x ^ 2 + 1) * sin_sq_add_cos_sq (y : ℂ)
+  -- product to sum: `sinh w sinh conj w = (cosh (w + conj w) - cosh (w - conj w)) / 2`
+  have h : sinh w * sinh (starRingEnd ℂ w) =
+      (cosh (w + starRingEnd ℂ w) - cosh (w - starRingEnd ℂ w)) / 2 := by
+    rw [cosh_add, cosh_sub]
+    ring
+  -- `w + conj w = 2 Re w` and `w - conj w = (2 Im w) i`, and `cosh (t i) = cos t`
+  rw [h, add_conj, sub_conj, cosh_mul_I]
+  push_cast
+  ring
 
 /-- The zeros of `sinh` are isolated: `sinh w ≠ 0` for every `w ≠ w₀` near `w₀`. -/
 theorem eventually_sinh_ne_zero (w₀ : ℂ) : ∀ᶠ w in 𝓝[≠] w₀, sinh w ≠ 0 := by
