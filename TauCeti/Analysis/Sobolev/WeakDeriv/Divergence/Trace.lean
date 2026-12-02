@@ -18,7 +18,6 @@ import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
 
@@ -189,14 +188,9 @@ omit [MeasurableSpace E] [FiniteDimensional ℝ E] in
 /-- The trace of the derivative of a vector field `V` is continuous on a set where `V` is `C¹`. In
 infinite dimension the trace is `0` by Mathlib's convention, so this is a constant. -/
 theorem continuousOn_trace_fderiv {V : E → E} {s : Set E} (hV : ∀ x ∈ s, ContDiffAt ℝ 1 V x) :
-    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := by
-  by_cases h : FiniteDimensional ℝ E
-  · exact fun x hx => by
-      simpa only [Function.comp_def, traceCLM_apply] using
-        ((traceCLM ℝ E).continuous.continuousAt.comp
-          ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
-  · simp only [TauCeti.LinearMap.trace_eq_zero_of_not_finite h, LinearMap.zero_apply]
-    exact continuousOn_const
+    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := fun x hx =>
+  (TauCeti.continuous_trace.continuousAt.comp
+    ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
 
 omit [FiniteDimensional ℝ E] in
 /-- If `χ` is continuous with compact support inside a set `U` on which the vector field `V` is
