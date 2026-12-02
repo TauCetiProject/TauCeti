@@ -487,7 +487,8 @@ theorem exists_bound_eval (a : WeakParameterSymbol n R V W d m) {K : Set (Coordi
   obtain ⟨C, hC0, hC⟩ := a.exists_bound K hK 0 α β
   refine ⟨C, hC0, fun r x hx ξ => ?_⟩
   by_cases hr : r ∈ R
-  · rw [show (a.eval r).coefficient = fun p => a.coefficient p r from rfl]
+  · rw [show (a.eval r).coefficient = fun p => a.coefficient p r from
+      funext (a.coefficient_eval r)]
     simpa using hC x hx ξ r hr
   · rw [a.eval_of_notMem hr, Symbol.coefficient_zero, mixedDeriv_zero, norm_zero]
     positivity

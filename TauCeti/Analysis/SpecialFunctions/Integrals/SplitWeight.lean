@@ -22,7 +22,8 @@ the first is integrable near `0` and the second near `∞`. The weight
 joins them at a point `w > 0`, and is integrable on `(0, ∞)`
 (`TauCeti.integrableOn_splitWeight`), with integral `(C' / (1 - σ) + C / σ) w ^ (-σ)`
 (`TauCeti.integral_splitWeight`). It dominates `t ^ (-σ - 1) y` for every `y` bounded both by `C`
-and by `t C' / w` (`TauCeti.rpow_mul_le_splitWeight`). This is the dominating function of integrals
+and by `t C' / w` (`TauCeti.rpow_mul_le_splitWeight`, with the case `w = 1` as
+`TauCeti.rpow_mul_le_splitWeight_one`). This is the dominating function of integrals
 `∫₀^∞ t ^ (-σ - 1) f(t) dt` whose integrand `f` is bounded and vanishes linearly at `t = 0`, such as
 Balakrishnan's integral for negative fractional powers.
 -/
@@ -98,5 +99,11 @@ theorem rpow_mul_le_splitWeight {y : ℝ} (ht : 0 < t) (hyC : y ≤ C)
         field_simp
   · rw [splitWeight_of_lt htw, mul_comm C]
     exact mul_le_mul_of_nonneg_left hyC h0
+
+/-- The case `w = 1` of `TauCeti.rpow_mul_le_splitWeight`: a quantity `y` bounded by `C`, and by
+`t C'`, is dominated after multiplication by `t ^ (-σ - 1)` by the split weight at `1`. -/
+theorem rpow_mul_le_splitWeight_one {y : ℝ} (ht : 0 < t) (hyC : y ≤ C) (hyC' : y ≤ t * C') :
+    t ^ (-σ - 1) * y ≤ splitWeight σ 1 C C' t :=
+  rpow_mul_le_splitWeight ht hyC (by rwa [div_one])
 
 end TauCeti

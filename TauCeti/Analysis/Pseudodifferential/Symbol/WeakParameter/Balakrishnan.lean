@@ -256,13 +256,12 @@ private theorem exists_bound_iteratedFDeriv_integrand
   have hr := neg_inv_mem hR ht
   have hp' := ball_subset_closedBall hp
   rw [a.iteratedFDeriv_integrand hR ht, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
-  refine rpow_mul_le_splitWeight ht (hM _ hr p hp') ?_
+  refine rpow_mul_le_splitWeight_one ht (hM _ hr p hp') ?_
   -- The derivatives of `b(·, -t⁻¹) = -t⁻¹ a(·, -t⁻¹)` bound `t⁻¹` times those of `a`.
   have h := hM' _ hr p hp'
   rw [coefficient_neg_inv_eq_smul hb, iteratedFDeriv_const_smul_apply
     (((a.contDiff_coefficient_apply hr).of_le (by exact_mod_cast le_top)).contDiffAt), norm_smul,
     norm_neg_inv_ofReal ht] at h
-  rw [div_one]
   exact (inv_mul_le_iff₀ ht).1 h
 
 /-- On the unit ball around each point, the integrals of the derivatives of the integrand form a

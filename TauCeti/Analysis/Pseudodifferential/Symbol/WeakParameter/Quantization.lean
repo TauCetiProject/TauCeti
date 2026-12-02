@@ -104,10 +104,12 @@ private theorem integrand_eq_smul {t : ℝ} (ht : 0 < t) :
   simp [Complex.coe_smul]
 
 include hR in
-/-- The weighted coefficient `t ^ (-σ - 1) a(p, -t⁻¹)` is jointly continuous in `t > 0` and `p`. -/
-private theorem continuousOn_weightedCoefficient :
-    ContinuousOn (fun q : ℝ × (CoordinateSpace n × CoordinateSpace n) ↦
-      q.1 ^ (-σ - 1) • a.coefficient q.2 (-(q.1 : ℂ)⁻¹)) (Ioi 0 ×ˢ univ) := by
+/-- The integrand `t ^ (-σ - 1) a(p, -t⁻¹)` is jointly continuous in `t > 0` and `p`. -/
+private theorem continuousOn_integrand :
+    ContinuousOn (fun q : ℝ × (CoordinateSpace n × CoordinateSpace n) ↦ integrand a σ q.1 q.2)
+      (Ioi 0 ×ˢ univ) := by
+  refine ContinuousOn.congr (f := fun q ↦ q.1 ^ (-σ - 1) • a.coefficient q.2 (-(q.1 : ℂ)⁻¹)) ?_
+    fun q hq ↦ by simp only [integrand_of_pos (mem_prod.1 hq).1]
   refine ContinuousOn.smul (continuous_fst.continuousOn.rpow_const (s := Ioi 0 ×ˢ univ)
     fun q hq ↦ Or.inl (ne_of_gt (mem_prod.1 hq).1)) ?_
   refine a.continuousOn_coefficient.comp (continuous_snd.continuousOn.prodMk ?_)
@@ -143,11 +145,11 @@ private theorem exists_integrable_norm_integrand_le {K : Set (CoordinateSpace n)
     (hD _ x hx ξ).trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hB
       (by linarith [le_max_left m (m - d)])) hD0)
   -- The decay: `a(x, ξ, -t⁻¹) = -t b(x, ξ, -t⁻¹)` with `b` of order `m - d`.
-  have hA' : ‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖ ≤ t * (D' / 1) * w := by
-    rw [norm_coefficient_neg_inv hb ht, div_one, mul_assoc]
+  have hA' : ‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖ ≤ t * D' * w := by
+    rw [norm_coefficient_neg_inv hb ht, mul_assoc]
     exact mul_le_mul_of_nonneg_left ((hD' _ x hx ξ).trans (mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_exponent_le hB (by linarith [le_max_right m (m - d)])) hD'0)) ht.le
-  have h := rpow_mul_le_splitWeight (σ := σ) (w := 1) (C := D) (C' := D') ht
+  have h := rpow_mul_le_splitWeight_one (σ := σ) (C := D) (C' := D') ht
     ((div_le_iff₀ hw).2 hA) ((div_le_iff₀ hw).2 hA')
   calc t ^ (-σ - 1) * ‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖
       = t ^ (-σ - 1) * (‖a.coefficient (x, ξ) (-(t : ℂ)⁻¹)‖ / w) * w := by field_simp
@@ -160,14 +162,10 @@ private theorem aestronglyMeasurable_integrand (x : CoordinateSpace n) :
       ((volume.restrict (Ioi 0)).prod volume) := by
   rw [← Measure.restrict_univ (μ := (volume : Measure (CoordinateSpace n))),
     Measure.prod_restrict]
-  refine ContinuousOn.aestronglyMeasurable ?_ (measurableSet_Ioi.prod MeasurableSet.univ)
-  have hc : ContinuousOn (fun q : ℝ × CoordinateSpace n ↦
-      q.1 ^ (-σ - 1) • a.coefficient (x, q.2) (-(q.1 : ℂ)⁻¹)) (Ioi 0 ×ˢ univ) :=
-    (continuousOn_weightedCoefficient hR (a := a) (σ := σ)).comp
-      (by fun_prop : Continuous fun q : ℝ × CoordinateSpace n ↦ (q.1, (x, q.2))).continuousOn
-      fun q hq ↦ ⟨(mem_prod.1 hq).1, mem_univ _⟩
-  refine hc.congr fun q hq ↦ ?_
-  simp only [integrand_of_pos (show 0 < q.1 from (mem_prod.1 hq).1)]
+  exact ((continuousOn_integrand hR (a := a) (σ := σ)).comp
+    (by fun_prop : Continuous fun q : ℝ × CoordinateSpace n ↦ (q.1, (x, q.2))).continuousOn
+    fun q hq ↦ ⟨(mem_prod.1 hq).1, mem_univ _⟩).aestronglyMeasurable
+      (measurableSet_Ioi.prod MeasurableSet.univ)
 
 include hσ0 hσ1 in
 /-- The Balakrishnan integral of `a` written with the extended integrand. -/
@@ -248,17 +246,11 @@ private theorem aestronglyMeasurable_quantizeSchwartzValue_integrand
     rw [← Measure.restrict_univ (μ := (volume : Measure (CoordinateSpace n))),
       Measure.prod_restrict, ← Measure.restrict_univ (μ := (volume : Measure (CoordinateSpace n))),
       Measure.prod_restrict]
-    refine ContinuousOn.aestronglyMeasurable ?_
-      ((MeasurableSet.univ.prod measurableSet_Ioi).prod MeasurableSet.univ)
-    have hc : ContinuousOn (fun q : (CoordinateSpace n × ℝ) × CoordinateSpace n ↦
-        q.1.2 ^ (-σ - 1) • a.coefficient (q.1.1, (2 * π) • q.2) (-(q.1.2 : ℂ)⁻¹))
-        ((univ ×ˢ Ioi 0) ×ˢ univ) :=
-      (continuousOn_weightedCoefficient hR (a := a) (σ := σ)).comp
-        (by fun_prop : Continuous fun q : (CoordinateSpace n × ℝ) × CoordinateSpace n ↦
-          (q.1.2, (q.1.1, (2 * π) • q.2))).continuousOn
-        fun q hq ↦ ⟨(mem_prod.1 (mem_prod.1 hq).1).2, mem_univ _⟩
-    refine hc.congr fun q hq ↦ ?_
-    simp only [integrand_of_pos (show 0 < q.1.2 from (mem_prod.1 (mem_prod.1 hq).1).2)]
+    exact ((continuousOn_integrand hR (a := a) (σ := σ)).comp
+      (by fun_prop : Continuous fun q : (CoordinateSpace n × ℝ) × CoordinateSpace n ↦
+        (q.1.2, (q.1.1, (2 * π) • q.2))).continuousOn
+      fun q hq ↦ ⟨(mem_prod.1 (mem_prod.1 hq).1).2, mem_univ _⟩).aestronglyMeasurable
+        ((MeasurableSet.univ.prod measurableSet_Ioi).prod MeasurableSet.univ)
   have h : AEStronglyMeasurable (fun q : (CoordinateSpace n × ℝ) × CoordinateSpace n ↦
       𝐞 ⟪q.2, q.1.1⟫ • integrand a σ q.1.2 (q.1.1, (2 * π) • q.2) (𝓕 u q.2))
       (((volume : Measure (CoordinateSpace n)).prod (volume.restrict (Ioi 0))).prod volume) :=
@@ -371,7 +363,7 @@ theorem integrableOn_smul_quantizeSobolev_eval (hm' : m < m') (hmd : m - d ≤ m
       hcont).aestronglyMeasurable measurableSet_Ioi)
     ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
   rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (le_of_lt ht) _)]
-  refine rpow_mul_le_splitWeight ht (hC _) ?_
+  refine rpow_mul_le_splitWeight_one ht (hC _) ?_
   -- The decay: `a(-t⁻¹) = -t b(-t⁻¹)` with `b` of order `m - d ≤ m'`.
   have hsymb : Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹)) =
       (-(t : ℂ)) • Symbol.inclusion hmd (b.eval (-(t : ℂ)⁻¹)) :=
@@ -383,13 +375,12 @@ theorem integrableOn_smul_quantizeSobolev_eval (hm' : m < m') (hmd : m - d ≤ m
   calc ‖(Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
         ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s‖
       = ‖((-(t : ℂ)) • Symbol.inclusion hmd (b.eval (-(t : ℂ)⁻¹))).quantizeSobolev
-          (hbs.smul _) s‖ := by congr 2
+          (hbs.smul _) s‖ := by
+        simp only [hsymb]
     _ = t * ‖(Symbol.inclusion hmd (b.eval (-(t : ℂ)⁻¹))).quantizeSobolev hbs s‖ := by
         rw [Symbol.quantizeSobolev_smul hbs, norm_smul, norm_neg, Complex.norm_real,
           Real.norm_of_nonneg (le_of_lt ht)]
-    _ ≤ t * (C' / 1) := by
-        rw [div_one]
-        exact mul_le_mul_of_nonneg_left (hC' _) (le_of_lt ht)
+    _ ≤ t * C' := mul_le_mul_of_nonneg_left (hC' _) (le_of_lt ht)
 
 /-- **Quantization of a Balakrishnan integral, on Sobolev spaces.** Let `a` vanish at the positions
 outside a compact set `K`, and let `m < m'` and `m - d ≤ m'`. As bounded operators
