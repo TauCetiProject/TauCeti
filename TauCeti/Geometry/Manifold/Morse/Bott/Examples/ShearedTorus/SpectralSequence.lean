@@ -448,6 +448,12 @@ private noncomputable def polygonChainsVal (C : Fin 2) (d : ℤ) :
     (polygonChains R n F hF C).X d →ₗ[R] (ZMod n → R) × (ZMod n → R) :=
   (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 d).subtype
 
+-- the chains of a circle are the graded submodule `sphereCellGrading`, so this holds by definition
+private theorem polygonChainsVal_apply (C : Fin 2) (d : ℤ) (x : (polygonChains R n F hF C).X d) :
+    polygonChainsVal R n F hF C d x =
+      (x : sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 d).val :=
+  (rfl)
+
 private theorem polygonChainsVal_injective (C : Fin 2) (d : ℤ) :
     Function.Injective (polygonChainsVal R n F hF C d) :=
   Subtype.val_injective
@@ -566,7 +572,7 @@ private theorem polygonCellCoeff_one_eq_zero_iff (C : Fin 2)
     exact (Prod.ext hx₁ (funext fun v ↦ (hx₂ v).trans h)).symm
   · rintro ⟨w, hw⟩
     rw [polygonChains_X_eq_zero R n F hF C (by simp) (by simp) w, map_zero] at hw
-    rw [← hw, map_zero, Prod.snd_zero, Pi.zero_apply]
+    simp [← hw]
 
 /-- **The cellular homology of a critical circle of the cellular torus model.** For `n > 0`, the
 homology `Hᵢ` (`i = 0, 1`) of the cellular chains of the circle with `n` vertices, the chain complex
@@ -615,8 +621,7 @@ theorem shearedTorusPolygonComponentHomologyEquiv_moduleCatKerHomologyClass (C i
         (z.val : sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 d).val := by
   rw [shearedTorusPolygonComponentHomologyEquiv,
     HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass,
-    polygonCellCoeff_apply]
-  rfl
+    polygonCellCoeff_apply, polygonChainsVal_apply]
 
 end CircleHomology
 
@@ -687,12 +692,24 @@ noncomputable def shearedTorusPolygonPageEquiv (C i : Fin 2) (pq : ℤ × ℤ) (
 
 /-- The identification of the page `r ≥ 2` of the cellular sheared torus at a cell with `R` is that
 of the first page. -/
-theorem shearedTorusPolygonPageEquiv_def (C i : Fin 2) (pq : ℤ × ℤ) (j : ℤ)
-    (hj : j = (i : ℤ) + (C : ℤ)) (hpq : pq = (-j - (C : ℤ), (C : ℤ))) (r : ℤ) (hr : 2 ≤ r) :
-    shearedTorusPolygonPageEquiv R n k C i pq j hj hpq r hr =
+@[simp]
+theorem shearedTorusPolygonPageEquiv_apply (C i : Fin 2) (pq : ℤ × ℤ) (j : ℤ)
+    (hj : j = (i : ℤ) + (C : ℤ)) (hpq : pq = (-j - (C : ℤ), (C : ℤ))) (r : ℤ) (hr : 2 ≤ r)
+    (x : ((shearedTorusPolygonSpectralSequence R n k).page r).X pq) :
+    shearedTorusPolygonPageEquiv R n k C i pq j hj hpq r hr x =
+      shearedTorusPolygonFirstPageEquiv R n k C i pq j hj hpq
+        ((shearedTorusPageXIso _ _ _ _ _ _ _ (fun _ _ ↦ circlePolygonPrism_mem_sphereCellGrading k)
+          (circlePolygonBoundary_comp_circlePolygonPrism_add R n k) r hr pq).hom.hom x) :=
+  (rfl)
+
+@[simp]
+theorem shearedTorusPolygonPageEquiv_symm_apply (C i : Fin 2) (pq : ℤ × ℤ) (j : ℤ)
+    (hj : j = (i : ℤ) + (C : ℤ)) (hpq : pq = (-j - (C : ℤ), (C : ℤ))) (r : ℤ) (hr : 2 ≤ r)
+    (a : R) :
+    (shearedTorusPolygonPageEquiv R n k C i pq j hj hpq r hr).symm a =
       (shearedTorusPageXIso _ _ _ _ _ _ _ (fun _ _ ↦ circlePolygonPrism_mem_sphereCellGrading k)
-        (circlePolygonBoundary_comp_circlePolygonPrism_add R n k) r hr pq).toLinearEquiv ≪≫ₗ
-        shearedTorusPolygonFirstPageEquiv R n k C i pq j hj hpq :=
+          (circlePolygonBoundary_comp_circlePolygonPrism_add R n k) r hr pq).inv.hom
+        ((shearedTorusPolygonFirstPageEquiv R n k C i pq j hj hpq).symm a) :=
   (rfl)
 
 /-- **The graded pieces of the homology of the cellular sheared torus at the cells.** For `n > 0`,
@@ -718,13 +735,30 @@ noncomputable def shearedTorusPolygonGradedEquiv (C i : Fin 2) (pq : ℤ × ℤ)
 
 /-- The identification of a graded piece of the homology of the cellular sheared torus at a cell
 with `R` is that of the page `3` of the spectral sequence. -/
-theorem shearedTorusPolygonGradedEquiv_def (C i : Fin 2) (pq : ℤ × ℤ) (j : ℤ)
-    (hj : j = (i : ℤ) + (C : ℤ)) (hpq : pq = (-j - (C : ℤ), (C : ℤ))) :
-    shearedTorusPolygonGradedEquiv R n k C i pq j hj hpq =
+@[simp]
+theorem shearedTorusPolygonGradedEquiv_apply (C i : Fin 2) (pq : ℤ × ℤ) (j : ℤ)
+    (hj : j = (i : ℤ) + (C : ℤ)) (hpq : pq = (-j - (C : ℤ), (C : ℤ)))
+    (x : shearedTorusGraded (circlePolygonBoundary R n)
+      (circlePolygonBoundary_comp_circlePolygonBoundary R n)
+      (circlePolygonRotation R n k - LinearMap.id)
+      (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)
+      (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1)
+      (fun _ _ ↦ circlePolygonBoundary_mem_sphereCellGrading)
+      (fun _ _ hx ↦ (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 _).sub_mem
+        (circlePolygonRotation_mem_sphereCellGrading k hx) hx) pq) :
+    shearedTorusPolygonGradedEquiv R n k C i pq j hj hpq x =
+      shearedTorusPolygonPageEquiv R n k C i pq j hj hpq 3 (by norm_num)
+        ((shearedTorusPageXIsoGraded _ _ _ _ _ _ _ 3 (by norm_num) pq
+          (by subst hpq; fin_cases C <;> simp) (by subst hpq; fin_cases C <;> simp)).inv.hom x) :=
+  (rfl)
+
+@[simp]
+theorem shearedTorusPolygonGradedEquiv_symm_apply (C i : Fin 2) (pq : ℤ × ℤ) (j : ℤ)
+    (hj : j = (i : ℤ) + (C : ℤ)) (hpq : pq = (-j - (C : ℤ), (C : ℤ))) (a : R) :
+    (shearedTorusPolygonGradedEquiv R n k C i pq j hj hpq).symm a =
       (shearedTorusPageXIsoGraded _ _ _ _ _ _ _ 3 (by norm_num) pq
-        (by subst hpq; fin_cases C <;> simp)
-        (by subst hpq; fin_cases C <;> simp)).symm.toLinearEquiv ≪≫ₗ
-        shearedTorusPolygonPageEquiv R n k C i pq j hj hpq 3 (by norm_num) :=
+          (by subst hpq; fin_cases C <;> simp) (by subst hpq; fin_cases C <;> simp)).hom.hom
+        ((shearedTorusPolygonPageEquiv R n k C i pq j hj hpq 3 (by norm_num)).symm a) :=
   (rfl)
 
 end PolygonCells
