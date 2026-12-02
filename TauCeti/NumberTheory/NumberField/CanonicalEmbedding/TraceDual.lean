@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import Mathlib.LinearAlgebra.Complex.Determinant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
