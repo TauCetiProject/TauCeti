@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Related
+public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Covering.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
@@ -23,7 +24,8 @@ for geodesics in `TauCeti.Geometry.Manifold.Riemannian.Covering.Complete`. The f
 differential step uses
 `HasMFDerivWithinAt.of_comp_of_leftInverse` with the inverse of the covering differential.
 Neither uniqueness of the vector fields' integral curves nor completeness of their model spaces
-is needed for the interval equality.
+is needed for the interval equality. For complete `C¹` fields the covering map carries the global
+flow of the lifted field to that of the base field (`IsCoveringMap.apply_globalFlow`).
 -/
 
 public section
@@ -114,5 +116,26 @@ theorem isCompleteVectorField_of_isLocalDiffeomorph (hcov : IsCoveringMap p)
   intro x
   rw [hcov.maximalIntegralCurveInterval_eq_of_isLocalDiffeomorph hp hn hXY,
     hY.maximalIntegralCurveInterval_eq_univ]
+
+section GlobalFlow
+
+variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [CompleteSpace E'] [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]
+
+/-- **Smooth coverings intertwine global flows.** A smooth covering map relating a `C¹` vector field
+`X` to a complete `C¹` vector field `Y` carries the global flow of `X`, complete by
+`IsCoveringMap.isCompleteVectorField_of_isLocalDiffeomorph`, to the global flow of `Y`. -/
+theorem apply_globalFlow (hcov : IsCoveringMap p) (hp : IsLocalDiffeomorph I J n p) (hn : n ≠ 0)
+    (hXY : ∀ x, mfderiv I J p x (X x) = Y (p x))
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : ContMDiff J J.tangent 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N)))
+    (hYc : IsCompleteVectorField Y) (t : ℝ) (x : M) :
+    p (globalFlow X hX (hcov.isCompleteVectorField_of_isLocalDiffeomorph hp hn hXY hYc) t x) =
+      globalFlow Y hY hYc t (p x) := by
+  have hXc := hcov.isCompleteVectorField_of_isLocalDiffeomorph hp hn hXY hYc
+  rw [← flowOf_eq_globalFlow hX hXc, ← flowOf_eq_globalFlow hY hYc]
+  exact (hp.mdifferentiable hn).apply_flowOf hY hXY (hXc.mem_flowDomain t x)
+
+end GlobalFlow
 
 end IsCoveringMap

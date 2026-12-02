@@ -28,7 +28,9 @@ integrable function whose norm is almost everywhere at least one is finite
 (`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
-power (`MeasureTheory.MemLp.integrable_rpow`), and when the function is almost everywhere
+power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
+distance of an `Lᵖ` function from any constant is integrable
+(`MeasureTheory.MemLp.integrable_norm_sub_const_rpow`). When the function is almost everywhere
 nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm` agree with
 `ENNReal.ofReal` of its Bochner `p`-th moment
 (`MeasureTheory.MemLp.lintegral_ofReal_rpow_eq_ofReal_integral`,
@@ -196,6 +198,16 @@ theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {
   exact hn.mono' (hg.aestronglyMeasurable.aemeasurable.pow_const p).aestronglyMeasurable
     (Filter.Eventually.of_forall fun y => by
       simpa only [Real.norm_eq_abs, abs_abs] using Real.abs_rpow_le_abs_rpow (g y) p)
+
+/-- Against a finite measure, a function `g` in `Lᵖ` of positive real order `p` lies at an
+integrable `p`-th power distance from every constant: `‖g y - c‖ ^ p` is integrable. -/
+theorem MemLp.integrable_norm_sub_const_rpow {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup F] {g : X → F} {p : ℝ}
+    (hg : MemLp g (ENNReal.ofReal p) μ) (hp : 0 < p) (c : F) :
+    Integrable (fun y => ‖g y - c‖ ^ p) μ := by
+  have h := (hg.sub (memLp_const c)).integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne'
+    ENNReal.ofReal_ne_top
+  simpa only [ENNReal.toReal_ofReal hp.le, Pi.sub_apply] using h
 
 /-- For a positive real order `p` and an almost everywhere nonnegative `g` in `Lᵖ`, the lower
 integral of `ENNReal.ofReal (g y) ^ p` equals `ENNReal.ofReal` of the Bochner `p`-th moment. -/

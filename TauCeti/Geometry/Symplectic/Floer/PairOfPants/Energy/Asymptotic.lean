@@ -52,6 +52,7 @@ specializations to the constant form `SymplecticForm.constSmooth`.
   `TauCeti.Floer.tendsto_setIntegral_truncation`,
   `TauCeti.Floer.tendsto_setIntegral_preimage_truncation_inter`,
   `TauCeti.Floer.tendsto_intervalIntegral_endLoop`,
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart`,
   `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` are limits of
   integrals over its truncations, with the output end recentred at any `c` or not, and so are
   integrals over the part of `S` in a measurable set, such as the part beyond a given height on
@@ -160,6 +161,20 @@ theorem tendsto_intervalIntegral_endLoop {M : Type*} [TopologicalSpace M]
   rw [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_apply]
   refine cylindricalEndLift_ne_zero_and_ne_one q ?_
   rcases endSign_eq_one_or_eq_neg_one q with h | h <;> simp [h, hR]
+
+/-- `TauCeti.Floer.tendsto_intervalIntegral_endLoop` in the end chart: if `H_q` is continuous and
+bounded, and the end loops `t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the
+integrals `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` converge to `∫₀¹ H_q(t, x(t)) dt`. -/
+theorem tendsto_intervalIntegral_endChart {M : Type*} [TopologicalSpace M]
+    {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hHc : Continuous (uncurry (H q))) {B : ℝ}
+    (hB : ∀ t x, |H q t x| ≤ B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
+    {x : ℝ → M}
+    (hx : ∀ t, Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
+    Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t))))
+      atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x t))) := by
+  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
+    tendsto_intervalIntegral_endLoop (H := fun _ ↦ H q) (fun _ ↦ hHc) (fun _ ↦ hB) hu (q := q)
+      (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx)
 
 /-- If `u` maps `S` into a compact set `B`, `H_q` is continuous, and the end loops
 `t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the integrals

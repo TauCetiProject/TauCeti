@@ -25,6 +25,9 @@ transposes are exactly the existing normalized cochain operators, so the cochain
 give `b² = B² = bB + Bb = 0` on chains. On a tensor, `B` is the signed sum of cyclic
 rotations with an initial unit. These are the operators used for periodic Chern chains.
 Linear maps of normalized chains commuting with `b` assemble into a chain map, `chainMapOfComm`.
+Since `B` sends cycles to cycles and boundaries to boundaries, it descends to normalized
+Hochschild homology as `homologyB : HH_n(A/R) → HH_{n+1}(A/R)`, computed on representing cycles
+(`homologyB_homologyπ_of_chain`).
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
 having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with
@@ -341,6 +344,11 @@ theorem b_B_add_B_b (n : ℕ) :
   rw [h₁, h₂, hb, hB]
   exact (add_comm _ _).trans (by simpa only [add_apply, zero_apply] using h)
 
+/-- The two normalized boundaries anticommute in positive degree, pointwise. -/
+theorem b_B_add_B_b_apply (n : ℕ) (x : normalizedHochschildChains R A (n + 1)) :
+    b R A (n + 1) (B R A (n + 1) x) + B R A n (b R A n x) = 0 := by
+  simpa using LinearMap.congr_fun (b_B_add_B_b R A n) x
+
 /-- The mixed identity at degree zero, where the outgoing Hochschild boundary is zero. -/
 @[simp]
 theorem b_B_zero : b R A 0 ∘ₗ B R A 0 = 0 := by
@@ -427,6 +435,99 @@ theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
       (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
   (chainComplex R A).moduleCat_iCycles_injective n
     ((chainComplexXIso R A n).toLinearEquiv.injective h)
+
+section Homology
+
+open CategoryTheory CategoryTheory.Limits
+
+/-- Connes' boundary applied to the underlying chain of a cycle, as a morphism into the native
+complex in the next degree. -/
+private def cyclesBAux (n : ℕ) : (chainComplex R A).cycles n ⟶ (chainComplex R A).X (n + 1) :=
+  (chainComplex R A).iCycles n ≫ (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (B R A n) ≫
+    (chainComplexXIso R A (n + 1)).inv
+
+private theorem cyclesB_cond (n : ℕ) :
+    cyclesBAux R A n ≫ (chainComplex R A).d (n + 1) n = 0 := by
+  rw [← cancel_mono (chainComplexXIso R A n).hom, zero_comp]
+  ext z
+  simp only [cyclesBAux, Category.assoc, ConcreteCategory.comp_apply, ModuleCat.hom_ofHom,
+    ModuleCat.hom_zero, LinearMap.zero_apply]
+  rw [chainComplex_d_apply, Iso.inv_hom_id_apply]
+  cases n with
+  | zero => exact LinearMap.congr_fun (b_B_zero R A) _
+  | succ m =>
+    have hz := congrArg (chainComplexXIso R A m).hom
+      ((chainComplex R A).moduleCat_d_iCycles_apply (m + 1) m z)
+    rw [chainComplex_d_apply, map_zero] at hz
+    have h := b_B_add_B_b_apply R A m
+      ((chainComplexXIso R A (m + 1)).hom ((chainComplex R A).iCycles (m + 1) z))
+    rw [hz, map_zero, add_zero] at h
+    simpa using h
+
+/-- Connes' boundary sends normalized Hochschild cycles to cycles. -/
+private def cyclesB (n : ℕ) : (chainComplex R A).cycles n ⟶ (chainComplex R A).cycles (n + 1) :=
+  (chainComplex R A).liftCycles (cyclesBAux R A n) n (ChainComplex.next_nat_succ n)
+    (cyclesB_cond R A n)
+
+private theorem iCycles_cyclesB (n : ℕ) (z : (chainComplex R A).cycles n) :
+    (chainComplexXIso R A (n + 1)).hom ((chainComplex R A).iCycles (n + 1) (cyclesB R A n z)) =
+      B R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
+  have h := ConcreteCategory.congr_hom ((chainComplex R A).liftCycles_i (cyclesBAux R A n) n
+    (ChainComplex.next_nat_succ n) (cyclesB_cond R A n)) z
+  simp only [ConcreteCategory.comp_apply] at h
+  rw [cyclesB, h]
+  simp [cyclesBAux]
+
+private theorem toCycles_cyclesB (n : ℕ) :
+    (chainComplex R A).toCycles (n + 1) n ≫ cyclesB R A n =
+      ((chainComplexXIso R A (n + 1)).hom ≫ ModuleCat.ofHom (-B R A (n + 1)) ≫
+        (chainComplexXIso R A (n + 2)).inv) ≫ (chainComplex R A).toCycles (n + 2) (n + 1) := by
+  rw [← cancel_mono ((chainComplex R A).iCycles (n + 1)),
+    ← cancel_mono (chainComplexXIso R A (n + 1)).hom]
+  ext y
+  simp only [Category.assoc, ConcreteCategory.comp_apply]
+  rw [iCycles_cyclesB, (chainComplex R A).moduleCat_iCycles_toCycles_apply,
+    (chainComplex R A).moduleCat_iCycles_toCycles_apply, chainComplex_d_apply,
+    chainComplex_d_apply, Iso.inv_hom_id_apply]
+  have h := b_B_add_B_b_apply R A n ((chainComplexXIso R A (n + 1)).hom y)
+  rw [add_eq_zero_iff_neg_eq] at h
+  simp only [ModuleCat.hom_ofHom, LinearMap.neg_apply, map_neg]
+  exact h.symm
+
+/-- **Connes' operator on normalized Hochschild homology**, `B : HH_n(A/R) → HH_{n+1}(A/R)`,
+induced by Connes' boundary on normalized chains, which anticommutes with the Hochschild
+boundary. -/
+def homologyB (n : ℕ) :
+    (chainComplex R A).homology n →ₗ[R] (chainComplex R A).homology (n + 1) :=
+  (CokernelCofork.IsColimit.desc' ((chainComplex R A).homologyIsCokernel (n + 1) n
+    (ChainComplex.prev ℕ n)) (cyclesB R A n ≫ (chainComplex R A).homologyπ (n + 1)) (by
+      rw [← Category.assoc, toCycles_cyclesB, Category.assoc,
+        HomologicalComplex.toCycles_comp_homologyπ, comp_zero])).val.hom
+
+/-- Connes' operator on homology factors the descent of `cyclesB` through the cokernel
+`homologyπ`; this is the defining property of the cokernel descent in `homologyB`. -/
+private theorem homologyπ_homologyB (n : ℕ) :
+    (chainComplex R A).homologyπ n ≫ ModuleCat.ofHom (homologyB R A n) =
+      cyclesB R A n ≫ (chainComplex R A).homologyπ (n + 1) :=
+  Cofork.IsColimit.π_desc ((chainComplex R A).homologyIsCokernel (n + 1) n _)
+
+private theorem homologyB_homologyπ (n : ℕ) (z : (chainComplex R A).cycles n) :
+    homologyB R A n ((chainComplex R A).homologyπ n z) =
+      (chainComplex R A).homologyπ (n + 1) (cyclesB R A n z) :=
+  ConcreteCategory.congr_hom (homologyπ_homologyB R A n) z
+
+/-- Connes' operator on homology is computed by `B` on any representing cycles. -/
+theorem homologyB_homologyπ_of_chain {n : ℕ} {z : (chainComplex R A).cycles n}
+    {w : (chainComplex R A).cycles (n + 1)}
+    (h : (chainComplexXIso R A (n + 1)).hom ((chainComplex R A).iCycles (n + 1) w) =
+      B R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z))) :
+    homologyB R A n ((chainComplex R A).homologyπ n z) =
+      (chainComplex R A).homologyπ (n + 1) w := by
+  rw [homologyB_homologyπ]
+  congr 1
+  exact cycles_ext R A (by rw [iCycles_cyclesB, h])
+
+end Homology
 
 end Associative
 

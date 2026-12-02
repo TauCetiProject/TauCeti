@@ -72,7 +72,8 @@ space, with `S_t = D(v_t)(x(t))` (`Floer.isNondegenerateFixedPt_timeDependentFlo
 Operators on cylindrical ends act on maps decaying like `e^{-δ s}`. Conjugation by the weight
 turns `D` into the operator `∂s + A - δ` (`Floer.stationaryCylinderOperator_exp_smul`). This is
 the stationary cylinder operator of `S_t - δ J_t` (`Floer.stationaryCylinderOperator_sub_smul`),
-and `A - δ` is the asymptotic operator of `S_t - δ J_t` (`Floer.asymptoticOperator_sub_smul`). For
+and `A - δ` is the asymptotic operator of `S_t - δ J_t` (`Floer.asymptoticOperator_sub_smul`),
+whose propagators are again symplectic (`Floer.apply_dysonSeriesLeft_sub_smul_apply`). For
 continuous one-periodic `S` and `J` the weights `δ` at which `A - δ` has a nonzero one-periodic
 kernel element form a closed set (`Floer.isClosed_setOf_exists_asymptoticOperator_eq_smul`),
 because the return map of `S_t - δ J_t` depends continuously on `δ`. In particular, if `A` is
@@ -356,6 +357,25 @@ theorem sub_smul_apply_add_apply_eq_zero {ω : SymplecticForm V} {J₀ : AlmostC
   simp only [sub_apply, smul_apply, LinearMap.coe_toContinuousLinearMap', map_sub, map_smul,
     LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul] at h ⊢
   linear_combination hT v w - δ * h
+
+/-- **The weighted propagators are symplectic.** For continuous families `S` and `J`, with `S r`
+infinitesimally symplectic and `J r` preserving `ω`, the propagator of `ζ' = (S r - δ J_r) ζ`
+preserves `ω` at every time. -/
+theorem apply_dysonSeriesLeft_sub_smul_apply {ω : SymplecticForm V} (hSc : Continuous S)
+    (hJc : Continuous J) (hJ : ∀ r, ω.Invariant (J r))
+    (hskew : ∀ r u w, ω (S r u) w + ω u (S r w) = 0)
+    (δ t : ℝ) (u v : V) :
+    ω (dysonSeriesLeft (fun r ↦ S r - δ • LinearMap.toContinuousLinearMap (J r).toLinearMap) t u)
+        (dysonSeriesLeft (fun r ↦ S r - δ • LinearMap.toContinuousLinearMap (J r).toLinearMap)
+          t v) =
+      ω u v := by
+  have hB (u w : V) : ω.toBilinForm.toContinuousBilinearMap u w = ω u w :=
+    LinearMap.toContinuousBilinearMap_apply _ _ _
+  simpa only [hB] using TauCeti.apply_dysonSeriesLeft_apply_dysonSeriesLeft
+    (M := fun r ↦ S r - δ • LinearMap.toContinuousLinearMap (J r).toLinearMap)
+    (hSc.sub ((AlmostComplexStructure.continuous_iff.1 hJc).const_smul δ))
+    ω.toBilinForm.toContinuousBilinearMap
+    (by simpa only [hB] using fun r ↦ sub_smul_apply_add_apply_eq_zero (hJ r) (hskew r) δ) t u v
 
 /-- **Shifting the asymptotic operator by a weight.** Replacing `S_t` by `S_t - δ J_t` shifts the
 asymptotic operator by `-δ`. -/

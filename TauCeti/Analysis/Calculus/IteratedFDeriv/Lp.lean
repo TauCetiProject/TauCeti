@@ -306,6 +306,19 @@ theorem lpNorm_fderiv_iteratedFDeriv (f : E → F) (n : ℕ) (p : ENNReal) (μ :
     lpNorm (fderiv 𝕜 (iteratedFDeriv 𝕜 n f)) p μ = lpNorm (iteratedFDeriv 𝕜 (n + 1) f) p μ := by
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_fderiv_iteratedFDeriv]
 
+/-- The `n`-th derivative of the derivative is in `Lᵖ` exactly when the `(n + 1)`-th derivative
+is: `Dⁿ (D f)` and `Dⁿ⁺¹ f` differ by a linear isometry equivalence
+(`iteratedFDeriv_succ_eq_comp_right`). -/
+theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {μ : Measure E} :
+    MemLp (iteratedFDeriv 𝕜 n (fderiv 𝕜 f)) p μ ↔ MemLp (iteratedFDeriv 𝕜 (n + 1) f) p μ := by
+  obtain ⟨L, hL⟩ : ∃ L : (E [×n]→L[𝕜] E →L[𝕜] F) ≃ₗᵢ[𝕜] E [×n.succ]→L[𝕜] F,
+      L = (continuousMultilinearCurryRightEquiv' 𝕜 n E F).symm := ⟨_, rfl⟩
+  have h : iteratedFDeriv 𝕜 (n + 1) f = L ∘ iteratedFDeriv 𝕜 n (fderiv 𝕜 f) :=
+    funext fun _ ↦ hL ▸ iteratedFDeriv_succ_eq_comp_right
+  rw [h]
+  exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
+    L.toLinearEquiv.map_zero).symm
+
 end TauCeti
 
 section Bilinear

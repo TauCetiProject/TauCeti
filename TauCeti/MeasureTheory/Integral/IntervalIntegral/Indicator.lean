@@ -16,6 +16,8 @@ case `1_s` as `TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` the
 over `a..b` is the measure of `s ∩ (a, b]` (`TauCeti.intervalIntegral.integral_indicator_one`).
 For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is the difference
 of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
+Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
+are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
 -/
 
 public section
@@ -50,6 +52,21 @@ theorem integral_indicator_one (hs : NullMeasurableSet s μ) {a b : ℝ} (hab : 
   have h : NullMeasurableSet s (μ.restrict (Ioc a b)) := hs.mono Measure.restrict_le_self
   simp [_root_.intervalIntegral.integral_of_le hab, integral_indicator₀ h,
     measureReal_restrict_apply₀ h]
+
+/-- An indicator of `Ici p` raises the lower limit of an interval integral to `max a p`
+when `a` and `p` are both at most `b` and either `p ≤ a` or `μ {p} = 0`. -/
+theorem integral_indicator_Ici_eq_integral_max {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b p : ℝ}
+    (hab : a ≤ b) (hpb : p ≤ b) (hp : p ≤ a ∨ μ {p} = 0) :
+    (∫ t in a..b, (Ici p).indicator f t ∂μ) = ∫ t in max a p..b, f t ∂μ := by
+  rw [_root_.intervalIntegral.integral_of_le hab, setIntegral_indicator measurableSet_Ici,
+    _root_.intervalIntegral.integral_of_le (max_le hab hpb)]
+  rcases hp with hpa | hp
+  · have hset : Ioc a b ⊆ Ici p := fun _ ht ↦ hpa.trans ht.1.le
+    rw [inter_eq_left.mpr hset, max_eq_left hpa]
+  · have hset : Ioc a b ∩ Ici p =ᵐ[μ] Ioc a b ∩ Ioi p :=
+      Filter.EventuallyEqSet.rfl.inter (Ioi_ae_eq_Ici' hp).symm
+    rw [setIntegral_congr_set hset, Ioc_inter_Ioi]
 
 open _root_.intervalIntegral in
 /-- The interval integral of a constant on `(-∞, c)` is the oriented difference of the

@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.ConjugateHeat.Basic
+import TauCeti.Geometry.RicciFlow.ConjugateHeat.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
@@ -73,11 +74,10 @@ theorem hasDerivAt_integral_mul_riemannianVolume_of_conjugateHeat_of_const_test 
     HasDerivAt (fun t ↦ ∫ x, φ x.ofWithMetric * u t x.ofWithMetric
       ∂riemannianVolume I (WithMetric (g t)))
       (-(∫ x, Manifold.laplaceBeltrami I (φ ∘ WithMetric.ofWithMetric) x *
-        u t₀ x.ofWithMetric ∂riemannianVolume I (WithMetric (g t₀)))) t₀ := by
-  simpa only [deriv_const, zero_sub, neg_mul, integral_neg] using
-    hasDerivAt_integral_mul_riemannianVolume_of_conjugateHeat
-      hg hflow hu (v := fun _ ↦ φ)
-      (fun x ↦ (hφ.of_le (by norm_num) x).comp (t₀, x) contMDiffAt_snd) hu₂ hφ hheat
+        u t₀ x.ofWithMetric ∂riemannianVolume I (WithMetric (g t₀)))) t₀ :=
+  hasDerivAt_integral_mul_riemannianVolume_of_conjugateHeat_of_compact_test
+    hφ (HasCompactSupport.of_compactSpace φ) (fun x _ ↦ hg x) (fun x _ ↦ hflow x)
+    (fun x _ ↦ hu x) hu₂ (fun x _ ↦ hheat x)
 
 private theorem integral_mul_residual_eq_zero_of_weak
     (hweak : ∀ φ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ φ →

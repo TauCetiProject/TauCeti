@@ -18,7 +18,10 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 A complement to Mathlib's `TendstoLocallyUniformlyOn`: if functions `F k` with values in a
 pseudo-metric space converge to `u` locally uniformly on `s`, then for every compact `K ⊆ s` and
 every `ε > 0`, eventually `dist (F k x) (u x) < ε` for all `x ∈ K`. For real-valued functions,
-`Real.dist_eq` turns this into the bound `|F k x - u x| < ε`.
+`Real.dist_eq` turns this into the bound `|F k x - u x| < ε`. For two families with values in
+seminormed groups, for instance maps and their derivatives, the two distances are eventually
+small together on a compact set
+(`TendstoLocallyUniformly.eventually_forall_norm_sub_add_norm_sub_le`).
 
 On a product, locally uniform convergence on `U` gives uniform convergence of the slices
 `t ↦ F k (a, t)` on every compact set `K` with `{a} × K ⊆ U`
@@ -217,6 +220,24 @@ theorem TendstoLocallyUniformlyOn.eventually_forall_dist_lt
     with k hk x hx
   rw [dist_comm]
   exact hk x hx
+
+/-- If two families `F k` and `G k` converge locally uniformly to `f` and `g`, with values in
+seminormed groups, then for every compact `K` and every `ε > 0`, eventually
+`‖F k x - f x‖ + ‖G k x - g x‖ ≤ ε` for all `x ∈ K`; for instance, with `G k` the derivatives of
+`F k`, this is `C¹` convergence on `K`. -/
+theorem TendstoLocallyUniformly.eventually_forall_norm_sub_add_norm_sub_le {E E' : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup E'] {F : ι → α → E} {f : α → E}
+    {G : ι → α → E'} {g : α → E'} (hF : TendstoLocallyUniformly F f l)
+    (hG : TendstoLocallyUniformly G g l) {K : Set α} (hK : IsCompact K) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ x ∈ K, ‖F k x - f x‖ + ‖G k x - g x‖ ≤ ε := by
+  filter_upwards [(tendstoLocallyUniformlyOn_univ.2 hF).eventually_forall_dist_lt hK
+      (subset_univ K) (half_pos hε),
+    (tendstoLocallyUniformlyOn_univ.2 hG).eventually_forall_dist_lt hK (subset_univ K)
+      (half_pos hε)] with k hkF hkG x hx
+  have e₁ := hkF x hx
+  have e₂ := hkG x hx
+  rw [dist_eq_norm] at e₁ e₂
+  linarith
 
 /-- If functions `F k` on a product converge to `u` locally uniformly on `U`, then their slices
 `t ↦ F k (a, t)` converge uniformly on every compact set `K` with `{a} × K ⊆ U`. -/

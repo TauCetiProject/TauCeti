@@ -64,6 +64,8 @@ chain rule for the gradient of a real profile composed with a real function.
   `TauCeti.gradient_neg_of_even`: the gradient of an even function is odd.
 * `TauCeti.gradient_of_notMem_tsupport`: the gradient vanishes off the topological support.
 * `TauCeti.gradient_eq_zero_iff`: `∇ f x = 0 ↔ fderiv 𝕜 f x = 0`.
+* `OrthonormalBasis.sum_fderiv_mul_inner`: the expansion
+  `∑ i, fderiv 𝕜 f x (b i) * ⟪b i, v⟫_𝕜 = ⟪∇ f x, v⟫_𝕜` in an orthonormal basis `b`.
 * `HasCompactSupport.gradient`: the gradient of a compactly supported function is compactly
   supported; `HasCompactSupport.mono_of_forall_gradient`: so is any function vanishing where both
   the function and its gradient vanish.
@@ -95,6 +97,8 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.isSymmetric_of_hasFDerivAt_gradient`: over `ℝ`, the derivative of the gradient (the
   Hessian as an endomorphism of `E`) is a symmetric operator wherever it exists, provided the
   function is differentiable nearby.
+* `IsOpen.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id`: over `ℝ`, a function whose
+  Hessian is `σ id` on a connected open set is `(σ / 2) ‖x‖² + ⟪c, x⟫ + β` there.
 * `TauCeti.isLocalMax_sub_inner_of_forall_le` and `TauCeti.eq_gradient_of_forall_le`: over `ℝ`,
   if the affine function `u y + ⟪p, · - y⟫` lies above `u` on a neighbourhood of `y`, then
   `u - ⟪p, ·⟫` has a local maximum at `y`, and `p = ∇ u y` when `u` is differentiable at `y`.
@@ -249,6 +253,13 @@ theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport (h : x ∉ tsupport f) :
 theorem gradient_eq_zero_iff : ∇ f x = 0 ↔ fderiv 𝕜 f x = 0 := by
   rw [gradient, map_eq_zero_iff _ (toDual 𝕜 F).symm.injective]
 
+/-- **The inner product with a gradient in an orthonormal basis** `b`: the derivatives of `f` along
+`b`, paired with the coordinates of `v`, sum to `⟪∇ f x, v⟫`. No differentiability is needed. -/
+theorem _root_.OrthonormalBasis.sum_fderiv_mul_inner {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 F) (f : F → 𝕜) (x v : F) :
+    ∑ i, fderiv 𝕜 f x (b i) * ⟪b i, v⟫_𝕜 = ⟪∇ f x, v⟫_𝕜 := by
+  simp only [← inner_gradient_left, b.sum_inner_mul_inner]
+
 /-- The gradient of a compactly supported function is compactly supported, as is its Fréchet
 derivative (`HasCompactSupport.fderiv`). -/
 theorem _root_.HasCompactSupport.gradient (hf : HasCompactSupport f) : HasCompactSupport (∇ f) :=
@@ -366,6 +377,34 @@ theorem isSymmetric_of_hasFDerivAt_gradient {E : Type*} [NormedAddCommGroup E]
   intro v w
   simpa [L, real_inner_comm] using
     second_derivative_symmetric_of_eventually h₁ (L.hasFDerivAt.comp x hH) v w
+
+/-- **A function whose Hessian is a constant multiple of the identity is quadratic.** If `ρ` and
+its gradient are differentiable on a connected open set `U`, and `D(∇ρ) = σ id` on `U`, then
+`∇ρ x = σ x + c` and `ρ x = (σ / 2) ‖x‖² + ⟪c, x⟫ + β` on `U`, for a vector `c` and a real `β`. -/
+theorem _root_.IsOpen.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {ρ : E → ℝ} {U : Set E}
+    (hU : IsOpen U) (hU' : IsPreconnected U) (hρ : DifferentiableOn ℝ ρ U)
+    (hρ' : DifferentiableOn ℝ (∇ ρ) U) {σ : ℝ}
+    (hσ : ∀ x ∈ U, fderiv ℝ (∇ ρ) x = σ • ContinuousLinearMap.id ℝ E) :
+    ∃ (c : E) (β : ℝ), ∀ x ∈ U, ∇ ρ x = σ • x + c ∧ ρ x = σ / 2 * ‖x‖ ^ 2 + ⟪c, x⟫_ℝ + β := by
+  -- Integrate twice: `∇ρ` has the derivative of `x ↦ σ x`, and then `ρ` has the derivative of
+  -- `x ↦ σ / 2 ‖x‖² + ⟪c, x⟫`.
+  obtain ⟨c, hc⟩ := hU.exists_eq_add_of_fderiv_eq hU' hρ'
+    (g := fun x ↦ σ • x) (by fun_prop) fun x hx ↦ by
+      rw [hσ x hx]
+      exact ((hasFDerivAt_id x).const_smul σ).fderiv.symm
+  have hq : ∀ x, HasFDerivAt (fun y : E ↦ σ / 2 * ‖y‖ ^ 2 + ⟪c, y⟫_ℝ)
+      (toDual ℝ E (σ • x + c)) x := fun x ↦ by
+    refine (((hasFDerivAt_id x).norm_sq.const_mul (σ / 2)).add
+      (innerSL ℝ c).hasFDerivAt).congr_fderiv ?_
+    ext w
+    simp
+    ring
+  obtain ⟨β, hβ⟩ := hU.exists_eq_add_of_fderiv_eq hU' hρ
+    (fun x _ ↦ (hq x).differentiableAt.differentiableWithinAt)
+    fun x hx ↦ by
+      rw [(hq x).fderiv, ← toDual_gradient, hc hx]
+  exact ⟨c, β, fun x hx ↦ ⟨hc hx, hβ hx⟩⟩
 
 /-- If the affine function `u y + ⟪p, · - y⟫` lies above `u` on a neighbourhood `s` of `y`, then
 `u - ⟪p, ·⟫` has a local maximum at `y`. -/

@@ -433,8 +433,10 @@ theorem isWeakHomotopyEquivalence_of_forall_bijective_succ [PathConnectedSpace X
   refine (isWeakHomotopyEquivalence_iff_forall_bijective x).2 fun n ↦ ?_
   rcases n with _ | n
   · -- Degree zero: both homotopy sets are trivial.
-    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).1 inferInstance
-    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).1 inferInstance
+    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) x).1
+      inferInstance
+    have := (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) (f x)).1
+      inferInstance
     exact Function.bijective_of_subsingleton' _
   · exact h n
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 
@@ -20,8 +20,8 @@ identity form on `X₀ = R^κ` (spanned by the `x_i`) and a line `R z` of norm `
 of signature `(ϱ + #κ, ϱ + 1)`.
 
 This file embeds the unitary group `U(κ)` of `X₀` in that unitary group and relates it to the
-Bessel subgroups of `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel`. It is the split
-model of the graded inclusion `TauCeti.gradedInclusion`, for the reordering of the basis in
+Bessel subgroups of `TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic`. It is the
+split model of the graded inclusion `TauCeti.gradedInclusion`, for the reordering of the basis in
 `TauCeti.gradedGram_eq_submatrix_splitGram`; the Bessel subgroups `U`, `U⁰` and `H_l` are stated in
 the split basis.
 

@@ -27,6 +27,9 @@ on its `G`-valued transition functions `b ↦ e.coordChange e' b 1`: when multip
 `C^n`, the bundle is a `C^n` fibre bundle exactly when these functions are `C^n` on the overlaps
 of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
 
+Two points of the total space over the same base point differ by the right action
+(`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`).
+
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
 `TauCeti.PrincipalBundle.division G p q`, the unique `g` with `p • g = q`, is `C^n` on pairs of
@@ -185,6 +188,17 @@ theorem ContMDiff.totalSpaceMk_smul [ContMDiffMul IG n G]
   fun x ↦ (hp x).totalSpaceMk_smul (hg x)
 
 namespace TauCeti.PrincipalBundle
+
+/-- Points of the charted total space of a principal bundle over the same base point differ by the
+right action of an element of the structure group. -/
+theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
+    (h : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y) :
+    ∃ g : G, op g • x = y := by
+  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  obtain ⟨⟨b', q⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
+  simp only [ManifoldTotalSpace.proj_homeomorph] at h
+  subst h
+  exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
 
 section SmoothAction
 

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Exponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Atlas
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 
 /-!
@@ -22,12 +23,20 @@ almost complex structure `TauCeti.zeroOneSobolevSections.almostComplexStructure 
 In every chart it acts on the chart data by multiplication by `i` in the model fibre `F`
 (`TauCeti.zeroOneSobolevSections.chartValueL_complexStructureL_ae`): it is the constant fibre map
 `TauCeti.SectionChartData.constMapL` of the reading
-`TauCeti.FiniteBundleAtlas.coord_tangentHom_smul`.
+`TauCeti.FiniteBundleAtlas.coord_tangentHom_smul`. It commutes with lowering the exponent
+(`TauCeti.zeroOneSobolevSections.zeroOneOfExponentLEL_complexStructureL`). It does not depend on
+the atlas: the change of atlas `TauCeti.zeroOneChangeAtlas`, the identity on the underlying forms,
+commutes with it (`TauCeti.zeroOneChangeAtlas_almostComplexStructure`).
 
 ## Main definitions
 
 * `TauCeti.zeroOneSobolevSections.almostComplexStructure`: multiplication by `i` on Sobolev
   `(0,1)`-forms.
+
+## Main results
+
+* `TauCeti.zeroOneChangeAtlas_almostComplexStructure`: the change of atlas of `(0,1)`-forms is
+  complex linear.
 -/
 
 public section
@@ -104,6 +113,21 @@ theorem chartValueL_complexStructureL_ae (w : zeroOneSobolevSections A μ p k) (
   (ae_image_tangentHom_iff A μ i).1
     (chartValueL_complexStructureEnd_ae (w : SobolevSection A.tangentHom μ p k) i)
 
+/-- If the chart data of a Sobolev `(0,1)`-form `w` are the readings of a one-form `θ`, those of
+`i • w` are the readings of `i • θ`. -/
+theorem chartValueL_complexStructureL_ae_coord {w : zeroOneSobolevSections A μ p k}
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {i : Fin A.n}
+    (hθ : A.tangentHom.sectionChartData.chartValueL μ p k i
+      ((w : SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k)
+        =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i θ) :
+    A.tangentHom.sectionChartData.chartValueL μ p k i
+      ((complexStructureL A μ p k w : SobolevSection A.tangentHom μ p k) :
+        A.tangentHom.sectionChartData.SobolevData μ p k)
+      =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i (Complex.I • θ) := by
+  rw [A.image_tangentHom] at hθ ⊢
+  filter_upwards [chartValueL_complexStructureL_ae w i, hθ] with y h₁ h₂
+  rw [h₁, h₂, A.coord_tangentHom_smul]
+
 /-- Multiplying a Sobolev `(0,1)`-form twice by `i` negates it. -/
 @[simp]
 theorem complexStructureL_complexStructureL (w : zeroOneSobolevSections A μ p k) :
@@ -135,6 +159,45 @@ theorem almostComplexStructure_apply (w : zeroOneSobolevSections A μ p k) :
 theorem continuous_almostComplexStructure : Continuous (almostComplexStructure A μ p k) :=
   (complexStructureL A μ p k).continuous
 
+/-- **Lowering the exponent commutes with multiplication by `i`.** For `p ≤ q`, the `W^{k,p}`
+copy of the `(0,1)`-form `i • η` is `i` times the `W^{k,p}` copy of `η`. -/
+theorem zeroOneOfExponentLEL_complexStructureL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : zeroOneSobolevSections A μ q k) :
+    zeroOneOfExponentLEL A μ k hpq (complexStructureL A μ q k w) =
+      complexStructureL A μ p k (zeroOneOfExponentLEL A μ k hpq w) := by
+  refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun i ↦
+    (ae_image_tangentHom_iff A μ i).2 ?_)
+  filter_upwards [chartValueL_complexStructureL_ae w i,
+    chartValueL_complexStructureL_ae (zeroOneOfExponentLEL A μ k hpq w) i] with y h₁ h₂
+  rw [coe_zeroOneOfExponentLEL, SectionChartData.coeFn_chartValueL_ofExponentLEL, h₁, h₂,
+    coe_zeroOneOfExponentLEL, SectionChartData.coeFn_chartValueL_ofExponentLEL]
+
 end zeroOneSobolevSections
+
+/-! ### Independence of the atlas -/
+
+section Atlas
+
+variable {A A' : FiniteBundleAtlas ℂ M F V} {μ p k}
+
+/-- **The change of atlas of `(0,1)`-forms is complex linear.** Changing the finite bundle atlas of
+a Sobolev `(0,1)`-form (`TauCeti.zeroOneChangeAtlas`) commutes with multiplication by `i`. -/
+theorem zeroOneChangeAtlas_almostComplexStructure
+    (h : SobolevSection.TransfersTo A.tangentHom A'.tangentHom μ p k)
+    (w : zeroOneSobolevSections A μ p k) :
+    zeroOneChangeAtlas h (zeroOneSobolevSections.almostComplexStructure A μ p k w) =
+      zeroOneSobolevSections.almostComplexStructure A' μ p k (zeroOneChangeAtlas h w) := by
+  rw [zeroOneSobolevSections.almostComplexStructure_apply,
+    zeroOneSobolevSections.almostComplexStructure_apply]
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom μ p k)
+  have hθ' (i' : Fin A'.n) := SobolevSection.chartValueL_changeAtlas_ae h hθ i'
+  simp only [← coe_zeroOneChangeAtlas_apply] at hθ'
+  refine Subtype.ext ?_
+  rw [coe_zeroOneChangeAtlas_apply]
+  exact SobolevSection.changeAtlas_eq_of_ae_eq_coord h
+    (fun i ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ i))
+    fun i' ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ' i')
+
+end Atlas
 
 end TauCeti

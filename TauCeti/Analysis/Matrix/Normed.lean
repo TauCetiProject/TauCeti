@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.UniformSpace.Matrix
@@ -31,7 +32,9 @@ instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
 
 Over a seminormed ring, a family of matrices whose entries are bounded along a filter, multiplied
 on either side by a family tending to `0`, tends to `0`. This is entrywise the corresponding
-fact for the ring of entries, so it needs no matrix norm.
+fact for the ring of entries, so it needs no matrix norm. A square matrix `G` with
+`‖G *ᵥ v‖ ≤ q ‖v‖` for every vector `v` in the maximum norm, with `q < 1`, has powers tending
+to `0`.
 
 Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
 bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
@@ -46,8 +49,11 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
+* `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
   entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
+* `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
+  norm on vectors has powers tending to `0`.
 * `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`:
   entrywise control of the inverses of matrices tending to the identity.
 -/
@@ -69,6 +75,14 @@ theorem norm_mul_apply_le_of_le {R m n p : Type*} [NonUnitalSeminormedRing R] [F
       (norm_mul_le _ _).trans (mul_le_mul (hA k) (hB k) (norm_nonneg _)
         ((norm_nonneg _).trans (hA k)))
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- Entry `i` of a matrix–vector product is bounded by the sum of the norms of the entries of row
+`i` times the maximum norm of the vector. -/
+theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintype n]
+    (A : Matrix m n R) (v : n → R) (i : m) : ‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖ := by
+  rw [Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace
@@ -177,6 +191,34 @@ theorem tendsto_zero_mul_isBoundedUnder_le {H : ι → Matrix l m R} {F : ι →
     tendsto_finsetSum _ fun k _ ↦ (hH i k).zero_mul_isBoundedUnder_le (hF k j)
 
 end
+
+section Contraction
+
+open Filter Topology
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [SeminormedRing R]
+
+/-- A square matrix that contracts the maximum norm on vectors, `‖G *ᵥ v‖ ≤ q * ‖v‖` for every
+`v` with `q < 1`, is topologically nilpotent: its powers tend to `0`. -/
+theorem isTopologicallyNilpotent_of_norm_mulVec_le {G : Matrix n n R} {q : ℝ} (hq : q < 1)
+    (h : ∀ v, ‖G *ᵥ v‖ ≤ q * ‖v‖) : IsTopologicallyNilpotent G := by
+  -- Replace `q` by the nonnegative bound `r = max q 0`, so that the bound can be iterated.
+  set r := max q 0
+  have hrv (v : n → R) : ‖G *ᵥ v‖ ≤ r * ‖v‖ :=
+    (h v).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg v))
+  have hpow (k : ℕ) (v : n → R) : ‖(G ^ k) *ᵥ v‖ ≤ r ^ k * ‖v‖ := by
+    induction k generalizing v with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', ← mulVec_mulVec, pow_succ', mul_assoc]
+      exact (hrv _).trans (mul_le_mul_of_nonneg_left (ih v) (le_max_right _ _))
+  refine tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ ?_
+  rw [zero_mulVec]
+  refine squeeze_zero_norm (fun k ↦ hpow k v) ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
+    (max_lt hq one_pos)).mul_const ‖v‖
+
+end Contraction
 
 section Inverse
 

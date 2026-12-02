@@ -44,6 +44,8 @@ stability theorem (P. D. Lax,
   `[-1, 1]`.
 * `Matrix.PosSemidef.toBlocks₁₁`, `Matrix.PosSemidef.toBlocks₂₂` and
   `Matrix.PosSemidef.overlapping_blocks`: positivity of principal blocks.
+* `Matrix.PosSemidef.fromBlocks_zero_zero`: positivity of the block-diagonal matrix
+  `fromBlocks A 0 0 D`.
 * `Matrix.PosSemidef.toBlocks₁₂_mulVec_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_mulVec_eq_zero`: block null-vector constraints.
 * `Matrix.PosSemidef.toBlocks₁₂_eq_zero_of_toBlocks₂₂_eq_zero` and
@@ -267,6 +269,21 @@ theorem overlapping_blocks
   · convert h.submatrix (Sum.map id Sum.inr) using 1
     ext i j
     cases i <;> cases j <;> simp [submatrix_apply, conjTranspose_apply]
+
+/-- The block-diagonal matrix `fromBlocks A 0 0 D` of two positive-semidefinite matrices is
+positive semidefinite. -/
+theorem fromBlocks_zero_zero [Finite m] [Finite n] [AddLeftMono R] {A : Matrix m m R}
+    {D : Matrix n n R} (hA : A.PosSemidef) (hD : D.PosSemidef) :
+    (fromBlocks A 0 0 D).PosSemidef := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  refine of_dotProduct_mulVec_nonneg
+    (hA.isHermitian.fromBlocks (by simp) hD.isHermitian) fun x ↦ ?_
+  rw [← Sum.elim_comp_inl_inr x, fromBlocks_mulVec, Function.star_sumElim,
+    sumElim_dotProduct_sumElim]
+  simpa only [zero_mulVec, add_zero, zero_add, Sum.elim_comp_inl, Sum.elim_comp_inr] using
+    add_nonneg (hA.dotProduct_mulVec_nonneg (x ∘ Sum.inl))
+      (hD.dotProduct_mulVec_nonneg (x ∘ Sum.inr))
 
 end PrincipalBlocks
 

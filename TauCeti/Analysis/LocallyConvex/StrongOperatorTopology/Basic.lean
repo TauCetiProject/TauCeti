@@ -17,6 +17,8 @@ public import TauCeti.Analysis.Normed.Operator.Basic
 Composition preserves pointwise convergence when the outer operators are uniformly bounded
 in operator norm. Only that family needs a bound, and neither space needs completeness.
 For sequences on a Banach space the bound follows automatically from Banach–Steinhaus.
+The operator norm is lower semicontinuous under strong convergence, `‖T₀‖ ≤ liminf ‖T_i‖`
+(`ContinuousLinearMap.enorm_le_liminf_enorm_of_tendsto`).
 
 On a complete real or complex Hilbert space, orthogonal projections form a strongly closed
 set. Their uniform norm bound lets idempotence pass to the strong limit; self-adjointness
@@ -96,6 +98,26 @@ theorem tendsto_comp_apply_of_tendsto_pointwise [CompleteSpace F]
     Tendsto (fun n => (S n).comp (T n) x) atTop (𝓝 (S₀.comp T₀ x)) := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_tendsto_pointwise hS
   exact tendsto_comp_apply_of_eventually_norm_le hS hT (Eventually.of_forall hC) x
+
+/-- **The operator norm under strong convergence.** If `T_i` converges strongly to `T₀`, then
+`‖T₀‖ ≤ liminf_i ‖T_i‖`. -/
+theorem enorm_le_liminf_enorm_of_tendsto {l : Filter ι} {T : ι → E →L[𝕜] F} {T₀ : E →L[𝕜] F}
+    (hT : ∀ x, Tendsto (fun i => T i x) l (𝓝 (T₀ x))) :
+    ‖T₀‖ₑ ≤ liminf (fun i => ‖T i‖ₑ) l := by
+  refine le_of_forall_lt_imp_le_of_dense fun c hc => le_liminf_of_le (by isBoundedDefault) ?_
+  lift c to NNReal using hc.ne_top
+  have hc' : (c : ℝ) < ‖T₀‖ := by
+    rw [eNorm_eq_nnNorm] at hc
+    exact_mod_cast hc
+  -- Some vector witnesses `c < ‖T₀‖`, and then also `c < ‖T_i‖` for eventually all `i`.
+  obtain ⟨x, hx⟩ : ∃ x, (c : ℝ) * ‖x‖ < ‖T₀ x‖ := by
+    by_contra! h
+    exact hc'.not_ge (T₀.opNorm_le_bound c.coe_nonneg h)
+  filter_upwards [(hT x).norm.eventually_const_lt hx] with i hi
+  have : (c : ℝ) < ‖T i‖ :=
+    lt_of_mul_lt_mul_right (hi.trans_le ((T i).le_opNorm x)) (norm_nonneg x)
+  rw [eNorm_eq_nnNorm]
+  exact_mod_cast this.le
 
 end ContinuousLinearMap
 

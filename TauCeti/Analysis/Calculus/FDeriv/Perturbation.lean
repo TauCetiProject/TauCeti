@@ -49,6 +49,10 @@ Perturbations are often built as compositions `g ∘ ψ` with maps `ψ` close to
 satisfies the triangle inequality (`TauCeti.norm_sub_and_norm_fderiv_sub_le_of_add_le`), so the
 `C¹` distances of successive perturbations add up.
 
+For a family of maps depending `C¹` on a parameter, an open condition on the derivative that holds
+on a compact set at one parameter value persists for nearby parameters
+(`IsCompact.eventually_forall_fderiv_mem`).
+
 ## Main results
 
 * `IsCompact.exists_pos_forall_differentiableAt_comp_and_norm_sub_le`: composition of `C¹`-close
@@ -64,6 +68,8 @@ satisfies the triangle inequality (`TauCeti.norm_sub_and_norm_fderiv_sub_le_of_a
   `C¹`-small perturbation of the identity.
 * `TauCeti.norm_sub_and_norm_fderiv_sub_le_of_add_le`: the triangle inequality for closeness in
   value and derivative at every point.
+* `IsCompact.eventually_forall_fderiv_mem`: open conditions on the derivatives of a `C¹` family
+  on a compact set persist for nearby parameters.
 
 ## References
 
@@ -237,6 +243,21 @@ theorem IsCompact.exists_pos_forall_norm_comp_sub_le {S : Set E} (hS : IsCompact
       simp [hψS y hy]
     rw [hψS x hx, hev.fderiv_eq]
     simp [hε.le]
+
+/-- **Open conditions on the derivative persist in a `C¹` family.** Let `f x : F → G` be a family
+of maps, jointly `C¹` in the parameter `x` and the variable. If the derivative of `f x₀` lies in an
+open set `s` at every point of a compact set `K`, then so does the derivative of `f x` for every
+parameter `x` close enough to `x₀`: the partial derivative is continuous in `(x, z)`. -/
+theorem IsCompact.eventually_forall_fderiv_mem {f : E → F → G} {K : Set F} (hK : IsCompact K)
+    (hf : ContDiff 𝕜 1 (Function.uncurry f)) {s : Set (F →L[𝕜] G)} (hs : IsOpen s) {x₀ : E}
+    (h₀ : ∀ z ∈ K, fderiv 𝕜 (f x₀) z ∈ s) :
+    ∀ᶠ x in 𝓝 x₀, ∀ z ∈ K, fderiv 𝕜 (f x) z ∈ s := by
+  have hc : Continuous fun q : E × F ↦ fderiv 𝕜 (f q.1) q.2 :=
+    (ContDiff.fderiv (f := fun q : E × F ↦ f q.1) (m := 1) (n := 0)
+      (hf.comp ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd)) contDiff_snd
+      (by norm_num)).continuous
+  exact hK.eventually_forall_of_forall_eventually fun z hz ↦
+    hc.continuousAt.preimage_mem_nhds (hs.mem_nhds (h₀ z hz))
 
 namespace TauCeti
 

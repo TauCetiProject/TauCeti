@@ -48,6 +48,8 @@ the valuation ring of a nonarchimedean field.
   generated, some element has the largest norm less than one.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
+* `TauCeti.isLinearTopology_of_norm_le_one`: if every element has norm at most one, the norm
+  topology is linear.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
   Neumann estimates `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖` for `‖x‖ < 1`.
 * `TauCeti.isUnit_unitClosedBall_of_norm_sub_one_lt`: perturbations of one are units of the
@@ -145,6 +147,24 @@ theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [Semino
     refine (tendsto_norm_zero.comp hx).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with n hn using hR x hn
   rwa [← abs_of_nonneg (norm_nonneg x), ← tendsto_pow_atTop_nhds_zero_iff]
+
+/-- **Linearity of the norm topology.** In an ultrametric seminormed ring in which every element
+has norm at most one, the open balls about zero are left ideals, so the norm topology is linear. -/
+theorem isLinearTopology_of_norm_le_one {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
+    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R R := by
+  let I : {ε : ℝ // 0 < ε} → Ideal R := fun ε ↦
+    { carrier := Metric.ball 0 ε
+      add_mem' := fun {x y} hx hy ↦ by
+        simp only [Metric.mem_ball, dist_zero_right] at hx hy ⊢
+        exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hx hy)
+      zero_mem' := Metric.mem_ball_self ε.property
+      smul_mem' := fun c x hx ↦ by
+        simp only [Metric.mem_ball, dist_zero_right, smul_eq_mul] at hx ⊢
+        exact (norm_mul_le c x).trans_lt
+          ((mul_le_of_le_one_left (norm_nonneg _) (h c)).trans_lt hx) }
+  exact IsLinearTopology.mk_of_hasBasis _ (s := I) (p := fun _ ↦ True)
+    (Metric.nhds_basis_ball.to_hasBasis (fun ε hε ↦ ⟨⟨ε, hε⟩, trivial, le_rfl⟩)
+      fun ε _ ↦ ⟨ε, ε.property, le_rfl⟩)
 
 section Neumann
 

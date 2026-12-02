@@ -52,6 +52,8 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
   when the pulled-back inclusion is inducing, as for the restriction of an open map to the
   preimage of any set.
+* `TauCeti.induced_eq_induced_of_tendsto_iff`: two induced topologies agree when
+  convergence of filters to points agrees.
 -/
 
 public section
@@ -421,3 +423,20 @@ theorem IsOpenMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalSpace X]
       exact ⟨x', hx, hji ((congrFun hcomm x').symm.trans hxy)⟩
   rw [himage]
   exact (hf u hu).preimage hj
+
+namespace TauCeti
+
+/-- Two topologies induced by maps `σ : s → α` and `τ : s → β` coincide whenever convergence of
+filters on `s` to points under `σ` and `τ` are equivalent. -/
+theorem induced_eq_induced_of_tendsto_iff {s α β : Type*}
+    [TopologicalSpace α] [TopologicalSpace β] (σ : s → α) (τ : s → β)
+    (hiff : ∀ {l : Filter s} {x : s},
+      Filter.Tendsto σ l (𝓝 (σ x)) ↔ Filter.Tendsto τ l (𝓝 (τ x))) :
+    TopologicalSpace.induced σ inferInstance = TopologicalSpace.induced τ inferInstance := by
+  refine TopologicalSpace.ext_nhds fun x ↦ ?_
+  rw [nhds_induced, nhds_induced]
+  exact le_antisymm
+    (Filter.tendsto_iff_comap.mp (hiff.mp Filter.tendsto_comap))
+    (Filter.tendsto_iff_comap.mp (hiff.mpr Filter.tendsto_comap))
+
+end TauCeti

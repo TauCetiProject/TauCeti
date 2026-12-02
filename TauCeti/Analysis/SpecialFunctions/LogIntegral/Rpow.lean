@@ -17,7 +17,7 @@ In the presence of an exceptional zero `β`, the corresponding increment at the 
 has density `t^(β - 1) / log t`. This gives an upper bound on the exceptional increment; the
 resulting lower bounds on the corrected main term are in
 `TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm`. We also bound
-`Li (x^β)` uniformly in `β ≥ 1/2` for large `x`.
+`Li (x^β)` and its increment from `(√x)^β` to `x^β` uniformly in `β ≥ 1/2` for large `x`.
 
 For the exceptional main term in prime counts in progressions, see P. X. Gallagher,
 *A large sieve density estimate near σ = 1*, Invent. Math. 11 (1970), 329–339.
@@ -121,5 +121,39 @@ theorem eventually_logIntegral_rpow_le_three_mul :
     _ ≤ 3 * x ^ (β - 1) * logIntegral x * log x := by
       have h := mul_le_mul_of_nonneg_left h₃.le (rpow_nonneg hx₀.le (β - 1))
       nlinarith only [h, hr, rpow_nonneg hx₀.le β]
+
+/-- Uniformly for `β ≥ 1/2` and all sufficiently large `U`, the increment of `Li` between the
+power cutoffs `(√U)^β` and `U^β` is at most `6 U^(β - 1) U / log U`. -/
+theorem eventually_abs_logIntegral_rpow_sub_logIntegral_sqrt_rpow_le :
+    ∀ᶠ U : ℝ in atTop, ∀ β ≥ (1 / 2 : ℝ),
+      |logIntegral (U ^ β) - logIntegral ((√U) ^ β)| ≤ 6 * U ^ (β - 1) * (U / log U) := by
+  have hLi := tendsto_logIntegral_mul_log_div_atTop.eventually
+    (eventually_lt_nhds (show (1 : ℝ) < 2 by norm_num))
+  filter_upwards [eventually_ge_atTop (16 : ℝ), hLi, eventually_logIntegral_rpow_le_three_mul]
+    with U hU hLi hpow β hβ
+  have hU₀ : 0 < U := by linarith
+  have hlog : 0 < log U := log_pos (by linarith)
+  have hs₄ : 4 ≤ √U := le_sqrt_of_sq_le (by norm_num; exact hU)
+  have hsu : √U ≤ U := sqrt_le_self_iff.mpr (Or.inr (by linarith))
+  have hb₀ : 0 ≤ β := by linarith
+  have hlo : 2 ≤ (√U) ^ β := calc
+    2 = (4 : ℝ) ^ (1 / 2 : ℝ) := by rw [← sqrt_eq_rpow, eq_comm]; norm_num [sqrt_eq_iff_eq_sq]
+    _ ≤ (√U) ^ β := (rpow_le_rpow (by norm_num) hs₄ (by norm_num)).trans
+      (rpow_le_rpow_of_exponent_le (by linarith) hβ)
+  have hle := rpow_le_rpow (sqrt_nonneg U) hsu hb₀
+  have hinc : 0 ≤ logIntegral (U ^ β) - logIntegral ((√U) ^ β) := by
+    rw [logIntegral_sub_logIntegral_eq_integral_inv_log (one_lt_two.trans_le hlo)
+      (one_lt_two.trans_le (hlo.trans hle))]
+    simpa only [pow_one] using integral_inv_log_pow_nonneg 1 (one_lt_two.trans_le hlo) hle
+  have hupper : logIntegral U ≤ 2 * (U / log U) := by
+    rw [← mul_div_assoc, le_div_iff₀ hlog]
+    exact ((div_lt_iff₀ hU₀).mp hLi).le
+  rw [abs_of_nonneg hinc]
+  calc
+    _ ≤ logIntegral (U ^ β) := sub_le_self _ (logIntegral_nonneg hlo)
+    _ ≤ 3 * U ^ (β - 1) * logIntegral U := hpow β hβ
+    _ ≤ _ := by
+      have hp : 0 ≤ 3 * U ^ (β - 1) := by positivity
+      nlinarith only [mul_le_mul_of_nonneg_left hupper hp]
 
 end TauCeti.Real

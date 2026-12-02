@@ -30,7 +30,13 @@ non-injective `f` has image of infinite index (index `0`) and determinant `0`.
 A homomorphism from a free abelian group of finite rank `r` is determined freely by its values on
 a basis, so there are `|A| ^ r` homomorphisms to an abelian group `A`. In particular a free
 abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a nonzero `ι` and any
-`χ` other than `0` and `ι`, they are `0`, `ι`, `χ` and `χ + ι`.
+`χ` other than `0` and `ι`, they are `0`, `ι`, `χ` and `χ + ι`. A homomorphism `ℤ × ℤ →+ A` is
+the same as its pair of values at `(1, 0)` and `(0, 1)` (`TauCeti.prodIntAddMonoidHomEquiv`).
+
+A subgroup of a finitely generated abelian group, viewed as a `ℤ`-module, is again finitely
+generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group identified with
+`ℤ × ℤ` by `f`, a homomorphism restricts to `φ` exactly when its values on the basis
+`f (1, 0)`, `f (0, 1)` match those of `φ` (`AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`).
 
 ## Main results
 
@@ -59,7 +65,11 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 * `TauCeti.univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two`,
   `TauCeti.addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two`: a free abelian
   group of rank two has four homomorphisms to `ℤ/2`, namely `0`, `ι`, `χ` and `χ + ι` for any
-  nonzero `ι` and any `χ` other than `0` and `ι`.
+  nonzero `ι` and any `χ` other than `0` and `ι`; in particular for every `ι` there is such a `χ`
+  (`TauCeti.exists_ne_zero_ne_of_finrank_eq_two`).
+* `TauCeti.prodIntAddMonoidHomEquiv`: homomorphisms `ℤ × ℤ →+ A` are pairs of elements of `A`.
+* `AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`: when a homomorphism restricts to a
+  given one on a subgroup isomorphic to `ℤ × ℤ`, in terms of a basis of the subgroup.
 -/
 
 public section
@@ -223,6 +233,32 @@ theorem nodup_addMonoidHom_zmod_two {G : Type*} [AddCommGroup G] {ι χ : G →+
   simp [add_eq_zero_iff_eq_of_charTwo (ZMod 2), hι, hχ₀, hχι, hχι.symm,
     eq_comm (a := (0 : G →+ ZMod 2))]
 
+/-- The homomorphisms `ℤ × ℤ →+ A` correspond to the pairs of elements of `A`: the pair `q` gives
+`p ↦ p.1 • q.1 + p.2 • q.2`, whose values at `(1, 0)` and `(0, 1)` are `q.1` and `q.2`. -/
+def prodIntAddMonoidHomEquiv (A : Type*) [AddCommGroup A] : A × A ≃+ (ℤ × ℤ →+ A) where
+  toFun q := (zmultiplesHom A q.1).coprod (zmultiplesHom A q.2)
+  invFun χ := (χ (1, 0), χ (0, 1))
+  left_inv q := by simp
+  right_inv χ := by
+    ext p
+    simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply]
+    rw [← map_zsmul, ← map_zsmul, ← map_add]
+    simp
+  map_add' q q' := by
+    ext p
+    simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply, Prod.fst_add, Prod.snd_add,
+      smul_add, AddMonoidHom.add_apply]
+    abel
+
+@[simp]
+theorem prodIntAddMonoidHomEquiv_apply {A : Type*} [AddCommGroup A] (q : A × A) (p : ℤ × ℤ) :
+    prodIntAddMonoidHomEquiv A q p = p.1 • q.1 + p.2 • q.2 := by
+  simp [prodIntAddMonoidHomEquiv]
+
+@[simp]
+theorem prodIntAddMonoidHomEquiv_symm_apply {A : Type*} [AddCommGroup A] (χ : ℤ × ℤ →+ A) :
+    (prodIntAddMonoidHomEquiv A).symm χ = (χ (1, 0), χ (0, 1)) := (rfl)
+
 section RankTwo
 
 variable {Λ : Type*} [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
@@ -252,6 +288,40 @@ theorem addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   simpa [univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι] using Finset.mem_univ ψ
 
+/-- A lattice of rank two has, for every homomorphism `ι` to `ℤ/2`, a homomorphism to `ℤ/2` other
+than `0` and `ι`, since it has four of them. -/
+theorem exists_ne_zero_ne_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) (ι : Λ →+ ZMod 2) :
+    ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι := by
+  classical
+  let _ := Fintype.ofFinite (Λ →+ ZMod 2)
+  by_contra! hne
+  have hle : (Finset.univ : Finset (Λ →+ ZMod 2)) ⊆ {0, ι} := fun χ _ ↦ by
+    rcases eq_or_ne χ 0 with rfl | hχ
+    · simp
+    · simp [hne χ hχ]
+  have := (Finset.card_le_card hle).trans Finset.card_le_two
+  rw [Finset.card_univ, ← Nat.card_eq_fintype_card,
+    natCard_addMonoidHom_zmod_two_of_finrank_eq_two h] at this
+  omega
+
 end RankTwo
 
 end TauCeti
+
+/-- A subgroup of a finitely generated abelian group is finitely generated. -/
+instance AddSubgroup.finite_int {M : Type*} [AddCommGroup M] [Module.Finite ℤ M]
+    (H : AddSubgroup M) : Module.Finite ℤ H :=
+  inferInstanceAs (Module.Finite ℤ H.toIntSubmodule)
+
+/-- On a subgroup `H` of `G` identified with `ℤ × ℤ` by `f`, a homomorphism `χ` restricts
+to `φ` exactly when `χ` and `φ` agree on the basis `f (1, 0)`, `f (0, 1)` of `H`. -/
+theorem AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int {G A : Type*} [AddGroup G]
+    [AddCommGroup A] (χ : G →+ A) {H : AddSubgroup G} (f : ℤ × ℤ ≃+ H) {φ : H →+ A} :
+    χ.domRestrict H = φ ↔
+      χ (f (1, 0)) = φ (f (1, 0)) ∧ χ (f (0, 1)) = φ (f (0, 1)) := by
+  refine ⟨fun h ↦ ⟨by simp [← h], by simp [← h]⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  -- Both sides agree on the image of the basis `(1, 0)`, `(0, 1)` under `f`.
+  have hcomp : (χ.domRestrict H).comp f.toAddMonoidHom = φ.comp f.toAddMonoidHom :=
+    (TauCeti.prodIntAddMonoidHomEquiv A).symm.injective (Prod.ext h₁ h₂)
+  ext x
+  simpa using DFunLike.congr_fun hcomp (f.symm x)

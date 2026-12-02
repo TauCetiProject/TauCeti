@@ -65,10 +65,10 @@ seminorm bounded uniformly in `z ∈ Λ`, such that for every Schwartz function 
 
 (`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`). The operators
 `Op(T(z)) : H^s → H^{s + N}` are then bounded uniformly in `z ∈ Λ`, for every `s`
-(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). The
-intended use, not proved here, is to sum this form over a finite family of cutoffs `φᵢ`, with
-cutoffs `ψᵢ`, as needed to patch local parametrices `u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite
-chart atlas.
+(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). Summing
+this form over a finite family of cutoffs `φᵢ`, with cutoffs `ψᵢ`, patches the local parametrices
+`u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite chart atlas of a manifold
+(`TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`).
 
 Since `a` is polynomial in the frequency, `Op(a(z)) (ψ · Op(Bₙ(z)) v) = Op(c(z)) v` for the
 parameter-dependent symbol `c = ∑_{k < d} sharpTerm a (ψ Bₙ) k` of order `0`, which is `1 + rₙ` at

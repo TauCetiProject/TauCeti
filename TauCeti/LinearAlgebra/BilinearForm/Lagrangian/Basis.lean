@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
@@ -32,6 +33,10 @@ The resulting family has Gram matrix `Matrix.J`, so it is a basis by
 
 Our convention is Mathlib's `Matrix.J`: the dual vector pairs to `1` with its prescribed
 partner, and the prescribed vector pairs to `-1` with its dual.
+
+For a symmetric form over a ring in which `2` is invertible, dual partners of an isotropic family
+can likewise be chosen isotropic (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`),
+with half of each diagonal pairing in the correction.
 
 ## References
 
@@ -80,6 +85,39 @@ theorem IsAlt.exists_dual_isotropic_family (hB : B.IsAlt) (e f : ι → V)
   · obtain rfl := a.injective hij
     simp [c, hB.self_eq_zero]
   · simp [c, hji, not_lt_of_gt hji]
+
+/-- Dual partners of an isotropic family can be chosen isotropic for a symmetric form, over any
+commutative ring in which `2` is invertible: `B (f i) (e j) = δᵢⱼ` and `B (f i) (f j) = 0`. -/
+theorem IsSymm.exists_dual_isotropic_family [Invertible (2 : R)] (hB : B.IsSymm) (e f : ι → V)
+    (he : ∀ i j, B (e i) (e j) = 0)
+    (hfe : ∀ i j, B (f i) (e j) = if i = j then 1 else 0) :
+    ∃ f' : ι → V,
+      (∀ i j, B (f' i) (e j) = if i = j then 1 else 0) ∧
+      (∀ i j, B (f' i) (f' j) = 0) := by
+  let : Fintype ι := Fintype.ofFinite ι
+  -- This auxiliary enumeration chooses a strict triangle without reindexing the given family.
+  let a := Fintype.equivFin ι
+  let c (i j : ι) : R :=
+    if a j < a i then -B (f i) (f j) else if i = j then -(⅟2 * B (f i) (f i)) else 0
+  let f' (i : ι) : V := f i + ∑ j, c i j • e j
+  have hf'e (i j : ι) : B (f' i) (e j) = if i = j then 1 else 0 := by
+    simp [f', he, hfe]
+  have hef' (i j : ι) : B (e i) (f' j) = if j = i then 1 else 0 := by
+    rw [hB.eq, hf'e]
+  have hff' (i j : ι) : B (f i) (f' j) = B (f i) (f j) + c j i := by
+    simp [f', hfe]
+  refine ⟨f', hf'e, fun i j ↦ ?_⟩
+  have hpair : B (f' i) (f' j) = B (f i) (f j) + c j i + c i j := by
+    simp [f', hff', hef']
+  rw [hpair]
+  rcases lt_trichotomy (a i) (a j) with hij | hij | hji
+  · have hne : i ≠ j := fun h ↦ hij.ne (congrArg a h)
+    simp [c, hij, not_lt_of_gt hij, hne, hB.eq (f j) (f i)]
+  · obtain rfl := a.injective hij
+    simp only [c, lt_irrefl, ite_false, ite_true]
+    linear_combination -B (f i) (f i) * invOf_two_add_invOf_two (R := R)
+  · have hne : j ≠ i := fun h ↦ hji.ne (congrArg a h)
+    simp [c, hji, not_lt_of_gt hji, hne]
 
 end CommRing
 
