@@ -391,7 +391,7 @@ variable (A) in
 chart partition `B` of the dual-density bundle `V →L |Λ|` are isomorphic as Banach spaces, through
 the map sending an element of `C^{k,α}(V)` to the element of `B^{k+α}_{∞,∞}` representing its
 distributional section
-(`TauCeti.FiniteBundleAtlas.besovToDistribution_holderSectionEquivBesovSpace`). So the
+(`TauCeti.FiniteBundleAtlas.besovToDistribution_holderSectionEquivBesovSpace_apply`). So the
 `C^{k,α}(V)` norm of `w` and the `B^{k+α}_{∞,∞}` norm of its distributional section are
 equivalent. -/
 def holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
@@ -405,7 +405,7 @@ def holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
 
 /-- The isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` keeps the distributional section. -/
 @[simp]
-theorem besovToDistribution_holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1)
+theorem besovToDistribution_holderSectionEquivBesovSpace_apply (hα0 : 0 < α) (hα1 : α < 1)
     (w : HolderSection A k α) :
     B.besovToDistribution φ (k + α) ∞ ∞ (A.holderSectionEquivBesovSpace B φ hα0 hα1 w) =
       HolderSection.toBundleDistribution A k α w := by
@@ -414,11 +414,11 @@ theorem besovToDistribution_holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 :
 
 /-- The inverse isomorphism `B^{k+α}_{∞,∞} ≃ C^{k,α}(V)` keeps the distributional section. -/
 @[simp]
-theorem toBundleDistribution_holderSectionEquivBesovSpace_symm (hα0 : 0 < α) (hα1 : α < 1)
+theorem toBundleDistribution_holderSectionEquivBesovSpace_symm_apply (hα0 : 0 < α) (hα1 : α < 1)
     (u : B.besovSpace φ (k + α) ∞ ∞) :
     HolderSection.toBundleDistribution A k α ((A.holderSectionEquivBesovSpace B φ hα0 hα1).symm u) =
       B.besovToDistribution φ (k + α) ∞ ∞ u := by
-  rw [← besovToDistribution_holderSectionEquivBesovSpace B φ hα0 hα1,
+  rw [← besovToDistribution_holderSectionEquivBesovSpace_apply B φ hα0 hα1,
     ContinuousLinearEquiv.apply_symm_apply]
 
 end FiniteBundleAtlas

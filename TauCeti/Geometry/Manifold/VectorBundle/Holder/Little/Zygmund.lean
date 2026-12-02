@@ -200,7 +200,8 @@ theorem holderSectionEquivBesovSpace_mem_littleBesovSpace_iff (hα0 : 0 < α) (h
     A.holderSectionEquivBesovSpace B φ hα0 hα1 w ∈ B.littleBesovSpace φ (k + α) ∞ ↔
       w ∈ HolderSection.littleHolder A k α := by
   rw [SquareChartPartition.mem_littleBesovSpace_iff_memLittleBesov,
-    besovToDistribution_holderSectionEquivBesovSpace, HolderSection.toBundleDistribution_apply]
+    besovToDistribution_holderSectionEquivBesovSpace_apply,
+    HolderSection.toBundleDistribution_apply]
   exact HolderSection.memLittleBesov_ofSection_toSection_iff_mem_littleHolder B φ hα0 hα1 w
 
 /-- For `0 < α < 1`, the isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` maps the little Hölder space
