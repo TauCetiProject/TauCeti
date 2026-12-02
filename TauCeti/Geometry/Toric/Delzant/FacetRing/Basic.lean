@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.Geometry.Toric.Delzant.Simplex
 
 /-!
@@ -66,6 +67,8 @@ positive point class: the class `-2π ∑ j, c j D j` is `2π a` times the point
 
 ## Main results
 
+* `TauCeti.Toric.mem_stanleyReisnerIdeal_iff`: the Stanley–Reisner ideal is the monomial ideal
+  of the monomials whose facets form a nonface.
 * `TauCeti.Toric.stanleyReisnerIdeal_add`, `TauCeti.Toric.facetIdeal_add`: translating the
   polyhedron does not change the ideals.
 * `TauCeti.Toric.mk_supportClass_add`: translating the polyhedron does not change the class of
@@ -207,10 +210,41 @@ theorem IsNonface.mono {s t : Finset ι} (hs : IsNonface i u c s) (hst : s ⊆ t
   fun x hx h ↦ hs x hx ((Finset.coe_subset.2 hst).trans h)
 
 omit [Fintype ι] in
+/-- **The Stanley–Reisner ideal is a monomial ideal.** A polynomial lies in it exactly when the
+facets of each of its monomials form a nonface. -/
+theorem mem_stanleyReisnerIdeal_iff {p : MvPolynomial ι k} :
+    p ∈ stanleyReisnerIdeal i u c k ↔ ∀ d ∈ p.support, IsNonface i u c d.support := by
+  classical
+  -- The generator of a set `s` of facets is the monomial with exponent `∑ j ∈ s, single j 1`.
+  have himage : (fun s : Finset ι ↦ ∏ j ∈ s, (X j : MvPolynomial ι k)) '' {s | IsNonface i u c s} =
+      (fun d ↦ monomial d (1 : k)) ''
+        ((fun s : Finset ι ↦ ∑ j ∈ s, Finsupp.single j 1) '' {s | IsNonface i u c s}) := by
+    rw [Set.image_image]
+    exact Set.image_congr fun s _ ↦ by
+      simp only [monomial_sum_one, ← X_pow_eq_monomial, pow_one]
+  rw [stanleyReisnerIdeal_def, himage, mem_ideal_span_monomial_image]
+  refine forall₂_congr fun d _ ↦ ⟨?_, fun hd ↦ ⟨_, ⟨d.support, hd, rfl⟩, fun j ↦ ?_⟩⟩
+  · rintro ⟨_, ⟨s, hs, rfl⟩, hle⟩
+    refine hs.mono fun j hj ↦ Finsupp.mem_support_iff.2 (Nat.one_le_iff_ne_zero.1 ?_)
+    exact Finsupp.single_le_iff.1 ((Finset.single_le_sum (fun _ _ ↦ zero_le) hj).trans hle)
+  · rw [Finsupp.finsetSum_apply]
+    simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
+    split_ifs with h
+    · exact Nat.one_le_iff_ne_zero.2 h
+    · exact zero_le
+
+omit [Fintype ι] in
 /-- The empty set of facets is a nonface exactly when the polyhedron is empty. -/
 @[simp]
 theorem isNonface_empty_iff : IsNonface i u c ∅ ↔ facetPolyhedron i u c = ∅ := by
   simp [IsNonface, eq_empty_iff_forall_notMem]
+
+/-- The coefficient of the generator `D j` in the linear relation of `φ` is `φ (u j)`. -/
+@[simp]
+theorem coeff_single_linearRelation (φ : N →+ k) (j : ι) :
+    (linearRelation u k φ).coeff (Finsupp.single j 1) = φ (u j) := by
+  classical
+  simp [linearRelation, coeff_X, Finsupp.single_left_inj]
 
 /-- The linear relation of the zero weight is zero. -/
 @[simp]
