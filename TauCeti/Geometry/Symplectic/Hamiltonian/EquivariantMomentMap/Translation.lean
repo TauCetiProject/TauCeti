@@ -103,19 +103,27 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V)
 
-/-- **Translations preserve a constant symplectic form.** Each `g : Multiplicative V` acts on `V`
-by a translation, which pulls the constant two-form `ω` back to itself. -/
-theorem mpullback_smul_multiplicative_constSmooth (g : Multiplicative V) :
-    SmoothForm.mpullback (fun x : V ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, V)) g) ω.constSmooth = ω.constSmooth := by
+/-- **Translations preserve a constant symplectic form.** For every `a : V`, the translation
+`x ↦ a + x` pulls the constant two-form `ω` back to itself, since its derivative is the
+identity. -/
+theorem mpullback_const_add_constSmooth (a : V) :
+    SmoothForm.mpullback (fun x : V ↦ a + x) (contMDiff_const.add contMDiff_id) ω.constSmooth =
+      ω.constSmooth := by
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  -- The action of `g` is the translation `x ↦ toAdd g + x`, whose derivative is the identity.
-  have h : mvfderiv 𝓘(ℝ, V) (fun x : V ↦ g • x) x =
+  have h : mvfderiv 𝓘(ℝ, V) (fun x : V ↦ a + x) x =
       (NormedSpace.fromTangentSpace (𝕜 := ℝ) x : TangentSpace 𝓘(ℝ, V) x →L[ℝ] V) := by
-    simp only [← toAdd_vadd, vadd_eq_add]
     rw [mvfderiv_eq_fderiv, fderiv_const_add, fderiv_fun_id, ContinuousLinearMap.id_comp]
   rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_eq, fromTangentSpace_constSmooth_apply,
     h, ContinuousLinearEquiv.coe_coe]
+
+/-- **The translation group preserves a constant symplectic form.** Each `g : Multiplicative V`
+acts on `V` by the translation `x ↦ toAdd g + x`, which pulls the constant two-form `ω` back to
+itself. -/
+theorem mpullback_smul_multiplicative_constSmooth (g : Multiplicative V) :
+    SmoothForm.mpullback (fun x : V ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, V)) g) ω.constSmooth = ω.constSmooth := by
+  simp only [← toAdd_vadd, vadd_eq_add]
+  exact ω.mpullback_const_add_constSmooth g.toAdd
 
 /-- **The moment map of the translation action.** On a finite-dimensional symplectic vector space
 `(V, ω)`, `μ(x)(ξ) = ω(ξ, x)` is a moment map of the action of `Multiplicative V` by
@@ -213,16 +221,8 @@ two-form `ω` back to itself. -/
 theorem mpullback_smul_multiplicative_submodule_constSmooth (g : Multiplicative W) :
     SmoothForm.mpullback (fun x : V ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, W)) g) ω.constSmooth = ω.constSmooth := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  -- The action of `g` is the translation `x ↦ toAdd g + x`, whose derivative is the identity.
-  have h : mvfderiv 𝓘(ℝ, V) (fun x : V ↦ g • x) x =
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) x : TangentSpace 𝓘(ℝ, V) x →L[ℝ] V) := by
-    have hg : (fun x : V ↦ g • x) = fun x ↦ (g.toAdd : V) + x := by
-      ext x
-      rw [← toAdd_vadd, Submodule.vadd_def, vadd_eq_add]
-    rw [hg, mvfderiv_eq_fderiv, fderiv_const_add, fderiv_fun_id, ContinuousLinearMap.id_comp]
-  rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_eq, fromTangentSpace_constSmooth_apply,
-    h, ContinuousLinearEquiv.coe_coe]
+  simp only [Submodule.multiplicative_smul_eq_add]
+  exact ω.mpullback_const_add_constSmooth (g.toAdd : V)
 
 /-- **The moment map of the translation action along a subspace.** On a finite-dimensional
 symplectic vector space `(V, ω)`, `μ(x)(ξ) = ω(ξ, x)`, for `ξ` in the subspace `W`, is a moment map
@@ -263,10 +263,9 @@ theorem momentCocycle_fundamental_multiplicative_submodule_eq_zero_iff
   · -- Evaluate the cocycle at the Lie algebra elements `v` and `w`.
     have hvw := congr($h ((tangentSpaceCastModel 𝓘(ℝ, W) (1 : Multiplicative W)).symm ⟨v, hv⟩)
       ((tangentSpaceCastModel 𝓘(ℝ, W) (1 : Multiplicative W)).symm ⟨w, hw⟩))
-    rwa [momentCocycle_fundamental_multiplicative_submodule,
-      ← LieModule.Cohomology.twoCochain_val_apply, ZeroMemClass.coe_zero, LinearMap.zero_apply,
-      LinearMap.zero_apply, LinearEquiv.map_eq_zero_iff, ContinuousLinearEquiv.apply_symm_apply,
-      ContinuousLinearEquiv.apply_symm_apply] at hvw
+    rw [momentCocycle_fundamental_multiplicative_submodule,
+      ← LieModule.Cohomology.twoCochain_val_apply] at hvw
+    simpa using hvw
   · rw [momentCocycle_fundamental_multiplicative_submodule,
       h _ (Submodule.coe_mem _) _ (Submodule.coe_mem _), map_zero,
       ← LieModule.Cohomology.twoCochain_val_apply, ZeroMemClass.coe_zero, LinearMap.zero_apply,
@@ -284,9 +283,9 @@ theorem momentDefect_submodule_translationMomentMap (g : Multiplicative W) (x : 
         (W.subtype ∘ₗ (tangentSpaceCastModel 𝓘(ℝ, W) (1 : Multiplicative W)).toLinearMap)
         (g.toAdd : V) := by
   ext ξ
-  have hg : g • x = (g.toAdd : V) + x := by rw [← toAdd_vadd, Submodule.vadd_def, vadd_eq_add]
   simp only [momentDefect_def, Lie.coadjointRepresentation_eq_one, one_apply_eq_self,
-    LinearMap.sub_apply, translationMomentMap_apply, hg, map_add, add_sub_cancel_right]
+    LinearMap.sub_apply, translationMomentMap_apply, Submodule.multiplicative_smul_eq_add, map_add,
+    add_sub_cancel_right]
 
 /-- **Every moment map of the translation action along a subspace has the Heisenberg defect.** Any
 moment map `μ` of the action of `Multiplicative W` by translations on `(V, ω)` has the equivariance
