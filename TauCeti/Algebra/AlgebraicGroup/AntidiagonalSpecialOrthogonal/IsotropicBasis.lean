@@ -128,10 +128,10 @@ theorem nondegenerate_toBilin'_formMatrix :
 
 /-- A matrix with `g J_l gᵀ = J_l` also satisfies `gᵀ J_l g = J_l`, so it is an isometry of the
 form `x ↦ y ↦ xᵀ J_l y` acting on column vectors. -/
-theorem toBilin'_formMatrix_mulVec {g : Matrix (Fin l) (Fin l) k}
-    (hg : g * formMatrix k l * gᵀ = formMatrix k l) (x y : Fin l → k) :
-    Matrix.toBilin' (formMatrix k l) (g *ᵥ x) (g *ᵥ y) =
-      Matrix.toBilin' (formMatrix k l) x y := by
+theorem toBilin'_formMatrix_mulVec {T : Type*} [CommRing T] {g : Matrix (Fin l) (Fin l) T}
+    (hg : g * formMatrix T l * gᵀ = formMatrix T l) (x y : Fin l → T) :
+    Matrix.toBilin' (formMatrix T l) (g *ᵥ x) (g *ᵥ y) =
+      Matrix.toBilin' (formMatrix T l) x y := by
   rw [mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff] at hg
   conv_rhs => rw [← hg, ← Matrix.toBilin'_comp]
   simp
