@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Maps.Strict.Group
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -90,11 +91,8 @@ its kernel lift `G ⧸ ker f → H` is a closed embedding. In that case `f` is t
 additive group is strict if and only if its kernel lift `G ⧸ ker f → H` is a closed embedding. -/]
 theorem isStrictMap_iff_isClosedEmbedding_kerLift [WeaklyLocallyCompactSpace G] [T0Space H] :
     IsStrictMap f ↔ IsClosedEmbedding (QuotientGroup.kerLift f) := by
-  -- The kernel lift has the same range as `f`, since `G → G ⧸ ker f` is surjective.
-  have hr : Set.range (QuotientGroup.kerLift f) = Set.range f := by
-    rw [← QuotientGroup.mk_surjective.range_comp]
-    exact congrArg Set.range (funext (QuotientGroup.kerLift_mk f))
-  rw [isClosedEmbedding_iff, hr, ← MonoidHom.isStrictMap_iff_isEmbedding_kerLift]
+  rw [isClosedEmbedding_iff, TauCeti.QuotientGroup.range_kerLift,
+    ← MonoidHom.isStrictMap_iff_isEmbedding_kerLift]
   exact ⟨fun hf ↦ ⟨hf, isClosed_range_of_isStrictMap hf⟩, And.left⟩
 
 omit [IsTopologicalGroup H] in
@@ -136,9 +134,7 @@ theorem isProperMap_iff_isStrictMap_and_isCompact_ker [WeaklyLocallyCompactSpace
   · rw [coe_ker]
     exact hf.isCompact_preimage isCompact_singleton
   · -- `f` is the proper projection onto `G ⧸ ker f` followed by the closed embedding `kerLift f`.
-    have h : (f : G → H) = QuotientGroup.kerLift f ∘ ((↑) : G → G ⧸ f.ker) :=
-      (funext (QuotientGroup.kerLift_mk f)).symm
-    rw [h]
+    rw [← TauCeti.QuotientGroup.kerLift_comp_mk f]
     exact (isStrictMap_iff_isClosedEmbedding_kerLift.mp hf).isProperMap.comp
       (QuotientGroup.isProperMap_mk_of_isCompact hk)
 
