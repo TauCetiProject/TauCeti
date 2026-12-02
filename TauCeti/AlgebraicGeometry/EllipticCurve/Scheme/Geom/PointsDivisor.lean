@@ -57,6 +57,10 @@ Particular cases are the divisor `[P] + [2P] + ⋯ + [NP]` of points of exact or
   commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_pointsDivisor`: its rank is the number
   of sections, counted with multiplicity.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsDivisor_const`: the divisor of a constant
+  family at a section is cut out by a power of its ideal sheaf. By
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_ker_pow`, the rank of the
+  resulting subscheme over the base is the exponent.
 
 ## References
 
@@ -194,6 +198,25 @@ theorem finrank_pointsDivisor (x : A → (𝟙_ (Over S) ⟶ Over.mk E.structure
   have hr (a : A) : ((x a).left.ker.subschemeι ≫ E.structureMap).finrank = 1 :=
     Scheme.Hom.finrank_ker_comp_eq_one_of_comp_eq_id (x a).left (left_comp_structureMap _)
   simp [hr]
+
+/-- The divisor of the constant family at `P` is cut out by the `Fintype.card A`-th
+power of the ideal sheaf of `P`. -/
+@[simp]
+theorem pointsDivisor_const (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
+    E.pointsDivisor (fun _ : A ↦ P) = P.left.ker ^ Fintype.card A := by
+  simp only [pointsDivisor_def, Finset.prod_const, Finset.card_univ]
+
+/-- The subscheme cut out by the `n`-th power of the ideal sheaf of `P` has rank `n`
+over every point of the base. -/
+@[simp]
+theorem finrank_ker_pow (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap)
+    (n : ℕ) (s : S) :
+    ((P.left.ker ^ n).subschemeι ≫ E.structureMap).finrank s = n := by
+  have h : ((E.pointsDivisor (fun _ : Fin n ↦ P)).subschemeι ≫ E.structureMap).finrank s =
+      Fintype.card (Fin n) :=
+    finrank_pointsDivisor (fun _ : Fin n ↦ P) s
+  rw [pointsDivisor_const (A := Fin n) P, Fintype.card_fin] at h
+  exact h
 
 section BaseChange
 

@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Nondegenerate metrics on a manifold
@@ -511,6 +512,14 @@ theorem toNondegenerateMetric_apply
     (x : M) (v w : TangentSpace I x) :
     g.toNondegenerateMetric x v w = g.inner x v w :=
   (rfl)
+
+/-- The chart metric of a Riemannian metric is nonnegative on the diagonal in the chart target. -/
+theorem chartMetric_apply_self_nonneg
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (x : M) {z : E} (hz : z ∈ (extChartAt I x).target) (v : E) :
+    0 ≤ g.toNondegenerateMetric.chartMetric x z v v := by
+  rw [Manifold.ContMDiffNondegenerateMetric.chartMetric_apply _ hz, toNondegenerateMetric_apply]
+  exact g.toRiemannianMetric.inner_self_nonneg _ _
 
 /-- Viewing a Riemannian metric as a nondegenerate metric commutes with lowering the
 regularity. -/
