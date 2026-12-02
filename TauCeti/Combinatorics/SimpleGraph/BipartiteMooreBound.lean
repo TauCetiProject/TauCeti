@@ -26,7 +26,7 @@ has only one neighbour in the `i`-th set.
 
 ## Main definitions
 
-* `SimpleGraph.bipartiteMooreBound k m`: the bipartite Moore number `2 ∑_(i < m) (k - 1)^i`.
+* `TauCeti.bipartiteMooreBound k m`: the bipartite Moore number `2 ∑_(i < m) (k - 1)^i`.
 
 ## Main results
 
@@ -37,7 +37,7 @@ public section
 
 open Finset
 
-namespace SimpleGraph
+namespace TauCeti
 
 /-- The bipartite Moore number `2 ∑_(i < m) (k - 1)^i`, with natural-number subtraction. -/
 def bipartiteMooreBound (k m : ℕ) : ℕ := 2 * ∑ i ∈ range m, (k - 1) ^ i
@@ -60,6 +60,12 @@ theorem bipartiteMooreBound_succ (k m : ℕ) :
 @[simp]
 theorem bipartiteMooreBound_one (k : ℕ) : bipartiteMooreBound k 1 = 2 := by
   simp [bipartiteMooreBound_succ]
+
+end TauCeti
+
+namespace SimpleGraph
+
+open TauCeti
 
 variable {V : Type*} {G : SimpleGraph V} {x y : V}
 
