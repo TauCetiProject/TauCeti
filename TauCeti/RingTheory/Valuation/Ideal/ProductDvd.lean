@@ -17,8 +17,8 @@ Let `φ : T →+* V` map a commutative semiring `T` into a cancellative commutat
 with total divisibility (for instance, any valuation domain), and let `x : V` be a non-unit. If
 `∏ l ∈ s, q l ≤ α` and `x ^ (∑ l ∈ s, e l + 1)` divides `φ(α)`, then `x ^ e l` divides `φ(q l)`
 for some `l ∈ s`. Combining this with the Noetherian prime-product containment
-(`Ideal.exists_primeSpectrum_prod_le_and_le`) yields a fixed finite multiset of primes `Z` above
-`α`, depending only on `(T, α)`, such that for every homomorphism `φ : T →+* V` into any
+(`PrimeSpectrum.exists_primeSpectrum_prod_le_and_le`) yields a fixed finite multiset of primes `Z`
+above `α`, depending only on `(T, α)`, such that for every homomorphism `φ : T →+* V` into any
 valuation domain `V` and every non-unit `x : V`, divisibility of `φ(α)` by `x ^ (Z.card + 1)`
 forces divisibility of `φ(p)` by `x` for some `p ∈ Z`.
 
@@ -112,14 +112,12 @@ theorem exists_mem_multiset_forall_dvd (φ : T →+* V) {Z : Multiset (Ideal T)}
     (hZ : Z.prod ≤ α) {x : V} (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Z.card + 1) ∣ φ r) :
     ∃ q ∈ Z, ∀ r ∈ q, x ∣ φ r := by
-  induction Z using Quot.inductionOn with
-  | h L =>
-    have hL : (∏ i : Fin L.length, L[i]) ≤ α := by
-      simpa [Fin.prod_univ_getElem] using hZ
-    have hα' : ∀ r ∈ α, x ^ (Fintype.card (Fin L.length) + 1) ∣ φ r := by
-      simpa using hα
-    obtain ⟨i, hi⟩ := φ.exists_forall_dvd_of_prod_le hL hx_nonunit hα'
-    exact ⟨L[i], Multiset.mem_coe.mpr (List.getElem_mem i.isLt), hi⟩
+  have hL : (∏ i : Fin Z.toList.length, Z.toList[i]) ≤ α := by
+    simpa [Fin.prod_univ_getElem, Multiset.prod_toList] using hZ
+  have hα' : ∀ r ∈ α, x ^ (Fintype.card (Fin Z.toList.length) + 1) ∣ φ r := by
+    simpa [Multiset.length_toList] using hα
+  obtain ⟨i, hi⟩ := φ.exists_forall_dvd_of_prod_le hL hx_nonunit hα'
+  exact ⟨Z.toList[i], Multiset.mem_toList.mp (List.getElem_mem i.isLt), hi⟩
 
 end ValuationDvd
 
@@ -140,7 +138,7 @@ theorem exists_primeSpectrum_forall_dvd_of_isNoetherianRing {T : Type*} [CommRin
         (φ : T →+* V) {x : V}, ¬IsUnit x →
         (∀ r ∈ α, x ^ (Z.card + 1) ∣ φ r) →
         ∃ p ∈ Z, ∀ r ∈ p.asIdeal, x ∣ φ r := by
-  obtain ⟨Z, hle, hprod⟩ := α.exists_primeSpectrum_prod_le_and_le
+  obtain ⟨Z, hle, hprod⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le_and_le T α
   refine ⟨Z, hle, fun φ x hx_nonunit hα ↦ ?_⟩
   obtain ⟨q, hq, hdvd⟩ :=
     φ.exists_mem_multiset_forall_dvd hprod hx_nonunit (by simpa using hα)

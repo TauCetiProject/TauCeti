@@ -17,7 +17,7 @@ the product contains the given ideal `α`.
 
 ## Main results
 
-* `Ideal.exists_primeSpectrum_prod_le_and_le`: every ideal of a Noetherian commutative ring
+* `PrimeSpectrum.exists_primeSpectrum_prod_le_and_le`: every ideal of a Noetherian commutative ring
   contains a product of finitely many primes each containing it.
 
 ## Provenance
@@ -29,11 +29,11 @@ Adapted and generalized from `New.Variety.exists_primes_over_prod_le` in
 
 public section
 
-namespace Ideal
+namespace PrimeSpectrum
 
 /-- In a Noetherian commutative ring, every ideal `α` contains a product of finitely many prime
 ideals each containing `α`. -/
-theorem exists_primeSpectrum_prod_le_and_le {T : Type*} [CommRing T] [IsNoetherianRing T]
+theorem exists_primeSpectrum_prod_le_and_le (T : Type*) [CommRing T] [IsNoetherianRing T]
     (α : Ideal T) :
     ∃ Z : Multiset (PrimeSpectrum T),
       (∀ p ∈ Z, α ≤ p.asIdeal) ∧ (Z.map PrimeSpectrum.asIdeal).prod ≤ α := by
@@ -49,4 +49,4 @@ theorem exists_primeSpectrum_prod_le_and_le {T : Type*} [CommRing T] [IsNoetheri
     rw [Multiset.map_map]
     exact Multiset.prod_map_le_prod_map _ _ (fun q _ ↦ Ideal.map_comap_le)
 
-end Ideal
+end PrimeSpectrum
