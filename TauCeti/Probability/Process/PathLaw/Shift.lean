@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.PathLaw.Basic
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Process.HittingTime
+public import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
@@ -26,6 +27,9 @@ beyond the altered prefix the reindexing agrees with a fixed shift iterate. That
 set-theoretic statement — it assumes no measurability — and it is what lets a block argument move
 an invariant event through a reindexing; the complementary fact, that a contractable law is
 preserved by such a reindexing, needs strict monotonicity and lives with `ContractableLaw`.
+
+Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
+that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
 
 A process whose path law the shift preserves is stationary; in particular its coordinates are
 identically distributed (`identDistrib_of_measurePreserving_shift`).
@@ -89,6 +93,15 @@ measure on path space. -/
 theorem aemeasurable_shift_iterate (n : ℕ) (μ : Measure (ℕ → α)) :
     AEMeasurable ((shift α)^[n]) μ :=
   (measurable_shift_iterate n).aemeasurable
+
+omit [MeasurableSpace α] in
+/-- Along the one-sided shift, the Birkhoff average of an observable `f` of the coordinate `r` is
+the average of `f` over the coordinates `r, r + 1, …, r + n - 1`. -/
+theorem birkhoffAverage_shift_comp_eval {R M : Type*} [DivisionSemiring R] [AddCommMonoid M]
+    [Module R M] (f : α → M) (r n : ℕ) (x : ℕ → α) :
+    birkhoffAverage R (shift α) (fun y ↦ f (y r)) n x =
+      (n : R)⁻¹ • ∑ j ∈ Finset.range n, f (x (r + j)) := by
+  simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply]
 
 /-- The zeroth coordinates of the shift iterates generate the product σ-algebra on path space:
 the zeroth coordinate after `k` shifts is the `k`th coordinate. -/

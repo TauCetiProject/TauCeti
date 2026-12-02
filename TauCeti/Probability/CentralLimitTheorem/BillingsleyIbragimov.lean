@@ -107,12 +107,6 @@ private lemma tendsto_sup_nnnorm_inv_sqrt_mul {x : ℕ → ℝ} {c : ℝ}
 
 /-! ### The averages of the squares -/
 
-/-- The Birkhoff averages of `x ↦ (x 0) ^ 2` along the shift are the averages of the squares of
-the first coordinates. -/
-private lemma birkhoffAverage_shift_sq (n : ℕ) (x : ℕ → ℝ) :
-    birkhoffAverage ℝ (shift ℝ) (fun y ↦ y 0 ^ 2) n x = (n : ℝ)⁻¹ * ∑ j ∈ range n, x j ^ 2 := by
-  simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add, smul_eq_mul]
-
 /-- For a stationary ergodic sequence with `X 0` square integrable, the averages
 `n⁻¹ ∑_{j < n} (X j) ^ 2` converge almost everywhere to `E[(X 0) ^ 2]`, by Birkhoff's pointwise
 ergodic theorem on path space. -/
@@ -132,7 +126,8 @@ private lemma ae_tendsto_inv_mul_sum_sq [IsProbabilityMeasure μ] {X : ℕ → �
   have hlim : ∫ x, x 0 ^ 2 ∂(pathLaw μ X) = ∫ ω, X 0 ω ^ 2 ∂μ := by
     rw [pathLaw_def, integral_map hpath.aemeasurable hsq.aestronglyMeasurable]
   have h := ae_of_ae_map hpath.aemeasurable (herg.ae_tendsto_birkhoffAverage_integral hint)
-  simpa only [birkhoffAverage_shift_sq, hlim] using h
+  simpa only [birkhoffAverage_shift_comp_eval (fun t : ℝ ↦ t ^ 2) 0, zero_add, smul_eq_mul,
+    hlim] using h
 
 /-- For identically distributed `X j` with `X 0` square integrable, the row maxima of the array
 `X j / √n`, `j < n`, have second moments at most `E[(X 0) ^ 2]`. -/
