@@ -388,7 +388,7 @@ theorem integrable_smul_rightTranslation_inv (hp : p ≠ ∞) {k : G → 𝕜} (
     (h : Lp E p μ) :
     Integrable (fun z => k z • rightTranslation μ p 𝕜 z⁻¹ h) μ :=
   hk.smul_bdd_of_continuous ‖h‖ ((continuous_rightTranslation_apply (𝕜 := 𝕜) hp h).comp
-    continuous_inv) fun _ => (LinearIsometryEquiv.norm_map _ _).le
+    continuous_inv) (.of_forall fun _ => (LinearIsometryEquiv.norm_map _ _).le)
 
 /-- Modular inversion commutes with pointwise `star` on `Lᵖ`. -/
 theorem modularInversion_star [StarAddMonoid E] [NormedStarGroup E] [StarModule ℝ E]
