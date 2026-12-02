@@ -17,9 +17,10 @@ import TauCeti.Probability.Distributions.Bernoulli.Cdf
 
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
-and moment- and characteristic-function formulas. The corresponding results in
-`ProbabilityTheory.HasLaw` transfer the carrier, moment, and transform formulas to random
-variables with this law.
+and moment- and characteristic-function formulas, and shows that a variable with this law is
+almost surely `±1`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
+integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
+and characteristic function to random variables with this law.
 -/
 
 public section
@@ -303,6 +304,13 @@ theorem integral_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
 theorem variance_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
     variance X P = 1 := by
   rw [hX.variance_eq, TauCeti.Probability.variance_id_rademacherMeasure]
+
+/-- The exact exponential-integrability domain of a Rademacher random variable is all of `ℝ`. -/
+theorem integrableExpSet_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    integrableExpSet X P = Set.univ := by
+  ext t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true] using
+    hX.integrable_comp_rademacherMeasure (fun x ↦ Real.exp (t * x))
 
 /-- The moment-generating function of a Rademacher random variable is the hyperbolic cosine. -/
 theorem mgf_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
