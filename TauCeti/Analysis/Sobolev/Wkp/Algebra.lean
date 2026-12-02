@@ -381,18 +381,10 @@ it (`TauCeti.Wkp.eq_mulOfFinrankLtL_iff`). -/
 def mulOfFinrankLtL (hk : (finrank ℝ E : ℝ) < k * p.toReal) :
     Wkp (volume : Measure E) ⊤ p k →L[ℝ]
       Wkp (volume : Measure E) ⊤ p k →L[ℝ] Wkp (volume : Measure E) ⊤ p k :=
-  bilinOfAeMul k
-    (fun u v ↦ by
-      obtain ⟨_, hC⟩ := exists_norm_mul_le hk
-      obtain ⟨w, hw, -⟩ := hC u v
-      exact ⟨w, ae_restrict_of_ae hw⟩)
-    fun u ↦ by
-      -- The value of `u` is bounded by the `L^∞` norm of its image under the Sobolev embedding.
-      obtain ⟨J, hJ⟩ := exists_toLpTop
-        (ENNReal.ne_top_of_pos_mul_toReal ((Nat.cast_nonneg _).trans_lt hk)) hk
-      refine ⟨‖J u‖, ?_⟩
-      filter_upwards [hJ u, Lp.ae_norm_le_norm_top (J u)] with x h₁ h₂
-      rwa [← h₁]
+  bilinOfAeMul k fun u v ↦ by
+    obtain ⟨_, hC⟩ := exists_norm_mul_le hk
+    obtain ⟨w, hw, -⟩ := hC u v
+    exact ⟨w, ae_restrict_of_ae hw⟩
 
 /-- The value of the product `mulOfFinrankLtL hk u v` is the pointwise product of the values. -/
 theorem value_mulOfFinrankLtL_ae (hk : (finrank ℝ E : ℝ) < k * p.toReal)
