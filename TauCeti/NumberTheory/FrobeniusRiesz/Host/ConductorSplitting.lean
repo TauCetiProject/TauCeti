@@ -20,10 +20,11 @@ import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
 For hosts built from an admissible auxiliary pair at a sufficiently deep layer, the primes
 dividing the conductor split in the relative CM extension, provided the other prime factors
-of the base conductor lie within the admissibility cutoff. The real degree is a multiple of
-four and the conductor is a multiple of `16 * q * d`. These conditions let one use the split
-local factors at the conductor when constructing unramified Hecke characters with prescribed
-infinity type.
+of the base conductor lie within the admissibility cutoff, and the real degree is a multiple of
+four. These conditions let one use the split local factors at the conductor when constructing
+unramified Hecke characters with prescribed infinity type. The companion divisibility of the
+conductor by `16 * q * d` is
+`TauCeti.FrobeniusRiesz.two_pow_mul_mul_dvd_absNorm_abelianConductor_finitePart_dyadicHost`.
 
 The conditions are those used in Levent Alpöge's `UpperTheory.Top.IsChiField` in
 [`ExistsPageN.lean`][source].
@@ -90,7 +91,8 @@ theorem hostSplitting_dyadicHost {B : ℝ} {a q d N n : ℕ} [NeZero N] {L : Typ
   let E := dyadicHost M {q, d} h₂ hQ
   let v : ({q, d} : Finset ℕ) := ⟨d, by simp⟩
   let : IsCMField E := isCMField_dyadicHost M {q, d} h₂ hQ v h.d_prime hd₄
-  refine ⟨(pow_dvd_pow 2 hn₂).trans (two_pow_dvd_realDegree_dyadicHost M {q, d} h₂ hQ), ?_⟩
+  refine ⟨(pow_dvd_pow 2 hn₂).trans
+    (FrobeniusRiesz.two_pow_dvd_finrank_maximalRealSubfield_dyadicHost M {q, d} h₂ hQ), ?_⟩
   intro p hp hcond w hw
   rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield E) E]
   refine h.ncard_primesOver_dyadicHost_eq_two M h₂ hQ hp.ne_zero ?_ hw
@@ -110,26 +112,3 @@ theorem hostSplitting_dyadicHost {B : ℝ} {a q d N n : ℕ} [NeZero N] {L : Typ
   exact .inr (.inr (.inr (hbase p hp hM hp₂ hpq hpd)))
 
 end TauCeti.IsAdmissibleAuxiliaryPair
-
-namespace TauCeti.FrobeniusRiesz
-
-/-- At layer two or higher, a dyadic host with distinct auxiliary primes `q, d ≡ 3 mod 4`
-has finite conductor divisible by `16 * q * d`. The base conductor may already contain one
-or both auxiliary primes. -/
-theorem sixteen_mul_dvd_conductor_dyadicHost {q d N n : ℕ} [NeZero N] {L : Type}
-    [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L]
-    (M : IntermediateField ℚ L) (h₂ : 2 ^ (n + 2) ∣ N)
-    (hQ : ∀ p : ({q, d} : Finset ℕ), p.val ∣ N) (hn : 2 ≤ n)
-    (hq : q.Prime) (hd : d.Prime) (hq₄ : q % 4 = 3) (hd₄ : d % 4 = 3) (hqd : q ≠ d) :
-    16 * q * d ∣ Ideal.absNorm (abelianConductor ℚ (dyadicHost M {q, d} h₂ hQ)).finitePart := by
-  have hq₂ : Nat.Coprime 2 q := (Nat.coprime_primes Nat.prime_two hq).mpr (by omega)
-  have hd₂ : Nat.Coprime 2 d := (Nat.coprime_primes Nat.prime_two hd).mpr (by omega)
-  have hcop := (Nat.coprime_primes hq hd).mpr hqd
-  rw [absNorm_abelianConductor_finitePart_dyadicHost M (by omega) h₂ hQ hq hd hq₄ hd₄, mul_assoc]
-  apply ((hq₂.mul_right hd₂).pow_left 4).mul_dvd_of_dvd_of_dvd
-  · exact (pow_dvd_pow 2 (by omega : 4 ≤ n + 2)).trans
-      ((Nat.dvd_lcm_left ..).trans (Nat.dvd_lcm_left ..))
-  · exact (hcop.mul_dvd_of_dvd_of_dvd (Nat.dvd_lcm_left ..) (Nat.dvd_lcm_right ..)).trans
-      (Nat.dvd_lcm_right ..)
-
-end TauCeti.FrobeniusRiesz

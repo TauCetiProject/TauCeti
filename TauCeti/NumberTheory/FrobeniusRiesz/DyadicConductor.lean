@@ -99,4 +99,22 @@ theorem absNorm_abelianConductor_finitePart_dyadicHost {N n q d : ℕ} [NeZero N
     absNorm_abelianConductor_finitePart_realCyclotomicSubfield_two_pow (n := k) h₂,
     Nat.lcm_comm (Ideal.absNorm (abelianConductor ℚ M).finitePart)]
 
+/-- From layer one on, a dyadic host with distinct auxiliary primes `q, d ≡ 3 mod 4` has finite
+conductor divisible by `2 ^ (n + 2) * q * d`; from layer two on this contains `16 * q * d`. The
+base conductor may already contain one or both auxiliary primes. -/
+theorem two_pow_mul_mul_dvd_absNorm_abelianConductor_finitePart_dyadicHost {N n q d : ℕ}
+    [NeZero N] {L : Type} [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L]
+    (M : IntermediateField ℚ L) (hn : 1 ≤ n) (h₂ : 2 ^ (n + 2) ∣ N)
+    (hQ : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N) (hq : q.Prime) (hd : d.Prime)
+    (hq₄ : q % 4 = 3) (hd₄ : d % 4 = 3) (hqd : q ≠ d) :
+    2 ^ (n + 2) * q * d ∣
+      Ideal.absNorm (abelianConductor ℚ (dyadicHost M {q, d} h₂ hQ)).finitePart := by
+  have hq₂ : Nat.Coprime 2 q := (Nat.coprime_primes Nat.prime_two hq).mpr (by omega)
+  have hd₂ : Nat.Coprime 2 d := (Nat.coprime_primes Nat.prime_two hd).mpr (by omega)
+  rw [absNorm_abelianConductor_finitePart_dyadicHost M hn h₂ hQ hq hd hq₄ hd₄, mul_assoc]
+  exact ((hq₂.mul_right hd₂).pow_left _).mul_dvd_of_dvd_of_dvd
+    ((Nat.dvd_lcm_left ..).trans (Nat.dvd_lcm_left ..))
+    ((((Nat.coprime_primes hq hd).mpr hqd).mul_dvd_of_dvd_of_dvd (Nat.dvd_lcm_left ..)
+      (Nat.dvd_lcm_right ..)).trans (Nat.dvd_lcm_right ..))
+
 end TauCeti.FrobeniusRiesz
