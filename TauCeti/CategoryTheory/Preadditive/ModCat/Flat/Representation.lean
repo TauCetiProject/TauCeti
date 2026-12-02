@@ -67,35 +67,6 @@ section Converse
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-private instance : HasFilteredColimitsOfSize.{v, v} (flat.{v} C).FullSubcategory where
-  HasColimitsOfShape J _ _ :=
-    have : (flat.{v} C).IsClosedUnderColimitsOfShape J := inferInstance
-    inferInstance
-
-private instance (J : Type v) [SmallCategory J] [IsFiltered J] :
-    PreservesColimitsOfShape J (flat.{v} C).ι := by
-  have : (flat.{v} C).IsClosedUnderColimitsOfShape J := inferInstance
-  infer_instance
-
-private lemma flat_of_isFiniteFree {F : ModCat.{v} C} (hF : isFiniteFree C F) : F.Flat := by
-  obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.mp hF
-  have : (∐ fun j : Fin n ↦ (yoneda C).obj (Y j)).Flat :=
-    (flat.{v} C).prop_coproduct fun j ↦ flat_yoneda_obj (Y j)
-  exact Flat.of_iso e.symm
-
-private lemma isFinitelyPresentable_of_obj {F : (flat.{v} C).FullSubcategory}
-    (hF : IsFinitelyPresentable.{v} F.obj) : IsFinitelyPresentable.{v} F := by
-  have hpres : PreservesFilteredColimitsOfSize.{v, v} (coyoneda.obj (op F.obj)) :=
-    isFinitelyPresentable_iff_preservesFilteredColimitsOfSize.mp hF
-  rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
-  refine ⟨fun J _ _ ↦ ?_⟩
-  let e : coyoneda.obj (op F) ≅ (flat.{v} C).ι ⋙ coyoneda.obj (op F.obj) :=
-    NatIso.ofComponents (fun G ↦ Equiv.toIso (ObjectProperty.fullyFaithfulι _).homEquiv)
-      (fun _ ↦ rfl)
-  have : PreservesColimitsOfShape J (coyoneda.obj (op F.obj)) :=
-    hpres.preserves_filtered_colimits J
-  exact preservesColimitsOfShape_of_natIso e.symm
-
 private abbrev finiteFreeInFlat (C : Type u) [Category.{v} C] [Preadditive C] :
     ObjectProperty (flat.{v} C).FullSubcategory :=
   (isFiniteFree C).inverseImage (flat.{v} C).ι
@@ -116,7 +87,7 @@ private lemma isCardinalFilteredGenerator_finiteFreeInFlat [EssentiallySmall.{v}
     (finiteFreeInFlat C).IsCardinalFilteredGenerator (ℵ₀ : Cardinal.{v}) where
   le_isCardinalPresentable := by
     intro F hF
-    exact isFinitelyPresentable_of_obj (isFinitelyPresentable_of_isFiniteFree hF)
+    exact ObjectProperty.isFinitelyPresentable_of_obj (isFinitelyPresentable_of_isFiniteFree hF)
   exists_colimitsOfShape F := by
     have : F.obj.Flat := F.property
     obtain ⟨J, _, _, p, hp⟩ := Flat.ind_isFiniteFree (F := F.obj)
@@ -146,11 +117,9 @@ instance instIsFinitelyAccessibleCategoryFlat [EssentiallySmall.{v} C] :
 theorem isFinitelyPresentable_flat_iff_proj [EssentiallySmall.{v} C]
     (F : (flat.{v} C).FullSubcategory) :
     IsFinitelyPresentable.{v} F ↔ proj C F.obj := by
-  have h := (isCardinalFilteredGenerator_finiteFreeInFlat (C := C)).isPresentable_eq_retractClosure
-  have hmem : IsFinitelyPresentable.{v} F ↔ (finiteFreeInFlat C).retractClosure F := by
-    change isCardinalPresentable (flat.{v} C).FullSubcategory (ℵ₀ : Cardinal.{v}) F ↔ _
-    rw [h]
-  rw [hmem, proj_iff_exists_retract_finiteFree]
+  rw [(isCardinalFilteredGenerator_finiteFreeInFlat
+      (C := C)).isFinitelyPresentable_iff_retractClosure,
+    proj_iff_exists_retract_finiteFree]
   constructor
   · rintro ⟨G, hG, ⟨r⟩⟩
     exact ⟨G.obj, hG, ⟨r.map (flat.{v} C).ι⟩⟩
@@ -219,6 +188,17 @@ noncomputable def restrictedYonedaEquivFlat [IsFinitelyAccessibleCategory.{w} �
     ((ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).symm.trans
       eSmall.restrictFlat.symm)
 
+private lemma restrictedYonedaEquivFlat_functor [IsFinitelyAccessibleCategory.{w} 𝒜] :
+    letI := smallModelPreadditive.{w} 𝒜
+    haveI := smallModelHasFiniteBiproducts.{w} 𝒜
+    let eSmall := (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm
+    haveI : eSmall.functor.Additive := eSmall.fullyFaithfulFunctor.additive_ofFullyFaithful
+    (restrictedYonedaEquivFlat.{w} 𝒜).functor =
+      (equivIndFinitelyPresented.{w} 𝒜).functor ⋙
+        (ModCat.flatEquivInd (SmallModel.{w} (FinitelyPresented.{w} 𝒜))).inverse ⋙
+        eSmall.restrictFlat.inverse :=
+  rfl
+
 private noncomputable def restrictedShrinkYonedaWhiskeringIso [IsFinitelyAccessibleCategory.{w} 𝒜] :
     Presheaf.restrictedShrinkYoneda.{w}
         ((equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse ⋙
@@ -246,7 +226,7 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
         (ModCat.flat.{w} (FinitelyPresented.{w} 𝒜)).ι ⋙
         ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
       Presheaf.restrictedShrinkYoneda.{w}
-        (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι := by
+        (ObjectProperty.isFinitelyPresentable.{w} 𝒜).ι :=
   letI := smallModelPreadditive.{w} 𝒜
   haveI := smallModelHasFiniteBiproducts.{w} 𝒜
   let e := equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)
@@ -257,6 +237,13 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
       Ind.inclusion _ :=
     (Functor.associator _ _ _).symm ≪≫
       Iso.inverseCompIso (G := eFlat) (ModCat.flatEquivIndCompInclusion _).symm
+  -- By `restrictModCat_inverse_obj_obj`, `eSmall.restrictModCat.inverse` precomposes with
+  -- `e.op.functor`, so composing with `ModCat.toPresheaf` is definitionally whiskering.
+  let hToPresheaf : eSmall.restrictModCat.inverse ⋙ ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
+      ModCat.toPresheaf _ ⋙ (Functor.whiskeringLeft _ _ _).obj e.op.functor :=
+    NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ by
+      ext
+      rfl)
   let hRestr : eSmall.restrictFlat.inverse ⋙
         (ModCat.flat.{w} (FinitelyPresented.{w} 𝒜)).ι ⋙
         ModCat.toPresheaf (FinitelyPresented.{w} 𝒜) ≅
@@ -265,11 +252,10 @@ noncomputable def restrictedYonedaEquivFlatCompToPresheaf [IsFinitelyAccessibleC
     (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight eSmall.restrictFlatInverseCompιIso _ ≪≫
       Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft (ModCat.flat.{w} _).ι
-        (NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ by simp)) ≪≫
+      Functor.isoWhiskerLeft (ModCat.flat.{w} _).ι hToPresheaf ≪≫
       (Functor.associator _ _ _).symm
-  unfold restrictedYonedaEquivFlat
-  exact Functor.associator _ _ _ ≪≫
+  Functor.isoWhiskerRight (eqToIso (restrictedYonedaEquivFlat_functor.{w} 𝒜)) _ ≪≫
+    Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (equivIndFinitelyPresented.{w} 𝒜).functor
       (Functor.associator _ _ _ ≪≫
         Functor.isoWhiskerLeft eFlat.inverse hRestr ≪≫
