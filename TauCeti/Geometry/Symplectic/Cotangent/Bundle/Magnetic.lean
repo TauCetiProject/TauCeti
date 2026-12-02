@@ -42,9 +42,9 @@ of cotangent bundles to exact magnetic cotangent bundles (their Corollary D): th
 replaced by `τ(U)`, whose maps from closed manifolds have the same projections to `M`.
 The translated function `F ∘ τ⁻¹` is again smooth with compact sublevel sets and the same regular
 values, and it is below `c` on `τ(K)` when `F` is on `K`
-(`TauCeti.CotangentBundle.exists_hasContractibleAlmostExistence_magneticSymplecticForm`), so an
-almost existence theorem for `ω` stated for such functions, as Theorems A and C are, gives the same
-theorem for `ω_σ`.
+(`exists_hasContractibleAlmostExistence_magneticSymplecticForm_of_symplecticForm` in
+`TauCeti.CotangentBundle`), so an almost existence theorem for `ω` stated for such functions, as
+Theorems A and C are, gives the same theorem for `ω_σ`.
 
 ## Main declarations
 
@@ -57,10 +57,11 @@ theorem for `ω_σ`.
 * `TauCeti.CotangentBundle.isSymplectic_magneticSymplecticForm`: `ω_σ` is symplectic.
 * `TauCeti.CotangentBundle.hasContractibleAlmostExistence_magneticSymplecticForm_iff`: almost
   existence for `ω_σ` is almost existence for `ω` after the fibre translation.
-* `TauCeti.CotangentBundle.exists_hasContractibleAlmostExistence_magneticSymplecticForm`: a
-  regular level of a smooth function with compact sublevel sets, below the level on `K`, has the
-  almost existence property for `ω_σ` as soon as a regular level of such a function, below the
-  level on `τ(K)`, has it for `ω`.
+* `exists_hasContractibleAlmostExistence_magneticSymplecticForm_of_symplecticForm` in
+  `TauCeti.CotangentBundle`: for a smooth function `F` with compact sublevel sets, regular value
+  `c` and below `c` on `K`, there is a smooth function `F'` (namely `F ∘ τ⁻¹`) with compact
+  sublevel sets, regular value `c` and below `c` on `τ(K)`, whose almost existence at `c` for `ω`
+  gives that of `F` for `ω_σ`.
 
 ## References
 
@@ -158,7 +159,8 @@ with compact sublevel sets that are below the level on a set `τ(K)`, gives the 
 `τ ∘ φ`, whose projection to `M` is that of `φ`
 (`TauCeti.vectorBundleTranslateDiffeomorph_apply`): this is how Theorems A and C of
 Barraud–Damian–Humilière–Oancea pass to exact magnetic cotangent bundles. -/
-theorem exists_hasContractibleAlmostExistence_magneticSymplecticForm (σ : SmoothForm I M ℝ 1)
+theorem exists_hasContractibleAlmostExistence_magneticSymplecticForm_of_symplecticForm
+    (σ : SmoothForm I M ℝ 1)
     {F : CotangentBundle I M → ℝ} {c : ℝ} {K : Set (CotangentBundle I M)}
     (hF : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) ∞ F)
     (hFc : ∀ b, IsCompact (F ⁻¹' Set.Iic b))

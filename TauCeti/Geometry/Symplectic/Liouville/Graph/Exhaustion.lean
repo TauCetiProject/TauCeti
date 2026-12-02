@@ -56,7 +56,7 @@ constant on each component of `S` it is `f ι^* α` for a smooth `f > 1`
 (`TauCeti.IsLiouvilleDomain.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField`). So
 there is a smooth function with compact sublevel sets, negative on `W` and with regular value `0`,
 whose almost existence at `0` gives a closed Reeb orbit of `β` contractible in `M`
-(`exists_smooth_exhaustion_forall_exists_isMIntegralCurve_reebVectorField` in
+(`exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField` in
 `TauCeti.IsLiouvilleDomain`).
 This is how Corollary E follows from an almost existence theorem for the regular levels of proper
 functions negative on a given set, such as Theorems A and C of Barraud, Damian, Humilière and
@@ -82,7 +82,7 @@ In the namespace `TauCeti.IsLiouvilleDomain`:
   `exists_smooth_exhaustion_liouvilleGraph_reebVectorField`: such a function, with `0` a regular
   value, for which almost existence gives a contractible closed characteristic on the graph, and a
   contractible closed Reeb orbit of `f ι^* α`.
-* `exists_smooth_exhaustion_forall_exists_isMIntegralCurve_reebVectorField`: for every contact form
+* `exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField`: for every contact form
   `β` defining the contact structure of `∂W`, a smooth function with compact sublevel sets,
   negative on `W`, whose almost existence at the regular value `0` gives a contractible closed Reeb
   orbit of `β`.
@@ -557,11 +557,11 @@ contractible almost existence property in `M`, then `β` has a closed Reeb orbit
 So an almost existence theorem for the regular levels of the functions with compact sublevel sets
 that are negative on a set `K ⊆ W`, such as Theorems A and C of Barraud–Damian–Humilière–Oancea in
 a cotangent bundle, with `K` the image of a closed manifold, gives a contractible closed Reeb orbit
-of every contact form defining the contact structure of the boundary of `W`. The level `0` of `G`
-is the Liouville graph of a function `f > 1` with `f ι^* α = a β` for a nonzero constant `a` on each
-component of `S`, and `{G < 0}` is the region it bounds, which deformation retracts onto `W`
-(`TauCeti.IsLiouvilleDomain.exists_liouvilleGraphRegion_deformation`). -/
-theorem exists_smooth_exhaustion_forall_exists_isMIntegralCurve_reebVectorField
+of every contact form defining the contact structure of the boundary of `W`. In the proof, `G` is
+the function of `exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic` for
+a function `f > 1` with `f ι^* α = a β` for a nonzero constant `a` on each component of `S`; this
+theorem does not export the description of its level `0` and sublevel set `{G < 0}`. -/
+theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
     [SigmaCompactSpace M] [FiniteDimensional ℝ E'] {β : SmoothForm J S ℝ 1}
     (hβ : β.IsContactForm)
     (hker : β.kerDistribution = (SmoothForm.mpullback ι hι α).kerDistribution) :
