@@ -70,13 +70,16 @@ sign class is a nonzero class of `H_N(Sᴺ)`, and the local homology of the sphe
 Untwisted, the top class of the cover is read at the two points `x` and `-x` over a point `b`
 through one local orientation of `ℝPᴺ` at `b`, by the local homology isomorphisms of the cover.
 For `N = n + 1` the reading at `-x` of a class of `Hₙ₊₁(Sⁿ⁺¹; R)` is `(-1) ^ (n + 2)` times its
-reading at `x`
-(`RealProjectiveSpace.singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode`),
-since the antipode acts on the localizations by that sign
+reading at `x`, since the antipode acts on the localizations by that sign
 (`TauCeti.RealProjectiveSpace.singularHomologyπ_comp_localHomologyMap_antipode`), and the reading
-of a nonzero class is nonzero. So for even `N` the fundamental class `[Sᴺ]` reads `(u, -u)` with
-`u ≠ 0`: `±(1, -1)` in the homology `ℤ²` of the fibre `{x, -x}`, which sums to zero in
-`H_N(ℝPᴺ; ℤ) = 0` but does not vanish. The twisted coefficients absorb this sign.
+of a nonzero class with coefficients in a module is nonzero. These two results are, in the
+namespace `TauCeti.RealProjectiveSpace`,
+`singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode` and
+`localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`. So for even
+`N` a nonzero class of `H_N(Sᴺ)`, such as the fundamental class `[Sᴺ]`, reads `(u, -u)` at the
+two points with `u ≠ 0`. Informally, and not formalized here: for `[Sᴺ]` with integer coefficients
+`u` is a generator of the local homology at `b`, so the reading is `±(1, -1)`. The twisted
+coefficients absorb this sign.
 
 ## Main definitions
 
@@ -93,10 +96,12 @@ of a nonzero class is nonzero. So for even `N` the fundamental class `[Sᴺ]` re
   nonzero class of `H_N(ℝPᴺ; sign)` lives over the fundamental class at every point.
 * `TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero`: for even
   `N > 0`, every nonzero class of `H_N(ℝPᴺ; o)` lives over the fundamental class at every point.
-* `RealProjectiveSpace.singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode`:
+* In the namespace `TauCeti.RealProjectiveSpace`,
+  `singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode`:
   read through the cover, a class of `Hₙ₊₁(Sⁿ⁺¹; R)` at `-x` is `(-1) ^ (n + 2)` times the class at
   `x`.
-* `localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`:
+* In the namespace `TauCeti.RealProjectiveSpace`,
+  `localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`:
   the reading of a nonzero class with coefficients in a module is nonzero.
 
 ## References
@@ -454,13 +459,13 @@ onto one of `-x` over the same neighbourhood of `b`, and it acts on `Hₙ₊₁(
 
 The point `-x` is written `(antipode (n + 1)).val x`, and the target `Hₙ₊₁(ℝPⁿ⁺¹, ℝPⁿ⁺¹ ∖ {b})` of
 the reading at `x` is read at the image of `-x` by restriction along the equality of the two
-points. For even `n + 1`, as for the double cover `S² → ℝP²`, the fundamental class `[Sⁿ⁺¹]` thus
-reads `(u, -u)` at the two points of the fibre, with `u ≠ 0`
-(`localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`):
-this is `±(1, -1)` in `H₀` of the fibre, which is nonzero although `Hₙ₊₁(ℝPⁿ⁺¹; ℤ) = 0`. Read
-instead with coefficients pulled back from the orientation local system of `ℝPⁿ⁺¹`, the two
-factors of the local orientation at `b` contract and the sign is absorbed, which is why the twisted
-class `[ℝPⁿ⁺¹]_or` lives over the fundamental class
+points. For even `n + 1`, as for the double cover `S² → ℝP²`, a nonzero class such as the
+fundamental class `[Sⁿ⁺¹]` thus reads `(u, -u)` at the two points of the fibre, with `u ≠ 0`
+(`localHomologyIsoOfIsLocalHomeomorph_hom_singularHomologyToLocalHomology_ne_zero`).
+Informally, and not formalized here: for `[Sⁿ⁺¹]` with integer coefficients `u` is a generator, so
+the reading is `±(1, -1)`. Read instead with coefficients pulled back from the orientation local
+system of `ℝPⁿ⁺¹`, the two factors of the local orientation at `b` contract and the sign is
+absorbed, which is why the twisted class `[ℝPⁿ⁺¹]_or` lives over the fundamental class
 (`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero`). -/
 theorem singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode
     (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1) :
@@ -478,7 +483,8 @@ theorem singularHomologyπ_comp_localHomologyIsoOfIsLocalHomeomorph_hom_antipode
           localHomologyRestriction R (Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2
             (congrFun (coverHom_comp_antipode (n + 1)) x))) (n + 1)) := by
   have hdeck := localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom R
-    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph (antipode (n + 1)).val
+    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph
+    (isCoveringMap_coverHom (n + 1)).isLocalHomeomorph (antipode (n + 1)).val.isOpenEmbedding
     (congrFun (coverHom_comp_antipode (n + 1))) x (n + 1)
   have hsq : (-1 : ℤ) ^ (n + 2) * (-1 : ℤ) ^ (n + 2) = 1 := by
     rw [← mul_pow]
