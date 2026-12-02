@@ -301,7 +301,7 @@ private theorem setIntegral_cutoff_test_eq (hUΩ : U ≤ Ω) {u : W1p volume Ω 
     (hts : tsupport (fun x => ζ x * φ x) ⊆ U) :
     ∫ x in U, matrixBilinearForm (a x) (ζ x • ∇ φ x + φ x • ∇ ζ x)
       (W1p.gradient u x) = ∫ x in U, ⟪G x, ζ x • ∇ φ x + φ x • ∇ ζ x⟫_ℝ := by
-  obtain ⟨ψ, hψ, hgradψ⟩ := exists_testFunction_mul hζ (Ω := ⊤) (by simp) φ
+  obtain ⟨ψ, hψ, hgradψ⟩ := exists_testFunction_mul (Ω := ⊤) le_top hζ.contDiffOn φ (by simp)
   rw [← hψ] at hts
   have h := setIntegral_test_eq hUΩ hu ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hts.trans hUΩ⟩ hts
   simpa only [TestFunction.coe_mk, hgradψ] using h
