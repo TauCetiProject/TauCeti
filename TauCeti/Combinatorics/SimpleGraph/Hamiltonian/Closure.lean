@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Closure
+public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.DegreeSum
 
 /-!

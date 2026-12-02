@@ -21,10 +21,6 @@ theorems of Ore and Dirac follow.
 
 ## Main results
 
-* `SimpleGraph.Walk.IsHamiltonian.exists_isHamiltonian_walk_induce_ne`: deleting the final
-  vertex of a nontrivial Hamiltonian path gives a Hamiltonian path on the remaining vertices.
-* `SimpleGraph.Walk.IsHamiltonianCycle.exists_isHamiltonian_walk_induce_ne`: the same conclusion
-  holds after deleting the base vertex of a Hamiltonian cycle.
 * `SimpleGraph.Walk.IsHamiltonian.isHamiltonian_of_adj_getVert`: in a graph on at least three
   vertices, a Hamiltonian path `x₀ ⋯ xₗ` with `x₀` adjacent to `xᵢ₊₁` and `xᵢ` adjacent to `xₗ`
   gives a Hamilton cycle.
@@ -51,46 +47,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {u v : V}
 
 namespace Walk
 
-omit [Fintype V] in
-/-- Deleting the final vertex `v` of a Hamiltonian path with at least one edge leaves a
-Hamiltonian path in the induced graph on the other vertices, with the same starting vertex. -/
-theorem IsHamiltonian.exists_isHamiltonian_walk_induce_ne
-    {p : G.Walk u v} (hp : p.IsHamiltonian) (hn : ¬p.Nil) :
-    ∃ (a b : {w : V // w ≠ v}) (q : (G.induce {w | w ≠ v}).Walk a b),
-      a.val = u ∧ q.IsHamiltonian := by
-  classical
-  have hs : p.dropLast.support ++ [v] = p.support :=
-    Walk.support_dropLast_concat hn
-  have hnd : v ∉ p.dropLast.support ∧ p.dropLast.support.Nodup := by
-    have ht : p.support.Nodup := hp.isPath.support_nodup
-    rwa [← hs, ← List.concat_eq_append, List.nodup_concat] at ht
-  have hmem : ∀ w ∈ p.dropLast.support, w ∈ {w | w ≠ v} :=
-    fun w hw he ↦ hnd.1 (he ▸ hw)
-  let q := p.dropLast.induce {w | w ≠ v} hmem
-  have hpath : q.IsPath := by
-    simpa only [q, Walk.isPath_def, Walk.support_induce, List.nodup_attachWith] using hnd.2
-  refine ⟨_, _, q, rfl, hpath.isHamiltonian_iff.2 fun w ↦ ?_⟩
-  have hw : w.val ∈ p.support := hp.mem_support w.val
-  rw [← hs, List.mem_append] at hw
-  have hwne : w.val ≠ v := w.property
-  simpa only [q, Walk.support_induce, List.mem_attachWith] using
-    hw.resolve_right (hwne ∘ List.mem_singleton.mp)
-
-omit [Fintype V] in
-/-- Removing the base vertex `v` of a Hamiltonian cycle gives a Hamiltonian path in the
-induced graph on the remaining vertices. -/
-theorem IsHamiltonianCycle.exists_isHamiltonian_walk_induce_ne
-    {p : G.Walk v v} (hp : p.IsHamiltonianCycle) :
-    ∃ (a b : {w : V // w ≠ v}) (q : (G.induce {w | w ≠ v}).Walk a b), q.IsHamiltonian := by
-  have htail : ¬p.tail.Nil := by
-    rw [← Walk.length_eq_zero_iff, Walk.length_tail]
-    have hlen : 3 ≤ p.length := hp.three_le_length
-    omega
-  obtain ⟨a, b, q, _, hq⟩ := hp.isHamiltonian_tail.exists_isHamiltonian_walk_induce_ne htail
-  exact ⟨a, b, q, hq⟩
-
-/-- **Rotation of a Hamiltonian path.** If `p = x₀ ⋯ xₗ` is a Hamiltonian path in a graph on at
-least three vertices, `x₀` is adjacent to `xᵢ₊₁` and `xᵢ` is adjacent to `xₗ`, then the graph is
+/-- **Rotation of a Hamiltonian path.** If `p = x₀ ⋯ xₗ` is a Hamiltonian path in a graph on
+at least three vertices, `x₀` is adjacent to `xᵢ₊₁` and `xᵢ` is adjacent to `xₗ`, then the graph is
 Hamiltonian: `xᵢ₊₁ ⋯ xₗ xᵢ ⋯ x₀` is a Hamiltonian path whose ends are adjacent. The adjacency of
 `xᵢ` and `xₗ` forces `i < l`. -/
 theorem IsHamiltonian.isHamiltonian_of_adj_getVert {p : G.Walk u v} (hp : p.IsHamiltonian)
