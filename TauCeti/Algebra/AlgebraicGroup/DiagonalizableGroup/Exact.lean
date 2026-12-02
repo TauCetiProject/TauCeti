@@ -75,7 +75,7 @@ theorem isShortExact_mapDomainBialgHom (hp : Function.Injective p)
     exact MonoidAlgebra.faithfullyFlat_mapDomainRingHom_of_injective R p hp
   surjective := by
     rw [_root_.CommHopfAlgCat.hom_ofHom]
-    exact mapDomainBialgHom_surjective_of_surjective R hq
+    exact MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq
   ker_eq := by
     rw [kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p q hpq,
       ofHom_mapDomainBialgHom_toRingHom]

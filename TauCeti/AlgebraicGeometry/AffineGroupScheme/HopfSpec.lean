@@ -185,10 +185,9 @@ lemma algSpec_map_left_ofAlgHom {A B : Type u} [CommRing A] [CommRing B]
   rfl
 
 /-- The scheme morphism underlying the `hopfSpec` image of a Hopf-algebra morphism `f` is
-`Spec.map` of its underlying ring homomorphism.
-
-This holds over any commutative base ring. Mathlib has no computation lemma for the underlying
-scheme morphism of `hopfSpec.map`, so the reduction is definitional and is localized here. -/
+`Spec.map` of its underlying ring homomorphism, over any commutative base ring. -/
+-- Mathlib has no computation lemma for the underlying scheme morphism of `hopfSpec.map`, so the
+-- reduction is definitional and is localized here.
 lemma hopfSpec_map_hom_hom_left {S : CommRingCat.{u}} {A B : _root_.CommHopfAlgCat.{u} S}
     (f : A ⟶ B) :
     ((AlgebraicGeometry.hopfSpec S).map f.op).hom.hom.left =
