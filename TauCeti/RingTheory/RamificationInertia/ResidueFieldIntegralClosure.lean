@@ -75,6 +75,18 @@ private theorem coe_toIntegralClosure (s : S) :
     (toIntegralClosure R Rₚ L s : L) = algebraMap S L s :=
   rfl
 
+variable (P Rₚ) in
+/-- The isomorphism `κ(Rₚ) ≃ κ(P)` of residue fields induced by `Rₚ ≃ R_P`. -/
+private noncomputable def residueFieldEquiv [IsLocalRing Rₚ] :
+    ResidueField Rₚ ≃+* P.ResidueField :=
+  ResidueField.mapEquiv
+    (IsLocalization.algEquiv P.primeCompl Rₚ (Localization.AtPrime P)).toRingEquiv
+
+variable (P Rₚ) in
+private theorem isUnit_natCast_residueField_iff [IsLocalRing Rₚ] (n : ℕ) :
+    IsUnit (n : ResidueField Rₚ) ↔ IsUnit (n : P.ResidueField) := by
+  rw [← map_natCast (residueFieldEquiv P Rₚ) n, isUnit_map_iff]
+
 variable (Q : Ideal S) [Q.IsPrime]
   (hker : RingHom.ker (algebraMap S (Localization.AtPrime Q)) = RingHom.ker (algebraMap S L))
 include hker
@@ -155,28 +167,25 @@ private theorem exists_localizationToField_eq (b : integralClosure Rₚ L) :
   rw [map_mul, hy, Submonoid.smul_def, Algebra.smul_def, hm', ← mul_assoc, ← map_mul,
     IsUnit.val_inv_mul, map_one, one_mul]
 
-/-- The embedding of the integral closure of `Rₚ` in `L` into `S_Q`. -/
+omit [Algebra.IsIntegral R S] in
+private theorem integralClosure_le_range :
+    (integralClosure Rₚ L).toSubring ≤ (localizationToField Q hker).range :=
+  fun b hb ↦ exists_localizationToField_eq P Rₚ Q hker hL ⟨b, hb⟩
+
+/-- The embedding of the integral closure of `Rₚ` in `L` into `S_Q`: the inverse of the injective
+map `S_Q → L` on its range. -/
 private noncomputable def fromIntegralClosure :
-    integralClosure Rₚ L →+* Localization.AtPrime Q where
-  toFun b := (exists_localizationToField_eq P Rₚ Q hker hL b).choose
-  map_one' := localizationToField_injective Q hker <| by
-    rw [(exists_localizationToField_eq P Rₚ Q hker hL 1).choose_spec, map_one, OneMemClass.coe_one]
-  map_mul' x y := localizationToField_injective Q hker <| by
-    rw [(exists_localizationToField_eq P Rₚ Q hker hL _).choose_spec, map_mul,
-      (exists_localizationToField_eq P Rₚ Q hker hL _).choose_spec,
-      (exists_localizationToField_eq P Rₚ Q hker hL _).choose_spec, MulMemClass.coe_mul]
-  map_zero' := localizationToField_injective Q hker <| by
-    rw [(exists_localizationToField_eq P Rₚ Q hker hL 0).choose_spec, map_zero,
-      ZeroMemClass.coe_zero]
-  map_add' x y := localizationToField_injective Q hker <| by
-    rw [(exists_localizationToField_eq P Rₚ Q hker hL _).choose_spec, map_add,
-      (exists_localizationToField_eq P Rₚ Q hker hL _).choose_spec,
-      (exists_localizationToField_eq P Rₚ Q hker hL _).choose_spec, AddMemClass.coe_add]
+    integralClosure Rₚ L →+* Localization.AtPrime Q :=
+  (RingEquiv.ofLeftInverse (Function.leftInverse_invFun
+    (localizationToField_injective Q hker))).symm.toRingHom.comp
+      (Subring.inclusion (integralClosure_le_range P Rₚ Q hker hL))
 
 omit [Algebra.IsIntegral R S] in
 private theorem localizationToField_fromIntegralClosure (b : integralClosure Rₚ L) :
     localizationToField Q hker (fromIntegralClosure P Rₚ Q hker hL b) = b :=
-  (exists_localizationToField_eq P Rₚ Q hker hL b).choose_spec
+  congrArg Subtype.val ((RingEquiv.ofLeftInverse (Function.leftInverse_invFun
+    (localizationToField_injective Q hker))).apply_symm_apply
+      ⟨b, integralClosure_le_range P Rₚ Q hker hL b.property⟩)
 
 omit [Algebra.IsIntegral R S] in
 private theorem fromIntegralClosure_injective :
@@ -309,7 +318,7 @@ private theorem ramificationIdx_maximalIdealOfLocalization :
     ← Ideal.over_def (maximalIdealOfLocalization P Rₚ Q hker hL) (maximalIdeal Rₚ),
     ← Ideal.over_def Q P]
   congr 1
-  refine length_quotient_eq_of_ringEquiv (localizationRingEquiv P Rₚ Q hker hL) _ _ ?_
+  refine (localizationRingEquiv P Rₚ Q hker hL).length_quotient_eq _ _ ?_
   rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P Rₚ, Ideal.map_map, Ideal.map_map]
   congr 1
   ext r
@@ -326,42 +335,27 @@ private theorem isSeparable_iff_maximalIdealOfLocalization :
   have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := Rₚ)
     (maximalIdealOfLocalization P Rₚ Q hker hL)
   let := Localization.AtPrime.algebraOfLiesOver P Q
-  let eR : ResidueField Rₚ ≃+* P.ResidueField := ResidueField.mapEquiv
-    (IsLocalization.algEquiv P.primeCompl Rₚ (Localization.AtPrime P)).toRingEquiv
-  refine Algebra.IsSeparable.iff_of_equiv_equiv eR
+  refine Algebra.IsSeparable.iff_of_equiv_equiv (residueFieldEquiv P Rₚ)
     (ResidueField.mapEquiv (localizationRingEquiv P Rₚ Q hker hL)) ?_
   refine Ideal.Quotient.ringHom_ext (IsLocalization.ringHom_ext P.primeCompl
     (RingHom.ext fun r ↦ ?_))
   -- A residue field is the quotient by the maximal ideal, so the class of `x` is `residue x`.
-  change algebraMap P.ResidueField Q.ResidueField (eR (residue Rₚ (algebraMap R Rₚ r))) =
+  change algebraMap P.ResidueField Q.ResidueField
+      (residueFieldEquiv P Rₚ (residue Rₚ (algebraMap R Rₚ r))) =
     ResidueField.mapEquiv (localizationRingEquiv P Rₚ Q hker hL)
       (algebraMap (ResidueField Rₚ)
         (ResidueField (Localization.AtPrime (maximalIdealOfLocalization P Rₚ Q hker hL)))
         (residue Rₚ (algebraMap R Rₚ r)))
-  rw [ResidueField.mapEquiv_apply, ResidueField.mapEquiv_apply, ResidueField.map_residue,
+  rw [residueFieldEquiv, ResidueField.mapEquiv_apply, ResidueField.mapEquiv_apply,
+    ResidueField.map_residue,
     ResidueField.algebraMap_residue, ResidueField.algebraMap_residue, ResidueField.map_residue]
   congr 1
   rw [RingHom.coe_coe, RingHom.coe_coe, localizationRingEquiv_algebraMap]
-  -- `eR` is induced by the `R`-algebra isomorphism `Rₚ ≃ R_P`, through its ring isomorphism.
+  -- `residueFieldEquiv` is induced by the `R`-algebra isomorphism `Rₚ ≃ R_P`, through its ring
+  -- isomorphism.
   change algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)
     (IsLocalization.algEquiv P.primeCompl Rₚ (Localization.AtPrime P) (algebraMap R Rₚ r)) = _
   rw [AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
-
-/-- The ramification index at any maximal ideal of `B` over `Q` is that of `Q`. -/
-private theorem ramificationIdx_eq_of_comap_eq (M : Ideal (integralClosure Rₚ L)) [M.IsMaximal]
-    (hM : M.comap (toIntegralClosure R Rₚ L) = Q) : M.ramificationIdx Rₚ = Q.ramificationIdx R := by
-  obtain rfl := eq_maximalIdealOfLocalization P Rₚ Q hker hL M hM
-  exact ramificationIdx_maximalIdealOfLocalization P Rₚ Q hker hL
-
-/-- The residue field extension at any maximal ideal of `B` over `Q` is separable iff that of
-`Q` is. -/
-private theorem isSeparable_iff_of_comap_eq (M : Ideal (integralClosure Rₚ L)) [M.IsMaximal]
-    [M.LiesOver (maximalIdeal Rₚ)] (hM : M.comap (toIntegralClosure R Rₚ L) = Q) :
-    Algebra.IsSeparable (Rₚ ⧸ maximalIdeal Rₚ) (integralClosure Rₚ L ⧸ M) ↔
-      letI := Localization.AtPrime.algebraOfLiesOver P Q
-      Algebra.IsSeparable P.ResidueField Q.ResidueField := by
-  obtain rfl := eq_maximalIdealOfLocalization P Rₚ Q hker hL M hM
-  exact isSeparable_iff_maximalIdealOfLocalization P Rₚ Q hker hL
 
 end Core
 
@@ -402,6 +396,39 @@ variable (hL : Subfield.closure (Set.range (algebraMap S L)) = ⊤)
       RingHom.ker (algebraMap S (Localization.AtPrime Q)) = RingHom.ker (algebraMap S L))
 include hL hQ
 
+/-- Every prime `Q` of `S` over `P` containing the kernel of `S → L` is `𝔐 ∩ S` for a maximal ideal
+`𝔐` of `B` over the maximal ideal of `Rₚ`. -/
+private theorem exists_comap_toIntegralClosure_eq (Q : Ideal S) [Q.IsPrime] (hQP : Q.under R = P)
+    (hkQ : RingHom.ker (algebraMap S L) ≤ Q) :
+    ∃ (M : Ideal (integralClosure Rₚ L)) (_ : M.IsMaximal) (_ : M.LiesOver (maximalIdeal Rₚ)),
+      M.comap (toIntegralClosure R Rₚ L) = Q := by
+  subst hQP
+  have : Q.LiesOver (Q.under R) := ⟨rfl⟩
+  obtain ⟨_, hk⟩ := hQ Q rfl hkQ
+  exact ⟨_, inferInstance, inferInstance,
+    comap_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL⟩
+
+/-- A maximal ideal `𝔐` of `B` over the maximal ideal of `Rₚ` and a prime `Q = 𝔐 ∩ S` of `S` over
+`P` containing the kernel of `S → L` have the same residue field extension, up to isomorphism,
+and the same ramification index. -/
+private theorem isSeparable_iff_and_ramificationIdx_eq (Q : Ideal S) [Q.IsPrime]
+    (hQP : Q.under R = P) (hkQ : RingHom.ker (algebraMap S L) ≤ Q)
+    (M : Ideal (integralClosure Rₚ L)) [M.IsMaximal] [M.LiesOver (maximalIdeal Rₚ)]
+    (hM : M.comap (toIntegralClosure R Rₚ L) = Q) :
+    (Algebra.IsSeparable (Rₚ ⧸ maximalIdeal Rₚ) (integralClosure Rₚ L ⧸ M) ↔
+      letI := Localization.AtPrime.algebraOfLiesOver (Q.under R) Q
+      Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField) ∧
+      M.ramificationIdx Rₚ = Q.ramificationIdx R ∧
+      (IsUnit ((M.ramificationIdx Rₚ : ℕ) : ResidueField Rₚ) ↔
+        IsUnit ((Q.ramificationIdx R : ℕ) : (Q.under R).ResidueField)) := by
+  subst hQP
+  have : Q.LiesOver (Q.under R) := ⟨rfl⟩
+  obtain ⟨_, hk⟩ := hQ Q rfl hkQ
+  obtain rfl := eq_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL M hM
+  have he := ramificationIdx_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL
+  exact ⟨isSeparable_iff_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL, he,
+    he ▸ isUnit_natCast_residueField_iff (Q.under R) Rₚ _⟩
+
 namespace Algebra
 
 /-- **Tame ramification of a residue field over a localization.** Let `S` be an integral
@@ -418,32 +445,15 @@ theorem isTamelyRamifiedWRT_iff_forall_liesOver :
           IsUnit ((Q.ramificationIdx R : ℕ) : (Q.under R).ResidueField) := by
   constructor
   · intro h Q _ hQP hkQ
-    subst hQP
-    have : Q.LiesOver (Q.under R) := ⟨rfl⟩
-    obtain ⟨_, hk⟩ := hQ Q rfl hkQ
-    let M := maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL
-    obtain ⟨hsep, hu⟩ := Algebra.isTamelyRamifiedWRT_def.mp h M
-    refine ⟨(isSeparable_iff_of_comap_eq (Q.under R) Rₚ Q hk hL M
-      (comap_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL)).mp hsep, ?_⟩
-    rw [← ramificationIdx_eq_of_comap_eq (Q.under R) Rₚ Q hk hL M
-      (comap_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL)]
-    have hu' : IsUnit ((M.ramificationIdx Rₚ : ℕ) : ResidueField Rₚ) := hu
-    have := hu'.map (ResidueField.mapEquiv (IsLocalization.algEquiv (Q.under R).primeCompl Rₚ
-      (Localization.AtPrime (Q.under R))).toRingEquiv)
-    rwa [map_natCast] at this
+    obtain ⟨M, _, _, hM⟩ := exists_comap_toIntegralClosure_eq (Rₚ := Rₚ) hL hQ Q hQP hkQ
+    obtain ⟨hsep, -, hu⟩ := isSeparable_iff_and_ramificationIdx_eq hL hQ Q hQP hkQ M hM
+    obtain ⟨hs, hn⟩ := Algebra.isTamelyRamifiedWRT_def.mp h M
+    exact ⟨hsep.mp hs, hu.mp hn⟩
   · refine fun h ↦ Algebra.isTamelyRamifiedWRT_def.mpr fun M _ _ ↦ ?_
     obtain ⟨hQP, hkQ⟩ := comap_toIntegralClosure_props (R := R) (S := S) (P := P) M
-    set Q := M.comap (toIntegralClosure (S := S) R Rₚ L)
-    have : Q.LiesOver P := ⟨hQP.symm⟩
-    obtain ⟨_, hk⟩ := hQ Q hQP hkQ
-    subst hQP
-    obtain ⟨hsep, hu⟩ := h Q rfl hkQ
-    refine ⟨(isSeparable_iff_of_comap_eq (Q.under R) Rₚ Q hk hL M rfl).mpr hsep, ?_⟩
-    rw [ramificationIdx_eq_of_comap_eq (Q.under R) Rₚ Q hk hL M rfl]
-    have := hu.map (ResidueField.mapEquiv (IsLocalization.algEquiv (Q.under R).primeCompl Rₚ
-      (Localization.AtPrime (Q.under R))).toRingEquiv).symm
-    rw [map_natCast] at this
-    exact this
+    obtain ⟨hsep, -, hu⟩ := isSeparable_iff_and_ramificationIdx_eq hL hQ _ hQP hkQ M rfl
+    obtain ⟨hs, hn⟩ := h _ hQP hkQ
+    exact ⟨hsep.mpr hs, hu.mpr hn⟩
 
 /-- **Unramifiedness of a residue field over a localization.** In the situation of
 `TauCeti.Algebra.isTamelyRamifiedWRT_iff_forall_liesOver`, `L` is unramified with respect to `Rₚ`
@@ -457,24 +467,15 @@ theorem isUnramifiedWRT_iff_forall_liesOver :
           Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField := by
   constructor
   · intro h Q _ hQP hkQ
-    subst hQP
-    have : Q.LiesOver (Q.under R) := ⟨rfl⟩
-    obtain ⟨_, hk⟩ := hQ Q rfl hkQ
-    let M := maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL
-    obtain ⟨he, hsep⟩ := Algebra.isUnramifiedWRT_def.mp h M
-    exact ⟨(ramificationIdx_eq_of_comap_eq (Q.under R) Rₚ Q hk hL M
-      (comap_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL)).symm.trans he,
-      (isSeparable_iff_of_comap_eq (Q.under R) Rₚ Q hk hL M
-        (comap_maximalIdealOfLocalization (Q.under R) Rₚ Q hk hL)).mp hsep⟩
+    obtain ⟨M, _, _, hM⟩ := exists_comap_toIntegralClosure_eq (Rₚ := Rₚ) hL hQ Q hQP hkQ
+    obtain ⟨hsep, he, -⟩ := isSeparable_iff_and_ramificationIdx_eq hL hQ Q hQP hkQ M hM
+    obtain ⟨h1, hs⟩ := Algebra.isUnramifiedWRT_def.mp h M
+    exact ⟨he.symm.trans h1, hsep.mp hs⟩
   · refine fun h ↦ Algebra.isUnramifiedWRT_def.mpr fun M _ _ ↦ ?_
     obtain ⟨hQP, hkQ⟩ := comap_toIntegralClosure_props (R := R) (S := S) (P := P) M
-    set Q := M.comap (toIntegralClosure (S := S) R Rₚ L)
-    have : Q.LiesOver P := ⟨hQP.symm⟩
-    obtain ⟨_, hk⟩ := hQ Q hQP hkQ
-    subst hQP
-    obtain ⟨he, hsep⟩ := h Q rfl hkQ
-    exact ⟨(ramificationIdx_eq_of_comap_eq (Q.under R) Rₚ Q hk hL M rfl).trans he,
-      (isSeparable_iff_of_comap_eq (Q.under R) Rₚ Q hk hL M rfl).mpr hsep⟩
+    obtain ⟨hsep, he, -⟩ := isSeparable_iff_and_ramificationIdx_eq hL hQ _ hQP hkQ M rfl
+    obtain ⟨h1, hs⟩ := h _ hQP hkQ
+    exact ⟨he.trans h1, hsep.mpr hs⟩
 
 end Algebra
 

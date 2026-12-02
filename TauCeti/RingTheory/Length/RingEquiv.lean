@@ -19,11 +19,11 @@ rings, so this is not an instance of `LinearEquiv.length_eq`; it lets lengths su
 
 public section
 
-namespace TauCeti
+namespace RingEquiv
 
 /-- A ring isomorphism `α : A ≃+* A'` carrying `I` onto `J` preserves the length of the quotient:
 `ℓ_A (A ⧸ I) = ℓ_{A'} (A' ⧸ J)`. -/
-theorem length_quotient_eq_of_ringEquiv {A A' : Type*} [CommRing A] [CommRing A']
+theorem length_quotient_eq {A A' : Type*} [CommRing A] [CommRing A']
     (α : A ≃+* A') (I : Ideal A) (J : Ideal A') (h : J = I.map (α : A →+* A')) :
     Module.length A (A ⧸ I) = Module.length A' (A' ⧸ J) := by
   let e := Ideal.quotientEquiv I J α h
@@ -34,4 +34,4 @@ theorem length_quotient_eq_of_ringEquiv {A A' : Type*} [CommRing A] [CommRing A'
   rw [← Module.length_eq_of_surjective (R := A' ⧸ J) (S := A ⧸ I) (M := A' ⧸ J) e.surjective]
   exact (AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl).toLinearEquiv.length_eq
 
-end TauCeti
+end RingEquiv

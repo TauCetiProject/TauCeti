@@ -12,9 +12,7 @@ import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.GoingUp
-import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.RamificationInertia.ResidueFieldIntegralClosure
-import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
 # Ramification in codimension one along a principal divisor
@@ -62,6 +60,12 @@ open _root_.AlgebraicGeometry
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {a : R}
 
+/-- For primes `𝔔 ⊆ Q` of `S`, the kernel of `S → S_Q` lies in `𝔔`. -/
+private theorem ker_algebraMap_localization_le {Q 𝔔 : Ideal S} [Q.IsPrime] [𝔔.IsPrime]
+    (h𝔔Q : 𝔔 ≤ Q) : RingHom.ker (algebraMap S (Localization.AtPrime Q)) ≤ 𝔔 := fun s hs ↦ by
+  obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl _ s).mp hs
+  exact (‹𝔔.IsPrime›.mem_or_mem (ht ▸ 𝔔.zero_mem)).resolve_left fun h ↦ t.property (h𝔔Q h)
+
 /-- Let `Q` be a prime of an integral `R`-algebra `S` over a prime minimal over a reduced
 principal divisor `(a)`, with `S_Q` a domain. A prime `𝔔 ⊆ Q` of `S` avoiding `a` is the kernel of
 `S → S_Q`. -/
@@ -72,9 +76,7 @@ private theorem ker_algebraMap_localization_eq [IsNoetherianRing R] (ha : a ∈ 
     RingHom.ker (algebraMap S (Localization.AtPrime Q)) = 𝔔 := by
   set 𝔔₀ := RingHom.ker (algebraMap S (Localization.AtPrime Q))
   have : 𝔔₀.IsPrime := RingHom.ker_isPrime _
-  have hle : 𝔔₀ ≤ 𝔔 := fun s hs ↦ by
-    obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl _ s).mp hs
-    exact (‹𝔔.IsPrime›.mem_or_mem (ht ▸ 𝔔.zero_mem)).resolve_left fun h ↦ t.property (h𝔔Q h)
+  have hle : 𝔔₀ ≤ 𝔔 := ker_algebraMap_localization_le h𝔔Q
   have hu : 𝔔₀.under R = 𝔔.under R := by
     rw [eq_ker_algebraMap_of_mem_minimalPrimes (Localization.AtPrime (Q.under R)) ha hP
         (𝔮 := 𝔔₀.under R) (Ideal.comap_mono (hle.trans h𝔔Q)) fun h ↦ ha𝔔 (hle h),
@@ -82,43 +84,6 @@ private theorem ker_algebraMap_localization_eq [IsNoetherianRing R] (ha : a ∈ 
         (𝔮 := 𝔔.under R) (Ideal.comap_mono h𝔔Q) ha𝔔]
   by_contra hne
   exact (Ideal.IsIntegral.under_lt_under (R := R) (lt_of_le_of_ne hle hne)).ne hu
-
-/-- A codimension-one point of `Spec R` outside `D(a)` is a prime minimal over `a`. -/
-private theorem mem_minimalPrimes_of_notMem_basicOpen [IsNoetherianRing R]
-    (ha : a ∈ nonZeroDivisors R) (ξ : CodimensionOnePoint (Spec (.of R)))
-    (hξ : (ξ : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a) :
-    ξ.val.asIdeal ∈ (Ideal.span {a}).minimalPrimes := by
-  have : ξ.val.asIdeal.IsPrime := ξ.val.isPrime
-  exact Ideal.mem_minimalPrimes_of_height_le
-    ((Ideal.span_singleton_le_iff_mem _).2 (not_not.mp hξ))
-    (by rw [(idealHeight_eq_coheight (.of R) ξ).trans ξ.property]
-        exact Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors ha)
-
-/-- On an open subscheme `V` of `Spec S`, the values of the elements of `S` at a point `y` vanish
-exactly on the prime `y` and generate the residue field `κ(y)`. -/
-private theorem ker_and_closure_range_evaluation (V : (Spec (.of S)).Opens) (y : V.toScheme) :
-    RingHom.ker ((Scheme.ΓSpecIso (.of S)).inv ≫ (Spec (.of S)).Γevaluation (V.ι y) ≫
-        V.ι.residueFieldMap y).hom = (V.ι y).asIdeal ∧
-      Subfield.closure (Set.range ((Scheme.ΓSpecIso (.of S)).inv ≫
-        (Spec (.of S)).Γevaluation (V.ι y) ≫ V.ι.residueFieldMap y).hom) = ⊤ := by
-  have : (V.ι y).asIdeal.IsPrime := (V.ι y).isPrime
-  have hbij := ConcreteCategory.bijective_of_isIso (V.ι.residueFieldMap y)
-  refine ⟨?_, ?_⟩
-  · -- Through `κ(y) ≅ Frac (S ⧸ y)`, the values are the images in the residue field of `y`.
-    have heval : CommRingCat.ofHom (algebraMap S (V.ι y).asIdeal.ResidueField) ≫
-        (Scheme.Spec.residueFieldIso (.of S) (V.ι y)).inv =
-          (Scheme.ΓSpecIso (.of S)).inv ≫ (Spec (.of S)).Γevaluation (V.ι y) :=
-      Scheme.Spec.algebraMap_residueFieldIso_inv (.of S) (V.ι y)
-    ext s
-    rw [RingHom.mem_ker, ← Category.assoc, ← heval, CommRingCat.hom_comp, RingHom.comp_apply,
-      CommRingCat.hom_comp, RingHom.comp_apply, map_eq_zero_iff _ hbij.injective,
-      map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
-        (Scheme.Spec.residueFieldIso (.of S) (V.ι y)).inv).injective]
-    exact Ideal.algebraMap_residueField_eq_zero
-  · rw [← Category.assoc, CommRingCat.hom_comp, RingHom.coe_comp, Set.range_comp,
-      ← RingHom.map_field_closure (V.ι.residueFieldMap y).hom,
-      Scheme.Spec.closure_range_Γevaluation_eq_top, Subfield.map_top]
-    exact RingHom.fieldRange_eq_top_iff.mpr hbij.surjective
 
 /-- At a codimension-one point `ξ ∉ D(a)` of `Spec R` and a point `y` of `D(a) ⊆ Spec S` over a
 generization of `ξ`, the residue field `κ(y)` is tamely ramified (resp. unramified) with respect to
@@ -156,7 +121,7 @@ private theorem residueField_iff [IsNoetherianRing R] (ha : a ∈ nonZeroDivisor
   -- The local ring at `ξ` is the localization of `R` at the prime `P = ξ`, minimal over `a`.
   let P := ξ.val.asIdeal
   have : P.IsPrime := ξ.val.isPrime
-  have hP := mem_minimalPrimes_of_notMem_basicOpen ha ξ hξ
+  have hP := ξ.mem_minimalPrimes_of_notMem_basicOpen ha hξ
   let Rₚ := X.presheaf.stalk ξ
   let : Algebra R Rₚ := StructureSheaf.stalkAlgebra R ξ.val
   have : IsLocalization.AtPrime Rₚ P := StructureSheaf.IsLocalization.to_stalk R ξ.val
@@ -180,7 +145,8 @@ private theorem residueField_iff [IsNoetherianRing R] (ha : a ∈ nonZeroDivisor
     simpa only [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply,
       CommRingCat.comp_apply, hstalk] using! hnat
   -- `κ(y)` is generated by the values of `S`, and these vanish exactly on the prime `y`.
-  obtain ⟨hker, hL⟩ := ker_and_closure_range_evaluation (p ⁻¹ᵁ U) y
+  have hker := g.ker_Γevaluation_residueFieldMap y
+  have hL := g.closure_range_Γevaluation_residueFieldMap_eq_top y
   have ha𝔔 : algebraMap R S a ∉ (g y).asIdeal := y.property
   have hQ : ∀ (Q : Ideal S) [Q.IsPrime], Q.under R = P → RingHom.ker (algebraMap S L) ≤ Q →
       IsIntegrallyClosed (Localization.AtPrime Q) ∧
@@ -214,13 +180,8 @@ private theorem exists_point (Q : Ideal S) [Q.IsPrime]
       ξ.val.asIdeal = Q.under R ∧
         ((Spec.map (CommRingCat.ofHom (algebraMap R S)) ⁻¹ᵁ PrimeSpectrum.basicOpen a).ι y).asIdeal
           ≤ Q := by
-  have hht : (Q.under R).height = 1 := Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
-    (fun _ hq h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq ha) hP
-  let ξ : CodimensionOnePoint (Spec (.of R)) :=
-    ⟨⟨Q.under R, inferInstance⟩,
-      (idealHeight_eq_coheight (.of R) ⟨_, inferInstance⟩).symm.trans hht⟩
-  have hξ : (ξ : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a :=
-    fun h ↦ h (hP.1.2 (Ideal.mem_span_singleton_self a))
+  let ξ := CodimensionOnePoint.ofMemMinimalPrimes ha hP
+  have hξP : ξ.val.asIdeal = Q.under R := CodimensionOnePoint.asIdeal_ofMemMinimalPrimes ha hP
   obtain ⟨_, _⟩ := hS Q hP
   -- The kernel `𝔔` of `S → S_Q` is a prime avoiding `a`, as `a` is a nonzerodivisor of `S`.
   let 𝔔 := RingHom.ker (algebraMap S (Localization.AtPrime Q))
@@ -228,17 +189,30 @@ private theorem exists_point (Q : Ideal S) [Q.IsPrime]
   have ha𝔔 : algebraMap R S a ∉ 𝔔 := fun h ↦ by
     obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl _ _).mp h
     exact t.property ((mul_right_mem_nonZeroDivisors_eq_zero_iff haS).mp ht ▸ Q.zero_mem)
-  have h𝔔Q : 𝔔 ≤ Q := fun s hs ↦ by
-    obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff Q.primeCompl _ s).mp hs
-    exact (‹Q.IsPrime›.mem_or_mem (ht ▸ Q.zero_mem)).resolve_left t.property
+  have h𝔔Q : 𝔔 ≤ Q := ker_algebraMap_localization_le le_rfl
   let y : (Spec.map (CommRingCat.ofHom (algebraMap R S)) ⁻¹ᵁ PrimeSpectrum.basicOpen a).toScheme :=
     ⟨⟨𝔔, this⟩, ha𝔔⟩
   let p := Spec.map (CommRingCat.ofHom (algebraMap R S))
   let U : (Spec (.of R)).Opens := PrimeSpectrum.basicOpen a
   have sp : (p ∣_ U ≫ U.ι) y ⤳ (ξ : Spec (.of R)) := by
     rw [morphismRestrict_ι]
-    exact (PrimeSpectrum.le_iff_specializes _ _).mp (Ideal.comap_mono h𝔔Q)
-  exact ⟨ξ, hξ, y, sp, rfl, h𝔔Q⟩
+    exact (PrimeSpectrum.le_iff_specializes _ _).mp <| (PrimeSpectrum.asIdeal_le_asIdeal _ _).mp <|
+      hξP.symm ▸ Ideal.comap_mono h𝔔Q
+  exact ⟨ξ, CodimensionOnePoint.ofMemMinimalPrimes_notMem_basicOpen ha hP, y, sp, hξP, h𝔔Q⟩
+
+omit [_root_.IsReduced (R ⧸ Ideal.span {a})] haS hS in
+/-- A prime `Q` of `S` over a codimension-one point `ξ ∉ D(a)` of `Spec R` is minimal over `aS`,
+and lies over a prime minimal over `a`. -/
+private theorem mem_minimalPrimes_of_under_eq (ξ : CodimensionOnePoint (Spec (.of R)))
+    (hξ : (ξ : Spec (.of R)) ∉ PrimeSpectrum.basicOpen a) (Q : Ideal S) [Q.IsPrime]
+    (hQP : Q.under R = ξ.val.asIdeal) :
+    Q ∈ (Ideal.span {algebraMap R S a}).minimalPrimes ∧
+      Q.under R ∈ (Ideal.span {a}).minimalPrimes := by
+  have hP := ξ.mem_minimalPrimes_of_notMem_basicOpen ha hξ
+  have : Q.LiesOver ξ.val.asIdeal := ⟨hQP.symm⟩
+  have hQ := Ideal.mem_minimalPrimes_map_of_liesOver hP Q
+  rw [Ideal.map_span, Set.image_singleton] at hQ
+  exact ⟨hQ, hQP ▸ hP⟩
 
 /-- **Tame ramification in codimension one along a principal divisor.** Let `R` be a Noetherian
 ring, `a ∈ R` a nonzerodivisor with `R ⧸ (a)` reduced, and `S` an integral `R`-algebra on which `a`
@@ -258,13 +232,10 @@ theorem isTamelyRamifiedInCodimOne_spec_iff :
     exact (residueField_iff ha hS rfl rfl ξ hξ y sp).1.mp
       ((Scheme.Hom.isTamelyRamifiedInCodimOne_def _).mp h ξ hξ y sp) Q hξQ.symm hyQ
   · intro h
-    refine (Scheme.Hom.isTamelyRamifiedInCodimOne_def _).mpr fun ξ hξ y sp ↦ ?_
-    have hP := mem_minimalPrimes_of_notMem_basicOpen ha ξ hξ
-    refine (residueField_iff ha hS rfl rfl ξ hξ y sp).1.mpr fun Q _ hQP _ ↦ ?_
-    have : Q.LiesOver ξ.val.asIdeal := ⟨hQP.symm⟩
-    have hQ := Ideal.mem_minimalPrimes_map_of_liesOver hP Q
-    rw [Ideal.map_span, Set.image_singleton] at hQ
-    exact TauCeti.Algebra.isTamelyRamifiedAlong_def.mp h Q hQ (hQP ▸ hP)
+    refine (Scheme.Hom.isTamelyRamifiedInCodimOne_def _).mpr fun ξ hξ y sp ↦
+      (residueField_iff ha hS rfl rfl ξ hξ y sp).1.mpr fun Q _ hQP _ ↦ ?_
+    obtain ⟨hQ, hP⟩ := mem_minimalPrimes_of_under_eq ha ξ hξ Q hQP
+    exact TauCeti.Algebra.isTamelyRamifiedAlong_def.mp h Q hQ hP
 
 /-- **Unramifiedness in codimension one along a principal divisor.** In the situation of
 `TauCeti.AlgebraicGeometry.isTamelyRamifiedInCodimOne_spec_iff`, the cover `D(a) ⊆ Spec S` of
@@ -281,13 +252,10 @@ theorem isUnramifiedInCodimOne_spec_iff :
     exact (residueField_iff ha hS rfl rfl ξ hξ y sp).2.mp
       ((Scheme.Hom.isUnramifiedInCodimOne_def _).mp h ξ hξ y sp) Q hξQ.symm hyQ
   · intro h
-    refine (Scheme.Hom.isUnramifiedInCodimOne_def _).mpr fun ξ hξ y sp ↦ ?_
-    have hP := mem_minimalPrimes_of_notMem_basicOpen ha ξ hξ
-    refine (residueField_iff ha hS rfl rfl ξ hξ y sp).2.mpr fun Q _ hQP _ ↦ ?_
-    have : Q.LiesOver ξ.val.asIdeal := ⟨hQP.symm⟩
-    have hQ := Ideal.mem_minimalPrimes_map_of_liesOver hP Q
-    rw [Ideal.map_span, Set.image_singleton] at hQ
-    exact TauCeti.Algebra.isUnramifiedAlong_def.mp h Q hQ (hQP ▸ hP)
+    refine (Scheme.Hom.isUnramifiedInCodimOne_def _).mpr fun ξ hξ y sp ↦
+      (residueField_iff ha hS rfl rfl ξ hξ y sp).2.mpr fun Q _ hQP _ ↦ ?_
+    obtain ⟨hQ, hP⟩ := mem_minimalPrimes_of_under_eq ha ξ hξ Q hQP
+    exact TauCeti.Algebra.isUnramifiedAlong_def.mp h Q hQ hP
 
 end Spec
 
