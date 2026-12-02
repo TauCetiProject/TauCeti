@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
-public import TauCeti.LinearAlgebra.BilinearForm.OrthonormalBasis
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.AdjointMatrix
 public import TauCeti.Topology.Algebra.SymplecticGroup
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
@@ -26,7 +25,9 @@ semisimple group with finite centre, written out for `Sp(2n, ℝ)`.
 The matrices are taken in a basis of `sp l ℝ` that is orthonormal for the Cartan metric
 `⟪X, Y⟫ = -κ(X, θ Y) = (2 n + 2) trace (X Yᵀ)` (`LieAlgebra.Symplectic.cartanBasis`), where `κ` is
 the Killing form and `θ X = -Xᵀ` the Cartan involution. The resulting homomorphism
-`TauCeti.GLSymplectic.adjointMatrix : G →* GL(N, ℝ)`, `N = dim sp l ℝ`, satisfies:
+`TauCeti.GLSymplectic.adjointMatrix : G →* GL(N, ℝ)`, `N = dim sp l ℝ`, defined with its algebraic
+properties in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.AdjointMatrix`,
+satisfies:
 
 * **transpose stability**: the Cartan-adjoint of `Ad(A)` is `Ad(Aᵀ)`, so the transpose of the
   matrix of `Ad(A)` is the matrix of `Ad(Aᵀ)`
@@ -52,14 +53,10 @@ adjoint image as matrix group, a finite central cover that is not the identity.
 
 ## Main definitions
 
-* `LieAlgebra.Symplectic.cartanBasis l`: an orthonormal basis of `sp l ℝ` for the Cartan metric.
-* `TauCeti.GLSymplectic.adjointMatrix l`: the adjoint action `Ad : Sp(2n, ℝ) →* GL(N, ℝ)` in that
-  basis.
 * `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint l`: the adjoint model of `Sp(2n, ℝ)`.
 
 ## Main results
 
-* `TauCeti.GLSymplectic.transpose_coe_adjointMatrix`: `Ad(A)ᵀ = Ad(Aᵀ)`.
 * `TauCeti.GLSymplectic.isProperMap_adjointMatrix`: `Ad` is a proper map into `GL(N, ℝ)`.
 * `TauCeti.GLSymplectic.isCoveringMap_rangeRestrict_adjointMatrix`: `Ad` is a covering map onto
   its image.
@@ -83,91 +80,9 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {l : Type*} [Fintype l] [DecidableEq l]
 
-namespace LieAlgebra.Symplectic
-
-variable (l) in
-/-- **An orthonormal basis of `sp l ℝ` for its Cartan metric** `⟪X, Y⟫ = -κ(X, θ Y)`, which is
-`(2 n + 2) trace (X Yᵀ)` (`LieAlgebra.Symplectic.twistedKillingForm_cartanInvolution_apply`). -/
-def cartanBasis : Basis (Fin (finrank ℝ (sp l ℝ))) ℝ (sp l ℝ) :=
-  (LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one
-    (isCartanInvolution_cartanInvolution (l := l)).isSymm_twistedKillingForm
-    isCartanInvolution_cartanInvolution.posDef_twistedKillingForm).choose
-
-/-- The Cartan metric has the identity matrix in `cartanBasis`. -/
-theorem toMatrix₂_cartanBasis :
-    LinearMap.toMatrix₂ (cartanBasis l) (cartanBasis l)
-      (cartanInvolution l ℝ).twistedKillingForm = 1 :=
-  (LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one
-    (isCartanInvolution_cartanInvolution (l := l)).isSymm_twistedKillingForm
-    isCartanInvolution_cartanInvolution.posDef_twistedKillingForm).choose_spec
-
-end LieAlgebra.Symplectic
-
 namespace TauCeti.GLSymplectic
 
-open LieAlgebra.Symplectic (sp cartanBasis toMatrix₂_cartanBasis J_mem_sp
-  twistedKillingForm_cartanInvolution_apply)
-
-/-! ### The adjoint action as matrices -/
-
-variable (l) in
-/-- **The adjoint action of `Sp(2n, ℝ)` as matrices**: `A ↦ Ad(A)`, `Ad(A) X = A X A⁻¹`, written
-in the Cartan-orthonormal basis `LieAlgebra.Symplectic.cartanBasis` of `sp l ℝ`. -/
-def adjointMatrix : GLSymplectic l ℝ →* GL (Fin (finrank ℝ (sp l ℝ))) ℝ :=
-  (Units.map (LinearMap.toMatrixAlgEquiv (cartanBasis l)).toRingEquiv.toMonoidHom).comp
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ (sp l ℝ)).symm.toMonoidHom.comp
-      (adjointAction l ℝ))
-
-/-- The matrix of `adjointMatrix l A` is the matrix of `Ad(A)` in `cartanBasis`. -/
-theorem coe_adjointMatrix (A : GLSymplectic l ℝ) :
-    (adjointMatrix l A : Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) =
-      LinearMap.toMatrix (cartanBasis l) (cartanBasis l) (adjointAction l ℝ A) :=
-  (rfl)
-
-/-- The entries of `adjointMatrix l A` are the Cartan-metric pairings
-`⟪Ad(A) (b j), b i⟫` with the basis vectors. -/
-theorem coe_adjointMatrix_apply (A : GLSymplectic l ℝ) (i j : Fin (finrank ℝ (sp l ℝ))) :
-    (adjointMatrix l A : Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) i j =
-      (LieAlgebra.Symplectic.cartanInvolution l ℝ).twistedKillingForm
-        (adjointAction l ℝ A (cartanBasis l j)) (cartanBasis l i) := by
-  rw [coe_adjointMatrix, LinearMap.toMatrix_apply,
-    LinearMap.BilinForm.repr_apply_eq_apply_basis toMatrix₂_cartanBasis, LinearEquiv.coe_coe]
-
-/-- The kernel of `adjointMatrix` is the kernel of the adjoint action, the matrices `c • 1` with
-`c ^ 2 = 1` (`TauCeti.GLSymplectic.mem_ker_adjointAction_iff`). -/
-theorem ker_adjointMatrix : (adjointMatrix l).ker = (adjointAction l ℝ).ker := by
-  ext A
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, Units.ext_iff, coe_adjointMatrix, Units.val_one,
-    ← LinearMap.toMatrix_one (cartanBasis l), (LinearMap.toMatrix _ _).injective.eq_iff,
-    LinearMap.ext_iff, LinearEquiv.ext_iff]
-  simp
-
-/-- **The adjoint matrices are transpose stable**: the transpose of the matrix of `Ad(A)` in the
-Cartan-orthonormal basis is the matrix of `Ad(Aᵀ)`, where `Aᵀ = (θ A)⁻¹`. -/
-theorem transpose_coe_adjointMatrix (A : GLSymplectic l ℝ) :
-    (adjointMatrix l A : Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ)ᵀ =
-      (adjointMatrix l (GLSymplectic.cartanInvolution A)⁻¹ :
-        Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) := by
-  rw [coe_adjointMatrix, coe_adjointMatrix]
-  exact (isAdjointPair_adjointAction A).transpose_toMatrix toMatrix₂_cartanBasis
-
-/-- **`Ad(A)` is orthogonal exactly when `A` is.** The matrix of `Ad(A)` in the Cartan-orthonormal
-basis is orthogonal, that is `Ad(A)` preserves the Cartan metric, exactly when `A` is an orthogonal
-matrix. -/
-theorem adjointMatrix_mem_GLOrthogonal_iff (A : GLSymplectic l ℝ) :
-    adjointMatrix l A ∈ GLOrthogonal (Fin (finrank ℝ (sp l ℝ))) ℝ ↔
-      (A : GL (l ⊕ l) ℝ) ∈ GLOrthogonal (l ⊕ l) ℝ := by
-  rw [GLOrthogonal.mem_iff, transpose_coe_adjointMatrix, ← Units.val_mul, ← map_mul,
-    Units.val_eq_one, ← MonoidHom.mem_ker, ker_adjointMatrix,
-    cartanInvolution_inv_mul_mem_ker_adjointAction_iff]
-
-/-- The image `Ad(Sp(2n, ℝ))` is stable under the transpose. -/
-theorem star_mem_range_adjointMatrix {g : GL (Fin (finrank ℝ (sp l ℝ))) ℝ}
-    (hg : g ∈ (adjointMatrix l).range) : star g ∈ (adjointMatrix l).range := by
-  obtain ⟨A, rfl⟩ := hg
-  refine ⟨(GLSymplectic.cartanInvolution A)⁻¹, Units.ext ?_⟩
-  rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-    transpose_coe_adjointMatrix]
+open LieAlgebra.Symplectic (sp cartanBasis J_mem_sp twistedKillingForm_cartanInvolution_apply)
 
 /-! ### Topology -/
 
@@ -310,6 +225,7 @@ covering homomorphism to `Ad`, as for `TauCeti.FiniteCartanMatrixModel.symplecti
     exact ker_adjointMatrix_le_center
 
 /-- The matrix group of the adjoint model is `Ad(Sp(2n, ℝ))`. -/
+@[simp]
 theorem symplecticAdjoint_H : (symplecticAdjoint l).H = (adjointMatrix l).range :=
   (rfl)
 
@@ -322,6 +238,7 @@ theorem coe_π_symplecticAdjoint_apply (A : GLSymplectic l ℝ) :
 /-- **The maximal compact subgroup of the adjoint model is `U(n)`**: the compact subgroup
 `K = Ad⁻¹(Ad(Sp(2n, ℝ)) ∩ O(N))` of `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint` is
 `Sp(2n, ℝ) ∩ O(2n)`, the realified unitary group (`TauCeti.GLSymplectic.inf_unitarySubgroup`). -/
+@[simp]
 theorem compactSubgroup_symplecticAdjoint :
     (symplecticAdjoint l).compactSubgroup =
       (GLOrthogonal (l ⊕ l) ℝ).subgroupOf (GLSymplectic l ℝ) := by
