@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
-public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Points
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.TensorProduct.LiftEquiv
 

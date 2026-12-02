@@ -74,7 +74,7 @@ theorem functionLinearEquiv_apply (f : coordinateRing R G) (g : G) :
 private theorem functionLinearEquiv_map_one :
     functionLinearEquiv R G (1 : coordinateRing R G) = 1 := by
   ext g
-  simp [functionLinearEquiv_apply, LinearMap.convOne_apply]
+  simp [functionLinearEquiv_apply]
 
 private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
     functionLinearEquiv R G (f * h) = functionLinearEquiv R G f * functionLinearEquiv R G h := by
