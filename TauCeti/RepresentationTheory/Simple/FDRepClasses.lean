@@ -33,6 +33,8 @@ symmetric group, where the comparison identifies the two classifications by the 
 * `TauCeti.SimpleFDRepClasses.toSimpleSubmoduleClasses_injective`: distinct classes of simple
   objects carry distinct classes of modules, so the comparison identifies the categorical
   classification with a part of the module-level one.
+* `TauCeti.SimpleFDRepClasses.finite`: over a semisimple group algebra `k[G]`, `FDRep k G` has
+  only finitely many simple isomorphism classes.
 -/
 
 public section
@@ -80,6 +82,11 @@ theorem toSimpleSubmoduleClasses_injective [IsSemisimpleRing k[G]] :
   rw [toSimpleSubmoduleClasses_mk, toSimpleSubmoduleClasses_mk, simpleModuleClass_eq_iff,
     ← Representation.nonempty_equiv_iff, ← nonempty_fdRepIso_iff, mk_eq_mk_iff]
   exact id
+
+/-- Over a semisimple group algebra `k[G]`, `FDRep k G` has only finitely many isomorphism classes
+of simple objects. -/
+instance finite [IsSemisimpleRing k[G]] : Finite (SimpleFDRepClasses k G) :=
+  .of_injective _ toSimpleSubmoduleClasses_injective
 
 end Field
 

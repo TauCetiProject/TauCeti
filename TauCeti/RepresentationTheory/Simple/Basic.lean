@@ -5,12 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Rep.Iso
+public import TauCeti.CategoryTheory.Simple.Classes
 public import TauCeti.CategoryTheory.Skeletal
 public import TauCeti.RepresentationTheory.Rep.Subrepresentation
+import TauCeti.CategoryTheory.Action.Monoidal
+import TauCeti.CategoryTheory.Action.Restriction
+import TauCeti.CategoryTheory.Linear.Biproduct
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Simple objects of `Rep k G` and `FDRep k G`, and their isomorphism classes
@@ -52,8 +60,11 @@ A classification statement is valued in a type of *isomorphism classes*, and for
 universe, the objects of `FDRep k G` already form a type, and Mathlib already quotients the objects
 of a category by isomorphism. `TauCeti.SimpleFDRepClasses` is that quotient, namely
 `CategoryTheory.Skeleton` of the full subcategory of simple objects, together with the constructor,
-eliminator and lift a consumer needs. It lives here rather than beside its comparison with the
-module-level quotient (`TauCeti.SimpleFDRepClasses.toSimpleSubmoduleClasses`, in
+eliminator, lift, canonical identification `equivSimpleClasses` with
+`TauCeti.SimpleClasses (FDRep k G)`, restriction equivalence `resEquiv`, dimension `finrank`,
+trivial class `trivial`, and Hom-dimension `finrankHom` a consumer needs. It lives here rather than
+beside its comparison with the module-level quotient
+(`TauCeti.SimpleFDRepClasses.toSimpleSubmoduleClasses`, in
 `TauCeti.RepresentationTheory.Simple.FDRepClasses`) so that naming the isomorphism classes does not
 drag in the semisimple isotypic-component theory that only the comparison needs.
 
@@ -64,15 +75,17 @@ drag in the semisimple isotypic-component theory that only the comparison needs.
 * `Rep.simple_of_isIrreducible` and `Rep.isIrreducible_of_simple`: the two directions as an
   instance and a theorem, respectively.
 * `FDRep.simple_iff_isIrreducible`: the same for `FDRep k G`.
-* `FDRep.simple_of_isIrreducible` and `FDRep.isIrreducible_of_simple`: the corresponding instance
-  and theorem for `FDRep`.
+* `FDRep.simple_of_isIrreducible`, `FDRep.simple_of`, `FDRep.simple_tensorUnit`, and
+  `FDRep.isIrreducible_of_simple`: the corresponding instances (for an object of `FDRep k G`,
+  `FDRep.of ρ`, and `𝟙_ (FDRep k G)`) and theorem for `FDRep`.
 * `FDRep.isSimpleModule_asModule_of_simple`: the instance making Mathlib's simple-module API on
   `X.ρ.asModule` available from `Simple X` alone.
-* `TauCeti.SimpleFDRepClasses`: the isomorphism classes of simple objects of `FDRep k G`.
-* `TauCeti.SimpleFDRepClasses.mk_eq_mk_iff`: two simple objects have the same class exactly when
-  they are isomorphic in `FDRep k G`.
-* `TauCeti.SimpleFDRepClasses.ind` and `TauCeti.SimpleFDRepClasses.lift`: the eliminator and the
-  lift of an isomorphism-invariant function.
+* `TauCeti.SimpleFDRepClasses`: the isomorphism classes of simple objects of `FDRep k G`, with
+  `mk_eq_mk_iff`, `ind`, `lift`, and `equivSimpleClasses`.
+* `TauCeti.SimpleFDRepClasses.resEquiv`: restriction equivalence along `φ : G₁ ≃* G₂`.
+* `TauCeti.SimpleFDRepClasses.finrank`, `TauCeti.SimpleFDRepClasses.trivial` (with
+  `mk_tensorUnit` and `mk_eq_trivial_iff`), and `TauCeti.SimpleFDRepClasses.finrankHom` (with
+  `finrankHom_zero`, `finrankHom_biprod`, and `finrankHom_simple`).
 -/
 
 public section
@@ -160,6 +173,12 @@ instance FDRep.simple_of_isIrreducible (X : FDRep k G)
     [Representation.IsIrreducible X.ρ] : Simple X :=
   (FDRep.simple_iff_isIrreducible X).mpr ‹_›
 
+/-- Bundling an irreducible finite-dimensional representation with `FDRep.of` produces a simple
+object of `FDRep k G`. -/
+instance FDRep.simple_of {V : Type u} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    (ρ : Representation k G V) [ρ.IsIrreducible] : Simple (FDRep.of ρ) :=
+  (FDRep.simple_iff_isIrreducible (FDRep.of ρ)).mpr ((FDRep.of_ρ' ρ).symm ▸ ‹_›)
+
 /-- A simple object of `FDRep k G` carries an irreducible representation. -/
 theorem FDRep.isIrreducible_of_simple (X : FDRep k G) [Simple X] :
     Representation.IsIrreducible X.ρ :=
@@ -172,6 +191,11 @@ instance FDRep.isSimpleModule_asModule_of_simple (X : FDRep k G) [Simple X] :
     IsSimpleModule k[G] (Representation.asModule X.ρ) :=
   haveI := FDRep.isIrreducible_of_simple X
   inferInstance
+
+open MonoidalCategory in
+/-- The monoidal unit `𝟙_ (FDRep k G)` is a simple object of `FDRep k G`. -/
+instance FDRep.simple_tensorUnit : Simple (𝟙_ (FDRep k G)) :=
+  FDRep.of_trivial k G ▸ FDRep.simple_of (_root_.Representation.trivial k G k)
 
 end FDRep
 
@@ -227,8 +251,262 @@ theorem lift_mk {α : Sort*} {f : ∀ (X : FDRep k G) [Simple X], α} {h}
     (X : FDRep k G) [Simple X] : lift f h (mk X) = f X :=
   ObjectProperty.skeletonLift_toSkeleton _ _
 
+variable (k G) in
+/-- **Canonical identification of `SimpleFDRepClasses k G` with `SimpleClasses (FDRep k G)`.** -/
+noncomputable def equivSimpleClasses : SimpleFDRepClasses k G ≃ SimpleClasses (FDRep k G) where
+  toFun := lift (fun X ↦ SimpleClasses.classOf X) fun _ _ _ _ h ↦
+    (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).mpr h
+  invFun S := mk S.repr
+  left_inv c := by
+    induction c using ind with
+    | h X hX =>
+      simp only [lift_mk]
+      exact (mk_eq_mk_iff _ _).mpr ⟨SimpleClasses.classOfReprIso X⟩
+  right_inv S := by
+    simp only [lift_mk]
+    exact SimpleClasses.classOf_repr S
+
+/-- Evaluating `equivSimpleClasses` on the class of a simple object `X` yields
+`SimpleClasses.classOf X`. -/
+@[simp]
+theorem equivSimpleClasses_mk (X : FDRep k G) [Simple X] :
+    equivSimpleClasses k G (mk X) = SimpleClasses.classOf X := by
+  dsimp [equivSimpleClasses]
+  exact lift_mk X
+
+/-- The inverse of `equivSimpleClasses` sends `S` to the class of its representative `S.repr`. -/
+theorem equivSimpleClasses_symm_apply (S : SimpleClasses (FDRep k G)) :
+    (equivSimpleClasses k G).symm S = mk S.repr := (rfl)
+
+/-- Applying the inverse of `equivSimpleClasses` to `SimpleClasses.classOf X` yields `mk X`. -/
+@[simp]
+theorem equivSimpleClasses_symm_classOf (X : FDRep k G) [Simple X] :
+    (equivSimpleClasses k G).symm (SimpleClasses.classOf X) = mk X := by
+  rw [equivSimpleClasses_symm_apply, mk_eq_mk_iff]
+  exact ⟨SimpleClasses.classOfReprIso X⟩
+
 end SimpleFDRepClasses
 
 end Classes
+
+section ResEquiv
+
+variable {k : Type u} {G₁ : Type v} {G₂ : Type w} [Ring k] [Monoid G₁] [Monoid G₂]
+
+/-- Restricting a simple object of `FDRep k G₂` along a monoid isomorphism yields a simple
+object of `FDRep k G₁`. -/
+instance _root_.FDRep.simple_res (φ : G₁ ≃* G₂) (X : FDRep k G₂) [Simple X] :
+    Simple ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj X) :=
+  _root_.CategoryTheory.simple_obj (Action.resEquiv (FGModuleCat.{u} k) φ).functor X
+
+namespace SimpleFDRepClasses
+
+variable (k) in
+/-- Restricting along a monoid isomorphism `φ : G₁ ≃* G₂` induces a bijection between the simple
+isomorphism classes of `FDRep k G₂` and `FDRep k G₁`. -/
+noncomputable def resEquiv (φ : G₁ ≃* G₂) :
+    SimpleFDRepClasses k G₂ ≃ SimpleFDRepClasses k G₁ :=
+  (equivSimpleClasses k G₂).trans
+    ((SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).trans
+      (equivSimpleClasses k G₁).symm)
+
+/-- Evaluating `SimpleFDRepClasses.resEquiv` on the class of a simple object `X` yields the class
+of its restriction along `φ`. -/
+@[simp]
+theorem resEquiv_mk (φ : G₁ ≃* G₂) (X : FDRep k G₂) [Simple X] :
+    resEquiv k φ (mk X) = mk ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj X) := by
+  simp only [resEquiv, Equiv.trans_apply, equivSimpleClasses_mk]
+  rw [SimpleClasses.equiv_apply_classOf]
+  exact equivSimpleClasses_symm_classOf ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj X)
+
+/-- The inverse equivalence of `SimpleFDRepClasses.resEquiv k φ` is `resEquiv k φ.symm`. -/
+@[simp]
+theorem resEquiv_symm (φ : G₁ ≃* G₂) :
+    (resEquiv k φ).symm = resEquiv k φ.symm := by
+  refine Equiv.ext fun c ↦ ?_
+  induction c using ind with | h Y hY =>
+    apply (resEquiv k φ).injective
+    rw [Equiv.apply_symm_apply, resEquiv_mk, resEquiv_mk, mk_eq_mk_iff]
+    exact ⟨((Action.resEquiv (FGModuleCat.{u} k) φ).counitIso.app Y).symm⟩
+
+/-- Restricting along the identity monoid isomorphism is the identity equivalence on simple
+isomorphism classes. -/
+@[simp]
+theorem resEquiv_refl :
+    resEquiv k (MulEquiv.refl G₁) = Equiv.refl (SimpleFDRepClasses k G₁) := by
+  refine Equiv.ext fun c ↦ ?_
+  induction c using ind with | h X hX =>
+    rw [resEquiv_mk, Equiv.refl_apply, mk_eq_mk_iff]
+    refine ⟨eqToIso ?_⟩
+    rw [MulEquiv.toMonoidHom_refl, MonoidHom.actionRes_id, Functor.id_obj]
+
+/-- Restricting along a composite monoid isomorphism is contravariant in the equivalence. -/
+@[simp]
+theorem resEquiv_trans {G₃ : Type*} [Monoid G₃] (φ : G₁ ≃* G₂) (ψ : G₂ ≃* G₃) :
+    resEquiv k (φ.trans ψ) = (resEquiv k ψ).trans (resEquiv k φ) := by
+  refine Equiv.ext fun c ↦ ?_
+  induction c using ind with | h X hX =>
+    rw [resEquiv_mk, Equiv.trans_apply, resEquiv_mk, resEquiv_mk, mk_eq_mk_iff]
+    refine ⟨eqToIso ?_⟩
+    simp only [MulEquiv.toMonoidHom_trans, MonoidHom.actionRes_comp, Functor.comp_obj]
+
+end SimpleFDRepClasses
+
+end ResEquiv
+
+namespace SimpleFDRepClasses
+
+section Field
+
+variable {k : Type u} {G : Type v} [Field k] [Monoid G]
+
+/-- The vector-space dimension of a simple isomorphism class in `FDRep k G`. -/
+noncomputable def finrank (c : SimpleFDRepClasses k G) : ℕ :=
+  c.lift (fun (X : FDRep k G) ↦ Module.finrank k X) fun _ _ _ _ ⟨iso⟩ ↦
+    (FDRep.isoToLinearEquiv iso).finrank_eq
+
+/-- The dimension of `SimpleFDRepClasses.mk X` equals `Module.finrank k X`. -/
+@[simp]
+theorem finrank_mk (X : FDRep k G) [Simple X] : (mk X).finrank = Module.finrank k X := lift_mk X
+
+/-- Every simple isomorphism class has positive dimension. -/
+theorem finrank_pos (c : SimpleFDRepClasses k G) : 0 < c.finrank := by
+  induction c using ind with
+  | h X hX => rw [finrank_mk]; exact (FDRep.isIrreducible_of_simple X).finrank_pos
+
+section
+open MonoidalCategory
+variable (k G)
+
+/-- The isomorphism class of the one-dimensional trivial representation in `FDRep k G`. -/
+noncomputable def trivial : SimpleFDRepClasses k G := mk (𝟙_ (FDRep k G))
+
+end
+
+open MonoidalCategory in
+/-- The simple class of the tensor unit `𝟙_ (FDRep k G)` is `SimpleFDRepClasses.trivial k G`. -/
+@[simp]
+theorem mk_tensorUnit : mk (𝟙_ (FDRep k G)) = trivial k G := (rfl)
+
+open MonoidalCategory in
+/-- `equivSimpleClasses` maps `SimpleFDRepClasses.trivial k G` to
+`SimpleClasses.classOf (𝟙_ (FDRep k G))`. -/
+@[simp]
+theorem equivSimpleClasses_trivial :
+    equivSimpleClasses k G (trivial k G) = SimpleClasses.classOf (𝟙_ (FDRep k G)) := by
+  rw [← mk_tensorUnit, equivSimpleClasses_mk]
+
+/-- The trivial simple class has dimension `1`. -/
+@[simp]
+theorem finrank_trivial : (trivial k G).finrank = 1 := by
+  rw [← mk_tensorUnit, finrank_mk, FDRep.finrank_tensorUnit]
+
+/-- **Characterization of the trivial class.** Over any field `k` and monoid `G`, a simple object
+`X : FDRep k G` represents `SimpleFDRepClasses.trivial k G` if and only if every `g : G` acts as
+`1` on `X`. -/
+-- `TauCeti.RepresentationTheory.LinearCharacter.Basic` imports this file, so we prove this
+-- directly via `LinearMap.toSpanSingleton` and Schur's lemma rather than `ofLinearCharacter 1`.
+theorem mk_eq_trivial_iff (X : FDRep k G) [Simple X] :
+    mk X = trivial k G ↔ ∀ g : G, X.ρ g = 1 := by
+  rw [← mk_tensorUnit, mk_eq_mk_iff, ← FDRep.of_trivial k G, nonempty_fdRepIso_iff, FDRep.of_ρ']
+  refine ⟨fun ⟨e⟩ g ↦ LinearMap.ext fun x ↦ e.injective
+    (by simpa using LinearMap.congr_fun (e.isIntertwining' g) x), fun h ↦ ?_⟩
+  let := FDRep.isIrreducible_of_simple X
+  have := (FDRep.isIrreducible_of_simple X).nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : X)
+  let f : _root_.Representation.IntertwiningMap (_root_.Representation.trivial k G k) X.ρ :=
+    (LinearMap.toSpanSingleton k X v).intertwiningMap_of_isIntertwiningMap _ _ fun g c ↦ by
+      simp [h g]
+  have hf : f ≠ 0 := fun h0 ↦ hv (by simpa [f] using DFunLike.congr_fun h0 1)
+  exact ⟨(f.ofBijective ((_root_.Representation.IsIrreducible.bijective_or_eq_zero f).resolve_right
+    hf)).symm⟩
+
+/-- The dimension `dim_k Hom_G(X, W)` of morphisms from a simple class `c = [X]` to
+`W : FDRep k G`. Over a split semisimple category (for instance, for a finite group over an
+algebraically closed field in which `|G|` is invertible), this is the multiplicity of `c` in `W`. -/
+noncomputable def finrankHom (c : SimpleFDRepClasses k G) (W : FDRep k G) : ℕ :=
+  c.lift (fun X ↦ Module.finrank k (X ⟶ W)) fun _ _ _ _ ⟨iso⟩ ↦
+    (Linear.homCongr k iso (Iso.refl W)).finrank_eq
+
+/-- The Hom-dimension from `SimpleFDRepClasses.mk X` into `W` is `Module.finrank k (X ⟶ W)`. -/
+@[simp]
+theorem finrankHom_mk (X : FDRep k G) [Simple X] (W : FDRep k G) :
+    (mk X).finrankHom W = Module.finrank k (X ⟶ W) := lift_mk X
+
+/-- `SimpleFDRepClasses.finrankHom` is invariant under isomorphism in the target object. -/
+theorem finrankHom_congr (c : SimpleFDRepClasses k G) {W₁ W₂ : FDRep k G} (iso : W₁ ≅ W₂) :
+    c.finrankHom W₁ = c.finrankHom W₂ := by
+  induction c using ind with
+  | h X hX => simp only [finrankHom_mk]; exact (Linear.homCongr k (Iso.refl X) iso).finrank_eq
+
+open scoped ZeroObject in
+/-- Over any field (without semisimplicity), `c.finrankHom 0 = 0`. -/
+@[simp]
+theorem finrankHom_zero (c : SimpleFDRepClasses k G) : c.finrankHom (0 : FDRep k G) = 0 := by
+  induction c using ind with
+  | h X hX =>
+    have : Subsingleton (X ⟶ (0 : FDRep k G)) :=
+      ⟨fun f g ↦ (Limits.isZero_zero (FDRep k G)).eq_of_tgt f g⟩
+    rw [finrankHom_mk]; exact Module.finrank_zero_of_subsingleton
+
+open Limits in
+/-- Over any field (without semisimplicity), `SimpleFDRepClasses.finrankHom` is additive on binary
+biproducts. -/
+@[simp]
+theorem finrankHom_biprod (c : SimpleFDRepClasses k G) (W₁ W₂ : FDRep k G) :
+    c.finrankHom (W₁ ⊞ W₂) = c.finrankHom W₁ + c.finrankHom W₂ := by
+  induction c using ind with
+  | h X hX =>
+    rw [finrankHom_mk, finrankHom_mk, finrankHom_mk]
+    exact TauCeti.finrank_homTo_biprod k X W₁ W₂
+
+/-- Over an algebraically closed field, `c.finrankHom Y` at a simple object `Y` is `1` at `mk Y`
+and `0` elsewhere (Schur's lemma). -/
+theorem finrankHom_simple [IsAlgClosed k] [DecidableEq (SimpleFDRepClasses k G)]
+    (c : SimpleFDRepClasses k G) (Y : FDRep k G) [Simple Y] :
+    c.finrankHom Y = if c = mk Y then 1 else 0 := by
+  induction c using ind with
+  | h X hX =>
+    have : Simple X := hX
+    rw [finrankHom_mk, FDRep.finrank_hom_simple_simple X Y]
+    exact ite_congr (propext (mk_eq_mk_iff X Y).symm) (fun _ ↦ rfl) (fun _ ↦ rfl)
+
+end Field
+
+section ResEquivField
+
+variable {k : Type u} {G₁ : Type v} {G₂ : Type w} [Field k] [Monoid G₁] [Monoid G₂]
+
+/-- Restricting along a monoid isomorphism preserves `SimpleFDRepClasses.finrank`. -/
+@[simp]
+theorem finrank_resEquiv (φ : G₁ ≃* G₂) (c : SimpleFDRepClasses k G₂) :
+    (resEquiv k φ c).finrank = c.finrank := by
+  induction c using ind with
+  | h X hX =>
+    rw [resEquiv_mk, finrank_mk, finrank_mk]
+    exact congrArg (fun M : FGModuleCat.{u} k ↦ Module.finrank k M)
+      (Action.res_obj_V (FGModuleCat.{u} k) (φ : G₁ →* G₂) X)
+
+/-- Restricting along a monoid isomorphism maps the trivial simple class to the trivial simple
+class. -/
+@[simp]
+theorem resEquiv_trivial (φ : G₁ ≃* G₂) :
+    resEquiv k φ (trivial k G₂) = trivial k G₁ := by
+  rw [← mk_tensorUnit, ← mk_tensorUnit, resEquiv_mk, mk_eq_mk_iff]
+  exact ⟨(Functor.Monoidal.εIso (Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂))).symm⟩
+
+/-- Restricting along a monoid isomorphism preserves `SimpleFDRepClasses.finrankHom`. -/
+@[simp]
+theorem finrankHom_resEquiv (φ : G₁ ≃* G₂) (c : SimpleFDRepClasses k G₂) (W : FDRep k G₂) :
+    (resEquiv k φ c).finrankHom ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj W) =
+      c.finrankHom W := by
+  induction c using ind with
+  | h X hX =>
+    rw [resEquiv_mk, finrankHom_mk, finrankHom_mk]
+    exact MonoidHom.finrank_hom_actionRes_of_surjective (φ : G₁ →* G₂) φ.surjective X W
+
+end ResEquivField
+
+end SimpleFDRepClasses
 
 end TauCeti

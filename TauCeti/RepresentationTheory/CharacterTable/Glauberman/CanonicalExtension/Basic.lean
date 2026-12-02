@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.NormalizedExtension
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.RepresentationTheory.Determinant
 
 /-!
 # Glauberman's canonical extension
