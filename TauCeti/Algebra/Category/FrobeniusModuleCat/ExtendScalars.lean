@@ -56,7 +56,9 @@ module, with its evaluation, to the dual of the base change.
   `TauCeti.FrobeniusModuleCat.extendScalars_ε_hom_f`: the monoidal comparisons of base change are
   those of extension of scalars.
 * `TauCeti.FrobeniusModuleCat.extendScalarsDualIso_hom_whiskerRight_evaluation`: through the
-  comparison of duals, the evaluation of the base change is the base change of the evaluation.
+  comparison of duals, the evaluation of the base change is the base change of the evaluation;
+  `TauCeti.FrobeniusModuleCat.coevaluation_whiskerLeft_extendScalarsDualIso_inv` is the same for
+  the coevaluation.
 
 ## References
 
@@ -75,6 +77,13 @@ namespace TauCeti.FrobeniusModuleCat
 variable {S S' : Type u} [CommRing S] [CommRing S'] {σ : S →+* S} {σ' : S' →+* S'}
   (f : S →+* S') (h : f.comp σ = σ'.comp f)
 
+/-- For a module map `e` and semilinear endomorphisms `F` and `G`, the locus where
+`e ∘ F = G ∘ e` is closed under addition. -/
+private theorem map_comp_semilinear_add {A B : ModuleCat.{u} S'} (e : A ⟶ B) (F : A →ₛₗ[σ'] A)
+    (G : B →ₛₗ[σ'] B) {x y : A} (hx : e (F x) = G (e x)) (hy : e (F y) = G (e y)) :
+    e (F (x + y)) = G (e (x + y)) := by
+  rw [map_add, map_add, hx, hy, map_add, map_add]
+
 /-- The base change of a linearized Frobenius module along `f` with `f ∘ σ = σ' ∘ f`: the module
 `S' ⊗_{S,f} M`, with linearization
 `S' ⊗_{S',σ'} (S' ⊗_{S,f} M) ≅ S' ⊗_{S,f ∘ σ} M ≅ S' ⊗_{S,f} (S ⊗_{S,σ} M) ≅ S' ⊗_{S,f} M`.
@@ -92,6 +101,9 @@ Its Frobenius is `s ⊗ m ↦ σ' s ⊗ F m`
 private theorem extendScalarsObj_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
     (extendScalarsObj f h M).frobenius ((1 : S') ⊗ₜ[S,f] m) = (1 : S') ⊗ₜ[S,f] M.frobenius m := by
   -- The linearization sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ m`, to `1 ⊗ (1 ⊗ m)` and finally to `1 ⊗ F m`.
+  -- These pure tensors use the module `S'` over itself rather than its restriction of scalars, so
+  -- `rw` with the elementwise lemmas fails on a goal that is not type-correct at reducible
+  -- transparency; the steps are chained with `Eq.trans`.
   have h1 := ModuleCat.extendScalarsComp'_inv_app_one_tmul f σ' (f.comp σ) h M.carrier m
   have h2 := ModuleCat.extendScalarsComp_hom_app_one_tmul σ f M.carrier m
   refine (frobenius_apply (extendScalarsObj f h M) _).trans ?_
@@ -104,14 +116,13 @@ private theorem extendScalarsObj_frobenius_one_tmul (M : FrobeniusModuleCat σ) 
 private theorem extendScalarsObj_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S')
     (m : M.carrier) :
     (extendScalarsObj f h M).frobenius (s ⊗ₜ[S,f] m) = σ' s ⊗ₜ[S,f] M.frobenius m := by
-  -- `s ⊗ m = s • (1 ⊗ m)`, and the Frobenius is `σ'`-semilinear.
-  have hs := (ModuleCat.ExtendScalars.smul_tmul f (M := M.carrier) s 1 m).trans
-    (congrArg (· ⊗ₜ[S,f] m) (mul_one s))
-  refine (congrArg (extendScalarsObj f h M).frobenius hs.symm).trans ?_
+  -- `s ⊗ m = s • (1 ⊗ m)`, and the Frobenius is `σ'`-semilinear. The pure tensors here use the
+  -- module `S'` over itself rather than its restriction of scalars along `f`, so the goal is not
+  -- type-correct at reducible transparency and the steps are chained with `Eq.trans`, not `rw`.
+  refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul f s m).symm).trans ?_
   refine (map_smulₛₗ _ _ _).trans ?_
   refine (congrArg _ (extendScalarsObj_frobenius_one_tmul f h M m)).trans ?_
-  exact (ModuleCat.ExtendScalars.smul_tmul f _ 1 _).trans
-    (congrArg (· ⊗ₜ[S,f] M.frobenius m) (mul_one _))
+  exact ModuleCat.ExtendScalars.smul_one_tmul f _ _
 
 /-- Base change of a morphism of linearized Frobenius modules intertwines the linearizations. -/
 theorem extendScalarsObj_map_comp_linearization_hom {M N : FrobeniusModuleCat σ}
@@ -133,6 +144,9 @@ theorem extendScalarsObj_map_comp_linearization_hom {M N : FrobeniusModuleCat σ
   obj := extendScalarsObj f h
   map φ := homMk ((ModuleCat.extendScalars f).map φ.hom.f)
     (extendScalarsObj_map_comp_linearization_hom f h φ)
+  -- The module maps of `homMk` are typed by `extendScalarsObj`, whose carrier is only
+  -- definitionally `(ModuleCat.extendScalars f).obj _`, so `simp`/`rw` cannot unfold `homMk_hom_f`
+  -- here and the functor laws are chained with `Eq.trans`.
   map_id M := hom_ext <| (homMk_hom_f _ _).trans ((ModuleCat.extendScalars f).map_id M.carrier)
   map_comp φ ψ := hom_ext <| ((homMk_hom_f _ _).trans
     ((ModuleCat.extendScalars f).map_comp φ.hom.f ψ.hom.f)).trans
@@ -164,23 +178,21 @@ theorem map_extendScalars_frobenius {M : FrobeniusModuleCat σ} {N : FrobeniusMo
       e ((1 : S') ⊗ₜ[S,f] M.frobenius m) = N.frobenius (e ((1 : S') ⊗ₜ[S,f] m)))
     (x : ((extendScalars f h).obj M).carrier) :
     e (((extendScalars f h).obj M).frobenius x) = N.frobenius (e x) := by
-  -- `s ⊗ m = s • (1 ⊗ m)`, and both sides are `σ'`-semilinear.
+  -- `s ⊗ m = s • (1 ⊗ m)`, and both sides are `σ'`-semilinear. As in
+  -- `extendScalarsObj_frobenius_tmul`, the goal is not type-correct at reducible transparency, so
+  -- the steps are chained with `Eq.trans` rather than `rw`.
   have key (s : S') (m : M.carrier) :
       e (((extendScalars f h).obj M).frobenius (s ⊗ₜ[S,f] m)) =
         N.frobenius (e (s ⊗ₜ[S,f] m)) := by
-    refine (congrArg e (((extendScalars_frobenius_tmul f h M s m).trans
-      (congrArg (· ⊗ₜ[S,f] M.frobenius m) (mul_one (σ' s)).symm)).trans
-        (ModuleCat.ExtendScalars.smul_tmul f (M := M.carrier) (σ' s) 1 _).symm)).trans ?_
+    refine (congrArg e ((extendScalars_frobenius_tmul f h M s m).trans
+      (ModuleCat.ExtendScalars.smul_one_tmul f (σ' s) _).symm)).trans ?_
     refine ((map_smul _ _ _).trans (congrArg _ (he m))).trans ?_
-    refine Eq.trans ?_ (congrArg (N.frobenius ∘ e)
-      ((ModuleCat.ExtendScalars.smul_tmul f s 1 m).trans (congrArg (· ⊗ₜ[S,f] m) (mul_one s))))
+    refine Eq.trans ?_ (congrArg (N.frobenius ∘ e) (ModuleCat.ExtendScalars.smul_one_tmul f s m))
     exact (map_smulₛₗ _ _ _).symm.trans (congrArg N.frobenius (map_smul _ _ _).symm)
   induction x using TensorProduct.inductionOn with
   | tmul s m => exact key s m
   | add x y hx hy =>
-    exact (congrArg e (map_add _ x y)).trans ((map_add _ _ _).trans
-      ((congrArg₂ (· + ·) hx hy).trans
-        ((map_add _ _ _).symm.trans (congrArg N.frobenius (map_add _ x y).symm))))
+    exact map_comp_semilinear_add e _ _ hx hy
 
 /-- Base change lifts extension of scalars along the forgetful functors. -/
 noncomputable def extendScalarsCompForgetIso :
@@ -189,7 +201,27 @@ noncomputable def extendScalarsCompForgetIso :
     fun φ ↦ (Category.comp_id _).trans
       ((extendScalars_map_hom_f f h φ).trans (Category.id_comp _).symm)
 
+/-- The components of `extendScalarsCompForgetIso` are identities. -/
+@[simp]
+theorem extendScalarsCompForgetIso_hom_app (M : FrobeniusModuleCat σ) :
+    (extendScalarsCompForgetIso f h).hom.app M = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
+  (rfl)
+
+/-- The inverse components of `extendScalarsCompForgetIso` are identities. -/
+@[simp]
+theorem extendScalarsCompForgetIso_inv_app (M : FrobeniusModuleCat σ) :
+    (extendScalarsCompForgetIso f h).inv.app M = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
+  (rfl)
+
 section Functoriality
+
+/-- A square of isomorphisms built by `isoMkOfFrobenius` commutes as soon as the square of
+underlying module maps does. -/
+private theorem isoMkOfFrobenius_hom_naturality {M M' N N' : FrobeniusModuleCat σ'}
+    (e : M.carrier ≅ N.carrier) (he) (e' : M'.carrier ≅ N'.carrier) (he') (φ : M ⟶ M')
+    (ψ : N ⟶ N') (hsq : φ.hom.f ≫ e'.hom = e.hom ≫ ψ.hom.f) :
+    φ ≫ (isoMkOfFrobenius e' he').hom = (isoMkOfFrobenius e he).hom ≫ ψ :=
+  hom_ext <| by simp only [comp_hom_f, isoMkOfFrobenius_hom_hom_f, hsq]
 
 /-- Base change along the identity is the identity: `S ⊗_{S} M ≅ M`. -/
 noncomputable def extendScalarsId (h : (RingHom.id S).comp σ = σ.comp (RingHom.id S)) :
@@ -199,12 +231,8 @@ noncomputable def extendScalarsId (h : (RingHom.id S).comp σ = σ.comp (RingHom
       (map_extendScalars_frobenius _ h _ fun m ↦
         (ModuleCat.extendScalarsId_hom_app_one_tmul M.carrier (M.frobenius m)).trans
           (congrArg M.frobenius (ModuleCat.extendScalarsId_hom_app_one_tmul M.carrier m)).symm))
-    fun {M _} φ ↦ by
-      ext1
-      simp only [comp_hom_f, extendScalars_map_hom_f, Functor.id_map]
-      refine ((congrArg _ (isoMkOfFrobenius_hom_hom_f _ _)).trans ?_).trans
-        (congrArg (· ≫ φ.hom.f)
-          (isoMkOfFrobenius_hom_hom_f (M := (extendScalars _ h).obj M) (N := M) _ _)).symm
+    fun φ ↦ isoMkOfFrobenius_hom_naturality _ _ _ _ _ _ <| by
+      rw [extendScalars_map_hom_f]
       exact (ModuleCat.extendScalarsId S).hom.naturality φ.hom.f
 
 /-- The components of `extendScalarsId` are those of `ModuleCat.extendScalarsId`. -/
@@ -231,7 +259,8 @@ noncomputable def extendScalarsComp (h'' : (g.comp f).comp σ = σ''.comp (g.com
   NatIso.ofComponents
     (fun M ↦ isoMkOfFrobenius ((ModuleCat.extendScalarsComp f g).app M.carrier)
       (map_extendScalars_frobenius _ h'' _ fun m ↦ by
-        -- Both sides are `1 ⊗ (1 ⊗ F m)`.
+        -- Both sides are `1 ⊗ (1 ⊗ F m)`. The pure tensors are not type-correct at reducible
+        -- transparency, so the computation is chained with `Eq.trans` rather than `rw`.
         refine (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M.carrier _).trans ?_
         refine Eq.trans ?_
           (congrArg _ (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M.carrier m)).symm
@@ -239,13 +268,9 @@ noncomputable def extendScalarsComp (h'' : (g.comp f).comp σ = σ''.comp (g.com
         exact congrArg₂ (fun (a : S'') (x : ((extendScalars f h).obj M).carrier) ↦ a ⊗ₜ[S',g] x)
           (map_one σ'').symm ((extendScalars_frobenius_tmul f h M 1 m).trans
             (congrArg (· ⊗ₜ[S,f] M.frobenius m) (map_one σ'))).symm))
-    fun {M _} φ ↦ by
-      ext1
-      simp only [comp_hom_f, extendScalars_map_hom_f, Functor.comp_map]
-      refine ((congrArg _ (isoMkOfFrobenius_hom_hom_f _ _)).trans ?_).trans
-        (congrArg (· ≫ (ModuleCat.extendScalars g).map ((ModuleCat.extendScalars f).map φ.hom.f))
-          (isoMkOfFrobenius_hom_hom_f (M := (extendScalars _ h'').obj M)
-            (N := (extendScalars g h').obj ((extendScalars f h).obj M)) _ _)).symm
+    fun φ ↦ isoMkOfFrobenius_hom_naturality _ _ _ _ _ _ <| by
+      rw [Functor.comp_map, extendScalars_map_hom_f, extendScalars_map_hom_f,
+        extendScalars_map_hom_f]
       exact (ModuleCat.extendScalarsComp f g).hom.naturality φ.hom.f
 
 /-- The components of `extendScalarsComp` are those of `ModuleCat.extendScalarsComp`. -/
@@ -304,8 +329,9 @@ private theorem extendScalars_μ_frobenius
         (Functor.LaxMonoidal.μ (ModuleCat.extendScalars f) M.carrier N.carrier z)
   have hadd (z z' : ((extendScalars f h).obj M ⊗ (extendScalars f h).obj N).carrier) (hz : P z)
       (hz' : P z') : P (z + z') :=
-    (congrArg _ (map_add _ z z')).trans ((map_add _ _ _).trans ((congrArg₂ (· + ·) hz hz').trans
-      ((map_add _ _ _).symm.trans (congrArg _ (map_add _ z z').symm))))
+    map_comp_semilinear_add _ _ _ hz hz'
+  -- `P x` is the goal by definition; stating it through `P` lets the inner inductions transport it
+  -- along `tmul_add`/`add_tmul` with `congrArg P`, since `rw` fails on these pure tensors.
   change P x
   induction x using TensorProduct.inductionOn with
   | tmul a b =>
@@ -327,10 +353,9 @@ private theorem extendScalars_ε_frobenius (r : S') :
     Functor.LaxMonoidal.ε (ModuleCat.extendScalars f) ((𝟙_ (FrobeniusModuleCat σ')).frobenius r) =
       ((extendScalars f h).obj (𝟙_ (FrobeniusModuleCat σ))).frobenius
         (Functor.LaxMonoidal.ε (ModuleCat.extendScalars f) r) := by
-  -- Both sides are `σ' r ⊗ 1`, since `F 1 = σ 1 = 1` in the unit.
-  refine (congrArg _ (tensorUnit_frobenius_apply r)).trans ?_
-  refine (ModuleCat.extendScalars_ε_apply f _).trans ?_
-  refine Eq.trans ?_ (congrArg _ (ModuleCat.extendScalars_ε_apply f r)).symm
+  -- Both sides are `σ' r ⊗ 1`, since `F 1 = σ 1 = 1` in the unit. Once `ε` is unfolded, the pure
+  -- tensors are not type-correct at reducible transparency, so the last step uses `Eq.trans`.
+  rw [tensorUnit_frobenius_apply, ModuleCat.extendScalars_ε_apply, ModuleCat.extendScalars_ε_apply]
   refine Eq.trans ?_ (extendScalars_frobenius_tmul f h (𝟙_ (FrobeniusModuleCat σ)) r _).symm
   exact congrArg _ ((map_one σ).symm.trans (tensorUnit_frobenius_apply 1).symm)
 
@@ -447,6 +472,13 @@ noncomputable def extendScalarsDualIso :
     (extendScalars f h).obj M.dual ≅ ((extendScalars f h).obj M).dual :=
   (extendScalars f h).mapRightDualIso M
 
+/-- `extendScalarsDualIso` is the comparison `Functor.mapRightDualIso` of the monoidal functor
+`extendScalars f h`, so the general lemmas about the latter, such as its naturality
+`CategoryTheory.Functor.mapRightDualIso_hom_naturality`, apply to it. -/
+theorem extendScalarsDualIso_eq :
+    extendScalarsDualIso f h M = (extendScalars f h).mapRightDualIso M :=
+  (rfl)
+
 /-- Through `extendScalarsDualIso`, the evaluation of the base change is the base change of the
 evaluation. This characterizes `extendScalarsDualIso`. -/
 @[reassoc]
@@ -456,6 +488,16 @@ theorem extendScalarsDualIso_hom_whiskerRight_evaluation :
       Functor.LaxMonoidal.μ (extendScalars f h) M.dual M ≫ (extendScalars f h).map (ε_ M M.dual) ≫
         Functor.OplaxMonoidal.η (extendScalars f h) :=
   Functor.mapRightDualIso_hom_whiskerRight_evaluation M
+
+/-- Through the inverse of `extendScalarsDualIso`, the coevaluation of the base change is the base
+change of the coevaluation. -/
+@[reassoc]
+theorem coevaluation_whiskerLeft_extendScalarsDualIso_inv :
+    η_ ((extendScalars f h).obj M) ((extendScalars f h).obj M).dual ≫
+        (extendScalars f h).obj M ◁ (extendScalarsDualIso f h M).inv =
+      Functor.LaxMonoidal.ε (extendScalars f h) ≫ (extendScalars f h).map (η_ M M.dual) ≫
+        Functor.OplaxMonoidal.δ (extendScalars f h) M M.dual :=
+  Functor.coevaluation_whiskerLeft_mapRightDualIso_inv M
 
 end Dual
 
