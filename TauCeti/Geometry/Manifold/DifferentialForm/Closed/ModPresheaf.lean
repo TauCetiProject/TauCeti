@@ -62,9 +62,10 @@ This file proves the parts of that comparison which take place on one cover.
   to a global primitive of `η`.
 
 Every class in `H¹(U; Z¹)` becomes, after restriction to a shrinking `V i ⊆ U i` of the cover,
-the class of a closed two-form; this needs partitions of unity and is proved in
-`TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham`. The comparison of classes across
-refinements and the independence of the cover are not treated here.
+the class of a closed two-form (`TauCeti.exists_primitiveCochain_eq_cochainsMap₁`); this needs
+partitions of unity and is proved in `TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham`.
+The comparison of classes across refinements and the independence of the cover are not treated
+here.
 
 ## Main definitions
 
