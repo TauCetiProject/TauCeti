@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Calculus.MeanValue
 
 A curve whose derivative on a closed interval is killed by a continuous linear map has constant
 image under that map on that interval. The derivative of the image of a curve under a continuous
-linear equivalence is the image of its derivative, with no differentiability hypothesis.
+linear equivalence is the image of its derivative, with no differentiability hypothesis. The
+`HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
 
 ## Main results
 
@@ -21,6 +22,8 @@ linear equivalence is the image of its derivative, with no differentiability hyp
   linear map of such a curve agrees with its value at the left endpoint.
 * `ContinuousLinearEquiv.comp_deriv`: `deriv (L ∘ f) x = L (deriv f x)` for a continuous linear
   equivalence `L`, whether or not `f` is differentiable at `x`.
+* `ContinuousLinearMap.comp_hasDerivAt`: the `HasDerivAt` chain rule for a continuous linear map
+  applied to a curve, valid for seminormed groups.
 -/
 
 public section

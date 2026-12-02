@@ -16,6 +16,7 @@ import Mathlib.Basic.ENNReal.Inv
 A bound `L ≤ a * b` in `ℝ≥0∞` holds trivially when one factor is infinite and none vanishes.
 So when `L` vanishes whenever a factor does, it suffices to prove the bound for finite factors.
 This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g‖` with extended norms.
+The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`.
 
 ## Main declarations
 
@@ -34,6 +35,8 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
+* `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
+  nonnegative `x`, `y` and `z`.
 
 ## References
 
