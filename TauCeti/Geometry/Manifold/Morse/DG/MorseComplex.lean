@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.DG.TrivialFibration
 
@@ -200,13 +200,6 @@ private def augmentedRestrictionIso :
       rw [Finsupp.finsetSum_apply, Finset.sum_eq_single_of_mem q (Finset.mem_univ q)
         fun r _ hr ↦ Finsupp.single_eq_of_ne hr.symm, Finsupp.single_eq_same]
 
-/-- The comparison with the Morse complex extends along `n ↦ -n`: no index is at the lower boundary
-of this embedding, since every `n` is the target of the differential from `n + 1`. -/
-private theorem hasLift_augmentedRestrictionIso_hom :
-    (ComplexShape.embeddingUpIntLE 0).HasLift
-      (augmentedRestrictionIso h hf hdense hθ hc S hS).hom :=
-  fun _ hj ↦ ((ComplexShape.embeddingUpIntLE 0).not_boundaryGE_next rfl hj).elim
-
 include hS in
 /-- The comparison of the restriction along `n ↦ -n`, extended to a morphism from the augmented
 complex to the extension of the Morse complex. -/
@@ -215,7 +208,7 @@ private def augmentedToExtend :
         (loopChainAugmentation Y y₀ (ZMod 2)) ⟶
       (h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0) :=
   (ComplexShape.embeddingUpIntLE 0).liftExtend (augmentedRestrictionIso h hf hdense hθ hc S hS).hom
-    (hasLift_augmentedRestrictionIso_hom h hf hdense hθ hc S hS)
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 /-- The morphism `augmentedToExtend` is an isomorphism: in degree `-n` it is the comparison with the
 Morse complex, and in positive degrees both complexes vanish. -/
