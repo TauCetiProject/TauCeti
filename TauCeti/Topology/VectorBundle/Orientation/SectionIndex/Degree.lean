@@ -143,7 +143,8 @@ theorem localHomologyMap_eq_sectionIndex_smul {z : M} {U : Set M}
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) σ (S := {⟨z, hz⟩}) (T := {0}) hσz (n + 1)
         ((hU.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm (oM z)).val =
       o.sectionIndex hF oM hs z • (ω.localOrientation hF).val := by
-  obtain rfl : σ = fiberCoord hs e hUe := ContinuousMap.ext hσ
+  obtain rfl : σ = fiberCoord hs e hUe :=
+    ContinuousMap.ext fun x ↦ (hσ x).trans (fiberCoord_apply hs e hUe x).symm
   obtain ⟨c, hc⟩ := (isLocalOrientation_iff _ _ _).1 (ω.localOrientation hF).property
     (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (fiberCoord hs e hUe) hσz (n + 1)
       ((hU.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm (oM z)).val)
@@ -180,13 +181,13 @@ theorem sectionIndex_eq_localIndex_fiberCoord [FiniteDimensional ℝ F] {z : M}
         ((fiberCoord_eq_zero_iff hs e hVe _).2 hsz) (fiberCoord_preimage_subset hs e hzV hVz hVe),
         hoF, HomologicalOrientation.comap_apply]
       exact o.localHomologyMap_eq_sectionIndex_smul hF oM hs e V.isOpen hzV hVz hVe
-        (fun x hx ↦ hW' x hx.2 (hVe hx)) _ (fun _ ↦ rfl) _
+        (fun x hx ↦ hW' x hx.2 (hVe hx)) _ (fiberCoord_apply hs e hVe) _
     -- Restricting the fibre coordinate from `U` to `V` does not change its local index.
     have hincl : IsOpenEmbedding (fun x : V ↦ (⟨x.val, hVU x.property⟩ : U)) :=
       (IsOpenEmbedding.of_comp_iff _ U.isOpenEmbedding').1 V.isOpenEmbedding'
     have h := (oM.comap U.isOpenEmbedding').localIndex_comap oF hF hincl
       IsOpenEmbedding.id (f := fiberCoord hs e hVe) (g := fiberCoord hs e hUe) (x := ⟨z, hzV⟩)
-      (.of_forall fun _ ↦ rfl)
+      (.of_forall fun x ↦ (fiberCoord_apply hs e hUe _).trans (fiberCoord_apply hs e hVe x).symm)
     rw [HomologicalOrientation.comap_comap, HomologicalOrientation.comap_id,
       HomologicalOrientation.comap_congr _ _ V.isOpenEmbedding' rfl] at h
     exact hV.symm.trans h
@@ -248,11 +249,13 @@ theorem sectionIndex_eq_sign_det_of_hasFDerivAt (φ : OpenPartialHomeomorph M F)
     continuous_snd.comp_continuousOn (e.continuousOn.comp
       (hs.comp_continuousOn (φ.continuousOn_symm.mono hVt))
       fun y hy ↦ e.mem_source.2 (hUe (hVU y hy)))
-  have hf0 : f (φ z) = 0 := (hfφ z hz).trans ((fiberCoord_eq_zero_iff hs e hUe ⟨z, hz⟩).2 hsz)
+  have hf0 : f (φ z) = 0 := (hfφ z hz).trans <| (fiberCoord_apply hs e hUe ⟨z, hz⟩).symm.trans
+    ((fiberCoord_eq_zero_iff hs e hUe ⟨z, hz⟩).2 hsz)
   have hfx : ∀ y ∈ V, f y = 0 → y = φ z := by
     rintro _ ⟨x, hx, rfl⟩ h0
     rw [hfφ x hx] at h0
-    rw [hUz x hx ((fiberCoord_eq_zero_iff hs e hUe ⟨x, hx⟩).1 h0)]
+    rw [hUz x hx ((fiberCoord_eq_zero_iff hs e hUe ⟨x, hx⟩).1
+      ((fiberCoord_apply hs e hUe ⟨x, hx⟩).trans h0))]
   let g : C(V, F) := ⟨V.domRestrict f, hfV.domRestrict⟩
   let φU : C(U, V) := ⟨fun x ↦ ⟨φ x, mem_image_of_mem φ x.property⟩,
     ((φ.continuousOn.mono hUφ).domRestrict).subtype_mk _⟩

@@ -989,7 +989,7 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [
 
 /-- The fibre coordinate `x ↦ (e (s x)).2` of a section `s` in a trivialization `e`, on a set `U`
 inside the base set of `e`. -/
-@[expose] def fiberCoord {U : Set B} (hUe : U ⊆ e.baseSet) : C(U, F) :=
+def fiberCoord {U : Set B} (hUe : U ⊆ e.baseSet) : C(U, F) :=
   ⟨fun x ↦ (e (TotalSpace.mk' F x.val (s x.val))).2,
     continuous_snd.comp ((e.continuousOn.comp_continuous (hs.comp continuous_subtypeVal)
       fun x ↦ e.mem_source.2 (hUe x.property)))⟩
