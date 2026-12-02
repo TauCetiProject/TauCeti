@@ -187,6 +187,7 @@ theorem weight_le_of_le_abs {s : ℝ} (hs : s ≤ 0) {N : ℕ} {n : ℤ} (hn : (
   Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) hs
 
 /-- The weights `(1 + |n|) ^ r` are summable over `ℤ` exactly when `r < -1`. -/
+@[simp]
 theorem summable_weight_iff {r : ℝ} : Summable (weight r) ↔ r < -1 := by
   refine ⟨fun h ↦ ?_, fun hr ↦
     (summable_one_add_abs_int_rpow hr).congr fun n ↦ (weight_def r n).symm⟩
