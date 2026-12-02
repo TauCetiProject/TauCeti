@@ -32,8 +32,12 @@ open scoped Real ArithmeticFunction
 
 namespace TauCeti
 
-private theorem midpoint_perron_budget {B T : ℝ} (hB : 0 ≤ B) (hT : 0 < T) (m : ℕ)
-    (hm : 0 < m) :
+private theorem two_mul_halfNat_eq_natCast (m : ℕ) :
+    2 * ((m : ℝ) + 1 / 2) = ((2 * m + 1 : ℕ) : ℝ) := by
+  push_cast
+  ring
+
+private theorem midpoint_perron_budget {B T : ℝ} (hB : 0 ≤ B) (hT : 0 < T) (m : ℕ) :
     let y : ℝ := (m : ℝ) + 1 / 2
     let A := 1 + Real.log (2 * y)
     let c := 1 + A⁻¹
@@ -42,20 +46,15 @@ private theorem midpoint_perron_budget {B T : ℝ} (hB : 0 ≤ B) (hT : 0 < T) (
         Real.log (max 1 y) / 2 ≤
       (Real.exp 1 * (1 + B) / (π * Real.log 2) + 32) * y * A ^ 2 / T + A := by
   intro y A c
-  have hy : 1 ≤ y := by
-    have hm' : (1 : ℝ) ≤ m := Nat.one_le_cast.mpr hm
-    dsimp only [y]
-    linarith
-  have hy₀ : 0 < y := zero_lt_one.trans_le hy
-  have h2y : 1 ≤ 2 * y := by linarith
-  have hA : 1 ≤ A := le_add_of_nonneg_right (Real.log_nonneg h2y)
+  have hy : 0 < y := by dsimp only [y]; positivity
+  have hA : 1 ≤ A := by
+    simpa only [A, y, two_mul_halfNat_eq_natCast] using
+      le_add_of_nonneg_right (a := (1 : ℝ)) (Real.log_natCast_nonneg (2 * m + 1))
   have hA₀ : 0 < A := zero_lt_one.trans_le hA
-  have hlog : Real.log y ≤ A := by
-    have := Real.log_le_log hy₀ (by linarith : y ≤ 2 * y)
-    dsimp only [A]
-    linarith
+  have hlog₂ : Real.log (2 * y) ≤ A := le_add_of_nonneg_left zero_le_one
+  have hlog : Real.log y ≤ A := (Real.log_le_log hy (by linarith)).trans hlog₂
   have hpow : y ^ c ≤ y * Real.exp 1 := by
-    rw [Real.rpow_add hy₀, Real.rpow_one, Real.rpow_def_of_pos hy₀, ← div_eq_mul_inv]
+    rw [Real.rpow_add hy, Real.rpow_one, Real.rpow_def_of_pos hy, ← div_eq_mul_inv]
     gcongr
     exact (div_le_one hA₀).mpr hlog
   have hc : c ≤ 2 := by dsimp [c]; linarith [inv_le_one_of_one_le₀ hA]
@@ -67,8 +66,10 @@ private theorem midpoint_perron_budget {B T : ℝ} (hB : 0 ≤ B) (hT : 0 < T) (
   have hAB : A + B ≤ (1 + B) * A ^ 2 := by
     have hsq : 1 ≤ A ^ 2 := one_le_pow₀ hA
     nlinarith only [mul_nonneg hB (sub_nonneg.mpr hsq), mul_nonneg hA₀.le (sub_nonneg.mpr hA)]
-  have hlog₂ : Real.log (2 * y) ≤ A := by dsimp [A]; linarith
-  rw [max_eq_right hy]
+  have hmax : Real.log (max 1 y) ≤ A := by
+    have h2y : 1 ≤ 2 * y := by dsimp only [y]; linarith [Nat.cast_nonneg (α := ℝ) m]
+    exact (Real.log_le_log (zero_lt_one.trans_le (le_max_left ..))
+      (max_le h2y (by linarith))).trans hlog₂
   calc
     _ ≤ y * Real.exp 1 / (π * T * Real.log 2) * ((1 + B) * A ^ 2) +
         A * 4 * (2 * (2 * y)) / (π * T) * (2 * A) + A := by
@@ -85,7 +86,7 @@ private theorem midpoint_perron_budget {B T : ℝ} (hB : 0 ≤ B) (hT : 0 < T) (
 
 -- At the midpoint the Perron step has no half-weight, so its sum is exactly inclusive.
 private theorem norm_midpoint_perron_sub_sum_le {B T : ℝ} (hB : 0 ≤ B) (hT : 0 < T)
-    {m : ℕ} (hm : 0 < m) {f : ℕ → ℂ} (hf : ∀ n, 0 < n → ‖f n‖ ≤ Λ n) :
+    {m : ℕ} {f : ℕ → ℂ} (hf : ∀ n, 0 < n → ‖f n‖ ≤ Λ n) :
     let y : ℝ := (m : ℝ) + 1 / 2
     let A := 1 + Real.log (2 * y)
     let c := 1 + A⁻¹
@@ -102,26 +103,32 @@ private theorem norm_midpoint_perron_sub_sum_le {B T : ℝ} (hB : 0 ≤ B) (hT :
     · simp [g]
     · rw [hfg hn.ne']
       exact hf n hn
-  have hm' : (1 : ℝ) ≤ m := Nat.one_le_cast.mpr hm
-  have hy : 0 < y := by dsimp [y]; linarith
+  have hy : 0 < y := by dsimp only [y]; positivity
   have hyfloor : ⌊y⌋₊ = m := (Nat.floor_eq_iff hy.le).mpr (by dsimp [y]; constructor <;> linarith)
-  have hA : 1 ≤ A := le_add_of_nonneg_right (Real.log_nonneg (by dsimp [y]; linarith))
+  have hym : y ≠ (m : ℝ) := (lt_add_of_pos_right _ (by norm_num : (0 : ℝ) < 1 / 2)).ne'
+  have hstep : ∑' n : ℕ, g n * perronStep (y / n) = ∑ n ∈ Ioc 0 m, f n := by
+    calc
+      _ = ∑ n ∈ Ioc 0 m, g n := by
+        simpa only [hyfloor, ite_eq_right hym, sub_zero] using
+          tsum_mul_perronStep_div_eq_sum_Ioc_sub g hy
+      _ = _ := sum_congr rfl fun n hn ↦ hfg (mem_Ioc.mp hn).1.ne'
+  have hA : 1 ≤ A := by
+    simpa only [A, y, two_mul_halfNat_eq_natCast] using
+      le_add_of_nonneg_right (a := (1 : ℝ)) (Real.log_natCast_nonneg (2 * m + 1))
   have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr (zero_lt_one.trans_le hA))
-  have hm₂ : ((2 * m + 1 : ℕ) : ℝ) = 2 * y := by dsimp [y]; push_cast; ring
+  have hy_double : ((2 * m + 1 : ℕ) : ℝ) = 2 * y := (two_mul_halfNat_eq_natCast m).symm
   have hmid := norm_truncatedPerron_LSeries_sub_tsum_step_halfNat_le
     (m := 2 * m + 1) (by omega) hc hT hg
   dsimp only at hmid
-  rw [hm₂, mul_div_cancel_left₀ _ two_ne_zero, tsum_mul_perronStep_div_eq_sum_Ioc_sub g hy,
-    hyfloor, ite_eq_right (by dsimp [y]; linarith), sub_zero,
-    sum_congr rfl (fun n hn ↦ hfg (mem_Ioc.mp hn).1.ne')] at hmid
-  simp only [LSeries_congr hfg] at hmid
-  refine hmid.trans (le_trans ?_ (midpoint_perron_budget hB hT m hm))
+  rw [hy_double, mul_div_cancel_left₀ _ two_ne_zero] at hmid
+  simp only [hstep, LSeries_congr hfg] at hmid
+  refine hmid.trans (le_trans ?_ (midpoint_perron_budget hB hT m))
   exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left hζ (by positivity)) le_rfl) le_rfl
 
 /-- The truncated Perron integral at `x` approximates the inclusive sum up to `⌊x⌋₊`, uniformly
 for coefficients bounded by von Mangoldt. The line uses the midpoint of the unit interval
 containing `x`. The estimate holds through heights `T ≤ x`, and includes integer cutoffs. -/
-theorem exists_norm_truncatedPerron_LSeries_sub_sum_at_real_cutoffs_le :
+theorem exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le :
     ∃ C > (0 : ℝ), ∀ (f : ℕ → ℂ), (∀ n, 0 < n → ‖f n‖ ≤ Λ n) →
       ∀ {x T : ℝ}, 1 ≤ x → 0 < T → T ≤ x →
       let y : ℝ := (⌊x⌋₊ : ℝ) + 1 / 2
@@ -141,18 +148,15 @@ theorem exists_norm_truncatedPerron_LSeries_sub_sum_at_real_cutoffs_le :
   have hxₘ : x < (m : ℝ) + 1 := Nat.lt_floor_add_one x
   have hyₘ : (m : ℝ) ≤ y ∧ y < (m : ℝ) + 1 := by dsimp [y, m]; constructor <;> linarith
   have hA : 1 ≤ A := by
-    dsimp only [A]
-    have hm' : (1 : ℝ) ≤ m := Nat.one_le_cast.mpr hm
-    refine le_add_of_nonneg_right (Real.log_nonneg ?_)
-    dsimp only [y, m] at hm' ⊢
-    linarith only [hm']
+    simpa only [A, y, two_mul_halfNat_eq_natCast] using
+      le_add_of_nonneg_right (a := (1 : ℝ)) (Real.log_natCast_nonneg (2 * m + 1))
   have hA₀ : 0 < A := zero_lt_one.trans_le hA
   have hζ' := hζ (inv_pos.mpr hA₀) (inv_le_one_of_one_le₀ hA)
   rw [inv_inv, ← ofReal_one, ← ofReal_add] at hζ'
   let P (u : ℝ) := ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t in -T..T,
     LSeries f ((c : ℂ) + t * I) * perronIntegrand u c t
   have hmid : ‖P y - ∑ n ∈ Ioc 0 m, f n‖ ≤ E * y * A ^ 2 / T + A :=
-    norm_midpoint_perron_sub_sum_le hB hT hm hf hζ'
+    norm_midpoint_perron_sub_sum_le hB hT hf hζ'
   have hinc' : ‖P x - P y‖ ≤ D * |x - y| * A ^ 2 :=
     hinc hf hm ⟨hmₓ, hxₘ.le⟩ ⟨hyₘ.1, hyₘ.2.le⟩ hT.le (by linarith)
   have hdist : |x - y| ≤ 1 := by rw [abs_le]; exact ⟨by linarith [hyₘ.2], by linarith [hyₘ.1]⟩
