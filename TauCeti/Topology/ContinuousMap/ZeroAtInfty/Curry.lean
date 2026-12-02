@@ -5,28 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Currying continuous functions vanishing at infinity
 
-For topological spaces `X` and `Y` and a normed group `B`, a function `F : C₀(X, C₀(Y, B))`
+For topological spaces `X` and `Y` and a seminormed group `B`, a function `F : C₀(X, C₀(Y, B))`
 uncurries to `(x, y) ↦ F x y`, a continuous function on `X × Y` vanishing at infinity, with the same
 supremum norm (`ZeroAtInftyContinuousMap.uncurry`, `norm_uncurry`). Vanishing at infinity in the
 `Y`-direction uses that `F` maps a compact set of `X` onto a compact, hence totally bounded, set
-of `C₀(Y, B)`. When points of `X` are closed, every `G : C₀(X × Y, B)` curries back
-(`ZeroAtInftyContinuousMap.curry`): `x ↦ G (x, ·)` is continuous for the supremum norm by the
-uniform continuity of `G` along the compact fibres (`IsCompact.mem_uniformity_of_prod`). For
-C⋆-algebras this is the star isomorphism `C₀(X, C₀(Y, B)) ≃⋆ₐ[ℂ] C₀(X × Y, B)`
-(`ZeroAtInftyContinuousMap.uncurryStarAlgEquiv`).
+of `C₀(Y, B)`. Conversely every `G : C₀(X × Y, B)` curries (`ZeroAtInftyContinuousMap.curry`):
+`x ↦ G (x, ·)` is continuous for the supremum norm by the uniform continuity of `G` along the
+compact fibres (`IsCompact.mem_uniformity_of_prod`). Together they form the linear isometric
+equivalence `C₀(X × Y, B) ≃ₗᵢ[R] C₀(X, C₀(Y, B))` (`ZeroAtInftyContinuousMap.curryEquiv`). For
+C⋆-algebras, the star isomorphism `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` is in
+`TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star`, which keeps C⋆-algebra imports out of this file.
 
 ## Main declarations
 
 * `ZeroAtInftyContinuousMap.uncurry`, `norm_uncurry`.
 * `ZeroAtInftyContinuousMap.curry`, `uncurry_curry`, `curry_uncurry`.
-* `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv`.
+* `ZeroAtInftyContinuousMap.curryEquiv`, `curryEquiv_compLeft`.
 -/
 
 public section
@@ -38,9 +38,11 @@ open scoped ZeroAtInfty
 
 namespace ZeroAtInftyContinuousMap
 
-section Uncurry
+section Seminormed
 
-variable {X Y B : Type*} [TopologicalSpace X] [TopologicalSpace Y] [NormedAddCommGroup B]
+variable {R X Y B : Type*} [TopologicalSpace X] [TopologicalSpace Y] [SeminormedAddCommGroup B]
+
+section Uncurry
 
 theorem continuous_uncurry_apply (F : C₀(X, C₀(Y, B))) :
     Continuous fun p : X × Y => F p.1 p.2 := by
@@ -76,44 +78,37 @@ theorem tendsto_uncurry_apply_cocompact (F : C₀(X, C₀(Y, B))) :
       exact (norm_coe_le_norm _ _).trans_lt (h.trans (half_lt_self hε))
 
 /-- The uncurried function `(x, y) ↦ F x y` of `F : C₀(X, C₀(Y, B))`. -/
-@[expose] def uncurry (F : C₀(X, C₀(Y, B))) : C₀(X × Y, B) where
+def uncurry (F : C₀(X, C₀(Y, B))) : C₀(X × Y, B) where
   toFun p := F p.1 p.2
   continuous_toFun := continuous_uncurry_apply F
   zero_at_infty' := tendsto_uncurry_apply_cocompact F
 
 @[simp] theorem uncurry_apply (F : C₀(X, C₀(Y, B))) (p : X × Y) : uncurry F p = F p.1 p.2 :=
-  rfl
+  (rfl)
 
 theorem norm_uncurry (F : C₀(X, C₀(Y, B))) : ‖uncurry F‖ = ‖F‖ := by
-  refine le_antisymm ((norm_le (norm_nonneg _)).2 fun p =>
-    (norm_coe_le_norm (F p.1) p.2).trans (norm_coe_le_norm F p.1))
+  refine le_antisymm ((norm_le (norm_nonneg _)).2 fun p => ?_)
     ((norm_le (norm_nonneg _)).2 fun x => (norm_le (norm_nonneg _)).2 fun y => ?_)
-  simpa using norm_coe_le_norm (uncurry F) (x, y)
+  · simpa using (norm_coe_le_norm (F p.1) p.2).trans (norm_coe_le_norm F p.1)
+  · simpa using norm_coe_le_norm (uncurry F) (x, y)
 
 end Uncurry
 
 section Curry
 
-variable {X Y B : Type*} [TopologicalSpace X] [T1Space X] [TopologicalSpace Y]
-  [NormedAddCommGroup B]
-
-/-- For `x : X`, the inclusion `y ↦ (x, y)` of `Y` into `X × Y` as a cocompact map. -/
-@[expose] def prodMkCocompactMap (x : X) : CocompactMap Y (X × Y) where
-  toFun := Prod.mk x
-  continuous_toFun := by fun_prop
-  cocompact_tendsto' :=
-    (Topology.IsClosedEmbedding.mk (isEmbedding_prodMkRight x) <| by
-      have h : Set.range (Prod.mk x : Y → X × Y) = Prod.fst ⁻¹' {x} := by
-        ext ⟨a, b⟩
-        simp [eq_comm]
-      rw [h]
-      exact isClosed_singleton.preimage continuous_fst).tendsto_cocompact
-
-/-- The section `y ↦ G (x, y)` of `G : C₀(X × Y, B)`. -/
-@[expose] def curryAt (G : C₀(X × Y, B)) (x : X) : C₀(Y, B) := G.comp (prodMkCocompactMap x)
+/-- The section `y ↦ G (x, y)` of `G : C₀(X × Y, B)`. It vanishes at infinity because `G` is small
+outside a compact set `K`, hence on `{x} × (Prod.snd '' K)ᶜ`. -/
+def curryAt (G : C₀(X × Y, B)) (x : X) : C₀(Y, B) where
+  toFun y := G (x, y)
+  continuous_toFun := (map_continuous G).comp (Continuous.prodMk_right x)
+  zero_at_infty' := by
+    refine Metric.tendsto_nhds.2 fun ε hε => ?_
+    obtain ⟨K, hK, hKG⟩ := mem_cocompact.1 (Metric.tendsto_nhds.1 (zero_at_infty G) ε hε)
+    filter_upwards [(hK.image continuous_snd).compl_mem_cocompact] with y hy
+    exact hKG fun h => hy ⟨_, h, rfl⟩
 
 @[simp] theorem curryAt_apply (G : C₀(X × Y, B)) (x : X) (y : Y) : curryAt G x y = G (x, y) :=
-  rfl
+  (rfl)
 
 theorem continuous_curryAt (G : C₀(X × Y, B)) : Continuous (curryAt G) := by
   refine continuous_iff_continuousAt.2 fun x₀ => Metric.tendsto_nhds.2 fun ε hε => ?_
@@ -146,54 +141,61 @@ theorem tendsto_curryAt_cocompact (G : C₀(X × Y, B)) :
   rw [dist_zero_right]
   refine lt_of_le_of_lt ((norm_le (half_pos hε).le).2 fun y => ?_) (half_lt_self hε)
   have h : ‖G (x, y)‖ < ε / 2 := by simpa using hKG (fun h => hx ⟨_, h, rfl⟩ : (x, y) ∉ K)
-  exact h.le
+  simpa using h.le
 
 /-- The curried function `x ↦ (y ↦ G (x, y))` of `G : C₀(X × Y, B)`. -/
-@[expose] def curry (G : C₀(X × Y, B)) : C₀(X, C₀(Y, B)) where
+def curry (G : C₀(X × Y, B)) : C₀(X, C₀(Y, B)) where
   toFun := curryAt G
   continuous_toFun := continuous_curryAt G
   zero_at_infty' := tendsto_curryAt_cocompact G
 
 @[simp] theorem curry_apply_apply (G : C₀(X × Y, B)) (x : X) (y : Y) : curry G x y = G (x, y) :=
-  rfl
+  (rfl)
 
 @[simp] theorem uncurry_curry (G : C₀(X × Y, B)) : uncurry (curry G) = G := by
-  ext; rfl
+  ext; simp
 
 @[simp] theorem curry_uncurry (F : C₀(X, C₀(Y, B))) : curry (uncurry F) = F := by
-  ext; rfl
+  ext; simp
 
 end Curry
 
-section StarAlgEquiv
+section CurryEquiv
 
-variable (X Y B : Type*) [TopologicalSpace X] [T1Space X] [TopologicalSpace Y]
-  [NonUnitalCStarAlgebra B]
+variable [Semiring R] [Module R B] [ContinuousConstSMul R B]
 
-/-- **`C₀(X, C₀(Y, B)) ≅ C₀(X × Y, B)`**: uncurrying as a star isomorphism, for `T₁` `X`. -/
-@[expose] def uncurryStarAlgEquiv : C₀(X, C₀(Y, B)) ≃⋆ₐ[ℂ] C₀(X × Y, B) where
-  toFun := uncurry
-  invFun := curry
-  left_inv := curry_uncurry
-  right_inv := uncurry_curry
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
-  map_smul' _ _ := rfl
-  map_star' _ := rfl
+variable (R B) in
+/-- **Currying.** `C₀(X × Y, B)` is isometric to `C₀(X, C₀(Y, B))` by
+`G ↦ (x ↦ (y ↦ G (x, y)))`, with inverse `ZeroAtInftyContinuousMap.uncurry`. -/
+def curryEquiv : C₀(X × Y, B) ≃ₗᵢ[R] C₀(X, C₀(Y, B)) where
+  toFun := curry
+  invFun := uncurry
+  left_inv := uncurry_curry
+  right_inv := curry_uncurry
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+  norm_map' G := (norm_uncurry (curry G)).symm.trans (congrArg norm (uncurry_curry G))
 
-variable {X Y B}
+/-- `curryEquiv R B G x y = G (x, y)`. -/
+@[simp]
+theorem curryEquiv_apply_apply (G : C₀(X × Y, B)) (x : X) (y : Y) :
+    curryEquiv R B G x y = G (x, y) := (rfl)
 
-@[simp] theorem uncurryStarAlgEquiv_apply (F : C₀(X, C₀(Y, B))) (p : X × Y) :
-    uncurryStarAlgEquiv X Y B F p = F p.1 p.2 :=
-  rfl
+/-- The inverse of `curryEquiv` uncurries. -/
+@[simp]
+theorem curryEquiv_symm_apply (F : C₀(X, C₀(Y, B))) (p : X × Y) :
+    (curryEquiv R B).symm F p = F p.1 p.2 := (rfl)
 
-@[simp] theorem uncurryStarAlgEquiv_symm_apply_apply (G : C₀(X × Y, B)) (x : X) (y : Y) :
-    (uncurryStarAlgEquiv X Y B).symm G x y = G (x, y) :=
-  rfl
+/-- Currying commutes with the coordinatewise action of a bounded coefficient map. -/
+theorem curryEquiv_compLeft {F : Type*} [SeminormedAddCommGroup F] [Module R F]
+    [ContinuousConstSMul R F] (u : B →L[R] F) (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖)
+    (G : C₀(X × Y, B)) :
+    curryEquiv R F (compLeft u hu G) =
+      compLeft (compLeft u hu) (exists_norm_compLeft_apply_le u hu) (curryEquiv R B G) := by
+  ext; simp
 
-theorem isometry_uncurryStarAlgEquiv : Isometry (uncurryStarAlgEquiv X Y B) :=
-  AddMonoidHomClass.isometry_of_norm (uncurryStarAlgEquiv X Y B) norm_uncurry
+end CurryEquiv
 
-end StarAlgEquiv
+end Seminormed
 
 end ZeroAtInftyContinuousMap

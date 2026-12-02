@@ -11,14 +11,15 @@ public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 /-!
 # Outer products and two-variable functionals on discrete model spaces
 
-For discrete index types `I` and `J`, the currying isometry
+The currying isometry
 `ZeroAtInftyContinuousMap.curryEquiv : C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E))` turns operations in
 one variable at a time into two-variable operations on the product model space without auxiliary
-topological tensor products:
+topological tensor products. The constructions below work for any topological spaces `I` and `J`;
+coordinate vectors, and the results about them, need `I` and `J` discrete:
 
 * `ZeroAtInftyContinuousMap.prodMul`: the outer product `(a, b) ↦ ((i, j) ↦ a i * b j)` of two
-  scalar null families, satisfying `‖prodMul a b‖ ≤ ‖a‖ * ‖b‖` and sending coordinate vectors to
-  coordinate vectors;
+  scalar null families, satisfying `‖prodMul a b‖ ≤ ‖a‖ * ‖b‖` and, for discrete indices, sending
+  coordinate vectors to coordinate vectors;
 * `ZeroAtInftyContinuousMap.prodFunctional`: the continuous linear functional
   `C₀(I × J, R) →L[R] R` built from `u : C₀(I, R) →L[R] R` and a bounded
   `v : C₀(J, R) →L[R] R` by applying `v` to the rows and `u` to the resulting column.
@@ -42,8 +43,7 @@ namespace ZeroAtInftyContinuousMap
 
 section OuterProduct
 
-variable {I J R : Type*} [TopologicalSpace I] [DiscreteTopology I]
-  [TopologicalSpace J] [DiscreteTopology J]
+variable {I J R : Type*} [TopologicalSpace I] [TopologicalSpace J]
 
 section SeminormedRing
 
@@ -98,7 +98,8 @@ theorem prodMul_smul_left (r : R) (a : C₀(I, R)) (b : C₀(J, R)) :
 
 /-- The outer product of two coordinate vectors is a coordinate vector on the product index. -/
 @[simp]
-theorem prodMul_single [DecidableEq I] [DecidableEq J] (i : I) (j : J) (r s : R) :
+theorem prodMul_single [DiscreteTopology I] [DiscreteTopology J] [DecidableEq I] [DecidableEq J]
+    (i : I) (j : J) (r s : R) :
     prodMul (single i r) (single j s) = single (i, j) (r * s) := by
   ext ⟨i', j'⟩
   by_cases hi : i' = i <;> by_cases hj : j' = j <;> simp [single_apply, hi, hj]
@@ -140,21 +141,19 @@ end OuterProduct
 
 section ProdFunctional
 
-variable {I J R : Type*}
-  [TopologicalSpace I] [DiscreteTopology I]
-  [TopologicalSpace J] [DiscreteTopology J]
+variable {I J R : Type*} [TopologicalSpace I] [TopologicalSpace J]
 
 section SeminormedRing
 
 variable [SeminormedRing R]
 
-/-- **Product of two continuous linear functionals on discrete model spaces.** Given
+/-- **Product of two continuous linear functionals.** Given
 `u : C₀(I, R) →L[R] R` and a uniformly bounded `v : C₀(J, R) →L[R] R`, `prodFunctional u v hv`
 applies `v` to each row `j ↦ f (i, j)` via `curryEquiv` and then applies `u` to the resulting
 family on `I`. -/
 noncomputable def prodFunctional (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R)
     (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖) : C₀(I × J, R) →L[R] R :=
-  u ∘L compLeft v hv ∘L (curryEquiv (I := I) (J := J) R R).toLinearIsometry.toContinuousLinearMap
+  u ∘L compLeft v hv ∘L (curryEquiv (X := I) (Y := J) R R).toLinearIsometry.toContinuousLinearMap
 
 /-- `prodFunctional u v hv` evaluates `v` on the curried rows and `u` on the result. -/
 theorem prodFunctional_apply (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R)
@@ -224,7 +223,8 @@ theorem prodFunctional_prodMul (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R
 /-- On a coordinate vector, `prodFunctional u v hv` multiplies the values on the unit coordinate
 vectors. -/
 @[simp]
-theorem prodFunctional_single [DecidableEq I] [DecidableEq J]
+theorem prodFunctional_single [DiscreteTopology I] [DiscreteTopology J]
+    [DecidableEq I] [DecidableEq J]
     (u : C₀(I, R) →L[R] R) (v : C₀(J, R) →L[R] R) (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖)
     (i : I) (j : J) (r : R) :
     prodFunctional u v hv (single (i, j) r) = r * (u (single i 1) * v (single j 1)) := by
@@ -247,7 +247,7 @@ theorem prodFunctional_smul_right (r : R) (u : C₀(I, R) →L[R] R) (v : C₀(J
 
 /-- **Fubini symmetry for bounded model-space functionals.** Swapping the two indices exchanges
 the two factors of `prodFunctional`. -/
-theorem prodFunctional_comp_congrLeft_prodComm [T2Space R]
+theorem prodFunctional_comp_congrLeft_prodComm [DiscreteTopology I] [DiscreteTopology J] [T2Space R]
     (u : C₀(I, R) →L[R] R) (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖)
     (v : C₀(J, R) →L[R] R) (hv : ∃ C, ∀ y, ‖v y‖ ≤ C * ‖y‖) :
     (prodFunctional v u hu).comp
