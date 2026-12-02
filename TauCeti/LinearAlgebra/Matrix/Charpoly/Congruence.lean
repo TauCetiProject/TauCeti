@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.IsIntegral
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Characteristic polynomials and determinant congruences for rescaled matrices
@@ -31,16 +32,14 @@ matrix root `B` of `g.charpoly`.
   `1 + algebraMap O R (m * w)` for some `w : O`.
 * `Matrix.exists_det_one_add_smul_aeval_eq_of_map_eq_smul_sub_one`: combining the previous two
   results, if `B` is killed by `g.charpoly` and `(1 + m • z') * (1 + m • z)` evaluates to `1` at
-  `v • (B - 1)`, then `(1 + m • aeval (v • (B - 1)) z).det` is `1 + algebraMap O R (m * w)` for
-  some `w : O` whose inverse also has the form `1 + algebraMap O R (m * w')`.
-* `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg`: for a matrix `γ` with `γᴴ * γ = 1`
-  and scalars `a, v` with `a * v * v = v` and `star v = v`, the rescaled difference
-  `B = v • (γ - 1)` satisfies `Bᴴ * (1 + a • B) = -B`.
+  `v • (B - 1)`, then `(1 + m • aeval (v • (B - 1)) z).det` equals `1 + algebraMap O R (m * w)`
+  for some `w : O`, and this determinant has an inverse of the form `1 + algebraMap O R (m * w')`
+  for some `w' : O`.
 
 ## Attribution
 
 Adapted from `New.charpoly_map_eq_self_of_smul_sub_one`, `New.exists_det_one_add_smul_eq`,
-`New.aeval_charpoly_dvd_of_smul_sub_one`, `New.star_smul_sub_one_mul_one_add_smul_eq_neg`, and
+`New.aeval_charpoly_dvd_of_smul_sub_one`, and
 `New.exists_det_one_add_smul_aeval_eq_of_smul_sub_one` in
 `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
@@ -88,25 +87,20 @@ theorem aeval_charpoly_dvd_of_map_eq_smul_sub_one {O R n k : Type*} [CommRing O]
     aeval B g.charpoly ∣ aeval (aeval (v • (B - 1)) (r.map ι)) ((aeval Y r).charpoly.map ι) := by
   let s : R[X] := (r.map ι).comp (v • (X - 1))
   have h_dvd : g.charpoly ∣ (aeval g s).charpoly.comp s := g.charpoly_dvd_charpoly_aeval_comp s
-  have haeval : aeval (Y.map ι) (r.map ι) = (aeval Y r).map ι := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, aeval_def, aeval_def,
-      Polynomial.hom_eval₂, eval₂_map]
-    congr 1
-    ext x i j
-    by_cases hij : i = j <;> simp [RingHom.mapMatrix_apply, Matrix.algebraMap_eq_diagonal, hij]
-  simpa [s, ← hY, haeval, charpoly_map, aeval_comp] using aeval_dvd B h_dvd
+  simpa [s, ← hY, charpoly_map, aeval_comp] using aeval_dvd B h_dvd
 
 /-- If `O` is integrally closed in `R` and a matrix `C` over `R` is killed by a monic polynomial
 `F : O[X]`, then for every `m : O` there exists `w : O` such that
 `(1 - m • C).det = 1 + algebraMap O R (m * w)`. -/
 theorem exists_det_one_sub_smul_eq_one_add_mul {O R k : Type*} [CommRing O] [CommRing R]
-    [Algebra O R] [Fintype k] [DecidableEq k] (h_closed : IsIntegrallyClosedIn O R)
+    [Algebra O R] [IsIntegrallyClosedIn O R] [Fintype k] [DecidableEq k]
     {C : Matrix k k R} {F : O[X]} (hF : F.Monic) (hC : aeval C (F.map (algebraMap O R)) = 0)
     (m : O) : ∃ w : O, (1 - m • C).det = 1 + algebraMap O R (m * w) := by
   have h_dvd : C.charpoly ∣ (F ^ Fintype.card k).map (algebraMap O R) := by
     simpa [hC] using C.charpoly_dvd_charpoly_aeval_comp (F.map (algebraMap O R))
   have h_int : C.charpoly.reverse ∈ lifts (algebraMap O R) := by
-    refine C.charpoly.reverse.lifts_iff_coeff_lifts.mpr fun i ↦ h_closed.isIntegral_iff.mp ?_
+    refine C.charpoly.reverse.lifts_iff_coeff_lifts.mpr fun i ↦
+      (IsIntegralClosure.isIntegral_iff (A := O) (R := O)).mp ?_
     simpa [reverse] using
       isIntegral_coeff_of_dvd _ _ (hF.pow _) C.charpoly_monic h_dvd _
   obtain ⟨Q, hQ⟩ := (mem_lifts _).mp h_int
@@ -120,11 +114,11 @@ theorem exists_det_one_sub_smul_eq_one_add_mul {O R k : Type*} [CommRing O] [Com
 
 /-- If `O` is integrally closed in `R`, `Y.map (algebraMap O R) = v • (g - 1)`, `B` is killed by
 `g.charpoly`, and `(1 + m • z') * (1 + m • z)` evaluates to `1` at `v • (B - 1)`, then
-`(1 + m • aeval (v • (B - 1)) z).det` equals `1 + algebraMap O R (m * w)` for some `w : O` whose
-inverse also has the form `1 + algebraMap O R (m * w')`. -/
+`(1 + m • aeval (v • (B - 1)) z).det` equals `1 + algebraMap O R (m * w)` for some `w : O`, and
+this determinant has an inverse of the form `1 + algebraMap O R (m * w')` for some `w' : O`. -/
 theorem exists_det_one_add_smul_aeval_eq_of_map_eq_smul_sub_one {O R n k : Type*} [CommRing O]
-    [CommRing R] [Algebra O R] [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k]
-    (h_closed : IsIntegrallyClosedIn O R) {m : O} {v : R} {Y : Matrix n n O} {g : Matrix n n R}
+    [CommRing R] [Algebra O R] [IsIntegrallyClosedIn O R] [Fintype n] [DecidableEq n]
+    [Fintype k] [DecidableEq k] {m : O} {v : R} {Y : Matrix n n O} {g : Matrix n n R}
     (hY : Y.map (algebraMap O R) = v • (g - 1)) {B : Matrix k k R} (hB : aeval B g.charpoly = 0)
     {z z' : O[X]} (h_prod : aeval (v • (B - 1)) ((1 + m • z') * (1 + m • z)) = 1) :
     ∃ w w' : O, (1 + algebraMap O R (m * w)) * (1 + algebraMap O R (m * w')) = 1 ∧
@@ -135,7 +129,7 @@ theorem exists_det_one_add_smul_aeval_eq_of_map_eq_smul_sub_one {O R n k : Type*
         ((aeval Y (-r)).charpoly.map (algebraMap O R)) = 0 := by
       simpa [hB] using aeval_charpoly_dvd_of_map_eq_smul_sub_one hY B (-r)
     simpa only [smul_neg, sub_neg_eq_add] using
-      exists_det_one_sub_smul_eq_one_add_mul h_closed (aeval Y (-r)).charpoly_monic h_killed m
+      exists_det_one_sub_smul_eq_one_add_mul (aeval Y (-r)).charpoly_monic h_killed m
   obtain ⟨w, hw⟩ := h_det z
   obtain ⟨w', hw'⟩ := h_det z'
   have h_prod_eval : (1 + m • aeval (v • (B - 1)) z') * (1 + m • aeval (v • (B - 1)) z) = 1 := by
@@ -143,19 +137,5 @@ theorem exists_det_one_add_smul_aeval_eq_of_map_eq_smul_sub_one {O R n k : Type*
   have h_inv : (1 + algebraMap O R (m * w')) * (1 + algebraMap O R (m * w)) = 1 := by
     rw [← hw, ← hw', ← det_mul, h_prod_eval, det_one]
   exact ⟨w, w', by rw [mul_comm]; exact h_inv, hw⟩
-
-/-- For a matrix `γ` with `γᴴ * γ = 1` over a commutative star ring `R`, and scalars `a, v : R`
-with `a * v * v = v` and `star v = v`, the rescaled difference `B = v • (γ - 1)` satisfies
-`Bᴴ * (1 + a • B) = -B`. -/
-theorem conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg {R n : Type*} [CommRing R] [StarRing R]
-    [Fintype n] [DecidableEq n] {a v : R} (hav : a * v * v = v) (hv_star : star v = v)
-    {γ : Matrix n n R} (hγ : γᴴ * γ = 1) :
-    (v • (γ - 1))ᴴ * (1 + a • (v • (γ - 1))) = -(v • (γ - 1)) := by
-  have hvav : v * (a * v) = v := by rw [← mul_assoc, mul_comm v a, hav]
-  rw [conjTranspose_smul, conjTranspose_sub, conjTranspose_one, hv_star, smul_smul,
-    mul_add, mul_one, smul_mul_smul_comm, hvav, ← smul_add, sub_mul, mul_sub, one_mul, mul_one,
-    hγ, ← smul_neg]
-  congr 1
-  abel
 
 end Matrix
