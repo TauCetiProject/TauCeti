@@ -30,15 +30,16 @@ the dimension is assumed: in contrast with the algebra property of `W^{k,p}(E)` 
 of only one factor in each term, which is what makes it the basic tool for bootstrapping nonlinear
 equations: `‖u²‖_{W^{k,p}} ≤ 2 C ‖u‖_∞ ‖u‖_{W^{k,p}}`.
 
-Away from the boundary the same holds on an arbitrary open set `Ω`: if `u, v ∈ W^{k,p}(Ω)` are
-bounded almost everywhere and `Q` is open with compact closure inside `Ω`, then the product `u v`
-restricted to `Q` lies in `W^{k,p}(Q)`
-(`TauCeti.Wkp.exists_value_ae_eq_mul_of_isCompact_closure_of_ae_bound`). This is the form in
-which the estimate is read in the charts of a manifold.
+Away from the boundary the same estimate holds on an arbitrary open set `Ω`: if `Q` is open with
+compact closure inside `Ω`, there is a constant `C`, depending also on `Q` and `Ω`, such that for
+`u, v ∈ W^{k,p}(Ω)` with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the product `u v`
+restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with `‖w‖ ≤ C (R ‖v‖ + ‖u‖ S)`
+(`TauCeti.Wkp.exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound`). This is the
+form in which the estimate is read in the charts of a manifold.
 
 ## The argument
 
-For test functions this is the pointwise Moser estimate
+For test functions this is the Moser estimate for compactly supported `Cᵏ` functions
 `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`, applied at each order `i ≤ k`. For general
 `u` and `v`, choose test functions `φ n → u` and `ψ n → v` in `W^{k,p}(E)` with `|φ n| ≤ R` and
 `|ψ n| ≤ S` (`TauCeti.Wkp.exists_testFunction_approximation_norm_le`). The products `φ n ψ n` are
@@ -55,7 +56,8 @@ fixed test functions `ψ N` and `φ N`, whose derivatives are bounded, so they t
 `φ n ψ n - u v = φ n (ψ n - v) + (φ n - u) v` tends to `0` in `Lᵖ`.
 
 On `Ω`, extend `u` and `v` from `Q` to bounded elements of `W^{k,p}(E)` by a cutoff
-(`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`) and restrict their product to `Q`.
+(`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`), whose norms are at most a constant
+multiple of those of `u` and `v`, and restrict their product to `Q`.
 
 ## References
 
@@ -191,6 +193,16 @@ private theorem norm_ofTestFunctionₗ_mulTest_sub_le {k : ℕ} {C R S δ : ℝ}
       (R + R) * δ + δ * (S + S) := by gcongr
   nlinarith [mul_le_mul_of_nonneg_left this hC0]
 
+/-- Multiplication by a fixed test function `χ` is bounded on test functions in `W^{k,p}(E)`. -/
+private theorem exists_norm_ofTestFunctionₗ_mulTest_le_mul (k : ℕ) (χ : 𝓓((⊤ : Opens E), ℝ)) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ φ : 𝓓((⊤ : Opens E), ℝ),
+      ‖ofTestFunctionₗ (mu := mu) (p := p) k (mulTest φ χ)‖ ≤
+        M * ‖ofTestFunctionₗ (mu := mu) (p := p) k φ‖ := by
+  obtain ⟨M, hM0, hM⟩ := χ.hasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff
+    (χ.contDiff.of_le (mod_cast le_top) : ContDiff ℝ k (χ : E → ℝ))
+  exact ⟨2 ^ (k + 1) * M, by positivity, norm_ofTestFunctionₗ_bilinLeftCLM_le k χ.contDiff
+    fun i hi x _ ↦ hM i hi x⟩
+
 /-- **The products of bounded approximating test functions form a Cauchy sequence.** If the test
 functions `φ n` and `ψ n` are bounded by `R` and `S` and converge in `W^{k,p}(E)`, so do the
 products `φ n ψ n`. Given `ε`, first fix `N₀` with `φ n` and `ψ n` close to `φ N₀` and `ψ N₀`, then
@@ -206,7 +218,7 @@ private theorem cauchySeq_ofTestFunctionₗ_mulTest (hp : 2 ≤ p) (hp' : p ≠ 
   have hS0 : 0 ≤ S := (norm_nonneg _).trans (hψS 0 0)
   rw [Metric.cauchySeq_iff]
   intro ε hε
-  set A : ℝ := 2 * C * (R + S) + 1
+  set A : ℝ := 2 * C * (R + S) + 1 with hA_def
   have hA : 0 < A := by positivity
   obtain ⟨N₀, hN₀⟩ := Metric.cauchySeq_iff'.1 hφψ (ε / (4 * A)) (by positivity)
   have hrem (n : ℕ) (hn : N₀ ≤ n) :
@@ -214,15 +226,12 @@ private theorem cauchySeq_ofTestFunctionₗ_mulTest (hp : 2 ≤ p) (hp' : p ≠ 
     have h := hN₀ n hn
     rw [Prod.dist_eq, max_lt_iff, dist_eq_norm, dist_eq_norm] at h
     refine (norm_ofTestFunctionₗ_mulTest_sub_le hC0 hC hφR hψS h.1.le h.2.le).trans ?_
-    calc 2 * C * (R + S) * (ε / (4 * A)) ≤ A * (ε / (4 * A)) := by
-          gcongr
-          linarith
+    calc 2 * C * (R + S) * (ε / (4 * A)) ≤ A * (ε / (4 * A)) :=
+          mul_le_mul_of_nonneg_right (by rw [hA_def]; exact (lt_add_one _).le) (by positivity)
       _ = ε / 4 := by field_simp
-  obtain ⟨M, hM0, hM⟩ := (ψ N₀).hasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff
-    ((ψ N₀).contDiff.of_le (mod_cast le_top) : ContDiff ℝ k (ψ N₀ : E → ℝ))
-  obtain ⟨M', hM'0, hM'⟩ := (φ N₀).hasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff
-    ((φ N₀).contDiff.of_le (mod_cast le_top) : ContDiff ℝ k (φ N₀ : E → ℝ))
-  set K : ℝ := 2 ^ (k + 1) * M + 2 ^ (k + 1) * M' + 1
+  obtain ⟨M, hM0, hM⟩ := exists_norm_ofTestFunctionₗ_mulTest_le_mul (mu := mu) (p := p) k (ψ N₀)
+  obtain ⟨M', hM'0, hM'⟩ := exists_norm_ofTestFunctionₗ_mulTest_le_mul (mu := mu) (p := p) k (φ N₀)
+  set K : ℝ := M + M' + 1 with hK_def
   have hK : 0 < K := by positivity
   obtain ⟨N₁, hN₁⟩ := Metric.cauchySeq_iff.1 hφψ (ε / (4 * K)) (by positivity)
   refine ⟨max N₀ N₁, fun m hm n hn ↦ ?_⟩
@@ -230,25 +239,26 @@ private theorem cauchySeq_ofTestFunctionₗ_mulTest (hp : 2 ≤ p) (hp' : p ≠ 
   rw [Prod.dist_eq, max_lt_iff, dist_eq_norm, dist_eq_norm] at hmn
   -- The products with the fixed test functions `ψ N₀` and `φ N₀`.
   have h₃ : ‖ofTestFunctionₗ (mu := mu) (p := p) k (mulTest (φ m - φ n) (ψ N₀))‖ ≤
-      2 ^ (k + 1) * M * (ε / (4 * K)) := by
-    refine (norm_ofTestFunctionₗ_bilinLeftCLM_le k (ψ N₀).contDiff (fun i hi x _ ↦ hM i hi x)
-      (φ m - φ n)).trans ?_
+      M * (ε / (4 * K)) := by
+    refine (hM _).trans (mul_le_mul_of_nonneg_left ?_ hM0)
     rw [map_sub]
-    gcongr
     exact hmn.1.le
   have h₄ : ‖ofTestFunctionₗ (mu := mu) (p := p) k (mulTest (ψ m - ψ n) (φ N₀))‖ ≤
-      2 ^ (k + 1) * M' * (ε / (4 * K)) := by
-    refine (norm_ofTestFunctionₗ_bilinLeftCLM_le k (φ N₀).contDiff (fun i hi x _ ↦ hM' i hi x)
-      (ψ m - ψ n)).trans ?_
+      M' * (ε / (4 * K)) := by
+    refine (hM' _).trans (mul_le_mul_of_nonneg_left ?_ hM'0)
     rw [map_sub]
-    gcongr
     exact hmn.2.le
-  have hKε : K * (ε / (4 * K)) = ε / 4 := by field_simp
+  -- Together they are less than `(K - 1) ε / (4 K) < ε / 4`.
+  have h₃₄ : M * (ε / (4 * K)) + M' * (ε / (4 * K)) < ε / 4 :=
+    calc _ = (K - 1) * (ε / (4 * K)) := by rw [hK_def]; ring
+      _ < K * (ε / (4 * K)) := mul_lt_mul_of_pos_right (sub_one_lt K) (by positivity)
+      _ = ε / 4 := by field_simp
   rw [dist_eq_norm]
   refine (norm_sub_le_of_split k φ ψ N₀ m n).trans_lt ?_
-  have hm₀ := hrem m ((le_max_left _ _).trans hm)
-  have hn₀ := hrem n ((le_max_left _ _).trans hn)
-  nlinarith
+  calc _ ≤ ε / 4 + ε / 4 + M * (ε / (4 * K)) + M' * (ε / (4 * K)) :=
+        add_le_add (add_le_add (add_le_add (hrem m ((le_max_left _ _).trans hm))
+          (hrem n ((le_max_left _ _).trans hn))) h₃) h₄
+    _ < ε := by linarith
 
 omit [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] in
 /-- `φ n ψ n - u v = φ n (ψ n - v) + (φ n - u) v`, so its `Lᵖ` norm is at most
@@ -267,7 +277,9 @@ private theorem eLpNorm_mulTest_sub_mul_le {φ ψ : 𝓓((⊤ : Opens E), ℝ)} 
           (hf.mul hg)) ?_
         filter_upwards [hgS] with x hx
         simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulTest_apply]
-        calc ‖φ x * ψ x - f x * g x‖ = ‖φ x * (ψ x - g x) + (φ x - f x) * g x‖ := by ring_nf
+        calc ‖φ x * ψ x - f x * g x‖ = ‖φ x * (ψ x - g x) + (φ x - f x) * g x‖ := by
+              congr 1
+              ring
           _ ≤ ‖φ x‖ * ‖ψ x - g x‖ + ‖φ x - f x‖ * ‖g x‖ := by
               rw [← norm_mul, ← norm_mul]
               exact norm_add_le _ _
@@ -339,26 +351,55 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 2 ≤ p) (hp' : p �
     (((hψ.norm.const_mul R).add (hφ.norm.mul_const S)).const_mul C)
     fun n ↦ hC _ _ (hφR n) (hψS n)⟩
 
-/-- **Interior products of bounded functions in `W^{k,p}(Ω)`.** Let `2 ≤ p < ∞`, let `Ω` be open
-and let `Q` be open with compact closure inside `Ω`. For `u, v ∈ W^{k,p}(Ω)` that are bounded almost
-everywhere on `Ω`, the pointwise product of their values restricted to `Q` is the value of an
-element of `W^{k,p}(Q)`. No regularity of `∂Ω` is assumed. -/
-theorem exists_value_ae_eq_mul_of_isCompact_closure_of_ae_bound (hp : 2 ≤ p) (hp' : p ≠ ∞)
-    {k : ℕ} {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
-    (hQΩ : closure (Q : Set E) ⊆ Ω) (u v : Wkp mu Ω p k) {R S : ℝ}
-    (hR : ∀ᵐ x ∂mu.restrict Ω, ‖value k u x‖ ≤ R) (hS : ∀ᵐ x ∂mu.restrict Ω, ‖value k v x‖ ≤ S) :
-    ∃ w : Wkp mu Q p k,
-      (value k w : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] fun x ↦ value k u x * value k v x := by
+/-- **Interior Moser estimate in `W^{k,p}(Ω)`.** Let `2 ≤ p < ∞`, let `Ω` be open and let `Q` be
+open with compact closure inside `Ω`. There is a constant `C` such that for all `u, v ∈ W^{k,p}(Ω)`
+with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the pointwise product of their values
+restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with
+
+`‖w‖ ≤ C (R ‖v‖ + ‖u‖ S)`.
+
+No regularity of `∂Ω` is assumed. -/
+theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp : 2 ≤ p)
+    (hp' : p ≠ ∞) (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
+    (hQΩ : closure (Q : Set E) ⊆ Ω) :
+    ∃ C : ℝ, ∀ (u v : Wkp mu Ω p k) {R S : ℝ}, (∀ᵐ x ∂mu.restrict Ω, ‖value k u x‖ ≤ R) →
+      (∀ᵐ x ∂mu.restrict Ω, ‖value k v x‖ ≤ S) →
+      ∃ w : Wkp mu Q p k, (value k w : E → ℝ) =ᵐ[mu.restrict (Q : Set E)]
+        (fun x ↦ value k u x * value k v x) ∧ ‖w‖ ≤ C * (R * ‖v‖ + ‖u‖ * S) := by
+  obtain ⟨C₀, hC₀⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
+  obtain ⟨C₁, hC₁⟩ := exists_value_ae_eq_of_isCompact_closure (mu := mu) (p := p) hQc hQΩ k
+  refine ⟨max C₀ 0 * max C₁ 0, fun u v R S hR hS ↦ ?_⟩
   -- Extend `u` and `v` from `Q` to bounded elements of `W^{k,p}(E)`.
-  obtain ⟨g, hg, hgR⟩ := exists_value_ae_eq_of_isCompact_closure hQc hQΩ u
-  obtain ⟨g', hg', hgS⟩ := exists_value_ae_eq_of_isCompact_closure hQc hQΩ v
-  obtain ⟨C, hC⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
-  obtain ⟨w, hw, -⟩ := hC g g'
+  obtain ⟨g, hg, hgC, hgR⟩ := hC₁ u
+  obtain ⟨g', hg', hgC', hgS⟩ := hC₁ v
+  obtain ⟨w, hw, hwC⟩ := hC₀ g g'
     (hgR (max R 0) (le_max_right _ _) (hR.mono fun _ hx ↦ hx.trans (le_max_left _ _)))
     (hgS (max S 0) (le_max_right _ _) (hS.mono fun _ hx ↦ hx.trans (le_max_left _ _)))
-  refine ⟨restrictL le_top k w, ?_⟩
-  filter_upwards [value_restrictL_ae le_top k w, ae_restrict_of_ae hw, hg, hg'] with x h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄]
+  -- Either `Ω` is null, so that `u = v = 0`, or the bounds `R` and `S` are nonnegative.
+  have hRS : max R 0 * ‖v‖ + ‖u‖ * max S 0 = R * ‖v‖ + ‖u‖ * S := by
+    rcases eq_or_ne (mu.restrict (Ω : Set E)) 0 with h0 | h0
+    · have hz (y : Wkp mu Ω p k) : ‖y‖ = 0 := norm_eq_zero.2 (ext k (Lp.ext (ae_iff.2
+        (measure_mono_null (Set.subset_univ _) (Measure.measure_univ_eq_zero.2 h0)))))
+      rw [hz u, hz v, mul_zero, mul_zero, zero_mul, zero_mul]
+    · have := ae_neBot.2 h0
+      rw [max_eq_left ((norm_nonneg _).trans hR.exists.choose_spec),
+        max_eq_left ((norm_nonneg _).trans hS.exists.choose_spec)]
+  refine ⟨restrictL le_top k w, ?_, ?_⟩
+  · filter_upwards [value_restrictL_ae le_top k w, ae_restrict_of_ae hw, hg, hg']
+      with x h₁ h₂ h₃ h₄
+    rw [h₁, h₂, h₃, h₄]
+  have hC₁u {y : Wkp mu Ω p k} {z : Wkp mu ⊤ p k} (hz : ‖z‖ ≤ C₁ * ‖y‖) :
+      ‖z‖ ≤ max C₁ 0 * ‖y‖ :=
+    hz.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  calc ‖restrictL le_top k w‖ ≤ C₀ * (max R 0 * ‖g'‖ + ‖g‖ * max S 0) :=
+        (norm_restrictL_le le_top k w).trans hwC
+    _ ≤ max C₀ 0 * (max R 0 * (max C₁ 0 * ‖v‖) + max C₁ 0 * ‖u‖ * max S 0) := by
+        refine mul_le_mul (le_max_left _ _) ?_ (by positivity) (le_max_right _ _)
+        gcongr
+        exacts [hC₁u hgC', hC₁u hgC]
+    _ = max C₀ 0 * max C₁ 0 * (R * ‖v‖ + ‖u‖ * S) := by
+        rw [← hRS]
+        ring
 
 end Wkp
 

@@ -55,8 +55,9 @@ theorem exists_value_ae_eq_mul_of_isCompact_closure (hk : (finrank ℝ E : ℝ) 
     (u v : Wkp (volume : Measure E) Ω p k) :
     ∃ w : Wkp (volume : Measure E) Q p k,
       (value k w : E → ℝ) =ᵐ[volume.restrict (Q : Set E)] fun x ↦ value k u x * value k v x := by
-  obtain ⟨g, hg, -⟩ := exists_value_ae_eq_of_isCompact_closure hQc hQΩ u
-  obtain ⟨g', hg', -⟩ := exists_value_ae_eq_of_isCompact_closure hQc hQΩ v
+  obtain ⟨_, hext⟩ := exists_value_ae_eq_of_isCompact_closure (mu := volume) (p := p) hQc hQΩ k
+  obtain ⟨g, hg, -⟩ := hext u
+  obtain ⟨g', hg', -⟩ := hext v
   refine ⟨restrictL le_top k (mulOfFinrankLtL hk g g'), ?_⟩
   filter_upwards [value_restrictL_ae le_top k (mulOfFinrankLtL hk g g'),
     ae_restrict_of_ae (value_mulOfFinrankLtL_ae hk g g'), hg, hg'] with x h₁ h₂ h₃ h₄
