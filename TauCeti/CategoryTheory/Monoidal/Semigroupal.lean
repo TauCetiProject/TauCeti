@@ -51,7 +51,7 @@ the absence of a unit, before any monoidal structure is available.
   invertible comultiplication.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -96,7 +96,7 @@ attribute [reassoc] associator_naturality pentagon
 open MonoidalCategory in
 /-- The semigroupal structure underlying a monoidal category, forgetting the unit and the
 unitors. -/
-@[simps]
+@[expose, simps]
 def ofMonoidalCategory (C : Type u) [Category.{v} C] [MonoidalCategory C] :
     SemigroupalStructure C where
   tensorObj X Y := X ⊗ Y
@@ -108,15 +108,32 @@ def ofMonoidalCategory (C : Type u) [Category.{v} C] [MonoidalCategory C] :
 variable {C : Type u} [Category.{v} C] (T : SemigroupalStructure C)
 
 /-- The tensor product of two isomorphisms. -/
-@[simps]
 def tensorIso {X₁ Y₁ X₂ Y₂ : C} (f : X₁ ≅ Y₁) (g : X₂ ≅ Y₂) :
     T.tensorObj X₁ X₂ ≅ T.tensorObj Y₁ Y₂ where
   hom := T.tensorHom f.hom g.hom
   inv := T.tensorHom f.inv g.inv
 
+@[simp]
+theorem tensorIso_hom {X₁ Y₁ X₂ Y₂ : C} (f : X₁ ≅ Y₁) (g : X₂ ≅ Y₂) :
+    (T.tensorIso f g).hom = T.tensorHom f.hom g.hom :=
+  (rfl)
+
+@[simp]
+theorem tensorIso_inv {X₁ Y₁ X₂ Y₂ : C} (f : X₁ ≅ Y₁) (g : X₂ ≅ Y₂) :
+    (T.tensorIso f g).inv = T.tensorHom f.inv g.inv :=
+  (rfl)
+
 instance isIso_tensorHom {X₁ Y₁ X₂ Y₂ : C} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) [IsIso f] [IsIso g] :
     IsIso (T.tensorHom f g) :=
   (T.tensorIso (asIso f) (asIso g)).isIso_hom
+
+/-- The inverse associator is natural in all three variables. -/
+@[reassoc]
+theorem associator_inv_naturality {X₁ X₂ X₃ Y₁ Y₂ Y₃ : C} (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂)
+    (f₃ : X₃ ⟶ Y₃) :
+    T.tensorHom f₁ (T.tensorHom f₂ f₃) ≫ (T.associator Y₁ Y₂ Y₃).inv =
+      (T.associator X₁ X₂ X₃).inv ≫ T.tensorHom (T.tensorHom f₁ f₂) f₃ := by
+  rw [Iso.comp_inv_eq, Category.assoc, T.associator_naturality, Iso.inv_hom_id_assoc]
 
 /-- The pentagon identity for the inverse associator. -/
 @[reassoc]
@@ -142,7 +159,7 @@ protected abbrev op : SemigroupalStructure Cᵒᵖ where
   tensorHom_comp_tensorHom f₁ f₂ g₁ g₂ := Quiver.Hom.unop_inj (by simp)
   associator X Y Z := (T.associator X.unop Y.unop Z.unop).symm.op
   associator_naturality f₁ f₂ f₃ := Quiver.Hom.unop_inj <| by
-    simp [Iso.inv_comp_eq, ← T.associator_naturality_assoc]
+    simp [associator_inv_naturality]
   pentagon W X Y Z := Quiver.Hom.unop_inj <| by
     simpa using T.pentagon_inv W.unop X.unop Y.unop Z.unop
 
@@ -158,16 +175,64 @@ private theorem tensorHom_comp_right {X₁ Y₁ X₂ Y₂ Z₂ : C} (f : X₁ �
     (h : Y₂ ⟶ Z₂) : T.tensorHom f (g ≫ h) = T.tensorHom f g ≫ T.tensorHom (𝟙 Y₁) h := by
   simp
 
+/-- The associator commutes with a morphism in the left factor. -/
+@[reassoc]
+private theorem associator_naturality_left {X X' : C} (f : X ⟶ X') (Y Z : C) :
+    T.tensorHom (T.tensorHom f (𝟙 Y)) (𝟙 Z) ≫ (T.associator X' Y Z).hom =
+      (T.associator X Y Z).hom ≫ T.tensorHom f (𝟙 (T.tensorObj Y Z)) := by
+  simpa using T.associator_naturality f (𝟙 Y) (𝟙 Z)
+
+/-- The associator commutes with a morphism in the right factor. -/
+@[reassoc]
+private theorem associator_naturality_right (X Y : C) {Z Z' : C} (f : Z ⟶ Z') :
+    T.tensorHom (𝟙 (T.tensorObj X Y)) f ≫ (T.associator X Y Z').hom =
+      (T.associator X Y Z).hom ≫ T.tensorHom (𝟙 X) (T.tensorHom (𝟙 Y) f) := by
+  simpa using T.associator_naturality (𝟙 X) (𝟙 Y) f
+
+/-- Conjugating the associator by an isomorphism in the middle factor leaves it unchanged. -/
+@[reassoc]
+private theorem associator_conj_middle (X : C) {Y Y' : C} (e : Y ≅ Y') (Z : C) :
+    T.tensorHom (T.tensorHom (𝟙 X) e.inv) (𝟙 Z) ≫ (T.associator X Y Z).hom ≫
+      T.tensorHom (𝟙 X) (T.tensorHom e.hom (𝟙 Z)) = (T.associator X Y' Z).hom := by
+  rw [T.associator_naturality_assoc]
+  simp
+
+/-- An isomorphism tensored on the left with an identity cancels against its inverse. -/
+@[reassoc]
+private theorem tensorHom_inv_hom_id_left {X Y : C} (e : X ≅ Y) (Z : C) :
+    T.tensorHom e.inv (𝟙 Z) ≫ T.tensorHom e.hom (𝟙 Z) = 𝟙 _ := by
+  simp
+
+/-- An isomorphism tensored on the right with an identity cancels against its inverse. -/
+@[reassoc]
+private theorem tensorHom_inv_hom_id_right (X : C) {Y Z : C} (e : Y ≅ Z) :
+    T.tensorHom (𝟙 X) e.inv ≫ T.tensorHom (𝟙 X) e.hom = 𝟙 _ := by
+  simp
+
 universe v' u'
 
 variable {D : Type u'} [Category.{v'} D] {F : D ⥤ C} (hF : F.FullyFaithful)
   (tensorObj : D → D → D) (μ : ∀ X Y, F.obj (tensorObj X Y) ≅ T.tensorObj (F.obj X) (F.obj Y))
+
+/-- `F` sends the candidate associator of `induced` to the conjugate by `μ` of the associator
+of `C`. -/
+private theorem map_preimageIso_hom (X Y Z : D) :
+    F.map (hF.preimageIso (μ (tensorObj X Y) Z ≪≫ T.tensorIso (μ X Y) (Iso.refl _) ≪≫
+      T.associator _ _ _ ≪≫ T.tensorIso (Iso.refl _) (μ Y Z).symm ≪≫
+        (μ X (tensorObj Y Z)).symm)).hom =
+      (μ (tensorObj X Y) Z).hom ≫ T.tensorHom (μ X Y).hom (𝟙 (F.obj Z)) ≫
+        (T.associator (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
+          T.tensorHom (𝟙 (F.obj X)) (μ Y Z).inv ≫ (μ X (tensorObj Y Z)).inv := by
+  simp
 
 /-- The semigroupal structure induced along a fully faithful functor `F : D ⥤ C`, given a tensor
 product of objects of `D` and isomorphisms `μ X Y : F (X ⊗ Y) ≅ F X ⊗ F Y`. The tensor product
 of morphisms and the associator of `D` are the unique ones that `F` sends to their conjugates by
 `μ` (`TauCeti.SemigroupalStructure.map_induced_tensorHom`,
 `TauCeti.SemigroupalStructure.map_induced_associator_hom`). -/
+-- Exposed: the statements of `map_induced_tensorHom` and `map_induced_associator_hom` only
+-- typecheck by unfolding the tensor product of objects of `induced`.
+@[expose]
 def induced : SemigroupalStructure D where
   tensorObj := tensorObj
   tensorHom f g := hF.preimage ((μ _ _).hom ≫ T.tensorHom (F.map f) (F.map g) ≫ (μ _ _).inv)
@@ -176,32 +241,21 @@ def induced : SemigroupalStructure D where
   associator X Y Z := hF.preimageIso (μ _ _ ≪≫ T.tensorIso (μ X Y) (Iso.refl _) ≪≫
     T.associator _ _ _ ≪≫ T.tensorIso (Iso.refl _) (μ Y Z).symm ≪≫ (μ _ _).symm)
   associator_naturality f₁ f₂ f₃ := hF.map_injective (by
-    simp only [Functor.FullyFaithful.map_preimage, Functor.FullyFaithful.preimageIso_hom,
-      Iso.trans_hom, tensorIso_hom, Iso.refl_hom, Iso.symm_hom, Functor.map_comp, Category.assoc,
-      Iso.inv_hom_id_assoc, tensorHom_comp_tensorHom_assoc, Iso.inv_hom_id, Category.comp_id,
-      Category.id_comp, Iso.cancel_iso_hom_left]
+    simp only [Functor.map_comp, Functor.FullyFaithful.map_preimage, map_preimageIso_hom,
+      Category.assoc, Iso.inv_hom_id_assoc, tensorHom_comp_tensorHom_assoc, Iso.inv_hom_id,
+      Category.comp_id, Category.id_comp, Iso.cancel_iso_hom_left]
     rw [tensorHom_comp_left, Category.assoc, T.associator_naturality_assoc]
     simp)
   pentagon W X Y Z := hF.map_injective (by
-    simp only [Functor.FullyFaithful.preimageIso_hom, Iso.trans_hom, tensorIso_hom, Iso.refl_hom,
-      Iso.symm_hom, Functor.FullyFaithful.map_preimage, Functor.map_id, Functor.map_comp,
-      Category.assoc, Iso.inv_hom_id_assoc, tensorHom_comp_tensorHom_assoc, Category.comp_id,
-      Iso.inv_hom_id, Category.id_comp, Iso.cancel_iso_hom_left]
     -- Moving the `μ`s through the associators by naturality, both sides become
     -- `(μ ⊗ 𝟙) ≫ ((μ ⊗ 𝟙) ⊗ 𝟙)`, then a side of the pentagon in `C`, then
     -- `(𝟙 ⊗ (𝟙 ⊗ μ⁻¹)) ≫ (𝟙 ⊗ μ⁻¹) ≫ μ⁻¹`.
-    rw [tensorHom_comp_left, tensorHom_comp_left, tensorHom_comp_left, tensorHom_comp_right,
-      tensorHom_comp_right, tensorHom_comp_right]
-    simp only [Category.assoc]
-    rw [T.associator_naturality_assoc (𝟙 _) (μ X Y).inv (𝟙 _),
-      T.tensorHom_comp_tensorHom_assoc (𝟙 (F.obj W)) (T.tensorHom (μ X Y).inv (𝟙 (F.obj Z)))]
-    simp only [tensorHom_comp_tensorHom, Iso.inv_hom_id, id_tensorHom_id, Category.id_comp]
-    have : T.tensorHom (μ W X).hom (μ Y Z).inv =
-        T.tensorHom (μ W X).hom (T.tensorHom (𝟙 (F.obj Y)) (𝟙 (F.obj Z))) ≫
-          T.tensorHom (T.tensorHom (𝟙 (F.obj W)) (𝟙 (F.obj X))) (μ Y Z).inv := by
-      simp
-    rw [this, Category.assoc, ← T.associator_naturality_assoc,
-      T.associator_naturality_assoc (𝟙 (F.obj W)) (𝟙 (F.obj X)) (μ Y Z).inv, T.pentagon_assoc])
+    simp only [Functor.map_comp, Functor.map_id, Functor.FullyFaithful.map_preimage,
+      map_preimageIso_hom, Category.assoc, Iso.inv_hom_id_assoc, tensorHom_comp_left,
+      tensorHom_comp_right, tensorHom_inv_hom_id_left_assoc, tensorHom_inv_hom_id_right_assoc,
+      associator_conj_middle_assoc]
+    rw [T.pentagon_assoc, associator_naturality_left_assoc, ← associator_naturality_right_assoc]
+    simp)
 
 @[simp]
 theorem induced_tensorObj (X Y : D) : (T.induced hF tensorObj μ).tensorObj X Y = tensorObj X Y :=
@@ -218,11 +272,14 @@ theorem map_induced_associator_hom (X Y Z : D) :
     F.map ((T.induced hF tensorObj μ).associator X Y Z).hom =
       (μ (tensorObj X Y) Z).hom ≫ T.tensorHom (μ X Y).hom (𝟙 (F.obj Z)) ≫
         (T.associator (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
-          T.tensorHom (𝟙 (F.obj X)) (μ Y Z).inv ≫ (μ X (tensorObj Y Z)).inv := by
-  simp [induced]
+          T.tensorHom (𝟙 (F.obj X)) (μ Y Z).inv ≫ (μ X (tensorObj Y Z)).inv :=
+  T.map_preimageIso_hom hF tensorObj μ X Y Z
 
 /-- The semigroupal structure transported along an equivalence `e : C ≌ D`: the tensor product of
 `X` and `Y` is `e.functor.obj (e.inverse.obj X ⊗ e.inverse.obj Y)`. -/
+-- Exposed: the statements of `transport_tensorHom` and `transport_associator_hom` only typecheck
+-- by unfolding the tensor product of objects of `transport`.
+@[expose]
 def transport (e : C ≌ D) : SemigroupalStructure D :=
   T.induced e.fullyFaithfulInverse
     (fun X Y ↦ e.functor.obj (T.tensorObj (e.inverse.obj X) (e.inverse.obj Y)))
