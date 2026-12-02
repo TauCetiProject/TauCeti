@@ -17,6 +17,12 @@ The signed length indices of two finitely generated lattices with the same gener
 form a finitely supported integer function on the finite places. Its support detects
 nonzero signed index, not lattice disagreement: distinct local lattices can have equal
 relative lengths.
+
+These signed indices and their support follow L. Alpöge's
+[published formalization of Dirichlet GRH][alpoege], in particular
+`GlobalTheory.T.extendedData_nonzero_index_places_correspond_alt`.
+
+[alpoege]: https://github.com/leanprover-community/riemann-hypothesis/tree/40e56bab026552e089d7afcfeff08d2defb9c005
 -/
 
 public section
@@ -47,8 +53,9 @@ noncomputable def adicLengthIndex (P Q : Submodule R M) (hP : P.FG) (hQ : Q.FG)
     (h : P.baseChange K = Q.baseChange K) (v : HeightOneSpectrum R) :
     P.adicLengthIndex K Q hP hQ h v =
       (P.baseChange (v.adicCompletionIntegers K)).lengthIndex
-        (Q.baseChange (v.adicCompletionIntegers K)) :=
-  (rfl)
+        (Q.baseChange (v.adicCompletionIntegers K)) := by
+  unfold adicLengthIndex
+  exact congrFun Finsupp.ofSupportFinite_coe v
 
 /-- The collection of signed indices of two identical lattices vanishes. -/
 @[simp] theorem adicLengthIndex_self (P : Submodule R M) (hP : P.FG) :

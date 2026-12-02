@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.LatticeSupport
 
 /-!
 # Gluing submodules from prescribed completions
@@ -44,6 +45,8 @@ of an order.
   `M` lies in the corresponding `L v`.
 * `TauCeti.eventually_one_tmul_mem_baseChange`: every vector is integral for a spanning submodule
   at all but finitely many places.
+* `TauCeti.baseChange_eq_top_of_span_eq_top`: a submodule spanning `V` over `K` has generic fibre
+  all of `K ⊗[R] V`.
 * `TauCeti.eventually_baseChange_le`: the completions of a finitely generated submodule lie in
   those of a spanning submodule at all but finitely many places.
 * `TauCeti.exists_sub_tmul_mem_baseChange_and_forall_ne`: strong approximation for a spanning
@@ -129,18 +132,34 @@ theorem eventually_one_tmul_mem_baseChange {N : Submodule R V} (hN : span K (N :
   exact hv (N.one_tmul_mem_baseChange_of_smul_mem
     ((v.isUnit_algebraMap_adicCompletionIntegers_iff _).2 h) hax)
 
+omit [IsDedekindDomain R] in
+/-- A submodule spanning `V` over `K` has generic fibre all of `K ⊗[R] V`. -/
+theorem baseChange_eq_top_of_span_eq_top {N : Submodule R V} (hN : span K (N : Set V) = ⊤) :
+    N.baseChange K = ⊤ := by
+  refine eq_top_iff'.mpr fun z ↦ ?_
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => exact add_mem hx hy
+  | tmul k x =>
+    -- Some `a ≠ 0` has `a • x ∈ N`, and `k ⊗ₜ x = (k / a) • (1 ⊗ₜ (a • x))`.
+    obtain ⟨a, ha, hax⟩ := IsLattice.exists_ne_zero_smul_mem K N hN x
+    have hne : algebraMap R K a ≠ 0 :=
+      (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ha
+    have hk : k ⊗ₜ[R] x = (k * (algebraMap R K a)⁻¹) • ((1 : K) ⊗ₜ[R] (a • x)) := by
+      rw [← smul_tmul, smul_tmul', Algebra.smul_def a (1 : K), mul_one, smul_eq_mul,
+        inv_mul_cancel_right₀ hne]
+    rw [hk]
+    exact smul_mem _ _ (tmul_mem_baseChange_of_mem _ hax)
+
 /-- **Completions of lattices agree almost everywhere.** If `M` is finitely generated and `N` spans
 `V` over `K`, then the completion of `M` at `v` lies in that of `N` for all but finitely many
-height-one primes `v`. -/
+height-one primes `v`. This is the spanning case of
+`Submodule.eventually_baseChange_adicCompletionIntegers_le`. -/
 theorem eventually_baseChange_le {M N : Submodule R V} (hM : M.FG)
     (hN : span K (N : Set V) = ⊤) :
     ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
-      M.baseChange (v.adicCompletionIntegers K) ≤ N.baseChange (v.adicCompletionIntegers K) := by
-  obtain ⟨s, rfl⟩ := hM
-  filter_upwards [(Filter.eventually_all_finset s).2 fun x _ ↦
-    eventually_one_tmul_mem_baseChange hN x] with v hv
-  rw [baseChange_le_iff_le_comap, span_le]
-  exact hv
+      M.baseChange (v.adicCompletionIntegers K) ≤ N.baseChange (v.adicCompletionIntegers K) :=
+  eventually_baseChange_adicCompletionIntegers_le hM
+    ((baseChange_eq_top_of_span_eq_top hN).symm ▸ le_top)
 
 /-- **Strong approximation for a spanning submodule.** Let `N` be an `R`-submodule spanning `V`
 over `K`. Every element `y` of `𝒪_v ⊗[R] V` is congruent modulo `N.baseChange 𝒪_v` to the image
