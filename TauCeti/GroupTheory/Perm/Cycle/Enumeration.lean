@@ -40,6 +40,10 @@ which `σ` is `finRotate`.
 
 ## Main definitions
 
+* `Equiv.Perm.CycleIndex`, `Equiv.Perm.CycleCarrier`: the cycles of `σ` and their points, with
+  `Equiv.Perm.cycleSigmaEquiv : α ≃ Σ q, σ.CycleCarrier q`.
+* `Equiv.Perm.cycleIterateEquiv`: the points of a periodic cycle indexed by the iterates below its
+  minimal period.
 * `Equiv.Perm.sigmaCycleEquiv`: the enumeration of `α` along the cycles of `σ`.
 * `Equiv.Perm.orbitElemEquiv`: the enumeration along the `⟨σ⟩`-orbits with the representatives
   `Quotient.out`, with fibres `Fin (minimalPeriod (σ • ·) ω.out)`
@@ -92,6 +96,52 @@ theorem mk_pow_apply_out (O : Quotient (SameCycle.setoid σ)) (n : ℕ) :
 theorem existsUnique_sameCycle_out (x : α) :
     ∃! O : Quotient (SameCycle.setoid σ), σ.SameCycle O.out x :=
   ⟨⟦x⟧, σ.sameCycle_out_iff.mpr rfl, fun _ h ↦ (σ.sameCycle_out_iff.mp h).symm⟩
+
+/-- The quotient by the relation of belonging to the same cycle. -/
+abbrev CycleIndex := Quotient (SameCycle.setoid σ)
+
+/-- The points in the cycle indexed by the quotient class `q`. -/
+abbrev CycleCarrier (q : σ.CycleIndex) := {x : α // σ.SameCycle q.out x}
+
+/-- A permutation's underlying type is the disjoint union of its cycles. -/
+noncomputable def cycleSigmaEquiv : α ≃ (q : σ.CycleIndex) × σ.CycleCarrier q :=
+  (Equiv.sigmaFiberEquiv (Quotient.mk (SameCycle.setoid σ))).symm.trans
+    (Equiv.sigmaCongrRight fun _ ↦ Equiv.subtypeEquivRight
+      fun _ ↦ σ.sameCycle_out_iff.symm)
+
+/-- The cycle index of a point is its class modulo the same-cycle relation. -/
+@[simp] theorem cycleSigmaEquiv_apply_fst (x : α) : (σ.cycleSigmaEquiv x).1 = ⟦x⟧ := (rfl)
+
+/-- The carrier point of a point's cycle coordinates is the point itself. -/
+@[simp] theorem cycleSigmaEquiv_apply_snd_coe (x : α) : ((σ.cycleSigmaEquiv x).2 : α) = x :=
+  (rfl)
+
+/-- Forgetting a cycle index and its carrier proof recovers the underlying point. -/
+@[simp] theorem cycleSigmaEquiv_symm_apply (x : (q : σ.CycleIndex) × σ.CycleCarrier q) :
+    σ.cycleSigmaEquiv.symm x = x.2.val := (rfl)
+
+/-- The points in a periodic cycle are indexed by iterates below its minimal period. -/
+noncomputable def cycleIterateEquiv (a : α) (ha : 0 < minimalPeriod σ a) :
+    Fin (minimalPeriod σ a) ≃ {x : α // σ.SameCycle a x} :=
+  Equiv.ofBijective (fun i ↦ ⟨σ^[i] a, ⟨(i : ℤ), by simp [coe_pow]⟩⟩) (by
+    constructor
+    · intro i j h
+      exact Fin.ext ((iterate_eq_iterate_iff_of_lt_minimalPeriod i.isLt j.isLt).mp
+        (congrArg Subtype.val h))
+    · intro x
+      obtain ⟨j, hj⟩ := x.property
+      let d := minimalPeriod σ a
+      have hd : (0 : ℤ) < d := by exact_mod_cast ha
+      have hnonneg : 0 ≤ j % (d : ℤ) := Int.emod_nonneg _ hd.ne'
+      refine ⟨⟨(j % (d : ℤ)).toNat, ?_⟩, Subtype.ext ?_⟩
+      · exact_mod_cast (Int.toNat_of_nonneg hnonneg).trans_lt (Int.emod_lt_of_pos _ hd)
+      · simp only [← coe_pow, ← zpow_natCast, Int.toNat_of_nonneg hnonneg]
+        exact (MulAction.zpow_smul_mod_minimalPeriod σ a j).trans hj)
+
+/-- The coordinates in the cycle enumeration are given by iterates. -/
+@[simp]
+theorem cycleIterateEquiv_apply_val (a : α) (ha : 0 < minimalPeriod σ a)
+    (i : Fin (minimalPeriod σ a)) : (σ.cycleIterateEquiv a ha i).val = σ^[i] a := (rfl)
 
 variable {J : Type*} (rep : J → α) (hrep : ∀ x, ∃! j, σ.SameCycle (rep j) x)
 
