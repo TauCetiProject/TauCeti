@@ -263,25 +263,31 @@ theorem inv_mul_integral_perronRieszKernel {x c : ℝ} (hx : 0 ≤ x) (hc : 1 < 
 noncomputable def iteratedPerronKernel (j : ℕ) (x c t : ℝ) : ℂ :=
   (x : ℂ) ^ ((c : ℂ) + t * I) / (descPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)
 
+/-- Defining equation of `TauCeti.iteratedPerronKernel`. -/
+theorem iteratedPerronKernel_def (j : ℕ) (x c t : ℝ) :
+    iteratedPerronKernel j x c t =
+      (x : ℂ) ^ ((c : ℂ) + t * I) / (descPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) :=
+  (rfl)
+
 /-- At ratio zero, the iterated Perron kernel vanishes at every order. -/
 @[simp] theorem iteratedPerronKernel_zero (j : ℕ) (c t : ℝ) : iteratedPerronKernel j 0 c t = 0 := by
   by_cases hs : (c : ℂ) + t * I = 0
   · have h := descPochhammer_succ_eval_add_one (R := ℂ) j (-1)
     simp only [neg_add_cancel, zero_mul] at h
-    rw [iteratedPerronKernel, hs, h, div_zero]
-  · rw [iteratedPerronKernel, Complex.ofReal_zero, Complex.zero_cpow hs, zero_div]
+    rw [iteratedPerronKernel_def, hs, h, div_zero]
+  · rw [iteratedPerronKernel_def, Complex.ofReal_zero, Complex.zero_cpow hs, zero_div]
 
 /-- At ratio one, the iterated Perron kernel is the reciprocal of its falling factorial. -/
 @[simp] theorem iteratedPerronKernel_one (j : ℕ) (c t : ℝ) :
     iteratedPerronKernel j 1 c t =
       ((descPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I))⁻¹ := by
-  rw [iteratedPerronKernel, Complex.ofReal_one, Complex.one_cpow, one_div]
+  rw [iteratedPerronKernel_def, Complex.ofReal_one, Complex.one_cpow, one_div]
 
 /-- The order-one iterated kernel is the first Perron–Riesz kernel. -/
 @[simp] theorem iteratedPerronKernel_order_one (x c : ℝ) :
     iteratedPerronKernel 1 x c = perronRieszKernel x c := by
   funext t
-  rw [iteratedPerronKernel, perronRieszKernel_def]
+  rw [iteratedPerronKernel_def, perronRieszKernel_def]
   rw [descPochhammer_succ_eval, descPochhammer_one, Polynomial.eval_X, Nat.cast_one]
 
 /-- The next iterated Perron kernel is a shifted difference divided by the new order.
@@ -301,7 +307,7 @@ theorem iteratedPerronKernel_succ (j : ℕ) (x : ℝ) {c : ℝ}
   have hn : (j : ℂ) + 1 ≠ 0 := by exact_mod_cast j.succ_ne_zero
   have hshift : (x : ℂ) * iteratedPerronKernel j x (c - 1) t =
       (x : ℂ) ^ s / (descPochhammer ℂ (j + 1)).eval (s - 1) := by
-    rw [iteratedPerronKernel, mul_div_assoc', ← Complex.ofReal_add_mul_I_sub_one,
+    rw [iteratedPerronKernel_def, mul_div_assoc', ← Complex.ofReal_add_mul_I_sub_one,
       Complex.mul_cpow_sub_one (Complex.ofReal_ne_zero.mpr hx)]
   let d := (descPochhammer ℂ (j + 1 + 1)).eval s
   have hleft : (descPochhammer ℂ (j + 1)).eval (s - 1) = d / s := by
@@ -311,7 +317,7 @@ theorem iteratedPerronKernel_succ (j : ℕ) (x : ℝ) {c : ℝ}
   have hright : (descPochhammer ℂ (j + 1)).eval s = d / (s - ((j : ℂ) + 1)) := by
     rw [eq_div_iff hj]
     simpa only [d, Nat.cast_add, Nat.cast_one] using (descPochhammer_succ_eval (j + 1) s).symm
-  rw [hshift, iteratedPerronKernel, iteratedPerronKernel, hleft, hright]
+  rw [hshift, iteratedPerronKernel_def, iteratedPerronKernel_def, hleft, hright]
   simp only [s, div_div_eq_mul_div, ← sub_div, ← mul_sub, sub_sub_cancel]
   rw [← mul_div_assoc, mul_left_comm, inv_mul_cancel₀ hn, mul_one]
 
@@ -333,8 +339,8 @@ theorem integrable_iteratedPerronKernel {j : ℕ} (hj : 1 ≤ j) {x c : ℝ} (hx
       (by simpa using hc (j + 1) le_rfl)]
     exact ((hshift.const_mul (x : ℂ)).sub hbase).const_mul _
 
-/-- On a line `j < c`, the normalized integral of the order-`j` Perron kernel
-at a nonnegative ratio is `(x - 1)^j / j!` for `1 ≤ x` and zero otherwise.
+/-- For `1 ≤ j` on a line `j < c`, the normalized integral of the order-`j` Perron
+kernel at a nonnegative ratio is `(x - 1)^j / j!` for `1 ≤ x` and zero otherwise.
 This is the kernel evaluation in Kedlaya, *Notes on analytic number theory*, §1.6, Exercise 6. -/
 theorem inv_mul_integral_iteratedPerronKernel {j : ℕ} (hj : 1 ≤ j) {x c : ℝ}
     (hx : 0 ≤ x) (hc : (j : ℝ) < c) :
