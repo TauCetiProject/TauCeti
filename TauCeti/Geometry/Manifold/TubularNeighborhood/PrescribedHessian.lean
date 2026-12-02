@@ -166,8 +166,8 @@ private theorem contMDiff_normalQuadratic
     ContMDiff (IT.prod (J.prod 𝓘(ℝ, P))) 𝓘(ℝ) ∞ (normalQuadratic P i S) := by
   let := i.normalSpaceFiberBundle infty_ne_zero hdim
   let := i.normalSpaceVectorBundle infty_ne_zero hdim
-  have : IsManifold J (∞ + 1) Q := by simpa using (inferInstance : IsManifold J ∞ Q)
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : IsManifold J (∞ + 1) Q := .of_le (n := ∞) (by simp)
+  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
   have := i.normalSpaceContMDiffVectorBundle infty_ne_zero (m := ∞) (by simp) hdim
   rintro ⟨t₀, x₀⟩
   obtain ⟨B, hsub, hBe⟩ := i.exists_normalSpaceTrivialization_symm_apply infty_ne_zero hdim x₀.proj
@@ -423,7 +423,7 @@ private theorem exists_contMDiff_uncurry_criticalHessian_eq_of_riemannian
     ∃ G : T → M → ℝ, ContMDiff (IT.prod I) 𝓘(ℝ) ∞ (uncurry G) ∧
       ∀ t q, G t (i q) = 0 ∧ mvfderiv I (G t) (i q) = 0 ∧
         criticalHessian I (G t) (i q) = S t q := by
-  have : IsManifold J (∞ + 1) Q := by simpa using (inferInstance : IsManifold J ∞ Q)
+  have : IsManifold J (∞ + 1) Q := .of_le (n := ∞) (by simp)
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
@@ -455,9 +455,11 @@ private theorem exists_contMDiff_uncurry_criticalHessian_eq_of_riemannian
     hG.comp (contMDiff_const (c := t).prodMk contMDiff_id)
   -- `G` vanishes along `i`, where the fibrewise quadratic function vanishes.
   have hval (t : T) (q : Q) : G t (i q) = 0 := by
-    simp only [G]
-    rw [hinv, normalQuadratic, zeroSection_snd, map_zero, map_zero, zero_div,
-      mul_zero]
+    -- `simp` does not apply `map_zero` to the zeros of the normal fibre and of the tangent
+    -- space (it reports the lemma unused), so those two steps are rewrites.
+    simp only [G, hinv]
+    rw [normalQuadratic, zeroSection_snd, map_zero, map_zero]
+    simp
   have hslice (t : T) := eventually_comp_normalExp_eq i S hdim hsymm hker hχ1 Φ hzero hΦ t
   exact ⟨G, hG, fun t q ↦ ⟨hval t q,
     mvfderiv_eq_zero_of_comp_normalExp_eventuallyEq P i (hGt t) (hval t) (hslice t q),
