@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.Geometry.Manifold.Morse.Bott.Count
-public import TauCeti.Geometry.Symplectic.Coadjoint.Height.MorseBott
-import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
+public import TauCeti.Geometry.Symplectic.Coadjoint.Height.MorseBott.Basic
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
@@ -200,12 +199,8 @@ theorem exists_isMorseBottFamily_orbitMap_coadjointRepresentation_apply [Compact
             BoundarylessManifold.isInteriorPoint X) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   -- `Z_G(X)` is connected since `G` is.
-  have hZ : IsConnected
-      ((continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
-        (X : LeftInvariantDerivation I G) : Set G) := by
-    rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation]
-    exact isConnected_stabilizer_adjointRepresentation _
-  have := Subtype.connectedSpace hZ
+  have := Subtype.connectedSpace
+    (isConnected_stabilizer_continuousAdjointRepresentation (X : LeftInvariantDerivation I G))
   choose L C hM hi hnd using exists_isNondegenerateCriticalSubmanifold_doubleCosetQuotientEquiv
     hT hB hsep μ X
   have hψ (d) : ⇑(SmoothEmbedding.ofIsSmoothEmbedding _ (hi d)) = Subtype.val :=
@@ -231,7 +226,7 @@ theorem exists_isMorseBottFamily_orbitMap_coadjointRepresentation_apply [Compact
 `T` be a maximal torus of a compact connected Lie group `G`, `B` an invariant form with trivial left
 radical, and `μ`, `X` in the Lie algebra `𝔱` of `T`. The critical orbits `Z_G(X) · [n_w]` of the
 height `f_X` on the coadjoint orbit `O` of `B (e μ)`, indexed by `W_X \ W / W_μ`, are compact
-manifolds, so they have finite CW type, and
+manifolds, as is `O`, so they all have finite CW type, and
 
 `χ(O) = ∑_{[w] ∈ W_X \ W / W_μ} χ(Z_G(X) · [n_w])`.
 
@@ -246,15 +241,15 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum
     [CompactSpace G] [ConnectedSpace G] {T : Subgroup G} [IsMulCommutative T]
     {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft) (μ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
-    [FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
-      (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint μ)))] :
-    ∃ _ : ∀ d, FiniteCWType
+    (hsep : B.SeparatingLeft) (μ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    ∃ (_ : FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ))))
+      (_ : ∀ d, FiniteCWType
         (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d : Set (G ⧸
           (coadjointRepresentation ℝ I G).stabilizer
             (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-              BoundarylessManifold.isInteriorPoint μ)))),
+              BoundarylessManifold.isInteriorPoint μ))))),
       eulerChar (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint μ))) =
@@ -286,9 +281,12 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum
     have h := hfam.isClosed_range d
     rw [hψ, Subtype.range_coe] at h
     exact isCompact_iff_compactSpace.1 h.isCompact
+  have : FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+    FiniteCWType.of_isManifold _
+      𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
   have hcw (d) : FiniteCWType (e d : Set (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)) :=
     FiniteCWType.of_isManifold _ 𝓘(ℝ, L d)
-  refine ⟨hcw, ?_⟩
+  refine ⟨this, hcw, ?_⟩
   rw [finsum_eq_sum_of_fintype]
   exact (Module.Dual.isEquivariantMomentMap_coadjointOrbitForm ν).toIsMomentMap
     |>.eulerChar_eq_sum_eulerChar
