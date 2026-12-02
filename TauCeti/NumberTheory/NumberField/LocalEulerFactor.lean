@@ -35,17 +35,11 @@ noncomputable def localEulerFactorAtOne (K : Type*) [Field K] [NumberField K] (p
   ∏ᶠ P ∈ {P : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ P.asIdeal},
     (1 - (Ideal.absNorm P.asIdeal : ℝ)⁻¹)⁻¹
 
-/-- The value of `localEulerFactorAtOne K p` is the defining product over primes containing `p`. -/
-theorem localEulerFactorAtOne_eq_finprod (K : Type*) [Field K] [NumberField K] (p : ℕ) :
-    localEulerFactorAtOne K p =
-      ∏ᶠ P ∈ {P : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ P.asIdeal},
-        (1 - (Ideal.absNorm P.asIdeal : ℝ)⁻¹)⁻¹ := (rfl)
-
 /-- `localEulerFactorAtOne K 1` is `1`, since no height-one prime contains `1`. -/
 @[simp] theorem localEulerFactorAtOne_one (K : Type*) [Field K] [NumberField K] :
     localEulerFactorAtOne K 1 = 1 := by
   have hempty : {P : HeightOneSpectrum (𝓞 K) | (1 : 𝓞 K) ∈ P.asIdeal} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun P ↦ P.isPrime.one_notMem
-  rw [localEulerFactorAtOne_eq_finprod, Nat.cast_one, hempty, finprod_mem_empty]
+  rw [localEulerFactorAtOne, Nat.cast_one, hempty, finprod_mem_empty]
 
 end TauCeti.NumberField
