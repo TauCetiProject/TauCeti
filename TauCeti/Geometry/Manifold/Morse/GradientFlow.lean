@@ -224,20 +224,16 @@ variable {φ : Flow ℝ M}
 curves of `-grad f`. -/
 theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
-    φ t x = maximalIntegralCurve (-mgradient I f) x t := by
-  have h := (hφ x).maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hf) t
-  rw [Flow.map_zero_apply] at h
-  exact h.symm
+    φ t x = maximalIntegralCurve (-mgradient I f) x t :=
+  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
 
 /-- **Critical points are rest points of a flow of `-grad f`.** If the orbits of a flow `φ` are
 integral curves of `-grad f`, then `φ` fixes every critical point of `f`. -/
 theorem apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
     (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
-    {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) : φ t p = p := by
-  have h0 : (-mgradient I f) p = 0 := by
-    simpa [mgradient_eq_zero_iff] using hp
-  rw [apply_eq_maximalIntegralCurve_neg_mgradient hf hφ]
-  exact (isMIntegralCurve_const h0).maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hf) t
+    {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) : φ t p = p :=
+  Flow.apply_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf) hφ
+    (by simpa [mgradient_eq_zero_iff] using hp) t
 
 /-- **Energy monotonicity along a flow of `-grad f`.** If the orbits of a flow `φ` are integral
 curves of `-grad f`, then `f` decreases along them. -/
