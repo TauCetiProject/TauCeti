@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
@@ -433,10 +433,6 @@ private noncomputable def dropRowZeroAux :
         Preadditive.comp_add, ι_D₁_assoc, ι_D₂_assoc, ι_D₁, ι_D₂, d₁_dropRowZeroX_succ,
         d₂_dropRowZeroX_succ]
 
--- Every predecessor of a degree in the image of `embeddingDownNatAdd 1` is again in the image.
-private lemma hasLift_dropRowZeroAux : (embeddingDownNatAdd 1).HasLift (dropRowZeroAux K) :=
-  fun j hj ↦ (hj.2 (j + 1) (ComplexShape.down_mk _ _ (by simp))).elim
-
 /-- The retraction of the total complex onto row `0` in degree `n`. -/
 private noncomputable def rowZeroπX (n : ℕ) : (K.total (ComplexShape.down ℕ)).X n ⟶ (K.X n).X 0 :=
   K.totalDesc fun p q h ↦ match q, h with
@@ -481,7 +477,8 @@ degree higher. -/
 noncomputable def dropRowZero :
     K.total (ComplexShape.down ℕ) ⟶
       ((rowsSucc K).total (ComplexShape.down ℕ)).extend (embeddingDownNatAdd 1) :=
-  (embeddingDownNatAdd 1).liftExtend (dropRowZeroAux K) (hasLift_dropRowZeroAux K)
+  (embeddingDownNatAdd 1).liftExtend (dropRowZeroAux K)
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 private lemma dropRowZero_f_succ (n : ℕ) :
     (dropRowZero K).f (n + 1) =
