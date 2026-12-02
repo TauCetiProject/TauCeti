@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.Calculus.Gradient
@@ -53,8 +54,9 @@ hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
 `Γ` the Christoffel symbols of `g`. On a finite-dimensional inner-product space, the operator
-agrees with Mathlib's flat Laplacian, constant vector fields have divergence `0`, and the Hessian of
-the squared norm is twice the inner product. The Hessian conventions follow Lee, *Introduction to
+agrees with Mathlib's flat Laplacian, constant vector fields have divergence `0`, the Hessian of
+the squared norm is twice the inner product, and that of the quadratic form `x ↦ ⟪A x, x⟫` of a
+symmetric `A` is `2 ⟪A v, w⟫`. The Hessian conventions follow Lee, *Introduction to
 Riemannian Manifolds*, Chapter 3.
 
 The Laplace–Beltrami locality lemmas are adapted from Giada Franz's locality helper.
@@ -1202,6 +1204,27 @@ theorem hessian_eq_iteratedFDeriv_model_space
         _ = _ := (iteratedFDeriv_two_apply f x
           ![NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w]).symm
 
+/-- In the standard flat metric, the Hessian of `x ↦ ⟪A x, x⟫` for a symmetric `A` is
+`2 ⟪A v, w⟫`. -/
+theorem _root_.LinearMap.IsSymmetric.hessian_inner_apply_self_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {A : F →L[ℝ] F} (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F)
+    (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ inner ℝ (A y) y) x v w =
+      2 * inner ℝ (A (NormedSpace.fromTangentSpace x v)) (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ inner ℝ (A y) y) = ⇑((2 : ℝ) • A) :=
+    funext fun y ↦ (hA.hasGradientAt_inner_apply_self y).gradient
+  have hd : fderiv ℝ (fun y : F ↦ inner ℝ (A y) y) = ⇑((2 : ℝ) • (innerSL ℝ).comp A) := by
+    funext y
+    rw [(hA.hasGradientAt_inner_apply_self y).hasFDerivAt.fderiv]
+    ext v
+    simp
+  rw [hessian_eq_iteratedFDeriv_model_space
+      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
+    ContinuousLinearMap.fderiv]
+  simp
+
 /-- In the standard flat metric, the Hessian of `x ↦ ‖P x‖²` for the orthogonal projection `P`
 onto `K` is `2 ⟪P v, w⟫`. -/
 theorem _root_.Submodule.hessian_norm_sq_starProjection
@@ -1210,19 +1233,8 @@ theorem _root_.Submodule.hessian_norm_sq_starProjection
     hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
       2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
         (NormedSpace.fromTangentSpace x w) := by
-  have hgrad : ∇ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) = ⇑((2 : ℝ) • K.starProjection) :=
-    funext fun y ↦ (K.hasGradientAt_norm_sq_starProjection y).gradient
-  have hd : fderiv ℝ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) =
-      ⇑((2 : ℝ) • (innerSL ℝ).comp K.starProjection) := by
-    funext y
-    rw [(K.hasFDerivAt_norm_sq_starProjection y).fderiv]
-    ext v
-    simp
-  rw [hessian_eq_iteratedFDeriv_model_space
-      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
-    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
-    ContinuousLinearMap.fderiv]
-  simp
+  rw [funext K.norm_sq_starProjection_eq_inner]
+  exact K.starProjection_isSymmetric.hessian_inner_apply_self_model_space x v w
 
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian of the squared norm is twice the inner product. -/

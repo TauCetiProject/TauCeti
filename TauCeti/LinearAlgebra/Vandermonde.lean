@@ -21,7 +21,10 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Vandermonde determinants in the falling-factorial basis
+# Vandermonde determinants: concatenation and falling factorials
+
+`Matrix.det_vandermonde_append` splits the determinant of two concatenated node families
+into their determinants and the product of their cross differences.
 
 The falling factorials `descPochhammer R j` are monic of degree `j`, so Mathlib's
 `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde` rewrites `det (vandermonde y)` as the
@@ -586,6 +589,15 @@ end Finset
 namespace Matrix
 
 open Polynomial Module
+
+/-- The Vandermonde determinant on concatenated nodes factors into the two within-block
+Vandermonde determinants and all differences from the first block to the second. -/
+theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
+    (u : Fin n → R) (v : Fin m → R) :
+    (vandermonde (Fin.append u v)).det =
+      (vandermonde u).det * (vandermonde v).det * ∏ i, ∏ j, (v j - u i) := by
+  simp only [det_vandermonde]
+  exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
 

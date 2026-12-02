@@ -46,6 +46,8 @@ normal vector and an offset.
 * `TauCeti.hyperplaneReflection_hyperplaneReflection`: it is an involution.
 * `TauCeti.inner_hyperplaneReflection`: it reverses the signed height `⟪x, ν⟫ - c`.
 * `TauCeti.hyperplaneReflection_eq_self_iff`: its fixed points are the points of the hyperplane.
+* `TauCeti.hyperplaneReflection_notMem`: it maps the open half-space `{x | c < ⟪x, ν⟫}` outside
+  itself.
 * `TauCeti.mapsTo_hyperplaneReflection_ball`: it maps every ball centred on the hyperplane into
   itself.
 * `TauCeti.hyperplaneReflection_mem_ball_iff` and
@@ -248,6 +250,13 @@ theorem inner_hyperplaneReflection_lt_iff {ν : F} (hν : ν ≠ 0) (c : ℝ) {x
     ⟪hyperplaneReflection ν c x, ν⟫_ℝ < c ↔ c < ⟪x, ν⟫_ℝ := by
   rw [inner_hyperplaneReflection hν]
   constructor <;> intro h <;> linarith
+
+/-- The hyperplane reflection maps every point of the open half-space `H = {x | c < ⟪x, ν⟫}`
+outside `H`. -/
+theorem hyperplaneReflection_notMem {ν : F} (hν : ν ≠ 0) {c : ℝ} {H : Set F}
+    (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {x : F} (hx : x ∈ H) : hyperplaneReflection ν c x ∉ H := by
+  rw [hH, not_lt]
+  exact ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx)).le
 
 /-- **Points on one side are closer than their mirror images.** If `x` and `z` both lie in the
 closed half-space `{y | c ≤ ⟪y, ν⟫}`, then `x` is at least as close to `z` as to the reflection of
