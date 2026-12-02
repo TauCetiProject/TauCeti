@@ -49,16 +49,39 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
 /-- **Multiplication by an essentially bounded factor.** If `‖φ‖ ≤ C` almost everywhere, then
 multiplying by `φ` scales the `Lᵖ` seminorm by at most `C`. This is the easy converse of the
 multiplier criteria below. -/
-theorem eLpNorm_smul_le_of_ae_norm_le {𝕜 F : Type*} [NormedAddGroup 𝕜] [NormedAddGroup F]
-    [SMulZeroClass 𝕜 F] [IsBoundedSMul 𝕜 F] {φ : α → 𝕜} (hφ : AEStronglyMeasurable φ μ)
-    {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖φ x‖ ≤ C) (f : α → F) (p : ℝ≥0∞) :
+theorem eLpNorm_smul_le_of_ae_norm_le {𝕜 F : Type*} [SeminormedAddGroup 𝕜]
+    [SeminormedAddGroup F] [SMulZeroClass 𝕜 F] [IsBoundedSMul 𝕜 F] {φ : α → 𝕜}
+    (hφ : AEStronglyMeasurable φ μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖φ x‖ ≤ C) (f : α → F)
+    (p : ℝ≥0∞) :
     eLpNorm (fun x ↦ φ x • f x) p μ ≤ ENNReal.ofReal C * eLpNorm f p μ := by
-  refine (eLpNorm_le_eLpNorm_top_mul_eLpNorm_of_eNorm p (· • ·) 1 (fun h₁ h₂ ↦ h₁.smul h₂) hφ
-    (.of_forall fun x ↦ by simpa using eNorm_smul_le)).trans ?_
-  rw [one_mul, eLpNorm_exponent_top hφ]
-  refine mul_le_mul_left (eLpNormEssSup_le_of_ae_eNorm_bound ?_) _
-  filter_upwards [hC] with x hx
-  exact (ofReal_norm (φ x)).symm.trans_le (ENNReal.ofReal_le_ofReal hx)
+  have hle : ∀ᵐ x ∂μ, ‖φ x • f x‖ₑ ≤ ENNReal.ofReal C * ‖f x‖ₑ := by
+    filter_upwards [hC] with x hx
+    grw [eNorm_smul_le, ← ofReal_norm (φ x), ENNReal.ofReal_le_ofReal hx]
+  by_cases hf : AEStronglyMeasurable f μ
+  · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (hφ.smul hf) hle
+  rw [eLpNorm_of_not_aestronglyMeasurable hf]
+  rcases lt_or_ge 0 C with hC0 | hC0
+  · rw [ENNReal.mul_top (ENNReal.ofReal_pos.2 hC0).ne']
+    exact le_top
+  -- For `C ≤ 0` the products are a.e. inseparable from `0`, so they are a.e. strongly measurable
+  -- (approximated by the zero function) and have vanishing seminorm.
+  rw [ENNReal.ofReal_of_nonpos hC0] at hle ⊢
+  have h0 : ∀ᵐ x ∂μ, Inseparable (φ x • f x) 0 := by
+    filter_upwards [hle] with x hx
+    rw [zero_mul, nonpos_iff_eq_zero, ← ofReal_norm, ENNReal.ofReal_eq_zero] at hx
+    exact inseparable_zero_iff_norm.2 (hx.antisymm (norm_nonneg _))
+  classical
+  have hmeas : AEStronglyMeasurable (fun x ↦ φ x • f x) μ := by
+    refine ⟨fun x ↦ if Inseparable (φ x • f x) 0 then φ x • f x else 0,
+      ⟨fun _ ↦ 0, fun x ↦ ?_⟩, ?_⟩
+    · change Tendsto (fun _ ↦ (0 : F)) atTop
+        (𝓝 (if Inseparable (φ x • f x) 0 then φ x • f x else 0))
+      split_ifs with hx
+      · simpa [hx.nhds_eq] using tendsto_const_nhds
+      · exact tendsto_const_nhds
+    · filter_upwards [h0] with x hx
+      simp [hx]
+  simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hmeas hle
 
 /-- **Multiplier criterion, indicator form.** On a sigma-finite measure space, if for some
 exponent `p ≠ 0` every set `s` of finite measure satisfies `‖a 𝟙_s‖_p ≤ C μ(s) ^ (1 / p)`,
@@ -74,10 +97,9 @@ theorem eLpNorm_top_le_of_forall_eLpNorm_indicator_le {ε : Type*} [TopologicalS
   rcases eq_or_ne p ∞ with rfl | hp_top
   · -- For `p = ∞`, the hypothesis bounds `‖a‖ₑ` almost everywhere on each set of finite measure.
     refine ae_of_forall_measure_lt_top_ae_restrict _ fun s hs hμs ↦ ?_
-    have hs' := h s hs hμs
-    rw [eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
-      eLpNorm_exponent_top ha.restrict, ENNReal.toReal_top, div_zero, ENNReal.rpow_zero,
-      mul_one] at hs'
+    have hs' : eLpNormEssSup a (μ.restrict s) ≤ C := by
+      simpa [eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
+        eLpNorm_exponent_top ha.restrict] using h s hs hμs
     filter_upwards [ae_le_eLpNormEssSup (f := a) (μ := μ.restrict s)] with x hx
     exact hx.trans hs'
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
