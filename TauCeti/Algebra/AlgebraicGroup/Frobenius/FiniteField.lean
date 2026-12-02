@@ -425,6 +425,9 @@ theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom 
   exact (BialgHom.baseChangePointsMulEquiv_symm_mapDomain (frobeniusBialgHom K H) f).trans
     (DFunLike.congr_fun mapDomain_frobeniusBialgHom _)
 
+/-- **Base change identifies the `n`-th iterate of the geometric Frobenius with
+`frobeniusPoints K n`.** Under `G(R) ≃ Hom_K(H, R)`, the map on points induced by
+`(geometricFrobeniusBialgHom K k H) ^ n` equals `frobeniusPoints K n`. -/
 theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom_pow (n : ℕ) :
     ((AlgHom.baseChangePointsMulEquiv (k := K) (K := k) (A := H) (R := R)).symm :
         WithConv (k ⊗[K] H →ₐ[k] R) →* WithConv (H →ₐ[K] R)).comp

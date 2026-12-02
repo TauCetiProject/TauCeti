@@ -69,9 +69,11 @@ def fixedSubgroupQuotientEmbedding (F : G →* G) {J : Subgroup G} (hJF : J ≤ 
       topQuotEquiv.toEmbedding
   emb.codRestrict (Function.fixedPoints (F.quotientMap hJF)) <|
     Quotient.ind fun g => by
-      rw [Function.mem_fixedPoints_iff]
-      change F.quotientMap hJF (QuotientGroup.mk (g : G)) = QuotientGroup.mk (g : G)
-      rw [quotientMap_mk, TauCeti.mem_fixedSubgroup.mp g.property]
+      -- `emb (Quotient.mk'' g)` reduces definitionally through `quotientSubgroupOfEmbeddingOfLE`
+      -- and `topQuotEquiv` to `QuotientGroup.mk (g : G)`.
+      have hemb : emb (Quotient.mk'' g) = QuotientGroup.mk (g : G) := rfl
+      rw [Function.mem_fixedPoints_iff, hemb, quotientMap_mk,
+        TauCeti.mem_fixedSubgroup.mp g.property]
 
 /-- `fixedSubgroupQuotientEmbedding` sends the coset of `g ∈ G^F` to the coset `gJ`. -/
 @[simp]
