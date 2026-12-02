@@ -580,6 +580,11 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
 def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
   unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
 
+/-- The congruence torsion subgroup is the intersection of the congruence units and the roots of
+unity. -/
+theorem unitsCongruenceTorsion_def (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 = unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K := (rfl)
+
 /-- A unit belongs to `unitsCongruenceTorsion 𝔪` if it is congruent to one modulo `𝔪` and
 is a root of unity. -/
 @[simp]
