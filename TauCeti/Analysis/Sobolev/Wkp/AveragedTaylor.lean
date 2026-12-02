@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.IteratedGradient.RankOne
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Analysis.Sobolev.PolynomialApproximation.AveragedTaylor
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedGradient.Integral
@@ -15,12 +17,13 @@ import TauCeti.Analysis.Calculus.Taylor.Pairing.Basic
 import TauCeti.Analysis.Calculus.Taylor.Pairing.Polynomial
 import TauCeti.Analysis.Sobolev.WeakDeriv.TaylorPairing
 import TauCeti.Analysis.Sobolev.Wkp.IntegrationByParts
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Integral.ClosedBall
 
 /-!
-# Averaged Taylor pairings, weak-derivative commutation, and diameter bounds on `W^{k,p}`
+# Averaged Taylor polynomials, weak-derivative commutation, and diameter bounds on `W^{k,p}`
 
 On `W^{k,p}(Ω)` (`1 ≤ p ≤ ∞`, without smooth-function density):
 * `TauCeti.Wkp.iteratedFDeriv_sum_setIntegral_iteratedFDeriv`: Brenner–Scott Proposition 4.1.17
@@ -32,6 +35,21 @@ On `W^{k,p}(Ω)` (`1 ≤ p ≤ ∞`, without smooth-function density):
   `TauCeti.Wkp.norm_setIntegral_value_mul_le_of_support_subset_closedBall`, and
   `TauCeti.Wkp.norm_setIntegral_fullContractL_sub_iteratedGradient_mul_le`: membership in
   `TauCeti.polynomialsDegLE` and explicit `Lᵖ → L^∞` diameter and chunkiness bounds.
+
+For the averaged Taylor polynomial `Q^m = TauCeti.averagedTaylorPolynomialLp` on
+`EuclideanSpace ℝ ι`, with a cutoff `φ` compactly supported in `Ω`:
+* `TauCeti.HasWeakLineDerivOn.fderiv_averagedTaylorPolynomialLp`: if `f'` is a weak derivative of
+  `f` in the direction `h`, then `∂_h (Q^{m+1} f) = Q^m f'`.
+* `TauCeti.Wkp.averagedTaylorPolynomialLp_value_apply`: for `u ∈ W^{m,p}(Ω)`, the derivative form
+  `Q^m u (x) = ∫ u φ + ∑_{j < m} ((j + 1)!)⁻¹ ∫ (D^{j+1} u)(y)⟨x - y⟩^{j+1} φ(y) dy`, and
+  `TauCeti.Wkp.norm_averagedTaylorPolynomialLp_value_apply_le`, the resulting bound of `Q^m u` on
+  `closure Ω` by the seminorms `|u|_{j,p}`, `j ≤ m`, weighted by powers of `diam Ω`.
+* `TauCeti.Wkp.averagedTaylorL`: on a bounded `Ω`, `u ↦ Q^m u` as a continuous linear map on
+  `W^{k,p}(Ω)` with range in the polynomial classes of degree at most `m`. It fixes them when
+  `∫ φ = 1` (`TauCeti.Wkp.averagedTaylorL_of_mem_polynomialClasses`), leaves the seminorms of
+  order above `m` of `u - Q^m u` equal to those of `u` (`TauCeti.Wkp.seminorm_sub_averagedTaylorL`),
+  and commutes with weak directional derivatives, `∂_v (Q^{m+1} u) = Q^m (∂_v u)`
+  (`TauCeti.Wkp.lineDerivL_averagedTaylorL`, `TauCeti.Wkp.iteratedLineDerivL_averagedTaylorL`).
 
 ## References
 
@@ -328,5 +346,286 @@ theorem norm_setIntegral_fullContractL_sub_iteratedGradient_mul_le
         Metric.diam (Omega : Set E) ^ ((k + 1 : ℝ) - (Module.finrank ℝ E : ℝ) / p.toReal) *
         ‖iteratedGradient k u‖ :=
   norm_setIntegral_fullContractL_sub_mul_le hΩ_bdd k (iteratedGradient k u) hx hρ hdiam hsupp hφ
+
+/-! ### The averaged Taylor polynomial of a Sobolev function -/
+
+section AveragedTaylorPolynomial
+
+variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
+  {Ω : Opens (EuclideanSpace ℝ ι)}
+
+omit [μ.IsAddHaarMeasure] in
+/-- The averaged Taylor polynomial of `f`, evaluated at `x`, as the sum over the orders `r ≤ m`
+of the pairings of `f` with the Taylor kernel summands. -/
+private theorem averagedTaylorPolynomialLp_restrict_apply_eq_sum [IsFiniteMeasureOnCompacts μ]
+    (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    {m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ Ω) (f : Lp ℝ q (μ.restrict Ω)) (x : EuclideanSpace ℝ ι) :
+    (averagedTaylorPolynomialLp (μ.restrict Ω) q m φ hφ hsupp f : EuclideanSpace ℝ ι → ℝ) x =
+      ∑ r ∈ Finset.range (m + 1), ∫ y in Ω,
+        taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x y * f y ∂μ := by
+  rw [averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  exact (setIntegral_taylorKernelTerm_mul_eq _
+    (hφ.of_le (by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))) hsupp hφs
+    (Lp.locallyIntegrableOn f Fact.out) x).symm
+
+omit [μ.IsAddHaarMeasure] in
+/-- A pairing of a locally integrable function with a Taylor kernel summand is differentiable in
+the target point. -/
+private theorem differentiable_setIntegral_taylorKernelTerm_mul {r : ℕ}
+    {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ r φ) (hsupp : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ Ω) {f : EuclideanSpace ℝ ι → ℝ} (hf : LocallyIntegrableOn f Ω μ) :
+    Differentiable ℝ fun x => ∫ y in Ω,
+      taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x y * f y ∂μ := by
+  rw [funext (setIntegral_taylorKernelTerm_mul_eq _ hφ hsupp hφs hf)]
+  exact (contDiff_const.mul (ContDiff.sum fun I _ =>
+    contDiff_setIntegral_iteratedFDeriv_prod_inner_sub_mul (m := 1) _ hφ hsupp hφs hf)
+    ).differentiable one_ne_zero
+
+omit [μ.IsAddHaarMeasure] in
+/-- **Derivatives of averaged Taylor polynomials** (Brenner–Scott, Proposition 4.1.17). If `f'`
+is a weak derivative of `f` on `Ω` in the direction `h`, and the `C^{m+1}` cutoff `φ` is compactly
+supported in `Ω`, then differentiating the averaged Taylor polynomial of degree `m + 1` of `f` in
+the direction `h` gives the averaged Taylor polynomial of degree `m` of `f'`. Only the one
+derivative that is taken is required of `f`, and the exponents of `f` and `f'` may differ. -/
+theorem _root_.TauCeti.HasWeakLineDerivOn.fderiv_averagedTaylorPolynomialLp
+    [IsFiniteMeasureOnCompacts μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {m : ℕ}
+    {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ (m + 1 : ℕ) φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
+    {f : Lp ℝ p (μ.restrict Ω)} {f' : Lp ℝ q (μ.restrict Ω)} {h : EuclideanSpace ℝ ι}
+    (hf : HasWeakLineDerivOn μ Ω f f' h) (x : EuclideanSpace ℝ ι) :
+    fderiv ℝ (averagedTaylorPolynomialLp (μ.restrict Ω) p (m + 1) φ hφ hsupp f :
+        EuclideanSpace ℝ ι → ℝ) x h =
+      (averagedTaylorPolynomialLp (μ.restrict Ω) q m φ (hφ.of_le (by exact_mod_cast m.le_succ))
+        hsupp f' : EuclideanSpace ℝ ι → ℝ) x := by
+  let g (r : ℕ) (x' : EuclideanSpace ℝ ι) : ℝ :=
+    ∫ y in Ω, taylorKernelTerm (EuclideanSpace.basisFun ι ℝ) φ r x' y * f y ∂μ
+  -- The order-zero summand `∫ φ f` does not depend on the target point.
+  have hQ : (averagedTaylorPolynomialLp (μ.restrict Ω) p (m + 1) φ hφ hsupp f :
+      EuclideanSpace ℝ ι → ℝ) = fun x' => ∑ d ∈ Finset.range (m + 1), g (d + 1) x' + g 0 0 :=
+    funext fun x' => by
+      rw [averagedTaylorPolynomialLp_restrict_apply_eq_sum p hφ hsupp hφs, Finset.sum_range_succ']
+      simp only [g, taylorKernelTerm_zero]
+  have hφd : ∀ d ∈ Finset.range (m + 1), ContDiff ℝ (d + 1 : ℕ) φ := fun d hd =>
+    hφ.of_le (by exact_mod_cast Nat.succ_le_succ (Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)))
+  rw [hQ, fderiv_add_const, fderiv_fun_sum fun d hd =>
+      differentiable_setIntegral_taylorKernelTerm_mul (hφd d hd) hsupp hφs
+        hf.locallyIntegrableOn x,
+    sum_apply, averagedTaylorPolynomialLp_restrict_apply_eq_sum q _ hsupp hφs]
+  exact Finset.sum_congr rfl fun d hd =>
+    fderiv_setIntegral_taylorKernelTerm_mul (EuclideanSpace.basisFun ι ℝ) hf d
+      (by exact_mod_cast hφd d hd) hsupp hφs x
+
+/-- **The averaged Taylor polynomial of a Sobolev function in derivative form** (Brenner–Scott,
+§4.1). For `u ∈ W^{m,p}(Ω)` and a `C^m` cutoff `φ` compactly supported in `Ω`, integrating by
+parts moves the derivatives in the averaged Taylor kernel onto `u`: the averaged Taylor polynomial
+of degree `m` of `u` at `x` is
+`∫ u φ + ∑_{j < m} ((j + 1)!)⁻¹ ∫ (D^{j+1} u)(y)⟨x - y⟩^{j+1} φ(y) dy`.
+This is the average against `φ` of the Taylor polynomials of `u` of degree `m` centred at the
+points of the support of `φ`, with weak derivatives in place of classical ones. -/
+theorem averagedTaylorPolynomialLp_value_apply {p : ℝ≥0∞} [Fact (1 ≤ p)] {m : ℕ}
+    {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ Ω) (u : Wkp μ Ω p m) (x : EuclideanSpace ℝ ι) :
+    (averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp (value m u) :
+        EuclideanSpace ℝ ι → ℝ) x =
+      ∫ y in Ω, value m u y * φ y ∂μ + ∑ j : Fin m, (((j : ℕ) + 1).factorial : ℝ)⁻¹ *
+        ∫ y in Ω, fullContractL j (x - y)
+          (iteratedGradient j (toOrderL (show (j : ℕ) + 1 ≤ m from j.isLt) u) y) * φ y ∂μ := by
+  set b := EuclideanSpace.basisFun ι ℝ
+  rw [averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv,
+    Finset.sum_range_succ', add_comm, ← Fin.sum_univ_eq_sum_range]
+  congr 1
+  · simp [mul_comm]
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    rw [setIntegral_fullContractL_sub_mul_eq_sum_iteratedFDeriv b j _
+      (hφ.of_le (by exact_mod_cast j.isLt)) hsupp hφs x, value_toOrderL]
+    ring
+
+section Bounded
+
+variable (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
+include hΩ
+
+/-- **Uniform bound for the averaged Taylor polynomial of a Sobolev function** (compare
+Brenner–Scott, Lemma 4.3.1). Let `Ω` be bounded with `diam Ω ≤ γ ρ`, and let the
+`C^m` cutoff `φ` be supported in `Ω` and in a closed ball of radius `ρ`, with
+`|φ| ≤ M ρ^{-n}` on `Ω`. Then at every point of `closure Ω` the averaged Taylor polynomial of
+degree `m` of `u ∈ W^{m,p}(Ω)` is bounded by
+`M |B₁|^{1 - 1/p} γ^{n/p} ∑_{j ≤ m} (j!)⁻¹ (diam Ω)^{j - n/p} |u|_{j,p}`. -/
+theorem norm_averagedTaylorPolynomialLp_value_apply_le {m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
+    {x₀ : EuclideanSpace ℝ ι} {ρ M γ : ℝ} (hρ : 0 < ρ)
+    (hdiam : Metric.diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ)
+    (hφρ : Function.support φ ⊆ Metric.closedBall x₀ ρ)
+    (hφM : ∀ y ∈ (Ω : Set (EuclideanSpace ℝ ι)),
+      ‖φ y‖ ≤ M * ρ ^ (-(Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ)))
+    (u : Wkp μ Ω p m) {x : EuclideanSpace ℝ ι} (hx : x ∈ closure (Ω : Set (EuclideanSpace ℝ ι))) :
+    ‖(averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp (value m u) :
+        EuclideanSpace ℝ ι → ℝ) x‖ ≤
+      M * μ.real (Metric.ball (0 : EuclideanSpace ℝ ι) 1) ^ (1 - 1 / p.toReal) *
+        γ ^ ((Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) / p.toReal) *
+        ∑ j : Fin (m + 1), ((j : ℕ).factorial : ℝ)⁻¹ * Metric.diam (Ω : Set (EuclideanSpace ℝ ι)) ^
+          ((j : ℝ) - (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) / p.toReal) *
+          seminorm m j (Nat.lt_succ_iff.mp j.isLt) u := by
+  rw [averagedTaylorPolynomialLp_value_apply hφ hsupp hφs u x, Fin.sum_univ_succ, mul_add,
+    Finset.mul_sum]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ((norm_sum_le _ _).trans
+    (Finset.sum_le_sum fun j _ => ?_)))
+  · have h0 := norm_setIntegral_value_mul_le_of_support_subset_closedBall hΩ m u hρ hdiam hφρ hφM
+    rw [neg_div] at h0
+    simp only [Fin.val_zero, Nat.factorial_zero, Nat.cast_one, inv_one, one_mul, CharP.cast_eq_zero,
+      zero_sub, seminorm_zero_apply]
+    exact h0.trans_eq (by ring)
+  · have hj := norm_setIntegral_fullContractL_sub_iteratedGradient_mul_le hΩ j
+      (toOrderL (show (j : ℕ) + 1 ≤ m from j.isLt) u) hx hρ hdiam hφρ hφM
+    rw [norm_mul, Real.norm_of_nonneg (by positivity)]
+    simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one, seminorm_succ_apply]
+    exact (mul_le_mul_of_nonneg_left hj (by positivity)).trans_eq (by ring)
+
+/-- **The averaged Taylor polynomial of a Sobolev function**, as a Sobolev class. On a bounded open
+set `Ω`, for a compactly supported `C^m` cutoff `φ`, this continuous linear map sends
+`u ∈ W^{k,p}(Ω)` to the Sobolev class (`TauCeti.Wkp.polynomialL`) of the averaged Taylor polynomial
+of degree at most `m` of the value of `u` (`TauCeti.averagedTaylorPolynomialLp`). Its range lies
+in the polynomial classes of degree at most `m`
+(`TauCeti.Wkp.averagedTaylorL_mem_polynomialClasses`), and when `φ` is supported in `Ω` with
+integral one it fixes them (`TauCeti.Wkp.averagedTaylorL_of_mem_polynomialClasses`). -/
+def averagedTaylorL (k m : ℕ) (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ)
+    (hsupp : HasCompactSupport φ) : Wkp μ Ω p k →L[ℝ] Wkp μ Ω p k :=
+  (polynomialL hΩ k m).comp ((averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp).comp
+    (valueL k))
+
+/-- `TauCeti.Wkp.averagedTaylorL` is the Sobolev class of the averaged Taylor polynomial of the
+value. -/
+theorem averagedTaylorL_apply (k m : ℕ) (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ)
+    (hsupp : HasCompactSupport φ) (u : Wkp μ Ω p k) :
+    averagedTaylorL hΩ k m φ hφ hsupp u =
+      polynomialL hΩ k m
+        (averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp (value k u)) := by
+  rw [averagedTaylorL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    valueL_apply]
+
+/-- The value of `TauCeti.Wkp.averagedTaylorL` is the averaged Taylor polynomial of the value,
+almost everywhere on `Ω`. -/
+theorem value_averagedTaylorL_ae (k m : ℕ) (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ)
+    (hsupp : HasCompactSupport φ) (u : Wkp μ Ω p k) :
+    (value k (averagedTaylorL hΩ k m φ hφ hsupp u) : EuclideanSpace ℝ ι → ℝ) =ᵐ[μ.restrict Ω]
+      averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp (value k u) := by
+  rw [averagedTaylorL_apply]
+  exact value_polynomialL_ae hΩ k m _
+
+/-- The averaged Taylor polynomial of degree at most `m` is a polynomial class of degree at most
+`m`. -/
+theorem averagedTaylorL_mem_polynomialClasses {k m : ℕ} (φ : EuclideanSpace ℝ ι → ℝ)
+    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (u : Wkp μ Ω p k) :
+    averagedTaylorL hΩ k m φ hφ hsupp u ∈ polynomialClasses k m := by
+  rw [averagedTaylorL_apply]
+  exact polynomialL_mem_polynomialClasses hΩ _
+
+/-- **Polynomial reproduction.** If `φ` is supported in `Ω` with integral one, the averaged Taylor
+polynomial of degree at most `m` of the Sobolev class of a polynomial of degree at most `m` is that
+class. -/
+@[simp]
+theorem averagedTaylorL_polynomialL {k m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
+    (hint : ∫ y, φ y ∂μ = 1) (q : polynomialsDegLE ι m) :
+    averagedTaylorL hΩ k m φ hφ hsupp (polynomialL (mu := μ) (p := p) hΩ k m q) =
+      polynomialL hΩ k m q := by
+  have hval := value_polynomialL_ae (mu := μ) (p := p) hΩ k m q
+  have hqLp : MemLp (q : EuclideanSpace ℝ ι → ℝ) p (μ.restrict Ω) := (Lp.memLp _).ae_eq hval
+  have hvalue : value k (polynomialL (mu := μ) (p := p) hΩ k m q) = hqLp.toLp q :=
+    Lp.ext (hval.trans hqLp.coeFn_toLp.symm)
+  rw [averagedTaylorL_apply, hvalue,
+    averagedTaylorPolynomialLp_toLp_eq_self p hφ hsupp hφs hint q.property hqLp]
+
+/-- **The averaged Taylor polynomial fixes polynomial classes.** If `φ` is supported in `Ω` with
+integral one, `TauCeti.Wkp.averagedTaylorL` is the identity on the polynomial classes of degree at
+most `m`. -/
+theorem averagedTaylorL_of_mem_polynomialClasses {k m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
+    (hint : ∫ y, φ y ∂μ = 1) {u : Wkp μ Ω p k} (hu : u ∈ polynomialClasses k m) :
+    averagedTaylorL hΩ k m φ hφ hsupp u = u := by
+  rw [← range_polynomialL hΩ] at hu
+  obtain ⟨q, rfl⟩ := hu
+  exact averagedTaylorL_polynomialL hΩ hφ hsupp hφs hint q
+
+/-- If `φ` is supported in `Ω` with integral one, `TauCeti.Wkp.averagedTaylorL` is idempotent: it
+is a projection onto the polynomial classes of degree at most `m`. -/
+@[simp]
+theorem averagedTaylorL_averagedTaylorL {k m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
+    (hint : ∫ y, φ y ∂μ = 1) (u : Wkp μ Ω p k) :
+    averagedTaylorL hΩ k m φ hφ hsupp (averagedTaylorL hΩ k m φ hφ hsupp u) =
+      averagedTaylorL hΩ k m φ hφ hsupp u :=
+  averagedTaylorL_of_mem_polynomialClasses hΩ hφ hsupp hφs hint
+    (averagedTaylorL_mem_polynomialClasses hΩ φ hφ hsupp u)
+
+/-- Subtracting the averaged Taylor polynomial of degree at most `m` does not change any Sobolev
+seminorm of order exceeding `m`; in particular `|u - Q^m u|_{m+1,p} = |u|_{m+1,p}`. -/
+theorem seminorm_sub_averagedTaylorL {j k m : ℕ} (hmj : m < j) (hj : j ≤ k)
+    (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
+    (u : Wkp μ Ω p k) :
+    seminorm k j hj (u - averagedTaylorL hΩ k m φ hφ hsupp u) = seminorm k j hj u :=
+  seminorm_sub_of_mem_polynomialClasses hmj hj u
+    (averagedTaylorL_mem_polynomialClasses hΩ φ hφ hsupp u)
+
+/-- Order truncation commutes with taking the averaged Taylor polynomial. -/
+@[simp]
+theorem toOrderL_averagedTaylorL {j k : ℕ} (h : j ≤ k) (m : ℕ) (φ : EuclideanSpace ℝ ι → ℝ)
+    (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) (u : Wkp μ Ω p k) :
+    toOrderL h (averagedTaylorL hΩ k m φ hφ hsupp u) =
+      averagedTaylorL hΩ j m φ hφ hsupp (toOrderL h u) := by
+  rw [averagedTaylorL_apply, averagedTaylorL_apply, toOrderL_polynomialL, value_toOrderL]
+
+/-- **Directional derivatives of the averaged Taylor polynomial** (Brenner–Scott,
+Proposition 4.1.17). If the `C^{m+1}` cutoff `φ` is supported in `Ω`, the weak derivative in the
+direction `v` of the averaged Taylor polynomial of degree at most `m + 1` of `u ∈ W^{k+1,p}(Ω)` is
+the averaged Taylor polynomial of degree at most `m` of the weak derivative of `u`. -/
+theorem lineDerivL_averagedTaylorL {m : ℕ} {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ (m + 1 : ℕ) φ) (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω)
+    (v : EuclideanSpace ℝ ι) (k : ℕ) (u : Wkp μ Ω p (k + 1)) :
+    lineDerivL v k (averagedTaylorL hΩ (k + 1) (m + 1) φ hφ hsupp u) =
+      averagedTaylorL hΩ k m φ (hφ.of_le (by exact_mod_cast m.le_succ)) hsupp
+        (lineDerivL v k u) := by
+  set Q := averagedTaylorPolynomialLp (μ.restrict Ω) p (m + 1) φ hφ hsupp (value (k + 1) u)
+  have hQ : (fun x => fderiv ℝ (Q : EuclideanSpace ℝ ι → ℝ) x v) =
+      averagedTaylorPolynomialLp (μ.restrict Ω) p m φ (hφ.of_le (by exact_mod_cast m.le_succ))
+        hsupp (value k (lineDerivL v k u)) :=
+    funext ((hasWeakLineDerivOn_lineDerivL v k u).fderiv_averagedTaylorPolynomialLp hφ hsupp hφs)
+  rw [averagedTaylorL_apply, averagedTaylorL_apply]
+  refine ext k (Lp.ext ?_)
+  refine (value_lineDerivL_ae_eq_of_contDiffOn k _ v
+    (contDiff_of_mem_polynomialsDegLE Q.property).contDiffOn
+    (value_polynomialL_ae hΩ (k + 1) (m + 1) Q)).trans ?_
+  rw [hQ]
+  exact (value_polynomialL_ae hΩ k m _).symm
+
+/-- **Iterated directional derivatives of the averaged Taylor polynomial.** If the `C^{m+j}`
+cutoff `φ` is supported in `Ω`, differentiating the averaged Taylor polynomial of degree at most
+`m + j` of `u ∈ W^{k+j,p}(Ω)` along `v 0, …, v (j - 1)` gives the averaged Taylor polynomial of
+degree at most `m` of the corresponding iterated weak derivative of `u`. -/
+theorem iteratedLineDerivL_averagedTaylorL {φ : EuclideanSpace ℝ ι → ℝ}
+    (hsupp : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) (k : ℕ) :
+    ∀ (j : ℕ) (v : Fin j → EuclideanSpace ℝ ι) {m : ℕ} (hφ : ContDiff ℝ (m + j : ℕ) φ)
+      (u : Wkp μ Ω p (k + j)),
+      iteratedLineDerivL k j v (averagedTaylorL hΩ (k + j) (m + j) φ hφ hsupp u) =
+        averagedTaylorL hΩ k m φ (hφ.of_le (by exact_mod_cast m.le_add_right j)) hsupp
+          (iteratedLineDerivL k j v u)
+  | 0, _, _, _, _ => by
+    rw [iteratedLineDerivL_zero]
+    rfl
+  | j + 1, v, m, hφ, u => by
+    -- `k + (j + 1)` and `k + j + 1` agree definitionally, so the single-direction step applies.
+    have hstep : lineDerivL (v 0) (k + j)
+        (averagedTaylorL hΩ (k + (j + 1)) (m + (j + 1)) φ hφ hsupp u) =
+          averagedTaylorL hΩ (k + j) (m + j) φ (hφ.of_le (by exact_mod_cast (m + j).le_succ))
+            hsupp (lineDerivL (v 0) (k + j) u) :=
+      lineDerivL_averagedTaylorL hΩ hφ hsupp hφs (v 0) (k + j) u
+    rw [iteratedLineDerivL_succ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      hstep, iteratedLineDerivL_averagedTaylorL hsupp hφs k j (Fin.tail v)]
+
+end Bounded
+
+end AveragedTaylorPolynomial
 
 end TauCeti.Wkp
