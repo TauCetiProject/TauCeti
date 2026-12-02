@@ -71,6 +71,8 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
 * `TauCeti.TypeDAStructure.typeABoxAct_apply`: the operations of `M ⊠ P` as sums over cuts.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`: the operations of `M ⊠ P` as
   a twisted differential along the block matrix.
+* `TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone`: a path along the block
+  matrix with a decreasing step contributes nothing.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
   are the composite terms of the structure relations of `P`.
 * `TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero` and
@@ -170,6 +172,17 @@ theorem exists_blockMatrix_apply_eq_zero {L : ℕ} (hL : ∀ l, L ≤ l → P.co
   have hlast := hbound (Fin.last k)
   rw [hxl, Fin.val_last, Fin.val_last] at hlast
   omega
+
+/-- A path along the block matrix of `a` with a decreasing step contributes nothing to a
+multilinear map of its entries. -/
+theorem apply_blockMatrix_eq_zero_of_not_monotone {W : Type*} [AddCommGroup W] [Module R W]
+    {n k : ℕ} (a : Fin n → A) (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W)
+    {x : Fin (k + 1) → Fin (n + 1)} (hx : ¬ Monotone x) :
+    g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) = 0 := by
+  obtain ⟨t, ht⟩ : ∃ t : Fin k, x t.succ < x t.castSucc := by
+    by_contra! h
+    exact hx (Fin.monotone_iff_le_succ.mpr h)
+  exact g.map_coord_zero t (P.blockMatrix_apply_of_lt a ht)
 
 /-- The entries of the block matrix to `y'` lie in the summand of the idempotent of `y'` on the
 right. -/
