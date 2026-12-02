@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Log
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Data.Finset.Max
+import TauCeti.Probability.Bandit.HalvingSchedule
 
 /-!
 # Successive halving on loss sequences
@@ -134,28 +135,9 @@ theorem subset_of_le (hS : IsSuccessiveHalving loss B S) {j l : ℕ} (hjl : j �
 /-- The last set of successive halving on a nonempty set of arms has exactly one arm. -/
 theorem card_eq_one [NeZero n] (hS : IsSuccessiveHalving loss B S) :
     #(S (Nat.clog 2 n)) = 1 := by
-  -- Invariant: `S j` is nonempty and `(#(S j) - 1) * 2 ^ j < n`.
-  have key : ∀ j ≤ Nat.clog 2 n, 0 < #(S j) ∧ (#(S j) - 1) * 2 ^ j < n := by
-    intro j hj
-    induction j with
-    | zero =>
-      have := NeZero.pos n
-      simp only [hS.first_eq, card_univ, Fintype.card_fin, pow_zero, mul_one]
-      omega
-    | succ j ih =>
-      obtain ⟨h1, h2⟩ := ih (by omega)
-      rw [hS.card_succ j (by omega), pow_succ]
-      refine ⟨by omega, ?_⟩
-      calc ((#(S j) + 1) / 2 - 1) * (2 ^ j * 2) = ((#(S j) - 1) / 2 * 2) * 2 ^ j := by
-            rw [show (#(S j) + 1) / 2 - 1 = (#(S j) - 1) / 2 by omega]; ring
-        _ ≤ (#(S j) - 1) * 2 ^ j := Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)
-        _ < n := h2
-  obtain ⟨h1, h2⟩ := key _ le_rfl
-  have h3 := Nat.le_pow_clog one_lt_two n
-  have h4 : #(S (Nat.clog 2 n)) - 1 < 1 := by
-    by_contra h
-    exact (Nat.le_mul_of_pos_left _ (by omega)).not_gt (h2.trans_le h3)
-  omega
+  rw [Bandit.eq_halvingSize (m := fun j ↦ #(S j)) hS.card_succ le_rfl, hS.first_eq, card_univ,
+    Fintype.card_fin]
+  exact Bandit.halvingSize_eq_one_iff.2 ⟨NeZero.pos n, Nat.le_pow_clog one_lt_two n⟩
 
 end IsSuccessiveHalving
 
