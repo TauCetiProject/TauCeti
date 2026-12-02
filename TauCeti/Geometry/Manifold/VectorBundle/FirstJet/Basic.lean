@@ -877,8 +877,8 @@ theorem value_surjective (x : M) : Function.Surjective (value I F (V := V) x) :=
 
 /-- A section which near `y` reads, in the chart `φ` and the trivialization of `V` at `i`, as the
 affine map `z ↦ w + A (φ z - φ y)` is differentiable at `y`. -/
-theorem mdifferentiableAt_of_eventuallyEq {s : ∀ x, V x} {i y : M}
-    (hy : y ∈ baseSet (H := H) F V i) {w : F} {A : E →L[𝕜] F}
+theorem mdifferentiableAt_of_eventually_trivializationAt_eq_affine {s : ∀ x, V x}
+    {i y : M} (hy : y ∈ baseSet (H := H) F V i) {w : F} {A : E →L[𝕜] F}
     (hs : ∀ᶠ z in 𝓝 y, (trivializationAt F V i ⟨z, s z⟩).2 =
       w + A (extChartAt I i z - extChartAt I i y)) :
     MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun x ↦ TotalSpace.mk' F x (s x)) y := by
@@ -891,8 +891,8 @@ theorem mdifferentiableAt_of_eventuallyEq {s : ∀ x, V x} {i y : M}
 domain at `i`, and let `s` be a section which near `y` reads, in the chart `φ` and the
 trivialization of `V` at `i`, as the affine map `z ↦ w + A (φ z - φ y)`. Then the first jet of `s`
 at `y` has coordinates `(w, A)` in the first-jet chart at `i`. -/
-theorem trivializationAt_jet_of_eventuallyEq {s : ∀ x, V x} {i y : M}
-    (hy : y ∈ baseSet (H := H) F V i) {w : F} {A : E →L[𝕜] F}
+theorem trivializationAt_jet_of_eventually_trivializationAt_eq_affine {s : ∀ x, V x}
+    {i y : M} (hy : y ∈ baseSet (H := H) F V i) {w : F} {A : E →L[𝕜] F}
     (hs : ∀ᶠ z in 𝓝 y, (trivializationAt F V i ⟨z, s z⟩).2 =
       w + A (extChartAt I i z - extChartAt I i y)) :
     (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i ⟨y, jet I F s y⟩).2 = (w, A) := by
@@ -900,7 +900,8 @@ theorem trivializationAt_jet_of_eventuallyEq {s : ∀ x, V x} {i y : M}
   have hyφ := mem_extChartAt_source_of_mem_baseSet I hy
   -- The affine map `a z = w + A (z - φ y)` on the model space has derivative `A`.
   have hd := A.hasFDerivAt_const_add_comp_sub w (extChartAt I i y) (extChartAt I i y)
-  rw [trivializationAt_jet I F (mdifferentiableAt_of_eventuallyEq I F hy hs) hy, hs.self_of_nhds,
+  rw [trivializationAt_jet I F
+    (mdifferentiableAt_of_eventually_trivializationAt_eq_affine I F hy hs) hy, hs.self_of_nhds,
     sub_self, map_zero, add_zero]
   -- Near `φ y` within `range I`, the local representative is the affine map.
   refine Prod.ext rfl ((hd.hasFDerivWithinAt.congr_of_eventuallyEq ?_ ?_).fderivWithin
@@ -914,7 +915,7 @@ theorem trivializationAt_jet_of_eventuallyEq {s : ∀ x, V x} {i y : M}
 chart `φ` and that trivialization as the affine map `z ↦ w + A (φ z - φ y)`
 (`TauCeti.FirstJetBundle.eventually_trivializationAt_affineSection`). For `y` in the first-jet
 chart domain at `x₀`, its first jet at `y` has coordinates `(w, A)` in the first-jet chart at `x₀`
-(`TauCeti.FirstJetBundle.trivializationAt_jet_of_eventuallyEq`,
+(`TauCeti.FirstJetBundle.trivializationAt_jet_of_eventually_trivializationAt_eq_affine`,
 `TauCeti.FirstJetBundle.jet_affineSection`). -/
 def affineSection (x₀ y : M) (w : F) (A : E →L[𝕜] F) (z : M) : V z :=
   (trivializationAt F V x₀).symm z (w + A (extChartAt I x₀ z - extChartAt I x₀ y))
@@ -963,7 +964,7 @@ theorem jet_affineSection {x₀ y : M} (hy : y ∈ baseSet (H := H) F V x₀)
   have hyJ : y ∈ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀).baseSet := by
     rwa [trivializationAt_baseSet]
   rw [← Trivialization.symm_apply_apply_mk _ hyJ (jet I F _ y),
-    trivializationAt_jet_of_eventuallyEq I F hy
+    trivializationAt_jet_of_eventually_trivializationAt_eq_affine I F hy
       (eventually_trivializationAt_affineSection I F hy y _ _),
     Trivialization.symm_apply_apply_mk _ hyJ]
 

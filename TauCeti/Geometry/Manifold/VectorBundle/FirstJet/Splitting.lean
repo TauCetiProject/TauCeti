@@ -106,7 +106,7 @@ theorem inCoordinates_covariantDerivative (hcov : IsCovariantDerivativeOn F cov)
   have hg : MDifferentiableAt I 𝓘(𝕜, F) (a ∘ extChartAt I x₀) y :=
     ha.differentiableAt.mdifferentiableAt.comp y hφ
   rw [← jet_affineSection I F hy j, covariantDerivative_jet hcov (mem_univ y)
-    (mdifferentiableAt_of_eventuallyEq I F hy
+    (mdifferentiableAt_of_eventually_trivializationAt_eq_affine I F hy
       (eventually_trivializationAt_affineSection I F hy y w A))]
   refine ContinuousLinearMap.ext fun u ↦ ?_
   rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
