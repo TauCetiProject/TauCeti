@@ -24,15 +24,6 @@ kernel in Levent Alpöge's Riemann hypothesis formalization (`UpperTheory.V.Odd.
 
 public section
 
-namespace Submodule
-
-/-- Length is monotone on submodules. -/
-theorem length_mono {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    {p q : Submodule R M} (h : p ≤ q) : Module.length R p ≤ Module.length R q :=
-  Module.length_le_of_injective (inclusion h) (inclusion_injective h)
-
-end Submodule
-
 namespace LinearMap
 
 variable {R M N P : Type*} [Ring R] [AddCommGroup M] [Module R M]
