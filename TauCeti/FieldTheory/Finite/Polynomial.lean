@@ -167,22 +167,15 @@ theorem ker_evalₗ_restrictDegree_eq_bot {σ : Type u₁} {K : Type u₂} [Fiel
       rw [← hvu]
       exact heval u
     have hren : rename e.symm q' = q := by simp [q', rename_rename]
+    have hp_eq : rename (Subtype.val ∘ e.symm) q' = p := by
+      rw [← rename_rename, hren, hq]
     have hq'_mem :
         q' ∈ restrictDegree (ULift.{u₂} (Fin (Fintype.card ↥p.vars))) K (Fintype.card K - 1) := by
-      rw [mem_restrictDegree] at hp ⊢
-      intro μ hμ j
-      have hp_eq : rename (Subtype.val ∘ e.symm) q' = p := by
-        rw [← rename_rename, hren, hq]
-      have hcoeff : p.coeff (μ.mapDomain (Subtype.val ∘ e.symm)) = q'.coeff μ := by
-        rw [congrArg (fun r => r.coeff (μ.mapDomain (Subtype.val ∘ e.symm))) hp_eq.symm]
-        exact coeff_rename_mapDomain _ (Subtype.val_injective.comp e.symm.injective) q' μ
-      have hm : μ.mapDomain (Subtype.val ∘ e.symm) ∈ p.support := by
-        rw [mem_support_iff, hcoeff]
-        exact mem_support_iff.mp hμ
-      have hi := hp _ hm ((Subtype.val ∘ e.symm) j)
-      rw [Nat.card_eq_fintype_card] at hi
-      rwa [Finsupp.mapDomain_apply_of_injective
-        (Subtype.val_injective.comp e.symm.injective) μ j] at hi
+      have hp' := mem_restrictSupport_iff_degreeOf_le.mp hp
+      refine mem_restrictSupport_iff_degreeOf_le.mpr fun j => ?_
+      rw [← degreeOf_rename_of_injective (Subtype.val_injective.comp e.symm.injective) j,
+        congrArg (degreeOf ((Subtype.val ∘ e.symm) j)) hp_eq, ← Nat.card_eq_fintype_card (α := K)]
+      exact hp' _
     have hq'0 : q' = 0 := eq_zero_of_eval_eq_zero _ K q' hq'_eval hq'_mem
     have hq0 : q = 0 := by
       rw [← hren, hq'0, map_zero]

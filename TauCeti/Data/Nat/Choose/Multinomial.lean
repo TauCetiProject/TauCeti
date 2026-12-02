@@ -216,19 +216,13 @@ theorem card_filter_count_eq_multinomial {ι α : Type*} [Fintype ι] [Decidable
   · have hke := (mem_filter.mp he).2
     simp only [mem_filter]
     refine ⟨Fintype.mem_piFinset.mpr fun _ => mem_univ _, fun j _ => ?_⟩
-    rw [← congr_fun hke j]
-    exact card_bij (fun x _ => x.val)
-      (fun x hx => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hx).2⟩)
-      (fun x₁ _ x₂ _ h => Subtype.ext h) fun i hi =>
-        ⟨⟨i, mem_univ i⟩, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩, rfl⟩
+    rw [← congr_fun hke j, univ_eq_attach, filter_attach (fun i => e i = j) univ, card_map,
+      card_attach]
   · simp only [mem_filter] at he
     have hke := he.2
     simp only [mem_filter]
     refine ⟨mem_univ _, funext fun j => ?_⟩
-    rw [← hke j (mem_univ j)]
-    exact card_bij (fun i _ => ⟨i, mem_univ i⟩)
-      (fun i hi => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩)
-      (fun _ _ _ _ h => congrArg Subtype.val h) fun x hx =>
-        ⟨x.val, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hx).2⟩, rfl⟩
+    rw [← hke j (mem_univ j), univ_eq_attach]
+    simp only [filter_attach', card_map, card_attach, mem_univ, exists_true_left]
 
 end TauCeti

@@ -146,14 +146,14 @@ theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
       · simp [le_of_not_ge hd]
     · simp [hn0, Nat.one_le_iff_ne_zero.mpr hn0]
   have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
-  let f : (Fin n → Fin q) → (Fin n → Fin q) := fun e i => ⟨q - 1 - e i, by omega⟩
-  have hf : Function.Involutive f := fun e => by ext i; simp [f]; omega
+  let f : (Fin n → Fin q) → (Fin n → Fin q) := fun e i => (e i).rev
+  have hf : Function.Injective f := Fin.rev_injective.comp_left
   have hsum (e : Fin n → Fin q) :
       ∑ i : Fin n, (f e i : ℕ) = (q - 1) * n - ∑ i : Fin n, (e i : ℕ) := by
     have hadd : ∑ i : Fin n, (f e i : ℕ) + ∑ i : Fin n, (e i : ℕ) = (q - 1) * n := by
       rw [← sum_add_distrib]
       calc ∑ i : Fin n, ((f e i : ℕ) + (e i : ℕ)) = ∑ _i : Fin n, (q - 1) :=
-            sum_congr rfl fun i _ => by simp [f]; omega
+            sum_congr rfl fun i _ => by simp [f, Fin.val_rev]; omega
         _ = (q - 1) * n := by rw [sum_const, card_fin, smul_eq_mul, mul_comm]
     omega
   have huniv : q ^ n = #(univ : Finset (Fin n → Fin q)) := by simp [Fintype.card_fin]
@@ -162,7 +162,7 @@ theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
     rw [monomialCount_def, huniv, ← card_sdiff_of_subset (subset_univ _), sdiff_eq_filter]
     simp
   rw [hsub, monomialCount_def]
-  refine card_le_card_of_injOn f (fun e he => ?_) hf.injective.injOn
+  refine card_le_card_of_injOn f (fun e he => ?_) hf.injOn
   simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, not_le] at he ⊢
   rw [hsum, Nat.cast_sub (sum_fin_val_le e), Nat.cast_mul, Nat.cast_sub hq, Nat.cast_one]
   linarith

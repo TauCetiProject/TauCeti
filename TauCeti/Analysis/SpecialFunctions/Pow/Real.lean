@@ -771,34 +771,30 @@ theorem natCast_mul_rpow_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
         linarith
       rw [zero_rpow hne, mul_zero]
       exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg le_rfl _
-  let f : Fin q → Fin q := fun j ↦ ⟨q - 1 - j, by omega⟩
-  have hf : Function.Bijective f := (Function.Involutive.bijective fun j ↦ by
-    ext; simp [f]; omega)
   have hpair (j : Fin q) :
-      2 * x ^ (((q : ℝ) - 1) / 2) ≤ x ^ (j : ℕ) + x ^ (f j : ℕ) := by
-    have hsq := sq_nonneg (x ^ ((j : ℝ) / 2) - x ^ ((f j : ℝ) / 2))
-    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((f j : ℝ) / 2) = x ^ (((q : ℝ) - 1) / 2) := by
+      2 * x ^ (((q : ℝ) - 1) / 2) ≤ x ^ (j : ℕ) + x ^ (j.rev : ℕ) := by
+    have hsq := sq_nonneg (x ^ ((j : ℝ) / 2) - x ^ ((j.rev : ℝ) / 2))
+    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((j.rev : ℝ) / 2) = x ^ (((q : ℝ) - 1) / 2) := by
       rw [← rpow_add hx]
       congr 1
-      have hsum : (j : ℕ) + (f j : ℕ) = q - 1 := by simp [f]; omega
-      have hcast : (j : ℝ) + (f j : ℝ) = (q : ℝ) - 1 := by
+      have hsum : (j : ℕ) + (j.rev : ℕ) = q - 1 := by rw [Fin.val_rev]; omega
+      have hcast : (j : ℝ) + (j.rev : ℝ) = (q : ℝ) - 1 := by
         rw [← Nat.cast_add, hsum, Nat.cast_sub hq, Nat.cast_one]
       linarith
-    have hsq1 : (x ^ ((j : ℝ) / 2)) ^ 2 = x ^ (j : ℕ) := by
-      rw [← rpow_natCast (x ^ ((j : ℝ) / 2)) 2, ← rpow_mul hx.le]
-      simp [rpow_natCast]
-    have hsq2 : (x ^ ((f j : ℝ) / 2)) ^ 2 = x ^ (f j : ℕ) := by
-      rw [← rpow_natCast (x ^ ((f j : ℝ) / 2)) 2, ← rpow_mul hx.le]
-      simp [rpow_natCast]
+    have hsq_rpow (k : ℕ) : (x ^ ((k : ℝ) / 2)) ^ 2 = x ^ k := by
+      rw [← rpow_natCast (x ^ ((k : ℝ) / 2)) 2, ← rpow_mul hx.le]
+      rw [Nat.cast_ofNat, div_mul_cancel₀ _ (by norm_num), rpow_natCast]
+    have hsq1 := hsq_rpow j
+    have hsq2 := hsq_rpow j.rev
     linarith
   have h2sum : 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2)) ≤ 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
     calc 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2))
         = ∑ _j : Fin q, 2 * x ^ (((q : ℝ) - 1) / 2) := by simp; ring
-      _ ≤ ∑ j : Fin q, (x ^ (j : ℕ) + x ^ (f j : ℕ)) := Finset.sum_le_sum fun j _ ↦ hpair j
-      _ = ∑ j : Fin q, x ^ (j : ℕ) + ∑ j : Fin q, x ^ (f j : ℕ) := Finset.sum_add_distrib
+      _ ≤ ∑ j : Fin q, (x ^ (j : ℕ) + x ^ (j.rev : ℕ)) := Finset.sum_le_sum fun j _ ↦ hpair j
+      _ = ∑ j : Fin q, x ^ (j : ℕ) + ∑ j : Fin q, x ^ (j.rev : ℕ) := Finset.sum_add_distrib
       _ = 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
-          rw [Fintype.sum_bijective f hf (fun j ↦ x ^ (f j : ℕ)) (fun j ↦ x ^ (j : ℕ))
-            (fun _ ↦ rfl), two_mul]
+          rw [Fintype.sum_bijective Fin.rev Fin.rev_bijective (fun j ↦ x ^ (j.rev : ℕ))
+            (fun j ↦ x ^ (j : ℕ)) (fun _ ↦ rfl), two_mul]
   linarith
 
 end Real

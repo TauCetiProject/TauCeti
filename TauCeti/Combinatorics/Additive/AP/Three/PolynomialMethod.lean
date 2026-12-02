@@ -157,11 +157,9 @@ theorem _root_.Finset.card_filter_eval_ne_zero_le {F : Type*} [Field F] [Finite 
   rw [hBdiag, Matrix.rank_diagonal] at hBrank
   have hcard : #{a ∈ A | MvPolynomial.eval (-γ • a) P ≠ 0} =
       Fintype.card {a : A // MvPolynomial.eval (-γ • a.val) P ≠ 0} := by
-    rw [Fintype.card_subtype]
-    refine card_bij (fun a ha => (⟨a, (mem_filter.mp ha).1⟩ : A))
-      (fun a ha => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp ha).2⟩)
-      (fun _ _ _ _ h => congrArg Subtype.val h)
-      fun b hb => ⟨b.val, mem_filter.mpr ⟨b.prop, by simpa using (mem_filter.mp hb).2⟩, rfl⟩
+    rw [Fintype.card_subtype, Finset.univ_eq_attach,
+      Finset.filter_attach (fun a => MvPolynomial.eval (-γ • a) P ≠ 0) A,
+      Finset.card_map, Finset.card_attach]
   rw [hcard]
   exact hBrank
 
