@@ -218,8 +218,18 @@ end QuotientSMulTop
 
 section LiftOfLeJacobson
 
-variable {M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-  [Module.Finite R M] {J : Ideal R}
+variable {M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
+
+/-- If the classes of a family `v` in `M` are the family `w` in `M ⧸ J M`, then the image in
+`M ⧸ J M` of the `R`-span of `v` is the `R ⧸ J`-span of `w`. -/
+theorem _root_.Submodule.map_mkQ_span_eq_restrictScalars_span {v : ι → M}
+    {w : ι → M ⧸ J • (⊤ : Submodule R M)} (h : ∀ i, Submodule.Quotient.mk (v i) = w i) :
+    (Submodule.span R (Set.range v)).map (J • (⊤ : Submodule R M)).mkQ =
+      (Submodule.span (R ⧸ J) (Set.range w)).restrictScalars R := by
+  rw [Submodule.map_span, ← Set.range_comp, show (J • ⊤ : Submodule R M).mkQ ∘ v = w from funext h,
+    Submodule.restrictScalars_span R (R ⧸ J) Ideal.Quotient.mk_surjective]
+
+variable [Module.Free R M] [Module.Finite R M]
 
 /-- **Lifting a basis modulo an ideal in the Jacobson radical.** Let `J` lie in the Jacobson
 radical of `R` and let `M` be finite free over `R`. A family `v` in `M` whose classes form a basis
@@ -230,11 +240,8 @@ noncomputable def liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
   have hspan : Submodule.span R (Set.range v) = ⊤ := by
     rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top]
     refine LinearMap.surjective_of_surjective_comp_mkQ _ J hJ ?_
-    have hb : (J • ⊤ : Submodule R M).mkQ ∘ v = b := funext hv
     rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
-      Submodule.map_span, ← Set.range_comp, hb,
-      ← Submodule.restrictScalars_span R (R ⧸ J) Ideal.Quotient.mk_surjective, b.span_eq,
-      Submodule.restrictScalars_top]
+      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq, Submodule.restrictScalars_top]
   Basis.mk (v := v) (by
     rcases subsingleton_or_nontrivial (R ⧸ J) with _ | _
     · have := Ideal.subsingleton_of_le_jacobson hJ
@@ -250,10 +257,15 @@ noncomputable def liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
     hspan.ge
 
 @[simp]
+theorem coe_liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) : ⇑(liftOfLeJacobson hJ b v hv) = v := by
+  rw [liftOfLeJacobson, Basis.coe_mk]
+
 theorem liftOfLeJacobson_apply (hJ : J ≤ Ring.jacobson R)
     (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
     (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) (i : ι) : liftOfLeJacobson hJ b v hv i = v i := by
-  simp [liftOfLeJacobson]
+  rw [coe_liftOfLeJacobson]
 
 end LiftOfLeJacobson
 
