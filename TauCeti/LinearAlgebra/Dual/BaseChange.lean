@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Localization.BaseChange
@@ -40,6 +41,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `Module.Dual.baseChange_apply_one_tmul`, `Module.Dual.baseChange_apply_toAddMonoidHom_mk_one`,
   `Module.Dual.baseChange_apply_one`: the value of a base-changed functional at `1 ⊗ m`, at
   `(TensorProduct.mk ℤ A M 1).toAddMonoidHom m`, and at the unit of a base-changed algebra.
+* `LinearMap.tensorComponent_distribBaseChange`: contracting a scalar-extended tensor by a
+  base-changed functional is the scalar extension of the contraction.
 * `AddMonoidHom.apply_liftBaseChangeSemilinear_baseChange`: compatibility between a semilinear
   extension of `f : X →+ V` and the base change of an integral linear form agreeing with a linear
   form on `f(X)`.
@@ -180,6 +183,18 @@ theorem _root_.Module.Dual.baseChange_rTensor {B : Type*} [CommSemiring B] [Alge
   | tmul a m =>
     simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R A B]
   | add v w hv hw => simp only [map_add, hv, hw]
+
+/-- Contracting a scalar-extended tensor by a scalar-extended functional is the scalar extension
+of the contraction. -/
+@[simp]
+theorem _root_.LinearMap.tensorComponent_distribBaseChange {N : Type*} [AddCommMonoid N]
+    [Module R N] (φ : Module.Dual R N) (a : A) (z : M ⊗[R] N) :
+    LinearMap.tensorComponent (Module.Dual.baseChange A φ)
+        (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N (a ⊗ₜ[R] z)) =
+      a ⊗ₜ[R] LinearMap.tensorComponent φ z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => simp [TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
 
 /-- The base change of a functional `φ` on an `R`-algebra `S` takes the unit of `A ⊗[R] S` to
 the image of `φ 1` in `A`. -/

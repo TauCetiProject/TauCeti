@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Contraction
-public import Mathlib.LinearAlgebra.Dual.BaseChange
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The range of `dualTensorHom`
@@ -25,9 +23,6 @@ the rank-one forms is `dualTensorHom_tmul_eq_smulRight`. This gives an induction
 The file also records how evaluating dual factors interacts with rearranging a fourfold tensor
 product: `TensorProduct.map_lTensor_eval_tensorTensorTensorComm_tmul` evaluates the dual factors
 of `tensorTensorTensorComm ((a ⊗ b) ⊗ ψ)` at `x` and `y`, giving `dualDistrib ψ (x ⊗ y) • (a ⊗ b)`.
-Contraction by a functional is compatible with extension of scalars:
-`LinearMap.tensorComponent_distribBaseChange` contracts a scalar-extended tensor by a
-scalar-extended functional.
 -/
 
 public section
@@ -82,23 +77,6 @@ theorem induction_on_smulRight {P : (M →ₗ[R] N) → Prop} (f : M →ₗ[R] N
     rw [← LinearEquiv.coe_coe, toLinearMap_dualTensorHomEquiv, dualTensorHom_tmul_eq_smulRight]
     exact smulRight φ n
   | add x y hx hy => simpa using add _ _ hx hy
-
-end LinearMap
-
-namespace LinearMap
-
-/-- Contracting a scalar-extended tensor by a scalar-extended functional is the scalar extension
-of the contraction. -/
-@[simp]
-theorem tensorComponent_distribBaseChange {K L M N : Type*} [CommSemiring K] [CommSemiring L]
-    [Algebra K L] [AddCommMonoid M] [Module K M] [AddCommMonoid N] [Module K N]
-    (φ : Dual K N) (a : L) (z : M ⊗[K] N) :
-    tensorComponent (Dual.baseChange L φ)
-        (AlgebraTensorModule.distribBaseChange K L M N (a ⊗ₜ[K] z)) =
-      a ⊗ₜ[K] tensorComponent φ z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul m n => simp [tmul_smul, smul_tmul']
-  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
 
 end LinearMap
 
