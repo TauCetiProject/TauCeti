@@ -31,9 +31,15 @@ def closedBall (x : X) {r : ℝ} (hr : r ≠ 0) : CompactOpens X :=
   ⟨⟨Metric.closedBall x r, isCompact_closedBall x r⟩, IsUltrametricDist.isOpen_closedBall x hr⟩
 
 /-- The underlying set of `TopologicalSpace.CompactOpens.closedBall x hr` is `closedBall x r`. -/
-@[simp]
+@[simp, norm_cast]
 theorem coe_closedBall (x : X) {r : ℝ} (hr : r ≠ 0) :
-    (closedBall x hr : Set X) = Metric.closedBall x r := by
-  rw [closedBall, coe_mk, Compacts.coe_mk]
+    (closedBall x hr : Set X) = Metric.closedBall x r :=
+  (rfl)
+
+/-- Membership in `TopologicalSpace.CompactOpens.closedBall x hr` reduces to `dist y x ≤ r`. -/
+@[simp]
+theorem mem_closedBall {x y : X} {r : ℝ} {hr : r ≠ 0} :
+    y ∈ closedBall x hr ↔ dist y x ≤ r :=
+  Metric.mem_closedBall
 
 end TopologicalSpace.CompactOpens
