@@ -74,6 +74,8 @@ restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to
   `Γ`-invariant map is `q ∘ ρ(g)`.
 * `HeckeCoset.invariantsHecke_apply` and `HeckeCoset.invariantsHecke_eq_sum_of_isCosetSystem`:
   the sum formulas on invariants using canonical or arbitrary left coset representatives.
+* `HeckeCoset.invariantsHecke_map`: equivariance of `invariantsHecke` under the maps induced by
+  representation morphisms on subgroup invariants, using Mathlib’s `Rep.invariantsFunctor`.
 
 ## References
 
@@ -95,7 +97,7 @@ namespace HeckeCoset
 
 section Invariants
 
-open Representation
+open Representation CategoryTheory
 
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
   {Δ : Submonoid G} {Γ₁ Γ₂ : Subgroup G}
@@ -114,14 +116,8 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
       have hleft (k : Γ₁) (x : G) : (1 : Γ₁ →* R) k * f (k * x) = f x := by
         rw [MonoidHom.one_apply, one_mul]
         exact indicator_doubleCoset_mul_left (D.rep : G) x k.property
-      have h := Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)
-      have hrange := (Subgroup.isCosetSystem_iff_injective_and_range_eq.mp h).2
-      have hfin : (Function.support fun q : G ⧸ Γ₂ ↦ f q.out).Finite := by
-        refine (Set.finite_range (fun i : DecompQuotient Γ₁ Γ₂ (D.rep : G) ↦
-          (((i.out : G) * D.rep : G) : G ⧸ Γ₂))).subset ?_
-        intro q hq
-        rw [hrange]
-        exact ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
+      have hfin : (Function.support fun q : G ⧸ Γ₂ ↦ f q.out).Finite :=
+        (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1
       have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 := by
         simpa only [weightSpace_one] using v.property
       rw [← weightSpace_one (ρ.comp Γ₁.subtype)]
@@ -157,6 +153,22 @@ theorem invariantsHecke_apply [Fintype (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
     (D.invariantsHecke ρ v : V) =
       ∑ i : DecompQuotient Γ₁ Γ₂ (D.rep : G), ρ ((i.out : G) * D.rep) (v : V) :=
   D.invariantsHecke_eq_sum_of_isCosetSystem ρ (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ _) v
+
+/-- A morphism `f` of representations induces maps on the invariants for `Γ₂` and `Γ₁`
+that commute with `invariantsHecke` for a double coset of finite left coset index. -/
+theorem invariantsHecke_map [Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
+    {A B : Rep R G} (f : A ⟶ B) :
+    ((Rep.invariantsFunctor R Γ₁).map ((Rep.resFunctor Γ₁.subtype).map f)).hom ∘ₗ
+        D.invariantsHecke A.ρ =
+      D.invariantsHecke B.ρ ∘ₗ
+        ((Rep.invariantsFunctor R Γ₂).map ((Rep.resFunctor Γ₂.subtype).map f)).hom := by
+  apply LinearMap.ext
+  intro v
+  apply Subtype.ext
+  have hfin : (Function.support fun q : G ⧸ Γ₂ ↦
+      (doubleCoset (D.rep : G) Γ₁ Γ₂).indicator (1 : G → R) q.out).Finite :=
+    (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1
+  exact heckeOperator_apply_map hfin f.hom.toLinearMap (fun g _ ↦ Rep.hom_comm_apply f g) (v : A)
 
 end Invariants
 
