@@ -185,10 +185,7 @@ theorem length_quotient_range_smul_pow_prime_pow_sub_one_le [Module.Finite R M]
   have hn' : LinearMap.range ((a • g - 1) ^ n) ≤ I • ⊤ := by
     apply (I.endMapQuot_eq_zero_iff M).mp
     simpa only [map_pow, map_sub, map_one, heq] using (I.endMapQuot_eq_zero_iff M).mpr hn
-  have hpow (j : ℕ) : (a • g) ^ j = a ^ j • g ^ j := by
-    rw [Algebra.smul_def, (Algebra.commute_algebraMap_left a g).mul_pow, ← map_pow,
-      ← Algebra.smul_def]
-  rw [← hpow (p ^ m), ← hpow (p ^ k)]
+  rw [← smul_pow, ← smul_pow]
   exact (a • g).length_quotient_range_pow_prime_pow_sub_one_le hp hpR ⟨n, hn'⟩ hr hk
 
 end Module.End

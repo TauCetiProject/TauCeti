@@ -56,9 +56,9 @@ theorem exists_twist_centers_length_quotient_range_le_all_layers (g : End ℤ_[p
   rw [← pow_mul, ← pow_mul] at hstep
   refine hstep.trans ((add_le_add_left (hs e) _).trans_eq ?_)
   have hm : max m k = k + (m - k) := by omega
-  simp only [hm, Nat.cast_add, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const,
-    ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ac_rfl
+  simp only [hm, Nat.cast_add, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul]
+  ring
 
 /-- For a fixed twist cutoff `Z`, at most `#ι` positive exponents up to `Z` are exceptional.
 Away from them, the length bound is logarithmic in `Z` with the same exceptional set at every
