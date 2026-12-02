@@ -6,32 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.DistinctTriples
-public import TauCeti.Topology.Algebra.GroupAction.Transitive
+public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
 public import TauCeti.Topology.Compactification.OnePoint.Stabilizer
-import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
 /-!
 # Point stabilizers and orbit maps of the Möbius action
 
-Over an algebraically closed proper normed field `𝕜`, such as `ℂ`, the subgroup of `PSL(2, 𝕜)`
-fixing `∞` is the affine group of the line, the maps `z ↦ a * z + b` with `a ≠ 0`
+Over a proper nontrivially normed field `𝕜`, the orbit maps `g ↦ g • x` of the Möbius action of
+`PSL(2, 𝕜)` on the projective line `OnePoint 𝕜` are locally trivial with the stabilizers as
+fibres. Over an algebraically closed such field, such as `ℂ`, the subgroup of `PSL(2, 𝕜)` fixing
+`∞` is the affine group of the line, the maps `z ↦ a * z + b` with `a ≠ 0`
 (`OnePoint.pslStabilizerInftyEquiv`), and the subgroup fixing `0` and `∞` is the group `𝕜ˣ` of
 dilations `z ↦ a * z` (`OnePoint.pslFixingZeroInftyEquiv`). This file shows that these algebraic
 identifications are also topological, for the subspace topologies of the stabilizers in
-`PSL(2, 𝕜)`, with its quotient topology from `SL(2, 𝕜)`, and the topology of `𝕜ˣ` as a unit group,
-and that the orbit maps `g ↦ g • x` are locally trivial with these stabilizers as fibres.
+`PSL(2, 𝕜)`, with its quotient topology from `SL(2, 𝕜)`, and the topology of `𝕜ˣ` as a unit group.
 
+* For distinct points `x` and `y`, the orbit map `g ↦ g • x` is trivial over the complement of `y`,
+  with fibre the stabilizer of `x` (`OnePoint.pslOrbitMapTrivialization`), equivariantly for the
+  right action of the stabilizer (`OnePoint.pslOrbitMapTrivialization_apply_mul`). It is the chart
+  `TauCeti.orbitMapTrivialization` of the section `p ↦ h τ_c h⁻¹`, where `h` carries `0` and `∞`
+  to `x` and `y` and `τ_c` is the translation by the finite point `c = h⁻¹ • p`. Every point of the
+  projective line lies in the complement of some other point, so these charts cover the orbit map.
 * The stabilizer of `∞` is homeomorphic to `𝕜 × 𝕜ˣ` by the coefficients `(b, a)` of
   `z ↦ a * z + b` (`OnePoint.pslStabilizerInftyHomeomorph`). The group law becomes that of the
   semidirect product `𝕜 ⋊ 𝕜ˣ`, `(b, a) * (b', a') = (b + a * b', a * a')`
   (`OnePoint.pslStabilizerInftyHomeomorph_mul`).
 * The subgroup fixing `0` and `∞` is isomorphic to `𝕜ˣ` as a topological group
   (`OnePoint.pslFixingZeroInftyContinuousMulEquiv`).
-* For distinct points `x` and `y`, the orbit map `g ↦ g • x` is trivial over the complement of `y`:
-  the elements with `g • x ≠ y` are homeomorphic to the product of that complement with the
-  stabilizer of `x`, equivariantly for the right action of the stabilizer
-  (`OnePoint.pslOrbitTrivialization`). The section used is `p ↦ h τ_c h⁻¹`, where `h` carries `0`
-  and `∞` to `x` and `y` and `τ_c` is the translation by the finite point `c = h⁻¹ • p`.
 
 The coefficients depend continuously on the transformation, because `a * z + b` is its value at `z`
 and the Möbius action is jointly continuous (`OnePoint.instContinuousSMulPSL`), while the inclusion
@@ -50,12 +53,12 @@ and two marked points.
 
 ## Main declarations
 
+* `OnePoint.pslOrbitMapTrivialization`: the trivialization of the orbit map of `x` over the
+  complement of `y`.
 * `OnePoint.pslStabilizerInftyHomeomorph`: the stabilizer of `∞` in `PSL(2, 𝕜)` is homeomorphic to
   `𝕜 × 𝕜ˣ`.
 * `OnePoint.pslFixingZeroInftyContinuousMulEquiv`: the subgroup of `PSL(2, 𝕜)` fixing `0` and `∞`
   is isomorphic to `𝕜ˣ` as a topological group.
-* `OnePoint.pslOrbitTrivialization`: the trivialization of the orbit map of `x` over the complement
-  of `y`.
 
 ## References
 
@@ -76,61 +79,116 @@ open Matrix
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- The point of `X` underlying a finite point of `OnePoint X`. -/
-private noncomputable def finitePart {X : Type*} {p : OnePoint X} (hp : p ≠ ∞) : X :=
-  (ne_infty_iff_exists.1 hp).choose
-
-private theorem coe_finitePart {X : Type*} {p : OnePoint X} (hp : p ≠ ∞) :
-    ((finitePart hp : X) : OnePoint X) = p :=
-  (ne_infty_iff_exists.1 hp).choose_spec
-
 /-- A family of points of the projective line that are never `∞` is continuous with values in `𝕜`
 exactly when it is continuous with values in `OnePoint 𝕜`. -/
 private theorem continuous_of_continuous_coe {X : Type*} [TopologicalSpace X] {f : X → 𝕜}
     (hf : Continuous fun x ↦ (f x : OnePoint 𝕜)) : Continuous f :=
   isOpenEmbedding_coe.isEmbedding.continuous_iff.2 hf
 
-/-- The affine map `z ↦ a * z + b` of the line. -/
-private noncomputable def affineOfCoeffs (p : 𝕜 × 𝕜ˣ) : 𝕜 ≃ᵃ[𝕜] 𝕜 :=
-  AffineEquiv.constVAdd 𝕜 𝕜 p.1 * AffineEquiv.homothetyUnitsMulHom 0 p.2
+/-- The point of `𝕜` underlying a finite point of `OnePoint 𝕜`, extended by `0` at `∞`. -/
+private def finiteCoord (p : OnePoint 𝕜) : 𝕜 :=
+  p.elim 0 id
 
-private theorem affineOfCoeffs_apply (p : 𝕜 × 𝕜ˣ) (z : 𝕜) :
-    affineOfCoeffs p z = p.2 * z + p.1 := by
-  rw [affineOfCoeffs, AffineEquiv.coe_mul, Function.comp_apply,
-    AffineEquiv.homothetyUnitsMulHom_apply_ring]
-  simp [add_comm]
+private theorem coe_finiteCoord {p : OnePoint 𝕜} (hp : p ≠ ∞) :
+    ((finiteCoord p : 𝕜) : OnePoint 𝕜) = p := by
+  obtain ⟨z, rfl⟩ := ne_infty_iff_exists.1 hp
+  simp [finiteCoord]
 
-/-- The coefficients `(b, a)` of an affine map `z ↦ a * z + b` of the line. -/
-private noncomputable def coeffsOfAffine (φ : 𝕜 ≃ᵃ[𝕜] 𝕜) : 𝕜 × 𝕜ˣ :=
-  (φ 0, φ.isUnit_linear_one.unit)
-
-/-- An affine map of the line is determined by its coefficients. -/
-private noncomputable def affineEquivCoeffs : (𝕜 ≃ᵃ[𝕜] 𝕜) ≃ 𝕜 × 𝕜ˣ where
-  toFun := coeffsOfAffine
-  invFun := affineOfCoeffs
-  left_inv φ := by
-    ext z
-    rw [affineOfCoeffs_apply, AffineEquiv.apply_eq_linear_one_mul_add φ z]
-    rfl
-  right_inv p := by
-    have h1 := AffineEquiv.apply_eq_linear_one_mul_add (affineOfCoeffs p) 1
-    rw [affineOfCoeffs_apply, affineOfCoeffs_apply, mul_zero, zero_add, mul_one, mul_one,
-      add_left_inj] at h1
-    refine Prod.ext ?_ (Units.ext ?_)
-    · simp [coeffsOfAffine, affineOfCoeffs_apply]
-    · simp [coeffsOfAffine, ← h1]
-
-variable [IsAlgClosed 𝕜]
-
-/-- Every unit of an algebraically closed field is a square. -/
-private theorem exists_sq_eq_units (r : 𝕜ˣ) : ∃ k : 𝕜ˣ, k ^ 2 = r := by
-  obtain ⟨k, hk⟩ := IsAlgClosed.isSquare (r : 𝕜)
-  have hk0 : k ≠ 0 := by
-    rintro rfl
-    simp at hk
-  exact ⟨Units.mk0 k hk0, Units.ext (by simp [hk, sq])⟩
+/-- The finite coordinate is continuous away from `∞`, where it inverts the open embedding of `𝕜`
+in `OnePoint 𝕜`. -/
+private theorem continuousOn_finiteCoord : ContinuousOn (finiteCoord (𝕜 := 𝕜)) {∞}ᶜ := by
+  intro p hp
+  obtain ⟨z, rfl⟩ := ne_infty_iff_exists.1 hp
+  exact ((isOpenEmbedding_coe.continuousAt_iff (g := finiteCoord)).1
+    continuousAt_id).continuousWithinAt
 
 variable [DecidableEq 𝕜]
+
+/-- Some element of `PSL(2, 𝕜)` carries `0` to `x` and `∞` to `y`, for distinct `x` and `y`: the
+class of a matrix of determinant one doing so. -/
+private theorem exists_psl_smul_zero_infty_eq {x y : OnePoint 𝕜} (hxy : x ≠ y) :
+    ∃ h : PSL(2, 𝕜), h • ((0 : 𝕜) : OnePoint 𝕜) = x ∧ h • (∞ : OnePoint 𝕜) = y := by
+  obtain ⟨g, hdet, h0, hinf⟩ := exists_smul_zero_infty_eq hxy
+  let A : SL(2, 𝕜) := ⟨g, hdet⟩
+  have hA : (A : GL (Fin 2) 𝕜) = g := Units.ext rfl
+  exact ⟨A, by rw [pslMk_smul, hA, h0], by rw [pslMk_smul, hA, hinf]⟩
+
+/-! ### The orbit maps -/
+
+section OrbitMap
+
+variable {x y : OnePoint 𝕜}
+
+/-- The element of `PSL(2, 𝕜)` normalizing `x` and `y` to `0` and `∞`, chosen once. -/
+private noncomputable def normalizer (hxy : x ≠ y) : PSL(2, 𝕜) :=
+  (exists_psl_smul_zero_infty_eq hxy).choose
+
+private theorem normalizer_smul_zero (hxy : x ≠ y) :
+    normalizer hxy • ((0 : 𝕜) : OnePoint 𝕜) = x :=
+  (exists_psl_smul_zero_infty_eq hxy).choose_spec.1
+
+private theorem normalizer_smul_infty (hxy : x ≠ y) : normalizer hxy • (∞ : OnePoint 𝕜) = y :=
+  (exists_psl_smul_zero_infty_eq hxy).choose_spec.2
+
+private theorem normalizer_inv_smul_ne_infty (hxy : x ≠ y) {p : OnePoint 𝕜} (hp : p ≠ y) :
+    (normalizer hxy)⁻¹ • p ≠ ∞ := by
+  rwa [Ne, inv_smul_eq_iff, normalizer_smul_infty]
+
+/-- A section of the orbit map `g ↦ g • x` over the complement of `y`: the conjugate by the
+normalizer of the translation by the finite point `normalizer⁻¹ • p`. -/
+private noncomputable def orbitSection (hxy : x ≠ y) (p : OnePoint 𝕜) : PSL(2, 𝕜) :=
+  normalizer hxy *
+    ProjectiveSpecialLinearGroup.upperRightHom (finiteCoord ((normalizer hxy)⁻¹ • p)) *
+      (normalizer hxy)⁻¹
+
+private theorem orbitSection_smul (hxy : x ≠ y) {p : OnePoint 𝕜}
+    (hp : p ∈ ({y}ᶜ : Set (OnePoint 𝕜))) :
+    orbitSection hxy p • x = p := by
+  simp [orbitSection, mul_smul, inv_smul_eq_iff.2 (normalizer_smul_zero hxy).symm,
+    coe_finiteCoord (normalizer_inv_smul_ne_infty hxy hp)]
+
+variable [ProperSpace 𝕜]
+
+private theorem continuousOn_orbitSection (hxy : x ≠ y) :
+    ContinuousOn (orbitSection hxy) {y}ᶜ := by
+  have hfin : ContinuousOn (fun p ↦ finiteCoord ((normalizer hxy)⁻¹ • p)) {y}ᶜ :=
+    continuousOn_finiteCoord.comp (continuous_const_smul _).continuousOn
+      fun _ hp ↦ normalizer_inv_smul_ne_infty hxy hp
+  exact (continuousOn_const.mul
+    (ProjectiveSpecialLinearGroup.continuous_upperRightHom.comp_continuousOn hfin)).mul
+      continuousOn_const
+
+/-- **The orbit map of the Möbius action is trivial over the complement of a point.** For distinct
+points `x` and `y` of the projective line, the orbit map `g ↦ g • x` of `PSL(2, 𝕜)` is trivial over
+the complement of `y`, with fibre the stabilizer of `x`. This is the chart
+`TauCeti.orbitMapTrivialization` of a continuous section `s` of the orbit map over the complement
+of `y`: it sends `g` to `(g • x, s(g • x)⁻¹ * g)`, and is equivariant for the right action of the
+stabilizer (`OnePoint.pslOrbitMapTrivialization_apply_mul`). Every point of the projective line
+lies in the complement of some other point, so these trivializations cover the orbit map. -/
+noncomputable def pslOrbitMapTrivialization (hxy : x ≠ y) :
+    Bundle.Trivialization (stabilizer PSL(2, 𝕜) x) fun g : PSL(2, 𝕜) ↦ g • x :=
+  TauCeti.orbitMapTrivialization x (continuous_id.smul continuous_const) ({y}ᶜ : Set (OnePoint 𝕜))
+    isOpen_compl_singleton (orbitSection hxy) (continuousOn_orbitSection hxy)
+    fun _ hp ↦ orbitSection_smul hxy hp
+
+/-- The base of `OnePoint.pslOrbitMapTrivialization` is the complement of `y`. -/
+@[simp]
+theorem pslOrbitMapTrivialization_baseSet (hxy : x ≠ y) :
+    (pslOrbitMapTrivialization hxy).baseSet = ({y}ᶜ : Set (OnePoint 𝕜)) :=
+  TauCeti.orbitMapTrivialization_baseSet
+
+/-- **Equivariance of `OnePoint.pslOrbitMapTrivialization`** for the right action of the
+stabilizer of `x`: multiplying an element on the right by `k` multiplies its fibre coordinate by
+`k`. -/
+theorem pslOrbitMapTrivialization_apply_mul (hxy : x ≠ y) {g : PSL(2, 𝕜)} (hg : g • x ≠ y)
+    (k : stabilizer PSL(2, 𝕜) x) :
+    pslOrbitMapTrivialization hxy (g * k) =
+      ((pslOrbitMapTrivialization hxy g).1, (pslOrbitMapTrivialization hxy g).2 * k) :=
+  TauCeti.orbitMapTrivialization_apply_mul (Set.mem_compl_singleton_iff.2 hg) k
+
+end OrbitMap
+
+variable [IsAlgClosed 𝕜]
 
 /-! ### The stabilizer of `∞` -/
 
@@ -139,12 +197,13 @@ variable (𝕜) in
 equivalence. -/
 private noncomputable def stabilizerInftyCoeffs :
     stabilizer PSL(2, 𝕜) (∞ : OnePoint 𝕜) ≃ 𝕜 × 𝕜ˣ :=
-  (pslStabilizerInftyEquiv exists_sq_eq_units).toEquiv.trans affineEquivCoeffs
+  (pslStabilizerInftyEquiv TauCeti.IsAlgClosed.exists_sq_eq_units).toEquiv.trans
+    AffineEquiv.equivProdUnits
 
 private theorem stabilizerInftyCoeffs_symm_smul_coe (p : 𝕜 × 𝕜ˣ) (z : 𝕜) :
     ((stabilizerInftyCoeffs 𝕜).symm p : PSL(2, 𝕜)) • (z : OnePoint 𝕜) =
       ((p.2 * z + p.1 : 𝕜) : OnePoint 𝕜) := by
-  simp [stabilizerInftyCoeffs, affineEquivCoeffs, affineOfCoeffs_apply]
+  simp [stabilizerInftyCoeffs]
 
 private theorem stabilizerInftyCoeffs_smul_coe (g : stabilizer PSL(2, 𝕜) (∞ : OnePoint 𝕜))
     (z : 𝕜) :
@@ -162,6 +221,21 @@ private theorem continuous_coe_smul {S : Subgroup PSL(2, 𝕜)} (x : OnePoint �
     Continuous fun g : S ↦ (g : PSL(2, 𝕜)) • x :=
   continuous_subtypeVal.smul continuous_const
 
+/-- **Continuity through the triple `(0, 1, ∞)`.** A family of elements of `PSL(2, 𝕜)` fixing `∞`
+and carrying `0` and `1` to continuously moving finite points is continuous. -/
+private theorem continuous_of_smul_zero_one {X : Type*} [TopologicalSpace X] {s : X → PSL(2, 𝕜)}
+    {b c : X → 𝕜} (hb : Continuous b) (hc : Continuous c)
+    (h0 : ∀ t, s t • ((0 : 𝕜) : OnePoint 𝕜) = b t) (h1 : ∀ t, s t • ((1 : 𝕜) : OnePoint 𝕜) = c t)
+    (hinf : ∀ t, s t • (∞ : OnePoint 𝕜) = ∞) : Continuous s := by
+  refine continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples 𝕜)
+    (p := fun t ↦ ![(b t : OnePoint 𝕜), (c t : OnePoint 𝕜), ∞]) (continuous_pi fun i ↦ ?_)
+    fun t i ↦ ?_
+  · fin_cases i
+    · exact continuous_coe.comp hb
+    · exact continuous_coe.comp hc
+    · exact continuous_const
+  · fin_cases i <;> simp [h0, h1, hinf]
+
 /-- The coefficients of an element of the stabilizer of `∞` depend continuously on it. -/
 private theorem continuous_stabilizerInftyCoeffs : Continuous (stabilizerInftyCoeffs 𝕜) := by
   -- The value `a * z + b` at `z` of the transformation depends continuously on it.
@@ -178,19 +252,15 @@ private theorem continuous_stabilizerInftyCoeffs : Continuous (stabilizerInftyCo
 
 /-- The element of the stabilizer of `∞` with given coefficients depends continuously on them. -/
 private theorem continuous_stabilizerInftyCoeffs_symm :
-    Continuous (stabilizerInftyCoeffs 𝕜).symm := by
+    Continuous (stabilizerInftyCoeffs 𝕜).symm :=
   -- It is the transformation carrying `(0, 1, ∞)` to `(b, a + b, ∞)`.
-  refine Continuous.subtype_mk (continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples 𝕜)
-    (s := fun p ↦ ((stabilizerInftyCoeffs 𝕜).symm p : PSL(2, 𝕜)))
-    (p := fun p : 𝕜 × 𝕜ˣ ↦ ![(p.1 : OnePoint 𝕜), ((p.2 + p.1 : 𝕜) : OnePoint 𝕜), ∞])
-    ?_ fun p i ↦ ?_) _
-  · refine continuous_pi fun i ↦ ?_
-    fin_cases i
-    · exact continuous_coe.comp continuous_fst
-    · exact continuous_coe.comp ((Units.continuous_val.comp continuous_snd).add continuous_fst)
-    · exact continuous_const
-  · have hinf := mem_stabilizer_iff.1 ((stabilizerInftyCoeffs 𝕜).symm p).property
-    fin_cases i <;> simp [stabilizerInftyCoeffs_symm_smul_coe, hinf]
+  Continuous.subtype_mk (continuous_of_smul_zero_one
+    (s := fun p ↦ ((stabilizerInftyCoeffs 𝕜).symm p : PSL(2, 𝕜))) (b := Prod.fst)
+    (c := fun p : 𝕜 × 𝕜ˣ ↦ p.2 + p.1) continuous_fst
+    ((Units.continuous_val.comp continuous_snd).add continuous_fst)
+    (fun p ↦ by simp [stabilizerInftyCoeffs_symm_smul_coe])
+    (fun p ↦ by simp [stabilizerInftyCoeffs_symm_smul_coe])
+    fun p ↦ mem_stabilizer_iff.1 ((stabilizerInftyCoeffs 𝕜).symm p).property) _
 
 variable (𝕜) in
 /-- **The stabilizer of `∞` in `PSL(2, 𝕜)` is homeomorphic to `𝕜 × 𝕜ˣ`**, over an algebraically
@@ -274,7 +344,7 @@ theorem pslStabilizerInftyHomeomorph_one :
 
 /-- The dilation factor of an element fixing `0` and `∞` depends continuously on it. -/
 private theorem continuous_pslFixingZeroInftyEquiv :
-    Continuous (pslFixingZeroInftyEquiv (K := 𝕜) exists_sq_eq_units) :=
+    Continuous (pslFixingZeroInftyEquiv (K := 𝕜) TauCeti.IsAlgClosed.exists_sq_eq_units) :=
   -- The dilation factor is the image of `1`.
   Units.isEmbedding_val₀.continuous_iff.2 <| continuous_of_continuous_coe <|
     (continuous_coe_smul _).congr fun g ↦ by
@@ -282,20 +352,16 @@ private theorem continuous_pslFixingZeroInftyEquiv :
 
 /-- The dilation with a given factor depends continuously on it. -/
 private theorem continuous_pslFixingZeroInftyEquiv_symm :
-    Continuous (pslFixingZeroInftyEquiv (K := 𝕜) exists_sq_eq_units).symm := by
+    Continuous (pslFixingZeroInftyEquiv (K := 𝕜) TauCeti.IsAlgClosed.exists_sq_eq_units).symm := by
+  have hfix (a : 𝕜ˣ) := (mem_fixingSubgroup_iff PSL(2, 𝕜)).1
+    ((pslFixingZeroInftyEquiv (K := 𝕜) TauCeti.IsAlgClosed.exists_sq_eq_units).symm a).property
   -- It is the transformation carrying `(0, 1, ∞)` to `(0, a, ∞)`.
-  refine Continuous.subtype_mk (continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples 𝕜)
-    (s := fun a ↦ ((pslFixingZeroInftyEquiv exists_sq_eq_units).symm a : PSL(2, 𝕜)))
-    (p := fun a : 𝕜ˣ ↦ ![((0 : 𝕜) : OnePoint 𝕜), ((a : 𝕜) : OnePoint 𝕜), ∞])
-    ?_ fun a i ↦ ?_) _
-  · refine continuous_pi fun i ↦ ?_
-    fin_cases i
-    · exact continuous_const
-    · exact continuous_coe.comp Units.continuous_val
-    · exact continuous_const
-  · have hfix := ((pslFixingZeroInftyEquiv (K := 𝕜) exists_sq_eq_units).symm a).property
-    rw [mem_fixingSubgroup_iff] at hfix
-    fin_cases i <;> simp [hfix]
+  exact Continuous.subtype_mk (continuous_of_smul_zero_one
+    (s := fun a ↦
+      ((pslFixingZeroInftyEquiv TauCeti.IsAlgClosed.exists_sq_eq_units).symm a : PSL(2, 𝕜)))
+    (b := fun _ ↦ 0) (c := fun a : 𝕜ˣ ↦ a) continuous_const Units.continuous_val
+    (fun a ↦ hfix a _ (by simp)) (fun a ↦ by simp)
+    fun a ↦ hfix a _ (by simp)) _
 
 variable (𝕜) in
 /-- **The subgroup of `PSL(2, 𝕜)` fixing `0` and `∞` is isomorphic to `𝕜ˣ` as a topological
@@ -305,7 +371,7 @@ group**, over an algebraically closed proper normed field such as `ℂ`. An elem
 `OnePoint.pslFixingZeroInftyEquiv`. -/
 noncomputable def pslFixingZeroInftyContinuousMulEquiv :
     fixingSubgroup PSL(2, 𝕜) {((0 : 𝕜) : OnePoint 𝕜), ∞} ≃ₜ* 𝕜ˣ where
-  toMulEquiv := pslFixingZeroInftyEquiv exists_sq_eq_units
+  toMulEquiv := pslFixingZeroInftyEquiv TauCeti.IsAlgClosed.exists_sq_eq_units
   continuous_toFun := continuous_pslFixingZeroInftyEquiv
   continuous_invFun := continuous_pslFixingZeroInftyEquiv_symm
 
@@ -339,137 +405,5 @@ theorem toMulEquiv_pslFixingZeroInftyContinuousMulEquiv (hK : ∀ r : 𝕜ˣ, �
     (pslFixingZeroInftyContinuousMulEquiv 𝕜).toMulEquiv = pslFixingZeroInftyEquiv hK :=
   (rfl)
 
-
-/-! ### The orbit maps -/
-
-omit [ProperSpace 𝕜] in
-/-- Some element of `PSL(2, 𝕜)` carries `0` to `x` and `∞` to `y`, for distinct `x` and `y`. -/
-private theorem exists_psl_smul_zero_infty_eq {x y : OnePoint 𝕜} (hxy : x ≠ y) :
-    ∃ h : PSL(2, 𝕜), h • ((0 : 𝕜) : OnePoint 𝕜) = x ∧ h • (∞ : OnePoint 𝕜) = y :=
-  MulAction.is_two_pretransitive_iff.mp
-    (MulAction.isMultiplyPretransitive_of_le' (n := 3) (by norm_num) (by simp))
-    (coe_ne_infty (0 : 𝕜)) hxy
-
-/-- The translation `z ↦ z + c`, as an element of `PSL(2, 𝕜)`. -/
-private noncomputable def translation (c : 𝕜) : PSL(2, 𝕜) :=
-  (pslStabilizerInftyHomeomorph 𝕜).symm (c, 1)
-
-private theorem continuous_translation : Continuous (translation (𝕜 := 𝕜)) :=
-  continuous_subtypeVal.comp
-    ((pslStabilizerInftyHomeomorph 𝕜).symm.continuous.comp (continuous_id.prodMk continuous_const))
-
-variable {x y : OnePoint 𝕜}
-
-/-- The element of `PSL(2, 𝕜)` normalizing `x` and `y` to `0` and `∞`, chosen once. -/
-private noncomputable def normalizer (hxy : x ≠ y) : PSL(2, 𝕜) :=
-  (exists_psl_smul_zero_infty_eq hxy).choose
-
-omit [ProperSpace 𝕜] in
-private theorem normalizer_smul_zero (hxy : x ≠ y) :
-    normalizer hxy • ((0 : 𝕜) : OnePoint 𝕜) = x :=
-  (exists_psl_smul_zero_infty_eq hxy).choose_spec.1
-
-omit [ProperSpace 𝕜] in
-private theorem normalizer_smul_infty (hxy : x ≠ y) : normalizer hxy • (∞ : OnePoint 𝕜) = y :=
-  (exists_psl_smul_zero_infty_eq hxy).choose_spec.2
-
-omit [ProperSpace 𝕜] in
-private theorem normalizer_inv_smul_ne_infty (hxy : x ≠ y) {p : OnePoint 𝕜} (hp : p ≠ y) :
-    (normalizer hxy)⁻¹ • p ≠ ∞ := by
-  rwa [Ne, inv_smul_eq_iff, normalizer_smul_infty]
-
-/-- A continuous section over the complement of `y` of the orbit map `g ↦ g • x`: the conjugate by
-the normalizer of the translation by the finite point `normalizer⁻¹ • p`. -/
-private noncomputable def orbitSection (hxy : x ≠ y) (p : {p : OnePoint 𝕜 // p ≠ y}) :
-    PSL(2, 𝕜) :=
-  normalizer hxy * translation (finitePart (normalizer_inv_smul_ne_infty hxy p.property)) *
-    (normalizer hxy)⁻¹
-
-private theorem orbitSection_smul (hxy : x ≠ y) (p : {p : OnePoint 𝕜 // p ≠ y}) :
-    orbitSection hxy p • x = p := by
-  rw [orbitSection, mul_smul, mul_smul, inv_smul_eq_iff.2 (normalizer_smul_zero hxy).symm,
-    translation,
-    pslStabilizerInftyHomeomorph_symm_smul_coe, Units.val_one, one_mul, zero_add, coe_finitePart,
-    ← mul_smul, mul_inv_cancel, one_smul]
-
-private theorem continuous_orbitSection (hxy : x ≠ y) : Continuous (orbitSection hxy) := by
-  have hfin : Continuous fun p : {p : OnePoint 𝕜 // p ≠ y} ↦
-      finitePart (normalizer_inv_smul_ne_infty hxy p.property) :=
-    continuous_of_continuous_coe <|
-      ((continuous_const_smul (normalizer hxy)⁻¹).comp continuous_subtypeVal).congr
-        fun p ↦ (coe_finitePart _).symm
-  exact (continuous_const.mul (continuous_translation.comp hfin)).mul continuous_const
-
-variable (hxy : x ≠ y)
-
-/-- The element `s(g • x)⁻¹ * g` of the stabilizer of `x`, for the section `s` over the
-complement of `y`. -/
-private theorem orbitSection_inv_mul_mem_stabilizer (g : {g : PSL(2, 𝕜) // g • x ≠ y}) :
-    (orbitSection hxy ⟨(g : PSL(2, 𝕜)) • x, g.property⟩)⁻¹ * g ∈ stabilizer PSL(2, 𝕜) x := by
-  rw [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, orbitSection_smul]
-
-private theorem orbitSection_mul_smul_ne (q : {p : OnePoint 𝕜 // p ≠ y} ×
-    stabilizer PSL(2, 𝕜) x) :
-    (orbitSection hxy q.1 * q.2) • x ≠ y := by
-  rw [mul_smul, mem_stabilizer_iff.1 q.2.property, orbitSection_smul]
-  exact q.1.property
-
-/-- **The orbit map of the Möbius action is trivial over the complement of a point.** For distinct
-points `x` and `y` of the projective line, the elements `g` of `PSL(2, 𝕜)` with `g • x ≠ y` form,
-through the orbit map `g ↦ g • x`, a trivial bundle over the complement of `y` with fibre the
-stabilizer of `x`. The homeomorphism sends `g` to `(g • x, s(g • x)⁻¹ * g)` for a continuous
-section `s` of the orbit map over the complement of `y`, and is equivariant for the right action
-of the stabilizer (`OnePoint.pslOrbitTrivialization_symm_mul`). Every point of the projective
-line lies in the complement of some other point, so these trivializations cover the orbit map. -/
-noncomputable def pslOrbitTrivialization :
-    {g : PSL(2, 𝕜) // g • x ≠ y} ≃ₜ {p : OnePoint 𝕜 // p ≠ y} × stabilizer PSL(2, 𝕜) x where
-  toFun g := (⟨(g : PSL(2, 𝕜)) • x, g.property⟩, ⟨_, orbitSection_inv_mul_mem_stabilizer hxy g⟩)
-  invFun q := ⟨orbitSection hxy q.1 * q.2, orbitSection_mul_smul_ne hxy q⟩
-  left_inv g := Subtype.ext (mul_inv_cancel_left _ _)
-  right_inv q := by
-    have h1 : (⟨(orbitSection hxy q.1 * q.2) • x, orbitSection_mul_smul_ne hxy q⟩ :
-        {p : OnePoint 𝕜 // p ≠ y}) = q.1 := by
-      refine Subtype.ext ?_
-      rw [Subtype.coe_mk, mul_smul, mem_stabilizer_iff.1 q.2.property, orbitSection_smul]
-    refine Prod.ext h1 (Subtype.ext ?_)
-    simp only [h1, inv_mul_cancel_left]
-  continuous_toFun := by
-    have hpt : Continuous fun g : {g : PSL(2, 𝕜) // g • x ≠ y} ↦
-        (⟨(g : PSL(2, 𝕜)) • x, g.property⟩ : {p : OnePoint 𝕜 // p ≠ y}) :=
-      (continuous_subtypeVal.smul continuous_const).subtype_mk _
-    exact hpt.prodMk ((((continuous_orbitSection hxy).comp hpt).inv.mul
-      continuous_subtypeVal).subtype_mk (orbitSection_inv_mul_mem_stabilizer hxy))
-  continuous_invFun :=
-    (((continuous_orbitSection hxy).comp continuous_fst).mul
-      (continuous_subtypeVal.comp continuous_snd)).subtype_mk (orbitSection_mul_smul_ne hxy)
-
-/-- The inverse of `OnePoint.pslOrbitTrivialization` multiplies the section by the fibre
-coordinate. -/
-private theorem coe_pslOrbitTrivialization_symm_apply
-    (q : {p : OnePoint 𝕜 // p ≠ y} × stabilizer PSL(2, 𝕜) x) :
-    ((pslOrbitTrivialization hxy).symm q : PSL(2, 𝕜)) = orbitSection hxy q.1 * q.2 :=
-  (rfl)
-
-/-- The first component of `OnePoint.pslOrbitTrivialization` is the orbit map. -/
-@[simp]
-theorem coe_pslOrbitTrivialization_fst (g : {g : PSL(2, 𝕜) // g • x ≠ y}) :
-    ((pslOrbitTrivialization hxy g).1 : OnePoint 𝕜) = (g : PSL(2, 𝕜)) • x :=
-  (rfl)
-
-/-- The inverse of `OnePoint.pslOrbitTrivialization` lies over the given point: it carries `x` to
-the first component. -/
-@[simp]
-theorem pslOrbitTrivialization_symm_smul (q : {p : OnePoint 𝕜 // p ≠ y} ×
-    stabilizer PSL(2, 𝕜) x) :
-    ((pslOrbitTrivialization hxy).symm q : PSL(2, 𝕜)) • x = q.1 := by
-  rw [← coe_pslOrbitTrivialization_fst hxy, Homeomorph.apply_symm_apply]
-
-/-- **Equivariance of `OnePoint.pslOrbitTrivialization`** for the right action of the stabilizer
-of `x`: multiplying the fibre coordinate on the right by `k` multiplies the element by `k`. -/
-theorem pslOrbitTrivialization_symm_mul (p : {p : OnePoint 𝕜 // p ≠ y})
-    (k k' : stabilizer PSL(2, 𝕜) x) :
-    ((pslOrbitTrivialization hxy).symm (p, k * k') : PSL(2, 𝕜)) =
-      ((pslOrbitTrivialization hxy).symm (p, k) : PSL(2, 𝕜)) * k' := by
-  simp only [coe_pslOrbitTrivialization_symm_apply, Subgroup.coe_mul, mul_assoc]
 
 end OnePoint

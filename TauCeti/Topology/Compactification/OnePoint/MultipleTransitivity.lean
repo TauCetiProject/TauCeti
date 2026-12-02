@@ -49,8 +49,6 @@ distinct points, which is how the automorphisms of a genus-zero domain are norma
   `OnePoint.existsUnique_psl_smul_eq_of_injective`: over an algebraically closed field, exactly
   one element of `PSL(2, K)` carries the ordered triple `(0, 1, ∞)`, or any ordered triple of
   distinct points, to a given ordered triple of distinct points.
-* `OnePoint.instIsMultiplyPretransitivePSL`: over an algebraically closed field, `PSL(2, K)`
-  acts 3-transitively on `OnePoint K`.
 
 ## References
 
@@ -236,13 +234,5 @@ theorem existsUnique_psl_smul_eq_of_injective [IsAlgClosed K] {b p : Fin 3 → O
   · rw [mul_smul, ← hk, inv_smul_smul, hl]
   · rw [eq_mul_inv_iff_mul_eq]
     exact hu (g * k) (by simp only [mul_smul, hk, hg])
-
-/-- **`PSL(2, K)` acts 3-transitively on the projective line** over an algebraically closed field:
-any ordered triple of distinct points is carried to any other by some element of `PSL(2, K)`. -/
-instance instIsMultiplyPretransitivePSL [IsAlgClosed K] :
-    MulAction.IsMultiplyPretransitive PSL(2, K) (OnePoint K) 3 where
-  exists_smul_eq a b := by
-    obtain ⟨g, hg, -⟩ := existsUnique_psl_smul_eq_of_injective a.injective b.injective
-    exact ⟨g, Function.Embedding.ext fun i ↦ congrFun hg i⟩
 
 end OnePoint
