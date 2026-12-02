@@ -38,6 +38,8 @@ These classes index the class functions on all square matrices of the Hall algeb
 
 * `TauCeti.SimilarityClass.ofEnd_eq_iff`: two endomorphisms have the same class if and only if a
   linear isomorphism intertwines them.
+* `TauCeti.SimilarityClass.ofEnd_eq_ofEnd_one_iff`: an endomorphism has the identity class of its
+  dimension if and only if it is the identity.
 * `TauCeti.SimilarityClass.ofEnd_invtRestrict_eq_of_injective`,
   `TauCeti.SimilarityClass.ofEnd_invtQuot_eq_of_surjective`: classes of the endomorphisms induced
   on invariant subspaces and quotients (`Module.End.invtRestrict`, `Module.End.invtQuot`), computed
@@ -177,6 +179,15 @@ theorem ofEnd_eq_iff {g : Module.End k V} {g' : Module.End k V'} :
     rw [LinearMap.toMatrix_comp b b b', LinearMap.toMatrix_comp b b' b', LinearMap.toMatrix_toLin]
     exact hP
   exact LinearMap.congr_fun hcomp x
+
+/-- A similarity class `ofEnd g` equals the identity class of the same dimension iff `g = 1`. -/
+@[simp]
+theorem ofEnd_eq_ofEnd_one_iff (g : Module.End k V) :
+    ofEnd g = ofEnd (1 : Module.End k (Fin (ofEnd g).dim → k)) ↔ g = 1 :=
+  ⟨fun h ↦ let ⟨e, he⟩ := ofEnd_eq_iff.mp h; LinearMap.ext fun v ↦
+      e.injective (by simpa using he v),
+    fun h ↦ h ▸ ofEnd_eq_of_apply_eq ((finBasis k V).equivFun.trans
+      (LinearEquiv.funCongrLeft k k (finCongr (dim_ofEnd (1 : Module.End k V))))) fun _ ↦ rfl⟩
 
 /-- Endomorphisms of a zero-dimensional space all have the same class. -/
 theorem ofEnd_eq_of_finrank_eq_zero {g : Module.End k V} {g' : Module.End k V'}

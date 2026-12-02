@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau
 
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
@@ -16,10 +17,9 @@ import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 
 For a finite field `k` with `q = |k|`, a field extension `K / k`, and `T : MulChar K ℂ`, Green's
 cuspidal function `τ_P = TauCeti.HallAlgebra.greenTau T P` of an irreducible `P ∈ k[X]` of degree
-`d` with a root in `K` satisfies `τ_P(1_d) · (q^d - 1) · q^(d.choose 2) = |GL_d(k)|`. More
-generally, parabolic induction scales the identity value by `[GL_{d+m}(k) : P_{d,m}(k)]`, and
-inducting over a multiset `s` of irreducible polynomials with roots in `K` gives Green's degree
-formula for `∏_{P ∈ s} τ_P`.
+`d` with a root in `K` satisfies `τ_P(1_d) · (q^d - 1) · q^(d.choose 2) = |GL_d(k)|`. Inducting
+via parabolic index scaling (`TauCeti.HallAlgebra.mul_ofEnd_one_mul_natCard_GL`) over any multiset
+`s` of irreducible polynomials with roots in `K` gives Green's degree formula for `∏_{P ∈ s} τ_P`.
 
 ## Provenance
 
@@ -31,25 +31,14 @@ formula for `∏_{P ∈ s} τ_P`.
 
 public section
 
-open scoped Polynomial ComplexConjugate
+open scoped Polynomial
 open Finset LinearMap Matrix
 
 namespace TauCeti.HallAlgebra
 
 open TauCeti.SimilarityClass
 
-variable {k : Type*} [Field k]
-
-/-- A similarity class `ofEnd g` equals the identity class of the same dimension iff `g = 1`. -/
-theorem ofEnd_eq_ofEnd_one_iff {V : Type _} [AddCommGroup V] [Module k V] [Module.Finite k V]
-    (g : Module.End k V) :
-    ofEnd g = ofEnd (1 : Module.End k (Fin (ofEnd g).dim → k)) ↔ g = 1 :=
-  ⟨fun h ↦ let ⟨e, he⟩ := ofEnd_eq_iff.mp h; LinearMap.ext fun v ↦
-      e.injective (by simpa using he v),
-    fun h ↦ h ▸ ofEnd_eq_of_apply_eq ((Module.finBasis k V).equivFun.trans
-      (LinearEquiv.funCongrLeft k k (finCongr (dim_ofEnd (1 : Module.End k V))))) fun _ ↦ rfl⟩
-
-variable [Finite k] {K : Type*} [Field K] [Algebra k K]
+variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K]
 
 /-- Green's cuspidal function `τ_P` of an irreducible polynomial `P ∈ k[X]` of degree `d` with a
 root in `K` satisfies `τ_P(1_d) · (|k| ^ d - 1) · |k| ^ d.choose 2 = |GL_d(k)|`. -/
@@ -82,60 +71,6 @@ theorem greenTau_ofEnd_one_mul (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible 
         rw [hμ]; ring
     _ = Nat.card (GL (Fin P.natDegree) k) := h1
 
-/-- If `f : HallAlgebra k` vanishes off dimension `d`, then for any `F : HallAlgebra k`,
-`(f * F)(1_{d+m}) · |GL_d(k)| · |GL_m(k)| · |k| ^ (d * m) = f(1_d) · F(1_m) · |GL_{d+m}(k)|`. -/
-theorem mul_ofEnd_one_mul_natCard_GL {d : ℕ} {f : HallAlgebra k}
-    (hf : ∀ c : SimilarityClass k, c.dim ≠ d → f c = 0) (m : ℕ) (F : HallAlgebra k) :
-    (f * F) (ofEnd (1 : Module.End k (Fin (d + m) → k))) *
-        (Nat.card (GL (Fin d) k) * Nat.card (GL (Fin m) k) * (Nat.card k : ℂ) ^ (d * m)) =
-      f (ofEnd (1 : Module.End k (Fin d → k))) * F (ofEnd (1 : Module.End k (Fin m → k))) *
-        Nat.card (GL (Fin (d + m)) k) := by
-  classical
-  have : Fintype k := Fintype.ofFinite k
-  have : Finite ((Fin d → k) →ₗ[k] Fin m → k) := Module.finite_of_finite k
-  have : Fintype ((Fin d → k) →ₗ[k] Fin m → k) := Fintype.ofFinite _
-  let δ : HallAlgebra k := fun c ↦ if c = ofEnd (1 : Module.End k (Fin c.dim → k)) then 1 else 0
-  have h_exp {α : Type _} [Fintype α] (a₀ : α) (φ : α → ℂ) (hφ : ∀ a ≠ a₀, φ a = 0) :
-      Finset.expect Finset.univ φ = (Nat.card α : ℂ)⁻¹ * φ a₀ := by
-    rw [Finset.expect_univ, Finset.sum_eq_single a₀ (fun a _ ha ↦ hφ a ha) (by simp),
-      NNRat.smul_def, Nat.card_eq_fintype_card]; simp
-  have hbt (a : GL (Fin m) k) (b : GL (Fin d) k) (x : (Fin d → k) →ₗ[k] Fin m → k) :
-      Module.End.blockTriangular (Matrix.toLin' (a : Matrix (Fin m) (Fin m) k))
-        (Matrix.toLin' (b : Matrix (Fin d) (Fin d) k)) x = 1 ↔ a = 1 ∧ b = 1 ∧ x = 0 :=
-    ⟨fun h ↦ ⟨Units.ext (Matrix.toLin'.injective (LinearMap.ext fun v ↦ by
-        simpa using congrArg (fun u ↦ (u (v, 0)).fst) h)),
-      Units.ext (Matrix.toLin'.injective (LinearMap.ext fun w ↦ by
-        simpa using congrArg (fun u ↦ (u (0, w)).snd) h)),
-      LinearMap.ext fun w ↦ by simpa using congrArg (fun u ↦ (u (0, w)).fst) h⟩,
-      fun ⟨ha, hb, hx⟩ ↦ by subst ha hb hx; ext ⟨v, w⟩ <;> simp [Matrix.toLin'_one]⟩
-  have h_blk (a : GL (Fin m) k) (b : GL (Fin d) k) :
-      blockAverage δ (ofEnd (Matrix.toLin' (a : Matrix (Fin m) (Fin m) k)))
-        (ofEnd (Matrix.toLin' (b : Matrix (Fin d) (Fin d) k))) =
-        if a = 1 ∧ b = 1 then ((Nat.card k : ℂ) ^ (d * m))⁻¹ else 0 := by
-    rw [blockAverage_ofEnd, h_exp (0 : (Fin d → k) →ₗ[k] Fin m → k) _ fun x hx ↦ by
-        simp [δ, ofEnd_eq_ofEnd_one_iff, hbt, hx], Module.natCard_eq_pow_finrank (K := k),
-      Module.finrank_linearMap, Module.finrank_fin_fun, Module.finrank_fin_fun, Nat.cast_pow]
-    simp only [δ, ofEnd_eq_ofEnd_one_iff, hbt, and_true]
-    by_cases hab : a = 1 ∧ b = 1 <;> simp [hab]
-  have h_adj := rankInner_mul_eq_rankInner_mulAdjoint m hf F δ
-  rw [rankInner_def, h_exp (1 : GL (Fin (d + m)) k) _ fun g hg ↦ by
-      simp only [δ, ofEnd_eq_ofEnd_one_iff]
-      rw [ite_eq_right fun h ↦ hg (Units.ext (Matrix.toLin'.injective
-        (by simpa [Module.End.one_eq_id] using h))), mul_zero],
-    rankInner_def, h_exp (1 : GL (Fin m) k) _ fun a ha ↦ by
-      rw [mulAdjoint_apply, rankInner_def, Finset.expect_eq_zero fun b _ ↦ by
-        rw [h_blk, ite_eq_right (fun h ↦ ha h.left), mul_zero], mul_zero],
-    mulAdjoint_apply, rankInner_def, h_exp (1 : GL (Fin d) k) _ fun b hb ↦ by
-      rw [h_blk, ite_eq_right (fun h ↦ hb h.right), mul_zero], h_blk] at h_adj
-  simp only [δ, ofEnd_eq_ofEnd_one_iff, Units.val_one, Matrix.toLin'_one, ← Module.End.one_eq_id,
-    and_self, ↓reduceIte, mul_one] at h_adj
-  have h_eq := congrArg conj h_adj
-  simp only [map_mul, map_inv₀, map_pow, Complex.conj_natCast, RingHomCompTriple.comp_apply,
-    RingHom.id_apply] at h_eq
-  have hne (n : ℕ) : (Nat.card (GL (Fin n) k) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  field_simp [hne, Nat.cast_ne_zero.mpr (Nat.card_pos (α := k)).ne'] at h_eq
-  linear_combination h_eq
-
 /-- Green's degree formula for a parabolic induction product of Green's cuspidal functions `τ_P`:
 for any multiset `s` of irreducible polynomials in `k[X]` with roots in `K` and total degree
 `r = ∑_{P ∈ s} deg P`,
@@ -156,15 +91,12 @@ theorem prod_greenTau_ofEnd_one (T : MulChar K ℂ) (s : Multiset k[X])
     have hsum : ((P ::ₘ s).map Polynomial.natDegree).sum = P.natDegree + m := by simp [m]
     generalize ((P ::ₘ s).map Polynomial.natDegree).sum = r at hsum ⊢
     subst hsum
-    have hchoose : ∀ a b : ℕ, (a + b).choose 2 = a.choose 2 + b.choose 2 + a * b := fun a b ↦ by
-      induction a with | zero => simp | succ a iha =>
-        rw [Nat.succ_add, Nat.choose_succ_succ', Nat.choose_succ_succ', iha]; simp; ring
     have hstep := mul_ofEnd_one_mul_natCard_GL (f := greenTau T P)
       (fun _ hc ↦ greenTau_eq_zero_of_dim_ne T P hc) m (s.map (greenTau T)).prod
     have hGL_ne (n : ℕ) : (Nat.card (GL (Fin n) k) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
     simp only [Multiset.map_cons, Multiset.prod_cons]
     apply mul_right_cancel₀ (mul_ne_zero (hGL_ne P.natDegree) (hGL_ne m))
-    rw [hchoose, pow_add, pow_add]
+    rw [Nat.add_choose_two, pow_add, pow_add]
     set q : ℂ := (Nat.card k : ℂ)
     set D : ℂ := (s.map fun Q ↦ (q ^ Q.natDegree - 1)).prod
     linear_combination
