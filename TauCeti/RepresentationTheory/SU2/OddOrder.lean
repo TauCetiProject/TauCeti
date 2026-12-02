@@ -108,7 +108,8 @@ private theorem exists_conj_smul_le_SU2_torus_of_odd_natCard {H : Subgroup SU2}
     rw [map_one, one_smul] at hg
     have hgc : g ∈ center SU2 := by
       rw [← ker_toSO3, MonoidHom.mem_ker]
-      exact congrArg Subtype.val (Subsingleton.elim (⟨toSO3 g, H.mem_map_of_mem _ hg⟩ : K) 1)
+      simpa using
+        congrArg Subtype.val (Subsingleton.elim (⟨toSO3 g, H.mem_map_of_mem _ hg⟩ : K) 1)
     rcases SU2.mem_center_iff.mp hgc with h | h <;> exact mem_torus_iff.mpr (by simp [h])
   -- The rotation group `K` has odd order, so it fixes each of its poles `p`.
   have hKodd : Odd (Nat.card K) := Odd.of_dvd_nat hH (H.card_map_dvd toSO3)
@@ -117,21 +118,23 @@ private theorem exists_conj_smul_le_SU2_torus_of_odd_natCard {H : Subgroup SU2}
     have hk : k ∈ stabilizer K p := by
       rw [stabilizer_eq_top_of_odd_card hKodd p]
       exact mem_top k
-    exact congrArg Subtype.val (mem_stabilizer_iff.mp hk)
+    simpa [SubMulAction.val_smul, Subgroup.smul_def] using
+      congrArg Subtype.val (mem_stabilizer_iff.mp hk)
   -- Rotate the axis through `p` to the axis `e₃`, and lift the rotation to `u ∈ SU(2)`.
   obtain ⟨B, hB, hbp⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
     (by simp : 2 ≤ Fintype.card (Fin 3)) (x := (p : Fin 3 → ℝ)) (y := Pi.single 2 1) (by simp)
   set b : specialOrthogonalGroup (Fin 3) ℝ := ⟨B, hB⟩
+  have hbp' : b • (p : Fin 3 → ℝ) = Pi.single 2 1 := by
+    simpa [b, Submonoid.smul_def, smul_eq_mulVec] using hbp
   obtain ⟨u, hu⟩ := toSO3_surjective b
   refine ⟨u, fun g hg ↦ ?_⟩
   obtain ⟨h, hh, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hg
   -- The rotation of `u h u⁻¹` is `b r b⁻¹`, where `r` fixes `p`, so it fixes `e₃ = b p`.
   have he₃ : toSO3 (u * h * u⁻¹) • (Pi.single 2 1 : Fin 3 → ℝ) = Pi.single 2 1 := by
     simp only [map_mul, map_inv, hu]
-    rw [← hbp, show B *ᵥ (p : Fin 3 → ℝ) = b • (p : Fin 3 → ℝ) from rfl, mul_smul, mul_smul,
-      inv_smul_smul, hfix ⟨toSO3 h, H.mem_map_of_mem _ hh⟩]
+    rw [← hbp', mul_smul, mul_smul, inv_smul_smul, hfix ⟨toSO3 h, H.mem_map_of_mem _ hh⟩]
   rw [MulAut.smul_def, MulAut.conj_apply, ← toSO3_mulVec_single_two_eq_self_iff]
-  exact he₃
+  simpa only [Submonoid.smul_def, smul_eq_mulVec] using he₃
 
 /-- **Finite subgroups of `SU(2)` of odd order.** A finite subgroup `H` of `SU(2)` of odd order,
 equivalently one not containing `-1` (`Subgroup.even_natCard_iff_SU2_center_le`), is conjugate in
