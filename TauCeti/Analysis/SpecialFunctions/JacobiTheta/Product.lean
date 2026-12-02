@@ -56,8 +56,8 @@ are pairwise disjoint, and the normalizing constants can be divided by.
   `TauCeti.jacobiThetaFour_zero_ne_zero`: the theta constants do not vanish.
 * `TauCeti.hasDerivAt_jacobiThetaOne_zero`, `TauCeti.deriv_jacobiThetaOne_zero_ne_zero`:
   `θ₁′(0|τ) = 2 e^{iπτ/4} ∏_{n ≥ 1} (1 - q^{2n})³ ≠ 0`.
-* `TauCeti.deriv_jacobiThetaOne_ne_zero`, …, `TauCeti.deriv_jacobiThetaFour_ne_zero`: every zero
-  of the four functions is simple.
+* `TauCeti.deriv_jacobiThetaOne_ne_zero_of_eq_zero`, …,
+  `TauCeti.deriv_jacobiThetaFour_ne_zero_of_eq_zero`: every zero of the four functions is simple.
 
 ## References
 
@@ -176,28 +176,6 @@ theorem jacobiThetaOne_eq_qTheta_mul_tprod (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im
 
 /-! ### Jacobi's product formula -/
 
-/-- The product `(1 - w) ∏_{n ≥ 1} (1 - Qⁿ w) (1 - Qⁿ w⁻¹) ∏_{n ≥ 1} (1 - Qⁿ)` of the theta
-product and the Euler function, as the unconditionally convergent product
-`∏_{n ≥ 0} (1 - Q^{n+1}) (1 - Qⁿ w) (1 - Q^{n+1} w⁻¹)`. -/
-private theorem hasProd_qTheta_mul_tprod {Q : ℂ} (hQ : ‖Q‖ < 1) (w : ℂ) :
-    HasProd (fun n : ℕ ↦ (1 - Q ^ (n + 1)) * ((1 - w * Q ^ n) * (1 - Q ^ (n + 1) * w⁻¹)))
-      (qTheta Q w * ∏' n : ℕ, (1 - Q ^ (n + 1))) := by
-  have h₁ : Multipliable fun n : ℕ ↦ 1 - Q ^ (n + 1) := by
-    simpa using multipliable_one_sub_pow_mul hQ 1
-  have h₂ := multipliable_one_sub_mul_pow hQ w
-  have h₃ := multipliable_one_sub_pow_mul hQ w⁻¹
-  -- split off the factor `1 - w` of `∏_{n ≥ 0} (1 - Qⁿ w)`
-  have h₂' : ∏' n : ℕ, (1 - w * Q ^ n) = (1 - w) * ∏' n : ℕ, (1 - Q ^ (n + 1) * w) := by
-    rw [tprod_eq_zero_mul' ((multipliable_one_sub_pow_mul hQ w).congr fun n ↦ by ring), pow_zero,
-      mul_one]
-    exact congrArg _ (tprod_congr fun n ↦ by ring)
-  have hval : qTheta Q w * ∏' n : ℕ, (1 - Q ^ (n + 1)) = (∏' n : ℕ, (1 - Q ^ (n + 1))) *
-      ((∏' n : ℕ, (1 - w * Q ^ n)) * ∏' n : ℕ, (1 - Q ^ (n + 1) * w⁻¹)) := by
-    rw [qTheta_eq_mul_tprod_mul_tprod hQ, h₂']
-    ring
-  rw [hval]
-  exact h₁.hasProd.mul (h₂.hasProd.mul h₃.hasProd)
-
 /-- **Jacobi's product formula for `θ₃`**: for `0 < τ.im`, with `q = e^{iπτ}`,
 `θ₃(z|τ) = ∏_{n ≥ 1} (1 - q^{2n}) (1 + q^{2n-1} e^{2iz}) (1 + q^{2n-1} e^{-2iz})`, as an
 unconditionally convergent product (DLMF 20.5.3; Whittaker–Watson §21.3). -/
@@ -207,8 +185,8 @@ theorem hasProd_jacobiThetaThree (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
         (1 + cexp (π * I * τ) ^ (2 * n + 1) * cexp (-(2 * I * z)))))
       (jacobiThetaThree z τ) := by
   rw [jacobiThetaThree_eq_qTheta_mul_tprod z hτ]
-  refine (hasProd_qTheta_mul_tprod (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ)
-    _).congr_fun fun n ↦ ?_
+  refine (hasProd_qTheta_mul_tprod_one_sub_pow
+    (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) _).congr_fun fun n ↦ ?_
   have hq : cexp (π * I * τ) ≠ 0 := exp_ne_zero _
   rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, exp_add, exp_neg]
   field_simp
@@ -223,8 +201,8 @@ theorem hasProd_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
         (1 - cexp (π * I * τ) ^ (2 * n + 1) * cexp (-(2 * I * z)))))
       (jacobiThetaFour z τ) := by
   rw [jacobiThetaFour_eq_qTheta_mul_tprod z hτ]
-  refine (hasProd_qTheta_mul_tprod (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ)
-    _).congr_fun fun n ↦ ?_
+  refine (hasProd_qTheta_mul_tprod_one_sub_pow
+    (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) _).congr_fun fun n ↦ ?_
   have hq : cexp (π * I * τ) ≠ 0 := exp_ne_zero _
   rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, exp_add, exp_neg]
   field_simp
@@ -237,8 +215,8 @@ theorem hasProd_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
 private theorem qTheta_exp_eq_zero_iff (x : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     qTheta (cexp (2 * π * I * τ)) (cexp x) = 0 ↔
       ∃ m n : ℤ, x = 2 * π * I * (m + n * τ) := by
-  rw [qTheta_eq_zero_iff (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) (exp_ne_zero _)
-    (exp_ne_zero _), exists_comm]
+  rw [qTheta_eq_zero_iff (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ) (exp_ne_zero _),
+    exists_comm]
   refine exists_congr fun n ↦ ?_
   rw [← exp_intCast_mul, exp_eq_exp_iff_exists_int]
   exact ⟨fun ⟨m, hm⟩ ↦ ⟨m, by rw [hm]; ring⟩, fun ⟨m, hm⟩ ↦ ⟨m, by rw [hm]; ring⟩⟩
@@ -366,8 +344,8 @@ theorem deriv_jacobiThetaOne_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
       (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.2 hτ)))
 
 /-- **The zeros of `θ₁` are simple**: for `0 < τ.im`, `θ₁′(z|τ) ≠ 0` wherever `θ₁(z|τ) = 0`. -/
-theorem deriv_jacobiThetaOne_ne_zero {z τ : ℂ} (hτ : 0 < τ.im) (hz : jacobiThetaOne z τ = 0) :
-    deriv (jacobiThetaOne · τ) z ≠ 0 := by
+theorem deriv_jacobiThetaOne_ne_zero_of_eq_zero {z τ : ℂ} (hτ : 0 < τ.im)
+    (hz : jacobiThetaOne z τ = 0) : deriv (jacobiThetaOne · τ) z ≠ 0 := by
   obtain ⟨m, n, rfl⟩ := (jacobiThetaOne_eq_zero_iff hτ).1 hz
   -- by quasi-periodicity, `θ₁(w + (m + nτ)π|τ) = c(w) θ₁(w|τ)` with `c` nowhere zero
   have hc : DifferentiableAt ℂ (fun w : ℂ ↦
@@ -386,17 +364,17 @@ theorem deriv_jacobiThetaOne_ne_zero {z τ : ℂ} (hτ : 0 < τ.im) (hz : jacobi
     (exp_ne_zero _)) (deriv_jacobiThetaOne_zero_ne_zero hτ)
 
 /-- **The zeros of `θ₂` are simple**: for `0 < τ.im`, `θ₂′(z|τ) ≠ 0` wherever `θ₂(z|τ) = 0`. -/
-theorem deriv_jacobiThetaTwo_ne_zero {z τ : ℂ} (hτ : 0 < τ.im) (hz : jacobiThetaTwo z τ = 0) :
-    deriv (jacobiThetaTwo · τ) z ≠ 0 := by
+theorem deriv_jacobiThetaTwo_ne_zero_of_eq_zero {z τ : ℂ} (hτ : 0 < τ.im)
+    (hz : jacobiThetaTwo z τ = 0) : deriv (jacobiThetaTwo · τ) z ≠ 0 := by
   -- `θ₂(w|τ) = θ₁(w + π/2|τ)`
   have hz' : jacobiThetaOne (z + π / 2) τ = 0 := by rwa [jacobiThetaOne_add_pi_div_two]
   simp only [← jacobiThetaOne_add_pi_div_two]
   exact (deriv_comp_add_const (jacobiThetaOne · τ) _ z).trans_ne
-    (deriv_jacobiThetaOne_ne_zero hτ hz')
+    (deriv_jacobiThetaOne_ne_zero_of_eq_zero hτ hz')
 
 /-- **The zeros of `θ₄` are simple**: for `0 < τ.im`, `θ₄′(z|τ) ≠ 0` wherever `θ₄(z|τ) = 0`. -/
-theorem deriv_jacobiThetaFour_ne_zero {z τ : ℂ} (hτ : 0 < τ.im) (hz : jacobiThetaFour z τ = 0) :
-    deriv (jacobiThetaFour · τ) z ≠ 0 := by
+theorem deriv_jacobiThetaFour_ne_zero_of_eq_zero {z τ : ℂ} (hτ : 0 < τ.im)
+    (hz : jacobiThetaFour z τ = 0) : deriv (jacobiThetaFour · τ) z ≠ 0 := by
   -- `θ₄(w|τ) = -i M(w|τ) θ₁(w + πτ/2|τ)`
   have hθ (w : ℂ) : jacobiThetaFour w τ =
       -I * thetaMultiplier w τ * jacobiThetaOne (w + π * τ / 2) τ := by
@@ -417,15 +395,15 @@ theorem deriv_jacobiThetaFour_ne_zero {z τ : ℂ} (hτ : 0 < τ.im) (hz : jacob
     hc.hasDerivAt.mul (((differentiable_jacobiThetaOne hτ) _).hasDerivAt.comp_add_const z _)
   simp only [hθ]
   rw [h.deriv, hz', mul_zero, zero_add]
-  exact mul_ne_zero hM (deriv_jacobiThetaOne_ne_zero hτ hz')
+  exact mul_ne_zero hM (deriv_jacobiThetaOne_ne_zero_of_eq_zero hτ hz')
 
 /-- **The zeros of `θ₃` are simple**: for `0 < τ.im`, `θ₃′(z|τ) ≠ 0` wherever `θ₃(z|τ) = 0`. -/
-theorem deriv_jacobiThetaThree_ne_zero {z τ : ℂ} (hτ : 0 < τ.im)
+theorem deriv_jacobiThetaThree_ne_zero_of_eq_zero {z τ : ℂ} (hτ : 0 < τ.im)
     (hz : jacobiThetaThree z τ = 0) : deriv (jacobiThetaThree · τ) z ≠ 0 := by
   -- `θ₃(w|τ) = θ₄(w + π/2|τ)`
   have hz' : jacobiThetaFour (z + π / 2) τ = 0 := by rwa [jacobiThetaFour_add_pi_div_two]
   simp only [← jacobiThetaFour_add_pi_div_two]
   exact (deriv_comp_add_const (jacobiThetaFour · τ) _ z).trans_ne
-    (deriv_jacobiThetaFour_ne_zero hτ hz')
+    (deriv_jacobiThetaFour_ne_zero_of_eq_zero hτ hz')
 
 end TauCeti
