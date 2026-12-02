@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Tactic.FieldSimp
@@ -44,6 +46,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
   field.
 * `Finset.sum_sum_erase_sub_inv_sq`: summing `(x i - x j)⁻¹ ^ 2` over ordered pairs of distinct
   indices counts every unordered pair twice.
+* `Finset.sum_Ico_inv_add_one_mul_add_two`: for `k ≤ N`, the telescoping sum
+  `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹` in a field of characteristic zero.
 -/
 
 public section
@@ -147,5 +151,21 @@ theorem sum_sum_erase_sub_inv_sq {ι K : Type*} [LinearOrder ι] [Fintype ι]
         have hsym (i j : ι) : (x j - x i)⁻¹ ^ 2 = (x i - x j)⁻¹ ^ 2 := by
           rw [← neg_sub (x i) (x j), inv_neg, neg_sq]
         simp_rw [hsym, ← two_mul, ← mul_sum]
+
+/-- **A telescoping sum.** In a field of characteristic zero, for natural numbers `k ≤ N`,
+`∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹`. -/
+theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [Field K] [CharZero K] {k N : ℕ}
+    (hkN : k ≤ N) :
+    ∑ n ∈ Ico k N, (((n : K) + 1) * ((n : K) + 2))⁻¹ = ((k : K) + 1)⁻¹ - ((N : K) + 1)⁻¹ := by
+  induction N, hkN using Nat.le_induction with
+  | base => simp
+  | succ N hkN ih =>
+    have h1 : (N : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero N
+    have h2 : (N : K) + 2 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (N + 1)
+    have h2' : (N : K) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (N + 1)
+    rw [sum_Ico_succ_top hkN, ih]
+    push_cast
+    field_simp
+    ring
 
 end Finset
