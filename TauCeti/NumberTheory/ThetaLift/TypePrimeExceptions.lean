@@ -39,6 +39,20 @@ part in one of the specified powers minus one. -/
       g ^ e < (p ^ (g ^ e - 1).factorization p) ^ 4 := by
   simp [typePrimeExceptions, typePrimeExceptionsAt]
 
+/-- Outside the exceptional set with a positive exponent cutoff, the `ℓ`-primary part of `g - 1`
+is at most the fourth root of a positive `g`: this is the test at the exponent `1`. -/
+theorem ordProj_sub_one_pow_four_le_of_notMem_typePrimeExceptions {N g ℓ : ℕ} (hg : 0 < g)
+    (hN : 0 < N) (hℓ : ℓ ∉ typePrimeExceptions N g) : ordProj[ℓ] (g - 1) ^ 4 ≤ g := by
+  by_contra! hgt
+  have hmem : ℓ ∈ (g - 1).primeFactors := by
+    by_contra hnot
+    have hzero : (g - 1).factorization ℓ = 0 :=
+      Finsupp.notMem_support_iff.mp (by simpa only [Nat.support_factorization] using hnot)
+    simp only [hzero, pow_zero, one_pow] at hgt
+    omega
+  exact hℓ (mem_typePrimeExceptions.mpr (Or.inr ⟨1, mem_Icc.mpr ⟨le_rfl, hN⟩,
+    by simpa using hmem, by simpa using hgt⟩))
+
 /-- For a fixed power, at most three distinct prime factors have primary part greater than
 its fourth root. -/
 private theorem card_typePrimeExceptionsAt_le (g e : ℕ) :
