@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import Mathlib.GroupTheory.GroupAction.Defs
@@ -30,8 +31,10 @@ make the orbit space a smooth manifold (the quotient manifold theorem).
 The underlying lifting step needs no injectivity: if the slice map is a `C^n` local diffeomorphism
 at `(g, s)` and `f z = g • τ s`, then near `z` the map `f` lifts through the slice map to a group
 element `γ z'` and a slice point `t z'`, both `C^n` at `z`, with `γ z' • τ (t z') = f z'`
-(`TauCeti.exists_contMDiffAt_smul_slice_eq`). For slices of actions with finite stabilizers this
-gives the transitions between orbit-space charts, determined up to the finite stabilizer.
+(`TauCeti.exists_contMDiffAt_smul_slice_eq`). For a slice on which the slice map is injective
+modulo a set `K` of group elements, such as a finite stabilizer acting on the slice, this gives
+`C^n` transitions into its orbit-space chart, determined up to `K`
+(`TauCeti.exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff`).
 
 ## References
 
@@ -84,6 +87,41 @@ theorem exists_contMDiffAt_smul_slice_eq {n : ℕ∞ω} {τ : S → M} {g : G} {
   filter_upwards [hf.continuousAt.preimage_mem_nhds
     (hl.localInverse_open_source.mem_nhds (hgs ▸ hl.localInverse_mem_source))] with z' hz'
   exact hl.localInverse_right_inv hz'
+
+/-- **Transitions into a slice with finite isotropy.** Let `σ₂ : S → M` be a slice whose slice map
+`(g, w) ↦ g • σ₂ w` is a `C^n` local diffeomorphism on `G × U₂`, for an open `U₂`, and on which an
+element `g` carries `σ₂ v` to `σ₂ w`, for `v, w ∈ U₂`, exactly when `g` lies in a set `K₂`, such as
+a finite stabilizer, and `A g v = w` for a given action `A` of `K₂` on slice parameters. Let
+`τ : P → M` be `C^n` at `v₁`, and `g • τ v₁ = σ₂ v₂` with `v₂ ∈ U₂`. Then near `v₁` there are maps
+`γ` to `G` and `φ` to `U₂`, `C^n` at `v₁`, with `γ v₁ = g`, `φ v₁ = v₂` and
+`γ v • τ v = σ₂ (φ v)`; and `h • τ v = σ₂ w` with `w ∈ U₂` holds exactly when `h (γ v)⁻¹ ∈ K₂` and
+`A (h (γ v)⁻¹) (φ v) = w`. So the transition from `τ` into the slice `σ₂` is `C^n`, and unique up
+to `K₂`. -/
+theorem exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff {n : ℕ∞ω} [LieGroup I n G]
+    {σ₂ : S → M} {U₂ : Set S} (hU₂ : IsOpen U₂)
+    (hloc : IsLocalDiffeomorphOn (I.prod J) I' n (fun p : G × S ↦ p.1 • σ₂ p.2) (univ ×ˢ U₂))
+    {K₂ : Set G} {A : K₂ → S → S}
+    (hiff : ∀ g : G, ∀ v ∈ U₂, ∀ w ∈ U₂, g • σ₂ v = σ₂ w ↔ ∃ hg : g ∈ K₂, A ⟨g, hg⟩ v = w)
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {K' : Type*} [TopologicalSpace K'] {L : ModelWithCorners 𝕜 F' K'}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace K' P] {τ : P → M} {v₁ : P}
+    (hτ : ContMDiffAt L I' n τ v₁) {g : G} {v₂ : S} (hv₂ : v₂ ∈ U₂) (hg : g • τ v₁ = σ₂ v₂) :
+    ∃ (γ : P → G) (φ : P → S), ContMDiffAt L I n γ v₁ ∧ ContMDiffAt L J n φ v₁ ∧ γ v₁ = g ∧
+      φ v₁ = v₂ ∧ ∀ᶠ v in 𝓝 v₁, φ v ∈ U₂ ∧ γ v • τ v = σ₂ (φ v) ∧
+        ∀ h : G, ∀ w ∈ U₂,
+          h • τ v = σ₂ w ↔ ∃ hk : h * (γ v)⁻¹ ∈ K₂, A ⟨_, hk⟩ (φ v) = w := by
+  -- Lift `τ` through the slice map near `(g⁻¹, v₂)`, which it sends to `τ v₁`.
+  have hg' : g⁻¹ • σ₂ v₂ = τ v₁ := inv_smul_eq_iff.2 hg.symm
+  obtain ⟨γ', φ, hγ', hφ, hγ'v₁, hφv₁, hγ'φ⟩ :=
+    exists_contMDiffAt_smul_slice_eq (hloc ⟨(g⁻¹, v₂), mem_univ _, hv₂⟩) hτ hg'
+  refine ⟨fun v ↦ (γ' v)⁻¹, φ, (contMDiff_inv I n).contMDiffAt.comp v₁ hγ', hφ, by
+    simp [hγ'v₁], hφv₁, ?_⟩
+  filter_upwards [hφ.continuousAt.preimage_mem_nhds (hU₂.mem_nhds (hφv₁ ▸ hv₂)), hγ'φ]
+    with v hφU hrel
+  have hrel' : (γ' v)⁻¹ • τ v = σ₂ (φ v) := inv_smul_eq_iff.2 hrel.symm
+  refine ⟨hφU, hrel', fun h w hw ↦ ?_⟩
+  -- `h • τ v = σ₂ w` says that `h (γ v)⁻¹` carries `σ₂ (φ v)` to `σ₂ w`.
+  rw [← hiff _ _ hφU _ hw, ← hrel', smul_smul, inv_mul_cancel_right]
 
 /-- **Smooth transitions of slice charts.** Let the slice map `(g, s) ↦ g • τ s` be injective on
 `G × U` and a `C^n` local diffeomorphism at every point of `G × U`, for an open set `U`, so that

@@ -110,12 +110,12 @@ neighbourhood of `(0, s₀)`, then on some neighbourhood `U` of `s₀` an elemen
 `σ s'`, for `s, s' ∈ U`, exactly when `g ∈ K` and `ρ g s = s'`. -/]
 theorem exists_mem_nhds_smul_slice_eq_iff [ContinuousMul G] {S : Type*} [TopologicalSpace S]
     {σ : S → X} {s₀ : S} (hσ : ContinuousAt σ s₀)
-    (hK : (MulAction.stabilizer G (σ s₀) : Set G).Finite) {ρ : G → S → S}
-    (hρ : ∀ k ∈ MulAction.stabilizer G (σ s₀), Tendsto (ρ k) (𝓝 s₀) (𝓝 s₀))
-    (hρσ : ∀ k ∈ MulAction.stabilizer G (σ s₀), ∀ᶠ s in 𝓝 s₀, σ (ρ k s) = k • σ s)
+    (hK : (MulAction.stabilizer G (σ s₀) : Set G).Finite)
+    {ρ : MulAction.stabilizer G (σ s₀) → S → S} (hρ : ∀ k, Tendsto (ρ k) (𝓝 s₀) (𝓝 s₀))
+    (hρσ : ∀ k, ∀ᶠ s in 𝓝 s₀, σ (ρ k s) = (k : G) • σ s)
     {N : Set (G × S)} (hN : N ∈ 𝓝 ((1 : G), s₀)) (hinj : InjOn (fun p : G × S ↦ p.1 • σ p.2) N) :
     ∃ U ∈ 𝓝 s₀, ∀ g : G, ∀ s ∈ U, ∀ s' ∈ U,
-      g • σ s = σ s' ↔ g ∈ MulAction.stabilizer G (σ s₀) ∧ ρ g s = s' := by
+      g • σ s = σ s' ↔ ∃ hg : g ∈ MulAction.stabilizer G (σ s₀), ρ ⟨g, hg⟩ s = s' := by
   obtain ⟨V, hV, U₁, hU₁, hVU⟩ := mem_nhds_prod_iff.mp hN
   -- The right translates `V k` of `V` by the elements `k` of the stabilizer cover it.
   have hVK : (⋃ k ∈ MulAction.stabilizer G (σ s₀), (· * k⁻¹) ⁻¹' V) ∈
@@ -125,19 +125,20 @@ theorem exists_mem_nhds_smul_slice_eq_iff [ContinuousMul G] {S : Type*} [Topolog
       (subset_biUnion_of_mem (u := fun k ↦ (· * k⁻¹) ⁻¹' V) hk)
   obtain ⟨W, hW, hWV⟩ := mem_nhdsSet_stabilizer_iff.mp hVK
   -- Near `s₀`, each of the finitely many `ρ k` stays in `U₁` and is equivariant.
-  have hρU : ∀ᶠ s in 𝓝 s₀, ∀ k ∈ MulAction.stabilizer G (σ s₀),
-      ρ k s ∈ U₁ ∧ σ (ρ k s) = k • σ s :=
-    (eventually_all_finite hK).mpr fun k hk ↦ ((hρ k hk).eventually_mem hU₁).and (hρσ k hk)
+  have := hK.to_subtype
+  have hρU : ∀ᶠ s in 𝓝 s₀, ∀ k : MulAction.stabilizer G (σ s₀),
+      ρ k s ∈ U₁ ∧ σ (ρ k s) = (k : G) • σ s :=
+    eventually_all.mpr fun k ↦ ((hρ k).eventually_mem hU₁).and (hρσ k)
   refine ⟨_, inter_mem (inter_mem hU₁ (hσ hW)) hρU,
     fun g s ⟨⟨_, hsW⟩, hsρ⟩ s' ⟨⟨hs'U, hs'W⟩, _⟩ ↦
-      ⟨fun hgs ↦ ?_, fun ⟨hg, hgs⟩ ↦ hgs ▸ ((hsρ g hg).2).symm⟩⟩
+      ⟨fun hgs ↦ ?_, fun ⟨hg, hgs⟩ ↦ hgs ▸ ((hsρ ⟨g, hg⟩).2).symm⟩⟩
   -- The element `g` moves `W` to meet itself, so `g k⁻¹ ∈ V` for some `k` in the stabilizer.
   obtain ⟨k, hk, hgk⟩ := mem_iUnion₂.mp (hWV ⟨σ s', ⟨σ s, hsW, hgs⟩, hs'W⟩)
-  obtain ⟨hρk, hσk⟩ := hsρ k hk
-  have hmove : (g * k⁻¹) • σ (ρ k s) = σ s' := by
+  obtain ⟨hρk, hσk⟩ := hsρ ⟨k, hk⟩
+  have hmove : (g * k⁻¹) • σ (ρ ⟨k, hk⟩ s) = σ s' := by
     rw [hσk, smul_smul, inv_mul_cancel_right, hgs]
   -- Both `(g k⁻¹, ρ k s)` and `(1, s')` lie in `N` and have the same image `σ s'`.
-  have h := @hinj (g * k⁻¹, ρ k s) (hVU ⟨hgk, hρk⟩) (1, s') (hVU ⟨mem_of_mem_nhds hV, hs'U⟩)
+  have h := @hinj (g * k⁻¹, ρ ⟨k, hk⟩ s) (hVU ⟨hgk, hρk⟩) (1, s') (hVU ⟨mem_of_mem_nhds hV, hs'U⟩)
     (by simpa using hmove)
   obtain ⟨hg, hρs⟩ := Prod.ext_iff.mp h
   obtain rfl : g = k := mul_inv_eq_one.mp hg
