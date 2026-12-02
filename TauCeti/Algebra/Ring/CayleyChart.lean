@@ -11,6 +11,7 @@ public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.Algebra.Ring.Basic
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.Algebra.Module.LinearMap.End
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -74,6 +75,9 @@ provides the algebra behind Cayley charts of unitary groups.
   coordinate `cayleyCoord 1 x` is the polynomial `(1 - x) * ∑_{i < n} (-x) ^ i`.
 * `TauCeti.map_cayleyCoord_of_isUnit`: when `j + J` is invertible, `cayleyCoord j J` commutes with
   all ring homomorphisms.
+* `TauCeti.cayleyCoord_apply_add_apply`, `TauCeti.cayleyCoord_one_apply_add_apply`: for module
+  endomorphisms, the Cayley coordinate sends `(j + J) u` to `(j - J) u`, and at the base point `1`
+  sends `u + h u` to `u - h u`.
 
 ## References
 
@@ -423,5 +427,23 @@ theorem map_cayleyCoord_of_isUnit {S F : Type*} [Ring S] [FunLike F A S] [RingHo
     (f : F) {j J : A} (hJ : IsUnit (j + J)) :
     f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
   simp only [cayleyCoord_def, map_mul, map_sub, map_add, hJ.map_ringInverse f]
+
+section ModuleEnd
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+
+/-- For module endomorphisms with `j + J` invertible, the Cayley coordinate sends `j u + J u` to
+`j u - J u`. -/
+theorem cayleyCoord_apply_add_apply {j J : Module.End R M} (hJ : IsUnit (j + J)) (u : M) :
+    cayleyCoord j J (j u + J u) = j u - J u := by
+  simpa using congrArg (fun f : Module.End R M ↦ f u) (cayleyCoord_mul_add hJ)
+
+/-- The Cayley transform `(1 - h)(1 + h)⁻¹` of a module endomorphism with `1 + h` invertible sends
+`u + h u` to `u - h u`. -/
+theorem cayleyCoord_one_apply_add_apply {h : Module.End R M} (hh : IsUnit (1 + h)) (u : M) :
+    cayleyCoord 1 h (u + h u) = u - h u := by
+  simpa using cayleyCoord_apply_add_apply hh u
+
+end ModuleEnd
 
 end TauCeti
