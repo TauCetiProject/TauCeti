@@ -51,15 +51,13 @@ variable {E : Type*} [Field E] [NumberField E] {k : IntermediateField ℚ ℂ} [
 attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 
 /-- **The idelic reflex norm** `𝔸_kˣ → 𝔸_Eˣ` of a CM type `Φ` on `E`, for a number field
-`k ⊆ ℂ` containing the reflex field: the reflex norm `N_{k,Φ}` on `𝔸_ℚ`-points, transported by
-`k ⊗_ℚ 𝔸_ℚ ≃ 𝔸_k` and `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E`. -/
+`k ⊆ ℂ` containing the reflex field: the reflex norm `N_{k,Φ}` on `𝔸_ℚ`-points, transported
+(`TauCeti.CMType.reflexNormUnitsCongr`) by `k ⊗_ℚ 𝔸_ℚ ≃ 𝔸_k` and `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E`. -/
 def idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
     IdeleGroup (𝓞 k) k →* IdeleGroup (𝓞 E) E :=
-  (Units.mapEquiv ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight
-      (adeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMulEquiv).toMonoidHom.comp
-    ((Φ.reflexNormUnits hk (AdeleRing (𝓞 ℚ) ℚ)).comp
-      (Units.mapEquiv ((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
-        (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMulEquiv).toMonoidHom)
+  Φ.reflexNormUnitsCongr hk
+    ((adeleBaseChangeAlgEquiv ℚ k).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ k))
+    ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E))
 
 /-- The idelic reflex norm is the reflex norm on `𝔸_ℚ`-points, transported by the base change of
 adeles. -/
@@ -69,8 +67,8 @@ theorem coe_idelicReflexNorm_apply (Φ : CMType E) (hk : Φ.reflexField ≤ k)
       (adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E)
         (Φ.reflexNormBaseChange hk (AdeleRing (𝓞 ℚ) ℚ)
           (((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
-            (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) := by
-  simp [idelicReflexNorm]
+            (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) :=
+  coe_reflexNormUnitsCongr_apply ..
 
 /-- **The idelic reflex norm on principal ideles.** For `a ∈ kˣ`, the idelic reflex norm of the
 principal idele `a` is the principal idele `N_{k,Φ}(a)`. -/
@@ -79,7 +77,7 @@ theorem idelicReflexNorm_unitEmbedding (Φ : CMType E) (hk : Φ.reflexField ≤ 
     Φ.idelicReflexNorm hk (IdeleGroup.unitEmbedding (𝓞 k) k a) =
       IdeleGroup.unitEmbedding (𝓞 E) E (Units.map (Φ.reflexNorm hk) a) := by
   ext
-  simp [coe_idelicReflexNorm_apply, Algebra.TensorProduct.algebraMap_apply]
+  exact reflexNormUnitsCongr_algebraMap ..
 
 end CMType
 
