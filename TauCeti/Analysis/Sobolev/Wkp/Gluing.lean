@@ -159,7 +159,8 @@ and give every point `x` of its closure a neighbourhood `V x` and a constant `C 
 constant `C'` such that every `u ∈ W^{k+1,p}(Ω)` with
 `‖D^{k+1} u‖_{Lᵖ(Ω ∩ V x)} ≤ C x r` at every point `x` of the closure of `Ω` satisfies
 `‖D^{k+1} u‖_{Lᵖ(Ω)} ≤ C' r`: finitely many of the neighbourhoods cover the compact closure of
-`Ω`, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces. -/
+`Ω`, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
+(`IsCompact.exists_forall_lpNorm_restrict_le_mul`). -/
 theorem exists_norm_iteratedGradient_le_of_forall_mem_closure {k : ℕ}
     (hΩ : Bornology.IsBounded (Omega : Set E)) {V : E → Set E}
     (hV : ∀ x ∈ closure (Omega : Set E), V x ∈ 𝓝 x) (C : E → ℝ) :
@@ -167,19 +168,15 @@ theorem exists_norm_iteratedGradient_le_of_forall_mem_closure {k : ℕ}
       (∀ x ∈ closure (Omega : Set E),
         lpNorm (iteratedGradient k u) p (mu.restrict ((Omega : Set E) ∩ V x)) ≤ C x * r) →
       ‖iteratedGradient k u‖ ≤ C' * r := by
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover V hV
-  refine ⟨∑ x ∈ t, C x, fun u r hu => ?_⟩
-  have hcoverΩ : (Omega : Set E) ⊆ ⋃ x ∈ t, (Omega : Set E) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc ‖iteratedGradient k u‖
-      = lpNorm (iteratedGradient k u) p (mu.restrict (Omega : Set E)) :=
-        Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)
-    _ ≤ ∑ x ∈ t, lpNorm (iteratedGradient k u) p (mu.restrict ((Omega : Set E) ∩ V x)) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion Fact.out hcoverΩ fun x _ =>
-          (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * r := Finset.sum_le_sum fun x hxt => hu x (htΩ x hxt)
-    _ = (∑ x ∈ t, C x) * r := (Finset.sum_mul _ _ _).symm
+  obtain ⟨C', hC'⟩ := hΩ.isCompact_closure.exists_forall_lpNorm_restrict_le_mul (μ := mu)
+    subset_closure Fact.out
+    (P := fun ur : Wkp mu Omega p (k + 1) × ℝ => ∀ x ∈ closure (Omega : Set E),
+      lpNorm (iteratedGradient k ur.1) p (mu.restrict ((Omega : Set E) ∩ V x)) ≤ C x * ur.2)
+    (f := fun ur => ⇑(iteratedGradient k ur.1)) (N := Prod.snd) (fun ur _ => Lp.memLp _)
+    fun x hx => ⟨V x, hV x hx, C x, fun ur hur => hur x hx⟩
+  refine ⟨C', fun u r hu => ?_⟩
+  rw [Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)]
+  exact hC' (u, r) hu
 
 /-- **Restrictions to a cover determine a Sobolev function.** Two elements of `W^{k,p}(Ω)` with
 the same restrictions to the members of an open cover of `Ω` are equal. The cover may be
