@@ -108,13 +108,6 @@ private theorem surjective_graphQuot : Function.Surjective (graphQuot (V := V) �
 variable [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K V] [FiniteDimensional K T]
   [FiniteDimensional K S]
 
-/-- A shear preserves every orientation. -/
-private theorem map_shear {X Y : Type*} [AddCommGroup X] [Module K X] [FiniteDimensional K X]
-    [AddCommGroup Y] [Module K Y] [FiniteDimensional K Y] (f : Y →ₗ[K] X) {ι : Type*}
-    [Fintype ι] (o : Orientation K (X × Y) ι) (h : Fintype.card ι = finrank K (X × Y)) :
-    map ι f.shear o = o :=
-  (map_eq_iff_det_pos _ _ h).2 (by rw [det_coe_shear]; exact one_pos)
-
 variable {v c s : ℕ}
 
 /-- **The fibre product with a projection.** The orientation of `(V × T) × S` induced, subspace
