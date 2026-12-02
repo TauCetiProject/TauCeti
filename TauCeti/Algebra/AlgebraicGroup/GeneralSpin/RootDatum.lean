@@ -59,6 +59,8 @@ the dual of `TauCeti.Symplectic.diagonalRootBase`, those of `GSpin_{2n}` and `GS
   orthogonal to the coroots, with their counterparts for `GSpin_{2n}`.
 * `TauCeti.gspinOddRootDatum_coreflection_fst` and `TauCeti.gspinEvenRootDatum_coreflection_fst`:
   on the first factor, the coreflections of `GSpin` are those of `SO`.
+* `TauCeti.gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection` and its counterpart for
+  `GSpin_{2n}`: the coreflections preserve the pairing with `Υ`.
 
 ## References
 
@@ -291,6 +293,16 @@ theorem gspinOddRootDatum_coreflection_fst (i : GLSymplecticFin.RootSubgroupInde
       (soOddRootDatum.{u} n).coreflection i y.1 := by
   rw [gspinOddRootDatum, RootPairing.extendCoroot_coreflection_fst]
 
+/-- The coreflections of `GSpin_{2n+1}` preserve the pairing with `Υ`, which is orthogonal to the
+coroots. -/
+theorem gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection
+    (i : GLSymplecticFin.RootSubgroupIndex n) (y : (ULift.{u} (Fin n) →₀ ℤ) × ℤ) :
+    (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n)
+        ((gspinOddRootDatum.{u} n).coreflection i y) =
+      (gspinOddRootDatum.{u} n).toLinearMap (gspinOddUpsilon n) y := by
+  rw [RootPairing.coreflection_apply, map_sub, map_smul,
+    gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coroot, smul_zero, sub_zero]
+
 /-- **The base of `GSpin_{2n+1}`**: simple roots `εᵢ - εᵢ₊₁` and `εₙ`, with simple coroots
 `εᵢ∨ - εᵢ₊₁∨` and `2εₙ∨ - ε₀∨`: the extension of the base `TauCeti.soOddBase` of `SO_{2n+1}`. -/
 noncomputable def gspinOddBase : (gspinOddRootDatum.{u} n).Base :=
@@ -461,6 +473,16 @@ theorem gspinEvenRootDatum_coreflection_fst (x : TypeDRoot n) (y : (Fin n → �
     ((gspinEvenRootDatum n).coreflection x y).1 =
       (typeDClassicalRootDatum n).coreflection x y.1 := by
   rw [gspinEvenRootDatum, RootPairing.extendCoroot_coreflection_fst]
+
+/-- The coreflections of `GSpin_{2n}` preserve the pairing with `Υ`, which is orthogonal to the
+coroots. -/
+theorem gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coreflection (x : TypeDRoot n)
+    (y : (Fin n → ℤ) × ℤ) :
+    (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n)
+        ((gspinEvenRootDatum n).coreflection x y) =
+      (gspinEvenRootDatum n).toLinearMap (gspinEvenUpsilon n) y := by
+  rw [RootPairing.coreflection_apply, map_sub, map_smul,
+    gspinEvenRootDatum_toLinearMap_gspinEvenUpsilon_coroot, smul_zero, sub_zero]
 
 variable {n} (hn : 2 ≤ n)
 

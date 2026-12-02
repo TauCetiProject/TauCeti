@@ -62,7 +62,7 @@ variable {n}
 /-- The standard weights of `SO_{2n}` are the integral vectors of norm one. -/
 theorem mem_typeDClassicalStandardWeights_iff {y : Fin n → ℤ} :
     y ∈ typeDClassicalStandardWeights n ↔ y ⬝ᵥ y = 1 :=
-  mem_signedCoordinateVectors_iff
+  mem_signedCoordinateVectors_iff_dotProduct_self_eq_one
 
 /-- **The degree of the standard representation of `SO_{2n}` is `2n`.** -/
 @[simp]

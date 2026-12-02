@@ -41,9 +41,15 @@ with `0` for `SO_{2n+1}`, so the Weyl group permutes them.
 
 ## Main results
 
+* `TauCeti.Symplectic.coe_diagonalRootDatum_reflection`: in coordinates, the reflections of `Sp₂ₙ`
+  are its coreflections.
 * `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_reflection` and
   `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_coreflection`: the reflections and the
   coreflections of `Sp₂ₙ` preserve the dot product.
+* `TauCeti.Symplectic.mem_standardWeights`: the weights of `Sp₂ₙ` are `±εₐ`; with
+  `TauCeti.Symplectic.mem_standardWeights_iff_dotProduct_self_eq_one` and
+  `TauCeti.mem_soOddStandardWeights_iff`, the weights are the vectors of norm one, with `0` added
+  for `SO_{2n+1}`.
 * `TauCeti.Symplectic.weylGroup_smul_mem_standardWeights_iff` and
   `TauCeti.weylGroup_smul_mem_soOddStandardWeights_iff`: the Weyl groups permute the weights.
 * `TauCeti.Symplectic.card_standardWeights` and `TauCeti.card_soOddStandardWeights`: the degrees
@@ -95,31 +101,32 @@ theorem dotProduct_self_diagonalRootDatum_coreflection (p : GLSymplecticFin.Root
     · rw [not_or] at h
       rw [Equiv.swap_apply_of_ne_of_ne h.1 h.2]
 
-/-- **The reflections of `Sp₂ₙ` preserve the dot product**: each is a signed permutation of the
-coordinates. -/
+/-- In coordinates, the reflections of `Sp₂ₙ` are its coreflections: both are the same signed
+permutations of the coordinates. -/
+theorem coe_diagonalRootDatum_reflection (p : GLSymplecticFin.RootSubgroupIndex n)
+    (y : ULift.{u} (Fin n) →₀ ℤ) :
+    ⇑((diagonalRootDatum.{u} n).reflection p y) = (diagonalRootDatum.{u} n).coreflection p ⇑y := by
+  ext a
+  cases p with
+  | positiveLong i => rw [diagonalRootDatum_reflection_positiveLong_apply,
+      diagonalRootDatum_coreflection_positiveLong_apply]
+  | negativeLong i => rw [diagonalRootDatum_reflection_negativeLong_apply,
+      diagonalRootDatum_coreflection_negativeLong_apply]
+  | difference i j hij => rw [diagonalRootDatum_reflection_difference_apply,
+      diagonalRootDatum_coreflection_difference_apply]
+  | positiveSum i j hij => rw [diagonalRootDatum_reflection_positiveSum_apply,
+      diagonalRootDatum_coreflection_positiveSum_apply]
+  | negativeSum i j hij => rw [diagonalRootDatum_reflection_negativeSum_apply,
+      diagonalRootDatum_coreflection_negativeSum_apply]
+
+/-- **The reflections of `Sp₂ₙ` preserve the dot product**: in coordinates they are its
+coreflections. -/
 @[simp]
 theorem dotProduct_self_diagonalRootDatum_reflection (p : GLSymplecticFin.RootSubgroupIndex n)
     (y : ULift.{u} (Fin n) →₀ ℤ) :
     ⇑((diagonalRootDatum.{u} n).reflection p y) ⬝ᵥ ⇑((diagonalRootDatum.{u} n).reflection p y) =
       ⇑y ⬝ᵥ ⇑y := by
-  simp only [dotProduct]
-  cases p with
-  | positiveLong i | negativeLong i =>
-    refine Fintype.sum_congr _ _ fun a ↦ ?_
-    simp only [diagonalRootDatum_reflection_positiveLong_apply,
-      diagonalRootDatum_reflection_negativeLong_apply]
-    split_ifs <;> ring
-  | difference i j hij =>
-    simp only [diagonalRootDatum_reflection_difference_apply]
-    exact Fintype.sum_equiv (Equiv.swap _ _) _ _ fun _ ↦ rfl
-  | positiveSum i j hij | negativeSum i j hij =>
-    simp only [diagonalRootDatum_reflection_positiveSum_apply,
-      diagonalRootDatum_reflection_negativeSum_apply]
-    refine Fintype.sum_equiv (Equiv.swap (ULift.up i) (ULift.up j)) _ _ fun a ↦ ?_
-    split_ifs with h
-    · ring
-    · rw [not_or] at h
-      rw [Equiv.swap_apply_of_ne_of_ne h.1 h.2]
+  rw [coe_diagonalRootDatum_reflection, dotProduct_self_diagonalRootDatum_coreflection]
 
 /-! ### The standard representation of `Sp₂ₙ` -/
 
@@ -130,13 +137,31 @@ noncomputable def standardWeights : Finset (ULift.{u} (Fin n) →₀ ℤ) :=
   (signedCoordinateVectors (ULift.{u} (Fin n))).map
     (Finsupp.linearEquivFunOnFinite ℤ ℤ (ULift.{u} (Fin n))).symm.toEquiv.toEmbedding
 
+/-- The standard weights of `Sp₂ₙ` are the characters `εₐ` and `-εₐ`. -/
+theorem mem_standardWeights {y : ULift.{u} (Fin n) →₀ ℤ} :
+    y ∈ standardWeights.{u} n ↔ ∃ a, y = Finsupp.single a 1 ∨ y = -Finsupp.single a 1 := by
+  simp only [standardWeights, mem_map_equiv, ← DFunLike.coe_fn_eq, Finsupp.coe_neg,
+    Finsupp.single_eq_pi_single]
+  exact mem_signedCoordinateVectors
+
 /-- The standard weights of `Sp₂ₙ` are the characters of norm one. -/
-theorem mem_standardWeights_iff {y : ULift.{u} (Fin n) →₀ ℤ} :
+theorem mem_standardWeights_iff_dotProduct_self_eq_one {y : ULift.{u} (Fin n) →₀ ℤ} :
     y ∈ standardWeights.{u} n ↔ ⇑y ⬝ᵥ ⇑y = 1 := by
-  have h : Finsupp.linearEquivFunOnFinite ℤ ℤ (ULift.{u} (Fin n)) y = ⇑y := by
-    ext
-    simp
-  simp [standardWeights, mem_signedCoordinateVectors_iff, h]
+  rw [mem_standardWeights, ← mem_signedCoordinateVectors_iff_dotProduct_self_eq_one,
+    mem_signedCoordinateVectors]
+  simp only [← DFunLike.coe_fn_eq, Finsupp.coe_neg, Finsupp.single_eq_pi_single]
+
+/-- The character `εₐ` is a standard weight of `Sp₂ₙ`. -/
+@[simp]
+theorem single_mem_standardWeights (a : ULift.{u} (Fin n)) :
+    Finsupp.single a 1 ∈ standardWeights.{u} n :=
+  mem_standardWeights.2 ⟨a, .inl rfl⟩
+
+/-- The character `-εₐ` is a standard weight of `Sp₂ₙ`. -/
+@[simp]
+theorem neg_single_mem_standardWeights (a : ULift.{u} (Fin n)) :
+    -Finsupp.single a 1 ∈ standardWeights.{u} n :=
+  mem_standardWeights.2 ⟨a, .inr rfl⟩
 
 /-- **The degree of the standard representation of `Sp₂ₙ` is `2n`.** -/
 @[simp]
@@ -156,7 +181,8 @@ theorem weylGroup_smul_mem_standardWeights_iff (w : (diagonalRootDatum.{u} n).we
     w • y ∈ standardWeights.{u} n ↔ y ∈ standardWeights.{u} n := by
   refine RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo
     (S := (standardWeights.{u} n : Set (ULift.{u} (Fin n) →₀ ℤ))) (fun p y hy ↦ ?_) w
-  simp only [mem_coe, mem_standardWeights_iff, dotProduct_self_diagonalRootDatum_reflection] at hy ⊢
+  simp only [mem_coe, mem_standardWeights_iff_dotProduct_self_eq_one,
+    dotProduct_self_diagonalRootDatum_reflection] at hy ⊢
   exact hy
 
 end Symplectic
@@ -170,10 +196,16 @@ lattice of its diagonal torus. This lattice is the cocharacter lattice of the di
 def soOddStandardWeights : Finset (ULift.{u} (Fin n) → ℤ) :=
   insert 0 (signedCoordinateVectors (ULift.{u} (Fin n)))
 
+/-- The zero character is a standard weight of `SO_{2n+1}`. -/
+@[simp]
+theorem zero_mem_soOddStandardWeights : (0 : ULift.{u} (Fin n) → ℤ) ∈ soOddStandardWeights.{u} n :=
+  mem_insert_self _ _
+
 /-- The standard weights of `SO_{2n+1}` are the vectors of norm at most one. -/
 theorem mem_soOddStandardWeights_iff {y : ULift.{u} (Fin n) → ℤ} :
     y ∈ soOddStandardWeights.{u} n ↔ y ⬝ᵥ y ≤ 1 := by
-  rw [soOddStandardWeights, mem_insert, mem_signedCoordinateVectors_iff, ← dotProduct_self_eq_zero]
+  rw [soOddStandardWeights, mem_insert, mem_signedCoordinateVectors_iff_dotProduct_self_eq_one,
+    ← dotProduct_self_eq_zero]
   have := dotProduct_self_nonneg y
   omega
 

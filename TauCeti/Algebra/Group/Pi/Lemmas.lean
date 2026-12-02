@@ -24,6 +24,7 @@ range of `f`.
 
 * `TauCeti.map_comp_mulSingle`, `TauCeti.map_comp_single`: composing a `1`- or `0`-preserving map
   with a one-point family gives the mapped one-point family.
+* `TauCeti.single_ne_neg_single`: if `x ≠ -x`, then `Pi.single a x ≠ -Pi.single b x`.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
@@ -45,6 +46,17 @@ theorem map_comp_mulSingle {F α β I : Type*} [One α] [One β] [DecidableEq I]
     [OneHomClass F α β] (f : F) (i : I) (a : α) :
     f ∘ Pi.mulSingle i a = Pi.mulSingle i (f a) :=
   (Pi.mulSingle_op (fun _ ↦ f) (fun _ ↦ map_one f) i a).symm
+
+/-- If `x ≠ -x`, no one-point family `Pi.single a x` is the negative of another, `-Pi.single b x`:
+over `ℤ`, the coordinate vectors `eₐ` and `-e_b` are distinct. -/
+theorem single_ne_neg_single {ι M : Type*} [DecidableEq ι] [NegZeroClass M] {x : M}
+    (hx : x ≠ -x) (a b : ι) : (Pi.single a x : ι → M) ≠ -Pi.single b x := by
+  intro h
+  have := congr_fun h a
+  rcases eq_or_ne a b with rfl | hab
+  · exact hx (by simpa using this)
+  · rw [Pi.neg_apply, Pi.single_eq_same, Pi.single_eq_of_ne hab, neg_zero] at this
+    exact hx (by rw [this, neg_zero])
 
 end TauCeti
 

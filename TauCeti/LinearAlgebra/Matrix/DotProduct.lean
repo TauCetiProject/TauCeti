@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Int.SumSquares
 
@@ -55,7 +56,8 @@ two values at the differences divided by `ρ`.
   skew-hermitian `S`.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `Matrix.dotProduct_self_nonneg`: over an ordered ring `v ⬝ᵥ v` is nonnegative.
-* `TauCeti.mem_signedCoordinateVectors_iff`: the integral vectors of norm one are the signed
+* `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
+  one are the signed
   coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are `2 |ι|` of them and
   they sum to zero.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
@@ -165,7 +167,7 @@ open Finset
 variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 
 /-- The `2 |ι|` **signed coordinate vectors** `±eₐ` of `ι → ℤ`: the integral vectors of norm one
-(`TauCeti.mem_signedCoordinateVectors_iff`). -/
+(`TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`). -/
 def signedCoordinateVectors : Finset (ι → ℤ) :=
   univ.image (Pi.single · 1) ∪ univ.image (-Pi.single · 1)
 
@@ -179,7 +181,7 @@ theorem mem_signedCoordinateVectors {v : ι → ℤ} :
     fun ⟨a, ha⟩ ↦ ha.imp (fun h ↦ ⟨a, h.symm⟩) fun h ↦ ⟨a, h.symm⟩⟩
 
 /-- **The signed coordinate vectors are the integral vectors of norm one.** -/
-theorem mem_signedCoordinateVectors_iff {v : ι → ℤ} :
+theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} :
     v ∈ signedCoordinateVectors ι ↔ v ⬝ᵥ v = 1 := by
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
@@ -187,40 +189,35 @@ theorem mem_signedCoordinateVectors_iff {v : ι → ℤ} :
 /-- The zero vector is not a signed coordinate vector. -/
 @[simp]
 theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordinateVectors ι := by
-  rw [mem_signedCoordinateVectors_iff, dotProduct_zero]
+  rw [mem_signedCoordinateVectors_iff_dotProduct_self_eq_one, dotProduct_zero]
   exact zero_ne_one
 
-omit [Fintype ι] in
-/-- The vector `eₐ` is not `-e_b`. -/
-private theorem single_ne_neg_single (a b : ι) : (Pi.single a 1 : ι → ℤ) ≠ -Pi.single b 1 := by
-  intro h
-  have := congr_fun h a
-  rcases eq_or_ne a b with rfl | hab
-  · simp at this
-  · simp [hab] at this
+/-- The coordinate vectors `eₐ` and the negated coordinate vectors `-e_b`, the two halves of the
+signed coordinate vectors, are disjoint. -/
+theorem disjoint_image_single_image_neg_single :
+    Disjoint (univ.image (Pi.single · 1) : Finset (ι → ℤ)) (univ.image (-Pi.single · 1)) := by
+  simp only [disjoint_left, mem_image, mem_univ, true_and]
+  rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
+  exact single_ne_neg_single (by decide) a b hb.symm
 
 /-- There are `2 |ι|` signed coordinate vectors. -/
 @[simp]
 theorem card_signedCoordinateVectors : #(signedCoordinateVectors ι) = 2 * Fintype.card ι := by
   have hinj : Function.Injective (Pi.single · 1 : ι → ι → ℤ) :=
     Pi.single_left_injective one_ne_zero
-  rw [signedCoordinateVectors, card_union_of_disjoint, card_image_of_injective _ hinj,
+  rw [signedCoordinateVectors, card_union_of_disjoint disjoint_image_single_image_neg_single,
+    card_image_of_injective _ hinj,
     card_image_of_injective (f := fun a ↦ -Pi.single a 1) _ fun a b h ↦ hinj (neg_injective h),
     card_univ, two_mul]
-  simp only [disjoint_left, mem_image, mem_univ, true_and]
-  rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
-  exact single_ne_neg_single a b hb.symm
 
 /-- The signed coordinate vectors sum to zero. -/
 @[simp]
 theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 0 := by
   have hinj : Function.Injective (Pi.single · 1 : ι → ι → ℤ) :=
     Pi.single_left_injective one_ne_zero
-  rw [signedCoordinateVectors, sum_union, sum_image fun a _ b _ h ↦ hinj h,
-    sum_image fun a _ b _ h ↦ hinj (neg_injective h), sum_neg_distrib, add_neg_cancel]
-  simp only [disjoint_left, mem_image, mem_univ, true_and]
-  rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
-  exact single_ne_neg_single a b hb.symm
+  rw [signedCoordinateVectors, sum_union disjoint_image_single_image_neg_single,
+    sum_image fun a _ b _ h ↦ hinj h, sum_image fun a _ b _ h ↦ hinj (neg_injective h),
+    sum_neg_distrib, add_neg_cancel]
 
 end TauCeti
 
