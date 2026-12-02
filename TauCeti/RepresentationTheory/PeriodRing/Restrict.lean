@@ -22,17 +22,18 @@ and `ρ` has surjective comparison map.
 
 ## Main definitions and results
 
-* `Representation.periodAction_comp`, `Representation.mem_periodInvariants_comp`: diagonal action
-  and inclusion of invariants under `ρ.comp φ`.
+* `Representation.periodAction_comp`, `Representation.mem_periodInvariants_comp_of_mem`: diagonal
+  action and inclusion of invariants under `ρ.comp φ`.
 * `Representation.periodComparison_surjective_comp`,
   `Representation.periodComparison_bijective_comp`: restriction preserves surjectivity and
   bijectivity of Fontaine's comparison map.
 * `Representation.periodInvariantsCompBaseChange`,
-  `Representation.periodInvariantsCompBaseChange_tmul`,
+  `Representation.coe_periodInvariantsCompBaseChange_tmul`,
   `Representation.periodComparison_lTensor_periodInvariantsCompBaseChange`,
   `Representation.periodInvariantsCompBaseChange_injective`,
-  `Representation.periodInvariantsCompBaseChange_surjective`: base-change map
-  `E' ⊗[E] D_B(ρ) →ₗ[E'] D_B(ρ.comp φ)`, intertwining, injectivity, and surjectivity.
+  `Representation.periodInvariantsCompBaseChange_surjective`,
+  `Representation.periodInvariantsCompBaseChangeEquiv`: base-change map and isomorphism
+  `E' ⊗[E] D_B(ρ) ≃ₗ[E'] D_B(ρ.comp φ)`, intertwining, injectivity, and surjectivity.
 
 ## References
 
@@ -72,7 +73,7 @@ section Invariants
 variable (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- Every `G`-invariant period in `B ⊗[F] V` is `G'`-invariant for `ρ.comp φ`. -/
-theorem mem_periodInvariants_comp (E' : Type*) [CommSemiring E'] [Algebra E' B]
+theorem mem_periodInvariants_comp_of_mem (E' : Type*) [CommSemiring E'] [Algebra E' B]
     [SMulCommClass F E' B] [SMulCommClass G' E' B] {x : B ⊗[F] V}
     (hx : x ∈ ρ.periodInvariants B E) : x ∈ periodInvariants B (ρ.comp φ) E' := by
   rw [mem_periodInvariants_iff] at hx ⊢
@@ -86,7 +87,7 @@ theorem periodComparison_surjective_comp (E' : Type*) [CommSemiring E'] [Algebra
   rintro y
   obtain ⟨z, rfl⟩ := hsurj y
   induction z using TensorProduct.inductionOn with
-  | tmul b x => exact ⟨b ⊗ₜ ⟨x.val, mem_periodInvariants_comp ρ φ hφ E E' x.prop⟩, by simp⟩
+  | tmul b x => exact ⟨b ⊗ₜ ⟨x.val, mem_periodInvariants_comp_of_mem ρ φ hφ E E' x.prop⟩, by simp⟩
   | add _ _ hz₁ hz₂ =>
     exact hz₁.elim fun w₁ hw₁ ↦ hz₂.elim fun w₂ hw₂ ↦ ⟨w₁ + w₂, by simp [hw₁, hw₂]⟩
 
@@ -108,17 +109,17 @@ variable (B) (E E' : Type*) [CommSemiring E] [CommSemiring E'] [Algebra E E'] [A
 def periodInvariantsCompBaseChange :
     E' ⊗[E] ρ.periodInvariants B E →ₗ[E'] periodInvariants B (ρ.comp φ) E' :=
   LinearMap.liftBaseChange E'
-    { toFun := fun x ↦ ⟨x.val, mem_periodInvariants_comp ρ φ hφ E E' x.prop⟩
+    { toFun := fun x ↦ ⟨x.val, mem_periodInvariants_comp_of_mem ρ φ hφ E E' x.prop⟩
       map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
+      map_smul' := fun _ _ ↦ Subtype.ext (by simp) }
 
 variable {B E E'} in
-/-- Action of `periodInvariantsCompBaseChange` on pure tensors. -/
+/-- Underlying element of `periodInvariantsCompBaseChange` on pure tensors. -/
 @[simp]
-theorem periodInvariantsCompBaseChange_tmul (e' : E') (x : ρ.periodInvariants B E) :
-    periodInvariantsCompBaseChange B ρ φ hφ E E' (e' ⊗ₜ x) =
-      e' • ⟨x.val, mem_periodInvariants_comp ρ φ hφ E E' x.prop⟩ :=
-  LinearMap.liftBaseChange_tmul _ _ _ _
+theorem coe_periodInvariantsCompBaseChange_tmul (e' : E') (x : ρ.periodInvariants B E) :
+    (periodInvariantsCompBaseChange B ρ φ hφ E E' (e' ⊗ₜ x) : B ⊗[F] V) =
+      e' • (x : B ⊗[F] V) := by
+  simp [periodInvariantsCompBaseChange]
 
 /-- Base-changing `periodInvariantsCompBaseChange` to `B` intertwines the comparison maps. -/
 theorem periodComparison_lTensor_periodInvariantsCompBaseChange
@@ -131,10 +132,11 @@ theorem periodComparison_lTensor_periodInvariantsCompBaseChange
   | tmul b w =>
     induction w using TensorProduct.inductionOn with
     | tmul e' x =>
-      simp only [periodInvariantsCompBaseChange_tmul, LinearMap.lTensor_tmul, periodComparison_tmul,
-        AlgebraTensorModule.cancelBaseChange_tmul, Algebra.smul_def, SetLike.val_smul]
+      simp only [LinearMap.lTensor_tmul, periodComparison_tmul,
+        coe_periodInvariantsCompBaseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul,
+        Algebra.smul_def]
       rw [← algebraMap_smul B e', smul_smul, mul_comm]
-    | add _ _ hw₁ hw₂ => rw [tmul_add, map_add, map_add, map_add, map_add, hw₁, hw₂]
+    | add _ _ hw₁ hw₂ => simp only [tmul_add, map_add, hw₁, hw₂]
   | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
 end BaseChange
 
@@ -174,6 +176,32 @@ theorem periodInvariantsCompBaseChange_surjective [CommRing E] [Field E'] [Algeb
   apply periodComparison_injective (ρ := ρ.comp φ) h'
   rw [periodComparison_lTensor_periodInvariantsCompBaseChange B ρ φ hφ E E']
   simpa using hu
+
+/-- The canonical `E'`-linear base-change isomorphism `E' ⊗[E] D_B(ρ) ≃ₗ[E'] D_B(ρ.comp φ)` when
+`B` is regular for both `G` and `G'` and `ρ` has surjective comparison map. -/
+noncomputable def periodInvariantsCompBaseChangeEquiv [Field E] [Field E'] [Algebra E E']
+    [Algebra E B] [Algebra E' B] [IsScalarTower E E' B] [SMulCommClass F E B] [SMulCommClass G E B]
+    [SMulCommClass F E' B] [SMulCommClass G' E' B] (h : TauCeti.IsRegularPeriodRing F E G B)
+    (h' : TauCeti.IsRegularPeriodRing F E' G' B)
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) :
+    E' ⊗[E] ρ.periodInvariants B E ≃ₗ[E'] periodInvariants B (ρ.comp φ) E' :=
+  LinearEquiv.ofBijective (periodInvariantsCompBaseChange B ρ φ hφ E E')
+    ⟨have := h'.isDomain
+     have : Module.Free E' B := .of_divisionRing E' B
+     periodInvariantsCompBaseChange_injective ρ φ hφ h,
+     periodInvariantsCompBaseChange_surjective ρ φ hφ h' hsurj⟩
+
+/-- Evaluation of `periodInvariantsCompBaseChangeEquiv` agrees with
+`periodInvariantsCompBaseChange`. -/
+@[simp]
+theorem periodInvariantsCompBaseChangeEquiv_apply [Field E] [Field E'] [Algebra E E']
+    [Algebra E B] [Algebra E' B] [IsScalarTower E E' B] [SMulCommClass F E B] [SMulCommClass G E B]
+    [SMulCommClass F E' B] [SMulCommClass G' E' B] (h : TauCeti.IsRegularPeriodRing F E G B)
+    (h' : TauCeti.IsRegularPeriodRing F E' G' B)
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) (z : E' ⊗[E] ρ.periodInvariants B E) :
+    periodInvariantsCompBaseChangeEquiv ρ φ hφ h h' hsurj z =
+      periodInvariantsCompBaseChange B ρ φ hφ E E' z := by
+  rfl
 end BaseChangeRegular
 
 end Representation
