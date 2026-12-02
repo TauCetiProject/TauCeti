@@ -50,8 +50,8 @@ dimension two, and `4 / 3` in dimension three.
 * `TauCeti.norm_convectiveForm_apply_le`, `TauCeti.norm_convectiveForm_apply_le_mul_rpow`: the
   bounds on `b(u, v, w)` by `‖u‖₄ ‖∇v‖₂ ‖w‖₄` and by the `L²` norms.
 * `TauCeti.convectiveForm_apply_eq_neg_of_isSolenoidalOn`,
-  `TauCeti.convectiveForm_apply_self_of_isSolenoidalOn`: `b(u, v, w) = -b(u, w, v)` and
-  `b(u, v, v) = 0` for a divergence-free field `u`.
+  `TauCeti.convectiveForm_apply_self_eq_zero_of_isSolenoidalOn`: `b(u, v, w) = -b(u, w, v)`
+  and `b(u, v, v) = 0` for a divergence-free field `u`.
 * `TauCeti.norm_convectiveForm_le_of_isSolenoidalOn`,
   `TauCeti.norm_convectiveForm_self_le_of_isSolenoidalOn`: the bounds on the functionals
   `b(u, v, ·)` and `b(u, u, ·)` for a divergence-free field `u`.
@@ -91,8 +91,19 @@ representative. -/
 private theorem weakFDerivVolumeL_apply_apply (v : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) (x : E) :
     weakFDerivVolumeL v x = WeakDerivStep.weakFDeriv _ v x := by
-  rw [← WeakDerivStep.weakFDerivL_apply]
-  exact coeFn_castLpₗᵢ (𝕜 := ℝ) _ _ x
+  rw [weakFDerivVolumeL, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, coeFn_castLpₗᵢ, WeakDerivStep.weakFDerivL_apply]
+
+/-! The product of an `L⁴` function and an `L²` function lies in `L^s` for `1/s = 1/4 + 1/2`. The
+following instances record the Hölder relations of this exponent, which the convective form and its
+defining formula share. -/
+
+private instance : ENNReal.HolderTriple 4 2 (4⁻¹ + 2⁻¹)⁻¹ := .of 4 2
+
+private instance : ENNReal.HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
+  ENNReal.holderConjugate_inv_four_add_inv_two
+
+private instance : Fact (1 ≤ (4⁻¹ + 2⁻¹ : ℝ≥0∞)⁻¹) := ⟨ENNReal.HolderConjugate.one_le _ 4⟩
 
 variable (F) in
 /-- **The convective form** `b(u, v, w) = ∫ ⟪(u · ∇) v, w⟫ = ∫ ⟪∇v(x) (u(x)), w(x)⟫` on
@@ -104,13 +115,9 @@ def convectiveForm (hd : finrank ℝ E ∈ Icc 2 4) :
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))) →L[ℝ]
     StrongDual ℝ (WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :=
-  letI s : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
-  haveI : ENNReal.HolderTriple 4 2 s := ENNReal.HolderTriple.of 4 2
-  haveI : s.HolderConjugate 4 := ENNReal.holderConjugate_inv_four_add_inv_two
-  haveI : Fact (1 ≤ s) := ⟨ENNReal.HolderConjugate.one_le s 4⟩
-  (compL ℝ _ _ _ (((innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume s 4).flip.comp
+  (compL ℝ _ _ _ (((innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume (4⁻¹ + 2⁻¹)⁻¹ 4).flip.comp
       (WeakDerivStep.toLpFourL hd)).flip).comp
-    (((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip.holderL volume 4 2 s).bilinearComp
+    (((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip.holderL volume 4 2 (4⁻¹ + 2⁻¹)⁻¹).bilinearComp
       (WeakDerivStep.toLpFourL hd) weakFDerivVolumeL)
 
 variable (hd : finrank ℝ E ∈ Icc 2 4)
@@ -124,18 +131,15 @@ theorem convectiveForm_apply :
     convectiveForm F hd u v w =
       ∫ x, ⟪WeakDerivStep.weakFDeriv _ v x (WeakDerivStep.prev _ u x),
         WeakDerivStep.prev _ w x⟫_ℝ := by
-  let s : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
-  have : ENNReal.HolderTriple 4 2 s := ENNReal.HolderTriple.of 4 2
-  have : s.HolderConjugate 4 := ENNReal.holderConjugate_inv_four_add_inv_two
-  have : Fact (1 ≤ s) := ⟨ENNReal.HolderConjugate.one_le s 4⟩
   -- This unfolds the compositions in the definition. Rewriting with their `_apply` lemmas times
   -- out on the nested operator spaces.
-  have h : convectiveForm F hd u v w = (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume s 4
-      ((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip.holder s (WeakDerivStep.toLpFourL hd u)
-        (weakFDerivVolumeL v)) (WeakDerivStep.toLpFourL hd w) := rfl
+  have h : convectiveForm F hd u v w =
+      (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume (4⁻¹ + 2⁻¹)⁻¹ 4
+      ((ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip.holder (4⁻¹ + 2⁻¹)⁻¹
+        (WeakDerivStep.toLpFourL hd u) (weakFDerivVolumeL v)) (WeakDerivStep.toLpFourL hd w) := rfl
   rw [h, lpPairing_eq_integral]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_holder (r := s) (ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip
+  filter_upwards [coeFn_holder (r := (4⁻¹ + 2⁻¹)⁻¹) (ContinuousLinearMap.id ℝ (E →L[ℝ] F)).flip
       (WeakDerivStep.toLpFourL hd u) (weakFDerivVolumeL v),
     WeakDerivStep.coeFn_toLpFourL hd u, WeakDerivStep.coeFn_toLpFourL hd w] with x hx hu hw
   rw [hx, hu, hw, weakFDerivVolumeL_apply_apply, flip_apply, ContinuousLinearMap.id_apply,
@@ -197,7 +201,7 @@ theorem convectiveForm_apply_eq_neg_of_isSolenoidalOn
 
 /-- **The convective form vanishes on a diagonal**: `b(u, v, v) = 0` for a divergence-free
 field `u`. -/
-theorem convectiveForm_apply_self_of_isSolenoidalOn
+theorem convectiveForm_apply_self_eq_zero_of_isSolenoidalOn
     (hu : IsSolenoidalOn volume ⊤ ⇑(WeakDerivStep.prev _ u)) :
     convectiveForm F hd u v v = 0 :=
   self_eq_neg.1 (convectiveForm_apply_eq_neg_of_isSolenoidalOn hd v v hu)

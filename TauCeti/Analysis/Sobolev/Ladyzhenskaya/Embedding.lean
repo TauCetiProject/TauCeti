@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.Data.ENNReal.Inv
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -94,9 +95,8 @@ theorem HasWeakFDerivOn.eLpNorm_four_le (hd : finrank ℝ E ∈ Icc 2 4) {u : E 
   have hθ := div_four_mem_Icc hd.2
   rcases hd.1.eq_or_lt with h2 | h3
   · rw [← h2, ladyzhenskayaConst_two, ENNReal.coe_one, one_mul, Nat.cast_ofNat,
-      (by norm_num : (1 - 2 / 4 : ℝ) = 2 / 4), ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-      (by norm_num : (2 / 4 : ℝ) = 2⁻¹), ENNReal.le_rpow_inv_iff two_pos, ENNReal.rpow_two]
-    exact hu.eLpNorm_four_sq_le_of_finrank_eq_two h2.symm hu2 hU
+      (by norm_num : (1 - 2 / 4 : ℝ) = 2⁻¹), (by norm_num : (2 / 4 : ℝ) = 2⁻¹)]
+    exact ENNReal.sq_le_mul_iff.1 (hu.eLpNorm_four_sq_le_of_finrank_eq_two h2.symm hu2 hU)
   · rw [ladyzhenskayaConst_of_ne_two h3.ne', ENNReal.coe_rpow_of_nonneg _ hθ.1]
     have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast (by omega : finrank ℝ E ≠ 0)
     exact hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow h3 hθ (q := 4)

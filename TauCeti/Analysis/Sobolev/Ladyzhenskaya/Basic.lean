@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -211,8 +212,7 @@ theorem HasWeakFDerivOn.eLpNorm_four_sq_le_of_finrank_eq_two (hE : finrank ℝ E
     eLpNorm u 4 volume ^ 2 ≤ eLpNorm u 2 volume * eLpNorm U 2 volume := by
   have hsqrt {a b c : ℝ≥0∞} : a ≤ (1 : ℝ≥0) * b ^ (1 - 1 / 2 : ℝ) * c ^ (1 / 2 : ℝ) ↔
       a ^ 2 ≤ b * c := by
-    rw [ENNReal.coe_one, one_mul, sub_half, ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-      one_div, ENNReal.le_rpow_inv_iff two_pos, ENNReal.rpow_two]
+    rw [ENNReal.coe_one, one_mul, sub_half, one_div, ENNReal.sq_le_mul_iff]
   exact hsqrt.1 <| hu.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff one_le_two
     ENNReal.ofNat_ne_top ⟨by norm_num, by norm_num⟩ (fun φ hφ hφc ↦ hsqrt.2 <|
       TauCeti.eLpNorm_four_sq_le_of_finrank_eq_two hE hφc
