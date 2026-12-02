@@ -88,6 +88,26 @@ instance (𝓕 : DGLocalSystem.{uM} B b R) :
 
 end Pointed
 
+section LoopChainRestriction
+
+variable {B B' : Type*} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'}
+  {R : Type*} [CommRing R]
+
+/- Instance search does not find that the loop chains at `b` act on the loop chains at `b'`,
+restricted along a morphism of DG algebras, by maps of degree zero; the general instance
+`TauCeti.gradedSMul_restrictScalarsGrading` is supplied for them here. -/
+/-- The action of `C_*(Ω_b B; R)` on `C_*(Ω_{b'} B'; R)` restricted along a morphism of DG algebras,
+such as `C_*(Ωf)` (`TauCeti.loopChainMap`), respects degrees. -/
+instance instGradedSMulRestrictScalarsGradingLoopChain
+    (f : DGAlgHom (loopChain_isDGAlgebra B b R) (loopChain_isDGAlgebra B' b' R)) :
+    SetLike.GradedSMul
+      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
+      (IsDGRightModule.restrictScalarsGrading
+        (ℳ := cubicalChainGrading (MooreLoopSpace B' b') R) f) :=
+  gradedSMul_restrictScalarsGrading (ℳ := cubicalChainGrading (MooreLoopSpace B' b') R) f
+
+end LoopChainRestriction
+
 namespace DGLocalSystem
 
 variable {B B' B'' : Type*} [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']

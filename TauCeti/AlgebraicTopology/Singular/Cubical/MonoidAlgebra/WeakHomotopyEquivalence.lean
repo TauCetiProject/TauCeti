@@ -22,15 +22,14 @@ push-forward along `f` is a relative boundary (in the namespace
 `ContinuousMap.IsWeakHomotopyEquivalence`,
 `exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`). This is the form in which the
 quasi-isomorphism is used to compare twisted complexes and Brown models along maps that are only
-weak homotopy equivalences, such as the Moore loop map of a CW approximation; for a homotopy
-equivalence the same statement is
-`ContinuousMap.HomotopyEquiv.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`.
+weak homotopy equivalences, such as the Moore loop map of a CW approximation, and along homotopy
+equivalences (`ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence`).
 
 The quasi-isomorphism is read in each dimension through
 `HomologicalComplex.moduleCat_quasiIsoAt_iff`: injectivity on homology in dimension `m` and
 surjectivity in dimension `m + 1` together bound the relative cycles of dimensions `m` and
 `m + 1`, and the statement for all chains follows by splitting them into homogeneous components
-(`TauCeti.exists_relative_boundary_of_forall_homogeneous`).
+(`TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`).
 
 ## Main results
 
@@ -69,7 +68,7 @@ private theorem d_eq_zero_iff (Z : Type u) [TopologicalSpace Z] (H : Type*) {m :
   cases m with
   | zero =>
     rw [HomologicalComplex.shape _ 0 (0 - 1) (by simp), cubicalChainModuleDifferential_lof_zero]
-    exact iff_of_true rfl rfl
+    simp
   | succ k =>
     rw [Nat.add_sub_cancel, ← (normalizedCubicalChainComplexXEquiv _ k).injective.eq_iff,
       normalizedCubicalChainComplexXEquiv_d_apply, map_zero,
@@ -177,39 +176,20 @@ theorem exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
     ∃ x' w', cubicalChainModuleDifferential Y G R x' = x ∧
       cubicalChainModuleLinearMap R f x' + cubicalChainModuleDifferential Y' G' R w' = w := by
   -- Split into homogeneous components: a relative cycle of dimensions `m` and `m + 1`.
-  have H : ∀ i, ∀ x ∈ cubicalChainModuleGrading Y G R i,
-      ∀ y ∈ cubicalChainModuleGrading Y' G' R (i - 1),
-      cubicalChainModuleDifferential Y G R x ∈ (⊥ : Submodule R (cubicalChainModule Y G R)) →
-      y ∈ (⊤ : Submodule R (cubicalChainModule Y' G' R)) →
-      cubicalChainModuleLinearMap R f x - cubicalChainModuleDifferential Y' G' R y ∈
-        (⊥ : Submodule R (cubicalChainModule Y' G' R)) →
-      ∃ u v, v ∈ (⊤ : Submodule R (cubicalChainModule Y' G' R)) ∧
-        cubicalChainModuleDifferential Y G R u - x ∈ (⊥ : Submodule R (cubicalChainModule Y G R)) ∧
-        cubicalChainModuleLinearMap R f u + cubicalChainModuleDifferential Y' G' R v - y ∈
-          (⊥ : Submodule R (cubicalChainModule Y' G' R)) := by
-    intro i x hx y hy hdx _ hxy
-    rw [Submodule.mem_bot] at hdx hxy
-    rw [sub_eq_zero] at hxy
-    rcases le_or_gt i 0 with hi | hi
-    · obtain ⟨x, rfl⟩ := exists_cubicalChainModuleLof_eq hx (-i).toNat (by omega)
-      obtain ⟨y, rfl⟩ := exists_cubicalChainModuleLof_eq hy ((-i).toNat + 1) (by omega)
-      obtain ⟨u, v, hu, huv⟩ := exists_of_lof G G' hf x y hdx hxy
-      exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩
-    · obtain rfl := eq_zero_of_mem_cubicalChainModuleGrading hx hi
-      rcases eq_or_lt_of_le (show 1 ≤ i by omega) with rfl | hi₁
-      · obtain ⟨y, rfl⟩ := exists_cubicalChainModuleLof_eq hy 0 (by omega)
-        obtain ⟨u, v, hu, huv⟩ := exists_of_lof_zero G G' hf y
-        exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩
-      · obtain rfl := eq_zero_of_mem_cubicalChainModuleGrading hy (by omega)
-        exact ⟨0, 0, Submodule.mem_top, by simp, by simp⟩
-  obtain ⟨x', w', -, hx', hw'⟩ := exists_relative_boundary_of_forall_homogeneous
+  refine exists_differential_eq_and_add_eq_of_forall_homogeneous
     (cubicalChainModuleDifferential_isHomogeneous Y G R)
     (cubicalChainModuleDifferential_isHomogeneous Y' G' R)
-    (cubicalChainModuleLinearMap_isHomogeneous f) (fun i m hm ↦ by simp_all)
-    (fun i m hm ↦ by simp_all) (fun _ _ _ ↦ Submodule.mem_top) H (x := x) (y := w) (by simp [hx])
-    Submodule.mem_top (by simp [hw])
-  exact ⟨x', w', sub_eq_zero.1 ((Submodule.mem_bot R).1 hx'),
-    sub_eq_zero.1 ((Submodule.mem_bot R).1 hw')⟩
+    (cubicalChainModuleLinearMap_isHomogeneous f) (fun i x hx y hy hdx hxy ↦ ?_) hx hw
+  rcases le_or_gt i 0 with hi | hi
+  · obtain ⟨x, rfl⟩ := exists_cubicalChainModuleLof_eq hx (-i).toNat (by omega)
+    obtain ⟨y, rfl⟩ := exists_cubicalChainModuleLof_eq hy ((-i).toNat + 1) (by omega)
+    exact exists_of_lof G G' hf x y hdx hxy
+  · obtain rfl := eq_zero_of_mem_cubicalChainModuleGrading hx hi
+    rcases eq_or_lt_of_le (show 1 ≤ i by omega) with rfl | hi₁
+    · obtain ⟨y, rfl⟩ := exists_cubicalChainModuleLof_eq hy 0 (by omega)
+      exact exists_of_lof_zero G G' hf y
+    · obtain rfl := eq_zero_of_mem_cubicalChainModuleGrading hy (by omega)
+      exact ⟨0, 0, by simp, by simp⟩
 
 /-- **Pushing chains forward along a weak homotopy equivalence is a quasi-isomorphism of the direct
 sums of chains, on elements**: every relative cycle `(x, w)` of `TauCeti.cubicalChainSumMap`, with

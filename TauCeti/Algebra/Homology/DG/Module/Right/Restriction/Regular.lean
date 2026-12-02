@@ -16,9 +16,10 @@ of right DG `A`-modules from `A` to `B` restricted along `f` (`TauCeti.DGAlgHom.
 since `f (a * a') = f a * f a'`.
 
 Through this morphism, coefficients in `A` and in `f^* B` compare the twisted complex of a
-twisting cocycle `m` over `A` with the twisted complex of its image `f ∘ m` over `B`: a
-quasi-isomorphism `f` of DG algebras makes the free module of a semi-free cocycle and that of its
-image quasi-isomorphic.
+twisting cocycle `m` over `A` with the twisted complex of its image `f ∘ m` over `B`. This is the
+intended use: when `f.toRestrictScalars` is a quasi-isomorphism, K-flatness of semi-free modules
+(`TauCeti.RowFiniteTwistingCocycle.exists_coefficientDifferential_eq_of_forall_exists`) compares the
+two free modules.
 
 ## Main definitions
 
@@ -56,10 +57,7 @@ noncomputable def toRestrictScalars :
   map_add' a a' := DGRightModule.RestrictScalars.ext (map_add f a a')
   map_smul' a a' := DGRightModule.RestrictScalars.ext <| by
     induction a using MulOpposite.rec' with
-    | _ a =>
-      rw [RingHom.id_apply, DGRightModule.RestrictScalars.val_op_smul,
-        MulOpposite.smul_eq_mul_unop, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
-        MulOpposite.unop_op, map_mul]
+    | _ a => simp [MulOpposite.smul_eq_mul_unop]
   map_mem' hx := by
     rw [IsDGRightModule.mem_restrictScalarsGrading_iff,
       DGRightModule.RestrictScalars.linearEquiv_apply]
