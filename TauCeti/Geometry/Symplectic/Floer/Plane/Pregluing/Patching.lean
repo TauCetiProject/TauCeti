@@ -180,94 +180,12 @@ private theorem endCutoff_comp_realChart (a b : ℝ) :
   funext ζ
   rw [comp_apply, endCutoff, re_endCoord_realChart_cylindricalEndLift]
 
-/-- **The derivative of the cutoff on the end.** At `φ(ζ)`, the derivative of the cutoff is
-`β' (a', b') / (a'² + b'²)` for the complex derivative `a' + i b'` of the end lift at `ζ` and the
-derivative `β'` of the cutoff in the end coordinate `s`. -/
-private theorem fderiv_endCutoff_realChart {a b : ℝ} (ha : 0 < a) (hab : a < b) (ζ : ℝ × ℝ) :
-    fderiv ℝ (endCutoff a b) (realChart positive.cylindricalEndLift ζ) (1, 0) =
-        ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det)⁻¹ *
-          ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1 *
-            (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) ∧
-      fderiv ℝ (endCutoff a b) (realChart positive.cylindricalEndLift ζ) (0, 1) =
-        ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det)⁻¹ *
-          ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2 *
-            (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) := by
-  set φ := realChart positive.cylindricalEndLift
-  set L := fderiv ℝ (endCutoff a b) (φ ζ)
-  set β' := deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹
-  have hφ : ContDiff ℝ 1 φ := contDiff_realChart positive.contDiff_cylindricalEndLift
-  -- The chain rule for `f ∘ φ = ψ((s - a) / (b - a))`.
-  have hg : HasFDerivAt (fun ζ : ℝ × ℝ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
-      (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) •
-        (b - a)⁻¹ • ContinuousLinearMap.fst ℝ ℝ ℝ) ζ := by
-    simpa only [div_eq_mul_inv] using
-      (((hasFDerivAt_fst (p := ζ)).sub_const a).mul_const (b - a)⁻¹).smoothTransition
-  have hc := ((contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero
-    (φ ζ)).hasFDerivAt.comp ζ ((hφ.differentiable one_ne_zero) ζ).hasFDerivAt
-  rw [endCutoff_comp_realChart] at hc
-  have hL (v : ℝ × ℝ) : L (fderiv ℝ φ ζ v) = β' * v.1 := by
-    have := congrArg (fun T : ℝ × ℝ →L[ℝ] ℝ ↦ T v) (hc.unique hg)
-    simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.coe_fst', smul_eq_mul] at this
-    rw [this]
-    ring
-  -- The end lift is holomorphic: `dφ (0, 1) = (-b', a')` and `det dφ = a'² + b'²`.
-  have hJφ := isComplexLinearMap_fderiv_realChart
-    (positive.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ))
-  set a' := (fderiv ℝ φ ζ (1, 0)).1
-  set b' := (fderiv ℝ φ ζ (1, 0)).2
-  have hdet : (fderiv ℝ φ ζ).det = a' ^ 2 + b' ^ 2 := by
-    rw [ContinuousLinearMap.det, hJφ.det_eq_sq_add_sq, ContinuousLinearMap.coe_coe,
-      stdComplexLineReal_eq]
-  have himag : fderiv ℝ φ ζ (0, 1) = (-b', a') := by
-    have h := hJφ.apply_stdComplexLineImag_eq
-    rwa [ContinuousLinearMap.coe_coe, stdComplexLineImag_eq, stdComplexLineReal_eq] at h
-  have hD : a' ^ 2 + b' ^ 2 ≠ 0 :=
-    hdet ▸ (det_fderiv_realChart_cylindricalEndLift_pos positive ζ).ne'
-  have hlin (c d : ℝ) : L (c, d) = c * L (1, 0) + d * L (0, 1) := by
-    rw [show ((c, d) : ℝ × ℝ) = c • (1, 0) + d • (0, 1) by ext <;> simp, map_add, map_smul,
-      map_smul, smul_eq_mul, smul_eq_mul]
-  have h₁ : a' * L (1, 0) + b' * L (0, 1) = β' := by
-    have := hL (1, 0)
-    rwa [show fderiv ℝ φ ζ (1, 0) = (a', b') from Prod.mk.eta.symm, hlin, mul_one] at this
-  have h₂ : -b' * L (1, 0) + a' * L (0, 1) = 0 := by
-    have := hL (0, 1)
-    rwa [himag, hlin, mul_zero] at this
-  rw [hdet]
-  constructor
-  · field_simp
-    linear_combination a' * h₁ - b' * h₂
-  · field_simp
-    linear_combination b' * h₁ + a' * h₂
-
 /-! ### The error of the cutoff -/
-
-/-- **The adjoint of the cut-off field in the end lift.** At `φ(ζ)`, multiplying `η` by the
-cutoff changes the formal adjoint by `-(β' / det dφ) η'(ζ)`, where `η' = η (φ ·) ∘ (a' + b' J)` is
-`η` read in the end lift (`TauCeti.Floer.covectorPullback`) and `β'` is the derivative of the
-cutoff in the end coordinate `s`. -/
-private theorem floerLinearizationAdjoint_endCutoff_smul_sub (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} {a b : ℝ} (ha : 0 < a) (hab : a < b) (ζ : ℝ × ℝ)
-    (hη : DifferentiableAt ℝ η (realChart positive.cylindricalEndLift ζ))
-    (hJw : DifferentiableAt ℝ (fun z ↦ J z (w z)) (realChart positive.cylindricalEndLift ζ)) :
-    ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ endCutoff a b z • η z)
-        (realChart positive.cylindricalEndLift ζ) -
-      endCutoff a b (realChart positive.cylindricalEndLift ζ) •
-        ω.floerLinearizationAdjoint J Ks Kt w η (realChart positive.cylindricalEndLift ζ) =
-      -(((fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det)⁻¹ *
-          (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) •
-        covectorPullback (realChart positive.cylindricalEndLift) J w η ζ := by
-  obtain ⟨h₁, h₂⟩ := fderiv_endCutoff_realChart ha hab ζ
-  rw [floerLinearizationAdjoint_fun_smul
-    ((contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero _) hη hJw,
-    stdComplexLineReal_eq, stdComplexLineImag_eq, h₁, h₂, covectorPullback_eq_add,
-    stdComplexLineReal_eq]
-  module
 
 omit [FiniteDimensional ℝ V] in
 /-- **The error of the cutoff, pointwise in the end lift.** If `e = -(β' / det dφ) θ` is the
-error of `floerLinearizationAdjoint_endCutoff_smul_sub` at `φ(ζ)` with `ζ.1 ≥ 0`, then
+error of the cutoff at `φ(ζ)` with `ζ.1 ≥ 0`
+(`TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`), then
 `det dφ · ρ⁻¹ ‖e‖² ≤ (M / (b - a))² ‖θ‖²` there, for the cylindrical weight `ρ` and the supremum
 `M` of `ψ'`: one factor of the Jacobian is absorbed by the weight, since
 `ρ⁻¹ = 1 + ‖z‖² ≤ (2π ‖z‖)² = det dφ` where `‖z‖ ≥ 1`. -/
@@ -347,7 +265,14 @@ private theorem lintegral_inv_cylindricalWeight_mul_norm_sq_le (ω : SymplecticF
     ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
       (ae_of_all _ fun _ ↦ by positivity)]
   refine setLIntegral_mono' hS fun ζ hζ ↦ ?_
-  rw [floerLinearizationAdjoint_endCutoff_smul_sub ω ha hab ζ (hη.differentiable one_ne_zero _)
+  have hφ : ContDiff ℝ 1 φ := contDiff_realChart positive.contDiff_cylindricalEndLift
+  rw [floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition ω
+    (hφ.differentiable one_ne_zero ζ)
+    ((contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero _)
+    (endCutoff_comp_realChart a b)
+    (isComplexLinearMap_fderiv_realChart
+      (positive.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)))
+    (det_fderiv_realChart_cylindricalEndLift_pos positive ζ).ne' (hη.differentiable one_ne_zero _)
     (hJw _)]
   exact ENNReal.ofReal_le_ofReal
     (det_mul_inv_cylindricalWeight_mul_norm_sq_le hab (ha.le.trans hζ.1.1) _)
@@ -372,32 +297,12 @@ private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V
           ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2) +
         2 * (((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 *
           ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
-            ‖covectorPullback (realChart positive.cylindricalEndLift) J w η ζ‖ ^ 2) := by
-  have hf : ContDiff ℝ 2 (endCutoff a b) := contDiff_endCutoff ha hab
-  have hg2 : ContDiff ℝ 2 g := by
-    rcases hg with rfl | rfl
-    exacts [hf, contDiff_const.sub hf]
-  have hθ : ContDiff ℝ 2 fun z ↦ g z • η z := hg2.smul hη
-  have hfη : ContDiff ℝ 2 fun z ↦ endCutoff a b z • η z := hf.smul hη
-  have hJw (z : ℝ × ℝ) : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
-    ((hJ z).comp₂ contDiffAt_id hw.contDiffAt).differentiableAt one_ne_zero
-  have hρ (z : ℝ × ℝ) : 0 ≤ (PSSPlane.cylindricalWeight z)⁻¹ := by
-    rw [inv_cylindricalWeight]
-    positivity
-  -- Pointwise, the adjoint on `g η` squared is at most twice that on `η` plus twice the error.
-  have hpt (z : ℝ × ℝ) := (pow_le_pow_left₀ (norm_nonneg _)
-    (ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc (Ks := Ks) (Kt := Kt)
-      (hη.differentiable two_ne_zero z) (hfη.differentiable two_ne_zero z) (hJw z)
-      (endCutoff_mem_Icc a b z) hg) 2).trans add_sq_le
-  have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
-    ω.integrable_mul_norm_floerLinearizationAdjoint_sq isOpen_univ (fun z _ ↦ hJ z)
-      (fun z _ ↦ hKs z) (fun z _ ↦ hKt z) (fun z _ ↦ hw.contDiffAt)
-      continuous_inv_cylindricalWeight.continuousOn hθ1 hθη hηc (subset_univ _)
-  exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two zero_le_two
-    (hint _ (hθ.of_le one_le_two) (tsupport_smul_subset_right _ _))
-    (hint _ (hη.of_le one_le_two) subset_rfl)
-    (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _)) (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _))
-    (fun z ↦ (mul_le_mul_of_nonneg_left (hpt z) (hρ z)).trans_eq (by ring))
+            ‖covectorPullback (realChart positive.cylindricalEndLift) J w η ζ‖ ^ 2) :=
+  ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le isOpen_univ
+    (fun z _ ↦ hJ z) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z) (fun z _ ↦ hw.contDiffAt)
+    continuous_inv_cylindricalWeight.continuousOn
+    (fun z ↦ by rw [inv_cylindricalWeight]; positivity) (contDiff_endCutoff ha hab).contDiffOn
+    (fun z _ ↦ endCutoff_mem_Icc a b z) hg hη hηc (subset_univ _)
     (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
     (lintegral_inv_cylindricalWeight_mul_norm_sq_le ω hJ hw ha hab (hη.of_le one_le_two))
 

@@ -146,87 +146,12 @@ private theorem gluingCutoff_comp_positiveEndChart (q : Puncture) (a b : ℝ) :
   funext ζ
   simp [gluingCutoff, fst_positiveEndCoord_positiveEndChart]
 
-/-- **The derivative of the cutoff on the end.** At `φ'_q(ζ)` with `ζ.1 > 0`, the derivative of the
-cutoff is `β' (a', b') / (a'² + b'²)` for the complex derivative `a' + i b'` of the positive end
-chart at `ζ` and the derivative `β'` of the cutoff in the end coordinate `s`. -/
-private theorem fderiv_gluingCutoff_positiveEndChart (q : Puncture) (a b : ℝ) {ζ : ℝ × ℝ}
-    (hζ : 0 < ζ.1) :
-    fderiv ℝ (gluingCutoff q a b) (positiveEndChart q ζ) (1, 0) =
-        ((fderiv ℝ (positiveEndChart q) ζ).det)⁻¹ *
-          ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 *
-            (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) ∧
-      fderiv ℝ (gluingCutoff q a b) (positiveEndChart q ζ) (0, 1) =
-        ((fderiv ℝ (positiveEndChart q) ζ).det)⁻¹ *
-          ((fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 *
-            (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) := by
-  set L := fderiv ℝ (gluingCutoff q a b) (positiveEndChart q ζ)
-  set β' := deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹
-  have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ
-  -- The chain rule for `f ∘ φ'_q = ψ((s - a) / (b - a))`.
-  have hg : HasFDerivAt (fun ζ : ℝ × ℝ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
-      (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) •
-        (b - a)⁻¹ • ContinuousLinearMap.fst ℝ ℝ ℝ) ζ := by
-    simpa only [div_eq_mul_inv] using
-      (((hasFDerivAt_fst (p := ζ)).sub_const a).mul_const (b - a)⁻¹).smoothTransition
-  have hc := (hasFDerivAt_gluingCutoff q a b hz).differentiableAt.hasFDerivAt.comp ζ
-    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ).hasFDerivAt
-  rw [gluingCutoff_comp_positiveEndChart] at hc
-  have hL (v : ℝ × ℝ) : L (fderiv ℝ (positiveEndChart q) ζ v) = β' * v.1 := by
-    have := congrArg (fun T : ℝ × ℝ →L[ℝ] ℝ ↦ T v) (hc.unique hg)
-    simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.coe_fst', smul_eq_mul] at this
-    rw [this]
-    ring
-  set a' := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
-  set b' := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
-  have hdet : (fderiv ℝ (positiveEndChart q) ζ).det = a' ^ 2 + b' ^ 2 := by
-    rw [← sq_positiveEndChartScale, sq_positiveEndChartScale_eq_sq_add_sq]
-  have hD : a' ^ 2 + b' ^ 2 ≠ 0 := hdet ▸ (det_fderiv_positiveEndChart_pos q ζ).ne'
-  have hlin (c d : ℝ) : L (c, d) = c * L (1, 0) + d * L (0, 1) := by
-    rw [show ((c, d) : ℝ × ℝ) = c • (1, 0) + d • (0, 1) by ext <;> simp, map_add, map_smul,
-      map_smul, smul_eq_mul, smul_eq_mul]
-  have h₁ : a' * L (1, 0) + b' * L (0, 1) = β' := by
-    have := hL (1, 0)
-    rwa [show fderiv ℝ (positiveEndChart q) ζ (1, 0) = (a', b') from Prod.mk.eta.symm, hlin,
-      mul_one] at this
-  have h₂ : -b' * L (1, 0) + a' * L (0, 1) = 0 := by
-    have := hL (0, 1)
-    rwa [fderiv_positiveEndChart_apply_zero_one, hlin, mul_zero] at this
-  rw [hdet]
-  constructor
-  · field_simp
-    linear_combination a' * h₁ - b' * h₂
-  · field_simp
-    linear_combination b' * h₁ + a' * h₂
-
 /-! ### The error of the cutoff -/
-
-/-- **The adjoint of the cut-off field in the end chart.** At `φ'_q(ζ)` with `ζ.1 > 0`,
-multiplying `η` by the cutoff changes the formal adjoint by `-(β' / det dφ'_q) η'(ζ)`, where
-`η' = η (φ'_q ·) ∘ (a' + b' J)` is `η` read in the end chart (`TauCeti.Floer.covectorPullback`)
-and `β'` is the derivative of the cutoff in the end coordinate `s`. -/
-private theorem floerLinearizationAdjoint_gluingCutoff_smul_sub (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (q : Puncture) (a b : ℝ) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
-    (hη : DifferentiableAt ℝ η (positiveEndChart q ζ))
-    (hJw : DifferentiableAt ℝ (fun z ↦ J z (w z)) (positiveEndChart q ζ)) :
-    ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ gluingCutoff q a b z • η z)
-        (positiveEndChart q ζ) -
-      gluingCutoff q a b (positiveEndChart q ζ) •
-        ω.floerLinearizationAdjoint J Ks Kt w η (positiveEndChart q ζ) =
-      -(((fderiv ℝ (positiveEndChart q) ζ).det)⁻¹ *
-          (deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹)) •
-        covectorPullback (positiveEndChart q) J w η ζ := by
-  have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ
-  obtain ⟨h₁, h₂⟩ := fderiv_gluingCutoff_positiveEndChart q a b hζ
-  rw [floerLinearizationAdjoint_fun_smul (hasFDerivAt_gluingCutoff q a b hz).differentiableAt hη
-    hJw, stdComplexLineReal_eq, stdComplexLineImag_eq, h₁, h₂, covectorPullback_eq_add,
-    stdComplexLineReal_eq]
-  module
 
 omit [FiniteDimensional ℝ V] in
 /-- **The error of the cutoff, pointwise in the end chart.** If `e = -(β' / det dφ'_q) θ` is the
-error of `floerLinearizationAdjoint_gluingCutoff_smul_sub` at `φ'_q(ζ)`, then
+error of the cutoff at `φ'_q(ζ)`
+(`TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`), then
 `det dφ'_q · ρ⁻¹ ‖e‖² ≤ (M / (b - a))² ‖θ‖²` there, for the cylindrical weight `ρ` and the supremum
 `M` of `ψ'`: one factor of the Jacobian is absorbed by the weight, since `ρ⁻¹ ≤ |z - c_q|²` and
 `det dφ'_q = 4π² |z - c_q|²`. -/
@@ -307,35 +232,16 @@ private theorem lintegral_inv_cylindricalWeight_mul_norm_sq_le (ω : SymplecticF
   refine setLIntegral_mono' (measurableSet_Icc.prod measurableSet_Ico) fun ζ hζ ↦ ?_
   have hζ0 : 0 < ζ.1 := ha.trans_le hζ.1.1
   rw [← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (det_fderiv_positiveEndChart_pos q ζ),
-    floerLinearizationAdjoint_gluingCutoff_smul_sub ω q a b hζ0 (hη.differentiable one_ne_zero _)
+    floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition ω
+      ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
+      (hasFDerivAt_gluingCutoff q a b
+        (positiveEndChart_mem_thricePuncturedSphereReal hζ0)).differentiableAt
+      (gluingCutoff_comp_positiveEndChart q a b) (isComplexLinearMap_fderiv_positiveEndChart q ζ)
+      (det_fderiv_positiveEndChart_pos q ζ).ne' (hη.differentiable one_ne_zero _)
       (hJw _ (positiveEndChart_mem_thricePuncturedSphereReal hζ0))]
   exact ENNReal.ofReal_le_ofReal (det_mul_inv_cylindricalWeight_mul_norm_sq_le hab q ζ _)
 
 /-! ### The adjoint on the two cut pieces -/
-
-/-- **The adjoint on a cut piece, pointwise.** For the cutoff `f` of the neck of the end `q` and
-`g = f` or `g = 1 - f`, the formal adjoint on `g η` is at most that on `η` plus the error
-`D^*(f η) - f D^* η` of the cutoff, at every point. -/
-private theorem norm_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 w z) (q : Puncture) (a b : ℝ)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : Differentiable ℝ η)
-    (hfη : Differentiable ℝ fun z ↦ gluingCutoff q a b z • η z)
-    (hηS : tsupport η ⊆ thricePuncturedSphereReal) {g : ℝ × ℝ → ℝ}
-    (hg : g = gluingCutoff q a b ∨ g = fun z ↦ 1 - gluingCutoff q a b z) (z : ℝ × ℝ) :
-    ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ g z • η z) z‖ ≤
-      ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ +
-        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ gluingCutoff q a b z • η z) z -
-          gluingCutoff q a b z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ := by
-  by_cases hz : z ∈ tsupport η
-  · have hzS := hηS hz
-    exact ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc (hη z) (hfη z)
-      (((hJ z hzS).comp₂ contDiffAt_id (hw z hzS)).differentiableAt one_ne_zero)
-      (gluingCutoff_mem_Icc q a b z) hg
-  · rw [floerLinearizationAdjoint_of_notMem_tsupport
-      (fun h ↦ hz (tsupport_smul_subset_right _ _ h)), norm_zero]
-    positivity
 
 /-- **The adjoint on the two pieces of a cut covector field.** For a `C²` covector field `η` with
 compact support in `S` and `0 < a < b`, cut by the cutoff `f` of the neck `a ≤ ±s ≤ b` of the end
@@ -356,31 +262,11 @@ private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V
       2 * (∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2) +
         2 * (((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 *
           ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
-            ‖covectorPullback (positiveEndChart q) J w η ζ‖ ^ 2) := by
-  have hf : ContDiffOn ℝ 2 (gluingCutoff q a b) thricePuncturedSphereReal :=
-    contDiffOn_gluingCutoff q a b
-  have hg2 : ContDiffOn ℝ 2 g thricePuncturedSphereReal := by
-    rcases hg with rfl | rfl
-    exacts [hf, contDiffOn_const.sub hf]
-  have hθ : ContDiff ℝ 2 fun z ↦ g z • η z :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg2 hη.contDiffOn
-      isOpen_thricePuncturedSphereReal hηS
-  have hfη : ContDiff ℝ 2 fun z ↦ gluingCutoff q a b z • η z :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
-      isOpen_thricePuncturedSphereReal hηS
-  have hρ (z : ℝ × ℝ) : 0 ≤ (cylindricalWeight z)⁻¹ := inv_nonneg.2 (cylindricalWeight_nonneg z)
-  -- Pointwise, the adjoint on `g η` squared is at most twice that on `η` plus twice the error.
-  have hpt (z : ℝ × ℝ) := (pow_le_pow_left₀ (norm_nonneg _)
-    (norm_floerLinearizationAdjoint_cut_le ω (Ks := Ks) (Kt := Kt) hJ hw q a b
-      (hη.differentiable two_ne_zero) (hfη.differentiable two_ne_zero) hηS hg z) 2).trans add_sq_le
-  have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
-    ω.integrable_mul_norm_floerLinearizationAdjoint_sq isOpen_thricePuncturedSphereReal hJ hKs hKt
-      hw continuousOn_inv_cylindricalWeight hθ1 hθη hηc hηS
-  exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two zero_le_two
-    (hint _ (hθ.of_le one_le_two) (tsupport_smul_subset_right _ _))
-    (hint _ (hη.of_le one_le_two) subset_rfl)
-    (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _)) (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _))
-    (fun z ↦ (mul_le_mul_of_nonneg_left (hpt z) (hρ z)).trans_eq (by ring))
+            ‖covectorPullback (positiveEndChart q) J w η ζ‖ ^ 2) :=
+  ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le
+    isOpen_thricePuncturedSphereReal hJ hKs hKt hw continuousOn_inv_cylindricalWeight
+    (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z)) (contDiffOn_gluingCutoff q a b)
+    (fun z _ ↦ gluingCutoff_mem_Icc q a b z) hg hη hηc hηS
     (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
     (lintegral_inv_cylindricalWeight_mul_norm_sq_le ω hJ hw q ha hab (hη.of_le one_le_two) hηS)
 
