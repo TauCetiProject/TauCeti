@@ -11,7 +11,6 @@ import Mathlib.NumberTheory.NumberField.Norm
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Units of the order of conductor `f` in an imaginary quadratic field

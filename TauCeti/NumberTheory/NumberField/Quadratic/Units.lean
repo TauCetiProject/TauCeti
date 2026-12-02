@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Roots of unity and units of quadratic fields
