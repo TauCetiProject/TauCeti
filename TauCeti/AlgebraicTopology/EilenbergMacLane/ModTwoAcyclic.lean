@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.UniquelyDivisible
 import TauCeti.Algebra.Group.Equiv.Pow
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ZMod
 import TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence
+import TauCeti.Data.ZMod.RingHoms
 
 /-!
 # Mod-two acyclic Eilenberg--Mac Lane spaces
@@ -199,8 +200,8 @@ theorem forall_subsingleton_singularHomology_iff_bijective_zsmul {m : ℕ} (e : 
     (hX : IsEilenbergMacLaneSpace (Multiplicative A) n X x) :
     (∀ i, Subsingleton (((singularChains k).obj (TopCat.of X)).homology (i + 1))) ↔
       Function.Bijective fun a : A ↦ (m : ℤ) • a := by
-  have hmk : ((m : ℤ) : k) = 0 := e.injective (by simp)
-  refine ⟨fun h ↦ ?_, fun hA ↦ subsingleton_singularHomology_of_bijective_zsmul k hmk hA hX⟩
+  refine ⟨fun h ↦ ?_, fun hA ↦
+    subsingleton_singularHomology_of_bijective_zsmul k e.intCast_eq_zero_of_zmod hA hX⟩
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
   exact hX.bijective_zsmul_of_subsingleton_singularHomology e (h j) (h (j + 1))
 

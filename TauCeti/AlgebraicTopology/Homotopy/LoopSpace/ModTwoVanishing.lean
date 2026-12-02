@@ -132,11 +132,11 @@ theorem isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_do
     fun q hq2 hqn ↦ ?_
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
   have hω := isIso_singularHomologyMap_pathComponent_of_isIso_loopSpace (ZMod 2) (Path.refl x)
-    (i + 1) fun r hr ↦ by
-      rcases r with _ | j
-      · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ _)
-      · exact (isIso_singularHomologyMap_isTerminalPUnit_from_succ_iff _ _ j).2
-          (hX (j + 1) (Nat.succ_pos j) (hr.trans hqn))
+    (i + 1) fun r hr ↦
+      isIso_singularHomologyMap_isTerminalPUnit_from_of_isZero (ModuleCat.of (ZMod 2) (ZMod 2)) _ r
+        fun hr0 ↦ ModuleCat.isZero_iff_subsingleton.2 <| by
+          rw [singularHomologyFunctor_obj_obj]
+          exact hX r (Nat.one_le_iff_ne_zero.2 hr0) (hr.trans hqn)
   exact (isIso_singularHomologyMap_isTerminalPUnit_from_succ_iff _ _ i).1 hω
 
 /-- **Nonvanishing of the reduced mod-two homology of the double loop space.** If `π₂(X, x)` is
@@ -178,11 +178,11 @@ theorem isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_do
     fun q hq2 hqn ↦ ?_
   obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
   have hω := isIso_singularHomologyMap_pathComponent_of_isIso_mooreLoopSpace (ZMod 2)
-    (1 : MooreLoopSpace X x) (i + 1) fun r hr ↦ by
-      rcases r with _ | j
-      · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ _)
-      · exact (isIso_singularHomologyMap_isTerminalPUnit_from_succ_iff _ _ j).2
-          (hX (j + 1) (Nat.succ_pos j) (hr.trans hqn))
+    (1 : MooreLoopSpace X x) (i + 1) fun r hr ↦
+      isIso_singularHomologyMap_isTerminalPUnit_from_of_isZero (ModuleCat.of (ZMod 2) (ZMod 2)) _ r
+        fun hr0 ↦ ModuleCat.isZero_iff_subsingleton.2 <| by
+          rw [singularHomologyFunctor_obj_obj]
+          exact hX r (Nat.one_le_iff_ne_zero.2 hr0) (hr.trans hqn)
   exact (isIso_singularHomologyMap_isTerminalPUnit_from_succ_iff _ _ i).1 hω
 
 /-- **Nonvanishing of the reduced mod-two homology of the double Moore loop space.** If
