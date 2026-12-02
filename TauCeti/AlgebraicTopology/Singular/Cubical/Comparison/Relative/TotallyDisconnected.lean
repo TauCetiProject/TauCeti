@@ -76,8 +76,8 @@ theorem isUnit_zeroEquiv_apply_of_span_eq_top {r : X} {a : NormalizedCubicalChai
     (normalizedCubicalChainComplex_map_f_apply _ _ _).symm.trans he
   have h := DFunLike.congr_fun (zeroEquiv_map k (ContinuousMap.subtypeVal ({r}ᶜ : Set X)) e) r
   rw [he', Finsupp.mapDomain_of_notMem_range _ _ fun ⟨y, hy⟩ ↦ y.property hy] at h
-  simp [sub_eq_zero] at h
-  exact IsUnit.of_mul_eq_one_right s h.symm
+  have h1 : 1 = s * zeroEquiv X k a r := by simpa [sub_eq_zero] using h
+  exact IsUnit.of_mul_eq_one_right s h1.symm
 
 /-- **A chain representing a local generator at `r` has a unit coefficient at `r`.** Let `r` be a
 point of a totally disconnected space `X`, outside a subset `A`. If a `0`-chain `a` of `X`
@@ -101,8 +101,7 @@ theorem isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top {A : Set X} {r
   rw [← ModuleCat.comp_apply, ← singularCubicalHomologyIso_inv_naturality,
     ModuleCat.comp_apply] at hμ
   -- The comparison isomorphism carries generators to generators.
-  have := congrArg (Submodule.map (singularCubicalHomologyIso k _ 0).toLinearEquiv.toLinearMap) hμ
-  rwa [Submodule.map_span, Set.image_singleton, Submodule.map_top, LinearEquiv.range,
-    LinearEquiv.coe_coe, Iso.toLinearEquiv_apply, Iso.inv_hom_id_apply] at this
+  rw [← Submodule.map_eq_top_iff (e := (singularCubicalHomologyIso k _ 0).toLinearEquiv.symm)]
+  simpa [Submodule.map_span] using hμ
 
 end TopPair
