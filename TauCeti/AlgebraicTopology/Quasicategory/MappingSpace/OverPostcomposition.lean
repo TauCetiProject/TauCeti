@@ -10,17 +10,19 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Postcomposition
 /-!
 # Composition triangles over a specified base edge
 
-For a simplicial set `X` over the nerve of a category, fix an edge `g : y ⟶ z` of `X` and
-an edge `e : p x ⟶ p y` of the base. The composition triangles with last edge `g` and first
-edge lying over `e` form `SSet.rightMappingSpaceOver.postcompSpace g e`. Restriction to the
-first edge is a trivial fibration when `X` is a quasicategory. Restriction to the long edge
-lands over the composite of `e` and `p g`.
+For a map of simplicial sets `p : X ⟶ S`, fix an edge `g : y ⟶ z` of `X` and an edge
+`e : p x ⟶ p y` of the base. The composition triangles with last edge `g` and first edge
+lying over `e` form `SSet.rightMappingSpaceOver.postcompSpace g e`. Restriction to the first
+edge is a trivial fibration when `X` is a quasicategory. The triangle space, source
+restriction, lifting and maps over the base are defined for any simplicial base `S`.
 
-This span describes postcomposition on spaces of maps over an edge without fixing a choice
-of composition triangles. The existing `SSet.rightMappingSpaceOver.postcomp` comes from a
-section of its source projection, and every other section gives a homotopic map within the
-same relative mapping space. This permits comparisons of products of postcomposition maps,
-such as the mapping-space Segal maps of an infinity-operad, using compatible triangle choices.
+When `S` is the nerve of a category, restriction to the long edge lands over the composite
+of `e` and `p g`. This span describes postcomposition on spaces of maps over an edge without
+fixing a choice of composition triangles. For a quasicategory `X`, the existing
+`SSet.rightMappingSpaceOver.postcomp` comes from a section of its source projection, and
+every other section gives a homotopic map within the same relative mapping space. This
+permits comparisons of products of postcomposition maps, such as the mapping-space Segal
+maps of an infinity-operad, using compatible triangle choices.
 
 ## References
 
