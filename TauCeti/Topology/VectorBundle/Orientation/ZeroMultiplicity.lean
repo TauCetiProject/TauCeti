@@ -30,8 +30,9 @@ set `V` as the complex orientation of `ℂ`:
 This is the local form of the identification of a line bundle with the line bundle of the weighted
 zero divisor of a section, `E ≃ O(Σ mₐ Cₐ)`, equivalently of the first Chern class of `E` with
 the class dual to the weighted divisor `Σ mₐ Cₐ`: near a component `Cₐ` cut out by `g`, the relative
-Euler class of `s` is `mₐ` times the class of `Cₐ`. The relative Euler class only depends on the
-section near `Z`
+Euler class of `s` is `mₐ` times the zero class of the defining function `g` of `Cₐ`. Identifying
+this zero class with the class dual to `Cₐ` is not done here. The relative Euler class only depends
+on the section near `Z`
 (`TauCeti.VectorBundleOrientation.singularCohomologyMap_interPairMapOfSubset_thomClass`), which is
 how such local computations are assembled over the components of the zero set.
 
@@ -80,19 +81,12 @@ theorem singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord {Z : Set B}
       (fiberCoord hs e hVe).zeroClass fun x hx ↦
         (fiberCoord_eq_zero_iff hs e hVe x).not.2 (hZ x.val hx) := by
   have hVZ : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), s x.val ≠ 0 := fun x hx ↦ hZ x.val hx
-  -- Restricted to `V`, the section is the section `s` on `V` followed by the inclusion of the
-  -- Thom pair over `V`.
-  have hmap : TopPair.ofSubsetMap (B := (Subtype.val ⁻¹' Z)ᶜ)
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (mapsTo_preimage Subtype.val Zᶜ) ≫
-        thomPairMapOfNeZero ⟨_, hs⟩ hZ =
-      sectionThomPairOverMap hs hVZ ≫ thomPairOverMap ℂ E (subset_univ V) ≫
-        (thomPairOverUnivIso ℂ E).hom :=
-    (ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq _ hZ _ _ rfl hVZ).trans
-      (sectionThomPairOverMap_comp hs hVZ).symm
-  rw [← TopPair.singularCohomologyMap_comp_apply, hmap, TopPair.singularCohomologyMap_comp_apply,
-    o.singularCohomologyMap_thomPairOver_thomClass Complex.finrank_real_complex e hVe ho,
-    ← TopPair.singularCohomologyMap_comp_apply,
-    sectionThomPairOverMap_comp_thomPairOverIso hs e hVZ hVe, ContinuousMap.zeroClass_def]
+  -- Restricted to `V`, the section is the section `s` on `V`, as a map of pairs into `(E, E₀)`.
+  rw [← TopPair.singularCohomologyMap_comp_apply,
+    ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq _ hZ ⟨Subtype.val, continuous_subtypeVal⟩ _
+      (f' := ⟨fun x : V ↦ TotalSpace.mk' ℂ x.val (s x.val), hs.comp continuous_subtypeVal⟩) rfl hVZ,
+    o.singularCohomologyMap_thomPairMapOfNeZero_thomClass Complex.finrank_real_complex hs e hVe ho
+      hVZ, ContinuousMap.zeroClass_def]
 
 /-- **The relative Euler class of a section vanishing to order `m`.** Let `e` be a linear
 trivialization of the oriented plane bundle `E` reading the orientation of every fibre over a set

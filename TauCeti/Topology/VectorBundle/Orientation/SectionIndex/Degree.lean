@@ -45,9 +45,9 @@ second statement composes the first with the action of a map on local homology a
 has invertible derivative
 (`TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt`).
 
-The fibre coordinate (`TauCeti.VectorBundleOrientation.fiberCoord`) and the section as a map of
-pairs into the Thom pair over `U` (`TauCeti.VectorBundleOrientation.sectionThomPairOverMap`) are
-defined with the Thom class, in `TauCeti.Topology.VectorBundle.Orientation.ThomClass`.
+The fibre coordinate (`TauCeti.fiberCoord`) and the section as a map of pairs into the Thom pair
+over `U` (`TauCeti.sectionThomPairOverMap`) are defined in
+`TauCeti.Topology.VectorBundle.Thom.Class`.
 
 ## Main results
 
@@ -112,19 +112,8 @@ private theorem sectionIndex_eq_singularKronecker {z : M} {U : Set M} (hU : IsOp
     hx (Subtype.ext (hUz x.val x.property h0))
   -- The mathematical input: the pull-back of the Thom class along `s` is the pull-back of the
   -- generator selected by `ω` along the fibre coordinate.
-  have hclass : TopPair.singularCohomologyMap
-      (sectionThomPairOverMap hs hUz' ≫ thomPairOverMap F E (subset_univ U) ≫
-        (thomPairOverUnivIso F E).hom) (n + 1) (o.thomClass hF) =
-      TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hUe))
-          ((mapsTo_preimage _ _).mono_left
-            (compl_subset_compl.2 (fiberCoord_preimage_subset hs e hz hUz hUe))))
-        (n + 1) (ω.localCohomologyClass hF) := by
-    rw [TopPair.singularCohomologyMap_comp_apply,
-      o.singularCohomologyMap_thomPairOver_thomClass hF e hUe ho,
-      ← TopPair.singularCohomologyMap_comp_apply,
-      sectionThomPairOverMap_comp_thomPairOverIso hs e hUz' hUe]
-  rw [sectionIndex_eq o hF oM hs hU hz hUz, ← sectionThomPairOverMap_comp hs hUz', hclass,
+  rw [sectionIndex_eq o hF oM hs hU hz hUz,
+    o.singularCohomologyMap_thomPairMapOfNeZero_thomClass hF hs e hUe ho hUz',
     TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
     IsOpenEmbedding.coe_localOrientationEquiv_symm, localHomologyMap_def]
 
