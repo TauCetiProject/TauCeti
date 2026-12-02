@@ -84,8 +84,7 @@ private theorem mellin_eq_smul_fourier_shortIntervalLogProfile (f : ℝ → E) {
   have he : (fun u ↦ Real.exp (-s.re * u) • f ((Real.exp (-u) - 1) / h)) =
       (fun u : ℝ ↦ shortIntervalLogProfile f ((h, s.re), h⁻¹ • u)) := by
     funext u
-    rw [shortIntervalLogProfile_apply hh.ne', smul_eq_mul,
-      ← mul_assoc h h⁻¹, mul_inv_cancel₀ hh.ne', one_mul]
+    simp [shortIntervalLogProfile_apply hh.ne', hh.ne']
   rw [he, fourier_comp_smul (fun v ↦ shortIntervalLogProfile f ((h, s.re), v))]
   simp [abs_of_pos hh, smul_eq_mul, mul_div_assoc]
 
@@ -159,9 +158,9 @@ theorem exists_norm_mellin_shortInterval_le {N : ℕ} {f : ℝ → E}
   have harg (y : ℝ) : (X⁻¹ * y - 1) / h = (y - X) / (h * X) := by field_simp
   rw [← (funext fun y ↦ congrArg f (harg y)),
     mellin_comp_mul_left (fun y ↦ f ((y - 1) / h)) _ (inv_pos.mpr hX₀),
-    mellin_eq_smul_fourier_shortIntervalLogProfile f hh₀, norm_smul, norm_smul,
-    Complex.norm_cpow_eq_rpow_re_of_pos (inv_pos.mpr hX₀), Complex.neg_re, Real.inv_rpow hX,
-    Real.rpow_neg hX, inv_inv, Real.norm_of_nonneg hh.1]
+    mellin_eq_smul_fourier_shortIntervalLogProfile f hh₀]
+  simp only [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos (inv_pos.mpr hX₀), Complex.neg_re,
+    Real.inv_rpow hX, Real.rpow_neg hX, inv_inv, Real.norm_of_nonneg hh.1]
   calc
     _ ≤ X ^ s.re * (h * (C / (1 + h * |s.im|) ^ N)) := by gcongr
     _ = _ := by ring
