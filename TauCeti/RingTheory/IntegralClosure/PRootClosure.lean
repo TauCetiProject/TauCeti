@@ -262,13 +262,15 @@ theorem dvd_of_pow_dvd_pow_of_isPRootClosed_bot (hϖ : ϖ ∈ R⁰)
   obtain ⟨c, hc⟩ := hx
   set u := IsLocalization.Away.invSelf (S := S) ϖ
   have hinv : algebraMap R S ϖ * u = 1 := IsLocalization.Away.mul_invSelf ϖ
-  have hpow : algebraMap R S c = (algebraMap R S x * u) ^ p :=
-    calc algebraMap R S c = algebraMap R S c * (algebraMap R S ϖ * u) ^ p := by
-          rw [hinv, one_pow, mul_one]
-      _ = _ := by rw [mul_pow, mul_pow, ← map_pow _ x, hc, map_mul, map_pow]; ring
+  have hc' := congrArg (algebraMap R S) hc
+  simp only [map_mul, map_pow] at hc'
+  have hinvp : (algebraMap R S ϖ * u) ^ p = 1 := by rw [hinv, one_pow]
+  have hpow : algebraMap R S c = (algebraMap R S x * u) ^ p := by
+    linear_combination -algebraMap R S c * hinvp - u ^ p * hc'
   obtain ⟨a, ha⟩ := Algebra.mem_bot.mp (hcl (Algebra.mem_bot.mpr ⟨c, hpow⟩))
   refine ⟨a, IsLocalization.injective S (Submonoid.powers_le.mpr hϖ) ?_⟩
-  rw [map_mul, ha, ← mul_assoc, mul_comm (algebraMap R S ϖ), mul_assoc, hinv, mul_one]
+  rw [map_mul]
+  linear_combination -algebraMap R S ϖ * ha - algebraMap R S x * hinv
 
 /-- **`p`-root closedness in `R[1/ϖ]`** (Česnavičius–Scholze, *Purity for flat cohomology*,
 §2.1.7). For a nonzerodivisor `ϖ` of `R`, the ring `R` is `p`-root closed in `S = R[1/ϖ]` if and
