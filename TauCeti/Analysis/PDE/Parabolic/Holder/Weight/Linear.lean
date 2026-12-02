@@ -27,9 +27,10 @@ unweighted theory, the second is not.
 
 **A linear exponent.** For `ℓ(x) = ⟪ν, x⟫` the first derivatives are the constants `νⱼ` and the
 second derivatives vanish, so the weight `exp ⟪ν, x⟫`, which grows exponentially in the direction
-`ν`, is admissible. Conjugation adds a constant multiple of `ν` to the drift and a constant to the
-potential. A parabolic operator with constant coefficients `A`, `B`, `C` conjugates to the one with
-constant coefficients `A`, `B + (A + Aᵀ) ν` and `C + νᵀ A ν + ⟪B, ν⟫`
+`ν`, is admissible. Conjugation adds `(a + aᵀ) ν` to the drift and `νᵀ a ν + ⟪b, ν⟫` to the
+potential, both bounded Hölder fields; for constant coefficients these shifts are constants. A
+parabolic operator with constant coefficients `A`, `B`, `C` conjugates to the one with constant
+coefficients `A`, `B + (A + Aᵀ) ν` and `C + νᵀ A ν + ⟪B, ν⟫`
 (`TauCeti.ParabolicC2HolderSpace.euclideanWeightedFirstOrderCoeff_const`,
 `TauCeti.ParabolicC2HolderSpace.euclideanWeightedZerothOrderCoeff_const`). On the line with
 `ν = 1`, that is for `w = eˣ`, the drift becomes `b + 2a` and the potential `c + a + b`; for the
