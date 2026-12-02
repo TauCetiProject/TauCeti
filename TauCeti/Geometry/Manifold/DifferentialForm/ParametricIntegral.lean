@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Integrals of families of differential forms
@@ -67,9 +68,9 @@ parametric integral over the whole group of the family of pullbacks `(a •)^* �
 * `TauCeti.RoughForm.mextDeriv_parametricIntegral_eq_zero`: the integral of closed forms is closed.
 * `TauCeti.RoughForm.pathIntegral_parametricIntegral`: line integrals of the integral are the
   integrals of the line integrals.
-* `TauCeti.continuous_pathIntegral_family`, `TauCeti.continuousOn_pathIntegral_family`: line
+* `TauCeti.continuousOn_pathIntegral_family`, `TauCeti.continuous_pathIntegral_family`: line
   integrals of a jointly continuous family of one-forms along a jointly `C¹` family of curves depend
-  continuously on the parameter.
+  continuously on the parameter, on the whole parameter space or on a set of parameters.
 -/
 
 public section
@@ -173,6 +174,24 @@ variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
   [TopologicalSpace N] [ChartedSpace HN N] {n : ℕ∞}
 
 omit [IsManifold I ∞ M] in
+/-- **Line integrals depend continuously on the parameter on a set.** If the section
+`(p, x) ↦ θ_p x` of a family of one-forms is jointly continuous at the parameters `p ∈ s` and the
+curves `γ_p` are jointly `C¹` in the parameter and the time, then the line integral of `θ_p` along
+`γ_p` over a fixed interval depends continuously on `p ∈ s`. -/
+theorem continuousOn_pathIntegral_family [IsManifold I 1 M] [IsManifold J 1 N]
+    {θ : N → RoughForm I M F 1} {γ : N → ℝ → M} {s : Set N}
+    (hθ : ∀ x, ∀ p ∈ s, ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (p, x))
+    (hγ : ContMDiff (J.prod 𝓘(ℝ, ℝ)) I 1 (uncurry γ)) (a b : ℝ) :
+    ContinuousOn (fun p ↦ pathIntegral (θ p) (γ p) a b) s := by
+  simp only [pathIntegral_def]
+  exact continuousOn_parametric_intervalIntegral_of_continuousOn
+    (f := fun p t ↦ θ p (γ p t) fun _ ↦ Manifold.curveVelocity I (γ p) t) fun q hq ↦
+      ((hθ _ q.1 hq.1).continuousAt_apply_curveVelocity_family_of_family (hγ q)).continuousWithinAt
+
+omit [IsManifold I ∞ M] in
 /-- **Line integrals depend continuously on the parameter.** If the section `(p, x) ↦ θ_p x` of a
 family of one-forms is jointly continuous and the curves `γ_p` are jointly `C¹` in the parameter and
 the time, then the line integral of `θ_p` along `γ_p` over a fixed interval depends continuously on
@@ -184,39 +203,8 @@ theorem continuous_pathIntegral_family [IsManifold I 1 M] [IsManifold J 1 N]
         (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
       (p, x))
     (hγ : ContMDiff (J.prod 𝓘(ℝ, ℝ)) I 1 (uncurry γ)) (a b : ℝ) :
-    Continuous fun p ↦ pathIntegral (θ p) (γ p) a b := by
-  simp only [pathIntegral_def]
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    (f := fun p t ↦ θ p (γ p t) fun _ ↦ Manifold.curveVelocity I (γ p) t)
-    (continuous_iff_continuousAt.2 fun q ↦
-      (hθ q.1 _).continuousAt_apply_curveVelocity_family_of_family (hγ q)) a b
-
-omit [IsManifold I ∞ M] in
-/-- **Line integrals depend continuously on a parameter in an interval.** For a family of one-forms
-`θ_p`, `p ∈ ℝ`, whose section `(p, x) ↦ θ_p x` is jointly continuous at the parameters
-`p ∈ [a, b]`, and curves `γ_p` jointly `C¹` in the parameter and the time, the line integral of
-`θ_p` along `γ_p` over a fixed interval depends continuously on `p ∈ [a, b]`. -/
-theorem continuousOn_pathIntegral_family [IsManifold I 1 M] {θ : ℝ → RoughForm I M F 1}
-    {γ : ℝ → ℝ → M} {a b : ℝ} (hab : a ≤ b)
-    (hθ : ∀ x, ∀ p ∈ Icc a b, ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
-      (fun q : ℝ × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
-        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
-      (p, x))
-    (hγ : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I 1 (uncurry γ)) (c d : ℝ) :
-    ContinuousOn (fun p ↦ pathIntegral (θ p) (γ p) c d) (Icc a b) := by
-  -- Clamping the parameter of the forms to `[a, b]` gives a family that is jointly continuous at
-  -- every parameter, and agrees with `θ` on `[a, b]`.
-  set r : ℝ → ℝ := fun p ↦ projIcc a b hab p
-  have hr : Continuous r := continuous_subtypeVal.comp continuous_projIcc
-  have hθr (p : ℝ) (x : M) : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
-      (fun q : ℝ × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
-        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ (r q.1) q.2))
-      (p, x) :=
-    (hθ x (r p) (projIcc a b hab p).property).comp (p, x)
-      (contMDiff_zero_iff.2 ((hr.comp continuous_fst).prodMk continuous_snd)).contMDiffAt
-  refine (continuous_pathIntegral_family (θ := fun p ↦ θ (r p)) hθr hγ c d).continuousOn.congr
-    fun p hp ↦ ?_
-  simp only [r, projIcc_of_mem hab hp]
+    Continuous fun p ↦ pathIntegral (θ p) (γ p) a b :=
+  continuousOn_univ.1 <| continuousOn_pathIntegral_family (fun x p _ ↦ hθ p x) hγ a b
 
 variable [MeasurableSpace N] {μ : Measure N} {K : Set N}
 

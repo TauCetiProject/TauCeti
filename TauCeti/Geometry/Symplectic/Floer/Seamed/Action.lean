@@ -759,19 +759,16 @@ private theorem pathIntegral_glueTorus
       pathIntegral α (fun s ↦ u' (s, t)) 0 1 - pathIntegral α (fun s ↦ u (s, t)) 0 1 := by
   have hR : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u') :=
     (contMDiff_rectangleTrans_glue hu hu').of_le (by simp)
-  have hd := contDiff_collaredSmoothTransition (n := 1) (by simp)
   -- On `(0, 1)` the glued map is the concatenation reparametrized by the collared smooth
   -- transition, which runs from `0` to `1`.
   rw [pathIntegral_congr_of_eqOn_uIoo (γ' := (fun s ↦ rectangleTrans
       (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)) ∘ collaredSmoothTransition) fun s hs ↦ by
         rw [uIoo_of_le zero_le_one] at hs
         exact glueTorus_eq hu hu' (Ioo_subset_Icc_self hs) t,
-    pathIntegral_comp (γ := fun s ↦ rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t))
-      (σ := collaredSmoothTransition) (a := 0) (b := 1) hα
+    pathIntegral_comp_of_contDiff
+      (γ := fun s ↦ rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)) hα
       (hR.comp (contDiff_id.prodMk contDiff_const).contMDiff)
-      (σ' := deriv collaredSmoothTransition)
-      (fun s _ ↦ (hd.differentiable one_ne_zero s).hasDerivAt)
-      (hd.continuous_deriv le_rfl).continuousOn,
+      (contDiff_collaredSmoothTransition (by simp)) 0 1,
     collaredSmoothTransition_eq_zero_of_le (by norm_num),
     collaredSmoothTransition_eq_one_of_ge (by norm_num)]
   exact pathIntegral_rectangleTrans_comp_prodMap_one_sub hα (hu.contMDiff.of_le (by simp))
@@ -811,7 +808,7 @@ theorem periodCharacter_seamedTorusClassHom [I.Boundaryless]
         MeasureTheory.volume 0 1 := by
     refine ContinuousOn.intervalIntegrable ?_
     rw [uIcc_of_le zero_le_one]
-    exact continuousOn_pathIntegral_family (γ := fun t s ↦ v (s, t)) zero_le_one hθ₀
+    exact continuousOn_pathIntegral_family (γ := fun t s ↦ v (s, t)) hθ₀
       (contMDiff_prod_modelWithCornersSelf_iff.2
         (hv.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) 0 1
   rw [seamedTorusClassHom_eq_torusClassHom_glueLoop,

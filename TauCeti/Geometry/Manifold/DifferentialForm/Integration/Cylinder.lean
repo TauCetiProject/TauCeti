@@ -540,11 +540,8 @@ theorem pathIntegral_rectangleTrans [IsManifold I 1 M] {φ : RoughForm I M F 1}
   have hβ {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
       pathIntegral φ (fun s ↦ u (Real.smoothTransition s, t)) 0 1 =
         pathIntegral φ (fun s ↦ u (s, t)) 0 1 := by
-    have hd := Real.smoothTransition.contDiff (n := 1)
-    have h := pathIntegral_comp (a := 0) (b := 1) hφ (hc hu contDiff_id)
-      (σ := Real.smoothTransition) (σ' := deriv Real.smoothTransition)
-      (fun s _ ↦ (hd.differentiable one_ne_zero s).hasDerivAt)
-      (hd.continuous_deriv le_rfl).continuousOn
+    have h := pathIntegral_comp_of_contDiff hφ (hc hu contDiff_id)
+      Real.smoothTransition.contDiff 0 1
     simpa only [Function.comp_def, id, Real.smoothTransition.zero, Real.smoothTransition.one]
       using h
   rw [← hβ hu₁, ← hβ hu₂]
