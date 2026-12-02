@@ -123,6 +123,16 @@ theorem norm_connectionZeroOneForm_apply_le (b : V → V [⋀^Fin 1]→L[ℝ] �
         rw [norm_smul, norm_I, one_mul]
         ring
 
+/-- The `(0,1)` part of a `C^n` connection form, evaluated on a fixed vector, is `C^n`. -/
+theorem contDiffOn_connectionZeroOneForm_apply {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {s : Set V}
+    {n : WithTop ℕ∞} (hb : ContDiffOn ℝ n b s) (v : V) :
+    ContDiffOn ℝ n (fun z ↦ connectionZeroOneForm b z v) s := by
+  have hp (m : V) : ContDiffOn ℝ n (fun z ↦ (b z (fun _ ↦ m) : ℂ)) s :=
+    ofRealCLM.contDiff.comp_contDiffOn
+      ((ContinuousAlternatingMap.apply ℝ V ℝ fun _ ↦ m).contDiff.comp_contDiffOn hb :)
+  simp only [connectionZeroOneForm_apply]
+  exact ((contDiffOn_const.mul (hp v)).sub (hp (I • v))).div_const 2
+
 /-- **The `(0,1)` part of a connection with `J`-invariant curvature is `∂bar`-closed.** If the
 connection form `b` is differentiable at `z` and its curvature `db` is invariant under the complex
 structure there, `db(i v, i w) = db(v, w)`, so that `F_a` has no `(0,2)` part, then the `(0,1)`
@@ -216,11 +226,8 @@ theorem exists_contDiff_differentiable_exp_mul_of_covariantDBar_eq_zero
     (hdbar : ∀ x, covariantDBar (AlmostComplexStructure.ofComplexModule V) b α x = 0) :
     ∃ g : V → ℂ, ContDiff ℝ ∞ g ∧ (∀ x, conjWirtingerDeriv g x = connectionZeroOneForm b x) ∧
       Differentiable ℂ fun x ↦ cexp (g x) * α x := by
-  have hc (v : V) : ContDiff ℝ ∞ fun z ↦ connectionZeroOneForm b z v := by
-    have hp (m : V) : ContDiff ℝ ∞ fun z ↦ (b z (fun _ ↦ m) : ℂ) :=
-      ofRealCLM.contDiff.comp ((ContinuousAlternatingMap.apply ℝ V ℝ fun _ ↦ m).contDiff.comp hb :)
-    simp only [connectionZeroOneForm_apply]
-    exact ((contDiff_const.mul (hp v)).sub (hp (I • v))).div_const 2
+  have hc (v : V) : ContDiff ℝ ∞ fun z ↦ connectionZeroOneForm b z v :=
+    contDiffOn_univ.1 (contDiffOn_connectionZeroOneForm_apply hb.contDiffOn v)
   obtain ⟨g, hg, hgc, hdiff⟩ := exists_contDiff_differentiable_exp_smul hc
     (fun z v w ↦ conjWirtingerDeriv_connectionZeroOneForm_apply_comm
       (hb.differentiable (by simp) z) (hJ z) v w) hα
