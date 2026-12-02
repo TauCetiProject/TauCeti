@@ -104,8 +104,7 @@ theorem isOfFinOrder_of_isOpen_ker [CompactSpace G] [CommMonoid A] (χ : G →* 
   refine isOfFinOrder_iff_pow_eq_one.2
     ⟨χ.ker.index, Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite, ?_⟩
   ext g
-  rw [MonoidHom.pow_apply, ← map_pow, MonoidHom.one_apply, ← mem_ker]
-  exact χ.ker.pow_index_mem g
+  simpa [MonoidHom.mem_ker] using χ.ker.pow_index_mem g
 
 omit [SeparatelyContinuousMul G] in
 /-- A continuous homomorphism to a `T₁` space with finite range has open kernel. -/

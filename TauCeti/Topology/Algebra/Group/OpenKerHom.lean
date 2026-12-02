@@ -146,17 +146,12 @@ theorem exists_forall_mem_openKerHom_apply_eq_of_finset
     intro χ ψ h_eq
     refine Additive.toMul.injective (Subtype.ext (Subtype.ext (MonoidHom.ext fun g ↦ ?_)))
     exact Multiplicative.toAdd.injective (DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g)))
-  have h_card : Nat.card (CharacterModule (Additive T)) ≤ Nat.card E :=
-    calc Nat.card (CharacterModule (Additive T))
-        = Nat.card (Additive T) := natCard_characterModule (Additive T)
-      _ ≤ Nat.card (CharacterModule E) := Nat.card_le_card_of_injective _ h_inj
-      _ = Nat.card E := natCard_characterModule E
   let tT : CharacterModule (Additive T) :=
     { toFun := fun χ ↦ (t χ.toMul.val).toAdd
       map_zero' := by simp
       map_add' := fun _ _ ↦ by simp }
   obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = tT :=
-    AddMonoidHom.range_eq_top.1 (E.eq_top_of_le_card h_card) tT
+    AddMonoidHom.range_eq_top.1 (CharacterModule.eq_top_of_injective_subtype_flip E h_inj) tT
   refine ⟨g.toMul, fun χ hχ ↦ ?_⟩
   exact Multiplicative.toAdd.injective
     (DFunLike.congr_fun hg (Additive.ofMul ⟨χ, Subgroup.subset_closure hχ⟩))
