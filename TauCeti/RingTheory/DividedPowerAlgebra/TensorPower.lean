@@ -150,14 +150,15 @@ theorem toTensorPower_prod_dp_eq_sum_tprod (d : ℕ) {ι : Type*} [DecidableEq �
     · by_cases hj : j ∈ F
       · have h' := DFunLike.congr_fun h ⟨j, hj⟩
         simp only [Finsupp.sum_single_one_apply, k, Finsupp.subtypeDomain_apply,
-          Subtype.ext_iff] at h'
-        rw [Finsupp.sum_single_one_apply, h']
+          Subtype.ext_iff, Nat.cast_id] at h'
+        rw [Finsupp.sum_single_one_apply, Nat.cast_id, h']
       · -- letters outside `F` occur neither in the word nor in `l`
         rw [Finsupp.notMem_support_iff.mp fun h' ↦ hj (hF h')]
         by_contra h'
-        obtain ⟨t, rfl⟩ := Finsupp.sum_single_one_apply_ne_zero_iff.mp h'
+        obtain ⟨t, -, rfl⟩ := Finsupp.sum_single_one_apply_ne_zero_iff.mp h'
         exact hj (w t).property
-    · simp only [k, Finsupp.subtypeDomain_apply, ← h, Finsupp.sum_single_one_apply, Subtype.ext_iff]
+    · simp only [k, Finsupp.subtypeDomain_apply, ← h, Finsupp.sum_single_one_apply, Subtype.ext_iff,
+        Nat.cast_id]
   refine Finset.sum_bij (fun w _ t ↦ w t) (fun w hw ↦ ?_) (fun v _ w _ h ↦ ?_) (fun w hw ↦ ?_)
     fun _ _ ↦ rfl
   · rw [Finset.mem_filter] at hw ⊢
