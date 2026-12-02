@@ -244,9 +244,7 @@ theorem meanReturnTime_le_of_map_eq {γ : Type*} [MeasurableSpace γ] [Measurabl
     η.meanReturnTime (f x) ≤ κ.meanReturnTime x := by
   have hτ : Measurable fun u : ℕ → γ =>
       ENat.toENNReal (hittingAfter (fun n u => u n) {f x} 1 u) :=
-    Measurable.of_discrete.comp
-      (Filtration.adapted_piLE.isStoppingTime_hittingAfter
-        (f := Filtration.piLE (X := fun _ : ℕ => γ)) (measurableSet_singleton (f x))).measurable'
+    Measurable.of_discrete.comp (measurable_hittingAfter_coord (measurableSet_singleton (f x)) 1)
   rw [meanReturnTime_def, meanReturnTime_def, ← κ.markovChainLaw_dirac_map_comp η hf h x,
     MeasureTheory.lintegral_map hτ (by fun_prop)]
   exact lintegral_mono fun w => ENat.toENNReal_mono <|
@@ -364,8 +362,7 @@ theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
       simpa [shift_iterate_apply, Nat.sub_add_cancel hnk.le] using hk
     exact ne_top_of_le_ne_top WithTop.coe_ne_top
       (hittingAfter_le_of_mem (Nat.zero_le _) hmem)
-  rw [Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (κ ^ n).measurable,
-    Measure.markovChainLaw_eq_comp] at hshift
+  rw [TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate] at hshift
   have hrows := Measure.ae_ae_of_ae_comp hshift
   simp only [markovChainKernel_apply] at hrows
   by_contra hy

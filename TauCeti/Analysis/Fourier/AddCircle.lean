@@ -16,6 +16,7 @@ public import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.Bochner.Star
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Circle.AddCircle
@@ -105,6 +106,15 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 * `TauCeti.fourierCoeff_fourierLp`: the Fourier coefficients of the `Lᵖ` monomial `e_n` are `1`
   at `n` and `0` elsewhere.
 * `TauCeti.fourierCoeff_sub`: the Fourier coefficients of a difference of integrable functions.
+* `TauCeti.fourierCoeff_eq_zero_of_not_integrable`, `TauCeti.eNorm_fourierCoeff_le_eLpNorm_one`,
+  `TauCeti.eLpNorm_fourierCoeff_top_le`: the Fourier coefficients of a non-integrable function
+  vanish, and each coefficient is bounded by the `L¹` norm, so `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}`.
+* `TauCeti.continuous_sum_fourier_smul`, `TauCeti.fourierCoeff_sum_fourier_smul`,
+  `TauCeti.eLpNorm_sum_fourier_smul_top_le`: a trigonometric polynomial `∑_{n ∈ s} c n e_n` is
+  continuous, with Fourier coefficients `c` on `s` and `0` elsewhere, and its `L^∞` norm is at
+  most the `ℓ¹` norm of `c`.
+* `MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq`: **Parseval's identity**
+  `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}` for the counting measure on `ℤ`.
 * `TauCeti.fourierCoeff_fourier_mul_conj`: twisting by `fourier k` and conjugating sends the
   `n`-th Fourier coefficient to the conjugate of the `(k - n)`-th one.
 * `TauCeti.fourierCoeff_comp_neg`: circle reflection reverses Fourier indices, including
@@ -208,6 +218,12 @@ theorem fourier_apply_ne_zero (n : ℤ) (x : AddCircle T) : fourier n x ≠ 0 :=
   rw [fourier_apply]
   exact Circle.coe_ne_zero _
 
+/-- Scaling by a value of a Fourier monomial preserves the extended norm, since the monomials take
+values in the unit circle. -/
+theorem eNorm_fourier_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E] (n : ℤ)
+    (x : AddCircle T) (v : E) : ‖fourier n x • v‖ₑ = ‖v‖ₑ := by
+  rw [fourier_apply, ← Circle.smul_def, Circle.eNorm_smul]
+
 /-- The monomial `fourier (-n)` is the pointwise inverse of `fourier n`. -/
 theorem fourier_neg_mul_fourier (n : ℤ) (x : AddCircle T) : fourier (-n) x * fourier n x = 1 := by
   rw [← fourier_add, neg_add_cancel, fourier_zero]
@@ -300,6 +316,11 @@ theorem exists_polynomial_of_mem_span_fourier
   have hsub : -(N : ℤ) + (k + N) = k := by omega
   rw [hsub]
 
+/-- A trigonometric polynomial is continuous. -/
+theorem continuous_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (s : Finset ℤ) (c : ℤ → E) : Continuous fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n := by
+  fun_prop
+
 end TauCeti
 
 open TauCeti
@@ -352,6 +373,18 @@ theorem fourierBasis_projection_fourierLp (s : Set ℤ) (n : ℤ) :
       s.indicator (fourierLp (T := T) 2) n := by
   rw [← coe_fourierBasis, HilbertBasis.projection_apply_self]
 
+/-- **Parseval's identity** for the `L²` seminorms: the Fourier coefficients of a square
+integrable function on the circle have `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}`, where `ℓ²(ℤ)` carries the
+counting measure. -/
+theorem _root_.MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq {f : AddCircle T → ℂ}
+    (hf : MemLp f 2 haarAddCircle) :
+    eLpNorm (fourierCoeff f) 2 Measure.count = eLpNorm f 2 haarAddCircle := by
+  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
+  rw [← fourierCoeff_congr_ae hf.coeFn_toLp, ← eLpNorm_congr_ae hf.coeFn_toLp]
+  have hrepr : ⇑(fourierBasis.repr (hf.toLp f)) = fourierCoeff (hf.toLp f) :=
+    funext (fourierBasis_repr _)
+  rw [← hrepr, lp.eLpNorm_count, LinearIsometryEquiv.eNorm_map, Lp.eNorm_def]
+
 /-- The zero-frequency Fourier coefficient is the integral against normalized Haar measure. -/
 theorem fourierCoeff_zero_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f : AddCircle T → E) :
@@ -390,6 +423,59 @@ theorem fourierCoeff_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     simp [sub_eq_add_neg]
   rw [hfg, fourierCoeff.add hf (hg.smul (-1 : ℂ)), Pi.add_apply, fourierCoeff.const_smul]
   simp [sub_eq_add_neg]
+
+/-- The Fourier coefficients of a function that is not integrable on the circle all vanish. -/
+theorem fourierCoeff_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : AddCircle T → E} (hf : ¬Integrable f haarAddCircle) :
+    fourierCoeff f = 0 := by
+  ext n
+  refine integral_undef fun h ↦ hf ?_
+  refine (h.fourier_smul n).congr (ae_of_all _ fun t ↦ ?_)
+  dsimp only
+  rw [smul_smul, ← fourier_add, add_neg_cancel, fourier_zero, one_smul]
+
+/-- Every Fourier coefficient of a function on the circle is bounded by its `L¹` norm. -/
+theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f : AddCircle T → E) (n : ℤ) : ‖fourierCoeff f n‖ₑ ≤ eLpNorm f 1 haarAddCircle := by
+  by_cases hf : Integrable f haarAddCircle
+  swap
+  · simp [fourierCoeff_eq_zero_of_not_integrable hf]
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)
+  rw [eNorm_fourier_smul]
+
+/-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
+theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f : AddCircle T → E) :
+    eLpNorm (fourierCoeff f) ∞ Measure.count ≤ eLpNorm f 1 haarAddCircle := by
+  rw [eLpNorm_count_top]
+  exact iSup_le (eNorm_fourierCoeff_le_eLpNorm_one f)
+
+/-- The Fourier coefficients of the trigonometric polynomial `∑_{n ∈ s} c n e_n` are `c n` for
+`n ∈ s` and `0` elsewhere: the finite form of `fourierCoeff_tsum_fourier_smul`. -/
+theorem fourierCoeff_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] (s : Finset ℤ) (c : ℤ → E) :
+    fourierCoeff (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) = (s : Set ℤ).indicator c := by
+  have hsum : Summable fun n ↦ ‖(s : Set ℤ).indicator c n‖ :=
+    summable_of_ne_finset_zero (s := s) fun n hn ↦ by simp [hn]
+  rw [← fourierCoeff_tsum_fourier_smul (T := T) hsum]
+  congr 1
+  ext x
+  rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hn]]
+  exact Finset.sum_congr rfl fun n hn ↦ by simp [hn]
+
+/-- A trigonometric polynomial is bounded by the `ℓ¹` norm of its coefficients:
+`‖∑_{n ∈ s} c n e_n‖_{L^∞} ≤ ‖c‖_{ℓ¹}`. -/
+theorem eLpNorm_sum_fourier_smul_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (s : Finset ℤ) (c : ℤ → E) :
+    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) ∞ haarAddCircle ≤
+      eLpNorm c 1 Measure.count := by
+  rw [eLpNorm_exponent_top (continuous_sum_fourier_smul s c).aestronglyMeasurable,
+    eLpNorm_count_eq_tsum one_ne_zero ENNReal.one_ne_top]
+  simp only [ENNReal.toReal_one, ENNReal.rpow_one, div_one]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ ?_)
+  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum s))
+  rw [eNorm_fourier_smul]
 
 /-- Twisting by the monomial `fourier k` and conjugating reflects the Fourier coefficients about
 `k / 2`: the `n`-th coefficient of `fourier k x * conj (g x)` is the conjugate of the `(k - n)`-th

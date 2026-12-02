@@ -132,11 +132,6 @@ variable {M : Type*} [TopologicalSpace M]
 local instance boundaryComponentsIsManifold : IsManifold 𝓘(ℝ, E) ∞ ((𝓡∂ (1 + 1)).boundary M) :=
   isManifold_boundary M
 
-local instance boundaryComponentsCompactSpace : CompactSpace ((𝓡∂ (1 + 1)).boundary M) :=
-  isCompact_iff_compactSpace.mp
-    ((𝓡∂ (1 + 1)).isClosed_boundary (M := M)
-      (by simp : (∞ : WithTop ℕ∞) ≠ 0)).isCompact
-
 /-- Global Stokes on an actual smooth boundary is the finite sum of oriented boundary-arc
 curve integrals, allowing subdivisions whose endpoints differ. The area form is the actual
 pullback of planar area, weighted by curl. -/
