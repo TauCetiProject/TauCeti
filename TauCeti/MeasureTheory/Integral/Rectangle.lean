@@ -222,7 +222,7 @@ preimage of `K`. -/
 theorem setIntegral_preimage_prodMap_neg_id (f : ℝ × ℝ → E) (K : Set (ℝ × ℝ)) :
     ∫ z in Prod.map Neg.neg id ⁻¹' K, f (Prod.map Neg.neg id z) = ∫ z in K, f z := by
   rw [← LinearIsometryEquiv.coe_negFst ℝ]
-  exact LinearIsometryEquiv.measurePreserving_negFst.setIntegral_preimage_emb
+  exact (LinearIsometryEquiv.measurePreserving_negFst volume volume).setIntegral_preimage_emb
     (LinearIsometryEquiv.negFst ℝ ℝ ℝ).toHomeomorph.measurableEmbedding f K
 
 /-- **Integrals over a reflected strip.** The integral of `f` over the strip `[-d, -c] × I` is

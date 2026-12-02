@@ -435,8 +435,8 @@ theorem perimeter_eq_two_iff {s : Set ℝ} (hs : NullMeasurableSet s) (hfin : vo
       norm_num at h2
     by_contra! hne
     refine absurd (four_le_perimeter hs hfin fun I hI hsI => ?_) (by rw [h2]; norm_num)
-    obtain ⟨a, b, hab, hIab⟩ := hI.exists_ae_eq_Ioo ((measure_congr hsI).symm ▸ h0)
-      ((measure_congr hsI).symm ▸ hfin)
+    obtain ⟨a, b, hab, hIab⟩ := hI.exists_ae_eq_Ioo_iff.2
+      ⟨(measure_congr hsI).symm ▸ h0, (measure_congr hsI).symm ▸ hfin⟩
     exact hne a b hab (hsI.trans hIab)
   · rw [perimeter_congr_ae (ae_restrict_of_ae hsab), perimeter_Ioo hab]
 
@@ -452,8 +452,8 @@ theorem perimeter_le_two_iff {s : Set ℝ} (hs : NullMeasurableSet s) (hfin : vo
   · by_cases hzero : volume s = 0
     · rw [perimeter_congr_ae (ae_restrict_of_ae (ae_eq_empty.mpr hzero)), perimeter_empty]
       exact zero_le
-    · obtain ⟨a, b, hab, hIab⟩ := hI.exists_ae_eq_Ioo
-        ((measure_congr hsI).symm ▸ hzero) ((measure_congr hsI).symm ▸ hfin)
+    · obtain ⟨a, b, hab, hIab⟩ := hI.exists_ae_eq_Ioo_iff.2
+        ⟨(measure_congr hsI).symm ▸ hzero, (measure_congr hsI).symm ▸ hfin⟩
       exact (perimeter_eq_two_iff hs hfin).mpr ⟨a, b, hab, hsI.trans hIab⟩ |>.le
 
 end TauCeti.Real

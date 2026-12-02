@@ -415,7 +415,7 @@ theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι E : Type*} [Fintyp
     hf.mono_set (hunion ▸ Set.subset_union_left)
   have hf₂ : IntegrableOn f (Set.Icc (Function.update a k t) b) :=
     hf.mono_set (hunion ▸ Set.subset_union_right)
-  rw [← setIntegral_union₀ (aeDisjoint_Icc_update a b k t)
+  rw [← setIntegral_union₀ (μ := volume) (aeDisjoint_Icc_update a b k t)
     measurableSet_Icc.nullMeasurableSet hf₁ hf₂, hunion]
 
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute

@@ -315,7 +315,7 @@ theorem setLIntegral_norm_sq_sliceDefect_comp_neg_fst :
     simp [neg_lt]
   simp_rw [sliceDefect_comp_neg_fst, ← LinearIsometryEquiv.negFst_apply ℝ]
   rw [← hpre]
-  exact LinearIsometryEquiv.measurePreserving_negFst.setLIntegral_comp_preimage_emb
+  exact (LinearIsometryEquiv.measurePreserving_negFst volume volume).setLIntegral_comp_preimage_emb
     (negFst ℝ ℝ ℝ).toHomeomorph.measurableEmbedding
     (fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2)) _
 
