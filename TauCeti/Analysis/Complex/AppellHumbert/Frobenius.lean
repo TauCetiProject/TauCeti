@@ -42,8 +42,9 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   of `L^⊥ / L` are linearly independent
   (`TauCeti.AppellHumbertData.IsPositive.span_range_twistedTranslateEnd_eq_top`,
   `TauCeti.AppellHumbertData.IsPositive.linearIndependent_twistedTranslateEnd_out`);
-* **Frobenius' dimension formula** `(dim Θ)² = [L^⊥ : L]`
-  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`);
+* **Frobenius' dimension formula** `(dim Θ)² = [L^⊥ : L]`, that is `|L^⊥ / L| = (dim Θ)²`
+  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`,
+  `TauCeti.AppellHumbertData.IsPositive.natCard_dualQuotient`);
 * **irreducibility**: a space of functions that contains the translates `U_a f`, `a ∈ L^⊥`, of one
   nonzero theta function contains `Θ`, and an endomorphism of `Θ` that commutes with all `U_a` is a
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
@@ -555,6 +556,12 @@ theorem IsPositive.finrank_thetaSpace_sq (hD : D.IsPositive) :
       L.toAddSubgroup.relIndex (D.riemannForm.dualSubmodule L).toAddSubgroup := by
   have := hD.finiteDimensional_thetaSpace
   rw [hD.relIndex_eq_finrank_end, Module.finrank_linearMap, sq]
+
+/-- **Frobenius' dimension formula** as an order: for a positive datum, `L^⊥ / L` has
+`(dim Θ)²` elements. -/
+theorem IsPositive.natCard_dualQuotient (hD : D.IsPositive) :
+    Nat.card D.DualQuotient = finrank ℂ D.thetaSpace ^ 2 := by
+  rw [hD.finrank_thetaSpace_sq, Submodule.natCard_quotient_submoduleOf]
 
 /-- **Irreducibility.** For a positive datum, a complex space of functions that contains the
 twisted translates `U_a f`, `a ∈ L^⊥`, of one nonzero theta function `f` contains every theta
