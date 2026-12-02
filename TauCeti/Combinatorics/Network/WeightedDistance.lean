@@ -11,6 +11,9 @@ public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.Order.Bounds.Basic
 public import TauCeti.Combinatorics.Network.Walk
 
+import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.Data.Set.Finite.List
+
 /-!
 # Weights of walks and weighted distances
 
@@ -53,6 +56,8 @@ repeated. No infimum is taken, so no junk value appears in that case.
 * `TauCeti.exists_isPath_walkWeight_le` and `TauCeti.IsConservative.exists_isPath_walkWeight_le`:
   when the closed walks at the vertices of a walk have nonnegative weight, some path with the
   same ends weighs at most as much as the walk.
+* `TauCeti.forall_exists_isDist_iff`: for finitely many arrows, distances exist for all pairs
+  exactly when the weight is conservative.
 -/
 
 public section
@@ -246,6 +251,48 @@ theorem IsConservative.exists_isPath_walkWeight_le {w : Assignment Q R} (hw : Is
   TauCeti.exists_isPath_walkWeight_le w p fun _ _ c ↦ hw c
 
 end Preorder
+
+/-- For an arrow family with finitely many arrows, every pair of vertices has a distance
+`IsDist` if and only if the weight is `IsConservative`. The weights form a linearly ordered additive
+monoid with left order reflection and right monotonicity. -/
+@[simp]
+theorem forall_exists_isDist_iff [Finite (Σ x y, Q x y)] [LinearOrder R]
+    [AddLeftReflectLE R] [AddRightMono R] (w : Assignment Q R) :
+    (∀ s t, ∃ x, IsDist w s t x) ↔ IsConservative w := by
+  classical
+  constructor
+  · intro h v c
+    obtain ⟨x, hx⟩ := h v v
+    cases x using WithTop.recTopCoe with
+    | top => exact False.elim ((isDist_top_iff.mp hx).false (ArrowWalk.nil v))
+    | coe x =>
+      obtain ⟨p, hp, _⟩ := isDist_coe_iff.mp hx
+      have hc : walkWeight w p + 0 ≤ walkWeight w p + walkWeight w c := by
+        simpa only [add_zero, walkWeight_comp] using hp (p.comp c)
+      exact le_of_add_le_add_left hc
+  · intro hw s t
+    let : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
+    by_cases h : Nonempty (ArrowWalk Q s t)
+    · obtain ⟨p, hp, _⟩ := hw.exists_isPath_walkWeight_le h.some
+      let weights : Set R := Set.image (fun q : ArrowWalk Q s t ↦ walkWeight w q) {q | q.IsPath}
+      have hfinite : Set.Finite weights := by
+        let : Fintype (Σ x y, Q x y) := Fintype.ofFinite _
+        let n := Fintype.card (Σ x y, Q x y)
+        let weightOf := fun l : List (Σ x y, Q x y) ↦ (l.map fun a ↦ w a.2.2).sum
+        have hbounded : ({l : List (Σ x y, Q x y) | l.length ≤ n}).Finite :=
+          List.finite_length_le _ _
+        refine (hbounded.image weightOf).subset ?_
+        rintro _ ⟨r, hr, rfl⟩
+        have hlength : r.arrows.length ≤ n := ArrowWalk.IsPath.nodup_arrows hr |>.length_le_card
+        exact ⟨r.arrows, hlength, (walkWeight_eq_sum_arrows w r).symm⟩
+      have hne : Set.Nonempty weights := ⟨walkWeight w p, p, hp, rfl⟩
+      obtain ⟨_, ⟨q, -, rfl⟩, hmin⟩ := Set.exists_min_image weights id hfinite hne
+      have hs : IsShortest w q := by
+        intro r
+        obtain ⟨r₀, hr₀, hle⟩ := hw.exists_isPath_walkWeight_le r
+        exact (hmin _ ⟨r₀, hr₀, rfl⟩).trans hle
+      exact ⟨_, hs.isDist⟩
+    · exact ⟨⊤, isDist_top_iff.mpr (not_nonempty_iff.mp h)⟩
 
 end AddMonoid
 
