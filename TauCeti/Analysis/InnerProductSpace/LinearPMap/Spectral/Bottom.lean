@@ -98,11 +98,10 @@ theorem mul_norm_sq_le_re_inner_of_norm_eq_one {D : Submodule 𝕜 E} {γ : ℝ}
     simp
   have hr : 0 < ‖(x : E)‖ := norm_pos_iff.2 h0
   have hx' := h (((‖(x : E)‖⁻¹ : ℝ) : 𝕜) • x) (D.smul_mem _ hx) (by
-    rw [Submodule.coe_smul, norm_smul, RCLike.norm_ofReal, abs_inv, abs_norm,
-      inv_mul_cancel₀ hr.ne'])
-  rw [A.map_smul, Submodule.coe_smul, inner_smul_left, inner_smul_right, RCLike.conj_ofReal,
-    ← mul_assoc, ← RCLike.ofReal_mul, RCLike.re_ofReal_mul, ← mul_inv, ← sq,
-    ← div_eq_inv_mul, le_div_iff₀ (by positivity)] at hx'
+    simp [norm_smul, hr.ne'])
+  simp only [A.map_smul, Submodule.coe_smul, inner_smul_left, inner_smul_right,
+    RCLike.conj_ofReal, RCLike.re_ofReal_mul] at hx'
+  field_simp at hx'
   exact hx'
 
 /-- **Form bounds extend from a core.** If `γ ‖x‖² ≤ re ⟪A x, x⟫` on a core `D` of `A`, then the
