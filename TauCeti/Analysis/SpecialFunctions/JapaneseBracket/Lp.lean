@@ -103,25 +103,29 @@ theorem memLp_rpow_neg_one_add_norm_sq_iff [NormedSpace ℝ V] [FiniteDimensiona
 
 omit [NormedSpace ℝ F] in
 /-- A function dominated by a multiple of `(1 + ‖x‖ ^ 2) ^ (-s / 2)` lies in `Lᵖ` for every
-additive Haar measure when `0 < p < ∞` and `d < p s`, where `d` is the dimension of `V`. -/
+additive Haar measure when `d < p s`, where `d` is the dimension of `V`; this forces
+`0 < p < ∞`. -/
 theorem memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     [BorelSpace V] [Nontrivial V] {μ : Measure V} [μ.IsAddHaarMeasure] {s : ℝ} {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (hps : (finrank ℝ V : ℝ) < p.toReal * s) {G : V → F}
+    (hps : (finrank ℝ V : ℝ) < p.toReal * s) {G : V → F}
     (hG : AEStronglyMeasurable G μ) {C : ℝ} (hle : ∀ x, ‖G x‖ ≤ C * (1 + ‖x‖ ^ 2) ^ (-s / 2)) :
-    MemLp G p μ :=
-  ((memLp_rpow_neg_one_add_norm_sq_iff μ s hp0 hp).2 hps).of_le_mul hG
+    MemLp G p μ := by
+  obtain ⟨hp0, hp⟩ := ENNReal.toReal_ne_zero.1 fun h ↦ by
+    rw [h, zero_mul] at hps
+    exact (Nat.cast_nonneg _).not_gt hps
+  exact ((memLp_rpow_neg_one_add_norm_sq_iff μ s hp0 hp).2 hps).of_le_mul hG
     (Filter.Eventually.of_forall fun x ↦
       (hle x).trans_eq (by rw [Real.norm_of_nonneg (by positivity)]))
 
 /-- The `k`-th derivative of `(1 + ‖x‖ ^ 2) ^ r` lies in `Lᵖ` for every additive Haar measure when
-`0 < p < ∞` and `d < p (k - 2r)`, where `d` is the dimension of `V`: it is dominated by a multiple
-of `(1 + ‖x‖ ^ 2) ^ (r - k / 2)`. -/
+`d < p (k - 2r)`, where `d` is the dimension of `V`: it is dominated by a multiple of
+`(1 + ‖x‖ ^ 2) ^ (r - k / 2)`. -/
 theorem memLp_iteratedFDeriv_one_add_norm_sq_rpow [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     [BorelSpace V] [Nontrivial V] (μ : Measure V) [μ.IsAddHaarMeasure] (r : ℝ) (k : ℕ)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hpk : (finrank ℝ V : ℝ) < p.toReal * (k - 2 * r)) :
+    {p : ℝ≥0∞} (hpk : (finrank ℝ V : ℝ) < p.toReal * (k - 2 * r)) :
     MemLp (iteratedFDeriv ℝ k fun x : V ↦ (1 + ‖x‖ ^ 2) ^ r) p μ := by
   obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_le (E := V) r k
-  refine memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq hp0 hp hpk
+  refine memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq hpk
     ((contDiff_one_add_norm_sq_rpow r (n := k)).continuous_iteratedFDeriv
       le_rfl).aestronglyMeasurable (C := C) fun x ↦ (hC x).trans_eq ?_
   congr 2

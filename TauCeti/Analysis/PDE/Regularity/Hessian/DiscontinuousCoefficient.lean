@@ -471,10 +471,10 @@ theorem sum_radialCoefficient_mul_iteratedFDeriv_two_norm_sq_add_sq_rpow {ε : �
   field_simp
 
 /-- `radialOperatorProfile n b γ` is continuous, does not vanish at the origin for `γ ≠ 0` and
-`n + b ≠ 0`, and lies in `Lᵖ(ℝⁿ)` when `n < (2 - γ) p < ∞`. -/
+`n + b ≠ 0`, and lies in `Lᵖ(ℝⁿ)` when `n < (2 - γ) p`. -/
 private theorem continuous_radialOperatorProfile_and_memLp
     [Nontrivial (EuclideanSpace ℝ (Fin n))] (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0) {p : ℝ≥0∞}
-    (hp : p ≠ ∞) (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
+    (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
     Continuous (radialOperatorProfile n b γ) ∧ radialOperatorProfile n b γ 0 ≠ 0 ∧
       MemLp (radialOperatorProfile n b γ) p volume := by
   set K := (n : ℝ) + γ - 2 + b * (γ - 1)
@@ -484,7 +484,6 @@ private theorem continuous_radialOperatorProfile_and_memLp
       γ * (K * ‖y‖ ^ 2 + (n + b))).mul (hc.rpow_const fun y => Or.inl (by positivity))
   refine ⟨hF, by simp [radialOperatorProfile, hγ, hb],
     memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq (s := 2 - γ)
-      (ne_zero_of_natCast_lt_mul_toReal hpγ) hp
       (by rw [finrank_euclideanSpace_fin, mul_comm]; exact hpγ) hF.aestronglyMeasurable
       (C := |γ| * (|K| + |n + b|)) fun y => ?_⟩
   have hy : (0 : ℝ) < 1 + ‖y‖ ^ 2 := by positivity
@@ -499,11 +498,12 @@ private theorem continuous_radialOperatorProfile_and_memLp
     _ = _ := by ring
 
 /-- **The `W^{2,p}` estimate is not refuted by smooth approximants.** Let `n ≥ 1`, `γ ≠ 0`,
-`n + b ≠ 0` and `n < (2 - γ) p < ∞`, and let `u_ε(x) = (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2)` for `ε > 0`.
-For the radial coefficient `a = TauCeti.PDE.radialCoefficient 1 b`, both
-`‖D²u_ε‖_{Lᵖ(B(0, r))}` and `‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε‖_{Lᵖ(B(0, r))}` lie between `c ε ^ (γ - 2 + n / p)`
-and `C ε ^ (γ - 2 + n / p)` for all `0 < ε ≤ r`, with constants `c ≠ 0` and `C ≠ ∞` independent
-of `ε` and `r`.
+`n + b ≠ 0` and `n < (2 - γ) p` (which forces `0 < p < ∞`), and let
+`u_ε(x) = (‖x‖ ^ 2 + ε ^ 2) ^ (γ / 2)` for `ε > 0`. For the radial coefficient
+`a = TauCeti.PDE.radialCoefficient 1 b`, both `‖D²u_ε‖_{Lᵖ(B(0, r))}` and
+`‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu_ε‖_{Lᵖ(B(0, r))}` lie between `c ε ^ (γ - 2 + n / p)` and
+`C ε ^ (γ - 2 + n / p)` for all `0 < ε ≤ r`, with constants `c ≠ 0` and `C ≠ ∞` independent of
+`ε` and `r`.
 
 For `n ≥ 2`, `0 < γ < 1` and `b = (n + γ - 2) / (1 - γ)`, so that
 `n + b = (n - 1) (2 - γ) / (1 - γ)` is positive, `‖x‖ ^ γ` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = 0` and is a
@@ -515,7 +515,7 @@ smooth approximants `u_ε` do not refute an a priori estimate
 (`TauCeti.PDE.sum_radialCoefficient_mul_iteratedFDeriv_two_norm_sq_add_sq_rpow`), its `Lᵖ` norm
 and that of `D²u_ε` both grow like `ε ^ (γ - 2 + n / p)` as `ε → 0`. -/
 theorem exists_eLpNorm_iteratedFDeriv_two_and_eLpNorm_sum_radialCoefficient_mem_Icc
-    (hn : 1 ≤ n) (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0) {p : ℝ≥0∞} (hp : p ≠ ∞)
+    (hn : 1 ≤ n) (hγ : γ ≠ 0) (hb : (n : ℝ) + b ≠ 0) {p : ℝ≥0∞}
     (hpγ : (n : ℝ) < (2 - γ) * p.toReal) :
     ∃ c C : ℝ≥0∞, c ≠ 0 ∧ C ≠ ∞ ∧ ∀ ⦃ε r : ℝ⦄, 0 < ε → ε ≤ r →
       eLpNorm (iteratedFDeriv ℝ 2 fun y : EuclideanSpace ℝ (Fin n) =>
@@ -541,12 +541,12 @@ theorem exists_eLpNorm_iteratedFDeriv_two_and_eLpNorm_sum_radialCoefficient_mem_
     exact hpγ
   have hHp : MemLp (iteratedFDeriv ℝ 2
       fun y : EuclideanSpace ℝ (Fin n) => (1 + ‖y‖ ^ 2) ^ (γ / 2)) p volume :=
-    memLp_iteratedFDeriv_one_add_norm_sq_rpow volume (γ / 2) 2 hp0 hp hpk
+    memLp_iteratedFDeriv_one_add_norm_sq_rpow volume (γ / 2) 2 hpk
   obtain ⟨c₁, C₁, hc₁, hC₁, h₁⟩ :=
     Measure.exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc
       ((contDiff_one_add_norm_sq_rpow (γ / 2) (n := 2)).continuous_iteratedFDeriv le_rfl) hH0
       hp0 hHp (γ - 2)
-  obtain ⟨hF, hF0, hFp⟩ := continuous_radialOperatorProfile_and_memLp hγ hb hp hpγ
+  obtain ⟨hF, hF0, hFp⟩ := continuous_radialOperatorProfile_and_memLp hγ hb hpγ
   obtain ⟨c₂, C₂, hc₂, hC₂, h₂⟩ :=
     Measure.exists_eLpNorm_rpow_smul_comp_inv_smul_restrict_ball_mem_Icc hF hF0 hp0 hFp (γ - 2)
   simp only [finrank_euclideanSpace_fin] at h₁ h₂
