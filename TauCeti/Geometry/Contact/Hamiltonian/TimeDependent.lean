@@ -127,14 +127,6 @@ theorem mpullback_timeDependentFlowOf_contactHamiltonianVectorField (hα : α.Is
   exact (hα.isContactHamiltonianVectorField_contactHamiltonianVectorField (G u)).mlieDerivForm_eq
     ((hX.comp ((contMDiff_const (c := u)).prodMk contMDiff_id)).mdifferentiable one_ne_zero)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- At a point where the Hamiltonian vanishes to second order at all times, every contact
-Hamiltonian vector field of the family vanishes. -/
-private theorem contactHamiltonianVectorField_eq_zero_of_jet {p : M}
-    (hp : ∀ u, G u p = 0 ∧ mvfderiv I (G u) p = 0) (u : ℝ) :
-    α.contactHamiltonianVectorField (G u) p = 0 :=
-  α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2
-
 /-- **A time-dependent contact Hamiltonian flow preserves the contact form at second-order zeros
 of the Hamiltonian.** For a contact form `α` and a jointly `C²` time-dependent Hamiltonian `G`,
 let `p` be a point where every `G_u` vanishes together with its differential. Since the flow `φ` of
@@ -148,17 +140,17 @@ theorem mpullback_timeDependentFlowOf_contactHamiltonianVectorField_of_jet_eq_ze
     TauCeti.mpullback I I
         (timeDependentFlowOf (fun u ↦ α.contactHamiltonianVectorField (G u)) s t) α.val p =
       α.val p := by
+  have h0 (u : ℝ) : α.contactHamiltonianVectorField (G u) p = 0 :=
+    α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2
   rw [hα.mpullback_timeDependentFlowOf_contactHamiltonianVectorField hG
-    (mem_timeDependentFlowDomain_of_forall_eq_zero
-      (contactHamiltonianVectorField_eq_zero_of_jet hp) s t)]
+    (mem_timeDependentFlowDomain_of_forall_eq_zero h0 s t)]
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
   have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
     (by norm_num) hG
   -- The flow fixes `p`, where the rescaling rate `R_α G_u` vanishes.
   have hrate (u : ℝ) : mvfderiv I (G u) (timeDependentFlowOf X s u p)
       (α.reebVectorField (timeDependentFlowOf X s u p)) = 0 := by
-    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX
-      (contactHamiltonianVectorField_eq_zero_of_jet hp) s u, (hp u).2, zero_apply]
+    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX h0 s u, (hp u).2, zero_apply]
   simp only [hrate, intervalIntegral.integral_zero, Real.exp_zero, one_smul]
 
 /-- **The differential of a time-dependent contact Hamiltonian flow preserves the contact form at
@@ -179,7 +171,7 @@ theorem apply_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField (hα : �
   have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
     (by norm_num) hG
   rw [TauCeti.mpullback_apply, timeDependentFlowOf_eq_self_of_forall_eq_zero hX
-    (contactHamiltonianVectorField_eq_zero_of_jet hp) s t] at h
+    (fun u ↦ α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2) s t] at h
   -- The two sides differ only in how the one-element family of vectors is written.
   rw [← h]
   congr 1
@@ -206,8 +198,8 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_jet_eq_zero (hα : α.IsC
   have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα le_rfl (by simp) hG
   have hφ : ⇑(timeDependentFlowPartialDiffeomorph le_top hX s t) = timeDependentFlowOf X s t :=
     funext (timeDependentFlowPartialDiffeomorph_apply le_top hX s t)
-  have hK' (p : M) (hp : p ∈ K) : ∀ u, X u p = 0 :=
-    contactHamiltonianVectorField_eq_zero_of_jet (hK p hp)
+  have hK' (p : M) (hp : p ∈ K) (u : ℝ) : X u p = 0 :=
+    α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hK p hp u).1 (hK p hp u).2
   refine ⟨timeDependentFlowPartialDiffeomorph le_top hX s t, hφ,
     fun p hp ↦ (mem_timeDependentFlowPartialDiffeomorph_source_iff le_top hX).2
       (mem_timeDependentFlowDomain_of_forall_eq_zero (hK' p hp) s t),
@@ -277,7 +269,7 @@ theorem hasDerivAt_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_iff
     (by norm_num) hG
   -- The linearized flow solves `A' = L_t A`, for the linearization `L_t` of `X_{G_t}` at `p`.
   have hd := hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero hX
-    (contactHamiltonianVectorField_eq_zero_of_jet hp) s t
+    (fun u ↦ α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2) s t
   -- The slice `G_t` is `C²`, and `p` is a second-order zero of it.
   have hGt : ContMDiff I 𝓘(ℝ) 2 (G t) :=
     (hG.of_le (by norm_num)).comp ((contMDiff_const (c := t)).prodMk contMDiff_id)
