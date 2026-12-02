@@ -132,8 +132,15 @@ variable (s p q) in
 def partialSum (N : ℕ) (a : ℕ → ℂ) : BesovSpace (dyadicBump d) s p q :=
   ⟨series i (truncate N a), memBesov_of_finite_support <| ((Set.finite_Iic N).subset fun j hj ↦ by
     by_contra hjN
-    exact hj (by simp [truncate, show ¬j ≤ N from hjN])).image (frequency i) |>.subset
+    exact hj (by simp [truncate, Set.mem_Iic.not.1 hjN])).image (frequency i) |>.subset
       Function.support_extend_zero_subset⟩
+
+/-- The coefficients of `u - ∑_{j ≤ N} aⱼ e_{2^j eᵢ}`, for `u = ∑ⱼ aⱼ e_{2^j eᵢ}`, are the tail of
+`a` beyond `N`. -/
+theorem coeff_sub_partialSum {a : ℕ → ℂ} {u : BesovSpace (dyadicBump d) s p q}
+    (hu : u.coeff = series i a) (N : ℕ) :
+    (u - partialSum i s p q N a).coeff = series i fun j ↦ if j ≤ N then 0 else a j := by
+  rw [BesovSpace.coeff_sub, hu, partialSum, series_sub, sub_truncate]
 
 /-- The `B^s_{p,∞}` error of a partial sum of a lacunary series is the supremum of the weighted
 coefficients beyond `N`. -/
@@ -141,8 +148,7 @@ theorem norm_sub_partialSum_eq_ciSup {a : ℕ → ℂ} {u : BesovSpace (dyadicBu
     (hu : u.coeff = series i a) (N : ℕ) :
     ‖u - partialSum i s p ∞ N a‖ =
       ⨆ j : ℕ, 2 ^ (s * j) * ‖if j ≤ N then 0 else a j‖ := by
-  have hcoeff : (u - partialSum i s p ∞ N a).coeff = series i fun j ↦ if j ≤ N then 0 else a j := by
-    rw [BesovSpace.coeff_sub, hu, partialSum, series_sub, sub_truncate]
+  have hcoeff := coeff_sub_partialSum i hu N
   rw [BesovSpace.norm_eq_ciSup_of_support_subset_range le_rfl le_rfl
     (norm_latticePoint_frequency i) (hcoeff ▸ support_series_subset i _), hcoeff]
   simp only [series_frequency]
@@ -153,8 +159,7 @@ theorem norm_sub_partialSum_eq_tsum [Fact (1 ≤ q)] (hq : q ≠ ∞) {a : ℕ �
     {u : BesovSpace (dyadicBump d) s p q} (hu : u.coeff = series i a) (N : ℕ) :
     ‖u - partialSum i s p q N a‖ =
       (∑' j : ℕ, (2 ^ (s * j) * ‖if j ≤ N then 0 else a j‖) ^ q.toReal) ^ (1 / q.toReal) := by
-  have hcoeff : (u - partialSum i s p q N a).coeff = series i fun j ↦ if j ≤ N then 0 else a j := by
-    rw [BesovSpace.coeff_sub, hu, partialSum, series_sub, sub_truncate]
+  have hcoeff := coeff_sub_partialSum i hu N
   rw [BesovSpace.norm_eq_tsum_rpow_of_support_subset_range le_rfl le_rfl
     (norm_latticePoint_frequency i) hq (hcoeff ▸ support_series_subset i _), hcoeff]
   simp only [series_frequency]
@@ -246,9 +251,7 @@ theorem rpow_mul_norm_decayCoeff (j : ℕ) :
     (2 : ℝ) ^ (1 * (j : ℝ)) * ‖decayCoeff j‖ = if j = 0 then 0 else ((2 : ℝ) ^ j)⁻¹ := by
   by_cases hj : j = 0
   · simp [decayCoeff, hj]
-  · simp only [decayCoeff, hj, ↓reduceIte]
-    rw [one_mul, Real.rpow_natCast, norm_inv, norm_pow, Complex.norm_ofNat, two_mul, pow_add,
-      mul_inv, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
+  · simp [decayCoeff, hj, Real.rpow_natCast, two_mul, pow_add]
 
 /-- The weighted coefficients `2^{-j}` of `decayCoeff` are summable. -/
 private theorem memℓp_one_rpow_mul_norm_decayCoeff :
@@ -306,6 +309,12 @@ theorem decaySeries_mem_littleBesov :
   filter_upwards [eventually_ne_atTop 0] with j hj
   rw [rpow_mul_norm_littlewoodPaleyBlockLp_decaySeries i hj, Function.comp_apply]
 
+/-- The `r`-th power of `2^{-j}` is `(2^{-r})^j`. -/
+private theorem inv_two_pow_rpow (r : ℝ) (j : ℕ) :
+    ((2 : ℝ) ^ j)⁻¹ ^ r = ((2 : ℝ) ^ (-r)) ^ j := by
+  rw [Real.inv_rpow (by positivity), Real.rpow_neg zero_le_two, inv_pow,
+    Real.rpow_pow_comm zero_le_two]
+
 /-- **Check.** For `1 ≤ q < ∞`, the partial sum of the decaying series through `N` has
 `B^1_{p,q}` error `2^{-N-1} / (1 - 2^{-q})^{1/q}`, the `ℓ^q` norm of the weighted tail. -/
 theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (hq : q ≠ ∞)
@@ -321,9 +330,7 @@ theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (h
       if j ≤ N then 0 else ((2 : ℝ) ^ (-r)) ^ j := by
     split_ifs
     · exact Real.zero_rpow hr.ne'
-    · rw [Real.inv_rpow (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two,
-        ← Real.rpow_neg zero_le_two, ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
-      ring_nf
+    · exact inv_two_pow_rpow r j
   have hsum : HasSum (fun j : ℕ ↦ if j ≤ N then 0 else ((2 : ℝ) ^ (-r)) ^ j)
       (((2 : ℝ) ^ (-r)) ^ (N + 1) * (1 - 2 ^ (-r))⁻¹) := by
     rw [← hasSum_nat_add_iff' (N + 1),
@@ -334,11 +341,10 @@ theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (h
     simp [show ¬n + (N + 1) ≤ N by omega, pow_add, mul_comm]
   simp only [rpow_mul_norm_tail_decayCoeff, hterm, hsum.tsum_eq]
   rw [Real.mul_rpow (by positivity) (inv_nonneg.2 (sub_nonneg.2 hx1.le)),
-    Real.inv_rpow (sub_nonneg.2 hx1.le), ← div_eq_mul_inv, ← Real.rpow_natCast,
-    ← Real.rpow_mul zero_le_two, ← Real.rpow_mul zero_le_two]
+    Real.inv_rpow (sub_nonneg.2 hx1.le), ← div_eq_mul_inv]
   congr 1
-  rw [show -r * ((N + 1 : ℕ) : ℝ) * (1 / r) = -((N + 1 : ℕ) : ℝ) by field_simp,
-    Real.rpow_neg zero_le_two, Real.rpow_natCast]
+  rw [← inv_two_pow_rpow, ← Real.rpow_mul (by positivity), mul_one_div_cancel hr.ne',
+    Real.rpow_one]
 
 /-- **Check.** At `q = 2` and `N = 0` the `B^1_{p,2}` error of the first partial sum of the
 decaying series is `2^{-1} / (1 - 2^{-2})^{1/2} = 1 / √3`. -/

@@ -40,8 +40,9 @@ counterpart of `TauCeti.BesovSpace.littleBesov_ne_top` on `ℝⁿ`.
 * `TauCeti.UnitAddTorus.littlewoodPaleyBlockLp_eq_smul_mFourierLp` and
   `TauCeti.UnitAddTorus.norm_littlewoodPaleyBlockLp_eq_norm_apply`: the blocks of a lacunary
   series are its monomials.
-* `TauCeti.UnitAddTorus.memBesov_iff_memℓp` and `TauCeti.UnitAddTorus.memBesov_extend_iff`:
-  membership of a lacunary series in `B^s_{p,q}(𝕋ᵈ)` is the condition `(2^{js} ‖c(ν j)‖)ⱼ ∈ ℓ^q`.
+* `TauCeti.UnitAddTorus.memBesov_iff_memℓp_of_support_subset_range` and
+  `TauCeti.UnitAddTorus.memBesov_extend_iff`: membership of a lacunary series in `B^s_{p,q}(𝕋ᵈ)`
+  is the condition `(2^{js} ‖c(ν j)‖)ⱼ ∈ ℓ^q`.
 * `TauCeti.UnitAddTorus.BesovSpace.norm_eq_ciSup_of_support_subset_range` and
   `TauCeti.UnitAddTorus.BesovSpace.norm_eq_tsum_rpow_of_support_subset_range`: the norm of a
   lacunary series.
@@ -113,14 +114,14 @@ theorem norm_littlewoodPaleyBlockLp_eq_norm_apply (hIn : 1 ≤ φ.rIn) (hOut : �
 /-- **Lacunary series in the periodic Besov spaces.** A formal Fourier series supported on the
 frequencies `ν j`, `‖ν j‖ = 2^j`, lies in `B^s_{p,q}(𝕋ᵈ)` exactly when its weighted coefficients
 `2^{js} ‖c(ν j)‖` form an `ℓ^q` sequence. -/
-theorem memBesov_iff_memℓp (hIn : 1 ≤ φ.rIn) (hOut : φ.rOut ≤ 2)
+theorem memBesov_iff_memℓp_of_support_subset_range (hIn : 1 ≤ φ.rIn) (hOut : φ.rOut ≤ 2)
     (hν : ∀ j, ‖latticePoint (ν j)‖ = 2 ^ j) {c : (d → ℤ) → ℂ}
     (hc : Function.support c ⊆ Set.range ν) :
     MemBesov φ s p q c ↔ Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖c (ν j)‖) q := by
   simp only [memBesov_def, norm_littlewoodPaleyBlockLp_eq_norm_apply hIn hOut hν hc]
 
 /-- Frequencies `ν j` with `‖ν j‖ = 2^j` are distinct, since their norms are. -/
-private theorem injective_of_norm_latticePoint_eq_two_pow
+theorem injective_of_norm_latticePoint_eq_two_pow
     (hν : ∀ j, ‖latticePoint (ν j)‖ = 2 ^ j) : Function.Injective ν := fun j k h ↦
   Nat.pow_right_injective le_rfl (by exact_mod_cast (hν j).symm.trans (h ▸ hν k))
 
@@ -130,7 +131,7 @@ theorem memBesov_extend_iff (hIn : 1 ≤ φ.rIn) (hOut : φ.rOut ≤ 2)
     (hν : ∀ j, ‖latticePoint (ν j)‖ = 2 ^ j) {a : ℕ → ℂ} :
     MemBesov φ s p q (Function.extend ν a 0) ↔
       Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖a j‖) q := by
-  rw [memBesov_iff_memℓp hIn hOut hν
+  rw [memBesov_iff_memℓp_of_support_subset_range hIn hOut hν
     (Function.support_extend_zero_subset.trans (Set.image_subset_range _ _))]
   simp only [(injective_of_norm_latticePoint_eq_two_pow hν).extend_apply]
 
