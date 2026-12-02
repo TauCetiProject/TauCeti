@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Image
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.PathRank
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Path ranks of image pairs
@@ -85,8 +86,8 @@ theorem pathRank_range_pow {j : ℕ} (M : P.SubmoduleModel W)
   let _ : DirectSum.Decomposition S.grade := S.isInternal_grade.chooseDecomposition
   have hj : LinearMap.IsHomogeneous (P.operator ^ j) S.grade S.grade (j * d.step) := by
     simpa only [nsmul_eq_mul] using P.isHomogeneous.pow j
-  rw [M.pathRank_eq, hW, hj.range_inf_eq_map, ← Submodule.map_comp, ← Module.End.mul_eq_comp,
-    ← pow_add, pathRank_def]
+  rw [M.pathRank_eq, hW, inf_comm, ← hj.map_piece_eq_inf_range, ← Submodule.map_comp,
+    ← Module.End.mul_eq_comp, ← pow_add, pathRank_def]
 
 end SubmoduleModel
 

@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
-import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Homogeneous linear maps
@@ -49,9 +47,6 @@ The multilinear counterpart, and the degree calculus for substitution, are in
   given sets is homogeneous exactly when it moves the spanning vectors to the right degree.
 * `LinearMap.IsHomogeneous.iSup_range_inf_eq`: the range of a homogeneous map out of a module
   spanned by its pieces is spanned by its intersections with the target pieces.
-* `LinearMap.IsHomogeneous.range_inf_eq_map`: the degree-`p + q` piece of the range of a
-  degree-`q` homogeneous map between internally graded modules is the image of the degree-`p`
-  piece.
 * `LinearMap.IsHomogeneous.restrict_zero`, `LinearMap.IsHomogeneous.restrict_id`, and
   `LinearMap.IsHomogeneous.restrict_comp`: functoriality of `IsHomogeneous.restrict`.
 
@@ -133,20 +128,6 @@ theorem IsHomogeneous.iSup_range_inf_eq {f : M →ₗ[R] N} {ℳ : ι → Submod
     _ = ⨆ p, (ℳ p).map f := Submodule.map_iSup f ℳ
     _ ≤ ⨆ p, range f ⊓ 𝒩 p := iSup_le fun p ↦ le_iSup_of_le (p + q) <|
         le_inf map_le_range (Submodule.map_le_iff_le_comap.2 fun _ hx ↦ hf hx)
-
-/-- The degree-`p + q` piece of the range of a degree-`q` homogeneous linear map between
-internally graded modules is the image of the degree-`p` piece of the source. -/
-theorem IsHomogeneous.range_inf_eq_map [DecidableEq ι] [IsRightCancelAdd ι] {f : M →ₗ[R] N}
-    {ℳ : ι → Submodule R M} {𝒩 : ι → Submodule R N} [DirectSum.Decomposition ℳ]
-    [DirectSum.Decomposition 𝒩] {q : ι} (hf : IsHomogeneous f ℳ 𝒩 q) (p : ι) :
-    range f ⊓ 𝒩 (p + q) = (ℳ p).map f := by
-  refine le_antisymm ?_ (le_inf map_le_range (Submodule.map_le_iff_le_comap.2 fun _ hx ↦ hf hx))
-  rintro _ ⟨⟨v, rfl⟩, hv⟩
-  -- The degree-`p` component of `v` has the same image as `v` itself.
-  have hproj := DirectSum.map_decompose_shift ℳ 𝒩 f.toAddMonoidHom (· + q)
-    (add_left_injective q) (fun _ _ hx ↦ hf hx) p v
-  rw [toAddMonoidHom_coe, DirectSum.decompose_of_mem_same 𝒩 hv] at hproj
-  exact ⟨_, (DirectSum.decompose ℳ v p).property, hproj⟩
 
 end Add
 
