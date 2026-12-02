@@ -94,7 +94,7 @@ variable {C : Type u₁} [Category.{v₁} C] (T : WeakSymmetricTensorStructure C
 theorem braiding_inv_app_app (X Y : C) :
     (T.braiding.inv.app X).app Y = (T.braiding.hom.app Y).app X := by
   rw [← cancel_epi ((T.braiding.hom.app X).app Y), braiding_hom_app_braiding_hom_app]
-  exact (Iso.app (T.braiding.app X) Y).hom_inv_id
+  exact congr_app (T.braiding.hom_inv_id_app X) Y
 
 /-- The inverse of the left unitor of `𝟙` is compatible with the symmetry of `𝟙 ⊗ 𝟙`. -/
 @[reassoc (attr := simp)]
@@ -117,8 +117,8 @@ abbrev ofSymmetricCategory (C : Type u₁) [Category.{v₁} C] [MonoidalCategory
   braiding := BraidedCategory.curriedBraidingNatIso C
   braiding_hom_app_braiding_hom_app X Y := by simp
   leftUnitor := leftUnitorNatIso C
-  braiding_hom_app_leftUnitor_hom_app :=
-    (braiding_leftUnitor (𝟙_ C)).trans unitors_equal.symm
+  braiding_hom_app_leftUnitor_hom_app := by
+    simpa using (braiding_leftUnitor (𝟙_ C)).trans unitors_equal.symm
 
 section Linear
 
@@ -261,11 +261,23 @@ def ofBraided [MonoidalCategory C] [SymmetricCategory C] [MonoidalCategory D]
     WeakSymmetricFunctor (WeakSymmetricTensorStructure.ofSymmetricCategory C)
       (WeakSymmetricTensorStructure.ofSymmetricCategory D) F where
   μIso := Functor.Monoidal.μIso F
-  μIso_natural_left f X' := Functor.LaxMonoidal.μ_natural_left F f X'
-  μIso_natural_right X' _ _ f := Functor.LaxMonoidal.μ_natural_right F X' f
+  μIso_natural_left _ _ := by simp
+  μIso_natural_right _ _ _ _ := by simp
   εIso := Functor.Monoidal.εIso F
-  braided X Y := Functor.LaxBraided.braided X Y
-  left_unitality X := Functor.LaxMonoidal.left_unitality F X
+  braided _ _ := by simp
+  left_unitality _ := by simp
+
+/-- The identity braided functor gives the identity weak symmetric monoidal functor. -/
+@[simp]
+theorem ofBraided_id [MonoidalCategory C] [SymmetricCategory C] :
+    ofBraided (𝟭 C) = id (WeakSymmetricTensorStructure.ofSymmetricCategory C) := by
+  ext <;> simp
+
+/-- The weak symmetric monoidal functor of a composite of braided functors is the composite. -/
+theorem ofBraided_comp [MonoidalCategory C] [SymmetricCategory C] [MonoidalCategory D]
+    [SymmetricCategory D] [MonoidalCategory E] [SymmetricCategory E] (F : C ⥤ D) (G : D ⥤ E)
+    [F.Braided] [G.Braided] : ofBraided (F ⋙ G) = (ofBraided F).comp (ofBraided G) := by
+  ext <;> simp
 
 section Linear
 
