@@ -320,11 +320,6 @@ theorem leftTriple_hom_ext {F G : X ⟶ join (join K L) M}
       (joinFiber (F ≫ leftTripleπ K L M) e).ι ≫ G) : F = G := by
   have hp : F ≫ leftTripleπ K L M = G ≫ leftTripleπ K L M :=
     hom_ext_joinFiber_stdSimplex (F ≫ leftTripleπ K L M) fun e ↦ by rw [reassoc_of% h e]
-  -- A map `a` to `X` over a vertex of `Δ[2]` factors through the corresponding part of `X`.
-  have h' {W : SSet.{u}} (a : W ⟶ X) (e : Fin 3)
-      (ha : a ≫ F ≫ leftTripleπ K L M = const (stdSimplex.const 2 e _)) : a ≫ F = a ≫ G := by
-    rw [← Subcomplex.lift_ι a ((range_le_joinFiber_iff _ _ _).2 ha), Category.assoc, h,
-      Category.assoc]
   have hπ : F ≫ π (join K L) M = G ≫ π (join K L) M := by
     rw [← leftTripleπ_σ_zero, reassoc_of% hp]
   refine hom_ext_joinFiber (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
@@ -338,11 +333,11 @@ theorem leftTriple_hom_ext {F G : X ⟶ join (join K L) M}
     refine hom_ext_joinFiber fun e ↦ ?_
     rw [← cancel_mono (inl (join K L) M), Category.assoc, Category.assoc, ha, hb,
       ← Category.assoc, ← Category.assoc]
-    refine h' _ e.castSucc ?_
+    refine comp_eq_comp_of_joinFiber (h e.castSucc) _ ?_
     rw [Category.assoc, ← reassoc_of% ha, inl_leftTripleπ, ← Category.assoc a,
       joinFiber_ι_comp_assoc, const_comp]
     exact congrArg const (stdSimplex.ext _ _ fun _ ↦ by fin_cases e <;> rfl)
-  · refine h' _ 2 ((range_le_joinFiber_iff _ _ _).1 ?_)
+  · refine comp_eq_comp_of_joinFiber (h 2) _ ((range_le_joinFiber_iff _ _ _).1 ?_)
     rw [← joinFiber_σ_zero_one, Category.assoc, leftTripleπ_σ_zero]
     exact (Subfunctor.range_ι _).le
 
@@ -353,15 +348,10 @@ theorem rightTriple_hom_ext {F G : X ⟶ join K (join L M)}
       (joinFiber (F ≫ rightTripleπ K L M) e).ι ≫ G) : F = G := by
   have hp : F ≫ rightTripleπ K L M = G ≫ rightTripleπ K L M :=
     hom_ext_joinFiber_stdSimplex (F ≫ rightTripleπ K L M) fun e ↦ by rw [reassoc_of% h e]
-  -- A map `a` to `X` over a vertex of `Δ[2]` factors through the corresponding part of `X`.
-  have h' {W : SSet.{u}} (a : W ⟶ X) (e : Fin 3)
-      (ha : a ≫ F ≫ rightTripleπ K L M = const (stdSimplex.const 2 e _)) : a ≫ F = a ≫ G := by
-    rw [← Subcomplex.lift_ι a ((range_le_joinFiber_iff _ _ _).2 ha), Category.assoc, h,
-      Category.assoc]
   have hπ : F ≫ π K (join L M) = G ≫ π K (join L M) := by
     rw [← rightTripleπ_σ_one, reassoc_of% hp]
   refine hom_ext_joinFiber (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · refine h' _ 0 ((range_le_joinFiber_iff _ _ _).1 ?_)
+  · refine comp_eq_comp_of_joinFiber (h 0) _ ((range_le_joinFiber_iff _ _ _).1 ?_)
     rw [← joinFiber_σ_one_zero, Category.assoc, rightTripleπ_σ_one]
     exact (Subfunctor.range_ι _).le
   · -- Over `1` both maps factor through `L ⋆ M`, where they are compared over `Δ[1]`.
@@ -374,7 +364,7 @@ theorem rightTriple_hom_ext {F G : X ⟶ join K (join L M)}
     refine hom_ext_joinFiber fun e ↦ ?_
     rw [← cancel_mono (inr K (join L M)), Category.assoc, Category.assoc, ha, hb,
       ← Category.assoc, ← Category.assoc]
-    refine h' _ e.succ ?_
+    refine comp_eq_comp_of_joinFiber (h e.succ) _ ?_
     rw [Category.assoc, ← reassoc_of% ha, inr_rightTripleπ, ← Category.assoc a,
       joinFiber_ι_comp_assoc, const_comp]
     exact congrArg const (stdSimplex.ext _ _ fun _ ↦ by fin_cases e <;> rfl)
@@ -442,22 +432,6 @@ private lemma range_lift_ι_le_joinFiber_σ (p : X ⟶ Δ[2]) {i i' : Fin 2} {e 
   rw [range_le_joinFiber_iff, Subcomplex.lift_ι_assoc, joinFiber_ι_comp_assoc,
     stdSimplex.const_comp_σ, hb]
 
-/-- If `A` lies in a subcomplex `C` of `B`, and `C` lies in `A`, then the inclusions of `A` into `C`
-and of `C` into `A` compose to the identity. -/
-@[reassoc]
-private lemma lift_lift_ι_comp_lift {A B : X.Subcomplex} {C : (B : SSet).Subcomplex}
-    (h : Subcomplex.range A.ι ≤ B) (h' : Subcomplex.range (Subcomplex.lift A.ι h) ≤ C)
-    (h'' : Subcomplex.range (C.ι ≫ B.ι) ≤ A) :
-    Subcomplex.lift _ h' ≫ Subcomplex.lift _ h'' = 𝟙 (A : SSet) := by
-  rw [← cancel_mono A.ι, Category.assoc, Subcomplex.lift_ι, Subcomplex.lift_ι_assoc,
-    Subcomplex.lift_ι, Category.id_comp]
-
-/-- The inclusions between two subcomplexes contained in each other compose to the identity. -/
-@[reassoc]
-private lemma lift_ι_comp_homOfLE {A B : X.Subcomplex} (h : Subcomplex.range A.ι ≤ B)
-    (h' : B ≤ A) : Subcomplex.lift A.ι h ≫ Subcomplex.homOfLE h' = 𝟙 (A : SSet) := by
-  rw [← cancel_mono A.ι, Category.assoc, Subcomplex.homOfLE_ι, Subcomplex.lift_ι, Category.id_comp]
-
 /-- Two sets of triple join data on `X` with the same map to `Δ[2]` are equal when, for some
 monomorphisms `i`, `j` and `k` from the factors to a common target, the components of both are the
 restrictions of one map `F` out of `X`. -/
@@ -499,7 +473,7 @@ private lemma ι_comp_leftTripleOfData_left (d : TripleJoinData X K L M) :
     (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
   refine (congrArg (· ≫ _) (comp_homEquiv_symm_left (leftInnerData d)
     (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
-  simp [leftInnerData, lift_lift_ι_comp_lift_assoc]
+  simp [leftInnerData, Subcomplex.lift_lift_ι_comp_lift_assoc]
 
 private lemma ι_comp_leftTripleOfData_middle (d : TripleJoinData X K L M) :
     (joinFiber d.p 1).ι ≫ leftTripleOfData d = d.middle ≫ inr K L ≫ inl (join K L) M := by
@@ -507,13 +481,13 @@ private lemma ι_comp_leftTripleOfData_middle (d : TripleJoinData X K L M) :
     (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
   refine (congrArg (· ≫ _) (comp_homEquiv_symm_right (leftInnerData d)
     (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
-  simp [leftInnerData, lift_lift_ι_comp_lift_assoc]
+  simp [leftInnerData, Subcomplex.lift_lift_ι_comp_lift_assoc]
 
 private lemma ι_comp_leftTripleOfData_right (d : TripleJoinData X K L M) :
     (joinFiber d.p 2).ι ≫ leftTripleOfData d = d.right ≫ inr (join K L) M := by
   refine (comp_homEquiv_symm_right (leftOuterData d)
     (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
-  simp [leftOuterData, lift_ι_comp_homOfLE_assoc]
+  simp [leftOuterData, Subcomplex.lift_ι_comp_homOfLE_assoc]
 
 private lemma leftTripleOfData_comp_leftTripleπ (d : TripleJoinData X K L M) :
     leftTripleOfData d ≫ leftTripleπ K L M = d.p := by
@@ -711,7 +685,7 @@ private lemma ι_comp_rightTripleOfData_left (d : TripleJoinData X K L M) :
     (joinFiber d.p 0).ι ≫ rightTripleOfData d = d.left ≫ inl K (join L M) := by
   refine (comp_homEquiv_symm_left (rightOuterData d)
     (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
-  simp [rightOuterData, lift_ι_comp_homOfLE_assoc]
+  simp [rightOuterData, Subcomplex.lift_ι_comp_homOfLE_assoc]
 
 private lemma ι_comp_rightTripleOfData_middle (d : TripleJoinData X K L M) :
     (joinFiber d.p 1).ι ≫ rightTripleOfData d = d.middle ≫ inl L M ≫ inr K (join L M) := by
@@ -719,7 +693,7 @@ private lemma ι_comp_rightTripleOfData_middle (d : TripleJoinData X K L M) :
     (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
   refine (congrArg (· ≫ _) (comp_homEquiv_symm_left (rightInnerData d)
     (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
-  simp [rightInnerData, lift_lift_ι_comp_lift_assoc]
+  simp [rightInnerData, Subcomplex.lift_lift_ι_comp_lift_assoc]
 
 private lemma ι_comp_rightTripleOfData_right (d : TripleJoinData X K L M) :
     (joinFiber d.p 2).ι ≫ rightTripleOfData d = d.right ≫ inr L M ≫ inr K (join L M) := by
@@ -727,7 +701,7 @@ private lemma ι_comp_rightTripleOfData_right (d : TripleJoinData X K L M) :
     (range_ι_le_joinFiber_σ d.p (by decide))).trans ?_
   refine (congrArg (· ≫ _) (comp_homEquiv_symm_right (rightInnerData d)
     (range_lift_ι_le_joinFiber_σ d.p (by decide) (by decide)))).trans ?_
-  simp [rightInnerData, lift_lift_ι_comp_lift_assoc]
+  simp [rightInnerData, Subcomplex.lift_lift_ι_comp_lift_assoc]
 
 private lemma rightTripleOfData_comp_rightTripleπ (d : TripleJoinData X K L M) :
     rightTripleOfData d ≫ rightTripleπ K L M = d.p := by

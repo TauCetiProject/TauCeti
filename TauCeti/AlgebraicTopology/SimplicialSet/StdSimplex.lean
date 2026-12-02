@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.Data.Finset.Sort
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Complements on standard simplices
@@ -251,8 +252,7 @@ lemma hom_ext_σ {X : SSet.{u}} {n : ℕ} {f g : X ⟶ Δ[n + 1]} {i j : Fin (n 
   have hj' := congrArg (fun s : (Δ[n] : SSet.{u}) _⦋0⦌ ↦ s k)
     (ConcreteCategory.congr_hom (NatTrans.congr_app hj _) y)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, σ_app_apply] at hi' hj'
-  simp only [Fin.predAbove, Fin.lt_def, Fin.ext_iff, Fin.val_castSucc] at hi' hj' ⊢
-  split_ifs at hi' hj' <;> simp [Fin.ext_iff] at hi' hj' hij ⊢ <;> lia
+  exact Fin.eq_of_predAbove_eq hij hi' hj'
 
 /-- The vertex `0` of an edge of `Δ[n]` from `y` to `x` is the vertex `y`, the face `δ 1` of the
 edge. -/

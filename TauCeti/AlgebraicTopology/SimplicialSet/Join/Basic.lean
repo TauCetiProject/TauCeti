@@ -148,6 +148,14 @@ lemma range_le_joinFiber_iff {m : ℕ} (a : Y ⟶ X) (p : X ⟶ Δ[m]) (e : Fin 
   · rw [← Subcomplex.preimage_eq_top_iff, joinFiber, ← Subcomplex.preimage_comp, h,
       ← joinFiber, joinFiber_const_self]
 
+/-- Maps out of `X` that agree on the part over the vertex `e` agree after composition with any map
+to `X` lying over `e`. -/
+lemma comp_eq_comp_of_joinFiber {m : ℕ} {p : X ⟶ Δ[m]} {e : Fin (m + 1)} {f g : X ⟶ Z}
+    (h : (joinFiber p e).ι ≫ f = (joinFiber p e).ι ≫ g) (a : Y ⟶ X)
+    (ha : a ≫ p = const (stdSimplex.const m e _)) : a ≫ f = a ≫ g := by
+  rw [← Subcomplex.lift_ι a ((range_le_joinFiber_iff a p e).2 ha), Category.assoc, h,
+    Category.assoc]
+
 /-- Maps to a standard simplex are equal when they agree on the parts over all vertices of another
 standard simplex. -/
 lemma hom_ext_joinFiber_stdSimplex {m k : ℕ} (p : X ⟶ Δ[m]) {f g : X ⟶ Δ[k]}

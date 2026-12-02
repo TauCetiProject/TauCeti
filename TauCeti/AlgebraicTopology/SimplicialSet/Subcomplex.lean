@@ -35,6 +35,9 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
   range, the isomorphism `X ≅ Y` through which `f` factors as `g`.
 * `SSet.Subcomplex.exists_comp_eq_iff_range_le`: a map factors through a monomorphism `g` exactly
   when its range is contained in that of `g`.
+* `SSet.Subcomplex.lift_lift_ι_comp_lift`, `SSet.Subcomplex.lift_ι_comp_homOfLE`: the inclusions
+  between subcomplexes contained in each other compose to the identity, also when one of them is an
+  iterated subcomplex.
 * `SSet.Subcomplex.morphismProperty_iff_homOfLE_of_range_eq`: for monomorphisms `i : A ⟶ B` and
   `f : B ⟶ Z` and a class `W` of morphisms respecting isomorphisms, `W i` holds exactly when `W`
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
@@ -126,6 +129,21 @@ lemma exists_comp_eq_iff_range_le (f : X ⟶ Z) (g : Y ⟶ Z) [Mono g] :
   · have hg : inv (toRange g) ≫ g = (range g).ι := by
       rw [IsIso.inv_comp_eq, toRange_ι]
     rw [Category.assoc, hg, lift_ι]
+
+/-- If `A` lies in a subcomplex `C` of `B`, and `C` lies in `A`, then the inclusions of `A` into `C`
+and of `C` into `A` compose to the identity. -/
+@[reassoc]
+lemma lift_lift_ι_comp_lift {A B : X.Subcomplex} {C : (B : SSet).Subcomplex}
+    (h : range A.ι ≤ B) (h' : range (lift A.ι h) ≤ C)
+    (h'' : range (C.ι ≫ B.ι) ≤ A) : lift _ h' ≫ lift _ h'' = 𝟙 (A : SSet) := by
+  rw [← cancel_mono A.ι, Category.assoc, lift_ι, lift_ι_assoc, lift_ι,
+    Category.id_comp]
+
+/-- The inclusions between two subcomplexes contained in each other compose to the identity. -/
+@[reassoc]
+lemma lift_ι_comp_homOfLE {A B : X.Subcomplex} (h : range A.ι ≤ B) (h' : B ≤ A) :
+    lift A.ι h ≫ homOfLE h' = 𝟙 (A : SSet) := by
+  rw [← cancel_mono A.ι, Category.assoc, homOfLE_ι, lift_ι, Category.id_comp]
 
 /-- Let `i : A ⟶ B` and `f : B ⟶ Z` be monomorphisms of simplicial sets, and let `S ≤ T` be the
 ranges of `i ≫ f` and of `f`. Then a class of morphisms respecting isomorphisms contains `i`
