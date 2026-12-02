@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.VanishingMeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 import TauCeti.Algebra.Order.Ring.Abs
-import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
