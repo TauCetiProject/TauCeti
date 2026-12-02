@@ -39,6 +39,8 @@ rescalings are compatible with products: rescaling the product family from the p
 
 * `TauCeti.TorusFamily.prodDiffeomorph_mk`, `TauCeti.TorusFamily.prodDiffeomorph_symm_mk`: the
   splitting on the torus over a base point.
+* `TauCeti.TorusFamily.base_fst_prodDiffeomorph`, `TauCeti.TorusFamily.base_snd_prodDiffeomorph`:
+  the base points of the factors of the splitting.
 * `TauCeti.TorusFamily.coord_fst_prodDiffeomorph`,
   `TauCeti.TorusFamily.coord_snd_prodDiffeomorph`: coordinates of the factors.
 * `TauCeti.TorusFamily.prodDiffeomorph_rescale`: the product law of the fiberwise rescalings.
@@ -100,8 +102,12 @@ private theorem normalization_fst_prodEquiv (z : TorusFamily (prodPeriod p q)) :
         fun i ↦ (normalization _ (IB.prod IB') n z).2 (.inl i)) := by
   refine Prod.ext ?_ ?_
   · rw [normalization_fst, normalization_fst]
+    -- `prodEquiv` takes the base point of a factor to the matching projection of `z.base`.
     rfl
   · rw [normalization_snd, normalization_snd]
+    -- `prodEquiv` keeps the angles of the matching factors, and `prodPeriod` on `.inl i` and
+    -- `.inr k` reduces by `Sum.elim` to the periods of the factors (`prodPeriod_inl`,
+    -- `prodPeriod_inr`), so both sides rescale the same angles by the same periods.
     rfl
 
 /-- In normalized coordinates, the second factor of the splitting keeps the second base point and
@@ -112,8 +118,12 @@ private theorem normalization_snd_prodEquiv (z : TorusFamily (prodPeriod p q)) :
         fun k ↦ (normalization _ (IB.prod IB') n z).2 (.inr k)) := by
   refine Prod.ext ?_ ?_
   · rw [normalization_fst, normalization_fst]
+    -- `prodEquiv` takes the base point of a factor to the matching projection of `z.base`.
     rfl
   · rw [normalization_snd, normalization_snd]
+    -- `prodEquiv` keeps the angles of the matching factors, and `prodPeriod` on `.inl i` and
+    -- `.inr k` reduces by `Sum.elim` to the periods of the factors (`prodPeriod_inl`,
+    -- `prodPeriod_inr`), so both sides rescale the same angles by the same periods.
     rfl
 
 /-- In normalized coordinates, the inverse splitting joins the base points and the normalized
@@ -125,6 +135,8 @@ private theorem normalization_prodEquiv_symm (w : TorusFamily p × TorusFamily q
   refine Prod.ext (normalization_fst _ _ n _) ?_
   rw [normalization_snd, normalization_snd, normalization_snd]
   funext j
+  -- On `.inl i` and `.inr k`, both the inverse of `prodEquiv` and `Sum.elim` reduce to the angle
+  -- of the matching factor, and `prodPeriod` to its period (`prodPeriod_inl`, `prodPeriod_inr`).
   cases j <;> rfl
 
 /-- The first factor of the splitting is `C^n`. -/
@@ -199,6 +211,16 @@ theorem prodDiffeomorph_mk (b : B × B') (x : ∀ j, AddCircle (prodPeriod p q j
     prodDiffeomorph p q IB IB' n (mk b x) =
       (mk b.1 fun i ↦ x (.inl i), mk b.2 fun k ↦ x (.inr k)) := (rfl)
 
+/-- The first factor of the splitting lies over the first base point. -/
+@[simp]
+theorem base_fst_prodDiffeomorph (z : TorusFamily (prodPeriod p q)) :
+    (prodDiffeomorph p q IB IB' n z).1.base = z.base.1 := (rfl)
+
+/-- The second factor of the splitting lies over the second base point. -/
+@[simp]
+theorem base_snd_prodDiffeomorph (z : TorusFamily (prodPeriod p q)) :
+    (prodDiffeomorph p q IB IB' n z).2.base = z.base.2 := (rfl)
+
 /-- The inverse splitting lies over the pair of base points. -/
 @[simp]
 theorem base_prodDiffeomorph_symm (w : TorusFamily p × TorusFamily q) :
@@ -220,8 +242,10 @@ theorem coord_fst_prodDiffeomorph (i : ι) (z : TorusFamily (prodPeriod p q)) :
     coord p i (prodDiffeomorph p q IB IB' n z).1 =
       CircleFamily.Pullback.comap (p i) Prod.fst (coord (prodPeriod p q) (.inl i) z) := by
   rcases z with ⟨b, x⟩
-  exact (coord_mk p i _ _).trans ((congrArg (CircleFamily.Pullback.comap (p i) Prod.fst)
-    (coord_mk _ (.inl i) b x)).trans (CircleFamily.Pullback.comap_mk (p i) Prod.fst b _)).symm
+  -- By `prodDiffeomorph_mk` and `coord_mk`, the left side is the circle over `b.1` with the angle
+  -- `x (.inl i)`. These lemmas do not rewrite here, because they only match the angle's type
+  -- `AddCircle (prodPeriod p q (.inl i) b)` up to `prodPeriod_inl`, so the step is by unfolding.
+  exact (CircleFamily.Pullback.comap_mk (p i) Prod.fst b _).symm
 
 /-- The coordinate `k` of the second factor of the splitting is the coordinate `inr k` of the
 product family, read through the second projection of the base. -/
@@ -230,8 +254,9 @@ theorem coord_snd_prodDiffeomorph (k : κ) (z : TorusFamily (prodPeriod p q)) :
     coord q k (prodDiffeomorph p q IB IB' n z).2 =
       CircleFamily.Pullback.comap (q k) Prod.snd (coord (prodPeriod p q) (.inr k) z) := by
   rcases z with ⟨b, x⟩
-  exact (coord_mk q k _ _).trans ((congrArg (CircleFamily.Pullback.comap (q k) Prod.snd)
-    (coord_mk _ (.inr k) b x)).trans (CircleFamily.Pullback.comap_mk (q k) Prod.snd b _)).symm
+  -- The left side is the circle over `b.2` with the angle `x (.inr k)`, by unfolding as in
+  -- `coord_fst_prodDiffeomorph`.
+  exact (CircleFamily.Pullback.comap_mk (q k) Prod.snd b _).symm
 
 /-- **The product law of the fiberwise rescalings.** Rescaling the product family from the periods
 `prodPeriod p q` to `prodPeriod p' q'` is, after splitting, the product of the rescalings from `p`
