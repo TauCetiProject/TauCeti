@@ -75,6 +75,14 @@ theorem pettisIntegrable_iff :
       ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ :=
   Iff.rfl
 
+/-- A function is Pettis integrable if all its scalar tests are integrable and its set integral
+over every measurable set is represented by a vector of `X`. -/
+theorem PettisIntegrable.of_forall_integrable
+    (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ)
+    (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ) :
+    PettisIntegrable 𝕜 f μ :=
+  pettisIntegrable_iff.2 ⟨weaklyIntegrable_iff.2 hw, hP⟩
+
 /-- A Pettis integrable function is weakly integrable. -/
 theorem PettisIntegrable.weaklyIntegrable (hf : PettisIntegrable 𝕜 f μ) :
     WeaklyIntegrable 𝕜 f μ :=
