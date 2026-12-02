@@ -75,6 +75,9 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
 Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
 estimate.
 
+It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
+`q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
+
 ## Main results
 
 * `TauCeti.mul_le_iff_bounds`: characterize `a * t ≤ b` by the lower or upper bound on `t`
@@ -144,6 +147,19 @@ estimate.
 public section
 
 namespace TauCeti
+
+/-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
+theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {q B M S P : α} (hq : 0 < q) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hP : 0 ≤ P) (h : q * S ^ 2 ≤ B * P ^ 2 + M * S * P) : S ≤ ((M + B) / q + 1) * P := by
+  by_contra hlt
+  rw [not_le] at hlt
+  have hA0 : 0 ≤ (M + B) / q := by positivity
+  have hSP : P < S := by nlinarith
+  have h1 := mul_lt_mul_of_pos_left hlt (mul_pos hq (hP.trans_lt hSP))
+  have h3 : q * S * (((M + B) / q + 1) * P) = (M + B + q) * P * S := by field_simp
+  nlinarith [mul_le_mul_of_nonneg_left hSP.le (mul_nonneg hB hP),
+    mul_nonneg (mul_nonneg hq.le hP) (hP.trans hSP.le)]
 
 /-- Normalizing by a nonzero square converts a scale inequality into a bound on time. -/
 theorem two_mul_sq_inv_mul_lt_one_iff {K : Type*} [Field K] [LinearOrder K]

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Lipschitz
+public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Lattice.UnitAtOrigin
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -13,6 +14,9 @@ import Mathlib.Tactic.Linarith
 
 * `n = 1`, `v = δ₀`: the interpolant is the hat function `max (0, 1 − |x|/|h|)`
   (`interp_unitAtOrigin_one`).
+* `n = 1`, `v = δ₀`: the interpolant has Lipschitz constant `1/|h|`, the supremum of `|D₊ v|`
+  (`norm_interp_unitAtOrigin_one_sub_le`), attained between the grid points `0` and `h`
+  (`norm_interp_unitAtOrigin_one_sub_eq`).
 * `n = 2`, `v(j) = j₁ j₂`: the interpolant is `x₁ x₂/h²` (`interp_bilinear`); it reproduces
   functions affine in each variable separately.
 * `n = 2`, `v = δ₀`, `x = (h/2, h/2)`: the interpolant is `1/4` (`interp_unitAtOrigin_two_half`);
@@ -24,9 +28,6 @@ public section
 open Matrix
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
-
-/-- The unit state `δ₀` at the origin, with one component. -/
-noncomputable def unitAtOrigin (n : ℕ) : State n 1 := Finsupp.single 0 fun _ ↦ 1
 
 /-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
 private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
@@ -45,7 +46,7 @@ private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
     unitAtOrigin 1 j = if j 0 = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
   have hj : j = 0 ↔ j 0 = 0 := ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦ by
     rw [Subsingleton.elim i 0, h, Pi.zero_apply]⟩
-  simp [unitAtOrigin, Finsupp.single_apply, ← hj, eq_comm]
+  simp [← hj]
 
 /-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/|h|)`. -/
 theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
@@ -83,6 +84,29 @@ theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
         linarith
     rw [max_eq_left (by linarith)]
 
+/-- **Lipschitz constant of the hat function.** Consecutive values of `δ₀` differ by at most `1`,
+so its interpolant has Lipschitz constant at most `1/|h|`. -/
+theorem norm_interp_unitAtOrigin_one_sub_le (h : ℝ) (x y : EuclideanSpace ℝ (Fin 1)) :
+    ‖interp h (unitAtOrigin 1) x - interp h (unitAtOrigin 1) y‖ ≤ 1 / |h| * |x 0 - y 0| := by
+  have hv (i : Fin 1) (j : Fin 1 → ℤ) :
+      ‖unitAtOrigin 1 (j + Pi.single i 1) - unitAtOrigin 1 j‖ ≤ 1 := by
+    rw [unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+    split_ifs <;> simp
+  simpa using norm_interp_sub_le h hv x y
+
+/-- **The Lipschitz constant `1/|h|` is attained** between the grid points `0` and `h`. -/
+theorem norm_interp_unitAtOrigin_one_sub_eq (h : ℝ) :
+    ‖interp h (unitAtOrigin 1) (WithLp.toLp 2 fun _ ↦ h) - interp h (unitAtOrigin 1) 0‖ =
+      1 / |h| * |h - 0| := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  have h1 := interp_toLp_mul hh (unitAtOrigin 1) 1
+  have h0 := interp_toLp_mul hh (unitAtOrigin 1) 0
+  simp only [Pi.one_apply, Int.cast_one, mul_one] at h1
+  simp only [Pi.zero_apply, Int.cast_zero, mul_zero, ← Pi.zero_def, WithLp.toLp_zero] at h0
+  rw [h1, h0, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+  simp [hh]
+
 /-- **Bilinear function.** In two dimensions, the interpolant of `v(j) = j₁ j₂` is
 `x₁ x₂/h²`. -/
 theorem interp_bilinear (h : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
@@ -110,10 +134,10 @@ theorem interp_unitAtOrigin_two_half {h : ℝ} (hh : h ≠ 0) :
     simp
   rw [interp_def, hidx, hfrac, Finset.sum_eq_single ∅ (fun s _ hs ↦ ?_) (by simp)]
   · funext c
-    norm_num [interpWeight_def, unitAtOrigin]
+    norm_num [interpWeight_def, unitAtOrigin_def]
   · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
     have hne : latticeIndicator s ≠ 0 := fun h0 ↦ by
       simpa [hi] using congrFun h0 i
-    simp [unitAtOrigin, Ne.symm hne]
+    simp [unitAtOrigin_def, Ne.symm hne]
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid.Examples

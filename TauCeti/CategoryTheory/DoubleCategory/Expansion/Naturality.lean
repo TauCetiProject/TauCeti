@@ -8,15 +8,20 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.RepresentedFunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Extraction.Functor
+public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Extraction
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Functor
 
 /-!
-# Naturality of extraction after expansion
+# Naturality of the expansion and extraction comparisons
 
 The comparison from extraction of an expanded strict double category to the original
 double category commutes with every strict double functor. Both the comparison and its
 inverse give commuting squares as equalities of full double functors. In particular,
 expanding and extracting a double isomorphism recovers it after conjugation by the
 comparison isomorphisms.
+
+The reverse comparison, from a strict represented implicit double category to its
+expansion after extraction, is natural in represented strict functors as well.
 
 The cell formulas retain arbitrary boundaries and allow independent object, edge and
 cell universes for the source and target double categories.
@@ -109,5 +114,92 @@ theorem extractExpandIso_symm_trans_expandRepresented_extract_trans
   rw [extractExpandIso_naturality, ← trans_assoc, symm_trans_self, refl_trans]
 
 end StrictDoubleIso
+
+section Implicit
+
+variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂} {V₂ : Quiver.{v₂} O₂}
+  {D₁ : ImplicitDoubleCategory.{s₁} O₁ H₁ V₁}
+  {D₂ : ImplicitDoubleCategory.{s₂} O₂ H₂ V₂}
+  {R₁ : D₁.Representation} {R₂ : D₂.Representation}
+  [Bicategory.Strict R₁.horizontal.GeneratorBicategory]
+  [Bicategory.Strict R₁.vertical.GeneratorBicategory]
+  [Bicategory.Strict R₂.horizontal.GeneratorBicategory]
+  [Bicategory.Strict R₂.vertical.GeneratorBicategory]
+
+namespace RepresentedImplicitDoubleFunctor
+
+/-- Reducing a mapped path cell agrees with the expanded extracted map, after
+identifying the mapped paths with the extensions of the generator maps. -/
+theorem expandExtractCellEquiv_map (F : RepresentedImplicitDoubleFunctor R₁ R₂)
+    {a b c d : O₁} {p : @Quiver.Path O₁ H₁ a b} {q : @Quiver.Path O₁ H₁ c d}
+    {l : @Quiver.Path O₁ V₁ a c} {r : @Quiver.Path O₁ V₁ b d} (α : D₁.Cell p q l r) :
+    R₂.expandExtractCellEquiv (F.hMap p) (F.hMap q) (F.vMap l) (F.vMap r) (F.map α) =
+      (F.extract.expand.map (R₁.expandExtractCellEquiv p q l r α)).cast
+        (F.hMap_eq_mapPath p).symm (F.hMap_eq_mapPath q).symm
+        (F.vMap_eq_mapPath l).symm (F.vMap_eq_mapPath r).symm := by
+  rw [StrictDoubleFunctor.expand_map, R₂.expandExtractCellEquiv_apply]
+  -- Expanded cells are extracted squares, so their transports compute as singleton transports.
+  erw [R₁.expandExtractCellEquiv_apply,
+    ← R₁.extract_cast (R₁.horizontal.rep_eq_composePath p) (R₁.horizontal.rep_eq_composePath q)
+      (R₁.vertical.rep_eq_composePath l) (R₁.vertical.rep_eq_composePath r),
+    F.extract.map_cast, F.extract_map, F.mapSquare_reduceCellEquiv]
+  apply eq_of_heq
+  exact (Cell.cast_heq _ _ _ _ _).trans
+    ((Cell.cast_heq (D := R₂.extract.expand.toDoubleCategoryStruct) _ _ _ _ _).trans
+      ((Cell.cast_heq (D := R₂.extract.toDoubleCategoryStruct) _ _ _ _ _).trans
+        ((Cell.cast_heq (D := R₂.extract.toDoubleCategoryStruct) _ _ _ _ _).trans
+          (Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _)))).symm
+
+/-- The comparison to expansion after extraction is natural as an equality of full
+represented implicit double functors, including the cell map on arbitrary boundaries. -/
+theorem expandExtractIso_hom_naturality (F : RepresentedImplicitDoubleFunctor R₁ R₂) :
+    F.comp R₂.expandExtractIso.hom = R₁.expandExtractIso.hom.comp F.extract.expandRepresented := by
+  apply ext
+  apply ImplicitDoubleFunctor.ext
+  refine StrictDoubleFunctor.hext (fun _ ↦ rfl) ?_ ?_ ?_
+  · intro a b p
+    exact heq_of_eq (F.hMap_eq_mapPath p)
+  · intro a b l
+    exact heq_of_eq (F.vMap_eq_mapPath l)
+  · intro a b c d p q l r α
+    have h := F.expandExtractCellEquiv_map α
+    -- The comparison fixes paths and its map is the named boundary-reduction equivalence.
+    erw [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.comp_map]
+    exact (heq_of_eq h).trans (Cell.cast_heq _ _ _ _ _)
+
+/-- The inverse comparison from expansion after extraction is natural too. -/
+theorem expandExtractIso_inv_naturality (F : RepresentedImplicitDoubleFunctor R₁ R₂) :
+    R₁.expandExtractIso.inv.comp F = F.extract.expandRepresented.comp R₂.expandExtractIso.inv := by
+  have h := congrArg
+    (fun G ↦ (R₁.expandExtractIso.inv.comp G).comp R₂.expandExtractIso.inv)
+    F.expandExtractIso_hom_naturality
+  simp only [← comp_assoc] at h
+  rw [R₁.expandExtractIso.inv_hom_id, id_comp] at h
+  rwa [comp_assoc, R₂.expandExtractIso.hom_inv_id, comp_id] at h
+
+end RepresentedImplicitDoubleFunctor
+
+namespace RepresentedImplicitDoubleIso
+
+/-- Expansion after extraction commutes with represented double isomorphisms. -/
+theorem expandExtractIso_naturality (e : RepresentedImplicitDoubleIso R₁ R₂) :
+    e.trans R₂.expandExtractIso = R₁.expandExtractIso.trans e.extract.expandRepresented := by
+  apply ext
+  simpa only [trans_hom, StrictDoubleIso.expandRepresented_hom, extract_hom]
+    using e.hom.expandExtractIso_hom_naturality
+
+/-- Conjugating the expanded extracted isomorphism by the comparisons recovers the
+original represented double isomorphism, with its representations and inverse intact. -/
+@[simp]
+theorem expandExtractIso_trans_extract_expandRepresented_trans_symm
+    (e : RepresentedImplicitDoubleIso R₁ R₂) :
+    R₁.expandExtractIso.trans (e.extract.expandRepresented.trans R₂.expandExtractIso.symm) = e := by
+  rw [← trans_assoc, ← expandExtractIso_naturality, trans_assoc,
+    self_trans_symm, trans_refl]
+
+end RepresentedImplicitDoubleIso
+
+end Implicit
 
 end TauCeti

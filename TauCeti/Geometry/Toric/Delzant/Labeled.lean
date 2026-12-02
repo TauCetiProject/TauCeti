@@ -25,8 +25,8 @@ Let `i : N →+ V` be a lattice and `(u, c)` a facet presentation of the polyhed
 only active one at some point of `Δ`, the normals are primitive, and exactly `rank N` constraints
 are active at each vertex. Like `TauCeti.Toric.IsDelzant`, the predicate omits
 `IsIntegralLattice i`. For a finite presentation in an integral lattice, the active normals at each
-vertex are linearly independent (`TauCeti.Toric.IsRationalSimple.linearIndepOn_activeSet`), so that
-the constraints are the facets of a simple polytope. A Delzant presentation is rational simple
+point of `Δ` are linearly independent (`TauCeti.Toric.IsRationalSimple.linearIndepOn_activeSet`), so
+that the constraints are the facets of a simple polytope. A Delzant presentation is rational simple
 (`TauCeti.Toric.IsDelzant.isRationalSimple`), and a rational simple presentation is Delzant exactly
 when the normals of the constraints active at each vertex generate `N`, that is, when every vertex
 cone is unimodular (`TauCeti.Toric.isDelzant_iff_isRationalSimple`).
@@ -88,8 +88,8 @@ infinite quotient `ℤ`, of cardinality `0` in `Nat.card`.
   of a labeled polytope this quotient is the structure group.
 * `TauCeti.Toric.linearIndepOn_activeSet_of_ncard_eq`: at a vertex of a finite presentation in an
   integral lattice where exactly `rank N` constraints are active, the active normals are linearly
-  independent; `TauCeti.Toric.IsRationalSimple.linearIndepOn_activeSet` applies it to every vertex
-  of a rational simple polytope.
+  independent; `TauCeti.Toric.IsRationalSimple.linearIndepOn_activeSet` applies it at a vertex
+  containing the active constraints of any point of a rational simple polytope.
 * `TauCeti.Toric.finite_quotient_labeledActiveLattice_of_ncard_eq`: at such a vertex, with positive
   active labels, the quotient by the labeled lattice is finite;
   `TauCeti.Toric.IsRationalSimple.finite_quotient_labeledActiveLattice` applies it to every vertex
@@ -305,12 +305,25 @@ theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → �
 
 variable [Finite ι]
 
-/-- At a vertex of a rational simple polytope in an integral lattice, the normals of the active
-constraints are linearly independent (`linearIndepOn_activeSet_of_ncard_eq`). -/
+/-- **Rational simple polytopes are simple.** At a point of a rational simple polytope in an
+integral lattice, the normals of the active constraints are linearly independent: they are among
+the normals at a vertex (`linearIndepOn_activeSet_of_ncard_eq`). -/
 theorem linearIndepOn_activeSet (hi : IsIntegralLattice i) {x : StrongDual ℝ V}
-    (hx : x ∈ (facetPolyhedron i u c).extremePoints ℝ) :
-    LinearIndepOn ℤ u (activeSet (facetPairing i u) c x) :=
-  linearIndepOn_activeSet_of_ncard_eq hi hx (hΔ.ncard_activeSet x hx)
+    (hx : x ∈ facetPolyhedron i u c) :
+    LinearIndepOn ℤ u (activeSet (facetPairing i u) c x) := by
+  have := hi.finiteDimensional
+  obtain ⟨v, hv, hsub⟩ := exists_mem_extremePoints_activeSet_subset
+    (isCompact_facetPolyhedron_of_isBounded hΔ.isBounded) hx
+  exact (linearIndepOn_activeSet_of_ncard_eq hi hv (hΔ.ncard_activeSet v hv)).mono hsub
+
+/-- At a point of a rational simple polytope in an integral lattice, the real vectors `i (u j)`
+given by the normals of the active constraints are linearly independent over `ℝ`. -/
+theorem linearIndepOn_real_activeSet (hi : IsIntegralLattice i) {x : StrongDual ℝ V}
+    (hx : x ∈ facetPolyhedron i u c) :
+    LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c x) := by
+  have := hi.finiteDimensional
+  exact (linearIndependent_comp_iff_of_liftBaseChange_injective
+    hi.isBaseChange.liftBaseChange_injective).2 (hΔ.linearIndepOn_activeSet hi hx)
 
 /-- **Finite isotropy.** At a vertex `x` of a rational simple polytope in an integral lattice, if
 the labels of the constraints active at `x` are positive, then the structure group

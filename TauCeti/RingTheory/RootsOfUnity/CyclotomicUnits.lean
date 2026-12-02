@@ -56,6 +56,8 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
   commutative ring and a valuation `v` with `v(ζ - 1) ≠ 0`, `v(p) = v(ζ - 1) ^ (p - 1)`.
 * `Valuation.map_natCast_eq_exp_of_pow_eq_one`: if moreover `v` has values in `ℤᵐ⁰` and
   `v(ζ - 1) = exp(-1)`, then `v(p) = exp(-(p - 1))`.
+* `Valuation.map_sub_one_lt_one_of_pow_eq_one`: if `ℓ` is prime, `v ℓ < 1` and `z ^ ℓ = 1`, then
+  `v (z - 1) < 1`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
 -/
@@ -179,6 +181,17 @@ theorem map_natCast_eq_exp_of_pow_eq_one {A : Type*} [CommRing A] {p : ℕ} [Fac
     v (p : A) = WithZero.exp (-((p - 1 : ℕ) : ℤ)) := by
   rw [map_natCast_eq_map_sub_one_pow_of_pow_eq_one v h (hv ▸ WithZero.exp_ne_zero),
     hv, ← WithZero.exp_nsmul, smul_neg, nsmul_one]
+
+/-- A root of unity `z` of prime order `ℓ` is congruent to `1` modulo the maximal ideal of `v`
+when `v ℓ < 1`, since `v ℓ = v (z - 1) ^ (ℓ - 1)` unless `v (z - 1) = 0`. -/
+theorem map_sub_one_lt_one_of_pow_eq_one {A Γ₀ : Type*} [CommRing A]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation A Γ₀) {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (hvℓ : v ℓ < 1) {z : A} (hz : z ^ ℓ = 1) : v (z - 1) < 1 := by
+  have := Fact.mk hℓ
+  rcases eq_or_ne (v (z - 1)) 0 with h | h
+  · exact h ▸ zero_le.trans_lt hvℓ
+  · rw [v.map_natCast_eq_map_sub_one_pow_of_pow_eq_one hz h] at hvℓ
+    exact (pow_lt_one_iff_of_nonneg zero_le (by have := hℓ.two_le; omega)).1 hvℓ
 
 end Valuation
 

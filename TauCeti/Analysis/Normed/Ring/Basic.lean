@@ -28,7 +28,9 @@ with `‖u‖ < 1` in a nontrivial normed ring visit every open interval `(a, b)
 
 The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the distance of
 `w₀ - w₁ * u` from `w₀` using a bound on the norm of `u`. For `‖w‖ ≤ 1` and `‖c‖ ≤ 1`,
-`‖w - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2` (`TauCeti.sq_norm_sub_mul_le`).
+`‖w - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2` (`TauCeti.sq_norm_sub_mul_le`). When `‖1‖ = 1` the powers of
+`w` in the closed ball of radius `r` about `0` satisfy `‖wᵏ‖ ≤ rᵏ`
+(`TauCeti.norm_pow_le_of_mem_closedBall`).
 
 Among the former are the estimates `‖e * a - c‖ ≤ ‖e‖ ‖a - b‖ + ‖e * b - c‖`
 (`TauCeti.norm_mul_sub_le_left`) and `‖a * e - c‖ ≤ ‖a - b‖ ‖e‖ + ‖b * e - c‖`
@@ -161,6 +163,11 @@ theorem norm_pow_succ_mul_pow_lt_one {K : Type*} [SeminormedRing K]
 theorem norm_pow_lt_one {R : Type*} [SeminormedRing R] {q : R} (hq : ‖q‖ < 1) {n : ℕ}
     (hn : n ≠ 0) : ‖q ^ n‖ < 1 :=
   (norm_pow_le' q (Nat.pos_of_ne_zero hn)).trans_lt (pow_lt_one₀ (norm_nonneg q) hq hn)
+
+/-- On the closed ball of radius `r` about `0`, the powers `wᵏ` are bounded by `rᵏ`. -/
+theorem norm_pow_le_of_mem_closedBall {R : Type*} [SeminormedRing R] [NormOneClass R] {r : ℝ}
+    {w : R} (hw : w ∈ Metric.closedBall (0 : R) r) (k : ℕ) : ‖w ^ k‖ ≤ r ^ k :=
+  (norm_pow_le w k).trans (pow_le_pow_left₀ (norm_nonneg w) (mem_closedBall_zero_iff.1 hw) k)
 
 /-- Multiplying by further powers of an element of norm at most one does not increase the norm:
 `‖qⁿ⁺¹ w‖ ≤ ‖q w‖` when `‖q‖ ≤ 1`. -/

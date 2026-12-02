@@ -67,6 +67,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   the dual of the Morse homology in degree `i` (`morseCohomologyEquiv_apply`).
 * `finrank_homology_morseCochainComplex`: the Morse cohomology and homology have the same
   dimension in each degree.
+* `isZero_homology_morseCochainComplex_of_finrank_lt`: the Morse cohomology vanishes above the
+  dimension.
 * `morseCochainToNegChain`: a cochain of `f` read as a chain of `-f`.
 * `toDual_domLCongr_morseCochainToNegChain`: in complementary degrees it inverts the
   identification of chains of `-f` with cochains of `f` of `toDual_comp_morseBoundaryAt_neg`.
@@ -177,6 +179,17 @@ theorem finrank_homology_morseCochainComplex (i : ℕ) :
   rw [((h.morseCohomologyEquiv hf i).trans (ModuleCat.homLinearEquiv.trans
     (LinearEquiv.congrRight ULift.moduleEquiv))).finrank_eq]
   exact Subspace.dual_finrank_eq
+
+/-- The mod-two Morse cohomology vanishes above the dimension of `M`: it is dual to the Morse
+homology, which vanishes there. -/
+theorem isZero_homology_morseCochainComplex_of_finrank_lt {i : ℕ} (hi : finrank ℝ E < i) :
+    IsZero ((h.morseCochainComplex hf).homology i) := by
+  have : Subsingleton ((h.morseComplex hf).homology i ⟶
+      ModuleCat.of (ZMod 2) (ULift.{u} (ZMod 2))) :=
+    ⟨fun _ _ ↦ (h.isZero_homology_morseComplex_of_finrank_lt hf hi).eq_of_src _ _⟩
+  have : Subsingleton ((h.morseCochainComplex hf).homology i) :=
+    (h.morseCohomologyEquiv hf i).toEquiv.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
 
 /-! ### Cochains as linear forms on all Morse chains -/
 
@@ -402,7 +415,7 @@ theorem morseCochainToNegChain_d_comp (i k : ℕ)
       (Finsupp.basisSingleOne.toDual_injective ?_)
     have key := LinearMap.congr_fun (h.toDual_comp_morseBoundaryAt_neg hf (j := k) (n := i)
       (by omega)) (h.morseCochainToNegChain hf i (k + 1) a)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at key
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at key
     rw [key, h.toDual_domLCongr_morseCochainToNegChain hf (by omega),
       h.toDual_domLCongr_morseCochainToNegChain hf (by omega)]
     refine LinearMap.ext fun c ↦ ?_

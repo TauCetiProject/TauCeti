@@ -102,8 +102,8 @@ sends a point `y` of the open square, with offset `c = squareCenterOffset y` fro
 sup radius `r = cubeRadius y`, to `2 c / √(1 - r²)`. It maps the open square bijectively onto `ℂ`
 (`TauCeti.bijOn_riemannSphereSquare`), preserving the directions of rays from the centre. -/
 def riemannSphereSquare : Ω^ (Fin 2) (OnePoint ℂ) ∞ :=
-  ⟨(Homeomorph.onePointCongr squarePlaneEquiv.toHomeomorph :
-      C(OnePoint (Fin 2 → ℝ), OnePoint ℂ)).comp (cubeToOnePoint (Fin 2)),
+  ⟨(Homeomorph.onePointCongr squarePlaneEquiv.toHomeomorph).toContinuousMap.comp
+      (cubeToOnePoint (Fin 2)),
     fun y hy ↦ by simp [(cubeToOnePoint_eq_infty_iff y).2 hy]⟩
 
 private theorem riemannSphereSquare_apply (y : Fin 2 → I) :

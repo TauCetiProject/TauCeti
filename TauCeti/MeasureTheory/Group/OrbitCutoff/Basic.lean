@@ -396,3 +396,43 @@ countable locally compact group and `μ` is a left Haar measure, it computes int
 noncomputable abbrev Subgroup.cutoffMeasure {G : Type*} [Group G] [MeasurableSpace G]
     (Γ : Subgroup G) (μ : Measure G) : Measure G :=
   (count : Measure Γ).cutoffMeasure μ
+
+namespace Subgroup
+
+/-- An almost-everywhere bound for the averages of a nonnegative left `Λ`-invariant function
+bounds its integral over `Λ \ H` by the same constant times the covolume. The s-finite measure `ν`
+is invariant under left multiplication by `Λ` and under `κ`-almost every selected right
+translation. The averaging measure `κ` is finite and nonzero; it need not be normalized.
+
+Adapted from `New.Filling.lintegral_cutoff_mul_le_of_average` in
+[grh-lean, SchurTest.lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Spanning/RemainingTerms/SchurTest.lean). -/
+theorem lintegral_cutoffMeasure_le_of_mul_right_average {H X : Type*} [Group H]
+    [MeasurableSpace H] [MeasurableMul₂ H] [MeasurableSpace X]
+    (Λ : Subgroup H) [MeasurableSingletonClass Λ] [Countable Λ]
+    [HasOrbitCutoff (count : Measure Λ) H] {ν : Measure H} [SFinite ν]
+    [SMulInvariantMeasure Λ H ν] {κ : Measure X} [IsFiniteMeasure κ] (hκ : κ ≠ 0)
+    {t : X → H} (ht : Measurable t) (hpres : ∀ᵐ x ∂κ, MeasurePreserving (· * t x) ν ν)
+    {F : H → ℝ≥0∞} (hF : Measurable F) (hinv : ∀ (γ : Λ) h, F (γ • h) = F h)
+    {C : ℝ≥0∞} (hmean : ∀ᵐ h ∂Λ.cutoffMeasure ν, (∫⁻ x, F (h * t x) ∂κ) ≤ C * κ Set.univ) :
+    (∫⁻ h, F h ∂Λ.cutoffMeasure ν) ≤ C * Λ.cutoffMeasure ν Set.univ := by
+  let : MeasurableSMul₂ Λ H := ⟨by
+    simp only [Subgroup.smul_def, smul_eq_mul, Function.uncurry_def]
+    exact (measurable_subtypeVal.comp measurable_fst).mul measurable_snd⟩
+  let : MeasurableInv Λ := ⟨measurable_of_countable Inv.inv⟩
+  have hjoint : Measurable (fun p : X × H ↦ F (p.2 * t p.1)) := by fun_prop
+  have hright : ∀ᵐ x ∂κ,
+      (∫⁻ h, F (h * t x) ∂Λ.cutoffMeasure ν) = ∫⁻ h, F h ∂Λ.cutoffMeasure ν := by
+    filter_upwards [hpres] with x hx
+    exact (identDistrib_cutoffMeasure_comp (.id (count : Measure Λ)) hx
+      (fun γ h ↦ smul_mul_assoc γ h (t x)) hF hinv).lintegral_eq
+  have hcompare : (∫⁻ h, F h ∂Λ.cutoffMeasure ν) * κ Set.univ ≤
+      (C * Λ.cutoffMeasure ν Set.univ) * κ Set.univ := calc
+    _ = ∫⁻ x, ∫⁻ h, F (h * t x) ∂Λ.cutoffMeasure ν ∂κ := by
+      rw [lintegral_congr_ae hright, lintegral_const]
+    _ = ∫⁻ h, ∫⁻ x, F (h * t x) ∂κ ∂Λ.cutoffMeasure ν :=
+      lintegral_lintegral_swap hjoint.aemeasurable
+    _ ≤ ∫⁻ _ : H, C * κ Set.univ ∂Λ.cutoffMeasure ν := lintegral_mono_ae hmean
+    _ = _ := by rw [lintegral_const, mul_right_comm]
+  exact (ENNReal.mul_le_mul_iff_left (measure_univ_ne_zero.mpr hκ) (measure_ne_top κ _)).mp hcompare
+
+end Subgroup

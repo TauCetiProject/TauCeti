@@ -157,12 +157,8 @@ private theorem mvPolynomialMulLeft_bideterminant_colLen (z : Matrix (Fin N') (F
     (T : BoundedSSYT N' μ) :
     mvPolynomialMulLeft z (bideterminant R μ le_rfl (ssytFilling T)) =
       ∑ U, schurMatrix μ z T U • bideterminant R μ (le_refl (μ.colLen 0)) (ssytFilling U) := by
-  have h := congrArg Subtype.val ((standardBasis R N (n := μ.colLen 0) le_rfl).sum_repr
-    ⟨mvPolynomialMulLeft z (bideterminant R μ le_rfl (ssytFilling T)),
-      mvPolynomialMulLeft_mem_dualWeylModule z (bideterminant_mem_dualWeylModule R μ le_rfl _)⟩)
-  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] at h
   simp only [schurMatrix_apply]
-  exact h.symm
+  exact (sum_standardBasis_repr_smul le_rfl _).symm
 
 /-- **The Schur matrix expands the substituted bideterminants.** For a tableau `T` of shape `μ` in
 `N'` letters and the `N × n` matrix of variables `y`, `n ≥ μ.colLen 0`:
@@ -184,12 +180,8 @@ theorem schurMatrix_eq_iff (hμ : μ.colLen 0 ≤ n) {z : Matrix (Fin N') (Fin N
     schurMatrix μ z = A ↔ ∀ T, mvPolynomialMulLeft z (bideterminant R μ hμ (ssytFilling T)) =
       ∑ U, A T U • bideterminant R μ hμ (ssytFilling U) := by
   refine ⟨fun h T => h ▸ mvPolynomialMulLeft_bideterminant μ hμ z T, fun h => ?_⟩
-  ext T U
-  have h_sub : ∑ V, (schurMatrix μ z T V - A T V) • bideterminant R μ hμ (ssytFilling V) = 0 := by
-    simp only [sub_smul, Finset.sum_sub_distrib, ← mvPolynomialMulLeft_bideterminant μ hμ, ← h T,
-      sub_self]
-  exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp
-    (linearIndependent_bideterminant_ssytFilling R N μ hμ) _ h_sub U)
+  exact matrix_eq_of_sum_smul_bideterminant_eq hμ fun T =>
+    (mvPolynomialMulLeft_bideterminant μ hμ z T).symm.trans (h T)
 
 /-! ### Base change and continuity -/
 

@@ -49,8 +49,8 @@ theorem exists_bijective_awayMap_of_torsion_ker {R T S : Type*}
   refine ⟨a, ha₀, ?_, IsLocalization.Away.mapₐ_surjective_of_surjective _ hπ⟩
   let Tₐ := Localization.Away (algebraMap R T a)
   let Sₐ := Localization.Away (π (algebraMap R T a))
-  have : IsLocalization (Algebra.algebraMapSubmonoid S (.powers a)) Sₐ := by
-    rw [Algebra.algebraMapSubmonoid_powers, ← π.commutes a]
+  have : IsLocalization.Away (algebraMap R S a) Sₐ := by
+    rw [← π.commutes a]
     infer_instance
   let lT := (IsScalarTower.toAlgHom R T Tₐ).toLinearMap
   let lS := (IsScalarTower.toAlgHom R S Sₐ).toLinearMap

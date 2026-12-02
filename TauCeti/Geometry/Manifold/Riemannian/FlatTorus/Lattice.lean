@@ -36,27 +36,20 @@ local notation "𝓘E" => 𝓘(ℝ, E)
 local notation "Q" => AddAction.orbitRel.Quotient L E
 local notation "q" => _root_.Quotient.mk (AddAction.orbitRel L E)
 
-private abbrev sourceMetric :
-    ContMDiffRiemannianMetric 𝓘E ∞ E (fun x : E ↦ TangentSpace 𝓘E x) :=
-  ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-
-omit [FiniteDimensional ℝ E] in
-private theorem sourceMetric_inner (x : E) (v w : TangentSpace 𝓘E x) :
-    sourceMetric.inner x v w = ⟪(v : E), (w : E)⟫_ℝ := by
-  rw [ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
-  rfl
-
 private theorem compatible_inner (x x' : E) (v w : TangentSpace 𝓘E x) (v' w' : TangentSpace 𝓘E x')
     (_h : q x = q x') (hv : mfderiv 𝓘E 𝓘E q x v = mfderiv 𝓘E 𝓘E q x' v')
     (hw : mfderiv 𝓘E 𝓘E q x w = mfderiv 𝓘E 𝓘E q x' w') :
-    sourceMetric.inner x v w = sourceMetric.inner x' v' w' := by
+    ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).inner x v w =
+      ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).inner x' v' w' := by
   simp only [L.mfderiv_orbitRelQuotient_mk] at hv hw
-  rw [sourceMetric_inner, sourceMetric_inner]
+  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
+    riemannianMetricVectorSpace_inner]
   exact congrArg₂ (fun a b : E ↦ ⟪a, b⟫_ℝ) hv hw
 
 /-- The Euclidean metric descended to the quotient by translations in a discrete subgroup. -/
 def orbitRelQuotientMetric : ContMDiffRiemannianMetric 𝓘E ∞ E (fun x : Q ↦ TangentSpace 𝓘E x) :=
-  sourceMetric.descend (f := q) TauCeti.isLocalDiffeomorph_addQuotientMk
+  ((riemannianMetricVectorSpace E).ofLE le_top).descend (f := q)
+    TauCeti.isLocalDiffeomorph_addQuotientMk
     _root_.Quotient.mk_surjective (compatible_inner L)
 
 /-- The tangent bundle of the orbit space equipped with the descended Euclidean metric. -/
@@ -67,10 +60,11 @@ abbrev orbitRelQuotientRiemannianBundle : RiemannianBundle (fun x : Q ↦ Tangen
 @[simp]
 theorem orbitRelQuotientMetric_inner_mk (x v w : E) :
     (orbitRelQuotientMetric L).inner (q x) v w = ⟪v, w⟫_ℝ := by
-  have h := sourceMetric.descend_inner_mfderiv (f := q) TauCeti.isLocalDiffeomorph_addQuotientMk
-    _root_.Quotient.mk_surjective (compatible_inner L) x v w
-  rw [L.mfderiv_orbitRelQuotient_mk] at h
-  exact h.trans (sourceMetric_inner x v w)
+  have h := ((riemannianMetricVectorSpace E).ofLE le_top).descend_inner_mfderiv (f := q)
+    TauCeti.isLocalDiffeomorph_addQuotientMk _root_.Quotient.mk_surjective (compatible_inner L)
+    x v w
+  rw [L.mfderiv_orbitRelQuotient_mk, ContMDiffRiemannianMetric.ofLE_inner] at h
+  exact h.trans (riemannianMetricVectorSpace_inner x v w)
 
 /-- The quotient by a discrete subgroup equipped with its descended Euclidean metric. -/
 abbrev FlatQuotient := WithMetric (orbitRelQuotientMetric L)

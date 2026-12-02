@@ -121,7 +121,7 @@ theorem _root_.IsSemisimpleModule.exists_apply_eq_iff [IsSemisimpleModule R M] {
     have hfw := LinearMap.congr_fun hf ⟨w, Submodule.mem_span_singleton_self w⟩
     rw [LinearMap.comp_apply, Submodule.subtype_apply] at hfw
     rw [hfw, ← hw]
-    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     -- `liftQ` evaluates on the class of `1` to `1 • x` by definition; the `Ideal R` and
     -- `Submodule R R` forms of the kernel condition block rewriting with `Submodule.liftQ_apply`
     exact one_smul R x

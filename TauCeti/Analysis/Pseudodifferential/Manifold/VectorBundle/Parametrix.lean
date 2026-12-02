@@ -18,10 +18,12 @@ finite-dimensional model fibres `V` and `W`. A classical pseudodifferential oper
 `P : Γ(E) → Γ(F)` of order `m` (`TauCeti.sectionClassicalPseudodifferentialOperators`) is
 elliptic (`TauCeti.IsSectionClassicalElliptic`) when its principal symbol
 `σ_m(P)(x, ξ) : E_x → F_x` is bijective at every nonzero covector `ξ ∈ T*ₓM`. This file constructs
-parametrices of elliptic operators between bundles on a compact manifold: operators
-`Q : Γ(F) → Γ(E)` of order `-m` inverting `P` on both sides modulo operators of order `-∞`. They
-are the bundle counterpart of the scalar parametrices of `Manifold/Parametrix.lean`, and the input
-of the elliptic estimates and of the Fredholm theory of `P` between Sobolev spaces of sections.
+parametrices of elliptic operators between bundles on a σ-compact manifold, for instance a compact
+one: operators `Q : Γ(F) → Γ(E)` of order `-m` inverting `P` on both sides modulo operators of order
+`-∞`. Like every classical pseudodifferential operator between bundles they are properly
+supported, also when `M` is not compact. They are the bundle counterpart of the scalar parametrices
+of `Manifold/Parametrix.lean`, and the input of the elliptic estimates and of the Fredholm theory
+of `P` between Sobolev spaces of sections.
 
 **The inverse principal symbol is a symbol.** The fibrewise inverses `σ_m(P)(x, ξ)⁻¹ : F_x → E_x`
 form a smooth positively homogeneous `Hom(F, E)`-valued symbol of degree `-m`
@@ -37,7 +39,7 @@ principal symbol (`TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`)
 operator `Q₀` of order `-m` with principal symbol `σ_m(P)⁻¹`
 (`TauCeti.IsSectionClassicalElliptic.exists_sectionClassicalPrincipalSymbol_comp_eq_id`). The
 principal symbols of `P Q₀` and `Q₀ P` are those of the identities, so `P Q₀ = 1 - R` and
-`Q₀ P = 1 - L` with `R` and `L` of order `-1`. On a compact manifold, the Neumann series on a
+`Q₀ P = 1 - L` with `R` and `L` of order `-1`. On a σ-compact manifold, the Neumann series on a
 bundle (`exists_forall_one_sub_mul_sub_one_mem_sectionClassicalPseudodifferentialOperators`) inverts
 `1 - R` and `1 - L` modulo operators of every order `-N`, by operators `S` and `S'`. Then
 `Q = Q₀ S` is a right parametrix and `Q' = S' Q₀` a left parametrix, and they agree modulo order
@@ -45,8 +47,8 @@ bundle (`exists_forall_one_sub_mul_sub_one_mem_sectionClassicalPseudodifferentia
 `P Q - 1` and `Q P - 1` have every order `-N`
 (`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`).
 Conversely an operator with such a parametrix is elliptic
-(`TauCeti.IsSectionClassicalEllipticAt.of_comp_sub_id_mem`), so on a compact manifold the elliptic
-operators between bundles are exactly those invertible modulo operators of order `-∞`
+(`TauCeti.IsSectionClassicalEllipticAt.of_comp_sub_id_mem`), so on a σ-compact manifold the
+elliptic operators between bundles are exactly those invertible modulo operators of order `-∞`
 (`TauCeti.isSectionClassicalElliptic_iff_exists_comp_sub_id_mem`).
 
 The algebraic half of the theory uses only that the operators of order `-∞`
@@ -90,11 +92,11 @@ Dually, the parametrices of `P` only depend on `P` modulo operators of order `-�
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionClassicalPrincipalSymbol_comp_eq_id`: on a
   σ-compact manifold, it is the principal symbol of an operator of order `-m`.
 * `IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
-  on a compact manifold, an elliptic operator between bundles has a two-sided parametrix of order
-  `-m` modulo operators of every order `-N`;
+  on a σ-compact manifold, an elliptic operator between bundles has a two-sided parametrix of
+  order `-m` modulo operators of every order `-N`;
   `IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators`
   restates this modulo operators of order `-∞`.
-* `TauCeti.isSectionClassicalElliptic_iff_exists_comp_sub_id_mem`: on a compact manifold,
+* `TauCeti.isSectionClassicalElliptic_iff_exists_comp_sub_id_mem`: on a σ-compact manifold,
   ellipticity is invertibility modulo operators of order `-∞`.
 
 ## References
@@ -270,10 +272,10 @@ theorem IsSectionClassicalElliptic.exists_sectionClassicalPrincipalSymbol_comp_e
 
 /-! ### Parametrices -/
 
-/-- **Inverting the principal symbol.** On a compact manifold, an elliptic operator `P` of order
+/-- **Inverting the principal symbol.** On a σ-compact manifold, an elliptic operator `P` of order
 `m` between bundles has an inverse modulo operators of order `-1`: an operator `Q` of order `-m`
 whose principal symbol is the inverse of that of `P`. -/
-private theorem IsSectionClassicalElliptic.exists_comp_sub_id_mem_neg_one [CompactSpace M]
+private theorem IsSectionClassicalElliptic.exists_comp_sub_id_mem_neg_one [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators (V := W) (E := F) (W := V) (F := E) (-m),
@@ -302,14 +304,14 @@ private theorem IsSectionClassicalElliptic.exists_comp_sub_id_mem_neg_one [Compa
       rw [neg_add_cancel] at h
       rw [h, (hσ x ξ hξ).1, sectionClassicalPrincipalSymbol_id x hξ]
 
-/-- **Parametrices of elliptic operators between bundles.** On a compact manifold, let
-`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m` between
-bundles with finite-dimensional fibres. Then there is a classical pseudodifferential operator
-`Q : Γ(F) → Γ(E)` of order `-m` that inverts `P` on both sides modulo operators of order `-∞`:
-`P ∘ Q - 1` and `Q ∘ P - 1` have every order `-N`. -/
+/-- **Parametrices of elliptic operators between bundles.** On a σ-compact manifold, for instance a
+compact one, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order
+`m` between bundles with finite-dimensional fibres. Then there is a classical pseudodifferential
+operator `Q : Γ(F) → Γ(E)` of order `-m`, in particular properly supported, that inverts `P` on
+both sides modulo operators of order `-∞`: `P ∘ Q - 1` and `Q ∘ P - 1` have every order `-N`. -/
 theorem
     IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
-    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators (V := W) (E := F) (W := V) (F := E) (-m),
       ∀ N : ℕ, P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators (-N) ∧
@@ -356,12 +358,12 @@ theorem
   exact sub_mem (hQ'P N) (hdiff N)
 
 /-- **Parametrices of elliptic operators between bundles, modulo smoothing operators.** On a
-compact manifold, an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
-has a classical pseudodifferential parametrix `Q : Γ(F) → Γ(E)` of order `-m` with `P ∘ Q - 1` and
-`Q ∘ P - 1` of order `-∞`. -/
+σ-compact manifold, an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order
+`m` has a classical pseudodifferential parametrix `Q : Γ(F) → Γ(E)` of order `-m` with
+`P ∘ Q - 1` and `Q ∘ P - 1` of order `-∞`. -/
 theorem
     IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators
-    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators (V := W) (E := F) (W := V) (F := E) (-m),
       P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators ∧
@@ -372,12 +374,12 @@ theorem
     (mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem 0).2 fun N ↦ by
       simpa using (hQN N).2⟩
 
-/-- **Ellipticity is invertibility modulo order `-∞`.** On a compact manifold, a classical
+/-- **Ellipticity is invertibility modulo order `-∞`.** On a σ-compact manifold, a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` between bundles with
 finite-dimensional fibres is elliptic exactly when it has a two-sided parametrix of order `-m`: an
 operator `Q : Γ(F) → Γ(E)` of order `-m` with `P ∘ Q - 1` and `Q ∘ P - 1` of every order `-N`. -/
 theorem isSectionClassicalElliptic_iff_exists_comp_sub_id_mem
-    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     IsSectionClassicalElliptic m P ↔
       ∃ Q ∈ sectionClassicalPseudodifferentialOperators (V := W) (E := F) (W := V) (F := E) (-m),
         ∀ N : ℕ, P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators (-N) ∧

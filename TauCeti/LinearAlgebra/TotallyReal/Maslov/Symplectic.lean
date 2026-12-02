@@ -196,6 +196,7 @@ theorem maslovIndex_symplecticGraphLoop (hK : ∀ z, K (Complex.I • z) = -(Com
   · simpa using (map_graphFrame_one hK Ψ hsymp t).symm
   · rw [graphFrame_zero_eq_one hsymp hΨ01]
 
+omit [FiniteDimensional ℂ E] in
 /-- The complex-linear parts of a loop of linear symplectic maps have a loop `δ` of normalized
 determinants, `det (P t) = |det (P t)| δ t`, as asked for by
 `TauCeti.maslovIndex_symplecticGraphLoop`. -/

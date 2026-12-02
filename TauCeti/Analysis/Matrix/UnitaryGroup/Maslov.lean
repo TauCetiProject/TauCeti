@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.Topology.Algebra.Star.Unitary
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.Basic.Real.Sign
@@ -63,6 +64,8 @@ The index has the formal properties of the Robbin–Salamon Maslov index for pat
   (`Matrix.UnitaryGroup.maslovIndex_map_map_star`), which reflects the Lagrangians by the
   anti-symplectic involution `z ↦ conj z` fixing `ℝⁿ`: conjugation inverts `det (W t)` and
   negates `s(W t)` (`Matrix.spectralAngleSum_map_star`);
+* it changes sign when the frames are inverted (`Matrix.UnitaryGroup.maslovIndex_inv`): the
+  Souriau map of `U⁻¹ = conj Uᵀ` is the complex conjugate of `Uᵀ U = U⁻¹ (U Uᵀ) U`;
 * on a path whose Lagrangians close up, it is the degree of the loop `t ↦ det (U t) ^ 2`, the
   Maslov index of the loop of Lagrangians (`Matrix.UnitaryGroup.maslovIndex_eq_degree`), and on a
   loop of frames it is twice the degree of `t ↦ det (U t)`
@@ -82,7 +85,9 @@ of graphs is `∑ j, (sign (a_j 1) - sign (a_j 0)) / 2`, half the change of the 
 
 The index is natural under the real orthogonal group, which preserves `ℝⁿ`: moving a path of
 frames by a fixed real orthogonal matrix does not change it
-(`Matrix.UnitaryGroup.maslovIndex_map_mul_left`). The localization axiom for nondiagonal `A` is
+(`Matrix.UnitaryGroup.maslovIndex_map_mul_left`), nor does moving it pointwise by real orthogonal
+matrices `O t` (`Matrix.UnitaryGroup.maslovIndex_eq_of_apply_eq_mul`), with no continuity assumption
+on `O`. The localization axiom for nondiagonal `A` is
 deduced from the diagonal case in `TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization`.
 For paths of graphs, the comparison with the definition of the index by crossing forms is in
 `TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Crossing`.
@@ -383,6 +388,15 @@ theorem coe_souriau_mul_left (O U : unitaryGroup n α) :
     (souriau (O * U) : Matrix n n α) = (O : Matrix n n α) * souriau U * (O : Matrix n n α)ᵀ := by
   simp [Matrix.mul_assoc, transpose_mul]
 
+/-- Frames `U` and `V` with the same Souriau map differ by a matrix `V⁻¹ U` with
+`(V⁻¹ U) (V⁻¹ U)ᵀ = 1`, that is, a real orthogonal matrix. -/
+theorem inv_mul_mul_transpose_eq_one_of_souriau_eq {U V : unitaryGroup n α}
+    (h : souriau U = souriau V) :
+    ((V⁻¹ * U : unitaryGroup n α) : Matrix n n α) *
+      ((V⁻¹ * U : unitaryGroup n α) : Matrix n n α)ᵀ = 1 := by
+  rw [← coe_souriau, coe_souriau_mul_left, h, ← coe_souriau_mul_left, inv_mul_cancel]
+  simp
+
 /-- The Souriau map of the complex conjugate frame is the complex conjugate of the Souriau map. -/
 @[simp]
 theorem souriau_map_star (U : unitaryGroup n α) : souriau (map_star U) = map_star (souriau U) := by
@@ -576,23 +590,35 @@ theorem maslovIndex_eq_of_coe_eq_submatrix {U V : unitaryGroup n ℂ} {U' V' : u
   rw [maslovIndex, hpath, maslovIndex, h₀, h₁, spectralAngleSum_submatrix,
     spectralAngleSum_submatrix]
 
+/-- **Naturality under paths of real orthogonal matrices.** Moving a path of frames pointwise by
+unitary matrices `O t` with `O t (O t)ᵀ = 1`, that is, real orthogonal matrices, which preserve
+`ℝⁿ`, does not change its Maslov index. No continuity of `O` is assumed: it follows from that of
+the two paths of frames. -/
+theorem maslovIndex_eq_of_apply_eq_mul {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
+    (γ' : Path U' V') (O : I → unitaryGroup n ℂ)
+    (hO : ∀ t, (O t : Matrix n n ℂ) * (O t : Matrix n n ℂ)ᵀ = 1) (h : ∀ t, γ' t = O t * γ t) :
+    maslovIndex γ' = maslovIndex γ := by
+  have hdet (t : I) : detCircle (souriau (γ' t)) = detCircle (souriau (γ t)) := by
+    refine Circle.ext ?_
+    rw [coe_detCircle, coe_detCircle, h t, coe_souriau_mul_left, det_mul, det_mul, mul_right_comm,
+      ← det_mul, hO, det_one, one_mul]
+  have hs (t : I) : spectralAngleSum (souriau (γ' t) : Matrix n n ℂ) =
+      spectralAngleSum (souriau (γ t) : Matrix n n ℂ) := by
+    rw [h t, coe_souriau_mul_left, spectralAngleSum_conj (hO t) (mul_eq_one_comm.1 (hO t))]
+  have h₀ := hs 0
+  have h₁ := hs 1
+  simp only [Path.source, Path.target] at h₀ h₁
+  rw [maslovIndex_def, maslovIndex_def, Circle.angleChange_congr (detSouriauPath γ')
+    (detSouriauPath γ) fun t ↦ by simp only [detSouriauPath_apply, hdet], h₀, h₁]
+
 /-- **Naturality under the real orthogonal group.** Moving a path of frames by a fixed unitary
 matrix `O` with `O Oᵀ = 1`, that is, a real orthogonal matrix, which preserves `ℝⁿ`, does not
 change its Maslov index: the Souriau maps are conjugated by `O`, which preserves their
 determinants and spectra. -/
 theorem maslovIndex_map_mul_left {U V : unitaryGroup n ℂ} (O : unitaryGroup n ℂ)
     (hO : (O : Matrix n n ℂ) * (O : Matrix n n ℂ)ᵀ = 1) (γ : Path U V) :
-    maslovIndex (γ.map (continuous_const_mul O)) = maslovIndex γ := by
-  have hO' : (O : Matrix n n ℂ)ᵀ * O = 1 := mul_eq_one_comm.1 hO
-  have hdet (W : unitaryGroup n ℂ) : detCircle (souriau (O * W)) = detCircle (souriau W) := by
-    refine Circle.ext ?_
-    rw [coe_detCircle, coe_detCircle, coe_souriau_mul_left, det_mul, det_mul, mul_right_comm,
-      ← det_mul, hO, det_one, one_mul]
-  have hs (W : unitaryGroup n ℂ) : spectralAngleSum (souriau (O * W) : Matrix n n ℂ) =
-      spectralAngleSum (souriau W : Matrix n n ℂ) := by
-    rw [coe_souriau_mul_left, spectralAngleSum_conj hO hO']
-  rw [maslovIndex, maslovIndex, Circle.angleChange_congr (detSouriauPath (γ.map _))
-    (detSouriauPath γ) fun t => by simp [hdet], hs, hs]
+    maslovIndex (γ.map (continuous_const_mul O)) = maslovIndex γ :=
+  maslovIndex_eq_of_apply_eq_mul γ _ (fun _ ↦ O) (fun _ ↦ hO) fun _ ↦ by simp
 
 /-- **Complex conjugation negates the Maslov index.** Conjugating a path of frames reflects the path
 of Lagrangians `γ t ℝⁿ` by the anti-symplectic involution `z ↦ conj z` of `ℂⁿ`, which fixes `ℝⁿ`.
@@ -606,6 +632,36 @@ theorem maslovIndex_map_map_star {U V : unitaryGroup n ℂ} (γ : Path U V) :
     rw [souriau_map_star, map_star_coe, spectralAngleSum_map_star (souriau W).property]
   rw [maslovIndex, maslovIndex, Circle.angleChange_congr (detSouriauPath (γ.map _))
     (detSouriauPath γ).inv fun t => by simp, Circle.angleChange_inv, hs, hs]
+  ring
+
+/-- The Souriau map of the inverse frame has the opposite spectral angle sum: it is the complex
+conjugate of `Wᵀ W = W⁻¹ (W Wᵀ) W`, which has the eigenvalues of `W Wᵀ`. -/
+private theorem spectralAngleSum_souriau_inv (W : unitaryGroup n ℂ) :
+    spectralAngleSum (souriau W⁻¹ : Matrix n n ℂ) =
+      -spectralAngleSum (souriau W : Matrix n n ℂ) := by
+  have hinv : W⁻¹ = map_star (UnitaryGroup.transpose W) := by
+    ext i j
+    simp [Matrix.star_apply]
+  have hstar : (W : Matrix n n ℂ)ᴴ * W = 1 := by
+    rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem W.property]
+  have hstar' : (W : Matrix n n ℂ) * (W : Matrix n n ℂ)ᴴ = 1 := by
+    rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem W.property]
+  have hconj : (souriau (UnitaryGroup.transpose W) : Matrix n n ℂ) =
+      (W : Matrix n n ℂ)ᴴ * souriau W * W := by
+    rw [coe_souriau, coe_souriau, transpose_coe, transpose_transpose, Matrix.mul_assoc,
+      Matrix.mul_assoc, ← Matrix.mul_assoc _ (W : Matrix n n ℂ), hstar, Matrix.one_mul]
+  rw [hinv, souriau_map_star, map_star_coe,
+    spectralAngleSum_map_star (souriau _).property, hconj, spectralAngleSum_conj hstar hstar']
+
+/-- **Inverting the frames negates the Maslov index.** The unitary, hence symplectic, matrix
+`(γ t)⁻¹` carries the pair `(ℝⁿ, γ t ℝⁿ)` to the pair `((γ t)⁻¹ ℝⁿ, ℝⁿ)`: inverting the frames
+exchanges the roles of the moving Lagrangian and of the fixed Lagrangian `ℝⁿ`. -/
+@[simp]
+theorem maslovIndex_inv {U V : unitaryGroup n ℂ} (γ : Path U V) :
+    maslovIndex γ.inv = -maslovIndex γ := by
+  rw [maslovIndex_def, maslovIndex_def, Circle.angleChange_congr (detSouriauPath γ.inv)
+      (detSouriauPath γ).inv fun t ↦ by simp [detCircle_souriau],
+    Circle.angleChange_inv, spectralAngleSum_souriau_inv, spectralAngleSum_souriau_inv]
   ring
 
 /-- **The loop case.** If the path of Lagrangians closes up, that is, the frames at the endpoints

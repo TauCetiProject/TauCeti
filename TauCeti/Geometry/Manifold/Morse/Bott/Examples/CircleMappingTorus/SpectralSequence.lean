@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus.B
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Data.Int.Interval
+import TauCeti.Geometry.Manifold.Morse.Bott.HomologyFiltration
 
 /-!
 # The critical-value spectral sequence of the torus model of `cos θ`
@@ -136,27 +137,12 @@ theorem isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne (pq : ℤ
 differential on `C₀`; there are no trajectory correspondences, and the internal boundary of `C₀`
 does not see a chain on `C₁`, so that part vanishes. -/
 private theorem circleMappingTorusSpectralSequence_page_two_d_one (p : ℤ) :
-    ((circleMappingTorusSpectralSequence R u).page 2).d (p, 0 + 1) (p + 2, 0) = 0 := by
-  set B := circleMappingTorus R u
-  have hn : p + (0 + 1) = -(-p - 2 + 1) := by ring
-  set e := B.spectralSequenceFirstPageXIso _ (fun C D _ ↦ circleMappingTorus_pushforward u C D)
-    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
-    (monotone_intCast_sub 1) (p, 0 + 1) (-p - 2 + 1) hn
-  set e' := B.spectralSequenceFirstPageXIso _ (fun C D _ ↦ circleMappingTorus_pushforward u C D)
-    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
-    (monotone_intCast_sub 1) (p + 2, 0) (-p - 2) (by dsimp; lia)
-  ext x
-  -- write `x` as the class of a cycle `z` of the band of `C₁`
-  set π := (B.complexOn _ (fun C D _ ↦ circleMappingTorus_pushforward u C D)
-    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
-    (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))).homologyπ (-p - 2 + 1)
-  obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective π).1 inferInstance (e.hom.hom x)
-  have hx : x = e.inv.hom (π.hom z) := by
-    rw [hz, ← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]
-  -- the part on `C₀` of the Bott differential of `z` is the zero cycle
-  have hd := B.spectralSequence_first_page_d_homologyπ _
+    ((circleMappingTorusSpectralSequence R u).page 2).d (p, 0 + 1) (p + 2, 0) = 0 :=
+  (circleMappingTorus R u).spectralSequence_page_two_d_eq_zero _
     (fun C D _ ↦ circleMappingTorus_pushforward u C D) (circleMappingTorus_boundary_mem u)
-    (circleMappingTorus_pushforward_mem u) (monotone_intCast_sub 1) p 0 (-p - 2) hn z 0 (by
+    (circleMappingTorus_pushforward_mem u) (monotone_intCast_sub 1) p 0 (-p - 2) (by ring)
+    fun z ↦ ⟨0, by
+      -- the part on `C₀` of the Bott differential of `z` is the zero cycle
       rw [map_zero]
       refine funext fun D ↦ ?_
       rw [restrictProj_apply]
@@ -164,44 +150,18 @@ private theorem circleMappingTorusSpectralSequence_page_two_d_one (p : ℤ) :
       · rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hD
         obtain rfl : D = 0 := Fin.ext (by simpa using hD)
         exact (differential_circleMappingTorus_apply_zero u _).symm
-      · rfl)
-  rw [map_zero] at hd
-  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
-  refine (ModuleCat.mono_iff_injective e'.hom).1 inferInstance ?_
-  rw [map_zero, hx]
-  exact hd
+      · rfl, map_zero _⟩
 
 /-- **The spectral sequence of the model degenerates at the first page**, for every monodromy `u`:
 every differential of every page vanishes. The first differential vanishes because the part on
 `C₀` of the Bott differential of a chain on `C₁` vanishes, and every later differential changes the
 band by at least two, while the first page lives in the bands `0` and `1`. -/
 theorem circleMappingTorusSpectralSequence_degeneratesAt :
-    (circleMappingTorusSpectralSequence R u).DegeneratesAt 2 := by
-  refine ((circleMappingTorusSpectralSequence R u).degeneratesAt_iff 2 le_rfl).2
-    fun r hr pq pq' ↦ ?_
-  by_cases hrel : (ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq'
-  · obtain ⟨p, q⟩ := pq
-    simp only [ComplexShape.up', Prod.mk_add_mk] at hrel
-    subst hrel
-    obtain rfl | hr' := eq_or_lt_of_le hr
-    · by_cases hq : q = 1
-      · subst hq
-        have h := circleMappingTorusSpectralSequence_page_two_d_one (R := R) u p
-        rw [zero_add] at h
-        simpa using h
-      · refine (circleMappingTorusSpectralSequence R u).page_d_eq_zero_of_le le_rfl ?_ 2 le_rfl
-        by_cases hq₀ : q = 0
-        · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
-            (by simp only; omega))
-        · exact Or.inl
-            (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _ ⟨hq₀, hq⟩)
-    · refine (circleMappingTorusSpectralSequence R u).page_d_eq_zero_of_le le_rfl ?_ r hr
-      by_cases hq : q = 0 ∨ q = 1
-      · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
-          (by simp only; omega))
-      · exact Or.inl (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
-          (by simp only; omega))
-  · exact HomologicalComplex.shape _ _ _ hrel
+    (circleMappingTorusSpectralSequence R u).DegeneratesAt 2 :=
+  SpectralSequence.degeneratesAt_two_of_isZero_of_d_eq_zero _ 0
+    (fun pq h₀ h₁ ↦ isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u pq
+      ⟨h₀, by simpa using h₁⟩)
+    (circleMappingTorusSpectralSequence_page_two_d_one u)
 
 variable (R) in
 /-- **`E¹ = E^∞` for the model.** On every page `r ≥ 2` the object at `(p, q)` is that of the first
@@ -337,10 +297,11 @@ noncomputable def circleMappingTorusPageXIsoGraded (r : ℤ) (hr : 2 ≤ r) (pq 
 cells**, for every monodromy `u`. -/
 theorem isZero_circleMappingTorusGraded (pq : ℤ × ℤ) (h₀ : pq ≠ (0, 0)) (h₁ : pq ≠ (-1, 0))
     (h₂ : pq ≠ (-2, 1)) (h₃ : pq ≠ (-3, 1)) : IsZero (circleMappingTorusGraded R u pq) :=
-  (isZero_circleMappingTorusSpectralSequence_page_X u (|pq.2| + 3)
-    (by have := abs_nonneg pq.2; lia) pq h₀ h₁ h₂ h₃).of_iso
-    (circleMappingTorusPageXIsoGraded R u (|pq.2| + 3) (by have := abs_nonneg pq.2; lia) pq
-      (by have := le_abs_self pq.2; lia) (by have := neg_abs_le pq.2; lia)).symm
+  (circleMappingTorus R u).isZero_graded_of_isZero_page_two _
+    (fun C D _ ↦ circleMappingTorus_pushforward u C D) (circleMappingTorus_boundary_mem u)
+    (circleMappingTorus_pushforward_mem u) (monotone_intCast_sub 1) (q₀ := 0) (q₁ := 2)
+    (fun C ↦ by fin_cases C <;> norm_num) (fun C ↦ by fin_cases C <;> norm_num) pq
+    (isZero_circleMappingTorusSpectralSequence_page_two_X u pq h₀ h₁ h₂ h₃)
 
 variable (R) in
 /-- **The graded pieces of the homology of the torus model at the cells.** At the position

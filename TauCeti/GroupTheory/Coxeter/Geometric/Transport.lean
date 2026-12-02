@@ -161,7 +161,7 @@ representation on `B →₀ ℝ` to its transport to `B → ℝ`. -/
 noncomputable def geometricRepresentationEquivFun :
     Representation.Equiv cs.geometricRepresentation cs.geometricRepresentationFun :=
   .mk (Finsupp.linearEquivFunOnFinite ℝ ℝ B) fun w ↦ LinearMap.ext fun v ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, geometricRepresentationFun_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, geometricRepresentationFun_apply,
       LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
 
 /-- The underlying linear equivalence of `CoxeterSystem.geometricRepresentationEquivFun` is the
