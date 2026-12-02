@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
@@ -30,6 +33,12 @@ exactly the matrices `!![a, b; -b, a]` with `a² + b² = 1` (`smul_I_eq_I_iff` a
 `sq_add_sq_eq_one_of_smul_I_eq_I`). Their parametrization by an angle `θ` as `rotation θ` is not
 set up here, and no rotation angle is computed explicitly.
 
+In coordinates, `rotation θ` has automorphy factor `j(k_θ, i) = e^{-iθ}` at `I`
+(`denom_rotation_I`), its inverse acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`
+(`coe_rotation_inv_smul`), and `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`
+(`coe_rotation_inv_smul_add_I`). The infinitesimal rotation is `z ↦ -(1 + z ^ 2)`
+(`hasDerivAt_rotation_inv_smul_zero`).
+
 ## Main declarations
 
 * `TauCeti.UpperHalfPlane.rotation_smul_I` — every rotation fixes `I`.
@@ -38,6 +47,12 @@ set up here, and no rotation angle is computed explicitly.
   — these have `a² + b² = 1`.
 * `TauCeti.UpperHalfPlane.exists_rotation_smul_re_eq_zero` — some rotation about `I` moves any
   point onto the imaginary axis.
+* `TauCeti.UpperHalfPlane.denom_rotation_inv`, `TauCeti.UpperHalfPlane.denom_rotation_I`,
+  `TauCeti.UpperHalfPlane.sin_mul_add_cos_ne_zero`,
+  `TauCeti.UpperHalfPlane.coe_rotation_inv_smul`,
+  `TauCeti.UpperHalfPlane.coe_rotation_inv_smul_add_I` and
+  `TauCeti.UpperHalfPlane.hasDerivAt_rotation_inv_smul_zero` — the action of the rotations in
+  coordinates.
 -/
 
 public section
@@ -49,7 +64,9 @@ open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
-open Matrix.SpecialLinearGroup (rotation rotation_zero pslMk_rotation_pi_div_two)
+open Matrix.SpecialLinearGroup (rotation rotation_inv rotation_zero pslMk_rotation_pi_div_two mapGL
+  mapGL_coe_matrix mapGL_smul val_det_mapGL_pos)
+open Complex (exp exp_mul_I ofReal_cos ofReal_sin ofReal_neg ofReal_zero ofReal_one I_sq)
 
 /-- The rotations fix `I`. -/
 @[simp]
@@ -102,5 +119,54 @@ theorem exists_rotation_smul_re_eq_zero (w : ℍ) :
       exact div_nonneg (neg_nonneg.2 hre.le) hpos.le
     obtain ⟨θ, hθ, hθ0⟩ := intermediate_value_Icc hab hcont.continuousOn ⟨h0 ▸ hre.le, hpi'⟩
     exact ⟨θ, hθ, hθ0⟩
+
+/-- The automorphy factor of the inverse rotation: `j(k_θ⁻¹, z) = sin θ z + cos θ`. -/
+theorem denom_rotation_inv (θ : ℝ) (z : ℂ) :
+    denom (mapGL ℝ (rotation θ)⁻¹) z = Real.sin θ * z + Real.cos θ := by
+  simp [denom, rotation_inv, mapGL_coe_matrix]
+
+/-- The automorphy factor `sin θ τ + cos θ` of the inverse rotation does not vanish on `ℍ`. -/
+theorem sin_mul_add_cos_ne_zero (θ : ℝ) (τ : ℍ) : Real.sin θ * (τ : ℂ) + Real.cos θ ≠ 0 := by
+  rw [← denom_rotation_inv]
+  exact denom_ne_zero _ τ
+
+/-- The automorphy factor of a rotation at `i` is `j(k_θ, i) = e^{-iθ}`. -/
+@[simp]
+theorem denom_rotation_I (θ : ℝ) :
+    denom (mapGL ℝ (rotation θ)) Complex.I = exp (-(θ * Complex.I)) := by
+  -- Put `cos (-θ) + sin (-θ) * I` in the shape `c * I + d` of `denom`.
+  rw [← neg_mul, exp_mul_I, add_comm]
+  simp [denom, mapGL_coe_matrix]
+
+/-- The inverse rotation acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`. -/
+theorem coe_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
+    (((rotation θ)⁻¹ • τ : ℍ) : ℂ) =
+      (Real.cos θ * τ - Real.sin θ) / (Real.sin θ * τ + Real.cos θ) := by
+  rw [← mapGL_smul, coe_smul_of_det_pos (val_det_mapGL_pos ℝ _)]
+  simp [num, denom, rotation_inv, mapGL_coe_matrix, sub_eq_add_neg]
+
+/-- `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`. -/
+theorem coe_rotation_inv_smul_add_I (θ : ℝ) (τ : ℍ) :
+    (((rotation θ)⁻¹ • τ : ℍ) : ℂ) + Complex.I =
+      exp (θ * Complex.I) * (τ + Complex.I) / (Real.sin θ * τ + Real.cos θ) := by
+  rw [coe_rotation_inv_smul, div_add' _ _ _ (sin_mul_add_cos_ne_zero θ τ), exp_mul_I,
+    ← ofReal_cos, ← ofReal_sin]
+  congr 1
+  linear_combination (-(Real.sin θ : ℂ)) * I_sq
+
+/-- The derivative of `θ ↦ k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)` at `θ = 0` is
+`-(1 + z ^ 2)`. -/
+theorem hasDerivAt_rotation_inv_smul_zero (z : ℂ) :
+    HasDerivAt (fun θ : ℝ ↦ (Real.cos θ * z - Real.sin θ) / (Real.sin θ * z + Real.cos θ))
+      (-(1 + z ^ 2)) 0 := by
+  have hc : HasDerivAt (fun θ : ℝ ↦ (Real.cos θ : ℂ)) (-Real.sin 0 : ℝ) 0 :=
+    (Real.hasDerivAt_cos 0).ofReal_comp
+  have hs : HasDerivAt (fun θ : ℝ ↦ (Real.sin θ : ℂ)) (Real.cos 0 : ℝ) 0 :=
+    (Real.hasDerivAt_sin 0).ofReal_comp
+  have h := ((hc.mul_const z).sub hs).div ((hs.mul_const z).add hc) (by simp)
+  convert h using 1
+  simp only [Pi.sub_apply, Pi.add_apply, Real.sin_zero, Real.cos_zero, ofReal_zero, ofReal_one,
+    neg_zero, zero_mul, zero_add, sub_zero, mul_one, one_pow, div_one]
+  ring
 
 end TauCeti.UpperHalfPlane

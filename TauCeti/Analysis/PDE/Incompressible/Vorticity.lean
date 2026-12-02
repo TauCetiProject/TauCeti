@@ -309,6 +309,16 @@ theorem scalarVorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
     simp only [scalarVorticity_def, fderiv_const_smul_of_invertible, comp_smul,
       toLinearMap_smul, map_smul, smul_eq_mul, mul_neg]
 
+/-- The scalar vorticity of a planar velocity field with a continuous derivative is continuous. -/
+theorem continuous_scalarVorticity {u : E → E} (hu : Continuous (fderiv ℝ u)) :
+    Continuous (o.scalarVorticity u) := by
+  have h : o.scalarVorticity u =
+      fun x ↦ -traceCLM ℝ E ((J : E →L[ℝ] E) ∘L fderiv ℝ u x) := by
+    ext x
+    rw [scalarVorticity_def, traceCLM_apply]
+  rw [h]
+  fun_prop
+
 /-- The scalar vorticity in the positively oriented orthonormal frame `(e, J e)`:
 `ω = ⟪J e, ∇u e⟫ − ⟪e, ∇u (J e)⟫`, that is, `∂₁u₂ − ∂₂u₁`. -/
 theorem scalarVorticity_eq_inner_sub_inner (u : E → E) (x : E) {e : E} (he : ‖e‖ = 1) :
