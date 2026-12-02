@@ -24,7 +24,7 @@ two base coordinates as a pair, which is how the subgroups below are described.
 Inside `W(G)` live the finite marked groups of Wood's table of reduced Schur multipliers:
 
 * the **sum-kernel model** `TauCeti.sumKernelModel G`, the kernel of
-  `((a, b), t) ↦ [a][b] ∈ Gᵃᵇ`. Its order is `2 |G| |[G, G]|` for finite `G`, it is all of `W(G)`
+  `((a, b), t) ↦ [a][b] ∈ Gᵃᵇ`. Its order is `2 |G| |[G, G]|`, it is all of `W(G)`
   exactly when `G` is perfect, and it is marked by its *outside involutions*
   (`TauCeti.sumKernelMarking G`), the involutions over `σ`, which generate it. An element
   `((a, b), σ)` of `W(G)` is an involution exactly when `b = a⁻¹`, and every such element lies in
@@ -190,10 +190,17 @@ theorem rightHom_comp_subtype_sumKernelModel_surjective :
     Function.Surjective (rightHom.comp (sumKernelModel G).subtype) :=
   fun t ↦ ⟨⟨inr t, inr_mem_sumKernelModel G t⟩, by simp⟩
 
-/-- The sum-kernel model of a finite group `G` has order `2 |G| |[G, G]|`: it is the kernel of a
-surjection from `W(G)`, of order `2 |G|²`, onto `Gᵃᵇ`, of order `|G| / |[G, G]|`. -/
-theorem card_sumKernelModel [Finite G] :
+/-- The sum-kernel model has order `2 |G| |[G, G]|`. For finite `G`, it is the kernel of a
+surjection from `W(G)`, of order `2 |G|²`, onto `Gᵃᵇ`, of order `|G| / |[G, G]|`; for infinite `G`
+both sides are `0`, since `g ↦ ((g, g⁻¹), 1)` embeds `G` in the sum-kernel model. -/
+theorem card_sumKernelModel :
     Nat.card (sumKernelModel G) = 2 * Nat.card G * Nat.card (commutator G) := by
+  cases finite_or_infinite G
+  swap
+  · have : Infinite (sumKernelModel G) := Infinite.of_injective
+      (fun g : G ↦ (⟨inl (g, g⁻¹), by simp⟩ : sumKernelModel G)) fun a b h ↦ by
+        simpa using congrArg (fun x : sumKernelModel G ↦ (x : SwapWreath G).left.1) h
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, mul_zero, zero_mul]
   have hidx : (sumKernelModel G).index = (commutator G).index := by
     rw [sumKernelModel, Subgroup.index_ker, MonoidHom.range_eq_top.2
       (abelianizedSum_surjective G), Subgroup.card_top, ← Group.Abelianization.ker_of,
@@ -388,8 +395,8 @@ theorem mul_antidiagonalInclusion_mul_inv {x : sumKernelModel G}
   · simp [hσ, mul_comm]
   · simp
 
-/-- The anti-diagonal model of a finite commutative group `G` has order `2 |G|`. -/
-theorem card_sumKernelModel_of_commGroup [Finite G] :
+/-- The anti-diagonal model of a commutative group `G` has order `2 |G|`. -/
+theorem card_sumKernelModel_of_commGroup :
     Nat.card (sumKernelModel G) = 2 * Nat.card G := by
   rw [card_sumKernelModel, commutator_eq_bot, Subgroup.card_bot, mul_one]
 
