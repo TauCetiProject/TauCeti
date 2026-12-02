@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
 # Fundamental vector fields of linear actions
@@ -272,28 +271,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 /-- **The infinitesimal action of a linear representation is a Lie algebra homomorphism**:
 `⁅ξ, η⁆_V = ξ_V ∘ η_V - η_V ∘ ξ_V`, the commutator of the endomorphisms `ξ_V` and `η_V`. The
 fundamental vector fields satisfy `[ξ_V, η_V] = -⁅ξ, η⁆_V`
-(`TauCeti.mlieBracket_fundamentalVectorField`), and the bracket of the linear vector fields
-`v ↦ A v` and `v ↦ B v` is `v ↦ B (A v) - A (B v)`. -/
+(`TauCeti.mlieBracket_fundamentalVectorField`), and the linear vector fields `v ↦ A v` form the
+infinitesimal action `TauCeti.InfinitesimalAction.linear` of `Module.End ℝ V`. -/
 theorem fundamentalLinearMap_lie (ξ η : GroupLieAlgebra I G) :
     fundamentalLinearMap I G V ⁅ξ, η⁆ =
       ⁅fundamentalLinearMap I G V ξ, fundamentalLinearMap I G V η⁆ := by
-  set L : GroupLieAlgebra I G → V →L[ℝ] V :=
-    fun ζ ↦ LinearMap.toContinuousLinearMap (fundamentalLinearMap I G V ζ) with hL
-  -- On `V` itself, the fundamental vector field of `ζ` is the linear map `ζ_V`.
-  have hfield (ζ : GroupLieAlgebra I G) :
-      (fundamentalVectorField 𝓘(ℝ, V) ζ : V → V) = L ζ := by
+  -- On `V` itself, the fundamental vector field of `ζ` is the linear vector field of `ζ_V`.
+  have hfield (ζ : GroupLieAlgebra I G) : fundamentalVectorField 𝓘(ℝ, V) ζ =
+      InfinitesimalAction.linear V (fundamentalLinearMap I G V ζ) := by
     funext w
+    rw [InfinitesimalAction.linear_apply]
     exact (fundamentalLinearMap_apply_eq_fundamentalVectorField ζ w).symm
   have h := mlieBracket_fundamentalVectorField (M := V) (I' := 𝓘(ℝ, V)) ξ η
-  simp only [hfield] at h
+  rw [hfield, hfield, hfield] at h
+  -- The bracket of `Module.End ℝ V` used by `InfinitesimalAction.linear` is the commutator.
+  let := LieRing.ofAssociativeRing (A := Module.End ℝ V)
+  have hlin := (InfinitesimalAction.linear V).map_lie (fundamentalLinearMap I G V ξ)
+    (fundamentalLinearMap I G V η)
+  rw [h, neg_neg] at hlin
   ext v
-  have hv : L η (L ξ v) - L ξ (L η v) = -L ⁅ξ, η⁆ v := by
-    rw [← VectorField.mlieBracket_continuousLinearMap_model_space]
-    -- `h` is stated for fields with values in `TangentSpace 𝓘(ℝ, V) w`, which is `V`.
-    exact congrFun h v
-  simp only [hL, LinearMap.coe_toContinuousLinearMap'] at hv
-  rw [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, ← neg_sub, hv, neg_neg]
+  have hv := congrFun hlin v
+  rw [InfinitesimalAction.linear_apply, InfinitesimalAction.linear_apply] at hv
+  -- `hv` is stated in `TangentSpace 𝓘(ℝ, V) v`, which is `V`.
+  exact hv.symm
 
 end Bracket
 
