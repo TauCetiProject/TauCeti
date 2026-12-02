@@ -272,9 +272,8 @@ theorem iteratedPerronKernel_def (j : ℕ) (x c t : ℝ) :
 /-- At ratio zero, the iterated Perron kernel vanishes at every order. -/
 @[simp] theorem iteratedPerronKernel_zero (j : ℕ) (c t : ℝ) : iteratedPerronKernel j 0 c t = 0 := by
   by_cases hs : (c : ℂ) + t * I = 0
-  · have h := descPochhammer_succ_eval_add_one (R := ℂ) j (-1)
-    simp only [neg_add_cancel, zero_mul] at h
-    rw [iteratedPerronKernel_def, hs, h, div_zero]
+  · rw [iteratedPerronKernel_def, hs, descPochhammer_eval_zero]
+    simp
   · rw [iteratedPerronKernel_def, Complex.ofReal_zero, Complex.zero_cpow hs, zero_div]
 
 /-- At ratio one, the iterated Perron kernel is the reciprocal of its falling factorial. -/
