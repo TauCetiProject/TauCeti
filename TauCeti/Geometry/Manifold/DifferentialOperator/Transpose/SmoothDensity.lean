@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Existence
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
-import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
@@ -37,7 +36,9 @@ differentiation along a smooth vector field `X` has the transpose `-X - (div X +
 (`LinearMap.isFormalTranspose_vectorFieldDerivation_withDensity_exp`), of order at most one, and
 every differential operator of order at most `m` has a transpose of order at most `m` as soon as
 vector fields have transposes of order at most one
-(`LinearMap.exists_isFormalTranspose_of_forall_vectorFieldDerivation`).
+(`LinearMap.exists_isFormalTranspose_of_forall_vectorFieldDerivation`). The algebra of transposes
+then specializes the lemmas proved under the same hypothesis, such as
+`LinearMap.formalTranspose_comp_of_forall_vectorFieldDerivation`.
 
 ## Main results
 
@@ -124,8 +125,8 @@ theorem isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯
       C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m) :
     D.IsFormalTranspose (D.formalTranspose μ) μ :=
-  let ⟨_, _, h⟩ := exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ hD
-  h.isFormalTranspose_formalTranspose
+  isFormalTranspose_formalTranspose_of_forall_vectorFieldDerivation
+    (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD
 
 /-- With respect to a measure with a smooth positive density, the formal transpose of a
 differential operator of order at most `m` has order at most `m`. -/
@@ -137,8 +138,8 @@ theorem formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity
       differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  obtain ⟨D', hD', h⟩ := exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ hD
-  rwa [h.formalTranspose_eq]
+  exact formalTranspose_mem_differentialOperators_of_forall_vectorFieldDerivation
+    (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD
 
 /-! ### The algebra of transposes -/
 
@@ -151,8 +152,8 @@ theorem formalTranspose_formalTranspose_of_hasSmoothPositiveDensity
     (D.formalTranspose μ).formalTranspose μ = D := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  exact (isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ
-    hD).formalTranspose_formalTranspose
+  exact formalTranspose_formalTranspose_of_forall_vectorFieldDerivation
+    (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD
 
 /-- With respect to a measure with a smooth positive density, the formal transpose of a sum of
 differential operators is the sum of their formal transposes. -/
@@ -164,15 +165,8 @@ theorem formalTranspose_add_of_hasSmoothPositiveDensity (hμ : HasSmoothPositive
     (D₁ + D₂).formalTranspose μ = D₁.formalTranspose μ + D₂.formalTranspose μ := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  exact ((isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hD₁).add
-    (isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hD₂)
-    (tsupport_differentialOperators_apply_subset hD₁)
-    (tsupport_differentialOperators_apply_subset hD₂)
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ hD₁))
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
-        hD₂))).formalTranspose_eq
+  exact formalTranspose_add_of_forall_vectorFieldDerivation
+    (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD₁ hD₂
 
 /-- With respect to a measure with a smooth positive density, the formal transpose of a
 difference of differential operators is the difference of their formal transposes. -/
@@ -184,15 +178,8 @@ theorem formalTranspose_sub_of_hasSmoothPositiveDensity (hμ : HasSmoothPositive
     (D₁ - D₂).formalTranspose μ = D₁.formalTranspose μ - D₂.formalTranspose μ := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  exact ((isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hD₁).sub
-    (isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hD₂)
-    (tsupport_differentialOperators_apply_subset hD₁)
-    (tsupport_differentialOperators_apply_subset hD₂)
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ hD₁))
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
-        hD₂))).formalTranspose_eq
+  exact formalTranspose_sub_of_forall_vectorFieldDerivation
+    (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD₁ hD₂
 
 /-- **Transposition reverses composition.** With respect to a measure with a smooth positive
 density, the formal transpose of a composition of differential operators is the composition of
@@ -205,11 +192,7 @@ theorem formalTranspose_comp_of_hasSmoothPositiveDensity (hμ : HasSmoothPositiv
     (D₁ ∘ₗ D₂).formalTranspose μ = D₂.formalTranspose μ ∘ₗ D₁.formalTranspose μ := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  exact ((isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hD₁).comp
-    (isFormalTranspose_formalTranspose_of_hasSmoothPositiveDensity hμ hD₂)
-    (tsupport_differentialOperators_apply_subset hD₂)
-    (tsupport_differentialOperators_apply_subset
-      (formalTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
-        hD₁))).formalTranspose_eq
+  exact formalTranspose_comp_of_forall_vectorFieldDerivation
+    (exists_isFormalTranspose_vectorFieldDerivation_of_hasSmoothPositiveDensity hμ) hD₁ hD₂
 
 end LinearMap

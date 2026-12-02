@@ -33,7 +33,9 @@ for every measure for which smooth vector fields have formal transposes of order
 (`LinearMap.exists_isFormalAdjoint_of_forall_vectorFieldDerivation`), since every differential
 operator on `C^∞(M)` of order at most `m`, in particular differentiation along a smooth vector
 field, has a formal transpose of order at most `m` with respect to `μ`
-(`LinearMap.exists_isFormalTranspose_of_hasSmoothPositiveDensity`).
+(`LinearMap.exists_isFormalTranspose_of_hasSmoothPositiveDensity`). The algebra of formal adjoints
+specializes the lemmas proved under the same hypothesis, such as
+`LinearMap.formalAdjoint_comp_of_forall_vectorFieldDerivation`.
 
 ## Main results
 
@@ -102,8 +104,9 @@ theorem isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m) :
     P.IsFormalAdjoint (P.formalAdjoint μ) μ :=
-  let ⟨_, _, h⟩ := exists_isFormalAdjoint_of_hasSmoothPositiveDensity hμ hP
-  h.isFormalAdjoint_formalAdjoint
+  isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation
+    (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
+      (Derivation.mem_differentialOperators_one _)) hP
 
 /-- With respect to a measure with a smooth positive density, the formal adjoint of a differential
 operator of order at most `m` between smooth vector bundles of finite rank with smooth fibre
@@ -116,10 +119,9 @@ theorem formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity
       Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ m := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F) (V := V)
-  obtain ⟨Q, hQ, h⟩ := exists_isFormalAdjoint_of_hasSmoothPositiveDensity hμ hP
-  rwa [h.formalAdjoint_eq]
+  exact formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation
+    (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
+      (Derivation.mem_differentialOperators_one _)) hP
 
 /-! ### The algebra of formal adjoints -/
 
@@ -132,12 +134,9 @@ theorem formalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity
     (P.formalAdjoint μ).formalAdjoint μ = P := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F) (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F') (V := W)
-  exact (isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ
-    hP).formalAdjoint_formalAdjoint
+  exact formalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation
+    (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
+      (Derivation.mem_differentialOperators_one _)) hP
 
 /-- With respect to a measure with a smooth positive density, the formal adjoint of a sum of
 differential operators is the sum of their formal adjoints. -/
@@ -149,19 +148,9 @@ theorem formalAdjoint_add_of_hasSmoothPositiveDensity (hμ : HasSmoothPositiveDe
     (P₁ + P₂).formalAdjoint μ = P₁.formalAdjoint μ + P₂.formalAdjoint μ := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F) (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F') (V := W)
-  exact ((isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hP₁).add
-    (isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hP₂)
-    (tsupport_differentialOperators_section_apply_subset hP₁)
-    (tsupport_differentialOperators_section_apply_subset hP₂)
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ hP₁))
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
-        hP₂))).formalAdjoint_eq
+  exact formalAdjoint_add_of_forall_vectorFieldDerivation
+    (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
+      (Derivation.mem_differentialOperators_one _)) hP₁ hP₂
 
 /-- With respect to a measure with a smooth positive density, the formal adjoint of a difference
 of differential operators is the difference of their formal adjoints. -/
@@ -173,19 +162,9 @@ theorem formalAdjoint_sub_of_hasSmoothPositiveDensity (hμ : HasSmoothPositiveDe
     (P₁ - P₂).formalAdjoint μ = P₁.formalAdjoint μ - P₂.formalAdjoint μ := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F) (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F') (V := W)
-  exact ((isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hP₁).sub
-    (isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hP₂)
-    (tsupport_differentialOperators_section_apply_subset hP₁)
-    (tsupport_differentialOperators_section_apply_subset hP₂)
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ hP₁))
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
-        hP₂))).formalAdjoint_eq
+  exact formalAdjoint_sub_of_forall_vectorFieldDerivation
+    (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
+      (Derivation.mem_differentialOperators_one _)) hP₁ hP₂
 
 /-- **Formal adjunction reverses composition.** With respect to a measure with a smooth positive
 density, the formal adjoint of a composition of differential operators between smooth vector
@@ -204,13 +183,8 @@ theorem formalAdjoint_comp_of_hasSmoothPositiveDensity {F'' : Type*} [NormedAddC
     (R ∘ₗ P).formalAdjoint μ = P.formalAdjoint μ ∘ₗ R.formalAdjoint μ := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-    (F := F) (V := V)
-  exact ((isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hR).comp
-    (isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hP)
-    (tsupport_differentialOperators_section_apply_subset hP)
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ
-        hR))).formalAdjoint_eq
+  exact formalAdjoint_comp_of_forall_vectorFieldDerivation
+    (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
+      (Derivation.mem_differentialOperators_one _)) hR hP
 
 end LinearMap

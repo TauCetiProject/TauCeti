@@ -30,11 +30,13 @@ operator between such bundles has a formal adjoint, again a differential operato
 holds for weighted densities `e^φ dV`
 (`LinearMap.isFormalTranspose_vectorFieldDerivation_withDensity_exp`).
 
-Since these formal adjoints exist and are unique, the formal adjoint `P ↦ P*` with respect to `dV`
-is an involution on differential operators
-(`LinearMap.formalAdjoint_formalAdjoint_riemannianVolume`), additive
-(`LinearMap.formalAdjoint_riemannianVolume_add`, `LinearMap.formalAdjoint_riemannianVolume_sub`)
-and reverses composition:
+Since these formal adjoints exist and are unique, for every such `μ` the formal adjoint `P ↦ P*` is
+an additive involution on differential operators that reverses composition
+(`LinearMap.formalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation`,
+`LinearMap.formalAdjoint_add_of_forall_vectorFieldDerivation`,
+`LinearMap.formalAdjoint_comp_of_forall_vectorFieldDerivation`). For `dV` this is
+`LinearMap.formalAdjoint_formalAdjoint_riemannianVolume`,
+`LinearMap.formalAdjoint_riemannianVolume_add`, `LinearMap.formalAdjoint_riemannianVolume_sub` and
 `(R ∘ P)* = P* ∘ R*` (`LinearMap.formalAdjoint_riemannianVolume_comp`).
 
 ## The argument
@@ -396,6 +398,119 @@ theorem exists_isFormalAdjoint_of_forall_vectorFieldDerivation [BoundarylessMani
     (tsupport_differentialOperators_section_apply_subset hP) (exists_nhds_integral_inner_eq
       (fun _ hD ↦ exists_isFormalTranspose_of_forall_vectorFieldDerivation hX hD) hP)
 
+/-! ### The algebra of formal adjoints -/
+
+section Algebra
+
+variable [BoundarylessManifold I M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+  (hX : ∀ X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯,
+    ∃ D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ 1,
+      (vectorFieldDerivation X : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯).IsFormalTranspose D' μ)
+  {P₁ P₂ : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {k : ℕ}
+
+include hX
+
+omit [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] in
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then `LinearMap.formalAdjoint P μ` is a formal adjoint of every differential
+operator `P` between smooth vector bundles of finite rank with smooth fibre metrics. -/
+theorem isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    P.IsFormalAdjoint (P.formalAdjoint μ) μ :=
+  let ⟨_, _, h⟩ := exists_isFormalAdjoint_of_forall_vectorFieldDerivation hX hP
+  h.isFormalAdjoint_formalAdjoint
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then the formal adjoint of a differential operator of order at most `m`
+between smooth vector bundles of finite rank with smooth fibre metrics has order at most `m`. -/
+theorem formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    P.formalAdjoint μ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F, V⟯ m := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  obtain ⟨Q, hQ, h⟩ := exists_isFormalAdjoint_of_forall_vectorFieldDerivation hX hP
+  rwa [h.formalAdjoint_eq]
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then taking the formal adjoint of a differential operator twice gives it
+back. -/
+theorem formalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    (P.formalAdjoint μ).formalAdjoint μ = P := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
+    (V := W)
+  exact (isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX
+    hP).formalAdjoint_formalAdjoint
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then the formal adjoint of a sum of differential operators is the sum of their
+formal adjoints. -/
+theorem formalAdjoint_add_of_forall_vectorFieldDerivation
+    (hP₁ : P₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (hP₂ : P₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k) :
+    (P₁ + P₂).formalAdjoint μ = P₁.formalAdjoint μ + P₂.formalAdjoint μ := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
+    (V := W)
+  exact ((isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX hP₁).add
+    (isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX hP₂)
+    (tsupport_differentialOperators_section_apply_subset hP₁)
+    (tsupport_differentialOperators_section_apply_subset hP₂)
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation hX hP₁))
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation hX
+        hP₂))).formalAdjoint_eq
+
+/-- If differentiation along every smooth vector field has a formal transpose of order at most one
+with respect to `μ`, then the formal adjoint of a difference of differential operators is the
+difference of their formal adjoints. -/
+theorem formalAdjoint_sub_of_forall_vectorFieldDerivation
+    (hP₁ : P₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (hP₂ : P₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k) :
+    (P₁ - P₂).formalAdjoint μ = P₁.formalAdjoint μ - P₂.formalAdjoint μ := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
+    (V := W)
+  exact ((isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX hP₁).sub
+    (isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX hP₂)
+    (tsupport_differentialOperators_section_apply_subset hP₁)
+    (tsupport_differentialOperators_section_apply_subset hP₂)
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation hX hP₁))
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation hX
+        hP₂))).formalAdjoint_eq
+
+/-- **Formal adjunction reverses composition.** If differentiation along every smooth vector field
+has a formal transpose of order at most one with respect to `μ`, then the formal adjoint of a
+composition of differential operators between smooth vector bundles of finite rank with smooth
+fibre metrics is the composition of their formal adjoints in the reverse order. -/
+theorem formalAdjoint_comp_of_forall_vectorFieldDerivation {F'' : Type*}
+    [NormedAddCommGroup F''] [NormedSpace ℝ F''] [FiniteDimensional ℝ F''] {U : M → Type*}
+    [TopologicalSpace (TotalSpace F'' U)] [∀ x, NormedAddCommGroup (U x)]
+    [∀ x, InnerProductSpace ℝ (U x)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
+    [ContMDiffVectorBundle ∞ F'' U I] [IsContMDiffRiemannianBundle I ∞ F'' U]
+    {R : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F'', U⟯}
+    (hR : R ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F'', U⟯ k)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    (R ∘ₗ P).formalAdjoint μ = P.formalAdjoint μ ∘ₗ R.formalAdjoint μ := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  exact ((isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX hR).comp
+    (isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation hX hP)
+    (tsupport_differentialOperators_section_apply_subset hP)
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation hX
+        hR))).formalAdjoint_eq
+
+end Algebra
+
 /-! ### The Riemannian volume -/
 
 section RiemannianVolume
@@ -408,17 +523,17 @@ local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
-/-- With respect to the Riemannian volume, a differential operator of order at most `m` has a
-formal adjoint of order at most `m`. -/
-private theorem exists_isFormalAdjoint_riemannianVolume
-    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
-    ∃ Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F, V⟯ m,
-      P.IsFormalAdjoint Q (riemannianVolume I M) :=
-  exists_isFormalAdjoint_of_forall_vectorFieldDerivation (fun _ ↦
-    ⟨_, formalTranspose_riemannianVolume_mem_differentialOperators
-        (Derivation.mem_differentialOperators_one _),
-      isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators
-        (Derivation.mem_differentialOperators_one _)⟩) hP
+/-- With respect to the Riemannian volume, differentiation along a smooth vector field has a formal
+transpose of order at most one. -/
+private theorem exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume
+    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
+    ∃ D' ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ 1,
+      (vectorFieldDerivation X : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯).IsFormalTranspose D'
+        (riemannianVolume I M) :=
+  ⟨_, formalTranspose_riemannianVolume_mem_differentialOperators
+      (Derivation.mem_differentialOperators_one _),
+    isFormalTranspose_formalTranspose_riemannianVolume_of_mem_differentialOperators
+      (Derivation.mem_differentialOperators_one _)⟩
 
 /-- **Formal adjoints of differential operators.** With respect to the Riemannian volume, every
 differential operator between smooth Riemannian vector bundles of finite rank has a formal
@@ -426,33 +541,27 @@ adjoint. -/
 theorem isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
     P.IsFormalAdjoint (P.formalAdjoint (riemannianVolume I M)) (riemannianVolume I M) :=
-  let ⟨_, _, h⟩ := exists_isFormalAdjoint_riemannianVolume hP
-  h.isFormalAdjoint_formalAdjoint
+  isFormalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hP
 
 /-- With respect to the Riemannian volume, the formal adjoint of a differential operator of order
 at most `m` between smooth Riemannian vector bundles of finite rank has order at most `m`. -/
 theorem formalAdjoint_riemannianVolume_mem_differentialOperators
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
     P.formalAdjoint (riemannianVolume I M) ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F, V⟯ m := by
-  obtain ⟨Q, hQ, h⟩ := exists_isFormalAdjoint_riemannianVolume hP
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  rwa [h.formalAdjoint_eq]
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F, V⟯ m :=
+  formalAdjoint_mem_differentialOperators_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hP
 
-/-! ### The algebra of formal adjoints -/
+/-! #### The algebra of formal adjoints -/
 
 /-- With respect to the Riemannian volume, taking the formal adjoint of a differential operator
 twice gives it back. -/
 theorem formalAdjoint_formalAdjoint_riemannianVolume
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
-    (P.formalAdjoint (riemannianVolume I M)).formalAdjoint (riemannianVolume I M) = P := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
-    (V := W)
-  exact (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators
-    hP).formalAdjoint_formalAdjoint
+    (P.formalAdjoint (riemannianVolume I M)).formalAdjoint (riemannianVolume I M) = P :=
+  formalAdjoint_formalAdjoint_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hP
 
 variable {P₁ P₂ : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {k : ℕ}
 
@@ -462,19 +571,9 @@ theorem formalAdjoint_riemannianVolume_add
     (hP₁ : P₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
     (hP₂ : P₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k) :
     (P₁ + P₂).formalAdjoint (riemannianVolume I M) =
-      P₁.formalAdjoint (riemannianVolume I M) + P₂.formalAdjoint (riemannianVolume I M) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
-    (V := W)
-  exact ((isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₁).add
-    (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₂)
-    (tsupport_differentialOperators_section_apply_subset hP₁)
-    (tsupport_differentialOperators_section_apply_subset hP₂)
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₁))
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₂))).formalAdjoint_eq
+      P₁.formalAdjoint (riemannianVolume I M) + P₂.formalAdjoint (riemannianVolume I M) :=
+  formalAdjoint_add_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hP₁ hP₂
 
 /-- With respect to the Riemannian volume, the formal adjoint of a difference of differential
 operators is the difference of their formal adjoints. -/
@@ -482,19 +581,9 @@ theorem formalAdjoint_riemannianVolume_sub
     (hP₁ : P₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
     (hP₂ : P₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k) :
     (P₁ - P₂).formalAdjoint (riemannianVolume I M) =
-      P₁.formalAdjoint (riemannianVolume I M) - P₂.formalAdjoint (riemannianVolume I M) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
-    (V := W)
-  exact ((isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₁).sub
-    (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₂)
-    (tsupport_differentialOperators_section_apply_subset hP₁)
-    (tsupport_differentialOperators_section_apply_subset hP₂)
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₁))
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₂))).formalAdjoint_eq
+      P₁.formalAdjoint (riemannianVolume I M) - P₂.formalAdjoint (riemannianVolume I M) :=
+  formalAdjoint_sub_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hP₁ hP₂
 
 /-- **Formal adjunction reverses composition.** With respect to the Riemannian volume, the formal
 adjoint of a composition of differential operators between smooth Riemannian vector bundles of
@@ -508,14 +597,9 @@ theorem formalAdjoint_riemannianVolume_comp {F'' : Type*} [NormedAddCommGroup F'
     (hR : R ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F'', U⟯ k)
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
     (R ∘ₗ P).formalAdjoint (riemannianVolume I M) =
-      P.formalAdjoint (riemannianVolume I M) ∘ₗ R.formalAdjoint (riemannianVolume I M) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  exact ((isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hR).comp
-    (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP)
-    (tsupport_differentialOperators_section_apply_subset hP)
-    (tsupport_differentialOperators_section_apply_subset
-      (formalAdjoint_riemannianVolume_mem_differentialOperators hR))).formalAdjoint_eq
+      P.formalAdjoint (riemannianVolume I M) ∘ₗ R.formalAdjoint (riemannianVolume I M) :=
+  formalAdjoint_comp_of_forall_vectorFieldDerivation
+    exists_isFormalTranspose_vectorFieldDerivation_riemannianVolume hR hP
 
 end RiemannianVolume
 

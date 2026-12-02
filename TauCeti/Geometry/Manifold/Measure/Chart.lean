@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -39,6 +40,8 @@ the target are integrable.
   agree on the chart source.
 * `TauCeti.map_withDensity_restrict_extChartAt_source`: reweighting by a continuous function read
   in the chart multiplies a chart density by that function.
+* `TauCeti.map_withDensity_restrict_chartAt_source`: the same for the preferred chart
+  `chartAt E x` of a manifold modelled on `E` itself.
 * `TauCeti.setIntegral_map_extChartAt`: the integral over a measurable subset `s` of a compact
   subset `K` of a chart source is the integral over the chart image of `K`, against the chart
   pushforward of the measure restricted to `s`, of the integrand read in the chart.
@@ -252,6 +255,29 @@ theorem integral_eq_setIntegral_smul_extChartAt_symm {G : Type*} [NormedAddCommG
       (hwc.aemeasurable htgt) (ae_restrict_of_forall_mem htgt hw0)]
 
 end ExtChart
+
+section SelfModel
+
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace M] [ChartedSpace E M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+
+/-- On a manifold modelled on `E` itself, in a preferred chart `e = chartAt E x` where `μ` has a
+continuous density `w`, reweighting `μ` by a nonnegative continuous function `h` read in the chart
+multiplies the chart density by `h`. -/
+theorem map_withDensity_restrict_chartAt_source {x : M} {ν : Measure E} {w h : E → ℝ}
+    (hwc : ContinuousOn w (chartAt E x).target) (hhc : ContinuousOn h (chartAt E x).target)
+    (hh : ∀ y ∈ (chartAt E x).target, 0 ≤ h y)
+    (hw : (μ.restrict (chartAt E x).source).map (chartAt E x) =
+      (ν.restrict (chartAt E x).target).withDensity fun y ↦ ENNReal.ofReal (w y)) :
+    ((μ.restrict (chartAt E x).source).withDensity
+        fun z ↦ ENNReal.ofReal (h (chartAt E x z))).map (chartAt E x) =
+      (ν.restrict (chartAt E x).target).withDensity fun y ↦ ENNReal.ofReal (h y * w y) := by
+  have key := map_withDensity_restrict_extChartAt_source (I := 𝓘(ℝ, E)) (x := x) (μ := μ)
+    (ν := ν) (w := w) (h := h)
+  rw [extChartAt_modelWithCornersSelf_eq] at key
+  exact key hwc hhc hh hw
+
+end SelfModel
 
 /-! ### Set integrals over a compact subset of a chart source -/
 
