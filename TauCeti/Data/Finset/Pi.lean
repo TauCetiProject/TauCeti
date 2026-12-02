@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Pi
+public import Mathlib.Data.Fintype.BigOperators
+
+import Mathlib.Data.Fintype.Pi
 
 /-!
 # Dependent functions on finite sets: restriction, extension by zero and gluing
@@ -39,6 +42,14 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
   restrictions of a glued function.
 * `Equiv.piFinsetUnion_symm_apply`: the inverse of `Equiv.piFinsetUnion` takes restrictions.
 * `Equiv.restrict₂_piFinsetUnion_assoc`: associativity of gluing.
+* `TauCeti.sum_by_last_nonzero_coord`: summing a function of the last nonzero coordinate of vectors
+  `c : ι → k` that are nonzero on a finset `I`.
+
+## References
+
+* `TauCeti.sum_by_last_nonzero_coord` is adapted from `New.sum_by_last_nonzero_coord` in
+  `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -175,3 +186,46 @@ theorem restrict₂_piFinsetUnion_assoc (hst : Disjoint s t) (hsu : Disjoint s u
       piFinsetUnion_right π _ hu]
 
 end Equiv
+
+namespace TauCeti
+
+open Finset
+
+/-- Summing `a j` over the last nonzero coordinate `j ≥ m` of all vectors `c : ι → k` that are
+nonzero on a finset `I`: each `j ≥ m` bounding `I` from above occurs
+`(|k| - 1) ^ #(insert j I) * |k| ^ #{r : ι | r < j ∧ r ∉ I}` times. -/
+theorem sum_by_last_nonzero_coord {k ι M : Type*} [Zero k] [Fintype k] [DecidableEq k]
+    [Fintype ι] [LinearOrder ι] [AddCommMonoid M] (m : ι) (I : Finset ι) (a : ι → M) :
+    ∑ c : ι → k with ∀ s ∈ I, c s ≠ 0,
+      ∑ j : ι with m ≤ j ∧ c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
+      ∑ j : ι with m ≤ j ∧ ∀ s ∈ I, s ≤ j,
+        ((Fintype.card k - 1) ^ #(insert j I) *
+          Fintype.card k ^ #{r : ι | r < j ∧ r ∉ I}) • a j := by
+  let allowed (j r : ι) : Finset k :=
+    if r ∈ insert j I then univ.erase 0 else if j < r then {0} else univ
+  refine (Finset.sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) fun c j ↦ ?_).trans
+    (Finset.sum_congr rfl fun j _ ↦ ?_)
+  · simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, allowed]; grind
+  · rw [sum_const, Fintype.card_piFinset]
+    congr 1
+    let below : Finset ι := univ.filter fun r ↦ r < j ∧ r ∉ I
+    have hdisj : Disjoint (insert j I) below := by rw [disjoint_left]; grind
+    calc ∏ r : ι, #(allowed j r)
+        = ∏ r ∈ insert j I ∪ below, #(allowed j r) := by
+          refine (Finset.prod_subset (subset_univ _) fun r _ hr ↦ ?_).symm
+          have hr1 : r ∉ insert j I := fun h ↦ hr (mem_union_left _ h)
+          have hjr : j < r := by grind
+          simp only [allowed, ite_eq_right hr1, ite_eq_left hjr, card_singleton]
+      _ = (∏ r ∈ insert j I, #(allowed j r)) * ∏ r ∈ below, #(allowed j r) := prod_union hdisj
+      _ = (Fintype.card k - 1) ^ #(insert j I) * Fintype.card k ^ #below := by
+          congr 1
+          · rw [← prod_const]
+            exact prod_congr rfl fun r hr ↦ by simp only [allowed, ite_eq_left hr,
+              card_erase_of_mem (mem_univ (0 : k)), card_univ]
+          · rw [← prod_const]
+            exact prod_congr rfl fun r hr ↦ by
+              have hlt : r < j := (mem_filter.mp hr).right.left
+              have hr1 : r ∉ insert j I := by grind
+              simp only [allowed, ite_eq_right hr1, ite_eq_right (not_lt.mpr hlt.le), card_univ]
+
+end TauCeti
