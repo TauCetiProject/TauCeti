@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
-public import Mathlib.CategoryTheory.Whiskering
 
 /-!
 # Limits of groups and additive groups
@@ -21,6 +20,8 @@ pointwise group laws.
 
 * `GrpCat.sections_mul_val`: the value of a product of sections is the product of the values.
 * `GrpCat.sections_inv_val`: the value of the inverse of a section is the inverse of its value.
+* `GrpCat.existsUnique_sections_iff`: exactness of `1 → A → B → Q` objectwise gives exactness
+  of `1 → sections A → sections B → sections Q`.
 -/
 
 public section
@@ -57,23 +58,50 @@ lemma sections_div_val (s t : (F ⋙ forget GrpCat).sections) (j : J) :
     (s / t).val j = s.val j / t.val j :=
   (rfl)
 
+/-- Projecting a section to an object gives its value there. -/
+@[to_additive (attr := simp) /-- Projecting a section to an object gives its value there. -/]
+lemma sectionsπMonoidHom_apply (j : J) (s : (F ⋙ forget GrpCat).sections) :
+    sectionsπMonoidHom F j s = s.val j :=
+  (rfl)
+
 variable {G H : J ⥤ GrpCat.{u}}
 
 /-- The homomorphism on compatible sections induced by a natural transformation. -/
+@[to_additive /-- The homomorphism on compatible sections induced by a natural transformation. -/]
 def sectionsMap (α : F ⟶ G) : (F ⋙ forget GrpCat).sections →* (G ⋙ forget GrpCat).sections where
   toFun := (Functor.sectionsFunctor J).map (Functor.whiskerRight α (forget GrpCat))
   map_one' := by ext U; exact map_one (α.app U).hom
   map_mul' s t := by ext U; exact map_mul (α.app U).hom (s.val U) (t.val U)
 
-@[simp]
+@[to_additive (attr := simp)]
 lemma sectionsMap_apply (α : F ⟶ G) (s : (F ⋙ forget GrpCat).sections) (U : J) :
     (sectionsMap α s).val U = α.app U (s.val U) := (rfl)
 
-@[simp]
+@[to_additive (attr := simp)]
 lemma sectionsMap_id : sectionsMap (𝟙 F) = MonoidHom.id _ := by ext s U; rfl
 
-@[simp]
+@[to_additive (attr := simp)]
 lemma sectionsMap_comp (α : F ⟶ G) (β : G ⟶ H) :
     sectionsMap (α ≫ β) = (sectionsMap β).comp (sectionsMap α) := by ext s U; rfl
+
+/-- Exactness of `1 → A(C) → B(C) → Q(C)` on compatible sections: a section of `B` maps to the
+unit section of `Q` if and only if it comes from a unique section of `A`, provided `1 → A → B → Q`
+is exact at every object. -/
+@[to_additive /-- Exactness of `0 → A(C) → B(C) → Q(C)` on compatible sections: a section of `B`
+maps to the zero section of `Q` if and only if it comes from a unique section of `A`, provided
+`0 → A → B → Q` is exact at every object. -/]
+theorem existsUnique_sections_iff {A B Q : J ⥤ GrpCat.{u}} {i : A ⟶ B} {π : B ⟶ Q}
+    (hi : ∀ j, Function.Injective (i.app j))
+    (hker : ∀ j, (i.app j).hom.range = (π.app j).hom.ker)
+    (b : (B ⋙ forget GrpCat).sections) :
+    (∃! a : (A ⋙ forget GrpCat).sections, ∀ j, i.app j (a.val j) = b.val j) ↔
+      ∀ j, π.app j (b.val j) = 1 := by
+  refine ⟨fun ⟨a, ha, _⟩ j ↦ ha j ▸ (hker j).le ⟨a.val j, rfl⟩, fun hb ↦ ?_⟩
+  choose a ha using fun j ↦ (hker j).ge (hb j)
+  refine ⟨⟨a, fun {j k} f ↦ hi k ?_⟩, ha, fun a' ha' ↦ ?_⟩
+  · -- `i` commutes with the transition maps, and `b` is compatible.
+    exact (NatTrans.naturality_apply i f (a j)).trans
+      ((congrArg _ (ha j)).trans ((b.property f).trans (ha k).symm))
+  · exact Subtype.ext (funext fun j ↦ hi j ((ha' j).trans (ha j).symm))
 
 end GrpCat

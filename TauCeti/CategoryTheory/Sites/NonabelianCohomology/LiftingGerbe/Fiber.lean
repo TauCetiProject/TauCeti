@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Map
 
 /-!
 # The groupoid of lifts of a torsor
@@ -55,6 +53,14 @@ variable (φ : B ⟶ D) (P : Torsor D)
 /-- Every arrow in the fibre is invertible. -/
 instance : IsGroupoid (LiftingFiber φ P) :=
   isGroupoid_of_reflects_iso (CostructuredArrow.proj _ _)
+
+variable {φ P} in
+/-- An endomorphism of a lift induces the identity on its extended torsor. -/
+@[simp]
+lemma mapFunctor_map_left_eq_id {L : LiftingFiber φ P} (f : L ⟶ L) :
+    (mapFunctor φ).map f.left = 𝟙 (L.left.map φ) := by
+  apply (cancel_mono L.hom).mp
+  exact (CostructuredArrow.w f).trans (Category.id_comp _).symm
 
 /-- A lift exists exactly when the torsor class is in the image of extension of structure group. -/
 theorem nonempty_iff :

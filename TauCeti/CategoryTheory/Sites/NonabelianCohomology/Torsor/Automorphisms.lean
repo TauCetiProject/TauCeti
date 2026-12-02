@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
+public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
 
 /-!
@@ -44,6 +44,13 @@ def translationHom (s : (G.obj ⋙ forget GrpCat).sections) : P ⟶ P where
 lemma translationHom_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
     (p : P.sheaf.obj.obj U) : (P.translationHom s).hom.hom.app U p =
       GrpCat.sectionsπMonoidHom G.obj U s • p := (rfl)
+
+/-- Equivariant morphisms commute with translation by a global section. -/
+@[reassoc]
+lemma translationHom_naturality {Q : Torsor G} (f : P ⟶ Q) (s : (G.obj ⋙ forget GrpCat).sections) :
+    P.translationHom s ≫ f = f ≫ Q.translationHom s := by
+  ext U p
+  simp [f.map_smul]
 
 /-- Translation gives a homomorphism into the automorphism group of an abelian torsor. -/
 def translation : (G.obj ⋙ forget GrpCat).sections →* Aut P where
@@ -120,5 +127,16 @@ def translationEquiv : (G.obj ⋙ forget GrpCat).sections ≃* Aut P :=
 @[simp]
 lemma translationEquiv_apply (s : (G.obj ⋙ forget GrpCat).sections) :
     P.translationEquiv s = P.translation s := (rfl)
+
+/-- The section attached to an automorphism is its displacement at any local section. -/
+lemma translationEquiv_symm_apply_val (f : Aut P) (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) :
+    (P.translationEquiv.symm f).val U = P.displacement f.asIso.hom U p := by
+  apply P.smul_left_injective p
+  dsimp only
+  rw [displacement_smul]
+  have h := congrArg (fun e : Aut P ↦ e.asIso.hom.hom.hom.app U p)
+    (P.translationEquiv.apply_symm_apply f)
+  rw [translationEquiv_apply, translation_hom_app] at h
+  simpa using h
 
 end CategoryTheory.Sheaf.Torsor
