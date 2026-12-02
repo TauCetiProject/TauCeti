@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ContinuousFamily
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -52,7 +52,7 @@ The realization `A y` is the operator `ι x ↦ T y x` with domain the range of 
 `ι : H^m(M; E) → L²(E, μ)`, where `T y` is the extension of `P y` to `H^m(M; E) → H⁰(M; E)` read
 in `L²(E, μ)`. Its Green operator is `ι ∘ (T y)⁻¹`
 (`ContinuousLinearMap.greenOperator_domainOperator`), and inversion is continuous on the invertible
-operators (`ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse`). On the Sobolev scale,
+operators (`Continuous.clm_inverse`). On the Sobolev scale,
 the extension of `(P y)^k` is the composite of `k` extensions of `P y`
 (`TauCeti.sectionChartSobolevExtension_comp_of_mem`), hence continuous in `y`, and it is bijective
 (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective_of_bijective`). The
@@ -202,12 +202,9 @@ theorem IsSectionClassicalElliptic.continuous_inverse_sectionChartSobolevExtensi
       (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) s (s - m)))
     (k : ℕ) (r : ℝ) :
     Continuous fun y ↦ (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y ^ k) r
-      (r - k * m)).inverse := by
-  refine continuous_iff_continuousAt.2 fun y ↦ ?_
-  have hinv := ContinuousLinearMap.isInvertible_iff_bijective.2
-    ((hPe y).sectionChartSobolevExtension_pow_bijective_of_bijective (hP y) hψ hρψ (hb y) k r)
-  exact ContinuousAt.comp (g := ContinuousLinearMap.inverse)
-    (hinv.contDiffAt_map_inverse (n := 0)).continuousAt
-    (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k r _ rfl).continuousAt
+      (r - k * m)).inverse :=
+  (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k r _ rfl).clm_inverse fun y ↦
+    ContinuousLinearMap.isInvertible_iff_bijective.2
+      ((hPe y).sectionChartSobolevExtension_pow_bijective_of_bijective (hP y) hψ hρψ (hb y) k r)
 
 end TauCeti

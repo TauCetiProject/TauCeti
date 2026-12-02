@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -23,10 +23,10 @@ Sobolev space `H^m` and `T` the extension of the operator to `H^m → L²`.
 If `A` is self-adjoint with compact resolvent and injective, then `T` is invertible
 (`ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot`) and the Green operator of `A` is
 `ι ∘ T⁻¹` (`ContinuousLinearMap.greenOperator_domainOperator`). Inversion is continuous on the
-invertible operators, so the Green operator depends continuously on `T`: for a family `y ↦ T y` of
-such operators, continuous in the operator norm, the Green operators `G y` of the operators
-`A y = domainOperator ι (T y) hι` are continuous in the operator norm
-(`ContinuousLinearMap.continuous_greenOperator_domainOperator`). If the `A y` are moreover
+invertible operators (`Continuous.clm_inverse`), so the Green operator depends continuously on
+`T`: for a family `y ↦ T y` of such operators, continuous in the operator norm, the Green
+operators `G y` of the operators `A y = domainOperator ι (T y) hι` are continuous in the operator
+norm (`ContinuousLinearMap.continuous_greenOperator_domainOperator`). If the `A y` are moreover
 strictly positive, the continuous functional calculus of the positive operators `G y` is continuous
 in `G y`, and so the spectral powers `(A y)^{-s} = (G y)^s` (`LinearPMap.negPow`) are continuous in
 the operator norm for every real `s ≥ 0`
@@ -125,9 +125,8 @@ theorem continuous_greenOperator_domainOperator (hT : Continuous T) :
     Continuous fun y ↦ (ι.toLinearMap.domainOperator (T y).toLinearMap hι).greenOperator (hA y)
       (h y) := by
   simp_rw [greenOperator_domainOperator (hA _) (h _) (hker _)]
-  refine continuous_iff_continuousAt.2 fun y ↦ continuousAt_const.clm_comp ?_
-  exact ((isInvertible_of_ker_domainOperator_eq_bot (hA y) (h y)
-    (hker y)).contDiffAt_map_inverse (n := 0)).continuousAt.comp hT.continuousAt
+  exact continuous_const.clm_comp
+    (hT.clm_inverse fun y ↦ isInvertible_of_ker_domainOperator_eq_bot (hA y) (h y) (hker y))
 
 include hker in
 /-- **Continuity of the spectral powers in a parameter.** Let `y ↦ T y : D →L H` be a family of

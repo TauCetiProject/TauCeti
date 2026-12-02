@@ -118,7 +118,8 @@ orders (`LinearPMap.range_negPow_eq_of_le_one`).
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`: `P^k` is an
   isomorphism `H^s(M; E) → H^{s - k m}(M; E)`, without the positivity assumption.
 * `TauCeti.IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection`: for
-  `s ≥ k m`, the inverse of this isomorphism is `A^{-k}`, read in `L²(E, μ)`.
+  `s ≥ k m` and a strictly positive realization `A`, the inverse of this isomorphism is `A^{-k}`,
+  read in `L²(E, μ)`.
 
 ## References
 
