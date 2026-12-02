@@ -23,9 +23,10 @@ requiring the monoids `G i` to be finite.
 
 ## Main declarations
 * `MonoidAlgebra.piTensor`, `MonoidAlgebra.coeff_piTensor`, `MonoidAlgebra.piTensor_single`,
-  `MonoidAlgebra.piTensor_mul_eq_zero`, `MonoidAlgebra.piTensor_mulSingle`,
-  `MonoidAlgebra.piTensor_mem_center`, `MonoidAlgebra.mapRingHom_piTensor`,
-  `MonoidAlgebra.centerMapRingHom_piTensor`, `MonoidAlgebra.orthogonalIdempotents_piTensor`.
+  `MonoidAlgebra.piTensor_mul_eq_zero`, `MonoidAlgebra.coeff_piTensor_mulSingle`,
+  `MonoidAlgebra.piTensor_mulSingle`, `MonoidAlgebra.piTensor_mem_center`,
+  `MonoidAlgebra.mapRingHom_piTensor`, `MonoidAlgebra.centerMapRingHom_piTensor`,
+  `MonoidAlgebra.orthogonalIdempotents_piTensor`.
 * `Representation.asAlgebraHom_piTensor_mulSingle`,
   `Representation.asAlgebraHom_piTensor_apply_eq_zero`.
 
@@ -73,7 +74,7 @@ noncomputable def piTensor :
 theorem coeff_piTensor [Fintype ι] (x : (i : ι) → MonoidAlgebra R (G i)) (g : (i : ι) → G i) :
     (piTensor x).coeff g = ∏ i, (x i).coeff (g i) := by
   simp only [piTensor, MonoidHom.coe_mk, OneHom.coe_mk, coeff_ofCoeff, Finsupp.onFinset_apply]
-  convert rfl
+  exact Finset.prod_congr (by rw [Subsingleton.elim (Fintype.ofFinite ι) ‹Fintype ι›]) fun _ _ ↦ rfl
 
 /-- The external tensor product of single monomials is the single monomial of their product. -/
 @[simp]
@@ -93,27 +94,40 @@ theorem piTensor_mul_eq_zero {x y : (i : ι) → MonoidAlgebra R (G i)} (i : ι)
   rw [← map_mul, coeff_piTensor, coeff_zero]
   exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [h])
 
+/-- The coefficient of `piTensor (Pi.mulSingle i a)` at `g` is `a.coeff (g i)` if `g j = 1`
+for all `j ≠ i`, and `0` otherwise. -/
+theorem coeff_piTensor_mulSingle [DecidableEq ι] (i : ι) (a : MonoidAlgebra R (G i))
+    (g : (j : ι) → G j) [Decidable (∀ j, j ≠ i → g j = 1)] :
+    (piTensor (Pi.mulSingle i a)).coeff g = if ∀ j, j ≠ i → g j = 1 then a.coeff (g i) else 0 := by
+  have := Fintype.ofFinite ι; classical
+  rw [coeff_piTensor, Fintype.prod_eq_mul_prod_compl i, Pi.mulSingle_eq_same]
+  by_cases h : ∀ j, j ≠ i → g j = 1
+  · rw [ite_eq_left h, Finset.prod_eq_one fun j hj ↦ ?_, mul_one]
+    have hji : j ≠ i := Finset.notMem_singleton.mp (Finset.mem_compl.mp hj)
+    simp [Pi.mulSingle_eq_of_ne hji, h j hji, one_def]
+  · rw [ite_eq_right h]
+    push Not at h
+    rcases h with ⟨j, hji, hgj⟩
+    rw [Finset.prod_eq_zero (Finset.mem_compl.mpr (Finset.notMem_singleton.mpr hji)), mul_zero]
+    simp [Pi.mulSingle_eq_of_ne hji, hgj, one_def]
+
 /-- Inserting `a ∈ R[G i]` into slot `i` of `piTensor` equals `mapDomain (Pi.mulSingle i) a`. -/
 theorem piTensor_mulSingle [DecidableEq ι] (i : ι) (a : MonoidAlgebra R (G i)) :
     piTensor (Pi.mulSingle i a) = mapDomain (Pi.mulSingle i) a := by
-  have := Fintype.ofFinite ι
-  induction a using MonoidAlgebra.induction_linear with
-  | zero =>
-    ext g; rw [coeff_piTensor, mapDomain_zero, coeff_zero]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
-  | add x y hx hy =>
-    ext g; simp only [coeff_piTensor, mapDomain_add, coeff_add, Finsupp.add_apply, ← hx, ← hy]
-    simp_rw [Fintype.prod_eq_mul_prod_compl i, Pi.mulSingle_eq_same]
-    rw [coeff_add, Finsupp.add_apply, add_mul]
-    congr 1 <;> congr 1 <;> refine Finset.prod_congr rfl fun j hj ↦ ?_ <;>
-      simp [Pi.mulSingle_eq_of_ne (Finset.notMem_singleton.mp (Finset.mem_compl.mp hj))]
-  | single s r =>
-    have hfun : Pi.mulSingle (M := fun j ↦ MonoidAlgebra R (G j)) i (single s r) =
-        fun j ↦ single (Pi.mulSingle i s j) (if j = i then r else 1) := funext fun j ↦ by
+  classical
+  ext g
+  rw [coeff_piTensor_mulSingle]
+  by_cases h : ∀ j, j ≠ i → g j = 1
+  · rw [ite_eq_left h]
+    have hg : Pi.mulSingle i (g i) = g := funext fun j ↦ by
       by_cases hji : j = i
       · subst hji; simp
-      · simp [hji, one_def]
-    simp [hfun, piTensor_single, mapDomain_single]
+      · simp [hji, h j hji]
+    exact (hg ▸ Finsupp.mapDomain_apply_of_injective (Pi.mulSingle_injective i) a.coeff (g i)).symm
+  · rw [ite_eq_right h]
+    refine (Finsupp.mapDomain_of_notMem_range a.coeff g ?_).symm
+    rintro ⟨s, rfl⟩
+    exact h fun j hji ↦ Pi.mulSingle_eq_of_ne hji s
 
 /-- The external tensor product of central elements is central in `R[∀ i, G i]`. -/
 theorem piTensor_mem_center {x : (i : ι) → MonoidAlgebra R (G i)}
