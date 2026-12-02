@@ -84,7 +84,7 @@ section AddSubmonoid
 variable (M : Type*) [AddMonoid M]
 
 /-- The additive submonoid of periodic sequences `ℕ → M`: those with a positive period. -/
-@[expose] def periodicSequencesAddSubmonoid : AddSubmonoid (ℕ → M) where
+def periodicSequencesAddSubmonoid : AddSubmonoid (ℕ → M) where
   carrier := {f | ∃ n, 0 < n ∧ Function.Periodic f n}
   add_mem' := fun ⟨n, hn, hf⟩ ⟨m, hm, hg⟩ ↦
     ⟨m * n, Nat.mul_pos hm hn, (hf.nat_mul m).add (mul_comm n m ▸ hg.nat_mul n)⟩
@@ -92,7 +92,7 @@ variable (M : Type*) [AddMonoid M]
 
 @[simp]
 theorem mem_periodicSequencesAddSubmonoid_iff {M : Type*} [AddMonoid M] {f : ℕ → M} :
-    f ∈ periodicSequencesAddSubmonoid M ↔ ∃ n, 0 < n ∧ Function.Periodic f n := Iff.rfl
+    f ∈ periodicSequencesAddSubmonoid M ↔ ∃ n, 0 < n ∧ Function.Periodic f n := (Iff.rfl)
 
 namespace periodicSequencesAddSubmonoid
 
@@ -134,13 +134,13 @@ section AddSubgroup
 variable (M : Type*) [AddGroup M]
 
 /-- The additive subgroup of periodic sequences `ℕ → M`: those with a positive period. -/
-@[expose] def periodicSequencesAddSubgroup : AddSubgroup (ℕ → M) where
+def periodicSequencesAddSubgroup : AddSubgroup (ℕ → M) where
   toAddSubmonoid := periodicSequencesAddSubmonoid M
   neg_mem' := fun ⟨n, hn, hf⟩ ↦ ⟨n, hn, hf.comp (- ·)⟩
 
 @[simp]
 theorem mem_periodicSequencesAddSubgroup_iff {M : Type*} [AddGroup M] {f : ℕ → M} :
-    f ∈ periodicSequencesAddSubgroup M ↔ ∃ n, 0 < n ∧ Function.Periodic f n := Iff.rfl
+    f ∈ periodicSequencesAddSubgroup M ↔ ∃ n, 0 < n ∧ Function.Periodic f n := (Iff.rfl)
 
 @[simp]
 theorem periodicSequencesAddSubgroup_toAddSubmonoid :
@@ -164,7 +164,9 @@ theorem shift_apply_val (f : periodicSequencesAddSubgroup M) (k : ℕ) :
 /-- `periodicSequencesAddSubgroup.shift` agrees with `periodicSequencesAddSubmonoid.shift`
 on underlying sequences. -/
 theorem shift_val (f : periodicSequencesAddSubgroup M) :
-    (shift M f).val = (periodicSequencesAddSubmonoid.shift M ⟨f.val, f.property⟩).val := (rfl)
+    (shift M f).val = (periodicSequencesAddSubmonoid.shift M
+      ⟨f.val, mem_periodicSequencesAddSubmonoid_iff.mpr
+        (mem_periodicSequencesAddSubgroup_iff.mp f.property)⟩).val := (rfl)
 
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequencesAddSubgroup M} :
@@ -196,7 +198,7 @@ section Subalgebra
 variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
 
 /-- The `R`-subalgebra of periodic sequences `ℕ → S`: those with a positive period. -/
-@[expose] def periodicSequences : Subalgebra R (ℕ → S) where
+def periodicSequences : Subalgebra R (ℕ → S) where
   toAddSubmonoid := periodicSequencesAddSubmonoid S
   mul_mem' := fun ⟨n, hn, hf⟩ ⟨m, hm, hg⟩ ↦
     ⟨m * n, Nat.mul_pos hm hn, (hf.nat_mul m).mul (mul_comm n m ▸ hg.nat_mul n)⟩
@@ -205,7 +207,7 @@ variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
 @[simp]
 theorem mem_periodicSequences_iff {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
     {f : ℕ → S} :
-    f ∈ periodicSequences R S ↔ ∃ n, 0 < n ∧ Function.Periodic f n := Iff.rfl
+    f ∈ periodicSequences R S ↔ ∃ n, 0 < n ∧ Function.Periodic f n := (Iff.rfl)
 
 @[simp]
 theorem periodicSequences_toAddSubmonoid :
@@ -237,13 +239,17 @@ theorem shift_apply_val (f : periodicSequences R S) (k : ℕ) :
 /-- `periodicSequences.shift` agrees with `periodicSequencesAddSubmonoid.shift`
 on underlying sequences. -/
 theorem shift_val (f : periodicSequences R S) :
-    (shift R S f).val = (periodicSequencesAddSubmonoid.shift S ⟨f.val, f.property⟩).val := (rfl)
+    (shift R S f).val = (periodicSequencesAddSubmonoid.shift S
+      ⟨f.val, mem_periodicSequencesAddSubmonoid_iff.mpr
+        (mem_periodicSequences_iff.mp f.property)⟩).val := (rfl)
 
 /-- `periodicSequences.shift` agrees with `periodicSequencesAddSubgroup.shift`
 on underlying sequences. -/
 theorem shift_val_eq_addSubgroup {R S : Type*} [CommSemiring R] [Ring S] [Algebra R S]
     (f : periodicSequences R S) :
-    (shift R S f).val = (periodicSequencesAddSubgroup.shift S ⟨f.val, f.property⟩).val := (rfl)
+    (shift R S f).val = (periodicSequencesAddSubgroup.shift S
+      ⟨f.val, mem_periodicSequencesAddSubgroup_iff.mpr
+        (mem_periodicSequences_iff.mp f.property)⟩).val := (rfl)
 
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequences R S} :
