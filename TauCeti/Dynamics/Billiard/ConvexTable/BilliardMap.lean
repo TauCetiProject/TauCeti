@@ -63,7 +63,8 @@ orientation preserves those lines, `T = I ∘ Λ⁻¹ ∘ R ∘ Λ` is a homeomo
 of class `C¹`, with inverse `I ∘ T ∘ I` (`TauCeti.ConvexTable.billiardHomeomorph_symm`); no
 derivative of the map enters.
 
-On the circle of radius `R`, `F(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardLift_circle`).
+On the circle of radius `R`, `F(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardLift_circle`),
+so `T(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardHomeomorph_circle_mk`).
 
 ## References
 
@@ -582,6 +583,15 @@ theorem billiardLift_circle (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) {δ
   · rw [(circle R).billiardLift_fst hδ, exitParam_circle R s (Ioo_subset_Icc_self hδ)]
   · rw [(circle R).cos_billiardLift_snd hδ, toStrictConvexBilliardTable_circle,
       StrictConvexBilliardTable.nextTangential_circle (Real.mapsTo_cos_Ioo hδ)]
+
+/-- **The billiard ball map of the circle** of radius `R` is `T(s, δ) = (s + 2Rδ, δ)`. -/
+theorem billiardHomeomorph_circle_mk (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ)
+    (δ : Ioo 0 Real.pi) :
+    (circle R).billiardHomeomorph ((s : AddCircle (2 * Real.pi * R)), δ) =
+      (((s + 2 * R * δ : ℝ) : AddCircle (2 * Real.pi * R)), δ) := by
+  have h := billiardLift_circle R s δ.property
+  rw [billiardHomeomorph_apply_mk]
+  ext <;> simp [h]
 
 end ConvexTable
 
