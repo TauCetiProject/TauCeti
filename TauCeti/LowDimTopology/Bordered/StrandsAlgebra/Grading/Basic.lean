@@ -531,20 +531,10 @@ theorem negBoundary_symm : (negBoundary (α := α)).symm = negBoundary :=
 theorem negBoundary_lambda : negBoundary (lambda : StrandGradingGroup α) = lambda := by
   ext <;> simp
 
-/-- An element times its negated class lies on the central axis: `(j, β) (j, -β)` has class
-zero and Maslov component `2 j + (∑ ∂β)² / 2`, which is `2 j` for the classes of `G'(n)`. -/
-theorem mul_negBoundary (g : StrandGradingGroup α) :
-    g * negBoundary g = mk (2 * g.maslov + (∑ x, (g.boundary x : ℚ)) ^ 2 / 2) 0 := by
-  ext
-  · simp only [mul_maslov, negBoundary_maslov, negBoundary_boundary, map_neg,
-      linking_self, mk_maslov]
-    ring
-  · simp
-
 /-- **A product times its negated reversal lies on the central axis.** For a list
-`g₁, …, gₖ`, the product `g₁ ⋯ gₖ N(gₖ) ⋯ N(g₁)` telescopes from the middle, each `gᵢ N(gᵢ)` being
-central (`TauCeti.StrandGradingGroup.mul_negBoundary`): it has class zero and Maslov component
-`∑ᵢ (2 jᵢ + (∑ ∂βᵢ)² / 2)`. -/
+`g₁, …, gₖ`, the product `g₁ ⋯ gₖ N(gₖ) ⋯ N(g₁)` telescopes from the middle, each `gᵢ N(gᵢ)`
+having class zero and Maslov component `2 jᵢ + (∑ ∂βᵢ)² / 2`, so central: it has class zero and
+Maslov component `∑ᵢ (2 jᵢ + (∑ ∂βᵢ)² / 2)`. -/
 theorem list_prod_mul_negBoundary_reverse_prod (l : List (StrandGradingGroup α)) :
     l.prod * negBoundary l.reverse.prod =
       mk (l.map fun g ↦ 2 * g.maslov + (∑ x, (g.boundary x : ℚ)) ^ 2 / 2).sum 0 := by

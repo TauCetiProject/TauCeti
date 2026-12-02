@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Grading.EmbeddedIndex
 public import TauCeti.LowDimTopology.Bordered.Grading.Refined
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Opposite.RefinedGrading
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # The type `D` gradings of domains and generators of a bordered Heegaard diagram
@@ -46,9 +47,13 @@ that grading.
   (`TauCeti.BorderedHeegaardRegionSystem.refinedTypeDPeriodicGradings`), and the refined type `D`
   grading of a generator `x` in the `ε`-class of a base generator `x₀` is the left coset
   `R(g(B)) R(P(x₀))` for any domain `B` from `x₀` to `x` with basepoint multiplicity zero
-  (`TauCeti.BorderedHeegaardRegionSystem.refinedTypeDGeneratorGrading`). It takes values in the left
-  `G(-Z)`-set `G(-Z)/R(P(x₀))`, as the gradings of type `D` structures do, and a domain `B` from
-  `x` to `y` acts on it by `gr(y) = R(g(B)) · gr(x)`.
+  (`TauCeti.BorderedHeegaardRegionSystem.refinedTypeDGeneratorGrading`). The cosets are taken in
+  the ambient grading group; when `#o(x₀) = #s₀` their representatives `R(g(B))` lie in `G(-Z)`,
+  so they give elements of the left `G(-Z)`-set `G(-Z)/R(P(x₀))`, as the gradings of type `D`
+  structures do. A domain `B` from `x` to `y` acts on it by `gr(y) = R(g(B)) · gr(x)`.
+* **Changing the refinement data.** For `ξ(s) = ψ'(s) ψ(s)⁻¹`, the refined type `D` gradings
+  change by `R(g_ψ'(B)) = R(ξ(o(y)))⁻¹ R(g_ψ(B)) R(ξ(o(x)))` and the subgroups `R(P(x))` and the
+  gradings of generators change accordingly.
 
 ## Main definitions
 
@@ -78,6 +83,10 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem`:
 * `IsDomainBetween.refinedTypeDGeneratorGrading_eq`,
   `IsDomainBetween.refinedTypeDGeneratorGrading_eq_smul`: the grading of a generator does not depend
   on the domain computing it, and `gr(y) = R(g(B)) · gr(x)`.
+* `refinedTypeDDomainGrading_eq_inv_mul_refinedTypeDDomainGrading_mul`,
+  `refinedTypeDPeriodicGradings_eq_smul_refinedTypeDPeriodicGradings`,
+  `refinedTypeDGeneratorGrading_eq_mk_of_refinedTypeDGeneratorGrading_eq_mk`: changing the grading
+  refinement data.
 
 ## References
 
@@ -161,24 +170,19 @@ theorem prod_grading_rev_mul_typeDDomainGrading (x y : H.Generator) {B : Region 
   have hgr (φ : StrandDiagram (Fin n)) :
       (φ.reverse.map Fin.revOrderIso).grading = (rev n φ.grading).unop := by
     rw [StrandDiagram.grading_map, StrandDiagram.grading_reverse, unop_rev_apply]
-  have hsum (φ : StrandDiagram (Fin n)) : ∑ i, ((rev n φ.grading).unop.boundary i : ℚ) = 0 := by
-    simp only [rev_boundary, StrandDiagram.grading_boundary, Int.cast_neg, sum_neg_distrib,
-      neg_eq_zero]
-    rw [Fintype.sum_equiv Fin.revPerm (fun i ↦ (φ.boundary i.rev : ℚ)) (fun i ↦ (φ.boundary i : ℚ))
-      fun _ ↦ by simp]
-    exact_mod_cast φ.sum_boundary
+  -- The class of `R(gr'(ρᵢ))` sums to zero, so the term `(∑ ∂βᵢ)² / 2` of each `gᵢ N(gᵢ)` vanishes.
+  have hsum (φ : StrandDiagram (Fin n)) : ∑ i : Fin n, (φ.boundary i.rev : ℚ) = 0 := by
+    have h := (mem_gPrime.1 (unop_rev_mem_gPrime_iff.2 φ.grading_mem_gPrime)).2
+    simp only [rev_boundary, StrandDiagram.grading_boundary, sum_neg_distrib, neg_eq_zero] at h
+    exact_mod_cast h
   have hrev : (revChain n (ρ.map StrandDiagram.grading).prod).unop =
       negBoundary ((ρ.map fun φ ↦ (rev n φ.grading).unop).reverse.prod) := by
     rw [unop_revChain_apply, unop_map_list_prod, List.map_map]
-    rfl
+    simp only [Function.comp_def]
   rw [typeDDomainGrading_def, domainGrading_eq_mk_mul_prod χ x y hρ, map_mul, unop_mul, hrev,
     ← mul_assoc, List.map_congr_left fun φ _ ↦ hgr φ, list_prod_mul_negBoundary_reverse_prod]
   ext
-  · simp only [mul_maslov, mk_maslov, revChain_maslov, mk_boundary, map_zero,
-      AddMonoidHom.zero_apply, add_zero, List.map_map, Function.comp_def, rev_maslov, hsum]
-    rw [List.sum_map_add, List.sum_map_add]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, List.map_const',
-      List.sum_replicate, smul_zero, nsmul_eq_mul, mul_one]
+  · simp [hsum, List.sum_map_add, Function.comp_def]
     ring
   · simp
 
@@ -274,7 +278,7 @@ theorem refinedTypeDDomainGrading_neg (x y : H.Generator) (D : Region → ℤ) :
 /-- **Changing the grading refinement data.** With `ξ(s) = ψ'(s) ψ(s)⁻¹`, the refined type `D`
 gradings of a domain `D` from `x` to `y` satisfy
 `R(g_ψ'(D)) = R(ξ(o(y)))⁻¹ R(g_ψ(D)) R(ξ(o(x)))`. -/
-theorem refinedTypeDDomainGrading_eq_mul_refinedTypeDDomainGrading_mul (x y : H.Generator)
+theorem refinedTypeDDomainGrading_eq_inv_mul_refinedTypeDDomainGrading_mul (x y : H.Generator)
     (D : Region → ℤ) :
     H.refinedTypeDDomainGrading ψ' χ x y D =
       (revChain n (ψ'.shift (H.occupied y) * (ψ.shift (H.occupied y))⁻¹)).unop⁻¹ *
@@ -302,8 +306,8 @@ theorem IsDomainBetween.refinedTypeDDomainGrading_mem_gPrime_inf_matchedSubgroup
     [Finite AlphaCircle] (hD : H.IsDomainBetween x y D) (hx : #(H.occupied x) = #s₀) :
     H.refinedTypeDDomainGrading ψ χ x y D ∈
       gPrime ⊓ matchedSubgroup (H.matching ∘ Fin.rev) := by
-  obtain ⟨h₁, h₂⟩ := hD.refinedDomainGrading_mem_gPrime_inf_matchedSubgroup (ψ := ψ) (χ := χ) hx
-  exact ⟨unop_revChain_mem_gPrime_iff.2 h₁, unop_revChain_mem_matchedSubgroup_iff.2 h₂⟩
+  rw [refinedTypeDDomainGrading_def, unop_revChain_mem_gPrime_inf_matchedSubgroup_iff]
+  exact hD.refinedDomainGrading_mem_gPrime_inf_matchedSubgroup hx
 
 /-! ### The refined type `D` gradings of periodic domains -/
 
@@ -333,10 +337,10 @@ theorem mem_refinedTypeDPeriodicGradings_iff {a : StrandGradingGroup (Fin n)} :
 theorem refinedTypeDPeriodicGradings_le_gPrime_inf_matchedSubgroup (x : H.Generator) :
     H.refinedTypeDPeriodicGradings ψ χ x ≤ gPrime ⊓ matchedSubgroup (H.matching ∘ Fin.rev) := by
   intro a ha
-  obtain ⟨h₁, h₂⟩ := refinedPeriodicGradings_le_gPrime_inf_matchedSubgroup (ψ := ψ) (χ := χ) x
+  rw [← unop_op a, ← MulEquiv.apply_symm_apply (revChain n) (op a),
+    unop_revChain_mem_gPrime_inf_matchedSubgroup_iff]
+  exact refinedPeriodicGradings_le_gPrime_inf_matchedSubgroup x
     (mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem.1 ha)
-  rw [← unop_op a, ← MulEquiv.apply_symm_apply (revChain n) (op a)]
-  exact ⟨unop_revChain_mem_gPrime_iff.2 h₁, unop_revChain_mem_matchedSubgroup_iff.2 h₂⟩
 
 /-- **Changing the generator conjugates the refined type `D` periodic gradings.** For a domain `D`
 from `x` to `y`, `R(P_ψ(y)) = R(g(D)) R(P_ψ(x)) R(g(D))⁻¹`. -/
@@ -345,11 +349,23 @@ theorem IsDomainBetween.refinedTypeDPeriodicGradings_eq (hD : H.IsDomainBetween 
       MulAut.conj (H.refinedTypeDDomainGrading ψ χ x y D) •
         H.refinedTypeDPeriodicGradings ψ χ x := by
   ext a
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def, MulAut.conj_apply,
-    mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
+  rw [mem_conj_smul, mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
     mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem, hD.refinedPeriodicGradings_eq,
-    Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def, MulAut.conj_apply,
-    inv_inv, refinedTypeDDomainGrading_def]
+    mem_conj_smul, refinedTypeDDomainGrading_def]
+  simp only [op_mul, op_inv, op_unop, map_mul, map_inv, MulEquiv.symm_apply_apply, mul_assoc,
+    inv_inv]
+
+variable (ψ) in
+/-- **Changing the grading refinement data conjugates the refined type `D` periodic gradings**:
+`R(P_ψ'(x)) = R(ξ(o(x)))⁻¹ R(P_ψ(x)) R(ξ(o(x)))` with `ξ(s) = ψ'(s) ψ(s)⁻¹`. -/
+theorem refinedTypeDPeriodicGradings_eq_smul_refinedTypeDPeriodicGradings (x : H.Generator) :
+    H.refinedTypeDPeriodicGradings ψ' χ x =
+      MulAut.conj (revChain n (ψ'.shift (H.occupied x) * (ψ.shift (H.occupied x))⁻¹)).unop⁻¹ •
+        H.refinedTypeDPeriodicGradings ψ χ x := by
+  ext a
+  rw [mem_conj_smul, mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
+    mem_refinedTypeDPeriodicGradings_iff_revChain_symm_mem,
+    refinedPeriodicGradings_eq_smul_refinedPeriodicGradings ψ, mem_conj_smul]
   simp only [op_mul, op_inv, op_unop, map_mul, map_inv, MulEquiv.symm_apply_apply, mul_assoc,
     inv_inv]
 
@@ -373,9 +389,11 @@ theorem IsDomainBetween.mk_refinedTypeDDomainGrading_eq {D' : Region → ℤ}
 variable (H ψ χ) in
 /-- The **refined type `D` grading of a generator** `x` in the `ε`-class of the base generator
 `x₀` (Lipshitz, Ozsváth and Thurston, Definition 10.37): the left coset `R(g(B)) R(P_ψ(x₀))` of the
-refined type `D` grading of a domain `B` from `x₀` to `x` with basepoint multiplicity zero, in the
-left `G`-set `G/R(P_ψ(x₀))`. By `IsDomainBetween.refinedTypeDGeneratorGrading_eq` every such
-domain gives the same coset. -/
+refined type `D` grading of a domain `B` from `x₀` to `x` with basepoint multiplicity zero, taken
+in the ambient grading group modulo `R(P_ψ(x₀))`. When `#o(x₀) = #s₀` the representatives `R(g(B))`
+lie in `G(-Z)` (`IsDomainBetween.refinedTypeDDomainGrading_mem_gPrime_inf_matchedSubgroup`), so
+this gives an element of the left `G(-Z)`-set `G(-Z)/R(P_ψ(x₀))`. By
+`IsDomainBetween.refinedTypeDGeneratorGrading_eq` every such domain gives the same coset. -/
 noncomputable def refinedTypeDGeneratorGrading (x₀ x : H.Generator) (h : H.epsilon x₀ x = 0) :
     StrandGradingGroup (Fin n) ⧸ H.refinedTypeDPeriodicGradings ψ χ x₀ :=
   H.refinedTypeDDomainGrading ψ χ x₀ x ((epsilon_eq_zero_iff_exists_basepoint_eq 0).mp h).choose
@@ -408,6 +426,26 @@ theorem IsDomainBetween.refinedTypeDGeneratorGrading_eq_smul {x₀ : H.Generator
   rw [hE.refinedTypeDGeneratorGrading_eq hE₀, MulAction.Quotient.smul_mk,
     (hE.add hB).refinedTypeDGeneratorGrading_eq (by simp [hE₀, h₀]),
     hE.refinedTypeDDomainGrading_add hB, smul_eq_mul]
+
+variable (ψ) in
+/-- **Changing the grading refinement data on the refined type `D` gradings of generators.** If the
+generator `x` has refined type `D` grading `a R(P_ψ(x₀))` for the data `ψ`, it has refined type `D`
+grading `R(ξ(o(x)))⁻¹ a R(ξ(o(x₀))) R(P_ψ'(x₀))` for the data `ψ'`, where
+`ξ(s) = ψ'(s) ψ(s)⁻¹`. -/
+theorem refinedTypeDGeneratorGrading_eq_mk_of_refinedTypeDGeneratorGrading_eq_mk
+    {x₀ : H.Generator} {h : H.epsilon x₀ x = 0} {a : StrandGradingGroup (Fin n)}
+    (ha : H.refinedTypeDGeneratorGrading ψ χ x₀ x h =
+      (a : StrandGradingGroup (Fin n) ⧸ H.refinedTypeDPeriodicGradings ψ χ x₀)) :
+    H.refinedTypeDGeneratorGrading ψ' χ x₀ x h =
+      ((revChain n (ψ'.shift (H.occupied x) * (ψ.shift (H.occupied x))⁻¹)).unop⁻¹ * a *
+          (revChain n (ψ'.shift (H.occupied x₀) * (ψ.shift (H.occupied x₀))⁻¹)).unop :
+        StrandGradingGroup (Fin n) ⧸ H.refinedTypeDPeriodicGradings ψ' χ x₀) := by
+  obtain ⟨D, hD, hD₀⟩ := (epsilon_eq_zero_iff_exists_basepoint_eq 0).mp h
+  rw [hD.refinedTypeDGeneratorGrading_eq hD₀] at ha
+  rw [hD.refinedTypeDGeneratorGrading_eq hD₀, QuotientGroup.eq,
+    refinedTypeDPeriodicGradings_eq_smul_refinedTypeDPeriodicGradings ψ, mem_conj_smul,
+    H.refinedTypeDDomainGrading_eq_inv_mul_refinedTypeDDomainGrading_mul ψ ψ' χ]
+  simpa [mul_assoc] using QuotientGroup.eq.1 ha
 
 end Refined
 

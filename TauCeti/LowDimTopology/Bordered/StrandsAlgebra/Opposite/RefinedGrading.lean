@@ -58,9 +58,11 @@ Reversing twice gives back the original data up to the identification `α ≃o �
 
 ## Main results
 
-* `TauCeti.StrandGradingGroup.unop_revChain_mem_matchedSubgroup_iff`: the reversal keeping classes
-  as chains also carries `matchedSubgroup M` onto `matchedSubgroup (M ∘ Fin.rev)`, and
-  `TauCeti.MatchedGradingRefinement.shift_compl_rev`: the data `ψ.rev.compl` are the reverse
+* `TauCeti.StrandGradingGroup.unop_revChain_mem_matchedSubgroup_iff`,
+  `TauCeti.StrandGradingGroup.unop_revChain_mem_gPrime_inf_matchedSubgroup_iff`: the reversal
+  keeping classes as chains also carries `matchedSubgroup M` onto `matchedSubgroup (M ∘ Fin.rev)`,
+  and so `G(Z)` onto `G(-Z)`.
+* `TauCeti.MatchedGradingRefinement.shift_compl_rev`: the data `ψ.rev.compl` are the reverse
   `s ↦ R(ψ(sᶜ))⁻¹` of grading refinement data of Lipshitz, Ozsváth and Thurston, for this
   reversal `R`, used for the type `D` structures over `A(-Z)`.
 * `TauCeti.MatchedGradingRefinement.grading_map`,
@@ -153,6 +155,15 @@ theorem unop_revChain_mem_matchedSubgroup_iff {n : ℕ} {M : Fin n → β}
     {g : StrandGradingGroup (Fin n)} :
     (revChain n g).unop ∈ matchedSubgroup (M ∘ Fin.rev) ↔ g ∈ matchedSubgroup M := by
   rw [mem_matchedSubgroup, mem_matchedSubgroup, pushBoundary_boundary_revChain]
+
+/-- The reversal keeping classes as chains carries the group `G(Z) = G' ⊓ matchedSubgroup M` onto
+the group `G(-Z) = G' ⊓ matchedSubgroup (M ∘ Fin.rev)` of the reversed matched circle. -/
+theorem unop_revChain_mem_gPrime_inf_matchedSubgroup_iff {n : ℕ} {M : Fin n → β}
+    {g : StrandGradingGroup (Fin n)} :
+    (revChain n g).unop ∈ gPrime ⊓ matchedSubgroup (M ∘ Fin.rev) ↔
+      g ∈ gPrime ⊓ matchedSubgroup M := by
+  rw [Subgroup.mem_inf, Subgroup.mem_inf, unop_revChain_mem_gPrime_iff,
+    unop_revChain_mem_matchedSubgroup_iff]
 
 /-! ### The groups `G(Z)` under relabelling and reversal -/
 
