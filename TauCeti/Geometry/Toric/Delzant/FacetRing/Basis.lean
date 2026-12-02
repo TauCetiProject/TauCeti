@@ -192,6 +192,24 @@ theorem linearRelation_mem_weightSubalgebra (φ : N →+ k) :
     linearRelation u k φ ∈ weightSubalgebra u k :=
   Algebra.subset_adjoin ⟨φ, rfl⟩
 
+/-- The weight subalgebra lies in a subalgebra `S` exactly when every linear relation does. -/
+theorem weightSubalgebra_le_iff {S : Subalgebra k (MvPolynomial ι k)} :
+    weightSubalgebra u k ≤ S ↔ ∀ φ : N →+ k, linearRelation u k φ ∈ S := by
+  rw [weightSubalgebra_def, Algebra.adjoin_le_iff, range_subset_iff]
+  rfl
+
+/-- **Induction on the weight subalgebra.** A property of its elements holds as soon as it holds
+for the linear relations and the constants and is closed under addition and multiplication. -/
+@[elab_as_elim]
+theorem weightSubalgebra_induction
+    {p : (a : MvPolynomial ι k) → a ∈ weightSubalgebra u k → Prop}
+    (mem : ∀ φ : N →+ k, p (linearRelation u k φ) (linearRelation_mem_weightSubalgebra φ))
+    (algebraMap : ∀ r, p (algebraMap k _ r) (Subalgebra.algebraMap_mem _ r))
+    (add : ∀ a b ha hb, p a ha → p b hb → p (a + b) (add_mem ha hb))
+    (mul : ∀ a b ha hb, p a ha → p b hb → p (a * b) (mul_mem ha hb))
+    {a : MvPolynomial ι k} (ha : a ∈ weightSubalgebra u k) : p a ha :=
+  Algebra.adjoin_induction (fun _ ⟨φ, hφ⟩ ↦ hφ ▸ mem φ) algebraMap add mul ha
+
 /-! ### The weights at a smooth vertex -/
 
 namespace IsSmoothVertex
@@ -226,9 +244,9 @@ private theorem weightLift_restrictVars {a : MvPolynomial ι k} (ha : a ∈ weig
   suffices h : weightSubalgebra u k ≤
       AlgHom.equalizer (hv.weightLift.comp (restrictVars k (activeSet (facetPairing i u) c v)))
         (AlgHom.id k _) from h ha
-  refine AlgHom.adjoin_le_equalizer _ _ ?_
-  rintro _ ⟨φ, rfl⟩
-  rw [AlgHom.comp_apply, AlgHom.id_apply, linearRelation_def, map_sum, map_sum]
+  refine weightSubalgebra_le_iff.2 fun φ ↦ ?_
+  rw [AlgHom.mem_equalizer, AlgHom.comp_apply, AlgHom.id_apply, linearRelation_def, map_sum,
+    map_sum]
   -- The lift of `restrictVars (D l)` is the linear relation of the dual weight of `l`.
   have hX : ∀ l, hv.weightLift (restrictVars k (activeSet (facetPairing i u) c v) (X l)) =
       linearRelation u k (hv.dualWeight l) := fun l ↦ by
