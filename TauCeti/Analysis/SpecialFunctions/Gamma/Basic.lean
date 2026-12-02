@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -108,7 +109,8 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
   `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
   sides vanish.
-* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`.
+* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, and
+  `Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half` — `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`.
 * `Complex.tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval`:
   `n^(s - 1) n! / (s)ₙ → Γ(s)` (DLMF 5.8.1 in Pochhammer form).
 * `Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`:
@@ -629,6 +631,16 @@ theorem Gamma_one_third_mul_Gamma_two_thirds :
     ring
   have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
   rw [h, hs]
+  field_simp
+
+/-- `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`, the form of `Γ(1/3) Γ(2/3) = 2π/√3` with the power of `3`
+cleared. -/
+theorem Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half :
+    Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * Real.pi := by
+  have h3 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
+  have hs : (3 : ℂ) ^ (1 / 2 : ℂ) = Real.sqrt 3 := by
+    simpa using (ofReal_sqrt_eq_cpow (x := 3) (by norm_num)).symm
+  rw [Gamma_one_third_mul_Gamma_two_thirds, hs]
   field_simp
 
 open Polynomial

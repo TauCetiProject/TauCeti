@@ -289,21 +289,19 @@ theorem scorerHi_zero : scorerHi 0 = (3 : ℂ) ^ (-2 / 3 : ℂ) * Gamma (1 / 3) 
   simpa using Nat.iterate_deriv_scorerHi_zero 0
 
 /-- The Gamma-value identity behind `Hi(0) = ⅔ Bi(0)` and `Hi′(0) = ⅔ Bi′(0)`: for
-`q = p − 1/2`, `3^q Γ(⅓) Γ(⅔) · 3 = 2π 3^p`, from `Γ(⅓) Γ(⅔) = 2π/√3`. -/
+`q = p − 1/2`, `3^q Γ(⅓) Γ(⅔) · 3 = 2π 3^p`, from `Γ(⅓) Γ(⅔) 3^{1/2} = 2π`. -/
 private theorem three_cpow_mul_Gamma_one_third_mul_Gamma_two_thirds {p q : ℂ}
     (hq : q = p - 1 / 2) :
     (3 : ℂ) ^ q * Gamma (1 / 3) * Gamma (2 / 3) * 3 = 2 * π * (3 : ℂ) ^ p := by
-  have hs : (√3 : ℂ) ≠ 0 := by simp
-  -- `3^q · 3 = 3^{q + 1} = 3^{p + 1/2} = 3^p · √3`.
-  have e : (3 : ℂ) ^ q * 3 = (3 : ℂ) ^ p * √3 := by
-    rw [ofReal_sqrt_eq_cpow (by norm_num), ofReal_ofNat, ← cpow_add _ _ (by norm_num),
+  -- `3^q · 3 = 3^{q + 1} = 3^{p + 1/2} = 3^p · 3^{1/2}`.
+  have e : (3 : ℂ) ^ q * 3 = (3 : ℂ) ^ p * (3 : ℂ) ^ (1 / 2 : ℂ) := by
+    rw [← cpow_add _ _ (by norm_num),
       show (3 : ℂ) ^ q * 3 = (3 : ℂ) ^ q * (3 : ℂ) ^ (1 : ℂ) by rw [cpow_one],
       ← cpow_add _ _ (by norm_num), hq]
     congr 1
     ring
-  rw [mul_assoc ((3 : ℂ) ^ q), Gamma_one_third_mul_Gamma_two_thirds]
-  field_simp
-  linear_combination e
+  linear_combination Gamma (1 / 3) * Gamma (2 / 3) * e +
+    (3 : ℂ) ^ p * Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half
 
 /-- `Hi(0) = ⅔ Bi(0)` (DLMF 9.12.6). -/
 theorem scorerHi_zero_eq_two_div_three_mul_airyBi_zero : scorerHi 0 = 2 / 3 * airyBi 0 := by
@@ -396,7 +394,7 @@ private theorem airyAi_eq_scorerHi_rotations (z : ℂ) :
     (one_pow 3) exp_two_pi_mul_I_div_three_pow_three exp_neg_two_pi_mul_I_div_three_pow_three
     (by ring) ?_ ?_ z
   · rw [h, ← neg_exp_two_pi_mul_I_div_three, ← neg_exp_neg_two_pi_mul_I_div_three,
-      mul_comm z, mul_comm z]
+      mul_comm z (cexp (2 * π * I / 3)), mul_comm z (cexp (-(2 * π * I / 3)))]
     ring
   · rw [scorerHi_zero_eq_two_div_three_mul_airyBi_zero, airyBi_zero_eq_cpow_mul_airyAi_zero, hs3,
       exp_two_pi_mul_I_div_three, exp_neg_two_pi_mul_I_div_three]
@@ -417,7 +415,7 @@ private theorem airyBi_eq_scorerHi_add_rotations (z : ℂ) :
     (ν₃ := cexp (-(2 * π * I / 3))) (one_pow 3) exp_two_pi_mul_I_div_three_pow_three
     exp_neg_two_pi_mul_I_div_three_pow_three (by ring) ?_ ?_ z
   · rw [h, ← neg_exp_two_pi_mul_I_div_three, ← neg_exp_neg_two_pi_mul_I_div_three,
-      mul_comm z, mul_comm z]
+      mul_comm z (cexp (2 * π * I / 3)), mul_comm z (cexp (-(2 * π * I / 3)))]
     simp only [one_mul]
     ring
   · rw [scorerHi_zero_eq_two_div_three_mul_airyBi_zero, exp_two_pi_mul_I_div_three,
@@ -457,10 +455,14 @@ theorem scorerHi_eq_scorerHi_mul_exp_two_pi_mul_I_div_three_add_airyAi_rotation 
     scorerHi z = cexp (2 * π * I / 3) * scorerHi (z * cexp (2 * π * I / 3)) +
       2 * cexp (-(π * I / 6)) * airyAi (z * cexp (-(2 * π * I / 3))) := by
   have h3 := sq_ofReal_sqrt_three
-  rw [airyAi_eq_scorerHi_rotations, mul_assoc z, mul_assoc z,
-    mul_comm (cexp (-(2 * π * I / 3))) (cexp (2 * π * I / 3)),
-    exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three, ← sq,
-    exp_neg_two_pi_mul_I_div_three_sq, mul_one]
+  -- Rotating `z e^{−2πi/3}` once more by `e^{±2πi/3}` gives `z` and `z e^{2πi/3}`.
+  have h₁ : z * cexp (-(2 * π * I / 3)) * cexp (2 * π * I / 3) = z := by
+    rw [mul_assoc, mul_comm (cexp (-(2 * π * I / 3))),
+      exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three, mul_one]
+  have h₂ :
+      z * cexp (-(2 * π * I / 3)) * cexp (-(2 * π * I / 3)) = z * cexp (2 * π * I / 3) := by
+    rw [mul_assoc, ← sq, exp_neg_two_pi_mul_I_div_three_sq]
+  rw [airyAi_eq_scorerHi_rotations, h₁, h₂]
   generalize scorerHi z = A
   generalize scorerHi (z * cexp (2 * π * I / 3)) = B
   rw [exp_two_pi_mul_I_div_three, exp_neg_pi_mul_I_div_six, exp_neg_pi_mul_I_div_three,
@@ -473,9 +475,12 @@ theorem scorerHi_eq_scorerHi_mul_exp_neg_two_pi_mul_I_div_three_add_airyAi_rotat
     scorerHi z = cexp (-(2 * π * I / 3)) * scorerHi (z * cexp (-(2 * π * I / 3))) +
       2 * cexp (π * I / 6) * airyAi (z * cexp (2 * π * I / 3)) := by
   have h3 := sq_ofReal_sqrt_three
-  rw [airyAi_eq_scorerHi_rotations, mul_assoc z, mul_assoc z,
-    exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three, ← sq,
-    exp_two_pi_mul_I_div_three_sq, mul_one]
+  -- Rotating `z e^{2πi/3}` once more by `e^{±2πi/3}` gives `z e^{−2πi/3}` and `z`.
+  have h₁ : z * cexp (2 * π * I / 3) * cexp (2 * π * I / 3) = z * cexp (-(2 * π * I / 3)) := by
+    rw [mul_assoc, ← sq, exp_two_pi_mul_I_div_three_sq]
+  have h₂ : z * cexp (2 * π * I / 3) * cexp (-(2 * π * I / 3)) = z := by
+    rw [mul_assoc, exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three, mul_one]
+  rw [airyAi_eq_scorerHi_rotations, h₁, h₂]
   generalize scorerHi z = A
   generalize scorerHi (z * cexp (-(2 * π * I / 3))) = B
   rw [exp_neg_two_pi_mul_I_div_three, exp_pi_mul_I_div_six, exp_neg_pi_mul_I_div_three,
