@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 
+import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 
 /-!
@@ -337,7 +338,7 @@ variable {D q}
 
 /-- The triangular map intertwines `Fⱼ`, `K_y` and `Eᵢ` on `T ⊗ K[Y] ⊗ T` with left multiplication
 on `U'`, on the vectors `x ⊗ e_w ⊗ z`. -/
-private theorem triangularMap_triangularRep_generator [DecidableEq ι] (hq : q ≠ 0)
+private theorem triangularMap_triangularRep_generator_tmul [DecidableEq ι] (hq : q ≠ 0)
     (g : Generator ι Y) (x : FreeAlgebra K ι) (w : Y) (z : FreeAlgebra K ι) :
     triangularMap D q (triangularRep D hq (mkAlgHom D q (FreeAlgebra.ι K g))
         (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z))) =
@@ -358,6 +359,17 @@ private theorem triangularMap_triangularRep_generator [DecidableEq ι] (hq : q �
       torusAlgHom_single, one_smul]
     rw [← mul_assoc (k D q y), k_mul_negativeAlgHom, mul_assoc, k_mul_k_assoc]
 
+/-- The triangular map intertwines each generator's action on `T ⊗ K[Y] ⊗ T` with left
+multiplication on `U'`. -/
+private theorem triangularMap_triangularRep_generator [DecidableEq ι] (hq : q ≠ 0)
+    (g : Generator ι Y) (v : TriangularModule K ι Y) :
+    triangularMap D q (triangularRep D hq (mkAlgHom D q (FreeAlgebra.ι K g)) v) =
+      mkAlgHom D q (FreeAlgebra.ι K g) * triangularMap D q v :=
+  LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
+    (φ := triangularMap D q ∘ₗ triangularRep D hq (mkAlgHom D q (FreeAlgebra.ι K g)))
+    (ψ := LinearMap.mulLeft K (mkAlgHom D q (FreeAlgebra.ι K g)) ∘ₗ triangularMap D q)
+    (triangularMap_triangularRep_generator_tmul hq g)) v
+
 /-- The triangular map intertwines the representation of `U'` on `T ⊗ K[Y] ⊗ T` with left
 multiplication. -/
 theorem triangularMap_triangularRep [DecidableEq ι] (hq : q ≠ 0) (u : WithoutSerre D q)
@@ -365,15 +377,9 @@ theorem triangularMap_triangularRep [DecidableEq ι] (hq : q ≠ 0) (u : Without
     triangularMap D q (triangularRep D hq u v) = u * triangularMap D q v := by
   induction u using WithoutSerre.induction generalizing v with
   | algebraMap' c => simp [Algebra.algebraMap_eq_smul_one]
-  | e i => simpa using LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
-      (φ := triangularMap D q ∘ₗ _) (ψ := LinearMap.mulLeft K _ ∘ₗ triangularMap D q)
-      (triangularMap_triangularRep_generator hq (.e i))) v
-  | f j => simpa using LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
-      (φ := triangularMap D q ∘ₗ _) (ψ := LinearMap.mulLeft K _ ∘ₗ triangularMap D q)
-      (triangularMap_triangularRep_generator hq (.f j))) v
-  | k y => simpa using LinearMap.congr_fun (AddMonoidAlgebra.ext_threefold'
-      (φ := triangularMap D q ∘ₗ _) (ψ := LinearMap.mulLeft K _ ∘ₗ triangularMap D q)
-      (triangularMap_triangularRep_generator hq (.k y))) v
+  | e i => simpa using triangularMap_triangularRep_generator hq (.e i) v
+  | f j => simpa using triangularMap_triangularRep_generator hq (.f j) v
+  | k y => simpa using triangularMap_triangularRep_generator hq (.k y) v
   | add a b ha hb => simp [ha, hb, add_mul]
   | mul a b ha hb => rw [map_mul, mul_apply_eq_comp, ha, hb, mul_assoc]
 
@@ -410,13 +416,6 @@ theorem triangularEquiv_symm_apply [DecidableEq ι] (hq : q ≠ 0) (u : WithoutS
   rw [LinearEquiv.symm_apply_eq, triangularEquiv_apply, triangularMap_triangularRep,
     triangularMap_tmul]
   simp
-
-/-- The augmentation `K[Y] → K`, `e_y ↦ 1`. -/
-private def torusAugmentation : AddMonoidAlgebra K Y →ₗ[K] K :=
-  (AddMonoidAlgebra.lift K K Y (1 : Multiplicative Y →* K)).toLinearMap
-
-private theorem torusAugmentation_one : torusAugmentation (Y := Y) (1 : AddMonoidAlgebra K Y) = 1 :=
-  map_one (AddMonoidAlgebra.lift K K Y (1 : Multiplicative Y →* K))
 
 /-- At `q = 0` the assignment `Eᵢ, Fᵢ ↦ 0`, `K_y ↦ e_y` defines a representation of `U'` on
 `K[Y]` by left multiplication. -/
@@ -461,24 +460,28 @@ theorem negativeAlgHom_injective (hq : q ≠ 0) : Function.Injective (negativeAl
   let π : TriangularModule K ι Y →ₗ[K] FreeAlgebra K ι :=
     (TensorProduct.rid K _).toLinearMap ∘ₗ
       LinearMap.lTensor _ ((TensorProduct.lid K K).toLinearMap ∘ₗ
-        TensorProduct.map torusAugmentation FreeAlgebra.algebraMapInv.toLinearMap)
+        TensorProduct.map (Coalgebra.counit : AddMonoidAlgebra K Y →ₗ[K] K)
+          FreeAlgebra.algebraMapInv.toLinearMap)
   have key (x : FreeAlgebra K ι) : negativeAlgHom D q x = triangularMap D q (x ⊗ₜ (1 ⊗ₜ 1)) := by
     simp
   intro x x' h
   rw [key, key] at h
-  simpa [π, torusAugmentation_one] using congrArg π ((triangularMap_bijective hq).1 h)
+  simpa [π, AddMonoidAlgebra.one_def, AddMonoidAlgebra.counit_single] using
+    congrArg π ((triangularMap_bijective hq).1 h)
 
 /-- For `q ≠ 0`, the `Eᵢ` generate a copy of the free algebra: `T → U'`, `θᵢ ↦ Eᵢ`, is
 injective. -/
 theorem positiveAlgHom_injective (hq : q ≠ 0) : Function.Injective (positiveAlgHom D q) := by
   let π : TriangularModule K ι Y →ₗ[K] FreeAlgebra K ι :=
     (TensorProduct.lid K _).toLinearMap ∘ₗ TensorProduct.map FreeAlgebra.algebraMapInv.toLinearMap
-      ((TensorProduct.lid K _).toLinearMap ∘ₗ LinearMap.rTensor _ torusAugmentation)
+      ((TensorProduct.lid K _).toLinearMap ∘ₗ
+        LinearMap.rTensor _ (Coalgebra.counit : AddMonoidAlgebra K Y →ₗ[K] K))
   have key (z : FreeAlgebra K ι) : positiveAlgHom D q z = triangularMap D q (1 ⊗ₜ (1 ⊗ₜ z)) := by
     simp
   intro z z' h
   rw [key, key] at h
-  simpa [π, torusAugmentation_one] using congrArg π ((triangularMap_bijective hq).1 h)
+  simpa [π, AddMonoidAlgebra.one_def, AddMonoidAlgebra.counit_single] using
+    congrArg π ((triangularMap_bijective hq).1 h)
 
 end WithoutSerre
 

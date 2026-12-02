@@ -16,7 +16,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 Given a symmetrizable Cartan datum `D : CartanDatum ι X Y` and `q` in a field `K`, this file defines
 the algebra `U' = QuantizedEnvelopingAlgebra.WithoutSerre D q` with generators `Eᵢ`, `Fᵢ` (`i : ι`)
-and `K_y` (`y : Y`) subject only to the torus and mixed relations (Lusztig's `U` with a tilde):
+and `K_y` (`y : Y`) subject only to the torus and mixed relations (Lusztig's `'U`, §3.1.1):
 * `K_0 = 1` and `K_y K_z = K_(y + z)`;
 * `K_y Eᵢ K_(-y) = q^⟨αᵢ, y⟩ Eᵢ` and `K_y Fᵢ K_(-y) = q^(-⟨αᵢ, y⟩) Fᵢ`;
 * `Eᵢ Fⱼ - Fⱼ Eᵢ = δᵢⱼ (Kᵢ - Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)` with `qᵢ = q^(dᵢ)` and `Kᵢ = K_(dᵢ hᵢ)`.
