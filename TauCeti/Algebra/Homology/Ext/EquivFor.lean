@@ -54,6 +54,12 @@ variable {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜] (F : �
 def IsExtEquivFor {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
   ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n))
 
+/-- A morphism is an equivalence for `F` iff precomposition with it is bijective on `Extⁿ(-, F)`
+for every `n`. -/
+lemma isExtEquivFor_iff {X X' : 𝒜} (α : X' ⟶ X) :
+    IsExtEquivFor F α ↔ ∀ n : ℕ, Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
+  Iff.rfl
+
 variable {F} {X X' X'' : 𝒜}
 
 /-- An isomorphism is an equivalence for every coefficient object. -/
