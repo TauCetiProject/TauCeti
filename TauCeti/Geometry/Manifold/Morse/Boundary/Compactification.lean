@@ -379,7 +379,7 @@ theorem exists_nhds_homeomorph_of_mem_morseTrajectoryPairs {p r : M}
   obtain ⟨L, hL, C, -, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hpr
     ⟨w.1, hwP.1, hwP.2.1⟩
   let _ := C
-  exact exists_nhds_homeomorph_of_isOpen_preimage_val (F := L)
+  exact exists_nhds_homeomorph_of_isOpen_preimage_val (F := L) subset_closure
     (h.isOpen_preimage_val_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap) (by omega) Φ hw hwP
 
 include h hf in

@@ -157,6 +157,16 @@ theorem pointStabilizationDomain_swap (z : Basepoint) :
     H.swap.pointStabilizationDomain z = -H.pointStabilizationDomain z := by
   simp [pointStabilizationDomain_def]
 
+/-- **The point-stabilization domains of a subfamily of the basepoints.** Keeping only the
+basepoints `ι i` of a diagram, by moving its basepoints along the identity relabelling of the
+regions, does not change the point-stabilization domains of the kept basepoints. -/
+@[simp]
+theorem pointStabilizationDomain_mapRegion_id {Basepoint' : Type*} (ι : Basepoint' → Basepoint)
+    (i : Basepoint') :
+    (H.mapRegion Function.surjective_id (H.basepoint ∘ ι)).pointStabilizationDomain i =
+      H.pointStabilizationDomain (ι i) := by
+  simp [pointStabilizationDomain_def]
+
 /-- The `α`-boundary of a point-stabilization domain is a combination of whole `α`-curves. -/
 @[simp]
 theorem alphaArcBoundary_alphaBoundary_pointStabilizationDomain (z : Basepoint) :

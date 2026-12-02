@@ -37,6 +37,11 @@ those smooth maps into a little Hölder space sends all of `h^{k,α}` there.
 * `HolderWith.memLittleHolder`: a function that is Hölder of a larger exponent `β > α` is little
   `α`-Hölder; in particular so is every Lipschitz function when `α < 1`
   (`LipschitzWith.memLittleHolder`).
+* `TauCeti.memLittleHolder_iteratedFDeriv_sum_comp_left`: finite sums of linear images of maps
+  with little Hölder `n`-th derivative on a set have little Hölder `n`-th derivative there.
+* `IsCompact.memLittleHolder_domRestrict`: small-scale Hölder bounds near the points of a compact
+  set glue into a uniform one, so a function little Hölder on a neighbourhood of every point of a
+  compact set `K` is little Hölder on `K`.
 * `TauCeti.HolderSpace.isClosed_littleHolder`: the little Hölder space is closed in the
   supremum-plus-Hölder norm.
 * `TauCeti.HolderSpace.exists_contDiff_lipschitzWith_norm_sub_lt` and
@@ -166,6 +171,45 @@ theorem memLittleHolder_const [PseudoMetricSpace Y] {α : ℝ≥0} (c : Y) :
     MemLittleHolder α (fun _ : X ↦ c) :=
   fun ε _ ↦ ⟨1, one_pos, fun x y _ ↦ by rw [dist_self]; positivity⟩
 
+/-- Restricting a function that is little Hölder on a set to a smaller set keeps it little
+Hölder. -/
+theorem MemLittleHolder.domRestrict_of_subset [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y}
+    {s t : Set X} (hf : MemLittleHolder α (t.domRestrict f)) (hst : s ⊆ t) :
+    MemLittleHolder α (s.domRestrict f) :=
+  hf.comp_lipschitzWith (e := Set.inclusion hst) (K := 1)
+    (LipschitzWith.of_dist_le_mul fun _ _ ↦ by simp [Subtype.dist_eq])
+
+/-- **Gluing small-scale Hölder bounds over a compact set.** If a function is little `α`-Hölder on
+a neighbourhood of every point of a compact set `K`, then it is little `α`-Hölder on every subset
+of `K`: the scale below which its `α`-Hölder quotients are at most `ε` can be chosen uniformly. -/
+theorem _root_.IsCompact.memLittleHolder_domRestrict [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y}
+    {K s : Set X} (hK : IsCompact K) (hsK : s ⊆ K)
+    (h : ∀ x ∈ K, ∃ N ∈ 𝓝 x, MemLittleHolder α (N.domRestrict f)) :
+    MemLittleHolder α (s.domRestrict f) := by
+  choose! N hN hNf using h
+  choose! r hr hrN using fun x hx ↦ Metric.mem_nhds_iff.1 (hN x hx)
+  -- Finitely many balls of half the radius cover `K`.
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover (fun x ↦ ball x (r x / 2))
+    fun x hx ↦ ball_mem_nhds x (half_pos (hr x hx))
+  intro ε hε
+  choose! δ hδ hδf using fun x hx ↦ hNf x hx ε hε
+  -- A scale below `δ x` and `r x / 2` for the finitely many centres `x`.
+  obtain ⟨η, hηt, hη⟩ := ((Finset.eventually_all t).2 fun x hx ↦
+    (eventually_le_nhds (lt_min (hδ x (htK x hx)) (half_pos (hr x (htK x hx))))).filter_mono
+      nhdsWithin_le_nhds).and (self_mem_nhdsWithin : ∀ᶠ η in 𝓝[>] (0 : ℝ), 0 < η) |>.exists
+  refine ⟨η, hη, fun a b hab ↦ ?_⟩
+  obtain ⟨x, hxt, hax⟩ := mem_iUnion₂.1 (hKt (hsK a.property))
+  have hx := htK x hxt
+  have hηx := hηt x hxt
+  rw [Subtype.dist_eq] at hab
+  have hxa : dist (a : X) x < r x / 2 := hax
+  have ha : (a : X) ∈ N x := hrN x hx (ball_subset_ball (half_le_self (hr x hx).le) hax)
+  have hb : (b : X) ∈ N x := hrN x hx <| by
+    rw [mem_ball]
+    linarith [dist_triangle (b : X) a x, dist_comm (a : X) b, min_le_right (δ x) (r x / 2)]
+  exact hδf x hx ⟨a, ha⟩ ⟨b, hb⟩
+    (by rw [Subtype.dist_eq]; exact hab.trans_le (hηx.trans (min_le_left _ _)))
+
 variable [SeminormedAddCommGroup Y] {α : ℝ≥0} {f g : X → Y}
 
 /-- The zero function is little Hölder. -/
@@ -208,6 +252,30 @@ theorem memLittleHolder_iteratedFDeriv_zero_iff {𝕜 E F : Type*} [Nontrivially
     MemLittleHolder α (iteratedFDeriv 𝕜 0 f) ↔ MemLittleHolder α f := by
   simp only [memLittleHolder_iff, iteratedFDeriv_zero_eq_comp, Function.comp_apply,
     LinearIsometryEquiv.dist_map]
+
+/-- **Little Hölder derivatives of a sum of linear images, on any set.** If each `g l` is `Cⁿ` at
+every point of `s` and its `n`-th derivative is little `α`-Hölder on `s`, then so is the `n`-th
+derivative of `x ↦ ∑ l, A l (g l x)` for continuous linear maps `A l`. The set `s` need not be
+open. -/
+theorem memLittleHolder_iteratedFDeriv_sum_comp_left {ι E Y Z : Type*} [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] {α : ℝ≥0} {n : ℕ} (A : ι → Y →L[ℝ] Z)
+    {g : ι → E → Y} {s : Set E} (hg : ∀ l, ∀ z ∈ s, ContDiffAt ℝ n (g l) z)
+    (h : ∀ l, MemLittleHolder α (s.domRestrict (iteratedFDeriv ℝ n (g l)))) :
+    MemLittleHolder α (s.domRestrict (iteratedFDeriv ℝ n fun x ↦ ∑ l, A l (g l x))) := by
+  set L : ι → (ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E) Y →L[ℝ]
+      ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E) Z) :=
+    fun l ↦ ContinuousLinearMap.compContinuousMultilinearMapL ℝ _ Y Z (A l)
+  have hD : s.domRestrict (iteratedFDeriv ℝ n fun x ↦ ∑ l, A l (g l x)) =
+      ∑ l, fun z : s ↦ L l (s.domRestrict (iteratedFDeriv ℝ n (g l)) z) := by
+    ext1 z
+    rw [Set.domRestrict_apply, iteratedFDeriv_fun_sum_apply (f := fun l x ↦ A l (g l x))
+      fun l _ ↦ (A l).contDiff.contDiffAt.comp (z : E) (hg l z z.property), Finset.sum_apply]
+    exact Finset.sum_congr rfl fun l _ ↦
+      (A l).iteratedFDeriv_comp_left (hg l z z.property) le_rfl
+  rw [hD]
+  exact Finset.sum_induction _ (MemLittleHolder α) (fun _ _ ↦ MemLittleHolder.add)
+    memLittleHolder_zero fun l _ ↦ (L l).lipschitzWith.comp_memLittleHolder (h l)
 
 end Predicate
 
