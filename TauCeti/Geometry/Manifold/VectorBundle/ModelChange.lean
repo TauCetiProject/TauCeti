@@ -40,6 +40,4 @@ base is a diffeomorphism between the two models. -/
 instance ContMDiffVectorBundle.transContinuousLinearEquiv [h : ContMDiffVectorBundle n F V I] :
     ContMDiffVectorBundle n F V (I.transContinuousLinearEquiv e) where
   contMDiffOn_coordChangeL t t' _ _ :=
-    (h.contMDiffOn_coordChangeL t t').comp
-      (e.toTransContinuousLinearEquiv (n := n) I M).symm.contMDiff.contMDiffOn
-      fun _ hx ↦ hx
+    e.contMDiffOn_transContinuousLinearEquiv_left.2 (h.contMDiffOn_coordChangeL t t')

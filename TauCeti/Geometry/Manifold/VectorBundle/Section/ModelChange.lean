@@ -54,9 +54,8 @@ with the same values. -/
 def ofTransContinuousLinearEquiv :
     Cₛ^n⟮I.transContinuousLinearEquiv e; F, V⟯ →ₗ[ℝ] Cₛ^n⟮I; F, V⟯ where
   toFun s := ⟨s, fun x ↦ (Bundle.contMDiffAt_section_iff x).2 <|
-    ContMDiffAt.comp (g := fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x
-      ((Bundle.contMDiffAt_section_iff x).1 (s.contMDiff x))
-      ((e.toTransContinuousLinearEquiv (n := n) I M).contMDiff x)⟩
+    e.contMDiffAt_transContinuousLinearEquiv_left.1
+      ((Bundle.contMDiffAt_section_iff x).1 (s.contMDiff x))⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
