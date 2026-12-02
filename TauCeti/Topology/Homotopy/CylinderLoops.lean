@@ -18,9 +18,8 @@ positive end, the input of a Floer cylinder, to the negative end, its output. A 
 cylinder `u(s, t) = γ(t)` sweeps out the constant homotopy
 (`TauCeti.cylinderLoopHomotopy_eq_refl`).
 
-On a compact `M`, convergence of the loops in `C(I, M)` is uniform convergence after an injective
-continuous map `e : M → F` into a Hausdorff uniform space
-(`TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`).
+Convergence of the loops in `C(I, M)` is uniform convergence after an inducing map `e : M → F`
+into a uniform space (`TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`).
 
 ## Main definitions
 
@@ -30,8 +29,8 @@ continuous map `e : M → F` into a Hausdorff uniform space
 
 ## Main results
 
-* `TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`: on a compact space, uniform convergence of
-  the loops after an injective continuous map is convergence in `C(I, M)`.
+* `TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`: uniform convergence of the loops after an
+  inducing map into a uniform space is convergence in `C(I, M)`.
 * `TauCeti.cylinderLoopHomotopy_eq_refl`: a stationary cylinder sweeps out the constant homotopy.
 -/
 
@@ -63,17 +62,16 @@ theorem cylinderLoops_apply_zero_eq_apply_one (hu : Continuous u)
     cylinderLoops u hu s 0 = cylinderLoops u hu s 1 := by
   simpa using hper s
 
-/-- **Convergence of the loops of a cylinder on a compact space.** On a compact space `M`, if the
-loops `t ↦ u(s, t)` converge along a filter `l` to a curve `x` uniformly after an injective
-continuous map `e` into a Hausdorff uniform space, then they converge along `l` in `C(I, M)` to
-every loop `γ` that agrees with `x` on the unit interval. -/
-theorem tendsto_cylinderLoops_of_tendstoUniformly [CompactSpace M] {F : Type*} [UniformSpace F]
-    [T2Space F] {e : M → F} (he : Continuous e) (he_inj : Function.Injective e)
-    (hu : Continuous u) {l : Filter ℝ} {x : ℝ → M} {γ : C(unitInterval, M)}
+/-- **Convergence of the loops of a cylinder through an inducing map.** If the loops
+`t ↦ u(s, t)` converge along a filter `l` to a curve `x` uniformly after an inducing map `e` into a
+uniform space, then they converge along `l` in `C(I, M)` to every loop `γ` that agrees with `x` on
+the unit interval. -/
+theorem tendsto_cylinderLoops_of_tendstoUniformly {F : Type*} [UniformSpace F] {e : M → F}
+    (he : IsInducing e) (hu : Continuous u) {l : Filter ℝ} {x : ℝ → M} {γ : C(unitInterval, M)}
     (hγ : ∀ t : unitInterval, γ t = x t)
     (hconv : TendstoUniformly (fun s (t : ℝ) => e (u (s, t))) (e ∘ x) l) :
     Tendsto (cylinderLoops u hu) l (𝓝 γ) := by
-  rw [ContinuousMap.tendsto_iff_tendstoUniformly_comp he he_inj]
+  rw [ContinuousMap.tendsto_iff_tendstoUniformly_comp he]
   have hγe : e ∘ γ = (e ∘ x) ∘ fun t : unitInterval => (t : ℝ) :=
     funext fun t => by simp [hγ]
   rw [hγe]

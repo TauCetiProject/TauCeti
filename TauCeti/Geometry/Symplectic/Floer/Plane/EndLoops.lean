@@ -19,9 +19,9 @@ cylinder (`TauCeti.Floer.PSSPlane.endLoops_eq_cylinderLoops`), so they are close
 convergence lemmas for the loops of a cylinder apply to them. As `s → -∞` they shrink to the
 constant loop at the pole `v 0` (`TauCeti.Floer.PSSPlane.tendsto_endLoops_atBot`).
 
-The convergence of the loops is taken in the compact-open topology of `C(I, M)`. On a compact `M`,
-uniform convergence along the whole end `s → ∞` after an injective continuous map `e : M → F` into
-a Hausdorff uniform space, such as the Whitney embedding of a closed manifold, implies it
+The convergence of the loops is taken in the compact-open topology of `C(I, M)`. Uniform
+convergence along the whole end `s → ∞` after an inducing map `e : M → F` into a uniform space,
+such as the Whitney embedding of a manifold, implies it
 (`TauCeti.Floer.PSSPlane.tendsto_endLoops_atTop_of_tendstoUniformly`).
 
 ## Main definitions
@@ -32,8 +32,8 @@ a Hausdorff uniform space, such as the Whitney embedding of a closed manifold, i
 
 * `TauCeti.Floer.PSSPlane.endLoops_eq_cylinderLoops`: they are the loops of a map of the cylinder.
 * `TauCeti.Floer.PSSPlane.tendsto_endLoops_atBot`: the loops of a plane shrink to its pole.
-* `TauCeti.Floer.PSSPlane.tendsto_endLoops_atTop_of_tendstoUniformly`: on a compact space, uniform
-  convergence of the loops after an injective continuous map is convergence in `C(I, M)`.
+* `TauCeti.Floer.PSSPlane.tendsto_endLoops_atTop_of_tendstoUniformly`: uniform convergence of the
+  loops after an inducing map into a uniform space is convergence in `C(I, M)`.
 -/
 
 public section
@@ -110,19 +110,18 @@ theorem tendsto_endLoops_atBot (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Conti
   rw [hw, ← h0]
   exact ((ContinuousMap.continuous_postcomp w).tendsto _).comp hL
 
-/-- **Convergence of the loops of a plane on a compact space.** On a compact space `M`, if the
-loops of `v` along the end of the PSS plane `p` converge along the whole end `s → ∞` to a curve
-`x`, uniformly after an injective continuous map `e` into a Hausdorff uniform space, then they
-converge in `C(I, M)` to every loop `γ` that agrees with `x` on the unit interval. This is
-`TauCeti.tendsto_cylinderLoops_of_tendstoUniformly` for the map `(s, t) ↦ v(φ(εs + it))` of the
-cylinder. -/
-theorem tendsto_endLoops_atTop_of_tendstoUniformly [CompactSpace M] {F : Type*} [UniformSpace F]
-    [T2Space F] {e : M → F} (he : Continuous e) (he_inj : Function.Injective e) (p : PSSPlane)
-    (v : ℝ × ℝ → M) (hv : Continuous v) {x : ℝ → M} {γ : C(unitInterval, M)}
+/-- **Convergence of the loops of a plane through an inducing map.** If the loops of `v` along
+the end of the PSS plane `p` converge along the whole end `s → ∞` to a curve `x`, uniformly after
+an inducing map `e` into a uniform space, then they converge in `C(I, M)` to every loop `γ` that
+agrees with `x` on the unit interval. This is `TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`
+for the map `(s, t) ↦ v(φ(εs + it))` of the cylinder. -/
+theorem tendsto_endLoops_atTop_of_tendstoUniformly {F : Type*} [UniformSpace F] {e : M → F}
+    (he : IsInducing e) (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v) {x : ℝ → M}
+    {γ : C(unitInterval, M)}
     (hγ : ∀ t : unitInterval, γ t = x t)
     (hconv : TendstoUniformly (fun s (t : ℝ) => e (v (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * s) + ↑t * Complex.I))))) (e ∘ x) atTop) :
     Tendsto (p.endLoops v hv) atTop (𝓝 γ) :=
-  tendsto_cylinderLoops_of_tendstoUniformly he he_inj _ hγ hconv
+  tendsto_cylinderLoops_of_tendstoUniformly he _ hγ hconv
 
 end TauCeti.Floer.PSSPlane

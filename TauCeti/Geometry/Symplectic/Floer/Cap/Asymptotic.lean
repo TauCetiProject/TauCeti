@@ -44,9 +44,9 @@ orbits.
   A stationary cylinder `u(s, t) = x(t)` lifts every cap class to itself, so its class relative to
   matched caps is `0` (`TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_zero`).
 
-The convergence of the loops is taken in the compact-open topology of `C(I, M)`. On a compact `M`,
-uniform convergence after an injective continuous map `e : M → F` into a Hausdorff uniform space,
-such as the Whitney embedding of a closed manifold, implies it
+The convergence of the loops is taken in the compact-open topology of `C(I, M)`. Uniform
+convergence after an inducing map `e : M → F` into a uniform space, such as the Whitney embedding
+of a manifold, implies it
 (`TauCeti.Floer.PSSPlane.tendsto_endLoops_atTop_of_tendstoUniformly`, and
 `TauCeti.tendsto_cylinderLoops_of_tendstoUniformly` for cylinders). These lemmas take uniform
 convergence along the whole end as a hypothesis.
