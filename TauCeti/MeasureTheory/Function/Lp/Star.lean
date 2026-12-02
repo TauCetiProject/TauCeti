@@ -27,10 +27,12 @@ scalar inclusion identify `selfAdjoint (Lp 𝕜 p μ)` `ℝ`-linearly and isomet
 (`MeasureTheory.Lp.selfAdjointLinearIsometryEquiv`).
 `star` (`MeasureTheory.Lp.star_eq_self_of_ae_eq_ofReal`).
 
-In addition, over any normed field `𝕜` with a norm-preserving additive star involution and a normed
-`𝕜`-space `E`, pointwise scalar multiplication by `star ∘ f` preserves `MemLp` membership whenever
-`u : α → E` is almost-everywhere strongly measurable, without requiring any measurability
-hypothesis on `f` (`MeasureTheory.memLp_star_smul_of_memLp`, `MeasureTheory.memLp_star_smul_iff`).
+In addition, over any seminormed ring `𝕜` with a norm-preserving additive star involution, acting
+on a seminormed `𝕜`-module `E` with `‖c • x‖ = ‖c‖ * ‖x‖` (for instance a normed space over a
+normed field, or a quaternionic module), pointwise scalar multiplication by `star ∘ f` preserves
+`MemLp` membership whenever `u : α → E` is almost-everywhere strongly measurable, without requiring
+any measurability hypothesis on `f` (`MeasureTheory.memLp_star_smul_of_memLp`,
+`MeasureTheory.memLp_star_smul_iff`).
 -/
 
 public section
@@ -158,23 +160,25 @@ namespace MeasureTheory
 
 section StarSMul
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {α : Type*} [MeasurableSpace α] {μ : Measure α}
+variable {𝕜 E : Type*} [SeminormedRing 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
+  [SeminormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E] {α : Type*} [MeasurableSpace α]
+  {μ : Measure α}
 
-/-- Over a normed field `𝕜` with a norm-preserving additive star involution, if `u : α → E` is
-almost-everywhere strongly measurable and `t ↦ f t • u t` belongs to `MemLp · p μ`, then
-`t ↦ star (f t) • u t` also belongs to `MemLp · p μ` (with no measurability hypothesis on `f`). -/
+/-- Over a seminormed ring `𝕜` with a norm-preserving additive star involution, acting on a
+seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `u : α → E` is almost-everywhere strongly
+measurable and `t ↦ f t • u t` belongs to `MemLp · p μ`, then `t ↦ star (f t) • u t` also belongs
+to `MemLp · p μ` (with no measurability hypothesis on `f`). -/
 theorem memLp_star_smul_of_memLp {p : ℝ≥0∞} {f : α → 𝕜} {u : α → E}
     (hu : AEStronglyMeasurable u μ) (hfu : MemLp (fun t ↦ f t • u t) p μ) :
-    MemLp (fun t ↦ star (f t) • u t) p μ := by
-  refine hfu.of_le_mul (c := 1)
+    MemLp (fun t ↦ star (f t) • u t) p μ :=
+  hfu.congr_eNorm
     (aestronglyMeasurable_star_smul_of_aestronglyMeasurable hu hfu.aestronglyMeasurable)
-    (Filter.Eventually.of_forall fun t ↦ ?_)
-  rw [one_mul, norm_smul, norm_smul, norm_star]
+    (Filter.Eventually.of_forall fun t ↦ by simp only [eNorm_eq_nnNorm, nnNorm_smul, nnNorm_star])
 
-/-- Over a normed field `𝕜` with a norm-preserving additive star involution, for an
-almost-everywhere strongly measurable vector function `u : α → E`, `t ↦ star (f t) • u t`
-belongs to `MemLp · p μ` if and only if `t ↦ f t • u t` does. -/
+/-- Over a seminormed ring `𝕜` with a norm-preserving additive star involution, acting on a
+seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, for an almost-everywhere strongly measurable
+vector function `u : α → E`, `t ↦ star (f t) • u t` belongs to `MemLp · p μ` if and only if
+`t ↦ f t • u t` does. -/
 theorem memLp_star_smul_iff {p : ℝ≥0∞} {f : α → 𝕜} {u : α → E}
     (hu : AEStronglyMeasurable u μ) :
     MemLp (fun t ↦ star (f t) • u t) p μ ↔ MemLp (fun t ↦ f t • u t) p μ :=

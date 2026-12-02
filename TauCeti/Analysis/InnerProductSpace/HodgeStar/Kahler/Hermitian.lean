@@ -61,6 +61,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `hermitianForm_apply_self`: `B(v, v) = F(v, J v)`.
 * `hermitianForm_kahlerForm`: the Hermitian part of `ω` is the inner product.
 * `continuousHermitianForm_apply`: the continuous trilinear map evaluates to `B(v, w)`.
+* `continuousOn_hermitianForm_apply`, `contDiffAt_hermitianForm_apply`: `y ↦ B_y(v y, w y)` is
+  continuous, respectively `Cⁿ`, along continuous, respectively `Cⁿ`, fields `F`, `v` and `w`.
 * `twoVectorContraction_apply_apply_of_lieMap_eq_zero`, `hermitianForm_apply_of_lieMap_eq_zero`:
   for an orthogonal `J` and a `J`-invariant `η`, the contraction by `η` commutes with `J` and
   `B(v, w) = η(v, J w)`.
@@ -144,6 +146,24 @@ def continuousHermitianForm (J : AlmostComplexStructure V) :
 theorem continuousHermitianForm_apply (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 V) (v w : V) :
     J.continuousHermitianForm F v w = J.hermitianForm F v w := by
   simp [continuousHermitianForm]
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is continuous on `s` when `F`, `v` and `w` are. -/
+theorem continuousOn_hermitianForm_apply {X : Type*} [TopologicalSpace X]
+    (J : AlmostComplexStructure V) {s : Set X} {F : X → ⋀[ℝ]^2 V} {v w : X → V}
+    (hF : ContinuousOn F s) (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun y ↦ J.hermitianForm (F y) (v y) (w y)) s := by
+  simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn hF).clm_apply hv).clm_apply
+    hw
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is `Cⁿ` at `x` when `F`, `v` and `w` are. -/
+theorem contDiffAt_hermitianForm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (J : AlmostComplexStructure V) {F : X → ⋀[ℝ]^2 V} {v w : X → V} {x : X} {n : WithTop ℕ∞}
+    (hF : ContDiffAt ℝ n F x) (hv : ContDiffAt ℝ n v x) (hw : ContDiffAt ℝ n w x) :
+    ContDiffAt ℝ n (fun y ↦ J.hermitianForm (F y) (v y) (w y)) x := by
+  simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x hF).clm_apply hv).clm_apply
+    hw
 
 /-- **The Hermitian part of the Kähler form is the metric**: for an orthogonal `J`,
 `ω(v, J w) = ⟪v, w⟫`. -/

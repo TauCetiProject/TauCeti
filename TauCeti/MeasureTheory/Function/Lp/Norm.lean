@@ -121,6 +121,8 @@ bounds.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
   finite measure space, a family in `Lᵖ` (`1 ≤ p`) with a uniform almost-everywhere pointwise norm
   bound has bounded range.
+* `MeasureTheory.setIntegral_norm_indicator_pow`: `∫_t ‖1_s g‖ᵖ = ∫_{t ∩ s} ‖g‖ᵖ` for a
+  measurable set `s` and `p ≠ 0`.
 * `MeasureTheory.MemLp.norm_toLp_le_measureReal_rpow_mul`: on a set `s` of finite measure, a
   function bounded by `M` has `Lᵖ(s)` norm at most `μ(s)^{1/p} M`, `1 ≤ p < ∞`.
 * `MeasureTheory.memLp_and_eLpNorm_le_of_norm_le_add`: a function vanishing off a measurable set
@@ -808,6 +810,15 @@ theorem MemLp.monotoneOn_setIntegral_ball_inter_norm_sq [PseudoMetricSpace X] {U
       ((Metric.ball_subset_ball ht).trans hball)) le_rfl)).integrable_norm_pow two_ne_zero)
     (ae_of_all _ fun _ => by positivity)
     (Set.inter_subset_inter_left _ (Metric.ball_subset_ball hst)).eventuallySubset
+
+/-- The integral over `t` of a positive power of the norm of `1_s g` is the integral of the
+same power of `‖g‖` over `t ∩ s`. -/
+theorem setIntegral_norm_indicator_pow (hs : MeasurableSet s) (g : X → F) {p : ℕ} (hp : p ≠ 0) :
+    ∫ x in t, ‖s.indicator g x‖ ^ p ∂μ = ∫ x in t ∩ s, ‖g x‖ ^ p ∂μ := by
+  rw [← setIntegral_indicator hs]
+  congr 1
+  ext x
+  by_cases hx : x ∈ s <;> simp [hx, hp]
 
 /-- On a set `s` of finite measure, a function in `Lᵖ(s)`, `1 ≤ p < ∞`, bounded almost
 everywhere on `s` by `M` has `Lᵖ(s)` norm at most `μ(s)^{1/p} M`. Unlike
