@@ -72,14 +72,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {q q₁ p₁ r r₁ r₁' : ℝ≥0∞}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The endpoint condition `n ≥ 3` in terms of the decay rate `n / 2`. -/
-private theorem one_lt_half_finrank_of_eq_two (hn : q = 2 → 2 < Module.finrank ℝ E) :
-    q = 2 → 1 < (Module.finrank ℝ E : ℝ) / 2 :=
-  fun h ↦ by
-    have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn h
-    linarith
-
 /-- **The Strichartz estimate for the Schrödinger equation** at every admissible pair, in every
 dimension `n ≥ 1`: `2 ≤ q ≤ ∞` and `2 / q + n / r = n / 2`, with `n ≥ 3` when `q = 2`. There is `C`
 such that for every `f ∈ L²(E)`,
