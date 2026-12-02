@@ -52,14 +52,16 @@ instance : CategoryStruct WalkingAdjunction where
   comp p q := p.comp q
 
 /-- The source of the generating left adjoint. -/
-@[expose]
+-- The named objects compute when defining maps from the two-object generating quiver.
+@[expose, implicit_reducible]
 def plus : WalkingAdjunction := Obj.plus
 
 /-- The target of the generating left adjoint. -/
-@[expose]
+@[expose, implicit_reducible]
 def minus : WalkingAdjunction := Obj.minus
 
 /-- The generating left adjoint, as a singleton path. -/
+-- Singleton computations are needed by the free-path extension of a generator map.
 @[expose]
 def f : plus ⟶ minus := Path.nil.cons Arrow.f
 
@@ -152,8 +154,8 @@ instance homCategory (a b : WalkingAdjunction) : Category (a ⟶ b) where
   comp_id := by rintro p q ⟨α⟩; exact Quot.sound (Rel.comp_id α)
   assoc := by rintro p q r s ⟨α⟩ ⟨β⟩ ⟨γ⟩; exact Quot.sound (Rel.assoc α β γ)
 
-/-- The cell denoted by a formal expression. The quotient constructor computes when
-interpreting operations on formal cells. -/
+/-- The cell denoted by a formal expression. -/
+-- Expose the quotient constructor so interpretations can compute on formal cells.
 @[expose]
 def Raw.mk {a b : WalkingAdjunction} {p q : a ⟶ b} (α : Raw p q) : p ⟶ q :=
   Quot.mk Rel α

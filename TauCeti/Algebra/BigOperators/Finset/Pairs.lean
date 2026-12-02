@@ -80,6 +80,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 * `TauCeti.sum_sum_Ioi_append_of_mul`: the same for a pairing turning products into sums.
 * `TauCeti.prod_prod_Ioi_scale`: scaling all entries of a pair product for a symmetric
   bimultiplicative pairing.
+* `TauCeti.finStrictUpperSuccEquiv`: splits the strictly upper positions into the first row
+  and the trailing strictly upper positions.
 * `TauCeti.strictUpperEquivNat`: the column-order enumeration `StrictUpper ≃ ℕ`, sending `(i, j)`
   to `j.choose 2 + i`; its restriction `TauCeti.finStrictUpperEquiv` to `FinStrictUpper n` has
   range `Fin (n.choose 2)`, so `FinStrictUpper n` has `n.choose 2` elements
@@ -161,6 +163,45 @@ open Finset
 
 /-- Strictly increasing pairs of indices in `Fin n`. -/
 abbrev FinStrictUpper (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
+
+/-- The strictly upper positions in size `n + 1` consist of the first row off the diagonal
+and the strictly upper positions in the trailing block. -/
+noncomputable def finStrictUpperSuccEquiv (n : ℕ) :
+    Fin n ⊕ FinStrictUpper n ≃ FinStrictUpper (n + 1) :=
+  Equiv.ofBijective
+    (Sum.elim (fun j ↦ ⟨(0, j.succ), Fin.succ_pos j⟩)
+      (fun p ↦ ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩))
+    (by
+      constructor
+      · intro x y h
+        have h₁ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.1) h
+        have h₂ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.2) h
+        cases x <;> cases y
+        · exact congrArg Sum.inl (Fin.succ_inj.mp h₂)
+        · exact ((Fin.succ_pos _).ne' h₁.symm).elim
+        · exact ((Fin.succ_pos _).ne' h₁).elim
+        · exact congrArg Sum.inr (Subtype.ext (Prod.ext (Fin.succ_inj.mp h₁) (Fin.succ_inj.mp h₂)))
+      · rintro ⟨⟨i, j⟩, h⟩
+        induction i using Fin.cases with
+        | zero =>
+          induction j using Fin.cases with
+          | zero => exact (lt_irrefl _ h).elim
+          | succ j => exact ⟨Sum.inl j, rfl⟩
+        | succ i =>
+          induction j using Fin.cases with
+          | zero => exact (Fin.not_lt_zero _ h).elim
+          | succ j => exact ⟨Sum.inr ⟨(i, j), Fin.succ_lt_succ_iff.mp h⟩, rfl⟩)
+
+@[simp]
+theorem finStrictUpperSuccEquiv_inl {n : ℕ} (j : Fin n) :
+    finStrictUpperSuccEquiv n (.inl j) = ⟨(0, j.succ), Fin.succ_pos j⟩ :=
+  (rfl)
+
+@[simp]
+theorem finStrictUpperSuccEquiv_inr {n : ℕ} (p : FinStrictUpper n) :
+    finStrictUpperSuccEquiv n (.inr p) =
+      ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩ :=
+  (rfl)
 
 /-- A sum over bounded pairs of indices of total degree less than the bound equals the
 antidiagonal sum, provided the summands agree under the natural-index coercions. -/
