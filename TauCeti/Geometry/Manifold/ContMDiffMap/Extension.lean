@@ -39,9 +39,10 @@ any set closed in the ambient real space and contained in the domain.
 A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one exactly on the
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
-On a Hausdorff sigma-compact `C^n` manifold with finite-dimensional real model, a sequence whose
-regularity holds eventually near each compact set admits compactly supported global `C^n`
-representatives agreeing with the original maps near each compact set on a tail
+On a Hausdorff sigma-compact `C^n` manifold with finite-dimensional real model, a sequence of maps
+into a real normed vector space whose regularity holds eventually near each compact set admits
+compactly supported global `C^n` representatives agreeing with the original maps near each compact
+set on a tail
 ([TauCeti.exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt](https://taucetiproject.org/docs/TauCeti/Geometry/Manifold/ContMDiffMap/Extension.html#TauCeti.exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt)).
 These representatives let problems local on compact sets use results for globally `C^n` maps.
 
@@ -294,9 +295,9 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [SigmaCompactSpace M]
   {n : ℕ∞} [IsManifold I n M]
 
-/-- If the terms of a sequence are eventually `C^n` near each compact set, the sequence admits
-compactly supported global `C^n` representatives which agree with it near each compact set on a
-tail. -/
+/-- If the terms of a sequence of maps into a real normed vector space are eventually `C^n` near
+each compact set, the sequence admits compactly supported global `C^n` representatives which agree
+with it near each compact set on a tail. -/
 theorem
     exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
     (f : ℕ → M → F)

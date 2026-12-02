@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Smooth maps on a manifold form a Montel space
@@ -89,11 +90,10 @@ theorem equicontinuous_chartIteratedFDeriv_of_isVonNBounded {s : Set C^∞⟮I, 
       I.isClosed_range I.convex_range (extChartAt_target_subset_range x)
       (fun _ hy ↦ extChartAt_target_mem_nhdsWithin_of_mem hy) hd
     intro C hC hCT
-    have hK : IsCompact (Subtype.val ⁻¹' C : Set T) := by
-      rwa [Topology.IsEmbedding.subtypeVal.isCompact_iff, Subtype.image_preimage_coe,
-        inter_eq_right.mpr hCT]
     obtain ⟨R, hR⟩ := isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le.mp hs x
-      (m + 1) (ENat.natCast_le_of_coe_top_le_withTop le_rfl (m + 1)) ⟨_, hK⟩
+      (m + 1) (ENat.natCast_le_of_coe_top_le_withTop le_rfl (m + 1))
+      (Topology.IsInducing.subtypeVal.preimageCompacts hC
+        (by simpa only [Subtype.range_coe_subtype, ofPred_mem_eq] using hCT))
     refine ⟨R, fun f y hy ↦ ?_⟩
     have hb := hR f f.property ⟨y, hCT hy⟩ hy
     rw [hcoe] at hb

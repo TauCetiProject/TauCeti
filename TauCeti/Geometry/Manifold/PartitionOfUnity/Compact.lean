@@ -21,7 +21,8 @@ to `1` on a neighbourhood of `K`, with topological support a compact subset of `
 (`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`). The bundled version
 `IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport` supplies a compactly supported `C^n`
 map equal to one near `K`, without prescribing a support neighbourhood or a range bound.
-Applied twice around a compact subset `K` of an open set `O`, it gives nested smooth cutoffs:
+In the smooth case, applying `IsCompact.exists_contMDiff_one_nhds_tsupport_subset` twice around a
+compact subset `K` of an open set `O` gives nested smooth cutoffs:
 `f = 1` near `K` and `f₁ = 1` on the support of `f`, with `f₁` supported in `O`
 (`IsCompact.exists_nested_contMDiffMap_cutoffs`).
 

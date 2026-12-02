@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 public import Mathlib.Topology.MetricSpace.Equicontinuity
+import Mathlib.Topology.MetricSpace.UniformConvergence
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
@@ -108,10 +109,9 @@ theorem equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le {s : Set E}
     (hΩ : ∀ x ∈ Ω, Ω ∈ 𝓝[s] x) (hu : ∀ i, DifferentiableOn ℝ (u i) Ω)
     (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ M, ∀ i, ∀ x ∈ C, ‖fderivWithin ℝ (u i) Ω x‖ ≤ M) :
     EquicontinuousOn u Ω := by
-  rw [← equicontinuous_restrict_iff]
-  intro x
-  obtain ⟨r, hr, hrΩ⟩ := Metric.mem_nhdsWithin_iff.mp (hΩ x x.property)
-  let C := closedBall (x : E) (r / 2) ∩ s
+  intro x hx
+  obtain ⟨r, hr, hrΩ⟩ := Metric.mem_nhdsWithin_iff.mp (hΩ x hx)
+  let C := closedBall x (r / 2) ∩ s
   have hCΩ : C ⊆ Ω := fun y hy ↦ hrΩ
     ⟨(closedBall_subset_ball (by linarith : r / 2 < r)) hy.1, hy.2⟩
   obtain ⟨M, hM⟩ := hb C ((isCompact_closedBall _ _).inter_right hs) hCΩ
@@ -119,18 +119,17 @@ theorem equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le {s : Set E}
   have hLip (i : ι) : LipschitzOnWith L (u i) C := by
     refine Convex.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
       (fun y hy ↦ (hu i y (hCΩ hy)).hasFDerivWithinAt.mono hCΩ) ?_
-      ((convex_closedBall (x : E) (r / 2)).inter hsc)
+      ((convex_closedBall x (r / 2)).inter hsc)
     intro y hy
     exact_mod_cast (hM i y hy).trans (le_max_left M 0)
-  have hmod : Continuous (fun y : Ω ↦ (L : ℝ) * dist (x : E) (y : E)) :=
-    continuous_const.mul (continuous_const.dist continuous_subtypeVal)
-  apply Metric.equicontinuousAt_of_continuity_modulus _
-    (by simpa using (hmod.continuousAt (x := x)).tendsto)
-  have hnear : ∀ᶠ y : Ω in 𝓝 x, (y : E) ∈ ball (x : E) (r / 2) :=
-    continuous_subtypeVal.continuousAt (ball_mem_nhds (x : E) (by positivity))
-  filter_upwards [hnear] with y hy i
-  exact (hLip i).dist_le_mul _ ⟨mem_closedBall_self (by positivity), hΩs x.property⟩ _
-    ⟨ball_subset_closedBall hy, hΩs y.property⟩
+  have hC : C ∈ 𝓝[Ω] x :=
+    inter_mem (mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x (by positivity)))
+      (Filter.mem_of_superset self_mem_nhdsWithin hΩs)
+  have he := (LipschitzOnWith.uniformEquicontinuousOn u L hLip).equicontinuousOn x
+    ⟨mem_closedBall_self (by positivity), hΩs hx⟩
+  intro V hV
+  rw [← nhdsWithin_inter_of_mem' hC, inter_eq_right.mpr hCΩ]
+  exact he V hV
 
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on
