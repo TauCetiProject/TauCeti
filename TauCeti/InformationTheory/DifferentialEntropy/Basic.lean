@@ -28,7 +28,7 @@ noncomputable def differentialEntropy {X : Type*} [MeasureSpace X] (μ : Measure
   -boltzmannEntropy volume μ
 
 /-- Differential entropy is the negative of Boltzmann entropy relative to `volume`. -/
-@[simp] theorem differentialEntropy_eq_neg_boltzmannEntropy {X : Type*} [MeasureSpace X]
+theorem differentialEntropy_eq_neg_boltzmannEntropy {X : Type*} [MeasureSpace X]
     {μ : Measure X} : differentialEntropy μ = -boltzmannEntropy volume μ := (rfl)
 
 end TauCeti
