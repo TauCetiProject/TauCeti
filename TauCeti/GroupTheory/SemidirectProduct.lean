@@ -36,12 +36,16 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
   under `φ g`.
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
-  `a` by `x * a * (φ g x)⁻¹`.
+  `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.mul_inl_mul_inv_of_comm`: when the normal factor is commutative, conjugating
   a translation applies the action of the acting component.
 * `SemidirectProduct.instFinite`, `SemidirectProduct.instFintype`: a semidirect product of finite
   groups is finite.
+* `SemidirectProduct.map_mem_of_forall_mem_iff`,
+  `SemidirectProduct.natCard_eq_natCard_mul_natCard_of_forall_mem_iff`: if the elements of a
+  subgroup `P` are the `g` with `g.left ∈ B`, then `B` is stable under the acting group and
+  `|P| = |B| · |Q|`.
 * `SemidirectProduct.lift_apply`: the external lift evaluates a pair by multiplying the
   images of its components.
 * `SemidirectProduct.range_monoidHomSubgroup`: the range of the semidirect-product
@@ -168,6 +172,23 @@ product of sets `SemidirectProduct.equivProd`. -/
 instance instFintype {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} [Fintype N]
     [Fintype Q] : Fintype (N ⋊[φ] Q) :=
   Fintype.ofEquiv _ equivProd.symm
+
+/-- If the elements of a subgroup `P` of `N ⋊[φ] Q` are the `g` with `g.left ∈ B`, then `B` is
+stable under the action of `Q`, as `P` contains `inr q` and `inl b` for `b ∈ B`. -/
+theorem map_mem_of_forall_mem_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    {B : Subgroup N} {P : Subgroup (N ⋊[φ] Q)} (hP : ∀ g, g ∈ P ↔ g.left ∈ B) (q : Q) {b : N}
+    (hb : b ∈ B) : φ q b ∈ B := by
+  have hq (q : Q) : (inr q : N ⋊[φ] Q) ∈ P := (hP _).mpr (by simp)
+  have hconj := P.mul_mem (P.mul_mem (hq q) ((hP (inl b)).mpr hb)) (hq q⁻¹)
+  simpa [hP] using hconj
+
+/-- A subgroup of `N ⋊[φ] Q` whose elements are the `g` with `g.left ∈ B` has `|B| · |Q|`
+elements. -/
+theorem natCard_eq_natCard_mul_natCard_of_forall_mem_iff {N Q : Type*} [Group N] [Group Q]
+    {φ : Q →* MulAut N} {B : Subgroup N} {P : Subgroup (N ⋊[φ] Q)}
+    (hP : ∀ g, g ∈ P ↔ g.left ∈ B) : Nat.card P = Nat.card B * Nat.card Q :=
+  (Nat.card_congr ((equivProd.subtypeEquiv fun g ↦ by rw [hP, equivProd_apply]).trans
+    Equiv.prodSubtypeFstEquivSubtypeProd)).trans (Nat.card_prod _ _)
 
 /-- The lift of compatible homomorphisms evaluates a pair by multiplying the images of its
 components. -/
@@ -667,5 +688,12 @@ theorem inl_mul_inl_mul_inr_mul_inv {N Q : Type*} [Group N] [Group Q] {φ : Q �
     (x a : N) (g : Q) :
     (inl x * (inl a * inr g) * (inl x)⁻¹ : N ⋊[φ] Q) = inl (x * a * (φ g x)⁻¹) * inr g := by
   ext <;> simp [mul_assoc]
+
+/-- An element `g` over `q` whose component in `N` is `x * a * (φ q x)⁻¹` is the conjugate of
+`inl a * inr q` by `inl x`. -/
+theorem inl_mul_inl_mul_inr_mul_inv_eq_of_eq {N Q : Type*} [Group N] [Group Q]
+    {φ : Q →* MulAut N} {x a : N} {q : Q} {g : N ⋊[φ] Q} (hg : g.right = q)
+    (h : x * a * (φ q x)⁻¹ = g.left) : inl x * (inl a * inr q) * (inl x)⁻¹ = g := by
+  rw [inl_mul_inl_mul_inr_mul_inv, h, ← hg, inl_left_mul_inr_right]
 
 end TauCeti
