@@ -134,11 +134,11 @@ theorem fractionalIdealDivisor_finiteChartEquivFractionalIdeal
     AddEquiv.trans_apply, AddEquiv.apply_symm_apply]
   apply WeilDivisor.ext
   intro 𝔭
-  rw [coeff_restrict, coeff_eq_apply, coeff_eq_apply, AddEquiv.trans_apply]
-  -- Transport the coefficient back to the place corresponding to the prime.
-  rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]
-  rw [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-    Finsupp.supportedEquivFinsupp_apply_apply, Place.coe_heightOneSpectrumEquiv_symm_apply]
+  rw [coeff_restrict]
+  suffices (D : Divisor k F) ((Place.heightOneSpectrumEquiv k F R).symm 𝔭).val =
+      (D : Divisor k F) (Place.ofPrime k F 𝔭) by
+    simpa [coeff_eq_apply, -Place.coe_heightOneSpectrumEquiv_symm_apply] using this
+  exact congrArg (D : Divisor k F) (Place.coe_heightOneSpectrumEquiv_symm_apply k F 𝔭)
 
 variable (R) in
 /-- The divisor of an invertible fractional ideal on the full place set is the pushforward
