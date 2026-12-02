@@ -51,6 +51,9 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace`: the image of `ι_w` is the set of
   elements of `G_f` supported on `{w, conj w}`, that is with component `1` at every other place.
+* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn`,
+  `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn_compl_pair`: `ι_w(g)` lies in
+  `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_integralAdelicUnitaryGroup_iff`:
   `ι_w(g) ∈ K₀` exactly when `g ∈ GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
@@ -213,6 +216,33 @@ theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicComple
       (GeneralLinearGroup.map_inverseTranspose _ k).trans (congrArg _ hk)⟩
   · rw [proj_ofSplitPlace_of_ne hw hu hu']
     exact one_mem _
+
+/-- **`ι_w(g)` is supported on `{w, w.conjPlace}`.** -/
+theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (g : GL ι (w.adicCompletion E)) :
+    ofSplitPlace E ι w hw g ∈
+      supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) := by
+  rw [mem_supportedOn_iff]
+  intro u hu
+  obtain ⟨huw, huwc⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
+  exact proj_ofSplitPlace_of_ne hw huw huwc g
+
+/-- **`ι_w(g)` is trivial at `{u, u.conjPlace}` whenever `u ∉ {w, w.conjPlace}`.** -/
+theorem ofSplitPlace_mem_supportedOn_compl_pair {w u : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ≠ w) (huw : u ≠ w) (huwc : u ≠ w.conjPlace)
+    (g : GL ι (w.adicCompletion E)) :
+    ofSplitPlace E ι w hw g ∈
+      supportedOn E ι ({u, u.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
+  refine supportedOn_mono ?_ (ofSplitPlace_mem_supportedOn hw g)
+  intro p hp hpu
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp hpu
+  rcases hp with rfl | rfl <;> rcases hpu with h | h
+  · exact huw h.symm
+  · exact huwc (by rw [← HeightOneSpectrum.conjPlace_conjPlace u, ← h])
+  · exact huwc h.symm
+  · have h' := congrArg HeightOneSpectrum.conjPlace h
+    simp only [HeightOneSpectrum.conjPlace_conjPlace] at h'
+    exact huw h'.symm
 
 /-- **Elements trivial at `w` and `conj w` commute with the image of `ι_w`.** -/
 theorem commute_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
