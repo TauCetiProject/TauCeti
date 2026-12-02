@@ -253,7 +253,8 @@ theorem isHomogeneous_addBasepointChainEquiv :
   intro g hg
   obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   rw [addBasepointGeneratorEquiv_apply] at hg ⊢
-  rw [LinearEquiv.coe_coe, addBasepointChainEquiv_apply, finsuppTensorFinsupp'_apply_apply] at hg
+  rw [LinearEquiv.coe_toLinearMap, addBasepointChainEquiv_apply,
+    finsuppTensorFinsupp'_apply_apply] at hg
   have hx := hc x (left_ne_zero_of_mul hg)
   have hk := hw k (right_ne_zero_of_mul hg)
   rw [addBasepointGrading_addBasepointGenerator]

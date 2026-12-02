@@ -117,7 +117,7 @@ private noncomputable def gradedιLinear : L →ₗ[R] ⨁ n, homogeneousSubmodu
 private theorem gradedιLinear_apply {n : Γ} (x : ℒ n) :
     gradedιLinear ℒ x = _root_.DirectSum.of (fun n => ↥(homogeneousSubmodule ℒ n)) n
       ⟨ι R (x : L), ι_mem_homogeneousSubmodule ℒ x.property⟩ := by
-  simp only [gradedιLinear, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [gradedιLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     _root_.DirectSum.decomposeLinearEquiv_apply, _root_.DirectSum.decompose_coe,
     _root_.DirectSum.lmap_of]
   rfl

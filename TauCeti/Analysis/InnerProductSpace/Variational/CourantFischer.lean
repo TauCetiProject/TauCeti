@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormEigenspace
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 
@@ -272,9 +272,10 @@ theorem mul_norm_sq_le_energy_of_forall_inner_eq_zero (b : HilbertBasis ℕ 𝕜
   have := mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero
     (B := (ContinuousLinearMap.shiftedForm P.inclusion P.form ω).toLinearMap₁₂)
     (J := (P.inclusion : V →ₗ[𝕜] H)) (shiftedForm_toLinearMap₁₂_eq_star ω) hω b
-    (fun k hk ↦ by linarith [hlam k hk]) (by simpa only [ContinuousLinearMap.coe_coe] using hb)
-    (shiftedForm_apply_of_mem_formEigenspace ω heq)
-    (by simpa only [ContinuousLinearMap.coe_coe] using hv)
+    (c := lam n + ω) (by simpa only [ContinuousLinearMap.coe_coe] using hb)
+    (shiftedForm_apply_of_mem_formEigenspace ω heq) (fun k hk ↦ by
+      have hkn : k < n := lt_of_not_ge fun h ↦ by linarith [hlam k h]
+      simpa only [ContinuousLinearMap.coe_coe] using hv k hkn)
   rw [re_shiftedForm_toLinearMap₁₂_self, ContinuousLinearMap.coe_coe] at this
   linarith
 

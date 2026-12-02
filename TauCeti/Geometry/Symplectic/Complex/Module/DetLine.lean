@@ -121,7 +121,7 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_of_surjective
       LinearMap.ker (L.restrictScalars ℝ) ≃ₗ[ℝ] K) = e :=
     LinearEquiv.ext fun v ↦ by
       rw [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, LinearEquiv.ofBijective_apply,
-        LinearMap.coe_complexOfMapISmul, LinearEquiv.coe_coe]
+        LinearMap.coe_complexOfMapISmul, LinearEquiv.coe_toLinearMap]
       exact congrArg e ((L.kerRestrictScalarsEquiv ℝ).apply_symm_apply v)
   refine (LinearMap.isComplexPositiveDetLine_iff_of_surjective (f := L) hsurj).trans ?_
   rw [← isComplexPositive_detLineCongr_iff e₂, ← LinearEquiv.trans_apply,

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -38,6 +39,12 @@ proves:
   `‖u x - u y‖ ≤ 7 (A + M) ℓ(‖x - y‖)` with `ℓ(r) = r (1 + log⁺ (1 / r))`, which is
   `r (1 - log r)` for `r < 1` and `r` for `r ≥ 1`.
 
+In the notation of `TauCeti.LogLipschitzWith`, `u` is log-Lipschitz with constant `7 (A + M)`
+(`Orientation.logLipschitzWith_convolution_biotSavartKernel`). The bound on the velocity of a
+difference of vorticities (`Orientation.norm_convolution_biotSavartKernel_sub_le_sqrt`) shows that
+the velocity at each point depends continuously on a uniformly bounded vorticity in `L¹`
+(`Orientation.continuousOn_convolution_biotSavartKernel`).
+
 The bound follows by splitting the integral at the radius `R = √(A / (2π M))`: the singular part
 contributes at most `M R` and the tail at most `A / (2π R)`. The log-Lipschitz modulus follows by
 splitting at the radii `2r` and `max 1 (2r)` around `x`, where `r = ‖x - y‖`: near `x` both
@@ -65,7 +72,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Set Real ContinuousLinearMap
-open scoped Convolution
+open scoped Convolution Topology
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
 
@@ -462,6 +469,52 @@ theorem norm_convolution_biotSavartKernel_sub_le (hω : Integrable ω) (hM : ∀
     _ ≤ 7 * (A + M) * (r * (1 + log⁺ r⁻¹)) := by
         nlinarith [mul_nonneg hA hr.le, mul_nonneg (mul_nonneg hA hr.le) hL,
           mul_nonneg (mul_nonneg hM0 hr.le) hL, mul_le_mul_of_nonneg_right hπ hA]
+
+/-- The velocity of a vorticity `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` almost everywhere is log-Lipschitz
+with constant `7 (‖ω‖₁ + M)`. -/
+theorem logLipschitzWith_convolution_biotSavartKernel (hω : Integrable ω)
+    (hM : ∀ᵐ y, ‖ω y‖ ≤ M) :
+    TauCeti.LogLipschitzWith (7 * ((∫ z, ‖ω z‖) + M)).toNNReal
+      (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) := by
+  refine TauCeti.logLipschitzWith_iff.2 fun x y hxy ↦ ?_
+  have hlog : log⁺ (dist x y)⁻¹ = -log (dist x y) := by
+    rw [posLog_apply, log_inv, max_eq_right (neg_nonneg.2 (log_nonpos dist_nonneg hxy))]
+  have h := o.norm_convolution_biotSavartKernel_sub_le hω hM x y
+  rw [hlog, ← sub_eq_add_neg, ← dist_eq_norm] at h
+  refine h.trans (mul_le_mul_of_nonneg_right (le_coe_toNNReal _) ?_)
+  exact mul_nonneg dist_nonneg (by linarith [log_nonpos dist_nonneg hxy])
+
+/-- The velocities of two vorticities in `L¹ ∩ L^∞` differ at every point by at most
+`√(2 ‖ω₁ - ω₂‖₁ (M₁ + M₂) / π)`, where `|ωᵢ| ≤ Mᵢ` almost everywhere. -/
+theorem norm_convolution_biotSavartKernel_sub_le_sqrt {ω₁ ω₂ : E → ℝ} {M₁ M₂ : ℝ}
+    (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂) (hM₁ : ∀ᵐ y, ‖ω₁ y‖ ≤ M₁)
+    (hM₂ : ∀ᵐ y, ‖ω₂ y‖ ≤ M₂) (x : E) :
+    ‖(ω₁ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (ω₂ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x‖ ≤
+      √(2 * (∫ y, ‖ω₁ y - ω₂ y‖) * (M₁ + M₂) / π) := by
+  have h := o.norm_convolution_biotSavartKernel_le (hω₁.sub hω₂) (M := M₁ + M₂) (by
+    filter_upwards [hM₁, hM₂] with y h₁ h₂ using (norm_sub_le _ _).trans (add_le_add h₁ h₂)) x
+  have hsub : ((ω₁ - ω₂) ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x =
+      (ω₁ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (ω₂ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x := by
+    simp only [convolution_def]
+    rw [← integral_sub (o.convolutionExistsAt_biotSavartKernel hω₁ hM₁ x).integrable
+      (o.convolutionExistsAt_biotSavartKernel hω₂ hM₂ x).integrable]
+    simp
+  rwa [hsub] at h
+
+/-- If a vorticity depends continuously in `L¹` on a parameter and is uniformly bounded, then its
+velocity at each point depends continuously on the parameter. -/
+theorem continuousOn_convolution_biotSavartKernel {T : Type*} [TopologicalSpace T] {S : Set T}
+    {w : T → E → ℝ} (hw : ∀ s ∈ S, Integrable (w s)) (hM : ∀ s ∈ S, ∀ᵐ y, ‖w s y‖ ≤ M)
+    (hcont : ∀ s ∈ S, Filter.Tendsto (fun r ↦ ∫ y, ‖w r y - w s y‖) (𝓝[S] s) (𝓝 0)) (x : E) :
+    ContinuousOn (fun s ↦ (w s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) S := by
+  intro s hs
+  have hlim : Filter.Tendsto (fun r ↦ √(2 * (∫ y, ‖w r y - w s y‖) * (M + M) / π)) (𝓝[S] s)
+      (𝓝 0) := by
+    simpa using (((hcont s hs).const_mul 2).mul_const (M + M)).div_const π |>.sqrt
+  refine tendsto_iff_norm_sub_tendsto_zero.2
+    (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim)
+  filter_upwards [self_mem_nhdsWithin] with r hr
+  exact o.norm_convolution_biotSavartKernel_sub_le_sqrt (hw r hr) (hw s hs) (hM r hr) (hM s hs) x
 
 end Velocity
 

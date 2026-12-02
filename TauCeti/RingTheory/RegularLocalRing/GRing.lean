@@ -10,6 +10,7 @@ import TauCeti.Algebra.DualNumber.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 
 /-!
 # G-rings
