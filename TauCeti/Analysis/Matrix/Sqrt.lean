@@ -134,6 +134,23 @@ theorem sqrt_diagonal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
     CFC.sqrt (diagonal d) = diagonal fun i ↦ √(d i) := by
   simpa using sqrt_diagonal_ofReal (𝕜 := ℝ) hd
 
+/-- The square root of a scalar matrix `c • 1` with real `0 ≤ c` is `√c • 1`. -/
+theorem sqrt_smul_one [DecidableEq ι] {c : ℝ} (hc : 0 ≤ c) :
+    CFC.sqrt (c • (1 : Matrix ι ι 𝕜)) = √c • 1 := by
+  have h (r : ℝ) : r • (1 : Matrix ι ι 𝕜) = diagonal fun _ ↦ (r : 𝕜) := by
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_one_eq_diagonal]
+  rw [h, h, sqrt_diagonal_ofReal fun _ ↦ hc]
+
+/-- The inverse square root of a scalar matrix `c • 1` with real `0 ≤ c` is `(√c)⁻¹ • 1`. Here
+`⁻¹` is Lean's totalized matrix inverse; at `c = 0` both sides are `0`. -/
+theorem inv_sqrt_smul_one [DecidableEq ι] {c : ℝ} (hc : 0 ≤ c) :
+    (CFC.sqrt (c • (1 : Matrix ι ι 𝕜)))⁻¹ = (√c)⁻¹ • 1 := by
+  rw [sqrt_smul_one hc]
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  refine inv_eq_left_inv ?_
+  rw [smul_mul_smul, Matrix.one_mul, inv_mul_cancel₀ (Real.sqrt_pos.2 hc).ne', one_smul]
+
 open scoped Classical in
 /-- The Euclidean linear maps of a positive-semidefinite matrix and its square root have the same
 range. -/

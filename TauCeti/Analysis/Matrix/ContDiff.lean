@@ -57,3 +57,11 @@ theorem ContDiff.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R}
     ContDiff 𝕜 k (fun x => f x *ᵥ g x) := by
   refine contDiff_pi' fun i => ?_
   exact (contDiff_pi.mp hf i).dotProduct hg
+
+/-- Multiplying a matrix family by a vector family, both smooth on the same set, is smooth on
+that set. -/
+@[fun_prop]
+theorem ContDiffOn.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R} {s : Set E}
+    (hf : ContDiffOn 𝕜 k f s) (hg : ContDiffOn 𝕜 k g s) :
+    ContDiffOn 𝕜 k (fun x => f x *ᵥ g x) s :=
+  (contDiff_fst.matrix_mulVec contDiff_snd).comp_contDiffOn (hf.prodMk hg)
