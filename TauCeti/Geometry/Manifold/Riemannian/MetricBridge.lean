@@ -227,9 +227,10 @@ theorem edist_le_mul_riemannianEDist {f : M → F}
 
 /-- **A map with bounded differential is Lipschitz for finite Riemannian distances.** If a `C¹` map
 `f` to a real normed space stretches every tangent vector by a factor at most `C`, then
-`‖f x - f y‖ ≤ C d(x, y)` whenever the Riemannian distance `d(x, y)` is finite, that is, whenever
-`y` lies in the connected component of `x`. Unlike `TauCeti.Manifold.edist_le_mul_riemannianEDist`,
-the constant `C` may vanish, since the distance is finite. -/
+`‖f x - f y‖ ≤ C d(x, y)` whenever the Riemannian distance `d(x, y)` is finite. (For a continuous
+metric, this is exactly when `y` lies in the connected component of `x`.) Unlike
+`TauCeti.Manifold.edist_le_mul_riemannianEDist`, the constant `C` may vanish, since the distance is
+finite. -/
 theorem norm_sub_le_mul_toReal_riemannianEDist {f : M → F}
     (hf : ContMDiff I 𝓘(ℝ, F) 1 f) {C : ℝ≥0}
     (hC : ∀ x (v : TangentSpace I x), ‖mvfderiv I f x v‖ ≤ C * ‖v‖) {x y : M}
