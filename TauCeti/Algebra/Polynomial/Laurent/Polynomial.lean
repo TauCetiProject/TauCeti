@@ -37,6 +37,8 @@ of `T⁻¹`.
   `Polynomial.toLaurent`.
 * `LaurentPolynomial.smul_eq_toLaurent_mul`: polynomials act on Laurent polynomials by
   multiplication.
+* `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
+  of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
 * `LaurentPolynomial.C_mul_T_eq_toLaurent_iff`: `a Tⁿ` with `n < 0` is a polynomial only when
   `a = 0`.
@@ -111,6 +113,13 @@ theorem algebraLinearMap_toAddMonoidHom :
   AddMonoidHom.ext algebraMap_eq_toLaurent
 
 end CommSemiring
+
+/-- Including polynomials into Laurent polynomials commutes with maps of coefficient rings. -/
+theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) :
+    toLaurent.comp (mapRingHom f) = (AddMonoidAlgebra.mapRingHom ℤ f).comp toLaurent := by
+  refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
+    simp only [RingHom.comp_apply, coe_mapRingHom, map_C, map_X, toLaurent_C, toLaurent_X,
+      mapRingHom_C, mapRingHom_T]
 
 variable {R : Type*} [Semiring R]
 

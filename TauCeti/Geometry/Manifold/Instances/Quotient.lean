@@ -38,6 +38,8 @@ an open invariant subset. The free locus inherits the charts of the ambient mani
   `IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`: the pushed-forward charts
   of a local homeomorphism with `C^n` local deck transformations form a `C^n` manifold, for which
   the map is a `C^n` local diffeomorphism.
+* `IsLocalHomeomorph.exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse`: every
+  pushed-forward chart is a local section of the map followed by a chart of the source.
 * `TauCeti.instIsManifoldQuotient`: the orbit space of a free, properly discontinuous action by
   `C^n` maps on a `C^n` manifold is a `C^n` manifold.
 * `TauCeti.isLocalDiffeomorph_quotientMk`: the orbit projection is a `C^n` local
@@ -102,6 +104,15 @@ theorem atlas_chartedSpaceOfRightInverse :
     letI := hf.chartedSpaceOfRightInverse (H := H) hg
     atlas H M' = range fun q ↦ (hf.localInverseAt (g q)).trans (chartAt H (g q)) :=
   rfl
+
+/-- Every chart that `f` pushes forward from `M` is a local section of `f` followed by a chart
+of `M`. -/
+theorem exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse :
+    letI := hf.chartedSpaceOfRightInverse (H := H) hg
+    ∀ e ∈ atlas H M', ∃ (s : OpenPartialHomeomorph M' M) (z : M),
+      s.trans (chartAt H z) = e ∧ ∀ q ∈ s.source, f (s q) = q := by
+  rintro _ ⟨q, rfl⟩
+  exact ⟨_, _, rfl, fun x hx ↦ hf.apply_localInverseAt_of_mem hx⟩
 
 /-- The charts that a local homeomorphism `f` with `C^n` local deck transformations pushes forward
 from a `C^n` manifold form a `C^n` manifold. -/
@@ -236,12 +247,10 @@ theorem exists_trans_eq_of_mem_atlas_quotient
     {e : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G M) H}
     (he : e ∈ atlas H (MulAction.orbitRel.Quotient G M)) :
     ∃ (s : OpenPartialHomeomorph (MulAction.orbitRel.Quotient G M) M) (z : M),
-      s.trans (chartAt H z) = e ∧ ∀ x ∈ s.source, Quotient.mk _ (s x) = x := by
-  have hf := (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G)
-    (E := M)).isCoveringMap.isLocalHomeomorph
-  rw [hf.atlas_chartedSpaceOfRightInverse Quotient.mk_surjective.hasRightInverse.choose_spec] at he
-  obtain ⟨q, rfl⟩ := he
-  exact ⟨_, _, rfl, fun x hx ↦ hf.apply_localInverseAt_of_mem hx⟩
+      s.trans (chartAt H z) = e ∧ ∀ x ∈ s.source, Quotient.mk _ (s x) = x :=
+  (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
+    |>.isLocalHomeomorph |>.exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse
+      Quotient.mk_surjective.hasRightInverse.choose_spec e he
 
 /-- The inverse of a chart of the orbit space of a free, properly discontinuous action is the
 inverse of a chart of `M` followed by the orbit projection. -/
