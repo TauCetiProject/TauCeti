@@ -27,10 +27,19 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   the valuation of a place fixed by conjugation.
 * `IsDedekindDomain.HeightOneSpectrum.map_asIdeal_of_conjPlace_eq`: the ideal of a place fixed by
   conjugation is stable under conjugation of the integers.
+* `IsDedekindDomain.HeightOneSpectrum.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq`:
+  membership in the ideal of a self-conjugate finite place is preserved by complex conjugation.
 * `IsDedekindDomain.HeightOneSpectrum.eq_conjPlace_iff`: the conjugate place is the only finite
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
+
+## Provenance
+
+`IsDedekindDomain.HeightOneSpectrum.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq` is adapted
+from `grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean` of `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -93,5 +102,17 @@ theorem map_asIdeal_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)} (h : w.conj
   -- `ringOfIntegersComplexConj E` and `RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv`
   -- have the same underlying map, so the two images of `w.asIdeal` agree
   exact this.symm
+
+/-- At a finite place fixed by conjugation, an integer lies in `w.asIdeal` if and only if its
+complex conjugate does. -/
+theorem ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq (w : HeightOneSpectrum (𝓞 E))
+    (hw : w.conjPlace = w) (x : 𝓞 E) :
+    ringOfIntegersComplexConj E x ∈ w.asIdeal ↔ x ∈ w.asIdeal := by
+  have hmap : w.asIdeal.map (ringOfIntegersComplexConj E) = w.asIdeal :=
+    map_asIdeal_of_conjPlace_eq hw
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hmap ▸ Ideal.mem_map_of_mem _ hx⟩
+  have hmem := Ideal.mem_map_of_mem (ringOfIntegersComplexConj E) hx
+  rw [hmap, ringOfIntegersComplexConj_apply_apply] at hmem
+  exact hmem
 
 end IsDedekindDomain.HeightOneSpectrum
