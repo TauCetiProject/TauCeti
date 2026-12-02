@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -35,7 +37,6 @@ namespace Representation
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n : ℕ} {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-  (hw' : w.conjPlace.conjPlace ≠ w.conjPlace)
   {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
   {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W} {v : W}
 
@@ -45,10 +46,12 @@ theorem splitHeckeOperator_conjPlace_apply {ϖ : w.adicCompletionIntegers E}
     {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (j : ℕ)
     (hv : v ∈ ρ.splitSphericalVectors w hw) :
-    ρ.splitHeckeOperator w.conjPlace hw' j v =
+    ρ.splitHeckeOperator w.conjPlace (by simpa only [conjPlace_conjPlace] using hw.symm) j v =
       doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
         (minusculeDiag π n j)⁻¹ v := by
+  have hw' : w.conjPlace.conjPlace ≠ w.conjPlace := by
+    simpa only [conjPlace_conjPlace] using hw.symm
   let e := adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w)
   let e₀ := e.restrict (w.adicCompletionIntegers E) (w.conjPlace.adicCompletionIntegers E)
     (fun _ ↦ (adicCompletionCongr_mem_adicCompletionIntegers_iff _).symm)
@@ -87,11 +90,13 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
     (hv : v ∈ ρ.splitSphericalVectors w hw) (hv' : v' ∈ ρ'.splitSphericalVectors w hw)
     (hB : ∀ (g : GL (Fin n) (w.adicCompletion E)) x y,
       B (ρ (ofSplitPlace E (Fin n) w hw g) x) (ρ' (ofSplitPlace E (Fin n) w hw g) y) = B x y) :
-    B (ρ.splitHeckeOperator w hw j v) v' = B v (ρ'.splitHeckeOperator w.conjPlace hw' j v') := by
+    B (ρ.splitHeckeOperator w hw j v) v' =
+      B v (ρ'.splitHeckeOperator w.conjPlace (by simpa only [conjPlace_conjPlace] using hw.symm)
+        j v') := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
   let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
     ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero)
-  rw [splitHeckeOperator_eq hw ρ hϖ (π := π) rfl, splitHeckeOperator_conjPlace_apply hw hw' hϖ
+  rw [splitHeckeOperator_eq hw ρ hϖ (π := π) rfl, splitHeckeOperator_conjPlace_apply hw hϖ
     (π := π) rfl j hv']
   let O := (w.adicCompletionIntegers E : ValuationSubring (w.adicCompletion E))
   let K := integralGL O (w.adicCompletion E) (Fin n)
@@ -99,7 +104,7 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
   have hf := K.isHeckeFunction_indicator_doubleCoset (A := A) η
     (QuotientGroup.finite_support_indicator_doubleCoset
       (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (w.isCompact_integralGL_adicCompletion _) η)
+      (w.isCompact_integralGL_adicCompletion (K := E) _) η)
   have hdual : (fun g ↦ σ ((DoubleCoset.doubleCoset η K K).indicator
       (1 : GL (Fin n) (w.adicCompletion E) → A) g⁻¹)) =
       (DoubleCoset.doubleCoset η⁻¹ K K).indicator 1 := by

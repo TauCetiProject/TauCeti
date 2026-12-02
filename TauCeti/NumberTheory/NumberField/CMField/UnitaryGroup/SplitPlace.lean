@@ -192,10 +192,11 @@ theorem range_ofSplitPlace :
   · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u hu hu']
 
 /-- The conjugate-place embedding recovers `ι_w(g)` from its component at `conj w`. -/
-theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace)
-    (g : GL ι (w.adicCompletion E)) :
-    ofSplitPlace E ι w.conjPlace hw'
+theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (g : GL ι (w.adicCompletion E)) :
+    ofSplitPlace E ι w.conjPlace (by simpa only [conjPlace_conjPlace] using hw.symm)
       (proj E ι w.conjPlace (ofSplitPlace E ι w hw g)) = ofSplitPlace E ι w hw g := by
+  have hw' : w.conjPlace.conjPlace ≠ w.conjPlace := by
+    simpa only [conjPlace_conjPlace] using hw.symm
   obtain ⟨k, hk⟩ : ofSplitPlace E ι w hw g ∈ Set.range (ofSplitPlace E ι w.conjPlace hw') := by
     rw [range_ofSplitPlace]
     exact fun u hu hu' ↦ proj_ofSplitPlace_of_ne hw (by simpa using hu') hu g

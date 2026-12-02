@@ -42,6 +42,8 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.ComplexAnalyticSpace`: the category of complex analytic spaces in universe `u`.
 * `TauCeti.ComplexAnalyticSpace.ofClosedAnalyticSubspace J hJ`: the local model cut out by a
   finitely generated ideal `J`, as a complex analytic space.
+* `TauCeti.closedAnalyticSubspace.mapOver hf h`: the morphism of local models induced by an
+  analytic map (`TauCeti.closedAnalyticSubspace.map`), as a morphism over `Spec (ULift ℂ)`.
 
 ## Main results
 
@@ -54,6 +56,10 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_toOver_span_sq`: nilpotents survive in the
   local models; the ideal `(f²)` cuts out a nonreduced space wherever the germ of `f` is nonzero.
 * `TauCeti.isComplexAnalyticSpace_iff`: the local-model condition, unfolded.
+* `TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`: the local-model condition through
+  open immersions of local models over `Spec (ULift ℂ)`.
+* `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
+  subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
 * `TauCeti.isComplexAnalyticSpace_toOver`: each local model is a complex analytic space.
 
 ## References
@@ -71,7 +77,7 @@ public noncomputable section
 universe u
 
 open CategoryTheory Opposite TopologicalSpace AlgebraicGeometry
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -192,6 +198,47 @@ instance isEmpty_toOver_top : IsEmpty (toOver.{u} (⊤ : Ideal
 
 end closedAnalyticSubspace
 
+namespace closedAnalyticSubspace
+
+/-! ### Morphisms of local models -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'}
+  {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y]
+  {J : Ideal ((holomorphicStructureSheaf I' Y).presheaf.obj (op ⊤))}
+  {K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+
+/-- A morphism of closed analytic subspaces which pulls constant functions back to constant
+functions lifts, in every universe, to a morphism over `Spec (ULift ℂ)` of the local models. -/
+theorem uliftMap_comp_toOver_hom (m : closedAnalyticSubspace K ⟶ closedAnalyticSubspace J)
+    (hm : ∀ c, m.c.app (op ⊤) (constRingHom J c) = constRingHom K c) :
+    LocallyRingedSpace.uliftMap.{u} m ≫ (toOver.{u} J).hom = (toOver.{u} K).hom := by
+  rw [toOver_hom, toOver_hom]
+  -- `CommRingCat.ofHom φ.ulift` is the image of `CommRingCat.ofHom φ` under
+  -- `CommRingCat.uliftFunctor` (`CommRingCat.uliftFunctor_map_hom`).
+  exact LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap m
+    (CommRingCat.ofHom (constRingHom K)) (CommRingCat.ofHom (constRingHom J))
+    (by ext c; exact hm c)
+
+variable {f : X → Y} (hf : ContMDiff I I' ω f)
+  (h : J.map (holomorphicStructureSheaf.precompTop I X f hf) ≤ K)
+
+/-- **The morphism of local models induced by an analytic map, over `Spec ℂ`.** The universe lift
+of `TauCeti.closedAnalyticSubspace.map hf h`, as a morphism over `Spec (ULift ℂ)`. -/
+def mapOver : toOver.{u} K ⟶ toOver.{u} J :=
+  Over.homMk (LocallyRingedSpace.uliftMap.{u} (map hf h))
+    (uliftMap_comp_toOver_hom _ (map_c_app_top_constRingHom hf h))
+
+/-- The underlying morphism of `mapOver hf h` is the universe lift of `map hf h`. -/
+@[simp]
+theorem mapOver_left : (mapOver.{u} hf h).left = LocallyRingedSpace.uliftMap.{u} (map hf h) :=
+  (rfl)
+
+end closedAnalyticSubspace
+
 /-- **The local-model condition.** A locally ringed space `X` over `Spec (ULift ℂ)` satisfies it
 when every point of `X` has an open neighbourhood `W` which, over `Spec (ULift ℂ)`, is isomorphic
 to the local model `(V(J), (𝒪_U ⧸ J 𝒪_U)|_{V(J)})` cut out by a finitely generated ideal `J` of
@@ -214,6 +261,48 @@ theorem isComplexAnalyticSpace_iff
         Nonempty (Over.mk (X.left.ofRestrict W.isOpenEmbedding ≫ X.hom) ≅
           closedAnalyticSubspace.toOver.{u} J) :=
   Iff.rfl
+
+/-- **The local-model condition through open immersions.** A locally ringed space `X` over
+`Spec (ULift ℂ)` is a complex analytic space exactly when every point of `X` lies in the image of
+an open immersion over `Spec (ULift ℂ)` of a local model cut out by a finitely generated ideal of
+holomorphic functions on an open subset of some `ℂⁿ`. -/
+theorem isComplexAnalyticSpace_iff_exists_isOpenImmersion
+    (X : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace) :
+    IsComplexAnalyticSpace X ↔ ∀ x : X.left, ∃ (n : ℕ) (U : Opens (Fin n → ℂ))
+      (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤))), J.FG ∧
+        ∃ f : closedAnalyticSubspace.toOver.{u} J ⟶ X, LocallyRingedSpace.IsOpenImmersion f.left ∧
+          x ∈ Set.range f.left.base := by
+  refine ⟨fun hX x ↦ ?_, fun hX ↦ (isComplexAnalyticSpace_iff X).mpr fun x ↦ ?_⟩
+  · obtain ⟨W, hxW, n, U, J, hJ, ⟨e⟩⟩ := (isComplexAnalyticSpace_iff X).mp hX x
+    let p : (Over.mk (X.left.ofRestrict W.isOpenEmbedding ≫ X.hom)).left := ⟨x, hxW⟩
+    have hz : e.inv.left.base (e.hom.left.base p) = p := by
+      rw [← ConcreteCategory.comp_apply, ← LocallyRingedSpace.comp_base, ← Over.comp_left,
+        e.hom_inv_id, Over.id_left, LocallyRingedSpace.id_toHom, PresheafedSpace.id_base,
+        ConcreteCategory.id_apply]
+    refine ⟨n, U, J, hJ, e.inv ≫ Over.homMk (X.left.ofRestrict W.isOpenEmbedding) rfl, ?_,
+      e.hom.left.base p, ?_⟩
+    · exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
+        (e.inv.left ≫ X.left.ofRestrict W.isOpenEmbedding))
+    · simp only [Over.comp_left, Over.homMk_left, LocallyRingedSpace.comp_base,
+        ConcreteCategory.comp_apply, hz]
+      -- The points of the restriction of `X` to `W` are the subtype `W`, on which `ofRestrict` is
+      -- `Subtype.val` by definition. Mathlib states this only for presheafed spaces
+      -- (`PresheafedSpace.ofRestrict_base`), and rewriting with it here is not type-correct.
+      rfl
+  · obtain ⟨n, U, J, hJ, F, hF, hx⟩ := hX x
+    let W : Opens X.left := ⟨Set.range F.left.base, hF.base_open.isOpen_range⟩
+    let R := X.left.ofRestrict W.isOpenEmbedding
+    have hR : Set.range R.base = Set.range F.left.base := Subtype.range_coe
+    let e : X.left.restrict W.isOpenEmbedding ≅ (closedAnalyticSubspace.toOver.{u} J).left :=
+      LocallyRingedSpace.isoOfSheafedSpaceIso
+        (SheafedSpace.isoMk (PresheafedSpace.IsOpenImmersion.isoOfRangeEq R.toHom F.left.toHom hR))
+    have he : e.hom ≫ F.left = R :=
+      LocallyRingedSpace.Hom.ext'
+        (PresheafedSpace.IsOpenImmersion.lift_fac F.left.toHom R.toHom hR.le)
+    refine ⟨W, hx, n, U, J, hJ, ⟨Over.isoMk e ?_⟩⟩
+    -- Unfold the structure morphism of the restriction of `X` to `W`.
+    change e.hom ≫ (closedAnalyticSubspace.toOver.{u} J).hom = R ≫ X.hom
+    rw [← Over.w F, ← Category.assoc, he]
 
 /-- **Complex analytic spaces** in universe `u`: locally ringed spaces over `Spec (ULift ℂ)` which
 are locally isomorphic to the local models `(V(J), (𝒪_U ⧸ J 𝒪_U)|_{V(J)})`, for finitely

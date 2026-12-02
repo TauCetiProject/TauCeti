@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -84,20 +85,6 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField HeckeRing.G
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 open scoped Pointwise
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-/-- The integral general linear group at a finite place of a number field is compact. -/
-theorem isCompact_integralGL_adicCompletion {E : Type*} [Field E] [NumberField E]
-    (w : HeightOneSpectrum (𝓞 E)) (ι : Type*) [Fintype ι] [DecidableEq ι] :
-    IsCompact (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι :
-      Set (GL ι (w.adicCompletion E))) := by
-  -- The ring of integers here is the valuation subring of the completed valuation.
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
-  exact Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := w.adicCompletion E) ι
-
-end IsDedekindDomain.HeightOneSpectrum
-
 /-! ### The subgroup `K_w` at a split place -/
 
 namespace TauCeti.finiteAdelicUnitaryGroup
@@ -158,7 +145,7 @@ theorem sphericalSubgroup_conjPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace
 theorem isCompact_sphericalSubgroup :
     IsCompact (sphericalSubgroup E ι w hw : Set (finiteAdelicUnitaryGroup E ι)) := by
   rw [sphericalSubgroup, Subgroup.coe_map]
-  exact (w.isCompact_integralGL_adicCompletion ι).image (continuous_ofSplitPlace hw)
+  exact (w.isCompact_integralGL_adicCompletion (K := E) ι).image (continuous_ofSplitPlace hw)
 
 end TauCeti.finiteAdelicUnitaryGroup
 
@@ -273,7 +260,7 @@ theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitS
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
   exact doubleCosetOperator_apply_mem_weightSpace
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (w.isCompact_integralGL_adicCompletion _) _ hv
+    (w.isCompact_integralGL_adicCompletion (K := E) _) _ hv
 
 /-- **`T_{w,j}` on spherical vectors.** For a uniformizer `π` of `E_w` and
 `K = GL_n(𝒪_w)`, `T_{w,j} v` is the sum of the translates `ρ(ι_w(q η_j)) v` over representatives
@@ -323,7 +310,7 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
   rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
   exact heckeOperator_apply_map (QuotientGroup.finite_support_indicator_doubleCoset
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (w.isCompact_integralGL_adicCompletion _) _) L (fun x _ ↦ hL x) v
+    (w.isCompact_integralGL_adicCompletion (K := E) _) _) L (fun x _ ↦ hL x) v
 
 /-- **Elements trivial at `w` and `conj w` commute with `T_{w,j}`.** -/
 theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}

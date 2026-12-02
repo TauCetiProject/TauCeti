@@ -39,7 +39,8 @@ half-plane (`Complex.re_one_sub_conj_mul_nonneg`; strictly inside it for `z` in 
 
 For `a`, `b`, `c` in the closed unit disc, the quantities `1 - re (a * conj b)` are nonnegative
 (`Complex.one_sub_re_mul_conj_nonneg`, which only needs `‖a‖ ‖b‖ ≤ 1`), they vanish exactly when
-`a = b` has modulus `1` (`Complex.re_mul_conj_eq_one_iff`), and their square roots satisfy the
+`a = b` has modulus `1` (`Complex.re_mul_conj_eq_one_iff`; so `Re (a * conj b) < 1` for `a ≠ b`,
+`Complex.re_mul_conj_lt_one`), and their square roots satisfy the
 triangle inequality `√(1 - re (a * conj c)) ≤ √(1 - re (a * conj b)) + √(1 - re (b * conj c))`
 (`Complex.sqrt_one_sub_re_mul_conj_le`, with the squared form
 `Complex.one_sub_re_mul_conj_le`): indeed `2 (1 - re (a * conj b))` is
@@ -47,6 +48,12 @@ triangle inequality `√(1 - re (a * conj c)) ≤ √(1 - re (a * conj b)) + √
 `√(1 - re (z * w)) ≤ √(1 - re z) + √(1 - re w)` (`Complex.sqrt_one_sub_re_mul_le`). These are the
 pointwise inequalities behind the triangle inequalities for the pretentious distance between
 multiplicative functions.
+
+For distinct points `x ≠ y` of the unit circle and real `t > 0`, `|t - 1| < ‖t x - y‖`
+(`Complex.abs_sub_one_lt_norm_ofReal_mul_sub`), so `t x - y ≠ 0`
+(`Complex.ofReal_mul_sub_ne_zero`), and for every real `t`, `‖x - t y‖ = ‖t x - y‖`
+(`Complex.norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub`, which only needs `‖x‖ = ‖y‖`). These
+estimates describe the hyperbolic automorphisms of the unit disc fixing `x` and `y`.
 
 As a continuous real-linear equivalence, conjugation is its own inverse (`Complex.conjCLE_symm`,
 the counterpart of Mathlib's `Complex.conjLIE_symm`). Composing conjugation with negation gives
@@ -61,9 +68,11 @@ part of de Moivre's formula.
 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
-`Complex.inv_re_nonneg`). Under a reflection symmetry `f (a - z) = c * conj (f (conj z))`, a
-one-sided upper bound `Re ρ ≤ B` on all zeros of `f` confines every zero to the bounded vertical
-strip `|Re ρ| ≤ max B |Re a - B|` (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
+`Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+`f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
+confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
+(`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
 
 The map `y ↦ r² / y` (inversion in the circle of radius `r` followed by conjugation) satisfies
 `‖conj x - r² / y‖ ≤ 3 ‖x - y‖` for `‖x‖ ≤ r ≤ ‖y‖` (`Complex.norm_conj_sub_sq_div_le`).
@@ -184,6 +193,12 @@ theorem Complex.inv_re_nonneg {z : ℂ} : 0 ≤ z⁻¹.re ↔ 0 ≤ z.re := by
     · simp
     · simp [inv_re, hz]
   simpa only [le_iff_eq_or_lt, eq_comm (a := (0 : ℝ))] using or_congr hzero Complex.inv_re_pos
+
+/-- Inversion divides an upper bound on the absolute real part by the square of the norm. -/
+theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B) :
+    |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
+  exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/
@@ -515,6 +530,36 @@ theorem re_mul_conj_eq_one_iff {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ �
     exact ⟨rfl, (pow_eq_one_iff_of_nonneg (norm_nonneg a) two_ne_zero).1 h⟩
   · rintro ⟨rfl, h1⟩
     rw [mul_conj, ofReal_re, normSq_eq_norm_sq, h1, one_pow]
+
+/-- For distinct points `a ≠ b` of the closed unit disc, `Re (a * conj b) < 1`. -/
+theorem re_mul_conj_lt_one {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hab : a ≠ b) :
+    (a * conj b).re < 1 :=
+  (sub_nonneg.1 (one_sub_re_mul_conj_nonneg_of_norm_le_one ha hb)).lt_of_ne
+    fun h ↦ hab ((re_mul_conj_eq_one_iff ha hb).1 h).1
+
+/-- For distinct points `x ≠ y` of the unit circle and real `t > 0`, `|t - 1| < ‖t x - y‖`. -/
+theorem abs_sub_one_lt_norm_ofReal_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+    (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) : |t - 1| < ‖(t : ℂ) * x - y‖ := by
+  refine abs_lt_of_sq_lt_sq ?_ (norm_nonneg _)
+  have hx' : normSq x = 1 := by simp [normSq_eq_norm_sq, hx]
+  have hy' : normSq y = 1 := by simp [normSq_eq_norm_sq, hy]
+  simp only [Complex.sq_norm, normSq_sub, normSq_mul, normSq_ofReal, hx', hy', mul_assoc,
+    re_ofReal_mul]
+  nlinarith [re_mul_conj_lt_one hx.le hy.le hxy]
+
+/-- For distinct points `x ≠ y` of the unit circle and real `t > 0`, `t x - y ≠ 0`. -/
+theorem ofReal_mul_sub_ne_zero {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hxy : x ≠ y) {t : ℝ}
+    (ht : 0 < t) : (t : ℂ) * x - y ≠ 0 :=
+  norm_pos_iff.1 <| (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_ofReal_mul_sub hx hy hxy ht)
+
+/-- For points `x`, `y` of equal norm and real `t`, `‖x - t y‖ = ‖t x - y‖`. -/
+theorem norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub {x y : ℂ} (hxy : ‖x‖ = ‖y‖) (t : ℝ) :
+    ‖x - (t : ℂ) * y‖ = ‖(t : ℂ) * x - y‖ := by
+  have hxy' : normSq x = normSq y := by simp [normSq_eq_norm_sq, hxy]
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  simp only [Complex.sq_norm, normSq_sub, normSq_ofReal, hxy', map_mul, conj_ofReal,
+    mul_left_comm _ (t : ℂ), mul_assoc (t : ℂ), re_ofReal_mul]
+  ring
 
 /-- **Three-point inequality in the unit disc.** For `a`, `b`, `c` in the closed unit disc,
 `1 - Re (a conj c) ≤ (√(1 - Re (a conj b)) + √(1 - Re (b conj c)))²`, with the square on the

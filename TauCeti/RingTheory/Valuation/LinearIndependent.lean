@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -34,6 +36,10 @@ the number of extensions of a valuation to a finite extension is bounded by the 
 
 * `Valuation.linearIndependent_of_map_smul_ne`: a family whose nonzero scalar multiples have
   nonzero valuations, distinct for different members, is linearly independent.
+* `Valuation.linearIndependent_of_quotient_valueGroup` and
+  `Valuation.exists_linearIndependent_quotient_valueGroup`: elements with valuations in distinct
+  cosets of the base value group are linearly independent, and on a division ring a family
+  indexed by the value-group quotient exists.
 * `Valuation.linearIndependent_of_map_lt`: a family in which each member strictly dominates the
   others for its own valuation, the valuations being bounded on a common valuation subring of the
   scalars, is linearly independent.
@@ -49,6 +55,10 @@ the number of extensions of a valuation to a finite extension is bounded by the 
 public section
 
 namespace Valuation
+
+open MonoidWithZeroHom
+
+section MonoidWithZero
 
 variable {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
 
@@ -108,6 +118,67 @@ theorem linearIndependent_of_map_lt {K C : Type*} [Field K] [Ring C] [Algebra K 
   have := (v k).map_add_eq_of_lt_left hlt'
   rw [hsum, map_zero] at this
   exact he k this.symm
+
+end MonoidWithZero
+
+section QuotientValueGroup
+
+variable {K L Γ : Type*} [Field K] [Ring L] [Algebra K L]
+  [LinearOrderedCommGroupWithZero Γ] (w : Valuation L Γ)
+
+/-- **Elements with valuations in distinct cosets of the base value group are linearly
+independent.** If `e i ∈ L` has nonzero valuation `g i` and the classes of `g i` modulo
+`(w.comap (algebraMap K L)).valueGroup` are pairwise distinct, then `e` is `K`-linearly
+independent. -/
+theorem linearIndependent_of_quotient_valueGroup {ι : Type*} {e : ι → L} {g : ι → w.valueGroup}
+    (hg : ∀ i, w (e i) = ((g i : Γˣ) : Γ))
+    (hinj : Function.Injective fun i ↦
+      QuotientGroup.mk
+        (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) (g i)) :
+    LinearIndependent K e := by
+  have hne (c : K) (hc : c ≠ 0) : w (algebraMap K L c) ≠ 0 :=
+    ((hc.isUnit.map (algebraMap K L)).map w).ne_zero
+  refine w.linearIndependent_of_map_smul_ne (fun i a ha ↦ ?_) fun i j hij a b ha hb heq ↦ ?_
+  · rw [Algebra.smul_def, map_mul, hg]
+    exact mul_ne_zero (hne a ha) (Units.ne_zero _)
+  · have hmem (c : K) (hc : c ≠ 0) :
+        Units.mk0 (w (algebraMap K L c)) (hne c hc) ∈ (w.comap (algebraMap K L)).valueGroup :=
+      mem_valueGroup _ ⟨c, by rw [coe_toMonoidWithZeroHom, comap_apply, Units.val_mk0]⟩
+    set ua := Units.mk0 (w (algebraMap K L a)) (hne a ha)
+    set ub := Units.mk0 (w (algebraMap K L b)) (hne b hb)
+    have hu : ua * (g i : Γˣ) = ub * (g j : Γˣ) :=
+      Units.ext <| by simpa [ua, ub, Algebra.smul_def, map_mul, hg] using heq
+    have hrel : ((g i : Γˣ))⁻¹ * (g j : Γˣ) = ua * ub⁻¹ := by
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, mul_comm (g i : Γˣ) ua, hu, mul_right_comm,
+        mul_inv_cancel, one_mul]
+    exact hij (hinj (QuotientGroup.eq.mpr
+      (by simpa [Subgroup.mem_subgroupOf, hrel] using mul_mem (hmem a ha) (inv_mem (hmem b hb)))))
+
+end QuotientValueGroup
+
+section DivisionRing
+
+variable {K L Γ : Type*} [Field K] [DivisionRing L] [Algebra K L]
+  [LinearOrderedCommGroupWithZero Γ] (w : Valuation L Γ)
+
+/-- Choosing one element of `L` in each coset of the base value group produces a `K`-linearly
+independent family indexed by the value-group quotient, with the valuation of each chosen element
+lying in its indexing coset. -/
+theorem exists_linearIndependent_quotient_valueGroup :
+    ∃ e : (w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) → L,
+      LinearIndependent K e ∧
+        ∀ q, ∃ g : w.valueGroup, w (e q) = ((g : Γˣ) : Γ) ∧
+          QuotientGroup.mk
+            (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g = q := by
+  classical
+  set H := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup
+  have hex (q : w.valueGroup ⧸ H) : ∃ y : L, w y = ((q.out : Γˣ) : Γ) := by
+    simpa only [coe_toMonoidWithZeroHom] using mem_valueGroup_iff.mp q.out.property
+  refine ⟨fun q ↦ (hex q).choose, w.linearIndependent_of_quotient_valueGroup
+    (fun q ↦ (hex q).choose_spec) fun q₁ q₂ hq ↦ by simpa using hq,
+    fun q ↦ ⟨q.out, (hex q).choose_spec, QuotientGroup.out_eq' q⟩⟩
+
+end DivisionRing
 
 end Valuation
 

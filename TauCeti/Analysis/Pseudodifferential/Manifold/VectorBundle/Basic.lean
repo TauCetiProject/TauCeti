@@ -756,6 +756,24 @@ theorem pow_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional �
     rw [pow_succ', Module.End.mul_eq_comp, Nat.cast_succ, add_one_mul, add_comm]
     exact comp_mem_sectionClassicalPseudodifferentialOperators hP ih
 
+/-- **The Laplacian has order `2m`.** If `P : Γ(E) → Γ(F)`, `P' : Γ(F) → Γ(E)`,
+`Q : Γ(F) → Γ(G)` and `Q' : Γ(G) → Γ(F)` are classical pseudodifferential operators of order `m`,
+then so is `P P' + Q' Q : Γ(F) → Γ(F)`, of order `2m`. -/
+theorem comp_add_comp_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional ℂ V]
+    [FiniteDimensional ℂ U] {m : ℝ}
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+    {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m) :
+    P ∘ₗ P' + Q' ∘ₗ Q ∈ sectionClassicalPseudodifferentialOperators (2 * m) := by
+  rw [two_mul]
+  exact add_mem (comp_mem_sectionClassicalPseudodifferentialOperators hP hP')
+    (comp_mem_sectionClassicalPseudodifferentialOperators hQ' hQ)
+
 end Composition
 
 /-! ### Entries along arbitrary sections -/
