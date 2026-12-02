@@ -20,7 +20,9 @@ they lie in `[0, 1]` for a loss with values there, that the empirical risk is an
 estimator of the risk under the product law `Measure.pi fun _ ↦ P`, that it is the risk under
 the empirical measure `TauCeti.Probability.empiricalFiniteMeasure` of the sample, and that both are
 measurable in the hypothesis (jointly with the sample, for the empirical risk) when the loss is
-jointly measurable.
+jointly measurable, and that both are integrable against a finite measure on hypotheses when the
+loss is bounded, so that their averages over a posterior are meaningful and the average of their
+difference is the difference of their averages.
 
 The definitions live in the namespace `TauCeti.PACBayes`. They are the plain mean and sample mean
 of a loss; the risk of a randomized decision rule, which integrates against the law of an action
@@ -77,6 +79,14 @@ theorem empiricalRisk_le_one {n : ℕ} (h : ∀ z, ℓ θ z ≤ 1) (S : Fin n �
   refine div_le_one_of_le₀ ?_ n.cast_nonneg
   simpa using sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h (S i)
 
+/-- On a fixed sample `S`, the empirical risk is integrable in the hypothesis as soon as the loss
+at each point of the sample is. -/
+theorem integrable_empiricalRisk [MeasurableSpace Θ] {ρ : Measure Θ} {n : ℕ} {S : Fin n → Z}
+    (hℓ : ∀ i, Integrable (fun θ ↦ ℓ θ (S i)) ρ) :
+    Integrable (empiricalRisk ℓ S) ρ := by
+  exact ((integrable_finsetSum _ fun i _ ↦ hℓ i).div_const (n : ℝ)).congr
+    (ae_of_all _ fun θ ↦ (empiricalRisk_def ℓ S θ).symm)
+
 variable [MeasurableSpace Z] {P : Measure Z}
 
 /-- A loss that is almost surely nonnegative at `θ` has nonnegative risk at `θ`. -/
@@ -123,5 +133,27 @@ theorem measurable_empiricalRisk [MeasurableSpace Θ] {n : ℕ} (hℓ : Measurab
   simp_rw [uncurry_def, empiricalRisk_def]
   refine Measurable.div_const (Finset.measurable_sum _ fun i _ ↦ ?_) _
   exact hℓ.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
+
+/-- Under a finite measure on hypotheses, the risk of a jointly measurable loss that is almost
+surely bounded in norm by `C` at every hypothesis is integrable in the hypothesis. -/
+theorem integrable_risk [MeasurableSpace Θ] [IsFiniteMeasure P] {ρ : Measure Θ}
+    [IsFiniteMeasure ρ] (hℓ : Measurable (uncurry ℓ)) {C : ℝ}
+    (hb : ∀ θ, ∀ᵐ z ∂P, ‖ℓ θ z‖ ≤ C) :
+    Integrable (risk P ℓ) ρ :=
+  .of_bound (measurable_risk hℓ).aestronglyMeasurable (C * P.real Set.univ)
+    (ae_of_all _ fun θ ↦ norm_integral_le_of_norm_le_const (hb θ))
+
+
+/-- Under a finite measure on hypotheses, for a jointly measurable loss bounded in norm by `C`, the
+average of the difference of the risk and the empirical risk on a sample `S` is the difference of
+their averages. -/
+theorem integral_risk_sub_empiricalRisk [MeasurableSpace Θ] [IsFiniteMeasure P] {ρ : Measure Θ}
+    [IsFiniteMeasure ρ] (hℓ : Measurable (uncurry ℓ)) {C : ℝ} (hb : ∀ θ z, ‖ℓ θ z‖ ≤ C) {n : ℕ}
+    (S : Fin n → Z) :
+    ∫ θ, risk P ℓ θ - empiricalRisk ℓ S θ ∂ρ =
+      ∫ θ, risk P ℓ θ ∂ρ - ∫ θ, empiricalRisk ℓ S θ ∂ρ :=
+  integral_sub (integrable_risk hℓ fun θ ↦ ae_of_all _ (hb θ))
+    (integrable_empiricalRisk fun i ↦ .of_bound hℓ.of_uncurry_right.aestronglyMeasurable C
+      (ae_of_all _ fun θ ↦ hb θ (S i)))
 
 end TauCeti.PACBayes
