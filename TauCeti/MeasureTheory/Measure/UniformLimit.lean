@@ -43,12 +43,20 @@ variable {X Y ι : Type*} [MeasurableSpace X] [MetricSpace Y] [ProperSpace Y] [M
 
 /-- **A uniform limit of measure preserving maps is measure preserving**, if the target is a proper
 metric space with a measure which is finite on compact sets. -/
-theorem MeasurePreserving.of_tendstoUniformly {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+theorem MeasurePreserving.of_tendstoUniformly {l : Filter ι} [l.NeBot]
     {F : ι → X → Y} {f : X → Y} (hF : ∀ i, MeasurePreserving (F i) μ ν)
     (hf : TendstoUniformly F f l) : MeasurePreserving f μ ν := by
-  have hfm : Measurable f :=
-    measurable_of_tendsto_metrizable' l (fun i ↦ (hF i).measurable)
-      (tendsto_pi_nhds.2 fun x ↦ hf.tendsto_at x)
+  -- Choose `F (i n)` within `1 / (n + 1)` of `f`; these converge uniformly along `atTop`.
+  have hfm : Measurable f := by
+    choose i hi using fun n : ℕ ↦
+      (Metric.tendstoUniformly_iff.1 hf (1 / ((n : ℝ) + 1)) Nat.one_div_pos_of_nat).exists
+    have hu : TendstoUniformly (fun n ↦ F (i n)) f atTop := by
+      refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+      obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
+      filter_upwards [eventually_ge_atTop N] with n hn x
+      exact (hi n x).trans_le ((Nat.one_div_le_one_div hn).trans hN.le)
+    exact measurable_of_tendsto_metrizable (fun n ↦ (hF (i n)).measurable)
+      (tendsto_pi_nhds.2 fun x ↦ hu.tendsto_at x)
   have hmap (K : Set Y) (hK : IsClosed K) : μ.map f K = μ (f ⁻¹' K) :=
     Measure.map_apply hfm hK.measurableSet
   -- Each of the two measures of `K` is at most the other measure of any closed thickening of `K`.

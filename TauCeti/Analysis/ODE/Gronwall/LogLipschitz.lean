@@ -192,9 +192,10 @@ private theorem IsIntegralCurveOn.dist_add_le_exp_mul_rpow_of_Ico {γ₁ γ₂ :
 `s ∈ (a, t)`. If `r < exp (1 - exp (C (t - a)))` at time `a`, then at time `t` it is at most
 `exp (1 - exp (-C (t - a))) * r₀ ^ exp (-C (t - a))`, where `r₀` is its value at time `a`.
 
-For `δ = 0` and `v = w` this is `IsIntegralCurveOn.dist_le_exp_mul_dist_rpow`. A positive `δ`
-absorbs a defect `ε ≤ δ`: since `ℓ` increases on `[0, 1]` and `ε ≤ ℓ(r)` for `r ∈ [δ, 1]`, the
-hypothesis holds when the velocities differ by at most `(C - 1) ℓ(dist (γ₁ s) (γ₂ s)) + ε`. -/
+For `δ = 0` and `v = w` this is `IsIntegralCurveOn.dist_le_exp_mul_dist_rpow`. If `1 ≤ C`, a
+positive `δ` absorbs a defect `ε ≤ δ`: since `ℓ` increases on `[0, 1]` and `ε ≤ ℓ(r)` for
+`r ∈ [δ, 1]`, the hypothesis holds when the velocities differ by at most
+`(C - 1) ℓ(dist (γ₁ s) (γ₂ s)) + ε`. -/
 theorem IsIntegralCurveOn.dist_add_le_exp_mul_rpow {γ₁ γ₂ : ℝ → E} {v w : ℝ → E → E}
     {a t : ℝ} {C δ : ℝ≥0} (hat : a ≤ t)
     (h₁ : IsIntegralCurveOn γ₁ v (Icc a t)) (h₂ : IsIntegralCurveOn γ₂ w (Icc a t))
