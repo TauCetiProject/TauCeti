@@ -79,12 +79,12 @@ the two: every bubbling point carries a bubble, whose area is at most the mass l
   In the compactness theorem with masses, every bubbling point `z ∈ Z` carries a bubble, along a
   further subsequence, of area at least `κ z` and at most `m z`, by the bubble at a mass point.
 
-The bubbles are planes. When `M` is closed and the frozen structure is tamed by `ω` at every
-point of `M` and uniformly tame with respect to an injective differentiable `e : M → F`, the
-bubbles extend to spheres of `M` by the removal of their singularity at infinity (in the
-namespace `TauCeti.SmoothTwoForm`,
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`).
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three further hypotheses, which
+this file does not assume: `M` is closed, the frozen structure is tamed at every point of `M`, and
+it is uniformly tame on all of `M` with respect to an injective `e`.
 
 ## References
 
