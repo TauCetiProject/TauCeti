@@ -210,11 +210,7 @@ private theorem hasFDerivAt_intervalIntegral_iteratedFDeriv_of_not_completeSpace
       (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F
         (∫ s in a..b, iteratedFDeriv ℝ (m + 1) (u s) x ∂μ)) x := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hf' (f' : E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) F) : f' = 0 :=
-      ContinuousLinearMap.ext fun h ↦ by rw [Subsingleton.elim h 0, map_zero]; rfl
-    rw [hf' (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F _)]
-    exact (hasFDerivAt_const (∫ s in a..b, iteratedFDeriv ℝ m (u s) x ∂μ) x).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun y ↦ by rw [Subsingleton.elim y x])
+  · exact (hasFDerivAt_of_subsingleton _ x).congr_fderiv (Subsingleton.elim _ _)
   · obtain ⟨x₀, hx₀⟩ := exists_ne (0 : E)
     have h₀ (k : ℕ) (v : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
         ∫ s in a..b, v s ∂μ = 0 := by
