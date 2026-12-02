@@ -156,7 +156,7 @@ theorem quasiIso_totalCoaugmentationUpInt
     have := hrows q
     rw [he] at this
     exact (quasiIso_iff_comp_left e.inv _).1 this
-  have := quasiIso_total_map_of_rows_up_int φ hS hfin hφrows
+  have := quasiIso_total_map_of_finite_antidiagonals φ hS hfin (.inr hφrows)
   let α : E ⟶ S.total (ComplexShape.up ℤ) :=
     S.totalCoaugmentationUpInt (HomologicalComplex.singleObjXSelf _ 0 E).inv (by
       rw [HomologicalComplex.single_obj_d, comp_zero])

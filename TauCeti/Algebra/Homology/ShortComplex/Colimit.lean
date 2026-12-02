@@ -17,7 +17,8 @@ every shape whose colimits are exact (an instance of
 `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible`), and that taking
 the short complex of a homological complex at one degree preserves all existing colimits. This
 file deduces that homology of homological complexes commutes with such colimits, and reads off
-quasi-isomorphisms out of a coproduct and coproducts of quasi-isomorphisms.
+quasi-isomorphisms out of a coproduct, coproducts of quasi-isomorphisms and, more generally,
+colimits of quasi-isomorphisms.
 
 ## Main results
 
@@ -28,6 +29,8 @@ quasi-isomorphisms out of a coproduct and coproducts of quasi-isomorphisms.
   homologies of the summands.
 * `TauCeti.quasiIsoAt_sigmaMap_iff`: a coproduct of maps is a quasi-isomorphism in a degree exactly
   when every map is.
+* `TauCeti.quasiIso_of_isColimit`: a morphism of colimits of diagrams of homological complexes
+  induced by an objectwise quasi-isomorphism is a quasi-isomorphism.
 -/
 
 public section
@@ -96,5 +99,34 @@ theorem quasiIsoAt_sigmaMap_iff {K L : β → HomologicalComplex C c} (f : ∀ b
     exact IsIso.of_isIso_comp_left (sigmaComparison G K) (G.map (Limits.Sigma.map f))
 
 end Coproduct
+
+section Diagram
+
+variable {c} {F G : J ⥤ HomologicalComplex C c}
+
+/-- **Colimits of quasi-isomorphisms.** When colimits of shape `J` are exact, a morphism between
+the points of colimit cocones over two diagrams of homological complexes is a quasi-isomorphism
+as soon as it is compatible with a morphism of diagrams which is a quasi-isomorphism at every
+object: homology commutes with the two colimits. -/
+theorem quasiIso_of_isColimit {s : Cocone F} {t : Cocone G} (hs : IsColimit s)
+    (ht : IsColimit t) (α : F ⟶ G) [∀ j, QuasiIso (α.app j)] (φ : s.pt ⟶ t.pt)
+    (hφ : ∀ j, s.ι.app j ≫ φ = α.app j ≫ t.ι.app j) : QuasiIso φ := by
+  rw [quasiIso_iff]
+  intro n
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  let H := HomologicalComplex.homologyFunctor C c n
+  have (j : J) : IsIso ((Functor.whiskerRight α H).app j) :=
+    (quasiIsoAt_iff_isIso_homologyMap (α.app j) n).1 inferInstance
+  have : IsIso (Functor.whiskerRight α H) := NatIso.isIso_of_isIso_app _
+  let e := (isColimitOfPreserves H hs).coconePointsIsoOfNatIso (isColimitOfPreserves H ht)
+    (asIso (Functor.whiskerRight α H))
+  have : H.map φ = e.hom := (isColimitOfPreserves H hs).hom_ext fun j ↦ by
+    rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
+    simp only [Functor.mapCocone_ι_app, asIso_hom, Functor.whiskerRight_app]
+    rw [← H.map_comp, ← H.map_comp]
+    exact congrArg H.map (hφ j)
+  exact (this ▸ inferInstance : IsIso (H.map φ))
+
+end Diagram
 
 end TauCeti
