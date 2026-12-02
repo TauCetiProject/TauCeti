@@ -155,13 +155,13 @@ section SplitTorus
 
 section CommSemiring
 
-variable {k : Type*} [CommSemiring k] [IsCancelMulZero k] {t : Fin 2 → kˣ}
+variable {k : Type*} [CommSemiring k] [IsLeftCancelMulZero k] {t : Fin 2 → kˣ}
 
 /-- **The centralizer of an invertible diagonal matrix with distinct entries.** Over a commutative
-semiring in which every nonzero element cancels, such a matrix has, as its centralizer, exactly the
+semiring with left cancellation by nonzero elements, the centralizer is exactly the
 diagonal torus `TauCeti.diagonalTorus k 2` of all invertible diagonal matrices.
 
-Over a field — where `IsCancelMulZero` is automatic — this is **the centralizer of a split regular
+Over a field this is **the centralizer of a split regular
 semisimple element of `GL₂`**: a diagonal matrix with distinct entries is then regular semisimple,
 `TauCeti.diagonalTorus k 2` is the split maximal torus, and the theorem says that the centralizer
 of the element is the maximal torus containing it. -/

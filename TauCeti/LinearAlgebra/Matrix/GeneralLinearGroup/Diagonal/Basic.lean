@@ -337,9 +337,9 @@ end Scalar
 
 section CentralizerDiagGL
 
-variable [IsCancelMulZero k]
+variable [IsLeftCancelMulZero k]
 
-/-- Over a commutative semiring with cancellation by nonzero scalars, the centralizer of
+/-- Over a commutative semiring with left cancellation by nonzero scalars, the centralizer of
 `diagGL t` with pairwise distinct diagonal entries is the `diagonalTorus k n`. -/
 theorem centralizer_diagGL_of_injective {n : ℕ} {t : Fin n → kˣ}
     (ht : Function.Injective t) : Subgroup.centralizer {diagGL t} = diagonalTorus k n := by
