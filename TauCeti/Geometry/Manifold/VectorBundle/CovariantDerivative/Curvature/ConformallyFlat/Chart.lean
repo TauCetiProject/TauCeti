@@ -221,7 +221,7 @@ private theorem isLocallyConformallyFlatAt_of_opens
     g.IsLocallyConformallyFlatAt x := by
   obtain ⟨G, hG_pos, hG_eq⟩ :=
     (hφ.of_le (by simp : (⊤ : ℕ∞) ≤ ∞)).exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val
-      (x := ⟨x, hxW⟩) hφ_pos
+      (x := ⟨x, hxW⟩) (hφ_pos ⟨x, hxW⟩)
   exact g.isLocallyConformallyFlatAt_iff.2 ⟨G, G.contMDiff, hG_pos,
     (g.eventually_curvatureTensor_rescale_eq_zero_iff_of_eventuallyEq_opens ⟨x, hxW⟩
       G.contMDiff hG_pos hφ hφ_pos hG_eq).2 hflat⟩

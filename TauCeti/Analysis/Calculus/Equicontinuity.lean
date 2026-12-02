@@ -19,9 +19,10 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 /-!
 # Equicontinuity from bounds on derivatives
 
-A family of differentiable maps on an open subset of a proper real normed space is
-equicontinuous if its derivatives are uniformly bounded on each compact subset. The
-mean-value inequality supplies a common Lipschitz bound on a small ball around each point.
+A family of differentiable maps on a relatively open subset of a closed convex set in a
+proper real normed space is equicontinuous if its within derivatives are uniformly bounded
+on each compact subset. The mean-value inequality supplies a common Lipschitz bound on a
+small closed ball intersected with the convex set around each point.
 This criterion is useful when applying Arzelà–Ascoli to families controlled by interior
 estimates, without requiring a global bound on the derivatives.
 
@@ -99,36 +100,37 @@ theorem exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly {𝕜 E 
 variable {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Set E} {u : ι → E → F}
 
-/-- Uniform bounds on derivatives on compact subsets of an open set imply equicontinuity
-there. No compactness or completeness assumption on the target is needed. -/
-theorem equicontinuousOn_of_forall_isCompact_norm_fderiv_le
-    (hΩ : IsOpen Ω) (hu : ∀ i, DifferentiableOn ℝ (u i) Ω)
-    (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ M, ∀ i, ∀ x ∈ C, ‖fderiv ℝ (u i) x‖ ≤ M) :
+/-- Uniform bounds on within derivatives on compact subsets of a relatively open subset `Ω`
+of a closed convex set `s` imply equicontinuity on `Ω`. The source is a proper real normed
+space; no compactness or completeness assumption on the target is needed. -/
+theorem equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le {s : Set E}
+    (hs : IsClosed s) (hsc : Convex ℝ s) (hΩs : Ω ⊆ s)
+    (hΩ : ∀ x ∈ Ω, Ω ∈ 𝓝[s] x) (hu : ∀ i, DifferentiableOn ℝ (u i) Ω)
+    (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ M, ∀ i, ∀ x ∈ C, ‖fderivWithin ℝ (u i) Ω x‖ ≤ M) :
     EquicontinuousOn u Ω := by
   rw [← equicontinuous_restrict_iff]
   intro x
-  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp hΩ x x.property
-  have hball : closedBall (x : E) (r / 2) ⊆ Ω :=
-    (closedBall_subset_ball (by linarith : r / 2 < r)).trans hrΩ
-  obtain ⟨M, hM⟩ := hb _ (isCompact_closedBall (x : E) (r / 2)) hball
+  obtain ⟨r, hr, hrΩ⟩ := Metric.mem_nhdsWithin_iff.mp (hΩ x x.property)
+  let C := closedBall (x : E) (r / 2) ∩ s
+  have hCΩ : C ⊆ Ω := fun y hy ↦ hrΩ
+    ⟨(closedBall_subset_ball (by linarith : r / 2 < r)) hy.1, hy.2⟩
+  obtain ⟨M, hM⟩ := hb C ((isCompact_closedBall _ _).inter_right hs) hCΩ
   let L : ℝ≥0 := ⟨max M 0, le_max_right _ _⟩
-  have hLip : ∀ i, LipschitzOnWith L (u i) (closedBall (x : E) (r / 2)) := by
-    intro i
-    apply (convex_closedBall (x : E) (r / 2)).lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
-    · intro y hy
-      exact (hu i y (hball hy)).differentiableAt (hΩ.mem_nhds (hball hy))
-    · intro y hy
-      exact_mod_cast (hM i y hy).trans (le_max_left M 0)
+  have hLip (i : ι) : LipschitzOnWith L (u i) C := by
+    refine Convex.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (fun y hy ↦ (hu i y (hCΩ hy)).hasFDerivWithinAt.mono hCΩ) ?_
+      ((convex_closedBall (x : E) (r / 2)).inter hsc)
+    intro y hy
+    exact_mod_cast (hM i y hy).trans (le_max_left M 0)
   have hmod : Continuous (fun y : Ω ↦ (L : ℝ) * dist (x : E) (y : E)) :=
     continuous_const.mul (continuous_const.dist continuous_subtypeVal)
-  apply Metric.equicontinuousAt_of_continuity_modulus
-    (fun y : Ω ↦ (L : ℝ) * dist (x : E) (y : E))
-    (by simpa using (hmod.continuousAt (x := x)).tendsto) _
+  apply Metric.equicontinuousAt_of_continuity_modulus _
+    (by simpa using (hmod.continuousAt (x := x)).tendsto)
   have hnear : ∀ᶠ y : Ω in 𝓝 x, (y : E) ∈ ball (x : E) (r / 2) :=
     continuous_subtypeVal.continuousAt (ball_mem_nhds (x : E) (by positivity))
   filter_upwards [hnear] with y hy i
-  exact (hLip i).dist_le_mul _ (mem_closedBall_self (by positivity)) _
-    (ball_subset_closedBall hy)
+  exact (hLip i).dist_le_mul _ ⟨mem_closedBall_self (by positivity), hΩs x.property⟩ _
+    ⟨ball_subset_closedBall hy, hΩs y.property⟩
 
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on
@@ -167,10 +169,13 @@ private theorem exists_strictMono_tendstoLocallyUniformlyOn_iteratedFDeriv_zero
         atTop Ω := by
   -- Arzelà–Ascoli for the maps themselves, which are equicontinuous by the mean value bound.
   have hequi : EquicontinuousOn u Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
+    equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
+      (subset_univ _) (fun x hx ↦ by simpa using hΩ.mem_nhds hx)
       (fun n ↦ (hu n).differentiableOn (by simp)) fun K hK hKΩ ↦
         let ⟨M, hM⟩ := hbd K hK hKΩ
-        ⟨M, fun n x hx ↦ by simpa [norm_iteratedFDeriv_one] using hM n 1 le_rfl x hx⟩
+        ⟨M, fun n x hx ↦ by
+          rw [fderivWithin_of_isOpen hΩ (hKΩ hx)]
+          simpa [norm_iteratedFDeriv_one] using hM n 1 le_rfl x hx⟩
   obtain ⟨φ, hφ, v, hconv⟩ := hequi.exists_strictMono_tendstoLocallyUniformlyOn hΩ fun x hx ↦
     let ⟨M, hM⟩ := hbd {x} isCompact_singleton (singleton_subset_iff.2 hx)
     ⟨closedBall 0 M, isCompact_closedBall _ _, fun n ↦ mem_closedBall_zero_iff.2 <| by
@@ -199,11 +204,14 @@ private theorem exists_strictMono_tendstoLocallyUniformlyOn_iteratedFDeriv_succ
   have hequi : EquicontinuousOn (fun n ↦ fderiv ℝ (iteratedFDeriv ℝ k (u n))) Ω := by
     simp only [fderiv_iteratedFDeriv]
     refine e.isometry.isUniformInducing.equicontinuousOn_iff.1 ?_
-    refine equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
+    refine equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le isClosed_univ convex_univ
+      (subset_univ _) (fun x hx ↦ by simpa using hΩ.mem_nhds hx)
       (fun n ↦ (hu n).differentiableOn_iteratedFDeriv_of_isOpen (by norm_cast; omega) hΩ)
       fun K hK hKΩ ↦ ?_
     obtain ⟨M, hM⟩ := hbd K hK hKΩ
-    exact ⟨M, fun n x hx ↦ by rw [norm_fderiv_iteratedFDeriv]; exact hM n (k + 2) le_rfl x hx⟩
+    exact ⟨M, fun n x hx ↦ by
+      rw [fderivWithin_of_isOpen hΩ (hKΩ hx), norm_fderiv_iteratedFDeriv]
+      exact hM n (k + 2) le_rfl x hx⟩
   obtain ⟨ψ, hψ, hvk, hconvk⟩ := exists_strictMono_tendstoLocallyUniformlyOn_fderiv hΩ
     (fun n ↦ (hu n).differentiableOn_iteratedFDeriv_of_isOpen (by norm_cast; omega) hΩ) hequi
     (fun x hx ↦

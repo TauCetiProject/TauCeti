@@ -13,13 +13,13 @@ import TauCeti.Topology.Compactness.Compact
 /-!
 # Compactness from eventual bounds for coordinate derivatives
 
-On a smooth sigma-compact manifold with corners and finite-dimensional real model and target,
-eventual bounds on every within derivative on compact subsets of each chart give one subsequence
-converging in the weak Whitney topology. The tail on which a bound holds
-may depend on the chart, the compact set and the order. The extraction also works for
-unbundled functions that are eventually smooth near each compact set, assuming additionally that
-the source is Hausdorff. In that case the same subsequence converges locally uniformly on every
-chart target in every finite derivative order, including zero.
+For a sequence of globally smooth maps on a smooth sigma-compact manifold with corners and
+finite-dimensional real model and target, eventual bounds on every within derivative on compact
+subsets of each chart give one subsequence converging in the weak Whitney topology. The tail on
+which a bound holds may depend on the chart, the compact set and the order. The extraction also
+works for unbundled functions that are eventually smooth near each compact set, assuming
+additionally that the source is Hausdorff. In that case the same subsequence converges locally
+uniformly on every chart target in every finite derivative order, including zero.
 -/
 
 public section

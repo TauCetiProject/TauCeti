@@ -22,24 +22,28 @@ The construction reduces to Mathlib's `exists_contMDiffMap_forall_mem_convex_of_
 to singleton constraints on the closed set and zero constraints off an open neighbourhood whose
 closure lies in the prescribed one.
 
-The pointwise form needs only one bump function: a function that is smooth on a
-neighbourhood of a point has the germ there of a globally smooth map
-(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption.
+On a Hausdorff `C^n` manifold with finite-dimensional real model, a vector-valued `C^n` map
+on an open neighbourhood of a compact set has a compactly supported global `C^n` representative
+near that set (`IsCompact.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet`). The
+pointwise germ extension is the singleton case
+(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`); neither requires sigma-compactness.
 A smooth map on an open subset, extended arbitrarily outside it, stays smooth on that subset
 (`ContMDiffMap.contMDiffOn_extend`), and therefore agrees near any point of the open subset with
 the restriction of a global smooth map
 (`ContMDiff.exists_contMDiffMap_eventuallyEq_comp_subtype_val`), or of a globally smooth positive
-function when it is positive (`ContMDiff.exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val`).
+function when its value at that point is positive
+(`ContMDiff.exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val`).
 For manifold-valued maps on an open star-convex subset of a finite-dimensional real space,
 `ContMDiffOn.exists_contMDiff_eventuallyEq_of_starConvex` gives a global map agreeing near
 any set closed in the ambient real space and contained in the domain.
 A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one exactly on the
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
-For a sequence whose regularity holds eventually near each compact set,
-`exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt`
-chooses compactly supported global representatives that agree with the original maps near each
-compact set on a tail, using `TauCeti.exists_tendsto_atTop_of_forall_eventually` to select stages.
+On a Hausdorff sigma-compact `C^n` manifold with finite-dimensional real model, a sequence whose
+regularity holds eventually near each compact set admits compactly supported global `C^n`
+representatives agreeing with the original maps near each compact set on a tail
+([TauCeti.exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt](https://taucetiproject.org/docs/TauCeti/Geometry/Manifold/ContMDiffMap/Extension.html#TauCeti.exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt)).
+These representatives let problems local on compact sets use results for globally `C^n` maps.
 
 Multiplying by a cutoff with topological support in an open subset `U` turns a smooth map on `U`,
 extended by zero, into a smooth map on the whole manifold (`ContMDiffMap.cutoffExtend`).
@@ -214,20 +218,26 @@ theorem ContMDiff.exists_contMDiffMap_eventuallyEq_comp_subtype_val [IsManifold 
   simpa [Subtype.val_injective.extend_apply] using hy
 
 omit [IsManifold I ∞ M] in
-/-- **Positive smooth germ extension from an open submanifold.** A positive `C^n` function on an
-open submanifold `U` agrees near any point `x : U` with the restriction `G ∘ Subtype.val` of a
-globally `C^n` positive function `G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯`, obtained by extending `log ∘ φ` and
-exponentiating. -/
+/-- **Positive smooth germ extension from an open submanifold.** A `C^n` function on an open
+submanifold `U` whose value at `x : U` is positive agrees near `x` with the restriction
+`G ∘ Subtype.val` of a globally positive `C^n` function `G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯`. -/
 theorem ContMDiff.exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val [IsManifold I n M]
     {U : TopologicalSpace.Opens M} {φ : U → ℝ} {x : U}
-    (hφ : ContMDiff I 𝓘(ℝ) n φ) (hφ_pos : ∀ y, 0 < φ y) :
+    (hφ : ContMDiff I 𝓘(ℝ) n φ) (hφ_pos : 0 < φ x) :
     ∃ G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯, (∀ y, 0 < G y) ∧ ((G : M → ℝ) ∘ Subtype.val) =ᶠ[𝓝 x] φ := by
-  obtain ⟨H, hH_eq⟩ :=
-    (hφ.log fun y ↦ (hφ_pos y).ne').exists_contMDiffMap_eventuallyEq_comp_subtype_val (x := x)
+  obtain ⟨G, hG_eq⟩ := hφ.exists_contMDiffMap_eventuallyEq_comp_subtype_val (x := x)
+  have hGx : 0 < G x := lt_of_lt_of_eq hφ_pos hG_eq.self_of_nhds.symm
+  have hpos : {y | 0 < G y} ∈ 𝓝 (x : M) :=
+    (isOpen_lt continuous_const G.contMDiff.continuous).mem_nhds hGx
+  have hlog : ContMDiffOn I 𝓘(ℝ) n (fun y ↦ Real.log (G y)) {y | 0 < G y} :=
+    fun y hy ↦ ((G.contMDiff y).log hy.ne').contMDiffWithinAt
+  obtain ⟨H, hH_eq⟩ := hlog.exists_contMDiffMap_eventuallyEq hpos
   refine ⟨⟨fun y ↦ Real.exp (H y), Real.contDiff_exp.comp_contMDiff H.contMDiff⟩,
-    fun y ↦ Real.exp_pos _, hH_eq.mono fun y hy ↦ ?_⟩
-  simp only [ContMDiffMap.coeFn_mk, Function.comp_apply] at hy ⊢
-  rw [hy, Real.exp_log (hφ_pos y)]
+    fun y ↦ Real.exp_pos _, ?_⟩
+  filter_upwards [(continuous_subtypeVal.tendsto x).eventually hH_eq, hG_eq,
+    (continuous_subtypeVal.tendsto x).eventually hpos] with y hy hg hp
+  simp only [ContMDiffMap.coeFn_mk, Function.comp_apply] at hg ⊢
+  rw [hy, Real.exp_log hp, hg]
 
 /-- Locally smoothly extendible vector-valued data on a closed set have a global
 `C^n` extension supported inside any prescribed open neighbourhood of that set.

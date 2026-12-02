@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.LocallyConvex.Montel
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.ContinuousMap.Ascoli
 
@@ -84,40 +84,21 @@ theorem equicontinuous_chartIteratedFDeriv_of_isVonNBounded {s : Set C^∞⟮I, 
       (contMDiffOn_extChartAt_symm x)).contDiffOn.differentiableOn_iteratedFDerivWithin
       (ENat.natCast_lt_of_coe_top_le_withTop le_rfl m) (uniqueDiffOn_extChartAt_target x)
   have he : Equicontinuous (fun f : s ↦ fun y : T ↦ u f y) := by
-    intro z
-    obtain ⟨r, hr, hrT⟩ := Metric.mem_nhdsWithin_iff.mp
-      (extChartAt_target_mem_nhdsWithin_of_mem z.property)
-    let C := Metric.closedBall (z : E) (r / 2) ∩ range I
-    have hCT : C ⊆ T := fun y hy ↦ hrT
-      ⟨(Metric.closedBall_subset_ball (by linarith : r / 2 < r)) hy.1, hy.2⟩
-    have hC : IsCompact C := (isCompact_closedBall _ _).inter_right I.isClosed_range
+    apply (equicontinuous_restrict_iff u).mpr
+    apply TauCeti.equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le
+      I.isClosed_range I.convex_range (extChartAt_target_subset_range x)
+      (fun _ hy ↦ extChartAt_target_mem_nhdsWithin_of_mem hy) hd
+    intro C hC hCT
     have hK : IsCompact (Subtype.val ⁻¹' C : Set T) := by
       rwa [Topology.IsEmbedding.subtypeVal.isCompact_iff, Subtype.image_preimage_coe,
         inter_eq_right.mpr hCT]
     obtain ⟨R, hR⟩ := isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le.mp hs x
       (m + 1) (ENat.natCast_le_of_coe_top_le_withTop le_rfl (m + 1)) ⟨_, hK⟩
-    let L : ℝ≥0 := ⟨max R 0, le_max_right _ _⟩
-    have hLip (f : s) : LipschitzOnWith L (u f) C := by
-      refine Convex.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-        (fun y hy ↦ (hd f y (hCT hy)).hasFDerivWithinAt.mono hCT) ?_
-        ((convex_closedBall (z : E) (r / 2)).inter I.convex_range)
-      intro y hy
-      have hb := hR f f.property ⟨y, hCT hy⟩ hy
-      rw [hcoe] at hb
-      exact_mod_cast (by
-        rw [norm_fderivWithin_iteratedFDerivWithin]
-        exact hb.trans (le_max_left R 0) :
-          ‖fderivWithin ℝ (u f) T y‖ ≤ (L : ℝ))
-    have hmod : Continuous (fun y : T ↦ (L : ℝ) * dist (z : E) (y : E)) :=
-      continuous_const.mul (continuous_const.dist continuous_subtypeVal)
-    apply Metric.equicontinuousAt_of_continuity_modulus _
-      (by simpa using (hmod.continuousAt (x := z)).tendsto)
-    have hnear : ∀ᶠ y : T in 𝓝 z, (y : E) ∈ Metric.ball (z : E) (r / 2) :=
-      continuous_subtypeVal.continuousAt (Metric.ball_mem_nhds _ (by positivity))
-    filter_upwards [hnear] with y hy f
-    exact (hLip f).dist_le_mul _
-      ⟨Metric.mem_closedBall_self (by positivity), extChartAt_target_subset_range x z.property⟩ _
-      ⟨Metric.ball_subset_closedBall hy, extChartAt_target_subset_range x y.property⟩
+    refine ⟨R, fun f y hy ↦ ?_⟩
+    have hb := hR f f.property ⟨y, hCT hy⟩ hy
+    rw [hcoe] at hb
+    rw [norm_fderivWithin_iteratedFDerivWithin]
+    exact hb
   convert he using 1
   funext f y
   exact hcoe m hm f y

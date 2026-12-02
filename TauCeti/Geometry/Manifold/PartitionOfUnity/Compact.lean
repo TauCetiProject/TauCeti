@@ -25,15 +25,16 @@ Applied twice around a compact subset `K` of an open set `O`, it gives nested sm
 `f = 1` near `K` and `f₁ = 1` on the support of `f`, with `f₁` supported in `O`
 (`IsCompact.exists_nested_contMDiffMap_cutoffs`).
 
-Mathlib's smooth Urysohn lemma `exists_contMDiffMap_one_nhds_of_subset_interior` gives such a
-function for a closed set, but assumes the manifold σ-compact and does not make the support
-compact. Here neither is needed, since finitely many bump functions cover `K`. Cutoffs of this
-form extend smooth vector fields near compact sets on boundaryless manifolds to compactly
-supported smooth vector fields, which are complete. For the same reason a compact set has a smooth
-bump covering indexed by a finite type
-and subordinate to any given neighbourhoods of its points
-(`IsCompact.exists_smoothBumpCovering_isSubordinate`), the input of Mathlib's Whitney embedding
-`SmoothBumpCovering.embeddingPiTangent`. On a `C^n` manifold (`n ≤ ∞`), a `SmoothBumpCovering`
+Mathlib's smooth Urysohn lemma `exists_contMDiffMap_one_nhds_of_subset_interior` assumes
+normality and σ-compactness. It gives a function equal to one near a closed set and vanishing
+outside a prescribed set, without asserting containment of topological support or compact
+support. Here neither normality nor σ-compactness is needed, since finitely many bump functions
+cover `K`. Cutoffs of this form extend smooth vector fields near compact sets on boundaryless
+manifolds to compactly supported smooth vector fields, which are complete. For the same reason a
+compact set has a smooth bump covering indexed by a finite type and subordinate to any given
+neighbourhoods of its points (`IsCompact.exists_smoothBumpCovering_isSubordinate`), the input of
+Mathlib's Whitney embedding `SmoothBumpCovering.embeddingPiTangent`. On a `C^n` manifold (`n ≤ ∞`),
+a `SmoothBumpCovering`
 yields a continuous `BumpCovering` (`SmoothBumpCovering.toBumpCoveringOfIsManifold`) and hence a
 finite `C^n` partition of unity, which regroups over any cover assignment
 (`PartitionOfUnity.exists_finset_contMDiff_sum_eq_one`). Thus a compact set has a finite `C^n`
