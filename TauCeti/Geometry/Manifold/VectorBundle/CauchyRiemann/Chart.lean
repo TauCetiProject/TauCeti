@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
 
 /-!
 # Real Cauchy–Riemann operators read in the charts of a finite bundle atlas
@@ -39,11 +38,6 @@ bounded on the closure of the image of the chart.
 This is the chart calculus behind the realization of a smooth real Cauchy–Riemann operator as a
 bounded operator between Sobolev spaces of sections, whose chart data are
 `∂bar uᵢ + Zᵢ uᵢ` for the chart data `uᵢ` of a Sobolev section.
-
-## Main definitions
-
-* `TauCeti.FiniteBundleAtlas.chartZeroOrder`: the zeroth-order term of an operator from sections
-  of `V` to `V`-valued one-forms in chart `i`.
 
 ## Main results
 
@@ -83,37 +77,6 @@ namespace TauCeti
 
 namespace FiniteBundleAtlas
 
-section Real
-
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  (A : FiniteBundleAtlas E M F V)
-
-/-- The zeroth-order term of an operator `D` from sections of `V` to `V`-valued one-forms in chart
-`i` of `A`: at `z`, the map sending `v = ∑ k, vᵏ bₖ` to `∑ k, vᵏ • (D eₖ)ᵢ z`, where `b` is the
-basis `Module.finBasis ℝ F`, `eₖ` is the frame section of chart `i` reading as `bₖ`, and
-`(D eₖ)ᵢ` is the reading of `D eₖ` in chart `i`. For a real Cauchy–Riemann operator on a complex
-manifold, its values on the image of chart `i` do not depend on the basis
-(`TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_eq_coord_tangentHom`). -/
-def chartZeroOrder (D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x)
-    (i : Fin A.n) (z : E) : F →L[ℝ] E →L[ℝ] F :=
-  ∑ k, (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord k)).smulRight
-    (A.tangentHom.coord i (D ((A.triv i).localFrame (finBasis ℝ F) k)) z)
-
-theorem chartZeroOrder_apply (D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x)
-    (i : Fin A.n) (z : E) (v : F) :
-    A.chartZeroOrder D i z v =
-      ∑ k, (finBasis ℝ F).coord k v •
-        A.tangentHom.coord i (D ((A.triv i).localFrame (finBasis ℝ F) k)) z := by
-  simp [chartZeroOrder]
-
-end Real
-
 section Smooth
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -135,25 +98,10 @@ theorem contDiffOn_chartZeroOrder (hD : IsRealCauchyRiemannOperator F j D) {u : 
     (hDs : ContMDiffCovariantDerivativeOn F n D u) (hu : IsOpen u) (i : Fin A.n) :
     ContDiffOn ℝ n (A.chartZeroOrder D i)
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' ((A.triv i).baseSet ∩ u)) := by
-  lift n to ℕ∞ using ENat.LEInfty.ne_top n
-  set a : Set M := (A.chart i).source ∩ ((A.triv i).baseSet ∩ u)
-  have ha : IsOpen a := (A.chart i).open_source.inter ((A.triv i).open_baseSet.inter hu)
-  have hDa : ContMDiffCovariantDerivativeOn F n D a :=
-    hD.contMDiffCovariantDerivativeOn_mono_of_isOpen hDs ha fun x hx ↦ hx.2.2
-  -- Each frame section is smooth over the base set, so `D` sends it to a `C^n` one-form on `a`,
-  -- whose reading in chart `i` is `C^n`.
-  refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smulRight ?_
-  have hframe := (((A.triv i).contMDiffOn_localFrame_baseSet (I := 𝓘(ℝ, E)) ∞
-    (finBasis ℝ F) k).of_le
-      (show (n : ℕ∞ω) + 1 ≤ ∞ from mod_cast (le_top : n + 1 ≤ ⊤))).mono
-      (show a ⊆ (A.triv i).baseSet from fun x hx ↦ hx.2.1)
-  have hω := ((A.tangentHom.triv i).contMDiffOn_section_iff ha ?_).1 (hDa.contMDiff hframe)
-  · exact ((hω.contDiffOn_comp_symm_of_mem_maximalAtlas
-      (IsManifold.chart_mem_maximalAtlas _)).congr fun y _ ↦ (A.tangentHom.coord_def i _ y)).mono
-        fun y hy ↦ ⟨hy.1, (A.chart i).map_target hy.1, hy.2⟩
-  · intro x hx
-    simp only [hom_trivializationAt_baseSet, TangentBundle.trivializationAt_baseSet]
-    exact ⟨hx.1, hx.2.1⟩
+  have ha : IsOpen ((A.chart i).source ∩ ((A.triv i).baseSet ∩ u)) :=
+    (A.chart i).open_source.inter ((A.triv i).open_baseSet.inter hu)
+  exact A.contDiffOn_chartZeroOrder_of_contMDiffCovariantDerivativeOn hu i
+    (hD.contMDiffCovariantDerivativeOn_mono_of_isOpen hDs ha fun x hx ↦ hx.2.2)
 
 /-- **Smoothness of the zeroth-order term near the chart image.** If a real Cauchy–Riemann
 operator is `C^n` on `M`, its zeroth-order term in chart `i` is `C^n` on the open set of points of
@@ -178,13 +126,9 @@ Cauchy–Riemann operator which is `C^n` on `M` is bounded on the closure of the
 a compact subset of the open set where it is continuous. -/
 theorem exists_norm_chartZeroOrder_apply_le (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F n D univ) (i : Fin A.n) :
-    ∃ C, ∀ z ∈ closure (A.image i : Set E), ∀ v, ‖A.chartZeroOrder D i z v‖ ≤ C * ‖v‖ := by
-  have hc := (A.contDiffOn_chartZeroOrder hD hDs isOpen_univ i).continuousOn
-  rw [inter_univ] at hc
-  obtain ⟨C, hC⟩ := (A.isCompact_chart_image_closure_dom i).exists_bound_of_continuousOn
-    (f := A.chartZeroOrder D i) (hc.mono (A.chart_image_closure_dom_subset i))
-  exact ⟨C, fun z hz v ↦ (A.chartZeroOrder D i z).le_of_opNorm_le
-    (hC z (A.closure_image_subset_chart_image_closure_dom i hz)) v⟩
+    ∃ C, ∀ z ∈ closure (A.image i : Set E), ∀ v, ‖A.chartZeroOrder D i z v‖ ≤ C * ‖v‖ :=
+  A.exists_norm_chartZeroOrder_apply_le_of_continuousOn
+    (A.contDiffOn_chartZeroOrder_of_univ hD hDs i).continuousOn
 
 end Smooth
 
