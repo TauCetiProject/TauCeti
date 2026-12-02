@@ -59,8 +59,6 @@ the finite set `𝔽_p`.
   is the sum of the convergent series `∑ₜ xᵗ • a t`.
 * `TauCeti.MvPowerSeries.norm_familyEval_le`: the value is bounded by any bound of the weighted
   coefficient norms.
-* `TauCeti.MvPowerSeries.IsRestrictedFamily.norm_familyEval_le`: the value of a restricted
-  family is bounded by its Gauss norm.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.map_familyEval`: evaluation commutes with continuous
   linear maps.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.familyEval_convSMul`: evaluation takes the action of
@@ -120,24 +118,13 @@ theorem familyEval_comp_equivMapDomain {τ : Type*} (e : σ ≃ τ) (x : τ → 
 
 variable [IsUltrametricDist E]
 
-theorem norm_familyEval_le {a : (σ →₀ ℕ) → E} {x : σ → K} (hx : ∀ i, ‖x i‖ ≤ c i)
-    {C : ℝ} (hC : 0 ≤ C) (h : ∀ t, ‖a t‖ * t.prod (c · ^ ·) ≤ C) : ‖familyEval x a‖ ≤ C :=
+/-- On the closed polydisc of polyradius `c`, the value of a family is bounded by every bound of
+its weighted coefficient norms `‖a t‖ cᵗ`. -/
+theorem norm_familyEval_le {a : (σ →₀ ℕ) → E} {x : σ → K} (hx : ∀ i, ‖x i‖ ≤ c i) {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ t, ‖a t‖ * t.prod (c · ^ ·) ≤ C) : ‖familyEval x a‖ ≤ C :=
   IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hC fun t ↦ by
     rw [norm_smul, mul_comm]
     exact (mul_le_mul_of_nonneg_left (t.norm_prod_pow_le hx) (norm_nonneg _)).trans (h t)
-
-/-- Evaluation on the closed polydisc is bounded by the Gauss norm
-`⨆ t, ‖a t‖ * t.prod (c · ^ ·)` of a restricted family. -/
-theorem IsRestrictedFamily.norm_familyEval_le {a : (σ →₀ ℕ) → E} (ha : IsRestrictedFamily c a)
-    {x : σ → K} (hx : ∀ i, ‖x i‖ ≤ c i) :
-    ‖familyEval x a‖ ≤ ⨆ t, ‖a t‖ * t.prod (c · ^ ·) := by
-  have hbounded : BddAbove (Set.range fun t ↦ ‖a t‖ * t.prod (c · ^ ·)) :=
-    (isRestrictedFamily_iff.mp ha).bddAbove_range_of_cofinite
-  have hcoeff (t : σ →₀ ℕ) : ‖a t‖ * t.prod (c · ^ ·) ≤ ⨆ s, ‖a s‖ * s.prod (c · ^ ·) :=
-    le_ciSup hbounded t
-  have hnonneg : 0 ≤ ⨆ t, ‖a t‖ * t.prod (c · ^ ·) :=
-    (norm_nonneg (a 0)).trans (by simpa only [Finsupp.prod_zero_index, mul_one] using hcoeff 0)
-  exact MvPowerSeries.norm_familyEval_le hx hnonneg hcoeff
 
 variable [CompleteSpace E]
 
@@ -250,9 +237,9 @@ private theorem vanishingPrinciple_option (φ : ∀ j, E →L[K] L j)
   have hc := (hS none).nontrivial.pos_of_forall_norm_le (hSc none)
   -- the slice of `a` with exponent `k` in the variable `none`
   set a' : ℕ → (α →₀ ℕ) → E := fun k t ↦ a (t.optionElim k) with ha'_def
-  have hweight (k : ℕ) (t : α →₀ ℕ) : ‖a' k t‖ * t.prod ((c ∘ some) · ^ ·) =
+  have hweight (k : ℕ) (t : α →₀ ℕ) : ‖a' k t‖ * t.prod (fun i n ↦ c (some i) ^ n) =
       (c none ^ k)⁻¹ * (‖a (t.optionElim k)‖ * (t.optionElim k).prod (c · ^ ·)) := by
-    rw [Finsupp.prod_pow_optionElim, ha'_def, Function.comp_def]
+    rw [Finsupp.prod_pow_optionElim, ha'_def]
     field_simp
   have hslice (k : ℕ) : IsRestrictedFamily (c ∘ some) (a' k) := ha.comp_optionElim hc k
   -- for fixed `y`, the values of the slices form a restricted one-variable family
@@ -267,7 +254,7 @@ private theorem vanishingPrinciple_option (φ : ∀ j, E →L[K] L j)
     have hpow : 0 < c none ^ k := pow_pos hc k
     refine lt_of_le_of_lt ?_ (half_lt_self hε)
     rw [← le_div_iff₀ hpow]
-    refine ((hslice k).norm_familyEval_le hy).trans (ciSup_le fun t ↦ ?_)
+    refine norm_familyEval_le hy (by positivity) fun t ↦ ?_
     rw [hweight, inv_mul_le_iff₀ hpow, mul_div_cancel₀ _ hpow.ne']
     by_contra hlt
     exact hk.not_ge (hN ⟨_, (not_lt.mpr (le_of_not_ge hlt)), Finsupp.optionElim_apply_none k t⟩)
