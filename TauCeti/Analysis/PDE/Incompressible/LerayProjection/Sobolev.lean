@@ -35,7 +35,7 @@ does not increase,
   derivative in each direction is the Leray projection of that of the field, which follows from
   `TauCeti.SolenoidalW1p.hasWeakFDerivOn_lerayProjectionL`.
 * `TauCeti.SolenoidalW1p.lerayProjectionL_subtypeₗᵢ`: it is the identity on `H¹_σ(E)`, so
-  `TauCeti.SolenoidalW1p.surjective_lerayProjectionL`: `ℙ` maps `H¹(E; E)` onto `H¹_σ(E)`.
+  `TauCeti.SolenoidalW1p.lerayProjectionL_surjective`: `ℙ` maps `H¹(E; E)` onto `H¹_σ(E)`.
 
 ## References
 
@@ -178,7 +178,7 @@ theorem lerayProjectionL_subtypeₗᵢ (v : SolenoidalW1p E 2 μ) :
     (mem_solenoidalW1pSubmodule_iff.1 v.subtypeₗᵢ_mem)]
 
 /-- **The Leray projection maps `H¹(E; E)` onto `H¹_σ(E)`.** -/
-theorem surjective_lerayProjectionL : Function.Surjective (lerayProjectionL μ) :=
+theorem lerayProjectionL_surjective : Function.Surjective (lerayProjectionL μ) :=
   fun v ↦ ⟨subtypeₗᵢ E 2 μ v, lerayProjectionL_subtypeₗᵢ v⟩
 
 end SolenoidalW1p
