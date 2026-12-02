@@ -23,6 +23,7 @@ and the product of the factor ranges then constrains only countably many coordin
 On measurable equivalences, function-coercion simp lemmas identify `MeasurableEquiv.refl`,
 `MeasurableEquiv.prodCongr`, and `MeasurableEquiv.prodComm` with `id`, `Prod.map`, and `Prod.swap`,
 and `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
+Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
 
 ## Main declarations
 
@@ -31,6 +32,8 @@ and `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(B
 * `MeasurableSpace.comap_piMap` and `MeasurableEmbedding.piMap`
 * `MeasurableEquiv.coe_refl`, `MeasurableEquiv.coe_prodCongr`, and `MeasurableEquiv.coe_prodComm`
 * `MeasurableEquiv.boolArrowEquivProd`
+* `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
+  `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
 -/
 
 public section
@@ -128,6 +131,22 @@ and the first coordinate on `false`. -/
 @[simp]
 theorem boolArrowEquivProd_symm_apply (α : Type*) [MeasurableSpace α] (p : α × α) (b : Bool) :
     (boolArrowEquivProd α).symm p b = if b then p.2 else p.1 :=
+  (rfl)
+
+/-- Applying `MeasurableEquiv.arrowProdEquivProdArrow` splits a function into a product into its
+two component functions. -/
+@[simp]
+theorem arrowProdEquivProdArrow_apply {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (f : γ → α × β) :
+    arrowProdEquivProdArrow α β γ f = (fun c ↦ (f c).1, fun c ↦ (f c).2) :=
+  (rfl)
+
+/-- Applying `(MeasurableEquiv.arrowProdEquivProdArrow α β γ).symm` pairs two functions
+pointwise. -/
+@[simp]
+theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (p : (γ → α) × (γ → β)) (c : γ) :
+    (arrowProdEquivProdArrow α β γ).symm p c = (p.1 c, p.2 c) :=
   (rfl)
 
 end MeasurableEquiv
