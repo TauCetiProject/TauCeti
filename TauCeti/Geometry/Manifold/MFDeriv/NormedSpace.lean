@@ -480,6 +480,15 @@ theorem mvfderiv_const_smul {R : Type*} [Semiring R] [Module R F] [SMulCommClass
     Function.comp_def, id] at hd ⊢
   exact fderivWithin_const_smul I.uniqueDiffWithinAt_image hd c
 
+/-- Multiplication by a nonzero scalar preserves injectivity of the manifold derivative
+of a differentiable map into a normed space. -/
+theorem _root_.MDifferentiableAt.injective_mfderiv_const_smul {f : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(𝕜, F) f x)
+    (hinj : Function.Injective (mfderiv I 𝓘(𝕜, F) f x)) {c : 𝕜} (hc : c ≠ 0) :
+    Function.Injective (mfderiv I 𝓘(𝕜, F) (c • f) x) := by
+  rw [const_smul_mfderiv hf c]
+  exact (smul_right_injective F hc).comp hinj
+
 /-- A version of `TauCeti.mvfderiv_const_smul` without differentiability hypothesis, for a scalar in
 a division semiring, such as the base field or `ℂ` acting on a complex normed space regarded as a
 real one: the derivative of a vector-valued function, read in the target space, commutes with

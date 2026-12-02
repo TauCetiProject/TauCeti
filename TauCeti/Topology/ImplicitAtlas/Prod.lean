@@ -53,8 +53,9 @@ The local product models of the product are assembled from those of the factors 
 `TauCeti.ImplicitAtlas.exists_openPartialHomeomorph_prod`, for any homeomorphism of the product of
 the two first factors with a model space; here it is `ℝ^(n₁) × ℝ^(n₂) ≅ ℝ^(n₁ + n₂)`. This is the
 boundaryless, unstratified product. The product of atlases with boundary is
-`TauCeti.ImplicitAtlasWithBoundary.prod`; the cell-like corner stratifications of products and the
-product of virtual classes are not treated here.
+`TauCeti.ImplicitAtlasWithBoundary.prod`, and its corners are stratified by
+`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification.prod`; the product of virtual classes is
+not treated here.
 
 ## Main definitions
 

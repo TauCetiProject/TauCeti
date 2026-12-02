@@ -620,6 +620,21 @@ theorem explicitRes1_mk (S : Subgroup G) (c : Z1 G M) :
         continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) c : H1 S M) :=
   explicitMap1_mk G M S M _ _ _ _ c
 
+variable {G M} in
+/-- **Restriction of characters.** For trivial coefficients, restricting a class of `H¹(G, M)`
+to a subgroup `S` restricts the continuous homomorphism `G → M` it represents. -/
+@[simp]
+theorem H1EquivOfSmulEqSelf_explicitRes1 (htriv : ∀ (g : G) (m : M), g • m = m)
+    (S : Subgroup G) (x : H1 G M) :
+    Additive.toMul (H1EquivOfSmulEqSelf (fun (s : S) (m : M) ↦ htriv s m)
+        (explicitRes1 G M S x)) =
+      (Additive.toMul (H1EquivOfSmulEqSelf htriv x)).comp
+        (ContinuousMonoidHom.subgroupSubtype S) := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    ext s
+    simp [explicitRes1_mk, cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply]
+
 /-- Restriction on explicit `H¹` is the compatible-pair pullback along the inclusion of the
 subgroup with the identity on the coefficients, the degree-one counterpart of
 `TauCeti.ContCohomology.explicitRes0_eq_explicitMap0`. -/
