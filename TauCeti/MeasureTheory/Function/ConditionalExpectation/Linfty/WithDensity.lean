@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
 public import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
+public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -23,6 +24,12 @@ because `μ` is σ-finite on `m`, gives a finite measure `w · μ` with the null
 the conditional expectation on `L∞` is Mathlib's conditional expectation `(w · μ)[g | m]`
 (`TauCeti.exists_condExpLinftyCLM_ae_eq_condExp_withDensity`). This reduces statements about the
 conditional expectation on `L∞` to Mathlib's conditional expectation for a finite measure.
+
+## References
+
+* V. Lafforgue and M. de la Salle, *Noncommutative Lp-spaces without the completely bounded
+  approximation property*, Duke Math. J. **160** (2011), 71–116, for the reduction to a finite
+  measure by a density measurable for the sub-σ-algebra.
 -/
 
 public section
@@ -77,7 +84,7 @@ theorem condExpLinftyCLM_withDensity_ae_eq {ρ : α → ℝ≥0} (hρm : Measura
   have hconv (u : α → F) : ∫ x, ψ x • u x ∂ν = ∫ x in s, u x ∂μ := by
     rw [integral_withDensity_eq_integral_smul hρm0, ← integral_indicator (hm s hs)]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    change ρ x • ψ x • u x = _
+    dsimp only
     rw [← smul_assoc, congrFun hρψ x, ← indicator_smul_apply_left]
     simp only [one_smul]
   have key := integral_smul_condExpLinftyCLM_of_aestronglyMeasurable 𝕜 (hm := hm) (hgν.toLp g)

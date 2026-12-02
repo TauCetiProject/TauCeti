@@ -16,10 +16,6 @@ Let `m ≤ m0` be a sub-σ-algebra. If `μ` is σ-finite on `m`, there is an eve
 (`MeasureTheory.exists_pos_lintegral_lt_of_sigmaFinite_trim`), and weighting `μ` by a finite
 `m`-measurable density keeps it σ-finite on `m`
 (`MeasureTheory.Measure.sigmaFinite_trim_withDensity`).
-
-A measure is absolutely continuous with respect to itself weighted by an almost everywhere
-positive density in `ℝ≥0` (`MeasureTheory.absolutelyContinuous_withDensity_coe`), so such a weight
-keeps the null sets.
 -/
 
 public section
@@ -29,14 +25,6 @@ open scoped ENNReal NNReal
 namespace MeasureTheory
 
 variable {α : Type*} {m m0 : MeasurableSpace α}
-
-/-- A measure is absolutely continuous with respect to itself weighted by an almost everywhere
-positive density in `ℝ≥0`. -/
-theorem absolutelyContinuous_withDensity_coe {μ : Measure α} {ρ : α → ℝ≥0}
-    (hρ : AEMeasurable ρ μ) (hpos : ∀ᵐ x ∂μ, 0 < ρ x) :
-    μ ≪ μ.withDensity fun x ↦ (ρ x : ℝ≥0∞) :=
-  withDensity_absolutelyContinuous' hρ.coe_nnreal_ennreal
-    (hpos.mono fun _ hx ↦ ENNReal.coe_ne_zero.2 hx.ne')
 
 /-- If `μ` is σ-finite on a sub-σ-algebra `m`, there is an everywhere positive `m`-measurable
 function with arbitrarily small integral. -/
