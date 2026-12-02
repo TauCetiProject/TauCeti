@@ -30,7 +30,8 @@ a symplectic map over the inclusion of `V`, whose differential is the identity; 
 fibrations have the same period lattices
 (`IsLagrangianTorusFibration.periodLattice_restrictPreimage`).
 
-Sections of `π` over `V` are sections of the restricted fibration, which carries the whole theory
+Sections of `π` over `V` are sections of the restricted fibration
+(`IsLagrangianTorusFibration.restrictSection`), which carries the whole theory
 of sections of regular Lagrangian torus fibrations: section maps, moving a section by a one-form,
 local primitives. Applied over a neighbourhood on which `π` has a smooth section, this gives
 **local Lagrangian sections without a global section**: every point `b₀` of `B` has an open
@@ -119,6 +120,41 @@ theorem restrictPreimage (V : Opens B) :
     exact Topology.IsInducing.subtypeVal.isConnected_image.1
       (himage ▸ h.isConnected_preimage_singleton b)
 
+/-! ### Sections over an open subset of the base -/
+
+section RestrictSection
+
+variable {V : Opens B} {s : B → M}
+
+/-- **A section of `π` over `V` as a section of the restriction.** A map `s` with `π (s b) = b` for
+`b ∈ V`, read as a map `V → π⁻¹(V)`, a section of the restriction `π⁻¹(V) → V` of `π`
+(`IsLagrangianTorusFibration.restrictPreimage`). -/
+def restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+    V.comap ⟨π, h.contMDiff.continuous⟩ :=
+  ⟨s b, Opens.mem_comap.2 (by rw [ContinuousMap.coe_mk, hs b b.property]; exact b.property)⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+/-- The point `restrictSection hs b` of `π⁻¹(V)` is `s b`. -/
+@[simp]
+theorem coe_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+    (h.restrictSection hs b : M) = s b :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+/-- `restrictSection hs` is a section of the restriction `π⁻¹(V) → V` of `π`. -/
+theorem proj_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V) :
+    (⟨π (h.restrictSection hs b), (h.restrictSection hs b).property⟩ : V) = b :=
+  Subtype.ext (hs b b.property)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] in
+/-- A section of `π` smooth on `V` gives a smooth section of the restriction over `V`. -/
+theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b) :
+    ContMDiff J I ∞ (h.restrictSection hs) := fun b ↦
+  (ContMDiffAt.subtypeVal_comp_iff _ _ b).1 <| contMDiffAt_subtype_iff.2 <|
+    hsm.contMDiffAt (V.isOpen.mem_nhds b.property)
+
+end RestrictSection
+
 variable [T2Space M] [BoundarylessManifold I M] [T2Space B] (hσc : σ.IsClosed) (V : Opens B)
 
 /-- **The fibre action of the restriction.** Over an open set `V` of the base, the action of a
@@ -166,11 +202,8 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero [BoundarylessM
   set W := V.comap ⟨π, h.contMDiff.continuous⟩
   have h' := h.restrictPreimage V
   -- `s₀` is a global smooth section of the restriction of `π` over `U`.
-  set sV : V → W := fun b ↦ ⟨s₀ b, by simp [W, V, hs₀ b b.property]⟩
-  have hsV : ∀ b, (⟨π (sV b), (sV b).property⟩ : V) = b := fun b ↦ Subtype.ext (hs₀ b b.property)
-  have hsVm : ContMDiff J I ∞ sV := fun b ↦
-    (ContMDiffAt.subtypeVal_comp_iff W sV b).1 <| contMDiffAt_subtype_iff.2 <|
-      hs₀m.contMDiffAt (hU.mem_nhds b.property)
+  have hsV := h.proj_restrictSection (V := V) hs₀
+  have hsVm := h.contMDiff_restrictSection (V := V) hs₀m hs₀
   -- Moving `s₀` by a primitive of `s₀^* σ` gives a section `s'` over `U`, Lagrangian near `b₀`.
   obtain ⟨α, hα⟩ := h'.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero
     (hσc.mpullback _ _) hsV hsVm (⟨b₀, hb₀U⟩ : V)
