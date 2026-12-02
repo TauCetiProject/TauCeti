@@ -42,7 +42,8 @@ differential of a two-periodic complex of free `Nov(R, K, N|K)`-modules, with ev
 spanned by the generators of even and odd degree (`TauCeti.NovikovSeries.parityComplex`). This
 finite based parity complex is intended as the input to the Floer–Novikov torsion of a
 symplectomorphism, read in the field components of the total quotient ring of `Nov(R, K, N|K)`;
-this file does not construct the torsion.
+that torsion is `TauCeti.NovikovSeries.parityComplexTorsion`, in
+`TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion`.
 
 The choices behind the parity complex change it as follows.
 

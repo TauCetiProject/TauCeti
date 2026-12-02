@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Ring.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Ring.Int.Units
 
 /-!
 # Torsion classes modulo signs and deck monomials
@@ -178,6 +179,11 @@ theorem mk_mul_monomial (g : G) (a : A) : mk m (a * (m g : A)) = mk m a := by
 @[simp]
 theorem mk_monomial (g : G) : mk m (m g) = 1 := by
   simpa using mk_monomial_mul m g 1
+
+/-- The signs `±1`, the integer units, have class one. -/
+@[simp]
+theorem mk_intCast_units (s : ℤˣ) : mk m ((s : ℤ) : A) = 1 := by
+  rcases Int.units_eq_one_or s with rfl | rfl <;> simp
 
 /-- A unit has trivial class exactly when it is a signed deck monomial. -/
 @[simp]
