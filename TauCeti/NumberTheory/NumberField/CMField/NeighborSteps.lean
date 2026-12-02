@@ -130,7 +130,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
 open WithZero
-open scoped NumberField.AdeleRing LinearAlgebra.Projectivization
+open scoped NumberField.AdeleRing LinearAlgebra.Projectivization Pointwise
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -139,13 +139,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 /-! ### Complex conjugation on the places and on the finite adeles -/
 
 section Conjugation
-
-/-- The ideal of `conj w` is the image of that of `w` under conjugation of the integers. -/
-private theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
-    (conjPlace w).asIdeal =
-      w.asIdeal.map (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) := by
-  rw [← eq_conjPlace_iff.2 <| RingEquiv.valuation_equivOfRingEquiv (complexConj E).toRingEquiv w,
-    asIdeal_equivOfRingEquiv]
 
 /-- The conjugate of a finite adele supported at `w` vanishes at every place `u` with
 `conj u ≠ w`. -/
@@ -417,10 +410,8 @@ private theorem mem_higherDegreePrimes_of_conjPlace_eq (h : conjPlace w = w) {y 
   intro hp
   have : NeZero (Ideal.absNorm w.asIdeal) := ⟨hp.ne_zero⟩
   have hconj {x : 𝓞 E} (hx : x ∈ w.asIdeal) : ringOfIntegersComplexConj E x ∈ w.asIdeal := by
-    have e : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
-        ringOfIntegersComplexConj E x := RingOfIntegers.ext (by simp)
-    have := Ideal.mem_map_of_mem (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) hx
-    rwa [← asIdeal_conjPlace, h, e] at this
+    rw [← map_asIdeal_of_conjPlace_eq h]
+    exact Ideal.mem_map_of_mem _ hx
   let := Fintype.ofFinite (𝓞 E ⧸ w.asIdeal)
   have hcard : Fintype.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
     rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
@@ -676,8 +667,12 @@ theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E)
     ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * (Ideal.absNorm u.asIdeal : ℝ) ^ (-s)) =
       1 - (Ideal.absNorm w.asIdeal : ℝ) ^ (-(2 * s)) := by
   have e : -(2 * s) = -s * 2 := by ring
-  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, asIdeal_conjPlace,
-    Ideal.absNorm_map_of_ringEquiv, e,
+  have hnorm : Ideal.absNorm (conjPlace w).asIdeal = Ideal.absNorm w.asIdeal := by
+    rw [asIdeal_conjPlace, Ideal.pointwise_smul_def]
+    exact Ideal.absNorm_map_of_ringEquiv
+      (MulSemiringAction.toRingEquiv (E ≃ₐ[maximalRealSubfield E] E) (𝓞 E) (complexConj E))
+      w.asIdeal
+  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, hnorm, e,
     Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
   have := congrArg (Int.cast : ℤ → ℝ) (placeSign_mul_self (w := w))
   push_cast at this ⊢

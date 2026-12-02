@@ -31,11 +31,14 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   place with this property.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_conjPlace`: conjugation of finite places is an
   involution.
+* `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
+  `complexConj E • w.asIdeal`.
 -/
 
 public section
 
 open NumberField NumberField.IsCMField
+open scoped Pointwise
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -66,6 +69,13 @@ theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjP
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
 
+/-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
+theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace.asIdeal = complexConj E • w.asIdeal := by
+  rw [conjPlace, asIdeal_equivOfRingEquiv, Ideal.pointwise_smul_def]
+  exact congrArg (fun f : 𝓞 E →+* 𝓞 E ↦ w.asIdeal.map f)
+    (RingHom.ext fun _ ↦ RingOfIntegers.ext rfl)
+
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/
 theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
@@ -83,15 +93,10 @@ theorem valuation_complexConj_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)}
 integers. -/
 theorem map_asIdeal_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace = w) :
     w.asIdeal.map (ringOfIntegersComplexConj E) = w.asIdeal := by
-  -- `conj w` is the transport of `w` along conjugation of the integers, whose ideal is the image
-  -- of that of `w`
-  have hw : w.conjPlace =
-      equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w :=
-    (eq_conjPlace_iff.2 (RingEquiv.valuation_equivOfRingEquiv _ w)).symm
-  have := asIdeal_equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w
-  rw [← hw, h] at this
-  -- `ringOfIntegersComplexConj E` and `RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv`
-  -- have the same underlying map, so the two images of `w.asIdeal` agree
-  exact this.symm
+  have hmap : w.asIdeal.map (ringOfIntegersComplexConj E) = complexConj E • w.asIdeal := by
+    rw [Ideal.pointwise_smul_def]
+    exact congrArg (fun f : 𝓞 E →+* 𝓞 E ↦ w.asIdeal.map f)
+      (RingHom.ext fun _ ↦ RingOfIntegers.ext rfl)
+  rw [hmap, ← asIdeal_conjPlace, h]
 
 end IsDedekindDomain.HeightOneSpectrum

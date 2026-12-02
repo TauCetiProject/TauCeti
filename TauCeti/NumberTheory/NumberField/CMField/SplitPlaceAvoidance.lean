@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # Conjugation of finite places over CM subfields and split-place avoidance
@@ -18,6 +19,8 @@ contraction of prime ideals (`IsDedekindDomain.HeightOneSpectrum.liesOver_conjPl
 so any finite place of `E` lying over a split place of `K` (`conj u ≠ u`) is itself split
 (`IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver`).
 
+In any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`
+(`IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`).
 When `K` is an imaginary quadratic field (`[K : ℚ] = 2`), its maximal real subfield is `ℚ`, so
 every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`
 (`IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`). Consequently, if a
@@ -49,14 +52,29 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {K E : Type*} [Field K] [NumberField K] [IsCMField K]
   [Field E] [NumberField E] [IsCMField E]
 
-/-- The prime ideal of `conj w` is `complexConj E • w.asIdeal`. -/
-theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
-    w.conjPlace.asIdeal = complexConj E • w.asIdeal := by
-  have hw : w.conjPlace =
-      equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w :=
-    (eq_conjPlace_iff.mpr (RingEquiv.valuation_equivOfRingEquiv _ w)).symm
-  rw [hw, asIdeal_equivOfRingEquiv]
-  rfl
+/-- **Primes above `u ∩ 𝓞 K⁺` in a CM field.** For any CM field `K` and finite place `u` of `K`,
+every prime ideal `Q` of `𝓞 K` lying over `u.asIdeal.under (𝓞 (maximalRealSubfield K))` is
+`u.asIdeal` or `u.conjPlace.asIdeal`. -/
+theorem eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield
+    (u : HeightOneSpectrum (𝓞 K)) {Q : Ideal (𝓞 K)} [Q.IsPrime]
+    [Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K)))] :
+    Q = u.asIdeal ∨ Q = u.conjPlace.asIdeal := by
+  have : u.asIdeal.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) := ⟨rfl⟩
+  obtain ⟨σ, hσ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup
+    (u.asIdeal.under (𝓞 (maximalRealSubfield K))) u.asIdeal Q (K ≃ₐ[maximalRealSubfield K] K)
+  rcases eq_one_or_eq_complexConj σ with rfl | rfl
+  · exact Or.inl (by simpa using hσ.symm)
+  · exact Or.inr (by rw [asIdeal_conjPlace, hσ])
+
+/-- In a number field of degree `1` over `ℚ`, `algebraMap ℤ (𝓞 F)` is surjective. -/
+private theorem surjective_algebraMap_int_of_finrank_eq_one
+    {F : Type*} [Field F] [NumberField F] (hF : Module.finrank ℚ F = 1) :
+    Function.Surjective (algebraMap ℤ (𝓞 F)) := fun x ↦ by
+  have hsurj : Function.Surjective (algebraMap ℚ F) :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (f := Algebra.linearMap ℚ F) (by rw [Module.finrank_self, hF])).mp
+      (algebraMap ℚ F).injective
+  simpa using NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range (hsurj x)
 
 /-- **Primes above `u ∩ ℤ` in an imaginary quadratic field.** If `K` is a CM field with
 `[K : ℚ] = 2`, every prime ideal `Q` of `𝓞 K` lying over `u ∩ ℤ` is `u.asIdeal` or
@@ -69,33 +87,19 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two (hK : Module.finrank ℚ K = 2)
     have hmul := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
     rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at hmul
     omega
-  have h_under : Q.under (𝓞 (maximalRealSubfield K)) =
-      u.asIdeal.under (𝓞 (maximalRealSubfield K)) := by
-    ext x
-    obtain ⟨q, hq⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := Algebra.linearMap ℚ (maximalRealSubfield K))
-      (by rw [Module.finrank_self, hKplus])).mp (algebraMap ℚ (maximalRealSubfield K)).injective
-      x.val
-    have hx_int : IsIntegral ℤ (algebraMap ℚ (maximalRealSubfield K) q) := hq.symm ▸ x.property
-    obtain ⟨n, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp (isIntegral_algebraMap_iff.mp hx_int)
-    have hx_eq : x = algebraMap ℤ (𝓞 (maximalRealSubfield K)) n :=
-      RingOfIntegers.ext (by simpa using hq.symm)
-    rw [hx_eq, Ideal.under, Ideal.under, Ideal.mem_comap, Ideal.mem_comap, ← RingHom.comp_apply,
-      ← IsScalarTower.algebraMap_eq ℤ (𝓞 (maximalRealSubfield K)) (𝓞 K)]
-    exact SetLike.ext_iff.mp (Ideal.over_def Q (u.asIdeal.under ℤ)).symm n
-  have : Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) := ⟨h_under.symm⟩
-  have : u.asIdeal.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) := ⟨rfl⟩
-  obtain ⟨σ, hσ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup
-    (u.asIdeal.under (𝓞 (maximalRealSubfield K))) u.asIdeal Q (K ≃ₐ[maximalRealSubfield K] K)
-  rcases eq_one_or_eq_complexConj σ with rfl | rfl
-  · exact Or.inl (by simpa using hσ.symm)
-  · exact Or.inr (by rw [asIdeal_conjPlace, hσ])
+  have : Q.LiesOver (u.asIdeal.under (𝓞 (maximalRealSubfield K))) :=
+    ⟨(Ideal.comap_injective_of_surjective (algebraMap ℤ (𝓞 (maximalRealSubfield K)))
+      (surjective_algebraMap_int_of_finrank_eq_one hKplus) <|
+        (Ideal.under_under Q).trans <|
+          (Ideal.over_def Q (u.asIdeal.under ℤ)).symm.trans
+            (Ideal.under_under u.asIdeal).symm).symm⟩
+  exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
 
 variable [Algebra K E]
 
 /-- **Complex conjugation of finite places respects `LiesOver`.** For CM fields `K ⊆ E`, if `v`
 lies over `u`, then `conj v` lies over `conj u`. -/
-theorem liesOver_conjPlace_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
+instance liesOver_conjPlace_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
     {u : HeightOneSpectrum (𝓞 K)} [v.asIdeal.LiesOver u.asIdeal] :
     v.conjPlace.asIdeal.LiesOver u.conjPlace.asIdeal := by
   rw [Ideal.liesOver_iff, asIdeal_conjPlace v, asIdeal_conjPlace u, under_complexConj_smul,
@@ -107,7 +111,6 @@ theorem conjPlace_ne_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
     {u : HeightOneSpectrum (𝓞 K)} [v.asIdeal.LiesOver u.asIdeal]
     (hu : u.conjPlace ≠ u) : v.conjPlace ≠ v := by
   intro h
-  have : v.conjPlace.asIdeal.LiesOver u.conjPlace.asIdeal := liesOver_conjPlace_of_liesOver
   exact hu (HeightOneSpectrum.ext <| by
     rw [Ideal.over_def v.conjPlace.asIdeal u.conjPlace.asIdeal, h,
       ← Ideal.over_def v.asIdeal u.asIdeal])
@@ -145,7 +148,7 @@ theorem exists_liesOver_notMem_and_conjPlace_notMem
   rcases eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := P.under (𝓞 K)) with hQ | hQ
   · exact ⟨v₀, ⟨hQ.symm⟩, hv₀_S, hv₀_cS⟩
   · have : v₀.asIdeal.LiesOver u.conjPlace.asIdeal := ⟨hQ.symm⟩
-    exact ⟨v₀.conjPlace, by simpa using liesOver_conjPlace_of_liesOver (v := v₀) (u := u.conjPlace),
+    exact ⟨v₀.conjPlace, by rw [← conjPlace_conjPlace u]; infer_instance,
       hv₀_cS, by simpa using hv₀_S⟩
 
 end IsDedekindDomain.HeightOneSpectrum
