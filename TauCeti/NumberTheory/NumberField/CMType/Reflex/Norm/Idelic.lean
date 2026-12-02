@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Continuous
 
 /-!
 # The idelic reflex norm
@@ -30,6 +31,7 @@ ideles `kˣ ⊆ 𝔸_kˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational
   `𝔸_ℚ`-points, transported by the base change of adeles.
 * `TauCeti.CMType.idelicReflexNorm_unitEmbedding`: on a principal idele `a ∈ kˣ` it is the
   principal idele `N_{k,Φ}(a) ∈ Eˣ`.
+* `TauCeti.CMType.continuous_idelicReflexNorm`: the idelic reflex norm is continuous.
 -/
 
 public section
@@ -80,6 +82,33 @@ theorem idelicReflexNorm_unitEmbedding (Φ : CMType E) (hk : Φ.reflexField ≤ 
       IdeleGroup.unitEmbedding (𝓞 E) E (Units.map (Φ.reflexNorm hk) a) := by
   ext
   simp [coe_idelicReflexNorm_apply, Algebra.TensorProduct.algebraMap_apply]
+
+/-- **Continuity of the idelic reflex norm.** The idelic reflex norm `𝔸_kˣ → 𝔸_Eˣ` is continuous
+for the topologies of the idele groups. -/
+theorem continuous_idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
+    Continuous (Φ.idelicReflexNorm hk) := by
+  let A := AdeleRing (𝓞 ℚ) ℚ
+  let : TopologicalSpace (A ⊗[ℚ] k) := moduleTopology A _
+  have : IsModuleTopology A (A ⊗[ℚ] k) := ⟨rfl⟩
+  let : TopologicalSpace (A ⊗[ℚ] E) := moduleTopology A _
+  have : IsModuleTopology A (A ⊗[ℚ] E) := ⟨rfl⟩
+  -- The reflex norm on adeles, through the base changes of adeles.
+  let N : AdeleRing (𝓞 k) k →* AdeleRing (𝓞 E) E :=
+    ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight
+        (adeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMonoidHom.comp
+      ((Φ.reflexNormBaseChange hk A).comp ((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
+        (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMonoidHom)
+  have hf : Φ.idelicReflexNorm hk = Units.map N := by
+    ext
+    simp [N, A, coe_idelicReflexNorm_apply]
+  have hN : Continuous N := by
+    convert (adeleBaseChangeEquiv ℚ E).continuous.comp
+      ((Φ.continuous_comm_reflexNormBaseChange_comm hk A).comp
+        (adeleBaseChangeEquiv ℚ k).symm.continuous) using 1
+    ext a
+    simp [N, A, Algebra.TensorProduct.comm_symm, ← ContinuousAlgEquiv.coe_toAlgEquiv,
+      ContinuousAlgEquiv.symm_toAlgEquiv]
+  exact hf ▸ hN.units_map N
 
 end CMType
 
