@@ -23,7 +23,7 @@ composition of twisted similitudes (`Matrix.smul_transpose_map_mul_mul_mul_eq`) 
 `β` to the form `1` and then to `1`.
 
 The relation with the hermitian spaces with an adelic frame of `TauCeti.FramedHermitianSpace` is
-in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Frame.For.FramedHermitianSpace`.
+in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Frame.IsFrameFor.FramedHermitianSpace`.
 
 ## Main definitions
 
