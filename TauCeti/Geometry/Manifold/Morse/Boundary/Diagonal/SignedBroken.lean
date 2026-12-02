@@ -302,18 +302,18 @@ theorem finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_
             (hX₂.signedMorseBoundary 𝔬₂ hf₂ R))
           (hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R (Finsupp.single p 1))) (q, r) =
       (hX₀.signedMorseDiagonalDefect hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r : R) := by
+  classical
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   have := hf₂.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₀)
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
-  rw [LinearMap.add_apply, map_add, Finsupp.add_apply,
-    finsuppTensorFinsupp'_signedMorseDiagonalMap_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _,
+  -- Expand both sides as finite sums of products of boundary and diagonal coefficients.
+  simp [finsuppTensorFinsupp'_signedMorseDiagonalMap_apply, Finsupp.sum_fintype,
     finsuppTensorFinsupp'_rTensor_apply, finsuppTensorFinsupp'_map_signEquiv_apply,
     finsuppTensorFinsupp'_lTensor_apply, signedMorseDiagonalDefect_def, finsum_eq_sum_of_fintype,
-    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp [signedMorseBoundary_single_apply]
+    signedMorseBoundary_single_apply, Finsupp.single_apply]
   ring
 
 /-- **The integral Morse diagonal is a chain map exactly when its defects vanish.** Over a
@@ -511,39 +511,16 @@ theorem signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff :
           (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q *
             ∑ᶠ x ∈ morseSecondLeafBrokenDiagonalSet f₀ f₁ (hX₀.morseYSlice hX₁ hX₂) hX₂ p q r,
               hX₀.morseSecondLeafBrokenDiagonalSign hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r x : ℤ) : R) = 0 := by
-  -- Compare the two sides coefficientwise on each critical point, through the identification of
-  -- the tensor product with functions on pairs of critical points.
-  have hcoeff : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
-      (r : criticalPoints 𝓘(ℝ, E) f₂), finsuppTensorFinsupp' R _ _
-        ((hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
-          hX₀.signedMorseBoundary 𝔬₀ hf₀ R) (Finsupp.single p 1)) (q, r) =
-        finsuppTensorFinsupp' R _ _
-          ((((hX₁.signedMorseBoundary 𝔬₁ hf₁ R).rTensor _ + TensorProduct.map
-            (Finsupp.signEquiv (A := R) R fun q : criticalPoints 𝓘(ℝ, E) f₁ ↦
-              (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap
-            (hX₂.signedMorseBoundary 𝔬₂ hf₂ R)) ∘ₗ
-            hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R) (Finsupp.single p 1)) (q, r) ↔
-      ((∑ᶠ x ∈ morseRootBrokenDiagonalSet f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₀ p q r,
-            hX₀.morseRootBrokenDiagonalSign hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r x -
-          ∑ᶠ x ∈ morseFirstLeafBrokenDiagonalSet f₀ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₁ p q r,
-            hX₀.morseFirstLeafBrokenDiagonalSign hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r x -
-          (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q *
-            ∑ᶠ x ∈ morseSecondLeafBrokenDiagonalSet f₀ f₁ (hX₀.morseYSlice hX₁ hX₂) hX₂ p q r,
-              hX₀.morseSecondLeafBrokenDiagonalSign hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r x : ℤ) : R) = 0 := by
-    intro p q r
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.add_apply, map_add, Finsupp.add_apply,
-      finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply h₀ hf₀ hf₁ hf₂
-        hS,
-      finsuppTensorFinsupp'_rTensor_signedMorseBoundary_signedMorseDiagonalMap_single_apply h₁ hf₁
-        hf₂ hS,
-      finsuppTensorFinsupp'_map_signEquiv_signedMorseBoundary_signedMorseDiagonalMap_single_apply
-        hf₁ h₂ hf₂ hS]
-    push_cast
-    constructor <;> intro h <;> linear_combination h
-  refine ⟨fun h p q r ↦ (hcoeff p q r).1 (by rw [h]), fun h ↦
-    Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_⟩
-  exact (finsuppTensorFinsupp' R _ _).injective
-    (Finsupp.ext fun x ↦ (hcoeff p x.1 x.2).2 (h p x.1 x.2))
+  -- Read the defect off the coefficients of the two sides, which count broken Y-flow lines.
+  refine (signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect hf₀ hf₁
+    hf₂).trans (forall₃_congr fun p q r ↦ ?_)
+  rw [← finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply_sub hf₀ hf₁
+      hf₂, LinearMap.add_apply, map_add, Finsupp.add_apply,
+    finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply h₀ hf₀ hf₁ hf₂ hS,
+    finsuppTensorFinsupp'_rTensor_signedMorseBoundary_signedMorseDiagonalMap_single_apply h₁ hf₁ hf₂
+      hS,
+    finsuppTensorFinsupp'_map_signEquiv_signedMorseBoundary_signedMorseDiagonalMap_single_apply hf₁
+      h₂ hf₂ hS, Int.cast_sub, Int.cast_sub, sub_sub]
 
 end Count
 

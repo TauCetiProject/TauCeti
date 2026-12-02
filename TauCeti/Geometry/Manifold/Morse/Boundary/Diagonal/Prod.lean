@@ -87,8 +87,9 @@ a leaf of the other produces the signs `(-1) ^ ind r₁` and `(-1) ^ ind q₂`, 
 `ind p₁ = ind q₁ + ind r₁` on the support of `Δ₁`. So if the diagonals of the factors are chain maps
 over a commutative ring, so is the diagonal of the product
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_prod`), and the
-integral Morse cup product of the product data satisfies the Leibniz rule and descends to Morse
-cohomology. On the two-torus this reduces the Leibniz rule to that of the circle.
+integral Morse cup product of the product data satisfies the Leibniz rule; once the three integral
+Morse boundaries of the product also square to zero, it descends to Morse cohomology. On the
+two-torus this reduces the Leibniz rule to that of the circle.
 
 **Classes pulled back from the factors.** A linear form `a` on the Morse chains of a function on
 `M` pulls back to `M × N` as `a × ε`, with the augmentation `ε` of the other factor, and a linear
@@ -956,45 +957,6 @@ end Augmentation
 
 section Leibniz
 
-/-- Along a boundary coefficient `∂(a, b)`, which vanishes unless `ind a = ind b + 1`, the sign
-`(-1) ^ (k * ind a)` is `(-1) ^ (k * ind b) * (-1) ^ k`. -/
-private theorem neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff {f : M → ℝ}
-    {X : (z : M) → TangentSpace 𝓘(ℝ, E) z} {hX : IsAdaptedPseudoGradient f X}
-    {𝔬 : MorseOrientation f X} (k : ℕ) (a b : criticalPoints 𝓘(ℝ, E) f) :
-    (-1 : ℤ) ^ (k * manifoldMorseIndex 𝓘(ℝ, E) f a) * hX.signedMorseBoundaryCoeff 𝔬 a b =
-      (-1) ^ (k * manifoldMorseIndex 𝓘(ℝ, E) f b) * (-1) ^ k *
-        hX.signedMorseBoundaryCoeff 𝔬 a b := by
-  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1
-  · rw [h, mul_add, mul_one, pow_add]
-  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one h, mul_zero, mul_zero]
-
-/-- Along a boundary coefficient `∂(a, b)`, the sign `(-1) ^ (ind a * k)` is
-`(-1) ^ (ind b * k) * (-1) ^ k`. -/
-private theorem neg_one_pow_morseIndex_mul_mul_signedMorseBoundaryCoeff {f : M → ℝ}
-    {X : (z : M) → TangentSpace 𝓘(ℝ, E) z} {hX : IsAdaptedPseudoGradient f X}
-    {𝔬 : MorseOrientation f X} (k : ℕ) (a b : criticalPoints 𝓘(ℝ, E) f) :
-    (-1 : ℤ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f a * k) * hX.signedMorseBoundaryCoeff 𝔬 a b =
-      (-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f b * k) * (-1) ^ k *
-        hX.signedMorseBoundaryCoeff 𝔬 a b := by
-  rw [mul_comm _ k, mul_comm _ k, neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff]
-
-/-- Along a diagonal coefficient `Δ(p, q, r)`, which vanishes unless `ind p = ind q + ind r`, the
-sign `(-1) ^ (ind q + ind r)` is `(-1) ^ ind p`. -/
-private theorem neg_one_pow_add_mul_signedMorseDiagonalCoeff {f₀ f₁ f₂ : M → ℝ}
-    {X₀ X₁ X₂ : (z : M) → TangentSpace 𝓘(ℝ, E) z} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
-    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {hX₂ : IsAdaptedPseudoGradient f₂ X₂}
-    {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁} {𝔬₂ : MorseOrientation f₂ X₂}
-    (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
-    (r : criticalPoints 𝓘(ℝ, E) f₂) :
-    (-1 : ℤ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) *
-        hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r =
-      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ p *
-        hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r := by
-  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r
-  · rw [h]
-  · rw [signedMorseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne h, mul_zero, mul_zero]
-
 variable (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
   (hg₀ : IsMorse 𝓘(ℝ, E') g₀) (hg₁ : IsMorse 𝓘(ℝ, E') g₁) (hg₂ : IsMorse 𝓘(ℝ, E') g₂)
   {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁} {𝔬₂ : MorseOrientation f₂ X₂}
@@ -1142,7 +1104,7 @@ private theorem finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_pro
     linear_combination
       (hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ a *
           hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂) *
-        neg_one_pow_morseIndex_mul_mul_signedMorseBoundaryCoeff (𝔬 := 𝔬₂)
+        neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff (𝔬 := 𝔬₂)
           (manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) a r₁
   · exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
@@ -1217,8 +1179,9 @@ diagonals of `(X₀; X₁, X₂)` on `M` and of `(Y₀; Y₁, Y₂)` on `N` are 
 differentials, `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, then so is the integral Morse diagonal of the
 product fields `((X₀, Y₀); (X₁, Y₁), (X₂, Y₂))` on `M × N`. By
 `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`, the
-integral Morse cup product of the product data then satisfies the graded Leibniz rule, and it
-descends to Morse cohomology (`signedMorseCohomologyCupProduct`). -/
+integral Morse cup product of the product data then satisfies the graded Leibniz rule. When the
+three integral Morse boundaries of the product also square to zero (the hypotheses `hsq₀`, `hsq₁`
+and `hsq₂` of `signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
 theorem signedMorseDiagonalMap_comp_signedMorseBoundary_prod (R : Type*) [CommRing R]
     (hΔX : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
         hX₀.signedMorseBoundary 𝔬₀ hf₀ R =
