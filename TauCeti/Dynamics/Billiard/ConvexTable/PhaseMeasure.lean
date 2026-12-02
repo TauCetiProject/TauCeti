@@ -30,6 +30,8 @@ on `AddCircle ℓ × ℝ`:
 
 API:
 
+* integrals against `sin δ dδ` and `μ_A` as integrals against Lebesgue measure on `(0, π)`
+  (`TauCeti.lintegral_sinAngleMeasure`, `TauCeti.lintegral_phaseMeasure`);
 * `μ_A(s × t) = |s| · ∫_t sin δ dδ` (`TauCeti.phaseMeasure_prod`), so the band
   `AddCircle ℓ × (a, b)` has mass `ℓ (cos a - cos b)` (`TauCeti.phaseMeasure_univ_prod_Ioo`);
 * `μ_A` has total mass `2ℓ` (`TauCeti.phaseMeasure_univ`), is finite and is concentrated on `A`
@@ -39,8 +41,9 @@ API:
   `v = cos δ` preserves, because `d(cos δ) = −sin δ dδ`;
 * it is invariant under the time reversal `(s, δ) ↦ (s, π − δ)`
   (`TauCeti.map_pi_sub_phaseMeasure`), since `sin (π − δ) = sin δ`, and under the rotations
-  `(s, δ) ↦ (s + c, δ)` (`TauCeti.map_add_phaseMeasure`). Each of these three maps also comes as a
-  `MeasurePreserving` statement (`TauCeti.measurePreserving_cos_phaseMeasure` and its siblings).
+  `(s, δ) ↦ (s + c, δ)` (`TauCeti.map_add_right_phaseMeasure`). Each of these three maps also
+  comes as a `MeasurePreserving` statement (`TauCeti.measurePreserving_cos_phaseMeasure` and its
+  siblings).
 
 ## References
 
@@ -69,6 +72,12 @@ theorem sinAngleMeasure_def :
 theorem sinAngleMeasure_apply {S : Set ℝ} (hS : MeasurableSet S) :
     sinAngleMeasure S = ∫⁻ δ in S ∩ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) := by
   rw [sinAngleMeasure_def, withDensity_apply _ hS, Measure.restrict_restrict hS]
+
+/-- Integrating against `sin δ dδ` is integrating `sin δ · f δ` over `(0, π)`. -/
+theorem lintegral_sinAngleMeasure (f : ℝ → ℝ≥0∞) :
+    ∫⁻ δ, f δ ∂sinAngleMeasure = ∫⁻ δ in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) * f δ :=
+  lintegral_withDensity_eq_lintegral_mul_non_measurable _ (by fun_prop)
+    (.of_forall fun _ => ENNReal.ofReal_lt_top) f
 
 /-- The measure `sin δ dδ` is concentrated on `(0, π)`. -/
 @[simp]
@@ -99,23 +108,18 @@ instance instIsFiniteMeasureSinAngleMeasure : IsFiniteMeasure sinAngleMeasure :=
 
 /-- **Change of variables `v = cos δ`.** The image of `sin δ dδ` on `(0, π)` under the cosine is
 Lebesgue measure on `(−1, 1)`. -/
+@[simp]
 theorem map_cos_sinAngleMeasure :
     sinAngleMeasure.map Real.cos = volume.restrict (Ioo (-1) 1) := by
-  ext S hS
-  rw [Measure.map_apply Real.continuous_cos.measurable hS, sinAngleMeasure_apply
-    (Real.continuous_cos.measurable hS), Measure.restrict_apply hS]
-  set A := Real.cos ⁻¹' S ∩ Ioo 0 Real.pi
-  have hA : MeasurableSet A := (Real.continuous_cos.measurable hS).inter measurableSet_Ioo
-  have himage : Real.cos '' A = S ∩ Ioo (-1) 1 :=
-    (image_preimage_inter _ _ _).trans
-      (congrArg (S ∩ ·) Real.cosPartialHomeomorph.image_source_eq_target)
-  have h := lintegral_image_eq_lintegral_abs_deriv_mul hA
-    (fun δ _ => (Real.hasDerivAt_cos δ).hasDerivWithinAt)
-    (Real.injOn_cos.mono fun δ hδ => Ioo_subset_Icc_self hδ.2) fun _ => 1
-  rw [himage, setLIntegral_one] at h
-  rw [h]
-  refine setLIntegral_congr_fun hA fun δ hδ => ?_
-  rw [abs_neg, abs_of_pos (Real.sin_pos_of_pos_of_lt_pi hδ.2.1 hδ.2.2), mul_one]
+  have himage : Real.cos '' Ioo 0 Real.pi = Ioo (-1) 1 :=
+    Real.cosPartialHomeomorph.image_source_eq_target
+  rw [← himage, sinAngleMeasure_def, ← map_withDensity_abs_det_fderiv_eq_addHaar volume
+    measurableSet_Ioo.nullMeasurableSet
+    (fun δ _ => (Real.hasDerivAt_cos δ).hasFDerivAt.hasFDerivWithinAt)
+    (Real.injOn_cos.mono Ioo_subset_Icc_self)]
+  refine congrArg _ (withDensity_congr_ae ((ae_restrict_iff' measurableSet_Ioo).2
+    (.of_forall fun δ hδ => ?_)))
+  simp [abs_of_pos (Real.sin_pos_of_pos_of_lt_pi hδ.1 hδ.2)]
 
 /-- The cosine carries `sin δ dδ` on `(0, π)` to Lebesgue measure on `(−1, 1)`. -/
 theorem measurePreserving_cos_sinAngleMeasure :
@@ -166,6 +170,14 @@ theorem phaseMeasure_def :
     phaseMeasure ℓ = (volume : Measure (AddCircle ℓ)).prod sinAngleMeasure :=
   (rfl)
 
+/-- Integrating against the phase measure is integrating `sin δ · f (s, δ)` over `(0, π)` and then
+over `AddCircle ℓ`. -/
+theorem lintegral_phaseMeasure {f : AddCircle ℓ × ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (phaseMeasure ℓ)) :
+    ∫⁻ p, f p ∂phaseMeasure ℓ =
+      ∫⁻ s, ∫⁻ δ in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) * f (s, δ) := by
+  simp_rw [phaseMeasure_def, lintegral_prod f hf, lintegral_sinAngleMeasure]
+
 /-- The phase measure of a rectangle `s × t` is `|s| · ∫_t sin δ dδ`. -/
 @[simp]
 theorem phaseMeasure_prod (s : Set (AddCircle ℓ)) (t : Set ℝ) :
@@ -195,6 +207,7 @@ theorem phaseMeasure_compl_univ_prod_Ioo : phaseMeasure ℓ (univ ×ˢ Ioo 0 Rea
 
 /-- **The phase measure in the coordinate `v = cos δ`.** Its image under `(s, δ) ↦ (s, cos δ)` is
 the product of the Haar measure of `AddCircle ℓ` with Lebesgue measure on `(−1, 1)`. -/
+@[simp]
 theorem map_cos_phaseMeasure :
     (phaseMeasure ℓ).map (Prod.map id Real.cos) =
       (volume : Measure (AddCircle ℓ)).prod (volume.restrict (Ioo (-1) 1)) := by
@@ -223,14 +236,14 @@ theorem measurePreserving_pi_sub_phaseMeasure :
 
 /-- **The phase measure is invariant under the rotations** `(s, δ) ↦ (s + c, δ)`. -/
 @[simp]
-theorem map_add_phaseMeasure (c : AddCircle ℓ) :
+theorem map_add_right_phaseMeasure (c : AddCircle ℓ) :
     (phaseMeasure ℓ).map (Prod.map (· + c) id) = phaseMeasure ℓ := by
   rw [phaseMeasure_def, ← Measure.map_prod_map _ _ (measurable_add_const c) measurable_id,
     Measure.map_id, (measurePreserving_add_right volume c).map_eq]
 
 /-- The rotation `(s, δ) ↦ (s + c, δ)` preserves the phase measure. -/
-theorem measurePreserving_add_phaseMeasure (c : AddCircle ℓ) :
+theorem measurePreserving_add_right_phaseMeasure (c : AddCircle ℓ) :
     MeasurePreserving (Prod.map (· + c) id) (phaseMeasure ℓ) (phaseMeasure ℓ) :=
-  ⟨(measurable_add_const c).prodMap measurable_id, map_add_phaseMeasure ℓ c⟩
+  ⟨(measurable_add_const c).prodMap measurable_id, map_add_right_phaseMeasure ℓ c⟩
 
 end TauCeti
