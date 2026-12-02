@@ -119,6 +119,34 @@ theorem IsSubcomplex.image {C D : FinitePolyhedralComplex h} (hCD : C.IsSubcompl
   obtain ⟨Q, hQ, rfl⟩ := mem_cells_image.mp hP
   exact mem_cells_image.mpr ⟨Q, hCD hQ, rfl⟩
 
+/-- Transporting a complex along an integral affine equivalence is injective. -/
+theorem image_injective (e : Toric.IntegralAffineEquiv h h') :
+    Function.Injective (fun C : FinitePolyhedralComplex h => C.image e) := by
+  intro C D heq
+  have heq' := congrArg (fun A : FinitePolyhedralComplex h' => A.image e.symm) heq
+  simpa [image_trans] using heq'
+
+/-- Integral affine transport reflects weak refinement. -/
+@[simp]
+theorem isWeakRefinement_image_iff {C D : FinitePolyhedralComplex h}
+    (e : Toric.IntegralAffineEquiv h h') :
+    (C.image e).IsWeakRefinement (D.image e) ↔ C.IsWeakRefinement D :=
+  ⟨fun hCD => by simpa [image_trans] using hCD.image e.symm, fun hCD => hCD.image e⟩
+
+/-- Integral affine transport reflects subdivision. -/
+@[simp]
+theorem isSubdivision_image_iff {C D : FinitePolyhedralComplex h}
+    (e : Toric.IntegralAffineEquiv h h') :
+    (C.image e).IsSubdivision (D.image e) ↔ C.IsSubdivision D :=
+  ⟨fun hCD => by simpa [image_trans] using hCD.image e.symm, fun hCD => hCD.image e⟩
+
+/-- Integral affine transport reflects the subcomplex relation. -/
+@[simp]
+theorem isSubcomplex_image_iff {C D : FinitePolyhedralComplex h}
+    (e : Toric.IntegralAffineEquiv h h') :
+    (C.image e).IsSubcomplex (D.image e) ↔ C.IsSubcomplex D :=
+  ⟨fun hCD => by simpa [image_trans] using hCD.image e.symm, fun hCD => hCD.image e⟩
+
 /-- Integral affine transport carries the cells of each ambient codimension to the cells of the
 same codimension of the image complex. -/
 theorem mem_cellsOfCodimension_image (C : FinitePolyhedralComplex h)
