@@ -80,15 +80,18 @@ noncomputable def fiberEquivOfIsAlgClosed (y' : Y') (hy : IsClosed {gY y'})
     {x' : X' // f' x' = y'} ≃ {x : X // f x = gY y'} := by
   have HX := TauCeti.AlgebraicGeometry.isPullback_over_of_isPullback Hf HY
   refine Equiv.ofBijective
-      (fun x' ↦ ⟨gX x'.val, (Hf.w_apply x'.val).trans (congrArg gY x'.property)⟩) ⟨?_, ?_⟩
+      (fun x' ↦ ⟨gX x'.val, (Scheme.isPullback_w_apply Hf x'.val).trans (congrArg gY x'.property)⟩)
+      ⟨?_, ?_⟩
   · rintro ⟨x'₁, hx'₁⟩ ⟨x'₂, hx'₂⟩ h
-    have hxcl : IsClosed {gX x'₁} := hfib (gX x'₁) ((Hf.w_apply x'₁).trans (congrArg gY hx'₁))
+    have hxcl : IsClosed {gX x'₁} :=
+      hfib (gX x'₁) ((Scheme.isPullback_w_apply Hf x'₁).trans (congrArg gY hx'₁))
     obtain ⟨_, -, hunique⟩ := existsUnique_preimage_of_isPullback_of_isAlgClosed HX hxcl
     exact Subtype.ext ((hunique x'₁ rfl).trans (hunique x'₂ (congrArg Subtype.val h).symm).symm)
   · rintro ⟨x, hx⟩
     obtain ⟨x', hx', -⟩ := existsUnique_preimage_of_isPullback_of_isAlgClosed HX (hfib x hx)
     obtain ⟨_, -, hyunique⟩ := existsUnique_preimage_of_isPullback_of_isAlgClosed HY hy
-    have hgy : gY (f' x') = gY y' := (Hf.w_apply x').symm.trans ((congrArg f hx').trans hx)
+    have hgy : gY (f' x') = gY y' :=
+      (Scheme.isPullback_w_apply Hf x').symm.trans ((congrArg f hx').trans hx)
     exact ⟨⟨x', (hyunique (f' x') hgy).trans (hyunique y' rfl).symm⟩, Subtype.ext hx'⟩
 
 /-- `fiberEquivOfIsAlgClosed` acts on underlying points via the projection `gX`. -/
@@ -97,6 +100,15 @@ theorem fiberEquivOfIsAlgClosed_coe (y' : Y') (hy : IsClosed {gY y'})
     (hfib : ∀ x : X, f x = gY y' → IsClosed {x}) (x' : {x' : X' // f' x' = y'}) :
     (fiberEquivOfIsAlgClosed Hf HY y' hy hfib x').val = gX x'.val :=
   (rfl)
+
+/-- The inverse of `fiberEquivOfIsAlgClosed` maps `x` to a point projecting to `x.val` along
+`gX`. -/
+@[simp]
+theorem fiberEquivOfIsAlgClosed_symm_coe (y' : Y') (hy : IsClosed {gY y'})
+    (hfib : ∀ x : X, f x = gY y' → IsClosed {x}) (x : {x : X // f x = gY y'}) :
+    gX ((fiberEquivOfIsAlgClosed Hf HY y' hy hfib).symm x).val = x.val :=
+  (fiberEquivOfIsAlgClosed_coe Hf HY y' hy hfib _).symm.trans
+    (congrArg Subtype.val ((fiberEquivOfIsAlgClosed Hf HY y' hy hfib).apply_symm_apply x))
 
 /-- Specialization of `fiberEquivOfIsAlgClosed` to locally quasi-finite morphisms. -/
 noncomputable def fiberEquivOfIsAlgClosedOfLocallyQuasiFinite [LocallyQuasiFinite f]
@@ -112,6 +124,14 @@ theorem fiberEquivOfIsAlgClosedOfLocallyQuasiFinite_coe [LocallyQuasiFinite f] (
     (hy : IsClosed {gY y'}) (x' : {x' : X' // f' x' = y'}) :
     (fiberEquivOfIsAlgClosedOfLocallyQuasiFinite Hf HY y' hy x').val = gX x'.val :=
   fiberEquivOfIsAlgClosed_coe Hf HY y' hy _ x'
+
+/-- The inverse of `fiberEquivOfIsAlgClosedOfLocallyQuasiFinite` maps `x` to a point projecting to
+`x.val` along `gX`. -/
+@[simp]
+theorem fiberEquivOfIsAlgClosedOfLocallyQuasiFinite_symm_coe [LocallyQuasiFinite f] (y' : Y')
+    (hy : IsClosed {gY y'}) (x : {x : X // f x = gY y'}) :
+    gX ((fiberEquivOfIsAlgClosedOfLocallyQuasiFinite Hf HY y' hy).symm x).val = x.val :=
+  fiberEquivOfIsAlgClosed_symm_coe Hf HY y' hy _ x
 
 end PullbackSquare
 

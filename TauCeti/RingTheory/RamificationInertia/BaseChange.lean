@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.RamificationInertia.Localization
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import Mathlib.RingTheory.KrullDimension.Zero
 import Mathlib.RingTheory.LocalProperties.Reduced
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
 
 /-!
 # Ramification index under field pushouts
@@ -37,15 +38,6 @@ section FieldPushout
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
   (k L : Type*) [Field k] [hL : Field L] [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B]
   [IsScalarTower k L B] [IsScalarTower k A B] [hP : Algebra.IsPushout k L A B]
-
-include hL hP in
-private noncomputable def Fiber.equivOfIsPushout (p : Ideal A) [p.IsPrime] :
-    (L ⊗[k] p.ResidueField) ≃ₐ[k] p.Fiber B :=
-  have : Algebra.IsPushout k A L B := .symm inferInstance
-  (Algebra.TensorProduct.comm k L p.ResidueField).trans <|
-    ((Algebra.TensorProduct.cancelBaseChange k A p.ResidueField p.ResidueField L).symm.trans
-      (Algebra.TensorProduct.congr AlgEquiv.refl
-        (Algebra.IsPushout.equiv k A L B))).restrictScalars k
 
 include hL hP in
 /-- In a field pushout `B = L ⊗[k] A`, the fiber `p.Fiber B` over any prime `p` of `A` whose

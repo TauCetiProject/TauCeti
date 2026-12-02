@@ -643,7 +643,7 @@ private theorem exists_isPushout_stalkMap_iff_of_isPullback
       ((f.stalkMap (gX x')).hom.FormallyUnramified ↔
         Algebra.IsUnramifiedAt R (q.asIdeal.under A)) ∧
       ((gX.stalkMap x').hom.Flat ↔ Module.Flat A (Localization.AtPrime q.asIdeal)) := by
-  have hcomm : gY (f' x') = f (gX x') := (H.w_apply x').symm
+  have hcomm : gY (f' x') = f (gX x') := (Scheme.isPullback_w_apply H x').symm
   obtain ⟨_, ⟨U, hU : IsAffineOpen U, rfl⟩, hxU, -⟩ :=
     Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f (gX x'))) isOpen_univ
   have hx'U : gY (f' x') ∈ U := hcomm ▸ hxU

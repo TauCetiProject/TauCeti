@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.BaseChange
+public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationIdx.Locus
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationIdx.Pullback
 
@@ -20,8 +20,6 @@ proper curves over a field `k` (`AlgebraicGeometry.Scheme.IsCurveOver`):
 * `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt_eq_of_isPullback_of_isCurveOver`,
   `ramificationIdxAt_eq_of_isPullback_of_isCurveOver_of_formallyUnramified_genericPoint`:
   pointwise ramification invariance at every point of a pulled-back curve cover.
-* `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt_curveFiberEquivOfIsAlgClosed`: preservation of
-  `ramificationIdxAt` under `curveFiberEquivOfIsAlgClosed`.
 -/
 
 public section
@@ -92,20 +90,6 @@ theorem ramificationIdxAt_eq_of_isPullback_of_isCurveOver [CharZero k] [IsDomina
     f'.ramificationIdxAt x' = f.ramificationIdxAt (gX x') :=
   ramificationIdxAt_eq_of_isPullback_of_isCurveOver_of_formallyUnramified_genericPoint
     (formallyUnramified_stalkMap_genericPoint_of_charZero (k := k) f) Hf HY x'
-
-/-- `curveFiberEquivOfIsAlgClosed` preserves `ramificationIdxAt` in arbitrary characteristic. -/
-theorem ramificationIdxAt_curveFiberEquivOfIsAlgClosed [IsAlgClosed k] [IsDominant f]
-    (Hf : IsPullback gX f' f gY)
-    (HY : IsPullback gY (Y' ↘ Spec (.of L)) (Y ↘ Spec (.of k))
-      (Spec.map (CommRingCat.ofHom (algebraMap k L))))
-    (y' : Y') (hy : gY y' ≠ genericPoint Y) (x' : {x' : X' // f' x' = y'}) :
-    f'.ramificationIdxAt x'.val =
-      f.ramificationIdxAt (curveFiberEquivOfIsAlgClosed Hf HY y' hy x').val := by
-  have hycl := Scheme.IsCurveOver.isClosed_singleton_of_ne_genericPoint (k := k) hy
-  have hfib : ∀ x : X, f x = gY y' → IsClosed {x} := fun _ hx ↦
-    Scheme.IsCurveOver.isClosed_singleton_of_map_ne_genericPoint (k := k) f (hx ▸ hy)
-  simpa only [fiberEquivOfIsAlgClosed_coe, curveFiberEquivOfIsAlgClosed_coe] using
-    ramificationIdxAt_fiberEquivOfIsAlgClosed Hf HY y' hycl hfib x'
 
 end CurvePullback
 

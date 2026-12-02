@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationIdx.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
-public import TauCeti.AlgebraicGeometry.RationalPoint.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 public import TauCeti.RingTheory.RamificationInertia.BaseChange
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -15,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
-# Pointwise ramification indices under base change and closed-fibre comparison
+# Pointwise ramification indices under base change
 
 This file studies the behaviour of `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt` under base
 change along an arbitrary field extension `L / k`:
@@ -25,8 +24,6 @@ change along an arbitrary field extension `L / k`:
   `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt_eq_of_isPullback_of_isClosed`: invariance of
   `ramificationIdxAt` under arbitrary field extensions at separable (or closed over perfect `k`)
   points.
-* `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt_fiberEquivOfIsAlgClosed`:
-  `fiberEquivOfIsAlgClosed` preserves `ramificationIdxAt` in arbitrary characteristic.
 -/
 
 public section
@@ -112,7 +109,7 @@ theorem ramificationIdxAt_eq_of_isPullback_of_isSeparable_residueField {x' : X'}
     f'.ramificationIdxAt x' = f.ramificationIdxAt (gX x') := by
   have HX := TauCeti.AlgebraicGeometry.isPullback_over_of_isPullback Hf HY
   have : Flat gX := MorphismProperty.of_isPullback (P := @Flat) HX.flip inferInstance
-  have hw : gY (f' x') = f (gX x') := (Hf.w_apply x').symm
+  have hw : gY (f' x') = f (gX x') := (Scheme.isPullback_w_apply Hf x').symm
   exact ramificationIdxAt_eq_of_commSq_of_eq_one Hf.w x' (Flat.stalkMap gX x')
     (ramificationIdxAt_eq_one_of_isPullback_of_isSeparable_residueField HX hsepX)
     (ramificationIdxAt_eq_one_of_isPullback_of_isSeparable_residueField HY (by rwa [hw]))
@@ -126,17 +123,6 @@ theorem ramificationIdxAt_eq_of_isPullback_of_isClosed [PerfectField k]
   have := Scheme.finite_residueField_of_isClosed (k := k) hx
   have := Scheme.finite_residueField_of_isClosed (k := k) hy
   ramificationIdxAt_eq_of_isPullback_of_isSeparable_residueField Hf HY inferInstance inferInstance
-
-/-- `fiberEquivOfIsAlgClosed` preserves `ramificationIdxAt` in arbitrary characteristic. -/
-theorem ramificationIdxAt_fiberEquivOfIsAlgClosed [IsAlgClosed k]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
-    (y' : Y') (hy : IsClosed {gY y'})
-    (hfib : ∀ x : X, f x = gY y' → IsClosed {x}) (x' : {x' : X' // f' x' = y'}) :
-    f'.ramificationIdxAt x'.val =
-      f.ramificationIdxAt (fiberEquivOfIsAlgClosed Hf HY y' hy hfib x').val :=
-  have hfgx : f (gX x'.val) = gY y' := (Hf.w_apply x'.val).trans (congrArg gY x'.property)
-  (fiberEquivOfIsAlgClosed_coe Hf HY y' hy hfib x').symm ▸
-    ramificationIdxAt_eq_of_isPullback_of_isClosed Hf HY (hfib (gX x'.val) hfgx) (hfgx ▸ hy)
 
 end PullbackSquare
 

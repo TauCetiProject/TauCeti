@@ -103,11 +103,17 @@ theorem ramificationIdxAt_pos {x : X} (hx : f.QuasiFiniteAt x) : 0 < ramificatio
   rw [ramificationIdxAt_def]
   exact Ideal.ramificationIdx_pos_of_quasiFiniteAt _
 
-/-- Ramification indices multiply along a composite at any point where the first stalk map is
-flat. No finiteness, normality, or codimension assumptions are required. -/
-theorem ramificationIdxAt_comp_of_flat_stalkMap {Z : Scheme.{u}} (g : Y ⟶ Z) (x : X)
-    (hflat : (f.stalkMap x).hom.Flat) :
-    ramificationIdxAt (f ≫ g) x = ramificationIdxAt f x * ramificationIdxAt g (f x) := by
+/-- Shared `IsScalarTower` instance for the stalks along `f ≫ g`, connecting
+`Z.presheaf.stalk (g (f x))` and `Z.presheaf.stalk ((f ≫ g) x)` via explicit `eqToHom`
+transport. -/
+private theorem isScalarTower_stalk_comp {Z : Scheme.{u}} (g : Y ⟶ Z) (x : X) :
+    letI : Algebra (Z.presheaf.stalk (g (f x))) (Y.presheaf.stalk (f x)) :=
+      (g.stalkMap (f x)).hom.toAlgebra
+    letI : Algebra (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := (f.stalkMap x).hom.toAlgebra
+    letI : Algebra (Z.presheaf.stalk (g (f x))) (X.presheaf.stalk x) :=
+      (eqToHom (congrArg Z.presheaf.stalk (Scheme.Hom.comp_apply f g x).symm) ≫
+        (f ≫ g).stalkMap x).hom.toAlgebra
+    IsScalarTower (Z.presheaf.stalk (g (f x))) (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := by
   let sourceStalk := Z.presheaf.stalk (g (f x))
   let middleStalk := Y.presheaf.stalk (f x)
   let targetStalk := X.presheaf.stalk x
@@ -126,10 +132,27 @@ theorem ramificationIdxAt_comp_of_flat_stalkMap {Z : Scheme.{u}} (g : Y ⟶ Z) (
       (f.stalkMap x).hom.comp (g.stalkMap (f x)).hom := by
     dsimp only [compositeStalkMap]
     erw [htransport, Category.id_comp, Scheme.Hom.stalkMap_comp, CommRingCat.hom_comp]
-  have : IsScalarTower sourceStalk middleStalk targetStalk := .of_algebraMap_eq' hcomp
+  exact .of_algebraMap_eq' hcomp
+
+/-- Ramification indices multiply along a composite at any point where the first stalk map is
+flat. No finiteness, normality, or codimension assumptions are required. -/
+theorem ramificationIdxAt_comp_of_flat_stalkMap {Z : Scheme.{u}} (g : Y ⟶ Z) (x : X)
+    (hflat : (f.stalkMap x).hom.Flat) :
+    ramificationIdxAt (f ≫ g) x = ramificationIdxAt f x * ramificationIdxAt g (f x) := by
+  let sourceStalk := Z.presheaf.stalk (g (f x))
+  let middleStalk := Y.presheaf.stalk (f x)
+  let targetStalk := X.presheaf.stalk x
+  let : Algebra sourceStalk middleStalk := (g.stalkMap (f x)).hom.toAlgebra
+  let : Algebra middleStalk targetStalk := (f.stalkMap x).hom.toAlgebra
+  let : Algebra sourceStalk targetStalk :=
+    (eqToHom (congrArg Z.presheaf.stalk (Scheme.Hom.comp_apply f g x).symm) ≫
+      (f ≫ g).stalkMap x).hom.toAlgebra
+  have : IsScalarTower sourceStalk middleStalk targetStalk := isScalarTower_stalk_comp f g x
   have : IsLocalHom (algebraMap middleStalk targetStalk) :=
     inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
   have : Module.Flat middleStalk targetStalk := RingHom.flat_algebraMap_iff.mp hflat
+  -- `(f ≫ g) x` is definitionally `g (f x)` and `eqToHom rfl ≫ φ` is definitionally `φ`, so the
+  -- transported `Algebra sourceStalk targetStalk` matches `((f ≫ g).stalkMap x).hom.toAlgebra`.
   rw [ramificationIdxAt_def, ramificationIdxAt_def, ramificationIdxAt_def, mul_comm]
   exact Ideal.ramificationIdx_tower (R := sourceStalk) (maximalIdeal middleStalk)
     (maximalIdeal targetStalk)
@@ -194,16 +217,20 @@ theorem ramificationIdxAt_eq_one_of_surjectiveOnStalks [SurjectiveOnStalks f] (x
 theorem ramificationIdxAt_comp_of_surjective_stalkMap {Z : Scheme.{u}} (g : Y ⟶ Z)
     (x : X) (hsurj : Function.Surjective (g.stalkMap (f x)).hom) :
     (f ≫ g).ramificationIdxAt x = f.ramificationIdxAt x := by
-  let : Algebra (Z.presheaf.stalk ((f ≫ g) x)) (Y.presheaf.stalk (f x)) :=
-    (g.stalkMap (f x)).hom.toAlgebra
-  let : Algebra (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := (f.stalkMap x).hom.toAlgebra
-  let : Algebra (Z.presheaf.stalk ((f ≫ g) x)) (X.presheaf.stalk x) :=
-    ((f ≫ g).stalkMap x).hom.toAlgebra
-  have : IsScalarTower (Z.presheaf.stalk ((f ≫ g) x)) (Y.presheaf.stalk (f x))
-      (X.presheaf.stalk x) :=
-    .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom (Scheme.Hom.stalkMap_comp f g x))
+  let sourceStalk := Z.presheaf.stalk (g (f x))
+  let middleStalk := Y.presheaf.stalk (f x)
+  let targetStalk := X.presheaf.stalk x
+  let : Algebra sourceStalk middleStalk := (g.stalkMap (f x)).hom.toAlgebra
+  let : Algebra middleStalk targetStalk := (f.stalkMap x).hom.toAlgebra
+  let : Algebra sourceStalk targetStalk :=
+    (eqToHom (congrArg Z.presheaf.stalk (Scheme.Hom.comp_apply f g x).symm) ≫
+      (f ≫ g).stalkMap x).hom.toAlgebra
+  have : IsScalarTower sourceStalk middleStalk targetStalk := isScalarTower_stalk_comp f g x
+  -- `(f ≫ g) x` is definitionally `g (f x)` and `eqToHom rfl ≫ φ` is definitionally `φ`, so the
+  -- transported `Algebra sourceStalk targetStalk` matches `((f ≫ g).stalkMap x).hom.toAlgebra`.
   rw [ramificationIdxAt_def, ramificationIdxAt_def]
-  exact (Ideal.ramificationIdx_eq_of_surjective hsurj _).symm
+  exact (Ideal.ramificationIdx_eq_of_surjective (R := sourceStalk) (S := middleStalk)
+    hsurj (maximalIdeal targetStalk)).symm
 
 /-- Postcomposing `f` with a morphism surjective on stalks preserves `ramificationIdxAt`. -/
 @[simp]

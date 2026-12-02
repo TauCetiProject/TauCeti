@@ -44,7 +44,7 @@ of it: if `Ω[A⁄R]` is finite projective and the classes of `D xᵢ` form a ba
   localizes their image in the target differential module.
 * `TauCeti.KaehlerDifferential.mem_range_map_iff_forall_isMaximal`: membership in the global
   image can be checked using any family of maximal localizations.
-* `TauCeti.KaehlerDifferential.linearMap_eq_of_D_algebraMap`: `Aₘ`-linear maps out of
+* `TauCeti.KaehlerDifferential.linearMap_ext_of_isLocalization`: `Aₘ`-linear maps out of
   `Ω[Aₘ⁄R]` agree once they agree on `D R Aₘ (algebraMap A Aₘ x)`.
 * `TauCeti.KaehlerDifferential.atPrimePushoutEquiv`: base change and localization of Kähler
   differentials at a prime in a pushout `B = S ⊗[R] A`, with pure-tensor formula
@@ -141,7 +141,7 @@ end Localization
 
 /-- Two `Aₘ`-linear maps out of `Ω[Aₘ⁄R]` agree everywhere once they agree on
 `D R Aₘ (algebraMap A Aₘ x)` for all `x : A`. -/
-theorem linearMap_eq_of_D_algebraMap {R A Aₘ N : Type*}
+theorem linearMap_ext_of_isLocalization {R A Aₘ N : Type*}
     [CommRing R] [CommRing A] [CommRing Aₘ] [Algebra R A] [Algebra A Aₘ] [Algebra R Aₘ]
     [IsScalarTower R A Aₘ] (M : Submonoid A) [IsLocalization M Aₘ]
     [AddCommGroup N] [Module Aₘ N] {f g : Ω[Aₘ⁄R] →ₗ[Aₘ] N}
@@ -261,7 +261,7 @@ theorem atPrimePushoutEquiv_tmul_D (q : Ideal B) [q.IsPrime]
   have hOne : atPrimePushoutEquiv R S A q (1 ⊗ₜ D R Ap a) =
       D S Bq (algebraMap Ap Bq a) := by
     simpa [lhs, rhs] using LinearMap.congr_fun
-      (linearMap_eq_of_D_algebraMap p.primeCompl hAlg) (D R Ap a)
+      (linearMap_ext_of_isLocalization p.primeCompl hAlg) (D R Ap a)
   calc
     atPrimePushoutEquiv R S A q (b ⊗ₜ D R Ap a)
       = atPrimePushoutEquiv R S A q (b • (1 ⊗ₜ[Ap] D R Ap a)) := by

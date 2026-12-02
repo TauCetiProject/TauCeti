@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.Submodule
@@ -16,8 +17,9 @@ import TauCeti.RingTheory.Localization.AtPrime.Extension
 For a prime `p` of `R` and a prime `Q` of the fibre ring `κ(p) ⊗[R] B` lying over the prime `q`
 of `B`, Mathlib's `Ideal.Fiber.algEquivAux₂` identifies the local ring `(κ(p) ⊗[R] B)_Q` with
 `B_q ⧸ p B_q`. This file records that this identification is compatible with the maps from `B`.
-It also records that the fibre ring of a Noetherian algebra is Noetherian, and that the fibre ring
-over a maximal ideal `p` is the quotient `B ⧸ p B`.
+It also records that the fibre ring of a Noetherian algebra is Noetherian, that the fibre ring
+over a maximal ideal `p` is the quotient `B ⧸ p B`, and that in a pushout `B = S ⊗[R] A` the
+fibre ring `p.Fiber B` is `S ⊗[R] κ(p)`.
 
 When `q` is the greatest ideal of `B` contracting into `p`, the localization of `B` at the image
 of `R \ p` is the localization of `B` at `q`
@@ -38,6 +40,9 @@ of `R \ p` is the localization of `B` at `q`
   `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientLocalizationAtPrime_one_tmul`).
 * `Ideal.Fiber.algEquivQuotientMap`: for a maximal ideal `p`, the fibre ring `κ(p) ⊗[R] B` is
   `B ⧸ p B`, sending `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientMap_one_tmul`).
+* `Ideal.Fiber.equivOfIsPushout`, `Ideal.Fiber.equivOfIsPushout_tmul`: in a pushout
+  `B = S ⊗[R] A`, the fibre ring `p.Fiber B` over a prime `p` of `A` is `S ⊗[R] κ(p)`, sending
+  `s ⊗ₜ r` to `r ⊗ₜ algebraMap S B s`.
 
 The identification `Ideal.Fiber.algEquivQuotientMap` follows the one in Mathlib's private
 `Algebra.QuasiFinite.finite_of_isArtinianRing_of_isLocalRing`.
@@ -170,3 +175,33 @@ theorem Fiber.algEquivQuotientLocalizationAtPrime_one_tmul
   (Fiber.algEquivQuotientLocalizationAtPrime p hq).commutes b
 
 end Ideal
+
+namespace Ideal.Fiber
+
+open scoped TensorProduct
+
+section Pushout
+
+variable (R S : Type*) {A B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+  [Algebra R S] [Algebra R A] [Algebra R B] [Algebra A B] [Algebra S B]
+  [IsScalarTower R A B] [IsScalarTower R S B] [Algebra.IsPushout R S A B]
+
+/-- In a pushout `B = S ⊗[R] A` of commutative rings, the fibre `p.Fiber B` over a prime `p` of
+`A` is isomorphic as an `R`-algebra to `S ⊗[R] p.ResidueField`. -/
+noncomputable def equivOfIsPushout (p : Ideal A) [p.IsPrime] :
+    (S ⊗[R] p.ResidueField) ≃ₐ[R] p.Fiber B :=
+  have : Algebra.IsPushout R A S B := .symm inferInstance
+  (Algebra.TensorProduct.comm R S p.ResidueField).trans <|
+    ((Algebra.TensorProduct.cancelBaseChange R A p.ResidueField p.ResidueField S).symm.trans
+      (Algebra.TensorProduct.congr AlgEquiv.refl
+        (Algebra.IsPushout.equiv R A S B))).restrictScalars R
+
+/-- `Ideal.Fiber.equivOfIsPushout` sends `s ⊗ₜ r` to `r ⊗ₜ algebraMap S B s`. -/
+@[simp]
+theorem equivOfIsPushout_tmul (p : Ideal A) [p.IsPrime] (s : S) (r : p.ResidueField) :
+    equivOfIsPushout R S p (s ⊗ₜ[R] r) = r ⊗ₜ[A] algebraMap S B s := by
+  simp [equivOfIsPushout, Algebra.IsPushout.equiv_tmul]
+
+end Pushout
+
+end Ideal.Fiber

@@ -18,8 +18,9 @@ the closed-fibre bijection over an algebraically closed base field:
 * `AlgebraicGeometry.Scheme.IsCurveOver.of_isPullback`: base change of a geometrically integral
   curve along an arbitrary field extension `L / k` is a curve over `L`.
 * `AlgebraicGeometry.Scheme.Hom.curveFiberEquivOfIsAlgClosed`,
-  `AlgebraicGeometry.Scheme.Hom.curveFiberEquivOfIsAlgClosed_coe`: non-generic fibre bijection
-  along `gX` for a dominant morphism of curves over an algebraically closed field `k`.
+  `AlgebraicGeometry.Scheme.Hom.curveFiberEquivOfIsAlgClosed_coe`,
+  `AlgebraicGeometry.Scheme.Hom.curveFiberEquivOfIsAlgClosed_symm_coe`: non-generic fibre
+  bijection along `gX` for a dominant morphism of curves over an algebraically closed field `k`.
 -/
 
 public section
@@ -86,6 +87,14 @@ theorem curveFiberEquivOfIsAlgClosed_coe (y' : Y') (hy : gY y' ≠ genericPoint 
     (x' : {x' : X' // f' x' = y'}) :
     (curveFiberEquivOfIsAlgClosed Hf HY y' hy x').val = gX x'.val :=
   fiberEquivOfIsAlgClosed_coe Hf HY y' _ _ x'
+
+/-- The inverse of `curveFiberEquivOfIsAlgClosed` maps `x` to a point projecting to `x.val` along
+`gX`. -/
+@[simp]
+theorem curveFiberEquivOfIsAlgClosed_symm_coe (y' : Y') (hy : gY y' ≠ genericPoint Y)
+    (x : {x : X // f x = gY y'}) :
+    gX ((curveFiberEquivOfIsAlgClosed Hf HY y' hy).symm x).val = x.val :=
+  fiberEquivOfIsAlgClosed_symm_coe Hf HY y' _ _ x
 
 end AlgClosed
 
