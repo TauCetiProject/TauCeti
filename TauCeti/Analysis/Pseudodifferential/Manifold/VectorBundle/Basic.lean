@@ -83,6 +83,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 ## Main results
 
+* `TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`: near a compact set, a properly
+  supported operator only sees its input on a compact set.
 * `TauCeti.cutoffFrameCoeff_map_smul_eq_sum_sectionEntry`: a cut-off frame coefficient of
   `P (Ψ u)` is a sum of matrix entries of `P` applied to cut-off frame coefficients of `u`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`,
@@ -208,6 +210,23 @@ theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c :
     LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (P s)).symm
   rw [hc]
   exact hP.smul_left _
+
+/-- **A properly supported operator between bundles only sees its input on a compact set.** For a
+properly supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P u`
+and `P v` agree on `K` whenever the sections `u` and `v` agree on `K'`. This is
+`TauCeti.IsProperlySupported.exists_isCompact_forall_eqOn` for operators between bundles. -/
+theorem IsSectionProperlySupported.exists_isCompact_forall_eqOn
+    (hP : IsSectionProperlySupported P) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (∀ x ∈ K', u x = v x) → ∀ x ∈ K, P u x = P v x := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  obtain ⟨K₁, hK₁, -, hP₂⟩ := hP K hK
+  -- `u - v` vanishes on the interior of `K'`, a neighbourhood of `K₁`.
+  obtain ⟨K', hK', hK₁K'⟩ := exists_compact_superset hK₁
+  refine ⟨K', hK', fun u v huv x hx ↦ ?_⟩
+  have h := hP₂ (u - v) (Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₁K')
+    fun y hy ↦ by simp [huv y (interior_subset hy)]) x hx
+  simpa [sub_eq_zero] using h
 
 /-- **Composition.** The composition of two properly supported operators between bundles is
 properly supported. -/
