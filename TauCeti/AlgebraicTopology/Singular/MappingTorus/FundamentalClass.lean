@@ -103,32 +103,29 @@ theorem wangδ_map_intFundamentalClass_eq_or_eq_neg
   set δ := wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)
   set Gs := ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map G
   set y := Gs.hom (o'.intFundamentalClass hn')
-  set f := (uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn)
-  set u := (uliftIntHomologyIso (TopCat.of N) (n + 2)).hom.hom (o'.fundamentalClass hn')
+  -- Read `[F]` with chain coefficients `ℤ` as the integral fundamental class.
+  rw [HomologicalOrientation.uliftIntHomologyIso_hom_fundamentalClass]
+  set f := o.intFundamentalClass hn
   -- With chain coefficients `ℤ`, `c ↦ c • [F]` and `c ↦ c • [N]` are isomorphisms from `ℤ`.
-  let eF := (o.fundamentalClassEquiv hn).trans
-    (uliftIntHomologyIso (TopCat.of F) (n + 1)).toLinearEquiv
-  have heF (c : ℤ) : eF c = c • f := by
-    simp only [eF, f, LinearEquiv.trans_apply, HomologicalOrientation.fundamentalClassEquiv_apply,
-      Iso.toLinearEquiv_apply, map_zsmul]
-  let eN := (o'.fundamentalClassEquiv hn').trans
-    (uliftIntHomologyIso (TopCat.of N) (n + 2)).toLinearEquiv
-  have heN (c : ℤ) : eN c = c • u := by
-    simp only [eN, u, LinearEquiv.trans_apply, HomologicalOrientation.fundamentalClassEquiv_apply,
-      Iso.toLinearEquiv_apply, map_zsmul]
-  have hy : y = Gs.hom u := congrArg Gs.hom (by
-    rw [HomologicalOrientation.intFundamentalClass_def, ← uliftIntHomologyIso_hom]; rfl)
+  let eF := o.intFundamentalClassEquiv hn
+  let eN := o'.intFundamentalClassEquiv hn'
   -- `f = δ z` for some `z`, and `z = c • [T_φ]`, since `g_*` is an isomorphism.
   obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective δ).1
     (epi_wangδ_of_mapFundamentalClass_eq o hn hφ) f
   obtain ⟨zN, rfl⟩ := (ConcreteCategory.bijective_of_isIso Gs).2 z
   obtain ⟨c, rfl⟩ := eN.surjective zN
+  -- `f = δ (g_* (c • [N]_ℤ)) = c • δ [T_φ]`.
+  have hcy : c • δ.hom y = f := by
+    refine .trans ?_ hz
+    rw [HomologicalOrientation.intFundamentalClassEquiv_apply]
+    exact ((congrArg δ.hom (map_zsmul Gs.hom c _)).trans (map_zsmul δ.hom c _)).symm
   -- `δ [T_φ] = d • f`, so `f = (c * d) • f` and `c * d = 1`.
   obtain ⟨d, hd⟩ := eF.surjective (δ.hom y)
-  rw [heF] at hd
+  rw [HomologicalOrientation.intFundamentalClassEquiv_apply] at hd
   have hz' : eF (c * d) = eF 1 := by
-    rw [heF, heF, one_smul, mul_smul, hd, hy, ← hz, heN]
-    exact ((congrArg δ.hom (map_zsmul Gs.hom c u)).trans (map_zsmul δ.hom c _)).symm
+    rw [HomologicalOrientation.intFundamentalClassEquiv_apply,
+      HomologicalOrientation.intFundamentalClassEquiv_apply, one_smul, mul_smul, hd]
+    exact hcy
   rcases Int.eq_one_or_neg_one_of_mul_eq_one ((mul_comm d c).trans (eF.injective hz')) with
     rfl | rfl
   · exact Or.inl (hd.symm.trans (one_smul ℤ _))
