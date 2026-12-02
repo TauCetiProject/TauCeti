@@ -162,6 +162,20 @@ theorem ordinalInterpretation_map₂_unit_app (X : AugmentedSimplexCategory) :
   change 𝟙 _ ≫ adjoinBotAdjunction.unit.app X ≫ 𝟙 _ = _
   simp only [Category.id_comp, Category.comp_id]
 
+/-- Evaluating the interpreted counit gives the counit of the bottom-vertex adjunction. -/
+@[simp]
+theorem ordinalInterpretation_map₂_counit_app (Y : TauCeti.SimplexCategory.BotPreserving) :
+    (ordinalInterpretation.map₂ counit).toNatTrans.app Y = adjoinBotAdjunction.counit.app Y := by
+  -- Fix the Cat endpoint instances before applying the universal-extension formula.
+  change (adjoinBotAdjunction.toCat.walkingExtension.map₂ counit).toNatTrans.app Y = _
+  rw [Bicategory.Adjunction.walkingExtension_map₂_counit]
+  -- Unfold the concrete endpoints to match Cat's dependent component formulas.
+  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app]
+  -- The path g ≫ f and the identity evaluate to the comonad and identity functors;
+  -- Adjunction.toCat retains the ordinary counit as its natural transformation.
+  change 𝟙 _ ≫ adjoinBotAdjunction.counit.app Y ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
+
 /-- Inserting the unit after one pair is the coface taking the old vertex to `1`. -/
 -- Use explicitly: bicategory simp rules expand these pastings into coherence factors.
 theorem plusOrdinal_map_whiskerLeft_unit :
@@ -215,7 +229,10 @@ theorem unit_whiskerRight_ne_whiskerLeft_unit :
   -- The two equal path boundaries use different parenthesizations; ordinary rw
   -- cannot match the second coface through the dependent hom-category instances.
   erw [plusOrdinal_map_unit_whiskerRight, plusOrdinal_map_whiskerLeft_unit] at h'
-  have hδ := inclusion.map_injective h'
-  exact (by decide : (1 : Fin 2) ≠ 0) (SimplexCategory.δ_injective hδ)
+  -- Fix the concrete ordinal boundaries before rewriting back to the adjunction unit.
+  change inclusion.map (SimplexCategory.δ (1 : Fin 2)) =
+    inclusion.map (SimplexCategory.δ (0 : Fin 2)) at h'
+  rw [← adjoinBot_forgetBot_map_unit_app_star, ← adjoinBotAdjunction_unit_app_of 0] at h'
+  exact adjoinBotAdjunction_unit_app_ne_map_unit h'.symm
 
 end TauCeti.WalkingAdjunction
