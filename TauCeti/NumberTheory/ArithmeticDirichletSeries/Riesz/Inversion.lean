@@ -39,6 +39,8 @@ inversion formula for the first Riesz sum:
 
 * `TauCeti.perronRieszKernel`: the Perron–Riesz kernel
   `x ^ (c + i t) / ((c + i t) * (c + i t - 1))`.
+* `TauCeti.perronRieszKernel₂`: the second-order kernel `x ^ s / (s * (s - 1) * (s - 2))`
+  with `s = c + i t`.
 
 ## Main results
 
@@ -49,6 +51,9 @@ inversion formula for the first Riesz sum:
 * `TauCeti.integrable_perronRieszKernel`, `TauCeti.inv_mul_integral_perronRieszKernel`: full-line
   integrability for `0 ≤ x`, `c ≠ 0`, `c ≠ 1` and evaluation against `if 1 ≤ x then x - 1 else 0`
   for `0 ≤ x`, `1 < c`.
+* `TauCeti.integrable_perronRieszKernel₂`, `TauCeti.inv_mul_integral_perronRieszKernel₂`:
+  full-line integrability away from the three poles and evaluation for `0 ≤ x`, `2 < c` as
+  `if 1 ≤ x then (x - 1)^2 / 2 else 0`, by a difference of first-order kernels.
 * `TauCeti.integrable_LSeries_mul_perronRieszKernel`,
   `TauCeti.inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum`:
   absolute integrability along pole-free lines (`0 ≤ y`, `c ≠ 0`, `c ≠ 1`) and the Perron–Riesz
@@ -247,6 +252,82 @@ theorem inv_mul_integral_perronRieszKernel {x c : ℝ} (hx : 0 ≤ x) (hc : 1 < 
       field_simp
     · have hle : 1 - x⁻¹ ≤ 0 := sub_nonpos.mpr ((one_le_inv₀ hxpos).mpr (not_le.mp hx1).le)
       simp [hx1, max_eq_right hle]
+
+
+/-- The second-order Perron–Riesz kernel at ratio `x` on the line `s = c + it`, as in Landau,
+*Handbuch der Lehre von der Verteilung der Primzahlen*, §17: `x ^ s / (s * (s - 1) * (s - 2))`. -/
+noncomputable def perronRieszKernel₂ (x c t : ℝ) : ℂ :=
+  (x : ℂ) ^ ((c : ℂ) + t * I) /
+    (((c : ℂ) + t * I) * ((c : ℂ) + t * I - 1) * ((c : ℂ) + t * I - 2))
+
+/-- Compute `perronRieszKernel₂` at ratio `x` and height `t` on the line `Re s = c`. -/
+@[simp]
+theorem perronRieszKernel₂_apply (x c t : ℝ) :
+    perronRieszKernel₂ x c t =
+      (x : ℂ) ^ ((c : ℂ) + t * I) /
+        (((c : ℂ) + t * I) * ((c : ℂ) + t * I - 1) * ((c : ℂ) + t * I - 2)) :=
+  (rfl)
+
+/-- On a line `c ≠ 0, 2`, the second-order kernel is half the difference between
+`x * perronRieszKernel x (c - 1) t` and `perronRieszKernel x c t`. -/
+theorem perronRieszKernel₂_eq_half_mul_sub (x : ℝ) {c : ℝ}
+    (hc0 : c ≠ 0) (hc2 : c ≠ 2) (t : ℝ) :
+    perronRieszKernel₂ x c t =
+      (2 : ℂ)⁻¹ * ((x : ℂ) * perronRieszKernel x (c - 1) t - perronRieszKernel x c t) := by
+  have h0 : (c : ℂ) + t * I ≠ 0 := Complex.ofReal_add_mul_I_ne_zero hc0 t
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp only [perronRieszKernel₂_apply, Complex.ofReal_zero, Complex.zero_cpow h0, zero_div,
+      perronRieszKernel_zero, sub_zero, mul_zero]
+  · have h2 : (c : ℂ) + t * I - 2 ≠ 0 := by
+      have hshift : c - 1 ≠ 1 := fun h ↦ hc2 (by linarith)
+      have h := Complex.ofReal_add_mul_I_sub_one_ne_zero hshift t
+      rwa [← Complex.ofReal_add_mul_I_sub_one, sub_sub, one_add_one_eq_two] at h
+    have hshifted : (x : ℂ) * perronRieszKernel x (c - 1) t =
+        (x : ℂ) ^ ((c : ℂ) + t * I) /
+          (((c : ℂ) + t * I - 1) * ((c : ℂ) + t * I - 2)) := by
+      -- Pull the factor into the numerator to undo the exponent shift,
+      -- then combine the two subtractions in the denominator.
+      rw [perronRieszKernel_def, mul_div_assoc', ← Complex.ofReal_add_mul_I_sub_one,
+        Complex.mul_cpow_sub_one (Complex.ofReal_ne_zero.mpr hx), sub_sub,
+        one_add_one_eq_two]
+    rw [perronRieszKernel₂_apply, hshifted, perronRieszKernel_def]
+    by_cases h1 : (c : ℂ) + t * I - 1 = 0
+    · simp [h1]
+    · field
+
+/-- The second-order Perron–Riesz kernel `perronRieszKernel₂ x c` is absolutely integrable
+for `0 ≤ x` on any line avoiding the three poles. -/
+theorem integrable_perronRieszKernel₂ {x c : ℝ} (hx : 0 ≤ x)
+    (hc0 : c ≠ 0) (hc1 : c ≠ 1) (hc2 : c ≠ 2) :
+    Integrable (perronRieszKernel₂ x c) := by
+  have hshift : Integrable (perronRieszKernel x (c - 1)) :=
+    integrable_perronRieszKernel hx (sub_ne_zero.mpr hc1) (fun h ↦ hc2 (by linarith))
+  have hbase : Integrable (perronRieszKernel x c) := integrable_perronRieszKernel hx hc0 hc1
+  apply (((hshift.const_mul (x : ℂ)).sub hbase).const_mul ((2 : ℂ)⁻¹)).congr
+  exact .of_forall fun t ↦ (perronRieszKernel₂_eq_half_mul_sub x hc0 hc2 t).symm
+
+/-- On a line `c > 2` to the right of all three poles, the normalized integral of
+`perronRieszKernel₂ x c` for `0 ≤ x` gives the second-order Riesz weight:
+`(x - 1)^2 / 2` for `1 ≤ x`, and zero otherwise. -/
+theorem inv_mul_integral_perronRieszKernel₂ {x c : ℝ} (hx : 0 ≤ x) (hc : 2 < c) :
+    ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, perronRieszKernel₂ x c t =
+      if 1 ≤ x then ((x : ℂ) - 1) ^ 2 / 2 else 0 := by
+  have hc' : 1 < c - 1 := by linarith
+  have hc₁ : 1 < c := by linarith
+  have hshift : Integrable (perronRieszKernel x (c - 1)) :=
+    integrable_perronRieszKernel hx (by linarith) (ne_of_gt hc')
+  have hbase : Integrable (perronRieszKernel x c) :=
+    integrable_perronRieszKernel hx (by linarith) (ne_of_gt hc₁)
+  have heq : perronRieszKernel₂ x c =
+      fun t ↦ (2 : ℂ)⁻¹ * ((x : ℂ) * perronRieszKernel x (c - 1) t - perronRieszKernel x c t) :=
+    funext (perronRieszKernel₂_eq_half_mul_sub x (by linarith) (ne_of_gt hc))
+  rw [heq, integral_const_mul, integral_sub (hshift.const_mul (x : ℂ)) hbase, integral_const_mul]
+  calc
+    _ = (2 : ℂ)⁻¹ * ((x : ℂ) * (((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, perronRieszKernel x (c - 1) t) -
+        ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, perronRieszKernel x c t) := by ring
+    _ = _ := by
+      rw [inv_mul_integral_perronRieszKernel hx hc', inv_mul_integral_perronRieszKernel hx hc₁]
+      split_ifs <;> ring
 
 /-- Collecting the `n`-th `L`-series term into `TauCeti.perronRieszKernel`. -/
 theorem term_mul_perronRieszKernel (y c : ℝ) (a : ℕ → ℂ) (n : ℕ) (t : ℝ) :
