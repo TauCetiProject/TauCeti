@@ -734,8 +734,11 @@ preconnected, there are a sign `u = ±1` and a `δ > 0`, with the negative disc 
 `O`, such that for `0 < ε ≤ δ` every map of pairs `ψ : (D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`
 given by `v ↦ Θ (L v)` induces on relative singular homology, with coefficients in any commutative
 ring `K`, `ℤ` included, in every degree, `ψ_* = u • χ_*`, where `χ` is the characteristic map of
-`Θ`. The sign is `1` when `A` preserves the orientations of the fibres of `ν⁻` and `-1` when it
-reverses them; one of the two holds over a preconnected base
+`Θ`. This statement does not say which sign `u` is. The sign rule is given by
+`exists_singularHomologyMap_eq_negativeDiscCharacteristicMap_of_det_pos` (`ψ_* = χ_*` when `A`
+preserves the orientations of the fibres of `ν⁻`) and
+`exists_singularHomologyMap_eq_neg_negativeDiscCharacteristicMap_of_det_neg` (`ψ_* = -χ_*` when
+`A` reverses them); over a preconnected base one of the two cases holds
 (`TauCeti.forall_det_pos_or_forall_det_neg_of_fiberwise`). -/
 theorem exists_singularHomologyMap_eq_units_smul_negativeDiscCharacteristicMap [PreconnectedSpace S]
     [T2Space S] [CompactSpace S]
