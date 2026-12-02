@@ -98,7 +98,7 @@ theorem trivialF2Map2Equiv_eqToHom (φ : H ≃ₜ* G)
     trivialF2Map2Equiv φ
         ((eqToHom (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))).hom y) =
       (eqToHom (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 H))).hom
-        (continuousCohomologyMap2 G (trivialF2 G).V H (trivialF2 H).V φ
+        (continuousCohomologyMap2 G (trivialF2 G).V H (trivialF2 H).V φ.toContinuousMonoidHom
           ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom
           (trivialF2_map_smul _ _) y) := by
   rw [← modelEquiv_apply, trivialF2Map2Equiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
@@ -123,9 +123,10 @@ independent universes. -/
 theorem trivialF2Map2Equiv_trans {P : Type w} [Group P] [TopologicalSpace P]
     [IsTopologicalGroup P] [LocallyCompactSpace P] (ψ : P ≃ₜ* H) (φ : H ≃ₜ* G) :
     trivialF2Map2Equiv (ψ.trans φ) = (trivialF2Map2Equiv φ).trans (trivialF2Map2Equiv ψ) := by
-  have hcomp := continuousCohomologyMap2_comp G (trivialF2 G).V H (trivialF2 H).V φ
+  have hcomp := continuousCohomologyMap2_comp G (trivialF2 G).V H (trivialF2 H).V
+    φ.toContinuousMonoidHom
     ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom
-    (trivialF2_map_smul _ _) P (trivialF2 P).V ψ
+    (trivialF2_map_smul _ _) P (trivialF2 P).V ψ.toContinuousMonoidHom
     ((trivialF2Equiv H).trans (trivialF2Equiv P).symm).toAddMonoidHom
     (trivialF2_map_smul _ _)
   -- The composite coefficient map is the identification of the outer two carriers.
@@ -133,7 +134,8 @@ theorem trivialF2Map2Equiv_trans {P : Type w} [Group P] [TopologicalSpace P]
       ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom =
         ((trivialF2Equiv G).trans (trivialF2Equiv P).symm).toAddMonoidHom :=
     AddMonoidHom.ext fun m ↦ by simp
-  have hgrp : (φ : H →ₜ* G).comp (ψ : P →ₜ* H) = ((ψ.trans φ : P ≃ₜ* G) : P →ₜ* G) :=
+  have hgrp :
+      φ.toContinuousMonoidHom.comp ψ.toContinuousMonoidHom = (ψ.trans φ).toContinuousMonoidHom :=
     ContinuousMonoidHom.ext fun _ ↦ by simp
   simp only [hcoeff, hgrp] at hcomp
   ext x
@@ -150,11 +152,11 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- **In a single universe the transport is pullback**: for groups in one universe,
 `trivialF2Map2Equiv φ` is `TauCeti.trivialF2Map` along `φ`. -/
 theorem trivialF2Map2Equiv_apply (φ : H ≃ₜ* G) (x : continuousCohomology 2 (trivialF2 G)) :
-    trivialF2Map2Equiv φ x = (trivialF2Map (φ : H →ₜ* G) 2).hom x := by
+    trivialF2Map2Equiv φ x = (trivialF2Map φ.toContinuousMonoidHom 2).hom x := by
   obtain ⟨y, rfl⟩ := (modelEquiv G).surjective x
   rw [modelEquiv_apply, trivialF2Map2Equiv_eqToHom, continuousCohomologyMap2_eq_map,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    eqToHom_comp_trivialF2Map (φ : H →ₜ* G) (ofDiscreteModule_trivialF2 G)
+    eqToHom_comp_trivialF2Map φ.toContinuousMonoidHom (ofDiscreteModule_trivialF2 G)
       (ofDiscreteModule_trivialF2 H)
       ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom
       (trivialF2_map_smul _ _)

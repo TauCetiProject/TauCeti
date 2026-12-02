@@ -166,7 +166,7 @@ theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
   have h₀₁ : l.head.asIdeal < t.head.asIdeal := by
     rw [PrimeSpectrum.asIdeal_lt_asIdeal, RelSeries.head_tail, ← RelSeries.apply_zero]
     exact l.strictMono (Fin.pos_iff_ne_zero.mpr (by simpa [Fin.ext_iff] using hl))
-  obtain ⟨f, hf₁, hf₀⟩ := IsConcreteLE.exists_of_lt h₀₁
+  obtain ⟨f, hf₁, hf₀⟩ := exists_mem_notMem_of_lt h₀₁
   have hf : f ≠ 0 := by
     rintro rfl
     exact hf₀ (zero_mem _)
@@ -182,7 +182,7 @@ theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
 /-- If `p ⊊ q` with `p` prime, then `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`. -/
 theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : p < q) :
     ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p) := by
-  obtain ⟨x, hxq, hxp⟩ := IsConcreteLE.exists_of_lt h
+  obtain ⟨x, hxq, hxp⟩ := exists_mem_notMem_of_lt h
   refine ringKrullDim_succ_le_of_surjective (Ideal.Quotient.factor h.le)
     (Ideal.Quotient.factor_surjective h.le) (r := Ideal.Quotient.mk p x)
     (mem_nonZeroDivisors_of_ne_zero ?_) ?_

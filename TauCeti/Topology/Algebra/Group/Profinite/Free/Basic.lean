@@ -218,7 +218,7 @@ theorem existsUnique_continuousMulEquiv (ι : X → G)
             map_mul' := map_mul (lift ι)
             continuous_toFun := map_continuous (lift ι)
             continuous_invFun := map_continuous ψ }, lift_of ι, fun e he => ?_⟩
-  have hcoe : (e : freeProfiniteGroup X →ₜ* G) = lift ι := hom_ext fun x => by simp [he x]
+  have hcoe : e.toContinuousMonoidHom = lift ι := hom_ext fun x => by simp [he x]
   exact ContinuousMulEquiv.ext fun a => congrArg (fun φ : freeProfiniteGroup X →ₜ* G => φ a) hcoe
 
 end Uniqueness

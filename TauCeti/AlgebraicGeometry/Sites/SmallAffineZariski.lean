@@ -61,7 +61,7 @@ namespace AlgebraicGeometry.Scheme.AffineZariskiSite
 /-- The affine opens of `X` cover `X`, indexed by the small affine Zariski site. -/
 theorem isOpenCover_toOpens (X : Scheme.{u}) :
     TopologicalSpace.IsOpenCover fun U : X.AffineZariskiSite ↦ U.toOpens := by
-  simpa only [directedCover_f, Scheme.Opens.opensRange_ι] using
+  simpa only [Scheme.Opens.opensRange_ι] using
     (directedCover X).isOpenCover_opensRange
 
 end AlgebraicGeometry.Scheme.AffineZariskiSite

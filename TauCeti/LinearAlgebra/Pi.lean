@@ -637,7 +637,7 @@ public theorem det_funLeft_perm {R M ι : Type*} [CommRing R] [AddCommGroup M] [
     refine LinearMap.ext fun u => funext fun ⟨i, j⟩ => ?_
     simp [E, τ, LinearEquiv.conj_apply, funLeft_apply, Matrix.permMatrix_mulVec,
       Finsupp.single_apply]
-  rw [← det_conj' _ E, hconj, det_toLin', Matrix.det_permutation]
+  rw [← det_conj' _ E, hconj, Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.det_permutation]
   simp [τ, κ, Equiv.Perm.sign_prodCongrLeft, Module.finrank_eq_card_chooseBasisIndex]
 
 /-- Every factor of a product that is the image of a finite module under a linear map is finite:

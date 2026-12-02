@@ -112,7 +112,7 @@ theorem Free.of_flat_fiber [IsLocalRing B] [Module.FinitePresentation B M] [Flat
     AlgebraTensorModule.cancelBaseChange B F (ResidueField B) (ResidueField B) N
   have key := LinearMap.congr_fun (AlgebraTensorModule.lTensor_comp_cancelBaseChange B F
     (ResidueField B) (M := ResidueField B) (LinearMap.ker g).subtype)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     AlgebraTensorModule.coe_lTensor] at key
   intro x y hxy
   obtain ⟨x, rfl⟩ := (e _).surjective x

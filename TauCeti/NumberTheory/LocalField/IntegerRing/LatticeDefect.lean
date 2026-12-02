@@ -99,7 +99,9 @@ theorem latticeDefect_integerRing_eq_finrank_smul :
         change Finsupp.linearCombination ℤ_[p] e (g • f) = g • Finsupp.linearCombination ℤ_[p] e f
         induction f using Finsupp.induction_linear with
         | zero => rw [smul_zero, map_zero, smul_zero]
-        | add f₁ f₂ h₁ h₂ => rw [smul_add, map_add, map_add, smul_add, h₁, h₂]
+        | add f₁ f₂ h₁ h₂ =>
+          rw [smul_add, map_add, map_add, h₁, h₂]
+          exact (smul_add (A := 𝒪[L]) g _ _).symm
         | single x c =>
           obtain ⟨j, σ⟩ := x
           rw [Finsupp.comapSMul_single, Finsupp.linearCombination_single,

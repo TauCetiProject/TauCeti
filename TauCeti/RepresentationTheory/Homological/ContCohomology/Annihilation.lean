@@ -77,7 +77,7 @@ private noncomputable def resolutionPullback : (n : ℕ) →
     (resolutionX (TopRep.res (U.subtype : U →* G) X) n).V →L[k] (resolutionX X n).V
   | 0 => ContinuousLinearMap.id k X.V
   | n + 1 =>
-    { toFun F := (resolutionPullback n : C(_, _)).comp ((F : C(U, _)).comp w)
+    { toFun F := (ContinuousMap.ofClass (resolutionPullback n)).comp ((F : C(U, _)).comp w)
       map_add' F F' := by ext x; simp
       map_smul' c F := by ext x; simp
       cont := (ContinuousMap.continuous_postcomp _).comp (ContinuousMap.continuous_precomp _) }

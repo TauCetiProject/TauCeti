@@ -122,7 +122,7 @@ theorem Equiv.indexHom_injective_of_span_eq_top
   refine LinearMap.ext_on_range hspan fun i ↦ ?_
   have hfg' : f.indexEquiv i = g.indexEquiv i :=
     congrFun (congrArg DFunLike.coe hfg) i
-  simp only [Equiv.weightHom_apply, LinearEquiv.coe_coe,
+  simp only [Equiv.weightHom_apply, LinearEquiv.coe_toLinearMap,
     Equiv.weightEquiv_apply,
     Hom.root_weightMap_apply, hfg']
 
@@ -138,7 +138,7 @@ theorem Equiv.indexHom_injective_of_corootSpan_eq_top
   refine LinearMap.ext_on_range hspan fun i => ?_
   have hi : f.indexEquiv.symm i = g.indexEquiv.symm i :=
     congrArg (fun e : _root_.Equiv.Perm ι => e.symm i) hfg
-  simp only [Equiv.coweightHom_op, LinearEquiv.coe_coe,
+  simp only [Equiv.coweightHom_op, LinearEquiv.coe_toLinearMap,
     Equiv.coweightEquiv_apply,
     Hom.coroot_coweightMap_apply, hi]
 

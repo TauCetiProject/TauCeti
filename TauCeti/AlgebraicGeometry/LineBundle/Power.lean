@@ -93,8 +93,6 @@ lemma powerFunctor_map_iso (n : ℕ) {M N : Core (InvertibleSheaf X)} (e : M ⟶
   apply (conj_eqToHom_iff_heq' ..).mpr
   · simpa only [TauCeti.tensorPowMapIso_hom, Functor.pi', Functor.id_map, Functor.id_obj] using
       ((𝟭 (InvertibleSheaf X)).tensorPow_map_const e.iso.hom n).symm
-  · simp [Functor.pi', Functor.tensorPow_obj_const]
-  · simp [Functor.pi', Functor.tensorPow_obj_const]
 
 end
 

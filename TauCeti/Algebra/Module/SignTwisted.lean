@@ -287,10 +287,10 @@ def signTwistedZeroEquivQuotientFun :
     have := mem_signTwisted_zero.1 v.property ⟨-a + b, QuotientAddGroup.leftRel_apply.1 h⟩ a
     rwa [AddSubgroup.coe_subtype, add_neg_cancel_left, eq_comm] at this
   invFun f := ⟨fun z ↦ f z, comp_quotientMk_mem_signTwisted_zero f⟩
-  map_add' _ _ := funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
-  map_smul' _ _ := funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  map_add' _ _ := funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
+  map_smul' _ _ := funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
   left_inv _ := rfl
-  right_inv _ := funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+  right_inv _ := funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl
 
 /-- The descent of a periodic map `v` takes the value `v z` at the class of `z`. -/
 @[simp]

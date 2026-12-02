@@ -228,7 +228,7 @@ theorem twistedMorseBoundaryMap_apply_eq_sum_of_equiv {p q : criticalPoints 𝓘
         (φ i) • LocalCoefficientSystem.transport L (hX.trajectoryPathClass (φ i)) v := by
   rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, ← finsum_comp_equiv φ,
     finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The component of the twisted boundary vanishes unless the index drops by one. -/
 @[simp]
@@ -359,7 +359,7 @@ theorem twistedMorseBoundaryMap_apply {p q : criticalPoints 𝓘(ℝ, E) f}
   have := Fintype.ofFinite (hX.morseTrajectorySlice p q)
   rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, finsum_eq_sum_of_fintype,
     finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
 
 include h hf in
 /-- **Constant coefficients.** For the constant local system with fibre `N`, the component of the

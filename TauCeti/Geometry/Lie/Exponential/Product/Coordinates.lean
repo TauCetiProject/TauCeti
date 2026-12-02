@@ -131,10 +131,10 @@ theorem mfderiv_lieExpProd_zero_apply (v : ι → LeftInvariantDerivation I G) (
   have h : D.toLinearMap = eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v :=
     (Pi.basisFun ℝ ι).ext fun i ↦ by
       simp only [ContinuousLinearMap.coe_coe, Pi.basisFun_apply, LinearMap.comp_apply,
-        Fintype.linearCombination_apply_single, one_smul, LinearEquiv.coe_coe]
+        Fintype.linearCombination_apply_single, one_smul, LinearEquiv.coe_toLinearMap]
       exact mfderiv_lieExpProd_single v i
   have ht : (eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v) t = eG (∑ i, t i • v i) := by
-    rw [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearEquiv.coe_coe]
+    rw [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearEquiv.coe_toLinearMap]
   exact (LinearMap.congr_fun h t).trans ht
 
 /-- An ordered basis of the Lie algebra gives local coordinates of the second kind at the

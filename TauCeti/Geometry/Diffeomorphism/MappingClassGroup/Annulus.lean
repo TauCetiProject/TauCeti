@@ -431,7 +431,7 @@ theorem toAdd_annulusTwistNumber_eq_windingNumber {θ : AddCircle (1 : ℝ)} (γ
 annulus that are homotopic relative to the boundary have the same twist number. -/
 theorem annulusTwistNumber_eq_of_homotopicRel
     {f g : RelativeDiff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞ (((𝓡∂ 1).prod 𝓘(ℝ)).boundary Annulus)}
-    (h : (f.val : C(Annulus, Annulus)).HomotopicRel g.val
+    (h : (ContinuousMap.ofClass f.val).HomotopicRel (ContinuousMap.ofClass g.val)
       (((𝓡∂ 1).prod 𝓘(ℝ)).boundary Annulus)) :
     annulusTwistNumber f = annulusTwistNumber g := by
   obtain ⟨H⟩ := h

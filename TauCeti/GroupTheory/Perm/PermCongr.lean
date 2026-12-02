@@ -142,7 +142,7 @@ theorem isPretransitive_inf_alternatingGroup_map_permCongrHom_iff (e : α ≃ β
 preserves the sign of every permutation. -/
 theorem map_permCongrHom_le_alternatingGroup_iff (e : α ≃ β) (G : Subgroup (Perm α)) :
     G.map e.permCongrHom.toMonoidHom ≤ alternatingGroup β ↔ G ≤ alternatingGroup α := by
-  simp [IsConcreteLE.le_iff, Perm.mem_alternatingGroup,
+  simp [IsMemLE.le_iff_mem_imp_mem, Perm.mem_alternatingGroup,
     permCongrHom_coe, Perm.sign_permCongr]
 
 end Equiv

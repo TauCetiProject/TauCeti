@@ -42,14 +42,14 @@ open DoubledQuiver
 attribute [local instance] SimpleGraph.neighborSetFintypeOfFinite
 
 private def eBranchNodes {n : ℕ} (hn : 5 ≤ n) : Fin 4 ↪ Fin n where
-  toFun i := ⟨![1, 3, 2, 4] i, by fin_cases i <;> simp <;> omega⟩
+  toFun i := ⟨![4, 2, 3, 1] i, by fin_cases i <;> simp <;> omega⟩
   inj' := by
     intro i j h
     have hval := congrArg Fin.val h
     fin_cases i <;> fin_cases j <;> simp_all
 
 private theorem eBranchNodes_val {n : ℕ} (hn : 5 ≤ n) (i : Fin 4) :
-    (eBranchNodes hn i).val = ![1, 3, 2, 4] i := by
+    (eBranchNodes hn i).val = ![4, 2, 3, 1] i := by
   rfl
 
 private def eBranchEmbedding {n : ℕ} (hn : 5 ≤ n) :

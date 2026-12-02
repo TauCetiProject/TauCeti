@@ -169,7 +169,7 @@ private theorem eventually_isInvertible_pi_clm_within {𝕜 ι κ Y : Type*}
   have hev_det : ∀ᶠ y in 𝓝[s] y₀, (M y).det ≠ 0 :=
     (continuous_id.matrix_det.continuousAt.comp_continuousWithinAt hM).eventually_ne hdet₀
   have hSM (y : Y) (v : κ → 𝕜) : S y v = (M y).mulVec v :=
-    DFunLike.congr_fun (Matrix.toLin'_toMatrix' (S y).toLinearMap).symm v
+    DFunLike.congr_fun (LinearMap.mulVecLin_toMatrix' (S y).toLinearMap).symm v
   refine hev_det.mono fun y hy ↦ (T y).isInvertible_of_bijective_pi ?_
   have hleft : Function.LeftInverse (fun v ↦ (M y)⁻¹.mulVec v) (S y) := fun v ↦ by
     simp [hSM y, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul (M y) hy.isUnit]

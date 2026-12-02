@@ -248,7 +248,7 @@ theorem freeLift_surjective_iff {M : GradedModuleCat.{max uA uI} 𝒜}
       Finsupp.linearCombination A (fun i => (x i : M)) := by
     apply Finsupp.lhom_ext
     intro i a
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       finsuppLequivDFinsupp_apply_apply, Function.comp_apply,
       Finsupp.toDFinsupp_single, Finsupp.linearCombination_single,
       DirectSum.single_eq_lof A]

@@ -82,7 +82,7 @@ theorem surjective_inclusionInDoubleDual_of_finiteDimensional :
   obtain ⟨x, hx⟩ := (Module.bijective_dual_eval 𝕜 E).2 (χ.toLinearMap ∘ₗ e.toLinearMap)
   refine ⟨x, ContinuousLinearMap.ext fun f ↦ ?_⟩
   have := LinearMap.congr_fun hx (e.symm f)
-  rwa [LinearMap.comp_apply, LinearEquiv.coe_coe, e.apply_symm_apply] at this
+  rwa [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply] at this
 
 variable (𝕜 E) in
 /-- Evaluation identifies a finite-dimensional normed space with its continuous double dual, as a

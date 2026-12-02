@@ -455,7 +455,7 @@ theorem mpullback_graph_mpullback_fst_sub_mpullback_snd (α : SmoothForm I M F k
     exact mfderiv_prodMk mdifferentiableAt_id hf
   rw [Submodule.coe_sub, coe_mpullback, coe_mpullback]
   ext v
-  simp only [TauCeti.mpullback_apply, Pi.sub_apply, ContinuousAlternatingMap.sub_apply, hd,
+  simp only [TauCeti.mpullback_apply, Pi.sub_apply, _root_.sub_apply, hd,
     mfderiv_fst, mfderiv_snd]
   -- The two projections of `(v, df v)` are `v` and `df v`.
   rfl

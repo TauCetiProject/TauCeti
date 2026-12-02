@@ -371,12 +371,12 @@ theorem map_map (g : C(Y, Z)) (f : C(X, Y)) {n : ℕ} (x : NormalizedCubicalChai
 
 /-- Pushing chains forward along a homeomorphism and back is the identity. -/
 theorem map_symm_map_apply (e : X ≃ₜ Y) {n : ℕ} (c : NormalizedCubicalChain X R n) :
-    map R (e.symm : C(Y, X)) n (map R (e : C(X, Y)) n c) = c := by
+    map R e.symm.toContinuousMap n (map R e.toContinuousMap n c) = c := by
   simp
 
 /-- Pushing chains forward along the inverse of a homeomorphism and back is the identity. -/
 theorem map_map_symm_apply (e : X ≃ₜ Y) {n : ℕ} (c : NormalizedCubicalChain Y R n) :
-    map R (e : C(X, Y)) n (map R (e.symm : C(Y, X)) n c) = c := by
+    map R e.toContinuousMap n (map R e.symm.toContinuousMap n c) = c := by
   simp
 
 /-- The push-forward of a `0`-chain, read as a formal combination of points, is its push-forward

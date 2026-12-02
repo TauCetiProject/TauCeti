@@ -285,7 +285,7 @@ theorem equivalent_of_isInternal {M : Type*} [AddCommMonoid M] [Module K M] {ι 
         (DirectSum.coeLinearMap N' ∘ₗ e.toLinearMap) := by
     refine DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun x ↦
       DirectSum.linearMap_ext K fun j ↦ LinearMap.ext fun y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, e,
+    simp only [LinearMap.comp_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, e,
       DirectSum.coe_congrLinearEquiv, DirectSum.lmap_lof, DirectSum.coeLinearMap_lof]
     by_cases hij : i = j
     · subst hij
@@ -336,7 +336,7 @@ theorem exists_forall_restrict_eq_of_isInternal {ι : Type*} [DecidableEq ι]
       refine DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun a ↦
         DirectSum.linearMap_ext K fun k ↦ LinearMap.ext fun b ↦ ?_
       simp only [LinearMap.comp_apply, LinearMap.flip_apply, LinearMap.compl₁₂_apply,
-        LinearEquiv.coe_coe, he]
+        LinearEquiv.coe_toLinearMap, he]
       rw [hD b.property, hD a.property]
       rcases eq_or_ne i k with rfl | hik
       · rw [hp_same a.property, hp_same b.property]

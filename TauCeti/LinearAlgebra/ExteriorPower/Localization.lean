@@ -101,7 +101,7 @@ theorem exteriorPowerEquiv_naturality (h : IsBaseChange A f) (h' : IsBaseChange 
     apply AlternatingMap.ext
     intro m
     simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
       exteriorPowerEquiv_tmul_ιMulti, LinearMap.baseChange_tmul,
       exteriorPower.map_apply_ιMulti, map_smul]
     congr 2
@@ -137,7 +137,7 @@ theorem isLocalizedModule_exteriorPower (n : ℕ) [extR : Module R (⋀[A]^n N)]
     apply AlternatingMap.ext
     intro m
     simpa only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
       IsBaseChange.exteriorPowerEquiv_tmul_ιMulti, one_smul] using (hg m).symm
   exact fun x ↦ LinearMap.congr_fun h x
 

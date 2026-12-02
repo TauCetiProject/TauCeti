@@ -74,6 +74,15 @@ theorem finrank_maximalRealSubfield_adjoin_two_quadratic {m : ℕ}
     (complexField (m * D₁.natAbs * D₂.natAbs))
   have : IsAbelianGalois ℚ E := .of_algHom (inclusion hE)
   have : IsCMField E := IsCMField.of_isAbelianGalois E
+  #adaptation_note /-- Between Mathlib 31ce06ea and 9a422c5b (upstream PR not yet identified),
+  synthesizing `Module.Free (maximalRealSubfield E) E` inside `finrank_mul_finrank` started to
+  exceed the instance-synthesis heartbeat budget, so the instance is supplied explicitly. The
+  original proof had no such line before
+  ```
+  have hf := finrank_mul_finrank ℚ (maximalRealSubfield E) E
+  ```
+  -/
+  have : Module.Free (maximalRealSubfield E) E := Module.Free.of_divisionRing _ _
   have hf := finrank_mul_finrank ℚ (maximalRealSubfield E) E
   rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield E) E] at hf
   dsimp only [E] at hf

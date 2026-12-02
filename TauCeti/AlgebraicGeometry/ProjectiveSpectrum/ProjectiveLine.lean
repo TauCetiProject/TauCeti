@@ -831,7 +831,7 @@ it is the fraction field of the ring `R[X]` of functions on the chart `D₊(X₀
 `X₁ / X₀` on that chart going to `X` (`functionFieldEquiv_germToFunctionField`). -/
 noncomputable def functionFieldEquiv : (projectiveLine R).functionField ≃ₐ[R] RatFunc R :=
   haveI := functionField_isFractionRing_of_isAffineOpen _ _ (isAffineOpen_image_awayι_top R 0)
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv R 0))
+  AlgEquiv.ofCommutes (e := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv R 0))
     fun c ↦ by
       rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
         Scheme.baseRingToFunctionField_eq_comp_appLE R _ (awayι R 0 ''ᵁ ⊤), RingHom.comp_apply]

@@ -99,7 +99,7 @@ theorem curvatureCurrent_apply (o : Orientation ℝ E (Fin (1 + 1 + l))) (Ω : O
     ← integral_const_mul, ← integral_const_mul]
   congr 1 with x
   rw [← neg_one_smul ℝ (extDeriv b x), ContinuousAlternatingMap.wedge_smul_left,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   ring
 
 /-- **The curvature current has zero boundary**: for a form `b` that is `C²` on `Ω`, `T (dη) = 0`

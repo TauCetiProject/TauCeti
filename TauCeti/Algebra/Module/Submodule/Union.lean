@@ -58,7 +58,7 @@ none of them. -/
 theorem exists_forall_notMem_of_forall_ne_top_of_isLocalRing (p : ι → Submodule R M)
     (h : ∀ i, p i ≠ ⊤) : ∃ x, ∀ i, x ∉ p i := by
   -- the finitely generated submodule `L` spanned by chosen elements `yᵢ ∉ pᵢ`
-  choose y hy using fun i ↦ (IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr (h i)))
+  choose y hy using fun i ↦ (exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr (h i)))
   set L := span R (Set.range y)
   have hL : (⊤ : Submodule R L).FG := by
     have : Module.Finite R L := Module.Finite.span_of_finite R (Set.finite_range y)

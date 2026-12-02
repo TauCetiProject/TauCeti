@@ -68,9 +68,9 @@ theorem ramificationIdx_sub_one_le_multiplicity_differentIdeal (P : Ideal B) [P.
   · simp [Ideal.eq_bot_of_under_eq_bot hp]
   have := (Ideal.IsPrime.under A P).isMaximal hp
   rw [← pow_dvd_differentIdeal_iff_le_multiplicity A Ideal.IsPrime.ne_top',
-    ← Ideal.ramificationIdx'_eq_ramificationIdx (P.under A) P hp]
-  exact pow_sub_one_dvd_differentIdeal A P _ hp
-    (Ideal.dvd_iff_le.mpr (Ideal.le_pow_ramificationIdx' (p := P.under A) (P := P)))
+    Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (P.under A) P
+      (Ideal.map_ne_bot_of_ne_bot hp)]
+  exact pow_sub_one_dvd_differentIdeal A P _ hp (pow_multiplicity_dvd _ _)
 
 end Multiplicity
 

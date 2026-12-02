@@ -122,7 +122,7 @@ theorem isHomogeneous_unitEquiv
       (stateGrading G U ev ℛ hev₀ U).piece ℛ 0 := by
   refine LinearMap.isHomogeneous_def.mpr fun p x hx => ?_
   obtain ⟨a, ha, rfl⟩ := (mem_stateGrading_piece_iff G U ev ℛ hev₀).mp hx
-  simpa only [LinearEquiv.coe_coe, unitEquiv_mk] using hev₀.map_mem ha
+  simpa only [LinearEquiv.coe_toLinearMap, unitEquiv_mk] using hev₀.map_mem ha
 
 end Grading
 
@@ -221,7 +221,7 @@ def gradedUnitIso
     (hmul : ∀ a b : U ⟶ U, ev (a ≫ b) = ev a * ev b)
     (hone : ev (𝟙 U) = 1) (a : U ⟶ U) :
     (gradedUnitIso G U ev ℛ hev₀ hmul hone).hom.hom (Submodule.Quotient.mk a) = ev a := by
-  simpa only [gradedUnitIso, GradedModuleCat.isoMk_hom_hom, LinearEquiv.coe_coe] using
+  simpa only [gradedUnitIso, GradedModuleCat.isoMk_hom_hom, LinearEquiv.coe_toLinearMap] using
     unitEquiv_mk U ev hmul hone a
 
 /-- The inverse unit isomorphism is the identity-filling comparison. -/
@@ -233,7 +233,7 @@ def gradedUnitIso
   apply GradedModuleCat.hom_ext
   apply LinearMap.ext
   intro r
-  simp only [gradedUnitIso, GradedModuleCat.isoMk_inv_hom, LinearEquiv.coe_coe,
+  simp only [gradedUnitIso, GradedModuleCat.isoMk_inv_hom, LinearEquiv.coe_toLinearMap,
     unitEquiv_symm_apply, gradedUnitComparison_hom, LinearMap.toSpanSingleton_apply R _ _ r]
 
 end Unit

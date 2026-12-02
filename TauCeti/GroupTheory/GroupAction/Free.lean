@@ -129,8 +129,8 @@ end Monoid
 /-- Freeness descends to smaller subobjects: if `H ≤ K` are subobjects of `G` (submonoids or
 subgroups, for instance) and `K` acts freely, then so does `H`. -/
 theorem _root_.IsCancelSMul.of_le {G X S : Type*} [SMul G X] [SetLike S G] [LE S]
-    [IsConcreteLE S G] {H K : S} (h : H ≤ K) [IsCancelSMul K X] : IsCancelSMul H X :=
-  have hK (g : H) : (g : G) ∈ K := IsConcreteLE.le_iff.mp h g.property
+    [IsMemLE S G] {H K : S} (h : H ≤ K) [IsCancelSMul K X] : IsCancelSMul H X :=
+  have hK (g : H) : (g : G) ∈ K := IsMemLE.le_iff_mem_imp_mem.mp h g.property
   { left_cancel' := fun g _ _ ↦ IsCancelSMul.left_cancel (⟨g, hK g⟩ : K) _ _
     right_cancel' := fun g g' x e ↦ Subtype.ext <| Subtype.mk.inj <|
       IsCancelSMul.right_cancel (⟨g, hK g⟩ : K) ⟨g', hK g'⟩ x e }

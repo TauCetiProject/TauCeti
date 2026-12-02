@@ -261,7 +261,7 @@ theorem standardSpecialLagrangianForm_zero_right_apply (n : ℕ)
 theorem standardSpecialLagrangianForm_add_pi (n : ℕ) (θ : ℝ) :
     standardSpecialLagrangianForm n (θ + Real.pi) = -standardSpecialLagrangianForm n θ := by
   ext v
-  simp only [ContinuousAlternatingMap.neg_apply,
+  simp only [_root_.neg_apply,
     standardSpecialLagrangianForm_apply_eq_cos_mul_re_add_sin_mul_im,
     Real.cos_add_pi, Real.sin_add_pi]
   ring

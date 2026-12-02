@@ -136,7 +136,7 @@ theorem mpullback_flowOf_comp_apply_eq_symplectization (hZα : (mextDeriv α.val
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
   have hs := congrArg (fun β ↦ β ![mfderiv J I ι p.2 w.2]) hscale
-  simp only [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [mpullback_apply, _root_.smul_apply, smul_eq_mul,
     Matrix.cons_val_fin_one, ← Matrix.vec_single_eq_const] at hs
   -- Differentiate the flow map, then use that `α` is linear and vanishes on `Z`.
   rw [mpullback_apply, SmoothForm.symplectization_apply, SmoothForm.mpullback_apply]

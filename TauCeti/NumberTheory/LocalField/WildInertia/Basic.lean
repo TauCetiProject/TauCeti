@@ -186,7 +186,8 @@ theorem mem_wildInertiaSubgroup_iff_pow_eq {σ : Field.absoluteGaloisGroup K} :
           DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ x = x := by
   rw [wildInertiaSubgroup_def, maximalTameExtension_def]
   refine ((mem_fixingSubgroup_iff _ σ).trans
-    (forall_mem_adjoin_smul_eq_self_iff K (M := Gal(AlgebraicClosure K/K)) σ)).trans ?_
+    (forall_mem_adjoin_smul_eq_self_iff K (E := AlgebraicClosure K)
+      (M := Gal(AlgebraicClosure K/K)) σ)).trans ?_
   exact ⟨fun h m hm a x hx ↦ h x ⟨m, hm, a, hx⟩, fun h x ⟨m, hm, a, hx⟩ ↦ h m hm a x hx⟩
 
 /-- **The wild inertia subgroup is closed** in the Krull topology. -/
@@ -329,7 +330,8 @@ theorem mem_wildInertiaSubgroup_iff_of_isUniformizer {π : Kˣ} (hπ : IsUniform
     rw [fixingSubgroup_sup, Subgroup.mem_inf]
   rw [wildInertiaSubgroup_def, inertiaSubgroup_def, maximalTameExtension_eq_sup_adjoin hπ]
   refine (hsup σ).trans (and_congr_right fun _ ↦ ((mem_fixingSubgroup_iff _ σ).trans
-    (forall_mem_adjoin_smul_eq_self_iff K (M := Gal(AlgebraicClosure K/K)) σ)).trans ?_)
+    (forall_mem_adjoin_smul_eq_self_iff K (E := AlgebraicClosure K)
+      (M := Gal(AlgebraicClosure K/K)) σ)).trans ?_)
   exact ⟨fun h m hm x hx ↦ h x ⟨m, hm, hx⟩, fun h x ⟨m, hm, hx⟩ ↦ h m hm x hx⟩
 
 /-! ### Wild inertia at finite level -/

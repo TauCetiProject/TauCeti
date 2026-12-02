@@ -148,7 +148,7 @@ measure. -/
 theorem measureFun_apply (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
     measureFun K ν κ =
       extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le) ν
-        κ.weightTest :=
+        κ.weightTest.toContinuousMap :=
   extendedCharacterRingHom_apply _ _ _ ν
 
 /-- The measure function of an integral measure is the measure pairing of its coefficient
@@ -168,7 +168,7 @@ theorem measureFun_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :
 `ν(x ↦ x ^ k)`. -/
 theorem measureFun_inclusion_pow (ν : D(ℤ_[p]ˣ, ℤ_[p])) (k : ℕ) :
     measureFun K ν (WeightSpace.inclusion K ^ k) =
-      padicIntAlgebraMap p K (ν (PadicInt.unitsPowCharacter p k)) := by
+      padicIntAlgebraMap p K (ν (PadicInt.unitsPowCharacter p k).toContinuousMap) := by
   rw [← characterIntegralAlgHom_apply]
   exact extendedCharacterRingHom_apply_eq_characterIntegralAlgHom _ _ _
     (continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K)) _
@@ -200,7 +200,7 @@ theorem norm_measureFun_le (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
       (extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le)
         ν)‖ := by
   -- The weight takes values of norm one, so its test function has norm at most one.
-  have hκ : ‖(κ.weightTest : C(ℤ_[p]ˣ, K))‖ ≤ 1 :=
+  have hκ : ‖κ.weightTest.toContinuousMap‖ ≤ 1 :=
     (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ by
       simpa using (norm_apply_eq_one_of_compactSpace κ x).le
   rw [measureFun_apply, ← coe_toCLMEquiv]

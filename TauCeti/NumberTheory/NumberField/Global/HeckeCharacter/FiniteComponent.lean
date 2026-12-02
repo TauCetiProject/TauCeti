@@ -512,7 +512,7 @@ theorem finitePart_conductor {χ : HeckeCharacter K} (hχ : χ.IsFiniteOrder) :
   rw [← Ideal.finprod_heightOneSpectrum_factorization (χ.conductor hχ).finitePart_ne_zero,
     finiteConductor_def]
   refine finprod_congr fun v ↦ ?_
-  rw [HeightOneSpectrum.maxPowDividing, ← Modulus.exponent_def, exponent_conductor]
+  rw [HeightOneSpectrum.maxPowDividing, ← Modulus.exponent_eq_multiplicity, exponent_conductor]
 
 /-! ### Finite conductor of norm powers and of the unitary part -/
 

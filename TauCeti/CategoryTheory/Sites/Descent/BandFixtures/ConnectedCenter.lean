@@ -71,7 +71,7 @@ def connectedCenter (a : Subgroup.center G) : CatCenter (Codiscrete I × SingleO
     { app x := (𝟙 x.1, ((a : G) : SingleObj.star G ⟶ SingleObj.star G))
       naturality x y f := by
         refine Prod.hom_ext (Subsingleton.elim _ _) ?_
-        simp only [Functor.id_obj, Functor.id_map, prod_comp_snd, SingleObj.comp_as_mul]
+        simp only [Functor.id_obj, Functor.id_map, prod_comp, SingleObj.comp_as_mul]
         exact (Subgroup.mem_center_iff.1 a.property _).symm }
 
 /-- The component of the centre of a central element at every object is `(𝟙, a)`. -/
@@ -90,7 +90,7 @@ theorem connectedCenter_app_snd (a : Subgroup.center G) (x : Codiscrete I × Sin
 theorem connectedCenter_mul (a b : Subgroup.center G) :
     connectedCenter (I := I) (a * b) = connectedCenter a * connectedCenter b :=
   CatCenter.ext_prod_singleObj fun x ↦ by
-    simp only [connectedCenter_app_snd, CatCenter.mul_app', prod_comp_snd, SingleObj.comp_as_mul,
+    simp only [connectedCenter_app_snd, CatCenter.mul_app', prod_comp, SingleObj.comp_as_mul,
       Subgroup.coe_mul]
 
 /-- The centre of the identity element is the identity. -/
@@ -139,7 +139,7 @@ theorem app_snd_mem_center (z : CatCenter (Codiscrete I × SingleObj G))
   refine Subgroup.mem_center_iff.2 fun g ↦ ?_
   have h := congrArg _root_.Prod.snd
     (CatCenter.naturality z (X := x) (Y := x) (𝟙 x.1, (g : SingleObj.star G ⟶ _)))
-  simp only [prod_comp_snd, SingleObj.comp_as_mul] at h
+  simp only [prod_comp, SingleObj.comp_as_mul] at h
   exact h.symm
 
 /-- The group components of a central endomorphism at any two objects agree, by naturality
@@ -149,7 +149,7 @@ theorem app_snd_eq (z : CatCenter (Codiscrete I × SingleObj G))
     ((z.app x).2 : G) = (z.app y).2 := by
   have h := congrArg _root_.Prod.snd (CatCenter.naturality z
     ((Codiscrete.iso x.1 y.1).hom, (1 : G)))
-  simp only [prod_comp_snd, SingleObj.comp_as_mul, mul_one, one_mul] at h
+  simp only [prod_comp, SingleObj.comp_as_mul, mul_one, one_mul] at h
   exact h.symm
 
 variable (I G) in

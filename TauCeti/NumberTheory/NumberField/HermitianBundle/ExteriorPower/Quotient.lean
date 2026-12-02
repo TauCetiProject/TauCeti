@@ -229,7 +229,7 @@ theorem exteriorPower_form_wedgeQuotient (σ : K →+* ℂ) {p q n : ℕ}
   have hπ : ∀ v : Fin q → E ⧸ F, ∀ i,
       F.mkQ.baseChange (Codomain σ) (1 ⊗ₜ s (v i)) = 1 ⊗ₜ v i := fun v i ↦ by
     rw [LinearMap.baseChange_tmul, ← LinearMap.comp_apply, hs, LinearMap.id_apply]
-  simp only [w, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  simp only [w, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
     exteriorPower.wedgeTensor_tmul_ιMulti, Fin.cast_refl, Function.comp_id,
     LinearEquiv.exteriorPower_apply_ιMulti, exteriorPower_form_tmul_ιMulti, comap_form_tmul]
   simp only [Function.comp_apply, happ]
@@ -246,7 +246,7 @@ def isometryEquivWedgeQuotient {p q n : ℕ} (hp : Module.finrank (𝓞 K) F = p
   toLinearEquiv := (exteriorPower.wedgeTensorEquivOfFinrank (𝓞 K) F (E ⧸ F) hp hq hpq).trans
     ((F.prodEquivOfSection s hs).exteriorPower n)
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun x x' y y' ↦ by
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       exteriorPower.wedgeTensorEquivOfFinrank_apply, tmul_form_tmul_tmul]
     exact h.exteriorPower_form_wedgeQuotient F s hs σ hp hpq x x' y y'
 

@@ -233,7 +233,6 @@ theorem Gammaℝ_neg_two_mul_natCast_sub_one (k : ℕ) :
     · push_cast; ring_nf
     · simp [← inv_pow]
   rw [show 1 - (2 * (k : ℂ) + 2) = -(2 * k) - 1 by ring, hΓ, hcos] at h
-  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp [Nat.factorial_ne_zero] at h ⊢
   linear_combination h
 

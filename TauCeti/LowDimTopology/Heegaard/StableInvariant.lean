@@ -309,8 +309,8 @@ theorem addBasepointProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.range H
   refine LinearMap.ext fun x => ?_
   obtain ⟨t, rfl⟩ := (H.addBasepointChainEquiv r₀).surjective x
   have h := congr($(H.hatDifferential_comp_addBasepointChainEquiv (χ := χ) r₀ hr₀) t)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, h, addBasepointProdEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, addBasepointProdEquiv,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   clear h
   induction t using TensorProduct.inductionOn with

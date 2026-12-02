@@ -293,8 +293,8 @@ theorem IsIrreducible.rootMultiplicity_charpoly_eq_one [DecidableEq n] [Nonempty
       exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self v)
     · refine (Submodule.span_singleton_le_iff_mem _ _).2
         (Module.End.eigenspace_le_maxGenEigenspace ?_)
-      rw [Module.End.mem_eigenspace_iff, toLin'_apply, hAv]
-  rw [← charpoly_toLin', ← LinearMap.finrank_maxGenEigenspace_eq, hspan,
+      rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, hAv]
+  rw [← charpoly_mulVecLin, ← toLin'_apply', ← LinearMap.finrank_maxGenEigenspace_eq, hspan,
     finrank_span_singleton hv0]
 
 end Real

@@ -481,7 +481,8 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
     -- By definition `⟨_, hT⟩` coerces to `T`, and the matrix of the `let`-bound `F` is
     -- `pauliQuaternionFrame`.
     change (T : (Fin 3 → ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ)) ((F : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x) = _
-    rw [QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply, toLin'_apply,
+    rw [QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply, toLin'_apply',
+      mulVecLin_apply,
       mulVec_mulVec, ← Submonoid.coe_mul, inv_mul_cancel_right, Submonoid.coe_mul, ← mulVec_mulVec]
   refine ⟨realSpinThreeEquivSpecialUnitary s,
     Subtype.ext ((pauliRotation_eq_iff _).mpr fun x => ?_)⟩
