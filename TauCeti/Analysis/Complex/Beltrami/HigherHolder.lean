@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Holder.Localization
 public import TauCeti.Analysis.Holder.Product
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
@@ -441,8 +440,8 @@ private theorem cauchyTransform_sub_regularity (hα : 0 < α) (hα1 : α < 1) (h
     (v : CkHolderSpace k α ℂ ℂ).contDiff.continuous.memLp_of_hasCompactSupport
       (hasCompactSupport_of_mem_supportedCkHolderSubmodule (isCompact_closedBall _ _) v.property)
   have hsupp (v : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) :
-      Function.support (v : CkHolderSpace k α ℂ ℂ) ⊆ closedBall c r := fun z hz ↦
-    not_not.1 fun hzc ↦ hz (mem_supportedCkHolderSubmodule_iff.1 v.property z hzc)
+      Function.support (v : CkHolderSpace k α ℂ ℂ) ⊆ closedBall c r :=
+    support_subset_of_mem_supportedCkHolderSubmodule v.property
   simp only [Submodule.coe_sub, CkHolderSpace.coe_sub,
     cauchyTransform_sub_of_memLp (p := ⊤) (q := 1) (by norm_num) (hmem h) (hsupp h) (hmem g)
       (hsupp g)] at hjet hholder
