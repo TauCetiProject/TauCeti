@@ -14,8 +14,9 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 Let `ω` be a nondegenerate two-form on a manifold `M` with finite-dimensional model space, such as
 a closed symplectic manifold, and let `J(z, x)` be almost complex structures on the tangent spaces
-of `M` depending on a domain point `z ∈ ℝ × ℝ`, as in the Floer equation
-`(du - X_K)^{0,1} = 0`. The convergence and energy estimates for Floer solutions in a manifold
+of `M` depending on a parameter `z` in a topological space, such as a domain point `z ∈ ℝ × ℝ`
+as in the Floer equation `(du - X_K)^{0,1} = 0`, or a pair of a family parameter and a domain
+point. The convergence and energy estimates for Floer solutions in a manifold
 measure tangent vectors through a `C¹` map `e : M → F` into a normed space, such as the Whitney
 embedding of a closed manifold, and assume that the structures are *uniformly tame* through `e`:
 there is one constant `c > 0` with
@@ -67,13 +68,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 namespace SmoothTwoForm
 
-variable {ω : SmoothTwoForm I M} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+variable {ω : SmoothTwoForm I M} {P : Type*} [TopologicalSpace P]
+  {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **Uniform tameness near a point.** If the structures are continuous in the chart at a point
-`α` and tamed by `ω_α` at every domain point of a compact set `D`, then they are uniformly tame
+`α` and tamed by `ω_α` at every parameter `z` in a compact set `D`, then they are uniformly tame
 through a `C¹` map `e` on a neighbourhood of `α`. -/
 theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω.IsNondegenerate)
-    {α : M} {D : Set (ℝ × ℝ)} (hD : IsCompact D)
+    {α : M} {D : Set P} (hD : IsCompact D)
     (hJ : ContinuousOn (Floer.almostComplexInChartAt I α J) (D ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ D, (hω.symplecticFormAt α).Tames (J z α)) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
     ∃ V ∈ 𝓝 α, ∃ c > 0, ∀ z ∈ D, ∀ x ∈ V, ∀ v : TangentSpace I x,
@@ -132,12 +134,13 @@ theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω
     _ ≤ _ := hlow
 
 /-- **Uniform tameness on compact windows of a manifold.** Let `ω` be a nondegenerate two-form on
-`M`, let `D ⊆ ℝ × ℝ` and `K ⊆ M` be compact, and let the structures `J(z, x)` be continuous in the
-chart at every point of `K` and tamed by `ω_x` for `z ∈ D` and `x ∈ K`. For every `C¹` map
+`M`, let `D` be a compact set of parameters, such as domain points of `ℝ × ℝ`, let `K ⊆ M` be
+compact, and let the structures `J(z, x)` be continuous in the chart at every point of `K` and
+tamed by `ω_x` for `z ∈ D` and `x ∈ K`. For every `C¹` map
 `e : M → F` into a normed space there is a constant `c > 0` with
 `c ‖d e v‖² ≤ ω(v, J(z, x) v)` for every `z ∈ D`, `x ∈ K` and tangent vector `v` at `x`. -/
 theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le (hω : ω.IsNondegenerate)
-    {D : Set (ℝ × ℝ)} {K : Set M} (hD : IsCompact D) (hK : IsCompact K)
+    {D : Set P} {K : Set M} (hD : IsCompact D) (hK : IsCompact K)
     (hJ : ∀ α ∈ K, ContinuousOn (Floer.almostComplexInChartAt I α J)
       (D ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ D, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J z x))
