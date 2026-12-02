@@ -10,7 +10,6 @@ public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 
-import Mathlib.Data.Finset.Max
 import TauCeti.Order.Chain
 
 /-!
@@ -94,32 +93,14 @@ theorem exists_isGreatest (hc : c ∈ P.parts) : ∃ y, IsGreatest (c : Set α) 
     (coe_nonempty.2 (P.nonempty_of_mem_parts hc))
 
 /-- Grades of distinct elements of a part are distinct: the grade is injective on each part. -/
-theorem injOn_grade (hc : c ∈ P.parts) : Set.InjOn (grade ℕ) (c : Set α) := by
-  intro x hx y hy hxy
-  rcases (hP.isChain c hc).total hx hy with h | h
-  · exact h.eq_of_not_lt fun h' ↦ (grade_strictMono h').ne hxy
-  · exact (h.eq_of_not_lt fun h' ↦ (grade_strictMono h').ne hxy.symm).symm
+theorem injOn_grade (hc : c ∈ P.parts) : Set.InjOn (grade ℕ) (c : Set α) :=
+  (hP.isChain c hc).injOn_of_strictMonoOn (grade_strictMono.strictMonoOn _)
 
 /-- Along a part, the grade takes every value between the grades of two comparable elements: the
 grade goes up by exactly one at each step of a saturated chain. -/
 theorem exists_mem_grade_eq (hc : c ∈ P.parts) (hx : x ∈ c) (hy : y ∈ c) (hxy : x ≤ y)
-    (hxk : grade ℕ x ≤ k) (hky : k ≤ grade ℕ y) : ∃ z ∈ c, grade ℕ z = k := by
-  classical
-  -- `a` is the highest element of `c` below `y` with grade at most `k`.
-  obtain ⟨a, ha, hamax⟩ := exists_max_image {z ∈ c | z ≤ y ∧ grade ℕ z ≤ k} (grade ℕ)
-    ⟨x, mem_filter.2 ⟨hx, hxy, hxk⟩⟩
-  obtain ⟨hac, hay, hak⟩ := mem_filter.1 ha
-  refine ⟨a, hac, hak.antisymm (not_lt.1 fun hak' ↦ ?_)⟩
-  have hay' : a < y := hay.lt_of_ne fun h ↦ hak'.not_ge (h ▸ hky)
-  -- `b` is the next element of `c` after `a`, so `a ⋖ b` and `b` has grade at most `k`.
-  obtain ⟨b, hb, hbmin⟩ := exists_min_image {z ∈ c | a < z ∧ z ≤ y} (grade ℕ)
-    ⟨y, mem_filter.2 ⟨hy, hay', le_rfl⟩⟩
-  obtain ⟨hbc, hab, hby⟩ := mem_filter.1 hb
-  have hcov : a ⋖ b := hP.covBy c hc a hac b hbc hab fun z hz haz hzb ↦
-    (grade_strictMono hzb).not_ge (hbmin z (mem_filter.2 ⟨hz, haz, hzb.le.trans hby⟩))
-  have hgrade : grade ℕ a + 1 = grade ℕ b := Nat.covBy_iff_add_one_eq.1 (hcov.grade ℕ)
-  have := hamax b (mem_filter.2 ⟨hbc, hby, by omega⟩)
-  omega
+    (hxk : grade ℕ x ≤ k) (hky : k ≤ grade ℕ y) : ∃ z ∈ c, grade ℕ z = k :=
+  exists_mem_grade_eq_of_covBy (hP.covBy c hc) hx hy hxy hxk hky
 
 /-- The least and greatest elements of a part have grades `r` and `R - r`. -/
 theorem grade_eq_sub (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) x)
@@ -152,6 +133,15 @@ theorem exists_mem_grade_eq_iff (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) 
     (∃ z ∈ c, grade ℕ z = k) ↔ grade ℕ x ≤ k ∧ k ≤ R - grade ℕ x := by
   rw [← mem_Icc, ← hP.image_grade hc hx, mem_image]
 
+/-- The levels met by a part are symmetric about `R / 2` and form an interval: a part meeting
+level `k` meets every level between `k` and `R - k`. -/
+theorem exists_mem_grade_eq_of_mem_uIcc (hc : c ∈ P.parts) (h : ∃ z ∈ c, grade ℕ z = k) {l : ℕ}
+    (hl : l ∈ uIcc k (R - k)) : ∃ z ∈ c, grade ℕ z = l := by
+  obtain ⟨x, hx⟩ := hP.exists_isLeast hc
+  rw [hP.exists_mem_grade_eq_iff hc hx] at h ⊢
+  rw [mem_uIcc] at hl
+  omega
+
 /-- A part whose least element has grade `r` has `R + 1 - 2 * r` elements. -/
 theorem card_of_mem_parts (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) x) :
     #c = R + 1 - 2 * grade ℕ x := by
@@ -164,7 +154,7 @@ grade at most `R`. -/
 theorem grade_le (x : α) : grade ℕ x ≤ R := by
   have hc := P.part_mem.2 (mem_univ x)
   obtain ⟨a, ha⟩ := hP.exists_isLeast hc
-  have hxa : x ∈ (P.part x : Set α) := mem_coe.2 (P.mem_part_self.2 (mem_univ x))
+  have hxa : x ∈ P.part x := P.mem_part_self.2 (mem_univ x)
   have := (hP.exists_mem_grade_eq_iff (k := grade ℕ x) hc ha).1 ⟨x, hxa, rfl⟩
   omega
 

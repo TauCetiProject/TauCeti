@@ -94,10 +94,8 @@ size. -/
 theorem card_filter_grade_eq_sub {k : ℕ} (hk : k ≤ R) :
     #{x : α | grade ℕ x = R - k} = #{x : α | grade ℕ x = k} := by
   rw [hP.card_filter_grade_eq, hP.card_filter_grade_eq]
-  refine congrArg card (filter_congr fun c hc ↦ ?_)
-  obtain ⟨x, hx⟩ := hP.exists_isLeast hc
-  rw [hP.exists_mem_grade_eq_iff hc hx, hP.exists_mem_grade_eq_iff hc hx]
-  omega
+  refine congrArg card (filter_congr fun c hc ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩) <;>
+    exact hP.exists_mem_grade_eq_of_mem_uIcc hc h (mem_uIcc.2 (by omega))
 
 /-- **Unimodality of the rank numbers, lower half.** The size of level `k` is monotone in `k` for
 `k ≤ R / 2`. -/
@@ -106,13 +104,9 @@ theorem monotoneOn_card_filter_grade_eq :
   intro k _ l hl hkl
   simp only [hP.card_filter_grade_eq]
   refine card_le_card fun c hc ↦ ?_
-  obtain ⟨hc, hck⟩ := mem_filter.1 hc
-  obtain ⟨x, hx⟩ := hP.exists_isLeast hc
-  have := hP.grade_le_half hc hx
-  rw [hP.exists_mem_grade_eq_iff hc hx] at hck
-  refine mem_filter.2 ⟨hc, (hP.exists_mem_grade_eq_iff hc hx).2 ?_⟩
+  obtain ⟨hc, h⟩ := mem_filter.1 hc
   simp only [Set.mem_Iic] at hl
-  omega
+  exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc h (mem_uIcc.2 (by omega))⟩
 
 /-- **Unimodality of the rank numbers, upper half.** The size of level `k` is antitone in `k` for
 `k ≥ R / 2`. -/
@@ -121,13 +115,9 @@ theorem antitoneOn_card_filter_grade_eq :
   intro k hk l _ hkl
   simp only [hP.card_filter_grade_eq]
   refine card_le_card fun c hc ↦ ?_
-  obtain ⟨hc, hcl⟩ := mem_filter.1 hc
-  obtain ⟨x, hx⟩ := hP.exists_isLeast hc
-  have := hP.grade_le_half hc hx
-  rw [hP.exists_mem_grade_eq_iff hc hx] at hcl
-  refine mem_filter.2 ⟨hc, (hP.exists_mem_grade_eq_iff hc hx).2 ?_⟩
+  obtain ⟨hc, h⟩ := mem_filter.1 hc
   simp only [Set.mem_Ici] at hk
-  omega
+  exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc h (mem_uIcc.2 (by omega))⟩
 
 /-- The parts with at least `j ≥ 1` elements are among the parts meeting level `(R + 1 - j) / 2`,
 so there are at most as many of them as elements of that level. -/
@@ -137,7 +127,6 @@ private theorem card_filter_le_card_le {j : ℕ} (hj : 1 ≤ j) :
   refine card_le_card fun c hc ↦ ?_
   obtain ⟨hc, hjc⟩ := mem_filter.1 hc
   obtain ⟨x, hx⟩ := hP.exists_isLeast hc
-  have := hP.grade_le_half hc hx
   rw [hP.card_of_mem_parts hc hx] at hjc
   exact mem_filter.2 ⟨hc, (hP.exists_mem_grade_eq_iff hc hx).2 (by omega)⟩
 
