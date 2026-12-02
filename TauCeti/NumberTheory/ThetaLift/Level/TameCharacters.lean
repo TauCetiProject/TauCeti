@@ -28,19 +28,6 @@ namespace TauCeti
 
 open Set
 
-/-- Integer exponents in `[-m, m]` give distinct powers of an element whose order exceeds `2m`:
-shift `TauCeti.zpow_injOn_Ico_orderOf` by `m`. -/
-private theorem zpow_injOn_Icc_neg_natCast {G : Type*} [Group G] {x : G} {m : ℕ}
-    (hm : 2 * m < orderOf x) : (Icc (-(m : ℤ)) m).InjOn (x ^ ·) := by
-  intro i hi j hj hij
-  rw [mem_Icc] at hi hj
-  have hij' : x ^ (i + m) = x ^ (j + m) := by
-    rw [zpow_add, zpow_add, show x ^ i = x ^ j from hij]
-  have : 2 * (m : ℤ) < orderOf x := by exact_mod_cast hm
-  have := zpow_injOn_Ico_orderOf x (mem_Ico.mpr ⟨by omega, by omega⟩)
-    (mem_Ico.mpr ⟨by omega, by omega⟩) hij'
-  omega
-
 /-- If `16 m ^ 2 < g` with `m` positive and `n ^ 4 ≤ g`, then `4 m n < g - 1`. -/
 private theorem four_mul_mul_lt_sub_one {g m n : ℕ} (hm : 0 < m) (hsize : 16 * m ^ 2 < g)
     (hn : n ^ 4 ≤ g) : 4 * m * n < g - 1 := by

@@ -89,6 +89,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `TauCeti.zpow_injOn_Ico_orderOf`, and its additive counterpart: integer exponents in
   `[0, orderOf x)` give distinct powers of `x`, the integer-exponent form of Mathlib's
   `pow_injOn_Iio_orderOf`.
+* `TauCeti.zpow_injOn_Icc_neg_natCast`, and its additive counterpart: integer exponents in
+  `[-m, m]` give distinct powers of `x` when `2m < orderOf x`.
 * `TauCeti.mul_pow_eq_of_sq_eq_one`: in a commutative monoid, exponents of elements squaring to
   `1` only matter modulo `2`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
@@ -375,6 +377,21 @@ theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
   rw [Set.mem_Ico] at hs ht
   exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
     (by rw [abs_lt]; omega))).symm
+
+/-- Integer exponents in `[-m, m]` give distinct powers of an element whose order exceeds `2m`:
+shift `TauCeti.zpow_injOn_Ico_orderOf` by `m`. -/
+@[to_additive /-- Integer coefficients in `[-m, m]` give distinct multiples of an element whose
+additive order exceeds `2m`: shift `TauCeti.zsmul_injOn_Ico_addOrderOf` by `m`. -/]
+theorem zpow_injOn_Icc_neg_natCast {G : Type*} [Group G] {x : G} {m : ℕ}
+    (hm : 2 * m < orderOf x) : (Set.Icc (-(m : ℤ)) m).InjOn (x ^ ·) := by
+  intro i hi j hj hij
+  rw [Set.mem_Icc] at hi hj
+  have hij' : x ^ (i + m) = x ^ (j + m) := by
+    rw [zpow_add, zpow_add, show x ^ i = x ^ j from hij]
+  have : 2 * (m : ℤ) < orderOf x := by exact_mod_cast hm
+  have := zpow_injOn_Ico_orderOf x (Set.mem_Ico.mpr ⟨by omega, by omega⟩)
+    (Set.mem_Ico.mpr ⟨by omega, by omega⟩) hij'
+  omega
 
 /-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
 whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/
