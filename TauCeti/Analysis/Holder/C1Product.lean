@@ -14,8 +14,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 /-!
 # Bilinear products of bounded first-order Hölder maps
 
-`ContinuousLinearMap.compC1Holder₂` transports `ContinuousLinearMap.compCkHolder₂` to
-the pinned `C1HolderSpace` for `α ≤ 1`. For `1 < α` all maps are constant.
+`ContinuousLinearMap.compC1Holder₂` transports `ContinuousLinearMap.compCkHolder₂` to the
+bounded `C^{1,α}` space `C1HolderSpace` (max norm) for `α ≤ 1`. For `1 < α` all maps are constant.
 Its derivative is given by `ContinuousLinearMap.fderiv_compC1Holder₂`.
 Ring multiplication specializes this construction, with the Leibniz rule
 `C1HolderSpace.fderiv_mul` and the max-norm bound `C1HolderSpace.norm_mul_le`.

@@ -369,8 +369,7 @@ theorem norm_const (c : F) : ‖const (α := α) (E := E) c‖ = ‖c‖ := by
   simp only [fderiv_const, norm_zero, max_eq_left (norm_nonneg _),
     BoundedContinuousFunction.norm_const_eq]
 
-/-- Above exponent one, a bounded `C^{1,α}` map is constant: its derivative is constant and a
-bounded affine map on the whole space has zero linear part. -/
+/-- For `1 < α`, every bounded `C^{1,α}` map is constant. -/
 theorem apply_eq_apply_of_one_lt (f : C1HolderSpace α E F) (hα : 1 < α) (x y : E) : f x = f y := by
   obtain ⟨C, hC⟩ := f.memHolder_fderiv
   let D := f.fderiv 0
