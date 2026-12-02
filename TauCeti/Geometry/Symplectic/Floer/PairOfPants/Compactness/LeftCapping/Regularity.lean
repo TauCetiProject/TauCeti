@@ -57,8 +57,9 @@ limit is a member of the family of finite energy on `S₁` punctured at the bubb
 breaking of the limit along the two ends and the removal of the singularities at the points of
 `Z` require.
 
-The bubbles at the points of `Z` and the Floer cylinders breaking off along the two ends are not
-treated here.
+Each point of `Z` carries a bubble, a plane holomorphic for the frozen structure
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Bubble`); the Floer
+cylinders breaking off along the two ends are not treated here.
 
 ## Main results
 
