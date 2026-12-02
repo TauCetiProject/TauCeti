@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
-import TauCeti.Analysis.Sobolev.Cylinder.Frame
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
@@ -40,7 +39,9 @@ regularity theory for weak solutions of the adjoint equation.
 * **Cutoffs in `s`.** Multiplication by a `C²` function `β(s)` with `β` and `β'` bounded acts on
   jets through the coefficient field `TauCeti.StripSobolev.cutoffCoeff`,
   `(ξ, ξ_s, ξ_t) ↦ (β ξ, β ξ_s + β' ξ, β ξ_t)`, and preserves `W^{1,p}` for every exponent
-  `p ≥ 1` (`TauCeti.CylinderSobolev.jetOperator_cutoffCoeff_mem_W1p`).
+  `p ≥ 1`, since the test sections of the cylinder are invariant under these multiplications
+  (`TauCeti.CylinderSobolev.smul_fst_mem_testSection`); the operator is
+  `TauCeti.StripSobolev.cutoffL`.
 * **Compact zeroth-order operators.** A coefficient field that acts on the value of a jet only and
   tends to zero as `|s| → ∞` gives a compact operator from `W^{1,p}` to `Lᵖ`
   (`TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`): over
@@ -72,8 +73,6 @@ regularity theory for weak solutions of the adjoint equation.
   its coefficient field.
 * `TauCeti.CylinderSobolev.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`: the
   quantitative form, with the inverse of the perturbed operator at most twice that of the original.
-* `TauCeti.CylinderSobolev.jetOperator_cutoffCoeff_mem_W1p`: multiplication by a cutoff in `s`
-  preserves `W^{1,p}`.
 
 ## References
 
@@ -99,111 +98,6 @@ open StripSobolev
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-! ### Multiplication by a function of `s` -/
-
-section Cutoff
-
-/-- **Multiplication by a function of `s` preserves `W^{1,p}`.** For a `C²` function `β` with `β`
-and `β'` bounded, the operator of the coefficient field `cutoffCoeff V β`, which multiplies a
-section by `β(s)`, maps `W1p V p` into itself, for every exponent `p ≥ 1`. -/
-theorem jetOperator_cutoffCoeff_mem_W1p {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ}
-    (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) {f : Lp (V × V × V) p stripMeasure}
-    (hf : f ∈ W1p V p) : jetOperator p stripMeasure (cutoffCoeff V β) f ∈ W1p V p := by
-  -- Multiplication by `β(s)` is the change of frame by `β(s) • id`.
-  have hcoeff : cutoffCoeff V β = frameJetCoeff fun w ↦ β w.1 • ContinuousLinearMap.id ℝ V :=
-    funext fun z ↦ cutoffCoeff_eq_frameJetCoeff ((hβ.differentiable (by norm_num)) z.1)
-  have hN := memLp_cutoffCoeff (V := V) (hβ.of_le one_le_two) hβB hβ'B
-  rw [hcoeff] at hN ⊢
-  exact jetOperator_frameJetCoeff_mem_W1p ((hβ.comp contDiff_fst).smul contDiff_const)
-    (fun _ _ ↦ rfl) hN hf
-
-variable (p) in
-/-- Multiplication by a `C²` function `β(s)` with `β` and `β'` bounded, as an operator on
-`W1p V p`: the operator of the coefficient field `cutoffCoeff V β`, restricted to `W1p V p`
-(`TauCeti.CylinderSobolev.coe_cutoffL`). -/
-def cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) : W1p V p →L[ℝ] W1p V p :=
-  ((jetOperator p stripMeasure (cutoffCoeff V β)).comp (W1p V p).subtypeL).codRestrict (W1p V p)
-    fun x ↦ jetOperator_cutoffCoeff_mem_W1p hβ hβB hβ'B x.property
-
-/-- As an `Lᵖ` jet, `cutoffL` is the operator of the coefficient field `cutoffCoeff V β`. -/
-@[simp]
-theorem coe_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) :
-    (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =
-      jetOperator p stripMeasure (cutoffCoeff V β) (x : Lp (V × V × V) p stripMeasure) :=
-  (rfl)
-
-/-- Almost everywhere on the strip, the jet of `cutoffL x` is the jet of `β(s) x`, namely
-`cutoffCoeff V β z` applied to the jet of `x`. -/
-theorem coeFn_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) :
-    (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
-      fun z ↦ cutoffCoeff V β z ((x : Lp (V × V × V) p stripMeasure) z) := by
-  rw [coe_cutoffL]
-  exact coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B) _
-
-/-- The cutoff operator does not depend on the bound used to define it. -/
-theorem cutoffL_congr {β : ℝ → ℝ} (hβ hβ' : ContDiff ℝ 2 β) {B B' : ℝ}
-    (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) (hβB' : ∀ s, |β s| ≤ B')
-    (hβ'B' : ∀ s, |deriv β s| ≤ B') :
-    cutoffL (V := V) p hβ hβB hβ'B = cutoffL p hβ' hβB' hβ'B' :=
-  ContinuousLinearMap.ext fun x ↦ Subtype.ext (by rw [coe_cutoffL, coe_cutoffL])
-
-/-- Multiplication by `β(s)` with `|β| ≤ B` and `|β'| ≤ B` has norm at most `2 B` on `W1p V p`. -/
-theorem norm_cutoffL_apply_le {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
-    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) : ‖cutoffL p hβ hβB hβ'B x‖ ≤ (B + B) * ‖x‖ := by
-  have hb : ∀ᵐ z ∂stripMeasure, ‖cutoffCoeff V β z‖ ≤ B + B :=
-    ae_of_all _ fun z ↦ (norm_cutoffCoeff_le β z).trans (add_le_add (hβB _) (hβ'B _))
-  have h := norm_jetOperator_apply_le (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B) hb
-    (x : Lp (V × V × V) p stripMeasure)
-  rw [← Submodule.norm_coe, coe_cutoffL, ← Submodule.norm_coe x]
-  exact h
-
-/-- Two cutoff operators on `W1p V p` with `γ₁ + γ₂ = 1` add up to the identity. -/
-theorem cutoffL_add_cutoffL {γ₁ γ₂ : ℝ → ℝ} {B₁ B₂ : ℝ} (hγ₁ : ContDiff ℝ 2 γ₁)
-    (hγ₁B : ∀ s, |γ₁ s| ≤ B₁) (hγ₁'B : ∀ s, |deriv γ₁ s| ≤ B₁) (hγ₂ : ContDiff ℝ 2 γ₂)
-    (hγ₂B : ∀ s, |γ₂ s| ≤ B₂) (hγ₂'B : ∀ s, |deriv γ₂ s| ≤ B₂) (h : γ₁ + γ₂ = 1) (x : W1p V p) :
-    cutoffL p hγ₁ hγ₁B hγ₁'B x + cutoffL p hγ₂ hγ₂B hγ₂'B x = x := by
-  refine Subtype.ext (Lp.ext ?_)
-  rw [Submodule.coe_add, coe_cutoffL, coe_cutoffL]
-  filter_upwards [Lp.coeFn_add
-      (jetOperator p stripMeasure (cutoffCoeff V γ₁) (x : Lp (V × V × V) p stripMeasure))
-      (jetOperator p stripMeasure (cutoffCoeff V γ₂) (x : Lp (V × V × V) p stripMeasure)),
-    coeFn_jetOperator (memLp_cutoffCoeff (hγ₁.of_le one_le_two) hγ₁B hγ₁'B)
-      (x : Lp (V × V × V) p stripMeasure),
-    coeFn_jetOperator (memLp_cutoffCoeff (hγ₂.of_le one_le_two) hγ₂B hγ₂'B)
-      (x : Lp (V × V × V) p stripMeasure)]
-    with z h₁ h₂ h₃
-  rw [h₁, Pi.add_apply, h₂, h₃, ← add_apply, cutoffCoeff_add_cutoffCoeff
-    (hγ₁.differentiable (by norm_num) _) (hγ₂.differentiable (by norm_num) _), h, cutoffCoeff_one,
-    ContinuousLinearMap.id_apply]
-
-/-- Multiplying by a cutoff `β(s)` that is locally constant, equal to `b`, on the first
-coordinates of a measurable set `A` is multiplication by `b` on `A`. -/
-theorem indicatorMultiplication_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β)
-    {B : ℝ} (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) {A : Set (ℝ × ℝ)}
-    (hA : MeasurableSet A) {b : ℝ} (h : ∀ z ∈ A, β =ᶠ[𝓝 z.1] fun _ ↦ b) (x : W1p V p) :
-    Lp.indicatorMultiplication ℝ p hA
-        (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =
-      b • Lp.indicatorMultiplication ℝ p hA (x : Lp (V × V × V) p stripMeasure) := by
-  refine Lp.ext ?_
-  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA
-      (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure),
-    Lp.coeFn_smul b (Lp.indicatorMultiplication ℝ p hA
-      (x : Lp (V × V × V) p stripMeasure)),
-    Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA (x : Lp (V × V × V) p stripMeasure),
-    coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B)
-      (x : Lp (V × V × V) p stripMeasure)] with z h₁ h₂ h₃ h₄
-  rw [h₁, h₂, Pi.smul_apply, h₃]
-  by_cases hz : z ∈ A
-  · rw [indicator_of_mem hz, indicator_of_mem hz, coe_cutoffL, h₄,
-      cutoffCoeff_of_eventuallyEq (h z hz), smul_apply,
-      ContinuousLinearMap.id_apply]
-  · rw [indicator_of_notMem hz, indicator_of_notMem hz, smul_zero]
-
-end Cutoff
 
 /-! ### Zeroth-order operators with small or compactly supported coefficients -/
 
@@ -864,9 +758,10 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional 
   set Qneg := ((jetOperator p stripMeasure Mneg).comp (W1p V p).subtypeL).inverse
   set Qpos := ((jetOperator p stripMeasure Mpos).comp (W1p V p).subtypeL).inverse
   -- The cutoffs: `γneg + γpos = 1`, and `βneg`, `βpos` are one on the supports of `γneg`, `γpos`.
-  set βneg := cutoffL (V := V) p (contDiff_stepDown (-1)) (abs_stepDown_le (-1))
+  set βneg := cutoffL (S := testSection V) p (contDiff_stepDown (-1)) (abs_stepDown_le (-1))
     (abs_deriv_stepDown_le (-1))
-  set βpos := cutoffL (V := V) p (contDiff_stepUp 1) (abs_stepUp_le 1) (abs_deriv_stepUp_le 1)
+  set βpos := cutoffL (S := testSection V) p (contDiff_stepUp 1) (abs_stepUp_le 1)
+    (abs_deriv_stepUp_le 1)
   set γneg := mulL (W := W) (p := p) (contDiff_stepDown 0).continuous (abs_stepDown_le 0)
   set γpos := mulL (W := W) (p := p) (contDiff_stepUp 0).continuous (abs_stepUp_le 0)
   have hleft : (βneg ∘L Qneg ∘L γneg + βpos ∘L Qpos ∘L γpos) ∘L D - 1 = _ :=
