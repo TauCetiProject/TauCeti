@@ -18,8 +18,8 @@ Mathlib's `IsArtinianRing.tfae`. The ring need not be commutative. The same hold
 any finite extension, in particular for a finitely generated module over an Artin algebra. Over an
 Artin algebra this applies to the dual `Hom_A(P, A)` of a finitely generated module. A finitely
 generated module over a commutative ring `A` killed by an ideal `I` with `A ⧸ I` Artinian, such as
-a finitely generated `p^n`-torsion module over a complete discrete valuation ring, has finite length
-over `A` (`TauCeti.isFiniteLength_of_isTorsionBySet`). Conversely, for
+a finitely generated `ϖ^n`-torsion module over a discrete valuation ring with uniformiser `ϖ`, has
+finite length over `A` (`TauCeti.isFiniteLength_of_isTorsionBySet`). Conversely, for
 a finite-length module `N` over a commutative ring `A`, the quotient `A ⧸ Module.annihilator A N` is
 an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`).
 -/

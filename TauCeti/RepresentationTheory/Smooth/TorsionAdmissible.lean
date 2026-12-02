@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.Smooth.LocallyAdmissible
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Length
 
 /-!
 # Torsion-admissible representations
@@ -187,11 +188,8 @@ embeds in `V^U[b] × W^U[b]`. -/
 instance IsTorsionAdmissible.prod [IsTorsionAdmissible a ρ] [IsTorsionAdmissible a σ] :
     IsTorsionAdmissible a (ρ.prod σ) := by
   refine ⟨fun U hU j ↦ ?_⟩
-  have h₁ := IsTorsionAdmissible.isFiniteLength (a := a) (ρ := ρ) U hU j
-  have h₂ := IsTorsionAdmissible.isFiniteLength (a := a) (ρ := σ) U hU j
-  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 h₁
-  obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 h₂
-  refine (isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩).of_injective
+  refine ((IsTorsionAdmissible.isFiniteLength (ρ := ρ) U hU j).prod
+    (IsTorsionAdmissible.isFiniteLength (ρ := σ) U hU j)).of_injective
     (f := ((IntertwiningMap.fst A ρ σ).invariantsInfTorsionByMap U (a ^ j)).prod
       ((IntertwiningMap.snd A ρ σ).invariantsInfTorsionByMap U (a ^ j)))
     fun x y h ↦ Subtype.ext <| Prod.ext (by simpa using congrArg (fun z ↦ (z.1 : V)) h)
@@ -204,14 +202,11 @@ instance IsTorsionAdmissible.directSum {ι : Type*} [Finite ι] {V : ι → Type
     [∀ i, IsTorsionAdmissible a (ρ i)] : IsTorsionAdmissible a (directSum ρ) := by
   classical
   refine ⟨fun U hU j ↦ ?_⟩
-  have h := fun i ↦ isFiniteLength_iff_isNoetherian_isArtinian.1
-    (IsTorsionAdmissible.isFiniteLength (a := a) (ρ := ρ i) U hU j)
-  have := fun i ↦ (h i).1
-  have := fun i ↦ (h i).2
   let π i : (Representation.directSum ρ).IntertwiningMap (ρ i) :=
     (DirectSum.component A ι V i).intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦ by
       simp only [← DirectSum.apply_eq_component, directSum_apply, DirectSum.lmap_apply]
-  refine (isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩).of_injective
+  refine (IsFiniteLength.pi fun i ↦
+    IsTorsionAdmissible.isFiniteLength (ρ := ρ i) U hU j).of_injective
     (f := LinearMap.pi fun i ↦ (π i).invariantsInfTorsionByMap U (a ^ j))
     fun x y h ↦ Subtype.ext <| DirectSum.ext_component A fun i ↦
       congrArg Subtype.val (congrFun h i)
