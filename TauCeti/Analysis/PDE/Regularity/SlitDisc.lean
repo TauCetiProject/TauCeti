@@ -151,24 +151,24 @@ theorem slitSolution_le_sqrt_norm (x : WithLp 2 (ℝ × ℝ)) : slitSolution x �
 /-- The slit-plane solution is the real part of `√(-z)` for `z = x₀ + i x₁`, with the principal
 branch of the square root. -/
 private theorem slitSolution_eq_re_cpow (x : WithLp 2 (ℝ × ℝ)) :
-    slitSolution x = ((-Complex.equivRealProdLp.symm x) ^ (2⁻¹ : ℂ)).re := by
+    slitSolution x = ((-Complex.equivRealProdL2.symm x) ^ (2⁻¹ : ℂ)).re := by
   rw [Complex.cpow_inv_two_re, norm_neg, LinearIsometryEquiv.norm_map, Complex.neg_re,
-    Complex.equivRealProdLp_symm_apply, slitSolution]
+    Complex.equivRealProdL2_symm_apply, slitSolution]
   simp [sub_eq_add_neg]
 
 /-- The point `-(x₀ + i x₁)` lies in the slit plane of the principal branch exactly when `x` is
 off the ray `[0, ∞) × {0}`. -/
 private theorem neg_mem_slitPlane_iff {x : WithLp 2 (ℝ × ℝ)} :
-    -Complex.equivRealProdLp.symm x ∈ Complex.slitPlane ↔ x.fst < 0 ∨ x.snd ≠ 0 := by
+    -Complex.equivRealProdL2.symm x ∈ Complex.slitPlane ↔ x.fst < 0 ∨ x.snd ≠ 0 := by
   simp [Complex.mem_slitPlane_iff]
 
 /-- **The slit-plane solution is harmonic off the ray `[0, ∞) × {0}`**, as the real part of the
 holomorphic function `√(-z)`. -/
 theorem harmonicAt_slitSolution {x : WithLp 2 (ℝ × ℝ)} (hx : x.fst < 0 ∨ x.snd ≠ 0) :
     HarmonicAt slitSolution x := by
-  have hF : AnalyticAt ℂ (fun z : ℂ => (-z) ^ (2⁻¹ : ℂ)) (Complex.equivRealProdLp.symm x) :=
+  have hF : AnalyticAt ℂ (fun z : ℂ => (-z) ^ (2⁻¹ : ℂ)) (Complex.equivRealProdL2.symm x) :=
     analyticAt_id.neg.cpow analyticAt_const (neg_mem_slitPlane_iff.2 hx)
-  have hu : slitSolution = (fun z : ℂ => ((-z) ^ (2⁻¹ : ℂ)).re) ∘ Complex.equivRealProdLp.symm :=
+  have hu : slitSolution = (fun z : ℂ => ((-z) ^ (2⁻¹ : ℂ)).re) ∘ Complex.equivRealProdL2.symm :=
     funext slitSolution_eq_re_cpow
   rw [hu, harmonicAt_comp_linearIsometryEquiv_right_iff]
   exact hF.harmonicAt_re
@@ -189,7 +189,7 @@ theorem harmonicOnNhd_slitSolution_slitUnitDisc :
 `[0, ∞) × {0}`. -/
 theorem norm_gradient_slitSolution {x : WithLp 2 (ℝ × ℝ)} (hx : x.fst < 0 ∨ x.snd ≠ 0) :
     ‖∇ slitSolution x‖ = ‖x‖ ^ (-(2⁻¹ : ℝ)) / 2 := by
-  set e := Complex.equivRealProdLp
+  set e := Complex.equivRealProdL2
   set z := e.symm x
   have hz : -z ∈ Complex.slitPlane := neg_mem_slitPlane_iff.2 hx
   have hF : HasDerivAt (fun w : ℂ => (-w) ^ (2⁻¹ : ℂ))
