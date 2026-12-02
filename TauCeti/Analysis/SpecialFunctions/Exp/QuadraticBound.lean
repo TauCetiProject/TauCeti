@@ -7,14 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Basic.ENNReal.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Quadratic upper bounds for the real exponential
@@ -32,8 +29,7 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
 * `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
-* `Real.monotoneOn_exp_sub_sub_one_div_sq_Iio`: monotonicity of `(exp x - x - 1) / x ^ 2`
-  on `(-∞, 0)`.
+* `Real.monotoneOn_exp_sub_sub_one_div_sq`: monotonicity of `(exp x - x - 1) / x ^ 2` on `{0}ᶜ`.
 * `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
 * `Real.hasSum_pow_add_two_div_factorial` and `Real.hasSum_pow_add_three_div_factorial`:
@@ -241,53 +237,54 @@ private theorem bennett_cubic_nonpos {x : ℝ} (hx : x ≤ 0) :
     linarith [h0, hle]
   simpa [h] using hh_mono hx (by simp : (0 : ℝ) ∈ Set.Iic 0) hx
 
-/-- On `(-∞, 0)`, the ratio `(exp x - x - 1) / x ^ 2` is monotone. -/
-theorem monotoneOn_exp_sub_sub_one_div_sq_Iio :
-    MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) (Set.Iio 0) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iio 0)
-    (f' := fun x ↦ ((x - 2) * exp x + x + 2) / x ^ 3) ?_ ?_ ?_
-  · intro x hx
-    exact (((continuous_exp.continuousAt.sub continuousAt_id).sub continuousAt_const).div
-      (continuous_pow 2).continuousAt (pow_ne_zero 2 (Set.mem_Iio.1 hx).ne)).continuousWithinAt
-  · intro x hx
-    have hx0 : x < 0 := interior_subset hx
-    have hnum : HasDerivAt (fun y : ℝ ↦ exp y - y - 1) (exp x - 1) x :=
-      ((hasDerivAt_exp x).sub (hasDerivAt_id x)).sub_const 1
-    have hden : HasDerivAt (fun y : ℝ ↦ y ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
-    convert (hnum.div hden (pow_ne_zero 2 hx0.ne)).hasDerivWithinAt using 1
-    field_simp
-    ring
-  · intro x hx
-    have hx0 : x < 0 := interior_subset hx
-    exact div_nonneg_of_nonpos (bennett_cubic_nonpos hx0.le) ((by decide : Odd 3).pow_neg hx0).le
+/-- On `{0}ᶜ`, the ratio `(exp x - x - 1) / x ^ 2` is monotone. -/
+theorem monotoneOn_exp_sub_sub_one_div_sq :
+    MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) {0}ᶜ := by
+  have hIio : MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) (Set.Iio 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iio 0)
+      (f' := fun x ↦ ((x - 2) * exp x + x + 2) / x ^ 3) ?_ ?_ ?_
+    · intro x hx
+      exact (((continuous_exp.continuousAt.sub continuousAt_id).sub continuousAt_const).div
+        (continuous_pow 2).continuousAt (pow_ne_zero 2 (Set.mem_Iio.1 hx).ne)).continuousWithinAt
+    · intro x hx
+      have hx0 : x < 0 := interior_subset hx
+      have hnum : HasDerivAt (fun y : ℝ ↦ exp y - y - 1) (exp x - 1) x :=
+        ((hasDerivAt_exp x).sub (hasDerivAt_id x)).sub_const 1
+      have hden : HasDerivAt (fun y : ℝ ↦ y ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
+      convert (hnum.div hden (pow_ne_zero 2 hx0.ne)).hasDerivWithinAt using 1
+      field_simp
+      ring
+    · intro x hx
+      have hx0 : x < 0 := interior_subset hx
+      exact div_nonneg_of_nonpos (bennett_cubic_nonpos hx0.le) ((by decide : Odd 3).pow_neg hx0).le
+  intro x hx y hy hxy
+  rcases lt_or_gt_of_ne hx with hxneg | hxpos <;> rcases lt_or_gt_of_ne hy with hyneg | hypos
+  · exact hIio hxneg hyneg hxy
+  · have h1 : (exp x - x - 1) / x ^ 2 ≤ 1 / 2 := by
+      rw [div_le_div_iff₀ (sq_pos_of_ne_zero hx) two_pos]
+      linarith [exp_le_one_add_add_sq_div_two_of_nonpos hxneg.le]
+    have h2 : 1 / 2 ≤ (exp y - y - 1) / y ^ 2 := by
+      rw [div_le_div_iff₀ two_pos (sq_pos_of_ne_zero hy)]
+      linarith [quadratic_le_exp_of_nonneg hypos.le]
+    exact h1.trans h2
+  · linarith
+  · have hdiv (z : ℝ) (hz : z ≠ 0) :
+        HasSum (fun n : ℕ ↦ z ^ n / (n + 2)!) ((exp z - z - 1) / z ^ 2) := by
+      convert (hasSum_pow_add_two_div_factorial z).mul_left (z ^ 2)⁻¹ using 1
+      · ext n; rw [pow_add]; field_simp
+      · ring
+    exact hasSum_le (fun n ↦ div_le_div_of_nonneg_right (pow_le_pow_left₀ hxpos.le hxy n)
+      (by positivity)) (hdiv x hx) (hdiv y hy)
 
 /-- Scalar exponential comparison for Bennett's inequality: for all `x ≤ b` with `b ≠ 0`,
 `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`. -/
 theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0) :
     exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1) := by
-  rcases hb.lt_or_gt with hbneg | hbpos
-  · have hx0 : x < 0 := hxb.trans_lt hbneg
-    have hmono := monotoneOn_exp_sub_sub_one_div_sq_Iio hx0 hbneg hxb
-    have := mul_le_mul_of_nonneg_right hmono (sq_nonneg x)
-    rw [div_mul_cancel₀ _ (pow_ne_zero 2 hx0.ne)] at this
-    refine this.trans_eq (by ring)
-  rcases le_or_gt x 0 with hx0 | hx0
-  · have h1 := exp_le_one_add_add_sq_div_two_of_nonpos hx0
-    have h2 := quadratic_le_exp_of_nonneg hbpos.le
-    have hb2 : b ^ 2 / 2 ≤ exp b - b - 1 := by linarith
-    have h3 : (x / b) ^ 2 * (b ^ 2 / 2) ≤ (x / b) ^ 2 * (exp b - b - 1) :=
-      mul_le_mul_of_nonneg_left hb2 (sq_nonneg _)
-    have hxb2 : (x / b) ^ 2 * (b ^ 2 / 2) = x ^ 2 / 2 := by field_simp
-    linarith
-  have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by
-    have hn : x ^ n ≤ b ^ n := pow_le_pow_left₀ hx0.le hxb n
-    calc x ^ (n + 2) / (n + 2)!
-        = x ^ 2 * (x ^ n / (n + 2)!) := by rw [pow_add]; ring
-      _ ≤ x ^ 2 * (b ^ n / (n + 2)!) := by gcongr
-      _ = (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by rw [pow_add]; field_simp
-  have hsum := hasSum_le hterm (hasSum_pow_add_two_div_factorial x)
-    ((hasSum_pow_add_two_div_factorial b).mul_left ((x / b) ^ 2))
-  linarith
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have := mul_le_mul_of_nonneg_right (monotoneOn_exp_sub_sub_one_div_sq hx hb hxb) (sq_nonneg x)
+  rw [div_mul_cancel₀ _ (pow_ne_zero 2 hx)] at this
+  exact this.trans_eq (by ring)
 
 /-- The exponential series shifted by `3` sums to `exp x - 1 - x - x ^ 2 / 2`. -/
 theorem hasSum_pow_add_three_div_factorial (x : ℝ) :

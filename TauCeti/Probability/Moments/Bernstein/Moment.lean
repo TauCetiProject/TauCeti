@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.Basic
-public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.Moments.SubGamma
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Moments.Basic
@@ -142,11 +140,11 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
         fun ω ↦ (Real.exp (t * X i ω) - t * X i ω - 1) + (t * X i ω + 1) := by ext ω; ring
     rw [heq]
     exact (hphi_int i hi).add (((hXi_int i hi).const_mul t).add (integrable_const 1))
-  refine ⟨h_indep.integrable_exp_mul_sum_sub_integral hexp_int, ?_⟩
+  refine ⟨h_indep.integrable_exp_mul_sum_sub_const hexp_int, ?_⟩
   have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
     TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hXi_int i hi)
-  refine (h_indep.mgf_sum_sub_integral_le_exp_sum hX hcoord).trans (Real.exp_le_exp.2 ?_)
+  refine (h_indep.mgf_sum_sub_const_le_exp_sum hX hcoord).trans (Real.exp_le_exp.2 ?_)
   have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
       ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by
     rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ hnn i ω]

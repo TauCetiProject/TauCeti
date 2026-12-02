@@ -48,9 +48,9 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   sum of independent a.e. measurable variables is integrable when each factor is.
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_exp_sum`: exponential MGF bound for a finite sum of
   independent variables from coordinatewise exponential bounds.
-* `ProbabilityTheory.iIndepFun.integrable_exp_mul_sum_sub_integral` and
-  `ProbabilityTheory.iIndepFun.mgf_sum_sub_integral_le_exp_sum`: exponential integrability and
-  MGF bound for a finite centred sum of independent variables.
+* `ProbabilityTheory.iIndepFun.integrable_exp_mul_sum_sub_const` and
+  `ProbabilityTheory.iIndepFun.mgf_sum_sub_const_le_exp_sum`: exponential integrability and
+  MGF bound for a finite shifted sum of independent variables.
 * `TauCeti.ofReal_mgf_sub_integral_le_lintegral`: symmetrization by Jensen's inequality, the
   moment-generating function of `f - 𝔼 f` is at most `∫∫ exp (t (f x - f y)) dμ(x) dμ(y)`.
 * `TauCeti.memLp_exp_of_integrable_exp_mul`: if `exp (p Z)` is integrable for some `p > 0`, then
@@ -434,28 +434,30 @@ theorem mgf_sum_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
   rw [h_indep.mgf_sum_of_aemeasurable h_meas, Real.exp_sum]
   exact Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) hb
 
-/-- A finite centred sum of independent variables with integrable exponentials has an integrable
+omit [IsProbabilityMeasure μ] in
+/-- A finite shifted sum of independent variables with integrable exponentials has an integrable
 exponential. -/
-theorem integrable_exp_mul_sum_sub_integral (h_indep : iIndepFun X μ) {s : Finset ι}
+theorem integrable_exp_mul_sum_sub_const (h_indep : iIndepFun X μ) {s : Finset ι} {c : ι → ℝ}
     (h_int : ∀ i ∈ s, Integrable (fun ω => Real.exp (t * X i ω)) μ) :
-    Integrable (fun ω => Real.exp (t * (∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)))) μ := by
+    Integrable (fun ω => Real.exp (t * (∑ i ∈ s, (X i ω - c i)))) μ := by
+  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have h_meas : ∀ i ∈ s, AEMeasurable (X i) μ := fun i hi ↦
     Real.aemeasurable_of_aemeasurable_exp_mul ht (h_int i hi).aemeasurable
-  exact (h_indep.comp (fun i y ↦ y - ∫ ω', X i ω' ∂μ)
+  exact (h_indep.comp (fun i y ↦ y - c i)
     fun _ ↦ measurable_id.sub_const _).integrable_exp_mul_sum_of_aemeasurable
     (fun i hi ↦ (h_meas i hi).sub_const _) fun i hi ↦
       integrable_exp_mul_sub_const_iff.2 (h_int i hi)
 
 omit [IsProbabilityMeasure μ] in
-/-- Exponential MGF bound for a finite centred sum of independent random variables from
-coordinatewise exponential MGF bounds on `Xᵢ - E Xᵢ`. -/
-theorem mgf_sum_sub_integral_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
-    (h_meas : ∀ i ∈ s, AEMeasurable (X i) μ) {b : ι → ℝ}
-    (hb : ∀ i ∈ s, mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤ Real.exp (b i)) :
-    mgf (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) μ t ≤ Real.exp (∑ i ∈ s, b i) :=
-  (h_indep.comp (fun i y ↦ y - ∫ ω', X i ω' ∂μ)
+/-- Exponential MGF bound for a finite shifted sum of independent random variables from
+coordinatewise exponential MGF bounds on `Xᵢ - cᵢ`. -/
+theorem mgf_sum_sub_const_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
+    (h_meas : ∀ i ∈ s, AEMeasurable (X i) μ) {c b : ι → ℝ}
+    (hb : ∀ i ∈ s, mgf (fun ω ↦ X i ω - c i) μ t ≤ Real.exp (b i)) :
+    mgf (fun ω ↦ ∑ i ∈ s, (X i ω - c i)) μ t ≤ Real.exp (∑ i ∈ s, b i) :=
+  (h_indep.comp (fun i y ↦ y - c i)
     fun _ ↦ measurable_id.sub_const _).mgf_sum_le_exp_sum
     (fun i hi ↦ (h_meas i hi).sub_const _) hb
 

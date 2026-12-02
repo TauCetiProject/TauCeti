@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.Bennett
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
@@ -93,7 +92,7 @@ theorem mgf_sum_sub_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measur
       mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
         Real.exp ((∫ ω, X i ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
     mgf_sub_integral_le_bennett_single hb ht (hX i hi) (hle i hi)
-  refine (h_indep.mgf_sum_sub_integral_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
+  refine (h_indep.mgf_sum_sub_const_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
   rw [← Finset.sum_mul, ← Finset.sum_div]
   gcongr
 
