@@ -27,6 +27,9 @@ with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNt
 `List.contractNth l op (List.ofFn a)` (`List.ofFn_contractNth`). Contracting shortens the list by
 one when it has an entry `l + 1` (`List.length_contractNth_of_lt`) and leaves it unchanged
 otherwise (`List.contractNth_of_length_le`).
+
+Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
+it (`List.ofFn_update`).
 -/
 
 public section
@@ -161,5 +164,12 @@ theorem ofFn_contractNth {n : ℕ} (op : α → α → α) (a : Fin (n + 1) → 
       congr 2
       rw [← Fin.succ_castSucc]
       exact Fin.tail_contractNth_succ _ l.castSucc a
+
+/-- Updating a tuple at `i` replaces the entry `i` of its list, keeping the first `i` entries and
+the entries after `i`. -/
+theorem ofFn_update {α : Type*} {n : ℕ} (f : Fin n → α) (i : Fin n) (a : α) :
+    ofFn (Function.update f i a) = (ofFn f).take i ++ a :: (ofFn f).drop (i + 1) := by
+  rw [ofFn_eq_map, (nodup_finRange n).map_update]
+  simp [set_eq_take_append_cons_drop, ofFn_eq_map]
 
 end List
