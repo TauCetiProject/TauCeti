@@ -298,19 +298,25 @@ omit [DecidableEq ι] in
 /-- **A map given by locally finite coefficients is homogeneous of degree `d`** when every term
 `U ^ j` of `coef x y` sends `U ^ k x` to `U ^ (k + j) y` of degree `deg x k + d`. This is the
 completed counterpart of `TauCeti.isHomogeneous_monomialGradedPiece`. -/
-theorem isHomogeneous_completedMonomialGradedPiece [Add ι] [IsRightCancelAdd ι] {d : ι}
+theorem isHomogeneous_completedMonomialGradedPiece [Add ι] {d : ι}
     {S : Type*} [Semiring S] [Module S (σ → R⟦X⟧)] (f : (σ → R⟦X⟧) →ₗ[S] σ → R⟦X⟧)
     (coef : σ → σ → Polynomial R) (hfin : ∀ y, {x | coef x y ≠ 0}.Finite)
     (hf : ∀ c y, f c y = ∑ᶠ x, (coef x y : R⟦X⟧) * c x)
     (hcoef : ∀ x y k j, (coef x y).coeff j ≠ 0 → deg y (k + j) = deg x k + d) :
     LinearMap.IsHomogeneous f (completedMonomialGradedPiece R deg)
       (completedMonomialGradedPiece R deg) d := by
-  classical
   rw [LinearMap.isHomogeneous_def]
-  intro a c hc
-  rw [← completedMonomialComponent_of_mem hc,
-    ← completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent f coef hfin hf
-      hcoef]
-  exact completedMonomialComponent_mem _ _
+  intro a c hc y n hn
+  -- A nonzero coefficient of `U ^ n y` in `f c` comes from a nonzero term `U ^ j` of some
+  -- `coef x y` applied to a term `U ^ k x` of `c` with `n = j + k`.
+  rw [hf, finsum_eq_sum_of_support_subset _ (s := (hfin y).toFinset) fun x hx => by
+    rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
+    exact fun h0 => hx (by simp [h0]), map_sum] at hn
+  obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
+  rw [coeff_mul] at hx
+  obtain ⟨jk, hjk, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+  rw [Polynomial.coeff_coe] at h
+  rw [← Finset.mem_antidiagonal.1 hjk, add_comm, hcoef x y jk.2 jk.1 (left_ne_zero_of_mul h),
+    hc x jk.2 (right_ne_zero_of_mul h)]
 
 end TauCeti

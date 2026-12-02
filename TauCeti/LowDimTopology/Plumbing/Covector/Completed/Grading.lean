@@ -80,6 +80,13 @@ namespace PlumbingGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {P : PlumbingGraph V}
 
+/-- `TauCeti.PlumbingGraph.covectorGrading_add_of_coeff_ne_zero` in the form of the degree-shift
+hypothesis of the completed monomial grading lemmas, with shift `-1`. -/
+private theorem covectorGrading_add_eq_add_neg_one (hQ : P.intersectionMatrix.det ≠ 0)
+    (C D : P.CovectorCube) (k j : ℕ) (hj : (P.covectorDifferentialOnGenerator C D).coeff j ≠ 0) :
+    P.covectorGrading D (k + j) = P.covectorGrading C k + -1 := by
+  rw [covectorGrading_add_of_coeff_ne_zero hQ hj k, sub_eq_add_neg]
+
 /-- **The completed differential commutes with homogeneous components.** For a nonsingular
 intersection form, the component of degree `p - 1` of the completed differential of a completed
 chain is the completed differential of its component of degree `p`. -/
@@ -91,8 +98,7 @@ theorem completedMonomialComponent_sub_one_completedCovectorDifferential
   sub_eq_add_neg p 1 ▸ completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent
     P.completedCovectorDifferential (fun C D => P.covectorDifferentialOnGenerator C D)
     (fun D => P.finite_setOf_covectorDifferentialOnGenerator_apply_ne_zero D)
-    P.completedCovectorDifferential_apply
-    (fun _ _ k _ hj => by rw [covectorGrading_add_of_coeff_ne_zero hQ hj k, sub_eq_add_neg]) p c
+    P.completedCovectorDifferential_apply (covectorGrading_add_eq_add_neg_one hQ) p c
 
 /-- **The completed differential has degree `-1`.** For a nonsingular intersection form, the
 completed differential lowers the absolute grading of homogeneous completed chains by one. -/
@@ -103,8 +109,7 @@ theorem completedCovectorDifferential_isHomogeneous (hQ : P.intersectionMatrix.d
   isHomogeneous_completedMonomialGradedPiece P.completedCovectorDifferential
     (fun C D => P.covectorDifferentialOnGenerator C D)
     (fun D => P.finite_setOf_covectorDifferentialOnGenerator_apply_ne_zero D)
-    P.completedCovectorDifferential_apply
-    (fun _ _ k _ hj => by rw [covectorGrading_add_of_coeff_ne_zero hQ hj k, sub_eq_add_neg])
+    P.completedCovectorDifferential_apply (covectorGrading_add_eq_add_neg_one hQ)
 
 /-- **Completed cycles are graded.** For a nonsingular intersection form, a completed chain is a
 cycle exactly when each of its homogeneous components is a cycle. -/
@@ -163,7 +168,10 @@ theorem covectorChainToCompleted_mem_completedMonomialGradedPiece_iff {p : ℚ}
     {x : P.CovectorChain} :
     P.covectorChainToCompleted x ∈ completedMonomialGradedPiece (ZMod 2) P.covectorGrading p ↔
       x ∈ P.covectorChainGrading.piece p := by
-  simp [Polynomial.coeff_coe]
+  rw [show P.covectorChainToCompleted x = fun C => (x C : PowerSeries (ZMod 2)) from
+    funext (P.covectorChainToCompleted_apply x), mem_covectorChainGrading_piece_iff,
+    ← mem_monomialGradedPiece_iff (R := ZMod 2) (deg := P.covectorGrading)]
+  exact coe_mem_completedMonomialGradedPiece_iff
 
 end PlumbingGraph
 
