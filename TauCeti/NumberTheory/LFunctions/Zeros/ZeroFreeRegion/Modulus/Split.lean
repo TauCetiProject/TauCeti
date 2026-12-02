@@ -30,25 +30,6 @@ open DirichletCharacter Real
 
 namespace TauCeti.LFunctions
 
--- A point left of the classical width `d / log (q * (|ρ.im| + 3))` satisfies the height-`T`
--- gap at half that width, since `q * (|ρ.im| + 3) ≤ (q * (T + 2)) ^ 2`.
-private theorem gap_of_lt_classical {q : ℕ} [NeZero q] {c d T : ℝ} {ρ : ℂ} (hc : 0 ≤ c)
-    (hcd : 2 * c ≤ d) (hT : |ρ.im| ≤ T) (hρ : ρ.re < 1 - d / log (q * (|ρ.im| + 3))) :
-    c / log (q * (T + 2)) ≤ 1 - ρ.re := by
-  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
-  have hT₀ := (abs_nonneg ρ.im).trans hT
-  have hLpos : 0 < log ((q : ℝ) * (T + 2)) := log_pos (by nlinarith)
-  have hle : (q : ℝ) * (|ρ.im| + 3) ≤ ((q : ℝ) * (T + 2)) ^ 2 := by
-    calc
-      _ ≤ (q : ℝ) * (T + 2) ^ 2 := by gcongr; nlinarith
-      _ ≤ _ := by rw [mul_pow]; gcongr; nlinarith
-  have hlog := log_le_log (by positivity) hle
-  rw [log_pow, Nat.cast_ofNat] at hlog
-  have hdiv : c / log (q * (T + 2)) ≤ d / log (q * (|ρ.im| + 3)) := by
-    rw [div_le_div_iff₀ hLpos (log_pos (by nlinarith [abs_nonneg ρ.im]))]
-    nlinarith [mul_le_mul_of_nonneg_left hlog hc, mul_le_mul_of_nonneg_right hcd hLpos.le]
-  linarith
-
 /-- At each modulus, choose the possible exceptional pair at a fixed absolute width `c`,
 independently of height. The selected zero lies in `(1/2, 1)` and is simple. Every other zero
 through height `T` satisfies the gap `c / log (q * (T + 2))`, including zeros of the principal
@@ -90,8 +71,9 @@ theorem exists_exceptionalPair_split :
   · intro χ ρ T hT hz hexcl
     by_cases hχ : χ = 1
     · have hcd : c ≤ d / 2 := by simp [c]
-      exact gap_of_lt_classical hc.le (by linarith) hT
-        (lt_of_not_ge fun h ↦ ((hD q χ).1 ρ h hz).2.2.1 hχ)
+      by_contra! hr
+      exact ((hD q χ).1 ρ (mem_classical_region_of_height hq hc.le (by linarith) hT
+        (by linarith)) hz).2.2.1 hχ
     obtain ⟨v, hv, hsimple, hgap⟩ := hsplit q χ hχ
     have hq₃ : (3 : ℝ) ≤ q := by exact_mod_cast χ.three_le_level_of_ne_one hχ
     have hqlog : 0 < log (q : ℝ) := log_pos (by linarith)
