@@ -34,7 +34,7 @@ private theorem flat_restrictModCat_functor (F : TauCeti.ModCat.{w} C) [F.Flat] 
     (e.restrictModCat.functor.obj F).Flat where
   isTrivialRelation {X n Y} β y h := by
     have hF : ∑ j, F.obj.map (e.functor.map (β j)).op (y j) = 0 := by
-      -- Transport `h` along `restrictModCat_functor_obj_obj`.
+      -- Transport `h` along `restrictModCat_functor_obj_map_apply`.
       exact (Finset.sum_congr rfl fun j _ ↦
         (e.restrictModCat_functor_obj_map_apply F (β j) (y j)).symm).trans h
     obtain ⟨m, Z, z, α, hy, hα⟩ :=
@@ -50,8 +50,10 @@ private theorem flat_restrictModCat_functor (F : TauCeti.ModCat.{w} C) [F.Flat] 
     · rw [hy j]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [restrictModCat_functor_obj_map_apply]
-      simp [z', α', ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-      rfl
+      have hαu : (u i).hom.op ≫ (e.functor.map (α' i j)).op = (α i j).op := by
+        simp [α', ← op_comp]
+      dsimp only [z']
+      rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, hαu]
     · apply e.functor.map_injective
       rw [Functor.map_sum, Functor.map_zero]
       have hsum : ∑ j, e.functor.map (β j ≫ α' i j) =
@@ -91,26 +93,8 @@ lemma restrictFlat_functor_obj_obj (F : (TauCeti.ModCat.flat.{w} C).FullSubcateg
   (rfl)
 
 @[simp]
-lemma restrictFlat_functor_map_hom {F F' : (TauCeti.ModCat.flat.{w} C).FullSubcategory}
-    (f : F ⟶ F') :
-    (e.restrictFlat.functor.map f).hom =
-      eqToHom (e.restrictFlat_functor_obj_obj F) ≫
-        e.restrictModCat.functor.map f.hom ≫
-        eqToHom (e.restrictFlat_functor_obj_obj F').symm :=
-  (rfl)
-
-@[simp]
 lemma restrictFlat_inverse_obj_obj (G : (TauCeti.ModCat.flat.{w} S).FullSubcategory) :
     (e.restrictFlat.inverse.obj G).obj = e.restrictModCat.inverse.obj G.obj :=
-  (rfl)
-
-@[simp]
-lemma restrictFlat_inverse_map_hom {G G' : (TauCeti.ModCat.flat.{w} S).FullSubcategory}
-    (g : G ⟶ G') :
-    (e.restrictFlat.inverse.map g).hom =
-      eqToHom (e.restrictFlat_inverse_obj_obj G) ≫
-        e.restrictModCat.inverse.map g.hom ≫
-        eqToHom (e.restrictFlat_inverse_obj_obj G').symm :=
   (rfl)
 
 /-- Restricting flat modules commutes with the full subcategory inclusions into `ModCat`. -/

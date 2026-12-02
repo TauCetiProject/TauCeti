@@ -11,13 +11,13 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.UnderlyingPresheaf
 public import TauCeti.CategoryTheory.Presentable.FinitelyAccessible
-import Mathlib.CategoryTheory.Preadditive.Transfer
 import Mathlib.CategoryTheory.Presentable.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Ind
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lazard
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
+import TauCeti.CategoryTheory.Preadditive.SmallModel
 
 /-!
 # Crawley-Boevey's representation theorem for finitely accessible additive categories
@@ -151,23 +151,9 @@ namespace TauCeti
 
 section Representation
 
+open scoped SmallModel
+
 variable (𝒜 : Type u) [Category.{v} 𝒜] [Preadditive 𝒜] [HasFiniteBiproducts 𝒜]
-
-private noncomputable local instance smallModelPreadditive [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    Preadditive (SmallModel.{w} (FinitelyPresented.{w} 𝒜)) :=
-  Preadditive.ofFullyFaithful
-    (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.fullyFaithfulFunctor
-
-private local instance smallModelHasFiniteBiproducts [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    HasFiniteBiproducts (SmallModel.{w} (FinitelyPresented.{w} 𝒜)) := by
-  have : HasFiniteCoproducts (SmallModel.{w} (FinitelyPresented.{w} 𝒜)) :=
-    ⟨fun n ↦ Adjunction.hasColimitsOfShape_of_equivalence
-      (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).inverse⟩
-  exact HasFiniteBiproducts.of_hasFiniteCoproducts
-
-private local instance smallModelEquivSymmAdditive [IsFinitelyAccessibleCategory.{w} 𝒜] :
-    (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.functor.Additive :=
-  (equivSmallModel.{w} (FinitelyPresented.{w} 𝒜)).symm.fullyFaithfulFunctor.additive_ofFullyFaithful
 
 /-- Crawley-Boevey's representation equivalence `𝒜 ≌ Flat(fp(𝒜))` for a finitely accessible
 additive category `𝒜`. -/
