@@ -293,6 +293,22 @@ theorem twistedMorseBoundary_single_apply [DecidableEq (criticalPoints 𝓘(ℝ,
   rw [twistedMorseBoundary_apply, finsum_eq_single _ p fun p' hp' ↦ by
     rw [Pi.single_eq_of_ne hp', map_zero], Pi.single_eq_same]
 
+/-- **The components of a square-zero twisted boundary.** When the twisted boundary squares to
+zero, the sum over the critical points `q` of the composites of its components from `p` to `q`
+and from `q` to `r` vanishes. -/
+theorem finsum_twistedMorseBoundaryMap_comp_eq_zero
+    (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
+    (p r : criticalPoints 𝓘(ℝ, E) f) :
+    ∑ᶠ q, hX.twistedMorseBoundaryMap 𝔬 L q r ∘ₗ hX.twistedMorseBoundaryMap 𝔬 L p q = 0 := by
+  classical
+  have := hf.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
+  refine LinearMap.ext fun a ↦ ?_
+  have h := congrFun (LinearMap.congr_fun hsq (Pi.single p a)) r
+  rw [LinearMap.comp_apply, twistedMorseBoundary_apply, finsum_eq_sum_of_fintype] at h
+  simpa only [finsum_eq_sum_of_fintype, LinearMap.sum_apply, LinearMap.comp_apply,
+    twistedMorseBoundary_single_apply, LinearMap.zero_apply, Pi.zero_apply] using h
+
 /-- **The twisted boundary anticommutes with the parity sign.** The boundary lowers the Morse
 index by one, so multiplying the value of a chain at each critical point `p` by `(-1) ^ ind p`
 before taking the boundary gives the opposite of doing so after. This is the identity that makes
