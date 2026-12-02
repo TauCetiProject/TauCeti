@@ -219,8 +219,8 @@ theorem polar_nsmul_left_of_parallelogram (n : ℕ) (x y : M) :
       rw [succ_nsmul, add_sub_cancel_right], ih, ih'] at h
     linear_combination (norm := module) h
 
-/-- **The polarisation is `ℤ`-linear in its left argument**: `polar f (a • x) y = a • polar f x y`,
-without any condition on doubling. -/
+/-- **The polarisation is homogeneous for integer multiples in its left argument**:
+`polar f (a • x) y = a • polar f x y`, without any condition on doubling. -/
 theorem polar_zsmul_left_of_parallelogram (a : ℤ) (x y : M) :
     polar f (a • x) y = a • polar f x y := by
   -- The parallelogram law for the polarisation at `(0, x)` makes it odd in `x`.
