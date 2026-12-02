@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.Analysis.Sobolev.Trace.Cube
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
@@ -67,27 +68,36 @@ theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {
     {a b t : ℝ} (hv : ContDiffOn ℝ 1 v (Icc a b)) (ht : t ∈ Icc a b) :
     ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2 ≤ 2 * (∫⁻ u in Icc a b, ‖v u‖ₑ ^ 2) +
       2 * ENNReal.ofReal (b - a) ^ 2 * ∫⁻ u in Icc a b, ‖deriv v u‖ₑ ^ 2 := by
-  set J := ∫⁻ u in Icc a b, ‖deriv v u‖ₑ ^ 2
-  have hpt : ∀ u ∈ Icc a b, ‖v t‖ₑ ^ 2 ≤ 2 * ‖v u‖ₑ ^ 2 + 2 * (ENNReal.ofReal (b - a) * J) := by
-    intro u hu
-    calc ‖v t‖ₑ ^ 2 ≤ (‖v u‖ₑ + ‖v t - v u‖ₑ) ^ 2 := by
-          gcongr
-          simpa using eNorm_add_le (v u) (v t - v u)
-      _ ≤ 2 * (‖v u‖ₑ ^ 2 + ‖v t - v u‖ₑ ^ 2) := by
-          simpa [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
-            ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ one_le_two
-      _ ≤ 2 * ‖v u‖ₑ ^ 2 + 2 * (ENNReal.ofReal (b - a) * J) := by
-          rw [mul_add]
-          gcongr
-          exact eNorm_sub_sq_le_lintegral_eNorm_deriv_sq hv hu ht
-  calc ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2 = ∫⁻ _ in Icc a b, ‖v t‖ₑ ^ 2 := by
-        rw [setLIntegral_const, Real.volume_Icc, mul_comm]
-    _ ≤ ∫⁻ u in Icc a b, (2 * ‖v u‖ₑ ^ 2 + 2 * (ENNReal.ofReal (b - a) * J)) :=
-        setLIntegral_mono' measurableSet_Icc hpt
+  rcases eq_or_lt_of_le (ht.1.trans ht.2) with rfl | hab
+  · simp
+  have hba : 0 < b - a := sub_pos.mpr hab
+  have hderiv : ∀ s ∈ Ioo a b, ∃ c : V, HasDerivAt v c s ∧ ‖c‖ ≤ ‖deriv v s‖ := fun s hs ↦
+    ⟨deriv v s, ((hv.differentiableOn one_ne_zero s (Ioo_subset_Icc_self hs)).differentiableAt
+      (Icc_mem_nhds hs.1 hs.2)).hasDerivAt, le_rfl⟩
+  have htrace := eNorm_sq_le_setLIntegral_sobolevTrace_Icc hab hv.continuousOn hderiv ht
+  have hpt (u : ℝ) : ENNReal.ofReal (b - a) *
+      ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
+      2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2 := by
+    have hreal : (b - a) * (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
+        2 * ‖v u‖ ^ 2 + 2 * (b - a) ^ 2 * ‖deriv v u‖ ^ 2 := by field_simp [hba.ne']
+    rw [← ENNReal.ofReal_mul hba.le, hreal, ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_ofNat,
+      ENNReal.ofReal_pow hba.le, ENNReal.ofReal_pow (norm_nonneg _),
+      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ofReal_norm]
+  have hv_meas : AEMeasurable (fun u ↦ 2 * ‖v u‖ₑ ^ 2) (volume.restrict (Icc a b)) :=
+    (((continuous_eNorm.comp_continuousOn hv.continuousOn).aemeasurable
+      measurableSet_Icc).pow_const 2).const_mul 2
+  calc ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2
+      ≤ ∫⁻ u in Icc a b, ENNReal.ofReal (b - a) *
+          ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        exact mul_le_mul_right htrace _
+    _ = ∫⁻ u in Icc a b, (2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2) :=
+        setLIntegral_congr_fun measurableSet_Icc fun u _ ↦ hpt u
     _ = _ := by
-        rw [lintegral_add_right _ measurable_const, lintegral_const_mul' _ _ (by simp),
-          setLIntegral_const, Real.volume_Icc]
-        ring
+        rw [lintegral_add_left' hv_meas, lintegral_const_mul' _ _ (by simp),
+          lintegral_const_mul' _ _ (by finiteness)]
 
 /-- On a closed interval, the squared displacement of a continuously differentiable path is
 bounded by the interval length times its squared-speed integral. -/
