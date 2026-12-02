@@ -34,6 +34,8 @@ fibre and every pair of atlas charts, the coordinates of `A y` applied to the ch
   finite rank.
 * `TauCeti.isContinuousBundleMap_trivial_iff`: for trivial bundles, continuity in charts is
   continuity of `y ↦ A y v` for every vector `v`.
+* `TauCeti.isContinuousBundleMap_of_continuous_apply`: a bundle map out of a trivial bundle is
+  continuous in charts when it carries constant sections to continuous sections.
 -/
 
 public section
@@ -167,6 +169,22 @@ theorem isContinuousBundleMap_trivial_iff {A : ∀ y, Trivial M F (ψ y) →L[�
   obtain rfl := Trivial.eq_trivialization M F e
   obtain rfl := Trivial.eq_trivialization N F' e'
   exact (key v).2 (h v)
+
+/-- **Bundle maps out of a trivial bundle.** A bundle map from the trivial bundle `M × F` is
+continuous in charts as soon as it carries every constant section to a continuous section: for each
+vector `v`, `y ↦ A y v` is continuous into the total space. For a finite-dimensional `F` and a
+continuous `ψ`, the converse is `TauCeti.IsContinuousBundleMap.continuous_section`. -/
+theorem isContinuousBundleMap_of_continuous_apply {A : ∀ y, Trivial M F (ψ y) →L[𝕜] E' y}
+    (hA : ∀ v : F, Continuous fun y ↦ TotalSpace.mk' F' y (A y v)) :
+    IsContinuousBundleMap 𝕜 F F' ψ A := by
+  -- In the chart of the trivial bundle, the chart expression of `A` is the coordinate of the
+  -- continuous section `y ↦ A y v` in the chart `e'`.
+  intro e _ e' _ v
+  obtain rfl := Trivial.eq_trivialization M F e
+  simp only [Trivial.trivialization_baseSet, preimage_univ, univ_inter,
+    Trivial.symmL_trivialization, ContinuousLinearMap.id_apply]
+  exact ((e'.continuousOn_section_iff subset_rfl).1 (hA v).continuousOn).congr fun y hy ↦
+    e'.continuousLinearMapAt_apply_of_mem (R := 𝕜) hy _
 
 variable (𝕜 F ψ) in
 /-- The identity fibre maps of a trivial bundle, covering any map of the bases, are continuous in

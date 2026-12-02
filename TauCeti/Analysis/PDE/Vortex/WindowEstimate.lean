@@ -99,6 +99,9 @@ Sobolev norms are those of the coordinates in Mathlib's Bessel-potential spaces 
   a fixed disc and derivatives bounded by `B`.
 * `TauCeti.Vortex.exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_norm_le`:
   the same for the adjoint of the right inverse.
+* `exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_softMinDist_smul`: the
+  weighted elliptic estimate with the weight `exp(c Φ_s)`, `Φ_s = softMinDist b s`, with a constant
+  independent of the finite set `s`.
 * `TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm`,
   `TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm`: the
   weighted Sobolev estimates for the right inverse and its adjoint with weights centred on the
@@ -655,6 +658,49 @@ theorem exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_
     _ = K₁ * (1 + 4 * K₀) * ‖v‖ := by ring
 
 /-! ### Weights centred on the zeros -/
+
+/-- **The weighted elliptic estimate with a soft-minimum weight, uniformly in the field and the
+points.** For every order `k`, parameter `b > 0`, bound `B` and rate `c` there is a constant `K`
+with the following property. Let `s` be a finite set of points, `Φ_s = softMinDist b s` the smooth
+soft minimum of the regularized distances to `s`, and `x` a smooth field whose coordinates have
+derivatives bounded by `B` through order `k`. Let `y` be a square-integrable weak solution of
+`L_x y = f` with `f ∈ L²` such that `exp(c Φ_s) y` is square integrable. If the coordinates of
+`exp(c Φ_s) f` are given by `v : Fin 4 → H^k(ℂ)`, then those of `exp(c Φ_s) y` are given by some
+`u : Fin 4 → H^(k+1)(ℂ)` with
+
+`‖u‖ ≤ K (‖v‖ + ‖exp(c Φ_s) y‖_(L²))`.
+
+The constant does not depend on `s`, neither on the number of its points nor on their position.
+This is the counterpart, with the weight centred on `s`, of
+`exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul`. -/
+theorem exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_softMinDist_smul
+    (k : ℕ) {b : ℝ} (hb : 0 < b) (B c : ℝ) :
+    ∃ K ≥ 0, ∀ (s : Finset ℂ) (x : ℂ → EuclideanSpace ℝ (Fin 4)), ContDiff ℝ ∞ x →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      ∀ f y : ℂ → EuclideanSpace ℝ (Fin 4), MemLp f 2 volume → MemLp y 2 volume →
+      (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      MemLp (fun z ↦ Real.exp (c * softMinDist b s z) • y z) 2 volume →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * softMinDist b s z) • f z) a : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist b s z) • y z) a : ℂ)) ∧
+        ‖u‖ ≤ K * (‖v‖ +
+          (eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • y z) 2 volume).toReal) := by
+  -- The coefficients of the commutator with `exp(c Φ_s)` have derivatives bounded independently
+  -- of `s`, so one constant of the uniform elliptic estimate serves every `s`.
+  obtain ⟨M, hM0, hM⟩ := exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le hb c k
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
+  refine ⟨K₁, hK₁, fun s x hx hxb f y hf hy hweak hwy v hv ↦ ?_⟩
+  have hΦ : ContDiff ℝ ∞ (softMinDist b s) := contDiff_softMinDist hb s
+  exact exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k hx
+    (fun i n hn ↦ ⟨B, hxb i n hn⟩) hΦ (fun i j ↦ ⟨M, hM0, hM s i j⟩)
+    (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+      (contDiff_fderivWeightCoeff hΦ c) fun i j n hn z ↦ (hM s i j n hn z).trans (le_max_right _ _))
+    hf hy hweak hwy hv
 
 /-- **The weighted Sobolev estimate for the right inverse with weights centred on the zeros,
 uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and order `k`
