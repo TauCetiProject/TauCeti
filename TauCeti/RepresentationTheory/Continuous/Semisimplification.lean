@@ -44,6 +44,10 @@ semisimplifications of continuous representations is in
   when `V` is.
 * `TauCeti.ContinuousRep.charpoly_semisimplification_apply`: `V^ss` and `V` have the same
   characteristic polynomials.
+* `TauCeti.ContinuousRep.trace_semisimplification_apply`: `V^ss` and `V` have the same traces,
+  using `Representation.trace_semisimplification_apply`. Equality of their underlying characters
+  follows by simp using `TauCeti.ContinuousRep.toRepresentation_semisimplification` and
+  `Representation.char_semisimplification`.
 * `TauCeti.ContinuousRep.nonempty_iso_semisimplification_iff`: `V^ss ≅ V` exactly when the
   underlying representation is semisimple.
 * `TauCeti.ContinuousRep.nonempty_iso_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
@@ -167,6 +171,13 @@ theorem semisimplification_apply (ρ : ContinuousRep Γ k V) (g : Γ)
 theorem charpoly_semisimplification_apply (ρ : ContinuousRep Γ k V) (g : Γ) :
     (ρ.semisimplification g).charpoly = (ρ g).charpoly :=
   ρ.toRepresentation.charpoly_semisimplification_apply g
+
+/-- For every `g`, the trace of the action of `g` on `ρ.semisimplification` equals its trace on
+`ρ`. -/
+@[simp]
+theorem trace_semisimplification_apply (ρ : ContinuousRep Γ k V) (g : Γ) :
+    LinearMap.trace k _ (ρ.semisimplification g) = LinearMap.trace k _ (ρ g) :=
+  ρ.toRepresentation.trace_semisimplification_apply g
 
 /-- The semisimplification has the determinants of `ρ`. -/
 @[simp]

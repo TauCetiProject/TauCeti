@@ -60,10 +60,22 @@ converges exactly when the other does, to the same limit
 (`TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_wedge_iff`): `Θ / 2π` and `i F_a / 2π`
 have the same weak limits. The coarse estimates themselves are hypotheses here.
 
+The two terms of the decomposition are themselves small in the norms the comparison uses. On a
+set `S` of finite measure on which the coarse bounds hold, the modulus potential `H(|α|²)`, if
+almost everywhere strongly measurable, is integrable with
+`∫_S |H(|α|²)| ≤ (2 C + μ(S)) / (c r)`, that is `‖H(|α|²)‖₁ = O(h²)`
+(`TauCeti.SeibergWitten.integrableOn_and_setIntegral_abs_modulusPotential_le_div`), and the
+correction form `E`, if almost everywhere strongly measurable, has `|E|²` integrable with
+`∫_S |E|² ≤ 4 C² (√(2 C (C + μ(S))) + 1)² / (c r)`, that is `‖E‖₂ = O(h)`
+(`TauCeti.SeibergWitten.integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div`).
+
 ## Main results
 
 * `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le`: the comparison
   for a single field, in terms of `∫_K |1 - |α|²|` and `∫_K |∂bar_a α|`.
+* `TauCeti.SeibergWitten.integrableOn_and_setIntegral_abs_modulusPotential_le_div`,
+  `TauCeti.SeibergWitten.integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div`: under the
+  coarse bounds, `‖H(|α|²)‖₁ = O(h²)` and `‖E‖₂ = O(h)`.
 * `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_div_add_div_sqrt`:
   the comparison is `O(r^(-1/2))` under the coarse bounds.
 * `TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_wedge_iff`: the cutoff currents and the
@@ -218,6 +230,118 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
 /-! ### The comparison at large parameter -/
 
 variable {B : Type*} [NormedAddCommGroup B]
+
+section Decomposition
+
+variable {c C r : ℝ}
+
+/-- **The `L¹` bound on the modulus potential.** Let `χ` vanish on `(0, c)` for some `c > 0`, with
+`|χ| ≤ 1`, and let `H = modulusPotential χ`. Let `S` be a set of finite measure on which `H(|α|²)`
+is almost everywhere strongly measurable, the spinor defect `1 - |α|² - |β|²` is integrable with
+`r ∫_S |1 - |α|² - |β|²| ≤ C`, and `|β|² ≤ (C / r) w₊ + C / r²` almost everywhere, with
+`w₊ = max (1 - |α|²) 0`, where `0 < r` and `2 C ≤ r`. Then `H(|α|²)` is integrable on `S` and
+
+`∫_S |H(|α|²)| ≤ (2 C + μ(S)) / (c r)`,
+
+so `‖H(|α|²)‖₁ = O(h²)` for `h = (2 r)^(-1/2)`. -/
+theorem integrableOn_and_setIntegral_abs_modulusPotential_le_div {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {S : Set X} {α : X → ℂ} {β : X → B} (hc : 0 < c)
+    (hχc : ∀ t, 0 < t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
+    (hm : AEStronglyMeasurable (fun x ↦ modulusPotential χ (normSq (α x))) (μ.restrict S))
+    (hμS : μ S ≠ ⊤) (hr : 0 < r) (hCr : 2 * C ≤ r)
+    (hδ : IntegrableOn (fun x ↦ 1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2) S μ)
+    (hL1 : r * ∫ x in S, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C)
+    (hβ : ∀ᵐ x ∂μ.restrict S, ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖α x‖ ^ 2) 0 + C / r ^ 2) :
+    IntegrableOn (fun x ↦ modulusPotential χ (normSq (α x))) S μ ∧
+      ∫ x in S, |modulusPotential χ (normSq (α x))| ∂μ ≤ (2 * C + μ.real S) / (c * r) := by
+  have hC : 0 ≤ C := (mul_nonneg hr.le (integral_nonneg fun _ ↦ abs_nonneg _)).trans hL1
+  set V := μ.real S
+  set I := ∫ x in S, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ
+  have hd : IntegrableOn (fun x ↦ 2 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| + 2 * (C / r ^ 2)) S μ :=
+    (hδ.abs.const_mul 2).add (integrableOn_const hμS)
+  -- Pointwise, `|H(s)| ≤ |1 - s| / c ≤ (2 |1 - s - t| + 2 C / r²) / c`.
+  have hpt : ∀ᵐ x ∂μ.restrict S, |modulusPotential χ (normSq (α x))| ≤
+      (2 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| + 2 * (C / r ^ 2)) / c := by
+    filter_upwards [hβ] with x hx
+    have hH := abs_modulusPotential_le hc hχc hχ₁ (normSq_nonneg (α x))
+    rw [normSq_eq_norm_sq, abs_sub_comm] at hH
+    rw [normSq_eq_norm_sq]
+    exact hH.trans (div_le_div_of_nonneg_right
+      (abs_one_sub_le_two_mul_abs_sub_add hC hCr (by positivity) hx) hc.le)
+  refine ⟨(hd.div_const c).mono' hm hpt, ?_⟩
+  have hle := integral_mono_of_nonneg (.of_forall fun _ ↦ abs_nonneg _) (hd.div_const c) hpt
+  rw [integral_div, integral_add (hδ.abs.const_mul 2) (integrableOn_const hμS),
+    integral_const_mul, setIntegral_const, smul_eq_mul] at hle
+  have hI : I ≤ C / r := by
+    rw [le_div_iff₀ hr, mul_comm]
+    exact hL1
+  -- Since `2 C ≤ r`, the constant term `2 C / r²` integrates to at most `μ(S) / r`.
+  have hV : V * (2 * (C / r ^ 2)) ≤ V / r := by
+    have h2C : 2 * C / r ≤ 1 := (div_le_one hr).2 hCr
+    calc V * (2 * (C / r ^ 2)) = V / r * (2 * C / r) := by
+          field_simp
+      _ ≤ V / r := mul_le_of_le_one_right (div_nonneg measureReal_nonneg hr.le) h2C
+  calc ∫ x in S, |modulusPotential χ (normSq (α x))| ∂μ
+      ≤ (2 * I + V * (2 * (C / r ^ 2))) / c := hle
+    _ ≤ (2 * (C / r) + V / r) / c := div_le_div_of_nonneg_right (by linarith) hc.le
+    _ = (2 * C + V) / (c * r) := by
+        field_simp
+
+omit [BorelSpace E] in
+/-- **The `L²` bound on the correction form.** Let `χ` vanish on `[0, c)` for some `c > 0`, with
+`|χ| ≤ 1`, and let `E = 2 χ(|α|²) Re (α⁻¹ ∂bar_a α) ∘ J` be the correction form of the
+modulus-potential decomposition `χ(|α|²) τ = d^c_J H(|α|²) + E`
+(`TauCeti.SeibergWitten.cutoffDBarForm`). Let `S` be a set of finite measure on which `E` is almost
+everywhere strongly measurable, `r ∫_S |1 - |α|² - |β|²| ≤ C`, and `|β|² ≤ (C / r) w₊ + C / r²`
+and `|∇_a α|² ≤ C r w₊ + C` hold almost everywhere, with `w₊ = max (1 - |α|²) 0`, `0 < r` and
+`2 C ≤ r`. If `|∂bar_a α|²` is integrable on `S` and `‖∂bar_a α‖₂ ≤ C r^(-1/2) (‖∇_a α‖₂ + 1)`,
+with `L²` norms over `S`, then `|E|²` is integrable on `S` and
+
+`∫_S |E|² ≤ 4 C² (√(2 C (C + μ(S))) + 1)² / (c r)`,
+
+so `‖E‖₂ = O(h)` for `h = (2 r)^(-1/2)`. -/
+theorem integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div {μ : Measure E} {S : Set E}
+    {β : E → B} (hc : 0 < c)
+    (hχc : ∀ t, 0 ≤ t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
+    (hm : AEStronglyMeasurable (cutoffDBarForm J χ b α) (μ.restrict S))
+    (hμS : μ S ≠ ⊤) (hr : 0 < r) (hCr : 2 * C ≤ r)
+    (hδ : IntegrableOn (fun x ↦ 1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2) S μ)
+    (hL1 : r * ∫ x in S, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C)
+    (hβ : ∀ᵐ x ∂μ.restrict S, ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖α x‖ ^ 2) 0 + C / r ^ 2)
+    (hgrad : ∀ᵐ x ∂μ.restrict S,
+      ‖covariantDeriv b α x‖ ^ 2 ≤ C * r * max (1 - ‖α x‖ ^ 2) 0 + C)
+    (hint : IntegrableOn (fun x ↦ ‖covariantDBar J b α x‖ ^ 2) S μ)
+    (hDbar : √(∫ x in S, ‖covariantDBar J b α x‖ ^ 2 ∂μ) ≤
+      C / √r * (√(∫ x in S, ‖covariantDeriv b α x‖ ^ 2 ∂μ) + 1)) :
+    IntegrableOn (fun x ↦ ‖cutoffDBarForm J χ b α x‖ ^ 2) S μ ∧
+      ∫ x in S, ‖cutoffDBarForm J χ b α x‖ ^ 2 ∂μ ≤
+        4 * C ^ 2 * (√(2 * C * (C + μ.real S)) + 1) ^ 2 / (c * r) := by
+  have hC : 0 ≤ C := (mul_nonneg hr.le (integral_nonneg fun _ ↦ abs_nonneg _)).trans hL1
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hμS
+  -- The `L²` bound on `∂bar_a α` over `S`.
+  have hD := integral_norm_sq_le_div (μ := μ.restrict S) (Dβ := fun _ : E ↦ (0 : ℝ))
+    (Dα' := covariantDeriv b α) hr hC hCr hδ hL1 hβ (by simpa using hgrad)
+    (.of_forall fun _ ↦ le_rfl) hDbar
+  rw [measureReal_restrict_apply_univ] at hD
+  -- Pointwise, `|E| ≤ (2 / √c) |∂bar_a α|`.
+  have hpt (x : E) :
+      ‖cutoffDBarForm J χ b α x‖ ^ 2 ≤ (2 / √c) ^ 2 * ‖covariantDBar J b α x‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (norm_cutoffDBarForm_le J hc hχc hχ₁ b α x) 2
+  have hg := hint.const_mul ((2 / √c) ^ 2)
+  refine ⟨hg.mono' (hm.norm.pow 2) (.of_forall fun x ↦ ?_), ?_⟩
+  · rw [Real.norm_of_nonneg (by positivity)]
+    exact hpt x
+  have hE := integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity) hg (.of_forall hpt)
+  rw [integral_const_mul, div_pow, Real.sq_sqrt hc.le] at hE
+  calc ∫ x in S, ‖cutoffDBarForm J χ b α x‖ ^ 2 ∂μ
+      ≤ 2 ^ 2 / c * (C ^ 2 * (√(2 * C * (C + μ.real S)) + 1) ^ 2 / r) :=
+        hE.trans (by gcongr)
+    _ = 4 * C ^ 2 * (√(2 * C * (C + μ.real S)) + 1) ^ 2 / (c * r) := by
+        field_simp
+        ring
+
+end Decomposition
 
 /-- **The cutoff current and the curvature current at large parameter.** There is a constant
 `C₀`, depending only on `J` and the basis `e`, with the following property. Let `χ`, `ζ`, `K`,
