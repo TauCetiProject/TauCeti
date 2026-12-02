@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Semiclassical.ChangeOfVariables
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 
 /-!
 # The rescaled Hilbert norms of Taubes's gluing construction
@@ -473,6 +474,16 @@ theorem rescaledTargetNormSq_clm_apply_le {k : ℕ} {h M : ℝ} {y : V → T} {T
   rw [rescaledTargetNormSq_eq_sum_sq, rescaledTargetNormSq_eq_sum_sq]
   exact sum_sq_le_mul_sum_sq_of_semiclassicalSobolevNorm_le k hh
     (semiclassicalSobolevNorm_clm_apply_le_of_le_left hA hy hym hh hM).2
+
+/-- **Isometric changes of the target.** For a linear isometry `g : T →ₗᵢ[ℝ] T'`, such as the
+inclusion of one factor of a product of targets, and `y` of class `C^(s-1)`,
+`‖g ∘ y‖_(F_(r,s-1)) = ‖y‖_(F_(r,s-1))`. -/
+theorem rescaledTargetNormSq_linearIsometry_comp {s : ℕ} {y : V → T} {T' : Type*}
+    [NormedAddCommGroup T'] [NormedSpace ℝ T'] (g : T →ₗᵢ[ℝ] T') (hy : ContDiff ℝ (s - 1 : ℕ) y)
+    (h : ℝ) : rescaledTargetNormSq s h (g ∘ y) = rescaledTargetNormSq s h y :=
+  Finset.sum_congr rfl fun j hj ↦ by
+    rw [g.lpNorm_iteratedFDeriv_comp_left hy
+      (by exact_mod_cast Nat.le_sub_one_of_lt (Finset.mem_range.1 hj))]
 
 /-! ### The algebra estimate -/
 
