@@ -445,10 +445,11 @@ theorem fundamentalVectorField_eq_unitaryAction
       ((Unitary.contMDiff_val (R := Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)).mdifferentiableAt
         (by simp)), ContinuousLinearMap.coe_restrictScalars', applyEuclideanCLM_apply,
     toEuclideanCLM_apply, coe_unitaryLieAlgebraEquiv_apply]
-  -- `mvfderiv` casts the derivative of the inclusion from the tangent space at `1` to the model
-  -- space, as `tangentSpaceCastModel` does on the right; both sides then apply it to `y`.
-  rw [mvfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, OneMemClass.coe_one,
-    NormedSpace.fromTangentSpace, toLpLin_apply]
+  -- Both sides apply the derivative of the inclusion at `1` to `y`; on the right it is cast to the
+  -- model space by `tangentSpaceCastModel 𝓘(ℝ, _) 1`, which is `NormedSpace.fromTangentSpace 1`.
+  rw [mvfderiv_apply_eq_mfderiv_apply, toLpLin_apply]
+  exact congrArg (fun A ↦ toLp 2 (A *ᵥ ofLp (y : EuclideanSpace ℂ (Fin (n + 1)))))
+    (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) _).symm
 
 variable (n) in
 /-- The **moment map of the Lie group `U(n + 1)`** on `CPⁿ`: the moment map
