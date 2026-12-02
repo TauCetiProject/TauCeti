@@ -220,15 +220,6 @@ section LiftOfLeJacobson
 
 variable {M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
 
-/-- If the classes of a family `v` in `M` are the family `w` in `M ⧸ J M`, then the image in
-`M ⧸ J M` of the `R`-span of `v` is the `R ⧸ J`-span of `w`. -/
-theorem _root_.Submodule.map_mkQ_span_eq_restrictScalars_span {v : ι → M}
-    {w : ι → M ⧸ J • (⊤ : Submodule R M)} (h : ∀ i, Submodule.Quotient.mk (v i) = w i) :
-    (Submodule.span R (Set.range v)).map (J • (⊤ : Submodule R M)).mkQ =
-      (Submodule.span (R ⧸ J) (Set.range w)).restrictScalars R := by
-  rw [Submodule.map_span, ← Set.range_comp, show (J • ⊤ : Submodule R M).mkQ ∘ v = w from funext h,
-    Submodule.restrictScalars_span R (R ⧸ J) Ideal.Quotient.mk_surjective]
-
 variable [Module.Free R M] [Module.Finite R M]
 
 /-- **Lifting a basis modulo an ideal in the Jacobson radical.** Let `J` lie in the Jacobson

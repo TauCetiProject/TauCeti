@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 public import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Normal decompositions and normal pairs
