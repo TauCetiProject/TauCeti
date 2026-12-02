@@ -73,6 +73,8 @@ augmentation is not addressed here.
   complex of `k`, the absolute grading is the relative Maslov degree plus `(k² + |V|) / 4`.
 * `TauCeti.PlumbingGraph.covectorDifferential_isHomogeneous`: the differential is homogeneous of
   degree `-1`.
+* `TauCeti.PlumbingGraph.covectorGrading_add_of_coeff_ne_zero`: each term of the differential
+  lowers the absolute grading by one.
 * `TauCeti.PlumbingGraph.covectorGrading_le_latticeCorrectionTerm_add_card`:
   `gr(U ^ j [K, E]) ≤ d + |E|` for the lattice correction term `d` of `K`.
 * `IsNegativeDefinite.isGreatest_latticeCorrectionTerm_setOf_latticeAugmentation_ne_zero`, in the
@@ -225,6 +227,16 @@ theorem covectorDifferential_single_monomial_mem_covectorChainGrading_piece
   rw [hsingle, covectorDifferential_toCovectorChain, hdeg]
   exact toCovectorChain_mem_covectorChainGrading_piece hQ K
     (P.latticeDifferential_single_monomial_mem_maslov_piece K _ j a)
+
+/-- **Each term of the differential lowers the absolute grading by one.** For a nonsingular
+intersection form, if the coefficient of `D` in the differential of `C` has a nonzero term `U ^ j`,
+then `U ^ (k + j) D` has absolute grading one less than `U ^ k C`. -/
+theorem covectorGrading_add_of_coeff_ne_zero (hQ : P.intersectionMatrix.det ≠ 0)
+    {C D : P.CovectorCube} {j : ℕ} (hj : (P.covectorDifferentialOnGenerator C D).coeff j ≠ 0)
+    (k : ℕ) : P.covectorGrading D (k + j) = P.covectorGrading C k - 1 := by
+  refine ((mem_covectorChainGrading_piece_iff (P := P)).mp
+    (covectorDifferential_single_monomial_mem_covectorChainGrading_piece hQ C k 1)) D (k + j) ?_
+  simpa [covectorDifferential_single, add_comm k j, Polynomial.coeff_monomial_mul] using hj
 
 /-- For a nonsingular intersection form, the differential lowers the absolute grading by one on
 homogeneous chains. -/
