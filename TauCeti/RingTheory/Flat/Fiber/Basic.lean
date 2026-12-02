@@ -41,6 +41,10 @@ below `q` is a base change of the fibre of `M`.
 
 * `Module.Free.of_flat_fiber`: the criterion over a local ring, with freeness as conclusion.
 * `Module.Flat.of_flat_fiber`: the criterion over an arbitrary ring.
+* `LinearMap.baseChange_ker_subtype_injective_of_surjective_of_flat`: base change from `B` to
+  `B ⊗[R] S` preserves kernel inclusions of surjections onto `R`-flat modules.
+* `TauCeti.isLocalHom_algebraMap_of_nontrivial_tensorProduct_residueField`: a nontrivial closed
+  fibre forces the algebra map from a local ring to be local.
 
 ## References
 
@@ -52,6 +56,37 @@ below `q` is a base change of the fibre of `M`.
 public section
 
 open TensorProduct IsLocalRing
+
+/-- A local ring maps locally to any algebra with nontrivial closed fibre. -/
+theorem TauCeti.isLocalHom_algebraMap_of_nontrivial_tensorProduct_residueField {R B : Type*}
+    [CommRing R] [CommRing B] [Algebra R B] [IsLocalRing R]
+    [Nontrivial (B ⊗[R] (maximalIdeal R).ResidueField)] :
+    IsLocalHom (algebraMap R B) := by
+  refine ⟨fun x hu ↦ of_not_not fun hx ↦ ?_⟩
+  let k := (maximalIdeal R).ResidueField
+  let C := B ⊗[R] k
+  have hxzero : algebraMap R k x = 0 :=
+    RingHom.mem_ker.mp (by rwa [Ideal.ker_algebraMap_residueField, mem_maximalIdeal])
+  have hzero : algebraMap B C (algebraMap R B x) = 0 := by
+    rw [← IsScalarTower.algebraMap_apply R B C]
+    let ι : k →ₐ[R] C := Algebra.TensorProduct.includeRight
+    rw [← ι.commutes x, hxzero, map_zero]
+  exact (hu.map (algebraMap B C)).ne_zero hzero
+
+/-- If a surjective linear map has codomain flat over the base ring `R`, then extending scalars
+from `B` to `B ⊗[R] S` preserves injectivity of its kernel inclusion. -/
+theorem LinearMap.baseChange_ker_subtype_injective_of_surjective_of_flat
+    {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
+    {P M : Type*} [AddCommGroup P] [Module B P]
+    [AddCommGroup M] [Module R M] [Module B M] [IsScalarTower R B M] [Module.Flat R M]
+    (f : P →ₗ[B] M) (hf : Function.Surjective f) (S : Type*) [Ring S] [Algebra R S] :
+    Function.Injective ((LinearMap.ker f).subtype.baseChange (B ⊗[R] S)) := by
+  let : Module R P := Module.compHom P (algebraMap R B)
+  have : IsScalarTower R B P := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  rw [LinearMap.baseChange_eq_lTensor]
+  exact (LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars S _).mpr <|
+    LinearMap.lTensor_injective_of_exact_of_flat (f.restrictScalars R) hf _
+      (LinearMap.ker f).subtype_injective f.exact_subtype_ker_map S
 
 namespace Module
 
@@ -88,11 +123,8 @@ theorem Free.of_flat_fiber [IsLocalRing B] [Module.FinitePresentation B M] [Flat
   have hex := LinearMap.exact_subtype_ker_map g
   refine free_of_lTensor_residueField_injective _ g hg hex ?_
   -- `F ⊗[B] K → F ⊗[B] Bⁿ` is injective, since `M` is flat over `R`.
-  have h₁ : Function.Injective ((LinearMap.ker g).subtype.baseChange F) := by
-    rw [LinearMap.baseChange_eq_lTensor]
-    exact (LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars k _).mpr <|
-      LinearMap.lTensor_injective_of_exact_of_flat (g.restrictScalars R) hg _
-        Subtype.val_injective hex k
+  have h₁ : Function.Injective ((LinearMap.ker g).subtype.baseChange F) :=
+    g.baseChange_ker_subtype_injective_of_surjective_of_flat hg k
   -- The fibre `F ⊗[B] M` is flat over `F`, so `κ(B) ⊗[F] (F ⊗[B] K) → κ(B) ⊗[F] (F ⊗[B] Bⁿ)` is
   -- injective too.
   have h₂ := LinearMap.lTensor_injective_of_exact_of_flat (g.baseChange F)

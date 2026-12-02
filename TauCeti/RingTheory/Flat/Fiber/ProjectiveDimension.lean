@@ -14,18 +14,18 @@ import TauCeti.RingTheory.Flat.Fiber.Basic
 /-!
 # Projective dimension and the closed fibre
 
-`Module.Finite.hasProjectiveDimensionLE_of_flat_fiber` lifts a projective dimension bound
-from the fibre using `Module.Free.of_flat_fiber` and dimension shifting.
-`Module.Finite.projectiveDimension_le_closedFiber_dimension_of_flat` applies this to
-a regular closed fibre using
-`TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE_spanFinrank_maximalIdeal`.
+For a flat Noetherian local `A`-algebra `B`, a finite `B`-module that is flat over `A` inherits
+any projective dimension bound from its fibre over the prime below the maximal ideal of `B`
+(`TauCeti.hasProjectiveDimensionLE_of_flat_fiber`). In particular, when `A` is local and the
+closed fibre is regular, its Krull dimension bounds the projective dimension of every such
+module (`TauCeti.projectiveDimension_le_ringKrullDim_of_isRegularLocalRing_fiber`).
 -/
 
 public section
 
 open CategoryTheory IsLocalRing TensorProduct
 
-namespace Module.Finite
+namespace TauCeti
 
 universe u v w
 
@@ -57,7 +57,6 @@ theorem hasProjectiveDimensionLE_of_flat_fiber {n : ℕ}
     let : Module A P := Module.compHom P (algebraMap A B)
     have : IsScalarTower A B P := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
     have : Module.Flat A P := Module.Flat.trans A B P
-    have hex := f.exact_subtype_ker_map
     have : Module.Flat A (LinearMap.ker f) :=
       (f.restrictScalars A).exact_subtype_ker_map.flat_left_of_injective_of_surjective
         Subtype.val_injective hf
@@ -67,24 +66,21 @@ theorem hasProjectiveDimensionLE_of_flat_fiber {n : ℕ}
       (g.hasProjectiveDimensionLE_succ_iff_ker hg n).mp h
     have hk : HasProjectiveDimensionLE (ModuleCat.of F (F ⊗[B] LinearMap.ker f)) n := by
       let i := (LinearMap.ker f).subtype
-      have hi : Function.Injective (i.baseChange F) := by
-        rw [LinearMap.baseChange_eq_lTensor]
-        exact (LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars _ i).mpr <|
-          LinearMap.lTensor_injective_of_exact_of_flat (f.restrictScalars A) hf _
-            Subtype.val_injective hex _
-      have hExact : Function.Exact (i.baseChange F) g := lTensor_exact F hex hf
-      have hker := hExact.linearMap_ker_eq
+      have hi : Function.Injective (i.baseChange F) :=
+        f.baseChange_ker_subtype_injective_of_surjective_of_flat hf _
+      have hExact : Function.Exact (i.baseChange F) g := lTensor_exact F f.exact_subtype_ker_map hf
       let e : (F ⊗[B] LinearMap.ker f) ≃ₗ[F] LinearMap.ker g :=
-        (LinearEquiv.ofInjective _ hi).trans (LinearEquiv.ofEq _ _ hker.symm)
+        (LinearEquiv.ofInjective _ hi).trans (LinearEquiv.ofEq _ _ hExact.linearMap_ker_eq.symm)
       have eIso : ModuleCat.of F (F ⊗[B] LinearMap.ker f) ≅
-          ModuleCat.of F (LinearMap.ker g) := LinearEquiv.toModuleIso (by exact e)
+          ModuleCat.of F (LinearMap.ker g) := e.toModuleIso
       exact hasProjectiveDimensionLT_of_iso eIso.symm (n + 1)
     exact (f.hasProjectiveDimensionLE_succ_iff_ker hf n).mpr (ih hk)
 
-/-- Under a flat local map `A → B` with `B` Noetherian, the projective dimension over `B`
-of a finite module flat over `A` is bounded by the dimension of the regular closed fibre.
-Regularity of the closed fibre in particular implies that it is nonzero, so the map is local. -/
-theorem projectiveDimension_le_closedFiber_dimension_of_flat [IsLocalRing A]
+/-- Let `A` be local and `B` a Noetherian local algebra flat over `A`. If the closed fibre
+`B ⊗[A] (maximalIdeal A).ResidueField` is regular, its Krull dimension bounds the projective
+dimension over `B` of any finite `B`-module flat over `A`. Regularity makes the closed fibre
+nontrivial, so `algebraMap A B` is automatically local. -/
+theorem projectiveDimension_le_ringKrullDim_of_isRegularLocalRing_fiber [IsLocalRing A]
     [IsRegularLocalRing (B ⊗[A] (maximalIdeal A).ResidueField)] :
     projectiveDimension (ModuleCat.of B N) ≤
       ringKrullDim (B ⊗[A] (maximalIdeal A).ResidueField) := by
@@ -94,23 +90,15 @@ theorem projectiveDimension_le_closedFiber_dimension_of_flat [IsLocalRing A]
     IsRegularLocalRing.spanFinrank_maximalIdeal
   have hC : HasProjectiveDimensionLE (ModuleCat.of C (C ⊗[B] N)) d :=
     TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE_spanFinrank_maximalIdeal _
-  have hp : Ideal.comap (algebraMap A B) (maximalIdeal B) = maximalIdeal A := by
-    refine ((maximalIdeal.isMaximal A).eq_of_le (Ideal.IsPrime.ne_top inferInstance) ?_).symm
-    intro x hx
-    rw [Ideal.mem_comap, mem_maximalIdeal]
-    intro hu
-    have hxzero : algebraMap A (maximalIdeal A).ResidueField x = 0 :=
-      RingHom.mem_ker.mp (by rwa [Ideal.ker_algebraMap_residueField])
-    have hzero : algebraMap B C (algebraMap A B x) = 0 := by
-      rw [← IsScalarTower.algebraMap_apply A B C]
-      let ι : (maximalIdeal A).ResidueField →ₐ[A] C := Algebra.TensorProduct.includeRight
-      rw [← ι.commutes x, hxzero, map_zero]
-    exact (hu.map (algebraMap B C)).ne_zero hzero
+  have : IsLocalHom (algebraMap A B) :=
+    isLocalHom_algebraMap_of_nontrivial_tensorProduct_residueField
+  -- Generalize the prime together with its primality instance, on which the residue field depends.
   have hF (p : Ideal A) [p.IsPrime] (hp : p = maximalIdeal A) :
       HasProjectiveDimensionLE
         (ModuleCat.of (B ⊗[A] p.ResidueField) ((B ⊗[A] p.ResidueField) ⊗[B] N)) d := by
     subst p
     exact hC
-  exact hd ▸ (projectiveDimension_le_iff _ d).mpr (hasProjectiveDimensionLE_of_flat_fiber (hF _ hp))
+  exact hd ▸ (projectiveDimension_le_iff _ d).mpr
+    (hasProjectiveDimensionLE_of_flat_fiber (hF _ (maximalIdeal_comap (algebraMap A B))))
 
-end Module.Finite
+end TauCeti
