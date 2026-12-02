@@ -34,6 +34,8 @@ itself.
 
 ## Main results
 
+* `TauCeti.FrobeniusModuleCat.psi_eq_linearizationPsi`: `ψ` is the operator `ψ` of the
+  linearization.
 * `TauCeti.FrobeniusModuleCat.psi_smul_frobenius` and `TauCeti.FrobeniusModuleCat.eq_psi_iff`:
   `ψ (s • F m) = r s • m`, and this characterizes `ψ`.
 * `TauCeti.FrobeniusModuleCat.leftInverse_psi_frobenius`: if `r 1 = 1`, then `ψ ∘ F = id`.
@@ -69,6 +71,11 @@ noncomputable def psi (M : FrobeniusModuleCat σ) :
   ModuleCat.linearizationPsi r M.linearization
 
 variable (M : FrobeniusModuleCat σ)
+
+/-- `ψ` is the operator `ψ` of the linearization of `M`, so the general results on
+`ModuleCat.linearizationPsi` apply to it. -/
+theorem psi_eq_linearizationPsi : M.psi r = ModuleCat.linearizationPsi r M.linearization :=
+  (rfl)
 
 /-- `ψ (s • F m) = r s • m`. -/
 @[simp]

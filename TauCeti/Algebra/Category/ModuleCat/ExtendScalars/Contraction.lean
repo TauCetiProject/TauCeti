@@ -72,6 +72,7 @@ variable {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S] {f : R →+* 
 
 /-- Two `R`-linear maps out of the restriction of scalars of an extension of scalars
 `S ⊗_{R,f} M` agree when they agree on pure tensors. -/
+@[ext]
 theorem restrictScalars_extendScalars_hom_ext {M X : ModuleCat.{max v u₂} R}
     {α β : (restrictScalars f).obj ((extendScalars f).obj M) ⟶ X}
     (h : ∀ (s : S) (m : M), α (s ⊗ₜ[R,f] m) = β (s ⊗ₜ[R,f] m)) : α = β := by
