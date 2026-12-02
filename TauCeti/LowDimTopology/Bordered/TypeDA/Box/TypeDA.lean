@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
 import TauCeti.Data.Fin.Crossing
+import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
 # The box tensor product of two type `DA` bimodules
@@ -447,30 +448,8 @@ theorem boxTypeDACoeff_eq_zero_of_mul_lt (hdB : IsUngradedDGAlgebra dB) {K L : �
   swap
   · rfl
   -- Some block of the cut carries no operation of `Q`: it is decreasing or of length `≥ L`.
-  obtain ⟨t, ht⟩ : ∃ t : Fin k, Q.blockMatrix c (x t.castSucc) (x t.succ) = 0 := by
-    by_contra hne
-    push Not at hne
-    have hstep (t : Fin k) :
-        (x t.castSucc : ℕ) ≤ x t.succ ∧ (x t.succ : ℕ) < x t.castSucc + L := by
-      have hle : (x t.castSucc : ℕ) ≤ x t.succ := by
-        by_contra hlt
-        exact hne t (Q.blockMatrix_apply_of_lt c (Fin.lt_def.mpr (not_le.mp hlt)))
-      refine ⟨hle, ?_⟩
-      by_contra hge
-      exact hne t (by rw [Q.blockMatrix_apply_of_le c hle, hL _ (by omega), zero_apply])
-    -- Along such a cut the endpoint after `t` blocks is at most `t * L`.
-    have hbound (t : Fin (k + 1)) : (x t : ℕ) ≤ t * L := by
-      induction t using Fin.induction with
-      | zero => simp [hx.1]
-      | succ t ih =>
-        have := hstep t
-        rw [Fin.val_succ, add_mul, one_mul]
-        rw [Fin.val_castSucc] at ih
-        omega
-    have hlast := hbound (Fin.last k)
-    rw [hx.2.1, Fin.val_last, Fin.val_last] at hlast
-    have : k * L ≤ K * L := Nat.mul_le_mul_right L (Finset.mem_range.mp hk).le
-    omega
+  obtain ⟨t, ht⟩ := Q.exists_blockMatrix_apply_eq_zero hL c hx.1 hx.2.1
+    ((Nat.mul_le_mul_right L (Finset.mem_range.mp hk).le).trans_lt hn)
   rw [(P.coeff k).map_coord_zero t (by rw [ht, Matrix.zero_apply]), Matrix.zero_apply]
 
 /-- The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do, so that
@@ -611,11 +590,14 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
       N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
         (P.exists_forall_ge_boxModule_act_eq_zero hM hP)) (fun u z y => φ u (y, z)) x z y := by
   -- The identification of the row vectors, `ψ ↦ fun u (y, z) => ψ u z y`; `he` and `he'` unfold
-  -- it and its inverse by definition.
-  let e : (X → Z → Y → M) ≃ₗ[R] X → Y × Z → M := LinearEquiv.piCongrRight fun _ =>
-    (LinearEquiv.curry R M Z Y).symm.trans (LinearEquiv.funCongrLeft R M (Equiv.prodComm Y Z))
-  have he (ψ : X → Z → Y → M) (u : X) (p : Y × Z) : e ψ u p = ψ u p.2 p.1 := rfl
-  have he' (ψ : X → Y × Z → M) : e.symm ψ = fun u z y => ψ u (y, z) := rfl
+  -- it and its inverse.
+  let e : (X → Z → Y → M) ≃ₗ[R] X → Y × Z → M :=
+    LinearEquiv.piCongrRight fun _ => (LinearEquiv.curryProdComm R M Z Y).symm
+  have he (ψ : X → Z → Y → M) (u : X) (p : Y × Z) : e ψ u p = ψ u p.2 p.1 := by
+    simp [e]
+  have he' (ψ : X → Y × Z → M) : e.symm ψ = fun u z y => ψ u (y, z) := by
+    ext
+    simp [e]
   have hact (n : ℕ) : ((P.boxTypeDA Q hdB hP).boxModule hM).matrixAct X n (fun _ => N.coeff) =
       LinearEquiv.arrowCongr e e ((Q.typeABoxModule (P.boxModule hM)
         (P.exists_forall_ge_boxModule_act_eq_zero hM hP)).matrixAct X n fun _ => N.coeff) := by
@@ -630,10 +612,9 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
   have key : N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) =
       LinearEquiv.arrowCongr e e (N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
         (P.exists_forall_ge_boxModule_act_eq_zero hM hP))) := by
-    simp only [TypeDStructure.typeABoxDifferential_def,
-      UngradedAInfinityRightModule.twistedDifferential_def, UngradedAInfinityRightModule.matrix_act,
-      hact]
-    exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
+    simp only [TypeDStructure.typeABoxDifferential_def]
+    exact UngradedAInfinityRightModule.twistedDifferential_eq_arrowCongr _ _ e
+      (by simpa only [UngradedAInfinityRightModule.matrix_act] using hact)
   rw [key, LinearEquiv.arrowCongr_apply, he, he']
 
 /-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C`
