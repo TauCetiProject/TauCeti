@@ -162,7 +162,7 @@ theorem periodInvariantsCompBaseChange_injective [Field E] [CommRing E'] [Algebr
 
 /-- Surjectivity of `E' ⊗[E] D_B(ρ) →ₗ[E'] D_B(ρ.comp φ)` for `B` regular over `G'` and `ρ`
 having surjective comparison map. -/
-theorem periodInvariantsCompBaseChange_surjective [CommRing E] [Field E'] [Algebra E E']
+theorem periodInvariantsCompBaseChange_surjective [CommSemiring E] [Field E'] [Algebra E E']
     [Algebra E B] [Algebra E' B] [IsScalarTower E E' B] [SMulCommClass F E B] [SMulCommClass G E B]
     [SMulCommClass F E' B] [SMulCommClass G' E' B] (h' : TauCeti.IsRegularPeriodRing F E' G' B)
     (hsurj : Function.Surjective (ρ.periodComparison B E)) :
