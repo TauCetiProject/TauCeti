@@ -140,13 +140,8 @@ noncomputable def symplecticFormQuotKer (hB : B.IsAlt) :
     | H v => exact hB.self_eq_zero v
   { toBilinForm := hB.isRefl.liftQ₂ B (LinearMap.ker B) le_rfl
     isAlt := hAlt
-    nondegenerate := by
-      refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft hAlt.isRefl).mpr fun x hx => ?_
-      induction x using Submodule.Quotient.induction_on with
-      | H v =>
-        rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
-        ext w
-        exact hx (Submodule.Quotient.mk w) }
+    nondegenerate := (LinearMap.IsRefl.nondegenerate_iff_separatingLeft hAlt.isRefl).mpr
+      hB.isRefl.separatingLeft_liftQ₂_ker }
 
 /-- The defining formula `[v], [w] ↦ B v w` of the symplectic form on `V ⧸ ker B`. -/
 @[simp]

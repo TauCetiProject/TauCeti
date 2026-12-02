@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.Quotient.Bilinear
 
 /-!
 # Form-preserving equivalences and the quotient by the kernel
@@ -14,7 +15,9 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 Let `B : V →ₗ[R] V →ₗ[R] P` and `B' : W →ₗ[R] W →ₗ[R] P` be bilinear maps with values in the same
 module, and `e : V ≃ₗ[R] W` a linear equivalence with `B' (e v) (e w) = B v w`. Then `e` carries
 the kernel of `B`, the vectors pairing to zero with everything, onto the kernel of `B'`, and so
-descends to a linear equivalence `V ⧸ ker B ≃ W ⧸ ker B'`, `[v] ↦ [e v]`.
+descends to a linear equivalence `V ⧸ ker B ≃ W ⧸ ker B'`, `[v] ↦ [e v]`. A reflexive
+sesquilinear map descends to the quotient by its kernel, and the descended map has trivial left
+kernel.
 
 ## Main definitions
 
@@ -26,6 +29,8 @@ descends to a linear equivalence `V ⧸ ker B ≃ W ⧸ ker B'`, `[v] ↦ [e v]`
 * `LinearMap.BilinMap.apply_mem_ker_iff`: `e v` lies in the kernel of `B'` exactly when `v` lies
   in the kernel of `B`.
 * `LinearMap.BilinMap.map_ker_eq_ker`: `e` carries the kernel of `B` onto the kernel of `B'`.
+* `LinearMap.IsRefl.separatingLeft_liftQ₂_ker`: a reflexive sesquilinear map descended to the
+  quotient by its kernel is left-separating.
 -/
 
 public section
@@ -71,3 +76,20 @@ theorem quotKerCongr_symm_mk (e : V ≃ₗ[R] W) (he : ∀ v w, B' (e v) (e w) =
   (rfl)
 
 end LinearMap.BilinMap
+
+namespace LinearMap.IsRefl
+
+variable {R S M P : Type*} [CommRing R] [CommRing S] [AddCommGroup M] [Module R M]
+  [AddCommGroup P] [Module S P] {I₁ I₂ : R →+* S} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] P}
+
+/-- A reflexive sesquilinear map descended to the quotient by its kernel, `[x], [y] ↦ B x y`, has
+trivial left kernel. -/
+theorem separatingLeft_liftQ₂_ker (hB : B.IsRefl) :
+    (hB.liftQ₂ B (LinearMap.ker B) le_rfl).SeparatingLeft := by
+  intro x hx
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
+  ext y
+  exact hx (Submodule.Quotient.mk y)
+
+end LinearMap.IsRefl

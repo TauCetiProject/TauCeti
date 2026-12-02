@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 
@@ -361,12 +362,8 @@ theorem polarQuotientBilin_mk (Q : QuadraticMap R M P) (x y : M) :
 
 /-- The polar form on the quotient by the polar kernel has trivial left kernel. -/
 theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
-    (polarQuotientBilin Q).SeparatingLeft := by
-  intro x hx
-  induction x using Submodule.Quotient.induction_on with | H x => ?_
-  rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
-  ext y
-  simpa using hx (Submodule.Quotient.mk y)
+    (polarQuotientBilin Q).SeparatingLeft :=
+  (isRefl_polarBilin Q).separatingLeft_liftQ₂_ker
 
 /-- The polar form on the quotient by the polar kernel is reflexive. -/
 theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl := by
