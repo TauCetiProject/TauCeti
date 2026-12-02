@@ -244,8 +244,8 @@ theorem add_ne_zero_of_norm_lt {E : Type*} [SeminormedAddGroup E] {a z : E} (h :
     z + a ≠ 0 :=
   fun h' ↦ h.ne' (by rw [eq_neg_of_add_eq_zero_left h', norm_neg])
 
-/-- If `n • y = x`, then `‖x‖ / n ≤ ‖y‖`: a point is at least `1 / n` times as long as any point
-of which it is the `n`-th multiple. For `n = 0` both sides degenerate to `0 ≤ ‖y‖`. -/
+/-- If `n • y = x`, then `‖x‖ / n ≤ ‖y‖`: a point `y` is at least `1 / n` times as long as its
+multiple `n • y`. For `n = 0` both sides degenerate to `0 ≤ ‖y‖`. -/
 theorem norm_div_le_of_nsmul_eq {E : Type*} [SeminormedAddGroup E] {n : ℕ} {x y : E}
     (h : n • y = x) : ‖x‖ / n ≤ ‖y‖ := by
   rcases eq_or_ne n 0 with rfl | hn
