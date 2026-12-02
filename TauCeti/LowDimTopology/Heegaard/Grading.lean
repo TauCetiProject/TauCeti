@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
-public import TauCeti.Algebra.Module.GradedModule.MonomialFinsupp
+public import TauCeti.Algebra.Module.GradedModule.Monomial.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 import Mathlib.Tactic.Linarith
