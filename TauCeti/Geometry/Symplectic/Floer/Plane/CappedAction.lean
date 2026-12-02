@@ -493,6 +493,45 @@ theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
     hω.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
 
+/-- **The energy bound for a PSS plane with bounded end action.** Under the hypotheses of
+`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`, for
+structures `J(z, x)` tamed by `ω`, if the limiting capped end action `a` satisfies `ε a ≤ A`, then
+the energy of `u` is at most `A + B`, which is nonnegative. -/
+theorem nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
+        (𝓝 a))
+    (hA : p.endSign * a ≤ A) :
+    0 ≤ A + B ∧ ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
+        ENNReal.ofReal (A + B) := by
+  have h := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
+    (fun z ↦ hJt z _) hfl ha
+  exact ⟨by linarith, (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hu
+    (fun z ↦ hJt z _) hfl ha).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
+
+/-- For a period-one `C¹` Hamiltonian `H`, the Hamiltonian vector field `X_{K_z(w)}` of each
+component of the perturbation of a PSS plane is continuous into the tangent bundle, jointly in the
+point `z` of the plane and the target point. This is the continuity that the integrability of the
+energy density of a PSS plane needs. -/
+theorem continuous_hamiltonianVectorField_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℂ) :
+    Continuous fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
+      (fun y ↦ p.perturbation H (Complex.equivRealProdCLM.symm q.1) y w) q.2⟩ :
+        TangentBundle I M) :=
+  (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp)
+    (by simpa using contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous
+
 end IsNondegenerate
 
 end SmoothTwoForm

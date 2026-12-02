@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Probability.Renewal.Measure
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Convolution with a measure on the half-line and the renewal equation
@@ -26,7 +28,9 @@ interval `[0, t]` and measures that are finite on each such interval: measurabil
 bound `|(h ∗ μ) t| ≤ C · μ [0, T]` for `t ≤ T` when `|h| ≤ C` on `[0, T]`, linearity in `h` and in
 the measure, and the associativity `(h ∗ μ) ∗ ν = h ∗ (μ ∗ ν)`. When the renewal measure
 `U = ∑ n, F^{∗n}` of `F` is finite on `[0, T]`, the series `∑ n, (h ∗ F^{∗n}) t` converges
-absolutely, uniformly for `t ∈ [0, T]`, and its sum is `(h ∗ U) t`.
+absolutely, uniformly for `t ∈ [0, T]`, and its sum is `(h ∗ U) t`. Against `c` times Lebesgue
+measure on the half-line the convolution is `c ∫₀ᵗ h` for every `h`, and it converges to
+`c ∫₀^∞ h` when `h` is integrable on the half-line.
 
 The second part solves the renewal equation. If the renewal measure of `F` is locally finite,
 which holds for a probability measure `F` with `F {0} < 1`
@@ -52,6 +56,9 @@ renewal-limit coefficients. For `u ≤ t`, the window is `(t - u, t]`; for `t < 
 * `TauCeti.Probability.measurable_renewalConv` — measurability in time.
 * `TauCeti.Probability.abs_renewalConv_le` — the bound by the mass of `[0, T]`.
 * `TauCeti.Probability.renewalConv_renewalConv` — associativity `(h ∗ μ) ∗ ν = h ∗ (μ ∗ ν)`.
+* `TauCeti.Probability.renewalConv_smul_nnvolume`,
+  `TauCeti.Probability.tendsto_renewalConv_smul_nnvolume` — convolution with `c` times
+  Lebesgue measure on the half-line is `c ∫₀ᵗ h`, with limit `c ∫₀^∞ h` for integrable `h`.
 * `TauCeti.Probability.tendstoUniformlyOn_sum_renewalConv_convolutionPower` — uniform convergence
   of `∑ n, h ∗ F^{∗n}` on `[0, T]`, and `TauCeti.Probability.renewalConv_renewalMeasure`,
   identifying its sum with `h ∗ U`.
@@ -147,6 +154,46 @@ theorem renewalConv_dirac_zero (h : ℝ≥0 → ℝ) (t : ℝ≥0) :
 theorem renewalConv_const (c : ℝ) (μ : Measure ℝ≥0) (t : ℝ≥0) :
     renewalConv (fun _ ↦ c) μ t = μ.real (Iic t) * c := by
   simp [renewalConv_def]
+
+/-! ### Convolution with Lebesgue measure on the half-line -/
+
+/-- Convolution with `c` times Lebesgue measure on the half-line is `c ∫₀ᵗ h`, written as an
+interval integral on the real line. The identity holds for every `h`, with no measurability or
+integrability hypothesis. -/
+theorem renewalConv_smul_nnvolume (c : ℝ≥0∞) (h : ℝ≥0 → ℝ) (t : ℝ≥0) :
+    renewalConv h (c • nnvolume) t = c.toReal * ∫ x in (0 : ℝ)..t, h x.toNNReal := by
+  have he : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
+    NNReal.isEmbedding_coe.measurableEmbedding (NNReal.range_coe ▸ measurableSet_Ici)
+  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Iic (t : ℝ) = Iic t := by
+    ext s
+    simp
+  -- Transfer the integral to the real line and reflect `[0, t]` about its midpoint.
+  have hint : ∫ s in Iic t, h (t - s) ∂nnvolume = ∫ x in (0 : ℝ)..t, h x.toNNReal := by
+    calc ∫ s in Iic t, h (t - s) ∂nnvolume
+        = ∫ s in ((↑) : ℝ≥0 → ℝ) ⁻¹' Iic (t : ℝ), h (t - (s : ℝ).toNNReal) ∂nnvolume := by
+          simp only [hpre, Real.toNNReal_coe]
+      _ = ∫ x in Icc 0 (t : ℝ), h (t - x.toNNReal) := by
+          rw [← he.setIntegral_map (fun x ↦ h (t - x.toNNReal)), map_coe_nnvolume,
+            Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ici]
+      _ = ∫ x in (0 : ℝ)..t, h (t - x).toNNReal := by
+          rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le t.coe_nonneg]
+          refine intervalIntegral.integral_congr fun x hx ↦ ?_
+          rw [uIcc_of_le t.coe_nonneg] at hx
+          simp only [NNReal.sub_def, Real.coe_toNNReal x hx.1]
+      _ = ∫ x in (0 : ℝ)..t, h x.toNNReal := by
+          simp [intervalIntegral.integral_comp_sub_left (fun x ↦ h x.toNNReal) (t : ℝ)]
+  rw [renewalConv_def, Measure.restrict_smul, integral_smul_measure, hint, smul_eq_mul]
+
+/-- Convolution with `c` times Lebesgue measure on the half-line converges to `c ∫₀^∞ h`
+whenever `h` is integrable on the half-line. Neither monotonicity nor a sign of `h` is
+needed. -/
+theorem tendsto_renewalConv_smul_nnvolume (c : ℝ≥0∞) {h : ℝ≥0 → ℝ}
+    (hint : IntegrableOn (fun x : ℝ ↦ h x.toNNReal) (Ioi 0)) :
+    Tendsto (renewalConv h (c • nnvolume)) atTop
+      (𝓝 (c.toReal * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
+  rw [funext (renewalConv_smul_nnvolume c h)]
+  exact (intervalIntegral_tendsto_integral_Ioi 0 hint
+    (NNReal.tendsto_coe_atTop.2 tendsto_id)).const_mul _
 
 end TauCeti.Probability
 

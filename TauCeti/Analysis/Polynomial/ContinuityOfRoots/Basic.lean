@@ -40,6 +40,8 @@ continuous labelling of the roots; the matching is made separately for each near
   continuity of roots.
 * `Polynomial.Monic.exists_rel_roots_norm_sub_lt`: the multiset form of continuity of roots, the
   root multisets of `f` and `g` being related by `Multiset.Rel` for `‖z - w‖ < ε`.
+* `Polynomial.Monic.eventually_rel_roots_norm_sub_lt`: the same along a filter, for monic
+  polynomials of eventually equal degree whose coefficients converge.
 * `Polynomial.rel_roots_iff_countP_roots_mem_ball`: when the `ε`-discs around the distinct roots of
   `f` are disjoint, the multiset form and the disc form are equivalent.
 * `Polynomial.eventually_exists_C_mul_prod_X_sub_C_norm_sub_lt`: the matching for a family of
@@ -240,6 +242,24 @@ theorem Monic.exists_rel_roots_norm_sub_lt {f : K[X]} (hf : f.Monic) {ε : ℝ} 
   exact ⟨δ, hδ, fun g hg hdeg hcoeff =>
     (hf.rel_roots_iff_exists_prod_X_sub_C hg (IsAlgClosed.splits f) (IsAlgClosed.splits g)).2
       (h g hg hdeg hcoeff)⟩
+
+/-- **Continuity of roots along a filter, as multisets.** Let `f` be a monic polynomial and `F x`
+monic polynomials that eventually along a filter `l` have the degree of `f`, with coefficients below
+that degree tending to those of `f` along `l`. Then eventually along `l` the root multisets of `f`
+and `F x` are related by `Multiset.Rel` for the relation `‖z - w‖ < ε`. -/
+theorem Monic.eventually_rel_roots_norm_sub_lt {B : Type*} {l : Filter B} {f : K[X]}
+    {F : B → K[X]} (hf : f.Monic) (hF : ∀ᶠ x in l, (F x).Monic)
+    (hdeg : ∀ᶠ x in l, (F x).natDegree = f.natDegree)
+    (hcoeff : ∀ i < f.natDegree, Tendsto (fun x => (F x).coeff i) l (𝓝 (f.coeff i))) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ x in l, f.roots.Rel (fun z w => ‖z - w‖ < ε) (F x).roots := by
+  obtain ⟨δ, hδ, h⟩ := hf.exists_rel_roots_norm_sub_lt hε
+  have hclose : ∀ᶠ x in l, ∀ i ∈ Finset.range f.natDegree, ‖(F x).coeff i - f.coeff i‖ < δ :=
+    (Finset.eventually_all _).2 fun i hi => by
+      simpa only [dist_eq_norm] using
+        Metric.tendsto_nhds.1 (hcoeff i (Finset.mem_range.1 hi)) δ hδ
+  filter_upwards [hF, hdeg, hclose] with x hx hxd hxc
+  exact h _ hx hxd fun i hi => hxc i (Finset.mem_range.2 hi)
 
 /-- **Continuity of roots in a family.** Let `F x` be polynomials of degree `d`, near `x₀`, whose
 coefficients of index at most `d` are continuous at `x₀`. Then for `x` near `x₀` the roots of

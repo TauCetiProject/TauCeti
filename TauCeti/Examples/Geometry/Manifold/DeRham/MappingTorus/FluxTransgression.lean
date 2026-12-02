@@ -46,6 +46,20 @@ def dx : SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) T2 ℝ 1 :=
 def dy : SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) T2 ℝ 1 :=
   SmoothForm.mpullback Prod.snd contMDiff_snd (AddCircle.timeForm 1)
 
+/-- The coordinate one-form `dx` takes a tangent vector of the torus to its first coordinate. -/
+@[simp]
+theorem dx_apply (x : T2) (v : Fin 1 → TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x) :
+    dx.val x v = (v 0).1 := by
+  rw [dx, SmoothForm.mpullback_fst_apply, AddCircle.timeForm_apply,
+    Manifold.tangentSpaceProdEquiv_apply]
+
+/-- The coordinate one-form `dy` takes a tangent vector of the torus to its second coordinate. -/
+@[simp]
+theorem dy_apply (x : T2) (v : Fin 1 → TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x) :
+    dy.val x v = (v 0).2 := by
+  rw [dy, SmoothForm.mpullback_snd_apply, AddCircle.timeForm_apply,
+    Manifold.tangentSpaceProdEquiv_apply]
+
 /-- The coordinate one-form `dx` is closed. -/
 theorem isClosed_dx : dx.IsClosed :=
   (AddCircle.isClosed_timeForm 1).mpullback _ _

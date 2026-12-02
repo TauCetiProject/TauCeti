@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.CompositionSeries.Semisimplification.Charpoly
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -204,8 +205,7 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fin
 theorem nonempty_equiv_semisimplification_prod_quotient (W : Subrepresentation ρ) :
     Nonempty (ρ.semisimplification.Equiv
       (W.toRepresentation.semisimplification.prod W.quotient.semisimplification)) :=
-  nonempty_equiv_semisimplification_prod_of_exact W.subtype
-    ⟨W.toSubmodule.mkQ, fun g ↦ by ext; rfl⟩ W.subtype_injective W.toSubmodule.mkQ_surjective
-    (by rw [coe_subtype]; exact LinearMap.exact_subtype_mkQ W.toSubmodule)
+  nonempty_equiv_semisimplification_prod_of_exact W.subtype W.mkQ W.subtype_injective
+    W.mkQ_surjective W.exact_subtype_mkQ
 
 end Subrepresentation

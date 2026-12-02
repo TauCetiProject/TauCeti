@@ -41,6 +41,15 @@ cochain degrees, this says:
   line `o_(E_B)^∨` (`TauCeti.ImplicitAtlas.obstructionComplexHomologyZeroIsoCoefficients`), so
   an invertible `k`-module (`TauCeti.ImplicitAtlas.invertible_homology_zero_obstructionComplex`).
 
+The invariant chains in the cochain degrees `n + d - •` are the native shift by `-d` of those in
+the degrees `n - •`, naturally in the pair, through the sign `(-1)^(d (q - d))` in degree `q`
+(`TauCeti.ImplicitAtlas.invariantChainsFunctorReindexIso`). For `n = m_B` this compares the target
+`T_B^q = C_(d + m_B - q)(E_B, E_B ∖ 0; o_(E_B)^∨)^(Γ_B)` of the global obstruction trace with the
+shift `B_B[-d]`. The sign is `+1` in degree `q = d`, and there the comparison is the identity of the
+top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)` through the identifications of `H^d(T_B)` and
+`H^0(B_B)` with it
+(`homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_comp_shiftIso_hom_app`).
+
 All of this holds for the empty set `B = ∅` too, where `E_B = 0`. The canonical identification
 `H^0(B_B) ≅ k` with its generator `[E_B]`, through the ordered pairing of `o_(E_B)` with its dual,
 is not constructed here.
@@ -49,7 +58,8 @@ is not constructed here.
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
   pseudo-holomorphic curves*, Geom. Topol. 20 (2016), 779–1034, Definition 4.2.4 (the obstruction
-  complex) and Section 4.1 (orientation lines).
+  complex), equation (4.2.12) (the reindexing of the trace target `T_B` with the shifted obstruction
+  complex `B_B[-d]`) and Section 4.1 (orientation lines).
 -/
 
 public section
@@ -137,6 +147,20 @@ theorem invariantChainsFunctorObstructionPairHomologyIso_hom (B : Finset A) (n :
           fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)).hom :=
   (rfl)
 
+/-- The inverse identification of the top local homology with the cohomology of the invariant
+chains of the obstruction pair in degree `n - m_B` is the inverse of the inclusion of the invariant
+chains followed by the identification of the homology of an extended complex. -/
+@[reassoc]
+theorem invariantChainsFunctorObstructionPairHomologyIso_inv (B : Finset A) (n : ℤ) {q : ℤ}
+    (hq : n - finrank ℝ ((α : B) → E α) = q) :
+    (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n hq).inv =
+      (Representation.limitComplZeroPairChainsHomologyIso (Representation.externalPi
+          fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)).inv ≫
+        (HomologicalComplex.extendHomologyIso (limit (TopPair.diagonalChainAction
+          (partialVirtualCoefficients ρ k B) (obstructionPair ρ B)))
+            (ComplexShape.embeddingUpIntLE n) hq).inv :=
+  (rfl)
+
 include hΓ in
 /-- **The obstruction complex has cohomology only in degree `0`** (Pardon, Section 4.2): for
 `q ≠ 0`, `H^q(B_B) = 0`. -/
@@ -194,5 +218,35 @@ theorem invertible_homology_zero_obstructionComplex (B : Finset A) :
   have : Module.Invertible k ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _)) :=
     inferInstanceAs (Module.Invertible k (Dual k (k ⊗[ℤ] orientationModule ((α : B) → E α))))
   .congr (obstructionComplexHomologyZeroIsoCoefficients ρ hΓ B).toLinearEquiv.symm
+
+/-- **The reindexing of the invariant chains of the obstruction pair in cohomology.** In the degree
+`q = n' - m_B`, where the invariant chains of the obstruction pair in the cochain degrees `n' - •`
+have their only cohomology, the reindexing followed by the identification of the cohomology of the
+shift (`(homologyFunctor _ (up ℤ) 0).shiftIso`) is `(-1)^(d q')`, `q' = n - m_B`, times the
+identity of the top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)`, through the identifications
+of both cohomologies with it. For `n = m_B`, the obstruction complex `B_B`
+(`obstructionComplex_def`), the sign is `+1`: the comparison `T_B ≅ B_B[-d]` induces the identity
+of the top local homology from `H^d(T_B)` to `H^0(B_B)`. -/
+theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_comp_shiftIso_hom_app
+    (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') {q q' : ℤ}
+    (hq : n' - finrank ℝ ((α : B) → E α) = q)
+    (hq' : n - finrank ℝ ((α : B) → E α) = q') (hqq' : -d + q = q') :
+    HomologicalComplex.homologyMap
+        ((invariantChainsFunctorReindexIso ρ k B d h).hom.app (obstructionPair ρ B)) q ≫
+      ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso (-d) q q' hqq').hom.app
+        _ =
+      (d * q').negOnePow • ((invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n' hq).hom ≫
+        (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n hq').inv) := by
+  rw [homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_app ρ k B d h _
+    (i := finrank ℝ ((α : B) → E α)) hq hq' hqq']
+  congr 1
+  -- Both identifications with the top local homology pass through the same identification of
+  -- the homology of the invariant chains in degree `m_B`, which cancels. The composite of the
+  -- identifications is typed on the extended complexes, which are by definition the values of
+  -- `invariantChainsFunctor` (`invariantChainsFunctor_obj`), so the cancellation is closed by
+  -- `exact` rather than by a rewrite.
+  rw [invariantChainsFunctorObstructionPairHomologyIso_hom_assoc,
+    invariantChainsFunctorObstructionPairHomologyIso_inv]
+  exact congrArg _ (Iso.hom_inv_id_assoc _ _).symm
 
 end TauCeti.ImplicitAtlas
