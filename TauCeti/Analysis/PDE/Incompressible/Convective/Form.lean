@@ -91,8 +91,11 @@ representative. -/
 private theorem weakFDerivVolumeL_apply_apply (v : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) (x : E) :
     weakFDerivVolumeL v x = WeakDerivStep.weakFDeriv _ v x := by
-  rw [weakFDerivVolumeL, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-    LinearIsometryEquiv.coe_toLinearIsometry, coeFn_castLpₗᵢ, WeakDerivStep.weakFDerivL_apply]
+  -- Plain `simp` first rewrites `↑⊤` to `univ` inside the `Lp` types and unfolds the isometric
+  -- cast to a bare `cast`, after which neither `weakFDerivL_apply` nor `coeFn_cast_Lp` matches.
+  simp only [weakFDerivVolumeL, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    coeFn_castLpₗᵢ, WeakDerivStep.weakFDerivL_apply]
 
 /-! The product of an `L⁴` function and an `L²` function lies in `L^s` for `1/s = 1/4 + 1/2`. The
 following instances record the Hölder relations of this exponent, which the convective form and its
@@ -149,7 +152,6 @@ theorem convectiveForm_apply :
 theorem norm_convectiveForm_apply_le :
     ‖convectiveForm F hd u v w‖ ≤ ‖WeakDerivStep.toLpFourL hd u‖ *
       (‖WeakDerivStep.weakFDeriv _ v‖ * ‖WeakDerivStep.toLpFourL hd w‖) := by
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by rw [ENNReal.inv_four_add_inv_four]⟩
   have hu := Lp.memLp (WeakDerivStep.toLpFourL hd u)
   have hV := Lp.memLp_of_restrict_coe_opens_top (WeakDerivStep.weakFDeriv _ v)
   have hw := Lp.memLp (WeakDerivStep.toLpFourL hd w)
@@ -254,9 +256,8 @@ theorem eLpNorm_convectiveForm_comp_le (hu : AEStronglyMeasurable u ν)
       eLpNorm (fun t ↦ WeakDerivStep.toLpFourL hd (u t)) (8 / finrank ℝ E) ν *
         eLpNorm (fun t ↦ WeakDerivStep.toLpFourL hd (v t)) (8 / finrank ℝ E) ν := by
   have : ENNReal.HolderTriple (8 / finrank ℝ E) (8 / finrank ℝ E) (4 / finrank ℝ E) := ⟨by
-    simp only [ENNReal.inv_div (.inl (ENNReal.natCast_ne_top _)) (.inr (OfNat.ofNat_ne_zero _))]
-    rw [← two_mul, ← mul_div_assoc, (by norm_num : (8 : ℝ≥0∞) = 2 * 4),
-      ENNReal.mul_div_mul_left _ _ two_ne_zero ENNReal.ofNat_ne_top]⟩
+    rw [ENNReal.inv_eight_div_natCast, ENNReal.inv_four_div_natCast, ← mul_add,
+      ENNReal.inv_two_add_inv_two, mul_one]⟩
   -- Instance search for the normed structure of this dual space times out, so it is given here.
   let _ : NormedAddCommGroup (StrongDual ℝ (WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=

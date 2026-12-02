@@ -223,11 +223,8 @@ theorem eLpNorm_toLpFourL_comp_le (hd : finrank ℝ E ∈ Icc 2 4) (hu : AEStron
     rw [Real.eNorm_eq_ofReal c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   have hexp : (8 / finrank ℝ E : ℝ≥0∞)⁻¹ =
       ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
-    rw [ENNReal.inv_div (.inl (ENNReal.natCast_ne_top _)) (.inr (by norm_num)), ENNReal.inv_top,
-      mul_zero, zero_add, hθ_def, ENNReal.ofReal_div_of_pos four_pos, ENNReal.ofReal_natCast,
-      ENNReal.ofReal_ofNat, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
-      ← ENNReal.mul_inv (by norm_num) (by norm_num)]
-    norm_num
+    rw [ENNReal.inv_eight_div_natCast, ← hθ_def]
+    simp
   have h := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2)
     (p := 8 / finrank ℝ E) (g := fun t ↦ toLpFourL hd (u t)) hθ hexp
     ((toLpFourL hd).continuous.comp_aestronglyMeasurable hu)

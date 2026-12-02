@@ -58,6 +58,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
   nonzero.
 * `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
+* `ENNReal.inv_four_div_natCast`, `ENNReal.inv_eight_div_natCast`: the reciprocals of the
+  exponents `4 / d` and `8 / d` are `d / 4` and `(d / 4) / 2`.
 * `TauCeti.fact_one_le_four_ennreal`: `1 ≤ 4`, recorded as a `Fact` for use with `Lp` spaces.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
   `L^(p * c)` is `p`, for `c` finite and nonzero.
@@ -310,6 +312,19 @@ theorem ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul {n : ℕ} {d a : ℝ} 
 functions in `L²`. Compare Mathlib's `ENNReal.inv_two_add_inv_two`. -/
 theorem inv_four_add_inv_four : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ = 2⁻¹ := by
   rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
+  norm_num
+
+/-- The reciprocal of the exponent `4 / d` is `d / 4`, written with `ENNReal.ofReal` so that it
+can serve as an interpolation parameter. -/
+theorem inv_four_div_natCast (n : ℕ) : (4 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / 4) := by
+  rw [ENNReal.inv_div (by simp) (by simp), ENNReal.ofReal_div_of_pos four_pos]
+  simp
+
+/-- The reciprocal of the exponent `8 / d` is `(d / 4) / 2`: the interpolation parameter `d / 4`
+times the reciprocal of `2`. -/
+theorem inv_eight_div_natCast (n : ℕ) : (8 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / 4) * 2⁻¹ := by
+  rw [ENNReal.inv_div (by simp) (by simp), ENNReal.ofReal_div_of_pos four_pos]
+  simp [div_eq_mul_inv, mul_assoc, ← ENNReal.mul_inv]
   norm_num
 
 /-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
