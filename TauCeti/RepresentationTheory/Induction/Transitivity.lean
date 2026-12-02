@@ -223,13 +223,12 @@ lemma Rep.conjugateEquiv_indFunctorCompIso_inv (φ : G →* H) (ψ : H →* K) :
   Adjunction.conjugateEquiv_leftAdjointCompIso_inv _ _ _ _
 
 /-- The unit of Mathlib's induction--restriction adjunction is the generator map
-`a ↦ ⟦1 ⊗ₜ a⟧` of the induced representation. Used to turn the abstract adjunction identity
-`unit_conjugateEquiv` into a statement about elements. -/
-private lemma Rep.indResAdjunction_unit_app_hom_apply (φ : G →* H) (A : Rep.{max u w t} k G)
+`a ↦ ⟦1 ⊗ₜ a⟧` of the induced representation. -/
+theorem Rep.indResAdjunction_unit_app_hom_apply (φ : G →* H) (A : Rep.{max u w t} k G)
     (a : A) :
     ((Rep.indResAdjunction.{t} k φ).unit.app A).hom a =
-      Representation.IndV.mk φ A.ρ 1 a :=
-  rfl
+      Representation.IndV.mk φ A.ρ 1 a := by
+  simp [Rep.indResAdjunction, Rep.indResHomEquiv]
 
 /-- The induction-in-stages isomorphism, backwards, on the generator `⟦1 ⊗ₜ a⟧`. This is the
 adjunction identity `unit_conjugateEquiv` read on elements: both units are generator maps and
