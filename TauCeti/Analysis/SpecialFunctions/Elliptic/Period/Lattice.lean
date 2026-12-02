@@ -61,10 +61,8 @@ multiplier order `E.periodLattice.leftOrder` is invariant under coordinate chang
   lattice are those of `E`.
 * `WeierstrassCurve.variableChange_periodLattice`: rescaling naturality of the period
   lattice.
-* `WeierstrassCurve.covolume_periodLattice_eq_abs_im`,
-  `WeierstrassCurve.covolume_variableChange_periodLattice`: the covolume of the period lattice is
-  `|Im (conj ω₁ * ω₂)|` for a period pair spanning it, and a change of variables with scaling factor
-  `u` multiplies it by `‖u‖²`.
+* `WeierstrassCurve.covolume_variableChange_periodLattice`: a change of variables with scaling
+  factor `u` multiplies the covolume of the period lattice by `‖u‖²`.
 * `WeierstrassCurve.leftOrder_variableChange_periodLattice`,
   `WeierstrassCurve.leftOrder_periodLattice_eq_of_j_eq`: coordinate-change and `j`-invariance of
   the complex scalar multiplier order `leftOrder` of a period lattice.
@@ -81,7 +79,7 @@ multiplier order `E.periodLattice.leftOrder` is invariant under coordinate chang
 public noncomputable section
 
 open Complex WeierstrassCurve
-open scoped ComplexConjugate Pointwise
+open scoped Pointwise
 
 /-! ### The period lattice of a complex elliptic curve -/
 
@@ -183,12 +181,6 @@ theorem j_eq_of_periodLattice_eq {L : PeriodPair} (h : E.periodLattice = L.latti
   rw [j_eq, ← Δ_eq_of_periodLattice_eq h, h₄]
   ring
 
-/-- The covolume of the period lattice is `|Im (conj ω₁ * ω₂)|` for every period pair `(ω₁, ω₂)`
-spanning it. -/
-theorem covolume_periodLattice_eq_abs_im {L : PeriodPair} (h : E.periodLattice = L.lattice) :
-    ZLattice.covolume E.periodLattice = |(conj L.ω₁ * L.ω₂).im| := by
-  convert L.covolume_lattice using 2
-
 /-- **Scaling law of the covolume**: a change of variables with scaling factor `u` multiplies the
 covolume of the period lattice by `‖u‖²`. -/
 theorem covolume_variableChange_periodLattice (C : VariableChange ℂ) :
@@ -196,8 +188,9 @@ theorem covolume_variableChange_periodLattice (C : VariableChange ℂ) :
       ‖(C.u : ℂ)‖ ^ 2 * ZLattice.covolume E.periodLattice := by
   have : NeZero (C.u : ℂ) := ⟨C.u.ne_zero⟩
   convert ZLattice.covolume_complex_smul (L := E.periodLattice) (C.u : ℂ) using 2
-  rw [variableChange_periodLattice, Submodule.pointwise_smul_def]
-  rfl
+  -- The image of the period lattice under `z ↦ u * z` is its pointwise rescaling `u • _`.
+  ext z
+  simp [variableChange_periodLattice, Submodule.mem_smul_pointwise_iff_exists]
 
 /-- **Uniformization of a complex elliptic curve by its period lattice**: the points of an elliptic
 curve `E` over `ℂ` are isomorphic as a topological group to `ℂ / E.periodLattice`. -/
