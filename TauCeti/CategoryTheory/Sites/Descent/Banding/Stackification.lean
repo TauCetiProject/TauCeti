@@ -113,18 +113,12 @@ theorem bandCompatible_stackificationMap_iff [G.IsPrestack J] (ψ : F ⟶ G) :
     bandCompatible_iff_of_iso (toStackificationCompStackificationMapIso.{t, v', u'} J ψ)]
   constructor
   · intro h
-    let := h
-    refine ⟨fun U x a ↦ ?_⟩
-    apply (Stackification.Obj.fullyFaithfulToObjFunctor.{t} J G U).autMulEquivOfFullyFaithful
-      ((ψ.app (.mk (op U))).toFunctor.obj x) |>.injective
-    simp only [Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply]
-    exact (StrongTrans.comp_app_mapAut ψ (toStackification.{t, v', u'} J G) _ _ _).symm.trans
-      ((BandCompatible.mapAut_mulEquiv (bF := b)
-        (bG := stackification.{w, v, u, v', u', t} bG) (φ := φ)
-        (η := ψ ≫ toStackification.{t, v', u'} J G) U x a).trans
-        (BandPreserving.mapAut_mulEquiv (bF := bG)
-          (bG := stackification.{w, v, u, v', u', t} bG)
-          (η := toStackification.{t, v', u'} J G) U _ _).symm)
+    have : BandCompatible (φ ≫ 𝟙 B) b (stackification.{w, v, u, v', u', t} bG)
+        (ψ ≫ toStackification.{t, v', u'} J G) := by
+      simpa only [Category.comp_id] using h
+    exact BandCompatible.of_comp_faithful (stackification.{w, v, u, v', u', t} bG)
+      φ (𝟙 B) ψ (toStackification.{t, v', u'} J G)
+      fun U ↦ (Stackification.Obj.fullyFaithfulToObjFunctor.{t} J G U).faithful
   · intro h
     let := h
     simpa only [Category.comp_id] using

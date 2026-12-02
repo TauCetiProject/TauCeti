@@ -66,11 +66,8 @@ theorem BandCompatible.of_comp (φ : A ⟶ B) (η : F ⟶ G) (θ : G ⟶ H)
     have h' := h.trans (bH.autMulEquivOfIso_mulEquiv
       (θ.naturalityObjIso g.op.toLoc z)
       (.ofAdd (φ.hom.app (op V) (A.obj.map g.op a.toAdd))))
-    have hφ : φ.hom.app (op V) (A.obj.map g.op a.toAdd) =
-        B.obj.map g.op (φ.hom.app (op U) a.toAdd) :=
-      ConcreteCategory.congr_hom (φ.hom.naturality g.op) a.toAdd
     simpa only [bH.mapAut_mulEquiv, Cat.Hom.comp_toFunctor, Functor.comp_obj,
-      toAdd_ofAdd, hφ] using h'
+      toAdd_ofAdd, NatTrans.naturality_apply] using h'
 
 variable (bG) in
 /-- Band preservation can be checked after precomposition with a locally essentially surjective

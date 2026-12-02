@@ -309,6 +309,26 @@ lemma BandCompatible.comp (φ : A ⟶ B) (ψ : B ⟶ D) (η : F ⟶ G) (θ : G �
     rfl
 
 open scoped Pseudofunctor.StrongTrans in
+variable {bG : G.AbelianBanding J B} (bH : H.AbelianBanding J D) in
+/-- Compatibility with morphisms of bands is reflected by postcomposition with faithful components:
+if `θ` has faithful components and is compatible with `ψ`, and `η ≫ θ` is compatible with `φ ≫ ψ`,
+then `η` is compatible with `φ`. -/
+lemma BandCompatible.of_comp_faithful (φ : A ⟶ B) (ψ : B ⟶ D) (η : F ⟶ G) (θ : G ⟶ H)
+    (hθ : ∀ U : C, (θ.app (.mk (op U))).toFunctor.Faithful)
+    [BandCompatible ψ bG bH θ] [BandCompatible (φ ≫ ψ) bF bH (η ≫ θ)] :
+    BandCompatible φ bF bG η where
+  mapAut_mulEquiv U x a := by
+    have := hθ U
+    apply Aut.ext
+    apply Iso.ext
+    apply (θ.app (.mk (op U))).toFunctor.map_injective
+    have h := (StrongTrans.comp_app_mapAut η θ _ x (bF.mulEquiv U x a)).symm.trans
+      (BandCompatible.mapAut_mulEquiv (bG := bH) (φ := φ ≫ ψ) (η := η ≫ θ) U x a)
+    -- Evaluating `φ ≫ ψ` on a coefficient is successive evaluation, by definition.
+    exact congr($(h.trans (BandCompatible.mapAut_mulEquiv (bF := bG) (bG := bH) (φ := ψ) (η := θ)
+      U _ (.ofAdd (φ.hom.app (op U) a.toAdd))).symm).asIso.hom)
+
+open scoped Pseudofunctor.StrongTrans in
 variable {bG : G.AbelianBanding J A} {bH : H.AbelianBanding J A} in
 variable (bG) in
 /-- The composite of band-preserving transformations is band-preserving. -/

@@ -139,29 +139,17 @@ private def bandDescentIso {U : C} (z : G.obj (.mk (op U)))
         (η.mem_localImageSieve_iff z j.obj.hom).1 j.property
       have h₁ := map_localBand b η hη hi f₁ (.ofAdd (A.obj.map i.obj.hom.op a.toAdd))
       have h₂ := map_localBand b η hη hj f₂ (.ofAdd (A.obj.map j.obj.hom.op a.toAdd))
-      have ha₁ : A.obj.map f₁.op (A.obj.map i.obj.hom.op a.toAdd) = A.obj.map q.op a.toAdd := by
-        rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, hf₁]
-      have ha₂ : A.obj.map f₂.op (A.obj.map j.obj.hom.op a.toAdd) = A.obj.map q.op a.toAdd := by
-        rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, hf₂]
       have h := localBand_hom_comp b η hη
         (StrongTrans.map_obj_mem_essImage η f₁.op.toLoc hi)
         (StrongTrans.map_obj_mem_essImage η f₂.op.toLoc hj)
         (((G.toDescentData fun i : (η.localImageSieve z).arrows.category ↦ i.obj.hom).obj z).iso
           q f₁ f₂ hf₁ hf₂) (.ofAdd (A.obj.map q.op a.toAdd))
-      simp only [toAdd_ofAdd, ha₁] at h₁
-      simp only [toAdd_ofAdd, ha₂] at h₂
+      rw [toAdd_ofAdd, ← Functor.map_comp_apply, ← op_comp, hf₁] at h₁
+      rw [toAdd_ofAdd, ← Functor.map_comp_apply, ← op_comp, hf₂] at h₂
       have h₁' := congrArg (fun c ↦ c.asIso.hom) h₁
       have h₂' := congrArg (fun c ↦ c.asIso.hom) h₂
       simp only [Functor.mapAut_apply_asIso, Functor.mapIso_hom] at h₁' h₂'
       exact (congrArg (· ≫ _) h₁').trans (h.trans (congrArg (_ ≫ ·) h₂'.symm)))
-
-private lemma bandDescentIso_hom_hom {U : C} (z : G.obj (.mk (op U)))
-    (a : Multiplicative (A.obj.obj (op U))) (i : (η.localImageSieve z).arrows.category) :
-    (bandDescentIso b η hη z a).hom.hom i =
-      (localBand b η hη ((η.mem_localImageSieve_iff z i.obj.hom).1 i.property)
-        (.ofAdd (A.obj.map i.obj.hom.op a.toAdd))).asIso.hom := by
-  dsimp only [bandDescentIso]
-  exact DescentData.isoMk_hom_hom _ _ _
 
 variable [G.IsPrestack J] [η.IsLocallyEssSurj J]
 
@@ -181,10 +169,10 @@ private lemma map_bandAut {U V : C} (z : G.obj (.mk (op U)))
   have h := congrArg (fun t ↦ DescentData.Hom.hom t ⟨Over.mk g, hg⟩)
     ((G.isPrestackFor' (η.localImageSieve z) (η.localImageSieve_mem J z)).fullyFaithful.map_preimage
       (bandDescentIso b η hη z a).hom)
-  simp only [toDescentData_map_hom, bandDescentIso_hom_hom] at h
+  simp only [toDescentData_map_hom, bandDescentIso] at h
   rw [Functor.mapAut_apply_asIso, Functor.mapIso_hom, bandAut,
     Functor.FullyFaithful.preimageIso_hom]
-  exact h
+  exact h.trans (DescentData.isoMk_hom_hom _ _ _)
 
 private lemma bandAut_eq_localBand {U : C} {z : G.obj (.mk (op U))}
     (hz : (η.app (.mk (op U))).toFunctor.essImage z)
@@ -212,6 +200,11 @@ private def bandHom {U : C} (z : G.obj (.mk (op U))) :
   map_mul' a a' := by
     refine IsPrestack.aut_ext (η.localImageSieve_mem J z) fun V g hg ↦ ?_
     simp only [map_mul, map_bandAut b η hη z _ g hg, toAdd_mul, map_add, ofAdd_add]
+
+private lemma bandHom_apply {U : C} (z : G.obj (.mk (op U)))
+    (a : Multiplicative (A.obj.obj (op U))) :
+    bandHom b η hη z a = bandAut b η hη z a :=
+  rfl
 
 omit [G.IsPrestack J] [η.IsLocallyEssSurj J] in
 private lemma localBand_comp {U V W : C} (z : G.obj (.mk (op U)))
@@ -252,7 +245,7 @@ private lemma bandHom_bijective {U : C} (z : G.obj (.mk (op U))) :
     Function.Bijective (bandHom b η hη z) := by
   constructor
   · intro a a' h
-    dsimp only [bandHom, MonoidHom.coe_mk, OneHom.coe_mk] at h
+    rw [bandHom_apply, bandHom_apply] at h
     have hA := (A.isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated
       (η.localImageSieve z) (η.localImageSieve_mem J z)
     apply Multiplicative.toAdd.injective
@@ -266,7 +259,7 @@ private lemma bandHom_bijective {U : C} (z : G.obj (.mk (op U))) :
     have hA := A.isSheaf_obj_comp (forget AddCommGrpCat)
       (η.localImageSieve z) (η.localImageSieve_mem J z)
     refine ⟨.ofAdd (hA.amalgamate s hs), ?_⟩
-    dsimp only [bandHom, MonoidHom.coe_mk, OneHom.coe_mk]
+    rw [bandHom_apply]
     refine IsPrestack.aut_ext (η.localImageSieve_mem J z) ?_
     intro V g hg
     have h := map_bandAut b η hη z (.ofAdd (hA.amalgamate s hs)) g hg
@@ -293,9 +286,7 @@ private lemma mapAut_bandAut {U V : C} (f : V ⟶ U) (z : G.obj (.mk (op U)))
   rw [h₁] at hnat
   have hc := conjugate_localBand b η hη ((η.mem_localImageSieve_iff z (g ≫ f)).1 hgf)
     he c (.ofAdd (A.obj.map (g ≫ f).op a.toAdd))
-  have hA : A.obj.map g.op (A.obj.map f.op a.toAdd) = A.obj.map (g ≫ f).op a.toAdd := by
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
-  simp only [toAdd_ofAdd, hA] at h₂
+  rw [toAdd_ofAdd, ← Functor.map_comp_apply, ← op_comp] at h₂
   exact hnat.trans (hc.trans h₂.symm)
 
 /-- Transport an abelian banding along a fully faithful, locally essentially surjective strong
@@ -304,12 +295,10 @@ def descend : G.AbelianBanding J A where
   mulEquiv U z := MulEquiv.ofBijective (bandHom b η hη z)
     (bandHom_bijective b η hη z)
   mapAut_mulEquiv f z a := by
-    rw [MulEquiv.ofBijective_apply, MulEquiv.ofBijective_apply]
-    dsimp only [bandHom, MonoidHom.coe_mk, OneHom.coe_mk]
+    rw [MulEquiv.ofBijective_apply, MulEquiv.ofBijective_apply, bandHom_apply, bandHom_apply]
     exact mapAut_bandAut b η hη f z a
   autMulEquivOfIso_mulEquiv e a := by
-    rw [MulEquiv.ofBijective_apply, MulEquiv.ofBijective_apply]
-    dsimp only [bandHom, MonoidHom.coe_mk, OneHom.coe_mk]
+    rw [MulEquiv.ofBijective_apply, MulEquiv.ofBijective_apply, bandHom_apply, bandHom_apply]
     exact conjugate_bandAut b η hη e a
 
 /-- On an object in the image, the descended band is the image of the original band. -/
@@ -322,8 +311,7 @@ theorem descend_mulEquiv_obj (U : C) (x : F.obj (.mk (op U)))
     (congrArg (fun t : Multiplicative (A.obj.obj (op U)) ≃* Aut _ ↦ t a)
       (localBand_eq b η hη _ x (Iso.refl _)))
   dsimp only [descend]
-  rw [MulEquiv.ofBijective_apply]
-  dsimp only [bandHom, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [MulEquiv.ofBijective_apply, bandHom_apply]
   simpa only [chart_apply, Aut.autMulEquivOfIso_refl, MulEquiv.refl_apply] using h
 
 /-- The transformation used to descend a banding preserves that banding. -/
