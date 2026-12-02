@@ -116,6 +116,11 @@ def sharedOrRight : ThreeGraph.Sentenceω :=
 abbrev unitStructure (full : Bool) : ThreeGraph.Structure Unit :=
   ⟨fun f => isEmptyElim f, fun _ _ => full⟩
 
+@[simp]
+private theorem relMap_unitStructure (full : Bool) {n : ℕ} (r : ThreeGraph.Relations n)
+    (xs : Fin n → Unit) : (unitStructure full).RelMap r xs ↔ full = true :=
+  Iff.rfl
+
 private theorem isUniversal_sharedOrRight : sharedOrRight.IsUniversal := by
   simp [sharedOrRight, BoundedFormulaInf.IsUniversal]
 
@@ -133,9 +138,8 @@ private theorem relationsIn_inter_subset :
   have hL' : r = ⟨2, leftRel⟩ ∨ r = ⟨2, sharedRel⟩ := by simpa [fullAndLeftEdge] using hL
   have hR' : r = ⟨2, rightRel⟩ ∨ r = ⟨2, sharedRel⟩ := by simpa [sharedOrRight] using hR
   rcases hL' with rfl | rfl
-  · rcases hR' with h | h
-    · exact False.elim (Sum.inl_ne_inr (Sum.inr.inj (eq_of_heq (Sigma.mk.inj h).2)))
-    · exact False.elim (Sum.inl_ne_inr (eq_of_heq (Sigma.mk.inj h).2).symm)
+  · -- `leftRel` has different constructors from `rightRel` and `sharedRel`, so `cases` refutes `h`.
+    rcases hR' with h | h <;> cases h
   · exact Set.mem_singleton _
 
 /-- Malitz interpolation of `fullAndLeftEdge ⊨ sharedOrRight` yields a universal interpolant that
@@ -155,14 +159,13 @@ theorem exists_isUniversal_interpolant :
     refine Sentenceω.entails_iff.1 h₁ Unit ?_
     simp only [fullAndLeftEdge, SentenceInf.realize_def, FormulaInf.realize_def,
       BoundedFormulaInf.realize_inf, BoundedFormulaInf.realize_all, BoundedFormulaInf.realize_ex,
-      BoundedFormulaInf.realize_rel]
-    exact ⟨fun _ _ => rfl, (), (), rfl⟩
+      BoundedFormulaInf.realize_rel, relMap_unitStructure]
+    exact ⟨fun _ _ => trivial, (), (), trivial⟩
   · let := unitStructure false
     have h := Sentenceω.entails_iff.1 h₂ Unit hθ
-    simp only [sharedOrRight, SentenceInf.realize_def, FormulaInf.realize_def,
+    simp [sharedOrRight, SentenceInf.realize_def, FormulaInf.realize_def,
       BoundedFormulaInf.realize_sup, BoundedFormulaInf.realize_all,
       BoundedFormulaInf.realize_rel] at h
-    exact Bool.false_ne_true ((h () ()).elim id id)
 
 -- The antecedent is not universal, so it is not itself a Malitz interpolant.
 example : ¬fullAndLeftEdge.IsUniversal := by
@@ -174,13 +177,16 @@ example : ¬fullAndLeftEdge.IsUniversal := by
 def hasEdge : Language.graph.Sentenceω :=
   BoundedFormulaInf.ex (BoundedFormulaInf.ex (.rel Language.adj ![&0, &1]))
 
+-- `G.structure` interprets `adj` at a pair as `G.Adj` of its entries, by definition.
+private theorem relMap_adj_structure {V : Type*} (G : SimpleGraph V) (xs : Fin 2 → V) :
+    G.structure.RelMap Language.adj xs ↔ G.Adj (xs 0) (xs 1) :=
+  Iff.rfl
+
 private theorem realize_hasEdge_iff {V : Type*} (G : SimpleGraph V) :
     @SentenceInf.Realize _ ℕ hasEdge V G.structure ↔ ∃ x y, G.Adj x y := by
   let := G.structure
-  simp only [hasEdge, SentenceInf.realize_def, FormulaInf.realize_def,
-    BoundedFormulaInf.realize_ex, BoundedFormulaInf.realize_rel]
-  -- `G.structure` interprets `adj` at a pair as `G.Adj` of its entries, by definition.
-  rfl
+  simp [hasEdge, SentenceInf.realize_def, FormulaInf.realize_def,
+    BoundedFormulaInf.realize_ex, BoundedFormulaInf.realize_rel, relMap_adj_structure, Fin.snoc]
 
 -- The edgeless graph on `Unit` embeds in the complete graph on `Bool`.
 private def unitEmbedding :
@@ -192,7 +198,7 @@ private def unitEmbedding :
     inj' := fun _ _ _ => rfl
     map_fun' := fun f => isEmptyElim f
     map_rel' := fun
-      | .adj, _ => iff_of_false (⊤ : SimpleGraph Bool).irrefl (⊥ : SimpleGraph Unit).irrefl }
+      | .adj, _ => by simp [relMap_adj_structure] }
 
 /-- The sentence `∃ x y, adj(x, y)` entails itself and is not universal, and no universal sentence
 lies between it and itself: the hypothesis of `malitz_interpolation` that the consequent is
