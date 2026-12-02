@@ -95,11 +95,35 @@ so that the same basis can be used to take its system matrix. -/
 
 @[simp] theorem ofSystemMatrix_carrier : (ofSystemMatrix σ d A).carrier = P := (rfl)
 
+/-- The linearization of a matrix system is the linear map of its inverse matrix. -/
+@[simp] theorem ofSystemMatrix_linearization_hom_hom :
+    letI := σ.toAlgebra
+    let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+    (ofSystemMatrix σ d A).linearization.hom.hom = ((A⁻¹).val).toLin dσ d := by
+  let := σ.toAlgebra
+  let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+  -- The carrier is P; the module isomorphism wraps the matrix equivalence's forward map.
+  apply LinearMap.ext
+  exact Matrix.toLinOfInv_apply dσ d A.inv_val A.val_inv
+
+/-- The inverse linearization of a matrix system is the linear map of its system matrix. -/
+@[simp] theorem ofSystemMatrix_linearization_inv_hom :
+    letI := σ.toAlgebra
+    let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+    (ofSystemMatrix σ d A).linearization.inv.hom = A.val.toLin d dσ := by
+  let := σ.toAlgebra
+  let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+  -- The carrier is P; the inverse module isomorphism wraps the inverse matrix equivalence.
+  apply LinearMap.ext
+  exact Matrix.toLinOfInv_symm_apply dσ d A.inv_val A.val_inv
+
 /-- Reading the system constructed from a matrix in its prescribed basis recovers the matrix. -/
 @[simp] theorem systemMatrix_ofSystemMatrix : (ofSystemMatrix σ d A).systemMatrix d = A := by
   let := σ.toAlgebra
   let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
   apply Units.ext
+  rw [coe_systemMatrix (ofSystemMatrix σ d A) d,
+    ofSystemMatrix_linearization_inv_hom σ d A]
   exact LinearMap.toMatrix_toLin d dσ A.val
 
 end OfSystemMatrix
@@ -112,6 +136,8 @@ end OfSystemMatrix
     exact congrArg (FrobeniusModuleCat.mk M.carrier) this
   apply Iso.ext
   apply ModuleCat.hom_injective
+  rw [ofSystemMatrix_linearization_hom_hom σ b (M.systemMatrix b),
+    coe_systemMatrix_inv]
   exact Matrix.toLin_toMatrix bσ b M.linearization.hom.hom
 
 variable {M} {N : FrobeniusModuleCat σ} (c : Basis κ R N.carrier)

@@ -154,10 +154,12 @@ def realizationIso (M : FrobeniusModuleCat σ) {n : ℕ} (b : Basis (Fin n) R M.
   let d : Basis (Fin n) R ((realization σ).obj X).carrier := Pi.basisFun R _
   refine isoMk ((d.equiv b (Equiv.refl _)).toModuleIso)
     ((map_comp_linearization_hom_iff_toMatrix d b _).mpr ?_)
-  have he : LinearMap.toMatrix d b (d.equiv b (Equiv.refl _)).toModuleIso.hom.hom = 1 :=
-    LinearMap.toMatrix_basis_equiv b d
+  have he : LinearMap.toMatrix d b (d.equiv b (Equiv.refl _)).toModuleIso.hom.hom = 1 := by
+    simpa only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom] using
+      LinearMap.toMatrix_basis_equiv b d
   rw [he, Matrix.map_one _ (map_zero σ) (map_one σ), Matrix.one_mul, Matrix.mul_one]
-  exact congrArg Units.val (systemMatrix_ofSystemMatrix σ d (M.systemMatrix b))
+  -- Realization's object is X.toFrobeniusModule, with d its standard coordinate basis.
+  exact congrArg Units.val (systemMatrix_toFrobeniusModule X)
 
 @[simp] theorem realizationIso_hom_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
     (b : Basis (Fin n) R M.carrier) :
@@ -192,7 +194,7 @@ def finiteDimensionalEquivalence {K : Type u} [Field K] (σ : K →+* K) :
       (and_iff_left (inferInstance : Module.Free K M.carrier)))))
 
 /-- Forgetting the dimension condition after the equivalence gives the realization functor. -/
-def finiteDimensionalEquivalenceCompιIso {K : Type u} [Field K] (σ : K →+* K) :
+def finiteDimensionalEquivalence.functorCompιIso {K : Type u} [Field K] (σ : K →+* K) :
     (finiteDimensionalEquivalence σ).functor ⋙
       ObjectProperty.ι (fun M : FrobeniusModuleCat σ ↦ Module.Finite K M.carrier) ≅
         realization σ := Iso.refl _
