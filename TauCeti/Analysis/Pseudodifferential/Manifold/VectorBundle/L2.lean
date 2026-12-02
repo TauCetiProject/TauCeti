@@ -273,6 +273,27 @@ theorem sectionChartSobolevRealization_toLp
     sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ (by linarith),
     sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
 
+/-- **The realization on smoother sections.** For a classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m ≥ 0`, `m ≤ r` and `0 ≤ q ≤ r - m`, the realization of `P` sends the
+image in `L²(E, μ)` of `x ∈ H^r(M; E) ⊆ H^m(M; E)` to the image in `L²(F, μ)` of the extension
+`H^r(M; E) → H^q(M; F)` of `P` at `x`. -/
+theorem sectionChartSobolevRealization_apply_sectionChartSobolevInclusion
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {r q : ℝ} (hmr : m ≤ r) (hq : 0 ≤ q)
+    (hqr : q ≤ r - m)
+    {y : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).domain}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b r}
+    (hx : sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm
+      (sectionChartSobolevInclusion he ψ t ρ hρ b hmr x) = y) :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm y =
+      sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hq
+        (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P r q x) := by
+  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hx,
+    sectionChartSobolevToLpSection_apply, ← ContinuousLinearMap.comp_apply
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0),
+    sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem hP hψ hρψ hmr hq
+      (by rw [sub_self]) hqr, ContinuousLinearMap.comp_apply]
+
 /-- The domain `H^m(M; E)` of the realization is dense in `L²(E, μ)`: it contains the smooth
 sections. -/
 theorem dense_domain_sectionChartSobolevRealization :
@@ -594,12 +615,9 @@ theorem sectionChartSobolevRealization_comp_apply
   have hPx : sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm'
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P r m' x) =
         sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
-          ⟨f, hf⟩ := by
-    rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
-      (y := ⟨f, hf⟩) hxm, sectionChartSobolevToLpSection_apply]
-    congr 1
-    exact (DFunLike.congr_fun (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
-      hP hψ hρψ hmr' hm' (by simp) (by linarith)) x).symm
+          ⟨f, hf⟩ :=
+    (sectionChartSobolevRealization_apply_sectionChartSobolevInclusion hμ he ψ t ρ hρ b hψ hρψ he' φ
+      t' χ hχ b' hφ hχφ P hm hP hmr' hm' (by linarith) (y := ⟨f, hf⟩) hxm).symm
   have hPf : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
       ⟨f, hf⟩ ∈ (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ
         hσϑ Q hm').domain := by
