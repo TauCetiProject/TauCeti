@@ -55,8 +55,9 @@ the fibre class this gives `⟨v ⌣ [dt], y⟩ = 1`. Against the class `[ℝ / 
 are isotropic (`TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross`,
 `TopCat.singularCupPairing_fst_snd_fst_snd_addCircle_singularHomologyCross`). So `pr₂^* v` and `t`
 form a hyperbolic pair of that pairing, the input of
-`LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`. That `y`
-is the fundamental class of the mapping torus is not proved here.
+`LinearMap.BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`. When the
+mapping torus is homeomorphic to a closed oriented manifold, `y` can be taken to be its fundamental
+class up to sign (`TauCeti.AlgebraicTopology.Singular.MappingTorus.FundamentalClass`).
 
 ## Main results
 
