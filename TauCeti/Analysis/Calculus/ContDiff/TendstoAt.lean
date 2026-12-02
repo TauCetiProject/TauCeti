@@ -337,4 +337,18 @@ theorem TendstoContDiffAt.comp_prodMk_of_contDiffOn {W : Type*} [NormedAddCommGr
     (hcomp.mono fun _ hq ↦ contDiffAt_id.prodMk hq) hg.contDiffAt
     (contDiffAt_id.prodMk (h₀x.comp x hrx))
 
+/-- Precomposing with a fixed `C^n` map into an open set preserves locally uniform convergence
+of the derivatives through order `n`. -/
+theorem tendstoLocallyUniformly_iteratedFDeriv_comp
+    {s : Set F} (hs : IsOpen s) {f : ι → F → G} {f₀ : F → G} {g : E → F}
+    (hf : ∀ i, ContDiffOn 𝕜 n (f i) s) (hf₀ : ContDiffOn 𝕜 n f₀ s)
+    (hg : ContDiff 𝕜 n g) (hgs : MapsTo g univ s)
+    (hconv : ∀ k : ℕ, (k : ℕ∞) ≤ n → TendstoLocallyUniformlyOn
+      (fun i ↦ iteratedFDeriv 𝕜 k (f i)) (iteratedFDeriv 𝕜 k f₀) l s) :
+    ∀ k : ℕ, (k : ℕ∞) ≤ n → TendstoLocallyUniformly
+      (fun i ↦ iteratedFDeriv 𝕜 k (f i ∘ g)) (iteratedFDeriv 𝕜 k (f₀ ∘ g)) l := fun k hk ↦
+  tendstoLocallyUniformlyOn_univ.1
+    (tendstoLocallyUniformlyOn_iteratedFDeriv_comp hs isOpen_univ hgs
+      (Eventually.of_forall hf) hf₀ hg.contDiffOn hconv k hk)
+
 end TauCeti
