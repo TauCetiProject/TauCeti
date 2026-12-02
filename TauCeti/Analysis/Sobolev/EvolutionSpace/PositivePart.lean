@@ -195,18 +195,18 @@ theorem HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual (hk : 0 ≤ k) (h
     hWc.measure_lt_top
   obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
   set g : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
-  set k : ℕ → E → StrongDual ℝ V := fun n ↦
+  set g' : ℕ → E → StrongDual ℝ V := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U'
   -- Each mollified family satisfies the chain rule classically on `W`.
   have hweak (n : ℕ) : HasWeakLineDerivOn μ W (fun y ↦ ‖Lp.posPartAbove hk (ι (g n y))‖ ^ 2)
-      (fun y ↦ 2 * k n y (P (g n y))) v :=
+      (fun y ↦ 2 * g' n y (P (g n y))) v :=
     hasWeakLineDerivOn_norm_posPartAbove_sq_convolution hk hP hιP hind hUloc hU'loc (hsupp n)
   -- The mollifications converge in `L²`, and by Vitali so do their positive parts.
   have hgLp (n : ℕ) : normedBumpLp ENNReal.ofNat_ne_top (φ n) μ (hU.toLp U) =ᵐ[μ] g n :=
     normedBumpLp_ae_eq_convolution ENNReal.ofNat_ne_top (φ n) hU
-  have hkLp (n : ℕ) : normedBumpLp ENNReal.ofNat_ne_top (φ n) μ (hU'.toLp U') =ᵐ[μ] k n :=
+  have hg'Lp (n : ℕ) : normedBumpLp ENNReal.ofNat_ne_top (φ n) μ (hU'.toLp U') =ᵐ[μ] g' n :=
     normedBumpLp_ae_eq_convolution ENNReal.ofNat_ne_top (φ n) hU'
-  have hkt := tendsto_normedBumpLp (mu := μ) ENNReal.ofNat_ne_top hφ (hU'.toLp U')
+  have hg't := tendsto_normedBumpLp (mu := μ) ENNReal.ofNat_ne_top hφ (hU'.toLp U')
   have hgmem (n : ℕ) : MemLp (g n) 2 μ := (Lp.memLp _).ae_eq (hgLp n)
   have hgconv : Tendsto (fun n ↦ eLpNorm (g n - U) 2 μ) atTop (𝓝 0) :=
     tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top hφ hU
@@ -221,14 +221,14 @@ theorem HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual (hk : 0 ≤ k) (h
       hgconv
   have hPext := hPU.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'
   have hext' := hU'.coeFn_toLp_indicator_restrict W.isOpen.measurableSet hWΩ'
-  -- Both sides of the mollified chain rule are bilinear in `P g` and `k`, so they converge.
+  -- Both sides of the mollified chain rule are bilinear in `P g` and `g'`, so they converge.
   refine hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop)
     (hlim.mono_set hWΩ').locallyIntegrableOn (hlim'.mono_set hWΩ').locallyIntegrableOn hweak ?_ ?_
   · simpa only [norm_posPartAbove_sq_eq_gelfandDual hk hιP] using
       tendsto_setLIntegral_enorm_bilin_sub (r := 1) (ι.gelfandDual.comp ι) hWμ hPgt hPgt
         (fun n ↦ (hPgmem n).coeFn_toLp) hPext (fun n ↦ (hPgmem n).coeFn_toLp) hPext
   · refine (tendsto_setLIntegral_enorm_bilin_sub (r := 1)
-      ((2 : ℝ) • ContinuousLinearMap.id ℝ (StrongDual ℝ V)) hWμ hkt hPgt hkLp hext'
+      ((2 : ℝ) • ContinuousLinearMap.id ℝ (StrongDual ℝ V)) hWμ hg't hPgt hg'Lp hext'
       (fun n ↦ (hPgmem n).coeFn_toLp) hPext).congr fun n ↦ ?_
     simp
 
