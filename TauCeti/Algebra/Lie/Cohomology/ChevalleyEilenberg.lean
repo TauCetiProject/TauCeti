@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Cohomology.LowDegree
 public import TauCeti.Algebra.Lie.AlternatingMap
@@ -36,7 +37,7 @@ algebra cohomology of `L` with coefficients in `M` in every degree. In degrees o
 cochains are identified with Mathlib's low-degree cochains `oneCochain` and `twoCochain`, and
 the differential with `d₀₁`, Mathlib's `d₁₂` and, after forgetting alternation, `d₂₃`.
 In degree zero, `cohomologyZeroEquiv` identifies cohomology with `LieModule.maxTrivSubmodule`,
-using Mathlib's `CochainComplex.isoHomologyπ₀` and the low-degree cocycle API.
+using Mathlib's `CochainComplex.isoHomologyπ₀` and the comparison `oneCochainEquiv_d_zero`.
 
 ## Main definitions
 
@@ -439,21 +440,20 @@ variable (R L M)
 the first differential with the invariant submodule. -/
 def kerDZeroEquiv : (d R L M 0).ker ≃ₗ[R] LieModule.maxTrivSubmodule R L M :=
   let e : (L [⋀^Fin 0]→ₗ[R] M) ≃ₗ[R] M := (constLinearEquivOfIsEmpty (R' := R) (ι := Fin 0)).symm
-  (e.ofSubmodules _ (zeroCocycle R L M) <| by
+  e.ofSubmodules _ (LieModule.maxTrivSubmodule R L M) <| by
     refine Submodule.ext fun m ↦ ?_
     obtain ⟨ω, rfl⟩ := e.surjective m
     rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LinearMap.mem_ker,
       ← (oneCochainEquiv R L M).map_eq_zero_iff, oneCochainEquiv_d_zero]
     have hω : e ω = ω ![] := congrArg ω (Subsingleton.elim _ _)
-    rw [← hω, mem_zeroCocycle_iff, LinearMap.ext_iff]
-    simp only [d₀₁_apply, LinearMap.zero_apply]) ≪≫ₗ zeroCocycleEquiv R L M
+    rw [LieSubmodule.mem_toSubmodule, LieModule.mem_maxTrivSubmodule, LinearMap.ext_iff]
+    simp only [d₀₁_apply, LinearMap.zero_apply, hω]
 
 /-- The invariant vector of a Chevalley–Eilenberg `0`-cocycle is its value on the empty tuple. -/
 @[simp]
 theorem kerDZeroEquiv_apply_coe (z : (d R L M 0).ker) :
     (kerDZeroEquiv R L M z : M) = (z : L [⋀^Fin 0]→ₗ[R] M) ![] := by
-  rw [kerDZeroEquiv, LinearEquiv.trans_apply, zeroCocycleEquiv_apply_coe,
-    LinearEquiv.ofSubmodules_apply]
+  rw [kerDZeroEquiv, LinearEquiv.ofSubmodules_apply]
   exact congrArg z.val (Subsingleton.elim _ _)
 
 /-- The `0`-cocycle corresponding to an invariant vector is constant with that value. -/

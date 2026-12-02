@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Cochain
 
 /-!
@@ -14,8 +13,7 @@ public import Mathlib.Algebra.Lie.Cochain
 This file completes the degree-zero and degree-one part of Mathlib's low-degree
 Chevalley--Eilenberg cochain API.  It defines the differential from module elements to linear
 one-cochains, packages one-cocycles and one-coboundaries, and constructs first cohomology as their
-quotient. In degree zero it identifies the kernel of `d₀₁` with the invariant submodule
-`LieModule.maxTrivSubmodule`, using Mathlib's `Mathlib.Algebra.Lie.Abelian`.
+quotient.
 
 The quotient interface reduces vanishing of first cohomology to the concrete statement that every
 one-cocycle is a principal cocycle.  This is the form used by proofs of the first Whitehead lemma
@@ -24,8 +22,6 @@ and by normalization arguments for Lie algebra two-cocycles.
 ## Main definitions
 
 * `TauCeti.LieModule.Cohomology.d₀₁`: the degree-zero Chevalley--Eilenberg differential.
-* `TauCeti.LieModule.Cohomology.zeroCocycle`: the kernel of `d₀₁`.
-* `TauCeti.LieModule.Cohomology.zeroCocycleEquiv`: degree-zero cocycles are invariant vectors.
 * `TauCeti.LieModule.Cohomology.oneCocycle`: the kernel of Mathlib's `d₁₂`.
 * `TauCeti.LieModule.Cohomology.d₀₁Cocycle`: the differential with codomain restricted to cocycles.
 * `TauCeti.LieModule.Cohomology.oneCoboundary`: the principal one-cocycles inside the cocycles.
@@ -56,38 +52,6 @@ def d₀₁ : M →ₗ[R] oneCochain R L M :=
 
 @[simp]
 theorem d₀₁_apply (m : M) (x : L) : d₀₁ R L M m x = ⁅x, m⁆ := (rfl)
-
-/-- The degree-zero cocycles, the kernel of the differential `d₀₁`. -/
-def zeroCocycle : Submodule R M := (d₀₁ R L M).ker
-
-/-- A degree-zero cocycle is a vector annihilated by every element of the Lie algebra. -/
-@[simp]
-theorem mem_zeroCocycle_iff {m : M} : m ∈ zeroCocycle R L M ↔ ∀ x : L, ⁅x, m⁆ = 0 := by
-  rw [zeroCocycle, LinearMap.mem_ker, LinearMap.ext_iff]
-  simp only [d₀₁_apply, LinearMap.zero_apply]
-
-/-- Bracketing a Lie algebra element with a degree-zero cocycle gives zero. -/
-@[simp]
-theorem zeroCocycle_lie (z : zeroCocycle R L M) (x : L) : ⁅x, (z : M)⁆ = 0 :=
-  (mem_zeroCocycle_iff R L M).mp z.property x
-
-/-- The kernel of `d₀₁` is linearly equivalent to the invariant submodule. -/
-def zeroCocycleEquiv : zeroCocycle R L M ≃ₗ[R] LieModule.maxTrivSubmodule R L M :=
-  LinearEquiv.ofEq _ _ <| Submodule.ext fun m ↦ by
-    simp only [mem_zeroCocycle_iff, LieSubmodule.mem_toSubmodule, LieModule.mem_maxTrivSubmodule]
-
-/-- The invariant vector corresponding to a degree-zero cocycle is its underlying vector. -/
-@[simp]
-theorem zeroCocycleEquiv_apply_coe (z : zeroCocycle R L M) :
-    (zeroCocycleEquiv R L M z : M) = (z : M) := by
-  rw [zeroCocycleEquiv, LinearEquiv.coe_ofEq_apply]
-
-/-- The degree-zero cocycle corresponding to an invariant vector has that same vector. -/
-@[simp]
-theorem coe_zeroCocycleEquiv_symm_apply
-    (m : ↥(LieModule.maxTrivSubmodule R L M)) :
-    ((zeroCocycleEquiv R L M).symm m : M) = (m : M) := by
-  rw [zeroCocycleEquiv, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 /-- Consecutive low-degree Chevalley--Eilenberg differentials compose to zero. -/
 theorem d₁₂_comp_d₀₁ :
