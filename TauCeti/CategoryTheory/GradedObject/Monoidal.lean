@@ -179,6 +179,14 @@ lemma tensorHom_id_eq_mapMap [AddMonoid I] [MonoidalCategory C] {X X' : GradedOb
   dsimp [tensorHom, mapBifunctorMapMap]
   simp only [CategoryTheory.Functor.map_id, Category.comp_id]
 
+/-- The inclusion of the summand `X₁ i₁ ⊗ X₂ i₂` into the tensor product of graded objects is the
+inclusion `ιMapBifunctorMapObj` of the summand for the bifunctor `curriedTensor C`. -/
+lemma ιTensorObj_eq [AddMonoid I] [MonoidalCategory C] (X₁ X₂ : GradedObject I C)
+    [HasTensor X₁ X₂] (i₁ i₂ i₁₂ : I) (h : i₁ + i₂ = i₁₂) :
+    ιTensorObj X₁ X₂ i₁ i₂ i₁₂ h =
+      ιMapBifunctorMapObj (curriedTensor C) (fun x ↦ x.1 + x.2) X₁ X₂ i₁ i₂ i₁₂ h :=
+  (rfl)
+
 /-- The inclusion of the summand `X₁ i₁ ⊗ X₂ i₂` into the tensor product of graded objects in
 degree `i₁ + i₂` is a split monomorphism in a category with zero morphisms, being a coprojection
 into a coproduct. -/
@@ -387,6 +395,24 @@ end SuccLeft
 
 end Monoidal
 
+section EqToHom
+
+variable {I J K : Type*} {C₁ C₂ C₃ : Type*} [Category* C₁] [Category* C₂] [Category* C₃]
+  (F : C₁ ⥤ C₂ ⥤ C₃) (r : I × J → K) (X : GradedObject I C₁) (Y : GradedObject J C₂)
+  [HasMap (((mapBifunctor F I J).obj X).obj Y) r]
+
+/-- The inclusions `ιMapBifunctorMapObj` of the summands of indices `(i, j)` and `(i', j')` with
+`i = i'` and `j = j'` agree up to the identification of the summands. -/
+@[reassoc]
+lemma eqToHom_comp_ιMapBifunctorMapObj {i i' : I} {j j' : J} {k : K} (hi : i = i') (hj : j = j')
+    (h : (F.obj (X i)).obj (Y j) = (F.obj (X i')).obj (Y j')) (h' : r ⟨i', j'⟩ = k)
+    (h'' : r ⟨i, j⟩ = k) :
+    eqToHom h ≫ ιMapBifunctorMapObj F r X Y i' j' k h' = ιMapBifunctorMapObj F r X Y i j k h'' := by
+  subst hi hj
+  simp
+
+end EqToHom
+
 section Antidiagonal
 
 /-! ### Graded objects indexed by a type with antidiagonals as finite biproducts -/
@@ -457,15 +483,6 @@ private noncomputable def mapBifunctorMapObjNegInvComponent (p q : I) (hpq : p +
     ιMapBifunctorMapObj F _ (fun p ↦ X (-p)) (fun q ↦ Y (-q)) (-p) (-q) m
       (neg_add_neg_eq (n := m) (by rw [add_comm, h]) hpq)
 
-private lemma eqToHom_comp_ιMapBifunctorMapObj {X' : GradedObject I C₁} {Y' : GradedObject I C₂}
-    [HasMap (((mapBifunctor F I I).obj X').obj Y') (fun x ↦ x.1 + x.2)] {p q p' q' k : I}
-    (hp : p = p') (hq : q = q') (h₁ : (F.obj (X' p)).obj (Y' q) = (F.obj (X' p')).obj (Y' q'))
-    (h₂ : p' + q' = k) (h₃ : p + q = k) :
-    eqToHom h₁ ≫ ιMapBifunctorMapObj F (fun x ↦ x.1 + x.2) X' Y' p' q' k h₂ =
-      ιMapBifunctorMapObj F (fun x ↦ x.1 + x.2) X' Y' p q k h₃ := by
-  subst hp hq
-  simp
-
 /-- **Reindexing by negation**: for `m + n = 0`, the coproduct of the
 `(F.obj (X (-p))).obj (Y (-q))` with `p + q = m` is the coproduct of the `(F.obj (X a)).obj (Y b)`
 with `a + b = n`, the summand of `p` and `q` going to that of `-p` and `-q`. This identifies the
@@ -480,13 +497,12 @@ noncomputable def mapBifunctorMapObjNegIso :
   hom_inv_id := mapBifunctorMapObj_ext F _ fun p q hpq ↦ by
     simp only [ι_mapBifunctorMapObjDesc_assoc, ι_mapBifunctorMapObjDesc,
       mapBifunctorMapObjNegInvComponent, Category.comp_id]
-    exact eqToHom_comp_ιMapBifunctorMapObj F (X' := fun p ↦ X (-p)) (Y' := fun q ↦ Y (-q))
+    exact eqToHom_comp_ιMapBifunctorMapObj F _ (fun p ↦ X (-p)) (fun q ↦ Y (-q))
       (neg_neg p).symm (neg_neg q).symm _ _ hpq
   inv_hom_id := mapBifunctorMapObj_ext F _ fun p q hpq ↦ by
     simp only [ι_mapBifunctorMapObjDesc_assoc, mapBifunctorMapObjNegInvComponent,
       Category.assoc, ι_mapBifunctorMapObjDesc, Category.comp_id]
-    exact eqToHom_comp_ιMapBifunctorMapObj F (X' := X) (Y' := Y)
-      (neg_neg p).symm (neg_neg q).symm _ _ hpq
+    exact eqToHom_comp_ιMapBifunctorMapObj F _ X Y (neg_neg p).symm (neg_neg q).symm _ _ hpq
 
 /-- `mapBifunctorMapObjNegIso` sends the summand of `p` and `q` to the summand of `-p` and `-q`. -/
 @[reassoc (attr := simp)]
@@ -496,6 +512,17 @@ lemma ι_mapBifunctorMapObjNegIso_hom (p q : I) (hpq : p + q = m) :
       ιMapBifunctorMapObj F (fun x ↦ x.1 + x.2) X Y (-p) (-q) n
         (by rw [← neg_add, hpq, neg_eq_of_add_eq_zero_right h]) := by
   simp [mapBifunctorMapObjNegIso]
+
+/-- The inverse of `mapBifunctorMapObjNegIso` sends the summand of `a` and `b` to the summand of
+`-a` and `-b`, read through `- -a = a` and `- -b = b`. -/
+@[reassoc (attr := simp)]
+lemma ι_mapBifunctorMapObjNegIso_inv (a b : I) (hab : a + b = n) :
+    ιMapBifunctorMapObj F (fun x ↦ x.1 + x.2) X Y a b n hab ≫
+        (mapBifunctorMapObjNegIso F X Y h).inv =
+      eqToHom (by rw [neg_neg, neg_neg]) ≫
+        ιMapBifunctorMapObj F (fun x ↦ x.1 + x.2) (fun p ↦ X (-p)) (fun q ↦ Y (-q)) (-a) (-b) m
+          (by rw [← neg_add, hab, neg_eq_of_add_eq_zero_left h]) := by
+  simp [mapBifunctorMapObjNegIso, mapBifunctorMapObjNegInvComponent]
 
 end Neg
 
