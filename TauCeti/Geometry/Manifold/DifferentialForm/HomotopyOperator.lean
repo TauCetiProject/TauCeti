@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.CylinderHomotopy
+import Mathlib.MeasureTheory.Integral.CurveIntegral.Poincare
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -53,6 +55,10 @@ the unit tangent vector at every time.
 
 ## Main declarations
 
+* `TauCeti.planarRadialPrimitive`, `TauCeti.planarRadialPrimitive_self`, and
+  `TauCeti.planarRadialPrimitive_hasFDerivAt`: the coordinate formula, center normalization,
+  and derivative for a closed one-form on a disk, using the convex-set curve integral theorem
+  `Convex.hasFDerivWithinAt_curveIntegral_segment_of_hasFDerivWithinAt_symmetric`.
 * `TauCeti.homotopyOperator`: the homotopy operator `h`.
 * `TauCeti.homotopyOperator_apply_apply`: for a continuous form with values in a Banach space,
   `h φ` evaluated on tangent vectors is the displayed integral.
@@ -102,6 +108,74 @@ open Set Filter Bundle MeasureTheory Metric
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
+
+section PlanarRadialPrimitive
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The coordinate radial integral of `P dx + Q dy` from the center `a` to `z`. -/
+def planarRadialPrimitive (P Q : ℂ → V) (a z : ℂ) : V :=
+  (z - a).re • (∫ t : ℝ in (0)..1, P (a + t • (z - a))) +
+    (z - a).im • (∫ t : ℝ in (0)..1, Q (a + t • (z - a)))
+
+/-- The radial integral of `P dx + Q dy` vanishes at its center `a`. -/
+@[simp] theorem planarRadialPrimitive_self (P Q : ℂ → V) (a : ℂ) :
+    planarRadialPrimitive P Q a a = 0 := by
+  rw [planarRadialPrimitive, sub_self]
+  simp only [Complex.zero_re, Complex.zero_im, zero_smul, add_zero]
+
+/-- On `ball a r`, the coordinate radial integral of differentiable coefficients `P` and `Q`
+has derivative `P dx + Q dy` if the cross-partials agree. -/
+theorem planarRadialPrimitive_hasFDerivAt [CompleteSpace V] {P Q : ℂ → V} {a z : ℂ} {r : ℝ}
+    (hP : DifferentiableOn ℝ P (ball a r)) (hQ : DifferentiableOn ℝ Q (ball a r))
+    (hclosed : ∀ x ∈ ball a r, fderiv ℝ P x Complex.I = fderiv ℝ Q x 1)
+    (hz : z ∈ ball a r) :
+    HasFDerivAt (planarRadialPrimitive P Q a)
+      (Complex.reCLM.smulRight (P z) + Complex.imCLM.smulRight (Q z)) z := by
+  let rePart : V →L[ℝ] ℂ →L[ℝ] V := StrongDual.smulRightL ℝ ℂ V Complex.reCLM
+  let imPart : V →L[ℝ] ℂ →L[ℝ] V := StrongDual.smulRightL ℝ ℂ V Complex.imCLM
+  let form (x : ℂ) : ℂ →L[ℝ] V := rePart (P x) + imPart (Q x)
+  let dForm (x : ℂ) : ℂ →L[ℝ] ℂ →L[ℝ] V :=
+    rePart.comp (fderiv ℝ P x) + imPart.comp (fderiv ℝ Q x)
+  have hForm (x : ℂ) (hx : x ∈ ball a r) : HasFDerivWithinAt form (dForm x) (ball a r) x := by
+    have hPx := (hP.differentiableAt (isOpen_ball.mem_nhds hx)).hasFDerivAt
+    have hQx := (hQ.differentiableAt (isOpen_ball.mem_nhds hx)).hasFDerivAt
+    exact ((rePart.hasFDerivAt.comp x hPx).add
+      (imPart.hasFDerivAt.comp x hQx)).hasFDerivWithinAt
+  have hsymm (x : ℂ) (hx : x ∈ ball a r) (u v : ℂ) : dForm x u v = dForm x v u := by
+    simp only [dForm, rePart, imPart, _root_.add_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRightL_apply_apply,
+      ContinuousLinearMap.smulRight_apply, Complex.reCLM_apply, Complex.imCLM_apply]
+    have expand (L : ℂ →L[ℝ] V) (w : ℂ) := L.apply_eq_re_smul_one_add_im_smul_I w
+    rw [expand (fderiv ℝ P x) u, expand (fderiv ℝ Q x) u,
+      expand (fderiv ℝ P x) v, expand (fderiv ℝ Q x) v, hclosed x hx]
+    module
+  have ha : a ∈ ball a r := mem_ball_self (pos_of_mem_ball hz)
+  have hc : Convex ℝ (ball a r) := convex_ball a r
+  have hd : HasFDerivWithinAt (fun y ↦ curveIntegral form (Path.segment a y))
+      (form z) (ball a r) z :=
+    hc.hasFDerivWithinAt_curveIntegral_segment_of_hasFDerivWithinAt_symmetric
+      hForm (fun x hx u _ v _ ↦ hsymm x hx u v) ha hz
+  have heq (y : ℂ) (hy : y ∈ ball a r) :
+      curveIntegral form (Path.segment a y) = planarRadialPrimitive P Q a y := by
+    have hm : MapsTo (AffineMap.lineMap a y : ℝ → ℂ) (Icc 0 1) (ball a r) :=
+      fun t ht ↦ hc.segment_subset ha hy (lineMap_mem_segment ℝ a y ht)
+    have hInt (G : ℂ → V) (hG : DifferentiableOn ℝ G (ball a r)) :
+        IntervalIntegrable (fun t : ℝ ↦ G (a + t • (y - a))) volume 0 1 := by
+      have hcont : ContinuousOn (fun t : ℝ ↦ G (AffineMap.lineMap a y t)) (Icc 0 1) :=
+        hG.continuousOn.comp AffineMap.lineMap_continuous.continuousOn hm
+      simpa only [AffineMap.lineMap_apply_module', add_comm _ a] using
+        hcont.intervalIntegrable_of_Icc zero_le_one
+    rw [curveIntegral_segment, planarRadialPrimitive]
+    simp only [rePart, imPart, _root_.add_apply, ContinuousLinearMap.smulRightL_apply_apply,
+      ContinuousLinearMap.smulRight_apply, Complex.reCLM_apply, Complex.imCLM_apply,
+      AffineMap.lineMap_apply_module', add_comm (_ • (y - a)) a]
+    simp only [← intervalIntegral.integral_smul]
+    exact intervalIntegral.integral_add ((hInt P hP).smul _) ((hInt Q hQ).smul _)
+  exact (hd.congr (fun y hy ↦ (heq y hy).symm) (heq z hz).symm).hasFDerivAt
+    (isOpen_ball.mem_nhds hz)
+
+end PlanarRadialPrimitive
 
 variable {E H M F : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
