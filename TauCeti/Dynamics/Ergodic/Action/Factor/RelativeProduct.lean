@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
 public import TauCeti.Dynamics.Ergodic.Action.Joining
-import TauCeti.Probability.Kernel.Composition.MeasureComp
 
 /-!
 # The relatively independent product over a common factor
@@ -154,15 +153,15 @@ theorem IsFactorMapSMul.map_smul_relativeIndependentJoining (hπ : IsFactorMapSM
   set κ := factorDisintegration π μ ×ₖ factorDisintegration q ν
   have hg : Measurable (g • · : Z → Z) := measurable_const_smul g
   -- Translating the fibre measures over `z` gives the fibre measures over `g • z`.
-  have hκ : ∀ᵐ z ∂ρ, (κ.map (g • ·)) z = (κ.comap (g • ·) hg) z := by
+  have hκ : ∀ᵐ z ∂ρ, (κ.map (g • ·)) z = κ (g • z) := by
     filter_upwards [hπ.ae_map_smul_factorDisintegration g, hq.ae_map_smul_factorDisintegration g]
       with z hx hy
-    rw [Kernel.map_apply _ (measurable_const_smul g), Kernel.comap_apply, Kernel.prod_apply,
+    rw [Kernel.map_apply _ (measurable_const_smul g), Kernel.prod_apply,
       Kernel.prod_apply, ← hx, ← hy]
     exact (Measure.map_prod_map _ _ (measurable_const_smul g) (measurable_const_smul g)).symm
   rw [relativeIndependentJoining_eq_comp hπ.measurePreserving,
-    Measure.map_comp _ _ (measurable_const_smul g), Measure.comp_congr hκ,
-    ← Measure.comp_map _ _ hg, (measurePreserving_smul g ρ).map_eq]
+    Measure.map_comp _ _ (measurable_const_smul g), Measure.bind_congr_right hκ,
+    ← Measure.bind_map hg.aemeasurable κ.aemeasurable, (measurePreserving_smul g ρ).map_eq]
 
 /-- The relatively independent product of invariant measures over factor maps of actions onto a
 common factor is invariant under the diagonal action. -/
