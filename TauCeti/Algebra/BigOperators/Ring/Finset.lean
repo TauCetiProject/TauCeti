@@ -122,6 +122,17 @@ theorem sum_filter_mem_mul_eq {α R : Type*} [NonUnitalNonAssocSemiring R] (S : 
     ∑ s ∈ S.filter (· ∈ U), w s * r s = ∑ s ∈ S, w s * r s :=
   sum_filter_of_ne fun s _ hs ↦ by_contra fun hsU ↦ hs <| by rw [hw s hsU, zero_mul]
 
+/-- Multiplying the terms of a vanishing subsum by a common right factor leaves the total sum
+unchanged. -/
+theorem sum_mul_ite_eq_of_subsum_eq_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [Semiring R]
+    (I : Finset ι) {f : ι → R} (t : R) (hI : ∑ i ∈ I, f i = 0) :
+    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i, f i := by
+  calc
+    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i ∈ Iᶜ, f i := by
+      simp only [mul_ite, mul_one, sum_ite, filter_mem_eq_inter, univ_inter,
+        filter_notMem_eq_sdiff, ← compl_eq_univ_sdiff, ← sum_mul, hI, zero_mul, zero_add]
+    _ = ∑ i, f i := by rw [← sum_add_sum_compl I, hI, zero_add]
+
 /-- If every factor is `1` modulo `r`, its product is `1 + ∑ (u i - 1)` modulo `r²`. -/
 theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Finset ι)
     {u : ι → R} {r : R} (hu : ∀ i ∈ s, r ∣ u i - 1) :
