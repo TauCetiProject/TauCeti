@@ -446,7 +446,7 @@ theorem transportAlong_id_eq_of_continuous {c : I → X}
       ((0 : I), (0 : I))))).congr fun μ ↦ ?_
     simp
   exact transportAlong_fromPath_mk_eq_of_continuous (fun μ ↦ Path.refl (Path.refl (c μ)))
-    (hc.comp continuous_fst) F hF
+    ((hc.comp continuous_fst).congr fun q ↦ by simp) F hF
 
 end RawCap
 
