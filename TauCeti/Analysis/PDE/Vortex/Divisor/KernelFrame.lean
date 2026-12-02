@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Index
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint.Inverse
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
@@ -59,15 +58,12 @@ transformations are `L²`-orthogonal to the kernel
 **The moving frame.** Along a family `σ` of divisor coordinates and a family `γ` of kernel
 coordinates, the kernel fields `E_{σ x}⁻¹ (γ x)` have derivative the kernel field of the
 derivative of `γ` plus the commutator term `(∂_{σ'} E⁻¹) (γ x)`
-(`HasFDerivAt.normalizedVortexKernelFrame_apply`). Over a compact window of divisors the frame and
-its derivative are bounded
-(`TauCeti.Vortex.exists_forall_norm_normalizedVortexKernelFrame_le_and_norm_fderiv_le`), so the
-commutator is bounded by a constant times `|∂σ| |γ|`
+(`HasFDerivAt.normalizedVortexKernelFrame_apply`). Over a compact window of divisors the
+derivative of the frame is bounded, so the commutator is bounded by a constant times `|∂σ| |γ|`
 (`TauCeti.Vortex.exists_forall_norm_fderiv_normalizedVortexKernelFrame_apply_sub_le`): the
 term that the derivatives of the moving kernel projections contribute to the slow block of the
-normal model along a curve. Both bounds are instances of general facts about `C¹` operator
-families over compact sets (`IsCompact.exists_forall_norm_le_and_norm_fderiv_le`,
-`IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le`).
+normal model along a curve. This bound is an instance of a general fact about `C¹` operator
+families over compact sets (`IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le`).
 
 ## Main definitions
 
@@ -387,16 +383,6 @@ theorem contDiff_normalizedVortexKernelFrame :
   contDiff_clm_apply_iff.2 fun v ↦ by
     simpa only [normalizedVortexKernelFrame_apply] using
       contDiff_gaugeFixedKernelToLp_normalizedVortexKernelEquiv_symm hm v
-
-/-- **The kernel frame and its derivative are bounded over a compact window of divisors.** For a
-compact set `S ⊆ ℂᵐ` of divisor coordinates, collisions of zeros included, there is a constant `C`
-bounding, at every `c ∈ S`, the kernel frame at `y_c` and its derivative in `c`. -/
-theorem exists_forall_norm_normalizedVortexKernelFrame_le_and_norm_fderiv_le {S : Set (Fin m → ℂ)}
-    (hS : IsCompact S) :
-    ∃ C, ∀ c ∈ S, ‖normalizedVortexKernelFrame hm c‖ ≤ C ∧
-      ‖fderiv ℝ (normalizedVortexKernelFrame hm) c‖ ≤ C :=
-  hS.exists_forall_norm_le_and_norm_fderiv_le (by simp) fun c _ ↦
-    (contDiff_normalizedVortexKernelFrame hm).contDiffAt
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 

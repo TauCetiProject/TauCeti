@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.Gauge.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Real
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # The real chart of the framed vortex fields and the real vortex equation map
@@ -186,9 +187,10 @@ theorem continuousRepFieldBCF_apply (hs : 1 < s) (u : Fin 4 → realSubmodule �
 `u`; for `s > 1` it is the class of `continuousRepField u` (`coeFn_continuousRepFieldLp`). -/
 def continuousRepFieldLp (h : 0 ≤ s) :
     (Fin 4 → realSubmodule ℂ h) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) :=
-  ∑ j : Fin 4, ((ContinuousLinearMap.toSpanSingleton ℝ
-      (EuclideanSpace.single j (1 : ℝ))).compLpL 2 volume).comp
-    ((reCLM.compLpL 2 volume).comp
+  ((PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 4 ↦ Lp ℝ 2 (volume : Measure ℂ)).symm.trans
+      (Lp.piLpEquiv 2 ℝ (fun _ : Fin 4 ↦ ℝ) volume).symm.toContinuousLinearEquiv :
+    (Fin 4 → Lp ℝ 2 (volume : Measure ℂ)) →L[ℝ] _).comp
+    (ContinuousLinearMap.pi fun j ↦ (reCLM.compLpL 2 volume).comp
       ((((inclusionLp h).restrictScalars ℝ).comp (realSubmodule ℂ h).subtypeL).comp
         (ContinuousLinearMap.proj j)))
 
@@ -196,28 +198,13 @@ def continuousRepFieldLp (h : 0 ≤ s) :
 continuous representatives of `u`. -/
 theorem coeFn_continuousRepFieldLp (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) :
     continuousRepFieldLp h u =ᵐ[volume] continuousRepField u := by
-  set g : Fin 4 → Lp ℝ 2 (volume : Measure ℂ) := fun j ↦
-    reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ)))
-  have hg : ∀ᵐ z, ∀ j : Fin 4, g j z = continuousRepField u z j := by
-    refine ae_all_iff.2 fun j ↦ ?_
-    filter_upwards [reCLM.coeFn_compLpL (μ := volume) (p := 2) (inclusionLp h (u j : H^{s}(ℂ))),
-      coeFn_inclusionLp_ae_eq_continuousRepField hs u j] with z h₁ h₂
-    simp only [g, h₁, h₂, reCLM_apply, ofReal_re]
-  have hv : ∀ᵐ z, ∀ j : Fin 4,
-      (ContinuousLinearMap.compLpL 2 volume (ContinuousLinearMap.toSpanSingleton ℝ
-        (EuclideanSpace.single j (1 : ℝ))) (g j)) z = g j z • EuclideanSpace.single j (1 : ℝ) :=
-    ae_all_iff.2 fun j ↦ (ContinuousLinearMap.toSpanSingleton ℝ
-      (EuclideanSpace.single j (1 : ℝ))).coeFn_compLpL (g j)
-  filter_upwards [Lp.coeFn_finsetSum (μ := volume) (p := 2) Finset.univ fun j : Fin 4 ↦
-      ContinuousLinearMap.compLpL 2 volume (ContinuousLinearMap.toSpanSingleton ℝ
-        (EuclideanSpace.single j (1 : ℝ))) (g j), hv, hg] with z h₁ h₂ h₃
-  simp only [continuousRepFieldLp, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-    ContinuousLinearMap.coe_restrictScalars', Submodule.coe_subtypeL, Submodule.coe_subtype]
-  rw [h₁]
-  simp only [Finset.sum_apply, h₂, h₃]
-  ext i
-  simp [WithLp.ofLp_sum, EuclideanSpace.single, Pi.single_apply]
+  filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) (WithLp.toLp 2 fun j : Fin 4 ↦
+      reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ)))),
+    ae_all_iff.2 fun j ↦ (reCLM.coeFn_compLpL (μ := volume) (p := 2)
+      (inclusionLp h (u j : H^{s}(ℂ)))).and (coeFn_inclusionLp_ae_eq_continuousRepField hs u j)]
+    with z h₁ h₂
+  ext j
+  simp [continuousRepFieldLp, h₁, (h₂ j).1, (h₂ j).2]
 
 end Bounded
 
