@@ -481,71 +481,13 @@ variable {d : A →ₗ[R] A}
 
 /-- **The identity type `AA` bimodule.** Over a ring of characteristic two, an ungraded
 differential algebra `(A, d)` is an `A∞` bimodule over itself, with `m_{0,1,0} = d`,
-`m_{1,1,0}(a, x) = a * x`, `m_{0,1,1}(x, a) = x * a`, and all other operations zero. -/
-noncomputable def toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d) :
+`m_{1,1,0}(a, x) = a * x`, `m_{0,1,1}(x, a) = x * a`, and all other operations zero. It is
+reducible to the differential bimodule `A` over itself, so the API of
+`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule` (its operations, their vanishing,
+strict unitality and the underlying right module) applies to it directly. -/
+noncomputable abbrev toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d) :
     UngradedAInfinityBimodule d d A :=
   hd.isUngradedDGRightModule.toUngradedAInfinityBimodule hd.map_smul_left
-
-/-- The identity type `AA` bimodule is the differential bimodule `A` over itself, so the API of
-`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule` (vanishing of the higher operations,
-strict unitality, the underlying right module) applies to it. -/
-theorem toUngradedAInfinityBimodule_eq [CharP R 2] (hd : IsUngradedDGAlgebra d) :
-    hd.toUngradedAInfinityBimodule =
-      hd.isUngradedDGRightModule.toUngradedAInfinityBimodule hd.map_smul_left :=
-  (rfl)
-
-/-- The operation `m_{0,1,0}` of a differential algebra viewed as an `A∞` bimodule over itself is
-its differential. -/
-@[simp]
-theorem toUngradedAInfinityBimodule_act_zero_zero [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    (b a : Fin 0 → A) (x : A) : hd.toUngradedAInfinityBimodule.act 0 0 b a x = d x :=
-  IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_zero _ _ b a x
-
-/-- The operations `m_{1,1,0}` and `m_{0,1,1}` of a differential algebra viewed as an `A∞`
-bimodule over itself are left and right multiplication. -/
-@[simp]
-theorem toUngradedAInfinityBimodule_act_one_zero [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    (b : Fin 1 → A) (a : Fin 0 → A) (x : A) :
-    hd.toUngradedAInfinityBimodule.act 1 0 b a x = b 0 * x :=
-  (rfl)
-
-@[simp, inherit_doc toUngradedAInfinityBimodule_act_one_zero]
-theorem toUngradedAInfinityBimodule_act_zero_one [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    (b : Fin 0 → A) (a : Fin 1 → A) (x : A) :
-    hd.toUngradedAInfinityBimodule.act 0 1 b a x = x * a 0 :=
-  IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_one _ _ b a x
-
-/-- The operations `m_{i+2,1,j}` of the identity type `AA` bimodule vanish. -/
-@[simp]
-theorem toUngradedAInfinityBimodule_act_add_two [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    (i j : ℕ) : hd.toUngradedAInfinityBimodule.act (i + 2) j = 0 :=
-  (rfl)
-
-/-- The operations `m_{1,1,j+1}` of the identity type `AA` bimodule vanish. -/
-@[simp]
-theorem toUngradedAInfinityBimodule_act_one_add_one [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    (j : ℕ) : hd.toUngradedAInfinityBimodule.act 1 (j + 1) = 0 :=
-  (rfl)
-
-/-- The operations `m_{0,1,j+2}` of the identity type `AA` bimodule vanish. -/
-@[simp]
-theorem toUngradedAInfinityBimodule_act_zero_add_two [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    (j : ℕ) : hd.toUngradedAInfinityBimodule.act 0 (j + 2) = 0 :=
-  IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_add_two _ _ j
-
-/-- The right module underlying the identity type `AA` bimodule is the differential algebra
-viewed as an `A∞` module over itself. -/
-@[simp]
-theorem toRightModule_toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d) :
-    hd.toUngradedAInfinityBimodule.toRightModule =
-      hd.isUngradedDGRightModule.toUngradedAInfinityRightModule :=
-  (rfl)
-
-/-- The identity type `AA` bimodule is strictly unital for all families of elements. -/
-theorem isStrictlyUnital_toUngradedAInfinityBimodule [CharP R 2] (hd : IsUngradedDGAlgebra d)
-    {S T : Type*} (ιB : S → A) (ιA : T → A) :
-    hd.toUngradedAInfinityBimodule.IsStrictlyUnital ιB ιA :=
-  IsUngradedDGRightModule.isStrictlyUnital_toUngradedAInfinityBimodule _ _ ιB ιA
 
 end IsUngradedDGAlgebra
 
