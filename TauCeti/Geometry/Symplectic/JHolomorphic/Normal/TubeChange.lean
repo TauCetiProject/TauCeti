@@ -54,7 +54,8 @@ zero set of a Seiberg–Witten section, is asymptotically the same in both tubes
   dilations converge to those of `g_N`, uniformly on compact sets over the zero section in `Ω`.
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen_of_firstJet_eq_id`: for
   a first-jet identical change of tube they converge to the identity in `Cⁱ`; with `i = 1`, this is
-  rescaled `C¹` convergence to the identity.
+  rescaled `C¹` convergence to the identity. The uniform convergence of the dilations themselves
+  is `TauCeti.tendstoUniformlyOn_normalDilationMap_of_isOpen_of_firstJet_eq_id`.
 * `IsCompact.exists_pos_forall_norm_sub_le_mul_norm_sq`: a change of tube that is `C²` and first-jet
   identical over a compact set of base points satisfies `‖g(z, ξ) - (z, ξ)‖ ≤ C ‖ξ‖²` there.
 * `IsCompact.exists_pos_forall_abs_norm_snd_sub_norm_le_mul`,
@@ -271,6 +272,19 @@ theorem tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen_of_firstJe
   filter_upwards [(by fun_prop : Continuous fun q : E × N ↦ (q.1, (0 : N))).continuousAt
     |>.preimage_mem_nhds (hΩ.mem_nhds (hKΩ p hp))] with q hq
   exact normalLinearizationMap_eq_self (hg₀ q.1 hq) (hg₁ q.1 hq)
+
+/-- **First-jet identical tubes: the normal dilations converge to the identity.** Let `g` be `C¹`
+on an open set `Ω`, with `g(z, 0) = (z, 0)` and `dg(z, 0) (0, ξ) = (0, ξ)` where `(z, 0)` lies in
+`Ω`. Then `δ_a⁻¹ ∘ g ∘ δ_a → id` uniformly on every compact set `K` with `(z, 0) ∈ Ω` for
+`(z, W) ∈ K`, as `a → 0`, `a ≠ 0`. -/
+theorem tendstoUniformlyOn_normalDilationMap_of_isOpen_of_firstJet_eq_id {Ω K : Set (E × N)}
+    (hΩ : IsOpen Ω) (hg : ContDiffOn ℝ 1 g Ω) (hg₀ : ∀ z, (z, 0) ∈ Ω → g (z, 0) = (z, 0))
+    (hg₁ : ∀ z, (z, 0) ∈ Ω → ∀ ξ, fderiv ℝ g (z, 0) (0, ξ) = (0, ξ)) (hK : IsCompact K)
+    (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    TendstoUniformlyOn (normalDilationMap g) id (𝓝[≠] 0) K :=
+  (tendstoUniformlyOn_normalDilationMap_of_isOpen hΩ hg (fun z hz ↦ by simp [hg₀ z hz]) hK
+    hKΩ).congr_right fun p hp ↦
+      normalLinearizationMap_eq_self (hg₀ p.1 (hKΩ p hp)) (hg₁ p.1 (hKΩ p hp))
 
 end TauCeti
 

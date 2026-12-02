@@ -45,7 +45,9 @@ tubes, and their supports agree up to an arbitrarily small thickening.
 
 The estimates are the homotopy estimate for pushforwards of normal currents
 (`Distribution.norm_lipschitzPushforward_sub_le`), applied to `g_a` and the identity: on `K` the
-distance `‖g_a - id‖` tends to zero, and the derivative of `g_a` is eventually bounded by `2`.
+distance `‖g_a - id‖` tends to zero
+(`TauCeti.tendstoUniformlyOn_normalDilationMap_of_isOpen_of_firstJet_eq_id`), and the derivative
+of `g_a` is eventually bounded by `2`.
 
 ## References
 
@@ -83,10 +85,9 @@ uniformly `ε`-close to the identity on `K`. -/
 private theorem eventually_forall_dist_normalDilationMap_lt (hg : ContDiffOn ℝ 1 g Ω) {ε : ℝ}
     (hε : 0 < ε) :
     ∀ᶠ a in 𝓝[≠] (0 : ℝ), ∀ p ∈ K, dist (normalDilationMap g a p) p < ε := by
-  have h := (tendstoUniformlyOn_normalDilationMap_of_isOpen hΩ hg
-    (fun z hz ↦ by simp [hg₀ z hz]) hK hKΩ).congr_right
-      (g := id) fun p hp ↦ normalLinearizationMap_eq_self (hg₀ p.1 (hKΩ p hp)) (hg₁ p.1 (hKΩ p hp))
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h ε hε] with a ha p hp
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1
+    (tendstoUniformlyOn_normalDilationMap_of_isOpen_of_firstJet_eq_id hΩ hg hg₀ hg₁ hK hKΩ) ε hε]
+    with a ha p hp
   rw [dist_comm]
   exact ha p hp
 
