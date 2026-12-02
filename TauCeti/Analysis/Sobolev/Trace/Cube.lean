@@ -403,11 +403,15 @@ private theorem lintegral_eNorm_sq_le_lmarginal_sobolevTrace_cube {Ω E L D : Ty
     have h := lintegral_eNorm_sq_le_setLIntegral_sobolevTrace (hslice_meas i) hB_meas
       (lt_add_of_pos_right (x₀ d) hε) ⟨hx.1 d, hx.2 d⟩
       (hderiv.mono fun ω hω ↦ hω i (Nat.lt_succ_of_le hi) d z hz)
-    refine le_trans (by simpa only [normSq, μ, hupd, add_sub_cancel_left] using h) ?_
-    refine setLIntegral_mono' measurableSet_Icc fun r _ ↦
+    have htrace : normSq i z ≤ ∫⁻ r : ℝ in Icc (x₀ d) (x₀ d + ε),
+        ENNReal.ofReal (2 / ε) * (normSq i (update z d r) +
+          ENNReal.ofReal (ε ^ 2) *
+            ∫⁻ ω : Ω, ENNReal.ofReal ((∑ l : L, Λ * ‖f (l :: i) (update z d r) ω‖) ^ 2) ∂σ) := by
+      simpa only [normSq, hupd, add_sub_cancel_left] using h
+    refine htrace.trans (setLIntegral_mono' measurableSet_Icc fun r _ ↦
       mul_le_mul_right (add_le_add_right
         (lintegral_ofReal_sum_mul_norm_sq_le
-          (fun l ↦ (hslice_meas (l :: i)).comp (measurable_prodMk_left (x := r)))) _) _
+          (fun l ↦ (hslice_meas (l :: i)).comp (measurable_prodMk_left (x := r)))) _) _)
 
 /-- **Pointwise Sobolev trace on a cube.** Let `D` and `L` be finite types, `σ` an `SFinite`
 measure on `Ω`, and `E` a real seminormed space with `[OpensMeasurableSpace E]`. For every word
