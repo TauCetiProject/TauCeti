@@ -27,6 +27,10 @@ on several.
 
 ## Main results
 
+* `RingEquiv.eq_of_ker_evalRingHom_comp_le`: a prime of a ring isomorphic to a product contains
+  the kernel of at most one projection.
+* `RingEquiv.exists_ker_evalRingHom_comp_le`: a prime of a ring isomorphic to a finite product
+  contains the kernel of some projection.
 * `RingEquiv.minimalPrimes_eq_range_ker_evalRingHom_comp`: the minimal primes of a finite product
   of domains are the kernels of the projections.
 * `RingEquiv.eq_of_mem_minimalPrimes_of_le`: two minimal primes of a finite product of domains
@@ -44,7 +48,7 @@ variable {A : Type*} [CommRing A] {ι : Type*} {D : ι → Type*} [∀ i, CommRi
 
 /-- A prime of a ring isomorphic to a product contains the kernel of at most one of the
 projections. -/
-private theorem eq_of_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) {P : Ideal A} [P.IsPrime]
+theorem eq_of_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) {P : Ideal A} [P.IsPrime]
     {i j : ι}
     (hi : RingHom.ker ((Pi.evalRingHom D i).comp (e : A →+* Π i, D i)) ≤ P)
     (hj : RingHom.ker ((Pi.evalRingHom D j).comp (e : A →+* Π i, D i)) ≤ P) : i = j := by
@@ -61,7 +65,7 @@ variable [Finite ι]
 
 /-- Every prime of a ring isomorphic to a finite product contains the kernel of one of the
 projections. -/
-private theorem exists_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) (P : Ideal A) [P.IsPrime] :
+theorem exists_ker_evalRingHom_comp_le (e : A ≃+* Π i, D i) (P : Ideal A) [P.IsPrime] :
     ∃ i, RingHom.ker ((Pi.evalRingHom D i).comp (e : A →+* Π i, D i)) ≤ P := by
   obtain ⟨i, q, hq⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq
     ⟨P.comap (e.symm : (Π i, D i) →+* A), inferInstance⟩
