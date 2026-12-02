@@ -65,11 +65,8 @@ theorem lossProduct_pos (b k : ℝ) (l : ℕ) : 0 < lossProduct b k l := by
 /-- The multiplicity of `p` in the loss product is at least that in the factorial of its length. -/
 theorem multiplicity_factorial_lossFactorCount_le (p : ℕ) (b k : ℝ) (l : ℕ) :
     multiplicity p (lossFactorCount b k).factorial ≤ multiplicity p (lossProduct b k l) := by
-  by_cases hp : p = 1
-  · simp [hp]
-  have hloss : 0 < lossProduct b k l := lossProduct_pos b k l
-  exact (Nat.finiteMultiplicity_iff.2 ⟨hp, hloss⟩).pow_dvd_iff_le_multiplicity.mp
-    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_ascFactorial _ _))
+  rw [lossProduct_def]
+  exact TauCeti.multiplicity_factorial_le_ascFactorial _ _
 
 /-- Multiplying by the loss product restores the factorial at the maximum of the jet order
 and the interval length. -/
@@ -83,11 +80,8 @@ product. The statement also applies to orders smaller than the interval length. 
 theorem multiplicity_factorial_le_add_lossProduct (p : ℕ) [Fact p.Prime] (b k : ℝ) (l : ℕ) :
     multiplicity p l.factorial ≤ multiplicity p (l - lossFactorCount b k).factorial +
       multiplicity p (lossProduct b k l) := by
-  have hloss : lossProduct b k l ≠ 0 :=
-    (lossProduct_pos b k l).ne'
-  rw [← Nat.multiplicity_mul (Nat.factorial_ne_zero _) hloss, factorial_sub_mul_lossProduct]
-  exact (multiplicity_dvd_iff_le (Nat.factorial_ne_zero _)).mp
-    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_factorial (le_max_left _ _)))
+  rw [lossProduct_def]
+  exact TauCeti.multiplicity_factorial_le_add_ascFactorial _ _
 
 /-- The loss interval is at least as long as the allowed increase `x ^ 42` in jet order. -/
 theorem pow_le_lossFactorCount {x b k : ℝ} (hk0 : 0 < k) (hk : k ≤ 3 * x ^ 5)

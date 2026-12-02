@@ -59,6 +59,10 @@ here.
 ## Factorial multiplicity bounds
 
 * `TauCeti.div_le_multiplicity_factorial`: the elementary lower bound for any base except one.
+* `TauCeti.multiplicity_factorial_le_ascFactorial`: the lower bound for a positive rising factorial
+  by the multiplicity in the factorial of its length.
+* `TauCeti.multiplicity_factorial_le_add_ascFactorial`: the bound for the multiplicity lost when
+  truncating a factorial by a fixed length.
 * `TauCeti.multiplicity_factorial_add_le`: the prime multiplicity bound for two summands.
 * `TauCeti.multiplicity_factorial_add_add_le`: the base-prime logarithmic loss for three summands.
 * `TauCeti.multiplicity_factorial_add_add_le_log`: the corresponding real-log bound.
@@ -94,6 +98,25 @@ theorem div_le_multiplicity_factorial {p n : ℕ} (hp : p ≠ 1) :
   exact (hpow (n / p)).trans (Nat.factorial_dvd_factorial (by
     simpa only [Nat.mul_comm] using Nat.div_mul_le_self n p))
 
+
+/-- A rising factorial starting at `m + 1` has at least the multiplicity of the factorial of
+its length, at any natural base `p`. -/
+theorem multiplicity_factorial_le_ascFactorial {p : ℕ} (m n : ℕ) :
+    multiplicity p n.factorial ≤ multiplicity p ((m + 1).ascFactorial n) := by
+  by_cases hp : p = 1
+  · simp [hp]
+  exact (Nat.pow_dvd_iff_le_multiplicity hp (Nat.ascFactorial_pos m n).ne').mp
+    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_ascFactorial _ _))
+
+/-- The prime multiplicity lost by truncating `l` by `n` is at most that of the rising factorial
+of length `n` starting at `l - n + 1`, including when `l < n`. -/
+theorem multiplicity_factorial_le_add_ascFactorial {p : ℕ} [Fact p.Prime] (l n : ℕ) :
+    multiplicity p l.factorial ≤ multiplicity p (l - n).factorial +
+      multiplicity p ((l - n + 1).ascFactorial n) := by
+  rw [← Nat.multiplicity_mul (Nat.factorial_ne_zero _) (Nat.ascFactorial_pos (l - n) n).ne',
+    Nat.factorial_mul_ascFactorial, Nat.sub_add_eq_max]
+  exact (multiplicity_dvd_iff_le (Nat.factorial_ne_zero _)).mp
+    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_factorial (le_max_left _ _)))
 
 /-- The multiplicity of a prime in the factorial of a sum is bounded by the two factorial
 multiplicities plus the logarithm of the sum. -/
