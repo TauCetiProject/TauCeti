@@ -390,7 +390,7 @@ theorem noncrossingPairingEquiv_reflect {k : ℕ} (D : PlanarMatching k) :
   have hmatch : (PlanarMatching.reflect k D).val.val i.rev = (D.val.val i).rev := by
     simpa only [Fin.revPerm_apply] using PlanarMatching.reflect_apply_val_apply D i
   simp only [NoncrossingPartition.mem_part_reverse_iff, noncrossingPairingEquiv_apply_coe,
-    part_toFinpartition, hmatch, Finset.mem_insert, Finset.mem_singleton, Fin.rev_inj]
+    part_toFinpartition, hmatch, Finset.mem_insert, Finset.mem_singleton, Fin.rev_inj, Fin.rev_rev]
 
 end PerfectMatching
 
