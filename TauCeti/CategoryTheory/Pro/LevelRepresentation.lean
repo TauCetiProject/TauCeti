@@ -160,6 +160,18 @@ theorem levelArrowIso_hom_left :
 theorem levelArrowIso_hom_right :
     (levelArrowIso f).hom.right = reindex (Comma.snd _ _) Z := (rfl)
 
+/-- The source component of the inverse of `levelArrowIso f` is the inverse of reindexing along
+the first projection. -/
+@[simp]
+theorem levelArrowIso_inv_left :
+    (levelArrowIso f).inv.left = inv (reindex (Comma.fst _ _) Y) := (rfl)
+
+/-- The target component of the inverse of `levelArrowIso f` is the inverse of reindexing along
+the second projection. -/
+@[simp]
+theorem levelArrowIso_inv_right :
+    (levelArrowIso f).inv.right = inv (reindex (Comma.snd _ _) Z) := (rfl)
+
 end LevelIndex
 
 section Chains
@@ -220,7 +232,9 @@ theorem exists_nonempty_arrow_mk_iso_lim_map {X X' : Pro C} (f : X ⟶ X') :
       Nonempty (Arrow.mk f ≅ Arrow.mk (lim.map φ)) := by
   obtain ⟨K, _, _, F, ⟨e⟩⟩ := exists_nonempty_iso_comp_lim (ComposableArrows.mk₁ f)
   exact ⟨K, inferInstance, inferInstance, _, _, F.map' 0 1,
-    ⟨Arrow.isoMk (e.app 0) (e.app 1) (e.hom.naturality (homOfLE (by decide))).symm⟩⟩
+    ⟨Arrow.isoMk (e.app 0) (e.app 1) (by
+      simpa [Functor.comp_map, ComposableArrows.map'] using
+        (e.hom.naturality (homOfLE (by decide) : (0 : Fin 2) ⟶ 1)).symm)⟩⟩
 
 end Chains
 
