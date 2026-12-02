@@ -808,6 +808,21 @@ theorem StrongCkControl.ball_toAtlasCkControl (c : StrongCkControl I M n)
   -- The preferred extended chart is, by definition, the extension of the preferred chart.
   exact Iff.rfl
 
+/-- Refinement of an atlas control into a strong `C^k` control, in preferred charts, with finitely
+many members when the original control has finitely many, whose neighbourhood of each map lies in
+the neighbourhood of that map given by the original control. -/
+private theorem AtlasCkControl.exists_strongCkControl_ball_subset (c : AtlasCkControl I M n) :
+    ∃ c₀ : StrongCkControl I M n, (Finite c.ι → Finite c₀.ι) ∧
+      ∀ f : C^n⟮I, M; 𝓘(𝕜, F), F⟯, c₀.ball f ⊆ c.ball f := by
+  obtain ⟨ι', p, K, δ, hfin, hδ, hlf, hsub⟩ :=
+    c.exists_refinement (F := F) (chartAt H) chart_mem_maximalAtlas (mem_chart_source H)
+  -- The refinement into preferred charts is a strong `C^k` control. Read back in its preferred
+  -- charts it is literally the refinement, so its balls are those of the refinement.
+  let c₀ : StrongCkControl I M n := ⟨ι', p, K, c.order, c.order_le, δ, hδ, hlf⟩
+  refine ⟨c₀, hfin, fun f g hg ↦ hsub f g ?_⟩
+  rw [← c₀.ball_toAtlasCkControl, AtlasCkControl.mem_ball] at hg
+  exact hg
+
 section Strong
 
 attribute [local instance] manifoldStrongWhitneyTopology
@@ -817,14 +832,8 @@ control, read in arbitrary charts of the maximal atlas, is a neighbourhood of `f
 Whitney topology. -/
 theorem AtlasCkControl.ball_mem_nhds (c : AtlasCkControl I M n) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :
     c.ball f ∈ 𝓝 f := by
-  obtain ⟨ι', p, K, δ, -, hδ, hlf, hsub⟩ :=
-    c.exists_refinement (F := F) (chartAt H) chart_mem_maximalAtlas (mem_chart_source H)
-  -- The refinement into preferred charts is a strong `C^k` control. Read back in its preferred
-  -- charts it is literally the refinement, so its balls are those of the refinement.
-  let c₀ : StrongCkControl I M n := ⟨ι', p, K, c.order, c.order_le, δ, hδ, hlf⟩
-  refine mem_nhds_manifoldStrongWhitney_iff.mpr ⟨c₀, fun g hg ↦ hsub f g ?_⟩
-  rw [← c₀.ball_toAtlasCkControl, AtlasCkControl.mem_ball] at hg
-  exact hg
+  obtain ⟨c₀, -, hsub⟩ := c.exists_strongCkControl_ball_subset (F := F)
+  exact mem_nhds_manifoldStrongWhitney_iff.mpr ⟨c₀, hsub f⟩
 
 /-- **Chart-family independence of the strong Whitney topology.** For any family `A` of charts of
 the maximal atlas whose sources cover `M`, the strong `C^k` neighbourhoods of `f` read in charts
@@ -853,17 +862,14 @@ is a neighbourhood of `f` in the weak Whitney topology. Thus finite intersection
 weak Whitney topology is defined through the preferred charts alone. -/
 theorem AtlasCkControl.ball_mem_nhds_manifoldWeakWhitney (c : AtlasCkControl I M n)
     [Finite c.ι] (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) : c.ball f ∈ 𝓝 f := by
-  obtain ⟨ι', p, K, δ, hfin, hδ, hlf, hsub⟩ :=
-    c.exists_refinement (F := F) (chartAt H) chart_mem_maximalAtlas (mem_chart_source H)
+  obtain ⟨c₀, hfin, hsub⟩ := c.exists_strongCkControl_ball_subset (F := F)
   have := hfin ‹_›
   -- The refinement into preferred charts has finitely many members, so its neighbourhood is a
   -- finite intersection of compact chart `C^k` balls, each a weak Whitney neighbourhood.
-  let c₀ : StrongCkControl I M n := ⟨ι', p, K, c.order, c.order_le, δ, hδ, hlf⟩
-  have hc₀ : c₀.ball f ∈ 𝓝 f :=
-    iInter_mem.mpr fun j ↦ ball_chartCkSeminorm_mem_nhds _ _ _ _ f (hδ j)
-  refine mem_of_superset hc₀ fun g hg ↦ hsub f g ?_
-  rw [← c₀.ball_toAtlasCkControl, AtlasCkControl.mem_ball] at hg
-  exact hg
+  have hc₀ : c₀.ball f ∈ 𝓝 f := by
+    rw [StrongCkControl.ball]
+    exact iInter_mem.mpr fun j ↦ ball_chartCkSeminorm_mem_nhds _ _ _ _ f (c₀.tolerance_pos j)
+  exact mem_of_superset hc₀ (hsub f)
 
 /-- **Chart-family independence of the weak Whitney topology.** For any family `A` of charts of
 the maximal atlas whose sources cover `M`, the neighbourhoods of `f` given by atlas controls with
