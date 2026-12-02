@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Parametr
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.SemiFredholm
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Fredholm.CompactPerturbation
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 
 /-!
