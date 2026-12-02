@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Prime.Basic
 
+import Mathlib.Data.Nat.Prime.Infinite
+
 /-!
 # Prime natural numbers: the `Fact` instance on the subtype, the primes prime to `6`, and
 gcd and lcm with a multiple by a prime
@@ -41,6 +43,8 @@ neither base; this ensures that their ratio modulo the prime is a unit.
   `a ^ n - b ^ n` and `a * b`, with `b ≤ a` and `n > 0`, divides `a.gcd b`.
 * `Nat.Coprime.not_dvd_mul_of_dvd_pow_sub_pow`: for coprime natural bases `b ≤ a`, prime
   divisors of `a ^ n - b ^ n` with `n > 0` do not divide the product of the bases.
+* `Nat.ne_zero_of_forall_prime_dvd`: if `m ≠ 0` and every prime divisor of `n` divides `m`, then
+  `n ≠ 0`.
 -/
 
 public section
@@ -105,5 +109,13 @@ theorem Coprime.not_dvd_mul_of_dvd_pow_sub_pow {a b n p : ℕ} (hab : a.Coprime 
   have h := hp.dvd_gcd_of_dvd_pow_sub_pow_of_dvd_mul hba hn hdiv hmul
   rw [hab.gcd_eq_one] at h
   exact hp.not_dvd_one h
+
+/-- If `m ≠ 0` and every prime divisor of `n` divides `m`, then `n ≠ 0`. -/
+theorem ne_zero_of_forall_prime_dvd {m n : ℕ} (hm : m ≠ 0)
+    (h : ∀ r, r.Prime → r ∣ n → r ∣ m) : n ≠ 0 := by
+  rintro rfl
+  obtain ⟨r, hmr, hrp⟩ := Nat.exists_infinite_primes (m + 1)
+  have := Nat.le_of_dvd (Nat.pos_of_ne_zero hm) (h r hrp (dvd_zero r))
+  omega
 
 end Nat
