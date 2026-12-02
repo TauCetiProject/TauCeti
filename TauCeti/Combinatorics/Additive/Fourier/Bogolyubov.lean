@@ -48,7 +48,7 @@ private theorem sum_norm_charSum_pow_four_mul_eq_zero {G : Type*} [AddCommGroup 
     congr 1
     abel
   simp_rw [hexp]
-  rw [sum_sum_addChar_eq_card_mul_card_filter]
+  rw [AddChar.sum_sum_apply_eq_card_mul_card_filter]
   have hempty : #{q ∈ (A ×ˢ A) ×ˢ (A ×ˢ A) | q.1.1 + q.2.1 - q.1.2 - q.2.2 - x = 0} = 0 := by
     rw [card_eq_zero, filter_eq_empty_iff]
     intro q hq hzero

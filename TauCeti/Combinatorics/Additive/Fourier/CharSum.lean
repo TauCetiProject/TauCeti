@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 
 /-!
 # Character sums of finite subsets of a finite abelian group
@@ -22,8 +22,6 @@ Fourier coefficient of the indicator of `A` at `-ψ`.
 
 * `Finset.charSum_def`: defining formula `charSum A ψ = ∑ a ∈ A, ψ a`.
 * `Finset.norm_charSum_sq_eq_sum`: `‖charSum A ψ‖ ^ 2 = ∑ a ∈ A, ∑ b ∈ A, ψ (a - b)` in `ℂ`.
-* `Finset.sum_sum_addChar_eq_card_mul_card_filter`: character orthogonality over a finset,
-  `∑ ψ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`.
 * `Finset.sum_norm_charSum_sq`: Parseval's identity for a finite set,
   `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`.
 * `Finset.sum_erase_zero_norm_charSum_sq`: nontrivial Parseval mass,
@@ -95,15 +93,6 @@ theorem norm_charSum_sq_eq_sum {G : Type*} [AddGroup G] [Finite G] (A : Finset G
   rw [← AddChar.inv_apply_eq_conj, ← AddChar.map_neg_eq_inv, ← AddChar.map_add_eq_mul,
     sub_eq_add_neg]
 
-/-- Character orthogonality summed over a finset `s`:
-`∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = |G| · #{t ∈ s | f t = 0}`. -/
-theorem sum_sum_addChar_eq_card_mul_card_filter {G ι : Type*} [AddCommGroup G] [Fintype G]
-    [DecidableEq G] (s : Finset ι) (f : ι → G) :
-    ∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = (Fintype.card G : ℂ) * #{t ∈ s | f t = 0} := by
-  rw [sum_comm]
-  simp_rw [AddChar.sum_apply_eq_ite]
-  rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
-
 /-- **Parseval's identity for a finite set**: for every finite subset `A` of a finite abelian
 group `G`, `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`. -/
 theorem sum_norm_charSum_sq {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset G) :
@@ -115,7 +104,7 @@ theorem sum_norm_charSum_sq {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset
   have hprod (ψ : AddChar G ℂ) :
       ∑ a ∈ A, ∑ b ∈ A, ψ (a - b) = ∑ p ∈ A ×ˢ A, ψ (p.1 - p.2) :=
     (sum_product' A A fun a b ↦ ψ (a - b)).symm
-  simp_rw [hprod, sum_sum_addChar_eq_card_mul_card_filter]
+  simp_rw [hprod, AddChar.sum_sum_apply_eq_card_mul_card_filter]
   have hcard : #{p ∈ A ×ˢ A | p.1 - p.2 = 0} = #A := by
     rw [← diag_card A, diag_eq_filter]
     exact congrArg card (filter_congr fun _ _ ↦ sub_eq_zero)

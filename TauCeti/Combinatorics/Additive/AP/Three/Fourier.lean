@@ -146,7 +146,7 @@ theorem card_mul_threeAPCount {G : Type*} [AddCommGroup G] [Fintype G] [Decidabl
           congr 1
           abel
   simp_rw [hterm]
-  rw [sum_sum_addChar_eq_card_mul_card_filter, threeAPCount_def]
+  rw [AddChar.sum_sum_apply_eq_card_mul_card_filter, threeAPCount_def]
   simp only [sub_eq_zero]
 
 /-- **The counting lemma**: if every nontrivial character sum of `A` has modulus at most `M ≥ 0`,
@@ -155,8 +155,8 @@ theorem card_pow_three_le {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq 
     {M : ℝ} (hM₀ : 0 ≤ M) (hM : ∀ ψ : AddChar G ℂ, ψ ≠ 0 → ‖charSum A ψ‖ ≤ M) :
     (#A : ℝ) ^ 3 ≤ Fintype.card G * (threeAPCount A + M * #A) := by
   have hre := congrArg Complex.re (card_mul_threeAPCount A)
-  rw [← Nat.cast_mul, Complex.natCast_re, Nat.cast_mul, Complex.re_sum] at hre
-  rw [← add_sum_erase _ _ (mem_univ (0 : AddChar G ℂ))] at hre
+  rw [← Nat.cast_mul, Complex.natCast_re, Complex.re_sum] at hre
+  rw [Nat.cast_mul, ← add_sum_erase _ _ (mem_univ (0 : AddChar G ℂ))] at hre
   have h0 : (charSum A (0 : AddChar G ℂ) ^ 2 * ∑ y ∈ A, (0 : AddChar G ℂ) (-(y + y))).re =
       (#A : ℝ) ^ 3 := by
     simp only [charSum_zero, AddChar.zero_apply, sum_const, nsmul_eq_mul, mul_one]
