@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullCo
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 
@@ -394,11 +395,9 @@ theorem apply_eq_zero_of_commute_schurMatrix_diagonal [IsDomain R] [Infinite R]
     (h : BoundedSSYT.weight T ≠ BoundedSSYT.weight U) : A T U = 0 := by
   classical
   obtain ⟨x, hx⟩ := exists_prod_pow_weight_ne (R := R) μ h
-  have h := congrArg (fun M => M T U) (hA x).eq
-  simp only [schurMatrix_diagonal, mul_diagonal, diagonal_mul] at h
-  have h' : A T U * (∏ a, x a ^ BoundedSSYT.weight U a - ∏ a, x a ^ BoundedSSYT.weight T a) = 0 :=
-    by linear_combination h
-  exact (mul_eq_zero.mp h').resolve_right (sub_ne_zero.mpr hx.symm)
+  have hc := (hA x).symm
+  rw [schurMatrix_diagonal] at hc
+  exact apply_eq_zero_of_commute_diagonal hc hx
 
 /-- **Homogeneity.** The Schur matrix of `t • z` is `t ^ |μ|` times that of `z`, `|μ|` the number
 of cells of `μ`. -/

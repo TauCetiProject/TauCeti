@@ -785,7 +785,6 @@ theorem Representation.IsIrreducible.span_range_apply_eq_top {ρ : Representatio
   have hσ : ρ.cyclicSubrepresentation v ≠ ⊥ := fun h => hv (by
     simpa [h] using Representation.mem_cyclicSubrepresentation_self (ρ := ρ) v)
   rw [← Representation.toSubmodule_cyclicSubrepresentation,
-    (eq_bot_or_eq_top _).resolve_left hσ]
-  rfl
+    (eq_bot_or_eq_top _).resolve_left hσ, Subrepresentation.toSubmodule_top]
 
 end Irreducible

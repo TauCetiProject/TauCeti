@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Unitary
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.Irreducible
@@ -87,20 +88,6 @@ variable {N : ℕ} (μ : YoungDiagram)
 
 /-! ### Schur's lemma over an infinite field -/
 
-/-- A scalar matrix acts on vectors by multiplication by the scalar. -/
-private theorem scalar_mulVec {n K : Type*} [Fintype n] [DecidableEq n] [CommSemiring K] (c : K)
-    (v : n → K) : scalar n c *ᵥ v = c • v := by
-  rw [scalar_apply, ← smul_one_eq_diagonal, smul_mulVec, one_mulVec]
-
-/-- The highest-weight tableau is the only tableau of its weight. -/
-private theorem eq_highestWeight_of_weight_eq (hμ : μ.colLen 0 ≤ N) {T : BoundedSSYT N μ}
-    (h : BoundedSSYT.weight T = BoundedSSYT.weight (BoundedSSYT.highestWeight hμ)) :
-    T = BoundedSSYT.highestWeight hμ := by
-  refine Subtype.ext ((SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen ?_).trans
-    (BoundedSSYT.val_highestWeight hμ).symm)
-  rw [← BoundedSSYT.mapDomain_weight, h, BoundedSSYT.mapDomain_weight,
-    BoundedSSYT.val_highestWeight, SemistandardYoungTableau.content_highestWeight]
-
 /-- **Schur's lemma for the Schur matrices.** Over an infinite field `K`, a matrix that commutes
 with the Schur matrix `schurMatrix μ g` of every `N × N` matrix `g` is a scalar. -/
 theorem mem_range_scalar_of_commute_schurMatrix {K : Type*} [Field K] [Infinite K]
@@ -120,7 +107,7 @@ theorem mem_range_scalar_of_commute_schurMatrix {K : Type*} [Field K] [Infinite 
     by_cases hT : T = U₀
     · simp [hT]
     have hw : BoundedSSYT.weight T ≠ BoundedSSYT.weight U₀ :=
-      fun hw => hT (eq_highestWeight_of_weight_eq μ hμ hw)
+      fun hw => hT (BoundedSSYT.eq_highestWeight_of_weight_eq hμ hw)
     simp [hT, apply_eq_zero_of_commute_schurMatrix_diagonal μ (fun x => hA (diagonal x)) hw]
   -- That basis vector is the evaluation vector at the identity frame, and every evaluation vector
   -- is one of its translates, so `A` multiplies every evaluation vector by `A U₀ U₀`.
