@@ -188,19 +188,12 @@ theorem natDegree_zonalPolynomial {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
 theorem zonalPolynomial_eval_eq_ordinaryHypergeometric {𝕂 : Type*} [RCLike 𝕂] (n l : ℕ) (t : 𝕂) :
     ((zonalPolynomial n l).map (algebraMap ℝ 𝕂)).eval t =
       ₂F₁ (-l : 𝕂) ((l : 𝕂) + n - 2) (((n : 𝕂) - 1) / 2) ((1 - t) / 2) := by
-  -- the rising factorials commute with the embedding of `ℝ` in `𝕂`
-  have hpoch (k : ℕ) (r : ℝ) :
-      algebraMap ℝ 𝕂 ((ascPochhammer ℝ k).eval r) =
-        (ascPochhammer 𝕂 k).eval (algebraMap ℝ 𝕂 r) := by
-    rw [← eval₂_at_apply, ← eval_map, ascPochhammer_map]
-  rw [ordinaryHypergeometric_neg_nat_eq_sum, zonalPolynomial_eq_comp,
-    ordinaryHypergeometricPolynomial_def, map_comp,
-    eval_comp, Polynomial.map_sum, eval_finsetSum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [Polynomial.map_mul, map_C, Polynomial.map_pow, map_X, eval_mul, eval_C, eval_pow,
-    eval_X, Polynomial.map_sub, Polynomial.map_one, eval_sub, eval_one, smul_eq_mul,
-    ordinaryHypergeometricCoefficient, map_mul, map_inv₀, map_natCast,
-    hpoch, map_neg, map_add, map_sub, map_div₀, map_ofNat, map_one]
+  rw [zonalPolynomial_eq_comp, map_comp, eval_comp, map_ordinaryHypergeometricPolynomial,
+    ordinaryHypergeometricPolynomial_eval_eq_ordinaryHypergeometric]
+  simp only [Polynomial.map_mul, map_C, Polynomial.map_sub, Polynomial.map_one, map_X, eval_mul,
+    eval_C, eval_sub, eval_one, eval_X, map_add, map_sub, map_natCast, map_div₀, map_ofNat,
+    map_one]
+  congr 1
   ring
 
 /-- **`n = 2`: Chebyshev.** `ω_{2,l} = T_l`. -/

@@ -32,7 +32,10 @@ invariant under the reflection `X ↦ 1 - X`.
 * `TauCeti.gaussEquation_comp_one_sub_X`: the reflection symmetry for `a + b + 1 = 2 c`.
 * `TauCeti.ordinaryHypergeometricPolynomial N b c`: the terminating series
   `₂F₁(-N, b; c; X) = ∑_{k ≤ N} (-N)ₖ (b)ₖ / ((c)ₖ k!) Xᵏ`, with its coefficients
-  (`TauCeti.coeff_ordinaryHypergeometricPolynomial`), Gauss's equation
+  (`TauCeti.coeff_ordinaryHypergeometricPolynomial`), its values, which are the values of the
+  terminating hypergeometric function
+  (`TauCeti.ordinaryHypergeometricPolynomial_eval_eq_ordinaryHypergeometric`), its image under
+  a ring homomorphism (`TauCeti.map_ordinaryHypergeometricPolynomial`), Gauss's equation
   (`TauCeti.gaussEquation_ordinaryHypergeometricPolynomial`), its degree
   (`TauCeti.natDegree_ordinaryHypergeometricPolynomial`) and the reflection
   `₂F₁(-N, b; c; 1 - X) = (-1) ^ N ₂F₁(-N, b; c; X)` for `-N + b + 1 = 2 c`
@@ -104,6 +107,7 @@ theorem ordinaryHypergeometricPolynomial_def (N : ℕ) (b c : K) :
 
 /-- The coefficients of the terminating hypergeometric polynomial are the hypergeometric
 coefficients `(-N)ₖ (b)ₖ / ((c)ₖ k!)`, for every `k`: past `N` both vanish. -/
+@[simp]
 theorem coeff_ordinaryHypergeometricPolynomial (N : ℕ) (b c : K) (k : ℕ) :
     (ordinaryHypergeometricPolynomial N b c).coeff k =
       ordinaryHypergeometricCoefficient (-N : K) b c k := by
@@ -112,6 +116,29 @@ theorem coeff_ordinaryHypergeometricPolynomial (N : ℕ) (b c : K) (k : ℕ) :
   split_ifs with hk
   · rfl
   · simp [ascPochhammer_eval_neg_natCast_of_lt (not_lt.mp hk |>.trans_lt' (Nat.lt_succ_self N))]
+
+/-- Mapping the coefficients of the terminating hypergeometric polynomial along a ring
+homomorphism `f` maps its parameters: `₂F₁(-N, b; c; X)` goes to `₂F₁(-N, f b; f c; X)`. -/
+theorem map_ordinaryHypergeometricPolynomial {L : Type*} [Field L] (f : K →+* L) (N : ℕ)
+    (b c : K) :
+    (ordinaryHypergeometricPolynomial N b c).map f =
+      ordinaryHypergeometricPolynomial N (f b) (f c) := by
+  -- the rising factorials commute with `f`
+  have hpoch (k : ℕ) (r : K) :
+      f ((ascPochhammer K k).eval r) = (ascPochhammer L k).eval (f r) := by
+    rw [← eval₂_at_apply, ← eval_map, ascPochhammer_map]
+  ext k
+  simp only [coeff_map, coeff_ordinaryHypergeometricPolynomial, ordinaryHypergeometricCoefficient,
+    map_mul, map_inv₀, map_natCast, hpoch, map_neg]
+
+/-- Evaluated at `z`, the terminating hypergeometric polynomial is the terminating hypergeometric
+function: `₂F₁(-N, b; c; X)` at `X = z` is `₂F₁(-N, b; c; z)`. -/
+theorem ordinaryHypergeometricPolynomial_eval_eq_ordinaryHypergeometric [TopologicalSpace K]
+    [IsTopologicalRing K] (N : ℕ) (b c z : K) :
+    (ordinaryHypergeometricPolynomial N b c).eval z = ₂F₁ (-N : K) b c z := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum, ordinaryHypergeometricPolynomial_def,
+    eval_finsetSum]
+  simp only [eval_mul, eval_C, eval_pow, eval_X, smul_eq_mul]
 
 variable [CharZero K]
 
