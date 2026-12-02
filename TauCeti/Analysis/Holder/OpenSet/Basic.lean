@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Iterated
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.Holder.IsBigO
@@ -1084,16 +1085,6 @@ end inclusionSucc
 
 section isCompact
 
-/-- A function that is `Cᵏ` on an open set `U` containing a compact set `K` has bounded derivatives
-through order `k` on every subset `Ω` of `K`. -/
-private theorem forall_exists_norm_iteratedFDeriv_le_of_contDiffOn_of_isCompact {g : E → F}
-    {U K : Set E} (hU : IsOpen U) (hg : ContDiffOn ℝ k g U) (hK : IsCompact K) (hKU : K ⊆ U)
-    (hΩK : (Ω : Set E) ⊆ K) : ∀ i ≤ k, ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C :=
-  fun i hi ↦ by
-    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
-      ((ContinuousOn.continuousOn_iteratedFDeriv hg hU (by exact_mod_cast hi)).mono hKU)
-    exact ⟨C, fun x ↦ hC x (hΩK x.property)⟩
-
 /-- **`C^{k+1}` functions near a compact set are `C^{k,α}`.** For `α ≤ 1`, a function that is
 `C^{k+1}` on an open set `U` containing a compact set `K` defines an element of `C^{k,α}(Ω)` for
 every open `Ω ⊆ K`: its derivatives through order `k` are bounded on `K`, and its `k`-th
@@ -1101,8 +1092,10 @@ derivative is `α`-Hölder on `K`. -/
 theorem exists_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E} (hU : IsOpen U)
     (hg : ContDiffOn ℝ (k + 1) g U) (hK : IsCompact K) (hKU : K ⊆ U) (hΩK : (Ω : Set E) ⊆ K)
     (hα : α ≤ 1) : ∃ f : CkHolderSpaceOn k α Ω F, ∀ x : Ω, f x = g x := by
-  have hbdd := forall_exists_norm_iteratedFDeriv_le_of_contDiffOn_of_isCompact hU
-    (hg.of_le (by exact_mod_cast k.le_succ)) hK hKU hΩK
+  obtain ⟨C, -, hC⟩ :=
+    (hg.of_le (by exact_mod_cast k.le_succ)).exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
+  have hbdd (i : ℕ) (hi : i ≤ k) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C :=
+    ⟨C, fun x ↦ hC i hi x (hΩK x.property)⟩
   -- Near each point of `K` the `k`-th derivative is `C¹`, hence `α`-Hölder on a ball.
   obtain ⟨δ, hδ, L, -, hL, -⟩ := hK.exists_holderOnWith_thickening_and_norm_le fun x hx ↦
     (((hg.contDiffAt (hU.mem_nhds (hKU hx))).iteratedFDeriv_right (m := 1) (i := k)
@@ -1119,12 +1112,13 @@ its oscillation, its Hölder seminorm of exponent `0`, by `2 C`. -/
 theorem exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E}
     (hU : IsOpen U) (hg : ContDiffOn ℝ k g U) (hK : IsCompact K) (hKU : K ⊆ U)
     (hΩK : (Ω : Set E) ⊆ K) : ∃ f : CkHolderSpaceOn k 0 Ω F, ∀ x : Ω, f x = g x := by
-  have hbdd := forall_exists_norm_iteratedFDeriv_le_of_contDiffOn_of_isCompact hU hg hK hKU hΩK
-  obtain ⟨C, hC⟩ := hbdd k le_rfl
+  obtain ⟨C, -, hC⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
+  have hbdd (i : ℕ) (hi : i ≤ k) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C :=
+    ⟨C, fun x ↦ hC i hi x (hΩK x.property)⟩
   have hholder : MemHolder 0 fun x : Ω ↦ _root_.iteratedFDeriv ℝ k g x :=
     ⟨_, holderWith_zero_of_nnnorm_le (M := C.toNNReal) fun x ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-      exact (hC x).trans (le_max_left _ _)⟩
+      exact (hC k le_rfl x (hΩK x.property)).trans (le_max_left _ _)⟩
   exact ⟨ofContDiffOn g (hg.mono (hΩK.trans hKU)) hbdd hholder,
     ofContDiffOn_apply g _ hbdd hholder⟩
 
