@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.Coalgebra.Comodule.Yoneda
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import Mathlib.Algebra.Ring.Ext
 
 /-!
@@ -37,9 +36,9 @@ Its hypotheses are supplied as follows.
   (`TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`).
 * The space `P` of primitive elements of the coordinate algebra of `N` is finite-dimensional,
   since `N` is the vector group of `P` and of finite type
-  (`TauCeti.SymmetricAlgebra.module_finite_of_finiteType`). The points `N(A)`, the linear maps
-  `P →ₗ[k] A`, are then the scalar extensions `A ⊗[k] P*` of the dual space `P*`
-  (`TauCeti.Module.Dual.baseChangeLinearMapEquiv`).
+  (`TauCeti.FiniteTypeCommHopfAlgCat.finite_skewPrimitive_unipotentRadicalCenter`).
+  The points `N(A)`, the linear maps `P →ₗ[k] A`, are then the scalar extensions `A ⊗[k] P*` of
+  the dual space `P*` (`TauCeti.Module.Dual.baseChangeLinearMapEquiv`).
 * Conjugation by `T` acts on these points by `A`-linear automorphisms, naturally in `A`; by the
   Yoneda lemma (`TauCeti.Comodule.ofNaturality`) this is the action of a comodule structure on
   `P*` over the coordinate algebra `k[X]` of `T`, so `T` acts on `N` through a representation.
@@ -83,13 +82,6 @@ private abbrev centerIdeal : HopfIdeal k G :=
 unipotent radical, the additive characters of this vector group. -/
 private abbrev centerPrimitive : Submodule k (G ⧸ (centerIdeal G).toIdeal) :=
   Coalgebra.skewPrimitive k (1 : G ⧸ (centerIdeal G).toIdeal) 1
-
-/-- The space of primitive elements of the centre is finite-dimensional. -/
-private instance : Module.Finite k (centerPrimitive G) := by
-  have : Algebra.FiniteType k (SymmetricAlgebra k (centerPrimitive G)) :=
-    Algebra.FiniteType.equiv inferInstance
-      (unipotentRadicalCenterVectorGroupEquiv G).toAlgEquiv.symm
-  exact SymmetricAlgebra.module_finite_of_finiteType k _
 
 /-- A point of the centre, read as the linear map on the primitive elements that it induces. -/
 private def restrictEquiv (A : Type u) [CommRing A] [Algebra k A] :
@@ -190,11 +182,14 @@ private theorem baseChangeLinearMapEquiv_centerAction (A : Type u) [CommRing A] 
     Module.Dual.baseChangeLinearMapEquiv (centerAction G π A t x) =
       unipotentRadicalCenterConjLinearAut G A (BialgHom.mapDomain π t)
         (Module.Dual.baseChangeLinearMapEquiv x) := by
-  have hring : (algebraMap k A).commSemiringToCommRing = ‹CommRing A› :=
-    CommRing.ext rfl rfl
   simp only [centerAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_comp,
     Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
-  congr!
+  -- `centerAction` takes a commutative semiring `A` and rebuilds its ring structure from the
+  -- `k`-algebra structure. Its negation is not definitionally that of the given `CommRing A`, but
+  -- the two ring structures have the same addition and multiplication, so they are equal. This
+  -- equality is the only goal that `congr!` leaves.
+  congr! 3
+  exact CommRing.ext rfl rfl
 
 /-- The conjugation action on the centre is natural in the value algebra. -/
 private theorem rTensor_centerAction (A B : Type u) [CommSemiring A] [Algebra k A] [CommSemiring B]

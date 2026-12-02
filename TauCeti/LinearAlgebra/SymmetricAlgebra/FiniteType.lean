@@ -122,18 +122,18 @@ theorem module_finite_of_finiteType [Algebra.FiniteType R (SymmetricAlgebra R M)
       one_mem' := M₀.zero_mem
       add_mem' := fun hx hy ↦ M₀.add_mem hx hy
       mul_mem' := fun {x y} hx hy ↦ by
-        change (x * y).snd ∈ M₀
-        simpa only [TrivSqZeroExt.snd_mul, op_smul_eq_smul] using
+        simpa only [Set.mem_ofPred_eq, TrivSqZeroExt.snd_mul, op_smul_eq_smul] using
           M₀.add_mem (M₀.smul_mem x.fst hy) (M₀.smul_mem y.fst hx)
       algebraMap_mem' := fun _ ↦ M₀.zero_mem }
+  have hS (x : TrivSqZeroExt R M) : x ∈ S ↔ x.snd ∈ M₀ := Iff.rfl
+  have hfS (x : M) : SymmetricAlgebra.ι R M x ∈ S.comap f ↔ x ∈ M₀ := by
+    rw [Subalgebra.mem_comap, hS, SymmetricAlgebra.lift_ι_apply, TrivSqZeroExt.inrHom_apply,
+      TrivSqZeroExt.snd_inr]
   have hle : Algebra.adjoin R (SymmetricAlgebra.ι R M '' M₀) ≤ S.comap f := by
     refine Algebra.adjoin_le ?_
     rintro _ ⟨x, hx, rfl⟩
-    change (f (SymmetricAlgebra.ι R M x)).snd ∈ M₀
-    simpa [f] using hx
-  have hm := hle (htop (Algebra.mem_top (x := SymmetricAlgebra.ι R M m)))
-  change (f (SymmetricAlgebra.ι R M m)).snd ∈ M₀ at hm
-  simpa [f] using hm
+    exact (hfS x).mpr hx
+  exact (hfS m).mp (hle (htop Algebra.mem_top))
 
 /-- Over a commutative semiring, the symmetric algebra of a module is of finite type exactly when
 the module is finite. -/
