@@ -65,10 +65,8 @@ absolute values sum to twice the absolute scalar height.
   the same identities as finite sums over the infinite places and a finite set `S` of finite
   places outside which `x` is a unit.
 * `TauCeti.GlobalNumberFields.finsum_log_normAbs`,
-  `TauCeti.GlobalNumberFields.two_mul_absLogHeight₁_eq_finsum_abs_log_normAbs` and
-  `TauCeti.GlobalNumberFields.finsum_comp_log_normAbs_eq_sum`: the product, absolute height
-  and finite restriction formulas for the degree-normalized absolute values.
-
+  and `TauCeti.GlobalNumberFields.two_mul_absLogHeight₁_eq_finsum_abs_log_normAbs`: the product
+  and absolute height formulas for the degree-normalized absolute values.
 * `TauCeti.GlobalNumberFields.absoluteLogHeightAff_eq_finsum_max_log_normAbs`: the absolute
   affine logarithmic height is the sum of the nonnegative local maxima.
 * `TauCeti.GlobalNumberFields.finsum_max_log_normAbs_div_absoluteLogHeightAff_eq_one`: for
@@ -259,18 +257,6 @@ section Finset
 
 variable (S : Finset (HeightOneSpectrum (𝓞 K))) {x : K}
 
-/-- If a function on places vanishes at the finite places outside `S`, its sum is the finite
-sum over `S` and the infinite places. -/
-theorem finsum_eq_sum_disjSum_infinitePlace {A : Type*} [AddCommMonoid A] (f : Place K → A)
-    (hf : ∀ v ∉ S, f (.inl v) = 0) :
-    ∑ᶠ v, f v = ∑ v ∈ S.disjSum Finset.univ, f v := by
-  classical
-  refine finsum_eq_sum_of_support_subset _ ?_
-  rintro (v | w) hv
-  · contrapose hv
-    simpa using hf v (by simpa using hv)
-  · simp
-
 /-- If `x` is a unit outside a finite set `S` of finite places and `f 0 = 0`, then the sum of
 `f (log ‖x‖_v)` over all places is a sum over the places of `S` plus a sum over the infinite
 places. -/
@@ -280,18 +266,10 @@ theorem finsum_comp_log_normalizedAbsValue_eq_sum {f : ℝ → ℝ} (hf : f 0 = 
       ∑ v ∈ S, f (log (HeightOneSpectrum.adicAbv K v x)) +
         ∑ w : InfinitePlace K, f (w.mult * log (w x)) := by
   classical
-  rw [finsum_eq_sum_disjSum_infinitePlace S _ (fun v hv ↦ by simp [hS v hv, hf]),
-    Finset.sum_disjSum]
-  simp [log_pow]
-
-/-- For an element that is a unit outside `S`, a function of the degree-normalized logarithms
-that vanishes at zero can be summed over just `S` and the infinite places. -/
-theorem finsum_comp_log_normAbs_eq_sum {f : ℝ → ℝ} (hf : f 0 = 0)
-    (hS : ∀ v ∉ S, HeightOneSpectrum.adicAbv K v x = 1) :
-    ∑ᶠ v : Place K, f (log (normAbs v x)) =
-      ∑ v ∈ S.disjSum Finset.univ, f (log (normAbs v x)) := by
-  classical
-  exact finsum_eq_sum_disjSum_infinitePlace S _ (fun v hv ↦ by simp [hS v hv, hf])
+  rw [finsum_eq_sum_sum_infinitePlace S _ (fun v hv ↦ by simp [hS v hv, hf])]
+  simp only [Fintype.sum_sum_type, Sum.map_inl, Sum.map_inr, id, normalizedAbsValue_inl,
+    normalizedAbsValue_inr, log_pow]
+  rw [S.sum_coe_sort (fun v ↦ f (log (HeightOneSpectrum.adicAbv K v x)))]
 
 /-- **The product formula** in logarithmic form, for an element `x` of a number field which is a
 unit outside a finite set `S` of finite places: the logarithms of its absolute values at the

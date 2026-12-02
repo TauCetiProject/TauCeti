@@ -237,8 +237,10 @@ private theorem norm_eq_sum_abs_of_eq
   classical
   simp only [PiLp.norm_eq_of_L1, Fintype.sum_prod_type, Real.norm_eq_abs, hz]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [finsum_eq_sum_disjSum_infinitePlace S _ (fun v hv ↦ by simp [hf i v hv])]
-  exact Finset.sum_coe_sort _ (fun v ↦ |f i v|)
+  rw [finsum_eq_sum_sum_infinitePlace S _ (fun v hv ↦ by simp [hf i v hv]),
+    Finset.sum_coe_sort _ (fun v : Place K ↦ |f i v|), Finset.sum_disjSum, Fintype.sum_sum_type]
+  simp only [Sum.map_inl, Sum.map_inr, id]
+  rw [S.sum_coe_sort (fun v ↦ |f i (.inl v)|)]
 
 /-- Degree-normalized logarithms of an `S`-unit vanish at finite places outside `S`. -/
 private theorem log_normAbs_inl_eq_zero_of_notMem

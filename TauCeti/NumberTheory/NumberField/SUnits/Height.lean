@@ -248,28 +248,28 @@ theorem absoluteLogHeightAff_eq_sum_iSup_log_normAbs {n : ℕ}
     absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) = ∑ v : S ⊕ InfinitePlace K,
       ⨆ i : Fin (n + 1), Real.log (normAbs (v.map Subtype.val id)
         (Fin.cons (α := fun _ ↦ K) 1 (fun k ↦ ((x k : Kˣ) : K)) i)) := by
-  let y : Fin (n + 1) → K := Fin.cons 1 (fun k ↦ ((x k : Kˣ) : K))
-  have hy : ∀ i, y i ≠ 0 := cons_one_ne_zero x
-  let f (v : Place K) := ⨆ i, normalizedAbsValue v (y i)
-  have hf (v : Place K) : 0 < f v :=
-    (normalizedAbsValue_pos v (hy 0)).trans_le
-      (le_ciSup (Set.finite_range (fun i ↦ normalizedAbsValue v (y i))).bddAbove 0)
+  let y (i : Fin n) := ((x i : Kˣ) : K)
+  let z : Fin (n + 1) → K := Fin.cons (α := fun _ ↦ K) 1 y
   have hsup (v : Place K) :
-      (⨆ i, Real.log (normAbs v (y i))) = Real.log (f v) / Module.finrank ℚ K := by
-    simp_rw [normAbs_apply, Real.log_rpow (normalizedAbsValue_pos _ (hy _)), one_div_mul_eq_div]
-    symm
-    exact Finite.map_iSup_of_monotoneOn (s := Set.Ioi 0)
-      (fun _ ha _ _ hab ↦ div_le_div_of_nonneg_right (Real.log_le_log ha hab) (by positivity))
-      (fun i ↦ normalizedAbsValue_pos _ (hy i))
-  have houtside (v : HeightOneSpectrum (𝓞 K)) (hv : v ∉ S) : f (Sum.inl v) = 1 := by
-    have hone (i : Fin (n + 1)) : normalizedAbsValue (Sum.inl v) (y i) = 1 :=
-      Fin.cases (map_one _) (fun k ↦ normalizedAbsValue_inl_eq_one_of_notMem S (x k) hv) i
-    simp [f, hone]
-  rw [absoluteLogHeightAff_eq, Height.logHeight_eq_log_mulHeight,
-    mulHeight_eq_finprod_iSup_normalizedAbsValue (Function.ne_iff.mpr ⟨0, hy 0⟩),
-    finprod_eq_prod_sum_infinitePlace S f houtside,
-    Real.log_prod (fun v _ ↦ (hf (v.map Subtype.val id)).ne'), Finset.sum_div]
-  exact Finset.sum_congr rfl fun v _ ↦ (hsup (v.map Subtype.val id)).symm
+      (⨆ i, Real.log (normAbs v (z i))) =
+        max 0 (⨆ i, Real.log (normAbs v (y i))) := by
+    have hzero : 0 ≤ ⨆ i, Real.log (normAbs v (z i)) :=
+      Finite.le_ciSup_of_le 0 (by simp [z])
+    refine le_antisymm (ciSup_le fun i ↦ ?_) (max_le hzero ?_)
+    · refine Fin.cases (by simp [z]) (fun i ↦ ?_) i
+      simp only [z, Fin.cons_succ]
+      exact le_max_of_le_right (Finite.le_ciSup_of_le i le_rfl)
+    · rcases isEmpty_or_nonempty (Fin n) with hn | hn
+      · simpa using hzero
+      · exact ciSup_le fun i ↦
+          Finite.le_ciSup_of_le i.succ (by simp only [z, Fin.cons_succ, le_refl])
+  rw [absoluteLogHeightAff_eq_finsum_max_log_normAbs,
+    finsum_eq_sum_sum_infinitePlace S _ (fun v hv ↦ ?_)]
+  · exact Finset.sum_congr rfl fun v _ ↦ (hsup (v.map Subtype.val id)).symm
+  · have hlog (i : Fin n) : Real.log (normAbs (.inl v) ((x i : Kˣ) : K)) = 0 := by
+      rw [log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S (x i) hv,
+        Real.log_one, zero_div]
+    simp only [hlog, Real.iSup_const_zero, max_self]
 
 end AffineHeight
 

@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.OfUnits
 
+import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
@@ -18,6 +19,10 @@ For a finite set `S` of finite places of a number field, the logarithmic embeddi
 `S`-unit to its weighted logarithms at all infinite places except Mathlib's distinguished place,
 together with its logarithms at the places in `S`. The product formula recovers the omitted
 infinite coordinate as minus the sum of these coordinates.
+
+The map `localLogEmbedding` records `log (normAbs v x)` at the places in `S` and at
+every infinite place, including the distinguished place. These degree-normalized logarithms
+are the coordinates used by the logarithmic-direction cover in `SUnits/Packing.lean`.
 
 The product formula needs the `S`-unit hypothesis: `2` is an `S`-integer for `S = ∅`, but its
 weighted logarithms at the infinite places sum to `[K : ℚ] * log 2`, so it is not an `∅`-unit.
@@ -161,31 +166,12 @@ theorem sum_log_normAbs (S : Finset (HeightOneSpectrum (𝓞 K)))
     (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :
     ∑ v : S ⊕ InfinitePlace K,
       Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) = 0 := by
-  have hx : ((x : Kˣ) : K) ≠ 0 := (x : Kˣ).ne_zero
-  have hlog (v : GlobalNumberFields.Place K) :
-      Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)) =
-        (1 / Module.finrank ℚ K) *
-          Real.log (GlobalNumberFields.normalizedAbsValue v ((x : Kˣ) : K)) := by
-    rw [GlobalNumberFields.normAbs_apply,
-      Real.log_rpow (GlobalNumberFields.normalizedAbsValue_pos v hx)]
-  have hfin (v : S) :
-      Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inl v.val) ((x : Kˣ) : K)) =
-        Real.log (FinitePlace.mk v.val ((x : Kˣ) : K)) := by
-    rw [GlobalNumberFields.normalizedAbsValue_inl, FinitePlace.mk_apply,
-      FinitePlace.norm_embedding]
-  have hinf (w : InfinitePlace K) :
-      Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inr w) ((x : Kˣ) : K)) =
-        w.mult * Real.log (w ((x : Kˣ) : K)) := by
-    rw [GlobalNumberFields.normalizedAbsValue_inr, Real.log_pow]
-  have hsum :
-      ∑ v : S ⊕ InfinitePlace K,
-          Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) =
-        (1 / Module.finrank ℚ K) *
-          ((∑ w : InfinitePlace K, w.mult * Real.log (w ((x : Kˣ) : K))) +
-            ∑ v : S, Real.log (FinitePlace.mk v.val ((x : Kˣ) : K))) := by
-    rw [Fintype.sum_sum_type, mul_add, add_comm, Finset.mul_sum, Finset.mul_sum]
-    simp only [Sum.map_inl, Sum.map_inr, id, hlog, hfin, hinf]
-  rw [hsum, sum_mult_mul_log_add_sum_log_finitePlace S x, mul_zero]
+  rw [← GlobalNumberFields.finsum_eq_sum_sum_infinitePlace S
+    (fun v ↦ Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)))
+    (fun v hv ↦ by
+      rw [GlobalNumberFields.log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S x hv,
+        Real.log_one, zero_div]),
+    GlobalNumberFields.finsum_log_normAbs]
 
 /-! ### The product formula needs the `S`-unit hypothesis -/
 
