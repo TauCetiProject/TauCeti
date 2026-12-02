@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
-public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Cliques: vertices lying in them, enumerated cliques and edges
@@ -94,10 +94,7 @@ theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
-  let ψc : Gᶜ ≃g G'ᶜ := ⟨ψ.toEquiv, by
-    simp only [compl_adj]
-    exact and_congr ψ.injective.ne_iff (not_congr ψ.map_adj_iff)⟩
-  rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψc]
+  rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψ.compl]
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by

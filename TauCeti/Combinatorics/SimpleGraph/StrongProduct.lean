@@ -171,10 +171,9 @@ theorem neighborFinset_strongProd [DecidableEq V] [DecidableEq W] (x : V × W)
     [Fintype (G.neighborSet x.1)] [Fintype (H.neighborSet x.2)]
     [Fintype ((G ⊠ H).neighborSet x)] :
     (G ⊠ H).neighborFinset x =
-      ((insert x.1 (G.neighborFinset x.1)) ×ˢ (insert x.2 (H.neighborFinset x.2))).erase x := by
-  ext y
-  simp only [mem_neighborFinset, strongProd_adj, mem_erase, mem_product, mem_insert, ne_eq]
-  rw [eq_comm (a := y), eq_comm (a := y.1), eq_comm (a := y.2)]
+      ((insert x.1 (G.neighborFinset x.1)) ×ˢ (insert x.2 (H.neighborFinset x.2))).erase x :=
+  (@Set.toFinset_congr _ _ _ _ (strongProdFintypeNeighborSet x) rfl).trans
+    (Set.toFinset_ofFinset _ _)
 
 /-- A vertex `(a, b)` of the strong product has degree `(deg a + 1)(deg b + 1) - 1`. -/
 theorem degree_strongProd (x : V × W) [Fintype (G.neighborSet x.1)]
