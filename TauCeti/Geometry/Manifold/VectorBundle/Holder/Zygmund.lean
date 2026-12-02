@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -293,51 +292,13 @@ end FiniteBundleAtlas
 
 namespace HolderSection
 
-variable (A k α) in
-/-- **The distributional section of a Hölder section**: an element `w` of `C^{k,α}(V)` acts on the
-tests of the dual-density bundle `V →L |Λ|` as the distributional section of its section
-`TauCeti.HolderSection.toSection w` (`TauCeti.HolderSection.toBundleDistribution_apply`). -/
-def toBundleDistribution : HolderSection A k α →ₗ[ℝ] BundleDistribution 𝓘(ℝ, E) M F V where
-  toFun w := BundleDistribution.ofSection 𝓘(ℝ, E) F (toSection w)
-  map_add' w w' := by
-    rw [map_add]
-    exact BundleDistribution.ofSection_add ((continuous_toSection w).locallyIntegrableSection _)
-      ((continuous_toSection w').locallyIntegrableSection _)
-  map_smul' c w := by
-    rw [map_smul, RingHom.id_apply]
-    exact BundleDistribution.ofSection_smul _ c
-
-omit [FiniteDimensional ℝ F] in
-theorem toBundleDistribution_apply (w : HolderSection A k α) :
-    toBundleDistribution A k α w = BundleDistribution.ofSection 𝓘(ℝ, E) F (toSection w) :=
-  (rfl)
-
-/-- **Injectivity.** An element of `C^{k,α}(V)` is determined by its distributional section. -/
-theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A k α) :=
-  fun w w' h ↦ toSection_injective (BundleDistribution.eq_of_ofSection_eq
-    (continuous_toSection w) (continuous_toSection w') h)
-
-omit [FiniteDimensional ℝ F] in
-/-- **Continuity of the evaluations.** For every test `ψ` of the dual-density bundle, the evaluation
-`w ↦ toBundleDistribution w ψ` is continuous on `C^{k,α}(V)`. -/
-theorem continuous_toBundleDistribution_apply (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
-    Continuous fun w : HolderSection A k α ↦ toBundleDistribution A k α w ψ := by
-  obtain ⟨C, hC⟩ := A.exists_abs_ofSection_apply_le ψ
-  let L : HolderSection A k α →ₗ[ℝ] ℝ :=
-    { toFun w := toBundleDistribution A k α w ψ
-      map_add' w w' := by rw [map_add, add_apply]
-      map_smul' c w := by rw [map_smul, smul_apply, RingHom.id_apply] }
-  exact AddMonoidHomClass.continuous_of_bound L C fun w ↦ by
-    rw [Real.norm_eq_abs]
-    exact hC ((continuous_toSection w).locallyIntegrableSection _)
-      fun i y hy ↦ norm_coord_toSection_le w i ⟨y, hy⟩
-
 /-- **Hölder sections are Hölder–Zygmund.** For `α ≤ 1`, the distributional section of an element
 of `C^{k,α}(V)` is `B^{k+α}_{∞,∞}` with respect to every square chart partition `B` of the
 dual-density bundle. -/
 theorem memBesov_toBundleDistribution (hα : α ≤ 1) (w : HolderSection A k α) :
-    B.MemBesov φ (k + α) ∞ ∞ (toBundleDistribution A k α w) :=
-  (FiniteBundleAtlas.memHolderSection_toSection w).memBesov_ofSection B φ hα
+    B.MemBesov φ (k + α) ∞ ∞ (toBundleDistribution A k α w) := by
+  rw [toBundleDistribution_apply]
+  exact (FiniteBundleAtlas.memHolderSection_toSection w).memBesov_ofSection B φ hα
 
 end HolderSection
 
