@@ -85,8 +85,7 @@ theorem reflection_apply (ε : ℤˣ) (x : CoordinateSpace n) : reflection n ε 
 @[simp]
 theorem reflection_symm_apply (ε : ℤˣ) (x : CoordinateSpace n) :
     (reflection n ε).symm x = (ε : ℤ) • x := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, reflection_apply, smul_smul, ← Units.val_mul,
-    Int.units_mul_self, Units.val_one, one_smul]
+  simp [ContinuousLinearEquiv.symm_apply_eq, smul_smul, ← Units.val_mul]
 
 /-- Each reflection is its own adjoint, so frequencies, which move by the inverse transpose, move
 by the same sign as positions. -/
@@ -108,8 +107,7 @@ theorem coefficient_average_reflection (a : Symbol n V W m)
         continuous_of_discreteTopology continuous_of_discreteTopology a).coefficient p =
       (2 : ℝ)⁻¹ • (a.coefficient p + a.coefficient (-p)) := by
   obtain ⟨x, ξ⟩ := p
-  rw [coefficient_average, integral_haarProb, Fintype.sum_eq_add 1 (-1) (by decide)
-    fun ε hε ↦ (Int.units_eq_one_or ε).elim (absurd · hε.1) (absurd · hε.2)]
+  rw [coefficient_average, integral_haarProb, UnitsInt.univ, Finset.sum_pair (by decide)]
   simp [ContinuousLinearEquiv.one_eq_refl, ContinuousLinearEquiv.adjointEquiv_apply,
     ContinuousLinearMap.adjoint_id]
 
@@ -123,17 +121,9 @@ theorem quantizeSchwartzValue_average_reflection [CompleteSpace W] (a : Symbol n
         continuous_of_discreteTopology a).coefficient u x =
       (2 : ℝ)⁻¹ • (quantizeSchwartzValue a.coefficient u x + quantizeSchwartzValue a.coefficient
         (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (reflection n (-1)) u) (-x)) := by
-  rw [quantizeSchwartzValue_average, integral_haarProb, Fintype.sum_eq_add 1 (-1) (by decide)
-    fun ε hε ↦ (Int.units_eq_one_or ε).elim (absurd · hε.1) (absurd · hε.2)]
-  have hid (v : 𝓢(CoordinateSpace n, V)) :
-      SchwartzMap.postcompCLM (ContinuousLinearMap.id ℂ V) v = v := by
-    ext
-    simp
-  have hrefl :
-      SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (.refl ℝ (CoordinateSpace n)) u = u := by
-    ext
-    simp
-  simp [ContinuousLinearEquiv.one_eq_refl, hid, hrefl]
+  rw [quantizeSchwartzValue_average, integral_haarProb, UnitsInt.univ,
+    Finset.sum_pair (by decide)]
+  simp [ContinuousLinearEquiv.one_eq_refl]
 
 /-- **Averaging over the reflection group fixes exactly the even symbols**, those with
 `a(-x, -ξ) = a(x, ξ)`. -/
@@ -150,9 +140,7 @@ theorem average_reflection_eq_zero_of_odd {a : Symbol n V W m}
     (ha : ∀ p, a.coefficient (-p) = -a.coefficient p) :
     average (haarProb ℤˣ) (ρ := reflection n) (σ := 1) (τ := 1) continuous_of_discreteTopology
         continuous_of_discreteTopology continuous_of_discreteTopology a = 0 :=
-  Symbol.ext (funext fun p ↦ by
-    rw [coefficient_average_reflection, ha, add_neg_cancel, smul_zero, coefficient_zero,
-      Pi.zero_apply])
+  Symbol.ext (funext fun p ↦ by simp only [coefficient_average_reflection, ha]; simp)
 
 /-- **The average of multiplication by a coordinate** over the reflection group is
 `(xⱼ - xⱼ) / 2 = 0`: the symbol `xⱼ` is odd. -/
