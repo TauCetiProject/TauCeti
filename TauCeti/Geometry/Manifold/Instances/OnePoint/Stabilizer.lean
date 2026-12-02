@@ -79,39 +79,7 @@ open Matrix
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- A family of points of the projective line that are never `∞` is continuous with values in `𝕜`
-exactly when it is continuous with values in `OnePoint 𝕜`. -/
-private theorem continuous_of_continuous_coe {X : Type*} [TopologicalSpace X] {f : X → 𝕜}
-    (hf : Continuous fun x ↦ (f x : OnePoint 𝕜)) : Continuous f :=
-  isOpenEmbedding_coe.isEmbedding.continuous_iff.2 hf
-
-/-- The point of `𝕜` underlying a finite point of `OnePoint 𝕜`, extended by `0` at `∞`. -/
-private def finiteCoord (p : OnePoint 𝕜) : 𝕜 :=
-  p.elim 0 id
-
-private theorem coe_finiteCoord {p : OnePoint 𝕜} (hp : p ≠ ∞) :
-    ((finiteCoord p : 𝕜) : OnePoint 𝕜) = p := by
-  obtain ⟨z, rfl⟩ := ne_infty_iff_exists.1 hp
-  simp [finiteCoord]
-
-/-- The finite coordinate is continuous away from `∞`, where it inverts the open embedding of `𝕜`
-in `OnePoint 𝕜`. -/
-private theorem continuousOn_finiteCoord : ContinuousOn (finiteCoord (𝕜 := 𝕜)) {∞}ᶜ := by
-  intro p hp
-  obtain ⟨z, rfl⟩ := ne_infty_iff_exists.1 hp
-  exact ((isOpenEmbedding_coe.continuousAt_iff (g := finiteCoord)).1
-    continuousAt_id).continuousWithinAt
-
 variable [DecidableEq 𝕜]
-
-/-- Some element of `PSL(2, 𝕜)` carries `0` to `x` and `∞` to `y`, for distinct `x` and `y`: the
-class of a matrix of determinant one doing so. -/
-private theorem exists_psl_smul_zero_infty_eq {x y : OnePoint 𝕜} (hxy : x ≠ y) :
-    ∃ h : PSL(2, 𝕜), h • ((0 : 𝕜) : OnePoint 𝕜) = x ∧ h • (∞ : OnePoint 𝕜) = y := by
-  obtain ⟨g, hdet, h0, hinf⟩ := exists_smul_zero_infty_eq hxy
-  let A : SL(2, 𝕜) := ⟨g, hdet⟩
-  have hA : (A : GL (Fin 2) 𝕜) = g := Units.ext rfl
-  exact ⟨A, by rw [pslMk_smul, hA, h0], by rw [pslMk_smul, hA, hinf]⟩
 
 /-! ### The orbit maps -/
 
@@ -138,22 +106,24 @@ private theorem normalizer_inv_smul_ne_infty (hxy : x ≠ y) {p : OnePoint 𝕜}
 normalizer of the translation by the finite point `normalizer⁻¹ • p`. -/
 private noncomputable def orbitSection (hxy : x ≠ y) (p : OnePoint 𝕜) : PSL(2, 𝕜) :=
   normalizer hxy *
-    ProjectiveSpecialLinearGroup.upperRightHom (finiteCoord ((normalizer hxy)⁻¹ • p)) *
+    ProjectiveSpecialLinearGroup.upperRightHom (affineChart ((normalizer hxy)⁻¹ • p)) *
       (normalizer hxy)⁻¹
 
 private theorem orbitSection_smul (hxy : x ≠ y) {p : OnePoint 𝕜}
     (hp : p ∈ ({y}ᶜ : Set (OnePoint 𝕜))) :
     orbitSection hxy p • x = p := by
-  simp [orbitSection, mul_smul, inv_smul_eq_iff.2 (normalizer_smul_zero hxy).symm,
-    coe_finiteCoord (normalizer_inv_smul_ne_infty hxy hp)]
+  have hc := affineChart.left_inv (x := (normalizer hxy)⁻¹ • p)
+    (by simpa using normalizer_inv_smul_ne_infty hxy hp)
+  rw [affineChart_symm_apply] at hc
+  simp [orbitSection, mul_smul, inv_smul_eq_iff.2 (normalizer_smul_zero hxy).symm, hc]
 
 variable [ProperSpace 𝕜]
 
 private theorem continuousOn_orbitSection (hxy : x ≠ y) :
     ContinuousOn (orbitSection hxy) {y}ᶜ := by
-  have hfin : ContinuousOn (fun p ↦ finiteCoord ((normalizer hxy)⁻¹ • p)) {y}ᶜ :=
-    continuousOn_finiteCoord.comp (continuous_const_smul _).continuousOn
-      fun _ hp ↦ normalizer_inv_smul_ne_infty hxy hp
+  have hfin : ContinuousOn (fun p ↦ affineChart ((normalizer hxy)⁻¹ • p)) {y}ᶜ :=
+    affineChart.continuousOn.comp (continuous_const_smul _).continuousOn
+      fun _ hp ↦ by simpa using normalizer_inv_smul_ne_infty hxy hp
   exact (continuousOn_const.mul
     (ProjectiveSpecialLinearGroup.continuous_upperRightHom.comp_continuousOn hfin)).mul
       continuousOn_const
@@ -241,7 +211,7 @@ private theorem continuous_stabilizerInftyCoeffs : Continuous (stabilizerInftyCo
   -- The value `a * z + b` at `z` of the transformation depends continuously on it.
   have hval (z : 𝕜) : Continuous fun g ↦
       ((stabilizerInftyCoeffs 𝕜 g).2 * z + (stabilizerInftyCoeffs 𝕜 g).1 : 𝕜) :=
-    continuous_of_continuous_coe <| (continuous_coe_smul _).congr
+    isOpenEmbedding_coe.isEmbedding.continuous_iff.2 <| (continuous_coe_smul _).congr
       fun g ↦ stabilizerInftyCoeffs_smul_coe g z
   -- The coefficients are the value at `0` and the difference of the values at `1` and `0`.
   have h1 : Continuous fun g ↦ (stabilizerInftyCoeffs 𝕜 g).1 :=
@@ -346,9 +316,9 @@ theorem pslStabilizerInftyHomeomorph_one :
 private theorem continuous_pslFixingZeroInftyEquiv :
     Continuous (pslFixingZeroInftyEquiv (K := 𝕜) TauCeti.IsAlgClosed.exists_sq_eq_units) :=
   -- The dilation factor is the image of `1`.
-  Units.isEmbedding_val₀.continuous_iff.2 <| continuous_of_continuous_coe <|
+  Units.isEmbedding_val₀.continuous_iff.2 <| isOpenEmbedding_coe.isEmbedding.continuous_iff.2 <|
     (continuous_coe_smul _).congr fun g ↦ by
-      rw [Function.comp_apply, ← coe_pslFixingZeroInftyEquiv_mul, mul_one]
+      rw [Function.comp_apply, Function.comp_apply, ← coe_pslFixingZeroInftyEquiv_mul, mul_one]
 
 /-- The dilation with a given factor depends continuously on it. -/
 private theorem continuous_pslFixingZeroInftyEquiv_symm :
