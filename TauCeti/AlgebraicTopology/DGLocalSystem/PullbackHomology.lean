@@ -27,6 +27,8 @@ so the homology is that of `M` (`TauCeti.DGLocalSystem.pullbackCohomologyEquiv`,
 
 ## Main results
 
+* `TauCeti.DGLocalSystem.pullbackCohomologyEquiv_cohomologyAction`: on the homology of a pullback,
+  `H(Ω_{b'} B')` acts through the cohomology map of `C_*(Ωf)`.
 * `TauCeti.DGLocalSystem.pullbackCohomologyEquiv_cohomologyRepresentation`: on the homology of a
   pullback, `π₁(B', b')` acts through `f_*`.
 
@@ -56,12 +58,31 @@ variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {R : Type u}
 `f : (B', b') → (B, b)` restricts scalars along `C_*(Ωf)` and does not change the underlying
 complex, so its homology is that of the original system
 (`TauCeti.DGRightModuleCat.restrictScalarsCohomologyEquiv`). A class is sent to the class of the
-same cycle (`TauCeti.DGRightModuleCat.restrictScalarsCohomologyEquiv_mk`), and a class `c` of
+same cycle (`TauCeti.DGLocalSystem.pullbackCohomologyEquiv_mk`), and a class `c` of
 `H(Ω_{b'} B')` acts through its image under `C_*(Ωf)`
-(`TauCeti.DGRightModuleCat.restrictScalarsCohomologyEquiv_cohomologyAction`). -/
+(`TauCeti.DGLocalSystem.pullbackCohomologyEquiv_cohomologyAction`). -/
 def pullbackCohomologyEquiv :
     ((pullback R f hf).obj M).isDGRightModule.Cohomology ≃ₗ[R] M.isDGRightModule.Cohomology :=
   DGRightModuleCat.restrictScalarsCohomologyEquiv (loopChainMap R f hf) M
+
+/-- The class of a cycle of the pullback is the class of the same underlying cycle. -/
+@[simp]
+theorem pullbackCohomologyEquiv_mk (z : ((pullback R f hf).obj M).isDGRightModule.cycles) :
+    pullbackCohomologyEquiv f hf M (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) M z, by
+        rw [IsDGRightModule.mem_cycles, ← DGRightModuleCat.restrictScalarsEquiv_differential,
+          ((pullback R f hf).obj M).isDGRightModule.mem_cycles.mp z.property, map_zero]⟩ :=
+  DGRightModuleCat.restrictScalarsCohomologyEquiv_mk (loopChainMap R f hf) M z
+
+/-- A class `c` of `H(Ω_{b'} B')` acts on the homology of the pullback as its image under the
+cohomology map of `C_*(Ωf)` acts on the homology of the system. -/
+theorem pullbackCohomologyEquiv_cohomologyAction (c : (loopChain_isDGAlgebra B' b' R).Cohomology)
+    (x : ((pullback R f hf).obj M).isDGRightModule.Cohomology) :
+    pullbackCohomologyEquiv f hf M
+        ((((pullback R f hf).obj M).isDGRightModule.cohomologyAction c).unop x) =
+      (M.isDGRightModule.cohomologyAction ((loopChainMap R f hf).cohomologyMap c)).unop
+        (pullbackCohomologyEquiv f hf M x) :=
+  DGRightModuleCat.restrictScalarsCohomologyEquiv_cohomologyAction (loopChainMap R f hf) M c x
 
 /-- **The monodromy of a pullback**: on the homology of the pullback of a DG local system along a
 based map `f : (B', b') → (B, b)`, a class `g` of `π₁(B', b')` acts as its image `f_* g` in
@@ -73,8 +94,7 @@ theorem pullbackCohomologyEquiv_cohomologyRepresentation (g : FundamentalGroup B
       M.isDGRightModule.cohomologyRepresentation (FundamentalGroup.mapOfEq f hf g)
         (pullbackCohomologyEquiv f hf M x) := by
   rw [IsDGRightModule.cohomologyRepresentation_apply,
-    IsDGRightModule.cohomologyRepresentation_apply, pullbackCohomologyEquiv,
-    DGRightModuleCat.restrictScalarsCohomologyEquiv_cohomologyAction,
+    IsDGRightModule.cohomologyRepresentation_apply, pullbackCohomologyEquiv_cohomologyAction,
     cohomologyMap_loopChainMap_groupAlgebraToLoopChainCohomology]
   simp
 

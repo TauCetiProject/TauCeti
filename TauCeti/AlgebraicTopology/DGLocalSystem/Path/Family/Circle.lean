@@ -96,6 +96,7 @@ def pullbackBasepointChangeCircleFreeEquiv
 /-- The generator `single i (single g r)` of the free representation corresponds to the monomial
 `r ψ(g) tⁱ` of `R[π₁(S¹, a)]`, where `ψ = (δ-conjugation) ∘ f_*` and `t` is the element of
 winding number one of `π₁(S¹, a)`. -/
+@[simp]
 theorem pullbackBasepointChangeCircleFreeEquiv_single
     (M : DGRightModuleCat.{0, 0, v} (loopChain_isDGAlgebra (AddCircle p) a R))
     (σ : (Representation.leftRegular R (FundamentalGroup (AddCircle p) a)).Equiv
@@ -121,8 +122,10 @@ along `f` gives a DG local system at `y` whose homology is the free representati
 `π₁(S¹, y)` on `Fin |d|`: the module `R[t, t⁻¹]` through `t ↦ tᵈ`, free with basis
 `1, t, …, t^{|d| - 1}`, for `t` the element of winding number one of `π₁(S¹, a)`. Through
 `TauCeti.regularCohomologyRepresentationEquiv`, the generator `single i (single 1 1)` is the
-homology class of a loop of winding number `-i`
-(`TauCeti.DGLocalSystem.pullbackBasepointChangeRegularCircleFreeEquiv_single`). -/
+class of `[ℓ] ⊗ [δ]` in the homology of the pullback, for `ℓ` a loop at `a` of winding number
+`-i`, that is, the image of the class of `ℓ` under `m ↦ m ⊗ [δ]`
+(`TauCeti.tensorPathChainPointCohomologyEquiv`,
+`TauCeti.DGLocalSystem.pullbackBasepointChangeRegularCircleFreeEquiv_single`). -/
 def pullbackBasepointChangeRegularCircleFreeEquiv (δ : MoorePathBetween (AddCircle p) a (f y))
     {d : ℤ} (hd : d ≠ 0)
     (hf : ∀ g, AddCircle.windingNumber (FundamentalGroup.map f y g) =
@@ -137,7 +140,9 @@ def pullbackBasepointChangeRegularCircleFreeEquiv (δ : MoorePathBetween (AddCir
 /-- The generator `single i (single g r)` of the free representation corresponds to the monomial
 `r ψ(g) tⁱ` of `R[π₁(S¹, a)]`, where `ψ = (δ-conjugation) ∘ f_*` and `t` is the element of
 winding number one of `π₁(S¹, a)`; by `TauCeti.regularCohomologyRepresentationEquiv_single`, it is
-`r` times the homology class of a loop of class `t⁻ⁱ ψ(g)⁻¹`. -/
+`r` times the class of `[ℓ] ⊗ [δ]` in the homology of the pullback, for `ℓ` a loop at `a` of class
+`t⁻ⁱ ψ(g)⁻¹`. -/
+@[simp]
 theorem pullbackBasepointChangeRegularCircleFreeEquiv_single
     (δ : MoorePathBetween (AddCircle p) a (f y)) {d : ℤ} (hd : d ≠ 0)
     (hf : ∀ g, AddCircle.windingNumber (FundamentalGroup.map f y g) =

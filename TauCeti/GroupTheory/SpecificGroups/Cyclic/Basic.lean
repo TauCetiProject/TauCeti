@@ -39,6 +39,9 @@ by the powers of a generator.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
+* `MonoidHom.bijective_mul_symm_ofAdd`: for `ψ` multiplying the integers by `d ≠ 0` under
+  equivalences with `Multiplicative ℤ`, the powers `tⁱ`, `0 ≤ i < |d|`, of the element `t`
+  corresponding to `1` are a transversal of the image of `ψ`: every integer is uniquely `d k + i`.
 * `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
   commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
   elements.
@@ -173,3 +176,45 @@ theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite 
   exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
 
 end Subgroup
+
+namespace MonoidHom
+
+variable {M N : Type*} [Monoid M] [Monoid N] (ψ : M →* N) (WM : M ≃* Multiplicative ℤ)
+  (WN : N ≃* Multiplicative ℤ) {d : ℤ}
+
+private theorem toAdd_mul_symm_ofAdd (hψ : ∀ g, (WN (ψ g)).toAdd = d * (WM g).toAdd) (i : ℕ)
+    (m : M) : (WN (ψ m * WN.symm (.ofAdd (i : ℤ)))).toAdd = d * (WM m).toAdd + i := by
+  rw [map_mul, MulEquiv.apply_symm_apply, toAdd_mul, hψ, toAdd_ofAdd]
+
+/-- **The powers `tⁱ`, `0 ≤ i < |d|`, are a transversal of the image of multiplication by `d`.**
+For `ψ : M →* N` multiplying the integers by `d ≠ 0` under `M ≅ ℤ ≅ N`, every element of `N` is
+uniquely `ψ m * tⁱ` with `0 ≤ i < |d|`, where `t` is the element of `N` corresponding to `1`:
+every integer is uniquely `d k + i`. -/
+theorem bijective_mul_symm_ofAdd (hd : d ≠ 0) (hψ : ∀ g, (WN (ψ g)).toAdd = d * (WM g).toAdd) :
+    Function.Bijective fun im : Σ _ : Fin d.natAbs, M ↦ ψ im.2 * WN.symm (.ofAdd (im.1 : ℤ)) := by
+  refine ⟨fun ⟨i, m⟩ ⟨j, m'⟩ h ↦ ?_, fun n ↦ ?_⟩
+  · have h' := congrArg (fun n ↦ (WN n).toAdd) h
+    simp only [toAdd_mul_symm_ofAdd ψ WM WN hψ] at h'
+    have key (k : Fin d.natAbs) : ((k : ℕ) : ℤ) % d = k := by
+      rw [← Int.emod_abs]
+      exact Int.emod_eq_of_lt (by positivity) (by rw [Int.abs_eq_natAbs]; exact_mod_cast k.isLt)
+    have hij : (i : ℕ) = j := by
+      have := congrArg (· % d) h'
+      simp only [Int.mul_add_emod_self_left, key] at this
+      exact_mod_cast this
+    obtain rfl : i = j := Fin.ext hij
+    have hm : (WM m).toAdd = (WM m').toAdd := by
+      rw [hij] at h'
+      exact mul_left_cancel₀ hd (add_right_cancel h')
+    rw [WM.injective (Multiplicative.toAdd.injective hm)]
+  · set z := (WN n).toAdd
+    have h0 : 0 ≤ z % d := Int.emod_nonneg z hd
+    have hlt : (z % d).toNat < d.natAbs := by
+      rw [← Int.ofNat_lt, Int.toNat_of_nonneg h0]
+      exact Int.emod_lt z hd
+    refine ⟨⟨⟨(z % d).toNat, hlt⟩, WM.symm (.ofAdd (z / d))⟩, WN.injective ?_⟩
+    apply Multiplicative.toAdd.injective
+    rw [toAdd_mul_symm_ofAdd ψ WM WN hψ, MulEquiv.apply_symm_apply, toAdd_ofAdd,
+      Int.toNat_of_nonneg h0, Int.mul_ediv_add_emod]
+
+end MonoidHom

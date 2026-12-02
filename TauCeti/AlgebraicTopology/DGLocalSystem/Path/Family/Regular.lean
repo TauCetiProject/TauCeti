@@ -91,6 +91,7 @@ def regularCohomologyRepresentationEquiv {a : B}
       simp [single_mul_single, mul_inv_rev]
 
 /-- The monomial at `g` corresponds to the class of `g⁻¹` in `H(Ω_a B; R)`. -/
+@[simp]
 theorem regularCohomologyRepresentationEquiv_single {a : B}
     (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B a)) (g : FundamentalGroup B a) (r : R) :
     regularCohomologyRepresentationEquiv R hB (single g r) =
@@ -196,8 +197,8 @@ def pullbackBasepointChangeRegularFreeEquiv (hB : ∀ n : ℕ, Subsingleton (π_
 variable (R) in
 /-- The generator `single q (single g r)` of the free representation on the cosets corresponds to
 the monomial `single (ψ g * q.out⁻¹) r` of `R[π₁(B, a)]`, where `ψ = (δ-conjugation) ∘ f_*`; by
-`TauCeti.regularCohomologyRepresentationEquiv_single`, it is `r` times the homology class of a
-loop of class `q.out * (ψ g)⁻¹`. -/
+`TauCeti.regularCohomologyRepresentationEquiv_single`, it is `r` times the class of `[ℓ] ⊗ [δ]` in
+the homology of the pullback, for `ℓ` a loop at `a` of class `q.out * (ψ g)⁻¹`. -/
 theorem pullbackBasepointChangeRegularFreeEquiv_single
     (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B a))
     (hψ : Function.Injective ((FundamentalGroup.fundamentalGroupMulEquivOfPath
