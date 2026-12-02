@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Defs
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.MonoidAlgebra.Frobenius
-import Mathlib.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Perfect monoid algebras
 
 Let `R` be a commutative semiring of exponential characteristic `p` and `M` a commutative monoid
-(resp. commutative additive monoid). The monoid algebra `R[M]` is a perfect ring of characteristic
-`p` whenever `R` is perfect and the `p`-th power map `m ↦ m ^ p` (resp. scalar multiplication
-`m ↦ p • m`) on `M` is bijective; when `R` is nontrivial, the converse holds as well.
+(resp. commutative additive monoid). The monoid algebra `R[M]` is a perfect ring of exponential
+characteristic `p` whenever `R` is perfect and the `p`-th power map `m ↦ m ^ p` (resp. scalar
+multiplication `m ↦ p • m`) on `M` is bijective; when `R` is nontrivial, the converse holds as
+well.
 
 In particular, for an additive commutative monoid `M` that is a module over a semiring `K` in
 which `p` is a unit (such as `ℚ≥0` or `ℚ`), `AddMonoidAlgebra R M` is perfect whenever `R` is
@@ -24,17 +24,20 @@ perfect.
 
 ## Main declarations
 
-* `MonoidAlgebra.perfectRing_of_bijective`, `AddMonoidAlgebra.perfectRing_of_bijective`: `R[M]` is
-  perfect when `R` is perfect and `m ↦ m ^ p` (resp. `m ↦ p • m`) is bijective on `M`.
-* `MonoidAlgebra.perfectRing`: instance of `PerfectRing R[M] p` when `[PerfectRing R p]` and
-  `[PerfectRing M p]`.
-* `MonoidAlgebra.perfectRing_iff`, `AddMonoidAlgebra.perfectRing_iff`: for nontrivial `R`, `R[M]`
-  is perfect if and only if `R` is perfect and `m ↦ m ^ p` (resp. `m ↦ p • m`) is bijective on `M`.
-* `AddMonoidAlgebra.perfectRing_of_isUnit_natCast`: `AddMonoidAlgebra R M` is perfect when `R` is
-  perfect and `M` is a module over a semiring `K` in which `(p : K)` is a unit.
-* `MonoidAlgebra.frobeniusEquiv_single`, `AddMonoidAlgebra.frobeniusEquiv_single`,
-  `MonoidAlgebra.frobeniusEquiv_symm_single`, `AddMonoidAlgebra.frobeniusEquiv_symm_single`:
-  action of `frobeniusEquiv R[M] p` and its inverse on monomials.
+* `TauCeti.MonoidAlgebra.perfectRing_of_bijective`,
+  `TauCeti.AddMonoidAlgebra.perfectRing_of_bijective`: `R[M]` is perfect when `R` is perfect and
+  `m ↦ m ^ p` (resp. `m ↦ p • m`) is bijective on `M`.
+* `TauCeti.MonoidAlgebra.perfectRing`: instance of `PerfectRing R[M] p` when `[PerfectRing R p]`
+  and `[PerfectRing M p]`.
+* `TauCeti.MonoidAlgebra.perfectRing_iff`, `TauCeti.AddMonoidAlgebra.perfectRing_iff`: for
+  nontrivial `R`, `R[M]` is perfect if and only if `R` is perfect and `m ↦ m ^ p` (resp.
+  `m ↦ p • m`) is bijective on `M`.
+* `TauCeti.AddMonoidAlgebra.perfectRing_of_isUnit_natCast`: `AddMonoidAlgebra R M` is perfect when
+  `R` is perfect and `M` is a module over a semiring `K` in which `(p : K)` is a unit.
+* `TauCeti.MonoidAlgebra.frobeniusEquiv_single`, `TauCeti.AddMonoidAlgebra.frobeniusEquiv_single`,
+  `TauCeti.MonoidAlgebra.frobeniusEquiv_symm_single`,
+  `TauCeti.AddMonoidAlgebra.frobeniusEquiv_symm_single`: action of `frobeniusEquiv R[M] p` and its
+  inverse on monomials.
 
 ## Provenance
 
@@ -49,15 +52,16 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), files
 
 public section
 
-namespace MonoidAlgebra
+namespace TauCeti.MonoidAlgebra
 
-open scoped MonoidAlgebra
+open _root_.MonoidAlgebra
+open scoped _root_.MonoidAlgebra
 
 variable {R M : Type*} [CommSemiring R] [CommMonoid M] (p : ℕ) [ExpChar R p]
 
 /-- A commutative monoid algebra `R[M]` in exponential characteristic `p` is perfect when `R` is
 perfect and the `p`-th power map on `M` is bijective. -/
-@[to_additive (dont_translate := R)
+@[to_additive (dont_translate := R) _root_.TauCeti.AddMonoidAlgebra.perfectRing_of_bijective
 /-- A commutative additive monoid algebra `R[M]` in exponential characteristic `p` is perfect when
 `R` is perfect and multiplication by `p` on `M` is bijective. -/]
 theorem perfectRing_of_bijective [PerfectRing R p] (hM : Function.Bijective fun m : M ↦ m ^ p) :
@@ -75,11 +79,7 @@ theorem perfectRing_of_bijective [PerfectRing R p] (hM : Function.Bijective fun 
     have hdom : ⇑(mapDomainRingHom R (powMonoidHom p)) = mapDomain (fun m : M ↦ m ^ p) :=
       funext fun x ↦ by rw [mapDomainRingHom_apply, hpow]
     rw [hdom]
-    refine ⟨mapDomain_injective hM.injective, fun y ↦ ?_⟩
-    let e := Equiv.ofBijective _ hM
-    refine ⟨mapDomain e.symm y, coeff_injective ?_⟩
-    have hcomp : (fun m : M ↦ m ^ p) ∘ e.symm = id := funext e.apply_symm_apply
-    rw [coeff_mapDomain, coeff_mapDomain, ← Finsupp.mapDomain_comp, hcomp, Finsupp.mapDomain_id]
+    exact ⟨mapDomain_injective hM.injective, mapDomain_surjective hM.surjective⟩
 
 /-- A commutative monoid algebra `R[M]` of a perfect monoid over a perfect semiring of exponential
 characteristic `p` is perfect. -/
@@ -88,7 +88,7 @@ instance perfectRing [PerfectRing R p] [PerfectRing M p] : PerfectRing R[M] p :=
 
 /-- For a nontrivial commutative semiring `R` of exponential characteristic `p`, `R[M]` is perfect
 if and only if `R` is perfect and the `p`-th power map on `M` is bijective. -/
-@[to_additive (dont_translate := R)
+@[to_additive (dont_translate := R) _root_.TauCeti.AddMonoidAlgebra.perfectRing_iff
 /-- For a nontrivial commutative semiring `R` of exponential characteristic `p`, the additive monoid
 algebra `R[M]` is perfect if and only if `R` is perfect and multiplication by `p` on `M` is
 bijective. -/]
@@ -128,7 +128,7 @@ theorem perfectRing_iff [Nontrivial R] :
 
 /-- The Frobenius equivalence of a perfect monoid algebra acts on monomials by raising both the
 exponent and the coefficient to the `p`-th power. -/
-@[to_additive (dont_translate := R)
+@[to_additive (dont_translate := R) _root_.TauCeti.AddMonoidAlgebra.frobeniusEquiv_single
 /-- The Frobenius equivalence of a perfect additive monoid algebra acts on monomials by multiplying
 the exponent by `p` and raising the coefficient to the `p`-th power. -/, simp]
 theorem frobeniusEquiv_single [PerfectRing R[M] p] (m : M) (r : R) :
@@ -137,7 +137,7 @@ theorem frobeniusEquiv_single [PerfectRing R[M] p] (m : M) (r : R) :
 
 /-- The inverse Frobenius equivalence of a perfect monoid algebra on a monomial whose exponent is a
 `p`-th power. -/
-@[to_additive (dont_translate := R)
+@[to_additive (dont_translate := R) _root_.TauCeti.AddMonoidAlgebra.frobeniusEquiv_symm_single
 /-- The inverse Frobenius equivalence of a perfect additive monoid algebra on a monomial whose
 exponent is a multiple of `p`. -/, simp]
 theorem frobeniusEquiv_symm_single [PerfectRing R p] [PerfectRing R[M] p] (m : M) (r : R) :
@@ -145,9 +145,9 @@ theorem frobeniusEquiv_symm_single [PerfectRing R p] [PerfectRing R[M] p] (m : M
   apply (frobeniusEquiv R[M] p).injective
   rw [RingEquiv.apply_symm_apply, frobeniusEquiv_single, frobeniusEquiv_symm_pow_p]
 
-end MonoidAlgebra
+end TauCeti.MonoidAlgebra
 
-namespace AddMonoidAlgebra
+namespace TauCeti.AddMonoidAlgebra
 
 /-- An additive monoid algebra `AddMonoidAlgebra R M` over a perfect semiring `R` of exponential
 characteristic `p` is perfect when `M` is a module over a semiring `K` in which `p` is a unit
@@ -156,10 +156,6 @@ theorem perfectRing_of_isUnit_natCast {R M : Type*} (K : Type*) [CommSemiring R]
     [Semiring K] [Module K M] (p : ℕ) [ExpChar R p] [PerfectRing R p] (hp : IsUnit (p : K)) :
     PerfectRing (AddMonoidAlgebra R M) p := by
   refine perfectRing_of_bijective p ?_
-  have hEq : (fun m : M ↦ p • m) = ⇑(DistribMulAction.toAddEquiv M hp.unit) := by
-    ext m
-    exact (Nat.cast_smul_eq_nsmul K p m).symm
-  rw [hEq]
-  exact (DistribMulAction.toAddEquiv M hp.unit).bijective
+  simpa only [Nat.cast_smul_eq_nsmul] using (hp.smul_bijective (β := M))
 
-end AddMonoidAlgebra
+end TauCeti.AddMonoidAlgebra
