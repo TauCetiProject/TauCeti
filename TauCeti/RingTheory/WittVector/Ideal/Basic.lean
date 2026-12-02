@@ -47,6 +47,8 @@ whose first `n` coordinates lie in `𝔪`.
   subgroup `W(𝔪) + p^n W(K)` of `W(K)`.
 * `WittVector.quotientIdealEquiv p I`: the isomorphism `W(A) ⧸ W(I) ≃+* W(A ⧸ I)`, and its
   truncated analogue `TruncatedWittVector.quotientIdealEquiv p n I`.
+* `WittVector.idealConstantCoeff p I`: the restriction of the zeroth Witt coordinate to an
+  additive homomorphism `W(I) →+ I`.
 
 ## Main results
 
@@ -59,11 +61,17 @@ whose first `n` coordinates lie in `𝔪`.
 * `TruncatedWittVector.ideal_sup`, `TruncatedWittVector.ideal_inf`: the same for `W_n`.
 * `WittVector.mem_ideal_inf_ker_truncate_iff`: the elements of `W(I)` with vanishing first `n`
   coordinates are the `V^n y`, `y ∈ W(I)`.
+* `WittVector.idealConstantCoeff_surjective`: `idealConstantCoeff p I` is surjective via
+  Teichmüller lifts.
 * `TruncatedWittVector.map_wittVector_truncate_ideal`: truncation maps `W(I)` onto `W_n(I)`.
 * `WittVector.mul_p_pow_mem_ideal`: in characteristic `p`, if `a ^ p ^ c ∈ I` for all `a ∈ J`,
   then `x * p ^ c ∈ W(I)` for all `x ∈ W(J)`.
 * `WittVector.exponentExists_ideal`: in characteristic `p`, the Witt ideal of a nil ideal `N`
   with `a ^ p ^ c = 0` for all `a ∈ N` has an additive exponent.
+* `WittVector.frobenius_mem_ideal_iff_of_isRadical`,
+  `WittVector.p_mul_mem_ideal_iff_of_isRadical`,
+  `WittVector.p_pow_mul_mem_ideal_iff_of_isRadical`: in characteristic `p`, Frobenius and
+  multiplication by `p` (or `p ^ n`) reflect membership in `W(I)` when `I` is radical.
 * `TauCeti.WittVector.mem_idealModPow_iff`: over a perfect ring `K` of characteristic `p`,
   `x ∈ W(𝔪) + p^n W(K)` iff each of the first `n` coordinates of `x` lies in `𝔪`; this subgroup
   is stable under Frobenius, and `V^k x` lies in `W(𝔪) + p^(n+k) W(K)` iff `x` lies in
@@ -78,6 +86,16 @@ whose first `n` coordinates lie in `𝔪`.
   proofs.
 * [A. Chatzistamatiou, K. Rülling, *Hodge–Witt cohomology and Witt-rational singularities*,
   Doc. Math. 17 (2012)], Lemma 4.6.2.
+
+## Provenance
+
+The radical-ideal saturation lemmas (`WittVector.frobenius_mem_ideal_iff_of_isRadical`,
+`WittVector.p_mul_mem_ideal_iff_of_isRadical`, `WittVector.p_pow_mul_mem_ideal_iff_of_isRadical`)
+and `WittVector.idealConstantCoeff` were adapted and generalized from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean`
+(`New.Variety.exists_isReductionMod_wittOfMaxIdeal`).
 -/
 
 public section
@@ -261,9 +279,59 @@ theorem map_constantCoeff_ideal (I : Ideal A) : (ideal p I).map constantCoeff = 
   · rw [← teichmuller_coeff_zero p a]
     exact Ideal.mem_map_of_mem constantCoeff (teichmuller_mem_ideal_iff.mpr ha)
 
+section ConstantCoeff
+
+variable (p)
+
+/-- The zeroth Witt coordinate restricted to an additive homomorphism `W(I) →+ I`. -/
+def idealConstantCoeff (I : Ideal A) : ideal p I →+ I where
+  toFun x := ⟨x.val.coeff 0, mem_ideal_iff.mp x.property 0⟩
+  map_zero' := Subtype.ext (zero_coeff p A 0)
+  map_add' x y := Subtype.ext (add_coeff_zero x.val y.val)
+
+@[simp]
+theorem idealConstantCoeff_apply (I : Ideal A) (x : ideal p I) :
+    (idealConstantCoeff p I x : A) = x.val.coeff 0 := by
+  rfl
+
+/-- The zeroth Witt coordinate `W(I) →+ I` is surjective: every `a ∈ I` is lifted by its
+Teichmüller representative `[a] ∈ W(I)`. -/
+theorem idealConstantCoeff_surjective (I : Ideal A) :
+    Function.Surjective (idealConstantCoeff p I) := fun a ↦
+  ⟨⟨teichmuller p a.val, teichmuller_mem_ideal_iff.mpr a.property⟩,
+    Subtype.ext (teichmuller_coeff_zero p a.val)⟩
+
+end ConstantCoeff
+
 section CharP
 
 variable [CharP A p]
+
+/-- In characteristic `p`, Frobenius reflects membership in the Witt ideal `W(I)` whenever `I` is
+a radical ideal. -/
+@[simp]
+theorem frobenius_mem_ideal_iff_of_isRadical {I : Ideal A} (hI : I.IsRadical) {x : 𝕎 A} :
+    frobenius x ∈ ideal p I ↔ x ∈ ideal p I := by
+  refine ⟨fun hx ↦ mem_ideal_iff.mpr fun n ↦ hI ⟨p, ?_⟩, frobenius_mem_ideal⟩
+  simpa only [coeff_frobenius_charP] using mem_ideal_iff.mp hx n
+
+/-- In characteristic `p`, multiplication by `p` reflects membership in the Witt ideal `W(I)`
+whenever `I` is a radical ideal. -/
+@[simp]
+theorem p_mul_mem_ideal_iff_of_isRadical {I : Ideal A} (hI : I.IsRadical) {x : 𝕎 A} :
+    (p : 𝕎 A) * x ∈ ideal p I ↔ x ∈ ideal p I := by
+  rw [mul_comm, ← verschiebung_frobenius, verschiebung_mem_ideal_iff,
+    frobenius_mem_ideal_iff_of_isRadical hI]
+
+/-- In characteristic `p`, multiplication by `p ^ n` reflects membership in the Witt ideal `W(I)`
+whenever `I` is a radical ideal. -/
+@[simp]
+theorem p_pow_mul_mem_ideal_iff_of_isRadical {I : Ideal A} (hI : I.IsRadical) (n : ℕ) {x : 𝕎 A} :
+    (p : 𝕎 A) ^ n * x ∈ ideal p I ↔ x ∈ ideal p I := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_assoc, p_mul_mem_ideal_iff_of_isRadical hI, ih]
 
 /-- In characteristic `p`, if `a ^ p ^ c ∈ I` for every `a ∈ J`, then the iterated Frobenius
 `F^c` carries `W(J)` into `W(I)`. -/
