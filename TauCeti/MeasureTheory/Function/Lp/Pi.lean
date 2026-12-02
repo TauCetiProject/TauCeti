@@ -8,10 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Partial integrals over finite product measures in `Lᵖ`
@@ -33,7 +33,7 @@ of the product measure (`TauCeti.map_update_prod_pi`).
 
 public section
 
-open MeasureTheory ProbabilityTheory Function
+open MeasureTheory Function
 open scoped ENNReal
 
 namespace TauCeti
@@ -62,31 +62,26 @@ theorem memLp_integral_update {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (P : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (P i)] {p : ℝ≥0∞} (hp : 1 ≤ p)
     {T : (∀ i, α i) → E} (hT : MemLp T p (Measure.pi P)) (i : ι) :
     MemLp (fun a ↦ ∫ y, T (update y i a) ∂(Measure.pi P)) p (P i) := by
-  -- The refreshed product laws `a ↦ (Measure.pi P).map (update · i a)`, as a kernel.
-  have hg : Measurable fun q : α i × (∀ j, α j) ↦ update q.2 i q.1 :=
+  -- The refreshed product laws `a ↦ (Measure.pi P).map (update · i a)` and their mixture, which
+  -- is a finite multiple of the product measure.
+  let K : α i → Measure (∀ j, α j) := fun a ↦ (Measure.pi P).map fun y ↦ update y i a
+  have hg : Measurable (uncurry fun (a : α i) (y : ∀ j, α j) ↦ update y i a) :=
     measurable_update'.comp measurable_swap
   have hga (a : α i) : Measurable fun y : ∀ j, α j ↦ update y i a :=
     hg.comp measurable_prodMk_left
-  let κ : Kernel (α i) (∀ j, α j) :=
-    (Kernel.id ×ₖ Kernel.const (α i) (Measure.pi P)).map fun q ↦ update q.2 i q.1
-  have hκ (a : α i) : κ a = (Measure.pi P).map fun y ↦ update y i a := by
-    rw [Kernel.map_apply _ hg, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
-      Measure.dirac_prod, Measure.map_map hg measurable_prodMk_left]
-    rfl
-  -- Their mixture is a finite multiple of the product measure.
-  have hbind : (P i).bind κ = P i Set.univ • Measure.pi P := by
-    rw [← Measure.map_comp _ _ hg, ← Measure.compProd_eq_comp_prod, Measure.compProd_const,
-      ← Measure.prod_swap, Measure.map_map hg measurable_swap]
+  have hK : Measurable K := MeasureTheory.measurable_map_of_measurable_uncurry hg
+  have hbind : (P i).bind K = P i Set.univ • Measure.pi P := by
+    rw [← Measure.map_uncurry_prod_eq_bind_map _ _ hg.aemeasurable, ← Measure.prod_swap,
+      Measure.map_map hg measurable_swap]
     exact map_update_prod_pi P i
-  have hTb : MemLp T p ((P i).bind κ) := hbind ▸ hT.smul_measure (measure_ne_top _ _)
-  have hmass : ∀ᵐ a ∂(P i), κ a Set.univ ≤ (Measure.pi P Set.univ).toNNReal :=
+  have hTb : MemLp T p ((P i).bind K) := hbind ▸ hT.smul_measure (measure_ne_top _ _)
+  have hmass : ∀ᵐ a ∂(P i), K a Set.univ ≤ (Measure.pi P Set.univ).toNNReal :=
     ae_of_all _ fun a ↦ by
-      rw [hκ, Measure.map_apply (hga a) MeasurableSet.univ,
+      rw [Measure.map_apply (hga a) MeasurableSet.univ,
         Set.preimage_univ, ENNReal.coe_toNNReal (measure_ne_top _ _)]
-  refine (Measure.memLp_integral_bind hp κ.measurable.aemeasurable hmass hTb).ae_eq ?_
-  filter_upwards [Measure.ae_aestronglyMeasurable_bind κ.measurable.aemeasurable
+  refine (Measure.memLp_integral_bind hp hK.aemeasurable hmass hTb).ae_eq ?_
+  filter_upwards [Measure.ae_aestronglyMeasurable_bind hK.aemeasurable
     hTb.aestronglyMeasurable] with a ha
-  rw [hκ] at ha ⊢
   exact integral_map (hga a).aemeasurable ha
 
 end TauCeti

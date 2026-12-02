@@ -151,7 +151,7 @@ theorem integral_hajekProjection (P : ∀ i, Measure (α i)) [∀ i, IsProbabili
   have hmean (i : ι) : ∫ x, ∫ y, T (update y i (x i)) ∂(Measure.pi P) ∂(Measure.pi P) =
       ∫ x, T x ∂(Measure.pi P) := by
     rw [integral_comp_eval (integrable_integral_update P i hT).aestronglyMeasurable,
-      integral_integral_update_pi_swap P i hT]
+      integral_integral_update_pi_swap P i hT, probReal_univ, one_smul]
   rw [funext (hajekProjection_def P T), integral_sub (integrable_finsetSum _ fun i _ ↦ hc i)
     (integrable_const _), integral_finsetSum _ fun i _ ↦ hc i]
   simp only [hmean, integral_const, probReal_univ, Finset.sum_const, Finset.card_univ,
@@ -236,11 +236,11 @@ theorem integral_hajekProjection_mul_comp_eval (P : ∀ i, Measure (α i))
     rw [integral_finsetSum _ fun j _ ↦ hdg j, Finset.sum_eq_single i (fun j _ hji ↦ ?_) (by simp)]
     · rw [integral_comp_eval (f := fun a ↦ d i a * g a)
           ((hdI i).aestronglyMeasurable.mul hg.aestronglyMeasurable),
+        ← one_smul ℝ (∫ x, T x * g (x i) ∂μ), ← probReal_univ (μ := P i),
         integral_mul_comp_eval_eq P i hTg, ← integral_const_mul,
         ← integral_sub hcg (hg.const_mul m)]
       simp [hd, sub_mul]
-    · rw [integral_comp_eval_mul_comp_eval P hji (Finset.prod_eq_one fun _ _ ↦ probReal_univ),
-        hdmean, zero_mul]
+    · rw [integral_comp_eval_mul_comp_eval P hji, hdmean, zero_mul, smul_zero]
   calc ∫ x, hajekProjection P T x * g (x i) ∂μ
       = ∫ x, (m * g (x i) + ∑ j, d j (x j) * g (x i)) ∂μ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
