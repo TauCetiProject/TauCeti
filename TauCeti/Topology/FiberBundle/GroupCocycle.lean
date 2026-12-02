@@ -63,6 +63,14 @@ open Bundle MulOpposite Set Topology
 
 namespace TauCeti
 
+/-- Transitions that are identity on overlaps satisfy the cocycle identity. -/
+lemma cocycle_comp_of_eqOn_one {ι B M : Type*} [MulOneClass M]
+    {U : ι → Set B} {c : ι → ι → B → M}
+    (hOne : ∀ i j, EqOn (c i j) (fun _ ↦ 1) (U i ∩ U j))
+    (i j k : ι) (b : B) (hb : b ∈ U i ∩ U j ∩ U k) :
+    c j k b * c i j b = c i k b := by
+  rw [hOne j k ⟨hb.1.2, hb.2⟩, hOne i j hb.1, hOne i k ⟨hb.1.1, hb.2⟩, mul_one]
+
 variable {ι : Type u} {B : Type v} {G : Type w} [Group G]
     (U : ι → Set B) (c : ι → ι → B → G)
     (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
@@ -123,6 +131,18 @@ lemma trivializationAt_fiberBundleCoreOfGroupCocycle (b : B) :
 lemma fiberBundleCoreOfGroupCocycle_coordChange (i j : ι) (b : B) (v : F) :
     (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).coordChange i j b v =
       c i j b • v := (rfl)
+
+/-- A chart reads the stored fibre coordinate if the transition from the chosen chart to it
+is the identity at the point. -/
+lemma fiberBundleCoreOfGroupCocycle_localTriv_snd_of_eq_one (i : ι) (b : B) (v : F)
+    (hi : c (indexAt b) i b = 1) :
+    ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+      ⟨b, v⟩).2 = v := by
+  have hv : (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).coordChange
+      (indexAt b) i b v = v := by
+    rw [fiberBundleCoreOfGroupCocycle_coordChange, hi, one_smul]
+  rw [FiberBundleCore.localTriv_apply, fiberBundleCoreOfGroupCocycle_indexAt]
+  exact hv
 
 /-- The joint forward coordinate change fixes the base and acts by the overlap cocycle. -/
 lemma fiberBundleCoreOfGroupCocycle_trivChange_apply (i j : ι) (p : B × F) :

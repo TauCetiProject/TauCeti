@@ -40,7 +40,9 @@ fibre coordinates of chart `i`, is then a `C^n` diffeomorphism of total spaces
 * `TauCeti.diffeomorphOfCohomologous`: bundles glued from cocycles that are cohomologous through a
   `C^n` `0`-cochain are `C^n` diffeomorphic over the base.
 * `TauCeti.diffeomorphOfTrivialGroupCocycle`: when the overlap cocycle is `1`, the fibre
-  coordinates of `TauCeti.ManifoldTotalSpace` give an equivariant `C^n` diffeomorphism to `B × G`.
+  coordinates of `TauCeti.ManifoldTotalSpace` give a `C^n` diffeomorphism to `B × F`, equivariant
+  for the principal right action when `F = G`
+  (`Bundle.TotalSpace.diffeomorphOfTrivialGroupCocycle_mk_smul`).
 
 ## References
 
@@ -189,87 +191,62 @@ theorem diffeomorphOfCohomologous_symm_apply (b : B) (v : F) :
 
 section Trivial
 
-variable (hU indexAt hindex) [ContinuousMul G]
+variable (hU indexAt hindex)
   (hOne : ∀ i j, EqOn (c i j) (fun _ ↦ 1) (U i ∩ U j))
 
-variable (n IB IG) in
-/-- If the transition cocycle is `1` on each overlap, the glued principal bundle is
-`C^n` diffeomorphic to the product manifold `B × G`. The map keeps the base and fibre
-coordinates, so it preserves the projection and commutes with right multiplication. -/
-def diffeomorphOfTrivialGroupCocycle :
-    ManifoldTotalSpace G
-      (fiberBundleCoreOfGroupCocycle U c
-        (fun i j k _ hb ↦
-          (congrArg₂ (· * ·) (hOne j k ⟨hb.1.2, hb.2⟩) (hOne i j hb.1)).trans
-            ((mul_one 1).trans (hOne i k ⟨hb.1.1, hb.2⟩).symm))
-        G hU indexAt hindex
+variable (n IB IF) in
+/-- If the cocycle is `1` on overlaps, the glued total space is `C^n` diffeomorphic to
+`B × F` by reading off the base and fibre coordinates. -/
+noncomputable def diffeomorphOfTrivialGroupCocycle :
+    ManifoldTotalSpace F
+      (fiberBundleCoreOfGroupCocycle U c (cocycle_comp_of_eqOn_one hOne) F hU indexAt hindex
         (fun i j ↦ continuousOn_const.congr (hOne i j))).Fiber
-      ≃ₘ^n⟮IB.prod IG, IB.prod IG⟯ B × G :=
-  have hcomp (i j k : ι) (b : B) (hb : b ∈ U i ∩ U j ∩ U k) :
-      c j k b * c i j b = c i k b := by
-    rw [hOne j k (mem_inter hb.1.2 hb.2), hOne i j hb.1, hOne i k (mem_inter hb.1.1 hb.2),
-      mul_one]
-  have hcont (i j : ι) : ContinuousOn (c i j) (U i ∩ U j) :=
-    continuousOn_const.congr (hOne i j)
-  let C := fiberBundleCoreOfGroupCocycle U c hcomp G hU indexAt hindex hcont
-  let e := ManifoldTotalSpace.homeomorph G C.Fiber
-  have hcoord (i : ι) (p : C.TotalSpace) (hp : p.proj ∈ U i) :
-      (C.localTriv i p).2 = p.snd := by
-    have hp' : p.proj ∈ U (indexAt p.proj) ∩ U i := ⟨hindex _, hp⟩
-    let v : G := p.snd
-    have hi : C.indexAt = indexAt :=
-      fiberBundleCoreOfGroupCocycle_indexAt U c hcomp G hU indexAt hindex hcont
-    calc
-      (C.localTriv i p).2 = C.coordChange (C.indexAt p.proj) i p.proj v :=
-        congrArg Prod.snd (FiberBundleCore.localTriv_apply C i p)
-      _ = C.coordChange (indexAt p.proj) i p.proj v :=
-        congrArg (fun j ↦ C.coordChange j i p.proj v) (congrFun hi p.proj)
-      _ = c (indexAt p.proj) i p.proj • v :=
-        fiberBundleCoreOfGroupCocycle_coordChange U c hcomp G hU indexAt hindex hcont
-          (indexAt p.proj) i p.proj v
-      _ = v := (congrArg (· • v) (hOne _ _ hp')).trans (one_smul _ _)
-  { toEquiv := e.symm.toEquiv.trans
-      { toFun := fun p ↦ (p.proj, p.snd)
-        invFun := fun p ↦ ⟨p.1, p.2⟩
-        left_inv := fun ⟨_, _⟩ ↦ rfl
-        right_inv := fun ⟨_, _⟩ ↦ rfl }
-    contMDiff_toFun := by
-      intro x
-      let b := (e.symm x).proj
-      have hproj : ContMDiffAt (IB.prod IG) IB n (fun y ↦ (e.symm y).proj) x :=
-        ManifoldTotalSpace.contMDiff_proj n G C.Fiber IB IG x
-      have hnear : ∀ᶠ y in 𝓝 x, (e.symm y).proj ∈ U (indexAt b) :=
-        hproj.continuousAt.preimage_mem_nhds ((hU _).mem_nhds (hindex b))
-      have hsnd := ManifoldTotalSpace.contMDiffAt_trivializationAt_snd n IB IG x
-      rw [trivializationAt_fiberBundleCoreOfGroupCocycle] at hsnd
-      exact hproj.prodMk (hsnd.congr_of_eventuallyEq
-        (hnear.mono fun y hy ↦ (hcoord _ (e.symm y) hy).symm))
-    contMDiff_invFun := by
-      intro p
-      refine ManifoldTotalSpace.contMDiffAt_iff.2 ⟨contMDiff_fst p, ?_⟩
-      rw [trivializationAt_fiberBundleCoreOfGroupCocycle]
-      have hnear : ∀ᶠ q : B × G in 𝓝 p, q.1 ∈ U (indexAt p.1) :=
-        continuous_fst.continuousAt.preimage_mem_nhds ((hU _).mem_nhds (hindex p.1))
-      exact (contMDiff_snd p).congr_of_eventuallyEq
-        (hnear.mono fun q hq ↦ hcoord _ ⟨q.1, q.2⟩ hq) }
+      ≃ₘ^n⟮IB.prod IF, IB.prod IF⟯ B × F :=
+  Diffeomorph.trans
+    (ManifoldTotalSpace.diffeomorphOfCoordEq (E' := Bundle.Trivial B F) (fun _ ↦ Equiv.refl F)
+      (fun b₀ ↦ mem_of_superset ((hU _).mem_nhds (hindex b₀)) fun b hb z ↦ by
+        rw [trivializationAt_fiberBundleCoreOfGroupCocycle]
+        exact fiberBundleCoreOfGroupCocycle_localTriv_snd_of_eq_one U c _ F hU indexAt hindex _
+          (indexAt b₀) b z (hOne _ _ ⟨hindex b, hb⟩)))
+    (ManifoldTotalSpace.diffeomorphProd n B F IB IF)
 
 omit [LieGroup IG n G] in
 /-- The trivial-cocycle diffeomorphism reads off the base and fibre coordinates of `x`. -/
 @[simp]
-theorem diffeomorphOfTrivialGroupCocycle_apply (x : ManifoldTotalSpace G _) :
-    diffeomorphOfTrivialGroupCocycle n IB IG hU indexAt hindex hOne x =
-      (((ManifoldTotalSpace.homeomorph G _).symm x).proj,
-        ((ManifoldTotalSpace.homeomorph G _).symm x).snd) :=
-  (rfl)
+theorem diffeomorphOfTrivialGroupCocycle_apply (x : ManifoldTotalSpace F _) :
+    diffeomorphOfTrivialGroupCocycle n IB IF hU indexAt hindex hOne x =
+      (((ManifoldTotalSpace.homeomorph F _).symm x).proj,
+        ((ManifoldTotalSpace.homeomorph F _).symm x).snd) := by
+  rw [diffeomorphOfTrivialGroupCocycle, Diffeomorph.coe_trans, Function.comp_apply,
+    ManifoldTotalSpace.diffeomorphProd_apply]
+  exact congrArg (fun z : TotalSpace F (Bundle.Trivial B F) ↦ (z.proj, z.snd))
+    (ManifoldTotalSpace.homeomorph_symm_diffeomorphOfCoordEq_apply
+      (n := n) (IB := IB) (IF := IF) _ _ x)
 
 omit [LieGroup IG n G] in
 /-- The inverse trivial-cocycle diffeomorphism puts the coordinates of `p` into the glued
 total space. -/
 @[simp]
-theorem diffeomorphOfTrivialGroupCocycle_symm_apply (p : B × G) :
-    (diffeomorphOfTrivialGroupCocycle n IB IG hU indexAt hindex hOne).symm p =
-      ManifoldTotalSpace.homeomorph G _ ⟨p.1, p.2⟩ :=
-  (rfl)
+theorem diffeomorphOfTrivialGroupCocycle_symm_apply (p : B × F) :
+    (diffeomorphOfTrivialGroupCocycle n IB IF hU indexAt hindex hOne).symm p =
+      ManifoldTotalSpace.homeomorph F _ ⟨p.1, p.2⟩ := by
+  rw [diffeomorphOfTrivialGroupCocycle, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, ManifoldTotalSpace.diffeomorphProd_symm_apply]
+  exact ManifoldTotalSpace.diffeomorphOfCoordEq_symm_apply
+    (n := n) (IB := IB) (IF := IF) (E' := Bundle.Trivial B F) _ _ ⟨p.1, p.2⟩
+
+omit [LieGroup IG n G] in
+/-- On the principal fibre, the trivial-cocycle diffeomorphism intertwines the right action
+of `G` with the action on the second coordinate. -/
+theorem _root_.Bundle.TotalSpace.diffeomorphOfTrivialGroupCocycle_mk_smul [ContinuousMul G]
+    (p : TotalSpace G _) (g : Gᵐᵒᵖ) :
+    diffeomorphOfTrivialGroupCocycle n IB IG hU indexAt hindex hOne
+        (ManifoldTotalSpace.homeomorph G _ ⟨p.proj, g • p.snd⟩) =
+      Prod.map id (g • ·) (diffeomorphOfTrivialGroupCocycle n IB IG hU indexAt hindex hOne
+        (ManifoldTotalSpace.homeomorph G _ p)) := by
+  rw [diffeomorphOfTrivialGroupCocycle_apply, diffeomorphOfTrivialGroupCocycle_apply,
+    Homeomorph.symm_apply_apply, Homeomorph.symm_apply_apply]
+  rfl
 
 end Trivial
 
