@@ -50,12 +50,12 @@ the two: every bubbling point carries a bubble, whose area is at most the mass l
   applies, giving a quantum `κ` and bubbles for energy concentrating at `z₀` along solutions on
   `B_r(z₀)` with parameters converging to `p₀`. This serves domains, such as the pair of pants,
   that are open but not compact; data that do not depend on a parameter are the constant family.
-* **The area of a bubble is at most the mass lost** (in the namespace `TauCeti.SmoothTwoForm`,
-  `le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball`, and with the bubble, in the namespace
+* **The area of a bubble is at most the mass lost** (in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration`).
   When the energies of small discs about `z₀` converge to a mass `m` plus the energy of a limit `v`
-  on the punctured disc, the area of the bubble at `z₀` is at most `m`.
+  on the punctured disc, the area of the bubble at `z₀` is at most `m`
+  (`TauCeti.le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff`).
 * **Compactness with bubbles** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_of_mapsTo`).
   In the compactness theorem with masses, every bubbling point `z ∈ Z` carries a bubble, along a
@@ -198,35 +198,6 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_c
   exact ⟨φ₁ ∘ φ₂, c', ε, v, hφ₁.comp hφ₂, hε, hc', hε0, hconv, hv, hvK, hhol',
     hκq z₀ (hΩU hz₀) (hv.of_le (by simp)) hvK hhol' hne, harea⟩
 
-end IsNondegenerate
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- **The area found at a bubbling point is at most the mass lost there.** Let `uₙ` be maps on an
-open set `Ω` whose energy densities for data `Ksₙ`, `Ktₙ`, which may depend on `n`, are
-nonnegative and integrable on `Ω`, such as Floer solutions for structures tamed by `ω`
-(`floerEnergyDensity_nonneg`), let `z ∈ Ω`, and let `v` have integrable energy density for data
-`Ks`, `Kt` on `Ω` off a finite set `Z`. If the energies of `uₙ` over small discs about `z` converge
-to `m` plus the energy of `v` over the punctured disc, then every `a` bounded by the lower limits of
-the energies of the discs about `z`, such as the area of a bubble at `z`, is at most `m`. This is
-`TauCeti.le_ofReal_of_tendsto_setIntegral_ball` on a small disc about `z` that, punctured at `z`,
-avoids `Z`. -/
-theorem le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
-    {Z : Finset (ℝ × ℝ)} {z : ℝ × ℝ} (hz : z ∈ Ω) {v : ℝ × ℝ → M}
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt v) (Ω \ ↑Z)) {Ksₙ Ktₙ : ℕ → ℝ × ℝ → M → ℝ}
-    {u : ℕ → ℝ × ℝ → M} (hintu : ∀ n, IntegrableOn (ω.floerEnergyDensity (Ksₙ n) (Ktₙ n) (u n)) Ω)
-    (hρ0 : ∀ n, ∀ y ∈ Ω, 0 ≤ ω.floerEnergyDensity (Ksₙ n) (Ktₙ n) (u n) y) {m : ℝ}
-    (hm : ∀ᶠ ε in 𝓝[>] 0, Tendsto
-      (fun n ↦ ∫ y in ball z ε, ω.floerEnergyDensity (Ksₙ n) (Ktₙ n) (u n) y) atTop
-      (𝓝 (m + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y))) {a : ENNReal}
-    (ha : ∀ ρ > 0, a ≤ liminf (fun n ↦ ∫⁻ y in ball z ρ,
-      ENNReal.ofReal (ω.floerEnergyDensity (Ksₙ n) (Ktₙ n) (u n) y)) atTop) :
-    a ≤ ENNReal.ofReal m := by
-  obtain ⟨r, hr, -, hrZ⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr (hint.mono_set hrZ) hintu hρ0 hm ha
-
-namespace IsNondegenerate
-
 /-- **A bubble at every energy concentration point, of area at most the mass lost there.** In the
 setting of the bubble at an energy concentration point
 (`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`), there are
@@ -238,7 +209,7 @@ density is integrable on `Ω \ Z` for a finite set `Z`. Then there are a subsequ
 `cₙ → z₀`, scales `εₙ > 0` with `εₙ → 0`, and a smooth plane `w : ℝ × ℝ → K`, holomorphic for
 `J(z₀, ·)`, such that the rescaled maps `y ↦ u_{φ n}(cₙ + εₙ y)` converge to `w` locally uniformly
 through `e`, and the area `∫ ω(∂ₛw, ∂ₜw)` of `w` lies between `κ z₀` and `m`
-(`le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball`). -/
+(`TauCeti.le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff`). -/
 theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration
     (hω : ω.IsNondegenerate) (hK : IsCompact K)
     (he : ∀ x ∈ K, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : InjOn e K)
@@ -287,8 +258,8 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_o
   obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hz₀)
   have hbΩ : ball z₀ r ⊆ Ω := ball_subset_closedBall.trans hrΩ
   exact ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hwK, hhol, hκw,
-    le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball isOpen_ball (mem_ball_self hr)
-      (hint.mono_set (sdiff_subset_sdiff_left hbΩ)) (Ksₙ := fun _ ↦ Ks) (Ktₙ := fun _ ↦ Kt)
+    le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff isOpen_ball Z.finite_toSet
+      (mem_ball_self hr) (hint.mono_set (sdiff_subset_sdiff_left hbΩ))
       (fun n ↦ (ContinuousOn.integrableOn_compact (isCompact_closedBall _ _)
         ((hρ (φ n)).mono hrΩ)).mono_set ball_subset_closedBall)
       (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩU (hbΩ hy)) _) (hsol (φ n) y (hbΩ hy)))
