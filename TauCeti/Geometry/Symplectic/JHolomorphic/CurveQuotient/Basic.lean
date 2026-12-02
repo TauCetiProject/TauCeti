@@ -53,10 +53,11 @@ related to `z`, every point near `z` off the finite set `B` has a coincident bra
 `z ∉ B` the map `u` is immersed, hence injective, and related points have the same image under `u`,
 so `π` is injective near `z`.
 
-The holomorphic charts on `S / Γ`, which make it a Riemann surface and `π` and `v` holomorphic and
-pseudoholomorphic, are not constructed here. Off the finite set `π(B)` they are the charts pushed
-forward from `S` along local inverses of `π`
-(`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular`).
+The holomorphic charts on `S / Γ`, which make it a Riemann surface and `π` holomorphic, are not
+constructed here. Off the finite set `π(B)` they are the charts pushed forward from `S` along local
+inverses of `π` (`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular`); on the whole
+quotient they are the branch charts of
+`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Manifold`.
 
 ## Main definitions
 
