@@ -282,15 +282,23 @@ theorem adjoint_pairedFrequencyCoupling (ξ : ℂ) :
       pairedFrequencyCoupling_eq_pairedBaseCoupling,
       inner_pairedBaseCoupling_smulRight_innerSL_left, Complex.conj_conj]).symm
 
+/-- The normal coupling is real linear, hence smooth, in the frequency. -/
+theorem contDiff_normalFrequencyCoupling {n : WithTop ℕ∞} :
+    ContDiff ℝ n normalFrequencyCoupling :=
+  (reCLM.contDiff.smul contDiff_const).sub (imCLM.contDiff.smul contDiff_const)
+
+/-- The paired coupling is real linear, hence smooth, in the frequency. -/
+theorem contDiff_pairedFrequencyCoupling {n : WithTop ℕ∞} :
+    ContDiff ℝ n pairedFrequencyCoupling :=
+  (reCLM.contDiff.smul contDiff_const).add (imCLM.contDiff.smul contDiff_const)
+
 /-- The normal coupling depends continuously on the frequency. -/
-theorem continuous_normalFrequencyCoupling : Continuous normalFrequencyCoupling := by
-  unfold normalFrequencyCoupling
-  fun_prop
+theorem continuous_normalFrequencyCoupling : Continuous normalFrequencyCoupling :=
+  contDiff_normalFrequencyCoupling.continuous (n := 0)
 
 /-- The paired coupling depends continuously on the frequency. -/
-theorem continuous_pairedFrequencyCoupling : Continuous pairedFrequencyCoupling := by
-  unfold pairedFrequencyCoupling
-  fun_prop
+theorem continuous_pairedFrequencyCoupling : Continuous pairedFrequencyCoupling :=
+  contDiff_pairedFrequencyCoupling.continuous (n := 0)
 
 end Coupling
 
