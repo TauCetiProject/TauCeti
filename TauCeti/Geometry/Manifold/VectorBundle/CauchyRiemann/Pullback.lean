@@ -224,7 +224,8 @@ theorem operatorPullback_const_smul_apply {R : Type*} [CommSemiring R] [Algebra 
   exact (formPullback_congr_apply h).trans (congrFun (formPullback_const_smul c _) x)
 
 omit [VectorBundle ℝ F V] in
-/-- A pseudoholomorphic change of base preserves the Cauchy–Riemann Leibniz rule. -/
+/-- Transport along a pseudoholomorphic diffeomorphism takes real Cauchy–Riemann operators to real
+Cauchy–Riemann operators. -/
 theorem isRealCauchyRiemannOperator_operatorPullback (hφ : IsPseudoholomorphic j j' φ)
     {D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y}
     (hD : IsRealCauchyRiemannOperator F j' D) :

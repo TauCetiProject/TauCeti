@@ -19,9 +19,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 An equivalence `e : M ≃ N` identifies dependent sections of a family `V` over `N` with those of
 its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring. Along any
 map `f : M → N`, tangent forms pull back by precomposition with the derivative
-(`TauCeti.formPullback`). Along a smooth diffeomorphism these identifications preserve regularity
-of sections and forms, also on a set and at a point, and give real-linear equivalences of smooth
-sections, of tangent form fields and of their smooth sections.
+(`TauCeti.formPullback`). Along a smooth diffeomorphism these identifications preserve `Cⁿ`
+regularity of sections on a set (`Diffeomorph.contMDiffOn_sectionPullbackEquiv_iff`) and of
+tangent forms at a point and everywhere (`Diffeomorph.contMDiffAt_formPullback_iff`,
+`Diffeomorph.contMDiff_formPullback_iff`); differentiability of a pulled-back section at a point
+gives differentiability of the original section at the image point. They give real-linear
+equivalences of tangent form fields and of their smooth sections.
 -/
 
 public noncomputable section
@@ -200,40 +203,6 @@ theorem contMDiffOn_sectionPullbackEquiv_iff (hn : n ≤ ∞) (σ : ∀ y, V y) 
   rw [Pullback.contMDiffWithinAt_iff φ (hφ x)]
   exact and_iff_right contMDiffWithinAt_id
 
-section SmoothSections
-
-variable [VectorBundle ℝ F V]
-
-/-- Pullback of smooth sections along a diffeomorphism is a real-linear equivalence onto
-the smooth sections of the pullback bundle. -/
-def smoothSectionPullbackEquiv :
-    Cₛ^∞⟮J; F, V⟯ ≃ₗ[ℝ] Cₛ^∞⟮I; F, PB⟯ where
-  toFun σ := ⟨φ.toEquiv.sectionPullbackEquiv σ,
-    (φ.isLocalDiffeomorph.contMDiff_section_iff_pullback φ.surjective le_rfl).1 σ.contMDiff⟩
-  invFun σ := ⟨φ.toEquiv.sectionPullbackEquiv.symm σ,
-    (φ.isLocalDiffeomorph.contMDiff_section_iff_pullback φ.surjective le_rfl).2
-      (by simpa only [← Diffeomorph.coe_toEquiv, Equiv.sectionPullbackEquiv_symm_apply_image]
-        using σ.contMDiff)⟩
-  left_inv σ := ContMDiffSection.ext fun y ↦
-    congrFun (φ.toEquiv.sectionPullbackEquiv.symm_apply_apply _) y
-  right_inv σ := ContMDiffSection.ext fun x ↦
-    congrFun (φ.toEquiv.sectionPullbackEquiv.apply_symm_apply _) x
-  map_add' _ _ := ContMDiffSection.ext fun _ ↦ rfl
-  map_smul' _ _ := ContMDiffSection.ext fun _ ↦ rfl
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
-@[simp]
-theorem smoothSectionPullbackEquiv_apply (σ : Cₛ^∞⟮J; F, V⟯) (x : M) :
-    φ.smoothSectionPullbackEquiv σ x = σ (φ x) := (rfl)
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] in
-@[simp]
-theorem smoothSectionPullbackEquiv_symm_apply_image (σ : Cₛ^∞⟮I; F, PB⟯) (x : M) :
-    φ.smoothSectionPullbackEquiv.symm σ (φ x) = σ x :=
-  φ.toEquiv.sectionPullbackEquiv_symm_apply_image σ x
-
-end SmoothSections
-
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
   [∀ y, Module ℝ (V y)] in
 /-- If a pulled-back section is differentiable at `x`, the original is differentiable at `φ x`. -/
@@ -341,6 +310,7 @@ theorem contMDiffAt_formPullback_iff (hn : n + 1 ≤ ∞)
       ContMDiffAt J.tangent (J.prod 𝓘(ℝ, F)) n eval (tangentMap I J φ p) := by
     rw [Pullback.contMDiffAt_iff φ (hφn _), and_iff_right
       ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt)]
+    -- `change` only folds the lambda produced by `Pullback.contMDiffAt_iff` into a composition.
     change ContMDiffAt I.tangent (J.prod 𝓘(ℝ, F)) n (Pullback.lift φ ∘ evalPB) p ↔ _
     rw [hEval]
     refine ⟨fun h ↦ ?_, fun h ↦ h.comp p (ht p)⟩
