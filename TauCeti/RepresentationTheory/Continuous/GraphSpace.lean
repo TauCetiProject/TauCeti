@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.GraphSpace
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
@@ -41,6 +42,13 @@ defined. The same representations serve every bounded equivariant operator on th
 such as an equivariant approximation of `f` in the norm of bounded operators from the graph space
 to `F`.
 
+For a Banach space `D` and an injective `ι : D →L E`, closed equivariant operators `ι x ↦ A x` and
+`ι x ↦ A' x` with the same domain `range ι` have equivalent graph space representations, through
+`(ι x, A x) ↦ (ι x, A' x)` (`ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`).
+Read through it, the second operator on the graph space of the first is `A'` composed with a fixed
+isomorphism onto `D`. So the graph space of one realization of an elliptic operator serves all
+operators with the same Sobolev domain.
+
 The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is the direct sum
 `ContRepresentation.withLpProd`.
 
@@ -55,6 +63,9 @@ The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is 
   `E` and the operator `f`, as intertwining maps into `π` and `ρ`.
 * `LinearPMap.kerRepresentationGraphSndEquiv`: the kernel representation of
   `LinearPMap.graphSndIntertwiningMap` is the restriction of `π` to the kernel of `f`.
+* `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`: equivariant closed operators
+  `ι x ↦ A x` and `ι x ↦ A' x` with the same domain `range ι` have equivalent graph space
+  representations.
 
 ## References
 
@@ -258,3 +269,86 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
   simp [kerRepresentationGraphSndEquiv]
 
 end LinearPMap
+
+/-! ### Equivariant operators on a common domain -/
+
+namespace ContinuousLinearMap
+
+open LinearPMap
+
+variable {𝕜 G D H K : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [NormedAddCommGroup D]
+  [NormedSpace 𝕜 D] [CompleteSpace D] [NormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace H]
+  [NormedAddCommGroup K] [NormedSpace 𝕜 K] [CompleteSpace K] {π : ContRepresentation 𝕜 G H}
+  {ρ : ContRepresentation 𝕜 G K} {ι : D →L[𝕜] H} {hι : Function.Injective ι} {A A' : D →L[𝕜] K}
+  (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed)
+  (hcl' : (ι.toLinearMap.domainOperator A'.toLinearMap hι).IsClosed)
+  (hf : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsEquivariant π ρ)
+  (hf' : (ι.toLinearMap.domainOperator A'.toLinearMap hι).IsEquivariant π ρ)
+
+/-- **Equivariant closed operators on a common domain have equivalent graph spaces.** Let `A` and
+`A'` be operators on a Banach space `D` whose partial operators `ι x ↦ A x` and `ι x ↦ A' x`, with
+the common domain `range ι`, are closed and commute with `π` and `ρ`. Then
+`(ι x, A x) ↦ (ι x, A' x)` is an equivalence between the representations on their graph spaces:
+both graph norms are equivalent to the norm of `D`
+(`ContinuousLinearMap.domainOperatorGraphSpaceEquiv`). So the graph space of `A`, with its
+representation, serves as a fixed Hilbert space for every such `A'`. -/
+noncomputable def domainOperatorGraphSpaceRepresentationEquiv :
+    ((ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpaceRepresentation π ρ hf).Equiv
+      ((ι.toLinearMap.domainOperator A'.toLinearMap hι).graphSpaceRepresentation π ρ hf') :=
+  .mk ((domainOperatorGraphSpaceEquiv hcl).symm.trans (domainOperatorGraphSpaceEquiv hcl'))
+    fun g ↦ by
+      ext1 z
+      refine graphFst_injective _ ?_
+      simp [graphFst_apply]
+
+/-- The equivalence `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` sends
+`(ι x, A x)` to `(ι x, A' x)`. -/
+@[simp]
+theorem coe_domainOperatorGraphSpaceRepresentationEquiv_apply (x : D) :
+    (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf'
+        (domainOperatorGraphSpaceEquiv hcl x) : WithLp 2 (H × K)) =
+      WithLp.toLp 2 (ι x, A' x) := by
+  simp [domainOperatorGraphSpaceRepresentationEquiv]
+
+/-- Read on the graph space of `A` through
+`ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`, the operator `A'` is `A'`
+composed with the inverse of `x ↦ (ι x, A x)`. -/
+@[simp]
+theorem graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    (ι.toLinearMap.domainOperator A'.toLinearMap hι).graphSnd ∘L
+        ContIntertwiningMap.toContinuousLinearMap
+          (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap =
+      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) := by
+  ext z
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp [domainOperatorGraphSpaceRepresentationEquiv,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_mk']
+
+/-- The equivalence `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` keeps the
+first coordinate: read through it, the inclusion of the graph space of `A'` into `H` is that of
+the graph space of `A`. -/
+@[simp]
+theorem graphFst_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    (ι.toLinearMap.domainOperator A'.toLinearMap hι).graphFst ∘L
+        ContIntertwiningMap.toContinuousLinearMap
+          (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap =
+      (ι.toLinearMap.domainOperator A.toLinearMap hι).graphFst := by
+  ext z
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp [domainOperatorGraphSpaceRepresentationEquiv,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_mk']
+
+/-- `ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv` for the
+intertwining map `LinearPMap.graphSndIntertwiningMap`: on the graph space of `A`, the operator `A'`
+read through `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv` is `A'` composed
+with the inverse of `x ↦ (ι x, A x)`. -/
+theorem
+    toContinuousLinearMap_graphSndIntertwiningMap_comp_domainOperatorGraphSpaceRepresentationEquiv :
+    ((graphSndIntertwiningMap hf').comp
+        (domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf').toContIntertwiningMap
+      ).toContinuousLinearMap =
+      A' ∘L ((domainOperatorGraphSpaceEquiv hcl).symm : _ →L[𝕜] D) := by
+  rw [ContIntertwiningMap.toContinuousLinearMap_comp, toContinuousLinearMap_graphSndIntertwiningMap]
+  exact graphSnd_comp_domainOperatorGraphSpaceRepresentationEquiv hcl hcl' hf hf'
+
+end ContinuousLinearMap
