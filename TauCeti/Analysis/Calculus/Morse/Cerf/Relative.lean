@@ -87,7 +87,8 @@ theorem ae_hasBirthDeathCriticalPointsOn_sub_mul_cubicPerturbation_of_eventually
     ∀ᵐ p ∂ν, HasBirthDeathCriticalPointsOn (fun t y ↦ f t y - χ t * cubicPerturbation p y) W := by
   filter_upwards [ae_hasBirthDeathCriticalPointsOn_sub_cubicPerturbation ν hf] with p hp
   refine hp.congr_of_eventuallyEq fun z hz ↦ ?_
-  filter_upwards [(hχ z hz).comp_tendsto continuousAt_fst] with w (hw : χ w.1 = 1)
+  filter_upwards [(hχ z hz).comp_tendsto continuousAt_fst] with w hw
+  simp only [Function.comp_apply, Pi.one_apply] at hw
   simp [uncurry_def, hw]
 
 /-- **Almost every small cutoff cubic perturbation leaves only birth–death degeneracies.** Let `f`

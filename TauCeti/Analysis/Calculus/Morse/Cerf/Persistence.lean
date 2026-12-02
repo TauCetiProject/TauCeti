@@ -143,6 +143,7 @@ theorem HasBirthDeathCriticalPointsOn.mono {f : ℝ → E → ℝ} {s t : Set (�
 theorem HasBirthDeathCriticalPointsOn.congr_of_eventuallyEq {f g : ℝ → E → ℝ} {s : Set (ℝ × E)}
     (h : HasBirthDeathCriticalPointsOn f s) (hfg : ∀ z ∈ s, uncurry f =ᶠ[𝓝 z] uncurry g) :
     HasBirthDeathCriticalPointsOn g s := by
+  rw [hasBirthDeathCriticalPointsOn_iff] at h ⊢
   intro z hz hz₀
   -- Near `z`, the members of the two families agree near the corresponding points of `E`: the
   -- restriction of `uncurry f` to the slice through `w` is `f w.1` by definition.
@@ -165,6 +166,7 @@ theorem hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint {f : ℝ �
     {s : Set (ℝ × E)} (hf : ∀ z ∈ s, fderiv ℝ (f z.1) z.2 = 0 → ContDiffAt ℝ 2 (uncurry f) z)
     (h : ∀ z ∈ s, fderiv ℝ (f z.1) z.2 = 0 → IsNondegenerateCriticalPoint (f z.1) z.2) :
     HasBirthDeathCriticalPointsOn f s := by
+  refine hasBirthDeathCriticalPointsOn_iff.2 ?_
   rintro ⟨t, x⟩ hz hz₀
   obtain ⟨e, he⟩ := (h _ hz hz₀).isInvertible
   refine ⟨fun ℓ ↦ ⟨(0, e.symm ℓ), ?_⟩, fun v hv _ ↦ e.map_eq_zero_iff.1 ?_⟩
