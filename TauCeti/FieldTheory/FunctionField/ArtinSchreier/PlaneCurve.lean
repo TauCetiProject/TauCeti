@@ -35,7 +35,7 @@ namespace TauCeti.ArtinSchreier
 variable {K : Type*} [Field K]
 
 /-- A polynomial of degree coprime to `q > 1` gives an irreducible equation over `K(X)`. -/
-theorem irreducible_X_pow_sub_X_sub_C_algebraMap (f : K[X]) {q : ℕ}
+theorem _root_.Polynomial.irreducible_X_pow_sub_X_sub_C_algebraMap (f : K[X]) {q : ℕ}
     (hq : 1 < q) (hcop : q.Coprime f.natDegree) :
     Irreducible (X ^ q - X - C (algebraMap K[X] (RatFunc K) f)) := by
   apply irreducible_X_pow_sub_X_sub_C_of_coprime_pole (IsFunctionField.ratFunc K)
@@ -47,7 +47,7 @@ theorem irreducible_X_pow_sub_X_sub_C_algebraMap (f : K[X]) {q : ℕ}
   · simpa [Place.ord_infty, Int.gcd_neg] using hcop
 
 /-- The polynomial equation `Y ^ q - Y - f(X)` is irreducible in the affine plane. -/
-theorem irreducible_X_pow_sub_X_sub_C_polynomial (f : K[X]) {q : ℕ}
+theorem _root_.Polynomial.irreducible_X_pow_sub_X_sub_C_polynomial (f : K[X]) {q : ℕ}
     (hq : 1 < q) (hcop : q.Coprime f.natDegree) :
     Irreducible (X ^ q - X - C f : K[X][Y]) := by
   have hm : (X ^ q - X - C f : K[X][Y]).Monic := by
@@ -188,21 +188,22 @@ theorem irreducible_laurentCurvePolynomial (a : K) {b : K} (hb : b ≠ 0)
 variable {L : Type*} [Field L]
 
 /-- Mapping both variables sends the coefficients to their images. -/
-@[simp] theorem map_laurentCurvePolynomial (φ : K →+* L) (a b : K) (q d : ℕ) :
+@[simp] theorem _root_.RingHom.map_laurentCurvePolynomial (φ : K →+* L) (a b : K) (q d : ℕ) :
     (laurentCurvePolynomial a b q d).map (mapRingHom φ) =
       laurentCurvePolynomial (φ a) (φ b) q d := by
   simp only [laurentCurvePolynomial, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
     Polynomial.map_X, Polynomial.map_C, coe_mapRingHom, Polynomial.map_add]
 
 /-- The cleared Laurent equation stays irreducible over every extension of the coefficient field. -/
-theorem irreducible_map_laurentCurvePolynomial (φ : K →+* L) (a : K) {b : K} (hb : b ≠ 0)
+theorem _root_.RingHom.irreducible_map_laurentCurvePolynomial (φ : K →+* L) (a : K)
+    {b : K} (hb : b ≠ 0)
     {q d : ℕ} (hq : 1 < q) (hcop : q.Coprime d) :
     Irreducible ((laurentCurvePolynomial a b q d).map (mapRingHom φ)) := by
-  rw [map_laurentCurvePolynomial]
+  rw [φ.map_laurentCurvePolynomial]
   exact irreducible_laurentCurvePolynomial _ ((_root_.map_ne_zero φ).mpr hb) hq hcop
 
 /-- The polynomial equation stays irreducible over every extension of the coefficient field. -/
-theorem irreducible_map_X_pow_sub_X_sub_C_polynomial (φ : K →+* L) (f : K[X]) {q : ℕ}
+theorem _root_.RingHom.irreducible_map_X_pow_sub_X_sub_C_polynomial (φ : K →+* L) (f : K[X]) {q : ℕ}
     (hq : 1 < q) (hcop : q.Coprime f.natDegree) :
     Irreducible ((X ^ q - X - C f : K[X][Y]).map (mapRingHom φ)) := by
   simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
