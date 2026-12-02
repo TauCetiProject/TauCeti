@@ -24,8 +24,6 @@ admissibility is closed under tensor products and quotients.
   `B`-bilinear scalar extension of a `G`-equivariant bilinear map.
 * `Representation.periodInvariants.bilinearMap`, `Representation.periodInvariants.coe_bilinearMap`:
   the induced `E`-bilinear map on `D_B` and its coercion to `B ⊗[F] V₃`.
-* `Representation.periodComparison_surjective_trivial`: surjectivity of `periodComparison B E`
-  for the trivial representation.
 * `Representation.periodComparison_surjective_of_bilinear`: closure under surjective bilinear maps.
 * `Representation.periodComparison_surjective_tprod`: closure under tensor products.
 * `Representation.periodComparison_surjective_of_surjective`: closure under equivariant quotients.
@@ -105,16 +103,6 @@ theorem periodInvariants.coe_bilinearMap {ρ₁ : Representation F G V₁}
   LinearMap.restrictScalarsRange₂_apply
     (ρ₁.periodInvariants B E).subtype (ρ₂.periodInvariants B E).subtype
     (ρ₃.periodInvariants B E).subtype Subtype.val_injective _ _ x y
-
-/-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
-theorem periodComparison_surjective_trivial {V : Type*} [AddCommGroup V] [Module F V] :
-    Function.Surjective ((Representation.trivial F G V).periodComparison B E) := by
-  refine fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-    z ∈ LinearMap.range ((Representation.trivial F G V).periodComparison B E)) z
-    (fun b v ↦ ?_) (fun _ _ ha hb ↦ add_mem ha hb)
-  have hv : (1 : B) ⊗ₜ[F] v ∈ (Representation.trivial F G V).periodInvariants B E :=
-    (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
-  exact ⟨b ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp [smul_tmul']⟩
 
 /-- If `ρ₁` and `ρ₂` have surjective period comparison maps `periodComparison B E`, and
 `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is a `G`-equivariant bilinear map with `TensorProduct.lift Φ`
