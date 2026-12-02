@@ -96,13 +96,13 @@ theorem vonMisesAnglePDF_def (m : AddCircle (2 * π)) (κ t : ℝ) :
 
 /-- The value of the real von Mises angle density inside the fixed chart. -/
 @[simp]
-theorem vonMisesAnglePDFReal_of_mem (hκ : 0 ≤ κ) (ht : t ∈ Ico (-π) π) :
+theorem vonMisesAnglePDFReal_of_mem {t : ℝ} (hκ : 0 ≤ κ) (ht : t ∈ Ico (-π) π) :
     vonMisesAnglePDFReal m κ t = vonMisesPDFReal m κ t / (2 * π) := by
   simp [vonMisesAnglePDFReal, hκ, ht]
 
 /-- The real von Mises angle density vanishes outside the fixed chart. -/
 @[simp]
-theorem vonMisesAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+theorem vonMisesAnglePDFReal_of_notMem {t : ℝ} (ht : t ∉ Ico (-π) π) :
     vonMisesAnglePDFReal m κ t = 0 := by
   simp [vonMisesAnglePDFReal, ht]
 

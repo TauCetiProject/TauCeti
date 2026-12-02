@@ -224,6 +224,8 @@ end TauCeti.SymmetricAlgebra
 
 namespace AlgebraicGeometry.Proj
 
+universe u
+
 open TauCeti.SymmetricAlgebra
 
 variable (R : Type u) [CommRing R] {M N : Type u}
@@ -247,7 +249,7 @@ end AlgebraicGeometry.Proj
 
 namespace TauCeti.SymmetricAlgebra
 
-universe v
+universe v u
 
 variable (R : Type (max u v)) [CommRing R] {ι : Type v}
   (M : ι → Type (max u v)) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]

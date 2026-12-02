@@ -108,13 +108,13 @@ theorem wrappedNormalAnglePDF_def (m : AddCircle (2 * π)) (v : ℝ≥0) (t : �
 
 /-- The value of the real wrapped normal angle density inside the fixed chart. -/
 @[simp]
-theorem wrappedNormalAnglePDFReal_of_mem (ht : t ∈ Ico (-π) π) :
+theorem wrappedNormalAnglePDFReal_of_mem {t : ℝ} (ht : t ∈ Ico (-π) π) :
     wrappedNormalAnglePDFReal m v t = wrappedNormalPDFReal m v t / (2 * π) := by
   simp [wrappedNormalAnglePDFReal, ht]
 
 /-- The real wrapped normal angle density vanishes outside the fixed chart. -/
 @[simp]
-theorem wrappedNormalAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+theorem wrappedNormalAnglePDFReal_of_notMem {t : ℝ} (ht : t ∉ Ico (-π) π) :
     wrappedNormalAnglePDFReal m v t = 0 := by
   simp [wrappedNormalAnglePDFReal, ht]
 

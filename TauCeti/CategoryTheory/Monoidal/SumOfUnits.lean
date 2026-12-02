@@ -103,7 +103,7 @@ namespace CategoryTheory
 
 open Limits MonoidalCategory TauCeti
 
-universe v' u'
+universe v' u' u v
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   [HasZeroMorphisms C] [HasFiniteBiproducts C]

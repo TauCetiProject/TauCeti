@@ -139,7 +139,7 @@ independent at the infinite places and at `S₀`. For `0 < p`, `k + p = card ι`
 `Q ^ approxWeight` of the exponents `wedgeExponentAt c p k w₀ σ μ C Q` is at most
 `A ^ e · C ^ (M · [K : ℚ]) · (μ (k - 1) / μ k) ^ [K : ℚ]`, with the constants of
 `rpow_approxWeight_wedgeExponent_le`. -/
-theorem rpow_approxWeight_wedgeExponentAt_le {S₀ : Finset (FinitePlace K)}
+theorem rpow_approxWeight_wedgeExponentAt_le {C Q : ℝ} {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
     (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ)

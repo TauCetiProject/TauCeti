@@ -258,7 +258,7 @@ theorem latticeQuotientShift_apply (a b : ℤ) (q : latticeQuotient R V a b) :
 /-- The coefficient of the truncated shift is the preceding coefficient, or zero at the
 bottom of the window. -/
 @[simp]
-theorem latticeQuotientEquiv_shift (q : latticeQuotient R V a b) (k : Finset.Ico a b) :
+theorem latticeQuotientEquiv_shift {a b : ℤ} (q : latticeQuotient R V a b) (k : Finset.Ico a b) :
     latticeQuotientEquiv R V a b (latticeQuotientShift R V a b q) k =
       if hk : a ≤ (k : ℤ) - 1 then
         latticeQuotientEquiv R V a b q
@@ -282,7 +282,7 @@ theorem latticeQuotientEquiv_shift (q : latticeQuotient R V a b) (k : Finset.Ico
 /-- Multiplication by `X` takes the class of `v Xᵏ` to the class of `v X^(k+1)`,
 including when the latter monomial lies beyond the upper cut. -/
 @[simp]
-theorem latticeQuotientShift_mk_single {k : ℤ} (h : a ≤ k) (v : V) :
+theorem latticeQuotientShift_mk_single {a b k : ℤ} (h : a ≤ k) (v : V) :
     latticeQuotientShift R V a b
         (Submodule.Quotient.mk ⟨of R (HahnSeries.single k v), of_single_mem_lattice R V h v⟩) =
       Submodule.Quotient.mk ⟨of R (HahnSeries.single (k + 1) v),
