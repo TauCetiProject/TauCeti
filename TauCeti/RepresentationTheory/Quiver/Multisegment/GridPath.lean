@@ -52,6 +52,12 @@ theorem intervalWeight_of_le (m : Multisegment) {i j : ℤ} (h : i ≤ j) :
     intervalWeight m i j = m.count ⟨(i, j), h⟩ := by
   simp [intervalWeight, h]
 
+/-- An ordered endpoint pair has zero weight when its interval is absent. -/
+theorem intervalWeight_eq_zero_of_notMem {m : Multisegment} {i j : ℤ} (h : i ≤ j)
+    (hm : (⟨(i, j), h⟩ : IntInterval) ∉ m) : intervalWeight m i j = 0 := by
+  rw [intervalWeight_of_le m h]
+  exact Multiset.count_eq_zero_of_notMem hm
+
 @[simp]
 theorem intervalWeight_of_lt (m : Multisegment) {i j : ℤ} (h : j < i) :
     intervalWeight m i j = 0 := by
@@ -83,6 +89,16 @@ theorem nonempty_iff : Nonempty (GridPath r a) ↔ a ≤ r := by
 theorem card_vertices (p : GridPath r a) : p.vertices.card = r + 1 := by
   have := TauCeti.GridPath.card_vertices p
   omega
+
+/-- The starting node is the only visited node with reversed interval endpoints. -/
+theorem fst_lt_snd_iff_eq_start (p : GridPath r a) {v : ℕ × ℕ} (hv : v ∈ p.vertices) :
+    v.1 < v.2 ↔ v = (a, a + 1) := by
+  have := p.bounds_of_mem_vertices hv
+  constructor
+  · intro h
+    exact Prod.ext (by omega) (by omega)
+  · rintro rfl
+    exact Nat.lt_succ_self a
 
 /-- The weight of a path is the sum of the full interval multiplicities at its nodes. -/
 def weight (p : GridPath r a) (m : Multisegment) : ℕ :=
