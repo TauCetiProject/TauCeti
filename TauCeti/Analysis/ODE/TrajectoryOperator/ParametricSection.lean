@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+public import TauCeti.Analysis.Normed.Group.Lipschitz
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
 
 /-!
@@ -64,7 +65,7 @@ from `W^{1,p}(ℝ, F) × ℝᴺ` to `Lᵖ(ℝ, F)`, `1 ≤ p < ∞`. Its first p
   classes of the `Yᵢ ∘ γ` span `Lᵖ`, so that the universal linearization is onto. If `V` and the
   `Yᵢ` are `Cᵏ` for Smale's threshold `k > max (index D_γ, 0)`, then near `(0, 0)` the parameters
   `l` carrying a trajectory `γ + ξ` of `V_l` whose linearized operator is not onto form a nowhere
-  dense set (`exists_mem_nhds_isNowhereDense_not_surjective_parametricTrajectorySection`, in the
+  dense set (`exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator`, in the
   namespace `TauCeti.WeakDerivStep`). This is the local Sard–Smale theorem
   `TauCeti.exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl` for the parametric
   section.
@@ -92,7 +93,7 @@ ordinary differential equation `u' = V(u)` in place of the Floer equation. For g
   `TauCeti.WeakDerivStep.hasStrictFDerivAt_parametricTrajectorySection_mk` at a fixed parameter.
 * `TauCeti.WeakDerivStep.surjective_fderiv_parametricTrajectorySection_zero_iff`: its derivative
   at `(0, 0)` is onto exactly when the variations span the cokernel of the linearized operator.
-* `TauCeti.WeakDerivStep.exists_mem_nhds_isNowhereDense_not_surjective_parametricTrajectorySection`:
+* `TauCeti.WeakDerivStep.exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator`:
   local parametric transversality for the trajectories near `γ`.
 
 ## References
@@ -123,9 +124,11 @@ section VariationTerm
 open scoped Classical in
 /-- **The variation term** of a vector field `Y` around a reference path `γ`: the map from
 `W^{1,p}(ℝ, F)` to `Lᵖ(ℝ, F)` sending `ξ` to the class of `-Y (γ + ξ)`, with `ξ` read through its
-continuous representative. It is the change of the trajectory section at `ξ` when the field `V` is
-replaced by `V + Y`. The expression lies in `Lᵖ` under the hypotheses of
-`TauCeti.WeakDerivStep.trajectoryVariationTerm_apply_ae`; when it does not, the value is `0`. -/
+continuous representative. Up to the constant class of `Y ∘ γ`, it is the change of the trajectory
+section at `ξ` when the field `V` is replaced by `V + Y`
+(`TauCeti.WeakDerivStep.parametricTrajectorySection_eq`). The expression lies in `Lᵖ` under the
+hypotheses of `TauCeti.WeakDerivStep.trajectoryVariationTerm_apply_ae`; when it does not, the value
+is `0`. -/
 def trajectoryVariationTerm (Y : F → F) (γ : ℝ → F) (hp : p ≠ ∞)
     (ξ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
@@ -198,7 +201,7 @@ theorem trajectoryVariationTerm_eq (hp : p ≠ ∞) (hY : LocallyLipschitz Y)
 then at every Sobolev path `ξ₀` the variation term is strictly differentiable, with derivative
 `ξ ↦ A ξ` for `A = -Y' (γ + ξ₀)`, written as the difference of the trajectory operators with
 coefficients `A` and `0`. -/
-theorem hasStrictFDerivAt_trajectoryVariationTerm (hp : p ≠ ∞) (hY : LocallyLipschitz Y)
+theorem hasStrictFDerivAt_trajectoryVariationTerm (hp : p ≠ ∞)
     (hγ : AEStronglyMeasurable γ volume) (hb : Bornology.IsBounded (range γ))
     (hYγ : MemLp (fun t ↦ Y (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     {Y' : F → F →L[ℝ] F} (hY' : ∀ x, HasFDerivAt Y (Y' x) x) (hY'c : Continuous Y')
@@ -209,6 +212,7 @@ theorem hasStrictFDerivAt_trajectoryVariationTerm (hp : p ≠ ∞) (hY : Locally
       fun t ↦ -Y' (γ t + toZeroAtInfty (F := F) hp ξ₀ t)) :
     HasStrictFDerivAt (trajectoryVariationTerm Y γ hp)
       (trajectoryOperator AL - trajectoryOperator 0) ξ₀ := by
+  have hY : LocallyLipschitz Y := (contDiff_one_iff_hasFDerivAt.2 ⟨Y', hY'c, hY'⟩).locallyLipschitz
   have hD : HasStrictFDerivAt (trajectoryOperator (F := F) (p := p) (mu := volume) (Omega := ⊤) 0)
       (trajectoryOperator 0) ξ₀ :=
     ContinuousLinearMap.hasStrictFDerivAt _
@@ -309,6 +313,25 @@ theorem parametricTrajectorySection_apply_ae (hV : LocallyLipschitz V)
   simp only [h₄, Finset.sum_neg_distrib]
   abel
 
+omit [CompleteSpace F] [ProperSpace F] [Fact (1 ≤ p)] in
+/-- The weighted sum `∑ lᵢ` of the classes of the `Yᵢ ∘ γ` is almost everywhere
+`∑ lᵢ Yᵢ ∘ γ`. -/
+private theorem sum_smul_toLp_ae
+    (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (l : ι → ℝ) :
+    (∑ i, l i • (hYγ i).toLp _ : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+      =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun t ↦ ∑ i, l i • Y i (γ t) := by
+  have hS : ∀ᵐ t ∂(volume.restrict ((⊤ : Opens ℝ) : Set ℝ)), ∀ i,
+      (l i • (hYγ i).toLp _ : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) t =
+        l i • Y i (γ t) := by
+    refine ae_all_iff.2 fun i ↦ ?_
+    filter_upwards [Lp.coeFn_smul (l i) ((hYγ i).toLp _), (hYγ i).coeFn_toLp] with t h₁ h₂
+    rw [h₁, Pi.smul_apply, h₂]
+  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ l i • (hYγ i).toLp _, hS]
+    with t h₁ h₂
+  rw [h₁]
+  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
+
 /-- **The parametric trajectory section is a shifted trajectory section.** For locally Lipschitz
 variations `Yᵢ` with `Yᵢ ∘ γ` in `Lᵖ`, at `(ξ, l)` the parametric trajectory section is the
 trajectory section of the perturbed field `V_l = V + ∑ lᵢ Yᵢ` at `ξ`, minus the classes
@@ -319,24 +342,16 @@ theorem parametricTrajectorySection_eq (hV : LocallyLipschitz V)
     (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (ξ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))
-    (l : ι → ℝ) (hVl : LocallyLipschitz fun x ↦ V x + ∑ i, l i • Y i x) :
+    (l : ι → ℝ) :
     parametricTrajectorySection V Y γ hV hγ hb hp (ξ, l) =
-      boundedTrajectorySection (fun x ↦ V x + ∑ i, l i • Y i x) γ hVl hγ hb hp ξ -
-        ∑ i, l i • (hYγ i).toLp _ := by
-  have hS : ∀ᵐ t ∂(volume.restrict ((⊤ : Opens ℝ) : Set ℝ)), ∀ i,
-      (l i • (hYγ i).toLp _ : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) t =
-        l i • Y i (γ t) := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    filter_upwards [Lp.coeFn_smul (l i) ((hYγ i).toLp _), (hYγ i).coeFn_toLp] with t h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂]
+      boundedTrajectorySection (fun x ↦ V x + ∑ i, l i • Y i x) γ
+        (hV.add (.fun_sum fun i _ ↦ (lipschitzWith_smul (l i)).locallyLipschitz.comp (hY i)))
+        hγ hb hp ξ - ∑ i, l i • (hYγ i).toLp _ := by
   refine Lp.ext ?_
   filter_upwards [parametricTrajectorySection_apply_ae hV hγ hb hp hY hYγ (ξ, l),
-    boundedTrajectorySection_apply_ae hVl hγ hb hp ξ,
-    Lp.coeFn_sub (boundedTrajectorySection (fun x ↦ V x + ∑ i, l i • Y i x) γ hVl hγ hb hp ξ)
-      (∑ i, l i • (hYγ i).toLp _),
-    Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ l i • (hYγ i).toLp _, hS] with t h₁ h₂ h₃ h₄ h₅
+    boundedTrajectorySection_apply_ae _ hγ hb hp ξ, Lp.coeFn_sub _ (∑ i, l i • (hYγ i).toLp _),
+    sum_smul_toLp_ae hYγ l] with t h₁ h₂ h₃ h₄
   rw [h₁, h₃, Pi.sub_apply, h₂, h₄]
-  simp only [h₅]
   abel
 
 /-- **Level sets of the parametric trajectory section are trajectories of the perturbed fields.**
@@ -360,26 +375,11 @@ theorem parametricTrajectorySection_eq_iff_isIntegralCurve (hV : LocallyLipschit
   -- The shifted level `c + ∑ lᵢ Yᵢ ∘ γ` is the class of the residual of `γ` for `V_l`.
   have hc' : c + ∑ i, l i • (hYγ i).toLp _ =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun t ↦ (V (γ t) + ∑ i, l i • Y i (γ t)) - γ' t := by
-    have hS : ∀ᵐ t ∂(volume.restrict ((⊤ : Opens ℝ) : Set ℝ)), ∀ i,
-        (l i • (hYγ i).toLp _ : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) t =
-          l i • Y i (γ t) := by
-      refine ae_all_iff.2 fun i ↦ ?_
-      filter_upwards [Lp.coeFn_smul (l i) ((hYγ i).toLp _), (hYγ i).coeFn_toLp] with t h₁ h₂
-      rw [h₁, Pi.smul_apply, h₂]
-    filter_upwards [Lp.coeFn_add c (∑ i, l i • (hYγ i).toLp _), hc,
-      Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ l i • (hYγ i).toLp _, hS] with t h₁ h₂ h₃ h₄
+    filter_upwards [Lp.coeFn_add c (∑ i, l i • (hYγ i).toLp _), hc, sum_smul_toLp_ae hYγ l]
+      with t h₁ h₂ h₃
     rw [h₁, Pi.add_apply, h₂, h₃]
-    simp only [h₄]
     abel
-  -- The perturbed field `V_l` is locally Lipschitz, as a finite sum of such fields.
-  have hs (s : Finset ι) : LocallyLipschitz fun x ↦ ∑ i ∈ s, l i • Y i x := by
-    induction s using Finset.cons_induction with
-    | empty => simpa using LocallyLipschitz.const (0 : F)
-    | cons i s hi ih =>
-      simpa only [Finset.sum_cons, Function.comp_def] using
-        ((lipschitzWith_smul (l i)).locallyLipschitz.comp (hY i)).add ih
-  rw [parametricTrajectorySection_eq hV hγ hb hp hY hYγ ξ l (hV.add (hs Finset.univ)),
-    sub_eq_iff_eq_add,
+  rw [parametricTrajectorySection_eq hV hγ hb hp hY hYγ ξ l, sub_eq_iff_eq_add,
     boundedTrajectorySection_eq_iff_isIntegralCurve _ hγ hb hp hγ' hγ'c hc']
 
 /-- **Zeros of the parametric trajectory section are trajectories of the perturbed fields.** Let
@@ -424,7 +424,6 @@ the linearized operator `ξ ↦ ξ' + A ξ` of the trajectory equation of `V + �
 where `A = -(DV + ∑ l₀ᵢ DYᵢ)(γ + ξ₀)`. -/
 theorem hasStrictFDerivAt_parametricTrajectorySection_mk (hV : LocallyLipschitz V)
     (hγ : AEStronglyMeasurable γ volume) (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
-    (hY : ∀ i, LocallyLipschitz (Y i))
     (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hV₁ : ContDiff ℝ 1 V) (hY₁ : ∀ i, ContDiff ℝ 1 (Y i))
     {ξ₀ : WeakDerivStep volume ⊤ p
@@ -436,8 +435,7 @@ theorem hasStrictFDerivAt_parametricTrajectorySection_mk (hV : LocallyLipschitz 
     HasStrictFDerivAt (fun ξ ↦ parametricTrajectorySection V Y γ hV hγ hb hp (ξ, l₀))
       (trajectoryOperator AL) ξ₀ := by
   -- At the parameter `l₀`, the section is the trajectory section of `V_{l₀}` up to a constant.
-  have hVl : LocallyLipschitz fun x ↦ V x + ∑ i, l₀ i • Y i x :=
-    (hV₁.add (ContDiff.sum fun i _ ↦ contDiff_const.smul (hY₁ i))).locallyLipschitz
+  have hY (i : ι) : LocallyLipschitz (Y i) := (hY₁ i).locallyLipschitz
   have hd (x : F) : HasFDerivAt (fun x ↦ V x + ∑ i, l₀ i • Y i x)
       (fderiv ℝ V x + ∑ i, l₀ i • fderiv ℝ (Y i) x) x :=
     (hV₁.differentiable one_ne_zero x).hasFDerivAt.add
@@ -447,9 +445,9 @@ theorem hasStrictFDerivAt_parametricTrajectorySection_mk (hV : LocallyLipschitz 
     have := hV₁.continuous_fderiv one_ne_zero
     have := fun i ↦ (hY₁ i).continuous_fderiv one_ne_zero
     fun_prop
-  have h := (hasStrictFDerivAt_boundedTrajectorySection hVl hγ hb hp hd hdc (ξ₀ := ξ₀)
-    (by filter_upwards [hAL] with t ht; rw [ht])).sub_const (∑ i, l₀ i • (hYγ i).toLp _)
-  rwa [← funext fun ξ ↦ parametricTrajectorySection_eq hV hγ hb hp hY hYγ ξ l₀ hVl] at h
+  rw [funext fun ξ ↦ parametricTrajectorySection_eq hV hγ hb hp hY hYγ ξ l₀]
+  exact (hasStrictFDerivAt_boundedTrajectorySection _ hγ hb hp hd hdc (ξ₀ := ξ₀)
+    (by filter_upwards [hAL] with t ht; rw [ht])).sub_const _
 
 /-- **The linearization of the parametric trajectory section.** Let `V` and the variations `Yᵢ` be
 `C¹`, with the `Yᵢ ∘ γ` in `Lᵖ`, and let the reference path `γ` be continuous with bounded range.
@@ -459,7 +457,6 @@ term of `Yᵢ`. Its first component is the linearized operator of the trajectory
 `V + ∑ l₀ᵢ Yᵢ` at `γ + ξ₀`. -/
 theorem hasStrictFDerivAt_parametricTrajectorySection (hV : LocallyLipschitz V)
     (hγ : Continuous γ) (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
-    (hY : ∀ i, LocallyLipschitz (Y i))
     (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hV₁ : ContDiff ℝ 1 V) (hY₁ : ∀ i, ContDiff ℝ 1 (Y i))
     {ξ₀ : WeakDerivStep volume ⊤ p
@@ -471,6 +468,7 @@ theorem hasStrictFDerivAt_parametricTrajectorySection (hV : LocallyLipschitz V)
     HasStrictFDerivAt (parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp)
       ((trajectoryOperator AL).coprod (Fintype.linearCombination ℝ
         fun i ↦ trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap) (ξ₀, l₀) := by
+  have hY (i : ι) : LocallyLipschitz (Y i) := (hY₁ i).locallyLipschitz
   set S := parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp
   set D := fderiv ℝ S (ξ₀, l₀)
   have hS : HasStrictFDerivAt S D (ξ₀, l₀) :=
@@ -484,7 +482,7 @@ theorem hasStrictFDerivAt_parametricTrajectorySection (hV : LocallyLipschitz V)
   congr 1
   · have h := hS.hasFDerivAt.comp ξ₀ (hasFDerivAt_prodMk_left (𝕜 := ℝ) ξ₀ l₀)
     exact h.unique (hasStrictFDerivAt_parametricTrajectorySection_mk hV hγ.aestronglyMeasurable
-      hb hp hY hYγ hV₁ hY₁ hAL).hasFDerivAt
+      hb hp hYγ hV₁ hY₁ hAL).hasFDerivAt
   · -- In the parameter direction, `S` is affine.
     have h₁ : HasFDerivAt (fun l ↦ S (ξ₀, l)) (Fintype.linearCombination ℝ
         fun i ↦ trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap l₀ := by
@@ -500,7 +498,6 @@ theorem hasStrictFDerivAt_parametricTrajectorySection (hV : LocallyLipschitz V)
 `TauCeti.WeakDerivStep.hasStrictFDerivAt_parametricTrajectorySection`. -/
 theorem fderiv_parametricTrajectorySection (hV : LocallyLipschitz V)
     (hγ : Continuous γ) (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
-    (hY : ∀ i, LocallyLipschitz (Y i))
     (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hV₁ : ContDiff ℝ 1 V) (hY₁ : ∀ i, ContDiff ℝ 1 (Y i))
     {ξ₀ : WeakDerivStep volume ⊤ p
@@ -512,7 +509,7 @@ theorem fderiv_parametricTrajectorySection (hV : LocallyLipschitz V)
     fderiv ℝ (parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp) (ξ₀, l₀) =
       (trajectoryOperator AL).coprod (Fintype.linearCombination ℝ
         fun i ↦ trajectoryVariationTerm (Y i) γ hp ξ₀).toContinuousLinearMap :=
-  (hasStrictFDerivAt_parametricTrajectorySection hV hγ hb hp hY hYγ hV₁ hY₁ hAL).hasFDerivAt.fderiv
+  (hasStrictFDerivAt_parametricTrajectorySection hV hγ hb hp hYγ hV₁ hY₁ hAL).hasFDerivAt.fderiv
 
 /-- **The universal linearization at the reference path.** Let `γ` be continuous with bounded
 range, let `V` and the variations `Yᵢ` be `C¹` with the `Yᵢ ∘ γ` in `Lᵖ`, and let `AL` be the class
@@ -521,7 +518,6 @@ at `(0, 0)` is onto exactly when the range of the linearized operator `ξ ↦ ξ
 classes of the `Yᵢ ∘ γ` together span `Lᵖ`. -/
 theorem surjective_fderiv_parametricTrajectorySection_zero_iff (hV : LocallyLipschitz V)
     (hγ : Continuous γ) (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
-    (hY : ∀ i, LocallyLipschitz (Y i))
     (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hV₁ : ContDiff ℝ 1 V) (hY₁ : ∀ i, ContDiff ℝ 1 (Y i))
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
@@ -529,11 +525,12 @@ theorem surjective_fderiv_parametricTrajectorySection_zero_iff (hV : LocallyLips
     Surjective (fderiv ℝ (parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp) 0) ↔
       (trajectoryOperator (p := p) AL).range ⊔
         Submodule.span ℝ (range fun i ↦ (hYγ i).toLp _) = ⊤ := by
-  rw [← Prod.mk_zero_zero, fderiv_parametricTrajectorySection hV hγ hb hp hY hYγ hV₁ hY₁ (AL := AL)
+  rw [← Prod.mk_zero_zero, fderiv_parametricTrajectorySection hV hγ hb hp hYγ hV₁ hY₁ (AL := AL)
     (by filter_upwards [hAL] with t ht; simp [ht])]
   -- The variation terms at `0` are the classes of the `-Yᵢ ∘ γ`.
   have hN : (fun i ↦ trajectoryVariationTerm (Y i) γ hp 0) = fun i ↦ -(hYγ i).toLp _ :=
-    funext fun i ↦ trajectoryVariationTerm_zero hp (hY i) hγ.aestronglyMeasurable hb (hYγ i)
+    funext fun i ↦
+      trajectoryVariationTerm_zero hp (hY₁ i).locallyLipschitz hγ.aestronglyMeasurable hb (hYγ i)
   have hrange : ((trajectoryOperator AL).coprod (Fintype.linearCombination ℝ
       fun i ↦ trajectoryVariationTerm (Y i) γ hp 0).toContinuousLinearMap).range =
       (trajectoryOperator (p := p) AL).range ⊔
@@ -544,16 +541,16 @@ theorem surjective_fderiv_parametricTrajectorySection_zero_iff (hV : LocallyLips
   exact LinearMap.range_eq_top.symm
 
 /-- **Local parametric transversality for trajectories.** Let `γ` be an integral curve of a
-locally Lipschitz `Cⁿ` field `V` with bounded range, and let `Yᵢ` be finitely many locally
-Lipschitz `Cⁿ` variations with the `Yᵢ ∘ γ` in `Lᵖ`. Suppose that the linearized operator
+`Cⁿ` field `V` with bounded range, and let `Yᵢ` be finitely many `Cⁿ` variations with the `Yᵢ ∘ γ`
+in `Lᵖ`. Suppose that the linearized operator
 `D_γ ξ = ξ' - DV(γ) ξ` is Fredholm, that its range and the classes of the `Yᵢ ∘ γ` together span
 `Lᵖ`, and that `n` exceeds the index of `D_γ` and `0` (Smale's threshold). Then there are a
 neighbourhood `Q` of `(0, 0)` in `W^{1,p}(ℝ, F) × (ι → ℝ)` and a nowhere dense set `B` of parameters
 such that, for every `(ξ, l) ∈ Q` with `l ∉ B` for which `γ + ξ` is an integral curve of
 `V + ∑ lᵢ Yᵢ`, the linearized operator of that equation at `γ + ξ` is onto. -/
-theorem exists_mem_nhds_isNowhereDense_not_surjective_parametricTrajectorySection
-    (hV : LocallyLipschitz V) (hγ : Continuous γ) (hb : Bornology.IsBounded (range γ))
-    (hp : p ≠ ∞) (hγV : IsIntegralCurve γ fun _ ↦ V) (hY : ∀ i, LocallyLipschitz (Y i))
+theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator
+    (hγ : Continuous γ) (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
+    (hγV : IsIntegralCurve γ fun _ ↦ V)
     (hYγ : ∀ i, MemLp (fun t ↦ Y i (γ t)) p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     {n : ℕ∞} (hVn : ContDiff ℝ n V) (hYn : ∀ i, ContDiff ℝ n (Y i))
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
@@ -573,21 +570,23 @@ theorem exists_mem_nhds_isNowhereDense_not_surjective_parametricTrajectorySectio
             -(fderiv ℝ V (γ t + toZeroAtInfty (F := F) hp ξ t) +
               ∑ i, l i • fderiv ℝ (Y i) (γ t + toZeroAtInfty (F := F) hp ξ t))) →
           Surjective (trajectoryOperator (p := p) A) := by
-  set S := parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp
   have hn : (1 : ℕ∞) ≤ n := le_add_self.trans hindex
   have hV₁ : ContDiff ℝ 1 V := hVn.of_le (by exact_mod_cast hn)
+  have hV : LocallyLipschitz V := hV₁.locallyLipschitz
+  set S := parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp
   have hY₁ (i : ι) : ContDiff ℝ 1 (Y i) := (hYn i).of_le (by exact_mod_cast hn)
+  have hY (i : ι) : LocallyLipschitz (Y i) := (hY₁ i).locallyLipschitz
   -- At `(0, 0)` the fixed-parameter derivative is `D_γ`, and the total derivative is onto.
   have hinl₀ : (fderiv ℝ S 0).comp (ContinuousLinearMap.inl ℝ _ (ι → ℝ)) =
       trajectoryOperator AL := by
-    rw [← Prod.mk_zero_zero, fderiv_parametricTrajectorySection hV hγ hb hp hY hYγ hV₁ hY₁
+    rw [← Prod.mk_zero_zero, fderiv_parametricTrajectorySection hV hγ hb hp hYγ hV₁ hY₁
       (AL := AL) (by filter_upwards [hAL] with t ht; simp [ht]),
       ContinuousLinearMap.coprod_comp_inl]
   obtain ⟨Q, hQ, B, hB, hQB⟩ := exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl
     (f := S) (c := 0) (n := n) ⟨0, parametricTrajectorySection_zero ..⟩
     ((contDiff_parametricTrajectorySection hV hγ hb hp hY hYγ hVn hYn).contDiffAt)
     (by rw [hinl₀]; exact hFred)
-    ((surjective_fderiv_parametricTrajectorySection_zero_iff hV hγ hb hp hY hYγ hV₁ hY₁ hAL).2
+    ((surjective_fderiv_parametricTrajectorySection_zero_iff hV hγ hb hp hYγ hV₁ hY₁ hAL).2
       hspan)
     (by rw [hinl₀]; exact_mod_cast hindex)
   -- Shrink to a neighbourhood in the product, and read the derivative at each solution.
@@ -598,7 +597,7 @@ theorem exists_mem_nhds_isNowhereDense_not_surjective_parametricTrajectorySectio
       hint
   by_contra hns
   refine hl (hQB ⟨(ξ, l), hz⟩ (hUQ hξl) ?_)
-  rwa [fderiv_parametricTrajectorySection hV hγ hb hp hY hYγ hV₁ hY₁ hA,
+  rwa [fderiv_parametricTrajectorySection hV hγ hb hp hYγ hV₁ hY₁ hA,
     ContinuousLinearMap.coprod_comp_inl]
 
 end Parametric
