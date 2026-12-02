@@ -30,9 +30,10 @@ this identification, `explicitH1AddEquivGroupCohomology` and `explicitH2AddEquiv
 identify the explicit cohomology of `G ⧸ N` with Mathlib's
 (`TauCeti.ContCohomology.explicitH1QuotientIsoGroupCohomology`,
 `TauCeti.ContCohomology.explicitH2QuotientIsoGroupCohomology`), and the comparisons carry explicit
-inflation `explicitInfl1`, `explicitInfl2` to Mathlib's `(HInfRes A N n).f` and explicit
-restriction `explicitRes1` to `(HInfRes A N 1).g`; for restriction in degree two this is the case
-`T = S = N` of `TauCeti.ContCohomology.explicitH2AddEquivGroupCohomology_explicitRes2`.
+inflation `explicitInfl1`, `explicitInfl2` to Mathlib's `(HInfRes A N n).f`. Explicit restriction
+goes to `(HInfRes A N n).g`, which is `groupCohomology.map N.subtype (𝟙 _) n`, by the case
+`T = S = N` of `TauCeti.ContCohomology.explicitH1AddEquivGroupCohomology_explicitRes1` and
+`TauCeti.ContCohomology.explicitH2AddEquivGroupCohomology_explicitRes2`.
 
 ## Main definitions
 
@@ -44,11 +45,9 @@ restriction `explicitRes1` to `(HInfRes A N 1).g`; for restriction in degree two
 
 ## Main results
 
-* `TauCeti.ContCohomology.HInfRes_one_f_explicitH1QuotientIsoGroupCohomology` and
-  `TauCeti.ContCohomology.HInfRes_two_f_explicitH2QuotientIsoGroupCohomology`: the comparisons
-  carry explicit inflation to Mathlib's inflation.
-* `TauCeti.ContCohomology.HInfRes_one_g_explicitH1IsoGroupCohomology`: the comparisons carry
-  explicit restriction to Mathlib's restriction in degree one.
+* `TauCeti.ContCohomology.explicitH1IsoGroupCohomology_explicitInfl1` and
+  `TauCeti.ContCohomology.explicitH2IsoGroupCohomology_explicitInfl2`: the comparisons carry
+  explicit inflation to Mathlib's inflation.
 -/
 
 public section
@@ -73,6 +72,22 @@ def fixedPointsAddEquivQuotientToInvariants :
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
+
+omit [TopologicalSpace G] [DiscreteTopology G] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [ContinuousSMul G M] in
+/-- `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying elements. -/
+@[simp]
+theorem fixedPointsAddEquivQuotientToInvariants_val (m : FixedPoints.addSubgroup N M) :
+    (fixedPointsAddEquivQuotientToInvariants G M N m).val = m.val := (rfl)
+
+omit [TopologicalSpace G] [DiscreteTopology G] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [ContinuousSMul G M] in
+/-- The inverse of `fixedPointsAddEquivQuotientToInvariants` is the identity on underlying
+elements. -/
+@[simp]
+theorem fixedPointsAddEquivQuotientToInvariants_symm_val
+    (m : (Rep.ofDistribMulAction ℤ G M).quotientToInvariants N) :
+    ((fixedPointsAddEquivQuotientToInvariants G M N).symm m).val = m.val := (rfl)
 
 omit [TopologicalSpace G] [DiscreteTopology G] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [ContinuousSMul G M] in
@@ -128,10 +143,11 @@ theorem explicitH2QuotientIsoGroupCohomology_mk (z : Z2 (G ⧸ N) (FixedPoints.a
 
 /-- **Explicit inflation in degree one is Mathlib's inflation**: the comparisons carry
 `explicitInfl1` to `(groupCohomology.HInfRes A N 1).f`. -/
-theorem HInfRes_one_f_explicitH1QuotientIsoGroupCohomology
+theorem explicitH1IsoGroupCohomology_explicitInfl1
     (x : H1 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
-    (HInfRes (Rep.ofDistribMulAction ℤ G M) N 1).f (explicitH1QuotientIsoGroupCohomology G M N x) =
-      explicitH1IsoGroupCohomology G M (explicitInfl1 G M N x) := by
+    explicitH1IsoGroupCohomology G M (explicitInfl1 G M N x) =
+      (HInfRes (Rep.ofDistribMulAction ℤ G M) N 1).f
+        (explicitH1QuotientIsoGroupCohomology G M N x) := by
   induction x using QuotientAddGroup.induction_on with
   | H z =>
     let c : cocycles₁ ((Rep.ofDistribMulAction ℤ G M).quotientToInvariants N) :=
@@ -143,17 +159,19 @@ theorem HInfRes_one_f_explicitH1QuotientIsoGroupCohomology
       H1π_comp_map_apply, explicitInfl1_mk, explicitH1IsoGroupCohomology_mk]
     refine congrArg _ (cocycles₁_ext fun g ↦ ?_)
     rw [TauCeti.groupCohomology.mapCocycles₁_apply, Z1AddEquivCocycles₁_coe, cocyclesMap1_apply]
-    simp only [c, fixedPointsAddEquivQuotientToInvariants, Rep.hom_ofHom,
-      Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.coe_subtype,
-      QuotientGroup.mk'_apply]
-    rfl
+    simp only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.subtype_apply,
+      Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
+    -- Mathlib's `quotientToInvariants_lift` is the inclusion `Submodule.subtype` with no
+    -- evaluation lemma, so its value is the underlying element, as `_val` states.
+    exact (fixedPointsAddEquivQuotientToInvariants_val G M N _).symm
 
 /-- **Explicit inflation in degree two is Mathlib's inflation**: the comparisons carry
 `explicitInfl2` to `(groupCohomology.HInfRes A N 2).f`. -/
-theorem HInfRes_two_f_explicitH2QuotientIsoGroupCohomology
+theorem explicitH2IsoGroupCohomology_explicitInfl2
     (x : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
-    (HInfRes (Rep.ofDistribMulAction ℤ G M) N 2).f (explicitH2QuotientIsoGroupCohomology G M N x) =
-      explicitH2IsoGroupCohomology G M (explicitInfl2 G M N x) := by
+    explicitH2IsoGroupCohomology G M (explicitInfl2 G M N x) =
+      (HInfRes (Rep.ofDistribMulAction ℤ G M) N 2).f
+        (explicitH2QuotientIsoGroupCohomology G M N x) := by
   induction x using QuotientAddGroup.induction_on with
   | H z =>
     let c : cocycles₂ ((Rep.ofDistribMulAction ℤ G M).quotientToInvariants N) :=
@@ -164,24 +182,10 @@ theorem HInfRes_two_f_explicitH2QuotientIsoGroupCohomology
       H2π_comp_map_apply, explicitInfl2_mk, explicitH2IsoGroupCohomology_mk]
     refine congrArg _ (cocycles₂_ext fun g h ↦ ?_)
     rw [TauCeti.groupCohomology.mapCocycles₂_apply, Z2AddEquivCocycles₂_coe, cocyclesMap2_apply]
-    simp only [c, fixedPointsAddEquivQuotientToInvariants, Rep.hom_ofHom,
-      Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.coe_subtype,
-      QuotientGroup.mk'_apply, MulEquiv.refl_symm, MulEquiv.refl_apply]
-    rfl
-
-/-- **Explicit restriction in degree one is Mathlib's restriction**: the comparisons carry
-`explicitRes1` to `(groupCohomology.HInfRes A N 1).g`, with `H¹(N, M)` compared with Mathlib's
-`H¹` of the restricted representation. The degree-two statement is the case `T = S = N` of
-`explicitH2AddEquivGroupCohomology_explicitRes2`. -/
-theorem HInfRes_one_g_explicitH1IsoGroupCohomology (x : H1 G M) :
-    (HInfRes (Rep.ofDistribMulAction ℤ G M) N 1).g (explicitH1IsoGroupCohomology G M x) =
-      explicitH1AddEquivGroupCohomology (B := Rep.res N.subtype (Rep.ofDistribMulAction ℤ G M))
-        (.refl N) (.refl M) (fun _ _ ↦ rfl) (explicitRes1 G M N x) := by
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    rw [explicitH1IsoGroupCohomology_mk, HInfRes_g, H1π_comp_map_apply, explicitRes1_mk]
-    refine (explicitH1AddEquivGroupCohomology_mk _ _ _ _ _ fun n ↦ ?_).symm
-    rw [TauCeti.groupCohomology.mapCocycles₁_apply, Z1AddEquivCocycles₁_coe, cocyclesMap1_apply]
-    rfl
+    simp only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.subtype_apply,
+      Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
+    -- Mathlib's `quotientToInvariants_lift` is the inclusion `Submodule.subtype` with no
+    -- evaluation lemma, so its value is the underlying element, as `_val` states.
+    exact (fixedPointsAddEquivQuotientToInvariants_val G M N _).symm
 
 end TauCeti.ContCohomology
