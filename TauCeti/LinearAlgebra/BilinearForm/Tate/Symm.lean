@@ -69,11 +69,9 @@ open QuadraticMap
 
 namespace LinearMap.BilinForm
 
-variable {R : Type*} [CommRing R]
+section CommSemiring
 
-section AddCommMonoid
-
-variable (R) (M : Type*) [AddCommMonoid M] [Module R M]
+variable (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 /-- The norm `C ↦ C + C.flip` of the involution `B ↦ B.flip`, as a linear map into the
 symmetric bilinear forms. Its values are the even forms. -/
@@ -81,6 +79,21 @@ def symmNorm : BilinForm R M →ₗ[R] symmSubmodule R M where
   toFun C := ⟨C + C.flip, mem_symmSubmodule.2 (isSymm_add_flip C)⟩
   map_add' C₁ C₂ := Subtype.ext <| LinearMap.ext₂ fun x y => by simp; abel
   map_smul' c C := Subtype.ext <| LinearMap.ext₂ fun x y => by simp
+
+variable {R M}
+
+@[simp]
+theorem coe_symmNorm_apply (C : BilinForm R M) :
+    (symmNorm R M C : BilinForm R M) = C + C.flip :=
+  (rfl)
+
+end CommSemiring
+
+variable {R : Type*} [CommRing R]
+
+section AddCommMonoid
+
+variable (R) (M : Type*) [AddCommMonoid M] [Module R M]
 
 /-- The **Wu class** of a symmetric bilinear form: its diagonal `x ↦ B x x` modulo `2`, as a
 quadratic map with values in `R ⧸ 2R`, the zeroth Tate cohomology of `C₂` acting trivially
@@ -91,11 +104,6 @@ def symmDiagonal : symmSubmodule R M →ₗ[R] QuadraticMap R M (R ⧸ Ideal.spa
   map_smul' c B := by ext; simp [Algebra.smul_def]
 
 variable {R M}
-
-@[simp]
-theorem coe_symmNorm_apply (C : BilinForm R M) :
-    (symmNorm R M C : BilinForm R M) = C + C.flip :=
-  (rfl)
 
 @[simp]
 theorem symmDiagonal_apply (B : symmSubmodule R M) (x : M) :

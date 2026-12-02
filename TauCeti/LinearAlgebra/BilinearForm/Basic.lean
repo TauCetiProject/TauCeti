@@ -346,7 +346,7 @@ namespace LinearMap.BilinForm.IsSymm
 /-- On a free module, a symmetric form with even diagonal is `B + B.flip` for the upper triangular
 form `B` with respect to a well-ordered basis whose diagonal entries are halves of those of the
 given form. -/
-private theorem exists_add_flip_eq_of_free {R M : Type*} [CommRing R] [AddCommMonoid M]
+private theorem exists_add_flip_eq_of_free {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Module.Free R M] {A : LinearMap.BilinForm R M} (hA : A.IsSymm)
     (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
   classical
@@ -369,7 +369,7 @@ private theorem exists_add_flip_eq_of_free {R M : Type*} [CommRing R] [AddCommMo
 /-- **A symmetric form with even diagonal on a projective module is `B + B.flip`** for some
 form `B`, in every characteristic and in any rank. Conversely `B + B.flip` is symmetric
 (`LinearMap.BilinForm.isSymm_add_flip`) and its diagonal `B x x + B x x` is even. -/
-theorem exists_add_flip_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+theorem exists_add_flip_eq {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     [Module.Projective R M] {A : LinearMap.BilinForm R M} (hA : A.IsSymm)
     (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
   -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the free case applies to the
