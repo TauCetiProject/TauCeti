@@ -87,7 +87,8 @@ theorem homeomorphOuterAction_torusHomeomorph_injective :
   let δ := PathConnectedSpace.somePath ((1 : Circle), (1 : Circle)) (A.torusHomeomorph (1, 1))
   let ε := PathConnectedSpace.somePath ((1 : Circle), (1 : Circle)) (B.torusHomeomorph (1, 1))
   -- the fundamental group is commutative (Eckmann–Hilton), so outer automorphisms are
-  -- automorphisms
+  -- automorphisms; the instance is stated at `1 : Circle × Circle`, which is `(1, 1)` by
+  -- definition of the product `One`, so `inferInstanceAs` transfers it
   have : IsMulCommutative (FundamentalGroup (Circle × Circle) (1, 1)) :=
     inferInstanceAs (IsMulCommutative (FundamentalGroup (Circle × Circle) 1))
   have h : A.torusHomeomorph.homeomorphMulAutOfPath δ =
