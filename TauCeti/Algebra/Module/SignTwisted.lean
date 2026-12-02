@@ -91,7 +91,7 @@ of `G` with `χ ∘ f = φ`, of the dimensions of the maps twisted by `χ` along
 (`TauCeti.finrank_signTwisted_comp_inf_modEq_finsum`, and
 `TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum` for a subgroup). The image of `f` lies
 in a subgroup of odd index or in the kernel of a nonzero sign character
-(`AddMonoidHom.exists_ne_zero_le_ker_zmod_two_of_even_index`), and induction on the index chains the
+(`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`), and induction on the index chains the
 two cases. This is the kernel-level counterpart of the signs `TauCeti.coverTwistSign` of a cover,
 the products of the signs of the `χ` restricting to `φ`.
 
@@ -587,10 +587,12 @@ private theorem natCast_finrank_signTwisted_domRestrict_inf_of_odd_index
         (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
   have hbij := AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime M hM.coprime_two_right
   obtain ⟨χ₀, hχ₀⟩ := hbij.2 ψ
-  have hχ₀' : χ₀.domRestrict M = ψ := hχ₀
+  have hχ₀' : χ₀.domRestrict M = ψ := by rwa [AddMonoidHom.domRestrictHom_apply] at hχ₀
   subst hχ₀'
   have hset : {χ : G →+ ZMod 2 | χ.domRestrict M = χ₀.domRestrict M} = {χ₀} :=
-    Set.ext fun χ ↦ hbij.1.eq_iff
+    Set.ext fun χ ↦ by
+      simpa only [AddMonoidHom.domRestrictHom_apply, Set.mem_ofPred_eq, Set.mem_singleton_iff] using
+        hbij.1.eq_iff
   rw [hset, finsum_mem_singleton, ZMod.natCast_eq_natCast_iff]
   exact (finrank_signTwisted_inf_modEq_of_odd_index hS hM).symm
 
@@ -676,7 +678,8 @@ private theorem exists_le_relIndex_lt_forall_natCast_finrank_eq_finsum {S : Subm
             (finrank K ↥(signTwisted K j χ ⊓ S) : ZMod 2) := by
   have hpos := AddSubgroup.FiniteIndex.index_ne_zero (H := H)
   rcases Nat.even_or_odd H.index with heven | hodd
-  · obtain ⟨ι, hι, hle⟩ := AddMonoidHom.exists_ne_zero_le_ker_zmod_two_of_even_index heven
+  · obtain ⟨ι, hι, hle⟩ := AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index
+      (even_iff_two_dvd.1 heven)
     refine ⟨ι.ker, hle, ?_, fun ψ _ ↦ natCast_finrank_signTwisted_domRestrict_ker_inf hS hι ψ⟩
     have := AddSubgroup.relIndex_mul_index hle
     rw [AddMonoidHom.index_ker_zmod hι] at this

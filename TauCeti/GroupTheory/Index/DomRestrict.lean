@@ -47,9 +47,10 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
 For a homomorphism `f : G' →+ G` with image of finite index and a finite target `B`, only finitely
 many homomorphisms `G →+ B` have a given pullback along `f`
 (`AddMonoidHom.finite_setOf_comp_eq`): for a finite cover of `C`, finitely many sign lines of `C`
-pull back to a given sign line of the cover. A subgroup of finite even index lies in the kernel of
-a nonzero homomorphism to `ℤ/2` (`AddMonoidHom.exists_ne_zero_le_ker_zmod_two_of_even_index`), so a
-cover of even degree factors through a double cover.
+pull back to a given sign line of the cover. A subgroup whose finite index is divisible by a prime
+`p` lies in the kernel of a nonzero homomorphism to `ℤ/p`
+(`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`); for `p = 2`, a cover of even degree
+factors through a double cover.
 
 ## Main results
 
@@ -60,8 +61,8 @@ cover of even degree factors through a double cover.
   is bijective when `[G : H]` is prime to `n`.
 * `AddMonoidHom.finite_setOf_comp_eq`: finitely many homomorphisms to a finite group have a given
   pullback along a homomorphism with image of finite index.
-* `AddMonoidHom.exists_ne_zero_le_ker_zmod_two_of_even_index`: a subgroup of finite even index lies
-  in the kernel of a nonzero homomorphism to `ℤ/2`.
+* `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
+  a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
@@ -154,28 +155,30 @@ theorem exists_domRestrict_ker_eq_iff_zmod_two {ι : G →+ ZMod 2} {g₀ : G} (
   · ext ⟨g, hg⟩
     simp [mem_ker.1 hg]
 
-/-- **A sign character for a subgroup of even index.** A subgroup `H` of finite even index lies in
-the kernel of a nonzero homomorphism `ι : G →+ ℤ/2`. By Cauchy's theorem `G ⧸ H` has an element of
-order two, so doubling is not onto on the finite group `G ⧸ H`; the quotient of `G ⧸ H` by the
-doubles is nonzero and killed by `2`, and `ι` comes from a homomorphism to `ℤ/2` on it not vanishing
-on the class of an element that is not a double. -/
-theorem exists_ne_zero_le_ker_zmod_two_of_even_index {H : AddSubgroup G} [H.FiniteIndex]
-    (h : Even H.index) : ∃ ι : G →+ ZMod 2, ι ≠ 0 ∧ H ≤ ι.ker := by
-  obtain ⟨q, hq⟩ := exists_prime_addOrderOf_dvd_card' (G := G ⧸ H) 2
-    (by rw [← AddSubgroup.index_eq_card]; exact even_iff_two_dvd.1 h)
-  -- Doubling is not injective on `G ⧸ H`, hence not onto.
-  obtain ⟨y, hy⟩ : ∃ y : G ⧸ H, y ∉ (nsmulAddMonoidHom 2 : G ⧸ H →+ G ⧸ H).range := by
+/-- **A character to `ℤ/p` for a subgroup of index divisible by `p`.** For a prime `p` dividing the
+finite index of `H`, the subgroup `H` lies in the kernel of a nonzero homomorphism
+`ι : G →+ ℤ/p`. For `p = 2`, a cover of even degree factors through a double cover. -/
+theorem exists_ne_zero_le_ker_zmod_of_dvd_index {p : ℕ} [Fact p.Prime] {H : AddSubgroup G}
+    [H.FiniteIndex] (h : p ∣ H.index) : ∃ ι : G →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker := by
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  -- By Cauchy's theorem `G ⧸ H` has an element `q` of order `p`.
+  obtain ⟨q, hq⟩ := exists_prime_addOrderOf_dvd_card' (G := G ⧸ H) p
+    (by rwa [← AddSubgroup.index_eq_card])
+  -- Multiplication by `p` kills `q ≠ 0`, so it is not injective on the finite group `G ⧸ H`,
+  -- hence not onto.
+  obtain ⟨y, hy⟩ : ∃ y : G ⧸ H, y ∉ (nsmulAddMonoidHom p : G ⧸ H →+ G ⧸ H).range := by
     by_contra! hall
     have hinj := Finite.injective_iff_surjective.2 fun y ↦ AddMonoidHom.mem_range.1 (hall y)
     have hq0 : q = 0 := hinj (by
       simp only [nsmulAddMonoidHom_apply, smul_zero]
       rw [← hq, addOrderOf_nsmul_eq_zero])
     rw [hq0, addOrderOf_zero] at hq
-    exact absurd hq (by norm_num)
-  set N := (nsmulAddMonoidHom 2 : G ⧸ H →+ G ⧸ H).range
-  -- The quotient by the doubles is killed by `2`, and the class of `y` in it is nonzero.
+    exact (Fact.out : p.Prime).one_lt.ne hq
+  set N := (nsmulAddMonoidHom p : G ⧸ H →+ G ⧸ H).range
+  -- The quotient by the `p`-th multiples is killed by `p`, and the class of `y` in it is nonzero;
+  -- `ι` comes from a homomorphism to `ℤ/p` on it not vanishing there.
   have hy' : (y : (G ⧸ H) ⧸ N) ≠ 0 := by rwa [Ne, QuotientAddGroup.eq_zero_iff]
-  obtain ⟨ψ, hψ⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero (n := 2) (fun x ↦ by
+  obtain ⟨ψ, hψ⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero (n := p) (fun x ↦ by
     induction x using QuotientAddGroup.induction_on with
     | H x => rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]; exact ⟨x, rfl⟩) hy'
   refine ⟨ψ.comp ((QuotientAddGroup.mk' N).comp (QuotientAddGroup.mk' H)), ?_, fun g hg ↦ ?_⟩
@@ -189,8 +192,7 @@ variable {G : Type*} [AddGroup G]
 
 /-- **Finitely many homomorphisms with a given pullback.** Let `f : G' →+ G` have image of finite
 index and let `B` be finite. Then only finitely many homomorphisms `χ : G →+ B` have a given
-pullback `χ ∘ f = φ`: such a `χ` is determined by its values on representatives of the finitely
-many cosets of the image. For a finite cover of a torus, with `f` the inclusion of the lattice of
+pullback `χ ∘ f = φ`. For a finite cover of a torus, with `f` the inclusion of the lattice of
 the cover and `B = ℤ/2`, these are the sign characters of the torus restricting to `φ`. -/
 theorem finite_setOf_comp_eq {G' B : Type*} [AddGroup G'] [AddMonoid B] [Finite B]
     (f : G' →+ G) [f.range.FiniteIndex] (φ : G' →+ B) :
