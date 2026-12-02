@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Geometry.Contact.Standard.Legendrian
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 /-!
 # The one-jet space of an inner product space is the standard contact space
@@ -204,7 +205,7 @@ theorem mpullback_oneJetModelSpaceDiffeomorph_innerProductContactForm :
     SmoothForm.contactization_apply, liouvilleForm_apply]
   simp only [mfderiv_oneJetModelSpaceDiffeomorph_apply, oneJetModelSpaceDiffeomorph_apply,
     Manifold.tangentSpaceProdEquiv_apply, NormedSpace.fromTangentSpace_apply, Matrix.cons_val_zero,
-    mfderiv_proj_modelSpace_apply]
+    Bundle.mfderiv_proj]
   -- The `z`-components agree on the nose; the Riesz identity compares the other terms.
   exact congrArg (v.2 - ·) (toDual_symm_apply (x := v.1.1) (y := (x.1.snd : V →L[ℝ] ℝ)))
 

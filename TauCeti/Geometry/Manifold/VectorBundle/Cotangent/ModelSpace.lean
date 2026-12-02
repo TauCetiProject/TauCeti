@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The cotangent bundle of a normed space
@@ -28,9 +27,7 @@ This is the cotangent analogue of Mathlib's `tangentBundleModelSpaceDiffeomorph`
 coordinates `(q, p)` on `T*E`; it is the preferred chart of `T*E` at every covector
 (`TauCeti.CotangentBundle.coe_modelSpaceDiffeomorph_eq_extChartAt`), so its differential is the
 identity (`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph`,
-`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph_apply`), and the differential of the
-projection `T*E → E` reads off the base component `δq` of a tangent vector `(δq, δp)`
-(`TauCeti.CotangentBundle.mfderiv_proj_modelSpace_apply`). For the line, reading a
+`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph_apply`). For the line, reading a
 covector `p` through its value `p 1` gives the global coordinates `T*𝕜 ≃ 𝕜 × 𝕜`,
 `(q, p) ↦ (q, p 1)` (`TauCeti.CotangentBundle.lineDiffeomorph`). In these coordinates the canonical
 symplectic form of the cotangent bundle is a constant linear form
@@ -132,20 +129,6 @@ theorem mfderiv_modelSpaceDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜, E) E
   rw [mfderiv_modelSpaceDiffeomorph]
   -- The identity of `E × (E →L[𝕜] 𝕜)`, which is both tangent spaces by definition.
   rfl
-
-/-- Over the model space, the differential of the projection `T*E → E` reads off the base
-component `δq` of a tangent vector `(δq, δp)`. -/
-@[simp]
-theorem mfderiv_proj_modelSpace_apply (z : CotangentBundle 𝓘(𝕜, E) E)
-    (w : TangentSpace (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z) :
-    mfderiv (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] 𝕜)) 𝓘(𝕜, E)
-      (π (E →L[𝕜] 𝕜) (fun x : E ↦ TangentSpace 𝓘(𝕜, E) x →L[𝕜] 𝕜)) z w = w.1 := by
-  have hπ : π (E →L[𝕜] 𝕜) (fun x : E ↦ TangentSpace 𝓘(𝕜, E) x →L[𝕜] 𝕜) =
-      fun z ↦ (modelSpaceDiffeomorph E z).1 := rfl
-  have hd := (modelSpaceDiffeomorph E).mdifferentiable (by simp) z
-  -- The projection is the first global coordinate, whose differential is the identity.
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hπ, hd.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mfderiv_modelSpaceDiffeomorph_apply]
 
 variable (𝕜) in
 /-- The linear coordinates `(q, p) ↦ (q, p 1)` of `𝕜 × (𝕜 →L[𝕜] 𝕜)`. -/
