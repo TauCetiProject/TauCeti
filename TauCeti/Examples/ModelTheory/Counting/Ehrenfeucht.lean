@@ -139,7 +139,7 @@ theorem model_dlo_of_realize (h : SentenceInf.Realize ehrenfeuchtSentence M) :
   (realize_ehrenfeuchtSentence_iff_aux.1 h).1
 
 /-- In a model of `ehrenfeuchtSentence`, each `P n` holds at exactly one element `c n`. -/
-theorem exists_relMap_predSymb_iff (h : SentenceInf.Realize ehrenfeuchtSentence M) :
+theorem exists_forall_relMap_predSymb_iff_eq (h : SentenceInf.Realize ehrenfeuchtSentence M) :
     ∃ c : ℕ → M, ∀ n x, RelMap (predSymb n) ![x] ↔ x = c n := by
   choose c hc hu using (realize_ehrenfeuchtSentence_iff_aux.1 h).2.1
   exact ⟨c, fun n x => ⟨fun hx => hu n x hx, fun hx => hx ▸ hc n⟩⟩
@@ -380,7 +380,7 @@ theorem countableModelCount_ehrenfeuchtSentence :
         (_ : Countable M) (hM : SentenceInf.Realize ehrenfeuchtSentence M),
         classOf ehrenfeuchtSentence hM = q := classOf_surjective q
     obtain ⟨_, _⟩ := exists_linearOrder_orderedStructure hM
-    obtain ⟨c, hc⟩ := exists_relMap_predSymb_iff hM
+    obtain ⟨c, hc⟩ := exists_forall_relMap_predSymb_iff_eq hM
     simp only [eq_comm (a := classOf _ hM), refClass_eq_classOf_iff _ hM hc,
       iff_false_intro hb₁, iff_false_intro hl₁, iff_true_intro hb₂,
       iff_true_intro hl₂, iff_true_intro bddAbove_range_inlNat,
