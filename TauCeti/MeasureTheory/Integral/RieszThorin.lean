@@ -33,6 +33,11 @@ measure is σ-finite, an assumption only needed for an infinite target exponent 
 the theorem holds on an arbitrary measure space
 (`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top`).
 
+Between the endpoints `(p, q) = (1, ∞)` and `(2, 2)`, the shape of the Hausdorff–Young
+inequalities, the intermediate exponents are conjugate, `θ = 2 / q`, and the bound reads
+`‖T f‖_q ≤ M₀ ^ (1 - 2 / q) M₁ ^ (2 / q) ‖f‖_p` for conjugate `p, q` with `2 ≤ q ≤ ∞`
+(`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le`).
+
 Compared with Marcinkiewicz interpolation, the theorem asks for strong-type bounds at both
 endpoints, but it loses nothing in the constant and lets the source and target exponents move
 independently. Its standard consequences, the Hausdorff–Young inequality and Young's convolution
@@ -45,9 +50,9 @@ integrable `f ∈ L²`, such as a unitary group with a dispersive estimate, sati
 `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`
 for conjugate exponents `p, q` with `2 ≤ q ≤ ∞`, `θ = 2 / q`, and every `f ∈ L² ∩ Lᵖ`
 (`ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm`). On simple functions this is
-the theorem above, applied to a linear extension of `T` from the simple functions in `L²` to all
-simple functions; it passes to `L² ∩ Lᵖ` by approximating `f` with simple functions in `L²` and
-`Lᵖ` at once and applying Fatou's lemma.
+`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le`, applied to a linear extension of `T`
+from the simple functions in `L²` to all simple functions; it passes to `L² ∩ Lᵖ` by
+approximating `f` with simple functions in `L²` and `Lᵖ` at once and applying Fatou's lemma.
 
 ## The proof
 
@@ -498,6 +503,52 @@ theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top
     eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
   eLpNorm_le_of_ne_top_or_sigmaFinite hq₀ hq₁ hθ hp hq (Or.inl hqtop) h₀ h₁ f
 
+/-- **Interpolation between the `L¹ → L^∞` and `L² → L²` bounds** for a linear map on simple
+functions. Let `T` satisfy `‖T f‖_∞ ≤ M₀ ‖f‖₁` and `‖T f‖₂ ≤ M₁ ‖f‖₂` for every simple `f`. For
+conjugate exponents `p` and `q` with `2 ≤ q ≤ ∞`, and `θ = 2 / q`,
+
+`‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`
+
+for every simple `f`. This is the Riesz–Thorin theorem between the endpoints `(p, q) = (1, ∞)`
+and `(2, 2)`, the shape of the Hausdorff–Young inequalities. -/
+theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le {T : SimpleFunc α ℂ →ₗ[ℂ] (β →ₘ[ν] ℂ)}
+    {M₀ M₁ : ℝ≥0} (h₀ : ∀ f, eLpNorm (T f) ∞ ν ≤ M₀ * eLpNorm f 1 μ)
+    (h₁ : ∀ f, eLpNorm (T f) 2 ν ≤ M₁ * eLpNorm f 2 μ) {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (hq : 2 ≤ q) (f : SimpleFunc α ℂ) :
+    eLpNorm (T f) q ν ≤
+      ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm f p μ := by
+  rcases hq.eq_or_lt with rfl | hq2
+  · -- The endpoint `q = 2` is the `L²` bound.
+    obtain rfl : p = 2 := ENNReal.HolderTriple.unique_of_ne_zero 2 p 2 one_ne_zero
+    have hθ : 2 * ((2 : ℝ≥0∞)⁻¹).toReal = 1 := by norm_num [ENNReal.toReal_inv]
+    rw [hθ, sub_self, NNReal.rpow_zero, NNReal.rpow_one, one_mul]
+    exact h₁ f
+  rcases eq_or_ne q ∞ with rfl | hqtop
+  · -- The endpoint `q = ∞` is the `L¹ → L^∞` bound.
+    have : ENNReal.HolderConjugate ∞ 1 := .top_one
+    obtain rfl : p = 1 := ENNReal.HolderTriple.unique_of_ne_zero ∞ p 1 one_ne_zero
+    simp only [ENNReal.inv_top, ENNReal.toReal_zero, mul_zero, sub_zero, NNReal.rpow_zero,
+      NNReal.rpow_one, mul_one]
+    exact h₀ f
+  -- In between, interpolate with `θ = 2 / q ∈ (0, 1)`.
+  set t := (q⁻¹).toReal
+  have hq0 : q ≠ 0 := (two_pos.trans hq2).ne'
+  have ht : q⁻¹ = ENNReal.ofReal t := (ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hq0)).symm
+  have ht0 : 0 < t := ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hqtop) (ENNReal.inv_ne_top.2 hq0)
+  have ht2 : t < 2⁻¹ := by
+    have := ENNReal.toReal_strict_mono (by simp) (ENNReal.inv_lt_inv.2 hq2)
+    simpa [t, ENNReal.toReal_inv] using this
+  have hθ : 2 * t ∈ Set.Ioo (0 : ℝ) 1 := ⟨by positivity, by linarith⟩
+  have hq' : q⁻¹ = ENNReal.ofReal (1 - 2 * t) * ∞⁻¹ + ENNReal.ofReal (2 * t) * 2⁻¹ := by
+    rw [ht, ENNReal.ofReal_mul zero_le_two]
+    simp [mul_right_comm _ (ENNReal.ofReal t), ENNReal.mul_inv_cancel]
+  have hp' : p⁻¹ = ENNReal.ofReal (1 - 2 * t) * 1⁻¹ + ENNReal.ofReal (2 * t) * 2⁻¹ := by
+    have h := inv_conjExponent_eq_of_inv_eq le_top one_le_two (Set.Ioo_subset_Icc_self hθ) hq'
+    rwa [(ENNReal.HolderConjugate.top_one).conjExponent_eq,
+      ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2),
+      ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)] at h
+  exact eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top le_top one_le_two hθ hp' hq' hqtop h₀ h₁ f
+
 end TauCeti
 
 /-! ### Operators on `L²` bounded from `L¹` to `L^∞` -/
@@ -539,16 +590,17 @@ private theorem exists_linearMap_eq_toLp (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν)
 /-- The interpolated bound on simple functions in `L²`, by the Riesz–Thorin theorem. -/
 private theorem eLpNorm_apply_toLp_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν) {M₀ M₁ : ℝ≥0}
     (h₀ : ∀ f : Lp ℂ 2 μ, Integrable f μ → eLpNorm (T f) ∞ ν ≤ M₀ * eLpNorm f 1 μ)
-    (h₁ : ‖T‖ ≤ M₁) {p q : ℝ≥0∞} {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 1⁻¹ + ENNReal.ofReal θ * 2⁻¹)
-    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * 2⁻¹) (hqtop : q ≠ ∞)
-    (s : SimpleFunc α ℂ) (hs : MemLp s 2 μ) :
-    eLpNorm (T (hs.toLp s)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm s p μ := by
+    (h₁ : ‖T‖ ≤ M₁) {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (s : SimpleFunc α ℂ)
+    (hs : MemLp s 2 μ) :
+    eLpNorm (T (hs.toLp s)) q ν ≤
+      ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm s p μ := by
   -- If either endpoint constant vanishes, so does `T` on the simple functions in `L²`.
   have hzero : ∀ {r : ℝ≥0∞}, r ≠ 0 → eLpNorm (T (hs.toLp s)) r ν = 0 →
-      eLpNorm (T (hs.toLp s)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm s p μ := fun hr h ↦ by
-    rw [eLpNorm_congr_ae ((eLpNorm_eq_zero_iff hr).1 h)]
-    simp
+      eLpNorm (T (hs.toLp s)) q ν ≤
+        ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm s p μ :=
+    fun hr h ↦ by
+      rw [eLpNorm_congr_ae ((eLpNorm_eq_zero_iff hr).1 h)]
+      simp
   rcases eq_or_ne M₀ 0 with rfl | hM₀
   · exact hzero ENNReal.top_ne_zero (nonpos_iff_eq_zero.1
       ((h₀ _ (SimpleFunc.integrable_toLp two_ne_zero ENNReal.ofNat_ne_top hs)).trans_eq
@@ -559,8 +611,8 @@ private theorem eLpNorm_apply_toLp_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν) {M
   obtain ⟨U, hU⟩ := exists_linearMap_eq_toLp (μ := μ) T
   -- A simple function outside `L²` has infinite `L¹` and `L²` norms, so the endpoint bounds hold
   -- trivially there.
-  have key := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top (T := U) (μ := μ) le_top one_le_two
-    hθ hp hq hqtop (M₀ := M₀) (M₁ := M₁) (fun g ↦ ?_) (fun g ↦ ?_) s
+  have key := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le (T := U) (μ := μ) (p := p) (q := q)
+    (M₀ := M₀) (M₁ := M₁) (fun g ↦ ?_) (fun g ↦ ?_) hq s
   · rwa [hU s hs] at key
   · by_cases hg : MemLp g 2 μ
     · rw [hU g hg]
@@ -592,41 +644,10 @@ theorem eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (T : Lp ℂ 2 μ →L[ℂ] Lp
     (hf : MemLp f p μ) :
     eLpNorm (T f) q ν ≤
       ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm f p μ := by
-  rcases hq.eq_or_lt with rfl | hq2
-  · -- The endpoint `q = 2` is the `L²` bound.
-    obtain rfl : p = 2 := ENNReal.HolderTriple.unique_of_ne_zero 2 p 2 one_ne_zero
-    have hθ : 2 * ((2 : ℝ≥0∞)⁻¹).toReal = 1 := by norm_num [ENNReal.toReal_inv]
-    rw [hθ, sub_self, NNReal.rpow_zero, NNReal.rpow_one, one_mul]
-    exact eLpNorm_apply_le_of_norm_le T h₁ f
-  rcases eq_or_ne q ∞ with rfl | hqtop
-  · -- The endpoint `q = ∞` is the `L¹ → L^∞` bound.
-    have : ENNReal.HolderConjugate ∞ 1 := .top_one
-    obtain rfl : p = 1 := ENNReal.HolderTriple.unique_of_ne_zero ∞ p 1 one_ne_zero
-    simp only [ENNReal.inv_top, ENNReal.toReal_zero, mul_zero, sub_zero, NNReal.rpow_zero,
-      NNReal.rpow_one, mul_one]
-    exact h₀ f (memLp_one_iff_integrable.1 hf)
-  -- In between, interpolate with `θ = 2 / q ∈ (0, 1)`.
-  set t := (q⁻¹).toReal
-  have hq0 : q ≠ 0 := (two_pos.trans hq2).ne'
-  have ht : q⁻¹ = ENNReal.ofReal t := (ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hq0)).symm
-  have ht0 : 0 < t := ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hqtop) (ENNReal.inv_ne_top.2 hq0)
-  have ht2 : t < 2⁻¹ := by
-    have := ENNReal.toReal_strict_mono (by simp) (ENNReal.inv_lt_inv.2 hq2)
-    simpa [t, ENNReal.toReal_inv] using this
-  have hθ : 2 * t ∈ Set.Ioo (0 : ℝ) 1 := ⟨by positivity, by linarith⟩
-  have hq' : q⁻¹ = ENNReal.ofReal (1 - 2 * t) * ∞⁻¹ + ENNReal.ofReal (2 * t) * 2⁻¹ := by
-    rw [ht, ENNReal.ofReal_mul zero_le_two]
-    simp [mul_right_comm _ (ENNReal.ofReal t), ENNReal.mul_inv_cancel]
-  have hp' : p⁻¹ = ENNReal.ofReal (1 - 2 * t) * 1⁻¹ + ENNReal.ofReal (2 * t) * 2⁻¹ := by
-    have h := inv_conjExponent_eq_of_inv_eq le_top one_le_two (Set.Ioo_subset_Icc_self hθ) hq'
-    rwa [(ENNReal.HolderConjugate.top_one).conjExponent_eq,
-      ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2),
-      ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)] at h
-  have hp1 : 1 ≤ p := ENNReal.HolderTriple.le p q 1
-  have hptop : p ≠ ∞ := by
-    rw [← ENNReal.inv_ne_zero, hp']
-    exact (lt_of_lt_of_le (ENNReal.mul_pos (by simpa using hθ.1) (by simp)) le_add_self).ne'
-  exact eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top T hp1 hptop
-    (eLpNorm_apply_toLp_le T h₀ h₁ hθ hp' hq' hqtop) f hf
+  -- Since `q ≥ 2`, `p` is finite and the bound on simple functions extends to `L² ∩ Lᵖ`.
+  have hptop : p ≠ ∞ :=
+    (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2 (ENNReal.one_lt_two.trans_le hq).ne'
+  exact eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top T
+    (ENNReal.HolderTriple.le p q 1) hptop (eLpNorm_apply_toLp_le T h₀ h₁ hq) f hf
 
 end ContinuousLinearMap

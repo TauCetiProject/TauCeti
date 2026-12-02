@@ -55,6 +55,8 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
   two maxima and the two minima;
   `TauCeti.exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit` states this for the critical
   points.
+* `TauCeti.notMem_criticalPoints_circleCosTwo_of_eq_add_pi_div_four`: rotating the function by
+  `π / 4` gives a function with no critical point in common with it.
 * `TauCeti.manifoldMorseIndex_circleCosTwoMax`, `TauCeti.manifoldMorseIndex_circleCosTwoMin`: for
   `δ > 0` the maxima have index `1` and the minima index `0`; likewise
   `TauCeti.manifoldMorseIndex_circleCosTwoMaxCrit` and
@@ -465,6 +467,32 @@ theorem exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit {δ : ℝ} (hδ 
   obtain ⟨j, h | h⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ r).1 p.property
   · exact ⟨j, Or.inl (Subtype.ext h)⟩
   · exact ⟨j, Or.inr (Subtype.ext h)⟩
+
+/-- **Rotating by `π / 4` moves the critical points off each other.** For `δ, δ' ≠ 0` and
+`r' = r + π / 4`, the critical points of `θ ↦ δ cos (2 (θ - r))` are zeros of
+`θ ↦ δ' cos (2 (θ - r'))`, which takes the values `±δ'` at its own critical points; so the two
+functions have no common critical point. -/
+theorem notMem_criticalPoints_circleCosTwo_of_eq_add_pi_div_four {δ δ' r r' : ℝ} (hδ : δ ≠ 0)
+    (hδ' : δ' ≠ 0) (hr : r' = r + π / 4) {x : AddCircle (2 * π)}
+    (hx : x ∈ criticalPoints 𝓘(ℝ) (circleCosTwo δ r)) :
+    x ∉ criticalPoints 𝓘(ℝ) (circleCosTwo δ' r') := by
+  subst hr
+  have key (t : ℝ) (n : ℕ) (ht : 2 * (t - r) = n * π) :
+      circleCosTwo δ' (r + π / 4) (t : AddCircle (2 * π)) = 0 := by
+    rw [circleCosTwo_coe, show 2 * (t - (r + π / 4)) = n * π - π / 2 by linarith,
+      Real.cos_sub_pi_div_two, Real.sin_nat_mul_pi, mul_zero]
+  have h0 : circleCosTwo δ' (r + π / 4) x = 0 := by
+    obtain ⟨j, rfl | rfl⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ r).1 hx
+    · rw [circleCosTwoMax_def]
+      exact key _ (2 * j) (by push_cast; ring)
+    · rw [circleCosTwoMin_def]
+      exact key _ (2 * j + 1) (by push_cast; ring)
+  intro hx'
+  obtain ⟨j, rfl | rfl⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ' (r + π / 4)).1 hx'
+  · rw [circleCosTwo_circleCosTwoMax] at h0
+    exact hδ' h0
+  · rw [circleCosTwo_circleCosTwoMin, neg_eq_zero] at h0
+    exact hδ' h0
 
 /-- **The maxima have Morse index `1`.** -/
 theorem manifoldMorseIndex_circleCosTwoMax {δ : ℝ} (hδ : 0 < δ) (r : ℝ) (j : Fin 2) :

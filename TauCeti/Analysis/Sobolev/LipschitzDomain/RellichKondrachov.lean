@@ -217,8 +217,7 @@ theorem W1p.isCompactOperator_valueL_ball {F : Type*} [NormedAddCommGroup F]
   -- A linear isometry onto `ℝ × (ℝ ∙ ν)ᗮ` for a unit vector `ν` carries the ball onto a ball,
   -- which is a bounded Lipschitz domain.
   obtain ⟨ν, hν⟩ := exists_norm_eq F zero_le_one
-  let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ) :=
-    (orthogonalLineIsometry ν hν).symm.trans (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _)
+  let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ) := (lineOrthogonalIsometry ν hν).symm
   exact W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (Ω := ⟨Metric.ball (e c) r, Metric.isOpen_ball⟩) (isLipschitzDomainWith_ball (e c) hr one_pos)
     Metric.isBounded_ball e.toAffineIsometryEquiv

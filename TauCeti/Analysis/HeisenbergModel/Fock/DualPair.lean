@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
 /-!
 # Commuting unitary actions on matrix Fock space
@@ -54,28 +55,18 @@ theorem signMatrix_pairSigns :
 variable [Fintype R] [Fintype C]
 
 /-- The action of a unitary pair on matrix entries: `x ↦ h x g⁻¹`. -/
-def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') where
-  toFun p := Matrix.unitaryGroupOf.ofMatrix (isUnit_signMatrix (ε := pairSigns ε ε'))
-    (((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ) (by
-      rw [signMatrix_pairSigns, star_eq_conjTranspose, conjTranspose_kronecker,
-        ← mul_kronecker_mul, ← mul_kronecker_mul, ← star_eq_conjTranspose,
-        ← star_eq_conjTranspose]
-      exact congrArg₂ (fun a b ↦ a ⊗ₖ b)
-        (Matrix.mem_unitaryGroupOf_iff.mp p.1.property)
-        (star_transpose_inv_mul_signMatrix_mul_transpose_inv p.2))
-  map_one' := by
-    apply Matrix.unitaryGroupOf.ext
-    simp [Matrix.unitaryGroupOf.val_ofMatrix]
-  map_mul' p q := by
-    apply Matrix.unitaryGroupOf.ext
-    simp [Matrix.unitaryGroupOf.val_ofMatrix, _root_.mul_inv_rev, transpose_mul,
-      mul_kronecker_mul]
+def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') :=
+  (MulEquiv.subgroupCongr (congrArg Matrix.unitaryGroupOf (by
+    rw [signMatrix_pairSigns, signMatrix_eq_diagonal ε', diagonal_transpose]))).toMonoidHom.comp
+    ((Matrix.unitaryGroupOf.dualPairHom (T := signMatrix ε)
+      (signMatrix_mul_signMatrix (ε := ε'))).comp
+      (MulEquiv.prodComm (M := unitaryGroup ε) (N := unitaryGroup ε')).toMonoidHom)
 
 @[simp]
 theorem pairHom_val (p : unitaryGroup ε × unitaryGroup ε') :
     ((pairHom ε ε' p : GL (R × C) ℂ) : Matrix (R × C) (R × C) ℂ) =
       ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ := by
-  exact Matrix.unitaryGroupOf.val_ofMatrix _ _ _
+  simp [pairHom]
 
 /-- Entry formula for the action of a unitary pair. -/
 @[simp]

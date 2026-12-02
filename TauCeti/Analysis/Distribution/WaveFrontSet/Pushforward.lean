@@ -825,6 +825,44 @@ theorem waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward (χ : 𝓓(
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset T hp
   exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).2.1, h⟩⟩
 
+/-- **The wave front set of a pushforward along a map proper on the support lies in a fixed
+set.** If the wave front set of `T` lies in `Γ` and its support in `C`, the wave front set of the
+pushforward `Φ_* T` lies in `covectorPushforward (Ω ∩ C) Φ Γ`, a set independent of `T`. -/
+theorem waveFrontSet_pushforward_subset_covectorPushforward {Φ : E → E'}
+    (hΦ : ContDiffOn ℝ ∞ Φ Ω) {Γ : Set (E × E)} {C : Set E} {T : 𝓓'(Ω, ℂ)}
+    (hT : IsProperOnSupport T Φ Ω') (hTΓ : T.waveFrontSet ⊆ Γ) (hTC : dsupport T ⊆ C) :
+    (pushforward T Φ hΦ hT).waveFrontSet ⊆ covectorPushforward ((Ω : Set E) ∩ C) Φ Γ :=
+  fun p hp ↦ by
+    obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset T hT hp
+    exact ⟨x, ⟨hx.1, hTC hx.2⟩, hxp,
+      h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).2.1, h⟩⟩
+
+omit [FiniteDimensional ℝ E'] in
+/-- **Localized Fourier transforms of a pushforward along a map proper on the support.** For a
+cutoff `φ` on `Ω'` and a test function `χ` equal to one near `Ω ∩ supp T ∩ Φ⁻¹(supp φ)`, the
+localized Fourier transforms of `Φ_* T` and of `Φ_* (χ T)` with cutoff `φ` agree: the two
+pushforwards agree on the test functions supported in `supp φ`. -/
+theorem localFourier_pushforward {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) {T : 𝓓'(Ω, ℂ)}
+    (hT : IsProperOnSupport T Φ Ω') {χ : 𝓓(Ω, ℝ)} {φ : 𝓓(Ω', ℂ)}
+    (hχ : ∀ᶠ x in 𝓝ˢ ((Ω : Set E) ∩ dsupport T ∩ Φ ⁻¹' tsupport φ), χ x = 1) (η : E') :
+    (pushforward T Φ hΦ hT).localFourier φ η =
+      (cutoffPushforwardCLM χ Φ hΦ T).localFourier φ η := by
+  -- The two pushforwards agree on the real test functions supported in `supp φ`.
+  have h (f : 𝓓(Ω', ℝ)) (hf : support f ⊆ support φ) :
+      pushforward T Φ hΦ hT f = cutoffPushforwardCLM χ Φ hΦ T f := by
+    rw [cutoffPushforwardCLM_apply]
+    exact pushforward_apply_eq_cutoffCompCLM f (hχ.filter_mono (nhdsSet_mono
+      (inter_subset_inter_right _ (preimage_mono (closure_mono hf)))))
+  -- The real and imaginary parts of `φ e_η` are supported in `supp φ`.
+  have hsupp (g : ℂ →L[ℝ] ℝ) : support (TestFunction.postcompCLM (𝕜 := ℝ) g
+      (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom η)
+        φ)) ⊆ support φ := fun x hx ↦ by
+    rw [mem_support] at hx ⊢
+    exact fun h0 ↦ hx (by
+      simp [TestFunction.postcompCLM_apply, TestFunction.bilinLeftCLM_apply, h0])
+  rw [localFourier_def, localFourier_def, complexPairing_apply, complexPairing_apply,
+    h _ (hsupp _), h _ (hsupp _)]
+
 /-- **The wave front set of a pushforward along a linear map lies in a fixed set.** If the wave
 front set of `T` lies in `Γ`, the wave front set of the pushforward `A_* (χ T)` lies in
 `pushforwardCone (supp χ) A Γ`, a set independent of `T`. -/

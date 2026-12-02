@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Alternating.Basic
 
 /-!
-# Coefficient extraction and cyclic invariance for alternating maps
+# Coefficient extraction, cyclic invariance and adjacent exchanges for alternating maps
 
 Putting a linear combination `∑ j ∈ s, e j • v j` in place of the `i`-th argument `v i` of an
 alternating map, for `i ∈ s`, multiplies its value on `v` by `e i`: every other term of the sum
@@ -17,7 +17,8 @@ coordinate of a vector put in place of the `i`-th basis vector.
 
 An alternating map is unchanged by a permutation of its arguments of sign `1`; in particular, an
 alternating map of four arguments is unchanged by a cyclic permutation of its last three
-arguments.
+arguments. Conversely, when `2` is invertible, a function of `n + 1` arguments that changes sign
+under each exchange of two adjacent arguments vanishes when two of its arguments agree.
 
 ## Main results
 
@@ -30,6 +31,8 @@ arguments.
 * `AlternatingMap.exists_map_eq_units_smul`: if every vector of an injective family `w` is a vector
   of a family `v` indexed by the same finite type, an alternating map takes the same value on `v`
   and on `w` up to sign.
+* `TauCeti.apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg`: when `2` is invertible, a function of
+  `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
 -/
 
 public section
@@ -84,3 +87,41 @@ theorem exists_map_eq_units_smul {N : Type*} [AddCommGroup N] [Module R N] [Fini
   exact ⟨Equiv.Perm.sign σ.symm, by rw [hvw, f.map_perm]⟩
 
 end AlternatingMap
+
+namespace TauCeti
+
+/-- A function of `n + 1` arguments that changes sign whenever two adjacent arguments are
+exchanged vanishes when two of its arguments agree, provided `2` is invertible in a ring acting
+on its values. Adjacent transpositions generate all permutations
+(`Equiv.Perm.mclosure_swap_castSucc_succ`), so the function changes sign under the
+transposition of the two equal arguments, which fixes `v`. This is how a multilinear map that is
+antisymmetric under adjacent exchanges is shown to be alternating. -/
+theorem apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg {n : ℕ} {α R N : Type*} [Semiring R]
+    [Invertible (2 : R)] [AddCommGroup N] [Module R N] {f : (Fin (n + 1) → α) → N}
+    (hf : ∀ (v : Fin (n + 1) → α) (i : Fin n), f (v ∘ Equiv.swap i.castSucc i.succ) = -f v)
+    {v : Fin (n + 1) → α} {i j : Fin (n + 1)} (hv : v i = v j) (hij : i ≠ j) : f v = 0 := by
+  -- `f` transforms under every permutation by its sign.
+  have hperm (σ : Equiv.Perm (Fin (n + 1))) : ∀ w, f (w ∘ σ) = Equiv.Perm.sign σ • f w := by
+    have hσ : σ ∈ Submonoid.closure (Set.range fun i : Fin n ↦ Equiv.swap i.castSucc i.succ) := by
+      rw [Equiv.Perm.mclosure_swap_castSucc_succ]
+      exact Submonoid.mem_top σ
+    induction hσ using Submonoid.closure_induction with
+    | mem _ hτ =>
+      obtain ⟨i, rfl⟩ := hτ
+      intro w
+      rw [hf, Equiv.Perm.sign_swap (Fin.castSucc_lt_succ (i := i)).ne, Units.neg_smul, one_smul]
+    | one => simp
+    | mul σ τ _ _ hσ hτ =>
+      intro w
+      rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, hτ, hσ, smul_smul, map_mul, mul_comm]
+  have h := hperm (Equiv.swap i j) v
+  rw [Equiv.comp_swap_eq_update, hv, Function.update_eq_self, ← hv, Function.update_eq_self,
+    Equiv.Perm.sign_swap hij, Units.neg_smul, one_smul] at h
+  -- Since `f v = -f v` and `2` is invertible, `f v = 0`.
+  have h2 : (2 : R) • f v = 0 := by
+    rw [two_smul]
+    nth_rw 1 [h]
+    exact neg_add_cancel _
+  rw [← invOf_smul_smul (2 : R) (f v), h2, smul_zero]
+
+end TauCeti
