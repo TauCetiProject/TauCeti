@@ -50,6 +50,10 @@ normal operators, so the strong-star closures of the self-adjoint and skew-adjoi
 algebra are the corresponding parts of the double commutant; a general element of the double
 commutant is the sum of its self-adjoint and skew-adjoint parts.
 
+In finite dimension, `StarSubalgebra.centralizer_centralizer_of_finiteDimensional` identifies a
+unital star subalgebra with its double commutant because its underlying subspace is weak
+operator closed.
+
 ## References
 
 Kadison–Ringrose, *Fundamentals of the Theory of Operator Algebras I*, Theorem 5.3.1, and the
@@ -231,6 +235,23 @@ theorem double_commutant_iff_isClosed_image_toPointwiseConvergenceCLM
   rw [← closure_eq_iff_isClosed, S.closure_image_toPointwiseConvergenceCLM]
   exact (Set.image_injective.mpr
     ContinuousLinearMap.toPointwiseConvergenceCLM_injective).eq_iff.symm
+
+/-- A unital star subalgebra of operators on a finite-dimensional Hilbert space equals its
+double commutant (formed using `Set.centralizer`). See Jones, *Von Neumann Algebras*,
+Theorem 3.2.1. -/
+theorem centralizer_centralizer_of_finiteDimensional [FiniteDimensional 𝕜 H]
+    (S : StarSubalgebra 𝕜 (H →L[𝕜] H)) : (S : Set (H →L[𝕜] H)).centralizer.centralizer = S := by
+  apply S.double_commutant_iff_isClosed_image_ofCLM.mpr
+  let e : (H →L[𝕜] H) ≃ₗ[𝕜] (H →WOT[𝕜] H) := (ContinuousLinearMapWOT.linearEquiv 𝕜).symm
+  have himage : (S.toSubalgebra.toSubmodule.map e.toLinearMap : Set (H →WOT[𝕜] H)) =
+      (ContinuousLinearMapWOT.ofCLM '' (S : Set (H →L[𝕜] H))) := by
+    rw [Submodule.map_coe, Subalgebra.coe_toSubmodule, StarSubalgebra.coe_toSubalgebra,
+      LinearEquiv.coe_coe]
+    refine Set.image_congr fun T _ ↦ (ContinuousLinearMapWOT.linearEquiv 𝕜).injective ?_
+    rw [LinearEquiv.apply_symm_apply, ContinuousLinearMapWOT.linearEquiv_apply,
+      ContinuousLinearMapWOT.toCLM_ofCLM]
+  rw [← himage]
+  exact Submodule.isClosed_of_finiteDimensional _
 
 section StrongStar
 
