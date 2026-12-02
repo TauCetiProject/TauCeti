@@ -8,8 +8,10 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Filtration
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Bounded
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.Dvoretzky
@@ -21,15 +23,16 @@ import TauCeti.Probability.Process.Stopping
 
 Let `X n j`, `j < k n`, be an array of square-integrable random variables on a probability space,
 where entry `j` of row `n` is measurable for the next σ-algebra `ℱ n (j + 1)` of a row filtration
-`ℱ n`. Its sums of squares `∑ⱼ (X n j) ^ 2` and its sums of conditional variances
+`ℱ n`. Its sums of squares `∑ⱼ (X n j) ^ 2` and its sums of conditional second moments
 `Vₙ = ∑ⱼ E[(X n j) ^ 2 | ℱ n j]` are asymptotically equivalent under the conditional Lindeberg
 condition: if the `Vₙ` are bounded in probability and for every `ε > 0` the conditional Lindeberg
 sums `∑ⱼ E[(X n j) ^ 2 1{|X n j| > ε} | ℱ n j]` tend to `0` in probability, then
 `∑ⱼ (X n j) ^ 2 - Vₙ` tends to `0` in probability
 (`TauCeti.MeasureTheory.tendstoInMeasure_sum_sq_sub_sum_condExp_sq`). For a martingale difference
-array the `Vₙ` are the sums of the conditional variances of the entries, and this comparison
-turns McLeish's central limit theorem, stated with the sums of squares, into the martingale central
-limit theorem stated with the conditional variances. No martingale property is needed for the
+array the `Vₙ` are the sums of the conditional variances of the entries, and this comparison is
+the step that lets the martingale central limit theorem stated with the conditional variances be
+derived from McLeish's central limit theorem, stated with the sums of squares; that derivation
+also needs further steps, such as stopping the array. No martingale property is needed for the
 comparison itself.
 
 The proof splits each square at a level `ε` into the truncated part
@@ -40,14 +43,16 @@ The proof splits each square at a level `ε` into the truncated part
   which tends to `0` in probability by Dvoretzky's inequality
   (`TauCeti.MeasureTheory.tendstoInMeasure_sup_nnnorm_of_condExp_lindeberg`).
 * The centred truncated terms `W - E[W | ℱ n j]` are martingale differences with values in
-  `[-ε², ε²]`. Stopped before the partial sums of the `E[W | ℱ n j]` exceed a level `c`, their sum
-  has second moment at most `2 ε² c`; this is
-  `TauCeti.MeasureTheory.measure_le_abs_sum_sub_condExp_le`, a bound of Lenglart type for sums of
+  `[-ε², ε²]`. Stopped before the partial sums of the `E[W | ℱ n j]` exceed a level `c`, they are
+  orthogonal, and each has second moment at most `2 ε²` times the integral of `E[W | ℱ n j]` over
+  its stopping event (`TauCeti.MeasureTheory.integral_sq_indicator_sub_condExp_le`), so their sum
+  has second moment at most `2 ε² c`. Chebyshev's inequality turns this into the probability bound
+  `TauCeti.MeasureTheory.measure_abs_sum_sub_condExp_ge_le`, a bound of Lenglart type for sums of
   bounded nonnegative adapted terms centred at their conditional means.
 
 ## Main results
 
-* `TauCeti.MeasureTheory.measure_le_abs_sum_sub_condExp_le`: for adapted `W j` with values in
+* `TauCeti.MeasureTheory.measure_abs_sum_sub_condExp_ge_le`: for adapted `W j` with values in
   `[0, a]`, the sum of `W j - E[W j | 𝒢 j]` over `j < N` is at least `η` in absolute value with
   probability at most `P(∑ⱼ E[W j | 𝒢 j] > c) + 2 a c / η²`.
 * `TauCeti.MeasureTheory.tendstoInMeasure_sum_sq_sub_sum_condExp_sq`: the sums of squares and the
@@ -80,50 +85,6 @@ section Stopped
 
 variable {𝒢 : Filtration ℕ m₀} {W : ℕ → Ω → ℝ} {a : ℝ}
 
-/-- On an event `B`, the centred term `w - q` of two functions with values in `[0, a]` has
-square at most `a (w + q)`. -/
-private lemma sq_indicator_sub_le {B : Set Ω} {w q : Ω → ℝ} {ω : Ω} (hw : w ω ∈ Set.Icc 0 a)
-    (hq : q ω ∈ Set.Icc 0 a) :
-    B.indicator (w - q) ω ^ 2 ≤ a * (B.indicator w ω + B.indicator q ω) := by
-  by_cases hω : ω ∈ B
-  · simp only [Set.indicator_of_mem hω, Pi.sub_apply]
-    nlinarith [hw.1, hw.2, hq.1, hq.2]
-  · simp [Set.indicator_of_notMem hω]
-
-/-- A function `w` with values in `[0, a]`, centred at its conditional expectation given `𝒢 j` and
-restricted to an event `B` of `𝒢 j`, is square integrable. -/
-private lemma memLp_indicator_sub_condExp [IsFiniteMeasure μ] {j : ℕ} {w : Ω → ℝ} {B : Set Ω}
-    (hB : MeasurableSet[𝒢 j] B) (hw : AEStronglyMeasurable w μ) (hwa : ∀ᵐ ω ∂μ, w ω ∈ Set.Icc 0 a)
-    (hqa : ∀ᵐ ω ∂μ, μ[w | 𝒢 j] ω ∈ Set.Icc 0 a) :
-    MemLp (B.indicator (w - μ[w | 𝒢 j])) 2 μ := by
-  refine MemLp.of_bound ((hw.sub (stronglyMeasurable_condExp.mono (𝒢.le j)).aestronglyMeasurable)
-    |>.indicator (𝒢.le j _ hB)) a ?_
-  filter_upwards [hwa, hqa] with ω hw hq
-  refine (norm_indicator_le_norm_self _ _).trans ?_
-  rw [Real.norm_eq_abs, Pi.sub_apply]
-  refine abs_sub_le_iff.2 ⟨?_, ?_⟩ <;> linarith [hw.1, hw.2, hq.1, hq.2]
-
-/-- On an event `B` of `𝒢 j`, the centred term `w - E[w | 𝒢 j]` of a function `w` with values in
-`[0, a]` has second moment at most `2 a ∫_B E[w | 𝒢 j]`. -/
-private lemma integral_sq_indicator_sub_condExp_le [IsFiniteMeasure μ] {j : ℕ} {w : Ω → ℝ}
-    {B : Set Ω} (hB : MeasurableSet[𝒢 j] B) (hw : Integrable w μ)
-    (hwa : ∀ᵐ ω ∂μ, w ω ∈ Set.Icc 0 a) (hqa : ∀ᵐ ω ∂μ, μ[w | 𝒢 j] ω ∈ Set.Icc 0 a) :
-    ∫ ω, B.indicator (w - μ[w | 𝒢 j]) ω ^ 2 ∂μ ≤ 2 * a * ∫ ω, B.indicator (μ[w | 𝒢 j]) ω ∂μ := by
-  have hBm : MeasurableSet B := 𝒢.le j _ hB
-  have hBw : ∫ ω, B.indicator w ω ∂μ = ∫ ω, B.indicator (μ[w | 𝒢 j]) ω ∂μ := by
-    rw [integral_indicator hBm, integral_indicator hBm, setIntegral_condExp (𝒢.le j) hw hB]
-  calc ∫ ω, B.indicator (w - μ[w | 𝒢 j]) ω ^ 2 ∂μ
-      ≤ ∫ ω, a * (B.indicator w ω + B.indicator (μ[w | 𝒢 j]) ω) ∂μ := by
-        refine integral_mono_ae
-          (memLp_indicator_sub_condExp hB hw.aestronglyMeasurable hwa hqa).integrable_sq
-          (((hw.indicator hBm).add (integrable_condExp.indicator hBm)).const_mul a) ?_
-        filter_upwards [hwa, hqa] with ω hw hq
-        exact sq_indicator_sub_le hw hq
-    _ = 2 * a * ∫ ω, B.indicator (μ[w | 𝒢 j]) ω ∂μ := by
-        rw [integral_const_mul, integral_add (hw.indicator hBm)
-          (integrable_condExp.indicator hBm), hBw]
-        ring
-
 /-- The centred terms `W j - E[W j | 𝒢 j]` of an adapted sequence with values in `[0, a]`,
 stopped before the partial sums of the conditional means `E[W i | 𝒢 i]` exceed `c ≥ 0`, are
 square-integrable martingale differences whose sum over `j < N` has second moment at most
@@ -150,12 +111,14 @@ private lemma integral_sq_sum_indicator_sub_condExp_le [IsProbabilityMeasure μ]
       condExp_sub (m := 𝒢 j) (hWint j) (integrable_condExp (f := W j))] with ω h₁ h₂
     rw [h₁, Set.indicator_apply, h₂, hqq]
     simp [q]
-  rw [integral_sq_sum_range_of_condExp_eq_zero hDm (fun j ↦ memLp_indicator_sub_condExp
-    (hB j) (hWint j).aestronglyMeasurable (hW j) (hqW j)) hDc N]
+  have hD2 : ∀ j, MemLp ((B j).indicator (W j - q j)) 2 μ := fun j ↦
+    have hW2 := memLp_of_bounded (hW j) (hWint j).1 2
+    (hW2.sub (hW2.condExp one_le_two)).indicator (𝒢.le j _ (hB j)).nullMeasurableSet
+  rw [integral_sq_sum_range_of_condExp_eq_zero hDm hD2 hDc N]
   -- Each term is at most `2 a E[q j 1_{B j}]`, and the stopped sum of the `q j` is at most `c`.
   calc ∑ j ∈ range N, ∫ ω, (B j).indicator (W j - q j) ω ^ 2 ∂μ
       ≤ ∑ j ∈ range N, 2 * a * ∫ ω, (B j).indicator (q j) ω ∂μ := sum_le_sum fun j _ ↦
-        integral_sq_indicator_sub_condExp_le (hB j) (hWint j) (hW j) (hqW j)
+        integral_sq_indicator_sub_condExp_le (𝒢.le j) (hB j) (hWint j).1 (hW j)
     _ = 2 * a * ∫ ω, ∑ j ∈ range N, (B j).indicator (q j) ω ∂μ := by
         rw [← mul_sum, integral_finsetSum _ fun j _ ↦
           integrable_condExp.indicator (𝒢.le j _ (hB j))]
@@ -172,19 +135,15 @@ filtration `𝒢` in the sense that `W j` is `𝒢 (j + 1)`-measurable, with val
 everywhere, and let `q j = E[W j | 𝒢 j]`. For every level `c` and every `η > 0`,
 `P(|∑_{j < N} (W j - q j)| ≥ η) ≤ P(∑_{j < N} q j > c) + 2 a c / η²`. The sum of the centred
 terms is thus controlled in probability by the sum of the conditional means. -/
-theorem measure_le_abs_sum_sub_condExp_le [IsProbabilityMeasure μ]
+theorem measure_abs_sum_sub_condExp_ge_le [IsProbabilityMeasure μ]
     (hWm : ∀ j, StronglyMeasurable[𝒢 (j + 1)] (W j)) (hW : ∀ j, ∀ᵐ ω ∂μ, W j ω ∈ Set.Icc 0 a)
     (N : ℕ) (c : ℝ) {η : ℝ} (hη : 0 < η) :
     μ {ω | η ≤ |∑ j ∈ range N, (W j ω - μ[W j | 𝒢 j] ω)|} ≤
       μ {ω | c < ∑ j ∈ range N, μ[W j | 𝒢 j] ω} + ENNReal.ofReal (2 * a * c / η ^ 2) := by
   have hWint : ∀ j, Integrable (W j) μ := fun j ↦
-    Integrable.of_bound ((hWm j).mono (𝒢.le _)).aestronglyMeasurable a <| (hW j).mono
-      fun ω hω ↦ by rw [Real.norm_eq_abs, abs_of_nonneg hω.1]; exact hω.2
-  have hqW : ∀ j, ∀ᵐ ω ∂μ, μ[W j | 𝒢 j] ω ∈ Set.Icc 0 a := fun j ↦ by
-    filter_upwards [condExp_nonneg (m := 𝒢 j) ((hW j).mono fun ω hω ↦ hω.1),
-      condExp_mono (m := 𝒢 j) (hWint j) (integrable_const a) ((hW j).mono fun ω hω ↦ hω.2)]
-      with ω h₀ h₁
-    exact ⟨h₀, by simpa [condExp_const (𝒢.le j)] using h₁⟩
+    Integrable.of_mem_Icc 0 a ((hWm j).mono (𝒢.le _)).measurable.aemeasurable (hW j)
+  have hqW : ∀ j, ∀ᵐ ω ∂μ, μ[W j | 𝒢 j] ω ∈ Set.Icc 0 a := fun j ↦
+    (convex_Icc 0 a).condExp_mem (𝒢.le j) (hWint j) isClosed_Icc (hW j)
   -- For `c < 0` the event `{∑_{j < N} q j > c}` has full measure.
   rcases lt_or_ge c 0 with hc | hc
   · refine le_add_right (measure_mono_ae ?_)
@@ -208,10 +167,12 @@ theorem measure_le_abs_sum_sub_condExp_le [IsProbabilityMeasure μ]
       sum_congr rfl fun j hj ↦ Set.indicator_of_mem ((sum_le_sum_of_subset_of_nonneg
         (range_subset_range.2 (mem_range.1 hj)) fun i _ _ ↦ (hω i).1).trans (not_lt.1 hω')) _
     simpa [hagree] using hmem
+  have hD2 : ∀ j, MemLp (D j) 2 μ := fun j ↦
+    have hW2 := memLp_of_bounded (hW j) (hWint j).1 2
+    (hW2.sub (hW2.condExp one_le_two)).indicator (𝒢.le j _ (measurableSet_sum_range_le
+      (fun _ ↦ stronglyMeasurable_condExp) stronglyMeasurable_const)).nullMeasurableSet
   have hSint : Integrable (fun ω ↦ |∑ j ∈ range N, D j ω| ^ 2) μ := by
-    simpa only [sq_abs] using (memLp_finsetSum _ fun j _ ↦ memLp_indicator_sub_condExp
-      (measurableSet_sum_range_le (fun _ ↦ stronglyMeasurable_condExp) stronglyMeasurable_const)
-      (hWint j).aestronglyMeasurable (hW j) (hqW j)).integrable_sq
+    simpa only [sq_abs] using (memLp_finsetSum _ fun j _ ↦ hD2 j).integrable_sq
   calc _ ≤ μ ({ω | c < ∑ j ∈ range N, μ[W j | 𝒢 j] ω} ∪ {ω | η ≤ |∑ j ∈ range N, D j ω|}) :=
         measure_mono_ae hcover
     _ ≤ μ {ω | c < ∑ j ∈ range N, μ[W j | 𝒢 j] ω} + μ {ω | η ≤ |∑ j ∈ range N, D j ω|} :=
@@ -279,11 +240,9 @@ private lemma truncSq_mem_Icc (n : ℕ) (ε : ℝ) (j : ℕ) (ω : Ω) :
     truncSq k X n ε j ω ∈ Set.Icc 0 (ε ^ 2) := by
   by_cases hj : j < k n
   · by_cases h : |X n j ω| ≤ ε
-    · simp only [truncSq, hj, ↓reduceIte,
-        Set.indicator_of_mem (show ω ∈ {ω | |X n j ω| ≤ ε} from h)]
+    · simp only [truncSq, hj, ↓reduceIte, Set.indicator_apply, Set.mem_ofPred_eq, h]
       exact ⟨sq_nonneg _, by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h 2⟩
-    · simp only [truncSq, hj, ↓reduceIte,
-        Set.indicator_of_notMem (show ω ∉ {ω | |X n j ω| ≤ ε} from h)]
+    · simp only [truncSq, hj, ↓reduceIte, Set.indicator_apply, Set.mem_ofPred_eq, h]
       exact ⟨le_rfl, sq_nonneg _⟩
   · simp only [truncSq, hj, ↓reduceIte, Pi.zero_apply]
     exact ⟨le_rfl, sq_nonneg _⟩
@@ -322,7 +281,7 @@ private lemma ae_sq_eq_truncSq_add
 level `ε`, the probability that `∑ⱼ (X n j) ^ 2` and `Vₙ = ∑ⱼ E[(X n j) ^ 2 | ℱ n j]` differ by at
 least `η` is at most `P(Vₙ > c) + 2 ε² c / (η / 2)²` plus the probability that the tail part
 `∑ⱼ (U j - E[U j | ℱ n j])`, `U j = (X n j) ^ 2 1{|X n j| > ε}`, is at least `η / 2`. -/
-private lemma measure_le_abs_sum_sq_sub_le [IsProbabilityMeasure μ]
+private lemma measure_abs_sum_sq_sub_ge_le [IsProbabilityMeasure μ]
     (hXm : ∀ ⦃n j : ℕ⦄, j < k n → StronglyMeasurable[ℱ n (j + 1)] (X n j))
     (hX : ∀ n, ∀ j < k n, MemLp (X n j) 2 μ) (n : ℕ) (ε c : ℝ) {η : ℝ} (hη : 0 < η) :
     μ {ω | η ≤ |∑ j ∈ range (k n), X n j ω ^ 2 -
@@ -368,7 +327,7 @@ private lemma measure_le_abs_sum_sq_sub_le [IsProbabilityMeasure μ]
     _ ≤ _ := measure_union_le _ _
     _ ≤ _ := by
         gcongr
-        exact (measure_le_abs_sum_sub_condExp_le (𝒢 := ℱ n) (stronglyMeasurable_truncSq hXm n ε)
+        exact (measure_abs_sum_sub_condExp_ge_le (𝒢 := ℱ n) (stronglyMeasurable_truncSq hXm n ε)
           (fun j ↦ .of_forall (truncSq_mem_Icc n ε j)) (k n) c (half_pos hη)).trans
           (add_le_add_left (measure_mono_ae hle) _)
 
@@ -418,7 +377,7 @@ theorem tendstoInMeasure_sum_sq_sub_sum_condExp_sq [IsProbabilityMeasure μ]
   calc _ = μ {ω | η ≤ |∑ j ∈ range (k n), X n j ω ^ 2 -
         ∑ j ∈ range (k n), μ[fun ω ↦ X n j ω ^ 2 | ℱ n j] ω|} := by
         simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs]
-    _ ≤ _ := measure_le_abs_sum_sq_sub_le hXm hX n ε (max c 0) hη
+    _ ≤ _ := measure_abs_sum_sq_sub_ge_le hXm hX n ε (max c 0) hη
     _ ≤ δ / 3 + δ / 3 + δ / 3 := by
         gcongr
         · exact (measure_mono fun ω hω ↦ (le_max_left c 0).trans_lt hω).trans hn
