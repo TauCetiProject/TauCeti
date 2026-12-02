@@ -330,6 +330,12 @@ variable (A) in
 theorem coe_projContinuousMap (hqc : Continuous q) : ⇑(projContinuousMap A hq hqc) = proj A hq :=
   (rfl)
 
+/-- The continuous projection `E ×_G A → X` sends the class of `(e, a)` to `q e`. -/
+@[simp]
+theorem projContinuousMap_mk (hqc : Continuous q) (e : E) (a : A) :
+    projContinuousMap A hq hqc (mk G e a) = q e :=
+  (rfl)
+
 variable (A) in
 /-- The class map onto the balanced product is a quotient covering map for the diagonal action,
 as soon as the action on `E` is one and the action on `A` is continuous: a neighbourhood `U` of

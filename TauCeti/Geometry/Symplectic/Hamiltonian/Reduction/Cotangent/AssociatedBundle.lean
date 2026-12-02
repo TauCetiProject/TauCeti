@@ -196,15 +196,10 @@ theorem associatedBundleReducedSpaceDiffeomorph_mk (z : h.levelSubMulAction c) :
     ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)
   -- Both points have the same base point `[q, G_c]` and the same lift to `T*(Q ⧸ G)`.
   refine Pullback.totalSpace_ext ?_ ?_
-  · rw [associatedBundleReducedSpaceDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-      Bundle.Pullback.proj_mapDiffeomorph_symm, fibrationReducedSpaceDiffeomorph_mk,
-      proj_pullbackFibrationReductionMap, Subgroup.balancedProductQuotientDiffeomorph_symm_mk,
-      proj_pullbackFibrationReductionMap]
-  · rw [associatedBundleReducedSpaceDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-      Bundle.Pullback.lift_mapDiffeomorph_symm, fibrationReducedSpaceDiffeomorph_mk,
+  · simp [associatedBundleReducedSpaceDiffeomorph]
+  · simp [associatedBundleReducedSpaceDiffeomorph,
       lift_pullbackFibrationReductionMap (Subgroup.orbitRelQuotientContinuousMap_mk _),
-      lift_pullbackFibrationReductionMap fun q ↦ by
-        rw [BalancedProduct.coe_projContinuousMap, BalancedProduct.proj_mk]]
+      lift_pullbackFibrationReductionMap (BalancedProduct.projContinuousMap_mk _ _ · _)]
 
 /-- **Cotangent bundle reduction at an arbitrary value over the associated coadjoint-orbit
 bundle: the symplectic forms.** Let `β` be the two-form on `Q ×_G O_c` whose pullback along
@@ -290,8 +285,8 @@ theorem mpullback_associatedBundleReducedSpaceDiffeomorph_prod_symplecticForm :
       (q := Quotient.mk (MulAction.orbitRel G Q)) (fun g _ ↦ Quotient.sound ⟨g, rfl⟩)
       continuous_quotient_mk' (BalancedProduct.mk G q
         ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ IG G).stabilizer c)) =
-      Quotient.mk (MulAction.orbitRel G Q) q := by
-    rw [BalancedProduct.coe_projContinuousMap, BalancedProduct.proj_mk]
+      Quotient.mk (MulAction.orbitRel G Q) q :=
+    BalancedProduct.projContinuousMap_mk _ _ _ _
   have hi := (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
   have hz (z : h.levelSubMulAction c) :=
     (momentMap_eq_iff_of_ker_eq (ProperSMul.ker_mfderiv_quotientMk _) hα).1
