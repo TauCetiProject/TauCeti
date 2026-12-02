@@ -49,6 +49,7 @@ def isometryLink (B : V →ₛₗ[σ] V →ₗ[K] K) (A : Submodule K V)
 
 /-- A pair lies in the reduced relation exactly when it lifts to a pair in the graph of `g` with
 both entries in `Aᗮ`. -/
+@[simp]
 theorem mem_isometryLink_iff (B : V →ₛₗ[σ] V →ₗ[K] K) (A : Submodule K V)
     (r : A.orthogonalBilin B →ₗ[K] X) (g : V ≃ₗ[K] V) {z : X × X} :
     z ∈ B.isometryLink A r g ↔ ∃ x y : A.orthogonalBilin B, g (x : V) = y ∧ (r x, r y) = z := by
