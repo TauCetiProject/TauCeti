@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
+public import TauCeti.NumberTheory.NumberField.Units.PowerClassAction
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.Algebra.Module.ZMod.TensorProduct
 import TauCeti.NumberTheory.NumberField.CMField.Basic
@@ -22,7 +23,7 @@ of `𝓞 K` modulo `n`-th powers (`(𝓞 K)ˣ ⧸ ((𝓞 K)ˣ)ⁿ`, or additivel
 `QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)`) as an involution. Every unit whose class is
 anti-invariant under complex conjugation — that is, `u * unitsComplexConj K u` is an `n`-th power
 — is a root of unity times an `n`-th power
-(`mem_torsion_sup_range_pow_iff_mul_unitsComplexConj_mem`).
+(`mem_torsion_sup_range_powMonoidHom_iff_mul_unitsComplexConj_mem`).
 The same conclusion holds when `u * complexConj K u` is an `n`-th power in `Kˣ`, since `𝓞 K` is
 integrally closed in `K`.
 
@@ -36,28 +37,26 @@ character vanishes. This supplies the unit-term vanishing and rank bound needed 
 reflection on CM and cyclotomic fields.
 
 The torsion inputs, which hold in every number field, are
-`TauCeti.NumberField.Units.torsion_le_range_pow_iff` and
-`TauCeti.NumberField.Units.mapRingEquiv_torsion_mul_inv_pow_mem_range_pow`.
-
-## Main definitions
-
-* `TauCeti.NumberField.Units.unitPowClassAction`: the action of the ring automorphisms of a field
-  `K` on `R ⊗[ℤ] QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)`.
+`TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff` and
+`TauCeti.NumberField.Units.mapRingEquiv_torsion_mul_inv_pow_mem_range_powMonoidHom`, and the
+Galois action on unit power classes is `TauCeti.NumberField.Units.unitPowClassAction`.
 
 ## Main results
 
-* `NumberField.IsCMField.mem_torsion_sup_range_pow_iff_mul_unitsComplexConj_mem`: for odd `n`, a
-  unit `u` of `𝓞 K` satisfies `u * unitsComplexConj K u ∈ (powMonoidHom n).range` iff
+All in the namespace `NumberField.IsCMField`:
+
+* `mem_torsion_sup_range_powMonoidHom_iff_mul_unitsComplexConj_mem`: for odd `n`, a unit `u` of
+  `𝓞 K` satisfies `u * unitsComplexConj K u ∈ (powMonoidHom n).range` iff
   `u ∈ Units.torsion K ⊔ (powMonoidHom n).range`.
-* `NumberField.IsCMField.mem_range_pow_of_mul_unitsComplexConj_mem_of_ne_modularCyclotomicCharacter`
-  (anti-invariant unit classes outside `modularCyclotomicCharacter` are `p`-th powers).
-* `NumberField.IsCMField.ker_id_add_unitPowClassAction_complexConj_eq_bot_of_not_isPrimitiveRoot`:
+* `mem_range_powMonoidHom_of_mul_unitsComplexConj_mem_of_ne_modularCyclotomicCharacter`:
+  anti-invariant unit classes outside `modularCyclotomicCharacter` are `p`-th powers.
+* `ker_id_add_unitPowClassAction_complexConj_eq_bot_of_not_isPrimitiveRoot`:
   when `K` contains no primitive `p`-th root of unity, the `-1`-eigenspace of complex conjugation
   is `⊥`.
-* `NumberField.IsCMField.finrank_ker_id_add_unitPowClassAction_complexConj_of_isPrimitiveRoot`: over
+* `finrank_ker_id_add_unitPowClassAction_complexConj_of_isPrimitiveRoot`: over
   a field `k` of odd prime characteristic `p`, the `-1`-eigenspace of complex conjugation has
   dimension `1` when `K` contains a primitive `p`-th root of unity.
-* `NumberField.IsCMField.eq_zero_of_mem_ker_id_add_of_unitPowClassAction_eq_smul`: every
+* `eq_zero_of_mem_ker_id_add_of_unitPowClassAction_eq_smul`: every
   eigenvector in that `-1`-eigenspace with eigenvalue different from `modularCyclotomicCharacter`
   is zero.
 
@@ -76,42 +75,6 @@ public section
 
 open NumberField TensorProduct
 
-namespace TauCeti.NumberField.Units
-
-/-- The Galois action of `K ≃+* K` on the scalar-extended unit power-class module
-`R ⊗[ℤ] QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)`: an automorphism `f` acts on units through its
-restriction `RingOfIntegers.mapRingEquiv f` to `𝓞 K`. -/
-noncomputable def unitPowClassAction (R K : Type*) [CommRing R] [Field K] (n : ℕ) :
-    (K ≃+* K) →* Module.End R (R ⊗[ℤ] QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)) where
-  toFun f := LinearMap.baseChange R
-    (QuotSMulTop.map (n : ℤ)
-      (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom).toAdditive.toIntLinearMap)
-  map_one' := by
-    have hmap : (Units.map (RingOfIntegers.mapRingEquiv (1 : K ≃+* K)).toMonoidHom
-        ).toAdditive.toIntLinearMap = LinearMap.id :=
-      LinearMap.ext fun u ↦ Additive.toMul.injective <| Units.ext <| RingOfIntegers.ext <| by simp
-    rw [hmap, QuotSMulTop.map_id, LinearMap.baseChange_id, Module.End.one_eq_id]
-  map_mul' f g := by
-    have hcomp : (Units.map (RingOfIntegers.mapRingEquiv (f * g)).toMonoidHom
-        ).toAdditive.toIntLinearMap =
-        (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom).toAdditive.toIntLinearMap ∘ₗ
-          (Units.map (RingOfIntegers.mapRingEquiv g).toMonoidHom).toAdditive.toIntLinearMap :=
-      LinearMap.ext fun u ↦ Additive.toMul.injective <| Units.ext <| RingOfIntegers.ext <| by simp
-    rw [hcomp, QuotSMulTop.map_comp, LinearMap.baseChange_comp, Module.End.mul_eq_comp]
-
-/-- The Galois action `unitPowClassAction` acts on pure tensors by applying `f` to the unit. -/
-@[simp]
-theorem unitPowClassAction_tmul {R K : Type*} [CommRing R] [Field K]
-    (n : ℕ) (f : K ≃+* K) (r : R) (u : (𝓞 K)ˣ) :
-    unitPowClassAction R K n f (r ⊗ₜ[ℤ] Submodule.Quotient.mk (Additive.ofMul u)) =
-      r ⊗ₜ[ℤ] Submodule.Quotient.mk
-        (Additive.ofMul (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom u)) := by
-  rw [unitPowClassAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.baseChange_tmul,
-    QuotSMulTop.map_apply_mk, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
-    toMul_ofMul]
-
-end TauCeti.NumberField.Units
-
 namespace NumberField.IsCMField
 
 open NumberField.Units TauCeti.NumberField.Units
@@ -119,20 +82,6 @@ open NumberField.Units TauCeti.NumberField.Units
 section Units
 
 variable {K : Type*} [Field K]
-
-/-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
-theorem units_map_mapRingEquiv_complexConj [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K] :
-    Units.map (RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv).toMonoidHom =
-      (unitsComplexConj K).toMonoidHom :=
-  -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
-  rfl
-
-/-- Complex conjugation on the units of `𝓞 K` is an involution. -/
-@[simp]
-theorem unitsComplexConj_unitsComplexConj [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
-    (u : (𝓞 K)ˣ) : unitsComplexConj K (unitsComplexConj K u) = u := by
-  simp_rw [Units.ext_iff, RingOfIntegers.ext_iff, Units.coe_mapEquiv, RingEquiv.coe_toMulEquiv,
-    RingOfIntegers.mapRingEquiv_apply, AlgEquiv.coe_toRingEquiv, complexConj_apply_apply]
 
 /-- A field of characteristic zero has the primitive square root of unity `-1`, so a prime `p`
 for which it has no primitive `p`-th root of unity is not `2`. -/
@@ -142,7 +91,7 @@ private theorem ne_two_of_not_exists_isPrimitiveRoot [CharZero K] {p : ℕ}
 
 /-- Every unit in `Units.torsion K ⊔ (powMonoidHom n).range` has `u * unitsComplexConj K u` in
 `(powMonoidHom n).range`, for every `n : ℕ`. -/
-theorem mul_unitsComplexConj_mem_range_pow_of_mem_torsion_sup [CharZero K] [IsCMField K]
+theorem mul_unitsComplexConj_mem_range_powMonoidHom_of_mem_torsion_sup [CharZero K] [IsCMField K]
     [Algebra.IsIntegral ℚ K] {n : ℕ} {u : (𝓞 K)ˣ}
     (hu : u ∈ torsion K ⊔ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range) :
     u * unitsComplexConj K u ∈ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
@@ -165,7 +114,7 @@ variable [NumberField K] [IsCMField K]
 /-- **Anti-invariant unit classes in a CM field (odd powers).** If `n` is odd and a unit `u` of
 `𝓞 K` satisfies `u * unitsComplexConj K u ∈ (powMonoidHom n).range`, then `u` is a root of unity
 times an `n`-th power in `(𝓞 K)ˣ`. -/
-theorem mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem {n : ℕ} (hn : Odd n)
+theorem mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem {n : ℕ} (hn : Odd n)
     {u : (𝓞 K)ˣ}
     (hu : u * unitsComplexConj K u ∈ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range) :
     u ∈ torsion K ⊔ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
@@ -183,17 +132,17 @@ theorem mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem {n : ℕ} (hn : Od
 
 /-- For odd `n`, a unit `u` of `𝓞 K` is a root of unity times an `n`-th power if and only if
 `u * unitsComplexConj K u` is an `n`-th power. -/
-theorem mem_torsion_sup_range_pow_iff_mul_unitsComplexConj_mem {n : ℕ} (hn : Odd n)
+theorem mem_torsion_sup_range_powMonoidHom_iff_mul_unitsComplexConj_mem {n : ℕ} (hn : Odd n)
     (u : (𝓞 K)ˣ) :
     u ∈ torsion K ⊔ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
       u * unitsComplexConj K u ∈ (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range :=
-  ⟨mul_unitsComplexConj_mem_range_pow_of_mem_torsion_sup,
-    mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem hn⟩
+  ⟨mul_unitsComplexConj_mem_range_powMonoidHom_of_mem_torsion_sup,
+    mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem hn⟩
 
 /-- **Field-level anti-invariance for integral units.** If `n` is odd and an integral unit `u` of
 `𝓞 K` has `u * complexConj K u` equal to an `n`-th power in `Kˣ`, then `u` is already a root of
 unity times an `n`-th power in `(𝓞 K)ˣ`, because `𝓞 K` is integrally closed in `K`. -/
-theorem mem_torsion_sup_range_pow_of_algebraMap_mul_complexConj_mem {n : ℕ} (hn : Odd n)
+theorem mem_torsion_sup_range_powMonoidHom_of_algebraMap_mul_complexConj_mem {n : ℕ} (hn : Odd n)
     {u : (𝓞 K)ˣ}
     (hu : Units.map (algebraMap (𝓞 K) K).toMonoidHom (u * unitsComplexConj K u) ∈
       (powMonoidHom n : Kˣ →* Kˣ).range) :
@@ -203,26 +152,26 @@ theorem mem_torsion_sup_range_pow_of_algebraMap_mul_complexConj_mem {n : ℕ} (h
   have hpow : (b : K) ^ n = algebraMap (𝓞 K) K ((u * unitsComplexConj K u : (𝓞 K)ˣ) : 𝓞 K) := by
     simpa [← Units.val_pow_eq_pow_val, RingOfIntegers.coe_eq_algebraMap] using congrArg Units.val hb
   obtain ⟨v, hv⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap hn0 hpow
-  refine mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem hn ⟨v, Units.ext ?_⟩
+  refine mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem hn ⟨v, Units.ext ?_⟩
   apply RingOfIntegers.coe_injective
   rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, map_pow, hv, hpow]
 
 /-- In a CM number field containing no primitive `p`-th root of unity (`p` prime), every
 anti-invariant unit modulo `p`-th powers is a `p`-th power. -/
-theorem mem_range_pow_of_mul_unitsComplexConj_mem_of_not_isPrimitiveRoot {p : ℕ} (hp : p.Prime)
-    (hno : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p) {u : (𝓞 K)ˣ}
+theorem mem_range_powMonoidHom_of_mul_unitsComplexConj_mem_of_not_isPrimitiveRoot {p : ℕ}
+    (hp : p.Prime) (hno : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p) {u : (𝓞 K)ˣ}
     (hu : u * unitsComplexConj K u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range) :
     u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
-  have hu' := mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem
+  have hu' := mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem
     (hp.odd_of_ne_two (ne_two_of_not_exists_isPrimitiveRoot hno)) hu
-  exact (sup_eq_right.2 ((torsion_le_range_pow_iff hp).2 hno)) ▸ hu'
+  exact (sup_eq_right.2 ((torsion_le_range_powMonoidHom_iff hp).2 hno)) ▸ hu'
 
 /-- **Odd unit classes outside the cyclotomic character vanish.** Let `K` be a CM number field
 containing `p` `p`-th roots of unity (`p` prime). If `u : (𝓞 K)ˣ` has `u * unitsComplexConj K u` a
 `p`-th power and some ring automorphism `f : K ≃+* K` acts on `u` modulo `p`-th powers by an
 exponent `a : ZMod p` different from `modularCyclotomicCharacter K hcard f`, then `u` is a `p`-th
 power in `(𝓞 K)ˣ`. -/
-theorem mem_range_pow_of_mul_unitsComplexConj_mem_of_ne_modularCyclotomicCharacter
+theorem mem_range_powMonoidHom_of_mul_unitsComplexConj_mem_of_ne_modularCyclotomicCharacter
     {p : ℕ} [Fact p.Prime] (hcard : Nat.card {x // x ∈ rootsOfUnity p K} = p) {u : (𝓞 K)ˣ}
     (hu : u * unitsComplexConj K u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range)
     {f : K ≃+* K} {a : ZMod p}
@@ -244,14 +193,14 @@ theorem mem_range_pow_of_mul_unitsComplexConj_mem_of_ne_modularCyclotomicCharact
     rw [powMonoidHom_apply, ← map_pow, ← powMonoidHom_apply, hw]
     exact Units.ext (RingOfIntegers.ext (by simp))
   · obtain ⟨ζ, hζ, -, ⟨b, rfl⟩, rfl⟩ := Subgroup.mem_sup.1
-      (mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem hodd hu)
+      (mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem hodd hu)
     -- Pass to the `p`-th power classes. There `u` has the class of the root of unity `ζ`, on
     -- which `f` acts both by `a` (by `hact`) and by the cyclotomic character.
     have hπ (x : (𝓞 K)ˣ) :
         x ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔ TauCeti.powerClassHom _ p x = 1 := by
       rw [← MonoidHom.mem_ker, TauCeti.ker_powerClassHom,
         TauCeti.powerSubgroup_eq_range_powMonoidHom]
-    have hc := (hπ _).1 (mapRingEquiv_torsion_mul_inv_pow_mem_range_pow hcard f hζ)
+    have hc := (hπ _).1 (mapRingEquiv_torsion_mul_inv_pow_mem_range_powMonoidHom hcard f hζ)
     rw [hπ] at hact ⊢
     simp only [powMonoidHom_apply, map_mul, map_inv, map_pow,
       TauCeti.powerClassQuotient_pow_eq_one, mul_one, mul_inv_eq_one] at hact hc ⊢
@@ -293,7 +242,8 @@ private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : p.Prime)
         rw [powMonoidHom_apply, one_pow, map_mul, map_inv, unitsComplexConj_unitsComplexConj]
         group
       obtain ⟨ζ, hζ, -, ⟨b, rfl⟩, hζb⟩ := Subgroup.mem_sup.1
-        (mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem (hp.odd_of_ne_two hodd) hanti)
+        (mem_torsion_sup_range_powMonoidHom_of_mul_unitsComplexConj_mem
+          (hp.odd_of_ne_two hodd) hanti)
       have hb0 : (Submodule.Quotient.mk (Additive.ofMul (b ^ p)) :
           QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) = 0 :=
         (TauCeti.quotSMulTop_mk_eq_zero_iff p (b ^ p)).2 ⟨b, rfl⟩
@@ -351,7 +301,7 @@ theorem ker_id_add_unitPowClassAction_complexConj_eq_bot_of_not_isPrimitiveRoot 
   intro x hx
   have hxmem := mem_span_torsion_of_mem_ker_id_add hp (ne_two_of_not_exists_isPrimitiveRoot hno) hx
   have hle : torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range :=
-    (torsion_le_range_pow_iff hp).2 hno
+    (torsion_le_range_powMonoidHom_iff hp).2 hno
   have hspan : Submodule.span k (Set.range fun ζ : torsion K ↦
       (1 : k) ⊗ₜ[ℤ] (Submodule.Quotient.mk (Additive.ofMul (ζ : (𝓞 K)ˣ)) :
         QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ))) = ⊥ := by
@@ -387,7 +337,7 @@ theorem unitPowClassAction_apply_of_mem_ker_id_add {p : ℕ} [Fact p.Prime] [Alg
           (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom (ζ : (𝓞 K)ˣ) *
             ((ζ : (𝓞 K)ˣ) ^ c)⁻¹)) : QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) = 0 :=
       (TauCeti.quotSMulTop_mk_eq_zero_iff p _).2
-        (mapRingEquiv_torsion_mul_inv_pow_mem_range_pow hcard f ζ.property)
+        (mapRingEquiv_torsion_mul_inv_pow_mem_range_powMonoidHom hcard f ζ.property)
     have hq : (Submodule.Quotient.mk (Additive.ofMul
           (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom (ζ : (𝓞 K)ˣ))) :
           QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) =
@@ -442,7 +392,7 @@ theorem finrank_ker_id_add_unitPowClassAction_complexConj_of_isPrimitiveRoot {k�
     (fun y ↦ by
       rw [← natCast_zsmul]
       exact Module.mem_annihilator.1 (QuotSMulTop.mem_annihilator (Additive (𝓞 K)ˣ) (p : ℤ)) y)
-    fun h0 ↦ (torsion_le_range_pow_iff hp).1
+    fun h0 ↦ (torsion_le_range_powMonoidHom_iff hp).1
       (hμ ▸ Subgroup.zpowers_le.2 ((TauCeti.quotSMulTop_mk_eq_zero_iff p μ).1 h0)) hroot
   have hker_eq : LinearMap.ker
       (LinearMap.id + unitPowClassAction k₀ K p (complexConj K).toRingEquiv) =
