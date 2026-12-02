@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.LineTrivialization
 
 /-!
 # Scalar distributions and distribution densities
@@ -254,8 +253,8 @@ theorem smulDensityCLE_symm_apply_eq_zero_iff {σ : DualDensityTest I M ℝ (Tri
 
 /-- The identification of scalar tests with dual-density tests preserves supports. -/
 theorem tsupport_smulDensityCLE (s : BundleTest I ℝ (Trivial M ℝ)) :
-    closure {x | smulDensityCLE μ hμ s x ≠ 0} = closure {x | s x ≠ 0} := by
-  simp only [ne_eq, smulDensityCLE_apply_eq_zero_iff]
+    closure {x | smulDensityCLE μ hμ s x ≠ 0} = closure {x | s x ≠ 0} :=
+  tsupport_mapCLE ..
 
 /-- The identification of dual-density tests with scalar tests preserves supports. -/
 theorem tsupport_smulDensityCLE_symm (σ : DualDensityTest I M ℝ (Trivial M ℝ)) :
@@ -269,8 +268,9 @@ theorem smulDensityCLE_eq_smulDensityCLE_smulLeftCLM {ν : Cₛ^∞⟮I; ℝ, De
     (s : BundleTest I ℝ (Trivial M ℝ)) :
     smulDensityCLE ν hν s = smulDensityCLE μ hμ (smulLeftCLM f s) := by
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun r ↦ ?_
-  rw [smulDensityCLE_apply_apply, smulDensityCLE_apply_apply, smulLeftCLM_apply, hf, smul_smul,
-    smul_eq_mul, mul_left_comm, mul_comm (f x)]
+  rw [smulDensityCLE_apply_apply, smulDensityCLE_apply_apply, smulLeftCLM_apply, hf, smul_smul]
+  congr 1
+  ring
 
 end BundleTest
 
@@ -289,14 +289,14 @@ variable (hμ : ∀ x, μ x ≠ 0)
 @[simp]
 theorem smulDensityCLE_apply (T : BundleDistribution I M ℝ (Trivial M ℝ))
     (s : BundleTest I ℝ (Trivial M ℝ)) :
-    smulDensityCLE μ hμ T s = T (BundleTest.smulDensityCLE μ hμ s) :=
-  (rfl)
+    smulDensityCLE μ hμ T s = T (BundleTest.smulDensityCLE μ hμ s) := by
+  simp [smulDensityCLE, ContinuousLinearEquiv.compactConvergenceCLMCongr_apply]
 
 @[simp]
 theorem smulDensityCLE_symm_apply (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ)
     (σ : DualDensityTest I M ℝ (Trivial M ℝ)) :
-    (smulDensityCLE μ hμ).symm S σ = S ((BundleTest.smulDensityCLE μ hμ).symm σ) :=
-  (rfl)
+    (smulDensityCLE μ hμ).symm S σ = S ((BundleTest.smulDensityCLE μ hμ).symm σ) := by
+  simp [smulDensityCLE, ContinuousLinearEquiv.compactConvergenceCLMCongr_symm_apply]
 
 /-- A locally integrable function `u`, as a scalar distribution, is the distribution density
 `s ↦ ∫ u s μ`. -/
