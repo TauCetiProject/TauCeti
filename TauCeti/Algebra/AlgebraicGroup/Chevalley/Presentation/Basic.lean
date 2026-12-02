@@ -161,9 +161,9 @@ inductive IsSteinbergRelator (A : Type u) [CommRing A] :
           steinbergRoot δ
             ((-(t.structureConstant ht β α * t.structureConstant ht β γ / 2) : ℤ) *
               (u * v ^ 2)))⁻¹)
-  /-- The three-factor commutator formula of type `G₂` for two short roots with short sum. -/
+  /-- The three-factor commutator formula of type `G₂` for roots `i`, `j` such that `i + j`,
+  `2i + j` and `i + 2j` are roots (equivalently, short roots with short sum). -/
   | g2_short_pair {ht : G2.Valid} {i j k l m : Fin G2.numRoots}
-      (hi : g2Length i = 1) (hj : g2Length j = 1) (hk : g2Length k = 1)
       (hij : (G2.simplyConnectedRootDatum ht).root k =
         (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j)
       (hik : (G2.simplyConnectedRootDatum ht).root l =
@@ -349,9 +349,9 @@ theorem lift_eq_one_of_isSteinbergRelator {r : FreeGroup (Fin t.numRoots × A)}
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
     rw [D.commutatorElement_rootSubgroup_of_root_eq_add_two_nsmul hγ hδ hα hβ A u v,
       mul_inv_cancel]
-  | g2_short_pair hi hj hk hij hik hkj u v =>
+  | g2_short_pair hij hik hkj u v =>
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]
-    rw [D.commutatorElement_rootSubgroup_of_g2_short_pair hi hj hk hij hik hkj A u v,
+    rw [D.commutatorElement_rootSubgroup_of_g2_short_pair hij hik hkj A u v,
       mul_inv_cancel]
   | g2_short_long hγ hδ hε hζ u v =>
     simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of]

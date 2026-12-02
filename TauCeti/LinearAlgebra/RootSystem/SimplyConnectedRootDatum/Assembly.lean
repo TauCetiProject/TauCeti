@@ -55,6 +55,8 @@ make this explicit data available without requiring downstream users to unfold t
   index of the dispatcher is the type-`B` simple-root index `typeBSimpleIndex`, resp. the first
   four (`Fin.castAdd 44`) and two (`Fin.castAdd 10`) root indices of the `F₄` and `G₂` modules,
   for the three families carrying a special isogeny.
+* `TauCeti.DynkinType.g2_root_add_iff` and `TauCeti.DynkinType.root_castAdd_eq_add_g2`: root sums in
+  the assembled `G₂` datum, and the additive relations among its first six (positive) roots.
 
 ## References
 
@@ -140,6 +142,28 @@ theorem g2_root_add_iff {ht : G2.Valid} (i j k : Fin G2.numRoots) :
       g2Root k = g2Root i + g2Root j := by
   simp +instances only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root,
     rank, numRoots]
+
+/-- **Additive relations among the positive roots of `G₂`.** Writing `rₖ` for the root at index
+`k` of the native root table: `r₂ = r₀ + r₁`, `r₃ = r₀ + r₂`, `r₄ = r₀ + r₃`, `r₅ = r₃ + r₂` and
+`r₅ = r₁ + r₄`. -/
+theorem root_castAdd_eq_add_g2 (ht : G2.Valid) :
+    (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) ∧
+      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    exact (g2_root_add_iff _ _ _).mpr (by simp only [g2Root_apply]; decide)
 
 -- A base is indexed by its datum, so each base equation explicitly transports along the
 -- corresponding datum equation instead of exposing either dispatcher's implementation.
