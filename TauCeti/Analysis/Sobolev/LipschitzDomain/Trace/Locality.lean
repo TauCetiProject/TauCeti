@@ -22,7 +22,7 @@ only on the function on `Ω ∩ U`, where `U` is any open set of the ambient spa
   then `T u = f` almost everywhere on `U` for `σ`. This is the local form of the boundary values
   of functions continuous up to the boundary; nothing is assumed of `u` away from `U`.
 
-Both hold for every bounded linear operator `T` from `W^{1,p}(Ω)` to `L^q(σ)` that commutes with
+Both hold for every map `T`, linear or not, from `W^{1,p}(Ω)` to `L^q(σ)` that commutes with
 multiplication by smooth functions bounded together with their gradients
 (`TauCeti.W1p.apply_ae_eq_of_value_ae_eq_inter`), the second one when `T` moreover sends each
 function continuous up to the boundary to its restriction
