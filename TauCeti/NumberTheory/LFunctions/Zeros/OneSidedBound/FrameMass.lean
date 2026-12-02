@@ -8,6 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameMass
 public import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 
+import Mathlib.Algebra.Order.Field.GeomSum
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
+
 /-!
 # The frame-mass bound at the one-sided prime-sum scales
 
@@ -29,7 +33,7 @@ namespace TauCeti
 -- Pay for both the geometric Euler tail and the logarithm of the level correction.
 private theorem frameMass_log_error_le {x b N : ℝ} {f k : ℕ}
     (hx : 4 ≤ x) (hb : 1 ≤ b) (hbx : log b ≤ x) (hN : 2 ≤ N)
-    (hf : (f : ℝ) ≤ x ^ 12) (hk : x ^ 5 ≤ 2 * (k : ℝ)) :
+    (hf : (f : ℝ) ≤ x ^ 12) (hk : exp (-2) * x ^ 5 ≤ (k : ℝ)) :
     1 < N ^ k ∧ 2 * (f : ℝ) / 2 ^ k + 2 * (f : ℝ) / (N ^ k - 1) ≤ (1 + b ^ 9)⁻¹ := by
   have hx₀ : 0 < x := by linarith
   have hb₀ : 0 < b := zero_lt_one.trans_le hb
@@ -38,9 +42,15 @@ private theorem frameMass_log_error_le {x b N : ℝ} {f k : ℕ}
   have hx₅ : 256 * x ≤ x ^ 5 := by
     rw [pow_succ]
     nlinarith only [mul_le_mul_of_nonneg_right hx₄ hx₀.le]
-  have hlog₂ : (1 / 2 : ℝ) ≤ log 2 := by
-    convert one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2) using 1
-    norm_num
+  have hlog₂ : (2 / 3 : ℝ) ≤ log 2 := by linarith [log_two_gt_d9]
+  have he : (8 : ℝ)⁻¹ ≤ exp (-2) := by
+    apply (log_le_iff_le_exp (by norm_num)).mp
+    have h8 : (8 : ℝ) = 2 ^ (3 : ℕ) := by norm_num
+    rw [log_inv, h8, log_pow, Nat.cast_ofNat]
+    linarith
+  have hk' : x ^ 5 / 8 ≤ (k : ℝ) := by
+    rw [div_eq_inv_mul]
+    exact (mul_le_mul_of_nonneg_right he (pow_nonneg hx₀.le _)).trans hk
   have hlog₁₆ : log (16 : ℝ) ≤ 4 := by
     have he : (16 : ℝ) = 2 ^ (4 : ℕ) := by norm_num
     rw [he, log_pow, Nat.cast_ofNat]
@@ -54,10 +64,8 @@ private theorem frameMass_log_error_le {x b N : ℝ} {f k : ℕ}
       simp only [Nat.cast_ofNat]
       have hlogx := log_le_sub_one_of_pos hx₀
       have hklog := mul_le_mul_of_nonneg_left hlog₂ (Nat.cast_nonneg k)
-      linarith only [hx, hx₅, hk, hbx, hlogx, hklog, hlog₁₆]
-  have hk₀ : 1 ≤ k := by
-    have hkp : 0 < (k : ℝ) := by linarith [pow_pos hx₀ 5]
-    exact Nat.cast_pos.mp hkp
+      linarith only [hx₅, hk', hbx, hlogx, hklog, hlog₁₆]
+  have hk₀ : 1 ≤ k := Nat.cast_pos.mp ((div_pos (pow_pos hx₀ 5) (by norm_num)).trans_le hk')
   have htwo : 2 ≤ (2 : ℝ) ^ k := le_self_pow₀ (by norm_num) (by omega)
   have hq : (2 : ℝ) ^ k ≤ N ^ k := by gcongr
   have hhalf : (2 : ℝ) ^ k / 2 ≤ N ^ k - 1 := by linarith
@@ -76,7 +84,7 @@ private theorem frameMass_log_error_le {x b N : ℝ} {f k : ℕ}
 
 -- This is the remaining factor after the archimedean terms in the mass formula cancel.
 private theorem eulerFactors_mul_levelCorrection_le {q b : ℝ} {f k r : ℕ} {L : ℕ → ℝ}
-    (hkr : k ≤ r) (hq : 1 < q) (hb : 0 < b)
+    (hq : 1 < q) (hb : 0 < b)
     (hL : ∀ j ∈ Ico k r, log (L j) ≤ 2 * (f : ℝ) / 2 ^ (j + 1))
     (hbudget : 2 * (f : ℝ) / 2 ^ k + 2 * (f : ℝ) / (q - 1) ≤ (1 + b ^ 9)⁻¹) :
     (∏ j ∈ Ico k r, L j) * (q / (q - 1)) ^ (2 * f) ≤ 1 + (b ^ 9)⁻¹ := by
@@ -89,13 +97,13 @@ private theorem eulerFactors_mul_levelCorrection_le {q b : ℝ} {f k r : ℕ} {L
         intro j _
         rw [pow_succ, inv_pow]
         field_simp
-      _ ≤ _ := by
-        rw [geom_sum_Ico' (by norm_num : (2 : ℝ)⁻¹ ≠ 1) hkr]
+      _ ≤ (f : ℝ) * ((2 : ℝ)⁻¹ ^ k / (1 - (2 : ℝ)⁻¹)) :=
+        mul_le_mul_of_nonneg_left (geom_sum_Ico_le_of_lt_one (by norm_num) (by norm_num))
+          (Nat.cast_nonneg f)
+      _ = _ := by
         have he : 1 - (2 : ℝ)⁻¹ = (2 : ℝ)⁻¹ := by norm_num
-        rw [he, div_inv_eq_mul, inv_pow, inv_pow]
-        rw [div_eq_mul_inv]
-        have h : 0 ≤ ((2 : ℝ) ^ r)⁻¹ := by positivity
-        nlinarith only [mul_nonneg (Nat.cast_nonneg f) h]
+        rw [he, div_inv_eq_mul, inv_pow, div_eq_mul_inv]
+        ring
   have hqlog : log (q / (q - 1)) ≤ 1 / (q - 1) := by
     convert log_le_sub_one_of_pos (div_pos (zero_lt_one.trans hq) hq₀) using 1
     field_simp
@@ -125,15 +133,16 @@ private theorem eulerFactors_mul_levelCorrection_le {q b : ℝ} {f k r : ℕ} {L
         ring
       rwa [he] at h
 
-/-- The frame-mass comparison with the level correction. The consecutive mass formula is an
-input, with `L j` the Euler factor at rank `j + 1`. If the starting rank is at least `x^5 / 2`,
-the number of infinite places is at most `x^12`, and `log b ≤ x`, then the product of the
-Euler factors and the level correction cost at most `1 + b⁻⁹`. -/
+/-- The frame-mass comparison with the level correction. With `f` the number of infinite places,
+the inputs are the consecutive mass formulas with Euler factors `L j` satisfying
+`log (L j) ≤ 2f / 2^(j+1)`, a level `N ≥ 2`, and a nonnegative starting mass `mass k`.
+Under the scale bounds, in particular `exp (-2) * x^5 ≤ k` and `f ≤ x^12`, the frame product
+times `mass r` and the level correction is at most `(1 + b⁻⁹) * N^(k*f) * mass k`. -/
 theorem prod_hermitianFrameMass_mul_le_of_mass_ratios {K : Type*} [Field K] [NumberField K]
     [IsTotallyComplex K] {δ : 𝓞 K} (hδ : differentIdeal ℤ (𝓞 K) = Ideal.span {δ})
     {x b N : ℝ} {k r : ℕ} {mass L : ℕ → ℝ} (hkr : k ≤ r) (hmass : 0 ≤ mass k)
     (hx : 4 ≤ x) (hb : 1 ≤ b) (hbx : log b ≤ x) (hN : 2 ≤ N)
-    (hf : (Fintype.card (InfinitePlace K) : ℝ) ≤ x ^ 12) (hk : x ^ 5 ≤ 2 * (k : ℝ))
+    (hf : (Fintype.card (InfinitePlace K) : ℝ) ≤ x ^ 12) (hk : exp (-2) * x ^ 5 ≤ (k : ℝ))
     (hratio : ∀ j ∈ Ico k r, mass (j + 1) = mass j *
       (rootDiscr K ^ ((j : ℝ) + 1 / 2) * j.factorial / (2 * π) ^ (j + 1)) ^
         Fintype.card (InfinitePlace K) * L j)
@@ -141,16 +150,14 @@ theorem prod_hermitianFrameMass_mul_le_of_mass_ratios {K : Type*} [Field K] [Num
     (∏ v : InfinitePlace K, hermitianFrameMass (v (δ : K)) (N ^ k) k r) * mass r *
         (N ^ k / (N ^ k - 1)) ^ (2 * Fintype.card (InfinitePlace K)) ≤
       (1 + (b ^ 9)⁻¹) * N ^ (k * Fintype.card (InfinitePlace K)) * mass k := by
-  have hD : 0 < rootDiscr K := by
-    rw [rootDiscr_def, Int.cast_abs]
-    exact rpow_pos_of_pos (abs_pos.mpr (by exact_mod_cast discr_ne_zero K)) _
+  have hD : 0 < rootDiscr K := zero_lt_one.trans_le (TauCeti.NumberField.one_le_rootDiscr K)
   obtain ⟨hlevel, hbudget⟩ := frameMass_log_error_le hx hb hbx hN hf hk
   have hv (v : InfinitePlace K) : 0 ≤ v (δ : K) := apply_nonneg v _
   rw [prod_hermitianFrameMass_mul_eq_of_mass_ratios hkr hv hD
     (TauCeti.NumberField.prod_different_generator_eq_rootDiscr_pow hδ) hratio, mul_assoc,
     ← pow_mul, mul_assoc (1 + (b ^ 9)⁻¹), mul_comm (1 + (b ^ 9)⁻¹)]
   exact mul_le_mul_of_nonneg_left
-    (eulerFactors_mul_levelCorrection_le hkr hlevel (zero_lt_one.trans_le hb) hL hbudget)
+    (eulerFactors_mul_levelCorrection_le hlevel (zero_lt_one.trans_le hb) hL hbudget)
     (mul_nonneg (by positivity) hmass)
 
 end TauCeti
