@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Polynomial
 public import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
+import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.FieldTheory.RealClosure.IVT
 
 /-!
@@ -125,7 +126,7 @@ theorem bestApproxError_antitone (f : C(Icc a b, ℝ)) :
 instance (a b : ℝ) (n : ℕ) : FiniteDimensional ℝ (polyDegLE a b n) := by
   have : Module.Finite ℝ (degreeLE ℝ n) := by
     rw [← degreeLT_succ_eq_degreeLE]
-    exact Module.Finite.equiv (degreeLTEquiv ℝ (n + 1)).symm
+    infer_instance
   exact Module.Finite.map _ _
 
 /-- The error `Eₙ(f)` is attained: some polynomial of degree at most `n` is a best uniform
