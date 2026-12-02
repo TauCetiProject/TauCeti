@@ -154,17 +154,13 @@ private theorem shortExact_map_bassTelescope {R : Type w} [Ring R]
   have hg : e.hom ≫ E.map S.g =
       ModuleCat.ofHom (toModule R ℕ t.pt (fun j ↦ (t.ι.app j).hom)) :=
     bassTelescope_map_g c f E e hι
-  -- The module telescope hides its objects, so transport along its object equations.
   refine ShortComplex.shortExact_of_iso
     (ShortComplex.isoMk (S₁ := ModuleCat.telescopeShortComplex H t) (S₂ := S.map E)
-      (eqToIso (ModuleCat.telescopeShortComplex_X₁ H t) ≪≫ e)
-      (eqToIso (ModuleCat.telescopeShortComplex_X₂ H t) ≪≫ e)
-      (eqToIso (ModuleCat.telescopeShortComplex_X₃ H t)) ?_ ?_)
+      e e (Iso.refl t.pt) ?_ ?_)
     (ModuleCat.shortExact_telescopeShortComplex H (isColimitOfPreserves E (colimit.isColimit F)))
-  · simpa [ModuleCat.telescopeShortComplex_f, Iso.trans_hom, eqToIso.hom]
-      using congrArg (eqToHom (ModuleCat.telescopeShortComplex_X₁ H t) ≫ ·) hf
-  · simpa [ModuleCat.telescopeShortComplex_g, Iso.trans_hom, eqToIso.hom]
-      using congrArg (eqToHom (ModuleCat.telescopeShortComplex_X₂ H t) ≫ ·) hg
+  · exact hf
+  · dsimp only [ShortComplex.map, ModuleCat.telescopeShortComplex, ShortComplex.mk]
+    rw [hg, Iso.refl_hom, Category.comp_id]
 
 /-- The telescope is a short exact presentation of the Bass module by coproducts of
 representables. -/
