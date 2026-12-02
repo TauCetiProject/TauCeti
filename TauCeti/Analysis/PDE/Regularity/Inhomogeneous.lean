@@ -88,6 +88,8 @@ All in the namespace `TauCeti.PDE`.
 * `exists_forall_energyFormH1_eq_setIntegral_and_sub_eq_neg_setIntegral_inner`: on an open set of
   finite measure, for the datum `f + ∂ᵢFⁱ` with `f ∈ Lʳ`, `r > 1` and `n (2 - r) < 2 r`,
   subtracting the weak solution `w ∈ H¹₀` of `-∂ᵢ(aⁱʲ ∂ⱼw) = f` leaves the divergence datum alone.
+* `min_sub_div_pos`: the smaller Morrey gain `min (2 - n/r) (1 - n/q)` is positive for
+  `0 ≤ n < 2r` and `n < q`.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg` and
   `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence`: the same for the datum
   `f + ∂ᵢFⁱ`, with error `K (ρ^(2 - n/r) ‖f‖_{Lʳ} + ρ^(1 - n/q) ‖F‖_{L^q}) / λ`, for the full
@@ -637,6 +639,17 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_divergence [Nonempty 
     ENNReal.toReal_nonneg hR hRK
 
 /-! ### A right-hand side `f + ∂ᵢFⁱ` -/
+
+/-- The smaller of the scaling exponents `2 - n/r` and `1 - n/q` is positive whenever
+`0 ≤ n < 2r` and `n < q`. These are the Morrey gains of a datum in `Lʳ` and of a divergence
+datum in `L^q` in dimension `n`, the exponents of `ρ` in the bounds of a solution on a ball of
+radius `ρ`. -/
+theorem min_sub_div_pos {n : ℝ} {r q : ℝ≥0} (hn : 0 ≤ n) (hrn : n < 2 * r) (hqn : n < q) :
+    0 < min (2 - n / r) (1 - n / q) := by
+  have hr0 : (0 : ℝ) < r := by linarith only [hrn, hn]
+  have hq0 : (0 : ℝ) < q := hn.trans_lt hqn
+  exact lt_min (sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn])))
+    (sub_pos.2 ((div_lt_one hq0).2 hqn))
 
 /-- **Splitting off a scalar datum.** Let `n ≥ 1` be the dimension and let `r > 1` with
 `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, the range in which `v ↦ ∫_Ω f v` is continuous on
