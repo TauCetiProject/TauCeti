@@ -458,8 +458,8 @@ theorem kerDZeroEquiv_apply_coe (z : (d R L M 0).ker) :
 
 /-- The `0`-cocycle corresponding to an invariant vector is constant with that value. -/
 @[simp]
-theorem _root_.LieModule.maxTrivSubmodule.kerDZeroEquiv_symm_apply
-    (m : LieModule.maxTrivSubmodule R L M) (x : Fin 0 → L) :
+theorem kerDZeroEquiv_symm_apply
+    (m : ↥(LieModule.maxTrivSubmodule R L M)) (x : Fin 0 → L) :
     ((kerDZeroEquiv R L M).symm m : L [⋀^Fin 0]→ₗ[R] M) x = (m : M) := by
   rw [Subsingleton.elim x ![]]
   rw [← kerDZeroEquiv_apply_coe, LinearEquiv.apply_symm_apply]

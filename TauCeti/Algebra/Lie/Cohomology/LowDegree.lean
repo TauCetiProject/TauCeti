@@ -84,8 +84,8 @@ theorem zeroCocycleEquiv_apply_coe (z : zeroCocycle R L M) :
 
 /-- The degree-zero cocycle corresponding to an invariant vector has that same vector. -/
 @[simp]
-theorem _root_.LieModule.maxTrivSubmodule.coe_zeroCocycleEquiv_symm_apply
-    (m : LieModule.maxTrivSubmodule R L M) :
+theorem coe_zeroCocycleEquiv_symm_apply
+    (m : ↥(LieModule.maxTrivSubmodule R L M)) :
     ((zeroCocycleEquiv R L M).symm m : M) = (m : M) := by
   rw [zeroCocycleEquiv, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
