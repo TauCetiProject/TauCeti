@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ComplementConjugacy
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Center
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.TensorPoints
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.Coalgebra.Comodule.Yoneda
@@ -37,8 +38,9 @@ Its hypotheses are supplied as follows.
 * The space `P` of primitive elements of the coordinate algebra of `N` is finite-dimensional,
   since `N` is the vector group of `P` and of finite type
   (`TauCeti.FiniteTypeCommHopfAlgCat.finite_skewPrimitive_unipotentRadicalCenter`).
-  The points `N(A)`, the linear maps `P →ₗ[k] A`, are then the scalar extensions `A ⊗[k] P*` of
-  the dual space `P*` (`TauCeti.Module.Dual.baseChangeLinearMapEquiv`).
+  The points `N(A)` are then the scalar extensions `A ⊗[k] P*` of the dual space `P*`
+  (`TauCeti.AdditiveGroup.tensorPointsMulEquiv`), and the linear maps `P →ₗ[k] A` they induce are
+  computed by the `A`-linear equivalence `TauCeti.Module.Dual.baseChangeLinearMapEquiv`.
 * Conjugation by `T` acts on these points by `A`-linear automorphisms, naturally in `A`; by the
   Yoneda lemma (`TauCeti.Comodule.ofNaturality`) this is the action of a comodule structure on
   `P*` over the coordinate algebra `k[X]` of `T`, so `T` acts on `N` through a representation.
@@ -83,44 +85,33 @@ unipotent radical, the additive characters of this vector group. -/
 private abbrev centerPrimitive : Submodule k (G ⧸ (centerIdeal G).toIdeal) :=
   Coalgebra.skewPrimitive k (1 : G ⧸ (centerIdeal G).toIdeal) 1
 
-/-- A point of the centre, read as the linear map on the primitive elements that it induces. -/
-private def restrictEquiv (A : Type u) [CommRing A] [Algebra k A] :
-    WithConv (G ⧸ (centerIdeal G).toIdeal →ₐ[k] A) ≃*
-      Multiplicative (centerPrimitive G →ₗ[k] A) :=
-  ((unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv (A := A)).trans
-    AdditiveGroup.pointsMulEquiv
-
-private theorem toAdd_restrictEquiv (A : Type u) [CommRing A] [Algebra k A]
-    (n : WithConv (G ⧸ (centerIdeal G).toIdeal →ₐ[k] A)) :
-    Multiplicative.toAdd (restrictEquiv G A n) =
-      n.ofConv.toLinearMap ∘ₗ (centerPrimitive G).subtype := by
-  ext p
-  simp only [restrictEquiv, MulEquiv.trans_apply, AdditiveGroup.toAdd_pointsMulEquiv_apply,
-    BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply, LinearMap.coe_comp,
-    Function.comp_apply, AlgHom.toLinearMap_apply, Submodule.coe_subtype]
-  exact congrArg n.ofConv (unipotentRadicalCenterVectorGroupEquiv_ι G p)
-
-/-- The point of the centre whose linear map on the primitive elements is `e_A x`. -/
-private def centerPoint (A : Type u) [CommRing A] [Algebra k A]
-    (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
-    WithConv (G ⧸ (centerIdeal G).toIdeal →ₐ[k] A) :=
-  (restrictEquiv G A).symm (.ofAdd (Module.Dual.baseChangeLinearMapEquiv x))
-
-private theorem restrictEquiv_centerPoint (A : Type u) [CommRing A] [Algebra k A]
-    (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
-    (centerPoint G A x).ofConv.toLinearMap ∘ₗ (centerPrimitive G).subtype =
-      Module.Dual.baseChangeLinearMapEquiv x := by
-  rw [← toAdd_restrictEquiv, centerPoint, MulEquiv.apply_symm_apply, toAdd_ofAdd]
-
-/-- A point of the centre is determined by its linear map on the primitive elements. -/
-private theorem eq_centerPoint_iff (A : Type u) [CommRing A] [Algebra k A]
+/-- A point `n` of the centre has tensor coordinates `x` exactly when the linear map it induces on
+the primitive elements is the one attached to `x`. -/
+private theorem eq_mapDomain_tensorPointsMulEquiv_iff (A : Type u) [CommRing A] [Algebra k A]
     (x : A ⊗[k] Module.Dual k (centerPrimitive G))
     (n : WithConv (G ⧸ (centerIdeal G).toIdeal →ₐ[k] A)) :
-    n = centerPoint G A x ↔
+    n = (unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv.symm
+        (AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A (.ofAdd x)) ↔
       n.ofConv.toLinearMap ∘ₗ (centerPrimitive G).subtype =
         Module.Dual.baseChangeLinearMapEquiv x := by
-  rw [centerPoint, MulEquiv.eq_symm_apply, ← toAdd_restrictEquiv,
-    ← Multiplicative.toAdd.apply_eq_iff_eq, toAdd_ofAdd]
+  have hx (p : centerPrimitive G) : (AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A
+      (.ofAdd x)).ofConv (SymmetricAlgebra.ι k _ p) = Module.Dual.baseChangeLinearMapEquiv x p := by
+    induction x using TensorProduct.inductionOn with
+    | tmul a φ => simp [Algebra.smul_def, mul_comm]
+    | add x y hx hy =>
+      simp only [AdditiveGroup.tensorPointsMulEquiv_apply_ι, map_add,
+        LinearMap.add_apply] at hx hy ⊢
+      rw [hx, hy]
+  have hn (p : centerPrimitive G) :
+      ((unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv n).ofConv
+        (SymmetricAlgebra.ι k _ p) = n.ofConv p := by
+    rw [BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply]
+    exact congrArg n.ofConv (unipotentRadicalCenterVectorGroupEquiv_ι G p)
+  rw [MulEquiv.eq_symm_apply]
+  refine ⟨fun h ↦ LinearMap.ext fun p ↦ ?_, fun h ↦ WithConv.ofConv_injective
+    (SymmetricAlgebra.algHom_ext (LinearMap.ext fun p ↦ ?_))⟩
+  · rw [← hx, ← h, hn, LinearMap.comp_apply, Submodule.subtype_apply, AlgHom.toLinearMap_apply]
+  · exact (hn p).trans ((LinearMap.congr_fun h p).trans (hx p).symm)
 
 /-- The identification of the scalar extensions of the dual of the primitive elements with the
 points of the centre inside the points of `G`. -/
@@ -128,8 +119,8 @@ private def centerPointsEquiv (A : Type u) [CommRing A] [Algebra k A] :
     Multiplicative (A ⊗[k] Module.Dual k (centerPrimitive G)) ≃*
       CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k G) (centerIdeal G)
         (CommAlgCat.of k A) :=
-  ((Module.Dual.baseChangeLinearMapEquiv).toAddEquiv.toMultiplicative.trans
-      (restrictEquiv G A).symm).trans
+  ((AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A).trans
+      (unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv.symm).trans
     (MonoidHom.ofInjective (CommHopfAlgCat.quotientPointsHom_injective
       (_root_.CommHopfAlgCat.of k G) (centerIdeal G) (CommAlgCat.of k A)))
 
@@ -137,12 +128,14 @@ private theorem coe_centerPointsEquiv (A : Type u) [CommRing A] [Algebra k A]
     (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
     (centerPointsEquiv G A (.ofAdd x) : WithConv (G →ₐ[k] A)) =
       BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (centerIdeal G).toIdeal)
-        (centerPoint G A x) :=
+        ((unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv.symm
+          (AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A (.ofAdd x))) :=
   WithConv.ofConv_injective (AlgHom.ext fun h ↦ by
-    -- By definition, the ambient point is the image of the quotient point `centerPoint G A x`.
+    -- By definition, the ambient point is the image of the quotient point with coordinates `x`.
     have hx : (centerPointsEquiv G A (.ofAdd x) : WithConv (G →ₐ[k] A)) =
         CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of k G) (centerIdeal G)
-          (CommAlgCat.of k A) (centerPoint G A x) := rfl
+          (CommAlgCat.of k A) ((unipotentRadicalCenterVectorGroupEquiv G).mapDomainMulEquiv.symm
+            (AdditiveGroup.tensorPointsMulEquiv (centerPrimitive G) A (.ofAdd x))) := rfl
     rw [hx, CommHopfAlgCat.quotientPointsHom_apply_apply, BialgHom.mapDomain_apply_apply,
       Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.mkₐ_eq_mk])
 
@@ -151,11 +144,9 @@ private theorem mapValue_centerPointsEquiv (A B : Type u) [CommRing A] [Algebra 
     [CommRing B] [Algebra k B] (φ : A →ₐ[k] B) (x : A ⊗[k] Module.Dual k (centerPrimitive G)) :
     AlgHom.mapValue φ (centerPointsEquiv G A (.ofAdd x) : WithConv (G →ₐ[k] A)) =
       centerPointsEquiv G B (.ofAdd (LinearMap.rTensor _ φ.toLinearMap x)) := by
-  rw [coe_centerPointsEquiv, coe_centerPointsEquiv, ← BialgHom.mapDomain_mapValue_apply]
-  congr 1
-  rw [eq_centerPoint_iff, AlgHom.baseChangeLinearMapEquiv_rTensor, ← restrictEquiv_centerPoint,
-    AlgHom.mapValue_apply,
-    ofConv_toConv, AlgHom.comp_toLinearMap, LinearMap.comp_assoc]
+  rw [coe_centerPointsEquiv, coe_centerPointsEquiv, BialgEquiv.mapDomainMulEquiv_symm_apply,
+    BialgEquiv.mapDomainMulEquiv_symm_apply, ← BialgHom.mapDomain_mapValue_apply,
+    ← BialgHom.mapDomain_mapValue_apply, AdditiveGroup.mapValue_tensorPointsMulEquiv]
 
 section Action
 
@@ -218,7 +209,8 @@ private theorem centerPointsEquiv_endOfPoint (A : Type u) [CommRing A] [Algebra 
     ← hN.mapDomain_conjPoints]
   congr 1
   symm
-  rw [eq_centerPoint_iff, baseChangeLinearMapEquiv_centerAction, ← restrictEquiv_centerPoint,
+  rw [eq_mapDomain_tensorPointsMulEquiv_iff, baseChangeLinearMapEquiv_centerAction,
+    ← (eq_mapDomain_tensorPointsMulEquiv_iff G A x _).mp rfl,
     unipotentRadicalCenterConjLinearAut_apply G hN]
 
 end Action
