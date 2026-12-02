@@ -265,6 +265,13 @@ include hψ in
 private theorem apply_symm_smul (h : H) (m : M) : ψ (φ.symm h • m) = B.ρ h (ψ m) := by
   rw [hψ, φ.apply_symm_apply]
 
+/-- An isomorphism `φS : T ≃* S` of subgroups that agrees with `φ` has inverse agreeing with
+`φ.symm`. -/
+private theorem coe_symm_apply_of_compatible {T : Subgroup G} {S : Subgroup H} {φS : T ≃* S}
+    (hφS : ∀ t : T, (φS t : H) = φ t) (s : S) : (φS.symm s : G) = φ.symm s := by
+  apply φ.injective
+  simpa using (hφS (φS.symm s)).symm
+
 section CompatiblePairDegree1
 
 /-- A `1`-cochain of `G` in `M`, read as a `1`-cochain of `H` in `B`. -/
@@ -354,11 +361,8 @@ theorem explicitH1AddEquivGroupCohomology_explicitRes1
       H1π_comp_map_apply]
     apply explicitH1AddEquivGroupCohomology_mk
     intro s
-    have hs (s : S) : (φS.symm s : G) = φ.symm s := by
-      apply φ.injective
-      simpa using (hφS (φS.symm s)).symm
     rw [TauCeti.groupCohomology.mapCocycles₁_apply]
-    simp [cocyclesMap1_apply, c, transport₁, hs]
+    simp [cocyclesMap1_apply, c, transport₁, coe_symm_apply_of_compatible φ hφS]
 
 end CompatiblePairDegree1
 
@@ -460,11 +464,8 @@ theorem explicitH2AddEquivGroupCohomology_explicitRes2
     rw [hmap]
     apply explicitH2AddEquivGroupCohomology_mk
     intro s
-    have hs (s : S) : (φS.symm s : G) = φ.symm s := by
-      apply φ.injective
-      simpa using (hφS (φS.symm s)).symm
     rw [TauCeti.groupCohomology.mapCocycles₂_apply]
-    simp [cocyclesMap2_apply, c, hs]
+    simp [cocyclesMap2_apply, c, coe_symm_apply_of_compatible φ hφS]
 
 end CompatiblePairDegree2
 
