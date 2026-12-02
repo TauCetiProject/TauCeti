@@ -17,7 +17,7 @@ using `QuadraticAlgebra.mem_unitary`; `omegaUnit_coe_inv` computes its inverse a
 If `2 ≠ 0` in the base ring,
 `isPrimitiveRoot_omega_neg_one_zero` and `isPrimitiveRoot_omega_neg_one_one` give its orders
 at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API.
-The same hypothesis gives `neg_one_ne_one` in any quadratic algebra.
+The same hypothesis transfers `NeZero (2)` to any quadratic algebra.
 -/
 
 public section
@@ -43,13 +43,9 @@ theorem omegaUnit_coe (b : R) : (omegaUnit b : QuadraticAlgebra R (-1) b) = ω :
 theorem omegaUnit_coe_inv (b : R) : (↑((omegaUnit b)⁻¹) : QuadraticAlgebra R (-1) b) = star ω := by
   rw [omegaUnit, Unitary.val_inv_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
 
-/-- If `2 ≠ 0` in `R`, then `-1` is not `1` in `QuadraticAlgebra R a b`. -/
-theorem neg_one_ne_one [NeZero (2 : R)] (a b : R) : (-1 : QuadraticAlgebra R a b) ≠ 1 := by
-  intro h
-  have hre : (-1 : R) = 1 := by
-    simpa only [re_neg, re_one] using congrArg re h
-  exact (IsPrimitiveRoot.neg_one_of_two_ne_zero (NeZero.ne (2 : R))).ne_one
-    (by decide) hre
+/-- Nonvanishing of `2` in the base ring implies nonvanishing in the quadratic algebra. -/
+instance [NeZero (2 : R)] (a b : R) : NeZero (2 : QuadraticAlgebra R a b) :=
+  ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = -1` has order four. -/
 theorem isPrimitiveRoot_omega_neg_one_zero [NeZero (2 : R)] :
@@ -65,7 +61,8 @@ theorem isPrimitiveRoot_omega_neg_one_zero [NeZero (2 : R)] :
       _ = 1 := by simp [hsq]
   have hnot : ¬w ^ 2 = 1 := by
     rw [hsq]
-    exact neg_one_ne_one (R := R) (-1) 0
+    exact (IsPrimitiveRoot.neg_one_of_two_ne_zero
+      (NeZero.ne (2 : QuadraticAlgebra R (-1) 0))).ne_one (by decide)
   exact orderOf_eq_prime_pow (p := 2) (n := 1) hnot hfour
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = ω - 1` has order six. -/
@@ -86,10 +83,7 @@ theorem isPrimitiveRoot_omega_neg_one_one [NeZero (2 : R)] :
     exact NeZero.ne (2 : R) (by rw [← one_add_one_eq_two, him, add_zero])
   have horder : orderOf (-w) = 3 := orderOf_eq_prime hnegcube hne
   have hprim : IsPrimitiveRoot (-w) 3 := IsPrimitiveRoot.iff_orderOf.mpr horder
-  have htwo : (2 : QuadraticAlgebra R (-1) 1) ≠ 0 := by
-    intro h
-    apply NeZero.ne (2 : R)
-    simpa using congrArg re h
+  have htwo : (2 : QuadraticAlgebra R (-1) 1) ≠ 0 := NeZero.ne (2 : QuadraticAlgebra R (-1) 1)
   simpa only [neg_neg] using hprim.neg_of_odd hodd htwo
 
 end TauCeti.QuadraticAlgebra
