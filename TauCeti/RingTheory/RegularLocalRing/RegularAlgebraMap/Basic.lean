@@ -213,9 +213,18 @@ def RingHom.RegularAlgebraMap {R : Type u} {S : Type v} [CommRing R] [CommRing S
     (f : R →+* S) : Prop :=
   @TauCeti.Excellence.RegularAlgebraMap R S _ _ f.toAlgebra
 
-/-- Ring homomorphism regularity is algebra regularity for the induced algebra structure. -/
-@[simp]
-theorem RingHom.RegularAlgebraMap_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+/-- Ring homomorphism regularity is algebra regularity for the induced algebra structure.
+This is not tagged `@[simp]`: for an arbitrary `f`, simplification should preserve the named
+predicate rather than introduce `f.toAlgebra`. The `algebraMap` case simplifies via
+`RingHom.regularAlgebraMap_algebraMap_iff`. -/
+theorem RingHom.regularAlgebraMap_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
     (f : R →+* S) :
     f.RegularAlgebraMap ↔ @TauCeti.Excellence.RegularAlgebraMap R S _ _ f.toAlgebra :=
   Iff.rfl
+
+/-- The regularity of `algebraMap R S` is regularity for the given `Algebra R S` structure. -/
+@[simp]
+theorem RingHom.regularAlgebraMap_algebraMap_iff {R : Type u} {S : Type v}
+    [CommRing R] [CommRing S] [Algebra R S] :
+    (algebraMap R S).RegularAlgebraMap ↔ TauCeti.Excellence.RegularAlgebraMap R S := by
+  rw [RingHom.RegularAlgebraMap, toAlgebra_algebraMap]

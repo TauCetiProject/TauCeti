@@ -58,7 +58,7 @@ theorem AffineSectionsRegular.iff_affineLocally (f : X ⟶ Y) :
 instance (priority := low) AffineSectionsRegular.of_smooth (f : X ⟶ Y) [Smooth f] :
     AffineSectionsRegular f where
   regularAlgebraMap_appLE {_} hU {_} hV e := by
-    rw [RingHom.RegularAlgebraMap_iff]
+    rw [RingHom.regularAlgebraMap_iff]
     let := (f.smooth_appLE hU hV e).toAlgebra
     infer_instance
 
@@ -66,7 +66,10 @@ instance (priority := low) AffineSectionsRegular.of_smooth (f : X ⟶ Y) [Smooth
 instance (priority := low) AffineSectionsRegular.flat (f : X ⟶ Y) [AffineSectionsRegular f] :
     Flat f := by
   have hle : affineLocally RingHom.RegularAlgebraMap ≤ affineLocally RingHom.Flat :=
-    affineLocally_le fun {_ _ _ _ φ} h ↦ (φ.RegularAlgebraMap_iff.mp h).flat
+    affineLocally_le fun {_ _ _ _ φ} h ↦ by
+      let := φ.toAlgebra
+      rw [← φ.algebraMap_toAlgebra, RingHom.regularAlgebraMap_algebraMap_iff] at h
+      exact h.flat
   rw [HasRingHomProperty.eq_affineLocally @Flat]
   exact hle _ ((AffineSectionsRegular.iff_affineLocally f).mp inferInstance)
 
@@ -88,7 +91,7 @@ example (k : Type u) [Field k] :
   have e : (⊤ : X.Opens) ≤ f ⁻¹ᵁ ⊤ := le_rfl
   let := (f.appLE ⊤ ⊤ e).hom.toAlgebra
   have hreg : Excellence.RegularAlgebraMap Γ(Y, ⊤) Γ(X, ⊤) :=
-    (RingHom.RegularAlgebraMap_iff _).mp
+    (RingHom.regularAlgebraMap_iff _).mp
       (h.regularAlgebraMap_appLE (isAffineOpen_top Y) (isAffineOpen_top X) e)
   have hgeo := (Excellence.regularAlgebraMap_iff_geometricallyRegular _ _).mp hreg
   have : IsRegularRing Γ(X, ⊤) := hgeo.isRegularRing _
