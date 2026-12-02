@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.RealLine
+public import TauCeti.Topology.Maps.Proper.Basic
 import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Geometry.Manifold.DeRham.Euclidean
@@ -103,8 +104,7 @@ private theorem mpullback_prodMk_left_eq_zero {α : SmoothForm (𝓘(ℝ).prod I
     (ha : ∀ x : N, α.val (a, x) = 0) :
     SmoothForm.mpullback (fun x : N ↦ (a, x)) (contMDiff_const.prodMk contMDiff_id) α = 0 := by
   ext x v
-  rw [SmoothForm.coe_mpullback, mpullback_apply, ha]
-  rfl
+  simp [SmoothForm.coe_mpullback, mpullback_apply, ha]
 
 /-- A compactly supported one-form on `ℝ × N` is supported in `[-R, R] × N` for some `R`. -/
 private theorem exists_forall_lt_abs_imp_eq_zero {α : SmoothForm (𝓘(ℝ).prod I) (ℝ × N) ℝ 1}
@@ -125,9 +125,7 @@ private theorem apply_eq_of_mextDeriv_eq_zero [PreconnectedSpace N] {f : ℝ × 
   refine (hf.mdifferentiable (by simp)).mdifferentiableOn.apply_eq_of_mfderiv_eq_zero
     (hs.prod isOpen_univ) (hs'.prod isPreconnected_univ) (fun w hw ↦ ?_) ⟨hy, trivial⟩
     ⟨hz, trivial⟩
-  ext v
-  rw [← mextDeriv_ofFunction_apply, hR w (hsR _ hw.1)]
-  rfl
+  exact mextDeriv_ofFunction_apply_eq_zero_iff.mp (hR w (hsR _ hw.1))
 
 /-- Along the line `r ↦ (r, x₀)`, a primitive `f` of a one-form `α` on `ℝ × N` changes as a
 primitive `G` of the pullback of `α` to the line does, by the fundamental theorem of calculus. -/
@@ -169,25 +167,6 @@ private theorem mem_exactForms_of_forall_lt_abs_imp_eq_zero
     deRhamCohomology.map_mk _ hj, hzero, map_zero, map_zero, deRhamCohomology.mk_eq_zero_iff]
     at hclass
   exact hclass
-
-/-- A smooth `0`-form on `ℝ × N`, `N` compact, equal to a constant `c` outside `[-R, R] × N`
-differs from `c` by a compactly supported form, so its differential is compactly supported exact. -/
-private theorem mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const [CompactSpace N]
-    (g : SmoothForm (𝓘(ℝ).prod I) (ℝ × N) ℝ 0) {R c : ℝ}
-    (hg : ∀ y : ℝ × N, R < |y.1| → g.val y 0 = c) :
-    mextDerivₗ (𝓘(ℝ).prod I) 0 g ∈ exactCompactlySupportedForms (𝓘(ℝ).prod I) (ℝ × N) 1 := by
-  let κ := (closedFormsZeroEquiv (𝓘(ℝ).prod I) (ℝ × N)).symm (LocallyConstant.const _ c)
-  rw [exactCompactlySupportedForms_succ]
-  refine Submodule.mem_map.mpr ⟨g - κ.val, ?_, ?_⟩
-  · rw [mem_compactlySupportedForms]
-    refine ((isCompact_Icc (a := -R) (b := R)).prod isCompact_univ).of_isClosed_subset
-      (isClosed_tsupport _) (closure_minimal (fun y hy ↦ ?_) (isClosed_Icc.prod isClosed_univ))
-    refine ⟨abs_le.mp (not_lt.mp fun hyR ↦ RoughForm.mem_support_iff.mp hy ?_), trivial⟩
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    have hβ : (g - κ.val).val y 0 = g.val y 0 - c := by simp [κ]
-    rw [Subsingleton.elim v 0, hβ, hg y hyR, sub_self, ContinuousAlternatingMap.coe_zero,
-      Pi.zero_apply]
-  · rw [map_sub, (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).mp κ.property, sub_zero]
 
 variable [CompactSpace N] [PreconnectedSpace N]
 
@@ -243,7 +222,9 @@ theorem mem_exactCompactlySupportedForms_of_mpullback_prodMk
         (show y.1 < -R by linarith) (show -a < -R by linarith)
   -- Subtracting the common constant from `g` gives a compactly supported primitive.
   rw [← hg]
-  exact mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const g hconst
+  exact mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const _
+    ((isCompact_Icc (a := -R) (b := R)).prod isCompact_univ) (isClosed_Icc.prod isClosed_univ)
+    fun y hy ↦ hconst y (not_le.mp fun h ↦ hy ⟨abs_le.mp h, trivial⟩)
 
 namespace compactlySupportedDeRhamCohomology
 
@@ -254,8 +235,7 @@ variable [T1Space N]
 theorem injective_map_prodMk (x₀ : N) :
     Function.Injective (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
       (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-        (Prod.mk_left_injective x₀) (isClosedMap_prodMk_right x₀)) 1) := by
+      (isProperMap_prodMk_right x₀) 1) := by
   refine (injective_iff_map_eq_zero _).mpr fun c hc ↦ ?_
   obtain ⟨α, rfl⟩ := mk_surjective _ 1 c
   rw [map_mk, mk_eq_zero_iff, compactlySupportedClosedForms.coe_mpullback] at hc
@@ -270,8 +250,7 @@ theorem map_prodMk_map_fst [IsManifold I 2 N] (x₀ : N) {k : ℕ}
     (c : compactlySupportedDeRhamCohomology 𝓘(ℝ) ℝ k) :
     map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-          (Prod.mk_left_injective x₀) (isClosedMap_prodMk_right x₀)) k
+        (isProperMap_prodMk_right x₀) k
       (map (I := 𝓘(ℝ).prod I) (I' := 𝓘(ℝ)) (Prod.fst : ℝ × N → ℝ) contMDiff_fst
         isProperMap_fst_of_compactSpace k c) = c := by
   rw [← LinearMap.comp_apply, ← map_comp]
@@ -287,8 +266,7 @@ theorem map_fst_map_prodMk (x₀ : N)
         isProperMap_fst_of_compactSpace 1
       (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-          (Prod.mk_left_injective x₀) (isClosedMap_prodMk_right x₀)) 1 c) = c :=
+        (isProperMap_prodMk_right x₀) 1 c) = c :=
   injective_map_prodMk x₀ (map_prodMk_map_fst x₀ _)
 
 /-- **`H¹_c` of a cylinder is `H¹_c` of the line.** For a compact connected manifold `N` and
@@ -296,8 +274,7 @@ theorem map_fst_map_prodMk (x₀ : N)
 theorem bijective_map_prodMk (x₀ : N) :
     Function.Bijective (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
       (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-        (Prod.mk_left_injective x₀) (isClosedMap_prodMk_right x₀)) 1) :=
+      (isProperMap_prodMk_right x₀) 1) :=
   ⟨injective_map_prodMk x₀, fun c ↦ ⟨_, map_prodMk_map_fst x₀ c⟩⟩
 
 /-- **`H¹_c` of a cylinder is `H¹_c` of the line.** For a compact connected nonempty manifold `N`,
@@ -307,8 +284,7 @@ theorem bijective_map_fst [Nonempty N] :
       isProperMap_fst_of_compactSpace 1) := by
   obtain ⟨x₀⟩ := ‹Nonempty N›
   exact ⟨fun c d h ↦ by simpa using congrArg (map _ (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-        (Prod.mk_left_injective x₀) (isClosedMap_prodMk_right x₀)) 1) h,
+      (isProperMap_prodMk_right x₀) 1) h,
     fun c ↦ ⟨_, map_fst_map_prodMk x₀ c⟩⟩
 
 /-- Pullback along a line of the cylinder `ℝ × N` does not depend on the line: on `H¹_c(ℝ × N)`
@@ -316,11 +292,9 @@ both are inverse to pullback along the projection. -/
 theorem map_prodMk_eq_map_prodMk (x₀ x₁ : N) :
     map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-          (Prod.mk_left_injective x₀) (isClosedMap_prodMk_right x₀)) 1 =
+        (isProperMap_prodMk_right x₀) 1 =
       map (fun r : ℝ ↦ (r, x₁)) (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-          (Prod.mk_left_injective x₁) (isClosedMap_prodMk_right x₁)) 1 := by
+        (isProperMap_prodMk_right x₁) 1 := by
   refine LinearMap.ext fun c ↦ ?_
   conv_lhs => rw [← map_fst_map_prodMk x₁ c]
   exact map_prodMk_map_fst x₀ _
@@ -340,6 +314,9 @@ theorem mk_eq_zero_iff_integral_eq_zero
         (compactlySupportedClosedForms.mpullback _ _ _ 1 α).property).1)]
   simp only [compactlySupportedClosedForms.coe_mpullback, SmoothForm.coe_mpullback,
     mpullback_apply, mfderiv_prod_left]
+  -- `ContinuousLinearMap.inl ℝ (TangentSpace 𝓘(ℝ) t) (TangentSpace I x₀) 1` is `(1, 0)` by
+  -- definition; `inl_apply` cannot rewrite it, since the tangent spaces are type synonyms of the
+  -- model spaces `ℝ` and `E`.
   rfl
 
 end compactlySupportedDeRhamCohomology

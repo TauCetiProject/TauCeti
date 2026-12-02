@@ -45,10 +45,11 @@ This example separates the two fluxes of a compactly supported symplectic isotop
   and it vanishes exactly when `∫ g = 0`
   (`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`).
 
-The same identification computes the compactly supported flux of every compactly supported
-area-preserving isotopy of the cylinder, not only of a shear: it vanishes exactly when the flux
-form integrates to zero along one line `r ↦ (r, θ₀)`
-(`TauCeti.compactFlux_eq_zero_iff_integral_fluxForm_eq_zero`).
+The same identification decides when the compactly supported flux of a diffeotopy of the
+cylinder vanishes, not only for a shear, provided its final map preserves `dr ∧ dθ` and its flux
+form is compactly supported: the compactly supported flux vanishes exactly when the flux form
+integrates to zero along one line `r ↦ (r, θ₀)`
+(`TauCeti.compactFlux_cylinderAreaClosedForm_eq_zero_iff_integral_fluxForm_eq_zero`).
 
 In particular, for `g(r) = -f(r - R)` with `∫ f = 1`, the compactly supported flux is nonzero and
 does not depend on `R`, although the band carrying the isotopy moves off to infinity as `R` grows.
@@ -90,8 +91,9 @@ identity is continuous at the identity
 * `TauCeti.compactFlux_cylinderShearDiffeotopy_eq_iff`,
   `TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`: the compactly supported flux is
   determined by `∫ g`, and vanishes exactly when `∫ g = 0`.
-* `TauCeti.compactFlux_eq_zero_iff_integral_fluxForm_eq_zero`: the compactly supported flux of a
-  compactly supported isotopy vanishes exactly when its flux form integrates to zero along a line.
+* `TauCeti.compactFlux_cylinderAreaClosedForm_eq_zero_iff_integral_fluxForm_eq_zero`: the
+  compactly supported flux of a diffeotopy vanishes exactly when its flux form integrates to zero
+  along a line.
 * `TauCeti.compactFlux_cylinderAreaClosedForm_eq_zero_of_final_eq_refl`: compactly supported
   diffeotopies ending at the identity have zero compactly supported flux.
 * `TauCeti.compactFluxGroup_cylinderAreaClosedForm_eq_bot`,
@@ -263,15 +265,16 @@ theorem compactFlux_cylinderShearDiffeotopy_eq_zero_iff (hgc : HasCompactSupport
       Manifold.Orientation.real).injective,
     compactlySupportedDeRhamCohomology.integral_mk_funSMulₗ_realLineCoordForm hgc]
 
-/-! ### The compactly supported flux as a line integral -/
+/-! ### Vanishing of the compactly supported flux by a line integral -/
 
-/-- **The compactly supported flux of the cylinder is a line integral.** A diffeotopy of the
-cylinder whose final map preserves `dr ∧ dθ` and whose flux form is compactly supported has zero
-compactly supported flux exactly when its flux form integrates to zero along one line
-`r ↦ (r, θ₀)`. This is the identification `H¹_c(ℝ × AddCircle p) ≅ H¹_c(ℝ) ≅ ℝ` by integration
-at a fixed angle (`TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero`);
-for a shear it is `TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`. -/
-theorem compactFlux_eq_zero_iff_integral_fluxForm_eq_zero
+/-- **Vanishing of the compactly supported flux of the cylinder by a line integral.** A
+diffeotopy of the cylinder whose final map preserves `dr ∧ dθ` and whose flux form is compactly
+supported has zero compactly supported flux exactly when its flux form integrates to zero along
+one line `r ↦ (r, θ₀)`. This is the identification `H¹_c(ℝ × AddCircle p) ≅ H¹_c(ℝ) ≅ ℝ` by
+integration at a fixed angle
+(`TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero`); for a shear it is
+`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`. -/
+theorem compactFlux_cylinderAreaClosedForm_eq_zero_iff_integral_fluxForm_eq_zero
     (Φ : Diffeotopy (𝓘(ℝ).prod 𝓘(ℝ)) ∞ (ℝ × AddCircle p))
     (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer (cylinderAreaClosedForm p).val)
     (hc : Φ.fluxForm (cylinderAreaClosedForm p).val ∈
