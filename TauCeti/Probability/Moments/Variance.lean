@@ -128,10 +128,9 @@ theorem evariance_eq_eLpNorm_edist_integral_sq {Ω : Type*} [MeasurableSpace Ω]
     {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
     evariance X μ = eLpNorm (fun ω ↦ edist (∫ x, X x ∂μ) (X ω)) 2 μ ^ 2 := by
   rw [hX.evariance_eq_eLpNorm_sub_integral_sq]
-  congr 1
-  apply eLpNorm_congr_eNorm_ae (hX.sub aestronglyMeasurable_const)
-    (aemeasurable_const.edist hX.aemeasurable).aestronglyMeasurable
-  exact .of_forall fun x ↦ by rw [eNorm_eq_self, edist_comm, eDist_eq_eNorm_sub]; rfl
+  simp_rw [edist_comm (∫ x, X x ∂μ), eDist_eq_eNorm_sub]
+  exact congrArg (· ^ 2) (eLpNorm_eNorm (fun ω ↦ X ω - ∫ x, X x ∂μ)
+    (hX.sub (aestronglyMeasurable_const (b := ∫ x, X x ∂μ)))).symm
 
 end MeasureTheory.AEStronglyMeasurable
 

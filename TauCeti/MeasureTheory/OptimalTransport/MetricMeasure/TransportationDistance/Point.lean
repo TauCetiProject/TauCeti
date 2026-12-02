@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Normed.Affine.Isometry
 /-!
 # Sturm distance to a point
 
-A measure-preserving map that moves each point at least twice as far as its distance to a
-center gives a matching lower bound for the cost of gluing the center to a singleton.
+For a probability law and `1 ≤ p`, a measure-preserving map that moves almost every
+point at least twice as far as its
+distance to a center gives a matching lower bound for the cost of gluing the center to a singleton.
 Point reflection in a real normed affine space realizes this displacement exactly.
 
 See K.-T. Sturm, *On the geometry of metric measure spaces I*, Lemma 3.5(i), for the
@@ -26,12 +27,14 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- If a measure-preserving self-map moves every point at least twice its distance from
-`c`, the Sturm distance to a singleton equals the extended Lᵖ seminorm about `c`. -/
-theorem sturmEDist_dirac_unit_of_measurePreserving {X : Type*} [PseudoEMetricSpace X]
+/-- For a probability law and `1 ≤ p`, if a measure-preserving self-map moves almost every point
+at least twice its distance from `c`, the Sturm distance to a singleton is the Lᵖ seminorm about
+`c`. -/
+theorem sturmEDist_dirac_unit_of_measurePreserving_of_two_mul_edist_le {X : Type*}
+    [PseudoEMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
     {p : ℝ≥0∞} (hp : 1 ≤ p) {c : X} {R : X → X} (hR : MeasurePreserving R μ μ)
-    (hRdist : ∀ x, 2 * edist c x ≤ edist (R x) x) :
+    (hRdist : ∀ᵐ x ∂μ, 2 * edist c x ≤ edist (R x) x) :
     sturmEDist p μ (dirac ()) = eLpNorm (fun x ↦ edist c x) p μ := by
   apply le_antisymm
   · simpa using sturmEDist_le_eLpNorm_add_eLpNorm hp c () μ (dirac ())
@@ -49,22 +52,23 @@ theorem sturmEDist_dirac_unit_of_measurePreserving {X : Type*} [PseudoEMetricSpa
   calc
     2 * eLpNorm d p μ = eLpNorm (fun x ↦ 2 * d x) p μ := (eLpNorm_const_mul_ennreal hd).symm
     _ ≤ eLpNorm (g + g ∘ R) p μ := by
-      apply eLpNorm_mono_eNorm (hd.aemeasurable.const_mul (2 : ℝ≥0∞)).aestronglyMeasurable
-      intro x
+      apply eLpNorm_mono_eNorm_ae (hd.aemeasurable.const_mul (2 : ℝ≥0∞)).aestronglyMeasurable
+      filter_upwards [hRdist] with x hx
       simpa only [eNorm_eq_self, Pi.add_apply, Function.comp_apply, d, g, add_comm] using
-        (hRdist x).trans (hf.edist_right_le () (R x) x)
+        hx.trans (hf.edist_right_le () (R x) x)
     _ ≤ eLpNorm g p μ + eLpNorm (g ∘ R) p μ := eLpNorm_add_le hp
     _ = 2 * eLpNorm g p μ := by rw [hnorm, two_mul]
 
-/-- Point reflection preserves the centered Lᵖ formula for any probability law invariant
-under this reflection in a real normed affine space. -/
+/-- For `1 ≤ p`, if point reflection preserves a probability law in a real normed affine space,
+its Sturm distance to a singleton equals the extended Lᵖ seminorm of distance to the center. -/
 theorem sturmEDist_dirac_unit_of_measurePreserving_reflection {V X : Type*}
     [SeminormedAddCommGroup V] [NormedSpace ℝ V] [PseudoMetricSpace X] [NormedAddTorsor V X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
     {p : ℝ≥0∞} (hp : 1 ≤ p) {c : X}
     (hR : MeasurePreserving (AffineIsometryEquiv.pointReflection ℝ c) μ μ) :
     sturmEDist p μ (dirac ()) = eLpNorm (fun x ↦ edist c x) p μ := by
-  apply sturmEDist_dirac_unit_of_measurePreserving hp hR
+  apply sturmEDist_dirac_unit_of_measurePreserving_of_two_mul_edist_le hp hR
+  apply Filter.Eventually.of_forall
   intro x
   rw [edist_dist, edist_dist, AffineIsometryEquiv.dist_pointReflection_self_real,
     ENNReal.ofReal_mul (by norm_num)]

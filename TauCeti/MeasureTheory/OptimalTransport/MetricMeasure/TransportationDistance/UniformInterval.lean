@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance.Point
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
-public import TauCeti.Probability.Distributions.Uniform.Basic
+public import TauCeti.Probability.Distributions.Uniform.Moments
 import TauCeti.Probability.Distributions.Uniform.Affine
 
 /-!
@@ -33,9 +33,9 @@ theorem sturmEDist_two_uniformMeasure_dirac_unit {a b : ℝ} (hab : a < b) :
   have hR := measurePreserving_reflection_uniformMeasure a b
   have hreflect (c : ℝ) : ⇑(AffineIsometryEquiv.pointReflection ℝ c) = fun x ↦ 2 * c - x := by
     funext x
-    change Equiv.pointReflection c x = _
-    rw [Equiv.pointReflection_eq_subLeft]
-    simp [two_mul]
+    rw [AffineIsometryEquiv.pointReflection_apply]
+    simp only [vsub_eq_sub, vadd_eq_add]
+    ring
   rw [sturmEDist_dirac_unit_of_measurePreserving_reflection (c := (a + b) / 2) (by norm_num)
     (by simpa only [hreflect, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hR),
     ← eLpNorm_edist_midpoint_two_uniformMeasure_sq hab.le, ← ENNReal.rpow_natCast_mul]
@@ -49,13 +49,12 @@ probability is the square root of one twelfth. -/
 
 /-- The canonical probability measure on the metric space $[0,1]$ is at L² Sturm distance
 $1/\sqrt{12}$ from the one-point probability space. -/
-theorem sturmEDist_two_volume_unitInterval_dirac_unit :
+@[simp] theorem sturmEDist_two_volume_unitInterval_dirac_unit :
     sturmEDist 2 (volume : Measure unitInterval) (dirac ()) =
       (1 / 12 : ENNReal) ^ (1 / 2 : ℝ) := by
   have hm : (volume : Measure unitInterval).map Subtype.val = uniformMeasure 0 1 := by
-    rw [unitInterval.measurePreserving_subtypeVal.map_eq, uniformMeasure_eq_smul,
+    rw [unitInterval.measurePreserving_subtypeVal.map_eq, uniformMeasure_zero_one_eq_restrict_Ioc,
       restrict_Ioc_eq_restrict_Icc]
-    norm_num
   rw [← sturmEDist_map_left (T := (Subtype.val : unitInterval → ℝ))
     (by norm_num : 1 ≤ (2 : ENNReal))
     isometry_subtypeVal measurable_subtypeVal.aemeasurable, hm]

@@ -14,7 +14,6 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -475,17 +474,6 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
   push_cast
   field_simp
 
-/-- The squared centered L² seminorm of a uniform interval is its variance. -/
-theorem eLpNorm_edist_midpoint_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤ b) :
-    eLpNorm (fun x : ℝ ↦ edist ((a + b) / 2) x) 2 (uniformMeasure a b) ^ 2 =
-      ENNReal.ofReal ((b - a) ^ 2 / 12) := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp [uniformMeasure_eq_zero_of_le]
-  have hv := variance_id_uniformMeasure hab.le
-  have hlp : MemLp id 2 (uniformMeasure a b) :=
-    memLp_two_of_variance_ne_zero aestronglyMeasurable_id (by rw [hv]; positivity)
-  rw [← hv, ofReal_variance hlp, aestronglyMeasurable_id.evariance_eq_eLpNorm_edist_integral_sq]
-  simp only [id_eq, integral_id_uniformMeasure hab]
 
 end Probability
 
@@ -568,18 +556,22 @@ private theorem preimage_affine_Ioc {a b : ℝ} (hab : a < b) :
   · rintro ⟨h1, h2⟩
     exact ⟨by nlinarith, by nlinarith⟩
 
+/-- The standard uniform law is Lebesgue measure restricted to the unit interval. -/
+theorem uniformMeasure_zero_one_eq_restrict_Ioc :
+    uniformMeasure 0 1 = volume.restrict (Set.Ioc (0 : ℝ) 1) := by
+  rw [uniformMeasure_eq_smul]
+  norm_num
+
 /-- **Every uniform law is an affine image of the standard one.** -/
 theorem map_uniformMeasure_affine {a b : ℝ} (hab : a < b) :
     (uniformMeasure 0 1).map (fun x => a + (b - a) * x) = uniformMeasure a b := by
   have hba : (0 : ℝ) < b - a := sub_pos.mpr hab
   have hmeas : Measurable (fun x : ℝ => a + (b - a) * x) := by fun_prop
-  have h01 : uniformMeasure 0 1 = volume.restrict (Set.Ioc (0 : ℝ) 1) := by
-    rw [uniformMeasure_eq_smul]; norm_num
   have hmap : Measure.map (fun x : ℝ => a + (b - a) * x) volume =
       ENNReal.ofReal |b - a|⁻¹ • volume := by
     simpa only [add_comm, abs_inv] using map_volume_mul_add (ne_of_gt hba) a
-  rw [h01, ← preimage_affine_Ioc hab, ← Measure.restrict_map hmeas measurableSet_Ioc,
-    hmap, abs_of_pos hba, Measure.restrict_smul,
+  rw [uniformMeasure_zero_one_eq_restrict_Ioc, ← preimage_affine_Ioc hab,
+    ← Measure.restrict_map hmeas measurableSet_Ioc, hmap, abs_of_pos hba, Measure.restrict_smul,
     uniformMeasure_eq_smul, ENNReal.ofReal_inv_of_pos hba]
 
 /-! ### Measurability in the endpoints -/
