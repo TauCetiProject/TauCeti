@@ -195,8 +195,7 @@ private theorem localHomologyIsoVia_eq (ω : Orientation ℝ F (Fin (n + 1)))
     ext x
     simp [g]
   have hω : ω.map _ L'.toLinearEquiv = (ω.map _ L.toLinearEquiv).map _ g.toLinearEquiv := by
-    rw [hL, ← Orientation.map_trans]
-    rfl
+    rw [hL, ← Orientation.map_trans, ContinuousLinearEquiv.trans_toLinearEquiv]
   ext : 1
   simp only [localHomologyIsoVia, Iso.trans_hom, TopPair.singularHomologyMapIso_hom]
   rw [hω, hL, ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom,
@@ -309,11 +308,11 @@ private theorem localOrientation_euclideanSpace
       simp
     rw [hrefl, Orientation.map_refl, Equiv.refl_apply]
   apply Subtype.ext
-  rw [← localHomologyIso_inv_one, localHomologyIso_eq _ ω hE (ContinuousLinearEquiv.refl ℝ _), hω,
-    ContinuousLinearEquiv.complZeroPairIso_refl,
-    OpenPartialHomeomorph.coe_localOrientationOfOrientedChart, Iso.trans_inv,
-    TopPair.singularHomologyMapIso_inv, Iso.refl_inv, TopPair.singularHomologyMap_id,
-    Category.comp_id]
+  -- Read the local orientation through the identity of the model, whose map of pairs is the
+  -- identity.
+  rw [← localHomologyIso_inv_one, localHomologyIso_eq _ ω hE (ContinuousLinearEquiv.refl ℝ _), hω]
+  simp [ContinuousLinearEquiv.complZeroPairIso_refl,
+    OpenPartialHomeomorph.coe_localOrientationOfOrientedChart]
 
 /-- **Naturality of the selected local orientations.** A continuous linear equivalence
 `f : F ≃L[ℝ] G` carries the local orientation selected by `ω` to the local orientation selected by
