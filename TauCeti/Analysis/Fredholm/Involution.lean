@@ -31,6 +31,10 @@ Theorem C.1.10.
 * `ContinuousLinearMap.isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one`: an operator
   commuting with the involutions is Fredholm exactly when its restrictions to the `1`- and
   `-1`-eigenspaces are.
+* `ContinuousLinearMap.IsFredholm.restrictEigenspace_one` and
+  `ContinuousLinearMap.IsFredholm.restrictEigenspace_neg_one`: these restrictions of a Fredholm
+  operator are Fredholm, and `ContinuousLinearMap.IsFredholm.finiteDimensional_restrictEigenspace`:
+  they have finite-dimensional kernels and cokernels.
 * `ContinuousLinearMap.isFredholm_iff_isFredholm_restrictEigenspace`: Fredholmness is detected on
   the `1`-eigenspaces.
 -/
@@ -55,6 +59,36 @@ theorem isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T : X →L
       IsFredholm (T.restrictEigenspace hT 1) ∧ IsFredholm (T.restrictEigenspace hT (-1)) := by
   rw [isFredholm_iff_of_comp_eq _ _ (equivEigenspaceProd_comp T hσX hσY hT),
     isFredholm_prodMap_iff]
+
+/-- The restriction to the `1`-eigenspaces of a Fredholm operator commuting with the involutions
+`σ` is Fredholm. -/
+theorem IsFredholm.restrictEigenspace_one {T : X →L[𝕜] Y} (hTF : IsFredholm T)
+    (hσX : Function.Involutive σX) (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T) :
+    IsFredholm (T.restrictEigenspace hT 1) :=
+  ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one T hσX hσY hT).1 hTF).1
+
+/-- The restriction to the `-1`-eigenspaces of a Fredholm operator commuting with the involutions
+`σ` is Fredholm. -/
+theorem IsFredholm.restrictEigenspace_neg_one {T : X →L[𝕜] Y} (hTF : IsFredholm T)
+    (hσX : Function.Involutive σX) (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T) :
+    IsFredholm (T.restrictEigenspace hT (-1)) :=
+  ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one T hσX hσY hT).1 hTF).2
+
+/-- The restrictions to the `1`- and `-1`-eigenspaces of a Fredholm operator commuting with the
+involutions `σ` have finite-dimensional kernels and cokernels, as the instances on determinant
+lines of the restrictions require. -/
+theorem IsFredholm.finiteDimensional_restrictEigenspace {T : X →L[𝕜] Y} (hTF : IsFredholm T)
+    (hσX : Function.Involutive σX) (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T) :
+    FiniteDimensional 𝕜 (T.restrictEigenspace hT 1).ker ∧
+      FiniteDimensional 𝕜 (T.restrictEigenspace hT (-1)).ker ∧
+      FiniteDimensional 𝕜
+        (Module.End.eigenspace (σY : Module.End 𝕜 Y) 1 ⧸ (T.restrictEigenspace hT 1).range) ∧
+      FiniteDimensional 𝕜
+        (Module.End.eigenspace (σY : Module.End 𝕜 Y) (-1) ⧸ (T.restrictEigenspace hT (-1)).range) :=
+  ⟨(hTF.restrictEigenspace_one hσX hσY hT).finite_ker,
+    (hTF.restrictEigenspace_neg_one hσX hσY hT).finite_ker,
+    (hTF.restrictEigenspace_one hσX hσY hT).finite_coker,
+    (hTF.restrictEigenspace_neg_one hσX hσY hT).finite_coker⟩
 
 /-- An operator commuting with the involutions `σ` and the anticommuting maps `J` is Fredholm if
 and only if its restriction to the `1`-eigenspaces is. -/
