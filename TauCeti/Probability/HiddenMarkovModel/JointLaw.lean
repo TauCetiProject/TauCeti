@@ -19,6 +19,9 @@ hidden state and then emits from that new state. The resulting infinite trajecto
 the hidden Markov chain. At every finite horizon its joint prefix law is the hidden-prefix
 marginal composed with the independent product of the emission rows.
 
+The pair kernel and cylinder computations are adapted from the formalization on the
+[HMM research branch](https://github.com/seshat1789/TauCeti/tree/e947561223afac1932fb142b7758d5cc6fc31191/research/hmm-pair-trajectory).
+
 ## References
 
 * R. van Handel, *Hidden Markov Models*, lecture notes (2008), Definition 1.6 and Lemma 1.8.
@@ -37,15 +40,50 @@ variable {S Y : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonCla
 def emitKernel : Kernel S Y :=
   Kernel.ofFunOfCountable fun s ↦ M.ref.withDensity (fun y ↦ (M.dens s y : ℝ≥0∞))
 
+@[simp] theorem emitKernel_apply (s : S) :
+    M.emitKernel s = M.ref.withDensity (fun y ↦ (M.dens s y : ℝ≥0∞)) := by rfl
+
 instance : IsMarkovKernel M.emitKernel :=
   ⟨fun s ↦ ⟨by
-    change M.ref.withDensity _ univ = 1
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, M.lintegral_dens]⟩⟩
+    rw [emitKernel_apply, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+      M.lintegral_dens]⟩⟩
 
 /-- The Markov transition kernel of the hidden states. -/
 def transKernel : Kernel S S := Kernel.ofPMF M.trans
 
 instance : IsMarkovKernel M.transKernel := by unfold transKernel; infer_instance
+
+@[simp] theorem transKernel_apply (s : S) : M.transKernel s = (M.trans s).toMeasure :=
+  Kernel.ofPMF_apply _ _
+
+@[simp↓] theorem transKernel_apply_singleton (s t : S) : M.transKernel s {t} = M.trans s t :=
+  Kernel.ofPMF_apply_singleton _ _ _
+
+section Constructors
+variable (init : PMF S) (trans : S → PMF S)
+
+@[simp] theorem emitKernel_ofPMF [DiscreteMeasurableSpace Y] (emit : S → PMF Y) :
+    (ofPMF init trans emit).emitKernel = Kernel.ofPMF emit :=
+  Kernel.ext fun s ↦ by rw [emitKernel_apply, Kernel.ofPMF_apply, withDensity_ofPMF_dens]
+
+@[simp] theorem transKernel_ofPMF [DiscreteMeasurableSpace Y] (emit : S → PMF Y) :
+    (ofPMF init trans emit).transKernel = Kernel.ofPMF trans := by
+  simp only [transKernel, ofPMF_trans]
+
+variable (ref : Measure Y) [SigmaFinite ref] (emit : S → Measure Y)
+  [∀ s, IsProbabilityMeasure (emit s)] (hemit : ∀ s, emit s ≪ ref)
+
+@[simp] theorem emitKernel_ofMeasure :
+    (ofMeasure init trans ref emit hemit).emitKernel = Kernel.ofFunOfCountable emit :=
+  Kernel.ext fun s ↦ by
+    rw [emitKernel_apply, ofMeasure_ref, withDensity_ofMeasure_dens]
+    rfl
+
+@[simp] theorem transKernel_ofMeasure :
+    (ofMeasure init trans ref emit hemit).transKernel = Kernel.ofPMF trans := by
+  simp only [transKernel, ofMeasure_trans]
+
+end Constructors
 
 /-- Given the old pair, sample the next state and then emit from that new state. -/
 def pairKernel : Kernel (S × Y) (S × Y) :=
@@ -53,6 +91,12 @@ def pairKernel : Kernel (S × Y) (S × Y) :=
     (M.emitKernel.comap Prod.snd measurable_snd)
 
 instance : IsMarkovKernel M.pairKernel := by unfold pairKernel; infer_instance
+
+/-- The transition out of a pair depends only on its hidden state. -/
+theorem pairKernel_apply (z : S × Y) :
+    M.pairKernel z = M.transKernel z.1 ⊗ₘ M.emitKernel := by
+  rw [pairKernel, Kernel.compProd_apply_eq_compProd_sectR, Kernel.comap_apply]
+  congr 1
 
 /-- The Ionescu–Tulcea law of the infinite hidden-state and observation pair process. -/
 def jointLaw : Measure (ℕ → S × Y) :=
@@ -62,13 +106,15 @@ instance : IsProbabilityMeasure M.jointLaw := by unfold jointLaw; infer_instance
 
 /-- The next-state singleton and observation event have the transition probability times
 the emission probability in the new state. -/
-theorem pairKernel_rectangle (z : S × Y) (s : S) {B : Set Y} (hB : MeasurableSet B) :
+@[simp] theorem pairKernel_apply_singleton_prod (z : S × Y) (s : S) {B : Set Y}
+    (hB : MeasurableSet B) :
     M.pairKernel z ({s} ×ˢ B) = M.trans z.1 s * M.emitKernel s B := by
   rw [pairKernel, Kernel.compProd_apply_prod (measurableSet_singleton _) hB, lintegral_singleton]
   simp [transKernel, Kernel.comap_apply, mul_comm]
 
 /-- Under the initial pair law a state singleton is weighted by its own emission law. -/
-theorem initial_rectangle (s : S) {B : Set Y} (hB : MeasurableSet B) :
+@[simp] theorem compProd_emitKernel_apply_singleton_prod (s : S) {B : Set Y}
+    (hB : MeasurableSet B) :
     (M.init.toMeasure ⊗ₘ M.emitKernel) ({s} ×ˢ B) = M.init s * M.emitKernel s B := by
   rw [Measure.compProd_apply_prod (measurableSet_singleton _) hB, lintegral_singleton,
     PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
@@ -97,7 +143,8 @@ private theorem prefix_box_zero (x : Fin 1 → S) (B : Fin 1 → Set Y)
     simp [box]
   rw [he, ← Measure.map_map (by fun_prop) (by fun_prop), jointLaw,
     TauCeti.Probability.markovChainLaw_map_eval_zero,
-    Measure.map_apply (by fun_prop) (measurable_box x hB), hpre, initial_rectangle M _ (hB _)]
+    Measure.map_apply (by fun_prop) (measurable_box x hB), hpre,
+    compProd_emitKernel_apply_singleton_prod M _ (hB _)]
   simp [stateRecordMass]
 
 omit [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [MeasurableSpace Y] in
@@ -128,9 +175,9 @@ private theorem prefix_box_step {n : ℕ} (x : Fin (n + 2) → S) (B : Fin (n + 
       (M.pairKernel.comap (fun w : Fin (n + 1) → S × Y ↦ w (Fin.last n))
         (measurable_pi_apply _)) z ({x j} ×ˢ B j) =
         M.trans (x (Fin.last n).castSucc) (x j) * M.emitKernel (x j) (B j) := by
-    have hzlast := (Set.mem_univ_pi.mp hz (Fin.last n)).1
-    rw [Kernel.comap_apply, pairKernel_rectangle _ _ _ (hB j), (show _ = _ from hzlast)]
-    rfl
+    have hzlast : (z (Fin.last n)).1 = x (Fin.last n).castSucc :=
+      (Set.mem_univ_pi.mp hz (Fin.last n)).1
+    rw [Kernel.comap_apply, pairKernel_apply_singleton_prod _ _ _ (hB j), hzlast]
   rw [setLIntegral_congr_fun hA hrow, setLIntegral_const, mul_comm]
 
 private theorem prefix_box (n : ℕ) (x : Fin (n + 1) → S) (B : Fin (n + 1) → Set Y)
@@ -149,8 +196,16 @@ private theorem prefix_box (n : ℕ) (x : Fin (n + 1) → S) (B : Fin (n + 1) �
 def records (n : ℕ) (p : ℕ → S × Y) : (Fin (n + 1) → S) × (Fin (n + 1) → Y) :=
   (fun i ↦ (p i.val).1, fun i ↦ (p i.val).2)
 
+omit [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [MeasurableSpace Y] in
+@[simp] theorem records_fst_apply (n : ℕ) (p : ℕ → S × Y) (i : Fin (n + 1)) :
+    (records n p).1 i = (p i.val).1 := by rfl
+
+omit [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [MeasurableSpace Y] in
+@[simp] theorem records_snd_apply (n : ℕ) (p : ℕ → S × Y) (i : Fin (n + 1)) :
+    (records n p).2 i = (p i.val).2 := by rfl
+
 omit [Countable S] [MeasurableSingletonClass S] in
-private theorem measurable_records (n : ℕ) : Measurable (records (S := S) (Y := Y) n) := by
+@[fun_prop] theorem measurable_records (n : ℕ) : Measurable (records (S := S) (Y := Y) n) := by
   unfold records
   fun_prop
 
@@ -166,17 +221,19 @@ private theorem mapped_box (n : ℕ) (x : Fin (n + 1) → S) (B : Fin (n + 1) �
   simp [records, box, funext_iff, forall_and]
 
 /-- Integrating out all emissions leaves the initial mass times the transition masses. -/
-theorem jointLaw_state_atom {n : ℕ} (x : Fin (n + 1) → S) :
+private theorem jointLaw_map_fst_prefix_apply_singleton {n : ℕ} (x : Fin (n + 1) → S) :
     M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1) {x} =
       M.init (x 0) * ∏ i : Fin n, M.trans (x i.castSucc) (x i.succ) := by
+  -- The first projection of records is the tuple of hidden coordinates.
   change M.jointLaw.map (Prod.fst ∘ records n) {x} = _
   rw [← Measure.map_map measurable_fst (measurable_records n),
     Measure.map_apply measurable_fst (measurableSet_singleton _)]
   rw [show (Prod.fst ⁻¹' {x} : Set (_ × (Fin (n + 1) → Y))) = {x} ×ˢ univ by ext; simp]
-  simpa [stateRecordMass] using mapped_box M n x (fun _ ↦ univ) (fun _ ↦ MeasurableSet.univ)
+  simpa [stateRecordMass, -emitKernel_apply] using
+    mapped_box M n x (fun _ ↦ univ) (fun _ ↦ MeasurableSet.univ)
 
 /-- The hidden sequence has the Markov path law with the HMM initial and transition weights. -/
-theorem jointLaw_map_states :
+theorem jointLaw_map_fst :
     M.jointLaw.map (fun p n ↦ (p n).1) =
       TauCeti.Probability.markovChainLaw M.init.toMeasure M.transKernel := by
   apply HasLaw.map_eq
@@ -186,40 +243,39 @@ theorem jointLaw_map_states :
   intro n x
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
   simpa [TauCeti.Probability.prefixLaw, stateRecordMass,
-    transKernel] using M.jointLaw_state_atom x
+    transKernel] using M.jointLaw_map_fst_prefix_apply_singleton x
 
 /-- The state at time n has the n-step transition law applied to the initial distribution. -/
-theorem jointLaw_map_state (n : ℕ) :
+theorem jointLaw_map_fst_eval (n : ℕ) :
     M.jointLaw.map (fun p ↦ (p n).1) = (M.transKernel ^ n) ∘ₘ M.init.toMeasure := by
-  rw [← Measure.markovChainLaw_map_eval, ← M.jointLaw_map_states,
+  rw [← Measure.markovChainLaw_map_eval, ← M.jointLaw_map_fst,
     Measure.map_map (measurable_pi_apply n) (by fun_prop)]
-  rfl
+  simp only [Function.comp_def]
 
 /-- Given a finite state record, draw its observations independently from the emission rows. -/
 def recordEmissionKernel (n : ℕ) : Kernel (Fin (n + 1) → S) (Fin (n + 1) → Y) :=
   Kernel.ofFunOfCountable fun x ↦ Measure.pi fun i ↦ M.emitKernel (x i)
 
-instance (n : ℕ) : IsMarkovKernel (M.recordEmissionKernel n) where
-  isProbabilityMeasure x := by change IsProbabilityMeasure (Measure.pi _); infer_instance
+@[simp] theorem recordEmissionKernel_apply (n : ℕ) (x : Fin (n + 1) → S) :
+    M.recordEmissionKernel n x = Measure.pi fun i ↦ M.emitKernel (x i) := by rfl
 
-/-- The joint prefix is the hidden-prefix law composed with independent emissions. -/
+instance (n : ℕ) : IsMarkovKernel (M.recordEmissionKernel n) where
+  isProbabilityMeasure x := by rw [recordEmissionKernel_apply]; infer_instance
+
+/-- The mass of a hidden singleton and an observation box is the hidden record mass times
+the product of its emission probabilities. -/
 private theorem compProd_box (n : ℕ) (x : Fin (n + 1) → S) (B : Fin (n + 1) → Set Y)
     (hB : ∀ i, MeasurableSet (B i)) :
     ((M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1)) ⊗ₘ M.recordEmissionKernel n)
       ({x} ×ˢ univ.pi B) = M.stateRecordMass x * ∏ i, M.emitKernel (x i) (B i) := by
   rw [Measure.compProd_apply_prod (measurableSet_singleton _) (MeasurableSet.univ_pi hB)]
-  rw [setLIntegral_congr_fun (measurableSet_singleton x)
-    (g := fun _ ↦ M.recordEmissionKernel n x (univ.pi B))
-    (by intro y hy; rw [mem_singleton_iff.mp hy]), setLIntegral_const,
-    M.jointLaw_state_atom, mul_comm]
-  change _ * (Measure.pi _) _ = _
-  rw [Measure.pi_pi]
-  rfl
+  rw [lintegral_singleton, M.jointLaw_map_fst_prefix_apply_singleton, mul_comm,
+    recordEmissionKernel_apply, Measure.pi_pi, stateRecordMass]
 
 /-- The joint prefix is the hidden-prefix law composed with independent emissions. -/
-theorem jointLaw_map_prefix (n : ℕ) :
+theorem jointLaw_map_records_eq_compProd (n : ℕ) :
     M.jointLaw.map (records n) =
-      M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1) ⊗ₘ M.recordEmissionKernel n := by
+      M.jointLaw.map (Prod.fst ∘ records n) ⊗ₘ M.recordEmissionKernel n := by
   apply Measure.ext_prod_pi
   intro A hA B hB
   let W := univ.pi B
@@ -229,23 +285,24 @@ theorem jointLaw_map_prefix (n : ℕ) :
       (hD : MeasurableSet D) : fiber μ D = μ (D ×ˢ W) := by
     dsimp only [fiber]
     rw [Measure.map_apply measurable_fst hD, Measure.restrict_apply (hD.preimage measurable_fst)]
-    rfl
+    rw [Set.prod_eq]
   have hf : fiber (M.jointLaw.map (records n)) =
-      fiber ((M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1)) ⊗ₘ
+      fiber ((M.jointLaw.map (Prod.fst ∘ records n)) ⊗ₘ
         M.recordEmissionKernel n) :=
     Measure.ext_of_singleton fun x ↦ by
       rw [he _ _ (measurableSet_singleton _), he _ _ (measurableSet_singleton _)]
       exact (mapped_box M n x B hB).trans (compProd_box M n x B hB).symm
   exact (he _ _ hA).symm.trans ((congrArg (fun μ ↦ μ A) hf).trans (he _ _ hA))
 
-/-- The observation record conditional on the hidden prefix has the product emission law. -/
-theorem condDistrib_observations_given_states [StandardBorelSpace Y] [Nonempty Y] (n : ℕ) :
-    condDistrib (fun p (i : Fin (n + 1)) ↦ (p i.val).2) (fun p (i : Fin (n + 1)) ↦ (p i.val).1)
-      M.jointLaw =ᵐ[M.jointLaw.map (fun p (i : Fin (n + 1)) ↦ (p i.val).1)]
+/-- The regular conditional distribution of the observation record given the hidden record
+equals the product emission kernel almost everywhere under the hidden-prefix law. -/
+theorem condDistrib_ae_eq_recordEmissionKernel [StandardBorelSpace Y] [Nonempty Y] (n : ℕ) :
+    condDistrib (Prod.snd ∘ records n) (Prod.fst ∘ records n)
+      M.jointLaw =ᵐ[M.jointLaw.map (Prod.fst ∘ records n)]
         M.recordEmissionKernel n := by
   apply condDistrib_ae_eq_of_measure_eq_compProd_of_measurable
     (Measurable.of_eval fun i ↦ measurable_fst.comp (measurable_pi_apply i.val))
     (Measurable.of_eval fun i ↦ measurable_snd.comp (measurable_pi_apply i.val))
-  exact M.jointLaw_map_prefix n
+  exact M.jointLaw_map_records_eq_compProd n
 
 end TauCeti.HMM
