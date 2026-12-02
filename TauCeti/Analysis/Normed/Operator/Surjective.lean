@@ -44,10 +44,10 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   stays surjective under a perturbation bounded by `θ < 1` times the map.
 * `ContinuousLinearMap.surjective_of_norm_sub_lt_inv_rightInverse`: a perturbation smaller than
   the reciprocal bound of a given bounded nonlinear right inverse stays surjective.
-* `ContinuousLinearMap.injective_projKerOfRightInverse_comp_ker_subtypeL`: if `A` has a bounded
+* `ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_injective`: if `A` has a bounded
   linear right inverse `Q`, the projection `ξ ↦ ξ - Q (A ξ)` onto the kernel of `A` is injective
   on the kernel of every `A'` with `‖Q‖ ‖A' - A‖ < 1`.
-* `ContinuousLinearMap.bijective_projKerOfRightInverse_comp_ker_subtypeL`: if moreover `A'` has a
+* `ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`: if moreover `A'` has a
   bounded linear right inverse `Q'` with `‖Q'‖ ‖A' - A‖ < 1` and the kernel of `A'` is
   finite-dimensional, this projection is a linear isomorphism between the two kernels.
 * `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_lt` and its special case
@@ -183,7 +183,7 @@ theorem surjective_of_norm_sub_lt_inv_rightInverse [CompleteSpace E]
 /-- **Kernels of operators near a surjection.** If `A` has a bounded linear right inverse `Q` and
 `‖Q‖ ‖A' - A‖ < 1`, then the projection `ξ ↦ ξ - Q (A ξ)` onto the kernel of `A` along the range of
 `Q` (`ContinuousLinearMap.projKerOfRightInverse`) is injective on the kernel of `A'`. -/
-theorem injective_projKerOfRightInverse_comp_ker_subtypeL {A A' : E →L[𝕜] F} {Q : F →L[𝕜] E}
+theorem projKerOfRightInverse_comp_ker_subtypeL_injective {A A' : E →L[𝕜] F} {Q : F →L[𝕜] E}
     (hQ : Function.RightInverse Q A) (h : ‖Q‖ * ‖A' - A‖ < 1) :
     Function.Injective ((A.projKerOfRightInverse Q hQ).comp A'.ker.subtypeL) := by
   refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_
@@ -209,12 +209,12 @@ theorem injective_projKerOfRightInverse_comp_ker_subtypeL {A A' : E →L[𝕜] F
 and `Q'` with `‖Q‖ ‖A' - A‖ < 1` and `‖Q'‖ ‖A' - A‖ < 1`, and the kernel of `A'` is
 finite-dimensional, then the projection `ξ ↦ ξ - Q (A ξ)` onto the kernel of `A` along the range
 of `Q` restricts to a linear isomorphism from the kernel of `A'` onto that of `A`. -/
-theorem bijective_projKerOfRightInverse_comp_ker_subtypeL {A A' : E →L[𝕜] F} {Q Q' : F →L[𝕜] E}
+theorem projKerOfRightInverse_comp_ker_subtypeL_bijective {A A' : E →L[𝕜] F} {Q Q' : F →L[𝕜] E}
     (hQ : Function.RightInverse Q A) (hQ' : Function.RightInverse Q' A')
     (h : ‖Q‖ * ‖A' - A‖ < 1) (h' : ‖Q'‖ * ‖A' - A‖ < 1) [FiniteDimensional 𝕜 A'.ker] :
     Function.Bijective ((A.projKerOfRightInverse Q hQ).comp A'.ker.subtypeL) := by
-  have hf := injective_projKerOfRightInverse_comp_ker_subtypeL hQ h
-  have hg := injective_projKerOfRightInverse_comp_ker_subtypeL hQ' (by rwa [norm_sub_rev])
+  have hf := projKerOfRightInverse_comp_ker_subtypeL_injective hQ h
+  have hg := projKerOfRightInverse_comp_ker_subtypeL_injective hQ' (by rwa [norm_sub_rev])
   have : FiniteDimensional 𝕜 A.ker := Module.Finite.of_injective _ hg
   -- The two kernels embed into each other, so they have the same finite dimension.
   exact ⟨hf, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank

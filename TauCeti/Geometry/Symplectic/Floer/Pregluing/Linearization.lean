@@ -98,11 +98,11 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   `TauCeti.CylinderSobolev.gluingKerMap` of the glued coefficient field, followed by the
   projection `ξ ↦ ξ - Q' (A'_R ξ)` along the range of a right inverse `Q'` of `A'_R`, is a linear
   bijection from `E₁ × E₂` onto the kernel of `A'_R`, for all right inverses of norm at most a
-  given bound (`eventually_forall_bijective_projKerOfRightInverse_gluingKerMap_preglue`). So the
+  given bound (`eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue`). So the
   kernel directions along `w_R` are the pre-glued kernel directions of the two pieces, corrected
   twice along ranges of right inverses. The projection step is the comparison of the kernels of two
   nearby operators with bounded right inverses
-  (`ContinuousLinearMap.bijective_projKerOfRightInverse_comp_ker_subtypeL`).
+  (`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`).
 
 ## References
 
@@ -782,10 +782,9 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue
   -- The stabilized operators differ by `D_{w_R}` minus the glued operator on the first factor, and
   -- a Neumann series corrects `Q`.
   obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_norm_le_half hQ (by
-    rw [coprod_sub_coprod]
     calc _ ≤ 1 / (8 * (K + 1)) * (4 * K) :=
-          mul_le_mul ((opNorm_comp_le _ _).trans ((mul_le_of_le_one_right (opNorm_nonneg _)
-            (norm_fst_le ℝ (W1p V q) (S₁ × S₂))).trans hS)) hQn (opNorm_nonneg _) (by positivity)
+          mul_le_mul ((norm_coprod_sub_coprod_le _ _ _).trans hS) hQn (opNorm_nonneg _)
+            (by positivity)
       _ ≤ 1 / 2 := by
         rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
         linarith)
@@ -936,8 +935,8 @@ Right inverses of `A_R` and `A'_R` with norms bounded independently of `R` exist
 The gluing map is a bijection onto the kernel of `A_R` for long necks
 (`TauCeti.CylinderSobolev.exists_forall_ge_forall_gluingKerMap_bijective`). The operators `A_R`
 and `A'_R` are close for long necks, so each kernel embeds into the other along the range of a right
-inverse (`ContinuousLinearMap.bijective_projKerOfRightInverse_comp_ker_subtypeL`). -/
-theorem eventually_forall_bijective_projKerOfRightInverse_gluingKerMap_preglue
+inverse (`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`). -/
+theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
     (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
@@ -1006,9 +1005,8 @@ theorem eventually_forall_bijective_projKerOfRightInverse_gluingKerMap_preglue
         (H1 V).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)) -
       (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
         (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R)‖ ≤ 1 / (2 * (|C| + 1)) := by
-    rw [norm_sub_rev (E := H1 V × (S₁ × S₂) →L[ℝ] Lp V 2 stripMeasure), coprod_sub_coprod]
-    exact (opNorm_comp_le _ _).trans ((mul_le_of_le_one_right (opNorm_nonneg _)
-      (norm_fst_le ℝ (H1 V) (S₁ × S₂))).trans hS)
+    rw [norm_sub_rev (E := H1 V × (S₁ × S₂) →L[ℝ] Lp V 2 stripMeasure)]
+    exact (norm_coprod_sub_coprod_le _ _ _).trans hS
   have hsmall {c : ℝ} (hc : c ≤ C) : c * ‖_‖ < 1 :=
     (mul_le_mul (hc.trans (le_abs_self C)) hδ (opNorm_nonneg _) (abs_nonneg C)).trans_lt (by
       rw [mul_one_div, div_lt_one (by positivity)]
@@ -1016,7 +1014,7 @@ theorem eventually_forall_bijective_projKerOfRightInverse_gluingKerMap_preglue
   -- The kernel of the stabilized glued operator is finite-dimensional, as the image of `E₁ × E₂`.
   have hg := (hR₀ R hR).2 Q hQ hQn
   have := Module.Finite.of_surjective (gluingKerMap hQ).toLinearMap hg.2
-  exact (bijective_projKerOfRightInverse_comp_ker_subtypeL hQ' hQ (hsmall hQ'n)
+  exact (projKerOfRightInverse_comp_ker_subtypeL_bijective hQ' hQ (hsmall hQ'n)
     (hsmall hQn)).comp hg
 
 end Kernel

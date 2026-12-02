@@ -12,8 +12,8 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Small perturbations of stabilized Fredholm operators
@@ -37,7 +37,7 @@ The proof perturbs the stabilization. The operator `(x, σ) ↦ T' x + B σ` is 
 `(x, σ) ↦ T x + B σ`, so `Q` is an approximate right inverse of it, which a Neumann series
 corrects to a right inverse `Q'` with `‖Q'‖ ≤ 2 ‖Q‖`. Both stabilizations are thus onto, and
 `ξ ↦ ξ - Q (A ξ)` and `ξ ↦ ξ - Q' (A' ξ)` embed their kernels into each other, so the kernels have
-the same dimension (`ContinuousLinearMap.injective_projKerOfRightInverse_comp_ker_subtypeL`). For a
+the same dimension (`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`). For a
 surjective stabilization the index is the dimension of the kernel minus `dim S`
 (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`).
 
@@ -77,10 +77,8 @@ theorem _root_.ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_norm_su
     (h : ‖T' - T‖ * ‖Q‖ < 1 / 2) : T'.IsFredholm ∧ T'.index = T.index := by
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
   -- The stabilizations differ by `T' - T` on the first factor.
-  have hδ : ‖T'.coprod B - T.coprod B‖ ≤ ‖T' - T‖ := by
-    rw [ContinuousLinearMap.coprod_sub_coprod]
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le 𝕜 E S))
+  have hδ : ‖T'.coprod B - T.coprod B‖ ≤ ‖T' - T‖ :=
+    ContinuousLinearMap.norm_coprod_sub_coprod_le T' T B
   have hθ : ‖Q‖ * ‖T'.coprod B - T.coprod B‖ < 1 / 2 := by
     rw [mul_comm]
     exact (mul_le_mul_of_nonneg_right hδ (norm_nonneg _)).trans_lt h
@@ -89,18 +87,18 @@ theorem _root_.ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_norm_su
     ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_norm_le_half hQ (by
       rw [mul_comm]
       exact hθ.le)
-  -- The kernels of the two stabilizations embed into each other.
+  -- The kernels of the two stabilizations are isomorphic.
   have : FiniteDimensional 𝕜 T.ker := hT.finite_ker
   have : FiniteDimensional 𝕜 (T.coprod B).ker := (hT.coprod_of_finiteDimensional B).finite_ker
-  have hg := ContinuousLinearMap.injective_projKerOfRightInverse_comp_ker_subtypeL
-    (ContinuousLinearMap.rightInverse_of_comp hQ) (by linarith)
-  have hf := ContinuousLinearMap.injective_projKerOfRightInverse_comp_ker_subtypeL
-    (ContinuousLinearMap.rightInverse_of_comp hQ') (by
+  have hb := ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective
+    (ContinuousLinearMap.rightInverse_of_comp hQ') (ContinuousLinearMap.rightInverse_of_comp hQ)
+    (by
       rw [norm_sub_rev]
       calc ‖Q'‖ * ‖T'.coprod B - T.coprod B‖ ≤ 2 * ‖Q‖ * ‖T'.coprod B - T.coprod B‖ :=
             mul_le_mul_of_nonneg_right hQ'n (norm_nonneg _)
         _ < 1 := by linarith)
-  have : FiniteDimensional 𝕜 (T'.coprod B).ker := Module.Finite.of_injective _ hg
+    (by rw [norm_sub_rev]; linarith)
+  have : FiniteDimensional 𝕜 (T'.coprod B).ker := Module.Finite.of_surjective _ hb.2
   have hsurj : Function.Surjective (T.coprod B) :=
     (ContinuousLinearMap.rightInverse_of_comp hQ).surjective
   have hsurj' : Function.Surjective (T'.coprod B) :=
@@ -110,7 +108,6 @@ theorem _root_.ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_norm_su
   refine ⟨hF, ?_⟩
   rw [ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ hsurj',
     ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ hsurj,
-    le_antisymm (LinearMap.finrank_le_finrank_of_injective hg)
-      (LinearMap.finrank_le_finrank_of_injective hf)]
+    (LinearEquiv.ofBijective _ hb).finrank_eq]
 
 end TauCeti
