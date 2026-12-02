@@ -14,7 +14,6 @@ import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.Algebra.Category.CommAlgCat.Pushout
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -40,8 +39,7 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
   fppf covering families and their topology. The name distinguishes them from Tau Ceti's
   `TauCeti.CommAlgCat.fppfTopology`, which is induced from schemes.
 * Both precoverages are stable under base change (computed by tensor products,
-  `TauCeti.CommAlgCat.faithfullyFlat_pi_of_isPullback`) and composition, and contain
-  isomorphisms.
+  `CommAlgCat.faithfullyFlat_pi_of_isPushout`) and composition, and contain isomorphisms.
 * `TauCeti.CommAlgCat.fppfTopologyAlgebraic_le_fpqcTopology`: every fppf cover is an fpqc cover.
 * `TauCeti.CommAlgCat.ofArrows_mem_fpqcPrecoverage_iff_singleton`: a finite family covers iff
   the single map to the product does.
@@ -62,37 +60,6 @@ universe u
 namespace TauCeti.CommAlgCat
 
 variable {R : Type u} [CommRing R]
-
-/-! ### Base change in the affine site -/
-
-/-- Base change of a finite family with faithfully flat product: if `A → ∏ Bᵢ` is faithfully
-flat and `Pᵢ = A' ⊗_A Bᵢ` are the pullbacks along `A → A'`, then `A' → ∏ Pᵢ` is faithfully
-flat. -/
-theorem faithfullyFlat_pi_of_isPullback {ι : Type*} [_root_.Finite ι]
-    {S Y : (CommAlgCat.{u} R)ᵒᵖ} {X P : ι → (CommAlgCat.{u} R)ᵒᵖ} {f : ∀ k, X k ⟶ S} {g : Y ⟶ S}
-    {p₁ : ∀ k, P k ⟶ Y} {p₂ : ∀ k, P k ⟶ X k} (h : ∀ k, IsPullback (p₁ k) (p₂ k) g (f k))
-    (hf : (RingHom.pi fun k ↦ (f k).unop.hom.toRingHom).FaithfullyFlat) :
-    (RingHom.pi fun k ↦ (p₁ k).unop.hom.toRingHom).FaithfullyFlat := by
-  let _ : Algebra S.unop Y.unop := g.unop.hom.toRingHom.toAlgebra
-  let _ (k : ι) : Algebra S.unop (X k).unop := (f k).unop.hom.toRingHom.toAlgebra
-  let _ (k : ι) : Algebra Y.unop (P k).unop := (p₁ k).unop.hom.toRingHom.toAlgebra
-  let _ (k : ι) : Algebra (X k).unop (P k).unop := (p₂ k).unop.hom.toRingHom.toAlgebra
-  let _ (k : ι) : Algebra S.unop (P k).unop :=
-    ((f k).unop ≫ (p₂ k).unop).hom.toRingHom.toAlgebra
-  have _ (k : ι) :=
-    _root_.CommAlgCat.isScalarTower_toAlgebra_of_comp (f k).unop (p₂ k).unop _ rfl
-  have _ (k : ι) :=
-    _root_.CommAlgCat.isScalarTower_toAlgebra_of_comp g.unop (p₁ k).unop _ (h k).unop.w.symm
-  have hpo (k : ι) := _root_.CommAlgCat.isPushout_toAlgebra (h k).unop
-  -- Base change commutes with finite products.
-  have hbc := IsBaseChange.pi (S := Y.unop)
-    (fun k ↦ (IsScalarTower.toAlgHom S.unop (X k).unop (P k).unop).toLinearMap)
-    fun k ↦ (hpo k).symm.out
-  -- The algebra structures induced by `RingHom.pi` are the product algebra structures, so
-  -- `RingHom.FaithfullyFlat` of the two product maps unfolds to `Module.FaithfullyFlat`.
-  change Module.FaithfullyFlat Y.unop (∀ k, (P k).unop)
-  have : Module.FaithfullyFlat S.unop (∀ k, (X k).unop) := hf
-  exact .of_linearEquiv _ _ hbc.equiv.symm
 
 /-! ### The fpqc covering families -/
 
@@ -179,31 +146,16 @@ theorem singleton_mem_fpqcPrecoverage_iff {S X : (CommAlgCat.{u} R)ᵒᵖ} (f : 
     RingHom.faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
   simp [Function.Surjective]
 
-/-- The algebra map `A ⟶ ∏ Bᵢ` to the product of a family of `R`-algebra maps `A ⟶ Bᵢ`. -/
-noncomputable def piLift {ι : Type u} {A : CommAlgCat.{u} R} {B : ι → CommAlgCat.{u} R}
-    (f : ∀ i, A ⟶ B i) : A ⟶ _root_.CommAlgCat.of R (∀ i, B i) :=
-  _root_.CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom)
-
-/-- The `i`-th component of `piLift f a` is `f i a`. -/
-@[simp]
-theorem piLift_hom_apply {ι : Type u} {A : CommAlgCat.{u} R} {B : ι → CommAlgCat.{u} R}
-    (f : ∀ i, A ⟶ B i) (a : A) (i : ι) : piLift f a i = f i a := by
-  simp [piLift]
-
-/-- As a ring map, `piLift f` is `RingHom.pi` of the components. -/
-theorem piLift_hom_toRingHom {ι : Type u} {A : CommAlgCat.{u} R} {B : ι → CommAlgCat.{u} R}
-    (f : ∀ i, A ⟶ B i) :
-    (piLift f).hom.toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
-  RingHom.ext fun a ↦ funext fun i ↦ piLift_hom_apply f a i
-
 /-- **Replacing a finite family by its product.** A finite family `A ⟶ Bᵢ` is an fpqc covering
 family iff the single map `A ⟶ ∏ Bᵢ` is. -/
 theorem ofArrows_mem_fpqcPrecoverage_iff_singleton {ι : Type u} [_root_.Finite ι]
     {A : CommAlgCat.{u} R} {B : ι → CommAlgCat.{u} R} (f : ∀ i, A ⟶ B i) :
     Presieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (f i).op) ∈ fpqcPrecoverage R (op A) ↔
-      Presieve.singleton (piLift f).op ∈ fpqcPrecoverage R (op A) := by
+      Presieve.singleton (_root_.CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom)).op ∈
+        fpqcPrecoverage R (op A) := by
   rw [ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat, singleton_mem_fpqcPrecoverage_iff]
-  simp only [Quiver.Hom.unop_op, piLift_hom_toRingHom]
+  -- As a ring map, `AlgHom.pi` of the components is `RingHom.pi` of the components.
+  rfl
 
 instance : (fpqcPrecoverage R).HasIsos where
   mem_coverings_of_isIso f _ :=
@@ -214,16 +166,15 @@ instance : (fpqcPrecoverage R).IsStableUnderBaseChange where
   mem_coverings_of_isPullback {ι} S X f hf Y g P p₁ p₂ h := by
     obtain ⟨hflat, s, hs⟩ := (ofArrows_mem_fpqcPrecoverage_iff f).mp hf
     refine (ofArrows_mem_fpqcPrecoverage_iff p₁).mpr
-      ⟨fun i ↦ _root_.CommAlgCat.ringHom_inr_of_isPushout RingHom.Flat.isStableUnderBaseChange
-          (h i).unop (hflat i), s,
-        ?_⟩
+      ⟨fun i ↦ CommRingCat.flat.of_isPushout
+        ((h i).unop.map (forget₂ (_root_.CommAlgCat.{u} R) CommRingCat.{u})).flip (hflat i), s, ?_⟩
     have hs' : (RingHom.pi fun i : s ↦ (f i).unop.hom.toRingHom).FaithfullyFlat :=
       (RingHom.faithfullyFlat_pi_iff _).mpr ⟨fun i ↦ hflat i, fun p ↦ by
         obtain ⟨i, hi, hq⟩ := hs p
         exact ⟨⟨i, hi⟩, hq⟩⟩
     intro p
     obtain ⟨i, q, hq⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp
-      (faithfullyFlat_pi_of_isPullback (fun i : s ↦ h i) hs')).2 p
+      (_root_.CommAlgCat.faithfullyFlat_pi_of_isPushout (fun i : s ↦ (h i).unop) hs')).2 p
     exact ⟨i, i.property, q, hq⟩
 
 instance : (fpqcPrecoverage R).IsStableUnderComposition where
@@ -282,19 +233,13 @@ theorem finitePresentation_iff {X Y : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ Y) :
 
 instance : (finitePresentation R).IsStableUnderBaseChange where
   of_isPullback sq hg :=
-    _root_.CommAlgCat.ringHom_inr_of_isPushout
-      RingHom.finitePresentation_isStableUnderBaseChange sq.flip.unop hg
+    (RingHom.isStableUnderCobaseChange_toMorphismProperty_iff.mpr
+      RingHom.finitePresentation_isStableUnderBaseChange).of_isPushout
+        (sq.flip.unop.map (forget₂ (_root_.CommAlgCat.{u} R) CommRingCat.{u})).flip hg
 
 instance : (finitePresentation R).IsMultiplicative where
   id_mem _ := .of_bijective Function.bijective_id
   comp_mem _ _ hf hg := RingHom.finitePresentation_stableUnderComposition _ _ hg hf
-
-instance : (finitePresentation R).RespectsIso :=
-  .mk _
-    (fun e _ hf ↦ (finitePresentation R).comp_mem _ _
-      (.of_bijective (ConcreteCategory.bijective_of_isIso e.hom.unop)) hf)
-    fun e _ hf ↦ (finitePresentation R).comp_mem _ _ hf
-      (.of_bijective (ConcreteCategory.bijective_of_isIso e.hom.unop))
 
 variable (R) in
 /-- The algebraic fppf covering families: fpqc covering families all of whose arrows are of

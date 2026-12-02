@@ -6,24 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-public import Mathlib.RingTheory.RingHomProperties
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Category.CommAlgCat.Basic
 
 import Mathlib.Algebra.Category.Ring.Constructions
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Pushouts of commutative algebras are tensor products
 
 A pushout square `A ⟶ B`, `A ⟶ C`, `B ⟶ D`, `C ⟶ D` in `CommAlgCat k` is a tensor-product square
 of rings: with the algebra structures induced by its four maps, `D` is the pushout
-`C ⊗[A] B` in the sense of `Algebra.IsPushout`. Consequently a property of ring maps stable under
-base change passes from `A ⟶ B` to `C ⟶ D`.
+`C ⊗[A] B` in the sense of `Algebra.IsPushout`. Since base change commutes with finite products,
+faithful flatness of a map `A → ∏ Bᵢ` passes to the cobase-changed map `C → ∏ (C ⊗[A] Bᵢ)`. For a
+single ring-map property stable under base change, use Mathlib's
+`RingHom.isStableUnderCobaseChange_toMorphismProperty_iff` after mapping to `CommRingCat`.
 
 ## Main statements
 
 * `CommAlgCat.isPushout_toAlgebra`: a categorical pushout square is an `Algebra.IsPushout`.
-* `CommAlgCat.ringHom_inr_of_isPushout`: properties of ring maps stable under base change are
-  stable under cobase change in `CommAlgCat k`.
+* `CommAlgCat.faithfullyFlat_pi_of_isPushout`: cobase change of a faithfully flat map into a
+  finite product.
 -/
 
 public section
@@ -59,21 +63,26 @@ theorem isPushout_toAlgebra {f : A ⟶ B} {g : A ⟶ C} {inl : B ⟶ D} {inr : C
   rw [← CommRingCat.isPushout_iff_isPushout]
   exact h.map (forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
 
-/-- **Cobase change in `CommAlgCat`.** If a property `Q` of ring maps is stable under base change
-and `f : A ⟶ B` satisfies `Q`, then so does its cobase change `inr : C ⟶ D` along `g : A ⟶ C`. -/
-theorem ringHom_inr_of_isPushout
-    {Q : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop}
-    (hQ : RingHom.IsStableUnderBaseChange Q) {f : A ⟶ B} {g : A ⟶ C} {inl : B ⟶ D}
-    {inr : C ⟶ D} (h : IsPushout f g inl inr) (hf : Q f.hom.toRingHom) :
-    Q inr.hom.toRingHom := by
-  let _ := f.hom.toRingHom.toAlgebra
-  let _ := g.hom.toRingHom.toAlgebra
-  let _ := inl.hom.toRingHom.toAlgebra
-  let _ := inr.hom.toRingHom.toAlgebra
-  let _ := (f ≫ inl).hom.toRingHom.toAlgebra
-  have := isScalarTower_toAlgebra_of_comp f inl _ rfl
-  have := isScalarTower_toAlgebra_of_comp g inr _ h.w.symm
-  have := isPushout_toAlgebra h
-  exact hQ _ _ _ _ hf
+/-- **Cobase change of a faithfully flat map into a finite product.** If `A → ∏ Bᵢ` is faithfully
+flat and `Pᵢ = A' ⊗_A Bᵢ` are the pushouts along `g : A ⟶ A'`, then `A' → ∏ Pᵢ` is faithfully
+flat: base change commutes with finite products. -/
+theorem faithfullyFlat_pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommAlgCat.{u} k}
+    {B P : ι → CommAlgCat.{u} k} {f : ∀ i, A ⟶ B i} {g : A ⟶ A'} {inl : ∀ i, B i ⟶ P i}
+    {inr : ∀ i, A' ⟶ P i} (h : ∀ i, IsPushout (f i) g (inl i) (inr i))
+    (hf : (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat) :
+    (RingHom.pi fun i ↦ (inr i).hom.toRingHom).FaithfullyFlat := by
+  let _ : Algebra A A' := g.hom.toRingHom.toAlgebra
+  let _ (i : ι) : Algebra A (B i) := (f i).hom.toRingHom.toAlgebra
+  let _ (i : ι) : Algebra A' (P i) := (inr i).hom.toRingHom.toAlgebra
+  let _ (i : ι) : Algebra (B i) (P i) := (inl i).hom.toRingHom.toAlgebra
+  let _ (i : ι) : Algebra A (P i) := (f i ≫ inl i).hom.toRingHom.toAlgebra
+  have _ (i : ι) := isScalarTower_toAlgebra_of_comp (f i) (inl i) _ rfl
+  have _ (i : ι) := isScalarTower_toAlgebra_of_comp g (inr i) _ (h i).w.symm
+  have hpo (i : ι) := isPushout_toAlgebra (h i)
+  -- Base change commutes with finite products.
+  have hbc := IsBaseChange.pi (S := A')
+    (fun i ↦ (IsScalarTower.toAlgHom A (B i) (P i)).toLinearMap) fun i ↦ (hpo i).symm.out
+  have := (RingHom.faithfullyFlat_pi_iff_module _).mp hf
+  exact (RingHom.faithfullyFlat_pi_iff_module _).mpr (.of_linearEquiv _ _ hbc.equiv.symm)
 
 end CommAlgCat

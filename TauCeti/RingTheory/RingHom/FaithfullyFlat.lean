@@ -40,6 +40,8 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
+* `RingHom.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful flatness
+  of the product module.
 * `RingHom.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
   components are flat and every prime lies under a prime of some factor.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
@@ -196,6 +198,15 @@ theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [Com
 end RingHom.FaithfullyFlat
 
 namespace RingHom
+
+/-- For the algebra structures induced by the components `f i`, faithful flatness of
+`RingHom.pi f : A →+* ∏ Bᵢ` is faithful flatness of the product module `∏ Bᵢ`: the algebra
+structure induced by `RingHom.pi f` is the product algebra structure. -/
+theorem faithfullyFlat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A]
+    [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    letI (i : ι) : Algebra A (B i) := (f i).toAlgebra
+    (RingHom.pi f).FaithfullyFlat ↔ Module.FaithfullyFlat A (∀ i, B i) :=
+  Iff.rfl
 
 /-- **Faithful flatness of a map into a finite product.** `A → ∏ Bᵢ` is faithfully flat iff every
 component `A → Bᵢ` is flat and every prime of `A` lies under a prime of some `Bᵢ`. The finiteness
