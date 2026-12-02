@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -830,9 +831,8 @@ theorem pullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {g : Y �
   set d := scalarDensityChart J (f α)
   set W := f.chartPreimage c d
   set k' := Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume
-  have hk' : (k' : ℂ) ≠ 0 := by
-    simpa using (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  have hk' : (k' : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E').addHaar volume)
   -- The reading of `g` at `f α` is `k'` times the regular distribution of `F = g ∘ d⁻¹` for the
   -- volume of `E'`.
   set F : E' → ℂ := fun y ↦ (g (d.symm y) : ℂ)
@@ -883,8 +883,8 @@ theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ))
   -- identity of `D`, the pullback of the reading of `S` is its restriction.
   -- The Haar constants of the source and of the target cancel.
   refine ((eq_pullback_iff h).2 fun x ↦ ?_).symm
-  rw [div_self (by exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'), one_smul]
+  rw [div_self (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume),
+    one_smul]
   set ι : C^∞⟮I, X; I, X⟯ := ContMDiffMap.id
   set c := scalarDensityChart I x
   set D := ι.chartPreimage c c
@@ -959,13 +959,12 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
   have hNcomp := adjoint_fderiv_apply_ne_zero_of_eqOn hEq.symm fun z hz ↦ hNgf z (hWgf hz)
   -- The Haar constant of `Y` cancels between the scales of the two pullbacks.
   set k' : ℝ := (Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume : ℝ)
-  have hk' : k' ≠ 0 := NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  have hk' : k' ≠ 0 :=
+    Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E').addHaar volume
   set r : ℝ := k' / Measure.addHaarScalarFactor (Module.finBasis ℝ E'').addHaar volume
-  have hr : (r : ℂ) ≠ 0 := by
-    refine Complex.ofReal_ne_zero.2 (div_ne_zero hk' ?_)
-    exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E'').addHaar (volume : Measure E'')).ne'
+  have hr : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (div_ne_zero hk'
+      (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E'').addHaar volume))
   have hNfg := adjoint_fderiv_apply_ne_zero_of_comp ((hκf.mono hWf).differentiableOn (by simp)) hWg
     hκg g.mapsTo_chartPreimage hNg hNcomp
   -- On `W`, both readings are scaled Euclidean pullbacks of the reading of `T` at `(g ∘ f) x`,
