@@ -45,6 +45,8 @@ permutes the right cosets. At level `Γ₀(N)` and a prime `p`, the right cosets
 * `TauCeti.ModularSymbol.heckeT act p`: `T_p` for a prime `p`, which adds the term
   `!![p, 0; 0, 1]` to `U_p` when `p ∤ N`. It is the operator of the double coset
   `Γ₀(N) diag(1, p) Γ₀(N)`, and it equals `U_p` when `p ∣ N`.
+* `TauCeti.ModularSymbol.slashSumSymb`, `TauCeti.ModularSymbol.heckeTSymb`,
+  `TauCeti.ModularSymbol.heckeUSymb`: these operators as endomorphisms of the modular symbols.
 
 ## Main results
 
@@ -246,6 +248,29 @@ theorem slashSum_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 
         simp [slashSum_apply, slash_mul]
     _ = slashSum act δ φ := hsum
 
+/-- **The Hecke operator of a double coset on the modular symbols**: `slashSum act δ` restricted to
+an endomorphism of `Symb_Γ(V)`, when the right cosets `Γ δᵢ` are pairwise distinct and cover the
+double coset `Γ g Γ` (`slashSum_mem_symb`). -/
+noncomputable def slashSumSymb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
+    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) :
+    symb ρ →ₗ[R] symb ρ :=
+  (slashSum act δ).restrict fun _ ↦ slashSum_mem_symb hact hΓ hcover hinj
+
+/-- The modular symbol `slashSumSymb hact hΓ hcover hinj φ` is `∑ᵢ φ ∣ δᵢ`. -/
+@[simp]
+theorem coe_slashSumSymb_apply (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
+    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) (φ : symb ρ) :
+    (slashSumSymb hact hΓ hcover hinj φ : degreeZero ℤ →+ V) = slashSum act δ φ :=
+  (rfl)
+
 /-! ### The Hecke operators `T_p` and `U_q` at level `Γ₀(N)` -/
 
 variable (act) in
@@ -288,8 +313,9 @@ theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act
 variable {ρ : Representation R (Gamma0 N) V}
 
 /-- **`U_q` preserves the modular symbols of level `Γ₀(N)`** for a prime `q ∣ N`. -/
-theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} (hq : q.Prime) (hqN : q ∣ N)
+theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} [Fact q.Prime] (hqN : q ∣ N)
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) : heckeU act q φ ∈ symb ρ := by
+  have hq : q.Prime := Fact.out
   refine slashSum_mem_symb hact le_rfl (g := natDiagGL 2 ![1, q]) ?_ ?_ hφ
   · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
     simp only [Sigma0.toGL_upperTri]
@@ -303,7 +329,7 @@ theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [Fact p.Prime
   have hp : p.Prime := Fact.out
   by_cases hpN : p ∣ N
   · rw [heckeT_of_dvd hpN]
-    exact heckeU_mem_symb hact hp hpN hφ
+    exact heckeU_mem_symb hact hpN hφ
   have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp).mpr hpN
   -- `T_p` is the sum over the `p + 1` representatives, indexed by `Option (Fin p)`.
   let δ : Option (Fin p) → Sigma0 N
@@ -333,5 +359,29 @@ theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [Fact p.Prime
     exact congrArg Set.iUnion hfun.symm
   · rw [hfun]
     exact op_primeRep_smul_injective hp.one_lt
+
+/-- **`U_q` on the modular symbols of level `Γ₀(N)`**, for a prime `q ∣ N`: the restriction of
+`heckeU act q` to an endomorphism of `Symb_{Γ₀(N)}(V)` (`heckeU_mem_symb`). -/
+noncomputable def heckeUSymb (hact : IsSlashExtension act ρ) (q : ℕ) [Fact q.Prime] (hqN : q ∣ N) :
+    symb ρ →ₗ[R] symb ρ :=
+  (heckeU act q).restrict fun _ ↦ heckeU_mem_symb hact hqN
+
+/-- The modular symbol `heckeUSymb hact q hqN φ` is `φ ∣ U_q`. -/
+@[simp]
+theorem coe_heckeUSymb_apply (hact : IsSlashExtension act ρ) (q : ℕ) [Fact q.Prime] (hqN : q ∣ N)
+    (φ : symb ρ) : (heckeUSymb hact q hqN φ : degreeZero ℤ →+ V) = heckeU act q φ :=
+  (rfl)
+
+/-- **`T_p` on the modular symbols of level `Γ₀(N)`**, for a prime `p`: the restriction of
+`heckeT act p` to an endomorphism of `Symb_{Γ₀(N)}(V)` (`heckeT_mem_symb`). -/
+noncomputable def heckeTSymb (hact : IsSlashExtension act ρ) (p : ℕ) [Fact p.Prime] :
+    symb ρ →ₗ[R] symb ρ :=
+  (heckeT act p).restrict fun _ ↦ heckeT_mem_symb hact
+
+/-- The modular symbol `heckeTSymb hact p φ` is `φ ∣ T_p`. -/
+@[simp]
+theorem coe_heckeTSymb_apply (hact : IsSlashExtension act ρ) (p : ℕ) [Fact p.Prime]
+    (φ : symb ρ) : (heckeTSymb hact p φ : degreeZero ℤ →+ V) = heckeT act p φ :=
+  (rfl)
 
 end TauCeti.ModularSymbol
