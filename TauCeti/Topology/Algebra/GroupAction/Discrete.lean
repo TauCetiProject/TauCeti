@@ -37,7 +37,13 @@ cohomology.
 
 When every point stabilizer is compact and open, every orbit of every point stabilizer is finite
 (`TauCeti.FiniteStabilizerOrbits.of_isCompact_of_isOpen`): it is the quotient of a compact group
-by an open subgroup.
+by an open subgroup. More generally, whenever the stabilizer of a single point `x` is open in a
+topological group `G`, the orbit map `g ↦ g • x` is locally constant
+(`TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer`, adapted from `New.isLocallyConstant_smul`
+in `src/Lib/ClassField/Places/ProfiniteGalois.lean` of grh-lean, Apache 2.0, Copyright 2026
+Anthropic, PBC) and every point-predicate locus `{g | P (g • x)}` is closed
+(`TauCeti.isClosed_setOf_smul_of_isOpen_stabilizer`, adapted from `New.isClosed_setOf_smul` in
+the same file).
 
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
@@ -110,6 +116,27 @@ theorem isLocallyConstant_of_apply_mul (hU : IsOpen (U : Set G)) {k : G → M}
   exact (hk u g).trans (MulAction.mem_stabilizer_iff.1 hu)
 
 end SubgroupEquivariant
+
+section OpenStabilizer
+
+/-- If the stabilizer of `x` in a topological group `G` is open, then the orbit map `g ↦ g • x` is
+locally constant. -/
+theorem isLocallyConstant_smul_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MulAction G X] {x : X}
+    (h : IsOpen (MulAction.stabilizer G x : Set G)) :
+    IsLocallyConstant fun g : G ↦ g • x := by
+  have : DiscreteTopology (G ⧸ MulAction.stabilizer G x) := QuotientGroup.discreteTopology h
+  exact .of_discrete (MulAction.ofQuotientStabilizer G x)
+
+/-- If the stabilizer of `x` in a topological group `G` is open, then for every predicate
+`P : X → Prop` the locus `{g : G | P (g • x)}` is closed. -/
+theorem isClosed_setOf_smul_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MulAction G X] {x : X}
+    (h : IsOpen (MulAction.stabilizer G x : Set G)) (P : X → Prop) :
+    IsClosed {g : G | P (g • x)} :=
+  isOpen_compl_iff.mp (isLocallyConstant_smul_of_isOpen_stabilizer h {y : X | ¬P y})
+
+end OpenStabilizer
 
 section Kernel
 

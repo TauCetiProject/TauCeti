@@ -8,10 +8,10 @@ module
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.LocallyConstant.Basic
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # Profinite Galois groups
@@ -39,11 +39,6 @@ profinite Galois groups (`IsProGalois.exists_continuousMonoidHom_restrict`,
 * `TauCeti.IsProGalois.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies `IsProGalois`.
 * `TauCeti.IsProGalois.of_isClosed`: a closed subgroup `H` of `Γ` satisfies `IsProGalois` over
   its fixed field `FixedPoints.intermediateField H`.
-* `TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer`,
-  `TauCeti.isClosed_setOf_smul_of_isOpen_stabilizer`: in a topological group, orbit maps with open
-  stabilizer are locally constant and point-predicate loci are closed.
-* `TauCeti.eq_of_smul_eq_smul_of_injective`: maps into a faithfully acting group that are
-  compatible with the same injective map agree, so restriction maps are unique.
 * `TauCeti.IsProGalois.continuous_of_smul_eq_smul`: compatibility with a ring homomorphism of
   the top fields implies continuity.
 * `TauCeti.IsProGalois.continuous_toAlgAut`, `TauCeti.IsProGalois.toAlgAut_surjective`,
@@ -54,6 +49,7 @@ profinite Galois groups (`IsProGalois.exists_continuousMonoidHom_restrict`,
   field embeddings.
 * `TauCeti.IsProGalois.isClosedEmbedding_of_smul_eq_smul`,
   `TauCeti.IsProGalois.range_eq_fixingSubgroup_of_smul_eq_smul`,
+  `TauCeti.IsProGalois.comap_toAlgAut_fixingSubgroup_fieldRange`,
   `TauCeti.IsProGalois.index_range_eq_finrank_of_smul_eq_smul`,
   `TauCeti.IsProGalois.isOpenEmbedding_of_smul_eq_smul`: restriction to a smaller base field is a
   closed embedding onto the fixing subgroup of index `[L : K]`, and an open embedding when `L / K`
@@ -88,29 +84,6 @@ open Function MulSemiringAction InfiniteGalois Subgroup IntermediateField IsScal
   MulAction Topology
 
 namespace TauCeti
-
-/-- If the stabilizer of `x` in a topological group `G` is open, then the orbit map `g ↦ g • x` is
-locally constant. -/
-theorem isLocallyConstant_smul_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [MulAction G X] {x : X} (h : IsOpen (stabilizer G x : Set G)) :
-    IsLocallyConstant fun g : G ↦ g • x := by
-  have : DiscreteTopology (G ⧸ stabilizer G x) := QuotientGroup.discreteTopology h
-  exact .of_discrete (ofQuotientStabilizer G x)
-
-/-- If the stabilizer of `x` in a topological group `G` is open, then for every predicate
-`P : X → Prop` the locus `{g : G | P (g • x)}` is closed. -/
-theorem isClosed_setOf_smul_of_isOpen_stabilizer {G X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [MulAction G X] {x : X} (h : IsOpen (stabilizer G x : Set G))
-    (P : X → Prop) : IsClosed {g : G | P (g • x)} :=
-  isOpen_compl_iff.mp (isLocallyConstant_smul_of_isOpen_stabilizer h {y : X | ¬P y})
-
-/-- Two maps `φ ψ : Γ' → Γ` into a group acting faithfully on `Ω` that are both compatible with
-the same injective map `j : Ω → Ω'` are equal. -/
-theorem eq_of_smul_eq_smul_of_injective {Γ Γ' Ω Ω' : Type*} [SMul Γ Ω] [FaithfulSMul Γ Ω]
-    [SMul Γ' Ω'] {j : Ω → Ω'} (hj : Injective j) {φ ψ : Γ' → Γ}
-    (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
-    (hψ : ∀ (g : Γ') (x : Ω), j (ψ g • x) = g • j x) : φ = ψ :=
-  funext fun g ↦ FaithfulSMul.eq_of_smul_eq_smul fun x ↦ hj ((hφ g x).trans (hψ g x).symm)
 
 /-- A profinite group `Γ` acting on a Galois field extension `Ω / K` as its Galois group, with
 open point stabilizers. -/
@@ -164,7 +137,8 @@ theorem continuous_of_smul_eq_smul {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpa
 variable (Γ Ω) in
 /-- The canonical action homomorphism `Γ → Gal(Ω/K)` is continuous. -/
 theorem continuous_toAlgAut : Continuous (toAlgAut Γ K Ω) :=
-  continuous_of_smul_eq_smul K G.isOpen_stabilizer (RingHom.id Ω) fun _ _ ↦ rfl
+  continuous_of_smul_eq_smul K G.isOpen_stabilizer (RingHom.id Ω) fun g x ↦ by
+    simp [toAlgAut_apply, toAlgEquiv_apply]
 
 variable (Γ Ω) in
 /-- Every `K`-automorphism of `Ω` is given by an element of `Γ`. -/
@@ -258,6 +232,17 @@ theorem range_eq_fixingSubgroup_of_smul_eq_smul {Γ Γ' L Ω : Type*} [Group Γ]
       (toRingHom Γ Ω g) (RingHom.ext h_agree_L)
   exact ⟨g', FaithfulSMul.eq_of_smul_eq_smul fun x ↦ (hφ g' x).trans (hg' x)⟩
 
+/-- The preimage under `toAlgAut Γ K Ω` of the Galois fixing subgroup of the image of `L` in `Ω`
+is the subgroup of `Γ` fixing `Set.range (algebraMap L Ω)` pointwise. -/
+theorem comap_toAlgAut_fixingSubgroup_fieldRange {Γ K L Ω : Type*} [Group Γ] [Field K] [Field L]
+    [Field Ω] [Algebra K Ω] [Algebra L Ω] [Algebra K L] [IsScalarTower K L Ω]
+    [MulSemiringAction Γ Ω] [SMulCommClass Γ K Ω] :
+    (IntermediateField.fixingSubgroup (toAlgHom K L Ω).fieldRange).comap (toAlgAut Γ K Ω) =
+      fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
+  ext g
+  simp [mem_fixingSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff,
+    AlgHom.mem_fieldRange, toAlgAut_apply, toAlgEquiv_apply]
+
 /-- For a tower `K ⊆ L ⊆ Ω`, the range of a compatible homomorphism `φ : Γ' →* Γ` has index
 `[L : K]` in `Γ` (both sides are `0` if `[L : K]` is infinite). -/
 theorem index_range_eq_finrank_of_smul_eq_smul {Γ Γ' K L Ω : Type*} [Group Γ] [TopologicalSpace Γ]
@@ -267,13 +252,9 @@ theorem index_range_eq_finrank_of_smul_eq_smul {Γ Γ' K L Ω : Type*} [Group Γ
     (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) : φ.range.index = finrank K L := by
   have := G.faithful
   rw [range_eq_fixingSubgroup_of_smul_eq_smul (L := L) φ hφ,
-    (toAlgHom K L Ω).equivFieldRange.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index,
-    ← index_comap_of_surjective _ (toAlgAut_surjective Γ K Ω)]
-  refine congrArg Subgroup.index (Subgroup.ext fun g ↦ ?_)
-  simp only [_root_.mem_fixingSubgroup_iff, Set.mem_range, forall_exists_index,
-    forall_apply_eq_imp_iff, Subgroup.mem_comap, toAlgAut_apply,
-    IntermediateField.mem_fixingSubgroup_iff, AlgHom.mem_fieldRange, coe_toAlgHom',
-    toAlgEquiv_apply]
+    ← comap_toAlgAut_fixingSubgroup_fieldRange (Γ := Γ) (K := K) (L := L) (Ω := Ω),
+    index_comap_of_surjective _ (toAlgAut_surjective Γ K Ω)]
+  rw [← finrank_eq_fixingSubgroup_index, (toAlgHom K L Ω).equivFieldRange.toLinearEquiv.finrank_eq]
 
 variable {Γ Γ' : Type*} (K L : Type*) {Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Group Γ']
   [TopologicalSpace Γ'] [Field K] [Field L] [Field Ω] [Algebra K Ω] [Algebra L Ω]
