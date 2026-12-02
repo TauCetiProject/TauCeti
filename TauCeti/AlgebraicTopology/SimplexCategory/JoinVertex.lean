@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplexCategory.Augmented.Monoidal
+public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
 public import Mathlib.AlgebraicTopology.SimplexCategory.Rev
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 
@@ -55,18 +55,6 @@ theorem hom_ext_castSucc_last {m n : SimplexCategory} {f g : ⦋m.len + 1⦌ ⟶
   cases i using Fin.lastCases
   exacts [h', h _]
 
-/-- The extension of `f` to the joins with a final vertex sends `i` to `f i`. -/
-private theorem tensorHomOf_castSucc {m n : SimplexCategory} (f : m ⟶ n) (i : Fin (m.len + 1)) :
-    (tensorHomOf f (𝟙 ⦋0⦌)).toOrderHom i.castSucc = (f.toOrderHom i).castSucc := by
-  ext
-  simp [tensorHomOf, Fin.addCases]
-
-/-- The extension of `f` to the joins with a final vertex fixes the final vertex. -/
-private theorem tensorHomOf_last {m n : SimplexCategory} (f : m ⟶ n) :
-    (tensorHomOf f (𝟙 ⦋0⦌)).toOrderHom (Fin.last (m.len + 1)) = Fin.last (n.len + 1) := by
-  ext
-  simp [tensorHomOf, Fin.addCases]
-
 /-- The join `m ⋆ ⦋0⦌` with a final vertex, as an endofunctor of `SimplexCategory`: the
 restriction of the join `- ⊗ ⦋0⦌` of `AugmentedSimplexCategory`. It sends `⦋n⦌` to `⦋n + 1⦌` and
 extends a monotone map by sending the final vertex to the final vertex. -/
@@ -89,13 +77,20 @@ theorem joinVertex_obj (m : SimplexCategory) : joinVertex.obj m = ⦋m.len + 1�
 
 @[simp]
 theorem joinVertex_map_castSucc {m n : SimplexCategory} (f : m ⟶ n) (i : Fin (m.len + 1)) :
-    (joinVertex.map f).toOrderHom i.castSucc = (f.toOrderHom i).castSucc :=
-  tensorHomOf_castSucc f i
+    (joinVertex.map f).toOrderHom i.castSucc = (f.toOrderHom i).castSucc := by
+  -- The general block coordinate is i.castAdd 1, definitionally i.castSucc.
+  exact tensorHomOf_apply_castAdd f (𝟙 ⦋0⦌) i
 
 @[simp]
 theorem joinVertex_map_last {m n : SimplexCategory} (f : m ⟶ n) :
-    (joinVertex.map f).toOrderHom (Fin.last (m.len + 1)) = Fin.last (n.len + 1) :=
-  tensorHomOf_last f
+    (joinVertex.map f).toOrderHom (Fin.last (m.len + 1)) = Fin.last (n.len + 1) := by
+  have h := tensorHomOf_apply_natAdd f (𝟙 ⦋0⦌) 0
+  have hi : ((0 : Fin (0 + 1)).natAdd (m.len + 1)).cast
+      (Nat.succ_add m.len (0 + 1)) = Fin.last (m.len + 1) := by
+    ext
+    simp
+  rw [hi] at h
+  exact h.trans (by ext; simp)
 
 /-- The join with a final vertex sends the `i`-th coface map to the `i`-th coface map. -/
 @[simp]
