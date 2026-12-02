@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Module.Augmentation
-public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Regular
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Map
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.QuasiIso
+public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.SemifreeModel
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConnectedMap
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.WeakHomotopyEquivalence
 public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.PathSpace.Moore.From.Map
 
@@ -64,8 +63,6 @@ path-connected base `B : Type`, such as a closed connected manifold, not only ov
 
 ## Main results
 
-* `TauCeti.isQuasiIso_toRestrictScalars_loopChainMap`: `C_*(Ωφ)` is a quasi-isomorphism of right
-  modules over the loop chains at `b` when `Ωφ` is a weak homotopy equivalence.
 * `TauCeti.nonempty_brownModel`: every path-connected space `B : Type` has a Brown model at each
   point.
 
@@ -87,32 +84,6 @@ open Finsupp
 universe u
 
 namespace TauCeti
-
-/-! ### The loop chains along a map -/
-
-section LoopChain
-
-variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'} (R : Type u)
-  [CommRing R]
-
-/-- **`C_*(Ωφ)` is a quasi-isomorphism of right modules over the loop chains at `b`** when the Moore
-loop map `Ωφ : Ω_b B → Ω_{b'} B'` is a weak homotopy equivalence: from the loop chains at `b`
-acting on themselves to the loop chains at `b'` restricted along `C_*(Ωφ)`. -/
-theorem isQuasiIso_toRestrictScalars_loopChainMap (φ : C(B, B')) (hb : φ b = b')
-    (hφ : (MooreLoopSpace.map φ hb).toContinuousMap.IsWeakHomotopyEquivalence) :
-    (loopChainMap R φ hb).toRestrictScalars.IsQuasiIso := by
-  refine (DGRightModuleHom.isQuasiIso_iff_forall_exists _).2 fun c v hc hcv ↦ ?_
-  have hcv := congrArg DGRightModule.RestrictScalars.val hcv
-  rw [DGAlgHom.val_toRestrictScalars, IsDGRightModule.val_restrictScalarsDifferential,
-    loopChainMap_apply] at hcv
-  obtain ⟨c', v', hc', hv'⟩ :=
-    hφ.exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq hc hcv
-  refine ⟨c', DGRightModule.RestrictScalars.mk v', hc', DGRightModule.RestrictScalars.ext ?_⟩
-  rw [DGRightModule.RestrictScalars.val_add, DGAlgHom.val_toRestrictScalars,
-    IsDGRightModule.val_restrictScalarsDifferential, loopChainMap_apply]
-  exact hv'
-
-end LoopChain
 
 /-! ### Brown models along maps -/
 
