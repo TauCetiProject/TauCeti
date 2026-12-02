@@ -34,6 +34,17 @@ Since `Hₙ₊₁(F, F ∖ {0}; ℤ)` is a copy of `ℤ`, it has exactly two gen
 bijection between the two orientations of `F` and its two local orientations at the origin
 (`Orientation.localOrientationEquiv`).
 
+**Arbitrary coefficients.** The same recipe selects a local homology isomorphism
+`Hₘ(F, F ∖ {0}; R) ≅ R`, `m = dim F`, for every coefficient object `R` of an abelian category with
+coproducts (`Orientation.localHomologyIso`): for `m = n + 1` the map of pairs induced by any
+continuous linear equivalence `L` with the model, followed by the oriented-chart isomorphism of the
+model for `ω.map L` (`Orientation.localHomologyIso_eq`, which shows that `L` does not matter), and
+for `m = 0` the augmentation of the point `F`, negated for the negative orientation
+(`Orientation.localHomologyIso_positiveOrientation`). The opposite orientation selects the
+opposite isomorphism (`Orientation.localHomologyIso_neg_hom`), and with integral coefficients the
+isomorphism of `ω` sends the local orientation of `ω` to `1`
+(`Orientation.localHomologyIso_inv_one`).
+
 These are the fibrewise normalizations of the Thom class of an oriented real vector bundle: the
 fibres of the bundle are identified with a model fibre by linear equivalences, an orientation of
 the bundle orients every fibre, and by naturality the selected generator of a fibre does not depend
@@ -44,6 +55,8 @@ on the identification used.
 * `Orientation.localOrientation`: the local orientation at the origin selected by an orientation.
 * `Orientation.localOrientationEquiv`: orientations correspond bijectively to local orientations
   at the origin.
+* `Orientation.localHomologyIso`: the local homology isomorphism selected by an orientation,
+  for every coefficient object.
 * `TauCeti.orientationModule`: the integral local homology at the origin in the dimension of
   the space.
 * `TauCeti.singularHomologyComplZeroIso`: the integral local homology of `F` at the origin in
@@ -81,7 +94,7 @@ noncomputable section
 
 open CategoryTheory Module TauCeti
 
-universe w
+universe w v u
 
 namespace TauCeti
 
@@ -126,6 +139,37 @@ private abbrev Model (n : ℕ) : Type w :=
 variable {F G : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {n : ℕ}
 
+section Coefficients
+
+variable {C : Type u} [Category.{v} C] [Limits.HasCoproducts.{w} C] [Abelian C] (R : C)
+
+/-- A linear automorphism `g` of the model acts on its local homology by the sign of its
+determinant, and changes the orientation by the same sign: the oriented isomorphism of `ω.map g`
+after `g` is that of `ω`. -/
+private theorem singularHomologyMap_comp_singularHomologyComplSingletonIsoOfOrientation_map
+    {n : ℕ} (g : Model.{w} n ≃L[ℝ] Model.{w} n) (ω : Orientation ℝ (Model.{w} n) (Fin (n + 1))) :
+    TopPair.singularHomologyMap g.complZeroPairIso.hom R (n + 1) ≫
+        (singularHomologyComplSingletonIsoOfOrientation R (OpenPartialHomeomorph.refl _)
+          (OpenPartialHomeomorph.mem_refl_source (0 : Model.{w} n)) (ω.map _ g.toLinearEquiv)
+          (finrank_euclideanSpace_ulift_fin (n + 1))).hom =
+      (singularHomologyComplSingletonIsoOfOrientation R (OpenPartialHomeomorph.refl _)
+        (OpenPartialHomeomorph.mem_refl_source (0 : Model.{w} n)) ω
+        (finrank_euclideanSpace_ulift_fin (n + 1))).hom := by
+  have hcard : Fintype.card (Fin (n + 1)) = finrank ℝ (Model.{w} n) := by
+    rw [Fintype.card_fin, finrank_euclideanSpace_ulift_fin]
+  rw [g.complZeroPairIso_hom, singularHomologyMap_continuousLinearMap_compl_zero R
+    (g : Model.{w} n →L[ℝ] Model.{w} n) g.mapsTo_compl_zero (n + 1)]
+  have hdet : LinearMap.det (g.toLinearEquiv : Model.{w} n →ₗ[ℝ] Model.{w} n) ≠ 0 :=
+    (LinearEquiv.isUnit_det' g.toLinearEquiv).ne_zero
+  rcases hdet.lt_or_gt with hneg | hpos
+  · rw [(ω.map_eq_neg_iff_det_neg _ hcard).2 hneg,
+      singularHomologyComplSingletonIsoOfOrientation_neg_hom]
+    simp [ContinuousLinearMap.det, sign_neg hneg]
+  · rw [(ω.map_eq_iff_det_pos _ hcard).2 hpos]
+    simp [ContinuousLinearMap.det, sign_pos hpos]
+
+end Coefficients
+
 /-- The oriented-chart local orientation of the Euclidean model at the origin. -/
 private def modelLocalOrientation (ω : Orientation ℝ (Model.{w} n) (Fin (n + 1))) :
     LocalOrientation (Model.{w} n) 0 (n + 1) :=
@@ -143,22 +187,14 @@ private theorem modelLocalOrientation_map (g : (Model.{w} n) ≃L[ℝ] (Model.{w
     (ω : Orientation ℝ (Model.{w} n) (Fin (n + 1))) :
     (modelLocalOrientation ω).map g.complZeroPairIso =
       modelLocalOrientation (ω.map _ g.toLinearEquiv) := by
-  have hcard : Fintype.card (Fin (n + 1)) = finrank ℝ (Model.{w} n) := by
-    rw [Fintype.card_fin, finrank_euclideanSpace_ulift_fin]
-  have hsign := singularHomologyMap_continuousLinearMap_compl_zero
-    (ModuleCat.of ℤ (ULift.{w} ℤ)) (g : Model.{w} n →L[ℝ] Model.{w} n) g.mapsTo_compl_zero (n + 1)
   apply Subtype.ext
-  rw [LocalOrientation.coe_map, g.complZeroPairIso_hom, hsign]
-  -- The determinant of `g` is nonzero, and the orientation and the local orientation change by
-  -- its sign.
-  have hdet : LinearMap.det (g.toLinearEquiv : (Model.{w} n) →ₗ[ℝ] (Model.{w} n)) ≠ 0 :=
-    (LinearEquiv.isUnit_det' g.toLinearEquiv).ne_zero
-  rcases hdet.lt_or_gt with hneg | hpos
-  · rw [(ω.map_eq_neg_iff_det_neg _ hcard).2 hneg, modelLocalOrientation_neg,
-      LocalOrientation.coe_neg]
-    simp [ContinuousLinearMap.det, sign_neg hneg]
-  · rw [(ω.map_eq_iff_det_pos _ hcard).2 hpos]
-    simp [ContinuousLinearMap.det, sign_pos hpos]
+  rw [LocalOrientation.coe_map]
+  simp only [modelLocalOrientation, OpenPartialHomeomorph.coe_localOrientationOfOrientedChart]
+  -- Both actions are by the sign of the determinant of `g`.
+  rw [(Iso.eq_comp_inv _).2
+    (singularHomologyMap_comp_singularHomologyComplSingletonIsoOfOrientation_map _ g ω),
+    ModuleCat.hom_comp, LinearMap.comp_apply]
+  exact congrArg _ (Iso.inv_hom_id_apply _ _)
 
 /-- The local orientation of the model, carried to `F` by a continuous linear equivalence
 `L` to the Euclidean model, together with the orientation. -/
@@ -444,3 +480,143 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOr
 end Chart
 
 end TauCeti
+
+namespace Orientation
+
+/-! ### The oriented local homology isomorphism with arbitrary coefficients -/
+
+variable {C : Type u} [Category.{v} C] [Limits.HasCoproducts.{w} C] [Abelian C] (R : C)
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- The oriented local homology isomorphism of `F` at the origin, read through a continuous linear
+equivalence `L` with the Euclidean model and the identity chart of the model oriented by
+`ω.map L`. -/
+private def localHomologyIsoVia {n : ℕ} (ω : Orientation ℝ F (Fin (n + 1)))
+    (L : F ≃L[ℝ] Model.{w} n) :
+    (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomology R (n + 1) ≅ R :=
+  TopPair.singularHomologyMapIso R L.complZeroPairIso (n + 1) ≪≫
+    singularHomologyComplSingletonIsoOfOrientation R (OpenPartialHomeomorph.refl _)
+      (OpenPartialHomeomorph.mem_refl_source (0 : Model.{w} n)) (ω.map _ L.toLinearEquiv)
+      (finrank_euclideanSpace_ulift_fin (n + 1))
+
+omit [FiniteDimensional ℝ F] in
+/-- The oriented local homology isomorphism read through `L` does not depend on `L`. -/
+private theorem localHomologyIsoVia_eq {n : ℕ} (ω : Orientation ℝ F (Fin (n + 1)))
+    (L L' : F ≃L[ℝ] Model.{w} n) : localHomologyIsoVia R ω L = localHomologyIsoVia R ω L' := by
+  -- `L'` is `L` followed by the automorphism `g = L⁻¹ ≫ L'` of the model.
+  set g := L.symm.trans L'
+  have hL : L' = L.trans g := by
+    ext x
+    simp [g]
+  have hω : ω.map _ L'.toLinearEquiv = (ω.map _ L.toLinearEquiv).map _ g.toLinearEquiv := by
+    rw [hL, ← Orientation.map_trans]
+    rfl
+  ext : 1
+  simp only [localHomologyIsoVia, Iso.trans_hom, TopPair.singularHomologyMapIso_hom]
+  rw [hω, hL, ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom,
+    TopPair.singularHomologyMap_comp, Category.assoc,
+    singularHomologyMap_comp_singularHomologyComplSingletonIsoOfOrientation_map]
+
+/-- The augmentation isomorphism `H₀(F, F ∖ {0}; R) ≅ R` of a zero-dimensional space, a point. -/
+private def localHomologyIsoZero (hF : finrank ℝ F = 0) :
+    (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomology R 0 ≅ R :=
+  singularHomologyComplSingletonIsoOfFinrankEqZero R (OpenPartialHomeomorph.refl F)
+    (OpenPartialHomeomorph.mem_refl_source 0) hF
+
+/-- The isomorphism `-𝟙 : R ≅ R`. -/
+private def negIso : R ≅ R where
+  hom := -𝟙 R
+  inv := -𝟙 R
+
+open Classical in
+/-- **The local homology isomorphism selected by an orientation.** An orientation `ω` of a
+finite-dimensional real normed space `F` of dimension `d` identifies the local homology
+`H_d(F, F ∖ {0}; R)` at the origin with `R`, for every coefficient object `R` of an abelian
+category with coproducts. For `d = n + 1` it is read through any continuous linear equivalence `L`
+with the Euclidean model `EuclideanSpace ℝ (ULift (Fin (n + 1)))`, as the oriented-chart
+isomorphism of the identity chart of the model for `ω.map L`; it does not depend on `L`
+(`Orientation.localHomologyIso_eq`). For `d = 0` it is the augmentation of the point `F`, negated
+for the negative orientation. -/
+def localHomologyIso {d : ℕ} (ω : Orientation ℝ F (Fin d)) (hF : finrank ℝ F = d) :
+    (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomology R d ≅ R :=
+  match d, ω, hF with
+  | 0, ω, hF =>
+    if ω = positiveOrientation then localHomologyIsoZero R hF
+    else localHomologyIsoZero R hF ≪≫ negIso R
+  | n + 1, ω, hF =>
+    localHomologyIsoVia R ω
+      (ContinuousLinearEquiv.ofFinrankEq (hF.trans (finrank_euclideanSpace_ulift_fin (n + 1)).symm))
+
+/-- **The oriented local homology isomorphism through any linear chart.** For `F` of dimension
+`n + 1` and any continuous linear equivalence `L` with the Euclidean model, the isomorphism
+selected by `ω` is the map of pairs induced by `L` followed by the oriented-chart isomorphism of
+the identity chart of the model for the orientation `ω.map L`. -/
+theorem localHomologyIso_eq {n : ℕ} (ω : Orientation ℝ F (Fin (n + 1)))
+    (hF : finrank ℝ F = n + 1) (L : F ≃L[ℝ] EuclideanSpace ℝ (ULift.{w} (Fin (n + 1)))) :
+    localHomologyIso R ω hF =
+      TopPair.singularHomologyMapIso R L.complZeroPairIso (n + 1) ≪≫
+        singularHomologyComplSingletonIsoOfOrientation R (OpenPartialHomeomorph.refl _)
+          (OpenPartialHomeomorph.mem_refl_source _) (ω.map _ L.toLinearEquiv)
+          (finrank_euclideanSpace_ulift_fin (n + 1)) :=
+  localHomologyIsoVia_eq R ω _ L
+
+/-- **The opposite orientation selects the opposite isomorphism**, in every dimension. -/
+theorem localHomologyIso_neg_hom {d : ℕ} (ω : Orientation ℝ F (Fin d)) (hF : finrank ℝ F = d) :
+    (localHomologyIso R (-ω) hF).hom = -(localHomologyIso R ω hF).hom := by
+  match d, ω, hF with
+  | 0, ω, hF =>
+    have hcard : Nat.card (Fin 0) = finrank ℝ F := by simp [hF]
+    have hne : -(positiveOrientation : Orientation ℝ F (Fin 0)) ≠ positiveOrientation :=
+      (Module.Ray.ne_neg_self _).symm
+    rcases ω.eq_or_eq_neg positiveOrientation hcard with rfl | rfl
+    · simp [localHomologyIso, hne, negIso]
+    · rw [neg_neg (positiveOrientation : Orientation ℝ F (Fin 0))]
+      simp [localHomologyIso, hne, negIso]
+  | n + 1, ω, hF =>
+    simp only [localHomologyIso, localHomologyIsoVia, Iso.trans_hom, Orientation.map_neg,
+      singularHomologyComplSingletonIsoOfOrientation_neg_hom, Preadditive.comp_neg]
+
+/-- In dimension `0` the positive orientation selects the augmentation isomorphism of the point
+`F`, which sends the class of the point to `1`. -/
+theorem localHomologyIso_positiveOrientation (hF : finrank ℝ F = 0) :
+    localHomologyIso R positiveOrientation hF =
+      singularHomologyComplSingletonIsoOfFinrankEqZero R (OpenPartialHomeomorph.refl F)
+        (OpenPartialHomeomorph.mem_refl_source 0) hF := by
+  simp [localHomologyIso, localHomologyIsoZero]
+
+/-- The opposite orientation selects the opposite inverse isomorphism. -/
+theorem localHomologyIso_neg_inv {d : ℕ} (ω : Orientation ℝ F (Fin d)) (hF : finrank ℝ F = d) :
+    (localHomologyIso R (-ω) hF).inv = -(localHomologyIso R ω hF).inv := by
+  rw [← cancel_mono (localHomologyIso R (-ω) hF).hom, Iso.inv_hom_id,
+    localHomologyIso_neg_hom, Preadditive.neg_comp, Preadditive.comp_neg, neg_neg,
+    Iso.inv_hom_id]
+
+/-- **With integral coefficients, the isomorphism selected by `ω` sends the local orientation
+selected by `ω` to `1`.** -/
+theorem localHomologyIso_inv_one {n : ℕ} (ω : Orientation ℝ F (Fin (n + 1)))
+    (hF : finrank ℝ F = n + 1) :
+    (localHomologyIso (ModuleCat.of ℤ (ULift.{w} ℤ)) ω hF).inv 1 = (ω.localOrientation hF).val := by
+  let L : F ≃L[ℝ] Model.{w} n :=
+    ContinuousLinearEquiv.ofFinrankEq (hF.trans (finrank_euclideanSpace_ulift_fin (n + 1)).symm)
+  have hM : finrank ℝ (Model.{w} n) = n + 1 := finrank_euclideanSpace_ulift_fin (n + 1)
+  -- Read the local orientation of `ω` on the model through `L`, where it is the oriented-chart
+  -- generator of the identity chart.
+  have h := ω.localOrientation_map L hF hM
+  rw [localOrientation_eq_localOrientationOfOrientedChart_refl] at h
+  have h' := congrArg (fun z : LocalOrientation (Model.{w} n) 0 (n + 1) ↦
+    (TopPair.singularHomologyMap L.complZeroPairIso.inv (ModuleCat.of ℤ (ULift.{w} ℤ))
+      (n + 1)).hom z.val) h
+  simp only [OpenPartialHomeomorph.coe_localOrientationOfOrientedChart,
+    LocalOrientation.coe_map] at h'
+  have hz : (TopPair.singularHomologyMap L.complZeroPairIso.inv (ModuleCat.of ℤ (ULift.{w} ℤ))
+      (n + 1)).hom ((TopPair.singularHomologyMap L.complZeroPairIso.hom
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) (n + 1)).hom (ω.localOrientation hF).val) =
+      (ω.localOrientation hF).val := by
+    rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopPair.singularHomologyMap_comp,
+      Iso.hom_inv_id, TopPair.singularHomologyMap_id]
+    rfl
+  rw [hz] at h'
+  rw [← h']
+  rfl
+
+end Orientation
