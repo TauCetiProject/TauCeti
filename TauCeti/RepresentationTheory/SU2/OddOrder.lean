@@ -157,7 +157,7 @@ theorem isCyclic_of_SU2_of_odd_natCard (H : Subgroup SU2) (hH : Odd (Nat.card H)
   have : Finite H := Nat.finite_of_card_ne_zero hH.pos.ne'
   obtain ⟨u, hu⟩ := exists_conj_smul_eq_SU2_cyclicSubgroup_of_odd_natCard H hH
   refine (equivSMul (MulAut.conj u) H).isCyclic.mpr ?_
-  rw [hu, cyclicSubgroup_eq_zpowers]
+  rw [hu]
   infer_instance
 
 end Subgroup
