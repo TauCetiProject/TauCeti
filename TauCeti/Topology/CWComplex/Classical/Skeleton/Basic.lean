@@ -16,21 +16,20 @@ public import TauCeti.Topology.UnitInterval
 The stages of a relative CW complex's skeletal filtration, bundled as topological spaces.
 Characteristic-map lemmas describe their continuity on the closed unit ball (bundled as
 `TauCeti.cellMap`, and for a `1`-cell as the path `TauCeti.cellPath` between its end points in the
-`0`-skeleton), how open cells sit outside the lower skeleton, how their coordinates are
-unique, and how cells account for points in consecutive skeleta, so that a map sends
-`skeletonLT C (n + 1)` into a set exactly when it does so on `skeletonLT C n` and on the closed
-`n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`).  Every point of the complex lies in some
-skeleton above any given level, which gives induction principles over the skeleta
-(`TauCeti.forall_mem_skeletonLT_of_map`, `TauCeti.forall_mem_complex_of_map`).  With a single
+`0`-skeleton, or `TauCeti.cellPathIn` with values in the complex), how open cells sit outside the
+lower skeleton, how their coordinates are unique, and how cells account for points in consecutive
+skeleta, so that a map sends `skeletonLT C (n + 1)` into a set exactly when it does so on
+`skeletonLT C n` and on the closed `n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`). Every point of
+the complex lies in some skeleton above any given level, which gives induction principles over the
+skeleta (`TauCeti.forall_mem_skeletonLT_of_map`, `TauCeti.forall_mem_complex_of_map`). With a single
 `0`-cell, the `0`-skeleton is the base together with that point
 (`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is a point of the `0`-skeleton
-(`TauCeti.zeroCellCenter`).  A subset of the `0`-skeleton is closed as
-soon as its trace on the base is (`TauCeti.isClosed_of_subset_skeletonLT_one`), so a map from a
-preconnected space into the `0`-skeleton cannot leave such a subset whose complement there is
-also closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`).  The preimages of the skeleta under
-a map into the ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried
-along any map over a map of bases that preserves the skeleta
-(`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
+(`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed as soon as its trace on the base
+is (`TauCeti.isClosed_of_subset_skeletonLT_one`), so a map from a preconnected space into the
+`0`-skeleton cannot leave such a subset whose complement there is also closed
+(`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map into the
+ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any map over
+a map of bases that preserves the skeleta (`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
 -/
@@ -97,6 +96,31 @@ lemma cellPath_apply (j : cell C 1) (t : unitInterval) :
     cellPath C j t = map 1 j (fun _ ↦ 2 * (t : ℝ) - 1) :=
   (rfl)
 
+variable (C) in
+/-- The points `χⱼ(c)`, `|c| ≤ 1`, of the closed `1`-cell `j` lie in `C`; among them are its end
+points `χⱼ(∓1)`. -/
+lemma map_const_mem_complex (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
+    map 1 j (fun _ ↦ c) ∈ C :=
+  closedCell_subset_complex 1 j ⟨_, by
+    rwa [mem_closedBall_zero_iff, pi_norm_const, Real.norm_eq_abs], rfl⟩
+
+variable (C) in
+/-- **The path of a `1`-cell in `C`**: the characteristic map of `j` read on `[-1, 1]`, from the end
+point `χⱼ(-1)` to the end point `χⱼ(1)`. Its image in `X` is `TauCeti.cellPath C j`. -/
+def cellPathIn (j : cell C 1) :
+    Path (⟨map 1 j fun _ ↦ -1, map_const_mem_complex C j (-1) (by norm_num)⟩ : C)
+      ⟨map 1 j fun _ ↦ 1, map_const_mem_complex C j 1 (by norm_num)⟩ where
+  toFun t := ⟨map 1 j fun _ ↦ 2 * (t : ℝ) - 1,
+    map_const_mem_complex C j _ (unitInterval.abs_two_mul_sub_one_le_one t)⟩
+  continuous_toFun := (cellPath C j).continuous.subtype_mk _
+  source' := Subtype.ext (by norm_num)
+  target' := Subtype.ext (by norm_num)
+
+@[simp]
+lemma coe_cellPathIn_apply (j : cell C 1) (t : unitInterval) :
+    (cellPathIn C j t : X) = cellPath C j t :=
+  (rfl)
+
 variable [T2Space X] (C)
 
 /-- The `n`-th stage of the skeletal filtration, as an object of `TopCat`. -/
@@ -133,6 +157,20 @@ lemma skeletonLT_one_eq_insert [Unique (cell C 0)] :
   congr 1
   ext y
   simp [openCell_zero_eq_singleton, Unique.exists_iff, eq_comm]
+
+/-- If there is a single `0`-cell and no cells in the dimensions `1, …, n`, the stage
+`skeletonLT C (n + 1)` is the base together with the point of that cell. -/
+lemma skeletonLT_eq_insert_of_isEmpty_cell [Unique (cell C 0)] (n : ℕ)
+    (hn : ∀ m, 0 < m → m ≤ n → IsEmpty (cell C m)) :
+    (skeletonLT C ((n : ℕ∞) + 1) : Set X) = insert (map (C := C) 0 default 0) D := by
+  induction n with
+  | zero => simpa using skeletonLT_one_eq_insert C
+  | succ n ih =>
+    have := hn (n + 1) n.succ_pos le_rfl
+    -- There are no `(n + 1)`-cells, so `skeletonLT C (n + 2)` is `skeletonLT C (n + 1)`.
+    rw [← ih fun m hm hmn ↦ hn m hm (by omega),
+      ← skeletonLT_union_iUnion_closedCell_eq_skeletonLT_succ (C := C) (n + 1), iUnion_of_empty,
+      union_empty, Nat.cast_succ]
 
 variable {C}
 
@@ -346,6 +384,13 @@ lemma preimageSkeleton_natCast (f : E → X) (n : ℕ) :
 lemma preimageSkeleton_natCast_sub_one (f : E → X) (n : ℕ) :
     preimageSkeleton C f ((n : ℤ) - 1) = f ⁻¹' skeletonLT C n := by
   rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1).toNat = n by lia]
+
+/-- When the `n`-skeleton `skeletonLT C (n + 1)` of `C` is all of `X`, the stage `n` of the skeletal
+filtration, indexed as `(n - 1) + 1`, is all of `E`. -/
+lemma preimageSkeleton_natCast_sub_one_add_one_eq_univ (f : E → X) {n : ℕ}
+    (hC : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) = univ) :
+    preimageSkeleton C f ((n : ℤ) - 1 + 1) = univ := by
+  rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1 + 1).toNat = n + 1 by lia, hC, preimage_univ]
 
 /-- The stage `0` of the skeletal filtration is the preimage of the `0`-skeleton. -/
 @[simp]

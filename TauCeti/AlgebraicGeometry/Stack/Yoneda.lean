@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # The 2-Yoneda lemma for stacks in groupoids
@@ -24,6 +25,8 @@ products `T ×_𝒳 𝒴`.
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.yonedaEquiv`: the equivalence of groupoids
   `Hom(h_T, 𝒳) ≌ 𝒳(T)`.
+* `StackInGroupoids.exists_ofSheafMap_yoneda_map_eq`: every morphism between represented stacks
+  comes from a morphism of schemes.
 
 ## References
 
@@ -64,5 +67,31 @@ lemma yonedaEquiv_inverse (T : Scheme.{u}) (𝒳 : StackInGroupoids.{u}) :
 lemma yonedaEquiv_counitIso (T : Scheme.{u}) (𝒳 : StackInGroupoids.{u}) :
     (yonedaEquiv T 𝒳).counitIso = Pseudofunctor.yonedaCounitIso.{u + 1} 𝒳.toSchPseudofunctor T :=
   rfl
+
+/-- Every strong transformation between represented stacks comes from a scheme morphism. -/
+theorem exists_ofSheafMap_yoneda_map_eq {T Y : Scheme.{u}}
+    (y : (ofScheme T).toSchPseudofunctor ⟶ (ofScheme Y).toSchPseudofunctor) :
+    ∃ t : T ⟶ Y, y = ofSheafMap (Scheme.fppfTopology.yoneda.map t) := by
+  let e := yonedaEquiv T (ofScheme Y)
+  let t := Pseudofunctor.ofPresheaf.objEquiv (P := yoneda.obj Y) (op T) (e.functor.obj y)
+  have : ∀ U, IsDiscrete ((ofScheme Y).toSchPseudofunctor.obj U) :=
+    StackInGroupoids.isDiscrete_ofSheaf_obj _
+  refine ⟨t, eq_of_iso_of_isDiscrete (e.fullyFaithfulFunctor.preimageIso (eqToIso ?_))⟩
+  apply (Pseudofunctor.ofPresheaf.objEquiv (P := yoneda.obj Y) (op T)).injective
+  -- The left side is the value used to define t, expressed as a scheme morphism.
+  change t = _
+  symm
+  simp only [e, StackInGroupoids.yonedaEquiv_functor]
+  -- The 2-Yoneda evaluation lemma is stated on the represented presheaf; the source of the
+  -- sheaf-map transformation is definitionally that pseudofunctor. The typed equation fixes
+  -- these endpoints so the rewrite does not have to infer them through the stack wrappers.
+  rw [show (Pseudofunctor.yonedaEvaluation (ofScheme Y).toSchPseudofunctor T).obj
+        (ofSheafMap (Scheme.fppfTopology.yoneda.map t)) = _ from
+    Pseudofunctor.yonedaEvaluation_obj _ _ _]
+  rw [ofSheafMap_def]
+  exact (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj
+    (yoneda.map t) _).trans (congrArg (fun k ↦ k ≫ t) (Equiv.apply_symm_apply _ _)) |>.trans
+      (Category.id_comp t)
+
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

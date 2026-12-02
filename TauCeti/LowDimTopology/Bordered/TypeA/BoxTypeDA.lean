@@ -10,6 +10,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # The box tensor product of a type `A` module with a type `DA` bimodule
@@ -52,6 +53,13 @@ the `A∞` relations are proved, with no bookkeeping of cuts:
   `aᵢ aᵢ₊₁` inside a block is a product in the contracted tuple, along a path that does not stop
   at `i + 1`.
 
+If `P` is compatible with right idempotents `idemA`
+(`TauCeti.TypeDAStructure.IsRightIdemCompatible`), the entries of the block matrix see them: an
+empty block, a coefficient of `δ¹₁`, vanishes between generators with different right idempotents
+(`TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero`), and the entry to `y'` of a block ending
+at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
+(`TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`).
+
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.blockMatrix`: the block matrix of a tuple of inputs.
@@ -65,6 +73,9 @@ the `A∞` relations are proved, with no bookkeeping of cuts:
   a twisted differential along the block matrix.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
   are the composite terms of the structure relations of `P`.
+* `TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero` and
+  `TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`: the block matrix of a bimodule
+  compatible with right idempotents.
 * `TauCeti.TypeDAStructure.typeABoxModule_toUngradedAInfinityRightModule`: for a differential module
   `M`, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.
 
@@ -118,8 +129,17 @@ theorem blockMatrix_apply_of_le {n : ℕ} (a : Fin n → A) {x x' : Fin (n + 1)}
       P.coeff ((x' : ℕ) - x) (fun l => a ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩) :=
   dite_eq_left h
 
+/-- The entries of the block matrix to `y'` lie in the summand of the idempotent of `y'` on the
+right. -/
+theorem blockMatrix_apply_mul_idem {n : ℕ} (a : Fin n → A) (x x' : Fin (n + 1)) (y y' : Y) :
+    P.blockMatrix a x x' y y' * ιB (P.idem y') = P.blockMatrix a x x' y y' := by
+  rw [blockMatrix_apply]
+  split_ifs
+  · exact P.coeff_mul_idem _ _ _ _
+  · rw [Matrix.zero_apply, zero_mul]
+
 /-- Changing an input outside the block from `x` to `x'` does not change the entry. -/
-private theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
+theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
     {x x' : Fin (n + 1)} (h : ¬ ((x : ℕ) ≤ i ∧ (i : ℕ) < x')) :
     P.blockMatrix (Function.update a i u) x x' = P.blockMatrix a x x' := by
   simp only [blockMatrix_apply]
@@ -149,6 +169,46 @@ private theorem blockMatrix_update_of_le_lt {n : ℕ} (a : Fin n → A) {i : Fin
   · omega
   · omega
   · rfl
+
+/-- **Empty blocks preserve the right idempotents.** If `P` is compatible with right idempotents
+`idemA`, the entry of an empty block of the block matrix, a coefficient of `δ¹₁`, vanishes between
+generators with different right idempotents. -/
+theorem blockMatrix_self_apply_eq_zero {T : Type*} {ιA : T → A} {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin n → A) (x : Fin (n + 1)) {y y' : Y}
+    (h : idemA y ≠ idemA y') : P.blockMatrix a x x y y' = 0 := by
+  rw [P.blockMatrix_apply_of_le a le_rfl,
+    P.coeff_congr (Nat.sub_self _) (a := Fin.elim0) fun l => absurd l.isLt (by simp)]
+  exact hP.coeff_zero_eq_zero _ h
+
+/-- **The last block only sees the right idempotent summand of the last input.** If `P` is
+compatible with right idempotents `idemA`, the entry to `y'` of the block of the block matrix of
+`a₁, …, aₙ₊₁` from `x` to `n + 1` does not change when `aₙ₊₁` is replaced by
+`aₙ₊₁ * ιA (idemA y')`. -/
+theorem blockMatrix_update_last_mul_apply {T : Type*} {ιA : T → A} {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin (n + 1) → A) (x : Fin (n + 2))
+    (y y' : Y) :
+    P.blockMatrix (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA y'))) x
+        (Fin.last (n + 1)) y y' =
+      P.blockMatrix a x (Fin.last (n + 1)) y y' := by
+  -- The empty block at `n + 1` does not contain the changed input.
+  by_cases hx : (x : ℕ) ≤ n
+  swap
+  · rw [P.blockMatrix_update_of_not_le_lt a _ (by simp only [Fin.val_last]; omega)]
+  have hlen : ((Fin.last (n + 1) : ℕ) - x) = n - x + 1 := by simp only [Fin.val_last]; omega
+  have hle : (x : ℕ) ≤ Fin.last (n + 1) := by simp only [Fin.val_last]; omega
+  -- The block is `a_{x+1}, …, a_{n+1}`, of length `(n - x) + 1`, ending at the changed input.
+  let f : Fin (n - x + 1) → A := fun l => a ⟨x + l, by omega⟩
+  rw [P.blockMatrix_apply_of_le _ hle, P.blockMatrix_apply_of_le _ hle,
+    P.coeff_congr hlen (a := Function.update f (Fin.last _) (f (Fin.last _) * ιA (idemA y'))),
+    P.coeff_congr hlen (a := f), hP.coeff_update_last_mul]
+  · exact fun _ => rfl
+  · intro l
+    simp only [f, Function.update_apply, Fin.ext_iff, Fin.val_last, Fin.val_cast]
+    split_ifs with h₁ h₂ h₂
+    · exact congrArg (· * ιA (idemA y')) (congrArg a (Fin.ext (by simp only [Fin.val_last]; omega)))
+    · omega
+    · omega
+    · rfl
 
 private theorem blockMatrix_update_add {n : ℕ} (a : Fin n → A) {i : Fin n} (u v : A)
     {x x' : Fin (n + 1)} (h : (x : ℕ) ≤ i ∧ (i : ℕ) < x') :
@@ -363,7 +423,8 @@ private theorem matrixAct_blockMatrix_single_apply_last {n k : ℕ} (a : Fin n �
     simp only [blockMatrix_apply, he_def]
     by_cases h : (x : ℕ) ≤ y
     · rw [dite_eq_left (by omega), dite_eq_left h]
-      exact P.coeff_congr (by omega) fun l => congrArg a (Fin.ext (by simp; omega))
+      exact multilinearFamily_congr P.coeff (by omega) fun l =>
+        congrArg a (Fin.ext (by simp; omega))
     · rw [dite_eq_right (by omega), dite_eq_right h]
   · intro _ x y hy
     refine P.blockMatrix_apply_of_lt a ?_
@@ -432,8 +493,9 @@ theorem blockMatrix_mul_blockMatrix_apply_of_le {n : ℕ} (a : Fin n → A) {x x
   · rw [P.blockMatrix_apply_of_le a (by simp only; omega), P.blockMatrix_apply_of_le a (by
       simp only; have := k.isLt; omega)]
     congr 1
-    · exact P.coeff_congr (by simp) fun l => congrArg a (Fin.ext (by simp))
-    · exact P.coeff_congr (by simp only; omega) fun l => congrArg a (Fin.ext (by simp; omega))
+    · exact multilinearFamily_congr P.coeff (by simp) fun l => congrArg a (Fin.ext (by simp))
+    · exact multilinearFamily_congr P.coeff (by simp only; omega) fun l =>
+        congrArg a (Fin.ext (by simp; omega))
 
 omit [DecidableEq Y] in
 /-- **The differential terms of a block, indexed by the inputs.** The differential term of the type
@@ -487,7 +549,7 @@ private theorem ungradedStasheffMul_block {m : ℕ} (a : Fin (m + 1) → A) {x x
     exact hi ⟨⟨i - x, by omega⟩, Fin.ext (by simp only; omega)⟩
   · rw [dite_eq_left ⟨by simp, by simp only; omega⟩,
       P.blockMatrix_apply_of_le _ (by simp only; omega)]
-    exact P.coeff_congr (by simp only; omega) fun l => by
+    exact multilinearFamily_congr P.coeff (by simp only; omega) fun l => by
       rw [Fin.contractNth_castSucc_window_apply _ a (by omega) j l]
       exact congrArg _ (Fin.ext (by simp))
 
@@ -628,7 +690,7 @@ private theorem blockMatrix_contractNth {m : ℕ} (a : Fin (m + 1) → A) (i : F
       have e₂ : ((p.succAbove z' : Fin (m + 2)) : ℕ) = z' := by
         rw [hz']; exact ite_eq_left hzi
       rw [dite_eq_left hzz, dite_eq_left (by rw [e₁, e₂]; exact hzz)]
-      refine P.coeff_congr (by rw [e₁, e₂]) fun l => ?_
+      refine multilinearFamily_congr P.coeff (by rw [e₁, e₂]) fun l => ?_
       rw [Fin.contractNth_apply_of_lt _ _ _ _ (by simp only [Fin.val_castSucc]; omega)]
       refine congrArg a (Fin.ext ?_)
       simp only [Fin.val_castSucc, Fin.val_cast]
@@ -639,7 +701,7 @@ private theorem blockMatrix_contractNth {m : ℕ} (a : Fin (m + 1) → A) (i : F
       have e₂ : ((p.succAbove z' : Fin (m + 2)) : ℕ) = z' + 1 := by
         rw [hz']; exact ite_eq_right hzi
       rw [dite_eq_left hzz, dite_eq_left (by rw [e₁, e₂]; omega)]
-      refine P.coeff_congr (by rw [e₁, e₂]; omega) fun l => ?_
+      refine multilinearFamily_congr P.coeff (by rw [e₁, e₂]; omega) fun l => ?_
       rw [Fin.contractNth_apply_of_gt _ _ _ _ (by simp only [Fin.val_castSucc]; omega)]
       refine congrArg a (Fin.ext ?_)
       simp only [Fin.val_succ, Fin.val_cast]
@@ -881,7 +943,7 @@ theorem typeABoxModule_toUngradedAInfinityRightModule [CharP R 2] [Module Bᵐ�
       continuationMap_apply (R := R) (M := M) (P.coeff n a)]
     have hΓ : P.blockMatrix a 0 (Fin.last n) = P.coeff n a := by
       rw [P.blockMatrix_apply_of_le a (by simp)]
-      exact P.coeff_congr (by simp) fun l =>
+      exact multilinearFamily_congr P.coeff (by simp) fun l =>
         congrArg a (Fin.ext (by simp only [Fin.val_zero, zero_add]; rfl))
     refine Finset.sum_congr rfl fun y _ => ?_
     rw [IsUngradedDGRightModule.toUngradedAInfinityRightModule_act_one, hΓ]

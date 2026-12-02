@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocallyFiniteSum
 
 /-!
 # Existence of formal adjoints
@@ -28,6 +29,13 @@ operator between such bundles has a formal adjoint, again a differential operato
 `LinearMap.formalAdjoint_riemannianVolume_mem_differentialOperators`). The hypothesis on `μ` also
 holds for weighted densities `e^φ dV`
 (`LinearMap.isFormalTranspose_vectorFieldDerivation_withDensity_exp`).
+
+Since these formal adjoints exist and are unique, the formal adjoint `P ↦ P*` with respect to `dV`
+is an involution on differential operators
+(`LinearMap.formalAdjoint_formalAdjoint_riemannianVolume`), additive
+(`LinearMap.formalAdjoint_riemannianVolume_add`, `LinearMap.formalAdjoint_riemannianVolume_sub`)
+and reverses composition:
+`(R ∘ P)* = P* ∘ R*` (`LinearMap.formalAdjoint_riemannianVolume_comp`).
 
 ## The argument
 
@@ -99,28 +107,13 @@ private theorem locallyFinite_glue (t : Cₛ^∞⟮I; F', W⟯) :
 
 /-- The operator `t ↦ ∑ᶠ i, Q i (ρ i • t)` glued from the operators `Q i` along a smooth
 partition of unity `ρ`. -/
-private def glue : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯ where
-  toFun t := ⟨fun y ↦ ∑ᶠ i, Q i (ρ i • t) y,
-    ContMDiff.finsum_section_of_locallyFinite (locallyFinite_glue ρ Q hQ t)
-      fun i ↦ (Q i (ρ i • t)).contMDiff⟩
-  map_add' t₁ t₂ := by
-    ext y
-    simp only [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.coeFn_mk]
-    rw [← finsum_add_distrib ((locallyFinite_glue ρ Q hQ t₁).point_finite y)
-      ((locallyFinite_glue ρ Q hQ t₂).point_finite y)]
-    exact finsum_congr fun i ↦ by
-      rw [smul_add (ρ i) t₁ t₂, map_add, ContMDiffSection.coe_add, Pi.add_apply]
-  map_smul' c t := by
-    ext y
-    simp only [ContMDiffSection.coe_smul, Pi.smul_apply, ContMDiffSection.coeFn_mk,
-      RingHom.id_apply]
-    rw [smul_finsum]
-    exact finsum_congr fun i ↦ by
-      rw [← smul_comm c (ρ i) t, map_smul, ContMDiffSection.coe_smul, Pi.smul_apply]
+private def glue : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯ :=
+  ContMDiffSection.locallyFiniteSum (fun i ↦ Q i ∘ₗ ContMDiffSection.smulLinearMap (ρ i))
+    (locallyFinite_glue ρ Q hQ)
 
 private theorem glue_apply (t : Cₛ^∞⟮I; F', W⟯) (y : M) :
     glue ρ Q hQ t y = ∑ᶠ i, Q i (ρ i • t) y :=
-  rfl
+  ContMDiffSection.locallyFiniteSum_apply _ _
 
 /-- Gluing operators of order at most `m` gives an operator of order at most `m`: if `t` lies in
 `I_x ^ (m + 1) Γ(W)`, so does each `ρ i • t`, and every piece vanishes at `x`. -/
@@ -446,6 +439,83 @@ theorem formalAdjoint_riemannianVolume_mem_differentialOperators
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
     (V := V)
   rwa [h.formalAdjoint_eq]
+
+/-! ### The algebra of formal adjoints -/
+
+/-- With respect to the Riemannian volume, taking the formal adjoint of a differential operator
+twice gives it back. -/
+theorem formalAdjoint_formalAdjoint_riemannianVolume
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    (P.formalAdjoint (riemannianVolume I M)).formalAdjoint (riemannianVolume I M) = P := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
+    (V := W)
+  exact (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators
+    hP).formalAdjoint_formalAdjoint
+
+variable {P₁ P₂ : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {k : ℕ}
+
+/-- With respect to the Riemannian volume, the formal adjoint of a sum of differential operators
+is the sum of their formal adjoints. -/
+theorem formalAdjoint_riemannianVolume_add
+    (hP₁ : P₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (hP₂ : P₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k) :
+    (P₁ + P₂).formalAdjoint (riemannianVolume I M) =
+      P₁.formalAdjoint (riemannianVolume I M) + P₂.formalAdjoint (riemannianVolume I M) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
+    (V := W)
+  exact ((isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₁).add
+    (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₂)
+    (tsupport_differentialOperators_section_apply_subset hP₁)
+    (tsupport_differentialOperators_section_apply_subset hP₂)
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₁))
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₂))).formalAdjoint_eq
+
+/-- With respect to the Riemannian volume, the formal adjoint of a difference of differential
+operators is the difference of their formal adjoints. -/
+theorem formalAdjoint_riemannianVolume_sub
+    (hP₁ : P₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (hP₂ : P₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k) :
+    (P₁ - P₂).formalAdjoint (riemannianVolume I M) =
+      P₁.formalAdjoint (riemannianVolume I M) - P₂.formalAdjoint (riemannianVolume I M) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
+    (V := W)
+  exact ((isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₁).sub
+    (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP₂)
+    (tsupport_differentialOperators_section_apply_subset hP₁)
+    (tsupport_differentialOperators_section_apply_subset hP₂)
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₁))
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_riemannianVolume_mem_differentialOperators hP₂))).formalAdjoint_eq
+
+/-- **Formal adjunction reverses composition.** With respect to the Riemannian volume, the formal
+adjoint of a composition of differential operators between smooth Riemannian vector bundles of
+finite rank is the composition of their formal adjoints in the reverse order. -/
+theorem formalAdjoint_riemannianVolume_comp {F'' : Type*} [NormedAddCommGroup F'']
+    [NormedSpace ℝ F''] [FiniteDimensional ℝ F''] {U : M → Type*}
+    [TopologicalSpace (TotalSpace F'' U)] [∀ x, NormedAddCommGroup (U x)]
+    [∀ x, InnerProductSpace ℝ (U x)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
+    [ContMDiffVectorBundle ∞ F'' U I] [IsContMDiffRiemannianBundle I ∞ F'' U]
+    {R : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F'', U⟯}
+    (hR : R ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F', W⟯ Cₛ^∞⟮I; F'', U⟯ k)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    (R ∘ₗ P).formalAdjoint (riemannianVolume I M) =
+      P.formalAdjoint (riemannianVolume I M) ∘ₗ R.formalAdjoint (riemannianVolume I M) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  exact ((isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hR).comp
+    (isFormalAdjoint_formalAdjoint_riemannianVolume_of_mem_differentialOperators hP)
+    (tsupport_differentialOperators_section_apply_subset hP)
+    (tsupport_differentialOperators_section_apply_subset
+      (formalAdjoint_riemannianVolume_mem_differentialOperators hR))).formalAdjoint_eq
 
 end RiemannianVolume
 

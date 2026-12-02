@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.CharP.Two
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.Algebra.Homology.DG.Twisted.Continuation
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Ungraded differential algebras and modules, and matrices over them
@@ -25,7 +27,9 @@ algebras are graded by noncommutative groups rather than by `ℤ`. Tau Ceti's di
 graded algebras (`TauCeti.IsDGAlgebra`) are internally `ℤ`-graded with a differential of degree
 one, so an ungraded differential does not fit them: placing an algebra in degree zero forces the
 differential to vanish. Over a ring of characteristic two the Koszul signs of the graded theory
-all disappear, which is why the ungraded Leibniz rule is the right one there.
+all disappear, which is why the ungraded Leibniz rule is the right one there: forgetting the
+grading, the differential of a nonunital DG algebra is then an ungraded differential
+(`TauCeti.IsNonUnitalDGAlgebra.isUngradedDGAlgebra`).
 
 The differential acts on matrices over `A` entrywise, through `Matrix.map`, and satisfies the
 Leibniz rule for matrix products (`TauCeti.IsUngradedDGAlgebra.map_mul_matrix`) and for the action
@@ -59,6 +63,10 @@ characteristic-two counterpart of the signed tensor differential of
 
 * `TauCeti.IsUngradedDGAlgebra.isUngradedDGRightModule`: an ungraded differential algebra is an
   ungraded differential right module over itself.
+* `TauCeti.IsNonUnitalDGAlgebra.isUngradedDGAlgebra`: in characteristic two, the differential of a
+  `ℤ`-graded nonunital DG algebra is an ungraded differential.
+* `TauCeti.IsUngradedDGRightModule.mappingCone`: in characteristic two, the mapping cone of an
+  equivariant chain map of differential right modules is a differential right module.
 * `TauCeti.IsUngradedDGAlgebra.map_mul_matrix`: `d (F * G) = d F * G + F * d G` for matrices.
 * `TauCeti.IsUngradedDGRightModule.map_continuationMap`: `dM (φ ⬝ F) = dM φ ⬝ F + φ ⬝ d F`.
 * `TauCeti.IsUngradedDGAlgebra.tensorProduct`: in characteristic two, the tensor product of
@@ -139,6 +147,31 @@ theorem map_map_matrix (hd : IsUngradedDGAlgebra d) (F : Matrix m n A) :
 
 end IsUngradedDGAlgebra
 
+namespace IsNonUnitalDGAlgebra
+
+variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
+  {d : A →ₗ[R] A}
+
+/-- **Forgetting the grading of a DG algebra in characteristic two.** Over a ring of
+characteristic two, the differential of a `ℤ`-graded nonunital DG algebra is an ungraded
+differential: the Koszul sign `(-1) ^ p` of the graded Leibniz rule `d (a * b) = d a * b +
+(-1) ^ p a * d b`, for `a` of degree `p`, is `1`, and both sides of the ungraded Leibniz rule are
+additive in `a`, which is a sum of homogeneous elements. -/
+theorem isUngradedDGAlgebra [CharP R 2] (h : IsNonUnitalDGAlgebra 𝒜 d) :
+    IsUngradedDGAlgebra d where
+  map_mul a b := by
+    induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+    | zero => simp
+    | homogeneous a =>
+      rw [h.leibniz a.property b,
+        negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)]
+    | add a a' ha ha' =>
+      rw [add_mul, map_add, ha, ha', map_add, add_mul, add_mul]
+      abel
+  map_map := h.sq_zero
+
+end IsNonUnitalDGAlgebra
+
 
 namespace IsUngradedDGRightModule
 
@@ -154,6 +187,37 @@ theorem map_continuationMap (hM : IsUngradedDGRightModule d dM) (φ : m → M) (
       continuationMap R M F (fun x => dM (φ x)) y + continuationMap R M (F.map d) φ y := by
   simp [continuationMap_apply (R := R) (M := M) F,
     continuationMap_apply (R := R) (M := M) (F.map d), hM.map_smul, Finset.sum_add_distrib]
+
+end IsUngradedDGRightModule
+
+namespace IsUngradedDGRightModule
+
+variable {R A M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
+  [Module Aᵐᵒᵖ M] [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] {d : A →ₗ[R] A}
+  {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'}
+
+/-- The differential of a differential right module squares to zero, as an equation of linear
+maps. -/
+theorem comp_self_eq_zero (hM : IsUngradedDGRightModule d dM) : dM ∘ₗ dM = 0 :=
+  LinearMap.ext hM.map_map
+
+/-- **The mapping cone of a map of differential right modules.** Over a ring of characteristic
+two, an equivariant map `f : M → M'` commuting with the differentials has a mapping cone
+`(m, m') ↦ (-dM m, f m + dM' m')` (`LinearMap.mappingCone`), which is a differential on the right
+module `M × M'`. It is acyclic exactly when `f` induces a bijection on homology
+(`LinearMap.ker_le_range_mappingCone_iff`). -/
+theorem mappingCone [CharP R 2] (hM : IsUngradedDGRightModule d dM)
+    (hM' : IsUngradedDGRightModule d dM') (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) :
+    IsUngradedDGRightModule d (LinearMap.mappingCone dM dM' f) where
+  map_smul a m := by
+    -- The sign of `-dM` is invisible in characteristic two.
+    refine Prod.ext ?_ ?_ <;>
+      simp only [LinearMap.mappingCone_apply, Prod.smul_fst, Prod.smul_snd, Prod.fst_add,
+        Prod.snd_add, hM.map_smul, hM'.map_smul, hf, smul_add, neg_eq_self_of_charTwo R,
+        add_assoc]
+  map_map m :=
+    congr($(LinearMap.mappingCone_comp_self f hM.comp_self_eq_zero hM'.comp_self_eq_zero hfd) m)
 
 end IsUngradedDGRightModule
 
@@ -178,6 +242,12 @@ noncomputable def ungradedTensorDifferential (d : A →ₗ[R] A) (d' : B →ₗ[
 theorem ungradedTensorDifferential_tmul (d : A →ₗ[R] A) (d' : B →ₗ[R] B) (a : A) (b : B) :
     ungradedTensorDifferential d d' (a ⊗ₜ b) = d a ⊗ₜ b + a ⊗ₜ d' b := by
   simp [ungradedTensorDifferential]
+
+/-- `d ⊗ 1 + 1 ⊗ d'` vanishes on a pure tensor of cycles of `d` and `d'`. -/
+theorem ungradedTensorDifferential_tmul_eq_zero {d : A →ₗ[R] A} {d' : B →ₗ[R] B} {a : A} {b : B}
+    (ha : d a = 0) (hb : d' b = 0) : ungradedTensorDifferential d d' (a ⊗ₜ b) = 0 := by
+  rw [ungradedTensorDifferential_tmul, ha, hb, TensorProduct.zero_tmul, TensorProduct.tmul_zero,
+    add_zero]
 
 end TensorProduct
 
@@ -262,6 +332,12 @@ theorem ungradedDifferential_ungradedDifferential [CharP R 2] (hM₂ : ∀ m, dM
       add_zero]
     exact add_self_eq_zero_of_charTwo R _
   | ha x y hx hy => simp only [map_add, hx, hy, add_zero]
+
+/-- The tensor differential squares to zero, as an equation of linear maps. -/
+theorem ungradedDifferential_comp_self [CharP R 2] (hM₂ : ∀ m, dM (dM m) = 0)
+    (hN₂ : ∀ n, dN (dN n) = 0) :
+    ungradedDifferential hM hN ∘ₗ ungradedDifferential hM hN = 0 :=
+  LinearMap.ext (ungradedDifferential_ungradedDifferential hM hN hM₂ hN₂)
 
 variable {M' N' : Type*} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] [AddCommGroup N']
   [Module R N'] [Module A N'] {dM' : M' →ₗ[R] M'} {dN' : N' →ₗ[R] N'}

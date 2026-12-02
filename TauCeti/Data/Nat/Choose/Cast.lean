@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Cast.Commute
 import Mathlib.Data.Rat.Cast.CharZero
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -38,6 +41,33 @@ theorem cast_choose_mul_sub {R : Type*} [Ring R] (n k : ℕ) :
       cast_succ]
     exact (cast_commute _ _).eq
   · simp [choose_eq_zero_of_lt h, choose_eq_zero_of_lt (h.trans (lt_succ_self k))]
+
+/-- Strict log-concavity of consecutive binomial coefficients in an ordered ring, when the
+middle coefficient has degree at most the upper index. -/
+theorem cast_choose_mul_choose_lt_sq {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n j : ℕ} (hj : j + 1 ≤ n) :
+    (n.choose j : R) * n.choose (j + 2) < (n.choose (j + 1) : R) ^ 2 := by
+  let q : R := ((n - (j + 1) : ℕ) : R)
+  have hq : 0 ≤ q := by positivity
+  have hc : (n - j : ℕ) = (n - (j + 1)) + 1 := by omega
+  have h₁ : (n.choose (j + 1) : R) * (j + 1) = n.choose j * (q + 1) := by
+    have h := congrArg (fun t : ℕ ↦ (t : R)) (choose_succ_right_eq n j)
+    push_cast [hc] at h
+    simpa only [q] using h
+  have h₂ : (n.choose (j + 2) : R) * (j + 2) = n.choose (j + 1) * q := by
+    have h := congrArg (fun t : ℕ ↦ (t : R)) (choose_succ_right_eq n (j + 1))
+    push_cast at h
+    simpa only [q, add_assoc, one_add_one_eq_two] using h
+  have hscale : 0 < (q + 1) * (j + 2) := by positivity
+  apply (mul_lt_mul_iff_of_pos_right hscale).mp
+  calc
+    _ = ((n.choose j : R) * (q + 1)) * (n.choose (j + 2) * (j + 2)) := by ring
+    _ = (n.choose (j + 1) : R) ^ 2 * ((j + 1) * q) := by rw [← h₁, h₂]; ring
+    _ < _ := by
+      have hpos : 0 < (n.choose (j + 1) : R) := by
+        exact_mod_cast choose_pos hj
+      apply mul_lt_mul_of_pos_left _ (sq_pos_of_pos hpos)
+      nlinarith
 
 section DivisionSemiring
 

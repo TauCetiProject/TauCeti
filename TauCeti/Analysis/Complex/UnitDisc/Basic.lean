@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.UnitDisc.Basic
 public import Mathlib.Analysis.Normed.Module.Connected
+public import Mathlib.Topology.EMetricSpace.Paracompact
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 
 /-!
@@ -28,12 +30,16 @@ This file collects small API lemmas for Mathlib's `Complex.UnitDisc` and
 * The inclusion of the open unit disc into `ℂ` is an open embedding
   (`Complex.UnitDisc.isOpenEmbedding_coe`), so the open unit disc is Hausdorff; it is connected
   (`Complex.UnitDisc.instConnectedSpace`) and not compact
-  (`Complex.UnitDisc.instNoncompactSpace`). It is homeomorphic to the subtype
+  (`Complex.UnitDisc.instNoncompactSpace`); it is contractible, metrizable and paracompact
+  (`Complex.UnitDisc.instContractibleSpace`, `Complex.UnitDisc.instParacompactSpace`), so vector
+  bundles pulled back to it are trivial. It is homeomorphic to the subtype
   `Metric.ball 0 1` it is a type synonym of (`Complex.UnitDisc.homeomorphBall`). A point outside
   a set of the disc with closed image in `ℂ` is the centre of a round disc missing that set
   (`Complex.UnitDisc.exists_pos_forall_notMem_ball`); in particular every point of the disc is
   isolated from the other points of a finite subset
   (`Complex.UnitDisc.exists_pos_forall_mem_ball_eq`).
+* Every point of the closed unit disc is a limit of points of the open disc: its neighbourhood
+  filter pulled back to the disc is nontrivial (`Complex.UnitDisc.comap_coe_nhds_neBot`).
 * The closed unit disc `Complex.UnitClosedDisc` is a compact, contractible, second countable
   Hausdorff space, homeomorphic to the subtype `Metric.closedBall 0 1` it is a type synonym of
   (`Complex.UnitClosedDisc.homeomorphClosedBall`).
@@ -91,6 +97,13 @@ theorem exists_forall_norm_lt_of_isCompact {K : Set 𝔻} (hK : IsCompact K) :
 /-- The inclusion of the open unit disc into `ℂ` is an open embedding. -/
 theorem isOpenEmbedding_coe : Topology.IsOpenEmbedding ((↑) : 𝔻 → ℂ) :=
   isOpen_ball.isOpenEmbedding_subtypeVal
+
+/-- A point of the closed unit disc is a limit of points of the open disc: its neighbourhood
+filter, pulled back to `𝔻`, is nontrivial. -/
+theorem comap_coe_nhds_neBot {w : ℂ} (hw : ‖w‖ ≤ 1) :
+    (Filter.comap ((↑) : 𝔻 → ℂ) (nhds w)).NeBot :=
+  (mem_closure_iff_comap_neBot (s := ball (0 : ℂ) 1)).1
+    (by rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff])
 
 /-- The open unit disc is Hausdorff. -/
 instance instT2Space : T2Space 𝔻 :=
@@ -162,6 +175,20 @@ theorem coe_homeomorphBall (z : 𝔻) : (homeomorphBall z : ℂ) = z :=
 @[simp]
 theorem coe_homeomorphBall_symm (z : ball (0 : ℂ) 1) : (homeomorphBall.symm z : ℂ) = z :=
   (rfl)
+
+/-- The open unit disc is contractible, being an open ball. -/
+instance instContractibleSpace : ContractibleSpace 𝔻 :=
+  have := contractibleSpace_ball (x := (0 : ℂ)) zero_lt_one
+  homeomorphBall.contractibleSpace
+
+/-- The open unit disc is metrizable, as a subspace of `ℂ`. -/
+instance instMetrizableSpace : TopologicalSpace.MetrizableSpace 𝔻 :=
+  isEmbedding_coe.metrizableSpace
+
+/-- The open unit disc is paracompact, being metrizable. -/
+instance instParacompactSpace : ParacompactSpace 𝔻 :=
+  letI := TopologicalSpace.metrizableSpaceMetric 𝔻
+  inferInstance
 
 end Complex.UnitDisc
 

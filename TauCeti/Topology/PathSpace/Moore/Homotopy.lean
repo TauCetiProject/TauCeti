@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.PathSpace.Moore
+public import TauCeti.Topology.PathSpace.Moore.FreeLoop
 public import Mathlib.Topology.Homotopy.Contractible
 
 /-!
@@ -28,6 +28,12 @@ the Moore loop space onto the unit, again relative to the unit
 not the unit, so the second stage cannot be dropped. Since the conclusion is of the same form as
 the hypothesis, it iterates to the double Moore loop space.
 
+The same homotopy `(t, γ) ↦ F_t ∘ γ` shows that the free loop map `𝓛f : 𝓛X → 𝓛Y`
+(`TauCeti.MooreFreeLoopSpace.map`) only depends on `f` up to homotopy
+(`TauCeti.MooreFreeLoopSpace.homotopic_map`), so a homotopy equivalence `X ≃ₕ Y` induces a homotopy
+equivalence `𝓛X ≃ₕ 𝓛Y` (`ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr`). For instance the
+bundle projection of a vector bundle, a homotopy equivalence, induces one of free loop spaces.
+
 ## Main results
 
 * `TauCeti.MooreLoopSpace.homotopicRel_map`: based maps homotopic relative to the base point
@@ -37,15 +43,31 @@ the hypothesis, it iterates to the double Moore loop space.
 * `TauCeti.MooreLoopSpace.homotopicRel_id_const_one`,
   `TauCeti.MooreLoopSpace.contractibleSpace_of_homotopicRel`: a contraction of `Y` relative to
   `y` contracts `Ω_y Y` relative to the unit; in particular `Ω_y Y` is contractible.
+* `TauCeti.MooreLoopSpace.contractibleSpace_of_subsingleton`: the Moore loop space of a point is
+  contractible.
+* `TauCeti.MooreFreeLoopSpace.homotopic_map`: homotopic maps induce homotopic free loop maps.
+* `ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr`: the homotopy equivalence `𝓛X ≃ₕ 𝓛Y` of a
+  homotopy equivalence `X ≃ₕ Y`.
 -/
 
 public section
 
 open scoped unitInterval
 
-namespace TauCeti.MooreLoopSpace
+namespace TauCeti
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x : X} {y : Y}
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- **Images of Moore paths along a homotopy** depend continuously on the time and the path: for a
+homotopy `F` from `f` to `g`, the map `(t, γ) ↦ F_t ∘ γ` is continuous. -/
+theorem MoorePath.continuous_map_homotopy {f g : C(X, Y)} (F : f.Homotopy g) :
+    Continuous fun p : I × MoorePath X ↦ p.2.map (F.curry p.1) :=
+  MoorePath.continuous_map_of_continuous_uncurry
+    (F.continuous.congr fun p ↦ (F.curry_apply p.1 p.2).symm)
+
+namespace MooreLoopSpace
+
+variable {x : X} {y : Y}
 
 /-- **Homotopy invariance of the Moore loop functor.** If `f` and `g` are homotopic relative to
 the base point `x`, then the induced maps of Moore loop spaces are homotopic relative to the
@@ -56,15 +78,10 @@ theorem homotopicRel_map {f g : C(X, Y)} (h : f.HomotopicRel g {x}) (hf : f x = 
   obtain ⟨F⟩ := h
   have hF (t : I) : F.curry t x = y := (F.eq_fst t rfl).trans hf
   refine ⟨⟨⟨⟨fun p ↦ map (F.curry p.1) (hF p.1) p.2, ?_⟩, ?_, ?_⟩, ?_⟩⟩
-  · -- A family of Moore paths is continuous when its lengths and its uncurried paths are.
-    refine isEmbedding_toMoorePath.continuous_iff.2 <| MoorePath.continuous_iff.2 ⟨?_, ?_⟩
-    · refine (MoorePath.continuous_length.comp (continuous_toMoorePath.comp continuous_snd)).congr
-        fun p ↦ ?_
-      simp
-    · refine (F.continuous.comp <| (continuous_fst.comp continuous_fst).prodMk <|
-        (continuous_toMoorePath.comp (continuous_snd.comp continuous_fst)).moorePath_eval
-          continuous_snd).congr fun p ↦ ?_
-      simp
+  · exact isEmbedding_toMoorePath.continuous_iff.2 <|
+      ((MoorePath.continuous_map_homotopy F.toHomotopy).comp
+        (continuous_fst.prodMk (continuous_toMoorePath.comp continuous_snd))).congr fun p ↦ by
+        simp
   · intro γ
     ext1
     simp
@@ -139,4 +156,59 @@ theorem contractibleSpace_of_homotopicRel
     ContractibleSpace (MooreLoopSpace X x) :=
   (contractible_iff_id_nullhomotopic _).2 ⟨1, (homotopicRel_id_const_one h).homotopic⟩
 
-end TauCeti.MooreLoopSpace
+/-- **The Moore loop space of a point is contractible**, although it is not a point: it is the
+half-line `[0, ∞)` of durations (`TauCeti.MooreLoopSpace.lengthHomeomorph`). -/
+instance contractibleSpace_of_subsingleton [Subsingleton X] :
+    ContractibleSpace (MooreLoopSpace X x) :=
+  contractibleSpace_of_homotopicRel <| by
+    rw [show ContinuousMap.id X = ContinuousMap.const X x from
+      ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _]
+    exact ContinuousMap.HomotopicRel.refl _
+
+end MooreLoopSpace
+
+namespace MooreFreeLoopSpace
+
+/-- **Homotopy invariance of the free loop map.** Homotopic maps induce homotopic free loop maps,
+through the loops `F_t ∘ γ` for a homotopy `F`. -/
+theorem homotopic_map {f g : C(X, Y)} (h : f.Homotopic g) : (map f).Homotopic (map g) := by
+  obtain ⟨F⟩ := h
+  refine ⟨⟨⟨fun p ↦ map (F.curry p.1) p.2, ?_⟩, fun γ ↦ ?_, fun γ ↦ ?_⟩⟩
+  · exact isEmbedding_toMoorePath.continuous_iff.2 <|
+      ((MoorePath.continuous_map_homotopy F).comp
+        (continuous_fst.prodMk (continuous_toMoorePath.comp continuous_snd))).congr fun p ↦ by
+        simp
+  · ext1
+    simp
+  · ext1
+    simp
+
+end MooreFreeLoopSpace
+
+/-- **Free loop spaces of homotopy equivalent spaces are homotopy equivalent**, through the free
+loop maps of a homotopy equivalence and of its inverse. -/
+def _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr
+    (e : ContinuousMap.HomotopyEquiv X Y) :
+    ContinuousMap.HomotopyEquiv (MooreFreeLoopSpace X) (MooreFreeLoopSpace Y) where
+  toFun := MooreFreeLoopSpace.map e.toFun
+  invFun := MooreFreeLoopSpace.map e.invFun
+  left_inv := by
+    rw [← MooreFreeLoopSpace.map_comp, ← MooreFreeLoopSpace.map_id]
+    exact MooreFreeLoopSpace.homotopic_map e.left_inv
+  right_inv := by
+    rw [← MooreFreeLoopSpace.map_comp, ← MooreFreeLoopSpace.map_id]
+    exact MooreFreeLoopSpace.homotopic_map e.right_inv
+
+@[simp]
+theorem _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr_apply
+    (e : ContinuousMap.HomotopyEquiv X Y) (γ : MooreFreeLoopSpace X) :
+    e.mooreFreeLoopSpaceCongr γ = MooreFreeLoopSpace.map e.toFun γ :=
+  (rfl)
+
+@[simp]
+theorem _root_.ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr_symm_apply
+    (e : ContinuousMap.HomotopyEquiv X Y) (γ : MooreFreeLoopSpace Y) :
+    e.mooreFreeLoopSpaceCongr.symm γ = MooreFreeLoopSpace.map e.invFun γ :=
+  (rfl)
+
+end TauCeti

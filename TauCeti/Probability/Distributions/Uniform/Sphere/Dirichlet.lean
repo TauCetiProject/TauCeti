@@ -54,8 +54,8 @@ theorem map_sq_uniformSphereMeasure :
   by_cases hι : Nonempty ι
   swap
   · have : IsEmpty ι := not_nonempty_iff.1 hι
-    have hzero : uniformSphereMeasure (EuclideanSpace ℝ ι) = 0 := Subsingleton.elim _ _
-    rw [hzero, Measure.map_zero, dirichletMeasure_eq_zero_of_invalid (fun h ↦ hι h.1)]
+    rw [uniformSphereMeasure_of_subsingleton, Measure.map_zero,
+      dirichletMeasure_eq_zero_of_invalid (fun h ↦ hι h.1)]
   have : Nonempty ι := hι
   let : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
   let i₀ : ι := Classical.arbitrary ι

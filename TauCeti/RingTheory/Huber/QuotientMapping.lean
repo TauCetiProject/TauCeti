@@ -16,7 +16,8 @@ with target plus ring the integral closure of the image of the source plus ring.
 quotient maps used in presentations of affinoid algebras topologically of finite type.
 
 `Pair.Hom.IsQuotientMapping` records both conditions. Canonical quotient-pair maps are quotient
-mappings, and quotient mappings compose. The first isomorphism theorem identifies the target
+mappings, quotient mappings compose, and a morphism with a right inverse morphism of Huber pairs is
+a quotient mapping. The first isomorphism theorem identifies the target
 with the quotient pair by the kernel: `IsQuotientMapping.quotientKerInverse` is inverse to the
 canonical factorisation, as a continuous morphism preserving the plus rings in both directions.
 No completeness or separation hypothesis is needed for these statements. The inverse uses
@@ -151,15 +152,36 @@ theorem IsQuotientMapping.quotientLift_comp_quotientKerInverse {f : Hom S T}
   obtain ⟨a, rfl⟩ := hf.isOpenQuotientMap.surjective b
   simp
 
-/-- A morphism of Huber pairs whose underlying ring homomorphism is an open quotient map and that
-admits a right inverse as a morphism of Huber pairs is a quotient mapping. -/
-theorem isQuotientMapping_of_comp_eq_id {f : Hom S T} {g : Hom T S}
-    (hopen : IsOpenQuotientMap f.toRingHom) (hfg : f.comp g = id T) :
+/-- Pointwise, the factorisation through the kernel quotient followed by its inverse is the
+identity. -/
+theorem IsQuotientMapping.quotientKerInverse_toRingHom_quotientLift {f : Hom S T}
+    (hf : IsQuotientMapping f) (x : A ⧸ RingHom.ker f.toRingHom) :
+    hf.quotientKerInverse.toRingHom
+      ((f.quotientLift (RingHom.ker f.toRingHom) le_rfl).toRingHom x) = x := by
+  simpa only [toRingHom_comp, RingHom.comp_apply, toRingHom_id, RingHom.id_apply] using
+    DFunLike.congr_fun (congrArg Hom.toRingHom hf.quotientKerInverse_comp_quotientLift) x
+
+/-- Pointwise, the inverse followed by the factorisation through the kernel quotient is the
+identity. -/
+theorem IsQuotientMapping.quotientLift_toRingHom_quotientKerInverse {f : Hom S T}
+    (hf : IsQuotientMapping f) (b : B) :
+    (f.quotientLift (RingHom.ker f.toRingHom) le_rfl).toRingHom
+      (hf.quotientKerInverse.toRingHom b) = b := by
+  simpa only [toRingHom_comp, RingHom.comp_apply, toRingHom_id, RingHom.id_apply] using
+    DFunLike.congr_fun (congrArg Hom.toRingHom hf.quotientLift_comp_quotientKerInverse) b
+
+/-- A morphism of Huber pairs that admits a right inverse as a morphism of Huber pairs is a
+quotient mapping. -/
+theorem isQuotientMapping_of_comp_eq_id {f : Hom S T} {g : Hom T S} (hfg : f.comp g = id T) :
     IsQuotientMapping f := by
-  refine (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral f).mpr ⟨hopen, fun b hb ↦ ?_⟩
-  have hmem : b ∈ S.plus.map f.toRingHom := ⟨g.toRingHom b, g.map_mem_plus b hb, by
+  have hfg' (b : B) : f.toRingHom (g.toRingHom b) = b := by
     simpa only [toRingHom_comp, RingHom.comp_apply, toRingHom_id, RingHom.id_apply] using
-      congrArg (fun k : Hom T T ↦ k.toRingHom b) hfg⟩
-  exact isIntegral_algebraMap (R := S.plus.map f.toRingHom) (x := ⟨b, hmem⟩)
+      congrArg (fun k : Hom T T ↦ k.toRingHom b) hfg
+  refine (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral f).mpr ⟨?_, fun b hb ↦ ?_⟩
+  · -- the right inverse is a continuous section, so `f` is a quotient map of additive groups
+    exact AddMonoidHom.isOpenQuotientMap_of_isQuotientMap
+      (Topology.IsQuotientMap.of_inverse g.continuous_toRingHom f.continuous_toRingHom hfg')
+  · have hmem : b ∈ S.plus.map f.toRingHom := ⟨g.toRingHom b, g.map_mem_plus b hb, hfg' b⟩
+    exact isIntegral_algebraMap (R := S.plus.map f.toRingHom) (x := ⟨b, hmem⟩)
 
 end TauCeti.Huber.Pair.Hom

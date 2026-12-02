@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
+
+/-!
+# Boundary changes and parallel pasting
+
+Horizontal globular isomorphisms can change the top or bottom boundaries of a horizontal
+pasting. Pasting the two comparison cells gives the comparison of the composite boundary.
+These formulas allow iterated pastings with represented boundaries to be flattened before
+applying associativity. Transposition supplies the corresponding vertical formulas.
+-/
+
+public section
+
+universe s u h v
+
+namespace TauCeti.StrictDoubleCategory
+
+open CategoryTheory DoubleCategoryStruct
+
+variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
+  (D : StrictDoubleCategory.{s} O H V)
+  {a b c d e f : O}
+  {p p' : Edge H a b} {q q' : Edge H b c}
+  {r r' : Edge H d e} {t t' : Edge H e f}
+  {l : Edge V a d} {m : Edge V b e} {n : Edge V c f}
+
+/-- Paste two invertible horizontal globular cells. The result has the composite edges
+as its explicit boundary, so it can act on arbitrary cells without unfolding a functor. -/
+def hCompIso (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
+    D.HorizontalIso (edgeComp H p q) (edgeComp H p' q') :=
+  { D.hCompFunctor.mapIso (ep.prod eq) with
+    hom := ⟨D.hComp ep.hom.cell eq.hom.cell⟩
+    inv := ⟨D.hComp ep.inv.cell eq.inv.cell⟩ }
+
+/-- Globular isomorphism pasting is the action of the composition bifunctor. -/
+theorem hCompIso_def (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
+    D.hCompIso ep eq = D.hCompFunctor.mapIso (ep.prod eq) := (rfl)
+
+@[simp]
+theorem hCompIso_hom_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
+    (D.hCompIso ep eq).hom.cell = D.hComp ep.hom.cell eq.hom.cell := (rfl)
+
+@[simp]
+theorem hCompIso_inv_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
+    (D.hCompIso ep eq).inv.cell = D.hComp ep.inv.cell eq.inv.cell := (rfl)
+
+/-- Pasting with an identity is right whiskering of globular isomorphisms. -/
+@[simp]
+theorem hCompIso_refl_right (ep : D.HorizontalIso p p') (q : Edge H b c) :
+    D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
+      (D.hWhiskerRight q).mapIso ep := by
+  rw [hCompIso_def]
+  rfl
+
+/-- Pasting respects composition of globular isomorphisms in both arguments. -/
+@[simp]
+theorem hCompIso_trans {p'' : Edge H a b} {q'' : Edge H b c}
+    (ep : D.HorizontalIso p p') (ep' : D.HorizontalIso p' p'')
+    (eq : D.HorizontalIso q q') (eq' : D.HorizontalIso q' q'') :
+    D.hCompIso (ep ≪≫ ep') (eq ≪≫ eq') = D.hCompIso ep eq ≪≫ D.hCompIso ep' eq' := by
+  simp only [hCompIso_def]
+  exact D.hCompFunctor.mapIso_trans (ep.prod eq) (ep'.prod eq')
+
+/-- Pasting with an identity edge contributes only the right-unit boundary transports. -/
+theorem hCompIso_id_right (ep : D.HorizontalIso p p') :
+    D.hCompIso ep (Iso.refl (⟨edgeId H b⟩ : D.HorizontalGlobular b b)) =
+      eqToIso (congrArg HorizontalGlobular.mk (Category.comp_id (self := H) p)) ≪≫ ep ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk (Category.comp_id (self := H) p').symm) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  simp only [Iso.trans_hom, eqToIso.hom]
+  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  simp only [hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, ← D.hId_id]
+  exact D.hComp_hId ep.hom.cell
+
+/-- Changing both top boundaries commutes with horizontal pasting. -/
+theorem hComp_changeTop_changeTop (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp (D.changeTop ep α) (D.changeTop eq β) =
+      D.changeTop (D.hCompIso ep eq) (D.hComp α β) := by
+  simp only [changeTop_def, hCompIso_inv_cell, hComp_cast_cast, D.interchange]
+
+/-- Changing both bottom boundaries commutes with horizontal pasting. -/
+theorem hComp_changeBottom_changeBottom (er : D.HorizontalIso r r') (et : D.HorizontalIso t t')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp (D.changeBottom er α) (D.changeBottom et β) =
+      D.changeBottom (D.hCompIso er et) (D.hComp α β) := by
+  simp only [changeBottom_def, hCompIso_hom_cell, hComp_cast_cast, D.interchange]
+
+/-- A change of the top boundary of the left factor changes the pasted top by pasting
+its comparison with an identity. -/
+theorem hComp_changeTop_left (ep : D.HorizontalIso p p')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp (D.changeTop ep α) β =
+      D.changeTop (D.hCompIso ep (Iso.refl _)) (D.hComp α β) := by
+  simpa only [D.changeTop_refl] using D.hComp_changeTop_changeTop ep (Iso.refl _) α β
+
+/-- A change of the top boundary of the right factor changes the pasted top by pasting
+an identity with its comparison. -/
+theorem hComp_changeTop_right (eq : D.HorizontalIso q q')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp α (D.changeTop eq β) =
+      D.changeTop (D.hCompIso (Iso.refl _) eq) (D.hComp α β) := by
+  simpa only [D.changeTop_refl] using D.hComp_changeTop_changeTop (Iso.refl _) eq α β
+
+/-- A change of the bottom boundary of the left factor changes the pasted bottom by
+pasting its comparison with an identity. -/
+theorem hComp_changeBottom_left (er : D.HorizontalIso r r')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp (D.changeBottom er α) β =
+      D.changeBottom (D.hCompIso er (Iso.refl _)) (D.hComp α β) := by
+  simpa only [D.changeBottom_refl] using D.hComp_changeBottom_changeBottom er (Iso.refl _) α β
+
+/-- A change of the bottom boundary of the right factor changes the pasted bottom by
+pasting an identity with its comparison. -/
+theorem hComp_changeBottom_right (et : D.HorizontalIso t t')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp α (D.changeBottom et β) =
+      D.changeBottom (D.hCompIso (Iso.refl _) et) (D.hComp α β) := by
+  simpa only [D.changeBottom_refl] using D.hComp_changeBottom_changeBottom (Iso.refl _) et α β
+
+end TauCeti.StrictDoubleCategory

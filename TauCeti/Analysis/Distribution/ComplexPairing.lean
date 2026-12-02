@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.Distribution
 public import Mathlib.Analysis.Distribution.Support
+public import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.Support
@@ -45,14 +46,22 @@ continuous linear maps of the values act functorially.
 * `Distribution.complexPairing_eq_of_eventuallyEq`: it depends only on the germ of the test
   function along `dsupport T`.
 * `Distribution.exists_norm_complexPairing_le`: it has finite order on each compact set.
+* `Distribution.mul_norm_complexPairing_tsum_smul`: a nonnegative weight of the value of a
+  distribution on a series of test functions in `𝓓_K` moves into the coefficients of the series.
 * `Distribution.mapCLM_conj_mapCLM_conj`: conjugating a complex distribution twice gives it
-  back.
+  back, and `Distribution.complexPairing_mapCLM_conjCLE`: the extension of the conjugate of `T` is
+  the conjugate of the extension of `T` at the conjugate test function.
+* `Distribution.mapCLM_ofRealCLM_comp_reCLM`: the real part of a complex distribution is the
+  average of the distribution and its complex conjugate.
 * `Distribution.mapCLM_id`, `Distribution.mapCLM_mapCLM`: continuous linear maps of the values
   act functorially.
 * `Distribution.mapCLM_restrictScalars_eq_smul`, `Distribution.mapCLM_restrictScalars_smul`,
   `Distribution.mapCLM_restrictScalars_symm_mapCLM`: complex-linear maps of the values; on
   complex distributions they are scalar multiplications, they commute with complex scalar
   multiples, and complex isomorphisms are undone by their inverses.
+* `Distribution.mapCLM_eq_re_inner_add_I_smul_re_inner`: for values in a complete complex inner
+  product space, the component of a distribution along a functional `ℓ` is
+  `Re ⟪w, T⟫ + i Re ⟪i w, T⟫`, for the vector `w` representing `ℓ`.
 
 ## References
 
@@ -64,7 +73,7 @@ public section
 noncomputable section
 
 open Complex Filter Set TopologicalSpace TestFunction LineDeriv
-open scoped Distributions Topology
+open scoped Distributions Topology ComplexConjugate
 
 namespace Distribution
 
@@ -115,6 +124,23 @@ theorem complexPairing_smul (c : ℂ) (T : 𝓓'^{n}(Ω, ℂ)) (φ : 𝓓^{n}(Ω
     (c • T).complexPairing φ = c * T.complexPairing φ := by
   simp only [complexPairing_apply]
   simp
+  ring
+
+/-- The complex-linear extension of the complex conjugate of `T`, at a complex test function `φ`,
+is the complex conjugate of the extension of `T` at the conjugate test function `conj ∘ φ`. -/
+theorem complexPairing_mapCLM_conjCLE (T : 𝓓'^{n}(Ω, ℂ)) (φ : 𝓓^{n}(Ω, ℂ)) :
+    (mapCLM conjCLE.toContinuousLinearMap T).complexPairing φ =
+      conj (T.complexPairing (postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ)) := by
+  have hre : postcompCLM (𝕜 := ℝ) reCLM (postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ) =
+      postcompCLM (𝕜 := ℝ) reCLM φ := by
+    ext x
+    simp
+  have him : postcompCLM (𝕜 := ℝ) imCLM (postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ) =
+      -postcompCLM (𝕜 := ℝ) imCLM φ := by
+    ext x
+    simp
+  simp only [complexPairing_apply, hre, him, map_neg, mapCLM_apply, map_add, map_mul, conj_I,
+    ContinuousLinearEquiv.coe_coe, conjCLE_apply]
   ring
 
 /-- For a fixed complex test function `φ`, the pairing `T ↦ T φ` is continuous in the
@@ -209,6 +235,16 @@ theorem mapCLM_conj_mapCLM_conj (T : 𝓓'^{n}(Ω, ℂ)) :
   ext φ
   simp [mapCLM_apply]
 
+/-- The real part of a complex distribution is the average of the distribution and its complex
+conjugate. -/
+theorem mapCLM_ofRealCLM_comp_reCLM (T : 𝓓'^{n}(Ω, ℂ)) :
+    mapCLM (ofRealCLM ∘L reCLM) T = (2⁻¹ : ℂ) • (T + mapCLM conjCLE.toContinuousLinearMap T) := by
+  ext φ
+  simp only [mapCLM_apply, ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply,
+    FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply, ContinuousLinearEquiv.coe_coe,
+    conjCLE_apply, smul_eq_mul, re_eq_add_conj]
+  ring
+
 /-- The complex-linear extension of `T` depends only on the germ of the test function along the
 support of `T`. -/
 theorem complexPairing_eq_of_eventuallyEq (T : 𝓓'^{n}(Ω, ℂ)) {φ ψ : 𝓓^{n}(Ω, ℂ)}
@@ -275,5 +311,43 @@ theorem mapCLM_restrictScalars_smul (A : F →L[ℂ] F') (c : ℂ) (T : 𝓓'^{n
   simp
 
 end ComplexValues
+
+/-! ### Components of distributions with values in an inner product space -/
+
+section InnerProductValues
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+
+/-- The component of an `F`-valued distribution `T` along a functional `ℓ` on `F` is
+`Re ⟪w, T⟫ + i Re ⟪i w, T⟫`, for the vector `w` representing `ℓ`. -/
+theorem mapCLM_eq_re_inner_add_I_smul_re_inner (ℓ : F →L[ℂ] ℂ) (T : 𝓓'^{n}(Ω, F)) :
+    mapCLM (ℓ.restrictScalars ℝ) T =
+      mapCLM (ofRealCLM ∘L reCLM)
+          (mapCLM ((innerSL ℂ ((InnerProductSpace.toDual ℂ F).symm ℓ)).restrictScalars ℝ) T) +
+        I • mapCLM (ofRealCLM ∘L reCLM) (mapCLM
+          ((innerSL ℂ (I • (InnerProductSpace.toDual ℂ F).symm ℓ)).restrictScalars ℝ) T) := by
+  ext φ
+  simp only [mapCLM_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply, innerSL_apply_apply,
+    FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+    inner_smul_left, conj_I, InnerProductSpace.toDual_symm_apply]
+  apply Complex.ext <;> simp
+
+end InnerProductValues
+
+section Series
+
+/-- The weight `w ≥ 0` of the pairing of a distribution with a series in `𝓓_K` moves into the
+coefficients of the series. -/
+theorem mul_norm_complexPairing_tsum_smul (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
+    (hKΩ : (K : Set E) ⊆ Ω) {ι : Type*} {c : ι → ℂ} {v : ι → 𝓓_{K}(E, ℂ)} {w : ℝ}
+    (hw : 0 ≤ w) (hc : Summable fun m ↦ c m • v m) :
+    w * ‖T.complexPairing (TestFunction.ofSupportedIn hKΩ (∑' m, c m • v m))‖ =
+      ‖T.complexPairing (TestFunction.ofSupportedIn hKΩ (∑' m, ((w : ℂ) * c m) • v m))‖ := by
+  simp_rw [mul_smul]
+  rw [hc.tsum_const_smul, ← TestFunction.coe_ofSupportedInCLM (𝕜 := ℂ) hKΩ, map_smul, map_smul,
+    smul_eq_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg hw]
+
+end Series
 
 end Distribution

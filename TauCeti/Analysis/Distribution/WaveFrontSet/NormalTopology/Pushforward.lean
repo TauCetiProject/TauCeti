@@ -30,7 +30,7 @@ covectors `(A x, η)` with `x ∈ supp χ` and `(x, Aᵀ η) ∈ Γ ∪ (supp χ
 that Hörmander's bound gives for the fixed cone `Γ` on the fixed support `supp χ`.
 
 This file proves that the pushforward is continuous for the normal topologies of Hörmander's spaces
-(`TauCeti.WaveFrontSpace.cutoffPushforwardCLM`):
+(`TauCeti.WaveFrontSpace.cutoffPushforwardLinearCLM`):
 
 `A_* (χ ·) : 𝓓'_Γ(Ω) →L[ℂ] 𝓓'_{Γ'}(Ω')`, `Γ' = TauCeti.pushforwardCone (supp χ) A Γ`.
 
@@ -46,17 +46,17 @@ with the cutoff `χ (f ∘ A)` (`TauCeti.WaveFrontSeminormIndex.cutoffPushforwar
 
 `‖A_* (χ T)‖_{f,V,N} ≤ (1 + c) ^ N ‖T‖_{χ (f ∘ A), Aᵀ V, N}`
 
-(`TauCeti.WaveFrontSpace.exists_seminorm_cutoffPushforwardCLM_le`). Otherwise the pulled-back
+(`TauCeti.WaveFrontSpace.exists_seminorm_cutoffPushforwardLinearCLM_le`). Otherwise the pulled-back
 cutoff vanishes and so does the seminorm.
 
 ## Main declarations
 
 * `TauCeti.WaveFrontSeminormIndex.cutoffPushforward`: the seminorm data `(χ (f ∘ A), Aᵀ V, N)` on
   `Ω` for the seminorm data `(f, V, N)` on `Ω'`.
-* `TauCeti.WaveFrontSpace.cutoffPushforwardCLM`: the pushforward
+* `TauCeti.WaveFrontSpace.cutoffPushforwardLinearCLM`: the pushforward
   `𝓓'_Γ(Ω) →L[ℂ] 𝓓'_{pushforwardCone (supp χ) A Γ}(Ω')`, continuous in the normal topologies.
-* `TauCeti.WaveFrontSpace.exists_seminorm_cutoffPushforwardCLM_le`: the seminorm estimate behind
-  its continuity.
+* `TauCeti.WaveFrontSpace.exists_seminorm_cutoffPushforwardLinearCLM_le`: the seminorm estimate
+  behind its continuity.
 
 ## References
 
@@ -209,8 +209,9 @@ private theorem exists_seminorm_cutoffPushforwardₗ_le (χ : 𝓓(Ω, ℝ)) (A 
 function `χ`, the pushforward `T ↦ A_* (χ T)` is a continuous linear map
 `𝓓'_Γ(Ω) →L[ℂ] 𝓓'_{Γ'}(Ω')` into Hörmander's space for the fixed set
 `Γ' = pushforwardCone (supp χ) A Γ`: the seminorm `‖A_* (χ T)‖_{f,V,N}` is bounded by a multiple
-of `‖T‖_{χ (f ∘ A), Aᵀ V, N}`. -/
-def cutoffPushforwardCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
+of `‖T‖_{χ (f ∘ A), Aᵀ V, N}`. The pushforward along a smooth map is
+`TauCeti.WaveFrontSpace.cutoffPushforwardCLM`. -/
+def cutoffPushforwardLinearCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
     WaveFrontSpace Ω Γ →L[ℂ] WaveFrontSpace Ω' (pushforwardCone (tsupport χ) A Γ) :=
   ⟨cutoffPushforwardₗ χ A, continuous_linearMap_of_le _
     (by
@@ -227,9 +228,9 @@ def cutoffPushforwardCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E') :
       simpa [NNReal.smul_def, Real.coe_toNNReal _ hC] using h u⟩
 
 @[simp]
-theorem toDistribution_cutoffPushforwardCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
+theorem toDistribution_cutoffPushforwardLinearCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
     (u : WaveFrontSpace Ω Γ) :
-    (cutoffPushforwardCLM (Ω' := Ω') χ A u).toDistribution =
+    (cutoffPushforwardLinearCLM (Ω' := Ω') χ A u).toDistribution =
       Distribution.cutoffPushforwardCLM χ A A.contDiff.contDiffOn u.toDistribution :=
   toDistribution_mk _ _
 
@@ -238,12 +239,12 @@ theorem toDistribution_cutoffPushforwardCLM (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ
 `‖A_* (χ T)‖_{f,V,N} ≤ C ‖T‖_{χ (f ∘ A), Aᵀ V, N}` for every `T ∈ 𝓓'_Γ(Ω)`: one can take
 `C = (1 + c) ^ N` when `‖η‖ ≤ c ‖Aᵀ η‖` on `V`, and `C = 0` when `A` maps no point of `supp χ`
 into `supp f`. -/
-theorem exists_seminorm_cutoffPushforwardCLM_le (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
+theorem exists_seminorm_cutoffPushforwardLinearCLM_le (χ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E')
     (i : WaveFrontSeminormIndex Ω' (pushforwardCone (tsupport χ) A Γ)) :
     ∃ C, 0 ≤ C ∧ ∀ u : WaveFrontSpace Ω Γ,
-      WaveFrontSpace.seminorm i (cutoffPushforwardCLM χ A u) ≤
+      WaveFrontSpace.seminorm i (cutoffPushforwardLinearCLM χ A u) ≤
         C * WaveFrontSpace.seminorm (i.cutoffPushforward χ A) u := by
-  simpa only [cutoffPushforwardCLM, ContinuousLinearMap.coe_mk'] using
+  simpa only [cutoffPushforwardLinearCLM, ContinuousLinearMap.coe_mk'] using
     exists_seminorm_cutoffPushforwardₗ_le χ A i
 
 end WaveFrontSpace

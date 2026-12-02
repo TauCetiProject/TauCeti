@@ -5,34 +5,44 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Constructions
-public import Mathlib.Analysis.Normed.Group.Int
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # The sup norm of an integer vector
 
-The norm on `ℤ` is the restriction of the norm on `ℝ` (`Int.norm_cast_real`). Coordinatewise, the
-sup norm of an integer vector `z : ι → ℤ` is the sup norm of the real vector with the same
-coordinates (`TauCeti.pi_norm_intCast_real`). A nonzero integer vector has sup norm at least `1`
-(`TauCeti.one_le_pi_norm_of_ne_zero`).
+In a seminormed ring `α` with `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ`, the norm of an integer cast is
+`‖(n : α)‖ = |n| * ‖1‖` (`norm_intCast_eq_abs_mul_norm_one`). Coordinatewise, the sup norm of the
+cast of an integer vector `z : ι → ℤ` to a vector over `α` is `‖z‖ * ‖1‖`
+(`TauCeti.pi_norm_intCast_eq_mul_norm_one`), hence `‖z‖` when `‖1‖ = 1`, as over `ℝ` or `ℂ`
+(`TauCeti.pi_norm_intCast`). An integer vector has sup norm at least `1` exactly when it is
+nonzero (`TauCeti.one_le_pi_norm_iff_ne_zero`).
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The sup norm of an integer vector is the sup norm of its cast to a real vector. -/
-theorem pi_norm_intCast_real {ι : Type*} [Fintype ι] (z : ι → ℤ) :
-    ‖fun i ↦ (z i : ℝ)‖ = ‖z‖ :=
-  le_antisymm
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg z)).2 fun i ↦
-      (Int.norm_cast_real (z i)).trans_le (norm_le_pi_norm z i))
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦
-      (Int.norm_cast_real (z i)).symm.trans_le (norm_le_pi_norm (fun i ↦ (z i : ℝ)) i))
+/-- The sup norm of the cast of an integer vector to a vector over a seminormed ring `α` in which
+integer scalars multiply norms is its own sup norm times `‖1‖`. -/
+@[simp]
+theorem pi_norm_intCast_eq_mul_norm_one {ι α : Type*} [Fintype ι] [SeminormedRing α]
+    [NormSMulClass ℤ α] (z : ι → ℤ) : ‖fun i ↦ (z i : α)‖ = ‖z‖ * ‖(1 : α)‖ := by
+  have h (n : ℤ) : ‖(n : α)‖₊ = ‖n‖₊ * ‖(1 : α)‖₊ := by
+    ext
+    simp [norm_intCast_eq_abs_mul_norm_one, Int.norm_eq_abs]
+  simp only [Pi.norm_def, h, ← NNReal.finset_sup_mul, NNReal.coe_mul, coe_nnNorm]
 
-/-- A nonzero integer vector has sup norm at least `1`. -/
-theorem one_le_pi_norm_of_ne_zero {ι : Type*} [Fintype ι] {z : ι → ℤ} (hz : z ≠ 0) :
-    1 ≤ ‖z‖ := by
+/-- The sup norm of an integer vector is the sup norm of its cast to a vector over any seminormed
+ring in which the norm of an integer cast is its absolute value, such as `ℝ`, `ℂ`, or `ℤ` itself. -/
+theorem pi_norm_intCast {ι α : Type*} [Fintype ι] [SeminormedRing α] [NormOneClass α]
+    [NormSMulClass ℤ α] (z : ι → ℤ) : ‖fun i ↦ (z i : α)‖ = ‖z‖ := by
+  simp
+
+/-- An integer vector has sup norm at least `1` if and only if it is nonzero. -/
+@[simp]
+theorem one_le_pi_norm_iff_ne_zero {ι : Type*} [Fintype ι] {z : ι → ℤ} :
+    1 ≤ ‖z‖ ↔ z ≠ 0 := by
+  refine ⟨fun h hz ↦ by norm_num [hz] at h, fun hz ↦ ?_⟩
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
   refine le_trans ?_ (norm_le_pi_norm z i)
   rw [Int.norm_eq_abs]

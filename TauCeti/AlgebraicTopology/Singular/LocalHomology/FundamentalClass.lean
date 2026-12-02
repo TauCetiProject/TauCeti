@@ -110,6 +110,10 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TauCeti.uliftIntHomologyIso`, `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ`
   of fundamental classes and the coefficient ring `ℤ` give naturally isomorphic absolute and
   relative singular homology.
+* `TauCeti.HomologicalOrientation.map_uliftIntIso_mapFundamentalClass`: read with integer
+  coefficients, `f_*[M]` is the image of the integral fundamental class under `f`.
+* `TauCeti.localHomologyMap_uliftInt_eq_smul_iff`: a self-map acts on integral local homology by
+  an integer scalar exactly when it does so with coefficients `ULift ℤ`.
 * `TauCeti.isLocalOrientation_iff_span_uliftIntSingularHomologyIso_hom_eq_top`: read with
   coefficients `ℤ`, the local orientations are the generators of the local homology.
 * `TauCeti.IsLocalOrientation.span_localHomologyRestriction_uliftIntSingularHomologyIso_hom_eq_top`:
@@ -821,6 +825,21 @@ theorem intFundamentalClass_def :
         (TopCat.of M)).hom (o.fundamentalClass hn) :=
   (rfl)
 
+/-- **The image of the fundamental class, read with integer coefficients**, is the image of the
+integral fundamental class: for a continuous map `f : M → X`, changing the coefficients of
+`f_*[M]` from `ULift ℤ` to `ℤ` gives `f_*[M]_ℤ`, since the change of coefficients is natural. -/
+theorem map_uliftIntIso_mapFundamentalClass {X : Type} [TopologicalSpace X] (f : C(M, X)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app (TopCat.of X)).hom
+        (o.mapFundamentalClass hn f) =
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map
+        (TopCat.ofHom f)).hom (o.intFundamentalClass hn) := by
+  have hnat := congrArg (fun φ ↦ φ.hom (o.fundamentalClass hn))
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).naturality
+      (TopCat.ofHom f))
+  simp only [ModuleCat.hom_comp] at hnat
+  rw [mapFundamentalClass_def, intFundamentalClass_def]
+  exact hnat
+
 /-- Reversing the orientation negates the integral fundamental class. -/
 @[simp]
 theorem intFundamentalClass_neg : (-o).intFundamentalClass hn = -o.intFundamentalClass hn := by
@@ -842,6 +861,13 @@ def uliftIntSingularHomologyIso (P : TopPair.{0}) (k : ℕ) :
     (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).mapIso TauCeti.uliftIntIso).app
       (toSSetPair.obj P))
 
+/-- The change of coefficients from `ULift ℤ` to `ℤ` is the map of relative singular homology
+induced by the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+lemma uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    (uliftIntSingularHomologyIso P k).hom =
+      P.singularHomologyCoefficientMap TauCeti.uliftIntIso.hom k :=
+  (singularHomologyCoefficientMap_def _ P k).symm
+
 /-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by maps of pairs. -/
 @[reassoc]
 theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair.{0}} (f : P ⟶ P')
@@ -849,18 +875,30 @@ theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair
     P.singularHomologyMap f (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫
         (uliftIntSingularHomologyIso P' k).hom =
       (uliftIntSingularHomologyIso P k).hom ≫ P.singularHomologyMap f (ModuleCat.of ℤ ℤ) k := by
-  simp only [uliftIntSingularHomologyIso, Functor.mapIso_hom,
-    HomologicalComplex.homologyFunctor_map, Iso.app_hom, ← HomologicalComplex.homologyMap_comp]
-  -- The chain map induced by `f` with coefficients `R` is the value at `f` of the relative chain
-  -- functor `(SSetPair.chainComplexFunctor _).obj R`, so this is the naturality of the change of
-  -- coefficients.
-  exact congrArg (HomologicalComplex.homologyMap · k)
-    (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).naturality
-      (toSSetPair.map f))
+  rw [uliftIntSingularHomologyIso_hom, uliftIntSingularHomologyIso_hom]
+  exact singularHomologyMap_singularHomologyCoefficientMap _ f k
 
 end TopPair
 
 namespace TauCeti
+
+/-- **Integral local homology and `ULift ℤ` coefficients.** A continuous self-map acts on the
+local homology `Hₙ(M, M ∖ S; ULift ℤ)` as multiplication by an integer `c` exactly when it acts on
+`Hₙ(M, M ∖ S; ℤ)` as multiplication by `c`: the change of coefficients
+`TopPair.uliftIntSingularHomologyIso` is natural. -/
+theorem localHomologyMap_uliftInt_eq_smul_iff {M : Type} [TopologicalSpace M] (j : C(M, M))
+    {S : Set M} (h : j ⁻¹' S ⊆ S) (n : ℕ) (c : ℤ) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h n = c • 𝟙 _ ↔
+      localHomologyMap (ModuleCat.of ℤ ℤ) j h n = c • 𝟙 _ := by
+  rw [localHomologyMap_def, localHomologyMap_def]
+  have hnat := TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (X := TopCat.of M) (Y := TopCat.of M) (B := Sᶜ) (B' := Sᶜ)
+      (TopCat.ofHom j) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) n
+  refine ⟨fun hU ↦ ?_, fun hZ ↦ ?_⟩
+  · rw [← cancel_epi (TopPair.uliftIntSingularHomologyIso _ n).hom, ← hnat, hU]
+    simp
+  · rw [← cancel_mono (TopPair.uliftIntSingularHomologyIso _ n).hom, hnat, hZ]
+    simp
 
 /-- A class of the integral local homology `Hₙ(M, M ∖ {x}; ULift ℤ)` is a local orientation exactly
 when, read with coefficients `ℤ`, it generates `Hₙ(M, M ∖ {x}; ℤ)`. -/

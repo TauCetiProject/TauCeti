@@ -38,6 +38,8 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
   `Filter.Tendsto.atTop_min` and `Filter.Tendsto.min_atTop`).
 * `MapClusterPt.ge_of_monotone_atTop` and `MapClusterPt.le_of_monotone_atBot`: a monotone family
   is bounded above by its cluster points at `atTop` and below by its cluster points at `atBot`.
+* `ContinuousAt.mem_interior_strict_epigraph`: above a point where `g` is continuous, the strict
+  epigraph `{p | g p.1 < p.2}` is a neighbourhood.
 * `TauCeti.eq_of_tendsto_section`, `TauCeti.monotone_of_tendsto_section`: uniqueness and
   monotonicity of an index map matching boundary limits of sections on `C` along a set `B`
   meeting `closure C` to pointwise distinct or strictly monotone boundary sections on `B`.
@@ -50,6 +52,10 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
 * `TauCeti.inter_closure_subset_setOf_le`: if, inside an open set `U`, a set `Ω` is the strict
   sublevel set `{z | f z < g z}` of two functions continuous on `U`, then inside `U` the closure of
   `Ω` lies in `{z | f z ≤ g z}`. This is the local form of Mathlib's `closure_lt_subset_le`.
+* `TauCeti.frontier_iInter_lt_subset_iUnion_eq`: the frontier of a finite intersection of strict
+  sublevel sets `{x | f j x < g j x}` of continuous functions lies in the union of the level sets
+  `{x | f j x = g j x}`. This is the finite-intersection form of Mathlib's
+  `frontier_lt_subset_eq`.
 -/
 
 public section
@@ -133,6 +139,15 @@ theorem MapClusterPt.le_of_monotone_atBot {ι α : Type*} [Preorder ι] [Topolog
     (hf : Monotone f) (i : ι) : a ≤ f i :=
   isClosed_Iic.mem_of_mapClusterPt ha <| (eventually_le_atBot i).mono fun _ hj ↦ hf hj
 
+/-- **The strict epigraph is open above a point of continuity.** If `g` is continuous at `x₀` and
+`g x₀ < t`, then `(x₀, t)` is an interior point of the strict epigraph `{p | g p.1 < p.2}`. -/
+theorem ContinuousAt.mem_interior_strict_epigraph {X α : Type*} [TopologicalSpace X]
+    [TopologicalSpace α] [LinearOrder α] [OrderClosedTopology α] {g : X → α} {x₀ : X}
+    (hg : ContinuousAt g x₀) {t : α} (ht : g x₀ < t) :
+    (x₀, t) ∈ interior {p : X × α | g p.1 < p.2} :=
+  mem_interior_iff_mem_nhds.2 <|
+    (hg.comp continuousAt_fst).eventually_lt continuousAt_snd ht
+
 namespace TauCeti
 
 section BoundarySection
@@ -210,5 +225,21 @@ theorem inter_closure_subset_setOf_le {X α : Type*} [TopologicalSpace X] [Topol
   have hcl : y ∈ closure (U ∩ {z | f z < g z}) := hΩ ▸ hU.inter_closure hy
   exact ((hf y hy.1).mono Set.inter_subset_left).closure_le hcl
     ((hg y hy.1).mono Set.inter_subset_left) fun z hz => le_of_lt hz.2
+
+/-- The frontier of a finite intersection of strict sublevel sets `{x | f j x < g j x}` of
+continuous functions lies in the union of the level sets `{x | f j x = g j x}`. This is the
+finite-intersection form of Mathlib's `frontier_lt_subset_eq`. -/
+theorem frontier_iInter_lt_subset_iUnion_eq {X α ι : Type*} [TopologicalSpace X]
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] [Finite ι] {f g : ι → X → α}
+    (hf : ∀ j, Continuous (f j)) (hg : ∀ j, Continuous (g j)) :
+    frontier (⋂ j, {x | f j x < g j x}) ⊆ ⋃ j, {x | f j x = g j x} := by
+  intro x hx
+  rw [(isOpen_iInter_of_finite fun j ↦ isOpen_lt (hf j) (hg j)).frontier_eq] at hx
+  have hle (j : ι) : f j x ≤ g j x :=
+    closure_lt_subset_le (hf j) (hg j) (closure_mono (Set.iInter_subset _ j) hx.1)
+  have hn : ¬ ∀ j, f j x < g j x := fun h ↦ hx.2 (Set.mem_iInter.2 h)
+  push Not at hn
+  obtain ⟨j, hj⟩ := hn
+  exact Set.mem_iUnion.2 ⟨j, (hle j).antisymm hj⟩
 
 end TauCeti

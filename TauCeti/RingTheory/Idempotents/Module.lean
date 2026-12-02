@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -188,6 +188,39 @@ theorem smulTopMap_comp [LinearMap.CompatibleSMul N P S R] [LinearMap.Compatible
   simp
 
 end Map
+
+section Equiv
+
+variable {M N R : Type*} [Semiring R]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- An `R`-linear equivalence restricts to an `S`-linear equivalence on the pieces cut out by a
+scalar `e`. -/
+def _root_.LinearEquiv.smulTopCongr (f : M ≃ₗ[R] N) (S : Type*) [Semiring S]
+    [Module S M] [Module S N] [SMulCommClass R S M] [SMulCommClass R S N]
+    [LinearMap.CompatibleSMul M N S R] [LinearMap.CompatibleSMul N M S R] (e : R) :
+    ↥(e • (⊤ : Submodule S M)) ≃ₗ[S] ↥(e • (⊤ : Submodule S N)) :=
+  LinearEquiv.ofLinearMap (smulTopMap S e f.toLinearMap) (smulTopMap S e f.symm.toLinearMap)
+    (by ext x; simp) (by ext x; simp)
+
+variable {S : Type*} [Semiring S] [Module S M] [Module S N]
+  [SMulCommClass R S M] [SMulCommClass R S N]
+  [LinearMap.CompatibleSMul M N S R] [LinearMap.CompatibleSMul N M S R]
+
+/-- On the underlying modules, the restricted equivalence acts by the original equivalence. -/
+@[simp]
+theorem _root_.LinearEquiv.coe_smulTopCongr_apply (f : M ≃ₗ[R] N) (e : R)
+    (x : ↥(e • (⊤ : Submodule S M))) :
+    (f.smulTopCongr S e x : N) = f (x : M) :=
+  coe_smulTopMap_apply e f.toLinearMap x
+
+/-- The inverse of a restricted equivalence is the restriction of the inverse equivalence. -/
+@[simp]
+theorem _root_.LinearEquiv.smulTopCongr_symm (f : M ≃ₗ[R] N) (e : R) :
+    (f.smulTopCongr S e).symm = f.symm.smulTopCongr S e :=
+  (rfl)
+
+end Equiv
 
 section Orthogonal
 
@@ -429,6 +462,59 @@ theorem coe_algebraMap_corner_smul {R : Type*} [CommSemiring R] [Algebra R A] (r
   rw [Corner.coe_smul, Corner.val_algebraMap, Algebra.smul_def, mul_smul,
     he.smul_eq_self_of_mem_smul_top x.property]
 
+section Semiring
+
+variable {R' : Type*} [Semiring R'] {e' f' : R'}
+
+/-- For orthogonal idempotents `e` and `f` in a semiring, the principal left ideal `R(e + f)`
+splits as the product `Re × Rf`. -/
+def spanSingletonAddEquivProd (he : IsIdempotentElem e') (hf : IsIdempotentElem f')
+    (hef : e' * f' = 0) (hfe : f' * e' = 0) :
+    (Ideal.span {e' + f'} : Ideal R') ≃ₗ[R']
+      (Ideal.span {e'} : Ideal R') × (Ideal.span {f'} : Ideal R') where
+  toFun x :=
+    (⟨x.val * e', Ideal.mem_span_singleton'.2 ⟨x.val, rfl⟩⟩,
+     ⟨x.val * f', Ideal.mem_span_singleton'.2 ⟨x.val, rfl⟩⟩)
+  map_add' x y :=
+    Prod.ext (Subtype.ext (add_mul x.val y.val e')) (Subtype.ext (add_mul x.val y.val f'))
+  map_smul' r x :=
+    Prod.ext (Subtype.ext (mul_assoc r x.val e')) (Subtype.ext (mul_assoc r x.val f'))
+  invFun p :=
+    ⟨p.1.val + p.2.val, (TauCeti.mem_span_singleton_iff_mul_eq_self
+      (he.add hf (by rw [hef, hfe, add_zero]))).2 <| by
+        have h1 := (TauCeti.mem_span_singleton_iff_mul_eq_self he).1 p.1.property
+        have h2 := (TauCeti.mem_span_singleton_iff_mul_eq_self hf).1 p.2.property
+        rw [add_mul, mul_add, mul_add, ← h1, ← h2]
+        simp [mul_assoc, he.eq, hf.eq, hef, hfe]⟩
+  left_inv x := Subtype.ext <| by
+    dsimp only
+    rw [← mul_add, (TauCeti.mem_span_singleton_iff_mul_eq_self
+      (he.add hf (by rw [hef, hfe, add_zero]))).1 x.property]
+  right_inv p := by
+    have h1 := (TauCeti.mem_span_singleton_iff_mul_eq_self he).1 p.1.property
+    have h2 := (TauCeti.mem_span_singleton_iff_mul_eq_self hf).1 p.2.property
+    exact Prod.ext
+      (Subtype.ext <| by dsimp only; rw [add_mul, h1, ← h2, mul_assoc, hfe, mul_zero, add_zero])
+      (Subtype.ext <| by dsimp only; rw [add_mul, ← h1, mul_assoc, hef, mul_zero, zero_add, h2])
+
+@[simp]
+theorem coe_spanSingletonAddEquivProd_fst (he : IsIdempotentElem e') (hf : IsIdempotentElem f')
+    (hef : e' * f' = 0) (hfe : f' * e' = 0) (x : (Ideal.span {e' + f'} : Ideal R')) :
+    ((he.spanSingletonAddEquivProd hf hef hfe x).1 : R') = x.val * e' := (rfl)
+
+@[simp]
+theorem coe_spanSingletonAddEquivProd_snd (he : IsIdempotentElem e') (hf : IsIdempotentElem f')
+    (hef : e' * f' = 0) (hfe : f' * e' = 0) (x : (Ideal.span {e' + f'} : Ideal R')) :
+    ((he.spanSingletonAddEquivProd hf hef hfe x).2 : R') = x.val * f' := (rfl)
+
+@[simp]
+theorem coe_spanSingletonAddEquivProd_symm (he : IsIdempotentElem e') (hf : IsIdempotentElem f')
+    (hef : e' * f' = 0) (hfe : f' * e' = 0)
+    (p : (Ideal.span {e'} : Ideal R') × (Ideal.span {f'} : Ideal R')) :
+    ((he.spanSingletonAddEquivProd hf hef hfe).symm p : R') = p.1.val + p.2.val := (rfl)
+
+end Semiring
+
 section Submodule
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M] {e : A} (he : IsIdempotentElem e)
@@ -535,5 +621,46 @@ theorem isCompl_smul_top_one_sub_smul_top (he : IsIdempotentElem e) :
     (by ext i; fin_cases i <;> simp)
 
 end IsCompl
+
+section ProdEquiv
+
+variable {S M A : Type*} [Semiring S] [Ring A] [AddCommMonoid M] [Module S M] [Module A M]
+  [SMulCommClass A S M] {e : A}
+
+/-- An idempotent `e` and its complement `f` give product coordinates on `M` by projection onto
+the two summands `e • M` and `f • M`. -/
+def smulTopProdEquiv (he : IsIdempotentElem e) {f : A} (hsum : e + f = 1) :
+    M ≃ₗ[S] ↥(e • (⊤ : Submodule S M)) × ↥(f • (⊤ : Submodule S M)) := by
+  have hcompl : f = 1 - e := eq_sub_of_add_eq' hsum
+  have hf : IsIdempotentElem f := hcompl.symm ▸ he.one_sub
+  refine LinearEquiv.ofLinearMap ((TauCeti.smulTopRetraction e).prod (TauCeti.smulTopRetraction f))
+    ((e • (⊤ : Submodule S M)).subtype.coprod (f • (⊤ : Submodule S M)).subtype)
+    (LinearMap.ext ?_) (LinearMap.ext ?_)
+  · rintro ⟨x, y⟩
+    have hx : f • (x : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+      (hcompl.symm ▸ he.one_sub_mul_self) x.property
+    have hy : e • (y : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+      (hcompl.symm ▸ he.mul_one_sub_self) y.property
+    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;>
+      simp [he.smul_eq_self_of_mem_smul_top x.property, hf.smul_eq_self_of_mem_smul_top y.property,
+        hx, hy]
+  · intro x
+    simp [← add_smul, hsum]
+
+/-- The product coordinates are obtained by multiplication by the two complementary scalars. -/
+@[simp]
+theorem smulTopProdEquiv_apply (he : IsIdempotentElem e) {f : A} (hsum : e + f = 1) (x : M) :
+    he.smulTopProdEquiv (S := S) hsum x =
+      (TauCeti.smulTopRetraction e x, TauCeti.smulTopRetraction f x) :=
+  (rfl)
+
+/-- The inverse of the product coordinates adds the two summand vectors. -/
+@[simp]
+theorem smulTopProdEquiv_symm_apply (he : IsIdempotentElem e) {f : A} (hsum : e + f = 1)
+    (x : ↥(e • (⊤ : Submodule S M)) × ↥(f • (⊤ : Submodule S M))) :
+    (he.smulTopProdEquiv (S := S) hsum).symm x = (x.1 : M) + (x.2 : M) :=
+  (rfl)
+
+end ProdEquiv
 
 end IsIdempotentElem

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Data.Fintype.Prod
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Nilpotent self-adjoint elements, anticommutation and star transposition
@@ -25,12 +27,18 @@ element `2 p - 1` is again self-adjoint, and its commutator `ξ p - p ξ` with a
 is self-adjoint. For a self-adjoint `x` in an additive group with a star-additive involution,
 `Fact (IsSelfAdjoint (-x))` is packaged from `Fact (IsSelfAdjoint x)`.
 
+An infinite commutative ring without zero divisors has infinitely many self-adjoint elements: if
+the involution is the identity every element is self-adjoint, and otherwise, for `z` not fixed by
+`star`, an element `x` is determined by the self-adjoint elements `x + star x` and
+`z * x + star (z * x)`.
+
 Preservation of self-adjoint squares by an additive homomorphism also implies preservation
 of anticommutators on the self-adjoint part when the codomain has cancellative addition.
 
 ## Main results
 
 * `IsSelfAdjoint.eq_zero_of_isNilpotent`: a nilpotent self-adjoint element is zero.
+* `IsSelfAdjoint.of_add_right`: if `e + x` and `e` are self-adjoint, then so is `x`.
 * `IsSelfAdjoint.mul_star_eq_neg_star_mul`: if `γ * x = -(x * γ)` for a self-adjoint `γ`, then
   `γ * star x = -(star x * γ)`.
 * `IsSelfAdjoint.mul_eq_right_of_mul_eq_left`: for self-adjoint `x` and `q`, `x * q = x` implies
@@ -44,9 +52,12 @@ of anticommutators on the self-adjoint part when the codomain has cancellative a
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
+* `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
 * `IsSelfAdjoint.eq_zero_of_add_smul_eq_zero`: if `2` is invertible in the scalars, `p` and `q`
   are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces `p = q = 0`.
 * `IsSelfAdjoint.eq_of_mul_eq_right`: uniqueness from mutual multiplication identities.
+* `TauCeti.infinite_selfAdjoint`: an infinite commutative ring without zero divisors has
+  infinitely many self-adjoint elements.
 * `TauCeti.isSelfAdjoint_neg_fact`: packages `Fact (IsSelfAdjoint (-x))` from
   `Fact (IsSelfAdjoint x)`.
 * `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`: polarization of the self-adjoint square law.
@@ -74,6 +85,11 @@ theorem IsSelfAdjoint.eq_zero_of_isNilpotent {x : R} (hx : IsSelfAdjoint x)
   exact key m (pow_eq_zero_of_le m.lt_two_pow_self.le hm)
 
 end Nilpotent
+
+/-- If `e + x` and `e` are self-adjoint, then so is `x`. -/
+theorem IsSelfAdjoint.of_add_right {R : Type*} [AddCommGroup R] [StarAddMonoid R] {e x : R}
+    (hex : IsSelfAdjoint (e + x)) (he : IsSelfAdjoint e) : IsSelfAdjoint x := by
+  simpa using hex.sub he
 
 /-- An element anticommuting with a self-adjoint `γ` has an adjoint anticommuting with `γ`. -/
 theorem IsSelfAdjoint.mul_star_eq_neg_star_mul {R : Type*} [NonUnitalNonAssocRing R]
@@ -121,6 +137,15 @@ theorem IsSelfAdjoint.eq_zero_of_mem_skewAdjoint (R : Type*) {A : Type*} [Semiri
     exact h
   rw [← one_smul R x, ← invOf_mul_self (2 : R), mul_smul, two_smul, hxx, smul_zero]
 
+/-- A ring homomorphism commuting with the involutions maps a unit `j` with `star j = -j` to a unit
+with the same property. This is the condition on the parameter `j` of the unipotent elements of a
+splitting (`TauCeti.IsotropicSplitting.unipotent`) after base change. -/
+theorem Units.star_coe_map_eq_neg {R S : Type*} [Ring R] [StarRing R] [Ring S]
+    [StarRing S] {f : R →+* S} (hf : ∀ r, f (star r) = star (f r)) {j : Rˣ}
+    (hj : star (j : R) = -j) :
+    star ((Units.map (f : R →* S) j : Sˣ) : S) = -(Units.map (f : R →* S) j : Sˣ) := by
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ← hf, hj, map_neg]
+
 /-- The inverse of a skew-adjoint unit is skew-adjoint. -/
 theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
     (hu : (u : R) ∈ skewAdjoint R) : ((u⁻¹ : Rˣ) : R) ∈ skewAdjoint R := by
@@ -163,6 +188,28 @@ rather than a global instance (for use via `have` or `attribute [local instance]
 theorem isSelfAdjoint_neg_fact {R : Type*} [AddGroup R] [StarAddMonoid R] (x : R)
     [h : Fact (IsSelfAdjoint x)] : Fact (IsSelfAdjoint (-x)) :=
   ⟨h.out.neg⟩
+
+/-- An infinite commutative ring without zero divisors has infinitely many self-adjoint
+elements. -/
+theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRing R]
+    [Infinite R] : Infinite (selfAdjoint R) := by
+  by_cases h : ∃ z : R, star z ≠ z
+  · obtain ⟨z, hz⟩ := h
+    -- An element `x` is determined by the self-adjoint elements `x + star x` and
+    -- `z * x + star (z * x)`.
+    let T : R → selfAdjoint R := fun x ↦ ⟨x + star x, IsSelfAdjoint.add_star_self x⟩
+    have hinj : Function.Injective (fun x ↦ (T x, T (z * x))) := by
+      intro x y hxy
+      have h₁ : x + star x = y + star y := congrArg (fun p ↦ (p.1 : R)) hxy
+      have h₂ : z * x + star z * star x = z * y + star z * star y := by
+        simpa only [T, star_mul'] using congrArg (fun p ↦ (p.2 : R)) hxy
+      exact mul_left_cancel₀ (sub_ne_zero.mpr hz.symm) (by linear_combination h₂ - star z * h₁)
+    have : Infinite (selfAdjoint R × selfAdjoint R) := Infinite.of_injective _ hinj
+    exact (infinite_prod.mp inferInstance).elim And.left And.right
+  · -- If `star` is the identity, every element is self-adjoint.
+    push Not at h
+    exact Infinite.of_injective (fun x : R ↦ (⟨x, h x⟩ : selfAdjoint R))
+      fun _ _ hxy ↦ congrArg Subtype.val hxy
 
 end TauCeti
 
