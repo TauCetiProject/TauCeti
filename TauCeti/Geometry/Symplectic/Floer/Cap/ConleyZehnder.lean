@@ -514,7 +514,7 @@ theorem IsSmoothBasedCap.conleyZehnderIndex_comp_prodMap_neg (h : σ.IsNondegene
       (hχ₀ 1 (1 - 0) ⟨zero_le_one, le_rfl⟩ (by norm_num) (Or.inl rfl) v).symm
   rw [hu.conleyZehnderIndex_eq h hχ hχ₀, hu.comp_prodMap_neg.conleyZehnderIndex_eq h hχ' hχ'₀]
   exact frameConleyZehnderIndex_comp_symm (hu.isSymplecticFrame_apply_zero_of_isSymplecticFrame hχ)
-    (apply_zero_eq_apply_one_of_eq_on_edges hχ₀ fun _ _ ↦ rfl) hΦ hΦσ hΦ₀ hΦ' hΦ'σ hΦ'Φ
+    hΦ hΦσ hΦ₀ hΦ' hΦ'σ hΦ'Φ
 
 /-- **The index of a smooth cap of a nondegenerate orbit is an integer.** If the family `Φ` starts
 at the identity and its endpoint `Φ(1)` fixes no nonzero vector, as the linearized flow along a
