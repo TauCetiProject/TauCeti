@@ -512,7 +512,9 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_sub_smul_schrodingerRetarde
   · have h0 (g : Lp ℂ 2 (volume : Measure E)) : eLpNorm g 0 volume = 0 :=
       eLpNorm_exponent_zero (Lp.aestronglyMeasurable g)
     exact ⟨0, fun _ _ _ ↦ by simp only [h0]; simp⟩
-  obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_eLpNorm_schrodingerPropagator_le hq hn hpq hqr
+  obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_eLpNorm_schrodingerPropagator_le (q := q)
+    (finrank_pos_of_admissible (zero_lt_two.trans_le hq) hqr) (by exact_mod_cast hq)
+    (fun h ↦ hn (by exact_mod_cast h)) (by simpa [div_eq_mul_inv] using hqr)
   obtain ⟨C₂, hC₂⟩ := exists_eLpNorm_eLpNorm_schrodingerRetardedL_le (r₁' := r₁') hq hn hpq hqr
     hq₁ hn₁ hpq₁ hqr₁
   refine ⟨C₁ + C₂, fun f T Φ ↦ ?_⟩

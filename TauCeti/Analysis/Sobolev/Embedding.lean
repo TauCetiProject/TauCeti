@@ -58,7 +58,8 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   `TauCeti.W1p.integral_value_sq_le_of_eLpNorm_le`: exponent and support estimates used with a
   Sobolev inequality.
 * `TauCeti.toReal_inv_add_inv_eq_inv`: the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}`
-  read in `ℝ`. The relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`), `n ≥ 2`
+  read in `ℝ`, with converse `TauCeti.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. The
+  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`), `n ≥ 2`
   when `p ≥ 1` and `p⋆` is finite (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
   (`TauCeti.ne_top_of_inv_add_inv_eq_inv`), and
   multiplying by `n` gives `n/p⋆ + 1 = n/p`
@@ -308,6 +309,19 @@ theorem toReal_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hexp : pstar⁻¹ + 
   rwa [ENNReal.toReal_add (ne_top_of_le_ne_top hpinv (hexp ▸ le_self_add))
     (ne_top_of_le_ne_top hpinv (hexp ▸ le_add_self)), ENNReal.toReal_inv, ENNReal.toReal_inv,
     ENNReal.toReal_natCast, ENNReal.toReal_inv] at this
+
+variable {p pstar : ENNReal} in
+/-- The exponent relation `1/p⋆ + 1/n = 1/p` in `ℝ≥0∞` from its reading in `ℝ`, the converse of
+`TauCeti.toReal_inv_add_inv_eq_inv`. Here `p⋆ = ∞` is allowed, since then both sides use
+`ENNReal.toReal ∞ = 0`. -/
+theorem inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ 0) (hp : p ≠ 0)
+    (hn : n ≠ 0) (h : pstar.toReal⁻¹ + (n : ℝ)⁻¹ = p.toReal⁻¹) :
+    pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹ := by
+  have hpstar' : pstar⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hpstar
+  have hn' : (n : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hn)
+  rwa [← ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.2 ⟨hpstar', hn'⟩)
+    (ENNReal.inv_ne_top.2 hp), ENNReal.toReal_add hpstar' hn', ENNReal.toReal_inv,
+    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
 variable {p pstar : ENNReal} in
 /-- A Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` exists only in positive dimension `n`. -/

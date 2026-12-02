@@ -54,6 +54,12 @@ along `F` is gluing the homotopy of loops `F.loopPath` backwards
 (`TauCeti.Floer.SphericalCapClass.transportAlong_of_forall_eq`), so the constant homotopy
 transports every cap class to itself (`TauCeti.Floer.SphericalCapClass.transportAlong_refl`).
 
+A free homotopy of loops `F` from the constant loop at a point `y` to a loop `γ` sweeps out a disc
+bounding `γ` with centre `y`. Its cap class `TauCeti.Floer.SphericalCapClass.ofDisc F` is the
+trivial cap class of the constant loop lifted along `F`. When the base point of every loop of `F`
+is the base point `x` of `γ`, so that `F` is a path of based loops, it is the class of the raw cap
+given by that path (`TauCeti.Floer.SphericalCapClass.ofDisc_of_forall_eq`).
+
 Transport along a concatenated path `p.trans q` is transport along `p` and then along `q`, after
 gluing the reparametrization `Path.conjLoopTransPath p q γ` between the conjugated loops
 (`TauCeti.Floer.RawCap.transport_trans`, `TauCeti.Floer.SphericalCapClass.transport_trans`).
@@ -88,6 +94,8 @@ pair of pants into the concatenated seams.
 * `TauCeti.Floer.SphericalCapClass.transport p`: transport of cap classes along `p`.
 * `TauCeti.Floer.RawCap.transportAlong F`, `TauCeti.Floer.SphericalCapClass.transportAlong F`:
   transport of raw caps and of cap classes along a free homotopy of loops `F`.
+* `TauCeti.Floer.SphericalCapClass.ofDisc F`: the cap class of a disc swept out by a free
+  homotopy of loops `F` from a constant loop.
 
 ## Main results
 
@@ -115,6 +123,7 @@ pair of pants into the concatenated seams.
   loops is a bijection of raw caps and of cap classes.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_of_forall_eq`: along a homotopy of loops with
   a fixed base point, transport is gluing backwards.
+* `TauCeti.Floer.SphericalCapClass.ofDisc_of_forall_eq`: the cap class of a based disc.
 * `TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`:
   transport commutes with gluing along a pair of pants.
 * `TauCeti.Floer.RawCap.transportAlong_pantsGlue`,
@@ -502,6 +511,31 @@ theorem transportAlong_refl {γ : Ω X x} (q : SphericalCapClass ω c γ) :
       (γ.source.trans γ.target.symm)) q = q := by
   induction q using induction_on with
   | h D => rw [transportAlong_mk, RawCap.transportAlong_refl]
+
+variable (ω c) in
+/-- **The cap class of a disc.** A free homotopy of loops `F` from the constant loop at `y` to a
+loop `γ` sweeps out a disc bounding `γ`, with centre `y`. Its cap class is the trivial cap class of
+the constant loop, the class of the identity raw cap, lifted along `F`. -/
+def ofDisc {x y : X} {γ : Ω X x}
+    (F : HomotopyWith ((Path.refl y : Path y y) : C(I, X)) γ fun g => g 0 = g 1) :
+    SphericalCapClass ω c γ :=
+  transportAlong F (mk ω c (𝟙 _))
+
+theorem ofDisc_def {x y : X} {γ : Ω X x}
+    (F : HomotopyWith ((Path.refl y : Path y y) : C(I, X)) γ fun g => g 0 = g 1) :
+    ofDisc ω c F = transportAlong F (mk ω c (𝟙 _)) :=
+  (rfl)
+
+/-- **The cap class of a based disc.** If the base point of every loop of `F` is the base point `x`
+of `γ`, then `F` is a path of loops at `x` from the constant loop to `γ`, and the cap class of the
+disc it sweeps out is the class of the raw cap given by this path, run from `γ` to the constant
+loop. -/
+theorem ofDisc_of_forall_eq {x : X} {γ : Ω X x}
+    (F : HomotopyWith ((Path.refl x : Path x x) : C(I, X)) γ fun g => g 0 = g 1)
+    (h : ∀ s, F (s, 0) = x) :
+    ofDisc ω c F =
+      mk ω c (inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (F.loopPath h)))) := by
+  rw [ofDisc, transportAlong_of_forall_eq F h, glue_mk, Category.comp_id]
 
 /-- **Transport of cap classes along a free homotopy of loops is a bijection** from the cap
 classes of `γ₀` to those of `γ₁`. When `γ₀` is not contractible, neither is `γ₁`, and both sets
