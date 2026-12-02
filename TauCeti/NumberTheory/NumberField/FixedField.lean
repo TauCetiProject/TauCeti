@@ -50,10 +50,10 @@ Uniqueness is not inertness — it excludes splitting, not ramification.
 * `NumberField.stabilizer_fixedField_zpowers_eq_top`: over `L ^ ⟨σ⟩`, every automorphism fixes `Q`.
 * `NumberField.isGaloisGroup_ringOfIntegers_fixedField`: `H` is a Galois group of `𝓞 L` over
   `𝓞 (L ^ H)`.
-* `OpenSubgroup.numberField_fixedPoints`: the fixed field of an open subgroup of a compact Galois
-  group over a number field is a number field.
-* `OpenSubgroup.numberField_fixedField`: the `IntermediateField.fixedField` instance form for
-  open subgroups of `Gal(Ω/K)`.
+* `OpenSubgroup.numberField_fixedPoints`: the fixed field of an open subgroup of a compact
+  Galois group with separately continuous multiplication over a number field is a number field.
+* `OpenSubgroup.numberField_fixedField`: for a Galois extension `Ω / K` of a number field `K`, the
+  `IntermediateField.fixedField` instance form for open subgroups of `Gal(Ω/K)`.
 * `Ideal.eq_of_smul_eq_of_liesOver_under_fixedField`: `Q` is the only prime of `𝓞 L` lying over
   its contraction to `𝓞 (L ^ ⟨σ⟩)`.
 
@@ -148,8 +148,8 @@ end NumberField
 
 namespace OpenSubgroup
 
-/-- The fixed field of an open subgroup of a compact Galois group over a number field `K` is a
-number field. -/
+/-- The fixed field of an open subgroup of a compact Galois group with separately continuous
+multiplication over a number field `K` is a number field. -/
 instance numberField_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
     [SeparatelyContinuousMul Γ] [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
     [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :

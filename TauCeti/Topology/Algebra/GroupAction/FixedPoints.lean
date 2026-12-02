@@ -55,6 +55,8 @@ connected component of the fixed set onto the component through the image point.
   subgroup into the ambient coefficient group is continuous.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
   connected component of the fixed set onto the connected component through the image point.
+* `TauCeti.isClosed_fixingSubgroup`: the subgroup fixing a set `s` pointwise is closed whenever
+  every point in `s` has closed stabilizer.
 -/
 
 public section
@@ -221,8 +223,8 @@ end Homeomorph
 
 namespace TauCeti
 
-/-- The subgroup fixing a set `s` is closed whenever the stabilizer of every point in `s` is
-closed. -/
+/-- The subgroup fixing a set `s` pointwise is closed whenever the stabilizer of every point in `s`
+is closed. -/
 theorem isClosed_fixingSubgroup {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
     {s : Set X} (hs : ∀ x ∈ s, IsClosed (MulAction.stabilizer G x : Set G)) :
     IsClosed (fixingSubgroup G s : Set G) := by

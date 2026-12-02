@@ -173,8 +173,8 @@ def rightTranslationStabilizer (f : G → A) : Subgroup G where
 theorem mem_rightTranslationStabilizer {f : G → A} {g : G} :
     g ∈ rightTranslationStabilizer f ↔ ∀ x : G, f (x * g) = f x := Iff.rfl
 
-/-- A function whose right-translation stabilizer is open is locally constant: it is constant on
-the open neighbourhood `x U` of each point `x`, where `U` is the stabilizer. -/
+/-- In a space with continuous left multiplication, a function whose right-translation stabilizer
+is open is locally constant. -/
 theorem isLocallyConstant_of_isOpen_rightTranslationStabilizer [TopologicalSpace G]
     [ContinuousConstSMul G G] {f : G → A} (hf : IsOpen (rightTranslationStabilizer f : Set G)) :
     IsLocallyConstant f := by

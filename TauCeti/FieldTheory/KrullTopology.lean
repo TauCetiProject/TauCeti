@@ -20,9 +20,9 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 underlying element is integral over `K` has an open stabilizer. Both results apply to arbitrary
 field extensions `L/K`, including transcendental extensions. An isomorphism of extensions
 `L ≃ₐ[K] L'` conjugates `Gal(L/K)` onto `Gal(L'/K)` continuously, so Galois groups of isomorphic
-extensions are isomorphic as topological groups. Any action by `K`-algebra automorphisms with
-open stabilizers at integral elements likewise induces a continuous homomorphism `Γ →* Gal(L/K)`
-(`MulSemiringAction.continuous_toAlgAut`).
+extensions are isomorphic as topological groups. Any action of a group `Γ` with continuous left
+multiplication by `K`-algebra automorphisms with open stabilizers at integral elements likewise
+induces a continuous homomorphism `Γ →* Gal(L/K)` (`MulSemiringAction.continuous_toAlgAut`).
 
 Through Mathlib's `continuousSMul_iff_stabilizer_isOpen` this is what makes the units of an
 algebraic extension a *discrete module* over the Galois group, in the sense continuous cohomology
@@ -59,14 +59,14 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 
 ## Provenance
 
-`MulSemiringAction.continuous_toAlgAut` is generalized from
-`IsProfiniteGaloisGroup.continuous_toAlgAut` in the formalization by Levent Alpöge (with Luke
-Sernau) in `lsernau/grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), file `grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together
-with path, module, and import updates from `leanprover-community/riemann-hypothesis`
-(`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`, `dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`,
-`481bcab76c4f9e841bf6d88b2a21ab93098e69ee`, `5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and
-`b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
+`MulSemiringAction.continuous_toAlgAut` generalizes
+`TauCeti.IsProfiniteGaloisGroup.continuous_toAlgAut`, adapted from the continuity of the Galois
+action homomorphism in the formalization by Levent Alpöge (with Luke Sernau) in `lsernau/grh-lean`
+at commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC),
+file `grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together with path, module, and import
+updates from `leanprover-community/riemann-hypothesis` (`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`,
+`dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`, `481bcab76c4f9e841bf6d88b2a21ab93098e69ee`,
+`5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and `b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section

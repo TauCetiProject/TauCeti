@@ -32,10 +32,14 @@ then a finite separable extension whose degree divides `[U : V]`. The degree equ
 when `V` is closed, meaning that `V` is the full group of automorphisms fixing `M^V`; this case
 needs no finiteness hypothesis, an infinite index giving an infinite extension.
 
-No normality of `V` and no topology on `U` is assumed. The results therefore apply to subgroups of
-the abstract group `Aut(ℂ)`, whose finite-index subgroups need not be closed. This is how fields
-of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a finite orbit of
-`Aut(ℂ)` has finite index, and its fixed field is then a finite extension of `ℚ`.
+In the abstract finite-index results above, no normality of `V` and no topology on `U` is assumed.
+The results therefore apply to subgroups of the abstract group `Aut(ℂ)`, whose finite-index
+subgroups need not be closed. This is how fields of moduli are shown to be finite over `ℚ`: the
+stabilizer of an object in a finite orbit of `Aut(ℂ)` has finite index, and its fixed field is then
+a finite extension of `ℚ`. Under compactness and separate continuity of multiplication
+(`CompactSpace Γ`, `SeparatelyContinuousMul Γ`), these results also yield finiteness and degree
+formulas for open subgroups (`OpenSubgroup.finiteDimensional_fixedPoints`,
+`OpenSubgroup.finiteDimensional_fixedField`, `OpenSubgroup.finrank_fixedField`).
 
 ## Main results
 
@@ -63,10 +67,14 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   `[U : V]`.
 * `IsGaloisGroup.isGalois_of_isAlgebraic`: an algebraic extension with a Galois group action is
   Galois.
-* `Subgroup.finiteDimensional_fixedPoints_of_finiteIndex`,
-  `OpenSubgroup.finiteDimensional_fixedPoints`, `OpenSubgroup.finiteDimensional_fixedField`,
-  `OpenSubgroup.finrank_fixedField`:
-  finiteness and degree formulas for the fixed field of a finite-index or open subgroup.
+* `Subgroup.finiteDimensional_fixedPoints_of_finiteIndex`: the fixed field of a finite-index
+  subgroup of a Galois group `Γ` of `Ω / K` is finite-dimensional over `K`.
+* `OpenSubgroup.finiteDimensional_fixedPoints`: for a compact Galois group `Γ` of `Ω / K` with
+  separately continuous multiplication (`[CompactSpace Γ] [SeparatelyContinuousMul Γ]`), the
+  fixed field of an open subgroup is finite-dimensional over `K`.
+* `OpenSubgroup.finiteDimensional_fixedField` and `OpenSubgroup.finrank_fixedField`: for a Galois
+  extension `Ω / K` (`[IsGalois K Ω]`), the fixed field of an open subgroup of `Gal(Ω/K)` is
+  finite-dimensional over `K` of degree equal to its index.
 
 ## References
 
@@ -430,8 +438,8 @@ end Subgroup
 
 namespace OpenSubgroup
 
-/-- The fixed field of an open subgroup of a compact Galois group `Γ` of `Ω / K` is finite over
-`K`. -/
+/-- The fixed field of an open subgroup of a compact Galois group `Γ` of `Ω / K` with separately
+continuous multiplication is finite over `K`. -/
 instance finiteDimensional_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ]
     [CompactSpace Γ] [SeparatelyContinuousMul Γ] [Field K] [Field Ω] [Algebra K Ω]
     [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :
