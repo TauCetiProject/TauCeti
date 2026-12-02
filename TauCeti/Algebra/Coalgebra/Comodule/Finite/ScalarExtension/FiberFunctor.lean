@@ -222,6 +222,10 @@ instance isMonoidal_scalarExtensionForgetIso_hom :
       MonoidalCategory.tensorHom_comp_tensorHom_assoc]
     simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
     rw [reassoc_of% h]
+    -- Only associativity is left. The middle object is `of A (A ⊗[R] M) ⊗ of A (A ⊗[R] N)` in `h`
+    -- and in `scalarExtensionFunctor_μ`, but the source of `SemimoduleCat.ofHom` is
+    -- `of A ((A ⊗[R] M) ⊗[A] (A ⊗[R] N))`. The two agree by unfolding the monoidal product of
+    -- `SemimoduleCat`, which `exact` does and `rw` and `simp` do not.
     exact Category.assoc _ _ _
 
 end Bialgebra

@@ -27,7 +27,9 @@ the known reconstruction of `H` from its finite comodules
 (`TauCeti.Tannaka.pointsFunctorIsoTensorAutFunctor`) then shows that `H` represents the tensor
 automorphisms of the fibre functor. The first functor is invariant under monoidal equivalences of
 the source category (`CategoryTheory.Functor.tensorAutFunctorIsoOfIso`), so this carries over to
-every category with a fibre functor that is equivalent to the finite comodules of `H`.
+every fibre functor on a monoidal category `D` with a monoidal equivalence `e` from `D` to the
+finite comodules of `H` and a monoidal isomorphism between the fibre functor and
+`e.functor ⋙ FGComoduleCat.moduleFiberFunctor R H`.
 
 ## Main declarations
 
@@ -83,21 +85,27 @@ theorem scalarExtensionComponent_fiberFunctorTensorAutEquiv
           (FGComoduleCat.scalarExtensionForgetEquiv R H A M).symm.toLinearMap := by
   let e := FGComoduleCat.scalarExtensionForgetEquiv R H A M
   let α := ((LaxMonoidalFunctor.forgetAut _ η).asIso.app M).toLinearEquiv
+  let F := LinearMap.GeneralLinearGroup.ofLinearEquiv ((e.symm.trans α).trans e)
+  -- `LaxMonoidalFunctor.of` does not change the functor, so the components of `η` and of its image
+  -- under `forgetAut` have the same source and target after unfolding it.
   have hα : α.toLinearMap = (η.asIso.hom.hom.app M).hom :=
     congrArg (fun τ ↦ (τ.app M).hom) (LaxMonoidalFunctor.forgetAut_apply_asIso_hom _ η)
-  have hF : (LinearMap.GeneralLinearGroup.ofLinearEquiv ((e.symm.trans α).trans e) :
-      Module.End A (A ⊗[R] M)) =
-        e.toLinearMap ∘ₗ (η.asIso.hom.hom.app M).hom ∘ₗ e.symm.toLinearMap :=
-    LinearMap.ext fun x ↦ congrArg e (LinearMap.congr_fun hα (e.symm x))
-  refine (scalarExtensionComponent_eq_of_hom_app R H A M
-    (.ofLinearEquiv ((e.symm.trans α).trans e)) _ ?_).trans hF
-  have h : (LinearMap.GeneralLinearGroup.ofLinearEquiv
-        ((e.symm.trans α).trans e)).toLinearEquiv.toModuleIsoₛ.hom =
+  have hFα : (F : Module.End A (A ⊗[R] M)) = e.toLinearMap ∘ₗ α.toLinearMap ∘ₗ e.symm := by
+    rw [← LinearEquiv.coe_trans, ← LinearEquiv.coe_trans]
+    exact LinearMap.ext (congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv _))
+  have hF : (F : Module.End A (A ⊗[R] M)) =
+      e.toLinearMap ∘ₗ (η.asIso.hom.hom.app M).hom ∘ₗ e.symm.toLinearMap :=
+    hFα.trans (congrArg (fun g ↦ e.toLinearMap ∘ₗ g ∘ₗ e.symm.toLinearMap) hα)
+  refine (scalarExtensionComponent_eq_of_hom_app R H A M F _ ?_).trans hF
+  have hF' : F.toLinearEquiv.toModuleIsoₛ.hom.hom = (F : Module.End A (A ⊗[R] M)) := by
+    rw [LinearEquiv.toModuleIsoₛ_hom, SemimoduleCat.hom_ofHom]
+    exact LinearMap.ext (congrFun (LinearMap.GeneralLinearGroup.coe_toLinearEquiv F))
+  have h : F.toLinearEquiv.toModuleIsoₛ.hom =
       (FGComoduleCat.scalarExtensionForgetObjIso R H A M).inv ≫
         ModuleCat.equivalenceSemimoduleCat.functor.map (η.asIso.hom.hom.app M) ≫
           (FGComoduleCat.scalarExtensionForgetObjIso R H A M).hom :=
-    SemimoduleCat.hom_ext (hF.trans
-      (FGComoduleCat.scalarExtensionForgetObjIso_conj_hom R H A M (η.asIso.hom.hom.app M)).symm)
+    SemimoduleCat.hom_ext (hF'.trans (hF.trans
+      (FGComoduleCat.scalarExtensionForgetObjIso_conj_hom R H A M (η.asIso.hom.hom.app M)).symm))
   rw [h]
   simp only [fiberFunctorTensorAutEquiv, MulEquiv.trans_apply, Aut.autMulEquivOfIso_apply_asIso,
     Iso.trans_hom, Iso.symm_hom, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app,
@@ -108,6 +116,10 @@ theorem scalarExtensionComponent_fiberFunctorTensorAutEquiv
   rw [FGComoduleCat.scalarExtensionForgetIso_inv_app,
     FGComoduleCat.scalarExtensionForgetIso_hom_app]
   simp only [Category.assoc]
+  -- Only the associativity of the first two factors is left. The source of the composite is
+  -- `(scalarExtensionMonoidalFunctor R H A).obj M`, but that of its first factor is
+  -- `(scalarExtensionFunctor R H A).obj M`. The two agree by unfolding the bundled functor, which
+  -- `exact` does and `rw` and `simp` do not.
   exact Category.assoc _ _ _
 
 /-- The components of the monoidal automorphism attached to a tensor automorphism `θ` are the
@@ -197,13 +209,25 @@ noncomputable def pointsFunctorIsoFiberFunctorTensorAutFunctor :
 /-- The monoidal automorphism attached to a point of `H` corresponds to the tensor action of the
 point on finite comodules. Not a `simp` lemma, for the same reason as
 `pointsFunctorIsoTensorAutFunctor_hom_app_apply`. -/
-theorem fiberFunctorTensorAutEquiv_pointsFunctorIso_hom_app_apply (A : CommAlgCat.{u} k)
-    (x : ULift.{u + 1} (WithConv (H →ₐ[k] A))) :
+theorem fiberFunctorTensorAutEquiv_pointsFunctorIsoFiberFunctorTensorAutFunctor_hom_app_apply
+    (A : CommAlgCat.{u} k) (x : ULift.{u + 1} (WithConv (H →ₐ[k] A))) :
     fiberFunctorTensorAutEquiv k H A
         ((pointsFunctorIsoFiberFunctorTensorAutFunctor k H).hom.app A x) =
       fgPointTensorIso k H A x.down := by
   rw [← pointsFunctorIsoTensorAutFunctor_hom_app_apply]
   exact (fiberFunctorTensorAutEquiv k H A).apply_symm_apply _
+
+/-- The inverse of `pointsFunctorIsoFiberFunctorTensorAutFunctor` reconstructs the point of `H`
+from the tensor automorphism of finite comodules that corresponds to a monoidal automorphism of the
+fibre functor. Not a `simp` lemma, for the same reason as the previous one. -/
+theorem pointsFunctorIsoFiberFunctorTensorAutFunctor_inv_app_apply (A : CommAlgCat.{u} k)
+    (η : Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor k H).scalarExtension A))) :
+    ((pointsFunctorIsoFiberFunctorTensorAutFunctor k H).inv.app A η).down =
+      reconstructedPoint k H A (fiberFunctorTensorAutEquiv k H A η) := by
+  rw [← pointsFunctorIsoTensorAutFunctor_inv_app_apply]
+  -- The inverse component is the composite of the two maps on the right-hand side: this unfolds
+  -- `Iso.trans` and `Iso.symm`, and `fiberFunctorTensorAutFunctorIso_hom_app` holds by `rfl`.
+  rfl
 
 end Reconstruction
 
