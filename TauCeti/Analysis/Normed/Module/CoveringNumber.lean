@@ -44,6 +44,9 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   ball of radius `r` has at most `(1 + 2 r / ε) ^ n` elements.
 * `TauCeti.card_le_of_le_dist_of_subset_closedBall`: the same bound when distinct points are at
   distance at least `ε`.
+* `TauCeti.encard_le_of_le_dist_of_subset_closedBall`: extended-cardinality version for an arbitrary
+  indexed family whose image lies in a closed ball of radius `R` and is pairwise at distance at
+  least `m > 0`.
 * `TauCeti.packingNumber_le_of_subset_closedBall`,
   `TauCeti.coveringNumber_le_of_subset_closedBall`: the corresponding bounds on the packing and
   covering numbers of a subset of a closed ball.
@@ -67,6 +70,10 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
 * R. Vershynin, *High-Dimensional Probability*, §4.2, Proposition 4.2.12 and Corollary 4.2.13.
 * The volume argument follows Mathlib's `Besicovitch.card_le_of_separated`, which treats
   `1`-separated subsets of the ball of radius `2`.
+* `TauCeti.encard_le_of_le_dist_of_subset_closedBall` is adapted from `New.encard_le_of_separated`
+  in `src/Lib/General/Analysis/PackingAndSobolev.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 -/
 
 public section
@@ -177,6 +184,47 @@ theorem card_le_of_le_dist_of_subset_closedBall {s : Finset E} {C δ : ℝ} (hC 
       _).tendsto.mono_left nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsLT hδ] with ε hε using
       hcard ⟨ε, hε.1.le⟩ (fun h ↦ hε.1.ne' (congrArg NNReal.toReal h)) hε.2
+
+/-- **Volumetric packing bound for indexed families.** In a finite-dimensional real seminormed
+space `E`, any subset `S : Set I` whose image under `f : I → E` lies in `Metric.closedBall x R`
+and is pairwise at distance at least `m > 0` has extended cardinality at most
+`ENNReal.ofReal ((1 + 2 * R / m) ^ Module.finrank ℝ E)`. -/
+theorem encard_le_of_le_dist_of_subset_closedBall {I : Type*} {f : I → E} {m R : ℝ} (hm : 0 < m)
+    {S : Set I} (hf : S.Pairwise fun i j ↦ m ≤ dist (f i) (f j))
+    (hball : ∀ i ∈ S, f i ∈ closedBall x R) :
+    S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ E) := by
+  classical
+  by_cases hR : R < 0
+  · have hS : S = ∅ := eq_empty_of_forall_notMem fun i hi ↦
+      hR.not_ge (dist_nonneg.trans (mem_closedBall.1 (hball i hi)))
+    simp [hS]
+  push Not at hR
+  have hfinset (t : Finset I) (ht : (t : Set I) ⊆ S) :
+      (t.card : ℝ) ≤ (1 + 2 * R / m) ^ finrank ℝ E := by
+    have hinj : Set.InjOn f t := fun i hi j hj hij ↦ by
+      by_contra hne
+      have hdist : m ≤ dist (f i) (f j) := hf (ht hi) (ht hj) hne
+      rw [hij, dist_self] at hdist
+      linarith
+    rw [← Finset.card_image_of_injOn hinj]
+    refine card_le_of_le_dist_of_subset_closedBall (x := x) hR hm ?_ ?_
+    · rintro _ hy _ hz hyz
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hy
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hz
+      exact hf (ht hi) (ht hj) fun h ↦ hyz (congrArg f h)
+    · rintro _ hy
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hy
+      exact hball i (ht hi)
+  have hfin : S.Finite := by
+    by_contra hinf
+    obtain ⟨t, ht, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf
+      (⌊(1 + 2 * R / m) ^ finrank ℝ E⌋₊ + 1)
+    have h1 := hfinset t ht
+    rw [hcard, Nat.cast_add, Nat.cast_one] at h1
+    exact (Nat.lt_floor_add_one _).not_ge h1
+  rw [← hfin.coe_toFinset, Set.encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe,
+    ← ENNReal.ofReal_natCast]
+  exact ENNReal.ofReal_le_ofReal (hfinset hfin.toFinset (by simp))
 
 /-- The packing number at scale `ε` of a subset of a closed ball of radius `r` in a
 finite-dimensional real seminormed space is at most `(1 + 2 r / ε) ^ dim E`. At scale `ε = 0`
