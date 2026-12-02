@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Smooth bundle maps acting on distributional sections
@@ -18,19 +19,23 @@ public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 Let `V` and `W` be smooth real vector bundles over a finite-dimensional Hausdorff boundaryless
 Lindelöf manifold `M`. A smooth family of fibrewise linear maps `ϕ x : V x → W x` acts on bundle
 tests pointwise, `s ↦ (x ↦ ϕ x (s x))`, and this is a continuous linear map for the test
-topologies (`TauCeti.BundleTest.mapCLM`), since it is a local operator.
+topologies (`TauCeti.BundleTest.mapCLM`), since it is a local operator
+(`ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq`).
 
 A smooth section `A` of the hom bundle `Hom(V, W)` acts on the distributional sections of `V`
 (`TauCeti.BundleDistribution`), the functionals on the tests with values in the `V`-dual densities
 `V* ⊗ |Λ|`: a dual-density test `τ` of `W` gives the dual-density test `x ↦ τ x ∘ A x` of `V`
 (`TauCeti.BundleTest.precompCLM`), and the distributional section `A T` of `W` is
-`τ ↦ T (τ ∘ A)` (`TauCeti.BundleDistribution.mapCLM`). On the distribution of a continuous
+`τ ↦ T (τ ∘ A)` (`TauCeti.BundleDistribution.mapCLM`), the transpose of this local operator
+(`TauCeti.BundleTest.localOperatorDualCLM`). On the distribution of a continuous
 section `u` it is the distribution of the section `x ↦ A x (u x)`
 (`TauCeti.BundleDistribution.mapCLM_ofSection`). This is the smooth multiplication of
 distributional sections by bundle maps (Hörmander I, §6.3): for instance a section `ε` of the dual
 bundle `V*` contracts a distributional section of `V` to a scalar distribution, and a section `s`
 of `V` multiplies a scalar distribution `S` into the distributional section `S s` of `V`, as
-`ε` and `r ↦ r • s` act.
+`ε` and `r ↦ r • s` act. The maps `r ↦ r • s x` form a smooth section of `Hom(ℝ, V)`
+(`TauCeti.contMDiff_toSpanSingletonSection`), and contracting a smooth section of `V` with `ε`
+gives a smooth function (`TauCeti.contractSection`).
 
 The action is functorial (`TauCeti.BundleDistribution.mapCLM_comp`,
 `TauCeti.BundleDistribution.mapCLM_id`), and it is linear over the smooth functions in the bundle
@@ -44,6 +49,8 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
   the hom bundle.
 * `TauCeti.BundleDistribution.mapCLM`: a smooth section of the hom bundle acting on distributional
   sections, with `TauCeti.BundleDistribution.mapCLM_ofSection`.
+* `TauCeti.toSpanSingletonSection`, `TauCeti.contractSection`: the hom-bundle section
+  `x ↦ (r ↦ r • s x)` of a section `s`, and the contraction of a section with a covector field.
 
 ## References
 
@@ -57,6 +64,28 @@ noncomputable section
 
 open Bundle Set Filter
 open scoped ContDiff Manifold Topology CompactConvergenceCLM
+
+namespace ContMDiffSection
+
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {V W : M → Type*}
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module 𝕜 (W x)] [VectorBundle 𝕜 G W]
+
+/-- **Bundle maps are local operators.** A smooth fibrewise linear map sends a section vanishing
+near a point to a section vanishing at that point. -/
+theorem mapLinearMap_apply_eq_zero_of_eventuallyEq (ϕ : ∀ x, V x →ₗ[𝕜] W x)
+    (hϕ : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, G)) n
+      (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
+    {s : Cₛ^n⟮I; F, V⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) : mapLinearMap ϕ hϕ s x = 0 := by
+  simp [hs.self_of_nhds]
+
+end ContMDiffSection
 
 namespace TauCeti
 
@@ -73,6 +102,55 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
   [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
 
+/-! ### Spanning and contracting sections -/
+
+section Span
+
+variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+
+/-- The hom-bundle section `x ↦ (r ↦ r • s x)` of `Hom(ℝ, W)` spanned by a section `s` of `W`. -/
+def toSpanSingletonSection (s : (x : M) → W x) (x : M) : Trivial M ℝ x →L[ℝ] W x :=
+  ContinuousLinearMap.toSpanSingleton ℝ (s x)
+
+omit [TopologicalSpace M] [∀ x, IsTopologicalAddGroup (W x)] in
+@[simp]
+theorem toSpanSingletonSection_apply (s : (x : M) → W x) (x : M) (r : Trivial M ℝ x) :
+    toSpanSingletonSection s x r = r • s x :=
+  ContinuousLinearMap.toSpanSingleton_apply ℝ (s x) r
+
+omit [I.Boundaryless] [LindelofSpace M] in
+/-- For a smooth section `s` of `W`, the maps `r ↦ r • s x` form a smooth section of
+`Hom(ℝ, W)`. -/
+theorem contMDiff_toSpanSingletonSection (s : Cₛ^∞⟮I; G, W⟯) :
+    ContMDiff I (I.prod 𝓘(ℝ, ℝ →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (ℝ →L[ℝ] G) (E := fun x ↦ Trivial M ℝ x →L[ℝ] W x) x
+        (toSpanSingletonSection s x)) := by
+  refine (Manifold.contMDiff_hom_iff (V := Trivial M ℝ) (W := W) _).2 fun σ hσ ↦ ?_
+  have hσ' : ContMDiff I 𝓘(ℝ, ℝ) ∞ fun x ↦ (σ x : ℝ) := (Bundle.Trivial.contMDiff_mk_iff.1 hσ).2
+  exact (hσ'.smul_section s.contMDiff).congr fun x ↦ by simp
+
+end Span
+
+section Contract
+
+variable {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
+  (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+    (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
+
+/-- The **contraction** `x ↦ ε x (s x)` of a smooth section `s` of `V` with a smooth section `ε` of
+the dual `V* = Hom(V, ℝ)`, as a smooth function. -/
+def contractSection (s : Cₛ^∞⟮I; F, V⟯) : C^∞⟮I, M; ℝ⟯ :=
+  ⟨fun x ↦ ε x (s x), (Bundle.Trivial.contMDiff_mk_iff.1 (hε.clm_bundle_apply s.contMDiff)).2⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [LindelofSpace M]
+  [ContMDiffVectorBundle ∞ F V I] in
+@[simp]
+theorem contractSection_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    contractSection hε s x = ε x (s x) :=
+  (rfl)
+
+end Contract
+
 namespace BundleTest
 
 /-! ### Bundle maps acting on tests -/
@@ -87,8 +165,14 @@ variable [FiniteDimensional ℝ F] (ϕ : ∀ x, V x →ₗ[ℝ] W x)
 `ϕ x : V x → W x` sends a test `s` of `V` to the test `x ↦ ϕ x (s x)` of `W`. It is a continuous
 linear map for the test topologies, since it acts on sections as a local operator. -/
 def mapCLM : BundleTest I F V →L[ℝ] BundleTest I G W :=
-  localOperatorCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun s x hs ↦ by
-    simp [hs.self_of_nhds]
+  localOperatorCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
+    ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ
+
+/-- A smooth bundle map acts on tests as the local operator `ContMDiffSection.mapLinearMap`. -/
+theorem mapCLM_eq_localOperatorCLM :
+    mapCLM ϕ hϕ = localOperatorCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ :=
+  (rfl)
 
 @[simp]
 theorem mapCLM_apply (s : BundleTest I F V) (x : M) : mapCLM ϕ hϕ s x = ϕ x (s x) := by
@@ -159,6 +243,12 @@ theorem precompCLM_apply (τ : DualDensityTest I M G W) (x : M) :
     precompCLM hA τ x = (τ x).comp (A x) :=
   mapCLM_apply _ _ τ x
 
+/-- Precomposing a dual-density test with `A` gives a test vanishing wherever the original one
+does. -/
+theorem precompCLM_apply_eq_zero {τ : DualDensityTest I M G W} {x : M} (hτ : τ x = 0) :
+    precompCLM hA τ x = 0 := by
+  rw [precompCLM_apply, hτ, ContinuousLinearMap.zero_comp]
+
 end Precomp
 
 end BundleTest
@@ -176,21 +266,27 @@ variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] 
 
 /-- A **smooth bundle map acting on distributional sections**: a smooth section `A` of the hom
 bundle `Hom(V, W)` sends a distributional section `T` of `V` to the distributional section
-`A T : τ ↦ T (τ ∘ A)` of `W`. On the distribution of a continuous section `u` it is the
-distribution of `x ↦ A x (u x)` (`TauCeti.BundleDistribution.mapCLM_ofSection`). -/
+`A T : τ ↦ T (τ ∘ A)` of `W`, the transpose of the local operator `τ ↦ τ ∘ A` on dual-density
+tests. On the distribution of a continuous section `u` it is the distribution of `x ↦ A x (u x)`
+(`TauCeti.BundleDistribution.mapCLM_ofSection`). -/
 def mapCLM : BundleDistribution I M F V →L[ℝ] BundleDistribution I M G W :=
-  (precompCLM hA).precompCompactConvergenceCLM ℝ
+  localOperatorDualCLM (ContMDiffSection.mapLinearMap (precompLinearMap A)
+    (contMDiff_precompLinearMap hA)) fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _
 
 /-- The action of `A` on distributional sections is the transpose of precomposition of
-dual-density tests with `A`. -/
-theorem mapCLM_eq_precompCompactConvergenceCLM :
-    mapCLM hA = (precompCLM hA).precompCompactConvergenceCLM ℝ :=
+dual-density tests with `A`, a local operator. -/
+theorem mapCLM_eq_localOperatorDualCLM :
+    mapCLM hA = localOperatorDualCLM (ContMDiffSection.mapLinearMap (precompLinearMap A)
+      (contMDiff_precompLinearMap hA)) fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _ :=
   (rfl)
 
 @[simp]
 theorem mapCLM_apply (T : BundleDistribution I M F V) (τ : DualDensityTest I M G W) :
-    mapCLM hA T τ = T (precompCLM hA τ) :=
-  ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
+    mapCLM hA T τ = T (precompCLM hA τ) := by
+  rw [mapCLM_eq_localOperatorDualCLM, localOperatorDualCLM_apply, precompCLM_eq_mapCLM,
+    mapCLM_eq_localOperatorCLM]
 
 /-- The identity bundle map acts as the identity. -/
 @[simp]

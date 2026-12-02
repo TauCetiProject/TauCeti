@@ -16,11 +16,15 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 
 Let `ϕ x : V₁ x → V₂ x` be a smooth family of fibrewise linear maps between smooth real vector
 bundles over a manifold without boundary modelled on a finite-dimensional real inner product
-space, acting on bundle tests (`TauCeti.BundleTest.mapCLM`). For a real functional `T` on the
-bundle tests of `V₂`, the functional `T ∘ ϕ` on the tests of `V₁` satisfies every invariant notion
-of microlocal regularity wherever `T` does
-(`TauCeti.BundleTest.IsMicrolocallyAt.precomp_mapCLM`), so its wave front set lies in that of `T`
-(`TauCeti.BundleTest.waveFrontSet_precomp_mapCLM_subset`). In particular a smooth section `A` of
+space, acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
+`ContMDiffSection.mapLinearMap`. For a real functional `T` on the bundle tests of `V₂`, its
+transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁` satisfies every
+invariant notion of microlocal regularity wherever `T` does
+(`TauCeti.BundleTest.IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap`), so its wave front set
+lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`).
+This extends `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential
+operators on manifolds modelled by `𝓘(ℝ, E)`, to bundle maps on any boundaryless model.
+In particular a smooth section `A` of
 the hom bundle `Hom(V, W)` acting on distributional sections
 (`TauCeti.BundleDistribution.mapCLM`) does not enlarge wave front sets:
 `WF(A T) ⊆ WF(T)` (`TauCeti.BundleDistribution.waveFrontSet_mapCLM_subset`). This is the smooth
@@ -35,9 +39,8 @@ the chart target. So `ϕ` sends the chart extension of `φ • v` to the chart e
 `∑ₖ (gₖ φ) • bₖ`, for a basis `(bₖ)` of the model fibre of `V₂` and the coordinates `gₖ` of
 `z ↦ G z v` (`Bundle.Trivialization.mapCLM_chartTestCLM`). Near a point of the chart target, with
 the `gₖ` extended smoothly, the component of `T ∘ ϕ` along `v` is therefore `∑ₖ gₖ Sₖ` for the
-components `Sₖ` of `T` along the `bₖ`
-(`Bundle.Trivialization.exists_restrictCLM_chartComponent_precomp_mapCLM`), and invariant notions
-of microlocal regularity are preserved by smooth multiples and finite sums.
+components `Sₖ` of `T` along the `bₖ`, and invariant notions of microlocal regularity are
+preserved by smooth multiples and finite sums.
 
 ## References
 
@@ -85,7 +88,7 @@ include hϕ hcs hct₁ hct₂ in
 /-- **A bundle map read in a chart and two frames.** For a vector `v` of the model fibre of `V₁`,
 the image under `ϕ` of `t₁⁻¹ v`, read in the frame `t₂` and along the inverse chart, is a smooth
 function on the chart target. -/
-theorem contDiffOn_snd_apply_mapsTo (v : F₁) :
+private theorem contDiffOn_trivialization_bundleMap_symm (v : F₁) :
     ContDiffOn ℝ ∞ (fun z ↦ (t₂ ⟨c.symm z, ϕ (c.symm z) (t₁.symm (c.symm z) v)⟩).2) c.target := by
   rw [← contMDiffOn_iff_contDiffOn]
   -- The point `t₁⁻¹ (c⁻¹ z, v)` of the total space of `V₁` depends smoothly on `z`.
@@ -138,11 +141,14 @@ neighbourhood `B` of `y` in the chart target and smooth functions `gₖ` on the 
 that over `B`, for every functional `T` on the bundle tests of `V₂`, the component along `v` of
 `T ∘ ϕ` is `∑ₖ gₖ Sₖ`, for the components `Sₖ` of `T` along the vectors of the basis
 `Module.finBasis ℝ F₂`. -/
-theorem exists_restrictCLM_chartComponent_precomp_mapCLM {y : E} (hy : y ∈ c.target) (v : F₁) :
+private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap {y : E}
+    (hy : y ∈ c.target) (v : F₁) :
     ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ) (hg : ∀ k, ContDiff ℝ ∞ (g k)),
       y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ,
         (restrictCLM (t₁.chartComponent c hc hct₁
-            ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ T) v) : 𝓓'(B, ℂ)) =
+            (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+              ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
+          𝓓'(B, ℂ)) =
           ∑ k, Distribution.smulLeftCLM (hg k)
             (restrictCLM (t₂.chartComponent c hc hct₂ T (Module.finBasis ℝ F₂ k))) := by
   set b := Module.finBasis ℝ F₂
@@ -151,7 +157,7 @@ theorem exists_restrictCLM_chartComponent_precomp_mapCLM {y : E} (hy : y ∈ c.t
   -- target.
   obtain ⟨B, hBo, hyB, hBs, hBc⟩ := exists_open_between_and_isCompact_closure isCompact_singleton
     c.open_target (singleton_subset_iff.2 hy)
-  have hG := contDiffOn_snd_apply_mapsTo (hϕ := hϕ) t₁ t₂ (hcs := hcs) (hct₁ := hct₁)
+  have hG := contDiffOn_trivialization_bundleMap_symm (hϕ := hϕ) t₁ t₂ (hcs := hcs) (hct₁ := hct₁)
     (hct₂ := hct₂) v
   have hGk (k : Fin (Module.finrank ℝ F₂)) :
       ContDiffOn ℝ (⊤ : ℕ∞) (fun z ↦ b.repr (G z) k) c.target :=
@@ -164,8 +170,8 @@ theorem exists_restrictCLM_chartComponent_precomp_mapCLM {y : E} (hy : y ∈ c.t
   refine ⟨⟨B, hBo⟩, g, hg, singleton_subset_iff.1 hyB, hBt, fun T ↦ ?_⟩
   ext φ
   simp only [restrictCLM_apply, chartComponent_apply, Distribution.smulLeftCLM_apply,
-    _root_.sum_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
-  rw [← Complex.ofReal_sum, ← map_sum]
+    _root_.sum_apply, localOperatorDualCLM_apply]
+  rw [← Complex.ofReal_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
   congr 2
   refine mapCLM_chartTestCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hct₁ := hct₁) (hct₂ := hct₂) b v _ _
     fun k z ↦ ?_
@@ -186,10 +192,11 @@ variable {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop} {T : Bundl
 
 include hϕ in
 /-- For an invariant notion of microlocal regularity `P`, if a functional `T` on the bundle tests of
-`V₂` satisfies `P` at a covector, so does `T ∘ ϕ` for a smooth bundle map `ϕ`. -/
-theorem IsMicrolocallyAt.precomp_mapCLM (hP : IsInvariantMicrolocalRegularity P)
-    (h : IsMicrolocallyAt P T x ξ) :
-    IsMicrolocallyAt P ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ T) x ξ := by
+`V₂` satisfies `P` at a covector, so does its transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
+theorem IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap
+    (hP : IsInvariantMicrolocalRegularity P) (h : IsMicrolocallyAt P T x ξ) :
+    IsMicrolocallyAt P (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ξ := by
   set t₁ := trivializationAt F₁ V₁ x
   set t₂ := trivializationAt F₂ V₂ x
   obtain ⟨c, hc, hcs, hct, hx⟩ := exists_chart_source_subset (I := I) (n := ∞)
@@ -200,27 +207,30 @@ theorem IsMicrolocallyAt.precomp_mapCLM (hP : IsInvariantMicrolocalRegularity P)
   have hT := (isMicrolocallyAt_iff hP T hc hcs hct₂ hx ξ).1 h
   refine (isMicrolocallyAt_iff hP _ hc hcs hct₁ hx ξ).2 fun v ↦ ?_
   obtain ⟨B, g, hg, hyB, hBt, hB⟩ :=
-    exists_restrictCLM_chartComponent_precomp_mapCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hcs := hcs)
-      (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v
+    exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (hϕ := hϕ) t₁ t₂
+      (hc := hc) (hcs := hcs) (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v
   rw [← hP.restrictCLM_iff hBt hyB, hB T]
   exact hP.sum hyB fun k _ ↦ hP.smulLeftCLM (hg k) ((hP.restrictCLM_iff hBt hyB _).2 (hT _))
 
 include hϕ in
-/-- If a functional `T` on the bundle tests of `V₂` is microlocally smooth at a covector, so is
-`T ∘ ϕ` for a smooth bundle map `ϕ`. -/
-theorem IsMicrolocallySmoothAt.precomp_mapCLM (h : IsMicrolocallySmoothAt T x ξ) :
-    IsMicrolocallySmoothAt ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ T) x ξ :=
-  isMicrolocallySmoothAt_def.2 <| IsMicrolocallyAt.precomp_mapCLM hϕ
+/-- If a functional `T` on the bundle tests of `V₂` is microlocally smooth at a covector, so is its
+transpose `T ∘ ϕ` by a smooth bundle map `ϕ`. -/
+theorem IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap
+    (h : IsMicrolocallySmoothAt T x ξ) :
+    IsMicrolocallySmoothAt (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ξ :=
+  isMicrolocallySmoothAt_def.2 <| IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap hϕ
     isInvariantMicrolocalRegularity_isMicrolocallySmoothAt (isMicrolocallySmoothAt_def.1 h)
 
 include hϕ in
-/-- **Smooth bundle maps do not enlarge wave front sets.** The wave front set of `T ∘ ϕ` lies in
-that of `T`, for a functional `T` on the bundle tests of `V₂` and a smooth bundle map `ϕ`. -/
-theorem waveFrontSet_precomp_mapCLM_subset (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
-    waveFrontSet I ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ T) ⊆ waveFrontSet I T :=
+/-- **Smooth bundle maps do not enlarge wave front sets.** The wave front set of the transpose
+`T ∘ ϕ` lies in that of `T`, for a functional `T` on the bundle tests of `V₂` and a smooth bundle
+map `ϕ`. -/
+theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+    waveFrontSet I (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+      ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆ waveFrontSet I T :=
   fun _ hp ↦ mem_waveFrontSet_iff.2 ⟨(mem_waveFrontSet_iff.1 hp).1, fun h ↦
-    (mem_waveFrontSet_iff.1 hp).2
-      (h.precomp_mapCLM hϕ)⟩
+    (mem_waveFrontSet_iff.1 hp).2 (h.localOperatorDualCLM_mapLinearMap hϕ)⟩
 
 end TauCeti.BundleTest
 
@@ -242,7 +252,7 @@ section `A` of the hom bundle `Hom(V₁, W)` and a distributional section `T` of
 `WF(A T) ⊆ WF(T)`. -/
 theorem waveFrontSet_mapCLM_subset (T : BundleDistribution I M F₁ V₁) :
     waveFrontSet I (mapCLM hA T) ⊆ waveFrontSet I T := by
-  rw [mapCLM_eq_precompCompactConvergenceCLM, precompCLM_eq_mapCLM]
-  exact waveFrontSet_precomp_mapCLM_subset _ T
+  rw [mapCLM_eq_localOperatorDualCLM]
+  exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
 
 end TauCeti.BundleDistribution
