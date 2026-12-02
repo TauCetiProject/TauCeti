@@ -30,14 +30,14 @@ Points are constructed with `TauCeti.projSpace.mk`, eliminated via `TauCeti.proj
 and mapped out of via `TauCeti.projSpace.liftOn`. Equality of points is characterized by unit
 rescaling (`TauCeti.projSpace.mk_eq_mk_iff_exists_units`) and vanishing of `2 × 2` minors
 (`TauCeti.projSpace.mk_eq_mk_iff_cross_mul`), giving separatedness
-(`TauCeti.projSpace.exists_ideal_map_eq_map_iff_le_ker`). Each standard chart
-`TauCeti.projSpace.stdChart i` (invertible `i`-th coordinate) is principal-open
-(`TauCeti.projSpace.exists_map_mem_stdChart_iff_isUnit`) and Zariski-open
-(`TauCeti.projSpace.exists_ideal_map_mem_stdChart_iff_map_eq_top`), parametrized bijectively by
-`TauCeti.projSpace.affinePoint i` (`TauCeti.projSpace.affinePoint_eq_mk`,
-`TauCeti.projSpace.affinePoint_injective`, `TauCeti.projSpace.affinePoint_inj`,
-`TauCeti.projSpace.mem_stdChart_iff_exists_affinePoint`), and the charts cover every local-ring
-point (`TauCeti.projSpace.exists_mem_stdChart_of_isLocalRing`).
+(`TauCeti.projSpace.exists_ideal_map_eq_map_iff_le_ker`). Each standard affine chart
+`TauCeti.projSpace.affineChart i` (invertible `i`-th coordinate) is principal-open
+(`TauCeti.projSpace.exists_map_mem_affineChart_iff_isUnit`) and Zariski-open
+(`TauCeti.projSpace.exists_ideal_map_mem_affineChart_iff_map_eq_top`), parametrized bijectively by
+`TauCeti.projSpace.affinePt i` (`TauCeti.projSpace.affinePt_eq_mk`,
+`TauCeti.projSpace.affinePt_injective`, `TauCeti.projSpace.affinePt_inj`,
+`TauCeti.projSpace.mem_affineChart_iff_exists_affinePt`), and the charts cover every local-ring
+point (`TauCeti.projSpace.exists_mem_affineChart_of_isLocalRing`).
 
 ## Provenance
 
@@ -140,7 +140,7 @@ theorem exists_ideal_map_eq_map_iff_le_ker {A : CommRingCat.{u}} (p q : (projSpa
   simp [iSup_le_iff, Ideal.span_le, RingHom.mem_ker, sub_eq_zero]
 
 /-- The `i`-th standard affine chart: points whose `i`-th homogeneous coordinate is a unit. -/
-def stdChart (i : ι) : Subfunctor (projSpace ι) where
+def affineChart (i : ι) : Subfunctor (projSpace ι) where
   obj A := {p | liftOn p (fun v _ ↦ IsUnit (v i)) fun v w _ _ u hu ↦ propext <| by
     have h : u.val * v i = w i := congrFun hu i
     rw [← h, u.isUnit_units_mul]}
@@ -149,99 +149,100 @@ def stdChart (i : ι) : Subfunctor (projSpace ι) where
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, map_mk, liftOn_mk] at hp ⊢
     exact hp.map f.hom
 
-/-- A represented point `mk v hv` lies in `stdChart i` iff its `i`-th coordinate is a unit. -/
+/-- A represented point `mk v hv` lies in `affineChart i` iff its `i`-th coordinate is a unit. -/
 @[simp]
-theorem mk_mem_stdChart_iff {A : CommRingCat.{u}} {i : ι} {v : ι → A}
-    {hv : Ideal.span (Set.range v) = ⊤} : mk v hv ∈ (stdChart i).obj A ↔ IsUnit (v i) := by
+theorem mk_mem_affineChart_iff {A : CommRingCat.{u}} {i : ι} {v : ι → A}
+    {hv : Ideal.span (Set.range v) = ⊤} : mk v hv ∈ (affineChart i).obj A ↔ IsUnit (v i) := by
   rfl
 
-/-- Principal-openness of `stdChart i`: membership of `(projSpace ι).map f p` in `stdChart i` is
-equivalent to a single element `a : A` becoming a unit in `B`. -/
-theorem exists_map_mem_stdChart_iff_isUnit {A : CommRingCat.{u}} (i : ι)
+/-- Principal-openness of `affineChart i`: membership of `(projSpace ι).map f p` in
+`affineChart i` is equivalent to a single element `a : A` becoming a unit in `B`. -/
+theorem exists_map_mem_affineChart_iff_isUnit {A : CommRingCat.{u}} (i : ι)
     (p : (projSpace ι).obj A) :
     ∃ a : A, ∀ {B : CommRingCat.{u}} (f : A ⟶ B),
-      (projSpace ι).map f p ∈ (stdChart i).obj B ↔ IsUnit (f.hom a) := by
+      (projSpace ι).map f p ∈ (affineChart i).obj B ↔ IsUnit (f.hom a) := by
   induction p using inductionOn with | mk v hv =>
-  exact ⟨v i, fun f ↦ by simp [map_mk, mk_mem_stdChart_iff, Function.comp_apply]⟩
+  exact ⟨v i, fun f ↦ by simp [map_mk, mk_mem_affineChart_iff, Function.comp_apply]⟩
 
-/-- Zariski-openness of `stdChart i`: membership of `(projSpace ι).map f p` in `stdChart i` is
-equivalent to an ideal `I` of `A` extending to `⊤` in `B`. -/
-theorem exists_ideal_map_mem_stdChart_iff_map_eq_top {A : CommRingCat.{u}} (i : ι)
+/-- Zariski-openness of `affineChart i`: membership of `(projSpace ι).map f p` in `affineChart i`
+is equivalent to an ideal `I` of `A` extending to `⊤` in `B`. -/
+theorem exists_ideal_map_mem_affineChart_iff_map_eq_top {A : CommRingCat.{u}} (i : ι)
     (p : (projSpace ι).obj A) :
     ∃ I : Ideal A, ∀ {B : CommRingCat.{u}} (f : A ⟶ B),
-      (projSpace ι).map f p ∈ (stdChart i).obj B ↔ I.map f.hom = ⊤ := by
-  obtain ⟨a, ha⟩ := exists_map_mem_stdChart_iff_isUnit i p
+      (projSpace ι).map f p ∈ (affineChart i).obj B ↔ I.map f.hom = ⊤ := by
+  obtain ⟨a, ha⟩ := exists_map_mem_affineChart_iff_isUnit i p
   exact ⟨Ideal.span {a}, fun f ↦ by simp [ha, Ideal.map_span, Ideal.span_singleton_eq_top]⟩
 
-/-- Over a local ring, every point of `projSpace ι` lies in some standard chart `stdChart i`. -/
-theorem exists_mem_stdChart_of_isLocalRing {A : CommRingCat.{u}} [IsLocalRing A]
-    (p : (projSpace ι).obj A) : ∃ i : ι, p ∈ (stdChart i).obj A := by
+/-- Over a local ring, every point of `projSpace ι` lies in some standard affine chart
+`affineChart i`. -/
+theorem exists_mem_affineChart_of_isLocalRing {A : CommRingCat.{u}} [IsLocalRing A]
+    (p : (projSpace ι).obj A) : ∃ i : ι, p ∈ (affineChart i).obj A := by
   induction p using inductionOn with | mk v hv =>
   by_contra h
   have hle : Ideal.span (Set.range v) ≤ IsLocalRing.maximalIdeal A :=
     Ideal.span_le.mpr <| Set.range_subset_iff.mpr fun i ↦
       (IsLocalRing.mem_maximalIdeal _).mpr <| mem_nonunits_iff.mpr fun hi ↦
-        h ⟨i, mk_mem_stdChart_iff.mpr hi⟩
+        h ⟨i, mk_mem_affineChart_iff.mpr hi⟩
   exact (IsLocalRing.maximalIdeal.isMaximal A).ne_top (eq_top_mono hle hv)
 
 /-- The point of `projSpace ι` with coordinate `1` at `i` and `x j` at `j ≠ i`. -/
-noncomputable def affinePoint {A : CommRingCat.{u}} (i : ι)
+noncomputable def affinePt {A : CommRingCat.{u}} (i : ι)
     (x : {j : ι // j ≠ i} → A) : (projSpace ι).obj A :=
   letI := Classical.decEq ι
-  mk (Function.subtypeNeLift i x (1 : A)) (Ideal.span_range_subtypeNeLift_one i x)
+  mk (Function.subtypeNeLift i x (1 : A)) (Ideal.span_range_subtypeNeLift_one_eq_top i x)
 
-/-- Characterizing equation for `affinePoint i x` as the `mk` representative extending `x` by `1`
+/-- Characterizing equation for `affinePt i x` as the `mk` representative extending `x` by `1`
 at `i`. -/
-theorem affinePoint_eq_mk [DecidableEq ι] {A : CommRingCat.{u}} (i : ι)
+theorem affinePt_eq_mk [DecidableEq ι] {A : CommRingCat.{u}} (i : ι)
     (x : {j : ι // j ≠ i} → A) :
-    affinePoint i x =
-      mk (Function.subtypeNeLift i x (1 : A)) (Ideal.span_range_subtypeNeLift_one i x) := by
-  unfold affinePoint
+    affinePt i x =
+      mk (Function.subtypeNeLift i x (1 : A)) (Ideal.span_range_subtypeNeLift_one_eq_top i x) := by
+  unfold affinePt
   congr
   exact Subsingleton.elim _ _
 
-/-- Base change commutes with `affinePoint i` by applying the ring homomorphism coordinatewise. -/
+/-- Base change commutes with `affinePt i` by applying the ring homomorphism coordinatewise. -/
 @[simp]
-theorem map_affinePoint {A B : CommRingCat.{u}} (f : A ⟶ B) (i : ι)
+theorem map_affinePt {A B : CommRingCat.{u}} (f : A ⟶ B) (i : ι)
     (x : {j : ι // j ≠ i} → A) :
-    (projSpace ι).map f (affinePoint i x) = affinePoint i (f.hom ∘ x) := by
+    (projSpace ι).map f (affinePt i x) = affinePt i (f.hom ∘ x) := by
   classical
-  rw [affinePoint_eq_mk, affinePoint_eq_mk, map_mk]
+  rw [affinePt_eq_mk, affinePt_eq_mk, map_mk]
   simp only [Function.comp_subtypeNeLift, map_one]
 
-/-- Every affine point `affinePoint i x` lies in the `i`-th standard chart `stdChart i`. -/
+/-- Every affine point `affinePt i x` lies in the `i`-th standard affine chart `affineChart i`. -/
 @[simp]
-theorem affinePoint_mem_stdChart {A : CommRingCat.{u}} (i : ι)
-    (x : {j : ι // j ≠ i} → A) : affinePoint i x ∈ (stdChart i).obj A := by
+theorem affinePt_mem_affineChart {A : CommRingCat.{u}} (i : ι)
+    (x : {j : ι // j ≠ i} → A) : affinePt i x ∈ (affineChart i).obj A := by
   classical
-  rw [affinePoint_eq_mk, mk_mem_stdChart_iff, Function.subtypeNeLift_self]
+  rw [affinePt_eq_mk, mk_mem_affineChart_iff, Function.subtypeNeLift_self]
   exact isUnit_one
 
-/-- `affinePoint i` is injective on affine coordinates `{j : ι // j ≠ i} → A`. -/
-theorem affinePoint_injective {A : CommRingCat.{u}} (i : ι) :
-    Function.Injective (affinePoint (A := A) i) := fun x y h ↦ funext fun j ↦ by
+/-- `affinePt i` is injective on affine coordinates `{j : ι // j ≠ i} → A`. -/
+theorem affinePt_injective {A : CommRingCat.{u}} (i : ι) :
+    Function.Injective (affinePt (A := A) i) := fun x y h ↦ funext fun j ↦ by
   classical
-  rw [affinePoint_eq_mk, affinePoint_eq_mk, mk_eq_mk_iff_cross_mul] at h
+  rw [affinePt_eq_mk, affinePt_eq_mk, mk_eq_mk_iff_cross_mul] at h
   simpa [Function.subtypeNeLift_self, Function.subtypeNeLift_of_neq _ _ _ _ j.property] using
     h j.val i
 
-/-- Two affine points in `stdChart i` are equal iff their affine coordinates agree. -/
+/-- Two affine points in `affineChart i` are equal iff their affine coordinates agree. -/
 @[simp]
-theorem affinePoint_inj {A : CommRingCat.{u}} {i : ι} {x y : {j : ι // j ≠ i} → A} :
-    affinePoint i x = affinePoint i y ↔ x = y :=
-  (affinePoint_injective i).eq_iff
+theorem affinePt_inj {A : CommRingCat.{u}} {i : ι} {x y : {j : ι // j ≠ i} → A} :
+    affinePt i x = affinePt i y ↔ x = y :=
+  (affinePt_injective i).eq_iff
 
-/-- A point lies in `stdChart i` iff it is of the form `affinePoint i x` for some affine coordinate
-vector `x : {j : ι // j ≠ i} → A`. -/
-theorem mem_stdChart_iff_exists_affinePoint {A : CommRingCat.{u}} (i : ι)
+/-- A point lies in `affineChart i` iff it is of the form `affinePt i x` for some affine
+coordinate vector `x : {j : ι // j ≠ i} → A`. -/
+theorem mem_affineChart_iff_exists_affinePt {A : CommRingCat.{u}} (i : ι)
     (p : (projSpace ι).obj A) :
-    p ∈ (stdChart i).obj A ↔ ∃ x : {j : ι // j ≠ i} → A, affinePoint i x = p := by
+    p ∈ (affineChart i).obj A ↔ ∃ x : {j : ι // j ≠ i} → A, affinePt i x = p := by
   induction p using inductionOn with | mk v hv =>
-  refine ⟨fun hp ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ affinePoint_mem_stdChart i x⟩
+  refine ⟨fun hp ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ affinePt_mem_affineChart i x⟩
   classical
-  have hvi : IsUnit (v i) := mk_mem_stdChart_iff.mp hp
+  have hvi : IsUnit (v i) := mk_mem_affineChart_iff.mp hp
   refine ⟨fun j ↦ (hvi.unit⁻¹ : Aˣ).val * v j.val, ?_⟩
-  rw [affinePoint_eq_mk, mk_eq_mk_iff_exists_units]
+  rw [affinePt_eq_mk, mk_eq_mk_iff_exists_units]
   refine ⟨hvi.unit, ?_⟩
   rw [Function.smul_subtypeNeLift]
   have hx : hvi.unit • (fun j : {j : ι // j ≠ i} ↦ (hvi.unit⁻¹ : Aˣ).val * v j.val) =
