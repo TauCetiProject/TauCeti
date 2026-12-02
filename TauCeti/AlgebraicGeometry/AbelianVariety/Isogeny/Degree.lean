@@ -86,15 +86,21 @@ theorem deg_of_isIsogeny {f : A ⟶ B} (hf : IsIsogeny f) :
 theorem deg_of_not_isIsogeny {f : A ⟶ B} (hf : ¬IsIsogeny f) : deg f = 0 := by
   simp only [deg, hf, ↓reduceIte]
 
+/-- The underlying morphism of schemes of the homomorphism of group schemes of an isogeny is finite,
+flat and surjective; destructuring this provides the instances used by the group-scheme degree
+lemmas. -/
+private theorem IsIsogeny.groupScheme_hom_left {f : A ⟶ B} (hf : IsIsogeny f) :
+    IsFinite ((CommGrp.forget₂Grp _).map f.hom).hom.hom.left ∧
+      Flat ((CommGrp.forget₂Grp _).map f.hom).hom.hom.left ∧
+      Surjective ((CommGrp.forget₂Grp _).map f.hom).hom.hom.left :=
+  (GroupScheme.isIsogeny_iff _).mp ((isIsogeny_iff_groupScheme_isIsogeny f).mp hf)
+
 /-- **The degree is the group-scheme degree.** The degree of an isogeny `f` is the degree
 `TauCeti.GroupScheme.degree` of the underlying homomorphism of group schemes over `Spec K`, at the
 unique point of `Spec K`. -/
 theorem IsIsogeny.deg_eq_degree {f : A ⟶ B} (hf : IsIsogeny f) (s : Spec (.of K)) :
     deg f = GroupScheme.degree ((CommGrp.forget₂Grp _).map f.hom) s := by
-  have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
-  have := hg.isFinite
-  have := hg.flat
-  have := hg.surjective
+  obtain ⟨_, _, _⟩ := hf.groupScheme_hom_left
   -- The underlying scheme morphism is that of the homomorphism of group schemes over `Spec K`,
   -- whose rank at a point only depends on the image of that point in `Spec K`.
   rw [deg_of_isIsogeny hf]
@@ -106,18 +112,13 @@ flat morphism of an isogeny `f : A ⟶ B` is `deg f` at every point of `B`, not 
 point. -/
 theorem IsIsogeny.finrank_eq_deg {f : A ⟶ B} (hf : IsIsogeny f) (x : B.toScheme) :
     (Hom.toSchemeHom f).finrank x = deg f := by
-  have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
-  have := hg.isFinite
-  have := hg.flat
-  have := hg.surjective
+  obtain ⟨_, _, _⟩ := hf.groupScheme_hom_left
   rw [hf.deg_eq_degree (B.toOver.hom x)]
   exact GroupScheme.finrank_hom_hom_left ((CommGrp.forget₂Grp _).map f.hom) x
 
 /-- The degree of an isogeny is positive. -/
 theorem IsIsogeny.deg_pos {f : A ⟶ B} (hf : IsIsogeny f) : 0 < deg f := by
-  have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
-  have := hg.isFinite
-  have := hg.flat
+  obtain ⟨_, _, -⟩ := hf.groupScheme_hom_left
   rw [hf.deg_eq_degree (B.toOver.hom B.zeroPoint)]
   exact GroupScheme.degree_pos ((CommGrp.forget₂Grp _).map f.hom) _
 
@@ -128,13 +129,8 @@ theorem isIsogeny_iff_deg_ne_zero (f : A ⟶ B) : IsIsogeny f ↔ deg f ≠ 0 :=
 /-- **The degree is multiplicative on isogenies.** -/
 theorem deg_comp_of_isIsogeny {f : A ⟶ B} {g : B ⟶ C} (hf : IsIsogeny f)
     (hg : IsIsogeny g) : deg (f ≫ g) = deg f * deg g := by
-  have hf' := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
-  have hg' := (isIsogeny_iff_groupScheme_isIsogeny g).mp hg
-  have := hf'.isFinite
-  have := hf'.flat
-  have := hf'.surjective
-  have := hg'.isFinite
-  have := hg'.flat
+  obtain ⟨_, _, _⟩ := hf.groupScheme_hom_left
+  obtain ⟨_, _, -⟩ := hg.groupScheme_hom_left
   let s := C.toOver.hom C.zeroPoint
   rw [(hf.comp hg).deg_eq_degree s, hf.deg_eq_degree s, hg.deg_eq_degree s,
     InducedCategory.comp_hom, Functor.map_comp, GroupScheme.degree_comp]
@@ -157,10 +153,7 @@ theorem deg_eq_one_iff (f : A ⟶ B) : deg f = 1 ↔ IsIso f := by
   rw [isIso_iff_groupScheme_isIso]
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
   · have hf := (isIsogeny_iff_deg_ne_zero f).mpr (h ▸ one_ne_zero)
-    have hg := (isIsogeny_iff_groupScheme_isIsogeny f).mp hf
-    have := hg.isFinite
-    have := hg.flat
-    have := hg.surjective
+    obtain ⟨_, _, _⟩ := hf.groupScheme_hom_left
     exact (GroupScheme.isIso_iff_degree_eq_one _).mpr
       (funext fun s ↦ (hf.deg_eq_degree s).symm.trans h)
   · have hf := (isIsogeny_iff_groupScheme_isIsogeny f).mpr (GroupScheme.isIsogeny_of_isIso _)

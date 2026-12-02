@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
 public import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.CategoryTheory.Monoidal.Grp.Over
 
 /-!
 # The degree of a finite locally free homomorphism of group schemes
@@ -162,13 +163,7 @@ theorem degree_comp (g : H ⟶ K) [IsFinite g.hom.hom.left] [Flat g.hom.hom.left
 /-- **A homomorphism of degree one is an isomorphism.** A finite, flat and surjective
 homomorphism of group schemes is an isomorphism exactly when its degree is `1` at every point. -/
 theorem isIso_iff_degree_eq_one : IsIso f ↔ degree f = 1 := by
-  -- `f` is an isomorphism exactly when its underlying morphism of schemes is.
-  have hiso : IsIso f ↔ IsIso f.hom.hom.left := by
-    refine ⟨fun _ ↦ inferInstanceAs (IsIso ((Over.forget S).map f.hom.hom)), fun h ↦ ?_⟩
-    apply (isIso_iff_of_reflects_iso f (Grp.forget₂Mon (Over S))).mp
-    apply (isIso_iff_of_reflects_iso f.hom (Mon.forget (Over S))).mp
-    exact (isIso_iff_of_reflects_iso f.hom.hom (Over.forget S)).mp h
-  rw [hiso, Scheme.Hom.isIso_iff_finrank_eq]
+  rw [Grp.isIso_iff_isIso_hom_hom_left, Scheme.Hom.isIso_iff_finrank_eq]
   refine ⟨fun h ↦ funext fun s ↦ ?_, fun h ↦ funext fun x ↦ ?_⟩
   · rw [degree_eq_finrank]
     exact congrFun h _
@@ -179,7 +174,7 @@ end FiniteFlat
 /-- An isomorphism of group schemes has degree `1`. -/
 @[simp]
 theorem degree_eq_one_of_isIso [IsIso f] : degree f = 1 :=
-  have : IsIso f.hom.hom.left := inferInstanceAs (IsIso ((Over.forget S).map f.hom.hom))
+  have := (Grp.isIso_iff_isIso_hom_hom_left f).mp ‹_›
   (isIso_iff_degree_eq_one f).mp ‹_›
 
 /-! ### The kernel as a finite locally free commutative group scheme -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
+import TauCeti.CategoryTheory.Monoidal.Grp.Over
 
 /-!
 # Isomorphisms of abelian varieties
@@ -137,16 +138,9 @@ theorem isIso_iff_groupScheme_isIso {A B : AbelianVariety K} (f : A ⟶ B) :
 isomorphism exactly when its underlying morphism of schemes is, since the forgetful functors from
 group schemes over `Spec K` to schemes reflect isomorphisms. -/
 theorem isIso_toSchemeHom_iff {A B : AbelianVariety K} (f : A ⟶ B) :
-    IsIso (Hom.toSchemeHom f) ↔ IsIso f := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
-  rw [Hom.toSchemeHom, toOverHom_eq_forget₂Grp_map, ← Over.forget_map] at h
-  rw [isIso_iff_groupScheme_isIso]
-  -- `Grp.forget₂Mon`, `Mon.forget` and `Over.forget` reflect isomorphisms; their actions on
-  -- morphisms are the structure projections `Grp.Hom.hom`, `Mon.Hom.hom` and `Over.Hom.left`.
-  apply (isIso_iff_of_reflects_iso _ (Grp.forget₂Mon (Over (Spec (.of K))))).mp
-  apply (isIso_iff_of_reflects_iso ((CommGrp.forget₂Grp _).map f.hom).hom
-    (Mon.forget (Over (Spec (.of K))))).mp
-  exact (isIso_iff_of_reflects_iso _ (Over.forget (Spec (.of K)))).mp h
+    IsIso (Hom.toSchemeHom f) ↔ IsIso f :=
+  -- `Hom.toSchemeHom f` is by definition the underlying morphism of schemes of `f.hom`.
+  ((isIso_iff_groupScheme_isIso f).trans (Grp.isIso_iff_isIso_hom_hom_left _)).symm
 
 /-- Isomorphic abelian varieties have equal topological Krull dimension. -/
 lemma dim_eq_of_iso {A B : AbelianVariety K} (e : A ≅ B) :

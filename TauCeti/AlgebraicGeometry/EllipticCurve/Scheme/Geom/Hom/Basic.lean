@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+import TauCeti.CategoryTheory.Monoidal.Grp.Over
 
 /-!
 # Homomorphisms and endomorphisms of elliptic curves over a scheme
@@ -101,13 +102,9 @@ variable {E} in
 /-- **A homomorphism of elliptic curves is an isomorphism exactly when its morphism of schemes is
 one.** -/
 theorem isIso_iff_isIso_hom_hom_hom_left {f : E.toCommGrp ⟶ E'.toCommGrp} :
-    IsIso f ↔ IsIso f.hom.hom.hom.left := by
-  let F := CommGrp.forget₂Grp (Over S) ⋙ Grp.forget₂Mon (Over S) ⋙ Mon.forget (Over S) ⋙
-    Over.forget S
-  -- the forgetful functors only project out the underlying morphism of schemes
-  have hF : F.map f = f.hom.hom.hom.left := rfl
-  rw [← hF]
-  exact ⟨fun _ ↦ F.map_isIso f, fun h ↦ have : IsIso (F.map f) := h; isIso_of_reflects_iso f F⟩
+    IsIso f ↔ IsIso f.hom.hom.hom.left :=
+  (isIso_iff_of_reflects_iso f (CommGrp.forget₂Grp (Over S))).symm.trans
+    (Grp.isIso_iff_isIso_hom_hom_left _)
 
 variable {E} in
 /-- **Homomorphisms of elliptic curves are locally of finite presentation**: the underlying
