@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Frame.For
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameMass
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Frame.Mass
 public import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 
 import Mathlib.Algebra.Order.Field.GeomSum
