@@ -108,19 +108,10 @@ theorem contMDiff_unitaryTorusHom_mulSingle (i : ι) :
     ContMDiff (𝓡 1) (Unitary.model (Matrix ι ι ℂ)) ∞
       (fun z : Circle ↦ TauCeti.unitaryTorusHom ι (Pi.mulSingle i z)) := by
   rw [Unitary.contMDiff_iff]
-  -- The diagonal matrix is a constant plus a linear function of its `i`-th entry.
-  have hL : (fun w : ℂ ↦ diagonal (Pi.mulSingle i w)) =
-      fun w ↦ diagonal (Function.update 1 i 0) + w • diagonal (Pi.single i 1) := by
-    funext w
-    rw [← diagonal_smul, diagonal_add]
-    congr 1
-    funext j
-    rcases eq_or_ne j i with rfl | hj
-    · simp
-    · simp [Pi.mulSingle_eq_of_ne hj, Function.update_of_ne hj, Pi.single_eq_of_ne hj]
-  have h : ContDiff ℝ ∞ (fun w : ℂ ↦ diagonal (Pi.mulSingle i w)) := by
-    rw [hL]
-    exact contDiff_const.add (contDiff_id.smul contDiff_const)
+  -- `Pi.mulSingle i = Function.update 1 i` by definition, and `diagonal` is linear.
+  have h : ContDiff ℝ ∞ (fun w : ℂ ↦ diagonal (Pi.mulSingle i w)) :=
+    (diagonalLinearMap ι ℝ ℂ).toContinuousLinearMap.contDiff.comp
+      (contDiff_update ∞ (1 : ι → ℂ) i)
   refine (h.contMDiff.comp (contMDiff_coe_sphere.of_le le_top)).congr fun z : Circle ↦ ?_
   rw [TauCeti.coe_unitaryTorusHom]
   congr 1
