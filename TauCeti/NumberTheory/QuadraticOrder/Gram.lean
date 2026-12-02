@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuadraticAlgebra.Int
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Weighted
 public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
@@ -45,6 +45,8 @@ defined without requiring the matrix index type `ι` to be finite.
   `QuadraticAlgebra.map_intGram_eq_gram`: integer Gram matrix of a family
   `ι → κ → QuadraticAlgebra ℤ d 0` of finite `κ`-tuples (`[Fintype κ]`, arbitrary `ι`), entry
   divisibility from pointwise scalar divisors, and agreement with `Matrix.gram ℝ`.
+* `QuadraticAlgebra.intGram_sum_smul`: the change-of-family law
+  `intGram d (fun i ↦ ∑ j, U i j • v j) = U * intGram d v * Uᵀ`.
 -/
 
 public section
@@ -129,7 +131,7 @@ theorem inner_famToLp (d : ℤ) {κ : Type*} [Fintype κ] (v w : κ → Quadrati
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Fin.sum_univ_two]
   simp only [famWeight_zero, famWeight_one, famCoords_zero, famCoords_one, Nat.cast_natAbs,
-    Int.cast_abs]
+    Int.cast_abs, RCLike.ofReal_real_eq_id, id_eq, RCLike.inner_apply, conj_trivial]
   ring
 
 /-- Squared norm of a `QuadraticAlgebra ℤ d 0`-tuple realization over a finite coordinate type
@@ -149,10 +151,10 @@ theorem norm_sq_famToLp (d : ℤ) {κ : Type*} [Fintype κ] (v : κ → Quadrati
   have hsq : ‖sqrtRadicand (d : ℚ)‖ ^ 2 = (d.natAbs : ℝ) := by
     rw [norm_sqrtRadicand, Real.sq_sqrt (abs_nonneg _), Rat.cast_intCast, Nat.cast_natAbs,
       Int.cast_abs]
-  rw [sqrtEmbedding_algebraMap_eq, negSqrtEmbedding_algebraMap_eq, hpar, Complex.norm_intCast,
-    Complex.norm_mul, Complex.norm_intCast, mul_pow, sq_abs, sq_abs, hsq]
+  rw [sqrtEmbedding_algebraMap_eq, negSqrtEmbedding_algebraMap_eq, hpar]
+  simp only [Complex.norm_mul, Complex.norm_intCast, mul_pow, sq_abs, hsq, Nat.cast_natAbs,
+    Int.cast_abs]
   push_cast
-  simp only [Nat.cast_natAbs, Int.cast_abs]
   ring
 
 /-- Integer Gram matrix of a family `v : ι → κ → QuadraticAlgebra ℤ d 0` of finite `κ`-tuples
@@ -198,5 +200,19 @@ theorem map_intGram_eq_gram (d : ℤ) {κ ι : Type*} [Fintype κ]
     (intGram d v).map (Int.castRingHom ℝ) = Matrix.gram ℝ (fun i ↦ famToLp d κ (v i)) := by
   ext i j
   simp [Matrix.gram_apply, inner_famToLp]
+
+/-- **The integer Gram matrix under an integral change of family.** For
+`w i = ∑ j, U i j • v j`, `intGram d w = U * intGram d v * Uᵀ`. -/
+theorem intGram_sum_smul (d : ℤ) {κ ι μ : Type*} [Fintype κ] [Fintype ι] (U : Matrix μ ι ℤ)
+    (v : ι → κ → QuadraticAlgebra ℤ d 0) :
+    intGram d (fun i ↦ ∑ j, U i j • v j) = U * intGram d v * U.transpose := by
+  refine Matrix.map_injective (f := Int.castRingHom ℝ) Int.cast_injective ?_
+  dsimp only
+  have hvec : (fun i ↦ famToLp d κ (∑ j, U i j • v j)) =
+      fun i ↦ ∑ j, U.map (Int.castRingHom ℝ) i j • famToLp d κ (v j) := by
+    simp only [map_sum, map_zsmul, Matrix.map_apply, eq_intCast, Int.cast_smul_eq_zsmul]
+  rw [map_intGram_eq_gram, hvec, Matrix.gram_sum_smul, Matrix.map_mul, Matrix.map_mul,
+    map_intGram_eq_gram, Matrix.transpose_map, Matrix.map_map]
+  rfl
 
 end QuadraticAlgebra

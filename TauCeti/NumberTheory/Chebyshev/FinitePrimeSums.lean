@@ -62,12 +62,8 @@ namespace Chebyshev
 /-- The logarithmic sum over any subset `P ⊆ Nat.primesLE B` is at most `Real.log 4 * B`. -/
 theorem sum_log_le_of_subset_primesLE {P : Finset ℕ} {B : ℕ} (hP : P ⊆ Nat.primesLE B) :
     ∑ p ∈ P, Real.log p ≤ Real.log 4 * B :=
-  calc ∑ p ∈ P, Real.log p
-      ≤ ∑ p ∈ Nat.primesLE B, Real.log p :=
-        Finset.sum_le_sum_of_subset_of_nonneg hP fun p hp _ ↦
-          Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le)
-    _ = Chebyshev.theta B := (Chebyshev.theta_eq_sum_primesLE_log B).symm
-    _ ≤ Real.log 4 * B := Chebyshev.theta_le_log4_mul_x (by positivity)
+  (sum_log_le_theta_of_subset_primesLE (X := B) (by rwa [Nat.floor_natCast])).trans
+    (theta_le_log4_mul_x (by positivity))
 
 /-- The reciprocal logarithmic sum `∑ p ∈ P, Real.log p / p` over any subset
 `P ⊆ Nat.primesLE B` is at most `Real.log 4 * B`. -/

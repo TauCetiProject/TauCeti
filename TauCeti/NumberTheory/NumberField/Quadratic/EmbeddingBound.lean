@@ -39,7 +39,8 @@ quadratic involution `star`, which is then not complex conjugation.
 * `QuadraticAlgebra.sqrtRadicand r`: the complex square root of `r` used for `σ₊`.
 * `QuadraticAlgebra.sqrtEmbedding r`, `QuadraticAlgebra.negSqrtEmbedding r`: the algebra maps
   `σ₊ : ω ↦ s` and `σ₋ : ω ↦ -s`, which coincide at `r = 0`.
-* `QuadraticAlgebra.algHom_apply`: `σ z = z.re + z.im * σ ω` for every `ℚ`-algebra map `σ`.
+* `QuadraticAlgebra.algHom_apply`: `σ z = algebraMap R A z.re + z.im • σ ω` for every `R`-algebra
+  map `σ : QuadraticAlgebra R a b →ₐ[R] A`.
 * `QuadraticAlgebra.norm_embedding_le`: `‖σ z‖ ≤ |u| + |v| √|r|` for every `ℚ`-algebra map `σ`.
 * `QuadraticAlgebra.algHom_algebraMap_eq`, `QuadraticAlgebra.sqrtEmbedding_algebraMap_eq`,
   `QuadraticAlgebra.negSqrtEmbedding_algebraMap_eq`: coordinate formulas for `σ`, `σ₊`, and
@@ -229,20 +230,21 @@ theorem algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding (σ : QuadraticAlgebra �
 theorem norm_apply_omega (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) : ‖σ ω‖ = √|(r : ℝ)| := by
   rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl <;> simp
 
-/-- Coordinate evaluation of any `ℚ`-algebra map `σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ`:
-`σ z = z.re + z.im * σ ω`. -/
-theorem algHom_apply (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) (z : QuadraticAlgebra ℚ r 0) :
-    σ z = (z.re : ℂ) + (z.im : ℂ) * σ ω := by
-  rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl
-  · simp [sqrtEmbedding_apply]
-  · simp [negSqrtEmbedding_apply, sub_eq_add_neg]
+/-- Coordinate evaluation of any `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A`:
+`σ z = algebraMap R A z.re + z.im • σ ω`. -/
+theorem algHom_apply {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {a b : R}
+    (σ : QuadraticAlgebra R a b →ₐ[R] A) (z : QuadraticAlgebra R a b) :
+    σ z = algebraMap R A z.re + z.im • σ ω := by
+  conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
+  rw [map_add, map_smul, AlgHom.commutes]
 
 /-- **The coordinate bound for a complex algebra map.** For every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 → ℂ` and every `z = u + vω`, `‖σ z‖ ≤ |u| + |v| √|r|`. No nonsquare
 hypothesis is needed. -/
 theorem norm_embedding_le (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) (z : QuadraticAlgebra ℚ r 0) :
     ‖σ z‖ ≤ |(z.re : ℝ)| + |(z.im : ℝ)| * √|(r : ℝ)| := by
-  rw [algHom_apply, ← norm_ratCast, ← norm_ratCast, ← norm_apply_omega σ, ← norm_mul]
+  rw [algHom_apply, eq_ratCast, Rat.smul_def, ← norm_ratCast, ← norm_ratCast,
+    ← norm_apply_omega σ, ← norm_mul]
   exact norm_add_le _ _
 
 /-- Coordinate evaluation of a `ℚ`-algebra map `QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ` on the presented
@@ -251,7 +253,8 @@ theorem algHom_algebraMap_eq {r : ℤ} (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ
     (z : QuadraticAlgebra ℤ r 0) :
     σ (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
       (z.re : ℂ) + (z.im : ℂ) * σ ω := by
-  rw [algHom_apply, QuadraticAlgebra.Int.re_algebraMap (a := r) (b := 0),
+  rw [algHom_apply, eq_ratCast, Rat.smul_def,
+    QuadraticAlgebra.Int.re_algebraMap (a := r) (b := 0),
     QuadraticAlgebra.Int.im_algebraMap (a := r) (b := 0)]
   simp only [Rat.cast_intCast]
 

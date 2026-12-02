@@ -8,19 +8,19 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
-# Weighted Euclidean realizations of real-valued families
+# Weighted Euclidean realizations of families
 
-A real-valued family `x : α → ℝ` with weights `w : α → ℝ` maps `ℝ`-linearly into
-`EuclideanSpace ℝ α` via `TauCeti.weightedToLp w x`, multiplying coordinate `a` by
-`Real.sqrt (w a)` for an arbitrary coordinate type `α`. When every weight is strictly positive,
+For `𝕜 = ℝ` or `ℂ` (any `RCLike 𝕜`), a family `x : α → 𝕜` with real weights `w : α → ℝ` maps
+`𝕜`-linearly into `EuclideanSpace 𝕜 α` via `TauCeti.weightedToLp w x`, multiplying coordinate `a`
+by `Real.sqrt (w a)` for an arbitrary coordinate type `α`. When every weight is strictly positive,
 this map is injective (`TauCeti.weightedToLp_injective`). When `α` is finite (`[Fintype α]`) and
 the weights are nonnegative, the Euclidean inner product and squared norm equal
-`∑ a, w a * x a * y a` and `∑ a, w a * x a ^ 2`.
+`∑ a, w a * ⟪x a, y a⟫` and `∑ a, w a * ‖x a‖ ^ 2`.
 
 ## Main results
 
-* `TauCeti.weightedToLp`: bundled `ℝ`-linear weighted Euclidean realization
-  `(α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α` for any type `α`.
+* `TauCeti.weightedToLp`: bundled `𝕜`-linear weighted Euclidean realization
+  `(α → 𝕜) →ₗ[𝕜] EuclideanSpace 𝕜 α` for any type `α`.
 * `TauCeti.weightedToLp_injective`: injectivity when every weight is strictly positive (for any
   `α`).
 * `TauCeti.inner_weightedToLp`, `TauCeti.norm_sq_weightedToLp`: inner product and squared norm of
@@ -33,41 +33,46 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-/-- Weighted Euclidean realization `(α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α`, scaling coordinate `a` by
+variable {𝕜 α : Type*} [RCLike 𝕜]
+
+/-- Weighted Euclidean realization `(α → 𝕜) →ₗ[𝕜] EuclideanSpace 𝕜 α`, scaling coordinate `a` by
 `Real.sqrt (w a)`. -/
-noncomputable def weightedToLp {α : Type*} (w : α → ℝ) : (α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α :=
-  (WithLp.linearEquiv 2 ℝ (α → ℝ)).symm.toLinearMap.comp
-    (LinearMap.piMap fun a ↦ LinearMap.mulLeft ℝ (Real.sqrt (w a)))
+noncomputable def weightedToLp (w : α → ℝ) : (α → 𝕜) →ₗ[𝕜] EuclideanSpace 𝕜 α :=
+  (WithLp.linearEquiv 2 𝕜 (α → 𝕜)).symm.toLinearMap.comp
+    (LinearMap.piMap fun a ↦ LinearMap.mulLeft 𝕜 ((Real.sqrt (w a) : ℝ) : 𝕜))
 
 /-- Coordinate evaluation of `TauCeti.weightedToLp`. -/
 @[simp]
-theorem weightedToLp_ofLp {α : Type*} (w : α → ℝ) (x : α → ℝ) (a : α) :
-    (weightedToLp w x).ofLp a = Real.sqrt (w a) * x a := by
+theorem weightedToLp_ofLp (w : α → ℝ) (x : α → 𝕜) (a : α) :
+    (weightedToLp w x).ofLp a = (Real.sqrt (w a) : 𝕜) * x a := by
   simp [weightedToLp]
 
 /-- `TauCeti.weightedToLp w` is injective when every weight `w a` is strictly positive. -/
-theorem weightedToLp_injective {α : Type*} {w : α → ℝ} (hw : ∀ a, 0 < w a) :
-    Function.Injective (weightedToLp w) := by
+theorem weightedToLp_injective {w : α → ℝ} (hw : ∀ a, 0 < w a) :
+    Function.Injective (weightedToLp (𝕜 := 𝕜) w) := by
   rw [weightedToLp, LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_piMap]
-  exact (WithLp.linearEquiv 2 ℝ (α → ℝ)).symm.injective.comp
-    (Function.Injective.piMap fun a ↦ mul_right_injective₀ (Real.sqrt_ne_zero'.mpr (hw a)))
+  exact (WithLp.linearEquiv 2 𝕜 (α → 𝕜)).symm.injective.comp
+    (Function.Injective.piMap fun a ↦ mul_right_injective₀
+      (RCLike.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (hw a))))
 
 /-- Inner product of two weighted Euclidean realizations over a finite coordinate type `α` when the
 weights `w` are nonnegative. -/
-theorem inner_weightedToLp {α : Type*} [Fintype α] {w : α → ℝ} (hw : ∀ a, 0 ≤ w a)
-    (x y : α → ℝ) :
-    ⟪weightedToLp w x, weightedToLp w y⟫_ℝ = ∑ a : α, w a * x a * y a := by
+theorem inner_weightedToLp [Fintype α] {w : α → ℝ} (hw : ∀ a, 0 ≤ w a) (x y : α → 𝕜) :
+    ⟪weightedToLp w x, weightedToLp w y⟫_𝕜 = ∑ a : α, (w a : 𝕜) * ⟪x a, y a⟫_𝕜 := by
   rw [PiLp.inner_apply]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simp only [weightedToLp_ofLp, RCLike.inner_apply, conj_trivial]
-  linear_combination x a * y a * Real.mul_self_sqrt (hw a)
+  have hsq : ((Real.sqrt (w a) : ℝ) : 𝕜) * (Real.sqrt (w a) : 𝕜) = (w a : 𝕜) := by
+    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt (hw a)]
+  rw [weightedToLp_ofLp, weightedToLp_ofLp, ← smul_eq_mul _ (x a), ← smul_eq_mul _ (y a),
+    inner_smul_left, inner_smul_right, RCLike.conj_ofReal, ← mul_assoc, hsq]
 
 /-- Squared norm of a weighted Euclidean realization over a finite coordinate type `α` when the
 weights `w` are nonnegative. -/
-theorem norm_sq_weightedToLp {α : Type*} [Fintype α] {w : α → ℝ} (hw : ∀ a, 0 ≤ w a)
-    (x : α → ℝ) :
-    ‖weightedToLp w x‖ ^ 2 = ∑ a : α, w a * x a ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_weightedToLp hw]
-  refine Finset.sum_congr rfl fun a _ ↦ by ring
+theorem norm_sq_weightedToLp [Fintype α] {w : α → ℝ} (hw : ∀ a, 0 ≤ w a) (x : α → 𝕜) :
+    ‖weightedToLp w x‖ ^ 2 = ∑ a : α, w a * ‖x a‖ ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [weightedToLp_ofLp, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg _),
+    mul_pow, Real.sq_sqrt (hw a)]
 
 end TauCeti

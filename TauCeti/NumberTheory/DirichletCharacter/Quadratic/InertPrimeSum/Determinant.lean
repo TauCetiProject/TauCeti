@@ -14,7 +14,6 @@ import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
@@ -41,7 +40,7 @@ on the grid `{0, …, N - 1}³`. Mapping `ℤ[√d]` into `ℝ²` via the weight
 3. **`p`-adic divisibility.** At every prime `p` with `jacobiSym d p = -1`, Frobenius in
    `ℤ[√d] / (p)` (`QuadraticAlgebra.frobenius_congruence`) flips `√d`, so the unitriangular change
    of family `z ^ r * z' ^ s ↦ z ^ (r - p * h) * (z ^ p - z') ^ h * z' ^ s` with
-   `h = min (r / p) (S - 1 - s)` preserves `G.det` (`Matrix.det_gram_sum_smul_of_det_eq_one`)
+   `h = min (r / p) (S - 1 - s)` preserves `G.det` (`QuadraticAlgebra.intGram_sum_smul`)
    and makes every `j`-th derivative divisible by `p ^ h`.
 
 ## Main results
@@ -144,7 +143,6 @@ private theorem sum_embPos_baseFam_eq_zero_of_sum_smul_eq_zero {d : ℤ} (hd0 : 
         have himC : ∑ i, (c i : ℂ) * ((baseFam d N R S i k).im : ℂ) = 0 := mod_cast him
         simp [hreC, himC]
 
-open scoped Classical in
 private noncomputable def relationPoly {R S : ℕ} (c : Fin R × Fin S → ℝ) : ℂ[X][X] :=
   Polynomial.Bivariate.ofFn R S fun i ↦ (c i : ℂ)
 
@@ -166,7 +164,6 @@ private theorem dvd_map_evalRingHom_relationPoly {d : ℤ} (hd0 : d ≠ 0) {N R 
           (c i : ℂ) * QuadraticAlgebra.sqrtEmbedding (d : ℚ)
             (algebraMap (QuadraticAlgebra ℤ d 0) (QuadraticAlgebra ℚ d ((0 : ℤ) : ℚ))
               (baseFam d N R S i (⟨nx, hnx⟩, ⟨ny, hny⟩, ⟨j, hj⟩))) := by
-        open scoped Classical in
         rw [relationPoly, Polynomial.Bivariate.ofFn_eq_sum_monomial, Fintype.sum_prod_type]
         simp only [Polynomial.map_sum, iterate_derivative_sum, eval_finsetSum,
           eval_iterate_derivative_map_monomial_monomial]
@@ -249,13 +246,11 @@ private theorem linearIndependent_baseVec {d : ℤ} (hd : ¬ IsSquare d)
       2 * (R - 1) * (S - 1) < N * (gridFinset N).card ^ 2 := by
     rw [card_gridFinset, max_self]
     convert hdeg using 1 <;> ring
-  open scoped Classical in
   have hF0 : F = 0 := eq_zero_of_forall_linearGrid_X_sub_C_pow_dvd
     (Polynomial.Bivariate.natDegree_ofFn_le R S _)
     (Polynomial.Bivariate.natDegree_coeff_ofFn_le R S _) (det_gridMatrix_ne_zero hd0)
     (gridMatrix_snd_injOn hd N) hvan hlt
   intro i
-  open scoped Classical in
   have hval : (F.coeff i.1.val).coeff i.2.val = (c i : ℂ) :=
     Polynomial.Bivariate.coeff_coeff_ofFn_of_lt R S _ i.1.isLt i.2.isLt
   exact Complex.ofReal_eq_zero.mp (hval.symm.trans (by simp [hF0]))
@@ -512,24 +507,12 @@ private theorem det_intGram_shiftFam_eq (d : ℤ) {p N R S : ℕ} (hp : 0 < p) :
     (QuadraticAlgebra.intGram d (shiftFam d p N R S)).det =
       (QuadraticAlgebra.intGram d (baseFam d N R S)).det := by
   let U : Matrix (Fin R × Fin S) (Fin R × Fin S) ℤ := shiftMatrix hp
-  have hvec (i : Fin R × Fin S) :
-      QuadraticAlgebra.famToLp d _ (shiftFam d p N R S i) =
-        ∑ j : Fin R × Fin S, (U i j : ℝ) • baseVec d N R S j := by
-    have hfam : shiftFam d p N R S i = ∑ j, U i j • baseFam d N R S j := funext fun k ↦ by
+  have hfam : shiftFam d p N R S = fun i ↦ ∑ j, U i j • baseFam d N R S j :=
+    funext fun i ↦ funext fun k ↦ by
       simp only [shiftFam, shiftPoly_eq_sum_basePoly (QuadraticAlgebra ℤ d 0) hp i, U, baseFam,
         jetEval_sum, Finset.sum_apply, Pi.smul_apply]
-    rw [hfam]
-    simp only [map_sum, map_zsmul, Int.cast_smul_eq_zsmul, baseVec]
-  have hdetU : (U.map (Int.castRingHom ℝ)).det = 1 := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_shiftMatrix_eq_one hp, map_one]
-  have hR : ((QuadraticAlgebra.intGram d (shiftFam d p N R S)).det : ℝ) =
-      ((QuadraticAlgebra.intGram d (baseFam d N R S)).det : ℝ) := by
-    rw [← eq_intCast (Int.castRingHom ℝ) (QuadraticAlgebra.intGram d _).det,
-      ← eq_intCast (Int.castRingHom ℝ) (QuadraticAlgebra.intGram d _).det,
-      RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
-      QuadraticAlgebra.map_intGram_eq_gram, QuadraticAlgebra.map_intGram_eq_gram, funext hvec]
-    exact Matrix.det_gram_sum_smul_of_det_eq_one hdetU (baseVec d N R S)
-  exact_mod_cast hR
+  rw [hfam, QuadraticAlgebra.intGram_sum_smul, Matrix.det_mul, Matrix.det_mul,
+    Matrix.det_transpose, det_shiftMatrix_eq_one hp, one_mul, mul_one]
 
 /-- Every jet evaluation of `shiftPoly (QuadraticAlgebra ℤ d 0) p i` at an inert prime `p` is
 divisible by `p ^ h`. -/
@@ -558,8 +541,8 @@ private theorem pow_dvd_shiftFam {d : ℤ} {p : ℕ} (hp : p.Prime)
   have htf : taylor α f =
       C (α_bar ^ i.2.val) * (X + C α) ^ (i.1.val - p * h) *
         (X ^ p + C (p : QuadraticAlgebra ℤ d 0) * A) ^ h := by
-    rw [hf, taylor_mul, taylor_mul, taylor_C, taylor_X_pow, taylor_pow, hA,
-      add_comm (C (p : QuadraticAlgebra ℤ d 0) * A) (X ^ p)]
+    simp only [hf, taylor_mul, taylor_C, taylor_X, taylor_pow, hA]
+    ring
   rw [htf]
   exact pow_dvd_factorial_mul_coeff_mul_X_pow_add_C_mul hp.pos h k.2.2.val
     (C (α_bar ^ i.2.val) * (X + C α) ^ (i.1.val - p * h)) A

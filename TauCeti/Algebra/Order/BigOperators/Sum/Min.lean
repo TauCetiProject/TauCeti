@@ -13,8 +13,11 @@ public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Nat.Find
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Fintype
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
@@ -37,6 +40,8 @@ reindexing; this is the counting step in the uniqueness of elementary divisors.
 
 For the uniform range `0, …, S - 1`, twice the truncated sum `2 * ∑ s ∈ range S, min k s` is bounded
 below by the quadratic `2 * S * k - k ^ 2 - k` in any ordered ring (with equality for `k ≤ S`).
+Summing over `k = r / p` for `r < R` bounds the double truncated sum
+`2 * ∑ r ∈ range R, ∑ s ∈ range S, min (r / p) s` below in any ordered field.
 
 ## Main results
 
@@ -63,6 +68,8 @@ below by the quadratic `2 * S * k - k ^ 2 - k` in any ordered ring (with equalit
   `Finset.le_two_mul_sum_range_min`: exact formula `2 * S * m - m ^ 2 - m` with `m = min k S` for
   `2 * ∑ s ∈ range S, min k s` in any ring, its `k ≤ S` case, and the general quadratic lower bound
   `2 * S * k - k ^ 2 - k ≤ 2 * ∑ s ∈ range S, min k s` in any ordered ring.
+* `Finset.le_two_mul_sum_range_min_div`: summing that bound over `k = r / p` for `r < R` gives a
+  lower bound on `2 * ∑ r ∈ range R, ∑ s ∈ range S, min (r / p) s` in any ordered field.
 -/
 
 public section
@@ -262,6 +269,50 @@ theorem le_two_mul_sum_range_min {R : Type*} [Ring R] [PartialOrder R] [IsOrdere
     simpa only [Int.cast_zero] using Int.cast_mono (R := R) hZ
   rw [intCast_two_mul_sum_range_min_sub_quad] at hR
   exact sub_nonneg.mp hR
+
+/-- Quadratic lower bound on the double truncated sum
+`2 * ∑ r ∈ range R, ∑ s ∈ range S, min (r / p) s` in any strictly ordered field `K`:
+`R ^ 2 * S / p - R * S / p - R ^ 2 / p - 2 * R * S - R ^ 3 / p ^ 2` is at most this sum. -/
+theorem le_two_mul_sum_range_min_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (p R S : ℕ) :
+    (R : K) ^ 2 * S / p - (R : K) * S / p - (R : K) ^ 2 / p - 2 * R * S - (R : K) ^ 3 / p ^ 2 ≤
+      2 * ∑ r ∈ range R, ∑ s ∈ range S, ((min (r / p) s : ℕ) : K) := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simp only [Nat.cast_zero, div_zero, zero_sub, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, sub_zero, Nat.div_zero, Nat.zero_min, sum_const_zero, mul_zero]
+    have hRS : (0 : K) ≤ 2 * R * S := by positivity
+    linarith
+  have hpK : (0 : K) < p := by exact_mod_cast hp
+  have hr_term (r : ℕ) (hr : r ∈ range R) :
+      2 * (S : K) * r / p - 2 * S - (R : K) ^ 2 / p ^ 2 - (R : K) / p ≤
+        2 * ∑ s ∈ range S, ((min (r / p) s : ℕ) : K) := by
+    set k := r / p
+    have hk_le : (k : K) ≤ (R : K) / p :=
+      (le_div_iff₀ hpK).mpr (by exact_mod_cast (Nat.div_mul_le_self r p).trans (mem_range.mp hr).le)
+    have hk_ge : (r : K) / p - 1 ≤ k := by
+      rw [sub_le_iff_le_add, div_le_iff₀ hpK]
+      exact_mod_cast
+        (by rw [add_mul, one_mul]; exact (Nat.lt_div_mul_add hp).le : r ≤ (k + 1) * p)
+    have hksq : (k : K) ^ 2 ≤ (R : K) ^ 2 / p ^ 2 := by rw [← div_pow]; gcongr
+    have h2Sk : 2 * (S : K) * r / p - 2 * S ≤ 2 * (S : K) * k := by
+      have hmul := mul_le_mul_of_nonneg_left hk_ge (by positivity : (0 : K) ≤ 2 * S)
+      have hnorm : 2 * (S : K) * ((r : K) / p - 1) = 2 * (S : K) * r / p - 2 * S := by ring
+      linarith
+    linarith [le_two_mul_sum_range_min (R := K) S k]
+  have hsum_r : ∑ r ∈ range R, (2 * (S : K) * r / p) = (S : K) * ((R : K) * (R - 1)) / p := by
+    calc ∑ r ∈ range R, (2 * (S : K) * r / p)
+        = ∑ r ∈ range R, (2 * (S : K) / p) * (r : K) :=
+          sum_congr rfl fun r _ ↦ by ring
+      _ = (2 * (S : K) / p) * ∑ r ∈ range R, (r : K) := (mul_sum ..).symm
+      _ = (S : K) * ((R : K) * (R - 1)) / p := by rw [Finset.sum_range_natCast]; ring
+  rw [mul_sum]
+  calc (R : K) ^ 2 * S / p - (R : K) * S / p - (R : K) ^ 2 / p - 2 * R * S - (R : K) ^ 3 / p ^ 2
+      = (S : K) * ((R : K) * (R - 1)) / p - (R : K) * (2 * S) -
+          (R : K) * ((R : K) ^ 2 / p ^ 2) - (R : K) * ((R : K) / p) := by ring
+    _ = ∑ r ∈ range R, (2 * (S : K) * r / p - 2 * S - (R : K) ^ 2 / p ^ 2 - (R : K) / p) := by
+        simp only [sub_eq_add_neg, sum_add_distrib, sum_neg_distrib, sum_const, card_range,
+          nsmul_eq_mul, hsum_r]
+    _ ≤ ∑ r ∈ range R, 2 * ∑ s ∈ range S, ((min (r / p) s : ℕ) : K) := sum_le_sum hr_term
 
 /-- In a linearly ordered additive commutative group, the sum of `f` and `g` minus twice the sum of
 their pointwise minima equals the `L¹` distance `∑ x ∈ s, |f x - g x|`. -/

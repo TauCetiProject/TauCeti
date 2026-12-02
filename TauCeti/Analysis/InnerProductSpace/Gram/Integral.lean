@@ -34,10 +34,10 @@ theorem one_le_det_of_map_eq_gram {ι E : Type*} [Fintype ι] [DecidableEq ι] [
     [InnerProductSpace ℝ E] {G : Matrix ι ι ℤ} {v : ι → E}
     (hG : G.map (Int.castRingHom ℝ) = Matrix.gram ℝ v) (hv : LinearIndependent ℝ v) :
     1 ≤ G.det := by
-  have hdet : (G.det : ℝ) = (Matrix.gram ℝ v).det := by
-    rw [← eq_intCast (Int.castRingHom ℝ) G.det, RingHom.map_det, RingHom.mapMatrix_apply, hG]
-  have hpos : (0 : ℝ) < (G.det : ℝ) := hdet ▸ Matrix.det_gram_pos_iff.mpr hv
-  exact Int.add_one_le_of_lt (by exact_mod_cast hpos)
+  have hpos : (0 : ℝ) < G.det := by
+    rw [Int.cast_det]
+    exact hG ▸ Matrix.det_gram_pos_iff.mpr hv
+  exact Int.add_one_le_of_lt (mod_cast hpos)
 
 /-- Logarithmic Hadamard bound for an integer matrix matching the Gram matrix of a linearly
 independent real family. -/
@@ -45,7 +45,7 @@ theorem log_det_le_of_map_eq_gram {ι E : Type*} [Fintype ι] [DecidableEq ι] [
     [InnerProductSpace ℝ E] {G : Matrix ι ι ℤ} {v : ι → E}
     (hG : G.map (Int.castRingHom ℝ) = Matrix.gram ℝ v) (hv : LinearIndependent ℝ v) :
     Real.log (G.det : ℝ) ≤ ∑ i : ι, 2 * Real.log ‖v i‖ := by
-  rw [← eq_intCast (Int.castRingHom ℝ) G.det, RingHom.map_det, RingHom.mapMatrix_apply, hG]
-  exact Matrix.log_det_gram_le hv
+  rw [Int.cast_det]
+  exact hG ▸ Matrix.log_det_gram_le hv
 
 end Matrix
