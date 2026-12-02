@@ -420,13 +420,13 @@ theorem coefficient_remainder_normSqAddOne (χ : FrequencyCutoff (CoordinateSpac
     (hN : 3 ≤ N) (p : CoordinateSpace n × CoordinateSpace n) :
     ((normSqAddOne n V).remainder χ N).coefficient p =
       ((1 - χ p.2) * (‖p.2‖ ^ 2 + 1)) • ContinuousLinearMap.id ℂ V := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
   obtain ⟨x, ξ⟩ := p
   -- The terms of degree `-1, -2, …` vanish, and so does the term of degree `1`.
-  rw [ClassicalSymbol.coefficient_remainder, sum_range_add,
-    sum_eq_zero (s := range k) fun j _ ↦ by rw [add_comm 3 j, term_add_three_normSqAddOne]; simp,
-    add_zero, sum_range_succ, sum_range_succ, sum_range_one, term_one_normSqAddOne,
-    coefficient_toSymbol_normSqAddOne]
+  rw [ClassicalSymbol.coefficient_remainder_eq_of_term_eq_zero _ χ (fun j hj ↦ by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj
+      exact term_add_three_normSqAddOne k) hN,
+    ClassicalSymbol.coefficient_remainder, sum_range_succ, sum_range_succ, sum_range_one,
+    term_one_normSqAddOne, coefficient_toSymbol_normSqAddOne]
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp
   · rw [← ClassicalSymbol.coefficient_principal, principal_normSqAddOne,
@@ -485,7 +485,7 @@ theorem coefficient_remainder_frequencyCoord_three (χ : FrequencyCutoff (Coordi
     (j : Fin n) {N : ℕ} (hN : 1 ≤ N) (x : CoordinateSpace n) :
     ((frequencyCoord (V := V) j).remainder χ N).coefficient (x, EuclideanSpace.single j 3) = 0 := by
   rw [coefficient_remainder_frequencyCoord χ j hN,
-    χ.apply_eq_one_of_two_le_norm (by simp; norm_num), sub_self, zero_mul, zero_smul]
+    χ.apply_eq_one_of_two_le_norm (by norm_num [PiLp.norm_single]), sub_self, zero_mul, zero_smul]
 
 /-- At the frequency `ξ = eⱼ` the remainder of `ξⱼ` after one term is `1`: the remainder of a
 classical expansion need not vanish, it is only smoothing. -/

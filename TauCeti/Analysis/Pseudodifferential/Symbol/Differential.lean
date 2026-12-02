@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
@@ -208,26 +209,6 @@ theorem quantizeSchwartzValue_toSymbol_smul (c : ℂ) (a : ClassicalSymbol n V W
     quantizeSchwartzValue (c • a).toSymbol.coefficient u x =
       c • quantizeSchwartzValue a.toSymbol.coefficient u x := by
   rw [toSymbol_smul, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left]
-
-/-- After any positive number of terms, the remainder of the classical symbol
-`ClassicalSymbol.ofContDiffHomogeneous f` of a smooth coefficient `f`, homogeneous in the frequency,
-is `(1 - χ(ξ)) f(x, ξ)`, which vanishes at frequencies of norm at least `2`. -/
-theorem coefficient_remainder_ofContDiffHomogeneous
-    (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W) (hf : ContDiff ℝ ∞ f)
-    (hhom : ∀ x ξ, ξ ≠ 0 → ∀ t : ℝ, 0 < t → f (x, t • ξ) = t ^ m • f (x, ξ))
-    (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ} (hN : 1 ≤ N)
-    (p : CoordinateSpace n × CoordinateSpace n) :
-    ((ofContDiffHomogeneous f hf hhom).remainder χ N).coefficient p = (1 - χ p.2) • f p := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hN
-  rw [coefficient_remainder, Finset.sum_range_succ',
-    Finset.sum_eq_zero fun j _ ↦ by rw [term_ofContDiffHomogeneous_succ]; simp, zero_add,
-    ← coefficient_principal, principal_ofContDiffHomogeneous, toSymbol_ofContDiffHomogeneous,
-    Symbol.coefficient_ofContDiffHomogeneous, sub_smul, one_smul]
-  obtain ⟨x, ξ⟩ := p
-  -- At `ξ = 0` the cutoff vanishes; elsewhere the principal symbol is `f` itself.
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · simp
-  · rw [coefficient_mk'_of_ne_zero _ _ _ hξ]
 
 variable {ι : Type*} {k : ι → ℕ}
 
