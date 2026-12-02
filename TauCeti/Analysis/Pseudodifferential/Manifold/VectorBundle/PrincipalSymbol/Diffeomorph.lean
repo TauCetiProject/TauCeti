@@ -258,7 +258,7 @@ private theorem isSectionClassicalEllipticAt_iff_of_forall_bijective_iff
           (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ x)))) :
     IsSectionClassicalEllipticAt m P' (Φ x) ↔ IsSectionClassicalEllipticAt m P x := by
   rw [isSectionClassicalEllipticAt_iff, isSectionClassicalEllipticAt_iff,
-    (Φ.bijective_comp_mfderiv (by simp) x).surjective.forall]
+    (Φ.comp_mfderiv_bijective (by simp) x).surjective.forall]
   exact forall_congr' fun ξ ↦ by rw [Ne, Ne, Φ.comp_mfderiv_eq_zero_iff (by simp) x, h]
 
 /-- **Ellipticity under diffeomorphisms and bundle maps.** In the setting of
