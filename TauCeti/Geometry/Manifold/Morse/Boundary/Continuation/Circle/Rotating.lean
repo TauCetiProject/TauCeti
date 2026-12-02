@@ -134,6 +134,8 @@ private theorem exists_continuationTransition_circleCosTwoMin_eq
       continuationTransition C (contMDiff_circleRotatingContinuationField hX.contMDiff hr C) a b
           (circleCosTwoMin r₀ i) =
         circleCosTwoMin r₀ i + ((r₁ - r₀ - n * π + e : ℝ) : AddCircle (2 * π)) := by
+  -- The minimum `p + c` of `f_{r₁}`.
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq_add r₀ r₁ n i
   set c := r₁ - r₀ - n * π with hc
   rw [continuationTransition_circleRotatingContinuationField_apply hX hr ht₀ ht₁ hr₀ hr₁ hC
     (div_lt_div_of_pos_right (by linarith) hC) (div_lt_div_of_pos_right (by linarith) hC) ha hb,
@@ -145,26 +147,23 @@ private theorem exists_continuationTransition_circleCosTwoMin_eq
     AddCircle.exists_abs_lt_and_eq_add_of_dist_lt (hdrift (circleCosTwoMin r₀ i))
   rw [hwin]
   -- `p + e'` lies on the arc around the minimum `p + c` of `f_{r₁}`, its stable manifold.
-  obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq r₁ ((i : ℕ) - n)
   have hmem : circleCosTwoMin r₀ i + (e' : AddCircle (2 * π)) ∈
       (hX.circleRotatedField_circleCosTwo r₁).flow.stableSet (circleCosTwoMin r₁ k) := by
     have h := (hX.circleRotatedField_circleCosTwo r₁).coe_mem_stableSet_circleCosTwo_of_mem_Ioo hδ
       (n := (i : ℕ) - n) (y := r₀ + π / 2 + i * π + e')
       ⟨by push_cast; linarith [abs_lt.1 he', le_abs_self c, neg_abs_le c],
         by push_cast; linarith [abs_lt.1 he', le_abs_self c, neg_abs_le c]⟩
-    rwa [hk, circleCosTwoMin_def, ← AddCircle.coe_add,
-      show r₁ + π / 2 + (((i : ℕ) - n : ℤ) : ℝ) * π = r₁ + (((i : ℕ) - n : ℤ) : ℝ) * π + π / 2 by
-        ring]
+    rw [hk, circleCosTwoMin_def, ← AddCircle.coe_add, ← AddCircle.coe_add]
+    convert h using 3
+    rw [hc]
+    push_cast
+    ring
   -- Read off a real lift of the image on that arc.
   obtain ⟨y, hy, hyx⟩ := (mem_stableSet_circleCosTwoMin_iff hδ
     (hX.circleRotatedField_circleCosTwo r₁) k).1
     ((Flow.apply_mem_stableSet_iff _ (b - (intervalBaseTimeCoordinate t₁ + 1) / C)).2 hmem)
   refine ⟨y - (r₁ + π / 2 + k * π), abs_lt.2 ⟨by linarith [hy.1], by linarith [hy.2]⟩, ?_⟩
-  rw [← hyx, circleCosTwoMin_def, ← AddCircle.coe_add,
-    show r₀ + π / 2 + i * π + (c + (y - (r₁ + π / 2 + k * π))) =
-      (r₁ + π / 2 + (((i : ℕ) - n : ℤ) : ℝ) * π) + (y - (r₁ + π / 2 + k * π)) by
-        rw [hc]; push_cast; ring,
-    AddCircle.coe_add, ← hk, circleCosTwoMin_def, ← AddCircle.coe_add]
+  rw [← hyx, AddCircle.coe_add, ← add_assoc, ← hk, circleCosTwoMin_def, ← AddCircle.coe_add]
   congr 1
   ring
 
@@ -183,6 +182,10 @@ private theorem exists_continuationTransition_symm_circleCosTwoMax_eq
       (continuationTransition C (contMDiff_circleRotatingContinuationField hX.contMDiff hr C) a
           b).symm (circleCosTwoMax r₁ j) =
         circleCosTwoMax r₁ j - ((r₁ - r₀ - n * π + e : ℝ) : AddCircle (2 * π)) := by
+  -- The maximum `q - c` of `f_{r₀}`, the rotation of `q` by `r₀ - r₁ + n π`.
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq_add r₁ r₀ (-n) j
+  rw [show r₀ - r₁ - ((-n : ℤ) : ℝ) * π = -(r₁ - r₀ - n * π) by push_cast; ring,
+    AddCircle.coe_neg, ← sub_eq_add_neg] at hk
   set c := r₁ - r₀ - n * π with hc
   rw [continuationTransition_circleRotatingContinuationField_symm_apply hX hr ht₀ ht₁ hr₀ hr₁ hC
     (div_lt_div_of_pos_right (by linarith) hC) (div_lt_div_of_pos_right (by linarith) hC) ha hb,
@@ -194,24 +197,23 @@ private theorem exists_continuationTransition_symm_circleCosTwoMax_eq
     AddCircle.exists_abs_lt_and_eq_add_of_dist_lt (hdrift (circleCosTwoMax r₁ j))
   rw [hwin]
   -- `q + e'` lies on the arc around the maximum `q - c` of `f_{r₀}`, its unstable manifold.
-  obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq r₀ ((j : ℕ) + n)
   have hmem : circleCosTwoMax r₁ j + (e' : AddCircle (2 * π)) ∈
       (hX.circleRotatedField_circleCosTwo r₀).flow.unstableSet (circleCosTwoMax r₀ k) := by
     have h := (hX.circleRotatedField_circleCosTwo r₀).coe_mem_unstableSet_circleCosTwo_of_mem_Ioo
       hδ (n := (j : ℕ) + n) (y := r₁ + j * π + e')
       ⟨by push_cast; linarith [abs_lt.1 he', le_abs_self c, neg_abs_le c],
         by push_cast; linarith [abs_lt.1 he', le_abs_self c, neg_abs_le c]⟩
-    rwa [hk, circleCosTwoMax_def, ← AddCircle.coe_add]
+    rw [hk, circleCosTwoMax_def, ← AddCircle.coe_add, ← AddCircle.coe_sub]
+    convert h using 3
+    rw [hc]
+    push_cast
+    ring
   -- Read off a real lift of the image on that arc.
   obtain ⟨y, hy, hyx⟩ := (mem_unstableSet_circleCosTwoMax_iff hδ
     (hX.circleRotatedField_circleCosTwo r₀) k).1
     ((Flow.apply_mem_unstableSet_iff _ (a - (intervalBaseTimeCoordinate t₀ - 1) / C)).2 hmem)
   refine ⟨r₀ + k * π - y, abs_lt.2 ⟨by linarith [hy.2], by linarith [hy.1]⟩, ?_⟩
-  rw [← hyx, circleCosTwoMax_def, ← AddCircle.coe_sub,
-    show r₁ + j * π - (c + (r₀ + k * π - y)) =
-      (r₀ + (((j : ℕ) + n : ℤ) : ℝ) * π) - (r₀ + k * π - y) by
-        rw [hc]; push_cast; ring,
-    AddCircle.coe_sub, ← hk, circleCosTwoMax_def, ← AddCircle.coe_sub]
+  rw [← hyx, AddCircle.coe_add, ← sub_sub, ← hk, circleCosTwoMax_def, ← AddCircle.coe_sub]
   congr 1
   ring
 
@@ -348,6 +350,20 @@ theorem eventually_signedContinuationMap_circleRotatingContinuationField_single_
 
 end Coeff
 
+/-! ### The rotation paths -/
+
+/-- The rotation path `r₀ + κ ρ` is `r₀` up to `t = 1/3`. -/
+private theorem rotation_eq_of_le {ρ : ℝ → ℝ} (h0 : ∀ t ≤ 1 / 3, ρ t = 0) {r₀ κ t : ℝ}
+    (ht : t ≤ 1 / 3) :
+    r₀ + κ * ρ t = r₀ := by
+  rw [h0 t ht, mul_zero, add_zero]
+
+/-- The rotation path `r₀ + κ ρ` is `r₀ + κ` from `t = 2/3` on. -/
+private theorem rotation_eq_of_ge {ρ : ℝ → ℝ} (h1 : ∀ t ≥ 2 / 3, ρ t = 1) {r₀ κ t : ℝ}
+    (ht : t ≥ 2 / 3) :
+    r₀ + κ * ρ t = r₀ + κ := by
+  rw [h1 t ht, mul_one]
+
 /-! ### Two third-turns -/
 
 /-- The concatenation `r₀ + (π / 3) ρ (2 t) + (π / 3) ρ (2 t - 1)` of two third-turns is `r₀` up
@@ -422,10 +438,10 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_pi
           Finsupp.single (circleCosTwoMaxCrit δ (r₀ + π) (j + 1)) 1 := by
   filter_upwards [eventually_signedContinuationMap_circleRotatingContinuationField_single_max hX
     (r := fun t ↦ r₀ + π * ρ t) (by fun_prop) (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num)
-    (by norm_num) (fun t ht ↦ by rw [h0 t ht, mul_zero, add_zero])
-    (fun t ht ↦ by rw [h1 t ht, mul_one]) hδ 𝔬₀ 𝔬₁ 1 (by simp [Real.pi_pos]) oM (i := j)
+    (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 1 (by simp [Real.pi_pos]) oM (i := j)
     (j := j + 1)
-    (by rw [circleCosTwoMax_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 from rfl, add_zero,
+    (by rw [circleCosTwoMax_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 by decide, add_zero,
       show r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 by push_cast; ring, AddCircle.coe_zero, add_zero])
     R] with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁, mul_one, Int.cast_one]
@@ -451,10 +467,10 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi
           Finsupp.single (circleCosTwoMinCrit δ (r₀ + π) (j + 1)) 1 := by
   filter_upwards [eventually_signedContinuationMap_circleRotatingContinuationField_single_min hX
     (r := fun t ↦ r₀ + π * ρ t) (by fun_prop) (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num)
-    (by norm_num) (fun t ht ↦ by rw [h0 t ht, mul_zero, add_zero])
-    (fun t ht ↦ by rw [h1 t ht, mul_one]) hδ 𝔬₀ 𝔬₁ 1 (by simp [Real.pi_pos]) (i := j)
+    (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 1 (by simp [Real.pi_pos]) (i := j)
     (j := j + 1)
-    (by rw [circleCosTwoMin_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 from rfl, add_zero,
+    (by rw [circleCosTwoMin_add_pi, add_assoc, show (1 : Fin 2) + 1 = 0 by decide, add_zero,
       show r₀ + π - r₀ - ((1 : ℤ) : ℝ) * π = 0 by push_cast; ring, AddCircle.coe_zero, add_zero])
     R] with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁]
@@ -484,8 +500,8 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_pi_div_t
           Finsupp.single (circleCosTwoMaxCrit δ (r₀ + π / 3) j) 1 := by
   filter_upwards [eventually_signedContinuationMap_circleRotatingContinuationField_single_max hX
     (r := fun t ↦ r₀ + π / 3 * ρ t) (by fun_prop) (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num)
-    (by norm_num) (fun t ht ↦ by rw [h0 t ht, mul_zero, add_zero])
-    (fun t ht ↦ by rw [h1 t ht, mul_one]) hδ 𝔬₀ 𝔬₁ 0
+    (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 0
     (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left,
       abs_of_pos (div_pos Real.pi_pos three_pos)]; linarith [Real.pi_pos]) oM (i := j) (j := j)
     (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left, circleCosTwoMax_add_coe]) R]
@@ -513,8 +529,8 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi_div_t
           Finsupp.single (circleCosTwoMinCrit δ (r₀ + π / 3) j) 1 := by
   filter_upwards [eventually_signedContinuationMap_circleRotatingContinuationField_single_min hX
     (r := fun t ↦ r₀ + π / 3 * ρ t) (by fun_prop) (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num)
-    (by norm_num) (fun t ht ↦ by rw [h0 t ht, mul_zero, add_zero])
-    (fun t ht ↦ by rw [h1 t ht, mul_one]) hδ 𝔬₀ 𝔬₁ 0
+    (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 𝔬₀ 𝔬₁ 0
     (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left,
       abs_of_pos (div_pos Real.pi_pos three_pos)]; linarith [Real.pi_pos]) (i := j) (j := j)
     (by rw [Int.cast_zero, zero_mul, sub_zero, add_sub_cancel_left, circleCosTwoMin_add_coe]) R]
