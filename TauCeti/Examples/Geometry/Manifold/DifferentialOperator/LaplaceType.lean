@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Euclidean
 
@@ -159,27 +160,6 @@ private theorem isLaplaceType_neg_sq : IsLaplaceType (⟨-∂ ^ 2, neg_sq_mem_tw
 example : IsLaplaceType (⟨-∂ ^ 2, neg_sq_mem_two⟩ : Diff 2) 1 :=
   isLaplaceType_neg_sq
 
-/-- On the line, a covector `ξ` at `y` has norm `|ξ 𝐞|`, reading the unit vector `𝐞` as a
-tangent vector through `NormedSpace.fromTangentSpace`. -/
-private theorem norm_covector_eq (y : 𝕃) (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ) :
-    ‖ξ‖ = ‖ξ ((NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞)‖ := by
-  set e := (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞
-  have he : ‖e‖ = 1 := by simp [e, norm_tangentSpace_vectorSpace]
-  -- A tangent vector `v` of the line is `v₀ 𝐞`, with norm `|v₀|`.
-  have hv (v : TangentSpace 𝓘(ℝ, 𝕃) y) : ‖ξ v‖ = ‖ξ e‖ * ‖v‖ := by
-    set w := NormedSpace.fromTangentSpace (𝕜 := ℝ) y v
-    have hw : v = w 0 • e := by
-      rw [← map_smul, ← (NormedSpace.fromTangentSpace y).symm_apply_apply v]
-      congr 1
-      ext i
-      fin_cases i
-      simp [w]
-    rw [hw, map_smul, norm_smul, norm_smul, he]
-    ring
-  refine ContinuousLinearMap.opNorm_eq_of_bounds (norm_nonneg _) (fun v ↦ (hv v).le)
-    fun N _ hN ↦ ?_
-  simpa [he] using hN e
-
 -- Its Fourier principal symbol at the covector `ξ = 2 dx` is `‖ξ‖² = 4`. Replacing `-∂²` by
 -- `-2∂²` changes the constant from `1` to `2`, and not `1`, and this value from `4` to `8`.
 -- The covector `ξ` is read on the unit vector `𝐞` through the identification
@@ -194,7 +174,11 @@ example (y : 𝕃) (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ)
   have h2 : IsLaplaceType
       (⟨(2 : ℝ) • -∂ ^ 2, Submodule.smul_mem _ 2 neg_sq_mem_two⟩ : Diff 2) 2 := by
     simpa using h1.smul (t := 2) (by norm_num)
-  have hξn : ‖ξ‖ = 2 := by norm_num [norm_covector_eq, hξ]
+  -- On the line, `‖ξ‖ = |ξ 𝐞|`.
+  have hξn : ‖ξ‖ = 2 := by
+    rw [ξ.opNorm_eq_norm_apply_of_finrank_eq_one finrank_euclideanSpace_fin
+      (e := (NormedSpace.fromTangentSpace y).symm 𝐞) (by simp [norm_tangentSpace_vectorSpace]), hξ]
+    norm_num
   refine ⟨?_, h2, fun h21 ↦ ?_, ?_⟩
   · refine (h1.classicalPrincipalSymbol_complexifyLinearMap y ξ).trans ?_
     rw [hξn]

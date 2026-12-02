@@ -77,13 +77,14 @@ theorem smoothLaplaceBeltrami_eq_sum_lineDerivation_sq :
   ext j
   fin_cases j <;> rfl
 
-/-- The sum `∑ᵢ ∂ᵢ²` of the squares of the partial derivatives along an orthonormal basis is a
-differential operator of order at most two. -/
-theorem sum_lineDerivation_sq_mem_differentialOperators_two :
-    ∑ i, (lineDerivation ℝ (b i) : Module.End ℝ C^∞⟮𝓘(ℝ, F), F; ℝ⟯) ^ 2 ∈
-      differentialOperators ℝ C^∞⟮𝓘(ℝ, F), F; ℝ⟯ C^∞⟮𝓘(ℝ, F), F; ℝ⟯ C^∞⟮𝓘(ℝ, F), F; ℝ⟯ 2 :=
-  smoothLaplaceBeltrami_eq_sum_lineDerivation_sq b ▸
-    smoothLaplaceBeltrami_mem_differentialOperators_two
+/-- For every finite family `v` of directions in a normed space `E`, the sum `∑ᵢ ∂ᵢ²` of the
+squares of the derivatives along the `vᵢ` is a differential operator of order at most two. -/
+theorem sum_lineDerivation_sq_mem_differentialOperators_two {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] (v : ι → E) :
+    ∑ i, (lineDerivation 𝕜 (v i) : Module.End 𝕜 C^∞⟮𝓘(𝕜, E), E; 𝕜⟯) ^ 2 ∈
+      differentialOperators 𝕜 C^∞⟮𝓘(𝕜, E), E; 𝕜⟯ C^∞⟮𝓘(𝕜, E), E; 𝕜⟯ C^∞⟮𝓘(𝕜, E), E; 𝕜⟯ 2 :=
+  Submodule.sum_mem _ fun i _ ↦ by
+    simpa using SetLike.pow_mem_graded 2 (lineDerivation 𝕜 (v i)).mem_differentialOperators_one
 
 /-- The negative `-∑ᵢ ∂ᵢ²` of the sum of the squares of the partial derivatives along an
 orthonormal basis is of Laplace type with constant `1`: it is `-Δ`. -/
