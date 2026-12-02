@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Defs
 public import TauCeti.NumberTheory.HeckeRing.Algebra
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.HeckeSum
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Map
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The Hecke algebra of a level is the double-coset Hecke ring
@@ -54,10 +53,6 @@ with every change of coefficients (`TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEqui
 
 ## Main results
 
-* `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
-  commensurated by the whole group.
-* `TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`: for `U` commensurated by `G`, the point
-  stabilizers of `G/U` have finite orbits, so `H(G, U; A)` is an algebra.
 * `TauCeti.HeckeAlgebraLevel.indicator_orbit_mul_indicator_orbit_apply`: the structure constants
   of `H(G, U; A)` are Shimura's multiplicities.
 * `TauCeti.HeckeAlgebraLevel.toHeckeRingAlgEquiv_apply`,
@@ -82,39 +77,9 @@ noncomputable section
 open MulAction DoubleCoset
 open scoped HeckeCosetModule
 
-/-- **A compact open subgroup and the whole group form a Hecke pair**: every element of the group
-commensurates a compact open subgroup. -/
-theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {U : Subgroup G} (hc : IsCompact (U : Set G))
-    (ho : IsOpen (U : Set G)) : IsHeckeTriple (⊤ : Submonoid G) U U :=
-  .of_diagonal le_top (by
-    rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho]
-    rfl)
-
 namespace TauCeti
 
 variable {G : Type*} [Group G] {U : Subgroup G}
-
-/-- For a subgroup `U` commensurated by `G`, every orbit of a point stabilizer on `G ⧸ U` is
-finite. The stabilizer of `aU` is `aUa⁻¹`, and its orbit through `bU` is the translate by `a` of
-the set of left cosets of `U` in `U a⁻¹b U`, which is finite by commensurability. -/
-instance FiniteStabilizerOrbits.of_isHeckeTriple [IsHeckeTriple (⊤ : Submonoid G) U U] :
-    FiniteStabilizerOrbits G (G ⧸ U) where
-  finite_orbit x y := by
-    induction x using QuotientGroup.induction_on with | H a => ?_
-    induction y using QuotientGroup.induction_on with | H b => ?_
-    have := Subgroup.fintypeOfIndexNeZero (IsHeckeTriple.commensurable_conjAct_right
-      (Δ := (⊤ : Submonoid G)) (H₁ := U) (H₂ := U)
-      ⟨a⁻¹ * b, Submonoid.mem_top _⟩).1.relIndex_ne_zero
-    have hfin := (Subgroup.isCosetSystem_out_mul U U (a⁻¹ * b)).finite_iff.mp
-      (@Finite.of_fintype _ this)
-    refine (hfin.image (a • ·)).subset ?_
-    rintro _ ⟨⟨s, hs⟩, rfl⟩
-    have hsa : a⁻¹ * s * a ∈ U := by
-      simpa [mul_assoc] using U.inv_mem (QuotientGroup.eq.mp (mem_stabilizer_iff.mp hs))
-    refine ⟨((a⁻¹ * s * a * (a⁻¹ * b) : G) : G ⧸ U),
-      ⟨_, mem_doubleCoset.mpr ⟨_, hsa, 1, U.one_mem, by simp⟩, rfl⟩, ?_⟩
-    simp [mul_assoc]
 
 namespace HeckeAlgebraLevel
 
@@ -130,14 +95,6 @@ theorem apply_mk_mk_of_inv_mul_mem_doubleCoset (h : HeckeAlgebraLevel G U A) {g 
   rw [← hk]
   exact (PermutationHecke.mem_iff.1 h.property).1 k _
 
-/-- The representative of a double coset `D` lies in `UgU` exactly when `D` is the double coset
-of `g`. -/
-private theorem rep_mem_doubleCoset_iff (D : HeckeCoset (⊤ : Submonoid G) U U) (g : G) :
-    (D.rep : G) ∈ doubleCoset g (U : Set G) U ↔
-      HeckeCoset.mk U U ⟨g, Submonoid.mem_top g⟩ = D := by
-  rw [← HeckeCoset.toSet_mk (H₁ := U) (H₂ := U) (⟨g, Submonoid.mem_top g⟩ : (⊤ : Submonoid G)),
-    HeckeCoset.mem_toSet_iff, HeckeCoset.mk_rep, eq_comm]
-
 /-- The values of `h` on the slice `{(U, gU)}` along the representatives of the double cosets
 have finite support: distinct double cosets give distinct diagonal orbits. -/
 private theorem finite_support_coeff (h : HeckeAlgebraLevel G U A) :
@@ -147,8 +104,8 @@ private theorem finite_support_coeff (h : HeckeAlgebraLevel G U A) :
     Quotient.mk _ (((1 : G) : G ⧸ U), ((D.rep : G) : G ⧸ U))
   have hf : Function.Injective f := fun D D' hDD' ↦ by
     have := orbitRel_apply.mp (Quotient.exact hDD')
-    rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul, rep_mem_doubleCoset_iff,
-      HeckeCoset.mk_rep] at this
+    rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul,
+      HeckeCoset.rep_mem_doubleCoset_iff, HeckeCoset.mk_rep] at this
     exact this.symm
   exact ((PermutationHecke.mem_iff.1 h.property).2.preimage hf.injOn).subset fun D hD ↦ ⟨_, hD, rfl⟩
 
@@ -157,8 +114,8 @@ variable (G U A) in
 value of `h` at `(U, rep D · U)`. -/
 private def coeff : HeckeAlgebraLevel G U A →ₗ[A] 𝕋 (⊤ : Submonoid G) U A where
   toFun h := HeckeCosetModule.of (Finsupp.ofSupportFinite _ (finite_support_coeff h))
-  map_add' _ _ := HeckeCosetModule.ext fun _ ↦ rfl
-  map_smul' _ _ := HeckeCosetModule.ext fun _ ↦ rfl
+  map_add' _ _ := HeckeCosetModule.ext fun _ ↦ by simp [Finsupp.ofSupportFinite_coe]
+  map_smul' _ _ := HeckeCosetModule.ext fun _ ↦ by simp [Finsupp.ofSupportFinite_coe]
 
 private theorem coeff_apply (h : HeckeAlgebraLevel G U A)
     (D : HeckeCoset (⊤ : Submonoid G) U U) :
@@ -184,9 +141,8 @@ private theorem coeff_indicator_orbit (g : G) :
       HeckeCosetModule.single A (HeckeCoset.mk U U ⟨g, Submonoid.mem_top g⟩) 1 := by
   classical
   ext D
-  rw [coeff_apply, Submodule.coe_mk, HeckeCosetModule.single_apply, Set.indicator_apply,
-    mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul, rep_mem_doubleCoset_iff,
-    Pi.one_apply]
+  simp [coeff_apply, Set.indicator_apply, mk_mem_orbit_iff_inv_mul_mem_doubleCoset,
+    HeckeCoset.rep_mem_doubleCoset_iff (g := ⟨g, Submonoid.mem_top g⟩)]
 
 variable (G U A) in
 /-- The inverse of `coeff`: the double coset `D` goes to the basis element `[D]`, the indicator of
@@ -248,8 +204,10 @@ theorem indicator_orbit_mul_indicator_orbit_apply (g₁ g₂ ξ : G) :
       refine ⟨⟨i, ?_⟩, Subtype.ext hi⟩
       rw [← hi, mk_mem_orbit_iff_inv_mul_mem_doubleCoset] at hy₂
       exact hy₂
-  have := Subgroup.fintypeOfIndexNeZero (IsHeckeTriple.commensurable_conjAct_right
-    (Δ := (⊤ : Submonoid G)) (H₁ := U) (H₂ := U) ⟨g₁, Submonoid.mem_top _⟩).1.relIndex_ne_zero
+  -- The `IsHeckeTriple` instance is stated at `(g : G)` for `g : ⊤`; instance search does not
+  -- find it at `g₁`, so it is taken at a variable and then applied.
+  have hU (g : (⊤ : Submonoid G)) : Finite (DecompQuotient U U g) := inferInstance
+  have := hU ⟨g₁, Submonoid.mem_top _⟩
   have hfin : S.Finite := Set.finite_coe_iff.mp (Finite.of_equiv _ e)
   -- Each term of the matrix product is the indicator of `S`.
   have hterm (y : G ⧸ U) :
@@ -270,9 +228,8 @@ private theorem ofCoeff_mul (f₁ f₂ : 𝕋 (⊤ : Submonoid G) U A) :
   refine LinearMap.map_mul_of_basis _ (fun D₁ D₂ ↦ coeff_injective ?_) f₁ f₂
   classical
   ext D
-  rw [coeff_ofCoeff, ofCoeff_single, ofCoeff_single, one_smul, one_smul, coeff_apply,
-    indicator_orbit_mul_indicator_orbit_apply, HeckeCosetModule.single_mul_single, one_smul,
-    one_smul, HeckeCosetModule.structureConstants_apply]
+  simp [coeff_ofCoeff, ofCoeff_single, coeff_apply, indicator_orbit_mul_indicator_orbit_apply,
+    HeckeCosetModule.single_mul_single, HeckeCosetModule.structureConstants_apply]
 
 variable (G U A) in
 private def linearEquiv : HeckeAlgebraLevel G U A ≃ₗ[A] 𝕋 (⊤ : Submonoid G) U A :=
@@ -306,15 +263,17 @@ def toHeckeRingAlgEquiv : HeckeAlgebraLevel G U A ≃ₐ[A] 𝕋 (⊤ : Submonoi
 
 /-- The coefficient of a double coset `D` is the value at `(U, gU)` for the chosen representative
 `g` of `D`. -/
-@[simp]
+-- Not `@[simp]`: its right-hand side introduces the arbitrary `rep`. The `@[simp]` form is
+-- `toHeckeRingAlgEquiv_apply_mk`, at an explicit representative.
 theorem toHeckeRingAlgEquiv_apply (h : HeckeAlgebraLevel G U A)
     (D : HeckeCoset (⊤ : Submonoid G) U U) :
     toHeckeRingAlgEquiv G U A h D =
-      (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), ((D.rep : G) : G ⧸ U)) :=
-  (rfl)
+      (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), ((D.rep : G) : G ⧸ U)) := by
+  rw [toHeckeRingAlgEquiv, AlgEquiv.ofLinearEquiv_apply, linearEquiv_apply, coeff_apply]
 
 /-- The coefficient of the double coset `UgU` is the value at `(U, gU)`, for every
 representative `g`. -/
+@[simp]
 theorem toHeckeRingAlgEquiv_apply_mk (h : HeckeAlgebraLevel G U A) (g : G) :
     toHeckeRingAlgEquiv G U A h (HeckeCoset.mk U U ⟨g, Submonoid.mem_top g⟩) =
       (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), (g : G ⧸ U)) := by
@@ -341,6 +300,7 @@ theorem toHeckeRingAlgEquiv_symm_single (D : HeckeCoset (⊤ : Submonoid G) U U)
 
 /-- The inverse comparison sends `c` times the double coset of `g` to `c` times the indicator of
 the diagonal orbit of `(U, gU)`, for every representative `g`. -/
+@[simp]
 theorem toHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
     (toHeckeRingAlgEquiv G U A).symm
         (HeckeCosetModule.single A (HeckeCoset.mk U U ⟨g, Submonoid.mem_top g⟩) c) =
