@@ -29,6 +29,9 @@ equivalent:
   of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
   `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`).
 
+If moreover `R` is nontrivial, a root of `Φ_n` is already a primitive `n`th root of unity in `R`
+itself (`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`).
+
 The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(ε²)` the element
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of
 `Φ_1 = X - 1`.
@@ -105,6 +108,16 @@ theorem isPrimitiveRoot_map_of_isRoot_cyclotomic {S : Type*} [CommRing S] [IsDom
     IsPrimitiveRoot (ψ ζ) n := by
   rw [← isRoot_cyclotomic_iff, ← map_cyclotomic n ψ]
   exact hζ.map (f := ψ)
+
+/-- If `n` is invertible in a nontrivial ring `R`, then every root of `Φ_n` in `R` is a primitive
+`n`-th root of unity. -/
+theorem isPrimitiveRoot_of_isRoot_cyclotomic [Nontrivial R] (hn : IsUnit (n : R)) {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) : IsPrimitiveRoot ζ n := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  have : NeZero (n : R ⧸ m) := ⟨by simpa using (hn.map (Ideal.Quotient.mk m)).ne_zero⟩
+  have h := isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (Ideal.Quotient.mk m)
+  exact ⟨((isRoot_cyclotomic_iff_isUnit_pow_sub_one hn).1 hζ).1,
+    fun l hl ↦ h.dvd_of_pow_eq_one l (by rw [← map_pow, hl, map_one])⟩
 
 /-- **Roots of `Φ_n` are the fibrewise primitive roots of unity.** If `n` is a unit in `R`, then
 `ζ` is a root of `Φ_n` if and only if `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive
