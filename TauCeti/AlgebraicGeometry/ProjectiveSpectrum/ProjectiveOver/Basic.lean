@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
@@ -106,9 +105,7 @@ theorem _root_.TauCeti.SymmetricAlgebra.exists_surjective_gradedMap_isClosedImme
   have hq : Function.Surjective q :=
     hp.comp (LinearMap.funLeft_surjective_of_injective _ _ _ (Fin.castAdd_injective n 2))
   let φ := _root_.SymmetricAlgebra.gradedMap R q
-  have hφ : Function.Surjective φ := fun a ↦ by
-    obtain ⟨x, hx⟩ := _root_.SymmetricAlgebra.map_surjective R q hq a
-    exact ⟨x, (_root_.SymmetricAlgebra.gradedMap_apply R q x).trans hx⟩
+  have hφ : Function.Surjective φ := _root_.SymmetricAlgebra.gradedMap_surjective R q hq
   have hirr := HomogeneousIdeal.irrelevant_le_map_of_surjective φ hφ
   exact ⟨n, q, hirr, hφ, Proj.isClosedImmersion_map φ hirr hφ,
     ⟨Proj.map_gradedMap_projToSpec R q hirr⟩⟩
