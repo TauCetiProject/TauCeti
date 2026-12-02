@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.Enumerative.Eulerian
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum.NatFactorial
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 
 /-!
 # Comparisons between Eulerian numbers of small descent number
@@ -100,15 +101,6 @@ private lemma mul_five_pow_le_three_mul_two_pow_mul_three_pow {n : ℕ} (hn : 5 
     have h : 5 * (m + 1) * 5 ^ m ≤ 6 * m * 5 ^ m := Nat.mul_le_mul_right _ (by omega)
     rw [pow_succ, pow_succ, pow_succ]
     nlinarith
-
-/-- A strict comparison `c aᵏ < d bᵏ` with `a ≤ b` and `0 < b` persists for all larger exponents. -/
-private lemma mul_pow_lt_mul_pow_of_le {a b c d k m : ℕ} (hab : a ≤ b) (hb : 0 < b) (hk : k ≤ m)
-    (h : c * a ^ k < d * b ^ k) : c * a ^ m < d * b ^ m := by
-  induction m, hk using Nat.le_induction with
-  | base => exact h
-  | succ m _ ih =>
-    rw [pow_succ, pow_succ, ← mul_assoc, ← mul_assoc]
-    exact (Nat.mul_le_mul_left _ hab).trans_lt (Nat.mul_lt_mul_of_pos_right ih hb)
 
 /-! ### Bounds on `A₁` and `A₂` for large `n` -/
 
@@ -203,7 +195,8 @@ theorem mul_eulerianNumber_two_right_lt_mul_eulerianNumber_one_right_sub_one_sq 
     have hA := eulerianNumber_le_add_one_pow n 2
     have hP : 1792 * 3 ^ n < 147 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      exact mul_pow_lt_mul_pow_of_le (k := 9) (by norm_num) (by norm_num) h (by norm_num)
+      exact mul_pow_lt_mul_pow_of_le (k := 9) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
+        (by norm_num) h (by norm_num)
     have hsq := Nat.mul_le_mul hb hb
     norm_num at hA
     nlinarith
@@ -219,7 +212,8 @@ theorem mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right {n : ℕ} (h
     have hA := eulerianNumber_le_add_one_pow n 2
     have hP : 640 * 3 ^ n < 49 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      exact mul_pow_lt_mul_pow_of_le (k := 9) (by norm_num) (by norm_num) h (by norm_num)
+      exact mul_pow_lt_mul_pow_of_le (k := 9) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
+        (by norm_num) h (by norm_num)
     have hsq := Nat.mul_le_mul hb' hb'
     norm_num at hA
     nlinarith
@@ -255,7 +249,8 @@ theorem mul_eulerianNumber_four_right_lt_eulerianNumber_one_right_sub_one_pow {n
     have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow (n := n) (by omega)
     have hP' : 119808 * 3 ^ n < 343 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      exact mul_pow_lt_mul_pow_of_le (k := 21) (by norm_num) (by norm_num) h (by norm_num)
+      exact mul_pow_lt_mul_pow_of_le (k := 21) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
+        (by norm_num) h (by norm_num)
     norm_num at hA
     set X := 2 ^ n
     set Y := 3 ^ n
@@ -281,7 +276,8 @@ theorem mul_eulerianNumber_five_right_lt_pow_eulerianNumber_one_right {n : ℕ} 
     have hA := eulerianNumber_le_add_one_pow n 5
     have hP' : 174592 * 3 ^ n < 343 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      exact mul_pow_lt_mul_pow_of_le (k := 22) (by norm_num) (by norm_num) h (by norm_num)
+      exact mul_pow_lt_mul_pow_of_le (k := 22) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
+        (by norm_num) h (by norm_num)
     have h6 : (5 + 1) ^ n = 2 ^ n * 3 ^ n := by rw [← mul_pow]; norm_num
     rw [h6] at hA
     set X := 2 ^ n
@@ -329,7 +325,8 @@ theorem mul_eulerianNumber_six_right_lt_eulerianNumber_two_right_sub_one_sq {n :
     have hA := eulerianNumber_le_add_one_pow n 6
     have hP : 1600 * 7 ^ n < 9 * (3 ^ n * 3 ^ n) := by
       rw [← mul_pow]
-      exact mul_pow_lt_mul_pow_of_le (k := 21) (by norm_num) (by norm_num) h (by norm_num)
+      exact mul_pow_lt_mul_pow_of_le (k := 21) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
+        (by norm_num) h (by norm_num)
     have hY8 : 8 ≤ 3 ^ n :=
       (Nat.pow_le_pow_right (by norm_num) (by omega : 2 ≤ n)).trans' (by norm_num)
     norm_num at hA
