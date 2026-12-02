@@ -52,10 +52,7 @@ quadratic field extension `E/F` — its centralizer is that subalgebra's unit gr
   (`TauCeti.GL2NonSplitTorus.centralizer_gl2NonSplitTorusHom`), of order `q² - 1`, so its
   conjugacy class has `q (q - 1)` elements.
 
-The split computation works in every finite dimension (`TauCeti.centralizer_diagGL_of_injective`):
-a matrix commuting with a diagonal matrix of distinct entries is diagonal
-(`TauCeti.isDiag_of_commute_diagonal`), and the torus is commutative. The non-semisimple case below
-also needs no commutant: two entry equations do the work. It is the
+The non-semisimple case below needs no commutant: two entry equations do the work. It is the
 non-split case, and the abelianness of a general non-central centralizer, that consume
 `TauCeti.commute_fin_two_iff`.
 
@@ -158,35 +155,11 @@ section SplitTorus
 
 section CommSemiring
 
-variable {k : Type*} [CommSemiring k] [IsCancelMulZero k]
-
-/-- Over a commutative semiring with cancellation by nonzero scalars, the centralizer of
-`diagGL t` with pairwise distinct diagonal entries is the `diagonalTorus k n`. -/
-theorem centralizer_diagGL_of_injective {n : ℕ} {t : Fin n → kˣ}
-    (ht : Function.Injective t) : Subgroup.centralizer {diagGL t} = diagonalTorus k n := by
-  have htVal : Function.Injective fun i => (t i : k) := Units.val_injective.comp ht
-  have htTorus : diagGL t ∈ diagonalTorus k n :=
-    mem_diagonalTorus_iff_exists_diagGL.mpr ⟨t, rfl⟩
-  refine le_antisymm (fun g hg => mem_diagonalTorus_iff.mpr ?_) ?_
-  · have hcomm : Commute (diagGL t : Matrix (Fin n) (Fin n) k)
-        (g : Matrix (Fin n) (Fin n) k) :=
-      mem_centralizer_singleton_iff_commute_val.mp hg
-    rw [diagGL_coe] at hcomm
-    exact isDiag_of_commute_diagonal htVal hcomm
-  · exact (Subgroup.le_centralizer (diagonalTorus k n)).trans
-      (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr htTorus))
-
-variable {t : Fin 2 → kˣ}
+variable {k : Type*} [CommSemiring k] [IsCancelMulZero k] {t : Fin 2 → kˣ}
 
 /-- **The centralizer of an invertible diagonal matrix with distinct entries.** Over a commutative
 semiring in which every nonzero element cancels, such a matrix has, as its centralizer, exactly the
 diagonal torus `TauCeti.diagonalTorus k 2` of all invertible diagonal matrices.
-
-Both inclusions come from the diagonal API: a matrix commuting with a diagonal matrix of distinct
-entries is diagonal (`TauCeti.isDiag_of_commute_diagonal`), and conversely the torus is
-commutative, so it centralizes each of its own elements. Only the first of these needs anything of
-`k`, and only that its two distinct diagonal entries be separated by cancellation, so neither
-subtraction nor inverses are used; a field is needed just for the counting below.
 
 Over a field — where `IsCancelMulZero` is automatic — this is **the centralizer of a split regular
 semisimple element of `GL₂`**: a diagonal matrix with distinct entries is then regular semisimple,
