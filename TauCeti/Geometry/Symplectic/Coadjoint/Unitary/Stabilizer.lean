@@ -109,22 +109,9 @@ theorem mem_stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_iff {s : ι
       ∀ j k, s j ≠ s k → (U : Matrix ι ι ℂ) j k = 0 := by
   rw [Representation.mem_stabilizer, ← EquivLike.apply_eq_iff_eq (unitaryLieAlgebraEquiv ι),
     unitaryLieAlgebraEquiv_adjointRepresentation, LieEquiv.apply_symm_apply, Subtype.ext_iff,
-    coe_unitaryAdjointRepresentation_apply, coe_unitaryTorusLieMap_apply]
-  have hU : star (U : Matrix ι ι ℂ) * U = 1 := Unitary.star_mul_self_of_mem U.property
-  have hU' : (U : Matrix ι ι ℂ) * star (U : Matrix ι ι ℂ) = 1 :=
-    Unitary.mul_star_self_of_mem U.property
-  -- Conjugation by `U` fixes the diagonal matrix exactly when `U` commutes with it.
-  have hcomm : (U : Matrix ι ι ℂ) * diagonal (fun k ↦ Complex.I * s k) *
-      star (U : Matrix ι ι ℂ) = diagonal (fun k ↦ Complex.I * s k) ↔
-      Commute (diagonal (fun k ↦ Complex.I * s k)) (U : Matrix ι ι ℂ) := by
-    refine ⟨fun h ↦ ?_, fun h ↦ by rw [← h.eq, Matrix.mul_assoc, hU', Matrix.mul_one]⟩
-    rw [commute_iff_eq]
-    calc diagonal (fun k ↦ Complex.I * s k) * (U : Matrix ι ι ℂ)
-        = (U : Matrix ι ι ℂ) * diagonal (fun k ↦ Complex.I * s k) * star (U : Matrix ι ι ℂ) *
-            U := by rw [h]
-      _ = (U : Matrix ι ι ℂ) * diagonal (fun k ↦ Complex.I * s k) := by
-            rw [Matrix.mul_assoc _ (star _), hU, Matrix.mul_one]
-  rw [hcomm, commute_diagonal_iff]
+    coe_unitaryAdjointRepresentation_apply, coe_unitaryTorusLieMap_apply,
+    ← commute_unitary_iff_star_right_conjugate U.property, ← Commute.symm_iff,
+    commute_diagonal_iff]
   simp only [ne_eq, mul_right_inj' Complex.I_ne_zero, Complex.ofReal_inj]
 
 /-- **The coadjoint stabilizer of `⟨diag(s), ·⟩` is the adjoint stabilizer of `i diag(s)`** in the
