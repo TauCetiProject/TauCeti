@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Contact.Contactization
 public import TauCeti.Geometry.Contact.Standard
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Geometry.Contact.Standard.Legendrian
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The one-jet space of an inner product space is the standard contact space
@@ -94,9 +96,8 @@ private theorem mfderiv_modelSpaceDiffeomorph_fst_apply (x : CotangentBundle �
   have hcomp := mfderiv_comp_apply (I' := 𝓘(ℝ, V).prod 𝓘(ℝ, V →L[ℝ] ℝ)) x
     ((modelSpaceDiffeomorph V).mdifferentiable (by simp) x.1) mdifferentiableAt_fst v
   rw [Function.comp_def] at hcomp
-  rw [hcomp, mfderiv_modelSpaceDiffeomorph, mfderiv_fst]
-  -- The identity applied to the first projection of `v`, across the tangent-space synonyms.
-  rfl
+  rw [hcomp, mfderiv_fst_apply]
+  exact mfderiv_modelSpaceDiffeomorph_apply V x.1 v.1
 
 end NormedSpace
 
@@ -185,10 +186,9 @@ theorem mfderiv_oneJetModelSpaceDiffeomorph_apply (x : CotangentBundle 𝓘(ℝ,
   rw [Function.comp_def] at hpR
   rw [← mvfderiv_apply_eq_mfderiv_apply, hfun]
   simp only [hq.mvfderiv_prodMk_apply (hp.prodMk_space hz), hp.mvfderiv_prodMk_apply hz, hpR,
-    hd.mvfderiv_fst_apply, hd.mvfderiv_snd_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mfderiv_modelSpaceDiffeomorph_fst_apply, mfderiv_snd]
-  -- The last component is the second projection of `v`, across the tangent-space synonyms.
-  rfl
+    hd.mvfderiv_fst_apply, hd.mvfderiv_snd_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_modelSpaceDiffeomorph_fst_apply, mfderiv_snd_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 /-- **The one-jet space of an inner product space is the standard contact space.** The
 diffeomorphism `J¹V ≃ V × V × ℝ`, `(p, z) ↦ (q, p♯, z)`, pulls the standard contact form
@@ -202,11 +202,11 @@ theorem mpullback_oneJetModelSpaceDiffeomorph_innerProductContactForm :
   -- Both sides evaluate `((δq, δp), δz)` at `(p, z)` to `δz - p δq`, since `⟪p♯, δq⟫ = p δq`.
   rw [SmoothForm.mpullback_apply_one, innerProductContactForm_apply,
     SmoothForm.contactization_apply, liouvilleForm_apply]
+  simp only [mfderiv_oneJetModelSpaceDiffeomorph_apply, oneJetModelSpaceDiffeomorph_apply,
+    Manifold.tangentSpaceProdEquiv_apply, NormedSpace.fromTangentSpace_apply, Matrix.cons_val_zero,
+    mfderiv_proj_modelSpace_apply]
   -- The `z`-components agree on the nose; the Riesz identity compares the other terms.
-  simp [NormedSpace.fromTangentSpace_apply,
-    toDual_symm_apply (x := v.1.1) (y := (x.1.snd : V →L[ℝ] ℝ))]
-  -- The two sides are equal in `ℝ`, read through the trivial line bundle.
-  rfl
+  exact congrArg (v.2 - ·) (toDual_symm_apply (x := v.1.1) (y := (x.1.snd : V →L[ℝ] ℝ)))
 
 /-- The coordinate swap `(a, b, c) ↦ (b, a, c)` of `ℝ³`. -/
 private def swapFstSnd : (ℝ × ℝ × ℝ) ≃L[ℝ] ℝ × ℝ × ℝ where
@@ -252,21 +252,6 @@ theorem oneJetLineDiffeomorph_symm_apply (y : ℝ × ℝ × ℝ) :
   exact congrArg (fun p : ℝ →L[ℝ] ℝ ↦
     ((TotalSpace.mk' (ℝ →L[ℝ] ℝ) y.2.1 p : CotangentBundle 𝓘(ℝ) ℝ), y.2.2)) h
 
-/-- The swap `(a, b, c) ↦ (b, a, c)` pulls the standard contact form `dz - x dy` back to the
-standard contact form `dz - ⟪p, dq⟫` of the line in the coordinates `(q, p, z)`. -/
-private theorem mpullback_swapFstSnd_standardContactForm :
-    SmoothForm.mpullback swapFstSnd (swapFstSnd.contDiff (n := ∞)).contMDiff standardContactForm =
-      innerProductContactForm ℝ := by
-  have hswap : (⇑swapFstSnd : ℝ × ℝ × ℝ → ℝ × ℝ × ℝ) = fun p ↦ (p.2.1, p.1, p.2.2) := rfl
-  have hinv : (⇑swapFstSnd : ℝ × ℝ × ℝ → ℝ × ℝ × ℝ) ∘ swapFstSnd = id := by
-    funext p
-    exact swapFstSnd.symm_apply_apply p
-  -- The swap is an involution, and it pulls `dz - ⟪p, dq⟫` back to `dz - x dy`.
-  apply Subtype.ext
-  rw [SmoothForm.coe_mpullback, ← mpullback_innerProductContactForm_real, ← hswap,
-    ← mpullback_comp ((swapFstSnd.contDiff (n := ∞)).contMDiff.mdifferentiable (by simp))
-      ((swapFstSnd.contDiff (n := ∞)).contMDiff.mdifferentiable (by simp)), hinv, mpullback_id]
-
 /-- **The one-jet space of the line is the standard contact `ℝ³`.** The diffeomorphism
 `J¹ℝ ≃ ℝ³`, `(p, z) ↦ (p 1, q, z)`, pulls the standard contact form `dz - x dy` of `ℝ³` back to
 the contact form `dz - λ = dz - p dq` of the one-jet space `J¹ℝ = T*ℝ × ℝ`: it is a strict
@@ -275,8 +260,12 @@ theorem mpullback_oneJetLineDiffeomorph_standardContactForm :
     SmoothForm.mpullback oneJetLineDiffeomorph oneJetLineDiffeomorph.contMDiff
         standardContactForm =
       (liouvilleForm 𝓘(ℝ) ℝ).contactization := by
-  rw [← mpullback_oneJetModelSpaceDiffeomorph_innerProductContactForm,
-    ← mpullback_swapFstSnd_standardContactForm, SmoothForm.mpullback_mpullback]
+  -- The swap `(a, b, c) ↦ (b, a, c)` pulls `dz - x dy` back to `dz - p dq`.
+  have hswap : SmoothForm.mpullback swapFstSnd (swapFstSnd.contDiff (n := ∞)).contMDiff
+      standardContactForm = innerProductContactForm ℝ :=
+    Subtype.ext (by rw [SmoothForm.coe_mpullback]; exact mpullback_standardContactForm_swap)
+  rw [← mpullback_oneJetModelSpaceDiffeomorph_innerProductContactForm, ← hswap,
+    SmoothForm.mpullback_mpullback]
   exact SmoothForm.mpullback_congr _ _ (by rw [oneJetLineDiffeomorph, Diffeomorph.coe_trans,
     ContinuousLinearEquiv.coe_toDiffeomorph]) _
 

@@ -27,7 +27,8 @@ whose canonical trivializations over the model space read a covector as itself.
 This is the cotangent analogue of Mathlib's `tangentBundleModelSpaceDiffeomorph`. It gives global
 coordinates `(q, p)` on `T*E`; it is the preferred chart of `T*E` at every covector
 (`TauCeti.CotangentBundle.coe_modelSpaceDiffeomorph_eq_extChartAt`), so its differential is the
-identity (`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph`), and the differential of the
+identity (`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph`,
+`TauCeti.CotangentBundle.mfderiv_modelSpaceDiffeomorph_apply`), and the differential of the
 projection `T*E → E` reads off the base component `δq` of a tangent vector `(δq, δp)`
 (`TauCeti.CotangentBundle.mfderiv_proj_modelSpace_apply`). For the line, reading a
 covector `p` through its value `p 1` gives the global coordinates `T*𝕜 ≃ 𝕜 × 𝕜`,
@@ -122,6 +123,16 @@ theorem mfderiv_modelSpaceDiffeomorph (z : CotangentBundle 𝓘(𝕜, E) E) :
   rw [coe_modelSpaceDiffeomorph_eq_extChartAt E z]
   exact mfderiv_extChartAt_self
 
+/-- The differential of `modelSpaceDiffeomorph` sends a tangent vector `(δq, δp)` of `T*E` at a
+covector to itself, read as a coordinate vector of `E × (E →L[𝕜] 𝕜)`. -/
+theorem mfderiv_modelSpaceDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜, E) E)
+    (w : TangentSpace (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z) :
+    mfderiv (𝓘(𝕜, E).prod 𝓘(𝕜, E →L[𝕜] 𝕜)) 𝓘(𝕜, E × (E →L[𝕜] 𝕜)) (modelSpaceDiffeomorph E) z w =
+      w := by
+  rw [mfderiv_modelSpaceDiffeomorph]
+  -- The identity of `E × (E →L[𝕜] 𝕜)`, which is both tangent spaces by definition.
+  rfl
+
 /-- Over the model space, the differential of the projection `T*E → E` reads off the base
 component `δq` of a tangent vector `(δq, δp)`. -/
 @[simp]
@@ -134,9 +145,7 @@ theorem mfderiv_proj_modelSpace_apply (z : CotangentBundle 𝓘(𝕜, E) E)
   have hd := (modelSpaceDiffeomorph E).mdifferentiable (by simp) z
   -- The projection is the first global coordinate, whose differential is the identity.
   rw [← mvfderiv_apply_eq_mfderiv_apply, hπ, hd.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mfderiv_modelSpaceDiffeomorph]
-  -- The identity of the tangent space, which is `E × (E →L[𝕜] 𝕜)` itself.
-  rfl
+    mfderiv_modelSpaceDiffeomorph_apply]
 
 variable (𝕜) in
 /-- The linear coordinates `(q, p) ↦ (q, p 1)` of `𝕜 × (𝕜 →L[𝕜] 𝕜)`. -/
