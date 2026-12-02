@@ -26,8 +26,7 @@ summands have the form `(g i x).toReal` for almost everywhere finite `ℝ≥0∞
 * `TauCeti.lintegral_ofReal_finsetSum_mul_toReal`: linear expansion of
   `∫⁻ x, ENNReal.ofReal (∑ i ∈ s, c i * (f i x).toReal) ∂μ` for almost everywhere finite
   `f i : α → ℝ≥0∞`.
-* `TauCeti.lintegral_mul_add_mul` and `TauCeti.lintegral_mul_add_mul_finsetSum`: linear expansion
-  of `∫⁻ x, c₁ * (f x + c₂ * g x) ∂μ` for finite `c₁, c₂ : ℝ≥0∞`, and of
+* `TauCeti.lintegral_mul_add_mul_finsetSum`: linear expansion of
   `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for arbitrary `c₁, c₂ : ℝ≥0∞`.
 -/
 
@@ -77,13 +76,6 @@ theorem lintegral_ofReal_finsetSum_mul_toReal {c : ι → ℝ} {f : ι → α �
     (fun _ _ ↦ .of_forall fun _ ↦ ENNReal.toReal_nonneg)]
   refine Finset.sum_congr rfl fun i hi ↦ congrArg (ENNReal.ofReal (c i) * ·) ?_
   exact lintegral_congr_ae ((hf_fin i hi).mono fun _ hx ↦ ENNReal.ofReal_toReal hx)
-
-/-- Linear expansion of `∫⁻ x, c₁ * (f x + c₂ * g x) ∂μ` for finite `c₁, c₂ : ℝ≥0∞` and almost
-everywhere measurable `f`. -/
-theorem lintegral_mul_add_mul {c₁ c₂ : ℝ≥0∞} (hc₁ : c₁ ≠ ∞) (hc₂ : c₂ ≠ ∞)
-    {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
-    ∫⁻ x, c₁ * (f x + c₂ * g x) ∂μ = c₁ * ((∫⁻ x, f x ∂μ) + c₂ * ∫⁻ x, g x ∂μ) := by
-  rw [lintegral_const_mul' _ _ hc₁, lintegral_add_left' hf, lintegral_const_mul' _ _ hc₂]
 
 /-- Linear expansion of `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for arbitrary
 `c₁, c₂ : ℝ≥0∞`, almost everywhere measurable `f`, and almost everywhere measurable `g i`. -/

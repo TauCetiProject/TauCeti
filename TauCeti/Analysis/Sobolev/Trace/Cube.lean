@@ -93,7 +93,8 @@ theorem lintegral_eNorm_sq_le_setLIntegral_mul_lintegral_eNorm_sq_add_lintegral 
         have hg_s : Measurable fun ω : Ω ↦ ‖g s ω‖ₑ ^ 2 := by
           have : Measurable fun ω : Ω ↦ g s ω := hg.comp measurable_prodMk_left
           fun_prop
-        exact lintegral_mul_add_mul ofReal_ne_top ofReal_ne_top hg_s.aemeasurable
+        rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left' hg_s.aemeasurable,
+          lintegral_const_mul' _ _ ofReal_ne_top]
 
 /-! ### Iterated pointwise `L²` inequality on a cube -/
 
