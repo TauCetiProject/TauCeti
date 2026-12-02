@@ -27,6 +27,10 @@ In a finite basis, `Derivation.tangentMatrixLieHom_adjointCoordinateBialgHom` id
 `GeneralLinear.tangentMatrixLieHom` of the adjoint coordinate morphism with the matrix of
 `LieAlgebra.ad`, using `Derivation.tangentMatrix_comp_coordinateBialgHom`.
 
+On the native counit-derivation Lie algebra, transport along `Derivation.cotangentDualLieEquiv`
+identifies the differential with `LieAlgebra.ad`
+(`TauCeti.differential_transport_adjointComodule_eq_ad`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §10.d, 10.18–10.23.
@@ -129,6 +133,21 @@ theorem differential_adjointComodule_cotangentLinearEquiv
   ext y
   rw [Derivation.differential_adjointComodule, ← Derivation.cotangentDualLieEquiv_apply,
     LieEquiv.symm_apply_apply, LieAlgebra.ad_apply]
+
+/-- When the augmentation cotangent space is finite projective, the differentiated adjoint
+comodule, transported along `Derivation.cotangentDualLieEquiv` to the native counit-derivation
+Lie algebra, is `LieAlgebra.ad` (Milne, *Algebraic Groups*, Theorem 10.23). -/
+@[simp]
+theorem differential_transport_adjointComodule_eq_ad :
+    @Comodule.differential R H _ _ _ _ _ _
+        (Comodule.Transport (C := H)
+          (Derivation.cotangentDualLieEquiv (R := R) (H := H)).toLinearEquiv) =
+      LieAlgebra.ad R (Derivation R H (Bialgebra.CounitAlgebra R H R)) := by
+  refine DFunLike.ext _ _ fun d ↦ LinearMap.ext fun x ↦ ?_
+  let e := Derivation.cotangentDualLieEquiv (R := R) (H := H)
+  rw [Comodule.differential_transport, Derivation.differential_adjointComodule]
+  simpa only [LinearEquiv.conj_apply_apply, LieAlgebra.ad_apply, LieEquiv.apply_symm_apply]
+    using DFunLike.congr_fun (LieAlgebra.conj_ad_apply e (e.symm d)) x
 
 /-- **The restricted adjoint representation differentiates to the bracket.** A tangent vector `d`
 of the closed subgroup cut out by `J` acts on `𝔤` by the bracket with its image in `𝔤` under the
