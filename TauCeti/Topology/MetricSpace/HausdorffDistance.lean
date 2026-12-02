@@ -50,6 +50,9 @@ point close to `A x` at a point `x ∈ K` where `d x` is small lies in `O`
 (`IsCompact.exists_pos_forall_mem_of_norm_le`). The proof bounds `‖d x‖ + infDist (A x) Oᶜ` below
 on `K`.
 
+On a compact set disjoint from a closed set `s`, the inverse extended distance
+`(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`).
+
 For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` has a point `z ∈ D`
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
 (`Isometry.exists_mem_dist_le_two_mul_dist_add`). This brings an approximation made in the ambient
@@ -232,6 +235,17 @@ theorem IsCompact.exists_pos_forall_mem_of_norm_le {X F Y : Type*} [TopologicalS
     (infDist_le_dist_of_mem (hyS : y ∈ S)).trans_eq (dist_comm _ _)
   linarith [hmK x hx]
 
+open Metric in
+/-- The inverse distance to a closed set is bounded on a compact set disjoint from it. -/
+theorem IsCompact.exists_forall_inv_infEDist_le {X : Type*} [PseudoEMetricSpace X] {L s : Set X}
+    (hL : IsCompact L) (hs : IsClosed s) (hLs : Disjoint L s) :
+    ∃ C : ℝ≥0, ∀ x ∈ L, (infEDist x s)⁻¹ ≤ C := by
+  obtain ⟨r, hr, hrL⟩ := exists_pos_forall_lt_edist hL hs hLs
+  refine ⟨r⁻¹, fun x hx ↦ ?_⟩
+  have hle : (r : ℝ≥0∞) ≤ infEDist x s := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
+  rw [ENNReal.coe_inv hr.ne']
+  exact ENNReal.inv_le_inv.2 hle
+
 /-- For an isometry `ι : Z → E` of a nonempty space, a dense set `D ⊆ Z`, every `y : E` and every
 `r > 0`, there is `z ∈ D` with `dist s z ≤ 2 * dist (ι s) y + r` for every `s : Z`. -/
 theorem Isometry.exists_mem_dist_le_two_mul_dist_add {Z E : Type*} [PseudoMetricSpace Z]
@@ -249,3 +263,16 @@ theorem Isometry.exists_mem_dist_le_two_mul_dist_add {Z E : Type*} [PseudoMetric
     rw [dist_comm]
     exact Metric.infDist_le_dist_of_mem (mem_range_self s)
   linarith
+
+open Metric Set in
+/-- The extended distance of a real point from a lower half-line is its positive excess
+above the endpoint. -/
+@[simp] theorem Real.infEDist_Iic (c x : ℝ) :
+    infEDist x (Iic c) = ENNReal.ofReal (x - c) := by
+  by_cases h : x ≤ c
+  · rw [infEDist_zero_of_mem h, ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h)]
+  refine le_antisymm ?_ (le_infEDist.mpr fun y hy ↦ ?_)
+  · simpa [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (le_of_not_ge h))]
+      using infEDist_le_edist_of_mem (x := x) (mem_Iic.mpr (le_refl c))
+  · rw [edist_dist, Real.dist_eq]
+    exact ENNReal.ofReal_le_ofReal ((sub_le_sub_left hy x).trans (le_abs_self _))

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.Group.Generation
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 public import TauCeti.Topology.Algebra.Group.Profinite.EmbeddingProblem.Basic

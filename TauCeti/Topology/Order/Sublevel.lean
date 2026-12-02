@@ -80,6 +80,14 @@ of their inclusions into `X`. Along levels tending to infinity the sublevels cov
 (`TauCeti.iUnion_sublevel_eq_univ_of_tendsto`), and for continuous `f` the topology of `X` is
 coherent with them (`TauCeti.isCoherentWith_range_sublevel_of_tendsto`).
 
+A continuous map `g : X → X'` with `f' ∘ g ≤ f`, such as a homeomorphism with `f = f' ∘ g`,
+carries sublevels into sublevels, so it induces maps of sublevel pairs
+`TauCeti.sublevelPairMap g : ({f ≤ b}, {f ≤ a}) ⟶ ({f' ≤ b}, {f' ≤ a})`. These are functorial
+(`TauCeti.sublevelPairMap_id`, `TauCeti.sublevelPairMap_comp`) and commute with the inclusions of
+sublevel pairs (`TauCeti.ofInclusionMap_sublevel_comp_sublevelPairMap`). So a homeomorphism
+`σ : X ≃ₜ X'` induces an isomorphism of sublevel pairs
+`({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})` (`TauCeti.sublevelPairIsoOfHomeomorph`).
+
 If the motion is a flow along whose lines `f` never increases, then its time-`(b - a)` map carries
 `{f ≤ b}` exactly onto `{f ≤ a}` (`Flow.apply_le_iff_of_apply_eq_sub`), and, when `f`
 strictly decreases along flow lines starting on the level `a`, the level `f⁻¹(b)` exactly onto
@@ -403,6 +411,89 @@ theorem bandPairInclusion_fst {X : Type*} [TopologicalSpace X] {β : Type*} [Pre
       TopCat.ofHom (ContinuousMap.inclusion fun _ hx ↦ (hx : f _ ∈ Icc a b).2) := by
   ext x
   exact TopPair.ofInclusionMap_fst_apply _ _ x
+
+section SublevelPairMap
+
+open CategoryTheory
+
+variable {X X' : Type u} [TopologicalSpace X] [TopologicalSpace X'] {β : Type*} [Preorder β]
+  {f : X → β} {f' : X' → β}
+
+/-- The map of sublevel pairs `({f ≤ b}, {f ≤ a}) ⟶ ({f' ≤ b}, {f' ≤ a})` induced by a continuous
+map `g : X → X'` which does not raise values, `f' (g x) ≤ f x`. For instance a homeomorphism
+`σ : X ≃ₜ X'` induces it for `f = f' ∘ σ`. -/
+def sublevelPairMap (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) {a b : β} (hab : a ≤ b) :
+    sublevelPair f hab ⟶ sublevelPair f' hab :=
+  have hmaps : MapsTo g {x | f x ≤ b} {y | f' y ≤ b} := fun x hx ↦ (hg x).trans hx
+  TopPair.ofInclusionMap _ _ ⟨hmaps.restrict, g.continuous.restrict hmaps⟩
+    fun x hx ↦ (hg x).trans hx
+
+@[simp]
+theorem coe_sublevelPairMap_fst_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) {a b : β}
+    (hab : a ≤ b) (x : (sublevelPair f hab).fst) :
+    (TopPair.Hom.fst (sublevelPairMap g hg hab) x).val = g x.val :=
+  congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
+
+@[simp]
+theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) {a b : β}
+    (hab : a ≤ b) (x : (sublevelPair f hab).snd) :
+    (TopPair.Hom.snd (sublevelPairMap g hg hab) x).val = g x.val :=
+  TopPair.ofInclusionMap_snd_apply _ _ x
+
+/-- The identity induces the identity of each sublevel pair. -/
+@[simp]
+theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
+    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
+  -- The restriction of `id` to `{f ≤ b}`, `fun x ↦ ⟨x.val, _⟩`, is `ContinuousMap.id` up to
+  -- structure eta for subtypes, so this is `TopPair.ofInclusionMap_id`.
+  TopPair.ofInclusionMap_id
+
+/-- A composite of maps which do not raise values induces the composite of the maps of sublevel
+pairs. -/
+@[reassoc]
+theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' → β}
+    (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) (g' : C(X', X'')) (hg' : ∀ x, f'' (g' x) ≤ f' x)
+    {a b : β} (hab : a ≤ b) :
+    sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
+      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab := by
+  -- The restriction of `g'.comp g` is not syntactically a composite of restrictions, so
+  -- `TopPair.ofInclusionMap_comp` does not rewrite here; compare the maps of ambient spaces.
+  refine TopPair.hom_ext_of_fst _ ?_
+  ext x
+  apply Subtype.ext
+  simp
+
+/-- The isomorphism of sublevel pairs `({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})`
+induced by a homeomorphism `σ : X ≃ₜ X'`, with inverse induced by `σ.symm`. -/
+@[expose, simps]
+def sublevelPairIsoOfHomeomorph (σ : X ≃ₜ X') (f' : X' → β) {a b : β} (hab : a ≤ b) :
+    sublevelPair (f' ∘ σ) hab ≅ sublevelPair f' hab where
+  hom := sublevelPairMap (σ : C(X, X')) (fun _ ↦ le_rfl) hab
+  inv := sublevelPairMap (σ.symm : C(X', X)) (fun _ ↦ by simp) hab
+  hom_inv_id := by
+    rw [← sublevelPairMap_comp, ← sublevelPairMap_id]
+    congr 1
+    exact σ.symm_comp_toContinuousMap
+  inv_hom_id := by
+    rw [← sublevelPairMap_comp, ← sublevelPairMap_id]
+    congr 1
+    exact σ.toContinuousMap_comp_symm
+
+/-- The inclusions `({f ≤ b₁}, {f ≤ a₁}) ⟶ ({f ≤ b₂}, {f ≤ a₂})` of sublevel pairs, for `a₁ ≤ a₂`
+and `b₁ ≤ b₂`, commute with the maps of sublevel pairs induced by a continuous map `g` with
+`f' ∘ g ≤ f`. -/
+@[reassoc]
+theorem ofInclusionMap_sublevel_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x)
+    {a₁ b₁ a₂ b₂ : β} (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
+    TopPair.ofInclusionMap (X := TopCat.of X) (Y := TopCat.of X) (sublevel_mono f h₁)
+        (sublevel_mono f h₂) (ContinuousMap.inclusion (sublevel_mono f hb))
+        (fun _ hx ↦ sublevel_mono f ha hx) ≫ sublevelPairMap g hg h₂ =
+      sublevelPairMap g hg h₁ ≫ TopPair.ofInclusionMap (X := TopCat.of X') (Y := TopCat.of X')
+        (sublevel_mono f' h₁) (sublevel_mono f' h₂) (ContinuousMap.inclusion (sublevel_mono f' hb))
+        (fun _ hx ↦ sublevel_mono f' ha hx) :=
+  TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
+
+end SublevelPairMap
 
 section Neg
 

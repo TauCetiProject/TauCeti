@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 public import TauCeti.Analysis.Sobolev.Cylinder.Density
-public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Basic
+public import TauCeti.Analysis.Sobolev.Strip.Glued
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -24,7 +24,7 @@ range of `D` makes the stabilized operator `(ξ, σ) ↦ D ξ + σ` onto, withou
 since `S` meets the range of `D` only in `0`, that kernel is `ker D × {0}`
 (`ContinuousLinearMap.ker_coprod_of_disjoint_range`). This is how the linear gluing of
 Cauchy–Riemann and Floer operators handles pieces with cokernel: the stabilized gluing theorem
-`TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`
+`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`
 needs stabilizers whose sections vanish near the ends that are glued, and bounded linear right
 inverses of the stabilized pieces.
 
@@ -69,7 +69,9 @@ vanish for `|s|` large (`TauCeti.CylinderSobolev.testSection`), whose `L²` clas
   chosen inside any dense subspace of the target
   (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_range_of_dense`), and its finitely
   many generators are supported in a common compact piece. Then `(ξ, σ) ↦ D ξ + σ` is onto,
-  with kernel `ker D × {0}`.
+  with kernel `ker D × {0}`. Two Fredholm operators have such stabilizers supported in one common
+  compact piece, with bounded linear right inverses of the stabilized operators
+  (`TauCeti.CylinderSobolev.exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod`).
 * For two Fredholm first-order operators `D₁` and `D₂` on the cylinder with matching ends, such
   smooth stabilizers, supported in a common compact piece, stabilize every glued operator `D_R`
   with a long neck, with right inverses of `D_R ⊕ j_R` bounded independently of `R`
@@ -337,6 +339,31 @@ theorem exists_le_smoothSectionLp_isTopCompl_range {X : Type*} [AddCommGroup X] 
     smoothSectionLp_mono.directed_le.directedOn_range (by rwa [sSup_range])
   exact ⟨T, S, hT, hSfin, hS, hsurj, hker⟩
 
+/-- **Smooth stabilizers of two Fredholm operators with a common support.** For Fredholm operators
+`D₁` and `D₂` with values in `L²(ℝ × S¹, W)` there are a compact piece `[-T, T] × (0, 1)` of the
+cylinder and finite-dimensional spaces `S₁` and `S₂` of smooth sections supported in it,
+topological complements of the ranges of `D₁` and `D₂`, such that the stabilized operators
+`(ξ, σ) ↦ Dᵢ ξ + σ` have bounded linear right inverses. -/
+theorem exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod {E₁ E₂ : Type*}
+    [AddCommGroup E₁] [Module ℝ E₁] [TopologicalSpace E₁] [IsTopologicalAddGroup E₁]
+    [AddCommGroup E₂] [Module ℝ E₂] [TopologicalSpace E₂] [IsTopologicalAddGroup E₂]
+    {D₁ : E₁ →L[ℝ] Lp W 2 stripMeasure} {D₂ : E₂ →L[ℝ] Lp W 2 stripMeasure}
+    (hD₁ : D₁.IsFredholm) (hD₂ : D₂.IsFredholm) :
+    ∃ T, ∃ S₁ S₂ : Submodule ℝ (Lp W 2 stripMeasure),
+      S₁ ≤ smoothSectionLp W T ∧ S₂ ≤ smoothSectionLp W T ∧
+      FiniteDimensional ℝ S₁ ∧ FiniteDimensional ℝ S₂ ∧
+      IsTopCompl D₁.range S₁ ∧ IsTopCompl D₂.range S₂ ∧
+      (∃ Q₁ : Lp W 2 stripMeasure →L[ℝ] E₁ × S₁,
+        (D₁.coprod S₁.subtypeL).comp Q₁ = ContinuousLinearMap.id ℝ _) ∧
+      ∃ Q₂ : Lp W 2 stripMeasure →L[ℝ] E₂ × S₂,
+        (D₂.coprod S₂.subtypeL).comp Q₂ = ContinuousLinearMap.id ℝ _ := by
+  obtain ⟨T₁, S₁, hS₁T, hS₁fin, hS₁, hsurj₁, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₁
+  obtain ⟨T₂, S₂, hS₂T, hS₂fin, hS₂, hsurj₂, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₂
+  exact ⟨max T₁ T₂, S₁, S₂, hS₁T.trans (smoothSectionLp_mono (le_max_left T₁ T₂)),
+    hS₂T.trans (smoothSectionLp_mono (le_max_right T₁ T₂)), hS₁fin, hS₂fin, hS₁, hS₂,
+    ⟨_, ContinuousLinearMap.ext (hD₁.hasRightInverse_coprod hsurj₁).rightInverse_rightInverse⟩,
+    ⟨_, ContinuousLinearMap.ext (hD₂.hasRightInverse_coprod hsurj₂).rightInverse_rightInverse⟩⟩
+
 end TauCeti.CylinderSobolev
 
 namespace ContinuousLinearMap
@@ -375,7 +402,7 @@ cylinder with essentially bounded coefficient fields `M₁` and `M₂` whose end
 `W^{1,2}` to `L²`. There are stabilizers `S₁` and `S₂` made of `L²` classes of test sections,
 topological complements of the ranges of `D₁` and `D₂`, such that for every sufficiently long neck
 the glued operator `D_R`, stabilized by the translates `j_R` of `S₁` and `S₂` to the two ends of
-the neck (`TauCeti.CylinderSobolev.gluedStabilizer`), has a bounded linear right inverse of norm at
+the neck (`TauCeti.StripSobolev.gluedStabilizer`), has a bounded linear right inverse of norm at
 most a constant `C` independent of `R`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm
     {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W} {M : ℝ → V × V × V →L[ℝ] W}
@@ -410,7 +437,7 @@ cylinder, complementing the ranges of `D₁` and `D₂`, and a constant `C`, suc
 sufficiently long neck `R` the glued operator `D_R` of
 `TauCeti.gluedCoeff (Function.curry M₁) (Function.curry M₂) R`, stabilized by the translates
 `j_R (σ₁, σ₂) = σ₁(· + R, ·) + σ₂(· - R, ·)`
-(`TauCeti.CylinderSobolev.gluedStabilizer`), has a bounded right inverse of norm at most `C`. -/
+(`TauCeti.StripSobolev.gluedStabilizer`), has a bounded right inverse of norm at most `C`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm_smooth
     {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W} {M : ℝ → V × V × V →L[ℝ] W}
     (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
@@ -429,21 +456,13 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_is
             (H1 V).subtypeL).coprod (gluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
             ContinuousLinearMap.id ℝ _ ∧
           ‖Q‖ ≤ C := by
-  obtain ⟨T₁, S₁, hS₁T, hS₁fin, hS₁, hsurj₁, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₁
-  obtain ⟨T₂, S₂, hS₂T, hS₂fin, hS₂, hsurj₂, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₂
-  -- Both stabilizers are supported in `[-T, T] × (0, 1)` for `T = max T₁ T₂`.
-  set T := max T₁ T₂
-  have hS₁T' := hS₁T.trans (smoothSectionLp_mono (le_max_left T₁ T₂))
-  have hS₂T' := hS₂T.trans (smoothSectionLp_mono (le_max_right T₁ T₂))
-  have hQ₁ := hD₁.hasRightInverse_coprod hsurj₁
-  have hQ₂ := hD₂.hasRightInverse_coprod hsurj₂
+  obtain ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, hS₁, hS₂, ⟨Q₁, hQ₁⟩, Q₂, hQ₂⟩ :=
+    exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod hD₁ hD₂
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
-    h₁ h₂ (ι₁ := S₁.subtypeL) (ι₂ := S₂.subtypeL) (T := T)
-    (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T' hη)) le_rfl)
-    (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T' hη))
-      le_rfl)
-    (ContinuousLinearMap.ext hQ₁.rightInverse_rightInverse)
-    (ContinuousLinearMap.ext hQ₂.rightInverse_rightInverse)
-  exact ⟨T, S₁, S₂, hS₁T', hS₂T', hS₁fin, hS₂fin, hS₁, hS₂, _, R₀, hR₀⟩
+    h₁ h₂ (T := T)
+    (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl)
+    (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη))
+      le_rfl) hQ₁ hQ₂
+  exact ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, hS₁, hS₂, _, R₀, hR₀⟩
 
 end TauCeti.CylinderSobolev

@@ -70,6 +70,8 @@ the dimension.
 * `Matrix.charpolyRev_mul_comm`: `det (1 - X A B) = det (1 - X B A)` for rectangular matrices `A`
   and `B` of transposed shapes. Unlike `Matrix.charpoly_mul_comm'`, no power of `X` corrects for
   the different sizes of `A B` and `B A`.
+* `Matrix.charpolyRev_units_conj`, `Matrix.charpolyRev_units_conj'`: conjugation by an invertible
+  matrix preserves `det (1 - X A)`.
 
 ## References
 
@@ -315,6 +317,19 @@ theorem charpolyRev_mul_comm (A : Matrix ι κ R) (B : Matrix κ ι R) :
     (A * B).charpolyRev = (B * A).charpolyRev := by
   rw [charpolyRev, charpolyRev, Matrix.map_mul, Matrix.map_mul, ← smul_mul,
     det_one_sub_mul_comm, Matrix.mul_smul]
+
+/-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
+theorem charpolyRev_units_conj (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val * N * M.val⁻¹).charpolyRev = N.charpolyRev := by
+  rw [charpolyRev_mul_comm, ← mul_assoc]
+  simp
+
+/-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
+theorem charpolyRev_units_conj' (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
+    (M.val⁻¹ * N * M.val).charpolyRev = N.charpolyRev := by
+  simpa using charpolyRev_units_conj M⁻¹ N
 
 /-- **Block-triangular multiplicativity.** `det (1 - X A)` of a block upper-triangular matrix is the
 product over its diagonal blocks. -/

@@ -50,6 +50,12 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 abbrev bassDiagram : ℕ ⥤ ModCat.{v} C :=
   Functor.ofSequence f ⋙ yoneda C
 
+/-- The transition from a stage of the Bass diagram to its successor is the map of representable
+modules induced by the arrow of the sequence. -/
+theorem bassDiagram_map_homOfLE_succ (i : ℕ) :
+    (bassDiagram c f).map (homOfLE (Nat.le_succ i)) = (yoneda C).map (f i) := by
+  simp [Functor.ofSequence_map_homOfLE_succ]
+
 /-- The Bass module of a sequence is the colimit of its sequence of representable modules. -/
 noncomputable abbrev bassModule : ModCat.{v} C :=
   colimit (bassDiagram c f)
@@ -182,6 +188,11 @@ theorem shortExact_bassTelescope : (bassTelescope c f).ShortExact := by
   have : PreservesColimitsOfShape (Discrete ℕ) ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
   exact shortExact_map_bassTelescope c f ((U ⋙ E) ⋙ A)
 
+attribute [local instance] Cardinal.fact_isRegular_aleph0
+
+private local instance : IsCardinalFiltered ℕ Cardinal.aleph0.{v} :=
+  (isCardinalFiltered_aleph0_iff ℕ).2 inferInstance
+
 /-- A colimit leg of the Bass diagram vanishes exactly when some transition out of its stage
 vanishes in the original sequence. -/
 theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
@@ -190,9 +201,9 @@ theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
   let F := bassDiagram c f
   constructor
   · intro hi
-    obtain ⟨j, g, hg⟩ := exists_comp_map_eq_of_comp_colimit_ι_eq
-      (F := F) (a := 𝟙 ((yoneda C).obj (c i))) (b := 0)
-      (by simpa only [id_comp, zero_comp] using hi)
+    obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
+      (colimit.isColimit F) (i := i) (𝟙 ((yoneda C).obj (c i))) 0 (by
+        simpa only [colimit.cocone_ι, id_comp, zero_comp] using hi)
     refine ⟨j, leOfHom g, (yoneda C).map_injective ?_⟩
     have hg' : F.map g = 0 := by simpa only [id_comp, zero_comp] using hg
     rw [Subsingleton.elim (homOfLE (leOfHom g)) g]
@@ -252,7 +263,8 @@ theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
       F.map (homOfLE hij) ≫ colimit.ι F j := by
     rw [colimit.w]
     simpa only [Category.assoc] using hp
-  obtain ⟨l, g, hg⟩ := exists_comp_map_eq_of_comp_colimit_ι_eq he
+  obtain ⟨l, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
+    (colimit.isColimit F) (X := (yoneda C).obj (c i)) _ _ he
   have hjl := leOfHom g
   refine ⟨l, hij.trans hjl, fun k hlk ↦ ?_⟩
   obtain ⟨t, ht⟩ := (yoneda C).map_surjective (colimit.ι F k ≫ s ≫ p ≫ F.map g)

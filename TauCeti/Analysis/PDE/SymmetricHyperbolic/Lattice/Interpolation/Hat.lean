@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hat
+public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Order.Interval.Finset.Basic
+import Mathlib.Topology.Algebra.Monoid.Defs
+import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Abs
+
+/-!
+# The hat-function representation and continuity of multilinear interpolation
+
+The multilinear interpolant `interp h v` of a lattice function is a tensor product of
+one-dimensional hat functions `φ t = max 0 (1 − |t|)` (`hatFunction`):
+
+    interp h v x = Σ_k (Π_i φ (xᵢ/h − kᵢ)) • v k,
+
+where the sum may run over any finite set of lattice points containing the vertices `j + 1_s`
+of the cell of `x` (`interp_eq_sum_hatFunction`): the other terms vanish, and on the vertex
+`j + 1_s` the product of hats is the weight `Π_{i ∈ s} θᵢ Π_{i ∉ s} (1 − θᵢ)`.
+
+Near a point `x₀`, the vertices of the cells of nearby points lie in a fixed finite box, so
+the interpolant agrees near `x₀` with a finite sum of continuous functions. Hence `interp h v`
+is continuous (`continuous_interp`): the formulas on neighbouring cells agree on
+their common faces.
+-/
+
+public section
+
+namespace TauCeti.SymmetricHyperbolic.LatticeGrid
+
+variable {n : ℕ}
+
+/-- The product of hat functions at the vertex `j + 1_s` of the cell of `x` is the interpolation
+weight of `s`. -/
+theorem prod_hatFunction_interpIndex_add (h : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (s : Finset (Fin n)) :
+    ∏ i, hatFunction (x i / h - (interpIndex h x + latticeIndicator s) i) =
+      interpWeight (interpFrac h x) s := by
+  classical
+  have hθ (i : Fin n) : x i / h - interpIndex h x i = interpFrac h x i :=
+    sub_eq_of_eq_add' (interpIndex_add_interpFrac h x i).symm
+  have h0 := interpFrac_nonneg h x
+  have h1 := fun i ↦ (interpFrac_lt_one h x i).le
+  have hfac (i : Fin n) :
+      hatFunction (x i / h - (interpIndex h x + latticeIndicator s) i) =
+        if i ∈ s then interpFrac h x i else 1 - interpFrac h x i := by
+    simp only [Pi.add_apply, latticeIndicator_apply, Int.cast_add]
+    split_ifs
+    · rw [Int.cast_one, ← sub_sub, hθ, hatFunction_sub_one (h0 i) (h1 i)]
+    · rw [Int.cast_zero, add_zero, hθ, hatFunction_of_mem_Icc (h0 i) (h1 i)]
+  rw [Finset.prod_congr rfl fun i _ ↦ hfac i, Finset.prod_ite, interpWeight_def]
+  congr 2
+  · ext i
+    simp
+  · ext i
+    simp
+
+/-- The product of hat functions vanishes at lattice points that are not vertices of the cell of
+`x`. -/
+theorem prod_hatFunction_eq_zero (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) {k : Fin n → ℤ}
+    (hk : ∀ s, interpIndex h x + latticeIndicator s ≠ k) :
+    ∏ i, hatFunction (x i / h - k i) = 0 := by
+  classical
+  obtain ⟨i, hi⟩ : ∃ i, k i ≠ interpIndex h x i ∧ k i ≠ interpIndex h x i + 1 := by
+    by_contra! hall
+    refine hk {i | k i ≠ interpIndex h x i} (funext fun i ↦ ?_)
+    by_cases hki : k i = interpIndex h x i
+    · simp [hki]
+    · simp [hall i hki]
+  have hθ := interpIndex_add_interpFrac h x i
+  have h0 := interpFrac_nonneg h x i
+  have h1 := interpFrac_lt_one h x i
+  exact Finset.prod_eq_zero (Finset.mem_univ i)
+    (hatFunction_sub_intCast_eq_zero (by linarith) (by linarith) hi.1 hi.2)
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- **Hat-function representation.** The interpolant is
+`interp h v x = Σ_{k ∈ K} (Π_i φ (xᵢ/h − kᵢ)) • v k` for every finite set `K` of lattice points
+containing the vertices `j + 1_s` of the cell of `x`. -/
+theorem interp_eq_sum_hatFunction (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n))
+    {K : Finset (Fin n → ℤ)} (hK : ∀ s, interpIndex h x + latticeIndicator s ∈ K) :
+    interp h v x = ∑ k ∈ K, (∏ i, hatFunction (x i / h - k i)) • v k := by
+  classical
+  have hinj : Set.InjOn (fun s : Finset (Fin n) ↦ interpIndex h x + latticeIndicator s)
+      (Finset.univ : Finset (Finset (Fin n))) :=
+    ((add_right_injective _).comp latticeIndicator_injective).injOn
+  rw [interp_def, ← Finset.sum_subset (s₁ := Finset.univ.image
+      fun s : Finset (Fin n) ↦ interpIndex h x + latticeIndicator s),
+    Finset.sum_image hinj]
+  · exact Finset.sum_congr rfl fun s _ ↦ by rw [prod_hatFunction_interpIndex_add]
+  · intro k hk
+    obtain ⟨s, -, rfl⟩ := Finset.mem_image.1 hk
+    exact hK s
+  · intro k _ hk
+    rw [prod_hatFunction_eq_zero h x fun s hs ↦ hk (Finset.mem_image.2 ⟨s, by simp, hs⟩),
+      zero_smul]
+
+/-- **Continuity of the interpolant.** The multilinear interpolant of any lattice function is
+continuous. -/
+theorem continuous_interp [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
+    (h : ℝ) (v : (Fin n → ℤ) → E) : Continuous (interp h v) := by
+  classical
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+  set K : Finset (Fin n → ℤ) := Fintype.piFinset fun i ↦
+    Finset.Icc (interpIndex h x₀ i - 1) (interpIndex h x₀ i + 2)
+  have hnear : ∀ᶠ x in nhds x₀, ∀ i, |x i / h - x₀ i / h| < 1 := by
+    refine Filter.eventually_all.2 fun i ↦ ?_
+    have hc : Continuous fun x : EuclideanSpace ℝ (Fin n) ↦ x i / h - x₀ i / h := by fun_prop
+    exact hc.continuousAt.eventually (isOpen_lt continuous_abs continuous_const |>.mem_nhds
+      (by simp))
+  have heq : interp h v =ᶠ[nhds x₀] fun x ↦ ∑ k ∈ K, (∏ i, hatFunction (x i / h - k i)) • v k := by
+    filter_upwards [hnear] with x hx
+    refine interp_eq_sum_hatFunction h v x fun s ↦ Fintype.mem_piFinset.2 fun i ↦ ?_
+    have hj := abs_le.1 (Int.abs_floor_sub_floor_le_one (hx i).le)
+    have hind := latticeIndicator_apply_eq_zero_or_eq_one s i
+    rw [Finset.mem_Icc, Pi.add_apply, interpIndex_apply, interpIndex_apply]
+    omega
+  refine ContinuousAt.congr ?_ heq.symm
+  exact (continuous_finsetSum _ fun k _ ↦ (continuous_finsetProd _ fun i _ ↦
+    continuous_hatFunction.comp (by fun_prop)).smul continuous_const).continuousAt
+
+end TauCeti.SymmetricHyperbolic.LatticeGrid
