@@ -79,8 +79,7 @@ theorem externalTensorMap_tmul (f : M ⟶ M') (g : N ⟶ N') (m : M) (n : N) :
 theorem externalTensorMap_id (M : FGComoduleCat.{u, v, x} R B)
     (N : FGComoduleCat.{u, w, x} R C) :
     externalTensorMap (𝟙 M) (𝟙 N) = 𝟙 (externalTensor R B C M N) := by
-  apply ObjectProperty.hom_ext
-  apply Comodule.Hom.toLinearMap_injective
+  apply hom_ext_toLinearMap
   simp
 
 /-- The external tensor product preserves composition in both variables. -/
@@ -88,8 +87,7 @@ theorem externalTensorMap_id (M : FGComoduleCat.{u, v, x} R B)
 theorem externalTensorMap_comp (f : M ⟶ M') (f' : M' ⟶ M'')
     (g : N ⟶ N') (g' : N' ⟶ N'') :
     externalTensorMap (f ≫ f') (g ≫ g') = externalTensorMap f g ≫ externalTensorMap f' g' := by
-  apply ObjectProperty.hom_ext
-  apply Comodule.Hom.toLinearMap_injective
+  apply hom_ext_toLinearMap
   simp [TensorProduct.map_comp]
 
 variable (R B C)
