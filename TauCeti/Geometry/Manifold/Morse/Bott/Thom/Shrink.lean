@@ -63,13 +63,14 @@ characteristic maps of normal forms `Θ j` of size `ε` decompose the homology a
 those of every size `ε' ≤ ε`, provided the bands `f⁻¹[c - ε, c - ε']` and `f⁻¹[c + ε', c + ε]` are
 compact and free of critical points
 (`isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_le`, in the namespace
-`TauCeti.SmoothEmbedding`), since the rescalings `φ j` and the inclusions `j` and `k` are then
-isomorphisms on homology. The resulting identifications
+`TauCeti.SmoothEmbedding`), since the rescalings `φ j` and the inclusions of
+`({f ≤ c + ε'}, {f ≤ c - ε'})` and `({f ≤ c + ε}, {f ≤ c - ε})` into
+`({f ≤ c + ε}, {f ≤ c - ε'})` are then isomorphisms on homology. The resulting identifications
 `H_d({f ≤ c + ε}, {f ≤ c - ε}; K) ≅ ⨁_{|κ j| ≤ d} H_{d - |κ j|}(S j; o(ν⁻ j) ⊗ K)`, for the negative
 normal bundles `ν⁻ j` of ranks `|κ j|`
 (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs`, in the namespace
-`TauCeti.VectorBundleOrientationCover`), and the same for `ε'`, agree after the inclusions `j` and
-`k`, piece by piece through the Thom-pair readings above. Across the regular bands they therefore
+`TauCeti.VectorBundleOrientationCover`), and the same for `ε'`, agree after these two inclusions,
+piece by piece through the Thom-pair readings above. Across the regular bands they therefore
 differ exactly by the identification of `H_d({f ≤ c + ε}, {f ≤ c - ε}; K)` with
 `H_d({f ≤ c + ε'}, {f ≤ c - ε'}; K)` that cuts off the regular collars
 (`TauCeti.singularHomologySublevelPairIsoOfCollars`). So Bott's twisted description of the
@@ -96,7 +97,8 @@ In the namespace `TauCeti.SmoothEmbedding`, for finitely many critical submanifo
 * `isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_le`: if the
   characteristic maps of size `ε` decompose the homology across the level, so do those of any
   smaller size across regular bands.
-* The twisted descriptions through the two sizes agree after the inclusions `j` and `k`:
+* The twisted descriptions through the two sizes agree after the inclusions of sublevel pairs
+  into `({f ≤ c + ε}, {f ≤ c - ε'})`:
 `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp_of_le`.
 * `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_eq_comp`: across regular
   bands, the twisted description through size `ε` is the one through size `ε'` after cutting off
@@ -847,7 +849,7 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
   let χ' (j : ι) := (h j).negativeDiscCharacteristicMap hn (g j) (F'' j) hε'
     ((hΘc j).mono ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε'))
     fun x hx ↦ hΘf j x ((h j).negativeDiscBundle_mono hn (P j) (g j) hεε' hx)
-  -- The inclusions `j` of `({f ≤ c + ε'}, {f ≤ c - ε'})` and `k` of `({f ≤ c + ε}, {f ≤ c - ε})`
+  -- The inclusions `jm` of `({f ≤ c + ε'}, {f ≤ c - ε'})` and `km` of `({f ≤ c + ε}, {f ≤ c - ε})`
   -- into `({f ≤ c + ε}, {f ≤ c - ε'})` are isomorphisms on homology across the regular bands.
   let jm := sublevelPairInclusion f (by linarith : c - ε' ≤ c + ε') (by linarith : c - ε' ≤ c + ε)
     le_rfl (by linarith : c + ε' ≤ c + ε)
@@ -868,7 +870,7 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
   have (j : ι) : IsIso (φ j) := (h j).isIso_negativeNormalGaugeRescale (hdim j) hε' _
   have : IsIso (biproduct.map fun j ↦ TopPair.singularHomologyMap (φ j) R d) :=
     (biproduct.mapIso fun j ↦ TopPair.singularHomologyMapIso R (asIso (φ j)) d).isIso_hom
-  -- Piece by piece, `(χ_ε' j)_* ≫ j_* = (φ j)_* ≫ (χ_ε j)_* ≫ k_*`.
+  -- Piece by piece, `(χ_ε' j)_* ≫ jm_* = (φ j)_* ≫ (χ_ε j)_* ≫ km_*`.
   have hsq : (biproduct.desc fun j ↦ TopPair.singularHomologyMap (χ' j) R d) ≫
         TopPair.singularHomologyMap jm R d =
       biproduct.map (fun j ↦ TopPair.singularHomologyMap (φ j) R d) ≫

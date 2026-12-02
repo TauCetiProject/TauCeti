@@ -537,7 +537,7 @@ theorem isIso_singularHomologyMap_sublevelPairInclusion_of_mfderiv_ne_zero
   -- The inclusion is the map `(A, B) ⟶ (X, B)` of the triple `({f ≤ b}, {f ≤ t}, {f ≤ s})`.
   have e : sublevelPairInclusion f hst (hst.trans htb) le_rfl htb = TopTriple.innerToTotal.app T :=
     TopPair.hom_ext_of_fst _ (by
-      rw [TopPair.ofInclusionMap_fst, TopTriple.innerToTotal_app_fst,
+      rw [sublevelPairInclusion_fst, TopTriple.innerToTotal_app_fst,
         TopTriple.of_outerMap (hi := .inclusion (sublevel_mono f hst))
           (hj := .inclusion (sublevel_mono f htb))])
   have h := isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf htb hcompact hreg R
@@ -563,20 +563,21 @@ lemma singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_subl
   -- `({f ≤ b}, {f ≤ a})`, which is an isomorphism on homology.
   have := isIso_singularHomologyMap_sublevelPairInclusion_of_mfderiv_ne_zero hf
     (has.trans hst) htb hcompact₂ hreg₂ R n
+  -- On `({f ≤ t}, {f ≤ a})`, the identification is induced by the inclusion into
+  -- `({f ≤ t}, {f ≤ s})`: the naturality lemma for `K = {f ≤ t}` and `L = {f ≤ a}`, whose maps
+  -- of pairs are these inclusions of sublevel pairs by definition.
+  have h : TopPair.singularHomologyMap
+        (sublevelPairInclusion f (has.trans hst) (has.trans (hst.trans htb)) le_rfl htb) R n ≫
+      (singularHomologySublevelPairIsoOfCollars hf has hst htb hcompact₁ hcompact₂ hreg₁ hreg₂
+        R n).hom =
+      TopPair.singularHomologyMap (sublevelPairInclusion f (has.trans hst) hst has le_rfl) R n :=
+    singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom hf has hst htb
+      hcompact₁ hcompact₂ hreg₁ hreg₂ (sublevel_mono f (has.trans hst)) subset_rfl subset_rfl R n
   refine (cancel_epi (TopPair.singularHomologyMap
     (sublevelPairInclusion f (has.trans hst) (has.trans (hst.trans htb)) le_rfl htb) R n)).1 ?_
-  rw [singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom_assoc hf has hst htb
-      hcompact₁ hcompact₂ hreg₁ hreg₂ (sublevel_mono f (has.trans hst)) subset_rfl subset_rfl,
-    ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
-  congr 1
-  -- Both composites send a point of `{f ≤ t}` to itself, as a point of `{f ≤ b}`.
-  refine TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ ?_)
-  simp only [sublevelPairInclusion, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
-  refine (TopPair.ofInclusionMap_fst_apply _ _ _).trans
-    (Eq.trans ?_ (TopPair.ofInclusionMap_fst_apply _ _ _).symm)
-  exact Subtype.ext ((congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
-    (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
-      (ContinuousMap.inclusion (sublevel_mono f htb)) _ x)).symm)
+  rw [reassoc_of% h, ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp,
+    sublevelPairInclusion_comp_sublevelPairInclusion,
+    sublevelPairInclusion_comp_sublevelPairInclusion]
 
 /-! ### Naturality in maps which do not raise values -/
 

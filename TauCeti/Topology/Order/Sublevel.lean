@@ -413,11 +413,40 @@ theorem bandPairInclusion_fst {X : Type*} [TopologicalSpace X] {β : Type*} [Pre
 
 /-- The inclusion `({f ≤ b}, {f ≤ a}) ⟶ ({f ≤ b'}, {f ≤ a'})` of sublevel pairs of a function `f`,
 for `a ≤ a'` and `b ≤ b'`. -/
-abbrev sublevelPairInclusion {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+@[expose] def sublevelPairInclusion {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
     (f : X → β) {a b a' b' : β} (hab : a ≤ b) (ha'b' : a' ≤ b') (haa' : a ≤ a') (hbb' : b ≤ b') :
     sublevelPair f hab ⟶ sublevelPair f ha'b' :=
   TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion (sublevel_mono f hbb'))
     fun _ hx ↦ sublevel_mono f haa' hx
+
+/-- On ambient spaces, the inclusion of sublevel pairs is the inclusion of the sublevel `{f ≤ b}`
+into the sublevel `{f ≤ b'}`. -/
+@[simp]
+theorem sublevelPairInclusion_fst {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+    (f : X → β) {a b a' b' : β} (hab : a ≤ b) (ha'b' : a' ≤ b') (haa' : a ≤ a') (hbb' : b ≤ b') :
+    TopPair.Hom.fst (sublevelPairInclusion f hab ha'b' haa' hbb') =
+      TopCat.ofHom (ContinuousMap.inclusion (sublevel_mono f hbb')) :=
+  TopPair.ofInclusionMap_fst _ _
+
+open CategoryTheory in
+/-- The inclusion of a sublevel pair into itself is the identity. -/
+@[simp]
+theorem sublevelPairInclusion_self {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+    (f : X → β) {a b : β} (hab : a ≤ b) :
+    sublevelPairInclusion f hab hab le_rfl le_rfl = 𝟙 (sublevelPair f hab) :=
+  TopPair.ofInclusionMap_id
+
+open CategoryTheory in
+/-- A composite of inclusions of sublevel pairs is the inclusion of sublevel pairs. -/
+@[reassoc (attr := simp)]
+theorem sublevelPairInclusion_comp_sublevelPairInclusion {X : Type*} [TopologicalSpace X]
+    {β : Type*} [Preorder β] (f : X → β) {a b a' b' a'' b'' : β} (hab : a ≤ b) (ha'b' : a' ≤ b')
+    (ha''b'' : a'' ≤ b'') (haa' : a ≤ a') (hbb' : b ≤ b') (ha'a'' : a' ≤ a'')
+    (hb'b'' : b' ≤ b'') :
+    sublevelPairInclusion f hab ha'b' haa' hbb' ≫
+        sublevelPairInclusion f ha'b' ha''b'' ha'a'' hb'b'' =
+      sublevelPairInclusion f hab ha''b'' (haa'.trans ha'a'') (hbb'.trans hb'b'') :=
+  (TopPair.ofInclusionMap_comp _ _ _ _ _).symm
 
 section SublevelPairMap
 
