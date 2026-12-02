@@ -75,18 +75,13 @@ theorem identDistrib_renewalCountNat_of_hasLaw_poissonMeasure
     (hmonoN : ∀ᵐ ω ∂Q, Monotone (fun t ↦ N t ω))
     (hlawN : ∀ s t, s ≤ t → HasLaw (fun ω ↦ N t ω - N s ω)
       (poissonMeasure (r * (t - s))) Q) :
-    IdentDistrib (fun ω t ↦ renewalCountNat T t ω) (fun ω t ↦ N t ω) P Q := by
-  have h0 : ∀ᵐ ω ∂P, renewalCountNat T 0 ω = 0 := by
-    have h := hasLaw_renewalCountNat_poissonMeasure hindep hlaw 0
-    simp only [mul_zero, poissonMeasure_zero] at h
-    exact h.ae_eq_of_dirac
-  apply (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw).identDistrib_nat
-    hN (measurable_renewalCountNat hT) hmN h0 h0N
-    (ae_of_all _ (monotone_renewalCountNat T)) hmonoN
-  intro s t hst
-  have h := hasLaw_renewalCountNat_sub_poissonMeasure hT hindep hlaw s (t - s)
-  rw [add_tsub_cancel_of_le hst] at h
-  exact h.identDistrib (hlawN s t hst)
+    IdentDistrib (fun ω t ↦ renewalCountNat T t ω) (fun ω t ↦ N t ω) P Q :=
+  (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw).identDistrib_nat
+    hN (measurable_renewalCountNat hT) hmN
+    (ae_renewalCountNat_zero_eq_zero_of_expMeasure (hlaw 0)) h0N
+    (ae_of_all _ (monotone_renewalCountNat T)) hmonoN fun s t hst ↦
+      (hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure hT hindep hlaw s t).identDistrib
+        (hlawN s t hst)
 
 /-- **Exponential renewals are Poisson processes.** The count process of independent rate-`r`
 exponential waiting times, cast to the reals, is a rate-`r` Poisson process relative to its
@@ -97,15 +92,12 @@ theorem isFilteredPoissonProcess_renewalCountNat_of_expMeasure
     IsFilteredPoissonProcess
       (Filtration.natural (fun t ω ↦ (renewalCountNat T t ω : ℝ)) fun t ↦
         ((measurable_of_countable _).comp (measurable_renewalCountNat hT t)).stronglyMeasurable)
-      r (fun t ω ↦ (renewalCountNat T t ω : ℝ)) P := by
-  refine HasIndepIncrements.isFilteredPoissonProcess_natural_natCast
-    (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw) _ ?_
-    (fun _ _ hst ↦ ae_of_all _ fun ω ↦ monotone_renewalCountNat T ω hst) fun s t hst ↦ ?_
-  · have h := hasLaw_renewalCountNat_poissonMeasure hindep hlaw 0
-    rw [mul_zero, poissonMeasure_zero] at h
-    exact h.ae_eq_of_dirac
-  · have h := hasLaw_renewalCountNat_sub_poissonMeasure hT hindep hlaw s (t - s)
-    rwa [add_tsub_cancel_of_le hst] at h
+      r (fun t ω ↦ (renewalCountNat T t ω : ℝ)) P :=
+  HasIndepIncrements.isFilteredPoissonProcess_natural_natCast
+    (hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw) _
+    (ae_renewalCountNat_zero_eq_zero_of_expMeasure (hlaw 0))
+    (fun _ _ hst ↦ ae_of_all _ fun ω ↦ monotone_renewalCountNat T ω hst)
+    fun s t _ ↦ hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure hT hindep hlaw s t
 
 /-- **Every Poisson process with natural-number values has the law of the exponential renewal
 count.** If the real cast of a natural-valued process `N` is a rate-`r` Poisson process relative
