@@ -118,6 +118,7 @@ theorem differential_adjointComodule_cotangentLinearEquiv
 /-- When the augmentation cotangent space is finite projective, the differentiated adjoint
 comodule, transported along `Derivation.cotangentDualLieEquiv` to the native counit-derivation
 Lie algebra, is `LieAlgebra.ad` (Milne, *Algebraic Groups*, Theorem 10.23). -/
+@[simp]
 theorem differential_transport_adjointComodule_eq_ad :
     @Comodule.differential R H _ _ _ _ _ _
         (Comodule.Transport (C := H)
