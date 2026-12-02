@@ -35,6 +35,8 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 * `IsProperMap.of_isEmbedding_of_range_eq`: the pullback of a proper map along an embedding of its
   codomain is proper. This is Mathlib's `IsProperMap.restrictPreimage`, stated for a square of
   embeddings rather than for subtypes. The map `i` into the source only needs to be inducing.
+* `Topology.IsInducing.isProperMap`: an inducing map with closed range is proper, extending
+  Mathlib's `Topology.IsClosedEmbedding.isProperMap` to non-injective maps.
 * `IsProperMap.restrictPreimage_range_of_isInducing`: the converse direction, giving a proper
   restriction from a proper pullback along an inducing map.
 * `IsProperMap.pullback_snd`: proper maps are stable under base change along continuous maps.
@@ -150,6 +152,16 @@ theorem IsProperMap.of_isEmbedding_of_range_eq {X' Y' : Type*} [TopologicalSpace
   · rw [hi.nhds_eq_comap, ← map_le_iff_le_comap]
     exact hle
 
+/-- **An inducing map with closed range is proper.** This extends Mathlib's
+`Topology.IsClosedEmbedding.isProperMap` to maps that need not be injective: a limit of the image
+of an ultrafilter lies in the closed range, and the inducing map pulls its neighbourhood filter
+back to a neighbourhood filter of any preimage point. -/
+theorem Topology.IsInducing.isProperMap (hf : IsInducing f) (h : IsClosed (Set.range f)) :
+    IsProperMap f := by
+  refine isProperMap_iff_ultrafilter.mpr ⟨hf.continuous, fun 𝒰 y hy ↦ ?_⟩
+  obtain ⟨x, rfl⟩ : y ∈ Set.range f := h.mem_of_tendsto hy (.of_forall Set.mem_range_self)
+  exact ⟨x, rfl, by rwa [hf.nhds_eq_comap, ← map_le_iff_le_comap]⟩
+
 /-- **The restriction of a map over the range of an inducing map is proper when its pullback
 is.** If `f ∘ i = j ∘ f'`, where `i` and `j` are inducing and the range of `i` is the preimage
 under `f` of the range of `j`, and `f'` is proper, then the restriction of `f` over the range of
@@ -167,11 +179,9 @@ theorem IsProperMap.restrictPreimage_range_of_isInducing {X' Y' : Type*} [Topolo
     obtain ⟨x', rfl⟩ := hrange.ge hx
     exact ⟨x', rfl⟩
   -- `j` corestricts to an inducing surjection onto its range, which is proper.
-  have hj' : IsProperMap (Set.rangeFactorization j) := by
-    have hind : IsInducing (Set.rangeFactorization j) := IsInducing.subtypeVal.of_comp_iff.mp hj
-    refine isProperMap_iff_ultrafilter.mpr ⟨hind.continuous, fun 𝒰 y h ↦ ?_⟩
-    obtain ⟨y', rfl⟩ := Set.rangeFactorization_surjective y
-    exact ⟨y', rfl, by rwa [hind.nhds_eq_comap, ← map_le_iff_le_comap]⟩
+  have hind : IsInducing (Set.rangeFactorization j) := IsInducing.subtypeVal.of_comp_iff.mp hj
+  have hj' : IsProperMap (Set.rangeFactorization j) :=
+    hind.isProperMap (Set.rangeFactorization_surjective.range_eq ▸ isClosed_univ)
   have h : (Set.range j).restrictPreimage f ∘ k = Set.rangeFactorization j ∘ f' :=
     funext fun x' ↦ Subtype.ext (congrFun hcomm x')
   have hgk : IsProperMap ((Set.range j).restrictPreimage f ∘ k) := by
