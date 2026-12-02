@@ -39,6 +39,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 ## Main definitions
 
 * `Polynomial.monicSquarefreePolysOfDegree R n`: the monic squarefree polynomials of degree `n`.
+* `Polynomial.sqMulSquarefreeEquiv n`: the monic polynomials of degree `n` as the products
+  `e ^ 2 * d` with `e` monic of degree `j ≤ n / 2` and `d` monic squarefree of degree `n - 2 * j`.
 
 ## Main results
 
@@ -53,6 +55,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 * `Polynomial.ncard_monicSquarefreePolysOfDegree`: over a finite field,
   `s_n = q ^ n - q ^ (n - 1)` for `n ≥ 2`; `Polynomial.ncard_monicSquarefreePolysOfDegree_one`
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
+* `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
+  squarefree polynomials of degree `n`, monic or not.
 -/
 
 public section
@@ -79,6 +83,10 @@ theorem mem_monicSquarefreePolysOfDegree_iff {n : ℕ} {g : R[X]} :
 theorem finite_monicSquarefreePolysOfDegree [Finite R] (n : ℕ) :
     (monicSquarefreePolysOfDegree R n).Finite :=
   (finite_setOf_monic_natDegree_eq R n).subset fun _ hg => ⟨hg.1, hg.2.2⟩
+
+/-- `Polynomial.finite_monicSquarefreePolysOfDegree` as a `Finite` instance on the subtype. -/
+instance [Finite R] (n : ℕ) : Finite (monicSquarefreePolysOfDegree R n) :=
+  (finite_monicSquarefreePolysOfDegree R n).to_subtype
 
 /-- The only monic squarefree polynomial of degree zero is `1`. -/
 @[simp]
@@ -151,7 +159,7 @@ theorem Monic.eq_of_sq_mul_eq_sq_mul {e₁ e₂ d₁ d₂ : R[X]} (he₁ : e₁.
 
 /-- Sorting the monic polynomials of degree `n` by their square times squarefree factorization
 `g = e ^ 2 * d`: the index `j` is the degree of `e`. -/
-private noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
+noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
     (Σ j : Fin (n / 2 + 1), {e : R[X] // e.Monic ∧ e.natDegree = j} ×
       monicSquarefreePolysOfDegree R (n - 2 * j)) ≃ {g : R[X] // g.Monic ∧ g.natDegree = n} :=
   Equiv.ofBijective
@@ -170,6 +178,14 @@ private noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
           rw [← hgn, (he.pow 2).natDegree_mul hd, he.natDegree_pow, mul_comm]
         exact ⟨⟨⟨e.natDegree, by omega⟩, ⟨e, he, rfl⟩, ⟨d, hd, hds, by simp only; omega⟩⟩, rfl⟩)
 
+/-- The polynomial attached to `⟨j, e, d⟩` by `Polynomial.sqMulSquarefreeEquiv` is `e ^ 2 * d`. -/
+@[simp]
+theorem coe_sqMulSquarefreeEquiv_apply {n : ℕ}
+    (x : Σ j : Fin (n / 2 + 1), {e : R[X] // e.Monic ∧ e.natDegree = j} ×
+      monicSquarefreePolysOfDegree R (n - 2 * j)) :
+    (sqMulSquarefreeEquiv n x : R[X]) = (x.2.1 : R[X]) ^ 2 * x.2.2 :=
+  (rfl)
+
 end Domain
 
 section FiniteField
@@ -183,10 +199,6 @@ the number of monic squarefree polynomials of degree `m`,
 theorem sum_pow_mul_ncard_monicSquarefreePolysOfDegree (n : ℕ) :
     ∑ j ∈ Finset.range (n / 2 + 1),
         Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard = Nat.card K ^ n := by
-  have : ∀ m, Finite {e : K[X] // e.Monic ∧ e.natDegree = m} := fun m =>
-    (finite_setOf_monic_natDegree_eq K m).to_subtype
-  have : ∀ m, Finite (monicSquarefreePolysOfDegree K m) := fun m =>
-    (finite_monicSquarefreePolysOfDegree K m).to_subtype
   have := Nat.card_congr (sqMulSquarefreeEquiv (R := K) n)
   rw [Nat.card_sigma, ← Set.coe_ofPred, Nat.card_coe_set_eq,
     ncard_setOf_monic_natDegree_eq] at this
@@ -214,6 +226,38 @@ theorem ncard_monicSquarefreePolysOfDegree {n : ℕ} (hn : 2 ≤ n) :
   rw [htail, pow_zero, one_mul, Nat.mul_zero, Nat.sub_zero] at h
   rw [show m + 2 - 1 = m + 1 by omega]
   omega
+
+omit [Finite K] in
+/-- **Count of squarefree polynomials of a given degree.** A squarefree polynomial of degree `n`
+over a field is a unique nonzero constant times a monic squarefree one. Over a finite field with
+`q` elements there are therefore `(q - 1) s_n` of them, where `s_n` counts the monic ones. -/
+theorem ncard_setOf_squarefree_natDegree_eq (n : ℕ) :
+    {g : K[X] | Squarefree g ∧ g.natDegree = n}.ncard =
+      (Nat.card K - 1) * (monicSquarefreePolysOfDegree K n).ncard := by
+  rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_prod]
+  refine Nat.card_congr
+    { toFun := fun ⟨g, hg, hdeg⟩ ↦
+        have hc : g.leadingCoeff⁻¹ ≠ 0 := inv_ne_zero (leadingCoeff_ne_zero.mpr hg.ne_zero)
+        (Units.mk0 _ (leadingCoeff_ne_zero.mpr hg.ne_zero),
+          ⟨C g.leadingCoeff⁻¹ * g,
+            monic_C_mul_of_mul_leadingCoeff_eq_one
+              (inv_mul_cancel₀ (leadingCoeff_ne_zero.mpr hg.ne_zero)),
+            (associated_unit_mul_right _ _ (isUnit_C.mpr hc.isUnit)).squarefree_iff.mp hg,
+            (natDegree_C_mul hc).trans hdeg⟩)
+      invFun := fun ⟨u, h, _, hh, hdeg⟩ ↦ ⟨C (u : K) * h,
+        (associated_unit_mul_right _ _ (isUnit_C.mpr u.isUnit)).squarefree_iff.mp hh,
+        (natDegree_C_mul u.ne_zero).trans hdeg⟩
+      left_inv := by
+        rintro ⟨g, hg, -⟩
+        ext1
+        simp [← mul_assoc, ← C_mul, leadingCoeff_ne_zero.mpr hg.ne_zero]
+      right_inv := by
+        rintro ⟨u, h, hm, -, -⟩
+        ext1
+        · ext1
+          simp [hm.leadingCoeff]
+        · ext1
+          simp [hm.leadingCoeff, ← mul_assoc, ← C_mul] }
 
 end FiniteField
 

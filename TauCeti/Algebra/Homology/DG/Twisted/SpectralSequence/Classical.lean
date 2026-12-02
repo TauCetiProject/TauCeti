@@ -149,16 +149,16 @@ theorem shiftedModuleComplexHomologyEquiv_indexClassicalD_π (q : ℤ) (y : {y :
 the class of `m x y` in `H⁰(A)`, which preserves the degree `k`. -/
 noncomputable def indexCohomologyEntry {x y : P} (hxy : ind x = ind y + 1) :
     hM.cohomologyGrading k →ₗ[R] hM.cohomologyGrading k :=
-  k.negOnePow • (hM.cohomologyAction (m.indexClassicalClass h hxy)).unop.restrict fun _ hc ↦ by
-    simpa only [add_zero] using hM.cohomologyAction_apply_mem_cohomologyGrading
-      (m.indexClassicalClass_mem_cohomologyGrading_zero h hxy) hc
+  k.negOnePow •
+    hM.cohomologyGradingAction (m.indexClassicalClass_mem_cohomologyGrading_zero h hxy) k
 
 @[simp]
 theorem coe_indexCohomologyEntry_apply {x y : P} (hxy : ind x = ind y + 1)
     (c : hM.cohomologyGrading k) :
     (m.indexCohomologyEntry hM k hxy c : hM.Cohomology) =
-      k.negOnePow • (hM.cohomologyAction (m.indexClassicalClass h hxy)).unop c :=
-  (rfl)
+      k.negOnePow • (hM.cohomologyAction (m.indexClassicalClass h hxy)).unop c := by
+  rw [indexCohomologyEntry, LinearMap.smul_apply, Submodule.coe_smul_of_tower,
+    IsDGRightModule.coe_cohomologyGradingAction_apply]
 
 /-- The differential of the classical complex on families in `H^k(ℳ)`: a family `c` indexed by
 the generators of index `q + 1` goes to the family whose component at a generator `y` of index
@@ -210,7 +210,7 @@ theorem coe_indexClassicalComplexXIsoPi_hom_apply (q : ℤ)
           (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) x).hom
             ((m.indexClassicalComplexXIso hM k q).hom c)) := by
   simp only [indexClassicalComplexXIsoPi, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
     LinearEquiv.piCongrRight_apply, coe_factorEquiv_apply]
   exact congrArg
     (fun z ↦ (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q (k - q) z : hM.Cohomology))

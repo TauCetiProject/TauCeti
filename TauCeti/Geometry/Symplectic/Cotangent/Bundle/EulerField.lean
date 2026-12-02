@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -103,6 +103,14 @@ theorem symplecticForm_interior_vectorBundleEulerField :
     show (fun _ ↦ v 0) = v from (eq_const_of_subsingleton v 0).symm] at h ⊢
   -- The two sides now agree up to definitional unfolding: `Bundle.Trivial _ ℝ z` is `ℝ`.
   exact h
+
+/-- `ι_Z ω = -λ` for the radial field `Z = p ∂_p`, with the right side read as the underlying form
+of the smooth form `-λ`: the form in which Liouville domains and their completions take their
+primitive. -/
+theorem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg :
+    RoughForm.interior (vectorBundleEulerField I) (symplecticForm I M).val =
+      (-liouvilleForm I M).val := by
+  rw [NegMemClass.coe_neg, symplecticForm_interior_vectorBundleEulerField]
 
 /-- **The radial field `p ∂_p` is a Liouville vector field** of the canonical symplectic form of
 the cotangent bundle: `L_Z ω = ω`, for the Euler vector field `Z` of `T*M`. -/

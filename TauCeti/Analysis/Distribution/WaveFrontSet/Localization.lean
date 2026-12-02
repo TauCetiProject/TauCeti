@@ -95,6 +95,8 @@ decays rapidly, and the remaining terms are controlled by the rapid decay of `a_
   `Distribution.waveFrontSet_add_subset`, `Distribution.waveFrontSet_sub_subset`,
   `Distribution.waveFrontSet_sum_subset`: the wave front set of a sum lies in the union of the
   wave front sets.
+* `Distribution.IsMicrolocallySmoothAt.re`: the real part of a distribution is microlocally
+  smooth at `(x, ξ)` if the distribution is microlocally smooth at `(x, ξ)` and at `(x, -ξ)`.
 * `Distribution.IsMicrolocallySmoothAt.smulLeftCLM`,
   `Distribution.isMicrolocallySmoothAt_smulLeftCLM_iff`,
   `Distribution.waveFrontSet_smulLeftCLM_subset`, `Distribution.mem_waveFrontSet_smulLeftCLM_iff`:
@@ -828,6 +830,15 @@ theorem IsMicrolocallySmoothAt.sum {ι : Type*} (s : Finset ι) {T : ι → 𝓓
     rw [Finset.sum_insert hi]
     exact (h i (Finset.mem_insert_self i s)).add
       (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
+/-- The real part of a distribution `T` is microlocally smooth at `(x, ξ)` if `T` is microlocally
+smooth at `(x, ξ)` and at `(x, -ξ)`: it is the average of `T` and its complex conjugate, and
+conjugation reflects the frequency. -/
+theorem IsMicrolocallySmoothAt.re {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMicrolocallySmoothAt x ξ)
+    (h' : T.IsMicrolocallySmoothAt x (-ξ)) :
+    (mapCLM (ofRealCLM ∘L reCLM) T).IsMicrolocallySmoothAt x ξ := by
+  rw [mapCLM_ofRealCLM_comp_reCLM]
+  exact (h.add (isMicrolocallySmoothAt_conj_iff.2 h')).smul _
 
 /-- The wave front set of a sum lies in the union of the wave front sets. -/
 theorem waveFrontSet_add_subset (S T : 𝓓'(Ω, ℂ)) :

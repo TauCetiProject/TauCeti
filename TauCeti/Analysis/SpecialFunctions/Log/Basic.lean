@@ -15,6 +15,15 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `((log (1 + r)).toNNReal : ℝ) = log (1 + r)`.
 * `Real.abs_log_sub_log_le_log`: two positive reals within a factor `c` of each other have
   logarithms within `log c`.
+* `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
+* `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
+  logarithms.
+* `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
+  positive `x` and `y` are separated by at least `d > 0`.
+* `Real.inv_natCast_add_one_le_abs_log_sub_log`: a lower bound on spacing between logarithms
+  of distinct positive integers.
+* `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
+  `0 ≤ c * (log b - log a)`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -36,11 +45,87 @@ namespace Real
 theorem log_div_pos {c r : ℝ} (h0 : 0 < r) (hr : r < c) : 0 < log (c / r) :=
   log_pos ((one_lt_div h0).2 hr)
 
+/-- `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0` (where both sides vanish
+by `Real.log_zero`). -/
+theorem mul_log_div (x : ℝ) {y : ℝ} (hy : y ≠ 0) : x * log (x / y) = x * log x - x * log y := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [log_div hx hy, mul_sub]
+
 /-- The logarithmic time `log (1 + r)` of a nonnegative `r` is nonnegative, so it survives the
 round trip through `ℝ≥0`. -/
 theorem coe_toNNReal_log_one_add {r : ℝ} (hr : 0 ≤ r) :
     ((log (1 + r)).toNNReal : ℝ) = log (1 + r) :=
   coe_toNNReal _ (log_nonneg (by linarith))
+
+/-- Sign transfer through `Real.log`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
+`0 ≤ c * (log b - log a)`. -/
+theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 ≤ c * (b - a)) :
+    0 ≤ c * (log b - log a) := by
+  rw [mul_nonneg_iff] at hc ⊢
+  rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact Or.inl ⟨h1, sub_nonneg.mpr ((log_le_log_iff ha hb).mpr (sub_nonneg.mp h2))⟩
+  · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
+
+end Real
+
+open scoped NNReal in
+/-- The logarithm of a product of units of `ℝ≥0` is the sum of the logarithms. -/
+theorem NNReal.log_units_mul (u v : ℝ≥0ˣ) :
+    Real.log ((u * v : ℝ≥0ˣ) : ℝ≥0) = Real.log (u : ℝ≥0) + Real.log (v : ℝ≥0) := by
+  rw [Units.val_mul, NNReal.coe_mul, Real.log_mul (by simp) (by simp)]
+
+namespace TauCeti
+
+open Real
+
+/-- If positive `x` and `y` differ by at least `d > 0`, then `|log (x / y)|` is at least
+`1 / (1 + y / d)`. -/
+theorem one_le_mul_abs_log_div_of_le_abs_sub {x y d : ℝ} (hx : 0 < x) (hy : 0 < y) (hd : 0 < d)
+    (hxy : d ≤ |x - y|) : 1 ≤ (1 + y / d) * |log (x / y)| := by
+  have hratio := div_pos hx hy
+  have hcoeff : 0 ≤ 1 + y / d := by positivity
+  have hmul : (1 + y / d) * (d / (y + d)) = 1 := by
+    field_simp
+    ring
+  refine hmul.ge.trans (mul_le_mul_of_nonneg_left ?_ hcoeff)
+  rcases le_or_gt x y with h | h
+  · rw [abs_of_nonpos (sub_nonpos.mpr h)] at hxy
+    rw [abs_of_nonpos (log_nonpos hratio.le ((div_le_one hy).2 h))]
+    calc
+      d / (y + d) ≤ d / y := div_le_div_of_nonneg_left hd.le hy (by linarith)
+      _ ≤ -log (x / y) := by
+        have hlog := log_le_sub_one_of_pos hratio
+        rw [div_le_iff₀ hy]
+        nlinarith [mul_le_mul_of_nonneg_right hlog hy.le, div_mul_cancel₀ x hy.ne']
+  · rw [abs_of_nonneg (sub_nonneg.mpr h.le)] at hxy
+    rw [abs_of_nonneg (log_nonneg ((one_le_div hy).2 h.le))]
+    have hlog := one_sub_inv_le_log_of_pos hratio
+    rw [inv_div] at hlog
+    refine le_trans ?_ hlog
+    rw [le_sub_comm, sub_div' (by positivity : (y + d) ≠ 0), one_mul, add_sub_cancel_right]
+    exact div_le_div_of_nonneg_left hy.le (by positivity) (by linarith)
+
+end TauCeti
+
+namespace Real
+
+/-- The distance from `log n` to the logarithm of any other positive integer is at least
+`1 / (n + 1)`, independent of the other index. -/
+theorem inv_natCast_add_one_le_abs_log_sub_log {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
+    (hne : m ≠ n) : ((n : ℝ) + 1)⁻¹ ≤ |log m - log n| := by
+  have hm₀ := Nat.cast_pos (α := ℝ).2 hm
+  have hn₀ := Nat.cast_pos (α := ℝ).2 hn
+  have hdist : (1 : ℝ) ≤ |(m : ℝ) - n| := by
+    rcases lt_or_gt_of_ne hne with h | h
+    · have h' : (m : ℝ) + 1 ≤ n := by exact_mod_cast h
+      exact (by linarith : 1 ≤ -((m : ℝ) - n)).trans (neg_le_abs _)
+    · have h' : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
+      exact (by linarith : 1 ≤ (m : ℝ) - n).trans (le_abs_self _)
+  have h := TauCeti.one_le_mul_abs_log_div_of_le_abs_sub hm₀ hn₀ one_pos hdist
+  rw [log_div hm₀.ne' hn₀.ne', div_one, add_comm 1] at h
+  rw [inv_eq_one_div, div_le_iff₀ (by positivity)]
+  simpa only [mul_comm] using h
 
 end Real
 

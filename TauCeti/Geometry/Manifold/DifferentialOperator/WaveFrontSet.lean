@@ -94,9 +94,9 @@ the components `Sᵢ` of `T`.
   sets or singular supports.
 * `TauCeti.BundleTest.chartComponent_localOperatorDualCLM_apply`: the components of the transpose
   in a chart, in terms of the entries of the chart compression.
-* `TauCeti.BundleTest.restrictCLM_chartComponent_localOperatorDualCLM_apply`: for a bundle `W` of
-  rank one, near a point of a chart, the component of the transpose is the transpose of a component
-  by one entry of the chart compression.
+* `TauCeti.BundleTest.restrictCLM_chartComponent_localOperatorDualCLM_apply`: near a point of a
+  chart, the component of the transpose is the sum of the transposes of the components by the
+  entries of the chart compression.
 * `TauCeti.BundleTest.IsMicrolocallySmoothAt.of_localOperatorDualCLM`,
   `TauCeti.BundleTest.waveFrontSet_subset_waveFrontSet_localOperatorDualCLM_union`: microlocal
   elliptic regularity for differential operators between bundles, at the covectors where the
@@ -284,7 +284,7 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_eq_sum {r
       funext (c.sectionChartCompression_apply he tV hV tW hW χ χ _ v P _)]
     exact tsupport_mul_subset_left
   choose ψ hψ using fun i ↦ TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D i f).contMDiff) (hD i)
+    (contMDiff_iff_contDiff.1 (D i f).contMDiff).contDiffOn (hD i)
   rw [Distribution.restrictCLM_apply,
     chartComponent_localOperatorDualCLM_apply hloc he hV hW hφχ rfl v b ψ hψ T]
   simp only [_root_.sum_apply, Distribution.restrictCLM_apply]
@@ -410,12 +410,13 @@ private theorem smoothPrincipalSymbol_sectionChartCompressionDifferentialOperato
       (congrArg ξ hd)
   exact hcov ▸ h1
 
-/-- **The transpose by an operator into a line in a chart, near a point.** Let `c` be a chart of
-the maximal atlas with frames `tV` and `tW` over its source, `b` a basis of the model fibre of `W`
-indexed by a type with at most one element, and `χ` a cutoff on the chart target equal to `1` on an
-open set `U`. Restricted to `U`, the component along `v` of the transpose `T ∘ P` by a differential
-operator `P` is the transpose `φ ↦ S (D φ)` of the component `S` of `T` along `b i` by the
-`(b i)*, v` entry `D` of the chart compression of `P` by `χ` and `χ`. -/
+/-- **The transpose by a differential operator in a chart, near a point.** Let `c` be a chart of
+the maximal atlas with frames `tV` and `tW` over its source, `b` a finite basis of the model fibre
+of `W`, and `χ` a cutoff on the chart target equal to `1` on an open set `U`. Restricted to `U`, the
+component along `v` of the transpose `T ∘ P` by a differential operator `P` is
+`φ ↦ ∑ i, S i (D i φ)`, for the components `S i` of `T` along `b i` and the `(b i)*, v` entries
+`D i` of the chart compression of `P` by `χ` and `χ`. For a basis indexed by a type with one element
+this is the transpose `φ ↦ S (D φ)` of a single component. -/
 theorem restrictCLM_chartComponent_localOperatorDualCLM_apply {r : ℕ}
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ r)
@@ -423,25 +424,24 @@ theorem restrictCLM_chartComponent_localOperatorDualCLM_apply {r : ℕ}
     {tV : Trivialization F (π F V)} [MemTrivializationAtlas tV] (hV : c.source ⊆ tV.baseSet)
     {tW : Trivialization F' (π F' W)} [MemTrivializationAtlas tW] (hW : c.source ⊆ tW.baseSet)
     {χ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} {U : Opens E} (hU : U ≤ ⟨c.target, c.open_target⟩)
-    (hχ : ∀ y ∈ U, χ y = 1) (v : F) {ι : Type*} [Subsingleton ι]
-    (b : Module.Basis ι ℝ F') (i : ι) {φ ψ : 𝓓(U, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯} (hf : ⇑f = φ)
-    (hψ : ⇑ψ = (c.sectionChartCompressionDifferentialOperators he tV hV tW hW χ χ
+    (hχ : ∀ y ∈ U, χ y = 1) (v : F) {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ F') {φ : 𝓓(U, ℝ)} {ψ : ι → 𝓓(U, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯}
+    (hf : ⇑f = φ)
+    (hψ : ∀ i, ⇑(ψ i) = (c.sectionChartCompressionDifferentialOperators he tV hV tW hW χ χ
       (LinearMap.toContinuousLinearMap (b.coord i)) v r ⟨P, hP⟩).val f)
     (T : BundleTest 𝓘(ℝ, E) F' W →L_c[ℝ] ℝ) :
     Distribution.restrictCLM (tV.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hV
       (localOperatorDualCLM P
         (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) v) φ =
-      Distribution.restrictCLM
-        (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T (b i)) ψ := by
-  have := Fintype.ofFinite ι
+      ∑ i, Distribution.restrictCLM
+        (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T (b i)) (ψ i) := by
   let φ' : 𝓓(⟨c.target, c.open_target⟩, ℝ) := TestFunction.monoCLM ℝ φ
   have hφχ : ∀ z ∈ tsupport φ', χ z = 1 := fun z hz ↦
     hχ z (φ.tsupport_subset (by simpa [φ', hU] using hz))
-  rw [Distribution.restrictCLM_apply, Distribution.restrictCLM_apply,
+  rw [Distribution.restrictCLM_apply,
     chartComponent_localOperatorDualCLM_apply _ he hV hW hφχ (φ := φ') (by simpa [φ', hU] using hf)
-      v b (fun _ ↦ TestFunction.monoCLM ℝ ψ) fun j ↦ by
-        rw [Subsingleton.elim j i]
-        simpa [hU] using hψ, Fintype.sum_subsingleton _ i]
+      v b (fun i ↦ TestFunction.monoCLM ℝ (ψ i)) fun i ↦ by simpa [hU] using hψ i]
+  simp
 
 /-- **Microlocal elliptic regularity in a chart.** Let `P : Γ(V) → Γ(W)` be a differential
 operator, `c` a chart of the maximal atlas at `x` with frames `tV` and `tW` over its source, and
@@ -492,13 +492,8 @@ private theorem isMicrolocallySmoothAt_chartComponent_of_localOperatorDualCLM {r
       (R := fun k ↦ Distribution.restrictCLM (tV.chartComponent c hc hV
         (localOperatorDualCLM P hloc T) (v k))) (fun k φ' ψ' f hf hψ' ↦ ?_) ?_
       (fun k ↦ (Distribution.isMicrolocallySmoothAt_restrictCLM_iff hBt hyB).2 (h k)) i
-    · let φ : 𝓓(⟨c.target, c.open_target⟩, ℝ) := TestFunction.monoCLM ℝ φ'
-      have hφχ : ∀ z ∈ tsupport φ, χ z = 1 := fun z hz ↦
-        hB1 z (φ'.tsupport_subset (by simpa [φ, hBt] using hz))
-      rw [Distribution.restrictCLM_apply, chartComponent_localOperatorDualCLM_apply hloc he hV hW
-        hφχ (φ := φ) (by simpa [φ, hBt] using hf) (v k) b (fun i ↦ TestFunction.monoCLM ℝ (ψ' i))
-        fun i ↦ by simpa [hBt] using hψ' i]
-      simp
+    · exact restrictCLM_chartComponent_localOperatorDualCLM_apply hP he hV hW hBt hB1 (v k) b hf
+        hψ' T
     · have hmat : (Matrix.of fun i k ↦ smoothPrincipalSymbol 𝓘(ℝ, E) (x := c x)
           BoundarylessManifold.isInteriorPoint
           ⟨_, (c.sectionChartCompressionDifferentialOperators he tV hV tW hW χ χ

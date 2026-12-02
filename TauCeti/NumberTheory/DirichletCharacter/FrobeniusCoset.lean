@@ -54,6 +54,22 @@ def cyclotomicInertia (f : (ZMod N)ˣ →* G) (p : ℕ) : Subgroup G :=
       ∃ u : (ZMod N)ˣ, ZMod.unitsMap (Nat.ordCompl_dvd N p) u = 1 ∧ f u = g := by
   simp [cyclotomicInertia, Subgroup.mem_map]
 
+/-- A prime not dividing the cyclotomic level has trivial inertia in every quotient. -/
+@[simp] theorem cyclotomicInertia_eq_bot_of_not_dvd (f : (ZMod N)ˣ →* G)
+    (hpN : ¬ p ∣ N) : f.cyclotomicInertia p = ⊥ := by
+  have h : ordCompl[p] N = N := by
+    by_cases hp : p.Prime
+    · exact (Nat.ordCompl_eq_self_iff_zero_or_not_dvd N hp).mpr (Or.inr hpN)
+    · exact Nat.ordCompl_of_not_prime N p hp
+  have hred : ∀ {M : ℕ}, M = N → ∀ (hd : M ∣ N) (u : (ZMod N)ˣ),
+      ZMod.unitsMap hd u = 1 → u = 1 := by
+    rintro _ rfl hd u hu
+    simpa using hu
+  apply le_antisymm ?_ bot_le
+  intro g hg
+  obtain ⟨u, hu, rfl⟩ := f.mem_cyclotomicInertia_iff.mp hg
+  simp [hred h _ u hu]
+
 /-- Inertia whose image is a pair `{1, σ}` with `σ ≠ 1` is nontrivial. -/
 theorem cyclotomicInertia_ne_bot_of_coe_eq_pair (f : (ZMod N)ˣ →* G) {σ : G}
     (hI : (f.cyclotomicInertia p : Set G) = {1, σ}) (hσ : σ ≠ 1) :

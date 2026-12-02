@@ -214,13 +214,18 @@ private theorem lt_of_getElem?_getD_snd_eq_some (ws : List (α × β)) (a : α) 
         exact hcol rfl
     · exact hold ha
 
+/-- Dropping the last pair of a two-line array leaves a two-line array. -/
+private theorem sortedLE_map_toLex_of_append_singleton {ws : List (α × β)} {w : α × β}
+    (h : ((ws ++ [w]).map toLex).SortedLE) : (ws.map toLex).SortedLE :=
+  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
+
 /-- **The recording tableau of a two-line array is a tableau.** -/
 theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
     (h : (ws.map toLex).SortedLE) : (robinsonSchenstedKnuth ws).2.IsTableauRows := by
   induction ws using reverseRecOn with
   | nil => simp
   | append_singleton ws w ih =>
-    have hws := (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
+    have hws := sortedLE_map_toLex_of_append_singleton h
     have hP := isTableauRows_robinsonSchenstedKnuth_fst ws
     rw [robinsonSchenstedKnuth_append_singleton]
     refine (ih hws).appendToRow
@@ -267,6 +272,54 @@ private theorem getLast?_getD_robinsonSchenstedKnuth_snd (ws : List (α × β)) 
   rw [← hm] at hlen
   omega
 
+/-- **One step of inverting the correspondence.** If the two-line arrays `ws ++ [w]` and
+`vs ++ [v]` have the same insertion and recording tableaux, then `w = v`, and `ws` and `vs` have
+the same tableaux. -/
+private theorem eq_and_robinsonSchenstedKnuth_eq_of_append_singleton {ws vs : List (α × β)}
+    {w v : α × β} (hws : ((ws ++ [w]).map toLex).SortedLE)
+    (hvs : ((vs ++ [v]).map toLex).SortedLE)
+    (h : robinsonSchenstedKnuth (ws ++ [w]) = robinsonSchenstedKnuth (vs ++ [v])) :
+    w = v ∧ robinsonSchenstedKnuth ws = robinsonSchenstedKnuth vs := by
+  obtain ⟨a, b⟩ := w
+  obtain ⟨a', b'⟩ := v
+  obtain ⟨hlastw, hminw⟩ := getLast?_getD_robinsonSchenstedKnuth_snd ws a b hws
+  obtain ⟨hlastv, hminv⟩ := getLast?_getD_robinsonSchenstedKnuth_snd vs a' b' hvs
+  -- Both last top letters are the largest entry of the common recording tableau.
+  have hmem {x : α} {rows : List (List α)} {i : ℕ}
+      (hrow : (rows.getD i []).getLast? = some x) : x ∈ rows.flatten :=
+    mem_flatten_of_mem_getD (mem_of_getLast? hrow)
+  have haa' : a = a' := le_antisymm (le_of_mem_flatten_snd_append hvs (h ▸ hmem hlastw))
+    (le_of_mem_flatten_snd_append hws (h ▸ hmem hlastv))
+  subst haa'
+  -- The rows of the two last new cells agree: each is the highest row ending in `a`.
+  have hk : rowInsertIndex b (robinsonSchenstedKnuth ws).1 =
+      rowInsertIndex b' (robinsonSchenstedKnuth vs).1 := by
+    rcases lt_trichotomy (rowInsertIndex b (robinsonSchenstedKnuth ws).1)
+      (rowInsertIndex b' (robinsonSchenstedKnuth vs).1) with hlt | heq | hgt
+    · exact absurd (h ▸ hlastw) (hminv _ hlt)
+    · exact heq
+    · exact absurd (h ▸ hlastv) (hminw _ hgt)
+  simp only [robinsonSchenstedKnuth_append_singleton, Prod.mk.injEq] at h
+  obtain ⟨hins, hrec⟩ := h
+  -- A single row insertion is injective, so the last bottom letters and earlier tableaux agree.
+  have := rowInsertEquiv.injective
+    (a₁ := (⟨_, isTableauRows_robinsonSchenstedKnuth_fst ws⟩, b))
+    (a₂ := (⟨_, isTableauRows_robinsonSchenstedKnuth_fst vs⟩, b'))
+    (Subtype.ext (by simp [hins, hk]))
+  simp only [Prod.mk.injEq, Subtype.mk.injEq] at this
+  obtain ⟨hP, rfl⟩ := this
+  -- Removing the last cell, in the row it was added to, recovers the earlier recording tableaux.
+  have hQ : (robinsonSchenstedKnuth ws).2 = (robinsonSchenstedKnuth vs).2 := by
+    rw [← dropLastOfRow_appendToRow a
+        (isTableauRows_robinsonSchenstedKnuth_snd
+          (sortedLE_map_toLex_of_append_singleton hws)).nil_notMem
+        (rowInsertIndex_le_length_snd ws b), hrec, ← hk,
+      dropLastOfRow_appendToRow a
+        (isTableauRows_robinsonSchenstedKnuth_snd
+          (sortedLE_map_toLex_of_append_singleton hvs)).nil_notMem
+        (hk ▸ rowInsertIndex_le_length_snd vs b)]
+  exact ⟨rfl, Prod.ext hP hQ⟩
+
 /-- **The Robinson--Schensted--Knuth correspondence is injective on two-line arrays**: a
 two-line array is determined by its insertion and recording tableaux. -/
 theorem robinsonSchenstedKnuth_injOn :
@@ -284,49 +337,10 @@ theorem robinsonSchenstedKnuth_injOn :
     · have := hlen (ws ++ [w])
       rw [h] at this
       simp at this
-    obtain ⟨a, b⟩ := w
-    obtain ⟨a', b'⟩ := v
-    obtain ⟨hlastw, hminw⟩ := getLast?_getD_robinsonSchenstedKnuth_snd ws a b hws
-    obtain ⟨hlastv, hminv⟩ := getLast?_getD_robinsonSchenstedKnuth_snd vs a' b' hvs
-    -- Both last top letters are the largest entry of the common recording tableau.
-    have hmem {x : α} {rows : List (List α)} {i : ℕ}
-        (hrow : (rows.getD i []).getLast? = some x) : x ∈ rows.flatten :=
-      mem_flatten_of_mem_getD (mem_of_getLast? hrow)
-    have haa' : a = a' := le_antisymm (le_of_mem_flatten_snd_append hvs (h ▸ hmem hlastw))
-      (le_of_mem_flatten_snd_append hws (h ▸ hmem hlastv))
-    subst haa'
-    -- The rows of the two last new cells agree: each is the highest row ending in `a`.
-    have hk : rowInsertIndex b (robinsonSchenstedKnuth ws).1 =
-        rowInsertIndex b' (robinsonSchenstedKnuth vs).1 := by
-      rcases lt_trichotomy (rowInsertIndex b (robinsonSchenstedKnuth ws).1)
-        (rowInsertIndex b' (robinsonSchenstedKnuth vs).1) with hlt | heq | hgt
-      · exact absurd (h ▸ hlastw) (hminv _ hlt)
-      · exact heq
-      · exact absurd (h ▸ hlastv) (hminw _ hgt)
-    simp only [robinsonSchenstedKnuth_append_singleton, Prod.mk.injEq] at h
-    obtain ⟨hins, hrec⟩ := h
-    -- A single row insertion is injective, so the last bottom letters and earlier tableaux agree.
-    have := rowInsertEquiv.injective
-      (a₁ := (⟨_, isTableauRows_robinsonSchenstedKnuth_fst ws⟩, b))
-      (a₂ := (⟨_, isTableauRows_robinsonSchenstedKnuth_fst vs⟩, b'))
-      (Subtype.ext (by simp [hins, hk]))
-    simp only [Prod.mk.injEq, Subtype.mk.injEq] at this
-    obtain ⟨hP, rfl⟩ := this
-    -- The earlier pairs of a two-line array form a two-line array.
-    have hws' : (ws.map toLex).SortedLE := (List.sortedLE_append (l₁ := ws.map toLex)
-      (l₂ := [toLex (a, b)])).mp
-      (by simpa only [Set.mem_ofPred_eq, map_append, map_singleton] using hws) |>.1
-    have hvs' : (vs.map toLex).SortedLE := (List.sortedLE_append (l₁ := vs.map toLex)
-      (l₂ := [toLex (a, b)])).mp
-      (by simpa only [Set.mem_ofPred_eq, map_append, map_singleton] using hvs) |>.1
-    have hQ : (robinsonSchenstedKnuth ws).2 = (robinsonSchenstedKnuth vs).2 := by
-      rw [← dropLastOfRow_appendToRow a
-          (isTableauRows_robinsonSchenstedKnuth_snd hws').nil_notMem
-          (rowInsertIndex_le_length_snd ws b), hrec, ← hk,
-        dropLastOfRow_appendToRow a
-          (isTableauRows_robinsonSchenstedKnuth_snd hvs').nil_notMem
-          (hk ▸ rowInsertIndex_le_length_snd vs b)]
-    rw [ih hws' hvs' (Prod.ext hP hQ)]
+    -- Peel off the last pair and recurse on the earlier two-line arrays.
+    obtain ⟨rfl, hrsk⟩ := eq_and_robinsonSchenstedKnuth_eq_of_append_singleton hws hvs h
+    rw [ih (sortedLE_map_toLex_of_append_singleton hws)
+      (sortedLE_map_toLex_of_append_singleton hvs) hrsk]
 
 /-- **Recovering the order of a two-line array**: appending `(a, b)` to a two-line array gives a
 two-line array if `a` is at least every top letter so far, and no row of the recording tableau

@@ -24,7 +24,9 @@ discrete fibre over `p e`, so they all end where the lift of the constant loop d
 
 When `Ω E e` is path connected, for instance when `E` is simply connected, every loop at `e` is
 contractible, so `Ω E e = Ω₀E` and the loop map identifies `Ω E e` with `Ω₀B`
-(`IsCoveringMap.loopSpaceHomeomorph`). For the universal cover `Sⁿ → ℝPⁿ`, `n ≥ 2`, this says
+(`IsCoveringMap.loopSpaceHomeomorph`). So `Ω₀B` is contractible when `Ω E e` is
+(`IsCoveringMap.contractibleSpace_pathComponent_refl`), for instance when `E` is a real vector
+space and `B` a torus. For the universal cover `Sⁿ → ℝPⁿ`, `n ≥ 2`, this says
 that the contractible loops of `ℝPⁿ` are the loop space of `Sⁿ`; the mod-two vanishing theorem
 applied to `Ω₀ℝPⁿ` in the proof of Theorem C of Barraud–Damian–Humilière–Oancea sees the homology
 of `ΩSⁿ`. The loop map is not onto all of `Ω B (p e)` in general: a loop whose lift from `e` does
@@ -42,6 +44,7 @@ connected it identifies all of it with that component (`IsCoveringMap.mooreLoopS
   homeomorphism `Ω₀E ≃ₜ Ω₀B` of contractible loops.
 * `IsCoveringMap.loopSpaceHomeomorph`: if `Ω E e` is path connected, the loop map is a
   homeomorphism `Ω E e ≃ₜ Ω₀B`.
+* `IsCoveringMap.contractibleSpace_pathComponent_refl`: if `Ω E e` is contractible, so is `Ω₀B`.
 * `IsCoveringMap.pathComponentMooreLoopSpaceHomeomorph`,
   `IsCoveringMap.mooreLoopSpaceHomeomorph`: the same for the Moore loops.
 
@@ -181,6 +184,13 @@ theorem map_loopSpaceHomeomorph_symm_apply [PathConnectedSpace (Ω E e)]
     (δ : pathComponent (Path.refl (p e))) :
     ((hp.loopSpaceHomeomorph e).symm δ).map hp.continuous = δ := by
   simp [loopSpaceHomeomorph]
+
+/-- **The contractible loops of a space covered by a space with contractible loops are
+contractible.** If `Ω E e` is contractible, as for a real topological vector space `E`, then so is
+the space `Ω₀B` of contractible loops at `p e`, the path component of the constant loop. -/
+theorem contractibleSpace_pathComponent_refl [ContractibleSpace (Ω E e)] :
+    ContractibleSpace (pathComponent (Path.refl (p e))) :=
+  (hp.loopSpaceHomeomorph e).symm.contractibleSpace
 
 end LoopSpace
 

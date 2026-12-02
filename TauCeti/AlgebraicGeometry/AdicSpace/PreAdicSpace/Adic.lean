@@ -88,6 +88,8 @@ subspaces (`isPreAdic.isSheafy_iff`), the mechanism of Wedhorn's Remark 8.27.
   for the rational localisation as a pair.
 * `TauCeti.Huber.isSheafyForEveryPresentation_rationalLocalizationPair`: rational localisation
   preserves `TauCeti.Huber.IsSheafyForEveryPresentation`.
+* `TauCeti.PreAdicSpace.isSheaf_of_restrict_iso`, `TauCeti.AdicSpace.isSheaf_of_restrict_iso`:
+  transferring sheafiness from an open subspace across a chart isomorphism.
 
 ## References
 
@@ -427,6 +429,24 @@ theorem liftRestrict_base_apply (f : X ⟶ Y) {O : Opens X.obj} {U : Opens Y.obj
     (liftRestrict f hOU).hom.base x = ⟨f.hom.base x.val, hOU x.property⟩ := by
   rw [liftRestrict_hom, PreAdicSpace.Hom.liftRestrict_base_apply]
 
+/-- Restrictions of composable morphisms compose to the restriction of the composite. -/
+@[reassoc (attr := simp)]
+theorem liftRestrict_comp_liftRestrict (f : X ⟶ Y) (g : Y ⟶ Z) {O : Opens X.obj}
+    {U : Opens Y.obj} {V : Opens Z.obj} (hOU : O ≤ (Opens.map f.hom.base).obj U)
+    (hUV : U ≤ (Opens.map g.hom.base).obj V) :
+    liftRestrict f hOU ≫ liftRestrict g hUV =
+      liftRestrict (f ≫ g) (hOU.trans ((Opens.map f.hom.base).monotone hUV)) :=
+  liftRestrict_uniq _ _ _ (by simp)
+
+/-- If `g` is a left inverse of `f`, then the restriction of `g` is a left inverse of the
+restriction of `f`. -/
+theorem liftRestrict_comp_liftRestrict_eq_id (f : X ⟶ Y) (g : Y ⟶ X) (hfg : f ≫ g = 𝟙 X)
+    {O : Opens X.obj} {U : Opens Y.obj} (hOU : O ≤ (Opens.map f.hom.base).obj U)
+    (hUO : U ≤ (Opens.map g.hom.base).obj O) :
+    liftRestrict f hOU ≫ liftRestrict g hUO = 𝟙 _ := by
+  rw [liftRestrict_comp_liftRestrict]
+  exact (liftRestrict_uniq _ _ _ (by simp [hfg])).symm
+
 open Limits
 
 /-- Open immersions of adic spaces are stable under composition. -/
@@ -730,6 +750,44 @@ theorem isAdic_presentationLimitPreAdicSpace_of_isSheafyRing {A : Type u} [CommR
     (isSheaf_presentationLimitPresheaf_of_isSheafyRing P hAplus hP hA)
 
 end ValuationSpectrum
+
+namespace PreAdicSpace
+
+open Huber ValuationSpectrum
+
+/-- Transfer sheafiness from a sheafy pre-adic space `X` restricted to `V` across a `PreAdicSpace`
+chart isomorphism `X.restrict V ≅ Spa(A, A⁺)`. -/
+theorem isSheaf_of_restrict_iso {X : PreAdicSpace.{u}} {V : Opens X} (hX : isSheafy X)
+    {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    {SA : Pair A} (PA : PairOfDefinition A) (hPA : PA.ringOfDefinition ≤ SA.plus)
+    (eV₀ : X.restrict V.isOpenEmbedding ≅
+      presentationLimitPreAdicSpace PA SA.plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
+        hPA) :
+    Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa SA.plus))
+      (presentationLimitPresheaf PA SA.plus) :=
+  (isSheafy_presentationLimitPreAdicSpace_iff PA SA.plus _ hPA).mp
+    (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy eV₀
+      (PreAdicSpace.isSheafy_restrict V.isOpenEmbedding hX))
+
+end PreAdicSpace
+
+namespace AdicSpace
+
+open Huber PreAdicSpace ValuationSpectrum
+
+/-- Transfer sheafiness from an open adic subspace `S.restrict V` across a `PreAdicSpace` chart
+isomorphism `S.obj.restrict V ≅ Spa(A, A⁺)`. -/
+theorem isSheaf_of_restrict_iso {S : AdicSpace.{u}} {V : Opens S.obj}
+    {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    {SA : Pair A} (PA : PairOfDefinition A) (hPA : PA.ringOfDefinition ≤ SA.plus)
+    (eV₀ : S.obj.restrict V.isOpenEmbedding ≅
+      presentationLimitPreAdicSpace PA SA.plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
+        hPA) :
+    Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa SA.plus))
+      (presentationLimitPresheaf PA SA.plus) :=
+  PreAdicSpace.isSheaf_of_restrict_iso S.property.isSheafy PA hPA eV₀
+
+end AdicSpace
 
 end TauCeti
 

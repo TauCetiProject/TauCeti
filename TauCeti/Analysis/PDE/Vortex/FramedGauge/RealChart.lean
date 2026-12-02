@@ -163,8 +163,8 @@ namespace SobolevFieldSpace
 theorem subRef_mem_realSubmodule (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
     subRef x j ∈ realSubmodule ℂ h := by
   rw [mem_realSubmodule_iff]
-  filter_upwards [coeFn_toLp_inclusion_subRef h x j] with z hz
-  rw [← toLp_inclusion, hz, Complex.ofReal_im]
+  filter_upwards [coeFn_inclusionLp_subRef h x j] with z hz
+  rw [hz, Complex.ofReal_im]
 
 /-- **The real coordinates of a field** `x` of `A_m^s`, `s ≥ 0`: the coordinates of `x - x_m` as
 real elements of `H^s(ℂ)`. -/
@@ -200,8 +200,8 @@ theorem realSubRef_congrOrder {s' : ℝ} (hss' : s = s') (h : 0 ≤ s) (h' : 0 �
 theorem coeFn_inclusionLp_realSubRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
     ⇑(inclusionLp h (realSubRef h x j : H^{s}(ℂ))) =ᵐ[volume]
       fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
-  rw [coe_realSubRef, ← toLp_inclusion]
-  exact coeFn_toLp_inclusion_subRef h x j
+  rw [coe_realSubRef]
+  exact coeFn_inclusionLp_subRef h x j
 
 /-- **The field with real coordinates `u`**, for `s > 1`: the continuous field
 `x_m + (continuousRep (u j))ⱼ` of `A_m^s`, whose real coordinates are `u`

@@ -64,8 +64,8 @@ open CategoryTheory AlgebraicGeometry IsLocalRing Order
 open Set.Finite (mem_toFinset)
 open scoped Matrix
 open TauCeti TauCeti.AlgebraicGeometry
-open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal inclusion
-  isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular)
+open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
+  isEffectiveCartier_vanishingIdeal_closure_singleton)
 
 universe u
 
@@ -86,16 +86,16 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
 `specialFiberWeightedIntersectionMatrix`. -/
 theorem specialFiberNumericalType_weightedIntersection :
     (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).weightedIntersection =
-      toBase.specialFiberWeightedIntersectionMatrix hX hη := by
+      toBase.specialFiberWeightedIntersectionMatrix hη := by
   ext i j
   exact (NumericalType.weightedIntersection_apply _ i j).trans
-    (toBase.specialFiberWeightedIntersectionMatrix_apply hX hη i j).symm
+    (toBase.specialFiberWeightedIntersectionMatrix_apply hη i j).symm
 
 /-- The principal-divisor submodule of `specialFiberNumericalType` equals the row space of
 `specialFiberWeightedIntersectionMatrix`. -/
 theorem specialFiberNumericalType_principalDivisors :
     (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).principalDivisors =
-      LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hX hη).vecMulLinear := by
+      LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear := by
   have h : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).principalDivisors =
       LinearMap.range (toBase.specialFiberNumericalType hX hη hC hπ hreg
         hconn).weightedIntersection.vecMulLinear := by
@@ -111,7 +111,7 @@ def specialFiberNumericalTypePicEquiv :
     (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Pic ≃ₗ[ℤ]
       (((toBase.finite_setOf_base_eq_closedPoint
             (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) ⧸
-        LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hX hη).vecMulLinear) :=
+        LinearMap.range (toBase.specialFiberWeightedIntersectionMatrix hη).vecMulLinear) :=
   Submodule.quotEquivOfEq _ _
     (toBase.specialFiberNumericalType_principalDivisors hX hη hC hπ hreg hconn)
 
@@ -137,7 +137,7 @@ theorem specialFiberNumericalTypePicEquiv_symm_mk
 /-- **Specialization of line bundles from the reduced special fibre** to `T.Pic`
 ([Stacks, Section 55.9 (Tag 0C5Y)](https://stacks.math.columbia.edu/tag/0C5Y)). -/
 def reducedSpecialFiberPicSpecialization :
-    Additive (LineBundleClass (specialFiberι R toBase).ker.radical.subscheme) →+
+    Additive (LineBundleClass (reducedSpecialFiber R toBase)) →+
       (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Pic :=
   (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).principalDivisors.mkQ.toAddMonoidHom
     |>.comp (toBase.reducedSpecialFiberMultidegree hX hη
@@ -146,7 +146,7 @@ def reducedSpecialFiberPicSpecialization :
 
 /-- `reducedSpecialFiberPicSpecialization` sends `a` to the quotient class of its multidegree. -/
 theorem reducedSpecialFiberPicSpecialization_apply
-    (a : Additive (LineBundleClass (specialFiberι R toBase).ker.radical.subscheme)) :
+    (a : Additive (LineBundleClass (reducedSpecialFiber R toBase))) :
     toBase.reducedSpecialFiberPicSpecialization hX hη hC hπ hreg hconn a =
       Submodule.Quotient.mk (toBase.reducedSpecialFiberMultidegree hX hη
         toBase.specialFiberCohomologyFiniteDimensional_zero
@@ -187,7 +187,7 @@ theorem specialFiberPicSpecialization_eq_comp :
     toBase.specialFiberPicSpecialization hX hη hC hπ hreg hconn =
       (toBase.reducedSpecialFiberPicSpecialization hX hη hC hπ hreg hconn).comp
         (MonoidHom.toAdditive (LineBundleClass.pullbackHom
-          (subschemeToSpecialFiber (specialFiberι R toBase).ker.le_radical))) := by
+          (reducedSpecialFiberToSpecialFiber R toBase))) := by
   refine AddMonoidHom.ext fun a ↦ ?_
   simp only [specialFiberPicSpecialization_apply, AddMonoidHom.comp_apply,
     reducedSpecialFiberPicSpecialization_apply, MonoidHom.toAdditive_apply_apply,
@@ -202,8 +202,7 @@ theorem specialFiberPicSpecialization_eq_comp :
 theorem reducedSpecialFiberPicSpecialization_pullback
     (a : LineBundleClass (specialFiber R toBase).left) :
     toBase.reducedSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul
-        (LineBundleClass.pullback
-          (subschemeToSpecialFiber (specialFiberι R toBase).ker.le_radical) a)) =
+        (LineBundleClass.pullback (reducedSpecialFiberToSpecialFiber R toBase) a)) =
       toBase.specialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul a) := by
   rw [specialFiberPicSpecialization_eq_comp, AddMonoidHom.comp_apply,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul, LineBundleClass.pullbackHom_apply]
@@ -254,15 +253,15 @@ theorem specialFiberPicSpecialization_pullback (a : LineBundleClass X) :
   rw [totalSpecialFiberPicSpecialization_eq_comp, AddMonoidHom.comp_apply,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul, LineBundleClass.pullbackHom_apply]
 
-/-- Pulling a line-bundle class on `X` back to `(X_s)_red` preserves its class in `T.Pic`. -/
+/-- Pulling a line-bundle class on `X` back to `X_{s,red}` preserves its class in `T.Pic`. -/
 @[simp]
-theorem reducedSpecialFiberPicSpecialization_pullback_subschemeι (a : LineBundleClass X) :
+theorem reducedSpecialFiberPicSpecialization_pullback_reducedSpecialFiberι
+    (a : LineBundleClass X) :
     toBase.reducedSpecialFiberPicSpecialization hX hη hC hπ hreg hconn
-        (Additive.ofMul
-          (LineBundleClass.pullback (specialFiberι R toBase).ker.radical.subschemeι a)) =
+        (Additive.ofMul (LineBundleClass.pullback (reducedSpecialFiberι R toBase) a)) =
       toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul a) := by
   rw [reducedSpecialFiberPicSpecialization_apply, totalSpecialFiberPicSpecialization_apply,
-    toBase.reducedSpecialFiberMultidegree_pullback_subschemeι]
+    toBase.reducedSpecialFiberMultidegree_pullback_reducedSpecialFiberι]
 
 /-- **Vertical components vanish in `Pic(T)`.** `𝒪_X(Cⱼ)` maps to `0` under
 `totalSpecialFiberPicSpecialization`
@@ -270,8 +269,8 @@ theorem reducedSpecialFiberPicSpecialization_pullback_subschemeι (a : LineBundl
 theorem totalSpecialFiberPicSpecialization_ofMul_inv_mk_toInvertibleSheaf
     (j : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Component) :
     toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul
-        (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-          hX j.val.property).toInvertibleSheaf)⁻¹) = 0 := by
+        (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf)⁻¹) = 0 := by
   rw [totalSpecialFiberPicSpecialization_apply]
   refine (Submodule.Quotient.mk_eq_zero _).mpr ?_
   rw [(toBase.specialFiberMultidegree_inv_mk_toInvertibleSheaf hX hη
@@ -287,8 +286,8 @@ after `LineBundleClass.inv_mk`. -/
 theorem totalSpecialFiberPicSpecialization_ofMul_mk_toInvertibleSheaf_dual
     (j : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Component) :
     toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul
-        (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-          hX j.val.property).toInvertibleSheaf.dual)) = 0 := by
+        (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf.dual)) = 0 := by
   rw [← LineBundleClass.inv_mk,
     totalSpecialFiberPicSpecialization_ofMul_inv_mk_toInvertibleSheaf]
 
@@ -297,14 +296,14 @@ theorem totalSpecialFiberPicSpecialization_ofMul_mk_toInvertibleSheaf_dual
 theorem totalSpecialFiberPicSpecialization_ofMul_mk_toInvertibleSheaf
     (j : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Component) :
     toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul
-        (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-          hX j.val.property).toInvertibleSheaf)) = 0 := by
+        (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf)) = 0 := by
   rw [← neg_eq_zero, ← map_neg, ← ofMul_inv,
     totalSpecialFiberPicSpecialization_ofMul_inv_mk_toInvertibleSheaf]
 
 /-- `a ∈ ker reducedSpecialFiberPicSpecialization` iff its multidegree is principal. -/
 theorem mem_ker_reducedSpecialFiberPicSpecialization_iff
-    {a : Additive (LineBundleClass (specialFiberι R toBase).ker.radical.subscheme)} :
+    {a : Additive (LineBundleClass (reducedSpecialFiber R toBase))} :
     a ∈ AddMonoidHom.ker (toBase.reducedSpecialFiberPicSpecialization hX hη hC hπ hreg hconn) ↔
       toBase.reducedSpecialFiberMultidegree hX hη
           toBase.specialFiberCohomologyFiniteDimensional_zero
@@ -325,14 +324,27 @@ theorem mem_ker_totalSpecialFiberPicSpecialization_iff {a : Additive (LineBundle
             toBase.specialFiberCohomologyFiniteDimensional_zero
             hC.finiteDimensional_one
             (Additive.ofMul (∏ j, (LineBundleClass.mk
-              (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-                hX j.val.property).toInvertibleSheaf)⁻¹ ^ v j)) := by
+              (isEffectiveCartier_vanishingIdeal_closure_singleton
+                j.val.property).toInvertibleSheaf)⁻¹ ^ v j)) := by
   rw [AddMonoidHom.mem_ker, totalSpecialFiberPicSpecialization_apply]
   refine (Submodule.Quotient.mk_eq_zero _).trans
     ((NumericalType.mem_principalDivisors_iff _).trans (exists_congr fun v ↦ ?_))
   rw [toBase.specialFiberNumericalType_weightedIntersection hX hη hC hπ hreg hconn]
-  have hmul := (toBase.specialFiberMultidegree_prod_zpow hX hη
-    toBase.specialFiberCohomologyFiniteDimensional_zero hC.finiteDimensional_one v).symm
+  have hv : toBase.verticalLineBundleLinear hη v =
+      Additive.ofMul (∏ j, (LineBundleClass.mk
+        (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf)⁻¹ ^ v j) :=
+    Additive.toMul.injective <|
+      (toBase.toMul_verticalLineBundleLinear_apply hη v).trans (toMul_ofMul _).symm
+  have hmul : v ᵥ* toBase.specialFiberWeightedIntersectionMatrix hη =
+      toBase.specialFiberMultidegree hX hη
+        toBase.specialFiberCohomologyFiniteDimensional_zero hC.finiteDimensional_one
+        (Additive.ofMul (∏ j, (LineBundleClass.mk
+          (isEffectiveCartier_vanishingIdeal_closure_singleton
+            j.val.property).toInvertibleSheaf)⁻¹ ^ v j)) :=
+    (toBase.specialFiberMultidegree_verticalLineBundleLinear hX hη
+      toBase.specialFiberCohomologyFiniteDimensional_zero hC.finiteDimensional_one v).symm.trans
+      (congrArg _ hv)
   exact ⟨fun h ↦ h.symm.trans hmul, fun h ↦ hmul.trans h.symm⟩
 
 /-- Under `T.picToCoker : T.Pic →ₗ[ℤ] T.Coker`
@@ -361,7 +373,7 @@ theorem picToCoker_totalSpecialFiberPicSpecialization (a : Additive (LineBundleC
 
 /-- The numerical total degree of `reducedSpecialFiberPicSpecialization a` is `∑ᵢ mᵢ (a · Cᵢ)_k`. -/
 theorem degree_reducedSpecialFiberPicSpecialization
-    (a : Additive (LineBundleClass (specialFiberι R toBase).ker.radical.subscheme)) :
+    (a : Additive (LineBundleClass (reducedSpecialFiber R toBase))) :
     (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).degree
         (toBase.reducedSpecialFiberPicSpecialization hX hη hC hπ hreg hconn a) =
       ∑ i : (toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).Component,
@@ -370,8 +382,8 @@ theorem degree_reducedSpecialFiberPicSpecialization
             ((mem_toFinset _).mp i.property))
         ((toBase.specialFiberNumericalType hX hη hC hπ hreg hconn).multiplicity i : ℤ) *
           LineBundleClass.intersectionNumber (ResidueField R)
-            (inclusion (toBase.radical_ker_specialFiberι_le_vanishingIdeal_closure_singleton
-              ((mem_toFinset _).mp i.property))) a.toMul := by
+            (toBase.subschemeClosureToReducedSpecialFiber ((mem_toFinset _).mp i.property))
+            a.toMul := by
   rw [reducedSpecialFiberPicSpecialization_apply]
   refine (NumericalType.degree_mk _ _).trans ((NumericalType.totalDegree_apply _ _).trans ?_)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -402,7 +414,8 @@ theorem degree_specialFiberPicSpecialization
   let := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
     ((mem_toFinset _).mp i.property))
   rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, LineBundleClass.pullbackHom_apply,
-    LineBundleClass.intersectionNumber_pullback, TauCeti.inclusion_subschemeToSpecialFiber]
+    LineBundleClass.intersectionNumber_pullback,
+    subschemeClosureToReducedSpecialFiber_reducedSpecialFiberToSpecialFiber]
 
 /-- The numerical total degree of `totalSpecialFiberPicSpecialization a` is `∑ᵢ mᵢ (a · Cᵢ)_k`. -/
 theorem degree_totalSpecialFiberPicSpecialization (a : Additive (LineBundleClass X)) :
@@ -470,7 +483,7 @@ theorem genericFiberPicSpecialization_pullback (a : LineBundleClass X) :
         (Additive.ofMul (LineBundleClass.pullback (genericFiberι R K toBase) a)) =
       toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn (Additive.ofMul a) := by
   rw [genericFiberPicSpecialization, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-    LinearEquiv.coe_coe,
+    LinearEquiv.coe_toLinearMap,
     toBase.specialFiberPicardSpecialization_pullback K hX hη
       toBase.specialFiberCohomologyFiniteDimensional_zero
       hC.finiteDimensional_one a,
@@ -498,7 +511,7 @@ theorem mem_ker_genericFiberPicSpecialization_iff
             toBase.specialFiberCohomologyFiniteDimensional_zero
             hC.finiteDimensional_one (Additive.ofMul a) = 0 := by
   rw [AddMonoidHom.mem_ker, genericFiberPicSpecialization, AddMonoidHom.comp_apply,
-    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
+    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff]
   exact toBase.mem_ker_specialFiberPicardSpecialization_iff K hX hη
     toBase.specialFiberCohomologyFiniteDimensional_zero
     hC.finiteDimensional_one
@@ -525,7 +538,7 @@ def numericalTypePicEquiv :
       (((M.toBase.finite_setOf_base_eq_closedPoint (IsDiscreteValuationRing.not_a_field R)
             (M.toBase.base_genericPoint_ne_closedPoint
               (IsDiscreteValuationRing.not_a_field R))).toFinset → ℤ) ⧸
-        LinearMap.range (M.toBase.specialFiberWeightedIntersectionMatrix hX
+        LinearMap.range (M.toBase.specialFiberWeightedIntersectionMatrix
           (M.toBase.base_genericPoint_ne_closedPoint
             (IsDiscreteValuationRing.not_a_field R))).vecMulLinear) :=
   M.toBase.specialFiberNumericalTypePicEquiv hX _ hC
@@ -558,7 +571,7 @@ theorem numericalTypePicEquiv_symm_mk
 /-- Uniformizer-free specialization from the reduced special fibre of `M` to
 `(M.numericalType hX hC).Pic` ([Stacks, Tag 0C5Y](https://stacks.math.columbia.edu/tag/0C5Y)). -/
 def reducedSpecialFiberPicSpecialization :
-    Additive (LineBundleClass (specialFiberι R M.toBase).ker.radical.subscheme) →+
+    Additive (LineBundleClass (reducedSpecialFiber R M.toBase)) →+
       (M.numericalType hX hC).Pic :=
   M.toBase.reducedSpecialFiberPicSpecialization hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
@@ -568,7 +581,7 @@ def reducedSpecialFiberPicSpecialization :
 /-- `M.reducedSpecialFiberPicSpecialization` sends `a` to the quotient class of its
 multidegree. -/
 theorem reducedSpecialFiberPicSpecialization_apply
-    (a : Additive (LineBundleClass (specialFiberι R M.toBase).ker.radical.subscheme)) :
+    (a : Additive (LineBundleClass (reducedSpecialFiber R M.toBase))) :
     M.reducedSpecialFiberPicSpecialization hX hC a =
       Submodule.Quotient.mk (M.toBase.reducedSpecialFiberMultidegree hX
         (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
@@ -601,8 +614,7 @@ theorem specialFiberPicSpecialization_apply
 theorem specialFiberPicSpecialization_eq_comp :
     M.specialFiberPicSpecialization hX hC =
       (M.reducedSpecialFiberPicSpecialization hX hC).comp (MonoidHom.toAdditive
-        (LineBundleClass.pullbackHom
-          (subschemeToSpecialFiber (specialFiberι R M.toBase).ker.le_radical))) :=
+        (LineBundleClass.pullbackHom (reducedSpecialFiberToSpecialFiber R M.toBase))) :=
   M.toBase.specialFiberPicSpecialization_eq_comp hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
     TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
@@ -614,7 +626,7 @@ theorem specialFiberPicSpecialization_eq_comp :
 theorem reducedSpecialFiberPicSpecialization_pullback
     (a : LineBundleClass (specialFiber R M.toBase).left) :
     M.reducedSpecialFiberPicSpecialization hX hC (Additive.ofMul (LineBundleClass.pullback
-        (subschemeToSpecialFiber (specialFiberι R M.toBase).ker.le_radical) a)) =
+        (reducedSpecialFiberToSpecialFiber R M.toBase) a)) =
       M.specialFiberPicSpecialization hX hC (Additive.ofMul a) :=
   M.toBase.reducedSpecialFiberPicSpecialization_pullback hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
@@ -629,6 +641,17 @@ def totalPicSpecialization :
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
     TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
+
+/-- `M.totalPicSpecialization` equals `M.toBase.totalSpecialFiberPicSpecialization` at the
+chosen uniformizer of `R`. -/
+theorem totalPicSpecialization_def :
+    M.totalPicSpecialization hX hC =
+      M.toBase.totalSpecialFiberPicSpecialization hX
+        (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)) hC
+        TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
+        TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
+        M.isPreconnected_preimage_closedPoint := by
+  rw [totalPicSpecialization]
 
 /-- `M.totalPicSpecialization` sends `a` to the quotient class of its multidegree. -/
 theorem totalPicSpecialization_apply (a : Additive (LineBundleClass M.total)) :
@@ -664,11 +687,12 @@ theorem specialFiberPicSpecialization_pullback (a : LineBundleClass M.total) :
 /-- Pulling a class on `M.total` back to `(X_s)_red` preserves its class in
 `(M.numericalType hX hC).Pic`. -/
 @[simp]
-theorem reducedSpecialFiberPicSpecialization_pullback_subschemeι (a : LineBundleClass M.total) :
+theorem reducedSpecialFiberPicSpecialization_pullback_reducedSpecialFiberι
+    (a : LineBundleClass M.total) :
     M.reducedSpecialFiberPicSpecialization hX hC (Additive.ofMul
-        (LineBundleClass.pullback (specialFiberι R M.toBase).ker.radical.subschemeι a)) =
+        (LineBundleClass.pullback (reducedSpecialFiberι R M.toBase) a)) =
       M.totalPicSpecialization hX hC (Additive.ofMul a) :=
-  M.toBase.reducedSpecialFiberPicSpecialization_pullback_subschemeι hX _ hC
+  M.toBase.reducedSpecialFiberPicSpecialization_pullback_reducedSpecialFiberι hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
     TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint a
@@ -758,8 +782,8 @@ theorem mem_ker_genericFiberPicSpecialization_iff {b : LineBundleClass C} :
 theorem totalPicSpecialization_ofMul_inv_mk_toInvertibleSheaf
     (j : (M.numericalType hX hC).Component) :
     M.totalPicSpecialization hX hC (Additive.ofMul (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-          hX j.val.property).toInvertibleSheaf)⁻¹) = 0 :=
+        (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf)⁻¹) = 0 :=
   M.toBase.totalSpecialFiberPicSpecialization_ofMul_inv_mk_toInvertibleSheaf
     hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
@@ -772,8 +796,8 @@ theorem totalPicSpecialization_ofMul_inv_mk_toInvertibleSheaf
 theorem totalPicSpecialization_ofMul_mk_toInvertibleSheaf_dual
     (j : (M.numericalType hX hC).Component) :
     M.totalPicSpecialization hX hC (Additive.ofMul (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-          hX j.val.property).toInvertibleSheaf.dual)) = 0 :=
+        (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf.dual)) = 0 :=
   M.toBase.totalSpecialFiberPicSpecialization_ofMul_mk_toInvertibleSheaf_dual
     hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
@@ -785,8 +809,8 @@ theorem totalPicSpecialization_ofMul_mk_toInvertibleSheaf_dual
 theorem totalPicSpecialization_ofMul_mk_toInvertibleSheaf
     (j : (M.numericalType hX hC).Component) :
     M.totalPicSpecialization hX hC (Additive.ofMul (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-          hX j.val.property).toInvertibleSheaf)) = 0 :=
+        (isEffectiveCartier_vanishingIdeal_closure_singleton
+          j.val.property).toInvertibleSheaf)) = 0 :=
   M.toBase.totalSpecialFiberPicSpecialization_ofMul_mk_toInvertibleSheaf
     hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
@@ -795,7 +819,7 @@ theorem totalPicSpecialization_ofMul_mk_toInvertibleSheaf
 
 /-- `a ∈ ker (M.reducedSpecialFiberPicSpecialization hX hC)` iff its multidegree is principal. -/
 theorem mem_ker_reducedSpecialFiberPicSpecialization_iff
-    {a : Additive (LineBundleClass (specialFiberι R M.toBase).ker.radical.subscheme)} :
+    {a : Additive (LineBundleClass (reducedSpecialFiber R M.toBase))} :
     a ∈ AddMonoidHom.ker (M.reducedSpecialFiberPicSpecialization hX hC) ↔
       M.toBase.reducedSpecialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
@@ -821,8 +845,8 @@ theorem mem_ker_totalPicSpecialization_iff {a : Additive (LineBundleClass M.tota
             M.toBase.specialFiberCohomologyFiniteDimensional_zero
             hC.finiteDimensional_one
             (Additive.ofMul (∏ j, (LineBundleClass.mk
-              (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-                hX j.val.property).toInvertibleSheaf)⁻¹ ^ v j)) :=
+              (isEffectiveCartier_vanishingIdeal_closure_singleton
+                j.val.property).toInvertibleSheaf)⁻¹ ^ v j)) :=
   M.toBase.mem_ker_totalSpecialFiberPicSpecialization_iff hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
     TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
@@ -847,7 +871,7 @@ theorem picToCoker_totalPicSpecialization (a : Additive (LineBundleClass M.total
 /-- The numerical total degree of `M.reducedSpecialFiberPicSpecialization hX hC a` is
 `∑ᵢ mᵢ (a · Cᵢ)_k`. -/
 theorem degree_reducedSpecialFiberPicSpecialization
-    (a : Additive (LineBundleClass (specialFiberι R M.toBase).ker.radical.subscheme)) :
+    (a : Additive (LineBundleClass (reducedSpecialFiber R M.toBase))) :
     (M.numericalType hX hC).degree (M.reducedSpecialFiberPicSpecialization hX hC a) =
       ∑ i : (M.numericalType hX hC).Component,
         letI := subschemeOverResidueField
@@ -855,8 +879,8 @@ theorem degree_reducedSpecialFiberPicSpecialization
             (M.base_eq_closedPoint_of_numericalType hX hC i))
         ((M.numericalType hX hC).multiplicity i : ℤ) *
           LineBundleClass.intersectionNumber (ResidueField R)
-            (inclusion (M.toBase.radical_ker_specialFiberι_le_vanishingIdeal_closure_singleton
-              (M.base_eq_closedPoint_of_numericalType hX hC i))) a.toMul :=
+            (M.toBase.subschemeClosureToReducedSpecialFiber
+              (M.base_eq_closedPoint_of_numericalType hX hC i)) a.toMul :=
   M.toBase.degree_reducedSpecialFiberPicSpecialization hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
     TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose

@@ -71,10 +71,6 @@ namespace SchemeWeilDivisor
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsIntegral X]
 
-/-- The top open of an integral scheme is nonempty. -/
-local instance nonemptyTopOpensRepartitionCohomology : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-
 /-- Global rational functions, viewed as diagonal elements of the repartition space. -/
 def diagonalRationalFunctionsToRepartitions (hF : IsFunctionField k X.functionField) :
     Γ(Scheme.rationalFunctions X, ⊤) →ₗ[k] repartitionSpace k X.functionField :=

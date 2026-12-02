@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Smooth algebraic structures on additive and multiplicative type tags
@@ -16,7 +18,9 @@ Smooth addition, negation and additive actions become smooth multiplication, inv
 multiplicative actions on `Multiplicative`, and the reverse transfer equips `Additive` with its
 additive Lie-group and smooth-action structures. Smooth addition also makes the translation action
 `g • x = toAdd g + x` of `Multiplicative M` on `M` smooth. The transfers preserve the field, models
-with corners, universes and regularity.
+with corners, universes and regularity. On `Multiplicative E` for a normed space `E`, manifold
+derivatives are ordinary derivatives read through `ofAdd`
+(`Multiplicative.mfderiv_apply_eq_fderiv_apply`, `Multiplicative.mvfderiv_apply_eq_smul_deriv`).
 
 ## References
 
@@ -78,6 +82,39 @@ instance contMDiffConstSMul {Γ : Type*} [VAdd Γ M] [ContMDiffConstVAdd I n Γ 
 instance contMDiffSMulSelf [Add M] [ContMDiffAdd I n M] :
     ContMDiffSMul I I n (Multiplicative M) M where
   contMDiff_smul := contMDiff_add (I := I) (n := n) (G := M)
+
+section Deriv
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- On `Multiplicative E`, which keeps the charts of `E` (`Multiplicative.chartedSpace`), the
+manifold derivative of `f` at `g` is the ordinary derivative of `f ∘ ofAdd` at `g.toAdd`. -/
+theorem mfderiv_apply_eq_fderiv_apply (f : Multiplicative E → F) (g : Multiplicative E)
+    (v : TangentSpace 𝓘(𝕜, E) g) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f g v = fderiv 𝕜 (fun x : E ↦ f (ofAdd x)) g.toAdd (@id E v) :=
+  -- The charts of `Multiplicative E` are those of `E`, so `mfderiv` of `f` at `g` is by definition
+  -- `mfderiv` of `f ∘ ofAdd` at `g.toAdd` on the normed space `E`.
+  congrArg (fun L : E →L[𝕜] F ↦ L v)
+    (_root_.mfderiv_eq_fderiv (𝕜 := 𝕜) (f := fun x : E ↦ f (ofAdd x)) (x := g.toAdd))
+
+/-- The version of `mfderiv_apply_eq_fderiv_apply` with a multiplicative target: for
+`f : Multiplicative E → Multiplicative F`, the manifold derivative of `f` at `g` is the ordinary
+derivative of `toAdd ∘ f ∘ ofAdd` at `g.toAdd`. -/
+theorem mfderiv_apply_eq_fderiv_apply_multiplicative (f : Multiplicative E → Multiplicative F)
+    (g : Multiplicative E) (v : TangentSpace 𝓘(𝕜, E) g) :
+    (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f g v : F) =
+      fderiv 𝕜 (fun x : E ↦ (f (ofAdd x)).toAdd) g.toAdd (@id E v) :=
+  -- As in `mfderiv_apply_eq_fderiv_apply`, both charts are those of `E`.
+  mfderiv_apply_eq_fderiv_apply (fun x ↦ (f x).toAdd) g v
+
+/-- On `Multiplicative 𝕜`, the manifold derivative of `f` at `g` along `v` is `v` times the
+ordinary derivative of `f ∘ ofAdd` at `g.toAdd`. -/
+theorem mvfderiv_apply_eq_smul_deriv (f : Multiplicative 𝕜 → F) (g : Multiplicative 𝕜)
+    (v : TangentSpace 𝓘(𝕜) g) :
+    mvfderiv 𝓘(𝕜) f g v = @id 𝕜 v • deriv (fun x : 𝕜 ↦ f (ofAdd x)) g.toAdd := by
+  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_apply_eq_fderiv_apply, fderiv_eq_smul_deriv]
+
+end Deriv
 
 end Multiplicative
 

@@ -320,6 +320,21 @@ theorem signedMorseBoundary_single_apply (p q : criticalPoints 𝓘(ℝ, E) f) (
   haveI := hf.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_single_apply _ p a q
 
+/-- **`∂² = 0` on the boundary coefficients.** If the integral Morse boundary squares to zero, then
+for all critical points `r` and `q` the products of the boundary coefficients from `r` to `p` and
+from `p` to `q` sum to zero over `p`: this sum is the coefficient of `q` in `∂ ∂ r`. -/
+theorem finsum_signedMorseBoundaryCoeff_mul_eq_zero
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
+    (r q : criticalPoints 𝓘(ℝ, E) f) :
+    ∑ᶠ p, hX.signedMorseBoundaryCoeff 𝔬 r p * hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+  have := hf.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
+  have h := DFunLike.congr_fun (LinearMap.congr_fun hsq (Finsupp.single r 1)) q
+  rw [LinearMap.comp_apply, LinearMap.zero_apply, signedMorseBoundary_apply,
+    Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _] at h
+  rw [finsum_eq_sum_of_fintype]
+  simpa [signedMorseBoundary_single_apply] using h
+
 /-- The integral Morse boundary of a critical point of index `0` vanishes: no critical point has
 index one less. -/
 theorem signedMorseBoundary_single_eq_zero_of_morseIndex_eq_zero {p : criticalPoints 𝓘(ℝ, E) f}
@@ -362,7 +377,7 @@ theorem signedMorseBoundary_comp_signEquiv :
         fun p : criticalPoints 𝓘(ℝ, E) f ↦ (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p).toLinearMap ∘ₗ
           hX.signedMorseBoundary 𝔬 hf R) := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.neg_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
     Finsupp.signEquiv_single, Finsupp.coe_neg, Pi.neg_apply, Finsupp.signEquiv_apply,
     signedMorseBoundary_single_apply]
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1

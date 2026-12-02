@@ -50,6 +50,7 @@ conditions on single coordinates, such as polydiscs, are measured.
 * `Module.Basis.volume_eq_smul_addHaar`: the volume measure is `√(det G) • b.addHaar`.
 * `TauCeti.measurePreserving_transvectionL`: a transvection `x ↦ x + ⟪ν, x⟫ s` with
   `⟪ν, s⟫ = 0` preserves every additive Haar measure.
+* `TauCeti.measurableEmbedding_transvectionL`: such a transvection is a measurable embedding.
 * `AffineIsometryEquiv.measurePreserving`: affine isometries preserve the volume measure, extending
   Mathlib's `LinearIsometryEquiv.measurePreserving` by a translation.
 * `AffineIsometryEquiv.isFiniteMeasure_volume_restrict_preimage`: an affine-isometric preimage of
@@ -134,6 +135,16 @@ theorem measurePreserving_transvectionL (μ : Measure E) [μ.IsAddHaarMeasure] {
     (h : ⟪ν, s⟫ = 0) : MeasurePreserving (transvectionL ν s) μ μ := by
   simpa using ContinuousAffineMap.measurePreserving_of_abs_det_eq_one μ
     (transvectionL ν s).toContinuousAffineMap (by simp [h])
+
+omit [FiniteDimensional ℝ E] in
+open scoped RealInnerProductSpace in
+/-- For `⟪ν, s⟫ = 0`, the transvection `x ↦ x + ⟪ν, x⟫ s` is a measurable embedding, being a
+homeomorphism with inverse `x ↦ x - ⟪ν, x⟫ s`. -/
+theorem measurableEmbedding_transvectionL {ν s : E} (h : ⟪ν, s⟫ = 0) :
+    MeasurableEmbedding (transvectionL ν s) := by
+  have he : ⇑(transvectionEquivL h) = ⇑(transvectionL ν s) := funext (transvectionEquivL_apply h)
+  rw [← he]
+  exact (transvectionEquivL h).toHomeomorph.measurableEmbedding
 
 omit [DecidableEq ι] in
 /-- In `EuclideanSpace ℝ ι`, the set of points whose `i`-th coordinate lies in a null set of `ℝ`

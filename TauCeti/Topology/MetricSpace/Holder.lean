@@ -51,8 +51,9 @@ For `0 < α < 1`, a series of pieces bounded by `a 2^{-jα}` and Lipschitz with 
 `b 2^{j(1-α)}` is `α`-Hölder; this is the dyadic summation behind the Hölder regularity of
 Littlewood–Paley series.
 Postcomposition with an isometry keeps the constant and the exponent, and postcomposition with a
-`K`-Lipschitz map keeps the exponent and multiplies the constant by `K`. A function bounded by `M`
-is Hölder of exponent zero with constant `2 M`.
+`K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
+`K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
+by `M` is Hölder of exponent zero with constant `2 M`.
 
 Finally, on a metric space the infimum defining Mathlib's extended Hölder seminorm `eHolderNorm r f`
 is attained, so the seminorm is the best constant in the Hölder inequality. Equivalently, it is the
@@ -109,10 +110,14 @@ every compact subset of an open subset of a locally compact space is continuous 
   `K`-Lipschitz map keeps the exponent and multiplies the Hölder constant by `K`.
 * `HolderWith.comp_lipschitzWith_one`: precomposition with a `1`-Lipschitz map keeps the Hölder
   constant and exponent.
+* `HolderOnWith.comp_lipschitzOnWith`: precomposition with a `K`-Lipschitz map keeps the exponent
+  and multiplies the Hölder constant by `K ^ r`.
 * `HolderWith.sum`: a finite sum of Hölder functions is Hölder.
 * `HolderOnWith.congr`: Hölder continuity on a set transfers to a function agreeing there.
 * `HolderOnWith.prodMk`: a pair of Hölder functions with a common exponent is Hölder.
 * `HolderOnWith.add`: sums of Hölder functions on a set.
+* `TauCeti.exists_forall_holderOnWith_of_finite`: finitely many Hölder functions on a set have
+  a common Hölder constant.
 * `HolderOnWith.smul`: scalar multiples of Hölder functions on a set.
 * `HolderWith.norm_add_add_sub_two_nsmul_le`: the second differences of an `r`-Hölder function
   with constant `C` are at most `2 C ‖h‖ ^ r`.
@@ -136,6 +141,10 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter`: Hölder bounds on the
   parts in a compact set `s` of balls around its points, proportional to a bound of the function,
   give a Hölder bound on `s` with a constant depending only on the balls and the weights.
+* `IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`: if `s` lies in a compact set `k` and
+  every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
+  the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
+  compact closure patch to a Hölder bound on the set.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
   bound on the difference quotient.
 * `eHolderNorm_le_iff`: `eHolderNorm r f ≤ C` if and only if the Hölder inequality holds with the
@@ -264,6 +273,14 @@ theorem HolderWith.comp_lipschitzWith_one {X Y Z : Type*} [PseudoEMetricSpace X]
     (hg : HolderWith C r g) (hf : LipschitzWith 1 f) : HolderWith C r (g ∘ f) := by
   have h := hg.comp (holderWith_one.2 hf)
   rwa [mul_one, NNReal.one_rpow, mul_one] at h
+
+/-- An `r`-Hölder function on `t` after a map that is `K`-Lipschitz on `s` and maps `s` into `t`
+is `r`-Hölder on `s`, with constant `C K ^ r`. -/
+theorem HolderOnWith.comp_lipschitzOnWith {X Y Z : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] [PseudoEMetricSpace Z] {C r K : ℝ≥0} {g : Y → Z} {t : Set Y}
+    (hg : HolderOnWith C r g t) {f : X → Y} {s : Set X} (hf : LipschitzOnWith K f s)
+    (hst : MapsTo f s t) : HolderOnWith (C * K ^ (r : ℝ)) r (g ∘ f) s := by
+  simpa only [mul_one] using hg.comp hf.holderOnWith hst
 
 /-- Postcomposition with an isometry neither creates nor destroys a global Hölder bound: `g ∘ f`
 is Hölder with constant `C` and exponent `r` exactly when `f` is. -/
@@ -465,6 +482,20 @@ theorem HolderOnWith.fintype_sum {ι X Y : Type*} [Fintype ι] [PseudoMetricSpac
     HolderOnWith (Fintype.card ι * C) r (fun x => ∑ i, f i x) t := by
   simpa using HolderOnWith.sum (s := Finset.univ) fun i _ => hf i
 
+namespace TauCeti
+
+/-- Finitely many functions, each `r`-Hölder on `t` with its own constant, are `r`-Hölder on `t`
+with one common constant. -/
+theorem exists_forall_holderOnWith_of_finite {ι X Y : Type*} [Finite ι]
+    [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {r : ℝ≥0} {f : ι → X → Y} {t : Set X}
+    (hf : ∀ i, ∃ C, HolderOnWith C r (f i) t) : ∃ C, ∀ i, HolderOnWith C r (f i) t := by
+  cases nonempty_fintype ι
+  choose C hC using hf
+  exact ⟨∑ i, C i, fun i => (hC i).mono_const
+    (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ i))⟩
+
+end TauCeti
+
 /-- A scalar multiple `a • f` of a function that is Hölder on `s` is Hölder on `s`, with the
 constant multiplied by `‖a‖₊`. Compare Mathlib's `HolderWith.smul`. -/
 theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoMetricSpace X] [SeminormedAddCommGroup Y]
@@ -626,7 +657,7 @@ oscillation of a Hölder function on a bounded space instead. -/
 theorem holderWith_zero_of_nnnorm_le {X Y : Type*} [PseudoEMetricSpace X]
     [SeminormedAddCommGroup Y] {f : X → Y} {M : ℝ≥0} (hf : ∀ x, ‖f x‖₊ ≤ M) :
     HolderWith (2 * M) 0 f := fun x y ↦ by
-  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe,
+  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, eDist_nnDist, ENNReal.coe_le_coe,
     nnDist_eq_nnNorm, two_mul]
   exact (nnNorm_sub_le _ _).trans (add_le_add (hf x) (hf y))
 
@@ -714,6 +745,48 @@ theorem IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter {X Y : T
     exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
   · push_cast
     linarith [dist_le_norm_add_norm (f x) (f y), hB x hx, hB y hy]
+
+open Metric in
+/-- **Local Hölder bounds relative to a subset of a compact set are global.** Let `s` be a subset of
+a compact set `k`, and suppose that every point of `k` has a neighbourhood `T` such that `f` is
+`α`-Hölder on `T ∩ s`. Then `f` is `α`-Hölder on `s`. The points of `k` need not lie in `s`: for an
+open set `s` with compact closure `k`, Hölder bounds near the frontier of `s`, holding only on the
+part of a neighbourhood inside `s`, give a Hölder bound on all of `s`. -/
+theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Y] {k s : Set X} (hk : IsCompact k) (hsk : s ⊆ k)
+    {α : ℝ≥0} {f : X → Y} (hf : ∀ x ∈ k, ∃ T ∈ 𝓝 x, ∃ K : ℝ≥0, HolderOnWith K α f (T ∩ s)) :
+    ∃ K : ℝ≥0, HolderOnWith K α f s := by
+  choose! T hT K hK using hf
+  have hr (x : X) (hx : x ∈ k) : ∃ r > 0, ball x r ⊆ T x := Metric.mem_nhds_iff.1 (hT x hx)
+  choose! r hr hrT using hr
+  have hball (z : X) (hz : z ∈ k) : HolderOnWith (K z) α f (ball z (r z) ∩ s) :=
+    (hK z hz).mono (inter_subset_inter_left _ (hrT z hz))
+  obtain ⟨t, htk, hcover⟩ := hk.elim_nhds_subcover (fun x => ball x (r x)) fun x hx =>
+    ball_mem_nhds x (hr x hx)
+  -- A Lebesgue number `δ` of the finite cover by the balls `B(z, r z)`, `z ∈ t`.
+  obtain ⟨δ, hδ, hδk⟩ := lebesgue_number_lemma_of_metric hk
+    (c := fun z : t => ball (z : X) (r z)) (fun _ => isOpen_ball) fun y hy => by
+      obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy)
+      exact mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
+  -- The values on `s` are bounded, since each ball of the cover has a bounded image.
+  have hb : Bornology.IsBounded (f '' s) := by
+    refine (Bornology.isBounded_biUnion_finset t (f := fun z => f '' (ball z (r z) ∩ s))
+      |>.2 fun z hz => (hball z (htk z hz)).isBounded_image
+        (isBounded_ball.subset inter_subset_left)).subset ?_
+    rintro _ ⟨y, hy, rfl⟩
+    obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover (hsk hy))
+    exact mem_iUnion₂.2 ⟨z, hzt, y, ⟨hyz, hy⟩, rfl⟩
+  obtain ⟨D, hD⟩ := Metric.isBounded_iff.1 hb
+  set δ' : ℝ≥0 := ⟨δ, hδ.le⟩
+  refine ⟨∑ z ∈ t, K z + D.toNNReal * δ' ^ (-(α : ℝ)), HolderOnWith.of_dist_lt_of_dist_le
+    (by exact_mod_cast hδ) (fun x hx y hy hxy => ?_) fun x hx y hy =>
+      (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans (Real.le_coe_toNNReal D)⟩
+  -- Points of `s` at distance less than `δ` lie in one ball of the cover.
+  obtain ⟨⟨z, hzt⟩, hz⟩ := hδk x (hsk hx)
+  have hyz := hz (mem_ball.2 (by rw [dist_comm]; exact hxy))
+  refine ((hball z (htk z hzt)).dist_le ⟨hz (mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
+  gcongr
+  exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
 
 namespace TauCeti
 
@@ -925,7 +998,7 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     eHolderNorm r (f * g) ≤ A * eHolderNorm r g + B * eHolderNorm r f := by
   refine eHolderNorm_le_iff.2 fun x y ↦ ?_
   calc edist ((f * g) x) ((f * g) y) ≤ A * edist (g x) (g y) + B * edist (f x) (f y) := by
-        simp only [Pi.mul_apply, edist_nndist, nnDist_eq_nnNorm]
+        simp only [Pi.mul_apply, eDist_nnDist, nnDist_eq_nnNorm]
         norm_cast
         calc ‖f x * g x - f y * g y‖₊ = ‖f x * (g x - g y) + (f x - f y) * g y‖₊ := by
               congr 1

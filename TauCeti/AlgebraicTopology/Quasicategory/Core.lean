@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.CategoryTheory.Core
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
@@ -59,7 +60,9 @@ Joyal's theorem on special outer horns and is proved in
   invariant under reversing edges, and the opposite of the core is the core of the opposite.
 * `SSet.Edge.isEquivalence_tensor_iff`, `SSet.core_tensor`: an edge of a product is an
   equivalence exactly when both of its projections are, so the core of a product is the product
-  of the cores. This makes the cores of function complexes closed under composition.
+  of the cores. This makes the cores of function complexes closed under composition. The same
+  criterion holds for arbitrary products
+  (`SSet.Edge.isEquivalence_iff_forall_isEquivalence_map_π`).
 * `SSet.hasLiftingProperty_horn_ι_core_ι`: the inclusion of the core of a quasicategory is an
   inner fibration, so `SSet.core.quasicategory`: the core of a quasicategory is a quasicategory.
 * `CategoryTheory.nerve.mem_core_iff`: a simplex of the nerve of a category lies in the core
@@ -91,6 +94,18 @@ become isomorphisms in the homotopy category (`SSet.Edge.isEquivalence_iff_isIso
 def IsEquivalence (e : Edge x₀ x₁) : Prop := Nonempty e.InvStruct
 
 lemma InvStruct.isEquivalence {e : Edge x₀ x₁} (I : e.InvStruct) : e.IsEquivalence := ⟨I⟩
+
+/-- An edge of a subcomplex is an equivalence if an inverse structure for its image has both
+inverse triangles in the subcomplex. -/
+lemma isEquivalence_of_invStruct_map_ι {A : X.Subcomplex} {a b : (A : SSet) _⦋0⦌}
+    (e : Edge a b) (I : (e.map A.ι).InvStruct)
+    (hη : I.homInvId.simplex ∈ A.obj _) (hε : I.invHomId.simplex ∈ A.obj _) :
+    e.IsEquivalence := by
+  have hmem : (e.map A.ι).edge ∈ A.obj _ := by
+    rw [Edge.map_edge]
+    exact e.edge.property
+  exact ((I.toSubcomplex A hmem hη hε).ofEq
+    (toSubcomplex_map_ι_edge A e hmem)).isEquivalence
 
 /-- A choice of inverse structure for an equivalence. -/
 noncomputable def IsEquivalence.invStruct {e : Edge x₀ x₁} (h : e.IsEquivalence) :
@@ -479,6 +494,44 @@ lemma Edge.isEquivalence_tensor_iff {p₀ p₁ : (X ⊗ Y) _⦋0⦌} (e : Edge p
         (Prod.ext I₁.invHomId.d₂ I₂.invHomId.d₂) (Prod.ext I₁.invHomId.d₀ I₂.invHomId.d₀)
         (Prod.ext I₁.invHomId.d₁ I₂.invHomId.d₁) }
 
+open Limits in
+/-- An edge of a product `∏ᶜ B` of simplicial sets is an equivalence exactly when all of its
+projections are. -/
+lemma Edge.isEquivalence_iff_forall_isEquivalence_map_π {ι : Type*} {B : ι → SSet.{u}}
+    [HasProduct B] {p₀ p₁ : (∏ᶜ B) _⦋0⦌} (e : Edge p₀ p₁) :
+    e.IsEquivalence ↔ ∀ i, (e.map (Pi.π B i)).IsEquivalence := by
+  refine ⟨fun h i ↦ h.map _, fun h ↦ ?_⟩
+  let I := fun i ↦ (h i).invStruct
+  -- A family of simplices of the factors is a simplex of the product, determined by its
+  -- projections, so the inverse and the `2`-simplices witnessing it are formed componentwise.
+  let mk {n : ℕ} (c : ∀ i, (B i) _⦋n⦌) : (∏ᶜ B) _⦋n⦌ :=
+    yonedaEquiv (Pi.lift fun i ↦ yonedaEquiv.symm (c i))
+  have hmk {n : ℕ} (c : ∀ i, (B i) _⦋n⦌) (i : ι) : (Pi.π B i).app _ (mk c) = c i := by
+    rw [← yonedaEquiv_comp, limit.lift_π, Fan.mk_π_app, Equiv.apply_symm_apply]
+  have hext {n : ℕ} {z z' : (∏ᶜ B) _⦋n⦌} (hz : ∀ i, (Pi.π B i).app _ z = (Pi.π B i).app _ z') :
+      z = z' :=
+    yonedaEquiv.symm.injective (Pi.hom_ext _ _ fun i ↦ by
+      rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, hz])
+  exact ⟨{ inv := Edge.mk (mk fun i ↦ (I i).inv.edge)
+             (hext fun i ↦ by rw [δ_naturality_apply, hmk, (I i).inv.src_eq])
+             (hext fun i ↦ by rw [δ_naturality_apply, hmk, (I i).inv.tgt_eq])
+           homInvId := CompStruct.mk (mk fun i ↦ (I i).homInvId.simplex)
+             (hext fun i ↦ by rw [δ_naturality_apply, hmk, (I i).homInvId.d₂, Edge.map_edge])
+             (hext fun i ↦ by
+               rw [δ_naturality_apply, hmk, (I i).homInvId.d₀]
+               exact (hmk (fun i ↦ (I i).inv.edge) i).symm)
+             (hext fun i ↦ by
+               rw [δ_naturality_apply, hmk, (I i).homInvId.d₁]
+               exact (σ_naturality_apply _ _ _).symm)
+           invHomId := CompStruct.mk (mk fun i ↦ (I i).invHomId.simplex)
+             (hext fun i ↦ by
+               rw [δ_naturality_apply, hmk, (I i).invHomId.d₂]
+               exact (hmk (fun i ↦ (I i).inv.edge) i).symm)
+             (hext fun i ↦ by rw [δ_naturality_apply, hmk, (I i).invHomId.d₀, Edge.map_edge])
+             (hext fun i ↦ by
+               rw [δ_naturality_apply, hmk, (I i).invHomId.d₁]
+               exact (σ_naturality_apply _ _ _).symm) }⟩
+
 variable (X Y) in
 /-- The core of a product is the product of the cores. -/
 @[simp]
@@ -579,18 +632,11 @@ lemma core.isEquivalence {x₀ x₁ : (X.core : SSet) _⦋0⦌} (e : Edge x₀ x
     (edge_mem_core_iff (e.map X.core.ι)).1 e.edge.property
   let I := he.invStruct
   have hinv_eq : I.inv.IsEquivalence := I.invStructInv.isEquivalence
-  have hinv : I.inv.edge ∈ X.core.obj (op ⦋1⦌) := (edge_mem_core_iff I.inv).2 hinv_eq
-  let g : Edge x₁ x₀ := Edge.mk ⟨I.inv.edge, hinv⟩ (Subtype.ext I.inv.src_eq)
-    (Subtype.ext I.inv.tgt_eq)
   have h₁ : I.homInvId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.homInvId.simplex_mem_core he hinv_eq (isEquivalence_id _)
   have h₂ : I.invHomId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.invHomId.simplex_mem_core hinv_eq he (isEquivalence_id _)
-  exact ⟨{ inv := g
-           homInvId := CompStruct.mk ⟨I.homInvId.simplex, h₁⟩ (Subtype.ext I.homInvId.d₂)
-             (Subtype.ext I.homInvId.d₀) (Subtype.ext I.homInvId.d₁)
-           invHomId := CompStruct.mk ⟨I.invHomId.simplex, h₂⟩ (Subtype.ext I.invHomId.d₂)
-             (Subtype.ext I.invHomId.d₀) (Subtype.ext I.invHomId.d₁) }⟩
+  exact e.isEquivalence_of_invStruct_map_ι I h₁ h₂
 
 /-- Taking the core of a simplicial set is idempotent: every edge of `X.core` is already an
 equivalence in `X.core`. -/

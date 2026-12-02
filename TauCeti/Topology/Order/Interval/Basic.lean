@@ -20,17 +20,19 @@ An unordered closed interval is a neighbourhood of each of its points other than
 A point of a closed interval at which a property fails, while it holds at both endpoints, is an
 interior point; at an interior point, continuity on the closed interval and properties holding on
 it hold nearby.
+The inclusions `Ioc a b → Icc a b` and `Ioo a b → Ioc a b` are open embeddings when the relevant
+open ray is open.
 The frontier of a closed or half-open interval avoids every set that misses both endpoints.
 In `ℝ`, an interval with endpoints near a point lies in the ball about that point, and the
 interval from a point of an order-connected set to a nearby point of that set stays in the ball
 about the first point.
 Two points of an order-connected set lie in a closed interval inside the set that is a
 neighbourhood of the second point within the set.
-Each point of the open interval between two endpoints that avoids a closed set is interior to a
-closed subinterval whose interior avoids that set.
+Each point of the open interval between two endpoints that avoids a closed set lies in an open
+interval `Ioo c d` avoiding that set, with `Icc c d` contained in the original closed interval.
 A nonempty compact subset of an open interval lies in the interior of a smaller closed interval.
 An open set containing a closed interval contains an open interval around it.
-Every nonempty closed unbounded order-connected set in a conditionally complete linear order is
+Every closed unbounded order-connected set in a conditionally complete linear order is
 a left half-line, a right half-line, or the whole space.
 
 A continuous function on a half-infinite interval, above `v`, tending to `v` at infinity and to `+∞`
@@ -55,6 +57,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   with `Ici a` around any `t < b`, and dually with `Iic b` around any `a < t`.
 * `TauCeti.mem_Ioo_of_mem_Icc_of_not` — a point of `[a, b]` at which a property holding at `a`
   and `b` fails lies in `(a, b)`.
+* `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc` — the
+  inclusions `Ioc a b → Icc a b` and `Ioo a b → Ioc a b` are open embeddings when `Ioi a`,
+  respectively `Iio b`, is open.
 * `ContinuousOn.eventually_continuousAt_and_eventually_of_mem_Ioo` — near a point of `(a, b)`, a
   function continuous on `[a, b]` is continuous and a property holding on `[a, b]` holds.
 * `TauCeti.disjoint_frontier_Icc`, `TauCeti.disjoint_frontier_Ioc` — the frontier of `[a, b]` or
@@ -68,8 +73,11 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
-  outside a closed set `s` lies in the interior of a closed subinterval of `[[a, b]]` whose
-  interior is disjoint from `s`.
+  outside a closed set `s` lies in an open interval `Ioo c d` disjoint from `s`, with
+  `Icc c d ⊆ [[a, b]]`.
+* `IsClosed.exists_Ioo_disjoint_and_lt_iff` — a point outside a closed set `s` lies in an open
+  interval `Ioo a b` disjoint from `s` on which every element lies on the same side of every
+  element of `s` as `x₀`.
 * `TauCeti.exists_Icc_mem_subset_of_mem_nhdsWithin_Icc` — every neighbourhood of `t₀ ∈ [u, v]`
   (`u < v`) within `[u, v]` contains a nondegenerate closed subinterval `[p, q] ⊆ [u, v]` that is
   itself a neighbourhood of `t₀` within `[u, v]`.
@@ -77,11 +85,13 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
   to itself.
+* `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
+  `(-a, a)`.
 * `IsCompact.exists_Icc_between` — a nonempty compact subset of `Ioo a b` lies in the interior of
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
   interval around it.
-* `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of nonempty closed unbounded
+* `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
 * `ContinuousOn.apply_ne_apply_of_injOn_Ico` — a continuous function injective on `[a, b)` takes
   different values at `a` and `b`.
@@ -164,6 +174,26 @@ theorem uIcc_mem_nhds_of_ne {α : Type*} [TopologicalSpace α] [LinearOrder α]
 theorem mem_Ioo_of_mem_Icc_of_not {α : Type*} [PartialOrder α] (p : α → Prop) {a b t : α}
     (ha : p a) (hb : p b) (ht : t ∈ Icc a b) (hpt : ¬p t) : t ∈ Ioo a b :=
   ⟨lt_of_le_of_ne ht.1 fun h ↦ hpt (h ▸ ha), lt_of_le_of_ne ht.2 fun h ↦ hpt (h ▸ hb)⟩
+
+/-- The canonical inclusion `Ioc a b → Icc a b` is an open embedding whenever `Set.Ioi a` is
+open. -/
+theorem isOpenEmbedding_inclusion_Ioc_Icc {α : Type*} [TopologicalSpace α] [Preorder α]
+    {a b : α} (ha : IsOpen (Ioi a)) :
+    IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc a b ⊆ Icc a b)) :=
+  Topology.IsOpenEmbedding.inclusion Ioc_subset_Icc_self <| by
+    convert ha.preimage continuous_subtypeVal using 1
+    ext x
+    simp [x.property.2]
+
+/-- The canonical inclusion `Ioo a b → Ioc a b` is an open embedding whenever `Set.Iio b` is
+open. -/
+theorem isOpenEmbedding_inclusion_Ioo_Ioc {α : Type*} [TopologicalSpace α] [Preorder α]
+    {a b : α} (hb : IsOpen (Iio b)) :
+    IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo a b ⊆ Ioc a b)) :=
+  Topology.IsOpenEmbedding.inclusion Ioo_subset_Ioc_self <| by
+    convert hb.preimage continuous_subtypeVal using 1
+    ext x
+    simp [x.property.1]
 
 /-- At a point `t₀` of `(a, b)`, a function continuous on `[a, b]` is continuous at every point
 near `t₀`, and a property holding on `[a, b]` holds at every point near `t₀`. -/
@@ -252,28 +282,48 @@ theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOr
 /-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
 continuous on `[a, ∞)`. -/
 theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderClosedTopology α] [NoMaxOrder α] [TopologicalSpace X] {f : α → X} {a : α}
+    [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {a : α}
     (h : ∀ b ≥ a, ContinuousOn f (Icc a b)) : ContinuousOn f (Ici a) :=
-  continuousOn_of_locally_continuousOn fun t ht ↦
-    let ⟨b, htb⟩ := exists_gt t
-    ⟨Iio b, isOpen_Iio, htb,
-      (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
+  continuousOn_of_locally_continuousOn fun t ht ↦ by
+    by_cases hb : ∃ b, t < b
+    · obtain ⟨b, htb⟩ := hb
+      exact ⟨Iio b, isOpen_Iio, htb,
+        (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
+    · simp only [not_exists, not_lt] at hb
+      exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
-is a closed subinterval of `[[a, b]]` whose interior contains `t` and is disjoint from `s`. -/
+are `c < t < d` with `Icc c d ⊆ [[a, b]]` and the open interval `Ioo c d` disjoint from `s`. -/
 theorem exists_Icc_subset_uIcc_disjoint {α : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] [DenselyOrdered α] {a b t : α} {s : Set α}
+    [OrderTopology α] {a b t : α} {s : Set α}
     (hs : IsClosed s) (ht : t ∈ Ioo (min a b) (max a b)) (hts : t ∉ s) :
     ∃ c d : α, t ∈ Ioo c d ∧ Icc c d ⊆ uIcc a b ∧ Disjoint s (Ioo c d) := by
   have hmem : Ioo (min a b) (max a b) \ s ∈ 𝓝 t := (isOpen_Ioo.sdiff hs).mem_nhds ⟨ht, hts⟩
   obtain ⟨l, u, ⟨hlt, htu⟩, hsub⟩ :=
     (mem_nhds_iff_exists_Ioo_subset' ⟨_, ht.1⟩ ⟨_, ht.2⟩).mp hmem
-  obtain ⟨c, hlc, hct⟩ := exists_between hlt
-  obtain ⟨d, htd, hdu⟩ := exists_between htu
-  have hcd : Icc c d ⊆ Ioo (min a b) (max a b) \ s :=
-    fun x hx => hsub ⟨hlc.trans_le hx.1, hx.2.trans_lt hdu⟩
-  refine ⟨c, d, ⟨hct, htd⟩, fun x hx => Icc_min_max.subset (Ioo_subset_Icc_self (hcd hx).1),
-    disjoint_right.mpr fun x hx => (hcd (Ioo_subset_Icc_self hx)).2⟩
+  have hl : min a b ≤ l := le_of_not_gt fun h ↦
+    lt_irrefl _ (hsub ⟨h, ht.1.trans htu⟩).1.1
+  have hu : u ≤ max a b := le_of_not_gt fun h ↦
+    lt_irrefl _ (hsub ⟨hlt.trans ht.2, h⟩).1.2
+  exact ⟨l, u, ⟨hlt, htu⟩, fun x hx ↦ ⟨hl.trans hx.1, hx.2.trans hu⟩,
+    disjoint_right.mpr fun x hx ↦ (hsub hx).2⟩
+
+/-- Around any point `x₀` outside a closed set `s` in a linearly ordered space with order topology
+and no endpoints, there is an open interval `Ioo a b` containing `x₀` and disjoint from `s` on
+which every element lies on the same side of every `y ∈ s` as `x₀` does (`y < x₀ ↔ y < x`). -/
+theorem _root_.IsClosed.exists_Ioo_disjoint_and_lt_iff {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [NoMinOrder α] [NoMaxOrder α]
+    {s : Set α} (hs : IsClosed s) {x₀ : α} (hx₀ : x₀ ∉ s) :
+    ∃ a b : α, x₀ ∈ Ioo a b ∧ ∀ x ∈ Ioo a b, x ∉ s ∧ ∀ y ∈ s, y < x₀ ↔ y < x := by
+  obtain ⟨a, b, hx₀_mem, hsub⟩ :=
+    (mem_nhds_iff_exists_Ioo_subset' (exists_lt x₀) (exists_gt x₀)).mp
+      (hs.isOpen_compl.mem_nhds hx₀)
+  refine ⟨a, b, hx₀_mem, fun x hx => ⟨hsub hx, fun y hy => ?_⟩⟩
+  have hy_not : y ∉ Ioo a b := fun h => hsub h hy
+  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hy_not
+  rcases hy_not with hya | hby
+  · exact iff_of_true (hya.trans_lt hx₀_mem.1) (hya.trans_lt hx.1)
+  · exact iff_of_false (hx₀_mem.2.trans_le hby).not_gt (hx.2.trans_le hby).not_gt
 
 /-- Every neighbourhood of `t₀ ∈ [u, v]` (with `u < v`) within `[u, v]` contains a nondegenerate
 closed subinterval `[p, q] ⊆ [u, v]` around `t₀` that is itself a neighbourhood of `t₀` within
@@ -337,13 +387,17 @@ theorem _root_.IsOpen.exists_Ioo_subset_of_uIcc_subset {α : Type*} [LinearOrder
   · exact hds ⟨hu₂, hu.2⟩
   exact h ⟨hu₁.le, hu₂.le⟩
 
-/-- A nonempty closed order-connected set which is not bounded on both sides is a right
-half-line, a left half-line, or the whole space. -/
+/-- A closed order-connected set which is not bounded on both sides is a right half-line, a left
+half-line, or the whole space. -/
 theorem _root_.Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ
     {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
-    {s : Set α} (hs : s.OrdConnected) (hne : s.Nonempty) (hclosed : IsClosed s)
+    {s : Set α} (hs : s.OrdConnected) (hclosed : IsClosed s)
     (hunbounded : ¬(BddBelow s ∧ BddAbove s)) :
     (∃ a, s = Ici a) ∨ (∃ b, s = Iic b) ∨ s = univ := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · rcases isEmpty_or_nonempty α with _ | _
+    · exact Or.inr (Or.inr (eq_univ_of_forall fun x ↦ (IsEmpty.false x).elim))
+    · exact (hunbounded ⟨bddBelow_empty, bddAbove_empty⟩).elim
   by_cases hbelow : BddBelow s
   · have habove : ¬BddAbove s := fun h ↦ hunbounded ⟨hbelow, h⟩
     refine Or.inl ⟨sInf s, ?_⟩
@@ -458,6 +512,26 @@ theorem continuous_neg_Ioo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrde
     Continuous fun v : Ioo (-a) a ↦
       (⟨-v, neg_lt_neg v.property.2, neg_lt.1 v.property.1⟩ : Ioo (-a) a) :=
   continuous_subtypeVal.neg.subtype_mk _
+
+/-- Negation `v ↦ -v` as an involutive homeomorphism of the symmetric open interval `(-a, a)`. -/
+def homeomorphNegIoo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
+    [TopologicalSpace G] [ContinuousNeg G] (a : G) : Ioo (-a) a ≃ₜ Ioo (-a) a where
+  toFun v := ⟨-v, neg_lt_neg v.property.2, neg_lt.1 v.property.1⟩
+  invFun v := ⟨-v, neg_lt_neg v.property.2, neg_lt.1 v.property.1⟩
+  left_inv v := Subtype.ext (neg_neg (v : G))
+  right_inv v := Subtype.ext (neg_neg (v : G))
+  continuous_toFun := continuous_neg_Ioo a
+  continuous_invFun := continuous_neg_Ioo a
+
+/-- `TauCeti.homeomorphNegIoo` negates the underlying point. -/
+@[simp] theorem coe_homeomorphNegIoo_apply {G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] (a : G) (v : Ioo (-a) a) :
+    (homeomorphNegIoo a v : G) = -(v : G) := (rfl)
+
+/-- `TauCeti.homeomorphNegIoo` is its own inverse. -/
+@[simp] theorem homeomorphNegIoo_symm {G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] (a : G) :
+    (homeomorphNegIoo a).symm = homeomorphNegIoo a := (rfl)
 
 /-- A continuous function on `[a, b]` that is injective on `[a, b)` takes different values at the
 two endpoints. -/

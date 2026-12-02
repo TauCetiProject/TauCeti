@@ -17,10 +17,16 @@ determined by that construction. Composing with a linear isometry of `ℝ^(k+1)`
 which exists because the linear isometry group acts transitively on the unit sphere, sends `∞` to
 any prescribed basepoint.
 
+Through this homeomorphism, a linear automorphism `A` of `ℝ^k`, extended to the one-point
+compactification, becomes a homeomorphism of `S^k` fixing the basepoint
+(`ContinuousLinearEquiv.onePointSphereHomeomorph`).
+
 ## Main declarations
 
 * `TauCeti.onePointHomeomorphSphere`: `OnePoint (Fin k → ℝ) ≃ₜ S^k` sending `∞` to a basepoint.
 * `TauCeti.onePointHomeomorphSphere_infty`: it sends `∞` to the prescribed basepoint.
+* `ContinuousLinearEquiv.onePointSphereHomeomorph A s₀`: the homeomorphism of `S^k` induced by a
+  linear automorphism `A` of `ℝ^k` through `OnePoint (Fin k → ℝ) ≃ₜ S^k`.
 -/
 
 public section
@@ -59,3 +65,63 @@ theorem onePointHomeomorphSphere_infty (s₀ : sphere (0 : EuclideanSpace ℝ (F
       EuclideanSpace ℝ (Fin (k + 1))) (onePointHomeomorphSphereAux k ∞) s₀).choose_spec
 
 end TauCeti
+
+namespace ContinuousLinearEquiv
+
+variable {k : ℕ}
+
+/-- The **homeomorphism of the sphere induced by a linear automorphism** `A` of `ℝ^k`: the
+extension of `A` to the one-point compactification `OnePoint ℝ^k`, read on the sphere `S^k`
+through the homeomorphism `TauCeti.onePointHomeomorphSphere k s₀` sending `∞` to `s₀`. It fixes
+`s₀` (`ContinuousLinearEquiv.onePointSphereHomeomorph_self`). -/
+def onePointSphereHomeomorph (A : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ))
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 ≃ₜ
+      sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 :=
+  (TauCeti.onePointHomeomorphSphere k s₀).symm.trans
+    (A.toHomeomorph.onePointCongr.trans (TauCeti.onePointHomeomorphSphere k s₀))
+
+/-- Read through `OnePoint ℝ^k ≃ₜ S^k`, the homeomorphism of the sphere induced by `A` is the
+extension of `A` to the one-point compactification. -/
+@[simp]
+theorem onePointSphereHomeomorph_onePointHomeomorphSphere (A : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ))
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (x : OnePoint (Fin k → ℝ)) :
+    A.onePointSphereHomeomorph s₀ (TauCeti.onePointHomeomorphSphere k s₀ x) =
+      TauCeti.onePointHomeomorphSphere k s₀ (OnePoint.map A x) := by
+  simp [onePointSphereHomeomorph]
+
+/-- The homeomorphism of the sphere induced by `A` fixes the basepoint `s₀`, the image of `∞`. -/
+@[simp]
+theorem onePointSphereHomeomorph_self (A : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ))
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    A.onePointSphereHomeomorph s₀ s₀ = s₀ := by
+  simpa using A.onePointSphereHomeomorph_onePointHomeomorphSphere s₀ ∞
+
+/-- The inverse of the homeomorphism of the sphere induced by `A` is the one induced by `A⁻¹`. -/
+@[simp]
+theorem onePointSphereHomeomorph_symm (A : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ))
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    (A.onePointSphereHomeomorph s₀).symm = A.symm.onePointSphereHomeomorph s₀ := by
+  ext1 y
+  obtain ⟨x, rfl⟩ := (TauCeti.onePointHomeomorphSphere k s₀).surjective y
+  rw [Homeomorph.symm_apply_eq, onePointSphereHomeomorph_onePointHomeomorphSphere,
+    onePointSphereHomeomorph_onePointHomeomorphSphere]
+  induction x using OnePoint.rec with
+  | infty => rfl
+  | coe v => simp
+
+/-- On the sphere `S⁰`, the homeomorphism induced by an automorphism of the point `ℝ⁰` is the
+identity. -/
+theorem onePointSphereHomeomorph_of_fin_zero (A : (Fin 0 → ℝ) ≃L[ℝ] (Fin 0 → ℝ))
+    (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1) :
+    A.onePointSphereHomeomorph s₀ = Homeomorph.refl _ := by
+  ext1 y
+  obtain ⟨x, rfl⟩ := (TauCeti.onePointHomeomorphSphere 0 s₀).surjective y
+  -- On the point `ℝ⁰`, the automorphism `A` fixes every vector.
+  have hA : (OnePoint.map A x : OnePoint (Fin 0 → ℝ)) = x := by
+    induction x using OnePoint.rec with
+    | infty => rfl
+    | coe v => simp [Subsingleton.elim (A v) v]
+  simp [hA]
+
+end ContinuousLinearEquiv

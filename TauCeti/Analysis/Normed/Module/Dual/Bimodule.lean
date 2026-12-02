@@ -134,7 +134,7 @@ theorem dualAction_apply_dualAction_apply_comm {L R : A →L[𝕜] E →L[𝕜] 
 theorem continuous_toWeakDual_dualAction (M : A →L[𝕜] E →L[𝕜] E) (a : A) :
     Continuous fun φ : WeakDual 𝕜 E ↦
       StrongDual.toWeakDual (dualAction M a (WeakDual.toStrongDual φ)) :=
-  WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (M a x)
+  WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.continuous_eval continuous_id (M a x)
 
 /-- The adjoint of a bounded module map intertwines the dual actions: if `T (M a x) = N a (T x)`,
 then `T* (dualAction N a ψ) = dualAction M a (T* ψ)`. -/
@@ -153,6 +153,13 @@ theorem dualAction_restrictAction_comp_subtypeL (M : A →L[𝕜] E →L[𝕜] E
       (dualAction M a φ).comp p.subtypeL := by
   ext x
   simp
+
+/-- The iterated dual action on the bidual evaluates as
+`dualAction (dualAction M) a Φ f = Φ (f.comp (M a))`. -/
+theorem dualAction_dualAction_apply_apply (M : A →L[𝕜] E →L[𝕜] E) (a : A)
+    (Φ : StrongDual 𝕜 (StrongDual 𝕜 E)) (f : StrongDual 𝕜 E) :
+    dualAction (dualAction M) a Φ f = Φ (f.comp (M a)) := by
+  simp [dualAction_apply]
 
 /-- The iterated dual action on the bidual extends the original action along the canonical
 embedding `NormedSpace.inclusionInDoubleDual`. -/

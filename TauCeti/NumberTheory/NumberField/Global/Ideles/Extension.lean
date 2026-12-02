@@ -15,7 +15,12 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Norm
 
 Extension of adeles induces a continuous homomorphism on units, with the units topology,
 and carries principal ideles to principal ideles. It therefore descends to idele classes.
-Both maps compose in towers and raise the global norm to the field degree. This is extension
+For integral extensions of Dedekind domains, `IdeleGroup.toFiniteIdele_unitsMap_adeleExtension`
+shows that taking the finite component commutes with extension on units, using
+`NumberField.adeleExtension_snd`.
+
+The number-field maps on ideles and idele classes compose in towers and raise the global norm
+to the field degree. This is extension
 of scalars, not the norm map in the opposite direction.
 
 The norm formula combines the local degree formulas for finite and infinite completions,
@@ -38,6 +43,26 @@ noncomputable section
 open IsDedekindDomain NumberField NumberField.InfinitePlace
 open scoped AdicCompletionExtension
 attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
+
+namespace NumberField.IdeleGroup
+
+variable {R K B L : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
+  [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L] [Algebra B L] [IsFractionRing B L]
+  [IsScalarTower R B L]
+
+/-- Taking the finite component of an idele commutes with extension along an integral extension
+of Dedekind domains with fraction fields `K` and `L`. -/
+@[simp]
+theorem toFiniteIdele_unitsMap_adeleExtension (x : IdeleGroup R K) :
+    toFiniteIdele B L (Units.map (NumberField.adeleExtension R K B L : _ →* _) x) =
+      Units.map (finiteAdeleExtension R K B L : FiniteAdeleRing R K →* FiniteAdeleRing B L)
+        (toFiniteIdele R K x) := by
+  apply Units.ext
+  simp only [coe_toFiniteIdele, Units.coe_map, MonoidHom.coe_ofClass,
+    NumberField.adeleExtension_snd]
+
+end NumberField.IdeleGroup
 
 namespace TauCeti.GlobalNumberFields
 
@@ -121,9 +146,7 @@ theorem toFiniteIdele_ideleExtension (x : IdeleGroup (𝓞 K) K) :
     IdeleGroup.toFiniteIdele (𝓞 L) L (ideleExtension K L x) =
       Units.map (finiteAdeleExtension (𝓞 K) K (𝓞 L) L).toMonoidHom
         (IdeleGroup.toFiniteIdele (𝓞 K) K x) := by
-  apply Units.ext
-  ext w
-  simp [IdeleGroup.coe_toFiniteIdele, ← HeightOneSpectrum.coe_ideleFiniteCoord]
+  exact IdeleGroup.toFiniteIdele_unitsMap_adeleExtension x
 
 private theorem prod_infiniteFactors_ideleExtension (x : IdeleGroup (𝓞 K) K) :
     (∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord (ideleExtension K L x))) =

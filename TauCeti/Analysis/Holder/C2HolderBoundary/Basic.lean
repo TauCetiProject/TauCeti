@@ -19,7 +19,9 @@ near every point of `frontier Ω`, in some ball, `Ω` is the region `{x | γ x <
 graph of a `C^{2,α}` function `γ` over the hyperplane `ν^⊥`. These are the domains of the global
 Schauder theory (Gilbarg–Trudinger, Section 6.2). Such a set is open
 (`Set.HasC2HolderBoundary.isOpen`), and it has Lipschitz graph boundary
-(`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`). The geometry of the region above a graph
+(`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`) and `C¹` graph boundary
+(`Set.HasC2HolderBoundary.hasC1GraphBoundary`), indeed `C^{1,1}` graph boundary
+(`Set.HasC2HolderBoundary.hasC11GraphBoundary`). The geometry of the region above a graph
 near the boundary is in `TauCeti/Analysis/InnerProductSpace/GraphPatch.lean`, and the global
 Schauder estimate on such a domain is in
 `TauCeti/Analysis/PDE/Regularity/Hessian/Schauder/BoundedDomain.lean`.
@@ -66,14 +68,31 @@ theorem HasC2HolderBoundary.isOpen {Ω : Set E} {α : ℝ≥0} (h : Ω.HasC2Hold
     exact (isOpen_lt hγ.continuous (continuous_id.inner continuous_const)).inter isOpen_ball
   exact interior_maximal inter_subset_left hopen ⟨hzΩ, mem_ball_self hr⟩
 
-/-- A set with `C^{2,α}` boundary has Lipschitz graph boundary: near each frontier point the set is
-the region above the graph of a `G`-Lipschitz function, since `‖Dγ‖ ≤ G`. -/
-theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0}
-    (h : Ω.HasC2HolderBoundary α) : Ω.HasLipschitzGraphBoundary := by
-  refine hasLipschitzGraphBoundary_iff.2 fun z hz => ?_
-  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, -, -, hr, hpatch⟩ := h z hz
-  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable (by norm_num))
-    fun x => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG1 x, hγν, hr,
+/-- A set with `C^{2,α}` boundary has `C^{1,1}` graph boundary: near each frontier point the set is
+the region above the graph of a `C²` function with `‖Dγ‖ ≤ G` and `‖D²γ‖ ≤ G`, so `Dγ` is
+`G`-Lipschitz. -/
+theorem HasC2HolderBoundary.hasC11GraphBoundary {Ω : Set E} {α : ℝ≥0}
+    (h : Ω.HasC2HolderBoundary α) : Ω.HasC11GraphBoundary := by
+  refine hasC11GraphBoundary_iff.2 fun z hz => ?_
+  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, hG2, -, hr, hpatch⟩ := h z hz
+  exact ⟨ν, γ, G, G, r, hν, hγ.differentiable (by norm_num), hγν, hG1,
+    lipschitzWith_of_nnNorm_fderiv_le
+      ((contDiff_succ_iff_fderiv.1 (by rwa [one_add_one_eq_two])).2.2.differentiable
+        one_ne_zero)
+      fun x => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG2 x, hr,
     by rw [inter_comm, hpatch, inter_comm]⟩
+
+/-- A set with `C^{2,α}` boundary has `C¹` graph boundary: it has `C^{1,1}` graph boundary
+(`Set.HasC2HolderBoundary.hasC11GraphBoundary`), and a function with Lipschitz derivative is
+`C¹`. -/
+theorem HasC2HolderBoundary.hasC1GraphBoundary {Ω : Set E} {α : ℝ≥0}
+    (h : Ω.HasC2HolderBoundary α) : Ω.HasC1GraphBoundary :=
+  h.hasC11GraphBoundary.hasC1GraphBoundary
+
+/-- A set with `C^{2,α}` boundary has Lipschitz graph boundary, since it has `C¹` graph boundary
+(`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). -/
+theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0}
+    (h : Ω.HasC2HolderBoundary α) : Ω.HasLipschitzGraphBoundary :=
+  h.hasC1GraphBoundary.hasLipschitzGraphBoundary
 
 end Set

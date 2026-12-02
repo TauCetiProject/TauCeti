@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 
 /-!
@@ -52,7 +53,7 @@ theorem singularHomology₀ε_homologyπ_cyclesMk {X : TopCat.{u}}
   have hmk : K.cyclesMk c 0 ChainComplex.next_nat_zero hc = K.cycles₀Iso.inv c :=
     (ModuleCat.mono_iff_injective (K.iCycles 0)).1 inferInstance
       ((HomologicalComplex.i_cyclesMk (C := ModuleCat k) _ _ _ _ _).trans
-        (by rw [← ConcreteCategory.comp_apply, HomologicalComplex.iCyclesIso_inv_hom_id]; rfl))
+        (ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply K c).symm)
   rw [hmk]
   -- Both sides are linear in `c`, and on a simplex the augmentation of the vertex class is `1`.
   have := singularChains_linearMap_ext (n := 0) (V := k)

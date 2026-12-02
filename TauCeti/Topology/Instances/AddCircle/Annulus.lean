@@ -33,7 +33,8 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 ## Main results
 
 * `TauCeti.apply_add_int_mul_of_apply_add`: a map commuting with the deck translation commutes
-  with all of its integer powers.
+  with all of its integer powers; `TauCeti.apply_add_int_mul_of_apply_add_on_line` is the version
+  along a single horizontal line.
 * `TauCeti.trans_apply_add_of_apply_add`, `Homeomorph.annulusHomeomorphOfLift_trans`,
   `Homeomorph.annulusHomeomorphOfLift_symm`, `Homeomorph.annulusHomeomorphOfLift_refl`: the
   induced homeomorphism respects composition, inverses and the identity.
@@ -58,16 +59,23 @@ namespace TauCeti
 
 variable {Y : Type*} {ℓ : ℝ}
 
+/-- A map of the strip commuting with the deck translation `(x, y) ↦ (x + ℓ, y)` along the
+horizontal line at height `y` commutes along that line with all of its integer powers. -/
+theorem apply_add_int_mul_of_apply_add_on_line {F : ℝ × Y → ℝ × Y} {y : Y}
+    (hF : ∀ x : ℝ, F (x + ℓ, y) = ((F (x, y)).1 + ℓ, (F (x, y)).2)) (n : ℤ) (x : ℝ) :
+    F (x + n * ℓ, y) = ((F (x, y)).1 + n * ℓ, (F (x, y)).2) :=
+  Prod.ext
+    (AddCircle.lift_add_int_mul (F := fun x ↦ (F (x, y)).1)
+      (fun x ↦ congrArg Prod.fst (hF x)) x n)
+    (Periodic.int_mul (f := fun x ↦ (F (x, y)).2)
+      (fun x ↦ by simpa using congrArg Prod.snd (hF x)) n x)
+
 /-- A map of the strip commuting with the deck translation `(x, y) ↦ (x + ℓ, y)` commutes with all
 of its integer powers. -/
 theorem apply_add_int_mul_of_apply_add {F : ℝ × Y → ℝ × Y}
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (n : ℤ) (x : ℝ) (y : Y) :
     F (x + n * ℓ, y) = ((F (x, y)).1 + n * ℓ, (F (x, y)).2) :=
-  Prod.ext
-    (AddCircle.lift_add_int_mul (F := fun x ↦ (F (x, y)).1)
-      (fun x ↦ congrArg Prod.fst (hF (x, y))) x n)
-    (Periodic.int_mul (f := fun x ↦ (F (x, y)).2)
-      (fun x ↦ by simpa using congrArg Prod.snd (hF (x, y))) n x)
+  apply_add_int_mul_of_apply_add_on_line (fun x ↦ hF (x, y)) n x
 
 /-- For a nonzero period, the first coordinate of a map of the strip commuting with the deck
 translation and continuous along a horizontal line takes every real value along that line. -/

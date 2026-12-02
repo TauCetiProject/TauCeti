@@ -15,7 +15,9 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 `EuclideanSpace ℝ (Fin k)`, and expresses the volume of every ball of radius `r` in a
 `k`-dimensional real inner product space as `ω_k r ^ k`
 (`TauCeti.volume_ball_eq_unitBallVolume_mul`, `TauCeti.volume_closedBall_eq_unitBallVolume_mul`).
-It records `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`).
+It records `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
+and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
+(`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
 The constant `ω_k` normalizes the `k`-dimensional densities of a measure.
 -/
 
@@ -97,3 +99,9 @@ theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
     one_mul]
 
 end TauCeti
+
+/-- A disc of radius `r ≥ 0` in the Euclidean plane has area `r ^ 2 π`. -/
+theorem EuclideanSpace.volume_ball_fin_two_eq_ofReal (x : EuclideanSpace ℝ (Fin 2)) {r : ℝ}
+    (hr : 0 ≤ r) : volume (ball x r) = ENNReal.ofReal (r ^ 2 * Real.pi) := by
+  rw [EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_pow hr]

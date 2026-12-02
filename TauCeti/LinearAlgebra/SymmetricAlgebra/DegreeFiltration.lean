@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 
 /-!
@@ -18,7 +19,9 @@ the `k`-th step has no homogeneous component of degree above `k`
 (`TauCeti.SymmetricAlgebra.mem_wordFiltration_iff_coe_decompose_eq_zero`). In particular a nonzero
 homogeneous element of degree `n` does not have degree below `n`
 (`TauCeti.SymmetricAlgebra.disjoint_homogeneousSubmodule_wordFiltrationPrevious`), which is how
-leading terms are read off in degree inductions on the symmetric algebra.
+leading terms are read off in degree inductions on the symmetric algebra. A linear map
+`f : M → N` preserves degrees under `SymmetricAlgebra.map f : S(M) → S(N)`, and a linear
+equivalence does so in both directions (`TauCeti.SymmetricAlgebra.map_mem_wordFiltration_iff`).
 
 ## Main results
 
@@ -28,6 +31,10 @@ leading terms are read off in degree inductions on the symmetric algebra.
   most `k` exactly when its homogeneous components above `k` vanish.
 * `TauCeti.SymmetricAlgebra.disjoint_homogeneousSubmodule_wordFiltrationPrevious`: the homogeneous
   elements of degree `n` meet the elements of degree below `n` only in zero.
+* `TauCeti.SymmetricAlgebra.coe_decompose_eq_of_sub_mem_wordFiltrationPrevious`: an element equal
+  to a homogeneous `p` of degree `n` up to lower degree has degree-`n` component `p`.
+* `TauCeti.SymmetricAlgebra.map_mem_wordFiltration`,
+  `TauCeti.SymmetricAlgebra.map_mem_wordFiltration_iff`: induced maps preserve degrees.
 -/
 
 public section
@@ -82,5 +89,50 @@ theorem disjoint_homogeneousSubmodule_wordFiltrationPrevious (n : ℕ) :
       rw [wordFiltrationPrevious_succ] at hx
       rw [← DirectSum.decompose_of_mem_same _ hxn]
       exact coe_decompose_eq_zero_of_mem_wordFiltration (Nat.lt_succ_self k) hx
+
+section Map
+
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- A linear map `f : M → N` preserves degrees under `S(M) → S(N)`. -/
+theorem map_mem_wordFiltration (f : M →ₗ[R] N) {n : ℕ} {p : _root_.SymmetricAlgebra R M}
+    (hp : p ∈ wordFiltration (_root_.SymmetricAlgebra.ι R M) n) :
+    _root_.SymmetricAlgebra.map R f p ∈ wordFiltration (_root_.SymmetricAlgebra.ι R N) n :=
+  TauCeti.Algebra.map_mem_wordFiltration _ _ _ (fun m ↦ by
+    rw [_root_.SymmetricAlgebra.map_apply_ι]; exact apply_mem_wordFiltration_one _ _) hp
+
+/-- A linear equivalence `e : M ≃ N` preserves degrees under `S(M) ≃ S(N)`, in both directions. -/
+theorem map_mem_wordFiltration_iff (e : M ≃ₗ[R] N) {n : ℕ} {p : _root_.SymmetricAlgebra R M} :
+    _root_.SymmetricAlgebra.map R e.toLinearMap p ∈
+        wordFiltration (_root_.SymmetricAlgebra.ι R N) n ↔
+      p ∈ wordFiltration (_root_.SymmetricAlgebra.ι R M) n := by
+  refine ⟨fun h ↦ ?_, map_mem_wordFiltration _⟩
+  have := map_mem_wordFiltration e.symm.toLinearMap h
+  simpa [← AlgHom.comp_apply, _root_.SymmetricAlgebra.map_comp_map] using this
+
+end Map
+
+section Ring
+
+variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- **The leading term of an element is read off from its degree-`n` component**: if `x` agrees with
+the homogeneous element `p` of degree `n` up to degree below `n`, then the degree-`n` homogeneous
+component of `x` is `p`. -/
+theorem coe_decompose_eq_of_sub_mem_wordFiltrationPrevious {n : ℕ}
+    {x p : _root_.SymmetricAlgebra R M} (hp : p ∈ homogeneousSubmodule R M n)
+    (hx : x - p ∈ wordFiltrationPrevious (_root_.SymmetricAlgebra.ι R M) n) :
+    (DirectSum.decompose (homogeneousSubmodule R M) x n : _root_.SymmetricAlgebra R M) = p := by
+  cases n with
+  | zero =>
+      rw [wordFiltrationPrevious_zero, Submodule.mem_bot, sub_eq_zero] at hx
+      rw [hx, DirectSum.decompose_of_mem_same _ hp]
+  | succ k =>
+      rw [wordFiltrationPrevious_succ] at hx
+      have h := coe_decompose_eq_zero_of_mem_wordFiltration (Nat.lt_succ_self k) hx
+      rwa [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+        DirectSum.decompose_of_mem_same _ hp, sub_eq_zero] at h
+
+end Ring
 
 end TauCeti.SymmetricAlgebra

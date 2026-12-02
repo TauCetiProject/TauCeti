@@ -37,6 +37,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
+* `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
+  valuation subring and in its nonunits is detected by any nonzero power.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
@@ -99,6 +101,16 @@ lies in the nonunits of the original one. -/
 theorem mem_nonunits_comap {A : ValuationSubring L} {f : K →+* L} {x : K} :
     x ∈ (A.comap f).nonunits ↔ f x ∈ A.nonunits := by
   simp [mem_nonunits_iff_or, map_inv₀]
+
+/-- A valuation subring contains an element as soon as it contains a nonzero power of it. -/
+theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
+    x ^ n ∈ A ↔ x ∈ A := by
+  rw [← A.valuation_le_one_iff, ← A.valuation_le_one_iff, map_pow, pow_le_one_iff hn]
+
+/-- An element is a nonunit of a valuation subring exactly when a nonzero power of it is. -/
+theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
+    x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
+  rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
@@ -281,7 +293,7 @@ theorem integralClosure_toSubring_le_iff [Algebra K L] (B : ValuationSubring L)
   have : IsIntegrallyClosedIn B.toSubring L := inferInstanceAs (IsIntegrallyClosedIn B L)
   rw [Subring.integralClosure_le_iff]
   simp only [mem_toSubring, IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
-    Subtype.forall, IsConcreteLE.le_iff]
+    Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
 /-- An element is integral over the base valuation subring exactly when it belongs to every
 valuation subring whose restriction contains the base. -/
@@ -398,3 +410,18 @@ theorem mem_toValuation_valuationSubring_iff {K Γ : Type*} [Field K]
 
 
 end AddValuation
+
+namespace ValuationSubring
+
+/-- If `u : Kˣ` has valuation `1` for `A : ValuationSubring K`, then every diagonal entry of the
+torus element `Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u` (equal to `-u⁻¹` at `a` and `u` at `b`
+when `a ≠ b`, `-1` at `a` when `a = b`, and `1` elsewhere) has valuation `1`.
+Adapted from grh-lean (`src/Lib/LocalGL/Iwahori/QuadraticRelation.lean`,
+`New.v_mulSingle_neg_inv_mul_mulSingle_eq_one`, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem valuation_mulSingle_neg_inv_mul_mulSingle_eq_one {K m : Type*} [Field K] [DecidableEq m]
+    (A : ValuationSubring K) (a b : m) {u : Kˣ} (hu : A.valuation (u : K) = 1) (i : m) :
+    A.valuation ((Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u : m → Kˣ) i : K) = 1 := by
+  simp only [Pi.mul_apply, Units.val_mul, map_mul, Pi.mulSingle_apply]
+  split_ifs <;> simp [Units.val_inv_eq_inv_val, hu]
+
+end ValuationSubring

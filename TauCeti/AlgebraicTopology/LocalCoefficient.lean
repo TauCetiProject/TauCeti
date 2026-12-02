@@ -235,6 +235,17 @@ theorem pullback_obj_id (X : TopCat.{v}) (L : LocalCoefficientSystem.{u, v, w} R
     (pullback (R := R) (.id X)).obj L = L :=
   congrArg (· ⋙ L) FundamentalGroupoid.map_id
 
+/-- The component of `TauCeti.LocalCoefficientSystem.pullbackIdIso` at `L` is the identification
+along `TauCeti.LocalCoefficientSystem.pullback_obj_id`. -/
+theorem pullbackIdIso_inv_app_eq_eqToHom (X : TopCat.{v})
+    (L : LocalCoefficientSystem.{u, v, w} R X) :
+    (pullbackIdIso (R := R) X).inv.app L = eqToHom (pullback_obj_id X L).symm := by
+  ext x : 2
+  rw [pullbackIdIso_inv_app_app, eqToHom_app]
+  -- The two ends of `eqToHom` are `L.obj x` only up to unfolding the pullback, so
+  -- `eqToHom_refl` applies by unification rather than by rewriting.
+  exact (eqToHom_refl _ rfl).symm
+
 /-- Pulling back along a composite is pulling back twice. This is the equality underlying
 `TauCeti.LocalCoefficientSystem.pullbackCompIso`. -/
 theorem pullback_obj_comp {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v₃}}
@@ -402,6 +413,35 @@ theorem pullbackTensorIso_pullbackCompIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}
   -- by unfolding `FundamentalGroupoid.map`; so `rw` cannot remove the identity composites (its
   -- motive is ill-typed), and `exact` closes the goal up to that unfolding.
   exact MonoidalCategory.id_tensorHom_id (C := ModuleCat S) _ _
+
+/-- The pullback tensor comparison is natural in both local systems: pulling back `a ⊗ b` and
+then splitting the pullback of the tensor product is splitting first and then pulling back `a` and
+`b` separately. This is Mathlib's `Functor.OplaxMonoidal.δ_natural` for the precomposition functor,
+stated with `pullback` and `pullbackTensorIso` so that it rewrites against them. -/
+@[reassoc]
+theorem pullbackTensorIso_hom_naturality {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L L' K K' : LocalCoefficientSystem.{w, v₂, w} S Y} (a : L ⟶ L') (b : K ⟶ K') :
+    (pullback f).map (a ⊗ₘ b) ≫ (pullbackTensorIso f L' K').hom =
+      (pullbackTensorIso f L K).hom ≫ ((pullback f).map a ⊗ₘ (pullback f).map b) := by
+  -- `pullback f` is precomposition with `FundamentalGroupoid.map f` and `pullbackTensorIso` is the
+  -- inverse tensorator `δ` of that monoidal functor, so this is the naturality of `δ`.
+  exact (Functor.OplaxMonoidal.δ_natural
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} S)).obj (FundamentalGroupoid.map f)) a b).symm
+
+/-- Pulling back a change of coefficients `ε : K ⟶ L ⊗ N` along `g` and then along `f`, followed by
+the two pullback tensor comparisons, is pulling it back along `g ∘ f` and splitting there, after
+the identifications `(g ∘ f)^* ≅ f^* g^*`. -/
+@[reassoc]
+theorem pullbackCompIso_hom_app_pullback_map_comp_pullbackTensorIso_hom {X : TopCat.{v₁}}
+    {Y : TopCat.{v₂}} {Z : TopCat.{v₃}} (f : C(X, Y)) (g : C(Y, Z))
+    {K L N : LocalCoefficientSystem.{w, v₃, w} S Z} (ε : K ⟶ L ⊗ N) :
+    (pullbackCompIso f g).hom.app K ≫
+        (pullback f).map ((pullback g).map ε ≫ (pullbackTensorIso g L N).hom) ≫
+        (pullbackTensorIso f ((pullback g).obj L) ((pullback g).obj N)).hom =
+      (pullback (g.comp f)).map ε ≫ (pullbackTensorIso (g.comp f) L N).hom ≫
+        ((pullbackCompIso f g).hom.app L ⊗ₘ (pullbackCompIso f g).hom.app N) := by
+  rw [Functor.map_comp, Category.assoc, ← pullbackTensorIso_pullbackCompIso, ← Functor.comp_map,
+    ← NatTrans.naturality_assoc, Iso.hom_inv_id_app_assoc]
 
 end Tensor
 

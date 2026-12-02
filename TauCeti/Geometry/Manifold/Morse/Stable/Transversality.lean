@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
-import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Geometry.Manifold.Flow.HittingTime
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Transverse intersections of unstable and stable manifolds
@@ -191,10 +191,10 @@ theorem span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_self
 /-- The velocity `X y` of the trajectory through a point `y` of a set `S` invariant under the flow
 is tangent to `S`, since the trajectory stays in `S`. This applies to `W^u(a) ∩ W^s(b)`. -/
 theorem mem_mtangentConeAt_of_isInvariant {S : Set M} (hS : IsInvariant hX.flow S) (hy : y ∈ S) :
-    X y ∈ mtangentConeAt 𝓘(ℝ, E) S y := by
-  have h := ((hX.isMIntegralCurve_flow y).isMIntegralCurveAt 0).mem_mtangentConeAt (s := S)
-    (Filter.Eventually.of_forall fun t ↦ hS t hy)
-  rwa [Flow.map_zero_apply] at h
+    X y ∈ mtangentConeAt 𝓘(ℝ, E) S y :=
+  -- An adapted pseudo-gradient is adapted in the Morse–Bott sense, with the same flow.
+  hX.isBottAdaptedPseudoGradient.mem_mtangentConeAt_of_isInvariant
+    (by rwa [hX.isBottAdaptedPseudoGradient_flow]) hy
 
 /-- The velocity `X y` of the trajectory through a point `y` of `W^u(a) ∩ W^s(b)` is tangent to
 `W^u(a) ∩ W^s(b)`. -/
@@ -211,11 +211,10 @@ point is a rest point of the flow, and the constant orbit of `y` cannot have two
 -/
 theorem mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet (hab : a ≠ b)
     (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 := fun h0 ↦ by
-  have h01 : (0 : ℝ) = 1 :=
-    Flow.orbit_injective_of_ne_of_mem_unstableSet_inter_stableSet hab hy
-      (by simp [hX.flow_apply_of_mfderiv_eq_zero h0])
-  exact zero_ne_one h01
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 :=
+  -- This is the Morse–Bott statement for the disjoint pieces `{a}` and `{b}`.
+  hX.isBottAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
+    (Set.disjoint_singleton.2 hab) (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy)
 
 omit hX in
 /-- **Transverse unstable and stable manifolds meet in an embedded submanifold.** Let `X₀` and
@@ -496,6 +495,14 @@ theorem IsMorseSmale.manifoldMorseIndex_lt {hX : IsAdaptedPseudoGradient f X}
     manifoldMorseIndex 𝓘(ℝ, E) f b < manifoldMorseIndex 𝓘(ℝ, E) f a :=
   hX.manifoldMorseIndex_lt_of_mem_unstableSet_inter_stableSet hf hab hne.some_mem
     (h.span_mtangentConeAt_sup_eq_top hne.some_mem)
+
+/-- **Under the Morse–Smale condition, no trajectory runs up in index**: for distinct critical
+points with `ind a ≤ ind b`, the unstable manifold of `a` misses the stable manifold of `b`. -/
+theorem IsMorseSmale.unstableSet_inter_stableSet_eq_empty {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (hab : a ≠ b)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f a ≤ manifoldMorseIndex 𝓘(ℝ, E) f b) :
+    hX.flow.unstableSet a ∩ hX.flow.stableSet b = ∅ :=
+  not_nonempty_iff_eq_empty.1 fun hne ↦ (h.manifoldMorseIndex_lt hf hab hne).not_ge hind
 
 section TransverseSets
 

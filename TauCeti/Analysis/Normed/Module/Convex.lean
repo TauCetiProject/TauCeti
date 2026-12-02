@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
+import TauCeti.Analysis.Convex.Topology
 
 /-!
 # Closed convex hulls and convex sets containing a ball
@@ -31,6 +32,11 @@ convex set containing `ball x r`, this yields `Convex.ball_add_smul_sub_subset`.
 (`Convex.ball_add_smul_sub_subset_interior_inter_ball`), and when `x` is not interior the
 homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
 (`Convex.ball_sub_smul_sub_subset_compl_inter_ball`).
+
+Similarly, in a proper real normed space, if a set `Ω` is star-convex about every point of
+`Metric.ball x₀ ρ`, then for every strictly smaller radius `r < ρ` and every `x ∈ Ω`, the closed
+convex hull `closure (convexHull ℝ (insert x (Metric.closedBall x₀ r)))` is contained in `Ω`
+(`TauCeti.closure_convexHull_insert_closedBall_subset_of_forall_starConvex`).
 
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
@@ -140,6 +146,17 @@ theorem closedBall_add_smul_sub_subset_interior_or_disjoint_of_forall_starConvex
   have hyz : dist y z < r / 2 := mem_ball.1 (hKB (mem_cthickening_of_dist_le y q δ K hqK hyq))
   exact closedBall_add_smul_sub_subset_interior_of_forall_starConvex hs hy hyz ht₀ ht₁
 
+/-- In a proper real normed space, if `Ω` is star-convex about every point of `Metric.ball x₀ ρ`,
+then for every `x ∈ Ω` and `r < ρ` the closed convex hull of
+`insert x (Metric.closedBall x₀ r)` is contained in `Ω`. -/
+theorem closure_convexHull_insert_closedBall_subset_of_forall_starConvex
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+    {Ω : Set E} {x x₀ : E} {r ρ : ℝ} (hr : r < ρ) (hx : x ∈ Ω)
+    (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y Ω) :
+    closure (convexHull ℝ (insert x (closedBall x₀ r))) ⊆ Ω :=
+  (isCompact_closedBall x₀ r).closure_convexHull_insert_subset_of_forall_starConvex
+    (convex_closedBall x₀ r) Subset.rfl hx fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
+
 end TauCeti
 
 /-- A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set `s` extends to the closed real
@@ -165,6 +182,21 @@ theorem Convex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup E] [
     (ht₀ : 0 ≤ t) (ht : t ≤ 1) : Metric.ball (x + t • (y - x)) ((1 - t) * r) ⊆ s :=
   (TauCeti.ball_add_smul_sub_subset_interior_of_forall_starConvex
     (fun _ hz => hs.starConvex (hball hz)) (subset_closure hy) ht₀ ht).trans interior_subset
+
+/-- A convex combination stays in the set when the weighted displacement of one
+point fits inside the weighted ball around the other point. -/
+theorem Convex.smul_add_smul_mem_of_norm_sub_lt {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} (hS : Convex ℝ S) {f x z : E} {a r : ℝ}
+    (hf : f ∈ S) (hball : Metric.ball z r ⊆ S) (ha : 0 ≤ a) (ha₁ : a ≤ 1)
+    (herror : (1 - a) * ‖x - f‖ < a * r) :
+    (1 - a) • x + a • z ∈ S := by
+  apply hS.ball_add_smul_sub_subset hball hf (sub_nonneg.mpr ha₁) (sub_le_self _ ha)
+  rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel]
+  have heq : (1 - a) • x + a • z - (z + (1 - a) • (f - z)) =
+      (1 - a) • (x - f) := by
+    rw [smul_sub]
+    module
+  rwa [heq, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr ha₁)]
 
 /-- Let `s` be a convex set containing `ball z ρ`, and let `x ∈ closure s`. For
 `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, the image of `ball z ρ` under the homothety with centre `x` and

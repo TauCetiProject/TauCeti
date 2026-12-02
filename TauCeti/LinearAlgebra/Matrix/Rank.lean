@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Jon Crall, Claude Fable 5
+Authors: The Tau Ceti contributors, Jon Crall, Claude Fable 5, Codex
 -/
 module
 
@@ -62,11 +62,15 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   rows.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
   exactly when the rows of `A` are linearly independent.
+* `Matrix.toLin_surjective_iff_linearIndependent_row`: the same surjectivity criterion in any
+  pair of finite bases, using `Matrix.repr_toLin`.
 * `Matrix.rank_left_factor_eq` and `Matrix.range_left_factor_eq`: an exact-rank
   factorization gives a full-column-rank left factor with the same column range.
 * `Matrix.rank_mul_eq_right_of_rank_eq_card`: left multiplication by a full-column-rank matrix
   preserves rank.
 * `LinearMap.rank_toMatrix`: the rank of the matrix of a linear map is the dimension of its range.
+* `TauCeti.natCard_matrix_rank_eq_natCard_linearMap_finrank_range`: right multiplication by the
+  transpose identifies the counts of matrices and coordinate linear maps of a given rank.
 * `LinearMap.finrank_range_eq_of_toMatrix_eq_transpose`: over a field, maps with transposed
   matrices have ranges of the same dimension.
 * `Matrix.natCard_range_mulVec_eq_pow_rank`: the column space of a matrix over a field `K` has
@@ -78,8 +82,9 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
-* `Matrix.rank_fromBlocks_zero₁₂_zero₂₁`: over a field, the rank of a block-diagonal matrix is the
-  sum of the ranks of its diagonal blocks.
+* `Matrix.rank_fromBlocks_zero₁₂_zero₂₁` and `Matrix.rank_fromBlocks_zero₁₁_zero₂₂`: over a
+  field with finite column index types, the ranks of block-diagonal and off-diagonal block
+  matrices are the sums of the ranks of their respective blocks.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
@@ -119,7 +124,7 @@ theorem ker_mulVecLin_row_replacement_lt {K p q : Type*} [CommRing K] [IsDomain 
       δ *ᵥ v - Function.update (0 : p → K) i ((δ *ᵥ v) i) +
         Function.update (0 : p → K) i (c * (β *ᵥ v) i) := by
     simp [Matrix.add_mulVec, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, single_mulVec]
-  refine IsConcreteLE.lt_iff_le_and_exists.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
+  refine lt_iff_le_and_exists_mem_notMem.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
   · simp only [LinearMap.mem_ker, mulVecLin_apply, hmulVec] at hv ⊢
     -- Off `i` the new matrix agrees with `δ`, and at `i` it reads `c (β v)ᵢ`.
     have hoff (m : p) (hm : m ≠ i) : (δ *ᵥ v) m = 0 := by
@@ -501,6 +506,38 @@ end ExactRankFactorRange
 
 section ToMatrix
 
+/-- Over a field, the map represented by `A` in finite bases `v` and `w` is surjective
+exactly when the rows of `A` are linearly independent. -/
+theorem toLin_surjective_iff_linearIndependent_row {K V W m n : Type*}
+    [Field K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+    [Fintype n] [DecidableEq n] [Finite m] (A : Matrix m n K)
+    (v : Module.Basis n K V) (w : Module.Basis m K W) :
+    Function.Surjective (toLin v w A) ↔ LinearIndependent K A.row := by
+  let := Fintype.ofFinite m
+  have hcoords : w.equivFun ∘ toLin v w A = A.mulVec ∘ v.equivFun := by
+    funext x
+    simpa only [Function.comp_apply, Module.Basis.equivFun_apply] using repr_toLin v w A x
+  rw [← mulVec_surjective_iff_linearIndependent_row,
+    ← Function.Surjective.of_comp_iff _ v.equivFun.surjective, ← hcoords,
+    Function.Surjective.of_comp_iff' w.equivFun.bijective]
+
+/-- Over a semiring, with finitely many columns, matrices of rank `r` and standard-coordinate
+linear maps of rank `r` have the same cardinality via right multiplication by the transpose. -/
+theorem _root_.TauCeti.natCard_matrix_rank_eq_natCard_linearMap_finrank_range
+    (K m n : Type*) [Semiring K] [Finite n] (r : ℕ) :
+    Nat.card {A : Matrix m n K // A.rank = r} =
+      Nat.card {f : (n → K) →ₗ[K] (m → K) // Module.finrank K f.range = r} := by
+  classical
+  let := Fintype.ofFinite n
+  let e := (transposeLinearEquiv m n K K).toEquiv.trans
+    (toLinearMapRight' (R := K) (m := n) (n := m)).toEquiv
+  refine Nat.card_congr (e.subtypeEquiv (fun A ↦ ?_))
+  have hmap : e A = Aᵀ.vecMulLinear := by
+    exact LinearMap.ext fun x ↦ by
+      simp only [e, Equiv.trans_apply, LinearEquiv.coe_toEquiv, transposeLinearEquiv_apply,
+        AddEquiv.toFun_eq_coe, transposeAddEquiv_apply, toLinearMapRight'_apply, vecMulLinear_apply]
+  rw [hmap, range_vecMulLinear, row_transpose, finrank_span_range_col]
+
 /-- The rank of the matrix of a linear map in any pair of bases is the dimension of its range. -/
 theorem _root_.LinearMap.rank_toMatrix {R M₁ M₂ : Type*} [CommSemiring R] [AddCommMonoid M₁]
     [Module R M₁] [AddCommMonoid M₂] [Module R M₂] {m n : Type*} [Fintype m] [DecidableEq m]
@@ -595,6 +632,16 @@ theorem rank_fromBlocks_zero₁₂_zero₂₁ {l l' m' : Type*} [Finite l] [Fini
   simp only [← finrank_range_mulVecLin]
   rw [hr, LinearEquiv.finrank_map_eq]
   exact (Submodule.prodEquiv _ _).finrank_eq.trans Module.finrank_prod
+
+/-- Over a field with finite column index types, an off-diagonal block matrix has rank equal
+to the sum of the ranks of its two blocks. -/
+@[simp]
+theorem rank_fromBlocks_zero₁₁_zero₂₂ {K m n p q : Type*} [Field K] [Finite n] [Finite q]
+    (B : Matrix m q K) (C : Matrix p n K) :
+    (fromBlocks 0 B C 0).rank = B.rank + C.rank := by
+  rw [← rank_submatrix (fromBlocks 0 B C 0) (Equiv.refl _) (Equiv.sumComm q n)]
+  simpa only [Equiv.coe_refl, Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_right,
+    submatrix_id_id] using rank_fromBlocks_zero₁₂_zero₂₁ B C
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/
@@ -731,7 +778,7 @@ theorem exists_eq_mul_fin_rank (A : Matrix m n K) :
     ext v i
     simp [l, r, LinearMap.comp_apply]
   refine ⟨LinearMap.toMatrix' l, LinearMap.toMatrix' r, ?_⟩
-  rw [← LinearMap.toMatrix'_comp, h, ← toLin'_apply', LinearMap.toMatrix'_toLin']
+  rw [← LinearMap.toMatrix'_comp, h, Matrix.toMatrix'_mulVecLin]
 
 /-- A rank bound gives a factorization through `Fin r`, padding an exact-rank factorization
 with zero columns and rows when necessary. -/
@@ -816,6 +863,15 @@ theorem rank_conjTranspose_of_field {R : Type*} [Field R] [StarRing R] {m n : Ty
     [Finite n] (A : Matrix m n R) : Aᴴ.rank = A.rank := by
   have h : Aᴴ = (A.map (starRingEnd R))ᵀ := rfl
   rw [h, rank_transpose, rank_map]
+
+/-- The difference of two Hermitian dilations has twice the rank of the difference of the
+underlying rectangular matrices. -/
+theorem rank_fromBlocks_zero_conjTranspose_zero_sub {R : Type*} [Field R] [StarRing R]
+    {m n : Type*} [Finite m] [Finite n] (A B : Matrix m n R) :
+    (fromBlocks 0 A Aᴴ 0 - fromBlocks 0 B Bᴴ 0).rank = 2 * (A - B).rank := by
+  simp only [sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, add_zero,
+    ← conjTranspose_neg, ← conjTranspose_add, rank_fromBlocks_zero₁₁_zero₂₂,
+    rank_conjTranspose_of_field, two_mul]
 
 section StarField
 

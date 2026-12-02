@@ -86,7 +86,7 @@ theorem integral_convolution_eq_comap_of_ae_restrict_compl_eq_zero {S : Type*} [
     (f : G → E) (x : G) :
     ∫ y, h y • f (y⁻¹ * x) ∂μ =
       ∫ y : H, h y • f ((y : G)⁻¹ * x) ∂(μ.comap ((↑) : H → G)) := by
-  refine (integral_subtype_comap_of_ae_restrict_compl_eq_zero hH ?_).symm
+  refine integral_eq_subtype_comap_of_ae_eq_zero hH ?_
   filter_upwards [hh] with y hy
   simp [hy]
 
@@ -152,7 +152,7 @@ theorem restrictComapCLM_convolutionL_extendByZeroComapₗᵢ [CompleteSpace E] 
       μ.restrict (H : Set G)ᶜ] 0 := by
     filter_upwards [coeFn_extendByZeroComapₗᵢ_restrict_compl (𝕜 := 𝕜) hH h₀] with y hy
     simp [h, hy]
-  rw [← integral_subtype_comap_of_ae_restrict_compl_eq_zero hH hoff]
+  rw [integral_eq_subtype_comap_of_ae_eq_zero hH hoff]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_extendByZeroComapₗᵢ_comp_subtype (𝕜 := 𝕜) hH h₀] with u hu
   simp only [Function.comp_apply] at hu
@@ -179,7 +179,7 @@ theorem extendByZeroComapₗᵢ_convolutionL [CompleteSpace E] (H : OpenSubgroup
   have hoff : (fun y ↦ h y • leftTranslation μ p 𝕜 y f) =ᵐ[μ.restrict (H : Set G)ᶜ] 0 := by
     filter_upwards [coeFn_extendByZeroComapₗᵢ_restrict_compl (𝕜 := 𝕜) hH h₀] with y hy
     simp [h, hy]
-  rw [← integral_subtype_comap_of_ae_restrict_compl_eq_zero hH hoff]
+  rw [integral_eq_subtype_comap_of_ae_eq_zero hH hoff]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_extendByZeroComapₗᵢ_comp_subtype (𝕜 := 𝕜) hH h₀] with u hu
   simp only [Function.comp_apply] at hu

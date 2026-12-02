@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Nat.Log
 import TauCeti.RingTheory.FormalGroup.ZSMul
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -209,6 +208,20 @@ term of `[p]_F(T)` has degree `p ^ h` (see `FormalGroup.height_eq_natCast_iff`).
 noncomputable def height (p : ℕ) : ℕ∞ :=
   if F.nsmulSeries p = 0 then ⊤ else Nat.log p (F.nsmulSeries p).order.toNat
 
+/-- Ordinary height is the base-`p` logarithm of the order of the multiplication series,
+with infinite order mapped to infinite height. -/
+theorem height_eq_log_order_nsmulSeries (p : ℕ) :
+    F.height p = ENat.map (Nat.log p) (F.nsmulSeries p).order := by
+  classical
+  rw [height]
+  -- `ENat.map` returns `WithTop ℕ` here, with top and natural casts definitionally as in `ℕ∞`.
+  split_ifs with hz
+  · rw [hz, PowerSeries.order_zero]
+    exact (ENat.map_top _).symm
+  · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (PowerSeries.order_eq_top.not.mpr hz)
+    rw [← hn, ENat.toNat_natCast]
+    exact (ENat.map_natCast _ _).symm
+
 /-- A formal group law has infinite height exactly when multiplication by `p` is zero. -/
 @[simp]
 theorem height_eq_top_iff : F.height p = ⊤ ↔ F.nsmulSeries p = 0 := by
@@ -324,10 +337,9 @@ theorem height_𝔾ₐ [CharP K p] : (𝔾ₐ : FormalGroup K).height p = ⊤ :=
 /-- The multiplicative formal group law has height one. -/
 @[simp]
 theorem height_𝔾ₘ [Fact p.Prime] [CharP K p] : (𝔾ₘ : FormalGroup K).height p = 1 := by
-  have : CharP (PowerSeries K) p :=
-    charP_of_injective_algebraMap (algebraMap K (PowerSeries K)).injective p
-  rw [← Nat.cast_one, height_eq_natCast_iff, nsmulSeries_𝔾ₘ, add_pow_char, one_pow,
-    add_sub_cancel_left, pow_one, PowerSeries.order_X_pow]
+  rw [← Nat.cast_one, height_eq_natCast_iff]
+  simpa only [pow_one, PowerSeries.order_X_pow] using
+    congrArg PowerSeries.order (nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (R := K) p 1)
 
 end Height
 

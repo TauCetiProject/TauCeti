@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Abelianization.Defs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Generators
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
@@ -30,8 +31,10 @@ by `S` and by `R`, respectively. Finally `R` and `R²` are not conjugate, becaus
 and `2` in the abelianization `ℤ/6` differ.
 
 In particular the elements of order two are the conjugates of `S`, and those of order three the
-conjugates of `R` or of `R² = R⁻¹`. These are the elliptic elements whose fixed points are the
-elliptic points of a finite-index subgroup.
+conjugates of `R` or of `R² = R⁻¹`. These are the nontrivial elliptic elements of `PSL(2, ℤ)` (a
+point of `ℍ` is elliptic for a subgroup `Γ'` only if its stabilizer in `Γ'` is nontrivial). Every
+nontrivial finite-order element has nontrivial image in the abelianization, so the commutator
+subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
 
 ## Main declarations
 
@@ -44,6 +47,10 @@ elliptic points of a finite-index subgroup.
 * `TauCeti.ModularGroup.orderOf_eq_three_iff_isConj`: the elements of order three form the
   conjugacy classes of `R` and `R²`.
 * `TauCeti.ModularGroup.not_isConj_coe_R_coe_R_sq`: these two classes are distinct.
+* `TauCeti.ModularGroup.orderOf_mem_of_isOfFinOrder`: every finite-order element has order `1`,
+  `2`, or `3`.
+* `TauCeti.ModularGroup.instIsMulTorsionFreeCommutator`: the commutator subgroup
+  `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
 
 ## References
 
@@ -56,6 +63,7 @@ public section
 
 open scoped MatrixGroups
 open UpperHalfPlane ModularGroup
+open _root_.UpperHalfPlane (I)
 
 namespace TauCeti.ModularGroup
 
@@ -180,9 +188,53 @@ theorem orderOf_eq_three_iff_isConj {g : PSL(2, ℤ)} :
 
 /-- **`R` and `R²` are not conjugate in `PSL(2, ℤ)`**, although both have order three: their
 classes in the abelianization `ℤ/6` are `4` and `2`. -/
+@[simp high]
 theorem not_isConj_coe_R_coe_R_sq : ¬ IsConj (R : PSL(2, ℤ)) ((R : PSL(2, ℤ)) ^ 2) := by
   intro h
   have h' := (abelianizationMulEquiv.toMonoidHom.comp Group.Abelianization.of).map_isConj h
   simp +decide [isConj_iff_eq, ← ofAdd_nsmul] at h'
+
+/-- In `PSL(2, ℤ)`, `U` is not conjugate to `U²`. -/
+@[simp high]
+theorem not_isConj_coe_U_coe_U_sq : ¬ IsConj (U : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) :=
+  fun h ↦ not_isConj_coe_R_coe_R_sq
+    ((isConj_coe_R_coe_U_sq.trans h.symm).trans isConj_coe_U_coe_R_sq)
+
+/-- In `PSL(2, ℤ)`, `R = S T` and `U = S T⁻¹` are not conjugate. -/
+@[simp high]
+theorem not_isConj_coe_R_coe_U : ¬ IsConj (R : PSL(2, ℤ)) (U : PSL(2, ℤ)) :=
+  fun h ↦ not_isConj_coe_R_coe_R_sq (h.trans isConj_coe_U_coe_R_sq)
+
+/-- Every finite-order element of `PSL(2, ℤ)` has order `1`, `2`, or `3`. -/
+theorem orderOf_mem_of_isOfFinOrder {g : PSL(2, ℤ)} (hg : IsOfFinOrder g) :
+    orderOf g ∈ ({1, 2, 3} : Set ℕ) := by
+  rcases isOfFinOrder_iff_eq_one_or_isConj.mp hg with rfl | hc | hc | hc
+  · simp
+  · simp [hc.orderOf_eq]
+  · simp [hc.orderOf_eq]
+  · simp [hc.orderOf_eq, coe_R_sq]
+
+/-- Every nonidentity finite-order element of `PSL(2, ℤ)` has nontrivial image in the
+abelianization (`3`, `4`, or `2` in `ZMod 6`). -/
+theorem abelianization_of_ne_one_of_isOfFinOrder {g : PSL(2, ℤ)} (hg : IsOfFinOrder g)
+    (hne : g ≠ 1) : Group.Abelianization.of g ≠ 1 := by
+  intro hab
+  have h1 : abelianizationMulEquiv (Group.Abelianization.of g) = 1 := by simp [hab]
+  rcases isOfFinOrder_iff_eq_one_or_isConj.mp hg with rfl | hc | hc | hc
+  · exact hne rfl
+  all_goals
+    have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
+    simp +decide [heq, ← ofAdd_nsmul] at h1
+
+/-- **The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.** Together with
+`index_commutator`, this shows the divisibility bound `6 ∣ Γ'.index`
+(`Subgroup.six_dvd_index_of_isMulTorsionFree_psl2z`) is sharp. -/
+instance instIsMulTorsionFreeCommutator : IsMulTorsionFree (commutator PSL(2, ℤ)) :=
+  IsMulTorsionFree.of_not_isOfFinOrder fun ⟨g, hg⟩ hne hfin ↦ by
+    have hne' : g ≠ 1 := fun h1 ↦ hne (Subtype.ext h1)
+    have hker : Group.Abelianization.of g = 1 :=
+      MonoidHom.mem_ker.mp ((Group.Abelianization.ker_of PSL(2, ℤ)).symm ▸ hg)
+    exact abelianization_of_ne_one_of_isOfFinOrder
+      ((commutator PSL(2, ℤ)).subtype.isOfFinOrder hfin) hne' hker
 
 end TauCeti.ModularGroup

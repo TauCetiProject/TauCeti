@@ -46,9 +46,14 @@ identification `(A ⊗ k[G])_G ≅ A`, `⟦a ⊗ single h r⟧ ↦ r • ρ(h⁻
 As motivation: topologically, `G` is the fundamental group of the circle, `k[G] → k[G]` is the
 cellular chain complex of its universal cover `ℝ`, with one vertex and one edge in each fundamental
 domain, and `A --(ρ(g) - 𝟙)--> A` is the cellular complex of the circle with coefficients in the
-local system of monodromy `ρ(g)`. That cellular comparison is not formalised; what is formalised is
-`TauCeti.circleTwistedHomologyIsoGroupHomology`, which identifies the twisted singular homology of
-the circle with the group homology of `ℤ`. For the integral sign representation, on which `g` acts
+local system of monodromy `ρ(g)`, up to the sign of the differential and the end of the edge at
+which coefficients are read. That cellular complex is computed in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.WedgeCircles`: its differential is
+`𝟙 - ρ(g)` (`TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero`) and its
+homology in degree zero is the cokernel of `𝟙 - ρ(g)`
+(`TauCeti.WedgeSum.circleCellularHomologyZeroIso`). Separately,
+`TauCeti.circleTwistedHomologyIsoGroupHomology` identifies the twisted singular homology of the
+circle with the group homology of `ℤ`. For the integral sign representation, on which `g` acts
 by `-1`, the differential is `-2`, so `H₀ = ℤ / 2` and `H₁ = 0`.
 
 ## Main definitions
@@ -108,12 +113,11 @@ theorem injective_applyAsHom_sub (hg : ¬IsOfFinOrder g) :
 theorem range_applyAsHom_sub_eq_ker_augmentation (hg : ∀ x, x ∈ Subgroup.zpowers g) :
     LinearMap.range (applyAsHom (leftRegular k G) g - 𝟙 _).hom.toLinearMap =
       LinearMap.ker (augmentation k G).hom.toLinearMap := by
-  have hgen : Subgroup.closure {g} = ⊤ :=
-    (Subgroup.zpowers_eq_closure g).symm.trans ((Subgroup.eq_top_iff' _).2 hg)
   ext x
   rw [LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply,
     augmentation_hom_apply, ← RingHom.mem_ker,
-    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_of_closure_eq_top k hgen, Set.image_singleton,
+    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one k
+      ((Subgroup.eq_top_iff' _).2 hg),
     Ideal.mem_span_singleton']
   refine exists_congr fun y ↦ ?_
   rw [Representation.IntertwiningMap.toLinearMap_apply, applyAsHom_sub_hom_apply, mul_comm]

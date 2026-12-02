@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.NewtonWitness
 public import TauCeti.Analysis.Complex.PowSubstitution
 public import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.FiniteModel
 public import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
+import TauCeti.Analysis.Complex.Coordinates
 
 /-!
 # Examples: normalizations of the reduction near a pseudoholomorphic curve
@@ -50,6 +52,19 @@ and the contraction constant stays below `3 / 8` (`two_mul_add_eight_mul_lt`). T
 the factor `1 + B`, `16 C² L τ ≤ 1`, admits `τ = 1 / 16`, which is not a tolerance
 (`sixteen_mul_le_one_and_not_isForcingTolerance_one_one_eight_one_div_sixteen`): there the forcing
 term alone makes the contraction constant at least `1` (`one_le_two_mul_add_eight_mul`).
+
+**The least admissible order of a profile.** Take the rates `C = L = h⁻¹`, `δ = h` and
+`R = h⁻³`, that is `q = p = a = 1` and `b = 3`, and a profile of order `N` with residual
+`ε = h^(N + 1)`, that is `π = 0`. The exponent conditions of
+`TauCeti.eventually_forall_isNewtonWitness` read `N ≥ 3`, `N ≥ 2`, `N ≥ 4` and `N ≥ 5`, so for
+`N ≥ 5` every small scale gives a Newton witness (`eventually_isNewtonWitness_of_five_le`). The
+order `5` cannot be lowered: for `N ≤ 4` and `0 < h ≤ 1` the recovery distance `R ε = h^(N - 2)`
+is at least `h²`, while the uniqueness radius `min (δ / 2) (2 C L)⁻¹` is `h² / 2`, so no scale
+gives a witness (`not_isNewtonWitness_of_le_four`). At `N = 3` the two contraction conditions
+`2 C² L ε < 1 / 4` and `2 C ε < δ / 4` do hold for small `h`
+(`eventually_two_mul_sq_mul_mul_lt_and_two_mul_mul_lt_pow_four`): the contraction alone would
+accept the order `3`, at which the recovered solution, at distance `h`, need not be the
+constructed one.
 
 **A covered torus with a flat normal line of irrational holonomy.** On the square torus
 `ℂ / (ℤ + ℤ i)` take the flat line `N` with holonomy `exp (2πi √2)` along `1` and trivial
@@ -186,13 +201,75 @@ theorem one_le_two_mul_add_eight_mul (hε : 0 ≤ ε) : 1 ≤ 2 * (ε + 8 * (1 /
 
 end Forcing
 
+/-! ### The least admissible order of a profile -/
+
+section Order
+
+open Filter Topology
+
+/-- **The order `5` is admissible.** For the rates `C = L = h⁻¹`, `δ = h`, `R = h⁻³` and a profile
+of order `N ≥ 5` with residual `h^(N + 1)`, every sufficiently small `h > 0` gives a Newton
+witness. -/
+theorem eventually_isNewtonWitness_of_five_le {N : ℕ} (hN : 5 ≤ N) :
+    ∀ᶠ h in 𝓝[>] (0 : ℝ), IsNewtonWitness h⁻¹ h⁻¹ h (h ^ (N + 1)) (h ^ 3)⁻¹ := by
+  have hN' : (5 : ℝ) ≤ N := by exact_mod_cast hN
+  -- The rates, in the real powers of `TauCeti.eventually_forall_isNewtonWitness`.
+  have hinv : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ _ : Unit, 0 < h⁻¹ ∧ h⁻¹ ≤ 1 * h ^ (-1 : ℝ) := by
+    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h) _
+    exact ⟨inv_pos.2 hh, by rw [one_mul, Real.rpow_neg_one]⟩
+  have hδ : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ _ : Unit, 1 * h ^ (1 : ℝ) ≤ h :=
+    Eventually.of_forall fun h _ ↦ by rw [one_mul, Real.rpow_one]
+  have hε : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ _ : Unit,
+      0 ≤ h ^ (N + 1) ∧ h ^ (N + 1) ≤ 1 * h ^ ((N : ℝ) + 1) := by
+    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h) _
+    refine ⟨by positivity, ?_⟩
+    rw [one_mul, ← Real.rpow_natCast]
+    push_cast
+    exact le_rfl
+  have hR : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ _ : Unit,
+      0 ≤ (h ^ 3)⁻¹ ∧ (h ^ 3)⁻¹ ≤ 1 * h ^ (-3 : ℝ) := by
+    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h) _
+    refine ⟨by positivity, ?_⟩
+    rw [one_mul, Real.rpow_neg hh.le, show (3 : ℝ) = (3 : ℕ) by norm_num, Real.rpow_natCast]
+  have h := eventually_forall_isNewtonWitness (C := fun _ h ↦ h⁻¹) (L := fun _ h ↦ h⁻¹)
+    (δ := fun _ h ↦ h) (ε := fun _ h ↦ h ^ (N + 1)) (R := fun _ h ↦ (h ^ 3)⁻¹) one_pos hinv hinv
+    hδ hε hR (by linarith) (by linarith) (by linarith) (by linarith)
+  exact h.mono fun _ h ↦ h ()
+
+/-- **No order below `5` is admissible.** For the rates `C = L = h⁻¹`, `δ = h`, `R = h⁻³` and a
+profile of order `N ≤ 4` with residual `h^(N + 1)`, no scale `0 < h ≤ 1` gives a Newton witness:
+the recovery distance `h^(N - 2)` is at least `h²`, twice the uniqueness radius. -/
+theorem not_isNewtonWitness_of_le_four {N : ℕ} (hN : N ≤ 4) {h : ℝ} (hh : 0 < h) (h1 : h ≤ 1) :
+    ¬ IsNewtonWitness h⁻¹ h⁻¹ h (h ^ (N + 1)) (h ^ 3)⁻¹ := by
+  intro hw
+  have hlt := hw.mul_lt_min.trans_le (min_le_right _ _)
+  have hγ : (2 * h⁻¹ * h⁻¹)⁻¹ = h ^ 2 / 2 := by field_simp
+  have hpow : h ^ 5 ≤ h ^ (N + 1) := pow_le_pow_of_le_one hh.le h1 (by omega)
+  have hRε : h ^ 2 ≤ (h ^ 3)⁻¹ * h ^ (N + 1) := by
+    calc h ^ 2 = (h ^ 3)⁻¹ * h ^ 5 := by field_simp
+      _ ≤ (h ^ 3)⁻¹ * h ^ (N + 1) := by gcongr
+  rw [hγ] at hlt
+  have : 0 < h ^ 2 := by positivity
+  linarith
+
+/-- **The contraction alone would accept the order `3`.** For the rates `C = L = h⁻¹`, `δ = h` and
+a profile of order `3` with residual `h⁴`, the two contraction conditions `2 C² L ε < 1 / 4` and
+`2 C ε < δ / 4` hold for every sufficiently small `h > 0`, although no such scale gives a Newton
+witness (`not_isNewtonWitness_of_le_four`). -/
+theorem eventually_two_mul_sq_mul_mul_lt_and_two_mul_mul_lt_pow_four :
+    ∀ᶠ h in 𝓝[>] (0 : ℝ), 2 * h⁻¹ ^ 2 * h⁻¹ * h ^ 4 < 1 / 4 ∧ 2 * h⁻¹ * h ^ 4 < h / 4 := by
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 8 by norm_num)] with h ⟨hh, h8⟩
+  have e₁ : 2 * h⁻¹ ^ 2 * h⁻¹ * h ^ 4 = 2 * h := by field_simp
+  have e₂ : 2 * h⁻¹ * h ^ 4 = 2 * h ^ 3 := by field_simp
+  rw [e₁, e₂]
+  refine ⟨by linarith, ?_⟩
+  nlinarith [mul_pos hh hh]
+
+end Order
+
 /-! ### Flat normal lines of a covered torus -/
 
 section FlatLine
-
-/-- The square lattice `ℤ + ℤ i` is a lattice: `Im (conj 1 · i) ≠ 0`. -/
-private theorem im_conj_one_mul_I_ne_zero : (conj (1 : ℂ) * I).im ≠ 0 := by
-  simp
 
 /-- **A flat line of irrational holonomy has no holomorphic sections on any power or cover.** Let
 `N` be the flat line over `ℂ / (ℤ + ℤ i)` with holonomy `exp (2πi √2)` along `1` and trivial

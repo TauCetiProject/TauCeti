@@ -15,11 +15,14 @@ public import TauCeti.LinearAlgebra.Pi.Detection
 -- Proof-only: `QuotSMulTop` supplies the transport used to prove `length_quotient_lsmul_congr`;
 -- no statement in this file mentions it.
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.QuotSMulTop
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # General facts about the length of a module
@@ -51,6 +54,8 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.finrank_eq_length_mul_finrank_residueField`: for a local `k`-algebra `B`,
   `dim_k M = ℓ_B(M) · [κ(B) : k]`.
 
+* `IsFiniteLength.prod`, `IsFiniteLength.pi`: finite products of modules of finite length have
+  finite length.
 * `TauCeti.length_quotient_anti`: `M ⧸ Q` is no longer than `M ⧸ P` when `P ≤ Q`.
 * `LinearMap.length_eq_length_ker_add_length_range`: rank-nullity for length.
 * `LinearMap.length_quotient_range_eq_length_ker`: an endomorphism of a module of finite length
@@ -132,11 +137,19 @@ applies to the quotients appearing here without any further appeal to defeq.
   `MaximalSpectrum.toNat_length_quotient_eq_finrank_residueField`: for `A` local and a maximal
   ideal `m` of an `A`-algebra `B`, the `A`-length of `B ⧸ m` is the residue degree
   `[κ(B_m) : κ(A)]`, for any chosen localization `B_m`.
+* `Ideal.isFiniteLength_quotient_pow_of_fg`: `A ⧸ 𝔪 ⁿ` has finite length for every `n` when `𝔪` is
+  a finitely generated maximal ideal, with no noetherian hypothesis.
 * `TauCeti.isFiniteLength_quotient_maximalIdeal_pow`: `A ⧸ 𝔪 ⁿ` has finite length for every `n`
   over a noetherian local ring, so it is an Artinian ring
   (`TauCeti.isArtinianRing_quotient_maximalIdeal_pow`).
+* `Submodule.length_mono`: length is monotone on submodules.
 * `Submodule.eq_of_le_of_length_eq`: a submodule contained in another of the same finite length
   is equal to it.
+* `Submodule.length_torsionBy_prod`, `Submodule.length_torsionBy_pi` and
+  `LinearEquiv.length_torsionBy_eq`: the length of the `a`-torsion is additive over finite
+  products and invariant under linear equivalences.
+* `Module.isTorsionBy_iff_length_torsionBy_eq`: a module of finite length is killed by `a`
+  exactly when its `a`-torsion has its full length.
 * `Submodule.IsDetectedBy.length_le`: a module `Z` of functions `G → B` detected by a finite set
   `s` has length at most that of `Z` modulo its `C`-torsion plus `#s` times that of the
   `C`-torsion of `B`.
@@ -144,6 +157,9 @@ applies to the quotients appearing here without any further appeal to defeq.
   homomorphism preserves length.
 * `Ideal.length_quotient_map_of_surjective`: along a surjective ring homomorphism `ψ : A → B`, the
   length of `B ⧸ ψ(I)` over `B` is the length of `A ⧸ (I + ker ψ)` over `A`.
+* `LinearMap.length_quotient_comap_of_surjective`: along a surjective `R`-linear map
+  `π : M →ₗ[R] N`, the length of `M ⧸ P.comap π` equals the length of `N ⧸ P` for every submodule
+  `P ≤ N`.
 * `LinearEquiv.length_localizedModule_comap`: for a ring isomorphism `σ : A → B` and a
   `σ`-semilinear equivalence `N ≃ M`, the localizations `N_{σ⁻¹ 𝔮}` and `M_𝔮` have the same length,
   for every prime `𝔮` of `B`.
@@ -172,6 +188,26 @@ theorem length_quotient_range_eq_length_ker (f : M →ₗ[A] M) (hM : Module.len
   exact ne_top_of_le_ne_top hM (Module.length_le_of_injective _ (range f).injective_subtype)
 
 end LinearMap
+
+namespace IsFiniteLength
+
+variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+
+/-- The product of two modules of finite length has finite length. -/
+theorem prod (hM : IsFiniteLength A M) (hN : IsFiniteLength A N) : IsFiniteLength A (M × N) := by
+  rw [← Module.length_ne_top_iff] at hM hN ⊢
+  rw [Module.length_prod]
+  exact WithTop.add_ne_top.2 ⟨hM, hN⟩
+
+/-- A finite product of modules of finite length has finite length. -/
+theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module A (M i)] (h : ∀ i, IsFiniteLength A (M i)) : IsFiniteLength A (∀ i, M i) := by
+  cases nonempty_fintype ι
+  simp_rw [← Module.length_ne_top_iff] at h ⊢
+  rw [Module.length_pi_of_fintype]
+  exact ENat.sum_ne_top.2 fun i _ ↦ h i
+
+end IsFiniteLength
 
 namespace TauCeti
 
@@ -238,7 +274,7 @@ theorem length_quotient_comap_subtype_range_map {M' : Type*} [AddCommGroup M'] [
   refine (Submodule.Quotient.equiv N _ (LinearEquiv.ofInjective φ hφ) ?_).length_eq.symm
   ext ⟨x, hx⟩
   simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
-    LinearEquiv.coe_coe, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
+    LinearEquiv.coe_toLinearMap, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
 
 /-- **The colength identity.** For submodules `S ≤ X` and `P`, the image of `X` in `M ⧸ P` is
 filtered by the image of `S` and by `X ⧸ (S ⊔ X ⊓ P)`: in `ℕ∞`,
@@ -347,12 +383,12 @@ theorem length_le_of_forall_fg {c : ℕ∞} (h : ∀ N : Submodule A M, N.FG →
   intro l _
   -- Pick a witness for each strict step of `l`, and span them: the chain survives inside that span.
   have hx : ∀ i : Fin l.length, ∃ x : M, x ∈ l i.succ ∧ x ∉ l i.castSucc := fun i =>
-    IsConcreteLE.exists_of_lt (l.strictMono i.castSucc_lt_succ)
+    exists_mem_notMem_of_lt (l.strictMono i.castSucc_lt_succ)
   choose x hx1 hx2 using hx
   set N : Submodule A M := Submodule.span A (Set.range x)
   have hxN : ∀ i, x i ∈ N := fun i => Submodule.subset_span ⟨i, rfl⟩
   have hmono : StrictMono (fun i => Submodule.comap N.subtype (l i)) :=
-    Fin.strictMono_iff_lt_succ.mpr fun i => IsConcreteLE.lt_iff_le_and_exists.mpr
+    Fin.strictMono_iff_lt_succ.mpr fun i => lt_iff_le_and_exists_mem_notMem.mpr
       ⟨Submodule.comap_mono (l.strictMono i.castSucc_lt_succ).le, ⟨x i, hxN i⟩, hx1 i, hx2 i⟩
   refine le_trans ?_ (h N (Submodule.fg_span (Set.finite_range x)))
   rw [Module.length_eq_height]
@@ -729,6 +765,44 @@ theorem length_quotient_eq_one (m : Ideal A) [m.IsMaximal] : Module.length A (A 
 
 end Ring
 
+section CommRing
+
+variable {A : Type*} [CommRing A]
+
+/-- **A quotient by a power of a finitely generated maximal ideal has finite length.** If `𝔪` is a
+finitely generated maximal ideal of `A`, then `A ⧸ 𝔪 ⁿ` has finite length over `A` for every `n`,
+with no noetherian hypothesis: each layer `𝔪 ⁿ ⧸ 𝔪 ⁿ⁺¹` is a quotient of `𝔪 ⁿ ⧸ 𝔪 𝔪 ⁿ`, a finite
+vector space over the field `A ⧸ 𝔪`. -/
+theorem isFiniteLength_quotient_pow_of_fg (m : Ideal A) [m.IsMaximal] (hm : m.FG) (n : ℕ) :
+    IsFiniteLength A (A ⧸ m ^ n) := by
+  induction n with
+  | zero =>
+    have : Subsingleton (A ⧸ m ^ 0) := by
+      rw [pow_zero, Ideal.one_eq_top]
+      infer_instance
+    exact .of_subsingleton
+  | succ n ih =>
+    let := Ideal.Quotient.field m
+    set N := (m • ⊤ : Submodule A (m ^ n : Ideal A))
+    -- `𝔪ⁿ ⧸ 𝔪 𝔪ⁿ` is a finite-dimensional vector space over `A ⧸ 𝔪`.
+    have : Module.Finite A (m ^ n : Ideal A) := Module.Finite.iff_fg.mpr (hm.pow (n := n))
+    have : Module.Finite (A ⧸ m) ((m ^ n : Ideal A) ⧸ N) :=
+      Module.Finite.of_restrictScalars_finite A _ _
+    have hQ : Module.length A ((m ^ n : Ideal A) ⧸ N) ≠ ⊤ := by
+      rw [Module.length_eq_of_surjective (R := A ⧸ m) Ideal.Quotient.mk_surjective,
+        Module.length_ne_top_iff]
+      exact ((IsArtinianRing.tfae _ _).out 1 4).mp ‹_›
+    have hle : N ≤ Submodule.comap (m ^ n : Ideal A).subtype (m ^ (n + 1)) :=
+      Submodule.smul_le.mpr fun r hr x _ ↦ by
+        simpa [pow_succ'] using Ideal.mul_mem_mul hr x.property
+    rw [← Module.length_ne_top_iff] at ih ⊢
+    rw [TauCeti.length_quotient_eq_length_quotient_comap_subtype_add
+      (Ideal.pow_le_pow_right (I := m) n.le_succ)]
+    refine WithTop.add_ne_top.mpr ⟨ne_top_of_le_ne_top hQ ?_, ih⟩
+    exact Module.length_le_of_surjective (Submodule.factor hle) (Submodule.factor_surjective hle)
+
+end CommRing
+
 section NoetherianRing
 
 variable {A : Type*} [CommRing A] [IsNoetherianRing A]
@@ -770,18 +844,11 @@ open _root_.IsLocalRing
 
 variable {A : Type*} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
 
-/-- Every quotient of a noetherian local ring by a power of its maximal ideal has finite length:
-for `n ≠ 0` the power `𝔪 ⁿ` is maximal-primary, and for `n = 0` the quotient is zero. -/
+/-- Every quotient of a noetherian local ring by a power of its maximal ideal has finite length,
+as the maximal ideal is finitely generated. -/
 theorem _root_.TauCeti.isFiniteLength_quotient_maximalIdeal_pow (n : ℕ) :
-    IsFiniteLength A (A ⧸ maximalIdeal A ^ n) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · have : Subsingleton (A ⧸ maximalIdeal A ^ 0) := by
-      rw [pow_zero, Ideal.one_eq_top]
-      infer_instance
-    exact .of_subsingleton
-  · exact isFiniteLength_quotient_of_isMaximal_radical _ <| by
-      rw [radical_pow _ hn, (maximalIdeal.isMaximal A).isPrime.radical]
-      infer_instance
+    IsFiniteLength A (A ⧸ maximalIdeal A ^ n) :=
+  isFiniteLength_quotient_pow_of_fg _ (IsNoetherian.noetherian _) n
 
 /-- The quotient of a noetherian local ring by a power of its maximal ideal is an Artinian ring,
 being of finite length over the ring. -/
@@ -894,6 +961,11 @@ namespace Submodule
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
 
+/-- Length is monotone on submodules. -/
+theorem length_mono {N P : Submodule A M} (h : N ≤ P) :
+    Module.length A N ≤ Module.length A P :=
+  Module.length_le_of_injective (inclusion h) (inclusion_injective h)
+
 /-- A submodule contained in another of the same finite length is equal to it: the inclusion is
 an injective map between modules of the same finite length, hence surjective. -/
 theorem eq_of_le_of_length_eq {N P : Submodule A M} (h : N ≤ P) (hN : Module.length A N ≠ ⊤)
@@ -901,6 +973,44 @@ theorem eq_of_le_of_length_eq {N P : Submodule A M} (h : N ≤ P) (hN : Module.l
   have hs := TauCeti.surjective_of_injective_of_length_eq (inclusion_injective h) hN hlen
   rw [← LinearMap.range_eq_top, range_inclusion, comap_subtype_eq_top] at hs
   exact le_antisymm h hs
+
+section TorsionBy
+
+variable {A M N : Type*} [CommRing A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+
+/-- The `a`-torsion of `M × N` has the length of the `a`-torsion of `M` plus that of `N`. -/
+@[simp]
+theorem length_torsionBy_prod (a : A) :
+    Module.length A (torsionBy A (M × N) a) =
+      Module.length A (torsionBy A M a) + Module.length A (torsionBy A N a) := by
+  rw [torsionBy_prod, (prodEquiv _ _).length_eq, Module.length_prod]
+
+/-- The `a`-torsion of a finite product `∀ i, M i` has the length of the sum of the lengths of the
+`a`-torsion of the factors. -/
+@[simp]
+theorem length_torsionBy_pi {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module A (M i)] (a : A) :
+    Module.length A (torsionBy A (∀ i, M i) a) = ∑ i, Module.length A (torsionBy A (M i) a) := by
+  rw [torsionBy_pi, (piEquiv _).length_eq, Module.length_pi_of_fintype]
+
+/-- A module of finite length is killed by `a` exactly when its `a`-torsion has the length of the
+whole module. -/
+theorem _root_.Module.isTorsionBy_iff_length_torsionBy_eq {a : A} (hM : Module.length A M ≠ ⊤) :
+    Module.IsTorsionBy A M a ↔ Module.length A (torsionBy A M a) = Module.length A M := by
+  rw [Module.isTorsionBy_iff_torsionBy_eq_top, ← Module.length_top (R := A) (M := M)]
+  refine ⟨fun h ↦ by rw [h], fun h ↦ eq_of_le_of_length_eq le_top ?_ h⟩
+  rw [h, Module.length_top]
+  exact hM
+
+/-- A linear equivalence preserves the length of the `a`-torsion. -/
+theorem _root_.LinearEquiv.length_torsionBy_eq (e : M ≃ₗ[A] N) (a : A) :
+    Module.length A (torsionBy A M a) = Module.length A (torsionBy A N a) := by
+  have h : (torsionBy A M a).map (e : M →ₗ[A] N) = torsionBy A N a := by
+    ext y
+    simp [map_equiv_eq_comap_symm, ← map_smul]
+  rw [(e.submoduleMap _).length_eq, h]
+
+end TorsionBy
 
 section IsDetectedBy
 
@@ -1064,6 +1174,23 @@ theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
     ← coheight_comap_of_surjective ψ hψ, comap_map_of_surjective' ψ hψ I]
 
 end Ideal
+
+namespace LinearMap
+
+/-- **Length of a quotient along a surjection.** For a surjective linear map `π : M →ₗ[R] N` and
+a submodule `P` of `N`, `M ⧸ P.comap π` has the same length over `R` as `N ⧸ P`. -/
+theorem length_quotient_comap_of_surjective {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (π : M →ₗ[R] N) (hπ : Function.Surjective π)
+    (P : Submodule R N) :
+    Module.length R (M ⧸ Submodule.comap π P) = Module.length R (N ⧸ P) := by
+  let q : M →ₗ[R] N ⧸ P := P.mkQ.comp π
+  have hq : Function.Surjective q := P.mkQ_surjective.comp hπ
+  have hker : LinearMap.ker q = Submodule.comap π P := by
+    ext x; simp [q, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero]
+  exact ((Submodule.quotEquivOfEq _ _ hker.symm).trans
+    (LinearMap.quotKerEquivOfSurjective q hq)).length_eq
+
+end LinearMap
 
 namespace TauCeti
 

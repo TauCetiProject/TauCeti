@@ -31,7 +31,8 @@ More generally, a correction term `G(n)` converging to `L` may be subtracted on 
 giving `ENNReal.ofReal (A₂ - A₁ - L)` (`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub`);
 the correction term is typically the integral over `[-n, n] × T` of a function `g` integrable on
 the strip, and then `L` is the integral of `g` over the strip
-(`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral`).
+(`TauCeti.tendsto_setIntegral_Icc_neg_prod`,
+`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral`).
 Likewise the half-strip `[b, ∞) × T` is exhausted by the rectangles `[b, b + n] × T`: if the
 integral over `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))` and `F` tends to `L` at `∞`,
 then the integral over the half-strip is `ENNReal.ofReal (L - F(b))`
@@ -62,6 +63,13 @@ outside every band (`TauCeti.eventually_Icc_add_prod_subset_inter`). The transla
 For a function on `α × ℝ` of period `c` in the second variable, as the energy density of a Floer
 cylinder is, the integrals over all horizontal strips `α × [τ, τ + c]` of width `c` agree
 (`TauCeti.setLIntegral_univ_prod_Icc_add_eq_of_periodic`).
+
+Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres `c ∈ ℝ` and
+integrating over `c` counts every point of the strip `2 r` times: the window integrals of a
+measurable function are measurable in `c`
+(`TauCeti.measurable_setLIntegral_Ioo_sub_add_prod`), and their integral over `c` is `2 r` times
+its integral over the strip (`TauCeti.lintegral_setLIntegral_Ioo_sub_add_prod`), by Tonelli. This
+reduces an estimate on the strip to estimates on windows with constants independent of `c`.
 -/
 
 public section
@@ -91,6 +99,18 @@ theorem tendsto_setLIntegral_Icc_neg_prod {β : Type*} [MeasurableSpace β]
       (𝓝 (∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ)) := by
   rw [← iUnion_Icc_neg_prod]
   exact tendsto_setLIntegral_of_monotone (monotone_Icc_neg_prod T)
+
+/-- The integrals of a function `g` integrable on the strip `ℝ × T`, for measurable `T`, over the
+rectangles `[-n, n] × T` converge to its integral over the strip. -/
+theorem tendsto_setIntegral_Icc_neg_prod {β E : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {T : Set β}
+    (hT : MeasurableSet T) {g : ℝ × β → E} (hg : IntegrableOn g ((univ : Set ℝ) ×ˢ T) μ) :
+    Tendsto (fun n : ℕ ↦ ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ∂μ) atTop
+      (𝓝 (∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ)) := by
+  have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g)
+    (fun _ ↦ measurableSet_Icc.prod hT) (monotone_Icc_neg_prod T)
+    (by rwa [iUnion_Icc_neg_prod])
+  rwa [iUnion_Icc_neg_prod] at h
 
 /-- **Integrals over a strip by exhaustion, with a correction term.** If the integral of `f` over
 each rectangle `[-n, n] × T` is `ENNReal.ofReal (F(n) - F(-n) - G(n))`, where `F` tends to `A₁` at
@@ -132,13 +152,9 @@ theorem setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [M
       ENNReal.ofReal (F n - F (-n) - ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ∂μ))
     (hbot : Tendsto F atBot (𝓝 A₁)) (htop : Tendsto F atTop (𝓝 A₂)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ =
-      ENNReal.ofReal (A₂ - A₁ - ∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ) := by
-  refine setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub hE hbot htop ?_
-  -- The integrals of `g` over the rectangles converge to its integral over the strip.
-  have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g)
-    (fun _ ↦ measurableSet_Icc.prod hT) (monotone_Icc_neg_prod T)
-    (by rwa [iUnion_Icc_neg_prod])
-  rwa [iUnion_Icc_neg_prod] at h
+      ENNReal.ofReal (A₂ - A₁ - ∫ z in (univ : Set ℝ) ×ˢ T, g z ∂μ) :=
+  setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub hE hbot htop
+    (tendsto_setIntegral_Icc_neg_prod hT hg)
 
 /-- **Integrals over a half-strip by exhaustion.** If the integral of `f` over each rectangle
 `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))`, where `F` tends to `L` at `∞`, then the
@@ -270,6 +286,67 @@ theorem setLIntegral_univ_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSp
     rw [← AddCircle.lintegral_preimage c a, setLIntegral_congr Ioc_ae_eq_Icc.symm]
     simp only [Periodic.lift_coe]
   simpa only [zero_add] using (key τ).trans (key 0).symm
+
+/-- The pairs `(c, z)` whose point `z` lies in the window `(c - r, c + r) × T` about `c`. -/
+private theorem measurableSet_fst_snd_mem_Ioo_sub_add {β : Type*} [MeasurableSpace β] (r : ℝ) :
+    MeasurableSet {x : ℝ × (ℝ × β) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)} := by
+  simp only [mem_Ioo]
+  exact (measurableSet_lt (by fun_prop) (by fun_prop)).inter
+    (measurableSet_lt (by fun_prop) (by fun_prop))
+
+/-- The integral over the window `(c - r, c + r) × T` as an integral over the strip `ℝ × T` of a
+function of `(c, z)`. -/
+private theorem setLIntegral_Ioo_sub_add_prod_eq_indicator {β : Type*} [MeasurableSpace β]
+    (μ : Measure (ℝ × β)) (T : Set β) (g : ℝ × β → ℝ≥0∞) (r c : ℝ) :
+    ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ =
+      ∫⁻ z in (univ : Set ℝ) ×ˢ T,
+        {x : ℝ × (ℝ × β) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)}.indicator (fun x ↦ g x.2) (c, z)
+          ∂μ := by
+  have hA : MeasurableSet (Ioo (c - r) (c + r) ×ˢ (univ : Set β)) :=
+    measurableSet_Ioo.prod MeasurableSet.univ
+  have hset : Ioo (c - r) (c + r) ×ˢ T =
+      Ioo (c - r) (c + r) ×ˢ (univ : Set β) ∩ (univ : Set ℝ) ×ˢ T := by
+    ext z; simp
+  rw [hset, ← Measure.restrict_restrict hA, ← lintegral_indicator hA]
+  refine lintegral_congr fun z ↦ ?_
+  simp only [indicator, mem_prod, mem_univ, and_true, mem_ofPred_eq]
+
+/-- The integral of a measurable function over the window `(c - r, c + r) × T` is measurable in
+the centre `c`. -/
+theorem measurable_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} [SFinite μ] {g : ℝ × β → ℝ≥0∞} (hg : Measurable g) (r : ℝ)
+    (T : Set β) :
+    Measurable fun c ↦ ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ := by
+  simp_rw [setLIntegral_Ioo_sub_add_prod_eq_indicator μ T g r]
+  exact ((hg.comp measurable_snd).indicator
+    (measurableSet_fst_snd_mem_Ioo_sub_add r)).lintegral_prod_right'
+
+/-- **Averaging over windows.** The integrals of a measurable function over the windows
+`(c - r, c + r) × T` of the strip `ℝ × T`, integrated over the centre `c`, give `2 r` times its
+integral over the strip. -/
+theorem lintegral_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} [SFinite μ] {g : ℝ × β → ℝ≥0∞} (hg : Measurable g) (r : ℝ)
+    (T : Set β) :
+    ∫⁻ c, ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ =
+      ENNReal.ofReal (2 * r) * ∫⁻ z in (univ : Set ℝ) ×ˢ T, g z ∂μ := by
+  simp_rw [setLIntegral_Ioo_sub_add_prod_eq_indicator μ T g r]
+  rw [lintegral_lintegral_swap (μ := volume) (ν := μ.restrict ((univ : Set ℝ) ×ˢ T))
+    (f := fun c z ↦ {x : ℝ × (ℝ × β) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)}.indicator
+      (fun x ↦ g x.2) (c, z))
+    ((hg.comp measurable_snd).indicator
+      (measurableSet_fst_snd_mem_Ioo_sub_add r)).aemeasurable,
+    ← lintegral_const_mul _ hg]
+  refine lintegral_congr fun z ↦ ?_
+  have h : (fun c ↦ {x : ℝ × (ℝ × β) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)}.indicator
+      (fun x ↦ g x.2) (c, z)) = (Ioo (z.1 - r) (z.1 + r)).indicator fun _ ↦ g z := by
+    funext c
+    simp only [indicator, mem_ofPred_eq, mem_Ioo]
+    congr 1
+    exact propext ⟨fun h ↦ ⟨by linarith [h.2], by linarith [h.1]⟩,
+      fun h ↦ ⟨by linarith [h.2], by linarith [h.1]⟩⟩
+  rw [h, lintegral_indicator_const measurableSet_Ioo, Real.volume_Ioo, mul_comm]
+  congr 2
+  ring
 
 /-- If `|s_i| → ∞` and the translated window `[a + s_i, b + s_i] × T` eventually lies in `E`, then
 it eventually lies in `E` and outside the band `|z.1| < R`, for every `R`. These windows are thus

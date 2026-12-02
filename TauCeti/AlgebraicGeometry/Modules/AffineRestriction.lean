@@ -134,7 +134,7 @@ private theorem isLocalizedModule_basicOpenRestrict_comp_liftBaseChange [M.IsQua
     (AlgebraTensorModule.rTensor Γ(X, U) Γ(M, U) (Algebra.linearMap Γ(X, V) Γ(X, X.basicOpen g)))
     (hρD.equiv.restrictScalars Γ(X, V)) using 1
   refine TensorProduct.AlgebraTensorModule.ext fun a x ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.liftBaseChange_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.liftBaseChange_tmul, LinearEquiv.coe_toLinearMap,
     LinearEquiv.restrictScalars_apply, AlgebraTensorModule.rTensor_tmul, Algebra.linearMap_apply,
     IsBaseChange.equiv_tmul, map_smul]
   exact (algebraMap_smul Γ(X, X.basicOpen g) a _).symm
@@ -228,7 +228,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le
   have key : φV ∘ₗ hM.equiv.toLinearMap =
       hN.equiv.toLinearMap ∘ₗ (LinearEquiv.baseChange Γ(X, U) Γ(X, V) _ _ φU).toLinearMap := by
     refine TensorProduct.AlgebraTensorModule.ext fun a s ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, IsBaseChange.equiv_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, IsBaseChange.equiv_tmul,
       LinearEquiv.baseChange_tmul]
     rw [LinearMap.map_smul]
     congr 1
@@ -236,7 +236,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le
     simp only [ConcreteCategory.comp_apply, mapPresheaf_app] at h
     exact h
   have hcomp : Function.Bijective (φV ∘ hM.equiv) := by
-    rw [← LinearEquiv.coe_coe, ← LinearMap.coe_comp, key]
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, key]
     exact ((LinearEquiv.baseChange Γ(X, U) Γ(X, V) _ _ φU).trans hN.equiv).bijective
   exact (Function.Bijective.of_comp_iff φV hM.equiv.bijective).mp hcomp
 

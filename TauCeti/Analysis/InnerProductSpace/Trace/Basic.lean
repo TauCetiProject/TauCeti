@@ -104,6 +104,14 @@ theorem metricTrace_eq_sum {ι : Type*} [Fintype ι] (B : BilinMap ℝ W N)
   rw [metricTrace_apply, InnerProductSpace.canonicalCovariantTensor_eq_sum W b, map_sum]
   simp only [TensorProduct.lift.tmul]
 
+/-- On a real inner product line, the metric trace is the value on any unit vector
+in both slots. -/
+theorem metricTrace_eq_apply_of_finrank_eq_one (B : BilinMap ℝ W N)
+    (hW : Module.finrank ℝ W = 1) {ν : W} (hν : ‖ν‖ = 1) :
+    metricTrace B = B ν ν := by
+  simpa only [FiniteDimensional.orthonormalBasisSingleton_apply, Fin.sum_univ_one] using
+    metricTrace_eq_sum B (FiniteDimensional.orthonormalBasisSingleton (Fin 1) ℝ hW ν hν)
+
 /-- In an arbitrary basis `b`, the metric trace is `∑ᵢ B(bᵢ, b'ᵢ)`, where `b'` is the dual basis of
 `b` for the inner product. The basis need not be orthogonal. -/
 theorem metricTrace_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -152,7 +160,7 @@ theorem metricTrace_compl₁₂_linearIsometryEquiv {W' : Type*} [NormedAddCommG
       metricTrace B := by
   let b := stdOrthonormalBasis ℝ W
   rw [metricTrace_eq_sum _ b, metricTrace_eq_sum B (b.map e)]
-  simp only [LinearMap.compl₁₂_apply, OrthonormalBasis.map_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.compl₁₂_apply, OrthonormalBasis.map_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- The metric trace of the rank-one bilinear map `(v, w) ↦ ⟪u, v⟫ • A w` is `A u`. For the

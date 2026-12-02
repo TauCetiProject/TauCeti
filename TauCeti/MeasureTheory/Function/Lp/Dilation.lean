@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
@@ -43,6 +44,9 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
   seminorm.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv`:
   `‖u ∘ e‖_p = |det e|^(-1 / p) * ‖u‖_p`.
+* `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv`: the same identity for the real
+  `Lᵖ` norm, and `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv_two_sq`, its squared
+  `L²` form `‖u ∘ e‖₂² = |det e|⁻¹ * ‖u‖₂²`.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
   for the `Lᵖ` seminorms on `e ⁻¹' s` and on `s`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
@@ -112,6 +116,23 @@ theorem eLpNorm_comp_continuousLinearEquiv (u : E → G) (e : E ≃L[ℝ] E) (p 
     eLpNorm (u ∘ e) p μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal *
       eLpNorm u p μ := by
   simpa using eLpNorm_comp_continuousLinearEquiv_restrict_preimage μ u e p (s := Set.univ)
+
+/-- **Linear change of variables in the real `Lᵖ` norm:** composing with a linear automorphism `e`
+multiplies the `Lᵖ` norm against an additive Haar measure by `|det e|^(-1 / p)`. -/
+theorem lpNorm_comp_continuousLinearEquiv {G' : Type*} [NormedAddCommGroup G'] (u : E → G')
+    (e : E ≃L[ℝ] E) (p : ℝ≥0∞) :
+    lpNorm (u ∘ e) p μ = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * lpNorm u p μ := by
+  rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_comp_continuousLinearEquiv, ENNReal.toReal_mul,
+    ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _)]
+
+/-- **Linear change of variables in the squared `L²` norm:** composing with a linear automorphism
+`e` multiplies the squared `L²` norm against an additive Haar measure by `|det e|⁻¹`. -/
+theorem lpNorm_comp_continuousLinearEquiv_two_sq {G' : Type*} [NormedAddCommGroup G']
+    (u : E → G') (e : E ≃L[ℝ] E) :
+    lpNorm (u ∘ e) 2 μ ^ 2 = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| * lpNorm u 2 μ ^ 2 := by
+  rw [lpNorm_comp_continuousLinearEquiv, mul_pow, ← Real.rpow_natCast,
+    ← Real.rpow_mul (abs_nonneg _)]
+  norm_num
 
 /-- **Dilation scaling of the `Lᵖ` seminorm on a set:** for `c ≠ 0` and any set `s`,
 `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`, where `n` is the dimension of the
@@ -285,3 +306,31 @@ theorem dilateLp_symm (hr : 0 < r) :
   simp only [mul_inv_cancel₀ hr.ne', dilateLp_one]
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+open scoped ENNReal
+
+/-- Dilating the argument and multiplying by the inverse scale preserves `Lᵖ` and sends a
+function supported almost everywhere in `|x| ≤ t / c` to one supported in `|x| ≤ t`. -/
+theorem MemLp.memLp_scaled_density_and_ae_zero
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
+    {t c : ℝ} (hc : 0 < c) {g : ℝ → F} (hg : MemLp g p)
+    (h : ∀ᵐ ξ ∂volume, t < c * |ξ| → g ξ = 0) :
+    let φ : ℝ → F := fun s ↦ c⁻¹ • g (c⁻¹ * s)
+    MemLp φ p ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
+  have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
+  have hd : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) p := by
+    have hnorm : eLpNorm (fun s : ℝ ↦ g (c⁻¹ • s)) p volume < ∞ := by
+      rw [Measure.eLpNorm_comp_inv_smul volume g hc.ne' p]
+      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top
+    exact memLp_iff.mpr (by simpa only [smul_eq_mul] using hnorm)
+  refine ⟨hd.const_smul (c⁻¹ : ℝ), ?_⟩
+  filter_upwards [hq.ae h] with s hs hst
+  have habs : c * |c⁻¹ * s| = |s| := by
+    rw [abs_mul, abs_of_pos (inv_pos.mpr hc), ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+  have hs' : t < c * |c⁻¹ * s| := by rwa [habs]
+  simp only [smul_eq_mul] at hs
+  simp only [hs hs', smul_zero]
+
+end MeasureTheory

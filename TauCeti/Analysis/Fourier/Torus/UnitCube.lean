@@ -144,7 +144,7 @@ theorem ae_eq_zero_of_forall_setIntegral_cexp_mul_eq_zero {g : ℝ × ℝ → �
     rw [← h (n 0) (n 1), ← he.integral_comp' (fun p ↦
       cexp (-(2 * π * I * (n 0 * p.1 + n 1 * p.2))) * g p)]
     congr 1 with x
-    simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_coe_apply,
+    simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_coe_apply,
       Fin.prod_univ_two, Function.comp_apply, e, MeasurableEquiv.finTwoArrow_apply]
     rw [← Complex.exp_add]
     push_cast

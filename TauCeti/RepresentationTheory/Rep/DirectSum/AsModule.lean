@@ -128,7 +128,8 @@ theorem directSumAsModuleEquiv_comp_directSumMap (f : ∀ i, IntertwiningMap (ρ
   apply (σ i).asModuleEquiv.injective
   -- Write each attached `k[G]`-linear map as the image of its intertwining map, so that
   -- `IntertwiningMap.equivLinearMapAsModule_symm_apply` evaluates both sides.
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap,
     directSumAsModuleEquiv_apply, LinearEquiv.apply_symm_apply,
     DFinsupp.mapRange.linearMap_apply, DFinsupp.mapRange_apply, directSumAsModuleEquiv_apply,
     LinearEquiv.apply_symm_apply, ← IntertwiningMap.equivLinearMapAsModule_symm_apply,

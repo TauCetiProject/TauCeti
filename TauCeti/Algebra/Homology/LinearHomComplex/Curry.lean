@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bifunctor
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective
@@ -49,6 +50,8 @@ a map from an acyclic complex `A` to `Hom(L, I)` uncurries to a map from the acy
   the `R`-linear equivalence `CochainComplex.HomComplex.Cochain.curryLinearEquiv`.
 * `TauCeti.linearHomComplexCurryIso`: the isomorphism `Hom(K ⊗ L, M) ≅ Hom(K, Hom(L, M))` of
   complexes of `R`-modules.
+* `TauCeti.linearHomComplexCurryRightIso`: the isomorphism `Hom(K ⊗ L, M) ≅ Hom(L, Hom(K, M))`
+  currying the right factor of the source, after the Koszul interchange `L ⊗ K ≅ K ⊗ L`.
 * `TauCeti.linearHomComplexHomEquiv`: the bijection `(K ⊗ L ⟶ M) ≃ (K ⟶ Hom(L, M))`, and
   `TauCeti.linearHomComplexHomEquivHomotopy`, the corresponding bijection of homotopies.
 * `TauCeti.tensorRightLinearHomComplexAdjunction`: the adjunction `- ⊗ L ⊣ Hom(L, -)` on cochain
@@ -62,6 +65,9 @@ a map from an acyclic complex `A` to `Hom(L, I)` uncurries to a map from the acy
 * `TauCeti.linearHomComplexCurryIso_hom_naturality_fst`,
   `TauCeti.linearHomComplexCurryIso_hom_naturality_snd` and
   `TauCeti.linearHomComplexCurryIso_hom_naturality_target`: naturality in the three complexes.
+* `TauCeti.linearHomComplexCurryRightIso_hom_f_apply_v_apply`: currying the right factor is
+  `(-1)^(p r)` times evaluation at `x ⊗ ℓ`, for `x` in `Kᵖ` and `ℓ` in `Lʳ`, and
+  `TauCeti.linearHomComplexCurryRightIso_inv_f_apply_v_apply` evaluates its inverse.
 * `TauCeti.isKInjective_linearHomComplex`: the Hom complex from a K-flat complex to a K-injective
   complex is K-injective.
 
@@ -244,13 +250,12 @@ lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m w.curry = (δ n m 
   dsimp only [linearHomComplex_X]
   rw [Cochain.add_v, zsmul_linearHomComplex_v,
     δ_v (p + n) q (by omega) _ a b hab (b - 1) (a + 1) (by omega) rfl]
-  have hd := congr(ModuleCat.Hom.hom
-    $(ιTensorObj_tensor_d' K L (rfl : p + a = p + a) rfl rfl rfl) (x ⊗ₜ y))
-  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
-    Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply] at hd ⊢
-  rw [hd, curry_v_hom_apply_v_hom_apply _ _ _ _ _ (rfl : p + a = p + a),
+  have hd := d_ιTensorObj_tmul K L (rfl : p + a = p + a) (ComplexShape.up_mk _ _ rfl)
+    (ComplexShape.up_mk _ _ rfl) (by omega : p + 1 + a = p + a + 1)
+    (by omega : p + (a + 1) = p + a + 1) x y
+  simp only [ComplexShape.ε_up_ℤ, ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply,
+    LinearMap.comp_apply, Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply] at hd ⊢
+  rw [tensor_d, hd, curry_v_hom_apply_v_hom_apply _ _ _ _ _ (rfl : p + a = p + a),
     curry_v_hom_apply_v_hom_apply _ _ _ _ _ (by omega : p + (a + 1) = p + a + 1),
     curry_v_hom_apply_v_hom_apply _ _ _ _ _ (by omega : p + 1 + a = p + a + 1),
     map_add, map_zsmul, smul_add, smul_smul, ← Units.val_mul, ← Int.negOnePow_add,
@@ -274,9 +279,7 @@ lemma curry_ofHom_whiskerRight_comp (f : K' ⟶ K) (w : Cochain (K ⊗ L) M n) :
   ext_linearHomComplex fun p q hpq x a b hab y => by
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, zero_cochain_comp_v, ofHom_v,
       ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [← LinearMap.comp_apply (ModuleCat.Hom.hom ((f ▷ L).f (p + a))), ← ModuleCat.hom_comp,
-      ι_whiskerRight, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.whiskerRight_apply]
+    rw [whiskerRight_f_ιTensorObj_tmul]
 
 /-- Currying is natural in the second tensor factor, which becomes the source of the inner Hom
 complex. -/
@@ -289,9 +292,7 @@ lemma curry_ofHom_whiskerLeft_comp (g : L' ⟶ L) (w : Cochain (K ⊗ L) M n) :
     rw [TauCeti.linearHomComplexPrecomp_f_apply]
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, zero_cochain_comp_v, ofHom_v,
       ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [← LinearMap.comp_apply (ModuleCat.Hom.hom ((K ◁ g).f (p + a))), ← ModuleCat.hom_comp,
-      ι_whiskerLeft, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.whiskerLeft_apply]
+    rw [whiskerLeft_f_ιTensorObj_tmul]
 
 /-- Currying is natural in the target, which becomes the target of the inner Hom complex. -/
 lemma curry_comp_ofHom (w : Cochain (K ⊗ L) M n) (h : M ⟶ M') :
@@ -323,7 +324,7 @@ def linearHomComplexCurryIso :
     (fun n m _ => by
       ext (w : ModuleCat.of R (Cochain (K ⊗ L) M n))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [linearHomComplex_d_hom_apply, linearHomComplex_d_hom_apply,
         Cochain.curryLinearEquiv_apply, Cochain.curryLinearEquiv_apply]
       exact Cochain.δ_curry w m)
@@ -387,6 +388,76 @@ lemma linearHomComplexCurryIso_hom_naturality_target {M' : CochainComplex (Modul
   rw [linearHomComplexPostcomp_f_apply, linearHomComplexCurryIso_hom_f_apply,
     linearHomComplexCurryIso_hom_f_apply, linearHomComplexPostcomp_f_apply]
   exact Cochain.curry_comp_ofHom w h
+
+section CurryRight
+
+variable (K L M)
+
+/-- **Currying the right factor.** A cochain `K ⊗ L ⟶ M` is precomposed with the Koszul
+interchange `L ⊗ K ≅ K ⊗ L` and curried into a cochain from `L` to `Hom(K, M)`. -/
+def linearHomComplexCurryRightIso :
+    linearHomComplex R (K ⊗ L) M ≅ linearHomComplex R L (linearHomComplex R K M) :=
+  ((linearHomComplexFunctor R).mapIso (β_ L K).op).app M ≪≫ linearHomComplexCurryIso L K M
+
+/-- Currying the right factor is precomposition with the interchange `L ⊗ K ⟶ K ⊗ L`, then
+currying. -/
+theorem linearHomComplexCurryRightIso_hom :
+    (linearHomComplexCurryRightIso K L M).hom =
+      linearHomComplexPrecomp R (β_ L K).hom M ≫ (linearHomComplexCurryIso L K M).hom :=
+  (rfl)
+
+/-- Uncurrying the right factor is uncurrying, then precomposition with the interchange
+`K ⊗ L ⟶ L ⊗ K`. -/
+theorem linearHomComplexCurryRightIso_inv :
+    (linearHomComplexCurryRightIso K L M).inv =
+      (linearHomComplexCurryIso L K M).inv ≫ linearHomComplexPrecomp R (β_ L K).inv M :=
+  (rfl)
+
+variable {K L M}
+
+/-- **The Koszul sign of currying the right factor.** The curried form of a cochain `f` from
+`K ⊗ L` to `M` takes `ℓ` in `Lʳ` and `x` in `Kᵖ` to `(-1)^(p r)` times the value of `f` at `x ⊗ ℓ`:
+the Koszul sign of moving `ℓ` past `x`. -/
+theorem linearHomComplexCurryRightIso_hom_f_apply_v_apply {m r p : ℤ}
+    (f : (linearHomComplex R (K ⊗ L) M).X m) (l : L.X r) (x : K.X p) :
+    ((((((linearHomComplexCurryRightIso K L M).hom.f m).hom f :
+        Cochain L (linearHomComplex R K M) m).v r (r + m) rfl).hom l :
+          Cochain K M (r + m)).v p (r + p + m) (by omega)).hom x =
+      (p * r).negOnePow • ((f : Cochain (K ⊗ L) M m).v (r + p) (r + p + m) rfl).hom
+        ((HomologicalComplex.ιTensorObj K L p r (r + p) (add_comm p r)).hom (x ⊗ₜ l)) := by
+  have hβ := congrArg (fun g => g.hom (l ⊗ₜ x))
+    (HomologicalComplex.ιTensorObj_tensorBraiding_hom_f L K r p (r + p) rfl)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ComplexShape.σ_up_ℤ, Units.smul_def,
+    ModuleCat.hom_zsmul, LinearMap.smul_apply,
+    ModuleCat.MonoidalCategory.braiding_hom_apply] at hβ
+  rw [linearHomComplexCurryRightIso_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    LinearMap.comp_apply, linearHomComplexCurryIso_hom_f_apply,
+    Cochain.curry_v_hom_apply_v_hom_apply _ rfl l _ x rfl, linearHomComplexPrecomp_f_apply,
+    Cochain.zero_cochain_comp_v _ _ _ _ rfl, Cochain.ofHom_v]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, braiding_eq_tensorBraiding, hβ, map_zsmul,
+    mul_comm r p, Units.smul_def]
+
+/-- **The Koszul sign of uncurrying the right factor.** The uncurried form of a cochain
+`ℓ ↦ T_ℓ` from `L` to `Hom(K, M)` takes `x ⊗ ℓ`, for `x` in `Kᵖ` and `ℓ` in `Lʳ`, to `(-1)^(p r)`
+times `T_ℓ x`. -/
+@[simp]
+theorem linearHomComplexCurryRightIso_inv_f_apply_v_apply {m r p : ℤ}
+    (T : (linearHomComplex R L (linearHomComplex R K M)).X m) (l : L.X r) (x : K.X p) :
+    (dsimp% only [linearHomComplex_X]
+      ((((linearHomComplexCurryRightIso K L M).inv.f m).hom T :
+        Cochain (K ⊗ L) M m).v (r + p) (r + p + m) rfl).hom
+          ((HomologicalComplex.ιTensorObj K L p r (r + p) (add_comm p r)).hom (x ⊗ₜ l))) =
+      (p * r).negOnePow • ((((T : Cochain L (linearHomComplex R K M) m).v r (r + m) rfl).hom l :
+        Cochain K M (r + m)).v p (r + p + m) (by omega)).hom x := by
+  have := linearHomComplexCurryRightIso_hom_f_apply_v_apply
+    (((linearHomComplexCurryRightIso K L M).inv.f m).hom T) l x
+  have hT : ((linearHomComplexCurryRightIso K L M).hom.f m).hom
+      (((linearHomComplexCurryRightIso K L M).inv.f m).hom T) = T :=
+    Iso.inv_hom_id_apply (HomologicalComplex.Hom.isoApp (linearHomComplexCurryRightIso K L M) m) T
+  rw [hT] at this
+  rw [this, smul_smul, Int.units_mul_self, one_smul]
+
+end CurryRight
 
 variable (K L M)
 
