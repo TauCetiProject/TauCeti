@@ -8,12 +8,17 @@ module
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.RingTheory.Artinian.Defs
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.Injective.Bidual
 import TauCeti.Algebra.Module.Submodule.Superfluous
 import TauCeti.RingTheory.Jacobson.TNilpotent
 import TauCeti.RingTheory.Ideal.Annihilator
@@ -47,6 +52,8 @@ nonzero power of it supplies `s`, and Nakayama's lemma for a nilpotent ideal lif
   over `R ⧸ I`.
 * `Module.Finite.of_isReflexive_of_isNilpotent`: over a self-injective local ring with nilpotent
   maximal ideal, every reflexive module is finitely generated.
+* `TauCeti.isReflexive_iff_finite`: over a self-injective Artinian local ring, reflexivity is
+  equivalent to finite generation.
 
 ## References
 
@@ -117,3 +124,19 @@ theorem Finite.of_isReflexive_of_isNilpotent [IsLocalRing R] [Module.Injective R
   exact (TauCeti.isSuperfluous_smul_top_of_isNilpotent h).finite_of_finite_quotient
 
 end Module
+
+namespace TauCeti
+
+/-- Over a self-injective commutative Artinian local ring, a module is reflexive exactly
+when it is finitely generated. -/
+theorem isReflexive_iff_finite (R M : Type*) [CommRing R] [IsArtinianRing R] [IsLocalRing R]
+    [Module.Injective R R] [AddCommGroup M] [Module R M] :
+    Module.IsReflexive R M ↔ Module.Finite R M := by
+  constructor
+  · intro h
+    exact Module.Finite.of_isReflexive_of_isNilpotent
+      (IsLocalRing.ringJacobson_eq_maximalIdeal R ▸ IsArtinianRing.isNilpotent_jacobson R)
+  · intro h
+    exact Module.IsReflexive.of_injective_of_finite R M
+
+end TauCeti

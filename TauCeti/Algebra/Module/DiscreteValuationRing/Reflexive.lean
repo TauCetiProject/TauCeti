@@ -10,11 +10,11 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Module.Injective.Bidual
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 import TauCeti.Algebra.Module.Injective.Reflexive
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.LocalRing.Quotient
 
 /-!
 # Reflexivity over truncated discrete valuation rings
@@ -52,18 +52,12 @@ theorem isReflexive_quotient_maximalIdeal_pow_iff (k : ℕ) (M : Type*) [AddComm
     [Module (R ⧸ maximalIdeal R ^ k) M] :
     Module.IsReflexive (R ⧸ maximalIdeal R ^ k) M ↔
       Module.Finite (R ⧸ maximalIdeal R ^ k) M := by
-  refine ⟨fun h ↦ ?_, fun h ↦ inferInstance⟩
-  let A := R ⧸ maximalIdeal R ^ k
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · have : Subsingleton A := Ideal.Quotient.subsingleton_iff.mpr (by simp)
+  cases k with
+  | zero =>
+    let A := R ⧸ maximalIdeal R ^ 0
+    have : Subsingleton A := Ideal.Quotient.subsingleton_iff.mpr (by simp)
     have : Subsingleton M := Module.subsingleton A M
-    infer_instance
-  · have : Nontrivial A := Ideal.Quotient.nontrivial_iff.mpr
-      (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top (Ideal.pow_le_self hk.ne'))
-    let : IsLocalRing A :=
-      IsLocalRing.of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
-    have hnil : IsNilpotent (maximalIdeal A) :=
-      ringJacobson_eq_maximalIdeal A ▸ IsArtinianRing.isNilpotent_jacobson A
-    exact Module.Finite.of_isReflexive_of_isNilpotent hnil
+    exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
+  | succ k => exact isReflexive_iff_finite (R ⧸ maximalIdeal R ^ (k + 1)) M
 
 end TauCeti

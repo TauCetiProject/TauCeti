@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.Reflexive
 
+import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Artinian
+import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.LocalRing.Quotient
+
 /-!
 # Derived biduality over truncated discrete valuation rings
 
@@ -41,7 +45,11 @@ theorem isIso_derivedCoefficientBidual_app_quotient_maximalIdeal_pow_iff
     [HasDerivedCategory.{v} (ModuleCat.{u} A)] (X : DerivedCategory (ModuleCat.{u} A)) :
     IsIso ((derivedCoefficientBidual A).app X) ↔
       ∀ n : ℤ, Module.Finite A ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) n).obj X) := by
-  rw [isIso_derivedCoefficientBidual_app_iff]
-  exact forall_congr' fun n ↦ isReflexive_quotient_maximalIdeal_pow_iff R k _
+  cases k with
+  | zero =>
+    rw [isIso_derivedCoefficientBidual_app_iff]
+    exact forall_congr' fun n ↦ isReflexive_quotient_maximalIdeal_pow_iff R 0 _
+  | succ k =>
+    exact isIso_derivedCoefficientBidual_app_iff_finite (R ⧸ maximalIdeal R ^ (k + 1)) X
 
 end TauCeti
