@@ -31,7 +31,7 @@ fixed by `B₀ ≃ₐ[A] B₀` lies in `K` and is integral over `A`, hence lies 
 
 ## Main results
 
-* `TauCeti.exists_subalgebra_finite_isInvariant_of_isIntegral`: a finite set of elements of an
+* `Set.Finite.exists_subalgebra_finite_isInvariant_of_isIntegral`: a finite set of elements of an
   algebraically closed field `L` integral over an integrally closed domain `A` with perfect
   fraction field lies in a finite `A`-subalgebra `B` of `L` with finite automorphism group
   `B ≃ₐ[A] B` and `Algebra.IsInvariant A B (B ≃ₐ[A] B)`.
@@ -45,7 +45,7 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/Cohomology/PointClass/NoetherNorma
 
 public section
 
-namespace TauCeti
+namespace Set.Finite
 
 /-- Any finite set `s` of elements of an algebraically closed field `L` that are integral over an
 integrally closed domain `A` with perfect fraction field (embedded faithfully in `L`) is contained
@@ -102,4 +102,4 @@ theorem exists_subalgebra_finite_isInvariant_of_isIntegral {A L : Type*} [CommRi
       fun _ _ h ↦ AlgEquiv.ext fun x ↦ Subtype.ext (AlgHom.congr_fun h x),
     e.isInvariant⟩
 
-end TauCeti
+end Set.Finite
