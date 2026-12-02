@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
 public import TauCeti.AlgebraicGeometry.Quotient.HopfGalois.Basic
-public import TauCeti.RingTheory.Invariant.EquivalenceRelation.Quotient
 
 /-!
 # The Hopf–Galois criterion from a torsor square

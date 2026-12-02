@@ -47,8 +47,6 @@ finiteness and finite presentation descend from `A ⊗[C] A ≅ B` along `C → 
 
 ## Main results
 
-* `CategoryTheory.IsPushout.isSpecEquivRel`: a pushout along the same ring map twice gives
-  an affine equivalence relation.
 * `RingHom.IsSpecEquivRel.bijective_tensorProductMap`: the map `A ⊗[C] A → B`,
   `x ⊗ y ↦ s x * t y`, is bijective, so that `A ⊗[C] A ≃ₐ[A] B`.
 * `RingHom.IsSpecEquivRel.isPushout`: the relation is a pushout of commutative rings.
@@ -68,35 +66,6 @@ public section
 universe u
 
 open CategoryTheory Limits TensorProduct
-
-/-- The two maps into a pushout of a ring homomorphism along itself define an affine
-equivalence relation: pairs of points are related exactly when their restrictions agree. -/
-theorem CategoryTheory.IsPushout.isSpecEquivRel {C A P : Type u}
-    [CommRing C] [CommRing A] [CommRing P] {f : C →+* A} {s t : A →+* P}
-    (h : IsPushout (CommRingCat.ofHom f) (CommRingCat.ofHom f)
-      (CommRingCat.ofHom s) (CommRingCat.ofHom t)) : s.IsSpecEquivRel t := by
-  have hw : s.comp f = t.comp f := congrArg CommRingCat.Hom.hom h.w
-  have hcomp {T : Type u} [CommRing T] (x : P →+* T) :
-      (x.comp s).comp f = (x.comp t).comp f := by
-    rw [RingHom.comp_assoc, RingHom.comp_assoc, hw]
-  have lift {T : Type u} [CommRing T] (x y : A →+* T) (w : x.comp f = y.comp f) :
-      ∃ z : P →+* T, z.comp s = x ∧ z.comp t = y := by
-    have hc : CommRingCat.ofHom f ≫ CommRingCat.ofHom x =
-        CommRingCat.ofHom f ≫ CommRingCat.ofHom y := congrArg CommRingCat.ofHom w
-    exact ⟨(h.desc _ _ hc).hom, congrArg CommRingCat.Hom.hom (h.inl_desc _ _ hc),
-      congrArg CommRingCat.Hom.hom (h.inr_desc _ _ hc)⟩
-  refine ⟨?_, fun _ _ x ↦ lift x x rfl, ?_, ?_⟩
-  · intro T _ x y hs ht
-    exact congrArg CommRingCat.Hom.hom
-      (h.hom_ext (congrArg CommRingCat.ofHom hs) (congrArg CommRingCat.ofHom ht))
-  · intro T _ x
-    exact lift (x.comp t) (x.comp s) (hcomp x).symm
-  · intro T _ x y hxy
-    refine lift (x.comp s) (y.comp t) ?_
-    calc
-      (x.comp s).comp f = (x.comp t).comp f := hcomp x
-      _ = (y.comp s).comp f := congrArg (·.comp f) hxy
-      _ = (y.comp t).comp f := hcomp y
 
 namespace RingHom.IsSpecEquivRel
 
