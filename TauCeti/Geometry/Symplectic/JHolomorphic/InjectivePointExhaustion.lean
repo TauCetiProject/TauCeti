@@ -27,7 +27,7 @@ metrics, and let `s` be a closed subset of `N` not containing the whole image of
   (`TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`), so `u` has one in the open set
   `u⁻¹(N \ s)` (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`).
 * An injective point `z` with `u z ∉ s` is quantitatively such for some constant
-  (`Continuous.isInjectivePoint_and_notMem_iff_exists_nat`).
+  (`Continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist`).
 
 Hence `u` lies in the piece of some constant `n`
 (`TauCeti.IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist`). The hypothesis
@@ -78,8 +78,9 @@ theorem IsSomewhereInjective.exists_nat_antilipschitzWithFrom_inv_le_infEDist [C
     (hz₀ : u z₀ ∉ s) :
     ∃ n : ℕ, ∃ z, AntilipschitzWithFrom n u z ∧ (n : ℝ≥0∞)⁻¹ ≤ Metric.infEDist (u z) s := by
   obtain ⟨z, hz, hzs⟩ := h.exists_isInjectivePoint_apply_mem hu hJu hs.isOpen_compl hz₀
-  obtain ⟨n, hn⟩ := (hu.continuous.isInjectivePoint_and_notMem_iff_exists_nat
-    hz.mdifferentiableAt hs).1 ⟨hz, hzs⟩
+  obtain ⟨n, hn⟩ :=
+    (hu.continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist
+      hz.mdifferentiableAt hs).1 ⟨hz, hzs⟩
   exact ⟨n, z, hn⟩
 
 end TauCeti

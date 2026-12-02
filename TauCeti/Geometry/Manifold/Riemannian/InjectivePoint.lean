@@ -46,7 +46,7 @@ that is, `f` is antilipschitz from `x` (`TauCeti.AntilipschitzWithFrom`), for so
   some constant (`Continuous.isSomewhereInjective_iff_exists_antilipschitzWithFrom`). Away from a
   closed set `s`, the injective points `x` with `f x ∉ s` are those from which `f` is antilipschitz
   with some constant `n : ℕ` while `f x` lies at distance at least `1 / n` from `s`
-  (`Continuous.isInjectivePoint_and_notMem_iff_exists_nat`).
+  (`Continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist`).
 
 For a fixed constant `K` the pairs of a continuous map and a point from which it is antilipschitz
 with constant `K` form a closed set (`TauCeti.isClosed_setOfPred_antilipschitzWithFrom`). In the
@@ -200,8 +200,9 @@ Then `x` is an injective point of `f` with `f x ∉ s` if and only if, for some 
 `f` is antilipschitz from `x` with constant `n` and `f x` lies at extended distance at least `1 / n`
 from `s`. Both conditions weaken as `n` grows, so they define a countable increasing exhaustion of
 the pairs of a map and an injective point away from `s`. -/
-theorem _root_.Continuous.isInjectivePoint_and_notMem_iff_exists_nat {x : M} (hf : Continuous f)
-    (hfx : MDifferentiableAt I J f x) {s : Set N} (hs : IsClosed s) :
+theorem
+  _root_.Continuous.isInjectivePoint_and_notMem_iff_exists_nat_antilipschitzWithFrom_inv_le_infEDist
+    {x : M} (hf : Continuous f) (hfx : MDifferentiableAt I J f x) {s : Set N} (hs : IsClosed s) :
     IsInjectivePoint I J f x ∧ f x ∉ s ↔
       ∃ n : ℕ, AntilipschitzWithFrom n f x ∧ (n : ℝ≥0∞)⁻¹ ≤ Metric.infEDist (f x) s := by
   rw [hf.isInjectivePoint_iff_exists_antilipschitzWithFrom hfx]
