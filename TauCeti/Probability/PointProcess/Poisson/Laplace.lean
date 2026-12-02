@@ -17,6 +17,8 @@ import Mathlib.Probability.Independence.Integration
 The independent-count definition implies the exponential Laplace formula for every measurable
 extended nonnegative test. Infinite test integrals and atoms of the intensity are allowed.
 The formula identifies the functionals used to assemble Poisson laws from independent pieces.
+At the infinite indicator test of a measurable set `A` it gives the void probability
+`P {N A = 0} = exp (-Λ A)`, which vanishes when `Λ A = ∞`.
 
 The argument follows G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge
 University Press, 2018, Theorem 3.9: first use disjoint level sets, then monotone approximation
@@ -163,5 +165,26 @@ theorem IsPoissonRandomMeasure.laplaceFunctional_eq_expNeg
   apply lintegral_congr
   intro x
   by_cases hx : x ∈ A n <;> simp [g, hx]
+
+/-- **Void probabilities of a Poisson random measure**: a measurable set `A` receives no point
+with probability `exp (-Λ A)`. A set of infinite intensity is almost surely occupied, which
+matches `ENNReal.expNeg ∞ = 0`. -/
+theorem IsPoissonRandomMeasure.measure_apply_eq_zero_eq_expNeg
+    (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
+    P {ω | N ω A = 0} = ENNReal.expNeg (Λ A) := by
+  rw [← Measure.laplaceFunctional_indicator_top h.measurable hA,
+    h.laplaceFunctional_eq_expNeg (measurable_const.indicator hA), ← lintegral_indicator_one hA]
+  congr 3
+  funext x
+  by_cases hx : x ∈ A <;> simp [hx]
+
+/-- A measurable set `A` of finite intensity receives no point of a Poisson random measure with
+probability `Real.exp (-(Λ A).toReal)`. -/
+theorem IsPoissonRandomMeasure.measureReal_apply_eq_zero_eq_exp
+    (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) (hfin : Λ A ≠ ∞) :
+    P.real {ω | N ω A = 0} = Real.exp (-(Λ A).toReal) := by
+  lift Λ A to ℝ≥0 using hfin with a ha
+  rw [measureReal_def, h.measure_apply_eq_zero_eq_expNeg hA, ← ha, ENNReal.expNeg_coe]
+  simp [Real.exp_nonneg]
 
 end TauCeti.Probability
