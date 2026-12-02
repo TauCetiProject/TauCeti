@@ -158,8 +158,7 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
     rcases i with _ | q
     · exact hΩT.trans (preimage_truncation_subset_thricePuncturedSphereReal T)
     · rintro _ ⟨w, hw, rfl⟩
-      rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-      exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (sub_nonneg.2 (hLc q))
+      exact realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc q))
         (two_pos.trans_le (hΩ'q q w hw))
   have hUm (i : Option Puncture) : MeasurableSet (U i) := by
     rcases i with _ | q
@@ -319,9 +318,8 @@ private theorem floerEnergyDensity_nonneg_integrableOn_tendsto_neckPiece
     q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq w hw))
   -- The translations `χ_k` carry `D` into `S`, where the solutions are differentiable.
   have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :
-      realChart (q.endShift (L k q - c)) w ∈ thricePuncturedSphereReal := by
-    rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-    exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (sub_nonneg.2 (hLc k))
+      realChart (q.endShift (L k q - c)) w ∈ thricePuncturedSphereReal :=
+    realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc k))
       (two_pos.trans_le (hDq w hw))
   have hud (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :
       MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) (realChart (q.endShift (L k q - c)) w) :=
