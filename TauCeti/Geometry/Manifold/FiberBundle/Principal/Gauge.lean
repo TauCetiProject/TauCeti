@@ -365,6 +365,13 @@ theorem gaugeEquiv_inv (u : gaugeGroup G P IB IG) : gaugeEquiv u⁻¹ = (gaugeEq
   -- Both are `p ↦ p · u⁻¹(p)` by construction.
   PrincipalBundle.Equiv.ext fun _ _ ↦ rfl
 
+/-- On the fibre over `b`, the inverse of the equivalence of `u` is `p ↦ p · u⁻¹(p)`. -/
+@[simp]
+theorem gaugeEquiv_toEquiv_symm_apply (u : gaugeGroup G P IB IG) (b : B) (p : P b) :
+    ((gaugeEquiv u).toEquiv b).symm p =
+      op ((↑u⁻¹ : ManifoldTotalSpace G P → G) (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)) • p :=
+  (rfl)
+
 /-- **The gauge transformation of an equivariant automorphism.** A smooth fibrewise map `f` of the
 principal bundle to itself which is equivariant, `f (p · g) = f(p) · g`, is the map
 `x ↦ x · u(x)` of the gauge function `u(x)`, the division of `f(x)` by `x`
