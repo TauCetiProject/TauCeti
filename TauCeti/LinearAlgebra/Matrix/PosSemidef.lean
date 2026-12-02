@@ -279,18 +279,22 @@ theorem overlapping_blocks
 
 /-- The block-diagonal matrix `fromBlocks A 0 0 D` of two positive-semidefinite matrices is
 positive semidefinite. -/
-theorem fromBlocks_zero_zero [Finite m] [Finite n] [AddLeftMono R] {A : Matrix m m R}
+theorem fromBlocks_zero_zero [AddLeftMono R] {A : Matrix m m R}
     {D : Matrix n n R} (hA : A.PosSemidef) (hD : D.PosSemidef) :
     (fromBlocks A 0 0 D).PosSemidef := by
-  have := Fintype.ofFinite m
-  have := Fintype.ofFinite n
-  refine of_dotProduct_mulVec_nonneg
-    (hA.isHermitian.fromBlocks (by simp) hD.isHermitian) fun x ↦ ?_
-  rw [← Sum.elim_comp_inl_inr x, fromBlocks_mulVec, Function.star_sumElim,
-    sumElim_dotProduct_sumElim]
-  simpa only [zero_mulVec, add_zero, zero_add, Sum.elim_comp_inl, Sum.elim_comp_inr] using
-    add_nonneg (hA.dotProduct_mulVec_nonneg (x ∘ Sum.inl))
-      (hD.dotProduct_mulVec_nonneg (x ∘ Sum.inr))
+  -- Every finite principal submatrix sits inside the block diagonal matrix of two finite
+  -- principal submatrices of `A` and `D`, where the quadratic form splits into two parts.
+  refine (posSemidef_iff_submatrix_of_forall_finset
+    (fun p : Finset m × Finset n ↦ Sum.map ((↑) : p.1 → m) ((↑) : p.2 → n))
+    (fun t ↦ ⟨(t.toLeft, t.toRight), by rintro (_ | _) h <;> simp_all⟩)).2 fun p ↦ ?_
+  rw [fromBlocks_submatrix_sumMap, submatrix_zero, submatrix_zero]
+  have hA' := posSemidef_iff_dotProduct_mulVec.1 (hA.submatrix ((↑) : p.1 → m))
+  have hD' := posSemidef_iff_dotProduct_mulVec.1 (hD.submatrix ((↑) : p.2 → n))
+  rw [posSemidef_iff_dotProduct_mulVec]
+  refine ⟨?_, fun x ↦ ?_⟩
+  · simp [IsHermitian, fromBlocks_conjTranspose, hA'.1.eq, hD'.1.eq]
+  · simpa [fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type] using
+      add_nonneg (hA'.2 (x ∘ Sum.inl)) (hD'.2 (x ∘ Sum.inr))
 
 end PrincipalBlocks
 
@@ -393,20 +397,8 @@ diagonal blocks `A` and `D` are. -/
 theorem posSemidef_fromBlocks_zero₁₂_zero₂₁_iff {A : Matrix ι ι R} {D : Matrix κ κ R} :
     (fromBlocks A 0 0 D).PosSemidef ↔ A.PosSemidef ∧ D.PosSemidef := by
   -- The diagonal blocks are the submatrices along `Sum.inl` and `Sum.inr`, by definition.
-  refine ⟨fun h ↦ ⟨h.submatrix Sum.inl, h.submatrix Sum.inr⟩, fun ⟨hA, hD⟩ ↦ ?_⟩
-  -- Every finite principal submatrix sits inside the block diagonal matrix of two finite
-  -- principal submatrices of `A` and `D`, where the quadratic form splits into two parts.
-  refine (posSemidef_iff_submatrix_of_forall_finset
-    (fun p : Finset ι × Finset κ ↦ Sum.map ((↑) : p.1 → ι) ((↑) : p.2 → κ))
-    (fun t ↦ ⟨(t.toLeft, t.toRight), by rintro (_ | _) h <;> simp_all⟩)).2 fun p ↦ ?_
-  rw [fromBlocks_submatrix_sumMap, submatrix_zero, submatrix_zero]
-  have hA' := posSemidef_iff_dotProduct_mulVec.1 (hA.submatrix ((↑) : p.1 → ι))
-  have hD' := posSemidef_iff_dotProduct_mulVec.1 (hD.submatrix ((↑) : p.2 → κ))
-  rw [posSemidef_iff_dotProduct_mulVec]
-  refine ⟨?_, fun x ↦ ?_⟩
-  · simp [IsHermitian, fromBlocks_conjTranspose, hA'.1.eq, hD'.1.eq]
-  · simpa [fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type] using
-      add_nonneg (hA'.2 (x ∘ Sum.inl)) (hD'.2 (x ∘ Sum.inr))
+  exact ⟨fun h ↦ ⟨h.submatrix Sum.inl, h.submatrix Sum.inr⟩,
+    fun ⟨hA, hD⟩ ↦ hA.fromBlocks_zero_zero hD⟩
 
 open scoped MatrixOrder in
 /-- In the Loewner order, two block matrices with the same off-diagonal blocks `B` and `C`
