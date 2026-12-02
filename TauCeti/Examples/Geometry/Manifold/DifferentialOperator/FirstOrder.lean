@@ -191,8 +191,7 @@ example : ¬∃ L : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C
 
 /-- The first-order operator `∂ + 3` on `C^∞(ℝ)`. -/
 noncomputable def dxAddThree : firstOrderOperators ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ :=
-  ⟨(dx : Module.End ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) + LinearMap.mulLeft ℝ 3,
-    dx.add_mulLeft_mem_firstOrderOperators 3⟩
+  (firstOrderOperatorsEquivDerivationProd ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯).symm (dx, 3)
 
 /-- `(∂ + 3) f = f' + 3 f`. -/
 theorem dxAddThree_apply (f : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) (x : ℝ) :
@@ -207,9 +206,8 @@ example (x : ℝ) : dxAddThree.val 1 x = 3 := by
 
 /-- The algebraic splitting of `∂ + 3` is `(∂, 3)`. -/
 theorem firstOrderOperatorsEquivDerivationProd_dxAddThree :
-    firstOrderOperatorsEquivDerivationProd ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ dxAddThree = (dx, 3) := by
-  rw [← LinearEquiv.eq_symm_apply]
-  exact Subtype.ext (firstOrderOperatorsEquivDerivationProd_symm_apply ℝ _ (dx, 3)).symm
+    firstOrderOperatorsEquivDerivationProd ℝ C^∞⟮𝓘(ℝ), ℝ; ℝ⟯ dxAddThree = (dx, 3) :=
+  LinearEquiv.apply_symm_apply _ _
 
 /-- The vector field of `∂ + 3` is that of `∂`. -/
 theorem fst_firstOrderOperatorsEquivSmoothVectorFieldProd_dxAddThree (x : ℝ) :
