@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Pairing.SelfDual
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Basic
 
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.Group.AddChar.Basic
@@ -23,8 +23,8 @@ measure `μ_∞` (`infiniteAdeleHaar`), and let `ι` be a finite type. Write
 `e = InfiniteAdeleRing.continuousAddEquivMixedSpace K` for the identification of `K_∞` with the
 mixed space `ℝ^{r₁} × ℂ^{r₂}`, applied in each coordinate of `K_∞^ι`.
 
-This file extends the one-coordinate transform `mixedSchwartzFourier` of `Fourier.Infinite` to the
-product `(ℝ^{r₁} × ℂ^{r₂})^ι`. The pairing is the orthogonal sum `B (u, v) = -∑ᵢ ⟪uᵢ, T vᵢ⟫`
+This file extends the one-coordinate transform `mixedSchwartzFourier` of `Fourier.Infinite.Basic`
+to the product `(ℝ^{r₁} × ℂ^{r₂})^ι`. The pairing is the orthogonal sum `B (u, v) = -∑ᵢ ⟪uᵢ, T vᵢ⟫`
 (`mixedPiTraceForm`, built with `LinearMap.BilinForm.pi`), where `T = traceToEuclidean K`, so that
 `ψ_∞ (-∑ᵢ xᵢ yᵢ) = 𝐞 (-B (e x, e y))` for `x y : K_∞^ι`. Its self-dual transform `mixedPiFourier`
 is `LinearMap.BilinForm.fourierTransformCLM B`. The product of the images of `μ_∞` on
@@ -115,14 +115,6 @@ def mixedPiFourier : 𝓢(ι → mixedSpace K, ℂ) →L[ℂ] 𝓢(ι → mixedS
   LinearMap.BilinForm.fourierTransformCLM (mixedPiTraceForm_nondegenerate (K := K) (ι := ι))
 
 open scoped Classical in
-/-- `mixedPiFourier` is the self-dual transform `LinearMap.BilinForm.fourierTransformCLM` of the
-trace pairing. -/
-theorem mixedPiFourier_def :
-    mixedPiFourier K ι = LinearMap.BilinForm.fourierTransformCLM
-      (mixedPiTraceForm_nondegenerate (K := K) (ι := ι)) := by
-  rw [mixedPiFourier]
-
-open scoped Classical in
 /-- **Fourier inversion for `mixedPiFourier`**: `𝓕 (𝓕 φ) (u) = φ (-u)`, since the trace pairing
 is symmetric. -/
 theorem mixedPiFourier_mixedPiFourier (φ : 𝓢(ι → mixedSpace K, ℂ)) (u : ι → mixedSpace K) :
@@ -204,7 +196,7 @@ theorem mixedPiFourier_apply (φ : 𝓢(ι → mixedSpace K, ℂ)) (v : ι → m
     mixedPiFourier K ι φ v =
       ∫ u, Real.fourierChar (∑ i, mixedInner K (u i) (traceToEuclidean K (v i))) • φ u
         ∂Measure.pi fun _ : ι ↦ (infiniteAdeleHaar K).map eMixed := by
-  rw [mixedPiFourier_def,
+  rw [mixedPiFourier,
     LinearMap.BilinForm.coe_fourierTransformCLM (mixedPiTraceForm_nondegenerate (K := K) (ι := ι)),
     ← pi_map_infiniteAdeleHaar_eq_selfDualMeasure, VectorFourier.fourierIntegral]
   simp only [mixedPiTraceForm_apply, neg_neg]

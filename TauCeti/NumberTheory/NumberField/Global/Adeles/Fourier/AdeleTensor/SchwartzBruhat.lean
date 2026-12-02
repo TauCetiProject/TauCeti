@@ -18,8 +18,9 @@ let `V` be a finite-dimensional `K`-vector space with `V_𝔸 = 𝔸 ⊗[K] V`. 
 whose reading in the coordinates of `Module.finBasis K V` lies in `S(𝔸^n)`
 (`adelePiSchwartzBruhat`). Since `S(𝔸^n)` is stable under `𝔸`-linear isomorphisms
 (`comp_linearEquiv_mem_adelePiSchwartzBruhat`), the coordinates of any basis can be used instead
-(`mem_adeleTensorSchwartzBruhat_iff`): the space does not depend on the basis, and it is stable
-under every `𝔸`-linear automorphism of `V_𝔸` (`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`).
+(`mem_adeleTensorSchwartzBruhat_iff`): the space does not depend on the basis, and composing with
+an `𝔸`-linear isomorphism `V_𝔸 ≃ W_𝔸` carries `S(W_𝔸)` onto `S(V_𝔸)`
+(`comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`).
 
 For a nondegenerate bilinear form `B` on `V`, the transform for the pairing `ψ (B_𝔸 (·, ·))` and the
 self-dual measure `dx = adeleTensorSelfDualHaar K V` is Mathlib's
@@ -45,7 +46,7 @@ where `B (τ x) y = B y x` (`fourierIntegral_fourierIntegral_baseChange_of_trans
 * `TauCeti.GlobalNumberFields.mem_adeleTensorSchwartzBruhat_iff`: membership in `S(V_𝔸)` in the
   coordinates of any basis of `V`.
 * `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff`: `S(V_𝔸)` is
-  stable under `𝔸`-linear automorphisms of `V_𝔸`.
+  carried to `S(W_𝔸)` by `𝔸`-linear isomorphisms `V_𝔸 ≃ W_𝔸`.
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adeleTensorSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adeleTensorSchwartzBruhat`: functions in `S(V_𝔸)`
   are continuous and integrable for the self-dual measure.
@@ -101,16 +102,19 @@ theorem mem_adeleTensorSchwartzBruhat_iff (b : Basis ι K V) {f : 𝔸[K] ⊗[K]
     simp only [LinearMap.funLeft_apply, comp_apply, T, LinearEquiv.symm_trans_apply,
       LinearEquiv.symm_symm, LinearEquiv.symm_apply_apply]
 
-/-- **`S(V_𝔸)` is stable under `𝔸`-linear automorphisms**: for `g : V_𝔸 ≃ V_𝔸`, `f ∘ g ∈ S(V_𝔸)`
-exactly when `f ∈ S(V_𝔸)`. In the coordinates of a basis, `g` is an `𝔸`-linear automorphism of
-`𝔸^n` (`comp_linearEquiv_mem_adelePiSchwartzBruhat`). -/
-theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff
-    (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) {f : 𝔸[K] ⊗[K] V → ℂ} :
-    f ∘ g ∈ adeleTensorSchwartzBruhat K V ↔ f ∈ adeleTensorSchwartzBruhat K V := by
-  set b := Module.finBasis K V
-  rw [mem_adeleTensorSchwartzBruhat_iff b, mem_adeleTensorSchwartzBruhat_iff b]
-  set e := (b.baseChange 𝔸[K]).equivFun
-  set T := e.symm.trans (g.trans e)
+/-- **`S(V_𝔸)` is stable under `𝔸`-linear isomorphisms**: for `g : V_𝔸 ≃ W_𝔸`, `f ∘ g ∈ S(V_𝔸)`
+exactly when `f ∈ S(W_𝔸)`. In the coordinates of bases of `V` and `W`, `g` is an `𝔸`-linear
+isomorphism `𝔸^n ≃ 𝔸^m` (`comp_linearEquiv_mem_adelePiSchwartzBruhat`). In particular `S(V_𝔸)` is
+stable under every `𝔸`-linear automorphism of `V_𝔸`. -/
+theorem comp_linearEquiv_mem_adeleTensorSchwartzBruhat_iff {W : Type*} [AddCommGroup W]
+    [Module K W] [FiniteDimensional K W] (g : (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] W))
+    {f : 𝔸[K] ⊗[K] W → ℂ} :
+    f ∘ g ∈ adeleTensorSchwartzBruhat K V ↔ f ∈ adeleTensorSchwartzBruhat K W := by
+  rw [mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K V),
+    mem_adeleTensorSchwartzBruhat_iff (Module.finBasis K W)]
+  set e := ((Module.finBasis K V).baseChange 𝔸[K]).equivFun
+  set e' := ((Module.finBasis K W).baseChange 𝔸[K]).equivFun
+  set T := e.symm.trans (g.trans e')
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T.symm h using 1
     funext x
