@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 public import TauCeti.RingTheory.Polynomial.SymmetricPower
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Analysis.Polynomial.Monic.OfCoeff
-import TauCeti.Analysis.Polynomial.Order
+import TauCeti.Analysis.Polynomial.SimpleRoots.Basic
+import TauCeti.Analysis.Polynomial.ZeroCharge
 
 /-!
 # The canonical section of the universal divisor of the plane
@@ -46,8 +46,8 @@ topological multiplicities.
 Both computations rest on the zero charge of a disc along which the function is a polynomial: it
 is the number of roots of that polynomial in the disc
 (`ContinuousMap.zeroCharge_eq_card_filter_roots`,
-`ContinuousMap.zeroCharge_eq_card_filter_roots_ball`), by the orders of vanishing of holomorphic
-functions (`ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt`).
+`ContinuousMap.zeroCharge_eq_card_filter_roots_ball`, in
+`TauCeti.Analysis.Polynomial.ZeroCharge`).
 
 The universal section is the local model of the canonical section of the line bundle of a weighted
 divisor in a family: near a curve along which `m` points of the normal plane move, the divisor of
@@ -62,10 +62,10 @@ nonvanishing multiples of it
 
 ## Main results
 
+* `TauCeti.Polynomial.contDiff_universalSection`,
+  `TauCeti.Polynomial.analyticAt_universalSection`: it is smooth and analytic.
 * `TauCeti.Polynomial.universalSection_coeffEquiv_eq_zero_iff`: its zero set is the universal
   divisor of `Sym K m × K`.
-* `ContinuousMap.zeroCharge_eq_card_filter_roots_ball`: the zero charge of a round disc along which
-  a function is a polynomial is the number of its roots in the disc.
 * `TauCeti.Polynomial.zeroCharge_universalSection_eq_card_filter_roots`: the zero charges of the
   fibres of the universal section count roots with multiplicity.
 * `TauCeti.Polynomial.zeroCharge_universalSection_add_single_zero`: the universal divisor has
@@ -84,64 +84,6 @@ public section
 open Polynomial Metric
 open scoped Complex.UnitDisc
 
-/-! ### Zero charges of discs along which a function is a polynomial -/
-
-namespace ContinuousMap
-
-variable {Y : Type*} [TopologicalSpace Y]
-
-/-- **The zero charge of a polynomial disc.** If `f ∘ σ` is the polynomial `q` on the unit disc,
-the zero charge of `σ` is the number of roots of `q` in the unit disc, counted with multiplicity.
-For `q = 0` both sides vanish: the zeros of `f ∘ σ` fill the noncompact disc. -/
-theorem zeroCharge_eq_card_filter_roots {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {q : ℂ[X]}
-    (hfq : ∀ z : 𝔻, f (σ z) = q.eval (z : ℂ)) :
-    f.zeroCharge σ = (q.roots.filter fun w ↦ ‖w‖ < 1).card := by
-  classical
-  rcases eq_or_ne q 0 with rfl | hq
-  · rw [roots_zero, Multiset.filter_zero, Multiset.card_zero, Nat.cast_zero]
-    refine zeroCharge_of_not_isCompact ?_
-    have huniv : σ ⁻¹' (f ⁻¹' {0}) = Set.univ :=
-      Set.eq_univ_of_forall fun z ↦ by simp [hfq]
-    rw [huniv]
-    exact noncompact_univ 𝔻
-  set S := (q.roots.filter fun w ↦ ‖w‖ < 1).toFinset
-  -- The zeros of `f ∘ σ` are the points of the disc at the roots of `q`.
-  set s : Finset 𝔻 := S.preimage ((↑) : 𝔻 → ℂ) Complex.UnitDisc.coe_injective.injOn
-  have hs : ∀ z, f (σ z) = 0 ↔ z ∈ s := fun z ↦ by
-    simp [s, S, hfq, mem_roots hq, z.norm_lt_one]
-  rw [zeroCharge_eq_sum_analyticOrderNatAt (φ := fun w ↦ q.eval w) (fun z ↦ (hfq z).symm)
-    q.differentiable.differentiableOn s hs]
-  -- Each order of vanishing is the multiplicity of the root.
-  have horder (w : ℂ) : analyticOrderNatAt (fun w ↦ q.eval w) w = q.roots.count w := by
-    rw [analyticOrderNatAt, analyticOrderAt_eval hq, ENat.toNat_natCast, count_roots]
-  simp_rw [horder]
-  rw [Finset.sum_preimage ((↑) : 𝔻 → ℂ) S _ (fun w : ℂ ↦ ((q.roots.count w : ℕ) : ℤ))
-    fun w hw hw' ↦ (hw' ⟨⟨w, by simpa [S] using (Multiset.mem_filter.1
-      (Multiset.mem_toFinset.1 hw)).2⟩, rfl⟩).elim, ← Multiset.toFinset_sum_count_eq,
-    Nat.cast_sum]
-  refine Finset.sum_congr rfl fun w hw ↦ ?_
-  rw [Multiset.count_filter_of_pos (p := fun w : ℂ ↦ ‖w‖ < 1)
-    (Multiset.mem_filter.1 (Multiset.mem_toFinset.1 hw)).2]
-
-open scoped Classical in
-/-- **The zero charge of a round polynomial disc.** If `f ∘ σ` is `z ↦ p (a + ρ z)` for a
-polynomial `p` and `ρ > 0`, the zero charge of `σ` is the number of roots of `p` in the disc
-`B(a, ρ)`, counted with multiplicity. -/
-theorem zeroCharge_eq_card_filter_roots_ball {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {p : ℂ[X]} {a : ℂ}
-    {ρ : ℝ} (hρ : 0 < ρ) (hfp : ∀ z : 𝔻, f (σ z) = p.eval (a + ρ * z)) :
-    f.zeroCharge σ = (p.roots.filter (· ∈ ball a ρ)).card := by
-  classical
-  have hρ' : (ρ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hρ.ne'
-  rw [zeroCharge_eq_card_filter_roots (q := p.comp (Polynomial.C (ρ : ℂ) * X + Polynomial.C a))
-    fun z ↦ by simp [hfp, add_comm],
-    roots_comp_C_mul_X_add_C p _ a (isUnit_iff_ne_zero.2 hρ'), Multiset.filter_map,
-    Multiset.card_map]
-  rw [Multiset.filter_congr (q := (· ∈ ball a ρ)) fun w _ ↦ ?_]
-  rw [Function.comp_apply, Ring.inverse_eq_inv', norm_mul, norm_inv, Complex.norm_real,
-    Real.norm_of_nonneg hρ.le, inv_mul_lt_iff₀ hρ, mul_one, mem_ball, dist_eq_norm]
-
-end ContinuousMap
-
 /-! ### The universal section -/
 
 namespace TauCeti.Polynomial
@@ -154,7 +96,7 @@ variable (R : Type*) [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemirin
 monic polynomial of degree `m` with lower coefficients `c`. Over an algebraically closed field its
 zero set is the universal divisor of `Sym R m × R` in the elementary symmetric chart
 (`TauCeti.Polynomial.universalSection_coeffEquiv_eq_zero_iff`). -/
-noncomputable def universalSection : C((Fin m → R) × R, R) where
+@[expose] noncomputable def universalSection : C((Fin m → R) × R, R) where
   toFun p := (monicOfCoeff p.1).eval p.2
   continuous_toFun := continuousOn_univ.1 <|
     continuousOn_eval_monicOfCoeff _ continuousOn_fst continuousOn_snd
@@ -173,6 +115,21 @@ theorem universalSection_add_single_zero {n : ℕ} (c : Fin (n + 1) → R) (t w 
   simp [monicOfCoeff_add_single_zero]
 
 end Semiring
+
+section NormedField
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {m : ℕ}
+
+/-- The universal section is smooth: it is a polynomial in the coefficients and the point. -/
+theorem contDiff_universalSection {n : WithTop ℕ∞} : ContDiff 𝕜 n (universalSection 𝕜 m) :=
+  contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd
+
+/-- The universal section is analytic: it is a polynomial in the coefficients and the point. -/
+theorem analyticAt_universalSection (p : (Fin m → 𝕜) × 𝕜) :
+    AnalyticAt 𝕜 (universalSection 𝕜 m) p :=
+  analyticAt_eval_monicOfCoeff p
+
+end NormedField
 
 /-- The universal section vanishes at `(c, w)` exactly when `w` is a root of `P_c`. -/
 theorem universalSection_eq_zero_iff {R : Type*} [CommRing R] [IsDomain R] [TopologicalSpace R]
