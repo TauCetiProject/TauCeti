@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 public import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Weyl discs and the Weyl function of the Dirac system
@@ -294,13 +295,12 @@ theorem not_integrableOn_norm_sq_diracFundamentalMatrix (hq : LocallyIntegrableO
     fin_cases i <;> simp
   simp only [h01, mulVec_single_one, col_apply] at hΦ
   -- But `|Θ|² + |Φ|² ≥ 2` at every time, by `det M = 1`.
-  have h2 : IntegrableOn (fun _ ↦ (2 : ℝ)) (Ioi (0 : ℝ)) :=
-    (hΘ.add hΦ).mono' aestronglyMeasurable_const <| (ae_restrict_iff' measurableSet_Ioi).2 <|
-      Eventually.of_forall fun s hs ↦ by
-        rw [Real.norm_two]
-        exact two_le_norm_sq_diracFundamentalMatrix (hq.integrableOn_uIcc_of_Ici (le_of_lt hs)) z
-  rw [integrableOn_const_iff] at h2
-  simp at h2
+  exact MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm two_pos 0
+    ((eventually_gt_atTop 0).mono fun s hs ↦ by
+      rw [Real.norm_eq_abs]
+      exact (two_le_norm_sq_diracFundamentalMatrix (hq.integrableOn_uIcc_of_Ici hs.le) z).trans
+        (le_abs_self _))
+    (hΘ.add hΦ)
 
 /-- In the upper half-plane, `∫₀ᵗ |Θ(s, z)|² ds → ∞` as `t → ∞`, for the Neumann solution
 `Θ = (A, C)`. -/
