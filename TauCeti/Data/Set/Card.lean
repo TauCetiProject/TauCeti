@@ -31,6 +31,8 @@ For `n > 0`, every natural number `j` is the quotient `i / n` of exactly the `n`
 `i ↦ i / n` has `n` times as many elements as `S`. This is the counting fact behind sequences that
 repeat each term `n` times, such as the singular values of a block sum of `n` copies of one map.
 
+The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
+
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
 `ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
@@ -128,6 +130,10 @@ theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α
   rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
   rw [hfg.extend_apply, hfg.extend_apply] at hij
   exact (h i j).mpr hij
+
+/-- The range of a family has at most as many elements as its index type. -/
+theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ ENat.card ι := by
+  simpa [image_univ] using encard_image_le f univ
 
 /-- Adding a fresh element to a set removes one element from its complement. -/
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
