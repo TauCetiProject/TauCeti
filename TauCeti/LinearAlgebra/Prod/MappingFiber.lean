@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Prod
 
 /-!
-# Degreewise mapping fibre coordinates
+# Mapping fiber differential in product coordinates
 
-Using `LinearMap.prod` and `LinearMap.coprod`, `LinearMap.mappingFiberCoordinateMap` gives the
+Using `LinearMap.prod` and `LinearMap.coprod`, `LinearMap.mappingCoconeD` gives the
 degreewise map on the product coordinates of a mapping fibre, with the negative sign
 on the differential of the shifted summand. It does not construct the cochain complex.
 -/
@@ -25,7 +25,7 @@ variable {R A ANext BPrev B : Type*} [Semiring R]
 
 /-- The degreewise mapping fibre map `(a, b) ↦ (dA a, f a - dB b)`.
 Here `BPrev` is the preceding degree of the target cochain complex. -/
-def mappingFiberCoordinateMap (dA : A →ₗ[R] ANext) (dB : BPrev →ₗ[R] B)
+def mappingCoconeD (dA : A →ₗ[R] ANext) (dB : BPrev →ₗ[R] B)
     (f : A →ₗ[R] B) : A × BPrev →ₗ[R] ANext × B :=
   (dA.comp (LinearMap.fst R A BPrev)).prod (f.coprod (-dB))
 
@@ -33,17 +33,17 @@ variable (dA : A →ₗ[R] ANext) (dB : BPrev →ₗ[R] B) (f : A →ₗ[R] B)
 
 /-- The two components of the degreewise mapping fibre map in product coordinates. -/
 @[simp]
-theorem mappingFiberCoordinateMap_apply (x : A × BPrev) :
-    mappingFiberCoordinateMap dA dB f x = (dA x.1, f x.1 - dB x.2) := by
-  rw [mappingFiberCoordinateMap]
+theorem mappingCoconeD_apply (x : A × BPrev) :
+    mappingCoconeD dA dB f x = (dA x.1, f x.1 - dB x.2) := by
+  rw [mappingCoconeD]
   simp only [LinearMap.coe_prod, Function.prod_apply, LinearMap.comp_apply, LinearMap.fst_apply,
     LinearMap.coprod_apply, LinearMap.neg_apply, sub_eq_add_neg]
 
 /-- The mapping fibre map vanishes precisely when the first coordinate is closed
 and the image of the first coordinate is the differential of the second. -/
 @[simp↓]
-theorem mappingFiberCoordinateMap_eq_zero_iff (x : A × BPrev) :
-    mappingFiberCoordinateMap dA dB f x = 0 ↔ dA x.1 = 0 ∧ f x.1 = dB x.2 := by
-  rw [mappingFiberCoordinateMap_apply, Prod.mk_eq_zero, sub_eq_zero]
+theorem mappingCoconeD_eq_zero_iff (x : A × BPrev) :
+    mappingCoconeD dA dB f x = 0 ↔ dA x.1 = 0 ∧ f x.1 = dB x.2 := by
+  rw [mappingCoconeD_apply, Prod.mk_eq_zero, sub_eq_zero]
 
 end LinearMap

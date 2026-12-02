@@ -227,9 +227,8 @@ theorem d_XEquiv_symm (n n' : ℤ) (q : ℕ) (hq : ((q + 1 : ℕ) : ℤ) = n) (h
           restrictType U p (q + 1) α - (ofComplexManifold E U).delBarType p q β) := by
   subst hq hn'
   rw [XEquiv_symm_apply, XEquiv_symm_apply]
-  refine (mappingCocone.d_relativeCoordinates_symm _ _ q (by omega) _).trans ?_
-  rw [LinearMap.mappingFiberCoordinateMap_apply]
-  refine congrArg _ (Prod.ext (dolbeaultComplex.extend_d_extendXEquiv_symm _ _ _ _ _ rfl _) ?_)
+  refine (mappingCocone.d_relativeCoordinates_symm _ _ q (by omega) _).trans
+    (congrArg _ (Prod.ext (dolbeaultComplex.extend_d_extendXEquiv_symm _ _ _ _ _ rfl _) ?_))
   dsimp only
   rw [restriction_f_extendXEquiv_symm,
     dolbeaultComplex.extend_d_extendXEquiv_symm p q q _ rfl (by push_cast; rfl)]
@@ -243,9 +242,8 @@ theorem d_XEquivZero_symm (α : (ofComplexManifold E M).typeForms (F := F) p 0) 
       (XEquiv U p 1 0 rfl).symm
         ((ofComplexManifold E M).delBarType p 0 α, restrictType U p 0 α) := by
   rw [XEquivZero_symm_apply, XEquiv_symm_apply]
-  refine (mappingCocone.d_relativeCoordinates_symm _ 0 (-1) rfl _).trans ?_
-  rw [LinearMap.mappingFiberCoordinateMap_apply]
-  refine congrArg _ (Prod.ext (dolbeaultComplex.extend_d_extendXEquiv_symm _ _ _ _ _ rfl _) ?_)
+  refine (mappingCocone.d_relativeCoordinates_symm _ 0 (-1) rfl _).trans
+    (congrArg _ (Prod.ext (dolbeaultComplex.extend_d_extendXEquiv_symm _ _ _ _ _ rfl _) ?_))
   dsimp only
   rw [map_zero, sub_zero]
   exact restriction_f_extendXEquiv_symm U p 0 0 rfl α

@@ -107,16 +107,14 @@ lemma relativeCoordinates_d (p q : ℤ) (hpq : p + -1 = q)
       ModuleCat.hom_neg, LinearMap.neg_apply] at h
     simpa [relativeCoordinates_apply, sub_eq_add_neg, add_comm] using congrArg Neg.neg h
 
-/-- The differential of a pair inserted into the native shifted cone is obtained by applying
-`LinearMap.mappingFiberCoordinateMap` before inserting the result. -/
+/-- The differential of a pair inserted into the native shifted cone. -/
 @[simp]
 lemma d_relativeCoordinates_symm (p q : ℤ) (hpq : p + -1 = q) (x : K.X p × L.X q) :
     (mappingCocone f).d p (p + 1) ((relativeCoordinates f p q hpq).symm x) =
       (relativeCoordinates f (p + 1) p (by omega)).symm
-        (LinearMap.mappingFiberCoordinateMap (K.d p (p + 1)).hom (L.d q p).hom (f.f p).hom x) := by
+        (K.d p (p + 1) x.1, f.f p x.1 - L.d q p x.2) := by
   apply (relativeCoordinates f (p + 1) p (by omega)).injective
-  simp only [relativeCoordinates_d f p q hpq, LinearEquiv.apply_symm_apply,
-    LinearMap.mappingFiberCoordinateMap_apply]
+  simp only [relativeCoordinates_d f p q hpq, LinearEquiv.apply_symm_apply]
 
 /-- A relative pair is a cocycle exactly when its first component is closed and
 its restriction is the differential of the second component. -/
@@ -125,7 +123,8 @@ lemma d_relativeCoordinates_symm_eq_zero_iff (p q : ℤ) (hpq : p + -1 = q)
     (mappingCocone f).d p (p + 1) ((relativeCoordinates f p q hpq).symm x) = 0 ↔
       K.d p (p + 1) x.1 = 0 ∧ f.f p x.1 = L.d q p x.2 := by
   rw [d_relativeCoordinates_symm, LinearEquiv.map_eq_zero_iff,
-    LinearMap.mappingFiberCoordinateMap_eq_zero_iff]
+    ← LinearMap.mappingCoconeD_apply (K.d p (p + 1)).hom (L.d q p).hom (f.f p).hom x,
+    LinearMap.mappingCoconeD_eq_zero_iff]
 
 /-- Relative coboundaries are precisely the pairs `(d c, f c - d e)`. -/
 lemma relativeCoordinates_symm_mem_range_d_iff (p q r : ℤ)
@@ -143,7 +142,7 @@ lemma relativeCoordinates_symm_mem_range_d_iff (p q r : ℤ)
     exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
   · rintro ⟨c, e, hc, he⟩
     refine ⟨(relativeCoordinates f q r hqr).symm (c, e), ?_⟩
-    rw [d_relativeCoordinates_symm f q r hqr, LinearMap.mappingFiberCoordinateMap_apply]
+    rw [d_relativeCoordinates_symm f q r hqr]
     congr 1
     exact Prod.ext hc he
 
