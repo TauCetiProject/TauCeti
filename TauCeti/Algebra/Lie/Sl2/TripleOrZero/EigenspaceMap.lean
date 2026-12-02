@@ -16,8 +16,9 @@ Let `t : TauCeti.IsSl2TripleOrZero h e f` be a zero-inclusive `sl₂` triple in 
 over a field `K` of characteristic zero, and let `M` be a finite-dimensional `L`-module, with
 `M_μ` the `μ`-eigenspace of `h`. For an `sl₂` triple, `TauCeti/Algebra/Lie/Sl2/EigenspaceMap.lean`
 shows that `e` maps `M_μ` onto `M_(μ + 2)` unless `μ + 2 = -n` with `n : ℕ`, and injectively
-unless `μ = n`; dually for `f`. This file extends these statements, and the uniqueness of the third
-element of a triple given the other two, to zero-inclusive triples. For the zero triple they hold
+unless `μ = n`; dually for `f`. This file extends these statements, the gradings of the kernels of
+`e` and `f` by weight, and the uniqueness of the third element of a triple given the other two, to
+zero-inclusive triples. For the zero triple they hold
 because `h = e = f = 0`: then `M = M_0`, every other eigenspace vanishes, and `e` and `f` act by
 zero.
 
@@ -48,6 +49,9 @@ by the centraliser of `h`, whose orbit map at `e` has differential `x ↦ ⁅x, 
   onto `M_(j - 2)` for `j ≤ 1`, and injectively for `j ≥ 1`.
 * `TauCeti.IsSl2TripleOrZero.map_ad_e_eigenspace_zero`: `⁅e, L(0)⁆ = L(2)` in the adjoint
   grading.
+* `TauCeti.IsSl2TripleOrZero.ker_toEnd_e_eq_iSup_inf_eigenspace` and
+  `TauCeti.IsSl2TripleOrZero.ker_toEnd_f_eq_iSup_inf_eigenspace`: the kernel of `e` is spanned by
+  its vectors of weight `n : ℕ`, and the kernel of `f` by its vectors of weight `-n`.
 
 ## References
 
@@ -182,6 +186,26 @@ theorem map_toEnd_f_eigenspace_intCast (t : IsSl2TripleOrZero h e f) {j : ℤ} (
   refine t.map_toEnd_f_eigenspace fun n hn ↦ ?_
   have : j - 2 = n := by exact_mod_cast hn
   omega
+
+/-- **The kernel of the lowering operator is graded by `-ℕ`.** The kernel of `f` is spanned by
+the vectors it contains of weight `-n` for `h`, `n : ℕ`. For the zero triple the kernel is
+everything and is the eigenspace at `0`. -/
+theorem ker_toEnd_f_eq_iSup_inf_eigenspace (t : IsSl2TripleOrZero h e f) :
+    LinearMap.ker (toEnd K L M f) =
+      ⨆ n : ℕ, LinearMap.ker (toEnd K L M f) ⊓ (toEnd K L M h).eigenspace (-(n : K)) := by
+  have := HasUniqueDiv.of_isTorsionFree K L
+  rcases eq_or_ne h 0 with rfl | hh
+  · refine le_antisymm (le_iSup_of_le 0 ?_) (iSup_le fun _ ↦ inf_le_left)
+    simp [t.f_eq_zero_iff.mpr rfl]
+  · exact (t.isSl2Triple hh).ker_toEnd_f_eq_iSup_inf_eigenspace
+
+/-- **The kernel of the raising operator is graded by `ℕ`.** The kernel of `e` is spanned by the
+vectors it contains of weight `n` for `h`, `n : ℕ`; it is
+`TauCeti.IsSl2TripleOrZero.ker_toEnd_f_eq_iSup_inf_eigenspace` for the triple `(-h, f, e)`. -/
+theorem ker_toEnd_e_eq_iSup_inf_eigenspace (t : IsSl2TripleOrZero h e f) :
+    LinearMap.ker (toEnd K L M e) =
+      ⨆ n : ℕ, LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) := by
+  simpa using t.symm.ker_toEnd_f_eq_iSup_inf_eigenspace (K := K) (M := M)
 
 variable [FiniteDimensional K L]
 

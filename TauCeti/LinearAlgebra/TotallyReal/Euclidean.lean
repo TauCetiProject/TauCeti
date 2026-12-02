@@ -44,6 +44,8 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   that real matrix is orthogonal.
 * `Matrix.realImage_map_star_eq_of_realImage_eq`: conjugating the entries of `M` conjugates
   `M ℝⁿ`, so the image of `ℝⁿ` under `M.map star` depends only on `M ℝⁿ`.
+* `Matrix.finrank_realImage_mul_inf_realImage`: an invertible `A` preserves the dimension of
+  intersections, so `A M ℝⁿ ∩ A ℝⁿ` and `M ℝⁿ ∩ ℝⁿ` have the same dimension.
 * `Matrix.realImage_symplecticSum_congr`: the image of the real points under a symplectic direct
   sum of invertible matrices only depends on their images under the blocks.
 * `Matrix.realImage_submatrix`: reindexing `M` along an equivalence of the index types permutes the
@@ -235,6 +237,24 @@ theorem realImage_mul (M N : Matrix n n ℂ) :
   congr 1
   ext v
   simp [map_mul]
+
+/-- An invertible matrix `A` carries `M ℝⁿ ∩ ℝⁿ` onto `A M ℝⁿ ∩ A ℝⁿ`, so the two intersections
+have the same dimension. -/
+theorem finrank_realImage_mul_inf_realImage {A : Matrix n n ℂ} (hA : A.det ≠ 0)
+    (M : Matrix n n ℂ) :
+    Module.finrank ℝ ((A * M).realImage ⊓ A.realImage : Submodule ℝ (EuclideanSpace ℂ n)) =
+      Module.finrank ℝ (M.realImage ⊓ realSubspace n : Submodule ℝ (EuclideanSpace ℂ n)) := by
+  set e : EuclideanSpace ℂ n ≃ₗ[ℝ] EuclideanSpace ℂ n :=
+    (A.toEuclideanCLE hA).toLinearEquiv.restrictScalars ℝ
+  have hAM : (A * M).realImage = M.realImage.map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
+    rw [realImage_mul]
+    congr 1
+    ext v
+    simp [e]
+  have hA' : A.realImage = (realSubspace n).map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
+    rw [realImage_eq_map_toEuclideanCLE hA]
+    exact congrArg (fun f ↦ (realSubspace n).map f) (LinearMap.ext fun v ↦ by simp [e])
+  rw [hAM, hA', ← Submodule.map_inf _ e.injective, LinearEquiv.finrank_map_eq]
 
 /-- An invertible real matrix maps `ℝⁿ` onto itself. -/
 @[simp]
