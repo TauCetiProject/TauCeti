@@ -109,10 +109,11 @@ variable {ι : Type*} [Fintype ι] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ω : Sympl
 /-- **Local parametric transversality for compactly supported variations.** Let `2 < p < ∞`, and
 let the Floer data `(J, K_s, K_t)` and the reference map `w` satisfy the hypotheses of
 `TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection`
-that concern them: `J` and the zeroth-order term `G = -X_{K_s} - J X_{K_t}` are continuous and
-bounded, with continuous, bounded, uniformly equicontinuous target derivatives `J'` and `G'`,
-`∂t w` is bounded, and the Hamiltonian vector fields are differentiable along `w`. Let `δKᵢ` be
-finitely many jointly `C²` variations of `K_s` with compact support in `(z, y)`. If the linearized
+that concern them: `J` is continuous and bounded, the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` is continuous, their target derivatives `J'` and `G'` are continuous,
+bounded and uniformly equicontinuous, `∂t w` is bounded, and the Hamiltonian vector fields are
+differentiable along `w`. Let `δKᵢ` be finitely many jointly `C²` variations of `K_s` with compact
+support in `(z, y)`. If the linearized
 Floer operator `D_w` on `W^{1,p}` of the cylinder is Fredholm of index at most `0` and its range
 together with the classes `dᵢ` spans `Lᵖ`, then there are a neighbourhood `U` of `(0, 0)` and a
 nowhere dense set `N` of weights such that for every `c ∉ N`, every zero `x` of the perturbed Floer
