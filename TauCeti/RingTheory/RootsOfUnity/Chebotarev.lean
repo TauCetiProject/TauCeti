@@ -9,12 +9,15 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Polynomial.Eval.SMul
+import Mathlib.Data.Nat.Prime.Int
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Specialization
 
 /-!
 # Chebotarev's theorem on roots of unity
@@ -61,10 +64,7 @@ private lemma eval_choosePoly (a b r : ℕ) :
     (choosePoly b r).eval (a : ℚ) = ((a * b).choose r : ℚ) := by
   simp only [choosePoly, Polynomial.eval_smul, Polynomial.eval_comp, Polynomial.eval_mul,
     Polynomial.eval_C, Polynomial.eval_X, smul_eq_mul]
-  rw [← Nat.cast_mul, mul_comm b a, descPochhammer_eval_eq_descFactorial,
-    Nat.descFactorial_eq_factorial_mul_choose]
-  rw [Nat.cast_mul, ← mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)),
-    one_mul]
+  rw [← Nat.cast_mul, mul_comm b a, Nat.cast_choose_eq_descPochhammer_div, div_eq_inv_mul]
 
 private lemma choosePoly_coeff (b r : ℕ) :
     (choosePoly b r).coeff r = (r.factorial : ℚ)⁻¹ * (b : ℚ) ^ r := by
@@ -256,13 +256,12 @@ private lemma map_det_comp_X_add_one {n : ℕ} (α β : Fin n → ℕ) :
   congr 1; refine Matrix.ext fun i j => ?_
   simp [AlgHom.mapMatrix_apply]
 
-private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero K]
+private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
     {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
     (hzero : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det = 0) :
     (p : ℤ) ∣
       ((Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det.comp (X + 1)).coeff
         (n * (n - 1) / 2) := by
-  have : Fact p.Prime := ⟨hp⟩
   set f : ℤ[X] := (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det
   set f₁ : ℤ[X] := f.comp (X + 1)
   have hf₁_van : ∀ m < n * (n - 1) / 2, f₁.coeff m = 0 := fun m hm => by
@@ -275,25 +274,24 @@ private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero
     have hcomp : f = f₁.comp (X - 1) := by simp [f₁, Polynomial.comp_assoc]
     rw [hcomp, hf₁_eq]
     simp only [Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, q]
-  have hζ_ne : ζ ≠ 1 := fun h1 => hp.ne_one (by simpa [h1] using hζ.eq_orderOf)
+  have hζ_ne : ζ ≠ 1 := hζ.ne_one hp.one_lt
   have hq_root : aeval ζ q = 0 := by
     have hzero' : aeval ζ f = 0 := hzero
     rw [hf_eq] at hzero'
     simp only [map_mul, map_pow, map_sub, aeval_X, map_one] at hzero'
     exact (mul_eq_zero.1 hzero').resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
-  have hdvd : Polynomial.cyclotomic p ℤ ∣ q := by
-    rw [Polynomial.cyclotomic_eq_minpoly hζ hp.pos]
-    exact minpoly.isIntegrallyClosed_dvd (hζ.isIntegral hp.pos) hq_root
   have hq1_eq : q.eval 1 = f₁.coeff (n * (n - 1) / 2) := by
     simp only [q, Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one,
       sub_self]
     rw [← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_X_pow_mul h (n * (n - 1) / 2) 0,
       zero_add, ← hf₁_eq]
-  obtain ⟨r, hr⟩ := hdvd
-  exact ⟨r.eval 1, by rw [← hq1_eq, hr, Polynomial.eval_mul, Polynomial.eval_one_cyclotomic_prime]⟩
+  rw [← hq1_eq]
+  exact Int.modEq_zero_iff_dvd.1 (by
+    simpa using q.eval_one_modEq_of_aeval_eq_of_pow_eq_one 0 hp hζ.pow_eq_one
+      (by simpa using hq_root))
 
-private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [Field K] [CharZero K]
-    {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
+private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [CommRing K] [IsDomain K]
+    [CharZero K] {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
     (hzero : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det = 0) :
     (p : ℤ) ∣ (Matrix.vandermonde fun i => (β i : ℤ)).det *
       (Matrix.vandermonde fun j => (α j : ℤ)).det := by
@@ -326,36 +324,6 @@ private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [Field K] [Char
   rw [← hprod_int]
   exact dvd_mul_of_dvd_left hp_dvd_f₁ _
 
-private lemma det_pow_mul_ne_zero_of_field {K : Type*} [Field K] [CharZero K]
-    {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p)
-    {a b : Fin n → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
-    (Matrix.of fun i j => ζ ^ (a i * b j).val).det ≠ 0 := by
-  have : Fact p.Prime := ⟨hp⟩
-  let α : Fin n → ℕ := fun j => (b j).val
-  let β : Fin n → ℕ := fun i => (a i).val
-  have hf_eval : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det =
-      (Matrix.of fun i j => ζ ^ (a i * b j).val).det := by
-    rw [AlgHom.map_det]
-    congr 1
-    ext i j
-    simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_pow, aeval_X]
-    rw [← pow_mod_orderOf ζ (α j * β i), ← hζ.eq_orderOf, mul_comm (α j) (β i), ← ZMod.val_mul]
-  intro hzero
-  rw [← hf_eval] at hzero
-  have hp_dvd := dvd_vandermonde_of_det_pow_mul_eq_zero hp hζ α β hzero
-  have hndvd : ∀ {γ : Fin n → ZMod p}, Function.Injective γ →
-      ¬ (p : ℤ) ∣ (Matrix.vandermonde fun i => ((γ i).val : ℤ)).det := by
-    intro γ hγ hdvd
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast (Int.castRingHom (ZMod p)),
-      RingHom.map_det_vandermonde] at hdvd
-    have hγ' : (fun i => (Int.castRingHom (ZMod p)) ((γ i).val : ℤ)) = γ :=
-      funext fun i => by simp
-    rw [hγ'] at hdvd
-    exact Matrix.det_vandermonde_ne_zero_iff.2 hγ hdvd
-  rcases (Nat.prime_iff_prime_int.1 hp).dvd_or_dvd hp_dvd with h1 | h2
-  · exact hndvd ha h1
-  · exact hndvd hb h2
-
 /-- **Chebotarev's theorem on roots of unity.** Let `p` be a prime, let `ζ` be a primitive
 `p`-th root of unity in a characteristic-zero integral domain `K`, and let `a, b : ι → ZMod p`
 be injective maps from a finite index type `ι`. Then the minor `(ζ ^ (a i * b j).val)` has
@@ -365,6 +333,7 @@ theorem IsPrimitiveRoot.det_pow_mul_ne_zero {K ι : Type*} [CommRing K] [IsDomai
     [Fintype ι] [DecidableEq ι] {p : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p)
     {a b : ι → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
     (Matrix.of fun i j => ζ ^ (a i * b j).val).det ≠ 0 := by
+  have : Fact p.Prime := ⟨hp⟩
   let e := Fintype.equivFin ι
   rw [← Matrix.det_reindex_self e]
   let a' : Fin (Fintype.card ι) → ZMod p := a ∘ e.symm
@@ -374,14 +343,26 @@ theorem IsPrimitiveRoot.det_pow_mul_ne_zero {K ι : Type*} [CommRing K] [IsDomai
     ext i j
     simp [Matrix.reindex_apply, Matrix.submatrix_apply, a', b']
   rw [hreidx]
-  let φ : K →+* FractionRing K := algebraMap K (FractionRing K)
-  have hφ : Function.Injective φ := IsFractionRing.injective K (FractionRing K)
-  have hζ' : IsPrimitiveRoot (φ ζ) p := hζ.map_of_injective hφ
-  have hdet := det_pow_mul_ne_zero_of_field hp hζ' (ha.comp e.symm.injective)
-    (hb.comp e.symm.injective)
+  let α : Fin (Fintype.card ι) → ℕ := fun j => (b' j).val
+  let β : Fin (Fintype.card ι) → ℕ := fun i => (a' i).val
+  have hf_eval : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det =
+      (Matrix.of fun i j => ζ ^ (a' i * b' j).val).det := by
+    rw [AlgHom.map_det]
+    congr 1; ext i j
+    simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_pow, aeval_X]
+    rw [← pow_mod_orderOf ζ (α j * β i), ← hζ.eq_orderOf, mul_comm (α j) (β i), ← ZMod.val_mul]
   intro hzero
-  apply hdet
-  have hmap : (Matrix.of fun i j => φ ζ ^ (a' i * b' j).val) =
-      (Matrix.of fun i j => ζ ^ (a' i * b' j).val).map φ := by
-    ext i j; simp
-  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hzero, map_zero]
+  rw [← hf_eval] at hzero
+  have hp_dvd := dvd_vandermonde_of_det_pow_mul_eq_zero hp hζ α β hzero
+  have hndvd : ∀ {γ : Fin (Fintype.card ι) → ZMod p}, Function.Injective γ →
+      ¬ (p : ℤ) ∣ (Matrix.vandermonde fun i => ((γ i).val : ℤ)).det := by
+    intro γ hγ hdvd
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast (Int.castRingHom (ZMod p)),
+      RingHom.map_det_vandermonde] at hdvd
+    have hγ' : (fun i => (Int.castRingHom (ZMod p)) ((γ i).val : ℤ)) = γ :=
+      funext fun i => by simp
+    rw [hγ'] at hdvd
+    exact Matrix.det_vandermonde_ne_zero_iff.2 hγ hdvd
+  rcases (Nat.prime_iff_prime_int.1 hp).dvd_or_dvd hp_dvd with h1 | h2
+  · exact hndvd (ha.comp e.symm.injective) h1
+  · exact hndvd (hb.comp e.symm.injective) h2
