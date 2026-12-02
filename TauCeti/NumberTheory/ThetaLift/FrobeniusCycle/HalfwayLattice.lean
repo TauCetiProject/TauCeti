@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Root.Lemma
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Halfway lattices of a Frobenius cycle
@@ -54,32 +51,8 @@ theorem depthScaling_eq_diagonal (r : ℕ) [DecidableEq (Exponent N k n)] :
 
 private theorem weight_eq_depth (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :
     weight (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0) β = T.depth r β := by
-  simp only [depth_apply, Finsupp.weight_apply, nsmul_eq_mul, Nat.cast_id,
-    mul_ite, mul_one, mul_zero]
-
-/-- Translating a polynomial by the two-block Levi preserves homogeneity for the depth weight. -/
-theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
-    {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel r) W)
-    {f : MvPolynomial (Fin k × ZMod N) R}
-    (hf : IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0) f m) :
-    IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0)
-      (T.twistedAction g f) m := by
-  let ω : Fin k × ZMod N → ℕ := fun x ↦ if T.IsDeep r x then 1 else 0
-  rw [aeval_unique (T.twistedAction g)]
-  apply hf.aeval
-  rintro ⟨c, s⟩
-  rw [Function.comp_apply, T.twistedAction_X]
-  refine IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ ?_
-  by_cases hb : twoBlockLabel r b = twoBlockLabel r c
-  · have hw : ω (b, s) = ω (c, s) :=
-      if_congr ((T.twoBlockLabel_eq_iff_isDeep_iff r b c s).mp hb) rfl rfl
-    rw [smul_eq_C_mul]
-    have hterm : IsWeightedHomogeneous ω (C (T.letterMatrix s g b c) * X (b, s)) (ω (c, s)) := by
-      rw [← hw]
-      exact (isWeightedHomogeneous_X R ω (b, s)).C_mul _
-    exact hterm
-  · rw [T.letterMatrix_apply_eq_zero_of_mem_leviSubgroup hg s hb, zero_smul]
-    exact isWeightedHomogeneous_zero R _ _
+  -- The body of `depth` is hidden; compare the two support sums instead.
+  simp [depth_apply, Finsupp.weight_apply]
 
 /-- The diagonal depth scaling commutes with the action of the two-block Levi subgroup. -/
 theorem commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W}
@@ -103,8 +76,8 @@ noncomputable def allEdgesForms (k n r : ℕ) : Submodule R (Exponent N k n → 
   add_mem' := by
     rintro F G ⟨m, H, hF, hH⟩ ⟨l, J, hG, hJ⟩
     refine ⟨m + l, T.w ^ l • H + T.w ^ m • J, ?_, fun g β ↦ ?_⟩
-    · rw [mulVec_add, mulVec_smul, mulVec_smul, smul_add, ← hF, ← hG, smul_smul, smul_smul,
-        ← pow_add, ← pow_add, Nat.add_comm l m]
+    · simp only [mulVec_add, mulVec_smul, smul_add, ← hF, ← hG, smul_smul, ← pow_add,
+        Nat.add_comm l m]
     · simpa only [mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using
         ((by simpa only [← pow_add, Nat.add_comm l m] using mul_dvd_mul_left (T.w ^ l) (hH g β)) :
           T.w ^ (m + l) ∣ T.w ^ l * (T.depthScaling k n r *ᵥ (T.letterRep n g *ᵥ H)) β).add
@@ -186,9 +159,10 @@ theorem pow_dvd_letterRep_mulVec_of_mem_allEdgesForms (hw : IsLeftRegular T.w)
   have hh := mem_adicFiltration_iff.mp (mem_gaussFiltration_iff.mp hGauss β.val)
   rw [T.weight_sub_defectWeight_div_three, T.weight_realDepthWeight, coeff_formToMvPolynomial] at hh
   let l := ⌈(m : ℝ) - ((T.depth r β.val : ℕ) - T.defect a a' i β.val / 3)⌉₊
-  have hle : m + j ≤ T.depth r β.val + l := by
-    have hl := Nat.le_ceil ((m : ℝ) - ((T.depth r β.val : ℕ) - T.defect a a' i β.val / 3))
-    exact_mod_cast (show (m : ℝ) + j ≤ (T.depth r β.val : ℝ) + l by linarith)
+  have hceil : (m : ℝ) - ((T.depth r β.val : ℕ) - T.defect a a' i β.val / 3) ≤ (l : ℝ) :=
+    Nat.le_ceil _
+  have hleReal : (m : ℝ) + j ≤ (T.depth r β.val : ℝ) + l := by linarith
+  have hle : m + j ≤ T.depth r β.val + l := by exact_mod_cast hleReal
   have hscaled : T.w ^ m * (T.letterRep n g *ᵥ F) β = T.w ^ T.depth r β.val * H β := by
     simpa only [Pi.smul_apply, smul_eq_mul, depthScaling_mulVec] using congrFun he β
   refine (hw.pow m).dvd_cancel_left.mp ?_
