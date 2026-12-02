@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormOperator
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 public import TauCeti.Examples.Analysis.InnerProductSpace.LaxMilgram
 
 /-!
