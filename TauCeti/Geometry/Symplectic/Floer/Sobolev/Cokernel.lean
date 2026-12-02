@@ -33,7 +33,10 @@ on `U`, with `D_u^* η = 0` on `U` and `‖η‖²` integrable on `U` satisfies
 `∫_U ‖η‖² ≤ A ∫_{K_b} ‖η‖²`. Then the orthogonal complement of the range of `D_u` is
 finite-dimensional
 (`finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setIntegral_norm_sq_le`, in
-the namespace `TauCeti.SymplecticForm`).
+the namespace `TauCeti.SymplecticForm`). If instead `∫_U ‖η‖² ≤ 0` for every such `η`, the
+orthogonal complement is zero
+(`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero`, in the same
+namespace).
 
 * **Cokernel elements are regular.** An element `h ∈ L²(U, V)` orthogonal to the range of `D_u`
   agrees almost everywhere on `U` with a covector field `η`, `C²` on `U`, with `D_u^* η = 0` there
@@ -376,6 +379,42 @@ theorem finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setI
   have := hsep hkl.ne
   nlinarith [mul_abs_mul_inv_sq_lt_one (B := B') (le_max_right A 0)]
 
+/-- **A global bound with no compact term kills the cokernel.** Let `ρ` be a conformal weight on an
+open set `U` of the plane, let `J` be `C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along
+a map `u` that is `C³` on `U`, and let the coefficient field of `D_u` on conformal jets be
+essentially bounded on `U`. Suppose that every covector field `η`, `C²` on `U`, with `D_u^* η = 0`
+on `U` and `‖η‖²` integrable on `U` satisfies `∫_U ‖η‖² ≤ 0`. Then the orthogonal complement of the
+range of the realization `D_u : W^{1,2}_0(U, V) → L²(U, V)` is zero. -/
+theorem orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero
+    (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ)
+    (hJ : ∀ z ∈ U, ContDiffAt ℝ 3
+      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z ∈ U, ContDiffAt ℝ 4 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ U, ContDiffAt ℝ 4 (uncurry Kt) (z, u z)) (hu : ∀ z ∈ U, ContDiffAt ℝ 3 u z)
+    (hM : MemLp (ω.floerConformalJetCoeff ρ
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞ (volume.restrict U))
+    (hglob : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiffOn ℝ 2 η U →
+      (∀ z ∈ U, ω.floerLinearizationAdjoint
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η z = 0) →
+      IntegrableOn (fun z ↦ ‖η z‖ ^ 2) U → ∫ z in U, ‖η z‖ ^ 2 ≤ 0) :
+    (ω.floerConformalSobolevOperator U ρ
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun h hh ↦ ?_
+  -- The cokernel element `h` is a `C²` covector field `η` annihilated by `D_u^*`.
+  obtain ⟨η, hη, hηae, hD⟩ :=
+    ω.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero
+      (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (u := u) hρ hJ
+      (fun z _ ↦ (J z (u z)).toContinuousLinearMap_mul_self) hKs hKt hu hM hh
+  have hnorm : (fun z ↦ ‖h z‖ ^ 2) =ᵐ[volume.restrict U] fun z ↦ ‖η z‖ ^ 2 :=
+    hηae.mono fun z hz ↦ by simp only [← hz, innerSL_apply_norm]
+  obtain ⟨-, hηi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae
+  have hzero : (fun z ↦ ‖η z‖ ^ 2) =ᵐ[volume.restrict U] 0 :=
+    (integral_eq_zero_iff_of_nonneg (fun z ↦ by positivity) hηi).1
+      (le_antisymm (hglob hη hD hηi) (integral_nonneg fun z ↦ by positivity))
+  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+  filter_upwards [hnorm, hzero] with z hz hz0
+  simpa using hz.trans hz0
+
 /-! ### Cokernel elements are controlled on a compact set, from cutoffs -/
 
 /-- **The weighted adjoint of a cut-off cokernel element, pointwise.** Let `J` be `C¹` along a map
@@ -586,19 +625,13 @@ section Surjective
 
 variable {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V} {η : ℝ × ℝ → V →L[ℝ] ℝ}
 
-/-- The vector field `η♯` dual to a continuous covector field `η` with compact support is square
-integrable on `U`. -/
-private theorem memLp_toDual_symm (hη : Continuous η) (hηc : HasCompactSupport η) :
-    MemLp (fun z ↦ (InnerProductSpace.toDual ℝ V).symm (η z)) 2 (volume.restrict U) :=
-  (((InnerProductSpace.toDual ℝ V).symm.continuous.comp hη).memLp_of_hasCompactSupport
-    (hηc.comp_left (map_zero _))).restrict U
-
-/-- The covector field of the class of `η♯` is `η`. -/
-private theorem innerSL_toLp_toDual_symm_ae_eq (hη : Continuous η) (hηc : HasCompactSupport η) :
-    (fun z ↦ innerSL ℝ ((memLp_toDual_symm (U := U) hη hηc).toLp _ z)) =ᵐ[volume.restrict U] η :=
-  (memLp_toDual_symm hη hηc).coeFn_toLp.mono fun z hz ↦ ContinuousLinearMap.ext fun v ↦ by
-    dsimp only
-    rw [hz, innerSL_apply_apply, InnerProductSpace.toDual_symm_apply]
+omit [FiniteDimensional ℝ V] in
+/-- A set integral over `U` of a function vanishing off `tsupport η ⊆ U` is the integral over the
+plane. -/
+private theorem setIntegral_eq_integral_of_tsupport_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hηU : tsupport η ⊆ U) {f : ℝ × ℝ → E}
+    (hf : ∀ z ∉ tsupport η, f z = 0) : ∫ z in U, f z = ∫ z, f z :=
+  setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ hf z fun h ↦ hz (hηU h)
 
 /-- The field `ρ^{-1/2} (D_u^* η)♯`, the dual of the formal adjoint scaled by the inverse square
 root of the weight, is continuous with compact support when `η` is `C¹` with compact support in
@@ -650,15 +683,15 @@ private theorem inner_toLp_floerConformalSobolevOperator_eq_inner_toLp_weightedV
     (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηU : tsupport η ⊆ U)
     {ξ : ℝ × ℝ → V} (hξ : ξ ∈ testSection V U) {y : H1 V U ρ}
     (hy : (y : Lp (V × V × V) 2 (volume.restrict U)) =ᵐ[volume.restrict U] jet ρ ξ) :
-    inner ℝ ((memLp_toDual_symm (U := U) hη.continuous hηc).toLp _)
+    inner ℝ ((hη.continuous.memLp_toDual_symm_of_hasCompactSupport hηc).toLp _)
         (ω.floerConformalSobolevOperator U ρ J Ks Kt u y) =
       inner ℝ ((memLp_smul_toDual_symm_floerLinearizationAdjoint ω hρ hJ hKs hKt hu hη hηc
           hηU).toLp _) (weightedValueL V U ρ y) := by
-  obtain rfl : y = ⟨(memLp_jet hρ hξ).toLp (jet ρ ξ),
-      jetSubmodule_le_H1 (toLp_jet_mem_jetSubmodule hρ hξ)⟩ :=
-    Subtype.ext (Lp.ext (hy.trans (memLp_jet hρ hξ).coeFn_toLp.symm))
-  have hUm := hρ.isOpen.measurableSet
-  have hηU' (z : ℝ × ℝ) (hz : z ∉ U) : z ∉ tsupport η := fun h ↦ hz (hηU h)
+  set y₀ : H1 V U ρ := ⟨(memLp_jet hρ hξ).toLp (jet ρ ξ),
+    jetSubmodule_le_H1 (toLp_jet_mem_jetSubmodule hρ hξ)⟩
+  obtain rfl : y = y₀ := Subtype.ext (Lp.ext (hy.trans (memLp_jet hρ hξ).coeFn_toLp.symm))
+  have hη2 : MemLp _ 2 (volume.restrict U) :=
+    hη.continuous.memLp_toDual_symm_of_hasCompactSupport hηc
   -- Both pairings are `∫ (D_u^* η)(ξ)`.
   have hgreen := ω.integral_apply_floerLinearization_eq_integral_floerLinearizationAdjoint_apply
     (J := J) (Ks := Ks) (Kt := Kt) (u := u) (η := η) (ξ := ξ)
@@ -667,35 +700,27 @@ private theorem inner_toLp_floerConformalSobolevOperator_eq_inner_toLp_weightedV
     (fun z _ ↦ ((mem_testSection_iff.1 hξ).1.of_le one_le_two).contDiffAt)
     (hηc.isCompact.inter_right (isClosed_tsupport ξ))
   rw [MeasureTheory.L2.inner_def, MeasureTheory.L2.inner_def]
-  have hL : ∫ z in U, inner ℝ ((memLp_toDual_symm (U := U) hη.continuous hηc).toLp _ z)
-      ((ω.floerConformalSobolevOperator U ρ J Ks Kt u ⟨(memLp_jet hρ hξ).toLp (jet ρ ξ),
-        jetSubmodule_le_H1 (toLp_jet_mem_jetSubmodule hρ hξ)⟩ :
-          Lp V 2 (volume.restrict U)) z) =
+  have hL : ∫ z in U, inner ℝ (hη2.toLp _ z)
+      ((ω.floerConformalSobolevOperator U ρ J Ks Kt u y₀ : Lp V 2 (volume.restrict U)) z) =
       ∫ z in U, η z (ω.floerLinearization J Ks Kt u ξ z) := by
     refine integral_congr_ae ?_
-    filter_upwards [(memLp_toDual_symm (U := U) hη.continuous hηc).coeFn_toLp,
+    filter_upwards [hη2.coeFn_toLp,
       ω.floerConformalSobolevOperator_toLp_jet_ae_eq hρ hM hξ] with z h₁ h₂
     rw [h₁, h₂, InnerProductSpace.toDual_symm_apply]
   have hR : ∫ z in U, inner ℝ ((memLp_smul_toDual_symm_floerLinearizationAdjoint ω hρ hJ hKs hKt
-        hu hη hηc hηU).toLp _ z)
-      ((weightedValueL V U ρ ⟨(memLp_jet hρ hξ).toLp (jet ρ ξ),
-        jetSubmodule_le_H1 (toLp_jet_mem_jetSubmodule hρ hξ)⟩ : Lp V 2 (volume.restrict U)) z) =
+        hu hη hηc hηU).toLp _ z) ((weightedValueL V U ρ y₀ : Lp V 2 (volume.restrict U)) z) =
       ∫ z in U, ω.floerLinearizationAdjoint J Ks Kt u η z (ξ z) := by
     refine integral_congr_ae ?_
     filter_upwards [(memLp_smul_toDual_symm_floerLinearizationAdjoint ω hρ hJ hKs hKt hu hη hηc
-      hηU).coeFn_toLp, coeFn_weightedValueL (⟨(memLp_jet hρ hξ).toLp (jet ρ ξ),
-        jetSubmodule_le_H1 (toLp_jet_mem_jetSubmodule hρ hξ)⟩ : H1 V U ρ),
-      (memLp_jet hρ hξ).coeFn_toLp,
-      ae_restrict_mem hUm] with z h₁ h₂ h₃ hz
+      hηU).coeFn_toLp, coeFn_weightedValueL y₀, (memLp_jet hρ hξ).coeFn_toLp,
+      ae_restrict_mem hρ.isOpen.measurableSet] with z h₁ h₂ h₃ hz
     rw [h₁, h₂]
-    simp only [h₃, jet_apply]
-    rw [inner_smul_left, inner_smul_right, InnerProductSpace.toDual_symm_apply, RCLike.conj_to_real,
-      ← mul_assoc, inv_mul_cancel₀ (Real.sqrt_pos.2 (hρ.pos z hz)).ne', one_mul]
-  rw [hL, hR, setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-      rw [image_eq_zero_of_notMem_tsupport (hηU' z hz), zero_apply],
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-      rw [floerLinearizationAdjoint_of_notMem_tsupport (hηU' z hz),
-        zero_apply], hgreen]
+    simp [y₀, h₃, jet_apply, inner_smul_left, inner_smul_right,
+      (Real.sqrt_pos.2 (hρ.pos z hz)).ne']
+  rw [hL, hR, setIntegral_eq_integral_of_tsupport_subset hηU fun z hz ↦ by
+      rw [image_eq_zero_of_notMem_tsupport hz, zero_apply],
+    setIntegral_eq_integral_of_tsupport_subset hηU fun z hz ↦ by
+      rw [floerLinearizationAdjoint_of_notMem_tsupport hz, zero_apply], hgreen]
 
 /-- **Green's formula on `W^{1,2}_0`.** For `η` a `C¹` covector field with compact support in `U`,
 the pairing in `L²(U, V)` of `η♯` with the realization `D_u` at any `x ∈ W^{1,2}_0(U, V)` is the
@@ -707,7 +732,7 @@ private theorem inner_toLp_floerConformalSobolevOperator_eq_inner_toLp_weightedV
     (hKt : ∀ z ∈ U, ContDiffAt ℝ 2 (uncurry Kt) (z, u z)) (hu : ∀ z ∈ U, ContDiffAt ℝ 1 u z)
     (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U))
     (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηU : tsupport η ⊆ U) (x : H1 V U ρ) :
-    inner ℝ ((memLp_toDual_symm (U := U) hη.continuous hηc).toLp _)
+    inner ℝ ((hη.continuous.memLp_toDual_symm_of_hasCompactSupport hηc).toLp _)
         (ω.floerConformalSobolevOperator U ρ J Ks Kt u x) =
       inner ℝ ((memLp_smul_toDual_symm_floerLinearizationAdjoint ω hρ hJ hKs hKt hu hη hηc
           hηU).toLp _) (weightedValueL V U ρ x) := by
@@ -730,14 +755,13 @@ private theorem norm_toLp_smul_toDual_symm_floerLinearizationAdjoint_sq (ω : Sy
   set hg := memLp_smul_toDual_symm_floerLinearizationAdjoint ω hρ hJ hKs hKt hu hη hηc hηU
   rw [← (Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq (h := hg.toLp _)
       (η := fun z ↦ innerSL ℝ (hg.toLp _ z)) (Filter.EventuallyEq.refl _ _)).1,
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := U)
-      (f := fun z ↦ (ρ z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) fun z hz ↦ by
-    rw [floerLinearizationAdjoint_of_notMem_tsupport fun h ↦ hz (hηU h), norm_zero,
-      zero_pow two_ne_zero, mul_zero]]
+    ← setIntegral_eq_integral_of_tsupport_subset hηU fun z hz ↦ by
+      rw [floerLinearizationAdjoint_of_notMem_tsupport hz, norm_zero, zero_pow two_ne_zero,
+        mul_zero]]
   refine integral_congr_ae ?_
   filter_upwards [hg.coeFn_toLp, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
-  rw [innerSL_apply_norm, hz, norm_smul, mul_pow, LinearIsometryEquiv.norm_map, norm_inv,
-    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt (hρ.pos z hzU).le]
+  rw [innerSL_apply_norm, hz]
+  simp [norm_smul, mul_pow, Real.sq_sqrt (hρ.pos z hzU).le]
 
 /-- **A surjective realization bounds the formal adjoint below.** Let the coefficients `J` be `C¹`
 and the Hamiltonians `K_s`, `K_t` be `C²` at the points `(z, u z)` along a map `u` that is `C¹` on
@@ -747,12 +771,8 @@ satisfies
 
 `∫ ‖η‖² ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²`.
 
-By the open mapping theorem, `η♯ = D_u x` for some `x` with `‖x‖ ≤ c ‖η♯‖`. Pairing with
-`η♯` is integrating `(D_u^* η)(ξ)` on the jets of test sections, which are dense in
-`W^{1,2}_0(U, V)`, so `‖η♯‖² = ⟪ρ^{-1/2} (D_u^* η)♯, √ρ x⟫ ≤ ‖ρ^{-1/2} D_u^* η‖ ‖x‖`. Together with
-the semi-Fredholm estimate of the formal adjoint, which bounds the weighted `W^{1,2}` energy of `η`
-by `∫ ρ⁻¹ ‖D_u^* η‖²` and the `L²` norm of `η` on a compact set, this gives the injectivity
-estimate of the formal adjoint along a map whose linearized operator is onto. -/
+With the semi-Fredholm estimate of the formal adjoint, this gives the injectivity estimate of the
+formal adjoint along a map whose linearized operator is onto. -/
 theorem exists_integral_norm_sq_le_mul_integral_floerLinearizationAdjoint_of_surjective
     (ω : SymplecticForm V) (hρ : IsWeight U ρ) (hJ : ∀ z ∈ U, ContDiffAt ℝ 1 (uncurry J) (z, u z))
     (hKs : ∀ z ∈ U, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
@@ -765,17 +785,17 @@ theorem exists_integral_norm_sq_le_mul_integral_floerLinearizationAdjoint_of_sur
   set W := weightedValueL V U ρ
   obtain ⟨c, hc, hpre⟩ := D.exists_preimage_norm_le hD
   refine ⟨(c * ‖W‖) ^ 2, by positivity, fun η hη hηc hηU ↦ ?_⟩
-  have hηU' (z : ℝ × ℝ) (hz : z ∉ U) : z ∉ tsupport η := fun h ↦ hz (hηU h)
-  set h := (memLp_toDual_symm (U := U) hη.continuous hηc).toLp _
+  have hη2 : MemLp _ 2 (volume.restrict U) :=
+    hη.continuous.memLp_toDual_symm_of_hasCompactSupport hηc
+  set h := hη2.toLp _
   set g := (memLp_smul_toDual_symm_floerLinearizationAdjoint ω hρ hJ hKs hKt hu hη hηc
     hηU).toLp _
   -- The squared norms of `h = η♯` and of `g = ρ^{-1/2} (D_u^* η)♯`.
   have hh : ∫ z, ‖η z‖ ^ 2 = ‖h‖ ^ 2 := by
     rw [← (Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq
-      (innerSL_toLp_toDual_symm_ae_eq (U := U) hη.continuous hηc)).1]
-    exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-      rw [image_eq_zero_of_notMem_tsupport (hηU' z hz), norm_zero,
-        zero_pow two_ne_zero]).symm
+      hη2.innerSL_toLp_toDual_symm_ae_eq).1]
+    exact (setIntegral_eq_integral_of_tsupport_subset hηU fun z hz ↦ by
+      rw [image_eq_zero_of_notMem_tsupport hz, norm_zero, zero_pow two_ne_zero]).symm
   have hgn : ‖g‖ ^ 2 = ∫ z, (ρ z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2 :=
     norm_toLp_smul_toDual_symm_floerLinearizationAdjoint_sq ω hρ hJ hKs hKt hu hη hηc hηU
   -- `‖h‖² ≤ (c ‖W‖ ‖g‖)²`, from `h = D x` with `‖x‖ ≤ c ‖h‖`.

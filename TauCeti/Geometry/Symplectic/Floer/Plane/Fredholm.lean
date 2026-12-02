@@ -18,8 +18,6 @@ import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
-import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
-import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 
 /-!
 # The linearized operator of a PSS plane is Fredholm
@@ -657,7 +655,6 @@ theorem orthogonal_range_floerConformalSobolevOperator_positive_eq_bot (ω : Sym
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
     (ω.floerConformalSobolevOperator univ PSSPlane.cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ := by
-  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap
   have hJ1 (z : ℝ × ℝ) : ContDiffAt ℝ 1
       (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z) :=
     (hJ z).of_le (by norm_num)
@@ -671,29 +668,10 @@ theorem orthogonal_range_floerConformalSobolevOperator_positive_eq_bot (ω : Sym
     (fun z ↦ hB z (mem_univ z)) MeasurableSet.empty (N := 0) (fun z hz ↦ absurd hz (notMem_empty z))
     (C := C) (R := R) fun η hη hηc ↦ (hinj hη hηc).trans_eq (by
       rw [Measure.restrict_empty, integral_zero_measure, add_zero])
-  refine (Submodule.eq_bot_iff _).2 fun h hh ↦ ?_
-  -- The cokernel element `h` is a `C²` covector field `η` annihilated by `D_u^*`.
-  obtain ⟨η, hη, hηae, hD⟩ :=
-    ω.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero (J := J') (u := u)
-      PSSPlane.isWeight_cylindricalWeight (fun z _ ↦ hJ z)
-      (fun z _ ↦ (J z (u z)).toContinuousLinearMap_mul_self) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z)
-      (fun z _ ↦ hu.contDiffAt) hM hh
-  obtain ⟨-, hηi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae
-  have hle := hglob (contDiffOn_univ.1 hη) (fun z ↦ hD z (mem_univ z))
-    (by rwa [Measure.restrict_univ] at hηi)
-  rw [Measure.restrict_empty, integral_zero_measure, mul_zero] at hle
-  have hzero : (fun z ↦ ‖η z‖ ^ 2) =ᵐ[volume] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun z ↦ by positivity)
-      (by rwa [Measure.restrict_univ] at hηi)).1
-      (le_antisymm hle (integral_nonneg fun z ↦ by positivity))
-  have hzero' : (fun z ↦ ‖η z‖ ^ 2) =ᵐ[volume.restrict univ] 0 := by
-    rwa [Measure.restrict_univ]
-  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
-  filter_upwards [hηae, hzero'] with z hz hz0
-  have h0 : ‖h z‖ = 0 := by
-    rw [← innerSL_apply_norm ℝ, hz]
-    simpa using hz0
-  simpa using h0
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_integral_norm_sq_le_zero
+    PSSPlane.isWeight_cylindricalWeight (fun z _ ↦ hJ z) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z)
+    (fun z _ ↦ hu.contDiffAt) hM fun η hη hD hηi ↦ ?_
+  simpa using hglob (contDiffOn_univ.1 hη) (fun z ↦ hD z (mem_univ z)) (integrableOn_univ.1 hηi)
 
 /-- **Under the injectivity estimate the linearized operator of a PSS plane is onto.** Let `J` be
 `C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along a `C³` map `u`, and let the
