@@ -270,6 +270,7 @@ theorem jetPreimage_eq (W : Submodule R⟦X⟧ (boundedLatticeQuotient R ι N)) 
 variable {N}
 
 /-- For `X ^ N R⟦X⟧^ι ⊆ Λ`, the class of `v` lies in the image of `Λ` exactly when `v ∈ Λ`. -/
+@[simp]
 theorem mk_mem_jetSubmodule_iff {Λ : Submodule R⟦X⟧ (ι → R⸨X⸩)}
     (hΛ : piLattice R ι (N : ℤ) ≤ Λ)
     (v : piLattice R ι (-N : ℤ)) :
@@ -488,6 +489,7 @@ theorem coe_boundedEquiv_apply (Λ : {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (
   (rfl)
 
 /-- The submodule of `M_N` of a lattice `Λ` bounded by `N` is its image `Λ / X ^ N R⟦X⟧^ι`. -/
+@[simp↓]
 theorem mk_mem_boundedEquiv_apply_iff
     (Λ : {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩) // Λ.IsBounded N})
     (v : piLattice R ι (-N : ℤ)) :
