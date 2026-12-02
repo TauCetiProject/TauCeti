@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.Morse.Trajectory
 
 /-!
@@ -62,6 +61,10 @@ described in `TauCeti.Geometry.Manifold.Morse.Sphere.Bott`.
 
 ## Main results
 
+* `IsMIntegralCurve.apply_eq_of_neg_mgradient_sphereHeight`,
+  `IsMIntegralCurve.strictAnti_sphereHeight_comp_of_neg_mgradient_sphereHeight`: a gradient
+  trajectory of the height through a pole is constant, and the height strictly decreases along
+  any other one.
 * `IsMIntegralCurve.coe_mem_span_pair_of_neg_mgradient_comp_sphereHeight`: a trajectory stays in
   the plane spanned by `v` and any of its points.
 * `IsMIntegralCurve.coe_eq_of_neg_mgradient_comp_sphereHeight`: a trajectory through a regular
@@ -293,24 +296,34 @@ omit [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
 private theorem antitone_comp_of_isMIntegralCurve
     (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (φ ∘ sphereHeight v))) (hφ : ContDiff ℝ 2 φ) :
     Antitone ((φ ∘ sphereHeight v) ∘ γ) :=
-  hγ.antitone_comp (fun _ ↦ (hφ.comp_contMDiff (contMDiff_sphereHeight v)).mdifferentiable
-      two_ne_zero _) fun t ↦ by
-    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_nonpos]
-    positivity
+  hγ.antitone_comp_neg_mgradient
+    ((hφ.comp_contMDiff (contMDiff_sphereHeight v)).mdifferentiable two_ne_zero)
 
 /-- A gradient trajectory of `φ ∘ h` through a regular point never reaches a critical point. -/
 private theorem notMem_criticalPoints_of_isMIntegralCurve
     (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (φ ∘ sphereHeight v))) (hφ : ContDiff ℝ 2 φ)
     (h0 : γ 0 ∉ criticalPoints (𝓡 n) (φ ∘ sphereHeight v)) (t : ℝ) :
-    γ t ∉ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := by
-  intro ht
-  have hz : (-mgradient (𝓡 n) (φ ∘ sphereHeight v)) (γ t) = 0 := by
-    rw [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff]
-    exact mem_criticalPoints.1 ht
-  rw [hγ.apply_eq_of_eq_zero
-    (contMDiff_neg_mgradient_one (hφ.comp_contMDiff (contMDiff_sphereHeight v))).contMDiffAt
-    hz 0] at h0
-  exact h0 ht
+    γ t ∉ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := fun ht ↦ h0 <| by
+  rwa [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient
+    (hφ.comp_contMDiff (contMDiff_sphereHeight v)) ht 0]
+
+/-- **A gradient trajectory of the height through a pole is constant.** If a negative gradient
+trajectory of the height `h` passes through `v` or `-v`, it stays there. -/
+theorem _root_.IsMIntegralCurve.apply_eq_of_neg_mgradient_sphereHeight
+    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (sphereHeight v))) {t₀ : ℝ}
+    (h : γ t₀ = v ∨ γ t₀ = -v) (t : ℝ) : γ t = γ t₀ :=
+  hγ.apply_eq_of_mem_criticalPoints_neg_mgradient (contMDiff_sphereHeight v)
+    (mem_criticalPoints.2 ((mvfderiv_sphereHeight_eq_zero_iff v _).2 h)) t
+
+/-- **The height strictly decreases along a gradient trajectory off the poles.** If a negative
+gradient trajectory of the height `h` starts at a point with `-1 < h < 1`, then `h` is strictly
+decreasing along it. -/
+theorem _root_.IsMIntegralCurve.strictAnti_sphereHeight_comp_of_neg_mgradient_sphereHeight
+    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (sphereHeight v)))
+    (h₀ : sphereHeight v (γ 0) ∈ Ioo (-1) 1) : StrictAnti (sphereHeight v ∘ γ) :=
+  hγ.strictAnti_comp_neg_mgradient (contMDiff_sphereHeight v) fun h ↦
+    not_or.2 (sphereHeight_mem_Ioo_iff.1 h₀)
+      ((mvfderiv_sphereHeight_eq_zero_iff v _).1 (mem_criticalPoints.1 h))
 
 /-- A gradient trajectory of `φ ∘ h` through a regular point `x` stays on the side of `x` of the
 line through the poles: `⟪γ t, x - h x • v⟫ > 0`. -/
