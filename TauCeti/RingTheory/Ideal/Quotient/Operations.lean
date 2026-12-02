@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Operations on ideal quotients
@@ -61,6 +62,9 @@ A linear endomorphism commuting with multiplication by each element of a set `s`
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
 (`Ideal.Quotient.smul_mk`).
+
+Two elements of an ideal `I` represent the same class in `I ⧸ (J • ⊤)` iff their difference lies in
+`I * J` (`Ideal.quotientSMulTop_mk_eq_mk_iff`).
 -/
 
 public section
@@ -244,6 +248,14 @@ theorem Quotient.linearCombination_mk_map_apply {S ι : Type*} [CommRing S] [Alg
         (fun j ↦ Quotient.mk I (c j)) =
       Quotient.mk (I.map (algebraMap R S)) (∑ j, algebraMap R S (c j) * b j) := by
   simp [Fintype.linearCombination_apply, map_sum, Algebra.smul_def]
+
+/-- Two elements of an ideal `I` represent the same class in `I ⧸ (J • ⊤)` if and only if their
+difference lies in `I * J`. -/
+theorem quotientSMulTop_mk_eq_mk_iff {I J : Ideal R} {x y : I} :
+    (Submodule.Quotient.mk x : I ⧸ (J • ⊤ : Submodule R I)) = Submodule.Quotient.mk y ↔
+      (x : R) - (y : R) ∈ I * J := by
+  rw [Submodule.Quotient.eq, smul_top_eq_comap_mul, Submodule.mem_comap,
+    Submodule.coe_subtype, Submodule.coe_sub]
 
 end CommRing
 
