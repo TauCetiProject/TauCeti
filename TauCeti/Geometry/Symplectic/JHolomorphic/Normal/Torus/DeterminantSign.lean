@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
@@ -69,6 +70,14 @@ among the three twisted ones (`TauCeti.twistIndex`).
   (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted`), so the sign of the
   operator twisted by a sign character depends on the character alone. The sign is the same at
   every exponent `1 < p < ∞`.
+* **Independence of the atlas.** The realizations on two finite bundle atlases `A` and `A'` of the
+  trivial line correspond under the changes of atlas of sections and of `(0,1)`-forms
+  (`TauCeti.torusCauchyRiemannSobolevL_atlasEquiv`), which are the identity on the underlying
+  sections and so commute with multiplication by `i`. The induced isomorphism of determinant lines
+  carries the canonical orientation for `A` to that for `A'`
+  (`TauCeti.map_detLineCongr_torusCanonicalDetLineOrientation_atlasEquiv`), and the two determinant
+  signs agree (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas`). So the sign is
+  an invariant of the operator, not of the atlas used to build its Sobolev spaces.
 
 ## Main definitions
 
@@ -88,6 +97,9 @@ among the three twisted ones (`TauCeti.twistIndex`).
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_frame`,
   `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted`: the determinant sign
   does not depend on the trivialization, nor on the lift of a sign character.
+* `TauCeti.map_detLineCongr_torusCanonicalDetLineOrientation_atlasEquiv`,
+  `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas`: the canonical orientation and
+  the determinant sign do not depend on the finite bundle atlas.
 * `TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation`: lowering the exponent
   carries the canonical orientation at `p'` to that at `p`.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent`: the determinant sign does
@@ -254,8 +266,8 @@ phase `e_(c' - c)` (`TauCeti.torusLinearPhase`). So the determinant sign of the 
 `χ` is a function of `χ` alone. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted {χ : Λ →+ ZMod 2}
     {c c' : ℂ →L[ℝ] ℝ}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z)
     (hν₀' : ∀ z : ℂ, ν' z = ν₀ z + π * I * (c' 1 + I * c' I))
@@ -269,6 +281,83 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted {χ : Λ 
     (eq_mul_conj_torusLinearPhase_div hc hc' hμ₀ hμ₀') hp hp_top
 
 end Frame
+
+/-! ### Independence of the atlas -/
+
+section Atlas
+
+variable {A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)}
+
+variable (hν hμ) in
+/-- **The changes of atlas conjugate the realizations.** For `1 ≤ p < ∞`, the realization on the
+atlas `A'` of the section with the chart data of `w` on `A` is the `(0,1)`-form with the chart data
+of the realization of `w` on `A`. -/
+theorem torusCauchyRiemannSobolevL_atlasEquiv (h : SobolevSection.TransfersTo A A' volume p 1)
+    (h' : SobolevSection.TransfersTo A' A volume p 1)
+    (h₀ : SobolevSection.TransfersTo A.tangentHom A'.tangentHom volume p 0)
+    (h₀' : SobolevSection.TransfersTo A'.tangentHom A.tangentHom volume p 0) (hp_top : p ≠ ⊤)
+    (w : SobolevSection A volume p 1) :
+    torusCauchyRiemannSobolevL A' hν hμ p (SobolevSection.atlasEquiv h h' w) =
+      zeroOneAtlasEquiv h₀ h₀' (torusCauchyRiemannSobolevL A hν hμ p w) := by
+  rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
+  exact IsRealCauchyRiemannOperator.sobolevL_atlasEquiv_apply _ _ h h' h₀ h₀' hp_top w
+
+/-- **The canonical orientation does not depend on the atlas.** Let `A` and `A'` be two finite
+bundle atlases of the trivial line over `ℂ ⧸ Λ`. The changes of atlas
+(`TauCeti.SobolevSection.atlasEquiv`, `TauCeti.zeroOneAtlasEquiv`) conjugate the realizations of
+`∂bar + ν + μ conj` on `A` and on `A'`, and the induced isomorphism of determinant lines
+(`LinearMap.detLineCongr`) carries the canonical orientation for `A` to the canonical orientation
+for `A'`. The changes of atlas commute with multiplication by `i`
+(`TauCeti.SobolevSection.changeAtlas_almostComplexStructure`,
+`TauCeti.zeroOneChangeAtlas_almostComplexStructure`) and conjugate the complex-linear references as
+well, so this is the naturality of the canonical orientation
+(`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
+theorem map_detLineCongr_torusCanonicalDetLineOrientation_atlasEquiv
+    (h : SobolevSection.TransfersTo A A' volume p 1)
+    (h' : SobolevSection.TransfersTo A' A volume p 1)
+    (h₀ : SobolevSection.TransfersTo A.tangentHom A'.tangentHom volume p 0)
+    (h₀' : SobolevSection.TransfersTo A'.tangentHom A.tangentHom volume p 0) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    Module.Ray.map ((torusCauchyRiemannSobolevL A hν hμ p :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLineCongr
+        (SobolevSection.atlasEquiv h h').toLinearEquiv (zeroOneAtlasEquiv h₀ h₀').toLinearEquiv
+        (LinearMap.ext (torusCauchyRiemannSobolevL_atlasEquiv hν hμ h h' h₀ h₀' hp_top)))
+      (torusCanonicalDetLineOrientation A hν hμ hp hp_top) =
+      torusCanonicalDetLineOrientation A' hν hμ hp hp_top := by
+  rw [torusCanonicalDetLineOrientation_def, torusCanonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A' hν p)
+    (isFredholm_torusCauchyRiemannSobolevL A' hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν p hμ hp_top)
+    (SobolevSection.atlasEquiv h h') (zeroOneAtlasEquiv h₀ h₀')
+    (fun w ↦ by
+      rw [SobolevSection.atlasEquiv_apply, SobolevSection.atlasEquiv_apply]
+      exact SobolevSection.changeAtlas_almostComplexStructure h w)
+    (fun w ↦ by
+      rw [zeroOneAtlasEquiv_apply, zeroOneAtlasEquiv_apply]
+      exact zeroOneChangeAtlas_almostComplexStructure h₀ w)
+    (ContinuousLinearMap.ext
+      (torusCauchyRiemannSobolevL_atlasEquiv hν contMDiff_const h h' h₀ h₀' hp_top))
+    (ContinuousLinearMap.ext (torusCauchyRiemannSobolevL_atlasEquiv hν hμ h h' h₀ h₀' hp_top))
+
+variable (A A') in
+/-- **The determinant sign does not depend on the atlas.** The realizations of the normal operator
+`∂bar + ν + μ conj` of a torus on any two finite bundle atlases of the trivial line have the same
+determinant sign, `1 < p < ∞`. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A' hν hμ hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign := by
+  rw [← map_detLineCongr_torusCanonicalDetLineOrientation_atlasEquiv
+    SobolevSection.transfersTo_of_contMDiffVectorBundle
+    SobolevSection.transfersTo_of_contMDiffVectorBundle
+    SobolevSection.transfersTo_of_contMDiffVectorBundle
+    SobolevSection.transfersTo_of_contMDiffVectorBundle hp hp_top,
+    Module.Ray.detLineSign_map_detLineCongr]
+
+end Atlas
 
 /-- The determinant sign of the canonical orientation depends only on the coefficients, not on the
 proofs of their smoothness. -/
