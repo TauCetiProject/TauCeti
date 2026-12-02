@@ -71,13 +71,15 @@ tames `J'` wherever `ω` tames `J` and `X` is small compared with the taming con
 (`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`); rescaling makes `X` small, and one
 scale serves every point where `J` is tamed with a given constant and `J` and `X` obey given
 bounds (`TauCeti.Floer.exists_pos_forall_mul_norm_sq_le_prodL2`). For `J` and `X` that are `C²`
-near a compact set `K` of `ℂ × V`, with `J² = -1` on `K`, this gives Gromov's structure `J'` of
-the rescaled data on the image of `K` under `(w, x) ↦ (μ w, x)`, tamed by `σ ⊕ ω` with constant
-`min 1 c / 4`, for which rescaled graphs `w ↦ (μ w, v w)` of solutions are pseudoholomorphic with
-`‖∂ₛ(μ w, v w)‖² = μ² + ‖∂ₛv‖²` (`TauCeti.Floer.exists_graphStructure_of_isCompact`).
+near a compact set `K` of `ℂ × V`, with `J² = -1` on `K`, and a constant `c > 0`, this gives a
+scale `μ` and Gromov's structure `J'` of the rescaled data on the image of `K` under
+`(w, x) ↦ (μ w, x)`, tamed by `σ ⊕ ω` with constant `min 1 c / 4` at the image of every point of
+`K` where `ω` tames `J` with constant `c`, for which rescaled graphs `w ↦ (μ w, v w)` of solutions
+are pseudoholomorphic with `‖∂ₛ(μ w, v w)‖² = μ² + ‖∂ₛv‖²`
+(`TauCeti.Floer.exists_graphStructure_of_isCompact`).
 
-For a constant `c`, consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, where
-`K` is read as the one-form `K_s ds + K_t dt` on the product
+For another constant `c`, consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on
+`(ℝ × ℝ) × V`, where `K` is read as the one-form `K_s ds + K_t dt` on the product
 (`TauCeti.Floer.perturbationOneForm`) and `dK` is its exterior derivative. Since `dK` is
 exact and the other two terms are constant, `Ω_c` is closed (for `C²` perturbations,
 `d(dK) = 0` by `extDeriv_extDeriv` and `TauCeti.Floer.contDiff_perturbationOneForm`). Its values
