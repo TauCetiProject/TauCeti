@@ -19,7 +19,8 @@ underlying space of `X`, since the Witt vector functors preserve limits
 `X`; when `p` vanishes on `X`, `WₙO_X` is the structure sheaf of the Witt scheme `WₙX`. No
 hypothesis on `X` is needed to define them.
 
-This file defines both sheaves and computes their sections. It provides the Witt vector Frobenius
+This file defines both sheaves, also as sheaves of abelian groups, and computes their sections. It
+provides the Witt vector Frobenius
 `F : WO_X → WO_X`, the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X`, the identification of the
 tower and cone of `CategoryTheory.Sheaf.isLimitWittVectorCone p X.sheaf` with these sheaves and
 truncations (so that this limit statement, which is not restated here, exhibits `WO_X` as the limit
@@ -30,6 +31,9 @@ induced by a morphism of schemes `f : X ⟶ Y`.
 
 * `AlgebraicGeometry.Scheme.wittVectorSheaf`: the sheaf `WO_X : U ↦ W(Γ(X, U))`.
 * `AlgebraicGeometry.Scheme.truncatedWittVectorSheaf`: the sheaf `WₙO_X : U ↦ Wₙ(Γ(X, U))`.
+* `AlgebraicGeometry.Scheme.wittVectorAddCommGrpSheaf`,
+  `AlgebraicGeometry.Scheme.truncatedWittVectorAddCommGrpSheaf`: `WO_X` and `WₙO_X` as sheaves of
+  abelian groups, whose cohomology is Witt vector cohomology.
 * `AlgebraicGeometry.Scheme.wittVectorSheafFrobenius`,
   `AlgebraicGeometry.Scheme.wittVectorSheafTruncate`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorSheafTruncate`: Frobenius and the truncations.
@@ -107,6 +111,54 @@ theorem truncatedWittVectorSheaf_obj_obj (n : ℕ) (U : X.Opens) :
 theorem truncatedWittVectorSheaf_obj_map (n : ℕ) {U V : X.Opens} (i : U ⟶ V) :
     (X.truncatedWittVectorSheaf p n).obj.map i.op =
       (CommRingCat.truncatedWittVector p n).map (X.presheaf.map i.op) :=
+  (rfl)
+
+-- The body is exposed so that the sections of `X.wittVectorAddCommGrpSheaf p` are seen to be Witt
+-- vectors.
+/-- The sheaf `WO_X` as a sheaf of abelian groups, forgetting multiplication. Witt vector
+cohomology is the sheaf cohomology of this sheaf. -/
+@[expose]
+noncomputable def wittVectorAddCommGrpSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
+  (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).obj
+    (X.wittVectorSheaf p)
+
+/-- The sections of `WO_X`, as a sheaf of abelian groups, over `U` are the Witt vectors
+`W(Γ(X, U))`. -/
+@[simp]
+theorem wittVectorAddCommGrpSheaf_obj_obj (U : X.Opens) :
+    (X.wittVectorAddCommGrpSheaf p).obj.obj (op U) = AddCommGrpCat.of (WittVector p Γ(X, U)) :=
+  (rfl)
+
+/-- The restriction maps of `WO_X`, as a sheaf of abelian groups, are the Witt vectors of the
+restriction maps of `O_X`, as additive maps. -/
+@[simp]
+theorem wittVectorAddCommGrpSheaf_obj_map {U V : X.Opens} (i : U ⟶ V) :
+    (X.wittVectorAddCommGrpSheaf p).obj.map i.op =
+      AddCommGrpCat.ofHom (WittVector.map (X.presheaf.map i.op).hom).toAddMonoidHom :=
+  (rfl)
+
+-- The body is exposed so that the sections of `X.truncatedWittVectorAddCommGrpSheaf p n` are seen
+-- to be Witt vectors of length `n`.
+/-- The sheaf `WₙO_X` as a sheaf of abelian groups, forgetting multiplication. -/
+@[expose]
+noncomputable def truncatedWittVectorAddCommGrpSheaf (n : ℕ) : TopCat.Sheaf AddCommGrpCat.{u} X :=
+  (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).obj
+    (X.truncatedWittVectorSheaf p n)
+
+/-- The sections of `WₙO_X`, as a sheaf of abelian groups, over `U` are the Witt vectors
+`Wₙ(Γ(X, U))` of length `n`. -/
+@[simp]
+theorem truncatedWittVectorAddCommGrpSheaf_obj_obj (n : ℕ) (U : X.Opens) :
+    (X.truncatedWittVectorAddCommGrpSheaf p n).obj.obj (op U) =
+      AddCommGrpCat.of (TruncatedWittVector p n Γ(X, U)) :=
+  (rfl)
+
+/-- The restriction maps of `WₙO_X`, as a sheaf of abelian groups, are the Witt vectors of length
+`n` of the restriction maps of `O_X`, as additive maps. -/
+@[simp]
+theorem truncatedWittVectorAddCommGrpSheaf_obj_map (n : ℕ) {U V : X.Opens} (i : U ⟶ V) :
+    (X.truncatedWittVectorAddCommGrpSheaf p n).obj.map i.op =
+      AddCommGrpCat.ofHom (TruncatedWittVector.map n (X.presheaf.map i.op).hom).toAddMonoidHom :=
   (rfl)
 
 /-- The Witt vector Frobenius `F : WO_X → WO_X`, an endomorphism of sheaves of rings. -/
