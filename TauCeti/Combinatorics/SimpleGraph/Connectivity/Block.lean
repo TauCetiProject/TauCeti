@@ -262,9 +262,10 @@ theorem IsAcyclic.exists_adj_pair_of_isBlock (hG : G.IsAcyclic) (hB : G.IsBlock 
   exact ⟨u, x, hadj,
     (hpair.eq_of_subset hB.connected hB.not_isCutVertex hpairB).symm⟩
 
-/-- The blocks of an acyclic graph are exactly its isolated vertices and the endpoint sets of
-its edges. -/
-theorem IsAcyclic.isBlock_iff_exists_isIsolated_or_adj (hG : G.IsAcyclic) :
+/-- The blocks of an acyclic graph are exactly the singleton sets of its isolated vertices and
+the endpoint sets of its edges. -/
+theorem IsAcyclic.isBlock_iff_exists_isIsolated_eq_singleton_or_exists_adj_eq_pair
+    (hG : G.IsAcyclic) :
     G.IsBlock B ↔
       (∃ v, G.IsIsolated v ∧ B = {v}) ∨ ∃ u v, G.Adj u v ∧ B = {u, v} := by
   constructor
@@ -277,6 +278,44 @@ theorem IsAcyclic.isBlock_iff_exists_isIsolated_or_adj (hG : G.IsAcyclic) :
   · rintro (⟨v, hv, rfl⟩ | ⟨u, v, huv, rfl⟩)
     · exact (G.isBlock_singleton_iff_isIsolated v).mpr hv
     · exact hG.isBlock_pair huv
+
+end SimpleGraph
+
+namespace TauCeti
+
+open Set SimpleGraph
+
+/-- The blocks of a path with at least two vertices are exactly the endpoint sets of its
+consecutive edges. -/
+theorem pathGraph_isBlock_iff_exists_eq_pair {n : ℕ} {B : Set (Fin (n + 2))} :
+    (pathGraph (n + 2)).IsBlock B ↔
+      ∃ i : Fin (n + 1), B = {i.castSucc, i.succ} := by
+  constructor
+  · intro hB
+    have hacyclic := isAcyclic_pathGraph (n + 2)
+    rcases hacyclic.isBlock_iff_exists_isIsolated_eq_singleton_or_exists_adj_eq_pair.mp hB with
+      ⟨v, hv, -⟩ | ⟨u, v, huv, hBpair⟩
+    · exact ((preconnected_pathGraph (n + 2)).not_isIsolated v hv).elim
+    · rcases pathGraph_adj.mp huv with huv | hvu
+      · let i : Fin (n + 1) := ⟨u, by omega⟩
+        refine ⟨i, ?_⟩
+        have hu : u = i.castSucc := Fin.ext rfl
+        have hv : v = i.succ := Fin.ext huv.symm
+        simpa only [hu, hv] using hBpair
+      · let i : Fin (n + 1) := ⟨v, by omega⟩
+        refine ⟨i, ?_⟩
+        have hv : v = i.castSucc := Fin.ext rfl
+        have hu : u = i.succ := Fin.ext hvu.symm
+        simpa only [hu, hv, pair_comm] using hBpair
+  · rintro ⟨i, rfl⟩
+    exact (isAcyclic_pathGraph (n + 2)).isBlock_pair
+      (pathGraph_adj.mpr (Or.inl rfl))
+
+end TauCeti
+
+namespace SimpleGraph
+
+variable {V : Type u} {G : SimpleGraph V} {B C : Set V} {u v : V}
 
 /-! ### Intersections and edge uniqueness -/
 

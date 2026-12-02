@@ -13,8 +13,11 @@ import Mathlib.Tactic.FinCases
 # The block--cut graph of the three-vertex path
 
 This file computes the blocks, cut vertices, and block--cut graph of the path `0 -- 1 -- 2`.
-Its blocks are its two edges, its only cut vertex is `1`, and its block--cut graph is again a
-three-vertex path, with the cut vertex between the two block vertices.
+Its blocks are the vertex sets `{0, 1}` and `{1, 2}`, its only cut vertex is `1`, and its
+block--cut graph is again a three-vertex path, with the cut vertex between the two block vertices.
+
+The classification proofs specialize `TauCeti.PathCycleExamples.path_isBlock_iff`'s proof model
+and `TauCeti.Examples.TrianglesSharingVertexBlockCut.isCutVertex_iff`'s block-incidence argument.
 -/
 
 public section
@@ -48,33 +51,24 @@ theorem leftEdge_ne_rightEdge : leftEdge ≠ rightEdge := by
   have hzero : (0 : Fin 3) ∈ rightEdge := h ▸ (by simp : (0 : Fin 3) ∈ leftEdge)
   simp at hzero
 
-/-- The blocks of the three-vertex path are exactly its two edges. -/
+/-- The blocks of the three-vertex path are exactly the vertex sets `{0, 1}` and `{1, 2}`. -/
 theorem isBlock_iff {B : Set (Fin 3)} :
     graph.IsBlock B ↔ B = leftEdge ∨ B = rightEdge := by
   constructor
   · intro hB
-    rcases ((isAcyclic_pathGraph 3).isBlock_iff_exists_isIsolated_or_adj.mp hB) with
-      ⟨v, hv, -⟩ | ⟨v, w, hvw, rfl⟩
-    · exact ((preconnected_pathGraph 3).not_isIsolated v hv).elim
-    · have hleft : ({1, 0} : Set (Fin 3)) = leftEdge := pair_comm _ _
-      have hright : ({2, 1} : Set (Fin 3)) = rightEdge := pair_comm _ _
-      fin_cases v <;> fin_cases w <;> simp_all [pathGraph_adj]
+    obtain ⟨i, rfl⟩ := TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mp hB
+    fin_cases i <;> simp [leftEdge, rightEdge]
   · rintro (rfl | rfl)
-    · exact isBlock_leftEdge
-    · exact isBlock_rightEdge
+    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨0, by simp [leftEdge]⟩
+    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨1, by simp [rightEdge]⟩
 
 /-- The middle vertex `1` is the unique cut vertex of the three-vertex path. -/
+@[simp]
 theorem isCutVertex_iff {v : Fin 3} : graph.IsCutVertex v ↔ v = 1 := by
-  refine SimpleGraph.isCutVertex_iff_exists_isBlock_ne.trans ⟨?_, ?_⟩
-  · rintro ⟨B, C, hB, hC, hBC, hvB, hvC⟩
-    rcases isBlock_iff.mp hB with rfl | rfl <;> rcases isBlock_iff.mp hC with rfl | rfl
-    · exact absurd rfl hBC
-    · fin_cases v <;> simp_all
-    · fin_cases v <;> simp_all
-    · exact absurd rfl hBC
-  · rintro rfl
-    exact ⟨leftEdge, rightEdge, isBlock_leftEdge, isBlock_rightEdge, leftEdge_ne_rightEdge,
-      by simp, by simp⟩
+  rw [TauCeti.isCutVertex_iff_mem_both_of_forall_isBlock_eq
+    leftEdge rightEdge isBlock_leftEdge isBlock_rightEdge leftEdge_ne_rightEdge
+    (fun {_} hB ↦ isBlock_iff.mp hB)]
+  fin_cases v <;> simp [leftEdge, rightEdge]
 
 /-! ## The block--cut graph -/
 
@@ -102,26 +96,21 @@ theorem coe_middleCutVertex : (middleCutVertex : Fin 3) = 1 :=
 /-- The block--cut graph of the three-vertex path is the path
 `leftBlock -- middleCutVertex -- rightBlock`. -/
 noncomputable def pathGraphIsoBlockCutGraph : pathGraph 3 ≃g graph.blockCutGraph :=
-  pathGraphThreeIsoBlockCutGraph leftBlock rightBlock middleCutVertex
-    (fun h ↦ leftEdge_ne_rightEdge (congrArg Subtype.val h))
-    (fun B ↦ by
-      rcases isBlock_iff.mp B.property with h | h
-      · exact Or.inl (Subtype.ext h)
-      · exact Or.inr (Subtype.ext h))
-    (fun v ↦ Subtype.ext (isCutVertex_iff.mp v.property))
-    (by simp) (by simp)
+  TauCeti.pathGraphThreeIsoBlockCutGraph leftBlock rightBlock middleCutVertex
+    (fun {_} hB ↦ isBlock_iff.mp hB)
 
 @[simp]
-theorem pathGraphIsoBlockCutGraph_zero : pathGraphIsoBlockCutGraph 0 = .inl leftBlock := by
-  simp [pathGraphIsoBlockCutGraph]
+theorem pathGraphIsoBlockCutGraph_apply_zero : pathGraphIsoBlockCutGraph 0 = .inl leftBlock := by
+  exact TauCeti.pathGraphThreeIsoBlockCutGraph_apply_zero _ _ _ _
 
 @[simp]
-theorem pathGraphIsoBlockCutGraph_one : pathGraphIsoBlockCutGraph 1 = .inr middleCutVertex := by
-  simp [pathGraphIsoBlockCutGraph]
+theorem pathGraphIsoBlockCutGraph_apply_one :
+    pathGraphIsoBlockCutGraph 1 = .inr middleCutVertex := by
+  exact TauCeti.pathGraphThreeIsoBlockCutGraph_apply_one _ _ _ _
 
 @[simp]
-theorem pathGraphIsoBlockCutGraph_two : pathGraphIsoBlockCutGraph 2 = .inl rightBlock := by
-  simp [pathGraphIsoBlockCutGraph]
+theorem pathGraphIsoBlockCutGraph_apply_two : pathGraphIsoBlockCutGraph 2 = .inl rightBlock := by
+  exact TauCeti.pathGraphThreeIsoBlockCutGraph_apply_two _ _ _ _
 
 /-- The block--cut graph of the three-vertex path is a tree. -/
 theorem blockCutGraph_isTree : graph.blockCutGraph.IsTree :=

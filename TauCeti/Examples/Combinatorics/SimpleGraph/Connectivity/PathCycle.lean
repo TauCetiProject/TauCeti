@@ -85,18 +85,12 @@ theorem path_isBlock_iff {B : Set (Fin 4)} :
     (pathGraph 4).IsBlock B ↔ B = {0, 1} ∨ B = {1, 2} ∨ B = {2, 3} := by
   constructor
   · intro hB
-    rcases ((isAcyclic_pathGraph 4).isBlock_iff_exists_isIsolated_or_adj.mp hB) with
-      ⟨v, hv, -⟩ | ⟨v, x, hadj, hBpair⟩
-    · exact (path_not_isIsolated v hv).elim
-    rw [hBpair]
-    have h01 : ({1, 0} : Set (Fin 4)) = {0, 1} := pair_comm _ _
-    have h12 : ({2, 1} : Set (Fin 4)) = {1, 2} := pair_comm _ _
-    have h23 : ({3, 2} : Set (Fin 4)) = {2, 3} := pair_comm _ _
-    fin_cases v <;> fin_cases x <;> simp_all [pathGraph_adj]
+    obtain ⟨i, rfl⟩ := TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mp hB
+    fin_cases i <;> simp
   · rintro (rfl | rfl | rfl)
-    · exact path_isBlock_zero_one
-    · exact path_isBlock_one_two
-    · exact path_isBlock_two_three
+    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨0, by simp⟩
+    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨1, by simp⟩
+    · exact TauCeti.pathGraph_isBlock_iff_exists_eq_pair.mpr ⟨2, by simp⟩
 
 /-! ## The four-vertex cycle -/
 

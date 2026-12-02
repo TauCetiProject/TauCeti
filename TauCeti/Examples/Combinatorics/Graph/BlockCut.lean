@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.Graph.Connectivity.Block
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Examples
-public import TauCeti.Combinatorics.Graph.Union
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.BlockCut.TwoBlocks
 
 /-!
@@ -164,18 +162,12 @@ theorem isBlock_iff {B : Set V(graph)} :
 
 /-- **The cut vertices of `graph`.** The shared vertex `0` is the only cut vertex. -/
 theorem isCutVertex_iff {i : Fin 5} : graph.IsCutVertex i ↔ i = 0 := by
-  refine (Graph.isCutVertex_iff_exists_isBlock_ne (v := vertex i)).trans ⟨?_, ?_⟩
-  · rintro ⟨B, C, hB, hC, hBC, hiB, hiC⟩
-    rcases isBlock_iff.mp hB with rfl | rfl <;> rcases isBlock_iff.mp hC with rfl | rfl
-    · exact absurd rfl hBC
-    · simp only [mem_firstTriangle, mem_secondTriangle] at hiB hiC
-      omega
-    · simp only [mem_firstTriangle, mem_secondTriangle] at hiB hiC
-      omega
-    · exact absurd rfl hBC
-  · rintro rfl
-    exact ⟨firstTriangle, secondTriangle, isBlock_firstTriangle, isBlock_secondTriangle,
-      firstTriangle_ne_secondTriangle, by simp, by simp⟩
+  rw [graph.isCutVertex_iff_toSimpleGraph_isCutVertex (mem_vertexSet i),
+    TauCeti.isCutVertex_iff_mem_both_of_forall_isBlock_eq
+      firstTriangle secondTriangle isBlock_firstTriangle isBlock_secondTriangle
+      firstTriangle_ne_secondTriangle (fun {_} hB ↦ isBlock_iff.mp hB)]
+  simp only [mem_firstTriangle, mem_secondTriangle]
+  omega
 
 /-! ### The block–cut tree -/
 
@@ -206,31 +198,20 @@ the path graph on three vertices is isomorphic to the block–cut graph, sending
 the first triangle, the shared vertex `0` and the second triangle. -/
 noncomputable def pathGraphIsoBlockCutGraph :
     pathGraph 3 ≃g graph.toSimpleGraph.blockCutGraph :=
-  pathGraphThreeIsoBlockCutGraph firstBlock secondBlock sharedCutVertex
-    (fun h ↦ firstTriangle_ne_secondTriangle (congrArg Subtype.val h))
-    (fun B ↦ by
-      rcases isBlock_iff.mp B.property with h | h
-      · exact Or.inl (Subtype.ext h)
-      · exact Or.inr (Subtype.ext h))
-    (fun v ↦ by
-      rcases v with ⟨⟨i, hi⟩, hcut⟩
-      apply Subtype.ext
-      rw [← Graph.isCutVertex_iff_toSimpleGraph_isCutVertex, isCutVertex_iff] at hcut
-      subst i
-      rfl)
-    (by simp) (by simp)
+  TauCeti.pathGraphThreeIsoBlockCutGraph firstBlock secondBlock sharedCutVertex
+    (fun {_} hB ↦ isBlock_iff.mp hB)
 
 @[simp]
-theorem pathGraphIsoBlockCutGraph_zero : pathGraphIsoBlockCutGraph 0 = .inl firstBlock :=
-  by simp [pathGraphIsoBlockCutGraph]
+theorem pathGraphIsoBlockCutGraph_apply_zero : pathGraphIsoBlockCutGraph 0 = .inl firstBlock :=
+  TauCeti.pathGraphThreeIsoBlockCutGraph_apply_zero _ _ _ _
 
 @[simp]
-theorem pathGraphIsoBlockCutGraph_one : pathGraphIsoBlockCutGraph 1 = .inr sharedCutVertex :=
-  by simp [pathGraphIsoBlockCutGraph]
+theorem pathGraphIsoBlockCutGraph_apply_one : pathGraphIsoBlockCutGraph 1 = .inr sharedCutVertex :=
+  TauCeti.pathGraphThreeIsoBlockCutGraph_apply_one _ _ _ _
 
 @[simp]
-theorem pathGraphIsoBlockCutGraph_two : pathGraphIsoBlockCutGraph 2 = .inl secondBlock :=
-  by simp [pathGraphIsoBlockCutGraph]
+theorem pathGraphIsoBlockCutGraph_apply_two : pathGraphIsoBlockCutGraph 2 = .inl secondBlock :=
+  TauCeti.pathGraphThreeIsoBlockCutGraph_apply_two _ _ _ _
 
 /-- The block–cut graph of `graph` is a tree. -/
 theorem blockCutGraph_isTree : graph.toSimpleGraph.blockCutGraph.IsTree :=
