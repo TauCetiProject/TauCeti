@@ -21,7 +21,7 @@ pairings are how transposes of operators between bundles are defined: `Q : Γ(F'
 transpose of `P : Γ(E) → Γ(F)`, for pairings `βE` of `E` with `E'` and `βF` of `F` with `F'`, when
 `∫ βF (P u) v = ∫ βE u (Q v)`.
 
-This file records two facts about such pairings.
+This file records three facts about such pairings.
 
 * Pairing with a fixed smooth section `s'` of `E'` is a complex-linear map
   `TauCeti.sectionPairing β hβ s'` from the smooth sections of `E` to the smooth complex-valued
@@ -37,6 +37,10 @@ This file records two facts about such pairings.
   (`ContMDiffAt.of_clm_apply`). In particular every cut-off frame coefficient of the sections of
   `E'` is the pairing with one smooth section of `E`
   (`TauCeti.exists_section_forall_cutoffFrameCoeff_eq`).
+* A nondegenerate pairing has dual frames over every compact set `K`: there are finitely many
+  smooth sections `r k` of `E` and `e k` of `E'` such that, at every `x ∈ K`, every `y' ∈ E' x` and
+  every `y ∈ E x` expand as `y' = ∑ₖ β x (r k x) y' • e k x` and `y = ∑ₖ β x y (e k x) • r k x`
+  (`IsCompact.exists_sum_pairing_smul_eq`).
 -/
 
 public section

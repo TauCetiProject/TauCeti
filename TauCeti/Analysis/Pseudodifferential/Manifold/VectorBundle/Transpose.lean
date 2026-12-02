@@ -53,14 +53,13 @@ operator has at most one transpose when `μ` is positive on nonempty open sets
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq` and
 `TauCeti.eq_of_forall_integral_mul_eq_of_forall_integral_mul_eq`.
 
-**Pseudodifferential operators on distributional sections.** On a compact manifold, the
-transpose `Q` acts on continuous linear functionals on the tests of `E'` by `T ↦ T ∘ Q`
-(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`), and this extends `P`: if `T` is
-integration against a smooth section `f` of `E`, `T φ = ∫ βE f φ dμ`, then `T ∘ Q` is integration
-against `P f` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral`). For the
-evaluation pairings of `E` and `F` with their dual bundles, these functionals are the complex
-distribution densities with values in `E` and `F`, of which the smooth sections are the
-densities `f μ`; so `P` extends to them by transposition.
+**Pseudodifferential operators on distributional sections.** On a σ-compact manifold, a
+classical pseudodifferential operator `Q : Γ(F') → Γ(E')` acts on continuous real-linear
+functionals `T` on the tests of `E'` by `T ↦ T ∘ Q`
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`). When `Q` is a transpose of `P`, tested
+against compactly supported sections of `F'`, this extends `P`: if `T` is integration against a
+smooth section `f` of `E`, `T φ = ∫ βE f φ dμ`, then `T ∘ Q` is integration against `P f`
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral`).
 
 ## The argument
 
@@ -73,9 +72,10 @@ coefficients of `F` with smooth coefficients, so `f ↦ β (P (f s)) σ` is a cl
 operator of order `m`
 (`TauCeti.sectionPairing_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators`). The
 transpose identity of `P` and `Q`, tested on `u s` and `v σ`, makes `g ↦ βE s (Q (g σ))` its scalar
-transpose. Over a compact set the frame coefficients of `E'` are pairings with smooth sections of
-`E`, by the nondegeneracy of `βE` (`TauCeti.exists_section_forall_cutoffFrameCoeff_eq`), so every
-matrix entry of `Q` is a sum of smooth multiples of such scalar transposes there
+transpose. Over a compact set the nondegenerate pairing `βE` has dual frames, sections `r k` of `E`
+and `e k` of `E'` with `y = ∑ₖ βE (r k) y • e k` for the sections `y` of `E'`
+(`IsCompact.exists_sum_pairing_smul_eq`), so every matrix entry of `Q` is a sum of smooth multiples
+of such scalar transposes there
 (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
 
 For the existence, take dual frames of `βE` on the compact manifold, sections `r k` of `E` and
@@ -264,34 +264,19 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_eq
     Q ∈ sectionClassicalPseudodifferentialOperators m := by
   refine mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum hQ
     fun σ hσ K' hK' t' _ χ hχ ℓ ↦ ?_
-  -- Over `K'` every section of `E'` is the sum of its cut-off frame expansion, and the frame
-  -- coefficients are pairings with smooth sections `r i j` of `E`.
-  set b := Module.finBasis ℂ V'
-  obtain ⟨ι, _, c, ρ, ψ', hρ, hψ', hsum⟩ :=
-    hK'.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E') b
-  choose r hr using fun i j ↦ exists_section_forall_cutoffFrameCoeff_eq hβE hβEb
-    (trivializationAt V' E' (c i)) (ρ i) (hρ i) (b.coord j).toContinuousLinearMap
-  -- So `χ ℓ(t'ₓ y)` is a sum of multiples of the pairings of `y` with the sections `r i j`, each
-  -- of which, read along `σ`, is a pseudodifferential operator of order `m`.
-  set e := Fintype.equivFin (ι × Fin (Module.finrank ℂ V'))
-  set coef : ι × Fin (Module.finrank ℂ V') → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun p ↦ t'.cutoffFrameCoeff χ hχ ℓ
-      ((trivializationAt V' E' (c p.1)).cutoffFrameSection (ψ' p.1) (hψ' p.1) (b p.2))
-  set L := fun p : ι × Fin (Module.finrank ℂ V') ↦
-    sectionPairing (fun x ↦ (βE x).flip) (contMDiff_flip (hβE := hβE)) (r p.1 p.2)
-  refine ⟨_, fun k ↦ coef (e.symm k), fun k ↦ L (e.symm k), fun k ↦
+  -- Over `K'`, dual frames `(r k, e k)` of `βE` expand every `y ∈ E' x` as
+  -- `∑ₖ βE (r k) y • e k`, so `χ ℓ(t'ₓ y)` is a sum of multiples of the pairings of `y` with the
+  -- sections `r k`, each of which, read along `σ`, is a pseudodifferential operator of order `m`.
+  obtain ⟨N, r, e, hre, -⟩ := hK'.exists_sum_pairing_smul_eq hβE hβEb
+  refine ⟨N, fun k ↦ t'.cutoffFrameCoeff χ hχ ℓ (e k),
+    fun k ↦ sectionPairing (fun x ↦ (βE x).flip) (contMDiff_flip (hβE := hβE)) (r k), fun k ↦
       sectionPairing_comp_comp_toSpanSingleton_mem_of_forall_integral_eq hβ (hβE := hβE) hμ hP hQ
         hPQ _ hσ,
-    fun k y x hy ↦ by simp [L, hy], fun y x hx ↦ ?_⟩
-  rw [e.symm.sum_comp (fun p ↦ coef p x * L p y x), Fintype.sum_prod_type,
-    Trivialization.cutoffFrameCoeff_apply, ← hsum y x hx]
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, hr, smul_eq_mul, coef, L,
-    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul, sectionPairing_apply,
-    LinearMap.flip_apply]
-  ring
+    fun k y x hy ↦ by simp [hy], fun y x hx ↦ ?_⟩
+  rw [Trivialization.cutoffFrameCoeff_apply, ← hre x hx (y x)]
+  simp only [map_sum, map_smul, Finset.smul_sum, Trivialization.cutoffFrameCoeff_apply,
+    sectionPairing_apply, LinearMap.flip_apply, smul_eq_mul, Complex.real_smul]
+  exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 variable (hβ hβE) in
 include hβ hβE in
@@ -491,19 +476,20 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_e
 
 omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- **The transpose of a transpose extends the operator.** On a compact manifold, let
+/-- **The transpose of a transpose extends the operator.** On a σ-compact manifold, let
 `Q : Γ(F') → Γ(E')` be a classical pseudodifferential operator which is a transpose of
-`P : Γ(E) → Γ(F)` for the pairings `βE` and `β` and the measure `μ`. If the continuous linear
-functional `T` on the bundle tests of `E'` is integration against a smooth section `f` of `E`,
-`T φ = ∫ βE f φ dμ`, then its image `T ∘ Q` under the transpose of `Q`
-(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) is integration against `P f`. So
-`T ↦ T ∘ Q` extends `P` from smooth sections of `E`, read as functionals on the tests of `E'`
-through `βE` and `μ`, to all continuous linear functionals on the tests of `E'`. -/
-theorem BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral [CompactSpace M]
+`P : Γ(E) → Γ(F)` for the pairings `βE` and `β` and the measure `μ`, tested against compactly
+supported sections of `F'`. If the continuous real-linear functional `T` on the bundle tests of
+`E'` is integration against a smooth section `f` of `E`, `T φ = ∫ βE f φ dμ`, then its image
+`T ∘ Q` under the transpose of `Q` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) is
+integration against `P f`. So `T ↦ T ∘ Q` extends `P` from smooth sections of `E`, read as
+functionals on the tests of `E'` through `βE` and `μ`, to all continuous real-linear functionals
+on the tests of `E'`. -/
+theorem BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral [SigmaCompactSpace M]
     [FiniteDimensional ℂ V'] [FiniteDimensional ℂ W'] [∀ x, IsScalarTower ℝ ℂ (E' x)]
     [∀ x, IsScalarTower ℝ ℂ (F' x)] (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
     (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact v.tsupport →
         ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ)
     {T : BundleTest 𝓘(ℝ, CoordinateSpace n) V' E' →L_c[ℝ] ℂ}
     {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -511,7 +497,8 @@ theorem BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral [CompactSp
     BundleTest.sectionPseudodifferentialDualCLM Q hQ T ψ = ∫ x, β x (P f x) (ψ x) ∂μ := by
   rw [BundleTest.sectionPseudodifferentialDualCLM_apply, hT]
   simp only [BundleTest.sectionPseudodifferentialCLM_apply]
-  exact (hPQ f _).symm
+  exact (hPQ f _ (ContMDiffSection.mem_compactlySupported.1
+    ((ofCompactlySupported _ W' F').symm ψ).property)).symm
 
 end Transpose
 
