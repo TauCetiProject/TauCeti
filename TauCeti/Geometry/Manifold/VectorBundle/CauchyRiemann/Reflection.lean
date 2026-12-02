@@ -119,24 +119,26 @@ theorem reflectForm_smul (g : M → ℝ) (η : ∀ x, TangentSpace I x →L[ℝ]
   ext x v
   simp only [reflectForm_apply, Pi.smul_apply', smul_apply, Function.comp_apply, map_smul]
 
-
 /-- The composite of the two fibre lifts is the identity on the total space. -/
-private theorem mk_fiberMap_fiberMap (x : M) (v : V (R.base (R.base x))) :
+theorem mk_fiberMap_fiberMap (x : M) (v : V (R.base (R.base x))) :
     (⟨x, R.fiberMap x (R.fiberMap (R.base x) v)⟩ : TotalSpace F V) =
       ⟨R.base (R.base x), v⟩ := by
   rw [← bundleReflectionMap_mk (F := F) R.base R.base_involutive fun x ↦ R.fiberMap x,
     ← bundleReflectionMap_mk (F := F) R.base R.base_involutive fun x ↦ R.fiberMap x]
   exact R.lift_involutive _
 
+/-- The fibre lifts compose to the identity on the values of a section. -/
+theorem fiberMap_fiberMap_apply (σ : ∀ x, V x) (x : M) :
+    R.fiberMap x (R.fiberMap (R.base x) (σ (R.base (R.base x)))) = σ x := by
+  apply TotalSpace.mk_injective (F := F) x
+  rw [R.mk_fiberMap_fiberMap]
+  exact congrArg (fun y ↦ (⟨y, σ y⟩ : TotalSpace F V)) (R.base_involutive x)
+
 /-- Reflecting a section twice gives the original section. -/
 @[simp]
 theorem reflectSection_reflectSection (σ : ∀ x, V x) :
-    R.reflectSection (R.reflectSection σ) = σ := by
-  funext x
-  apply TotalSpace.mk_injective (F := F) x
-  simp only [reflectSection_apply]
-  rw [R.mk_fiberMap_fiberMap]
-  exact congrArg (fun y ↦ (⟨y, σ y⟩ : TotalSpace F V)) (R.base_involutive x)
+    R.reflectSection (R.reflectSection σ) = σ :=
+  funext (R.fiberMap_fiberMap_apply σ)
 
 theorem reflectSection_involutive : Involutive R.reflectSection :=
   R.reflectSection_reflectSection
@@ -321,22 +323,15 @@ theorem averageOperator_apply
   (rfl)
 
 /-- The average as a sum of sections scaled by the constant weight `2⁻¹`. -/
-theorem averageOperator_eq (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x)
-    (σ : ∀ x, V x) :
-    R.averageOperator D σ =
+theorem averageOperator_def (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x) :
+    R.averageOperator D = fun σ ↦
       (fun _ : M ↦ (2⁻¹ : ℝ)) • D σ + (fun _ : M ↦ (2⁻¹ : ℝ)) • R.reflectOperator D σ :=
-  (rfl)
-
-/-- The average evaluated pointwise, in the shape of a pointwise combination of operators. -/
-theorem averageOperator_eq_fun (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x) :
-    R.averageOperator D =
-      fun σ x ↦ (2⁻¹ : ℝ) • D σ x + (2⁻¹ : ℝ) • R.reflectOperator D σ x :=
   (rfl)
 
 /-- The average intertwines the reflection actions on sections and forms. -/
 theorem reflectForm_averageOperator (σ : ∀ x, V x) :
     R.reflectForm (R.averageOperator D σ) = R.averageOperator D (R.reflectSection σ) := by
-  simp only [averageOperator_eq, reflectForm_add, reflectForm_smul, reflectOperator_apply,
+  simp only [averageOperator_def, reflectForm_add, reflectForm_smul, reflectOperator_apply,
     reflectForm_reflectForm, reflectSection_reflectSection, Function.comp_def]
   exact add_comm _ _
 
@@ -345,7 +340,7 @@ operator. -/
 theorem isRealCauchyRiemannOperator_averageOperator [∀ x, IsScalarTower ℝ ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D) :
     IsRealCauchyRiemannOperator F j (R.averageOperator D) := by
-  rw [averageOperator_eq_fun]
+  rw [show R.averageOperator D = _ from funext₂ (R.averageOperator_apply D)]
   exact hD.smul_add_smul (R.isRealCauchyRiemannOperator_reflectOperator hD)
     (fun _ ↦ 2⁻¹) (fun _ ↦ 2⁻¹) fun _ ↦ by norm_num
 
@@ -355,7 +350,7 @@ theorem isComplexLinearOperator_averageOperator
     [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D) (hDℂ : IsComplexLinearOperator F D) :
     IsComplexLinearOperator F (R.averageOperator D) := by
-  rw [averageOperator_eq_fun]
+  rw [show R.averageOperator D = _ from funext₂ (R.averageOperator_apply D)]
   exact IsComplexLinearOperator.smul_add_smul (F := F) (V := V) hDℂ
     (R.isComplexLinearOperator_reflectOperator hD hDℂ)
     (S := fun _ ↦ ℝ) (fun _ ↦ 2⁻¹) (fun _ ↦ 2⁻¹)
@@ -371,6 +366,7 @@ theorem contMDiffCovariantDerivativeOn_averageOperator
     funext
     norm_num
   rw [hw] at h
+  rw [averageOperator_def]
   exact h
 
 /-- If a real Cauchy–Riemann operator taking `C^(n + 1)` sections to `C^n` forms exists, then

@@ -38,6 +38,11 @@ private theorem conjReflectionMap_apply (z : TotalSpace ℂ (Bundle.Trivial ℂ 
   exact congrArg (fun v : ℂ ↦ (⟨starRingEnd ℂ z.proj, v⟩ : TotalSpace ℂ (Trivial ℂ ℂ)))
     (Complex.conjCLE_apply z.snd)
 
+/-- The derivative of complex conjugation is complex conjugation. -/
+private theorem mfderiv_conj_apply (z w : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z w = starRingEnd ℂ w :=
+  congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L w) ((Complex.conjCLE : ℂ →L[ℝ] ℂ).mfderiv_eq (x := z))
+
 /-- The reflection on the trivial complex line over `ℂ` given by conjugation. -/
 public def conjReflection :
     CauchyRiemannReflection (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ)
@@ -46,15 +51,9 @@ public def conjReflection :
   base_involutive := star_involutive
   contMDiff_base := (Complex.conjCLE : ℂ →L[ℝ] ℂ).contMDiff
   mfderiv_apply_j z v := by
-    have hL (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z w = starRingEnd ℂ w :=
-      congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L w) ((Complex.conjCLE : ℂ →L[ℝ] ℂ).mfderiv_eq (x := z))
     have hJ (w u : ℂ) : stdJ.toEndomorphism w u = Complex.I * u :=
       SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ) w u
-    have hconj (u : ℂ) : starRingEnd ℂ (Complex.I * u) = -(Complex.I * starRingEnd ℂ u) := by
-      rw [map_mul, Complex.conj_I, neg_mul]
-    -- Both sides are `-(I * conj v)`: the left by `hL`, `hJ` and `hconj`, the right by `hJ`, `hL`.
-    exact ((hL _).trans (congrArg (starRingEnd ℂ) (hJ z v))).trans ((hconj v).trans
-      (congrArg Neg.neg ((hJ _ _).trans (congrArg (Complex.I * ·) (hL v))).symm))
+    simp only [mfderiv_conj_apply, hJ, map_mul, Complex.conj_I, neg_mul]
   fiberMap _ := (Complex.conjCLE : ℂ →L[ℝ] ℂ)
   fiberMap_smul _ a v := map_mul (starRingEnd ℂ) a v
   lift_involutive z := by
@@ -82,11 +81,7 @@ example :
     _ = starRingEnd ℂ (starRingEnd ℂ
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) 0 Complex.I : ℂ)) :=
       conjReflection.reflectForm_apply _ _ _
-    _ = -Complex.I := by
-      have hL : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) 0 Complex.I = starRingEnd ℂ Complex.I :=
-        congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L Complex.I)
-          ((Complex.conjCLE : ℂ →L[ℝ] ℂ).mfderiv_eq (x := 0))
-      rw [hL, Complex.conj_conj, Complex.conj_I]
+    _ = -Complex.I := by rw [mfderiv_conj_apply, Complex.conj_conj, Complex.conj_I]
 
 example :
     IsRealCauchyRiemannOperator ℂ stdJ (conjReflection.averageOperator stdJ.dbarFunction) ∧
