@@ -472,6 +472,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {k : ℕ} [Fact (finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
 
 /-- Contraction of the oriented volume form by a vector has comass equal to its norm. -/
+@[simp]
 theorem norm_volumeFormL_curryLeft (v : E) : ‖o.volumeFormL.curryLeft v‖ = ‖v‖ := by
   have hupper : ‖o.volumeFormL.curryLeft v‖ ≤ ‖v‖ := by
     apply ContinuousAlternatingMap.opNorm_le_bound _ (norm_nonneg v)
@@ -491,7 +492,7 @@ theorem norm_volumeFormL_curryLeft (v : E) : ‖o.volumeFormL.curryLeft v‖ = �
   let w : Fin k → E := Fin.tail b
   have hbw : Matrix.vecCons u w = (b : Fin (k + 1) → E) := by
     rw [← hb]
-    exact Fin.cons_self_tail b
+    simpa only [w, Matrix.vecCons] using Fin.cons_self_tail (b : Fin (k + 1) → E)
   have hprod : ∏ i, ‖w i‖ = 1 := by simp [w, Fin.tail, b.orthonormal.norm_eq_one]
   have hval : ‖o.volumeFormL.curryLeft u w‖ = 1 := by
     rw [curryLeft_apply_apply, hbw, volumeFormL_apply, Real.norm_eq_abs,

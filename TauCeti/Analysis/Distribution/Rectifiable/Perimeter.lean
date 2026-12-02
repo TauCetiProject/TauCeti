@@ -68,6 +68,20 @@ theorem massRestrict_integrationCurrent_apply (hA : MeasurableSet A)
   rw [← hframe, massRestrict_frameCurrent h₁ measurable_const (fun _ _ ↦ b.orthonormal) hA,
     frameCurrent_indicator_one_apply hA hAi measurable_const (fun _ _ ↦ b.orthonormal), hμ]
 
+/-- Restricting the set current to tests on a smaller open set gives the set current on
+that open set. -/
+@[simp]
+theorem massRestrict_integrationCurrent_comp_monoCLM (hA : MeasurableSet A)
+    {Ω' : Opens E} (h : Ω' ≤ Ω) :
+    massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
+      (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ]
+        𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ)) =
+      massRestrict (o.integrationCurrent Ω') (hA.preimage measurable_subtypeVal) := by
+  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
+  have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
+  ext ω
+  simp [o.massRestrict_integrationCurrent_apply hA b hb, monoCLM_apply, h]
+
 /-- The boundary of the set current evaluated on a contracted test vector field is the integral
 of the divergence over the set. -/
 theorem massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft (hA : MeasurableSet A)
@@ -83,6 +97,7 @@ theorem massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft (hA : M
 
 /-- The mass of the boundary of the top-dimensional integration current restricted to `A` is
 the perimeter of `A` relative to the open set `Ω`. Either side may be infinite. -/
+@[simp]
 theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA : MeasurableSet A) :
     mass (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) = TauCeti.perimeter volume Ω A := by
@@ -96,7 +111,7 @@ theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA :
     simp [C, e]
   -- Fold the named boundary current so the mass-isometry identity applies.
   change mass T = _
-  rw [← mass_comp_postcompCLM_linearIsometryEquiv T e]
+  rw [← mass_comp_postcompCLM_linearIsometryEquiv T e, ← ContinuousLinearMap.coe_comp]
   -- Fold the postcomposition map C introduced above.
   change mass (T ∘L C) = _
   rw [← localMass_univ, localMass_eq_iSup_ofReal_apply,
@@ -108,6 +123,7 @@ theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA :
 
 /-- Restricting the tests to an open subset gives the perimeter of the same set in that
 open subset. -/
+@[simp]
 theorem localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter
     (hA : MeasurableSet A)
     {Ω' : Opens E} (h : Ω' ≤ Ω) :
@@ -115,19 +131,14 @@ theorem localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) Ω' =
       TauCeti.perimeter volume Ω' A := by
   let T := massRestrict (o.integrationCurrent (n := ⊤) Ω) (hA.preimage measurable_subtypeVal)
-  let T' := massRestrict (o.integrationCurrent (n := ⊤) Ω') (hA.preimage measurable_subtypeVal)
   let D : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _ := extDerivCLM
-  have hT : T' = T ∘L monoCLM ℝ := by
-    let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
-    have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
-    ext ω
-    simp [T, T', o.massRestrict_integrationCurrent_apply hA b hb, monoCLM_apply, h]
   -- Fold the named current and exterior-derivative map.
   change localMass (T ∘L D) Ω' = _
-  rw [← mass_comp_monoCLM h]
-  -- Fold D after restricting the tests; monoCLM preserves smoothness order ⊤.
+  rw [← mass_comp_monoCLM h, ← ContinuousLinearMap.coe_comp]
+  -- Fold the exterior-derivative map D after restricting the tests.
   change mass ((T ∘L D) ∘L monoCLM ℝ) = _
-  rw [← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM, ← hT]
+  rw [← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
+    o.massRestrict_integrationCurrent_comp_monoCLM hA h]
   exact o.mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter hA
 
 /-- The set current has locally finite boundary mass exactly when the set has locally
@@ -155,8 +166,10 @@ theorem hasLocallyFiniteMass_massRestrict_integrationCurrent_comp_extDerivCLM_if
     exact ne_top_of_le_ne_top hUfin
       ((localMass_mono (f := T) (subset_inter hKΩ hKU)).trans hle)
 
-/-- The boundary current's mass measure is the variation measure of the indicator. Both measures
-are zero by convention when the set fails to have locally finite perimeter. -/
+/-- The boundary current's mass measure is the variation measure of the indicator. Both are
+measures on `Ω` and are zero by convention when `A` fails to have locally finite perimeter
+in `Ω`. -/
+@[simp]
 theorem massMeasure_massRestrict_integrationCurrent_comp_extDerivCLM_eq_variationMeasure
     (hA : MeasurableSet A) :
     massMeasure (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
