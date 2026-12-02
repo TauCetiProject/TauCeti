@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
@@ -15,9 +14,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 `TauCeti.iteratedPerronSum` integrates the partial-sum step function repeatedly from zero.
 `TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum side of Landau's iterated
-Perron identity. The kernel computation
-`TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le` uses
-`TauCeti.intervalIntegral.integral_indicator_Ici_eq_integral_max` and `integral_pow`.
+Perron identity, using the kernel computation
+`TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`.
 -/
 
 public section
@@ -43,29 +41,6 @@ noncomputable def iteratedPerronSum (a : ℕ → E) : ℕ → ℝ → E
 @[simp] theorem iteratedPerronSum_succ (a : ℕ → E) (j : ℕ) (x : ℝ) :
     iteratedPerronSum a (j + 1) x = ∫ t in (0 : ℝ)..x, iteratedPerronSum a j t := by
   rw [iteratedPerronSum]
-
-/-- Integrating the truncated monomial `(t - n)^j / j!` from `a ≤ n` raises its order
-by one, with the same cutoff `n`. -/
-theorem intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le
-    {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
-    (∫ t in a..x, (Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ)) t) =
-    (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
-  by_cases hx : n ≤ x
-  · rw [indicator_of_mem hx,
-      intervalIntegral.integral_indicator_Ici_eq_integral_max (han.trans hx) hx
-        (.inr (measure_singleton _)), max_eq_right han]
-    -- Shift the lower endpoint to zero before integrating the monomial.
-    rw [_root_.intervalIntegral.integral_div,
-      _root_.intervalIntegral.integral_comp_sub_right (fun t : ℝ ↦ t ^ j), sub_self, integral_pow]
-    simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
-      Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
-  · have hzero : (uIoo a x).EqOn
-        ((Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ))) (fun _ ↦ 0) := by
-      intro t ht
-      have ht' : t < max a x := ht.2
-      exact indicator_of_notMem (not_le_of_gt (ht'.trans_le (max_le han (le_of_not_ge hx)))) _
-    rw [indicator_of_notMem hx, _root_.intervalIntegral.integral_congr_uIoo hzero]
-    exact _root_.intervalIntegral.integral_zero
 
 /-- The `j`-fold integral of the partial sums of `a` is the sum over `1 ≤ n ≤ x` with
 weights `(x - n)^j / j!`. Order zero recovers the partial sum, including the endpoint. -/
