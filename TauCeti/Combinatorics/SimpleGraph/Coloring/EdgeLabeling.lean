@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Data.Sym.Card
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Colour graphs of edge labellings
@@ -29,7 +29,7 @@ needed to move monochromatic cliques between colourings, as in Ramsey theory.
 
 Finally, it counts colourings of a finite complete graph with a prescribed monochromatic set: a set
 `s` of vertices is a clique of colour `k` exactly when the `(#s).choose 2` edges inside `s`
-(`SimpleGraph.card_filter_edgeSet_top_mem_sym2`) all have colour `k`, so a proportion
+(`SimpleGraph.card_edgeFinset_top_inter_sym2`) all have colour `k`, so a proportion
 `card K ^ (-(#s).choose 2)` of all colourings make `s` a clique of colour `k`
 (`SimpleGraph.card_isClique_labelGraph_mul_pow`). This is the count behind Erdős's lower bound for
 Ramsey numbers.
@@ -93,16 +93,6 @@ theorem TopEdgeLabeling.labelGraph_pullback (C : TopEdgeLabeling V K) (f : V' �
     (C.pullback f).labelGraph k = (C.labelGraph k).comap f := by
   simp [EdgeLabeling.labelGraph_pullback]
 
-/-- On a finite vertex type, the edges of the complete graph with both ends in a set `s` of
-vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/
-theorem card_filter_edgeSet_top_mem_sym2 [Fintype V] [DecidableEq V] (s : Finset V) :
-    #{e : (⊤ : SimpleGraph V).edgeSet | (e : Sym2 V) ∈ s.sym2} = (#s).choose 2 := by
-  rw [← card_map (Function.Embedding.subtype _), ← Sym2.card_image_offDiag,
-    ← Sym2.filter_image_mk_not_isDiag, ← sym2_eq_image]
-  congr 1
-  ext e
-  simp
-
 /-- In a colouring of the edges of the complete graph on a finite vertex type, a set `s` of vertices
 is a clique of colour `k` exactly when the `(#s).choose 2` edges inside `s` all have colour `k`, so
 `card K ^ ((card V).choose 2 - (#s).choose 2)` colourings make `s` a clique of colour `k`. This is
@@ -122,8 +112,9 @@ theorem card_isClique_labelGraph_mul_pow [Fintype V] [DecidableEq V] [Fintype K]
     | hf x y =>
       obtain ⟨_, hk⟩ := h (mk_mem_sym2_iff.1 hs).1 (mk_mem_sym2_iff.1 hs).2 (by simpa using he)
       exact hk
-  -- A colouring of the complete graph is a function on its edge set, so the colourings can be
-  -- counted as a product of finsets of functions.
+  -- `EdgeLabeling` is a `def` for `G.edgeSet → K`, and Mathlib's `Fintype` instance on it is the
+  -- one for that function type. This proof relies on that unfolding: it counts the colourings as a
+  -- finset of functions on the edge set via `Equiv.refl` and `Fintype.mem_piFinset`.
   have hcard : #{C : TopEdgeLabeling V K | (C.labelGraph k).IsClique (s : Set V)} =
       #(Fintype.piFinset fun e ↦ if e ∈ E then {k} else univ) := by
     refine card_equiv (Equiv.refl ((⊤ : SimpleGraph V).edgeSet → K)) fun C ↦ ?_
@@ -135,10 +126,18 @@ theorem card_isClique_labelGraph_mul_pow [Fintype V] [DecidableEq V] [Fintype K]
     · have := h e
       simp only [he, ↓reduceIte, mem_singleton] at this
       exact this
-  rw [hcard, Fintype.card_piFinset, ← card_filter_edgeSet_top_mem_sym2 s,
-    ← card_edgeFinset_top_eq_card_choose_two, edgeFinset_card, ← card_univ, ← card_compl_add_card E,
-    pow_add, compl_eq_univ_sdiff]
-  congr 1
-  simp [apply_ite, prod_ite, filter_not, prod_const]
+  -- The edges inside `s` number `(#s).choose 2`, and all edges number `(card V).choose 2`.
+  have hE : #E = (#s).choose 2 := by
+    rw [← card_edgeFinset_top_inter_sym2, ← card_map (Function.Embedding.subtype _)]
+    congr 1
+    ext e
+    simp [E, and_comm]
+  have htop : Fintype.card (⊤ : SimpleGraph V).edgeSet = (Fintype.card V).choose 2 := by
+    rw [← edgeFinset_card, card_edgeFinset_top_eq_card_choose_two]
+  -- Each edge outside `s` has `card K` colours and each edge inside `s` has one.
+  have hprod : #(Fintype.piFinset fun e ↦ if e ∈ E then {k} else univ) =
+      Fintype.card K ^ #Eᶜ := by
+    simp [Fintype.card_piFinset, apply_ite, prod_ite, filter_not, compl_eq_univ_sdiff]
+  rw [hcard, hprod, ← hE, ← pow_add, card_compl_add_card, htop]
 
 end SimpleGraph
