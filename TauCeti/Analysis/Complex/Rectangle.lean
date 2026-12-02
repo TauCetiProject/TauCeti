@@ -33,8 +33,6 @@ rectangles.
 * `Complex.isClosed_rectangle`, `Complex.isCompact_rectangle`, `Complex.convex_rectangle`.
 * `Complex.frontier_rectangle_subset_sdiff`: the frontier of a rectangle avoids every set contained
   in the open rectangle.
-* `Complex.conj_bijOn_reProdIm_Ioc`: conjugation bijects a product with a half-open height
-  interval onto the product with the reflected height interval.
 * `Complex.rectangle_ne_closedBall`: a rectangle with distinct opposite corners is not a closed
   disc.
 * `Complex.dist_le_of_mem_rectangle`: two points of `Rectangle z w` are at distance at most
@@ -144,16 +142,6 @@ theorem isCompact_rectangle (z w : ℂ) : IsCompact (Rectangle z w) :=
 theorem convex_rectangle (z w : ℂ) : Convex ℝ (Rectangle z w) := by
   rw [rectangle_eq_convexHull]
   exact convex_convexHull ℝ _
-
-open scoped ComplexConjugate in
-/-- Complex conjugation bijects the product with the height interval `Ioc a b` onto the
-product with the reflected height interval `Ico (-b) (-a)`, keeping the real factor fixed. -/
-theorem conj_bijOn_reProdIm_Ioc {S : Set ℝ} {a b : ℝ} :
-    BijOn (conj : ℂ → ℂ) (S ×ℂ Ioc a b) (S ×ℂ Ico (-b) (-a)) := by
-  have hmem (z : ℂ) : conj z ∈ S ×ℂ Ico (-b) (-a) ↔ z ∈ S ×ℂ Ioc a b := by
-    simp only [mem_reProdIm, conj_re, conj_im, mem_Ico, mem_Ioc, neg_le_neg_iff,
-      neg_lt_neg_iff, and_comm]
-  exact (starRingAut : ℂ ≃+* ℂ).toEquiv.bijOn hmem
 
 /-- A closed rectangle with distinct opposite corners is not a closed disc: the midpoint of an
 edge of positive length is not an interior point of the rectangle, while every midpoint of two
