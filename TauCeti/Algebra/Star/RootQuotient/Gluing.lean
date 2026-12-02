@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Algebra.Star.RootQuotient
-import Mathlib.Algebra.Polynomial.Eval.Degree
+public import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.Algebra.Polynomial.Star
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 
 /-!
 # Gluing root quotients from local self-adjointness
@@ -20,8 +18,6 @@ algebra homomorphisms `θ i : R[X] →ₐ[R] B i` and polynomial inverses of `γ
 
 ## Main results
 
-* `TauCeti.star_aeval_eq_aeval_comp`: if `γ * star γ = 1` and `aeval γ v * γ = 1`, then
-  `star (aeval γ f) = aeval γ ((f.map (starRingEnd R)).comp v)`.
 * `Polynomial.IsRootQuotient.charpoly_dvd_pow`: if a square matrix `γ` satisfies `γ * γᴴ = 1`,
   `aeval γ v * γ = 1`, and `IsRootQuotient N γ γ`, then `γ.charpoly` divides
   `(X * (N.map (starRingEnd R)).comp v - N) ^ Fintype.card n`.
@@ -36,7 +32,7 @@ algebra homomorphisms `θ i : R[X] →ₐ[R] B i` and polynomial inverses of `γ
 
 ## Provenance
 
-Adapted from `New.U.conjTranspose_aeval`, `New.IsRootQuotient.charpoly_dvd_pow`, and
+Adapted from `New.IsRootQuotient.charpoly_dvd_pow` and
 `New.isUnit_and_isRootQuotient_of_isSelfAdjoint` in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`
 of `grh-lean` (<https://github.com/lsernau/grh-lean>, commit
 `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC),
@@ -49,18 +45,6 @@ open Matrix Polynomial
 
 namespace TauCeti
 
-/-- If `γ * star γ = 1` and `aeval γ v` is a left inverse of `γ`, then the adjoint of `aeval γ f`
-is obtained by conjugating the coefficients of `f` and composing with `v`. -/
-theorem star_aeval_eq_aeval_comp {R A : Type*} [CommSemiring R] [StarRing R] [Semiring A]
-    [Algebra R A] [StarRing A] [StarModule R A] {γ : A} {v : R[X]}
-    (hγ : γ * star γ = 1) (hv : aeval γ v * γ = 1) (f : R[X]) :
-    star (aeval γ f) = aeval γ ((f.map (starRingEnd R)).comp v) := by
-  have h_inv : star γ = aeval γ v := by
-    calc star γ = (aeval γ v * γ) * star γ := by rw [hv, one_mul]
-      _ = aeval γ v * (γ * star γ) := mul_assoc _ _ _
-      _ = aeval γ v := by rw [hγ, mul_one]
-  rw [star_aeval, h_inv, aeval_comp]
-
 /-- If a matrix `γ` satisfies `γ * γᴴ = 1`, `aeval γ v * γ = 1`, and `IsRootQuotient N γ γ`, then
 `γ.charpoly` divides `(X * (N.map (starRingEnd R)).comp v - N) ^ Fintype.card n`. -/
 theorem _root_.Polynomial.IsRootQuotient.charpoly_dvd_pow {R n : Type*} [CommRing R] [StarRing R]
@@ -69,7 +53,7 @@ theorem _root_.Polynomial.IsRootQuotient.charpoly_dvd_pow {R n : Type*} [CommRin
     γ.charpoly ∣ (X * (N.map (starRingEnd R)).comp v - N) ^ Fintype.card n := by
   let D : R[X] := X * (N.map (starRingEnd R)).comp v - N
   have h_vanish : aeval γ D = 0 := by
-    rw [map_sub, map_mul, aeval_X, ← TauCeti.star_aeval_eq_aeval_comp hγ hv,
+    rw [map_sub, map_mul, aeval_X, ← star_aeval_eq_aeval_comp hγ hv,
       isRootQuotient_iff.mp hN, sub_self]
   have h_dvd : γ.charpoly ∣ (aeval γ D).charpoly.comp D := γ.charpoly_dvd_charpoly_aeval_comp D
   rwa [h_vanish, Matrix.charpoly_zero, X_pow_comp] at h_dvd
