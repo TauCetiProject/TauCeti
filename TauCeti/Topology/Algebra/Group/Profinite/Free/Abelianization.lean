@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ContinuousDual
 import TauCeti.Topology.Algebra.Group.Profinite.Free.Rank

@@ -182,49 +182,6 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn {p : ℝ≥0} (hp : 2
 
 /-! ### Uniform estimates -/
 
-omit [FiniteDimensional ℝ V] in
-/-- Bounds for the `u n` in `W^{k,p}(W)`, for `W` with compact closure, bound the graphs
-`z ↦ (z, u n z)` in `W^{k,p}(W)`: their norms are at most that of `z ↦ (z, 0)` plus that of
-`u n`. -/
-private theorem exists_eLpNormWkp_graph_le [CompleteSpace V] {p : ℝ≥0∞} (hp : 1 ≤ p) (k : ℕ)
-    {W : Set ℂ} (hWc : IsCompact (closure W)) {u : ℕ → ℂ → V} {R : ℝ≥0}
-    (hR : ∀ n, eLpNormWkp p W k (u n) ≤ R) :
-    ∃ X : ℝ≥0, ∀ n, 1 + eLpNormWkp p W k (fun z => ((z, u n z) : ℂ × V)) ≤ X := by
-  set G₀ := eLpNormWkp p W k (fun z => ((z, 0) : ℂ × V))
-  have hG₀ : G₀ ≠ ∞ := ((contDiff_id.prodMk contDiff_const).memWkpLoc (U := univ) (k := k)
-    (p := p)).eLpNormWkp_ne_top_of_isCompact (subset_univ _) hWc |> ne_top_of_le_ne_top <|
-      eLpNormWkp_mono_set subset_closure
-  refine ⟨1 + G₀.toNNReal + R, fun n => ?_⟩
-  have h : (fun z => ((z, u n z) : ℂ × V)) =
-      (fun z => ((z, 0) : ℂ × V)) + fun z => ContinuousLinearMap.inr ℝ ℂ V (u n z) := by
-    funext z; simp
-  rw [h, ENNReal.coe_add, ENNReal.coe_add, ENNReal.coe_toNNReal hG₀, add_assoc]
-  exact add_le_add le_rfl ((eLpNormWkp_add_le hp).trans (add_le_add le_rfl
-    ((eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inr_le_one ℝ ℂ V)).trans
-      (hR n))))
-
-/-- **The frozen coefficients along a family of graphs.** For `W₁` with compact closure in `W`,
-`B` and `X`, one constant `C` bounds `‖g (z, u z)‖_{W^{m+1,p}(W₁)}` for every `g : ℂ × V → G` of
-class `C^{m+1}` whose derivatives of orders at most `m + 1` are bounded by `B` on a set `L`, and
-every `u` continuous on `W` whose graph over `W` lies in `L` and has `W^{m+1,p}(W)` size at most
-`X - 1`. This is `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le` along graphs. -/
-private theorem exists_eLpNormWkp_comp_graph_le {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [FiniteDimensional ℝ G] {p : ℝ≥0} (hp : 2 < p) (m : ℕ) {W : Opens ℂ}
-    {W₁ : Set ℂ} (hW₁c : IsCompact (closure W₁)) (hW₁W : closure W₁ ⊆ W) (L : Set (ℂ × V))
-    (B : ℝ) (X : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (g : ℂ × V → G) (u : ℂ → V), ContDiff ℝ (m + 1) g → ContinuousOn u W →
-      (∀ z ∈ W, (z, u z) ∈ L) → (∀ i ≤ m + 1, ∀ x ∈ L, ‖iteratedFDeriv ℝ i g x‖ ≤ B) →
-      1 + eLpNormWkp p W (m + 1) (fun z => ((z, u z) : ℂ × V)) ≤ X →
-      eLpNormWkp p W₁ (m + 1) (fun z => g (z, u z)) ≤ C := by
-  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le (F := ℂ × V) (G := G) (Ω := W) hp
-    m B.toNNReal hW₁c hW₁W
-  refine ⟨C * X ^ (m + 1), fun g u hg hu hL hgB hX => (hC g univ _ isOpen_univ hg.contDiffOn
-    (continuousOn_id.prodMk hu) (mapsTo_univ _ _) fun z hz i hi =>
-      (hgB i hi _ (hL z hz)).trans (Real.le_coe_toNNReal B)).trans ?_⟩
-  push_cast
-  gcongr
-  exact hX
-
 /-- The step of the uniform estimates: bounds for the `u n` in `W^{m+1,p}` on every set with
 compact closure in `Ω` give bounds in `W^{m+2,p}`, for data of class `C^{m+1}` whose derivatives
 of orders at most `m + 1` are bounded on compact sets uniformly in `n`. -/
@@ -252,15 +209,13 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   obtain ⟨K', hK', hK'u⟩ := hK _ hWΩ hWc
   obtain ⟨BJ, hBJ⟩ := hBJ _ (hWc.prod hK')
   obtain ⟨Bη, hBη⟩ := hBη _ (hWc.prod hK')
-  -- The graphs `z ↦ (z, u n z)` are bounded in `W^{m+1,p}(W)` and take values in
-  -- `closure W ×ˢ K'`, where the derivatives of the data are bounded.
-  obtain ⟨X, hX⟩ := exists_eLpNormWkp_graph_le (by exact_mod_cast (one_lt_two.trans hp).le)
-    (m + 1) hWc hR
+  -- The data derivatives are bounded on the compact set containing all the graphs.
   have hgB (n : ℕ) (z : ℂ) (hz : z ∈ W) : (z, u n z) ∈ closure (W : Set ℂ) ×ˢ K' :=
     ⟨subset_closure hz, hK'u n (subset_closure hz)⟩
-  obtain ⟨CJ, hCJ⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V →L[ℝ] V) hp m hW₁c hW₁W _
-    BJ X
-  obtain ⟨Cη, hCη⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V) hp m hW₁c hW₁W _ Bη X
+  obtain ⟨CJ, hCJ⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V →L[ℝ] V)
+    hp m hWc hW₁c hW₁W BJ.toNNReal R
+  obtain ⟨Cη, hCη⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V)
+    hp m hWc hW₁c hW₁W Bη.toNNReal R
   set M : ℝ≥0 := CJ + Cη
   obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn (V := V) hp (m + 1) hUc
     hUW₁ M
@@ -268,9 +223,13 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   -- The frozen coefficients are bounded in `W^{m+1,p}(W₁)` by `M`.
   have huW := (hu n).continuousOn.mono hWle
   have hA : eLpNormWkp p W₁ (m + 1) (fun z => J n z (u n z)) ≤ M :=
-    (hCJ _ _ (hJ n) huW (hgB n) (hBJ n) (hX n)).trans (by simp [M])
+    (hCJ _ univ _ isOpen_univ (hJ n).contDiffOn huW (fun _ _ => mem_univ _)
+      (fun z hz i hi => (hBJ n i hi _ (hgB n z hz)).trans (Real.le_coe_toNNReal BJ))
+      (hR n)).trans (by simp [M])
   have hf : eLpNormWkp p W₁ (m + 1) (fun z => η n z (u n z)) ≤ M :=
-    (hCη _ _ (hη n) huW (hgB n) (hBη n) (hX n)).trans (by simp [M])
+    (hCη _ univ _ isOpen_univ (hη n).contDiffOn huW (fun _ _ => mem_univ _)
+      (fun z hz i hi => (hBη n i hi _ (hgB n z hz)).trans (Real.le_coe_toNNReal Bη))
+      (hR n)).trans (by simp [M])
   have hsol : IsWeakCauchyRiemannOn p W₁ (fun z _ => J n z (u n z)) (fun z _ => η n z (u n z))
       (u n) := (isWeakCauchyRiemannOn_congr_ae (J' := fun z _ => J n z (u n z))
         (η' := fun z _ => η n z (u n z)) (.of_forall fun _ => rfl)

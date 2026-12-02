@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Equivalence
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Action
@@ -76,7 +77,8 @@ cannot carry all of `E₀` into `S_ρ(E)`. Comparing the long exact sequences of
 instead, the inclusion of pairs `(D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` (`TauCeti.gaugeDiscSpherePairMap`)
 induces isomorphisms on relative singular homology and cohomology with arbitrary coefficients in
 every degree (`TauCeti.isIso_singularHomologyMap_gaugeDiscSpherePairMap` and
-`TauCeti.isIso_singularCohomologyMap_gaugeDiscSpherePairMap`).
+`TauCeti.isIso_singularCohomologyMap_gaugeDiscSpherePairMap`), and on relative homology with local
+coefficients (`TauCeti.isIso_twistedHomologyMap_gaugeDiscSpherePairMap`).
 
 So Thom classes may be read on any gauge disc-sphere pair, and the cohomology of the deleted total
 space `E₀` in the long exact sequence of the Thom pair is that of the sphere bundle, as in the
@@ -759,6 +761,18 @@ theorem isIso_singularHomologyMap_gaugeDiscSpherePairMap
     IsIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n) :=
   TopPair.isIso_singularHomologyMap_of_homotopyEquiv _ _ _ (gaugeDiscSpherePairMap_fst hρ)
     (gaugeDiscSpherePairMap_snd hρ) R n
+
+/-- **A gauge disc-sphere pair computes the homology of the Thom pair with local coefficients.**
+For a fibre gauge `ρ` on a real vector bundle and a local coefficient system `L` on its total space,
+the inclusion `(D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` induces isomorphisms
+`Hₙ(D_ρ(E), S_ρ(E); L) ≅ Hₙ(E, E₀; L)` on relative homology with local coefficients, in every
+degree, with `L` restricted to `D_ρ(E)` on the left. -/
+theorem isIso_twistedHomologyMap_gaugeDiscSpherePairMap {R : Type u} [Ring R]
+    (L : LocalCoefficientSystem.{u, w, max w v} R (thomPair F E).fst) (n : ℕ) :
+    IsIso (TopPair.twistedHomologyMap (gaugeDiscSpherePairMap hρ) L n) :=
+  L.isIso_relativeTwistedHomologyMap _ (gaugeDiscBundleHomotopyEquiv hρ)
+    (gaugeSphereBundleHomotopyEquiv hρ) (by rw [gaugeDiscSpherePairMap_fst hρ]; rfl)
+    (by rw [gaugeDiscSpherePairMap_snd hρ]; rfl) n
 
 /-! ### The disc bundle and the base -/
 
