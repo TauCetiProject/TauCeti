@@ -35,20 +35,23 @@ cutoffs near an axis used to approximate the product operator
   `A_χ* A_χ ≥ 1 / 2` (`norm_sq_le_two_mul_norm_coefficient_externalProduct_scalarSymbol_sq`).
   At `(1, 0)` it is exactly the identity
   (`adjoint_comp_coefficient_externalProduct_scalarSymbol_one_zero`).
-* **Identical cutoffs do not preserve formal adjunction.** On the torus `ℝ² / 2πℤ²`, let
+* **Cutoff values at `(2, 16)` and `(3, 16)`.** On the torus `ℝ² / 2πℤ²`, let
   `P = e^{i x₁} D_{x₁}`, with left symbol `e^{i x₁} ξ₁`, act on the first factor, and cut it off
   near the axis `ξ₁ = 0` by `c = conicLiftCutoff` with `ε = 1 / 4`, `R = 4` and the projection
   onto the first frequency (`firstFrequency`). The frequencies `(2, 16)` and `(3, 16)` have
   radius more than `2 R = 8`, and angular arguments `‖ξ₁‖² / (ε² ‖ξ‖²)` equal to
   `16 / 65 < 1 / 4` and `144 / 265 > 1 / 2` (`angularArgument_two_sixteen`,
   `angularArgument_three_sixteen`), so `c(2, 16) = 0` and `c(3, 16) = 1`
-  (`conicLiftCutoff_two_sixteen`, `conicLiftCutoff_three_sixteen`). Left quantization sends the
-  mode `e_k = e^{i ⟪k, x⟫}` to `a(x, k) e_k`. So the cut-off symbol `c(ξ) e^{-i x₁} (ξ₁ - 1)` of
-  `P* = e^{-i x₁} (D_{x₁} - 1)` sends `e_{(3, 16)}` to `c(3, 16) (3 - 1) = 2` times `e_{(2, 16)}`,
-  whereas the adjoint of the cut-off operator `Op(c(ξ) e^{i x₁} ξ₁)`, which sends `e_k` to
-  `c(k) k₁ e_{k + (1, 0)}`, sends it to `c(2, 16) · 2 = 0` times `e_{(2, 16)}`
-  (`conicLiftCutoff_mul_ne_conicLiftCutoff_mul`). The cutoff is evaluated at the input
-  frequency, which formal adjunction shifts.
+  (`conicLiftCutoff_two_sixteen`, `conicLiftCutoff_three_sixteen`), hence the real numbers
+  `c(3, 16) (3 - 1) = 2` and `c(2, 16) · 2 = 0` differ
+  (`conicLiftCutoff_mul_ne_conicLiftCutoff_mul`). These cutoff values decide whether identical
+  cutoffs preserve formal adjunction; the following derivation is informal and not formalized,
+  since Tau Ceti has no toroidal quantization. Informally, left quantization sends the mode
+  `e_k = e^{i ⟪k, x⟫}` to `a(x, k) e_k`, so the cut-off symbol `c(ξ) e^{-i x₁} (ξ₁ - 1)` of
+  `P* = e^{-i x₁} (D_{x₁} - 1)` would send `e_{(3, 16)}` to `c(3, 16) (3 - 1)` times
+  `e_{(2, 16)}`, whereas the adjoint of the cut-off operator `Op(c(ξ) e^{i x₁} ξ₁)`, which sends
+  `e_k` to `c(k) k₁ e_{k + (1, 0)}`, would send it to `c(2, 16) · 2` times `e_{(2, 16)}`: the
+  cutoff is evaluated at the input frequency, which formal adjunction shifts.
 * **The dimension count.** For Fredholm factors whose kernels and cokernels have dimensions
   `(2, 1)` and `(3, 2)`, the completed external product block has kernel of dimension
   `2 · 3 + 1 · 2 = 8` and cokernel of dimension `1 · 3 + 2 · 2 = 7`, hence index
@@ -125,8 +128,11 @@ theorem externalProductBlock_scalarSymbol_apply_inr (x y ξ η : ℝ) :
         (WithLp.toLp 2 (0, (1 : ℂ) ⊗ₜ[ℂ] (1 : ℂ))) =
       WithLp.toLp 2 (-((η : ℂ) • ((1 : ℂ) ⊗ₜ[ℂ] (1 : ℂ))), (ξ : ℂ) • ((1 : ℂ) ⊗ₜ[ℂ] (1 : ℂ))) := by
   rw [externalProductBlock_apply]
-  simpa [map_smulₛₗ, adjoint_one, TensorProduct.smul_tmul'] using
-    (TensorProduct.smul_tmul (R := ℂ) (R' := ℂ) (η : ℂ) (1 : ℂ) (1 : ℂ)).symm
+  -- Unlike in the first column, `η` now enters through the right factor (`1 ⊗ σ_Q`), and simp
+  -- leaves `1 ⊗ η` and `η ⊗ 1` apart, so move the scalar across the tensor sign by hand.
+  have h : (1 : ℂ) ⊗ₜ[ℂ] (η : ℂ) = (η : ℂ) ⊗ₜ[ℂ] (1 : ℂ) := by
+    simpa using (TensorProduct.smul_tmul (η : ℂ) (1 : ℂ) (1 : ℂ)).symm
+  simp [map_smulₛₗ, adjoint_one, TensorProduct.smul_tmul', h]
 
 /-- For the scalar symbols, `A* A = ξ² + η²`. -/
 theorem adjoint_comp_externalProductBlock_scalarSymbol (x y ξ η : ℝ) :
@@ -213,7 +219,7 @@ theorem adjoint_comp_coefficient_externalProduct_scalarSymbol_one_zero (x y : �
 
 end Cosphere
 
-/-! ### Identical cutoffs do not preserve formal adjunction -/
+/-! ### Cutoff values at `(2, 16)` and `(3, 16)` -/
 
 section Torus
 
@@ -224,16 +230,22 @@ def firstFrequency : CoordinateSpace 2 →L[ℝ] CoordinateSpace 1 :=
 theorem norm_firstFrequency (ξ : CoordinateSpace 2) : ‖firstFrequency ξ‖ = |ξ 0| := by
   simp [firstFrequency, norm_smul, PiLp.norm_single]
 
+/-- The squared norms entering the angular argument at a frequency `(a, b)`. -/
+private theorem sq_norm_firstFrequency_vec_and_sq_norm_vec (a b : ℝ) :
+    ‖firstFrequency !₂[a, b]‖ ^ 2 = a ^ 2 ∧ ‖!₂[a, b]‖ ^ 2 = a ^ 2 + b ^ 2 := by
+  rw [norm_firstFrequency, sq_abs, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  simp
+
 /-- The angular argument of the cutoff at `(2, 16)`, for `ε = 1 / 4`, is `16 / 65 < 1 / 4`. -/
 theorem angularArgument_two_sixteen :
     ‖firstFrequency !₂[2, 16]‖ ^ 2 / ((1 / 4) ^ 2 * ‖!₂[(2 : ℝ), 16]‖ ^ 2) = 16 / 65 := by
-  rw [norm_firstFrequency, sq_abs, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  simp [sq_norm_firstFrequency_vec_and_sq_norm_vec]
   norm_num
 
 /-- The angular argument of the cutoff at `(3, 16)`, for `ε = 1 / 4`, is `144 / 265 > 1 / 2`. -/
 theorem angularArgument_three_sixteen :
     ‖firstFrequency !₂[3, 16]‖ ^ 2 / ((1 / 4) ^ 2 * ‖!₂[(3 : ℝ), 16]‖ ^ 2) = 144 / 265 := by
-  rw [norm_firstFrequency, sq_abs, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  simp [sq_norm_firstFrequency_vec_and_sq_norm_vec]
   norm_num
 
 variable (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace 2))
@@ -242,22 +254,25 @@ variable (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace 2))
 theorem conicLiftCutoff_two_sixteen :
     conicLiftCutoff firstFrequency χ φ (1 / 4) 4 !₂[2, 16] = 0 := by
   refine (conicLiftCutoff_eventuallyEq_zero (by norm_num) (by norm_num) ?_ ?_).eq_of_nhds
-  · rw [← sq_lt_sq₀ (by norm_num) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  · rw [← sq_lt_sq₀ (by norm_num) (norm_nonneg _)]
+    simp [sq_norm_firstFrequency_vec_and_sq_norm_vec]
     norm_num
-  · rw [norm_firstFrequency, sq_abs, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  · simp [sq_norm_firstFrequency_vec_and_sq_norm_vec]
     norm_num
 
 /-- With `ε = 1 / 4` and `R = 4`, the cutoff near the axis `ξ₁ = 0` equals `1` at `(3, 16)`. -/
 theorem conicLiftCutoff_three_sixteen :
     conicLiftCutoff firstFrequency χ φ (1 / 4) 4 !₂[3, 16] = 1 := by
   refine conicLiftCutoff_eq_one_of_le (by norm_num) ?_
-  rw [norm_firstFrequency, sq_abs, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  simp [sq_norm_firstFrequency_vec_and_sq_norm_vec]
   norm_num
 
-/-- The coefficient `c(3, 16) (3 - 1)` of `e_{(2, 16)}` in the image of `e_{(3, 16)}` under the
-quantization of the cut-off symbol `c(ξ) e^{-i x₁} (ξ₁ - 1)` of `P*` differs from the coefficient
-`c(2, 16) · 2` under the adjoint of the cut-off `P`: by `conicLiftCutoff_three_sixteen` and
-`conicLiftCutoff_two_sixteen` they are `2` and `0`. -/
+/-- The real numbers `c(3, 16) (3 - 1)` and `c(2, 16) · 2` differ, where `c` is the cutoff near
+the axis `ξ₁ = 0` with `ε = 1 / 4` and `R = 4`: by `conicLiftCutoff_three_sixteen` and
+`conicLiftCutoff_two_sixteen` they are `2` and `0`. Informally, and not formalized here since Tau
+Ceti has no toroidal quantization, they are the coefficients of `e_{(2, 16)}` in the images of
+`e_{(3, 16)}` under the quantization of the cut-off symbol `c(ξ) e^{-i x₁} (ξ₁ - 1)` of `P*` and
+under the adjoint of the cut-off `P`, respectively. -/
 theorem conicLiftCutoff_mul_ne_conicLiftCutoff_mul :
     conicLiftCutoff firstFrequency χ φ (1 / 4) 4 !₂[3, 16] * (3 - 1) ≠
       conicLiftCutoff firstFrequency χ φ (1 / 4) 4 !₂[2, 16] * 2 := by
@@ -277,17 +292,23 @@ variable {V₀ V₁ W₀ W₁ : Type*}
   [NormedAddCommGroup W₁] [InnerProductSpace ℂ W₁] [CompleteSpace W₁]
   {A : V₀ →L[ℂ] V₁} {B : W₀ →L[ℂ] W₁}
 
+/-- Kernels and cokernels of dimensions `(2, 1)` and `(3, 2)`, being of positive finite rank, are
+finite-dimensional. -/
+private theorem finiteDimensional_kers (hA₀ : finrank ℂ A.ker = 2)
+    (hA₁ : finrank ℂ A.adjoint.ker = 1) (hB₀ : finrank ℂ B.ker = 3)
+    (hB₁ : finrank ℂ B.adjoint.ker = 2) :
+    FiniteDimensional ℂ A.ker ∧ FiniteDimensional ℂ A.adjoint.ker ∧
+      FiniteDimensional ℂ B.ker ∧ FiniteDimensional ℂ B.adjoint.ker :=
+  ⟨Module.finite_of_finrank_pos (hA₀ ▸ two_pos), Module.finite_of_finrank_pos (hA₁ ▸ one_pos),
+    Module.finite_of_finrank_pos (hB₀ ▸ three_pos), Module.finite_of_finrank_pos (hB₁ ▸ two_pos)⟩
+
 /-- If the kernels and cokernels of `A` and `B` have dimensions `(2, 1)` and `(3, 2)`, the kernel
 of their external product block has dimension `2 · 3 + 1 · 2 = 8`. -/
 theorem finrank_ker_externalProductBlockCompletion_eq_eight (hA₀ : finrank ℂ A.ker = 2)
     (hA₁ : finrank ℂ A.adjoint.ker = 1) (hB₀ : finrank ℂ B.ker = 3)
     (hB₁ : finrank ℂ B.adjoint.ker = 2) :
     finrank ℂ (externalProductBlockCompletion A B).ker = 8 := by
-  -- Kernels of positive finite rank are finite-dimensional.
-  have := Module.finite_of_finrank_pos (hA₀ ▸ two_pos)
-  have := Module.finite_of_finrank_pos (hA₁ ▸ one_pos)
-  have := Module.finite_of_finrank_pos (hB₀ ▸ three_pos)
-  have := Module.finite_of_finrank_pos (hB₁ ▸ two_pos)
+  obtain ⟨_, _, _, _⟩ := finiteDimensional_kers hA₀ hA₁ hB₀ hB₁
   rw [finrank_ker_externalProductBlockCompletion, hA₀, hA₁, hB₀, hB₁]
 
 /-- If the kernels and cokernels of `A` and `B` have dimensions `(2, 1)` and `(3, 2)`, the kernel
@@ -297,11 +318,7 @@ theorem finrank_ker_adjoint_externalProductBlockCompletion_eq_seven (hA₀ : fin
     (hA₁ : finrank ℂ A.adjoint.ker = 1) (hB₀ : finrank ℂ B.ker = 3)
     (hB₁ : finrank ℂ B.adjoint.ker = 2) :
     finrank ℂ (externalProductBlockCompletion A B).adjoint.ker = 7 := by
-  -- Kernels of positive finite rank are finite-dimensional.
-  have := Module.finite_of_finrank_pos (hA₀ ▸ two_pos)
-  have := Module.finite_of_finrank_pos (hA₁ ▸ one_pos)
-  have := Module.finite_of_finrank_pos (hB₀ ▸ three_pos)
-  have := Module.finite_of_finrank_pos (hB₁ ▸ two_pos)
+  obtain ⟨_, _, _, _⟩ := finiteDimensional_kers hA₀ hA₁ hB₀ hB₁
   rw [finrank_ker_adjoint_externalProductBlockCompletion, hA₀, hA₁, hB₀, hB₁]
 
 /-- If the kernels and cokernels of `A` and `B` have dimensions `(2, 1)` and `(3, 2)`, their
