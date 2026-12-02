@@ -32,8 +32,9 @@ transvection membership properties:
 * `ValuationSubring.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul` and
   `ValuationSubring.exists_map_iwahoriOne_split`: Iwahori factorization and uniform dominant
   splitting of elements of `I₁`.
-* `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
-  has valuation `1`.
+* `TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne` and
+  `TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne`: every diagonal entry of `g ∈ I₁`
+  (in particular each entry `t i` of `diagGL t ∈ I₁`) has valuation `1`.
 * `ValuationSubring.unitDiag`: embeds a family of integral units `d : m → Aˣ` into
   `A.valuation.dominantDiagSubmonoid m`.
 * `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
@@ -237,6 +238,13 @@ theorem valuation_diag_eq_one_of_mem_map_iwahoriOne {g : GL m K}
   obtain ⟨-, -, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hg
   simpa [add_sub_cancel] using A.valuation.map_one_add_of_lt (hdiag i)
 
+/-- Every entry `t i` of a diagonal matrix `diagGL t` in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
+has valuation `1`. -/
+theorem valuation_eq_one_of_diagGL_mem_map_iwahoriOne {t : m → Kˣ}
+    (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
+    A.valuation (t i : K) = 1 := by
+  simpa [diagGL_coe] using valuation_diag_eq_one_of_mem_map_iwahoriOne ht i
+
 /-- An integral unit diagonal matrix `diagGL d` (`d : m → Aˣ`), viewed in the dominant diagonal
 submonoid `A.valuation.dominantDiagSubmonoid m` of `GL_m(K)`. -/
 def _root_.ValuationSubring.unitDiag (A : ValuationSubring K) (d : m → Aˣ) :
@@ -254,11 +262,10 @@ theorem _root_.ValuationSubring.unitDiag_coe (A : ValuationSubring K) (d : m →
 its diagonal entries have valuation `1`. -/
 theorem diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne {t : m → Kˣ}
     (ht : diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    diagGL t ∈ A.valuation.dominantDiagSubmonoid m := by
-  have hval (i : m) : A.valuation (t i : K) = 1 := by
-    simpa [diagGL_coe] using valuation_diag_eq_one_of_mem_map_iwahoriOne ht i
-  exact (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦
-    ((hval i).trans (hval j).symm).le
+    diagGL t ∈ A.valuation.dominantDiagSubmonoid m :=
+  (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j _ ↦
+    ((valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht i).trans
+      (valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht j).symm).le
 
 /-- A transvection `1 + c E_{ij}` (`i ≠ j`) lies in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
 iff `A.valuation c ≤ 1` when `i < j` and `A.valuation c < 1` when `j < i`. -/

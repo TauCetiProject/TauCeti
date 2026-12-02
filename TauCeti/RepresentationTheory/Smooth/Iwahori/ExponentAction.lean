@@ -123,8 +123,7 @@ theorem IsExponent.smul_eq_self_of_diagGL_mem_map_iwahoriOne (hℓ : ρ.IsExpone
       (GeneralLinearGroup.map (algebraMap _ K))) (v : V) :
     ξ ⟨TauCeti.diagGL t, TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩ • ℓ v =
       ℓ v := by
-  have hval (i : m) : (Valued.v (R := K)).valuationSubring.valuation (t i : K) = 1 := by
-    simpa [TauCeti.diagGL_coe] using TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne ht i
+  have hval := TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht
   have hact := hℓ.map_apply_of_conj_mem
     (t := ⟨TauCeti.diagGL t, TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩)
     (fun c hc ↦ ((TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff
