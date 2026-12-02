@@ -171,19 +171,19 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization {x : M} (hx : x
   have hρ'x : ρ' x = 1 := by
     simpa [e.left_inv hx] using hρ'φ (e x) (subset_tsupport _ (left_ne_zero_of_mul hφψ))
   have hxt' : x ∈ t'.baseSet := hρ' (subset_tsupport _ (by simp [hρ'x]))
-  -- Expand `A (t u)` in the basis of `V`, and each `A (bV i)` in the basis of `W`.
-  have hA : A (t.continuousLinearMapAt ℂ x u) = ∑ i, ∑ j,
-      (bW.coord j (A (bV i)) * bV.coord i (t.continuousLinearMapAt ℂ x u)) • bW j := by
-    conv_lhs => rw [← bV.sum_repr (t.continuousLinearMapAt ℂ x u), map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    conv_lhs => rw [map_smul, ← bW.sum_repr (A (bV i)), Finset.smul_sum]
-    simp [smul_smul, mul_comm]
-  simp only [hρx, hρ'x, Complex.ofReal_one, one_mul, one_smul, ← t'.symmL_apply (R := ℂ) hxt']
-  rw [hA, map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_sum, Finset.smul_sum]
+  have hxt : x ∈ t.baseSet := hρ (subset_tsupport _ (by simp [hρx]))
+  -- The matrix entries `bW.coord j (A (bV i))` reassemble `t'⁻¹ₓ ∘ A ∘ tₓ` between the frames.
+  have hL := t.sum_sum_coord_smul_symm t' bV bW hxt hxt'
+    ((t'.symmL ℂ x).toLinearMap ∘ₗ A.toLinearMap ∘ₗ (t.continuousLinearMapAt ℂ x).toLinearMap) u
+  simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, ← t.symmL_apply (R := ℂ) hxt,
+    t.continuousLinearMapAt_symmL hxt, t'.continuousLinearMapAt_symmL hxt'] at hL
+  rw [t'.symmL_apply hxt'] at hL
+  simp only [hρx, hρ'x, Complex.ofReal_one, one_mul, one_smul]
+  rw [← hL, Finset.sum_comm, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_smul, smul_smul, mul_assoc, LinearMap.coe_toContinuousLinearMap']
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_smul, mul_assoc, LinearMap.coe_toContinuousLinearMap']
 
 /-- Off the chart source, the principal symbol of a chart quantization between bundles vanishes. -/
 theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem {x : M}
