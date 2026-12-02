@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.Exponent
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Subfield
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 

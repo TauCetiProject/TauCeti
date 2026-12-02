@@ -39,6 +39,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 ## Main definitions
 
 * `Polynomial.monicSquarefreePolysOfDegree R n`: the monic squarefree polynomials of degree `n`.
+* `Polynomial.sqMulSquarefreeEquiv n`: the monic polynomials of degree `n` as the products
+  `e ^ 2 * d` with `e` monic of degree `j ≤ n / 2` and `d` monic squarefree of degree `n - 2 * j`.
 
 ## Main results
 
@@ -79,6 +81,10 @@ theorem mem_monicSquarefreePolysOfDegree_iff {n : ℕ} {g : R[X]} :
 theorem finite_monicSquarefreePolysOfDegree [Finite R] (n : ℕ) :
     (monicSquarefreePolysOfDegree R n).Finite :=
   (finite_setOf_monic_natDegree_eq R n).subset fun _ hg => ⟨hg.1, hg.2.2⟩
+
+/-- `Polynomial.finite_monicSquarefreePolysOfDegree` as a `Finite` instance on the subtype. -/
+instance [Finite R] (n : ℕ) : Finite (monicSquarefreePolysOfDegree R n) :=
+  (finite_monicSquarefreePolysOfDegree R n).to_subtype
 
 /-- The only monic squarefree polynomial of degree zero is `1`. -/
 @[simp]
@@ -151,7 +157,7 @@ theorem Monic.eq_of_sq_mul_eq_sq_mul {e₁ e₂ d₁ d₂ : R[X]} (he₁ : e₁.
 
 /-- Sorting the monic polynomials of degree `n` by their square times squarefree factorization
 `g = e ^ 2 * d`: the index `j` is the degree of `e`. -/
-private noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
+noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
     (Σ j : Fin (n / 2 + 1), {e : R[X] // e.Monic ∧ e.natDegree = j} ×
       monicSquarefreePolysOfDegree R (n - 2 * j)) ≃ {g : R[X] // g.Monic ∧ g.natDegree = n} :=
   Equiv.ofBijective
@@ -170,6 +176,14 @@ private noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
           rw [← hgn, (he.pow 2).natDegree_mul hd, he.natDegree_pow, mul_comm]
         exact ⟨⟨⟨e.natDegree, by omega⟩, ⟨e, he, rfl⟩, ⟨d, hd, hds, by simp only; omega⟩⟩, rfl⟩)
 
+/-- The polynomial attached to `⟨j, e, d⟩` by `Polynomial.sqMulSquarefreeEquiv` is `e ^ 2 * d`. -/
+@[simp]
+theorem coe_sqMulSquarefreeEquiv_apply {n : ℕ}
+    (x : Σ j : Fin (n / 2 + 1), {e : R[X] // e.Monic ∧ e.natDegree = j} ×
+      monicSquarefreePolysOfDegree R (n - 2 * j)) :
+    (sqMulSquarefreeEquiv n x : R[X]) = (x.2.1 : R[X]) ^ 2 * x.2.2 :=
+  (rfl)
+
 end Domain
 
 section FiniteField
@@ -183,10 +197,6 @@ the number of monic squarefree polynomials of degree `m`,
 theorem sum_pow_mul_ncard_monicSquarefreePolysOfDegree (n : ℕ) :
     ∑ j ∈ Finset.range (n / 2 + 1),
         Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard = Nat.card K ^ n := by
-  have : ∀ m, Finite {e : K[X] // e.Monic ∧ e.natDegree = m} := fun m =>
-    (finite_setOf_monic_natDegree_eq K m).to_subtype
-  have : ∀ m, Finite (monicSquarefreePolysOfDegree K m) := fun m =>
-    (finite_monicSquarefreePolysOfDegree K m).to_subtype
   have := Nat.card_congr (sqMulSquarefreeEquiv (R := K) n)
   rw [Nat.card_sigma, ← Set.coe_ofPred, Nat.card_coe_set_eq,
     ncard_setOf_monic_natDegree_eq] at this
