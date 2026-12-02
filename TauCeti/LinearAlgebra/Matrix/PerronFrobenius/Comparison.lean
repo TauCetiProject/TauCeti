@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
-import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
@@ -17,27 +16,31 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 The spectral radius is monotone under entrywise domination by a nonnegative real matrix, and
 strictly monotone below an irreducible one.
 
-* If `A` is a square matrix over a normed field and `B` a real square matrix with
-  `‖A i j‖ ≤ B i j` for all `i, j`, then the spectral radius of `A` is at most that of `B`. For an
-  eigenvector `z` of `A` for `μ`, the vector of norms `‖z‖` satisfies `‖μ‖ ‖z‖ ≤ B ‖z‖` entrywise,
-  and the Collatz–Wielandt bound turns this into `‖μ‖ ≤ ρ(B)`.
-* If `B` is irreducible, `0 ≤ A ≤ B` entrywise and `A ≠ B`, then `ρ(A) < ρ(B)`. Pairing a
-  nonnegative Perron eigenvector `x` of `A` with a positive left Perron eigenvector `y` of `B`
-  gives `ρ(A) (y ⬝ x) ≤ ρ(B) (y ⬝ x)`; equality would make `x` an eigenvector of `B` for `ρ(B)`,
-  hence strictly positive, and then `(B - A) x = 0` forces `A = B`.
+* If `A` is a square matrix over a normed field `𝕜` and `B` a real square matrix with
+  `‖A i j‖ ≤ B i j` for all `i, j`, then the spectral radius of `A` over `𝕜` is at most that of
+  `B`. For an eigenvector `z` of `A` for `μ`, the vector of norms `‖z‖` satisfies
+  `‖μ‖ ‖z‖ ≤ B ‖z‖` entrywise, and the Collatz–Wielandt bound turns this into `‖μ‖ ≤ ρ(B)`.
+* If `B` is irreducible, `0 ≤ A ≤ B` entrywise and `A ≠ B`, then `ρ(A) < ρ(B)`. The weak
+  inequality is the previous comparison. If equality held, a nonnegative Perron eigenvector `x` of
+  `A` would satisfy `ρ(B) x = A x ≤ B x`, so by subinvariance it would be an eigenvector of `B` for
+  `ρ(B)`, hence strictly positive, and then `(B - A) x = 0` forces `A = B`.
 
 Irreducibility cannot be dropped from the strict comparison: the identity matrix of size two is
 reducible and dominates `diag(1, 0)`, with the same spectral radius `1`. Nor can the nonnegativity
 of `A`: the irreducible matrix `[[0, 1], [1, 0]]` dominates its negative, again with the same
 spectral radius `1`.
 
-Spectral radii of real matrices are taken over `ℂ`, as in the rest of the Perron–Frobenius theory.
+In the general comparison, the left side is `spectralRadius 𝕜 A`, the spectral radius over `𝕜`,
+which only sees the eigenvalues of `A` lying in `𝕜`; the full spectral radius of a real matrix `A`
+is obtained with `𝕜 = ℂ` and `A.map (↑)`. Otherwise, spectral radii of real matrices (in particular
+of `B`) are taken over `ℂ`, as in the rest of the Perron–Frobenius theory.
 These comparisons drive the convergence theory of regular splittings `A = M - N` of a matrix and
 the Stein–Rosenberg theorem comparing the Jacobi and Gauss–Seidel iterations.
 
 ## Main results
 
-* `Matrix.spectralRadius_le_spectralRadius_of_norm_le`: `ρ(A) ≤ ρ(B)` when `‖A i j‖ ≤ B i j`.
+* `Matrix.spectralRadius_le_spectralRadius_of_norm_le`: `ρ(A) ≤ ρ(B)` when `‖A i j‖ ≤ B i j`, with
+  `ρ(A)` the spectral radius over the base field of `A`.
 * `Matrix.spectralRadius_le_spectralRadius_of_nonneg_of_le`: `ρ(A) ≤ ρ(B)` for real matrices with
   `0 ≤ A ≤ B` entrywise.
 * `Matrix.spectralRadius_lt_spectralRadius_of_le_of_ne`: `ρ(A) < ρ(B)` for an irreducible `B`
@@ -61,8 +64,10 @@ namespace Matrix
 variable {n : Type*} [Fintype n]
 
 /-- **Comparison of spectral radii.** If a real square matrix `B` dominates a square matrix `A`
-over a normed field entrywise, `‖A i j‖ ≤ B i j`, then the spectral radius of `A` is at most that of
-`B`, viewed as a complex matrix. -/
+over a normed field `𝕜` entrywise, `‖A i j‖ ≤ B i j`, then the spectral radius of `A` over `𝕜` (the
+largest norm of an eigenvalue of `A` lying in `𝕜`) is at most that of `B`, viewed as a complex
+matrix. For a real matrix `A`, its full spectral radius is bounded by taking `𝕜 = ℂ` and
+`A.map (↑)`. -/
 theorem spectralRadius_le_spectralRadius_of_norm_le {𝕜 : Type*} [NormedField 𝕜]
     {A : Matrix n n 𝕜} {B : Matrix n n ℝ} (h : ∀ i j, ‖A i j‖ ≤ B i j) :
     spectralRadius 𝕜 A ≤ spectralRadius ℂ (B.map (↑) : Matrix n n ℂ) := by
@@ -92,28 +97,22 @@ theorem spectralRadius_lt_spectralRadius_of_le_of_ne {A B : Matrix n n ℝ} (hB 
   have : Nonempty n := by
     by_contra h
     exact hne (ext fun i => (not_nonempty_iff.1 h).elim i)
-  -- A positive left Perron eigenvector `y` of `B` for its spectral radius `r`.
-  obtain ⟨r, hr, y, hy, hBy⟩ := hB.transpose.exists_mulVec_eq_smul
-  have hρB : spectralRadius ℂ (B.map (↑) : Matrix n n ℂ) = ENNReal.ofReal r := by
-    rw [← spectralRadius_transpose, ← transpose_map]
-    exact spectralRadius_eq_of_mulVec_eq_smul hB.transpose.nonneg hy hBy
+  -- A positive Perron eigenvector `v` of `B` for its spectral radius `r`.
+  obtain ⟨r, hr, v, hv, hBv⟩ := hB.exists_mulVec_eq_smul
+  have hρB := spectralRadius_eq_of_mulVec_eq_smul hB.nonneg hv hBv
   -- A nonnegative Perron eigenvector `x` of `A` for its spectral radius `s`.
-  obtain ⟨s, -, hρA, x, hx, hx0, hAx⟩ := exists_mulVec_eq_smul_of_nonneg hA
-  rw [hρA, hρB, ENNReal.ofReal_lt_ofReal_iff hr]
-  have hyB : y ᵥ* B = r • y := by rw [← mulVec_transpose, hBy]
+  obtain ⟨s, hs, hρA, x, hx, hx0, hAx⟩ := exists_mulVec_eq_smul_of_nonneg hA
+  refine lt_of_le_of_ne (spectralRadius_le_spectralRadius_of_nonneg_of_le hA hAB)
+    fun hsr => hne ?_
+  rw [hρA, hρB, ENNReal.ofReal_eq_ofReal_iff hs hr.le] at hsr
+  -- If `s = r`, then `r x = A x ≤ B x`, so by subinvariance `x` is an eigenvector of `B` for `r`,
+  -- hence positive, and `(B - A) x = 0`.
   have hBAx : 0 ≤ (B - A) *ᵥ x := mulVec_nonneg (fun i j => sub_nonneg.2 (hAB i j)) hx
-  have hyx : 0 < y ⬝ᵥ x := lt_of_le_of_ne (dotProduct_nonneg_of_nonneg (fun i => (hy i).le) hx)
-    fun h => hx0 ((TauCeti.dotProduct_eq_zero_iff_of_pos hy hx).1 h.symm)
-  -- Pairing with `y` gives `y ⬝ᵥ (B - A) x = (r - s) (y ⬝ᵥ x)`.
-  have hpair : y ⬝ᵥ ((B - A) *ᵥ x) = (r - s) * (y ⬝ᵥ x) := by
-    simp [sub_mulVec, dotProduct_mulVec y B, hyB, hAx, sub_mul]
-  refine lt_of_le_of_ne ?_ fun hsr => hne ?_
-  · have := hpair ▸ dotProduct_nonneg_of_nonneg (fun i => (hy i).le) hBAx
-    nlinarith
-  -- If `s = r`, then `(B - A) x = 0`, so `x` is an eigenvector of `B` for `r`, hence positive.
-  have hBAx0 : (B - A) *ᵥ x = 0 :=
-    (TauCeti.dotProduct_eq_zero_iff_of_pos hy hBAx).1 (by rw [hpair, hsr, sub_self, zero_mul])
-  have hBx : B *ᵥ x = r • x := by rw [← hsr, ← hAx, ← sub_eq_zero, ← sub_mulVec, hBAx0]
+  have hBx : B *ᵥ x = r • x := hB.mulVec_eq_smul_of_smul_le_mulVec hv hBv fun i => by
+    have := hBAx i
+    rw [sub_mulVec, hAx, hsr] at this
+    simpa using this
+  have hBAx0 : (B - A) *ᵥ x = 0 := by rw [sub_mulVec, hBx, hAx, hsr, sub_self]
   have hxpos := hB.pos_of_mulVec_eq_smul hx hx0 hBx
   -- Row `i` of `B - A` is nonnegative with zero pairing against the positive `x`, so it vanishes.
   ext i j
