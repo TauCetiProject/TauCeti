@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
+import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.InnerProductSpace.Projection.Line
+
+/-!
+# Inverse squared norms from test pairings
+
+To bound the inverse squared norm of a family of theta lifts, test each lift at a
+prime-adic embedding and at that embedding precomposed with complex conjugation. The
+pairing of the two projections to the lift line supplies the upper bound. In particular,
+the two lower bounds must test the **same** lift, even if the lift varies with the embedding.
+
+This is the two-test argument in `New.Data.heightLe_inv_ratio` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207),
+`grh/src/New/OneLift/HeckeValues/TwistedValueHeights.lean`.
+-/
+
+public section
+
+open Real
+open scoped InnerProductSpace
+
+namespace TauCeti.PrimePadicIso
+
+/-- Lower bounds on the pairings with `v` at `ι` and `ι.conj`, together with an upper bound on the
+pairing of the projections onto its line, bound the inverse squared norm at `ι`. Each test
+costs `e` and the projected pairing costs `b` in the exponent. -/
+theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    {v x y : E} {z : ℂ} {e b : ℝ}
+    (hx : ‖ι.iso z‖ * exp (-e) ≤ ‖ι.iso ⟪x, v⟫_ℂ‖)
+    (hy : ‖ι.conj.iso z‖ * exp (-e) ≤ ‖ι.conj.iso ⟪y, v⟫_ℂ‖)
+    (hproj : ‖ι.iso ⟪(ℂ ∙ v).starProjection x, (ℂ ∙ v).starProjection y⟫_ℂ‖ ≤ exp b) :
+    ‖ι.iso (z * star z / ⟪v, v⟫_ℂ)‖ ≤ exp (b + 2 * e) := by
+  by_cases hv : v = 0
+  · simp [hv, (exp_pos _).le]
+  have hnorm : 0 < ‖ι.iso ⟪v, v⟫_ℂ‖ :=
+    norm_pos_iff.mpr ((map_ne_zero ι.iso).mpr (inner_self_ne_zero.mpr hv))
+  have hprod := mul_le_mul hx hy (by positivity) (norm_nonneg _)
+  have hconj : star ⟪y, v⟫_ℂ = ⟪v, y⟫_ℂ := inner_conj_symm v y
+  rw [norm_conj_iso, norm_conj_iso, hconj] at hprod
+  rw [map_div₀, norm_div, div_le_iff₀ hnorm]
+  have hscaled : ‖ι.iso (z * star z)‖ * exp (-(2 * e)) ≤ ‖ι.iso ⟪v, v⟫_ℂ‖ * exp b := by
+    calc
+      _ = (‖ι.iso z‖ * exp (-e)) * (‖ι.iso (star z)‖ * exp (-e)) := by
+        have he : -(2 * e) = -e + -e := by ring
+        rw [map_mul, norm_mul, he, exp_add]
+        ring
+      _ ≤ ‖ι.iso ⟪x, v⟫_ℂ‖ * ‖ι.iso ⟪v, y⟫_ℂ‖ := hprod
+      _ = ‖ι.iso ⟪v, v⟫_ℂ‖ * ‖ι.iso ⟪(ℂ ∙ v).starProjection x, (ℂ ∙ v).starProjection y⟫_ℂ‖ := by
+        rw [← norm_mul, ← map_mul, inner_mul_inner_eq_inner_self_mul_inner_starProjection,
+          map_mul, norm_mul]
+      _ ≤ _ := mul_le_mul_of_nonneg_left hproj hnorm.le
+  rw [← le_div_iff₀ (exp_pos _), exp_neg, div_inv_eq_mul, mul_assoc, ← exp_add] at hscaled
+  simpa only [mul_comm (exp (b + 2 * e))] using hscaled
+
+/-- A fixed clearing scalar for the test pairings costs twice its archimedean bound. At each
+prime the local budget is the sum of the two test losses and the projected pairing bound. -/
+theorem heightLe_sq_div_inner_self_of_test_pairings
+    {E : PrimePadicIso → Type*} [∀ ι, NormedAddCommGroup (E ι)] [∀ ι, InnerProductSpace ℂ (E ι)]
+    {v : ∀ ι, E ι} {a : PrimePadicIso → ℝ} {c : ℂ} {α B : ℝ} {e b : ℕ → ℝ}
+    (hc : c ≠ 0) (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ exp α)
+    (htest : ∀ ι, ∃ x y : E ι,
+      ‖ι.iso (c * a ι)‖ * exp (-e ι.prime) ≤ ‖ι.iso ⟪x, v ι⟫_ℂ‖ ∧
+      ‖ι.conj.iso (c * a ι)‖ * exp (-e ι.prime) ≤ ‖ι.conj.iso ⟪y, v ι⟫_ℂ‖ ∧
+      ‖ι.iso ⟪(ℂ ∙ v ι).starProjection x, (ℂ ∙ v ι).starProjection y⟫_ℂ‖ ≤ exp (b ι.prime))
+    (hbudget : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → ∑ p ∈ S, (b p + 2 * e p) ≤ B) :
+    HeightLe (fun ι ↦ (a ι : ℂ) ^ 2 / ⟪v ι, v ι⟫_ℂ) (2 * α + B) := by
+  have hstar (σ : ℂ ≃+* ℂ) : ‖σ (star c)‖ ≤ exp α :=
+    hσ (Complex.conjAe.toRingEquiv.trans σ)
+  refine HeightLe.of_mul_le (H := c * star c) (mul_ne_zero hc (by simpa using hc))
+    (α := 2 * α) (fun σ ↦ ?_) (fun p ↦ b p + 2 * e p) (fun ι ↦ ?_) (fun S hS ↦ ?_)
+  · rw [map_mul, norm_mul, two_mul, exp_add]
+    exact mul_le_mul (hσ σ) (hstar σ) (norm_nonneg _) (exp_pos _).le
+  · obtain ⟨x, y, hx, hy, hp⟩ := htest ι
+    have h := ι.norm_div_inner_self_le_of_test_pairings hx hy hp
+    have ha : star (a ι : ℂ) = (a ι : ℂ) := Complex.conj_ofReal (a ι)
+    rw [star_mul', ha] at h
+    simpa only [mul_div_assoc, pow_two, mul_mul_mul_comm] using h
+  · exact add_le_add_right (hbudget S hS) _
+
+/-- The inverse ratio of normalized squared norms has height bounded by the cost of the
+reference norm, twice the cost of the inverse auxiliary ratios, twice the archimedean cost of the
+clearing scalar and the total local cost. Multiplying by a natural-number modulus to a
+nonnegative power incurs no extra cost, even at primes dividing the modulus. -/
+theorem heightLe_normalized_inner_self_ratio_of_test_pairings
+    {E : PrimePadicIso → Type*} [∀ ι, NormedAddCommGroup (E ι)] [∀ ι, InnerProductSpace ℂ (E ι)]
+    {v : ∀ ι, E ι} {a : PrimePadicIso → ℝ} {c n₀ : ℂ} {α B C A : ℝ} {e b : ℕ → ℝ}
+    (N : PrimePadicIso → ℕ) (d : ℕ)
+    (hc : c ≠ 0) (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ exp α)
+    (htest : ∀ ι, ∃ x y : E ι,
+      ‖ι.iso (c * a ι)‖ * exp (-e ι.prime) ≤ ‖ι.iso ⟪x, v ι⟫_ℂ‖ ∧
+      ‖ι.conj.iso (c * a ι)‖ * exp (-e ι.prime) ≤ ‖ι.conj.iso ⟪y, v ι⟫_ℂ‖ ∧
+      ‖ι.iso ⟪(ℂ ∙ v ι).starProjection x, (ℂ ∙ v ι).starProjection y⟫_ℂ‖ ≤ exp (b ι.prime))
+    (hbudget : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → ∑ p ∈ S, (b p + 2 * e p) ≤ B)
+    (href : HeightLe (fun _ ↦ n₀) C) (haux : HeightLe (fun ι ↦ (a ι : ℂ)⁻¹) A)
+    (ha : ∀ ι, v ι ≠ 0 → a ι ≠ 0) :
+    HeightLe (fun ι ↦ (N ι : ℂ) ^ d * (n₀ / ⟪v ι, v ι⟫_ℂ)) (C + 2 * A + 2 * α + B) := by
+  have hq := heightLe_sq_div_inner_self_of_test_pairings hc hσ htest hbudget
+  refine (href.mul ((haux.pow 2).mul hq)).mono (by push_cast; linarith) fun ι ↦ ?_
+  by_cases hv : v ι = 0
+  · simp [hv]
+  have hann : (a ι : ℂ) ≠ 0 := by exact_mod_cast ha ι hv
+  simp only [Pi.mul_apply, Pi.pow_apply, div_eq_mul_inv]
+  rw [← mul_assoc ((a ι : ℂ)⁻¹ ^ 2), ← mul_pow, inv_mul_cancel₀ hann, one_pow, one_mul,
+    map_mul, norm_mul, map_pow, norm_pow, map_natCast]
+  exact mul_le_of_le_one_left (norm_nonneg _) <|
+    pow_le_one₀ (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one _ _)
+
+end TauCeti.PrimePadicIso
