@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Mixing
 public import TauCeti.Probability.Process.PathLaw.Basic
 import TauCeti.Algebra.Group.Action.End
 import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.PathLaw.Shift
 import TauCeti.Probability.Process.Tail.ProperAction
@@ -53,7 +54,8 @@ No countability or other hypothesis on the index set or the alphabet is needed.
 
 ## Main results
 
-* `TauCeti.Probability.smulInvariantMeasure_infinitePi_const_of_reindex`: actions by injective
+* `TauCeti.Probability.measurePreserving_smul_infinitePi_const_of_reindex`,
+  `TauCeti.Probability.smulInvariantMeasure_infinitePi_const_of_reindex`: actions by injective
   reindexing preserve the product measure.
 * `TauCeti.Probability.mixingAlong_infinitePi_const_of_reindex`,
   `TauCeti.Probability.weakMixingSMul_infinitePi_const_of_reindex`: reindexing actions moving
@@ -91,21 +93,15 @@ section Reindex
 
 variable {M : Type*} [SMul M (ι → S)] {σ : M → ι → ι}
 
-/-- An action by injective reindexing preserves the product measure and acts measurably. -/
-private theorem measurePreserving_smul_infinitePi_const_of_reindex
+/-- Each map of an action by injective reindexing, `m • x = x ∘ σ m`, preserves the product
+measure `ν^{⊗ι}`. -/
+theorem measurePreserving_smul_infinitePi_const_of_reindex
     (hσ : ∀ m, Function.Injective (σ m)) (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m)
     (m : M) :
     MeasurePreserving (m • · : (ι → S) → ι → S) (Measure.infinitePi fun _ => ν)
       (Measure.infinitePi fun _ => ν) := by
   rw [show (m • · : (ι → S) → ι → S) = fun x i => x (σ m i) from funext (hsmul m)]
   exact measurePreserving_infinitePi_comp_of_injective (fun _ => ν) (hσ m)
-
-/-- An action by reindexing, `m • x = x ∘ σ m`, acts measurably on `ι → S`. -/
-private theorem measurableConstSMul_of_reindex (hsmul : ∀ (m : M) (x : ι → S), m • x = x ∘ σ m) :
-    MeasurableConstSMul M (ι → S) :=
-  ⟨fun m => by
-    rw [show (m • · : (ι → S) → ι → S) = fun x i => x (σ m i) from funext (hsmul m)]
-    exact Measurable.of_eval fun i => measurable_pi_apply (σ m i)⟩
 
 /-- An action by injective reindexing, `m • x = x ∘ σ m`, leaves the product measure `ν^{⊗ι}`
 invariant. -/
