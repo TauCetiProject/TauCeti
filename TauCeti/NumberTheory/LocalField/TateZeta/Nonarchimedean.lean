@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
-public import TauCeti.NumberTheory.LocalField.Units.Haar
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecificLimits.Normed
