@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Integrals of additive characters over cosets
@@ -23,6 +24,8 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
   subgroup on which it is nontrivial vanish.
 * `AddChar.integral_eq_ite` and `AddChar.integral_eq_ite_of_injective`: orthogonality of a
   `Circle`-valued additive character against any right-invariant probability measure.
+* `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
+  of an absolutely summable Banach-space series.
 
 ## References
 
@@ -74,14 +77,54 @@ theorem integral_eq_ite [IsProbabilityMeasure μ] :
     have h0 := χ.setIntegral_vadd_addSubgroup_eq_zero μ ⊤ 0 (AddSubgroup.mem_top a) ha
     simpa [Set.vadd_set_univ] using h0
 
-open scoped Classical in
 /-- **Orthogonality for an injective character family.** If `χ : AddChar I (AddChar G Circle)` is
 injective, then `∫ x, (χ i x : ℂ) ∂μ` equals `1` when `i = 0` and `0` otherwise. -/
 theorem integral_eq_ite_of_injective [IsProbabilityMeasure μ] {I : Type*} [AddMonoid I]
-    {χ : AddChar I (AddChar G Circle)} (hinj : Function.Injective χ) (i : I) :
+    [DecidableEq I] {χ : AddChar I (AddChar G Circle)} (hinj : Function.Injective χ) (i : I) :
     ∫ x, (χ i x : ℂ) ∂μ = if i = 0 then 1 else 0 := by
+  classical
   have hiff : χ i = 1 ↔ i = 0 := by
     rw [← AddChar.map_zero_eq_one (ψ := χ), hinj.eq_iff]
   rw [(χ i).integral_eq_ite μ, if_congr hiff rfl rfl]
+
+/-- **Term-by-term extraction of trivial-character terms.** Let `ψ : ι → AddChar G Circle` be a
+measurable family of characters on `G` with a right-invariant probability measure `μ`, trivial
+precisely on `S`. For an absolutely summable family `c : ι → E` in a complex Banach space `E`,
+integrating `x ↦ ∑' i, (ψ i x : ℂ) • c i` against `μ` recovers `∑' i : S, c i`. -/
+theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
+    {ψ : ι → AddChar G Circle}
+    (hmeas : ∀ i : ι, AEStronglyMeasurable (fun x : G ↦ (ψ i x : ℂ)) μ)
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {c : ι → E} (hc : Summable fun i ↦ ‖c i‖) {S : Set ι}
+    (hS : ∀ i : ι, ψ i = 1 ↔ i ∈ S) :
+    ∑' i : S, c i = ∫ x, ∑' i : ι, (ψ i x : ℂ) • c i ∂μ := by
+  classical
+  let T : Set ι := Function.support fun i ↦ ‖c i‖
+  have : Countable T := Set.countable_coe_iff.mpr hc.countable_support
+  have hterm (i : ι) : (∫ x, (ψ i x : ℂ) ∂μ) • c i = S.indicator c i := by
+    rw [(ψ i).integral_eq_ite μ]
+    simp [Set.indicator, hS i]
+  have hsupp_ind : Function.support (S.indicator c) ⊆ T := fun i hi ↦ by
+    have hc_ne : c i ≠ 0 := fun h0 ↦ hi (by simp [Set.indicator, h0])
+    exact norm_ne_zero_iff.mpr hc_ne
+  have hsupp_f (x : G) : Function.support (fun i : ι ↦ (ψ i x : ℂ) • c i) ⊆ T :=
+    fun i hi ↦ norm_ne_zero_iff.mpr fun h0 ↦ hi (by simp [h0])
+  have hint (i : T) : Integrable (fun x : G ↦ (ψ i x : ℂ) • c i) μ :=
+    Integrable.of_bound ((hmeas i).smul_const (c i)) ‖c i‖
+      (Filter.Eventually.of_forall fun x ↦ by rw [norm_smul, Circle.norm_coe, one_mul])
+  have hsum_T : Summable fun i : T ↦ ∫ x, ‖(ψ i x : ℂ) • c i‖ ∂μ := by
+    have hcT : Summable fun i : T ↦ ‖c i‖ := hc.comp_injective Subtype.val_injective
+    simpa [norm_smul, integral_const] using hcT
+  calc ∑' i : S, c i
+      = ∑' i : ι, S.indicator c i := tsum_subtype S c
+    _ = ∑' i : T, S.indicator c i := (tsum_subtype_eq_of_support_subset hsupp_ind).symm
+    _ = ∑' i : T, ∫ x, (ψ i x : ℂ) • c i ∂μ := by
+        simp only [integral_smul_const, hterm]
+    _ = ∫ x, ∑' i : T, (ψ i x : ℂ) • c i ∂μ :=
+        integral_tsum_of_summable_integral_norm hint hsum_T
+    _ = ∫ x, ∑' i : ι, (ψ i x : ℂ) • c i ∂μ := by
+        congr 1
+        funext x
+        exact tsum_subtype_eq_of_support_subset (hsupp_f x)
 
 end AddChar

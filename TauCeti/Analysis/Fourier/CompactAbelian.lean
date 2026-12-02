@@ -14,17 +14,12 @@ public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
 import TauCeti.MeasureTheory.Integral.AddChar
 
 /-!
 # Fourier analysis for separating character families on compact abelian groups
-
-Let `G` be an additive group equipped with a right-invariant probability measure `μ`. Integrating
-term by term against `μ` via `AddChar.integral_eq_ite` extracts the trivial-character sub-sum of
-any absolutely summable Banach-space series (`TauCeti.tsum_eq_integral_tsum_addChar_smul`).
 
 When `G` is a compact topological additive group and `χ : AddChar I (AddChar G Circle)` is a family
 of continuous characters that separates points of `G` (which forces `G` to be Hausdorff and
@@ -37,15 +32,14 @@ complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
   vanish identically (`TauCeti.eq_zero_of_forall_integral_addChar_smul_eq_zero`).
 * If `μ` is a right-invariant probability measure and `χ` is injective, any continuous function
   `f : C(G, ℂ)` with summable Fourier coefficients is the uniform (and pointwise) sum of its
-  Fourier series (`TauCeti.hasSum_addChar_smul_continuousMap`, `TauCeti.hasSum_addChar_mul`).
+  Fourier series (`TauCeti.hasSum_addChar_smul_continuousMap`, `TauCeti.hasSum_addChar_mul`),
+  proved via term-by-term extraction (`AddChar.tsum_eq_integral_tsum_smul`).
 
 ## Main definitions and results
 
-* `TauCeti.tsum_eq_integral_tsum_addChar_smul`: term-by-term extraction of the trivial-character
-  sub-sum of an absolutely summable Banach-space series.
 * `TauCeti.addCharContinuousMap`: the continuous function `x ↦ (χ i x : ℂ)` in `C(G, ℂ)`, with
-  algebraic lemmas `addCharContinuousMap_zero`, `addCharContinuousMap_add`,
-  `addCharContinuousMap_neg`, and `star_addCharContinuousMap`.
+  algebraic lemmas `addCharContinuousMap_zero`, `addCharContinuousMap_add`, and
+  `star_addCharContinuousMap`.
 * `TauCeti.dense_span_range_addCharContinuousMap`: Stone–Weierstrass density of the linear span of
   a point-separating family of continuous characters in `C(G, ℂ)`.
 * `TauCeti.eq_zero_of_forall_integral_addChar_smul_eq_zero`: a continuous function into a complex
@@ -76,49 +70,6 @@ open MeasureTheory ContinuousMap Set Submodule Complex
 open scoped Pointwise
 
 namespace TauCeti
-
-/-! ### Term-by-term extraction -/
-
-/-- **Term-by-term extraction of trivial-character terms.** Let `ψ : ι → AddChar G Circle` be a
-measurable family of characters on `G` with a right-invariant probability measure `μ`, trivial
-precisely on `S`. For an absolutely summable family `c : ι → E` in a complex Banach space `E`,
-integrating `x ↦ ∑' i, (ψ i x : ℂ) • c i` against `μ` recovers `∑' i : S, c i`. -/
-theorem tsum_eq_integral_tsum_addChar_smul {G ι E : Type*} [AddGroup G] [MeasurableSpace G]
-    [MeasurableAdd G] (μ : Measure G) [μ.IsAddRightInvariant] [IsProbabilityMeasure μ]
-    {ψ : ι → AddChar G Circle}
-    (hmeas : ∀ i : ι, AEStronglyMeasurable (fun x : G ↦ (ψ i x : ℂ)) μ)
-    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-    {c : ι → E} (hc : Summable fun i ↦ ‖c i‖) {S : Set ι}
-    (hS : ∀ i : ι, ψ i = 1 ↔ i ∈ S) :
-    ∑' i : S, c i = ∫ x, ∑' i : ι, (ψ i x : ℂ) • c i ∂μ := by
-  classical
-  let T : Set ι := Function.support fun i ↦ ‖c i‖
-  have : Countable T := Set.countable_coe_iff.mpr hc.countable_support
-  have hterm (i : ι) : (∫ x, (ψ i x : ℂ) ∂μ) • c i = S.indicator c i := by
-    rw [(ψ i).integral_eq_ite μ]
-    simp [Set.indicator, hS i]
-  have hsupp_ind : Function.support (S.indicator c) ⊆ T := fun i hi ↦ by
-    have hc_ne : c i ≠ 0 := fun h0 ↦ hi (by simp [Set.indicator, h0])
-    exact norm_ne_zero_iff.mpr hc_ne
-  have hsupp_f (x : G) : Function.support (fun i : ι ↦ (ψ i x : ℂ) • c i) ⊆ T :=
-    fun i hi ↦ norm_ne_zero_iff.mpr fun h0 ↦ hi (by simp [h0])
-  have hint (i : T) : Integrable (fun x : G ↦ (ψ i x : ℂ) • c i) μ :=
-    Integrable.of_bound ((hmeas i).smul_const (c i)) ‖c i‖
-      (Filter.Eventually.of_forall fun x ↦ by rw [norm_smul, Circle.norm_coe, one_mul])
-  have hsum_T : Summable fun i : T ↦ ∫ x, ‖(ψ i x : ℂ) • c i‖ ∂μ := by
-    have hcT : Summable fun i : T ↦ ‖c i‖ := hc.comp_injective Subtype.val_injective
-    simpa [norm_smul, integral_const] using hcT
-  calc ∑' i : S, c i
-      = ∑' i : ι, S.indicator c i := tsum_subtype S c
-    _ = ∑' i : T, S.indicator c i := (tsum_subtype_eq_of_support_subset hsupp_ind).symm
-    _ = ∑' i : T, ∫ x, (ψ i x : ℂ) • c i ∂μ := by
-        simp only [integral_smul_const, hterm]
-    _ = ∫ x, ∑' i : T, (ψ i x : ℂ) • c i ∂μ :=
-        integral_tsum_of_summable_integral_norm hint hsum_T
-    _ = ∫ x, ∑' i : ι, (ψ i x : ℂ) • c i ∂μ := by
-        congr 1
-        funext x
-        exact tsum_subtype_eq_of_support_subset (hsupp_f x)
 
 /-! ### Continuous character maps and Stone–Weierstrass density -/
 
@@ -158,13 +109,6 @@ theorem star_addCharContinuousMap [AddGroup I] (χ : AddChar I (AddChar G Circle
     (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
     star (addCharContinuousMap χ hcont i) = addCharContinuousMap χ hcont (-i) := by
   ext x; simp [← Circle.coe_inv_eq_conj]
-
-/-- Evaluating an additive family of continuous characters at `-i` gives the `star` of the
-character at `i`. -/
-theorem addCharContinuousMap_neg [AddGroup I] (χ : AddChar I (AddChar G Circle))
-    (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
-    addCharContinuousMap χ hcont (-i) = star (addCharContinuousMap χ hcont i) :=
-  (star_addCharContinuousMap χ hcont i).symm
 
 end ContinuousMap
 
@@ -334,31 +278,6 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
   rw [h0] at hLx
   exact norm_eq_zero.mp (Complex.ofReal_eq_zero.mp hLx.symm)
 
-private def integralAddCharCLM [CompactSpace G] [OpensMeasurableSpace G] [IsProbabilityMeasure μ]
-    (ψ : AddChar G Circle) (hψ : Continuous ψ) : C(G, ℂ) →L[ℂ] ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun h ↦ ∫ y, (ψ y : ℂ) * h y ∂μ
-      map_add' := fun h₁ h₂ ↦ by
-        simp only [ContinuousMap.add_apply, mul_add]
-        have hint (h : C(G, ℂ)) : Integrable (fun y : G ↦ (ψ y : ℂ) * h y) μ :=
-          ((continuous_subtypeVal.comp hψ).mul h.continuous).integrable_of_hasCompactSupport
-            (.of_compactSpace _)
-        exact integral_add (hint h₁) (hint h₂)
-      map_smul' := fun c h ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm (ψ _ : ℂ), RingHom.id_apply]
-        exact integral_const_mul c _ }
-    1 fun h ↦ by
-      rw [one_mul]
-      refine (norm_integral_le_of_norm_le_const (C := ‖h‖)
-        (Filter.Eventually.of_forall fun y ↦ ?_)).trans (by simp)
-      rw [norm_mul, Circle.norm_coe, one_mul]
-      exact h.norm_coe_le_norm y
-
-@[simp]
-private theorem integralAddCharCLM_apply [CompactSpace G] [OpensMeasurableSpace G]
-    [IsProbabilityMeasure μ] (ψ : AddChar G Circle) (hψ : Continuous ψ) (h : C(G, ℂ)) :
-    integralAddCharCLM μ ψ hψ h = ∫ y, (ψ y : ℂ) * h y ∂μ := (rfl)
-
 /-- **Uniform Fourier inversion on a compact additive group.** Let `f : C(G, ℂ)` be a continuous
 function on a compact topological additive group `G` with a right-invariant probability measure
 `μ`, and let `χ : AddChar I (AddChar G Circle)` be a separating injective family of continuous
@@ -371,31 +290,33 @@ theorem hasSum_addChar_smul_continuousMap [CompactSpace G] [OpensMeasurableSpace
     (f : C(G, ℂ)) {a : I → ℂ} (ha : Summable a)
     (hcoef : ∀ i : I, a i = ∫ y, (χ i y : ℂ) * f y ∂μ) :
     HasSum (fun i : I ↦ a i • addCharContinuousMap χ hcont (-i)) f := by
-  classical
   have hsum_C : Summable fun i : I ↦ a i • addCharContinuousMap χ hcont (-i) :=
     Summable.of_norm <| ha.norm.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ by
       rw [norm_smul]
       exact mul_le_of_le_one_right (norm_nonneg _) ((norm_le _ zero_le_one).mpr fun x ↦ by simp)
   set g : C(G, ℂ) := ∑' i : I, a i • addCharContinuousMap χ hcont (-i)
   have hcoeff_eq (k : I) : ∫ y, (χ k y : ℂ) * (g y - f y) ∂μ = 0 := by
-    let T := integralAddCharCLM μ (χ k) (hcont k)
-    have hTg : HasSum (fun i : I ↦ T (a i • addCharContinuousMap χ hcont (-i))) (T g) :=
-      hsum_C.hasSum.map T T.continuous
-    have hterm (i : I) :
-        T (a i • addCharContinuousMap χ hcont (-i)) = if i = k then a k else 0 := by
-      have hmul : ∫ y, (χ k y : ℂ) * (χ (-i) y : ℂ) ∂μ = ∫ y, (χ (k - i) y : ℂ) ∂μ := by
-        congr 1; funext y
-        rw [sub_eq_add_neg, AddChar.map_add_eq_mul, _root_.mul_apply, Circle.coe_mul]
-      have hT : T (a i • addCharContinuousMap χ hcont (-i)) =
-          a i * ∫ y, (χ k y : ℂ) * (χ (-i) y : ℂ) ∂μ := by
-        simp [T, smul_eq_mul]
-      rw [hT, hmul, AddChar.integral_eq_ite_of_injective μ hinj (k - i)]
-      by_cases h : i = k
-      · simp [h]
-      · simp [h, sub_eq_zero, Ne.symm h]
-    have hTg_eq : T g = a k := by rw [← hTg.tsum_eq]; simp [hterm]
-    have hsub : T (g - f) = 0 := by rw [map_sub, hTg_eq, sub_eq_zero]; exact hcoef k
-    exact hsub
+    have hgy (y : G) : (χ k y : ℂ) * g y = ∑' i : I, (χ (k - i) y : ℂ) • a i := by
+      have hg_eval : g y = ∑' i : I, a i * (χ (-i) y : ℂ) := by
+        simpa [ContinuousMap.evalCLM_apply, smul_eq_mul] using
+          (hsum_C.hasSum.map (ContinuousMap.evalCLM ℂ y)
+            (ContinuousMap.evalCLM ℂ y).continuous).tsum_eq.symm
+      rw [hg_eval, ← tsum_mul_left]
+      refine tsum_congr fun i ↦ ?_
+      rw [smul_eq_mul, sub_eq_add_neg, AddChar.map_add_eq_mul, _root_.mul_apply, Circle.coe_mul]
+      ring
+    have hS (i : I) : χ (k - i) = 1 ↔ i ∈ ({k} : Set I) := by
+      rw [mem_singleton_iff, ← AddChar.map_zero_eq_one (ψ := χ), hinj.eq_iff, sub_eq_zero, eq_comm]
+    have hmeas (i : I) : AEStronglyMeasurable (fun y : G ↦ (χ (k - i) y : ℂ)) μ :=
+      (continuous_subtypeVal.comp (hcont (k - i))).aestronglyMeasurable
+    have hga : a k = ∫ y, (χ k y : ℂ) * g y ∂μ := by
+      simpa only [hgy, tsum_singleton] using
+        AddChar.tsum_eq_integral_tsum_smul μ hmeas ha.norm hS
+    have hint (h : C(G, ℂ)) : Integrable (fun y : G ↦ (χ k y : ℂ) * h y) μ :=
+      ((continuous_subtypeVal.comp (hcont k)).mul h.continuous).integrable_of_hasCompactSupport
+        (.of_compactSpace _)
+    simp_rw [mul_sub]
+    rw [integral_sub (hint g) (hint f), ← hga, ← hcoef k, sub_self]
   have hgf : (fun y : G ↦ g y - f y) = 0 :=
     eq_zero_of_forall_integral_addChar_smul_eq_zero μ χ hcont hsep (g.continuous.sub f.continuous)
       fun k _ ↦ by simpa only [smul_eq_mul] using hcoeff_eq k
