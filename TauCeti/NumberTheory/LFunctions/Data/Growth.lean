@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Data.Comparison
 public import TauCeti.NumberTheory.LSeries.CoefficientGrowth
+import TauCeti.NumberTheory.LSeries.Continuity
 
 /-!
 # Average coefficient growth of analytic L-function cards
@@ -17,7 +18,9 @@ not cancellation of coefficient sums or a pointwise Ramanujan bound. It is
 independent of the coefficient at zero and is equivalent to the abscissa of
 absolute convergence being at most one. Thus it supplies absolute convergence
 on the half-plane used by `HasDirichletAgreement`, without imposing any
-continuation or functional equation.
+continuation or functional equation. With `LSeriesSummable.norm_LSeries_le`, it also gives
+`HasAverageCoefficientGrowth.isBounded_LSeries` on each closed half-plane `Re s ≥ 1 + δ`
+with `δ > 0`.
 
 Duality and `EqOffZero` preserve this predicate. Uniformly bounded positive-index
 coefficients provide a sufficient criterion, as for zeta and Dirichlet characters.
@@ -54,6 +57,17 @@ theorem HasAverageCoefficientGrowth.LSeriesSummable (h : d.HasAverageCoefficient
     {s : ℂ} (hs : 1 < s.re) : LSeriesSummable d.coeff s :=
   LSeriesSummable_of_abscissaOfAbsConv_lt_re
     ((hasAverageCoefficientGrowth_iff_abscissaOfAbsConv_le.mp h).trans_lt (by exact_mod_cast hs))
+
+/-- Under average coefficient growth, the image of the closed half-plane `σ ≤ Re s` under
+the L-series is bounded for every real `σ > 1`. -/
+theorem HasAverageCoefficientGrowth.isBounded_LSeries (h : d.HasAverageCoefficientGrowth)
+    {σ : ℝ} (hσ : 1 < σ) :
+    Bornology.IsBounded (LSeries d.coeff '' {s : ℂ | σ ≤ s.re}) := by
+  have hsum : _root_.LSeriesSummable d.coeff (σ : ℂ) :=
+    h.LSeriesSummable (by simpa only [Complex.ofReal_re] using hσ)
+  refine isBounded_iff_forall_norm_le.mpr ⟨∑' k, ‖LSeries.term d.coeff (σ : ℂ) k‖, ?_⟩
+  rintro _ ⟨s, hs, rfl⟩
+  exact hsum.norm_LSeries_le (by simpa only [Complex.ofReal_re, Set.mem_ofPred_eq] using hs)
 
 /-- Coefficient growth is unchanged by conjugating the card. -/
 theorem HasAverageCoefficientGrowth.dual (h : d.HasAverageCoefficientGrowth) :
