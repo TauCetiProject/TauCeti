@@ -129,16 +129,6 @@ theorem permutationGL_swap_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] {
     permutationGL (k := k) (Equiv.swap a b) * permutationGL (k := k) (Equiv.swap a b) = 1 := by
   rw [← map_mul, Equiv.swap_mul_self, map_one]
 
-/-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
-@[simp]
-theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
-    permutationGL (k := k) σ * diagGL t * (permutationGL (k := k) σ)⁻¹ =
-      diagGL (fun i ↦ t (σ⁻¹ i)) := by
-  rw [mul_diagGL_of_coe_eq_permMatrix
-    (g := permutationGL (k := k) σ) (π := σ⁻¹) (permutationGL_coe σ),
-    mul_inv_cancel_right]
-  congr
-
 /-- Moving a permutation matrix past a diagonal one relabels the diagonal entries. -/
 theorem diagGL_mul_permutationGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι)
     (t : ι → kˣ) :
@@ -154,6 +144,13 @@ theorem permutationGL_mul_diagGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ 
     (d : ι → kˣ) :
     permutationGL (k := k) σ * diagGL d = diagGL (fun i ↦ d (σ⁻¹ i)) * permutationGL (k := k) σ :=
   mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ) d
+
+/-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
+@[simp]
+theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n → kˣ) :
+    permutationGL (k := k) σ * diagGL t * (permutationGL (k := k) σ)⁻¹ =
+      diagGL (fun i ↦ t (σ⁻¹ i)) := by
+  rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
 
 /-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and
 permutation factors of `diagGL d * permutationGL σ` are determined by the product. -/
@@ -412,10 +409,6 @@ private theorem diagonalNormalizerPermFun_mul
   let τ := diagonalNormalizerPermFun h
   let d := diagonalNormalizerDiag g
   let e := diagonalNormalizerDiag h
-  have hmove : permutationGL (k := k) σ * diagGL e =
-      diagGL (fun i ↦ e (σ⁻¹ i)) * permutationGL (k := k) σ :=
-    mul_diagGL_of_coe_eq_permMatrix (permutationGL (k := k) σ) σ⁻¹
-      (permutationGL_coe σ) e
   have hfactor : ((g * h :
       Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k))) : GL (Fin n) k) =
       diagGL (fun i ↦ d i * e (σ⁻¹ i)) * permutationGL (k := k) (σ * τ) := by
@@ -425,7 +418,7 @@ private theorem diagonalNormalizerPermFun_mul
     -- Name the four factors before moving the middle diagonal past the permutation matrix.
     change (diagGL d * permutationGL (k := k) σ) *
       (diagGL e * permutationGL (k := k) τ) = _
-    rw [mul_assoc, ← mul_assoc (permutationGL (k := k) σ), hmove]
+    rw [mul_assoc, ← mul_assoc (permutationGL (k := k) σ), permutationGL_mul_diagGL σ e]
     have hdiag : diagGL (fun i ↦ d i * e (σ⁻¹ i)) =
         diagGL d * diagGL (fun i ↦ e (σ⁻¹ i)) := by
       rw [← map_mul]
