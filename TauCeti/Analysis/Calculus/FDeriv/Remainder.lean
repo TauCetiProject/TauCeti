@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Compactness.Normed
 
@@ -52,7 +55,10 @@ Strict differentiability of `f : E × F → G` at a single point `(c₀, z₀)` 
 bound in the second variable, uniform in the first, with any constant exceeding the norm of the
 partial derivative in the second variable
 (`HasStrictFDerivAt.exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt`). When that
-partial derivative vanishes the constant can be taken arbitrarily small, which is how the
+partial derivative vanishes the constant can be taken arbitrarily small. In particular, for a
+`C^n` family `V c` with `C^n` base points `x c`, the remainders `z ↦ V c (x c + z) - A z` against
+the derivative `A` of `V c₀` at `x c₀` are `ε`-Lipschitz on one neighbourhood of `0` for all `c`
+near `c₀` (`ContDiffAt.exists_mem_nhds_eventually_lipschitzOnWith_comp_add_sub`). This is how the
 nonlinear remainders of a family of vector fields at a family of zeros are made uniformly small.
 -/
 
@@ -315,3 +321,41 @@ theorem HasStrictFDerivAt.exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_n
     _ = K * ‖z - z'‖ := by ring
 
 end PartialLipschitz
+
+section RemainderFamily
+
+open scoped NNReal
+
+variable {𝕜 Λ E F : Type*} [RCLike 𝕜] [NormedAddCommGroup Λ] [NormedSpace 𝕜 Λ]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : Λ → E → F} {A : E →L[𝕜] F} {x : Λ → E} {c₀ : Λ} {x₀ : E} {n : WithTop ℕ∞}
+
+/-- **The remainders of a smooth family at a moving base point.** If `(c, z) ↦ V c z` is `C^n`,
+`n ≠ 0`, at `(c₀, x₀)`, the base point `x` is `C^n` at `c₀` with `x c₀ = x₀`, and `V c₀` has
+derivative `A` at `x₀`, then the remainder `(c, z) ↦ V c (x c + z) - A z` is `C^n` at `(c₀, 0)`.
+Its partial derivative in `z` vanishes there
+(`HasFDerivAt.hasFDerivAt_comp_add_sub_zero`), so for every `ε > 0` the remainders of `V c` at
+`x c` are `ε`-Lipschitz on one neighbourhood of `0` for all `c` near `c₀`
+(`HasStrictFDerivAt.exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt`). -/
+theorem ContDiffAt.exists_mem_nhds_eventually_lipschitzOnWith_comp_add_sub
+    (hV : ContDiffAt 𝕜 n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hn : n ≠ 0)
+    (hA : HasFDerivAt (V c₀) A x₀) (hxc₀ : x c₀ = x₀) (hx : ContDiffAt 𝕜 n x c₀) :
+    ContDiffAt 𝕜 n (fun p : Λ × E ↦ V p.1 (x p.1 + p.2) - A p.2) (c₀, 0) ∧
+      ∀ ε : ℝ≥0, 0 < ε → ∃ t ∈ 𝓝 (0 : E),
+        ∀ᶠ c in 𝓝 c₀, LipschitzOnWith ε (fun z ↦ V c (x c + z) - A z) t := by
+  set G : Λ × E → F := fun p ↦ V p.1 (x p.1 + p.2) - A p.2
+  have hV' : ContDiffAt 𝕜 n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x c₀ + 0) := by
+    rwa [add_zero, hxc₀]
+  have hG : ContDiffAt 𝕜 n G (c₀, 0) :=
+    (hV'.comp (c₀, 0) (contDiffAt_fst.prodMk ((hx.comp _ contDiffAt_fst).add contDiffAt_snd))).sub
+      (A.contDiff.contDiffAt.comp _ contDiffAt_snd)
+  have hG0 : HasFDerivAt (fun z ↦ G (c₀, z)) (0 : E →L[𝕜] F) 0 := by
+    simpa only [G, hxc₀] using hA.hasFDerivAt_comp_add_sub_zero
+  -- The partial derivative of `G` in `z` at `(c₀, 0)` is the derivative of `G (c₀, ·)`, zero.
+  have hDinr : fderiv 𝕜 G (c₀, 0) ∘L .inr 𝕜 Λ E = 0 :=
+    (((hG.differentiableAt hn).hasFDerivAt).comp (0 : E) (hasFDerivAt_prodMk_right c₀ 0)).unique
+      hG0
+  exact ⟨hG, fun ε hε ↦ (hG.hasStrictFDerivAt_fderiv hn
+    ).exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt ε (by simpa [hDinr] using hε)⟩
+
+end RemainderFamily

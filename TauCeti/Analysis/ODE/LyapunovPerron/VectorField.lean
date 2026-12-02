@@ -58,8 +58,9 @@ function theorem (`ContDiffAt.exists_contDiffAt_zero_continuation`) follows the 
 zero `x c` of `V c` near `x₀`, a `C^n` function of `c`. The remainders
 `z ↦ V c (x c + z) - A z` are read against the fixed dichotomy of `A`. Their partial derivative in
 `z` vanishes at `(c₀, 0)`, so strict differentiability in `(c, z)` makes them `ε`-Lipschitz on
-one ball of confinement for all `c` near `c₀`; on a compact neighbourhood they are jointly
-uniformly `C^n`. The parametric cut-off graph maps
+one ball of confinement for all `c` near `c₀`
+(`ContDiffAt.exists_mem_nhds_eventually_lipschitzOnWith_comp_add_sub`); on a compact
+neighbourhood they are jointly uniformly `C^n`. The parametric cut-off graph maps
 (`ContinuousLinearMap.contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn`) then describe the
 local stable and unstable sets of `V c` at `x c` for all `c` near `c₀` at once, by graphs that are
 jointly `C^n` in the point and the parameter. The linearization of `V c` at `x c` need not be `A`
@@ -533,35 +534,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
   {V : Λ → E → E} {c₀ : Λ} {x₀ : E} {n : ℕ} {A : E →L[ℝ] E} {K α : ℝ≥0}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ Λ] in
-/-- **The remainders of a smooth family at a moving zero.** If `(c, z) ↦ V c z` is `C^n` at
-`(c₀, x₀)`, `x` is `C^n` at `c₀` with `x c₀ = x₀`, and `V c₀` has derivative `A` at `x₀`, then the
-remainder `(c, z) ↦ V c (x c + z) - A z` is `C^n` at `(c₀, 0)`, and its partial derivative in `z`
-vanishes there. So for every `ε > 0` the remainders of `V c` at `x c` are `ε`-Lipschitz on one
-neighbourhood of `0` for all `c` near `c₀`. -/
-private theorem remainder_vectorFieldFamily (hn : 1 ≤ n)
-    (hV : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hA : HasFDerivAt (V c₀) A x₀)
-    {x : Λ → E} (hxc₀ : x c₀ = x₀) (hxn : ContDiffAt ℝ n x c₀) :
-    ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 (x p.1 + p.2) - A p.2) (c₀, 0) ∧
-      HasFDerivAt (fun z ↦ V c₀ (x c₀ + z) - A z) (0 : E →L[ℝ] E) 0 ∧
-      ∀ ε : ℝ≥0, 0 < ε → ∃ t ∈ 𝓝 (0 : E),
-        ∀ᶠ c in 𝓝 c₀, LipschitzOnWith ε (fun z ↦ V c (x c + z) - A z) t := by
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  set G : Λ × E → E := fun p ↦ V p.1 (x p.1 + p.2) - A p.2
-  have hV' : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x c₀ + 0) := by
-    rwa [add_zero, hxc₀]
-  have hG : ContDiffAt ℝ n G (c₀, 0) :=
-    (hV'.comp (c₀, 0) (contDiffAt_fst.prodMk ((hxn.comp _ contDiffAt_fst).add contDiffAt_snd))).sub
-      (A.contDiff.contDiffAt.comp _ contDiffAt_snd)
-  have hG0 : HasFDerivAt (fun z ↦ G (c₀, z)) (0 : E →L[ℝ] E) 0 := by
-    simpa only [G, hxc₀] using hA.hasFDerivAt_comp_add_sub_zero
-  -- The partial derivative of `G` in `z` at `(c₀, 0)` is the derivative of `G (c₀, ·)`, zero.
-  have hDinr : fderiv ℝ G (c₀, 0) ∘L .inr ℝ Λ E = 0 :=
-    (((hG.differentiableAt hn0).hasFDerivAt).comp (0 : E) (hasFDerivAt_prodMk_right c₀ 0)).unique
-      hG0
-  exact ⟨hG, hG0, fun ε hε ↦ (hG.hasStrictFDerivAt_fderiv hn0
-    ).exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_nnNorm_lt ε (by simpa [hDinr] using hε)⟩
-
 /-- **Remainder data for a smooth family at a hyperbolic zero.** Let `(c, z) ↦ V c z` be `C^n`,
 `n ≥ 1`, at `(c₀, x₀)`, where `V c₀` vanishes with derivative `A`, and let `A` have an exponential
 dichotomy with commuting projection `P`. Then `A` is invertible, so
@@ -598,7 +570,10 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
   obtain ⟨x, hxc₀, hxn, hzero, huniq⟩ := hV.exists_contDiffAt_zero_continuation hn0 hx₀ hA
     ((A.isInvertible_iff_injective_of_finrank_eq rfl).2
       (A.injective_of_exponential_bounds (by exact_mod_cast hα) hAP hs hu))
-  obtain ⟨hG, hG0, hGlip⟩ := remainder_vectorFieldFamily hn hV hA hxc₀ hxn
+  obtain ⟨hG, hGlip⟩ :=
+    hV.exists_mem_nhds_eventually_lipschitzOnWith_comp_add_sub hn0 hA hxc₀ hxn
+  have hG0 : HasFDerivAt (fun z ↦ V c₀ (x c₀ + z) - A z) (0 : E →L[ℝ] E) 0 := by
+    simpa only [hxc₀] using hA.hasFDerivAt_comp_add_sub_zero
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_two_mul_mul_lt (K := K) hα
   obtain ⟨t, ht, hlip⟩ := hGlip ε hε
   -- One radius `r` serves the Lipschitz bound, the uniform regularity, the implicit function and
