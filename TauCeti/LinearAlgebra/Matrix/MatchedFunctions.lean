@@ -110,7 +110,7 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
   have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (u, (1 : GL a O)))
   have hdet : (g * fromBlocksGL (u, (1 : GL a O))).val.det = g.val.det * u.val.det := by
     simp only [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, mul_one]
-  rw [GeneralLinearGroup.toRows₂_coe_inv_mul_fromBlocksGL,
+  rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
     GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
   simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
     h.apply_toRows₂_inv_eq g] using h'.symm
@@ -118,50 +118,65 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
 variable (O χ Ψ) in
 /-- The candidate row partner evaluates the determinant-weighted column datum at a completion
 of the given row frame, and is zero if there is no integral completion. The support and
-change-of-basis laws in `areMatrixPartners_matchOf` make it a partner. -/
-noncomputable def matchOf : Matrix a (b ⊕ a) A → C :=
+change-of-basis laws in `areMatrixPartners_matrixRowPartner` make it a partner. -/
+noncomputable def matrixRowPartner : Matrix a (b ⊕ a) A → C :=
   Function.extend (fun g : GL (b ⊕ a) O ↦ g⁻¹.val.toRows₂.map Subtype.val)
     (fun g ↦ χ g.val.det * Ψ (g.val.toCols₁.map Subtype.val)) 0
 
-/-- Under the support and determinant covariance conditions, `matchOf` is a row partner. -/
-theorem areMatrixPartners_matchOf
+/-- The row partner vanishes at matrices with no integral invertible completion. -/
+theorem matrixRowPartner_eq_zero (x : Matrix a (b ⊕ a) A)
+    (hx : ¬ ∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂.map Subtype.val = x) :
+    O.matrixRowPartner χ Ψ x = 0 := by
+  unfold matrixRowPartner
+  exact Function.extend_apply' _ _ _ hx
+
+/-- Determinant covariance makes the candidate row value independent of its completion. -/
+@[simp]
+theorem matrixRowPartner_apply_toRows₂_inv
+    (hequiv : ∀ (g : GL (b ⊕ a) O) (u : GL b O),
+      χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
+        Ψ (g.val.toCols₁.map Subtype.val)) (g : GL (b ⊕ a) O) :
+    O.matrixRowPartner χ Ψ (g⁻¹.val.toRows₂.map Subtype.val) =
+      χ g.val.det * Ψ (g.val.toCols₁.map Subtype.val) := by
+  unfold matrixRowPartner
+  apply Function.FactorsThrough.extend_apply
+  intro g k h
+  have hr : g⁻¹.val.toRows₂ = k⁻¹.val.toRows₂ := Matrix.map_injective O.subtype_injective h
+  let t := g⁻¹ * k
+  have ht : g * t = k := mul_inv_cancel_left g k
+  have hrow : t.val.toRows₂ = (1 : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂ :=
+    (g.toRows₂_coe_inv_eq_iff k).mp hr
+  have h₂₁ : t.val.toBlocks₂₁ = 0 := by
+    ext i j
+    simpa [toBlocks₂₁] using congrFun (congrFun hrow i) (Sum.inl j)
+  have h₂₂ : t.val.toBlocks₂₂ = 1 := by
+    ext i j
+    simpa [toBlocks₂₂, Matrix.one_apply] using congrFun (congrFun hrow i) (Sum.inr j)
+  let u := t.toBlocks₁₁GL h₂₁ h₂₂
+  have hblock : t.val = fromBlocks u.val t.val.toBlocks₁₂ 0 1 := by
+    rw [← h₂₁, ← h₂₂, GeneralLinearGroup.coe_toBlocks₁₁GL, fromBlocks_toBlocks]
+  have hcol : k.val.toCols₁ = g.val.toCols₁ * u.val := by
+    rw [← ht, Units.val_mul, hblock, ← fromCols_toCols g.val, fromCols_mul_fromBlocks]
+    simp
+  have hdet : k.val.det = g.val.det * u.val.det := by
+    rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
+  simp only [hcol, hdet, map_mul, mul_assoc, hequiv]
+
+/-- Frame support and determinant covariance make the candidate row datum a partner. -/
+theorem areMatrixPartners_matrixRowPartner
     (hΨ : ∀ y, Ψ y ≠ 0 → ∃ g : GL (b ⊕ a) O, g.val.toCols₁.map Subtype.val = y)
     (hequiv : ∀ (g : GL (b ⊕ a) O) (u : GL b O),
       χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
         Ψ (g.val.toCols₁.map Subtype.val)) :
-    O.AreMatrixPartners χ (O.matchOf χ Ψ) Ψ := by
-  let row (g : GL (b ⊕ a) O) := g⁻¹.val.toRows₂.map Subtype.val
-  let value (g : GL (b ⊕ a) O) := χ g.val.det * Ψ (g.val.toCols₁.map Subtype.val)
-  change O.AreMatrixPartners χ (Function.extend row value 0) Ψ
-  refine ⟨fun x hx ↦ ?_, hΨ, fun g ↦ ?_⟩
-  · by_contra hn
-    exact hx (Function.extend_apply' _ _ _ hn)
-  · apply Function.FactorsThrough.extend_apply
-    intro g k h
-    have hr : g⁻¹.val.toRows₂ = k⁻¹.val.toRows₂ := Matrix.map_injective O.subtype_injective h
-    let t := g⁻¹ * k
-    have ht : g * t = k := mul_inv_cancel_left g k
-    have hrow : t.val.toRows₂ = (1 : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂ :=
-      (g.toRows₂_coe_inv_eq_iff k).mp hr
-    have h₂₁ : t.val.toBlocks₂₁ = 0 := by
-      ext i j
-      simpa [toBlocks₂₁] using congrFun (congrFun hrow i) (Sum.inl j)
-    have h₂₂ : t.val.toBlocks₂₂ = 1 := by
-      ext i j
-      simpa [toBlocks₂₂, Matrix.one_apply] using congrFun (congrFun hrow i) (Sum.inr j)
-    let u := t.toBlocks₁₁GL h₂₁ h₂₂
-    have hblock : t.val = fromBlocks u.val t.val.toBlocks₁₂ 0 1 := by
-      rw [← h₂₁, ← h₂₂, GeneralLinearGroup.coe_toBlocks₁₁GL, fromBlocks_toBlocks]
-    have hcol : k.val.toCols₁ = g.val.toCols₁ * u.val := by
-      rw [← ht, Units.val_mul, hblock, ← fromCols_toCols g.val, fromCols_mul_fromBlocks]
-      simp
-    have hdet : k.val.det = g.val.det * u.val.det := by
-      rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
-    simp only [value, hcol, hdet, map_mul, mul_assoc, hequiv]
+    O.AreMatrixPartners χ (O.matrixRowPartner χ Ψ) Ψ := by
+  refine ⟨fun x hx ↦ ?_, hΨ, fun g ↦ matrixRowPartner_apply_toRows₂_inv hequiv g⟩
+  by_contra hn
+  exact hx (matrixRowPartner_eq_zero x hn)
 
-/-- Any row partner is equal to the one constructed by `matchOf`. -/
-theorem AreMatrixPartners.eq_matchOf (h : O.AreMatrixPartners χ Φ Ψ) : Φ = O.matchOf χ Ψ :=
-  h.row_eq (areMatrixPartners_matchOf h.col_support h.col_mul_right)
+/-- Any row partner is equal to the one constructed by `matrixRowPartner`. -/
+theorem AreMatrixPartners.eq_matrixRowPartner (h : O.AreMatrixPartners χ Φ Ψ) :
+    Φ = O.matrixRowPartner χ Ψ :=
+  h.row_eq (areMatrixPartners_matrixRowPartner h.col_support h.col_mul_right)
 
 /-- A column datum has a unique row partner exactly when it has frame support and transforms
 by the inverse determinant character under changes of basis on frames. -/
@@ -172,7 +187,8 @@ theorem existsUnique_areMatrixPartners_iff :
         χ u.val.det * Ψ ((g.val.toCols₁ * u.val).map Subtype.val) =
           Ψ (g.val.toCols₁.map Subtype.val) := by
   refine ⟨fun ⟨_, h, _⟩ ↦ ⟨h.col_support, h.col_mul_right⟩, fun ⟨hs, he⟩ ↦ ?_⟩
-  exact ⟨O.matchOf χ Ψ, areMatrixPartners_matchOf hs he, fun _ h ↦ h.eq_matchOf⟩
+  exact ⟨O.matrixRowPartner χ Ψ, areMatrixPartners_matrixRowPartner hs he,
+    fun _ h ↦ h.eq_matrixRowPartner⟩
 
 /-- Translating the column frame by the inverse of `k` corresponds to right translation on
 row frames, with the row function multiplied by the character of `det k`. -/
@@ -182,14 +198,11 @@ theorem AreMatrixPartners.translate (h : O.AreMatrixPartners χ Φ Ψ) (k : GL (
   have hrow (g l : GL (b ⊕ a) O) :
       (g * l)⁻¹.val.toRows₂.map Subtype.val =
         l⁻¹.val.toRows₂.map Subtype.val * g⁻¹.val.map Subtype.val := by
-    simp only [← coe_subtype, GeneralLinearGroup.toRows₂_coe_inv_mul, Matrix.map_mul]
+    simp only [← coe_subtype, GeneralLinearGroup.toRows₂_coe_mul_inv_rev, Matrix.map_mul]
   have hcol (g l : GL (b ⊕ a) O) :
       (g * l).val.toCols₁.map Subtype.val =
         g.val.map Subtype.val * l.val.toCols₁.map Subtype.val := by
-    have hc : (g * l).val.toCols₁ = g.val * l.val.toCols₁ := by
-      change (g.val * l.val).submatrix id Sum.inl = g.val * l.val.submatrix id Sum.inl
-      rw [submatrix_mul _ _ id id Sum.inl Function.bijective_id, submatrix_id_id]
-    simp only [← coe_subtype, hc, Matrix.map_mul]
+    simp only [← coe_subtype, Units.val_mul, Matrix.toCols₁_mul, Matrix.map_mul]
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, fun g ↦ ?_⟩
   · obtain ⟨g, hg⟩ := h.row_support (x * k.val.map Subtype.val) fun hz ↦ hx (by simp [hz])
     refine ⟨k * g, ?_⟩
