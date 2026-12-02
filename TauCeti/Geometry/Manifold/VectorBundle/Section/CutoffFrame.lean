@@ -96,6 +96,11 @@ coefficients and fibre norms are comparable. Over the compact support of `ρ`, t
 (`Bundle.Trivialization.exists_eLpNorm_cutoffFrameCoeff_le`). Conversely, on a compact manifold
 the `Lᵖ(μ)` norm of the fibre norm of a section is bounded by those of finitely many of its cut-off
 frame coefficients (`TauCeti.exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff`).
+
+For a real bundle of finite rank, cutting off a frame `t⁻¹ bᵢ` and its dual frame `bᵢ* ∘ t` by the
+same bump function `ψ`, equal to `1` near a point `x₀`, gives finitely many smooth sections `eᵢ` of
+`V` and `σᵢ` of its dual with `∑ᵢ σᵢ(x)(v) eᵢ(x) = ψ(x)² v` everywhere
+(`TauCeti.exists_sum_dual_apply_smul_eq_smul`).
 -/
 
 public section
@@ -845,5 +850,67 @@ theorem exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff [T2Space M]
           Real.eNorm_of_nonneg (B i l).coe_nonneg, ENNReal.ofReal_coe_nnreal]
 
 end FiberNorm
+
+section DualFrame
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+
+/-- **Cut-off frames with their dual frames.** Near every point `x₀` there are finitely many smooth
+sections `eᵢ` of `V` and `σᵢ` of its dual with `∑ᵢ σᵢ(x)(v) eᵢ(x) = χ(x) v` everywhere, for a smooth
+function `χ` equal to `1` on a neighbourhood of `x₀`: cut off a frame of a trivialization at `x₀`
+and its dual frame by the same bump function `ψ`, so that `χ = ψ²`. -/
+theorem exists_sum_dual_apply_smul_eq_smul (x₀ : M) :
+    ∃ (N : Set M) (χ : C^∞⟮I, M; ℝ⟯)
+      (σ : Fin (Module.finrank ℝ F) → Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯)
+      (e : Fin (Module.finrank ℝ F) → Cₛ^∞⟮I; F, V⟯),
+      IsOpen N ∧ x₀ ∈ N ∧ (∀ x ∈ N, χ x = 1) ∧ ∀ x (v : V x), ∑ i, σ i x v • e i x = χ x • v := by
+  let t := trivializationAt F V x₀
+  let b := Module.finBasis ℝ F
+  -- A bump function equal to `1` near `x₀` and supported in the base set of `t`.
+  obtain ⟨φ, hφ⟩ := (SmoothBumpFunction.nhds_basis_support (I := I)
+    (t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x₀))).ex_mem
+  let ψ : C^∞⟮I, M; ℝ⟯ := ⟨φ, φ.contMDiff⟩
+  have hψ : tsupport ψ ⊆ t.baseSet := hφ
+  let t' := trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] Trivial M ℝ x) x₀
+  have hψ' : tsupport ψ ⊆ t'.baseSet := by
+    simpa [t', hom_trivializationAt_baseSet] using hψ
+  obtain ⟨N, hN, hNo, hx₀⟩ := eventually_nhds_iff.1 φ.eventuallyEq_one
+  refine ⟨N, ⟨fun x ↦ ψ x * ψ x, ψ.contMDiff.mul ψ.contMDiff⟩,
+    fun i ↦ t'.cutoffFrameSection ψ hψ' (b.coord i).toContinuousLinearMap,
+    fun i ↦ t.cutoffFrameSection ψ hψ (b i), hNo, hx₀, fun x hx ↦ ?_, fun x v ↦ ?_⟩
+  · have h1 : ψ x = 1 := hN x hx
+    simp [h1]
+  by_cases hx : x ∈ t.baseSet
+  · -- The dual frame reads `v` through `t`: `σᵢ(x)(v) = ψ(x) bᵢ*(t v)`.
+    have hσ : ∀ i, (t'.cutoffFrameSection ψ hψ' (b.coord i).toContinuousLinearMap) x v =
+        ψ x * b.coord i (t.continuousLinearMapAt ℝ x v) := by
+      intro i
+      have hx' : x ∈ t'.baseSet := by simpa [t', hom_trivializationAt_baseSet] using hx
+      rw [Bundle.Trivialization.cutoffFrameSection_apply,
+        ← Trivialization.symmL_apply (R := ℝ) t' hx']
+      simp only [t', hom_trivializationAt, Bundle.Trivialization.continuousLinearMap_symmL]
+      simp [t]
+    simp only [Bundle.Trivialization.cutoffFrameSection_apply] at hσ ⊢
+    simp only [hσ, smul_smul, ContMDiffMap.coeFn_mk]
+    calc ∑ i, (ψ x * b.coord i (t.continuousLinearMapAt ℝ x v) * ψ x) • t.symm x (b i)
+        = (ψ x * ψ x) • t.symmL ℝ x
+            (∑ i, b.repr (t.continuousLinearMapAt ℝ x v) i • b i) := by
+          rw [map_sum, Finset.smul_sum]
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [map_smul, Trivialization.symmL_apply (R := ℝ) t hx, smul_smul,
+            Module.Basis.coord_apply]
+          ring_nf
+      _ = (ψ x * ψ x) • v := by
+          rw [b.sum_repr, Trivialization.symmL_continuousLinearMapAt (R := ℝ) t hx]
+  · have hψx : ψ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψ h)
+    simp [hψx]
+
+end DualFrame
 
 end TauCeti

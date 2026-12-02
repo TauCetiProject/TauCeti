@@ -111,6 +111,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   function `g` on `Y`.
 * `TauCeti.BundleDistribution.pullback_sum`: the pullback of a finite sum is the sum of the
   pullbacks.
+* `TauCeti.BundleDistribution.pullback_congr`: pullbacks of equal scalar distributions are equal,
+  whatever the proofs of the wave front condition.
 
 ## References
 
@@ -539,6 +541,15 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem ofReal_smul_eq_smul {Ω : Opens E} (r : ℝ) (S : 𝓓'(Ω, ℂ)) : (r : ℂ) • S = r • S :=
   Complex.coe_smul r S
 
+/-- Pullbacks of equal scalar distributions are equal, whatever the proofs of the wave front
+condition. -/
+theorem pullback_congr {S : BundleDistribution J Y ℝ (Trivial Y ℝ)} (hST : S = T)
+    (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    S.pullback f hS = T.pullback f hT := by
+  subst hST
+  rfl
+
 /-- The pullback is additive. -/
 theorem pullback_add {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
@@ -630,12 +641,9 @@ theorem pullback_sum {ι : Type*} (s : Finset ι) {T : ι → BundleDistribution
     -- The sum over `s` satisfies the wave front condition, since its wave front set lies in the
     -- union of those of its terms.
     have hs : ∀ p ∈ BundleTest.waveFrontSet J (∑ i ∈ s, T i), ∀ x, f x = p.proj →
-        p.snd ∘L mfderiv I J f x ≠ 0 := by
-      intro p hp x hx hzero
-      obtain ⟨hp0, hps⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-      refine hps (BundleTest.IsMicrolocallySmoothAt.sum s fun i _ ↦ ?_)
-      by_contra hi
-      exact hT i p (BundleTest.mem_waveFrontSet_iff.2 ⟨hp0, hi⟩) x hx hzero
+        p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦ by
+      obtain ⟨i, -, hi⟩ := mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s T hp)
+      exact hT i p hi
     rw [pullback_add (hT a) hs, ih hs]
 
 /-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`

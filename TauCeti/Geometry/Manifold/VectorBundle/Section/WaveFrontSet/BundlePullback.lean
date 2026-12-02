@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.HomMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 
 /-!
@@ -56,7 +54,8 @@ is `1`, the pullback is the sum of the scalar pullbacks `f^* ⟨T, σᵢ⟩` mul
 expression, applied to a scalar test `g` tensored with `f^* τ` for a smooth dual section `τ`, is
 `f^* ⟨T, τ⟩ ((χ ∘ f) g)`: the scalar pullback commutes with multiplication by smooth functions
 (`TauCeti.BundleDistribution.pullback_smulLeftDualCLM`) and with finite sums
-(`TauCeti.BundleDistribution.pullback_sum`), and `∑ᵢ ⟨τ, eᵢ⟩ σᵢ = χ τ`. Since every test of `f*V`
+(`TauCeti.BundleDistribution.pullback_sum`), and `∑ᵢ ⟨τ, eᵢ⟩ σᵢ = χ τ` for the smooth functions
+`⟨τ, eᵢ⟩` (`ContMDiffSection.dualPairing`). Since every test of `f*V`
 supported where `χ ∘ f = 1` is the sum of its contractions with the `f^* eᵢ` tensored with the
 `f^* σᵢ`, the local expressions built from two frames agree wherever both apply, and they glue to a
 distributional section on `X` (`TauCeti.BundleTest.glue`).
@@ -67,15 +66,13 @@ front bound follows from the scalar one near every point.
 
 ## Main declarations
 
-* `ContMDiffSection.toSpanSingleton`, `ContMDiffSection.pullbackDual`: a section as a bundle map
-  from the trivial line, and the pullback of a section of the dual bundle.
-* `TauCeti.exists_sum_dual_apply_smul_eq_smul`: cut-off frames with their dual frames.
 * `TauCeti.BundleDistribution.bundlePullback`: the pullback `f^* T`.
 * `TauCeti.BundleDistribution.precompHomDualCLM_pullbackDual_bundlePullback`,
   `TauCeti.BundleDistribution.eq_bundlePullback_iff`: the characterization
   `⟨f^* T, f^* σ⟩ = f^* ⟨T, σ⟩`.
-* `TauCeti.BundleDistribution.bundlePullback_add`, `TauCeti.BundleDistribution.bundlePullback_smul`:
-  linearity.
+* `TauCeti.BundleDistribution.bundlePullback_add`, `TauCeti.BundleDistribution.bundlePullback_smul`,
+  `TauCeti.BundleDistribution.bundlePullback_zero`, `TauCeti.BundleDistribution.bundlePullback_neg`,
+  `TauCeti.BundleDistribution.bundlePullback_sub`: linearity.
 * `TauCeti.BundleDistribution.bundlePullback_ofSection`: agreement with the pullback of continuous
   sections.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_bundlePullback`,
@@ -95,121 +92,8 @@ public noncomputable section
 open Bundle Set Function TopologicalSpace Filter
 open scoped ContDiff Manifold Topology CompactConvergenceCLM
 
-section Sections
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-
-namespace ContMDiffSection
-
-/-- A smooth section `e` of a vector bundle `V`, read as the smooth bundle homomorphism
-`ℝ → V`, `r ↦ r e`, from the trivial line bundle. -/
-def toSpanSingleton [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-    [ContMDiffVectorBundle ∞ F V I] (e : Cₛ^∞⟮I; F, V⟯) :
-    Cₛ^∞⟮I; ℝ →L[ℝ] F, fun x ↦ Trivial M ℝ x →L[ℝ] V x⟯ where
-  toFun x := ContinuousLinearMap.toSpanSingleton ℝ (e x)
-  contMDiff_toFun := (TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ hg ↦
-    (Bundle.Trivial.contMDiff_mk_iff.1 hg).2.smul_section e.contMDiff
-
-@[simp]
-theorem toSpanSingleton_apply [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-    [ContMDiffVectorBundle ∞ F V I] (e : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    e.toSpanSingleton x = ContinuousLinearMap.toSpanSingleton ℝ (e x) :=
-  (rfl)
-
-variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-  [T2Space N] [IsManifold I' ∞ N] [FiniteDimensional ℝ F] [IsManifold I ∞ M]
-  [ContMDiffVectorBundle ∞ F V I]
-
-/-- The pullback `x ↦ σ (g x)` of a smooth section `σ` of the dual bundle `Hom(V, ℝ)` along a smooth
-map `g`, a smooth section of the dual `Hom(g*V, ℝ)` of the pullback bundle. -/
-def pullbackDual (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯)
-    (g : C^∞⟮I', N; I, M⟯) :
-    Cₛ^∞⟮I'; F →L[ℝ] ℝ, fun x ↦ ((g : C(N, M)) *ᵖ V) x →L[ℝ] Trivial N ℝ x⟯ where
-  toFun x := σ (g x)
-  contMDiff_toFun := (TauCeti.Manifold.contMDiff_hom_iff (V := (g : C(N, M)) *ᵖ V)
-    (W := Trivial N ℝ) _).2 fun _ hs ↦ Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id,
-      (Bundle.Trivial.contMDiff_mk_iff.1 ((σ.contMDiff.comp g.contMDiff).clm_bundle_apply
-        ((Bundle.Pullback.contMDiff_iff (g : C(N, M)) g.contMDiff).1 hs).2)).2⟩
-
-omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I ∞ M] in
-theorem pullbackDual_apply (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯)
-    (g : C^∞⟮I', N; I, M⟯) (x : N) :
-    σ.pullbackDual g x = σ (g x) :=
-  (rfl)
-
-end ContMDiffSection
-
-end Sections
-
 namespace TauCeti
 
-section Frame
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I]
-
-/-- **Cut-off frames with their dual frames.** Near every point `x₀` there are finitely many smooth
-sections `eᵢ` of `V` and `σᵢ` of its dual with `∑ᵢ σᵢ(x)(v) eᵢ(x) = χ(x) v` everywhere, for a smooth
-function `χ` equal to `1` on a neighbourhood of `x₀`: cut off a frame of a trivialization at `x₀`
-and its dual frame by the same bump function `ψ`, so that `χ = ψ²`. -/
-theorem exists_sum_dual_apply_smul_eq_smul (x₀ : M) :
-    ∃ (N : Set M) (χ : C^∞⟮I, M; ℝ⟯)
-      (σ : Fin (Module.finrank ℝ F) → Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] Trivial M ℝ x⟯)
-      (e : Fin (Module.finrank ℝ F) → Cₛ^∞⟮I; F, V⟯),
-      IsOpen N ∧ x₀ ∈ N ∧ (∀ x ∈ N, χ x = 1) ∧ ∀ x (v : V x), ∑ i, σ i x v • e i x = χ x • v := by
-  let t := trivializationAt F V x₀
-  let b := Module.finBasis ℝ F
-  -- A bump function equal to `1` near `x₀` and supported in the base set of `t`.
-  obtain ⟨φ, hφ⟩ := (SmoothBumpFunction.nhds_basis_support (I := I)
-    (t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x₀))).ex_mem
-  let ψ : C^∞⟮I, M; ℝ⟯ := ⟨φ, φ.contMDiff⟩
-  have hψ : tsupport ψ ⊆ t.baseSet := hφ
-  let t' := trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] Trivial M ℝ x) x₀
-  have hψ' : tsupport ψ ⊆ t'.baseSet := by
-    simpa [t', hom_trivializationAt_baseSet] using hψ
-  obtain ⟨N, hN, hNo, hx₀⟩ := eventually_nhds_iff.1 φ.eventuallyEq_one
-  refine ⟨N, ⟨fun x ↦ ψ x * ψ x, ψ.contMDiff.mul ψ.contMDiff⟩,
-    fun i ↦ t'.cutoffFrameSection ψ hψ' (b.coord i).toContinuousLinearMap,
-    fun i ↦ t.cutoffFrameSection ψ hψ (b i), hNo, hx₀, fun x hx ↦ ?_, fun x v ↦ ?_⟩
-  · have h1 : ψ x = 1 := hN x hx
-    simp [h1]
-  by_cases hx : x ∈ t.baseSet
-  · -- The dual frame reads `v` through `t`: `σᵢ(x)(v) = ψ(x) bᵢ*(t v)`.
-    have hσ : ∀ i, (t'.cutoffFrameSection ψ hψ' (b.coord i).toContinuousLinearMap) x v =
-        ψ x * b.coord i (t.continuousLinearMapAt ℝ x v) := by
-      intro i
-      have hx' : x ∈ t'.baseSet := by simpa [t', hom_trivializationAt_baseSet] using hx
-      rw [Bundle.Trivialization.cutoffFrameSection_apply,
-        ← Trivialization.symmL_apply (R := ℝ) t' hx']
-      simp only [t', hom_trivializationAt, Bundle.Trivialization.continuousLinearMap_symmL]
-      simp [t]
-    simp only [Bundle.Trivialization.cutoffFrameSection_apply] at hσ ⊢
-    simp only [hσ, smul_smul, ContMDiffMap.coeFn_mk]
-    calc ∑ i, (ψ x * b.coord i (t.continuousLinearMapAt ℝ x v) * ψ x) • t.symm x (b i)
-        = (ψ x * ψ x) • t.symmL ℝ x
-            (∑ i, b.repr (t.continuousLinearMapAt ℝ x v) i • b i) := by
-          rw [map_sum, Finset.smul_sum]
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [map_smul, Trivialization.symmL_apply (R := ℝ) t hx, smul_smul,
-            Module.Basis.coord_apply]
-          ring_nf
-      _ = (ψ x * ψ x) • v := by
-          rw [b.sum_repr, Trivialization.symmL_continuousLinearMapAt (R := ℝ) t hx]
-  · have hψx : ψ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψ h)
-    simp [hψx]
-
-end Frame
 
 namespace BundleDistribution
 
@@ -225,21 +109,6 @@ variable {E E' X Y : Type*}
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E')]
   {T : BundleDistribution 𝓘(ℝ, E') Y F V} {f : C^∞⟮𝓘(ℝ, E), X; 𝓘(ℝ, E'), Y⟯}
 
-/-- The pairing `y ↦ σ y (e y)` of a smooth section of the dual of `V` with a smooth section of `V`,
-a smooth function. -/
-private def pairing (σ : Cₛ^∞⟮𝓘(ℝ, E'); F →L[ℝ] ℝ, fun y ↦ V y →L[ℝ] Trivial Y ℝ y⟯)
-    (e : Cₛ^∞⟮𝓘(ℝ, E'); F, V⟯) : C^∞⟮𝓘(ℝ, E'), Y; ℝ⟯ :=
-  ⟨fun y ↦ σ y (e y), (Bundle.Trivial.contMDiff_mk_iff.1 (σ.contMDiff.clm_bundle_apply
-    e.contMDiff)).2⟩
-
-omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ Y] [T2Space Y] [FiniteDimensional ℝ F]
-  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E')] in
-@[simp]
-private theorem pairing_apply (σ : Cₛ^∞⟮𝓘(ℝ, E'); F →L[ℝ] ℝ, fun y ↦ V y →L[ℝ] Trivial Y ℝ y⟯)
-    (e : Cₛ^∞⟮𝓘(ℝ, E'); F, V⟯) (y : Y) : pairing σ e y = σ y (e y) :=
-  (rfl)
-
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ Y] [T2Space Y] in
 /-- Contracting a scalar test with the dual section `f^* σ` and then with the section `f^* e` of
 the pullback bundle multiplies it by the pairing of `σ` and `e`, composed with `f`. -/
@@ -249,7 +118,7 @@ private theorem precompHomCLM_toSpanSingleton_precompHomCLM_pullbackDual
     (g : BundleTest 𝓘(ℝ, E) (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial X ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, E) X x)) :
     BundleTest.precompHomCLM ℝ (DensityBundle 𝓘(ℝ, E) X) (e.pullback f).toSpanSingleton
         (BundleTest.precompHomCLM ℝ (DensityBundle 𝓘(ℝ, E) X) (σ.pullbackDual f) g) =
-      BundleTest.smulLeftCLM ((pairing σ e).comp f) g := by
+      BundleTest.smulLeftCLM ((σ.dualPairing e).comp f) g := by
   refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun r ↦ ?_
   simp only [BundleTest.precompHomCLM_apply, BundleTest.smulLeftCLM_apply,
     ContMDiffSection.toSpanSingleton_apply, ContMDiffSection.pullbackDual_apply,
@@ -261,7 +130,7 @@ private theorem precompHomCLM_toSpanSingleton_precompHomCLM_pullbackDual
   -- The fibres of `f*V` and of the trivial line at `x` are `V (f x)` and `ℝ` only after unfolding
   -- `Bundle.Pullback` and `Bundle.Trivial`, so these rewrites go through `erw`.
   erw [ContinuousLinearMap.comp_apply, ContMDiffSection.pullback_apply, hG, hG r]
-  simp only [smul_smul, ContMDiffMap.comp_apply, pairing_apply]
+  simp only [smul_smul, ContMDiffMap.comp_apply, ContMDiffSection.dualPairing_apply]
   -- The fibre of the trivial line at `x` is `ℝ`, with its own multiplication.
   exact congrArg (· • g x 1) (mul_comm _ _)
 
@@ -305,7 +174,7 @@ private theorem sum_smulLeftDualCLM_pairing_precompHomDualCLM {ι : Type*} [Fint
     {e : ι → Cₛ^∞⟮𝓘(ℝ, E'); F, V⟯} (he : ∀ y (v : V y), ∑ i, σ i y v • e i y = χ y • v)
     (τ : Cₛ^∞⟮𝓘(ℝ, E'); F →L[ℝ] ℝ, fun y ↦ V y →L[ℝ] Trivial Y ℝ y⟯)
     (T : BundleDistribution 𝓘(ℝ, E') Y F V) :
-    ∑ i, BundleTest.smulLeftDualCLM (pairing τ (e i))
+    ∑ i, BundleTest.smulLeftDualCLM (τ.dualPairing (e i))
         (BundleTest.precompHomDualCLM ℝ (DensityBundle 𝓘(ℝ, E') Y) ℝ (σ i) T) =
       BundleTest.smulLeftDualCLM χ
         (BundleTest.precompHomDualCLM ℝ (DensityBundle 𝓘(ℝ, E') Y) ℝ τ T) := by
@@ -315,7 +184,8 @@ private theorem sum_smulLeftDualCLM_pairing_precompHomDualCLM {ι : Type*} [Fint
   congr 1
   refine BundleTest.ext fun y ↦ ContinuousLinearMap.ext fun v ↦ ?_
   simp only [BundleTest.sum_apply, sum_apply, BundleTest.precompHomCLM_apply,
-    BundleTest.smulLeftCLM_apply, ContinuousLinearMap.comp_apply, smul_apply, pairing_apply]
+    BundleTest.smulLeftCLM_apply, ContinuousLinearMap.comp_apply, smul_apply,
+    ContMDiffSection.dualPairing_apply]
   -- A linear map out of the trivial line is determined by its value on `1`.
   have hG : ∀ c : ℝ, g y c = c • g y 1 := fun c ↦ by
     rw [← map_smul, smul_eq_mul, mul_one]
@@ -345,18 +215,19 @@ theorem comp_mfderiv_ne_zero_precompHomDualCLM
       p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0 :=
   fun p hp ↦ h p (BundleTest.waveFrontSet_precompHomDualCLM_subset σ T hp)
 
-omit [LindelofSpace Y] in
-/-- Pullbacks of equal scalar distributions are equal, whatever the proofs of the wave front
-condition. -/
-private theorem pullback_congr_eq {S S' : BundleDistribution 𝓘(ℝ, E') Y ℝ (Trivial Y ℝ)}
-    (hSS' : S = S')
-    (hS : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') S, ∀ x, f x = p.proj →
-      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0)
-    (hS' : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') S', ∀ x, f x = p.proj →
-      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0) :
-    S.pullback f hS = S'.pullback f hS' := by
-  subst hSS'
-  rfl
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ X] [T2Space X] [∀ y, IsTopologicalAddGroup (V y)]
+  [∀ y, ContinuousSMul ℝ (V y)] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E']
+  [BorelSpace E'] in
+/-- The wave front condition for the product of a contraction `⟨T, σ⟩` with a smooth function. -/
+private theorem comp_mfderiv_ne_zero_smulLeftDualCLM_precompHomDualCLM
+    (h : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') T, ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0) (g : C^∞⟮𝓘(ℝ, E'), Y; ℝ⟯)
+    (σ : Cₛ^∞⟮𝓘(ℝ, E'); F →L[ℝ] ℝ, fun y ↦ V y →L[ℝ] Trivial Y ℝ y⟯) :
+    ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') (BundleTest.smulLeftDualCLM g
+        (BundleTest.precompHomDualCLM ℝ (DensityBundle 𝓘(ℝ, E') Y) ℝ σ T)), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0 :=
+  fun p hp ↦ comp_mfderiv_ne_zero_precompHomDualCLM h σ p
+    (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1
 
 variable (T f) in
 /-- The pullback of `T` built from a cut-off frame `eᵢ` of `V` and its dual frame `σᵢ`: the sum of
@@ -387,22 +258,16 @@ private theorem framePullback_precompHomCLM_pullbackDual
   simp only [framePullback, sum_apply, BundleTest.precompHomDualCLM_apply,
     precompHomCLM_toSpanSingleton_precompHomCLM_pullbackDual, ← BundleTest.smulLeftDualCLM_apply]
   -- Move the functions `⟨τ, eᵢ⟩ ∘ f` inside the pullbacks and add up.
-  have hT' : ∀ i, ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') (BundleTest.smulLeftDualCLM
-      (pairing τ (e i)) (BundleTest.precompHomDualCLM ℝ (DensityBundle 𝓘(ℝ, E') Y) ℝ (σ i) T)),
-      ∀ x, f x = p.proj → p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0 := fun i p hp ↦
-    comp_mfderiv_ne_zero_precompHomDualCLM h (σ i) p
-      (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1
   have hsum : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') (∑ i, BundleTest.smulLeftDualCLM
-      (pairing τ (e i)) (BundleTest.precompHomDualCLM ℝ (DensityBundle 𝓘(ℝ, E') Y) ℝ (σ i) T)),
+      (τ.dualPairing (e i)) (BundleTest.precompHomDualCLM ℝ (DensityBundle 𝓘(ℝ, E') Y) ℝ (σ i) T)),
       ∀ x, f x = p.proj → p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0 := by
     rw [sum_smulLeftDualCLM_pairing_precompHomDualCLM he τ T]
-    exact fun p hp ↦ comp_mfderiv_ne_zero_precompHomDualCLM h τ p
-      (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1
+    exact comp_mfderiv_ne_zero_smulLeftDualCLM_precompHomDualCLM h χ τ
   simp_rw [← pullback_smulLeftDualCLM]
-  rw [← sum_apply, ← pullback_sum Finset.univ hT' hsum,
-    pullback_congr_eq (sum_smulLeftDualCLM_pairing_precompHomDualCLM he τ T) hsum
-      (fun p hp ↦ comp_mfderiv_ne_zero_precompHomDualCLM h τ p
-        (BundleTest.waveFrontSet_smulLeftDualCLM_subset _ _ hp).1),
+  rw [← sum_apply, ← pullback_sum Finset.univ
+      (fun i ↦ comp_mfderiv_ne_zero_smulLeftDualCLM_precompHomDualCLM h _ (σ i)) hsum,
+    pullback_congr (sum_smulLeftDualCLM_pairing_precompHomDualCLM he τ T) hsum
+      (comp_mfderiv_ne_zero_smulLeftDualCLM_precompHomDualCLM h χ τ),
     pullback_smulLeftDualCLM χ (comp_mfderiv_ne_zero_precompHomDualCLM h τ),
     BundleTest.smulLeftDualCLM_apply]
 
@@ -422,20 +287,15 @@ private theorem framePullback_apply_eq
     framePullback T f h σ e s = framePullback T f h σ' e' s := by
   -- Expand `s` in the second frame.
   have hs := sum_precompHomCLM_pullbackDual_precompHomCLM_toSpanSingleton he' s
-  rw [show BundleTest.smulLeftCLM (χ'.comp f) s = s by
-    simpa using BundleTest.sum_smulLeftCLM_eq_self {()} (s := s) (χ := fun _ ↦ χ'.comp f)
-      (by simpa using hχ')] at hs
+  rw [BundleTest.smulLeftCLM_eq_self hχ'] at hs
   conv_lhs => rw [← hs]
   rw [map_sum]
   simp only [framePullback_precompHomCLM_pullbackDual h he]
   simp only [framePullback, sum_apply, BundleTest.precompHomDualCLM_apply]
   refine Finset.sum_congr rfl fun k _ ↦ congrArg _ ?_
   -- The cutoff `χ ∘ f` is `1` on the support of each contraction of `s`.
-  simpa using BundleTest.sum_smulLeftCLM_eq_self {()} (χ := fun _ ↦ χ.comp f)
-    (s := BundleTest.precompHomCLM ℝ (DensityBundle 𝓘(ℝ, E) X) ((e' k).pullback f).toSpanSingleton
-      s) (by
-    simpa using fun x hx ↦ hχ x (BundleTest.closure_precompHomCLM_ne_zero_subset
-      ((e' k).pullback f).toSpanSingleton s hx))
+  exact BundleTest.smulLeftCLM_eq_self fun x hx ↦ hχ x
+    (BundleTest.closure_precompHomCLM_ne_zero_subset ((e' k).pullback f).toSpanSingleton s hx)
 
 variable (E' F V) in
 /-- A cut-off frame of `V` near `y₀`, with its dual frame and the square `χ` of the cutoff. -/
@@ -516,9 +376,7 @@ theorem precompHomDualCLM_pullbackDual_bundlePullback
     framePullback_precompHomCLM_pullbackDual h (cutoffFrame E' F V y₀).sum_eq]
   -- The cutoff `χ ∘ f` is `1` on the support of `g`.
   congr 1
-  simpa using BundleTest.sum_smulLeftCLM_eq_self {()} (s := g)
-    (χ := fun _ ↦ (cutoffFrame E' F V y₀).χ.comp f)
-    (by simpa using fun x hx ↦ (cutoffFrame E' F V y₀).eq_one _ (hg hx))
+  exact BundleTest.smulLeftCLM_eq_self fun x hx ↦ (cutoffFrame E' F V y₀).eq_one _ (hg hx)
 
 /-- **Characterization of the pullback.** A distributional section `S` of `f*V` is `f^* T` exactly
 when `⟨S, f^* σ⟩ = f^* ⟨T, σ⟩` for every smooth section `σ` of the dual of `V`. -/
@@ -537,10 +395,8 @@ theorem eq_bundlePullback_iff
   -- Expand `s` in the frame at `y₀`, on whose cover member it is supported.
   have hs' := sum_precompHomCLM_pullbackDual_precompHomCLM_toSpanSingleton
     (cutoffFrame E' F V y₀).sum_eq s
-  rw [show BundleTest.smulLeftCLM ((cutoffFrame E' F V y₀).χ.comp f) s = s by
-    simpa using BundleTest.sum_smulLeftCLM_eq_self {()} (s := s)
-      (χ := fun _ ↦ (cutoffFrame E' F V y₀).χ.comp f)
-      (by simpa using fun x hx ↦ (cutoffFrame E' F V y₀).eq_one _ (hs hx))] at hs'
+  rw [BundleTest.smulLeftCLM_eq_self (χ := (cutoffFrame E' F V y₀).χ.comp f)
+    fun x hx ↦ (cutoffFrame E' F V y₀).eq_one _ (hs hx)] at hs'
   conv_lhs => rw [← hs']
   simp only [map_sum, ← BundleTest.precompHomDualCLM_apply, hS]
   simp [framePullback, sum_apply]
@@ -557,7 +413,7 @@ theorem bundlePullback_add {S : BundleDistribution 𝓘(ℝ, E') Y F V}
   refine ((eq_bundlePullback_iff _).2 fun σ ↦ ?_).symm
   rw [map_add, precompHomDualCLM_pullbackDual_bundlePullback,
     precompHomDualCLM_pullbackDual_bundlePullback, ← pullback_add]
-  exact pullback_congr_eq (map_add _ S T).symm _ _
+  exact pullback_congr (map_add _ S T).symm _ _
 
 /-- The pullback is homogeneous. -/
 theorem bundlePullback_smul (a : ℝ)
@@ -568,7 +424,41 @@ theorem bundlePullback_smul (a : ℝ)
       a • T.bundlePullback f hT := by
   refine ((eq_bundlePullback_iff _).2 fun σ ↦ ?_).symm
   rw [map_smul, precompHomDualCLM_pullbackDual_bundlePullback, ← pullback_smul]
-  exact pullback_congr_eq (map_smul _ a T).symm _ _
+  exact pullback_congr (map_smul _ a T).symm _ _
+
+/-- The pullback of the zero distributional section is zero. -/
+@[simp]
+theorem bundlePullback_zero :
+    (0 : BundleDistribution 𝓘(ℝ, E') Y F V).bundlePullback f
+      (fun p hp ↦ absurd (BundleTest.waveFrontSet_zero.subset hp) (notMem_empty p)) = 0 := by
+  refine ((eq_bundlePullback_iff _).2 fun σ ↦ ?_).symm
+  rw [map_zero, ← pullback_zero (f := f)]
+  exact pullback_congr (map_zero _).symm _ _
+
+/-- The pullback commutes with negation. -/
+@[simp]
+theorem bundlePullback_neg
+    (hT : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') T, ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0) :
+    (-T).bundlePullback f (fun p hp ↦ hT p ((BundleTest.waveFrontSet_neg T).subset hp)) =
+      -T.bundlePullback f hT := by
+  refine ((eq_bundlePullback_iff _).2 fun σ ↦ ?_).symm
+  rw [map_neg, precompHomDualCLM_pullbackDual_bundlePullback, ← pullback_neg]
+  exact pullback_congr (map_neg _ T).symm _ _
+
+/-- The pullback commutes with subtraction. -/
+theorem bundlePullback_sub {S : BundleDistribution 𝓘(ℝ, E') Y F V}
+    (hS : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') S, ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet 𝓘(ℝ, E') T, ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') f x ≠ 0) :
+    (S - T).bundlePullback f (fun p hp ↦
+      (mem_of_subset_of_mem (BundleTest.waveFrontSet_sub_subset S T) hp).elim (hS p) (hT p)) =
+      S.bundlePullback f hS - T.bundlePullback f hT := by
+  refine ((eq_bundlePullback_iff _).2 fun σ ↦ ?_).symm
+  rw [map_sub, precompHomDualCLM_pullbackDual_bundlePullback,
+    precompHomDualCLM_pullbackDual_bundlePullback, ← pullback_sub]
+  exact pullback_congr (map_sub _ S T).symm _ _
 
 /-- **Agreement with the pullback of sections.** For a continuous section `u` of `V` whose
 distributional section satisfies the wave front condition, for instance a smooth one, the pullback
@@ -589,10 +479,13 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
     continuous_snd.comp ((Trivial.homeomorphProd Y ℝ).continuous.comp
       (σ.contMDiff.continuous.clm_bundle_apply hu))
   rw [BundleTest.precompHomDualCLM_ofSection _ hfu,
-    pullback_congr_eq (BundleTest.precompHomDualCLM_ofSection σ hu) _
+    pullback_congr (BundleTest.precompHomDualCLM_ofSection σ hu) _
       (by rw [← BundleTest.precompHomDualCLM_ofSection σ hu]
           exact comp_mfderiv_ne_zero_precompHomDualCLM h σ),
     pullback_ofSection hσu]
+  simp only [ContMDiffSection.pullbackDual_apply, Function.comp_def]
+  -- The two sides differ only in reading `σ (f x)` as a functional on the fibre of `f*V` at `x`
+  -- or on `V (f x)`, which agree after unfolding `Bundle.Pullback`.
   rfl
 
 variable [LindelofSpace X]
@@ -639,8 +532,7 @@ theorem waveFrontSet_bundlePullback_subset
   refine hns (isMicrolocallySmoothAt_bundlePullback h hne fun η hη ↦ ?_)
   by_contra hη'
   refine hcon ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩
-  have h0' : η = 0 := h0
-  rw [← hη, h0', ContinuousLinearMap.zero_comp]
+  rw [← hη, show η = 0 by simpa using h0, ContinuousLinearMap.zero_comp]
 
 end BundleDistribution
 

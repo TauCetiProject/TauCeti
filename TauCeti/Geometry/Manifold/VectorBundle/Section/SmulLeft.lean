@@ -37,7 +37,8 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
 
 * `TauCeti.BundleTest.smulLeftCLM`: multiplication of bundle tests by a smooth function, and
   `TauCeti.BundleTest.sum_smulLeftCLM_eq_self`: a test is the sum of its products with finitely
-  many functions whose sum is one on its support.
+  many functions whose sum is one on its support; in particular multiplying it by a function equal
+  to one on its support does nothing (`TauCeti.BundleTest.smulLeftCLM_eq_self`).
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
   smooth function, and `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`.
 * `Bundle.Trivialization.smulLeftCLM_chartTestCLM`,
@@ -130,6 +131,14 @@ theorem sum_smulLeftCLM_eq_self {κ : Type*} (t : Finset κ) {χ : κ → C^∞�
   rw [sum_apply]
   by_cases hx : x ∈ closure {x | s x ≠ 0}
   · simp_rw [smulLeftCLM_apply, ← Finset.sum_smul, hs x hx, one_smul]
+  · simp [Bundle.apply_eq_zero_of_notMem_closure hx]
+
+/-- Multiplying a bundle test by a function equal to one on its support does nothing. -/
+theorem smulLeftCLM_eq_self {χ : C^∞⟮I, M; ℝ⟯} {s : BundleTest I F V}
+    (hs : ∀ x ∈ closure {x | s x ≠ 0}, χ x = 1) : smulLeftCLM χ s = s := by
+  ext x
+  by_cases hx : x ∈ closure {x | s x ≠ 0}
+  · simp [hs x hx]
   · simp [Bundle.apply_eq_zero_of_notMem_closure hx]
 
 /-! ### Multiplication of functionals -/

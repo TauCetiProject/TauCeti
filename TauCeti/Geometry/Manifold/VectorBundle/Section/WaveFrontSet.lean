@@ -87,8 +87,9 @@ notions of microlocal regularity on bundles (`TauCeti.BundleTest.isMicrolocallyA
   `TauCeti.BundleTest.mk_neg_mem_waveFrontSet_iff`: the wave front set of a real functional is
   symmetric under `ξ ↦ -ξ`, since its components are real distributions and complex conjugation
   reflects the wave front set of a distribution (`Distribution.waveFrontSet_conj`).
-* `TauCeti.BundleTest.waveFrontSet_add_subset`, `TauCeti.BundleTest.waveFrontSet_smul`: the wave
-  front set of a sum lies in the union, and nonzero real multiples do not change it.
+* `TauCeti.BundleTest.waveFrontSet_add_subset`, `TauCeti.BundleTest.waveFrontSet_sum_subset`,
+  `TauCeti.BundleTest.waveFrontSet_smul`: the wave front set of a sum lies in the union, and nonzero
+  real multiples do not change it.
 * `TauCeti.BundleTest.isMicrolocallySmoothAt_of_notMem_dsupport`,
   `TauCeti.BundleTest.waveFrontSet_subset_dsupport`: on a manifold without boundary, `T` is
   microlocally smooth over every point outside its support, so the wave front set lies over the
@@ -347,6 +348,18 @@ theorem IsMicrolocallySmoothAt.sum [I.Boundaryless] {ι : Type*} (s : Finset ι)
 theorem waveFrontSet_add_subset (S T : BundleTest I F V →L_c[ℝ] ℝ) :
     waveFrontSet I (S + T) ⊆ waveFrontSet I S ∪ waveFrontSet I T :=
   microlocalSingularSet_add_subset isInvariantMicrolocalRegularity_isMicrolocallySmoothAt S T
+
+/-- On a manifold without boundary, the wave front set of a finite sum lies in the union of the
+wave front sets. -/
+theorem waveFrontSet_sum_subset [I.Boundaryless] {ι : Type*} (s : Finset ι)
+    (T : ι → BundleTest I F V →L_c[ℝ] ℝ) :
+    waveFrontSet I (∑ i ∈ s, T i) ⊆ ⋃ i ∈ s, waveFrontSet I (T i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [waveFrontSet_zero]
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.set_biUnion_insert]
+    exact (waveFrontSet_add_subset _ _).trans (union_subset_union_right _ ih)
 
 /-- A real multiple of `T` has wave front set contained in that of `T`. -/
 theorem waveFrontSet_smul_subset (a : ℝ) (T : BundleTest I F V →L_c[ℝ] ℝ) :
