@@ -37,8 +37,9 @@ statement needs `t` to be a nonzerodivisor or `S` to be a localisation.
 
 For a nonzerodivisor `ϖ ∈ R`, `R` is `p`-root closed in `R[1/ϖ]` exactly when `ϖ ^ p ∣ x ^ p`
 forces `ϖ ∣ x` for every `x ∈ R`: a `p`-th root `x / ϖ ^ n` of an element of `R` is rewritten
-with a smaller exponent `n` by dividing `x` by `ϖ`. This is Česnavičius–Scholze's criterion for
-injectivity of `R ⧸ (ϖ) → R ⧸ (ϖ ^ p)`, `x ↦ x ^ p`.
+with a smaller exponent `n` by dividing `x` by `ϖ`. When moreover `ϖ ^ p ∣ p`, this is
+Česnavičius–Scholze's criterion for injectivity of the well-defined map `R ⧸ (ϖ) → R ⧸ (ϖ ^ p)`,
+`x ↦ x ^ p` (see `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`).
 
 These closures are the ring-theoretic input of André's dictionary between uniform Banach algebras
 and their unit balls, where `p`-root closedness, integral closedness and complete integral
