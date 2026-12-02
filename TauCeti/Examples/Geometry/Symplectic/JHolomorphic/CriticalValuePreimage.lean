@@ -131,7 +131,9 @@ theorem criticalValuePreimage_cubicSphere :
     have hval : cubicPoly.eval (2 / 3) = -4 / 27 := by
       rw [eval_cubicPoly]
       norm_num
-    rw [mem_insert_iff, or_iff_right (coe_ne_infty z), coe_injective.mem_set_image]
+    rw [mem_preimage, map_some, mem_insert_iff, or_iff_right (coe_ne_infty _),
+      coe_injective.mem_set_image, mem_criticalValues_self_iff
+        (derivative_ne_zero.2 (by rw [natDegree_cubicPoly]; norm_num))]
     simp only [mem_insert_iff, mem_singleton_iff, coe_eq_coe, coe_ne_infty, false_or]
     constructor
     · rintro ⟨c, hc, hcz⟩
