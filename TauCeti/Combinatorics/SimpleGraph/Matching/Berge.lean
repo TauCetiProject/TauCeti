@@ -402,7 +402,8 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
   obtain ⟨z, q, hq, hqK, hmax⟩ := exists_isPath_forall_adj_mem_support H x
   have hqH : ∀ ⦃a b⦄, q.toSubgraph.Adj a b → H.Adj a b := fun a b h ↦
     H.mem_edgeSet.mp (hqK _ (Walk.adj_toSubgraph_iff_mem_edges.mp h))
-  have hle : q.toSubgraph.spanningCoe ≤ H.spanningCoe := fun _ _ h ↦ hqH h
+  have hle : q.toSubgraph.spanningCoe ≤ H.spanningCoe := fun _ _ h ↦
+    (spanningCoe_adj _ _ _).mpr (hqH ((spanningCoe_adj _ _ _).mp h))
   have hzx : z ≠ x := by
     rintro rfl
     have := hmax y ((hxH y).mpr rfl)

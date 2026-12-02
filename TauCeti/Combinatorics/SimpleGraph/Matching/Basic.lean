@@ -116,8 +116,8 @@ theorem IsAlternating.eq_or_eq_of_adj {K : SimpleGraph V} {v a b c : V}
 at a vertex, exactly one lies in `M`. -/
 theorem IsAlternating.subgraph_adj_iff_not_adj {M N : G.Subgraph} {v a b : V}
     (h : N.spanningCoe.IsAlternating M.spanningCoe) (hab : a ≠ b) (ha : N.Adj v a)
-    (hb : N.Adj v b) : M.Adj v a ↔ ¬M.Adj v b :=
-  h hab ha hb
+    (hb : N.Adj v b) : M.Adj v a ↔ ¬M.Adj v b := by
+  simpa only [Subgraph.spanningCoe_adj] using h hab ha hb
 
 namespace Subgraph
 
