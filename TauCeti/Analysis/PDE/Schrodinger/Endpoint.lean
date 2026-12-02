@@ -41,7 +41,7 @@ The endpoint bilinear estimate of a dispersive family,
 `TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_dispersive`, applies with the decay rate
 `σ = n / 2 > 1`: the propagator is unitary and it satisfies the dispersive estimate
 `‖S(s) S(t)* g‖_∞ ≤ (4π|s - t|)^{-n/2} ‖g‖₁`
-(`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`). In dimension `n = 2` the endpoint
+(`TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`). In dimension `n = 2` the endpoint
 `(2, ∞)` is excluded, and in dimension `1` the admissible pair with `q = 2` does not exist.
 
 ## Every admissible pair with a finite time exponent
@@ -102,10 +102,7 @@ theorem eLpNorm_schrodingerPropagator_adjoint_le_top {s t : ℝ} (hst : s ≠ t)
     congr 2 <;> simp [div_eq_mul_inv]
   rw [schrodingerPropagator_def, schrodingerPropagator_def, adjoint_phasePropagator,
     ← phasePropagator_add_apply, ← sub_eq_add_neg, ← schrodingerPropagator_def, hk]
-  by_cases hg : MemLp g 1 volume
-  · exact eLpNorm_schrodingerPropagator_le_of_memLp hst' le_top g hg
-  · rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top (by positivity)]
-    exact le_top
+  exact eLpNorm_schrodingerPropagator_le_of_two_le hst' le_top g
 
 /-- The Schrödinger propagator satisfies the hypotheses of the abstract Strichartz theorems of
 `TauCeti.Analysis.PDE.Strichartz.Admissible` with decay rate `n / 2`: it is a contraction, it

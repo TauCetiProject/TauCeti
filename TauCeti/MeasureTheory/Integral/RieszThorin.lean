@@ -48,11 +48,12 @@ inequality, both use an endpoint `∞`, which is why the exponents are not restr
 A bounded operator `T` on `L²` with `‖T‖ ≤ M₁` that also satisfies `‖T f‖_∞ ≤ M₀ ‖f‖₁` for
 integrable `f ∈ L²`, such as a unitary group with a dispersive estimate, satisfies
 `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`
-for conjugate exponents `p, q` with `2 ≤ q ≤ ∞`, `θ = 2 / q`, and every `f ∈ L² ∩ Lᵖ`
+for conjugate exponents `p, q` with `2 ≤ q ≤ ∞`, `θ = 2 / q`, and every `f ∈ L²`
 (`ContinuousLinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm`). On simple functions this is
 `TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le`, applied to a linear extension of `T`
-from the simple functions in `L²` to all simple functions; it passes to `L² ∩ Lᵖ` by
-approximating `f` with simple functions in `L²` and `Lᵖ` at once and applying Fatou's lemma.
+from the simple functions in `L²` to all simple functions; it passes to `L²` by approximating
+`f` in `L²` with simple functions whose `Lᵖ` norms converge to `‖f‖_p` and applying Fatou's
+lemma.
 
 ## The proof
 
@@ -634,20 +635,17 @@ conjugate exponents `p` and `q` with `2 ≤ q ≤ ∞`, and `θ = 2 / q`,
 
 `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`
 
-for every `f ∈ L² ∩ Lᵖ`. This is the Riesz–Thorin theorem between the endpoints
-`(p, q) = (1, ∞)` and `(2, 2)`. It turns the dispersive estimate of a unitary group into its
-`Lᵖ → L^q` decay estimates. -/
+for every `f ∈ L²`; the bound is informative for `f ∈ Lᵖ`. This is the Riesz–Thorin theorem
+between the endpoints `(p, q) = (1, ∞)` and `(2, 2)`. It turns the dispersive estimate of a
+unitary group into its `Lᵖ → L^q` decay estimates. -/
 theorem eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν)
     {M₀ M₁ : ℝ≥0}
     (h₀ : ∀ f : Lp ℂ 2 μ, Integrable f μ → eLpNorm (T f) ∞ ν ≤ M₀ * eLpNorm f 1 μ)
-    (h₁ : ‖T‖ ≤ M₁) {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (f : Lp ℂ 2 μ)
-    (hf : MemLp f p μ) :
+    (h₁ : ‖T‖ ≤ M₁) {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (f : Lp ℂ 2 μ) :
     eLpNorm (T f) q ν ≤
-      ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm f p μ := by
-  -- Since `q ≥ 2`, `p` is finite and the bound on simple functions extends to `L² ∩ Lᵖ`.
-  have hptop : p ≠ ∞ :=
-    (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2 (ENNReal.one_lt_two.trans_le hq).ne'
-  exact T.continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
-    (ENNReal.HolderTriple.le p q 1) hptop (eLpNorm_apply_toLp_le T h₀ h₁ hq) f hf
+      ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm f p μ :=
+  -- The bound on simple functions extends to `L²`.
+  T.continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
+    (eLpNorm_apply_toLp_le T h₀ h₁ hq) f
 
 end ContinuousLinearMap

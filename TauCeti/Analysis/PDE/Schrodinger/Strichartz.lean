@@ -26,7 +26,7 @@ and the Strichartz estimate `‖S(t) f‖_{L⁴_t L^∞_x} ≤ C ‖f‖₂` tes
 
 In every dimension `n`, the dispersive estimate from `L^{r'}` to `L^r`,
 `‖S(t) g‖_r ≤ (4π|t|)^(-n (1/2 - 1/r)) ‖g‖_{r'}`
-(`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`), obtained from the Riesz–Thorin theorem for
+(`TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`), obtained from the Riesz–Thorin theorem for
 complex-valued functions, decays like `|t| ^ (-2 / q)` exactly when `(q, r)` is admissible,
 
 `2 / q + n / r = n / 2`.
@@ -219,10 +219,7 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le (hq : 2 < q)
       ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) (abs_nonneg _)]
   rw [schrodingerPropagator_def, schrodingerPropagator_def, adjoint_phasePropagator,
     ← phasePropagator_add_apply, ← sub_eq_add_neg, ← schrodingerPropagator_def, hk]
-  by_cases hg : MemLp g r' volume
-  · exact eLpNorm_schrodingerPropagator_le_of_memLp hst' hr g hg
-  · rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top (by positivity)]
-    exact le_top
+  exact eLpNorm_schrodingerPropagator_le_of_two_le hst' hr g
 
 /-- **The bilinear Strichartz estimate for the Schrödinger equation** in every dimension `n`, at
 a non-endpoint admissible pair: `2 < q < ∞` and `2 / q + n / r = n / 2`, with `p` and `r'` the
