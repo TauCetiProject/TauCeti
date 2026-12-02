@@ -74,19 +74,8 @@ theorem fderiv_hamiltonianVectorField_prodL2 (ω₁ : SymplecticForm V) (ω₂ :
     filter_upwards [h₁, h₂] with q hq₁ hq₂
     exact hamiltonianVectorField_prodL2 ω₁ ω₂ (hq₁.differentiableAt (by norm_num))
       (hq₂.differentiableAt (by norm_num))
-  -- Each field is the inverse contraction applied to a `C¹` derivative, so it is differentiable.
-  have hX₁ : DifferentiableAt ℝ (ω₁.hamiltonianVectorField K₁) p.fst := by
-    have hfun : ω₁.hamiltonianVectorField K₁ = fun x ↦ _ :=
-      funext (ω₁.hamiltonianVectorField_def K₁)
-    rw [hfun]
-    exact (ω₁.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp _
-      (hK₁.fderiv_right (m := 1) (by norm_num))).differentiableAt (by norm_num)
-  have hX₂ : DifferentiableAt ℝ (ω₂.hamiltonianVectorField K₂) p.snd := by
-    have hfun : ω₂.hamiltonianVectorField K₂ = fun x ↦ _ :=
-      funext (ω₂.hamiltonianVectorField_def K₂)
-    rw [hfun]
-    exact (ω₂.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp _
-      (hK₂.fderiv_right (m := 1) (by norm_num))).differentiableAt (by norm_num)
+  have hX₁ := (ω₁.contDiffAt_hamiltonianVectorField (n := 1) hK₁).differentiableAt one_ne_zero
+  have hX₂ := (ω₂.contDiffAt_hamiltonianVectorField (n := 1) hK₂).differentiableAt one_ne_zero
   have hd := ((WithLp.prodContinuousLinearEquiv 2 ℝ V W).symm.hasFDerivAt.comp p
     ((hX₁.hasFDerivAt.comp p (WithLp.fstL 2 ℝ V W).hasFDerivAt).prodMk
       (hX₂.hasFDerivAt.comp p (WithLp.sndL 2 ℝ V W).hasFDerivAt)))

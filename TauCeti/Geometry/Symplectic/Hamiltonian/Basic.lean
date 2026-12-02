@@ -180,6 +180,13 @@ theorem contDiff_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}
   ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.comp
     (hH.fderiv_right le_rfl)
 
+/-- A Hamiltonian that is `C^(n+1)` near `x` has a Hamiltonian vector field that is `C^n` at `x`. -/
+theorem contDiffAt_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ} {x : V}
+    {n : WithTop ℕ∞} (hH : ContDiffAt ℝ (n + 1) H x) :
+    ContDiffAt ℝ n (ω.hamiltonianVectorField H) x :=
+  ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp x
+    (hH.fderiv_right le_rfl)
+
 /-- A Hamiltonian with compact support has a Hamiltonian vector field with compact support. -/
 theorem hasCompactSupport_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}
     (hc : HasCompactSupport H) : HasCompactSupport (ω.hamiltonianVectorField H) := by

@@ -33,14 +33,8 @@ the two factors:
   (`TauCeti.ConformalSobolev.isFredholm_jetOperator_comp_subtypeL_iff_of_withLpProd`,
   `TauCeti.ConformalSobolev.index_jetOperator_comp_subtypeL_of_withLpProd`).
 
-The domain `U` and the weight `ρ` are arbitrary, so this applies to the pair of pants
-`ℂ ∖ {0, 1}` with its cylindrical weight, whose operator is Fredholm along maps with
-nondegenerate asymptotic orbits
-(`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_pairOfPants`). This is the
-direct-sum property of the index of the linearized Floer operator. The Conley–Zehnder index is
-additive under direct sums of symplectic paths as well
-(`TauCeti.SymplecticForm.conleyZehnderIndex_prod`), so for split data an index formula in terms of
-the asymptotic Conley–Zehnder indices follows from the same formula for the two factors.
+Both theorems hold for every measurable domain `U` and every weight `ρ`, the pair-of-pants
+domain included. This is the direct-sum property of the index of the linearized Floer operator.
 
 ## References
 
