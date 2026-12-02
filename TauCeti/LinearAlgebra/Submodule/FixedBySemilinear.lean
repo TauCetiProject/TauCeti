@@ -131,7 +131,7 @@ theorem le_of_fixed_mem_of_saturated
 equivariant maps whose product `LinearMap.pi Φ` has a `B`-linear left inverse `Ψ`, then `W` is
 spanned by its `F`-fixed vectors. -/
 theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
-    [AddCommGroup W] [Module B W] {σ : (g : G) → W →ₛₗ[ρ g] W}
+    [AddCommMonoid W] [Module B W] {σ : (g : G) → W →ₛₗ[ρ g] W}
     {M : κ → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module B (M i)] [∀ i, IsTorsionFree B (M i)]
     {τ : ∀ i, (g : G) → M i →ₛₗ[ρ g] M i}
     (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in F, ρ g b * c = b * ρ g c) → c ∣ b)
@@ -144,15 +144,17 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
   choose s b hb using fun i ↦ exists_basis_forall_eventually_apply_eq hfrac (hM i)
   let e : Basis (Σ i : κ, s i) B (∀ i, M i) := Pi.basis b
   let Θ : W →ₗ[B] (Σ i : κ, s i) →₀ B := e.repr.toLinearMap ∘ₗ LinearMap.pi Φ
-  have hΘ_inj : Function.Injective Θ := e.repr.injective.comp hΨ.injective
+  have hΘ (x : W) : Θ x = e.repr (LinearMap.pi Φ x) := by
+    simp only [Θ, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  have hΘ_inj : Function.Injective Θ := fun x y hxy ↦
+    hΨ.injective (e.repr.injective (((hΘ x).symm.trans hxy).trans (hΘ y)))
   have hΘ_smul (x : W) : ∀ᶠ g in F, Θ (σ g x) = Finsupp.mapRange (ρ g) (map_zero _) (Θ x) := by
     have hrepr : ∀ᶠ g in F, ∀ i,
         (b i).repr (τ i g (Φ i x)) = Finsupp.mapRange (ρ g) (map_zero _) ((b i).repr (Φ i x)) :=
       Filter.eventually_all.mpr fun i ↦ (b i).eventually_repr_apply_eq_mapRange (hb i) (Φ i x)
     filter_upwards [Filter.eventually_all.mpr fun i ↦ hΦ i x, hrepr] with g hgΦ hgr
     ext ⟨i, j⟩
-    simp only [Θ, e, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.pi_apply,
-      Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i]
+    simp only [hΘ, e, LinearMap.pi_apply, Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i]
     exact DFunLike.congr_fun (hgr i) j
   -- Reduce to `le_of_fixed_mem_of_saturated` on `LinearMap.range Θ = Submodule.map Θ ⊤`.
   have hstable : ∀ y ∈ LinearMap.range Θ,
@@ -170,12 +172,13 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
       r • y ∈ LinearMap.range Θ → y ∈ LinearMap.range Θ := by
     rintro r hr y ⟨w, hw⟩
     let u : ∀ i, M i := e.repr.symm y
-    have hbu : r • u = LinearMap.pi Φ w := e.repr.injective (by simpa [u, Θ] using hw.symm)
+    have hu : e.repr u = y := e.repr.apply_symm_apply y
+    have hbu : r • u = LinearMap.pi Φ w := e.repr.injective (by rw [map_smul, hu, ← hw, hΘ])
     have hΨu : r • LinearMap.pi Φ (Ψ u) = r • u := by
-      calc r • LinearMap.pi Φ (Ψ u) = LinearMap.pi Φ (Ψ (r • u)) := by simp [map_smul]
+      calc r • LinearMap.pi Φ (Ψ u) = LinearMap.pi Φ (Ψ (r • u)) := by simp only [map_smul]
         _ = LinearMap.pi Φ w := by rw [hbu, hΨ w]
         _ = r • u := hbu.symm
-    exact ⟨Ψ u, e.repr.symm.injective (by simpa [Θ, u] using smul_right_injective _ hr hΨu)⟩
+    exact ⟨Ψ u, by rw [hΘ, smul_right_injective _ hr hΨu, hu]⟩
   refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
   rw [Submodule.map_top]
   exact le_of_fixed_mem_of_saturated hfrac hsat hstable hfixed
