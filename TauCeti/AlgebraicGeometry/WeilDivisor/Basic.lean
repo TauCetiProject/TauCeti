@@ -29,7 +29,8 @@ support is finite.
 * `WeilDivisor X`: finite formal integer sums of points of `X`, with `coeff` and `ofPoint`.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
-* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
+* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map;
+  `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
   their kernels.
 * `pointDifference`, `weightedPointBaseDifference`: the divisors `[x] - [y]` and
@@ -65,6 +66,11 @@ noncomputable section
 /-- The coefficient of a point in a Weil divisor. -/
 @[expose] def coeff (D : WeilDivisor X) (x : X) : ℤ :=
   D x
+
+/-- The coefficient of `x` is the underlying finitely supported function evaluated at `x`.
+Use this equation to transfer evaluation lemmas from `Finsupp`. -/
+lemma coeff_eq_apply (D : WeilDivisor X) (x : X) : D.coeff x = D x :=
+  (rfl)
 
 @[simp]
 lemma coeff_zero (x : X) : coeff (0 : WeilDivisor X) x = 0 :=
@@ -245,6 +251,14 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
     pullback hf (pushforward f D) = D := by
   simp [pullback, pushforward_apply, Finsupp.comapDomain_mapDomain f hf]
+
+/-- Pulling back a divisor supported in the range of an injective map `f` and pushing it
+forward along `f` recovers the divisor. -/
+lemma pushforward_pullback_of_support_subset {f : X → Y} (hf : Function.Injective f)
+    (D : WeilDivisor Y) (hD : ↑D.support ⊆ Set.range f) :
+    pushforward f (pullback hf D) = D := by
+  rw [pushforward_apply, pullback, Finsupp.comapDomain.addMonoidHom_apply,
+    Finsupp.mapDomain_comapDomain f hf D hD]
 
 @[simp]
 lemma pullback_ofPoint {f : X → Y} (hf : Function.Injective f) (x : X) :
