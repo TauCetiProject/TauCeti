@@ -15,15 +15,14 @@ For representations `ρ₁`, `ρ₂`, `ρ₃` of a monoid `G` over a field `F`, 
 `G`-equivariant `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` extends by scalars to a `B`-bilinear
 map on `B ⊗[F] Vᵢ` commuting with `periodAction B`, inducing an `E`-bilinear map on Fontaine's
 period invariants `D_B(V₁) × D_B(V₂) → D_B(V₃)`. When `TensorProduct.lift Φ` is surjective,
-surjectivity (and, over a regular period ring, bijectivity) of `periodComparison B E` passes from
-`ρ₁` and `ρ₂` to `ρ₃`; in particular, admissibility is closed under tensor products and quotients.
+surjectivity of `periodComparison B E` passes from `ρ₁` and `ρ₂` to `ρ₃`; in particular,
+admissibility is closed under tensor products and quotients.
 
 ## Main definitions and results
 
 * `Representation.periodInvariants.bilinearMap`, `Representation.periodInvariants.coe_bilinearMap`:
   the induced `E`-bilinear map on `D_B` and its coercion to `B ⊗[F] V₃`.
-* `Representation.periodComparison_surjective_of_bilinear`,
-  `Representation.periodComparison_bijective_of_bilinear`: closure under surjective bilinear maps.
+* `Representation.periodComparison_surjective_of_bilinear`: closure under surjective bilinear maps.
 * `Representation.periodComparison_surjective_tprod`: closure under tensor products.
 * `Representation.periodComparison_surjective_of_surjective`: closure under equivariant quotients.
 
@@ -53,10 +52,7 @@ variable {F G : Type*} (B E : Type*) {V₁ V₂ V₃ : Type*} [Field F] [Monoid 
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
   [AddCommGroup V₃] [Module F V₃]
-
-section Bilinear
-
-variable [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- A `G`-equivariant `F`-bilinear map `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` induces an `E`-bilinear map
 `D_B(V₁) →ₗ[E] D_B(V₂) →ₗ[E] D_B(V₃)` on Fontaine's period invariants via scalar extension. -/
@@ -76,15 +72,12 @@ noncomputable def periodInvariants.bilinearMap {ρ₁ : Representation F G V₁}
         simp only [ΦB, periodAction_tmul, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
           LinearMap.baseChangeHom_apply, LinearMap.smul_apply, LinearMap.baseChange_tmul,
           smul_tmul', smul_eq_mul, smul_mul', hΦ]
-  refine LinearMap.mk₂ E
-    (fun x y ↦ ⟨ΦB x.val y.val, ρ₃.mem_periodInvariants_iff.mpr fun g ↦ by
+  refine LinearMap.restrictScalarsRange₂
+    (ρ₁.periodInvariants B E).subtype (ρ₂.periodInvariants B E).subtype
+    (ρ₃.periodInvariants B E).subtype Subtype.val_injective ΦB fun x y ↦
+    ⟨⟨ΦB x.val y.val, ρ₃.mem_periodInvariants_iff.mpr fun g ↦ by
       rw [← hΦB, ρ₁.mem_periodInvariants_iff.mp x.property g,
-        ρ₂.mem_periodInvariants_iff.mp y.property g]⟩)
-    (fun _ _ _ ↦ Subtype.ext (by simp))
-    (fun e _ _ ↦ Subtype.ext (by simp only [SetLike.val_smul, ← algebraMap_smul B e, map_smul,
-      LinearMap.smul_apply]))
-    (fun _ _ _ ↦ Subtype.ext (by simp))
-    (fun e _ _ ↦ Subtype.ext (by simp only [SetLike.val_smul, ← algebraMap_smul B e, map_smul]))
+        ρ₂.mem_periodInvariants_iff.mp y.property g]⟩, rfl⟩
 
 variable {B E} in
 /-- Evaluating `periodInvariants.bilinearMap` agrees with the `B`-bilinear extension of `Φ`. -/
@@ -94,8 +87,10 @@ theorem periodInvariants.coe_bilinearMap {ρ₁ : Representation F G V₁}
     (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
     (x : ρ₁.periodInvariants B E) (y : ρ₂.periodInvariants B E) :
     ((periodInvariants.bilinearMap B E Φ hΦ x y : ρ₃.periodInvariants B E) : B ⊗[F] V₃) =
-      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x.val y.val := by
-  simp [periodInvariants.bilinearMap]
+      (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x.val y.val :=
+  LinearMap.restrictScalarsRange₂_apply
+    (ρ₁.periodInvariants B E).subtype (ρ₂.periodInvariants B E).subtype
+    (ρ₃.periodInvariants B E).subtype Subtype.val_injective _ _ x y
 
 /-- If `ρ₁` and `ρ₂` have surjective period comparison maps `periodComparison B E`, and
 `Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃` is a `G`-equivariant bilinear map with `TensorProduct.lift Φ`
@@ -161,19 +156,5 @@ theorem periodComparison_surjective_of_surjective {ρ₁ : Representation F G V�
   exact periodComparison_surjective_of_bilinear B E (ρ₁ := Representation.trivial F G F)
     (ρ₂ := ρ₁) ((LinearMap.lsmul F V₃).compl₂ f) (fun g c v ↦ by simp [hf])
     (fun v₃ ↦ let ⟨v₁, hv₁⟩ := hsurj v₃; ⟨(1 : F) ⊗ₜ v₁, by simp [hv₁]⟩) htriv h₁
-
-end Bilinear
-
-/-- Over a regular period ring `B`, a surjective `G`-equivariant bilinear map from representations
-with surjective `periodComparison B E` yields a bijective `periodComparison B E`. -/
-theorem periodComparison_bijective_of_bilinear [Field E] [Algebra E B] [SMulCommClass F E B]
-    [SMulCommClass G E B] (h : TauCeti.IsRegularPeriodRing F E G B)
-    {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂} {ρ₃ : Representation F G V₃}
-    (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
-    (hsurj : Function.Surjective (TensorProduct.lift Φ))
-    (h₁ : Function.Surjective (ρ₁.periodComparison B E))
-    (h₂ : Function.Surjective (ρ₂.periodComparison B E)) :
-    Function.Bijective (ρ₃.periodComparison B E) :=
-  ⟨ρ₃.periodComparison_injective h, periodComparison_surjective_of_bilinear B E Φ hΦ hsurj h₁ h₂⟩
 
 end Representation
