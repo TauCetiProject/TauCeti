@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
-public import TauCeti.Topology.Algebra.Group.OpenKerHom
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
+public import TauCeti.Topology.Algebra.Group.OpenKerHom.Character
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.OpenKerHom
 
-import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.Profinite.Limit
 
 /-!
 # Open-kernel `ℚ/ℤ`-characters of the topological abelianization
@@ -29,7 +27,7 @@ groups), these lifted open-kernel characters separate closed subgroups and point
 `TopologicalAbelianization G` (`TauCeti.mem_of_forall_openKerHom_lift_eq_one`,
 `TauCeti.eq_of_forall_openKerHom_lift_eq`). When `G` is also compact, homomorphisms into
 `TopologicalAbelianization G` can be constructed from prescribed character pairings
-(`TauCeti.exists_hom_openKerHom_lift_eq`), and continuity of a homomorphism into
+(`TauCeti.existsUnique_hom_openKerHom_lift_eq`), and continuity of a homomorphism into
 `TopologicalAbelianization G` is detected one character at a time
 (`MonoidHom.continuous_iff_forall_isOpen_ker_comp_topologicalAbelianization`).
 
@@ -41,7 +39,7 @@ groups), these lifted open-kernel characters separate closed subgroups and point
 * `TauCeti.mem_of_forall_openKerHom_lift_eq_one` and `TauCeti.eq_of_forall_openKerHom_lift_eq`:
   lifted open-kernel `ℚ/ℤ`-characters separate closed subgroups and points of
   `TopologicalAbelianization G` for nonarchimedean `G`.
-* `TauCeti.exists_hom_openKerHom_lift_eq`: existence of a homomorphism into
+* `TauCeti.existsUnique_hom_openKerHom_lift_eq`: existence of a homomorphism into
   `TopologicalAbelianization G` realizing a prescribed character pairing.
 * `MonoidHom.continuous_iff_forall_isOpen_ker_comp_topologicalAbelianization`: a homomorphism into
   `TopologicalAbelianization G` is continuous if and only if its composite with every lifted
@@ -68,27 +66,6 @@ namespace TauCeti
 
 open TopologicalAbelianization
 
-/-- The factorization of bundled open-kernel homomorphisms `openKerHom G A` through
-`TopologicalAbelianization G`, as a group homomorphism. -/
-def openKerHom.lift {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [CommGroup A] : openKerHom G A →* (TopologicalAbelianization G →* A) where
-  toFun χ := liftOfIsClosedKer χ.val (χ.val.ker.isClosed_of_isOpen (mem_openKerHom.1 χ.property))
-  map_one' := by ext g; simp
-  map_mul' χ ψ := by ext g; simp
-
-/-- On the class of `g : G`, `openKerHom.lift χ` evaluates to `χ.val g`. -/
-@[simp]
-theorem openKerHom.lift_mk {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [CommGroup A] (χ : openKerHom G A) (g : G) :
-    openKerHom.lift χ (g : TopologicalAbelianization G) = χ.val g := by
-  simp [openKerHom.lift]
-
-/-- The lifted homomorphism `openKerHom.lift χ` has open kernel in `TopologicalAbelianization G`. -/
-theorem openKerHom.isOpen_ker_lift {G A : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [CommGroup A] (χ : openKerHom G A) :
-    IsOpen ((openKerHom.lift χ).ker : Set (TopologicalAbelianization G)) := by
-  simpa [openKerHom.lift] using isOpen_ker_liftOfIsClosedKer χ.val (mem_openKerHom.1 χ.property)
-
 variable {G : Type*} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
 
 /-- In a nonarchimedean group `G`, an element `σ` of `TopologicalAbelianization G` lies in a
@@ -101,21 +78,23 @@ theorem mem_of_forall_openKerHom_lift_eq_one {H : Subgroup (TopologicalAbelianiz
     σ ∈ H := by
   let π : G →* TopologicalAbelianization G ⧸ H :=
     (mk' H).comp (mk' (commutator G).topologicalClosure)
-  have hker (g : G) : g ∈ π.ker ↔ (g : TopologicalAbelianization G) ∈ H :=
-    QuotientGroup.eq_one_iff _
+  have hker : π.ker = H.comap (mk' (commutator G).topologicalClosure) := by
+    dsimp only [π]
+    rw [← MonoidHom.comap_ker, QuotientGroup.ker_mk']
   have hclosed : IsClosed (π.ker : Set G) := by
-    have hset : (π.ker : Set G) = (mk' (commutator G).topologicalClosure) ⁻¹' (H : Set _) :=
-      Set.ext hker
-    rw [hset]
+    rw [hker, Subgroup.coe_comap]
     exact hH.preimage QuotientGroup.continuous_mk
   obtain ⟨τ, rfl⟩ := QuotientGroup.mk_surjective σ
   by_contra hnot
   obtain ⟨χ, hχ_open, hχ_ker, hne⟩ :=
-    π.exists_isOpen_ker_apply_ne_one_of_notMem_ker τ hclosed (mt (hker τ).1 hnot)
+    π.exists_isOpen_ker_apply_ne_one_of_notMem_ker τ hclosed (by
+      simpa only [hker, Subgroup.mem_comap, QuotientGroup.mk'_apply] using hnot)
   let χ' : openKerHom G (Multiplicative (AddCircle (1 : ℚ))) := ⟨χ, mem_openKerHom.2 hχ_open⟩
-  have hHle : H ≤ (openKerHom.lift χ').ker := fun q hq ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    simpa [mem_ker, openKerHom.lift_mk, χ'] using hχ_ker ((hker g).2 hq)
+  have hHle : H ≤ (openKerHom.lift χ').ker := by
+    apply (Subgroup.comap_le_comap_of_surjective
+      (QuotientGroup.mk'_surjective (commutator G).topologicalClosure)).1
+    rw [MonoidHom.comap_ker]
+    simpa only [← hker, openKerHom.lift_comp_mk'] using hχ_ker
   exact hne (by simpa [openKerHom.lift_mk, χ'] using hσ χ' hHle)
 
 /-- For a nonarchimedean group `G`, lifted open-kernel `ℚ/ℤ`-characters separate points of
@@ -131,14 +110,14 @@ theorem eq_of_forall_openKerHom_lift_eq {g g' : TopologicalAbelianization G}
     (mem_of_forall_openKerHom_lift_eq_one isClosed_singleton fun χ _ ↦ ?_))
   rw [map_div, h χ, div_self']
 
-/-- **Existence of homomorphisms into `TopologicalAbelianization G` from character pairings.**
+/-- **Unique realization from character pairings in `TopologicalAbelianization G`.**
 For a compact nonarchimedean group `G` (in particular, any profinite group), any homomorphism
 `s : X →* (openKerHom G (Multiplicative (AddCircle (1 : ℚ))) →* Multiplicative (AddCircle (1 : ℚ)))`
-is realized by a homomorphism `f : X →* TopologicalAbelianization G`. -/
-theorem exists_hom_openKerHom_lift_eq [CompactSpace G] {X : Type*} [Monoid X]
+is realized by a unique homomorphism `f : X →* TopologicalAbelianization G`. -/
+theorem existsUnique_hom_openKerHom_lift_eq [CompactSpace G] {X : Type*} [Monoid X]
     (s : X →* (openKerHom G (Multiplicative (AddCircle (1 : ℚ))) →*
       Multiplicative (AddCircle (1 : ℚ)))) :
-    ∃ f : X →* TopologicalAbelianization G,
+    ∃! f : X →* TopologicalAbelianization G,
       ∀ (χ : openKerHom G (Multiplicative (AddCircle (1 : ℚ)))) (x : X),
         openKerHom.lift χ (f x) = s x χ := by
   choose g hg using fun x : X ↦ exists_forall_openKerHom_apply_eq (s x)
@@ -148,10 +127,15 @@ theorem exists_hom_openKerHom_lift_eq [CompactSpace G] {X : Type*} [Monoid X]
       ((g (x * y) : G) : TopologicalAbelianization G) =
         (g x : TopologicalAbelianization G) * (g y : TopologicalAbelianization G) :=
     eq_of_forall_openKerHom_lift_eq fun χ ↦ by simp [hg]
-  exact ⟨{ toFun := fun x ↦ (g x : TopologicalAbelianization G)
-           map_one' := hone
-           map_mul' := hmul },
-    fun χ x ↦ (openKerHom.lift_mk χ (g x)).trans (hg x χ)⟩
+  let f : X →* TopologicalAbelianization G :=
+    { toFun := fun x ↦ (g x : TopologicalAbelianization G)
+      map_one' := hone
+      map_mul' := hmul }
+  refine ⟨f,
+    fun χ x ↦ (openKerHom.lift_mk χ (g x)).trans (hg x χ), ?_⟩
+  intro f hf
+  exact MonoidHom.ext fun x ↦ eq_of_forall_openKerHom_lift_eq fun χ ↦
+    (hf χ x).trans ((openKerHom.lift_mk χ (g x)).trans (hg x χ)).symm
 
 end TauCeti
 
@@ -166,15 +150,22 @@ theorem MonoidHom.continuous_iff_forall_isOpen_ker_comp_topologicalAbelianizatio
     Continuous f ↔
       ∀ χ : TauCeti.openKerHom G (Multiplicative (AddCircle (1 : ℚ))),
         IsOpen (((TauCeti.openKerHom.lift χ).comp f).ker : Set H) := by
-  let _ : TopologicalSpace (Multiplicative (AddCircle (1 : ℚ))) := ⊥
-  have _ : DiscreteTopology (Multiplicative (AddCircle (1 : ℚ))) := ⟨rfl⟩
-  have h_emb : Topology.IsClosedEmbedding
-      (fun (q : TopologicalAbelianization G)
-          (χ : TauCeti.openKerHom G (Multiplicative (AddCircle (1 : ℚ)))) ↦
-        TauCeti.openKerHom.lift χ q) :=
-    (continuous_pi fun (χ : TauCeti.openKerHom G (Multiplicative (AddCircle (1 : ℚ)))) ↦
-      (TauCeti.openKerHom.lift χ).continuous_of_isOpen_ker
-        (TauCeti.openKerHom.isOpen_ker_lift χ)).isClosedEmbedding
-      fun _ _ heq ↦ TauCeti.eq_of_forall_openKerHom_lift_eq (congrFun heq)
-  rw [h_emb.continuous_iff, continuous_pi_iff]
-  exact forall_congr' fun χ ↦ ((TauCeti.openKerHom.lift χ).comp f).continuous_iff_isOpen_ker
+  let N (χ : TauCeti.openKerHom G (Multiplicative (AddCircle (1 : ℚ)))) :=
+    (TauCeti.openKerHom.lift χ).ker
+  have hopen χ : IsOpen (N χ : Set (TopologicalAbelianization G)) :=
+    TauCeti.openKerHom.isOpen_ker_lift χ
+  have hN : ⨅ χ, N χ = ⊥ := by
+    refine le_antisymm (fun g hg ↦ ?_) bot_le
+    exact Subgroup.mem_bot.2 (TauCeti.eq_of_forall_openKerHom_lift_eq fun χ ↦ by
+      rw [map_one]
+      exact MonoidHom.mem_ker.1 (Subgroup.mem_iInf.1 hg χ))
+  rw [TauCeti.continuous_iff_forall_continuous_mk_of_iInf_eq_bot
+    (fun χ ↦ (N χ).isClosed_of_isOpen (hopen χ)) hN]
+  apply forall_congr' fun χ ↦ ?_
+  let : DiscreteTopology (TopologicalAbelianization G ⧸ N χ) :=
+    QuotientGroup.discreteTopology (hopen χ)
+  -- The quotient criterion uses a lambda; identify it with the bundled composite so that
+  -- the homomorphism's open-kernel continuity criterion applies.
+  change Continuous ((QuotientGroup.mk' (N χ)).comp f) ↔ _
+  rw [MonoidHom.continuous_iff_isOpen_ker, ← MonoidHom.comap_ker,
+    QuotientGroup.ker_mk', MonoidHom.comap_ker]

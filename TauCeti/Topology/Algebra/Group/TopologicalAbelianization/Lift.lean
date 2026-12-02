@@ -81,6 +81,13 @@ theorem liftOfIsClosedKer_mk (χ : G →* A) (hχ : IsClosed (χ.ker : Set G)) (
     liftOfIsClosedKer χ hχ (g : TopologicalAbelianization G) = χ g :=
   QuotientGroup.lift_mk _ _ _
 
+/-- Composing the closed-kernel lift with the quotient projection recovers the homomorphism. -/
+@[simp]
+theorem liftOfIsClosedKer_comp_mk' (χ : G →* A) (hχ : IsClosed (χ.ker : Set G)) :
+    (liftOfIsClosedKer χ hχ).comp (QuotientGroup.mk' (commutator G).topologicalClosure) = χ := by
+  ext g
+  exact liftOfIsClosedKer_mk χ hχ g
+
 /-- If `χ : G →* A` has open kernel, then `liftOfIsClosedKer` also has open kernel in
 `TopologicalAbelianization G`. -/
 theorem isOpen_ker_liftOfIsClosedKer (χ : G →* A) (hχ : IsOpen (χ.ker : Set G)) :
