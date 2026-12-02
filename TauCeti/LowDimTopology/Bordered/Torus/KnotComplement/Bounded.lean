@@ -112,10 +112,7 @@ algebra has no differential. -/
 private theorem typeD_coeff_mul_self :
     (C.typeD (2 * C.tau)).coeff * (C.typeD (2 * C.tau)).coeff = 0 := by
   have h := (C.typeD (2 * C.tau)).map_coeff_add_coeff_mul_coeff
-  have hd : (C.typeD (2 * C.tau)).coeff.map (matchedSummandDifferential R genusOne.pair 1) = 0 := by
-    ext
-    simp
-  rwa [hd, zero_add] at h
+  rwa [Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add] at h
 
 /-- Nothing that leads into `ξ₀` is followed by `ρ₁`: the coefficients into `ξ₀` are `ρ₂` and
 `ρ₁₂`. -/
@@ -183,11 +180,8 @@ def boundedTypeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
     -- The torus algebra has no differential. In the block product, every product of the rank-one
     -- blocks passes through `ρ₂ ρ₁ = 0`, or through `ν₀` or `ν₁` in the wrong order, and the
     -- products of the old coefficients with the removed arrow `ξ₀ → ρ₁₂ ⊗ η₀` vanish.
-    have hd (M : Matrix C.BoundedGen C.BoundedGen (matchedSummand R genusOne.pair 1)) :
-        M.map (matchedSummandDifferential R genusOne.pair 1) = 0 := by
-      ext
-      simp
-    rw [hd, zero_add, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_zero]
+    rw [Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add,
+      Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_zero]
     simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
       typeD_coeff_mul_self, typeD_coeff_mulVec_rho₁Col, rho₂Row_vecMul_typeD_coeff,
       rho₂Row_dotProduct_rho₁Col, Matrix.sub_mulVec, Matrix.vecMulVec_mulVec]
@@ -281,13 +275,6 @@ private theorem boundedTypeD_coeff_eq : C.boundedTypeD.coeff = Matrix.fromBlocks
     (Matrix.single 0 1 iota₁) :=
   (rfl)
 
-/-- The torus algebra has no differential, so neither has any matrix over it. -/
-private theorem map_matchedSummandDifferential {m n : Type*}
-    (M : Matrix m n (matchedSummand R genusOne.pair 1)) :
-    M.map (matchedSummandDifferential R genusOne.pair 1) = 0 := by
-  ext
-  simp
-
 /-- The idempotent `ι₀` of `ξ₀` fixes the coefficient `ρ₁` out of it. -/
 private theorem idMorphism_mulVec_rho₁Col :
     (C.typeD (2 * C.tau)).idMorphism *ᵥ rho₁Col C = rho₁Col C := by
@@ -366,7 +353,8 @@ the two coefficients `ρ₁` into `ν₁` cancel in characteristic two. -/
 private theorem morphismDifferential_boundedIncl :
     (C.typeD (2 * C.tau)).morphismDifferential C.boundedTypeD (boundedIncl C) = 0 := by
   rw [boundedIncl]
-  rw [TypeDStructure.morphismDifferential_apply, map_matchedSummandDifferential, zero_add,
+  rw [TypeDStructure.morphismDifferential_apply,
+    Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add,
     boundedTypeD_coeff_eq, Matrix.fromCols_mul_fromBlocks, Matrix.mul_fromCols]
   have hN := (C.typeD (2 * C.tau)).coeff_mem_morphisms
   simp only [Matrix.mul_sub, TypeDStructure.idMorphism_mul hN, TypeDStructure.mul_idMorphism hN,
@@ -392,7 +380,8 @@ the two coefficients `ρ₂` out of `ν₀` cancel in characteristic two. -/
 private theorem morphismDifferential_boundedProj :
     C.boundedTypeD.morphismDifferential (C.typeD (2 * C.tau)) (boundedProj C) = 0 := by
   rw [boundedProj]
-  rw [TypeDStructure.morphismDifferential_apply, map_matchedSummandDifferential, zero_add,
+  rw [TypeDStructure.morphismDifferential_apply,
+    Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add,
     boundedTypeD_coeff_eq, Matrix.fromRows_mul, Matrix.fromBlocks_mul_fromRows]
   have hN := (C.typeD (2 * C.tau)).coeff_mem_morphisms
   simp only [Matrix.sub_mul, TypeDStructure.idMorphism_mul hN, TypeDStructure.mul_idMorphism hN,
@@ -428,7 +417,8 @@ private theorem morphismDifferential_boundedHomotopy :
     C.boundedTypeD.morphismDifferential C.boundedTypeD (boundedHomotopy C) =
       boundedProj C * boundedIncl C + C.boundedTypeD.idMorphism := by
   rw [boundedHomotopy, boundedProj, boundedIncl]
-  rw [TypeDStructure.morphismDifferential_apply, map_matchedSummandDifferential, zero_add,
+  rw [TypeDStructure.morphismDifferential_apply,
+    Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add,
     boundedTypeD_coeff_eq, Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply,
     Matrix.fromRows_mul_fromCols]
   have hι := (C.typeD (2 * C.tau)).idMorphism_mem_morphisms

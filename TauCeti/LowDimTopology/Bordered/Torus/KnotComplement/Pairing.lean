@@ -13,6 +13,7 @@ import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fin.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Homology
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -1114,13 +1115,9 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_lt_t
     ext (r | r) (c | c) <;>
       simp [Matrix.vecMulVec_apply, not_le.2 hn, hn.ne, hn.le]
   have hrank : ((rightHandedTrefoil R).surgeryMatrix n).rank = 1 := by
-    refine le_antisymm (hD ▸ Matrix.rank_vecMulVec_le _ _) ?_
-    have hsub : ((rightHandedTrefoil R).surgeryMatrix n).submatrix (fun _ : Unit ↦ .inl ())
-        (fun _ : Unit ↦ .inr ()) = 1 := by
-      ext
-      simp [hn.le]
-    simpa [hsub] using Matrix.rank_submatrix_le ((rightHandedTrefoil R).surgeryMatrix n)
-      (fun _ : Unit ↦ .inl ()) (fun _ : Unit ↦ .inr ())
+    rw [hD]
+    exact Matrix.rank_vecMulVec_eq_one_of_isUnit (i := .inl ()) (j := .inr ())
+      (by simp [Matrix.vecMulVec_apply])
   have h := finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (rightHandedTrefoil R) n
     (by simp; omega) (fun _ ↦ by simp) fun _ ↦ by simp
   rw [hrank] at h
@@ -1246,11 +1243,9 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_rightHandedTrefoil 
   have hD : D = Matrix.vecMulVec (fun _ ↦ 1) (Pi.single (.inr ()) 1) := by
     ext (r | r) (c | c) <;> simp [D, Matrix.vecMulVec_apply]
   have hrank : D.rank = 1 := by
-    refine le_antisymm (hD ▸ Matrix.rank_vecMulVec_le _ _) ?_
-    have hsub : D.submatrix (fun _ : Unit ↦ .inl ()) (fun _ : Unit ↦ .inr ()) = 1 := by
-      ext
-      simp [D]
-    simpa [hsub] using Matrix.rank_submatrix_le D (fun _ : Unit ↦ .inl ()) fun _ : Unit ↦ .inr ()
+    rw [hD]
+    exact Matrix.rank_vecMulVec_eq_one_of_isUnit (i := .inl ()) (j := .inr ())
+      (by simp [Matrix.vecMulVec_apply])
   have h := finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank
     (rightHandedTrefoil R) (fun _ ↦ by simp) fun _ ↦ by simp
   rw [hrank] at h

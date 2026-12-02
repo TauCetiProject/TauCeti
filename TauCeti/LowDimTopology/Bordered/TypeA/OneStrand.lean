@@ -672,10 +672,7 @@ theorem coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero
     (hI : ∀ x y p, oneStrandIdemCoord R M p (N.coeff x y) = 0) :
     N.coeff.map (oneStrandChordCoord R M hki) * N.coeff.map (oneStrandChordCoord R M hij) = 0 := by
   have h := N.map_coeff_add_coeff_mul_coeff
-  have hd : N.coeff.map (matchedSummandDifferential R M 1) = 0 := by
-    ext x y
-    simp [matchedSummandDifferential_apply_of_le_one le_rfl]
-  rw [hd, zero_add] at h
+  rw [N.coeff.map_matchedSummandDifferential_of_le_one le_rfl, zero_add] at h
   ext x z
   have := congrArg (oneStrandChordCoord R M (hki.trans hij)) (congrFun (congrFun h x) z)
   rw [Matrix.mul_apply, map_sum] at this

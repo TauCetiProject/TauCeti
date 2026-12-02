@@ -67,15 +67,10 @@ one-hot vectors `Pi.single (s c) (f c)` of its values. -/
 theorem Function.Injective.extend_zero_eq_sum_single [Fintype ι] {κ M : Type*} [DecidableEq κ]
     [AddCommMonoid M] {s : ι → κ} (hs : Function.Injective s) (f : ι → M) :
     Function.extend s f 0 = ∑ c, Pi.single (s c) (f c) := by
-  funext y
-  rw [Finset.sum_apply]
-  by_cases hy : ∃ c, s c = y
-  · obtain ⟨c, rfl⟩ := hy
-    rw [hs.extend_apply, Finset.sum_eq_single c (fun c' _ hc' ↦ Pi.single_eq_of_ne' (hs.ne hc') _)
-      (by simp)]
-    simp
-  · rw [Function.extend_apply' _ _ _ hy]
-    exact (Finset.sum_eq_zero fun c _ ↦ Pi.single_eq_of_ne' (fun h ↦ hy ⟨c, h⟩) _).symm
+  classical
+  conv_lhs => rw [← Finset.univ_sum_single f]
+  exact (map_sum (Function.ExtendByZero.hom M s) _ _).trans
+    (Finset.sum_congr rfl fun c _ ↦ hs.extend_single c (f c))
 
 /-- Summing one-hot vectors counts the occurrences of each label in the finite sample. -/
 theorem Finset.sum_pi_single_one_eq_card_filter {J : Type*} [DecidableEq ι]
