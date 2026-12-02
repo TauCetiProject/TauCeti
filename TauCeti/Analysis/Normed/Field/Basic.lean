@@ -39,9 +39,14 @@ A normed field whose norm takes every positive real value is densely normed
 (`DenselyNormedField.ofForallExistsNormEq`).
 
 Finally, `NormedField.iSup_eNorm_eq_top` records that the extended norms of a nontrivially normed
-field have supremum `⊤`, and `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
-ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`, while
-`TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`.
+field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
+ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
+`TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`, and
+`TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
+`TauCeti.norm_inv_sub_one_eq_of_norm_eq_one`) shows `‖a⁻¹ - b⁻¹‖ = ‖a - b‖` for unit-norm elements
+(adapted from `New.Selmer.ellVal_inv_sub_inv` in `src/New/Congruences/Selmer/StickelbergerLine.lean`
+of https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -56,6 +61,18 @@ theorem TauCeti.norm_pow_div_le_norm_inv {K : Type*} [NormedDivisionRing K] {z :
     (hz : ‖z‖ ≤ 1) (m : ℕ) (a : K) : ‖z ^ m / a‖ ≤ ‖a⁻¹‖ := by
   rw [div_eq_mul_inv, norm_mul, norm_pow]
   exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
+
+/-- In a normed division ring, elements of norm `1` satisfy `‖a⁻¹ - b⁻¹‖ = ‖a - b‖`. -/
+theorem TauCeti.norm_inv_sub_inv_of_norm_eq_one {K : Type*} [NormedDivisionRing K] {a b : K}
+    (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) : ‖a⁻¹ - b⁻¹‖ = ‖a - b‖ := by
+  have ha0 : a ≠ 0 := norm_ne_zero_iff.1 (by simp [ha])
+  have hb0 : b ≠ 0 := norm_ne_zero_iff.1 (by simp [hb])
+  simpa [ha, hb, dist_eq_norm] using dist_inv_inv₀ ha0 hb0
+
+/-- In a normed division ring, an element of norm `1` satisfies `‖x⁻¹ - 1‖ = ‖x - 1‖`. -/
+theorem TauCeti.norm_inv_sub_one_eq_of_norm_eq_one {K : Type*} [NormedDivisionRing K] {x : K}
+    (hx : ‖x‖ = 1) : ‖x⁻¹ - 1‖ = ‖x - 1‖ := by
+  simpa using norm_inv_sub_inv_of_norm_eq_one hx norm_one
 
 namespace NormedField
 
