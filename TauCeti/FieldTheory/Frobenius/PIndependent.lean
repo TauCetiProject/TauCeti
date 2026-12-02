@@ -236,7 +236,7 @@ theorem isPIndependent_iff_finset (b : ι → k) :
   let emb : (s →₀ Fin p) → (ι →₀ Fin p) := Finsupp.mapDomain Subtype.val
   let proj : (ι →₀ Fin p) → (s →₀ Fin p) := Finsupp.subtypeDomain (· ∈ s)
   have hsect : ∀ f ∈ t, emb (proj f) = f := fun f hf ↦
-    Finsupp.mapDomain_subtypeDomain_subtype (hs f hf)
+    Finsupp.mapDomain_subtypeDomain_eq_self_iff.2 (hs f hf)
   have hsub : pMonomial p b ∘ (Subtype.val : t → ι →₀ Fin p) =
       (fun g : s →₀ Fin p ↦ pMonomial p (fun i : s ↦ b i) g) ∘ (fun f : t ↦ proj f) := by
     ext f

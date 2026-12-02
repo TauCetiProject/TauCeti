@@ -20,6 +20,8 @@ a family that eventually becomes uniformly small almost everywhere tends to `0` 
 (`TauCeti.tendsto_eLpNorm_zero_of_eventually_ae_le`). This is how uniform convergence on a set of
 finite measure, or uniform convergence of a coefficient multiplying a fixed `Lᵖ` function, is
 turned into convergence in `Lᵖ`. No lower bound on `p` is needed.
+Conversely, a family tending to `0` in `L^∞` is eventually small almost everywhere
+(`TauCeti.eventually_ae_norm_le_of_tendsto_eLpNorm_top`).
 
 In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
 restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
@@ -70,6 +72,18 @@ theorem tendsto_eLpNorm_zero_of_eventually_ae_le [IsFiniteMeasure μ]
   filter_upwards [h δ hδ] with i hi
   filter_upwards [hi] with x hx
   simpa using hx
+
+/-- **Convergence to zero in `L^∞` gives eventual smallness almost everywhere.** If
+`eLpNorm (f i) ∞ μ → 0`, then for every `δ > 0`, eventually `‖f i x‖ ≤ δ` for almost every `x`.
+This is the converse of `TauCeti.tendsto_eLpNorm_zero_of_eventually_ae_le` for `p = ∞`, where no
+finiteness of the measure is needed. -/
+theorem eventually_ae_norm_le_of_tendsto_eLpNorm_top {G : Type*} [NormedAddCommGroup G]
+    {f : ι → α → G} (hf : Tendsto (fun i ↦ eLpNorm (f i) ∞ μ) l (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ δ := by
+  filter_upwards [hf.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with i hi
+  filter_upwards [ae_le_eLpNormEssSup (f := f i)] with x hx
+  rw [← ENNReal.ofReal_le_ofReal_iff hδ.le, ofReal_norm]
+  exact hx.trans (eLpNormEssSup_le_eLpNorm_top.trans hi.le)
 
 /-- Uniform convergence on a measurable set `K` gives convergence in `L^∞(μ|_K)`. -/
 theorem tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn {G : Type*} [NormedAddCommGroup G]

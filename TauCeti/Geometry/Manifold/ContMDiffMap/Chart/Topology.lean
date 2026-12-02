@@ -27,6 +27,9 @@ Evaluation is continuous, so the map space is Hausdorff when the target is Hausd
 boundaryless model with a locally compact model space and a vector target, the weak Whitney
 topology is finer than the compact-open topology
 (`ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney`).
+Regarding a `C^n₁` map as a `C^n₂` map, for `n₂ ≤ n₁`, is continuous
+(`ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney`): the topology of the smoother maps is the
+finer one.
 The topology is not a global function-space instance; use `open scoped
 TauCeti.ManifoldWeakWhitney` to select it, which also supplies the Hausdorff instance.
 
@@ -187,6 +190,19 @@ theorem continuous_eval_const_manifoldWeakWhitney (x : M) :
 theorem t2Space_manifoldWeakWhitney [T2Space N] : T2Space C^n⟮I, M; J, N⟯ :=
   T2Space.of_injective_continuous DFunLike.coe_injective
     (continuous_pi (fun x ↦ continuous_eval_const_manifoldWeakWhitney x))
+
+/-- **Lowering the order of differentiability is continuous**: for `n₂ ≤ n₁`, regarding a `C^n₁`
+map as a `C^n₂` map is continuous for the weak Whitney topologies. -/
+theorem continuous_mk_of_le_manifoldWeakWhitney {n₁ n₂ : WithTop ℕ∞} [IsManifold I n₁ M]
+    [IsManifold J n₁ N] [IsManifold I n₂ M] [IsManifold J n₂ N] (h : n₂ ≤ n₁) :
+    Continuous (X := C^n₁⟮I, M; J, N⟯) (Y := C^n₂⟮I, M; J, N⟯)
+      fun f ↦ ⟨f, f.contMDiff.of_le h⟩ := by
+  refine continuous_manifoldWeakWhitney_iff.2 fun x y m hm K hK V hV ↦ ?_
+  convert isOpen_chartJetSet (I := I) (J := J) (M := M) (N := N) (n := n₁) x y m (hm.trans h) hK
+    hV using 1
+  -- A derivative test only reads the underlying function, whatever the order of the map space.
+  ext f
+  exact Iff.rfl
 
 end Topology
 

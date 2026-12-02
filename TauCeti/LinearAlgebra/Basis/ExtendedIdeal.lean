@@ -56,6 +56,9 @@ determinant of an `A`-valued matrix coordinatewise.
   `M ⧸ J M`.
 * `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
   `R ⧸ J`.
+* `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
+  combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
+  coefficients reduced modulo `J`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -211,6 +214,22 @@ theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
 end QuotientSMulTop
 
 end Module.Basis
+
+namespace Submodule.Quotient
+
+variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+
+/-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
+of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
+theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
+    {b : ι → M ⧸ J • (⊤ : Submodule S M)} (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
+    (c : ι →₀ S) :
+    Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
+      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
+    ← hv]
+
+end Submodule.Quotient
 
 namespace LinearMap
 
