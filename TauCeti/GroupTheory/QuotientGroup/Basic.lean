@@ -79,6 +79,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
 * `QuotientAddGroup.image_mk_eq_univ_iff`: the additive form, `K + Γ = G`.
 * `QuotientGroup.mk'_bot_injective` and `QuotientAddGroup.mk'_bot_injective`: the quotient map by
   the trivial subgroup is injective.
+* `QuotientGroup.quotientBot_mk` and `QuotientAddGroup.quotientBot_mk`: the identification
+  `G ⧸ ⊥ ≃ G` sends the class of an element to that element.
 * `QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq`: if `p - q ≡ c (mod Λ)` and
   `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`.
 -/
@@ -391,6 +393,12 @@ theorem image_mk_eq_univ_iff {K : Set G} :
 @[to_additive /-- The quotient map of an additive group by its trivial subgroup is injective. -/]
 theorem mk'_bot_injective : Function.Injective (mk' (⊥ : Subgroup G)) :=
   (mk' ⊥).ker_eq_bot_iff.mp (ker_mk' ⊥)
+
+/-- The canonical equivalence `G ⧸ ⊥ ≃* G` sends the class of an element to that element. -/
+@[to_additive (attr := simp) /-- The canonical equivalence `G ⧸ ⊥ ≃+ G` sends the class of an
+element to that element. -/]
+theorem quotientBot_mk (x : G) : quotientBot (x : G ⧸ (⊥ : Subgroup G)) = x :=
+  rfl
 
 end QuotientGroup
 

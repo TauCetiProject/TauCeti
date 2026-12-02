@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Every Čech cocycle of closed one-forms is a primitive cocycle
@@ -17,11 +17,14 @@ the sheaf of closed one-forms on `B` (`TauCeti.closedFormModPresheaf` with the z
 A closed two-form `η` with local primitives `α i`, `dα i = η` on the members `U i` of an open cover,
 has the **primitive cocycle** `[α j - α i]` in `Z¹` (`TauCeti.primitiveCocycle`), whose class in
 `H¹(U; Z¹)` only depends on the de Rham class of `η` and vanishes only when `η` is exact
-(`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). This is the injective half of the
-Čech–de Rham isomorphism `H²_dR(B) ≅ H¹(B; Z¹)`. This file proves the surjective half: every
-Čech one-cocycle `c i j` of closed one-forms on an open cover `U` of `B` is, after shrinking the
+(`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). This file proves that every class of
+`H¹(U; Z¹)` becomes, after shrinking the cover, the class of a closed two-form: every Čech
+one-cocycle `c i j` of closed one-forms on an open cover `U` of `B` is, on a shrinking of the
 cover, exactly the primitive cocycle of a closed two-form
-(`TauCeti.exists_primitiveCochain_eq_cochainsMap₁`).
+(`TauCeti.exists_primitiveCochain_eq_cochainsMap₁`). This is the step towards the surjectivity of
+the Čech–de Rham map `H²_dR(B) → H¹(B; Z¹)` that needs partitions of unity; surjectivity itself
+also needs the compatibility of the comparison with refinement of covers, which is not treated
+here.
 
 The construction is the partition of unity formula of Bott and Tu. Choose a smooth partition of
 unity `ρ` subordinate to `U` and put
@@ -74,12 +77,6 @@ namespace CechDeRham
 
 variable {ι : Type w} {U : ι → Opens (TopCat.of B)}
 
-omit [IsManifold J ∞ B] in
-/-- Modulo the zero subgroup, a class is its representative. -/
-private theorem quotientBot_coe {y : B} (v : TangentSpace J y →L[ℝ] ℝ) :
-    QuotientAddGroup.quotientBot (v : (TangentSpace J y →L[ℝ] ℝ) ⧸ (⊥ : AddSubgroup _)) = v :=
-  QuotientAddGroup.quotientBot.eq_symm_apply.1 (QuotientAddGroup.quotientBot_symm_apply v).symm
-
 /-- A section of `Z¹` over `W` is near every point of `W` the section of a smooth one-form which
 is closed near that point. -/
 private theorem exists_eventually_quotientBot_val_eq {W : Opens (TopCat.of B)}
@@ -91,7 +88,7 @@ private theorem exists_eventually_quotientBot_val_eq {W : Opens (TopCat.of B)}
   obtain ⟨φ, hφ, hτφ⟩ := closedFormModPresheaf.exists_eventually_val_eq τ ⟨b, hb⟩
   rw [nhds_subtype, eventually_comap] at hτφ
   refine ⟨φ, hφ, hτφ.mono fun y hy hyW ↦ ?_⟩
-  rw [hy ⟨y, hyW⟩ rfl, quotientBot_coe]
+  rw [hy ⟨y, hyW⟩ rfl, QuotientAddGroup.quotientBot_mk]
 
 variable (z : ∀ i j,
   (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))).obj
@@ -271,12 +268,12 @@ end CechDeRham
 
 open CechDeRham
 
-/-- **Surjectivity of the Čech–de Rham map in degree two.** Let `B` be a Hausdorff σ-compact
-manifold modelled on a finite-dimensional space, `U` an open cover of `B` and `c` a Čech
-one-cocycle on `U` with values in the sheaf `Z¹` of closed one-forms. There are a shrinking
-`V i ⊆ U i` of the cover, still covering `B`, a closed two-form `η` and one-forms `α i` with
-`dα i = η` on `V i`, whose primitive cocycle `[α j - α i]` on `V` is the restriction of `c` to `V`.
--/
+/-- **Every Čech cocycle of closed one-forms is a primitive cocycle after shrinking.** Let `B`
+be a Hausdorff σ-compact manifold modelled on a finite-dimensional space, `U` an open cover of `B`
+and `c` a Čech one-cocycle on `U` with values in the sheaf `Z¹` of closed one-forms. There are a
+shrinking `V i ⊆ U i` of the cover, still covering `B`, a closed two-form `η` and one-forms `α i`
+with `dα i = η` on `V i`, whose primitive cocycle `[α j - α i]` on `V` is the restriction of `c` to
+`V`. -/
 theorem exists_primitiveCochain_eq_cochainsMap₁ [FiniteDimensional ℝ F] [T2Space B]
     [SigmaCompactSpace B] {ι : Type w} {U : ι → Opens (TopCat.of B)} (hU : ∀ b, ∃ i, b ∈ U i)
     (c : Topology.CechOne.cocycles₁
@@ -291,9 +288,15 @@ theorem exists_primitiveCochain_eq_cochainsMap₁ [FiniteDimensional ℝ F] [T2S
             c.val := by
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate J isClosed_univ
     (fun i ↦ (U i : Set B)) (fun i ↦ (U i).isOpen) fun b _ ↦ mem_iUnion.2 (hU b)
-  -- Cutoffs equal to `1` on the support of `ρ i`, supported in `U i`.
-  choose f hf1 hfU _ using fun i ↦ exists_contMDiffMap_one_nhds_tsupport_subset J (n := ⊤)
-    (isClosed_tsupport (ρ i)) (U i).isOpen (hρ i)
+  have := J.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H B
+  -- Cutoffs equal to `1` on the support of `ρ i` and to `0` near the complement of `U i`.
+  choose f hf0 hf1 _ using fun i ↦ exists_contMDiffMap_zero_one_nhds_of_isClosed J (n := ⊤)
+    (U i).isOpen.isClosed_compl (isClosed_tsupport (ρ i))
+    (disjoint_compl_left_iff_subset.mpr (hρ i))
+  have hfU (i : ι) : tsupport (f i) ⊆ U i := fun y hy ↦ by
+    by_contra hyU
+    exact notMem_tsupport_iff_eventuallyEq.2 ((hf0 i).filter_mono (nhds_le_nhdsSet hyU)) hy
   obtain ⟨η, hηc, hη⟩ := exists_isClosed_mextDerivₗ_primitive_eq c.property hρ hfU
     fun i y hy ↦ (hf1 i).self_of_nhdsSet y hy
   -- The shrinking: the supports of the partition of unity.
@@ -306,16 +309,17 @@ theorem exists_primitiveCochain_eq_cochainsMap₁ [FiniteDimensional ℝ F] [T2S
   · funext i j
     refine closedFormModPresheaf.ext fun y ↦ QuotientAddGroup.quotientBot.injective ?_
     rw [primitiveCochain_apply, Topology.CechOne.cochainsMap₁_apply,
-      closedFormModPresheaf_map_apply, quotientBot_coe]
+      closedFormModPresheaf_map_apply, QuotientAddGroup.quotientBot_mk]
     exact (degreeOneEquiv_primitive_sub c.property hρ hfU
       (fun i y hy ↦ (hf1 i).self_of_nhdsSet y hy) y.property.1 y.property.2).trans
         (covector_of_mem _ _)
 
-/-- **Surjectivity of the Čech–de Rham map in degree two, on classes.** For every class in the
-degree one Čech cohomology `H¹(U; Z¹)` of an open cover `U` of `B` with values in the sheaf of
-closed one-forms, there are a shrinking `V i ⊆ U i` of the cover, still covering `B`, and a
-closed two-form `η` with local primitives `α i` on the `V i`, such that the class of the primitive
-cocycle of `η` on `V` is the image of the given class under refinement to `V`. -/
+/-- **Every Čech cocycle of closed one-forms is a primitive cocycle after shrinking, on
+classes.** For every class in the degree one Čech cohomology `H¹(U; Z¹)` of an open cover `U` of
+`B` with values in the sheaf of closed one-forms, there are a shrinking `V i ⊆ U i` of the cover,
+still covering `B`, and a closed two-form `η` with local primitives `α i` on the `V i`, such that
+the class of the primitive cocycle of `η` on `V` is the image of the given class under refinement
+to `V`. -/
 theorem exists_toHomology_primitiveCocycle_eq_homologyMap [FiniteDimensional ℝ F] [T2Space B]
     [SigmaCompactSpace B] {ι : Type u} {U : ι → Opens (TopCat.of B)} (hU : ∀ b, ∃ i, b ∈ U i)
     (c : Topology.CechOne.cocycles₁
