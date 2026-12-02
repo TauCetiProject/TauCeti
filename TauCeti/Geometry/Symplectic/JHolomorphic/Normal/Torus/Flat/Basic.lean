@@ -50,9 +50,10 @@ the constant-coefficient operator `∂bar + j c + κ` is invertible with determi
 (`TauCeti.bijective_torusCauchyRiemannSobolevL_of_irrational`,
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_irrational`). In the phase frame of a sign
 twist the coefficient of the twisted operator becomes `j c + κ` with such a `κ`
-(`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`). The intended
-consequence, not stated here, is that all four twisted determinant signs of such a torus and of
-each of its finite covers are positive, Taubes's label `(+, 0)`. On the divisor bundles
+(`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`). The
+consequence is that all four twisted determinant signs of such a torus and of each of its finite
+covers are positive, Taubes's label `(+, 0)`
+(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Flat.Label`). On the divisor bundles
 `N ⊕ N ^ 2 ⊕ ⋯ ⊕ N ^ m` of a multiply covered torus, each leading operator `∂bar + j c`,
 `1 ≤ j ≤ m`, is the case `κ = 0`.
 
