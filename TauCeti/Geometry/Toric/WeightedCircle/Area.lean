@@ -470,8 +470,7 @@ variable {k a' b' : ℕ} {ε' : ℝ}
 points, is measurable for the quotient σ-algebras. -/
 theorem measurable_commonFactorOrbitHomeomorph (hk : k ≠ 0) (ha : a = k * a') (hb : b = k * b')
     (hε : ε = k * ε') : Measurable (commonFactorOrbitHomeomorph hk ha hb hε) := by
-  have hE : weightedEllipsoid a b ε = weightedEllipsoid a' b' ε' := by
-    rw [ha, hb, hε, weightedEllipsoid_mul_mul_mul hk]
+  have hE := weightedEllipsoid_eq_of_eq_mul hk ha hb hε
   refine measurable_from_quotient.2 ?_
   rw [show commonFactorOrbitHomeomorph hk ha hb hε ∘ Quotient.mk'' =
       Quotient.mk'' ∘ fun z : weightedEllipsoid a b ε ↦
@@ -484,8 +483,7 @@ theorem measurable_commonFactorOrbitHomeomorph (hk : k ≠ 0) (ha : a = k * a') 
 theorem measurable_commonFactorOrbitHomeomorph_symm (hk : k ≠ 0) (ha : a = k * a')
     (hb : b = k * b') (hε : ε = k * ε') :
     Measurable (commonFactorOrbitHomeomorph hk ha hb hε).symm := by
-  have hE : weightedEllipsoid a b ε = weightedEllipsoid a' b' ε' := by
-    rw [ha, hb, hε, weightedEllipsoid_mul_mul_mul hk]
+  have hE := weightedEllipsoid_eq_of_eq_mul hk ha hb hε
   refine measurable_from_quotient.2 ?_
   rw [show (commonFactorOrbitHomeomorph hk ha hb hε).symm ∘ Quotient.mk'' =
       Quotient.mk'' ∘ fun z : weightedEllipsoid a' b' ε' ↦
@@ -494,6 +492,30 @@ theorem measurable_commonFactorOrbitHomeomorph_symm (hk : k ≠ 0) (ha : a = k *
       (commonFactorOrbitHomeomorph_mk hk ha hb hε ⟨z, by rw [hE]; exact z.property⟩
         z.property).symm]
   exact measurable_quotient_mk''.comp measurable_subtypeVal.subtype_mk
+
+/-- The homeomorphism `TauCeti.Toric.commonFactorOrbitHomeomorph` of orbit spaces, as a measurable
+equivalence for the quotient σ-algebras. -/
+private def commonFactorOrbitMeasurableEquiv (hk : k ≠ 0) (ha : a = k * a') (hb : b = k * b')
+    (hε : ε = k * ε') :
+    MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε) ≃ᵐ
+      MulAction.orbitRel.Quotient Circle (weightedEllipsoid a' b' ε') where
+  toEquiv := (commonFactorOrbitHomeomorph hk ha hb hε).toEquiv
+  measurable_toFun := measurable_commonFactorOrbitHomeomorph hk ha hb hε
+  measurable_invFun := measurable_commonFactorOrbitHomeomorph_symm hk ha hb hε
+
+private theorem coe_commonFactorOrbitMeasurableEquiv (hk : k ≠ 0) (ha : a = k * a')
+    (hb : b = k * b') (hε : ε = k * ε') :
+    ⇑(commonFactorOrbitMeasurableEquiv hk ha hb hε) = commonFactorOrbitHomeomorph hk ha hb hε :=
+  rfl
+
+/-- Two maps on equal subsets of a measure space that agree pointwise pull a set back to sets of
+the same measure for the restricted measure. -/
+private theorem comap_val_preimage_eq_of_eq {α X : Type*} [MeasureSpace α] {U V : Set α}
+    (hUV : U = V) {f : U → X} {f' : V → X} (hf : ∀ (w : U) (hw : (w : α) ∈ V), f w = f' ⟨w, hw⟩)
+    (S : Set X) :
+    volume.comap Subtype.val (f ⁻¹' S) = volume.comap Subtype.val (f' ⁻¹' S) := by
+  subst hUV
+  rw [show f = f' from funext fun w ↦ hf w w.property]
 
 /-- The homeomorphism of orbit spaces carries the slice chart over `z₁ ≠ 0` for the weights
 `(k a, k b)` at the level `k ε` to the slice chart for `(a, b)` at the level `ε`, on the same
@@ -531,28 +553,9 @@ private theorem comap_val_preimage_weightedSliceChartFst_commonFactorOrbitHomeom
     (S : Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε))) :
     volume.comap Subtype.val (weightedSliceChartFst (k * a) (k * b) (k * ε) ⁻¹'
         (commonFactorOrbitHomeomorph hk rfl rfl rfl ⁻¹' S)) =
-      volume.comap Subtype.val (weightedSliceChartFst a b ε ⁻¹' S) := by
-  -- Both sides are the Lebesgue measures of subsets of the common disc in `ℂ`.
-  refine (comap_subtypeVal_apply (weightedSliceDisc (k * b) (k * ε)).isOpen.measurableSet _ _).trans
-    ((congrArg volume ?_).trans
-      (comap_subtypeVal_apply (weightedSliceDisc b ε).isOpen.measurableSet _ _).symm)
-  have hdisc := weightedSliceDisc_mul_mul (b := b) (ε := ε) hk
-  ext w
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    have hw' : (w : ℂ) ∈ weightedSliceDisc b ε := by
-      rw [← hdisc]
-      exact w.property
-    refine ⟨⟨w, hw'⟩, ?_, rfl⟩
-    rwa [mem_preimage, mem_preimage,
-      commonFactorOrbitHomeomorph_weightedSliceChartFst hk w hw'] at hw
-  · rintro ⟨w, hw, rfl⟩
-    have hw' : (w : ℂ) ∈ weightedSliceDisc (k * b) (k * ε) := by
-      rw [hdisc]
-      exact w.property
-    refine ⟨⟨w, hw'⟩, ?_, rfl⟩
-    rwa [mem_preimage, mem_preimage,
-      commonFactorOrbitHomeomorph_weightedSliceChartFst hk _ w.property]
+      volume.comap Subtype.val (weightedSliceChartFst a b ε ⁻¹' S) :=
+  comap_val_preimage_eq_of_eq (congrArg SetLike.coe (weightedSliceDisc_mul_mul hk))
+    (commonFactorOrbitHomeomorph_weightedSliceChartFst hk) S
 
 /-- The area of the set of points of the slice disc whose slice chart over `z₂ ≠ 0` for
 `(k a, k b, k ε)` lands in the preimage of `S` is the area of the set of points whose slice
@@ -562,28 +565,9 @@ private theorem comap_val_preimage_weightedSliceChartSnd_commonFactorOrbitHomeom
     (S : Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε))) :
     volume.comap Subtype.val (weightedSliceChartSnd (k * a) (k * b) (k * ε) ⁻¹'
         (commonFactorOrbitHomeomorph hk rfl rfl rfl ⁻¹' S)) =
-      volume.comap Subtype.val (weightedSliceChartSnd a b ε ⁻¹' S) := by
-  -- Both sides are the Lebesgue measures of subsets of the common disc in `ℂ`.
-  refine (comap_subtypeVal_apply (weightedSliceDisc (k * a) (k * ε)).isOpen.measurableSet _ _).trans
-    ((congrArg volume ?_).trans
-      (comap_subtypeVal_apply (weightedSliceDisc a ε).isOpen.measurableSet _ _).symm)
-  have hdisc := weightedSliceDisc_mul_mul (b := a) (ε := ε) hk
-  ext u
-  constructor
-  · rintro ⟨u, hu, rfl⟩
-    have hu' : (u : ℂ) ∈ weightedSliceDisc a ε := by
-      rw [← hdisc]
-      exact u.property
-    refine ⟨⟨u, hu'⟩, ?_, rfl⟩
-    rwa [mem_preimage, mem_preimage,
-      commonFactorOrbitHomeomorph_weightedSliceChartSnd hk u hu'] at hu
-  · rintro ⟨u, hu, rfl⟩
-    have hu' : (u : ℂ) ∈ weightedSliceDisc (k * a) (k * ε) := by
-      rw [hdisc]
-      exact u.property
-    refine ⟨⟨u, hu'⟩, ?_, rfl⟩
-    rwa [mem_preimage, mem_preimage,
-      commonFactorOrbitHomeomorph_weightedSliceChartSnd hk _ u.property]
+      volume.comap Subtype.val (weightedSliceChartSnd a b ε ⁻¹' S) :=
+  comap_val_preimage_eq_of_eq (congrArg SetLike.coe (weightedSliceDisc_mul_mul hk))
+    (commonFactorOrbitHomeomorph_weightedSliceChartSnd hk) S
 
 /-- **The full-isotropy area of an ineffective weighted quotient.** Let `k ≠ 0`, `a = k a'`,
 `b = k b'` and `ε = k ε'`. The ellipsoids `E(a, b, ε)` and `E(a', b', ε')` are the same subset of
@@ -619,12 +603,8 @@ theorem lintegral_weightedReducedMeasure_eq_mul_lintegral_commonFactorOrbitHomeo
     ∫⁻ y, g y ∂weightedReducedMeasure a' b' ε' =
       k * ∫⁻ x, g (commonFactorOrbitHomeomorph hk ha hb hε x) ∂weightedReducedMeasure a b ε := by
   -- The identity on points is measurable in both directions, so `g` need not be measurable.
-  have he : MeasurableEmbedding (commonFactorOrbitHomeomorph hk ha hb hε) :=
-    .of_measurable_inverse (measurable_commonFactorOrbitHomeomorph hk ha hb hε)
-      (by rw [Homeomorph.range_coe]; exact MeasurableSet.univ)
-      (measurable_commonFactorOrbitHomeomorph_symm hk ha hb hε)
-      (commonFactorOrbitHomeomorph hk ha hb hε).symm_apply_apply
-  rw [← he.lintegral_map, map_commonFactorOrbitHomeomorph_weightedReducedMeasure hk ha hb hε,
+  rw [← coe_commonFactorOrbitMeasurableEquiv hk ha hb hε, ← lintegral_map_equiv,
+    coe_commonFactorOrbitMeasurableEquiv, map_commonFactorOrbitHomeomorph_weightedReducedMeasure,
     lintegral_smul_measure,
     smul_eq_mul, ← mul_assoc, ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 hk)
       (ENNReal.natCast_ne_top k), one_mul]
@@ -666,13 +646,9 @@ theorem weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd [NeZero a] [NeZ
   have ha := (Nat.mul_div_cancel' (a.gcd_dvd_left b)).symm
   have hb := (Nat.mul_div_cancel' (a.gcd_dvd_right b)).symm
   have hε := (mul_div_cancel₀ ε (Nat.cast_ne_zero.2 hg.ne')).symm
-  set e := commonFactorOrbitHomeomorph hg.ne' ha hb hε
-  -- Pushing forward along `e` and back along its inverse is the identity on measures.
-  have hback : ∀ μ : Measure (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)),
-      (μ.map e).map e.symm = μ := fun μ ↦ by
-    rw [Measure.map_map (measurable_commonFactorOrbitHomeomorph_symm hg.ne' ha hb hε)
-      (measurable_commonFactorOrbitHomeomorph hg.ne' ha hb hε), e.symm_comp_self, Measure.map_id]
-  rw [← hback (weightedReducedMeasure a b ε), ← hback ((b : ℝ≥0∞)⁻¹ • _),
+  set e := commonFactorOrbitMeasurableEquiv hg.ne' ha hb hε
+  rw [← e.map_symm_map (μ := weightedReducedMeasure a b ε),
+    ← e.map_symm_map (μ := (b : ℝ≥0∞)⁻¹ • _), coe_commonFactorOrbitMeasurableEquiv,
     map_commonFactorOrbitHomeomorph_weightedReducedMeasure,
     map_commonFactorOrbitHomeomorph_smul_map_weightedSliceChartSnd,
     weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd_of_coprime

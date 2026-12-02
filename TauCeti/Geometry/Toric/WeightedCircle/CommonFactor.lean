@@ -87,6 +87,12 @@ theorem weightedEllipsoid_mul_mul_mul (hk : k ≠ 0) :
   · exact mul_left_cancel₀ hk' (by linear_combination h)
   · linear_combination k * h
 
+/-- The ellipsoids `E(a, b, ε)` and `E(a', b', ε')` coincide when `a = k a'`, `b = k b'` and
+`ε = k ε'` for some `k ≠ 0`. -/
+theorem weightedEllipsoid_eq_of_eq_mul {a' b' : ℕ} {ε' : ℝ} (hk : k ≠ 0) (ha : a = k * a')
+    (hb : b = k * b') (hε : ε = k * ε') : weightedEllipsoid a b ε = weightedEllipsoid a' b' ε' := by
+  rw [ha, hb, hε, weightedEllipsoid_mul_mul_mul hk]
+
 /-- **The actions with weights `(k a, k b)` and `(a, b)` have the same orbits** on `ℂ²`, since every
 circle element is a `k`-th power. -/
 theorem exists_weightedRotation_mul_mul_eq_iff (hk : k ≠ 0) {z w : ℂ × ℂ} :
@@ -172,7 +178,7 @@ def commonFactorOrbitHomeomorph {a' b' : ℕ} {ε' : ℝ} (hk : k ≠ 0) (ha : a
     MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε) ≃ₜ
       MulAction.orbitRel.Quotient Circle (weightedEllipsoid a' b' ε') :=
   Homeomorph.Quotient.congr
-    (Homeomorph.setCongr (by rw [ha, hb, hε, weightedEllipsoid_mul_mul_mul hk])) fun z w ↦ by
+    (Homeomorph.setCongr (weightedEllipsoid_eq_of_eq_mul hk ha hb hε)) fun z w ↦ by
       simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← Subtype.coe_inj,
         coe_smul_weightedEllipsoid, Homeomorph.setCongr, Homeomorph.homeomorph_mk_coe,
         Set.equivOfEq_apply]
