@@ -333,12 +333,11 @@ theorem exists_sub_flip_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module 
     ∃ B : LinearMap.BilinForm R M, B - B.flip = A := by
   -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the strictly upper triangular
   -- part of the pulled-back form in a well-ordered basis works.
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M)).mp ‹_›
-  let π := Finsupp.linearCombination R (_root_.id : M → M)
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
   obtain ⟨B, hB⟩ := exists_sub_flip_eq_of_free (A := A.compl₁₂ π π) fun z => hA (π z)
   refine ⟨B.compl₁₂ s s, LinearMap.ext₂ fun x y => ?_⟩
-  have hπ (x : M) : π (s x) = x := LinearMap.congr_fun hs x
-  simpa [hπ] using LinearMap.congr_fun₂ hB (s x) (s y)
+  simpa [hπ x, hπ y] using LinearMap.congr_fun₂ hB (s x) (s y)
 
 end LinearMap.BilinForm.IsAlt
 
@@ -375,13 +374,12 @@ theorem exists_add_flip_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module 
     (heven : ∀ x, Even (A x x)) : ∃ B : LinearMap.BilinForm R M, B + B.flip = A := by
   -- `M` is a retract `M → (M →₀ R) → M` of a free module, where the free case applies to the
   -- pulled-back form.
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M)).mp ‹_›
-  let π := Finsupp.linearCombination R (_root_.id : M → M)
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
   obtain ⟨B, hB⟩ := exists_add_flip_eq_of_free (A := A.compl₁₂ π π) (hA.compl₁₂ π)
     fun z => heven (π z)
   refine ⟨B.compl₁₂ s s, LinearMap.ext₂ fun x y => ?_⟩
-  have hπ (x : M) : π (s x) = x := LinearMap.congr_fun hs x
-  simpa [hπ] using LinearMap.congr_fun₂ hB (s x) (s y)
+  simpa [hπ x, hπ y] using LinearMap.congr_fun₂ hB (s x) (s y)
 
 end LinearMap.BilinForm.IsSymm
 

@@ -151,15 +151,14 @@ theorem mem_range_skewDiagonal [Module.Projective R M] {Q : QuadraticForm R M} :
     rw [skewDiagonal_apply]
     exact mem_skewSubmodule_iff_polarBilin_toQuadraticMap_eq_zero.mp B.property
   intro hQ
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M)).mp ‹_›
-  let π := Finsupp.linearCombination R (_root_.id : M → M)
-  have hπ (x : M) : π (s x) = x := LinearMap.congr_fun hs x
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
   obtain ⟨B, hB, hBQ⟩ := exists_mem_skewSubmodule_toQuadraticMap_eq_of_free
     (Q := Q.comp π) (by rw [polarBilin_comp, hQ]; ext; simp)
   refine ⟨⟨B.compl₁₂ s s, mem_skewSubmodule.2 fun x y => by
     simpa using mem_skewSubmodule.1 hB (s x) (s y)⟩, ?_⟩
   ext x
-  simpa [hπ] using congr($hBQ (s x))
+  simpa [hπ x] using congr($hBQ (s x))
 
 end AddCommGroup
 

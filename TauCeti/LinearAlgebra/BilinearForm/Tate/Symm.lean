@@ -170,8 +170,8 @@ private theorem exists_symmDiagonal_eq_of_free [Module.Free R M]
       · simp [← ha]
       · simp [h, hpolar]
   refine ⟨⟨B, mem_symmSubmodule.2 hB⟩, QuadraticMap.ext fun x => ?_⟩
-  rw [symmDiagonal_apply, ← toQuadraticMap_toBilin Q b, BilinMap.toQuadraticMap_apply, ← hBQ,
-    LinearMap.compr₂_apply, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
+  rw [← toQuadraticMap_toBilin Q b, ← hBQ]
+  simp
 
 /-- On a projective module, the Wu classes of the symmetric bilinear forms are exactly the
 quadratic maps to `R ⧸ 2R` with zero polar form. -/
@@ -182,14 +182,13 @@ theorem mem_range_symmDiagonal [Module.Projective R M]
   · rintro ⟨B, rfl⟩
     exact polarBilin_symmDiagonal B
   intro hQ
-  obtain ⟨s, hs⟩ := (Module.projective_def' (R := R) (P := M)).mp ‹_›
-  let π := Finsupp.linearCombination R (_root_.id : M → M)
-  have hπ (x : M) : π (s x) = x := LinearMap.congr_fun hs x
+  obtain ⟨s, hπ⟩ := Module.projective_def.mp ‹Module.Projective R M›
+  set π := Finsupp.linearCombination R (_root_.id : M → M)
   obtain ⟨B, hB⟩ := exists_symmDiagonal_eq_of_free (Q := Q.comp π)
     (by rw [polarBilin_comp, hQ]; ext; simp)
   refine ⟨⟨(B : BilinForm R _).compl₁₂ s s, mem_symmSubmodule.2
     ((mem_symmSubmodule.1 B.property).compl₁₂ s)⟩, QuadraticMap.ext fun x => ?_⟩
-  simpa [hπ] using congr($hB (s x))
+  simpa [hπ x] using congr($hB (s x))
 
 end AddCommGroup
 
