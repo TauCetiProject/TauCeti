@@ -283,16 +283,13 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
   have hf : ⇑(compactlySupportedRep ℂ Kˣ K ℂ a f : LocallyConstant K ℂ) =
       fun x ↦ (f : LocallyConstant K ℂ) (((a⁻¹ : Kˣ) : K) * x) :=
     funext fun x ↦ by simp [Units.smul_def]
-  -- `ω_{-s}(a⁻¹) = ω_s(a)`, as `ω_{-s} = ω_s⁻¹`.
-  have hinv : normalizedAbsCpowCharacter K (-s) a⁻¹ = normalizedAbsCpowCharacter K s a := by
-    rw [normalizedAbsCpowCharacter_neg, ContinuousMonoidHom.inv_apply, map_inv, inv_inv]
-  have hcoe := coe_normalizedAbsCpowCharacter_apply (-s) a⁻¹
-  rw [hinv, Units.val_inv_eq_inv_val] at hcoe
   rw [localZetaFunctional_apply, localZetaFunctional_apply, hf,
     localZetaIntegral_comp_mul_left ν _ ω (fun x ↦ coe_normalizedAbsoluteValue_pos x)
       (fun x y ↦ by simp)]
-  simp only [map_inv, Units.val_inv_eq_inv_val, inv_inv, ← hcoe]
-  simp
+  -- `|a⁻¹| ^ (-s) = ω_{-s}(a⁻¹) = ω_s(a)`, as `ω_{-s} = ω_s⁻¹`.
+  rw [← coe_normalizedAbsCpowCharacter_apply, normalizedAbsCpowCharacter_neg,
+    ContinuousMonoidHom.inv_apply, map_inv, map_inv, inv_inv, Units.val_inv_eq_inv_val, inv_inv]
+  rfl
 
 /-- The local zeta integral is a nonzero distribution: it takes the value `ν(U(K, c(ω))) ≠ 0` at
 Tate's test vector, the indicator of the unit subgroup on which `ω` is trivial. -/
