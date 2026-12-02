@@ -111,6 +111,10 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   `HomologicalComplex.map_componentwiseParityTorsion`: the same results for two-periodic complexes.
 * `HomologicalComplex.componentwiseParityTorsion_eq_one`: the zero two-periodic complex has
   componentwise torsion `1`.
+* `HomologicalComplex.componentwiseParityTorsion_eq_zero_of_ne`: a two-periodic complex whose even
+  and odd bases have different sizes has componentwise torsion `0`.
+* `HomologicalComplex.componentwiseParityTorsion_map`: the componentwise torsion is invariant under
+  isomorphisms of based two-periodic complexes.
 * `HomologicalComplex.componentwiseReidemeisterTorsion_eq_mul_finprod_det`,
   `HomologicalComplex.componentwiseParityTorsion_eq_mul_det`: the change of the componentwise
   torsion under a change of the bases.
@@ -355,6 +359,13 @@ theorem componentwiseParityTorsion_eq_one (h₀ : n 0 = 0) (h₁ : n 1 = 0) :
     C.componentwiseParityTorsion c f = 1 :=
   (eq_componentwiseParityTorsion_iff.2 fun _ ↦ by rw [map_one, parityTorsion_eq_one h₀ h₁]).symm
 
+/-- A based two-periodic complex whose even and odd bases have different sizes has componentwise
+torsion `0`: no coordinate base change to a field is acyclic. -/
+theorem componentwiseParityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) :
+    C.componentwiseParityTorsion c f = 0 :=
+  componentwiseParityTorsion_eq_zero_iff.2 fun _ ↦
+    parityTorsion_eq_zero_iff.1 (parityTorsion_eq_zero_of_ne (c := C.matrixBaseChangeBasis c _) h)
+
 /-- In a field `F`, the componentwise torsion of a two-periodic complex along `f : A →+* F` is the
 torsion of the coordinate base change of `C` along `f`. -/
 theorem componentwiseParityTorsion_eq_parityTorsion_matrixBaseChange {F : Type*} [Field F]
@@ -417,6 +428,22 @@ theorem componentwiseParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin (n i)) A (
     rw [map_mul, map_mul, mk_componentwiseParityTorsion,
       parityTorsion_matrixBaseChange_eq_mul_det _ c c', RingHom.comp_apply,
       RingHom.comp_apply]).symm
+
+/-- The componentwise torsion of a two-periodic complex is invariant under isomorphisms of based
+complexes: transporting the bases `c i` of `C` along an isomorphism `e : C ≅ D` gives bases of `D`
+for which `D` has the same componentwise torsion as `C`. -/
+theorem componentwiseParityTorsion_map
+    {D : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} (e : C ≅ D) :
+    D.componentwiseParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) f =
+      C.componentwiseParityTorsion c f := by
+  rw [componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) (fun i j ↦ ?_) f,
+    RingHom.comp_id]
+  -- The new bases are carried back to the old ones by the inverse of `e`, which intertwines the
+  -- differentials.
+  have hinv (x : C.X j) : (e.inv.f j).hom ((e.hom.f j).hom x) = x :=
+    (Hom.isoApp e j).toLinearEquiv.symm_apply_apply x
+  ext k l
+  simp [LinearMap.toMatrix_apply, Hom.comm_apply, hinv]
 
 end Periodic
 
