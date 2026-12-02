@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Statistics.Samples.EmpiricalMean
+import TauCeti.Data.Set.BoolIndicator
 import TauCeti.InformationTheory.Hamming
 import TauCeti.MeasureTheory.MeasurableSpace.Ne
 
@@ -250,15 +251,6 @@ theorem classificationError_add_classificationError_not (P : Measure (X × Bool)
   rw [classificationError_def, classificationError_def, hc,
     measureReal_add_measureReal_compl (measurableSet_errorSet hh), probReal_univ]
 
-omit [MeasurableSpace X] in
-/-- The set where two Boolean maps disagree is the symmetric difference of the sets where they
-are `true`. -/
-private theorem setOf_ne_eq_symmDiff {α : Type*} (a b : α → Bool) :
-    {z | a z ≠ b z} = {z | a z = true} ∆ {z | b z = true} := by
-  ext z
-  simp only [Set.mem_ofPred_eq, Set.mem_symmDiff]
-  cases a z <;> cases b z <;> decide
-
 /-- Under a finite measure, the error mass of `h` is at most that of `g` plus the mass of the
 set where the two classifiers disagree. No measurability is needed. -/
 theorem classificationError_le_add_measureReal_ne (P : Measure (X × Bool)) [IsFiniteMeasure P]
@@ -267,9 +259,9 @@ theorem classificationError_le_add_measureReal_ne (P : Measure (X × Bool)) [IsF
   -- The triangle inequality for the symmetric differences of the sets where `h`, `g` and the
   -- label are `true`.
   rw [classificationError_def, classificationError_def,
-    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) Prod.snd,
-    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ g z.1) Prod.snd,
-    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) fun z ↦ g z.1, add_comm]
+    Set.setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) Prod.snd,
+    Set.setOf_ne_eq_symmDiff (fun z : X × Bool ↦ g z.1) Prod.snd,
+    Set.setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) fun z ↦ g z.1, add_comm]
   exact measureReal_symmDiff_le _
 
 /-- Under a finite measure, the mass of the set where two classifiers disagree is at most the sum
@@ -280,9 +272,9 @@ theorem measureReal_ne_le_classificationError_add (P : Measure (X × Bool)) [IsF
   -- The triangle inequality for the symmetric differences of the sets where `h`, the label and
   -- `g` are `true`.
   rw [classificationError_def, classificationError_def,
-    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) Prod.snd,
-    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ g z.1) Prod.snd,
-    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) fun z ↦ g z.1,
+    Set.setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) Prod.snd,
+    Set.setOf_ne_eq_symmDiff (fun z : X × Bool ↦ g z.1) Prod.snd,
+    Set.setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) fun z ↦ g z.1,
     symmDiff_comm {z : X × Bool | g z.1 = true}]
   exact measureReal_symmDiff_le _
 

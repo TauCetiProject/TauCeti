@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Moments.SampleMean
 
 /-!
 # Empirical means of functions over a sample
@@ -133,13 +134,6 @@ theorem integral_empiricalMean [NeZero n] (P : Measure Z) [IsZeroOrProbabilityMe
       rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
       simp [NeZero.ne n]
     simp [h0]
-  have heq (i : Fin n) : ∫ z, g (z i) ∂(Measure.pi fun _ : Fin n ↦ P) = ∫ w, g w ∂P :=
-    integral_comp_eval hg.aestronglyMeasurable
-  simp only [empiricalMean_def]
-  rw [integral_div, integral_finsetSum _ fun i _ ↦ integrable_comp_eval hg]
-  simp only [heq]
-  -- the average of the constant `∫ g ∂P` over the sample indices
-  simpa only [Fintype.expect_const, Fintype.card_fin] using
-    (Fintype.expect_eq_sum_div_card fun _ : Fin n ↦ ∫ w, g w ∂P).symm
+  exact integral_finiteMean_pi (ι := Fin n) hg
 
 end TauCeti
