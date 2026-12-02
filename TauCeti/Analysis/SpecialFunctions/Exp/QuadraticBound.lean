@@ -35,9 +35,9 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
 * `Real.hasSum_pow_add_div_factorial`, `Real.hasSum_pow_add_two_div_factorial`, and
   `Real.hasSum_pow_add_three_div_factorial`: shifted exponential Taylor series starting at degree
   `m` (and specializations to degrees `2` and `3`).
-* `Real.exp_sub_sub_one_le_half_sq_add_tsum`: for every real `u`,
+* `Real.exp_sub_sub_one_le_sq_div_two_add_tsum`: for every real `u`,
   `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
-* `Real.ofReal_exp_mul_sub_sub_one_le`: pointwise `ENNReal.ofReal` series bound for
+* `TauCeti.ofReal_exp_mul_sub_sub_one_le`: pointwise `ENNReal.ofReal` series bound for
   `exp (t * x) - t * x - 1` when `0 ≤ t`.
 
 The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
@@ -301,7 +301,7 @@ theorem hasSum_pow_add_three_div_factorial (x : ℝ) :
 
 /-- For every real `u`, `exp u - u - 1` is bounded above by `u ^ 2 / 2` plus the positive-part
 exponential tail series starting at degree `3`. -/
-theorem exp_sub_sub_one_le_half_sq_add_tsum (u : ℝ) :
+theorem exp_sub_sub_one_le_sq_div_two_add_tsum (u : ℝ) :
     exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / ((k + 3)! : ℝ) := by
   rw [(hasSum_pow_add_three_div_factorial (max u 0)).tsum_eq]
   rcases le_or_gt u 0 with hu | hu
@@ -311,6 +311,12 @@ theorem exp_sub_sub_one_le_half_sq_add_tsum (u : ℝ) :
     linarith [exp_le_one_add_add_sq_div_two_of_nonpos hu]
   · simp only [max_eq_left hu.le]
     linarith
+
+end Real
+
+namespace TauCeti
+
+open Real
 
 /-- Pointwise `ENNReal.ofReal` series bound for `exp (t * x) - t * x - 1` when `0 ≤ t`. -/
 theorem ofReal_exp_mul_sub_sub_one_le {x t : ℝ} (ht : 0 ≤ t) :
@@ -328,7 +334,7 @@ theorem ofReal_exp_mul_sub_sub_one_le {x t : ℝ} (ht : 0 ≤ t) :
     ring
   have h1 : exp (t * x) - t * x - 1 ≤
       (t ^ 2 / 2) * x ^ 2 + ∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3) := by
-    refine (exp_sub_sub_one_le_half_sq_add_tsum (t * x)).trans_eq ?_
+    refine (exp_sub_sub_one_le_sq_div_two_add_tsum (t * x)).trans_eq ?_
     congr 1
     · ring
     · refine tsum_congr fun k ↦ ?_
@@ -344,4 +350,4 @@ theorem ofReal_exp_mul_sub_sub_one_le {x t : ℝ} (ht : 0 ≤ t) :
   rw [ENNReal.ofReal_add (by positivity) (tsum_nonneg fun k ↦ by positivity),
     ENNReal.ofReal_mul (by positivity), htsum]
 
-end Real
+end TauCeti

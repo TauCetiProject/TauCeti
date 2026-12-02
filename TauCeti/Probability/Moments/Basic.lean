@@ -351,7 +351,7 @@ theorem lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeasurable X μ) {t : �
       ≤ ∫⁻ ω, ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (X ω ^ 2) +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ :=
-          lintegral_mono fun ω ↦ Real.ofReal_exp_mul_sub_sub_one_le ht
+          lintegral_mono fun ω ↦ TauCeti.ofReal_exp_mul_sub_sub_one_le ht
     _ = ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∫⁻ ω, ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ := by

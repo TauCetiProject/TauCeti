@@ -32,7 +32,7 @@ generalizing the `c = 0` one-sided sub-Gaussian class (the `t ≥ 0` restriction
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le_exp`, `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`,
   and `TauCeti.HasSubgammaMGF.measureReal_ge_le`: sub-gamma Chernoff and tail bounds;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
-* `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum
+* `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum at most
   `√(2 * v * log s.card) + c * log s.card` over a nonempty finset `s` under a zero or probability
   measure `μ` for variables sharing `(v, c)` (defaulting to `0` when non-integrable), without
   independence;

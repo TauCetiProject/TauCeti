@@ -51,7 +51,7 @@ namespace MeasureTheory.MemLp
 real variable `Y` bounded above by `b ≠ 0` almost surely on a measure space with `μ Set.univ ≤ 1`,
 and for any `t ≥ 0`, `mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤ exp ((E Y²) / b ^ 2 *
 (exp (b * t) - b * t - 1))`. -/
-theorem mgf_sub_integral_le_bennett {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem mgf_sub_integral_le_bennett {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
     {Y : Ω → ℝ} {b t : ℝ} (hY : MemLp Y 2 μ) (hμ : μ Set.univ ≤ 1) (hb : b ≠ 0) (ht : 0 ≤ t)
     (hle : ∀ᵐ ω ∂μ, Y ω ≤ b) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
@@ -177,8 +177,9 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
   · simp [measureReal_le_one]
   by_cases h1u : 0 < 1 + b * ε / v
   · have ht : 0 ≤ Real.log (1 + b * ε / v) / b := by
-      rw [mul_div_assoc] at h1u ⊢
-      exact Real.log_one_add_mul_div_nonneg (div_nonneg hεpos.le hvpos.le) h1u.le
+      rw [mul_div_assoc]
+      exact Real.log_one_add_mul_div_nonneg (div_nonneg hεpos.le hvpos.le)
+        (by rw [← mul_div_assoc]; exact h1u.le)
     set t : ℝ := Real.log (1 + b * ε / v) / b
     have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) ≤
         ∑ i ∈ s, (b - ∫ ω', X i ω' ∂μ) := by
@@ -193,7 +194,12 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
       _ ≤ Real.exp (-t * ε) * Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
           mul_le_mul_of_nonneg_left (h_indep.mgf_sum_sub_le_bennett hb hX hle hv ht) (exp_pos _).le
       _ = Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
-          rw [← Real.exp_add, neg_mul, Real.neg_log_div_mul_add_eq_neg_div_sq_mul_bennettH h1u]
+          have hbt : b * t = Real.log (1 + b * ε / v) := mul_div_cancel₀ _ hb
+          rw [← Real.exp_add, hbt, Real.exp_log h1u, Real.bennettH_def]
+          congr 1
+          simp only [t]
+          field_simp
+          ring
   · have hS_lt := ae_sum_sub_lt_of_nonpos hX hle hv hεpos (not_lt.1 h1u)
     have hnull : μ {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} = 0 :=
       measure_mono_null (fun _ (hω : _ ≤ _) ↦ not_lt.2 hω) (ae_iff.1 hS_lt)
