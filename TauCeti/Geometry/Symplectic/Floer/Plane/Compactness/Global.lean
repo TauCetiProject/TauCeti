@@ -295,14 +295,8 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
   have hJend : Jend = fun t ↦ J (realChart positive.cylindricalEndLift (T, t)) :=
     funext fun t ↦ funext fun x ↦ (hJe T t x (le_max_left _ _)).symm
   have hJends (α : M) : ContDiffOn ℝ 2 (almostComplexInChartAt I α Jend)
-      (univ ×ˢ (extChartAt I α).target) := by
-    rw [hJend, funext (almostComplexInChartAt_comp (I := I) (α := α) (J := J)
-      fun t ↦ realChart positive.cylindricalEndLift (T, t))]
-    refine (hJ α).comp (s := univ ×ˢ (extChartAt I α).target)
-      (f := fun q : ℝ × E ↦ (realChart positive.cylindricalEndLift (T, q.1), q.2)) ?_
-      fun q hq ↦ ⟨mem_univ _, hq.2⟩
-    exact (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-      (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd).contDiffOn
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_end (hJ α) hJe
   -- One tameness constant serves the disc `D`, and with it the end; the pushforwards of the
   -- Hamiltonian vector fields of the components are bounded over `D`.
   obtain ⟨c, hc, L, hJc, hL⟩ :=
