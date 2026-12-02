@@ -49,6 +49,9 @@ structure, for arbitrary finite-dimensional real inner-product models and `1 ≤
 * `TauCeti.FiniteBundleAtlas.value_transferL_ae_of_coord`: transfer preserves the readings of
   an actual section, without requiring global Sobolev membership.
 
+* `TauCeti.Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas`: transitions between
+  charts of the maximal atlas are changes of variables on relatively compact subsets of their
+  sources.
 * `TauCeti.FiniteBundleAtlas.exists_isChangeOfVariables_chart_symm_trans`: chart coordinate
   changes are changes of variables of every order on relatively compact subsets of the transfer
   domain.
@@ -140,6 +143,22 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {M : Type
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] (A : FiniteBundleAtlas E M F V)
 
+/-- **Transitions of the maximal atlas are changes of variables.** For two charts `e` and `e'` of
+the `C^n` maximal atlas of `M`, with `k ≤ n` and `1 ≤ n`, on an open set `P` with compact closure
+inside the source of the transition `e.symm ≫ₕ e'`, that transition is a change of variables of
+order `k` from `P` into any open set containing its image. -/
+theorem Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas {n : WithTop ℕ∞} {k : ℕ}
+    (hk : k ≤ n) (hn : 1 ≤ n) {e e' : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M)
+    {P Q : Opens E} (hPc : IsCompact (closure (P : Set E)))
+    (hPO : closure (P : Set E) ⊆ (e.symm ≫ₕ e').source) (hPQ : MapsTo (e.symm ≫ₕ e') P Q) :
+    ∃ L c, Wkp.IsChangeOfVariables k P Q (e.symm ≫ₕ e') L c :=
+  Wkp.IsChangeOfVariables.exists_of_isCompact_closure (e.symm ≫ₕ e').open_source
+    (contDiffOn_symm_trans_of_mem_maximalAtlas he he') hk hn
+    ((e.symm ≫ₕ e').injOn.mono (subset_closure.trans hPO))
+    (fun _ hx ↦ det_fderiv_symm_trans_ne_zero (zero_lt_one.trans_le hn).ne' he he' (hPO hx))
+    hPc hPO hPQ
+
 namespace FiniteBundleAtlas
 
 /-- **Chart coordinate changes are changes of variables.** On a `C^(max k 1)` manifold, on an open
@@ -150,17 +169,12 @@ theorem exists_isChangeOfVariables_chart_symm_trans (k : ℕ)
     {i j : Fin A.n} {P Q : Opens E}
     (hPc : IsCompact (closure (P : Set E))) (hPD : closure (P : Set E) ⊆ A.transferDomain i j)
     (hPQ : MapsTo ((A.chart j).symm ≫ₕ A.chart i) P Q) :
-    ∃ L c, Wkp.IsChangeOfVariables k P Q ((A.chart j).symm ≫ₕ A.chart i) L c := by
-  have hn : (1 : WithTop ℕ∞) ≤ (max k 1 : ℕ) := by exact_mod_cast le_max_right k 1
-  have hj := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, E)) (n := (max k 1 : ℕ)) (A.center j)
-  have hi := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, E)) (n := (max k 1 : ℕ)) (A.center i)
-  have hPO := hPD.trans (transferDomain_subset_source A i j)
-  exact Wkp.IsChangeOfVariables.exists_of_isCompact_closure
-    ((A.chart j).symm ≫ₕ A.chart i).open_source (contDiffOn_symm_trans_of_mem_maximalAtlas hj hi)
-    (by exact_mod_cast le_max_left k 1) hn
-    (((A.chart j).symm ≫ₕ A.chart i).injOn.mono (subset_closure.trans hPO))
-    (fun x hx ↦ det_fderiv_symm_trans_ne_zero (zero_lt_one.trans_le hn).ne' hj hi (hPO hx))
-    hPc hPO hPQ
+    ∃ L c, Wkp.IsChangeOfVariables k P Q ((A.chart j).symm ≫ₕ A.chart i) L c :=
+  Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas (n := (max k 1 : ℕ))
+    (by exact_mod_cast le_max_left k 1) (by exact_mod_cast le_max_right k 1)
+    (IsManifold.chart_mem_maximalAtlas (A.center j))
+    (IsManifold.chart_mem_maximalAtlas (A.center i))
+    hPc (hPD.trans (transferDomain_subset_source A i j)) hPQ
 
 /-- **Almost-everywhere statements pull back along chart coordinate changes.** On a `C^1`
 manifold, on an open set `P` with compact closure inside the transfer domain, a property holding
