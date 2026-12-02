@@ -104,8 +104,7 @@ theorem mapsTo_tangentRange (s : S) :
     ContinuousLinearMap.coe_coe] at hv ⊢
   ext w
   -- `Hess (K v) w = Hess (K v) (K (K (-w))) = Hess v (K (-w)) = 0`.
-  rw [← neg_neg w, ← SmoothAlmostComplexStructure.apply_apply K (i s) (-w), hK, hv]
-  rfl
+  simpa [hv] using hK s v (K (i s) (-w))
 
 /-- **The normal complex structure preserves the normal Hessian.** If an almost complex structure
 `K` preserves the Hessian of `f` along a nondegenerate critical submanifold, then the complex

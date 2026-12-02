@@ -86,7 +86,7 @@ manifold modelled on a finite-dimensional space:
 
 These are the corresponding results for Morse–Bott families with oriented negative normal bundles
 and pieces of even index (`TauCeti.IsMorseBottFamily.eulerChar_eq_sum_eulerChar_of_even`,
-`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_even_of_orientation` and its odd-degree
+`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_orientation_of_even` and its odd-degree
 companion), which follow from the lacunary principle for the Morse–Bott inequalities with oriented
 negative normal bundles: since every index is even, the counts `cₙ = ∑ b_{n - λ_a}(S a; K)` vanish
 in odd degrees. The hypothesis on the pieces cannot be dropped: a trivial action on a symplectic
@@ -360,7 +360,7 @@ theorem bettiNumber_eq_sum (K : Type u) [Field K]
   have hr (a : ι) (s : S a) := hi.manifoldMorseIndex_eq_index (by simp) a s
   choose g o using fun a ↦ h.exists_nonempty_negativeNormalBundleOrientation hσ hσG (by simp)
     (hi.isNondegenerateCriticalSubmanifold a) finrank_euclideanSpace_fin (hr a)
-  exact hi.bettiNumber_eq_sum_of_even_of_orientation (by simp) K
+  exact hi.bettiNumber_eq_sum_of_orientation_of_even (by simp) K
     (fun _ ↦ finrank_euclideanSpace_fin) g hr (fun a ↦ (o a).some) (h.even_index hσ hσG hi) hodd n
 
 omit [Fintype ι] in
@@ -374,7 +374,7 @@ theorem bettiNumber_eq_zero_of_odd_of_isMorseBottFamily (K : Type u) [Field K]
   have hr (a : ι) (s : S a) := hi.manifoldMorseIndex_eq_index (by simp) a s
   choose g o using fun a ↦ h.exists_nonempty_negativeNormalBundleOrientation hσ hσG (by simp)
     (hi.isNondegenerateCriticalSubmanifold a) finrank_euclideanSpace_fin (hr a)
-  exact hi.bettiNumber_eq_zero_of_odd_of_even_of_orientation (by simp) K
+  exact hi.bettiNumber_eq_zero_of_odd_of_orientation_of_even (by simp) K
     (fun _ ↦ finrank_euclideanSpace_fin) g hr (fun a ↦ (o a).some) (h.even_index hσ hσG hi) hodd
     hn
 
