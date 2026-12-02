@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere
 public import TauCeti.LowDimTopology.Heegaard.Triple.SpincAdmissibility
 public import TauCeti.LowDimTopology.Heegaard.Triple.Torus
+import Mathlib.GroupTheory.Perm.Cycle.Factors
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Perm.Basic
@@ -21,8 +23,10 @@ it transversally in the two points `θ₀ = (0, 1 / 4)` and `θ₁ = (0, 3 / 4)`
 `β` in `x₀ = (0, 0)` and `γ` in `w₀ = (ε, 0)`. The triple diagram `(T², α, β, γ)` is the
 genus-one instance of the triples used for handleslide and isotopy invariance in Heegaard Floer
 homology: `(α, β)` and `(α, γ)` are diagrams of `S³` with the single generators `x₀` and `w₀`,
-and `(β, γ)` is the diagram of `S¹ × S²` with the two generators `θ₀` and `θ₁`, as in
-`TauCeti.HeegaardRegionSystem.circleTimesSphere`.
+and `(β, γ)` is the diagram of `S¹ × S²` with the two generators `θ₀` and `θ₁`: its intersection
+data is that of `TauCeti.HeegaardRegionSystem.circleTimesSphere`, and `θₐ` is
+`TauCeti.HeegaardRegionSystem.circleTimesSphereGenerator 0 a`, here
+`TauCeti.HeegaardTripleRegionSystem.torusPushOffTheta a`.
 
 The curves `β` and `γ` bound two bigons, `B₁` over `-1 / 4 < y < 1 / 4`, where `γ` lies to the
 right of `β`, and `B₂` over `1 / 4 < y < 3 / 4`. The curve `α` cuts `B₁` into the small triangle
@@ -71,6 +75,8 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
 In the namespace `TauCeti.HeegaardTripleRegionSystem`:
 
 * `torusPushOffTheta_bijective`: these are all the generators of `(β, γ)`.
+* `alphaBoundary_torusPushOffTriple`, `betaBoundary_torusPushOffTriple` and
+  `gammaBoundary_torusPushOffTriple`: the boundary of a domain.
 * `isTriangleDomain_torusPushOffTriple_iff`: the triangle domains.
 * `isTriangleDomain_torusPushOffTriple_single_one`: the small triangle `Δ` is a triangle domain at
   `θ₀`.
@@ -107,37 +113,23 @@ namespace TauCeti
 
 namespace HeegaardTripleRegionSystem
 
-/-- The intersection data of two closed curves meeting twice. -/
-def torusPushOffIntersection : HeegaardIntersectionSystem 1 (Fin 2) where
-  pointFintype := inferInstance
-  alpha _ := 0
-  beta _ := 0
-
 /-- The incidence data of the line `α : y = 0`, the line `β : x = 0` and its push-off
 `γ : x = ε cos (2π y)` on the torus. The regions are the disc `H` outside the bigons between `β`
 and `γ` (label `0`), the small triangle `Δ` with vertices `(0, 0)`, `(ε, 0)`, `(0, 1 / 4)` (label
 `1`), the triangle `Δ'` with vertices `(0, 3 / 4)`, `(0, 0)`, `(ε, 0)` (label `2`) and the bigon
 `B₂` between `(0, 1 / 4)` and `(0, 3 / 4)` (label `3`); the basepoint lies in `H`. The points of
 `α ∩ β` and `α ∩ γ` are `(0, 0)` and `(ε, 0)`, and the points `0, 1` of `β ∩ γ` are `(0, 1 / 4)`
-and `(0, 3 / 4)`. -/
+and `(0, 3 / 4)`, with the intersection data of `HeegaardRegionSystem.circleTimesSphere`. -/
 def torusPushOffTriple : HeegaardTripleRegionSystem 1 Unit (Fin 2) Unit (Fin 4) Unit where
   alphaBeta := torusIntersection
-  betaGamma := torusPushOffIntersection
+  betaGamma := (HeegaardRegionSystem.circleTimesSphere 0).toHeegaardIntersectionSystem
   alphaGamma := torusIntersection
   alphaNext := Equiv.swap (.inl ()) (.inr ())
   alphaNext_isCycleOn := isCycleOn_swap_fiber (by rintro (⟨⟩ | ⟨⟩) <;> simp) _
   betaNext := Equiv.swap (.inl ()) (.inr 1) * Equiv.swap (.inl ()) (.inr 0)
-  betaNext_isCycleOn := isCycleOn_fiber_of_forall_exists_pow_eq (fun x y => by
-    obtain ⟨k, hk⟩ := (by decide : ∀ x y : Unit ⊕ Fin 2, ∃ k : Fin 3,
-      ((Equiv.swap (.inl ()) (.inr 1) * Equiv.swap (.inl ()) (.inr 0) :
-        Equiv.Perm (Unit ⊕ Fin 2)) ^ (k : ℕ)) x = y) x y
-    exact ⟨k, hk⟩) _
+  betaNext_isCycleOn := isCycleOn_fiber_of_forall_sameCycle (by decide) _
   gammaNext := Equiv.swap (.inr ()) (.inl 1) * Equiv.swap (.inr ()) (.inl 0)
-  gammaNext_isCycleOn := isCycleOn_fiber_of_forall_exists_pow_eq (fun x y => by
-    obtain ⟨k, hk⟩ := (by decide : ∀ x y : Fin 2 ⊕ Unit, ∃ k : Fin 3,
-      ((Equiv.swap (.inr ()) (.inl 1) * Equiv.swap (.inr ()) (.inl 0) :
-        Equiv.Perm (Fin 2 ⊕ Unit)) ^ (k : ℕ)) x = y) x y
-    exact ⟨k, hk⟩) _
+  gammaNext_isCycleOn := isCycleOn_fiber_of_forall_sameCycle (by decide) _
   alphaLeft := Sum.elim (fun _ => 1) (fun _ => 0)
   alphaRight := Sum.elim (fun _ => 2) (fun _ => 0)
   betaLeft := Sum.elim (fun _ => 0) ![3, 0]
@@ -149,27 +141,33 @@ def torusPushOffTriple : HeegaardTripleRegionSystem 1 Unit (Fin 2) Unit (Fin 4) 
   crossing_alphaGamma := by simp only [HeegaardRegionSystem.isCrossingCompatible_iff]; decide
   basepoint _ := 0
 
+/-- The basepoint of `torusPushOffTriple` lies in the disc `H`. -/
+@[simp]
+theorem torusPushOffTriple_basepoint (z : Unit) : torusPushOffTriple.basepoint z = 0 := by
+  simp [torusPushOffTriple]
+
 /-- The generator of the diagram `(β, γ)` of `torusPushOffTriple` at the point `a` of `β ∩ γ`:
-`θ₀ = (0, 1 / 4)` for `a = 0` and `θ₁ = (0, 3 / 4)` for `a = 1`. -/
+`θ₀ = (0, 1 / 4)` for `a = 0` and `θ₁ = (0, 3 / 4)` for `a = 1`. It is the generator
+`HeegaardRegionSystem.circleTimesSphereGenerator 0 a` of the diagram of `S¹ × S²`. -/
 def torusPushOffTheta (a : Fin 2) : torusPushOffTriple.betaGamma.Generator :=
-  torusPushOffIntersection.generatorOf 1 (fun _ => a) (fun _ => Subsingleton.elim _ _)
-    (fun _ => Subsingleton.elim _ _)
+  HeegaardRegionSystem.circleTimesSphereGenerator 0 a
+
+/-- The unique point chosen by `θₐ` is `a`. -/
+@[simp 1100]
+theorem torusPushOffTheta_point (a : Fin 2) (i : Fin 1) :
+    torusPushOffTriple.betaGamma.point (torusPushOffTheta a) i = a :=
+  HeegaardRegionSystem.circleTimesSphereGenerator_point 0 a i
 
 /-- The generator chain of `θₐ` is supported at the point `a`. -/
+@[simp 1100]
 theorem generatorChain_torusPushOffTheta (a q : Fin 2) :
     torusPushOffTriple.betaGamma.generatorChain (torusPushOffTheta a) q =
-      if a = q then 1 else 0 := by
-  rw [HeegaardIntersectionSystem.generatorChain_apply]
-  simp [torusPushOffTheta, torusPushOffTriple, HeegaardIntersectionSystem.point_apply]
+      if a = q then 1 else 0 :=
+  HeegaardRegionSystem.generatorChain_circleTimesSphereGenerator 0 a q
 
 /-- The generators of the diagram `(β, γ)` of `torusPushOffTriple` are exactly `θ₀` and `θ₁`. -/
-theorem torusPushOffTheta_bijective : Function.Bijective torusPushOffTheta := by
-  refine ⟨fun a b h => ?_, fun y => ⟨(y.2 0 : Fin 2),
-    HeegaardIntersectionSystem.Generator.ext _ fun i => by fin_cases i; simp [torusPushOffTheta]⟩⟩
-  have := congrFun (congrArg torusPushOffTriple.betaGamma.generatorChain h) a
-  simp only [generatorChain_torusPushOffTheta, ite_true] at this
-  by_contra hab
-  simp [Ne.symm hab] at this
+theorem torusPushOffTheta_bijective : Function.Bijective torusPushOffTheta :=
+  HeegaardRegionSystem.circleTimesSphereGenerator_bijective 0
 
 variable (x : torusPushOffTriple.alphaBeta.Generator) (w : torusPushOffTriple.alphaGamma.Generator)
 
@@ -200,39 +198,44 @@ section Boundary
     torusPushOffTriple.alphaGamma.generatorChain w = 1 :=
   generatorChain_torusIntersection w
 
+
 /-- The `α`-part of the boundary of a domain of `torusPushOffTriple`, on the arcs starting at
 `(0, 0)` and at `(ε, 0)`. -/
-private theorem alphaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
+theorem alphaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
     torusPushOffTriple.alphaBoundary D = Sum.elim (fun _ => D 1 - D 2) (fun _ => 0) := by
   ext (⟨⟩ | ⟨⟩) <;> simp [torusPushOffTriple]
 
 /-- The `β`-part of the boundary of a domain of `torusPushOffTriple`. -/
-private theorem betaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
+theorem betaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
     torusPushOffTriple.betaBoundary D = Sum.elim (fun _ => D 0 - D 1) ![D 3 - D 0, D 0 - D 2] := by
   ext (⟨⟩ | a)
   · simp [torusPushOffTriple]
   · fin_cases a <;> simp [torusPushOffTriple]
 
 /-- The `γ`-part of the boundary of a domain of `torusPushOffTriple`. -/
-private theorem gammaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
+theorem gammaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
     torusPushOffTriple.gammaBoundary D = Sum.elim ![D 0 - D 3, D 2 - D 0] (fun _ => D 1 - D 0) := by
   ext (a | ⟨⟩)
   · fin_cases a <;> simp [torusPushOffTriple]
   · simp [torusPushOffTriple]
 
-private theorem alphaArcBoundary_alphaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
+/-- The `α`-arc boundary of the `α`-boundary of a domain of `torusPushOffTriple`, at `(0, 0)` and
+at `(ε, 0)`. -/
+theorem alphaArcBoundary_alphaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
     torusPushOffTriple.alphaArcBoundary (torusPushOffTriple.alphaBoundary D) =
       Sum.elim (fun _ => D 2 - D 1) (fun _ => D 1 - D 2) := by
   ext (⟨⟩ | ⟨⟩) <;> simp [alphaBoundary_torusPushOffTriple]
 
-private theorem betaArcBoundary_betaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
+/-- The `β`-arc boundary of the `β`-boundary of a domain of `torusPushOffTriple`. -/
+theorem betaArcBoundary_betaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
     torusPushOffTriple.betaArcBoundary (torusPushOffTriple.betaBoundary D) =
       Sum.elim (fun _ => D 1 - D 2) ![2 * D 0 - D 1 - D 3, D 2 + D 3 - 2 * D 0] := by
   ext (⟨⟩ | a)
   · simp [betaBoundary_torusPushOffTriple]
   · fin_cases a <;> simp [betaBoundary_torusPushOffTriple] <;> ring
 
-private theorem gammaArcBoundary_gammaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
+/-- The `γ`-arc boundary of the `γ`-boundary of a domain of `torusPushOffTriple`. -/
+theorem gammaArcBoundary_gammaBoundary_torusPushOffTriple (D : Fin 4 → ℤ) :
     torusPushOffTriple.gammaArcBoundary (torusPushOffTriple.gammaBoundary D) =
       Sum.elim ![D 1 + D 3 - 2 * D 0, 2 * D 0 - D 2 - D 3] (fun _ => D 2 - D 1) := by
   ext (a | ⟨⟩)
@@ -271,8 +274,8 @@ theorem isBetaGammaDomainBetween_torusPushOffTriple_iff (D : Fin 4 → ℤ) :
     betaArcBoundary_betaBoundary_torusPushOffTriple,
     gammaArcBoundary_gammaBoundary_torusPushOffTriple, funext_iff, Sum.forall, Sum.elim_inl,
     Sum.elim_inr, Pi.zero_apply, Pi.sub_apply, Fin.forall_fin_two,
-    generatorChain_torusPushOffTheta, forall_const]
-  simp
+    generatorChain_torusPushOffTheta, forall_const, Matrix.cons_val, ↓reduceIte, Fin.isValue,
+    one_ne_zero, zero_ne_one, sub_zero, zero_sub, and_true]
   omega
 
 /-- The bigon `B₁ = Δ + Δ'` is a domain from `θ₀` to `θ₁` in the diagram `(β, γ)`. -/
@@ -298,9 +301,8 @@ theorem mem_triplyPeriodicDomains_torusPushOffTriple_iff (P : Fin 4 → ℤ) :
   simp only [mem_triplyPeriodicDomains_iff, alphaArcBoundary_alphaBoundary_torusPushOffTriple,
     betaArcBoundary_betaBoundary_torusPushOffTriple,
     gammaArcBoundary_gammaBoundary_torusPushOffTriple, funext_iff, Sum.forall, Sum.elim_inl,
-    Sum.elim_inr, Pi.zero_apply, Fin.forall_fin_two, forall_const]
-  simp only [torusPushOffTriple, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, forall_const]
+    Sum.elim_inr, Pi.zero_apply, Fin.forall_fin_two, forall_const, torusPushOffTriple_basepoint,
+    Matrix.cons_val]
   omega
 
 /-- The triply periodic domains of `torusPushOffTriple` are the multiples of
@@ -367,8 +369,7 @@ theorem weaklyAdmissible_torusPushOffTriple : torusPushOffTriple.WeaklyAdmissibl
   rintro _ ⟨k, rfl⟩ hP
   have h1 := hP 1
   have h3 := hP 3
-  simp only [Pi.zero_apply, Pi.smul_apply, smul_eq_mul] at h1 h3
-  simp only [Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.cons_val, mul_one, mul_neg] at h1 h3
+  simp at h1 h3
   have hk : k = 0 := by omega
   simp [hk]
 
@@ -479,7 +480,7 @@ theorem finite_setOf_isTriangleDomain_torusPushOffTriple (a : Fin 2) (m : ℚ) :
   refine ⟨hD, fun _ => ?_⟩
   rw [maslovIndex_torusPushOffTriple x w hD, ← hμ₀, maslovIndex_torusPushOffTriple x w hD₀] at hμ
   have : (D 0 : ℚ) = D₀ 0 := by linarith
-  simpa [torusPushOffTriple] using this
+  simpa using this
 
 end MaslovIndex
 
