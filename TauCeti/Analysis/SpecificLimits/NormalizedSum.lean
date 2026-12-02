@@ -93,10 +93,11 @@ theorem sum_range_indicator_lt_le {s c : ℕ → ℝ} {A t : ℝ} {N : ℕ} (hA 
   have hstep (k : ℕ) (hk : N ≤ k) : f (k + 1) ≤ A * min (c (k + 1)) t - A * min (c k) t := by
     rw [← mul_sub]
     by_cases hlt : c (k + 1) < t
-    · simp only [f, Set.indicator_of_mem (show k + 1 ∈ {k | c k < t} from hlt),
+    · simp only [f, Set.indicator_of_mem (s := {k | c k < t}) (Set.mem_ofPred.mpr hlt),
         min_eq_left hlt.le]
       exact (hs k hk).trans (mul_le_mul_of_nonneg_left (by linarith [min_le_left (c k) t]) hA)
-    · simp only [f, Set.indicator_of_notMem (show k + 1 ∉ {k | c k < t} from hlt),
+    · simp only [f,
+        Set.indicator_of_notMem (s := {k | c k < t}) (Set.notMem_ofPred_iff.mpr hlt),
         min_eq_right (not_lt.mp hlt)]
       exact mul_nonneg hA (sub_nonneg.mpr (min_le_right _ _))
   have hhead : ∑ k ∈ range (N + 1), f k ≤ ∑ k ∈ range (N + 1), |s k| :=
