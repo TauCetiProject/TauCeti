@@ -117,6 +117,19 @@ private theorem exists_continuousLinearMap_traceCLM_comp_add_mul_of_memVMO {Omeg
     (ae_of_all _ fun _ => by simp) hc hcκ
   exact ⟨T, fun u => (hT u).mono fun x hx => by simpa using hx⟩
 
+/-- `eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq` for an operator without drift: if `T` realizes
+`u ↦ tr (A ∘ D²u) + c u`, then `T u = f` exactly when this holds almost everywhere on `Ω`. -/
+private theorem eq_iff_ae_traceCLM_comp_add_mul_eq {Omega : Opens E} {A : E → E →L[ℝ] E}
+    {c₀ : E → ℝ}
+    {T : Wkp (volume : Measure E) Omega p 2 →L[ℝ] Lp ℝ p ((volume : Measure E).restrict Omega)}
+    (hT : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
+      T u x = traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x)
+    (u : Wkp (volume : Measure E) Omega p 2) (f : Lp ℝ p ((volume : Measure E).restrict Omega)) :
+    T u = f ↔ ∀ᵐ x ∂volume.restrict (Omega : Set E),
+      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x := by
+  simpa using eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq (b := 0)
+    (fun u => (hT u).mono fun x hx => by simp [hx]) u f
+
 /-- The estimate of Gilbarg–Trudinger's Lemma 9.17 for VMO coefficients, for any bounded operator
 `T` realizing `u ↦ tr (A ∘ D²u) + c u` on `W^{2,p}(Ω)`. -/
 private theorem exists_norm_le_mul_norm_of_memVMO (hp : 2 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p)
@@ -132,11 +145,6 @@ private theorem exists_norm_le_mul_norm_of_memVMO (hp : 2 < p) (hpn : ((n + 1 : 
     (hT : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
       T u x = traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x) :
     ∃ C : ℝ, ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Omega p → ‖u‖ ≤ C * ‖T u‖ := by
-  -- `T` realizes the operator with the drift `b = 0`.
-  have hT' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E), T u x =
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪(0 : E → E) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x :=
-    fun u => (hT u).mono fun x hx => by simp [hx]
   -- The estimate with the `Lᵖ` norm of `u` on the right.
   obtain ⟨D, hD⟩ := exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph hp hp_top hΩ hbdry hA
     hAΛ hW hΩW hlam hell (b := 0) (β := 0) aestronglyMeasurable_const
@@ -149,16 +157,16 @@ private theorem exists_norm_le_mul_norm_of_memVMO (hp : 2 < p) (hpn : ((n + 1 : 
       (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
   -- Peetre's argument, with the injectivity of `T` from the maximum principle.
   obtain ⟨k, hk, hkb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator hK T
-    (fun u hu0 => hD u (T u) hu0 ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT' u _).1 rfl))
+    (fun u hu0 => hD u (T u) hu0
+      (((eq_iff_ae_traceCLM_comp_add_mul_eq hT u _).1 rfl).mono fun x hx => by simpa using hx))
     (fun u hu0 hTu =>
       eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_hasC11GraphBoundary hp_top hpn
         hΩ hbdry (A := A) (by
           filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx ξ hξ
           exact (mul_pos hlam (by positivity)).trans_le (hell x (hΩW (subset_closure hx)) ξ))
         hc0 hu0 (by
-          filter_upwards [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT' u 0).1 hTu,
+          filter_upwards [(eq_iff_ae_traceCLM_comp_add_mul_eq hT u 0).1 hTu,
             Lp.coeFn_zero ℝ p ((volume : Measure E).restrict Omega)] with x h₁ h₂
-          simp only [Pi.zero_apply, inner_zero_left, add_zero] at h₁
           exact h₁.trans h₂))
   refine ⟨k⁻¹, fun u hu0 => ?_⟩
   rw [inv_mul_eq_div, le_div_iff₀ hk]
@@ -253,13 +261,8 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_memVMO (h
     (Omega := Omega) hA hAΛ hc hcκ
   obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_of_memVMO hp hpn hp_top hΩ hbdry hA hAΛ hW hΩW hlam
     hell hc hcκ hc0 hT
-  -- `T` realizes the operator with the drift `b = 0`, so the equation is `T u = f`.
-  have hT' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E), T u x =
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪(0 : E → E) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x :=
-    fun u => (hT u).mono fun x hx => by simp [hx]
   refine ⟨C, fun u f hu0 heq => ?_⟩
-  rw [← (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT' u f).2 (by simpa using heq)]
+  rw [← (eq_iff_ae_traceCLM_comp_add_mul_eq hT u f).2 heq]
   exact hC u hu0
 
 /-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,
@@ -299,10 +302,6 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_o
   have hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
       T₀ u x = LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
     fun u => (hT₀ u).mono fun x hx => by simpa [traceCLM_apply] using hx
-  have hT₁' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E), T₁ u x =
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪(0 : E → E) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x :=
-    fun u => (hT₁ u).mono fun x hx => by simp [hx]
   -- The estimate along the segment `t ↦ (1 - t) T₀ + t T₁` on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`.
   set M := dirichletSubmodule (volume : Measure E) Omega p 1
   have hC : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ u ∈ M, ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖ :=
@@ -323,8 +322,8 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_mul_eq_o
     ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap M hC hsurj₀ f
   refine ⟨u, ⟨mem_dirichletSubmodule.1 hu0, ?_⟩, fun v ⟨hv0, hv⟩ => huniq v
     ⟨mem_dirichletSubmodule.2 hv0,
-      (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁' v f).2 (by simpa using hv)⟩⟩
-  simpa using (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁' u f).1 hu
+      (eq_iff_ae_traceCLM_comp_add_mul_eq hT₁ v f).2 hv⟩⟩
+  exact (eq_iff_ae_traceCLM_comp_add_mul_eq hT₁ u f).1 hu
 
 end PDE
 
