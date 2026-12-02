@@ -176,6 +176,11 @@ end Specialize
 
 section SplittingField
 
+/-- The field obtained by adjoining a root of an irreducible polynomial is finite-dimensional. -/
+private instance finite_adjoinRoot {p : K[X]} [Fact (Irreducible p)] :
+    Module.Finite K (AdjoinRoot p) :=
+  (AdjoinRoot.powerBasis (Fact.out : Irreducible p).ne_zero).finite
+
 variable {f : (RatFunc K)[X]} {θ : f.SplittingField} {g fl : (regularSubring t)[X]}
   (hθ : IsIntegral (RatFunc K) θ)
   (hg : g.map (regularSubring t).subtype = minpoly (RatFunc K) θ)
@@ -194,17 +199,14 @@ private theorem eq_one_of_forall_specAut_mk_eq (σ : f.SplittingField ≃ₐ[Rat
     (hσ : ∀ α ∈ f.rootSet f.SplittingField,
       specAut hθ hg H hH σ (AdjoinRoot.mk _ ((P α).map (regularEval t))) =
         AdjoinRoot.mk _ ((P α).map (regularEval t))) : σ = 1 := by
-  -- `σ` fixes every root of `f`, hence the field they generate over `K(T)`.
-  refine AlgEquiv.ext fun x ↦ (AlgHom.mem_equalizer σ.toAlgHom (AlgHom.id _ _) x).mp
-    ((SetLike.ext_iff.mp ?_ x).mpr Algebra.mem_top)
-  rw [eq_top_iff, ← SplittingField.adjoin_rootSet, Algebra.adjoin_le_iff]
-  intro α hα
+  -- `σ` fixes every root of `f`, hence is trivial.
+  refine Polynomial.Gal.ext (p := f) (σ := σ) (τ := 1) fun α hα ↦ ?_
   have hσα : σ α ∈ f.rootSet f.SplittingField := by
     rw [mem_rootSet] at hα ⊢
     refine ⟨hα.1, ?_⟩
     rw [aeval_algEquiv, AlgHom.comp_apply, hα.2, map_zero]
-  refine hD _ hσα _ hα ?_
-  rw [AlgHom.id_apply, ← hσ α hα, specAut_mk hθ hg H hH σ (by rw [hP _ hσα, hP _ hα])]
+  refine (hD _ hσα _ hα ?_).trans (AlgEquiv.one_apply α).symm
+  rw [← hσ α hα, specAut_mk hθ hg H hH σ (by rw [hP _ hσα, hP _ hα])]
 
 include hP hD in
 private theorem injective_specAut : Function.Injective (specAut hθ hg H hH) :=
@@ -229,7 +231,6 @@ private theorem bijective_specAut (hf : f.Separable) :
     Function.Bijective (specAut hθ hg H hH) ∧
       IsGalois K (AdjoinRoot (g.map (regularEval t))) := by
   have := IsGalois.of_separable_splitting_field (E := f.SplittingField) hf
-  have := (AdjoinRoot.powerBasis (Fact.out : Irreducible (g.map (regularEval t))).ne_zero).finite
   have hinj := injective_specAut hθ hg H hH hP hD
   -- `|Gal(f)| = [L : K(T)] = deg g = [L_t : K] ≥ |Aut(L_t/K)|`, and `specAut` is injective.
   have hle : Nat.card (AdjoinRoot (g.map (regularEval t)) ≃ₐ[K]
@@ -252,7 +253,6 @@ private theorem adjoin_rootSet_eq_top (hf : f.Separable) (ft : K[X])
         ft.rootSet (AdjoinRoot (g.map (regularEval t)))) :
     IntermediateField.adjoin K (ft.rootSet (AdjoinRoot (g.map (regularEval t)))) = ⊤ := by
   obtain ⟨hbij, hgal⟩ := bijective_specAut hθ hg H hH hP hD hdim hf
-  have := (AdjoinRoot.powerBasis (Fact.out : Irreducible (g.map (regularEval t))).ne_zero).finite
   set E := IntermediateField.adjoin K (ft.rootSet (AdjoinRoot (g.map (regularEval t))))
   have hfix : E.fixingSubgroup = ⊥ := by
     refine eq_bot_iff.mpr fun φ hφ ↦ ?_
@@ -301,8 +301,7 @@ private theorem separable_and_isSplittingField (hf : f.Separable)
       rw [Multiset.mem_toFinset, mem_aroots]
       exact ⟨hne, hSroot x hx⟩
   · rw [splits_iff_card_roots, hroots, natDegree_map, ← hScard, Finset.card_val]
-  · have := (AdjoinRoot.powerBasis (Fact.out : Irreducible (g.map (regularEval t))).ne_zero).finite
-    rw [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
+  · rw [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
       fun x _ ↦ (Algebra.IsIntegral.isIntegral (R := K) x).isAlgebraic,
       adjoin_rootSet_eq_top hθ hg H hH hP hD hdim hf ft fun α hα ↦
         mem_rootSet.mpr ⟨hne, hroot α hα⟩,
@@ -422,7 +421,7 @@ theorem exists_hilbertSet_diff_subset_full_group (hf : f.Separable) :
   rintro t ⟨ht, htA⟩
   simp only [Set.mem_union, Set.mem_iUnion, not_or, not_exists] at htA
   obtain ⟨⟨⟨hft, hHt⟩, hPt⟩, hDt⟩ := htA
-  have hft' : (specializationGuard f).eval t ≠ 0 := hft
+  have hft' : (specializationGuard f).eval t ≠ 0 := fun h ↦ hft (IsRoot.def.mpr h)
   refine ⟨eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero hft',
     natDegree_specialize_of_eval_specializationGuard_ne_zero hft',
     full_group_of_mem_hilbertSet hf (pb.natDegree_minpoly.trans pb.finrank.symm)

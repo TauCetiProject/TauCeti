@@ -232,6 +232,7 @@ theorem algHom_mk {g : R[X]} {B F : Type*} [Semiring B] [Algebra R B] [FunLike F
 
 /-- Evaluating a polynomial `p` at the class of `q` in `AdjoinRoot g` gives the class of the
 composite `p.comp q`. -/
+@[simp]
 theorem aeval_mk (g p q : R[X]) : aeval (mk g q) p = mk g (p.comp q) := by
   rw [← aeval_eq, ← aeval_comp, aeval_eq]
 
