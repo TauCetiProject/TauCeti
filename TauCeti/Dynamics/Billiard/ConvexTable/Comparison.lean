@@ -129,22 +129,36 @@ theorem isPeriodicPt_billiardHomeomorph_iff {n : ℕ} {x : AddCircle ℓ × Ioo 
 
 /-! ### The circle -/
 
+/-- A property of the states of `TauCeti.StrictConvexBilliardTable.circle` holds at the image under
+`Ψ` of every state of the phase cylinder of `circle R`, read for its underlying strictly convex
+table: transport along `toStrictConvexBilliardTable_circle`. -/
+private theorem toStrictConvexBilliardTable_circle_cosPhaseHomeomorph (R : ℝ)
+    [Fact (0 < 2 * Real.pi * R)]
+    (P : ∀ χ : StrictConvexBilliardTable Complex.orientation,
+      AddCircle χ.period × Ioo (-1 : ℝ) 1 → Prop)
+    (h : ∀ y, P (StrictConvexBilliardTable.circle (Real.pos_of_fact_two_pi_mul_pos (R := R))) y)
+    (x : AddCircle (2 * Real.pi * R) × Ioo 0 Real.pi) :
+    P (circle R).toStrictConvexBilliardTable (cosPhaseHomeomorph (2 * Real.pi * R) x) := by
+  -- The states of a table `χ` live in `AddCircle χ.period`, so generalize the table before
+  -- substituting. The final step typechecks because the period of
+  -- `(circle R).toStrictConvexBilliardTable` is `2πR` by definition
+  -- (`toStrictConvexBilliardTable_period`).
+  have key : ∀ χ, χ = StrictConvexBilliardTable.circle (Real.pos_of_fact_two_pi_mul_pos (R := R)) →
+      ∀ y, P χ y := by
+    rintro χ rfl
+    exact h
+  exact key _ (toStrictConvexBilliardTable_circle R) (cosPhaseHomeomorph (2 * Real.pi * R) x)
+
 /-- **The periodicity criterion of the circle**, in the angle coordinate: a state `(θ, δ)`
 returns after `n` bounces exactly when `nδ` is a multiple of `π`. This is
 `TauCeti.StrictConvexBilliardTable.isPeriodicPt_billiardMap_circle_iff` read through `Ψ`. -/
 theorem isPeriodicPt_billiardHomeomorph_circle_iff (R : ℝ) [Fact (0 < 2 * Real.pi * R)] {n : ℕ}
     {x : AddCircle (2 * Real.pi * R) × Ioo 0 Real.pi} :
     IsPeriodicPt (circle R).billiardHomeomorph n x ↔ ∃ m : ℤ, n * (x.2 : ℝ) = m * Real.pi := by
-  -- The billiard map acts on `AddCircle χ.period`, so transport along
-  -- `toStrictConvexBilliardTable_circle` by generalizing the table.
-  have key : ∀ χ, χ = StrictConvexBilliardTable.circle (Real.pos_of_fact_two_pi_mul_pos (R := R)) →
-      ∀ y : AddCircle χ.period × Ioo (-1 : ℝ) 1,
-        IsPeriodicPt χ.billiardMap n y ↔ ∃ m : ℤ, n * Real.arccos y.2 = m * Real.pi := by
-    rintro χ rfl y
-    exact StrictConvexBilliardTable.isPeriodicPt_billiardMap_circle_iff
   rw [isPeriodicPt_billiardHomeomorph_iff, StrictConvexBilliardTable.coe_billiardHomeomorph]
-  refine (key _ (toStrictConvexBilliardTable_circle R)
-    (cosPhaseHomeomorph (2 * Real.pi * R) x)).trans ?_
+  refine (toStrictConvexBilliardTable_circle_cosPhaseHomeomorph R
+    (fun χ y => IsPeriodicPt χ.billiardMap n y ↔ ∃ m : ℤ, n * Real.arccos y.2 = m * Real.pi)
+    (fun _ => StrictConvexBilliardTable.isPeriodicPt_billiardMap_circle_iff) x).trans ?_
   rw [coe_cosPhaseHomeomorph_apply_snd, Real.arccos_cos x.2.property.1.le x.2.property.2.le]
 
 /-- **Rational rotation numbers on the circle**: a state `(θ, δ)` is periodic exactly when `δ` is
@@ -155,15 +169,11 @@ theorem exists_isPeriodicPt_billiardHomeomorph_circle_iff (R : ℝ) [Fact (0 < 2
     {x : AddCircle (2 * Real.pi * R) × Ioo 0 Real.pi} :
     (∃ n, 0 < n ∧ IsPeriodicPt (circle R).billiardHomeomorph n x) ↔
       ∃ q : ℚ, (x.2 : ℝ) = q * Real.pi := by
-  have key : ∀ χ, χ = StrictConvexBilliardTable.circle (Real.pos_of_fact_two_pi_mul_pos (R := R)) →
-      ∀ y : AddCircle χ.period × Ioo (-1 : ℝ) 1,
-        (∃ n, 0 < n ∧ IsPeriodicPt χ.billiardMap n y) ↔
-          ∃ q : ℚ, Real.arccos y.2 = q * Real.pi := by
-    rintro χ rfl y
-    exact StrictConvexBilliardTable.exists_isPeriodicPt_billiardMap_circle_iff
   simp only [isPeriodicPt_billiardHomeomorph_iff, StrictConvexBilliardTable.coe_billiardHomeomorph]
-  refine (key _ (toStrictConvexBilliardTable_circle R)
-    (cosPhaseHomeomorph (2 * Real.pi * R) x)).trans ?_
+  refine (toStrictConvexBilliardTable_circle_cosPhaseHomeomorph R
+    (fun χ y => (∃ n, 0 < n ∧ IsPeriodicPt χ.billiardMap n y) ↔
+      ∃ q : ℚ, Real.arccos y.2 = q * Real.pi)
+    (fun _ => StrictConvexBilliardTable.exists_isPeriodicPt_billiardMap_circle_iff) x).trans ?_
   rw [coe_cosPhaseHomeomorph_apply_snd, Real.arccos_cos x.2.property.1.le x.2.property.2.le]
 
 end ConvexTable

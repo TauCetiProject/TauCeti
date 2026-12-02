@@ -82,10 +82,22 @@ example (θ : AddCircle (2 * Real.pi * R)) :
   have h' : (1 : ℤ) = 2 * m := by exact_mod_cast h
   omega
 
-/-- The angle `δ = 2π / 3` returns after three bounces. -/
+/-- The angle `δ = 2π / 3` returns after three bounces and not after one or two. -/
 example (θ : AddCircle (2 * Real.pi * R)) :
-    IsPeriodicPt (circle R).billiardHomeomorph 3 (θ, twoThirdsPi) :=
-  (isPeriodicPt_billiardHomeomorph_circle_iff R).2 ⟨2, by simp only [twoThirdsPi]; push_cast; ring⟩
+    IsPeriodicPt (circle R).billiardHomeomorph 3 (θ, twoThirdsPi) ∧
+      ∀ n ∈ ({1, 2} : Set ℕ), ¬IsPeriodicPt (circle R).billiardHomeomorph n (θ, twoThirdsPi) := by
+  refine ⟨(isPeriodicPt_billiardHomeomorph_circle_iff R).2
+    ⟨2, by simp only [twoThirdsPi]; push_cast; ring⟩, ?_⟩
+  rintro n hn
+  rw [isPeriodicPt_billiardHomeomorph_circle_iff]
+  rintro ⟨m, hm⟩
+  have h : 2 * (n : ℝ) = 3 * m := by
+    have := Real.pi_pos.ne'
+    simp only [twoThirdsPi] at hm
+    field_simp at hm
+    linarith
+  have h' : 2 * (n : ℤ) = 3 * m := by exact_mod_cast h
+  rcases hn with rfl | rfl <;> omega
 
 /-- On the circle the angle `δ = π / 3` advances the parameter by `2Rπ / 3`. -/
 example (s : ℝ) :
