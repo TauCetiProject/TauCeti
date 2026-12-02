@@ -74,11 +74,7 @@ theorem exists_isOpen_ker_apply_ne_one_of_notMem_ker {G C : Type*} [Group G] [To
     intro h0
     obtain ⟨g, hg, hfg⟩ : ∃ g ∈ V, f g = f σ := (QuotientGroup.eq_one_iff (f σ)).1 h0
     exact hV (V.inv_mem hg) (by simp [hfg] : σ * g⁻¹ ∈ f.ker)
-  obtain ⟨u, hu⟩ : ∃ u : CharacterModule (Additive (C ⧸ V.map f)), u (.ofMul (π (f σ))) ≠ 0 := by
-    by_contra h
-    push Not at h
-    refine hne (TauCeti.CharacterModule.eval_injective _ (AddMonoidHom.ext fun u ↦ ?_))
-    exact (h u).trans (map_zero u).symm
+  obtain ⟨u, hu⟩ := CharacterModule.exists_character_apply_ne_zero_of_ne_zero hne
   let ψ : G →* Multiplicative (AddCircle (1 : ℚ)) := (u.toMultiplicativeRight.comp π).comp f
   have hV_le : V.toSubgroup ≤ ψ.ker := fun g hg ↦ by
     have h1 : π (f g) = 1 := (QuotientGroup.eq_one_iff (f g)).2 (mem_map_of_mem f hg)
@@ -135,21 +131,14 @@ theorem exists_forall_mem_openKerHom_apply_eq_of_finset
   have : Finite T := finite_closure_openKerHom S
   have hT_fin : Finite (Additive T) := Finite.of_equiv T Additive.ofMul
   let ev : Additive G →+ CharacterModule (Additive T) :=
-    AddMonoidHom.mk'
-      (fun g ↦ AddMonoidHom.mk' (fun χ ↦ (χ.toMul.val.val g.toMul).toAdd) fun χ₁ χ₂ ↦ by
-        simp [MonoidHom.mul_apply])
-      fun g₁ g₂ ↦ AddMonoidHom.ext fun χ ↦
-        -- `CharacterModule` addition is pointwise on underlying `AddMonoidHom`s.
-        congrArg Multiplicative.toAdd (map_mul χ.toMul.val.val g₁.toMul g₂.toMul)
+    (MonoidHom.toAdditiveLeftMulEquiv.toMonoidHom.comp
+      (((openKerHom G _).subtype.comp T.subtype).flip)).toAdditiveLeft
   let E : AddSubgroup (CharacterModule (Additive T)) := ev.range
   have h_inj : Function.Injective (E.subtype.flip : Additive T →+ CharacterModule E) := by
     intro χ ψ h_eq
     refine Additive.toMul.injective (Subtype.ext (Subtype.ext (MonoidHom.ext fun g ↦ ?_)))
     exact Multiplicative.toAdd.injective (DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g)))
-  let tT : CharacterModule (Additive T) :=
-    { toFun := fun χ ↦ (t χ.toMul.val).toAdd
-      map_zero' := by simp
-      map_add' := fun _ _ ↦ by simp }
+  let tT : CharacterModule (Additive T) := (t.comp T.subtype).toAdditiveLeft
   obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = tT :=
     AddMonoidHom.range_eq_top.1 (CharacterModule.eq_top_of_injective_subtype_flip E h_inj) tT
   refine ⟨g.toMul, fun χ hχ ↦ ?_⟩

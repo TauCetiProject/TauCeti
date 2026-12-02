@@ -39,8 +39,7 @@ with an abelian profinite group given by its universal property.
   commutator subgroup lies in the kernel of every homomorphism to a commutative group with closed
   kernel (in particular, every continuous homomorphism to a commutative `T1` group).
 * `TopologicalAbelianization.liftOfIsClosedKer_mk`,
-  `TopologicalAbelianization.liftOfIsClosedKer_comp_mk'`,
-  `TopologicalAbelianization.isOpen_ker_liftOfIsClosedKer`: evaluation, composition, and openness
+  `TopologicalAbelianization.isOpen_ker_liftOfIsClosedKer`: evaluation and openness
   of the kernel of `liftOfIsClosedKer`.
 * `TopologicalAbelianization.liftOfIsClosedKer_toMonoidHom`: compatibility of `liftOfIsClosedKer`
   with `lift`.
@@ -81,13 +80,6 @@ def liftOfIsClosedKer (χ : G →* A) (hχ : IsClosed (χ.ker : Set G)) :
 theorem liftOfIsClosedKer_mk (χ : G →* A) (hχ : IsClosed (χ.ker : Set G)) (g : G) :
     liftOfIsClosedKer χ hχ (g : TopologicalAbelianization G) = χ g :=
   QuotientGroup.lift_mk _ _ _
-
-/-- Composing `liftOfIsClosedKer χ hχ` with the quotient projection recovers `χ`. -/
-@[simp]
-theorem liftOfIsClosedKer_comp_mk' (χ : G →* A) (hχ : IsClosed (χ.ker : Set G)) :
-    (liftOfIsClosedKer χ hχ).comp (QuotientGroup.mk' (commutator G).topologicalClosure) = χ := by
-  ext g
-  exact liftOfIsClosedKer_mk χ hχ g
 
 /-- If `χ : G →* A` has open kernel, then `liftOfIsClosedKer` also has open kernel in
 `TopologicalAbelianization G`. -/
