@@ -219,7 +219,7 @@ private theorem le_and_mem_or_add_one_mem {m : Multisegment} {r a : ℕ} (har : 
   have hle : (a : ℤ) + 1 - n.1 ≤ (r : ℤ) - n.2 := by
     by_contra h
     exact hw (intervalWeight_of_lt m (not_le.1 h))
-  exact ⟨hle, mem_or_add_one_mem_iff.2 ⟨by simp, by simp; omega⟩⟩
+  exact ⟨hle, (IntInterval.mem_or_add_one_mem_iff _ _).2 ⟨by simp, by simp; omega⟩⟩
 
 /-- A node of a path at the cut `a ≤ r` with nonzero weight is the node of an interval of the cut
 visited by the path. -/
@@ -254,7 +254,7 @@ theorem gridPathWeight_eq_sum_gridPathIntervals (m : Multisegment) {r a : ℕ} (
   · intro s hs hw
     have h := bounds_of_mem_gridPathIntervals hs
     refine ⟨gridNode r a s, h.2.2.2, ?_, ?_⟩
-    · rwa [count_cutPart_of_mem (mem_or_add_one_mem_iff.2 ⟨h.1, h.2.1⟩),
+    · rwa [count_cutPart_of_mem ((IntInterval.mem_or_add_one_mem_iff _ _).2 ⟨h.1, h.2.1⟩),
         ← intervalWeight_gridNode m h.1 h.2.2.1] at hw
     · ext <;> simp only [gridNode_fst, gridNode_snd] <;> omega
   · intro n hn hw
@@ -304,7 +304,7 @@ theorem exists_gridPathWeight_eq_chainWeight {m : Multisegment} {r a : ℕ} (har
         rw [Finset.sum_image hnode_inj]
         refine Finset.sum_congr rfl fun s hs ↦ ?_
         have h := hA s hs
-        rw [count_cutPart_of_mem (mem_or_add_one_mem_iff.2 ⟨h.2.1, h.2.2.1⟩),
+        rw [count_cutPart_of_mem ((IntInterval.mem_or_add_one_mem_iff _ _).2 ⟨h.2.1, h.2.2.1⟩),
           intervalWeight_gridNode m h.2.1 h.2.2.2]
     _ ≤ ∑ n ∈ p.nodes, intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) :=
         Finset.sum_le_sum_of_subset hp
