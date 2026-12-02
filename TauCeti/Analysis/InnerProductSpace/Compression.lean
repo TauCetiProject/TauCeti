@@ -180,6 +180,65 @@ theorem orthogonalCompression_apply {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCom
     orthogonalCompression Z U z = Z.orthogonalProjectionOnto (U z) := by
   simp [orthogonalCompression]
 
+section OrthogonalCompression
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V)
+
+section
+
+variable [Z.HasOrthogonalProjection]
+
+/-- Orthogonal compression is restriction to the subspace followed by the orthogonal projection. -/
+theorem orthogonalCompression_def (U : Module.End 𝕜 V) :
+    Z.orthogonalCompression U = Z.orthogonalProjectionOnto.toLinearMap ∘ₗ U ∘ₗ Z.subtype :=
+  (rfl)
+
+/-- Orthogonal compression preserves the zero endomorphism. -/
+@[simp]
+theorem orthogonalCompression_zero : Z.orthogonalCompression (0 : Module.End 𝕜 V) = 0 := by
+  ext z
+  simp
+
+/-- Orthogonal compression preserves addition of endomorphisms. -/
+@[simp]
+theorem orthogonalCompression_add (U W : Module.End 𝕜 V) :
+    Z.orthogonalCompression (U + W) = Z.orthogonalCompression U + Z.orthogonalCompression W := by
+  ext z
+  simp
+
+/-- Orthogonal compression preserves subtraction of endomorphisms. -/
+@[simp]
+theorem orthogonalCompression_sub (U W : Module.End 𝕜 V) :
+    Z.orthogonalCompression (U - W) = Z.orthogonalCompression U - Z.orthogonalCompression W := by
+  ext z
+  simp
+
+/-- Orthogonal compression preserves scalar multiplication of an endomorphism. -/
+@[simp]
+theorem orthogonalCompression_smul (c : 𝕜) (U : Module.End 𝕜 V) :
+    Z.orthogonalCompression (c • U) = c • Z.orthogonalCompression U := by
+  ext z
+  simp
+
+/-- Orthogonal compression of the ambient identity is the identity on the subspace. -/
+@[simp]
+theorem orthogonalCompression_id :
+    Z.orthogonalCompression (LinearMap.id : Module.End 𝕜 V) = LinearMap.id := by
+  ext z
+  simp [orthogonalProjectionOnto_mem_subspace_eq_self]
+
+end
+
+/-- On a complete subspace of a Hilbert space, orthogonal compression of a continuous operator
+agrees with compression along the subspace inclusion. -/
+theorem orthogonalCompression_eq_compression [CompleteSpace V] [CompleteSpace Z]
+    (U : V →L[𝕜] V) :
+    Z.orthogonalCompression U.toLinearMap = (U.compression Z.subtypeL).toLinearMap := by
+  ext z
+  simp [adjoint_subtypeL]
+
+end OrthogonalCompression
+
 /-- If a family of linear isometries `U` commutes with `M : X →L[𝕜] X` and eventually along a
 non-trivial filter `l` shifts every vector of a dense set `s` into `H`, then compressing `M` to `H`
 does not decrease its operator norm: `‖M‖ ≤ ‖H.orthogonalProjectionOnto ∘L M ∘L H.subtypeL‖`. -/

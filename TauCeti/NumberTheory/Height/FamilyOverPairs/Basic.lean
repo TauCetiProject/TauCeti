@@ -41,7 +41,7 @@ finite set `S` of primes. Only this upper bound is defined.
   with `e_ι ∈ ℚ` and `N_ι` prime to `ℓ(ι)`, keeps the bound.
 * `TauCeti.PrimePadicIso.HeightLe.of_mul_le`: a bound `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real
   exponents of any sign gives a height bound.
-* `TauCeti.PrimePadicIso.HeightLe.of_div_const_le`: the corresponding quotient bound from
+* `TauCeti.PrimePadicIso.HeightLe.div_const_of_le`: the corresponding quotient bound from
   nonarchimedean bounds on a numerator family and an archimedean bound on its denominator.
 * `TauCeti.PrimePadicIso.HeightLe.inv_const`: the constant family `H⁻¹` has height at most `c`
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
@@ -260,7 +260,7 @@ theorem heightLe_zero (c : ℝ) : HeightLe 0 c := by
 /-- A family divided by a constant `H` has height at most `c` when `H` has archimedean bound
 `exp α`, the numerator has local bounds `exp (e ℓ)`, and `α + ∑ ℓ ∈ S, e ℓ ≤ c` for every finite
 set of primes `S`. -/
-theorem HeightLe.of_div_const_le {H : ℂ} {α : ℝ}
+theorem HeightLe.div_const_of_le {H : ℂ} {α : ℝ}
     (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ H‖ ≤ Real.exp α) (e : ℕ → ℝ)
     (hι : ∀ ι : PrimePadicIso, ‖ι.iso (y ι)‖ ≤ Real.exp (e ι.prime))
     (hS : ∀ S : Finset ℕ, (∀ ℓ ∈ S, ℓ.Prime) → α + ∑ ℓ ∈ S, e ℓ ≤ c) :

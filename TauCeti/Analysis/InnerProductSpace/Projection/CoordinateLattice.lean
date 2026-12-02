@@ -26,25 +26,20 @@ public section
 
 namespace RingHom
 
-/-- If `U` preserves the coordinate lattice on `Z` and maps `Z` into `admissible`, while `Λ`
-clears the projection of every integral admissible vector, then a lower bound
-`exp (-c) ≤ ‖place (det Λ)‖` yields `‖place (det (Z.orthogonalCompression U))‖ ≤ exp c`. -/
+/-- If applying `Λ` after compressing `U` to `Z` preserves the coordinate lattice on `Z`,
+then the lower bound `exp (-c) ≤ ‖place (det Λ)‖` gives the upper bound `exp c` for the
+determinant norm of the compression. -/
 theorem norm_det_orthogonalCompression_le {ι 𝕜 E K : Type*}
     [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
     [NormedField K] [IsUltrametricDist K] (place : 𝕜 →+* K) (b : Module.Basis ι 𝕜 E)
     (Z : Submodule 𝕜 E) (U : Module.End 𝕜 E) (Λ : Module.End 𝕜 Z)
-    (c : ℝ) (admissible : Set E)
-    (hdet : Real.exp (-c) ≤ ‖place (LinearMap.det Λ)‖)
-    (hU_lattice : ∀ z : Z, (z : E) ∈ localCoordinateLattice place b →
-      U (z : E) ∈ localCoordinateLattice place b)
-    (hU_admissible : ∀ z : Z, U (z : E) ∈ admissible)
-    (hΛ_projection : ∀ y : E, y ∈ admissible → y ∈ localCoordinateLattice place b →
-      ((Λ (Z.orthogonalProjectionOnto y) : Z) : E) ∈ localCoordinateLattice place b) :
+    (c : ℝ) (hdet : Real.exp (-c) ≤ ‖place (LinearMap.det Λ)‖)
+    (hΛ_projection : ∀ z : Z, (z : E) ∈ localCoordinateLattice place b →
+      ((Λ (Z.orthogonalProjectionOnto (U z)) : Z) : E) ∈ localCoordinateLattice place b) :
     ‖place (LinearMap.det (Z.orthogonalCompression U))‖ ≤ Real.exp c := by
   have hle := norm_det_le_inv_of_comp_preserves_localCoordinateLattice place b Z
     (Z.orthogonalCompression U) Λ (Real.exp_pos (-c)) hdet fun z hz ↦ by
-      simpa only [Submodule.orthogonalCompression_apply] using
-        hΛ_projection (U (z : E)) (hU_admissible z) (hU_lattice z hz)
+      simpa only [Submodule.orthogonalCompression_apply] using hΛ_projection z hz
   simpa [Real.exp_neg] using hle
 
 end RingHom
