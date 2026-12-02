@@ -11,8 +11,9 @@ import Mathlib.Analysis.Real.Pi.Bounds
 /-!
 # Numerical bound for the Bessel filling moment quotient
 
-This module proves the scalar estimate used in ShortGRH, SecondMomentsOfPoincareSeries §5.5(c).
-It uses the level window and cancels the factorials in the degree and rank mass bounds.
+This module bounds the scalar quotient used to compare the main and identity Bessel second
+moments. The estimate uses the logarithmic level window and bounds on the formal degree, rank
+mass ratio, and Bessel coordinate count. The factorial terms in the degree and mass bounds cancel.
 Applying it to the actual moments requires a separate identification of their ratio using the
 source class count and the orders of the reduced groups. No filling data are modeled here.
 
