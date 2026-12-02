@@ -12,6 +12,8 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 
 For a refinement indexed by `Equiv.Perm (Fin (n + 1))`, `endFamily` and `startFamily` place
 the last parameter at the last and first positions, respectively.
+The theorem `smul_endFamily_eq_startFamily` identifies the start family as a left coset
+of the end family.
 The theorem `exists_mem_stabilizer_mul_mem_endFamily_union_startFamily` uses `Equiv.swap`
 to move that parameter to the endpoint in its block, as in Ding (2025), proof of Theorem 3.21,
 pp. 48–49.
@@ -46,6 +48,17 @@ def startFamily (n : ℕ) : Set (Equiv.Perm (Fin (n + 1))) :=
 @[simp] theorem mem_startFamily_iff {n : ℕ} {w : Equiv.Perm (Fin (n + 1))} :
     w ∈ startFamily n ↔ w (Fin.last n) = 0 :=
   Iff.rfl
+
+/-- Left translation by any permutation sending `Fin.last n` to `0` takes
+`endFamily` to `startFamily`. -/
+@[simp] theorem smul_endFamily_eq_startFamily {n : ℕ} {c : Equiv.Perm (Fin (n + 1))}
+    (hc : c (Fin.last n) = 0) :
+    c • (↑(endFamily n) : Set (Equiv.Perm (Fin (n + 1)))) = startFamily n := by
+  refine Set.ext fun w ↦ ?_
+  -- Test membership in the translate by evaluating the inverse translate at `Fin.last n`.
+  rw [Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe, mem_endFamily_iff,
+    mem_startFamily_iff, smul_eq_mul, Equiv.Perm.mul_apply, Equiv.Perm.inv_def]
+  rw [c.symm_apply_eq, hc]
 
 /-- The families `endFamily` and `startFamily` are disjoint in rank at least two. -/
 theorem disjoint_endFamily_startFamily {n : ℕ} (hn : 0 < n) :
