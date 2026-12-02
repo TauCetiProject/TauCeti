@@ -42,8 +42,8 @@ tensorial forms by pullback along its automorphism `Φ_u : x ↦ x · u(x)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`,
 `TauCeti.PrincipalBundle.gaugePullback`), a right action. The Atiyah–Bott form is preserved,
 `Ω(Φ_u^* a, Φ_u^* b) = Ω(a, b)` (`TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`), so the
-gauge group acts by symplectomorphisms of the affine space of connections, whose linear part is the
-action on tensorial one-forms. The moment map is equivariant,
+gauge group acts on the affine space of connections preserving `Ω`, with linear part the action on
+tensorial one-forms. The moment map is equivariant,
 `⟨μ(Φ_u^* A), Φ_u^* ξ⟩ = ⟨μ(A), ξ⟩` (`TauCeti.PrincipalBundle.atiyahBottMoment_gaugePullback`): the
 curvature of `Φ_u^* A` is `Φ_u^* F_A`, and the pairing `κ(F_A, ξ)` on the base is gauge invariant
 (`TauCeti.PrincipalBundle.adPairing_gaugePullback`). Read with the left action
@@ -60,7 +60,8 @@ tensorial one-form (`TauCeti.PrincipalBundle.adCovariantDeriv`). Along a line of
 map equation `ι_(ξ_A) Ω = dμ_ξ` in directional form
 (`TauCeti.PrincipalBundle.hasDerivAt_atiyahBottMoment_add_smul`). Besides the invariance of `κ`
 under the adjoint action, this uses its symmetry and the infinitesimal invariance
-`κ([u, v], w) = κ(u, [v, w])` that it implies (`TauCeti.Lie.lieInvariant_of_adjoint_invariant`).
+`κ([u, v], w) = κ(u, [v, w])` that it implies
+(`TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`).
 
 The same constructions for the trivial bundle, written directly with `𝔤`-valued forms on `Σ`, are
 `TauCeti.atiyahBottFormWith` and `TauCeti.atiyahBottMomentWith` of
@@ -162,29 +163,17 @@ variable [FiniteDimensional ℝ EG] {β : EG →L[ℝ] EG →L[ℝ] EG}
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- The curvature `F_A` of a connection form, as a tensorial two-form. -/
-private def curvatureForm (hA : IsConnectionForm A) : adTensorialForms G P IB IG 2 :=
-  ⟨gaugeCurvature β A, mem_adTensorialForms.2 (hA.isAdTensorialForm_gaugeCurvature hβ)⟩
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] in
-private theorem coe_curvatureForm (hA : IsConnectionForm A) :
-    (curvatureForm hβ hA : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2) =
-      gaugeCurvature β A :=
-  (rfl)
-
 /-- The **curvature moment map** of the gauge action on the connections of a principal bundle over a
 closed oriented surface: the pairing `⟨μ(A), ξ⟩ = ∫_Σ κ(F_A, ξ)` of the curvature `F_A` of a
 connection form `A` with an element `ξ` of the Lie algebra of the gauge group, a tensorial
 zero-form. Here `β` is the bracket of the Lie algebra. -/
 def atiyahBottMoment (hA : IsConnectionForm A) : adTensorialForms G P IB IG 0 →ₗ[ℝ] ℝ :=
-  (SmoothForm.integralTopFormₗ o).comp (adPairing κ hκ (curvatureForm hβ hA))
+  (SmoothForm.integralTopFormₗ o).comp (adPairing κ hκ (adCurvature hβ hA))
 
 theorem atiyahBottMoment_apply (hA : IsConnectionForm A) (ξ : adTensorialForms G P IB IG 0) :
     atiyahBottMoment hκ o hβ hA ξ =
-      integralTopForm o (adPairing κ hκ
-        ⟨gaugeCurvature β A, mem_adTensorialForms.2 (hA.isAdTensorialForm_gaugeCurvature hβ)⟩
-        ξ).val := by
-  rw [atiyahBottMoment, LinearMap.comp_apply, SmoothForm.integralTopFormₗ_apply, curvatureForm]
+      integralTopForm o (adPairing κ hκ (adCurvature hβ hA) ξ).val := by
+  rw [atiyahBottMoment, LinearMap.comp_apply, SmoothForm.integralTopFormₗ_apply]
 
 /-- **The curvature moment map is gauge equivariant**: `⟨μ(Φ_u^* A), Φ_u^* ξ⟩ = ⟨μ(A), ξ⟩`. The
 curvature of `Φ_u^* A` is `Φ_u^* F_A`, and the pairing on the base is gauge invariant. -/
@@ -192,10 +181,10 @@ theorem atiyahBottMoment_gaugePullback (hA : IsConnectionForm A) (u : gaugeGroup
     (ξ : adTensorialForms G P IB IG 0) :
     atiyahBottMoment hκ o hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u ξ) =
       atiyahBottMoment hκ o hβ hA ξ := by
-  have hF : curvatureForm hβ (hA.mpullback_gaugeMap u.property) =
-      gaugePullback u (curvatureForm hβ hA) :=
+  have hF : adCurvature hβ (hA.mpullback_gaugeMap u.property) =
+      gaugePullback u (adCurvature hβ hA) :=
     Subtype.ext <| by
-      rw [coe_curvatureForm, coe_gaugePullback, coe_curvatureForm]
+      rw [coe_adCurvature, coe_gaugePullback, coe_adCurvature]
       exact (mpullback_gaugeCurvature β _ _ A).symm
   rw [atiyahBottMoment, atiyahBottMoment, LinearMap.comp_apply, LinearMap.comp_apply, hF,
     adPairing_gaugePullback]
@@ -203,7 +192,7 @@ theorem atiyahBottMoment_gaugePullback (hA : IsConnectionForm A) (u : gaugeGroup
 /-- **The curvature moment map vanishes at flat connections.** -/
 theorem atiyahBottMoment_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) : atiyahBottMoment hκ o hβ hA = 0 := by
-  have h0 : curvatureForm hβ hA = 0 := Subtype.ext hF
+  have h0 : adCurvature hβ hA = 0 := Subtype.ext (by rw [coe_adCurvature, hF, Submodule.coe_zero])
   rw [atiyahBottMoment, h0, map_zero, LinearMap.comp_zero]
 
 /-! ### The moment map equation -/
@@ -215,31 +204,14 @@ variable [T2Space B]
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
 /-- The curvature along a line of connections, as tensorial two-forms:
 `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`. -/
-private theorem curvatureForm_add_smul (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1)
+private theorem adCurvature_add_smul (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1)
     (t : ℝ) :
-    curvatureForm hβ (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 b.property).smul t)) =
-      curvatureForm hβ hA + t • adCovariantExtDeriv hβ hA b + (t ^ 2 / 2) • adBracket hβ b b := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  have hskew (a c : GroupLieAlgebra IG G) : β a c = -β c a :=
-    (hβ a c).trans ((lie_skew a c).symm.trans (congrArg Neg.neg (hβ c a).symm))
+    adCurvature hβ (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 b.property).smul t)) =
+      adCurvature hβ hA + t • adCovariantExtDeriv hβ hA b + (t ^ 2 / 2) • adBracket hβ b b := by
   refine Subtype.ext ?_
-  rw [coe_curvatureForm, Submodule.coe_add, Submodule.coe_add, Submodule.coe_smul,
-    Submodule.coe_smul, coe_curvatureForm, coe_adCovariantExtDeriv, coe_adBracket]
-  exact gaugeCurvature_add_smul β hskew A b t
-
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [IB.Boundaryless] [IG.Boundaryless] in
-include hκ hβ in
-/-- The infinitesimal form `κ([u, v], w) = κ(u, [v, w])` of the invariance of `κ` under the adjoint
-action (`TauCeti.Lie.lieInvariant_of_adjoint_invariant`). -/
-private theorem apply_bracket_apply (u v w : GroupLieAlgebra IG G) :
-    κ (β u v) w = κ u (β v w) := by
-  have h := Lie.lieInvariant_of_adjoint_invariant (I := IG) (G := G) (b := κ) hκ v u w
-  rw [← hβ, ← hβ] at h
-  have h' : κ (β v u) w = -κ u (β v w) := h
-  have hs : β u v = -β v u :=
-    (hβ u v).trans ((lie_skew u v).symm.trans (congrArg Neg.neg (hβ v u).symm))
-  rw [hs, map_neg]
-  exact neg_eq_iff_eq_neg.2 h'
+  rw [coe_adCurvature, Submodule.coe_add, Submodule.coe_add, Submodule.coe_smul,
+    Submodule.coe_smul, coe_adCurvature, coe_adCovariantExtDeriv, coe_adBracket]
+  exact gaugeCurvature_add_smul β (skew_of_eq_lie hβ) A b t
 
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] in
 /-- **Integration by parts on the base**: `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B`, the
@@ -249,19 +221,20 @@ private theorem adPairing_adCovariantExtDeriv (hκs : ∀ u v, κ u v = κ v u)
     (b : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) :
     adPairing κ hκ (adCovariantExtDeriv hβ hA b) ξ =
       mextDerivₗ IB 1 (adPairing κ hκ b ξ) + adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  have hskew (a c : GroupLieAlgebra IG G) : β a c = -β c a :=
-    (hβ a c).trans ((lie_skew a c).symm.trans (congrArg Neg.neg (hβ c a).symm))
+  -- The infinitesimal invariance `κ([u, v], w) = κ(u, [v, w])` of `κ`.
+  have hκβ (u v w : GroupLieAlgebra IG G) : κ (β u v) w = κ u (β v w) := by
+    rw [hβ, hβ]
+    exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u v w
+  -- The pullbacks of the pairings on the base are the paired wedges on the total space.
+  have hb := mpullback_proj_adPairing (hκ := hκ) (η := b) (η' := ξ)
+  have hξ : SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
+        (adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b) =
+      SmoothForm.wedgeWith κ (-gaugeCovariantDeriv β A ξ) (b : SmoothForm _ _ EG 1) := by
+    rw [mpullback_proj_adPairing, Submodule.coe_neg, coe_adCovariantDeriv]
   refine (eq_adPairing_iff.2 ?_).symm
-  rw [map_add, ← SmoothForm.mextDerivₗ_mpullback]
-  -- The degrees `1 + 0 + 1`, `1 + 1` and `2 + 0` of the summands agree only up to evaluation.
-  convert (wedgeWith_gaugeCovariantExtDeriv β κ hκs (apply_bracket_apply hκ hβ) hskew A b ξ).symm
-    using 2
-  all_goals first
-    | exact congrArg _ (mpullback_proj_adPairing (hκ := hκ) (η := b) (η' := ξ))
-    | exact (mpullback_proj_adPairing (hκ := hκ) (η := -adCovariantDeriv hβ hA ξ) (η' := b)).trans
-        (by rw [Submodule.coe_neg, coe_adCovariantDeriv])
-    | rw [coe_adCovariantExtDeriv]
+  rw [map_add, ← SmoothForm.mextDerivₗ_mpullback, hb, hξ, coe_adCovariantExtDeriv]
+  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (skew_of_eq_lie hβ) A b ξ).symm
 
 /-- **The moment map along a line of connections.** For a symmetric `κ` invariant under the
 adjoint action,
@@ -278,12 +251,9 @@ theorem atiyahBottMoment_add_smul (hκs : ∀ u v, κ u v = κ v u)
     rw [SmoothForm.integralTopFormₗ_apply, mextDerivₗ_apply]
     exact integralTopForm_mextDeriv_eq_zero (n := 1) o
       ((adPairing κ hκ b ξ).isSmoothForm.of_le (by simp)) (isClosed_tsupport _).isCompact
-  rw [atiyahBottMoment, atiyahBottMoment, atiyahBottForm, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearMap.compr₂_apply, curvatureForm_add_smul hβ hA b t, map_add,
-    map_add,
-    map_smul, map_smul, LinearMap.add_apply, LinearMap.add_apply, LinearMap.smul_apply,
-    LinearMap.smul_apply, adPairing_adCovariantExtDeriv hκ hβ hκs hA]
-  simp only [map_add, map_smul, hS, smul_eq_mul]
+  rw [atiyahBottMoment, atiyahBottMoment, atiyahBottForm, adCurvature_add_smul hβ hA b t]
+  simp only [LinearMap.comp_apply, LinearMap.compr₂_apply, map_add, map_smul, LinearMap.add_apply,
+    LinearMap.smul_apply, adPairing_adCovariantExtDeriv hκ hβ hκs hA, hS, smul_eq_mul]
   ring
 
 /-- **The moment map equation** `ι_(ξ_A) Ω = dμ_ξ`, in directional form: along the line `A + t b`

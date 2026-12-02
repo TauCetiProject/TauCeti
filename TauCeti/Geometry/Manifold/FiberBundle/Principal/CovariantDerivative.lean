@@ -40,6 +40,7 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.adBracket hβ`: the bracket `[η ∧ η']` of tensorial forms.
+* `TauCeti.PrincipalBundle.adCurvature hβ hA`: the curvature `F_A` as a tensorial two-form.
 * `TauCeti.PrincipalBundle.adCovariantDeriv hβ hA`,
   `TauCeti.PrincipalBundle.adCovariantExtDeriv hβ hA`: the covariant derivatives `d_A` on tensorial
   zero- and one-forms.
@@ -83,16 +84,6 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
   [FiniteDimensional ℝ EG] {β : EG →L[ℝ] EG →L[ℝ] EG}
-
-/-- `Ad(g)` preserves the bracket of the Lie algebra, read as the bilinear map `β`. -/
-private theorem adjointContinuousLinearMap_apply_apply
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (g : G) (a b : EG) :
-    Lie.adjointContinuousLinearMap (I := IG) g (β a b) =
-      β (Lie.adjointContinuousLinearMap (I := IG) g a)
-        (Lie.adjointContinuousLinearMap (I := IG) g b) :=
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  (congrArg _ (hβ a b)).trans ((Lie.adjointContinuousLinearMap_lie (I := IG) g a b).trans
-    (hβ _ _).symm)
 
 namespace IsAdTensorialForm
 
@@ -179,8 +170,7 @@ theorem isAdTensorialForm_gaugeCovariantDeriv
       funext fun j ↦ by rw [Subsingleton.elim j i, update_self, Subsingleton.elim i 0]; rfl,
       gaugeCovariantDeriv_val, hξ.mextDeriv_apply_rightFundamentalVectorField hβ,
       hA.apply_rightFundamentalVectorField, neg_add_cancel]
-  · have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-    rw [mpullback_gaugeCovariantDeriv, hA.mpullback_op_smul, hξ.mpullback_op_smul,
+  · rw [mpullback_gaugeCovariantDeriv, hA.mpullback_op_smul, hξ.mpullback_op_smul,
       mapCoeff_gaugeCovariantDeriv β β _ (adjointContinuousLinearMap_apply_apply hβ g⁻¹)]
 
 /-- **The covariant derivative of a tensorial one-form is tensorial**: for a connection form `A`
@@ -190,9 +180,7 @@ theorem isAdTensorialForm_gaugeCovariantExtDeriv
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hb : IsAdTensorialForm b) :
     IsAdTensorialForm (gaugeCovariantExtDeriv β A b) := by
-  have hskew (a c : GroupLieAlgebra IG G) : β a c = -β c a :=
-    (hβ a c).trans ((lie_skew a c).symm.trans (congrArg Neg.neg (hβ c a).symm))
-  have h := gaugeCurvature_add_smul β hskew A b 1
+  have h := gaugeCurvature_add_smul β (skew_of_eq_lie hβ) A b 1
   rw [one_smul, one_smul] at h
   have hd : gaugeCovariantExtDeriv β A b = gaugeCurvature β (A + b) - gaugeCurvature β A -
       (1 ^ 2 / 2 : ℝ) • SmoothForm.wedgeWith β b b := by
@@ -245,6 +233,17 @@ omit [IB.Boundaryless] in
 theorem coe_adCovariantDeriv (hA : IsConnectionForm A) (ξ : adTensorialForms G P IB IG 0) :
     (adCovariantDeriv hβ hA ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) =
       gaugeCovariantDeriv β A ξ :=
+  (rfl)
+
+/-- The **curvature** `F_A` of a connection form `A`, as a tensorial two-form
+(`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`). -/
+def adCurvature (hA : IsConnectionForm A) : adTensorialForms G P IB IG 2 :=
+  ⟨gaugeCurvature β A, mem_adTensorialForms.2 (hA.isAdTensorialForm_gaugeCurvature hβ)⟩
+
+@[simp]
+theorem coe_adCurvature (hA : IsConnectionForm A) :
+    (adCurvature hβ hA : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2) =
+      gaugeCurvature β A :=
   (rfl)
 
 /-- The **covariant exterior derivative** `b ↦ d_A b` of a connection form `A` on tensorial

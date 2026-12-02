@@ -65,6 +65,9 @@ principal bundles considered here.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.skew_of_eq_lie`,
+  `TauCeti.PrincipalBundle.adjointContinuousLinearMap_apply_apply`: the bracket of the Lie algebra,
+  read as a continuous bilinear map `β`, is skew-symmetric and preserved by `Ad(g)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mextDeriv_apply_rightFundamentalVectorField`:
   `dA (ξ♯, w) = -[ξ, A w]`.
 * `IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField_eq_zero`,
@@ -98,6 +101,36 @@ noncomputable section
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
 
+namespace TauCeti.PrincipalBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-! ### The bracket as a bilinear map -/
+
+section Bracket
+
+variable {G EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G] {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-- A bilinear map which is the bracket of the Lie algebra is skew-symmetric. -/
+theorem skew_of_eq_lie (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (a b : GroupLieAlgebra IG G) : β a b = -β b a :=
+  (hβ a b).trans ((lie_skew a b).symm.trans (congrArg Neg.neg (hβ b a).symm))
+
+/-- `Ad(g)` preserves the bracket of the Lie algebra, read as the bilinear map `β`. -/
+theorem adjointContinuousLinearMap_apply_apply
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (g : G) (a b : EG) :
+    Lie.adjointContinuousLinearMap (I := IG) g (β a b) =
+      β (Lie.adjointContinuousLinearMap (I := IG) g a)
+        (Lie.adjointContinuousLinearMap (I := IG) g b) :=
+  (congrArg _ (hβ a b)).trans ((Lie.adjointContinuousLinearMap_lie (I := IG) g a b).trans
+    (hβ _ _).symm)
+
+end Bracket
+
+end TauCeti.PrincipalBundle
+
 namespace TauCeti.PrincipalBundle.IsConnectionForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -129,21 +162,13 @@ theorem mpullback_op_smul_gaugeCurvature (hβ : ∀ a b : GroupLieAlgebra IG G, 
       SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)
         (gaugeCurvature β A) := by
   rw [mpullback_gaugeCurvature, hA.mpullback_op_smul]
-  -- The adjoint action preserves brackets.
-  refine (mapCoeff_gaugeCurvature β β _ (fun a b ↦ ?_) A).symm
-  exact (congrArg _ (hβ a b)).trans
-    ((Lie.adjointContinuousLinearMap_lie (I := IG) g⁻¹ a b).trans (hβ _ _).symm)
+  exact (mapCoeff_gaugeCurvature β β _ (adjointContinuousLinearMap_apply_apply hβ g⁻¹) A).symm
 
 end Equivariance
 
 section Horizontality
 
 variable [FiniteDimensional ℝ EG]
-
-/-- A bilinear map which is the bracket of the Lie algebra is skew-symmetric. -/
-private theorem skew_of_eq_lie (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (a b : GroupLieAlgebra IG G) : β a b = -β b a :=
-  (hβ a b).trans ((lie_skew a b).symm.trans (congrArg Neg.neg (hβ b a).symm))
 
 /-! ### Infinitesimal equivariance -/
 

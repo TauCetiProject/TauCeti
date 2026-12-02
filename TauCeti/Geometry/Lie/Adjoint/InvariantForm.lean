@@ -54,6 +54,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   are infinitesimally invariant exactly when they are Ad-invariant.
 * `TauCeti.Lie.lieInvariant_of_isInvariantForm_adjointRepresentation`: a bilinear form invariant
   under `TauCeti.Lie.adjointRepresentation` is invariant under the tangent Lie algebra.
+* `TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`: an Ad-invariant bilinear form satisfies
+  `b([X, Y], Z) = b(X, [Y, Z])`.
 * `TauCeti.Lie.coadjointRepresentation_apply_bilinForm`: through an invariant form `B`, the
   coadjoint action is the adjoint action, `Ad*_g (B a) = B (Ad_g a)`.
 * `TauCeti.Lie.orbitMap_coadjointRepresentation_bilinForm_mk`: through an invariant form `B`, the
@@ -373,6 +375,17 @@ theorem lieInvariant_of_adjoint_invariant
   rw [heq] at h
   simp only [ContinuousLinearMap.toBilinForm_apply]
   linarith [h.unique (hasDerivAt_const 0 (b Y Z))]
+
+/-- **An Ad-invariant bilinear form is associative**: `b([X, Y], Z) = b(X, [Y, Z])`. This is the
+infinitesimal invariance of `TauCeti.Lie.lieInvariant_of_adjoint_invariant`, with the first bracket
+reversed by skew-symmetry. -/
+theorem apply_lie_apply_of_adjoint_invariant
+    (hb : ∀ (g : G) (Y Z : GroupLieAlgebra I G),
+      b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z)
+    (X Y Z : GroupLieAlgebra I G) : b ⁅X, Y⁆ Z = b X ⁅Y, Z⁆ := by
+  have h := lieInvariant_of_adjoint_invariant hb Y X Z
+  rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
+  rw [← lie_skew, map_neg, neg_apply, h, neg_neg]
 
 /-- **A form invariant under `adjointRepresentation` is invariant under the tangent Lie algebra.**
 This is `TauCeti.Lie.lieInvariant_of_adjoint_invariant` for a bilinear form, read as a continuous
