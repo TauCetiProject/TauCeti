@@ -43,7 +43,9 @@ operator ideal is the Lorentz ideal `L^(p,1)`. The Lorentz gauges decrease as `p
 
 * `TauCeti.SymmetricGauge.extend_weightedGauge`, `TauCeti.SymmetricGauge.extend_lorentzGauge`: on
   antitone sequences the extended gauges are the weighted series.
-* `TauCeti.SymmetricGauge.extend_lorentzGauge_le_of_le`: the Lorentz gauges decrease in `p`.
+* `TauCeti.SymmetricGauge.weightedGauge_mono`: the weighted gauge is monotone in the weight.
+* `TauCeti.SymmetricGauge.lorentzGauge_le_of_le`,
+  `TauCeti.SymmetricGauge.extend_lorentzGauge_le_of_le`: the Lorentz gauges decrease in `p`.
 * `TauCeti.SymmetricGauge.lorentzGauge_one`: the Lorentz gauge at `p = 1` is the `ℓ¹` gauge.
 
 ## References
@@ -107,7 +109,8 @@ noncomputable def weightedGauge (w : ℕ → ℝ≥0) (hw : Antitone w) (hw0 : w
     exact Finset.sum_congr rfl fun n _ ↦ by simp only [smul_eq_mul]; ring
   map_equivMapDomain' τ a := by
     simp only [Finsupp.sum_equivMapDomain]
-    exact (Equiv.mulRight τ).iSup_comp (g := fun σ : Equiv.Perm ℕ ↦ a.sum fun n x ↦ w (σ n) * x)
+    simpa only [Equiv.coe_mulRight, Equiv.Perm.mul_apply] using
+      (Equiv.mulRight τ).iSup_comp (g := fun σ : Equiv.Perm ℕ ↦ a.sum fun n x ↦ w (σ n) * x)
   monotone' a b hab := ciSup_mono (bddAbove_range_sum_mul_comp_perm hw hw0 b) fun σ ↦
     Finsupp.sum_le_sum_index hab (fun _ _ _ _ h ↦ by gcongr) (by simp)
   map_single_zero_one' := by
@@ -119,6 +122,14 @@ noncomputable def weightedGauge (w : ℕ → ℝ≥0) (hw : Antitone w) (hw0 : w
 /-- The weighted gauge is the supremum over permutations of the permuted weighted sums. -/
 theorem weightedGauge_apply (hw : Antitone w) (hw0 : w 0 = 1) (a : ℕ →₀ ℝ≥0) :
     weightedGauge w hw hw0 a = ⨆ σ : Equiv.Perm ℕ, a.sum fun n x ↦ w (σ n) * x := (rfl)
+
+/-- **The weighted gauge is monotone in the weight.** If `w ≤ w'` termwise, then the weighted
+gauge of `w` is at most that of `w'` on every finitely supported sequence. -/
+theorem weightedGauge_mono {w' : ℕ → ℝ≥0} (hw : Antitone w) (hw0 : w 0 = 1) (hw' : Antitone w')
+    (hw0' : w' 0 = 1) (h : ∀ j, w j ≤ w' j) (a : ℕ →₀ ℝ≥0) :
+    weightedGauge w hw hw0 a ≤ weightedGauge w' hw' hw0' a :=
+  ciSup_mono (bddAbove_range_sum_mul_comp_perm hw' hw0' a) fun σ ↦
+    Finsupp.sum_le_sum fun n _ ↦ mul_le_mul_left (h (σ n)) _
 
 /-- On the truncation of an antitone sequence to its first `N` terms, the weighted gauge is the
 weighted sum `∑_{n < N} w n * a n`. -/
@@ -166,7 +177,7 @@ end Weighted
 /-! ### The Lorentz gauges -/
 
 /-- The Lorentz weights `(j + 1) ^ (1 / p - 1)` are antitone for `p ≥ 1`. -/
-private theorem antitone_lorentzWeight {p : ℝ} (hp : 1 ≤ p) :
+theorem antitone_lorentzWeight {p : ℝ} (hp : 1 ≤ p) :
     Antitone fun j : ℕ ↦ ((j : ℝ≥0) + 1) ^ (1 / p - 1) := fun i j hij ↦
   NNReal.rpow_le_rpow_of_nonpos (by positivity) (by gcongr)
     (sub_nonpos.2 (div_le_one_of_le₀ hp (zero_le_one.trans hp)))
@@ -176,6 +187,11 @@ private theorem antitone_lorentzWeight {p : ℝ} (hp : 1 ≤ p) :
 numbers it gives the norm of the Lorentz ideal `L^(p,1)`. -/
 noncomputable def lorentzGauge (p : ℝ) (hp : 1 ≤ p) : SymmetricGauge :=
   weightedGauge (fun j : ℕ ↦ ((j : ℝ≥0) + 1) ^ (1 / p - 1)) (antitone_lorentzWeight hp) (by simp)
+
+/-- The Lorentz gauge is the weighted gauge of the Lorentz weights `(j + 1) ^ (1 / p - 1)`. -/
+theorem lorentzGauge_def (p : ℝ) (hp : 1 ≤ p) :
+    lorentzGauge p hp = weightedGauge (fun j : ℕ ↦ ((j : ℝ≥0) + 1) ^ (1 / p - 1))
+      (antitone_lorentzWeight hp) (by simp) := (rfl)
 
 /-- The Lorentz gauge is the supremum over permutations `σ` of `ℕ` of the weighted sums
 `∑ₙ (σ n + 1) ^ (1 / p - 1) * a n`. -/
@@ -189,16 +205,19 @@ theorem extend_lorentzGauge (p : ℝ) (hp : 1 ≤ p) {a : ℕ → ℝ≥0∞} (h
     (lorentzGauge p hp).extend a = ∑' j : ℕ, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * a j :=
   extend_weightedGauge _ _ ha
 
-/-- **The Lorentz gauges decrease in the exponent.** For `1 ≤ p ≤ q` and an antitone sequence `a`,
-the Lorentz `q` gauge of `a` is at most its Lorentz `p` gauge. -/
-theorem extend_lorentzGauge_le_of_le {p q : ℝ} (hp : 1 ≤ p) (hq : 1 ≤ q) (hpq : p ≤ q)
-    {a : ℕ → ℝ≥0∞} (ha : Antitone a) :
-    (lorentzGauge q hq).extend a ≤ (lorentzGauge p hp).extend a := by
-  rw [extend_lorentzGauge q hq ha, extend_lorentzGauge p hp ha]
-  refine tsum_le_tsum fun j ↦ mul_le_mul_left ?_ (a j)
+/-- **The Lorentz gauges decrease in the exponent.** For `1 ≤ p ≤ q`, the Lorentz `q` gauge of a
+finitely supported sequence is at most its Lorentz `p` gauge. -/
+theorem lorentzGauge_le_of_le {p q : ℝ} (hp : 1 ≤ p) (hq : 1 ≤ q) (hpq : p ≤ q)
+    (a : ℕ →₀ ℝ≥0) : lorentzGauge q hq a ≤ lorentzGauge p hp a :=
   -- The base `j + 1` is at least `1` and the exponent `1 / q - 1` is at most `1 / p - 1`.
-  exact ENNReal.coe_le_coe.2 (NNReal.rpow_le_rpow_of_exponent_le (by simp) (by
-    gcongr))
+  weightedGauge_mono _ _ _ _ (fun _ ↦ NNReal.rpow_le_rpow_of_exponent_le (by simp) (by gcongr)) a
+
+/-- **The extended Lorentz gauges decrease in the exponent.** For `1 ≤ p ≤ q` and every sequence
+`a`, the extended Lorentz `q` gauge of `a` is at most its extended Lorentz `p` gauge. -/
+theorem extend_lorentzGauge_le_of_le {p q : ℝ} (hp : 1 ≤ p) (hq : 1 ≤ q) (hpq : p ≤ q)
+    (a : ℕ → ℝ≥0∞) : (lorentzGauge q hq).extend a ≤ (lorentzGauge p hp).extend a :=
+  (extend_le_iff _).2 fun b hb ↦
+    (ENNReal.coe_le_coe.2 (lorentzGauge_le_of_le hp hq hpq b)).trans (apply_le_extend _ hb)
 
 /-- **The Lorentz gauge at `p = 1` is the `ℓ¹` gauge**: every Lorentz weight equals `1`. -/
 theorem lorentzGauge_one : lorentzGauge 1 le_rfl = lpGauge 1 le_rfl := by

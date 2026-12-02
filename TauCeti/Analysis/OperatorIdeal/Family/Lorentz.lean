@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
 public import TauCeti.Analysis.OperatorIdeal.SymmetricGauge.Lorentz
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Asymptotics.Sum.Rpow
 
 /-!
@@ -31,11 +30,21 @@ norm. The weights decrease as `p` grows, so the Lorentz ideals increase with `p`
 `L^(p,1) ⊆ L^(q,1)` for `1 ≤ p ≤ q`. At `p = 1` every weight is `1`, and `L^(1,1)` is the
 trace-class family, with the same gauge.
 
+These facts hold for every weighted symmetric gauge: for an antitone weight `ω` with `ω 0 = 1`,
+the induced operator gauge is the series `∑ⱼ ω j aⱼ(T)`, membership is summability of the weighted
+approximation numbers, and the gauge is lower semicontinuous, so the carriers are complete. The
+Lorentz statements specialize these to the weights `(j + 1) ^ (1 / p - 1)`.
+
 A bounded map of rank at most `r` has `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖`: only its first `r` approximation
 numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) ≤ p r^(1/p)`.
 
 ## Main declarations
 
+* `TauCeti.SymmetricGauge.opGauge_weightedGauge`,
+  `TauCeti.SymmetricGauge.mem_finiteSubmodule_weightedGauge_iff`,
+  `TauCeti.SymmetricGauge.lowerSemicontinuous_opGauge_weightedGauge`,
+  `TauCeti.SymmetricGauge.operatorIdealFamily_weightedGauge_isComplete`: the gauge formula,
+  summability criterion, lower semicontinuity and completeness for every weighted gauge.
 * `TauCeti.OperatorIdealFamily.lorentz`: the Lorentz operator-ideal family `L^(p,1)`.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz`: the gauge is `∑ⱼ (j + 1) ^ (1 / p - 1) aⱼ(T)`.
 * `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_lorentz_iff`: membership in `L^(p,1)` is
@@ -66,6 +75,64 @@ universe u v w
 
 namespace TauCeti
 
+namespace SymmetricGauge
+
+/-! ### Operator gauges of weighted symmetric gauges -/
+
+section Weighted
+
+variable {ω : ℕ → ℝ≥0}
+
+section General
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The operator gauge of a weighted symmetric gauge is the series `∑ⱼ ω j aⱼ(T)` of weighted
+approximation numbers, with value `∞` when it diverges. -/
+@[simp]
+theorem opGauge_weightedGauge (hω : Antitone ω) (hω0 : ω 0 = 1) (T : E →L[𝕜] F) :
+    (weightedGauge ω hω hω0).opGauge T = ∑' j, (ω j : ℝ≥0∞) * T.singularValue j := by
+  rw [opGauge_def,
+    extend_weightedGauge hω hω0 fun _ _ h ↦ ENNReal.coe_le_coe.2 (T.antitone_singularValue h)]
+
+/-- The operator gauge of a weighted symmetric gauge is lower semicontinuous in the operator-norm
+topology. -/
+theorem lowerSemicontinuous_opGauge_weightedGauge (hω : Antitone ω) (hω0 : ω 0 = 1) :
+    LowerSemicontinuous fun T : E →L[𝕜] F ↦ (weightedGauge ω hω hω0).opGauge T := by
+  simp only [opGauge_weightedGauge]
+  exact lowerSemicontinuous_tsum fun j ↦
+    ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp
+      (ENNReal.continuous_coe.comp
+        (ContinuousLinearMap.continuous_singularValue j))).lowerSemicontinuous
+
+end General
+
+variable {𝕜 : Type u} [RCLike 𝕜] {E : Type v} {F : Type w}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- An operator belongs to the ideal of a weighted symmetric gauge exactly when its weighted
+approximation numbers `ω j aⱼ(T)` are summable. -/
+theorem mem_finiteSubmodule_weightedGauge_iff (hω : Antitone ω) (hω0 : ω 0 = 1)
+    (T : E →L[𝕜] F) :
+    T ∈ (((weightedGauge ω hω hω0).operatorIdealFamily 𝕜).operatorGauge E F).finiteSubmodule ↔
+      Summable fun j ↦ ω j * T.singularValue j := by
+  rw [OperatorGauge.mem_finiteSubmodule, OperatorIdealFamily.operatorGauge_apply,
+    operatorIdealFamily_gauge, opGauge_weightedGauge, lt_top_iff_ne_top]
+  simp_rw [← ENNReal.coe_mul]
+  exact ENNReal.tsum_coe_ne_top_iff_summable
+
+/-- The operator ideal of a weighted symmetric gauge has complete normed carriers. -/
+instance operatorIdealFamily_weightedGauge_isComplete (hω : Antitone ω) (hω0 : ω 0 = 1) :
+    ((weightedGauge ω hω hω0).operatorIdealFamily.{u, v, w} 𝕜).IsComplete :=
+  OperatorIdealFamily.isComplete_of_lowerSemicontinuous fun _ _ _ _ _ _ _ _ ↦ by
+    simpa only [operatorIdealFamily_gauge] using lowerSemicontinuous_opGauge_weightedGauge hω hω0
+
+end Weighted
+
+end SymmetricGauge
+
 namespace OperatorIdealFamily
 
 /-- The **Lorentz operator-ideal family** `L^(p,1)` of a real exponent `p ≥ 1`, induced by the
@@ -89,42 +156,34 @@ approximation numbers, with value `∞` when it diverges. -/
 theorem gauge_lorentz (p : ℝ) (hp : 1 ≤ p) (T : E →L[𝕜] F) :
     (lorentz 𝕜 p hp).gauge T =
       ∑' j : ℕ, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * T.singularValue j := by
-  rw [lorentz, SymmetricGauge.operatorIdealFamily_gauge, SymmetricGauge.opGauge_def,
-    SymmetricGauge.extend_lorentzGauge p hp
-      fun _ _ h ↦ ENNReal.coe_le_coe.2 (T.antitone_singularValue h)]
+  rw [lorentz_def, SymmetricGauge.lorentzGauge_def, SymmetricGauge.operatorIdealFamily_gauge,
+    SymmetricGauge.opGauge_weightedGauge]
 
 /-- An operator belongs to the Lorentz ideal `L^(p,1)` exactly when its weighted approximation
 numbers `(j + 1) ^ (1 / p - 1) aⱼ(T)` are summable. -/
 theorem mem_finiteSubmodule_lorentz_iff (p : ℝ) (hp : 1 ≤ p) (T : E →L[𝕜] F) :
     T ∈ ((lorentz 𝕜 p hp).operatorGauge E F).finiteSubmodule ↔
       Summable fun j : ℕ ↦ ((j : ℝ≥0) + 1) ^ (1 / p - 1) * T.singularValue j := by
-  rw [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, gauge_lorentz, lt_top_iff_ne_top]
-  simp_rw [← ENNReal.coe_mul]
-  exact ENNReal.tsum_coe_ne_top_iff_summable
+  rw [lorentz_def, SymmetricGauge.lorentzGauge_def]
+  exact SymmetricGauge.mem_finiteSubmodule_weightedGauge_iff _ _ T
 
 /-- The Lorentz gauge is lower semicontinuous in the operator-norm topology. -/
 theorem lowerSemicontinuous_gauge_lorentz (p : ℝ) (hp : 1 ≤ p) :
     LowerSemicontinuous fun T : E →L[𝕜] F ↦ (lorentz 𝕜 p hp).gauge T := by
-  simp only [gauge_lorentz]
-  exact lowerSemicontinuous_tsum fun j ↦
-    ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp
-      (ENNReal.continuous_coe.comp
-        (ContinuousLinearMap.continuous_singularValue j))).lowerSemicontinuous
+  simp only [lorentz_def, SymmetricGauge.lorentzGauge_def, SymmetricGauge.operatorIdealFamily_gauge]
+  exact SymmetricGauge.lowerSemicontinuous_opGauge_weightedGauge _ _
 
 /-- Every Lorentz ideal `L^(p,1)` has complete normed carriers. -/
-instance lorentz_isComplete (p : ℝ) (hp : 1 ≤ p) : (lorentz.{u, v, w} 𝕜 p hp).IsComplete :=
-  isComplete_of_lowerSemicontinuous fun _ _ _ _ _ _ _ _ ↦
-    lowerSemicontinuous_gauge_lorentz p hp
+instance lorentz_isComplete (p : ℝ) (hp : 1 ≤ p) : (lorentz.{u, v, w} 𝕜 p hp).IsComplete := by
+  rw [lorentz_def, SymmetricGauge.lorentzGauge_def]
+  infer_instance
 
 /-- **Monotonicity of the Lorentz scale.** For `1 ≤ p ≤ q`, the `L^(q,1)` gauge of an operator is at
 most its `L^(p,1)` gauge. -/
 theorem gauge_lorentz_le_of_le {p q : ℝ} (hp : 1 ≤ p) (hq : 1 ≤ q) (hpq : p ≤ q)
     (T : E →L[𝕜] F) : (lorentz 𝕜 q hq).gauge T ≤ (lorentz 𝕜 p hp).gauge T := by
-  rw [lorentz, lorentz, SymmetricGauge.operatorIdealFamily_gauge,
-    SymmetricGauge.operatorIdealFamily_gauge, SymmetricGauge.opGauge_def,
-    SymmetricGauge.opGauge_def]
-  exact SymmetricGauge.extend_lorentzGauge_le_of_le hp hq hpq
-    fun _ _ h ↦ ENNReal.coe_le_coe.2 (T.antitone_singularValue h)
+  simp only [lorentz_def, SymmetricGauge.operatorIdealFamily_gauge, SymmetricGauge.opGauge_def]
+  exact SymmetricGauge.extend_lorentzGauge_le_of_le hp hq hpq _
 
 variable (E F) in
 /-- **Inclusion of Lorentz ideals.** For `1 ≤ p ≤ q`, every operator in `L^(p,1)` lies in
@@ -158,7 +217,7 @@ theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F
   have hweights : ∑ j ∈ Finset.range r, ((j : ℝ) + 1) ^ (1 / p - 1) ≤ p * (r : ℝ) ^ (1 / p) := by
     have h := sum_range_add_one_rpow_le (α := 1 / p - 1) (by linarith [one_div_pos.2 hp0])
       (sub_nonpos.2 (div_le_one_of_le₀ hp hp0.le)) r
-    rwa [sub_add_cancel, div_div_eq_mul_div, div_one, mul_comm] at h
+    simpa [div_div_eq_mul_div, mul_comm] using h
   rw [gauge_lorentz, tsum_eq_sum hzero, eNorm_eq_nnNorm]
   calc ∑ j ∈ Finset.range r, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * T.singularValue j
       ≤ ∑ j ∈ Finset.range r, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * ‖T‖₊ := by
@@ -167,8 +226,8 @@ theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F
     _ = ENNReal.ofReal (∑ j ∈ Finset.range r, ((j : ℝ) + 1) ^ (1 / p - 1)) * ‖T‖₊ := by
         rw [← Finset.sum_mul, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
         congr 2 with j
-        rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow, NNReal.coe_add, NNReal.coe_natCast,
-          NNReal.coe_one]
+        rw [← ENNReal.ofReal_coe_nnreal]
+        norm_cast
     _ ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖₊ := by gcongr
 
 end OperatorIdealFamily

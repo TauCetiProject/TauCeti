@@ -64,8 +64,8 @@ open Asymptotics Filter Finset Topology
 namespace TauCeti
 
 /-- **Sharp upper bound on partial sums of sublinear real powers.** For `-1 < α ≤ 0` and every
-natural number `n`, `∑_{j=1}^{n} j^α ≤ n^{α+1} / (α + 1)`: each term `j^α` is at most the
-backward difference of `t ↦ t^{α+1} / (α + 1)` at `j`, and these differences telescope. -/
+natural number `n`, `∑_{j=1}^{n} j^α ≤ n^{α+1} / (α + 1)`. For such `α` this sharpens
+`TauCeti.sum_Ico_rpow_le`, whose sum stops at `j = n - 1`, to include the term `j = n`. -/
 theorem sum_range_add_one_rpow_le {α : ℝ} (hα : -1 < α) (hα₀ : α ≤ 0) (n : ℕ) :
     ∑ j ∈ range n, ((j : ℝ) + 1) ^ α ≤ (n : ℝ) ^ (α + 1) / (α + 1) := by
   have hα₁ : 0 < α + 1 := by linarith

@@ -11,7 +11,7 @@ public import Mathlib.Logic.Equiv.Defs
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
-# Products of antitone sequences over finite sets of indices
+# Sums and products of antitone sequences over finite sets of indices
 
 For a nonnegative antitone sequence `f : ℕ → R` in an ordered commutative monoid with zero, the
 product of `f` over a finite set `s` of indices is largest when `s` is an initial segment: it is
