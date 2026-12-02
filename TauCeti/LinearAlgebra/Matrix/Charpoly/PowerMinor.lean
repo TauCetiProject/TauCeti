@@ -80,13 +80,9 @@ lemma powMinor_eq_zero_iff_not_linearIndependent {K : Type*} [Field K] (y : Matr
     (∀ a : Fin m → N × N, powMinor y m a = 0) ↔
       ¬LinearIndependent K (fun j : Fin m ↦ y ^ (j : ℕ)) := by
   let e : Matrix N N K ≃ₗ[K] (N × N → K) :=
-    { toFun A p := A p.fst p.snd
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      invFun f := of fun i j ↦ f (i, j)
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  have he (A : Matrix N N K) (p : N × N) : e A p = A p.fst p.snd := rfl
+    (Matrix.ofLinearEquiv K).symm ≪≫ₗ (LinearEquiv.curry K K N N).symm
+  have he (A : Matrix N N K) (p : N × N) : e A p = A p.fst p.snd := by
+    simp [e, Function.uncurry]
   have h_eq (a : Fin m → N × N) :
       powMinor y m a = (of (flip (fun j : Fin m ↦ e (y ^ (j : ℕ))) ∘ a)).det := by
     rw [powMinor_def]
