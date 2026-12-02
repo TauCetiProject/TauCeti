@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Basic
+public import TauCeti.LinearAlgebra.Determinant.Pi.Basic
 
 /-!
 # The determinant line of an operator extended by finitely many directions
@@ -45,16 +46,31 @@ intertwines `D₁.coprod D₂'` with `D₁.coprod D₂` carries the identificati
   the weighted domain;
 * relabelings of the free variables, where `D₂' = D₂ ∘ eΛ` and `e = id × eΛ`.
 
+When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
+enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
+(`TauCeti.detLinePiOrderedEquiv`), and gives the ordered identification
+`det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ i, det (U i)` (`ContinuousLinearMap.detLineCoprodPiTensorEquiv`).
+Reordering the ends multiplies it by the Koszul sign of the permutation on the dimensions of the
+factors (`ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`), and it is compatible with
+changes of cutoff in the same way
+(`ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`).
+
 ## Main definitions
 
 * `ContinuousLinearMap.detLineCoprodTensorEquiv`: the isomorphism
   `det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ`.
+* `ContinuousLinearMap.detLineCoprodPiTensorEquiv`: for a product of free directions and an
+  enumeration of its factors, the isomorphism `det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ i, det (U i)`.
 
 ## Main results
 
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_tmul`: its value on exterior products.
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`: it is natural for changes of the
   extension data fixing `D₁`.
+* `ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`: the ordered identification is
+  natural for changes of the extension data fixing `E × 0` and the free directions.
+* `ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`: the permutation law of the ordered
+  identification.
 
 ## References
 
@@ -253,5 +269,82 @@ theorem detLineCoprodTensorEquiv_detLineCongr (e : (E × Λ') ≃ₗ[𝕜] E × 
     | H y => simp
 
 end Naturality
+
+section Ordered
+
+/-! ### Ordered free directions
+
+When the free directions are a finite product `Λ = Π i, U i`, as for the free endpoint variables
+attached to the ends `i` of a Fredholm problem, an enumeration `e : Fin n ≃ κ` of the factors orders
+the determinant line of `Λ` as a tensor product of the determinant lines of the factors
+(`TauCeti.detLinePiOrderedEquiv`). -/
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {U : κ → Type*} [∀ i, AddCommGroup (U i)]
+  [∀ i, Module 𝕜 (U i)] [∀ i, TopologicalSpace (U i)] [∀ i, FiniteDimensional 𝕜 (U i)] {n : ℕ}
+  {D₃ : ((i : κ) → U i) →L[𝕜] F}
+
+variable (D₁ D₃) in
+/-- **The ordered determinant line of an operator extended by a product of directions.** For an
+operator `D₁` with finite-dimensional kernel and cokernel, directions `D₃ : Π i, U i →L[𝕜] F` with
+finite-dimensional factors `U i`, and an enumeration `e : Fin n ≃ κ` of the factors, the
+isomorphism `det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ᵢ det (U i)`. It is
+`ContinuousLinearMap.detLineCoprodTensorEquiv` followed by the inverse of the ordered isomorphism
+`⨂ᵢ det (U i) ≃ det (Π i, U i)` of `e` (`TauCeti.detLinePiOrderedEquiv`), which lists the factors
+in the order `e 0, …, e (n - 1)`. -/
+noncomputable def detLineCoprodPiTensorEquiv (e : Fin n ≃ κ) :
+    ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F).detLine ≃ₗ[𝕜]
+      (D₁ : E →ₗ[𝕜] F).detLine ⊗[𝕜] (⨂[𝕜] i, TauCeti.detLine 𝕜 (U i)) :=
+  detLineCoprodTensorEquiv D₁ D₃ ≪≫ₗ
+    TensorProduct.congr (LinearEquiv.refl 𝕜 _) (TauCeti.detLinePiOrderedEquiv 𝕜 U e).symm
+
+/-- `ContinuousLinearMap.detLineCoprodPiTensorEquiv` followed by the ordered isomorphism
+`⨂ᵢ det (U i) ≃ det (Π i, U i)` is `ContinuousLinearMap.detLineCoprodTensorEquiv`. -/
+theorem congr_detLineCoprodPiTensorEquiv (e : Fin n ≃ κ)
+    (t : ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) :
+      E × ((i : κ) → U i) →ₗ[𝕜] F).detLine) :
+    TensorProduct.congr (LinearEquiv.refl 𝕜 _) (TauCeti.detLinePiOrderedEquiv 𝕜 U e)
+        (detLineCoprodPiTensorEquiv D₁ D₃ e t) =
+      detLineCoprodTensorEquiv D₁ D₃ t := by
+  rw [detLineCoprodPiTensorEquiv, LinearEquiv.trans_apply, ← LinearEquiv.trans_apply,
+    ← TensorProduct.congr_trans]
+  simp
+
+/-- **The permutation law of the ordered free directions.** Listing the factors in the order
+`e (σ 0), …, e (σ (n - 1))` instead of `e 0, …, e (n - 1)` multiplies the identification
+`det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ᵢ det (U i)` by the Koszul sign `σ.koszulSign` of the dimensions
+of the factors. -/
+theorem detLineCoprodPiTensorEquiv_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin n ≃ κ)
+    (t : ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) :
+      E × ((i : κ) → U i) →ₗ[𝕜] F).detLine) :
+    detLineCoprodPiTensorEquiv D₁ D₃ (σ.trans e) t =
+      ((σ.koszulSign (fun k ↦ finrank 𝕜 (U (e k))) : ℤ) : 𝕜) •
+        detLineCoprodPiTensorEquiv D₁ D₃ e t := by
+  simp only [detLineCoprodPiTensorEquiv, LinearEquiv.trans_apply]
+  induction detLineCoprodTensorEquiv D₁ D₃ t using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [TensorProduct.congr_tmul, TensorProduct.congr_tmul,
+      TauCeti.detLinePiOrderedEquiv_symm_perm_trans, TensorProduct.tmul_smul]
+  | add a b ha hb => rw [map_add, map_add, ha, hb, smul_add]
+
+/-- **Independence of extension data fixing the ordered free directions.** If
+`e : E × Π i, U i ≃ E × Π i, U i` fixes `E × 0` pointwise, does not change the second component and
+intertwines `D₁.coprod D₃'` with `D₁.coprod D₃`, then transporting determinant lines along `e`
+(`LinearMap.detLineCongr`) carries the ordered identification for `D₃'` to the one for `D₃`, for
+every enumeration of the factors. -/
+theorem detLineCoprodPiTensorEquiv_detLineCongr {D₃' : ((i : κ) → U i) →L[𝕜] F}
+    (e : (E × ((i : κ) → U i)) ≃ₗ[𝕜] E × ((i : κ) → U i)) (heE : ∀ x, e (x, 0) = (x, 0))
+    (heU : ∀ p, (e p).2 = p.2)
+    (hD : ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F) ∘ₗ
+        e.toLinearMap = (LinearEquiv.refl 𝕜 F).toLinearMap ∘ₗ
+        ((D₁.coprod D₃' : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F))
+    (f : Fin n ≃ κ)
+    (t : ((D₁.coprod D₃' : E × ((i : κ) → U i) →L[𝕜] F) :
+      E × ((i : κ) → U i) →ₗ[𝕜] F).detLine) :
+    detLineCoprodPiTensorEquiv D₁ D₃ f (LinearMap.detLineCongr _ e (LinearEquiv.refl 𝕜 F) hD t) =
+      detLineCoprodPiTensorEquiv D₁ D₃' f t := by
+  simp [detLineCoprodPiTensorEquiv,
+    detLineCoprodTensorEquiv_detLineCongr e (LinearEquiv.refl 𝕜 _) heE heU hD]
+
+end Ordered
 
 end ContinuousLinearMap

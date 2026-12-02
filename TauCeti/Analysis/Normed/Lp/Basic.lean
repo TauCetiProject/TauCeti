@@ -35,7 +35,9 @@ the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of
 form of Mathlib's inclusion `Memℓp.of_exponent_ge`. A sequence indexed by `ℕ` whose terms are
 bounded by a geometric sequence `C rⁱ` with `0 ≤ r < 1` lies in every `ℓᵖ` with `p ≠ 0`
 (`Memℓp.of_norm_le_geometric`), and for `1 ≤ p` its `ℓᵖ` norm is at most `C (1 - r)⁻¹`
-(`lp.norm_le_of_norm_le_geometric`). Rescaling an infinite linearly independent sequence, an
+(`lp.norm_le_of_norm_le_geometric`). The same membership holds for a sequence indexed by `ℤ`
+bounded by `C r^{|i|}` (`Memℓp.of_norm_le_geometric_natAbs`). Rescaling an infinite linearly
+independent sequence, an
 infinite-dimensional normed space therefore contains, for each `p ≠ 0`, a linearly independent
 sequence in `ℓᵖ` (`lp.exists_linearIndependent`). Membership in `ℓᵖ` is unchanged by a unit scalar
 factor (`IsUnit.memℓp_smul_iff`), and conversely, for `p ≠ 0` the geometric sequence `rⁱ`, or a
@@ -710,6 +712,26 @@ theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr0 : 0 ≤ r) (hr1 : r <
   rcases eq_or_ne p ∞ with rfl | hptop
   · exact (hgeom 1 (by simp)).of_exponent_ge le_top
   · exact hgeom p (ENNReal.toReal_pos hp hptop)
+
+/-- A two-sided sequence whose terms are bounded by `C r^{|i|}` with `0 ≤ r < 1` lies in every
+`ℓᵖ` with `p ≠ 0`. -/
+theorem Memℓp.of_norm_le_geometric_natAbs {G : ℤ → Type*} [∀ i, NormedAddCommGroup (G i)]
+    {f : ∀ i, G i} (hr0 : 0 ≤ r) (hr1 : r < 1) (hf : ∀ i, ‖f i‖ ≤ C * r ^ i.natAbs)
+    (hp : p ≠ 0) : Memℓp f p := by
+  -- Each half of the sequence is dominated by the geometric sequence `C rⁱ`.
+  have hnat := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f i) hr0 hr1 (fun i ↦ hf i) hp
+  have hneg := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f (-i)) hr0 hr1
+    (fun i ↦ (hf (-i)).trans_eq (by rw [Int.natAbs_neg, Int.natAbs_natCast])) hp
+  rcases p.trichotomy with rfl | rfl | hp'
+  · exact absurd rfl hp
+  · obtain ⟨A, hA⟩ := memℓp_infty_iff.1 hnat
+    obtain ⟨B, hB⟩ := memℓp_infty_iff.1 hneg
+    refine memℓp_infty ⟨max A B, ?_⟩
+    rintro _ ⟨i, rfl⟩
+    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+    · exact le_max_of_le_left (hA ⟨n, rfl⟩)
+    · exact le_max_of_le_right (hB ⟨n, rfl⟩)
+  · exact memℓp_gen (Summable.of_nat_of_neg (hnat.summable hp') (hneg.summable hp'))
 
 /-- For `1 ≤ p`, a sequence in `ℓᵖ` whose terms are bounded by a geometric sequence `C rⁱ` with
 `0 ≤ r < 1` has `ℓᵖ` norm at most `C (1 - r)⁻¹`. -/

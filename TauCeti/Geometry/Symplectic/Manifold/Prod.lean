@@ -34,6 +34,8 @@ Neither nondegeneracy nor finite dimensionality is needed.
 * `TauCeti.SmoothTwoForm.prod`: the product form `pr₁*σ + pr₂*τ` on `M × N`.
 * `TauCeti.SmoothTwoForm.prod_apply`, `TauCeti.SmoothTwoForm.eval₂_prod`: its evaluation on the
   components of tangent vectors.
+* `TauCeti.SmoothTwoForm.prod_inj`: on nonempty factors, the product form determines its two
+  factors.
 * `TauCeti.SmoothTwoForm.prod_toRoughForm_apply`: its value at `p` is the direct sum
   `σ_{p.1} ∘ pr₁ + τ_{p.2} ∘ pr₂` of the values of the factors.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.prod`,
@@ -117,6 +119,42 @@ theorem eval₂_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M ×
           (Manifold.tangentSpaceProdEquiv p w).2 := by
   rw [prod_def, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_mpullback_fst,
     SmoothForm.eval₂_mpullback_snd]
+
+/-- The product form `pr₁*σ + pr₂*τ` evaluated on two tangent vectors of the first factor at
+`(x, y)` is `σ` evaluated on them. -/
+theorem eval₂_prod_inl (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (x : M) (y : N)
+    (v w : TangentSpace I x) :
+    (prod σ τ).eval₂ (x, y) ((Manifold.tangentSpaceProdEquiv (x, y)).symm (v, 0))
+        ((Manifold.tangentSpaceProdEquiv (x, y)).symm (w, 0)) =
+      σ.eval₂ x v w := by
+  rw [eval₂_prod, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
+    SmoothBundleForm.eval₂_self, add_zero]
+
+/-- The product form `pr₁*σ + pr₂*τ` evaluated on two tangent vectors of the second factor at
+`(x, y)` is `τ` evaluated on them. -/
+theorem eval₂_prod_inr (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (x : M) (y : N)
+    (v w : TangentSpace J y) :
+    (prod σ τ).eval₂ (x, y) ((Manifold.tangentSpaceProdEquiv (x, y)).symm (0, v))
+        ((Manifold.tangentSpaceProdEquiv (x, y)).symm (0, w)) =
+      τ.eval₂ y v w := by
+  rw [eval₂_prod, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
+    SmoothBundleForm.eval₂_self, zero_add]
+
+/-- **The product form determines its factors.** On a product of nonempty manifolds,
+`pr₁*σ + pr₂*τ = pr₁*σ' + pr₂*τ'` exactly when `σ = σ'` and `τ = τ'`: restricted to the tangent
+vectors of one factor, the product form is the form of that factor. -/
+@[simp]
+theorem prod_inj [Nonempty M] [Nonempty N] {σ σ' : SmoothTwoForm I M}
+    {τ τ' : SmoothTwoForm J N} : prod σ τ = prod σ' τ' ↔ σ = σ' ∧ τ = τ' := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ h.1 ▸ h.2 ▸ rfl⟩
+  · obtain ⟨y⟩ := ‹Nonempty N›
+    refine SmoothBundleForm.ext fun x v ↦ ?_
+    rw [SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_]
+    rw [← eval₂_prod_inl σ τ x y, ← eval₂_prod_inl σ' τ' x y, h]
+  · obtain ⟨x⟩ := ‹Nonempty M›
+    refine SmoothBundleForm.ext fun y v ↦ ?_
+    rw [SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_]
+    rw [← eval₂_prod_inr σ τ x y, ← eval₂_prod_inr σ' τ' x y, h]
 
 variable {σ : SmoothTwoForm I M} {τ : SmoothTwoForm J N}
 

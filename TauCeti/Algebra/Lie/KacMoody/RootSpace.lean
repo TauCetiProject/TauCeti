@@ -143,8 +143,10 @@ theorem iSupIndep_rootSpace_rootLattice :
 
 /-- The Lie bracket adds root weights: `⁅𝔤_α, 𝔤_β⁆ ⊆ 𝔤_{α + β}`. -/
 theorem lie_mem_rootSpace {α β : Module.Dual K H} {y z : PresentedLieAlgebra R}
-    (hy : y ∈ rootSpace R α) (hz : z ∈ rootSpace R β) : ⁅y, z⁆ ∈ rootSpace R (α + β) :=
-  lie_mem_iInf_eigenspace_ad hy hz
+    (hy : y ∈ rootSpace R α) (hz : z ∈ rootSpace R β) : ⁅y, z⁆ ∈ rootSpace R (α + β) := by
+  rw [rootSpace_def] at hy hz ⊢
+  rw [ad_eq_toEnd] at hz ⊢
+  exact lie_mem_iInf_eigenspace_toEnd_add hy hz
 
 instance : SetLike.GradedBracket (rootSpace R) (rootSpace R) where
   bracket_mem _ _ _ _ hy hz := lie_mem_rootSpace R hy hz

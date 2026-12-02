@@ -76,8 +76,10 @@ to leave the neighbourhood, and its remaining length is small. Unlike the conver
 critical points: they need not be isolated, as on a Morse–Bott critical submanifold.
 
 A forward trajectory trapped in a compact set `K` has a cluster point in `K`, which is critical. So
-if the inequality holds near every critical point in `K`, the trajectory converges exponentially
-fast to a critical point in `K`, in the namespace `TauCeti`
+if a Łojasiewicz inequality with some exponent `θ < 1` holds near every critical point in `K`, the
+trajectory converges to a critical point in `K`
+(`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`), and with exponent
+`1 / 2` it does so exponentially fast, in the namespace `TauCeti`
 (`exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`).
 This applies when the critical points in `K` are all nondegenerate
 (`TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`). In
@@ -93,6 +95,8 @@ converges exponentially fast to a critical point
 * `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_mgradient_sq`: the
   Łojasiewicz inequality with exponent `1/2` near a nondegenerate critical point, for the
   Riemannian gradient.
+* `TauCeti.exists_mul_abs_sub_rpow_le_norm_mgradient_of_fderiv_comp_extChartAt_symm`: the same
+  passage from the preferred chart to the Riemannian gradient for any exponent `θ`.
 * `TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`: along a forward negative
   gradient trajectory converging to a critical point with a Łojasiewicz inequality, such as a
   nondegenerate critical point, the energy decays exponentially.
@@ -105,9 +109,17 @@ converges exponentially fast to a critical point
 * `TauCeti.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`: Łojasiewicz's
   bound on the length of a trajectory along which a Łojasiewicz inequality with any exponent
   `θ < 1` holds.
+* `TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow` and
+  `TauCeti.eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow`: for a trajectory
+  converging to a critical point near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, the tail length
+  after time `t`, and the distance from `γ t` to the limit, are at most
+  `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`, with the constants of the inequality.
 * `TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`: Łojasiewicz's convergence
   theorem, a forward trajectory converges to a cluster point near which a Łojasiewicz inequality
   with any exponent `θ < 1` holds.
+* `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`: a forward trajectory
+  trapped in a compact set near whose critical points a Łojasiewicz inequality with some exponent
+  `θ < 1` holds converges to one of them.
 * `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`
   and `TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`:
   a forward trajectory trapped in a compact set near whose critical points the inequality holds,
@@ -153,6 +165,23 @@ theorem exists_mul_abs_sub_le_norm_mgradient_sq_of_fderiv_comp_extChartAt_symm
     eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient (I := I) p
   exact exists_mul_le_sq_of_eventually_le_mul h (.of_forall fun _ ↦ norm_nonneg _)
     (hbd.mono fun y hy ↦ hy f)
+
+/-- **Łojasiewicz's gradient inequality with any exponent passes from the preferred chart to the
+Riemannian gradient.** If near `p` the power `|f y - f p| ^ θ` is bounded by a multiple of the norm
+of the differential of `f` read in the preferred extended chart at `p`, then it is bounded by a
+multiple of the Riemannian length of the gradient of `f` at `y`, for any continuous Riemannian
+metric. -/
+theorem exists_mul_abs_sub_rpow_le_norm_mgradient_of_fderiv_comp_extChartAt_symm {θ : ℝ}
+    (h : ∃ c > 0, ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤
+      ‖fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)‖) :
+    ∃ c > 0, ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖ := by
+  obtain ⟨c, hc, h⟩ := h
+  obtain ⟨C, hC, hbd⟩ :=
+    eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient (I := I) p
+  refine ⟨c / C, div_pos hc hC, ?_⟩
+  filter_upwards [h, hbd] with y hy hyC
+  rw [div_mul_eq_mul_div, div_le_iff₀ hC, mul_comm _ C]
+  exact hy.trans (hyC f)
 
 /-- **The Morse form of Łojasiewicz's gradient inequality on a Riemannian manifold.** Near a
 nondegenerate critical point `p` of `f`, the absolute energy difference `|f y - f p|` is bounded by
@@ -272,6 +301,54 @@ private theorem pathELength_le_of_forall_abs_le (hf : ContMDiff I 𝓘(ℝ) 2 f)
   · exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg
       (sub_nonneg.2 (hle s (ht.trans hts))) _)) (mul_pos hc₀ (sub_pos.2 hθ)).le
 
+/-- **Łojasiewicz's tail-length bound at a limit.** If the maximal integral curve `γ` of `-grad f`
+through `x` converges to a critical point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, with
+`c > 0` and `θ < 1`, then for all large `t` every piece of `γ` starting at time `t` has Riemannian
+length at most `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`. The bound involves only the constants
+of the inequality, so one inequality on a neighbourhood of a set of limits bounds the tails of all
+trajectories converging into that set. -/
+theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hp : p ∈ criticalPoints I f) {θ c : ℝ} (hθ : θ < 1)
+    (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
+    (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
+    ∀ᶠ t in atTop, ∀ s,
+      Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) t s ≤
+        ENNReal.ofReal
+          ((f (maximalIntegralCurve (-mgradient I f) x t) - f p) ^ (1 - θ) / (c * (1 - θ))) := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv
+  -- After some time `T ≥ 0` the trajectory stays where the Łojasiewicz inequality holds.
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((hconv.eventually hloj).and (eventually_ge_atTop 0))
+  filter_upwards [eventually_ge_atTop T] with t ht s
+  rcases le_total t s with hts | hst
+  · exact pathELength_le_of_forall_abs_le hf hx
+      (fun u hu ↦ le_comp_maximalIntegralCurve_neg_mgradient hf hx hconv.mapClusterPt hu)
+      hθ hc ((hT T le_rfl).2.trans ht) hts fun u hu ↦ (hT u (ht.trans hu.1)).1
+  · exact (Manifold.pathELength_mono le_rfl hst).trans (by simp)
+
+/-- **Łojasiewicz's distance bound at a limit.** If the maximal integral curve `γ` of `-grad f`
+through `x` converges to a critical point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, with
+`c > 0` and `θ < 1`, then for all large `t` the Riemannian distance from `γ t` to `p` is at most
+`(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`. -/
+theorem eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hp : p ∈ criticalPoints I f) {θ c : ℝ} (hθ : θ < 1)
+    (hc : 0 < c) (hloj : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ θ ≤ ‖mgradient I f y‖)
+    (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
+    ∀ᶠ t in atTop, Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t) p ≤
+      ENNReal.ofReal
+        ((f (maximalIntegralCurve (-mgradient I f) x t) - f p) ^ (1 - θ) / (c * (1 - θ))) := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv
+  filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf hp hθ hc
+    hloj hconv, eventually_ge_atTop 0] with t ht ht0
+  exact Manifold.riemannianEDist_le_of_tendsto_of_forall_pathELength_le
+    ((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).mono fun u hu ↦ hx (ht0.trans hu)) hconv
+    ht
+
 variable (hp : p ∈ criticalPoints I f)
   (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖mgradient I f y‖ ^ 2)
   (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p))
@@ -287,26 +364,18 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
     ∃ K > 0, ∀ᶠ t in atTop, ∀ s,
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) t s ≤
         ENNReal.ofReal (K * √(f (maximalIntegralCurve (-mgradient I f) x t) - f p)) := by
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv
   obtain ⟨lam, hlam, hloj⟩ := hloj
-  -- After some time `T ≥ 0` the trajectory stays where the Łojasiewicz inequality holds, so its
-  -- length after any time `t ≥ T` is at most `2 / √lam * √(f (γ t) - f p)`.
-  obtain ⟨T, hT⟩ := eventually_atTop.1 ((hconv.eventually hloj).and (eventually_ge_atTop 0))
+  -- This is the bound with exponent `1 / 2` and constant `√lam`, which is
+  -- `2 / √lam * √(f (γ t) - f p)`.
   refine ⟨2 / √lam, by positivity, ?_⟩
-  filter_upwards [eventually_ge_atTop T] with t ht s
-  rcases le_total t s with hts | hst
-  · refine (pathELength_le_of_forall_abs_le hf hx
-      (fun u hu ↦ le_comp_maximalIntegralCurve_neg_mgradient hf hx hconv.mapClusterPt hu)
-      (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam) ((hT T le_rfl).2.trans ht) hts
-      fun u hu ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
-        (hT u (ht.trans hu.1)).1).trans_eq ?_
-    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow]
-    congr 1
-    field_simp
-  · exact (Manifold.pathELength_mono le_rfl hst).trans (by simp)
+  filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf hp
+    (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
+    (hloj.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy) hconv]
+    with t ht s
+  refine (ht s).trans_eq ?_
+  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow]
+  congr 1
+  field_simp
 
 /-- **The Riemannian distance from a trajectory to its limit is controlled by the square root of
 its energy.** If the maximal integral curve `γ` of `-grad f` through `x` converges to a critical
@@ -321,7 +390,6 @@ theorem exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  set γ := maximalIntegralCurve (-mgradient I f) x
   obtain ⟨K, hK, hlen⟩ := exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
     hp hloj hconv hf
   have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv
@@ -466,6 +534,28 @@ theorem tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt
       fun u hu ↦ hrU (hstay u (ht.trans hu.1))).trans hLt
   · exact (Manifold.pathELength_mono le_rfl hst).trans (by simp)
 
+/-- **A trapped trajectory converges to a critical point with a Łojasiewicz inequality.** If the
+forward part of the maximal integral curve `γ` of `-grad f` through `x` stays in a compact set `K`,
+and near every critical point `y` of `f` in `K` the inequality `c * |f z - f y| ^ θ ≤ ‖grad f z‖`
+holds for some `θ < 1` and `c > 0`, then `γ` converges to a critical point in `K`. The critical
+points in `K` need not be isolated, and the exponent may depend on the critical point. -/
+theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz {K : Set M}
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hK : IsCompact K)
+    (hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
+      (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) K)
+    (hloj : ∀ y ∈ criticalPoints I f ∩ K,
+      ∃ θ < (1 : ℝ), ∃ c > 0, ∀ᶠ z in 𝓝 y, c * |f z - f y| ^ θ ≤ ‖mgradient I f z‖) :
+    ∃ p ∈ criticalPoints I f ∩ K,
+      Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) := by
+  have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hmem hf
+  -- The trajectory has a cluster point in `K`, which is critical.
+  obtain ⟨p, hpK, hp⟩ := hK.exists_mapClusterPt (f := atTop)
+    (u := maximalIntegralCurve (-mgradient I f) x) (tendsto_principal.2
+      (by filter_upwards [eventually_ge_atTop 0] with t ht using hmem ⟨hx ht, ht⟩))
+  have hpc : p ∈ criticalPoints I f ∩ K :=
+    ⟨mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient hK hmem hf hp, hpK⟩
+  exact ⟨p, hpc, tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hf hx hp (hloj p hpc)⟩
+
 /-- **A trapped trajectory converges exponentially fast to a critical point with a Łojasiewicz
 inequality.** If the forward part of the maximal integral curve `γ` of `-grad f` through `x` stays
 in a compact set `K`, and near every critical point `y` of `f` in `K` the inequality
@@ -484,19 +574,13 @@ theorem
         ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
           Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t) p ≤
             ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
-  have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hmem hf
-  -- The trajectory has a cluster point in `K`, which is critical.
-  obtain ⟨p, hpK, hp⟩ := hK.exists_mapClusterPt (f := atTop)
-    (u := maximalIntegralCurve (-mgradient I f) x) (tendsto_principal.2
-      (by filter_upwards [eventually_ge_atTop 0] with t ht using hmem ⟨hx ht, ht⟩))
-  have hpc : p ∈ criticalPoints I f ∩ K :=
-    ⟨mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient hK hmem hf hp, hpK⟩
   -- The inequality `lam * |f z - f p| ≤ ‖grad f z‖ ^ 2` is the case `θ = 1 / 2` of Łojasiewicz's
   -- convergence theorem.
-  have hconv := tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hf hx hp <| by
-    obtain ⟨lam, hlam, h⟩ := hloj p hpc
-    exact ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
-      h.mono fun z hz ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hz⟩
+  obtain ⟨p, hpc, hconv⟩ :=
+    exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz hf hK hmem fun y hy ↦ by
+      obtain ⟨lam, hlam, h⟩ := hloj y hy
+      exact ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
+        h.mono fun z hz ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hz⟩
   exact ⟨p, hpc, hconv,
     exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hpc.1 (hloj p hpc)
       hconv hf⟩

@@ -49,7 +49,11 @@ of a submodule exactly when its representative lies in the submodule
 (`Submodule.mem_projectivization_iff_rep_mem`).
 Over a field, `Projectivization.mk_eq_mk_iff_forall_mul_eq` characterizes equality of projective
 points by vanishing of all their `2 × 2` homogeneous minors; on the projective line this is the
-vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`).
+vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`). In column
+coordinates, the points `[1 : x]` and `[1 : y]` coincide exactly when `x = y`
+(`Projectivization.mk_one_eq_mk_one_iff`), none of them is `[0 : 1]`
+(`Projectivization.mk_one_ne_mk_zero_one`), and every other point is one of them
+(`Projectivization.exists_eq_mk_one_of_ne`).
 
 The normalization lemmas are adapted from Ralf Stephan's `ArithmeticHeights/Northcott.lean` in
 [`rwst/Subspace-Theorems`](https://github.com/rwst/Subspace-Theorems/blob/e443c2479e19f7665b31d8e94e2317c8ced1ca06/ArithmeticHeights/Northcott.lean),
@@ -271,6 +275,35 @@ theorem mk_eq_mk_iff_det_eq_zero {x y : Fin 2 → K} (hx : x ≠ 0) (hy : y ≠ 
   refine ⟨fun h ↦ h 0 1, fun h i j ↦ ?_⟩
   fin_cases i <;> fin_cases j
   exacts [rfl, h, h.symm, rfl]
+
+/-- The point `[1 : x]` of the projective line is never the point `[0 : 1]`. -/
+@[simp]
+theorem mk_one_ne_mk_zero_one (x : K) :
+    mk K ![1, x] (by simp) ≠ mk K ![0, 1] (by simp) := by
+  simp [mk_eq_mk_iff_det_eq_zero, Matrix.det_fin_two]
+
+/-- The point `[0 : 1]` of the projective line is never a point `[1 : x]`. -/
+@[simp]
+theorem mk_zero_one_ne_mk_one (x : K) :
+    mk K ![0, 1] (by simp) ≠ mk K ![1, x] (by simp) :=
+  (mk_one_ne_mk_zero_one x).symm
+
+/-- Two points `[1 : x]` and `[1 : y]` of the projective line coincide exactly when `x = y`. -/
+@[simp]
+theorem mk_one_eq_mk_one_iff {x y : K} :
+    mk K ![1, x] (by simp) = mk K ![1, y] (by simp) ↔ x = y := by
+  simp [mk_eq_mk_iff_det_eq_zero, Matrix.det_fin_two, sub_eq_zero, eq_comm]
+
+/-- Every point of the projective line other than `[0 : 1]` is `[1 : y]` for some `y`. -/
+theorem exists_eq_mk_one_of_ne {p : Projectivization K (Fin 2 → K)}
+    (hp : p ≠ mk K ![0, 1] (by simp)) : ∃ y : K, p = mk K ![1, y] (by simp) := by
+  induction p using ind with | h v hv =>
+  have h0 : v 0 ≠ 0 := by
+    intro h0
+    refine hp ((mk_eq_mk_iff_det_eq_zero _ _).2 ?_)
+    simp [Matrix.det_fin_two, h0]
+  refine ⟨v 1 / v 0, (mk_eq_mk_iff_det_eq_zero _ _).2 ?_⟩
+  simp [Matrix.det_fin_two, mul_div_cancel₀ _ h0]
 
 /-- The line of the image of a projective point under an injective semilinear map is the image
 of its line. -/

@@ -52,7 +52,11 @@ isomorphism of groups, and under translation:
   cover `⋃ g, g • V`, and they are pairwise disjoint when every `g ∉ H` moves `V` off itself.
 * `QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk` and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk`: the right-to-left-coset
-  equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back.
+  equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back;
+  `QuotientGroup.mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm`: the inverse of the chosen
+  representative of the right coset matching `q` lies in `q`; and
+  `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_smul`: translating `q` by `g⁻¹` moves
+  the matching right coset to that of the representative times `g`.
 
 All of these have additive versions. The tower-coordinate reconstruction rules retain the inverse
 laws after the coordinate maps themselves have been evaluated on quotients. Finally,
@@ -369,6 +373,26 @@ coset of `x` to the right coset of `-x`. -/]
 theorem quotientRightRelEquivQuotientLeftRel_symm_mk (x : G) :
     (quotientRightRelEquivQuotientLeftRel H).symm (x : G ⧸ H) = Quotient.mk'' x⁻¹ :=
   rfl
+
+/-- The inverse of the chosen representative of the right coset matching the left coset `q` under
+the right-to-left-coset equivalence lies in `q`. -/
+@[to_additive (attr := simp) /-- The negative of the chosen representative of the right coset
+matching the left coset `q` under the right-to-left-coset equivalence lies in `q`. -/]
+theorem mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm (q : G ⧸ H) :
+    ((((quotientRightRelEquivQuotientLeftRel H).symm q).out⁻¹ : G) : G ⧸ H) = q := by
+  rw [← quotientRightRelEquivQuotientLeftRel_apply, Equiv.apply_symm_apply]
+
+/-- **Equivariance of the right-to-left-coset equivalence.** The right coset matching the left
+coset `g⁻¹ • q` is the right coset of `t * g`, for `t` the chosen representative of the right
+coset matching `q`. -/
+@[to_additive /-- **Equivariance of the right-to-left-coset equivalence.** The right coset
+matching the left coset `-g +ᵥ q` is the right coset of `t + g`, for `t` the chosen
+representative of the right coset matching `q`. -/]
+theorem quotientRightRelEquivQuotientLeftRel_symm_smul (g : G) (q : G ⧸ H) :
+    (quotientRightRelEquivQuotientLeftRel H).symm (g⁻¹ • q) =
+      Quotient.mk'' (((quotientRightRelEquivQuotientLeftRel H).symm q).out * g) := by
+  rw [Equiv.symm_apply_eq, quotientRightRelEquivQuotientLeftRel_mk, mul_inv_rev, ← smul_eq_mul,
+    ← MulAction.Quotient.smul_coe, mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm]
 
 /-- A function invariant under right multiplication by `H` takes the same value at `g` and at the
 chosen representative of the coset `g H`. -/

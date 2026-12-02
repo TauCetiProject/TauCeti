@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.MeasurableSpace
+public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Lebesgue measure under matrix vectorization
@@ -17,6 +19,9 @@ Matrices over a measure space inherit the product measure on their entries via
 `Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive
 Haar volume from its entries. The volume of the matrices with entries in a set is the volume
 of that set raised to the number of entries.
+
+Assembling a matrix from its corner, first row and column, and trailing block preserves product
+volume. The corresponding lower integral splits into four iterated lower integrals.
 
 Column-stacking vectorization preserves product Lebesgue measure, also when either index type
 is empty. Thus a density on Euclidean vector coordinates transfers to a matrix density without
@@ -29,6 +34,8 @@ public section
 noncomputable section
 
 open MeasureTheory
+
+universe u
 
 namespace Matrix
 
@@ -47,6 +54,54 @@ instance instSigmaFiniteVolume {m n α : Type*} [Fintype m] [Fintype n] [Measure
     [SigmaFinite (volume : Measure α)] : SigmaFinite (volume : Measure (Matrix m n α)) := by
   rw [← (volume_preserving_ofMeasurableEquiv m n α).map_eq]
   exact (Matrix.ofMeasurableEquiv m n α).sigmaFinite_map
+
+/-- Assembling a matrix from its top-left entry, the rest of its first row and column, and its
+trailing block carries the product of the four volumes to matrix volume. -/
+theorem volume_preserving_fromBlocksFinSucc {α : Type u} [MeasureSpace α]
+    [SigmaFinite (volume : Measure α)] (m n : ℕ) :
+    MeasurePreserving
+      (fun p : α × (Fin n → α) × (Fin m → α) × Matrix (Fin m) (Fin n) α ↦
+        fromBlocksFinSucc p.1 p.2.1 p.2.2.1 p.2.2.2) volume volume := by
+  have hcons (β : Type u) [MeasureSpace β] [SigmaFinite (volume : Measure β)] (k : ℕ) :
+      MeasurePreserving (fun p : β × (Fin k → β) ↦ (Fin.cons p.1 p.2 : Fin (k + 1) → β))
+        volume volume := by
+    have hvolume : Fin.cons (volume : Measure β) (fun _ : Fin k ↦ volume) = fun _ ↦ volume :=
+      Fin.cons_self_tail (fun _ : Fin (k + 1) ↦ (volume : Measure β))
+    simpa only [Measure.volume_eq_prod, volume_pi, hvolume] using
+      Measure.measurePreserving_finCons (volume : Measure β) (fun _ : Fin k ↦ volume)
+  have htail := (volume_preserving_pi fun _ : Fin m ↦ hcons α n).comp <|
+    (volume_measurePreserving_arrowProdEquivProdArrow α (Fin n → α) (Fin m)).symm _ |>.comp
+      ((MeasurePreserving.id (volume : Measure (Fin m → α))).prod
+        ((Matrix.volume_preserving_ofMeasurableEquiv (Fin m) (Fin n) α).symm _))
+  -- The composed map assembles each row with `Fin.cons`, then prepends the first row.
+  simp only [fromBlocksFinSucc_def]
+  exact (Matrix.volume_preserving_ofMeasurableEquiv _ _ _).comp <|
+    (hcons (Fin (n + 1) → α) m).comp <| ((hcons α n).prod htail).comp
+      ((measurePreserving_prodAssoc volume volume volume).symm _)
+
+open scoped ENNReal in
+/-- Lower integration against product matrix volume splits into integrals over the corner,
+the rest of the first row and column, and the trailing block. -/
+theorem lintegral_fromBlocksFinSucc {α : Type*} [MeasureSpace α] [SigmaFinite (volume : Measure α)]
+    {m n : ℕ} {f : Matrix (Fin (m + 1)) (Fin (n + 1)) α → ℝ≥0∞} (hf : AEMeasurable f volume) :
+    ∫⁻ A, f A = ∫⁻ a : α, ∫⁻ row : Fin n → α, ∫⁻ col : Fin m → α,
+      ∫⁻ A : Matrix (Fin m) (Fin n) α, f (fromBlocksFinSucc a row col A) := by
+  let assemble (p : α × (Fin n → α) × (Fin m → α) × Matrix (Fin m) (Fin n) α) :=
+    fromBlocksFinSucc p.1 p.2.1 p.2.2.1 p.2.2.2
+  have hp : MeasurePreserving assemble volume volume := volume_preserving_fromBlocksFinSucc m n
+  have hg : Measurable (fun p ↦ hf.mk f (assemble p)) := hf.measurable_mk.comp hp.measurable
+  have he := hp.quasiMeasurePreserving.ae hf.ae_eq_mk
+  rw [← hp.lintegral_comp' hf, lintegral_congr_ae he]
+  rw [Measure.volume_eq_prod, lintegral_prod _ hg.aemeasurable]
+  simp only [Measure.volume_eq_prod] at he
+  refine lintegral_congr_ae ((Measure.ae_ae_eq_curry_of_prod he).mono fun a ha ↦ ?_)
+  have hsection : Measurable (fun p ↦ hf.mk f (assemble (a, p))) :=
+    hg.comp (measurable_const.prodMk measurable_id)
+  simp only [Measure.volume_eq_prod]
+  rw [Measure.lintegral_prod_three _ _ _ hsection]
+  refine lintegral_congr_ae ((Measure.ae_ae_eq_curry_of_prod ha).mono fun row hrow ↦ ?_)
+  exact lintegral_congr_ae
+    ((Measure.ae_ae_eq_curry_of_prod hrow).mono fun _ hcol ↦ lintegral_congr_ae hcol.symm)
 
 variable {r s A : Type*} [Fintype r] [Fintype s] [MeasureSpace A]
   [SigmaFinite (volume : Measure A)]
