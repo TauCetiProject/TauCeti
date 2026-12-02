@@ -27,11 +27,12 @@ The normalization is that of the archimedean substitution in
 public section
 
 open MeasureTheory NumberField NumberField.InfinitePlace NumberField.mixedEmbedding
+  TauCeti.GlobalNumberFields
 open scoped ComplexConjugate
 
-namespace TauCeti.GlobalNumberFields
-
 variable {K : Type*} [Field K] [NumberField K]
+
+namespace NumberField.mixedEmbedding.mixedSpace
 
 open Classical in
 /-- On the mixed space of a totally complex field, the inverse standard infinite character is
@@ -62,12 +63,17 @@ theorem coe_infiniteAdeleAddChar_neg_mixedSpace [IsTotallyComplex K] (z : mixedS
   rw [Complex.sub_conj]
   simp [Complex.mul_im, Complex.mul_re, mul_assoc, mul_left_comm, mul_comm]
 
+end NumberField.mixedEmbedding.mixedSpace
+
+namespace MeasureTheory.Measure
+
 open Classical in
 /-- Dilating the test function in the infinite variables divides the trace-pairing Fourier
 variable by the same multiplier. The Jacobian is the reciprocal product of squared complex
-norms. This change of variables leaves the second factor and its measure unchanged. -/
+norms. This change of variables leaves the second factor and its measure unchanged. If `ν` is
+not s-finite, the product measure is zero by convention. -/
 theorem integral_infiniteAdeleAddChar_mul_rescale [IsTotallyComplex K]
-    {T : Type*} [MeasurableSpace T] (ν : Measure T) [SFinite ν]
+    {T : Type*} [MeasurableSpace T] (ν : Measure T)
     (a : (mixedSpace K)ˣ) (ξ : mixedSpace K) (f : mixedSpace K × T → ℂ) :
     (∫ z : mixedSpace K × T,
       (infiniteAdeleAddChar K (-(InfiniteAdeleRing.ringEquiv_mixedSpace K).symm (ξ * z.1)) : ℂ) *
@@ -77,9 +83,16 @@ theorem integral_infiniteAdeleAddChar_mul_rescale [IsTotallyComplex K]
           (∏ w, let u := (2 * (Real.pi : ℂ) * Complex.I * ξ.2 w / (a : mixedSpace K).2 w) * z.1.2 w
                 Complex.exp (u - conj u)) * f z ∂volume.prod ν := by
   classical
+  by_cases hν : ¬ SFinite ν
+  · simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  have : SFinite ν := not_not.mp hν
   let e : mixedSpace K × T ≃ᵐ mixedSpace K × T :=
     (Homeomorph.smul a).toMeasurableEquiv.prodCongr (MeasurableEquiv.refl T)
-  have he (z : mixedSpace K × T) : e z = ((a : mixedSpace K) * z.1, z.2) := (rfl)
+  have he (z : mixedSpace K × T) : e z = ((a : mixedSpace K) * z.1, z.2) := by
+    rw [← MeasurableEquiv.coe_toEquiv]
+    simp only [e, MeasurableEquiv.prodCongr, Equiv.prodCongr_apply, Prod.map_apply',
+      MeasurableEquiv.coe_toEquiv, Homeomorph.toMeasurableEquiv_coe, Homeomorph.smul_apply,
+      Units.smul_def, smul_eq_mul, MeasurableEquiv.refl_apply]
   let g (z : mixedSpace K × T) : ℂ :=
     (infiniteAdeleAddChar K (-(InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
       (ξ * ↑a⁻¹ * z.1)) : ℂ) * f z
@@ -112,7 +125,7 @@ theorem integral_infiniteAdeleAddChar_mul_rescale [IsTotallyComplex K]
       (↑a⁻¹ : mixedSpace K).2 w = ((a : mixedSpace K).2 w)⁻¹ := by
     let ew : mixedSpace K →+* ℂ := (Pi.evalRingHom (fun _ ↦ ℂ) w).comp (RingHom.snd _ _)
     exact Units.val_inv_eq_inv_val (Units.map ew.toMonoidHom a)
-  simp only [g, coe_infiniteAdeleAddChar_neg_mixedSpace, Prod.snd_mul, Pi.mul_apply, hinv,
-    div_eq_mul_inv, mul_assoc]
+  simp only [g, mixedSpace.coe_infiniteAdeleAddChar_neg_mixedSpace, Prod.snd_mul, Pi.mul_apply,
+    hinv, div_eq_mul_inv, mul_assoc]
 
-end TauCeti.GlobalNumberFields
+end MeasureTheory.Measure
