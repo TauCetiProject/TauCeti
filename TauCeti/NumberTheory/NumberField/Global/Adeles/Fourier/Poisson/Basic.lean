@@ -84,24 +84,6 @@ local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : Fract
 
 /-! ### Points of `K` -/
 
-open scoped Classical in
-/-- At a point of `K`, the indicator of an adelic ideal `I Ô` is the indicator of `I`. -/
-theorem indicator_finiteAdelicIdeal_algebraMap (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (g : 𝔸f → ℂ) (γ : K) :
-    (finiteAdelicIdeal I : Set 𝔸f).indicator g (algebraMap K 𝔸f γ) =
-      ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator (fun x ↦ g (algebraMap K 𝔸f x)) γ := by
-  simp only [Set.indicator_apply, SetLike.mem_coe, algebraMap_mem_finiteAdelicIdeal_iff]
-
-open scoped Classical in
-/-- The indicator of a coset `y + I Ô` depends only on the coset. -/
-theorem indicator_finiteAdelicIdeal_sub_congr (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    {y y' : 𝔸f} (h : y - y' ∈ finiteAdelicIdeal I) (x : 𝔸f) :
-    (finiteAdelicIdeal I : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - y') =
-      (finiteAdelicIdeal I : Set 𝔸f).indicator 1 (x - y) := by
-  have hiff : x - y' ∈ finiteAdelicIdeal I ↔ x - y ∈ finiteAdelicIdeal I := by
-    rw [← sub_add_sub_cancel x y y', add_mem_cancel_right h]
-  simp only [Set.indicator_apply, SetLike.mem_coe, Pi.one_apply, hiff]
-
 /-- On `K`, the finite character `ψ_f (-b γ)` is the phase `exp (2πi ⟨σ b, -T (σ γ)⟩)`. -/
 theorem finiteAdeleAddChar_neg_algebraMap_mul (b γ : K) :
     (finiteAdeleAddChar K (-(algebraMap K 𝔸f b * algebraMap K 𝔸f γ)) : ℂ) =
