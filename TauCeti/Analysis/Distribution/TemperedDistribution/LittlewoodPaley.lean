@@ -478,15 +478,6 @@ theorem eLpNorm_fourierInv_littlewoodPaley_ne_zero [Nontrivial E] (j : ℤ) {r :
   rw [φ.eLpNorm_fourierInv_littlewoodPaley j]
   exact mul_ne_zero (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (zpow_pos two_pos j) _)).ne' h0
 
-open MeasureTheory in
-open scoped ENNReal in
-/-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
-they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
-theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure E) :
-    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
-  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
-    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
-
 end ContDiffBump
 
 namespace TemperedDistribution

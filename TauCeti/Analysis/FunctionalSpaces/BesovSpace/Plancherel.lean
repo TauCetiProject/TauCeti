@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Fourier.LittlewoodPaley.L2SquareFunction
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 
