@@ -49,7 +49,7 @@ private theorem pow_mul_sqrt_pow_le_of_rank_budget {q b : ℝ} {r l k : ℕ}
 /-- At a field size between `b^10` and `b^11`, a leading principal minor accounts for
 at most `3 / b^10` of the mass when the two stabilizer masses are at most `1 / b^(6*k)` of
 it. The rank budget holds for `r = k + 2*n - 1` and `44*n ≤ k`. -/
-theorem sum_leadingMinor_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
+theorem sum_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
     [Field F] [Fintype F] [DecidableEq F] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     {r n k l : ℕ} (π : G →* GL (Fin r) F) (A B : Matrix (Fin r) (Fin n) F)
     (hl : l ≤ n) (hr : 11 * (2 * l + r) ≤ 12 * k) {b : ℝ} (hb : 1 ≤ b)
@@ -77,7 +77,7 @@ theorem sum_leadingMinor_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
 /-- In the same field-size range, the mass of elements with at least one vanishing proper
 leading principal minor is at most `b⁻⁴` of the total. In a test over several places,
 elements failing at every place are a subset of those failing at this one. -/
-theorem sum_exists_leadingMinor_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
+theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
     [Field F] [Fintype F] [DecidableEq F] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     {r n k : ℕ} (π : G →* GL (Fin r) F) (A B : Matrix (Fin r) (Fin n) F)
     (hr : 11 * (2 * n + r) ≤ 12 * k) {b : ℝ} (hb : 2 ≤ b) (hn : (n : ℝ) ≤ b)
@@ -112,7 +112,7 @@ theorem sum_exists_leadingMinor_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
           exact Finset.apply_sup_le_sum (f := fun t : Finset G ↦ ∑ s ∈ t, Θ s) sum_empty
             (fun {_ _} ↦ Finset.sum_union_le fun s _ ↦ hΘ s) univ
     _ ≤ ∑ _l : Fin n, (3 / b ^ 10) * ∑ s, Θ s := by
-          refine sum_le_sum fun l _ ↦ sum_leadingMinor_eq_zero_le π A B l.isLt.le ?_
+          refine sum_le_sum fun l _ ↦ sum_det_submatrix_castLE_eq_zero_le π A B l.isLt.le ?_
             h₁ hq₁ hq₂ hΘ hu hcol hrow
           exact (by omega : 11 * (2 * (l : ℕ) + r) ≤ 11 * (2 * n + r)).trans hr
     _ = ((n : ℝ) * (3 / b ^ 10)) * ∑ s, Θ s := by simp [mul_assoc]
