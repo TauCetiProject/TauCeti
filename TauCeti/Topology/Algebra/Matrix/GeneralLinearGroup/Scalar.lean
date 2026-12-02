@@ -63,8 +63,7 @@ theorem image_scalar_mul_image_toGL_mem_nhds_one {n R : Type*} [Fintype n] [Deci
   filter_upwards [hN₁, hdet] with g hg ⟨z, ⟨hzW, hzW₁⟩, (hz : z ^ Fintype.card n = det g)⟩
   -- `(scalar n z)⁻¹ * g` has determinant one, so it comes from `SL n R`.
   obtain ⟨s, hs⟩ : (scalar n z)⁻¹ * g ∈ (toGL : SpecialLinearGroup n R →* GL n R).range := by
-    rw [range_toGL_eq_ker_det, MonoidHom.mem_ker, map_mul, map_inv, det_scalar, hz,
-      inv_mul_cancel]
+    simp [range_toGL_eq_ker_det, det_scalar, hz]
   refine Set.mem_mul.2 ⟨scalar n z, ⟨z, hzW, rfl⟩, toGL s, ⟨s, hNJ ?_, rfl⟩, ?_⟩
   · rw [Set.mem_preimage, hs]
     exact hprod (Set.mk_mem_prod hzW₁ hg)

@@ -90,10 +90,7 @@ theorem IsAdmissible.comp_toGL {A : Type*} [CommRing A] [IsNoetherianRing A] [Mo
     rintro _ ⟨_, ⟨z, hz, rfl⟩, _, ⟨s, hs, rfl⟩, rfl⟩
     exact ⟨(z, s), ⟨hz, hs⟩, rfl⟩
   refine ⟨⟨U, hU⟩, ?_, ?_⟩
-  · have hUc : IsCompact (U : Set (GL n K)) := by
-      rw [Subgroup.coe_map, Subgroup.coe_prod]
-      exact ((TauCeti.isCompact_unitFiltration i).prod hJ).image hφ
-    exact hUc
+  · exact ((TauCeti.isCompact_unitFiltration i).prod hJ).image hφ
   · rintro _ ⟨_, ⟨⟨z, s⟩, ⟨hz, hs⟩, rfl⟩, rfl⟩
     refine ⟨s, hs, ?_⟩
     rw [MonoidHom.comp_apply, hφp, map_mul, (hi hz : ρ (GeneralLinearGroup.scalar n z) = 1),
