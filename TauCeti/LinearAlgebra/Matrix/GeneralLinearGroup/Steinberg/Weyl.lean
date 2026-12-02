@@ -534,8 +534,8 @@ theorem toGL_w {i j : ι} (hij : i ≠ j) (u : Rˣ) :
 up to a sign: `P_{(i j)} = toGL (w_{ij}(1)) diag(v)`, where `v_i = -1` and `v_k = 1` otherwise. -/
 theorem permutationGL_swap_eq_toGL_w_mul {i j : ι} (hij : i ≠ j) :
     permutationGL (Equiv.swap i j) = toGL (w hij (1 : Rˣ)) * diagGL (Pi.mulSingle i (-1)) := by
-  rw [toGL_w, mul_assoc, ← map_mul, Pi.mulSingle_one, mul_one, inv_one, ← Pi.mulSingle_mul,
-    neg_one_mul, neg_neg, Pi.mulSingle_one, map_one, mul_one]
+  rw [toGL_w, mul_assoc, ← map_mul]
+  simp [← Pi.mulSingle_mul]
 
 /-- The image of `h_{ij}(u)` in `GL ι R` is the diagonal matrix with `u` at `i`, `u⁻¹` at `j` and
 `1` elsewhere. -/

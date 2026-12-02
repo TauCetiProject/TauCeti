@@ -36,8 +36,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   matrices.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
-* `TauCeti.diagGL_mul_permutationGL`: moving a permutation matrix past a diagonal one relabels
-  the diagonal entries.
+* `TauCeti.diagGL_mul_permutationGL` and `TauCeti.permutationGL_mul_diagGL`: moving a
+  permutation matrix past a diagonal one, in either direction, relabels the diagonal entries.
 * `TauCeti.diagGL_mul_permutationGL_injective` and `TauCeti.diagGL_mul_permutationGL_inj`: over a
   nontrivial semiring both factors of a monomial matrix `diagGL d * permutationGL σ` are
   determined by the product; `TauCeti.permutationGL_mul_diagGL_inj` is the same statement for
@@ -149,6 +149,12 @@ theorem diagGL_mul_permutationGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ 
   funext i
   simp
 
+/-- Moving a diagonal matrix past a permutation matrix relabels the diagonal entries. -/
+theorem permutationGL_mul_diagGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι)
+    (d : ι → kˣ) :
+    permutationGL (k := k) σ * diagGL d = diagGL (fun i ↦ d (σ⁻¹ i)) * permutationGL (k := k) σ :=
+  mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ) d
+
 /-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and
 permutation factors of `diagGL d * permutationGL σ` are determined by the product. -/
 theorem diagGL_mul_permutationGL_injective [Nontrivial k] {ι : Type*} [Fintype ι]
@@ -178,11 +184,7 @@ theorem permutationGL_mul_diagGL_inj [Nontrivial k] {ι : Type*} [Fintype ι] [D
     {σ τ : Equiv.Perm ι} {v u : ι → kˣ} :
     (permutationGL σ * diagGL v : GL ι k) = permutationGL τ * diagGL u ↔ σ = τ ∧ v = u := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.1 ▸ h.2 ▸ rfl⟩
-  have hswap (π : Equiv.Perm ι) (d : ι → kˣ) :
-      (permutationGL π * diagGL d : GL ι k) = diagGL (fun i ↦ d (π⁻¹ i)) * permutationGL π := by
-    rw [diagGL_mul_permutationGL]
-    simp
-  rw [hswap, hswap, diagGL_mul_permutationGL_inj] at h
+  rw [permutationGL_mul_diagGL, permutationGL_mul_diagGL, diagGL_mul_permutationGL_inj] at h
   obtain ⟨hd, rfl⟩ := h
   exact ⟨rfl, funext fun i ↦ by simpa using congrFun hd (σ i)⟩
 

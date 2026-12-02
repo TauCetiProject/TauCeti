@@ -186,9 +186,11 @@ private theorem exists_toGL_eq_and_mul_x_mul_inv {g : IndexedSteinbergGroup ι R
     obtain ⟨σ₁, v₁, h₁, hx₁⟩ := ih₁
     obtain ⟨σ₂, v₂, h₂, hx₂⟩ := ih₂
     refine ⟨σ₁ * σ₂, (v₁ ∘ σ₂) * v₂, ?_, fun h3 k l hkl t ↦ ?_⟩
-    · rw [map_mul, h₁, h₂, map_mul, map_mul, mul_assoc, ← mul_assoc (diagGL v₁),
-        diagGL_mul_permutationGL]
-      simp only [mul_assoc, Function.comp_def]
+    · calc toGL (g₁ * g₂) = permutationGL σ₁ * (diagGL v₁ * permutationGL σ₂) * diagGL v₂ := by
+            simp only [map_mul, h₁, h₂, mul_assoc]
+        _ = _ := by
+          rw [diagGL_mul_permutationGL]
+          simp only [map_mul, mul_assoc, Function.comp_def]
     · calc g₁ * g₂ * x hkl t * (g₁ * g₂)⁻¹ = g₁ * (g₂ * x hkl t * g₂⁻¹) * g₁⁻¹ := by group
         _ = _ := by
           rw [hx₂ h3 hkl, hx₁ h3]
@@ -239,7 +241,8 @@ theorem mul_h_mul_inv_of_toGL_eq (hι : 3 ≤ Fintype.card ι) {g : IndexedStein
       h (σ.injective.ne hij) (v i * u * (v j)⁻¹) * (h (σ.injective.ne hij) (v i * (v j)⁻¹))⁻¹ := by
   rw [← MulAut.conj_apply, h_def, map_mul]
   simp only [MulAut.conj_apply, mul_w_mul_inv_of_toGL_eq hι hg hgσ]
-  rw [h_def, h_def, mul_inv_rev, mul_assoc (w _ _) (w _ _), mul_inv_cancel_left, w_inv]
+  simp only [h_def, mul_inv_rev, mul_assoc, mul_inv_cancel_left]
+  rw [w_inv]
   congr 2
   simp
 
@@ -312,8 +315,8 @@ private theorem diagGL_mem_map_toGL_monomialSubgroup {v : ι → Rˣ} (hv : ∏ 
   have hsingle : (∏ k, Pi.mulSingle k₀ (v k)⁻¹ : ι → Rˣ) = Pi.mulSingle k₀ (∏ k, (v k)⁻¹) :=
     (map_prod (MonoidHom.mulSingle (fun _ : ι ↦ Rˣ) k₀) (fun k ↦ (v k)⁻¹) Finset.univ).symm
   have hprod : v = ∏ k, (Pi.mulSingle k (v k) * Pi.mulSingle k₀ (v k)⁻¹) := by
-    rw [Finset.prod_mul_distrib, Finset.univ_prod_mulSingle, hsingle, Finset.prod_inv_distrib, hv,
-      inv_one, Pi.mulSingle_one, mul_one]
+    rw [Finset.prod_mul_distrib, Finset.univ_prod_mulSingle, hsingle]
+    simp [Finset.prod_inv_distrib, hv]
   -- The diagonal matrices in the image form a subgroup of the commutative group `ι → Rˣ`.
   rw [← Subgroup.mem_comap, hprod]
   refine Subgroup.prod_mem _ fun k _ ↦ ?_
@@ -367,9 +370,7 @@ theorem map_toGL_monomialSubgroup {R : Type*} [CommRing R] {n : ℕ} :
   rw [mem_map_toGL_monomialSubgroup_iff, Subgroup.mem_inf, mem_monomialGL_iff, MonoidHom.mem_ker]
   refine and_congr_left fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨σ, v, rfl⟩
-    exact ⟨fun k ↦ v (σ⁻¹ k), σ, by
-      rw [diagGL_mul_permutationGL]
-      simp⟩
+    exact ⟨fun k ↦ v (σ⁻¹ k), σ, permutationGL_mul_diagGL σ v⟩
   · rintro ⟨d, σ, rfl⟩
     exact ⟨σ, _, diagGL_mul_permutationGL σ d⟩
 
