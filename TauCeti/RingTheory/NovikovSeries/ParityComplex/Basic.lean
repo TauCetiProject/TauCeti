@@ -89,9 +89,10 @@ complex reads modulo two.
   parity matrix changes the parity of degrees.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityMatrix_neg_generator`,
-  `TauCeti.NovikovSeries.parityMatrix_add_ker`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
-  the parity matrix under changes of the reference lifts, of the generator `g`, and of the order
-  of the generators.
+  `TauCeti.NovikovSeries.parityMatrix_add_ker`, `TauCeti.NovikovSeries.parityMatrix_submatrix`,
+  `TauCeti.NovikovSeries.parityMatrix_add_const`: the parity matrix under changes of the
+  reference lifts, of the generator `g`, and of the order of the generators, and under a common
+  shift of all degrees.
 * `TauCeti.NovikovSeries.parityComplexLiftChangeIso`: changing the reference lifts gives an
   isomorphic parity complex.
 
@@ -271,6 +272,14 @@ theorem parityMatrix_submatrix (f : κ → ι) :
 theorem parityMatrix_neg_generator : parityMatrix ψ (-g) deg D = parityMatrix ψ g deg D := by
   ext i k : 1
   simp
+
+/-- Shifting all degrees by `k` does not change the parity matrix. -/
+@[simp]
+theorem parityMatrix_add_const (k : ℤ) :
+    parityMatrix ψ g (fun i ↦ deg i + k) D = parityMatrix ψ g deg D := by
+  ext i j
+  rw [parityMatrix_apply, parityMatrix_apply,
+    show deg i + k + 1 - (deg j + k) = deg i + 1 - deg j by ring]
 
 /-- Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the entry `(i, k)` of the parity
 matrix by the monomial `e^(-(j k₀))`, where `j = (deg i + 1 - deg k) / ψ g` is the number of
