@@ -266,10 +266,7 @@ theorem absoluteLogHeightAff_eq_sum_iSup_log_normAbs {n : ℕ}
   rw [absoluteLogHeightAff_eq_finsum_max_log_normAbs,
     finsum_eq_sum_sum_infinitePlace S _ (fun v hv ↦ ?_)]
   · exact Finset.sum_congr rfl fun v _ ↦ (hsup (v.map Subtype.val id)).symm
-  · have hlog (i : Fin n) : Real.log (normAbs (.inl v) ((x i : Kˣ) : K)) = 0 := by
-      rw [log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S (x i) hv,
-        Real.log_one, zero_div]
-    simp only [hlog, Real.iSup_const_zero, max_self]
+  · simp only [log_normAbs_inl_eq_zero_of_notMem S (x _) hv, Real.iSup_const_zero, max_self]
 
 end AffineHeight
 

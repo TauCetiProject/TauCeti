@@ -242,13 +242,6 @@ private theorem norm_eq_sum_abs_of_eq
   simp only [Sum.map_inl, Sum.map_inr, id]
   rw [S.sum_coe_sort (fun v ↦ |f i (.inl v)|)]
 
-/-- Degree-normalized logarithms of an `S`-unit vanish at finite places outside `S`. -/
-private theorem log_normAbs_inl_eq_zero_of_notMem
-    (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
-    {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
-    Real.log (normAbs (.inl v) ((x : Kˣ) : K)) = 0 := by
-  rw [log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S x hv, Real.log_one, zero_div]
-
 /-- The degree-normalized tuple logarithms have norm twice the scalar-sum height. -/
 private theorem norm_localLogMap
     {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} (x : Γ) :

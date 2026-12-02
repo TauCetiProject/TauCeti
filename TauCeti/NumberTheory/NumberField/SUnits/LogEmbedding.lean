@@ -93,6 +93,15 @@ theorem normalizedAbsValue_inl_eq_one_of_notMem
   rw [GlobalNumberFields.normalizedAbsValue_inl, HeightOneSpectrum.adicAbv_def, hvone]
   simp
 
+/-- The degree-normalized logarithm of an `S`-unit vanishes at each finite place outside `S`. -/
+theorem log_normAbs_inl_eq_zero_of_notMem
+    (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
+    Real.log (GlobalNumberFields.normAbs (.inl v) ((x : Kˣ) : K)) = 0 := by
+  rw [GlobalNumberFields.log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S x hv,
+    Real.log_one, zero_div]
+
 /-- The degree-normalized logarithms of an `S`-unit at the places in `S` and the infinite places,
 including the distinguished infinite place. -/
 def localLogEmbedding (S : Finset (HeightOneSpectrum (𝓞 K))) :
@@ -168,9 +177,7 @@ theorem sum_log_normAbs (S : Finset (HeightOneSpectrum (𝓞 K)))
       Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) = 0 := by
   rw [← GlobalNumberFields.finsum_eq_sum_sum_infinitePlace S
     (fun v ↦ Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)))
-    (fun v hv ↦ by
-      rw [GlobalNumberFields.log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S x hv,
-        Real.log_one, zero_div]),
+    (fun _ hv ↦ log_normAbs_inl_eq_zero_of_notMem S x hv),
     GlobalNumberFields.finsum_log_normAbs]
 
 /-! ### The product formula needs the `S`-unit hypothesis -/
