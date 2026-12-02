@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -24,6 +25,10 @@ subgroup `TauCeti.youngSubgroup μ`, shows that Coxeter length on `youngSubgroup
 across the block decomposition `TauCeti.youngSubgroupMulEquiv`, evaluates the parabolic length
 generating function as the product of the quantum factorials of the parts of `μ`, and characterizes
 minimal left-coset representatives as the permutations strictly increasing on every `μ`-block.
+Since `youngBlock μ` is monotone, `youngParabolicSet μ` is its set of level indices
+`TauCeti.levelParabolicSet (youngBlock μ)`, and the parabolic identification and the minimal-coset
+criterion are the case `f = youngBlock μ` of `TauCeti.parabolic_levelParabolicSet_eq_fiberSubgroup`
+and `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`.
 
 ## Main definitions
 
@@ -59,14 +64,14 @@ open BraidGroup
 /-- **The parabolic index set of a partition `μ` of `n`:** the simple reflection indices
 `i : Fin (n - 1)` whose adjacent strands `strand i` and `strandSucc i` lie in the same consecutive
 block of `μ`. -/
-def youngParabolicSet {n : ℕ} (μ : n.Partition) : Set (Fin (n - 1)) :=
-  {i | youngBlock μ (strand i) = youngBlock μ (strandSucc i)}
+noncomputable def youngParabolicSet {n : ℕ} (μ : n.Partition) : Set (Fin (n - 1)) :=
+  levelParabolicSet (youngBlock μ)
 
 /-- Membership in `youngParabolicSet μ` means that strands `i` and `i + 1` share a `μ`-block. -/
 @[simp]
 theorem mem_youngParabolicSet_iff {n : ℕ} (μ : n.Partition) (i : Fin (n - 1)) :
     i ∈ youngParabolicSet μ ↔ youngBlock μ (strand i) = youngBlock μ (strandSucc i) :=
-  (Iff.rfl)
+  mem_levelParabolicSet
 
 /-- An adjacent transposition belongs to `youngSubgroup μ` if and only if its index lies in
 `youngParabolicSet μ`. -/
@@ -108,37 +113,8 @@ theorem youngParabolicSet_ones (n : ℕ) :
 `permCoxeterSystem n`.** -/
 theorem parabolic_youngParabolicSet_eq_youngSubgroup {n : ℕ} (μ : n.Partition) :
     (permCoxeterSystem n).parabolic (youngParabolicSet μ) = youngSubgroup μ := by
-  refine le_antisymm ?_ fun σ hσ => ?_
-  · rw [CoxeterSystem.parabolic_le_iff]
-    intro i hi
-    rwa [permCoxeterSystem_simple, transposition_mem_youngSubgroup_iff]
-  · induction hk : (permCoxeterSystem n).length σ generalizing σ with
-    | zero =>
-      rw [(permCoxeterSystem n).length_eq_zero_iff.mp hk]
-      exact one_mem _
-    | succ k ih =>
-      have hne : σ ≠ 1 := fun h => by simp [h] at hk
-      obtain ⟨i, hdesc⟩ := (permCoxeterSystem n).exists_rightDescent_of_ne_one hne
-      have hlt : σ (strandSucc i) < σ (strand i) :=
-        isRightDescent_permCoxeterSystem_iff.mp hdesc
-      have hσblk : ∀ x, youngBlock μ (σ x) = youngBlock μ x :=
-        congrFun ((mem_youngSubgroup_iff μ σ).mp hσ)
-      have hi : i ∈ youngParabolicSet μ := by
-        rw [mem_youngParabolicSet_iff]
-        refine le_antisymm (youngBlock_mono μ (Fin.lt_def.mpr (by simp)).le) ?_
-        rw [← hσblk (strandSucc i), ← hσblk (strand i)]
-        exact youngBlock_mono μ hlt.le
-      have hsi_par : transposition i ∈ (permCoxeterSystem n).parabolic (youngParabolicSet μ) := by
-        rw [← permCoxeterSystem_simple]
-        exact (permCoxeterSystem n).simple_mem_parabolic hi
-      have hsi_young : transposition i ∈ youngSubgroup μ :=
-        (transposition_mem_youngSubgroup_iff μ i).mpr hi
-      have hlen : (permCoxeterSystem n).length (σ * transposition i) = k := by
-        have h1 := (permCoxeterSystem n).isRightDescent_iff.mp hdesc
-        rw [permCoxeterSystem_simple, hk] at h1
-        omega
-      have hmul := ih (σ * transposition i) (mul_mem hσ hsi_young) hlen
-      simpa only [mul_assoc, transposition_mul_self, mul_one] using mul_mem hmul hsi_par
+  rw [youngSubgroup_eq_fiberSubgroup, youngParabolicSet]
+  exact parabolic_levelParabolicSet_eq_fiberSubgroup (youngBlock_mono μ)
 
 /-! ### Coxeter length and Poincaré polynomial on a Young subgroup -/
 
@@ -243,31 +219,7 @@ theorem isMinimalCosetRep_youngParabolicSet_iff {n : ℕ} (μ : n.Partition)
     (d : Equiv.Perm (Fin n)) :
     (permCoxeterSystem n).IsMinimalCosetRep (youngParabolicSet μ) d ↔
       ∀ ⦃x y : Fin n⦄, youngBlock μ x = youngBlock μ y → x < y → d x < d y := by
-  rw [(permCoxeterSystem n).isMinimalCosetRep_iff]
-  simp only [mem_youngParabolicSet_iff, isRightDescent_permCoxeterSystem_iff, not_lt]
-  refine ⟨fun h x y hblk hxy => ?_, fun h i hi =>
-    (h hi (Fin.lt_def.mpr (by simp))).le⟩
-  obtain ⟨yv, hy⟩ := y
-  induction yv with
-  | zero => exact absurd (Fin.lt_def.mp hxy) (Nat.not_lt_zero _)
-  | succ y' ih =>
-    let i : Fin (n - 1) := ⟨y', by omega⟩
-    have hz : strand i = ⟨y', Nat.lt_of_succ_lt hy⟩ := Fin.ext (val_strand i)
-    have hsy : strandSucc i = ⟨y' + 1, hy⟩ := Fin.ext (val_strandSucc i)
-    have hxz : x ≤ strand i := by
-      rw [Fin.le_iff_val_le_val, val_strand]
-      exact Nat.le_of_lt_succ (Fin.lt_def.mp hxy)
-    have hzy : strand i ≤ strandSucc i := by
-      rw [Fin.le_iff_val_le_val, val_strand, val_strandSucc]
-      exact Nat.le_succ y'
-    rw [← hsy] at hblk ⊢
-    have hblk_i : youngBlock μ (strand i) = youngBlock μ (strandSucc i) :=
-      le_antisymm (youngBlock_mono μ hzy) (hblk ▸ youngBlock_mono μ hxz)
-    have hdz : d (strand i) < d (strandSucc i) := lt_of_le_of_ne (h i hblk_i)
-      (d.injective.ne (strand_ne_strandSucc i))
-    rcases hxz.eq_or_lt with hxeq | hlt
-    · rwa [hxeq]
-    · rw [hz] at hblk_i hlt hdz
-      exact (ih (Nat.lt_of_succ_lt hy) (hblk.trans hblk_i.symm) hlt).trans hdz
+  rw [youngParabolicSet, isMinimalCosetRep_levelParabolicSet_iff (youngBlock_mono μ)]
+  exact ⟨fun h _ _ hblk hxy ↦ h hxy hblk, fun h _ _ hxy hblk ↦ h hblk hxy⟩
 
 end TauCeti
