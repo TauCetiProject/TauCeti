@@ -93,7 +93,7 @@ theorem mvfderiv_diffeomorph_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSp
   · ext v
     exact TauCeti.mvfderiv_comp_apply_of_differentiableAt (h.differentiable hn (f x)) hf v
   · have hhf : ¬MDifferentiableAt I 𝓘(𝕜, F) (h ∘ f) x :=
-      (h.mdifferentiableAt_comp_iff hn).not.mpr hf
+      (h.mdifferentiableAt_diffeomorph_comp_iff hn).not.mpr hf
     rw [TauCeti.mvfderiv_eq_zero_iff.mpr (mfderiv_zero_of_not_mdifferentiableAt hf),
       TauCeti.mvfderiv_eq_zero_iff.mpr (mfderiv_zero_of_not_mdifferentiableAt hhf),
       ContinuousLinearMap.comp_zero]
