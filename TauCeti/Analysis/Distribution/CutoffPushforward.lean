@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.TestFunction.Homotopy
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
