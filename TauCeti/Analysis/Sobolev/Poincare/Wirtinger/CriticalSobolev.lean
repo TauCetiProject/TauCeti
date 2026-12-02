@@ -11,9 +11,11 @@ import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
+import TauCeti.Analysis.Sobolev.W1p.Dilation
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.LayerCake
@@ -41,6 +43,11 @@ diameter, these bounds are invariant under dilations: `p⋆` is the one exponent
 scale alike. That is what makes them usable at every scale at once, for instance to turn
 Caccioppoli's inequality into a reverse Hölder inequality for the gradient of a weak solution, the
 input of Gehring's lemma in Meyers' higher integrability theorem.
+
+Conversely, for `1 ≤ p < ∞` and `0 < q ≤ ∞`, an inequality `‖u - ⨍_B u‖_{L^q(B)} ≤ C ‖∇u‖_{Lᵖ(B)}`
+holding with one constant for all `u ∈ W^{1,p}(E)` and all balls `B` centred at the origin forces
+`1/q + 1/n = 1/p`: dilating `u` multiplies the two sides by different powers of the dilation factor
+unless `q = p⋆`. So for `1 ≤ p < n` the inequality is uniform over balls exactly at `q = p⋆`.
 
 The subcritical range `1/p - 1/q < 1/n`, which also covers `p ≥ n`, is treated by Riesz potentials
 in `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_measure_rpow_of_convex`. Its constant blows up
@@ -70,6 +77,10 @@ median, and replacing the median by the mean costs a factor `2`
   bounded convex domain.
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset`: the
   scale-invariant inequality on a ball inside the domain.
+* `TauCeti.W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le`: an
+  inequality uniform over the balls about the origin holds only at the critical exponent.
+* `TauCeti.W1p.exists_forall_eLpNorm_value_sub_setAverage_le_iff`: for `1 ≤ p < n`, the inequality
+  is uniform over all balls if and only if `q = p⋆`.
 
 ## References
 
@@ -559,7 +570,8 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eNorm_gradient_of_convex (hpstar
 `‖u - ⨍_B u‖_{L^{p⋆}(B)} ≤ 2 ^ (n + 5) p⋆ / μ(B(0, 1)) ^ (1/n) · ‖∇u‖_{Lᵖ(B)}`.
 
 The constant depends only on `n`, `p` and the normalization of `μ`, not on the radius: `p⋆` is the
-only exponent for which an inequality of this form is invariant under dilations. -/
+only exponent for which an inequality of this form is invariant under dilations
+(`TauCeti.W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le`). -/
 theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
     (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {c : E} {R : ℝ}
     (hball : ball c R ⊆ (Omega : Set E)) (u : W1p mu Omega p) :
@@ -590,5 +602,173 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset
     _ ≤ 32 * pstar.toReal * (2 ^ finrank ℝ E / mu.real (ball 0 1) ^ (finrank ℝ E : ℝ)⁻¹) := by
         gcongr
     _ = _ := by ring
+
+/-! ### Only the critical exponent is uniform over balls -/
+
+section CriticalExponent
+
+open scoped Distributions
+
+/-- A function in `W^{1,p}` of the whole space that is not almost everywhere constant on the unit
+ball: its deviation from every constant has positive `L^q` seminorm there. It is a smooth bump,
+equal to `1` near the origin and to `0` off `B(0, 1/2)`. -/
+private theorem exists_eLpNorm_value_sub_ball_ne_zero [Nontrivial E] {q : ℝ≥0∞} (hq : q ≠ 0) :
+    ∃ w : W1p mu ⊤ p, ∀ a : ℝ,
+      eLpNorm (fun x ↦ W1p.value w x - a) q (mu.restrict (ball 0 1)) ≠ 0 := by
+  let ρ : ContDiffBump (0 : E) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
+  let φ : 𝓓((⊤ : Opens E), ℝ) := ⟨ρ, ρ.contDiff, ρ.hasCompactSupport, by simp⟩
+  refine ⟨W1p.ofTestFunctionₗ mu ⊤ p φ, fun a h => ?_⟩
+  rw [eLpNorm_eq_zero_iff hq] at h
+  -- The bump agrees with `a` almost everywhere, hence everywhere, on the unit ball.
+  have hae : (ρ : E → ℝ) =ᵐ[mu.restrict (ball 0 1)] fun _ => a := by
+    filter_upwards [ae_restrict_of_ae (W1p.value_ofTestFunctionₗ_top_ae (mu := mu) (p := p) φ),
+      h] with x h1 h2
+    rwa [Pi.zero_apply, h1, TestFunction.coe_mk, sub_eq_zero] at h2
+  have heq := Measure.eqOn_open_of_ae_eq hae isOpen_ball ρ.continuous.continuousOn
+    continuousOn_const
+  -- It is `1` at the origin and `0` at `(3/4) v` for a unit vector `v`.
+  obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
+  have h0 : ρ 0 = a := heq (mem_ball_self one_pos)
+  have h1 : ρ ((3 / 4 : ℝ) • v) = a := heq (by simp [norm_smul, hv]; norm_num)
+  rw [ρ.one_of_mem_closedBall (by simp; norm_num)] at h0
+  rw [ρ.zero_of_le_dist (by simp [norm_smul, hv]; norm_num)] at h1
+  linarith
+
+/-- **Testing a Sobolev–Poincaré inequality on dilates.** If
+`‖u - ⨍_{B(0, R)} u‖_{L^q(B(0, R))} ≤ C ‖∇u‖_{Lᵖ(B(0, R))}` for every radius `R` and every
+`u ∈ W^{1,p}(E)`, then for `w ∈ W^{1,p}(E)`, `B = B(0, 1)` and every `r > 0`,
+`‖w - ⨍_B w‖_{L^q(B)} ≤ C r ^ (n / q + 1 - n / p) ‖∇w‖_{Lᵖ(B)}`, where `n` is the dimension. -/
+private theorem eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall (hp : p ≠ ⊤) {q : ℝ≥0∞}
+    {C : ℝ≥0}
+    (hC : ∀ (R : ℝ) (u : W1p mu ⊤ p),
+      eLpNorm (fun x ↦ W1p.value u x - ⨍ y in ball 0 R, W1p.value u y ∂mu) q
+          (mu.restrict (ball 0 R)) ≤
+        C * eLpNorm (W1p.gradient u) p (mu.restrict (ball 0 R)))
+    (w : W1p mu ⊤ p) {r : ℝ} (hr : 0 < r) :
+    eLpNorm (fun x ↦ W1p.value w x - ⨍ y in ball 0 1, W1p.value w y ∂mu) q
+        (mu.restrict (ball 0 1)) ≤
+      C * ENNReal.ofReal
+          (r ^ ((finrank ℝ E : ℝ) / q.toReal + 1 - (finrank ℝ E : ℝ) / p.toReal)) *
+        eLpNorm (W1p.gradient w) p (mu.restrict (ball 0 1)) := by
+  set n : ℝ := (finrank ℝ E : ℝ)
+  have hUV : ((⊤ : Opens E) : Set E) = (r • ·) ⁻¹' ((⊤ : Opens E) : Set E) := by simp
+  have hball : (r • ·) ⁻¹' ball (0 : E) 1 = ball 0 r⁻¹ := by
+    rw [preimage_smul₀ hr.ne', smul_ball (inv_ne_zero hr.ne'), smul_zero, norm_inv,
+      Real.norm_of_nonneg hr.le, mul_one]
+  set m := ⨍ y in ball 0 1, W1p.value w y ∂mu
+  set A := eLpNorm (fun x ↦ W1p.value w x - m) q (mu.restrict (ball 0 1))
+  set D := eLpNorm (W1p.gradient w) p (mu.restrict (ball 0 1))
+  -- The inequality for the dilate `w (r • ·)` on `B(0, r⁻¹)`, whose mean over that ball is `m`.
+  have h := hC r⁻¹ (W1p.compSMulL mu hp hr.ne' hUV w)
+  rw [← hball, W1p.setAverage_value_compSMulL hp hr.ne' hUV (subset_univ _) w] at h
+  have hsub : (r • ·) ⁻¹' ball (0 : E) 1 ⊆ ((⊤ : Opens E) : Set E) := fun _ _ => by simp
+  have hval := ae_restrict_of_ae_restrict_of_subset hsub (W1p.value_compSMulL_ae hp hr.ne' hUV w)
+  have hgrad := ae_restrict_of_ae_restrict_of_subset hsub
+    (W1p.gradient_compSMulL_ae hp hr.ne' hUV w)
+  -- The dilation factors of the two sides.
+  have hL : eLpNorm (fun x ↦ W1p.value (W1p.compSMulL mu hp hr.ne' hUV w) x - m) q
+      (mu.restrict ((r • ·) ⁻¹' ball 0 1)) = ENNReal.ofReal (r ^ (n / q.toReal))⁻¹ * A := by
+    have hdil := Measure.eLpNorm_comp_smul_restrict_preimage mu (fun y => W1p.value w y - m)
+      hr.ne' q (ball 0 1)
+    rw [abs_of_pos hr] at hdil
+    rw [← hdil]
+    exact eLpNorm_congr_ae (hval.mono fun x hx => congrArg (· - m) hx)
+  have hR : eLpNorm (W1p.gradient (W1p.compSMulL mu hp hr.ne' hUV w)) p
+      (mu.restrict ((r • ·) ⁻¹' ball 0 1)) =
+        ENNReal.ofReal r * (ENNReal.ofReal (r ^ (n / p.toReal))⁻¹ * D) := by
+    rw [eLpNorm_congr_ae hgrad, ← Pi.smul_def, eLpNorm_const_smul,
+      Measure.eLpNorm_comp_smul_restrict_preimage mu _ hr.ne', Real.eNorm_eq_ofReal_abs,
+      abs_of_pos hr]
+  rw [hL, hR] at h
+  -- Clear the factor `r ^ (-n / q)` and collect the powers of `r`.
+  have hpow : r ^ (n / q.toReal) * (r * (r ^ (n / p.toReal))⁻¹) =
+      r ^ (n / q.toReal + 1 - n / p.toReal) := by
+    rw [Real.rpow_sub hr, Real.rpow_add hr, Real.rpow_one]
+    ring
+  calc A = ENNReal.ofReal (r ^ (n / q.toReal)) * (ENNReal.ofReal (r ^ (n / q.toReal))⁻¹ * A) := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+          mul_inv_cancel₀ (Real.rpow_pos_of_pos hr _).ne', ENNReal.ofReal_one, one_mul]
+    _ ≤ ENNReal.ofReal (r ^ (n / q.toReal)) *
+          (C * (ENNReal.ofReal r * (ENNReal.ofReal (r ^ (n / p.toReal))⁻¹ * D))) := by gcongr
+    _ = C * ENNReal.ofReal (r ^ (n / q.toReal) * (r * (r ^ (n / p.toReal))⁻¹)) * D := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hr.le]
+        ring
+    _ = _ := by rw [hpow]
+
+/-- **A Sobolev–Poincaré inequality uniform over balls forces the critical exponent.** Let `E` have
+dimension `n ≥ 1`, let `1 ≤ p < ∞` and `0 < q ≤ ∞`. If some constant `C` satisfies
+
+`‖u - ⨍_{B(0, R)} u‖_{L^q(B(0, R))} ≤ C ‖∇u‖_{Lᵖ(B(0, R))}`
+
+for every radius `R` and every `u ∈ W^{1,p}(E)`, then `1/q + 1/n = 1/p`, that is `q = p⋆`. Dilating
+`u` to `u (r • ·)` multiplies the left side by `r ^ (-n / q)` and the right side by
+`r ^ (1 - n / p)`, so the inequality survives every dilation only when these powers agree. In
+particular for `p > n` no exponent `q` gives such an inequality, and for `p = n` only `q = ∞` is
+consistent with scaling. For `1 ≤ p < n` the inequality does hold at `q = p⋆`
+(`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset`); see
+`TauCeti.W1p.exists_forall_eLpNorm_value_sub_setAverage_le_iff`. -/
+theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le [Nontrivial E]
+    (hp : p ≠ ⊤) {q : ℝ≥0∞} (hq : q ≠ 0) {C : ℝ≥0}
+    (hC : ∀ (R : ℝ) (u : W1p mu ⊤ p),
+      eLpNorm (fun x ↦ W1p.value u x - ⨍ y in ball 0 R, W1p.value u y ∂mu) q
+          (mu.restrict (ball 0 R)) ≤
+        C * eLpNorm (W1p.gradient u) p (mu.restrict (ball 0 R))) :
+    q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹ := by
+  obtain ⟨w, hw⟩ := exists_eLpNorm_value_sub_ball_ne_zero (mu := mu) (p := p) hq
+  set n : ℝ := (finrank ℝ E : ℝ) with hn_def
+  set α : ℝ := n / q.toReal + 1 - n / p.toReal
+  set A := eLpNorm (fun x ↦ W1p.value w x - ⨍ y in ball 0 1, W1p.value w y ∂mu) q
+    (mu.restrict (ball 0 1))
+  set D := eLpNorm (W1p.gradient w) p (mu.restrict (ball 0 1))
+  have hD : D ≠ ⊤ := ne_top_of_le_ne_top (Lp.eLpNorm_ne_top _)
+    (eLpNorm_mono_measure _ (Measure.restrict_mono (fun _ _ => by simp) le_rfl))
+  -- `r ^ (-α)` is bounded for `r > 0`, so `α = 0`.
+  have hα : 0 - α = 0 := Real.eq_zero_of_forall_rpow_le (K := C * D.toReal / A.toReal)
+    fun r hr => Real.rpow_sub_le_div_of_ofReal_rpow_mul_le hr (hw _) hD <| by
+      rw [Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+      exact (eLpNorm_value_sub_setAverage_le_mul_rpow_of_forall hp hC w hr).trans_eq (by ring)
+  -- Rewrite `n / q + 1 = n / p` as `1/q + 1/n = 1/p`.
+  have hn : 0 < n := by rw [hn_def]; exact_mod_cast Module.finrank_pos
+  have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
+  refine inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hq hp0 Module.finrank_pos.ne' ?_
+  have h' : n * q.toReal⁻¹ + 1 = n * p.toReal⁻¹ := by simp only [← div_eq_mul_inv]; linarith
+  rw [← hn_def]
+  generalize q.toReal⁻¹ = a, p.toReal⁻¹ = b at h' ⊢
+  field_simp
+  linarith
+
+/-- **The Sobolev–Poincaré inequality is uniform over balls exactly at the critical exponent.**
+Let `1 ≤ p < n`, where `n` is the dimension, and `0 < q ≤ ∞`. Some constant `C` satisfies
+
+`‖u - ⨍_B u‖_{L^q(B)} ≤ C ‖∇u‖_{Lᵖ(B)}`
+
+for every ball `B` and every `u ∈ W^{1,p}(E)` if and only if `1/q + 1/n = 1/p`, that is
+`q = p⋆`. The inequality at `p⋆` is
+`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset`, and every other
+exponent is ruled out by scaling
+(`TauCeti.W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le`). -/
+theorem W1p.exists_forall_eLpNorm_value_sub_setAverage_le_iff (hpn : p < finrank ℝ E)
+    {q : ℝ≥0∞} (hq : q ≠ 0) :
+    (∃ C : ℝ≥0, ∀ (c : E) (R : ℝ) (u : W1p mu ⊤ p),
+      eLpNorm (fun x ↦ W1p.value u x - ⨍ y in ball c R, W1p.value u y ∂mu) q
+          (mu.restrict (ball c R)) ≤
+        C * eLpNorm (W1p.gradient u) p (mu.restrict (ball c R))) ↔
+      q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹ := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
+    exact_mod_cast (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).trans hpn
+  refine ⟨fun ⟨C, hC⟩ => W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
+    hpn.ne_top hq fun R u => hC 0 R u, fun hexp => ?_⟩
+  -- At `q = ∞` the relation would read `p = n`.
+  have hq_top : q ≠ ⊤ := by
+    rintro rfl
+    rw [ENNReal.inv_top, zero_add, inv_inj] at hexp
+    exact hpn.ne hexp.symm
+  refine ⟨(2 ^ (finrank ℝ E + 5) * q.toReal / mu.real (ball 0 1) ^ (finrank ℝ E : ℝ)⁻¹).toNNReal,
+    fun c R u => ?_⟩
+  rw [← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (by positivity)]
+  exact W1p.eLpNorm_value_sub_setAverage_le_mul_eLpNorm_gradient_of_ball_subset hq_top hexp
+    (subset_univ _) u
+
+end CriticalExponent
 
 end TauCeti
