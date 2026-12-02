@@ -57,8 +57,9 @@ private theorem derivative_derivative_pow_succ_of_cubic_series {S : Type*} [Comm
     simp [Derivation.leibniz_pow, nsmul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
   cases n with
   | zero =>
-    simpa only [Nat.cast_zero, zero_add, mul_zero, one_mul, one_pow, map_ofNat,
-      pow_one, pow_zero, mul_one, add_comm, add_left_comm, add_assoc, map_mul, map_pow] using hddx
+    simp only [Nat.cast_zero, zero_add, mul_zero, one_mul, one_pow, map_ofNat,
+      pow_one, pow_zero, mul_one, map_pow]
+    linear_combination hddx
   | succ k =>
     rw [hD, Derivation.leibniz, Derivation.leibniz, derivative_C, hD]
     simp only [smul_eq_mul, map_add, map_mul, map_pow, map_natCast, map_ofNat, map_one,
@@ -133,11 +134,11 @@ private theorem isUnit_coeff_sub_one_of_cubic_jet {R S : Type*} [CommRing R] [Is
         ((n : R) + 1) ^ 2 * a ^ 2 * coeff (p - 1) (x₀ ^ (n + 1)) +
         ((n : R) + 1) * (4 * n + 2) * coeff (p - 1) (x₀ ^ n) := by
       apply hf
-      simp only [coeff_derivative, show p - 1 + 1 = p by omega, map_add, coeff_C_mul] at he
-      simpa only [map_add, map_mul, map_pow, map_natCast, map_ofNat, map_one,
-        hpow (p + 1) _ (by omega), hpow (p - 1) _ (by omega), Nat.cast_succ,
-        Nat.cast_sub (show 1 ≤ p by omega), Nat.cast_one, Nat.cast_zero, zero_add,
-        sub_add_cancel, mul_assoc, mul_left_comm, mul_comm] using he
+      simp only [coeff_derivative, show p - 1 + 1 = p by omega, map_add, coeff_C_mul,
+        Nat.cast_succ, Nat.cast_sub (show 1 ≤ p by omega)] at he
+      simp only [map_add, map_mul, map_pow, map_natCast, map_ofNat, map_one,
+        hpow (p + 1) _ (by omega), hpow (p - 1) _ (by omega)]
+      linear_combination he
     simpa only [b, map_add, map_mul, map_pow, map_natCast, map_ofNat, map_one,
       CharP.cast_eq_zero (IsLocalRing.ResidueField R) p, zero_mul] using congrArg r he₀
   apply (IsLocalRing.residue_ne_zero_iff_isUnit _).mp
