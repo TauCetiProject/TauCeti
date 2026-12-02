@@ -344,22 +344,8 @@ theorem setIntegral_floerEnergyDensity_add_setIntegral_comp_realChart_plumbingMa
     hΩ'.image_of_continuousOn_injOn
       (contDiff_realChart_plumbingMap q L (n := 0)).continuous.continuousOn
       (realChart_injective (q.plumbingMap_injective L)).injOn
-  -- Each set integral is at most the integral of the positive part of the density over the set,
-  -- and these add up over the disjoint union to at most `E`.
-  set f := ω.floerEnergyDensity
-    (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I) u
-  have hfin (s : Set (ℝ × ℝ)) : ∫⁻ z in s, ENNReal.ofReal (f z) ≠ ⊤ :=
-    ((setLIntegral_le_lintegral _ _).trans hE).trans_lt ENNReal.coe_lt_top |>.ne
-  have hle (s : Set (ℝ × ℝ)) : ∫ z in s, f z ≤ (∫⁻ z in s, ENNReal.ofReal (f z)).toReal :=
-    (ENNReal.ofReal_le_iff_le_toReal (hfin s)).1 MeasureTheory.ofReal_integral_le_lintegral_ofReal
-  calc _ ≤ (∫⁻ z in Ω, ENNReal.ofReal (f z)).toReal +
-          (∫⁻ z in realChart (q.plumbingMap L) '' Ω', ENNReal.ofReal (f z)).toReal :=
-        add_le_add (hle _) (hle _)
-    _ = (∫⁻ z in Ω ∪ realChart (q.plumbingMap L) '' Ω', ENNReal.ofReal (f z)).toReal := by
-        rw [lintegral_union hm hd, ENNReal.toReal_add (hfin _) (hfin _)]
-    _ ≤ E := ENNReal.toReal_le_of_le_ofReal E.coe_nonneg
-        ((setLIntegral_le_lintegral _ _).trans (hE.trans_eq ENNReal.ofReal_coe_nnreal.symm))
+  -- Two set integrals over disjoint sets add up to at most the bound `E` on the positive part.
+  exact MeasureTheory.setIntegral_add_setIntegral_le_of_lintegral_ofReal_le hE hm hd
 
 /-- Along a map continuous on the plumbed four-punctured sphere, the curvature of the plumbed
 perturbation is integrable over a truncation of the receiving pair of pants at nonnegative heights

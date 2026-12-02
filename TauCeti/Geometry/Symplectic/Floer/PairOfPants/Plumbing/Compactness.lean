@@ -1091,35 +1091,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plu
     fun α ↦ hdconv α (mem_univ α), hvfl, hvC1', hlim', hpt', fun α ↦ hdconv' α (mem_univ α),
     hvfl'⟩
 
-/-- On an open subset `S` of the pair of pants in the closed manifold `M`, the energy densities for
-the pair-of-pants perturbation of `C³` Hamiltonians of maps converging in `C¹` converge locally
-uniformly: `TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`, with
-the Hamiltonian vector fields continuous in every chart. -/
-private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_pairOfPantsPerturbation
-    (hω : ω.IsNondegenerate) {H : Puncture → ℝ → M → ℝ} (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
-    (hS : IsOpen S) (hST : S ⊆ thricePuncturedSphereReal) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn
-      (fun n ↦ ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) (u n))
-      (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v)
-      atTop S :=
-  tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1
-      α).continuousOn)
-    (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs
-      Complex.I α).continuousOn)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS hST hu
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
-
 /-- **The energy of the limits of plumbed four-punctured spheres in a closed manifold.** Under the
 hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_plumbedPerturbation`, there is
@@ -1322,12 +1293,14 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbed
           ((hu3 _).of_le (by norm_num)) (hE _) hΩ.measurableSet hΩT hΩ'.measurableSet hΩ'T)
       (by
         rintro (_ | _)
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_pairOfPantsPerturbation hω hHa hHas
-            he he_inj (hΩ'.sdiff Z'.finite_toSet.isClosed) (sdiff_subset.trans (hΩ'T.trans hTS))
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+            (fun w z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHa hHas hz x w) he he_inj
+            (hΩ'.sdiff Z'.finite_toSet.isClosed) (sdiff_subset.trans (hΩ'T.trans hTS))
             (fun n ↦ ((ha (σ n)).1.mdifferentiableOn (by norm_num)).mono sdiff_subset) hv' hlim'
             hdconv'
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_pairOfPantsPerturbation hω hHb hHbs
-            he he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans hTS))
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+            (fun w z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x w) he he_inj
+            (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans hTS))
             (fun n ↦ ((hb (σ n)).1.mdifferentiableOn (by norm_num)).mono sdiff_subset) hv hlim
             hdconv)
       (by rintro (_ | _); exacts [hZ', hZ]))
