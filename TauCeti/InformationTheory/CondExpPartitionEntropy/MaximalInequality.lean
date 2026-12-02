@@ -13,7 +13,7 @@ public import TauCeti.Probability.Martingale.MaximalInequality.Indicator
 
 Let `a : X → ι` be a label with finitely many values and measurable atoms, and let `ℱ` be a
 filtration. The conditional information of `a` at `x` given `ℱ n` is
-`-log condAtomProb μ (ℱ n) a (a x) x`. It exceeds `λ` at some time exactly when
+`-log condAtomProb μ (ℱ n) a (a x) x`. It exceeds `λ` at some time only if
 `condAtomProb μ (ℱ n) a (a x) x < exp (-λ)` for some `n`, and the measure of this event is at most
 `card ι * exp (-λ) * μ univ`, uniformly in the filtration. For each value `i` this is the maximal
 inequality `TauCeti.measure_inter_setOf_exists_condExp_indicator_lt_le` for the atom `a ⁻¹' {i}`;
