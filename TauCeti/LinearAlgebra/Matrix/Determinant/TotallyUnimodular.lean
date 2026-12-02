@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
+import TauCeti.Data.SignType.Basic
 
 /-!
 # Totally unimodular matrices: signed incidence and interval matrices
@@ -42,9 +43,8 @@ partition counts are piecewise polynomial.
   most one `1`, at most one `-1` and zeros elsewhere are totally unimodular.
 * `Matrix.isTotallyUnimodular_of_col_eq_indicator_ordConnected`: matrices whose columns are
   indicators of order-connected sets of rows are totally unimodular.
-* `SignType.isUnit_of_mem_range_cast` and `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a
-  nonzero element of the range of `SignType.cast`, such as a nonzero square minor of a totally
-  unimodular matrix, is a unit.
+* `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a nonzero square minor of a totally
+  unimodular matrix is a unit.
 
 ## References
 
@@ -56,15 +56,6 @@ partition counts are piecewise polynomial.
 public section
 
 open Function
-
-/-- A nonzero element of the range of `SignType.cast`, that is `1` or `-1`, is a unit. -/
-theorem SignType.isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R]
-    {r : R} (h : r ∈ Set.range SignType.cast) (h0 : r ≠ 0) : IsUnit r := by
-  obtain ⟨s, rfl⟩ := h
-  rcases s with _ | _ | _
-  · exact absurd rfl h0
-  · simp
-  · simp
 
 namespace Matrix
 

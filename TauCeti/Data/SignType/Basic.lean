@@ -28,6 +28,9 @@ equation, the vanishing of a sum of squares, together with finitely many strict 
 Multiplying `lc ^ a` and `lc ^ b` by a common nonzero factor `u` does not change the sign of the
 product, so when `a + b` is odd the two signs multiply to the sign of `lc`.
 
+The nonzero values `1` and `-1` of `SignType.cast` are units in any monoid with zero and a
+distributive negation.
+
 ## Main results
 
 * `TauCeti.sign_eq_div_abs`: `sign x = x / |x|`.
@@ -41,6 +44,8 @@ product, so when `a + b` is odd the two signs multiply to the sign of `lc`.
   and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
 * `TauCeti.coe_units_eq_sign_of_eq_one_iff`: a unit of `ℤ` that is `1` exactly when a nonzero `x`
   is positive is the sign of `x`.
+* `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
+  `1` or `-1`, is a unit.
 -/
 
 public section
@@ -128,3 +133,12 @@ theorem coe_units_eq_sign_of_eq_one_iff {R : Type*} [Zero R] [LinearOrder R] {u 
     rw [sign_neg hneg, Units.val_neg, Units.val_one, SignType.coe_neg_one]
 
 end TauCeti
+
+/-- A nonzero element of the range of `SignType.cast`, that is `1` or `-1`, is a unit. -/
+theorem SignType.isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R]
+    {r : R} (h : r ∈ Set.range SignType.cast) (h0 : r ≠ 0) : IsUnit r := by
+  obtain ⟨s, rfl⟩ := h
+  rcases s with _ | _ | _
+  · exact absurd rfl h0
+  · simp
+  · simp
