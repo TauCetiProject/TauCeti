@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
+import TauCeti.Topology.Algebra.Module.Alternating.Topology
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
 /-!
@@ -98,16 +99,6 @@ theorem ContMDiffAt.toContinuousMultilinearMap_bundle
 
 namespace TauCeti
 
-/-- The alternatization of an alternating map, as a multilinear map, is `(card ι)!` times it. -/
-private theorem alternatizationL_toContinuousMultilinearMap [DecidableEq ι]
-    (ϕ : F [⋀^ι]→L[𝕜] G) :
-    ContinuousMultilinearMap.alternatizationL ϕ.toContinuousMultilinearMap =
-      (Fintype.card ι).factorial • ϕ := by
-  ext v
-  rw [ContinuousMultilinearMap.alternatizationL_apply,
-    ← ContinuousMultilinearMap.alternatization_apply_apply,
-    ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap]
-
 /-- When `(card ι)!` is invertible in `𝕜`, a section of the bundle of continuous alternating maps
 is differentiable at a point exactly when it is differentiable there as a section of the bundle of
 continuous multilinear maps. The coordinates of the section are recovered from their multilinear
@@ -131,7 +122,8 @@ theorem mdifferentiableAt_toContinuousMultilinearMap_bundle_iff
       |>.mdifferentiable one_ne_zero _ |>.comp x h.2).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  rw [alternatizationL_toContinuousMultilinearMap, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hι]
+  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationL_toContinuousMultilinearMap
+    hι _).symm
 
 /-- When `(card ι)!` is invertible in `𝕜`, a section of the bundle of continuous alternating maps
 is `C^n` at a point exactly when it is `C^n` there as a section of the bundle of continuous
@@ -155,6 +147,7 @@ theorem contMDiffAt_toContinuousMultilinearMap_bundle_iff
     ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
       |>.contMDiffAt.comp x h.2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  rw [alternatizationL_toContinuousMultilinearMap, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hι]
+  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationL_toContinuousMultilinearMap
+    hι _).symm
 
 end TauCeti
