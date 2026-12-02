@@ -58,8 +58,12 @@ the two: every bubbling point carries a bubble, whose area is at most the mass l
   converge to `m z` plus the energy of the limit on the punctured disc, which tends to zero with
   `r` (`TauCeti.tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero`).
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets, which is not proved here.
+The bubbles are planes. They extend to spheres of `M` by the removal of their singularity at
+infinity (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`) under three further hypotheses, which
+this file does not assume: `M` is closed, the frozen structure is tamed at every point of `M`, and
+it is uniformly tame on all of `M` with respect to an injective `e`.
 
 ## References
 
