@@ -45,6 +45,7 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.IsTransversal.isBounded`: every transversal prism is bounded.
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast`: if a prism is transversal, then `p`
   acts injectively on `B`.
 * `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
@@ -108,9 +109,14 @@ theorem isBounded_of_isLeftRegular (h : IsLeftRegular (p : B ⧸ P.ideal)) : P.I
 def IsTransversal : Prop :=
   IsLeftRegular (p : B ⧸ P.ideal)
 
-/-- Transversality is regularity of `p` on the quotient by the prism ideal. -/
-@[simp] theorem isTransversal_iff : P.IsTransversal ↔ IsLeftRegular (p : B ⧸ P.ideal) :=
+/-- Transversality is regularity of `p` on the quotient by the prism ideal.
+This is not a simp lemma so that simplification preserves `IsTransversal` as a named hypothesis. -/
+theorem isTransversal_iff : P.IsTransversal ↔ IsLeftRegular (p : B ⧸ P.ideal) :=
   Iff.rfl
+
+/-- A transversal prism is bounded since its quotient has no `p`-torsion. -/
+theorem IsTransversal.isBounded {P : Prism p B} (h : P.IsTransversal) : P.IsBounded :=
+  P.isBounded_of_isLeftRegular (P.isTransversal_iff.mp h)
 
 /-- A transversal prism is `p`-torsion-free (Bhatt and Lurie, Remark 2.1.7). -/
 theorem IsTransversal.isLeftRegular_natCast {P : Prism p B} (h : P.IsTransversal) :
