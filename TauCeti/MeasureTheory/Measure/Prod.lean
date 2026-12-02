@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.EMetricSpace.Defs
+public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -76,9 +77,11 @@ identical factors negates the difference.
 
 If the second factor has a negation-invariant law, negating the second coordinate exactly when
 the first satisfies a measurable predicate preserves the product measure
-(`MeasureTheory.Measure.measurePreserving_prod_skew_neg`). For real-valued coordinates, the
-quotient `z.1 / z.2` has the same law as `z.1 / |z.2|` when the numerator's law is reflection
-invariant (`MeasureTheory.Measure.map_div_prod_eq_map_div_abs`).
+(`MeasureTheory.Measure.measurePreserving_prod_skew_neg`). The reflection `(x, y) ↦ (-x, y)` of a
+product of normed groups preserves `μ.prod ν` when the first factor is negation-invariant
+(`LinearIsometryEquiv.measurePreserving_negFst`). For real-valued coordinates, the quotient
+`z.1 / z.2` has the same law as `z.1 / |z.2|` when the numerator's law is reflection invariant
+(`MeasureTheory.Measure.map_div_prod_eq_map_div_abs`).
 
 A coupling that moves almost every point by less than `r` and is carried in its second marginal
 by a set `s` gives no first-marginal mass to a point at distance at least `r` from every point of
@@ -452,6 +455,17 @@ theorem measurePreserving_prod_skew_neg {α G : Type*} [MeasurableSpace α] [Mea
     rw [hset, ← Measure.map_apply measurable_neg (measurable_prodMk_left hs), hν]
   · congr 1 with y
     simp [hx]
+
+/-- The reflection `(x, y) ↦ (-x, y)` of `E × F` preserves a product measure `μ.prod ν` whose first
+factor is invariant under negation, such as Lebesgue measure on the plane. No finiteness
+assumption is needed. -/
+theorem _root_.LinearIsometryEquiv.measurePreserving_negFst {R E F : Type*} [Semiring R]
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [Module R E] [Module R F]
+    [MeasurableSpace E] [MeasurableSpace F] [MeasurableNeg E] (μ : Measure E) (ν : Measure F)
+    [μ.IsNegInvariant] :
+    MeasurePreserving (LinearIsometryEquiv.negFst R E F) (μ.prod ν) (μ.prod ν) := by
+  rw [LinearIsometryEquiv.coe_negFst]
+  exact (measurePreserving_neg μ).prodMap_of_sfinite_imp (.id ν) id
 
 /-- The quotient of independent coordinates, the numerator having a reflection-invariant law, has
 the same law as the quotient by the absolute value of the denominator. Only the numerator's law
