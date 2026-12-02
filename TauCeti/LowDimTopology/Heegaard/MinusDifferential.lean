@@ -392,6 +392,11 @@ theorem infinityDifferential_eq_zero_iff :
     H.infinityDifferential χ = 0 ↔ ∀ x y, H.minusCoefficient χ x y = 0 :=
   Finsupp.linearCombination_equivFunOnFinite_symm_eq_zero_iff.trans (by simp)
 
+/-- When the minus differential vanishes, so does the infinity differential. -/
+theorem infinityDifferential_eq_zero_of_minusDifferential_eq_zero
+    (h : H.minusDifferential χ = 0) : H.infinityDifferential χ = 0 :=
+  infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h)
+
 /-- On chains with polynomial coefficients the infinity differential is the minus differential:
 including `CF⁻` into `CF^∞` intertwines the two differentials. -/
 theorem infinityDifferential_mapRange_toLaurent (c : H.Generator →₀ (ZMod 2)[X]) :

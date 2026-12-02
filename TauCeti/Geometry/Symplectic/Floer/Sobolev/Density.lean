@@ -29,6 +29,8 @@ records the derivatives of a section cut off by a function of `s`.
 
 * `TauCeti.Floer.sobolevDensity_nonneg`, `TauCeti.Floer.norm_sq_le_sobolevDensity`: the density
   is nonnegative and bounds `‖ξ‖²`.
+* `TauCeti.Floer.abs_det_mul_norm_sq_le_mul_sobolevDensity`: a pointwise bound
+  `det dφ ‖η ∘ φ‖² ≤ (1 + N)² ‖ξ‖²` turns into a bound of `|det dφ| ‖η ∘ φ‖²` by the density of `ξ`.
 * `TauCeti.Floer.continuous_sobolevDensity`, `TauCeti.Floer.continuousAt_sobolevDensity`: the
   density of a `C¹` map is continuous, and that of a map `C¹` at a point is continuous there.
 * `TauCeti.Floer.sobolevDensity_congr_of_eventuallyEq`: the density at `z` depends only on the
@@ -84,6 +86,20 @@ theorem norm_sq_le_sobolevDensity (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
   rw [sobolevDensity_apply]
   nlinarith [sq_nonneg ‖fderiv ℝ ξ z stdComplexLineReal‖,
     sq_nonneg ‖fderiv ℝ ξ z stdComplexLineImag‖]
+
+/-- If `det dφ ‖η ∘ φ‖² ≤ (1 + N)² ‖ξ‖²` at `ζ` with `det dφ > 0` and `0 ≤ N ≤ B`, then
+`|det dφ| ‖η ∘ φ‖²` is at most `(1 + B)²` times the energy density of `ξ` at `ζ`. This is the
+pointwise comparison by which the energy of the pullback `ξ` of a form `η` to an end bounds the
+`L²` norm of `η` on that end, after changing variables along a holomorphic end chart `φ`. -/
+theorem abs_det_mul_norm_sq_le_mul_sobolevDensity {E : Type*} [NormedAddCommGroup E]
+    {φ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} {η : ℝ × ℝ → E} {ξ : ℝ × ℝ → V} {N B : ℝ}
+    (hdet : 0 < (fderiv ℝ φ ζ).det)
+    (h : (fderiv ℝ φ ζ).det * ‖η (φ ζ)‖ ^ 2 ≤ (1 + N) ^ 2 * ‖ξ ζ‖ ^ 2) (hN : 0 ≤ N)
+    (hB : N ≤ B) :
+    |(fderiv ℝ φ ζ).det| * ‖η (φ ζ)‖ ^ 2 ≤ (1 + B) ^ 2 * sobolevDensity ξ ζ := by
+  rw [abs_of_pos hdet]
+  exact h.trans (mul_le_mul (pow_le_pow_left₀ (by positivity) (by linarith) 2)
+    (norm_sq_le_sobolevDensity ξ ζ) (sq_nonneg _) (sq_nonneg _))
 
 /-- The zero map has zero energy density. -/
 @[simp]

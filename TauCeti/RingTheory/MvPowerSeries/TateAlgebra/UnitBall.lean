@@ -16,14 +16,14 @@ public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 /-!
 # The Gauss unit ball of a Tate algebra and its reduction
 
-Let `K` be a nontrivially normed ultrametric field with ring of integers `𝒪[K]` and residue
-field `𝓀[K]`, and let `T = K⟨X⟩` be the Tate algebra of unit-radius restricted series in the
-variables `σ`. Its Gauss unit ball `T° = {f | ‖f‖ ≤ 1}` consists of the series with integral
-coefficients, and is identified isometrically with the ring `𝒪[K]⟨X⟩` of restricted series over
-`𝒪[K]`. Reducing coefficients modulo the maximal ideal of `𝒪[K]` sends a series in `T°` to a
-polynomial, because only finitely many of its coefficients have norm one. This gives a surjective
-ring homomorphism `T° → 𝓀[K][X]` whose kernel is `T°° = {f | ‖f‖ < 1}`, hence
-`T° ⧸ T°° ≃ 𝓀[K][X]`. The unit ball is also the subring of power-bounded elements of `T`, and
+Let `K` be an ultrametric normed field with ring of integers `𝒪[K]` and residue field `𝓀[K]`, and
+let `T = K⟨X⟩` be the Tate algebra of unit-radius restricted series in the variables `σ`. Its
+Gauss unit ball `T° = {f | ‖f‖ ≤ 1}` consists of the series with integral coefficients, and is
+identified isometrically with the ring `𝒪[K]⟨X⟩` of restricted series over `𝒪[K]`. Reducing
+coefficients modulo the maximal ideal of `𝒪[K]` sends a series in `T°` to a polynomial, because
+only finitely many of its coefficients have norm one. This gives a surjective ring homomorphism
+`T° → 𝓀[K][X]` whose kernel is `T°° = {f | ‖f‖ < 1}`, hence `T° ⧸ T°° ≃ 𝓀[K][X]`. When `K` is
+nontrivially normed, the unit ball is also the subring of power-bounded elements of `T`, and
 `T°°` is the set of topologically nilpotent elements of `T`.
 
 Reduction is the basic tool for transferring statements about polynomials over the residue field
@@ -94,7 +94,7 @@ public section
 namespace TauCeti.MvPowerSeries
 
 open _root_.MvPowerSeries IsLocalRing Filter
-open scoped NormedField Valued
+open scoped _root_.NormedField Valued
 
 section UnitBall
 
@@ -133,7 +133,9 @@ theorem restrictedMap_mem_unitClosedBall [NormOneClass R] {S : Type*} [NormedRin
 
 end UnitBall
 
-variable {σ K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
+section NormedField
+
+variable {σ K : Type*} [NormedField K] [IsUltrametricDist K]
 
 local notation "T" => IsRestricted.subring (R := K) (fun _ : σ ↦ 1)
 local notation "T°" => Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))
@@ -142,7 +144,7 @@ local notation "Tint" => IsRestricted.subring (R := 𝒪[K]) (fun _ : σ ↦ 1)
 /-- The coefficients of a series in the Gauss unit ball lie in `𝒪[K]`. -/
 theorem coeff_mem_integer (f : T°) (t : σ →₀ ℕ) :
     coeff t ((f : T) : MvPowerSeries σ K) ∈ 𝒪[K] :=
-  Valued.integer.mem_iff.mpr (norm_coeff_le_one f t)
+  Valued.integer.mem_iff_norm_le_one.mpr (norm_coeff_le_one f t)
 
 section IntegerEquiv
 
@@ -155,21 +157,21 @@ private noncomputable def restrictedIntegerHom : Tint →+* T° :=
   (restrictedMap (𝒪[K]).subtype norm_integer_subtype_le).codRestrict _ fun f ↦
     mem_unitClosedBall_iff.mpr fun t ↦ by
       rw [coeff_restrictedMap]
-      exact Valued.integer.norm_le_one _
+      exact Valued.integer.mem_iff_norm_le_one.mp
+        (coeff t (f : MvPowerSeries σ 𝒪[K])).property
 
 private theorem restrictedIntegerHom_bijective :
     Function.Bijective (restrictedIntegerHom (σ := σ) (K := K)) := by
   refine ⟨fun f g h ↦ Subtype.ext <| MvPowerSeries.ext fun t ↦ Subtype.ext ?_, fun f ↦ ?_⟩
   · simpa [restrictedIntegerHom] using
       congrArg (fun g : T° ↦ coeff t ((g : T) : MvPowerSeries σ K)) h
-  · let g : MvPowerSeries σ 𝒪[K] := fun t ↦ ⟨_, coeff_mem_integer f t⟩
-    have hgc (t : σ →₀ ℕ) : coeff t g = ⟨_, coeff_mem_integer f t⟩ := (rfl)
+  · let g := ((f : T) : MvPowerSeries σ K).toSubring 𝒪[K] (coeff_mem_integer f)
     have hg : IsRestricted (fun _ : σ ↦ 1) g := by
       have hf : IsRestricted (fun _ : σ ↦ 1) ((f : T) : MvPowerSeries σ K) := (f : T).property
-      simp only [IsRestricted] at hf ⊢
-      simpa [hgc] using hf
-    exact ⟨⟨g, hg⟩, Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun t ↦ by
-      simp [restrictedIntegerHom, hgc]⟩
+      simpa [IsRestricted, g] using hf
+    refine ⟨⟨g, hg⟩, Subtype.ext <| Subtype.ext ?_⟩
+    rw [restrictedIntegerHom, RingHom.codRestrict_apply, coe_restrictedMap,
+      MvPowerSeries.map_toSubring]
 
 /-- **The Gauss unit ball as restricted series over the integers.** Including coefficients
 identifies unit-radius restricted series over `𝒪[K]` with the series in `K⟨X⟩` of Gauss norm at
@@ -246,9 +248,8 @@ theorem restrictedReduction_restrictedIntegerEquiv_eq (f : Tint) :
 series has norm less than one. -/
 theorem coeff_restrictedReduction_eq_zero_iff {f : T°} {t : σ →₀ ℕ} :
     (restrictedReduction f).coeff t = 0 ↔ ‖coeff t ((f : T) : MvPowerSeries σ K)‖ < 1 := by
-  rw [coeff_restrictedReduction, residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff,
-    Valued.integer.isUnit_iff_norm_eq_one]
-  exact ⟨fun h ↦ (norm_coeff_le_one f t).lt_of_ne h, ne_of_lt⟩
+  rw [coeff_restrictedReduction, residue_eq_zero_iff, Valued.integer.mem_maximalIdeal_iff,
+    AddSubgroupClass.coe_norm]
 
 /-- The reduction of a series vanishes exactly when its Gauss norm is less than one: the kernel
 of `restrictedReduction` is the open unit ball `T°°`. -/
@@ -341,7 +342,7 @@ end Reduction
 
 section Functoriality
 
-variable {L : Type*} [NontriviallyNormedField L] [IsUltrametricDist L] (φ : K →+* L)
+variable {L : Type*} [NormedField L] [IsUltrametricDist L] (φ : K →+* L)
   (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖)
 
 /-- **Reduction commutes with coefficient maps.** For a norm-nonincreasing homomorphism
@@ -363,7 +364,7 @@ end Functoriality
 
 section Eval
 
-variable {k : ℕ} {L : Type*} [NontriviallyNormedField L] [IsUltrametricDist L] [CompleteSpace L]
+variable {k : ℕ} {L : Type*} [NormedField L] [IsUltrametricDist L] [CompleteSpace L]
   (φ : K →+* L) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (x : Fin k → 𝒪[L])
 
 local notation "Tₖ" => IsRestricted.subring (R := K) (fun _ : Fin k ↦ 1)
@@ -371,10 +372,11 @@ local notation "Tₖ°" => Subring.unitClosedBall (IsRestricted.subring (R := K)
 
 /-- A series of the Gauss unit ball takes integral values at integral points. -/
 theorem restrictedEval₂_mem_integer (f : Tₖ°) :
-    restrictedEval₂ φ (fun i ↦ (x i : L)) hφ (fun i ↦ Valued.integer.mem_iff.1 (x i).property)
+    restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (f : Tₖ) ∈ 𝒪[L] :=
-  Valued.integer.mem_iff.2 ((norm_restrictedEval₂_le _ _ _ _ _).trans
-    (Subring.mem_unitClosedBall.mp f.property))
+  Valued.integer.mem_iff_norm_le_one.mpr <|
+    (norm_restrictedEval₂_le _ _ _ _ _).trans (Subring.mem_unitClosedBall.mp f.property)
 
 /-- **Reduction commutes with evaluation at integral points.** Let `φ : K →+* L` be a
 norm-nonincreasing homomorphism into a complete nonarchimedean field and let `x` be a point with
@@ -383,7 +385,8 @@ coordinates in `𝒪[L]`. For a series `f` of Gauss norm at most one, the residu
 the induced homomorphism `𝓀[K] →+* 𝓀[L]` of residue fields. -/
 @[simp]
 theorem residue_restrictedEval₂ (f : Tₖ°)
-    (h : restrictedEval₂ φ (fun i ↦ (x i : L)) hφ (fun i ↦ Valued.integer.mem_iff.1 (x i).property)
+    (h : restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (f : Tₖ) ∈ 𝒪[L]) :
     residue 𝒪[L] ⟨_, h⟩ = (restrictedReduction f).eval₂ (ResidueField.map (φ.integerRestrict hφ))
       (fun i ↦ residue 𝒪[L] (x i)) := by
@@ -405,8 +408,8 @@ theorem residue_restrictedEval₂ (f : Tₖ°)
       restrictedReduction_eq_zero_iff]
     exact hfP
   -- The value of `P` at `x` is the integral polynomial value `q(x)`.
-  have hP : restrictedEval₂ φ (fun i ↦ (x i : L)) hφ (fun i ↦ Valued.integer.mem_iff.1
-      (x i).property)
+  have hP : restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (P : Tₖ) = ((MvPolynomial.eval₂ (φ.integerRestrict hφ) x q : 𝒪[L]) : L) := by
     have : (P : Tₖ) = ⟨(q.map (𝒪[K]).subtype : MvPolynomial (Fin k) K),
         MvPolynomial.isRestricted _ _⟩ :=
@@ -427,7 +430,8 @@ theorem residue_restrictedEval₂ (f : Tₖ°)
 /-- A series of the Gauss unit ball has a value of norm less than one at an integral point `x`
 exactly when its reduction vanishes at the residue of `x`. -/
 theorem norm_restrictedEval₂_lt_one_iff (f : Tₖ°) :
-    ‖restrictedEval₂ φ (fun i ↦ (x i : L)) hφ (fun i ↦ Valued.integer.mem_iff.1 (x i).property)
+    ‖restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (f : Tₖ)‖ < 1 ↔ (restrictedReduction f).eval₂ (ResidueField.map (φ.integerRestrict hφ))
         (fun i ↦ residue 𝒪[L] (x i)) = 0 := by
   rw [← residue_restrictedEval₂ φ hφ x f (restrictedEval₂_mem_integer φ hφ x f),
@@ -480,7 +484,14 @@ theorem isUnit_iff_norm_constantCoeff_eq_one_and_norm_coeff_lt_one {f : T°} :
 
 end Units
 
+end NormedField
+
 section PowerBounded
+
+variable {σ K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
+
+local notation "T" => IsRestricted.subring (R := K) (fun _ : σ ↦ 1)
+local notation "T°" => Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))
 
 /-- **The power-bounded subring of `K⟨X⟩` is its Gauss unit ball.** The Gauss norm is
 multiplicative, and a constant of norm strictly between zero and one is a pseudouniformiser. -/

@@ -20,7 +20,8 @@ from the free product of the `π₁(U i, x)` to `π₁(X, x)` is surjective.
 
 The result applies when a cover has path-connected pairwise intersections, allowing loops in
 `X` to be expressed using loops in the covering sets. It follows from the groupoid generation
-theorem `TauCeti.FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top`.
+theorem `TauCeti.FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top`, through its induction
+principle `TauCeti.FundamentalGroupoid.hom_induction`.
 
 Path-connectedness of the pairwise intersections cannot be dropped: the circle is the union of two
 open arcs, each simply connected, whose intersection has two components.
@@ -140,36 +141,25 @@ theorem iSup_range_map_subtypeVal_eq_top (hU : ∀ y, ∃ i, U i ∈ 𝓝 y) (hx
     _root_.FundamentalGroupoid.fromPath ⟦(hτ c.as).somePath⟧
   have hinv : ∀ g : _root_.FundamentalGroup X x, g⁻¹ = End.of (inv g.asHom) := fun g ↦
     End.ext (Groupoid.inv_eq_inv g.asHom)
-  -- The morphisms `f : c ⟶ d` whose conjugate `τ c ≫ f ≫ (τ d)⁻¹` lies in `H`.
-  let S : Subgroupoid (_root_.FundamentalGroupoid X) :=
-    { arrows := fun c d ↦ {f | (End.of (τ c ≫ f ≫ inv (τ d)) : _root_.FundamentalGroup X x) ∈ H}
-      inv := fun {c d f} hf ↦ by
-        have h := H.inv_mem hf
-        rw [hinv] at h
-        simpa [Groupoid.inv_eq_inv] using h
-      mul := fun {c d e f} hf {g} hg ↦ by
-        have h := H.mul_mem hg hf
-        -- This constructs `S`, so no membership lemma for its arrow predicate exists yet.
-        -- Expose that predicate on the composite before comparing it with the product in `H`.
-        change (End.of (τ c ≫ (f ≫ g) ≫ inv (τ e)) : _root_.FundamentalGroup X x) ∈ H
-        convert h using 1
-        ext
-        simp }
-  -- Every morphism coming from a single member `U i` lies in `S`, so `S` is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top
-      fun y ↦ ⟨i₀ y, hi₀ y⟩]
-    refine iSup_le fun i ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨a⟩, ⟨b⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk δ =>
-    exact comp_comp_inv_mem_iSup_range hx hpc (hτ a).somePath (δ.map continuous_subtypeVal)
-      (hτ b).somePath (hτ' a) (by rintro _ ⟨t, rfl⟩; exact (δ t).property) (hτ' b)
-  -- A loop `γ` at `x` lies in `S`, and `τ x` is a loop inside `U (i₀ x)`, so `γ` lies in `H`.
+  -- The conjugate `τ c ≫ f ≫ (τ d)⁻¹` of every morphism `f : c ⟶ d` lies in `H`: this property is
+  -- closed under inverses and composition, and holds for the class of a path in a single `U i`.
   refine eq_top_iff.2 fun γ _ ↦ ?_
-  have hγ : γ.asHom ∈ S.arrows (mk x) (mk x) := by
-    rw [hS]
-    trivial
+  have hγ := FundamentalGroupoid.hom_induction (fun y ↦ ⟨i₀ y, hi₀ y⟩)
+    (motive := fun c d f ↦ (End.of (τ c ≫ f ≫ inv (τ d)) : _root_.FundamentalGroup X x) ∈ H)
+    (fun c d f hf ↦ by
+      have h := H.inv_mem hf
+      rw [hinv] at h
+      simpa [Groupoid.inv_eq_inv] using h)
+    (fun c d e f g hf hg ↦ by
+      have h := H.mul_mem hg hf
+      convert h using 1
+      ext
+      simp)
+    (fun i a b δ hδ ↦ comp_comp_inv_mem_iSup_range hx hpc (hτ a).somePath δ (hτ b).somePath
+      (hτ' a) (by rintro _ ⟨t, rfl⟩; exact hδ t) (hτ' b))
+    γ.asHom
+  -- A loop `γ` at `x` has this property, and `τ x` is a loop inside `U (i₀ x)`, so `γ` lies in
+  -- `H`.
   have hτx : (End.of (τ (mk x)) : _root_.FundamentalGroup X x) ∈ H :=
     fromPath_mem_iSup_range hx _ (hτ' x)
   have h := H.mul_mem hτx (H.mul_mem hγ (H.inv_mem hτx))

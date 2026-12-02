@@ -41,6 +41,8 @@ transvection membership properties:
   `TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff`: a diagonal matrix `diagGL t` normalising `I₁`
   has weakly increasing entry valuations, and in fact normalises `I₁` iff all of its diagonal
   entries share a common valuation.
+* `ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne`: for a uniformizer `ϖ` and
+  `a : Fin N`, `permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` conjugates `I₁` into `I₁`.
 
 ## References
 
@@ -48,6 +50,10 @@ transvection membership properties:
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.v_diag_eq_one_of_mem_proIwahori`, `New.diagGL_conj_mem_proIwahori_of_v_eq_one`, and
   `New.transvectionGL_mem_proIwahori`.
+* `ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne` is adapted from
+  `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.conj_finCycle_inv_mul_diagGL_mem_proIwahori`.
 -/
 
 public section
@@ -299,5 +305,63 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
     simp only [mem_map_iwahoriOne_iff, hval, diagGL_mul_mul_inv_apply_self]
 
 end
+
+/-- For a uniformizer `ϖ : Kˣ` of a valuation subring `A` and any `a : Fin N`, the monomial matrix
+`n = permutationGL (Equiv.addRight a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` conjugates
+the pro-`p` Iwahori subgroup `I₁` into itself. -/
+theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
+    {K : Type*} [Field K] (A : ValuationSubring K) {N : ℕ} [NeZero N] {ϖ : Kˣ}
+    (hϖ : A.valuation (ϖ : K) < 1)
+    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation (ϖ : K))
+    (a : Fin N) {k : GL (Fin N) K}
+    (hk : k ∈ (iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    (permutationGL (Equiv.addRight a)⁻¹ *
+        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ * k *
+      (permutationGL (Equiv.addRight a)⁻¹ *
+        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) ∈
+      (iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  let s : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
+  let π : Equiv.Perm (Fin N) := Equiv.addRight a
+  let n : GL (Fin N) K := permutationGL π⁻¹ * diagGL s
+  have hpos : 0 < A.valuation (ϖ : K) := pos_iff_ne_zero.mpr (by simp)
+  have hsub (x : Fin N) : (x - a).val = if a ≤ x then x.val - a.val else N + x.val - a.val := by
+    by_cases h : a ≤ x
+    · simpa [h] using Fin.coe_sub_iff_le.mpr h
+    · simpa [h] using Fin.coe_sub_iff_lt.mpr (not_le.mp h)
+  obtain ⟨hk1, hklow, hkdiag⟩ := (mem_map_iwahoriOne_iff (A := A)).mp hk
+  have hentry (i j : Fin N) :
+      ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
+        ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
+    have h1 : n⁻¹ * k * n = diagGL s⁻¹ * (permutationGL π * k * (permutationGL π)⁻¹) *
+        (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
+    rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
+      Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
+  have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
+      ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
+        (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
+    have hs : s i = s j := by simp only [s, if_congr h rfl rfl]
+    rw [hentry, hs]; simp [mul_comm]
+  have hsub_lt {i j : Fin N} (h : (¬ a ≤ i ∧ a ≤ j) ∨ ((a ≤ i ↔ a ≤ j) ∧ j < i)) :
+      j - a < i - a := by
+    rw [Fin.lt_def, hsub, hsub]
+    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j <;> simp [hi, hj] at h ⊢ <;> omega
+  have hhi_nhj {i j : Fin N} (hi : a ≤ i) (hj : ¬ a ≤ j) :
+      A.valuation (((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j) < 1 := by
+    rw [hentry]; simp only [s, hi, hj, ↓reduceIte, inv_inv, Units.val_one, mul_one, map_mul]
+    exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans_lt hϖ
+  rw [mem_map_iwahoriOne_iff]
+  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by rw [hsame .rfl]; exact hkdiag _⟩
+  · by_cases h : a ≤ i ↔ a ≤ j
+    · rw [hsame h]; exact hk1 _ _
+    · by_cases hi : a ≤ i
+      · exact (hhi_nhj hi (fun hj ↦ h ⟨fun _ ↦ hj, fun _ ↦ hi⟩)).le
+      · have hj : a ≤ j := by tauto
+        rw [hentry]; simp only [s, hi, hj, ↓reduceIte, inv_one, Units.val_one, one_mul, map_mul,
+          Units.val_inv_eq_inv_val, map_inv₀]
+        rw [mul_inv_le_iff₀ hpos, one_mul]; exact hϖ_max _ (hklow (hsub_lt (.inl ⟨hi, hj⟩)))
+  · by_cases h : a ≤ i ↔ a ≤ j
+    · rw [hsame h]; exact hklow (hsub_lt (.inr ⟨h, hji⟩))
+    · have hi : a ≤ i := by by_contra hi; exact hji.not_gt ((not_le.mp hi).trans_le (by tauto))
+      exact hhi_nhj hi (fun hj ↦ h ⟨fun _ ↦ hj, fun _ ↦ hi⟩)
 
 end TauCeti
