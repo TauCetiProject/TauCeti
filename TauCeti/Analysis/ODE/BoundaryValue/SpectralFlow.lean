@@ -12,6 +12,7 @@ public import TauCeti.Analysis.ODE.DysonSeries.Parameter
 public import TauCeti.Geometry.Symplectic.Lagrangian.Crossing
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Analysis.ODE.BoundaryValue.Strip
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -51,7 +52,8 @@ spectral flow `TauCeti.domainSpectralFlow ι B a b`. This file computes it from 
   An element `x` of the kernel solves `w' - (A + c K) w = -c K w` for an invertible shift, and the
   classical solution of this boundary value problem has `x` as its jet.
 * **The crossing form.** For a family `S μ r` with jointly continuous parameter derivative
-  `S' μ r`, whose classes `A μ` in `L∞` have the derivative `A' μ`, the operators `B_μ` depend
+  `S' μ r`, the classes `A μ` in `L∞` have the derivative `A' μ`, the class of `S' μ`, since the
+  difference quotients converge uniformly on `[0, 1]`. The operators `B_μ` depend
   affinely on `A μ` and have the derivative `-J A' μ ι`. Through the kernel equivalence, the
   crossing form `x ↦ ⟪-J (A' μ x), ι x⟫` of the path at `μ` becomes
   `v ↦ ω(Ψ_μ(1) v, ∂_μ Ψ_μ(1) v)` for a symplectic form with `ω(u, v) = ⟪J u, v⟫`
@@ -380,6 +382,40 @@ end Kernel
 
 /-! ### The crossing form of a family of chords -/
 
+omit [FiniteDimensional ℝ X] in
+/-- **The `L∞` derivative of a family of coefficients.** If `S μ r` has a jointly continuous
+parameter derivative `S' μ r`, then the classes `A ν` in `L∞` of the paths `S ν` have the class
+`A'` of `S' μ` as their derivative at `μ`: the difference quotients of `ν ↦ S ν r` converge to
+`S' μ r` uniformly in `r ∈ [0, 1]`. -/
+private theorem hasDerivAt_of_forall_ae_eq {S S' : ℝ → ℝ → X →L[ℝ] X}
+    (hS' : Continuous (uncurry S')) (hd : ∀ μ r, HasDerivAt (fun μ ↦ S μ r) (S' μ r) μ)
+    {A : ℝ → Lp (X →L[ℝ] X) ∞ μ₁} {A' : Lp (X →L[ℝ] X) ∞ μ₁} {μ : ℝ}
+    (hA : ∀ ν, A ν =ᵐ[μ₁] S ν) (hA' : A' =ᵐ[μ₁] S' μ) : HasDerivAt A A' μ := by
+  -- `S' σ` tends to `S' μ` uniformly on `[0, 1]`, so the difference quotients do as well.
+  have hu : TendstoUniformlyOn S' (S' μ) (𝓝 μ) (Icc 0 1) :=
+    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ by
+      obtain ⟨v, hv, hvε⟩ := isCompact_Icc.mem_uniformity_of_prod hS'.continuousOn
+        (mem_univ μ) (Metric.dist_mem_uniformity hε)
+      rw [nhdsWithin_univ] at hv
+      filter_upwards [hv] with σ hσ r hr
+      rw [dist_comm]
+      exact hvε σ hσ r hr
+  have hslope := Metric.tendstoUniformlyOn_iff.1
+    (tendstoUniformlyOn_slope_of_tendstoUniformlyOn one_pos (fun r _ σ _ ↦ hd σ r) hu)
+  rw [hasDerivAt_iff_tendsto_slope, Metric.tendsto_nhds]
+  intro ε hε
+  filter_upwards [hslope (ε / 2) (half_pos hε)] with ν hν
+  rw [dist_eq_norm, slope_def_module]
+  refine (Lp.norm_le_of_ae_bound_top (half_pos hε).le ?_).trans_lt (half_lt_self hε)
+  filter_upwards [hA ν, hA μ, hA', Lp.coeFn_sub ((ν - μ)⁻¹ • (A ν - A μ)) A',
+    Lp.coeFn_smul (ν - μ)⁻¹ (A ν - A μ), Lp.coeFn_sub (A ν) (A μ),
+    ae_restrict_mem measurableSet_Ioc] with r h₁ h₂ h₃ h₄ h₅ h₆ hr
+  rw [h₄, Pi.sub_apply, h₅, Pi.smul_apply, h₆, Pi.sub_apply, h₁, h₂, h₃, ← dist_eq_norm,
+    dist_comm]
+  have h := hν r (Ioc_subset_Icc_self hr)
+  simp only [slope_def_module] at h
+  exact h.le
+
 /-- **The crossing form of a path of asymptotic operators of chords.** Let `ω` be a symplectic
 form on `X` with `ω(u, v) = ⟪J u, v⟫`, let `F₀` and `F₁` be isotropic for it with
 `dim F₀ + dim F₁ = dim X`, and let `S μ r` be a jointly continuous family of coefficients with a
@@ -440,10 +476,9 @@ theorem equivalent_lagrangianCrossingForm_domainCrossingForm {ω : SymplecticFor
 `ω(u, v) = ⟪J u, v⟫`, let `F₀` and `F₁` be isotropic for it with `dim F₀ + dim F₁ = dim X`, such
 as two Lagrangian subspaces, and let `S μ r` be a jointly continuous family of coefficients, which
 are `J`-symmetric for `μ ∈ [a, b]`, with a jointly continuous parameter derivative `S' μ r`. Let
-`A μ` and `A' μ` be classes in `L∞` represented by `S μ` and `S' μ`, with `A' μ` the derivative of
-`A` at each `μ ∈ [a, b]`. Suppose
-that the chords at `a ≤ b` are nondegenerate, `Ψ_a(1) F₀ ∩ F₁ = 0 = Ψ_b(1) F₀ ∩ F₁` for the
-propagators `Ψ_μ = dysonSeriesLeft (S μ)`, and that every crossing is regular: the crossing form
+`A μ` and `A' μ` be classes in `L∞` represented by `S μ` and `S' μ`. Suppose that the chords at
+`a ≤ b` are nondegenerate, `Ψ_a(1) F₀ ∩ F₁ = 0 = Ψ_b(1) F₀ ∩ F₁` for the propagators
+`Ψ_μ = dysonSeriesLeft (S μ)`, and that every crossing is regular: the crossing form
 `v ↦ ω(Ψ_μ(1) v, ∂_μ Ψ_μ(1) v)` of the path `μ ↦ Ψ_μ(1) F₀` relative to `F₁` is nondegenerate.
 Then the spectral flow of the asymptotic operators `J (d/dt - A μ)` on `H1 F₀ F₁` over `[a, b]` is
 the sum over the crossings of the signatures of these crossing forms. -/
@@ -455,7 +490,7 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
     (hd : ∀ μ r, HasDerivAt (fun μ ↦ S μ r) (S' μ r) μ)
     {a b : ℝ} (hSymm : ∀ μ ∈ Icc a b, ∀ r u v, ⟪S μ r u, J v⟫ = ⟪J u, S μ r v⟫)
     {A A' : ℝ → Lp (X →L[ℝ] X) ∞ μ₁} (hA : ∀ μ, A μ =ᵐ[μ₁] S μ) (hA' : ∀ μ, A' μ =ᵐ[μ₁] S' μ)
-    (hAd : ∀ μ ∈ Icc a b, HasDerivAt A (A' μ) μ) (hab : a ≤ b)
+    (hab : a ≤ b)
     (ha : Disjoint (F₀.map (↑(dysonSeriesLeft (S a) 1) : X →ₗ[ℝ] X)) F₁)
     (hb : Disjoint (F₀.map (↑(dysonSeriesLeft (S b) 1) : X →ₗ[ℝ] X)) F₁)
     (hreg : ∀ μ ∈ Ioo a b, (ω.lagrangianCrossingForm F₁
@@ -476,8 +511,8 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
     (hA μ).mono fun t ht u v ↦ by rw [ht]; exact hSymm μ hμ t u v
   have heqv (μ : ℝ) (hμ : μ ∈ Icc a b) := equivalent_lagrangianCrossingForm_domainCrossingForm hω
     hF₀ hF₁ hdim hS hS' hd (hSymm μ hμ) (hA μ) (hA' μ)
-  have hcont : ContinuousOn A (Icc a b) := fun μ hμ ↦
-    (hAd μ hμ).continuousAt.continuousWithinAt
+  have hAd (μ : ℝ) : HasDerivAt A (A' μ) μ := hasDerivAt_of_forall_ae_eq hS' hd hA (hA' μ)
+  have hcont : ContinuousOn A (Icc a b) := fun μ _ ↦ (hAd μ).continuousAt.continuousWithinAt
   have key := domainSpectralFlow_eq_finsum_sigPos_sub_sigNeg_domainCrossingForm
     (ι := valueL F₀ F₁) (A := fun μ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A μ)))
     (A' := fun μ ↦ -(J.compLpL 2 μ₁).comp ((Lp.operatorMultiplication 2 (A' μ)).comp
@@ -488,13 +523,13 @@ theorem domainSpectralFlow_compLpL_comp_boundaryValueOperator_eq_finsum {ω : Sy
       hF₀ hF₁ hdim (hA μ) (hSμ μ) (hSymmA μ hμ))
     (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv.injective (hA a) (hSμ a) ha)
     (ker_compLpL_comp_boundaryValueOperator_eq_bot hJinv.injective (hA b) (hSμ b) hb)
-    (fun μ hμ _ ↦ by
+    (fun μ _ _ ↦ by
       -- The operators depend affinely on `A`, so their difference quotients are controlled by
       -- those of `A`: `‖B ν - B μ - (ν - μ) B'‖ ≤ ‖J‖ ‖ι‖ ‖A ν - A μ - (ν - μ) A'‖`.
       refine hasDerivAt_iff_isLittleO.2 <| IsBigO.trans_isLittleO (IsBigO.of_bound
         (g := fun ν ↦ A ν - A μ - (ν - μ) • A' μ) (‖J‖ * ‖valueL F₀ F₁‖)
         (Eventually.of_forall fun ν ↦ ?_))
-        (hasDerivAt_iff_isLittleO.1 (hAd μ (Ioo_subset_Icc_self hμ)))
+        (hasDerivAt_iff_isLittleO.1 (hAd μ))
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
       calc _ = ‖((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A ν)) -
             (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (A μ + (ν - μ) • A' μ))) x‖ := by
