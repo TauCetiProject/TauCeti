@@ -30,7 +30,7 @@ theorem sturmEDist_two_uniformMeasure_dirac_unit {a b : ℝ} (hab : a < b) :
     sturmEDist 2 (uniformMeasure a b) (dirac ()) =
       (ENNReal.ofReal ((b - a) ^ 2 / 12)) ^ (1 / 2 : ℝ) := by
   have : IsProbabilityMeasure (uniformMeasure a b) := isProbabilityMeasure_uniformMeasure hab
-  have hR := measurePreserving_reflection_uniformMeasure a b
+  have hR := measurePreserving_add_sub_uniformMeasure a b
   have hreflect (c : ℝ) : ⇑(AffineIsometryEquiv.pointReflection ℝ c) = fun x ↦ 2 * c - x := by
     funext x
     rw [AffineIsometryEquiv.pointReflection_apply]
@@ -38,7 +38,7 @@ theorem sturmEDist_two_uniformMeasure_dirac_unit {a b : ℝ} (hab : a < b) :
     ring
   rw [sturmEDist_dirac_unit_of_measurePreserving_pointReflection (c := (a + b) / 2) (by norm_num)
     (by simpa only [hreflect, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hR),
-    ← eLpNorm_edist_midpoint_two_uniformMeasure_sq hab.le, ← ENNReal.rpow_natCast_mul]
+    ← eLpNorm_edist_add_div_two_two_uniformMeasure_sq hab.le, ← ENNReal.rpow_natCast_mul]
   norm_num
 
 /-- The L² Sturm distance from the uniform probability on the unit interval to the one-point

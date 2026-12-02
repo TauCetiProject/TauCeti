@@ -91,7 +91,7 @@ theorem uniformMeasure_map_affine {a b : ℝ} (hab : a < b) (c s : ℝ) :
       uniformMeasure_map_affine_pos a b c hs]
 
 /-- Reflection about the midpoint preserves the uniform law on an interval. -/
-theorem measurePreserving_reflection_uniformMeasure (a b : ℝ) :
+theorem measurePreserving_add_sub_uniformMeasure (a b : ℝ) :
     MeasurePreserving (fun x : ℝ ↦ a + b - x) (uniformMeasure a b) (uniformMeasure a b) := by
   refine ⟨by fun_prop, ?_⟩
   simpa only [neg_one_mul, ← sub_eq_add_neg, add_sub_cancel_right, add_sub_cancel_left] using

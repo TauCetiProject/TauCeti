@@ -22,7 +22,7 @@ open scoped ENNReal
 namespace TauCeti.Probability
 
 /-- The squared centered L² seminorm of a uniform interval is its variance. -/
-theorem eLpNorm_edist_midpoint_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤ b) :
+theorem eLpNorm_edist_add_div_two_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤ b) :
     eLpNorm (fun x : ℝ ↦ edist ((a + b) / 2) x) 2 (uniformMeasure a b) ^ 2 =
       ENNReal.ofReal ((b - a) ^ 2 / 12) := by
   rcases hab.eq_or_lt with rfl | hab
