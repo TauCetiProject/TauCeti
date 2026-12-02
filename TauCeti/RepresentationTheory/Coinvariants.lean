@@ -48,6 +48,10 @@ the degree `-1` Tate cohomology of a permutation module vanishes.
 Finally, if a finset `s ⊆ X` meets every `G`-orbit in exactly one point, then for `r : k` the
 element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
 
+For a normal subgroup `S` of a group `G`, Mathlib's functor `Rep.quotientToCoinvariantsFunctor`
+taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to short
+complexes of representations of `G ⧸ S`.
+
 ## Main results
 
 * `Representation.coinvariantsKer_eq_map_ker_augmentation_smul_top`: the coinvariant kernel is
@@ -461,3 +465,17 @@ theorem coeff_mapDomainLinearMap_orbitRel_sum_single {s : Finset X}
   exact hfix _ hg h hx
 
 end MonoidAlgebra
+
+namespace TauCeti
+
+variable {k G : Type*} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
+
+open CategoryTheory Representation in
+/-- Taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to
+short complexes of representations of `G ⧸ S`. -/
+instance : (Rep.quotientToCoinvariantsFunctor k S).Additive where
+  -- Both sides act on classes of representatives by the sum of the underlying maps.
+  map_add :=
+    Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <| LinearMap.ext fun _ => rfl
+
+end TauCeti
