@@ -37,6 +37,10 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
+* `MeasureTheory.Measure.lintegral_prod_three` writes the lower integral over a product with two
+  s-finite factors as three successive lower integrals.
+* `TauCeti.lintegral_lintegral_lintegral_rotate` moves the innermost of three iterated integrals
+  outermost.
 * `TauCeti.lintegral_cond_prod_le` bounds a lower Lebesgue integral over a product of two
   conditional laws by any bound the integrand satisfies on the rectangle conditioned on. Use it to
   estimate an integral against two independently conditioned coordinates when the integrand is
@@ -139,6 +143,26 @@ theorem integral_mul_sub_comp_prod_eq_sub {α : Type*} [MeasurableSpace α]
 
 end MeasureTheory
 
+namespace MeasureTheory.Measure
+
+open scoped ENNReal
+
+/-- The lower integral over a product of a measure and two s-finite measures is the corresponding
+three successive lower integrals for a measurable integrand. -/
+theorem lintegral_prod_three {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] (μ : Measure α) (ν : Measure β) (κ : Measure γ)
+    [MeasureTheory.SFinite ν] [MeasureTheory.SFinite κ]
+    {f : α × β × γ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ p : α × β × γ, f p ∂(μ.prod (ν.prod κ)) =
+      ∫⁻ a : α, ∫⁻ b : β, ∫⁻ c : γ, f (a, b, c) ∂κ ∂ν ∂μ := by
+  rw [lintegral_prod _ hf.aemeasurable]
+  refine lintegral_congr fun a ↦ ?_
+  have ha : Measurable fun p : β × γ ↦ f (a, p) :=
+    hf.comp (measurable_const.prodMk measurable_id)
+  rw [lintegral_prod _ ha.aemeasurable]
+
+end MeasureTheory.Measure
+
 namespace TauCeti
 
 open MeasureTheory MeasureTheory.Measure Set
@@ -147,6 +171,28 @@ open scoped ENNReal ProbabilityTheory
 variable {α β γ E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {mγ : MeasurableSpace γ} {μ : Measure α} {ν : Measure β} {κ : Measure γ}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Moves the innermost of three iterated integrals outermost. -/
+theorem lintegral_lintegral_lintegral_rotate [SFinite μ] [SFinite ν] [SFinite κ]
+    {k : α → β × γ → ℝ≥0∞}
+    (hk : Measurable fun p : α × (β × γ) ↦ k p.1 p.2) :
+    (∫⁻ b, ∫⁻ c, ∫⁻ a, k a (b, c) ∂μ ∂κ ∂ν) =
+      ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂κ ∂ν ∂μ := by
+  have hInner (b : β) : Measurable fun p : γ × α ↦ k p.2 (b, p.1) :=
+    hk.comp (measurable_snd.prodMk (measurable_const.prodMk measurable_fst))
+  have hOuter : Measurable fun p : (α × β) × γ ↦ k p.1.1 (p.1.2, p.2) :=
+    hk.comp ((measurable_fst.comp measurable_fst).prodMk
+      ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
+  have hSections : Measurable fun p : α × β ↦ ∫⁻ c, k p.1 (p.2, c) ∂κ :=
+    hOuter.lintegral_prod_right'
+  have hSwap : Measurable fun p : β × α ↦ ∫⁻ c, k p.2 (p.1, c) ∂κ :=
+    hSections.comp measurable_swap
+  calc
+    _ = ∫⁻ b, ∫⁻ a, ∫⁻ c, k a (b, c) ∂κ ∂μ ∂ν := by
+      refine lintegral_congr fun b ↦ ?_
+      exact lintegral_lintegral_swap (μ := κ) (ν := μ) (hInner b).aemeasurable
+    _ = ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂κ ∂ν ∂μ :=
+      lintegral_lintegral_swap (μ := ν) (ν := μ) hSwap.aemeasurable
 
 /-- The truncated integral `t ↦ ∫⁻ x in {x | R t x}, g x ∂μ` of an a.e.-measurable integrand is
 measurable when the truncating relation is jointly measurable. -/

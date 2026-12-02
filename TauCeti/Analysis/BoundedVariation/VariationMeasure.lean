@@ -35,9 +35,12 @@ regular measures follows from `MeasureTheory.Measure.OuterRegular.ext_isOpen`.
 * `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top_iff`: along an exhaustion of `Ω` by
   relatively compact open sets, the variation is locally finite on `Ω` exactly when it is finite
   on each of them.
+* `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top`: finite variation on `Ω` is locally
+  finite.
 * `TauCeti.variationMeasure μ Ω u`: the variation measure `|Du|` on `Ω`, a regular measure.
 * `TauCeti.variationMeasure_preimage_coe`: `|Du|(U) = totalVariationOn μ U u` for every open
   `U ⊆ Ω`, and `TauCeti.variationMeasure_univ`: `|Du|(Ω) = totalVariationOn μ Ω u`.
+* `TauCeti.isFiniteMeasure_variationMeasure`: `|Du|` is a finite measure when `|Du|(Ω) < ∞`.
 * `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top_of_tendsto_integral`: distributional
   limits of locally BV functions with eventually bounded variation measures on compact subsets
   have locally finite variation.
@@ -120,6 +123,11 @@ theorem forall_isCompact_exists_totalVariationOn_ne_top_iff {V : ℕ → Opens E
   · obtain ⟨j, hj⟩ := hK.elim_directed_cover (fun j => (V j : Set E)) (fun j => (V j).isOpen)
       (hVU ▸ hKΩ) fun i j => ⟨max i j, hVmono (le_max_left i j), hVmono (le_max_right i j)⟩
     exact ⟨V j, hj, h j⟩
+
+/-- A function of finite total variation on `Ω` has locally finite variation on `Ω`. -/
+theorem forall_isCompact_exists_totalVariationOn_ne_top (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞ :=
+  fun _ _ hK => ⟨Ω, hK, hfin⟩
 
 /-! ### The variation measure -/
 
@@ -218,6 +226,16 @@ theorem variationMeasure_eq_zero_of_not (h : ¬(LocallyIntegrableOn u Ω μ ∧
     ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞)) :
     variationMeasure μ Ω u = 0 :=
   dite_eq_right h
+
+/-- A function of finite total variation on `Ω` has a finite variation measure. -/
+theorem isFiniteMeasure_variationMeasure (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    IsFiniteMeasure (variationMeasure μ Ω u) := by
+  by_cases hu : LocallyIntegrableOn u Ω μ
+  · exact ⟨by
+      rw [variationMeasure_univ hu (forall_isCompact_exists_totalVariationOn_ne_top hfin)]
+      exact hfin.lt_top⟩
+  · rw [variationMeasure_eq_zero_of_not fun h => hu h.1]
+    infer_instance
 
 /-- **Uniqueness of the variation measure.** An outer regular measure on `Ω` which gives every
 open set `U ⊆ Ω` the total variation `|Du|(U)` is the variation measure. -/

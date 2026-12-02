@@ -228,25 +228,9 @@ lemma equiv₀_pullback_sheafPullback {T : C} (hT : IsTerminal T) (huT : IsTermi
         (H.equiv₀ G hT x) := by
   obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective x
   rw [equiv₀, equiv₀, AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.trans_apply,
-    AddEquiv.trans_apply, addEquiv₀_pullback, AddEquiv.apply_symm_apply]
-  have key := congrArg (fun α => α.app (op T))
-    (whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u G f)
-  have hM : (constantSheafAdj K AddCommGrpCat.{w} huT).homAddEquiv _ _
-      ((u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv ≫
-        (u.sheafPullback AddCommGrpCat.{w} J K).map f) =
-      (constantSheafAdj J AddCommGrpCat.{w} hT).homAddEquiv _ _ f ≫
-        ((u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).unit.app G).hom.app (op T) := by
-    -- `constantSheafAdj` is the composite of `constantPresheafAdj` with sheafification, whose left
-    -- adjoint is `Functor.const _ ⋙ presheafToSheaf _ _`, the definition of `constantSheaf`.
-    -- Unfolding `constantSheaf` lets the lemmas on composite adjunctions match syntactically.
-    unfold constantSheaf at f key ⊢
-    simp only [Adjunction.homAddEquiv, constantSheafAdj, AddEquiv.coe_mk, Adjunction.comp_homEquiv,
-      Equiv.trans_apply, Adjunction.homEquiv_unit, Functor.comp_obj, Functor.op_obj,
-      Functor.const_obj_obj, Functor.whiskerLeft_comp, NatTrans.comp_app, Functor.whiskerLeft_app,
-      Functor.id_obj, Functor.flip_obj_obj, ObjectProperty.ι_obj, evaluation_obj_obj,
-      constantPresheafAdj_unit_app, evaluation_obj_map, Category.id_comp] at key ⊢
-    exact key.trans (Category.assoc _ _ _).symm
-  rw [hM]
+    AddEquiv.trans_apply, addEquiv₀_pullback, AddEquiv.apply_symm_apply,
+    Adjunction.homAddEquiv_apply, Adjunction.homAddEquiv_apply,
+    u.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map K hT huT]
   -- Both sides evaluate the same morphism `ℤ ⟶ (u^* G)(u(T))` at `1`.
   rfl
 
