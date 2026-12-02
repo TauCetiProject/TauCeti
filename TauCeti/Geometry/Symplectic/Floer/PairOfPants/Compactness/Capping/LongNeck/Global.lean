@@ -28,17 +28,16 @@ The solutions `uₖ` have neck lengths `Lₖ → ∞` and Floer energy at most `
 `Rₖ = (Lₖ - 2) / 2`.
 
 * **The pair of pants.** The interiors of the truncations `S_{Rₖ}` are open subsets of `S` which
-  eventually contain every compact subset of `S`
-  (`TauCeti.ThricePuncturedSphere.exists_subset_interior_truncation`). On `S_{Rₖ}` the capping
-  datum is the pair-of-pants datum of the `H_q`
-  (`TauCeti.SmoothTwoForm.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation`), and the energy
-  of `uₖ` there is at most `E`
+  eventually contain every compact subset of `S` (`TauCeti.Floer.exhaustion_interior_truncation`).
+  On `S_{Rₖ}` the capping datum is the pair-of-pants datum of the `H_q`
+  (`isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_subset_truncation` in the
+  namespace `TauCeti.SmoothTwoForm`), and the energy of `uₖ` there is at most `E`
   (`integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le`).
 * **The inserted plane.** The open discs `‖w‖ < 2 exp (2π Rₖ)` exhaust the plane. On the closed
   disc, which lies outside the circle `s_∞ = -Lₖ/2` of the end of the plane
   (`TauCeti.ThricePuncturedSphere.Puncture.endSign_mul_re_endCoord_inf_le`), `uₖ ∘ ψ_{Lₖ}` solves
   the Floer equation of the negative plane datum of `H_q`
-  (`isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf` in the namespace
+  (`contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf` in the namespace
   `TauCeti.SmoothTwoForm`), with energy at most `E`
   (`integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`).
 
@@ -46,9 +45,11 @@ On each piece the data no longer depend on `Lₖ`, so the compactness theorem fo
 exhausting domains in a closed manifold
 (`IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete` in the namespace
 `TauCeti.SmoothTwoForm`) applies, first to the pair of pants and then, along the resulting
-subsequence, to the plane. The bubbling sets meet every compact subset of the piece in finitely many
-points; they are not shown to be finite, which needs an energy threshold uniform on the cylindrical
-ends.
+subsequence, to the plane. The proof follows the whole-piece theorem for plumbed four-punctured
+spheres, `exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_plumbedPerturbation`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness`). The bubbling sets meet
+every compact subset of the piece in finitely many points; they are not shown to be finite, which
+needs an energy threshold uniform on the cylindrical ends.
 
 ## Main results
 
@@ -91,71 +92,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **The plane piece on a disc.** Let `uₖ` be a `C³` solution of the Floer equation of the capping
-datum `K_L`, `L > 4`, on the capped cylinder, with Floer energy at most `E`. On an open subset
-`Ω'` of the disc `‖w‖ ≤ 2 exp (2πρ)` of the plane, `2ρ ≤ L`, on which `Jₖ ∘ ψ_L = J'`, the map
-`u ∘ ψ_L` is a `C³` solution of the Floer equation of the negative plane datum of `Hb q` for `J'`,
-with integrable energy density and energy at most `E` over `Ω'`. -/
-private theorem floer_comp_plumbingMap_plane (hω : ω.IsNondegenerate) (hq : q ≠ inf)
-    (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {L ρ : ℝ} (hL : 4 < L)
-    (hLρ : 2 * ρ ≤ L) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u {z | equivRealProdCLM.symm z = q.endCenter ∨
-      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
-    {Jk J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hfl : ∀ z, equivRealProdCLM.symm z = q.endCenter ∨
-        equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jk z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-            (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-            (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {E₀ : ℝ≥0} (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-        (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-        (equivRealProdCLM.symm z) x Complex.I) u z) ≤ E₀)
-    {Ω' : Set (ℝ × ℝ)} (hΩ' : IsOpen Ω')
-    (hΩ'D : Ω' ⊆ equivRealProdCLM.symm ⁻¹' closedBall 0 (2 * Real.exp (2 * π * ρ)))
-    (hJΩ' : ∀ w ∈ Ω', Jk (realChart (q.plumbingMap L) w) = J' w) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u ∘ realChart (q.plumbingMap L)) Ω' ∧
-      (∀ w ∈ Ω', IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J' w ((u ∘ realChart (q.plumbingMap L)) w))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
-          (u ∘ realChart (q.plumbingMap L)) w).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ realChart (q.plumbingMap L))) Ω' ∧
-      ∫ w in Ω', ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ realChart (q.plumbingMap L)) w ≤ E₀ := by
-  -- The disc lies outside the circle `s_∞ = -L/2`, so `ψ_L` carries it into the capped cylinder.
-  have hwL (w : ℝ × ℝ) (hw : w ∈ equivRealProdCLM.symm ⁻¹' closedBall 0
-      (2 * Real.exp (2 * π * ρ))) :
-      inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2 :=
-    endSign_mul_re_endCoord_inf_le (by linarith) hLρ (mem_closedBall_zero_iff.1 hw)
-  have hψP {w : ℝ × ℝ} (hw : w ∈ Ω') :=
-    equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hwL w (hΩ'D hw))
-  have hPo := isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one q
-  have h := integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le hω hq
-    hHb (fun r ↦ (hHbs r).of_le (by norm_num)) hL
-    (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _))
-    hΩ'.measurableSet hΩ'D hwL (hu.of_le (by norm_num)) hE
-  refine ⟨hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn fun _ ↦ hψP,
-    fun w hw ↦ ?_, h⟩
-  -- `u ∘ ψ_L` solves the Floer equation of the plane datum.
-  have h := hfl _ (hψP hw)
-  rw [hJΩ' w hw] at h
-  exact ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) hL (hwL w (hΩ'D hw))
-    ((hu.contMDiffAt (hPo.mem_nhds (hψP hw))).mdifferentiableAt (by norm_num)) h
 
 /-- **The pair-of-pants piece on the whole of `S` at the long-neck end of a capping family, in a
 closed manifold.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `Hb` be
@@ -215,20 +151,8 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_capping_pants
         (thricePuncturedSphereReal \ Z) ∧
       ∀ y ∈ thricePuncturedSphereReal \ Z, Tendsto (fun n ↦ u (σ n) y) atTop (𝓝 (v y)) := by
   have hR2 (k : ℕ) : (L k - 2) / 2 + 2 ≤ L k := by linarith [hL4 k]
-  have hS (R : ℝ) : equivRealProdCLM.symm ⁻¹' truncation R ⊆ thricePuncturedSphereReal :=
-    preimage_truncation_subset_thricePuncturedSphereReal R
   -- The pair of pants is exhausted by the interiors `Uₖ` of the truncations `S_{(Lₖ - 2)/2}`.
-  set U : ℕ → Set (ℝ × ℝ) := fun k ↦ equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2))
-  have hU (k : ℕ) : IsOpen (U k) := isOpen_interior.preimage equivRealProdCLM.symm.continuous
-  have hUT (k : ℕ) : U k ⊆ equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2) :=
-    preimage_mono interior_subset
-  have hUC (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCS : C ⊆ thricePuncturedSphereReal) :
-      ∀ᶠ k in atTop, C ⊆ U k := by
-    obtain ⟨R₀, hR₀⟩ := exists_subset_interior_truncation
-      (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)
-    filter_upwards [hL.eventually_ge_atTop (2 * R₀ + 2)] with k hk
-    exact (image_subset_iff.1 hR₀).trans
-      (preimage_mono (interior_mono (truncation_mono (by linarith))))
+  obtain ⟨hU, hUT, hUS, hUC, -⟩ := exhaustion_interior_truncation hL
   -- On `S_{(Lₖ - 2)/2}` the capping datum is the pair-of-pants datum, with energy at most `E`.
   have hb (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hω
     hq hHb (fun r ↦ (hHbs r).of_le (by norm_num)) (hR2 k)
@@ -239,11 +163,9 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_capping_pants
       isOpen_thricePuncturedSphereReal hJ
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs 1)
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs Complex.I)
-      hJt hJc hB hU (fun k ↦ (hUT k).trans (hS _)) hUC
-      (fun k ↦ (hu k).mono fun z hz ↦ Or.inr (hS _ (hUT k hz)))
-      (fun k z hz ↦ hJΩ k z (hUT k hz) ▸ ω.perturbedMFDeriv_plumbedPerturbation_of_mem_truncation
-        (Ha := Pi.single inf (Hb q)) (Hb := Hb) (q := q) hq (by simp) (hR2 k) (u k)
-        (hUT k hz) ▸ hfl k z (Or.inr (hS _ (hUT k hz))))
+      hJt hJc hB hU hUS hUC (fun k ↦ (hu k).mono fun z hz ↦ Or.inr (hUS k hz))
+      (fun k ↦ isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_subset_truncation hq
+        (hR2 k) (hfl k) (hUT k) fun z hz ↦ hJΩ k z (hUT k hz))
       (fun k ↦ (hb k).1) fun k ↦ (hb k).2
   exact ⟨σ, Z, v, hσ, hZS, hZC, hvc, hlim, hpt⟩
 
@@ -320,24 +242,29 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_capping_plane
     filter_upwards [hrt.eventually_gt_atTop r₀] with k hk w hw
     exact mem_ball_zero_iff.2
       ((mem_closedBall_zero_iff.1 (hr₀ (mem_image_of_mem _ hw))).trans_lt hk)
+  -- The closed disc of radius `rₖ` lies outside the circle `s_∞ = -Lₖ/2`.
+  have hwL (k : ℕ) (w : ℝ × ℝ) (hw : w ∈ equivRealProdCLM.symm ⁻¹' closedBall 0 (r k)) :
+      inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L k / 2 :=
+    endSign_mul_re_endCoord_inf_le (by linarith [hL4 k]) (by linarith [hL4 k])
+      (mem_closedBall_zero_iff.1 hw)
   -- On `U'ₖ` the maps `uₖ ∘ ψ_{Lₖ}` solve the Floer equation of the plane datum, with energy at
   -- most `E` there.
-  have ha (k : ℕ) := floer_comp_plumbingMap_plane hω hq hHb hHbs (hL4 k)
-    (by linarith [hL4 k] : 2 * ((L k - 2) / 2) ≤ L k) (hu k) (hfl k) (hE k) (hU' k)
-    (preimage_mono ball_subset_closedBall)
+  have hf (k : ℕ) := contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf hq
+    hHb hHbs (hL4 k) (hu k) (hfl k) (fun w hw ↦ hwL k w (preimage_mono ball_subset_closedBall hw))
     fun w hw ↦ hJΩ' k w (mem_closedBall_zero_iff.1 (ball_subset_closedBall hw))
-  -- The plane datum is smooth on the whole plane, including the pole.
-  have hK (v : ℂ) : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-      (uncurry fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x v) :=
-    contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs q) v
+  have ha (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le
+    hω hq hHb (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k)
+    (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _))
+    (hU' k).measurableSet (preimage_mono ball_subset_closedBall) (hwL k)
+    ((hu k).of_le (by norm_num)) (hE k)
   obtain ⟨σ, Z', v', hσ, -, hZC', -, -, hvc', hlim', hpt'⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj isOpen_univ hJ'
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ (hK 1).contMDiffAt)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦
-        (hK Complex.I).contMDiffAt)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negativePlanePerturbation (hHb q) (hHbs q) 1)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_negativePlanePerturbation (hHb q) (hHbs q)
+        Complex.I)
       (fun w _ x ↦ hJ't w x) (fun C hC _ ↦ hJ'c C hC) (fun C hC _ ↦ hB' C hC) hU'
-      (fun _ ↦ subset_univ _) (fun C hC _ ↦ hU'C C hC) (fun k ↦ (ha k).1)
-      (fun k ↦ (ha k).2.1) (fun k ↦ (ha k).2.2.1) fun k ↦ (ha k).2.2.2
+      (fun _ ↦ subset_univ _) (fun C hC _ ↦ hU'C C hC) (fun k ↦ (hf k).1)
+      (fun k ↦ (hf k).2) (fun k ↦ (ha k).1) fun k ↦ (ha k).2
   rw [← compl_eq_univ_sdiff] at hvc' hlim'
   exact ⟨σ, Z', v', hσ, fun C hC ↦ hZC' C hC (subset_univ C), hvc', hlim',
     fun y hy ↦ hpt' y ⟨mem_univ y, hy⟩⟩
