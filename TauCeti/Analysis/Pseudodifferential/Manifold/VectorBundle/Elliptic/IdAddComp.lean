@@ -15,13 +15,13 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, `E`, `F` smooth complex vector bundles with Hermitian fibres, `P : Γ(E) → Γ(F)` a classical
 pseudodifferential operator of order `m`, and `P' : Γ(F) → Γ(E)` a formal adjoint of `P` for `μ`
-and the Hermitian metrics. When `2 m` is a natural number, `1 + P' P` is a formally self-adjoint
-classical pseudodifferential operator of order `2 m`
-(`TauCeti.id_add_comp_mem_sectionClassicalPseudodifferentialOperators`,
-`TauCeti.forall_integral_inner_id_add_comp_eq`), elliptic when `P` and `P'` are and `2 m` is
-positive (`TauCeti.IsSectionClassicalElliptic.id_add_comp`). If the Hermitian metrics are smooth,
-the formal adjoint `P'` is itself classical, and elliptic exactly when `P` is, so these conditions
-reduce to conditions on `P`
+and the Hermitian metrics. Then `1 + P' P` is formally self-adjoint
+(`TauCeti.forall_integral_inner_id_add_comp_eq`). When `P'` is also classical of order `m` and
+`2 m` is a natural number, `1 + P' P` is a classical pseudodifferential operator of order `2 m`
+(`TauCeti.id_add_comp_mem_sectionClassicalPseudodifferentialOperators`), elliptic when `P` and `P'`
+are and `2 m` is positive (`TauCeti.IsSectionClassicalElliptic.id_add_comp`). If the Hermitian
+metrics are smooth, the formal adjoint `P'` is itself classical, and elliptic exactly when `P` is,
+so these conditions on `P'` reduce to conditions on `P`
 (`id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
 `IsSectionClassicalElliptic.id_add_comp_of_forall_integral_inner_eq`, in the namespace `TauCeti`).
 
