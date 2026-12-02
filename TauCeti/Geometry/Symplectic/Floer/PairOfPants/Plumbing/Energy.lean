@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The energy identity on the plumbed four-punctured sphere
@@ -99,7 +100,15 @@ the null circle `s_q = L/2`
 the curvature is integrable over `Σ_R`
 (`TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_plumbedTruncation`), and it vanishes on
 the rest of the four-punctured sphere for `R ≥ 2` (`SmoothTwoForm`'s
-`hamiltonianCurvature_plumbedPerturbation_eq_zero_of_notMem_plumbedTruncation`). The energy identity
+`hamiltonianCurvature_plumbedPerturbation_eq_zero_of_notMem_plumbedTruncation`).
+
+For `2R < L` the truncation `S_R` of the receiving pair of pants and the image under `ψ` of the
+truncation `S_R` of the inserted one are disjoint, so a map of Floer energy at most `E` has, over a
+window of the first and the image of a window of the second, energies for the two pairs of pants
+which together are at most `E`
+(`setIntegral_floerEnergyDensity_add_setIntegral_comp_realChart_plumbingMap_le`, in the namespace
+`TauCeti.SmoothTwoForm`).
+This is the energy bookkeeping of the two pieces as the neck stretches. The energy identity
 over the whole four-punctured sphere, the limit `R → ∞`, is in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Asymptotic`.
 
@@ -286,6 +295,57 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_inserted (ω : SmoothTwo
       (mem_thricePuncturedSphereReal_iff.1 (hB w hw).1) (by linarith [(hB w hw).2])
       ((hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds (hP hw))).mdifferentiableAt
         one_ne_zero)]
+
+/-- **The two pieces together carry at most the energy.** For period-one `C¹` Hamiltonians with
+`Hb q = Ha ∞`, neck length `L > 4` with `2R < L`, and `u` of class `C¹` on the plumbed
+four-punctured sphere with Floer energy at most `E` for the plumbed perturbation, let `Ω` and `Ω'`
+be measurable subsets of the truncation `S_R`. Then the energy of `u` over `Ω` for the perturbation
+of the receiving pair of pants and the energy of `u ∘ ψ_L` over `Ω'` for that of the inserted one
+are together at most `E`: the windows `Ω` and `ψ_L(Ω')` of the four-punctured sphere are disjoint
+(`TauCeti.ThricePuncturedSphere.Puncture.disjoint_truncation_image_plumbingMap`), and on them the
+two energies are those of `u` for the plumbed perturbation. -/
+theorem setIntegral_floerEnergyDensity_add_setIntegral_comp_realChart_plumbingMap_le
+    (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
+    (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha r)))
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r)))
+    (hab : Hb q = Ha inf) (hL : 4 < L) {R : ℝ} (hRL : 2 * R < L) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) {E : NNReal}
+    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u z) ≤ E) {Ω Ω' : Set (ℝ × ℝ)} (hΩ : MeasurableSet Ω)
+    (hΩT : Ω ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) (hΩ' : MeasurableSet Ω')
+    (hΩ'T : Ω' ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation R) :
+    (∫ z in Ω, ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z) +
+      ∫ w in Ω', ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (u ∘ realChart (q.plumbingMap L)) w ≤ E := by
+  -- On `Ω` the energy density is that of the plumbed perturbation, and the energy of `u ∘ ψ_L`
+  -- over `Ω'` is the energy of `u` over `ψ_L(Ω')`.
+  rw [setIntegral_congr_fun hΩ fun z hz ↦ (floerEnergyDensity_plumbedPerturbation_receiving ω hq
+      hab hL u (by linarith [(mem_truncation.1 (hΩT hz)).2.2 q])).symm,
+    ← integral_floerEnergyDensity_plumbedPerturbation_inserted ω hq hHa hHb hHas hHbs hab hL hu hΩ'
+      fun w hw ↦ ⟨preimage_truncation_subset_thricePuncturedSphereReal R (hΩ'T hw), by
+        linarith [(mem_truncation.1 (hΩ'T hw)).2.2 inf]⟩]
+  -- The two windows are disjoint, since `S_R` and `ψ_L(S_R)` are.
+  have hd : Disjoint Ω (realChart (q.plumbingMap L) '' Ω') := by
+    refine Set.disjoint_left.2 fun z hz ⟨w, hw, hwz⟩ ↦
+      Set.disjoint_left.1 (disjoint_truncation_image_plumbingMap hq (L := L) (R' := R)
+        (by linarith)) (hΩT hz) ⟨_, hΩ'T hw, ?_⟩
+    rw [← hwz, TauCeti.Complex.equivRealProdCLM_symm_realChart]
+  have hm : MeasurableSet (realChart (q.plumbingMap L) '' Ω') :=
+    hΩ'.image_of_continuousOn_injOn
+      (contDiff_realChart_plumbingMap q L (n := 0)).continuous.continuousOn
+      (realChart_injective (q.plumbingMap_injective L)).injOn
+  -- Two set integrals over disjoint sets add up to at most the bound `E` on the positive part.
+  exact MeasureTheory.setIntegral_add_setIntegral_le_of_lintegral_ofReal_le hE hm hd
 
 /-- Along a map continuous on the plumbed four-punctured sphere, the curvature of the plumbed
 perturbation is integrable over a truncation of the receiving pair of pants at nonnegative heights
