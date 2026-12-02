@@ -169,6 +169,16 @@ theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
       f :=
   funext fun x ↦ indexExtend_apply_of_eq (R := R) f x.property
 
+/-- A sum over all generators of terms that vanish where the family vanishes only sees the
+generators of index `p` when the family is extended by zero from them. -/
+theorem sum_indexExtend [Fintype P] {N : Type*} [AddCommMonoid N] (F : P → M → N)
+    (hF : ∀ x, F x 0 = 0) (f : {x : P // ind x = p} → M) :
+    ∑ x, F x (indexExtend R M ind p f x) = ∑ x : {x : P // ind x = p}, F x (f x) := by
+  rw [← Fintype.sum_subtype_add_sum_subtype (fun x ↦ ind x = p),
+    Fintype.sum_eq_zero (fun x : {x : P // ¬ind x = p} ↦ _)
+      fun x ↦ by rw [indexExtend_apply_of_ne f x.property, hF], add_zero]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [indexExtend_apply_of_eq f x.property]
+
 /-- A family extended by zero from the generators of index `p` lies in the `p`-th piece of the
 index filtration. -/
 theorem indexExtend_mem_twistedIndexFiltration (f : {x : P // ind x = p} → M) :

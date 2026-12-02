@@ -243,14 +243,8 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_indexCohomologyD (q : ℤ)
     rw [indexExtend_apply_of_eq (x := y) _ hy, Representation.Equiv.coe_symm,
       TwistingCocycle.symm_indexCohomologyD_apply, Pi.smul_apply,
       twistedDifferential_trivialGrading_apply, LinearMap.zero_apply, zero_add,
-      ← Fintype.sum_subtype_add_sum_subtype
-        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = q + 1),
-      Fintype.sum_eq_zero (fun p : {p : criticalPoints 𝓘(ℝ, E) f //
-          ¬(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = q + 1} ↦ _)
-        fun p ↦ by rw [indexExtend_apply_of_ne (x := p.val) _ p.property, smul_zero],
-      add_zero]
-    refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
-    rw [indexExtend_apply_of_eq (x := x.val) _ x.property, op_smul_eq_classicalAction]
+      sum_indexExtend (fun p v ↦ _ • v) fun _ ↦ smul_zero _]
+    simp only [op_smul_eq_classicalAction]
   · -- The twisted differential of `g` has degree `-q`, so it vanishes off the index `q`.
     rcases (mem_trivialGrading_iff R _).1 (mem_twistedTotalGrading_iff.1
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedDifferential_mem_twistedTotalGrading 0
