@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
+public import TauCeti.AlgebraicTopology.PathComponent
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.EilenbergMacLane
 
@@ -37,6 +38,14 @@ these statements on examples.
   aspherical. `Ω²S³` is path connected, but `π₃(S³) ≅ ℤ` is annihilated by no power of `2`, so
   by the third case of Proposition 5.11 for `d = 2` some class in the kernel of the inclusion of
   path spaces is not killed by `2`.
+* **The third case needs `π₂(Q) = 0` in the source's proof.** On `S²` the contractible loops
+  `Ω₀S²` have fundamental group `π₂(S²) ≅ ℤ`, so they are not simply connected, and Serre's
+  Hurewicz theorem modulo a class of groups, which the source applies to `Ω₀Q`, does not apply.
+  On `S²` the first case holds instead: a copy of `ℤ` in degree zero.
+* **The third case asks for a group annihilated by no power of `d`.** For `d = 2` the group `ℤ/4`
+  is not `2`-torsion, but `2²` kills it. So if every higher homotopy group of `Q` is `ℤ/4` or
+  trivial, the third alternative of `TauCeti.HomotopyGroupsDetectDegree` fails for `d = 2`, although
+  such a `Q` satisfies the weaker reading "some `π_ℓ(Q)`, `ℓ ≥ 3`, is not `d`-torsion".
 * **Path-connectedness is needed in Lemma 3.41.** For the two-point space `Bool`, every path is
   constant, so `Ω²Bool` is a point and has the homology of a point, and the inclusion of path
   spaces is injective on homology. But `Bool` is not path connected, hence not aspherical. So
@@ -129,6 +138,23 @@ example : ¬PathConnectedSpace (Ω (Ω (sphere (0 : EuclideanSpace ℝ (Fin 3)) 
   rw [pathConnectedSpace_doubleLoopSpace_iff]
   exact ⟨not_subsingleton _, fun h ↦ not_subsingleton _ (h.subsingleton_homotopyGroup 0)⟩
 
+/-- **The contractible loops of `S²` have fundamental group `ℤ`**: `π₁(Ω₀S²) ≅ π₂(S²) ≅ ℤ`, through
+the inclusion of the path component `Ω₀S²` of the constant loop into `ΩS²`. -/
+example : Nonempty (FundamentalGroup (pathComponent (Path.refl x)) (pathComponentSelf _) ≃*
+    Multiplicative ℤ) :=
+  ⟨(FundamentalGroup.pathComponentMulEquiv _ _).trans <|
+    HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv.trans <| AddEquiv.toMultiplicativeRight
+      (homotopyGroupSphereAddEquivOfFinrankEq (n := 0) finrank_euclideanSpace_fin x)⟩
+
+/-- **The contractible loops of `S²` are not simply connected**, since `π₂(S²)` is nontrivial. So
+the third case of Proposition 5.11, whose proof applies Serre's Hurewicz theorem modulo a class to
+`Ω₀Q`, cannot run its argument on `S²`. -/
+example : ¬SimplyConnectedSpace (pathComponent (Path.refl x)) := by
+  have := nontrivial_homotopyGroup_sphere (n := 0) finrank_euclideanSpace_fin x
+  rw [simplyConnectedSpace_pathComponent_iff,
+    HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv.toEquiv.subsingleton_congr]
+  exact not_subsingleton _
+
 end TwoSphere
 
 /-! ### The three-sphere: the third case of Proposition 5.11 -/
@@ -159,6 +185,28 @@ example : ∃ i, ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (M
   exact hd.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
 
 end ThreeSphere
+
+/-! ### `ℤ/4`: annihilated by a power of `2`, but not by `2` -/
+
+/-- **`ℤ/4` is not `2`-torsion, but it is annihilated by `2²`.** So it lies in the class of groups
+annihilated by some power of `2`. -/
+example : ¬Module.IsTorsionBy ℤ (ZMod 4) 2 ∧
+    AddCommGrpCat.isKilledBySomePower 2 (AddCommGrpCat.of (ZMod 4)) := by
+  refine ⟨fun h ↦ absurd (h (x := 1)) (by decide),
+    (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).2 ⟨2, fun a ↦ ?_⟩⟩
+  fin_cases a <;> decide
+
+/-- **Higher homotopy groups of exponent dividing `4` fail the third alternative for `d = 2`.** If
+every element of every `π_{ℓ+3}(Q, x)` satisfies `a⁴ = 1`, as when each of these groups is `ℤ/4`
+or trivial, then the power `2²` kills them all, so the third alternative of
+`TauCeti.HomotopyGroupsDetectDegree Q x 2` fails, although `ℤ/4` is not `2`-torsion. -/
+example {Q : Type} [TopologicalSpace Q] (x : Q) (h : ∀ ℓ, ∀ a : π_ (ℓ + 3) Q x, a ^ 4 = 1) :
+    ¬∃ ℓ : ℕ, ∀ m : ℕ, 1 ≤ m → ∃ a : π_ (ℓ + 3) Q x, a ^ ((2 : ℤ) ^ m) ≠ 1 := fun ⟨ℓ, hℓ⟩ ↦
+  not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower
+    ((AddCommGrpCat.prop_isKilledBySomePower_iff _ _).2
+      ⟨2, fun (a : Additive (π_ (ℓ + 3) Q x)) ↦ by
+        rw [← ofMul_toMul a, ← ofMul_zpow]
+        simp [h]⟩) dvd_rfl hℓ
 
 /-! ### Two points: path-connectedness is needed -/
 
