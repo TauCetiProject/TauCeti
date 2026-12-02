@@ -75,6 +75,8 @@ be continuous up to the boundary, with its boundary datum.
   Lipschitz constant used to construct it.
 * `TauCeti.W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace`: the trace is the sum of the
   local chart traces of any chart cover with cutoffs summing to one on the frontier.
+* `TauCeti.W1p.norm_frontierTrace_le_of_norm_lipschitzChartTrace_le`: the trace estimate from
+  local chart estimates.
 * `TauCeti.W1p.norm_frontierTrace_le` and `TauCeti.W1p.opNorm_frontierTrace_le`: the trace
   estimate with explicit constants in the chart data and `p`, and its `H¹` form
   `TauCeti.W1p.norm_frontierTrace_two_le`, `TauCeti.W1p.opNorm_frontierTrace_two_le`.
@@ -182,14 +184,14 @@ theorem W1p.norm_lipschitzChartFrontierTrace_le (hp : p ≠ (∞ : ℝ≥0∞))
         ‖W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u‖ := by
   have hc : ((((L + 1 : ℝ≥0) : ℝ≥0∞) ^ finrank ℝ E).toReal) ^ (1 / p).toReal =
       (1 + (L : ℝ)) ^ ((finrank ℝ E : ℝ) / p.toReal) := by
-    rw [ENNReal.toReal_pow, ENNReal.coe_toReal, NNReal.coe_add, NNReal.coe_one, add_comm,
-      one_div, ENNReal.toReal_inv, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity),
-      div_eq_mul_inv]
+    simp only [ENNReal.toReal_pow, ENNReal.coe_toReal, one_div, ENNReal.toReal_inv]
+    push_cast
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    ring_nf
   -- Extension by zero and the transport along the tangential coordinate are isometries.
-  rw [W1p.lipschitzChartFrontierTrace, ContinuousLinearMap.comp_apply,
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.norm_map,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.norm_map, ← hc]
+  simp only [W1p.lipschitzChartFrontierTrace, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.norm_map]
+  rw [← hc]
   exact ContinuousLinearMap.le_of_opNorm_le _ (Lp.norm_LpToLpOfMeasureLeSMul_le _ _) _
 
 /-- **A local chart trace on the frontier of a function continuous up to the boundary.** If
@@ -356,6 +358,32 @@ theorem W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace (hp : p ≠ (∞ : 
     W1p.sum_lipschitzChartFrontierTrace_ae_eq_of_continuousOn hp h hψ hM hψM hgM hs hsum
       φ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ)).symm
 
+/-- **The trace estimate from local chart estimates.** For a chart cover as in
+`TauCeti.W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace`, if each local chart trace of
+`u` is bounded by `Cᵢ ‖u‖`, then `‖Tu‖_{Lᵖ(∂Ω)} ≤ (∑ᵢ (1 + Lᵢ) ^ (dim E / p) Cᵢ) ‖u‖`. -/
+theorem W1p.norm_frontierTrace_le_of_norm_lipschitzChartTrace_le (hp : p ≠ (∞ : ℝ≥0∞))
+    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
+    (h : ∀ i, (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith (L' i) (e' i) (φ' i) (a' i)
+      (b' i))
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ' i)) (hM : ∀ i, 0 ≤ M' i)
+    (hψM : ∀ i, ∀ x ∈ Ω, |ψ' i x| ≤ M' i) (hgM : ∀ i, ∀ x ∈ Ω, ‖∇ (ψ' i) x‖ ≤ M' i)
+    (hs : ∀ i, tsupport (ψ' i) ⊆ e' i ⁻¹' normalCylinder (a' i) (b' i))
+    (hsum : ∀ x ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))), ∑ i, ψ' i x = 1)
+    (u : W1p volume Ω p) {C : ι → ℝ}
+    (hC : ∀ i, ‖W1p.lipschitzChartTrace hp (h i) (ψ' i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u‖ ≤
+      C i * ‖u‖) :
+    ‖W1p.frontierTrace hp hΩ hb u‖ ≤
+      (∑ i, (1 + (L' i : ℝ)) ^ ((finrank ℝ E : ℝ) / p.toReal) * C i) * ‖u‖ := by
+  rw [W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace hp hΩ hb h hψ hM hψM hgM hs hsum,
+    sum_apply, Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  refine (W1p.norm_lipschitzChartFrontierTrace_le hp (h i) (hψ i) (hM i) (hψM i) (hgM i) (hs i)
+    u).trans ?_
+  rw [mul_assoc]
+  gcongr
+  exact hC i
+
 /-- **The trace estimate with explicit chart constants.** For `1 ≤ p < ∞`, let finitely many
 Lipschitz boundary charts, with Lipschitz constants `Lᵢ`, carry smooth cutoffs `ψᵢ` supported in
 their cylinders, bounded together with their gradients by `Mᵢ` on `Ω`, and summing to one on the
@@ -375,19 +403,13 @@ theorem W1p.norm_frontierTrace_le (hp : p ≠ (∞ : ℝ≥0∞))
     ‖W1p.frontierTrace hp hΩ hb u‖ ≤
       (∑ i, 2 * M' i * p.toReal ^ p.toReal⁻¹ *
         (1 + (L' i : ℝ)) ^ (1 + (finrank ℝ E : ℝ) / p.toReal)) * ‖u‖ := by
-  rw [W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace hp hΩ hb h hψ hM hψM hgM hs hsum,
-    sum_apply, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  calc
-    _ ≤ (1 + (L' i : ℝ)) ^ ((finrank ℝ E : ℝ) / p.toReal) *
-        (2 * M' i * p.toReal ^ p.toReal⁻¹ * (1 + L' i) * ‖u‖) := by
-      refine (W1p.norm_lipschitzChartFrontierTrace_le hp (h i) (hψ i) (hM i) (hψM i) (hgM i)
-        (hs i) u).trans ?_
-      gcongr
-      exact W1p.norm_lipschitzChartTrace_le hp (h i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u
-    _ = _ := by
-      rw [Real.rpow_add (by positivity), Real.rpow_one]
-      ring
+  refine (W1p.norm_frontierTrace_le_of_norm_lipschitzChartTrace_le hp hΩ hb h hψ hM hψM hgM hs
+    hsum u fun i => W1p.norm_lipschitzChartTrace_le hp (h i) (hψ i) (hM i) (hψM i) (hgM i) (hs i)
+      u).trans_eq ?_
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Real.rpow_add (by positivity), Real.rpow_one]
+  ring
 
 /-- For `1 ≤ p < ∞`, the trace has operator norm at most
 `∑ᵢ 2 Mᵢ p ^ (1 / p) (1 + Lᵢ) ^ (1 + dim E / p)` for every chart cover as in
@@ -423,19 +445,13 @@ theorem W1p.norm_frontierTrace_two_le
     (u : W1p volume Ω 2) :
     ‖W1p.frontierTrace ENNReal.ofNat_ne_top hΩ hb u‖ ≤
       (∑ i, 2 * M' i * (1 + (L' i : ℝ)) ^ (1 + (finrank ℝ E : ℝ) / 2)) * ‖u‖ := by
-  rw [W1p.frontierTrace_eq_sum_lipschitzChartFrontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb h
-    hψ hM hψM hgM hs hsum, sum_apply, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  calc
-    _ ≤ (1 + (L' i : ℝ)) ^ ((finrank ℝ E : ℝ) / 2) * (2 * M' i * (1 + L' i) * ‖u‖) := by
-      refine (W1p.norm_lipschitzChartFrontierTrace_le ENNReal.ofNat_ne_top (h i) (hψ i) (hM i)
-        (hψM i) (hgM i) (hs i) u).trans ?_
-      rw [ENNReal.toReal_ofNat]
-      gcongr
-      exact W1p.norm_lipschitzChartTrace_two_le (h i) (hψ i) (hM i) (hψM i) (hgM i) (hs i) u
-    _ = _ := by
-      rw [Real.rpow_add (by positivity), Real.rpow_one]
-      ring
+  refine (W1p.norm_frontierTrace_le_of_norm_lipschitzChartTrace_le ENNReal.ofNat_ne_top hΩ hb h
+    hψ hM hψM hgM hs hsum u fun i => W1p.norm_lipschitzChartTrace_two_le (h i) (hψ i) (hM i)
+      (hψM i) (hgM i) (hs i) u).trans_eq ?_
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [ENNReal.toReal_ofNat, Real.rpow_add (by positivity), Real.rpow_one]
+  ring
 
 /-- The `H¹` trace has operator norm at most `∑ᵢ 2 Mᵢ (1 + Lᵢ) ^ (1 + dim E / 2)` for every chart
 cover as in `TauCeti.W1p.norm_frontierTrace_le`. -/
