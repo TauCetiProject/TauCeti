@@ -129,17 +129,16 @@ private def repUnit (hm : π.Monic) (hd : π.natDegree = d + 1)
     (x : (F[X] ⧸ Ideal.span {π})ˣ) : (RatFunc F)ˣ :=
   haveI : Nontrivial (F[X] ⧸ Ideal.span {π}) :=
     AdjoinRoot.nontrivial π (natDegree_pos_iff_degree_pos.1 (by omega)).ne'
-  Units.mk0 (algebraMap F[X] (RatFunc F) (rep hm x))
-    (RatFunc.algebraMap_ne_zero fun h ↦ x.ne_zero (by rw [← mk_rep hm x, h, map_zero]))
+  RatFunc.polyUnit (rep hm x) fun h ↦ x.ne_zero (by rw [← mk_rep hm x, h, map_zero])
 
 private theorem coe_repUnit (hm : π.Monic) (hd : π.natDegree = d + 1)
     (x : (F[X] ⧸ Ideal.span {π})ˣ) :
     (repUnit hm hd x : RatFunc F) = algebraMap F[X] (RatFunc F) (rep hm x) :=
-  (rfl)
+  RatFunc.coe_polyUnit _ _
 
 private theorem repUnit_mem (hm : π.Monic) (hd : π.natDegree = d + 1)
     (x : (F[X] ⧸ Ideal.span {π})ˣ) : repUnit hm hd x ∈ degreeLEUnits F d :=
-  mem_degreeLEUnits.2 ⟨_, natDegree_rep_le hm hd x, rfl⟩
+  polyUnit_mem_degreeLEUnits _ (natDegree_rep_le hm hd x)
 
 /-! ### The key computation -/
 
@@ -173,15 +172,14 @@ private theorem ofUnit_div_mul_ofUnit_mem (hm : π.Monic) (hd : π.natDegree = d
     have h3 := natDegree_mul_le (p := a) (q := b)
     rw [hf] at h2
     omega
-  set fU : (RatFunc F)ˣ := Units.mk0 (algebraMap F[X] (RatFunc F) f)
-    (RatFunc.algebraMap_ne_zero hf0)
+  set fU : (RatFunc F)ˣ := RatFunc.polyUnit f hf0
   have hsum : ((C / (A * B) : (RatFunc F)ˣ) : RatFunc F) + ((t * fU / (A * B) : (RatFunc F)ˣ)) =
       1 := by
     have hAB : (A : RatFunc F) * B ≠ 0 := mul_ne_zero A.ne_zero B.ne_zero
     have hsum : algebraMap F[X] (RatFunc F) c + algebraMap F[X] (RatFunc F) π *
         algebraMap F[X] (RatFunc F) f = algebraMap F[X] (RatFunc F) a * algebraMap F[X] _ b := by
       rw [← map_mul, ← map_add, ← map_mul, ← hf, add_sub_cancel]
-    simp only [Units.val_div_eq_div_val, Units.val_mul, fU, Units.val_mk0, ← hA, ← hB, ← hC,
+    simp only [Units.val_div_eq_div_val, Units.val_mul, fU, RatFunc.coe_polyUnit, ← hA, ← hB, ← hC,
       ← ht] at hAB ⊢
     rw [← add_div, hsum, div_self hAB]
   have key := ofUnit_mul_ofUnit_of_add_eq_one hsum
@@ -197,7 +195,7 @@ private theorem ofUnit_div_mul_ofUnit_mem (hm : π.Monic) (hd : π.natDegree = d
     exact sub_mem (ofUnit_mem_U (mem_degreeLEUnits.2 ⟨c, hc, hC⟩)) hAB
   rw [key]
   exact neg_mem (Submodule.mul_mem_mul hmem
-    (sub_mem (ofUnit_mem_U (mem_degreeLEUnits.2 ⟨f, hfd, rfl⟩)) hAB))
+    (sub_mem (ofUnit_mem_U (polyUnit_mem_degreeLEUnits hf0 hfd)) hAB))
 
 /-- A symbol `{l₁, e, l₂, t}` whose entries in `l₁` and `l₂` are polynomials of degree at most `d`
 lies in `L_d` as soon as `{e, t}` does: move `t` next to `e` by graded commutativity. -/
@@ -279,9 +277,9 @@ private theorem sectionFun_mul (hm : π.Monic) (hd : π.natDegree = d + 1) {n : 
   rw [← hlen]
   refine symbol_append_cons_append_mem (fun u hu ↦ hH u (List.mem_of_mem_take hu))
     (fun u hu ↦ hH u (List.mem_of_mem_drop hu)) ?_
-  refine ofUnit_div_mul_ofUnit_mem hm hd (a := rep hm (a : F[X] ⧸ Ideal.span {π}))
-    (b := rep hm (b : F[X] ⧸ Ideal.span {π})) (c := rep hm (a * b : F[X] ⧸ Ideal.span {π}))
-    rfl rfl rfl (natDegree_rep_le hm hd _) (natDegree_rep_le hm hd _) (natDegree_rep_le hm hd _)
+  refine ofUnit_div_mul_ofUnit_mem hm hd (coe_repUnit hm hd a).symm (coe_repUnit hm hd b).symm
+    (coe_repUnit hm hd (a * b)).symm
+    (natDegree_rep_le hm hd _) (natDegree_rep_le hm hd _) (natDegree_rep_le hm hd _)
     (RatFunc.coe_polyUnit π hm.ne_zero).symm ?_
   rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
   simp [mk_rep]
@@ -391,7 +389,8 @@ theorem polynomialFiltrationResidue_comp_polynomialFiltrationSection (hm : π.Mo
   refine degree_linearMap_ext fun g ↦ Subtype.ext ?_
   rw [LinearMap.comp_apply, polynomialFiltrationSection_symbol_repUnit,
     coe_polynomialFiltrationResidue_mk, ratFuncResidue_symbol_ofFn_append hi g
-      (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π})) (fun i ↦ mk_rep hm _) _ (fun i ↦ rfl) _
+      (fun i ↦ rep hm (g i : F[X] ⧸ Ideal.span {π})) (fun i ↦ mk_rep hm _) _
+      (fun i ↦ (coe_repUnit hm hd _).symm) _
       (RatFunc.coe_polyUnit π hm.ne_zero).symm,
     LinearMap.id_apply]
 
