@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 /-!
 # Lagrangian graphs in a cotangent space
 
-The graph of a linear map from a vector space to its dual is Lagrangian for the canonical
-cotangent symplectic form precisely when the induced bilinear pairing is symmetric. The same
+The graph of a linear map from a vector space to its dual is Lagrangian, and also isotropic, for
+the canonical cotangent symplectic form precisely when the induced bilinear pairing is symmetric
+(`TauCeti.isLagrangian_cotangent_graph_iff`, `TauCeti.isIsotropic_cotangent_graph_iff`). The same
 criterion holds for the continuous dual of a normed space. In particular, the graph of the
 Hessian of a twice continuously differentiable real function is Lagrangian. The derivative of
 the differential graph has this Hessian graph as its range, and the Liouville form pulls back
@@ -44,6 +45,19 @@ theorem isLagrangian_cotangent_graph_iff :
       ∀ v w, A v w = A w v := by
   exact SymplecticForm.isLagrangian_graph_iff_of_pairing cotangentSymplecticForm
     (fun a v ↦ a v) (by simp) A
+
+/-- A graph in the algebraic cotangent space is isotropic exactly when its defining map gives a
+symmetric bilinear pairing. No finite-dimensionality hypothesis is needed. -/
+theorem isIsotropic_cotangent_graph_iff :
+    (cotangentSymplecticForm (V := V)).IsIsotropic A.graph ↔ ∀ v w, A v w = A w v := by
+  rw [SymplecticForm.isIsotropic_iff]
+  refine ⟨fun h v w ↦ ?_, fun h x hx y hy ↦ ?_⟩
+  · have hvw := h (v, A v) (by simp [LinearMap.mem_graph_iff]) (w, A w)
+      (by simp [LinearMap.mem_graph_iff])
+    rw [cotangentSymplecticForm_apply] at hvw
+    exact (sub_eq_zero.1 hvw).symm
+  · rw [LinearMap.mem_graph_iff] at hx hy
+    rw [cotangentSymplecticForm_apply, hx, hy, h, sub_self]
 
 end AlgebraicDual
 
