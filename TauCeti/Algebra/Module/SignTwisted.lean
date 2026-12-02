@@ -713,9 +713,9 @@ private theorem natCast_finrank_signTwisted_comp_inf_eq_finsum (n : ℕ) :
     exact left_ne_zero_of_mul (this ▸ hn0)
   -- The factorization `f = M.subtype ∘ f'`.
   set f' : G' →+ M := f.codRestrict M fun x ↦ hRM ⟨x, rfl⟩
-  have hjf : (j.domRestrict M).comp f' = j.comp f := AddMonoidHom.ext fun _ ↦ rfl
+  have hjf : (j.domRestrict M).comp f' = j.comp f := AddMonoidHom.domRestrict_comp_codRestrict ..
   have hχf : ∀ χ : G →+ ZMod 2, (χ.domRestrict M).comp f' = χ.comp f :=
-    fun _ ↦ AddMonoidHom.ext fun _ ↦ rfl
+    fun _ ↦ AddMonoidHom.domRestrict_comp_codRestrict ..
   have hrange : f'.range.index = f.range.relIndex M := by
     refine congrArg AddSubgroup.index (AddSubgroup.ext fun g ↦ ?_)
     simp [f', AddSubgroup.mem_addSubgroupOf, Subtype.ext_iff]
@@ -743,7 +743,7 @@ private theorem natCast_finrank_signTwisted_comp_inf_eq_finsum (n : ℕ) :
   · intro ψ _
     have : M.subtype.range.FiniteIndex := by rwa [AddSubgroup.range_subtype]
     exact (AddMonoidHom.finite_setOf_comp_eq M.subtype ψ).subset
-      fun χ (hχ : χ.domRestrict M = ψ) ↦ AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hχ x
+      fun χ (hχ : χ.domRestrict M = ψ) ↦ (χ.domRestrict_eq_comp_subtype M).symm.trans hχ
 
 /-- **Twisted maps on a finite cover.** Let `f : G' →+ G` have image of finite index, such as the
 inclusion of the lattice of a finite cover of a torus, and let `S` be a submodule of `A → E`
@@ -779,13 +779,9 @@ theorem finrank_signTwisted_domRestrict_inf_modEq_finsum
       ∑ᶠ χ ∈ {χ : G →+ ZMod 2 | χ.domRestrict H = φ},
         finrank K ↥(signTwisted K j χ ⊓ S) [MOD 2] := by
   have : H.subtype.range.FiniteIndex := by rwa [AddSubgroup.range_subtype]
-  -- Restricting to `H` is composing with `H.subtype`.
-  have hj : j.domRestrict H = j.comp H.subtype := AddMonoidHom.ext fun _ ↦ rfl
-  have hχ : ∀ χ : G →+ ZMod 2, χ.domRestrict H = χ.comp H.subtype :=
-    fun _ ↦ AddMonoidHom.ext fun _ ↦ rfl
-  have : FiniteDimensional K ↥(signTwisted K (j.comp H.subtype) φ ⊓ S) := hj ▸ inferInstance
-  rw [hj]
-  simp_rw [hχ]
+  have : FiniteDimensional K ↥(signTwisted K (j.comp H.subtype) φ ⊓ S) := by
+    rwa [← AddMonoidHom.domRestrict_eq_comp_subtype]
+  simp_rw [AddMonoidHom.domRestrict_eq_comp_subtype]
   exact finrank_signTwisted_comp_inf_modEq_finsum hS H.subtype φ
 
 end FiniteIndex

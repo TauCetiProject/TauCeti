@@ -54,6 +54,8 @@ factors through a double cover.
 
 ## Main results
 
+* `MonoidHom.domRestrict_eq_comp_subtype`, `MonoidHom.domRestrict_comp_codRestrict`: restriction
+  to a subgroup is composition with its inclusion, and undoes a corestriction.
 * `MonoidHom.domRestrictHom_bijective_of_bijective_pow`,
   `AddMonoidHom.domRestrictHom_bijective_of_bijective_nsmul`: restriction to `H` is bijective
   when raising to the power `[G : H]` is bijective on the target.
@@ -79,6 +81,21 @@ factors through a double cover.
 public section
 
 namespace MonoidHom
+
+/-- Restricting a homomorphism to a subgroup `H` is composing it with the inclusion of `H`. -/
+@[to_additive /-- Restricting a homomorphism to an additive subgroup `H` is composing it with the
+inclusion of `H`. -/]
+theorem domRestrict_eq_comp_subtype {G N : Type*} [Group G] [MulOneClass N] (f : G →* N)
+    (H : Subgroup G) : f.domRestrict H = f.comp H.subtype :=
+  rfl
+
+/-- Restricting `g` to `s` after corestricting `f` to `s` gives back the composite `g ∘ f`. -/
+@[to_additive /-- Restricting `g` to `s` after corestricting `f` to `s` gives back the composite
+`g ∘ f`. -/]
+theorem domRestrict_comp_codRestrict {M N P S : Type*} [MulOneClass M] [MulOneClass N]
+    [MulOneClass P] [SetLike S N] [SubmonoidClass S N] (g : N →* P) (f : M →* N) (s : S)
+    (h : ∀ x, f x ∈ s) : (g.domRestrict s).comp (f.codRestrict s h) = g.comp f :=
+  rfl
 
 variable {G A : Type*} [CommGroup G] [CommGroup A]
 
