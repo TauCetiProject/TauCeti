@@ -122,6 +122,7 @@ microlocally `H^{s + m}` at `(x₀, ξ₀)`. The order shift for systems is entr
 ## Main results
 
 * `TauCeti.Symbol.characteristicSet`: the characteristic set of a symbol.
+* `TauCeti.Symbol.mem_characteristicSet_congr`: it only depends on the symbol near each position.
 * `TauCeti.Symbol.characteristicSet_add_inclusion`,
   `TauCeti.Symbol.characteristicSet_eq_of_isSmoothing_sub`: adding a symbol of lower order, or a
   smoothing symbol, does not change the characteristic set.
@@ -218,6 +219,25 @@ theorem smul_mem_characteristicSet_iff {a : Symbol n V W m} {x ξ : CoordinateSp
     and_congr_right fun _ ↦ exists_congr fun Γ ↦ ?_))
   exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, (key h₃).1 h₂, h₃, h₄⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, (key h₃).2 h₂, h₃, h₄⟩⟩
+
+/-- **The characteristic set is local.** If the coefficients of two symbols of order `m` agree at
+all positions near `x`, then `(x, ξ)` is a characteristic point of one exactly when it is one of the
+other. -/
+theorem mem_characteristicSet_congr {a b : Symbol n V W m} {x ξ : CoordinateSpace n}
+    (h : ∀ᶠ y in 𝓝 x, ∀ η, a.coefficient (y, η) = b.coefficient (y, η)) :
+    (x, ξ) ∈ a.characteristicSet ↔ (x, ξ) ∈ b.characteristicSet := by
+  -- Ellipticity on a conic neighbourhood passes between `a` and `b` over the positions where
+  -- they agree.
+  have key {a b : Symbol n V W m} (h : ∀ᶠ y in 𝓝 x, ∀ η, a.coefficient (y, η) =
+      b.coefficient (y, η)) (hb : (x, ξ) ∉ b.characteristicSet) :
+      (x, ξ) ∉ a.characteristicSet := fun ha ↦ by
+    obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, R, hell⟩ :=
+      not_not.1 (not_and.1 (mem_characteristicSet_iff.not.1 hb) ha.1)
+    set U' := U ∩ {y | ∀ η, a.coefficient (y, η) = b.coefficient (y, η)}
+    exact ha.2 ⟨U', inter_mem hU h, Γ, hΓ, hξΓ, hcone, R,
+      (hell.mono (S' := {q | q.1 ∈ U' ∧ q.2 ∈ Γ ∧ R ≤ ‖q.2‖}) fun p hp ↦ ⟨hp.1.1, hp.2⟩).congr rfl
+        fun p hp ↦ hp.1.2 p.2⟩
+  exact ⟨not_imp_not.1 (key h), not_imp_not.1 (key (h.mono fun _ hy η ↦ (hy η).symm))⟩
 
 /-- A symbol elliptic above some radius has no characteristic points. -/
 theorem IsEllipticAbove.characteristicSet_eq_empty {a : Symbol n V W m} {R : ℝ}
