@@ -106,12 +106,12 @@ theorem exists_hom_zsmul_iff (F : FilteredObject C ℤᵒᵖ) (a b : ℤ) :
     have h := φ.comm (p, -p) hmem
     dsimp only at h
     rw [hf, key, hh', gr_map_zsmulHom] at h
-    exact (Iso.zsmul_hom_eq_hom_comp_zsmul_iff _ a b).1 h
+    exact (Iso.zsmul_hom_eq_hom_comp_zsmul_id_iff _ a b).1 h
   · intro h
     refine ⟨{ f := pageZsmul a F, h := fun _ ↦ zsmulHom b F, comm := fun pq hpq ↦ ?_ }, rfl, rfl⟩
     dsimp only
     rw [key, gr_map_zsmulHom]
-    exact (Iso.zsmul_hom_eq_hom_comp_zsmul_iff _ a b).2 (h _)
+    exact (Iso.zsmul_hom_eq_hom_comp_zsmul_id_iff _ a b).2 (h _)
 
 end General
 

@@ -19,7 +19,7 @@ multiplication by that integer (`CategoryTheory.Iso.eq_zsmul_id_of_zsmul_id_comp
 Multiplication by an integer vanishes on isomorphic objects simultaneously
 (`CategoryTheory.Iso.zsmul_id_eq_zero_iff`), and multiplication by `a` and by `b` are compatible
 with an isomorphism exactly when `b − a` kills its target
-(`CategoryTheory.Iso.zsmul_hom_eq_hom_comp_zsmul_iff`).
+(`CategoryTheory.Iso.zsmul_hom_eq_hom_comp_zsmul_id_iff`).
 
 The inverse of a scalar multiple `r • 𝟙` and its preservation by linear functors are in
 `TauCeti.CategoryTheory.Linear.Endomorphism`.
@@ -73,7 +73,7 @@ theorem Iso.zsmul_id_eq_zero_iff {X Y : C} (e : X ≅ Y) (m : ℤ) : m • 𝟙 
 
 /-- Multiplication by `a` and by `b` are compatible with an isomorphism `e`, `a • e = e ≫ b`, if
 and only if `b − a` kills the target of `e`. -/
-theorem Iso.zsmul_hom_eq_hom_comp_zsmul_iff {X Y : C} (e : X ≅ Y) (a b : ℤ) :
+theorem Iso.zsmul_hom_eq_hom_comp_zsmul_id_iff {X Y : C} (e : X ≅ Y) (a b : ℤ) :
     a • e.hom = e.hom ≫ (b • 𝟙 Y) ↔ (b - a) • 𝟙 Y = 0 := by
   rw [← cancel_epi e.hom]
   simp [Preadditive.comp_zsmul, sub_smul, sub_eq_zero, eq_comm]
