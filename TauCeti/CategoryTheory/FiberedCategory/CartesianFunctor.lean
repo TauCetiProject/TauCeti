@@ -12,8 +12,10 @@ public import TauCeti.CategoryTheory.FiberedCategory.Cleavage
 # Cartesian functors and their action on fibres
 
 A functor `F : 𝒳 ⥤ᵇ 𝒴` of categories over `𝒮` (Mathlib's `BasedFunctor`) is *cartesian* if it
-sends cartesian morphisms to cartesian morphisms (Vistoli, Definition 3.6; these are the
-morphisms of fibred categories of Stacks, Section 02XJ). Natural transformations over the identity
+sends cartesian morphisms, in the sense of Mathlib's `Functor.IsCartesian`, to cartesian morphisms
+(SGA 1, Exposé VI, Definition 5.2). When `𝒳` and `𝒴` are fibred, cartesian and strongly cartesian
+morphisms agree, and these are the morphisms of fibred categories of Vistoli, Definition 3.6 and
+of Stacks, Section 02XJ. Natural transformations over the identity
 of `𝒮` are Mathlib's `BasedNatTrans`.
 
 A based functor restricts to functors between the fibres. When `F` is cartesian, these
@@ -57,7 +59,8 @@ variable {𝒮 : Type u₁} [Category.{v₁} 𝒮] {𝒳 : BasedCategory.{v₂, 
 namespace BasedFunctor
 
 /-- A based functor is *cartesian* if it sends cartesian morphisms to cartesian morphisms
-(Vistoli, Definition 3.6). -/
+(SGA 1, Exposé VI, Definition 5.2). For fibred `𝒳` and `𝒴` this is Vistoli, Definition 3.6,
+since cartesian morphisms are then strongly cartesian. -/
 class IsCartesian (F : 𝒳 ⥤ᵇ 𝒴) : Prop where
   isCartesian_map {R S : 𝒮} {a b : 𝒳.obj} (f : R ⟶ S) (φ : a ⟶ b) [𝒳.p.IsCartesian f φ] :
     𝒴.p.IsCartesian f (F.map φ)
@@ -77,6 +80,9 @@ lemma IsCartesian.of_cleavage (F : 𝒳 ⥤ᵇ 𝒴) (L : 𝒳.p.Cleavage)
     (h : ∀ {R S : 𝒮} (f : R ⟶ S) (a : Fiber 𝒳.p S), 𝒴.p.IsCartesian f (F.map (L.hom f a))) :
     F.IsCartesian where
   isCartesian_map {R S a b} f φ hφ := by
+    -- View `b` as an object `b'` of the fibre over `S`. The chosen lift `L.hom f b'` has codomain
+    -- `fiberInclusion.obj b'`, which is `b` only up to unfolding `Fiber.mk`, so `φ` is retyped as
+    -- `φ'` with that codomain; instance search cannot see through this unfolding.
     let b' : Fiber 𝒳.p S := Fiber.mk (IsHomLift.codomain_eq 𝒳.p f φ)
     let φ' : a ⟶ fiberInclusion.obj b' := φ
     have : 𝒳.p.IsCartesian f φ' := hφ
@@ -87,6 +93,7 @@ lemma IsCartesian.of_cleavage (F : 𝒳 ⥤ᵇ 𝒴) (L : 𝒳.p.Cleavage)
     have he : F.map φ' = (F.mapIso e).hom ≫ F.map (L.hom f b') := by
       rw [mapIso_hom, ← F.map_comp]
       exact congrArg F.map (Functor.IsCartesian.fac 𝒳.p f (L.hom f b') φ').symm
+    -- The goal is about `F.map φ`, which is `F.map φ'` by definition of `φ'`.
     change 𝒴.p.IsCartesian f (F.map φ')
     rw [he]
     infer_instance
@@ -98,6 +105,13 @@ def fiberFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) : Fiber 𝒳.p S ⥤ Fiber �
     (by rw [Functor.assoc, F.w, fiberInclusion_comp_eq_const])
 
 variable (F : 𝒳 ⥤ᵇ 𝒴)
+
+lemma fiberFunctor_id (S : 𝒮) : (𝟭 𝒳).fiberFunctor S = 𝟭 (Fiber 𝒳.p S) :=
+  rfl
+
+lemma fiberFunctor_comp {𝒵 : BasedCategory.{v₄, u₄} 𝒮} (G : 𝒴 ⥤ᵇ 𝒵) (S : 𝒮) :
+    (F ⋙ G).fiberFunctor S = F.fiberFunctor S ⋙ G.fiberFunctor S :=
+  rfl
 
 lemma fiberInclusion_obj_fiberFunctor_obj (S : 𝒮) (a : Fiber 𝒳.p S) :
     fiberInclusion.obj ((F.fiberFunctor S).obj a) = F.obj (fiberInclusion.obj a) :=
@@ -139,7 +153,13 @@ lemma fiberFunctor_map_pullback_map_mapCleavageHom {R S : 𝒮} (f : R ⟶ S) {a
     (φ : a ⟶ b) :
     fiberInclusion.map ((F.fiberFunctor R).map ((L.pullback f).map φ)) ≫ F.mapCleavageHom L f b =
       F.mapCleavageHom L f a ≫ fiberInclusion.map ((F.fiberFunctor S).map φ) :=
-  (F.map_comp _ _).symm.trans ((congrArg F.map (L.pullback_map_fac f φ)).trans (F.map_comp _ _))
+  by
+  -- `F.map` of the corresponding identity in `𝒳`; the two sides have the same objects only up to
+  -- unfolding `fiberFunctor`, so the final step is `exact` rather than `simpa`.
+  have := congrArg F.map (L.pullback_map_fac f φ)
+  simp only [F.map_comp] at this
+  simp only [mapCleavageHom_eq, fiberInclusion_map_fiberFunctor_map]
+  exact this
 
 omit [F.IsCartesian] in
 @[simp]
@@ -155,8 +175,13 @@ lemma fiberFunctor_map_pullbackComp'_hom_app_mapCleavageHom [𝒳.p.IsFibered] {
     fiberInclusion.map ((F.fiberFunctor R).map ((L.pullbackComp' f g fg h).hom.app a)) ≫
         F.mapCleavageHom L f (L.obj g a) ≫ F.mapCleavageHom L g a =
       F.mapCleavageHom L fg a :=
-  ((congrArg (_ ≫ ·) (F.map_comp _ _).symm).trans (F.map_comp _ _).symm).trans
-    (congrArg F.map (L.pullbackComp'_hom_app_fac f g fg h a))
+  by
+  -- `F.map` of the corresponding identity in `𝒳`; the two sides have the same objects only up to
+  -- unfolding `fiberFunctor`, so the final step is `exact` rather than `simpa`.
+  have := congrArg F.map (L.pullbackComp'_hom_app_fac f g fg h a)
+  simp only [F.map_comp] at this
+  simp only [mapCleavageHom_eq, fiberInclusion_map_fiberFunctor_map]
+  exact this
 
 instance isCartesian_mapCleavageHom {R S : 𝒮} (f : R ⟶ S) (a : Fiber 𝒳.p S) :
     𝒴.p.IsCartesian f (F.mapCleavageHom L f a) :=
@@ -208,6 +233,32 @@ lemma fiberFunctorPullbackIso_hom_app_map_pullbackComp'_hom_app [𝒳.p.IsFibere
     (F.mapCleavageHom L f (L.obj g a) ≫ F.mapCleavageHom L g a)
   simp
 
+/-- The comparison isomorphisms of the identity functor are the comparison isomorphisms between
+the two cleavages. -/
+lemma fiberFunctorPullbackIso_id_hom_app (L₁ L₂ : 𝒳.p.Cleavage) {R S : 𝒮} (f : R ⟶ S)
+    (a : Fiber 𝒳.p S) :
+    ((𝟭 𝒳).fiberFunctorPullbackIso L₁ L₂ f).hom.app a = (L₂.pullbackIso L₁ f).hom.app a :=
+  hom_ext_of_isCartesian f (L₁.hom f a)
+    ((fiberFunctorPullbackIso_hom_app_fac (𝟭 𝒳) L₁ L₂ f a).trans
+      (L₂.pullbackIso_hom_app_fac L₁ f a).symm)
+
+/-- The comparison isomorphisms of a composite of cartesian functors are the composites of the
+comparison isomorphisms of the factors. -/
+lemma fiberFunctorPullbackIso_comp_hom_app {𝒵 : BasedCategory.{v₄, u₄} 𝒮} (G : 𝒴 ⥤ᵇ 𝒵)
+    [G.IsCartesian] (L'' : 𝒵.p.Cleavage) {R S : 𝒮} (f : R ⟶ S) (a : Fiber 𝒳.p S) :
+    ((F ⋙ G).fiberFunctorPullbackIso L L'' f).hom.app a =
+      (G.fiberFunctorPullbackIso L' L'' f).hom.app ((F.fiberFunctor S).obj a) ≫
+        (G.fiberFunctor R).map ((F.fiberFunctorPullbackIso L L' f).hom.app a) := by
+  apply hom_ext_of_isCartesian f ((F ⋙ G).mapCleavageHom L f a)
+  rw [fiberFunctorPullbackIso_hom_app_fac]
+  have h := congrArg G.map (F.fiberFunctorPullbackIso_hom_app_fac L L' f a)
+  simp only [G.map_comp] at h
+  -- `(F ⋙ G).mapCleavageHom L f a` is `G.map (F.mapCleavageHom L f a)` and the objects of
+  -- `(F ⋙ G).fiberFunctor` are those of `G.fiberFunctor` only up to unfolding, so `rw` cannot
+  -- match; the composite is assembled from `h` and the factorization for `G` instead.
+  exact ((G.fiberFunctorPullbackIso_hom_app_fac L' L'' f _).symm.trans
+    (congrArg (_ ≫ ·) h.symm)).trans (assoc _ _ _).symm
+
 end pullback
 
 end BasedFunctor
@@ -224,6 +275,14 @@ transformation over the identity of `𝒮`. -/
 def fiberNatTrans (α : F ⟶ G) (S : 𝒮) : F.fiberFunctor S ⟶ G.fiberFunctor S where
   app a := ⟨α.toNatTrans.app a.val, α.isHomLift a.property⟩
   naturality _ _ φ := Fiber.hom_ext (α.toNatTrans.naturality (fiberInclusion.map φ))
+
+lemma fiberNatTrans_id (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) : fiberNatTrans (𝟙 F) S = 𝟙 (F.fiberFunctor S) :=
+  rfl
+
+@[reassoc]
+lemma fiberNatTrans_comp {H : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) (β : G ⟶ H) (S : 𝒮) :
+    fiberNatTrans (α ≫ β) S = fiberNatTrans α S ≫ fiberNatTrans β S :=
+  rfl
 
 @[reassoc (attr := simp)]
 lemma fiberNatTrans_app_mapCleavageHom (α : F ⟶ G) (L : 𝒳.p.Cleavage) {R S : 𝒮} (f : R ⟶ S)
