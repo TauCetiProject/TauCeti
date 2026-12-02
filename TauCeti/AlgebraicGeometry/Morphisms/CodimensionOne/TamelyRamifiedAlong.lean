@@ -33,10 +33,10 @@ At a codimension-one point `P` and a point `y` of `Spec S[1/a]` over the generic
 `TauCeti.Algebra.isTamelyRamifiedWRT_iff_forall_liesOver`, `κ(y)` is tamely ramified with respect to
 `R_P` iff the primes of `S` over `P` containing `y` are; normality of `S` at these primes `Q`
 makes `y` the kernel of `S → S_Q`, since the primes of `R` below `P` avoiding `a` all equal the
-generic point of `Spec R_P` (`TauCeti.eq_ker_algebraMap_of_mem_minimalPrimes`) and `S` is integral
-over `R`. Conversely every prime of `S` over `P` is minimal over `aS`
-(`Ideal.mem_minimalPrimes_map_of_liesOver`) and contains the kernel of `S → S_Q`, a point of
-`Spec S[1/a]` over the generic point of `Spec R_P`.
+generic point of `Spec R_P` and `S` is integral over `R`
+(`TauCeti.eq_ker_algebraMap_of_isIntegral_of_mem_minimalPrimes`). Conversely every prime of `S`
+over `P` is minimal over `aS` (`Ideal.mem_minimalPrimes_map_of_liesOver`) and contains the kernel
+of `S → S_Q`, a point of `Spec S[1/a]` over the generic point of `Spec R_P`.
 
 ## Main results
 
@@ -60,25 +60,6 @@ universe u
 open _root_.AlgebraicGeometry
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {a : R}
-
-/-- Let `Q` be a prime of an integral `R`-algebra `S` over a prime minimal over a reduced
-principal divisor `(a)`, with `S_Q` a domain. A prime `𝔔 ⊆ Q` of `S` avoiding `a` is the kernel of
-`S → S_Q`. -/
-private theorem ker_algebraMap_localization_eq [IsNoetherianRing R] (ha : a ∈ nonZeroDivisors R)
-    [IsReduced (R ⧸ Ideal.span {a})] [Algebra.IsIntegral R S] {Q 𝔔 : Ideal S} [Q.IsPrime]
-    [𝔔.IsPrime] (hP : Q.under R ∈ (Ideal.span {a}).minimalPrimes)
-    [IsDomain (Localization.AtPrime Q)] (h𝔔Q : 𝔔 ≤ Q) (ha𝔔 : algebraMap R S a ∉ 𝔔) :
-    RingHom.ker (algebraMap S (Localization.AtPrime Q)) = 𝔔 := by
-  set 𝔔₀ := RingHom.ker (algebraMap S (Localization.AtPrime Q))
-  have : 𝔔₀.IsPrime := RingHom.ker_isPrime _
-  have hle : 𝔔₀ ≤ 𝔔 := IsLocalization.AtPrime.ker_algebraMap_le _ h𝔔Q
-  have hu : 𝔔₀.under R = 𝔔.under R := by
-    rw [eq_ker_algebraMap_of_mem_minimalPrimes (Localization.AtPrime (Q.under R)) ha hP
-        (𝔮 := 𝔔₀.under R) (Ideal.comap_mono (hle.trans h𝔔Q)) fun h ↦ ha𝔔 (hle h),
-      eq_ker_algebraMap_of_mem_minimalPrimes (Localization.AtPrime (Q.under R)) ha hP
-        (𝔮 := 𝔔.under R) (Ideal.comap_mono h𝔔Q) ha𝔔]
-  by_contra hne
-  exact (Ideal.IsIntegral.under_lt_under (R := R) (lt_of_le_of_ne hle hne)).ne hu
 
 /-- At a codimension-one point `ξ ∉ D(a)` of `Spec R` and a point `y` of `D(a) ⊆ Spec S` over a
 generization of `ξ`, the residue field `κ(y)` is tamely ramified (resp. unramified) with respect to
@@ -149,7 +130,8 @@ private theorem residueField_iff [IsNoetherianRing R] (ha : a ∈ nonZeroDivisor
     intro Q _ hQP hkQ
     obtain ⟨_, hic⟩ := hS Q (hQP ▸ hP)
     have : (g y).asIdeal.IsPrime := (g y).isPrime
-    exact ⟨hic, (ker_algebraMap_localization_eq ha (hQP ▸ hP) (hker ▸ hkQ) ha𝔔).trans hker.symm⟩
+    exact ⟨hic, (eq_ker_algebraMap_of_isIntegral_of_mem_minimalPrimes _ ha (hQP ▸ hP)
+      (hker ▸ hkQ) ha𝔔).symm.trans hker.symm⟩
   rw [← hker]
   exact ⟨Algebra.isTamelyRamifiedWRT_iff_forall_liesOver hL hQ,
     Algebra.isUnramifiedWRT_iff_forall_liesOver hL hQ⟩
