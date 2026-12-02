@@ -142,7 +142,7 @@ theorem singularCohomologyGRing_gOne :
 
 /-- Multiplying a class `b` on the left by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
 `r • b`, as elements of the graded monoid of cohomology classes. -/
-theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk (r : k) {q : ℕ}
+private theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk (r : k) {q : ℕ}
     (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
     GradedMonoid.mk
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
@@ -154,7 +154,7 @@ theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk (r : k) {q : ℕ}
 
 /-- Multiplying a class `a` on the right by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
 `r • a`, as elements of the graded monoid of cohomology classes. -/
-theorem gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne (r : k) {p : ℕ}
+private theorem gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne (r : k) {p : ℕ}
     (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p) :
     GradedMonoid.mk
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)
@@ -171,13 +171,16 @@ instance singularCohomologyGAlgebra :
     where
   toFun := (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne).toAddMonoidHom
   map_one := one_smul k _
-  map_mul r s := (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans
-    (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r
-      (s • X.singularCohomologyZeroOne)).symm
-  commutes r := fun ⟨_, b⟩ ↦
-    (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r b).trans
+  -- The proof fields are tactic blocks so that they may use this file's private lemmas.
+  map_mul r s := by
+    exact (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans
+      (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r
+        (s • X.singularCohomologyZeroOne)).symm
+  commutes r := fun ⟨_, b⟩ ↦ by
+    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r b).trans
       (X.gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne r b).symm
-  smul_def r := fun ⟨_, b⟩ ↦ (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r b).symm
+  smul_def r := fun ⟨_, b⟩ ↦ by
+    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk r b).symm
 
 /-- The structure map `k → H⁰(X; k)` of the cohomology ring sends `r` to `r • 1`. -/
 @[simp]
@@ -185,6 +188,15 @@ theorem singularCohomologyGAlgebra_toFun (r : k) :
     GAlgebra.toFun (R := k)
         (A := fun n ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) r =
       r • X.singularCohomologyZeroOne :=
+  (rfl)
+
+/-- **The structure map of the cohomology ring** sends `r ∈ k` to `r • 1`, for the unit class
+`1 ∈ H⁰(X; k)`. -/
+@[simp]
+theorem algebraMap_singularCohomology (r : k) :
+    algebraMap k (⨁ n,
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) r =
+      DirectSum.of _ 0 (r • X.singularCohomologyZeroOne) :=
   (rfl)
 
 /-- **The product of the cohomology ring is the cup product**:
@@ -278,7 +290,7 @@ instance evenSingularCohomologyGCommRing :
 
 /-- Multiplying a class `b` on the left by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
 `r • b`, as elements of the graded monoid of even-degree cohomology classes. -/
-theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul (r : k) {j : ℕ}
+private theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul (r : k) {j : ℕ}
     (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * j)) :
     GradedMonoid.mk (A := fun i ↦
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
@@ -292,7 +304,7 @@ theorem gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul (r : k) {j
 
 /-- Multiplying a class `a` on the right by `r • 1`, for the unit class `1 ∈ H⁰(X; k)`, gives
 `r • a`, as elements of the graded monoid of even-degree cohomology classes. -/
-theorem gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne_two_mul (r : k) {i : ℕ}
+private theorem gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne_two_mul (r : k) {i : ℕ}
     (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) :
     GradedMonoid.mk (A := fun i ↦
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
@@ -310,20 +322,32 @@ instance evenSingularCohomologyGAlgebra :
       X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) where
   toFun := (LinearMap.toSpanSingleton k _ X.singularCohomologyZeroOne).toAddMonoidHom
   map_one := one_smul k _
-  map_mul r s := (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans
-    (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r (j := 0)
-      (s • X.singularCohomologyZeroOne)).symm
-  commutes r := fun ⟨_, b⟩ ↦
-    (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r b).trans
+  -- The proof fields are tactic blocks so that they may use this file's private lemmas.
+  map_mul r s := by
+    exact (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans
+      (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r (j := 0)
+        (s • X.singularCohomologyZeroOne)).symm
+  commutes r := fun ⟨_, b⟩ ↦ by
+    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r b).trans
       (X.gradedMonoid_mk_mul_mk_smul_singularCohomologyZeroOne_two_mul r b).symm
-  smul_def r := fun ⟨_, b⟩ ↦
-    (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r b).symm
+  smul_def r := fun ⟨_, b⟩ ↦ by
+    exact (X.gradedMonoid_mk_smul_singularCohomologyZeroOne_mul_mk_two_mul r b).symm
 
 /-- The structure map `k → H⁰(X; k)` of the even cohomology ring sends `r` to `r • 1`. -/
 theorem evenSingularCohomologyGAlgebra_toFun (r : k) :
     GAlgebra.toFun (R := k) (A := fun i ↦
         X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i)) r =
       r • X.singularCohomologyZeroOne :=
+  (rfl)
+
+/-- **The structure map of the even cohomology ring** sends `r ∈ k` to `r • 1`, for the unit class
+`1 ∈ H⁰(X; k)`. Unlike `evenSingularCohomologyGAlgebra_toFun`, whose left-hand side mentions the
+degree `2 * 0`, this is stated where `simp` can use it. -/
+@[simp]
+theorem algebraMap_evenSingularCohomology (r : k) :
+    algebraMap k (⨁ i,
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) r =
+      DirectSum.of _ 0 (r • X.singularCohomologyZeroOne) :=
   (rfl)
 
 /-- **The product of the even cohomology ring is the cup product**:
