@@ -46,6 +46,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 
 ## Main results
 
+* `AffineEquiv.apply_eq_linear_vsub_vadd`: an affine equivalence is determined by its linear part
+  and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
   followed by the translation by the image of `0`.
 * `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
@@ -80,6 +82,12 @@ namespace AffineEquiv
 
 variable {k V₁ V₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂]
   [Module k V₂]
+
+/-- An affine equivalence is determined by its linear part and its value at a base point `a`:
+`f x = f.linear (x -ᵥ a) +ᵥ f a`. -/
+theorem apply_eq_linear_vsub_vadd {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [AddTorsor V₂ P₂]
+    (f : P₁ ≃ᵃ[k] P₂) (a x : P₁) : f x = f.linear (x -ᵥ a) +ᵥ f a := by
+  rw [← f.map_vadd, vsub_vadd]
 
 /-- An affine equivalence between modules is its linear part followed by the translation by
 `f 0`; this is `AffineMap.decomp` evaluated at a point. -/
