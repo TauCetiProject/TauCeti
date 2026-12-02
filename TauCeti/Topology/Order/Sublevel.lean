@@ -84,7 +84,9 @@ A continuous map `g : X → X'` with `f' ∘ g ≤ f`, such as a homeomorphism w
 carries sublevels into sublevels, so it induces maps of sublevel pairs
 `TauCeti.sublevelPairMap g : ({f ≤ b}, {f ≤ a}) ⟶ ({f' ≤ b}, {f' ≤ a})`. These are functorial
 (`TauCeti.sublevelPairMap_id`, `TauCeti.sublevelPairMap_comp`) and commute with the inclusions of
-sublevel pairs (`TauCeti.ofInclusionMap_sublevel_comp_sublevelPairMap`).
+sublevel pairs (`TauCeti.ofInclusionMap_sublevel_comp_sublevelPairMap`). So a homeomorphism
+`σ : X ≃ₜ X'` induces an isomorphism of sublevel pairs
+`({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})` (`TauCeti.sublevelPairIsoOfHomeomorph`).
 
 If the motion is a flow along whose lines `f` never increases, then its time-`(b - a)` map carries
 `{f ≤ b}` exactly onto `{f ≤ a}` (`Flow.apply_le_iff_of_apply_eq_sub`), and, when `f`
@@ -460,6 +462,22 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
   ext x
   apply Subtype.ext
   simp
+
+/-- The isomorphism of sublevel pairs `({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})`
+induced by a homeomorphism `σ : X ≃ₜ X'`, with inverse induced by `σ.symm`. -/
+@[expose, simps]
+def sublevelPairIsoOfHomeomorph (σ : X ≃ₜ X') (f' : X' → β) {a b : β} (hab : a ≤ b) :
+    sublevelPair (f' ∘ σ) hab ≅ sublevelPair f' hab where
+  hom := sublevelPairMap (σ : C(X, X')) (fun _ ↦ le_rfl) hab
+  inv := sublevelPairMap (σ.symm : C(X', X)) (fun _ ↦ by simp) hab
+  hom_inv_id := by
+    rw [← sublevelPairMap_comp, ← sublevelPairMap_id]
+    congr 1
+    exact σ.symm_comp_toContinuousMap
+  inv_hom_id := by
+    rw [← sublevelPairMap_comp, ← sublevelPairMap_id]
+    congr 1
+    exact σ.toContinuousMap_comp_symm
 
 /-- The inclusions `({f ≤ b₁}, {f ≤ a₁}) ⟶ ({f ≤ b₂}, {f ≤ a₂})` of sublevel pairs, for `a₁ ≤ a₂`
 and `b₁ ≤ b₂`, commute with the maps of sublevel pairs induced by a continuous map `g` with
