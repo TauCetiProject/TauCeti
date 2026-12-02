@@ -726,12 +726,8 @@ private theorem towerLevel_tendsto {T : Type*} (i : ℕ) :
     Tendsto (fun S : Finset T => towerLevel S i) atTop atTop := by
   classical
   have hmono (S U : Finset T) (hSU : S ⊆ U) {i : ℕ} (p : Point T i)
-      (hp : p.Fits (fun _ _ => (S : Set T))) : p.Fits (fun _ _ => (U : Set T)) := by
-    induction p with
-    | nil => exact Point.fits_nil _
-    | snoc _ _ _ ih =>
-      rw [Point.fits_snoc] at hp ⊢
-      exact ⟨ih hp.1, hSU hp.2⟩
+      (hp : p.Fits (fun _ _ => (S : Set T))) : p.Fits (fun _ _ => (U : Set T)) :=
+    hp.mono fun _ _ => Finset.coe_subset.mpr hSU
   apply tendsto_atTop_finset_of_monotone
   · intro S U hSU p hp
     exact (mem_towerLevel_iff U p).mpr (hmono S U hSU p (fits_of_mem_towerLevel S hp))

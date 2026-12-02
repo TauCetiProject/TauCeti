@@ -114,6 +114,15 @@ theorem map_injective {g : T → U} (hg : Function.Injective g) {i : ℕ} :
     (snoc h hj t).Fits S ↔ h.Fits S ∧ t ∈ S (j + 1) (i - j) := by
   rw [Fits]
 
+/-- `Point.Fits` is monotone in the pivot sets. -/
+theorem Fits.mono {S S' : ℕ → ℕ → Set T} (hS : ∀ a b, S a b ⊆ S' a b) {i : ℕ} {p : Point T i}
+    (hp : p.Fits S) : p.Fits S' := by
+  induction p with
+  | nil => exact fits_nil _
+  | snoc h hj t ih =>
+    rw [fits_snoc] at hp ⊢
+    exact ⟨ih hp.1, hS _ _ hp.2⟩
+
 @[simp] theorem fits_map (f : T → U) (S : ℕ → ℕ → Set U) {i : ℕ} (p : Point T i) :
     (map f p).Fits S ↔ p.Fits fun a b => f ⁻¹' S a b := by
   induction p with
