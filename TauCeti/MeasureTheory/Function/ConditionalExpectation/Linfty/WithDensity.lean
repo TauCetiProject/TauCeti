@@ -60,9 +60,8 @@ theorem condExpLinftyCLM_withDensity_ae_eq {ρ : α → ℝ≥0} (hρm : Measura
   have hgν := hg.mono_ac_top (withDensity_absolutelyContinuous μ fun x ↦ (ρ x : ℝ≥0∞))
   set h := condExpLinftyCLM 𝕜 F hm ν (hgν.toLp g)
   -- `h` is `m`-measurable and bounded for `μ`, because `μ ≪ ν`
-  have hhm : AEStronglyMeasurable[m] h μ := by
-    obtain ⟨h', hh'm, hhh'⟩ := aestronglyMeasurable_condExpLinftyCLM 𝕜 (hm := hm) (hgν.toLp g)
-    exact ⟨h', hh'm, hμν.ae_le hhh'⟩
+  have hhm : AEStronglyMeasurable[m] h μ :=
+    (aestronglyMeasurable_condExpLinftyCLM 𝕜 (hm := hm) (hgν.toLp g)).mono_ac hμν
   have hhμ : MemLp h ∞ μ := (Lp.memLp h).mono_ac_top hμν
   refine ae_eq_condExpLinftyCLM_of_forall_setIntegral_eq 𝕜 (hg.toLp g)
     (fun s _ hs ↦ ?_) (fun s hs hμs ↦ ?_) hhm
