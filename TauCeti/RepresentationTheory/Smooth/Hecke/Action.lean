@@ -44,6 +44,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
   `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_regular`: the integrated action on the
+  translation representation of the test functions is left convolution.
 * `TauCeti.HaarMeasureWithValues.map_integratedAction`: intertwining maps commute with the
   integrated action.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
@@ -162,6 +164,21 @@ end Action
 
 variable [IsTopologicalGroup G] [T2Space G] (μ : HaarMeasureWithValues A G)
   (ρ : Representation A G V) [ρ.IsSmooth]
+
+/-- Integrating left translations on the space of test functions gives left convolution. -/
+theorem integratedAction_regular (f h : compactlySupported A G A) :
+    integratedAction μ (compactlySupportedRep A G G A) f h = μ.convolution f h := by
+  ext x
+  let ev := (LocallyConstant.evalₗ A x).comp (compactlySupported A G A).subtype
+  calc
+    _ = ev (μ.integral ((compactlySupportedRep A G G A).orbitIntegrand f h)) := by
+      rw [integratedAction_apply]
+      rfl
+    _ = _ := by
+      rw [← integral_comp_comm, convolution_apply]
+      congr 1
+      ext y
+      simp [ev, orbitIntegrand_apply, convolutionKernel_apply, smul_eq_mul]
 
 /-- **Convolution acts by composition.** `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`. -/
 theorem integratedAction_convolution (f₁ f₂ : compactlySupported A G A) (v : V) :
