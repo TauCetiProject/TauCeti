@@ -340,6 +340,15 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
   · have ha' : ¬ IsUnit a := fun ⟨u, hu⟩ ↦ ha (by simp [← hu])
     simp [χ.map_nonunit ha']
 
+/-- A nontrivial character sums to zero over a finite unit group. -/
+theorem sum_apply_units_eq_zero {F K : Type*} [CommMonoid F] [Fintype Fˣ]
+    [CommRing K] [IsDomain K] {χ : MulChar F K} (hχ : χ ≠ 1) :
+    ∑ t : Fˣ, χ (t : F) = 0 := by
+  obtain ⟨b, hb⟩ := ne_one_iff.mp hχ
+  refine eq_zero_of_mul_eq_self_left hb ?_
+  simp only [Finset.mul_sum, ← map_mul, ← Units.val_mul]
+  exact (Equiv.mulLeft b).bijective.sum_comp (fun t : Fˣ ↦ χ (t : F))
+
 /-- **Scaling the shift of a convolution.** On a finite commutative ring, for a unit `u` and any
 `t`, `∑ x, χ x ψ (u t - x) = (χ ψ)(u) ∑ x, χ x ψ (t - x)`, by the substitution `x = u y`. This is
 the two-character case of `TauCeti.multiJacobiSum_mul_of_isUnit`, with values in a commutative
