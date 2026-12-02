@@ -34,14 +34,14 @@ every closed compact subset of the range is exactly such an image
 (`IsOpenMap.exists_isCompact_image_eq`). This is how a compactness statement about a quotient, such
 as a group modulo a kernel, is pulled back to the group.
 
-If a family `g i` converges jointly to `a₀` near `z` along a filter `l`, then each
-neighbourhood of `a₀` receives a common open neighbourhood of `z` under `g i` for all `i`
-eventually along `l` (`TauCeti.exists_isOpen_eventually_mapsTo_of_tendsto`); when the space is
-locally compact, the neighbourhood can be taken compact
+If a family `g i` tends jointly to a filter `la` near `z` along a filter `l`, then each member
+of `la` receives a common open neighbourhood of `z` under `g i` for all `i` eventually along `l`
+(`TauCeti.exists_isOpen_eventually_mapsTo_of_tendsto`); for `la = 𝓝 a₀` and a locally compact
+target, the neighbourhood of `a₀` can be taken compact
 (`TauCeti.exists_isCompact_eventually_mapsTo_of_tendsto`). For a second family `f i` converging
 jointly to `q` near `a₀`, there is one open neighbourhood `O` of `z` and compact neighbourhoods
 `B` of `a₀` and `C` of `q` such that, for all `i` eventually along `l`, `g i` maps `O` into `B`
-and `f i ∘ g i` maps `O` into `C` (`TauCeti.exists_isCompact_mapsTo_of_tendsto`).
+and `f i ∘ g i` maps `O` into `C` (`TauCeti.exists_isCompact_eventually_mapsTo_comp_of_tendsto`).
 
 A continuous injection out of a weakly locally compact space into a Hausdorff space is a
 topological embedding on an open neighbourhood of any compact set
@@ -166,11 +166,12 @@ section Tendsto
 variable {κ Z A F : Type*} [TopologicalSpace Z] [TopologicalSpace A] [TopologicalSpace F]
   {l : Filter κ} {z : Z} {a₀ : A} {q : F}
 
-/-- If `g i : Z → A` converges jointly to `a₀` at `z` along the filter `l` on the indices, then
-every neighbourhood `s` of `a₀` receives a common open neighbourhood `O` of `z` under `g i`, for
-all `i` eventually along `l`. -/
-theorem exists_isOpen_eventually_mapsTo_of_tendsto {g : κ → Z → A}
-    (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) (𝓝 a₀)) {s : Set A} (hs : s ∈ 𝓝 a₀) :
+omit [TopologicalSpace A] in
+/-- If `g i : Z → A` tends jointly to a filter `la` at `z` along the filter `l` on the indices,
+then every set `s ∈ la` receives a common open neighbourhood `O` of `z` under `g i`, for all `i`
+eventually along `l`. -/
+theorem exists_isOpen_eventually_mapsTo_of_tendsto {g : κ → Z → A} {la : Filter A}
+    (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) la) {s : Set A} (hs : s ∈ la) :
     ∃ O : Set Z, IsOpen O ∧ z ∈ O ∧ ∀ᶠ i in l, MapsTo (g i) O s := by
   obtain ⟨J, hJ, O', hO', hJO⟩ := mem_prod_iff.1 (hg hs)
   obtain ⟨O, hOO, hOo, hzO⟩ := mem_nhds_iff.1 hO'
@@ -191,7 +192,8 @@ theorem exists_isCompact_eventually_mapsTo_of_tendsto [LocallyCompactSpace A] {g
 at `a₀`, along the filter `l` on the indices. Then there are an open `O ∋ z` and compact
 neighbourhoods `B ⊆ S` of `a₀` and `C ⊆ T` of `q` such that, for all `i` eventually along `l`,
 `g i` maps `O` into `B` and `f i ∘ g i` maps `O` into `C`. -/
-theorem exists_isCompact_mapsTo_of_tendsto [LocallyCompactSpace A] [LocallyCompactSpace F]
+theorem exists_isCompact_eventually_mapsTo_comp_of_tendsto [LocallyCompactSpace A]
+    [LocallyCompactSpace F]
     {g : κ → Z → A} {f : κ → A → F}
     (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) (𝓝 a₀))
     (hf : Tendsto (fun x : κ × A ↦ f x.1 x.2) (l ×ˢ 𝓝 a₀) (𝓝 q))
