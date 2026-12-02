@@ -75,9 +75,11 @@ span. This gives independence of integral toral constructions from a choice of l
   translation leaves that integral span unchanged.
 * `TauCeti.Ring.choose_add_mem`: subring-like sets containing binomial coefficients of two
   commuting elements contain the coefficients of their sum.
-* `TauCeti.Ring.choose_zsmul_mem`: such sets contain the coefficients of every integer multiple.
-* `TauCeti.Ring.choose_mem_of_mem_span`: such sets contain the coefficients of every element
-  in the integer span of a commuting set.
+* `TauCeti.Ring.choose_zsmul_mem`: additive subgroup-like sets containing the binomial
+  coefficients of an element up to degree `n` contain the degree-`n` coefficient of every
+  integer multiple.
+* `TauCeti.Ring.choose_mem_of_mem_span`: subring-like sets containing the binomial coefficients
+  of a commuting set contain the coefficients of every element in its integer span.
 * `TauCeti.exists_forall_sum_mul_choose_eq`: prescribed integer values on an initial segment are
   attained by an integral combination of binomial coefficients.
 * `TauCeti.Ring.multichoose_inv_two`: the multiset coefficients of one half are the normalized

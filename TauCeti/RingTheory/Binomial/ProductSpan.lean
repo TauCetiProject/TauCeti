@@ -12,9 +12,9 @@ public import TauCeti.RingTheory.Binomial.FilteredSpan
 
 `prodRingChooseSpan` is the integral additive span of finite products of binomial
 coefficients in an arbitrary family in a commutative binomial ring. It is closed under
-multiplication. The finite multiplication calculation is shared with the bounded ordered
-spans in `TauCeti.RingTheory.Binomial.FilteredSpan`, by enumerating the union of the two
-supports and extending the output exponents by zero.
+multiplication (`mul_mem_prodRingChooseSpan`). For every finite tuple of coordinates, possibly
+with repetitions, the bounded ordered span of `TauCeti.RingTheory.Binomial.FilteredSpan` on
+that tuple is contained in it (`ringChooseFilteredSpan_le_prodRingChooseSpan`).
 
 Under linear independence, membership is equivalent to a unique finite integral expansion.
 -/
@@ -72,9 +72,11 @@ theorem span_int_range_prod_ringChoose (r : σ → R) :
 theorem one_mem_prodRingChooseSpan (r : σ → R) : 1 ∈ prodRingChooseSpan r := by
   simpa using prod_ringChoose_mem_prodRingChooseSpan r 0
 
-/-- A bounded ordered span on a finite subfamily is contained in the full product span.
-The exponents outside the subfamily are extended by zero. -/
-theorem ringChooseFilteredSpan_le_prodRingChooseSpan (r : σ → R) {k : ℕ}
+/-- A bounded ordered span on a subfamily with distinct coordinates is contained in the full
+product span. The exponents outside the subfamily are extended by zero. This injective case is
+used to prove multiplicative closure; `ringChooseFilteredSpan_le_prodRingChooseSpan` drops the
+injectivity. -/
+private theorem ringChooseFilteredSpan_le_prodRingChooseSpan_of_embedding (r : σ → R) {k : ℕ}
     (e : Fin k ↪ σ) (n : ℕ) :
     ringChooseFilteredSpan (r ∘ e) n ≤ (prodRingChooseSpan r).toIntSubmodule := by
   classical
@@ -110,10 +112,34 @@ theorem mul_mem_prodRingChooseSpan (r : σ → R) {x y : R}
     (fun i => r (e i)) (fun i => m (e i)) le_rfl
   have hn := prod_ofFn_ringChoose_mem_ringChooseFilteredSpan
     (fun i => r (e i)) (fun i => n (e i)) le_rfl
-  exact ringChooseFilteredSpan_le_prodRingChooseSpan r
+  exact ringChooseFilteredSpan_le_prodRingChooseSpan_of_embedding r
     (e.toEmbedding.trans (Function.Embedding.subtype _)) _
     (mul_le_ringChooseFilteredSpan (fun i => r (e i))
       (fun _ _ => Commute.all _ _) _ _ (Submodule.mul_mem_mul hm hn))
+
+/-- A bounded ordered span on any finite tuple of coordinates, possibly with repetitions, is
+contained in the full product span. -/
+theorem ringChooseFilteredSpan_le_prodRingChooseSpan (r : σ → R) {k : ℕ}
+    (e : Fin k → σ) (n : ℕ) :
+    ringChooseFilteredSpan (r ∘ e) n ≤ (prodRingChooseSpan r).toIntSubmodule := by
+  classical
+  rw [ringChooseFilteredSpan_le_iff]
+  intro a _
+  rw [← Submodule.mem_toAddSubgroup, AddSubgroup.toIntSubmodule_toAddSubgroup]
+  suffices hprod : ∀ l : List R, (∀ x ∈ l, x ∈ prodRingChooseSpan r) →
+      l.prod ∈ prodRingChooseSpan r by
+    refine hprod _ fun x hx => ?_
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
+    simpa [Finsupp.prod_single_index] using
+      prod_ringChoose_mem_prodRingChooseSpan r (Finsupp.single (e i) (a i))
+  intro l
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    intro hl
+    rw [List.prod_cons]
+    exact mul_mem_prodRingChooseSpan r (hl x List.mem_cons_self)
+      (ih fun y hy => hl y (List.mem_cons_of_mem x hy))
 
 /-- Membership in the integral product span is equivalent to a unique finite integral
 expansion, provided the binomial products are linearly independent over the integers. -/

@@ -21,9 +21,11 @@ combination of the `h i`, translated by any integer, belongs to this span. In pa
 neither integer multiplication of an argument nor integer translation increases the degree
 bound. This controls the shifted coroot binomials in integral enveloping-algebra straightening.
 
-The one-variable multiplication formula `TauCeti.ringChoose_mul_ringChoose`, upper negation
-`TauCeti.Ring.choose_neg_mem`, and integer translation `TauCeti.Ring.choose_add_intCast_mem`
-provide the integral coefficients. Chu–Vandermonde combines the distinct coordinates.
+The main results are `ringChoose_sum_zsmul_mem_ringChooseFilteredSpan` and its translated form
+`ringChoose_sum_zsmul_add_intCast_mem_ringChooseFilteredSpan`, together with
+`mul_le_ringChooseFilteredSpan`: for a commuting family, multiplication adds the degree bounds.
+`mem_ringChooseFilteredSpan_iff` turns membership into an explicit finite integral expansion
+indexed by multi-indices of bounded total degree.
 
 The bounded expansion adapts the formalization of the Tau Ceti contributors in
 [TauCeti PR #47467](https://github.com/TauCetiProject/TauCeti/pull/47467).
@@ -72,6 +74,7 @@ theorem prod_ofFn_ringChoose_mem_ringChooseFilteredSpan {r : ℕ} (h : Fin r →
 
 /-- An integral submodule contains a stage exactly when it contains every product of bounded
 total degree. -/
+@[simp]
 theorem ringChooseFilteredSpan_le_iff {r : ℕ} {h : Fin r → R} {n : ℕ}
     {S : Submodule ℤ R} : ringChooseFilteredSpan h n ≤ S ↔
       ∀ a : Fin r → ℕ, ∑ i, a i ≤ n →
@@ -137,9 +140,7 @@ theorem ringChooseFilteredSpan_zero {r : ℕ} (h : Fin r → R) :
   · rw [ringChooseFilteredSpan_le_iff]
     intro a ha
     have hz : ∀ i, a i = 0 := by
-      intro i
-      have := single_le_sum (fun j _ => Nat.zero_le (a j)) (mem_univ i)
-      omega
+      simpa only [Finset.sum_eq_zero_iff, Finset.mem_univ, forall_const] using Nat.le_zero.mp ha
     simp [hz]
   · exact span_le.mpr (Set.singleton_subset_iff.mpr (one_mem_ringChooseFilteredSpan h 0))
 

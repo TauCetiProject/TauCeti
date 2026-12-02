@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Binomial.Basis
 public import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.RingTheory.Binomial.FilteredSpan
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.Algebra.CharP.Algebra
 
@@ -164,9 +163,6 @@ theorem mul_mem_ringChooseDegreeLE {p q : K[X]} {m n : ℕ}
     (hp : p ∈ ringChooseDegreeLE K m) (hq : q ∈ ringChooseDegreeLE K n) :
     p * q ∈ ringChooseDegreeLE K (m + n) := by
   rw [ringChooseDegreeLE_def] at hp hq ⊢
-  have hmul := mul_le_ringChooseFilteredSpan (fun _ : Fin 1 => (X : K[X]))
-    (fun _ _ => Commute.refl _) m n
-  simp only [ringChooseFilteredSpan_fin_one] at hmul
-  exact Submodule.mul_le.mp hmul p hp q hq
+  exact mul_mem_span_ringChoose_Iic (X : K[X]) hp hq
 
 end TauCeti
